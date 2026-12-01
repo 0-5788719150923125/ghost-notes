@@ -1,4 +1,4 @@
-extends RefCounted
+extends WorkMember
 class_name TablePhysics
 
 ## TablePhysics - what is in things, and what happens to it: a part of [TableWork] (next/table_physics.md).
@@ -224,6 +224,126 @@ const _LIQUID := preload("res://shaders/prop_liquid.gdshader")
 const CLEAR_LIQUID := 0.5
 const _LIQUID_CLEAR := preload("res://shaders/prop_liquid_clear.gdshader")
 
+## What it does in the work ([WorkMember]): each thing taken, every loose thing laid out of what it was built in before the rest
+## stand, built from it all, planned and bound again as the acts are, drawn as far as each moment, and let go with the set.
+func work_took(ti: int, t: Dictionary, b: Dictionary, node: Node3D, first: int) -> void:
+	take(ti, t, b, node, first)
+
+
+func work_build_first(_sound: Dictionary) -> void:
+	lay_loose()
+
+
+func work_built() -> void:
+	build()
+	for n in notes:
+		work.notes.append(n)
+
+
+func work_planned() -> void:
+	replan()
+
+
+func work_rebound() -> void:
+	rebind()
+
+
+func work_tick(t: float, solver: bool) -> void:
+	if solver:
+		tick(t)
+
+
+func work_clear() -> void:
+	clear()
+
+
+func work_moves(key: int) -> bool:
+	return _rigid_of.has(key)
+
+
+## Where the bake has thing [param ti] - a rigid body - while the acts are not being checked and the bake is not behind.
+func work_solved_thing(ti: int, t: float) -> Variant:
+	return thing_pose_of(ti, t) if not work._planned and not work._outran_ch(["t%d:pose" % ti], t) else null
+
+
+## Where the bake has free part [param wi], held or let go (a loose thing, or a part the work picks up).
+func work_solved_part(wi: int, t: float) -> Variant:
+	var w: Dictionary = (work.works[wi] as Dictionary)["w"]
+	return pose_of(wi, t) if not work._outran(wi, t) and not (work._planned and not bool(w.get("loose", false))) else null
+
+
+func work_fill(wi: int, t: float) -> float:
+	return liquid_volume(wi, t)
+
+
+func work_token() -> Variant:
+	return _outrun
+
+
+## Where a hinge is, as the physics has swung it (as it was made where it has not).
+func work_swing(wi: int, t: float) -> Variant:
+	var s: Variant = swing_of(wi, t)
+	return float(s) if s != null else float(work.swings[wi])
+
+
+## A part posed: a sheet bent as it lies, a loose thing ground to pieces drawn as its pieces, and what it had it as kept for the
+## next frame to ask whether anything of it changed ([method TableWork._settled]).
+func work_pose_part(wi: int, t: float, kept: float) -> void:
+	var wk: Dictionary = work.works[wi]
+	var w: Dictionary = wk["w"]
+	var node: Node3D = wk["node"]
+	if bool(w.get("loose", false)) and bends(wi):
+		_bend_sheet(wi, bend_of(wi, t) if not work._outran(wi, t) and not work._planned else null)
+	if node.visible and bool(w.get("loose", false)) and not whole(wi, t):
+		node.visible = false
+	work._drawn_of[wi] = [pose_of(wi, t) if (_rigid_of.has(wi) or _loose_of.has(wi)) else null, kept > 1e-9,
+		whole(wi, t) if _loose_of.has(wi) else true]
+
+
+func work_tick_after(t: float) -> void:
+	draw_liquids(t)
+
+
+## Whether what the physics has part [param wi] as is as it was last drawn ([method WorkMember.work_settled]).
+func work_settled(wi: int, t: float) -> bool:
+	var was: Array = work._drawn_of.get(wi, [])
+	if was.is_empty():
+		return false
+	if _rigid_of.has(wi) or _loose_of.has(wi):
+		var bp: Variant = pose_of(wi, t)
+		if typeof(bp) != typeof(was[0]) or (bp is Transform3D and not (bp as Transform3D).is_equal_approx(was[0])):
+			return false
+		if _loose_of.has(wi) and whole(wi, t) != bool(was[2]):
+			return false
+		# ...and a sheet's bend, its pose still
+		if bends(wi):
+			return false
+	if (liquid_volume(wi, t) > 1e-9) != bool(was[1]):
+		return false
+	return true
+
+
+## SHEET [param wi] bent by [param off] ([method TablePhysics.bend_of]), its meshes made ready the first time it is asked.
+func _bend_sheet(wi: int, off: Variant) -> void:
+	if not work._sheet_bends.has(wi):
+		var list: Array = []
+		var node: Node3D = (work.works[wi] as Dictionary)["node"]
+		var built: Transform3D = loose_built(wi) * work._world_of(node).affine_inverse()
+		var skin: Dictionary = loose[int(_loose_of[wi])]["surface"]
+		var stack: Array = [node]
+		while not stack.is_empty():
+			var n: Node = stack.pop_back()
+			stack.append_array(n.get_children())
+			var mi := n as MeshInstance3D
+			if mi != null and mi.mesh != null:
+				var bend := SheetBend.of(mi, built * work._world_of(mi), sheet_points(wi), skin)
+				if bend != null:
+					list.append(bend)
+		work._sheet_bends[wi] = list
+	for b in (work._sheet_bends[wi] as Array):
+		(b as SheetBend).apply(off)
+
+
 ## The work this is a part of - held weakly: the work holds this, and two RefCounted that hold each
 ## other are never freed - and the twin of its kinematics the bake reads.
 var work: TableWork:
@@ -340,7 +460,7 @@ var resumed_at := 0.0
 ## built), moved (meters)}]` - the set dresser's to hear.
 var laid: Array = []
 ## How far ahead of the picture a live bake runs (seconds): [constant HORIZON] while the show plays and,
-## while it is paused, as far as its format asks ([member TableFormat.BUFFER]).
+## while it is paused, as far as its format asks ([member TablePart.BUFFER]).
 var reach := HORIZON
 
 
@@ -715,7 +835,7 @@ func build() -> void:
 	for sd in solids:
 		own.append((sd as Dictionary).duplicate())
 	work._solids_ref = own
-	# (a table built aside to be played - [member TableFormat.live_build] - bakes on its own thread as one built where it stands
+	# (a table built aside to be played - [member TablePart.live_build] - bakes on its own thread as one built where it stands
 	# does)
 	var live: bool = work.format != null and work.format.get("live_build") == true
 	_sync = work.format == null or (bool(work.format.aside) and not live) or (not work.format.is_inside_tree() and not live) \
@@ -2208,7 +2328,7 @@ func bake_until(t: float, breathe := false) -> void:
 	var last := int(ceil((maxf(t, _t0) - _t0) * float(FPS)))
 	while _k <= last and not _halt:
 		_bake_frame()
-		# ...and on a worker, a moment given up a frame, as a table built aside breathes ([method TableFormat._breathe])
+		# ...and on a worker, a moment given up a frame, as a table built aside breathes ([method TablePart._breathe])
 		if breathe:
 			OS.delay_usec(0)
 

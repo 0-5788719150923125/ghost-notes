@@ -12,7 +12,7 @@ extends Node
 ## the hand starts when it ends, and the first word comes after the whole opening run.
 ##
 ## Two halves. Geometry: at its closest, at every Camera setting and both ways round, the camera sees the whole
-## reading band ([constant TabletFormat.READ_BAND]) with room to spare, so it can look at the band's middle and never
+## reading band ([constant TabletReadingPart.READ_BAND]) with room to spare, so it can look at the band's middle and never
 ## follow the line. Motion: a long page is read by a synthetic voice and [TabletAudit] follows every reading drag;
 ## the camera's aim must stay within REDIRECT_MAX of where it was, and every spoken word on the viewport and in
 ## frame. The run must also have drags, made while the camera was close in.
@@ -64,7 +64,7 @@ func _check_table_columns() -> void:
 	var doc := TabletScript.parse(src)
 	for o in [0, 1]:
 		var lp := TabletPage.new()
-		lp.build(doc, 0, TabletFormat.logical(o).x, 1000.0)
+		lp.build(doc, 0, TabletReadingPart.logical(o).x, 1000.0)
 		var t: Dictionary = {}
 		for b in (doc["pages"][0] as Dictionary)["blocks"]:
 			if String((b as Dictionary)["kind"]) == "table":
@@ -99,12 +99,12 @@ func _check_site_name_once() -> void:
 
 
 func _check_geometry() -> void:
-	var band := TabletFormat.READ_BAND
+	var band := TabletReadingPart.READ_BAND
 	var mid := (band.x + band.y) * 0.5
 	for sev in [Director.CAMERA_MIN, 1.0, Director.CAMERA_MAX]:
 		for o in [0, 1]:
-			var vh := TabletFormat.logical(o).y - TabletFormat.TOP
-			var cv := TabletFormat.close_view(o, sev)
+			var vh := TabletReadingPart.logical(o).y - TabletReadingPart.TOP
+			var cv := TabletReadingPart.close_view(o, sev)
 			var above := (mid - band.x) * vh
 			var below := (band.y - mid) * vh
 			_ok(above <= cv.x * VIEW_SHARE and below <= cv.y * VIEW_SHARE,
@@ -138,7 +138,7 @@ func _read(body: String, from := "", intro := 1.0) -> RefCounted:
 	subs.process_mode = Node.PROCESS_MODE_DISABLED     # stepped below, once per step
 	if format.bind_captions(subs):
 		subs.overlay_hidden = true
-	var tab := format as TabletFormat
+	var tab := format.part(TabletReadingPart) as TabletReadingPart
 	var audit = Audit.new(Vector2(W, H))
 	var end := float((subs.words.back() as Dictionary)["t1"]) + 1.0
 	var t := 0.0
@@ -170,8 +170,8 @@ func _check_motion() -> void:
 	print("tablet_camera_check: " + audit.summary())
 	# Close in for the whole watch (within a sixth of the way out from the closest distance); the page's arc moves
 	# the aim as it closes in and lets go, and that is not a drag being answered.
-	var near := TabletFormat.near_of(0.0, 1.0)
-	var close_d := near + (TabletFormat.wide_of(0.0) - near) / 6.0
+	var near := TabletReadingPart.near_of(0.0, 1.0)
+	var close_d := near + (TabletReadingPart.wide_of(0.0) - near) / 6.0
 	var close := 0
 	var worst := 0.0
 	for i in audit.redirects.size():
@@ -200,7 +200,7 @@ func _check_scrub() -> void:
 	var first: Dictionary = audit.first_heard.get(0, {})
 	_ok(not first.is_empty() and not bool(first["busy"]),
 		"a scrub opens with nothing being replayed (busy %s)" % str(first.get("busy", "?")))
-	_ok(not first.is_empty() and float(first["vp_y"]) >= 0.0 and float(first["vp_y"]) <= TabletFormat.READ_BAND.y,
+	_ok(not first.is_empty() and float(first["vp_y"]) >= 0.0 and float(first["vp_y"]) <= TabletReadingPart.READ_BAND.y,
 		"a scrub opens with the page already where the reading is (first word %.2f down the viewport)"
 		% float(first.get("vp_y", -1.0)))
 	_ok(audit.off_viewport_s == 0.0 and audit.lowest <= READ_FOOT_MAX,

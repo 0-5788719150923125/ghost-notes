@@ -1,6 +1,6 @@
 extends Node
 
-## Not a test. Drives a real desk session ([EpisodeDesk]) over a table episode with a synthetic voice (every spoken word of
+## Not a test. Drives a real desk session ([EpisodeDeskPart]) over a table episode with a synthetic voice (every spoken word of
 ## its script at a steady pace, and each silence it writes) and writes PNGs to look at.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/desk/episode_desk_look_probe.gd 600 \
@@ -89,13 +89,13 @@ func _run() -> void:
 	var plan: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("plan.json"))) \
 		if FileAccess.file_exists(dir.path_join("plan.json")) else {}
 	var pay := {"dir": ProjectSettings.globalize_path(dir), "seed": _seed, "plan": plan if plan is Dictionary else {}}
-	# the voice reads the script with the desk's rests in it, as the reading's walk hands it ([method EpisodeDesk.voiced])
-	var parsed := CardReading.parse(EpisodeDesk.voiced(source, pay))
+	# the voice reads the script with the desk's rests in it, as the reading's walk hands it ([method EpisodeDeskPart.voiced])
+	var parsed := CardReading.parse(EpisodeDeskPart.voiced(source, pay))
 	if _audit:
 		_audit_all(source, pay)
 		get_tree().quit(0)
 		return
-	var words := _rehearse(parsed, _word, EpisodeDesk.voiced(source, pay)) if _take.is_empty() else _taken(_take)
+	var words := _rehearse(parsed, _word, EpisodeDeskPart.voiced(source, pay)) if _take.is_empty() else _taken(_take)
 	var stage := SubViewport.new()
 	stage.size = Vector2i(W, H)
 	stage.own_world_3d = true
@@ -120,15 +120,15 @@ func _run() -> void:
 	if format.bind_captions(subs):
 		subs.overlay_hidden = true
 	var end := float((words.back() as Dictionary)["t1"]) + 8.0
-	var desk := format as EpisodeDesk
-	desk.advance(Spectrum.current, DT, 1.0)
-	for i in desk._actions.size():
-		var a: Dictionary = desk._actions[i]
+	var desk := format.part_by("episode_desk") as EpisodeDeskPart
+	desk.format.advance(Spectrum.current, DT, 1.0)
+	for i in desk.dk._actions.size():
+		var a: Dictionary = desk.dk._actions[i]
 		print("episode_desk_look_probe: %-9s page %d at %6.1fs  %s"
 			% [String(a["kind"]) + ("+turn" if bool(a.get("turn", false)) else ""),
 			int(a.get("page", 0)), _at(words, int(a.get("after", 0))), String(a.get("tex", a.get("target", ""))).substr(0, 50)])
 	print("episode_desk_look_probe: %d synthetic words, %d pen actions, %.0fs; notes: %s"
-		% [words.size(), desk._actions.size(), end,
+		% [words.size(), desk.dk._actions.size(), end,
 		", ".join(desk.notes)])
 	if _plan_only:
 		_print_plan(desk, words)
@@ -163,16 +163,16 @@ func _run() -> void:
 		var path := "%s_t%06.1f.png" % [_out, float(want)]
 		img.save_png(path)
 		if _page:
-			desk._vp.get_texture().get_image().save_png("%s_t%06.1f_page.png" % [_out, float(want)])
+			desk.dk._vp.get_texture().get_image().save_png("%s_t%06.1f_page.png" % [_out, float(want)])
 		var st := _spread(img)
 		if st < 0.02:
 			_flat += 1
 		var writing := ""
-		for i in desk._actions.size():
-			if float(desk._plan[i]["start"]) <= desk._now and float(desk._plan[i]["end"]) > desk._now:
-				writing = String((desk._actions[i] as Dictionary).get("tex", desk._actions[i]["kind"])).substr(0, 40)
+		for i in desk.dk._actions.size():
+			if float(desk.dk._plan[i]["start"]) <= desk.dk._now and float(desk.dk._plan[i]["end"]) > desk.dk._now:
+				writing = String((desk.dk._actions[i] as Dictionary).get("tex", desk.dk._actions[i]["kind"])).substr(0, 40)
 		print("episode_desk_look_probe: t=%.1f (spread %.3f) %s - the pen at %s, page %d, writing \"%s\"" % [want, st, path,
-			desk.pen_at()["p"], desk._pages().x, writing])
+			desk.dk.pen_at()["p"], desk.dk._pages().x, writing])
 	print("episode_desk_look_probe: done, %d flat" % _flat)
 	Spectrum.virtual_clock = -1.0
 	Director.hold(false)
@@ -244,7 +244,7 @@ static func _rehearse(parsed: Dictionary, word: float, text := "") -> Array:
 	for q in parsed.get("quiets", []):
 		quiet[int((q as Dictionary)["si"])] = float(q["s"])
 	# ...which words end a sentence, read off the script (the spoken words are normalized: no stops in them)
-	var ends: Array = EpisodeDesk._word_ends(text) if not text.is_empty() else []
+	var ends: Array = EpisodeDeskPart._word_ends(text) if not text.is_empty() else []
 	var out: Array = []
 	var t := 1.0 + float(parsed.get("settle", 0.0))
 	var sentence := 0
@@ -253,22 +253,22 @@ static func _rehearse(parsed: Dictionary, word: float, text := "") -> Array:
 		out.append({"text": spoken[i], "t0": t, "t1": t + word * 0.9, "sentence": sentence})
 		t += word
 		if i < ends.size() and bool((ends[i] as Dictionary)["stop"]):
-			t += EpisodeDesk.VOICE_PAUSE
+			t += EpisodeDeskPart.VOICE_PAUSE
 			sentence += 1
 	return out
 
 
 ## Each pen action: its words (from its first to the last it keeps with), when the pen begins and ends it, and how far past
 ## its words it runs.
-static func _print_plan(desk: EpisodeDesk, words: Array) -> void:
+static func _print_plan(desk: EpisodeDeskPart, words: Array) -> void:
 	print("episode_desk_look_probe: kind      words from - to     pen from - to      past  write  behind  ahead  what")
-	for i in desk._actions.size():
-		var a: Dictionary = desk._actions[i]
+	for i in desk.dk._actions.size():
+		var a: Dictionary = desk.dk._actions[i]
 		var after := int(a.get("after", 0))
 		var span := maxi(int(a.get("span", 0)), 1)
 		var w0 := _at(words, after)
 		var w1 := float((words[mini(after + span - 1, words.size() - 1)] as Dictionary)["t1"])
-		var p: Dictionary = desk._plan[i]
+		var p: Dictionary = desk.dk._plan[i]
 		var kept := _kept(desk, words, i) if a.has("map") else {}
 		print("episode_desk_look_probe: %-9s %7.1f - %7.1f  %7.1f - %7.1f  %+6.1f  %5.1f  %6s  %5s  %s"
 			% [String(a["kind"]), w0, w1,
@@ -279,22 +279,22 @@ static func _print_plan(desk: EpisodeDesk, words: Array) -> void:
 
 
 ## How write [param i]'s pen keeps with its own words ([method PenPace.audit]), every word's time known ([param words]).
-static func _kept(desk: EpisodeDesk, words: Array, i: int) -> Dictionary:
-	var a: Dictionary = desk._actions[i]
+static func _kept(desk: EpisodeDeskPart, words: Array, i: int) -> Dictionary:
+	var a: Dictionary = desk.dk._actions[i]
 	var said: Array = []
 	for k in (a["own"] as PackedInt32Array):
 		said.append(Vector2(float((words[k] as Dictionary)["t0"]), float((words[k] as Dictionary)["t1"])))
-	var keep := desk._now
+	var keep = desk.dk._now
 	var times := PackedFloat32Array()
 	var drawn := PackedFloat32Array()
-	var t := float(desk._plan[i]["start"])
-	while t <= float(desk._plan[i]["end"]) + 0.5:
-		desk._now = t
+	var t := float(desk.dk._plan[i]["start"])
+	while t <= float(desk.dk._plan[i]["end"]) + 0.5:
+		desk.dk._now = t
 		times.append(t)
-		drawn.append(desk._written(i))
+		drawn.append(desk.dk._written(i))
 		t += 0.05
-	desk._now = keep
-	return PenPace.audit(a["map"], said, times, drawn, desk._length(i)) if times.size() > 1 else {}
+	desk.dk._now = keep
+	return PenPace.audit(a["map"], said, times, drawn, desk.dk._length(i)) if times.size() > 1 else {}
 
 
 ## When each word's sentence begins: its `sentence` where the words carry one, else a sentence ends at a word ending in a stop
@@ -333,7 +333,7 @@ const AUDIT_FASTEST := 4.3
 
 
 func _audit_all(source: String, pay: Dictionary) -> void:
-	var heard := EpisodeDesk.voiced(source, pay)
+	var heard := EpisodeDeskPart.voiced(source, pay)
 	var parsed := CardReading.parse(heard)
 	var added := _rests_added(source, heard)
 	print("episode_desk_look_probe: audit - the voice's rests for the pens: %d, %.1f s in all, the longest %.1f s"
@@ -373,15 +373,15 @@ func _audit_all(source: String, pay: Dictionary) -> void:
 ## One desk playing [param words] - all known ([param live] below 0), or handed a sentence at a time [param live] seconds
 ## before it begins - asked every tenth of a second: each write's audit.
 func _audit_run(source: String, pay: Dictionary, words: Array, live: float) -> Array:
-	var m := EpisodeDesk.new()
-	m.feed = ShowFeed.new()
-	m.feed.intro_hold = 1.0
-	m._pad = LegalPad.new()
+	var m := EpisodeDeskPart.made()
+	m.format.feed = ShowFeed.new()
+	m.format.feed.intro_hold = 1.0
+	m.dk._pad = LegalPad.new()
 	m.load_episode(pay, source)
 	var opens := _sentence_starts(words)
 	var writes: Array = []
-	for i in m._actions.size():
-		if (m._actions[i] as Dictionary).has("map"):
+	for i in m.dk._actions.size():
+		if (m.dk._actions[i] as Dictionary).has("map"):
 			writes.append(i)
 	var times_of := {}
 	var drawn_of := {}
@@ -396,22 +396,22 @@ func _audit_run(source: String, pay: Dictionary, words: Array, live: float) -> A
 			n = 0
 			while n < words.size() and opens[n] <= t + live:
 				n += 1
-		m._now = t
-		m.take_words(words.slice(0, n) if n < words.size() else words)
+		m.dk._now = t
+		m.format.take_words(words.slice(0, n) if n < words.size() else words)
 		for i in writes:
-			var start := float(m._plan[i]["start"])
-			if start <= t and t <= float(m._plan[i]["end"]) + 0.5:
+			var start := float(m.dk._plan[i]["start"])
+			if start <= t and t <= float(m.dk._plan[i]["end"]) + 0.5:
 				# (a packed array is a value: taken out, grown, and put back)
 				var ts: PackedFloat32Array = times_of[i]
 				ts.append(t)
 				times_of[i] = ts
 				var ds: PackedFloat32Array = drawn_of[i]
-				ds.append(m._written(i))
+				ds.append(m.dk._written(i))
 				drawn_of[i] = ds
 		t += 0.1
 	var out: Array = []
 	for i in writes:
-		var a: Dictionary = m._actions[i]
+		var a: Dictionary = m.dk._actions[i]
 		var said: Array = []
 		for k in a["own"]:
 			said.append(Vector2(float((words[k] as Dictionary)["t0"]), float((words[k] as Dictionary)["t1"])))
@@ -419,9 +419,9 @@ func _audit_run(source: String, pay: Dictionary, words: Array, live: float) -> A
 		if times.size() < 2:
 			continue
 		out.append({"at": times[0], "what": String(a.get("tex", "")), "audit": PenPace.audit(a["map"], said, times, drawn_of[i],
-			m._length(i))})
-	m._pad.free()
-	m.free()
+			m.dk._length(i))})
+	m.dk._pad.free()
+	m.format.free()
 	return out
 
 

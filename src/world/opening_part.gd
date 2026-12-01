@@ -6,9 +6,9 @@ class_name OpeningPart
 ## eye's focus pulled in as the first word comes), the picture brought up over `fade_up` seconds and down to black over the outro
 ## from the end of the last word ([method Openings.fade_out]) - so it owns the whole-show fade. When the words come is the part's
 ## that follows them (the format's [method Format.words_followed]); the name and byline are the document's `title` and `byline`. A
-## format whose opening and close are its own (or a part of it) says so by answering `opening_at()` (where the settle before it
-## begins), `close_from()` (where the close begins), `pull_at(t, opening, pull)` (the focus pull as it has it) and
-## `brightness_scale(t)` (its own blacks over the fades).
+## format whose opening and close are its own (or a part of it) says so by answering `opening_held_at()` (else the spine's
+## `opening_at()`) (where the settle before it begins), `close_from()` (where the close begins), `pull_at(t, opening, pull)` (the
+## focus pull as it has it) and `brightness_scale(t)` (its own blacks over the fades).
 ##
 ## Test: tests/studio/studio_script_check.gd (the title waits for the first word, the close for the last).
 
@@ -83,7 +83,8 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 		var own := float(format.asked("brightness_scale", [now], 1.0))
 		format.world_env.adjustment_brightness = clampf(clampf(t / maxf(float(setting("fade_up")), 0.01), 0.0, 1.0)
 			* Openings.fade_out(now, close, format.feed.tail()) * format.feed.live_fade * own, 0.0, 1.0)
-	var opening := float(format.asked("opening_at", [], opening()))
+	# (a format whose opening is its own holds it - a desk's, a letter's - else the spine's)
+	var opening := float(format.asked("opening_held_at", [], format.asked("opening_at", [], opening())))
 	var style := ShowOpening.style_of(format.feed.opening, bool(w.get("midway", false)))
 	var attrs: CameraAttributesPractical = format.world_camera.attributes as CameraAttributesPractical if format.world_camera \
 		!= null else null

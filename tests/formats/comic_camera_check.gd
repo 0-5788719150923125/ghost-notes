@@ -31,7 +31,7 @@ func _run() -> void:
 	v.mount(stage)
 	Director.attach(stage, v)
 	Director.hold(true)          # nothing but this probe advances the reading
-	var comic: ComicFormat = v
+	var comic := v.part(ComicPart) as ComicPart
 
 	var was := Director.camera
 	var swing: Array = []
@@ -90,7 +90,7 @@ func _run() -> void:
 
 
 ## Plan SHOTS shots at the current setting and report what the planner chose.
-func _measure(comic: ComicFormat) -> Dictionary:
+func _measure(comic: ComicPart) -> Dictionary:
 	comic._spread = ComicSpread.new(hash(["cam", Director.camera]))
 	comic._spread_i = 3
 	comic._film_at = -1
@@ -127,7 +127,7 @@ func _measure(comic: ComicFormat) -> Dictionary:
 ## because the film panel is the first entry of the reading plan and is gone before the look probe's first capture.
 ## Drives place_eye on the widest panel of a spread with and without the film flag, comparing the contain path
 ## against the shot it replaces.
-func _check_film_fit(comic: ComicFormat) -> void:
+func _check_film_fit(comic: ComicPart) -> void:
 	comic._spread = ComicSpread.new(hash(["filmfit"]))
 	comic._spread_i = 3
 	comic._camera._att = Vector3(0.3, 0.35, 0.15)
@@ -172,7 +172,7 @@ func _check_film_fit(comic: ComicFormat) -> void:
 ## The liveness sort puts every panel below its warm-up ahead of every warm one and LIVE_MAX is three, so the three
 ## panels cast by a page turn could take the whole budget and freeze the current scene. Casts a full spread (every
 ## panel cold) and asserts the read panel survives it.
-func _check_focal_live(comic: ComicFormat) -> void:
+func _check_focal_live(comic: ComicPart) -> void:
 	comic._spread = ComicSpread.new(hash(["focal"]))
 	comic._spread_i = 11
 	comic._film_at = -1
@@ -185,7 +185,7 @@ func _check_focal_live(comic: ComicFormat) -> void:
 	# Stand in for a cast spread: every panel holds a scene and none has drawn yet.
 	for i in n:
 		var sc := GhostScene.new()
-		comic._slots[comic._pool * ComicFormat.POOL + i].add_child(sc)
+		comic._slots[comic._pool * ComicPart.POOL + i].add_child(sc)
 		comic._cast[i] = sc
 	var missed := 0
 	for i in n:

@@ -3,7 +3,7 @@ class_name Pen
 
 ## Pen - a pen writing by itself, as a hand would hold it: where its nib is as the hand's strokes go down, between them
 ## and while it points at what was written, how it leans, how it drifts when lifted, and its frame. The desk's pen
-## ([DeskFormat]) and a pen at the table ([TableWork]) are this one (next/desk.md); when each thing is done is theirs -
+## ([DeskPart]) and a pen at the table ([TableWork]) are this one (next/desk.md); when each thing is done is theirs -
 ## the desk's on the voice's words, the table's over its act's seconds.
 ##
 ## A page here is in the units of the hand's strokes (TeX points, y down the page), and a caller maps it onto its paper;

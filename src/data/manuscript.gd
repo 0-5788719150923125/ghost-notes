@@ -32,7 +32,7 @@ const HESITATION := "<!--\\s*hesitation\\s*(?::\\s*([0-9]*\\.?[0-9]+)\\s*(?:s|se
 ## A sketch's pin may instead be a time, `(10s)`: how long a letter takes to draw it at the most ([method
 ## LetterScript.drawn_in_of]); a page leaves it be, and on an image it is no pin.
 ## A pop-up is the same marker with `popup`: a picture painted on a flat ground and cut out of it, which a pop-up
-## book stands up off its spread ([PopupFormat]) and any other page prints as a picture.
+## book stands up off its spread ([PopupPart]) and any other page prints as a picture.
 ## A spread is the same marker with `spread`: a brief for a pop-up book's spread - what it shows, never painted itself - which
 ## its paper engineer makes in layers of its own ([PopupEngineer]); any other page prints it as a picture.
 ## Group 1 is which kind, 2 the pin, 3 the description.

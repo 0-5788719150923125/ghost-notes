@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ComicPage
 
-## ComicPage - one seeded page of comic panels. The layout half of [ComicFormat].
+## ComicPage - one seeded page of comic panels. The layout half of [ComicPart].
 ##
 ## A page is a recipe - a row split, a per-row column split, gutters, a corner radius - whose
 ## numbers are sampled from ranges around sensible centers, so a given song always draws the same

@@ -1,6 +1,6 @@
 extends SceneTree
 
-## popup_check - that a pop-up book is set, stood, folded and read the way [PopupLayout], [PopupFormat] and [PopupWalk] say.
+## popup_check - that a pop-up book is set, stood, folded and read the way [PopupLayout], [PopupPart] and [PopupWalk] say.
 ##
 ## Held: a scene opens at a picture after words and takes a spread of its own, which says which scene it shows; its pop-ups stand
 ## on it in the order written, at most three; its picture stands behind them as its scenery, and a floor picture is printed across
@@ -15,7 +15,7 @@ extends SceneTree
 ## are (once), told when made smaller, at most five; a layer is refined only once painted; five cut-outs stand back to front; its
 ## prompt renders whole. The cover opens over its time and closes never before the last word, shut a while before the end. Nothing
 ## on the desk lies under the open book: its set's `clear` (data/formats/ popup.json, [method DeskLook.generate]) covers the
-## book's own footprint ([constant PopupFormat.BOOK_M]) with room round it, and a desk dressed with it lays nothing there - the
+## book's own footprint ([constant PopupPart.BOOK_M]) with room round it, and a desk dressed with it lays nothing there - the
 ## control, the same desk with nothing cleared, does.
 ##
 ## Controls that must fail: a novel's layout of the same chapter sets words above the pop-up's band, and feet square to
@@ -87,7 +87,7 @@ func _ok(cond: bool, what: String) -> void:
 ## footprint, and nothing lies in it; the control, the same desk cleared of nothing, lays something there.
 func _clear() -> void:
 	var clear: Array = (Format.part_settings("popup", "set").get("generated", {}) as Dictionary).get("clear", [])
-	var book := Vector2(1.06 * PopupFormat.BOOK_M, (BookFormat.PAGE_H + 0.1) * 0.5 * PopupFormat.BOOK_M)
+	var book := Vector2(1.06 * PopupPart.BOOK_M, (BookKit.PAGE_H + 0.1) * 0.5 * PopupPart.BOOK_M)
 	_ok(clear.size() == 2 and float(clear[0]) >= book.x + 0.03 and float(clear[1]) >= book.y + 0.03,
 		"the pop-up's set clears the open book's footprint with room round it (%s for a book %.3f by %.3f)"
 			% [clear, book.x, book.y])
@@ -199,17 +199,17 @@ func _layout() -> void:
 
 func _crease() -> void:
 	var left := Vector3(-1.0, 0.0, 0.0)
-	var open := PopupFormat.crease(left, Vector3(1.0, 0.0, 0.0))
+	var open := PopupPart.crease(left, Vector3(1.0, 0.0, 0.0))
 	_ok(open.distance_to(Vector3.UP) < 1e-4, "open flat, a piece does not stand upright: %s" % str(open))
-	var s := sin(deg_to_rad(PopupFormat.FOLD))
-	var k := cos(deg_to_rad(PopupFormat.FOLD))
+	var s := sin(deg_to_rad(PopupPart.FOLD))
+	var k := cos(deg_to_rad(PopupPart.FOLD))
 	var last_lean := -1.0
 	var rigid := true
 	var leaning := true
 	for i in range(1, 18):
 		var a := PI * float(i) / 18.0
 		var right := Vector3(cos(a), sin(a), 0.0)
-		var c := PopupFormat.crease(left, right)
+		var c := PopupPart.crease(left, right)
 		if c == Vector3.ZERO:
 			continue
 		if absf(c.dot(left * s - Vector3(0.0, 0.0, k))) > 1e-4 or absf(c.dot(right * s - Vector3(0.0, 0.0, k))) > 1e-4:
@@ -220,9 +220,9 @@ func _crease() -> void:
 		last_lean = lean
 	_ok(rigid, "a crease is not square to its feet at every opening: the card would stretch")
 	_ok(leaning, "as the leaf rises, the pieces do not lean steadily forward (their ridges toward the reader)")
-	_ok(PopupFormat.crease(left, Vector3(-1.0, 0.001, 0.0)) == Vector3.ZERO, "a closed spread still stands its pieces")
+	_ok(PopupPart.crease(left, Vector3(-1.0, 0.001, 0.0)) == Vector3.ZERO, "a closed spread still stands its pieces")
 	# control: feet square to the spine never rise (the crease runs along the spine)
-	var square := PopupFormat.crease(left, Vector3(cos(0.3), sin(0.3), 0.0), 90.0)
+	var square := PopupPart.crease(left, Vector3(cos(0.3), sin(0.3), 0.0), 90.0)
 	_ok(square == Vector3.ZERO or absf(square.z) > 0.99,
 		"control: feet square to the spine rise, so the fold angle holds nothing")
 
@@ -230,37 +230,37 @@ func _crease() -> void:
 ## A V's ridge comes toward the reader; a box's front faces the reader; every piece, at any height asked, stands inside the
 ## page and off the words and folds flat inside the page.
 func _footprints() -> void:
-	var words_z := (PopupLayout.TEXT_TOP - 0.5) * BookFormat.PAGE_H - 0.02
-	var v := PopupFormat.footprint(PopupFormat.V.merged({"z": 0.0, "height": 0.3}), 1.0, words_z)
+	var words_z := (PopupLayout.TEXT_TOP - 0.5) * BookKit.PAGE_H - 0.02
+	var v := PopupPart.footprint(PopupPart.V.merged({"z": 0.0, "height": 0.3}), 1.0, words_z)
 	var feet: PackedVector2Array = v["feet"]
 	_ok(feet.size() == 3 and feet[1].is_equal_approx(Vector2.ZERO) and feet[0].y < 0.0 and feet[2].y < 0.0
 		and feet[0].x < 0.0 and feet[2].x > 0.0, "a V's ridge is not toward the reader: %s" % str(feet))
-	var box := PopupFormat.footprint({"z": 0.0, "height": 0.3, "folds": [0.25, 0.75], "turns": [-80.0, 0.0, 80.0], "at": 1}, 2.0,
+	var box := PopupPart.footprint({"z": 0.0, "height": 0.3, "folds": [0.25, 0.75], "turns": [-80.0, 0.0, 80.0], "at": 1}, 2.0,
 		words_z)
 	var bf: PackedVector2Array = box["feet"]
 	_ok(bf.size() == 4 and absf(bf[1].y - bf[2].y) < 1e-4 and bf[0].y < bf[1].y and bf[3].y < bf[2].y,
 		"a box's front does not face the reader, its sides running back: %s" % str(bf))
-	var s := sin(deg_to_rad(PopupFormat.FOLD))
-	var k := cos(deg_to_rad(PopupFormat.FOLD))
-	var shapes := [PopupFormat.V, {"folds": [0.25, 0.75], "turns": [-80.0, 0.0, 80.0], "at": 1},
+	var s := sin(deg_to_rad(PopupPart.FOLD))
+	var k := cos(deg_to_rad(PopupPart.FOLD))
+	var shapes := [PopupPart.V, {"folds": [0.25, 0.75], "turns": [-80.0, 0.0, 80.0], "at": 1},
 		{"folds": [0.2, 0.4, 0.6, 0.8], "turns": [30.0, -30.0, 30.0, -30.0, 30.0], "at": 2},
 			{"folds": [0.5], "turns": [-6.0, 6.0], "at": 1}]
 	var bad := 0
 	for shape in shapes:
 		for z in [-0.4, -0.1, 0.12]:
-			var fp := PopupFormat.footprint((shape as Dictionary).merged({"z": z, "height": 5.0}), 1.6, words_z)
+			var fp := PopupPart.footprint((shape as Dictionary).merged({"z": z, "height": 5.0}), 1.6, words_z)
 			var h := float(fp["height"])
 			for p in (fp["feet"] as PackedVector2Array):
-				if absf(p.x) > PopupFormat.REACH_X + 1e-4 or p.y < PopupFormat.BACK_Z - 1e-4 or p.y > words_z + 1e-4 \
-						or absf(p.x) + h * k > PopupFormat.SHUT_X + 1e-4 or p.y + h * s > PopupFormat.SHUT_Z + 1e-4:
+				if absf(p.x) > PopupPart.REACH_X + 1e-4 or p.y < PopupPart.BACK_Z - 1e-4 or p.y > words_z + 1e-4 \
+						or absf(p.x) + h * k > PopupPart.SHUT_X + 1e-4 or p.y + h * s > PopupPart.SHUT_Z + 1e-4:
 					bad += 1
 	_ok(bad == 0, "%d feet of pieces asked too tall stand outside the page, on the words, or fold out past the page" % bad)
 	# every default slot stands its V whole, in front of the scenery
-	for n in PopupFormat.SLOTS:
-		for sl in PopupFormat.SLOTS[n]:
-			var fp := PopupFormat.footprint(PopupFormat.V.merged({"z": sl[0], "height": sl[1]}), 1.0, words_z)
+	for n in PopupPart.SLOTS:
+		for sl in PopupPart.SLOTS[n]:
+			var fp := PopupPart.footprint(PopupPart.V.merged({"z": sl[0], "height": sl[1]}), 1.0, words_z)
 			_ok(is_equal_approx(float(fp["height"]), float(sl[1])) and (fp["feet"] as PackedVector2Array)[0].y
-				> float(PopupFormat.SCENERY["z"]),
+				> float(PopupPart.SCENERY["z"]),
 				"slot %s of %d does not stand whole in front of the scenery (%.3f)" % [str(sl), n, float(fp["height"])])
 
 
@@ -278,13 +278,13 @@ func _rests() -> void:
 
 ## The cover opens smoothly from its start, and closes never before the last word and shut a while before the end.
 func _timing() -> void:
-	_ok(PopupFormat.opened_at(9.0, 10.0, 4.0) == 0.0 and PopupFormat.opened_at(14.5, 10.0, 4.0) == 1.0
-		and absf(PopupFormat.opened_at(12.0, 10.0, 4.0) - 0.5) < 1e-6, "the cover does not open over its time")
+	_ok(PopupPart.opened_at(9.0, 10.0, 4.0) == 0.0 and PopupPart.opened_at(14.5, 10.0, 4.0) == 1.0
+		and absf(PopupPart.opened_at(12.0, 10.0, 4.0) - 0.5) < 1e-6, "the cover does not open over its time")
 	var length := 240.0
-	_ok(is_equal_approx(PopupFormat.close_start(length, 220.0), length - PopupFormat.SHUT_HOLD - PopupFormat.CLOSING),
+	_ok(is_equal_approx(PopupPart.close_start(length, 220.0), length - PopupPart.SHUT_HOLD - PopupPart.CLOSING),
 		"a long outro does not close a while before the end")
-	_ok(PopupFormat.close_start(length, 236.0) >= 236.0, "the cover closes before the last word has been said")
-	_ok(PopupFormat.TURN_EARLY < PopupWalk.TURN_REST and PopupFormat.TURN_EARLY > BookFormat.TURN_TIME,
+	_ok(PopupPart.close_start(length, 236.0) >= 236.0, "the cover closes before the last word has been said")
+	_ok(PopupPart.TURN_EARLY < PopupWalk.TURN_REST and PopupPart.TURN_EARLY > BookKit.TURN_TIME,
 		"the leaf does not turn inside the voice's rest for it")
 
 
@@ -323,7 +323,7 @@ func _engineer() -> void:
 		and listed.contains("The script's own picture (cut-out): \"a lighthouse\"")
 			and listed.contains("(floor): \"cobblestones\""),
 		"the engineer is not told every scene's words, brief and pictures: %s" % listed.left(500))
-	var v := PopupFormat.V
+	var v := PopupPart.V
 	var said := tools._stand(DOC, {"scene": 2, "back": {"picture": "a river and hills", "aspect": 2.4},
 		"pieces": [v.merged({"picture": "a stone bridge", "z": -0.1, "height": 5.0}),
 			v.merged({"picture": "a heron", "z": 0.12, "height": 0.2})]})
@@ -351,8 +351,8 @@ func _engineer() -> void:
 	var r := tools._refine(DOC, {"scene": 2, "layer": "0", "ask": "seen straight on"})
 	_ok(not r.has("error") and redone.size() == 1 and String(redone[0][1]) == "seen straight on",
 		"a painted layer is not refined with its ask: %s" % str(r))
-	_ok(PopupFormat.slot(4, 5, 1.0)["z"] > PopupFormat.slot(0, 5, 1.0)["z"] and float(PopupFormat.slot(4, 5, 1.0)["height"])
-		< float(PopupFormat.slot(0, 5, 1.0)["height"]),
+	_ok(PopupPart.slot(4, 5, 1.0)["z"] > PopupPart.slot(0, 5, 1.0)["z"] and float(PopupPart.slot(4, 5, 1.0)["height"])
+		< float(PopupPart.slot(0, 5, 1.0)["height"]),
 		"five cut-outs do not stand back to front, the nearest smallest")
 	Rules.clear()
 	var vars := {"title": "The Paper Town", "scenes": tools.scenes_text(DOC), "most": PopupDesign.MOST, "fold": 72,

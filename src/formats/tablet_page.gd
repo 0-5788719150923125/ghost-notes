@@ -1111,7 +1111,7 @@ func _filler(salt: String) -> void:
 
 ## Draw the page onto [param ci] with its top at [param top] - [param scroll], keeping to the
 ## band [param clip_y0]..[param clip_y1]. [param lit] is the reading's highlight
-## ([method TabletFormat._lit]).
+## ([method TabletReadingPart._lit]).
 func draw(ci: CanvasItem, top: float, scroll: float, clip_y0: float, clip_y1: float,
 		lit: Dictionary, now: float, textures: Callable, state := {}) -> void:
 	var sent: Array = state.get("sent", [])
@@ -1259,12 +1259,12 @@ func _draw_word(ci: CanvasItem, d: Dictionary, dy: float, hl: Dictionary) -> voi
 			var at := (float(k) + 0.5) / float(maxi(n, 1))
 			var g := 0.0
 			if wi != cur:
-				g = exp(-maxf(now - lerpf(tt.x, tt.y, at), 0.0) / BookFormat.TRAIL_TAU)
+				g = exp(-maxf(now - lerpf(tt.x, tt.y, at), 0.0) / BookKit.TRAIL_TAU)
 			elif at <= frac:
-				g = exp(-maxf((frac - at) * maxf(tt.y - tt.x, 0.05), 0.0) / BookFormat.TRAIL_TAU)
+				g = exp(-maxf((frac - at) * maxf(tt.y - tt.x, 0.05), 0.0) / BookKit.TRAIL_TAU)
 			if g > 0.01:
 				var ci_i := c0 + k
-				var hue := fposmod(float(hl["hue0"]) + float(ci_i) * BookFormat.HUE_STEP, 1.0)
+				var hue := fposmod(float(hl["hue0"]) + float(ci_i) * BookKit.HUE_STEP, 1.0)
 				var sw := 0.5 + 0.35 * sin(float(ci_i) * 0.21 - now * 0.9) \
 					+ 0.15 * sin(float(ci_i) * 0.36 + now * 0.45)
 				var sat := lerpf(0.45, 0.9, clampf(sw, 0.0, 1.0))
@@ -1274,7 +1274,7 @@ func _draw_word(ci: CanvasItem, d: Dictionary, dy: float, hl: Dictionary) -> voi
 		ci.draw_line(p + Vector2(0.0, fs * 0.16), p + Vector2(float(d.get("ul", d["w"])), fs * 0.16), Color(col, 0.6), 2.0)
 
 
-## A word's shaped glyphs, `[{index, rid, pos, start}]` - the book's [method BookFormat._glyphs],
+## A word's shaped glyphs, `[{index, rid, pos, start}]` - the book's [method BookPart._glyphs],
 ## cached the same way.
 static var _glyph_cache := {}
 static var _ts: TextServer = TextServerManager.get_primary_interface()
@@ -1458,3 +1458,34 @@ static func squiggle(ci: CanvasItem, at: Vector2, w: float, h: float, col: Color
 			pts.append(at + Vector2(px, sin(px * fq + ph) * amp * env))
 		ci.draw_polyline(pts, col, maxf(2.0, h * 0.42), true)
 		x += run + r.randf_range(12.0, 20.0) * maxf(1.0, h / 12.0)
+
+
+## The tablet's screen: its page drawn on its glass ([TabletReadingPart], and a desk's tablet, [TabletPart]).
+const SCREEN_SHADER := """
+shader_type spatial;
+render_mode cull_disabled;
+uniform sampler2D screen_tex : source_color, filter_linear, repeat_disable;
+uniform vec2 size = vec2(0.75, 1.0);
+uniform float radius = 0.03;
+uniform float glow = 1.15;
+vec4 tap(vec2 uv) {
+	vec2 dx = dFdx(uv) * 0.38;
+	vec2 dy = dFdy(uv) * 0.38;
+	vec4 c = texture(screen_tex, uv) * 2.0;
+	c += texture(screen_tex, uv + dx + dy);
+	c += texture(screen_tex, uv + dx - dy);
+	c += texture(screen_tex, uv - dx + dy);
+	c += texture(screen_tex, uv - dx - dy);
+	return c / 6.0;
+}
+void fragment() {
+	vec2 p = (UV - 0.5) * size;
+	vec2 q = abs(p) - (size * 0.5 - radius);
+	if (length(max(q, 0.0)) - radius > 0.0) discard;
+	ALBEDO = vec3(0.012);
+	EMISSION = tap(UV).rgb * glow;
+	// glass, but a matte one: a sharp reflection of the lamp washed whole lines out
+	ROUGHNESS = 0.45;
+	SPECULAR = 0.12;
+}
+"""

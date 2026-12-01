@@ -1,7 +1,7 @@
 extends RefCounted
 class_name DeskLook
 
-## DeskLook - what an episode's desk is made of and how it is lit, drawn from its seed ([DeskFormat]): the pad's paper,
+## DeskLook - what an episode's desk is made of and how it is lit, drawn from its seed ([DeskPart]): the pad's paper,
 ## rules and binding, the ink, the pen, the desk's top and a mat on it, the lamp, and a few things lying about.
 ##
 ## The top is built as the card table's is ([Tables]: boards with their grain and seams, stone, lacquer, leather or baize,
@@ -26,7 +26,7 @@ class_name DeskLook
 ##
 ## What is on the desk stays out of the pen's way and the pages': nothing on the pad or behind it (the turned pages lie
 ## there, [LegalPad]), nothing tall beside the pad's right edge, where the pen leans out as it writes and waits ([constant
-## DeskFormat.PARK]), nothing tall in front of it, where the camera looks over it ([method _placed]), and nothing where
+## DeskPart.PARK]), nothing tall in front of it, where the camera looks over it ([method _placed]), and nothing where
 ## the pen lies before a letter's writer picks it up ([method pen_rest]).
 
 ## The things a desk may have. `tall`: kept back from the pad (it would stand in the pen's or the camera's way); `weight`: how
@@ -80,8 +80,8 @@ const FILLS := [[0, 0.5], [1, 1.0], [2, 2.0], [3, 2.0], [4, 1.2], [5, 0.5]]
 ## the pad's footprint with room round it, and how far from the pad's edges a tall thing keeps on its left and its right
 ## (where the pen leans out).
 const REACH := Rect2(-0.45, -0.34, 0.9, 0.62)
-## What the Letter's widest framing sees of the desk ([constant LetterFormat.LETTER_WIDE] through [constant
-## DeskFormat.VFOV]'s narrow lens at 16:9, its corners cast onto the desk: 56 cm across at the binding, 52 at the frame's
+## What the Letter's widest framing sees of the desk ([constant LetterPart.LETTER_WIDE] through [constant
+## DeskPart.VFOV]'s narrow lens at 16:9, its corners cast onto the desk: 56 cm across at the binding, 52 at the frame's
 ## foot, 31 cm deep): where a thing chosen for the desk lies when it can ([method _pack]); the whole [constant REACH] is
 ## mostly past the frame. Close, as the pen writes, it sees about 4 cm past the pad's sides.
 const SEEN := [Vector2(-0.27, -0.175), Vector2(0.27, -0.175), Vector2(0.25, 0.13), Vector2(-0.25, 0.13)]
@@ -98,7 +98,7 @@ const PACK_JITTER := 0.045
 const PACK_EDGE := 0.05
 ## Both sides of the pad: how often a thing leans to the right, what lying on its other side costs it (meters), how often
 ## a long thing lies at any angle rather than along the pad, and the lane kept clear beside the pad's right edge, where
-## the pen taps the desk ([constant LetterFormat.TAP_SPOTS] `desk`, 2 cm out). Past the lane the pen's rest is kept clear
+## the pen taps the desk ([constant LetterPart.TAP_SPOTS] `desk`, 2 cm out). Past the lane the pen's rest is kept clear
 ## as a thing is, and what stands keeps back to [constant TALL_RIGHT] as always (the pen leans out over it as it writes,
 ## and parks there).
 const PACK_RIGHT := 0.45
@@ -112,7 +112,7 @@ const TALL_RIGHT := 0.23
 const TALL_H := 0.04
 ## Where the pen lies ([method pen_rest]): its nib this far right of the pad's right edge and this far from the pad's
 ## middle toward the reader - up the pad, so less than none (meters, [least, most]), its body turned out from the pad by
-## this much (degrees from straight toward the writer), and as long as [DeskFormat] builds it, nib to top. The wide
+## this much (degrees from straight toward the writer), and as long as [DeskPart] builds it, nib to top. The wide
 ## framing sees it beside the page's upper half.
 const PEN_OFF := Vector2(0.024, 0.04)
 const PEN_AT := Vector2(-0.125, -0.095)
@@ -706,13 +706,13 @@ static func _engraving_of(kind: String) -> Dictionary:
 
 
 ## The name on the dog tag of the desk of [param seed], or "" for none (three tags in four): a made-up name of two or three
-## syllables, as the tablet names its apps ([method TabletFormat.made_up]), from a generator of its own salted with
+## syllables, as the tablet names its apps ([method TabletReadingPart.made_up]), from a generator of its own salted with
 ## [constant TAG_NAME_SALT].
 static func tag_name(seed: int) -> String:
 	var r := _rng(seed, "tag name %d" % TAG_NAME_SALT)
 	if r.randf() >= TAG_NAMED:
 		return ""
-	return TabletFormat.made_up(r)
+	return TabletReadingPart.made_up(r)
 
 
 ## A name engraved on a thing's face ([param e], `{text, at, cap, wide}` - centimeters in the thing's own space): plain
@@ -913,7 +913,7 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 ## last, wherever is left nearest their bands, since their light falls on the page from anywhere. Each thing leans to a side
 ## of the pad by the seed ([constant PACK_RIGHT]); nothing lies on the pad or behind it, in the lane beside its right edge
 ## where the pen taps the desk ([constant TAP_LANE]), or on the pens ([method pen_rest]), and nothing tall where the pen
-## leans out and waits ([constant DeskFormat.PARK]). Each thing's tries are its own kind's ([method _rng]). Each is added
+## leans out and waits ([constant DeskPart.PARK]). Each thing's tries are its own kind's ([method _rng]). Each is added
 ## under [param root], what burns to [param lit] and each thing to [param things_out] as [method dress] gives them.
 static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, taken: Array, mat: Rect2, lit: Array,
 	things_out: Array, c: Dictionary) -> void:
@@ -1150,7 +1150,7 @@ static func _area(polys: Array) -> float:
 	return out
 
 
-## Where the pen lies when nobody holds it (a letter's, before its writer picks it up, [LetterFormat]): beside the pad's
+## Where the pen lies when nobody holds it (a letter's, before its writer picks it up, [LetterPart]): beside the pad's
 ## right edge, its top toward the writer and turned a little out from the pad - as a right hand sets it down and picks it
 ## up again ([constant Pen.UP]) - on the desk or on the mat there. `{nib, top}`, the ends of its axis on the
 ## surface under it (meters, the pad's frame, [param face] the desk's face; the pen's own radius is the format's).

@@ -1,7 +1,7 @@
-extends Format
-class_name ComicFormat
+extends FormatPart
+class_name ComicPart
 
-## ComicFormat - the show as an open comic book, flown over by a real perspective camera.
+## ComicPart - the show as an open comic book, flown over by a real perspective camera.
 ##
 ## The same scenes, Director and cutting; what changes is where a scene lands: each cut fills the next
 ## panel of the spread, and when the spread is full the next cut turns the leaf. `Scene hold` and
@@ -25,6 +25,14 @@ class_name ComicFormat
 ## The camera is a part of its own, [ComicCamera]: the shots, the follower and the lens this draws
 ## through. What is here is the book (the spread, its plan, its cast and its panels' render targets) and
 ## the drawing; where a point lies on the sheet is [ComicSpread]'s.
+
+# What it reads of the format it is a part of ([Format]): asked of it, never held.
+var feed: ShowFeed:
+	get:
+		return format.feed
+	set(x):
+		format.feed = x
+
 
 ## How many panel slots exist: two pools of [constant ComicSpread.MAX_PANELS], alternating per spread,
 ## because a page turn shows both spreads at once and reusing one pool would pull the outgoing spread's
@@ -189,10 +197,18 @@ func _init() -> void:
 	_camera.format = self
 
 
+## The canvas the pages are drawn on ([method mount]).
+var _canvas: Node2D = null
+
+
 func mount(st: SubViewport) -> void:
-	super.mount(st)
+	# (what the pages are drawn on: a canvas of its own in its format's, [method _draw] its picture)
+	_canvas = Node2D.new()
+	_canvas.name = "ComicCanvas"
+	format.add_child(_canvas)
+	_canvas.draw.connect(_draw)
 	# Never let a UV wrap even if one escapes the half-texel inset. The default is already this.
-	texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
+	_canvas.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED
 	_size_targets(Vector2(st.size))
 	_build_slots()
 
@@ -260,7 +276,7 @@ func _reset_book() -> void:
 ## every target is repainted anyway.
 func on_stage_resized(size: Vector2) -> void:
 	_size_targets(size)
-	queue_redraw()
+	_canvas.queue_redraw()
 
 
 func _size_targets(size: Vector2) -> void:
@@ -332,7 +348,7 @@ func advance(features, delta: float, bookend: float) -> void:
 	_camera.prepare_lens()
 	_update_liveness()
 	_tick_cast(features, delta)
-	queue_redraw()
+	_canvas.queue_redraw()
 
 
 ## AudioFeatures is not a type this file should import to read one number off, and a format must work with
@@ -746,7 +762,7 @@ func _draw() -> void:
 	var u := minf(_stage_size.x, _stage_size.y)
 	var origin := _stage_size * 0.5
 	# The bookend belongs to the format here (see Format.owns_bookend): the whole spread fades, paper and all.
-	modulate.a = 1.0
+	_canvas.modulate.a = 1.0
 	var fade := clampf(_bookend, 0.0, 1.0)
 	var att := _camera.att_basis       # the sheet's attitude, which every flat page is placed by
 	_backdrop(fade)          # once per frame, under everything, including through a turn
@@ -833,7 +849,7 @@ func _backdrop(fade: float) -> void:
 		for i in n:
 			var a := j * (n + 1) + i
 			idx.append_array([a, a + 1, a + n + 2, a, a + n + 2, a + n + 1])
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
+	RenderingServer.canvas_item_add_triangle_array(_canvas.get_canvas_item(), idx, pts, cols)
 
 
 ## One page's shadow on that surface - its outline, offset and pushed back. It makes the paper read as an
@@ -850,7 +866,7 @@ func _shadow_quad(sp: ComicSpread, side: int, m: Basis, u: float, origin: Vector
 		poly.append(Vector2(pr.x, pr.y) * u + origin)
 	if _poly_area(poly) < 1.0:
 		return
-	draw_colored_polygon(poly, Color(0.0, 0.0, 0.0, 0.42 * fade))
+	_canvas.draw_colored_polygon(poly, Color(0.0, 0.0, 0.0, 0.42 * fade))
 
 
 ## The page itself: a subdivided quad with a gentle darkening toward the edges (flat white reads as a blank
@@ -878,7 +894,7 @@ func _paper_quad(sp: ComicSpread, side: int, m: Basis, u: float, origin: Vector2
 	var idx := _cells(ok, n)
 	if idx.is_empty():
 		return
-	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), idx, pts, cols)
+	RenderingServer.canvas_item_add_triangle_array(_canvas.get_canvas_item(), idx, pts, cols)
 
 
 ## Index the cells of an (n+1)x(n+1) vertex grid, skipping any cell with a vertex behind the eye (abandoning
@@ -934,7 +950,7 @@ func _panel_quad(sp: ComicSpread, i: int, pool: int, m: Basis,
 	if idx.is_empty():
 		return
 	RenderingServer.canvas_item_add_triangle_array(
-		get_canvas_item(), idx, pts, cols, uvs,
+		_canvas.get_canvas_item(), idx, pts, cols, uvs,
 		PackedInt32Array(), PackedFloat32Array(), rid)
 
 
@@ -975,7 +991,7 @@ func _panel_ink(sp: ComicSpread, i: int, m: Basis, u: float, origin: Vector2,
 			# A wedge below a pixel is skipped: the canvas triangulator rejects it outright (an error per
 			# corner per panel per frame); same guard as Plane3D.
 			if poly.size() >= 3 and _poly_area(poly) >= 1.0:
-				draw_colored_polygon(poly, paper)
+				_canvas.draw_colored_polygon(poly, paper)
 	# An unfilled panel is drawn as an empty ruled frame (the panels ahead of the story are not inked in
 	# yet), lighter so it reads as ruled rather than a black hole.
 	var line := ink if filled else Color(ink.r, ink.g, ink.b, ink.a * 0.35)
@@ -984,7 +1000,7 @@ func _panel_ink(sp: ComicSpread, i: int, m: Basis, u: float, origin: Vector2,
 	for run in _rounded_runs(sp, i, m, u, origin, mirror):
 		var pts: PackedVector2Array = run
 		if pts.size() >= 2:
-			draw_polyline(pts, line, _ink_width(), true)
+			_canvas.draw_polyline(pts, line, _ink_width(), true)
 
 
 ## Comic rules are chunky (a hairline reads as a UI border around a video), scaled off the shorter screen

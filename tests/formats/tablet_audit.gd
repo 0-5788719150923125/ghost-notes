@@ -111,7 +111,7 @@ static func scrub_to(body: String, phrase: String) -> Dictionary:
 
 ## Measure one frame of [param tab]. The row `{wi, vp_y, fy, aim_y, scroll, busy}`, or `{}` when
 ## nothing on screen is being read.
-func frame(tab: TabletFormat) -> Dictionary:
+func frame(tab: TabletReadingPart) -> Dictionary:
 	_measure_pictures(tab)
 	if woke_at < 0.0 and float(tab._st.get("on", 0.0)) > 0.001:
 		woke_at = tab._now
@@ -128,11 +128,11 @@ func frame(tab: TabletFormat) -> Dictionary:
 	var lp := tab.layout(page, o)
 	if not lp.word_rect.has(wi):
 		return {}
-	var L := TabletFormat.logical(o)
-	var vh := L.y - TabletFormat.TOP
+	var L := TabletReadingPart.logical(o)
+	var vh := L.y - TabletReadingPart.TOP
 	var scroll := tab.scroll_of(page, tab._now, o)
 	var wr: Rect2 = lp.word_rect[wi]
-	var y0 := wr.position.y - scroll + TabletFormat.TOP
+	var y0 := wr.position.y - scroll + TabletReadingPart.TOP
 	var busy := bool(tab._st.get("busy", false))
 	var cam := tab._cam
 	var c := tab._world_of(Vector2(wr.get_center().x, y0 + wr.size.y * 0.5))
@@ -140,10 +140,10 @@ func frame(tab: TabletFormat) -> Dictionary:
 	var fy := sp.y / frame_size.y
 	var fx := sp.x / frame_size.x
 	var aim_y := _aim_y(tab, o)
-	var row := {"wi": wi, "vp_y": (y0 - TabletFormat.TOP) / vh, "fy": fy, "aim_y": aim_y,
+	var row := {"wi": wi, "vp_y": (y0 - TabletReadingPart.TOP) / vh, "fy": fy, "aim_y": aim_y,
 		"scroll": scroll, "busy": busy}
 	var si0 := int(r["si"])
-	if not first_heard.has(page) and tab._st0[si0] != TabletFormat.NO_TIME and tab._now >= tab._st0[si0]:
+	if not first_heard.has(page) and tab._st0[si0] != TabletReadingPart.NO_TIME and tab._now >= tab._st0[si0]:
 		first_heard[page] = {"scroll": scroll, "vp_y": row["vp_y"], "busy": busy}
 		if first_word_at < 0.0:
 			first_word_at = tab._now
@@ -172,7 +172,7 @@ func frame(tab: TabletFormat) -> Dictionary:
 
 ## Count [param dt] seconds against the word in [param row], if it is being SPOKEN: before the
 ## first word, and in the rests, the reading points at a word that is not sounding.
-func count(row: Dictionary, tab: TabletFormat, dt: float) -> void:
+func count(row: Dictionary, tab: TabletReadingPart, dt: float) -> void:
 	if row.is_empty() or bool(row["busy"]):
 		return
 	var si := int(tab._reading().get("si", -1))
@@ -181,7 +181,7 @@ func count(row: Dictionary, tab: TabletFormat, dt: float) -> void:
 	read_s += dt
 	var vp := float(row["vp_y"])
 	lowest = maxf(lowest, vp)
-	if vp > TabletFormat.READ_BAND.y + 0.03:
+	if vp > TabletReadingPart.READ_BAND.y + 0.03:
 		low_s += dt
 	var fy := float(row["fy"])
 	var word := String((tab._doc["words"][int(row["wi"])] as Dictionary)["text"])
@@ -200,7 +200,7 @@ func count(row: Dictionary, tab: TabletFormat, dt: float) -> void:
 
 ## The skims' picture stops, from the schedule (re-read whenever it grows), and each measured
 ## when the show reaches the middle of its hold.
-func _measure_pictures(tab: TabletFormat) -> void:
+func _measure_pictures(tab: TabletReadingPart) -> void:
 	if tab._sched.size() != _planned:
 		_planned = tab._sched.size()
 		_pic_plan = []
@@ -225,7 +225,7 @@ func _measure_pictures(tab: TabletFormat) -> void:
 		var rect: Rect2 = tab.layout(page, o).block_rect.get(int(pp["bi"]), Rect2())
 		if rect.size.y <= 0.0:
 			continue
-		var dy := TabletFormat.TOP - tab.scroll_of(page, tab._now, o)
+		var dy := TabletReadingPart.TOP - tab.scroll_of(page, tab._now, o)
 		var x := rect.get_center().x
 		var f := func(y: float) -> float:
 			return tab._cam.unproject_position(tab._world_of(Vector2(x, y + dy))).y / frame_size.y
@@ -270,12 +270,12 @@ func summary() -> String:
 
 
 ## Where the frame's center falls on the page, in logical y, or -1.
-static func _aim_y(tab: TabletFormat, o: int) -> float:
+static func _aim_y(tab: TabletReadingPart, o: int) -> float:
 	var cam := tab._cam
-	var hit = Plane(Vector3.UP, TabletFormat.SLAB_T * 0.5).intersects_ray(cam.global_position,
+	var hit = Plane(Vector3.UP, TabletReadingPart.SLAB_T * 0.5).intersects_ray(cam.global_position,
 		-cam.global_transform.basis.z)
 	if hit == null:
 		return -1.0
-	var tp := Vector2(((hit as Vector3).x / TabletFormat.SCREEN.x + 0.5) * TabletFormat.SW,
-		((hit as Vector3).z / TabletFormat.SCREEN.y + 0.5) * TabletFormat.SH)
-	return (TabletFormat.content_xf(o).affine_inverse() * tp).y
+	var tp := Vector2(((hit as Vector3).x / TabletReadingPart.SCREEN.x + 0.5) * TabletReadingPart.SW,
+		((hit as Vector3).z / TabletReadingPart.SCREEN.y + 0.5) * TabletReadingPart.SH)
+	return (TabletReadingPart.content_xf(o).affine_inverse() * tp).y

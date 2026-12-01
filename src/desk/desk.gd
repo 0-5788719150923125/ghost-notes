@@ -1,8 +1,8 @@
-extends Format
-class_name DeskFormat
+extends FormatPart
+class_name DeskPart
 
-## DeskFormat - a desk with a legal pad under a lamp, and a pen that writes on it by itself while the voice reads aloud
-## what it writes (next/desk.md): the base a Letter is written at ([LetterFormat]). No row of [constant
+## DeskPart - a desk with a legal pad under a lamp, and a pen that writes on it by itself while the voice reads aloud
+## what it writes (next/desk.md): the base a Letter is written at ([LetterPart]). No row of [constant
 ## Format.REGISTRY] names it.
 ##
 ## Draws from the reading's document (`_subs.document`): `source` (the words with the pen's marks, [DeskScript]), `desk`
@@ -15,12 +15,12 @@ class_name DeskFormat
 ## would lag, the voice waits at the dictation's end, a rest the script already gave it. The pen is elastic and never stops
 ## mid-writing: it follows the voice's progress smoothed, with a steady share under it ([method elastic]).
 ##
-## A pure function of the voice's time: a pad item is written at `_ink_time`, a function of the words' times and now, so a
-## seek lands on the page as it was. A reading started mid-way begins where its first words are (`start_words`); the camera
-## alone eases. Its words are followed by its spine ([SpinePart]), which makes the plan again as they come ([method planned]). A
+## A pure function of the voice's time: a pad item is written at `_ink_time`, a function of the words' times and now, so a seek
+## lands on the page as it was. A reading started mid-way begins where its first words are (`start_words`); the camera alone
+## eases. Its words are followed by its spine ([SpinePart]), which makes the plan again as they come ([method planned_first]). A
 ## live reading's word times arrive a sentence at a time, so a plan made again holds the past (the spine's `hold_past`, [method
-## _hold_past]): what has begun keeps its start and its page's turn, what is done stays done, a line being written goes on
-## from where it is ([method _ink_time]). A reading whose times are all known at once (an export) is never planned again.
+## _hold_past]): what has begun keeps its start and its page's turn, what is done stays done, a line being written goes on from
+## where it is ([method _ink_time]). A reading whose times are all known at once (an export) is never planned again.
 ##
 ## A drawing runs on past its dictation, through the talk about it (`about`), at the hand's pace ([constant DRAW_PACE]),
 ## done [constant DRAW_SETTLE] and the nib's way before the pen's next action is due ([method _drawn_by]). The voice gets no
@@ -28,7 +28,7 @@ class_name DeskFormat
 ##
 ## The pad: a legal pad page (8.5 x 11 in), ruled, filled top to bottom ([method DeskScript.lay_out]) and turned only when
 ## the next item would run off the foot ([LegalPad]). Each episode's desk is its own ([DeskLook], from the seed), lit by the
-## room and candles ([DeskLight]). The camera is the book's kind ([BookFormat]): a long lens from high and a little in
+## room and candles ([DeskLight]). The camera is the book's kind ([BookPart]): a long lens from high and a little in
 ## front, wide over the intro and a page turn, closer while the pen writes, slowly by the follow every flown camera has
 ## ([CameraFollow]), with a wander over minutes.
 ##
@@ -41,16 +41,85 @@ class_name DeskFormat
 ## next action begins ([method _waiting]). Every move between actions is continuous and as long as its way ([method _reach]); the
 ## plan leaves that time ([method _way]).
 
+# What it reads of the format it is a part of ([Format]): asked of it, never held.
+var parts: Array[FormatPart]:
+	get:
+		return format.parts
+	set(x):
+		format.parts = x
+
+
+var world_env: Environment:
+	get:
+		return format.world_env
+	set(x):
+		format.world_env = x
+
+
+var world_root: Node3D:
+	get:
+		return format.world_root
+	set(x):
+		format.world_root = x
+
+
+var world_camera: Camera3D:
+	get:
+		return format.world_camera
+	set(x):
+		format.world_camera = x
+
+
+var world_set: Dictionary:
+	get:
+		return format.world_set
+	set(x):
+		format.world_set = x
+
+
+var key:
+	get:
+		return format.key
+	set(x):
+		format.key = x
+
+
+var feed: ShowFeed:
+	get:
+		return format.feed
+	set(x):
+		format.feed = x
+
+
+func part(script: Script) -> FormatPart:
+	return format.part(script)
+
+
+func camera_follow() -> Dictionary:
+	return format.camera_follow()
+
+
+func where(role: String) -> Vector3:
+	return format.where(role)
+
+
+func answerer(what: String) -> Object:
+	return format.answerer(what)
+
+
+func now() -> float:
+	return format.now()
+
+
+func doc_changed(subs: Object) -> bool:
+	return format.doc_changed(subs)
+
+
 ## The page's canvas (an 8.5 x 11 sheet) and the sheet in the world, in meters.
 const PW := DeskScript.PW
 const PH := DeskScript.PH
 const PAD_W := LegalPad.W
 const PAD_H := LegalPad.H
-## The pen's body, in meters; how it eases to where it waits ([constant Pen.REST_LIFT] up).
-const PEN_LEN := 0.135
-const PEN_R := 0.0048
-## The pen's length from nib to top (m), as [DeskFormat] builds it.
-const PEN_TOP := PEN_LEN + 0.02
 ## The pick-up ([method _pick_up_pose]): how long it takes, from lying on the desk to over the first stroke (seconds);
 ## where the fingers hold it, up from the nib (m); the share of the way it is turned up into the hand over, and the share
 ## it is raised alone before it is carried; and how high its grip arcs over the pad (m) - its nib clears the pad's edge by
@@ -61,16 +130,13 @@ const PICK_TURN := 0.45
 const PICK_CARRY := 0.25
 const PICK_ARC := 0.05
 ## The set-down ([method _set_down_pose]): how long after the pen's last action it begins (seconds) - the nib settles
-## beside where it stopped first, as after any line ([constant DeskFormat.REST_EASE]); the way back is the pick-up's,
+## beside where it stopped first, as after any line ([constant DeskPart.REST_EASE]); the way back is the pick-up's,
 ## [constant PICK_UP] long.
 const SET_DOWN_AFTER := 1.0
 const REST_EASE := 0.9
 const REACH_EASE := 0.45
 ## The pen comes down this long before its dictation's first word.
 const PEN_LEAD := 0.2
-## A word not heard yet is guessed at the pace the voice has kept over its last this many words heard, its pauses with them
-## ([method _pace]); before this many are heard, at [constant DeskScript.SAID_WORD].
-const PACE_WORDS := 40
 const PACE_FIRST := 8
 ## A line under way that a plan made again has behind where it should be catches up over this long at the least (seconds;
 ## [method _ink_time]).
@@ -100,10 +166,6 @@ const POINT_MIN := 1.0
 const PARK_AFTER := 1.0
 const PARK_EASE := 2.5
 const PARK := Vector2(DeskScript.PW + 90.0, DeskScript.FIRST_RULE * 0.5)
-## It goes right first, and is off the pad this long after it sets off: a page never turns sooner after the last action
-## before it (the sheet lifts at its foot, where that action was). It comes back over the new page once this share of the
-## turn is over: the sheet folded under and the pad's head down again ([method LegalPad.tilt]).
-const PARK_CLEAR := 1.0
 const PARK_BACK := 0.93
 ## How fast the nib travels to its next action between two (px of the page a second, on the average).
 const REACH_SPEED := 1000.0
@@ -216,14 +278,14 @@ var _c_roll := 0.0
 ## engine in `free_polygon`. The page being written is therefore two: its `dry` ink, redrawn as a formula is finished or
 ## the page changes, under its `wet`, only what the pen is writing now.
 class PadCanvas extends Node2D:
-	var desk: DeskFormat
+	var desk: DeskPart
 	var page := 0
 	## "all"; "dry" - the paper, its rules and the ink finished on it; or "wet" - only the ink still
 	## being written, over the dry.
 	var part := "all"
 	var _shown: Array = []
 
-	## Shows page [param p] as [param state] has it (its part of [method DeskFormat.page_state]):
+	## Shows page [param p] as [param state] has it (its part of [method DeskPart.page_state]):
 	## queued for a redraw only when either has changed. True when it was.
 	func show_page(p: int, state: Array) -> bool:
 		if p == page and state == _shown:
@@ -253,7 +315,7 @@ class PadCanvas extends Node2D:
 		if page < 0:
 			return
 		var ink: Color = look["ink"]
-		# what is shown is what was worked out for it this frame ([method DeskFormat.page_state]): the dry its
+		# what is shown is what was worked out for it this frame ([method DeskPart.page_state]): the dry its
 		# finished actions, the wet `[action, share, ...]` - never the page walked again
 		var lines: Array = []
 		match part:
@@ -278,7 +340,6 @@ class PadCanvas extends Node2D:
 # --- mount -------------------------------------------------------------------------------
 
 func mount(st: SubViewport) -> void:
-	super.mount(st)
 	_light.format = self
 	# a page is rendered only when it changes: its finished ink is a viewport of its own, rendered as a line is finished;
 	# the page the pad shows is that under the line being written, rendered as the pen moves; the turning page once a turn
@@ -328,7 +389,7 @@ func _page_viewport(parts: Array) -> SubViewport:
 
 ## The rig its EnvironmentPart dresses with (null before the desk's world stands, or for a desk built with no definition).
 func _env_rig() -> EnvironmentRig:
-	var p := part(EnvironmentPart) as EnvironmentPart
+	var p = format.part_by("environment")
 	return p.rig() if p != null else null
 
 
@@ -360,26 +421,14 @@ func set_environment(env: Dictionary) -> void:
 
 ## The lamp at its share of the desk's mood and of the environment's tuning of it (`lamp`), and each kind of candle at its share.
 func _shine_lamp() -> void:
-	shine_lamp(_lamp, _light, look, environment)
-
-
-## A desk's lamp [param lamp] at its share of look [param look]'s mood and of what [param env] tunes it to (`lamp`), and each kind
-## of its candles [param candles] at its share.
-static func shine_lamp(lamp: SpotLight3D, candles: DeskLight, look: Dictionary, env: Dictionary) -> void:
-	if look.is_empty() or lamp == null:
-		return
-	var row: Dictionary = look["lamp"]
-	var share := Surroundings.lamp_of(env, float(row.get("share", 1.0))) * Surroundings.share_of(env, "lamp")
-	lamp.light_energy = float(row["energy"]) * share
-	lamp.visible = share > 0.0
-	candles.shares = env["lights"]
+	DeskKit.shine_lamp(_lamp, _light, look, environment)
 
 
 ## What is round the desk as [member environment] says ([EnvironmentRig]): its motes spread over the desk as the wide framing sees
 ## it, never over wherever the camera happens to be (on first dressing it is placed nowhere yet, and every mote would be put in
 ## the middle of its region).
 func _dress_environment() -> void:
-	var p := part(EnvironmentPart) as EnvironmentPart
+	var p = format.part_by("environment")
 	if p != null:
 		p.dress(environment)
 
@@ -419,9 +468,9 @@ func _build_world() -> void:
 	_trim.metallic = 0.9
 	_trim.roughness = 0.3
 	# the pen's own frame: its nib at the origin, its body up along +Y
-	_pen.add_child(_cyl(PEN_R * 0.85, 0.0005, 0.02, 0.01, _trim))
-	_pen.add_child(_cyl(PEN_R, PEN_R * 0.92, PEN_LEN, 0.02 + PEN_LEN * 0.5, _lacquer))
-	_pen.add_child(_cyl(PEN_R * 1.04, PEN_R * 1.04, 0.006, 0.02 + PEN_LEN * 0.62, _trim))
+	_pen.add_child(_cyl(DeskKit.PEN_R * 0.85, 0.0005, 0.02, 0.01, _trim))
+	_pen.add_child(_cyl(DeskKit.PEN_R, DeskKit.PEN_R * 0.92, DeskKit.PEN_LEN, 0.02 + DeskKit.PEN_LEN * 0.5, _lacquer))
+	_pen.add_child(_cyl(DeskKit.PEN_R * 1.04, DeskKit.PEN_R * 1.04, 0.006, 0.02 + DeskKit.PEN_LEN * 0.62, _trim))
 
 
 ## The desk dressed in [member look]: its top and the things on it, the pad's paper and binding, the pen, the lamp and the
@@ -443,7 +492,7 @@ func _dress() -> void:
 	_dress_environment()
 	# the top and the things on it: the desk's set ([SetPart], its generator [DeskLook]), stood off the app's thread; lit as it
 	# lands
-	var sp := part(SetPart) as SetPart
+	var sp = format.part_by("set")
 	if sp != null:
 		sp.generate({"look": look, "seed": _seed, "face": LegalPad.DESK_Y})
 	var pen: Dictionary = look["pen"]
@@ -479,11 +528,9 @@ func _cyl(top: float, bottom: float, height: float, y: float, mat: Material) -> 
 func begin_session() -> void:
 	_seed = feed.session_seed()
 	_snap = true
-	super.begin_session()
 
 
 func release() -> void:
-	super.release()
 	_subs = null
 	_doc_key = ""
 
@@ -500,15 +547,15 @@ func release() -> void:
 func bind_captions(subs) -> bool:
 	_subs = subs
 	_doc_key = ""
-	super.bind_captions(subs)
 	return false
 
 
 
 
-func advance(_features, delta: float, _bookend: float) -> void:
+## Its frame before its parts': the document read, where the reading is, what a jump back forgets.
+func before_advance(_features, _delta: float, _bookend: float) -> void:
 	var t := maxf(feed.show_time(), 0.0)
-	_ensure_doc()
+	_take_doc()
 	_now = _subs.now() if _subs != null and is_instance_valid(_subs) else t
 	if absf(_now - _last_now) > 1.0:
 		_snap = true
@@ -517,9 +564,12 @@ func advance(_features, delta: float, _bookend: float) -> void:
 		_held = {}
 		spine().built_n = -1
 	_last_now = _now
-	super.advance(_features, delta, _bookend)
+
+
+## ...and after them: the words heard taken, the pages shown, the pen placed, the camera and the light.
+func after_advance(delta: float) -> void:
 	if _subs != null and is_instance_valid(_subs) and not _actions.is_empty():
-		take_words(_subs.words)
+		take_words(_subs.words, false)
 	_show_pages()
 	_place_pen()
 	_tick_camera(delta)
@@ -530,8 +580,14 @@ func _exit_tree() -> void:
 	_light.release()
 
 
-## The close: 1 until the lesson is over, then down to black over the outro ([method ShowOpening.end_fade]).
+## (asked of the part that answers `desk_end_fade`, else the desk's own, [method _end_fade_own])
 func _end_fade() -> float:
+	var by := _answer("desk_end_fade")
+	return by.call("desk_end_fade") if by != null else _end_fade_own()
+
+
+## The close: 1 until the lesson is over, then down to black over the outro ([method ShowOpening.end_fade]).
+func _end_fade_own() -> float:
 	return ShowOpening.end_fade(_now, spine().follower, spine().spoken_n, feed.tail())
 
 
@@ -539,8 +595,8 @@ func _end_fade() -> float:
 ## the same reading keeps what the page shows ([method hold_past]) - taken before the new times are, since they move where a
 ## dictation's unheard words were guessed; a new one (fewer words) starts clean ([method forget_past]). Public for a test, which
 ## hands it words as a live reading would.
-func take_words(words: Array) -> void:
-	var grown := words.size() != spine().built_n
+func take_words(words: Array, _again: bool) -> void:
+	var grown = words.size() != spine().built_n
 	spine().take_words(words, false)
 	if not grown and _now >= _guessed_until:
 		# ...a write's end guessed from words not heard yet, overtaken in a pause before they come: made again from now
@@ -551,19 +607,19 @@ func take_words(words: Array) -> void:
 ## The lesson opens a settle before its first word, which the pen's first dictation is ([method Openings.settle]: the
 ## desk seen sharp, the name gone, before the teacher speaks): INF until it is heard.
 ## The opening part's answers ([OpeningPart]): where the settle before the lesson begins, and the words as the desk follows them.
-func opening_at() -> float:
+func opening_held_at() -> float:
 	return _opening()
 
 
 ## The name in the pad's own ink ([member look], [OpeningPart]).
 func _tint_title() -> void:
-	var op := part(OpeningPart) as OpeningPart
+	var op = format.part_by("opening")
 	if op != null and op.title() != null and look.has("ink"):
 		op.title().ink = look["ink"]
 
 
 ## The plan made again from where the spine has heard to ([SpinePart]): when each action happens.
-func planned() -> void:
+func planned_first() -> void:
 	_build_plan()
 
 
@@ -578,34 +634,75 @@ func forget_past() -> void:
 
 
 ## The spine that follows the words ([SpinePart]): its definition's, or, for a desk made bare (a test's), one stood up as its
-## definition has it (the desk's where it has none of its own).
-func spine() -> SpinePart:
+## [method definition] has it.
+func spine():
 	if _spine == null or not is_instance_valid(_spine):
-		_spine = part(SpinePart) as SpinePart
-		if _spine == null:
-			var own: Array = []
-			for k in [key, "desk"]:
-				for e in (Format.REGISTRY.get(k, {}) as Dictionary).get("parts", []):
-					if e is Dictionary and String((e as Dictionary).get("part", "")) == "spine":
-						own.append(e)
-				if not own.is_empty():
-					break
-			Format.assemble({"parts": own}, self)
-			_spine = part(SpinePart) as SpinePart
+		_spine = format.part_by("spine")
 	return _spine
 
 
-var _spine: SpinePart = null
+## The part that answers desk question [param q] (a letter's, an episode's: its method of that name), null where none does and
+## the desk's own stands - asked of the format once and kept.
+func _answer(q: String) -> Object:
+	if not _answers.has(q):
+		_answers[q] = answerer(q)
+	return _answers[q]
 
 
+var _answers := {}
+
+
+## This desk, for a part that answers its questions ([method _answer]) and reads what it has laid out.
+func the_desk() -> Object:
+	return self
+
+
+## How the pen keeps time with the voice ([DeskPace]): the one its pen part names ([constant DeskKit.PACES]), made once.
+func pace() -> DeskPace:
+	if _pace_of == null:
+		var row: Dictionary = DeskKit.PACES.get(String(pen().setting("pace")), DeskKit.PACES["desk"])
+		_pace_of = (load(String(row["script"])) as GDScript).new(self)
+	return _pace_of
+
+
+var _pace_of: DeskPace = null
+
+
+## What the pen keeps to ([PenPart]): its definition's, or, for a desk made bare, one stood up as its definition has it.
+func pen():
+	if _pen_part == null or not is_instance_valid(_pen_part):
+		_pen_part = format.part_by("pen")
+	return _pen_part
+
+
+
+var _spine: FormatPart = null
+var _pen_part: FormatPart = null
+
+
+## (asked of the part that answers `desk_opening`, else the desk's own, [method _opening_own])
 func _opening() -> float:
+	var by := _answer("desk_opening")
+	return by.call("desk_opening") if by != null else _opening_own()
+
+
+func _opening_own() -> float:
 	var t := _word_t0(0)
 	return t - Openings.settle(t) if t < INF else INF
 
 
 # --- the document ------------------------------------------------------------------------------
 
-func _ensure_doc() -> void:
+## (asked of the part that answers `desk_ensure_doc`, else the desk's own, [method _take_doc_own])
+func _take_doc() -> void:
+	var by := _answer("desk_ensure_doc")
+	if by != null:
+		by.call("desk_ensure_doc")
+	else:
+		_take_doc_own()
+
+
+func _take_doc_own() -> void:
 	if _subs == null or not is_instance_valid(_subs):
 		return
 	if not _doc_key.is_empty() and not doc_changed(_subs):
@@ -628,7 +725,7 @@ func _ensure_doc() -> void:
 ## index they are about. Public for a test, which hands it one by hand.
 func load_lesson(source: String, desk: Dictionary, start := PackedStringArray(), near := -1) -> void:
 	_seed = int(desk.get("seed", _seed))
-	look = DeskLook.of(_seed, DeskLook.picks_of({}, environment), DeskLook.told_by(self))
+	look = DeskLook.of(_seed, DeskLook.picks_of({}, environment), DeskLook.told_by(format))
 	_dress()
 	var typeset: Dictionary = desk.get("ink", {}) if desk.get("ink") is Dictionary else {}
 	var records := {}
@@ -746,7 +843,7 @@ func _build_plan() -> void:
 		if bool(a.get("turn", false)) and not held.has("start"):
 			var back := DeskScript.TURN * PARK_BACK + _travel(PARK.distance_to(_action_point(a, true)))
 			if not held.has("turn_at"):
-				turn_at = maxf(start - back - 0.1, prev_end + PARK_CLEAR)
+				turn_at = maxf(start - back - 0.1, prev_end + DeskKit.PARK_CLEAR)
 			# ...and what waits a while once the page is over (a letter's drawing, for the camera: its `settle`)
 			var late := maxf(turn_at + DeskScript.TURN + 0.05 + float(a.get("settle", 0.0)), turn_at + back) - start
 			if late > 0.0:
@@ -776,15 +873,17 @@ func _way(last: int, next: int) -> float:
 ## How long the nib takes over [param px] of the page between two actions: at [constant REACH_SPEED],
 ## never under [constant REACH_EASE].
 func _travel(px: float) -> float:
-	return maxf(px / REACH_SPEED, REACH_EASE)
+	return pace().travel(px)
 
 
 ## The latest drawing [param i] may end: as the talk about it ends (a drawing with none, the next mark right after its
 ## line, has the voice's rest before it), and [constant DRAW_SETTLE] and the nib's way before the pen's next action is due
 ## (a write's pen down, a point's word, a page's turn early enough for the pen to come back behind the sheet; [method
 ## _build_plan] gives each the same time). A word not heard yet is guessed a steady word on from the last that was
-## ([method _guess]).
+## ([method _guess]). None past its words where the pen part says a drawing is done with them ([PenPart] `drawn_with_words`).
 func _drawn_by(i: int) -> float:
+	if bool(pen().setting("drawn_with_words")):
+		return -INF
 	var a: Dictionary = _actions[i]
 	var about := int(a.get("about", 0))
 	var by := _guess(int(a["after"]) + int(a["span"]) + about - 1, true) if about > 0 else INF
@@ -801,7 +900,7 @@ func _drawn_by(i: int) -> float:
 			due = _guess(after - 1, true) + 0.25
 		if bool(b.get("turn", false)):
 			var back := DeskScript.TURN * PARK_BACK + _travel(PARK.distance_to(_action_point(b, true)))
-			due = minf(due - _way(i, j), due - back - 0.1 - PARK_CLEAR)
+			due = minf(due - _way(i, j), due - back - 0.1 - DeskKit.PARK_CLEAR)
 		else:
 			due -= _way(i, j)
 		return minf(by, due - DRAW_SETTLE)
@@ -825,10 +924,10 @@ func _guess(si: int, ends: bool) -> float:
 ## The pace the voice has kept (seconds a word, its pauses with them): over its last [constant PACE_WORDS] words heard, never
 ## quicker than [constant DeskScript.EST_WORD]; [constant DeskScript.SAID_WORD] before [constant PACE_FIRST] are heard.
 func _pace() -> float:
-	var known := spine().follower.known_last()
+	var known = spine().follower.known_last()
 	if known < PACE_FIRST:
 		return DeskScript.SAID_WORD
-	var back := maxi(known - PACE_WORDS, 0)
+	var back := maxi(known - DeskKit.PACE_WORDS, 0)
 	var t0 := _word_t0(back)
 	var t1 := _word_t1(known)
 	if t0 == INF or t1 == INF:
@@ -894,42 +993,12 @@ func _ink_time(i: int) -> float:
 
 
 func _ink_time_now(i: int) -> float:
-	var u := _share(i, _now)
-	var h: Dictionary = _held.get(i, {})
-	if h.has("u"):
-		var at := float(h["at"])
-		var u0 := float(h["u"])
-		var from := _share(i, at)
-		if u0 < from - 0.001:
-			# ...behind where the plan made again has it (words came that it was waiting for): it catches up, eased, at most at
-			# its quickest, and keeps with the plan from there
-			var catch := maxf((from - u0) * _length(i) / DeskScript.MAX_PACE, CATCH_UP)
-			return _length(i) * lerpf(u0, maxf(u, from), _ease(clampf((_now - at) / catch, 0.0, 1.0)))
-		var rest := (u - from) / (1.0 - from) if from < 0.98 \
-			else (_now - at) / maxf(float(_plan[i]["end"]) - at, 0.01)
-		u = u0 + (1.0 - u0) * clampf(rest, 0.0, 1.0)
-	return _length(i) * u
+	return pace().ink_time_now(i)
 
 
 ## How far through its writing action [param i] is at [param t] by the plan alone, 0 to 1.
 func _share(i: int, t: float) -> float:
-	var a: Dictionary = _actions[i]
-	var start := float(_plan[i]["start"])
-	var end := float(_plan[i]["end"])
-	var span := int(a.get("span", 0))
-	if span <= 0:
-		return clampf((t - start) / maxf(end - start, 0.01), 0.0, 1.0)
-	var lead := _lead_of(i)
-	var times := _dictation(int(a["after"]), span, start + lead)
-	if lead > 0.0:
-		# ...the pen keeping time with the words that much early
-		var t0s: PackedFloat32Array = times[0]
-		var t1s: PackedFloat32Array = times[1]
-		for j in t0s.size():
-			t0s[j] -= lead
-			t1s[j] -= lead
-		times = [t0s, t1s]
-	return elastic(t, start, end, times[0], times[1])
+	return pace().share(i, t)
 
 
 ## The times of the [param span] words from [param after]: [t0s, t1s], a word not heard yet placed after the last that was
@@ -1144,15 +1213,7 @@ func _length(i: int) -> float:
 
 ## How much of action [param i] is written at [member _now], 0 to 1.
 func _written(i: int) -> float:
-	var a: Dictionary = _actions[i]
-	if String(a["kind"]) == "strike":
-		return clampf((_now - float(_plan[i]["start"])) / maxf(float(a["write"]), 0.01), 0.0, 1.0)
-	# done is done: past its end its share is 1 whatever the dictation ([method _share], held or not); this is asked of
-	# every action on the page every frame, where the dictation is worked out word by word
-	if _now >= float(_plan[i]["end"]):
-		return 1.0
-	var length := _length(i)
-	return 1.0 if length <= 0.0 else clampf(_ink_time(i) / length, 0.0, 1.0)
+	return pace().written(i)
 
 
 ## Action [param i]'s ink at [member _now], as polylines in the page's pixels.
@@ -1334,7 +1395,7 @@ func _waiting(last: int, next: int) -> Dictionary:
 		var v := (_now - end - (0.0 if turning else PARK_AFTER)) / PARK_EASE
 		# right first, off the written lines (and out from under a sheet about to turn), then up the
 		# pad's edge
-		var cleared := PARK_CLEAR / PARK_EASE
+		var cleared := DeskKit.PARK_CLEAR / PARK_EASE
 		p = Vector2(lerpf(p.x, PARK.x, _ease(clampf(v / cleared, 0.0, 1.0))),
 			lerpf(p.y, PARK.y, _ease(clampf((v - cleared * 0.75) / (1.0 - cleared * 0.75), 0.0, 1.0))))
 	var still := _settled(last, next)
@@ -1355,21 +1416,23 @@ func _settled(last: int, next: int) -> float:
 
 
 ## When action [param i] ends now that a page turned for it has moved its start to [param start] ([method _build_plan]):
-## [param end], moved with it. A format whose pen keeps to the voice rather than its start answers for itself ([EpisodeDesk]).
+## [param end], moved with it. A format whose pen keeps to the voice rather than its start answers for itself ([EpisodeDeskPart]).
 func _replanned_end(_i: int, _start: float, end: float) -> float:
-	return end
+	return pace().replanned_end(_i, _start, end)
 
 
 ## How much sooner than its words written action [param i] may begin, the pen free ([method _build_plan]): none here - a
-## format whose pen has room to keep an even pace answers for itself ([EpisodeDesk]).
+## format whose pen has room to keep an even pace answers for itself ([EpisodeDeskPart]).
 func _early(_i: int) -> float:
-	return 0.0
+	return pace().early(_i)
 
 
-## The soonest the pen's first action begins ([method _build_plan]): whenever its words come, here. A format that shows its
-## desk first answers for itself ([EpisodeDesk]).
+## The soonest the pen's first action begins ([method _build_plan]): whenever its words come, or, where its pen part says the
+## desk is seen first ([PenPart] `desk_seen`), that long after the title has gone and the camera's lead and the pick-up after it.
 func _first_floor() -> float:
-	return -INF
+	var seen: Variant = pen().setting("desk_seen")
+	var opened := _opening() if seen != null else INF
+	return opened + float(seen) + CAM_LEAD + PICK_UP if opened < INF else -INF
 
 
 
@@ -1378,9 +1441,9 @@ func _first_floor() -> float:
 ## Does the pen get out of the way between action [param _last] and action [param next] (-1: the lesson's
 ## end)? Only for a page [param next] turns: a hand waiting, however long, rests where it stopped, the way
 ## back to the page shortest from there. Read off the script, never the voice's times, so it never changes
-## its mind as a voice's words arrive. A format with more reasons answers for itself ([LetterFormat]).
+## its mind as a voice's words arrive. A format with more reasons answers for itself ([LetterPart]).
 func _parks(_last: int, next: int) -> bool:
-	return next >= 0 and bool((_actions[next] as Dictionary).get("turn", false))
+	return pace().parks(_last, next)
 
 
 ## How long the nib takes to reach action [param next] after action [param last] (-1: none came): its way from where it
@@ -1403,7 +1466,13 @@ static func _down(a: Dictionary) -> float:
 	return Pen.POINT_LIFT if String(a["kind"]) == "point" else 0.0
 
 
+## (asked of the part that answers `desk_pen_during`, else the desk's own, [method _pen_during_own])
 func _pen_during(a: Dictionary, i: int, start: float) -> Dictionary:
+	var by := _answer("desk_pen_during")
+	return by.call("desk_pen_during", a, i, start) if by != null else _pen_during_own(a, i, start)
+
+
+func _pen_during_own(a: Dictionary, i: int, start: float) -> Dictionary:
 	match String(a["kind"]):
 		"pad", "pad-text", "draw":
 			var sched: Dictionary = _strokes.get(String(a["id"]), {})
@@ -1422,8 +1491,14 @@ func _pen_during(a: Dictionary, i: int, start: float) -> Dictionary:
 	return {"p": Vector2(PW * 0.84, DeskScript.FIRST_RULE + DeskScript.RULE * 2.0), "lift": Pen.REST_LIFT}
 
 
-## Where an action's writing begins ([param first]) or ends, on the page.
+## (asked of the part that answers `desk_action_point`, else the desk's own, [method _action_point_own])
 func _action_point(a: Dictionary, first: bool) -> Vector2:
+	var by := _answer("desk_action_point")
+	return by.call("desk_action_point", a, first) if by != null else _action_point_own(a, first)
+
+
+## Where an action's writing begins ([param first]) or ends, on the page.
+func _action_point_own(a: Dictionary, first: bool) -> Vector2:
 	match String(a["kind"]):
 		"pad", "pad-text", "draw":
 			var strokes: Array = (_strokes.get(String(a["id"]), {}) as Dictionary).get("strokes", [])
@@ -1591,7 +1666,7 @@ func _lift(base: Transform3D, k: int, u: float) -> Transform3D:
 ## Pen [param k] lying at its place ([method DeskLook.pen_rest]), on its widest.
 func _lying(k: int) -> Transform3D:
 	var rest := DeskLook.pen_rest(look, LegalPad.DESK_Y, k)
-	var lie := Vector3.UP * PEN_R * 1.04
+	var lie := Vector3.UP * DeskKit.PEN_R * 1.04
 	var nib: Vector3 = _pad.transform * ((rest["nib"] as Vector3) + lie)
 	return Pen.frame(nib, _pad.transform * ((rest["top"] as Vector3) + lie) - nib)
 
@@ -1606,33 +1681,66 @@ static func _blend(a: Transform3D, b: Transform3D, f: float) -> Transform3D:
 	var qa := a.basis.get_rotation_quaternion()
 	var qb := b.basis.get_rotation_quaternion()
 	var basis := Basis(qa.slerp(qb, f))
-	var mid := (a.origin + a.basis.y * PEN_TOP * 0.5).lerp(b.origin + b.basis.y * PEN_TOP * 0.5, f)
+	var mid := (a.origin + a.basis.y * DeskKit.PEN_TOP * 0.5).lerp(b.origin + b.basis.y * DeskKit.PEN_TOP * 0.5, f)
 	mid += Vector3.UP * sin(PI * f) * 0.05
-	return Transform3D(basis, mid - basis.y * PEN_TOP * 0.5)
+	return Transform3D(basis, mid - basis.y * DeskKit.PEN_TOP * 0.5)
+
+
+## (asked of the part that answers `desk_first_guess`, else the desk's own, [method _first_guess_own])
+func _first_guess() -> float:
+	var by := _answer("desk_first_guess")
+	return by.call("desk_first_guess") if by != null else _first_guess_own()
 
 
 ## When a first stroke not placed yet is due: INF here (the pen lies until the first action is placed); a letter guesses it.
-func _first_guess() -> float:
+func _first_guess_own() -> float:
 	return INF
 
 
-## How long the pen stays in hand past its last action's [param end]: no longer here; a letter's point at the camera holds it.
+## (asked of the part that answers `desk_released_by`, else the desk's own, [method _released_by_own])
 func _released_by(end: float) -> float:
+	var by := _answer("desk_released_by")
+	return by.call("desk_released_by", end) if by != null else _released_by_own(end)
+
+
+## How long the pen stays in hand past its last action's [param end]: no longer here; a letter's point at the camera holds it.
+func _released_by_own(end: float) -> float:
 	return end
 
 
-## Which pen is in hand: the first. A letter changes pens ([method LetterFormat._pen_in_hand]).
+## (asked of the part that answers `desk_pen_in_hand`, else the desk's own, [method _pen_in_hand_own])
 func _pen_in_hand() -> int:
+	var by := _answer("desk_pen_in_hand")
+	return by.call("desk_pen_in_hand") if by != null else _pen_in_hand_own()
+
+
+## Which pen is in hand: the first. A letter changes pens ([method LetterPart._pen_in_hand]).
+func _pen_in_hand_own() -> int:
 	return _first_pen
 
 
+## (asked of the part that answers `desk_place_pen`, else the desk's own, [method _place_pen_own])
 func _place_pen() -> void:
+	var by := _answer("desk_place_pen")
+	if by != null:
+		by.call("desk_place_pen")
+	else:
+		_place_pen_own()
+
+
+func _place_pen_own() -> void:
 	_pen.global_transform = _pen_xf()
+
+
+## (asked of the part that answers `desk_pen_xf`, else the desk's own, [method _pen_xf_own])
+func _pen_xf() -> Transform3D:
+	var by := _answer("desk_pen_xf")
+	return by.call("desk_pen_xf") if by != null else _pen_xf_own()
 
 
 ## The pen's transform at [member _now]: its nib where [method pen_at] says, its body leaning as the hand does ([method
 ## Pen.lean]) and drifting off the paper ([method Pen.drift]). A format that lays poses of its own over it answers for itself.
-func _pen_xf() -> Transform3D:
+func _pen_xf_own() -> Transform3D:
 	var base := _held_xf()
 	var pose := _pick_up_pose(base)
 	if pose.is_empty():
@@ -1663,10 +1771,16 @@ func _held_xf() -> Transform3D:
 
 # --- the camera -------------------------------------------------------------------------------
 
+## (asked of the part that answers `desk_framing`, else the desk's own, [method _framing_own])
+func _framing() -> Dictionary:
+	var by := _answer("desk_framing")
+	return by.call("desk_framing") if by != null else _framing_own()
+
+
 ## The framing's target at [member _now]: how close (0 wide, 1 local) and where on the page. Wide until
 ## the lesson opens, as a page turns and once the last word is said; local on the line being written -
 ## looked for [constant CAM_LEAD] ahead, the springs being late.
-func _framing() -> Dictionary:
+func _framing_own() -> Dictionary:
 	var k := 0.0
 	var turn := false
 	var line := Vector2(PW * 0.5, PH * 0.5)
@@ -1702,9 +1816,15 @@ func _framing() -> Dictionary:
 	return {"k": k, "line": line, "turn": turn}
 
 
-## Is the lesson over at [member _now] - its last word said?
+## (asked of the part that answers `desk_ended`, else the desk's own, [method _ended_own])
 func _ended() -> bool:
-	var known := spine().follower.known_last()
+	var by := _answer("desk_ended")
+	return by.call("desk_ended") if by != null else _ended_own()
+
+
+## Is the lesson over at [member _now] - its last word said?
+func _ended_own() -> bool:
+	var known = spine().follower.known_last()
 	return spine().spoken_n > 0 and known >= spine().spoken_n - 1 and _now > spine().follower.st1[known]
 
 
@@ -1748,8 +1868,14 @@ func _tick_camera(delta: float) -> void:
 	_cam.rotate_object_local(Vector3.FORWARD, deg_to_rad(_c_roll))
 
 
-## The camera's wide and close framings ([constant WIDE], [constant LOCAL]).
+## (asked of the part that answers `desk_wide_frame`, else the desk's own, [method _wide_frame_own])
 func _wide_frame() -> Dictionary:
+	var by := _answer("desk_wide_frame")
+	return by.call("desk_wide_frame") if by != null else _wide_frame_own()
+
+
+## The camera's wide and close framings ([constant WIDE], [constant LOCAL]).
+func _wide_frame_own() -> Dictionary:
 	return WIDE
 
 
@@ -1762,37 +1888,55 @@ func _wide_camera() -> Transform3D:
 	return Transform3D(Basis.looking_at(aim - eye, Vector3.UP), eye)
 
 
+## (asked of the part that answers `desk_local_frame`, else the desk's own, [method _local_frame_own])
 func _local_frame() -> Dictionary:
+	var by := _answer("desk_local_frame")
+	return by.call("desk_local_frame") if by != null else _local_frame_own()
+
+
+func _local_frame_own() -> Dictionary:
 	return LOCAL
 
 
-## The time the camera's slow wander is read at: now.
+## (asked of the part that answers `desk_wander_time`, else the desk's own, [method _wander_time_own])
 func _wander_time() -> float:
+	var by := _answer("desk_wander_time")
+	return by.call("desk_wander_time") if by != null else _wander_time_own()
+
+
+## The time the camera's slow wander is read at: now.
+func _wander_time_own() -> float:
 	return _now
 
 
-## What the camera's follow makes of this moment ([method CameraFollow.step]: under 1 quicker): the desk's is its own pace.
+## (asked of the part that answers `desk_camera_pace`, else the desk's own, [method _camera_pace_own])
 func _camera_pace() -> float:
+	var by := _answer("desk_camera_pace")
+	return by.call("desk_camera_pace") if by != null else _camera_pace_own()
+
+
+## What the camera's follow makes of this moment ([method CameraFollow.step]: under 1 quicker): the desk's is its own pace.
+func _camera_pace_own() -> float:
 	return 1.0
 
 
 ## How long the page lies blank after the intro before anything is done on it (seconds): the settle the voice rests on at the desk
 ## ([constant Openings.SETTLE], [method DeskScript.parse]) - the desk seen sharp, its name gone, before the teacher speaks.
 func _blank() -> float:
-	return Openings.SETTLE
+	return pace().blank()
 
 
 ## When dictated action [param i] may begin, its first word said at [param t0] (INF while it is not): at the
 ## desk, as it is said - a little before, the pen's lead. INF holds the plan there until it is known.
-## A format whose pen writes ahead (a letter's, [LetterFormat]) answers for itself.
+## A format whose pen writes ahead (a letter's, [LetterPart]) answers for itself.
 func _due(_i: int, t0: float) -> float:
-	return t0 - PEN_LEAD if t0 < INF else INF
+	return pace().due(_i, t0)
 
 
 ## How many words a written line keeps ahead of the voice saying it: none here - the pen writes each word as it is said. A
-## format whose pen leads answers for itself ([EpisodeDesk]).
+## format whose pen leads answers for itself ([EpisodeDeskPart]).
 func _ahead() -> int:
-	return 0
+	return pace().ahead()
 
 
 ## How far ahead of the voice written action [param i] keeps, seconds: what its own first [method _ahead] words take to say
@@ -1812,16 +1956,16 @@ func _lead_of(i: int) -> float:
 
 ## When action [param i], begun at [param start], ends: [param end], the desk's - a dictated one's the elastic
 ## pen's, keeping time with its words, and one done in silence its ink's at the hand's pace. A format that paces
-## its pen otherwise answers for itself ([LetterFormat]).
+## its pen otherwise answers for itself ([LetterPart]).
 func _paced_end(_i: int, _start: float, end: float) -> float:
-	return end
+	return pace().paced_end(_i, _start, end)
 
 
 ## The quickest action [param i] is ever done, against the hand's pace: one under way when the plan is made again ends no
 ## sooner than the rest of it takes at this ([method _build_plan]). A format that dashes some off quicker answers for
-## itself ([LetterFormat]'s sketches).
+## itself ([LetterPart]'s sketches).
 func _quickest(_i: int) -> float:
-	return DeskScript.MAX_PACE
+	return pace().quickest(_i)
 
 
 static func _hash01(page: int, salt: int) -> float:

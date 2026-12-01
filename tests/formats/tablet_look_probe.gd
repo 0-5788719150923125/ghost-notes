@@ -117,7 +117,7 @@ func _run() -> void:
 		while tt < end:
 			_times.append(tt)
 			tt += _every
-	var tab := format as TabletFormat
+	var tab := format.part(TabletReadingPart) as TabletReadingPart
 	var t := 0.0
 	Spectrum.virtual_clock = 0.0
 	if _audit:
@@ -153,7 +153,7 @@ func _run() -> void:
 
 # --- the audit ---------------------------------------------------------------------------
 
-func _run_audit(tab: TabletFormat, format: Format, end: float, subs: Subtitles) -> void:
+func _run_audit(tab: TabletReadingPart, format: Format, end: float, subs: Subtitles) -> void:
 	var audit = Audit.new(Vector2(W, H))
 	# stepped by hand, awaiting a real frame only now and then: a whole chapter otherwise takes
 	# most of an hour

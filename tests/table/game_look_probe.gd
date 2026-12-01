@@ -342,7 +342,7 @@ func _run() -> void:
 		subs.document["table"] = stood["table"]
 	add_child(subs)
 	format.bind_captions(subs)
-	var tm := format as TableFormat
+	var tm := format.part_by("table") as TablePart
 	Spectrum.virtual_clock = 0.0
 	Spectrum.current.time = 0.0
 	subs._process(DT)

@@ -67,22 +67,22 @@ func _mount(host: String) -> Dictionary:
 	vp.size = Vector2i(320, 180)
 	vp.own_world_3d = true
 	root.add_child(vp)
-	var m: Format
+	var m: Object
 	if host.begins_with("desk:"):
-		var d := Format.make("desk") as DeskFormat
-		d.feed = ShowFeed.new()
-		d.mount(vp)
+		var d := Format.make("desk").part_by("desk") as DeskPart
+		d.format.feed = ShowFeed.new()
+		d.format.mount(vp)
 		d.load_lesson("", {"seed": int(host.get_slice(":", 1))})
 		m = d
 	elif host == "popup":
-		var p := PopupFormat.new()
+		var p := Format.make("popup")
 		p.feed = ShowFeed.new()
 		p.mount(vp)
 		m = p
 	else:
-		var md := DispatchFormat.new()
+		var md := DispatchPart.made()
 		md.feed = ShowFeed.new()
-		md.mount(vp)
+		md.format.mount(vp)
 		md.load_note(FileAccess.get_file_as_string(FIXTURE), {"seed": 3})
 		m = md
 	return {"host": host, "vp": vp, "m": m}
@@ -90,13 +90,13 @@ func _mount(host: String) -> Dictionary:
 
 func _dress(h: Dictionary, spec: Dictionary) -> void:
 	var m: Variant = h["m"]
-	if m is DispatchFormat:
-		(m as DispatchFormat)._surround = spec
-		(m as DispatchFormat)._dress_environment()
-	elif m is PopupFormat:
-		(m as PopupFormat)._dress_desk({}, spec, "Fixture")
+	if m is DispatchPart:
+		(m as DispatchPart)._surround = spec
+		(m as DispatchPart)._dress_environment()
+	elif m is Format and (m as Format).part(PopupPart) != null:
+		((m as Format).part(PopupPart) as PopupPart)._dress_desk({}, spec, "Fixture")
 	else:
-		(m as DeskFormat).set_environment(spec)
+		(m as DeskPart).set_environment(spec)
 
 
 func _unmount(h: Dictionary) -> void:
@@ -139,8 +139,8 @@ func _fingerprint(h: Dictionary) -> PackedStringArray:
 	for i in lights.size():
 		var l: Light3D = lights[i]
 		out.append("light %d %s vis=%s energy=%s color=%s" % [i, l.get_class(), l.visible, _v(l.light_energy), _v(l.light_color)])
-	if m is DispatchFormat:
-		var md: DispatchFormat = m
+	if m is DispatchPart:
+		var md: DispatchPart = m
 		out.append("dispatch lamp share = %s crack = %s/%s vis=%s candles = %s vis=%s receiver = %s"
 			% [_v(md._lamp_share), _v(md._crack_energy),
 			_v(md._crack.light_energy), md._crack.visible, _v(md._candles.light_energy), md._candles.visible,

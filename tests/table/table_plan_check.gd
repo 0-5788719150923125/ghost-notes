@@ -11,7 +11,7 @@ extends Node
 ##   - its inputs are all it reads: the intro hold moves the reckoned time of every word (the past a mid-way start is replayed in)
 ##     and nothing the plan decides - a jumper's held wash is reckoned from the first word, so the hold cancels out of it; and the
 ##     same episode in another folder with the same table is the same plan, the folder aside;
-##   - the format decides nothing of its own: the plan [method TableFormat._ensure_doc] makes is [method TablePlan.make]'s for the
+##   - the format decides nothing of its own: the plan [method TablePart._ensure_doc] makes is [method TablePlan.make]'s for the
 ##     document it was handed, and its camera and the deck's place are the plan's;
 ##   - playing never writes it: the table posed across the whole show (the shuffle, every draw and lay, the spread) leaves the
 ##     plan as it was - against the control, one field written, which the comparison must see.
@@ -31,7 +31,7 @@ const WRITTEN := {"materials": {"wax": {"kind": "wax", "color": "#e8dcc0"}, "bra
 	]}
 
 var _fails := 0
-var format: TableFormat
+var format: TablePart
 var subs: Subtitles
 
 
@@ -51,13 +51,13 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = Format.make("table") as TableFormat
-	format.mount(stage)
-	Director.attach(stage, format)
+	format = TablePart.made()
+	format.format.mount(stage)
+	Director.attach(stage, format.format)
 	Director.hold(true)
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	format.bind_captions(subs)
+	format.format.bind_captions(subs)
 	var configs := _configs()
 
 	print("pure: the same episode, the same plan")
@@ -143,8 +143,8 @@ func _run() -> void:
 				and is_equal_approx(format._cam.fov, format._plan.fov) \
 				and format._cur_base.is_equal_approx(format._plan.mid) else 1
 			# the whole show: the shuffle, each draw and lay, the spread, as the voice's words land
-			format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
-				TableFormat.TAIL)
+			format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+				TablePart.TAIL)
 			var t := 0.0
 			while t < 90.0:
 				format._pose(t)

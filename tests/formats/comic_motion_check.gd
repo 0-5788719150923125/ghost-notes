@@ -62,7 +62,7 @@ func _run() -> void:
 	var v: Format = Format.make("comic")
 	v.mount(stage)
 	Director.attach(stage, v)
-	var comic: ComicFormat = v as ComicFormat
+	var comic := v.part(ComicPart) as ComicPart
 	_check_pinned(comic)
 	var was := Director.camera
 	for sev: float in LEVELS:
@@ -95,7 +95,7 @@ func _run() -> void:
 ## The rig is page-local: `place_eye` builds the eye offset in spread space and rotates it by the sheet's attitude,
 ## so the sheet's drift should leave the projection invariant (the format states 1.1e-12 px over 60 s). Pins the
 ## camera and target, runs the drift and measures; anything above the float noise floor means the invariance is lost.
-func _check_pinned(comic: ComicFormat) -> void:
+func _check_pinned(comic: ComicPart) -> void:
 	comic._turn_spread(0)
 	var dt := 1.0 / FPS
 	# Warm up before pinning: `_flat_s` and `_dist_s` are followers, so the first second after a spread turn is them
@@ -147,7 +147,7 @@ func _check_pinned(comic: ComicFormat) -> void:
 ## frames and cuts, and compares what the eye sees (the grid nailed to the paper) and the pose behind it.
 ##
 ## Two-sided: the same two attaches with the camera's reset skipped ([StuckCamera]) must differ.
-func _check_reattach(stage: SubViewport, comic: ComicFormat) -> void:
+func _check_reattach(stage: SubViewport, comic: ComicPart) -> void:
 	var a := _attached_run(stage, comic)
 	var b := _attached_run(stage, comic)
 	var at := _first_difference(a, b)
@@ -172,9 +172,9 @@ func _check_reattach(stage: SubViewport, comic: ComicFormat) -> void:
 
 ## Attach [param comic] afresh and drive REATTACH_FRAMES frames, the Director cutting every
 ## REATTACH_CUT: one line a frame of what the eye sees and the pose behind it.
-func _attached_run(stage: SubViewport, comic: ComicFormat) -> Array:
+func _attached_run(stage: SubViewport, comic: ComicPart) -> Array:
 	Director.detach()
-	Director.attach(stage, comic)
+	Director.attach(stage, comic.format)
 	var dt := 1.0 / FPS
 	var out: Array = []
 	for i in REATTACH_FRAMES:
@@ -202,27 +202,32 @@ func _first_difference(a: Array, b: Array) -> int:
 ## or leave pick state set; a new book is opened by begin_session and nowhere else.
 ##
 ## Two-sided: a format whose release still turns the spread ([LeakyComic]) must be caught.
-func _check_release(stage: SubViewport, comic: ComicFormat) -> void:
+func _check_release(stage: SubViewport, comic: ComicPart) -> void:
 	var found := _teardown(stage, comic)
 	print("  a session torn down as main tears one down -> %s"
 		% ("nothing made" if found.is_empty() else "; ".join(found)))
 	for f in found:
 		_fails.append(f)
+	# (a comic's format made by hand with the leaky part in place of its own)
+	var lf := Format.new()
+	lf.key = "comic"
 	var leaky := LeakyComic.new()
-	leaky.key = "comic"
-	leaky.mount(stage)
+	leaky.format = lf
+	lf.parts.append(leaky)
+	lf.add_child(leaky)
+	lf.mount(stage)
 	var ctl := _teardown(stage, leaky)
 	print("  ...and a format whose release turns the spread -> %s"
 		% ("nothing made" if ctl.is_empty() else "; ".join(ctl)))
 	if ctl.is_empty():
 		_fails.append("control: a release that casts a spread passed the teardown check")
-	leaky.queue_free()
+	lf.queue_free()
 
 
 ## Run a short session on [param comic], tear it down as main does, and say what it made.
-func _teardown(stage: SubViewport, comic: ComicFormat) -> Array:
+func _teardown(stage: SubViewport, comic: ComicPart) -> Array:
 	Director.detach()
-	Director.attach(stage, comic)
+	Director.attach(stage, comic.format)
 	for _i in 30:
 		comic.advance(Spectrum.current, 1.0 / FPS, 0.0)
 	Director.detach()               # the first release, through the Director
@@ -239,7 +244,7 @@ func _teardown(stage: SubViewport, comic: ComicFormat) -> Array:
 			running += 1
 	if running > 0:
 		out.append("%d panel viewport(s) still running after release" % running)
-	comic.release()                 # ...and again, as main._clear_stage does
+	comic.format.release()          # ...and again, as main._clear_stage does
 	if Director._index != -1 or not Director._kind_last.is_empty():
 		out.append("a second release minted a scene through the detached Director")
 	return out
@@ -248,7 +253,7 @@ func _teardown(stage: SubViewport, comic: ComicFormat) -> Array:
 
 ## Drive the format for SECONDS and report what the picture did. The Director runs free: pinning the hold (as
 ## comic_look_probe does) makes every deadline infinite.
-func _drive(comic: ComicFormat, sev: float) -> void:
+func _drive(comic: ComicPart, sev: float) -> void:
 	comic._turn_spread(0)
 	var dt := 1.0 / FPS
 	var steps := int(SECONDS / dt)
@@ -409,7 +414,7 @@ func _report(sev: float, moves: Array, areas: Array, panels: Array) -> void:
 ## is the content sliding across the frame, in frame widths. The sheet is sampled rather than its silhouette,
 ## whose corners are the least stable points (first to cross the near plane). Points behind the eye are dropped,
 ## and a frame whose set of survivors differs from the last one is skipped.
-func _grid(comic: ComicFormat) -> PackedVector2Array:
+func _grid(comic: ComicPart) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for iy in 3:
 		for ix in 5:
@@ -440,7 +445,7 @@ class StuckCamera extends ComicCamera:
 
 
 ## The control for [method _check_release]: a release that opens the next book at once.
-class LeakyComic extends ComicFormat:
+class LeakyComic extends ComicPart:
 	func release() -> void:
 		super()
 		_turn_spread(0)

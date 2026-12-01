@@ -2,7 +2,7 @@ extends RefCounted
 class_name TableThings
 
 ## TableThings - the things on the table: where each one stands, and what stands where. A part of
-## [TableFormat] (next/structure.md, step 24).
+## [TablePart] (next/structure.md, step 24).
 ##
 ## It takes what the set dresser described for the episode (`table.json`, made safe by
 ## [method CardTable.sanitize_table]), or the look's candles alone until it has, each built ([Props]) by
@@ -16,11 +16,11 @@ class_name TableThings
 ##
 ## It holds its own state (what stood, the episode's habit, the layers' outlines) and reads the rest
 ## through [member format]: the plan, the camera, the table's top, the box, the light it lights its
-## wicks with, and what moves with the ride ([method TableFormat._take_movers]).
+## wicks with, and what moves with the ride ([method TablePart._take_movers]).
 
-## The [TableFormat] this is a part of: everything read through it is something this part
+## The [TablePart] this is a part of: everything read through it is something this part
 ## is handed, and the list of them is what it depends on.
-var format: TableFormat
+var format: TablePart
 
 ## How far apart things stand on the table (meters): any two, and two of one group.
 const THING_GAP := 0.014
@@ -514,8 +514,8 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 				if lit:
 					# by dark cloth, where it can burn as the key: by pale, its light is held down
 					score -= 0.8 \
-						* maxf(0.0, format._light_part.heat_cell(Vector3(at.x, 0.0, at.y)) * TableFormat.KEY_ENERGY
-						/ TableFormat.HEAT - 1.0)
+						* maxf(0.0, format._light_part.heat_cell(Vector3(at.x, 0.0, at.y)) * TablePart.KEY_ENERGY
+						/ TablePart.HEAT - 1.0)
 				score -= _straddle(bb)
 				if bb.intersects(workspace):
 					score -= WORKSPACE
@@ -823,10 +823,10 @@ func put(t: Dictionary, b: Dictionary, spot: Dictionary, basis: Basis, group: St
 	# The wax and holder immediately under a flame cannot shadow themselves (they print a hard disc at
 	# the base). Separate accessories several centimeters away (a dish of dye beside the candle, for
 	# example) must still catch and cast that candle's light.
-	var own := (TableFormat.CANDLE_LAYER << format._lights.size()) if not wicks.is_empty() else TableFormat.THING_LAYER
+	var own := (TablePart.CANDLE_LAYER << format._lights.size()) if not wicks.is_empty() else TablePart.THING_LAYER
 	for m in b["meshes"]:
 		var mesh := m as MeshInstance3D
-		mesh.layers = own if wicks.is_empty() or TableLight.near_wick(mesh, wicks) else TableFormat.THING_LAYER
+		mesh.layers = own if wicks.is_empty() or TableLight.near_wick(mesh, wicks) else TablePart.THING_LAYER
 	var glows: Array = b.get("glows", [])
 	var first := format._lights.size()
 	if not wicks.is_empty():

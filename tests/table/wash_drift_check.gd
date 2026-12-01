@@ -31,7 +31,7 @@ const CARRIED := 0.03
 const RIDE_FAR := 0.15
 
 var _fails := 0
-var format: TableFormat
+var format: TablePart
 var subs: Subtitles
 
 
@@ -51,13 +51,13 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = Format.make("table") as TableFormat
-	format.mount(stage)
-	Director.attach(stage, format)
+	format = TablePart.made()
+	format.format.mount(stage)
+	Director.attach(stage, format.format)
 	Director.hold(true)
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	format.bind_captions(subs)
+	format.format.bind_captions(subs)
 	var script := CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "spread", "card": 0, "text": "Done."}])
 	var cards: Array = [{"key": "c0", "name": "Card", "numeral": "0", "reversed": false, "jumper": false,

@@ -36,6 +36,9 @@
 				"near": 0.05,
 				"far": 80.0
 			}
+		},
+		{
+			"part": "tablet_reading"
 		}
 	]
 }

@@ -41,7 +41,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 ## A stage like the card table's: a camera looking down across a table, the air's regions round it, and its lens - sharp over the
-## table, blurring past it to the room's 1% of the frame at 3.2 m, the air ending short of the room (as TableFormat._air_stage
+## table, blurring past it to the room's 1% of the frame at 3.2 m, the air ending short of the room (as TablePart._air_stage
 ## reckons them).
 func _stage() -> Dictionary:
 	var lay := CardTable.layout_of(1234)

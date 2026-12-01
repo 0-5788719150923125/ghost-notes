@@ -429,15 +429,6 @@ static func classify(s: String) -> Dictionary:
 	return {"kind": "play", "where": on["where"], "told": on["told"], "what": pl.get_string(2).strip_edges()}
 
 
-## How long each thing played runs, as [param films] has them (`what` -> [method ScreenPlays.record_of]): what the voice waits
-## for, 0 for one whose length is not known.
-static func lengths_of(films: Dictionary) -> Dictionary:
-	var out := {}
-	for k in films:
-		out[k] = float((films[k] as Dictionary).get("secs", 0.0))
-	return out
-
-
 var _dt := 0.0                        # this frame's step, for a note played inside the world
 
 

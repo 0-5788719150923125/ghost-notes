@@ -1632,7 +1632,7 @@ static func _light_node(l: Dictionary, xf: Transform3D) -> Light3D:
 
 ## The node a copy hangs in, for its [param chain] of movers ([method _assemble], outermost first): each a node of its own under
 ## the one before it (the first under [param inner]), made once - at rest it is where the copy was built, and the table turns it
-## about its pivot as the ride and the wind move it ([method TableFormat._tick_ride]). Listed in [param movers] as `{node, move,
+## about its pivot as the ride and the wind move it ([method TablePart._tick_ride]). Listed in [param movers] as `{node, move,
 ## pivot and contact (the thing's space, meters, before it is sized), reach, salt, parent}` ([param at]: key to place). Past
 ## [constant Rides.MAX_MOVERS] a thing's copies stand as built, in the last that moves.
 static func _holder(chain: Array, inner: Node3D, movers: Array, at: Dictionary, seed: int, works: Array = []) -> Node3D:
@@ -1957,7 +1957,7 @@ static func _held(move: Dictionary, leaves: Array) -> Dictionary:
 
 ## What a thing rests on: the corners of the outline, seen from above, of its points within a couple of millimeters of its lowest
 ## - a block's whole base, a pebble's small patch. Tipped toward a side, it turns about the point of this furthest that way
-## ([method TableFormat._tick_ride]), never about its middle (a block would sink through the cloth).
+## ([method TablePart._tick_ride]), never about its middle (a block would sink through the cloth).
 static func _contact(leaves: Array, low: float) -> PackedVector3Array:
 	var pts := PackedVector2Array()
 	for leaf in leaves:

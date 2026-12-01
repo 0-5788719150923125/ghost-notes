@@ -1,7 +1,7 @@
 extends "res://tests/unit_case.gd"
 
 ## held_light_unit - the light from behind the lens on a card held up to it ([method TableLight.held_fill], [method
-## TableLight.light_on], [method TableLight.fill_for], `fill` in [constant TableFormat.FOIL_SHADER]), with no renderer.
+## TableLight.light_on], [method TableLight.fill_for], `fill` in [constant TablePart.FOIL_SHADER]), with no renderer.
 ##
 ##   a unit of tests/table/table_units_check.gd (`-- --only=held_light_unit`)
 ##
@@ -104,7 +104,7 @@ func _fill() -> void:
 
 
 func _shader() -> void:
-	var src := TableFormat.FOIL_SHADER
+	var src := TablePart.FOIL_SHADER
 	_ok(src.contains("instance uniform float fill"), "the fill is an instance uniform, one card's alone")
 	var emission := ""
 	for line in src.split("\n"):

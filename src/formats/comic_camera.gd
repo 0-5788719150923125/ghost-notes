@@ -2,7 +2,7 @@ extends RefCounted
 class_name ComicCamera
 
 ## ComicCamera - the eye over the spread: where the camera is, where it is going, and the lens the page
-## is drawn through. A part of [ComicFormat] (next/structure.md).
+## is drawn through. A part of [ComicPart] (next/structure.md).
 ##
 ## Each spread picks one set-up ([method choose_look]: a side of the sheet, a height, a tilt, a lens, and
 ## the rake the sheet is turned to and drifts on) and every shot varies inside it. A cut or the leaf
@@ -30,8 +30,8 @@ class_name ComicCamera
 ## Speed is a rate, not a duration: a shot has a target and a closing rate, arrives when it arrives, and
 ## a cut that interrupts it is graceful because the follower simply retargets.
 
-## The [ComicFormat] this is a part of: everything read through it is something this part is handed.
-var format: ComicFormat
+## The [ComicPart] this is a part of: everything read through it is something this part is handed.
+var format: ComicPart
 
 ## How much of the frame a contained panel may fill, on its longer axis. Other panels are framed on
 ## height alone and overflow the sides (right for an abstract field, where any part is as good as any

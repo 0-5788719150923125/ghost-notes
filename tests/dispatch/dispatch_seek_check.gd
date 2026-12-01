@@ -1,6 +1,6 @@
 extends SceneTree
 
-## Test for what a seek costs the dispatch desk ([DispatchFormat]): a seek starts the reading again part way and hands the
+## Test for what a seek costs the dispatch desk ([DispatchPart]): a seek starts the reading again part way and hands the
 ## desk the same note, and every sentence that lands after it makes the desk's plan again. It holds:
 ##
 ## - a reading started inside a walk sounds its own sweeps only: the radar ticks once a sweep from where the leg began,
@@ -44,9 +44,9 @@ func _run() -> void:
 	st.size = Vector2i(320, 180)
 	st.own_world_3d = true
 	root.add_child(st)
-	var md := DispatchFormat.new()
+	var md := DispatchPart.made()
 	md.feed = ShowFeed.new()
-	md.mount(st)
+	md.format.mount(st)
 	# a reading started inside the walk: after he sets off, before the ping he arrives with
 	var k := spoken.find("laundry")
 	var since := float((words[k] as Dictionary)["t0"])
@@ -58,7 +58,7 @@ func _run() -> void:
 		later.append(d)
 	md.load_note(BODY, {"seed": 3}, spoken.slice(k, k + 8), k, since)
 	md._now = 0.0
-	md.take_words(later)
+	md.format.take_words(later)
 	var arrive := -1
 	var set_off := -1
 	for i in md._actions.size():
@@ -66,15 +66,15 @@ func _run() -> void:
 			set_off = i
 		if String(md._actions[i]["kind"]) == "ping" and String(md._actions[i]["place"]) == "the stairwell":
 			arrive = i
-	var t_ping := md.starts()[arrive] if arrive >= 0 else INF
+	var t_ping := md.act_starts()[arrive] if arrive >= 0 else INF
 	var began := INF
 	for leg in md.radar().legs():
 		if int((leg as Dictionary)["i"]) == arrive:
 			began = float(leg["t0"])
 	var ticks := md.sound_plan().filter(func(x: Dictionary) -> bool: return String(x.get("what", "")) == "tick")
 	var early := ticks.filter(func(x: Dictionary) -> bool: return float(x["t"]) < 0.0).size()
-	var own := md.radar().passes(0.0, t_ping).size()
-	var every := md.radar().passes(began, t_ping).size() if began < INF else 0
+	var own = md.radar().passes(0.0, t_ping).size()
+	var every = md.radar().passes(began, t_ping).size() if began < INF else 0
 	_ok(md.spine().follower.start_si == k and set_off >= 0 and int(md._actions[set_off]["after"]) < k and t_ping > 2.0
 		* float(md.radar().setting("sweep"))
 			and t_ping < INF and began < -1000.0,
@@ -104,23 +104,23 @@ func _run() -> void:
 	md.load_note(BODY, {"seed": 3})
 	md._now = 0.0
 	var some := words.slice(0, spoken.find("Nothing"))
-	md.take_words(some)
+	md.format.take_words(some)
 	var first_made := md._sound_rev
 	var room_known: float = md.spine().known_to
 	SpinePart.away_in_tests = true
 	md._now = room_known - float(md.spine().setting("plan_ahead")) - 5.0
-	md.take_words(words)
-	var stood := md._sound_rev == first_made and md.spine().built_n == some.size()
+	md.format.take_words(words)
+	var stood = md._sound_rev == first_made and md.spine().built_n == some.size()
 	md._now = room_known - float(md.spine().setting("plan_ahead")) + 1.0
-	md.take_words(words)
-	var near := md._sound_rev > first_made and md.spine().built_n == words.size()
+	md.format.take_words(words)
+	var near = md._sound_rev > first_made and md.spine().built_n == words.size()
 	SpinePart.away_in_tests = false
 	md.load_note(BODY + "\n", {"seed": 3})
 	md._now = 0.0
-	md.take_words(some)
+	md.format.take_words(some)
 	var gate_made := md._sound_rev
 	md._now = room_known - float(md.spine().setting("plan_ahead")) - 5.0
-	md.take_words(words)
+	md.format.take_words(words)
 	_ok(room_known > 0.0 and room_known < INF and stood and near and md._sound_rev > gate_made and md.spine().built_n
 		== words.size(),
 		"more heard far ahead leaves the plan as it stands, and it is made again as the reading nears what it knows (stood %s, made again %s; the control, a test's desk, makes it at once %s)"
@@ -130,17 +130,17 @@ func _run() -> void:
 	st2.size = Vector2i(320, 180)
 	st2.own_world_3d = true
 	root.add_child(st2)
-	DispatchFormat.read_away_in_tests = true
-	var away := DispatchFormat.new()
+	DispatchPart.read_away_in_tests = true
+	var away := DispatchPart.made()
 	away.feed = ShowFeed.new()
-	away.mount(st2)
+	away.format.mount(st2)
 	var went := away._read_away(BODY, {"seed": 3}, ["k", 3, BODY, {"seed": 3}, PackedStringArray(), -1, 0.0])
 	var unread := away._parsed.is_empty()
 	while went and not WorkerThreadPool.is_task_completed(away._load_task):
 		OS.delay_msec(5)
 	away._land_read()
 	var landed: bool = not away._parsed.is_empty() and away._parsed["spoken"] == spoken and away._load_task < 0
-	DispatchFormat.read_away_in_tests = false
+	DispatchPart.read_away_in_tests = false
 	var here := away._read_away(BODY + "\n", {"seed": 3}, ["k2", 3, BODY + "\n", {"seed": 3}, PackedStringArray(), -1, 0.0])
 	_ok(went and unread and landed and not here,
 		"a note read anew is read on a worker and loaded as it lands (went %s, landed %s; the control, a test's desk, reads it here: %s)"
@@ -175,7 +175,7 @@ func _run() -> void:
 	for start in [dspoken.slice(k, k + 8), PackedStringArray(["words", "the", "note", "never", "says"])]:
 		md.load_note(dark, {"seed": 3}, start, k, since)
 		md._now = 0.2
-		md.take_words([])
+		md.format.take_words([])
 		looks.append(_intro_look(md))
 		var dlater: Array = []
 		for w in dwords.slice(k):
@@ -183,18 +183,18 @@ func _run() -> void:
 			d["t0"] = float(d["t0"]) - since + 0.3
 			d["t1"] = float(d["t1"]) - since + 0.3
 			dlater.append(d)
-		md.take_words(dlater.slice(0, 4))
+		md.format.take_words(dlater.slice(0, 4))
 		md._now = 1.5
 		looks.append(_intro_look(md))
 	md.load_note(dark, {"seed": 3})
 	md._now = 1.5
-	md.take_words([])
+	md.format.take_words([])
 	var top := _intro_look(md)
 	_ok(looks.all(func(l: Vector3) -> bool: return l == Vector3(1.0, 0.0, 0.0)) and top.x < 0.5 and top.y > 0.5,
 		"a scrub opens sharp, untitled and up, its words heard or not and its start found or not (pull, title, black: %s; the control, from the top: %s)"
 			% [str(looks), str(top)])
 	md.feed.opening = Openings.DEFAULT
-	md.queue_free()
+	md.format.queue_free()
 	for f in [a_path, b_path]:
 		DirAccess.remove_absolute(f)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(DIR))
@@ -214,8 +214,8 @@ func _picture(path: String, color: Color) -> void:
 
 
 ## The desk's intro look now: its focus pull (1 sharp), the name's alpha and how black it is.
-func _intro_look(md: DispatchFormat) -> Vector3:
-	var op := md.spine().opening()
+func _intro_look(md: DispatchPart) -> Vector3:
+	var op = md.spine().opening()
 	var style := ShowOpening.style_of(md.feed.opening, md.spine().midway)
 	return Vector3(md.spine().pull(md._now, op), ShowOpening.title_alpha(style, md._now, op, md.spine().built_n > 0),
 		md.spine().fade_at(md._now))

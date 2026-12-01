@@ -1,4 +1,4 @@
-extends RefCounted
+extends WorkMember
 class_name TablePaint
 
 ## TablePaint - the painted surface, played: a part of [TableWork] (next/painted_surface.md). Every part with a `skin` on
@@ -385,11 +385,70 @@ var _side_held := {}
 var _stroke_memo := {}
 
 
+## The laws it answers for in the work ([WorkMember]): paint laid, and a cloud of paint mixing in water.
+const WORK_LAWS := ["paint", "cloud"]
+
+
+func work_laws() -> PackedStringArray:
+	return PackedStringArray(WORK_LAWS)
+
+
+func work_pose(e: Dictionary, tau: float, d: float, T: float, from: Transform3D, x0: Transform3D, _q0: Vector3) -> Transform3D:
+	return pose(e, e["track"], tau, d, T, from, x0) if String((e["track"] as Dictionary)["law"]) == "paint" else from
+
+
+func work_color(e: Dictionary, tau: float, d: float, _T: float) -> Color:
+	var tr: Dictionary = e["track"]
+	return cloud_at(tr["_with"], e["from"], tau, d, work._water_ml(tr)) if String(tr["law"]) == "cloud" else e["from"]
+
+
+## A thing taken: its skins to paint.
+func work_took(ti: int, _t: Dictionary, b: Dictionary, _node: Node3D, _first: int) -> void:
+	if not (b.get("skins", []) as Array).is_empty():
+		take(ti, b)
+
+
+func work_build_first(_sound: Dictionary) -> void:
+	set_designs(work.skin_doc)
+
+
+func work_fitted() -> void:
+	prepare()
+
+
+## A plan made: each painted element laid from where its act now runs.
+func work_planned() -> void:
+	var painting: Array = []
+	for ch in work._chan:
+		for e in work._chan[ch]:
+			if String(((e as Dictionary)["track"] as Dictionary)["law"]) == "paint":
+				painting.append(e)
+	spans(painting)
+
+
+func work_rebind_first() -> void:
+	set_designs(work.skin_doc)
+
+
+func work_clear() -> void:
+	clear()
+
+
+## Each frame: what it lays as the acts run.
+func work_tick_after(t: float) -> void:
+	tick(t, func(ch: String) -> Array: return work._chan.get(ch, []))
+
+
+## The painter stays the table's across sets.
+func work_kept() -> bool:
+	return true
+
+
 func _init(w: TableWork) -> void:
 	work = w
 
 
-## A breath for the app's thread, in a long loop on a table built on a worker ([method TableFormat._breathe]).
+## A breath for the app's thread, in a long loop on a table built on a worker ([method TablePart._breathe]).
 func _breathe() -> void:
 	if work != null and work.format != null:
 		work.format._breathe()

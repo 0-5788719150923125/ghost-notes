@@ -23,9 +23,9 @@ class_name DeskScript
 ##
 ## The writing is said as it is written. The paragraph on the line right after a pen's mark is its dictation - the formula
 ## read aloud, "the sum of two k minus one, for k from one to n, equals n squared" - and the pen writes during exactly
-## those words, keeping pace with them word by word ([DeskFormat]). The voice rests before a dictation only for the pen to
+## those words, keeping pace with them word by word ([DeskPart]). The voice rests before a dictation only for the pen to
 ## come down (and for the page to turn). A dictation is never broken to wait for the pen: it is said straight through, the
-## pen speeding up to keep with it ([method DeskFormat.elastic]), and what the pen still owes at its fastest ([method
+## pen speeding up to keep with it ([method DeskPart.elastic]), and what the pen still owes at its fastest ([method
 ## tail_for]) is the one rest, after the dictation's last word.
 ##
 ## The pages are filled: there is no mark for a new page. [method lay_out] puts every formula on the next rules of the page
@@ -246,7 +246,7 @@ static func parse(body: String, lengths: Dictionary = {}, sizes: Dictionary = {}
 	var speak := PackedStringArray()
 	var said := PackedStringArray()
 	# The desk seen first: the voice rests a settle after the intro before its first word ([constant Openings.SETTLE];
-	# [method DeskFormat._blank]), with whatever the pen does before it
+	# [method DeskPart._blank]), with whatever the pen does before it
 	var hold := Openings.SETTLE
 	var dictating: Dictionary = {}
 	var talked: Dictionary = {}     # what was dictated in the paragraph just said
@@ -369,7 +369,7 @@ static func lay_out(actions: Array, sizes: Dictionary) -> Array:
 		act["turn"] = false
 		match String(act["kind"]):
 			"strike":
-				# (the last thing written, unless it names what it strikes: a table's act, [EpisodeDesk])
+				# (the last thing written, unless it names what it strikes: a table's act, [EpisodeDeskPart])
 				act["of"] = int(act.get("of", last_written))
 			"point":
 				var got: Dictionary = named.get(String(act.get("target", "")).to_lower(), {"of": -1, "part": ""})

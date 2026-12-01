@@ -579,7 +579,7 @@ func _page_lit(i: int, t: float) -> Dictionary:
 		var si := int((pair as Array)[1])
 		var t0 := _word_t0(si)
 		var t1 := _word_t1(si)
-		if t0 == INF or t0 > t or t - t1 > BookFormat.TRAIL_TAU * 4.0:
+		if t0 == INF or t0 > t or t - t1 > BookKit.TRAIL_TAU * 4.0:
 			continue
 		times[wi] = Vector2(t0, t1)
 		if t < t1:
@@ -1033,13 +1033,13 @@ func stood(on: Dictionary) -> void:
 	node.material_override = _glass
 
 
-## The tablet format's screen shader ([constant TabletFormat.SCREEN_SHADER]), made once.
+## The tablet format's screen shader ([constant TabletPage.SCREEN_SHADER]), made once.
 static var _shader: Shader = null
 
 static func _glass_shader() -> Shader:
 	if _shader == null:
 		_shader = Shader.new()
-		_shader.code = TabletFormat.SCREEN_SHADER
+		_shader.code = TabletPage.SCREEN_SHADER
 	return _shader
 
 

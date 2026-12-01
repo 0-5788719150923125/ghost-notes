@@ -17,7 +17,7 @@ extends Node
 ## five frames a second, and a card that idles between frames reads a pass at twice its cost). The window is made tiny here: the
 ## stage is a viewport of its own size whatever the window's is, as it is in the app.
 
-var format: TableFormat
+var format: TablePart
 var stage: SubViewport
 var rid: RID
 
@@ -81,15 +81,15 @@ func _run() -> void:
 	add_child(stage)
 	rid = stage.get_viewport_rid()
 	Director.detach()
-	format = Format.make("table") as TableFormat
-	format.mount(stage)
-	Director.attach(stage, format)
+	format = TablePart.made()
+	format.format.mount(stage)
+	Director.attach(stage, format.format)
 	Director.hold(true)
 	# the author's own graphics rows, as the app's stage has them
 	Graphics.bind_stage(stage)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	format.bind_captions(subs)
+	format.format.bind_captions(subs)
 	Director.intro_hold = float((take.get("bookend", {}) as Dictionary).get("in", Director.intro_hold)) \
 		if take.get("bookend") is Dictionary else Director.intro_hold
 	subs.words = take.get("words", [])
@@ -102,7 +102,7 @@ func _run() -> void:
 		ph.bake_until(at + 2.0)
 	Spectrum.virtual_clock = at
 	Spectrum.current.time = at
-	format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
+	format.format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 	RenderingServer.viewport_set_measure_render_time(rid, true)
 	print("render: stage msaa_3d %d, scaling %.2f, shadow atlas %d; rows: occlusion %s, bounce %s, subsurface %s, fog %s, shadows %s, supersample %s"
 		% [stage.msaa_3d, stage.scaling_3d_scale, stage.positional_shadow_atlas_size, str(Graphics.value("occlusion")),
@@ -248,7 +248,7 @@ func _run() -> void:
 		Spectrum.virtual_clock = s
 		Spectrum.current.time = s
 		var b := Time.get_ticks_usec()
-		format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
+		format.format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 		script_us += Time.get_ticks_usec() - b
 		await get_tree().process_frame
 		gpu += RenderingServer.viewport_get_measured_render_time_gpu(rid)

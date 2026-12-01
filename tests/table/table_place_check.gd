@@ -19,9 +19,9 @@ extends Node
 ##     control, which overheats it;
 ##   - in a wash no card passes through anything standing, and every card still ends in the deck - against the same washes with
 ##     the cards let through, which must cross;
-##   - no candle is brighter than the cloth allows ([constant TableFormat.HEAT]), the key is a candle only where its cloth can
+##   - no candle is brighter than the cloth allows ([constant TablePart.HEAT]), the key is a candle only where its cloth can
 ##     take [constant TableLight.KEY_MIN], and every candle and the lamp throw shadows. Two-sided: on a pale cloth the lamp must
-##     be the key, on a dark one a candle at [constant TableFormat.KEY_ENERGY];
+##     be the key, on a dark one a candle at [constant TablePart.KEY_ENERGY];
 ##   - no two flames keep time: each its own tempo, its drafts its own (control: one tempo for all); the room's out-of-shot
 ##     candles are out of shot, throw no shadows, and flicker too;
 ##   - the reader's eye: a tripod unless the Camera card's table camera has a Sway, when it turns about its lens and the eye stays
@@ -72,7 +72,7 @@ const TOGETHER := {"materials": {"wax": {"kind": "wax", "color": "#e8dcc0"}}, "t
 	]}
 
 var _fails := 0
-var format: TableFormat
+var format: TablePart
 var subs: Subtitles
 var _script := ""
 
@@ -94,13 +94,13 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = Format.make("table") as TableFormat
-	format.mount(stage)
-	Director.attach(stage, format)
+	format = TablePart.made()
+	format.format.mount(stage)
+	Director.attach(stage, format.format)
 	Director.hold(true)
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	format.bind_captions(subs)
+	format.format.bind_captions(subs)
 	_script = CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "draw", "card": 2, "text": "Two."},
 		{"kind": "draw", "card": 3, "text": "Three."}, {"kind": "spread", "card": 0, "text": "Done."}])
@@ -183,8 +183,8 @@ func _run() -> void:
 	# the measure itself, at the stripe's near edge: the hottest spot of the cloth round a candle, not its average
 	var edge := Vector3(0.27, 0.0, (0.26 - 0.5) * TableShuffle.CLOTH.y + Tables.ORIGIN.y)
 	var old_cap := 0.27 / maxf(_mean_lum(edge, 0.1), 0.02)
-	var new_cap := TableFormat.HEAT / maxf(format._light_part._heat(edge, 0.13), 0.05)
-	_ok(old_cap >= TableFormat.KEY_ENERGY and new_cap < TableLight.KEY_MIN,
+	var new_cap := TablePart.HEAT / maxf(format._light_part._heat(edge, 0.13), 0.05)
+	_ok(old_cap >= TablePart.KEY_ENERGY and new_cap < TableLight.KEY_MIN,
 		"control: by the stripe the average allowed a key (%.2f), the hottest spot does not (%.2f)" % [old_cap, new_cap])
 
 	print("how they flicker")
@@ -272,7 +272,7 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 				var mask: int = ((format._lights[i] as Dictionary)["light"] as OmniLight3D).shadow_caster_mask
 				for m in t["meshes"]:
 					var cast := (mask & (m as MeshInstance3D).layers) != 0
-					if (t["lights"] as Array).has(i) and cast and (m as MeshInstance3D).layers != TableFormat.THING_LAYER:
+					if (t["lights"] as Array).has(i) and cast and (m as MeshInstance3D).layers != TablePart.THING_LAYER:
 						n["own_shadow"] += 1
 					elif not (t["lights"] as Array).has(i) and not cast:
 						n["no_shadow"] += 1
@@ -299,22 +299,22 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 			var field := format._light_part._heat_field(Vector3(base.x, 0.0, base.z), lb.y)
 			fields.append(field)
 			var d := (base * Vector3(1, 0, 1)).length()
-			if TableFormat.HEAT / maxf(TableLight._field_max(field), 0.05) >= TableLight.KEY_MIN and d < old_best:
+			if TablePart.HEAT / maxf(TableLight._field_max(field), 0.05) >= TableLight.KEY_MIN and d < old_best:
 				old_best = d
 				old_key = i
 		for i in format._lights.size():
 			var field: Dictionary = fields[i]
-			var own_cap := minf(TableFormat.KEY_ENERGY if i == old_key else TableLight.FILL_ENERGY,
-				TableFormat.HEAT / maxf(TableLight._field_max(field), 0.05))
+			var own_cap := minf(TablePart.KEY_ENERGY if i == old_key else TableLight.FILL_ENERGY,
+				TablePart.HEAT / maxf(TableLight._field_max(field), 0.05))
 			for c in field:
 				total[c] = float(total.get(c, 0.0)) + float((format._lights[i] as Dictionary)["energy"]) * float(field[c])
 				alone[c] = float(alone.get(c, 0.0)) + own_cap * float(field[c])
 		for c in total:
-			if float(total[c]) > TableFormat.HEAT + 0.001:
+			if float(total[c]) > TablePart.HEAT + 0.001:
 				n["over_joint"] += 1
 				break
 		for c in alone:
-			if float(alone[c]) > TableFormat.HEAT + 0.001:
+			if float(alone[c]) > TablePart.HEAT + 0.001:
 				n["alone_over"] += 1
 				break
 		var casters := 1 if format._lamp.shadow_enabled else 0
@@ -324,7 +324,7 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 			var f: Dictionary = format._lights[i]
 			var base: Vector3 = f["base"]
 			var lb: Vector3 = f["light_base"]
-			var cap := TableFormat.HEAT / maxf(format._light_part._heat(Vector3(base.x, 0.0, base.z), lb.y), 0.05)
+			var cap := TablePart.HEAT / maxf(format._light_part._heat(Vector3(base.x, 0.0, base.z), lb.y), 0.05)
 			if float(f["energy"]) > cap + 0.0001:
 				n["over_cap"] += 1
 			var light: OmniLight3D = f["light"]
@@ -333,7 +333,7 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 			if i == format._light_part._key_flame:
 				if float(f["energy"]) < TableLight.KEY_MIN - 0.0001:
 					n["bad_key"] += 1
-				if absf(float(f["energy"]) - TableFormat.KEY_ENERGY * float((f["flames"] as Array).size())) < 0.0001:
+				if absf(float(f["energy"]) - TablePart.KEY_ENERGY * float((f["flames"] as Array).size())) < 0.0001:
 					n["full_keys"] += 1
 			var d := (base * Vector3(1, 0, 1)).length()
 			if d < best:
@@ -346,7 +346,7 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 		if nearest >= 0:
 			var nb: Vector3 = (format._lights[nearest] as Dictionary)["base"]
 			var nl: Vector3 = (format._lights[nearest] as Dictionary)["light_base"]
-			if TableFormat.KEY_ENERGY > TableFormat.HEAT / maxf(format._light_part._heat(Vector3(nb.x, 0.0, nb.z), nl.y), 0.05):
+			if TablePart.KEY_ENERGY > TablePart.HEAT / maxf(format._light_part._heat(Vector3(nb.x, 0.0, nb.z), nl.y), 0.05):
 				n["old_over"] += 1
 	if FileAccess.file_exists(tf):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(tf))
@@ -505,8 +505,8 @@ func _flicker() -> void:
 
 ## The retired measure: the cloth's mean lightness within [param r] meters of [param at].
 func _mean_lum(at: Vector3, r: float) -> float:
-	var g := TableFormat.LUM_GRID
-	var rect := TableFormat.LUM_RECT
+	var g := TablePart.LUM_GRID
+	var rect := TablePart.LUM_RECT
 	var cell := rect.size / Vector2(g)
 	var sum := 0.0
 	var n := 0
@@ -607,8 +607,8 @@ func _outro() -> void:
 	subs.document = {"source": _script, "title": "Place Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
-		TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	var spoken: PackedStringArray = format._plan.parse["spoken"]
 	var last := format._follow.known_last()
 	_ok(last == spoken.size() - 1, "the last word's time is known (%d of %d)" % [last + 1, spoken.size()])
@@ -634,7 +634,7 @@ func _outro() -> void:
 	var full := 0
 	var moments := 0
 	var t1 := 1.4
-	while t1 < ie - TableFormat.FOCUS_PULL.x:
+	while t1 < ie - TablePart.FOCUS_PULL.x:
 		format._tick_focus(t1)
 		full += 1 if format._blur.visible and is_equal_approx(_blur_sigma(), wide) else 0
 		moments += 1
@@ -647,8 +647,8 @@ func _outro() -> void:
 		"the title screen's moment (%.1f s) has the name fully up over the table out of focus" % thumb)
 	var was := wide
 	var widened := 0
-	t1 = ie - TableFormat.FOCUS_PULL.x
-	while t1 < ie + TableFormat.FOCUS_PULL.y:
+	t1 = ie - TablePart.FOCUS_PULL.x
+	while t1 < ie + TablePart.FOCUS_PULL.y:
 		format._tick_focus(t1)
 		var sg := _blur_sigma() if format._blur.visible else 0.0
 		widened += 1 if sg > was + 1e-6 else 0
@@ -659,7 +659,7 @@ func _outro() -> void:
 	# The table seen first: the voice rests a settle after the intro, and the name is gone and the table sharp through it, before
 	# the shuffle and the first word - the control: timed off the shuffle, the name is still up 2.5 s before the first word
 	var first_w: float = format._follow.st0[0]
-	var sharp_at := ie + TableFormat.FOCUS_PULL.y
+	var sharp_at := ie + TablePart.FOCUS_PULL.y
 	_ok(String(CardReading.parse(_script)["speakable"]).begins_with("<!-- action-hold: %s -->" % String.num(Openings.SETTLE, 2)),
 		"the voice rests a settle after the intro, before anything is said or done")
 	_ok(format._title_alpha(first_w - 2.5) < 0.001 and first_w - sharp_at > 1.2 and ts - ie > 2.0,
@@ -682,8 +682,8 @@ func _outro() -> void:
 	subs.document = {"source": box, "title": "Place Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
-		TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	var tb := format._times()
 	var to := float(tb["opening"])
 	# control: a box reading has no shuffle, so the old timing had nothing to hold the name up by
@@ -693,14 +693,14 @@ func _outro() -> void:
 	_ok(format._title_alpha(thumb) > 0.999 and format._blur.visible and is_equal_approx(_blur_sigma(), wide),
 		"a box's title screen (%.1f s) has the name fully up over the table out of focus (%.2f)"
 			% [thumb, format._title_alpha(thumb)])
-	format._tick_focus(to + TableFormat.FOCUS_PULL.y + 0.1)
+	format._tick_focus(to + TablePart.FOCUS_PULL.y + 0.1)
 	_ok(format._title_alpha(to + 1.0) < 0.001 and not format._blur.visible,
 		"and the name is gone and the table sharp once the box is open")
 	# Opening on nothing, a note's default: no name and no blur through the intro, the table sharp
 	Director.opening = "none"
 	var bare := 0
 	t1 = 0.0
-	while t1 < to + TableFormat.FOCUS_PULL.y:
+	while t1 < to + TablePart.FOCUS_PULL.y:
 		format._tick_focus(t1)
 		bare += 1 if format._title_alpha(t1) > 0.001 or format._blur.visible or format._attrs.dof_blur_far_enabled else 0
 		t1 += 0.25

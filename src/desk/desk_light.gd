@@ -9,16 +9,16 @@ class_name DeskLight
 ## `leads`), the one that lights it most is the key; any other burns as a fill.
 ##
 ## A candle is held to what the paper can take where its light falls hardest ([constant PAGE_HEAT], as the table's rule
-## for its cloth, [constant TableFormat.HEAT]), so no page burns out.
+## for its cloth, [constant TablePart.HEAT]), so no page burns out.
 ##
 ## The desk's camera looks nearly straight down, where a standing flame quad would be seen edge on; here it faces the
 ## camera, foreshortened only to [constant FLAME_SQUAT].
 ##
-## A part of the desk ([DeskFormat], or a book set on the desk, [PopupFormat]): reads the scene, camera and environment
+## A part of the desk ([DeskPart], or a book set on the desk, [PopupPart]): reads the scene, camera and environment
 ## through [member format]; a function of show time ([method tick]).
 
 ## The format this is a part of: anything with the desk's world (`_root3`), its camera (`_cam`) and its environment
-## (`_env`) - a [DeskFormat] or a [PopupFormat].
+## (`_env`) - a [DeskPart] or a [PopupPart].
 var format
 
 ## The candles' light: a key's and a fill's energy at most, and the most a page may be lit (the paper's linear
@@ -28,7 +28,7 @@ const FILL_ENERGY := 0.2
 const PAGE_HEAT := 1.15
 ## A flame's quad stands at least this much of its height, however steeply it is looked down on.
 const FLAME_SQUAT := 0.65
-## The flames' bloom (the card table's, [TableFormat]): only what is brighter than this glows - past a page in any light here.
+## The flames' bloom (the card table's, [TablePart]): only what is brighter than this glows - past a page in any light here.
 const GLOW_THRESHOLD := 1.6
 
 ## How strongly each kind of candle throws its light ([method Surroundings.share_of], the Environment card's): a kind -> its
@@ -62,7 +62,7 @@ func build(look: Dictionary, lit: Array, seed: int) -> void:
 	for i in lit.size():
 		var t: Dictionary = lit[i]
 		var node: Node3D = t["node"]
-		var own := TableFormat.CANDLE_LAYER << i
+		var own := TablePart.CANDLE_LAYER << i
 		var wicks: Array = t["wicks"]
 		for m in t["meshes"]:
 			if TableLight.near_wick(m as MeshInstance3D, wicks):
@@ -213,10 +213,10 @@ static func page_field(at: Vector3) -> Vector2:
 ## shot), the page's middle on the desk's top, the desk and what stands on it, the environment; no room picture.
 func _stage() -> Dictionary:
 	var middle := Vector3(0.0, LegalPad.DESK_Y, 0.0)
-	var p := deg_to_rad(float(DeskFormat.WIDE["pitch"]))
-	var eye := middle + Vector3(0.0, sin(p), cos(p)) * float(DeskFormat.WIDE["dist"])
+	var p := deg_to_rad(float(DeskPart.WIDE["pitch"]))
+	var eye := middle + Vector3(0.0, sin(p), cos(p)) * float(DeskPart.WIDE["dist"])
 	var cam := Transform3D(Basis.looking_at(middle - eye, Vector3.UP), eye)
-	var fov := DeskFormat.VFOV
+	var fov := DeskPart.VFOV
 	var seen := PackedVector3Array()
 	var reach := DeskLook.REACH.grow(0.2)
 	for gy in 12:

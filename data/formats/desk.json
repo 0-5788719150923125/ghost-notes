@@ -102,12 +102,26 @@
 			}
 		},
 		{
+			"part": "pen",
+			"settings": {
+				"desk_seen": 10.0,
+				"drawn_with_words": true,
+				"pace": "episode"
+			}
+		},
+		{
 			"part": "opening",
 			"settings": {
 				"face": "roman",
 				"italic": "book_italic",
 				"fade_up": 1.2
 			}
+		},
+		{
+			"part": "desk"
+		},
+		{
+			"part": "episode_desk"
 		}
 	]
 }

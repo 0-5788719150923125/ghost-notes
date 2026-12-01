@@ -1,7 +1,8 @@
-extends Format
-class_name BookFormat
+extends FormatPart
+class_name BookPart
 
-## BookFormat - the reading as a printed novel, open on a desk, with the words lit as they are spoken.
+## BookPart - the reading as a printed novel, open on a desk, with the words lit as they are spoken: a part of its format's
+## definition (data/formats/book.json), the notebook's and the pop-up book's beside it.
 ##
 ## Where the comic draws scenes onto pages, this draws the text: the chapter is typeset once into real
 ## pages ([BookLayout]) and the narration is followed across them by a soft swash under the word being
@@ -14,7 +15,7 @@ class_name BookFormat
 ## long: a wide one stood close makes every downstroke converge on one vanishing point, so roman type leans like italics toward
 ## the frame's edges), so the book is geometry in it: a lamp, a desk, a cloth cover, two page stacks and three leaves (the left
 ## page, the right page, and the one being turned), each leaf a subdivided plane bent by `LEAF_SHADER` into the gutter curve and,
-## while turning, rolled over the spine with a curl. Each visible page is a SubViewport drawn by [BookFormat.PageCanvas], redrawn
+## while turning, rolled over the spine with a curl. Each visible page is a SubViewport drawn by [BookPart.PageCanvas], redrawn
 ## only when what is printed or lit on it changes. Four page targets cover the worst case, a turn (old left, old right, new left
 ## and new right all in shot).
 ##
@@ -27,18 +28,93 @@ class_name BookFormat
 ## camera has ([CameraFollow]: the Camera card's over the format's own), so nothing is a jump. `Director.camera`
 ## scales how far and how often it moves.
 
-## World size of one page: 1 wide, 1.5 tall, spine along z at x = 0, the reader at +z.
-const PAGE_H := BookLayout.PAGE.y / BookLayout.PAGE.x
-## Seconds a leaf takes to turn, and how long before the new spread's first word it starts.
-const TURN_TIME := 1.6
-const TURN_LEAD := 1.1
-## The camera's arc over one spread: it opens wide on both pages, closes in on the text being read as the
-## reading gets under way, and pulls back to wide before the leaf turns. `ARC_IN` / `ARC_OUT` are the
-## shares of the spread's words spent closing in and pulling back; the spring does the easing.
-const WIDE := {"dist": 5.3, "pitch": 66.0}
-const LOCAL := {"dist": 3.3, "pitch": 71.0}
-const ARC_IN := 0.12
-const ARC_OUT := 0.12
+# What it reads of the format it is a part of ([Format]): the show it is handed, the world it stands in, the reading's clock and
+# where things are - asked of the format, never held.
+var feed: ShowFeed:
+	get:
+		return format.feed if format != null else _own_feed
+	set(v):
+		if format != null:
+			format.feed = v
+		else:
+			_own_feed = v
+var _own_feed: ShowFeed = ShowFeed.playing()
+var world_env: Environment:
+	get:
+		return format.world_env if format != null else null
+var world_root: Node3D:
+	get:
+		return format.world_root if format != null else null
+var world_camera: Camera3D:
+	get:
+		return format.world_camera if format != null else null
+
+
+## The part that answers book question [param q] (a notebook's, a pop-up book's: its method of that name), null where none does
+## and the book's own stands - asked of the format once and kept.
+func _answer(q: String) -> Object:
+	if not _answers.has(q):
+		_answers[q] = format.answerer(q) if format != null else null
+	return _answers[q]
+
+
+var _answers := {}
+
+
+## This book, for a part that answers its questions ([method _answer]) and reads what it has laid out.
+func the_book() -> Object:
+	return self
+
+
+func now() -> float:
+	return format.now() if format != null else 0.0
+
+
+func where(role: String) -> Vector3:
+	return format.where(role) if format != null else Vector3.ZERO
+
+
+func asked(what: String, args: Array = [], fallback: Variant = null) -> Variant:
+	return format.asked(what, args, fallback) if format != null else fallback
+
+
+func camera_follow() -> Dictionary:
+	return format.camera_follow() if format != null else {}
+
+
+func doc_changed(subs: Object) -> bool:
+	return format.doc_changed(subs) if format != null else true
+
+
+func doc_forget() -> void:
+	if format != null:
+		format.doc_forget()
+
+
+## How the book is seen and turned - its settings, a definition's to set ([FormatPart]): the camera's arc over one spread opens
+## wide on both pages, closes in on the text being read as the reading gets under way and pulls back to wide before the leaf
+## turns (the spring does the easing).
+const FIELDS := {
+	"wide_dist": {"label": "Wide", "type": "num", "default": 5.3,
+		"blurb": "How far the wide view of the spread stands (the book's units: a page is 1 wide)."},
+	"wide_pitch": {"label": "Wide pitch", "type": "num", "default": 66.0,
+		"blurb": "How steeply the wide view looks down (degrees above the desk)."},
+	"local_dist": {"label": "Close", "type": "num", "default": 3.3,
+		"blurb": "How near the close view comes at full Camera (a hand smaller on the page than type comes nearer)."},
+	"local_pitch": {"label": "Close pitch", "type": "num", "default": 71.0,
+		"blurb": "How steeply the close view looks down (degrees above the desk)."},
+	"arc_in": {"label": "Closing in", "type": "num", "default": 0.12,
+		"blurb": "The share of a spread's words the camera spends closing in on the text."},
+	"arc_out": {"label": "Pulling back", "type": "num", "default": 0.12,
+		"blurb": "The share of a spread's words it spends pulling back to wide before the turn."},
+	"tilt": {"label": "Spread angle", "type": "num", "default": 1.0,
+		"blurb": "How much of its own hashed angle each spread is seen at (its yaw, roll and tilt): words read across both pages want less."},
+	"boards": {"label": "Boards", "type": "bool", "default": false,
+		"blurb": "Whether its pages are boards, which turn flat: no curl over the spine, no swell off it."},
+	"cover_view": {"label": "Cover shot", "type": "map", "default": {},
+		"blurb": "A shot of the closed cover eased from as it opens, `{dist, pitch, aim: [x, y, z]}` (none: the spread framed half as wide on the closed half)."},
+}
+
 ## The slow angle: each spread's own yaw (+/- degrees), a wander over minutes on top, a whisper of roll,
 ## and how many times slower than the framing the yaw settles.
 const YAW_SPREAD := 9.0
@@ -50,13 +126,6 @@ const ROLL_WANDER := 1.5
 const TILT_SPREAD := 2.5
 const TILT_WANDER := 1.8
 const ANGLE_SLOW := 3.0
-## The highlight is a trail that decays in time: each word lights in its own rainbow hue the moment it is
-## spoken and fades back to ink over [constant TRAIL_TAU] seconds, whatever the sentence boundaries, so the
-## color follows the voice down the page and cools behind it. A word's hue is fixed by its position (it
-## only fades); words not yet spoken are plain ink. Darkened from the overlay's values to read as ink on
-## paper.
-const HUE_STEP := 0.011      # hue per LETTER along the text - the subtitles' HUE_SPAN
-const TRAIL_TAU := 2.6       # seconds for a spoken word's color to fall to about a third
 
 const LEAF_SHADER := """
 shader_type spatial;
@@ -74,7 +143,7 @@ uniform float spine_y = 0.0;
 uniform float page_h = 1.5;
 uniform float has_back = 0.0;
 // The texture's transparent margin past the page's outer and top/bottom edges, in page widths
-// (see BookFormat._page_pad). 0 in a book, so the leaf is exactly the page.
+// (see BookPart._page_pad). 0 in a book, so the leaf is exactly the page.
 uniform float ext = 0.0;
 // ...and past its top (far) and bottom (near) edges, in page widths.
 uniform float ext_top = 0.0;
@@ -249,9 +318,18 @@ func mount(st: SubViewport) -> void:
 	(_cover_plate.material_override as StandardMaterial3D).albedo_texture = _cover_vp.get_texture()
 
 
+## (asked of the part that answers `book_build_world`, else the book's own, [method _build_world_own])
+func _build_world() -> void:
+	var by := _answer("book_build_world")
+	if by != null:
+		by.call("book_build_world")
+	else:
+		_build_world_own()
+
+
 ## The book's world is its definition's [WorldPart]: the root, the environment and the eye; the book, its lamp and fill stand in
 ## it here.
-func _build_world() -> void:
+func _build_world_own() -> void:
 	_root3 = world_root
 	_env = world_env
 	_cam = world_camera
@@ -283,7 +361,7 @@ func _build_world() -> void:
 	# Dirt, not wood grain: soft gaussian blotches over a finer mottle, low contrast. The texture sits
 	# around mid-gray, so the albedo is set at twice the wanted brown.
 	dmat.albedo_color = Color(0.40, 0.24, 0.15)
-	dmat.albedo_texture = _grime(0x5EED, 0.02, 5, 0.16)
+	dmat.albedo_texture = BookKit.grime(0x5EED, 0.02, 5, 0.16)
 	dmat.uv1_scale = Vector3(8.0, 8.0, 1.0)
 	# the desk is seen at a slant: filtered across it (Graphics' Texture filtering)
 	dmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
@@ -298,12 +376,12 @@ func _build_world() -> void:
 	# leaf) hangs off one pivot at the spine, folded over the right half at the start of a session and
 	# swung open to the first spread (see [method _open_now]).
 	var cm := BoxMesh.new()
-	cm.size = Vector3(1.06, 0.03, PAGE_H + 0.1)
+	cm.size = Vector3(1.06, 0.03, BookKit.PAGE_H + 0.1)
 	var cmat := StandardMaterial3D.new()
 	cmat.albedo_color = Color(0.32, 0.07, 0.06)
 	# Book cloth: a fine, very faint mottle. Mid-gray convention as the desk, so begin_session doubles the
 	# cloth color.
-	cmat.albedo_texture = _grime(0xC10F, 0.09, 3, 0.06)
+	cmat.albedo_texture = BookKit.grime(0xC10F, 0.09, 3, 0.06)
 	cmat.uv1_scale = Vector3(2.0, 2.0, 1.0)
 	cmat.roughness = 0.85
 	_cover = MeshInstance3D.new()
@@ -370,36 +448,15 @@ func _build_world() -> void:
 	_leaf_t.visible = false
 
 
-## A seamless, low-contrast noise texture around mid-gray: [param freq] sets the blotch size (per pixel of
-## a 512 texture), [param octaves] how much finer detail rides on it, [param contrast] how far it strays
-## from gray. Built synchronously (a NoiseTexture2D generates on a thread and an export's first frames
-## would show the bare color).
-static func _grime(seed: int, freq: float, octaves: int, contrast: float) -> Texture2D:
-	var n := FastNoiseLite.new()
-	n.seed = seed
-	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	n.frequency = freq
-	n.fractal_type = FastNoiseLite.FRACTAL_FBM
-	n.fractal_octaves = octaves
-	n.fractal_gain = 0.55
-	var img := n.get_seamless_image(512, 512)
-	img.convert(Image.FORMAT_RGB8)
-	img.adjust_bcs(1.0, contrast, 1.0)
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
-
-
 ## The page blocks as last placed: (left top, left thickness, right top, right thickness), for anything
 ## that must sit at a sheet's height inside one.
 var _stack_depth := Vector4.ZERO
 
-## How far the page blocks stop short of the spine: the gutter the leaves dip into.
-const STACK_GAP := 0.09
 
 func _stack() -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	var bm := BoxMesh.new()
-	bm.size = Vector3(0.985 - STACK_GAP, 0.02, PAGE_H - 0.01)
+	bm.size = Vector3(0.985 - BookKit.STACK_GAP, 0.02, BookKit.PAGE_H - 0.01)
 	m.mesh = bm
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = Color(0.86, 0.83, 0.76)
@@ -412,7 +469,7 @@ func _stack() -> MeshInstance3D:
 func _leaf(side: float) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(1.0, PAGE_H)
+	pm.size = Vector2(1.0, BookKit.PAGE_H)
 	pm.subdivide_width = 48
 	pm.subdivide_depth = 30
 	m.mesh = pm
@@ -421,13 +478,13 @@ func _leaf(side: float) -> MeshInstance3D:
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	mat.set_shader_parameter("side", side)
-	mat.set_shader_parameter("page_h", PAGE_H)
+	mat.set_shader_parameter("page_h", BookKit.PAGE_H)
 	mat.set_shader_parameter("ext", _page_pad() / BookLayout.PAGE.x)
 	mat.set_shader_parameter("ext_top", _page_pad_top() / BookLayout.PAGE.x)
 	mat.set_shader_parameter("ext_bot", _page_pad_bottom() / BookLayout.PAGE.x)
 	m.material_override = mat
 	# The shader moves every vertex; without a generous AABB the leaf is culled mid-turn.
-	m.custom_aabb = AABB(Vector3(-1.2, -0.2, -PAGE_H), Vector3(2.4, 1.5, PAGE_H * 2.0))
+	m.custom_aabb = AABB(Vector3(-1.2, -0.2, -BookKit.PAGE_H), Vector3(2.4, 1.5, BookKit.PAGE_H * 2.0))
 	_book.add_child(m)
 	return m
 
@@ -461,7 +518,16 @@ func release() -> void:
 	_reset_reading()
 
 
+## (asked of the part that answers `book_reset_reading`, else the book's own, [method _reset_reading_own])
 func _reset_reading() -> void:
+	var by := _answer("book_reset_reading")
+	if by != null:
+		by.call("book_reset_reading")
+	else:
+		_reset_reading_own()
+
+
+func _reset_reading_own() -> void:
 	_spread = 0
 	_turn_t = -1.0
 	_map = []
@@ -751,7 +817,7 @@ func _spread_of_word(li: int) -> int:
 func _tick_turn(delta: float) -> void:
 	if _turn_t >= 0.0:
 		_turn_t += delta
-		if _turn_t >= TURN_TIME:
+		if _turn_t >= BookKit.TURN_TIME:
 			_turn_t = -1.0
 			_spread = _turn_to
 		return
@@ -785,12 +851,27 @@ const FADE_IN := 1.5
 const OPEN_DELAY := 3.5
 const OPEN_TIME := 5.0
 
+## (asked of the part that answers `book_open_now`, else the book's own, [method _open_now_own])
 func _open_now() -> float:
+	var by := _answer("book_open_now")
+	return by.call("book_open_now") if by != null else _open_now_own()
+
+
+func _open_now_own() -> float:
 	var t := maxf(feed.show_time(), 0.0)
 	return smoothstep(0.0, 1.0, clampf((t - OPEN_DELAY) / OPEN_TIME, 0.0, 1.0))
 
 
+## (asked of the part that answers `book_set_cover`, else the book's own, [method _set_cover_own])
 func _set_cover(title: String, author: String) -> void:
+	var by := _answer("book_set_cover")
+	if by != null:
+		by.call("book_set_cover", title, author)
+	else:
+		_set_cover_own(title, author)
+
+
+func _set_cover_own(title: String, author: String) -> void:
 	_cover_title = title
 	_cover_by = author
 	if _cover_label != null and _cover_label.text != title:
@@ -802,10 +883,19 @@ func _set_cover(title: String, author: String) -> void:
 func _turn_k() -> float:
 	if _turn_t < 0.0:
 		return 0.0
-	return smoothstep(0.0, 1.0, _turn_t / TURN_TIME)
+	return smoothstep(0.0, 1.0, _turn_t / BookKit.TURN_TIME)
 
 
+## (asked of the part that answers `book_place_leaves`, else the book's own, [method _place_leaves_own])
 func _place_leaves() -> void:
+	var by := _answer("book_place_leaves")
+	if by != null:
+		by.call("book_place_leaves")
+	else:
+		_place_leaves_own()
+
+
+func _place_leaves_own() -> void:
 	var n := maxi(1, _layout.spreads() - 1)
 	var prog := clampf(float(_spread) / float(n), 0.0, 1.0)
 	# The stacks thicken on the read side as the chapter goes by.
@@ -816,8 +906,8 @@ func _place_leaves() -> void:
 	var floor_y := -0.043
 	# held back from the spine, where the leaves dip below the stacks' tops into the gutter (the block
 	# spans x = STACK_GAP + 0.0075 .. 0.9925 from the spine)
-	_stack_l.position = Vector3(-(STACK_GAP + 1.0) * 0.5, floor_y + tl * 0.5, 0.0)
-	_stack_r.position = Vector3((STACK_GAP + 1.0) * 0.5, floor_y + tr * 0.5, 0.0)
+	_stack_l.position = Vector3(-(BookKit.STACK_GAP + 1.0) * 0.5, floor_y + tl * 0.5, 0.0)
+	_stack_r.position = Vector3((BookKit.STACK_GAP + 1.0) * 0.5, floor_y + tr * 0.5, 0.0)
 	var yl := floor_y + tl
 	var yr := floor_y + tr
 	_stack_depth = Vector4(yl, tl, yr, tr)
@@ -886,9 +976,18 @@ func _needed_pages() -> Array:
 	return out
 
 
+## (asked of the part that answers `book_refresh_pages`, else the book's own, [method _refresh_pages_own])
+func _refresh_pages() -> void:
+	var by := _answer("book_refresh_pages")
+	if by != null:
+		by.call("book_refresh_pages")
+	else:
+		_refresh_pages_own()
+
+
 ## Redraw a page target only when what it shows has changed: its page, or the highlight
 ## lying on it. Every other page keeps the picture it already has.
-func _refresh_pages() -> void:
+func _refresh_pages_own() -> void:
 	var r := _reading()
 	for i in 4:
 		var page := int(_slot_page[i])
@@ -920,7 +1019,7 @@ func _highlight_for(page: int, r: Dictionary) -> Dictionary:
 	var now: float = _subs.now() if _subs != null and is_instance_valid(_subs) else 0.0
 	# Glowing here if the voice is on this page, or has just left it and the trail is still cooling;
 	# otherwise the page is settled and never redraws.
-	var cooling := li > hi and now - float(_lay_t.get(hi, -1e9)) < TRAIL_TAU * 4.0
+	var cooling := li > hi and now - float(_lay_t.get(hi, -1e9)) < BookKit.TRAIL_TAU * 4.0
 	if li < lo or (li > hi and not cooling):
 		return {"read": li} if li > hi else {}
 	# Quantized, so a page redraws some twenty times a second while its trail cools.
@@ -928,8 +1027,17 @@ func _highlight_for(page: int, r: Dictionary) -> Dictionary:
 		"frac": snappedf(float(r["frac"]), 0.02), "alpha": snappedf(float(r["alpha"]), 0.02)}
 
 
-## Draw page [param page] of the layout onto [param ci].
+## (asked of the part that answers `book_draw_page`, else the book's own, [method draw_page_own])
 func draw_page(ci: CanvasItem, page: int, hl: Dictionary) -> void:
+	var by := _answer("book_draw_page")
+	if by != null:
+		by.call("book_draw_page", ci, page, hl)
+	else:
+		draw_page_own(ci, page, hl)
+
+
+## Draw page [param page] of the layout onto [param ci].
+func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 	var size := BookLayout.PAGE
 	ci.draw_rect(Rect2(Vector2.ZERO, size), _paper)
 	if _layout == null or page < 0 or page >= _layout.pages.size():
@@ -951,7 +1059,7 @@ func draw_page(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 		var text := String(w["text"])
 		var fs := int(w["fs"])
 		var lit := li >= 0 and alpha > 0.0 and i <= li
-		if lit and i < li and now - float(_lay_t.get(i, -1e9)) > TRAIL_TAU * 4.0:
+		if lit and i < li and now - float(_lay_t.get(i, -1e9)) > BookKit.TRAIL_TAU * 4.0:
 			lit = false                            # long cooled: all ink
 		# Every word is drawn the same way, lit or not: its own shaped glyphs, each at its own shaped
 		# position, each given a color. Two drawing paths snap glyphs to the pixel grid differently, so
@@ -968,13 +1076,14 @@ func draw_page(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 				var at := (float(k) + 0.5) / float(maxi(n, 1))
 				var g := 0.0
 				if i < li:
-					g = exp(-maxf(now - lerpf(t0, t1, at), 0.0) / TRAIL_TAU)
+					g = exp(-maxf(now - lerpf(t0, t1, at), 0.0) / BookKit.TRAIL_TAU)
 				elif at <= frac:
 					# the word being said: lit up to the eased cursor, freshest at the front
-					g = exp(-maxf((frac - at) * maxf(t1 - t0, 0.05), 0.0) / TRAIL_TAU)
+					g = exp(-maxf((frac - at) * maxf(t1 - t0, 0.05), 0.0) / BookKit.TRAIL_TAU)
 				if g > 0.01:
 					var ci_i := _char0[i] + k if i < _char0.size() else k
-					var hue := Scheme.voice_hue(_seed_hue + float(ci_i) * HUE_STEP, _voice_of[i] if i < _voice_of.size() else 0)
+					var hue := Scheme.voice_hue(_seed_hue + float(ci_i) * BookKit.HUE_STEP, _voice_of[i] if i < _voice_of.size()
+						else 0)
 					# the subtitles' saturation wave: two slow incommensurate ripples along the text
 					var sw := 0.5 + 0.35 * sin(float(ci_i) * 0.21 - now * 0.9) \
 						+ 0.15 * sin(float(ci_i) * 0.36 + now * 0.45)
@@ -1072,7 +1181,16 @@ func _line_runs(lo: int, hi: int, page: int) -> Array:
 	return out
 
 
+## (asked of the part that answers `book_draw_image`, else the book's own, [method _draw_image_own])
 func _draw_image(ci: CanvasItem, im: Dictionary) -> void:
+	var by := _answer("book_draw_image")
+	if by != null:
+		by.call("book_draw_image", ci, im)
+	else:
+		_draw_image_own(ci, im)
+
+
+func _draw_image_own(ci: CanvasItem, im: Dictionary) -> void:
 	var rect: Rect2 = im["rect"]
 	if bool(im.get("sketch", false)):
 		_draw_sketch(ci, im)
@@ -1122,8 +1240,8 @@ func _draw_sketch(ci: CanvasItem, im: Dictionary) -> void:
 # --- the painted cover ------------------------------------------------------------------
 
 ## The painted cover's size on the board (world, a hair inside the board so its cloth edge shows) and in pixels.
-const COVER_SIZE := Vector2(1.03, PAGE_H + 0.07)
-const COVER_PX := Vector2(1100, 1100.0 * (PAGE_H + 0.07) / 1.03)
+const COVER_SIZE := Vector2(1.03, BookKit.PAGE_H + 0.07)
+const COVER_PX := Vector2(1100, 1100.0 * (BookKit.PAGE_H + 0.07) / 1.03)
 ## The set type: cream, outlined and shadowed in a dark brown so it reads over any painting.
 const COVER_TYPE := Color(0.99, 0.95, 0.85)
 const COVER_EDGE := Color(0.14, 0.09, 0.05, 0.92)
@@ -1210,37 +1328,76 @@ func _set_type(ci: CanvasItem, text: String, y: float, fs: int, f: Font) -> void
 
 # --- hooks for a format in another hand ----------------------------------------------
 
+## (asked of the part that answers `book_page_pad`, else the book's own, [method _page_pad_own])
+func _page_pad() -> float:
+	var by := _answer("book_page_pad")
+	return by.call("book_page_pad") if by != null else _page_pad_own()
+
+
 ## Pixels of transparent margin around a page texture, past its outer and top/bottom edges: room for
 ## something to hang off the page (a notebook's clips). A book needs none.
-func _page_pad() -> float:
+func _page_pad_own() -> float:
 	return 0.0
+
+
+## (asked of the part that answers `book_page_pad_top`, else the book's own, [method _page_pad_top_own])
+func _page_pad_top() -> float:
+	var by := _answer("book_page_pad_top")
+	return by.call("book_page_pad_top") if by != null else _page_pad_top_own()
 
 
 ## ...past its top edge, and its bottom one. Separate because what hangs off a page need not hang off
 ## every edge.
-func _page_pad_top() -> float:
+func _page_pad_top_own() -> float:
 	return _page_pad()
 
 
+## (asked of the part that answers `book_page_pad_bottom`, else the book's own, [method _page_pad_bottom_own])
 func _page_pad_bottom() -> float:
+	var by := _answer("book_page_pad_bottom")
+	return by.call("book_page_pad_bottom") if by != null else _page_pad_bottom_own()
+
+
+func _page_pad_bottom_own() -> float:
 	return _page_pad()
+
+
+## (asked of the part that answers `book_make_layout`, else the book's own, [method _make_layout_own])
+func _make_layout() -> BookLayout:
+	var by := _answer("book_make_layout")
+	return by.call("book_make_layout") if by != null else _make_layout_own()
 
 
 ## The layout this format typesets with.
-func _make_layout() -> BookLayout:
+func _make_layout_own() -> BookLayout:
 	return BookLayout.new()
 
 
-## The face on the cover.
+## (asked of the part that answers `book_cover_font`, else the book's own, [method _cover_font_own])
 func _cover_font() -> Font:
+	var by := _answer("book_cover_font")
+	return by.call("book_cover_font") if by != null else _cover_font_own()
+
+
+## The face on the cover.
+func _cover_font_own() -> Font:
 	var cf := SystemFont.new()
 	cf.font_names = PackedStringArray(BookLayout.SERIFS)
 	return cf
 
 
+## (asked of the part that answers `book_draw_paper`, else the book's own, [method _draw_paper_own])
+func _draw_paper(ci: CanvasItem, pg: Dictionary) -> void:
+	var by := _answer("book_draw_paper")
+	if by != null:
+		by.call("book_draw_paper", ci, pg)
+	else:
+		_draw_paper_own(ci, pg)
+
+
 ## The page under the words: here, a breath of shading toward the spine (the paper turns away from the
 ## light into the gutter).
-func _draw_paper(ci: CanvasItem, pg: Dictionary) -> void:
+func _draw_paper_own(ci: CanvasItem, pg: Dictionary) -> void:
 	var size := BookLayout.PAGE
 	var spine_x := size.x if int(pg["side"]) == 0 else 0.0
 	for k in 12:
@@ -1249,72 +1406,157 @@ func _draw_paper(ci: CanvasItem, pg: Dictionary) -> void:
 		ci.draw_rect(Rect2(x, 0.0, w, size.y), Color(0.25, 0.18, 0.1, 0.02))
 
 
-## Anything else a page's picture depends on, so the page redraws when it changes. Nothing, in print.
+## (asked of the part that answers `book_page_state`, else the book's own, [method _page_state_own])
 func _page_state(_page: int) -> String:
+	var by := _answer("book_page_state")
+	return by.call("book_page_state", _page) if by != null else _page_state_own(_page)
+
+
+## Anything else a page's picture depends on, so the page redraws when it changes. Nothing, in print.
+func _page_state_own(_page: int) -> String:
 	return ""
 
 
-## The color word [param _w] is set in. One ink, in print.
+## (asked of the part that answers `book_ink_for`, else the book's own, [method _ink_for_own])
 func _ink_for(_w: Dictionary) -> Color:
+	var by := _answer("book_ink_for")
+	return by.call("book_ink_for", _w) if by != null else _ink_for_own(_w)
+
+
+## The color word [param _w] is set in. One ink, in print.
+func _ink_for_own(_w: Dictionary) -> Color:
 	return _ink
+
+
+## (asked of the part that answers `book_leaf_bend`, else the book's own, [method _leaf_bend_own])
+func _leaf_bend(a: float) -> Vector2:
+	var by := _answer("book_leaf_bend")
+	return by.call("book_leaf_bend", a) if by != null else _leaf_bend_own(a)
 
 
 ## How a turning leaf bends at angle [param a] (0 lying right, PI lying left): `(curl, lift)` - paper curls over the
 ## spine and swells off it. The swell is along the leaf's own normal, which points down once the leaf is past
 ## vertical, so the lift is signed by side (0 at vertical, so continuous); unsigned it sank the landing leaf under
 ## the page it covers.
-func _leaf_bend(a: float) -> Vector2:
+func _leaf_bend_own(a: float) -> Vector2:
+	if bool(setting("boards")):
+		return Vector2.ZERO
 	return Vector2(1.1 * sin(a), 0.05 * (1.0 - sin(a)) * (1.0 if a < PI * 0.5 else -1.0))
+
+
+## (asked of the part that answers `book_turn_lead`, else the book's own, [method _turn_lead_own])
+func _turn_lead() -> float:
+	var by := _answer("book_turn_lead")
+	return by.call("book_turn_lead") if by != null else _turn_lead_own()
 
 
 ## How long before the next spread's first word the leaf starts to turn: [constant TURN_LEAD], so it lands as the word
 ## is said. A format that rests the voice for its turn starts it earlier, as the rest begins.
-func _turn_lead() -> float:
-	return TURN_LEAD
+func _turn_lead_own() -> float:
+	return BookKit.TURN_LEAD
+
+
+## (asked of the part that answers `book_spread_wanted`, else the book's own, [method _spread_wanted_own])
+func _spread_wanted(want: int) -> int:
+	var by := _answer("book_spread_wanted")
+	return by.call("book_spread_wanted", want) if by != null else _spread_wanted_own(want)
 
 
 ## The spread to show, given [param want], the one the reading is on. That one, in print; a format with pages the
 ## voice never reads (a pop-up book's sources) turns to them once the reading is done.
-func _spread_wanted(want: int) -> int:
+func _spread_wanted_own(want: int) -> int:
 	return want
+
+
+## (asked of the part that answers `book_cover_view`, else the book's own, [method _cover_view_own])
+func _cover_view() -> Dictionary:
+	var by := _answer("book_cover_view")
+	return by.call("book_cover_view") if by != null else _cover_view_own()
 
 
 ## A shot of the closed book's cover, eased from as it opens (and back to, if it closes): `{aim, dist, pitch}`, or {}
 ## for the novel's own (the spread framed half as wide and shifted onto the closed half).
-func _cover_view() -> Dictionary:
-	return {}
+func _cover_view_own() -> Dictionary:
+	var v: Dictionary = setting("cover_view")
+	return {} if v.is_empty() else {"dist": float(v["dist"]), "pitch": float(v["pitch"]),
+		"aim": Vector3(float(v["aim"][0]), float(v["aim"][1]), float(v["aim"][2]))}
+
+
+## (asked of the part that answers `book_fade_out`, else the book's own, [method _fade_out_own])
+func _fade_out(bookend: float) -> float:
+	var by := _answer("book_fade_out")
+	return by.call("book_fade_out", bookend) if by != null else _fade_out_own(bookend)
 
 
 ## The picture's brightness through the second half of the show, given the Director's [param bookend] (its fade over
 ## the whole outro hold). That, in print; a format with something to show at the end keeps it lit until then.
-func _fade_out(bookend: float) -> float:
+func _fade_out_own(bookend: float) -> float:
 	return bookend
+
+
+## (asked of the part that answers `book_turn_ready`, else the book's own, [method _turn_ready_own])
+func _turn_ready() -> bool:
+	var by := _answer("book_turn_ready")
+	return by.call("book_turn_ready") if by != null else _turn_ready_own()
 
 
 ## May the leaf turn now? Always, in print. A format with something lifted off the page (a notebook's
 ## photo) holds the turn until it has settled back.
-func _turn_ready() -> bool:
+func _turn_ready_own() -> bool:
 	return true
+
+
+## (asked of the part that answers `book_glyph_xform`, else the book's own, [method _glyph_xform_own])
+func _glyph_xform(_i: int, _k: int, _at: Vector2, _page: int) -> Transform2D:
+	var by := _answer("book_glyph_xform")
+	return by.call("book_glyph_xform", _i, _k, _at, _page) if by != null else _glyph_xform_own(_i, _k, _at, _page)
 
 
 ## Where glyph [param _k] of word [param _i] is drawn, given its typeset origin [param _at]:
 ## Identity to set it exactly there, which is what type does.
-func _glyph_xform(_i: int, _k: int, _at: Vector2, _page: int) -> Transform2D:
+func _glyph_xform_own(_i: int, _k: int, _at: Vector2, _page: int) -> Transform2D:
 	return Transform2D.IDENTITY
 
 
-## Anything laid on the page after its pictures. Nothing, in print.
+## (asked of the part that answers `book_draw_overlay`, else the book's own, [method _draw_overlay_own])
 func _draw_overlay(_ci: CanvasItem, _pg: Dictionary) -> void:
+	var by := _answer("book_draw_overlay")
+	if by != null:
+		by.call("book_draw_overlay", _ci, _pg)
+	else:
+		_draw_overlay_own(_ci, _pg)
+
+
+## Anything laid on the page after its pictures. Nothing, in print.
+func _draw_overlay_own(_ci: CanvasItem, _pg: Dictionary) -> void:
 	pass
+
+
+## (asked of the part that answers `book_decorate_word`, else the book's own, [method _decorate_word_own])
+func _decorate_word(_ci: CanvasItem, _i: int, _w: Dictionary, _ink_col: Color) -> void:
+	var by := _answer("book_decorate_word")
+	if by != null:
+		by.call("book_decorate_word", _ci, _i, _w, _ink_col)
+	else:
+		_decorate_word_own(_ci, _i, _w, _ink_col)
 
 
 ## Anything drawn with a word beyond its letters. Print draws nothing.
-func _decorate_word(_ci: CanvasItem, _i: int, _w: Dictionary, _ink_col: Color) -> void:
+func _decorate_word_own(_ci: CanvasItem, _i: int, _w: Dictionary, _ink_col: Color) -> void:
 	pass
 
 
-## A line under [param width] of text from [param at]: a plain rule, in print.
+## (asked of the part that answers `book_underline`, else the book's own, [method _underline_own])
 func _underline(ci: CanvasItem, at: Vector2, width: float, col: Color, _salt: int) -> void:
+	var by := _answer("book_underline")
+	if by != null:
+		by.call("book_underline", ci, at, width, col, _salt)
+	else:
+		_underline_own(ci, at, width, col, _salt)
+
+
+## A line under [param width] of text from [param at]: a plain rule, in print.
+func _underline_own(ci: CanvasItem, at: Vector2, width: float, col: Color, _salt: int) -> void:
 	ci.draw_line(at, at + Vector2(width, 0.0), col, 1.6, true)
 
 
@@ -1383,36 +1625,72 @@ func _camera_word() -> int:
 	return li
 
 
+## (asked of the part that answers `book_local_dist`, else the book's own, [method _local_dist_own])
+func _local_dist() -> float:
+	var by := _answer("book_local_dist")
+	return by.call("book_local_dist") if by != null else _local_dist_own()
+
+
 ## How close the camera comes at full "local" (before the Camera dial scales it). A format whose
 ## writing is smaller on the page than type overrides it.
-func _local_dist() -> float:
-	return float(LOCAL["dist"])
+func _local_dist_own() -> float:
+	return float(setting("local_dist"))
+
+
+## (asked of the part that answers `book_wide_view`, else the book's own, [method _wide_view_own])
+func _wide_view() -> Dictionary:
+	var by := _answer("book_wide_view")
+	return by.call("book_wide_view") if by != null else _wide_view_own()
 
 
 ## The wide view of the spread: `{dist, pitch}` and where it aims (`aim`, world). The whole spread, from well above.
-func _wide_view() -> Dictionary:
-	return {"dist": WIDE["dist"], "pitch": WIDE["pitch"], "aim": Vector3(0.0, 0.0, 0.06)}
+func _wide_view_own() -> Dictionary:
+	return {"dist": float(setting("wide_dist")), "pitch": float(setting("wide_pitch")), "aim": Vector3(0.0, 0.0, 0.06)}
+
+
+## (asked of the part that answers `book_local_view`, else the book's own, [method _local_view_own])
+func _local_view() -> Dictionary:
+	var by := _answer("book_local_view")
+	return by.call("book_local_view") if by != null else _local_view_own()
 
 
 ## The close view's `{pitch}` (its distance is [method _local_dist]).
-func _local_view() -> Dictionary:
-	return LOCAL
+func _local_view_own() -> Dictionary:
+	return {"dist": float(setting("local_dist")), "pitch": float(setting("local_pitch"))}
+
+
+## (asked of the part that answers `book_local_aim`, else the book's own, [method _local_aim_own])
+func _local_aim(page_x: float, line_z: float) -> Vector3:
+	var by := _answer("book_local_aim")
+	return by.call("book_local_aim", page_x, line_z) if by != null else _local_aim_own(page_x, line_z)
 
 
 ## Where the close view aims, given the page the reading is on ([param page_x]: -0.5 left, 0.5 right) and its line
 ## ([param line_z], world z, smoothed): at that line on its own page.
-func _local_aim(page_x: float, line_z: float) -> Vector3:
+func _local_aim_own(page_x: float, line_z: float) -> Vector3:
 	return Vector3(page_x * 0.9, 0.0, clampf(line_z, -0.45, 0.5) + 0.05)
 
 
-## How much of its own angle each spread is seen at (its yaw, roll and tilt, [constant YAW_SPREAD]): all of it, in print.
+## (asked of the part that answers `book_spread_tilt`, else the book's own, [method _spread_tilt_own])
 func _spread_tilt() -> float:
-	return 1.0
+	var by := _answer("book_spread_tilt")
+	return by.call("book_spread_tilt") if by != null else _spread_tilt_own()
+
+
+## How much of its own angle each spread is seen at (its yaw, roll and tilt, [constant YAW_SPREAD]): all of it, in print.
+func _spread_tilt_own() -> float:
+	return float(setting("tilt"))
+
+
+## (asked of the part that answers `book_arc_shares`, else the book's own, [method _arc_shares_own])
+func _arc_shares() -> Vector2:
+	var by := _answer("book_arc_shares")
+	return by.call("book_arc_shares") if by != null else _arc_shares_own()
 
 
 ## The shares of a spread's words the camera spends closing in and pulling back: `(in, out)`.
-func _arc_shares() -> Vector2:
-	return Vector2(ARC_IN, ARC_OUT)
+func _arc_shares_own() -> Vector2:
+	return Vector2(float(setting("arc_in")), float(setting("arc_out")))
 
 
 func _tick_camera(delta: float) -> void:
@@ -1431,7 +1709,7 @@ func _tick_camera(delta: float) -> void:
 		var rect: Rect2 = w["rect"]
 		var side := int(w["page"]) % 2
 		page_x = -0.5 if side == 0 else 0.5
-		line_z = (rect.get_center().y / BookLayout.PAGE.y - 0.5) * PAGE_H
+		line_z = (rect.get_center().y / BookLayout.PAGE.y - 0.5) * BookKit.PAGE_H
 	var zk := 1.0 - exp(-maxf(delta, 0.0) / 4.0)
 	_reading_z = lerpf(_reading_z, line_z, zk)
 	# Wide aims at the middle of the spread; local at the line being read on its own page.
@@ -1492,6 +1770,10 @@ func _tick_camera(delta: float) -> void:
 
 ## Debug line for probes.
 func debug_line() -> String:
+	return debug_line_own() + String(asked("book_debug_more", [], ""))
+
+
+func debug_line_own() -> String:
 	if _layout == null:
 		return "no layout"
 	var r := _reading()

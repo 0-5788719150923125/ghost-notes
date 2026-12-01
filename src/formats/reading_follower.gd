@@ -27,7 +27,7 @@ class_name ReadingFollower
 ##
 ## A word the voice went past is said all the same: [member said0] / [member said1] give it its share
 ## of the time between the matched words either side, and the words past the last match the voice's
-## unmatched words after it, one each - so a format that waits on a word's time ([DeskFormat]) waits
+## unmatched words after it, one each - so a format that waits on a word's time ([DeskPart]) waits
 ## only for what the voice has not reached.
 
 ## A word's time is unknown only at exactly this; every other value, negative included, is a time.

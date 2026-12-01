@@ -23,7 +23,7 @@ Surroundings - what is round a scene (next/environment.md; `EnvironmentCard`): a
 
 The note's `environment:` block: `elements` (each `{kind, seed, name, off, own, <its fields>}` - `name` where it was kept under one, `off` while it is set aside, `own` the words of the host it came from, a table's `TableSurroundings`), `lights` (how strongly each thing in the scene that throws light throws it, by the name its scene gives it: a share) and `heard` (how loud each thing that makes a sound of its own is). `sanitize` makes it safe; a host reads it through `light_of`, `brightness`, `rays`, `effects_of`, `sound_of` and `fog_for`. A scene with no element of a kind keeps its own (its own light, its own shaft, no air, silence).
 
-Every light preset is a row of numbers each host reads as it can: a desk its lamp, candles and the room's light through a window (`DeskLook`); the Dispatch desk its hollow's ambient, the shaft that falls through its ceiling and its lamp (`DispatchFormat`). A row with no `weight` is only ever chosen: a desk drawing its own light from its number never draws it.
+Every light preset is a row of numbers each host reads as it can: a desk its lamp, candles and the room's light through a window (`DeskLook`); the Dispatch desk its hollow's ambient, the shaft that falls through its ceiling and its lamp (`DispatchPart`). A row with no `weight` is only ever chosen: a desk drawing its own light from its number never draws it.
 
 Source: [src/world/surroundings.gd](../src/world/surroundings.gd)
 

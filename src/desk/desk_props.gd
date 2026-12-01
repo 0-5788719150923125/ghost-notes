@@ -140,7 +140,7 @@ func model_of(key: String) -> Dictionary:
 	return await PropStudio.model(p["thing"], p["materials"], String(p["hash"]))
 
 
-## What on the desk throws light: its lamp, and each kind of candle on it ([DeskFormat] reads their shares).
+## What on the desk throws light: its lamp, and each kind of candle on it ([DeskPart] reads their shares).
 func lit() -> Array:
 	var out: Array = [{"key": "lamp", "name": "The desk lamp"}]
 	for k in desk.desk_things():

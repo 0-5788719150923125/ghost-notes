@@ -215,7 +215,7 @@ func _check_boundary() -> void:
 
 
 ## How often footage actually appears, driven through the real chooser over many pages. [method
-## ComicFormat._choose_film] runs when the page turns, outside the Director's scene draw. Asserted are the
+## ComicPart._choose_film] runs when the page turns, outside the Director's scene draw. Asserted are the
 ## endpoints: 0 means never and 1 means every page. The middle is printed, not bounded (a sampled probability).
 ## The one-at-a-time invariant rides along: `_film_at` is a single index, so a spread cannot carry two.
 func _check_rate() -> void:
@@ -227,7 +227,7 @@ func _check_rate() -> void:
 	v.mount(stage)
 	Director.attach(stage, v)
 	Director.hold(true)          # the probe turns the pages; nothing else may
-	var comic: ComicFormat = v
+	var comic := v.part(ComicPart) as ComicPart
 	var spreads := 400
 	for freq in [0.0, 0.5, 1.0]:
 		Films.use_for_test([_clip], float(freq))

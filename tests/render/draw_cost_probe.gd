@@ -138,7 +138,7 @@ func _nested_viewport() -> void:
 	stage.transparent_bg = false
 	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(stage)
-	# a panel viewport inside it, exactly as ComicFormat._build_slots makes one
+	# a panel viewport inside it, exactly as ComicPart._build_slots makes one
 	var panel := SubViewport.new()
 	panel.size = Vector2i(512, 512)
 	panel.transparent_bg = false

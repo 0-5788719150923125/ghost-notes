@@ -1,6 +1,6 @@
 extends Node
 
-## Not a test. Drives a real dispatch desk ([DispatchFormat]) over a note with a synthetic voice ([method
+## Not a test. Drives a real dispatch desk ([DispatchPart]) over a note with a synthetic voice ([method
 ## DispatchScript.rehearsal]: every word at a steady pace, plus the rests the script asks for) and writes PNGs to look at.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/dispatch/dispatch_look_probe.gd 600 \
@@ -162,7 +162,7 @@ func _run() -> void:
 	var t := 0.0
 	var fed := 0
 	var audio := PackedVector2Array()
-	var desk := format as DispatchFormat
+	var desk := format.part(DispatchPart) as DispatchPart
 	if _looks.y > _looks.x:
 		Spectrum.virtual_clock = DT
 		Spectrum.current.time = DT

@@ -1204,11 +1204,11 @@ static func scope_trace(spec: Dictionary) -> String:
 
 
 ## [param rig]'s lights, and its parts of material [param lamp] ("" for none), made to go with [param ink] in place of [param
-## own], the glass color its make was made with ([method DispatchScreens.tinted]): a screen's light and a power light take the hue
+## own], the glass color its make was made with ([method Glass.tinted]): a screen's light and a power light take the hue
 ## picked.
 func _tint(rig: PropRig, lamp: String, own: Color, ink: Color) -> void:
 	for l in rig.lights():
-		(l as Light3D).light_color = DispatchScreens.tinted((l as Light3D).light_color, own, ink)
+		(l as Light3D).light_color = Glass.tinted((l as Light3D).light_color, own, ink)
 	if lamp.is_empty():
 		return
 	var done := {}
@@ -1217,7 +1217,7 @@ func _tint(rig: PropRig, lamp: String, own: Color, ink: Color) -> void:
 		if mat == null or done.has(mat) or String((mi as MeshInstance3D).get_meta("material", "")) != lamp:
 			continue
 		done[mat] = true
-		mat.set_shader_parameter("color", DispatchScreens.tinted(mat.get_shader_parameter("color"), own, ink))
+		mat.set_shader_parameter("color", Glass.tinted(mat.get_shader_parameter("color"), own, ink))
 
 
 ## The terminal and its keyboard, their makes ([PropMakes] `terminal`, `keyboard`) standing where the desk keeps them, and the

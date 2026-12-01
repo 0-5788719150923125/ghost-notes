@@ -1,7 +1,7 @@
 extends BookLayout
 class_name PopupLayout
 
-## PopupLayout - a chapter set as a pop-up book, one scene a spread, for [PopupFormat].
+## PopupLayout - a chapter set as a pop-up book, one scene a spread, for [PopupPart].
 ##
 ## A scene opens at a picture mark that follows words (the chapter's first marks open the first): its pop-ups
 ## (`<!-- popup: -->`) stand on that spread ([member pieces], farthest back first, at most [constant MOST_PIECES]), its

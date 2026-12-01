@@ -482,6 +482,55 @@ def check_fields() -> None:
         warn(f"{cams.rel}: {problem}")
 
 
+def _note_row_problems(rows: Dict[str, Any]) -> List[str]:
+    """What is wrong with each row of a part's FIELDS that says a note may set it: the card can show only a `num` with its
+    `range` low to high, a `bool`, or a `choice` with its `options`."""
+    out = []
+    for key, row in (rows or {}).items():
+        if not isinstance(row, dict) or row.get("note") is not True:
+            continue
+        kind = row.get("type")
+        rng = row.get("range")
+        if kind == "num":
+            if not (isinstance(rng, list) and len(rng) == 2 and all(isinstance(x, (int, float)) for x in rng)
+                    and rng[0] < rng[1]):
+                out.append(f"`{key}` is marked `note` but has no `range` low to high for its slider")
+        elif kind == "choice":
+            if not (isinstance(row.get("options"), list) and row["options"]):
+                out.append(f"`{key}` is marked `note` but names no `options` for its picker")
+        elif kind != "bool":
+            out.append(f"`{key}` is marked `note` but is a `{kind}`: a note sets a num, a bool or a choice")
+    return out
+
+
+def _subclassed_formats(texts: Dict[str, str]) -> List[str]:
+    """The scripts in [texts] (path -> source) that extend `Format`: a format is a definition on the plain one."""
+    return [p for p, t in texts.items() if re.search(r"^extends Format\s*$", t, re.M)]
+
+
+def check_no_format_scripts() -> None:
+    """NO SCRIPT EXTENDS FORMAT (next/formats_as_data.md, step 6): a format is a definition (data/formats/) on the plain `Format`,
+    what one shows differently a part answering another's question. The control: a planted script that extends it is reported."""
+    control("check_no_format_scripts", _subclassed_formats({"a.gd": "extends Format\nclass_name A\n",
+                                                           "b.gd": "extends FormatPart\n"}) == ["a.gd"])
+    texts = {path.relative_to(ROOT).as_posix(): script_at(path).text for path in sorted(SCRIPTS.glob("*/*.gd"))}
+    for rel in _subclassed_formats(texts):
+        warn(f"{rel}: extends Format - a format is a definition on the plain Format, its own ways parts")
+
+
+def check_note_rows() -> None:
+    """A part's settings row a note may set (`note`, [PartRows] on the Format card) is one the card can show. The control: a
+    num with no range, a choice with no options and a box, each marked, are each reported."""
+    planted = {"a": {"type": "num", "note": True}, "b": {"type": "choice", "note": True}, "c": {"type": "box", "note": True},
+               "d": {"type": "num", "note": True, "range": [0, 1]}, "e": {"type": "box"}}
+    control("check_note_rows", len(_note_row_problems(planted)) == 3)
+    for path in sorted(SCRIPTS.glob("*/*.gd")):
+        rows = script_at(path).const("FIELDS", None)
+        if isinstance(rows, dict):
+            for problem in _note_row_problems(rows):
+                warn(f"{path.relative_to(ROOT).as_posix()}: {problem}")
+
+
 # Where the user's data is, under the OS's data path.
 USER_DIR = "godot/app_userdata/ghost"
 

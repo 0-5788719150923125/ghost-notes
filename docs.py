@@ -31,7 +31,9 @@ from autodoc.pages import (
     stage_source, structure_source, surroundings_source,
 )
 from autodoc.checks import (
-    check_boot, check_design, check_fields, check_framework, check_headers, check_registries, check_rules, check_structure,
+    check_boot, check_design, check_fields, check_no_format_scripts, check_note_rows, check_framework, check_headers,
+        check_registries, check_rules,
+        check_structure,
     check_user_dir,
 )
 from autodoc.render import Pages, pages as page_specs
@@ -58,6 +60,8 @@ def main() -> int:
     check_rules()
     check_user_dir()
     check_fields()
+    check_note_rows()
+    check_no_format_scripts()
     check_framework()
     check_registries()
     check_design()

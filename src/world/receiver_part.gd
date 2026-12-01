@@ -100,8 +100,10 @@ func sdr_texture() -> Texture2D:
 	return _sdr_vp.get_texture() if _sdr_vp != null else null
 
 
-## The scope's trace drawn in [param ink] (its glass going with it, [param glass]) and how ([param mode]: `figure` or `sweep`).
-func set_ink(ink: Color, glass: Color, mode: String) -> void:
+## The scope's trace drawn in [param ink] (its glass tinted with it, [method Glass.tinted]) and how ([param mode]: `figure` or
+## `sweep`).
+func set_ink(ink: Color, mode: String) -> void:
+	var glass := Glass.tinted(SCOPE_GLASS, SCOPE_GLOW, ink)
 	_scope.mode = mode
 	if ink == _ink and glass == _glass:
 		return

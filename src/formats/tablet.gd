@@ -1,7 +1,7 @@
-extends Format
-class_name TabletFormat
+extends FormatPart
+class_name TabletReadingPart
 
-## TabletFormat - the reading as somebody browsing on a tablet lying on a desk.
+## TabletReadingPart - the reading as somebody browsing on a tablet lying on a desk.
 ##
 ## The chapter is a [TabletScript]: web pages written as markdown, and marks for what the hand does
 ## between them (open a url, search, a new tab, turn to landscape, skip the rest of a paragraph). The
@@ -17,7 +17,62 @@ class_name TabletFormat
 ## the slab, and the screen's content counter-rotates against the same curve so it stays upright while
 ## the device turns beneath it, shrinking to fit and re-laid out for the new shape at the half-way point.
 ##
-## Reuses the book's desk, lamp and springs ([BookFormat]).
+## Reuses the book's desk, lamp and springs ([BookPart]).
+
+# What it reads of the format it is a part of ([Format]): asked of it, never held.
+var world_env: Environment:
+	get:
+		return format.world_env
+	set(x):
+		format.world_env = x
+
+
+var world_root: Node3D:
+	get:
+		return format.world_root
+	set(x):
+		format.world_root = x
+
+
+var world_camera: Camera3D:
+	get:
+		return format.world_camera
+	set(x):
+		format.world_camera = x
+
+
+var document:
+	get:
+		return format.document
+	set(x):
+		format.document = x
+
+
+var key:
+	get:
+		return format.key
+	set(x):
+		format.key = x
+
+
+var feed: ShowFeed:
+	get:
+		return format.feed
+	set(x):
+		format.feed = x
+
+
+func camera_follow() -> Dictionary:
+	return format.camera_follow()
+
+
+func where(role: String) -> Vector3:
+	return format.where(role)
+
+
+func doc_changed(subs: Object) -> bool:
+	return format.doc_changed(subs)
+
 
 ## Physical screen, in texture pixels (portrait, 3:4) and in world units.
 const SW := 1200.0
@@ -89,34 +144,6 @@ const ROLL_WANDER := 0.4
 const TILT_SPREAD := 3.0
 const TILT_WANDER := 1.4
 
-const SCREEN_SHADER := """
-shader_type spatial;
-render_mode cull_disabled;
-uniform sampler2D screen_tex : source_color, filter_linear, repeat_disable;
-uniform vec2 size = vec2(0.75, 1.0);
-uniform float radius = 0.03;
-uniform float glow = 1.15;
-vec4 tap(vec2 uv) {
-	vec2 dx = dFdx(uv) * 0.38;
-	vec2 dy = dFdy(uv) * 0.38;
-	vec4 c = texture(screen_tex, uv) * 2.0;
-	c += texture(screen_tex, uv + dx + dy);
-	c += texture(screen_tex, uv + dx - dy);
-	c += texture(screen_tex, uv - dx + dy);
-	c += texture(screen_tex, uv - dx - dy);
-	return c / 6.0;
-}
-void fragment() {
-	vec2 p = (UV - 0.5) * size;
-	vec2 q = abs(p) - (size * 0.5 - radius);
-	if (length(max(q, 0.0)) - radius > 0.0) discard;
-	ALBEDO = vec3(0.012);
-	EMISSION = tap(UV).rgb * glow;
-	// glass, but a matte one: a sharp reflection of the lamp washed whole lines out
-	ROUGHNESS = 0.45;
-	SPECULAR = 0.12;
-}
-"""
 
 var _subs = null
 var _doc: Dictionary = {}
@@ -188,7 +215,6 @@ const NO_TIME := -1.0
 # --- mount ---------------------------------------------------------------------------
 
 func mount(st: SubViewport) -> void:
-	super.mount(st)
 	_vp = SubViewport.new()
 	_vp.size = Vector2i(int(SW), int(SH))
 	_vp.disable_3d = true
@@ -234,7 +260,7 @@ func _build_world() -> void:
 	desk.mesh = dm
 	var dmat := StandardMaterial3D.new()
 	dmat.albedo_color = Color(0.40, 0.24, 0.15)
-	dmat.albedo_texture = BookFormat._grime(0x7AB1, 0.02, 5, 0.16)
+	dmat.albedo_texture = BookKit.grime(0x7AB1, 0.02, 5, 0.16)
 	dmat.uv1_scale = Vector3(8.0, 8.0, 1.0)
 	# the desk is seen at a slant: filtered across it (Graphics' Texture filtering)
 	dmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
@@ -259,7 +285,7 @@ func _build_world() -> void:
 	pm.size = SCREEN
 	screen.mesh = pm
 	var sh := Shader.new()
-	sh.code = SCREEN_SHADER
+	sh.code = TabletPage.SCREEN_SHADER
 	_screen_mat = ShaderMaterial.new()
 	_screen_mat.shader = sh
 	_screen_mat.set_shader_parameter("screen_tex", _vp.get_texture())
@@ -310,7 +336,6 @@ static func rounded_slab(size: Vector2, t: float, r: float) -> ArrayMesh:
 
 
 func begin_session() -> void:
-	super.begin_session()
 	_seed = feed.session_seed()
 	_hue0 = float(hash([_seed, "hue"]) & 0xFFFF) / 65535.0
 	_reset_reading()
@@ -318,7 +343,6 @@ func begin_session() -> void:
 
 
 func release() -> void:
-	super.release()
 	_subs = null
 	_reset_reading()
 
@@ -366,7 +390,6 @@ func owns_bookend() -> bool:
 
 
 func bind_captions(subs) -> bool:
-	super.bind_captions(subs)
 	_subs = subs
 	_source = ""
 	_doc = {}
@@ -380,7 +403,6 @@ func bind_captions(subs) -> bool:
 
 
 func advance(_features, delta: float, bookend: float) -> void:
-	super.advance(_features, delta, bookend)
 	var t := maxf(feed.show_time(), 0.0)
 	var slen := feed.show_length()
 	var b := bookend if slen > 0.0 and t > slen * 0.5 else clampf(t / 1.2, 0.0, 1.0)
@@ -1522,7 +1544,7 @@ func _lit(page: int) -> Dictionary:
 	var si := int(r["si"])
 	var times := {}
 	for k in range(si, -1, -1):
-		if _st1[k] != NO_TIME and _now - _st1[k] > BookFormat.TRAIL_TAU * 4.0:
+		if _st1[k] != NO_TIME and _now - _st1[k] > BookKit.TRAIL_TAU * 4.0:
 			break
 		var wi := spoken[k]
 		if int((_doc["words"][wi] as Dictionary)["page"]) != page or _st0[k] == NO_TIME:

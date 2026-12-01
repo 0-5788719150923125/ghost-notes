@@ -10,7 +10,7 @@ class_name ActorCard
 ## each with its sheet, minutes, look in words, whether it is built, and "Use this set"; the still they are drawn on;
 ## what the library and their motion hold; who labels; and the steps' settings, folded.
 ##
-## While it is up it pins its format ([LikenessFormat], as Proof pins the desk: [member Director.format_override])
+## While it is up it pins its format ([LikenessPart], as Proof pins the desk: [member Director.format_override])
 ## and hands the reading how it goes out ([ActorCard.Publish]: an export waits for the set in use to be built, and the
 ## document a render draws from carries the actor's folder, set, still and the seed of their performance, which is the
 ## note's own, [method performance]) and what is read ([ActorCard.Walk]: the note's words, no title announced).

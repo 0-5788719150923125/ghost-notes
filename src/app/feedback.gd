@@ -171,11 +171,11 @@ func _open_console() -> void:
 	_shot_img = get_viewport().get_texture().get_image()
 	_shot_desc = describe.call() if describe.is_valid() else Director.current_descriptor()
 	#...and what a table draws off where it stood, and why ([method TableWork.drawn_report])
-	if Director._format != null and Director._format.has_method("work_report"):
-		_shot_desc["table"] = Director._format.call("work_report")
-	# ...and which episode, at what moment of it: a report may be of its data, not the code (TableFormat.episode_report)
-	if Director._format != null and Director._format.has_method("episode_report"):
-		var ep: Dictionary = Director._format.call("episode_report")
+	if Director._format != null and Director._format.answerer("work_report") != null:
+		_shot_desc["table"] = Director._format.asked("work_report")
+	# ...and which episode, at what moment of it: a report may be of its data, not the code (TablePart.episode_report)
+	if Director._format != null and Director._format.answerer("episode_report") != null:
+		var ep: Dictionary = Director._format.asked("episode_report")
 		if not ep.is_empty():
 			_shot_desc["episode"] = ep
 	_open = true

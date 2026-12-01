@@ -13,5 +13,10 @@
 	"mode": "table",
 	"needs": [
 		"episode"
+	],
+	"parts": [
+		{
+			"part": "table"
+		}
 	]
 }

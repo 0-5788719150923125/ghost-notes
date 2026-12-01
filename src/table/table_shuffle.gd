@@ -3,7 +3,7 @@ class_name TableShuffle
 
 ## TableShuffle - every move the deck makes between readings, and where each of its cards is during one:
 ## the riffle, the overhand, the cut, the wash that spreads the whole deck over the cloth and gathers it
-## again, a jumper thrown clear. A part of [TableFormat].
+## again, a jumper thrown clear. A part of [TablePart].
 ##
 ## A pure function of the time into the shuffle, like everything the table shows: [method shuffle_xf] is
 ## deck slot i at u seconds, [method deck_turns] the way round each card lies, and nothing here is
@@ -21,9 +21,9 @@ class_name TableShuffle
 ## finish_xf], [method riffle], [method riffle_top], [method wash], [method wash_jump], [method sweeps].
 ## Everything else is how those are answered.
 
-## The [TableFormat] this is a part of: everything read through it is something this part
+## The [TablePart] this is a part of: everything read through it is something this part
 ## is handed, and the list of them is what it depends on.
-var format: TableFormat
+var format: TablePart
 
 ## The chain: every move laid down so far, `{kind, t0, dur, pause, seed}` and what each works out and
 ## keeps on itself - made as far as it is asked ([method move_at]) from its own seeded stream, made
@@ -94,8 +94,8 @@ const FLOOR_GAP := 0.0001
 const WASH_T := 0.0003
 const STACK_GAP := 0.0001
 ## A spread card lying on the cloth: its middle this high. And one card's place in a pile - a deck
-## card's thickness ([constant TableFormat.DECK_T]), so the pile a wash gathers stands as the deck does.
-const WASH_FLOOR := TableFormat.CLOTH_TOP + FLOOR_GAP + WASH_T * 0.5
+## card's thickness ([constant TablePart.DECK_T]), so the pile a wash gathers stands as the deck does.
+const WASH_FLOOR := TablePart.CLOTH_TOP + FLOOR_GAP + WASH_T * 0.5
 const WASH_LAYER := WASH_T + STACK_GAP
 ## How long a deck card takes, as the palm comes down, to become a card on its own (seconds): its own
 ## thickness and a hair over the card under it, the same height in all, so the deck keeps its height
@@ -203,7 +203,7 @@ var _riffles := {}                   # "seed|n" -> the riffle's plan ([method _r
 # --- the shuffle ------------------------------------------------------------------------------
 
 ## Deck slot [param i] at [param u] seconds into the shuffle, posed about where the deck is
-## ([member TableFormat._cur_base]). The shuffle is a chain of runs (see [constant RUNS], [method move_at]).
+## ([member TablePart._cur_base]). The shuffle is a chain of runs (see [constant RUNS], [method move_at]).
 ##
 ## The deck's meshes are interchangeable: every move ends with slot i's mesh in some other slot j, and
 ## the next move starts it in slot i again. They are identical cards, and a slot's small offset belongs
@@ -241,13 +241,13 @@ func cut_off(ts: float, te: float) -> Dictionary:
 
 
 ## A move cut off by the first card is finished, not undone: deck slot [param i] at [param t], from the
-## shuffle's end [param te] for [constant TableFormat.SQUARE] seconds, goes on through the rest of move
+## shuffle's end [param te] for [constant TablePart.SQUARE] seconds, goes on through the rest of move
 ## [param m] along the move's own path, played that much faster, to the slot the move was taking its card
 ## to. Eased straight back to where it began instead, a card the move had carried down into the deck
 ## would rise back up through the cards above it to the top.
 func finish_xf(i: int, t: float, ts: float, te: float, m: Dictionary) -> Transform3D:
 	var dur := float(m["dur"])
-	var v := lerpf(te - ts - float(m["t0"]), dur, smoothstep(0.0, 1.0, clampf((t - te) / TableFormat.SQUARE, 0.0, 1.0)))
+	var v := lerpf(te - ts - float(m["t0"]), dur, smoothstep(0.0, 1.0, clampf((t - te) / TablePart.SQUARE, 0.0, 1.0)))
 	return _move_xf(i, minf(v, dur), m)
 
 
@@ -405,7 +405,7 @@ func _deck_flip0(te: float, ts: float, tm: Dictionary, wj: Dictionary) -> Packed
 ## its move's pose: its card's way round, and - as the shuffle ends - a turn the move's pose had in it
 ## handed over, so the card is not seen to turn back ([method wash]'s cards turned half way round are
 ## squared a quarter turn at most, the rest of the turn is here). Past the end of the shuffle only the
-## top slot's turn is the table's own ([method TableFormat._pose]).
+## top slot's turn is the table's own ([method TablePart._pose]).
 func deck_turns(t: float, ts: float, te: float, tm: Dictionary, wj: Dictionary, jump_s: float) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(format._plan.deck_n)
@@ -432,7 +432,7 @@ func deck_turns(t: float, ts: float, te: float, tm: Dictionary, wj: Dictionary, 
 		return out
 	# A move the first card cuts off, once it is finished ([method finish_xf]): each slot holds the card
 	# the move brought to it, the way that card lay
-	if wj.is_empty() and jump_s == 0.0 and t >= te + TableFormat.SQUARE and not cut_off(ts, te).is_empty():
+	if wj.is_empty() and jump_s == 0.0 and t >= te + TablePart.SQUARE and not cut_off(ts, te).is_empty():
 		var after := _chain_at(idx + 1)
 		for slot in format._plan.deck_n:
 			out[slot] = PI * float(f0[(after["src"] as PackedInt32Array)[slot]] ^ (after["turn"] as PackedByteArray)[slot])
@@ -440,7 +440,7 @@ func deck_turns(t: float, ts: float, te: float, tm: Dictionary, wj: Dictionary, 
 	# the weight of the hand-over: the shuffle's pose settles into the rest over this
 	var w := 0.0
 	if wj.is_empty() and t > te and te < INF:
-		w = smoothstep(0.0, 1.0, clampf((t - te) / (TableFormat.SQUARE if jump_s == 0.0 else jump_s * 0.35), 0.0, 1.0))
+		w = smoothstep(0.0, 1.0, clampf((t - te) / (TablePart.SQUARE if jump_s == 0.0 else jump_s * 0.35), 0.0, 1.0))
 	for i in format._plan.deck_n:
 		out[i] = PI * (float(f0[src[i]] ^ turn[i]) + float(turned[i]) * w)
 	return out
@@ -618,7 +618,7 @@ func riffle(i: int, v: float, dur: float, seed: int) -> Transform3D:
 	var fall := 0.11
 	var held_rot := Basis(Vector3(0, 0, 1), side * deg_to_rad(9.0)) * Basis(Vector3.UP, side * deg_to_rad(6.0))
 	var held := Transform3D(held_rot, format._cur_base
-		+ Vector3(side * 0.052, 0.016 + (float(k) + 0.5) * TableFormat.DECK_T, 0.004))
+		+ Vector3(side * 0.052, 0.016 + (float(k) + 0.5) * TablePart.DECK_T, 0.004))
 	if v < split_end:
 		return format._rest_xf(i).interpolate_with(held, smoothstep(0.0, 1.0, v / split_end))
 	var tj := drop0 + maxf(drop1 - drop0 - float(plan["spread"]), 0.0) * (plan["at"] as PackedFloat32Array)[j] \
@@ -658,7 +658,7 @@ func _overhand(i: int, v: float, dur: float, seed: int) -> Transform3D:
 	var casc0 := 0.5
 	var casc1 := dur - 0.45
 	var held := Transform3D(Basis(Vector3.UP, deg_to_rad(-7.0)),
-		format._cur_base + Vector3(0.07, 0.032 + (float(i - k0) + 0.5) * TableFormat.DECK_T, 0.012))
+		format._cur_base + Vector3(0.07, 0.032 + (float(i - k0) + 0.5) * TablePart.DECK_T, 0.012))
 	if v < lift_end:
 		return format._rest_xf(i).interpolate_with(held, smoothstep(0.0, 1.0, v / lift_end))
 	var to := _overhand_to(i, format._plan.deck_n)
@@ -746,14 +746,14 @@ func wash(i: int, v: float, m: Dictionary) -> Transform3D:
 	if not fl.is_empty():
 		return _flight_xf(plan, fl, v)
 	var q := _wash_at(plan, i, v)
-	var th := lerpf(TableFormat.DECK_T, WASH_T, _wash_spread_at(plan, i, v))
+	var th := lerpf(TablePart.DECK_T, WASH_T, _wash_spread_at(plan, i, v))
 	var r: Vector3 = (_wash_rest_at(plan, v) as Array)[i]
 	var b := _tipped(q.w, Vector2(r.y, r.z))
 	var rise := _wash_rise(plan, v, i)
 	# the jumper, down: over about its long side, face up on what it lies on
 	if int(plan.get("jumper", -1)) == i and v >= float((plan["jumper_flight"] as Dictionary)["t1"]):
 		b = b * Basis(Vector3(0.0, 0.0, 1.0), PI)
-	return Transform3D(b * Basis.from_scale(Vector3(1.0, th / TableFormat.DECK_T, 1.0)), format._cur_base
+	return Transform3D(b * Basis.from_scale(Vector3(1.0, th / TablePart.DECK_T, 1.0)), format._cur_base
 		+ Vector3(q.x, r.x + rise, q.z))
 
 
@@ -810,7 +810,7 @@ func _flight_xf(plan: Dictionary, f: Dictionary, v: float) -> Transform3D:
 		var slope := Vector2(r0.y, r0.z) * (1.0 - smoothstep(0.0, 1.0, u / 0.2)) + Vector2(r1.y, r1.z) \
 			* smoothstep(0.0, 1.0, (u - 0.8) / 0.2)
 		turned = Basis(axis, float(f["wobble"]) * sin(PI * u)) * _tipped(g.z, slope)
-	var xf := Transform3D(turned * Basis.from_scale(Vector3(1.0, WASH_T / TableFormat.DECK_T, 1.0)), Vector3(g.x, y, g.y))
+	var xf := Transform3D(turned * Basis.from_scale(Vector3(1.0, WASH_T / TablePart.DECK_T, 1.0)), Vector3(g.x, y, g.y))
 	# Clear of what it passes over: turning about its middle, an edge would dip into the cloth or a card,
 	# so it rides up over that edge, as a card does
 	xf.origin.y += _flight_clear(plan, i, v, xf)
@@ -824,20 +824,20 @@ func _flight_xf(plan: Dictionary, f: Dictionary, v: float) -> Transform3D:
 ## corner against the highest of them near it, while it is turned further over.
 func _flight_clear(plan: Dictionary, i: int, v: float, xf: Transform3D) -> float:
 	var b := xf.basis
-	var half := Vector3(TableFormat.CARD.x * 0.5, TableFormat.DECK_T * 0.5, TableFormat.CARD.y * 0.5)
+	var half := Vector3(TablePart.CARD.x * 0.5, TablePart.DECK_T * 0.5, TablePart.CARD.y * 0.5)
 	var drop := absf(b.x.y) * half.x + absf(b.y.y) * half.y + absf(b.z.y) * half.z
-	var need := TableFormat.CLOTH_TOP + FLOOR_GAP - (xf.origin.y - drop)
+	var need := TablePart.CLOTH_TOP + FLOOR_GAP - (xf.origin.y - drop)
 	var rests: Array = _wash_rest_at(plan, v)
 	var n := b.y.normalized()
 	var flat := absf(n.y) > 0.5
 	# the lower face: its middle, its normal, and its outline on the cloth
-	var face := xf.origin - b.y * (TableFormat.DECK_T * 0.5) * signf(n.y)
+	var face := xf.origin - b.y * (TablePart.DECK_T * 0.5) * signf(n.y)
 	var foot := PackedVector2Array()
 	for s in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var p: Vector3 = face + b.x * (half.x * (s as Vector2).x) + b.z * (half.z * (s as Vector2).y)
 		foot.append(Vector2(p.x, p.z))
 	var mid := Vector2(xf.origin.x, xf.origin.z)
-	var reach := Vector2(TableFormat.CARD.x, TableFormat.CARD.y).length()
+	var reach := Vector2(TablePart.CARD.x, TablePart.CARD.y).length()
 	for j in rests.size():
 		if j == i or _off_cloth(plan, j, v):
 			continue
@@ -847,7 +847,7 @@ func _flight_clear(plan: Dictionary, i: int, v: float, xf: Transform3D) -> float
 			continue
 		var r: Vector3 = rests[j]
 		var g := Vector2(r.y, r.z)
-		var top := lerpf(TableFormat.DECK_T, WASH_T, _wash_spread_at(plan, j, v)) * 0.5 + STACK_GAP
+		var top := lerpf(TablePart.DECK_T, WASH_T, _wash_spread_at(plan, j, v)) * 0.5 + STACK_GAP
 		var rise := _wash_rise(plan, v, j)
 		if not flat:
 			need = maxf(need, r.x + rise + g.length() * reach * 0.5 + top - (xf.origin.y - drop))
@@ -945,7 +945,7 @@ func _wash_rest_at(plan: Dictionary, v: float, bare := false) -> Array:
 		return float(q[x]) < float(q[y]) or (float(q[x]) == float(q[y]) and x < y))
 	var out: Array = []
 	out.resize(n)
-	var reach := Vector2(TableFormat.CARD.x, TableFormat.CARD.y).length()
+	var reach := Vector2(TablePart.CARD.x, TablePart.CARD.y).length()
 	# What each card lies on, first: [card, corners, middle, thickness, spread, turn, box, its floor,
 	# [[the card under it (its place here), where they cross - or null, squared on it]...]] - and so
 	# which cards have a card lying on them
@@ -964,8 +964,8 @@ func _wash_rest_at(plan: Dictionary, v: float, bare := false) -> Array:
 			continue
 		var qi: Vector4 = at[i]
 		var s := _wash_spread_at(plan, i, v)
-		var th := lerpf(TableFormat.DECK_T, WASH_T, s)
-		var low := lerpf(0.0, TableFormat.CLOTH_TOP + FLOOR_GAP, s) + th * 0.5
+		var th := lerpf(TablePart.DECK_T, WASH_T, s)
+		var low := lerpf(0.0, TablePart.CLOTH_TOP + FLOOR_GAP, s) + th * 0.5
 		var mid := Vector2(qi.x, qi.z)
 		var corners := _card_corners(mid, qi.w)
 		# its box on the cloth: where two boxes do not meet, the cards do not cross (a deck of 78 asks
@@ -1050,14 +1050,14 @@ func _wash_rest_at(plan: Dictionary, v: float, bare := false) -> Array:
 			var mid := Vector2(qi.x, qi.z)
 			var s := _wash_spread_at(plan, i, v)
 			spreads[i] = s
-			var th := lerpf(TableFormat.DECK_T, WASH_T, s)
+			var th := lerpf(TablePart.DECK_T, WASH_T, s)
 			var foot := _card_foot(mid, qi.w, slope)
 			feet[i] = foot
 			var fbox := Rect2(foot[0], Vector2.ZERO).expand(foot[1]).expand(foot[2]).expand(foot[3])
 			feet_box[i] = fbox
 			if _foot_flat(slope):
 				continue
-			var low := lerpf(0.0, TableFormat.CLOTH_TOP + FLOOR_GAP, s) + th * 0.5
+			var low := lerpf(0.0, TablePart.CLOTH_TOP + FLOOR_GAP, s) + th * 0.5
 			var extra := 0.0
 			for c in foot:
 				extra = maxf(extra, low - (base.x + slope.dot(c - mid)))
@@ -1073,7 +1073,7 @@ func _wash_rest_at(plan: Dictionary, v: float, bare := false) -> Array:
 					continue
 				var bj: Vector3 = out[j]
 				var sj := spreads[j]
-				var gap_h := lerpf(TableFormat.DECK_T, WASH_T, sj) * 0.5 + STACK_GAP * maxf(s, sj) + th * 0.5
+				var gap_h := lerpf(TablePart.DECK_T, WASH_T, sj) * 0.5 + STACK_GAP * maxf(s, sj) + th * 0.5
 				var ug := Vector2(bj.y, bj.z)
 				for piece in Geometry2D.intersect_polygons(foot, fj):
 					for p in piece:
@@ -1102,8 +1102,8 @@ func _wash_rise(plan: Dictionary, v: float, i: int) -> float:
 
 ## A card's four corners on the cloth, its middle at [param mid], turned [param yaw].
 static func _card_corners(mid: Vector2, yaw: float) -> PackedVector2Array:
-	var ax := Vector2(cos(yaw), -sin(yaw)) * TableFormat.CARD.x * 0.5
-	var az := Vector2(sin(yaw), cos(yaw)) * TableFormat.CARD.y * 0.5
+	var ax := Vector2(cos(yaw), -sin(yaw)) * TablePart.CARD.x * 0.5
+	var az := Vector2(sin(yaw), cos(yaw)) * TablePart.CARD.y * 0.5
 	return PackedVector2Array([mid - ax - az, mid + ax - az, mid + ax + az, mid - ax + az])
 
 
@@ -1122,7 +1122,7 @@ static func _card_foot(mid: Vector2, yaw: float, slope: Vector2) -> PackedVector
 	var out := PackedVector2Array()
 	for sv in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var s: Vector2 = sv
-		var p := b.x * (TableFormat.CARD.x * 0.5 * s.x) + b.z * (TableFormat.CARD.y * 0.5 * s.y)
+		var p := b.x * (TablePart.CARD.x * 0.5 * s.x) + b.z * (TablePart.CARD.y * 0.5 * s.y)
 		out.append(mid + Vector2(p.x, p.z))
 	return out
 
@@ -1265,7 +1265,7 @@ func _whole(m: Dictionary) -> Dictionary:
 ## A jumper out of a wash: when the first card is a jumper ([member jump_room] into the shuffle, its
 ## action at [member jump_scale]) and wash [param m] is mixing as it comes, the wash planned on through
 ## it - mixing until the jumper is thrown [constant JUMP_EJECT] into its action, still while it lies
-## there, gathered once it is up ([constant TableFormat.JUMP_RISE]). Empty for any other wash, one only
+## there, gathered once it is up ([constant TablePart.JUMP_RISE]). Empty for any other wash, one only
 ## just spread ([constant JUMP_MIX]) or already gathering, or one with no card it could throw.
 func _jumper_plan(m: Dictionary) -> Dictionary:
 	if jump_room < 0.0 or String(m.get("kind", "")) != "wash":
@@ -1279,7 +1279,7 @@ func _jumper_plan(m: Dictionary) -> Dictionary:
 	var key := "%.3f|%.3f" % [into, s]
 	if String(m.get("jump_key", "")) != key:
 		m["jump_key"] = key
-		var pick := into + TableFormat.JUMP_RISE * s
+		var pick := into + TablePart.JUMP_RISE * s
 		var plan := _wash_plan(int(m["seed"]), pick + JUMP_GATHER + 0.6, _whole(m),
 			{"at": at, "pick": pick, "reversed": format._upside(0)})
 		m["jump"] = plan if int(plan["jumper"]) >= 0 else {}
@@ -1359,8 +1359,8 @@ func sweeps(ts: float, te: float, base_at: Callable, base_key: String) -> Array:
 			heights.resize(tracks.size() * 3)
 			for i in tracks.size():
 				var r: Vector3 = at_rest[i]
-				var th := lerpf(TableFormat.DECK_T, WASH_T, _wash_spread_at(plan, i, v))
-				heights[i * 3] = r.x + _wash_rise(plan, v, i) + th * 0.5 - TableFormat.CLOTH_TOP
+				var th := lerpf(TablePart.DECK_T, WASH_T, _wash_spread_at(plan, i, v))
+				heights[i * 3] = r.x + _wash_rise(plan, v, i) + th * 0.5 - TablePart.CLOTH_TOP
 				heights[i * 3 + 1] = r.y
 				heights[i * 3 + 2] = r.z
 			return heights
@@ -1384,7 +1384,7 @@ func _wash_spread_at(plan: Dictionary, i: int, v: float) -> float:
 ## [param at] (a card's middle, about the deck's place) moved out from anything standing on the
 ## table, by the least that keeps a card's whole reach clear of it; unchanged when clear.
 func _clear_of_standing(at: Vector2) -> Vector2:
-	var reach := Vector2(TableFormat.CARD.x, TableFormat.CARD.y).length() * 0.5 + 0.01
+	var reach := Vector2(TablePart.CARD.x, TablePart.CARD.y).length() * 0.5 + 0.01
 	var off := Vector2(format._plan.mid.x, format._plan.mid.z)
 	var p := at
 	for i in format._things_part.standing.size():
@@ -1400,7 +1400,7 @@ func _clear_of_standing(at: Vector2) -> Vector2:
 ## Whether a card's reach swept from [param a] to [param b] (about the deck's place) keeps clear of
 ## everything standing on the table.
 func _path_clear(a: Vector2, b: Vector2) -> bool:
-	var reach := Vector2(TableFormat.CARD.x, TableFormat.CARD.y).length() * 0.5
+	var reach := Vector2(TablePart.CARD.x, TablePart.CARD.y).length() * 0.5
 	var off := Vector2(format._plan.mid.x, format._plan.mid.z)
 	for i in format._things_part.standing.size():
 		var c: Vector2 = format._things_part.standing_c[i]
@@ -1419,7 +1419,7 @@ func _card_clear(from: Vector2, want: Vector2, yaw: float) -> Vector2:
 	if format._things_part.standing.is_empty() or not _collide:
 		return want
 	var off := Vector2(format._plan.mid.x, format._plan.mid.z)
-	var reach := Vector2(TableFormat.CARD.x, TableFormat.CARD.y).length() * 0.5
+	var reach := Vector2(TablePart.CARD.x, TablePart.CARD.y).length() * 0.5
 	var travel := from.distance_to(want)
 	var near := false
 	for i in format._things_part.standing.size():
@@ -1463,7 +1463,7 @@ func _sweep_round(from: Vector2, to: Vector2) -> PackedVector2Array:
 	if not _collide or _way_clear(from, to):
 		return PackedVector2Array()
 	var off := Vector2(format._plan.mid.x, format._plan.mid.z)
-	var reach := Vector2(TableFormat.CARD.x, TableFormat.CARD.y).length() * 0.5
+	var reach := Vector2(TablePart.CARD.x, TablePart.CARD.y).length() * 0.5
 	var ring := PackedVector2Array()
 	for i in format._things_part.standing.size():
 		var c: Vector2 = format._things_part.standing_c[i] - off
@@ -1503,7 +1503,7 @@ func _sweep_round(from: Vector2, to: Vector2) -> PackedVector2Array:
 ## anything standing than it starts - and, once clear of it, stays clear ([method _path_clear], from a
 ## start a thing may already crowd).
 func _way_clear(a: Vector2, b: Vector2) -> bool:
-	var reach := Vector2(TableFormat.CARD.x, TableFormat.CARD.y).length() * 0.5
+	var reach := Vector2(TablePart.CARD.x, TablePart.CARD.y).length() * 0.5
 	var off := Vector2(format._plan.mid.x, format._plan.mid.z)
 	for i in format._things_part.standing.size():
 		var c: Vector2 = format._things_part.standing_c[i]
@@ -1539,7 +1539,7 @@ func _into_standing(at: Vector2, yaw: float) -> bool:
 	if not _collide:
 		return false
 	var off := Vector2(format._plan.mid.x, format._plan.mid.z)
-	var reach := Vector2(TableFormat.CARD.x, TableFormat.CARD.y).length() * 0.5
+	var reach := Vector2(TablePart.CARD.x, TablePart.CARD.y).length() * 0.5
 	for i in format._things_part.standing.size():
 		var c: Vector2 = format._things_part.standing_c[i]
 		if (at + off).distance_to(c) <= format._things_part.standing_r[i] + reach \
@@ -1585,10 +1585,10 @@ static func _push_out(a: PackedVector2Array, b: PackedVector2Array, dir: Vector2
 ## Whether two cards lying on the table overlap: their turned rectangles, by separating axes.
 static func _cards_overlap(a: Vector2, ya: float, b: Vector2, yb: float) -> bool:
 	var d := b - a
-	var far := 2.0 * Vector2(TableFormat.CARD.x, TableFormat.CARD.y).length() * 0.5
+	var far := 2.0 * Vector2(TablePart.CARD.x, TablePart.CARD.y).length() * 0.5
 	if d.length_squared() > far * far:
 		return false
-	if d.length_squared() < TableFormat.CARD.x * TableFormat.CARD.x:
+	if d.length_squared() < TablePart.CARD.x * TablePart.CARD.x:
 		return true
 	# each card's two axes in turn (written out: a wash asks this some hundred thousand times)
 	var a0 := Vector2(cos(ya), -sin(ya))
@@ -1602,7 +1602,7 @@ static func _cards_overlap(a: Vector2, ya: float, b: Vector2, yb: float) -> bool
 ## Whether two cards [param d] apart, turned to axes [param a0] [param a1] and [param b0]
 ## [param b1], are parted along [param v]: their reaches along it fall short of the gap.
 static func _parted(d: Vector2, v: Vector2, a0: Vector2, a1: Vector2, b0: Vector2, b1: Vector2) -> bool:
-	var h := TableFormat.CARD * 0.5
+	var h := TablePart.CARD * 0.5
 	var ra := h.x * absf(a0.dot(v)) + h.y * absf(a1.dot(v))
 	var rb := h.x * absf(b0.dot(v)) + h.y * absf(b1.dot(v))
 	return absf(d.dot(v)) > ra + rb
@@ -1817,7 +1817,7 @@ func _wash_plan(seed: int, dur: float, base: Dictionary = {}, jump: Dictionary =
 	perched.resize(n)
 	perched.fill(-INF)
 	var every := PackedInt32Array(range(n))
-	var card_half := TableFormat.CARD * 0.5
+	var card_half := TablePart.CARD * 0.5
 	var ax0 := PackedVector2Array()
 	var ax1 := PackedVector2Array()
 	var reach := PackedVector2Array()
@@ -2041,8 +2041,8 @@ func _wash_plan(seed: int, dur: float, base: Dictionary = {}, jump: Dictionary =
 		# Who lies on whom: pairs that came apart forget their order; a pair that has just met lies the way
 		# it met, the card sliding in on top (in the deck, the higher slot on top). A card in the air, or
 		# the jumper, lies on nothing and nothing on it.
-		var far2 := Vector2(TableFormat.CARD.x, TableFormat.CARD.y).length_squared()
-		var near2 := TableFormat.CARD.x * TableFormat.CARD.x
+		var far2 := Vector2(TablePart.CARD.x, TablePart.CARD.y).length_squared()
+		var near2 := TablePart.CARD.x * TablePart.CARD.x
 		var far2_between := far2 * 1.6
 		var blows: Array = []
 		# each card's two axes and its reach along x and z, once a step ([method _axes_overlap])
@@ -2307,8 +2307,8 @@ static func _touch(at: Vector2, yaw: float, p: Vector2) -> Vector2:
 	var ax := Vector2(cos(yaw), -sin(yaw))
 	var az := Vector2(sin(yaw), cos(yaw))
 	var d := p - at
-	return at + ax * clampf(d.dot(ax), -TableFormat.CARD.x * 0.5, TableFormat.CARD.x * 0.5) + az \
-		* clampf(d.dot(az), -TableFormat.CARD.y * 0.5, TableFormat.CARD.y * 0.5)
+	return at + ax * clampf(d.dot(ax), -TablePart.CARD.x * 0.5, TablePart.CARD.x * 0.5) + az \
+		* clampf(d.dot(az), -TablePart.CARD.y * 0.5, TablePart.CARD.y * 0.5)
 
 
 ## A card thrown out of the spread: card [param i], lying at [param at] turned [param yaw] (about the
@@ -2350,7 +2350,7 @@ func _eject(i: int, at: Vector2, yaw: float, way: Vector2, reach: Vector2, t: fl
 		# the jumper comes down on the fewest cards it can - on none, where there is room
 		var on := 0
 		for j in pos.size():
-			if j != i and pos[j].distance_to(to) < Vector2(TableFormat.CARD.x, TableFormat.CARD.y).length() \
+			if j != i and pos[j].distance_to(to) < Vector2(TablePart.CARD.x, TablePart.CARD.y).length() \
 					and _cards_overlap(pos[j], yaws[j], to, lie):
 				on += 1
 		if on == 0:
@@ -2474,7 +2474,7 @@ static func _shallow(c: int, under: Array, above: Array, depth: PackedInt32Array
 ## Whether two cards [param d] apart overlap, turned to axes [param a0] [param a1] and [param b0]
 ## [param b1]: [method _cards_overlap]'s separating axes, each written out, of axes made beforehand.
 static func _axes_overlap(d: Vector2, a0: Vector2, a1: Vector2, b0: Vector2, b1: Vector2) -> bool:
-	var h := TableFormat.CARD * 0.5
+	var h := TablePart.CARD * 0.5
 	for v: Vector2 in [a0, a1, b0, b1]:
 		var ra := h.x * absf(a0.dot(v)) + h.y * absf(a1.dot(v))
 		var rb := h.x * absf(b0.dot(v)) + h.y * absf(b1.dot(v))
@@ -2556,7 +2556,7 @@ func _wash_palm(hands: Dictionary, h: int, t: float, dt: float, t_end: float, po
 	# the hand lies along the forearm, from the reader's shoulder on its side
 	var along := (at - Vector2(WASH_SHOULDER.x * (-1.0 if h == 0 else 1.0), WASH_SHOULDER.y)).normalized()
 	var across := Vector2(-along.y, along.x)
-	var reach := size.y * 1.05 + Vector2(TableFormat.CARD.x, TableFormat.CARD.y).length() * 0.5
+	var reach := size.y * 1.05 + Vector2(TablePart.CARD.x, TablePart.CARD.y).length() * 0.5
 	var most := float(hands["grip"]) * dt / float(GRIP_AT.size())
 	var touched: PackedFloat32Array = hands["touched"]
 	for i in pos.size():
@@ -2587,8 +2587,8 @@ func _wash_palm(hands: Dictionary, h: int, t: float, dt: float, t_end: float, po
 ## Whether a card lying at [param at] turned [param yaw] covers the point [param pt] (x by z).
 static func _card_has(at: Vector2, yaw: float, pt: Vector2) -> bool:
 	var d := pt - at
-	return absf(d.dot(Vector2(cos(yaw), -sin(yaw)))) <= TableFormat.CARD.x * 0.5 and absf(d.dot(Vector2(sin(yaw), cos(yaw)))) \
-		<= TableFormat.CARD.y * 0.5
+	return absf(d.dot(Vector2(cos(yaw), -sin(yaw)))) <= TablePart.CARD.x * 0.5 and absf(d.dot(Vector2(sin(yaw), cos(yaw)))) \
+		<= TablePart.CARD.y * 0.5
 
 
 ## Card [param i]'s point [param rr] (from its middle) brought [param dv] nearer the speed it is
@@ -2631,7 +2631,7 @@ static func _wash_rub(hands: Dictionary, vel: PackedVector2Array, spin: PackedFl
 ## held back by all of them.
 func _wash_drag(hands: Dictionary, pos: PackedVector2Array, vel: PackedVector2Array, spin: PackedFloat32Array,
 		held: PackedFloat32Array, kin: PackedByteArray, rel: Dictionary, under: Array, dt: float) -> void:
-	var far := Vector2(TableFormat.CARD.x, TableFormat.CARD.y).length()
+	var far := Vector2(TablePart.CARD.x, TablePart.CARD.y).length()
 	var drag: Vector2 = hands["drag"]
 	var keys := rel.keys()
 	var tops := rel.values()

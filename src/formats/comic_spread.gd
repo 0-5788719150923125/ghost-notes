@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ComicSpread
 
-## ComicSpread - the two facing pages of an open comic book: what [ComicFormat] flies over.
+## ComicSpread - the two facing pages of an open comic book: what [ComicPart] flies over.
 ##
 ## A comic is read a spread at a time, so the spread is the unit: two [ComicPage] layouts side by
 ## side sharing one print style, indexed as one reading order (the left page, then the right). A
@@ -19,7 +19,7 @@ class_name ComicSpread
 const PAGES := 2
 
 ## The most panels a spread can hold, and therefore how many render targets a pool needs.
-## See [constant ComicFormat.POOL].
+## See [constant ComicPart.POOL].
 const MAX_PANELS := ComicPage.MAX_PANELS * PAGES
 
 ## One page is this many units wide in the world; the spread is twice it, centered on the origin with

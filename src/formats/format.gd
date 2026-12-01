@@ -5,7 +5,7 @@ class_name Format
 ##
 ## The [Director] paints one scene full-bleed and cuts to the next; a format makes that choice
 ## addressable. The plain [Format] is that behavior and the default (Full frame and Auto: definitions made of nothing more);
-## [ComicFormat] renders the same scenes
+## [ComicPart] renders the same scenes
 ## into the panels of an open comic book and flies a real perspective camera over it.
 ##
 ## A format is not a mode: a mode decides what drives the show (a song, a storyboard, a written
@@ -86,16 +86,16 @@ const DIR := "res://data/formats"
 ## the script it is built from with its parts under it, and `card`, its own rows on the Format card. Kept here so a definition
 ## holds no path; a row goes as its format becomes parts alone (next/formats_as_data.md).
 const SCRIPTED := {
-	"book": {"script": "res://src/formats/book.gd"},
-	"comic": {"script": "res://src/formats/comic.gd"},
-	"desk": {"script": "res://src/desk/episode_desk.gd", "card": "res://src/desk/episode_desk_rows.gd"},
-	"dispatch": {"script": "res://src/dispatch/dispatch.gd", "card": "res://src/dispatch/dispatch_rows.gd"},
-	"letter": {"script": "res://src/desk/letter.gd", "card": "res://src/letter/letter_rows.gd"},
-	"likeness": {"script": "res://src/likeness/likeness.gd"},
-	"notebook": {"script": "res://src/formats/notebook.gd"},
-	"popup": {"script": "res://src/desk/popup.gd", "card": "res://src/desk/popup_rows.gd"},
-	"table": {"script": "res://src/table/table.gd"},
-	"tablet": {"script": "res://src/formats/tablet.gd"},
+	"book": {},
+	"comic": {},
+	"desk": {"card": "res://src/desk/episode_desk_rows.gd"},
+	"dispatch": {"card": "res://src/dispatch/dispatch_rows.gd"},
+	"letter": {"card": "res://src/letter/letter_rows.gd"},
+	"likeness": {},
+	"notebook": {},
+	"popup": {"card": "res://src/desk/popup_rows.gd"},
+	"table": {},
+	"tablet": {},
 }
 
 ## The formats by key, in their `order` (the Format picker's), each the definition kept at [constant DIR] - read once, as the
@@ -326,6 +326,7 @@ static func assemble(definition: Dictionary, f: Format = null) -> Format:
 				_unknown("setting", "%s.%s" % [named, k])
 		for k in rows:
 			part.settings[k] = told[k] if told.has(k) else Registry.field(rows, String(k), "default")
+		part.defined = part.settings.duplicate(true)
 		part.format = f
 		part.name = named
 		f.parts.append(part)
@@ -374,6 +375,32 @@ static func part_settings(key: String, part_key: String) -> Dictionary:
 	return {}
 
 
+## This format's part keyed [param key] in its definition (its row in [constant FormatPart.PARTS]), null where it has none: how
+## one part reaches another by name, never by its class.
+func part_by(key: String) -> FormatPart:
+	for p in parts:
+		if String(p.name) == key:
+			return p
+	return null
+
+
+## Part [param made] in place of this format's part keyed [param key] (a test's own, overriding what it would check), told the
+## same settings; the one it replaces is freed.
+func use_part(key: String, made: FormatPart) -> void:
+	var old := part_by(key)
+	if old == null:
+		_unknown("part", key)
+		return
+	made.name = key
+	made.format = self
+	made.settings = old.settings.duplicate(true)
+	made.defined = old.defined.duplicate(true)
+	parts[parts.find(old)] = made
+	add_child(made)
+	move_child(made, old.get_index())
+	old.free()
+
+
 ## This format's part made from [param script] (or a script extending it), null where it has none.
 func part(script: Script) -> FormatPart:
 	for p in parts:
@@ -383,6 +410,100 @@ func part(script: Script) -> FormatPart:
 				return p
 			s = s.get_base_script()
 	return null
+
+
+## The settings a note may set of format [param key]'s parts ([PartRows]): `{part, field, row, defined}` for each row its part
+## marks `note`, in the definition's order, `defined` what the definition says.
+static func note_rows(key: String) -> Array:
+	var out: Array = []
+	for entry in (REGISTRY.get(key, {}) as Dictionary).get("parts", []):
+		var named := String((entry as Dictionary).get("part", "")) if entry is Dictionary else ""
+		var path := FormatPart.script_of(named)
+		var script: Script = load(path) if not path.is_empty() and ResourceLoader.exists(path) else null
+		var rows: Dictionary = script.get_script_constant_map().get("FIELDS", {}) if script != null else {}
+		var told: Dictionary = (entry as Dictionary).get("settings", {}) if (entry as Dictionary).get("settings") is Dictionary \
+			else {}
+		for k in rows:
+			if (rows[k] as Dictionary).get("note", false):
+				out.append({"part": named, "field": String(k), "row": rows[k],
+					"defined": told[k] if told.has(k) else Registry.field(rows, String(k), "default")})
+	return out
+
+
+## A note's own settings of its parts ([param block]: `{part: {setting: value}}`, the document's `parts`), each over the
+## definition's ([member FormatPart.defined]); only a row its part marks `note` is taken. A part whose settings changed hears it
+## ([method FormatPart.settings_changed]) and the plan is made again (`plan_again`); a block as it was before changes nothing.
+func take_note(block: Dictionary) -> void:
+	if block == _note_parts:
+		return
+	_note_parts = block.duplicate(true)
+	var changed := false
+	for p in parts:
+		var rows: Dictionary = p.get_script().get_script_constant_map().get("FIELDS", {})
+		var mine: Dictionary = block.get(String(p.name), {}) if block.get(String(p.name)) is Dictionary else {}
+		var now := p.defined.duplicate(true)
+		for k in mine:
+			if not rows.has(k):
+				_unknown("setting", "%s.%s" % [p.name, k])
+			elif not (rows[k] as Dictionary).get("note", false):
+				_unknown("setting a note may set", "%s.%s" % [p.name, k])
+			else:
+				now[k] = mine[k]
+		if now != p.settings:
+			p.settings = now
+			p.settings_changed()
+			changed = true
+	# (what follows from the plan worked out again on what was set: where the eye turns, how long a ping holds it)
+	var spine: Object = asked("plan_again") if changed else null
+	if spine != null:
+		spine.call("plan_again")
+
+
+## The reading's document taken where it changed ([member document]): each part told once which of its keys changed
+## ([method FormatPart.took_document]) - a key whose value is the same as before is no change, though the document was published
+## again - and the note's own settings of the parts laid over the definition's ([method take_note]). The pictures painted count as
+## a key of their own, `pictures` ([member Illustrations.revision]).
+func _take_document() -> void:
+	var subs: Object = _words_of
+	if subs == null or not is_instance_valid(subs):
+		return
+	var v := LiveDocument.version(subs)
+	if v >= 0 and v == _doc_taken and subs.get_instance_id() == _doc_taker and Illustrations.revision == _pics_taken:
+		return
+	_doc_taken = v
+	_doc_taker = subs.get_instance_id()
+	var d: Variant = subs.get("document")
+	var doc: Dictionary = d if d is Dictionary else {}
+	var changed := PackedStringArray()
+	var seen := {}
+	for k in doc:
+		var h := hash(doc[k])
+		seen[k] = h
+		if not _doc_hashes.has(k) or int(_doc_hashes[k]) != h:
+			changed.append(String(k))
+	for k in _doc_hashes:
+		if not seen.has(k):
+			changed.append(String(k))
+	if Illustrations.revision != _pics_taken:
+		changed.append("pictures")
+		_pics_taken = Illustrations.revision
+	_doc_hashes = seen
+	document = doc
+	if changed.is_empty():
+		return
+	if changed.has("parts") or _note_parts.is_empty():
+		take_note(doc["parts"] if doc.get("parts") is Dictionary else {})
+	for p in parts:
+		p.took_document(doc, changed)
+
+
+## The reading's document as last taken ([method _take_document]; {} before any).
+var document := {}
+var _doc_hashes := {}                   # each key of the document as last taken, hashed
+var _doc_taken := -2
+var _doc_taker := 0
+var _pics_taken := -1
+var _note_parts := {}                   # the note's own settings as last taken ([method take_note])
 
 
 ## The registry key this instance was built from.
@@ -425,7 +546,7 @@ func mount(st: SubViewport) -> void:
 		p.mount(st)
 
 
-## A format built from its script alone (a test's `LetterFormat.new()`) takes the parts its definition names as it is mounted: the
+## A format built from its script alone (a test's `LetterPart.new()`) takes the parts its definition names as it is mounted: the
 ## definition naming its script, or the nearest script it extends - so however a format is built, it is its definition. One made
 ## by [method make] already has them.
 func _assemble_own() -> void:
@@ -519,6 +640,9 @@ func bind_captions(subs) -> bool:
 ## live [AudioFeatures]; [param bookend] is the whole-show fade, 1 except at the ends.
 func advance(features, delta: float, bookend: float) -> void:
 	_hand_words()
+	_take_document()
+	for p in parts:
+		p.before_advance(features, delta, bookend)
 	for p in parts:
 		p.advance(features, delta, bookend)
 	for p in parts:
@@ -615,12 +739,19 @@ func heard_gain() -> float:
 ## What the format, else the first part that answers [param what], says to [param args] - [param fallback] where none does: a duck
 ## question a part asks of the others through the format, never naming them (the opening part's `close_from`, ...).
 func asked(what: String, args: Array = [], fallback: Variant = null) -> Variant:
+	var by := answerer(what)
+	return by.callv(what, args) if by != null else fallback
+
+
+## Who answers question [param what]: the format where it has the method itself, else the first of its parts that does; null
+## for none ([method asked]).
+func answerer(what: String) -> Object:
 	if has_method(what):
-		return callv(what, args)
+		return self
 	for p in parts:
 		if p.has_method(what):
-			return p.callv(what, args)
-	return fallback
+			return p
+	return null
 
 
 ## How much power the world has at [param t] (0-1; [param flicker]: a tube's collapse strobes, a glass takes it steady), and

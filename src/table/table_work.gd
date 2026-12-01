@@ -1,7 +1,7 @@
 extends Work
 class_name TableWork
 
-## TableWork - work at the table, played: a part of [TableFormat] (next/table_work.md). The set dresser's
+## TableWork - work at the table, played: a part of [TablePart] (next/table_work.md). The set dresser's
 ## working parts ([Motions]: joints, points, states, what runs all the time, what smokes) and the
 ## puppeteer's acts (`acts.json` in the episode), posed at every moment of the show.
 ##
@@ -22,8 +22,8 @@ class_name TableWork
 ## [Formula]'s. A lit thing is never moved whole: its flames are the light's, lit where it stood (a track
 ## that would is refused, and said so).
 
-## The [TableFormat] this is a part of.
-var format: TableFormat
+## The [TablePart] this is a part of.
+var format: TablePart
 ## What is built on this table ([TableAssembly]; null where the table has no `assembly`), and what the table wrote of it.
 var assembly: TableAssembly
 var assembly_spec := {}
@@ -65,11 +65,6 @@ const THROUGH_TOP := 0.002
 const SHADE_LIFT := 0.003
 const SHADE_TIP := 0.05
 const SHADE_SHARE := 0.5
-## The creatures seen as they are heard ([method Soundscape.seen_calls]): how far into a video their
-## huffs are looked for (seconds), and where a huff's puff of smoke rises - past the table's far edge,
-## this far behind it (meters) at its nearest and how much further when it is far.
-const HUFFS_UNTIL := 3600.0
-const HUFF_BEHIND := Vector2(0.06, 0.35)
 ## A moving thing within this much of where it was built (meters, radians) is home, as it was built
 ## ([method check]): what it stands in there is the set dresser's, never the act's.
 const HOME_NEAR := 0.01
@@ -87,57 +82,8 @@ const TOUCHING := 0.004
 ## How far into what it is pressed onto a tool may go and still be meeting it, not passing through it ([method check]):
 ## its head on a bowl's sloping wall as it goes round (meters).
 const PRESS_INTO := 0.006
-## A pour's body keeps this far clear of the mouth's rim (meters, [method _pour_clear], [method _dip_plan]).
-const POUR_GAP := 0.005
 const DRINK_LEAST := 6.0
-## What rises from what is at the lens is not seen (a cup at the mouth: its steam would cross the whole picture): from how near it
-## fades, and to how near it is gone (meters).
-const PLUME_LENS := Vector2(0.55, 0.3)
-## ...and cooler steam rises slower, lives less and is smaller, at the least by these shares of its own ([method _tick_plume]).
-const STEAM_COOL_RISE := 0.55
-const STEAM_COOL_LIFE := 0.6
-const STEAM_COOL_SIZE := 0.7
-## A pour ([method _pour_at]): the share of its stretch that brings the vessel over the mouth, and the
-## share at its end that turns it back level; the shares of its inside its brink is found at ([method
-## _pour_plan]); the least it is lifted on its way there (meters); how far a vessel's pivot must be from
-## its opening to be a handle turned away (meters); and how far its body keeps clear of the mouth's rim
-## (meters).
-const POUR_BRING := 0.3
-## ...tipped this share of its `tip` as it comes in, so its body swings away from the mouth before it is over it
-const POUR_PRE := 0.3
-## ...of its bringing, the share spent carrying it level to over the mouth (the rest lowers it onto the
-## mouth, tipping); a lip held over a mouth this many of its radii up, between these (meters), unless
-## `over` says; and the head over its lip a stream is aimed for (meters): a careful pour's.
-const POUR_OVER := 0.65
-const POUR_OVER_R := 1.5
-const POUR_OVER_LEAST := 0.008
-const POUR_OVER_MOST := 0.02
-const POUR_HEAD := 0.004
-## A dip ([method _dip_at]): where its stretch ends bringing it over the mouth, lowering it in, holding it
-## under, drawing it up (the rest levels it); how high over the rim it is brought and drawn up to, and
-## how near the floor it is lowered (meters); and the tips tried for going in, up to the most (degrees).
-const DIP_PHASES := Vector4(0.25, 0.45, 0.55, 0.88)
-const DIP_ABOVE := 0.02
-const DIP_FLOOR := 0.012
-const DIP_TIPS := 12
-const DIP_TIP_MOST := 60.0
-## ...the depths each is tried at, the points of its surface it is tried by at most, and how far from the far wall its bowl keeps
-## (meters).
-const DIP_DEPTHS := 6
-const DIP_POINTS := 160
-const DIP_WALL := 0.008
-const POUR_BACK := 0.25
-const POUR_SHARES := 20
-## ...of its tipping, the least and the most share that follows its liquid's brink (its share is the
-## share of the turn the brink makes): the rest turns it on to its `tip`, so what does not flow - grains,
-## powder, loose pieces - slides out over the lip too.
-const POUR_WET := Vector2(0.3, 0.9)
-## ...and how much higher its lip is held, at most, rather than tipped early (meters).
-const POUR_HIGHER := 0.015
-const POUR_LIFT := 0.03
-const POUR_HANDLE := 0.02
 
-var _plumes: Array = []
 # work -> what is written on it ([method _order_writing]): one write's words, or a page of them, and once drawn their skin
 var _writing := {}
 var _drunk := {}              # a liquid's work -> how full the drinks so far leave it ([method _drunk_from])
@@ -147,11 +93,6 @@ var _aloft_of := {}           # a channel and where a move left it -> whether it
 var _sheet_bends := {}        # a sheet that bends -> its meshes' [SheetBend]s, made as it is first drawn
 var _first_drawn := {}        # each part's node as first drawn ([method drawn_report])
 var _steady := false          # while that is found: nothing drifts
-var _air = null               # the acts' cue bursts (Effects.Air), or null
-var _cues: Array = []         # [{act, at, every, where, name}]
-var _paint_bursts: Array = [] # what the painting throws: "dust" (a powder's puffs), "mist" (a spray's) - [TablePaint]
-var _huffs: Array = []        # the creatures' huffs, heard and seen ([method Soundscape.seen_calls])
-var _sound := {}              # the table's sound, its creatures' huffs seen ([method _build_cues])
 var _drawn_of := {}           # work -> [what the physics had it as, its fill, whether whole] when it was last drawn
 var _root: Node3D
 var _spot := Vector3.INF      # the work's spot, once found ([method work_spot])
@@ -160,6 +101,17 @@ var materials := {}
 ## What is in things ([TablePhysics], next/table_physics.md): the liquids, the grains and the loose things,
 ## and the solids they meet - baked over show time from the schedule this keeps.
 var physics: TablePhysics = null
+## What rises and bursts over the work ([TableAir]), a member from when the work is first built.
+var air: TableAir = null
+## How a vessel pours and a tool dips ([TablePours]), a member made the first time a track asks.
+var pourer: TablePours = null
+## What is written on the sheets, laid out and posed by ([TableWriting]): a member from the work's making.
+var writer: TableWriting = null
+
+
+func _init() -> void:
+	writer = TableWriting.new(self)
+	join(writer)
 
 ## What the bake's twin of this work ([TablePhysics]) works from, declared once: this work's node-free data, each field by
 ## when it is handed - "made" as the twin is made (what the table is); "bound" then and again at every [method rebind] (what
@@ -261,95 +213,7 @@ func _take_acts(raw: Variant, beats: int) -> void:
 					kept.append(cloud)
 		act["tracks"] = _trips(act, kept)
 		acts.append(act)
-	_order_writing()
-
-
-## What is written on each sheet, in the order it is written: the acts' writes taken a sheet at a time by
-## beat, then as listed. One write of words is the sheet's alone, fitted to it ([method
-## SheetWriting.node]); more than one, or a formula or a drawing, is a page ([method SheetWriting.page])
-## - write K of N taking the sheet's `written` from K/N to (K+1)/N, and its picture made here, on the
-## worker the table is built on, never on the frame that first shows it.
-func _order_writing() -> void:
-	for wr in _writing.values():
-		if (wr as Dictionary).has("node") and is_instance_valid((wr as Dictionary)["node"]):
-			((wr as Dictionary)["node"] as Node).queue_free()
-	_writing = {}
-	var order: Array = range(acts.size())
-	order.sort_custom(func(a: int, b: int) -> bool:
-		var ra := _beat_rank((acts[a] as Dictionary).get("beat"))
-		var rb := _beat_rank((acts[b] as Dictionary).get("beat"))
-		return ra < rb or (ra == rb and a < b))
-	var on := {}
-	var named := {}       # work -> the act that wrote each of its writes, in order
-	var points: Array = []
-	for i in order:
-		for t in ((acts[i] as Dictionary)["tracks"] as Array):
-			var tr: Dictionary = t
-			if String(tr.get("law", "")) == "point":
-				points.append([String((acts[i] as Dictionary)["name"]), tr])
-			if String(tr.get("law", "")) == "write" and tr.has("_wi"):
-				if not on.has(int(tr["_wi"])):
-					on[int(tr["_wi"])] = []
-					named[int(tr["_wi"])] = []
-				(on[int(tr["_wi"])] as Array).append(tr)
-				(named[int(tr["_wi"])] as Array).append(String((acts[i] as Dictionary)["name"]))
-	for wi in on:
-		var list: Array = on[wi]
-		var n := list.size()
-		for k in n:
-			(list[k] as Dictionary)["value"] = float(k + 1) / float(n)
-			# ...and which of the sheet's writes it is, for the pen that writes it ([method _pen_nib])
-			(list[k] as Dictionary)["_sheet"] = int(wi)
-			(list[k] as Dictionary)["_k"] = k
-			(list[k] as Dictionary)["_n"] = n
-		var first: Dictionary = list[0]
-		var wr := {"text": first["text"], "hand": first["hand"], "ink": first["ink"]}
-		# (...a page also wherever a pen seen writes, which follows the page's layout)
-		if n > 1 or not TableInk.item_of_track(first).is_empty() or list.any(func(t: Dictionary) -> bool: return t.has("with")):
-			var items: Array = []
-			var unset := 0
-			for tr in list:
-				# ...a line crossed out: the earlier write it names on this sheet, by its act
-				if (tr as Dictionary).has("strike"):
-					var target := (named[wi] as Array).find(String((tr as Dictionary)["strike"]))
-					if target < 0 or target >= items.size():
-						notes.append("%s: nothing written on it before is called \"%s\", so nothing is crossed out (its writes: %s)" % [
-							String((works[wi] as Dictionary)["name"]), String((tr as Dictionary)["strike"]),
-								", ".join(PackedStringArray(named[wi]))])
-					items.append({"strike": target if target >= 0 and target < items.size() else -1})
-					continue
-				var it := TableInk.item_of_track(tr as Dictionary)
-				if it.is_empty():
-					items.append({"text": String((tr as Dictionary)["text"]), "hand": String((tr as Dictionary)["hand"])})
-					continue
-				var rec := TableInk.record_in(ink_doc, it)
-				if rec.is_empty():
-					unset += 1
-					items.append({"text": " ", "hand": String((tr as Dictionary)["hand"])})
-				else:
-					items.append({"rec": rec})
-			var sheet: Dictionary = ((works[wi] as Dictionary)["w"] as Dictionary)["sheet"]
-			wr["page"] = SheetWriting.page(items, SheetWriting.room_of(sheet), ink_seed, ink_doc.get("fonts", {})
-				if ink_doc.get("fonts") is Dictionary else {})
-			var name := String((works[wi] as Dictionary)["name"])
-			# (...none laid out at all is the ink step still to come, which is no fault: only what TeX refused is said)
-			if unset > 0 and not ink_doc.is_empty():
-				notes.append("%s: TeX could not set %d of its %d writes, so they are left blank - write them so they set"
-					% [name, unset, n])
-			if bool((wr["page"] as Dictionary)["shrunk"]):
-				notes.append("%s: its %d writes run off the sheet, so they are written smaller to fit - write the rest on another sheet" % [name, n])
-			var laid: Array = ((wr["page"] as Dictionary)["layout"] as Dictionary)["items"]
-			for k in mini(laid.size(), (named[wi] as Array).size()):
-				(laid[k] as Dictionary)["act"] = String(named[wi][k])
-		_writing[wi] = wr
-	# What each point points at, found on its page now the pages are laid ([method _point_nib]) - or said, while it can be put
-	# right
-	for pair in points:
-		if (pair[1] as Dictionary).has("_ch") and not (pair[1] as Dictionary).has("_tip"):
-			_tool_ends(pair[1] as Dictionary)
-		var why := _find_pointed(pair[1] as Dictionary)
-		if not why.is_empty():
-			notes.append("%s: %s" % [String(pair[0]), why])
+	writer._order_writing()
 
 
 ## The pen that writes [param tr] (its `with`, "thing" or "thing/part"), as a track of act [param act] on
@@ -390,136 +254,6 @@ func _tool_ends(tr: Dictionary) -> void:
 					tr["_" + String(k).to_lower()] = inv * (_world_of((works[wi] as Dictionary)["node"]) * (pts[k] as Vector3))
 
 
-## What point [param tr] points at, found on its page: its sheet (`on`) and the box there of what it names
-## (`at`: a formula's part written as `\pin{name}{...}`, a drawing's element by its id, or the act that
-## wrote the line), kept as `_pointed` - "" found, else why not, naming what can be pointed at.
-func _find_pointed(tr: Dictionary) -> String:
-	tr.erase("_pointed")
-	var on := String(tr["on"])
-	var cut := on.find("/")
-	var ti := _thing_named(on.substr(0, cut) if cut >= 0 else on)
-	if ti < 0:
-		return "it points at \"%s\", and no thing in the set is called that" % on
-	var wi := -1
-	if cut >= 0:
-		wi = int(_part_of(ti, on.substr(cut + 1))["wi"])
-	else:
-		for w in (things[ti] as Dictionary)["works"]:
-			if ((works[w] as Dictionary)["w"] as Dictionary).has("sheet"):
-				wi = int(w)
-				break
-	if wi < 0 or not _writing.has(wi) or not (_writing[wi] as Dictionary).has("page"):
-		return "it points at \"%s\", where nothing is written by then" % on
-	var at := String(tr["at"]).strip_edges()
-	var names := PackedStringArray()
-	for it in (((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["items"]:
-		var d: Dictionary = it
-		for nm in (d["anchors"] as Dictionary):
-			names.append(String(nm))
-			if String(nm).to_lower() == at.to_lower():
-				tr["_pointed"] = {"sheet": wi, "box": (d["anchors"] as Dictionary)[nm]}
-				return ""
-		if d.has("act"):
-			names.append(String(d["act"]))
-			if String(d["act"]).to_lower() == at.to_lower():
-				tr["_pointed"] = {"sheet": wi, "box": Rect2(float(d["x"]), float(d["y"]), float(d["w"]), float(d["h"]))}
-				return ""
-	return "nothing written on \"%s\" is called \"%s\" (what can be pointed at there: %s)" \
-		% [on, at, ", ".join(names) if not names.is_empty() else "nothing yet"]
-
-
-## Where a pen's nib is at show time [param T] as it writes ([param tr], a write's pen, [method
-## _pen_track]): `{sheet, at (the page's TeX points), lift (meters)}` - or `{}`. It follows the sheet's
-## own `written`, so it is always where the ink is going down: coming down to the first stroke in the
-## write's lead, on each stroke as far along it as the ink is, lifted between strokes, and lifted clear
-## to the right of what it wrote in the tail ([constant SheetWriting.PEN_LEAD]).
-func _pen_nib(tr: Dictionary, T: float) -> Dictionary:
-	var w: Dictionary = tr["_write"]
-	var wi := int(w.get("_sheet", -1))
-	if wi < 0 or not _writing.has(wi) or not (_writing[wi] as Dictionary).has("page"):
-		return {}
-	var laid: Array = (((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["items"]
-	var k := int(w["_k"])
-	if k >= laid.size():
-		return {}
-	var it: Dictionary = laid[k]
-	var g := clampf(float(value("w%d:written" % wi, T)) * float(w["_n"]) - float(k), 0.0, 1.0)
-	var lead := float(it["lead"])
-	var ink := float(it["ink"])
-	var first := _stroke_point(it, 0.0)
-	var last := _stroke_point(it, float(it["seconds"]))
-	if g < lead:
-		return {"sheet": wi, "at": first["at"], "lift": lerpf(Pen.REST_LIFT, 0.0, smoothstep(0.0, 1.0, g / maxf(lead, 1e-6)))}
-	if g <= lead + ink:
-		var at := _stroke_point(it, (g - lead) / maxf(ink, 1e-6) * float(it["seconds"]))
-		return {"sheet": wi, "at": at["at"], "lift": float(at["lift"])}
-	var s := smoothstep(0.0, 1.0, (g - lead - ink) / maxf(1.0 - lead - ink, 1e-6))
-	return {"sheet": wi, "at": (last["at"] as Vector2).lerp(Pen.rest_near(last["at"]), s), "lift": lerpf(0.0, Pen.REST_LIFT, s)}
-
-
-## Where the hand's nib is [param t] seconds into item [param it]'s writing ([method SheetWriting.page]'s layout): `{at (the
-## page's TeX points), lift}` - on its strokes as [method Pen.on_strokes] has it, and along a line of words in a hand.
-static func _stroke_point(it: Dictionary, t: float) -> Dictionary:
-	var strokes: Array = it.get("strokes", [])
-	if strokes.is_empty():
-		# words in a hand: line by line, left to right, as their picture is put down
-		var lines := maxi(int(it.get("lines", 1)), 1)
-		var f := clampf(t / maxf(float(it["seconds"]), 1e-6), 0.0, 0.999) * float(lines)
-		var li := floori(f)
-		return {"at": Vector2(float(it["x"]) + (f - float(li)) * float(it["w"]), float(it["y"]) + (float(li) + 0.78)
-			* float(it["h"]) / float(lines)),
-			"lift": 0.0}
-	var nib := Pen.on_strokes(strokes, t)
-	return {"at": Vector2(float(it.get("ox", 0.0)), float(it.get("oy", 0.0))) + (nib["at"] as Vector2),
-		"lift": float(nib["lift"])}
-
-
-## Where a point holds the nib [param tau] of [param d] seconds into its act: along [method Pen.point_path] of what it
-## points at, swept once the hand has brought it there ([constant BLEND_IN]). `{sheet, at, lift}`, or `{}` for a point that
-## found nothing ([method _find_pointed]).
-func _point_nib(tr: Dictionary, tau: float, d: float) -> Dictionary:
-	if not (tr.get("_pointed") is Dictionary):
-		return {}
-	var pointed: Dictionary = tr["_pointed"]
-	return {"sheet": int(pointed["sheet"]), "at": Pen.pointing(Pen.point_path(pointed["box"]), tau - BLEND_IN, d - BLEND_IN),
-		"lift": Pen.POINT_LIFT}
-
-
-## A point of sheet [param wi]'s page ([param at], TeX points from the head of its room) in the table's
-## space at show time [param T], [param lift] meters off the paper - on the sheet as it lies, bent and
-## folded, wherever it has been moved to.
-func _page_world(wi: int, at: Vector2, lift: float, T: float) -> Vector3:
-	var sheet: Dictionary = ((works[wi] as Dictionary)["w"] as Dictionary)["sheet"]
-	var scale := float((((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["scale"])
-	var room := SheetWriting.room_of(sheet)
-	var w := float(sheet["w"])
-	var l := float(sheet["l"])
-	var x := float(sheet["x0"]) - room.x * 0.5 + at.x * scale
-	var z := float(sheet["z0"]) + l * 0.5 - room.y * 0.5 + at.y * scale
-	var y := float(sheet["thick"]) + SheetWriting.ABOVE + Props.sheet_lift(x - float(sheet["x0"]), z - float(sheet["z0"]), w, l,
-		float(sheet["bend"]), float(sheet["fold"]))
-	var place: Transform3D = sheet["place"]
-	var world := _work_world(wi, T)
-	return world * (place * Vector3(x, y, z)) + (world.basis * place.basis * Vector3.UP).normalized() * lift
-
-
-## The pen held by its tip with its nib at [param nib] (`{sheet, at, lift}`) at show time [param T], [param before] where it
-## was [constant Pen.MOTION_DT] earlier: its tip and grip as a tool's are found ([method _tool_ends]), its body leaning from
-## the nib as a writer's hand holds it ([method Pen.lean]) and drifting while it is lifted ([method Pen.drift]) - [param x0]
-## its rest.
-func _held_by_tip(tr: Dictionary, nib: Dictionary, before: Dictionary, T: float, x0: Transform3D) -> Transform3D:
-	var wi := int(nib["sheet"])
-	var lift := float(nib["lift"])
-	var seed := int(tr.get("_hand", 0))
-	var A := _page_world(wi, nib["at"], lift, T)
-	var motion := Vector3.ZERO
-	if not before.is_empty() and int(before["sheet"]) == wi:
-		motion = (A - _page_world(wi, before["at"], float(before["lift"]), T - Pen.MOTION_DT)) / Pen.MOTION_DT
-	var pt: Vector2 = (((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["pt"]
-	var up := Pen.lean(Pen.UP, T, seed, (nib["at"] as Vector2).x / maxf(pt.x, 1e-6), motion)
-	return Pen.held(x0, tr.get("_tip", Vector3.ZERO), tr.get("_grip", Vector3.UP * 0.1), A + Pen.drift(T, seed, lift), up)
-
-
 ## This work's [constant PLAN_FIELDS] handed at [param when] ("made", "bound", "planned"), each as its field says: what
 ## [method adopt_plan] takes up. Read on this work's own thread: the entries and the pages are copied here.
 func plan_state(when: Array = ["made", "bound", "planned"]) -> Dictionary:
@@ -535,7 +269,7 @@ func plan_state(when: Array = ["made", "bound", "planned"]) -> Dictionary:
 			"rebuilt":
 				# ...the pages made for the twin here; its painter is made by the twin as it takes it up
 				if f == "_writing":
-					v = pages_for_twin()
+					v = writer.pages_for_twin()
 		out[f] = v
 	return out
 
@@ -549,22 +283,15 @@ func adopt_plan(state: Dictionary) -> void:
 			push_error("TableWork.adopt_plan: \"%s\" is not one of PLAN_FIELDS" % f)
 			continue
 		var v: Variant = state[f]
-		if f == "paint" and v != null:
-			v = (v as TablePaint).twin_for(self)
+		if f == "paint":
+			# (the twin's own painter, a member in the one's place)
+			if paint != null:
+				leave(paint)
+			if v != null:
+				v = (v as TablePaint).twin_for(self)
+				join(v)
 		set(f, v)
 	_clear_plan_caches()
-
-
-## What is written, for the bake's twin ([TablePhysics]): each page's layout - made once and never
-## written again - in dictionaries of its own, so the pen and what points are posed alike on the twin, and
-## the app's thread, which adds each page's skin to the work's own when it is first drawn, shares nothing
-## it writes with the bake.
-func pages_for_twin() -> Dictionary:
-	var out := {}
-	for wi in _writing:
-		if (_writing[wi] as Dictionary).has("page"):
-			out[wi] = {"page": {"layout": ((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"]}}
-	return out
 
 
 ## How much water cloud track [param tr] ([method _cloud_of]) clouds, milliliters: its vessel's as the
@@ -631,49 +358,6 @@ func _drunk_from(act: Dictionary, tr: Dictionary, tracks: Array) -> void:
 	if not found:
 		notes.append("%s: \"%s\" has no liquid with a `name` in it: it is drunk from, and nothing goes down"
 			% [String(act["name"]), String(tr.get("thing", ""))])
-
-
-## The bursts the acts' cues throw, and the creatures' huffs as they are heard ([member _sound]) - a rebind's made again.
-func _build_cues() -> void:
-	# The bursts an act's cues throw
-	var fxs: Array = []
-	var moments: Array = []
-	for a in acts:
-		for ci in (a["cues"] as Array).size():
-			var c: Dictionary = (a["cues"] as Array)[ci]
-			var nm := "cue %d" % _cues.size()
-			var fx: Dictionary = (c["burst"] as Dictionary).duplicate(true)
-			fx["kind"] = "burst"
-			fx["name"] = nm
-			fx["on"] = nm
-			fxs.append(fx)
-			moments.append(nm)
-			_cues.append({"act": String(a["name"]), "cue": c, "name": nm})
-	# The creatures, seen as they are heard: their huffs' times from the sound's own plan
-	_huffs = Soundscape.seen_calls(_sound, format._plan.seed_value, 0.0, HUFFS_UNTIL) if _sound.get("creatures") is Array else []
-	if not _huffs.is_empty():
-		fxs.append({"kind": "burst", "name": "huffs", "on": "huffs", "look": "smoke", "count": 10, "size": 24.0,
-			"speed": 0.35, "spread": 35.0, "life": 2.6, "glow": 0.0, "colors": ["#8f8b86", "#a6a29c"]})
-		moments.append("huffs")
-	# The puffs a powder raises as it is patted on and swept off ([TablePaint])
-	_paint_bursts = []
-	if paint != null and paint.raises("mist"):
-		_paint_bursts.append("mist")
-		fxs.append({"kind": "burst", "name": "paint mist", "on": "paint mist", "look": "mist", "count": 120, "size": 0.9,
-			"speed": 0.5, "spread": 22.0, "life": 1.2, "glow": 0.0, "colors": ["#f4f8ff", "#e8eef4"]})
-		moments.append("paint mist")
-	if paint != null and paint.raises("dust"):
-		_paint_bursts.append("dust")
-		# (one faint cloud of many soft puffs laid over each other, never a few bright ones, nor puffs that
-		# wander in loops: it billows out a little and sinks)
-		fxs.append({"kind": "burst", "name": "paint dust", "on": "paint dust", "look": "powder", "count": 20, "size": 9.0,
-			"speed": 0.08, "spread": 150.0, "life": 3.0, "glow": 0.0, "colors": ["#f4efe8", "#e6dfd6"]})
-		moments.append("paint dust")
-	if not fxs.is_empty():
-		var made_fx := Effects.sanitize(fxs, [], [], moments)
-		if not made_fx.is_empty():
-			_air = Effects.build(made_fx, format._air_stage(), hash([format._plan.seed_value, "work cues"]))
-			_root.add_child(_air.root)
 
 
 ## Where [param track]'s law acts, found on the table: its `_ch` (a channel - `w3:angle`, `t1:pose`...) - "" when
@@ -772,7 +456,21 @@ func _painted(track: Dictionary) -> String:
 func _painter() -> TablePaint:
 	if paint == null:
 		paint = TablePaint.new(self)
+		join(paint)
 	return paint
+
+
+## The painter made for a paint or cloud track before anything painted was taken, and the pourer for a pour or a dip, the first
+## time a track asks ([method Work._member_made_for]).
+func _member_made_for(law: String) -> WorkMember:
+	if TablePaint.WORK_LAWS.has(law):
+		return _painter()
+	if TablePours.WORK_LAWS.has(law):
+		if pourer == null:
+			pourer = TablePours.new(self)
+			join(pourer)
+		return pourer
+	return null
 
 
 ## What is in things outrun: whether a live show at [param t] is past the last frame [member physics]
@@ -866,109 +564,36 @@ func spot(name: String) -> Variant:
 	return work_spot() if Motions.SPOTS.has(name) else null
 
 
-## Where a hinge that swings by its own weight is ([method Work._swing_at]): where the physics has swung it.
-func _swing_at(wi: int, t: float) -> float:
-	if physics != null:
-		var s: Variant = physics.swing_of(wi, t)
-		return float(s) if s != null else float(swings[wi])
-	return float(swung.get(wi, swings[wi]))
-
-
-## A color under the table's own law ([method Work._color_own]): a cloud of paint mixing in water.
-func _color_own(e: Dictionary, tau: float, d: float, _T: float) -> Color:
-	var tr: Dictionary = e["track"]
-	if String(tr["law"]) == "cloud":
-		return _painter().cloud_at(tr["_with"], e["from"], tau, d, _water_ml(tr))
-	return e["from"]
-
-
-## A pose under the table's own laws ([method Work._pose_own]): paint laid, a pour, a dip, a pen seen on the ink as it goes down
-## or by what it points at, leaning as a hand holds it.
-func _pose_own(e: Dictionary, tau: float, d: float, T: float, from: Transform3D, x0: Transform3D, q0: Vector3) -> Transform3D:
-	var tr: Dictionary = e["track"]
-	var u := clampf(tau / maxf(d, 1e-6), 0.0, 1.0)
-	match String(tr["law"]):
-		"paint":
-			return _painter().pose(e, tr, tau, d, T, from, x0)
-		"pour":
-			return _pour_at(e, tr, u, d, T, from, x0, q0)
-		"dip":
-			return _dip_at(e, tr, u, d, T, from, x0, q0)
-		"pen", "point":
-			var writes := String(tr["law"]) == "pen"
-			var nib := _pen_nib(tr, T) if writes else _point_nib(tr, tau, d)
-			if not nib.is_empty() and _writing.has(int(nib["sheet"])):
-				var before := _pen_nib(tr, T - Pen.MOTION_DT) if writes else _point_nib(tr, tau - Pen.MOTION_DT, d)
-				return _held_by_tip(tr, nib, before, T, x0)
-	return from
-
-
-## How high a thing brought to the mouth must go over what the table has built ([method Work._over_built]): the bricks are in
-## another world from what an act moves, and a cup taken up late in the show would go through the model.
-func _over_built(tr: Dictionary, p_from: Vector3, mouth: Vector3, seed: int, q0: Vector3, x0: Transform3D) -> float:
-	if assembly != null and assembly.log != null:
-		return lift_over(p_from, mouth, seed, assembly.built_reach(), q0.y - _lowest_under(tr, x0))
-	return 0.0
-
-
-## A plan was made ([method Work._planned_own]): each painted element laid from where its act now runs ([TablePaint]), the cues'
-## moments, and the plan handed to the bake.
-func _planned_own() -> void:
-	if paint != null:
-		var painting: Array = []
-		for ch in _chan:
-			for e in _chan[ch]:
-				if String(((e as Dictionary)["track"] as Dictionary)["law"]) == "paint":
-					painting.append(e)
-		paint.spans(painting)
-	plan_cues()
-	if physics != null:
-		physics.replan()
-
-
-## The table's own let go ([method Work._clear_own]): its node, the cues' air, the physics, what is built, the game, the paint.
+## The table's own let go ([method Work._clear_own]): its node, and the members it holds (each lets go of its own).
 func _clear_own() -> void:
 	if _root != null and is_instance_valid(_root):
 		_root.queue_free()
 	_root = null
-	if _air != null:
-		_air.release()
-	_air = null
-	if physics != null:
-		physics.clear()
 	physics = null
-	if assembly != null:
-		assembly.clear()
 	assembly = null
 	assembly_spec = {}
-	if game != null:
-		game.clear()
 	game = null
 	game_spec = {}
-	if paint != null:
-		paint.clear()
 	assembly_notes = PackedStringArray()
-	_plumes = []
-	_cues = []
-	_huffs = []
 	_drawn_of = {}
 	_spot = Vector3.INF
 
 
-## A thing taken ([method Work._took_own]): its skins to the painter, its solids to the physics.
+## A thing taken ([method Work._took_own]): the painter made where it has skins and the physics at the first, each a member that
+## takes what is its own.
 func _took_own(ti: int, t: Dictionary, b: Dictionary, node: Node3D, first: int) -> void:
 	if not (b.get("skins", []) as Array).is_empty():
-		_painter().take(ti, b)
+		_painter()
 	if physics == null:
 		physics = TablePhysics.new()
 		physics.work = self
-	physics.take(ti, t, b, node, first)
+		join(physics)
 
 
 ## Before the acts are taken ([method Work._build_first]): the work's own node, the set as Work takes it (its space, where its
-## centimeters are measured from, the eye, the seed), every free part and loose thing out of what it was built in before anything
-## is measured from where it stands ([method TablePhysics.lay_loose]), what is built stood over the things ([TableAssembly]), the
-## game, and the designs painted.
+## centimeters are measured from, the eye, the seed), and what is built and the game made - each a member, after the physics,
+## which lays every loose thing out of what it was built in before the rest stand ([method TablePhysics.lay_loose],
+## [TableAssembly], [TableGame]).
 func _build_first(sound: Dictionary) -> void:
 	_root = Node3D.new()
 	_root.name = "Work"
@@ -978,78 +603,20 @@ func _build_first(sound: Dictionary) -> void:
 	eye = format._plan.cam_base
 	eye_fov = format._plan.fov
 	seed = format._plan.seed_value
-	_sound = sound
-	if physics != null:
-		physics.lay_loose()
+	if air == null:
+		air = TableAir.new(self)
+	join(air)
 	if not assembly_spec.is_empty():
-		var noted := notes.size()
 		assembly = TableAssembly.new(self, assembly_spec)
-		assembly.stand()
-		assembly_notes = notes.slice(noted)
+		join(assembly)
 	if not game_spec.is_empty():
 		game = TableGame.new(self, game_spec, game_dir, game_seed)
-		game.stand()
-	if paint != null:
-		paint.set_designs(skin_doc)
+		join(game)
 
 
-## The acts taken ([method Work._acts_taken]): what is built performs them.
-func _acts_taken() -> void:
-	if assembly != null:
-		assembly.perform(acts)
-
-
-## A part made ready ([method Work._part_own]): what it emits.
-func _part_own(wi: int) -> void:
-	var w: Dictionary = (works[wi] as Dictionary)["w"]
-	if w.get("emits") is Dictionary:
-		_plumes.append(_plume(wi, w["emits"]))
-
-
-## The acts fitted ([method Work._fitted_own]): what is painted, and by which acts - each element's program and pictures, and each
-## act that paints its length at a hand's pace.
-func _fitted_own() -> void:
-	if paint != null:
-		paint.prepare()
-
-
-## The cues' bursts and the creatures' huffs, and their moments ([method Work._cues_own]).
-func _cues_own() -> void:
-	_build_cues()
-	plan_cues()
-
-
-## Built ([method Work._built_own]): the work's spot found, and the physics built from it all.
+## Built ([method Work._built_own]): the work's spot found (the physics, a member, built from it all after).
 func _built_own() -> void:
 	work_spot()
-	if physics != null:
-		physics.build()
-		for n in physics.notes:
-			notes.append(n)
-
-
-## Before the acts are taken again ([method Work._rebind_first]): the cues' air let go, the designs painted again.
-func _rebind_first() -> void:
-	_cues = []
-	if _air != null:
-		if _air.root != null and is_instance_valid(_air.root):
-			_air.root.queue_free()
-		_air.release()
-	_air = null
-	if paint != null:
-		paint.set_designs(skin_doc)
-
-
-## The acts bound again ([method Work._rebound_own]): the physics planned again from the first moment they change.
-func _rebound_own() -> void:
-	if physics != null:
-		physics.rebind()
-
-
-## What the table's game is told of the reading's placed schedule before the acts are placed ([method Work._before_scheduling]).
-func _before_scheduling(sched: Array) -> void:
-	if game != null:
-		game.schedule(sched)
 
 
 ## The beat a reading's action begins ([method Work._beat_of]): the deck's moves the intro, a card's work its card's, the spread
@@ -1075,88 +642,10 @@ func _laid_rest() -> float:
 	return TableTune.value(tune, "laid_rest")
 
 
-## What is built is laid out from the acts as they now run ([method Work._after_scheduling]).
-func _after_scheduling(now: float) -> void:
-	if assembly != null:
-		assembly.lay(runs, acts, now)
-
-
-## A part written on changes as its words are written ([method Work._restless_own]).
-func _restless_own(wi: int) -> bool:
-	return _writing.has(wi)
-
-
-## The table's own, each frame ([method Work._tick_before]): what is built and the game; then ([param solver]) the physics drawn
-## as far as this moment.
-func _tick_before(t: float, solver: bool) -> void:
-	if not solver:
-		if assembly != null:
-			assembly.tick(t)
-		if game != null:
-			game.tick(t)
-	elif physics != null:
-		physics.tick(t)
-
-
-## Whether the physics moves what [param key] names (-1 - a thing, else a part) whether or not an act does: a rigid body.
-func _solver_moves(key: int) -> bool:
-	return physics != null and physics._rigid_of.has(key)
-
-
-## Where the bake has thing [param ti] at [param t] - a rigid body - while the acts are not being checked and the bake is not
-## behind.
-func _solved_thing(ti: int, t: float) -> Variant:
-	return physics.thing_pose_of(ti, t) if physics != null and not _planned and not _outran_ch(["t%d:pose" % ti], t) else null
-
-
-## Whether the bake has run behind the work (every part posed again when it changes).
-func _solver_token() -> Variant:
-	return physics._outrun if physics != null else false
-
-
-## How full the physics keeps a liquid in part [param wi] at [param t] (-1 for none it keeps).
-func _solved_fill(wi: int, t: float) -> float:
-	return physics.liquid_volume(wi, t) if physics != null else -1.0
-
-
-## Where the bake has free part [param wi] at [param t], held or let go (a loose thing, or a part the work picks up), null where
-## the work's own pose stands.
-func _solved_part(wi: int, t: float) -> Variant:
-	var w: Dictionary = (works[wi] as Dictionary)["w"]
-	return physics.pose_of(wi, t) if physics != null and not _outran(wi, t) \
-		and not (_planned and not bool(w.get("loose", false))) else null
-
-
-## The table's own on part [param wi] as it is posed ([method Work._pose_work_own]): what is written on it, a sheet as it is bent
-## ([SheetBend]: as a hand or the acts' own pose has it, straight), a loose thing ground to pieces drawn as its pieces, and what
-## the physics had it as, for the next frame to ask whether anything of it changed ([method _settled]).
-func _pose_work_own(wi: int, t: float, kept: float) -> void:
-	var wk: Dictionary = works[wi]
-	var w: Dictionary = wk["w"]
-	var node: Node3D = wk["node"]
-	if _writing.has(wi):
-		_written(wi, t)
-	if physics != null and bool(w.get("loose", false)) and physics.bends(wi):
-		_bend_sheet(wi, physics.bend_of(wi, t) if not _outran(wi, t) and not _planned else null)
-	if node.visible and physics != null and bool(w.get("loose", false)) and not physics.whole(wi, t):
-		node.visible = false
-	if physics != null:
-		_drawn_of[wi] = [physics.pose_of(wi, t) if (physics._rigid_of.has(wi) or physics._loose_of.has(wi)) else null,
-			kept > 1e-9, physics.whole(wi, t) if physics._loose_of.has(wi) else true]
-
-
-## The table's own after the things are posed ([method Work._tick_after]): its liquids, the cloths' shades, the plumes, the cues'
-## air, what follows show time, and the paint; and where each part first stood.
+## The table's own after the things are posed ([method Work._tick_after]): the cloths' shades, what follows show time, and where
+## each part first stood (the liquids, the plumes, the cues' air and the paint are their members').
 func _tick_after(t: float) -> void:
-	if physics != null:
-		physics.draw_liquids(t)
 	_tick_shades()
-	for p in _plumes:
-		_tick_plume(p, t)
-	if _air != null:
-		_air.tick(t)
-	if paint != null:
-		paint.tick(t, func(ch: String) -> Array: return _chan.get(ch, []))
 	if _first_drawn.is_empty():
 		for wi in works.size():
 			_first_drawn[wi] = _world_of((works[wi] as Dictionary)["node"])
@@ -1271,416 +760,6 @@ func _aloft(ch: String, x: Transform3D, T: float) -> bool:
 			if (d["field"] as ShapeField).sample(inv * (p as Vector3)).x < TOUCHING:
 				return false
 	return true
-
-
-## A pour ([constant Motions.LAWS] `pour`) at [param u] through its act ([param d] seconds; show time
-## [param T]): the vessel its track [param tr] moves, from [param from], brought over the mouth of what it
-## pours into, its lip [param tr]'s `over` above it, its handle turned away and tipped toward it as far as
-## its body needs, at most [constant POUR_PRE] of the way (the first [constant POUR_BRING] of its
-## stretch, over what stands between), then turned about that lip across the view along its brink - share
-## by share of its inside as the stretch goes, so what flows flows steadily - and back level, its lip
-## rising as it comes back (the last [constant POUR_BACK]). Turned about its lip, the lip stays where it
-## was put, and what flows leaves there, over the mouth: a hand pours so. The physics says what flows,
-## and how much.
-func _pour_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from: Transform3D, x0: Transform3D,
-	q0: Vector3) -> Transform3D:
-	var w: Vector2 = tr["between"]
-	var lin := clampf((u - w.x) / maxf(w.y - w.x, 1e-6), 0.0, 1.0)
-	var rel := from * x0.affine_inverse()
-	var p_from := rel * q0
-	var r_from := rel.basis.orthonormalized()
-	if not e.has("_pour"):
-		e["_pour"] = _pour_plan(tr, p_from, r_from, q0, float(e["t0"]) + w.x * d)
-	var plan: Dictionary = e["_pour"]
-	if plan.is_empty():
-		return from
-	var r_level: Basis = plan["level"]
-	var lip: Vector3 = plan["lip"]
-	var at: Vector3 = plan["at"]
-	var axis: Vector3 = plan["axis"]
-	var pre := float(plan["pre"])
-	var seed := int(tr.get("_hand", 0))
-	var above := at + Vector3.UP * float(plan["rise"])
-	if lin < POUR_BRING * POUR_OVER:
-		# ...brought over it level, as a hand carries what is full, over what is between ([method _clearance]) - its lip over the
-		# mouth, high enough that its body clears it
-		var s := lin / (POUR_BRING * POUR_OVER)
-		var p_at := above - r_level * lip
-		if not e.has("_clear"):
-			e["_clear"] = _clearance(tr, p_from, p_at, Vector3.ZERO, Vector3.ZERO, r_from, r_level, q0, x0, seed, float(e["t0"])
-				+ w.x * d)
-		var lift := maxf(float(e["_clear"]), POUR_LIFT)
-		var p := Hands.carried(p_from, p_at, Vector3.ZERO, Vector3.ZERO, lift, s, seed)
-		var r := Basis(Quaternion(r_from).slerp(Quaternion(r_level), Hands.timing(_turn_share(s))))
-		var dr: Array = Hands.drift(T, seed, Hands.held(s))
-		return _rebuilt((dr[1] as Basis) * r, p + (dr[0] as Vector3), q0, x0)
-	if lin < POUR_BRING:
-		# ...then lowered onto it, tipping toward it about its lip as it comes down - so its body swings away from the mouth, and
-		# whatever comes over the lip already falls into it
-		var sd := Hands.timing((lin - POUR_BRING * POUR_OVER) / (POUR_BRING * (1.0 - POUR_OVER)))
-		var r := Basis(axis, pre * sd) * r_level
-		var dr: Array = Hands.drift(T, seed, 0.5)
-		return _rebuilt(r, above.lerp(at, sd) - r * lip + (dr[0] as Vector3), q0, x0)
-	var s2 := (lin - POUR_BRING) / (1.0 - POUR_BRING)
-	var back := 1.0 - POUR_BACK
-	var angle := 0.0
-	var lip_at := at
-	var brink: PackedFloat32Array = plan["brink"]
-	var wet_end := maxf(pre, brink[POUR_SHARES])
-	var most := maxf(wet_end, float(plan.get("tip", brink[POUR_SHARES])))
-	# ...the tipping's time shared by the turn each part makes: the brink's as much of it as its turn is of the whole (a full
-	# jug's most of it; a dry dish's, whose brink ends 26 degrees over, a little)
-	var wet := clampf((wet_end - pre) / maxf(most - pre, 1e-6), POUR_WET.x, POUR_WET.y) if most > wet_end + 1e-4 else 1.0
-	if s2 < back * wet:
-		# ...along its brink, share by share as the stretch goes - a little eased in and out - and never less than it came in at
-		var q := Hands.timing(s2 / (back * wet), 0.0) * float(POUR_SHARES)
-		var j := mini(int(q), POUR_SHARES - 1)
-		angle = maxf(pre, lerpf(brink[j], brink[j + 1], q - float(j)))
-	elif s2 < back:
-		# ...then on to its most, so what does not flow follows what does
-		var sw := Hands.timing((s2 - back * wet) / (back * (1.0 - wet)))
-		angle = lerpf(wet_end, most, sw)
-	else:
-		# ...and back level from where its tipping ended, its lip rising as it comes back so its body clears the mouth
-		var sb := Hands.timing((s2 - back) / POUR_BACK)
-		angle = most * (1.0 - sb)
-		lip_at = at + Vector3.UP * float(plan["rise"]) * sb
-	var r := Basis(axis, angle) * r_level
-	# ...its lip held where it was put: the hand's unsteadiness only a share of a careful move's
-	var dr: Array = Hands.drift(T, seed, 0.5)
-	return _rebuilt(r, lip_at - r * lip + (dr[0] as Vector3), q0, x0)
-
-
-## What a pour does ([method _pour_at]), found once: track [param tr]'s vessel, its pivot [param p_from]
-## and turn [param r_from] as it begins (from as built), the pivot as built [param q0], show time [param
-## T] - `{level: its turn brought level with its handle away from the mouth, lip: its lip from the pivot
-## as built, at: where the lip is held, axis: what it turns about}`, or empty: it holds no vessel, or
-## names nothing to pour into.
-func _pour_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: float) -> Dictionary:
-	var vs_sd: Dictionary = {}
-	var vs: Vessel = null
-	var best := -1.0
-	for L in _liquids_ref:
-		var sd: Dictionary = _solids_ref[int((L as Dictionary)["solid"])]
-		var mine := (tr.has("_ti") and int(sd["thing"]) == int(tr["_ti"])) \
-			or (tr.has("_wi") and _within(int(sd["wi"]), int(tr["_wi"])) == 1)
-		if mine and float((L as Dictionary)["full_v"]) > best:
-			best = float((L as Dictionary)["full_v"])
-			vs_sd = sd
-			vs = (L as Dictionary)["vessel"]
-	var mouth := _mouth_of(String(tr.get("into", "")), T)
-	if vs == null or mouth.is_empty():
-		return {}
-	var rest: Transform3D = vs_sd["rest"]
-	# Brought level: its opening turned straight up, the least turn from how it is held
-	var axis0 := (rest.basis * Vector3.UP).normalized()
-	var r_level := Basis(Quaternion(r_from * axis0, Vector3.UP)) * r_from
-	var rim_mid := Vector3.ZERO
-	for q in vs.rim:
-		rim_mid += rest * q
-	rim_mid /= float(maxi(vs.rim.size(), 1))
-	var m: Vector3 = mouth["at"]
-	var way := Vector3(m.x - (p_from.x + (r_level * (rim_mid - q0)).x), 0.0, 0.0)
-	var dir := Vector3(signf(way.x) if absf(way.x) > 0.005 else -1.0, 0.0, 0.0)
-	# ...its handle away from the mouth: what it is held by (its pivot) turned about its opening to the far side, across the view
-	var handle := r_level * (q0 - rim_mid)
-	handle.y = 0.0
-	if handle.length() > POUR_HANDLE:
-		var turn := Basis(Vector3.UP, handle.normalized().signed_angle_to(-dir, Vector3.UP))
-		r_level = turn * r_level
-	# ITS LIP: the rim's outer edge furthest toward the mouth
-	var k_best := 0
-	var most := -INF
-	for k in vs.lip.size():
-		var o := (r_level * (rest * vs.lip[k] - rim_mid)).dot(dir)
-		if o > most:
-			most = o
-			k_best = k
-	var lip := rest * vs.lip[k_best] - q0
-	var axis := Vector3.UP.cross(dir).normalized()
-	var tip := deg_to_rad(float(tr.get("tip", 120.0)))
-	# Its brink, share by share: the least tip at which what fills that share of its inside reaches the
-	# lip's crest - tipped along it, a full vessel's flow is steady, never a gush (a gush throws its
-	# stream past a small mouth)
-	var brink := PackedFloat32Array()
-	for j in POUR_SHARES + 1:
-		var f := maxf(1.0 - float(j) / float(POUR_SHARES), 0.02)
-		var found := tip
-		for a in range(0, 171, 2):
-			var th := deg_to_rad(float(a))
-			var up := ((Basis(axis, th) * r_level * rest.basis).inverse() * Vector3.UP).normalized()
-			if vs.level(up, f) >= vs.rim[k_best].dot(up) - 0.0003:
-				found = th
-				break
-		brink.append(minf(found, tip))
-	# Held over the mouth: `over` above its rim - as low as its width allows, left out - and short of its
-	# middle by the stream's throw: over a crest what flows leaves at about sqrt(2/3 g head) and is carried
-	# sideways as it falls, sqrt(4/3 head fall) - then high enough that the vessel's body clears the rim
-	# beside it as it tips from where it comes in to its most ([method _pour_clear])
-	var mr := float(mouth["r"])
-	var over := float(tr.get("over", -1.0)) * 0.01 if float(tr.get("over", -1.0)) >= 0.0 \
-		else clampf(mr * POUR_OVER_R, POUR_OVER_LEAST, POUR_OVER_MOST)
-	var throw := sqrt(4.0 / 3.0 * POUR_HEAD * over)
-	var at := m + Vector3.UP * over - dir * minf(throw, mr * 0.8)
-	# ...its body clear of the mouth's rim beside it, all of it ([method _pour_clear]): tipped from where it comes in to its most,
-	# held there - and on the way down onto it, tipping as it comes, from as high as it was brought level
-	var own: Array = []
-	for sd in _solids_ref:
-		if (tr.has("_ti") and int((sd as Dictionary)["thing"]) == int(tr["_ti"])) \
-			or (tr.has("_wi") and _within(int((sd as Dictionary)["wi"]), int(tr["_wi"])) == 1):
-			own.append(sd)
-	# ...tipped as it comes in only as far as its body needs to swing clear of the mouth: a tall jug well,
-	# a shallow ladle hardly - and held a little higher rather than tipped early: past its brink as it
-	# comes in, a full vessel gushes before it is over the mouth
-	var pre := tip * POUR_PRE
-	for kk in 7:
-		var th := tip * POUR_PRE * float(kk) / 6.0
-		var r := Basis(axis, th) * r_level
-		if _pour_clear(own, r, at - r * lip, q0, m, mr) <= POUR_HIGHER:
-			pre = th
-			break
-	var raise := 0.0
-	for k in 4:
-		var r := Basis(axis, lerpf(pre, tip, float(k) / 3.0)) * r_level
-		raise = maxf(raise, _pour_clear(own, r, at - r * lip, q0, m, mr))
-	# ...its stream aimed for the height it falls from now
-	var fall := over + raise
-	at = m + Vector3.UP * fall - dir * minf(sqrt(4.0 / 3.0 * POUR_HEAD * fall), mr * 0.8)
-	var rise := 0.0
-	for k in 4:
-		var sk := float(k) / 4.0
-		var r := Basis(axis, pre * sk) * r_level
-		rise = maxf(rise, _pour_clear(own, r, at - r * lip, q0, m, mr) / (1.0 - sk))
-	return {"level": r_level, "lip": lip, "at": at, "axis": axis, "pre": pre, "rise": rise, "mouth": m, "brink": brink,
-		"tip": tip}
-
-
-## How much higher a vessel (the solids [param own] of what moves it) turned [param r] with its pivot at [param p] must be for
-## its body to clear the mouth at [param m] of radius [param mr] (meters) by [constant POUR_GAP]: its surface's points within
-## the mouth's reach beside it.
-func _pour_clear(own: Array, r: Basis, p: Vector3, q0: Vector3, m: Vector3, mr: float) -> float:
-	var low := INF
-	for sd in own:
-		var f: ShapeField = (sd as Dictionary).get("field")
-		if f == null:
-			continue
-		var rest: Transform3D = (sd as Dictionary)["rest"]
-		for q in f.surface_points():
-			var w := p + r * (rest * q - q0)
-			if Vector2(w.x - m.x, w.z - m.z).length() < mr + POUR_GAP * 2.0:
-				low = minf(low, w.y)
-	return maxf(m.y + POUR_GAP - low, 0.0) if low < INF else 0.0
-
-
-## A dip ([constant Motions.LAWS] `dip`) at [param u] through its act ([param d] seconds; show time
-## [param T]): the vessel its track [param tr] moves, from [param from], brought over the mouth of what
-## holds the liquid, its handle out over the rim the way it already points, tipped only as far as its
-## handle needs to clear the rim ([method _dip_plan]); lowered straight in until it is near the floor,
-## held while it fills, drawn up slowly at that tip - so what it cannot hold falls back in - and brought
-## level once it is out.
-func _dip_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from: Transform3D, x0: Transform3D,
-	q0: Vector3) -> Transform3D:
-	var w: Vector2 = tr["between"]
-	var lin := clampf((u - w.x) / maxf(w.y - w.x, 1e-6), 0.0, 1.0)
-	var rel := from * x0.affine_inverse()
-	var p_from := rel * q0
-	var r_from := rel.basis.orthonormalized()
-	if not e.has("_dip"):
-		e["_dip"] = _dip_plan(tr, p_from, r_from, q0, float(e["t0"]) + w.x * d)
-	var plan: Dictionary = e["_dip"]
-	if plan.is_empty():
-		return from
-	var mid: Vector3 = plan["mid"]
-	var r_level: Basis = plan["level"]
-	var top: Vector3 = plan["top"]
-	var low: Vector3 = plan["low"]
-	var seed := int(tr.get("_hand", 0))
-	var r_down := Basis(plan["axis"] as Vector3, deg_to_rad(_dip_tip(plan, top.y))) * r_level
-	var c := top
-	if lin < DIP_PHASES.x:
-		# ...brought there as a hand carries it, over what is between, tipped as it will go in
-		var s := lin / DIP_PHASES.x
-		var p_at := top - r_down * mid
-		if not e.has("_clear"):
-			e["_clear"] = _clearance(tr, p_from, p_at, Vector3.ZERO, Vector3.ZERO, r_from, r_down, q0, x0, seed, float(e["t0"])
-				+ w.x * d)
-		var p := Hands.carried(p_from, p_at, Vector3.ZERO, Vector3.ZERO, maxf(float(e["_clear"]), POUR_LIFT), s, seed)
-		var rb := Basis(Quaternion(r_from).slerp(Quaternion(r_down), Hands.timing(_turn_share(s))))
-		var dr: Array = Hands.drift(T, seed, Hands.held(s))
-		return _rebuilt((dr[1] as Basis) * rb, p + (dr[0] as Vector3), q0, x0)
-	elif lin < DIP_PHASES.y:
-		c = top.lerp(low, Hands.timing((lin - DIP_PHASES.x) / (DIP_PHASES.y - DIP_PHASES.x)))
-	elif lin < DIP_PHASES.z:
-		c = low
-	elif lin < DIP_PHASES.w:
-		c = low.lerp(top, Hands.timing((lin - DIP_PHASES.z) / (DIP_PHASES.w - DIP_PHASES.z)))
-	# ...tipped at each depth no more than its walls ask, so it comes up as level as it can, and level at last
-	var tip := _dip_tip(plan, c.y)
-	if lin >= DIP_PHASES.w:
-		tip *= 1.0 - Hands.timing((lin - DIP_PHASES.w) / (1.0 - DIP_PHASES.w))
-	var r := Basis(plan["axis"] as Vector3, deg_to_rad(tip)) * r_level
-	var dr: Array = Hands.drift(T, seed, 0.5)
-	return _rebuilt(r, c - r * mid + (dr[0] as Vector3), q0, x0)
-
-
-## What a dip does ([method _dip_at]), found once: track [param tr]'s vessel, its pivot [param p_from] and
-## turn [param r_from] as it begins (from as built), the pivot as built [param q0], show time [param T] -
-## `{level, down: its turn level and tipped to go in, mid: its rim's middle from the pivot as built, top:
-## where that middle is held over the mouth, low: and down near the floor}`, or empty. The least tip at
-## each depth: tipped in steps until its body - every solid of what moves - clears the other's walls by
-## [constant POUR_GAP], at depths from over the rim down to [constant DIP_FLOOR] over its floor - as deep
-## as any tip goes - with its bowl as far across from the rim its handle goes over as goes deepest and
-## least tipped.
-func _dip_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: float) -> Dictionary:
-	var vs_sd: Dictionary = {}
-	var vs: Vessel = null
-	var best := -1.0
-	var own: Array = []
-	for sd in _solids_ref:
-		if (tr.has("_ti") and int((sd as Dictionary)["thing"]) == int(tr["_ti"])) \
-			or (tr.has("_wi") and _within(int((sd as Dictionary)["wi"]), int(tr["_wi"])) == 1):
-			own.append(sd)
-	for L in _liquids_ref:
-		var sd: Dictionary = _solids_ref[int((L as Dictionary)["solid"])]
-		if own.has(sd) and float((L as Dictionary)["full_v"]) > best:
-			best = float((L as Dictionary)["full_v"])
-			vs_sd = sd
-			vs = (L as Dictionary)["vessel"]
-	var into := _vessel_into(String(tr.get("into", "")), T)
-	if vs == null or into.is_empty():
-		return {}
-	var rest: Transform3D = vs_sd["rest"]
-	var axis0 := (rest.basis * Vector3.UP).normalized()
-	var r_level := Basis(Quaternion(r_from * axis0, Vector3.UP)) * r_from
-	var rim_mid := Vector3.ZERO
-	for q in vs.rim:
-		rim_mid += rest * q
-	rim_mid /= float(maxi(vs.rim.size(), 1))
-	var mid := rim_mid - q0
-	var m: Vector3 = into["at"]
-	# ...its handle out over the rim whichever way it already points - a rim goes all round; turned to
-	# point back the way it came, a tool would swing round lying on its rest and sweep into the table - or,
-	# with no handle, the way it came
-	var handle := r_level * (q0 - rim_mid)
-	handle.y = 0.0
-	var out := p_from + r_level * mid - m
-	out.y = 0.0
-	var hdir := handle.normalized() if handle.length() > POUR_HANDLE \
-		else (out.normalized() if out.length() > 0.005 else Vector3.RIGHT)
-	var tip_axis := hdir.cross(Vector3.UP).normalized()
-	var pts := PackedVector3Array()
-	for sd in own:
-		var f: ShapeField = (sd as Dictionary).get("field")
-		if f == null:
-			continue
-		for q in f.surface_points():
-			pts.append(((sd as Dictionary)["rest"] as Transform3D) * q - rim_mid)
-	var lowest := func(r: Basis) -> float:
-		var lo := INF
-		for q in pts:
-			lo = minf(lo, (r * q).y)
-		return lo
-	var tf: ShapeField = (into["sd"] as Dictionary)["field"]
-	var tinv: Transform3D = (into["xf"] as Transform3D).affine_inverse()
-	# (its surface met by every few of its points: the plan is made once, on the app's thread too)
-	var few := PackedVector3Array()
-	for k in range(0, pts.size(), maxi(1, pts.size() / DIP_POINTS)):
-		few.append(pts[k])
-	var clear := func(r: Basis, c: Vector3) -> bool:
-		for q in few:
-			if tf.sample(tinv * (c + r * q)).x < POUR_GAP:
-				return false
-		return true
-	# ...as far across as it goes: the further its bowl from the rim its handle goes over, the less it must tip to go in
-	var reach := 0.0
-	for q in vs.rim:
-		var o := r_level * (rest * q - rim_mid)
-		reach = maxf(reach, Vector2(o.x, o.z).length())
-	var across := maxf(float(into["r"]) - reach - DIP_WALL, 0.0)
-	var top_y := float(into["rim"]) + DIP_ABOVE - minf(lowest.call(r_level), 0.0)
-	var pick: Dictionary = {}
-	for kx in 4:
-		var xz := m - hdir * across * float(kx) / 3.0
-		# The least tip at each depth, from over the rim down toward the floor: it goes in no further than some tip clears
-		var hs := PackedFloat32Array()
-		var tips := PackedFloat32Array()
-		var floor_c := float(into["floor"]) + DIP_FLOOR
-		for j in DIP_DEPTHS + 1:
-			var found := -1.0
-			var c_y := 0.0
-			for k in DIP_TIPS + 1:
-				var r := Basis(tip_axis, deg_to_rad(DIP_TIP_MOST) * float(k) / float(DIP_TIPS)) * r_level
-				c_y = lerpf(top_y, floor_c - lowest.call(r), float(j) / float(DIP_DEPTHS))
-				if bool(clear.call(r, Vector3(xz.x, c_y, xz.z))):
-					found = DIP_TIP_MOST * float(k) / float(DIP_TIPS)
-					break
-			if found < 0.0:
-				break
-			hs.append(c_y)
-			tips.append(found)
-		if hs.is_empty():
-			continue
-		# ...the deepest, and of those alike the least tipped where it leaves the liquid
-		var deep := hs[hs.size() - 1]
-		if pick.is_empty() or deep < float(pick["deep"]) - 0.003 \
-			or (absf(deep - float(pick["deep"])) <= 0.003 and tips[tips.size() / 2]
-			< (pick["tips"] as PackedFloat32Array)[(pick["tips"] as PackedFloat32Array).size() / 2]):
-			pick = {"xz": xz, "hs": hs, "tips": tips, "deep": deep}
-	if pick.is_empty():
-		return {}
-	var hs_p: PackedFloat32Array = pick["hs"]
-	var xz_p: Vector3 = pick["xz"]
-	return {"level": r_level, "mid": mid, "axis": tip_axis, "hs": hs_p, "tips": pick["tips"],
-		"top": Vector3(xz_p.x, hs_p[0], xz_p.z), "low": Vector3(xz_p.x, hs_p[hs_p.size() - 1], xz_p.z)}
-
-
-## What holds the liquid a dip names ([param into]: a thing, a part, or "thing/part") at show time
-## [param T]: `{sd: its vessel's solid, xf: where that solid is, at: its rim's middle, rim: its rim's
-## lowest height, floor: its inside's lowest (the table's space, meters)}` - its biggest inside - or empty.
-func _vessel_into(into: String, T: float) -> Dictionary:
-	var name := into.strip_edges()
-	if name.is_empty():
-		return {}
-	var wi := _work_named(name)
-	var ti := -1
-	if wi < 0:
-		var low := name.to_lower()
-		for k in works.size():
-			if _part_label(k).to_lower() == low or String((works[k] as Dictionary)["name"]).to_lower() == low:
-				wi = k
-				break
-	if wi < 0:
-		ti = _thing_named(name)
-	if wi < 0 and ti < 0:
-		return {}
-	var best := -1.0
-	var out := {}
-	for L in _liquids_ref:
-		var sd: Dictionary = _solids_ref[int((L as Dictionary)["solid"])]
-		var mine := _within(int(sd["wi"]), wi) == 1 if wi >= 0 else int(sd["thing"]) == ti
-		# ...the inside that holds a liquid before one that is empty (a pot on a brazier: the pot, never the brazier's pan)
-		var rank := float((L as Dictionary)["full_v"]) + (1.0 if float((L as Dictionary).get("v0", 0.0)) > 1e-9 else 0.0)
-		if not mine or rank <= best:
-			continue
-		best = rank
-		var vs: Vessel = (L as Dictionary)["vessel"]
-		var xf: Transform3D = (_thing_world(int(sd["oi"]), T) if String(sd["owner"]) == "t" else _work_world(int(sd["oi"]), T)) \
-			* (sd["local"] as Transform3D)
-		var mid := Vector3.ZERO
-		var rim := INF
-		for q in vs.rim:
-			var p := xf * q
-			mid += p
-			rim = minf(rim, p.y)
-		mid /= float(maxi(vs.rim.size(), 1))
-		var fl := INF
-		for k in range(0, vs.points.size(), 8):
-			fl = minf(fl, (xf * vs.points[k]).y)
-		var rad := INF
-		for q in vs.rim:
-			rad = minf(rad, Vector2((xf * q).x - mid.x, (xf * q).z - mid.z).length())
-		out = {"sd": sd, "xf": xf, "at": mid, "rim": rim, "floor": fl, "r": rad}
-	return out
 
 
 ## The mouth of what a pour names ([param into]: a thing, a part - "vial 1" or "rack/vial 1" - or a point
@@ -1841,48 +920,6 @@ func _tick_shades() -> void:
 			n.transform = flat * ((sh as Dictionary)["xf"] as Transform3D)
 
 
-## Whether what the physics has part [param wi] as is as it was last drawn ([method Work._solver_settled]).
-func _solver_settled(wi: int, t: float) -> bool:
-	if physics == null:
-		return true
-	var was: Array = _drawn_of.get(wi, [])
-	if was.is_empty():
-		return false
-	if physics._rigid_of.has(wi) or physics._loose_of.has(wi):
-		var bp: Variant = physics.pose_of(wi, t)
-		if typeof(bp) != typeof(was[0]) or (bp is Transform3D and not (bp as Transform3D).is_equal_approx(was[0])):
-			return false
-		if physics._loose_of.has(wi) and physics.whole(wi, t) != bool(was[2]):
-			return false
-		# ...and a sheet's bend, its pose still
-		if physics.bends(wi):
-			return false
-	if (physics.liquid_volume(wi, t) > 1e-9) != bool(was[1]):
-		return false
-	return true
-
-
-## SHEET [param wi] bent by [param off] ([method TablePhysics.bend_of]), its meshes made ready the first time it is asked.
-func _bend_sheet(wi: int, off: Variant) -> void:
-	if not _sheet_bends.has(wi):
-		var list: Array = []
-		var node: Node3D = (works[wi] as Dictionary)["node"]
-		var built: Transform3D = physics.loose_built(wi) * _world_of(node).affine_inverse()
-		var skin: Dictionary = physics.loose[int(physics._loose_of[wi])]["surface"]
-		var stack: Array = [node]
-		while not stack.is_empty():
-			var n: Node = stack.pop_back()
-			stack.append_array(n.get_children())
-			var mi := n as MeshInstance3D
-			if mi != null and mi.mesh != null:
-				var bend := SheetBend.of(mi, built * _world_of(mi), physics.sheet_points(wi), skin)
-				if bend != null:
-					list.append(bend)
-		_sheet_bends[wi] = list
-	for b in (_sheet_bends[wi] as Array):
-		(b as SheetBend).apply(off)
-
-
 ## Whether work [param wi] is of a material a blade cuts ([constant TablePhysics.CUTS]).
 func _cuttable(wi: int) -> bool:
 	var mats: Array = (works[wi] as Dictionary)["mats"]
@@ -1907,36 +944,6 @@ func _brittle(wi: int) -> bool:
 	return false
 
 
-## Words written on sheet [param wi] ([SheetWriting]) as far as the pen has got at [param t] - drawn the first time any
-## of them is.
-func _written(wi: int, t: float) -> void:
-	var wr: Dictionary = _writing[wi]
-	var got := float(value("w%d:written" % wi, t))
-	if not wr.has("node"):
-		if got <= 0.0:
-			return
-		var wk: Dictionary = works[wi]
-		if wr.has("page"):
-			wr["node"] = SheetWriting.page_node((wk["w"] as Dictionary)["sheet"], wr["page"], Color.html(String(wr["ink"])))
-		else:
-			wr["node"] = SheetWriting.node((wk["w"] as Dictionary)["sheet"], String(wr["text"]), String(wr["hand"]),
-				Color.html(String(wr["ink"])),
-				ink_seed + wi)
-		(wk["node"] as Node3D).add_child(wr["node"])
-		if physics != null and physics.bends(wi):
-			var skin: Dictionary = physics.loose[int(physics._loose_of[wi])]["surface"]
-			SheetWriting.conform(wr["node"], (wk["w"] as Dictionary)["sheet"], skin["vertices"], skin["triangles"],
-				physics.loose_built(wi).affine_inverse())
-		# Ink made after the sheet first appeared follows the same baked bend as its paper.
-		if physics != null and physics.bends(wi) and _sheet_bends.has(wi):
-			var built := physics.loose_built(wi) * _world_of(wk["node"]).affine_inverse()
-			var skin: Dictionary = physics.loose[int(physics._loose_of[wi])]["surface"]
-			var bend := SheetBend.of(wr["node"], built * _world_of(wr["node"]), physics.sheet_points(wi), skin)
-			if bend != null:
-				(_sheet_bends[wi] as Array).append(bend)
-	((wr["node"] as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("written", got)
-
-
 # --- what the work sounds like ([WorkSounds]) ----------------------------------------------------------
 
 
@@ -1955,171 +962,6 @@ func boiling(t: float) -> Array:
 		var top := _work_world(wi, t) * Vector3(box.get_center().x, box.end.y, box.get_center().z)
 		out.append({"wi": wi, "boil": b, "at": top, "size": maxf(box.size.x, box.size.z)})
 	return out
-
-
-# --- what smokes and pours -----------------------------------------------------------------------------
-
-## A plume of work [param wi]'s `emits`: a pool of puffs ([constant Motions.MAX_PUFFS] at most), each born
-## in turn from its point and rising - in closed form, the k-th puff born at k over its rate - and as
-## thick as the part's `emit` says (so how hard it smokes can change and stay a function of time). A
-## trail, never tufts: puffs are born at least half a puff's size apart as they rise, and a plume asked
-## for fewer is fainter, never broken. Each plume draws its puffs from its own `salt` and is born on its own
-## `phase` of its rate, so plumes side by side rise apart; only the table's wind is shared.
-func _plume(wi: int, e: Dictionary) -> Dictionary:
-	var look: Dictionary = Motions.EMITS[String(e["kind"])]
-	var trail := float(look["rise"]) / (float(look["size"]) * 0.001 * 0.5)
-	var rate := maxf(float(e["rate"]), trail)
-	var thick := clampf(float(e["rate"]) / rate, Motions.TRAIL_THIN, 1.0)
-	var life := float(look["life"])
-	var n := mini(Motions.MAX_PUFFS, int(ceil(rate * life * 1.25)) + 2)
-	var layer := Effects._sprites(n, Effects.SMOKE_SHADER, _root)
-	var mat: ShaderMaterial = layer["mat"]
-	mat.set_shader_parameter("posed", false)
-	mat.set_shader_parameter("shape", int(Effects.SHAPES["puff"]))
-	mat.set_shader_parameter("glow", 0.0)
-	mat.set_shader_parameter("gravity", Vector3(0.0, 0.03, 0.0))
-	mat.set_shader_parameter("drag", 1.2)
-	mat.set_shader_parameter("grow", float(look["grow"]))
-	mat.set_shader_parameter("waver", 0.012)
-	mat.set_shader_parameter("twinkle", 0.0)
-	var mm: MultiMesh = layer["mm"]
-	var slots := PackedInt64Array()
-	slots.resize(n)
-	# ...and each puff's birth and life as given it: a headless run's MultiMesh hands back nothing it was given
-	var lives := PackedVector2Array()
-	lives.resize(n)
-	for i in n:
-		slots[i] = -1
-		lives[i] = Vector2(-1.0e6, 0.01)
-		mm.set_instance_custom_data(i, Color(-1.0e6, 0.01, 0.0, 0.0))
-	var at := String(e.get("at", ""))
-	var box_w: AABB = (works[wi] as Dictionary)["w"]["box"]
-	var salt := hash(["plume", wi, String((works[wi] as Dictionary).get("name", ""))])
-	return {"wi": wi, "e": e, "look": look, "layer": layer, "rate": rate, "thick": thick, "life": life, "n": n, "slots": slots,
-		"lives": lives,
-		"salt": salt, "phase": _hash01(0, 1, salt),
-		"across": maxf(box_w.size.x, box_w.size.z), "kin": _works_of_thing_with(wi),
-		"point": _point_local(wi, at) if not at.is_empty()
-			else Vector3(((works[wi] as Dictionary)["w"]["box"] as AABB).get_center().x,
-			((works[wi] as Dictionary)["w"]["box"] as AABB).end.y,
-				((works[wi] as Dictionary)["w"]["box"] as AABB).get_center().z),
-		"color": Color.html(String(e["color"])).srgb_to_linear()}
-
-
-## How much of its steam a plume gives at [param t], by how hot what it rises from is ([method Motions.temperature]): all of it
-## while that boils, and all of what does not cool.
-func _plume_heat(p: Dictionary, t: float) -> float:
-	if not bool((p["look"] as Dictionary).get("cools", false)):
-		return 1.0
-	for wi in p["kin"]:
-		if float(value("w%d:boil" % int(wi), t)) > 0.01:
-			return 1.0
-	return Motions.steam_share(Motions.temperature(p["e"], float(p["across"]), t + since))
-
-
-func _tick_plume(p: Dictionary, t: float) -> void:
-	var mm: MultiMesh = (p["layer"] as Dictionary)["mm"]
-	var mat: ShaderMaterial = (p["layer"] as Dictionary)["mat"]
-	var wind: Dictionary = format._wind if Winds.blows(format._wind) else {}
-	mat.set_shader_parameter("show_time", t)
-	if not wind.is_empty():
-		var c := Winds.carried(wind, t)
-		var v := Winds.velocity_at(wind, t)
-		mat.set_shader_parameter("air_carried", Vector3(c.x, 0.0, c.y))
-		mat.set_shader_parameter("air_vel", Vector3(v.x, 0.0, v.y))
-	var rate := float(p["rate"])
-	var life := float(p["life"])
-	var n := int(p["n"])
-	var slots: PackedInt64Array = p["slots"]
-	var lives: PackedVector2Array = p["lives"]
-	var wi := int(p["wi"])
-	var hidden := not ((works[wi] as Dictionary)["node"] as Node3D).visible
-	var heat := _plume_heat(p, t)
-	var strength := float(value("w%d:emit" % wi, t)) * heat
-	var from := _world_of((works[wi] as Dictionary)["node"]) * (p["point"] as Vector3)
-	if format._plan.cam_base.origin != Vector3.ZERO:
-		strength *= smoothstep(PLUME_LENS.y, PLUME_LENS.x, from.distance_to(format._plan.cam_base.origin))
-	p["strength"] = strength
-	var phase := float(p["phase"])
-	var salt := int(p["salt"])
-	var k_hi := int(floor(t * rate - phase))
-	var k_lo := maxi(int(ceil((t - life * 1.2) * rate - phase)), k_hi - n + 1)
-	var look: Dictionary = p["look"]
-	for k in range(k_lo, k_hi + 1):
-		var slot := posmod(k, n)
-		if slots[slot] == k:
-			continue
-		slots[slot] = k
-		if hidden or strength <= 0.005:
-			mm.set_instance_custom_data(slot, Color(-1.0e6, 0.01, 0.0, 0.0))
-			lives[slot] = Vector2(-1.0e6, 0.01)
-			continue
-		var born := (float(k) + phase) / rate
-		var side := Vector3(_hash01(k, 2, salt) - 0.5, 0.0, _hash01(k, 3, salt) - 0.5) * 0.02
-		var vel := Vector3(side.x, float(look["rise"]) * lerpf(0.7, 1.25, _hash01(k, 4, salt))
-			* lerpf(STEAM_COOL_RISE, 1.0, heat), side.z)
-		var particle := {"born": born, "pos": from + Vector3(_hash01(k, 5, salt) - 0.5, 0.0, _hash01(k, 6, salt) - 0.5) * 0.01,
-			"vel": vel}
-		mm.set_instance_transform(slot, Effects.particle_xform(particle, wind))
-		# as thick as it smokes when it is born: the sprite fades by its color's alpha
-		var c: Color = p["color"]
-		mm.set_instance_color(slot, Color(c.r, c.g, c.b, clampf(strength, 0.0, 1.0) * float(p["thick"])))
-		lives[slot] = Vector2(born, life * lerpf(0.75, 1.2, _hash01(k, 7, salt)) * lerpf(STEAM_COOL_LIFE, 1.0, heat))
-		mm.set_instance_custom_data(slot, Color(lives[slot].x, lives[slot].y, _hash01(k, 8, salt),
-			float(look["size"]) * 0.001 * lerpf(0.7, 1.3, _hash01(k, 9, salt)) * lerpf(STEAM_COOL_SIZE, 1.0, heat)))
-	p["slots"] = slots
-	p["lives"] = lives
-
-
-## The cues' moments, when the schedule is made: each burst at its act's moment, at its point as it is then.
-func plan_cues() -> void:
-	if _air == null:
-		return
-	var moments := {}
-	for c in _cues:
-		moments[String(c["name"])] = []
-	if paint != null:
-		for look in ["dust", "mist"]:
-			if not _paint_bursts.has(look):
-				continue
-			var puffs: Array = []
-			for dd in paint.dust(look):
-				puffs.append({"t": float(dd["t"]), "dur": 0.12 if look == "dust" else 0.3, "from": "point", "card": -1,
-					"path": [[float(dd["t"]), Transform3D(dd["basis"] as Basis, dd["p"] as Vector3)]]})
-			moments["paint " + look] = puffs
-	if not _huffs.is_empty():
-		# each where its body is: to its side, past the far edge, further when it is far
-		var bounds: AABB = format._furniture.get("bounds", AABB(Vector3(-0.95, -0.05, -0.4), Vector3(1.9, 0.05, 0.85)))
-		var huffs: Array = []
-		for h in _huffs:
-			var hd: Dictionary = h
-			var p := Vector3(bounds.get_center().x + float(hd["side"]) * bounds.size.x * 0.4, 0.03,
-				bounds.position.z - lerpf(HUFF_BEHIND.y, HUFF_BEHIND.x, float(hd["near"])))
-			huffs.append({"t": float(hd["t"]), "dur": 0.25, "from": "point", "card": -1,
-				"path": [[float(hd["t"]), Transform3D(Basis.IDENTITY, p)]]})
-		moments["huffs"] = huffs
-	for r in runs:
-		var a: Dictionary = acts[int(r["i"])]
-		for c in _cues:
-			if String(c["act"]) != String(a["name"]):
-				continue
-			var cue: Dictionary = c["cue"]
-			var t0 := float(r["t0"])
-			var t1 := float(r["t1"])
-			var at: Array = []
-			if cue.has("every"):
-				var step := float(cue["every"])
-				var tt := t0 + step * 0.5
-				while tt < t1 and at.size() < 60:
-					at.append(tt)
-					tt += step
-			else:
-				at.append(lerpf(t0, t1, float(cue["at"])))
-			for tt in at:
-				var p := place_of(cue["where"], Vector3.ZERO, tt)
-				(moments[String(c["name"])] as Array).append({"t": tt, "dur": 0.15, "from": "point", "card": -1,
-					"path": [[tt, Transform3D(Basis.IDENTITY, p)]]})
-	_air.plan(moments)
 
 
 # --- telling the agents -----------------------------------------------------------------------------

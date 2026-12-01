@@ -8,7 +8,7 @@ class_name DispatchSounds
 ##
 ## While the grid is down (`unpowered`) the receiver is dead: no hiss, no storm.
 ##
-## Played from the desk's own schedule ([method DispatchFormat.sound_plan]): a list of what sounds when (a one-shot at a
+## Played from the desk's own schedule ([method DispatchPart.sound_plan]): a list of what sounds when (a one-shot at a
 ## moment, or something that goes on from one moment to another), remade when the plan is. The format plays it as its
 ## picture is drawn (live a frame at a time; in a render, the frames Movie Maker records, which records the sound too). A
 ## pure function of show time: begun again where the show jumped, what goes on picks up where it would be.
@@ -88,7 +88,7 @@ const VOICES := 48
 const BURSTS := 32
 const SEED := 1
 
-var format: Object = null        # a [DispatchFormat]: what sounds when ([method DispatchFormat.sound_plan])
+var format: Object = null        # a [DispatchPart]: what sounds when ([method DispatchPart.sound_plan])
 ## The sounds made from their marks' words, by key: each one's frames at [constant RATE] ([method SoundEffects.frames_of]), played
 ## by a plan's `clip` at [constant CLIP] times its `gain` (the sound's level). Handed whole, a new map each time.
 var clips := {}

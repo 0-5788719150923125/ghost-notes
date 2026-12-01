@@ -22,9 +22,9 @@ class_name AttentionPart
 const FIELDS := {
 	"camera": {"label": "Camera", "type": "text", "default": "",
 		"blurb": "The Camera card's camera it is, by its key ([Cameras]): its aim wanders by that camera's Sway (none: it holds still)."},
-	"home_after": {"label": "Home after", "type": "num", "default": 9.0,
+	"home_after": {"label": "Home after", "type": "num", "default": 9.0, "note": true, "range": [3.0, 30.0], "step": 0.5,
 		"blurb": "How long after the last look ends the eye waits before easing back to the whole view (seconds), where a look says no `linger`."},
-	"look_least": {"label": "Least look", "type": "num", "default": 10.0,
+	"look_least": {"label": "Least look", "type": "num", "default": 10.0, "note": true, "range": [3.0, 20.0], "step": 0.5,
 		"blurb": "How long every look holds from its start unless something else begins first (seconds): long enough to settle."},
 	"away_least": {"label": "Least away", "type": "num", "default": 12.0,
 		"blurb": "The eye never leaves a thing for the whole view for less than this before it turns again (seconds)."},

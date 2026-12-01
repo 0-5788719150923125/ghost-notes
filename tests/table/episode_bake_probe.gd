@@ -64,7 +64,7 @@ extends Node
 ## Read-only: the episode is copied to a scratch folder on the real disk (`--copy=<dir>`, by default the project's
 ## `dist/episode_bake_probe/`, which Godot never imports), and nothing is written but the copy.
 
-var format: TableFormat
+var format: TablePart
 var subs: Subtitles
 var _through_n := {}
 var args_soft_trace := false
@@ -130,14 +130,14 @@ func _run() -> void:
 	add_child(stage)
 	Director.detach()
 	var mount_at := Time.get_ticks_usec()
-	format = Format.make("table") as TableFormat
-	format.mount(stage)
-	Director.attach(stage, format)
+	format = TablePart.made()
+	format.format.mount(stage)
+	Director.attach(stage, format.format)
 	Director.hold(true)
 	var mounted_us := Time.get_ticks_usec() - mount_at
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	format.bind_captions(subs)
+	format.format.bind_captions(subs)
 	# ...its intro held as the take's bookend held it: the plan is made from it
 	var held_in := float((take.get("bookend", {}) as Dictionary).get("in", Director.intro_hold)) \
 		if take.get("bookend") is Dictionary else Director.intro_hold
@@ -168,7 +168,7 @@ func _run() -> void:
 	var clock := Time.get_ticks_msec()
 	format._key = ""
 	# ...played live, the table is built as the app builds it: on a worker, the app drawing meanwhile - each frame it drew said
-	TableFormat.away_in_tests = live
+	TablePart.away_in_tests = live
 	format._ensure_doc()
 	if format._build_task >= 0:
 		var drawn := 0
@@ -211,13 +211,13 @@ func _run() -> void:
 		# it)
 		print("episode_bake_probe: mounted in %.1f ms, the first frame after %d ms; put back in the tree in %.1f ms; the 20 frames after: %s ms" % [
 			mounted_us / 1000.0, first, settled_us / 1000.0, ", ".join(after)])
-	TableFormat.away_in_tests = false
+	TablePart.away_in_tests = false
 	if from_script:
 		all_words = _words_of_plan(_arg(args, "pace", "1").to_float())
 		subs.words = _arrived(all_words, ahead, 0.0) if live or heard else all_words
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
-		TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	format._work.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, 0.0)
 	var w: TableWork = format._work
 	var ph: TablePhysics = w.physics
@@ -345,7 +345,7 @@ func _run() -> void:
 			plans += 1 if subs.words.size() != was_n else 0
 			Spectrum.virtual_clock = s_at
 			Spectrum.current.time = s_at
-			format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
+			format.format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 			w = format._work
 			ph = w.physics
 			if not plan_only:
@@ -392,7 +392,7 @@ func _run() -> void:
 		ph.bake_until(at + 2.0)
 		Spectrum.virtual_clock = at
 		Spectrum.current.time = at
-		format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
+		format.format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 		for _k in 12:
 			await get_tree().process_frame
 		w.profiling = true
@@ -409,7 +409,7 @@ func _run() -> void:
 				if mode == "work":
 					w.tick(s)
 				elif mode == "format":
-					format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
+					format.format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 				cpu_us += Time.get_ticks_usec() - before
 				await get_tree().process_frame
 			print("  profile %s at %.1f: CPU %.2f ms, wall %.2f ms/frame"
@@ -587,13 +587,13 @@ func _run() -> void:
 			doc["start_time"] = t_start
 			var was_work: TableWork = format._work
 			var was_baked := format._work.physics.baked_to()
-			format.release()
+			format.format.release()
 			subs.queue_free()
 			subs = preload("res://src/show/subtitles.gd").new()
 			add_child(subs)
 			subs.document = doc
 			subs.words = []
-			format.bind_captions(subs)
+			format.format.bind_captions(subs)
 			print("episode_bake_probe: scrubbed to word %d, the bake at %.1f s" % [si, was_baked])
 			var started := Time.get_ticks_msec()
 			var second: Dictionary = await _play(again, ahead, 0.0, after, picks, seen, true)
@@ -627,7 +627,7 @@ func _run() -> void:
 			w.profile = {}
 			ph.drawn_profile = {}
 			var before := Time.get_ticks_usec()
-			format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
+			format.format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 			var ms := (Time.get_ticks_usec() - before) / 1000.0
 			worst = maxf(worst, ms)
 			spent += ms
@@ -660,7 +660,7 @@ func _run() -> void:
 			var t_gap := String(sh).to_float()
 			Spectrum.virtual_clock = t_gap
 			Spectrum.current.time = t_gap
-			format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
+			format.format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 			await get_tree().process_frame
 			for p in picks:
 				print("  gap %.1f s %s" % [t_gap, _drawn_gap(w, p)])
@@ -677,7 +677,7 @@ func _run() -> void:
 			var t_shot := String(sh).to_float()
 			Spectrum.virtual_clock = t_shot
 			Spectrum.current.time = t_shot
-			format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
+			format.format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 			for _i in 3:
 				await get_tree().process_frame
 			var img := stage.get_texture().get_image()
@@ -908,7 +908,7 @@ const SINK := 0.003
 
 ## A live reading played from [param s0] to [param s1] of its own clock, [param words] arriving a sentence at a time [param ahead]
 ## of being said: each frame's cost on this thread, the stalls and the watched parts' jumps said as they happen. Where each
-## watched part was drawn is kept in [param seen] by the tenth of a second of the episode's clock ([member TableFormat._now]);
+## watched part was drawn is kept in [param seen] by the tenth of a second of the episode's clock ([member TablePart._now]);
 ## with [param against], how far it is drawn now from there (the worst, per part).
 func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen: Dictionary, against: bool) -> Dictionary:
 	var w: TableWork = format._work
@@ -928,7 +928,7 @@ func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen:
 		w.profile = {}
 		ph.drawn_profile = {}
 		var before := Time.get_ticks_usec()
-		format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
+		format.format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 		var ms := (Time.get_ticks_usec() - before) / 1000.0
 		w = format._work
 		ph = w.physics
@@ -1177,7 +1177,7 @@ func _said_played(r: Dictionary) -> void:
 		int((r["over"] as Array)[1]), float(r["waited"])])
 
 
-## The script's own spoken words as a voice would say them, each where the plan's estimate has it ([member TableFormat._est]), at
+## The script's own spoken words as a voice would say them, each where the plan's estimate has it ([member TablePart._est]), at
 ## [param pace] times its speed; a "sentence" is a dozen words.
 func _words_of_plan(pace: float) -> Array:
 	var spoken: PackedStringArray = format._plan.parse.get("spoken", PackedStringArray())

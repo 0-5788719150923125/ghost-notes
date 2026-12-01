@@ -59,8 +59,8 @@ func _run() -> void:
 
 
 ## A format with no stage, as far as [TableWork] reads one.
-static func _format() -> TableFormat:
-	var m := TableFormat.new()
+static func _format() -> TablePart:
+	var m := TablePart.made()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
@@ -75,7 +75,7 @@ static func _at(cm: Vector3) -> Vector3:
 	return Vector3(Tables.ORIGIN.x + cm.x * 0.01, cm.y * 0.01, Tables.ORIGIN.y + cm.z * 0.01)
 
 
-static func _stand(m: TableFormat, name: String, at: Vector3) -> void:
+static func _stand(m: TablePart, name: String, at: Vector3) -> void:
 	var safe := Props.sanitize(SPEC, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:
@@ -91,7 +91,7 @@ static func _stand(m: TableFormat, name: String, at: Vector3) -> void:
 
 ## The bench: the cube 20 cm left of the middle, the tower 20 cm toward the far edge, built with [param acts] on [param runs] and
 ## baked to 10 s.
-static func _bench(acts: Array, runs: Array) -> TableFormat:
+static func _bench(acts: Array, runs: Array) -> TablePart:
 	var m := _format()
 	_stand(m, "cube", _at(Vector3(-20, 0, 0)))
 	_stand(m, "tower", _at(Vector3(0, 0, 20)))
@@ -104,7 +104,7 @@ static func _bench(acts: Array, runs: Array) -> TableFormat:
 
 ## [param m]'s acts bound again to [param acts] on [param runs] and baked again to 10 s; [param stale] puts back the twin's
 ## stillness as the old acts had it once the new acts and their plan are taken up (the cache clear skipped).
-static func _rebound(m: TableFormat, acts: Array, runs: Array, stale: bool) -> void:
+static func _rebound(m: TablePart, acts: Array, runs: Array, stale: bool) -> void:
 	var ph: TablePhysics = m._work.physics
 	var kept: Dictionary = ph.twin._still_of.duplicate()
 	m._work.rebind({"acts": acts}, 1)
@@ -116,13 +116,13 @@ static func _rebound(m: TableFormat, acts: Array, runs: Array, stale: bool) -> v
 	ph.bake_until(10.0)
 
 
-static func _free(m: TableFormat) -> void:
+static func _free(m: TablePart) -> void:
 	m._root3.free()
-	m.free()
+	m.format.free()
 
 
 ## Where the twin has each thing at each of [constant MOMENTS]: `[[tower, cube], ...]`.
-static func _poses(m: TableFormat) -> Array:
+static func _poses(m: TablePart) -> Array:
 	var twin: TableWork = m._work.physics.twin
 	var tower := m._work._thing_named("tower")
 	var cube := m._work._thing_named("cube")

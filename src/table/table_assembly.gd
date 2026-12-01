@@ -1,4 +1,4 @@
-extends RefCounted
+extends WorkMember
 class_name TableAssembly
 
 ## TableAssembly - the parts of a thing built on the table, drawn: a part of [TableWork]. The table's `assembly` stands
@@ -77,6 +77,40 @@ var _mutex := Mutex.new()
 var _runs: Array = []
 var _acts: Array = []
 var _in_hand := -1                # the piece [Fingers] drew last frame, or -1
+
+
+## What it does in the work ([WorkMember]): stood over the things once loose ones are laid (what it says then kept as the work's
+## `assembly_notes`), performs the acts taken, lays out its steps from the acts as they run, steps each frame, and is let go with
+## the set.
+func work_build_first(_sound: Dictionary) -> void:
+	var noted := work.notes.size()
+	stand()
+	work.assembly_notes = work.notes.slice(noted)
+
+
+func work_acts_taken() -> void:
+	perform(work.acts)
+
+
+func work_after_scheduling(now: float) -> void:
+	lay(work.runs, work.acts, now)
+
+
+func work_tick(t: float, solver: bool) -> void:
+	if not solver:
+		tick(t)
+
+
+func work_clear() -> void:
+	clear()
+
+
+## A thing brought to the mouth goes over what is built (the bricks are in another world from what an act moves: a cup taken up
+## late in the show would go through the model).
+func work_over_built(tr: Dictionary, p_from: Vector3, mouth: Vector3, seed: int, q0: Vector3, x0: Transform3D) -> float:
+	if log == null:
+		return 0.0
+	return Work.lift_over(p_from, mouth, seed, built_reach(), q0.y - work._lowest_under(tr, x0))
 
 
 func _init(owner: TableWork, table_spec: Dictionary) -> void:

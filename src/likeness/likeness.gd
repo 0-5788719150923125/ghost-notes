@@ -1,7 +1,7 @@
-extends Format
-class_name LikenessFormat
+extends FormatPart
+class_name LikenessPart
 
-## LikenessFormat - an actor reads the note, in their own room (next/likeness.md): one still of them
+## LikenessPart - an actor reads the note, in their own room (next/likeness.md): one still of them
 ## and a model of how they move - their head's own motion, blinks, and mouths for the voice's sounds ([LikenessPlan]).
 ## Every pixel of them is a real pixel of theirs, bent; no footage plays, so no hand, prop or jump cut is seen.
 ##
@@ -19,6 +19,36 @@ class_name LikenessFormat
 ##
 ## A pure function of the show's time: what is drawn at a moment depends on the plan and the phones, never on what was
 ## drawn before, so a seek lands where it should and an export draws what was heard.
+
+# What it reads of the format it is a part of ([Format]): asked of it, never held.
+var key:
+	get:
+		return format.key
+	set(x):
+		format.key = x
+
+
+var feed: ShowFeed:
+	get:
+		return format.feed
+	set(x):
+		format.feed = x
+
+
+var stage: SubViewport:
+	get:
+		return format.stage
+	set(x):
+		format.stage = x
+
+
+func doc_changed(subs: Object) -> bool:
+	return format.doc_changed(subs)
+
+
+func doc_forget() -> void:
+	format.doc_forget()
+
 
 const SHADER := preload("res://src/likeness/likeness_warp.gdshader")
 
@@ -130,31 +160,31 @@ class Back extends Node2D:
 # --- mount ---------------------------------------------------------------------------------------
 
 func mount(st: SubViewport) -> void:
-	super.mount(st)
+	# (what it draws stands in its format's canvas, so the format's fade reaches it)
 	_placeholder = GhostScene.new()
 	_placeholder.init_with_seed(1, "drift")
 	_placeholder.visible = false
-	add_child(_placeholder)
+	format.add_child(_placeholder)
 	_back = Back.new()
-	add_child(_back)
+	format.add_child(_back)
 	_room = Room.new()
-	add_child(_room)
+	format.add_child(_room)
 	_layer = Warp.new()
 	var mat := ShaderMaterial.new()
 	mat.shader = SHADER
 	_layer.material = mat
-	add_child(_layer)
+	format.add_child(_layer)
 	_splat_layer = Node2D.new()
-	add_child(_splat_layer)
+	format.add_child(_splat_layer)
 	_front = Room.new()
-	add_child(_front)
+	format.add_child(_front)
 	_note = Label.new()
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_note.add_theme_font_size_override("font_size", 28)
 	_note.modulate = Color(1, 1, 1, 0.75)
-	add_child(_note)
+	format.add_child(_note)
 	on_stage_resized(Vector2(st.size))
 
 
@@ -225,8 +255,8 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 		return
 	_take_voice()
 	_land_library()
-	modulate = Color.WHITE * _brightness(t)
-	modulate.a = 1.0
+	format.modulate = Color.WHITE * _brightness(t)
+	format.modulate.a = 1.0
 	draw_at(_now)
 
 

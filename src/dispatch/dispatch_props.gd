@@ -228,7 +228,7 @@ func model_of(key: String) -> Dictionary:
 	return await PropStudio.model(p["thing"], p["materials"], String(p["hash"]))
 
 
-## The desk's things whose make throws light - its lamp, its screens - each by its role ([DispatchFormat] reads their shares).
+## The desk's things whose make throws light - its lamp, its screens - each by its role ([DispatchPart] reads their shares).
 ## Worked out again only when the desk's makes or number change (the Environment card asks every second; a kept make is read
 ## from the library).
 func lit() -> Array:

@@ -106,6 +106,29 @@
 				"air_salt": "popup air",
 				"reads_document": false
 			}
+		},
+		{
+			"part": "book",
+			"settings": {
+				"local_dist": 4.3,
+				"local_pitch": 50.0,
+				"tilt": 0.45,
+				"arc_in": 0.24,
+				"arc_out": 0.14,
+				"boards": true,
+				"cover_view": {
+					"dist": 5.0,
+					"pitch": 77.0,
+					"aim": [
+						0.53,
+						0.07,
+						0.02
+					]
+				}
+			}
+		},
+		{
+			"part": "popup"
 		}
 	]
 }

@@ -2,12 +2,12 @@ extends VBoxContainer
 class_name LetterRows
 
 ## LetterRows - the Letter's own rows on the Format card: the note read as a letter, written by hand at a desk while the voice
-## reads it (next/letter.md, [LetterFormat]). The Letter is one of the Format card's formats ([FormatCard]).
+## reads it (next/letter.md, [LetterPart]). The Letter is one of the Format card's formats ([FormatCard]).
 ##
 ## The note is the letter, word for word: nothing writes it but its author. What these rows make is what the words only describe:
 ## each sketch, drawn as SVG by an agent and laid out by ghost's own TeX ([LetterSketches]), so the pen draws it. Each picture a
 ## passage is read over is the note's Pictures card's ([PicturesCard]: the letter's pictures, never its sketches, [method
-## LetterFormat.pictures_in]). A letter plays without either: a sketch not drawn yet is not drawn, a picture not painted leaves
+## LetterPart.pictures_in]). A letter plays without either: a sketch not drawn yet is not drawn, a picture not painted leaves
 ## its passage over the desk.
 ##
 ## Rows on the reading's Format card: built by [FormatCard] from the `letter` row's `card` while the Letter is the format, they
@@ -143,7 +143,7 @@ func hand() -> String:
 
 
 ## The document's `letter`: the hand's seed (`seed`) and the desk's (`desk`), the hand, each sketch's laid-out drawing, the ink,
-## each picture's file, and what is on the desk, its light and the index cards' words; what [LetterFormat] and [LetterWalk] read,
+## each picture's file, and what is on the desk, its light and the index cards' words; what [LetterPart] and [LetterWalk] read,
 ## so the voice's rests and the pen are sized alike.
 func document() -> Dictionary:
 	var body := _body()
@@ -155,7 +155,7 @@ func document() -> Dictionary:
 		if records.has(String(DeskScript.item("draw", String(all[key]))["id"])):
 			svgs[key] = all[key]
 	var pictures := {}
-	for im in LetterFormat.pictures_in(body):
+	for im in LetterPart.pictures_in(body):
 		var path := Illustrations.path_for(String((im as Dictionary)["key"]))
 		if not path.is_empty():
 			pictures[String(im["key"])] = ProjectSettings.globalize_path(path)
@@ -165,7 +165,7 @@ func document() -> Dictionary:
 
 
 ## The desk dressed again while the letter plays: its number, what is on it, its light and the cards' words, handed to the
-## reading's live document ([LetterFormat] dresses the desk again when they change).
+## reading's live document ([LetterPart] dresses the desk again when they change).
 func _redress_live() -> void:
 	if _panel != null and is_instance_valid(_panel):
 		_panel.publish_live("letter", _desk.picks(), true)

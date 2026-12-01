@@ -25,7 +25,7 @@ const SHELF := "pictures"
 const VIEW := Vector2i(768, 576)
 const VIEWS := [["front", Vector3(0.0, 0.55, 1.0)], ["side", Vector3(1.0, 0.35, 0.0)], ["above", Vector3(0.0, 1.0, 0.0)]]
 
-## A candle's flame, as the table draws one ([constant TableFormat.FLAME_SHADER]), turned to face whichever side the studio shoots
+## A candle's flame, as the table draws one ([constant TablePart.FLAME_SHADER]), turned to face whichever side the studio shoots
 ## from.
 const FLAME_SHADER := """
 shader_type spatial;

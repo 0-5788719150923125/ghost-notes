@@ -359,7 +359,7 @@ func format() -> String:
 	return m if Format.mode_of(m) == "table" else "table"
 
 
-## Is the episode shown at the desk ([method format], [EpisodeDesk])? A desk's show draws no cards: its table is a pad and a
+## Is the episode shown at the desk ([method format], [EpisodeDeskPart])? A desk's show draws no cards: its table is a pad and a
 ## pen ([DeskTable]), nothing painted for it.
 func at_desk() -> bool:
 	return format() == "desk" and cardless()

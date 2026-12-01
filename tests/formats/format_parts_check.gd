@@ -14,9 +14,14 @@ extends SceneTree
 ## - A FORMAT MADE OF PARTS ALONE (tests/fixtures/formats/room.json: a world, a set, an environment - no script) stands its world,
 ##   stands its set in it on a worker, sees it with its eye and dresses its air; the control, the same definition without its set,
 ##   stands nothing for the eye to see.
+## - A BOOK'S QUESTIONS ARE ANSWERED BY THE PART BESIDE IT (the pop-up book's boards and paper, the notebook's paper; the novel,
+##   the control, answers its own).
 ## - THE READING FORMATS SEE THROUGH THEIR DEFINITION'S WORLD (Novel, Notebook, Pop-up book, Tablet: [WorldPart]): mounted, each
 ##   format's eye is its world part's, current, at the lens and nearest its definition names, and its stage is set as every 3D
-##   world's ([constant WorldPart.STAGE]); the control, the comic, names no world part and has no such eye.
+##   world's ([constant WorldStage.STAGE]); the control, the comic, names no world part and has no such eye.
+##
+## - A NOTE SETS WHAT ITS PARTS MARK `note` ([method Format.take_note], [PartRows]): over the definition's, the part told once,
+##   and what the card keeps only what differs; the control, a row not marked, is refused.
 ##
 ##   godot --headless --path . --script tests/formats/format_parts_check.gd
 
@@ -40,7 +45,7 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	FormatPart.use_for_test("counting", "res://tests/fixtures/formats/counting_part.gd")
 	FormatPart.use_for_test("hosting", "res://tests/fixtures/formats/hosting_part.gd")
-	FormatPart.use_for_test("book", "res://src/formats/book.gd")
+	FormatPart.use_for_test("unparted", "res://src/formats/book_layout.gd")
 	var f := Format.assemble(Format.read_definition(DEF))
 	var counting := f.part(COUNTING)
 	var hosting := f.part(HOSTING)
@@ -48,6 +53,27 @@ func _run() -> void:
 		"one Format with the two parts named, in order (%d parts)" % f.parts.size())
 	_ok(counting.setting("tone") == "high" and counting.setting("count") == 3 and not counting.settings.has("nope"),
 		"each part is told its settings over its rows' defaults: %s" % counting.settings)
+	# a note's own settings of its parts: a row marked `note` laid over the definition's, the part told once; another row refused
+	f.take_note({"counting": {"count": 7}})
+	f.take_note({"counting": {"count": 7}})
+	var set_by_note: bool = counting.setting("count") == 7 and counting.told == 1
+	f.take_note({"counting": {"count": 7, "tone": "shrill"}})
+	var refused: bool = counting.setting("tone") == "high" and Format.told("setting a note may set", "counting.tone")
+	f.take_note({})
+	_ok(set_by_note and refused and counting.setting("count") == 3,
+		"a note sets a row its part marks `note` over the definition's, the part told once (%s); another row is refused (the control: %s); none set, the definition's again"
+			% [set_by_note, refused])
+	var rows := Format.note_rows("dispatch").map(func(r: Dictionary) -> String: return "%s.%s" % [r["part"], r["field"]])
+	_ok(rows.has("attention.look_least") and rows.has("environment.exposure") and not rows.has("attention.away_least"),
+		"what a note may set of a format's parts is the rows they mark (%s)" % str(rows))
+	var card := PartRows.for_note({"format": "dispatch"})
+	card.apply({"parts": {"attention": {"look_least": 6.0}}})
+	_ok(card != null and card.capture() == {"parts": {"attention": {"look_least": 6.0}}}
+		and PartRows.for_note({"format": "comic"}) == null,
+		"the card keeps what the note set and nothing else (%s); a format whose parts mark nothing has none" % [card.capture()])
+	card._put("attention", "look_least", 10.0)
+	_ok(card.capture().is_empty(), "set back to the definition's, it is no longer kept (%s)" % [card.capture()])
+	card.free()
 	var stage := SubViewport.new()
 	root.add_child(stage)
 	f.mount(stage)
@@ -58,7 +84,7 @@ func _run() -> void:
 	_ok(f.host_for(null) == hosting.host and f.style_for(1) == 8 and f.owns_bookend() and not f.owns_cast()
 		and f.bind_captions(null) and not f.hold_outgoing(),
 		"the Director's questions: the host a part gives, the style vetoed, the fade and the words owned where a part owns them")
-	_ok(Format.told("setting", "counting.nope") and Format.told("part", "missing") and Format.told("part", "book")
+	_ok(Format.told("setting", "counting.nope") and Format.told("part", "missing") and Format.told("part", "unparted")
 		and Format.told("part", "res://tests/fixtures/formats/counting_part.gd"),
 		"controls: a setting no row has, a key no part has, a key whose script is no part and a part named by its path are each reported and left out")
 	_ok(Format.read_definition("res://tests/fixtures/formats/counting_part.gd").is_empty()
@@ -68,7 +94,7 @@ func _run() -> void:
 	_ok(counting.released, "the end of the session reaches every part")
 	var full := Format.make("full")
 	var book := Format.make("book")
-	_ok(full.get_script() == Format and full.parts.is_empty() and book is BookFormat,
+	_ok(full.get_script() == Format and full.parts.is_empty() and book.get_script() == Format and book.part(BookPart) != null,
 		"Full frame is the plain Format, made of nothing (its definition names no script); one whose definition names a script is built from it")
 	full.free()
 	book.free()
@@ -100,13 +126,28 @@ func _books() -> void:
 			_ok(w.is_empty() and made.part(WorldPart) == null and cam == null,
 				"control: the comic names no world part and sees through no eye of one")
 		else:
-			_ok(cam != null and cam.current and cam == made.get("_cam") and is_equal_approx(cam.fov, float(w["fov"]))
-				and is_equal_approx(cam.near, float(w["near"])) and made.get("_root3") == made.world_root,
+			# (what sees it: the part that holds the eye - the book's, the tablet's)
+			var sees: Object = made
+			for p in made.parts:
+				if p.get("_cam") != null:
+					sees = p
+			_ok(cam != null and cam.current and cam == sees.get("_cam") and is_equal_approx(cam.fov, float(w["fov"]))
+				and is_equal_approx(cam.near, float(w["near"])) and sees.get("_root3") == made.world_root,
 				"%s sees through its definition's world: its eye current at lens %s and nearest %s"
 					% [k, w.get("fov"), w.get("near")])
-			_ok(vp.msaa_3d == WorldPart.STAGE["msaa_3d"] and vp.positional_shadow_atlas_size
-				== WorldPart.STAGE["positional_shadow_atlas_size"],
+			_ok(vp.msaa_3d == WorldStage.STAGE["msaa_3d"] and vp.positional_shadow_atlas_size
+				== WorldStage.STAGE["positional_shadow_atlas_size"],
 				"%s's stage is set as every 3D world's" % k)
+		# a book's questions answered by the part beside it: the pop-up book's boards and the notebook's pages theirs, the novel's
+		# its own (the control)
+		var bk := made.part(BookPart) as BookPart
+		if bk != null:
+			var by: Object = bk._answer("book_wide_view")
+			var drawn: Object = bk._answer("book_draw_paper")
+			var want := {"book": [null, null], "notebook": [null, made.part(NotebookPart)],
+				"popup": [made.part(PopupPart), made.part(PopupPart)]}
+			_ok([by, drawn] == want[k] and (k == "book" or drawn != null),
+				"%s's book asks the part beside it its questions (the wide view %s, the paper %s)" % [k, by, drawn])
 		made.release()
 		vp.queue_free()
 	await process_frame

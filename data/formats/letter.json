@@ -108,12 +108,24 @@
 			}
 		},
 		{
+			"part": "pen",
+			"settings": {
+				"pace": "letter"
+			}
+		},
+		{
 			"part": "opening",
 			"settings": {
 				"face": "roman",
 				"italic": "book_italic",
 				"fade_up": 1.2
 			}
+		},
+		{
+			"part": "desk"
+		},
+		{
+			"part": "letter"
 		}
 	]
 }

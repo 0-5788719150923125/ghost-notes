@@ -2,7 +2,7 @@ extends RefCounted
 class_name TabletChrome
 
 ## TabletChrome - a tablet's screen furniture, drawn one way for every tablet that shows the web: the tablet format's
-## ([TabletFormat]) and the dispatch desk's ([DispatchScreens]). The status bar (the time, the battery, the wifi) and, over
+## ([TabletReadingPart]) and the dispatch desk's ([DispatchScreens]). The status bar (the time, the battery, the wifi) and, over
 ## a page, the browser: its tab strip, back and forward, the address bar (the host behind a padlock, the words being typed
 ## into it, or a redirect's whole address) and the load line; a blank tab's page, a box on a page while it is typed into,
 ## and the keyboard. In logical pixels; the page is drawn under it, from [constant TOP] down.

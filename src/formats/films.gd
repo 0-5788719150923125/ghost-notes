@@ -12,7 +12,7 @@ class_name Films
 ## renders the same frames as the live session.
 ##
 ## One film panel at a time: two panels sampling one clip at the same instant would show the same
-## picture, so the comic never runs more than one film panel on a page ([member ComicFormat._film_at]).
+## picture, so the comic never runs more than one film panel on a page ([member ComicPart._film_at]).
 
 ## Where a clip's prepared windows live, one subdirectory per clip. A clip belongs to the library and
 ## survives every session.
@@ -32,7 +32,7 @@ const LEAD := 4.0
 ## Longest edge of a prepared window, in pixels (and the theora quality).
 ##
 ## Set by the panel, not the encoder: a comic panel's render target is the stage's short side
-## (`ComicFormat._size_targets`, 1080 on a 1080p window) and the camera fills the frame with that panel,
+## (`ComicPart._size_targets`, 1080 on a 1080p window) and the camera fills the frame with that panel,
 ## so a 640 cap is a visible 1.7x upscale. The cap only stops a 4K source being re-encoded at 4K.
 ## Timed on a 1920x1080 clip: no downscale at q6 runs at 0.43x realtime, 1440 at 0.91x. Slower than
 ## realtime is affordable only because windows are cut in parallel (see PIPELINE).
@@ -392,7 +392,7 @@ static func _probe_duration(path: String) -> float:
 
 ## The clip's shape, width over height. Kept on the entry because it decides which panel the film goes
 ## in: cover crops the spare axis, so a clip in a panel of roughly its own shape loses almost nothing.
-## See ComicFormat._choose_film.
+## See ComicPart._choose_film.
 static func _probe_aspect(path: String) -> float:
 	var out: Array = []
 	if Deps.execute("ffprobe", ["-v", "error", "-select_streams", "v:0",

@@ -9,5 +9,10 @@
 	"needs": [
 		"reading"
 	],
-	"mode": "likeness"
+	"mode": "likeness",
+	"parts": [
+		{
+			"part": "likeness"
+		}
+	]
 }

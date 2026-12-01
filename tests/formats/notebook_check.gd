@@ -111,7 +111,7 @@ func _check_curl_shadow_fills() -> void:
 					var t0 := 0.3
 					var theta := peel * PI
 					var rem := (1.0 - t0) * length
-					var r := minf(NotebookFormat.CURL_RADIUS, rem / PI)
+					var r := minf(NotebookPart.CURL_RADIUS, rem / PI)
 					var fold := o + a * t0 * length
 					var us := PackedFloat32Array()
 					var zs := PackedFloat32Array()
@@ -130,12 +130,12 @@ func _check_curl_shadow_fills() -> void:
 						ph.append(bent)
 					for g in [4.0, 0.0]:
 						n += 1
-						var poly := NotebookFormat.curl_shadow(o, fold, side, a, us, zs, ph, ang, g)
+						var poly := NotebookPart.curl_shadow(o, fold, side, a, us, zs, ph, ang, g)
 						if Geometry2D.triangulate_polygon(poly).is_empty():
 							bad += 1
 					# the raw outline, as it was drawn before
-					var light := NotebookFormat.LIGHT_DIR.rotated(-ang)
-					var base_off := NotebookFormat.SHADOW_BASE.rotated(-ang)
+					var light := NotebookPart.LIGHT_DIR.rotated(-ang)
+					var base_off := NotebookPart.SHADOW_BASE.rotated(-ang)
 					var upper := PackedVector2Array([o + side + base_off, fold + side + base_off])
 					var lower := PackedVector2Array([o - side + base_off, fold - side + base_off])
 					for i in range(1, 41):
@@ -259,7 +259,7 @@ func _check_keying() -> void:
 	img.fill_rect(Rect2i(8, 8, 16, 16), Color.BLACK)  # a stroke
 	img.fill_rect(Rect2i(40, 8, 16, 16), Color(0.55, 0.55, 0.55))  # hatching gray
 	var ink := Color(0.1, 0.16, 0.46)
-	var out := BookFormat.ink_texture(img, ink).get_image()
+	var out := BookPart.ink_texture(img, ink).get_image()
 	_ok(out.get_pixel(2, 2).a < 0.02, "paper survived keying (alpha %.2f)" % out.get_pixel(2, 2).a)
 	_ok(out.get_pixel(14, 14).a > 0.98, "a black stroke keyed away (alpha %.2f)" % out.get_pixel(14, 14).a)
 	var mid := out.get_pixel(48, 14).a
@@ -318,17 +318,19 @@ func _check_inks() -> void:
 		and NotebookLayout.ink_color("#335577") == Color.html("#335577")
 		and NotebookLayout.ink_color("nonsense") == NotebookLayout.INKS["black"],
 		"ink names, hex and the black fallback do not resolve")
-	var m := NotebookFormat.new()
+	# (the notebook as its definition makes it: its book, and the notebook part answering the book's questions)
+	var nb := Format.make("notebook")
+	var bk := nb.part(BookPart) as BookPart
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	subs.document = {"source": doc, "inks": {"Angel": "blue", "Ryan": "red"}}
-	m._subs = subs
-	m._ink = NotebookLayout.INKS["black"]
-	_ok(m._ink_for({"speaker": "Angel"}) == NotebookLayout.INKS["blue"]
-		and m._ink_for({"speaker": "Ryan"}) == NotebookLayout.INKS["red"]
-		and m._ink_for({"speaker": Manuscript.NARRATOR}) == NotebookLayout.INKS["black"],
+	bk._subs = subs
+	bk._ink = NotebookLayout.INKS["black"]
+	_ok(bk._ink_for({"speaker": "Angel"}) == NotebookLayout.INKS["blue"]
+		and bk._ink_for({"speaker": "Ryan"}) == NotebookLayout.INKS["red"]
+		and bk._ink_for({"speaker": Manuscript.NARRATOR}) == NotebookLayout.INKS["black"],
 		"a speaker is not written in the ink the document names for it")
 	subs.free()
-	m.free()
+	nb.free()
 
 
 ## Every hand writes on every rule: consecutive lines of one paragraph are one rule apart, in each hand.
@@ -396,7 +398,7 @@ func _check_photo_covers() -> void:
 ## A lifted photo does not flicker. Held: once up it stays up while "early" goes false, it drops only after the
 ## reading passes its last word, never within PEEL_HOLD of lifting, and it does not lift for a reading nowhere near it.
 func _check_peel_holds() -> void:
-	var L := NotebookFormat.peel_latch
+	var L := NotebookPart.peel_latch
 	var at: float = L.call(NAN, 10.0, 50, 60, 90, true)
 	_ok(not is_nan(at), "an early lift did not lift")
 	at = L.call(at, 10.5, 51, 60, 90, false)
@@ -412,11 +414,11 @@ func _check_peel_holds() -> void:
 ## the cover's inside, with no sheet), and the back is a different drawing from the front - the inner tongue and the
 ## end past the edge, not the whole clip.
 func _check_clip_sides() -> void:
-	_ok(NotebookFormat._sheet_partner(1) == 2 and NotebookFormat._sheet_partner(2) == 1
-		and NotebookFormat._sheet_partner(5) == 6 and NotebookFormat._sheet_partner(0) == -1,
+	_ok(NotebookPart._sheet_partner(1) == 2 and NotebookPart._sheet_partner(2) == 1
+		and NotebookPart._sheet_partner(5) == 6 and NotebookPart._sheet_partner(0) == -1,
 		"pages are not paired into sheets")
-	var front: Array = NotebookFormat._clip_path(false)
-	var back: Array = NotebookFormat._clip_path(true)
+	var front: Array = NotebookPart._clip_path(false)
+	var back: Array = NotebookPart._clip_path(true)
 	var fmax := 0.0
 	for pth in front:
 		for pt in pth:
@@ -443,8 +445,9 @@ func _check_hand_drift() -> void:
 		ys[snappedf((w["base"] as Vector2).y, 0.01)] = true
 		rules[int(round((w["base"] as Vector2).y / NotebookLayout.RULE))] = true
 	_ok(ys.size() == rules.size(), "words are offset one by one: %d baselines on %d lines" % [ys.size(), rules.size()])
-	var m := NotebookFormat.new()
-	m._seed = 1234
+	var nf := Format.make("notebook")
+	var m := nf.part(NotebookPart) as NotebookPart
+	(nf.part(BookPart) as BookPart)._seed = 1234
 	var worst := 0.0
 	var y := NotebookLayout.HEADER + NotebookLayout.RULE * 4.0
 	for x in range(200, 1000, 4):
@@ -465,4 +468,4 @@ func _check_hand_drift() -> void:
 			if up.x < -0.02:
 				lefts += 1
 	_ok(lefts == 0, "%d of 300 letters lean left - the hand should lean right or stand upright" % lefts)
-	m.free()
+	nf.free()

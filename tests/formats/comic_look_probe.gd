@@ -108,21 +108,22 @@ func _shoot() -> void:
 
 	var t := 0.0
 	for cut in _cuts:
-		var comic := format is ComicFormat
-		var was_spread: int = format._spread_i if comic else 0
+		var comic := format.part(ComicPart) != null
+		var was_spread: int = format.part(ComicPart)._spread_i if comic else 0
 		# Stand in for main._process, which a probe scene replaces: it promotes a finished window cut, else the probe
 		# waits forever on `.part` files.
 		Films.pump()
 		_cut(format)
 		if comic:
-			var turned: bool = format._spread_i != was_spread
+			var turned: bool = format.part(ComicPart)._spread_i != was_spread
 			# Which panel holds footage, on every line.
 			var film := ""
-			if format._film_at >= 0:
-				film = "[film p%d] " % (format._film_at + 1)
+			if format.part(ComicPart)._film_at >= 0:
+				film = "[film p%d] " % (format.part(ComicPart)._film_at + 1)
 			print("    cut %d -> spread %d, reading panel %d of %d, plan %s, live %s %s%s" % [
-				cut, format._spread_i, format._read + 1, format._spread.panels.size(),
-				format._plan, format._live, film,
+				cut, format.part(ComicPart)._spread_i, format.part(ComicPart)._read + 1,
+					format.part(ComicPart)._spread.panels.size(),
+				format.part(ComicPart)._plan, format.part(ComicPart)._live, film,
 				("(leaf turned) " + _page_line(format)) if turned else ""])
 
 		else:
@@ -143,7 +144,7 @@ func _shoot() -> void:
 				_live.view.commit(DT)
 			format.advance(Spectrum.current, DT, 1.0)
 			if comic:
-				var aim: Vector2 = format._camera._cam["aim"]
+				var aim: Vector2 = format.part(ComicPart)._camera._cam["aim"]
 				if i >= _settle - 30:
 					if i > _settle - 30:
 						travel += was_aim.distance_to(aim)
@@ -213,7 +214,7 @@ func _capture(stage: SubViewport, cut: int, travel := -1.0) -> void:
 		# How hard the panel's render target is magnified: a panel is rasterized into a SubViewport at a fixed size and
 		# drawn as a texture, so over 1 the shot puts it across more screen pixels than it has texels (1 is 1:1).
 		mag = _format.read_panel_magnification()
-		if _format._read == _format._film_at and fit > 1.02:
+		if _format.part(ComicPart)._read == _format.part(ComicPart)._film_at and fit > 1.02:
 			_cropped += 1
 	if _format_key == "comic":
 		print("      panels: %s" % _panel_line(_format))
@@ -227,9 +228,9 @@ func _capture(stage: SubViewport, cut: int, travel := -1.0) -> void:
 
 
 func _page_line(format: Format) -> String:
-	if not (format is ComicFormat):
+	if format.part(ComicPart) == null:
 		return "(no spread - %s draws the scene straight onto the stage)" % format.key
-	var sp: ComicSpread = format._spread
+	var sp: ComicSpread = format.part(ComicPart)._spread
 	if sp == null:
 		return "(no spread yet)"
 	var aspects := ""
@@ -244,17 +245,17 @@ func _page_line(format: Format) -> String:
 ## Every panel's state, per cut: `c` = a live GhostScene is parented in it, `L` = its viewport is running this
 ## frame, then the render target size. Black with no `c` was never cast; black at 64x64 is a slot shrunk and never
 ## regrown; black with a `c` at full size is a scene drawing black.
-func _panel_line(format: ComicFormat) -> String:
+func _panel_line(format: Object) -> String:
 	var out := ""
-	for i in format._spread.panels.size():
-		var vp: SubViewport = format._slots[format._pool * ComicFormat.POOL + i]
+	for i in format.part(ComicPart)._spread.panels.size():
+		var vp: SubViewport = format.part(ComicPart)._slots[format.part(ComicPart)._pool * ComicPart.POOL + i]
 		var cast_ok: bool = i < format._cast.size() and format._cast[i] != null \
 			and is_instance_valid(format._cast[i])
 		var warm: int = int(format._warm[i]) if i < format._warm.size() else 0
 		# `w` = the panel has rendered enough frames to have a picture worth freezing.
 		out += "%d[%s%s%s %d] " % [i + 1, "c" if cast_ok else "-",
-			"L" if format._live.has(i) else " ",
-			"w" if warm >= ComicFormat.WARM_FRAMES else "-", warm]
+			"L" if format.part(ComicPart)._live.has(i) else " ",
+			"w" if warm >= ComicPart.WARM_FRAMES else "-", warm]
 	return out
 
 

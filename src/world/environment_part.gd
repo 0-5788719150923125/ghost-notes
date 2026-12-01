@@ -51,7 +51,8 @@ const FIELDS := {
 		"blurb": "A role another stands for in the light's shares (`{\"block_a\": \"block\"}`)."},
 	"near_more": {"label": "More near", "type": "num", "default": 1.0,
 		"blurb": "How many more motes round the work than an element's own count."},
-	"exposure": {"label": "Exposure", "type": "num", "default": 1.0, "blurb": "The exposure the light's brightness multiplies."},
+	"exposure": {"label": "Exposure", "type": "num", "default": 1.0, "note": true, "range": [0.3, 2.0], "step": 0.05,
+		"blurb": "The exposure the light's brightness multiplies."},
 	"fog_density": {"label": "Haze", "type": "num", "default": 0.0,
 		"blurb": "Its own volumetric haze where no fog is chosen (0: none)."},
 	"fog_albedo": {"label": "Haze color", "type": "color", "default": null,
@@ -96,9 +97,20 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 	var now: float = _subs.now() if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") \
 		else maxf(format.feed.show_time(), 0.0)
 	var levels := levels_at(now)
-	if format.has_method("environment_levels"):
-		levels.merge(format.call("environment_levels", now), true)
+	if format.answerer("environment_levels") != null:
+		levels.merge(format.asked("environment_levels", [now]), true)
 	_rig.tick(now, levels)
+
+
+## A note set its exposure ([method Format.take_note]): the light brightened by it at once.
+func settings_changed() -> void:
+	if _rig == null:
+		return
+	_rig.exposure = float(setting("exposure"))
+	if not bool(setting("reads_document")) and _handed != null:
+		apply({"environment": _handed})
+	else:
+		_seen = -2
 
 
 ## The environment [param environment] dressed now, as a format that hands it in says (the desk's, as its document or a test sets
@@ -147,8 +159,8 @@ func _ensure_rig() -> bool:
 		_rig.fog_density = float(setting("fog_density"))
 		var albedo: Variant = setting("fog_albedo")
 		_rig.fog_albedo = Color(float(albedo[0]), float(albedo[1]), float(albedo[2])) if albedo is Array else null
-		if format.has_method("environment_tune"):
-			_rig.tune_own = Callable(format, "environment_tune")
+		if format.answerer("environment_tune") != null:
+			_rig.tune_own = Callable(format.answerer("environment_tune"), "environment_tune")
 	return true
 
 
@@ -193,6 +205,7 @@ func redress() -> void:
 func _inputs(doc: Dictionary = {}) -> Dictionary:
 	if format == null:
 		return {}
+	# (the format's own, then each part's beside it)
 	var out: Dictionary = format.call("environment_inputs", doc) if format.has_method("environment_inputs") else {}
 	for p in format.parts:
 		if p == self or not p.has_method("environment_inputs"):

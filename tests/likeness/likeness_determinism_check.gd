@@ -10,7 +10,7 @@ extends SceneTree
 ##
 ## The set is made, not found: a made still (noise, and a face on it), its rig (body skin and skeleton too) and masks, a
 ## library of made mouths and eyes, and made motion with a posture and their face's own ways of moving - written into a folder
-## of the test's own, drawn through the real format ([LikenessFormat]). Two moments apart are two pictures.
+## of the test's own, drawn through the real format ([LikenessPart]). Two moments apart are two pictures.
 ##
 ## Control: another seed - another performance - draws another picture at the same moment.
 
@@ -61,13 +61,13 @@ func _run() -> void:
 	var c := await _format(dir, 7, phones)
 	var other := await _draw(c, at)
 	_ok(other[0] != first[0], "another seed drew the same picture - the check cannot fail")
-	var drawn := (a["m"] as LikenessFormat)._plan.mouth(at).filter(func(e: Array) -> bool: return int(e[0]) >= 0)
+	var drawn := (a["m"] as LikenessPart)._plan.mouth(at).filter(func(e: Array) -> bool: return int(e[0]) >= 0)
 	_ok(not drawn.is_empty(), "no library mouth was drawn at a moment the voice speaks: %s" % first[1])
-	var pa := (a["m"] as LikenessFormat)._plan
+	var pa := (a["m"] as LikenessPart)._plan
 	_ok(pa.face(at).size() == 2 and pa.face(at) != pa.face(2.7), "their face's own motion was not read, or does not move: %s"
 		% str(pa.face(at)))
 	for med in [a, b, c]:
-		(med["m"] as LikenessFormat).release()
+		(med["m"] as LikenessPart).release()
 		(med["vp"] as SubViewport).queue_free()
 	await process_frame
 	Actors._remove_tree(dir)
@@ -84,8 +84,9 @@ func _format(dir: String, seed_in: int, phones: Array) -> Dictionary:
 	vp.transparent_bg = false
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(vp)
-	var m := LikenessFormat.new()
-	m.mount(vp)
+	var lf := Format.make("likeness")
+	lf.mount(vp)
+	var m := lf.part(LikenessPart) as LikenessPart
 	var err := m.load_set(dir, "s1", 0, seed_in)
 	_ok(err.is_empty(), "the made set did not load: %s" % err)
 	while m._library_task >= 0 and not WorkerThreadPool.is_task_completed(m._library_task):
@@ -98,7 +99,7 @@ func _format(dir: String, seed_in: int, phones: Array) -> Dictionary:
 
 ## Show time [param t] drawn: `[the picture's hash, the head, eyes and mouth there]`.
 func _draw(med: Dictionary, t: float) -> Array:
-	var m: LikenessFormat = med["m"]
+	var m: LikenessPart = med["m"]
 	m.draw_at(t)
 	for i in 3:
 		await process_frame

@@ -1,7 +1,8 @@
-extends BookFormat
-class_name NotebookFormat
+extends FormatPart
+class_name NotebookPart
 
-## NotebookFormat - the reading as a research notebook, written by hand, open on a desk.
+
+## NotebookPart - the reading as a research notebook, written by hand, open on a desk.
 ##
 ## Everything that makes the book work is the book's (the 3D spread, the turning leaf, the camera, the
 ## voice followed word by word); only what a notebook does differently is here: ruled paper with a red
@@ -11,6 +12,14 @@ class_name NotebookFormat
 ##
 ## A chapter drafted as a lab notebook or field journal (dated entries under headings, times in the
 ## margin, `<!-- sketch: ... -->` beside its note) reads as one here.
+
+## The book it is written in ([BookPart], found by its question, never its class): what it has laid out and built.
+var bk: Object:
+	get:
+		if _bk == null and format != null:
+			_bk = format.answerer("the_book")
+		return _bk
+var _bk: Object = null
 
 const RULE_COL := Color(0.50, 0.66, 0.86, 0.78)
 const MARGIN_COL := Color(0.86, 0.36, 0.40, 0.8)
@@ -52,10 +61,10 @@ var _plate: MeshInstance3D
 static var _marble: Texture2D
 
 
-func _make_layout() -> BookLayout:
+func book_make_layout() -> BookLayout:
 	var l := NotebookLayout.new()
 	l.hand = _hand
-	l.hand_seed = _seed
+	l.hand_seed = bk._seed
 	l.body_fs = int(NotebookLayout.HANDS[_hand]["size"])
 	return l
 
@@ -63,58 +72,57 @@ func _make_layout() -> BookLayout:
 ## Room past the page edge for what hangs off it: a clip's outer loop, and a photo folded back over its
 ## clip. The widest photo (0.56 of the page) folded at its pin reaches ~430 px past a side edge; a
 ## landscape photo less past the top. Nothing folds downward, so the bottom needs only the clips' room.
-func _page_pad() -> float:
+func book_page_pad() -> float:
 	return 480.0
 
 
-func _page_pad_top() -> float:
+func book_page_pad_top() -> float:
 	return 480.0
 
 
-func _page_pad_bottom() -> float:
+func book_page_pad_bottom() -> float:
 	return 64.0
 
 
-func _cover_font() -> Font:
+func book_cover_font() -> Font:
 	return NotebookLayout.hand_face(_hand, 0)
 
 
 func advance(features, delta: float, bookend: float) -> void:
 	_peel_dt = delta
 	_follow_hand()
-	super.advance(features, delta, bookend)
 
 
 ## The hand the author chose ([member Director.hand]), or this session's draw on "random". Checked every
 ## frame so a change in the panel re-typesets the open chapter at once.
 func _follow_hand() -> void:
-	var want := feed.hand if NotebookLayout.HANDS.has(feed.hand) else _drawn_hand
+	var want = bk.feed.hand if NotebookLayout.HANDS.has(bk.feed.hand) else _drawn_hand
 	if want.is_empty() or want == _hand:
 		return
 	_hand = want
-	_source = ""             # typeset again, in this hand
+	bk._source = ""             # typeset again, in this hand
 
 
-func _refresh_pages() -> void:
+func book_refresh_pages() -> void:
 	_tick_peel()
-	super._refresh_pages()
+	bk._refresh_pages_own()
 
 
 func _tick_peel() -> void:
-	if _layout == null:
+	if bk._layout == null:
 		return
-	var r := _reading()
+	var r = bk._reading()
 	var li := int(r["layout"]) if not r.is_empty() else -1
-	var now: float = _subs.now() if _subs != null and is_instance_valid(_subs) else 0.0
+	var now: float = bk._subs.now() if bk._subs != null and is_instance_valid(bk._subs) else 0.0
 	var step := _peel_dt / PEEL_TIME
 	# The photos are put back before the leaf turns (a lifted photo on a turning leaf would vanish with
 	# it): as the voice nears the next spread every photo on this one is sent down, whatever its hold,
 	# and [method _turn_ready] keeps the leaf still until they are flat.
-	var turning_soon := r.is_empty() == false and _next_spread_in(r, now) < SETTLE_BEFORE_TURN
-	for page in _needed_pages():
-		if page < 0 or page >= _layout.pages.size():
+	var turning_soon = r.is_empty() == false and _next_spread_in(r, now) < SETTLE_BEFORE_TURN
+	for page in bk._needed_pages():
+		if page < 0 or page >= bk._layout.pages.size():
 			continue
-		for im in (_layout.pages[page] as Dictionary)["images"]:
+		for im in (bk._layout.pages[page] as Dictionary)["images"]:
 			var cover: Array = (im as Dictionary).get("cover", [-1, -1])
 			if int(cover[0]) < 0:
 				continue
@@ -124,7 +132,7 @@ func _tick_peel() -> void:
 			var early := now >= t0 - PEEL_TIME - PEEL_EARLY if t0 >= 0.0 else li >= lo - PEEL_LEAD
 			var at: float = _raised.get(st, NAN)
 			at = peel_latch(at, now, li, lo, int(cover[1]), early)
-			if turning_soon and page / 2 == _spread:
+			if turning_soon and page / 2 == bk._spread:
 				at = NAN
 			if is_nan(at):
 				_raised.erase(st)
@@ -145,35 +153,27 @@ static func peel_latch(at: float, now: float, li: int, lo: int, hi: int, early: 
 	return NAN if gone and absf(now - at) >= PEEL_HOLD else at
 
 
-## Closer than the book's: a hand is smaller on the page than type, so the arc closes in to here instead
-## of BookFormat.LOCAL's 3.3.
-const LOCAL_DIST := 2.7
-
-func _local_dist() -> float:
-	return LOCAL_DIST
-
-
 ## How long before a turn the open spread's photos start settling: the turn's lead, the time a photo
 ## takes to come down, and a breath.
-const SETTLE_BEFORE_TURN := BookFormat.TURN_LEAD + PEEL_TIME + 0.4
+const SETTLE_BEFORE_TURN := BookKit.TURN_LEAD + PEEL_TIME + 0.4
 
 ## Seconds until the voice reaches the first word of the next spread, or INF if it is not known.
 func _next_spread_in(r: Dictionary, now: float) -> float:
-	var words: Array = _subs.words
-	for i in range(int(r["sub"]) + 1, mini(_map.size(), words.size())):
-		var m := int(_map[i])
-		if m >= 0 and _spread_of_word(m) > _spread:
+	var words: Array = bk._subs.words
+	for i in range(int(r["sub"]) + 1, mini(bk._map.size(), words.size())):
+		var m := int(bk._map[i])
+		if m >= 0 and bk._spread_of_word(m) > bk._spread:
 			return float((words[i] as Dictionary).get("t0", INF)) - now
 	return INF
 
 
-func _turn_ready() -> bool:
-	if _layout == null:
+func book_turn_ready() -> bool:
+	if bk._layout == null:
 		return true
-	for page in [_spread * 2, _spread * 2 + 1]:
-		if page < 0 or page >= _layout.pages.size():
+	for page in [bk._spread * 2, bk._spread * 2 + 1]:
+		if page < 0 or page >= bk._layout.pages.size():
 			continue
-		for im in (_layout.pages[page] as Dictionary)["images"]:
+		for im in (bk._layout.pages[page] as Dictionary)["images"]:
 			if float(_peel.get(int((im as Dictionary).get("stack", -1)), 0.0)) > 0.01:
 				return false
 	return true
@@ -182,24 +182,24 @@ func _turn_ready() -> bool:
 ## When layout word [param li] starts being spoken, from the take's own timings, or -1 while
 ## the voice has not reached it in what has arrived so far.
 func _spoken_at(li: int) -> float:
-	if _layout == null:
+	if bk._layout == null:
 		return -1.0
-	if float(_lay_t0.get(li, -1.0)) >= 0.0:
-		return float(_lay_t0[li])
+	if float(bk._lay_t0.get(li, -1.0)) >= 0.0:
+		return float(bk._lay_t0[li])
 	return -1.0
 
 
-func _reset_reading() -> void:
-	super._reset_reading()
+func book_reset_reading() -> void:
+	bk._reset_reading_own()
 	_raised = {}
 	_peel = {}
 
 
-func _page_state(page: int) -> String:
-	if _layout == null or page < 0 or page >= _layout.pages.size():
+func book_page_state(page: int) -> String:
+	if bk._layout == null or page < 0 or page >= bk._layout.pages.size():
 		return ""
 	var out := ""
-	for im in (_layout.pages[page] as Dictionary)["images"]:
+	for im in (bk._layout.pages[page] as Dictionary)["images"]:
 		var st := int((im as Dictionary).get("stack", -1))
 		if st >= 0:
 			out += "%d:%.2f," % [st, snappedf(float(_peel.get(st, 0.0)), 0.02)]
@@ -207,10 +207,9 @@ func _page_state(page: int) -> String:
 
 
 func mount(st: SubViewport) -> void:
-	super.mount(st)
 	# The spine tape: the black cloth strip a composition book is bound with, on both halves.
 	var tm := BoxMesh.new()
-	tm.size = Vector3(0.16, 0.0316, PAGE_H + 0.102)
+	tm.size = Vector3(0.16, 0.0316, BookKit.PAGE_H + 0.102)
 	var tmat := StandardMaterial3D.new()
 	tmat.albedo_color = Color(0.05, 0.05, 0.055)
 	tmat.roughness = 0.8
@@ -220,11 +219,11 @@ func mount(st: SubViewport) -> void:
 		tape.material_override = tmat
 		tape.position = Vector3(0.08 * side, -0.058, 0.0)
 		if side > 0.0:
-			_root3.add_child(tape)
+			bk._root3.add_child(tape)
 		else:
-			_pivot.add_child(tape)
+			bk._pivot.add_child(tape)
 	# The label: a paper plate on the front cover's underside (which faces up once folded; see
-	# BookFormat's cover label), with the name and the author written on it.
+	# BookPart's cover label), with the name and the author written on it.
 	_plate = MeshInstance3D.new()
 	var pm := PlaneMesh.new()
 	pm.size = Vector2(0.62, 0.34)
@@ -234,42 +233,41 @@ func mount(st: SubViewport) -> void:
 	pmat.roughness = 0.9
 	_plate.material_override = pmat
 	_plate.transform = Transform3D(Basis(Vector3.RIGHT, PI), Vector3(-0.53, -0.0738, -0.2))
-	_pivot.add_child(_plate)
-	_cover_label.position = Vector3(-0.53, -0.0745, -0.25)
-	_cover_label.font_size = 64
-	_cover_author.position = Vector3(-0.53, -0.0745, -0.1)
-	_cover_author.font_size = 40
+	bk._pivot.add_child(_plate)
+	bk._cover_label.position = Vector3(-0.53, -0.0745, -0.25)
+	bk._cover_label.font_size = 64
+	bk._cover_author.position = Vector3(-0.53, -0.0745, -0.1)
+	bk._cover_author.font_size = 40
 
 
 func begin_session() -> void:
-	super.begin_session()
 	var r := RandomNumberGenerator.new()
-	r.seed = _seed ^ 0x40E7
+	r.seed = bk._seed ^ 0x40E7
 	var keys := NotebookLayout.HANDS.keys()
 	keys.sort()
 	_drawn_hand = String(keys[r.randi() % keys.size()])
 	_follow_hand()
 	# Paper is white with the faintest warmth. The pen is black unless a voice names its own ink (see
 	# [method _ink_for]): a color per speaker tells voices apart without labels.
-	_paper = Color.from_hsv(r.randf_range(0.10, 0.14), r.randf_range(0.02, 0.06),
+	bk._paper = Color.from_hsv(r.randf_range(0.10, 0.14), r.randf_range(0.02, 0.06),
 		r.randf_range(0.955, 0.985))
-	_ink = NotebookLayout.INKS["black"]
-	var cm := _cover.material_override as StandardMaterial3D
+	bk._ink = NotebookLayout.INKS["black"]
+	var cm := bk._cover.material_override as StandardMaterial3D
 	cm.albedo_color = Color.WHITE
 	cm.albedo_texture = _marble_texture()
 	cm.uv1_scale = Vector3(1.3, 1.3, 1.0)
 	cm.roughness = 0.7
-	for st in [_stack_l, _stack_r]:
+	for st in [bk._stack_l, bk._stack_r]:
 		((st as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(0.95, 0.95, 0.93)
 	var hf := NotebookLayout.hand_face(_hand, 0)
-	_cover_label.font = hf
-	_cover_author.font = hf
-	_cover_label.modulate = _ink
-	_cover_author.modulate = Color(_ink, 0.9)
+	bk._cover_label.font = hf
+	bk._cover_author.font = hf
+	bk._cover_label.modulate = bk._ink
+	bk._cover_author.modulate = Color(bk._ink, 0.9)
 
 
 ## The composition book's black-and-white marble: warped noise cut hard into black ground and pale
-## blotches. Built once, synchronously, for the reason [method BookFormat._grime] gives.
+## blotches. Built once, synchronously, for the reason [method BookPart._grime] gives.
 static func _marble_texture() -> Texture2D:
 	if _marble != null:
 		return _marble
@@ -309,16 +307,16 @@ static func _label_texture() -> Texture2D:
 
 
 ## The name is written to fit the label, however long it is.
-func _set_cover(title: String, author: String) -> void:
-	super._set_cover(title, author)
+func book_set_cover(title: String, author: String) -> void:
+	bk._set_cover_own(title, author)
 	var f := NotebookLayout.hand_face(_hand, 0)
-	var w := f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * _cover_label.pixel_size
-	_cover_label.font_size = int(clampf(64.0 * 0.54 / maxf(w, 0.001), 24.0, 64.0))
+	var w = f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * bk._cover_label.pixel_size
+	bk._cover_label.font_size = int(clampf(64.0 * 0.54 / maxf(w, 0.001), 24.0, 64.0))
 
 
 # --- the page -------------------------------------------------------------------
 
-func _draw_paper(ci: CanvasItem, pg: Dictionary) -> void:
+func book_draw_paper(ci: CanvasItem, pg: Dictionary) -> void:
 	var size := BookLayout.PAGE
 	var y := NotebookLayout.HEADER
 	var last: float = NotebookLayout.HEADER + NotebookLayout.RULE * floor((size.y - 80.0 - NotebookLayout.HEADER)
@@ -330,36 +328,36 @@ func _draw_paper(ci: CanvasItem, pg: Dictionary) -> void:
 		y += NotebookLayout.RULE
 	ci.draw_line(Vector2(NotebookLayout.MARGIN_X, 0.0), Vector2(NotebookLayout.MARGIN_X, size.y),
 		MARGIN_COL, 2.2, true)
-	super._draw_paper(ci, pg)
+	bk._draw_paper_own(ci, pg)
 
 
 ## Each voice writes in its own ink, from `ink:` on the voice in the frontmatter, carried beside the text
 ## as the document's `inks` ({speaker: ink}); a voice naming none writes in black.
-func _ink_for(w: Dictionary) -> Color:
+func book_ink_for(w: Dictionary) -> Color:
 	var who := String(w.get("speaker", ""))
-	if _subs == null or not is_instance_valid(_subs) or who.is_empty():
-		return _ink
-	var inks: Variant = (_subs.document as Dictionary).get("inks", {})
+	if bk._subs == null or not is_instance_valid(bk._subs) or who.is_empty():
+		return bk._ink
+	var inks: Variant = (bk._subs.document as Dictionary).get("inks", {})
 	if not (inks is Dictionary) or not (inks as Dictionary).has(who):
-		return _ink
+		return bk._ink
 	var v := String((inks as Dictionary)[who])
-	return _ink if v.strip_edges().is_empty() else NotebookLayout.ink_color(v)
+	return bk._ink if v.strip_edges().is_empty() else NotebookLayout.ink_color(v)
 
 
 ## A hand has no italic: an emphasized word is underlined, and the line runs on under the next
 ## word when that one is emphasized too, so a phrase gets one stroke rather than a dashed one.
-func _decorate_word(ci: CanvasItem, i: int, w: Dictionary, ink_col: Color) -> void:
+func book_decorate_word(ci: CanvasItem, i: int, w: Dictionary, ink_col: Color) -> void:
 	if not _underlined(w):
 		return
 	var rect: Rect2 = w["rect"]
 	var base: Vector2 = w["base"]
 	var width := rect.size.x
-	if i + 1 < _layout.words.size():
-		var nx: Dictionary = _layout.words[i + 1]
+	if i + 1 < bk._layout.words.size():
+		var nx: Dictionary = bk._layout.words[i + 1]
 		if _underlined(nx) and int(nx["page"]) == int(w["page"]) \
 				and absf((nx["base"] as Vector2).y - base.y) < 6.0:
 			width = (nx["base"] as Vector2).x - base.x
-	_underline(ci, Vector2(base.x, base.y + 6.0), width, ink_col, i)
+	bk._underline(ci, Vector2(base.x, base.y + 6.0), width, ink_col, i)
 
 
 ## Emphasis, or a heading marked for it.
@@ -368,12 +366,12 @@ static func _underlined(w: Dictionary) -> bool:
 
 
 ## A pen line: not quite straight, and riding the same drift as the writing above it.
-func _underline(ci: CanvasItem, at: Vector2, width: float, col: Color, salt: int) -> void:
+func book_underline(ci: CanvasItem, at: Vector2, width: float, col: Color, salt: int) -> void:
 	var pts := PackedVector2Array()
 	for k in 7:
 		var f := float(k) / 6.0
 		var x := at.x + width * f
-		var jy := (float(hash([_seed, salt, k]) & 0xFF) / 255.0 - 0.5) * 1.2
+		var jy := (float(hash([bk._seed, salt, k]) & 0xFF) / 255.0 - 0.5) * 1.2
 		pts.append(Vector2(x, at.y + _drift(_draw_page, x, at.y) + jy + f * 0.8))
 	ci.draw_polyline(pts, col, 2.0, true)
 
@@ -399,17 +397,17 @@ const TREMOR := 0.45               # px
 var _draw_page := -1
 
 
-func draw_page(ci: CanvasItem, page: int, hl: Dictionary) -> void:
+func book_draw_page(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 	_draw_page = page
-	super.draw_page(ci, page, hl)
+	bk.draw_page_own(ci, page, hl)
 
 
 ## Smooth 1D value noise in 0..1 at [param t], lattice seeded by [param salt].
 func _vnoise(t: float, salt: int) -> float:
 	var i := floori(t)
 	var f := t - float(i)
-	var a := float(hash([_seed, salt, i]) & 0xFFFF) / 65535.0
-	var b := float(hash([_seed, salt, i + 1]) & 0xFFFF) / 65535.0
+	var a := float(hash([bk._seed, salt, i]) & 0xFFFF) / 65535.0
+	var b := float(hash([bk._seed, salt, i + 1]) & 0xFFFF) / 65535.0
 	return lerpf(a, b, f * f * (3.0 - 2.0 * f))
 
 
@@ -427,8 +425,8 @@ func _drift(page: int, x: float, y: float) -> float:
 var _xf_cache := {}
 var _xf_key := ""
 
-func _glyph_xform(i: int, k: int, at: Vector2, page: int) -> Transform2D:
-	var ck := "%d|%d" % [_layout.get_instance_id(), _seed]
+func book_glyph_xform(i: int, k: int, at: Vector2, page: int) -> Transform2D:
+	var ck := "%d|%d" % [bk._layout.get_instance_id(), bk._seed]
 	if ck != _xf_key:
 		_xf_cache = {}
 		_xf_key = ck
@@ -441,7 +439,7 @@ func _glyph_xform(i: int, k: int, at: Vector2, page: int) -> Transform2D:
 
 
 func _glyph_xform_uncached(i: int, k: int, at: Vector2, page: int) -> Transform2D:
-	var h := hash([_seed, i, k])
+	var h := hash([bk._seed, i, k])
 	var u1 := float(h & 0xFF) / 255.0 - 0.5
 	var u2 := float((h >> 8) & 0xFF) / 255.0 - 0.5
 	var u3 := float((h >> 16) & 0xFF) / 255.0 - 0.5
@@ -451,9 +449,9 @@ func _glyph_xform_uncached(i: int, k: int, at: Vector2, page: int) -> Transform2
 		at + Vector2(0.0, _drift(page, at.x, at.y) + TREMOR * u3 * 2.0))
 
 
-func _draw_image(ci: CanvasItem, im: Dictionary) -> void:
+func book_draw_image(ci: CanvasItem, im: Dictionary) -> void:
 	if not bool(im.get("photo", false)):
-		super._draw_image(ci, im)
+		bk._draw_image_own(ci, im)
 		return
 	var peel := smoothstep(0.0, 1.0, float(_peel.get(int(im.get("stack", -1)), 0.0)))
 	if peel > 0.01:
@@ -472,13 +470,13 @@ func _draw_image(ci: CanvasItem, im: Dictionary) -> void:
 	ci.draw_rect(Rect2(-hs, rect.size), PHOTO_PAPER)
 	var b := NotebookLayout.PHOTO_BORDER
 	var inner := Rect2(-hs + Vector2(b, b), rect.size - Vector2(b, b) * 2.0)
-	var tex := _texture_for(String(im["key"]))
+	var tex = bk._texture_for(String(im["key"]))
 	if tex == null:
 		# Not yet taken: a blank print with what it will be written on it.
 		ci.draw_rect(inner, Color(0.80, 0.80, 0.79))
-		ci.draw_multiline_string(_layout.face(0), inner.position + Vector2(18.0, 40.0),
+		ci.draw_multiline_string(bk._layout.face(0), inner.position + Vector2(18.0, 40.0),
 			String(im["prompt"]), HORIZONTAL_ALIGNMENT_LEFT, inner.size.x - 36.0, 24,
-			maxi(1, int((inner.size.y - 40.0) / 30.0)), Color(_ink, 0.6))
+			maxi(1, int((inner.size.y - 40.0) / 30.0)), Color(bk._ink, 0.6))
 	else:
 		var ts := Vector2(tex.get_size())
 		var want := inner.size.x / inner.size.y
@@ -627,8 +625,8 @@ func _draw_curled(ci: CanvasItem, im: Dictionary, peel: float) -> void:
 ## has a different pin). [constant PIN] where there is no clip to measure.
 func _pin_of(im: Dictionary, c: Vector2, ang: float, a: Vector2, o: Vector2, length: float) -> float:
 	var clip: Dictionary = im.get("clip", {})
-	if clip.is_empty() and _layout != null and _draw_page >= 0 and _draw_page < _layout.pages.size():
-		for other in (_layout.pages[_draw_page] as Dictionary)["images"]:
+	if clip.is_empty() and bk._layout != null and _draw_page >= 0 and _draw_page < bk._layout.pages.size():
+		for other in (bk._layout.pages[_draw_page] as Dictionary)["images"]:
 			if int((other as Dictionary).get("stack", -2)) == int(im.get("stack", -1)) \
 					and not ((other as Dictionary).get("clip", {}) as Dictionary).is_empty():
 				clip = other["clip"]
@@ -662,7 +660,7 @@ func _print_quad(ci: CanvasItem, tex: Texture2D, p0: Vector2, p1: Vector2, side:
 func _print_for(im: Dictionary) -> Texture2D:
 	var rect: Rect2 = im["rect"]
 	var key := String(im["key"])
-	var src_tex := _texture_for(key)
+	var src_tex = bk._texture_for(key)
 	var ck := "%s|%d|%d|%s" % [key, int(rect.size.x), int(rect.size.y), src_tex != null]
 	if _prints_rev == Illustrations.revision and _prints.has(ck):
 		return _prints[ck]
@@ -676,7 +674,7 @@ func _print_for(im: Dictionary) -> Texture2D:
 	if src_tex == null:
 		img.fill_rect(Rect2i(b, b, iw, ih), Color(0.80, 0.80, 0.79))
 	else:
-		var pic := src_tex.get_image().duplicate()
+		var pic = src_tex.get_image().duplicate()
 		pic.clear_mipmaps()
 		pic.convert(Image.FORMAT_RGBA8)
 		var ts := Vector2(pic.get_size())
@@ -702,18 +700,18 @@ func _print_for(im: Dictionary) -> Texture2D:
 ## on the other side of this sheet: a clip grips the sheet's edge, so the page behind a clipped photo
 ## shows it too, mirrored and only what shows from behind (see [method _clip_path]); that is how a
 ## right-hand page shows the clips of the pages still to come.
-func _draw_overlay(ci: CanvasItem, pg: Dictionary) -> void:
+func book_draw_overlay(ci: CanvasItem, pg: Dictionary) -> void:
 	for im in pg["images"]:
 		var clip: Dictionary = (im as Dictionary).get("clip", {})
 		# past upright the photo lies over its clip, which _draw_curled has already put under it
 		var peel := smoothstep(0.0, 1.0, float(_peel.get(int((im as Dictionary).get("stack", -1)), 0.0)))
 		if not clip.is_empty() and peel <= 0.5:
 			_draw_clip(ci, clip["pos"], float(clip["angle"]))
-	var p := _layout.pages.find(pg)
+	var p = bk._layout.pages.find(pg)
 	var other := _sheet_partner(p)
-	if other < 0 or other >= _layout.pages.size():
+	if other < 0 or other >= bk._layout.pages.size():
 		return
-	for im in (_layout.pages[other] as Dictionary)["images"]:
+	for im in (bk._layout.pages[other] as Dictionary)["images"]:
 		var clip: Dictionary = (im as Dictionary).get("clip", {})
 		if not clip.is_empty():
 			_draw_clip(ci, clip["pos"], float(clip["angle"]), true, true)
@@ -825,9 +823,9 @@ var _stack_layout: BookLayout = null
 var _clip_tex := {}               # back (bool) -> ViewportTexture
 
 
-func _place_leaves() -> void:
-	super._place_leaves()
-	if _layout != _stack_layout:
+func book_place_leaves() -> void:
+	bk._place_leaves_own()
+	if bk._layout != _stack_layout:
 		_build_stack_clips()
 	_place_stack_clips()
 
@@ -854,9 +852,9 @@ func _build_stack_clips() -> void:
 	for c in _stack_clips:
 		(c["node"] as Node).queue_free()
 	_stack_clips = []
-	_stack_layout = _layout
-	for p in _layout.pages.size():
-		for im in (_layout.pages[p] as Dictionary)["images"]:
+	_stack_layout = bk._layout
+	for p in bk._layout.pages.size():
+		for im in (bk._layout.pages[p] as Dictionary)["images"]:
 			var clip: Dictionary = (im as Dictionary).get("clip", {})
 			if clip.is_empty() or p < 1:
 				continue
@@ -865,26 +863,26 @@ func _build_stack_clips() -> void:
 			q.size = Vector2.ONE
 			m.mesh = q
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			_root3.add_child(m)
+			bk._root3.add_child(m)
 			_stack_clips.append({"node": m, "page": p, "clip": clip})
 
 
 func _place_stack_clips() -> void:
-	var d := _stack_depth
-	var turning := _turn_t >= 0.0
+	var d = bk._stack_depth
+	var turning = bk._turn_t >= 0.0
 	for c in _stack_clips:
 		var m: MeshInstance3D = c["node"]
 		var p := int(c["page"])
 		var sheet := (p - 1) / 2            # pages 2k+1 and 2k+2 are sheet k
 		# the sheets in view are drawn by their leaves: the left's (spread-1), the right's (spread),
 		# and while a leaf turns, the one it uncovers
-		var shown := [_spread - 1, _spread]
+		var shown := [bk._spread - 1, bk._spread]
 		if turning:
-			shown.append(_turn_to)
+			shown.append(bk._turn_to)
 		m.visible = not shown.has(sheet)
 		if not m.visible:
 			continue
-		var left := sheet < _spread
+		var left = sheet < bk._spread
 		var up_page := sheet * 2 + 2 if left else sheet * 2 + 1   # the face that is up
 		var back := up_page != p
 		var clip: Dictionary = c["clip"]
@@ -900,12 +898,12 @@ func _place_stack_clips() -> void:
 		# page px -> world: one page width is 1 world unit, x from the spine outward
 		var k := 1.0 / BookLayout.PAGE.x
 		var wx := -(1.0 - center.x * k) if left else center.x * k
-		var wz := (center.y / BookLayout.PAGE.y - 0.5) * PAGE_H
-		var n := maxi(1, _spread - 1) if left else maxi(1, _layout.spreads() - _spread - 1)
-		var depth := (float(_spread - 1 - sheet) if left else float(sheet - _spread)) / float(n)
-		var top := d.x if left else d.z
-		var thick := d.y if left else d.w
-		var wy := top - clampf(depth, 0.0, 1.0) * (thick - 0.002) - 0.001
+		var wz := (center.y / BookLayout.PAGE.y - 0.5) * BookKit.PAGE_H
+		var n := maxi(1, bk._spread - 1) if left else maxi(1, bk._layout.spreads() - bk._spread - 1)
+		var depth := (float(bk._spread - 1 - sheet) if left else float(sheet - bk._spread)) / float(n)
+		var top = d.x if left else d.z
+		var thick = d.y if left else d.w
+		var wy = top - clampf(depth, 0.0, 1.0) * (thick - 0.002) - 0.001
 		var w := 72.0 / 2.0 * k
 		var h := 320.0 / 2.0 * k
 		# the quad faces +Z; lay it face up, its x along the clip's x and its v down its length
@@ -924,7 +922,7 @@ func _place_stack_clips() -> void:
 			m.material_override = mat
 			m.set_meta("back", back)
 		# a read sheet lies in the left half, which folds with the front cover
-		var parent: Node = _pivot if left else _root3
+		var parent: Node = bk._pivot if left else bk._root3
 		if m.get_parent() != parent:
 			m.reparent(parent, false)
 
@@ -939,7 +937,7 @@ class ClipCanvas:
 		var xf := Transform2D(0.0, Vector2(2, 2), 0.0, Vector2(36, 8))
 		for path in format._clip_path(back):
 			draw_set_transform_matrix(xf)
-			draw_polyline(path, NotebookFormat.STEEL, 3.4, true)
+			draw_polyline(path, NotebookPart.STEEL, 3.4, true)
 			draw_set_transform_matrix(Transform2D(0.0, Vector2(-0.7, -0.7)) * xf)
 			draw_polyline(path, Color(0.93, 0.94, 0.96), 1.1, true)
 
@@ -950,5 +948,5 @@ static func _clip_arc(pts: PackedVector2Array, c: Vector2, r: float, from: float
 		pts.append(c + Vector2(cos(t), sin(t)) * r)
 
 
-func debug_line() -> String:
-	return super.debug_line() + " peel %s" % [_peel]
+func book_debug_more() -> String:
+	return " peel %s" % [_peel]

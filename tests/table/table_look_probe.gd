@@ -179,11 +179,11 @@ func _run() -> void:
 	add_child(subs)
 	format.bind_captions(subs)
 	if _glow >= 0.0:
-		(format as TableFormat)._env.glow_hdr_threshold = _glow
+		(format.part_by("table") as TablePart)._env.glow_hdr_threshold = _glow
 	for key in _env:
-		(format as TableFormat)._env.set(key, _env[key])
+		(format.part_by("table") as TablePart)._env.set(key, _env[key])
 	if _foil >= 0.0:
-		(format as TableFormat)._plan.foil = _foil
+		(format.part_by("table") as TablePart)._plan.foil = _foil
 	var end := float((subs.words.back() as Dictionary)["t1"]) + 4.0
 	print("table_look_probe: %d synthetic words, %.0fs, %d actions" % [subs.words.size(), end,
 		(parse["actions"] as Array).size()])
@@ -207,7 +207,7 @@ func _run() -> void:
 		Spectrum.current.time = t
 		subs._process(DT)
 		format.advance(Spectrum.current, DT, 1.0)
-		var tmed := format as TableFormat
+		var tmed := format.part_by("table") as TablePart
 		var dur := float(TableShuffle.RUNS["wash"]["dur"][1])
 		tmed._shuffles.moves = [{"kind": "wash", "t0": 0.15, "dur": dur, "pause": 1000.0, "seed": _wash,
 			"plan": tmed._shuffles._wash_plan(_wash, dur)}]
@@ -232,19 +232,19 @@ func _run() -> void:
 			Spectrum.current.time = t
 			subs._process(DT)
 			if not _fill:
-				(format as TableFormat)._light_part._card_lights = []
+				(format.part_by("table") as TablePart)._light_part._card_lights = []
 			format.advance(Spectrum.current, DT, 1.0)
 			if not _ink.is_empty():
-				(format as TableFormat)._title.ink = Color.html(_ink)
-			for f in (format as TableFormat)._lights:
+				(format.part_by("table") as TablePart)._title.ink = Color.html(_ink)
+			for f in (format.part_by("table") as TablePart)._lights:
 				for key in _candle:
 					((f as Dictionary)["light"] as OmniLight3D).set(key, _candle[key])
 			for k in _dark:
-				if int(k) >= 0 and int(k) < (format as TableFormat)._lights.size():
-					(((format as TableFormat)._lights[int(k)] as Dictionary)["light"] as OmniLight3D).light_energy = 0.0
+				if int(k) >= 0 and int(k) < (format.part_by("table") as TablePart)._lights.size():
+					(((format.part_by("table") as TablePart)._lights[int(k)] as Dictionary)["light"] as OmniLight3D).light_energy = 0.0
 				elif int(k) == -1:
-					(format as TableFormat)._lamp.light_energy = 0.0
-			var rig = (format as TableFormat)._light_part._rig
+					(format.part_by("table") as TablePart)._lamp.light_energy = 0.0
+			var rig = (format.part_by("table") as TablePart)._light_part._rig
 			for sn in (rig.suns if rig != null else []):
 				for key in _sun:
 					(sn as Light3D).set(key, _sun[key])
@@ -263,7 +263,7 @@ func _run() -> void:
 			await get_tree().process_frame
 		var img := stage.get_texture().get_image()
 		if want == _times[0] and _things:
-			var tm := format as TableFormat
+			var tm := format.part_by("table") as TablePart
 			for th in tm._things_part.on_table:
 				var n3: Node3D = (th as Dictionary)["node"]
 				print("table_look_probe: thing %-44s group %-6s at (%.3f, %.3f) x%.2f, %d lit"
@@ -288,9 +288,9 @@ func _run() -> void:
 							ll.global_position.z,
 						ll.light_energy, " (moved out of the shot)" if bool(lm.get("moved", false)) else ""])
 		if want == _times[0] and _looks:
-			_print_looks(format as TableFormat)
+			_print_looks(format.part_by("table") as TablePart)
 		if want == _times[0] and _events:
-			var table := format as TableFormat
+			var table := format.part_by("table") as TablePart
 			print("table_look_probe: schedule ", table._sched)
 			print("table_look_probe: events ", table._times()["events"])
 			if "_slots" in table:
@@ -300,13 +300,13 @@ func _run() -> void:
 					% [String((table._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]), float(r["t0"]),
 					float(r["t1"])])
 		if want == _times[0]:
-			var tmed := format as TableFormat
+			var tmed := format.part_by("table") as TablePart
 			var cur := stage.get_camera_3d()
 			print("table_look_probe: camera is the table's: %s; env glow %s threshold %.2f; foil %.2f" % [
 				str(cur == tmed._cam), str(tmed._cam.environment.glow_enabled if tmed._cam.environment else false),
 				tmed._env.glow_hdr_threshold, tmed._plan.foil])
-		for ci in (format as TableFormat)._cards.size():
-			var cm: MeshInstance3D = (format as TableFormat)._cards[ci]
+		for ci in (format.part_by("table") as TablePart)._cards.size():
+			var cm: MeshInstance3D = (format.part_by("table") as TablePart)._cards[ci]
 			if cm.visible and float(cm.get_meta("fill", 0.0)) > 0.0:
 				print("table_look_probe: t=%.1f card %d near the lens, fill %.3f" % [want, ci, float(cm.get_meta("fill", 0.0))])
 		var path := "%s_t%05.1f.png" % [_out, float(want)]
@@ -329,7 +329,7 @@ func _run() -> void:
 			Spectrum.current.time = t
 			subs._process(DT)
 			format.advance(Spectrum.current, DT, 1.0)
-			for f in (format as TableFormat)._lights:
+			for f in (format.part_by("table") as TablePart)._lights:
 				for key in _candle:
 					((f as Dictionary)["light"] as OmniLight3D).set(key, _candle[key])
 			await get_tree().process_frame
@@ -391,7 +391,7 @@ func _spread(img: Image) -> float:
 
 ## Each held card's looks at its back, as the table will pose them: from when the card is fully up
 ## until it is laid, every stretch it is turned, and whether it went round (a pirouette).
-func _print_looks(tm: TableFormat) -> void:
+func _print_looks(tm: TablePart) -> void:
 	var tt := tm._times()
 	var draws: Array = tt["draw"]
 	var lays: Array = tt["lay"]
@@ -400,7 +400,7 @@ func _print_looks(tm: TableFormat) -> void:
 		if float(d[0]) == INF:
 			continue
 		var s := maxf(float(d[1]), 0.05)
-		var up_at := float(d[0]) + (float(d[3]) + (TableFormat.JUMP_RISE if String(d[2]) == "jumper" else TableFormat.RISE_END)) \
+		var up_at := float(d[0]) + (float(d[3]) + (TablePart.JUMP_RISE if String(d[2]) == "jumper" else TablePart.RISE_END)) \
 			* s
 		var until := float((lays[k] as Array)[0])
 		var from := -1.0

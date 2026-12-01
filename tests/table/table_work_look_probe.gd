@@ -74,7 +74,7 @@ func _run() -> void:
 		"table": {"show": "table-work-look", "seed": 4, "dir": DIR, "plan": plan, "cards": cards}}
 	add_child(subs)
 	format.bind_captions(subs)
-	var tm := format as TableFormat
+	var tm := format.part_by("table") as TablePart
 	var t := 0.0
 	Spectrum.virtual_clock = 0.0
 	Spectrum.current.time = t

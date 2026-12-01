@@ -40,8 +40,8 @@ func _run() -> void:
 
 
 ## A format with no stage, as far as [TableWork] reads one: its root, its still air, its plan.
-static func _format() -> TableFormat:
-	var m := TableFormat.new()
+static func _format() -> TablePart:
+	var m := TablePart.made()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
@@ -50,7 +50,7 @@ static func _format() -> TableFormat:
 
 
 ## [param spec] built and stood on [param m] at [param at] (meters, the table's space): `{node, built, thing}`.
-static func _stand(m: TableFormat, spec: Dictionary, name: String, at: Vector3, seed := 5) -> Dictionary:
+static func _stand(m: TablePart, spec: Dictionary, name: String, at: Vector3, seed := 5) -> Dictionary:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:
@@ -365,7 +365,7 @@ func _clock_law() -> bool:
 
 ## A mortar off to the left, its pestle its own part (as the first real set dresser built one): [param laid] -
 ## after the grinding the pestle is laid down on the table beside it, rather than left in the bowl.
-func _bench(laid: bool) -> TableFormat:
+func _bench(laid: bool) -> TablePart:
 	var m := _format()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -698,7 +698,7 @@ static func _slow_words(parse: Dictionary) -> Array:
 
 
 ## The bench [method _live_words] works: a mortar with its pestle lying apart in a corner of it, and a jar.
-func _reading_bench() -> TableFormat:
+func _reading_bench() -> TablePart:
 	var m := _format()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
@@ -769,7 +769,7 @@ func _live_words() -> bool:
 		var next := 0
 		if mode == "known":
 			f.extend(words)
-			m._work.schedule(f.place(parse["actions"], 1.0, TableFormat.LEAD, TableFormat.TAIL), parse, f.said0, f.said1, est,
+			m._work.schedule(f.place(parse["actions"], 1.0, TablePart.LEAD, TablePart.TAIL), parse, f.said0, f.said1, est,
 				0.0)
 		var last := {}
 		var most := 0.0
@@ -796,7 +796,7 @@ func _live_words() -> bool:
 						if s0[i] == ReadingFollower.NO_TIME:
 							s0[i] = est[i]
 							s1[i] = est[i] + 0.4
-				m._work.schedule(f.place(parse["actions"], 1.0, TableFormat.LEAD, TableFormat.TAIL), parse, s0, s1, est, t)
+				m._work.schedule(f.place(parse["actions"], 1.0, TablePart.LEAD, TablePart.TAIL), parse, s0, s1, est, t)
 			m._work.tick(t)
 			var nodes: Array = (m._work.things as Array).map(func(th: Dictionary) -> Node3D: return th["node"])
 			nodes.append_array((m._work.works as Array).map(func(wk: Dictionary) -> Node3D: return wk["node"]))

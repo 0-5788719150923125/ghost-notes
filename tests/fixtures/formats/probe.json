@@ -2,6 +2,6 @@
 	{"part": "counting", "settings": {"tone": "high", "nope": 1}},
 	{"part": "hosting"},
 	{"part": "missing"},
-	{"part": "book"},
+	{"part": "unparted"},
 	{"part": "res://tests/fixtures/formats/counting_part.gd"}
 ]}

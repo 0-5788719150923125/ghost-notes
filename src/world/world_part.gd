@@ -5,8 +5,8 @@ class_name WorldPart
 ## definition: the node its world is built under ([member Format.world_root]), the environment it is seen through ([member
 ## Format.world_env]: its background, the room's ambient light, the tonemapper at its exposure, the Graphics menu's quality) and
 ## the eye that sees it ([member Format.world_camera]: its lens and how near and far it sees, standing at `eye` looking at `look`
-## until a part or the format moves it) - and the stage set as every 3D world sets it ([constant STAGE]), given back as the format
-## leaves. Its cast is its own: the Director's scenes stand in as a hidden placeholder.
+## until a part or the format moves it) - and the stage set as every 3D world sets it ([constant WorldStage.STAGE]), given back as
+## the format leaves. Its cast is its own: the Director's scenes stand in as a hidden placeholder.
 ##
 ## Built as the format is mounted, so the parts after it in the definition (a set, an environment) find the world standing.
 ##
@@ -36,17 +36,6 @@ const FIELDS := {
 		"blurb": "How thick the room's walls, floor and ceiling are (meters)."},
 }
 
-## The stage as every 3D world sets it: 4x MSAA; one big positional shadow atlas whose first two quadrants are each one slot (a
-## lamp's or candle's shadow a slot of its own of a big atlas, debanded: the stage's own atlas shows a diagonal moire of a lamp's
-## shadow map on a page) and the other two in fours for everything else cast (an omni light takes two). 8192 (128 MB): a candle's
-## slot is 2048 texels, its cube drawn at half that, and the normal bias a filter needs ([ShadowFilter]) is counted in texels, so
-## at 4096 every shadow is lifted twice as far off what cast it. Debanding: a candle's pool on something smooth and dark falls off
-## over a few levels of 8 bits, each a ring round the flame; dithered, they are gone.
-const STAGE := {"msaa_3d": Viewport.MSAA_4X, "use_debanding": true, "positional_shadow_atlas_size": 8192,
-	"positional_shadow_atlas_quad_0": Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1,
-	"positional_shadow_atlas_quad_1": Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_1,
-	"positional_shadow_atlas_quad_2": Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4,
-	"positional_shadow_atlas_quad_3": Viewport.SHADOW_ATLAS_QUADRANT_SUBDIV_4}
 
 var _stage: SubViewport = null
 var _placeholder: GhostScene = null
@@ -56,9 +45,9 @@ var _stage_was := {}
 func mount(st: SubViewport) -> void:
 	_stage = st
 	_stage_was = {}
-	for k in STAGE:
+	for k in WorldStage.STAGE:
 		_stage_was[k] = st.get(k)
-		st.set(k, STAGE[k])
+		st.set(k, WorldStage.STAGE[k])
 	var root := Node3D.new()
 	root.name = "%sWorld" % format.key.capitalize().replace(" ", "")
 	format.add_child(root)

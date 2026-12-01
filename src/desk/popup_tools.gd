@@ -197,7 +197,7 @@ func _stand(words: String, args: Dictionary) -> Dictionary:
 	_keep()
 	var asked := 0
 	var said := PackedStringArray()
-	var words_z := (PopupLayout.TEXT_TOP - 0.5) * BookFormat.PAGE_H - 0.02
+	var words_z := (PopupLayout.TEXT_TOP - 0.5) * BookKit.PAGE_H - 0.02
 	for l in _layers(n):
 		var key := String(l["key"])
 		var st := String(state.call(key)) if state.is_valid() else "missing"
@@ -213,7 +213,7 @@ func _stand(words: String, args: Dictionary) -> Dictionary:
 			continue
 		var shape := _shape_of(key)
 		var p: Dictionary = l["piece"]
-		var aspect := maxf(float(p.get("aspect", PopupFormat.SCENERY["aspect"])), 0.3) if String(l["role"]) == "back" \
+		var aspect := maxf(float(p.get("aspect", PopupPart.SCENERY["aspect"])), 0.3) if String(l["role"]) == "back" \
 			else (shape if shape > 0.0 else 0.8)
 		said.append("Layer %s: %s"
 			% [String(l["layer"]), _stood(p, aspect, words_z, shape <= 0.0 and String(l["role"]) != "back")])
@@ -229,7 +229,7 @@ func _stood(p: Dictionary, shape: float, words_z: float, guessed: bool) -> Strin
 		return "lying flat, unseen"
 	if not p.has("z") or not p.has("height"):
 		return "where the book puts it (give z and height to place it)"
-	var fp := PopupFormat.footprint(p, shape, words_z)
+	var fp := PopupPart.footprint(p, shape, words_z)
 	var h := float(fp["height"])
 	var asked := float(p.get("height", 0.4))
 	var feet := PackedStringArray()

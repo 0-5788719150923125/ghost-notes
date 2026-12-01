@@ -18,7 +18,7 @@ extends SceneTree
 ##   control, each tin moved halfway to the middle, meets another.
 ## - A flame faces the camera: looked down on, its quad faces the lens; the control, the table's upright quad, faces it at
 ##   under a quarter.
-## - The stage is every 3D world's: a mounted desk sets [constant WorldPart.STAGE] on its stage (the big shadow atlas and
+## - The stage is every 3D world's: a mounted desk sets [constant WorldStage.STAGE] on its stage (the big shadow atlas and
 ##   debanding) and gives it back as it leaves; the control, the stage's own atlas, is not the table's.
 ## - The Environment's ([Surroundings]): moonlight and no light are never drawn by a desk's number, and chosen each is as it says.
 ##   A mounted desk takes its brightness as its exposure, its share of the lamp, shafts of light and what drifts in the air, its
@@ -179,13 +179,13 @@ func _candles() -> void:
 	print("-- the candles")
 	var seed := _candlelit()
 	var look := DeskLook.of(seed)
-	var m := Format.make("desk") as DeskFormat
+	var m := Format.make("desk").part_by("desk") as DeskPart
 	m._root3 = Node3D.new()
 	m._env = Environment.new()
 	m._cam = Camera3D.new()
 	m._root3.add_child(m._cam)
-	var p := deg_to_rad(float(DeskFormat.LOCAL["pitch"]))
-	m._cam.position = Vector3(0.0, sin(p), cos(p)) * float(DeskFormat.LOCAL["dist"])
+	var p := deg_to_rad(float(DeskPart.LOCAL["pitch"]))
+	m._cam.position = Vector3(0.0, sin(p), cos(p)) * float(DeskPart.LOCAL["dist"])
 	m._cam.basis = Basis.looking_at(-m._cam.position, Vector3.UP)
 	var dressed := DeskLook.dress(look, seed, LegalPad.DESK_Y)
 	m._root3.add_child(dressed["node"])
@@ -244,7 +244,7 @@ func _candles() -> void:
 			% [facing, absf(upright)])
 	light.release()
 	m._root3.free()
-	m.free()
+	m.format.free()
 
 
 ## The tea lights' prop: no two stand in each other, every tin on its saucer's floor.
@@ -279,25 +279,25 @@ func _stage() -> void:
 	vp.size = Vector2i(320, 180)
 	root.add_child(vp)
 	var before := {}
-	for key in WorldPart.STAGE:
+	for key in WorldStage.STAGE:
 		before[key] = vp.get(key)
-	var m := Format.make("desk") as DeskFormat
-	m.feed = ShowFeed.new()
-	m.mount(vp)
+	var m := Format.make("desk").part_by("desk") as DeskPart
+	m.format.feed = ShowFeed.new()
+	m.format.mount(vp)
 	var set_ok := true
-	for key in WorldPart.STAGE:
-		set_ok = set_ok and vp.get(key) == WorldPart.STAGE[key]
+	for key in WorldStage.STAGE:
+		set_ok = set_ok and vp.get(key) == WorldStage.STAGE[key]
 	var differs := false
-	for key in WorldPart.STAGE:
-		differs = differs or before[key] != WorldPart.STAGE[key]
-	vp.remove_child(m)
+	for key in WorldStage.STAGE:
+		differs = differs or before[key] != WorldStage.STAGE[key]
+	vp.remove_child(m.format)
 	var back := true
-	for key in WorldPart.STAGE:
+	for key in WorldStage.STAGE:
 		back = back and vp.get(key) == before[key]
 	_check(set_ok and differs and back,
 		"a mounted desk sets the card table's stage (atlas %d, debanding) and gives it back as it leaves (the control: the stage's own, atlas %d, differs)"
-		% [int(WorldPart.STAGE["positional_shadow_atlas_size"]), int(before["positional_shadow_atlas_size"])])
-	m.free()
+		% [int(WorldStage.STAGE["positional_shadow_atlas_size"]), int(before["positional_shadow_atlas_size"])])
+	m.format.free()
 	vp.queue_free()
 
 
@@ -306,9 +306,9 @@ func _environment() -> void:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(320, 180)
 	root.add_child(vp)
-	var m := Format.make("desk") as DeskFormat
-	m.feed = ShowFeed.new()
-	m.mount(vp)
+	var m := Format.make("desk").part_by("desk") as DeskPart
+	m.format.feed = ShowFeed.new()
+	m.format.mount(vp)
 	var seed := 1
 	while String(DeskLook.of(seed)["mood"]) != "lamplight":
 		seed += 1
@@ -329,8 +329,8 @@ func _environment() -> void:
 	m.set_environment(Surroundings.sanitize({}))
 	_check(m._lamp.visible and is_equal_approx(m._lamp.light_energy, lamp) and is_equal_approx(m._env.tonemap_exposure, base),
 		"the control: with no environment the desk is as it was")
-	vp.remove_child(m)
-	m.free()
+	vp.remove_child(m.format)
+	m.format.free()
 	vp.queue_free()
 
 
@@ -347,50 +347,51 @@ func _set_stood() -> void:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(320, 180)
 	root.add_child(vp)
-	var m := Format.make("desk") as DeskFormat
+	var m := Format.make("desk").part_by("desk") as DeskPart
 	var feed := Holding.new()
-	m.feed = feed
-	m.mount(vp)
+	m.format.feed = feed
+	m.format.mount(vp)
 	var sp := m.part(SetPart) as SetPart
 	var seed := _candlelit()
 	m.load_lesson("", {"seed": seed})
-	var lit: Array = (m.world_set.get("generated", {}) as Dictionary).get("lit", [])
+	var lit: Array = (m.format.world_set.get("generated", {}) as Dictionary).get("lit", [])
 	var kinds := DeskLook.kinds(m.look).filter(func(k: String) -> bool: return k != "mat")
-	var rigs: Array = m.world_rigs.keys()
+	var rigs: Array = m.format.world_rigs.keys()
 	rigs.sort()
 	kinds.sort()
 	var under := m._desk != null and m._desk.get_parent() == m.world_root
-	for k in m.world_rigs:
-		under = under and (m.world_rigs[k] as PropRig).node.get_parent() == m._desk
+	for k in m.format.world_rigs:
+		under = under and (m.format.world_rigs[k] as PropRig).node.get_parent() == m._desk
 	_check(sp != null and String(sp.setting("generator")) == "desk" and rigs == kinds and under and lit.size() >= 2
 		and m._light.candles() == lit.size(),
 		"a mounted desk stands its things as its set's rigs by role (%s), under the set's root, and its %d candles burn from them"
 			% [", ".join(rigs), lit.size()])
 	# stood on a worker: the show held till it lands
 	SetPart.away_in_tests = true
-	var before := m.world_set
+	var before := m.format.world_set
 	var other := seed + 1
 	while DeskLook.kinds(DeskLook.of(other)) == DeskLook.kinds(m.look):
 		other += 1
 	m.load_lesson("", {"seed": other})
 	var held_now := bool(feed.held.get(SetPart.WAIT_FOR, false))
-	var same_now := is_same(m.world_set, before)
+	var same_now := is_same(m.format.world_set, before)
 	for i in 600:
 		sp.advance(null, 1.0 / 60.0, 1.0)
-		if not is_same(m.world_set, before):
+		if not is_same(m.format.world_set, before):
 			break
 		await process_frame
 	SetPart.away_in_tests = false
-	var now: Array = m.world_rigs.keys()
+	var now: Array = m.format.world_rigs.keys()
 	now.sort()
 	var want := DeskLook.kinds(m.look).filter(func(k: String) -> bool: return k != "mat")
 	want.sort()
-	_check(held_now and same_now and not bool(feed.held.get(SetPart.WAIT_FOR, true)) and not is_same(m.world_set, before) and now
+	_check(held_now and same_now and not bool(feed.held.get(SetPart.WAIT_FOR, true)) and not is_same(m.format.world_set, before)
+		and now
 		== want,
 		"stood on a worker, the show is held till the set lands (%s) and let go as it does - the control, the set before, stood meanwhile (%s)"
 		% [", ".join(now), same_now])
-	vp.remove_child(m)
-	m.free()
+	vp.remove_child(m.format)
+	m.format.free()
 	vp.queue_free()
 
 

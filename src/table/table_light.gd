@@ -10,8 +10,8 @@ class_name TableLight
 ## wind the light shares with the air). A function of show time: [method tick] and [method tick_props] are asked for a
 ## moment, never stepped.
 
-## The [TableFormat] this is a part of: everything read through it is what this part is handed.
-var format: TableFormat
+## The [TablePart] this is a part of: everything read through it is what this part is handed.
+var format: TablePart
 
 ## ...looked for this far round the candle, meters, on the table's lightness at this grid over the stretch of table the
 ## camera can see (x z, meters; 4 cm cells); and the flame height a candle's place is judged at.
@@ -77,7 +77,7 @@ func add_flame(at: Vector3, own: int, glow: Variant = null) -> Dictionary:
 
 
 ## A flame's nodes at [param at], the top of a wick: `[wick, flame]`, the wick on its candle's layer [param own], the
-## flame a quad of [constant TableFormat.FLAME_SHADER] standing on it - for any host to add where it keeps its things
+## flame a quad of [constant TablePart.FLAME_SHADER] standing on it - for any host to add where it keeps its things
 ## (the desk's candles too, [DeskLight]).
 static func flame_nodes(at: Vector3, own: int) -> Array:
 	var wick := MeshInstance3D.new()
@@ -101,7 +101,7 @@ static func flame_nodes(at: Vector3, own: int) -> Array:
 	flame.mesh = q
 	var fm := ShaderMaterial.new()
 	var sh := Shader.new()
-	sh.code = TableFormat.FLAME_SHADER
+	sh.code = TablePart.FLAME_SHADER
 	fm.shader = sh
 	flame.material_override = fm
 	flame.position = at + Vector3(0, 0.016, 0)
@@ -257,8 +257,8 @@ func build(spec: Dictionary) -> void:
 ## the environment, the room's picture, and what is in the shot.
 func _light_stage() -> Dictionary:
 	var bounds: AABB = format._furniture.get("bounds",
-		AABB(Vector3(-TableFormat.TABLE.x * 0.5, -TableFormat.TABLE.y, TableFormat.TABLE_Z - TableFormat.TABLE.z * 0.5),
-		TableFormat.TABLE))
+		AABB(Vector3(-TablePart.TABLE.x * 0.5, -TablePart.TABLE.y, TablePart.TABLE_Z - TablePart.TABLE.z * 0.5),
+		TablePart.TABLE))
 	for th in format._things_part.on_table:
 		bounds = bounds.merge((th as Dictionary)["box"] as AABB)
 	return {"camera": format._plan.cam_base, "fov": format._cam.fov, "aspect": format.aspect(),
@@ -278,11 +278,11 @@ func _seen_points() -> PackedVector3Array:
 func _hot_lum() -> float:
 	var lums := PackedFloat32Array()
 	if not format._lum.is_empty():
-		var cell := TableFormat.LUM_RECT.size / Vector2(TableFormat.LUM_GRID)
+		var cell := TablePart.LUM_RECT.size / Vector2(TablePart.LUM_GRID)
 		for p in _seen:
-			var gx := clampi(floori((p.x - TableFormat.LUM_RECT.position.x) / cell.x), 0, TableFormat.LUM_GRID.x - 1)
-			var gy := clampi(floori((p.z - TableFormat.LUM_RECT.position.y) / cell.y), 0, TableFormat.LUM_GRID.y - 1)
-			lums.append(format._lum[gy * TableFormat.LUM_GRID.x + gx])
+			var gx := clampi(floori((p.x - TablePart.LUM_RECT.position.x) / cell.x), 0, TablePart.LUM_GRID.x - 1)
+			var gy := clampi(floori((p.z - TablePart.LUM_RECT.position.y) / cell.y), 0, TablePart.LUM_GRID.y - 1)
+			lums.append(format._lum[gy * TablePart.LUM_GRID.x + gx])
 	var hot := 0.0
 	if lums.is_empty():
 		var c := format._cloth_fallback().srgb_to_linear()
@@ -341,7 +341,7 @@ func light_the_table() -> void:
 		var field := _heat_field(Vector3(base.x, 0.0, base.z), lb.y)
 		fields.append(field)
 		var d := (base * Vector3(1, 0, 1)).length()
-		if not leads and TableFormat.HEAT / maxf(_field_max(field), 0.05) >= KEY_MIN and d < best:
+		if not leads and TablePart.HEAT / maxf(_field_max(field), 0.05) >= KEY_MIN and d < best:
 			best = d
 			key = i
 	# A light is as bright as its flames: a pillar's three wicks give three flames' light, a candelabra's five tapers
@@ -351,7 +351,7 @@ func light_the_table() -> void:
 		flames.append(float(((format._lights[i] as Dictionary)["flames"] as Array).size()))
 	var energy := PackedFloat32Array()
 	for i in format._lights.size():
-		energy.append(minf((TableFormat.KEY_ENERGY if i == key else FILL_ENERGY) * flames[i], TableFormat.HEAT
+		energy.append(minf((TablePart.KEY_ENERGY if i == key else FILL_ENERGY) * flames[i], TablePart.HEAT
 			/ maxf(_field_max(fields[i]), 0.05)))
 	# the cloth's hottest spot under all of them at once, brought down to what it can take by
 	# dimming every flame that reaches it - a few times, as the hottest spot moves
@@ -361,7 +361,7 @@ func light_the_table() -> void:
 			for c in fields[i]:
 				total[c] = float(total.get(c, 0.0)) + energy[i] * float((fields[i] as Dictionary)[c])
 		var hot := -1
-		var most := TableFormat.HEAT
+		var most := TablePart.HEAT
 		for c in total:
 			if float(total[c]) > most:
 				most = float(total[c])
@@ -370,7 +370,7 @@ func light_the_table() -> void:
 			break
 		for i in format._lights.size():
 			if (fields[i] as Dictionary).has(hot):
-				energy[i] *= TableFormat.HEAT / most * 0.999
+				energy[i] *= TablePart.HEAT / most * 0.999
 	if key >= 0 and energy[key] < KEY_MIN:
 		key = -1
 	_key_flame = key
@@ -406,31 +406,31 @@ static func _field_max(field: Dictionary) -> float:
 ## not yet built is its cloth's color.
 func _heat_field(at: Vector3, hf: float) -> Dictionary:
 	var out := {}
-	var cell := TableFormat.LUM_RECT.size / Vector2(TableFormat.LUM_GRID)
-	var g := Vector2((at.x - TableFormat.LUM_RECT.position.x) / cell.x, (at.z - TableFormat.LUM_RECT.position.y) / cell.y)
+	var cell := TablePart.LUM_RECT.size / Vector2(TablePart.LUM_GRID)
+	var g := Vector2((at.x - TablePart.LUM_RECT.position.x) / cell.x, (at.z - TablePart.LUM_RECT.position.y) / cell.y)
 	var reach := Vector2i(ceili(HEAT_R / cell.x), ceili(HEAT_R / cell.y))
 	var flat := 0.0
 	if format._lum.is_empty():
 		var c := format._cloth_fallback().srgb_to_linear()
 		flat = c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
-	for gy in range(maxi(0, floori(g.y) - reach.y), mini(TableFormat.LUM_GRID.y, floori(g.y) + reach.y + 1)):
-		for gx in range(maxi(0, floori(g.x) - reach.x), mini(TableFormat.LUM_GRID.x, floori(g.x) + reach.x + 1)):
+	for gy in range(maxi(0, floori(g.y) - reach.y), mini(TablePart.LUM_GRID.y, floori(g.y) + reach.y + 1)):
+		for gx in range(maxi(0, floori(g.x) - reach.x), mini(TablePart.LUM_GRID.x, floori(g.x) + reach.x + 1)):
 			var r2 := Vector2((gx + 0.5 - g.x) * cell.x, (gy + 0.5 - g.y) * cell.y).length_squared()
 			if r2 <= HEAT_R * HEAT_R:
-				var lum := flat if format._lum.is_empty() else format._lum[gy * TableFormat.LUM_GRID.x + gx]
-				out[gy * TableFormat.LUM_GRID.x + gx] = lum * hf / (r2 + hf * hf)
+				var lum := flat if format._lum.is_empty() else format._lum[gy * TablePart.LUM_GRID.x + gx]
+				out[gy * TablePart.LUM_GRID.x + gx] = lum * hf / (r2 + hf * hf)
 	return out
 
 
 ## [method _heat] at a grid cell's middle for a flame of [constant HEAT_H], kept for the build -
 ## a candle's place is judged at hundreds of spots.
 func heat_cell(at: Vector3) -> float:
-	var cell := TableFormat.LUM_RECT.size / Vector2(TableFormat.LUM_GRID)
-	var gx := clampi(floori((at.x - TableFormat.LUM_RECT.position.x) / cell.x), 0, TableFormat.LUM_GRID.x - 1)
-	var gy := clampi(floori((at.z - TableFormat.LUM_RECT.position.y) / cell.y), 0, TableFormat.LUM_GRID.y - 1)
-	var k := gy * TableFormat.LUM_GRID.x + gx
+	var cell := TablePart.LUM_RECT.size / Vector2(TablePart.LUM_GRID)
+	var gx := clampi(floori((at.x - TablePart.LUM_RECT.position.x) / cell.x), 0, TablePart.LUM_GRID.x - 1)
+	var gy := clampi(floori((at.z - TablePart.LUM_RECT.position.y) / cell.y), 0, TablePart.LUM_GRID.y - 1)
+	var k := gy * TablePart.LUM_GRID.x + gx
 	if not _heat_cells.has(k):
-		_heat_cells[k] = _heat(Vector3(TableFormat.LUM_RECT.position.x + (gx + 0.5) * cell.x, 0.0, TableFormat.LUM_RECT.position.y
+		_heat_cells[k] = _heat(Vector3(TablePart.LUM_RECT.position.x + (gx + 0.5) * cell.x, 0.0, TablePart.LUM_RECT.position.y
 			+ (gy + 0.5) * cell.y), HEAT_H)
 	return float(_heat_cells[k])
 
@@ -582,7 +582,7 @@ func tick_props(t: float) -> void:
 ## How much light from behind the lens a card posed at [param xf] (the table's space) is given ([constant FILL_SHARE]): what its
 ## face, turned to the lens, lacks of that share of the light a card lying at the middle of the table has - estimated from every
 ## light on the table as it is now ([method light_on]) - and none for a card far from the lens. The card's shader lays it on as a
-## soft diffuse light from just above and behind the camera (`fill`, [constant TableFormat.FOIL_SHADER]), never a glint: a held
+## soft diffuse light from just above and behind the camera (`fill`, [constant TablePart.FOIL_SHADER]), never a glint: a held
 ## card lit from the front by the table's own light is given nothing, one with its light behind it is made legible.
 func held_fill(xf: Transform3D) -> float:
 	var cam: Vector3 = format._plan.cam_base.origin

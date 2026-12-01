@@ -14,7 +14,7 @@ extends Node
 ##   tipped over the brew pours by itself (next/table_physics.md) - its stream shows while it flows and none after, the jar holds
 ##   less and the brew more, the brew is its new color when the pour is done; a cue's burst and the hatchlings' huffs have
 ##   particles.
-## - A scrub in the same episode is a seek ([method TableFormat._seek_to]): the reading started again from a word before the grind
+## - A scrub in the same episode is a seek ([method TablePart._seek_to]): the reading started again from a word before the grind
 ##   (its words timed from 0, the document naming where it starts) keeps the table, its work and what was baked - nothing built or
 ##   baked again, the new reading's clock where its first word was heard before, the pestle drawn where it was at that moment.
 ## - A skip ahead lands in the world the reading would have reached: a reading's first words heard, then started again past the
@@ -36,7 +36,7 @@ const MATERIALS := {"iron": {"kind": "metal", "color": "#2c2a28"},
 	"glass": {"kind": "ceramic", "color": "#5a7a9a"}, "ink": {"kind": "liquid", "color": "#7a2050"},
 		"brass": {"kind": "metal", "color": "#b08d3c"}}
 
-var format: TableFormat
+var format: TablePart
 var subs: Subtitles
 var _fails := 0
 
@@ -115,13 +115,13 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = Format.make("table") as TableFormat
-	format.mount(stage)
-	Director.attach(stage, format)
+	format = TablePart.made()
+	format.format.mount(stage)
+	Director.attach(stage, format.format)
 	Director.hold(true)
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	format.bind_captions(subs)
+	format.format.bind_captions(subs)
 	_worked()
 	_seek()
 	_skip()
@@ -167,8 +167,8 @@ func _build(acts: Variant) -> void:
 	format._key = ""
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
-		TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	format._work.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, 0.0)
 
 
@@ -227,7 +227,7 @@ func _worked() -> void:
 	var steamy := 0
 	for t in [5.0, 31.0, 77.0, 140.0]:
 		_posed(t)
-		var p: Dictionary = w._plumes[0] if not (w._plumes as Array).is_empty() else {}
+		var p: Dictionary = w.air._plumes[0] if not (w.air._plumes as Array).is_empty() else {}
 		if p.is_empty():
 			break
 		# (a headless run's MultiMesh hands back nothing: the plume's own record of each puff)
@@ -237,11 +237,11 @@ func _worked() -> void:
 				alive += 1
 		if alive > 0:
 			steamy += 1
-	var why := "no plume" if (w._plumes as Array).is_empty() else "a pool of %d" % int((w._plumes[0] as Dictionary)["n"])
+	var why := "no plume" if (w.air._plumes as Array).is_empty() else "a pool of %d" % int((w.air._plumes[0] as Dictionary)["n"])
 	_ok(steamy == 4, "the brew's steam rises at %d of 4 moments looked at (%s)" % [steamy, why])
 	# A trail: the puffs in the air born no further apart than a trail's spacing - those young enough to be seen whole
-	if not (w._plumes as Array).is_empty():
-		var p: Dictionary = w._plumes[0]
+	if not (w.air._plumes as Array).is_empty():
+		var p: Dictionary = w.air._plumes[0]
 		var look: Dictionary = p["look"]
 		var spacing := float(look["size"]) * 0.001 * 0.5 / float(look["rise"])
 		var young := float(p["life"]) * 0.75 * 0.45
@@ -315,12 +315,12 @@ func _worked() -> void:
 	else:
 		_ok(false, "the pestle has no shade to follow it")
 	# the cue's burst and the hatchlings' huffs have their particles
-	var air = w._air
+	var air = w.air._air
 	var bursts: Array = air.bursts if air != null else []
 	var counts: Array = bursts.map(func(b: Dictionary) -> int: return ((b["layer"] as Dictionary)["mm"] as MultiMesh).instance_count)
 	_ok(counts.size() == 2 and int(counts[0]) > 0 and int(counts[1]) > 0, "the cue's burst and the huffs' puffs were not born: %s"
 		% str(counts))
-	_ok(not (w._huffs as Array).is_empty(), "the hatchlings never huff in an hour")
+	_ok(not (w.air._huffs as Array).is_empty(), "the hatchlings never huff in an hour")
 
 
 func _seek() -> void:
@@ -353,17 +353,17 @@ func _seek() -> void:
 	doc["start_words"] = spoken.slice(si, si + 8)
 	doc["start_index"] = si
 	doc["start_time"] = t_start
-	format.release()
+	format.format.release()
 	subs.queue_free()
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
 	subs.document = doc
 	subs.words = again
-	format.bind_captions(subs)
+	format.format.bind_captions(subs)
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
-		TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	format._work.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, at)
 	var after: Variant = ph.pose_of(pestle, at)
 	_ok(is_same(format._work, w), "the seek: the table is %s"
@@ -389,8 +389,8 @@ func _skip() -> void:
 	w._last_now = -INF
 	w._plan_key = ""
 	var heard_to := float((words[4] as Dictionary)["t1"])
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
-		TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	w.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, heard_to)
 	_ok(_run_of("grind").is_empty(), "the skip: before it, the grind's word not heard, the grind is not placed")
 	# ...and started again a few words past the grind's
@@ -410,21 +410,21 @@ func _skip() -> void:
 	doc["start_words"] = spoken.slice(si, si + 8)
 	doc["start_index"] = si
 	doc["start_time"] = t_start
-	format.release()
+	format.format.release()
 	subs.queue_free()
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
 	subs.document = doc
 	subs.words = []
-	format.bind_captions(subs)
+	format.format.bind_captions(subs)
 	format._ensure_doc()
 	_ok(is_same(format._work, w), "the skip: the table is %s"
 		% ("the one standing" if is_same(format._work, w) else "BUILT AGAIN"))
 	var at: float = format._follow.offset
 	subs.words = again.slice(0, 8)
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
-		TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	w.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, at)
 	for act in [["fetch-jar", 3.0], ["pour-ink", 4.0]]:
 		var r := _run_of(String(act[0]))
@@ -438,10 +438,10 @@ func _skip() -> void:
 		% [at, "not placed" if g.is_empty() else "at %.2f s" % float(g["t0"])])
 
 
-## A reading started again from the top is no scrub ([method TableFormat._restart]): the table and its work stand, but its clock
+## A reading started again from the top is no scrub ([method TablePart._restart]): the table and its work stand, but its clock
 ## starts over and its plan takes the intro the show holds now - its first word estimated where the new intro ends, the grind its
 ## words' 3 s later. The control: the same reading named as a scrub to its first word puts its clock on where that word was heard
-## before. The table file written again with [param t], its change seen at the next look ([method TableFormat._poll_pictures]):
+## before. The table file written again with [param t], its change seen at the next look ([method TablePart._poll_pictures]):
 ## the time it notes a file by is whole seconds, so it is told the file is new.
 func _rewritten(t: Dictionary) -> void:
 	var f := FileAccess.open(DIR.path_join("table.json"), FileAccess.WRITE)
@@ -493,14 +493,14 @@ func _restarted() -> void:
 		if start_words:
 			doc["start_words"] = spoken.slice(0, 8)
 			doc["start_index"] = 0
-		format.release()
+		format.format.release()
 		subs.queue_free()
 		subs = preload("res://src/show/subtitles.gd").new()
 		add_child(subs)
 		subs.document = doc
 		subs.words = load("res://tests/table/table_look_probe.gd").timeline(CardReading.parse(String(doc["source"])), 0.36,
 			Director.intro_hold)
-		format.bind_captions(subs)
+		format.format.bind_captions(subs)
 		format._ensure_doc()
 	# ...Stop, the intro 3 s longer, Play
 	Director.intro_hold = was_hold + 3.0
@@ -513,8 +513,8 @@ func _restarted() -> void:
 		"the restart: its plan keeps the last intro - %.1f s, its first word estimated at %.2f s - not the %.1f s it has now" % [
 		format._plan.hold, format._est[0] if format._est.size() > 0 else -1.0, Director.intro_hold])
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
-		TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	w.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, 0.0)
 	var grind_now := float(_run_of("grind").get("t0", -1.0))
 	_ok(grind_was >= 0.0 and absf(grind_now - grind_was - 3.0) < 0.5,

@@ -7,7 +7,7 @@ class_name Lights
 ## shot (a beam, a swinging rope, a chandelier). An agent describes it as data (the registries' words, [method describe]); [method
 ## sanitize] makes it buildable and [method build] makes the nodes. Generic: a host gives its stage ([method build]: camera, the
 ## middle of its set, what stands there, what is in the shot, its room's picture); the card table is the first host
-## ([TableFormat]); the set dresser writes it as `light`.
+## ([TablePart]); the set dresser writes it as `light`.
 ##
 ## Everything is a function of show time ([method Rig.tick]): a cloud's passing, a bird's crossing, a leaf's stir and a flame's
 ## flicker are computed from the time and the seed, never stepped, so a render and a scrub see the same light.
@@ -244,7 +244,7 @@ const SKY_AO := 8.0
 ## The light's strength, in the engine's terms (calibrated by eye on the card table): the sun's energy at strength 1; the sky's at
 ## strength 1, and the share of it that comes from above (a light with no shadow, so things are modeled from the top as an open
 ## sky models them) - a clear day's sun lights a table four or five times as much as its sky; the exposure: the most the palest
-## thing in the light may take, its lightness times the sun and the sky on it (as [constant TableFormat.HEAT] holds a candle's
+## thing in the light may take, its lightness times the sun and the sky on it (as [constant TablePart.HEAT] holds a candle's
 ## pool) - both brought down together past it, so the day keeps its contrast; a lamp's light at the table's middle at strength 1,
 ## and its cap.
 const SUN_MAX := 2.6

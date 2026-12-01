@@ -178,9 +178,16 @@ static func grammar(format_key: String, own_script: Script = null) -> Dictionary
 		var f: Dictionary = (sc as Script).get_script_constant_map().get("FENCES", {})
 		for name in f:
 			fences[String(name)] = [sc, String(f[name])]
+	# (a script's voice comments, kept on their own line: its own `VOICE` verbs where it names them; kept in the paragraph round
+	# them where it says `VOICE_IN_PARA`)
+	var own: Dictionary = own_script.get_script_constant_map() if own_script != null else {}
+	var voiced := VOICE_LINE
+	if own.has("VOICE"):
+		voiced = "^\\s*(?:<!--\\s*(?:%s)\\b(?:(?!-->)[\\s\\S])*?-->\\s*)+$" % "|".join(PackedStringArray(own["VOICE"]))
 	var g := {"scripts": scripts, "fences": fences,
 		"open": "^\\s*```\\s*(%s)\\s*$" % "|".join(PackedStringArray(fences.keys())),
-		"mark": mark_pattern(verbs(format_key, own_script))}
+		"mark": mark_pattern(verbs(format_key, own_script)), "voice": voiced,
+			"voice_in_para": bool(own.get("VOICE_IN_PARA", false))}
 	_grammars[key] = g
 	return g
 
@@ -213,7 +220,7 @@ static func blocks(body: String, g: Dictionary) -> Array:
 			fence = fo.get_string(1)
 			continue
 		var b := classify(s, g)
-		if b.is_empty():
+		if b.is_empty() or (bool(g.get("voice_in_para", false)) and String(b["kind"]) in ["voice", "speaker"]):
 			para.append(s)
 			continue
 		_end_para(out, para)
@@ -287,7 +294,7 @@ static func classify(s: String, g: Dictionary) -> Dictionary:
 			var b: Dictionary = (sc as Script).call("classify", s)
 			if not b.is_empty():
 				return b
-	if rx(VOICE_LINE).search(s) != null:
+	if rx(String(g.get("voice", VOICE_LINE))).search(s) != null:
 		return {"kind": "voice", "text": s.strip_edges()}
 	if rx("^\\s*(?:<!--(?:(?!-->)[\\s\\S])*?-->\\s*)+$").search(s) != null:
 		return {"kind": "note"}

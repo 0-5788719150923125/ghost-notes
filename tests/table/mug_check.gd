@@ -63,8 +63,8 @@ func _run() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
-static func _format() -> TableFormat:
-	var m := TableFormat.new()
+static func _format() -> TablePart:
+	var m := TablePart.made()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
@@ -74,7 +74,7 @@ static func _format() -> TableFormat:
 	return m
 
 
-static func _stand(m: TableFormat, name: String, at: Vector3) -> Dictionary:
+static func _stand(m: TablePart, name: String, at: Vector3) -> Dictionary:
 	var safe := Props.sanitize(SPEC, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:
@@ -119,8 +119,8 @@ func _heat() -> void:
 
 
 ## How strong each plume stands at [param t], and how long the puffs it has just born live.
-static func _plume_at(m: TableFormat, wi_plume: int, t: float) -> Array:
-	var p: Dictionary = m._work._plumes[wi_plume]
+static func _plume_at(m: TablePart, wi_plume: int, t: float) -> Array:
+	var p: Dictionary = m._work.air._plumes[wi_plume]
 	m._work.tick(t)
 	var most := 0.0
 	var alive := 0
@@ -140,7 +140,7 @@ func _plume() -> void:
 	m._work._timelines()
 	var names := ["mug", "kept", "boiling", "smoke"]
 	var by := {}
-	for i in m._work._plumes.size():
+	for i in m._work.air._plumes.size():
 		by[names[i]] = i
 	var start := _plume_at(m, int(by["mug"]), 30.0)
 	var mid := _plume_at(m, int(by["mug"]), 600.0)
@@ -156,8 +156,8 @@ func _plume() -> void:
 		_ok(is_equal_approx(float(other[0]), 1.0) and int(other[1]) > 0, "the control: at two hours the %s one still rises, %.2f"
 			% [nm, float(other[0])])
 	# Two plumes of one kind, side by side and as hot, rise apart: their puffs born at other moments and drawn apart
-	var kept: Dictionary = m._work._plumes[int(by["kept"])]
-	var boil: Dictionary = m._work._plumes[int(by["boiling"])]
+	var kept: Dictionary = m._work.air._plumes[int(by["kept"])]
+	var boil: Dictionary = m._work.air._plumes[int(by["boiling"])]
 	m._work.tick(60.0)
 	var kept_air := _in_air(kept, 60.0)
 	var boil_air := _in_air(boil, 60.0)
@@ -187,7 +187,7 @@ static func _in_air(p: Dictionary, t: float) -> Array:
 
 
 ## Whether any corner of what [param box] gives, at [param x], is in the frame.
-static func _in_frame(m: TableFormat, box: AABB, x: Transform3D) -> bool:
+static func _in_frame(m: TablePart, box: AABB, x: Transform3D) -> bool:
 	var inv: Transform3D = m._plan.cam_base.affine_inverse()
 	var k := tan(deg_to_rad(float(m._plan.fov) * 0.5))
 	for i in 8:
@@ -197,7 +197,7 @@ static func _in_frame(m: TableFormat, box: AABB, x: Transform3D) -> bool:
 	return false
 
 
-static func _volume(m: TableFormat, li: int, t: float) -> float:
+static func _volume(m: TablePart, li: int, t: float) -> float:
 	var f: Variant = m._work.physics.frame_at(t)
 	return float(((f as Dictionary)["liq"] as PackedFloat32Array)[li * 16]) if f != null else -1.0
 
@@ -241,7 +241,7 @@ func _drink() -> void:
 		m._work.tick(2.0 + d1 * 0.5)
 		var seen_mid := _in_frame(m, box, node.transform)
 		var mid_at := node.transform.origin
-		var plume: Dictionary = m._work._plumes[0]
+		var plume: Dictionary = m._work.air._plumes[0]
 		var strength := float(plume["strength"])
 		m._work.tick(11.0)
 		var back := node.transform.origin.distance_to(at)

@@ -143,8 +143,10 @@ func texture() -> Texture2D:
 	return _vp.get_texture() if _vp != null else null
 
 
-## Its glow drawn in [param glow] from here, on [param glass]: drawn again where either changed.
-func set_ink(glow: Color, glass: Color) -> void:
+## Its glow drawn in [param glow] from here, on its glass tinted with it ([method Glass.tinted]): drawn again where either
+## changed.
+func set_ink(glow: Color) -> void:
+	var glass := Glass.tinted(GLASS, GLOW, glow)
 	if glow == _ink and glass == _glass:
 		return
 	_ink = glow

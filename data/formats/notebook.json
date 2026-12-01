@@ -48,6 +48,15 @@
 				"near": 0.05,
 				"far": 80.0
 			}
+		},
+		{
+			"part": "book",
+			"settings": {
+				"local_dist": 2.7
+			}
+		},
+		{
+			"part": "notebook"
 		}
 	]
 }

@@ -39,7 +39,7 @@ var marks: Array = []
 ## subtitle overlay's own list, held by reference).
 var words: Array = []
 ## Every sound joined, timed as the words are (`{p, t0, t1}` in the take's seconds): what a mouth that says them
-## follows ([LikenessFormat]). Handed in when wanted, appended to in place like [member words]; a host that hands
+## follows ([LikenessPart]). Handed in when wanted, appended to in place like [member words]; a host that hands
 ## back no phones leaves it as it was.
 var phones: Array = []
 ## Chunk index -> the frame its audio starts at.

@@ -7,7 +7,7 @@ class_name TablePreview
 ## The studio ([PropStudio]) shows a thing as it is built: one thing from four sides (front, its right, above, and as the
 ## episode's camera looks down at the table), or several side by side, one tile each, each captioned.
 ##
-## The table is the show's own: a [TableFormat] built on the episode's seed and pictures - its camera, its lamp, where the deck
+## The table is the show's own: a [TablePart] built on the episode's seed and pictures - its camera, its lamp, where the deck
 ## sits, the spread the cards are laid in (face down: the set dresser knows no card) - with the description being tried standing
 ## in for the episode's table. Where a thing stands, what is made smaller or left off for want of room, which light leads: the
 ## answers are the show's own code's. So is the opening ([method opening]): the show's name over the same table, thrown out of
@@ -38,7 +38,7 @@ const AIR_AT := 40.0
 const OPENING_AT := 2.0
 ## The episode's table format, by class name: looked up when it is needed, never compiled in - it
 ## needs ghost's autoloads, and so would anything naming it (see the class note).
-const MEDIUM := "TableFormat"
+const MEDIUM := "TablePart"
 ## The table the format standing now was stood with, as written ([method _stand]): "" while none stands with acts.
 var _stood := ""
 ## What the last [method work_checks] spent standing the table, baking and checking (ms) - a probe's.
@@ -72,7 +72,7 @@ var _pitch := 38.0                # the episode's camera, looking down (degrees)
 var _studio: PropStudio = null   # each thing alone ([method things], [method thing])
 
 var _table: SubViewport = null
-var _format = null               # a TableFormat, loaded by class name
+var _format = null               # a TablePart, loaded by class name
 var _doc: Doc
 var _releases := 0               # how many times it was given back ([method release]): a table built across one is dropped
 var _reworking := -1             # the worker binding the table standing to other acts ([method _stand]), -1 when none
@@ -648,13 +648,13 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	_sync_pictures()
 	var spec := JSON.stringify(raw, "\t")
 		# the table already standing, other acts: bound to them again, nothing built again - its bake kept as far as the acts
-		# agree ([method TableFormat.rework]; next/table_work.md)
+		# agree ([method TablePart.rework]; next/table_work.md)
 	if acts != null and spec == _stood and _format != null and is_instance_valid(_format) and _format._work != null \
 			and _format._work.physics != null:
 		var e := Files.write_text(_dir.path_join("acts.json"), JSON.stringify(acts, "\t"))
 		if not e.is_empty():
 			return e
-				# on a worker, out of the tree as a table built aside is ([method TableFormat._build_away]): the acts' paint holds
+				# on a worker, out of the tree as a table built aside is ([method TablePart._build_away]): the acts' paint holds
 				# alone are seconds of work
 		var table := _table
 		var parent := table.get_parent()
@@ -715,7 +715,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	m.aside = true
 	# ...photographed in the frame it is dressed for, whatever frame the show is in (a portrait one: next/cards.md)
 	m.previewed = true
-	# its acts are still being written: nothing out of the shot is hidden ([method TableFormat.hide_idle])
+	# its acts are still being written: nothing out of the shot is hidden ([method TablePart.hide_idle])
 	m.hides_idle = false
 	# What the last table baked goes on to this one ([method TablePhysics.carry]): stood over the same table, it bakes
 	# only from where the two plans part - with acts only (a table only set has no plan to carry)
@@ -750,7 +750,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 
 
 ## A moment staged for a burst `on` [param on], at [constant AIR_AT], the way the table stages it: where
-## its emitter is through it (`moments`, as [method TableFormat._air_moments] gives them) and how the
+## its emitter is through it (`moments`, as [method TablePart._air_moments] gives them) and how the
 ## card in it moves (`card`: `[[t, Transform3D], ...]`, empty for none).
 func _staged(on: String) -> Dictionary:
 	var m = _format

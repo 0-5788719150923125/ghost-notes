@@ -384,7 +384,7 @@ func _built() -> bool:
 	_ok(rest_same and (b["meshes"] as Array).size() == (s["meshes"] as Array).size(),
 		"a moving thing at rest does not stand where the still one does")
 	# turned, through the table: the vase stays, the flower moves
-	var m := TableFormat.new()
+	var m := TablePart.made()
 	var node: Node3D = b["node"]
 	node.transform = Transform3D(Basis(Vector3.UP, 0.7), Vector3(0.2, 0.0, -0.1))
 	m._ride = _plan("track", 1.0, 0.8)
@@ -424,7 +424,7 @@ func _built() -> bool:
 	mv.transform = Transform3D(tilt, mid - tilt * mid)
 	_ok(_box(_placed(sb["meshes"][0], sn)).position.y < -0.0002, "the control: a slab turned about its middle does not sink")
 	sn.free()
-	m.free()
+	m.format.free()
 	# each copy its own: three stones copied, each rocks on its own
 	var three := Props.sanitize({"things": [{"name": "stones",
 		"parts": [{"shape": "ball", "size": [3, 2, 2.5], "material": "slate", "move": "rock",

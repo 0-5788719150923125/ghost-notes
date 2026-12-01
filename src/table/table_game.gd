@@ -1,4 +1,4 @@
-extends RefCounted
+extends WorkMember
 class_name TableGame
 
 ## TableGame - a game on the table (next/tabletop.md): the map, the paper figures, the dice and the pictures held up,
@@ -169,6 +169,25 @@ var _push := OPENING_PUSH      # how far in the opening pushes ([method _opening
 var _book: StickerBook = null  # the night's book as a sticker book, where its pages are stuck on sets ([StickerBook])
 var _sheet: MeshInstance3D = null
 var _sheet_mat: StandardMaterial3D = null
+
+
+## What it does in the work ([WorkMember]): stood once what is built stands, told the reading's schedule before the acts are
+## placed, steps each frame, and is let go with the set.
+func work_build_first(_sound: Dictionary) -> void:
+	stand()
+
+
+func work_before_scheduling(sched: Array) -> void:
+	schedule(sched)
+
+
+func work_tick(t: float, solver: bool) -> void:
+	if not solver:
+		tick(t)
+
+
+func work_clear() -> void:
+	clear()
 
 
 func _init(owner: TableWork, game_data: Dictionary, folder: String, seed_of: int) -> void:
@@ -1415,7 +1434,7 @@ func _page_size(aspect: float) -> Vector2:
 	return Vector2(maxf(frame.x, frame.y * aspect), maxf(frame.y, frame.x / maxf(aspect, 0.01)))
 
 
-## What the camera sees at a distance of one with [param fov], in the frame the show is in ([method TableFormat.lens]).
+## What the camera sees at a distance of one with [param fov], in the frame the show is in ([method TablePart.lens]).
 func _lens(fov: float) -> Vector2:
 	return Cameras.lens(fov, work.format.aspect())
 

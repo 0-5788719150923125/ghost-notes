@@ -17,7 +17,7 @@ class_name Surroundings
 ##
 ## Every light preset is a row of numbers each host reads as it can: a desk its lamp, candles and the room's light through a
 ## window ([DeskLook]); the Dispatch desk its hollow's ambient, the shaft that falls through its ceiling and its lamp
-## ([DispatchFormat]). A row with no `weight` is only ever chosen: a desk drawing its own light from its number never draws it.
+## ([DispatchPart]). A row with no `weight` is only ever chosen: a desk drawing its own light from its number never draws it.
 
 ## The kinds of element: `group` the Dex's shelf it stands on ([constant GROUPS]); `one` whether a scene has at most one (another
 ## added takes its place); for what drifts, the [Effects] effect it is (`effect`, over a region every host names - `far` past the

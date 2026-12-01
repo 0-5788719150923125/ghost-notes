@@ -1,12 +1,12 @@
 extends Node3D
 class_name LegalPad
 
-## LegalPad - the desk's pad ([DeskFormat]): its cardboard back, its stack, the binding across its head, the page being
+## LegalPad - the desk's pad ([DeskPart]): its cardboard back, its stack, the binding across its head, the page being
 ## written, and the pages turned over its head.
 ##
 ## A page is turned as a hand turns one. The sheet is lifted at its foot, the bottom right corner a little ahead ([constant
 ## LEAD]), and rolled: flat on the pad up to where it has lifted, round a bend that moves up the page toward the binding as
-## it tightens (the notebook's peeling photo's roller, [NotebookFormat], here as long as the page), and straight beyond it,
+## it tightens (the notebook's peeling photo's roller, [NotebookPart], here as long as the page), and straight beyond it,
 ## its free end trailing while it swings ([constant TRAIL]). As it comes over the binding the pad's head is lifted on its
 ## foot ([method tilt]), the free end curls down behind it and under, and the head comes back down on it as the curl
 ## tightens round the binding ([method curve]): the page is folded round the back of the pad, its end under it.
@@ -95,7 +95,7 @@ const float SHEEN = 0.12;
 // 1 where the sheet's back is seen: only there does light() count the light through it by the side it falls on
 varying float seen_back;
 
-// A small box filter over the pixel's footprint (the book's, BookFormat.LEAF_SHADER): a page's target
+// A small box filter over the pixel's footprint (the book's, BookPart.LEAF_SHADER): a page's target
 // has no mipmaps, and its thin rules minified without them broke into dashes in a wide shot.
 vec4 tap(sampler2D tex, vec2 uv) {
 	vec2 dx = dFdx(uv) * 0.38;
@@ -292,7 +292,7 @@ static func lifted(q: Vector2, beta: float) -> Vector2:
 
 
 ## How far the pad's head is lifted [param u] of the way through a turn (radians): up as the page comes over, held while its
-## end goes under, and down again before the pen comes back ([constant DeskFormat.PARK_BACK]).
+## end goes under, and down again before the pen comes back ([constant DeskPart.PARK_BACK]).
 static func tilt(u: float) -> float:
 	var up := _ease(clampf((u - RAISE.x) / (RAISE.y - RAISE.x), 0.0, 1.0))
 	var down := _ease(clampf((u - RAISE.z) / (RAISE_DOWN - RAISE.z), 0.0, 1.0))

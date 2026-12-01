@@ -1736,7 +1736,7 @@ func _render_take(stop: Dictionary = {}) -> String:
 	# Always written, words or not: the book format reads the chapter from it.
 	# Word timings are in the take's seconds, the bookend included (the join started on it), so the karaoke
 	# overlay, the live session and the export render all read this file without knowing a bookend exists.
-	# The book rides along: a format that typesets pages needs the chapter those words came from (see BookFormat).
+	# The book rides along: a format that typesets pages needs the chapter those words came from (see BookPart).
 	# ...and the phones, each sound timed as the words are, for a format whose mouth says them
 	# ...and the opening it was rendered with ([Openings]): a thumbnail of its title screen asks the take
 	# ...and the voice as the microphone received it ([member VoiceFX.meter]), in the book: what a format's meters show

@@ -114,15 +114,16 @@ func _run() -> void:
 
 
 ## The format, in a viewport of [param sz], loaded with the set, its still, its library and motion.
-func _format(sz: Vector2i) -> LikenessFormat:
+func _format(sz: Vector2i) -> LikenessPart:
 	var vp := SubViewport.new()
 	vp.size = sz
 	vp.disable_3d = true
 	vp.transparent_bg = false
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	root.add_child(vp)
-	var m := LikenessFormat.new()
-	m.mount(vp)
+	var lf := Format.make("likeness")
+	lf.mount(vp)
+	var m := lf.part(LikenessPart) as LikenessPart
 	var err := m.load_set(_actor, _set, _still, _seed, _renderer)
 	if not err.is_empty():
 		print("likeness_look_probe: " + err)
@@ -133,7 +134,7 @@ func _format(sz: Vector2i) -> LikenessFormat:
 	return m
 
 
-func _pose_mouth(m: LikenessFormat, vp: SubViewport, mix: Array, crop: Rect2i) -> Image:
+func _pose_mouth(m: LikenessPart, vp: SubViewport, mix: Array, crop: Rect2i) -> Image:
 	var face := m._face
 	var mat := m._layer.material as ShaderMaterial
 	m._layer.points = face.vertices(face.still_face, face.target(face.still_face, mix, [[-1, 1.0]]))

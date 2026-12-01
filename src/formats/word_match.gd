@@ -3,8 +3,8 @@ class_name WordMatch
 
 ## WordMatch - the voice's words matched to a script's, one at a time as they arrive: both are the same text in the same order, so
 ## a heard word is normally the next script word, and a window ahead absorbs what voice and script spell differently (a numeral
-## said as three words, a dash-joined word said in pieces). [ReadingFollower], [BookFormat] and [TabletFormat] all match through
-## this, each keeping its own index of script words and what it does with a match.
+## said as three words, a dash-joined word said in pieces). [ReadingFollower], [BookPart] and [TabletReadingPart] all match
+## through this, each keeping its own index of script words and what it does with a match.
 ##
 ## The rule: a heard word is the script word it equals; or, at the cursor only, a script word it begins with (the voice said two
 ## in one); or a script word it is the start of - at least [constant PREFIX] letters, or one at the cursor - whose rest is then

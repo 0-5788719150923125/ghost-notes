@@ -186,7 +186,7 @@ static func glitch_glyph(wi: int, ch: int, t: float, ahead: int, simple: String,
 var words: Array = []               # [{text, t0, t1, sentence}] - may still be GROWING
                                     # (a live VoiceStream shares its array by reference)
 ## Every sound of the reading with its time, `[{p, t0, t1}]`, beside [member words] and shared the same
-## way: what a format whose mouth says them reads ([LikenessFormat]). Empty for a take whose voice hands
+## way: what a format whose mouth says them reads ([LikenessPart]). Empty for a take whose voice hands
 ## back none.
 var phones: Array = []
 var loop_length := 0.0              # >0 once a streamed take loops: wrap time by this
@@ -194,7 +194,7 @@ var time_base := 0.0                # playback time when the current content sta
 ## 0..1, eased. Multiplies every alpha the overlay draws, plate included.
 var presence := 0.0
 ## The manuscript this reading came from, when there is one: `{source}`, the chapter's markdown. Carried
-## beside the words so a format that typesets the text ([BookFormat]) gets it live and in the export
+## beside the words so a format that typesets the text ([BookPart]) gets it live and in the export
 ## render alike (it rides the sidecar). A card hands a playing show its part through [LiveDocument], never by writing into it.
 var document: Dictionary = {}:
 	set(v):
@@ -207,7 +207,7 @@ var doc_version := 0
 ## format reads them, and only the drawing stops.
 var overlay_hidden := false
 ## A format that shows some of the words itself says which lines are captioned (the letter: none it has
-## written where they can be read, [LetterFormat]): handed a line's first and last word (indices of
+## written where they can be read, [LetterPart]): handed a line's first and last word (indices of
 ## [member words]) and the time, it answers whether the line is drawn; the line eases out and in as any
 ## does. Unset, every line is.
 var captions: Callable = Callable()

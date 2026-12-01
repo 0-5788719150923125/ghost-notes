@@ -1,8 +1,8 @@
 extends RefCounted
 class_name ShowOpening
 
-## ShowOpening - how a show at a table or a desk opens and closes, one way for both - the card table's ([TableFormat]), lifted out
-## of it for the desk ([DeskFormat]). A format hands it its own moment of opening and its voice; this says what the frame does.
+## ShowOpening - how a show at a table or a desk opens and closes, one way for both - the card table's ([TablePart]), lifted out
+## of it for the desk ([DeskPart]). A format hands it its own moment of opening and its voice; this says what the frame does.
 ##
 ##   The intro: the channel's name ([TitleCard]) over the whole frame thrown far out of focus - a Gaussian [constant
 ##   TitleCard.BLUR] of the frame's height wide ([IntroBlur], [constant INTRO_SHADER]) - up by 1.4 s, with nothing to be made out

@@ -1,11 +1,11 @@
 extends RefCounted
 class_name BookLayout
 
-## BookLayout - a chapter typeset into the pages of a printed novel, for [BookFormat].
+## BookLayout - a chapter typeset into the pages of a printed novel, for [BookPart].
 ##
 ## The whole chapter is set once, up front, into pages of a fixed trim; the narration is then
 ## followed across them by a highlight. A small typesetter that knows nothing of audio, cameras or
-## 3D: its output is plain data (word boxes, image rects, labels) that [BookFormat.PageCanvas]
+## 3D: its output is plain data (word boxes, image rects, labels) that [BookPart.PageCanvas]
 ## draws and the highlight indexes into.
 ##
 ## Justified paragraphs with a first-line indent (none after a heading, scene line or picture),

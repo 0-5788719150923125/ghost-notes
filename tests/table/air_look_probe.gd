@@ -78,7 +78,7 @@ func _run() -> void:
 	subs.document = {"source": script, "title": "Truthful Tarot", "table": ep.document()}
 	add_child(subs)
 	format.bind_captions(subs)
-	var tm := format as TableFormat
+	var tm := format.part_by("table") as TablePart
 	var end := float((subs.words.back() as Dictionary)["t1"]) + 4.0
 	# one step, so the table and its air are built and the schedule placed
 	var t := 0.0

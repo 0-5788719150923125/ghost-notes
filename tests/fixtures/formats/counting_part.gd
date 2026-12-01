@@ -4,12 +4,17 @@ extends FormatPart
 
 const FIELDS := {
 	"tone": {"label": "Tone", "default": "low", "blurb": "A word it keeps."},
-	"count": {"label": "Count", "default": 3, "blurb": "A number it keeps."},
+	"count": {"label": "Count", "type": "num", "default": 3, "note": true, "range": [0, 10], "blurb": "A number it keeps."},
 }
 
 var mounted := false
 var advanced := 0
 var released := false
+var told := 0
+
+
+func settings_changed() -> void:
+	told += 1
 
 
 func mount(_st: SubViewport) -> void:

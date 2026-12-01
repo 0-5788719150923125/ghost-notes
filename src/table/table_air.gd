@@ -1,0 +1,306 @@
+extends WorkMember
+class_name TableAir
+
+## TableAir - what rises and bursts over the table's work, a member of it ([WorkMember], next/formats_as_data.md step 4): each
+## part's plume of what it `emits` (puffs born in turn and rising in closed form, as hot as what they rise from), the acts' cue
+## bursts ([Effects] air at each act's moment and point) and the creatures' huffs ([method Soundscape.seen_calls]). Made with the
+## work, told as it takes its parts, plans and steps, and let go with it.
+##
+## Test: tests/table/table_work_check.gd, tests/table/paint_check.gd (the powder a tool raises, as a cue's bursts are placed).
+
+## The [TableWork] this is a part of: everything read through it is something this part
+## is handed, and the list of them is what it depends on.
+var w: TableWork:
+	get:
+		return null if _work_ref == null else _work_ref.get_ref() as TableWork
+	set(v):
+		_work_ref = null if v == null else weakref(v)
+var _work_ref: WeakRef = null           # (weak: the work holds this as a member, and a table freed lets both go)
+
+## The creatures seen as they are heard ([method Soundscape.seen_calls]): how far into a video their
+## huffs are looked for (seconds), and where a huff's puff of smoke rises - past the table's far edge,
+## this far behind it (meters) at its nearest and how much further when it is far.
+const HUFFS_UNTIL := 3600.0
+const HUFF_BEHIND := Vector2(0.06, 0.35)
+## What rises from what is at the lens is not seen (a cup at the mouth: its steam would cross the whole picture): from how near it
+## fades, and to how near it is gone (meters).
+const PLUME_LENS := Vector2(0.55, 0.3)
+## ...and cooler steam rises slower, lives less and is smaller, at the least by these shares of its own ([method _tick_plume]).
+const STEAM_COOL_RISE := 0.55
+const STEAM_COOL_LIFE := 0.6
+const STEAM_COOL_SIZE := 0.7
+var _plumes: Array = []
+var _air = null               # the w.acts' cue bursts (Effects.Air), or null
+var _cues: Array = []         # [{act, at, every, where, name}]
+var _paint_bursts: Array = [] # what the painting throws: "dust" (a powder's puffs), "mist" (a spray's) - [TablePaint]
+var _huffs: Array = []        # the creatures' huffs, heard and seen ([method Soundscape.seen_calls])
+var _sound := {}              # the table's sound, its creatures' huffs seen ([method _build_cues])
+
+
+func _init(owner: TableWork) -> void:
+	w = owner
+
+
+## What it does in the work ([WorkMember]): the work's sound kept for the huffs, a plume for each part that emits, the cues worked
+## out as the acts are taken and placed as each plan is made, the plumes and the bursts stepped each frame, the bursts let go
+## as the acts are taken again and everything with the set. It stays the table's across sets.
+func work_build_first(sound: Dictionary) -> void:
+	_sound = sound
+
+
+func work_part(wi: int) -> void:
+	var made: Dictionary = (w.works[wi] as Dictionary)["w"]
+	if made.get("emits") is Dictionary:
+		_plumes.append(_plume(wi, made["emits"]))
+
+
+func work_cues() -> void:
+	_build_cues()
+	plan_cues()
+
+
+func work_planned() -> void:
+	plan_cues()
+
+
+func work_tick_after(t: float) -> void:
+	for p in _plumes:
+		_tick_plume(p, t)
+	if _air != null:
+		_air.tick(t)
+
+
+func work_rebind_first() -> void:
+	_cues = []
+	_let_air_go(true)
+
+
+func work_clear() -> void:
+	_let_air_go(false)
+	_plumes = []
+	_cues = []
+	_huffs = []
+
+
+func work_kept() -> bool:
+	return true
+
+
+## The bursts' air let go ([param freed]: its node freed too, as the acts are taken again).
+func _let_air_go(freed: bool) -> void:
+	if _air != null:
+		if freed and _air.root != null and is_instance_valid(_air.root):
+			_air.root.queue_free()
+		_air.release()
+	_air = null
+
+# --- building ---------------------------------------------------------------------------------
+
+## The bursts the acts' cues throw, and the creatures' huffs as they are heard ([member _sound]) - a rebind's made again.
+func _build_cues() -> void:
+	# The bursts an act's cues throw
+	var fxs: Array = []
+	var moments: Array = []
+	for a in w.acts:
+		for ci in (a["cues"] as Array).size():
+			var c: Dictionary = (a["cues"] as Array)[ci]
+			var nm := "cue %d" % _cues.size()
+			var fx: Dictionary = (c["burst"] as Dictionary).duplicate(true)
+			fx["kind"] = "burst"
+			fx["name"] = nm
+			fx["on"] = nm
+			fxs.append(fx)
+			moments.append(nm)
+			_cues.append({"act": String(a["name"]), "cue": c, "name": nm})
+	# The creatures, seen as they are heard: their huffs' times from the sound's own plan
+	_huffs = Soundscape.seen_calls(_sound, w.format._plan.seed_value, 0.0, HUFFS_UNTIL) if _sound.get("creatures") is Array \
+		else []
+	if not _huffs.is_empty():
+		fxs.append({"kind": "burst", "name": "huffs", "on": "huffs", "look": "smoke", "count": 10, "size": 24.0,
+			"speed": 0.35, "spread": 35.0, "life": 2.6, "glow": 0.0, "colors": ["#8f8b86", "#a6a29c"]})
+		moments.append("huffs")
+	# The puffs a powder raises as it is patted on and swept off ([TablePaint])
+	_paint_bursts = []
+	if w.paint != null and w.paint.raises("mist"):
+		_paint_bursts.append("mist")
+		fxs.append({"kind": "burst", "name": "paint mist", "on": "paint mist", "look": "mist", "count": 120, "size": 0.9,
+			"speed": 0.5, "spread": 22.0, "life": 1.2, "glow": 0.0, "colors": ["#f4f8ff", "#e8eef4"]})
+		moments.append("paint mist")
+	if w.paint != null and w.paint.raises("dust"):
+		_paint_bursts.append("dust")
+		# (one faint cloud of many soft puffs laid over each other, never a few bright ones, nor puffs that
+		# wander in loops: it billows out a little and sinks)
+		fxs.append({"kind": "burst", "name": "paint dust", "on": "paint dust", "look": "powder", "count": 20, "size": 9.0,
+			"speed": 0.08, "spread": 150.0, "life": 3.0, "glow": 0.0, "colors": ["#f4efe8", "#e6dfd6"]})
+		moments.append("paint dust")
+	if not fxs.is_empty():
+		var made_fx := Effects.sanitize(fxs, [], [], moments)
+		if not made_fx.is_empty():
+			_air = Effects.build(made_fx, w.format._air_stage(), hash([w.format._plan.seed_value, "work cues"]))
+			w._root.add_child(_air.root)
+
+
+# --- what smokes and pours --------------------------------------------------------------------
+
+## A plume of work [param wi]'s `emits`: a pool of puffs ([constant Motions.MAX_PUFFS] at most), each born
+## in turn from its point and rising - in closed form, the k-th puff born at k over its rate - and as
+## thick as the part's `emit` says (so how hard it smokes can change and stay a function of time). A
+## trail, never tufts: puffs are born at least half a puff's size apart as they rise, and a plume asked
+## for fewer is fainter, never broken. Each plume draws its puffs from its own `salt` and is born on its own
+## `phase` of its rate, so plumes side by side rise apart; only the table's wind is shared.
+func _plume(wi: int, e: Dictionary) -> Dictionary:
+	var look: Dictionary = Motions.EMITS[String(e["kind"])]
+	var trail := float(look["rise"]) / (float(look["size"]) * 0.001 * 0.5)
+	var rate := maxf(float(e["rate"]), trail)
+	var thick := clampf(float(e["rate"]) / rate, Motions.TRAIL_THIN, 1.0)
+	var life := float(look["life"])
+	var n := mini(Motions.MAX_PUFFS, int(ceil(rate * life * 1.25)) + 2)
+	var layer := Effects._sprites(n, Effects.SMOKE_SHADER, w._root)
+	var mat: ShaderMaterial = layer["mat"]
+	mat.set_shader_parameter("posed", false)
+	mat.set_shader_parameter("shape", int(Effects.SHAPES["puff"]))
+	mat.set_shader_parameter("glow", 0.0)
+	mat.set_shader_parameter("gravity", Vector3(0.0, 0.03, 0.0))
+	mat.set_shader_parameter("drag", 1.2)
+	mat.set_shader_parameter("grow", float(look["grow"]))
+	mat.set_shader_parameter("waver", 0.012)
+	mat.set_shader_parameter("twinkle", 0.0)
+	var mm: MultiMesh = layer["mm"]
+	var slots := PackedInt64Array()
+	slots.resize(n)
+	# ...and each puff's birth and life as given it: a headless run's MultiMesh hands back nothing it was given
+	var lives := PackedVector2Array()
+	lives.resize(n)
+	for i in n:
+		slots[i] = -1
+		lives[i] = Vector2(-1.0e6, 0.01)
+		mm.set_instance_custom_data(i, Color(-1.0e6, 0.01, 0.0, 0.0))
+	var at := String(e.get("at", ""))
+	var box_w: AABB = (w.works[wi] as Dictionary)["w"]["box"]
+	var salt := hash(["plume", wi, String((w.works[wi] as Dictionary).get("name", ""))])
+	return {"wi": wi, "e": e, "look": look, "layer": layer, "rate": rate, "thick": thick, "life": life, "n": n, "slots": slots,
+		"lives": lives,
+		"salt": salt, "phase": w._hash01(0, 1, salt),
+		"across": maxf(box_w.size.x, box_w.size.z), "kin": w._works_of_thing_with(wi),
+		"point": w._point_local(wi, at) if not at.is_empty()
+			else Vector3(((w.works[wi] as Dictionary)["w"]["box"] as AABB).get_center().x,
+			((w.works[wi] as Dictionary)["w"]["box"] as AABB).end.y,
+				((w.works[wi] as Dictionary)["w"]["box"] as AABB).get_center().z),
+		"color": Color.html(String(e["color"])).srgb_to_linear()}
+
+
+## How much of its steam a plume gives at [param t], by how hot what it rises from is ([method Motions.temperature]): all of it
+## while that boils, and all of what does not cool.
+func _plume_heat(p: Dictionary, t: float) -> float:
+	if not bool((p["look"] as Dictionary).get("cools", false)):
+		return 1.0
+	for wi in p["kin"]:
+		if float(w.value("w%d:boil" % int(wi), t)) > 0.01:
+			return 1.0
+	return Motions.steam_share(Motions.temperature(p["e"], float(p["across"]), t + w.since))
+
+
+func _tick_plume(p: Dictionary, t: float) -> void:
+	var mm: MultiMesh = (p["layer"] as Dictionary)["mm"]
+	var mat: ShaderMaterial = (p["layer"] as Dictionary)["mat"]
+	var wind: Dictionary = w.format._wind if Winds.blows(w.format._wind) else {}
+	mat.set_shader_parameter("show_time", t)
+	if not wind.is_empty():
+		var c := Winds.carried(wind, t)
+		var v := Winds.velocity_at(wind, t)
+		mat.set_shader_parameter("air_carried", Vector3(c.x, 0.0, c.y))
+		mat.set_shader_parameter("air_vel", Vector3(v.x, 0.0, v.y))
+	var rate := float(p["rate"])
+	var life := float(p["life"])
+	var n := int(p["n"])
+	var slots: PackedInt64Array = p["slots"]
+	var lives: PackedVector2Array = p["lives"]
+	var wi := int(p["wi"])
+	var hidden := not ((w.works[wi] as Dictionary)["node"] as Node3D).visible
+	var heat := _plume_heat(p, t)
+	var strength := float(w.value("w%d:emit" % wi, t)) * heat
+	var from := w._world_of((w.works[wi] as Dictionary)["node"]) * (p["point"] as Vector3)
+	if w.format._plan.cam_base.origin != Vector3.ZERO:
+		strength *= smoothstep(PLUME_LENS.y, PLUME_LENS.x, from.distance_to(w.format._plan.cam_base.origin))
+	p["strength"] = strength
+	var phase := float(p["phase"])
+	var salt := int(p["salt"])
+	var k_hi := int(floor(t * rate - phase))
+	var k_lo := maxi(int(ceil((t - life * 1.2) * rate - phase)), k_hi - n + 1)
+	var look: Dictionary = p["look"]
+	for k in range(k_lo, k_hi + 1):
+		var slot := posmod(k, n)
+		if slots[slot] == k:
+			continue
+		slots[slot] = k
+		if hidden or strength <= 0.005:
+			mm.set_instance_custom_data(slot, Color(-1.0e6, 0.01, 0.0, 0.0))
+			lives[slot] = Vector2(-1.0e6, 0.01)
+			continue
+		var born := (float(k) + phase) / rate
+		var side := Vector3(w._hash01(k, 2, salt) - 0.5, 0.0, w._hash01(k, 3, salt) - 0.5) * 0.02
+		var vel := Vector3(side.x, float(look["rise"]) * lerpf(0.7, 1.25, w._hash01(k, 4, salt))
+			* lerpf(STEAM_COOL_RISE, 1.0, heat), side.z)
+		var particle := {"born": born, "pos": from + Vector3(w._hash01(k, 5, salt) - 0.5, 0.0, w._hash01(k, 6, salt) - 0.5)
+			* 0.01,
+			"vel": vel}
+		mm.set_instance_transform(slot, Effects.particle_xform(particle, wind))
+		# as thick as it smokes when it is born: the sprite fades by its color's alpha
+		var c: Color = p["color"]
+		mm.set_instance_color(slot, Color(c.r, c.g, c.b, clampf(strength, 0.0, 1.0) * float(p["thick"])))
+		lives[slot] = Vector2(born, life * lerpf(0.75, 1.2, w._hash01(k, 7, salt)) * lerpf(STEAM_COOL_LIFE, 1.0, heat))
+		mm.set_instance_custom_data(slot, Color(lives[slot].x, lives[slot].y, w._hash01(k, 8, salt),
+			float(look["size"]) * 0.001 * lerpf(0.7, 1.3, w._hash01(k, 9, salt)) * lerpf(STEAM_COOL_SIZE, 1.0, heat)))
+	p["slots"] = slots
+	p["lives"] = lives
+
+
+## The cues' moments, when the schedule is made: each burst at its act's moment, at its point as it is then.
+func plan_cues() -> void:
+	if _air == null:
+		return
+	var moments := {}
+	for c in _cues:
+		moments[String(c["name"])] = []
+	if w.paint != null:
+		for look in ["dust", "mist"]:
+			if not _paint_bursts.has(look):
+				continue
+			var puffs: Array = []
+			for dd in w.paint.dust(look):
+				puffs.append({"t": float(dd["t"]), "dur": 0.12 if look == "dust" else 0.3, "from": "point", "card": -1,
+					"path": [[float(dd["t"]), Transform3D(dd["basis"] as Basis, dd["p"] as Vector3)]]})
+			moments["paint " + look] = puffs
+	if not _huffs.is_empty():
+		# each where its body is: to its side, past the far edge, further when it is far
+		var bounds: AABB = w.format._furniture.get("bounds", AABB(Vector3(-0.95, -0.05, -0.4), Vector3(1.9, 0.05, 0.85)))
+		var huffs: Array = []
+		for h in _huffs:
+			var hd: Dictionary = h
+			var p := Vector3(bounds.get_center().x + float(hd["side"]) * bounds.size.x * 0.4, 0.03,
+				bounds.position.z - lerpf(HUFF_BEHIND.y, HUFF_BEHIND.x, float(hd["near"])))
+			huffs.append({"t": float(hd["t"]), "dur": 0.25, "from": "point", "card": -1,
+				"path": [[float(hd["t"]), Transform3D(Basis.IDENTITY, p)]]})
+		moments["huffs"] = huffs
+	for r in w.runs:
+		var a: Dictionary = w.acts[int(r["i"])]
+		for c in _cues:
+			if String(c["act"]) != String(a["name"]):
+				continue
+			var cue: Dictionary = c["cue"]
+			var t0 := float(r["t0"])
+			var t1 := float(r["t1"])
+			var at: Array = []
+			if cue.has("every"):
+				var step := float(cue["every"])
+				var tt := t0 + step * 0.5
+				while tt < t1 and at.size() < 60:
+					at.append(tt)
+					tt += step
+			else:
+				at.append(lerpf(t0, t1, float(cue["at"])))
+			for tt in at:
+				var p := w.place_of(cue["where"], Vector3.ZERO, tt)
+				(moments[String(c["name"])] as Array).append({"t": tt, "dur": 0.15, "from": "point", "card": -1,
+					"path": [[tt, Transform3D(Basis.IDENTITY, p)]]})
+	_air.plan(moments)

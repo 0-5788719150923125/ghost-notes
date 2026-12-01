@@ -1,7 +1,7 @@
 extends TextWalk
 class_name PopupWalk
 
-## PopupWalk - what the voice reads of a pop-up book ([PopupFormat]): the note's words up to its unread line, its citations
+## PopupWalk - what the voice reads of a pop-up book ([PopupPart]): the note's words up to its unread line, its citations
 ## out (as [TextWalk] reads any note), with the book's rests in them - one after the title while the cover opens and the first
 ## scene stands up ([constant OPEN_REST]), and one at each later scene while the leaf turns and the next scene stands
 ## ([constant TURN_REST]). A scene opens as the layout opens one ([method PopupLayout.scenes_of]): at a picture mark that

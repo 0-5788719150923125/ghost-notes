@@ -4,7 +4,7 @@ class_name LetterScript
 ## LetterScript - a letter as the voice reads it and the desk writes it (next/letter.md).
 ##
 ## The pen writes two words ahead of the voice: every paragraph is put on the page a line at a time, each word written
-## while the voice says the word [constant AHEAD_WORDS] before it (the desk's elastic pen, [LetterFormat], on the voice's
+## while the voice says the word [constant AHEAD_WORDS] before it (the desk's elastic pen, [LetterPart], on the voice's
 ## own times) and never quicker than [constant QUICKEST] the hand's pace. The voice waits at a sentence's start only where
 ## the pen cannot be that far ahead: after a thought, a still or the blank page, at a page turned between two paragraphs
 ## (one turned inside a paragraph it reads on through), and where the words are more ink than the quickest pen can put
@@ -67,8 +67,6 @@ class_name LetterScript
 ## BookLayout.INDENT_EM]), a sketch centered half a rule clear of what is above it, the page turned where the next line or
 ## drawing would run off its foot - mid-sentence too, where the voice reads on and the pen catches up ([method _voice_text]).
 
-## The marks of their own line: group 1 the verb, group 2 what follows the colon.
-const MARK := "^\\s*<!--\\s*(strike|tap|still|new\\s+page|/\\s*image|unspoken|color)\\s*(?::\\s*((?:(?!-->)[\\s\\S])*?))?\\s*-->\\s*$"
 ## A point inside speech: group 1 what it points at.
 const POINT := "<!--\\s*point\\s*:\\s*([^>]*?)\\s*-->"
 ## Words written and struck inside a line, the words after the mark written beside them: group 1 the struck words.
@@ -82,7 +80,7 @@ const UNSAID := "<!--\\s*unspoken\\s*:\\s*([^>]*?)\\s*-->"
 const UNSAID_OPEN := "\ue002"
 const UNSAID_CLOSE := "\ue003"
 ## A pen each ink: the writer changes ink by putting down the pen in hand at its place by the pad (SWAP_DOWN, seconds) and
-## picking up the other (SWAP_UP), the voice resting through it ([LetterFormat]).
+## picking up the other (SWAP_UP), the voice resting through it ([LetterPart]).
 const SWAP_DOWN := 1.0
 const SWAP_UP := 1.6
 const SWAP := SWAP_DOWN + SWAP_UP
@@ -97,10 +95,10 @@ const STRIKE := 0.55
 const DECIDE := 3.0
 const DECIDE_MOST := 30.0
 ## The page lies blank a moment first: the voice rests this long (seconds) before its first word, and nothing is written
-## before it, while the camera comes in over the empty pad ([LetterFormat]).
+## before it, while the camera comes in over the empty pad ([LetterPart]).
 const BLANK_PAGE := 4.0
 ## A picture clears before the letter goes on: it fades out from just after the passage's last word, and the voice rests
-## until it is gone, so what the pen does next is seen from its start ([LetterFormat]) - unless another picture comes up
+## until it is gone, so what the pen does next is seen from its start ([LetterPart]) - unless another picture comes up
 ## over it there. Every fade, in, out and from one picture into the next, is this long (seconds).
 const IMAGE_AFTER := 0.1
 const IMAGE_FADE := 2.5
@@ -109,10 +107,10 @@ const IMAGE_FADE := 2.5
 const TAP := 2.4
 const TAP_HOLD := 1.0
 ## A point lingers: a point in a thought - at a sketch or at whoever watches - is held this long (seconds) after its
-## sentence is said, the voice resting through it ([LetterFormat]: the pen on what it points at, the camera there).
+## sentence is said, the voice resting through it ([LetterPart]: the pen on what it points at, the camera there).
 const POINT_LINGER := 3.0
 ## A page turned between two lines: the pen goes off the pad, the sheet goes over, the pen comes back
-## ([DeskFormat]'s turn, [constant DeskFormat.PARK_CLEAR] and the turn itself).
+## ([DeskPart]'s turn, [constant DeskKit.PARK_CLEAR] and the turn itself).
 const TURN_REST := DeskScript.TURN + 1.3
 ## The pen ahead of the voice: each word written while the voice says the one this many words before it - and where the
 ## voice must wait for the pen (a new paragraph, a turn, a dense sentence) until a sentence's first that many words are on
@@ -141,15 +139,15 @@ const SENTENCE_END := "[.?!…][\"'’”)\\]]*$"
 ## ...and any mark the voice pauses at - a stop, a comma, a semicolon, a colon, a dash: a page that ends on one is
 ## turned with the voice waiting ([method _voice_text]).
 const PAUSE_END := "[.?!…,;:—–][\"'’”)\\]]*$"
-## A line's return to the margin, at the least (seconds) - [LetterFormat]'s pen, and the walk's guess of it.
+## A line's return to the margin, at the least (seconds) - [LetterPart]'s pen, and the walk's guess of it.
 const RETURN := 0.28
 ## The page, as the pad's: the first line's baseline (a rule below the pad's first) and how far a line may
 ## run (px).
 const FIRST_LINE := DeskScript.FIRST_RULE + DeskScript.RULE
 ## Rules left empty under a sketch before the writing goes on.
 const UNDER_SKETCH := 1.0
-## A drawing that opens a page waits for the camera (seconds after the turn; the action's `settle`, which [DeskFormat]'s
-## plan and the voice's rests both read): the turn is seen wide, and [LetterFormat]'s camera comes in on the drawing from
+## A drawing that opens a page waits for the camera (seconds after the turn; the action's `settle`, which [DeskPart]'s
+## plan and the voice's rests both read): the turn is seen wide, and [LetterPart]'s camera comes in on the drawing from
 ## its middle.
 const DRAW_SETTLE := 1.5
 const LINE_W := DeskScript.PW - DeskScript.RIGHT - DeskScript.TEXT_X
@@ -241,64 +239,32 @@ static func _target(arg: String) -> Dictionary:
 static func blocks(body: String) -> Array:
 	# words said a way (`[words]{terms}`) are the delivery round them: a voice mark, never words the pen writes
 	var src := Manuscript.delivered_as_marks(Manuscript.strip_frontmatter(body))
-	var mark := _rx(MARK)
-	var pic := _rx("^\\s*<!--\\s*(image|sketch)\\s*(?:\\(\\s*([^)]*?)\\s*\\))?\\s*:\\s*((?:(?!-->)[\\s\\S])*?)\\s*-->\\s*$")
-	var voice := _rx("^\\s*(?:<!--\\s*(?:hesitation|delivery|speaker|point)\\b(?:(?!-->)[\\s\\S])*?-->\\s*)+$")
-	var note := _rx("^\\s*(?:<!--(?:(?!-->)[\\s\\S])*?-->\\s*)+$")
 	var out: Array = []
-	var para := PackedStringArray()
-	for line in _logical_lines(src):
-		var s := String(line)
-		if s.strip_edges().is_empty():
-			_end_para(out, para)
-			continue
-		var m := mark.search(s)
-		if m != null:
-			_end_para(out, para)
-			var verb := m.get_string(1).replace(" ", "").to_lower()
-			var kind: String = {"newpage": "page", "/image": "image_end"}.get(verb, verb)
-			out.append({"kind": kind, "arg": m.get_string(2).strip_edges()})
-			continue
-		var p := pic.search(s)
-		if p != null:
-			_end_para(out, para)
-			out.append({"kind": p.get_string(1), "arg": p.get_string(3).strip_edges(), "placement": p.get_string(2)})
-			continue
-		if note.search(s) != null and voice.search(s) == null:
-			_end_para(out, para)
-			continue
-		para.append(s)
-	_end_para(out, para)
+	for b in ScriptWalk.blocks(src, ScriptWalk.grammar("", LetterScript)):
+		match String(b["kind"]):
+			"mark":
+				var verb := String(b["verb"])
+				out.append({"kind": {"newpage": "page", "/image": "image_end"}.get(verb, verb), "arg": String(b["arg"])})
+			"heard":
+				pass
+			_:
+				out.append(b)
 	return out
 
 
-static func _end_para(out: Array, para: PackedStringArray) -> void:
-	if para.is_empty():
-		return
-	out.append({"kind": "para", "text": "\n".join(para)})
-	para.clear()
+## The marks a letter reads on their own line ([method ScriptWalk.verbs]), its voice comments - kept in the paragraph round them -
+## and an image or a sketch on its own line ([method classify]).
+const MARKS := ["strike", "tap", "still", "new page", "/image", "unspoken", "color"]
+const VOICE := ["hesitation", "delivery", "speaker", "point"]
+const VOICE_IN_PARA := true
 
 
-## [param src]'s lines, a comment that runs over several lines joined into one.
-static func _logical_lines(src: String) -> PackedStringArray:
-	var out := PackedStringArray()
-	var held := ""
-	for line in src.split("\n"):
-		var s := String(line)
-		if not held.is_empty():
-			held += " " + s.strip_edges()
-			if s.contains("-->"):
-				out.append(held)
-				held = ""
-			continue
-		var open := s.rfind("<!--")
-		if open >= 0 and s.find("-->", open) < 0:
-			held = s
-			continue
-		out.append(s)
-	if not held.is_empty():
-		out.append(held)
-	return out
+## An image or a sketch on its own line: `{kind, arg, placement}` (what its brackets say), {} for any other line.
+static func classify(s: String) -> Dictionary:
+	var p := _rx("^\\s*<!--\\s*(image|sketch)\\s*(?:\\(\\s*([^)]*?)\\s*\\))?\\s*:\\s*((?:(?!-->)[\\s\\S])*?)\\s*-->\\s*$").search(s)
+	if p == null:
+		return {}
+	return {"kind": p.get_string(1), "arg": p.get_string(3).strip_edges(), "placement": p.get_string(2)}
 
 
 ## Is paragraph [param text] a thought - in italics, whole, the marks in it aside?
@@ -375,7 +341,7 @@ static func _written(text: String) -> Array:
 ## The walk. [param seed]: the hand's unsteadiness. [param hand]: which hand writes it ([Handwriting]). [param svgs]: a
 ## sketch's key -> its SVG (one not drawn yet is left off the page, and its paragraph is only said). [param lengths] and
 ## [param sizes]: a drawing's id -> its drawing time and typeset record, as [method DeskScript.parse] takes them. Returns:
-##   actions   - the pen's, in [DeskFormat]'s shape (each with an `id`, "" for what puts no ink down) and the words'
+##   actions   - the pen's, in [DeskPart]'s shape (each with an `id`, "" for what puts no ink down) and the words'
 ##               order: a line `pad-text` (its `strokes` the hand's schedule, `span` its spoken words, `k` 1), a
 ##               sketch `draw` (`drawn_in` its mark's own time, when it says one), a `strike` per struck line, a
 ##               `point` (in a paragraph the pen is not busy with), a `tap` (`target` desk or pad)
@@ -387,7 +353,7 @@ static func _written(text: String) -> Array:
 ##   speakable - the text the voice reads
 ##   ignored   - the points the pen could not make (it was writing or drawing then), for the log
 ##   pauses    - the spoken words a hesitation follows (on a line of its own, or in a written paragraph): the writer
-##               stops there too ([LetterFormat])
+##               stops there too ([LetterPart])
 static func parse(body: String, seed := 1, svgs: Dictionary = {}, lengths: Dictionary = {},
 		sizes: Dictionary = {}, hand := Handwriting.DEFAULT) -> Dictionary:
 	var point := _rx(POINT)
@@ -647,7 +613,7 @@ static func parse(body: String, seed := 1, svgs: Dictionary = {}, lengths: Dicti
 ## layout turned one for a silent thing - and inside a written paragraph a rest at a sentence's start where the voice
 ## waits for the pen to be ahead, but never at or after a page turned inside the paragraph.
 ##
-## The pen and the voice are followed through the letter together, as [LetterFormat]'s plan follows them: the voice a
+## The pen and the voice are followed through the letter together, as [LetterPart]'s plan follows them: the voice a
 ## [constant READ_WORD] a word; the pen line after line, each word as the voice says the one [constant AHEAD_WORDS] before
 ## it and never quicker than [constant QUICKEST] its ink's own time, each line begun no sooner than the last's end and a
 ## return ([constant RETURN]) - nor, after a thought, a still or the blank page, than the voice gets there, nor, for a line
@@ -657,7 +623,7 @@ static func parse(body: String, seed := 1, svgs: Dictionary = {}, lengths: Dicti
 ## comma, a dash), the writer turning the page being the pause there, as between two paragraphs; but a sentence it breaks
 ## is read on to its end, and the voice then waits for the pen before the next sentence. A paragraph's first line the
 ## voice is waited for at is handed that rest (`gate` "voice", `gate_rest`), and a line a page turns for is marked
-## ("turn"): [LetterFormat] begins them as the voice gets there. Before what needs the pen free (`sync`: a strike, a tap, a
+## ("turn"): [LetterPart] begins them as the voice gets there. Before what needs the pen free (`sync`: a strike, a tap, a
 ## drawing, an unspoken line, a point in a thought, a still) the voice waits until it is. Under a picture ([param spans]'
 ## images) the voice reads on and the pen keeps up with it, as the desk's does, unseen.
 static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
@@ -827,7 +793,7 @@ static func _ahead(tv: float, head: float, last: float, words: int) -> float:
 
 ## How fast a sketch is drawn, against the hand's pace: [param work] seconds of ink at the hand's own, to be done
 ## [constant DRAW_TAIL] after the [param said] seconds of its words - never slower than the desk's quickest, which a
-## drawing with room is drawn at, nor quicker than [constant DRAW_QUICKEST] ([LetterFormat] draws one as slowly as the
+## drawing with room is drawn at, nor quicker than [constant DRAW_QUICKEST] ([LetterPart] draws one as slowly as the
 ## next line leaves it time for).
 static func draw_pace(work: float, said: float) -> float:
 	return clampf(work / maxf(said + DRAW_TAIL, 0.1), DeskScript.MAX_PACE, DRAW_QUICKEST)
@@ -835,7 +801,7 @@ static func draw_pace(work: float, said: float) -> float:
 
 ## How long a sketch drawn alone takes, the voice waiting it out: its [param work] seconds of ink at the hand's own pace
 ## while that is done within [param most] (its mark's own time, else [constant DRAW_ALONE]), else that long, never quicker
-## than [constant DRAW_QUICKEST] the hand's pace - the rest the voice is given, and what [LetterFormat] draws it in.
+## than [constant DRAW_QUICKEST] the hand's pace - the rest the voice is given, and what [LetterPart] draws it in.
 static func drawn_alone(work: float, most := DRAW_ALONE) -> float:
 	return work / clampf(work / maxf(most, 0.01), 1.0, DRAW_QUICKEST)
 
@@ -922,7 +888,7 @@ static func ink_of(arg: String) -> String:
 
 
 ## The pens [param body] writes with, scanned before anything is written: the desk's own first, then each ink its color
-## marks name, in the order they first do - every one lying by the pad from the start ([LetterFormat]).
+## marks name, in the order they first do - every one lying by the pad from the start ([LetterPart]).
 static func pens_of(body: String) -> PackedStringArray:
 	var out := PackedStringArray([""])
 	for m in _rx(COLOR).search_all(Manuscript.strip_frontmatter(body)):
@@ -1167,7 +1133,7 @@ static func _keep_with(actions: Array, spans: Array) -> void:
 ## next rule - a paragraph's first a rule further, under a line of the paragraph before it - a sketch centered half a rule
 ## below what is above it, a page turned where the next line or drawing would run off the foot (or where the letter asks
 ## for a new page), `turn` on what starts it. A strike stands on the page of what it crosses out; a point on the page it is
-## made over, which may no longer hold what it names ([method DeskFormat.target_box]). Pure: a function of the actions and
+## made over, which may no longer hold what it names ([method DeskPart.target_box]). Pure: a function of the actions and
 ## the typeset drawings.
 static func lay_out(actions: Array, sizes: Dictionary, hand := Handwriting.DEFAULT) -> Array:
 	var out: Array = []

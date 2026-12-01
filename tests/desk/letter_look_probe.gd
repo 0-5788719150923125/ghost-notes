@@ -1,6 +1,6 @@
 extends Node
 
-## Not a test. Drives a real letter-format session ([LetterFormat]) over a letter with a synthetic voice ([method
+## Not a test. Drives a real letter-format session ([LetterPart]) over a letter with a synthetic voice ([method
 ## DeskScript.rehearsal] over [method LetterScript.parse]: every spoken word at a steady pace, and the rests the letter
 ## asks the voice for) and writes PNGs to look at.
 ##
@@ -144,11 +144,12 @@ func _run() -> void:
 		var path := "%s_t%06.1f.png" % [_out, float(want)]
 		img.save_png(path)
 		if _page:
-			(format as DeskFormat)._vp.get_texture().get_image().save_png("%s_t%06.1f_page.png" % [_out, float(want)])
+			(format.part_by("desk") as DeskPart)._vp.get_texture().get_image().save_png("%s_t%06.1f_page.png"
+				% [_out, float(want)])
 		var st := _spread(img)
 		if st < 0.02:
 			_flat += 1
-		var desk := format as DeskFormat
+		var desk := format.part_by("desk") as DeskPart
 		# what is being said then, against what is being written
 		var saying := ""
 		for w in words:

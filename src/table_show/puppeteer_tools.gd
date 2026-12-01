@@ -13,7 +13,7 @@ class_name PuppeteerTools
 ##            how long, how far and how fast each moving thing goes, anything passing through anything
 ##            ([method TableWork.check]), and what of it could not be kept, and why. Every act of a call is
 ##            checked on one table ([method TablePreview.work_checks]): the table stands for the first call,
-##            its acts are bound again for each after ([method TableFormat.rework]), and what is in things is
+##            its acts are bound again for each after ([method TablePart.rework]), and what is in things is
 ##            baked again only from where the draft changes ([method TablePhysics.replan])
 ##            (tests/table/act_calls_probe.gd)
 ##   remove   acts taken out, by name

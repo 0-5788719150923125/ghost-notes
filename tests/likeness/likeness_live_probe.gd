@@ -112,7 +112,7 @@ func _run() -> void:
 		await get_tree().create_timer(0.25).timeout
 		var t := (Time.get_ticks_msec() - t0) / 1000.0
 		var m: Format = _main._format
-		var lm := m as LikenessFormat
+		var lm := m.part(LikenessPart) as LikenessPart
 		if int(t) != said:
 			said = int(t)
 			var subs: Node = _main._subtitles
@@ -139,8 +139,8 @@ func _run() -> void:
 			else:
 				print("   shot: the stage reads back null (no GPU?)")
 			shot += 1
-	_diag(_main._format as LikenessFormat)
-	_costs(_main._format as LikenessFormat)
+	_diag(_main._format.part(LikenessPart) as LikenessPart)
+	_costs(_main._format.part(LikenessPart) as LikenessPart)
 	panel.transport_hooks()["stop"].call()
 	await _frames(10)
 	if _bake:
@@ -180,7 +180,7 @@ func _open(note: String) -> ReadingPanel:
 
 
 ## What the format draws with: its fade, its layer and where it stands, and the stage it is on.
-func _diag(lm: LikenessFormat) -> void:
+func _diag(lm: LikenessPart) -> void:
 	if lm == null:
 		return
 	var st: SubViewport = _main._stage
@@ -199,9 +199,9 @@ func _diag(lm: LikenessFormat) -> void:
 		print("diag: window %s" % win.get_size())
 
 
-## Where a frame's time goes: each part of [method LikenessFormat.draw_at], timed at the moments the show plays next (in
+## Where a frame's time goes: each part of [method LikenessPart.draw_at], timed at the moments the show plays next (in
 ## microseconds, the least and the median of 30).
-func _costs(lm: LikenessFormat) -> void:
+func _costs(lm: LikenessPart) -> void:
 	if lm == null or not lm._ready_set:
 		return
 	var parts := {"head": [], "eyes": [], "mouth": [], "pose": [], "bones": [], "target+vertices": [], "draw_at": []}

@@ -7,7 +7,7 @@ The presentation axis - what the show is drawn ON, as opposed to what drives it.
 
 Format - what the show is carried on: the presentation axis.
 
-The `Director` paints one scene full-bleed and cuts to the next; a format makes that choice addressable. The plain `Format` is that behavior and the default (Full frame and Auto: definitions made of nothing more); `ComicFormat` renders the same scenes into the panels of an open comic book and flies a real perspective camera over it.
+The `Director` paints one scene full-bleed and cuts to the next; a format makes that choice addressable. The plain `Format` is that behavior and the default (Full frame and Auto: definitions made of nothing more); `ComicPart` renders the same scenes into the panels of an open comic book and flies a real perspective camera over it.
 
 A format is not a mode: a mode decides what drives the show (a song, a storyboard, a written script), a format decides what it is presented as. They are independent axes, so every mode gets every format.
 
@@ -39,19 +39,7 @@ Definition: [data/formats/full.json](../data/formats/full.json)
 
 _The same scenes drawn into the panels of an open comic book - two facing pages, flown over by a real perspective camera. Each cut fills the next panel; a full spread turns the leaf on its spine._
 
-ComicFormat - the show as an open comic book, flown over by a real perspective camera.
-
-The same scenes, Director and cutting; what changes is where a scene lands: each cut fills the next panel of the spread, and when the spread is full the next cut turns the leaf. `Scene hold` and `Flourishes` keep their meanings (a burst of quick cuts is a run of small panels filling in fast).
-
-Two pages at once, as in a comic: a portrait sheet in a landscape frame leaves a wedge of desk in shot, a pan has one page's width to travel, and a leaf hinges on a spine. See `ComicSpread`: the spread is 2 pages wide by ~1.5 tall (1.33, against the frame's 1.78), so the sheet can cover the whole frame at a shot that still shows several panels.
-
-One live panel, the rest held: the newest panel is live in its own SubViewport and every panel behind it is a stopped render target (update mode DISABLED, its scene freed, its last frame still in VRAM). Measured in tests/formats/format_probe.gd: the texture survives the stop and the free bit-exact, so a held panel costs nothing. (Capturing each panel with get_image() is a synchronous readback stall.)
-
-The spread is really in 3D: two quads placed in a world and projected through a `Lens3D`, free to rotate on X, Y and Z. Panels are drawn as subdivided grids of textured triangles whose vertices are each projected individually, because a two-triangle quad is affinely textured and warps (at a hard yaw the seam of a test texture landed 28.5 px from where perspective puts it, on a 512 px frame).
-
-The camera is a part of its own, `ComicCamera`: the shots, the follower and the lens this draws through. What is here is the book (the spread, its plan, its cast and its panels' render targets) and the drawing; where a point lies on the sheet is `ComicSpread`'s.
-
-Source: [src/formats/comic.gd](../src/formats/comic.gd)
+Made of: [`comic`](parts.md).
 
 Definition: [data/formats/comic.json](../data/formats/comic.json)
 
@@ -59,21 +47,7 @@ Definition: [data/formats/comic.json](../data/formats/comic.json)
 
 _The chapter itself, typeset into the pages of an open novel on a desk, with each word lit as it is spoken and the leaf turning as the reading reaches the next spread. Pictures come from the chapter's image markers._
 
-BookFormat - the reading as a printed novel, open on a desk, with the words lit as they are spoken.
-
-Where the comic draws scenes onto pages, this draws the text: the chapter is typeset once into real pages (`BookLayout`) and the narration is followed across them by a soft swash under the word being said. It replaces the karaoke line (`bind_captions` answers true and main hides the overlay).
-
-No scenes: the Director still keeps its schedule, but a cut hands over to the hidden placeholder its world part stands (`WorldPart`), so nothing is built and nothing draws.
-
-Real 3D: the stage SubViewport has a world of its own, the definition's `WorldPart` (its root, environment and eye, the lens long: a wide one stood close makes every downstroke converge on one vanishing point, so roman type leans like italics toward the frame's edges), so the book is geometry in it: a lamp, a desk, a cloth cover, two page stacks and three leaves (the left page, the right page, and the one being turned), each leaf a subdivided plane bent by `LEAF_SHADER` into the gutter curve and, while turning, rolled over the spine with a curl. Each visible page is a SubViewport drawn by `BookFormat.PageCanvas`, redrawn only when what is printed or lit on it changes. Four page targets cover the worst case, a turn (old left, old right, new left and new right all in shot).
-
-A cover painted for the chapter (`<!-- image (cover): -->`, `BookLayout.cover`) is laid on the front board, its title, subtitle and author set over it by `draw_cover` - never painted - in place of the gilt on cloth.
-
-A gentle camera, unlike the comic's: a wide view of the spread most of the time, drifting toward the page and then the lines being read, changing framing on a slow schedule drawn from the session seed and the show clock (so an export frames the same shots). Every channel follows by the one follow every flown camera has (`CameraFollow`: the Camera card's over the format's own), so nothing is a jump. `Director.camera` scales how far and how often it moves.
-
-Made of: [`world`](parts.md).
-
-Source: [src/formats/book.gd](../src/formats/book.gd)
+Made of: [`world`](parts.md), [`book`](parts.md).
 
 Definition: [data/formats/book.json](../data/formats/book.json)
 
@@ -81,21 +55,7 @@ Definition: [data/formats/book.json](../data/formats/book.json)
 
 _The chapter as a pop-up book open on the Letter's desk, one scene a spread: its cut-outs (`<!-- popup: ... -->`) stand up off the gutter, creased and turned as the note's design says, in front of its scenery (`<!-- image: ... -->`); they fold flat as the stiff page turns, the voice resting while it does, and the words are set below, each lit as it is spoken. It opens from its painted cover and shuts it again at the end._
 
-PopupFormat - the reading as a pop-up book open on the Letter's desk, one scene a spread (`PopupLayout`).
-
-Everything that makes the book work is the book's (the 3D spread, the turn, the voice followed word by word, the camera); here is what a pop-up book does differently.
-
-THE DESK IS THE LETTER'S (`DeskLook`, `DeskLight`): its top, the things lying on it (none under the open book), its lamp, its candles and the room's light as its mood says, chosen on the Format card's desk rows (`PopupRows`, the document's `format`) and lit as the Environment card says (`environment`). The book is set on it at its real size (`BOOK_M` a page's width), the camera worked out in the book's own units.
-
-Its pages are boards, so a leaf turns flat (`_leaf_bend`). What stands on a spread is pieces of card, each a picture creased into panels (`footprint`): its creases at fractions across the picture (`folds`), each panel turned from facing the reader (`turns`, degrees, + its right end back), one crease on the spine (`at`) at a depth (`z`). A cut-out (`<!-- popup: -->`, painted on magenta and cut out, `Illustrations`) is one; the scene's picture (`<!-- image: -->`) stands behind them whole as its scenery. How each stands is the design the note keeps (`PopupDesign`, the document's `popup`), else a V for each cut-out, its ridge toward the reader.
-
-A piece folds flat as its spread closes - with the cover as the book opens, and as a leaf turns, the old scene folding onto the rising leaf as the new one rises from under it: every crease leans as a V-fold's does (`crease`: square to both feet, each at `FOLD` to the spine), while each foot of the piece rides its own page. Exact for a V; for any other shape nothing ever passes through a page, and every crease of a spread leans together, so the pieces fold as a stack.
-
-THE VOICE WAITS FOR THE BOOK (`PopupWalk` rests it): after the title, while the cover opens and the first scene stands up, and at each scene, while the leaf turns (`_turn_lead`) and the next scene stands. It opens on the closed book seen from above, its painted cover (`<!-- image (cover): -->`) held while the title is read; after the sources (what follows the unread line) the cover shuts again, the camera rises back over it, and only then does the picture fade.
-
-Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md).
-
-Source: [src/desk/popup.gd](../src/desk/popup.gd)
+Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`book`](parts.md), [`popup`](parts.md).
 
 Definition: [data/formats/popup.json](../data/formats/popup.json)
 
@@ -103,15 +63,7 @@ Definition: [data/formats/popup.json](../data/formats/popup.json)
 
 _The chapter handwritten into a ruled research notebook - margin times, underlined emphasis, photos paper-clipped over the writing at an angle, and sketches (`<!-- sketch: ... -->`) drawn onto the page in the same ink. For a chapter drafted as a journal or a lab report._
 
-NotebookFormat - the reading as a research notebook, written by hand, open on a desk.
-
-Everything that makes the book work is the book's (the 3D spread, the turning leaf, the camera, the voice followed word by word); only what a notebook does differently is here: ruled paper with a red margin, the chapter in a handwriting face (`NotebookLayout`), a marbled composition cover with a paper label, emphasis underlined, photos clipped on at an angle, and sketches drawn onto the page in the same ink as the writing.
-
-A chapter drafted as a lab notebook or field journal (dated entries under headings, times in the margin, `<!-- sketch: ... -->` beside its note) reads as one here.
-
-Made of: [`world`](parts.md).
-
-Source: [src/formats/notebook.gd](../src/formats/notebook.gd)
+Made of: [`world`](parts.md), [`book`](parts.md), [`notebook`](parts.md).
 
 Definition: [data/formats/notebook.json](../data/formats/notebook.json)
 
@@ -119,19 +71,7 @@ Definition: [data/formats/notebook.json](../data/formats/notebook.json)
 
 _Somebody browsing on a tablet lying on a desk: the chapter is web pages (`<!-- url: -->`), read aloud as they are scrolled, with searches, new tabs, a turn to landscape and links followed between them - every tap and keystroke timed into the rests the voice leaves for it._
 
-TabletFormat - the reading as somebody browsing on a tablet lying on a desk.
-
-The chapter is a `TabletScript`: web pages written as markdown, and marks for what the hand does between them (open a url, search, a new tab, turn to landscape, skip the rest of a paragraph). The voice reads what is on the page; the hand acts in the rests the voice leaves for it (`<!-- action-hold -->`, sized by the same `TabletScript.phases` this format schedules from).
-
-Everything on the screen is a function of show time: actions are placed in the gaps between the spoken words that bracket them (`_build_schedule`) and the screen is replayed from them every frame (`_state_at`), scroll included (`_build_flings`), so an export draws what the live reading drew and a reading that restarts lands on the right page.
-
-The tablet never moves; the camera does. Turning to landscape swings the camera a quarter turn round the slab, and the screen's content counter-rotates against the same curve so it stays upright while the device turns beneath it, shrinking to fit and re-laid out for the new shape at the half-way point.
-
-Reuses the book's desk, lamp and springs (`BookFormat`).
-
-Made of: [`world`](parts.md).
-
-Source: [src/formats/tablet.gd](../src/formats/tablet.gd)
+Made of: [`world`](parts.md), [`tablet_reading`](parts.md).
 
 Definition: [data/formats/tablet.json](../data/formats/tablet.json)
 
@@ -139,23 +79,7 @@ Definition: [data/formats/tablet.json](../data/formats/tablet.json)
 
 _Somebody writing a letter at a desk, reading it aloud as the pen puts it down in a cursive hand: a thought said and not written, a line crossed out, a sketch drawn as it is described, the pen tapped while the writer thinks or pointed at whoever watches, and a picture over the whole screen for a passage read over it._
 
-LetterFormat - somebody writing a letter at a desk, reading it aloud as the pen puts it down (next/letter.md). The desk's format (`DeskFormat`) with the letter's own hand and moments (`LetterScript`).
-
-Draws from the reading's document (`_subs.document`): `source`, and `letter`, what the Letter's rows on the Format card hand the reading (`LetterRows.document`): the hand's `seed`, each sketch's SVG (`svgs`), the ink step's layout (`ink`) and each picture's file (`pictures`). A letter whose sketches and pictures are not made yet plays all the same.
-
-The pen writes two words ahead (`LetterScript`): each word is written while the voice says the one `LetterScript.AHEAD_WORDS` before it (`_due`, `_paced_end`, `_share`), on the voice's own times, never quicker than `LetterScript.QUICKEST` the hand's pace; where the pen cannot be that far ahead the voice waits (the rests the script wrote). Under a picture the dictation is the desk's own, unseen. A line's way back to the margin is a quick return (`LINE_RETURN`).
-
-The pen lies beside the pad's right edge (`DeskLook.pen_rest`) through the intro, is picked up over the blank page (`_pick_up_pose`) and carried to the first stroke, and set down again a beat after its last action (`_set_down_pose`). While the writer thinks (italics) the pen is lifted. `<!-- tap -->` turns it over and taps its top on the pad or desk (`_tap_pose`); `<!-- point: camera -->` lifts it and turns its nib to the lens (`_camera_pose`), lingering in a thought (`LetterScript.POINT_LINGER`).
-
-The camera's arc over a page is the book's and the tablet's (`_arc`): the whole pad as a page opens, closer as the writing gets under way, let go before the turn, between `LETTER_WIDE` and `LETTER_LOCAL`, slowly (its format's own follow, `CameraFollow`). Only a point at the camera (`CAMERA_K`) and a still change how close it is; a thought, a point and a tap move where it looks only.
-
-A picture (`<!-- image (full): -->` ... `<!-- /image -->`) fades up over the desk as its passage begins, moves slowly (`FramePictures.MOVES`: a pan its length guessed from the script, never from the voice's times) and fades back as it ends; the pen writes on under it. A picture whose passage begins where the last one's ends (`blend`) comes up over it, the one under held whole, so the page is never seen between them (`pictures_at`). A hesitation before a picture's mark brings it up as the pen is taken up again, `RESUME_LEAD` before the voice goes on.
-
-A still (`<!-- still -->`): from the mark to the next written line the camera frames the last drawing on the page, its wander stopped, the pen off the pad. The subtitles caption only what cannot be read on the page (`_captioned`). The letter ends when the pen does: an unspoken line after the last word is written before the camera stands back.
-
-Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`opening`](parts.md).
-
-Source: [src/desk/letter.gd](../src/desk/letter.gd)
+Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`desk`](parts.md), [`letter`](parts.md).
 
 Definition: [data/formats/letter.json](../data/formats/letter.json)
 
@@ -163,11 +87,7 @@ Definition: [data/formats/letter.json](../data/formats/letter.json)
 
 _One desk late at night in a hollow under the ground, seen from the chair: an old terminal that types what is said, a dozen labeled flip phones that ring and are held to the ear (every voice but the room's heard through one), a radar, a shortwave receiver, a printer, small screens - the camera turning to whatever is active, roots growing across the desk._
 
-DispatchFormat - one desk, late at night, in a hollow under the ground, seen from the chair (next/dispatch.md): the man who works it is never seen, and everything on the desk moves on its own. Its devices, its camera, its plan, its captions and what a hand carries are its definition's parts (data/formats/dispatch.json; each part's header says what it does). What is left here: the document's read (`load_note`: the script, read on a worker in the app, its seed and the makes chosen for the desk), the desk built and dressed (`DispatchSet`, `DispatchRoots`; the hollow's own lights), its sound plan handed to its synth (`DispatchSounds`) and the frame's loop (`_pose`). A pure function of show time: a render draws what the live reading drew, and a scrub lands where the reading is.
-
-Made of: [`world`](parts.md), [`set`](parts.md), [`attention`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`rests`](parts.md), [`films`](parts.md), [`terminal`](parts.md), [`radar`](parts.md), [`receiver`](parts.md), [`clock`](parts.md), [`censor`](parts.md), [`printer`](parts.md), [`power`](parts.md), [`lamp`](parts.md), [`switch`](parts.md), [`screens`](parts.md), [`pictures`](parts.md), [`phones`](parts.md), [`tablet`](parts.md), [`lift`](parts.md), [`work`](parts.md), [`opening`](parts.md), [`live`](parts.md).
-
-Source: [src/dispatch/dispatch.gd](../src/dispatch/dispatch.gd)
+Made of: [`world`](parts.md), [`set`](parts.md), [`attention`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`rests`](parts.md), [`films`](parts.md), [`terminal`](parts.md), [`radar`](parts.md), [`receiver`](parts.md), [`clock`](parts.md), [`censor`](parts.md), [`printer`](parts.md), [`power`](parts.md), [`lamp`](parts.md), [`switch`](parts.md), [`screens`](parts.md), [`pictures`](parts.md), [`phones`](parts.md), [`tablet`](parts.md), [`lift`](parts.md), [`work`](parts.md), [`opening`](parts.md), [`live`](parts.md), [`dispatch`](parts.md).
 
 Definition: [data/formats/dispatch.json](../data/formats/dispatch.json)
 
@@ -175,21 +95,7 @@ Definition: [data/formats/dispatch.json](../data/formats/dispatch.json)
 
 _A show at a table the agents built, seen from the chair: its things, its light and its room, the cards drawn and read, the work done with the table's things - every move from the episode the agents produced._
 
-TableFormat - a card reading at a table, seen from the reader's chair.
-
-The Table mode's own format (its row of `Format.REGISTRY` names the mode): the episode's cloth on a table, its room out of focus beyond the far edge, its candles, and the deck. The reader is a voice, never a pair of hands: the cards move on their own.
-
-the intro      the deck shuffles in the middle of the table under the voice, in runs (riffles, overhand passes, strings of cuts, now and then a wash across the cloth) with long stretches of nothing between them (`RUNS`) the push       before the first card, the deck is squared and pushed to its side a draw         the deck squares, the top card slides off, turns over, and comes up to the camera on the left; its booklet page opens on the right - shown, never read the reading    the card and the page float there while the voice talks about it, turning a little on their axes; now and then the card is turned to look at its back the lay        the page closes and the card goes down into its place in the spread a jumper       the first card flies out of the shuffle on its own, lands face up, and is picked up and shown like a drawn one the close      the whole spread lies on the table
-
-Everything is a function of show time, as the tablet's screen is: the actions are the reading's own marks (`CardReading`), placed in the rests the voice left for them by a `ReadingFollower`, and every card, page and packet of the deck is posed from that schedule each frame - so a render draws exactly what the live reading drew, and a scrub lands the table where the reading is.
-
-The look is the episode's. The cloth, the room, the card back and every face are its pictures; the table itself (its top's shape, edge and wood, and the cloths laid on it) is the set dresser's, built by `Tables` (the board table and its painted cloth when it wrote none); the frame, the type, the props and the light come from its look through `CardTable`'s registries, and the rest (where the deck sits, how the spread is laid, which shuffles, the camera's height) is sampled from the episode's seed. A picture still being painted is a placeholder until it lands.
-
-Foil: the brightest, most colorful parts of each painting - found per picture from its own luminance, never a fixed threshold - are printed as foil: they catch the light as a card tilts, breathe slowly, and now and then a glint sweeps across them, and the scene's bloom lets them bleed. The deck's look says how much foil it has.
-
-Nothing is built on the app's thread: an episode's table is built on a worker, out of the tree, the show waiting for it as it waits for its bake, and put back (`_build_away`). A render and a test build where they stand, their frames waiting for nothing; a preview's table is built aside too (`TablePreview._stand`).
-
-Source: [src/table/table.gd](../src/table/table.gd)
+Made of: [`table`](parts.md).
 
 Definition: [data/formats/table.json](../data/formats/table.json)
 
@@ -197,17 +103,7 @@ Definition: [data/formats/table.json](../data/formats/table.json)
 
 _A lesson at a desk, seen close from the chair: a legal pad under a lamp or candles, and a pen writing what the episode's work writes - formulas, drawings, words in a hand - stroke by stroke as the words are said, pointing at what is talked about, turning a page over the binding when it is full. The desk is the Letter's._
 
-EpisodeDesk - a table show's episode at the desk (next/desk.md): what its acts write and point at, on the desk's pad.
-
-The episode is made by Table's agents (`TableEpisode`) and drawn from the reading's document as the card table draws it: its `table` (the episode's folder, seed and plan) and its `source` (the episode's script, the reader's marks in it, `CardReading`). Each act's writes (`tex`, `draw`, words, `strike`) and points (`Motions.LAWS` `write`, `point`) are the desk's actions (`DeskScript`'s kinds), whatever sheet and pen they name: the desk has one pad and one pen. What else an act does has no thing here to do it to, and is not shown.
-
-When each is done is the desk's (`DeskFormat._build_plan`): a write begins at its act's word (`<!-- act: name -->`) and keeps with the words said from there to the next act's word (a line's 40 at most), ended at the last said by the voice its act's word is in; an act with no word follows the one before, or begins its beat. How its pen keeps with them is `PenPace`'s, one way for every write: its labels - a drawing's, a line's words, a formula's digits, letters and signs - matched to its words all at once (`PenPace.align`); the pen one to four words ahead of the voice on that map, at the evenest pace that allows and never past three times its hand's (`PenPace.path`); and where it would still fall behind, a short rest for it at the sentence end before, never inside a sentence (`voiced`, `PenPace.rests`; `EpisodeWalk` asks for it through the Format row). A drawing is done with its words, never drawn on through the talk after them. The camera stays wide until the pen is picked up.
-
-The desk is the Letter's (`DeskLook`), dressed as the note's Format card says (`EpisodeDeskRows`; the document's `format`: its number `seed`, `things`, `mood`, `card_text`), each left out drawn from the episode's own number; chosen while it plays, the desk is dressed again and nothing written changes. Its camera is the old desk's, a little closer (`EPISODE_LOCAL`, `EPISODE_WIDE`): on the line being written, the whole pad as a page turns. The desk is seen whole for `DESK_SEEN` after the title has gone before the pen is picked up (`_first_floor`), whenever its first words come.
-
-Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`opening`](parts.md).
-
-Source: [src/desk/episode_desk.gd](../src/desk/episode_desk.gd)
+Made of: [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`desk`](parts.md), [`episode_desk`](parts.md).
 
 Definition: [data/formats/desk.json](../data/formats/desk.json)
 
@@ -223,17 +119,7 @@ Definition: [data/formats/studio.json](../data/formats/studio.json)
 
 _An actor reading the note in their own room, from their own footage: their real takes, joined where two frames nearly match, the mouth drawn from their own mouths to the voice's sounds through one mesh over the frame, their gestures on the words a director placed them. The Likeness component's own format._
 
-LikenessFormat - an actor reads the note, in their own room (next/likeness.md): one still of them and a model of how they move - their head's own motion, blinks, and mouths for the voice's sounds (`LikenessPlan`). Every pixel of them is a real pixel of theirs, bent; no footage plays, so no hand, prop or jump cut is seen.
-
-Draws from the reading's document (`_subs.document`), whose `likeness` - the actor's folder, set, still and seed - the Actor card hands the reading (`ActorCard.Publish`); the words and phones come from the voice as they are said (`_subs.words`, `_subs.phones`). The set's files and the actor's motion are the Actor's (`ActorFolder`, `ActorSteps`).
-
-Them over their room: the room is drawn first, still (the still's own, and behind them the room the set's frames showed, `_room`), and them over it, cut out by their matte, through one mesh with one canvas shader (`LikenessFace`, likeness_warp.gdshader): the head turned on the neck, the body carrying it, the lips and lids bent to the mouths and eyes drawn in. What their moving uncovers is the room, never the wall stretched.
-
-What stands before them is drawn over them, still: the still's `front_K.png` (things that never move and hide them) goes over everything, and under it their picture filled from round it (`body_K.jpg`), so they move behind it.
-
-A pure function of the show's time: what is drawn at a moment depends on the plan and the phones, never on what was drawn before, so a seek lands where it should and an export draws what was heard.
-
-Source: [src/likeness/likeness.gd](../src/likeness/likeness.gd)
+Made of: [`likeness`](parts.md).
 
 Definition: [data/formats/likeness.json](../data/formats/likeness.json)
 

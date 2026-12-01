@@ -1,14 +1,14 @@
 extends VBoxContainer
 class_name PopupRows
 
-## PopupRows - the pop-up book's own rows on the Format card ([PopupFormat]; next/reading_formats.md): the Letter's desk rows
+## PopupRows - the pop-up book's own rows on the Format card ([PopupPart]; next/reading_formats.md): the Letter's desk rows
 ## ([DeskRows]: which desk by number and the index cards' words; what is on it ticked on the Props card, [DeskProps]), kept
 ## in the note's `format:` block and carried to the book in the reading's document (`format`), beside the note's pop-up
 ## design ([PopupDesign], `popup`). It hands the reading the walk that rests the voice for the book ([PopupWalk]), and the
 ## note's Pipeline card the paper engineer's rows ([PopupEngineer]): the spreads made in layers from the script's briefs, ⟳
 ## making them again, and a row for each layer's picture, painted on Generate where it is missing.
 ##
-## A number of 0 is the note's own desk ([method PopupFormat.desk_seed]). Changed while the book plays, the desk is dressed
+## A number of 0 is the note's own desk ([method PopupPart.desk_seed]). Changed while the book plays, the desk is dressed
 ## again at once.
 
 var _desk: DeskRows
@@ -165,7 +165,7 @@ func apply(cfg: Dictionary) -> void:
 ## The note's own desk's number: the one the book draws from its title.
 func _own_seed() -> int:
 	var doc := _panel.doc_source() if _panel != null and is_instance_valid(_panel) else null
-	return PopupFormat.desk_seed({}, FrontMatter.field_of(doc.shown(), "title") if doc != null else "")
+	return PopupPart.desk_seed({}, FrontMatter.field_of(doc.shown(), "title") if doc != null else "")
 
 
 func _touch() -> void:

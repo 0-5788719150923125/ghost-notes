@@ -7,7 +7,7 @@ class_name EpisodeCard
 ## A show is a document: its title is the channel, its body is the brief - what the show is, its voice, its rules - and its
 ## `ghost: table:` block holds the knobs and the reader's voice. An episode is one seed of the show, produced by agents
 ## ([TableProducer]) step by step and kept on disk ([TableEpisode]): planned, shuffled, designed, painted, and read aloud one card
-## at a time, in drawing order. What they write is then read by the note's voice, at the card table ([TableFormat]), which this
+## at a time, in drawing order. What they write is then read by the note's voice, at the card table ([TablePart]), which this
 ## card pins as the format.
 ##
 ## A card on the reading, not a mode of it (next/structure.md, step 12): a component card built by [NoteCards] from the `table`
@@ -520,7 +520,7 @@ func book(d: Dictionary, body: String) -> Dictionary:
 	d["title"] = String(_export_pin["title"]) if pinned else _show_title()
 	d["byline"] = String(_export_pin.get("byline", "")) if pinned else _byline_at(_episode)
 	d["table"] = _export_pin["doc"] if pinned else (_table_doc(_episode) if _episode != null else {})
-	# ...and the desk's rows, where it is shown at one ([EpisodeDesk]: its things and mood)
+	# ...and the desk's rows, where it is shown at one ([EpisodeDeskPart]: its things and mood)
 	var block: Variant = reading.block_now("format") if reading != null else {}
 	d["format"] = (block as Dictionary).duplicate(true) if block is Dictionary else {}
 	return d
@@ -1276,11 +1276,11 @@ func _facts() -> Dictionary:
 
 
 ## The show told which cameras the episode's table sees through beyond its own, as the table answers for its plan [param plan]
-## ([method TableFormat.cameras_seen]: a game's cuts, a reading's none) - the one place they are registered ([method
+## ([method TablePart.cameras_seen]: a game's cuts, a reading's none) - the one place they are registered ([method
 ## ShowFeed.see_cameras]), so the Camera card lists them: as the episode opens, before anything plays, and again when its plan is
 ## made or made again ([method _facts]).
 func _see_cameras(plan: Variant) -> void:
-	Director.see_cameras(TableFormat.cameras_seen(plan is Dictionary and CardTable.game_of(plan as Dictionary)))
+	Director.see_cameras(TablePart.cameras_seen(plan is Dictionary and CardTable.game_of(plan as Dictionary)))
 
 
 ## The episode's rows, each thing that can be made again a row of its own.
@@ -1662,7 +1662,7 @@ func open_dock() -> TimelineDock:
 
 func close_dock() -> void:
 	# (the show's own eye back, whatever was looked at freely)
-	var med := Director.shown_format() as TableFormat
+	var med: TablePart = Director.shown_format().part_by("table") as TablePart if Director.shown_format() != null else null
 	if med != null and med.looking_freely():
 		med.free_look(false)
 	if _dock != null and is_instance_valid(_dock):
@@ -1866,7 +1866,7 @@ func set_act_field(i: int, key: String, value: Variant) -> String:
 ## parts a press and the part picked as its rows ([method TableRows.part_fields]), or taken off the table. Kept in the library on
 ## the Props card.
 func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
-	var med := Director.shown_format() as TableFormat
+	var med: TablePart = Director.shown_format().part_by("table") as TablePart if Director.shown_format() != null else null
 	var bp: Dictionary = med.blueprint() if med != null and med.standing_dir() == _episode.dir else {}
 	var table: Variant = _episode.read_json("table")
 	var td: Dictionary = table if table is Dictionary else {}
@@ -2010,7 +2010,7 @@ func ask_about(step: String, about: String, note: String) -> String:
 
 
 ## "+ New thing" and the free look: a box of its own put on this table at the middle of the reading, to be dragged where it goes,
-## and the eye let go of to look the set over ([method TableFormat.free_look]). Props from the library are added on the Props card
+## and the eye let go of to look the set over ([method TablePart.free_look]). Props from the library are added on the Props card
 ## ([EpisodeProps]).
 func _new_thing_row(box: Container, table: Dictionary) -> void:
 	var row := HFlowContainer.new()
@@ -2035,7 +2035,7 @@ func _new_thing_row(box: Container, table: Dictionary) -> void:
 		_after_hand("table", err)
 		if err.is_empty():
 			_dock.inspect({"thing": named}))
-	var med := Director.shown_format() as TableFormat
+	var med: TablePart = Director.shown_format().part_by("table") as TablePart if Director.shown_format() != null else null
 	if med != null and med.standing_dir() == _episode.dir:
 		var look := CheckButton.new()
 		look.text = "Free look"
@@ -2124,7 +2124,7 @@ func _button_to(box: Container, text: String, action: Callable) -> void:
 ## Stage clicks never open the timeline; its transport button opens it explicitly.
 func _unhandled_input(event: InputEvent) -> void:
 	# A free look, while one is on: a right-drag turns about the table, the wheel draws in or out
-	var med := Director.shown_format() as TableFormat
+	var med: TablePart = Director.shown_format().part_by("table") as TablePart if Director.shown_format() != null else null
 	if med != null and med.looking_freely():
 		var drag := event as InputEventMouseMotion
 		if drag != null and (drag.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:

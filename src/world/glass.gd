@@ -51,3 +51,14 @@ static func bind(stood: Dictionary, role: String, face: String, tex: Texture2D, 
 	var m := material(tex, Color.WHITE, opts)
 	node.material_override = m
 	return m
+
+
+## [param own], a color made to go with [param from], made to go with [param to] instead: [param to]'s hue, its saturation and
+## brightness scaled by how far [param to]'s are from [param from]'s (a pale tint stays paler than the color, a gray one goes
+## gray). [param own] itself where the two are the same color to 8 bits.
+static func tinted(own: Color, from: Color, to: Color) -> Color:
+	if from.to_html(false) == to.to_html(false):
+		return own
+	var s := clampf(own.s * to.s / maxf(from.s, 0.001), 0.0, 1.0)
+	var v := clampf(own.v * to.v / maxf(from.v, 0.001), 0.0, 1.0)
+	return Color.from_hsv(to.h if to.s > 0.001 else own.h, s, v, own.a)

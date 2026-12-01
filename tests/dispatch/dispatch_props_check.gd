@@ -609,9 +609,9 @@ func _remade_live() -> void:
 	st.size = Vector2i(160, 90)
 	st.own_world_3d = true
 	add_child(st)
-	var md := DispatchFormat.new()
+	var md := DispatchPart.made()
 	md.feed = ShowFeed.new()
-	md.mount(st)
+	md.format.mount(st)
 	var body := FileAccess.get_file_as_string(FIXTURE)
 	var subs := LiveSubs.new()
 	subs.document = {"source": body, "dispatch": {"seed": 3}}
@@ -620,8 +620,8 @@ func _remade_live() -> void:
 	md._ensure_doc()
 	var words := ScriptWalk.rehearsal(DispatchScript.parse(body), 0.32)
 	md._now = 4.0
-	md.take_words(words.slice(0, 12))
-	var built_n := md.spine().built_n
+	md.format.take_words(words.slice(0, 12))
+	var built_n = md.spine().built_n
 	var set_was: DispatchSet = md._set
 	var tall_was := _mug_tall(md._set)
 	(subs.document["dispatch"] as Dictionary)["things"] = {"mug": {"kept": "tall vase"}}
@@ -658,7 +658,7 @@ func _remade_live() -> void:
 		and md.spine().built_n == built_n,
 			"colors picked while the note plays draw each screen in its own, the reading kept (%s, was %s)"
 			% [inks.call(), own_inks])
-	md.free()
+	md.format.free()
 	st.queue_free()
 
 

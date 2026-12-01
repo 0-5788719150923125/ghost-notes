@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## warp_check - the Likeness's one pass (next/likeness.md): a still read through a mesh, by
-## `src/likeness/likeness_warp.gdshader` and the format's own drawing of it ([LikenessFormat.Warp]).
+## `src/likeness/likeness_warp.gdshader` and the format's own drawing of it ([LikenessPart.Warp]).
 ##
 ##   tests/run_quiet.sh warp_check
 ##
@@ -107,9 +107,9 @@ func _render(base: Image, mouths: Image, at: PackedVector2Array, reads: PackedVe
 	vp.disable_3d = true
 	vp.transparent_bg = false
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	var w := LikenessFormat.Warp.new()
+	var w := LikenessPart.Warp.new()
 	var mat := ShaderMaterial.new()
-	mat.shader = LikenessFormat.SHADER
+	mat.shader = LikenessPart.SHADER
 	w.material = mat
 	w.tex = ImageTexture.create_from_image(base)
 	w.points = at

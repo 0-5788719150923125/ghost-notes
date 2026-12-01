@@ -54,7 +54,7 @@ const FPS := 30.0
 const LOOK_LEAST := 0.8
 
 var _fails := 0
-var format: TableFormat
+var format: TablePart
 var subs: Subtitles
 
 
@@ -74,13 +74,13 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = Format.make("table") as TableFormat
-	format.mount(stage)
-	Director.attach(stage, format)
+	format = TablePart.made()
+	format.format.mount(stage)
+	Director.attach(stage, format.format)
 	Director.hold(true)
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	format.bind_captions(subs)
+	format.format.bind_captions(subs)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(DIR))
 	var back := {"destination": "box", "comment": "brief"}
 	var shows := [
@@ -164,7 +164,7 @@ func _control() -> void:
 	var last: Transform3D = (stood["at_k"] as Array)[4]
 	var kept: Vector3 = stood["return_at"]
 	var turn := float(stood["return_turn"])
-	stood["return_at"] = last.origin + Vector3(0.0, TableFormat.CARD_T * 1.5, 0.0)
+	stood["return_at"] = last.origin + Vector3(0.0, TablePart.CARD_T * 1.5, 0.0)
 	stood["return_turn"] = atan2(-last.basis.x.z, last.basis.x.x)
 	var c := _clips(_at(4, "arrive") - 0.2, _at(4, "arrive") + 3.0)
 	stood["return_at"] = kept
@@ -251,7 +251,7 @@ func _crosses(fa: Transform3D, ta: Transform3D, fb: Transform3D, tb: Transform3D
 			var now: Vector3 = jb * (ta * p)
 			if absf(was.x) > half.x or absf(was.z) > half.y or absf(now.x) > half.x or absf(now.z) > half.y:
 				continue
-			if signf(was.y) != signf(now.y) or absf(now.y) < TableFormat.CARD_T * 0.9:
+			if signf(was.y) != signf(now.y) or absf(now.y) < TablePart.CARD_T * 0.9:
 				return true
 	return false
 
@@ -329,8 +329,8 @@ func _load(seed: int, positions: Array, plan: Dictionary, tin := false, table :=
 	format._key = ""
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
-		TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 
 
 ## A card filed in a box is inside its walls: the chest, index cards filed on edge.

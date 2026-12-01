@@ -59,8 +59,8 @@ func _run() -> void:
 
 
 ## A format with no stage, as far as [TableWork] reads one: its root, its still air, its plan.
-static func _format() -> TableFormat:
-	var m := TableFormat.new()
+static func _format() -> TablePart:
+	var m := TablePart.made()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
@@ -72,7 +72,7 @@ static func _format() -> TableFormat:
 
 
 ## [param spec] built and stood on [param m] at [param at] (meters, the table's space): `{node, built, thing}`.
-static func _stand(m: TableFormat, spec: Dictionary, name: String, at: Vector3, seed := 5, shades: Array = []) -> Dictionary:
+static func _stand(m: TablePart, spec: Dictionary, name: String, at: Vector3, seed := 5, shades: Array = []) -> Dictionary:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:
@@ -180,7 +180,7 @@ const POUR_SPEC := {"things": [
 
 
 ## The flask carried over the bowl, tipped [param deg] degrees across the view, held, and set back.
-func _pour_bench(deg: float) -> TableFormat:
+func _pour_bench(deg: float) -> TablePart:
 	var m := _format()
 	_stand(m, POUR_SPEC, "flask", _at(Vector3(25, 0, -10)))
 	_stand(m, POUR_SPEC, "bowl", _at(Vector3(-5, 0, -10)))
@@ -194,7 +194,7 @@ func _pour_bench(deg: float) -> TableFormat:
 	return m
 
 
-func _liquid(m: TableFormat, thing: String) -> int:
+func _liquid(m: TablePart, thing: String) -> int:
 	var ph: TablePhysics = m._work.physics
 	for li in ph.liquids.size():
 		if String((m._work.things[int((ph.liquids[li] as Dictionary)["thing"])] as Dictionary)["name"]) == thing:
@@ -202,7 +202,7 @@ func _liquid(m: TableFormat, thing: String) -> int:
 	return -1
 
 
-func _volume(m: TableFormat, li: int, t: float) -> float:
+func _volume(m: TablePart, li: int, t: float) -> float:
 	var f: Variant = m._work.physics.frame_at(t)
 	return float(((f as Dictionary)["liq"] as PackedFloat32Array)[li * 16]) if f != null else -1.0
 
@@ -271,7 +271,7 @@ const SNOW_SPEC := {"things": [
 		"clay": {"kind": "ceramic", "color": "#8a6a4a"}}}
 
 
-func _snow_bench(deg: float) -> TableFormat:
+func _snow_bench(deg: float) -> TablePart:
 	var m := _format()
 	_stand(m, SNOW_SPEC, "jar", _at(Vector3(25, 0, -10)))
 	_stand(m, SNOW_SPEC, "bowl", _at(Vector3(-5, 0, -10)))
@@ -286,7 +286,7 @@ func _snow_bench(deg: float) -> TableFormat:
 
 
 ## How many of grains part [param gi]'s grains lie in [param thing]'s inside at [param t] (the table's space).
-func _grains_in(m: TableFormat, gi: int, thing: String, t: float) -> int:
+func _grains_in(m: TablePart, gi: int, thing: String, t: float) -> int:
 	var ph: TablePhysics = m._work.physics
 	var f: Dictionary = ph.frame_at(t)
 	var x: PackedVector3Array = f["x"]
@@ -346,7 +346,7 @@ const DISH_SPEC := {"things": [
 		"iron": {"kind": "metal", "color": "#3a3a3a"}, "brew": {"kind": "liquid", "color": "#4a3a8a"}}}
 
 
-func _dish_bench(deg: float) -> TableFormat:
+func _dish_bench(deg: float) -> TablePart:
 	var m := _format()
 	_stand(m, DISH_SPEC, "dish", _at(Vector3(28, 0, -10)))
 	_stand(m, DISH_SPEC, "cauldron", _at(Vector3(-5, 0, -10)))
@@ -361,7 +361,7 @@ func _dish_bench(deg: float) -> TableFormat:
 
 
 ## How many of the loose things lie in [param thing]'s inside at [param t].
-func _loose_in(m: TableFormat, thing: String, t: float) -> int:
+func _loose_in(m: TablePart, thing: String, t: float) -> int:
 	var ph: TablePhysics = m._work.physics
 	var li := _liquid(m, thing)
 	var sd: Dictionary = ph.solids[int((ph.liquids[li] as Dictionary)["solid"])]
@@ -422,7 +422,7 @@ const MORTAR_SPEC := {"things": [
 		"wood": {"kind": "wood", "color": "#5a3a22"}}}
 
 
-func _mortar_bench(grind: bool, round := 1.0, seated := false) -> TableFormat:
+func _mortar_bench(grind: bool, round := 1.0, seated := false) -> TablePart:
 	var m := _format()
 	var spec: Dictionary = MORTAR_SPEC.duplicate(true)
 	if seated:
@@ -576,7 +576,7 @@ func _let_go() -> bool:
 	var work_was: WeakRef = weakref(m._work)
 	var phys_was: WeakRef = weakref(m._work.physics)
 	m._root3.free()
-	m.free()
+	m.format.free()
 	_ok(work_was.get_ref() == null and phys_was.get_ref() == null, "a table freed keeps its work (%s) or its physics (%s)"
 		% [work_was.get_ref() != null, phys_was.get_ref() != null])
 	# the control: a work and a physics holding each other
@@ -597,7 +597,7 @@ func _let_go() -> bool:
 
 ## The snow tipped [param deg] into the bowl (4 s to 12 s), then the bowl nudged [param nudge] cm (14 s to 16 s) - the jar
 ## stood [param jar_x] cm across.
-func _nudge_bench(deg: float, nudge: float, jar_x := 25.0) -> TableFormat:
+func _nudge_bench(deg: float, nudge: float, jar_x := 25.0) -> TablePart:
 	var m := _format()
 	_stand(m, SNOW_SPEC, "jar", _at(Vector3(jar_x, 0, -10)))
 	_stand(m, SNOW_SPEC, "bowl", _at(Vector3(-5, 0, -10)))
@@ -672,7 +672,7 @@ func _carried() -> bool:
 	e._work.physics.bake_until(5.0)
 	_ok(e._work.physics._k == 0, "a bake halted went on to frame %d" % e._work.physics._k)
 	for m in [a, b, c, d, e, f]:
-		(m as TableFormat)._root3.free()
+		(m as TablePart)._root3.free()
 	return true
 
 
@@ -705,7 +705,7 @@ const FILINGS_SPEC := {"things": [
 ## [param drop] cm over the water and let go (14 s to 17 s); the cup dipped into the bowl, its foot [param dip] cm over the
 ## table (the water stands at 3.5, the cup's rim 2 over its foot), held and drawn up level (18 s to 24 s), then tipped
 ## [param pour] degrees (25 s to 28 s).
-func _filings_bench(deg: float, drop: float, dip: float, pour := 0.0) -> TableFormat:
+func _filings_bench(deg: float, drop: float, dip: float, pour := 0.0) -> TablePart:
 	var m := _format()
 	_stand(m, FILINGS_SPEC, "jar", _at(Vector3(25, 0, -10)))
 	_stand(m, FILINGS_SPEC, "bowl", _at(Vector3(-5, 0, -10)))
@@ -930,7 +930,7 @@ func _let_fall() -> bool:
 
 
 ## A board, something on it to cut - a carrot along it, or a stone - and a knife standing over it, its blade square across.
-func _cut_bench(what: String, down: float) -> TableFormat:
+func _cut_bench(what: String, down: float) -> TablePart:
 	var spec := {"things": [
 		# what is cut lies on the board as a part of it: a thing of its own is stood with its lowest point on the cloth
 		{"name": "board", "parts": [{"shape": "box", "size": [24, 1.5, 12], "material": "wood"},
@@ -1034,7 +1034,7 @@ const VIAL_SPEC := {"things": [
 
 ## The vial bench: [param what] (the scale or the bead) lifted over the vial's mouth (2 s to 5 s) and lowered straight
 ## down into it, to 2 cm over the table (5 s to 7 s), and let go.
-func _vial_bench(what: String) -> TableFormat:
+func _vial_bench(what: String) -> TablePart:
 	var m := _format()
 	_stand(m, VIAL_SPEC, "vial", _at(Vector3(0, 0, -10)))
 	_stand(m, VIAL_SPEC, "tray", _at(Vector3(15, 0, -10)))
@@ -1048,7 +1048,7 @@ func _vial_bench(what: String) -> TableFormat:
 
 
 ## Where loose part [param part] of the tray is at [param t] (the table's space), and whether it is a body.
-func _tray_part(m: TableFormat, part: String, t: float) -> Array:
+func _tray_part(m: TablePart, part: String, t: float) -> Array:
 	var ti := -1
 	for i in m._work.things.size():
 		if String((m._work.things[i] as Dictionary)["name"]) == "tray":
@@ -1107,7 +1107,7 @@ const WAVE_SPEC := {"things": [
 
 ## The pot of water stirred by its spoon (2 s to 10 s), its tip [param lift] cm over the pot's floor - the water stands
 ## 5.4 cm deep - going round 4 cm out from its middle every 2 s.
-func _wave_bench(lift: float) -> TableFormat:
+func _wave_bench(lift: float) -> TablePart:
 	var m := _format()
 	_stand(m, WAVE_SPEC, "pot", _at(Vector3(0, 0, -8)))
 	m._work.build({"acts": [{"name": "stir", "beat": 1, "length": 8, "tracks": [{"thing": "pot", "part": "spoon", "law": "aim",
@@ -1119,7 +1119,7 @@ func _wave_bench(lift: float) -> TableFormat:
 
 
 ## The water's ripples in frame [param t]: `[most (meters), share of its cells over 0.1 mm, its dip]` - or nulls at rest.
-func _ripples(m: TableFormat, li: int, t: float) -> Array:
+func _ripples(m: TablePart, li: int, t: float) -> Array:
 	var f: Dictionary = m._work.physics.frame_at(t)
 	var dp: PackedVector2Array = f.get("dips", PackedVector2Array())
 	var dip := dp[li].x if li < dp.size() else 0.0
@@ -1331,7 +1331,7 @@ const BALANCE_SPEC := {"things": [
 
 
 ## The beam's angle as baked (degrees), the weight's lowest point (meters) and the right pan's up, at [param t].
-func _balance_at(m: TableFormat, t: float) -> Dictionary:
+func _balance_at(m: TablePart, t: float) -> Dictionary:
 	var w := m._work
 	var ph: TablePhysics = w.physics
 	m._work.tick(t)
@@ -1405,7 +1405,7 @@ const TOOL_SPEC := {"things": [
 
 ## A bench of the rod on its stand and a block beside it, the rod moved by [param keys] (a path - or, [param aimed], an aim whose
 ## two ends both go by them: a law the hand never plans round) from 2 s for [param length].
-func _tool_bench(keys: Array, length: float, aimed := false) -> TableFormat:
+func _tool_bench(keys: Array, length: float, aimed := false) -> TablePart:
 	var m := _format()
 	_stand(m, TOOL_SPEC, "tools", _at(Vector3(-15, 0, -8)))
 	_stand(m, TOOL_SPEC, "block", _at(Vector3(0, 0, -8)))
@@ -1421,7 +1421,7 @@ func _tool_bench(keys: Array, length: float, aimed := false) -> TableFormat:
 
 
 ## The rod's work, its solid, and how deep into the block its surface goes (meters, less than 0 in it), posed [param x].
-func _rod_in_block(m: TableFormat, x: Transform3D) -> float:
+func _rod_in_block(m: TablePart, x: Transform3D) -> float:
 	var ph: TablePhysics = m._work.physics
 	var rod := -1
 	for wi in m._work.works.size():
@@ -1443,7 +1443,7 @@ func _rod_in_block(m: TableFormat, x: Transform3D) -> float:
 	return deep
 
 
-func _rod(m: TableFormat) -> int:
+func _rod(m: TablePart) -> int:
 	for wi in m._work.works.size():
 		if m._work._part_label(wi) == "rod":
 			return wi
@@ -1516,7 +1516,7 @@ const CUP_SPEC := {"things": [
 
 ## A bench of the rod on its stand and a cup on a stand of its own [param cup_x] cm along, the rod moved by paths
 ## [param moves] (`[keys, t0, t1]` each).
-func _rod_bench(moves: Array, cup_x: float) -> TableFormat:
+func _rod_bench(moves: Array, cup_x: float) -> TablePart:
 	var m := _format()
 	_stand(m, TOOL_SPEC, "tools", _at(Vector3(-15, 0, -8)))
 	_stand(m, CUP_SPEC, "cup on a stand", _at(Vector3(cup_x, 0, -8)))
@@ -1534,7 +1534,7 @@ func _rod_bench(moves: Array, cup_x: float) -> TableFormat:
 
 
 ## The rod's surface posed [param x] (its node's pose, the table's space).
-func _rod_points(m: TableFormat, x: Transform3D) -> PackedVector3Array:
+func _rod_points(m: TablePart, x: Transform3D) -> PackedVector3Array:
 	var rod := _rod(m)
 	var n0: Transform3D = m._work._rest["w%d:pose" % rod]
 	var out := PackedVector3Array()
@@ -2243,12 +2243,12 @@ func _replan_from_change() -> bool:
 
 
 ## Body [param wi]'s pose as the bake has it at [param t], or the work's where it is no body.
-func _baked(m: TableFormat, wi: int, t: float) -> Transform3D:
+func _baked(m: TablePart, wi: int, t: float) -> Transform3D:
 	var p: Variant = m._work.physics.pose_of(wi, t)
 	return p if p != null else m._work._work_world(wi, t)
 
 
-func _work_of_name(m: TableFormat, name: String) -> int:
+func _work_of_name(m: TablePart, name: String) -> int:
 	for wi in m._work.works.size():
 		if String((m._work.works[wi] as Dictionary)["name"]) == name:
 			return wi
@@ -3007,7 +3007,7 @@ const FEATHER_SPEC := {"things": [
 
 ## The lowest of loose work [param wi]'s drawn surface at show time [param t], as the table draws it (meters): its own mesh,
 ## posed.
-func _drawn_low(m: TableFormat, wi: int, t: float) -> float:
+func _drawn_low(m: TablePart, wi: int, t: float) -> float:
 	m._work.tick(t)
 	var low := INF
 	var node: Node3D = (m._work.works[wi] as Dictionary)["node"]
@@ -3128,7 +3128,7 @@ func _sheet_tip_in_pot() -> bool:
 
 
 ## The farthest any of work [param wi]'s drawn surface lies from the nearest of [param spheres], all as built (meters).
-func _farthest_from(m: TableFormat, wi: int, spheres: PackedVector3Array) -> float:
+func _farthest_from(m: TablePart, wi: int, spheres: PackedVector3Array) -> float:
 	var far := 0.0
 	var stack: Array = [(m._work.works[wi] as Dictionary)["node"]]
 	while not stack.is_empty():
@@ -3150,7 +3150,7 @@ func _farthest_from(m: TableFormat, wi: int, spheres: PackedVector3Array) -> flo
 ## How far out of the far side of liquid [param li]'s vessel's wall loose work [param wi]'s drawn surface stands at show time
 ## [param t] (meters): what is seen from outside - under its rim, out of its inside and out of the wall too. In the wall itself it
 ## is hidden.
-func _past_wall(m: TableFormat, wi: int, ph: TablePhysics, li: int, t: float) -> float:
+func _past_wall(m: TablePart, wi: int, ph: TablePhysics, li: int, t: float) -> float:
 	m._work.tick(t)
 	var sd: Dictionary = ph.solids[int((ph.liquids[li] as Dictionary)["solid"])]
 	var vs: Vessel = (ph.liquids[li] as Dictionary)["vessel"]
@@ -3329,7 +3329,7 @@ const FLOAT_SPEC := {"things": [
 
 ## How many of [param moments] the rod's 7 mm shaft (from its foot, 20 cm up) penetrates loose work [param wi]'s drawn surface,
 ## within 0.2 mm.
-func _rod_through(m: TableFormat, wi: int, ph: TablePhysics, rod_key: int, moments: Array) -> int:
+func _rod_through(m: TablePart, wi: int, ph: TablePhysics, rod_key: int, moments: Array) -> int:
 	var count := 0
 	for t in moments:
 		m._work.tick(float(t))
@@ -4092,7 +4092,7 @@ const LAID_SPEC := {"materials": {"stone": {"kind": "stone"}, "glass": {"kind": 
 
 ## How deep solids [param own] stand in solids [param others] of [param m]'s physics, each where [param at] has it (meters):
 ## [param worst] the deepest, or the nearest they come where none is in another.
-static func _laid_depth(m: TableFormat, own: Array, others: Array, at: Callable, worst := true) -> float:
+static func _laid_depth(m: TablePart, own: Array, others: Array, at: Callable, worst := true) -> float:
 	var ph: TablePhysics = m._work.physics
 	var out := -INF if worst else INF
 	for oi in own:
@@ -4381,7 +4381,7 @@ func _writing_bends() -> bool:
 	var off := PackedVector3Array()
 	off.resize(m._work.physics.sheet_points(wi).size())
 	off.fill(Vector3(0,0.01,0))
-	m._work._bend_sheet(wi, off)
+	m._work.physics._bend_sheet(wi, off)
 	var after := ink.mesh.get_faces()
 	var xf := m._work._world_of(ink)
 	var moved := 0.0
@@ -4391,7 +4391,7 @@ func _writing_bends() -> bool:
 	# An uneven bend keeps the ink on the paper's actual triangles, with the same corners and diagonals.
 	for k in off.size():
 		off[k] = Vector3(0, sin(float(k) * 1.7) * 0.008, 0)
-	m._work._bend_sheet(wi, off)
+	m._work.physics._bend_sheet(wi, off)
 	var paper: SheetBend = m._work._sheet_bends[wi][0]
 	var faces := paper._mi.mesh.get_faces()
 	var written := ink.mesh.get_faces()
@@ -4405,7 +4405,7 @@ func _writing_bends() -> bool:
 			nearest = minf(nearest, worst)
 		same_triangles = same_triangles and nearest < 0.0003
 	_ok(same_triangles, "the ink spans different triangles from the bent paper")
-	m._work._bend_sheet(wi, null)
+	m._work.physics._bend_sheet(wi, null)
 	var restored := ink.mesh.get_faces()
 	_ok(restored == before, "seeking back to a straight sheet leaves its writing bent")
 	m._root3.free()

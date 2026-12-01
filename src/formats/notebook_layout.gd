@@ -1,7 +1,7 @@
 extends BookLayout
 class_name NotebookLayout
 
-## NotebookLayout - a chapter written by hand into a ruled notebook, for [NotebookFormat].
+## NotebookLayout - a chapter written by hand into a ruled notebook, for [NotebookPart].
 ##
 ## The same typesetter as [BookLayout] (same blocks, same word list the highlight follows) with a
 ## hand's choices:
@@ -11,7 +11,7 @@ class_name NotebookLayout
 ##   - Ragged, not justified, and each word strays a little from where a typesetter would put it,
 ##     hashed off the session seed so an export writes the same page as the live reading.
 ##   - A paragraph that opens on a time ("09:40", "[14:05]", "7:15 pm") has it set left of the red line.
-##   - Emphasis is underlined (a hand has no italic); [NotebookFormat] draws the line.
+##   - Emphasis is underlined (a hand has no italic); [NotebookPart] draws the line.
 ##   - Photos are clipped on, not printed in: they lie over the writing, held by a paper clip at the
 ##     page's outer edge (or its top), at an angle; the text runs on underneath, heard and not seen.
 ##     Pictures that follow one another with no writing between share one clip, fanned.
@@ -28,7 +28,7 @@ const PAD_OUTER := 64.0
 const PAD_SPINE := 100.0
 ## A sketch is centered in the column and drawn as large as its shape allows: [constant SKETCH_WIDTH]
 ## of the column's width, with as many rows as that takes at its own aspect (the drawing's ink,
-## cropped - see [method BookFormat.ink_texture]), between [constant SKETCH_ROWS] and
+## cropped - see [method BookPart.ink_texture]), between [constant SKETCH_ROWS] and
 ## [constant SKETCH_ROWS_MAX].
 const SKETCH_ROWS := 6
 const SKETCH_ROWS_MAX := 13
@@ -40,7 +40,7 @@ const PHOTO_BORDER := 18.0
 const PRINT_LONG := 0.5
 ## A paper clip's length, and how far its outer loop stands off the page edge it grips - a clip
 ## is pushed on from the edge, so its end is always past it. Drawn in the page texture's margin
-## ([method NotebookFormat._page_pad]), which must be wider than this.
+## ([method NotebookPart._page_pad]), which must be wider than this.
 const CLIP_LEN := 150.0
 const CLIP_OVERHANG := 6.0
 
@@ -171,7 +171,7 @@ func _baseline(y: float, lh: float) -> float:
 
 
 ## Words are set exactly on the line: how the writing wanders off it is drawn letter by letter by
-## [method NotebookFormat._glyph_xform], as a smooth drift (word-by-word jitter is not how a hand writes).
+## [method NotebookPart._glyph_xform], as a smooth drift (word-by-word jitter is not how a hand writes).
 func _ink_offset(_i: int, _line_y: float, _dx: float) -> Vector2:
 	return Vector2.ZERO
 

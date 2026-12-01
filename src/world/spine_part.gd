@@ -106,15 +106,21 @@ func plan() -> void:
 	plan_after()
 
 
-## What follows from where the acts fell, again (the acts kept where they are: a set stood anew): the format's `planned()` first
-## (what it holds of the plan), then each part's (what it works out from it), then where the eye turns ([method looks], once the
-## eye has its spots: its `has_spots()`), then each part's that times its moves by where the eye is (its `looked()`), then the
-## format's last word (its `all_planned()`: what is heard, what a hand carries).
+## The plan made again where a note set a setting it reads ([method Format.take_note]), once there are words to plan.
+func plan_again() -> void:
+	if spoken_n > 0:
+		plan()
+
+
+## What follows from where the acts fell, again (the acts kept where they are: a set stood anew): what holds the plan first (its
+## `planned_first()`, asked of the format: the format's own, or the part that holds its acts), then each part's (what it works out
+## from it), then where the eye turns ([method looks], once the eye has its spots: its `has_spots()`), then each part's that times
+## its moves by where the eye is (its `looked()`), then the last word of what holds the plan (its `all_planned()`: what is heard,
+## what a hand carries).
 func plan_after() -> void:
 	if format == null:
 		return
-	if format.has_method("planned"):
-		format.call("planned")
+	format.asked("planned_first")
 	for p in format.parts:
 		if p != self and p.has_method("planned"):
 			p.call("planned")
@@ -124,8 +130,7 @@ func plan_after() -> void:
 	for p in format.parts:
 		if p != self and p.has_method("looked"):
 			p.call("looked")
-	if format.has_method("all_planned"):
-		format.call("all_planned")
+	format.asked("all_planned")
 
 
 ## The words heard so far, handed in by a part reading a document each frame ([method take_words]: the plan made again only where

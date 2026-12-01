@@ -163,7 +163,7 @@ func restand(makes: Dictionary, places := {}, inputs := {}) -> void:
 	var spec := {"things": setting("things"), "lights": setting("lights"), "generator": setting("generator"),
 		"generated": setting("generated")}
 	var seed := int(setting("seed"))
-	var by := Callable(format, "measure_set") if format.has_method("measure_set") else Callable()
+	var by := Callable(format.answerer("measure_set"), "measure_set") if format.answerer("measure_set") != null else Callable()
 	if not by.is_valid():
 		for p in format.parts:
 			if p.has_method("measure_set"):
@@ -207,8 +207,7 @@ func _land() -> void:
 	for p in format.parts:
 		if p != self and p.has_method("stood"):
 			p.call("stood", stood)
-	if format.has_method("set_stood"):
-		format.call("set_stood", stood)
+	format.asked("set_stood", [stood])
 	if not _want.is_empty() and str(_want) != _for:
 		restand(_want[0], _want[1], _want[2])
 

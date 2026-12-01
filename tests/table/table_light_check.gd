@@ -1,6 +1,6 @@
 extends Node
 
-## The card table's own light ([Lights], `light` in a set dresser's `table.json`), in the format that draws it ([TableFormat]). On
+## The card table's own light ([Lights], `light` in a set dresser's `table.json`), in the format that draws it ([TablePart]). On
 ## a fixture of its own:
 ##
 ##   - A table with no light is lit as every table was: the lamp, the fill, the room's out-of-shot candles, the room's picture as
@@ -43,7 +43,7 @@ const DAY := {"sky": {"color": "#b8c8d8", "strength": 0.6},
 			"move": {"kind": "swing", "amount": 0.6}}]}
 
 var _fails := 0
-var format: TableFormat
+var format: TablePart
 var subs: Subtitles
 
 
@@ -64,13 +64,13 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = Format.make("table") as TableFormat
-	format.mount(stage)
-	Director.attach(stage, format)
+	format = TablePart.made()
+	format.format.mount(stage)
+	Director.attach(stage, format.format)
 	Director.hold(true)
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	format.bind_captions(subs)
+	format.format.bind_captions(subs)
 
 	print("a table with no light of its own")
 	_lay("dark", {})

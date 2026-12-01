@@ -4,7 +4,7 @@ extends SceneTree
 ## texts, lifts the mug and picks up the tablet ([constant NIGHT]), read at a steady voice and driven over its whole time
 ## headless, 30 frames a second. It holds:
 ##
-## - the desk answers the audit ([method DispatchFormat.audit_things]): every thing on it and every phone sampled, the eye its
+## - the desk answers the audit ([method DispatchPart.audit_things]): every thing on it and every phone sampled, the eye its
 ##   camera; a phone held while at the ear, read or on its way, the mug while lifted, the tablet while carried, and nothing held
 ##   before the first of them (control: a plain node gives no frame);
 ## - the fixture night breaks none of [constant HELD];
@@ -99,27 +99,27 @@ func _run() -> void:
 	st.size = Vector2i(320, 180)
 	st.own_world_3d = true
 	root.add_child(st)
-	var md := DispatchFormat.new()
+	var md := DispatchPart.made()
 	var feed := DrivenFeed.new()
 	md.feed = feed
-	md.mount(st)
+	md.format.mount(st)
 	md.load_note(body, {"seed": 3})
 	md._now = 0.0
 	var words := ScriptWalk.rehearsal(DispatchScript.parse(body), 0.32)
-	md.take_words(words)
+	md.format.take_words(words)
 	for i in 600:
-		md.advance(null, 0.0, 1.0)
+		md.format.advance(null, 0.0, 1.0)
 		if md._set != null:
 			break
 		await process_frame
 	var plain := Node.new()
-	_ok(md._set != null and RigSamples.answers(md) and RigSamples.new().frame(plain, 0.0).is_empty(),
+	_ok(md._set != null and RigSamples.answers(md.format) and RigSamples.new().frame(plain, 0.0).is_empty(),
 		"the desk stands and answers the audit (control: a plain node does not)")
 	plain.free()
 	if md._set == null:
 		_end(st)
 		return
-	var end := float((words[words.size() - 1] as Dictionary)["t1"]) + md.spine().after_last() + 2.0
+	var end = float((words[words.size() - 1] as Dictionary)["t1"]) + md.spine().after_last() + 2.0
 	var samples := RigSamples.new()
 	var audit := ShowAudit.new()
 	var frames: Array = []
@@ -133,8 +133,8 @@ func _run() -> void:
 	for i in n + 1:
 		var t := float(i) / RATE
 		feed.at = t
-		md.advance(null, 1.0 / RATE, 1.0)
-		var f := samples.frame(md, t)
+		md.format.advance(null, 1.0 / RATE, 1.0)
+		var f := samples.frame(md.format, t)
 		audit.add(f)
 		frames.append(f)
 		for k in (f.get("things", {}) as Dictionary):

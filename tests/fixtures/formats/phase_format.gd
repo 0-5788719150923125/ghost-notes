@@ -5,7 +5,7 @@ extends Format
 var log: Array = []
 
 
-func planned() -> void:
+func planned_first() -> void:
 	log.append("format planned")
 
 

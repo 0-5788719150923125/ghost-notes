@@ -225,6 +225,9 @@
 		},
 		{
 			"part": "live"
+		},
+		{
+			"part": "dispatch"
 		}
 	]
 }

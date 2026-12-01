@@ -3,7 +3,7 @@ class_name DispatchRows
 
 ## DispatchRows - the Dispatch desk's rows on the Format card: the note played at a desk late at night, seen from the
 ## chair - a typing terminal, labeled phones that ring, a radar, a receiver, a printer, small screens, roots across the
-## desk ([DispatchFormat], next/dispatch.md). A format of [FormatCard], not a component.
+## desk ([DispatchPart], next/dispatch.md). A format of [FormatCard], not a component.
 ##
 ## The note is the script, word for word. Its `desk:` block names the phones' labels in order; everything else is built
 ## by code. The pictures the script's image marks describe are the note's Pictures card's ([PicturesCard]; which marks
@@ -153,7 +153,7 @@ func desk_seed() -> int:
 ## The document's `dispatch`: the desk's seed, each picture's file, each clip's frames ([method Illustrations.clip_of]), each film
 ## a `play` mark plays ([method films]), each sound made for a `sound:` mark ([method SoundEffects.made_in]) and the note's
 ## frontmatter (`head`, its `desk:` and `terminal:` blocks; the words a synced note is read with have none) - what
-## [DispatchFormat] reads.
+## [DispatchPart] reads.
 func document() -> Dictionary:
 	var pictures := {}
 	var clips := {}
@@ -184,12 +184,12 @@ func films() -> Dictionary:
 
 ## The films the script plays, read again: one that came in or changed is handed to the playing desk at once.
 func _read_films() -> void:
-	var was := FilmsPart.lengths_of(_films)
+	var was := FilmLengths.of(_films)
 	var now := {}
 	for what in DispatchScript.films_in(_body()):
 		now[what] = ScreenPlays.record_of(what)
 	var states := func(d: Dictionary) -> String: return JSON.stringify(d.keys().map(func(k: String) -> String: return k + str((d[k] as Dictionary)["ready"])))
-	var changed: bool = FilmsPart.lengths_of(now) != was or states.call(now) != states.call(_films)
+	var changed: bool = FilmLengths.of(now) != was or states.call(now) != states.call(_films)
 	_films = now
 	if changed:
 		_redress_live()
@@ -379,7 +379,7 @@ func _touch() -> void:
 
 
 ## The desk drawn again while the note plays: the seed and the parts' makes as they stand, in the reading's live document
-## ([DispatchFormat] draws the desk again when either changes).
+## ([DispatchPart] draws the desk again when either changes).
 func _redress_live() -> void:
 	if _panel == null or not is_instance_valid(_panel):
 		return

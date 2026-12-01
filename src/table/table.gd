@@ -1,7 +1,7 @@
-extends Format
-class_name TableFormat
+extends FormatPart
+class_name TablePart
 
-## TableFormat - a card reading at a table, seen from the reader's chair.
+## TablePart - a card reading at a table, seen from the reader's chair.
 ##
 ## The Table mode's own format (its row of [member Format.REGISTRY] names the mode): the episode's cloth on a table,
 ## its room out of focus beyond the far edge, its candles, and the deck. The reader is a voice, never a pair of hands:
@@ -38,6 +38,46 @@ class_name TableFormat
 ## Nothing is built on the app's thread: an episode's table is built on a worker, out of the tree, the show waiting
 ## for it as it waits for its bake, and put back ([method _build_away]). A render and a test build where they stand,
 ## their frames waiting for nothing; a preview's table is built aside too ([method TablePreview._stand]).
+
+## A card table as its definition makes it, for a test or a tool that drives one by hand: the format it stands in is its `format`
+## (mount, advance and release that).
+static func made() -> TablePart:
+	return Format.make("table").part_by("table") as TablePart
+
+
+# What it reads of the format it is a part of ([Format]): asked of it, never held.
+var key:
+	get:
+		return format.key
+	set(x):
+		format.key = x
+
+
+var feed: ShowFeed:
+	get:
+		return format.feed
+	set(x):
+		format.feed = x
+
+
+var stage: SubViewport:
+	get:
+		return format.stage
+	set(x):
+		format.stage = x
+
+
+func part(script: Script) -> FormatPart:
+	return format.part(script)
+
+
+func where(role: String) -> Vector3:
+	return format.where(role)
+
+
+func doc_changed(subs: Object) -> bool:
+	return format.doc_changed(subs)
+
 
 
 ## A card is 70 x 120 mm. World units are meters: the table is a table.
@@ -400,26 +440,25 @@ var _est := PackedFloat32Array()      # each spoken word's estimated time ([meth
 # --- mount -----------------------------------------------------------------------------------
 
 func mount(st: SubViewport) -> void:
-	super.mount(st)
 	_stage_was = {}
-	for key in WorldPart.STAGE:
+	for key in WorldStage.STAGE:
 		_stage_was[key] = st.get(key)
-		st.set(key, WorldPart.STAGE[key])
+		st.set(key, WorldStage.STAGE[key])
 	# the intro's bokeh: round, and fine enough to be a lens rather than a smear
 	RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_CIRCLE)
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH, true)
 	_placeholder = GhostScene.new()
 	_placeholder.init_with_seed(1, "drift")
 	_placeholder.visible = false
-	add_child(_placeholder)
+	format.add_child(_placeholder)
 	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_noise.frequency = 1.0
 	_build_world()
 	# the intro's blur over the table, under the name
 	_blur = IntroBlur.new(ShowOpening.INTRO_SHADER)
-	add_child(_blur)
+	format.add_child(_blur)
 	_title = TitleCard.new()
-	add_child(_title)
+	format.add_child(_title)
 
 
 func _build_world() -> void:

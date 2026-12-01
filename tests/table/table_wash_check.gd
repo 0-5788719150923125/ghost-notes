@@ -47,7 +47,7 @@ const FAST := 0.3
 const STILL := 0.01
 
 var _fails := 0
-var format: TableFormat
+var format: TablePart
 var subs: Subtitles
 
 
@@ -67,13 +67,13 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = Format.make("table") as TableFormat
-	format.mount(stage)
-	Director.attach(stage, format)
+	format = TablePart.made()
+	format.format.mount(stage)
+	Director.attach(stage, format.format)
 	Director.hold(true)
 	subs = preload("res://src/show/subtitles.gd").new()
 	add_child(subs)
-	format.bind_captions(subs)
+	format.format.bind_captions(subs)
 	var script := CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle the deck."},
 		{"kind": "draw", "card": 1, "text": "One."}, {"kind": "spread", "card": 0, "text": "Done."}])
 	var cards: Array = [{"key": "c0", "name": "Card", "numeral": "0", "reversed": false, "jumper": false,
@@ -190,8 +190,8 @@ func _jumper() -> void:
 	subs.document = {"source": script, "title": "Wash Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
-		TableFormat.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	format._shuffles.moves = [{"kind": "riffle", "t0": 0.15, "dur": 2.4, "pause": 1000.0, "seed": 1}]   # then quiet
 	var tm := format._times()
 	var first: Array = tm["first"]
@@ -213,10 +213,10 @@ func _jumper() -> void:
 			n += 1 if at.origin.distance_to(rest.origin) > 0.004 or not still else 0
 		return n
 	var before: int = moving.call(te - 0.3)
-	var at_spring: int = moving.call(te + TableFormat.JUMP_FLY.x * sc)
+	var at_spring: int = moving.call(te + TablePart.JUMP_FLY.x * sc)
 	var card: Transform3D = (format._cards[0] as MeshInstance3D).transform
 	var lift := card.origin.distance_to(format._deck_top_xf(0).origin)
-	var after: int = moving.call(te + (TableFormat.JUMP_RIFFLE + 0.05) * sc)
+	var after: int = moving.call(te + (TablePart.JUMP_RIFFLE + 0.05) * sc)
 	_ok(before == 0, "control: the shuffle had gone quiet before the jumper (%d of %d cards moving)"
 		% [before, format._plan.deck_n])
 	_ok(at_spring >= 10, "when the card springs, the deck is riffling (%d of %d cards in the riffle)"
@@ -285,8 +285,8 @@ func _resting() -> void:
 			for i in on:
 				var qi: Vector4 = (tracks[i] as PackedVector4Array)[st]
 				var si := format._shuffles._wash_spread_at(plan, i, v)
-				var thi := lerpf(TableFormat.DECK_T, TableShuffle.WASH_T, si)
-				var low := lerpf(0.0, TableFormat.CLOTH_TOP + TableShuffle.FLOOR_GAP, si) + thi * 0.5
+				var thi := lerpf(TablePart.DECK_T, TableShuffle.WASH_T, si)
+				var low := lerpf(0.0, TablePart.CLOTH_TOP + TableShuffle.FLOOR_GAP, si) + thi * 0.5
 				var mid := Vector2(qi.x, qi.z)
 				var r: Vector3 = rest[i]
 				var g := Vector2(r.y, r.z)
@@ -310,7 +310,7 @@ func _resting() -> void:
 					var mj := Vector2(qj.x, qj.z)
 					var rj: Vector3 = rest[j]
 					var sj := format._shuffles._wash_spread_at(plan, j, v)
-					var lift := lerpf(TableFormat.DECK_T, TableShuffle.WASH_T, sj) * 0.5 + TableShuffle.STACK_GAP * maxf(si, sj) \
+					var lift := lerpf(TablePart.DECK_T, TableShuffle.WASH_T, sj) * 0.5 + TableShuffle.STACK_GAP * maxf(si, sj) \
 						+ thi * 0.5
 					var cj := TableShuffle._card_corners(mj, qj.w)
 					var pieces := Geometry2D.intersect_polygons(corners, cj)
@@ -440,7 +440,7 @@ func _posed() -> void:
 				if aloft:
 					continue
 				var sp := format._shuffles._wash_spread_at(plan, i, v)
-				if sp > 0.99 and _lowest(xf) < TableFormat.CLOTH_TOP - 1e-5:
+				if sp > 0.99 and _lowest(xf) < TablePart.CLOTH_TOP - 1e-5:
 					cloth += 1
 				if v > mix.x + 0.5 and v < mix.y:
 					var tilt := rad_to_deg(acos(clampf(up.y, -1.0, 1.0)))
@@ -488,7 +488,7 @@ func _overlaps(xfs: Array, before: Dictionary) -> Dictionary:
 	for i in xfs.size():
 		var a: Transform3D = xfs[i]
 		var fa := _foot(a)
-		var ta := TableFormat.DECK_T * a.basis.y.length()
+		var ta := TablePart.DECK_T * a.basis.y.length()
 		for j in range(i + 1, xfs.size()):
 			var b: Transform3D = xfs[j]
 			if Vector2(a.origin.x - b.origin.x, a.origin.z - b.origin.z).length() > 0.14:
@@ -498,7 +498,7 @@ func _overlaps(xfs: Array, before: Dictionary) -> Dictionary:
 			var pieces := Geometry2D.intersect_polygons(fa, _foot(b))
 			if pieces.is_empty():
 				continue
-			var tb := TableFormat.DECK_T * b.basis.y.length()
+			var tb := TablePart.DECK_T * b.basis.y.length()
 			var hi := -INF
 			var lo := INF
 			var area := 0.0
@@ -543,7 +543,7 @@ static func _foot(xf: Transform3D) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for sv in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var s: Vector2 = sv
-		var p: Vector3 = xf.origin + xf.basis.x * (TableFormat.CARD.x * 0.5 * s.x) + xf.basis.z * (TableFormat.CARD.y * 0.5 * s.y)
+		var p: Vector3 = xf.origin + xf.basis.x * (TablePart.CARD.x * 0.5 * s.x) + xf.basis.z * (TablePart.CARD.y * 0.5 * s.y)
 		out.append(Vector2(p.x, p.z))
 	return out
 
@@ -551,8 +551,8 @@ static func _foot(xf: Transform3D) -> PackedVector2Array:
 ## The lowest point of a posed card.
 static func _lowest(xf: Transform3D) -> float:
 	var b := xf.basis
-	return xf.origin.y - absf(b.x.y) * TableFormat.CARD.x * 0.5 - absf(b.y.y) * TableFormat.DECK_T * 0.5 - absf(b.z.y) \
-		* TableFormat.CARD.y * 0.5
+	return xf.origin.y - absf(b.x.y) * TablePart.CARD.x * 0.5 - absf(b.y.y) * TablePart.DECK_T * 0.5 - absf(b.z.y) \
+		* TablePart.CARD.y * 0.5
 
 
 ## Control: card [param i] posed as two steps' rests blended.
@@ -562,12 +562,12 @@ func _blended(plan: Dictionary, m: Dictionary, i: int, v: float) -> Transform3D:
 	var a := int(floor(f))
 	var b := mini(a + 1, track.size() - 1)
 	var q := track[a].lerp(track[b], f - float(a))
-	var th := lerpf(TableFormat.DECK_T, TableShuffle.WASH_T, format._shuffles._wash_spread_at(plan, i, v))
+	var th := lerpf(TablePart.DECK_T, TableShuffle.WASH_T, format._shuffles._wash_spread_at(plan, i, v))
 	var ra: Vector3 = (format._shuffles._wash_rest(plan, a) as Array)[i]
 	var rb: Vector3 = (format._shuffles._wash_rest(plan, b) as Array)[i]
 	var r := ra.lerp(rb, f - float(a))
 	return Transform3D(TableShuffle._tipped(q.w, Vector2(r.y, r.z))
-		* Basis.from_scale(Vector3(1.0, th / TableFormat.DECK_T, 1.0)),
+		* Basis.from_scale(Vector3(1.0, th / TablePart.DECK_T, 1.0)),
 		format._cur_base + Vector3(q.x, r.x, q.z))
 
 
@@ -678,8 +678,8 @@ func _wash_jumper() -> void:
 		subs.document = {"source": script, "title": "Wash Check", "table": doc}
 		format._ensure_doc()
 		format._follow.extend(subs.words)
-		format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TableFormat.LEAD,
-			TableFormat.TAIL)
+		format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+			TablePart.TAIL)
 		var tm := format._times()
 		var first: Array = tm["first"]
 		var ts := float(tm["shuffle"])
@@ -720,7 +720,7 @@ func _wash_jumper() -> void:
 				# on top of whatever it came down on, nothing through it (as a deck mesh's pose, for
 				# its thickness)
 				var as_deck := xf
-				as_deck.basis.y = xf.basis.y * (TableFormat.CARD_T / TableFormat.DECK_T)
+				as_deck.basis.y = xf.basis.y * (TablePart.CARD_T / TablePart.DECK_T)
 				var posed: Array = [as_deck]
 				for i in format._plan.deck_n:
 					var dm: MeshInstance3D = format._deck[i]
@@ -739,11 +739,11 @@ func _wash_jumper() -> void:
 		_ok(on_top and through == 0, "on top of whatever it came down on, nothing through it while it lies there (%s, %d)"
 			% [str(on_top), through])
 		# picked up and shown; the deck one card short, squared and pushed aside
-		var up_at := te + TableFormat.JUMP_RISE * sc
+		var up_at := te + TablePart.JUMP_RISE * sc
 		format._now = up_at + 0.1
 		format._pose(up_at + 0.1)
 		var shown := card.transform.origin.distance_to(format._card_poses._present_xf(0, up_at + 0.1, up_at, INF).origin)
-		var late := float(wj["end"]) + TableFormat.PUSH_SLIDE * sc + 0.5
+		var late := float(wj["end"]) + TablePart.PUSH_SLIDE * sc + 0.5
 		format._now = late
 		format._pose(late)
 		var visible := 0
@@ -771,7 +771,7 @@ func _wash_jumper() -> void:
 		format._ensure_doc()
 		if format._plan.wash_held and held < 0:
 			held = sd
-			var at := format._plan.wash_from + TableFormat.JUMPER_WASH_LEAD
+			var at := format._plan.wash_from + TablePart.JUMPER_WASH_LEAD
 			var m := format._shuffles.move_at(at)
 			var covers := not m.is_empty() and String(m["kind"]) == "wash"
 			var mixing := covers and at - float(m["t0"]) >= float((format._shuffles._whole(m)["mix"] as Vector2).x) \

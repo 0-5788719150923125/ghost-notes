@@ -671,15 +671,15 @@ func shown_format() -> Format:
 ## Whether the format showing the note can be looked over while the show is paused ([StageLook], [method paused]): it answers
 ## `look_by`, or a part of it does ([method Format.can_look]).
 func can_look() -> bool:
-	return _format != null and is_instance_valid(_format) and (_format.has_method("look_by") or _format.can_look())
+	return _format != null and is_instance_valid(_format) and (_format.answerer("look_by") != null or _format.can_look())
 
 
 ## The show's eye turned [param yaw] and tipped [param pitch] radians, drawn to [param reach] times as far, as a person looks the
 ## paused show over ([StageLook]): handed to the format, which eases back once the show plays ([FreeLook]).
 func look_by(yaw: float, pitch: float, reach := 1.0) -> void:
 	if can_look():
-		if _format.has_method("look_by"):
-			_format.call("look_by", yaw, pitch, reach)
+		if _format.answerer("look_by") != null:
+			_format.asked("look_by", [yaw, pitch, reach])
 		else:
 			_format.look_over(yaw, pitch, reach)
 
@@ -692,10 +692,11 @@ func pick(at: Vector2) -> Dictionary:
 		return {}
 	var seen := Filters.lens((at - frame_rect.position) / frame_rect.size, fisheye(), frame_rect.size.aspect())
 	# what the format shows first (a table names its things), then the scene
-	for who: Node in [_format, _current]:
-		if who == null or not is_instance_valid(who) or not who.has_method("pick") or not who.is_inside_tree():
+	var picker: Object = _format.answerer("pick") if _format != null and is_instance_valid(_format) else null
+	for who in [picker, _current]:
+		if who == null or not is_instance_valid(who) or not who.has_method("pick") or not (who as Node).is_inside_tree():
 			continue
-		var hit: Dictionary = who.call("pick", seen * who.get_viewport().get_visible_rect().size)
+		var hit: Dictionary = who.call("pick", seen * (who as Node).get_viewport().get_visible_rect().size)
 		if not hit.is_empty():
 			return hit
 	return {}
@@ -761,7 +762,7 @@ func _handover(outgoing: GhostScene) -> GhostScene:
 	if _format == null or not is_instance_valid(_format) or not _format.owns_cast():
 		return null
 	# The clock restarts before the format is asked: take_over plans the incoming shot from
-	# hold_remaining() ([ComicFormat] sizes its move to a share of it), which on the old clock is the
+	# hold_remaining() ([ComicPart] sizes its move to a share of it), which on the old clock is the
 	# leftover of a hold that is over. _arm() resets it again after.
 	_elapsed = 0.0
 	_cue_prev = 0.0
@@ -1524,7 +1525,7 @@ func _should_change() -> bool:
 
 
 ## How long the current scene is likely to have left, in seconds from now: the median, not the
-## maximum (a backstop that usually does not happen). A format that flies a camera ([ComicFormat]
+## maximum (a backstop that usually does not happen). A format that flies a camera ([ComicPart]
 ## samples a move of seven to twenty seconds) sizes its shot to it. Between `lo` and `hi` the cue
 ## hazard is cubic (see [method _cue_taken]), so the survival curve is exp(-CUE_TOTAL * u^3) and half
 ## the scenes are gone by u = cbrt(ln2 / CUE_TOTAL), about 56% through the window. Returns a
@@ -1543,7 +1544,7 @@ func hold_remaining() -> float:
 	if _elapsed < med:
 		return med - _elapsed
 	# Past the median the scene is still running, so the answer is not zero: `maxf(0.0, med - _elapsed)`
-	# would report none for most of the second half of every scene, and [ComicFormat] would keep settling
+	# would report none for most of the second half of every scene, and [ComicPart] would keep settling
 	# the shot again. Beyond the median the remaining time is the distance to the backstop, the one
 	# moment the cut is certain; it shrinks to zero as that arrives.
 	return maxf(0.0, hi - _elapsed)

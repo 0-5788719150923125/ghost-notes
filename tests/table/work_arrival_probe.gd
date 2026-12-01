@@ -1,7 +1,7 @@
 extends Node
 
 ## Work as a live reading's words arrive (a probe, for looking): a real episode's work played twice through
-## [method TableFormat.advance] - once with every word's time known from the first frame (an export: the take's
+## [method TablePart.advance] - once with every word's time known from the first frame (an export: the take's
 ## sidecar), once with the words arriving a sentence at a time a few seconds before they are said (the live
 ## window) - at a voice slower than the plan's estimate. It prints when each act ran in each, and the largest
 ## jumps of anything the work moves from one frame to the next.
@@ -117,16 +117,16 @@ func _play(ep: TableEpisode, script: String, words: Array, end: float, arriving:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	var format := Format.make("table") as TableFormat
-	format.mount(stage)
-	Director.attach(stage, format)
+	var format := TablePart.made()
+	format.format.mount(stage)
+	Director.attach(stage, format.format)
 	Director.hold(true)
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	var heard: Array = []
 	subs.words = heard if arriving else words.duplicate(true)
 	subs.document = {"source": script, "title": "probe", "table": ep.document()}
 	add_child(subs)
-	format.bind_captions(subs)
+	format.format.bind_captions(subs)
 	var t := 0.0
 	var next := 0
 	var last := {}
@@ -147,7 +147,7 @@ func _play(ep: TableEpisode, script: String, words: Array, end: float, arriving:
 		Spectrum.virtual_clock = t
 		Spectrum.current.time = t
 		subs._process(_dt)
-		format.advance(Spectrum.current, _dt, 1.0)
+		format.format.advance(Spectrum.current, _dt, 1.0)
 		var w := format._work
 		for ti in w.things.size():
 			var th: Dictionary = w.things[ti]

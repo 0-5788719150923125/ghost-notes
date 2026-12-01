@@ -74,7 +74,7 @@ func _run() -> void:
 	Spectrum.current.time = 0.0
 	subs._process(DT)
 	format.advance(Spectrum.current, DT, 1.0)
-	var tm := format as TableFormat
+	var tm := format.part_by("table") as TablePart
 	var tg: TableGame = tm._work.game
 	_check(tg != null, "a table with a session has a game on it")
 	if tg == null:
@@ -92,7 +92,7 @@ func _run() -> void:
 		sched.append({"a": {"kind": String((e as Dictionary)["kind"]), "card": int((e as Dictionary)["id"])}, "t0": t, "s": 1.0})
 		t += 6.0
 	# ...the dice's camera alone: the others (Cameras) are cameras_unit's and the look probe's
-	tm.feed.cameras = [{"sort": "dice"}]
+	tm.format.feed.cameras = [{"sort": "dice"}]
 	tg.schedule(sched)
 	_camera(tm, tg, ev, when)
 	_board(tg, ev, when)
@@ -109,7 +109,7 @@ func _end(dir: String) -> void:
 
 
 ## From high up, looking well down.
-func _camera(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> void:
+func _camera(tm: TablePart, tg: TableGame, ev: Array, when: Dictionary) -> void:
 	var base: Transform3D = tm._plan.cam_base
 	var fwd := -base.basis.z
 	_check(fwd.y < -0.8, "a game is seen from high up: %.2f" % fwd.y)
@@ -160,7 +160,7 @@ func _camera(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> voi
 	for sh in tg._shots:
 		if absf(float((sh as Dictionary)["t1"]) - TableGame.SHOT_HOLDS - stop) < 0.01:
 			rest = (sh as Dictionary)["at"]
-	tm.feed.cameras = [{"sort": "dice", "reach": 1.0, "far": 25.0, "rise": 20.0, "top": 80.0, "lens": 24.0}]
+	tm.format.feed.cameras = [{"sort": "dice", "reach": 1.0, "far": 25.0, "rise": 20.0, "top": 80.0, "lens": 24.0}]
 	tg._plan_cameras()
 	tg._shot_t = NAN
 	var landed := tg.shot_at(stop, base)
@@ -175,7 +175,7 @@ func _camera(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> voi
 	_check(drop_landed < 35.0 and drop_lifted > 60.0, "...low as they land, rising over them as it holds: %.0f then %.0f degrees"
 		% [drop_landed, drop_lifted])
 	_check(absf(tg.fov_at(stop + 0.7) - 24.0) < 1.0, "...through its own lens: %.1f" % tg.fov_at(stop + 0.7))
-	tm.feed.cameras = [{"sort": "dice"}]
+	tm.format.feed.cameras = [{"sort": "dice"}]
 	tg._plan_cameras()
 	tg._shot_t = NAN
 	_check(tg.shot_at(stop + 0.7, base).origin.distance_to(rest) > 0.3,
@@ -185,7 +185,7 @@ func _camera(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> voi
 ## A portrait frame (TikTok, next/cards.md): the lens is the frame's short side, so it sees the landscape view turned on end; each
 ## shot keeps a landscape frame's top edge and grows downward; a page covers the tall frame; a picture held up fits its width. The
 ## control: the same table in landscape, as it always was.
-func _portrait(tm: TableFormat, tg: TableGame, ev: Array, when: Dictionary) -> void:
+func _portrait(tm: TablePart, tg: TableGame, ev: Array, when: Dictionary) -> void:
 	var base: Transform3D = tm._plan.cam_base
 	var at := float(when[int((ev[0] as Dictionary)["id"])]) - 0.5
 	tg._shot_t = NAN

@@ -8,7 +8,8 @@ class_name FormatCard
 ## hold and flourishes, the handwriting, the films), each shown only where the format `uses` it (how its camera moves is the
 ## Camera card's, [CameraCard]), and under those the format's own rows (a row's `card`: the Letter's desk and sketch writer, the
 ## Desk's desk, the Dispatch desk's number), built from the script the row names. One block holds them all, only what the format
-## uses: switching a Letter to a Tablet drops the desk. The note's pictures stay the Pictures card's ([PicturesCard]).
+## uses: switching a Letter to a Tablet drops the desk. What a note may set of a format's parts is a card of its own under them
+## ([PartRows]: the rows each part marks `note`). The note's pictures stay the Pictures card's ([PicturesCard]).
 ##
 ## A format with rows of its own hands the reading what it reads (its `walk`, its `publish`), so the
 ## panel is built around it: picking or leaving one writes the block and opens the note again ([member
@@ -130,6 +131,12 @@ func _build_own(ctx: Dictionary) -> void:
 	var fmt := String((block as Dictionary).get("use", "")) if block is Dictionary else ""
 	if fmt.is_empty():
 		fmt = _fmt if _episodic else Director.resolved_format()
+	if _keys.has(fmt):
+		_parts = PartRows.for_note(ctx.merged({"format": fmt}))
+		if _parts != null:
+			_parts_of = fmt
+			_parts.noted.connect(func(msg: String) -> void: noted.emit(msg))
+			add_child(_parts)
 	var path := _card_of(fmt)
 	if path.is_empty() or not _keys.has(fmt):
 		return
@@ -146,6 +153,16 @@ func _build_own(ctx: Dictionary) -> void:
 	add_child(line)
 	_own.set_meta("line", line)
 	add_child(_own)
+
+
+## What the note may set of its format's parts ([PartRows]), null where they mark nothing, and the format it was built for.
+var _parts: PartRows = null
+var _parts_of := ""
+
+
+## Whether format [param key] has other rows than the ones built: its own rows' script, or what a note may set of its parts.
+func _built_other(key: String) -> bool:
+	return _card_of(key) != _own_card or (_parts_of != key and (_parts != null or not Format.note_rows(key).is_empty()))
 
 
 ## The script of [param key]'s own rows ([member Format.REGISTRY] `card`), "" for a format with none.
@@ -175,6 +192,8 @@ func sync_format() -> void:
 			for row in _format_rows[tag] as Array:
 				if is_instance_valid(row):
 					(row as Control).visible = false
+	if _parts != null and is_instance_valid(_parts):
+		_parts.visible = _held.is_empty() and key == _parts_of
 	if _own != null and is_instance_valid(_own):
 		var mine := _held.is_empty() and _card_of(key) == _own_card
 		_own.visible = mine
@@ -217,6 +236,8 @@ func capture() -> Dictionary:
 			mine["frame"] = Director.frame
 		if _own != null and _card_of(_fmt) == _own_card:
 			mine.merge(_own.call("capture") as Dictionary, false)
+		if _parts != null and _fmt == _parts_of:
+			mine.merge(_parts.capture(), false)
 		return mine
 	var key := Director.format
 	var out := {"use": key}
@@ -232,6 +253,8 @@ func capture() -> Dictionary:
 		out["film_frequency"] = snappedf(Films.frequency(), 0.01)
 	if _own != null and _card_of(key) == _own_card:
 		out.merge(_own.call("capture") as Dictionary, false)
+	if _parts != null and key == _parts_of:
+		out.merge(_parts.capture(), false)
 	return out
 
 
@@ -248,9 +271,11 @@ func apply(block: Dictionary) -> void:
 			_kept = block.duplicate(true)
 		if Format.FRAME_SIZES.has(String(block.get("frame", ""))):
 			Director.set_frame(String(block["frame"]))
+		if _parts != null and _fmt == _parts_of:
+			_parts.apply(block)
 		if _own != null and _card_of(_fmt) == _own_card:
 			_own.call("apply", block)
-		elif _keys.has(fmt) and _card_of(fmt) != _own_card and _reshape.is_valid():
+		elif _keys.has(fmt) and _built_other(fmt) and _reshape.is_valid():
 			_reshape.call_deferred()
 		sync_format()
 		return
@@ -275,9 +300,11 @@ func apply(block: Dictionary) -> void:
 		var sl: HSlider = pair[1]
 		if block.has(String(pair[0])):
 			sl.value = clampf(float(block[String(pair[0])]), sl.min_value, sl.max_value)
+	if _parts != null and fmt == _parts_of:
+		_parts.apply(block)
 	if _own != null and _card_of(fmt) == _own_card:
 		_own.call("apply", block)
-	elif _keys.has(fmt) and _card_of(fmt) != _own_card and _reshape.is_valid():
+	elif _keys.has(fmt) and _built_other(fmt) and _reshape.is_valid():
 		_reshape.call_deferred()
 	sync_format()
 
@@ -347,7 +374,7 @@ func _pick(i: int) -> void:
 		_kept = {}
 		var said := "Format: %s - the next episode is made for it; each is shown in the one it was made for." \
 			% Registry.label(Format.REGISTRY, k)
-		if _card_of(k) != _own_card and _reshape.is_valid():
+		if _built_other(k) and _reshape.is_valid():
 			noted.emit(said + " The note opens again with its settings.")
 			_reshape.call_deferred()
 			return
@@ -358,7 +385,7 @@ func _pick(i: int) -> void:
 		_to_defaults()
 	Director.set_format(k)
 	var label := Registry.label(Format.REGISTRY, k)
-	if _card_of(k) != _own_card and _reshape.is_valid():
+	if _built_other(k) and _reshape.is_valid():
 		noted.emit("Format: %s - the note opens again with its settings." % label)
 		_reshape.call_deferred()
 		return

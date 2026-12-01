@@ -6,6 +6,8 @@ class_name FormatPart
 ## format hands each part the show (mount, the session, the words, every frame, the end) and asks them the Director's questions; a
 ## part answers only what it is for and leaves the rest as the defaults here.
 ##
+## A row marked `note` is one a note may set on its Format card ([PartRows]): a `num` with its `range`, a `bool`, or a `choice`
+## with its `options`.
 ## A part is told its settings as rows (its own `const FIELDS`: a `label`, a `blurb`, a `default` and its own fields, as layers
 ## and forces are told theirs; a part with none is told nothing): a definition naming a field no row has is an error, never a
 ## silent default ([method Format.assemble]). It reads them from [member settings], filled from the rows' defaults where the
@@ -59,6 +61,30 @@ const PARTS := {
 		"blurb": "The set's things a hand carries and each part's, moved by the one act engine along the ways and to the places the parts lay."},
 	"spine": {"label": "Spine", "script": "res://src/world/spine_part.gd",
 		"blurb": "What every scripted show repeats: the heard words followed, the acts placed and what follows from them asked again as more is heard, the fades, the black, the opening and the close."},
+	"dispatch": {"label": "Dispatch desk", "script": "res://src/dispatch/dispatch.gd",
+		"blurb": "One desk late at night in a hollow under the ground, seen from the chair: the note's read, the desk built and dressed, its sound plan, and the frame posed by its parts."},
+	"desk": {"label": "Desk", "script": "res://src/desk/desk.gd",
+		"blurb": "A desk and the pad on it, a pen writing what is said stroke by stroke, turning the pad's pages, its lamp and its camera."},
+	"letter": {"label": "Letter", "script": "res://src/desk/letter.gd",
+		"blurb": "The desk's pad as a letter written by hand, lines a few words ahead of the voice, sketches drawn in it, pictures held up."},
+	"episode_desk": {"label": "Episode at the desk", "script": "res://src/desk/episode_desk.gd",
+		"blurb": "The desk's pad written as an episode's work is: formulas, drawings and words in a hand, each on its way to its words."},
+	"table": {"label": "Card table", "script": "res://src/table/table.gd",
+		"blurb": "A table seen from its head, an episode played on it: its things, its cards drawn and laid, its work, its lights and its camera."},
+	"comic": {"label": "Comic", "script": "res://src/formats/comic.gd",
+		"blurb": "The reading as a comic: the show's scenes drawn into panels on a page, the camera moving across them as they are read."},
+	"tablet_reading": {"label": "Tablet", "script": "res://src/formats/tablet.gd",
+		"blurb": "The reading as a tablet's pages on a desk: a browser, its pages and searches, the words lit as they are read."},
+	"likeness": {"label": "Likeness", "script": "res://src/likeness/likeness.gd",
+		"blurb": "The reading said by a likeness of a person: a still brought to life, mouth and head moving with the voice."},
+	"book": {"label": "Book", "script": "res://src/formats/book.gd",
+		"blurb": "The reading as a printed book open on a desk: its words typeset into pages, lit as they are said, its leaves turned."},
+	"notebook": {"label": "Notebook", "script": "res://src/formats/notebook.gd",
+		"blurb": "The book as a research notebook, written by hand, its photographs peeling off the page."},
+	"popup": {"label": "Pop-up book", "script": "res://src/desk/popup.gd",
+		"blurb": "The book as a pop-up book on the Letter's desk: boards turned flat, a scene of folded card standing on each spread."},
+	"pen": {"label": "Pen", "script": "res://src/world/pen_part.gd",
+		"blurb": "What a desk's pen keeps to as it writes: how long the desk is seen first, and whether a drawing ends with its words."},
 	"rests": {"label": "Rests", "script": "res://src/world/rests_part.gd",
 		"blurb": "Acts placed in the rests the voice leaves: each before the word it is written before, squeezed where the silence is short, kept once begun."},
 	"radar": {"label": "Radar", "script": "res://src/world/radar_part.gd",
@@ -107,6 +133,12 @@ static func use_for_test(key: String, path: String) -> void:
 var format: Format = null
 
 
+## Before any part of the format advances this frame (the document taken, the words handed): what the others' frame is worked out
+## from.
+func before_advance(_features, _delta: float, _bookend: float) -> void:
+	pass
+
+
 ## Once every part of the format has advanced this frame: what is worked out from where the others put things (the eye, the set).
 func after_advance(_delta: float) -> void:
 	pass
@@ -115,8 +147,22 @@ func after_advance(_delta: float) -> void:
 ## The words heard so far ([method Format._hand_words]: as they grow; [param again] where the show was sought back).
 func take_words(_words: Array, _again: bool) -> void:
 	pass
-## This part's settings: the definition's, over its rows' defaults.
+## This part's settings: the definition's, over its rows' defaults, and a note's own over those ([method Format.take_note]).
 var settings := {}
+## ...the definition's alone ([method Format.assemble]): what a note's settings are laid over.
+var defined := {}
+
+
+## The reading's document changed ([method Format._take_document]): [param doc] as it is now, [param changed] the keys of it that
+## changed (`pictures` where a picture was painted). A part reads its own keys here, once, and works out again only what they
+## feed - never the document each frame.
+func took_document(_doc: Dictionary, _changed: PackedStringArray) -> void:
+	pass
+
+
+## The note set one of this part's settings ([method Format.take_note]): what it works out from them, worked out again.
+func settings_changed() -> void:
+	pass
 
 
 ## The part's setting [param key] ([member settings], its row's default where the definition said nothing).

@@ -888,9 +888,61 @@ func spot(_name: String) -> Variant:
 	return null
 
 
-## Where hinge [param wi], swinging by its own weight, is at show time [param t] (degrees): as it was let hang.
-func _swing_at(wi: int, _t: float) -> float:
+## Where hinge [param wi], swinging by its own weight, is at show time [param t] (degrees): where a member swings it (a solver,
+## [method WorkMember.work_swing]), else as it was let hang.
+func _swing_at(wi: int, t: float) -> float:
+	for m in members:
+		var got: Variant = m.work_swing(wi, t)
+		if got != null:
+			return float(got)
 	return float(swung.get(wi, swings[wi]))
+
+
+## What the work is made of besides the engine ([WorkMember]): each told after the work's own hooks, a law one names posed by it.
+var members: Array[WorkMember] = []
+var _by_law := {}                       # law -> the member that poses it
+
+
+## Member [param m] joined to the work (once).
+func join(m: WorkMember) -> void:
+	if not members.has(m):
+		members.append(m)
+		for law in m.work_laws():
+			if not _by_law.has(law):
+				_by_law[law] = m
+
+
+## The member that poses law [param law]: one joined, else one the work makes for it ([method _member_made_for]); null where none.
+func member_of(law: String) -> WorkMember:
+	var m: WorkMember = _by_law.get(law)
+	return m if m != null else _member_made_for(law)
+
+
+## Member [param m] gone from the work (another taking its place).
+func leave(m: WorkMember) -> void:
+	members.erase(m)
+	for law in _by_law.keys():
+		if _by_law[law] == m:
+			_by_law.erase(law)
+	for o in members:
+		for law in o.work_laws():
+			if not _by_law.has(law):
+				_by_law[law] = o
+
+
+## The members not kept across sets dropped ([method WorkMember.work_kept]), once the work is let go.
+func _drop_members() -> void:
+	members = members.filter(func(m: WorkMember) -> bool: return m.work_kept())
+	_by_law = {}
+	for m in members:
+		for law in m.work_laws():
+			if not _by_law.has(law):
+				_by_law[law] = m
+
+
+## A member made for law [param law] the first time a track asks for it, joined (null: none, the work's own law).
+func _member_made_for(_law: String) -> WorkMember:
+	return null
 
 
 ## A color under a law only the format knows, [param tau] seconds into entry [param e]'s act of [param d]: as it was.
@@ -905,9 +957,12 @@ func _pose_own(_e: Dictionary, _tau: float, _d: float, _T: float, from: Transfor
 	return from
 
 
-## How high a thing brought to the mouth goes over what the format built that no act moves (meters): nothing.
-func _over_built(_tr: Dictionary, _p_from: Vector3, _mouth: Vector3, _seed: int, _q0: Vector3, _x0: Transform3D) -> float:
-	return 0.0
+## How high a thing brought to the mouth goes over what the format built that no act moves (meters): the most any member says.
+func _over_built(tr: Dictionary, p_from: Vector3, mouth: Vector3, seed: int, q0: Vector3, x0: Transform3D) -> float:
+	var most := 0.0
+	for m in members:
+		most = maxf(most, m.work_over_built(tr, p_from, mouth, seed, q0, x0))
+	return most
 
 
 ## A plan was made: what the format works out from it (paint laid, cues, its solver told).
@@ -1407,6 +1462,8 @@ func _timelines() -> void:
 			(e as Dictionary).erase("_clear_path")
 	c = _spent("plan: chains", c)
 	_planned_own()
+	for m in members:
+		m.work_planned()
 	_spent("plan: the format's own", c)
 
 
@@ -1517,7 +1574,10 @@ func _eval(e: Dictionary, tau: float, T: float) -> Variant:
 	if ch.ends_with(":pose"):
 		return _pose(e, tau, d, T)
 	if e["from"] is Color:
-		return WorkLaws.tint(tr, e["from"], tau, d, T) if String(tr["law"]) == "to" else _color_own(e, tau, d, T)
+		if String(tr["law"]) == "to":
+			return WorkLaws.tint(tr, e["from"], tau, d, T)
+		var by := member_of(String(tr["law"]))
+		return by.work_color(e, tau, d, T) if by != null else _color_own(e, tau, d, T)
 	return WorkLaws.scalar(tr, float(e["from"]), tau, d, T)
 
 
@@ -1712,7 +1772,8 @@ func _pose(e: Dictionary, tau: float, d: float, T: float) -> Transform3D:
 		"track":
 			out = track_at(tr, tau)
 		_:
-			out = _pose_own(e, tau, d, T, from, x0, q0)
+			var by := member_of(String(tr["law"]))
+			out = by.work_pose(e, tau, d, T, from, x0, q0) if by != null else _pose_own(e, tau, d, T, from, x0, q0)
 	if String(tr["law"]) in ["aim", "circle", "pen", "point"] and tau < BLEND_IN:
 		# A hand brings it there first: from where it was to where the law has it, over the first moment - lifted
 		# in an arc, so it goes over a rim rather than through it, early, as a hand lifts a tool before it reaches
@@ -2378,48 +2439,75 @@ func _laid_rest() -> float:
 
 
 ## What the format lays out from the acts as they now run (what is built, step by step), the plan made at [param now].
-func _after_scheduling(_now: float) -> void:
-	pass
+func _after_scheduling(now: float) -> void:
+	for m in members:
+		m.work_after_scheduling(now)
 
 
-## Whether part [param wi] changes all the time for a reason only the format knows (written on): none.
-func _restless_own(_wi: int) -> bool:
+## Whether part [param wi] changes all the time for a reason only the format knows (written on): a member says so.
+func _restless_own(wi: int) -> bool:
+	for m in members:
+		if m.work_restless(wi):
+			return true
 	return false
 
 
 ## The format's own each frame at [param t]: first what runs beside the work ([param solver] false), then its solver drawn as far
 ## as this moment ([param solver] true), before any thing is posed.
-func _tick_before(_t: float, _solver: bool) -> void:
-	pass
+func _tick_before(t: float, solver: bool) -> void:
+	for m in members:
+		m.work_tick(t, solver)
 
 
 ## Whether the format's solver moves what [param key] names (-1 - a thing, else a part) whether or not an act does: never.
-func _solver_moves(_key: int) -> bool:
+func _solver_moves(key: int) -> bool:
+	for m in members:
+		if m.work_moves(key):
+			return true
 	return false
 
 
 ## Where the format's solver has thing [param ti] at [param t], null where the acts' own pose stands: always theirs.
-func _solved_thing(_ti: int, _t: float) -> Variant:
+func _solved_thing(ti: int, t: float) -> Variant:
+	for m in members:
+		var got: Variant = m.work_solved_thing(ti, t)
+		if got != null:
+			return got
 	return null
 
 
 ## What says the solver's state changed, so every part is posed again: nothing.
 func _solver_token() -> Variant:
+	for m in members:
+		var got: Variant = m.work_token()
+		if got != null:
+			return got
 	return null
 
 
 ## How full the format's solver keeps what is in part [param wi] at [param t], -1 for nothing it keeps.
-func _solved_fill(_wi: int, _t: float) -> float:
+func _solved_fill(wi: int, t: float) -> float:
+	for m in members:
+		var got := m.work_fill(wi, t)
+		if got >= 0.0:
+			return got
 	return -1.0
 
 
 ## Where the format's solver has free part [param wi] at [param t], null where the work's own pose stands.
-func _solved_part(_wi: int, _t: float) -> Variant:
+func _solved_part(wi: int, t: float) -> Variant:
+	for m in members:
+		var got: Variant = m.work_solved_part(wi, t)
+		if got != null:
+			return got
 	return null
 
 
-## Whether what the format's solver has part [param wi] as is as it was last drawn: nothing it has.
-func _solver_settled(_wi: int, _t: float) -> bool:
+## Whether what the format's solver has part [param wi] as is as it was last drawn: every member says so.
+func _solver_settled(wi: int, t: float) -> bool:
+	for m in members:
+		if not m.work_settled(wi, t):
+			return false
 	return true
 
 
@@ -2484,6 +2572,8 @@ var _plan_key := ""
 func schedule(sched: Array, parse: Dictionary, said0: PackedFloat32Array, said1: PackedFloat32Array,
 		est: PackedFloat32Array, now: float) -> void:
 	_before_scheduling(sched)
+	for m in members:
+		m.work_before_scheduling(sched)
 	if acts.is_empty():
 		return
 	var c0 := Time.get_ticks_usec() if profiling else 0
@@ -2872,6 +2962,8 @@ func tick(t: float) -> void:
 	for m in _timed:
 		(m as ShaderMaterial).set_shader_parameter("show_time", t)
 	_tick_after(t)
+	for m in members:
+		m.work_tick_after(t)
 	_spent("the format's own", c)
 
 
@@ -2951,6 +3043,8 @@ func _pose_work(wi: int, t: float) -> void:
 	node.transform = j * s
 	node.visible = float(value("w%d:shown" % wi, t)) > 0.5 and grow > 0.001 and fill > 0.001
 	_pose_work_own(wi, t, kept)
+	for m in members:
+		m.work_pose_part(wi, t, kept)
 	var mats: Array = wk["mats"]
 	if not mats.is_empty():
 		var tint: Variant = value("w%d:tint" % wi, t)
@@ -3144,6 +3238,9 @@ var _soft_table := {}         # ...of them, the table's own: what changes from i
 ## A new set: everything the last one worked is let go.
 func clear() -> void:
 	_clear_own()
+	for m in members:
+		m.work_clear()
+	_drop_members()
 	things = []
 	works = []
 	groups = []
@@ -3211,14 +3308,16 @@ func take(t: Dictionary, b: Dictionary, node: Node3D, shades: Array = []) -> voi
 				by_name[nm] = []
 			(by_name[nm] as Array).append(wi)
 	for nm in by_name:
-		var members: Array = by_name[nm]
-		if members.size() > 1:
-			for wi in members:
+		var same: Array = by_name[nm]
+		if same.size() > 1:
+			for wi in same:
 				_group_of[wi] = groups.size()
-			groups.append({"thing": ti, "name": String((works[members[0]] as Dictionary)["name"]), "members": members,
+			groups.append({"thing": ti, "name": String((works[same[0]] as Dictionary)["name"]), "members": same,
 				"middle": Vector3.ZERO})
 	things.append(entry)
 	_took_own(ti, t, b, node, first)
+	for m in members:
+		m.work_took(ti, t, b, node, first)
 
 
 ## The acts ([param raw], as the format hands them, [method _take_acts]) for a reading of [param beats] beats, taken and found in
@@ -3227,8 +3326,12 @@ func take(t: Dictionary, b: Dictionary, node: Node3D, shades: Array = []) -> voi
 ## Called once every thing stands.
 func build(raw: Variant, beats: int, sound: Dictionary = {}) -> void:
 	_build_first(sound)
+	for m in members:
+		m.work_build_first(sound)
 	_take_acts(raw, beats)
 	_acts_taken()
+	for m in members:
+		m.work_acts_taken()
 	# What each part is before anything acts on it, and what it follows all the time
 	for wi in works.size():
 		var wk: Dictionary = works[wi]
@@ -3252,6 +3355,8 @@ func build(raw: Variant, beats: int, sound: Dictionary = {}) -> void:
 				_runs_of[ch] = []
 			(_runs_of[ch] as Array).append(law)
 		_part_own(wi)
+		for m in members:
+			m.work_part(wi)
 	_fit_acts()
 	# Each thing's body, what a loose part of it is in when it is in it: the thing without its loose parts
 	# - a mortar's bowl, not the corner its pestle lies in
@@ -3273,6 +3378,8 @@ func build(raw: Variant, beats: int, sound: Dictionary = {}) -> void:
 	for wi in _soft_table:
 		_soft[wi] = true
 	_fitted_own()
+	for m in members:
+		m.work_fitted()
 	for ti in things.size():
 		_rest["t%d:pose" % ti] = _world_rest_thing(ti)
 	for wi in works.size():
@@ -3289,6 +3396,8 @@ func build(raw: Variant, beats: int, sound: Dictionary = {}) -> void:
 			box = b if k == 0 else box.merge(b)
 		g["middle"] = box.get_center()
 	_cues_own()
+	for m in members:
+		m.work_cues()
 	_plan_key = ""
 	# Ready for the solver's own thread: each thing's place as it stood, its surface, which part is in which - nothing it reads
 	# may need a node
@@ -3307,6 +3416,8 @@ func build(raw: Variant, beats: int, sound: Dictionary = {}) -> void:
 	for wi in works.size():
 		_part_mesh_of(wi)
 	_built_own()
+	for m in members:
+		m.work_built()
 
 
 ## The same set, other acts ([param raw]): what the acts decide is made again - the acts, their cues, what the work moves - and
@@ -3324,12 +3435,22 @@ func rebind(raw: Variant, beats: int) -> void:
 	_last_now = -INF
 	_plan_key = ""
 	_rebind_first()
+	for m in members:
+		m.work_rebind_first()
 	_take_acts(raw, beats)
 	_acts_taken()
+	for m in members:
+		m.work_acts_taken()
 	_fit_acts()
 	_fitted_own()
+	for m in members:
+		m.work_fitted()
 	_cues_own()
+	for m in members:
+		m.work_cues()
 	_rebound_own()
+	for m in members:
+		m.work_rebound()
 
 
 ## What the acts come to in this set: a part that runs never turned again, each move its own hand, what the work moves.
