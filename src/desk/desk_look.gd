@@ -143,8 +143,9 @@ const CARD_MARGIN := 0.8
 const CARD_LEAST := 0.7
 const CARD_TILT := 0.025
 const CARD_LIFT := 0.0006
-## The desk's layout, a recipe of data/layouts/ ([Layout]): where its things may lie round the pad and how they are packed, read
-## with what the desk is told ([constant FIELDS]) and the pad's size ([method _names]).
+## The desk's layout where its definition names none (its told `layout`), a recipe of data/layouts/ ([Layout]): where its things
+## may lie round the pad and how they are packed, read with what the desk is told ([constant FIELDS]) and the pad's size ([method
+## _names]).
 const LAYOUT := "desk"
 
 static var _card_fonts := {}     # a hand -> its font for a card ([method _card_font])
@@ -154,6 +155,8 @@ static var _card_fonts := {}     # a hand -> its font for a card ([method _card_
 ## ([method told_of]). `type`: `pair` `[a, b]`, `rect` `[x, z, width, depth]` (meters from the pad's middle), `points` `[[x, z],
 ## ...]`, `weights` `[[how many, weight], ...]`, `float`, `int`.
 const FIELDS := {
+	"layout": {"label": "Layout", "type": "text", "default": LAYOUT,
+		"blurb": "The recipe of data/layouts/ the desk's things are scattered and packed by, by its key ([Layout])."},
 	"clear": {"label": "Kept clear", "type": "pair", "default": [],
 		"blurb": "The half-size of a stretch round the pad's middle where nothing lies, `[x, z]` (meters): a book open on the desk."},
 	"from_left": {"label": "Light from", "type": "pair", "default": FROM_LEFT,
@@ -261,6 +264,8 @@ static func _as_told(type: String, v: Variant) -> Variant:
 					return null
 				ws.append([int(q[0]), float(q[1])])
 			return ws
+		"text":
+			return String(v) if v is String and not (v as String).is_empty() else null
 		"float":
 			return float(v) if v is float or v is int else null
 		"int":
@@ -899,7 +904,7 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 		var on_mat := mat.has_point(at)
 		node.position = Vector3(at.x, face + (Tables.LAYER_FLOOR + 0.0001 if on_mat else 0.0), at.y)
 		node.rotation.y = _rng(seed, "turn %d" % i).randf_range(0.0, TAU)
-		var along: Dictionary = Layout.recipe(LAYOUT)["lie_along"]
+		var along: Dictionary = Layout.recipe(String(c["layout"]))["lie_along"]
 		if String(t["kind"]) in (along["kinds"] as Array) and absf(at.x) < float(along["within"]):
 			node.rotation.y = PI * 0.5 + _rng(seed, "turn %d" % i).randf_range(-float(along["sway"]), float(along["sway"]))
 		root.add_child(node)
@@ -944,7 +949,7 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, mat: R
 		var along := (top - nib).normalized() * 0.006
 		placed.append(PackedVector2Array([nib - along - side, top + along - side, top + along + side, nib - along + side]))
 	var first_right := _rng(seed, "candle side").randf() < 0.5
-	for got in Layout.pack(Layout.recipe(LAYOUT)["pack"], items, _names(c), placed, first_right):
+	for got in Layout.pack(Layout.recipe(String(c["layout"]))["pack"], items, _names(c), placed, first_right):
 		var i := int(got["i"])
 		var t: Dictionary = things[i]
 		var made: Dictionary = made_all[i]
@@ -1038,7 +1043,8 @@ static func _mat_rect(spec: Dictionary) -> Rect2:
 ## nor in front.
 static func _placed(r: RandomNumberGenerator, rad: float, tall: bool, taken: Array, within := REACH, cfg := {}) -> Vector2:
 	var c := cfg if not cfg.is_empty() else told_of({})
-	return Layout.scatter(Layout.recipe(LAYOUT)["scatter"], r, rad, tall, taken, within, within == (c["reach"] as Rect2),
+	return Layout.scatter(Layout.recipe(String(c["layout"]))["scatter"], r, rad, tall, taken, within, within
+		== (c["reach"] as Rect2),
 		_names(c))
 
 
@@ -1046,7 +1052,7 @@ static func _placed(r: RandomNumberGenerator, rad: float, tall: bool, taken: Arr
 ## taps the desk ([constant TAP_LANE]), so neither side is nearer: the `near` the desk's layout packs by ([constant LAYOUT]).
 static func _gap(foot: PackedVector2Array, cfg := {}) -> float:
 	var c := cfg if not cfg.is_empty() else told_of({})
-	return Layout.gap_to(foot, Layout.rect(Layout.recipe(LAYOUT)["pack"]["score"]["near"], _names(c)))
+	return Layout.gap_to(foot, Layout.rect(Layout.recipe(String(c["layout"]))["pack"]["score"]["near"], _names(c)))
 
 
 ## A random number generator of its own for each kind of choice ([param what]) on the desk of

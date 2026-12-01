@@ -20,7 +20,7 @@ class_name DispatchRows
 ##
 ## What is on the desk is on the Props card ([DispatchProps]): the parts any make can play (the mug, the cup of pencils) are
 ## chosen there, kept in the block's `things` (`{role: choice}`, [PropMakes]) and handed to the desk as the seed is; so are the
-## desk itself (`desk`, [DispatchDesk]), the roots (`roots`, [DispatchRoots]), the phones' colors (`phones`, [constant
+## desk itself (`desk`, [DispatchDesk]), the roots (`roots`, [Roots]), the phones' colors (`phones`, [constant
 ## DispatchSet.PHONE_FIELDS]), the terminal's and the radar's glass colors (`terminal_screen`, `radar_screen`, [constant
 ## DispatchSet.TERMINAL_FIELDS], [constant DispatchSet.RADAR_FIELDS]), the receiver's glows (`receiver_glow`, [constant
 ## DispatchSet.RECEIVER_FIELDS]) and the security monitor's static (`feed_screen`, [constant DispatchSet.FEED_FIELDS]), each
@@ -34,7 +34,7 @@ const KEY := "dispatch"
 const KNOBS := {"seed": 0, "things": {}, "desk": {}, "roots": {}, "phones": {}, "terminal_screen": {}, "radar_screen": {},
 	"receiver_glow": {}, "feed_screen": {}}
 ## The parts kept as properties and a number, and what each can be told.
-const PARTS := {"desk": DispatchDesk.FIELDS, "roots": DispatchRoots.FIELDS, "phones": DispatchSet.PHONE_FIELDS,
+const PARTS := {"desk": DispatchDesk.FIELDS, "roots": Roots.FIELDS, "phones": DispatchSet.PHONE_FIELDS,
 	"terminal_screen": DispatchSet.TERMINAL_FIELDS, "radar_screen": DispatchSet.RADAR_FIELDS,
 		"receiver_glow": DispatchSet.RECEIVER_FIELDS,
 	"feed_screen": DispatchSet.FEED_FIELDS}

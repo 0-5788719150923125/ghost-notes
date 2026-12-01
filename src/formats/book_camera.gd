@@ -27,6 +27,13 @@ const FIELDS := {
 		"blurb": "The share of a spread's words it spends pulling back to wide before the turn."},
 	"tilt": {"label": "Spread angle", "type": "num", "default": 1.0,
 		"blurb": "How much of its own hashed angle each spread is seen at (its yaw, roll and tilt): words read across both pages want less."},
+	"wide_aim": {"label": "Wide aim", "type": "vec3", "default": [0.0, 0.0, 0.06],
+		"blurb": "Where the wide view aims (the book's units, from the spread's middle)."},
+	"bare_view": {"label": "Bare spread", "type": "map", "default": {},
+		"blurb": "The wide view of a spread with nothing standing on it (the book's `book_spread_bare`), `{dist, pitch, aim: [x, y, z]}` (none: as any spread)."},
+	"local_aim": {"label": "Close aim", "type": "map",
+		"default": {"across": 0.9, "up": 0.0, "lines": [-0.45, 0.5], "mid": 0.0, "scale": 1.0, "add": 0.05},
+		"blurb": "Where the close view aims: `across` the share of the page out from the spine, `up` off the paper, and along the page `add + scale * (the line read, kept within `lines`, - mid)`."},
 	"cover_view": {"label": "Cover shot", "type": "map", "default": {},
 		"blurb": "A shot of the closed cover eased from as it opens, `{dist, pitch, aim: [x, y, z]}` (none: the spread framed half as wide on the closed half)."},
 }
@@ -189,7 +196,16 @@ func _wide_view() -> Dictionary:
 
 ## The wide view of the spread: `{dist, pitch}` and where it aims (`aim`, world). The whole spread, from well above.
 func _wide_view_own() -> Dictionary:
-	return {"dist": float(setting("wide_dist")), "pitch": float(setting("wide_pitch")), "aim": Vector3(0.0, 0.0, 0.06)}
+	var bare: Dictionary = setting("bare_view")
+	if not bare.is_empty() and bool(format.asked("book_spread_bare", [], false)):
+		return {"dist": float(bare["dist"]), "pitch": float(bare["pitch"]),
+			"aim": Vector3(float(bare["aim"][0]), float(bare["aim"][1]), float(bare["aim"][2]))}
+	return {"dist": float(setting("wide_dist")), "pitch": float(setting("wide_pitch")), "aim": vec3("wide_aim")}
+
+
+## The wide view as it stands now, for a part that frames by it (the pop-up book's desk, lit for it).
+func framing_wide() -> Dictionary:
+	return _wide_view()
 
 
 ## (asked of the part that answers `book_local_view`, else the book's own, [method _local_view_own])
@@ -212,7 +228,10 @@ func _local_aim(page_x: float, line_z: float) -> Vector3:
 ## Where the close view aims, given the page the reading is on ([param page_x]: -0.5 left, 0.5 right) and its line
 ## ([param line_z], world z, smoothed): at that line on its own page.
 func _local_aim_own(page_x: float, line_z: float) -> Vector3:
-	return Vector3(page_x * 0.9, 0.0, clampf(line_z, -0.45, 0.5) + 0.05)
+	var a: Dictionary = setting("local_aim")
+	var lines: Array = a["lines"]
+	return Vector3(page_x * float(a["across"]), float(a["up"]),
+		float(a["add"]) + float(a["scale"]) * (clampf(line_z, float(lines[0]), float(lines[1])) - float(a["mid"])))
 
 
 ## (asked of the part that answers `book_spread_tilt`, else the book's own, [method _spread_tilt_own])

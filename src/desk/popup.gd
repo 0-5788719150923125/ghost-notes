@@ -620,7 +620,7 @@ func environment_tune() -> void:
 
 ## Where the wide view's camera stands, in the world.
 func _wide_camera() -> Transform3D:
-	var w: Dictionary = book_wide_view()
+	var w: Dictionary = format.asked("framing_wide", [], {})
 	var p := deg_to_rad(float(w["pitch"]))
 	var aim: Vector3 = bound._book.position + (w["aim"] as Vector3) * BOOK_M
 	var at := aim + Vector3(0.0, sin(p), cos(p)) * float(w["dist"]) * BOOK_M
@@ -695,18 +695,12 @@ func book_turn_lead() -> float:
 
 # --- the book's hooks ------------------------------------------------------------------
 
-## From low in front, aimed into the pop-up, the whole spread in frame; a spread with nothing standing (the sources)
-## from above, as the novel sees its pages.
-func book_wide_view() -> Dictionary:
+## Whether the open spread has nothing standing on it (the sources at the back): its camera then looks from above, as the
+## novel sees its pages (data/formats/popup.json's `bare_view`); else from low in front, into the pop-up (its `wide_*`).
+func book_spread_bare() -> bool:
 	var lay := typeset._layout as PopupLayout
-	if lay != null and bound._spread < lay.pieces.size() and (lay.pieces[bound._spread] as Array).is_empty() \
-			and (lay.backs[bound._spread] as Dictionary).is_empty() and bound._turn_t < 0.0:
-		return {"dist": 5.0, "pitch": 62.0, "aim": Vector3(0.0, 0.0, 0.06)}
-	return {"dist": 4.9, "pitch": 34.0, "aim": Vector3(0.0, 0.2, -0.12)}
-
-
-func book_local_aim(page_x: float, line_z: float) -> Vector3:
-	return Vector3(page_x * 0.12, 0.1, 0.12 + 0.15 * (clampf(line_z, 0.24, 0.6) - 0.4))
+	return lay != null and bound._spread < lay.pieces.size() and (lay.pieces[bound._spread] as Array).is_empty() \
+		and (lay.backs[bound._spread] as Dictionary).is_empty() and bound._turn_t < 0.0
 
 
 ## Once the last word read has been said, the leaf turns to the sources at the back, and stays there - unless the

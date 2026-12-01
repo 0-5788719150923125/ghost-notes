@@ -89,7 +89,7 @@ Test: tests/studio/studio_script_check.gd (the title waits for the first word, t
 | `ink` Ink | `[0.93, 0.9, 0.86]` | The name's color, `[r, g, b]`. |
 | `fade_up` Fade up | `1.2` | How long the picture takes to come up from black (s). |
 
-Named by: `letter`, `dispatch`, `desk`, `studio`.
+Named by: `letter`, `dispatch`, `table`, `desk`, `studio`.
 
 Source: [src/world/opening_part.gd](../src/world/opening_part.gd)
 
@@ -378,7 +378,7 @@ Source: [src/world/spine_part.gd](../src/world/spine_part.gd)
 
 _One desk late at night in a hollow under the ground, seen from the chair: the note's read, the desk built and dressed, its sound plan, and the frame posed by its parts._
 
-DispatchPart - one desk, late at night, in a hollow under the ground, seen from the chair (next/dispatch.md): the man who works it is never seen, and everything on the desk moves on its own. Its devices, its camera, its plan, its captions and what a hand carries are its definition's parts (data/formats/dispatch.json; each part's header says what it does). What is left here: the document's read (`load_note`: the script, read on a worker in the app, its seed and the makes chosen for the desk), the desk built and dressed (`DispatchSet`, `DispatchRoots`; the hollow's own lights), its sound plan handed to its synth (`Synth`, its recipes data/sounds/dispatch.json) and the frame's loop (`_pose`). A pure function of show time: a render draws what the live reading drew, and a scrub lands where the reading is.
+DispatchPart - one desk, late at night, in a hollow under the ground, seen from the chair (next/dispatch.md): the man who works it is never seen, and everything on the desk moves on its own. Its devices, its camera, its plan, its captions and what a hand carries are its definition's parts (data/formats/dispatch.json; each part's header says what it does). What is left here: the document's read (`load_note`: the script, read on a worker in the app, its seed and the makes chosen for the desk), the desk built and dressed (`DispatchSet`, `Roots`; the hollow's own lights), its sound plan handed to its synth (`Synth`, its recipes data/sounds/dispatch.json) and the frame's loop (`_pose`). A pure function of show time: a render draws what the live reading drew, and a scrub lands where the reading is.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -624,6 +624,9 @@ BookCameraPart - how a book is seen (its pages and bound book before it in its d
 | `arc_in` Closing in | `0.12` | The share of a spread's words the camera spends closing in on the text. |
 | `arc_out` Pulling back | `0.12` | The share of a spread's words it spends pulling back to wide before the turn. |
 | `tilt` Spread angle | `1.0` | How much of its own hashed angle each spread is seen at (its yaw, roll and tilt): words read across both pages want less. |
+| `wide_aim` Wide aim | `[0.0, 0.0, 0.06]` | Where the wide view aims (the book's units, from the spread's middle). |
+| `bare_view` Bare spread | `{}` | The wide view of a spread with nothing standing on it (the book's `book_spread_bare`), `{dist, pitch, aim: [x, y, z]}` (none: as any spread). |
+| `local_aim` Close aim | `{'across': 0.9, 'up': 0.0, 'lines': [-0.45, 0.5], 'mid': 0.0, 'scale': 1.0, 'add': 0.05}` | Where the close view aims: `across` the share of the page out from the spine, `up` off the paper, and along the page `add + scale * (the line read, kept within `lines`, - mid)`. |
 | `cover_view` Cover shot | `{}` | A shot of the closed cover eased from as it opens, `{dist, pitch, aim: [x, y, z]}` (none: the spread framed half as wide on the closed half). |
 
 Named by: `book`, `popup`, `notebook`.
@@ -950,6 +953,7 @@ What the `desk` generator (A writing desk) may be told, its `generated` ([src/de
 
 | Setting | Default | What it does |
 | --- | --- | --- |
+| `layout` Layout | `"desk"` | The recipe of data/layouts/ the desk's things are scattered and packed by, by its key (`Layout`). |
 | `clear` Kept clear | `[]` | The half-size of a stretch round the pad's middle where nothing lies, `[x, z]` (meters): a book open on the desk. |
 | `from_left` Light from | `Vector2(215.0, 305.0)` | Where the desk's sun or moon comes from, the least and the most (degrees: 270 the writer's left). |
 | `candle_band` Candles on the left | `Rect2(-0.24, -0.16, 0.08, 0.24)` | Where a candle stands beside the pad's left, where the wide framing sees its flame. |

@@ -475,6 +475,7 @@ What any format's 3D world is made of, assuming no table, desk or studio (next/f
 - [`body_surface.gd`](../src/world/body_surface.gd) **BodySurface** - a body's layer (`HandActs.SURFACES` `body`)
 - [`bristles.gd`](../src/world/bristles.gd) **Bristles** - a brush's hairs
 - [`brush_tool.gd`](../src/world/brush_tool.gd) **BrushTool** - the powder brush's layer, a tool a hand brings (`HandsPart`'s `tools`)
+- [`cable_lay.gd`](../src/world/cable_lay.gd) **CableLay** - cables laid over a surface from a panel's row of sockets (`lay`), a primitive a layout recipe sets (its `cables` row, `Layout`)
 - [`carry_ways.gd`](../src/world/carry_ways.gd) **CarryWays** - the ways a thing is carried over a set
 - [`censor_part.gd`](../src/world/censor_part.gd) **CensorPart** - marked words hidden over the finished frame wherever the eye sees them on a screen
 - [`clock_part.gd`](../src/world/clock_part.gd) **ClockPart** - a flip clock over show time
@@ -511,6 +512,8 @@ What any format's 3D world is made of, assuming no table, desk or studio (next/f
 - [`ornaments.gd`](../src/world/ornaments.gd) **Ornaments** - a surface written by an agent
 - [`oscilloscope.gd`](../src/world/oscilloscope.gd) **Oscilloscope** - what a receiver's oscilloscope draws (`ReceiverPart`)
 - [`pair_surface.gd`](../src/world/pair_surface.gd) **PairSurface** - the pair's layer (`HandActs.SURFACES` `pair`)
+- [`panel_arm.gd`](../src/world/panel_arm.gd) **PanelArm** - a flat panel held on a monitor arm clamped to a surface's back edge, a primitive a layout recipe sets (its `arm` row, `Layout`)
+- [`paper_feed.gd`](../src/world/paper_feed.gd) **PaperFeed** - a printer's continuous paper off a desk's end, a primitive a layout recipe sets (its `paper` row, `Layout`)
 - [`pen.gd`](../src/world/pen.gd) **Pen** - a pen writing by itself, as a hand would hold it
 - [`pen_pace.gd`](../src/world/pen_pace.gd) **PenPace** - when a pen writing by itself draws what the voice says, pure
 - [`pen_part.gd`](../src/world/pen_part.gd) **PenPart** - what a desk's pen keeps to as it writes
@@ -528,6 +531,7 @@ What any format's 3D world is made of, assuming no table, desk or studio (next/f
 - [`redaction.gd`](../src/world/redaction.gd) **Redaction** - words hidden over the picture, as an editor hides a name in a video after it was shot (`CensorPart`)
 - [`rests_part.gd`](../src/world/rests_part.gd) **RestsPart** - acts placed in the rests a voice leaves
 - [`rides.gd`](../src/world/rides.gd) **Rides** - what the table is aboard when the reading is somewhere that moves (a train, a car, a cart behind horses, a boat, a plane)
+- [`roots.gd`](../src/world/roots.gd) **Roots** - the roots of a hollow round a desk, a primitive a layout recipe sets (its `roots` row, `Layout`)
 - [`screen_part.gd`](../src/world/screen_part.gd) **ScreenPart** - a recording camera's flip screen in a format's world, a part a format with a camera among its things names
 - [`screens_part.gd`](../src/world/screens_part.gd) **ScreensPart** - what a world's little screens show over show time
 - [`script_walk.gd`](../src/world/script_walk.gd) **ScriptWalk** - a note's script walked block by block
@@ -537,13 +541,13 @@ What any format's 3D world is made of, assuming no table, desk or studio (next/f
 - [`shape_field.gd`](../src/world/shape_field.gd) **ShapeField** - a solid's signed distance, in its own space (meters)
 - [`show_opening.gd`](../src/world/show_opening.gd) **ShowOpening** - how a show at a table or a desk opens and closes, one way for both - the card table's (`TablePart`), lifted out of it for the desk (`DeskPart`)
 - [`soundscape.gd`](../src/world/soundscape.gd) **Soundscape** - what a place sounds like behind the reader - the wind, the sea, rain, a fire, a stream, the insects of a summer night
-- [`soundscape_synth.gd`](../src/world/soundscape_synth.gd) **SoundscapeSynth** - the synthesizer a `Soundscape` plays
 - [`spine_part.gd`](../src/world/spine_part.gd) **SpinePart** - what every scripted format repeats
 - [`stage_beams.gd`](../src/world/stage_beams.gd) **StageBeams** - beams of colored light from fixtures high over a scene (`Surroundings`' `beams`), as a stage's or a club's moving heads throw them
 - [`surroundings.gd`](../src/world/surroundings.gd) **Surroundings** - what is round a scene
 - [`switch_part.gd`](../src/world/switch_part.gd) **SwitchPart** - a toggle thrown from side to side over show time
 - [`synth.gd`](../src/world/synth.gd) **Synth** - the one real-time synthesizer
 - [`synth_kinds.gd`](../src/world/synth_kinds.gd) **SynthKinds** - the struck sounds a `Synth` recipe can be played by that are an algorithm, not a list of voices
+- [`synth_place.gd`](../src/world/synth_place.gd) **SynthPlace** - the one synthesizer playing a place
 - [`tablet_part.gd`](../src/world/tablet_part.gd) **TabletPart** - a tablet over show time
 - [`terminal_part.gd`](../src/world/terminal_part.gd) **TerminalPart** - a terminal's glass over show time
 - [`terminal_program.gd`](../src/world/terminal_program.gd) **TerminalProgram** - a terminal running one program on a fixed screen, worked by ```terminal blocks
@@ -723,7 +727,6 @@ A note played at a desk late at night in a hollow under the ground, seen from th
 - [`dispatch.gd`](../src/dispatch/dispatch.gd) **DispatchPart** - one desk, late at night, in a hollow under the ground, seen from the chair
 - [`dispatch_desk.gd`](../src/dispatch/dispatch_desk.gd) **DispatchDesk** - the Dispatch desk's own desk, as a prop on its Props card
 - [`dispatch_props.gd`](../src/dispatch/dispatch_props.gd) **DispatchProps** - the Dispatch desk's things as props
-- [`dispatch_roots.gd`](../src/dispatch/dispatch_roots.gd) **DispatchRoots** - the roots of the hollow
 - [`dispatch_rows.gd`](../src/dispatch/dispatch_rows.gd) **DispatchRows** - the Dispatch desk's rows on the Format card
 - [`dispatch_screens.gd`](../src/dispatch/dispatch_screens.gd) **DispatchScreens** - what the desk's things have printed on them, drawn once in 2D: the chart of the council's hours, the receiver's dial at 20.1, the radar's gain scale and a phone's keypad, handed to the desk's build ...
 - [`dispatch_script.gd`](../src/dispatch/dispatch_script.gd) **DispatchScript** - a note as the dispatch desk plays it

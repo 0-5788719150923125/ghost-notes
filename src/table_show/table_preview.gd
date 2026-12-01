@@ -585,8 +585,8 @@ func opening(raw: Dictionary) -> Dictionary:
 	m._light_part.tick(_quiet(OPENING_AT))
 	m._tick_air(OPENING_AT)
 	(m._env as Environment).adjustment_brightness = 1.0
-	m._lens(0.0)
-	var title = m._title
+	_lens(0.0)
+	var title := (m.format.part_by("opening") as OpeningPart).title()
 	title.alpha = 0.0
 	title.queue_redraw()
 	var bare: Image = await PropStudio.render(_table, TABLE_FRAMES)
@@ -599,7 +599,7 @@ func opening(raw: Dictionary) -> Dictionary:
 		return {"error": "no picture could be taken"}
 	title.alpha = 0.0
 	title.queue_redraw()
-	m._lens(1.0)
+	_lens(1.0)
 	if img == null or bare == null:
 		return {"error": "no picture could be taken"}
 	var lay := TitleCard.layout(title.face, title.italic, String(title.channel), String(title.byline), Vector2(SHEET))
@@ -980,7 +980,12 @@ func _pose_spread(light_at := -1.0) -> void:
 	m._light_part.tick_props(30.0)
 	m._light_part.tick(light_at if light_at >= 0.0 else _quiet(AIR_AT))
 	(m._env as Environment).adjustment_brightness = 1.0
-	m._lens(1.0)
+	_lens(1.0)
+
+
+## The table's lens at [param pull] of the opening's focus pull (0 the intro's blur, 1 sharp), as its opening part draws it.
+func _lens(pull: float) -> void:
+	ShowOpening.lens(pull, (_format.format.part_by("opening") as OpeningPart).blur(), _format._attrs)
 
 
 ## A moment at or after [param t] when the table's light is as it mostly is: the sun out, no bird

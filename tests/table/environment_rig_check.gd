@@ -175,14 +175,12 @@ func _document(f: Dictionary, h: Dictionary) -> void:
 ## The format of [param h] reading [param doc]'s environment: its part handed the document and a frame, or its script's own.
 func _read(h: Dictionary, doc: Object) -> void:
 	if h.has("part"):
-		# the format's own reading first (a desk hands its part the environment it reads, with its look), then the part's frame
+		# the format's own frames, as the show steps it: the document read and its parts told (a desk's look built from it, which
+		# hands its environment part what it dresses by), then the part dressing it
 		var m: Format = h["m"]
-		if m.has_method("_ensure_doc"):
-			m.set("_subs", doc)
-			m.call("_ensure_doc")
-		var part: EnvironmentPart = h["part"]
-		part.bind_captions(doc)
-		part.advance(null, 0.0, 1.0)
+		m.bind_captions(doc)
+		for _i in 3:
+			m.advance(null, 1.0 / 60.0, 1.0)
 		return
 	(h["m"] as Format).set("_subs", doc)
 	(h["m"] as Format).call("_ensure_doc")

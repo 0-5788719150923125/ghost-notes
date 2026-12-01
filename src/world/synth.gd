@@ -5,6 +5,7 @@ class_name Synth
 ## RECIPES - a sound set each, `data/sounds/KEY.json` (next/formats_as_data.md, step 7). Its voices are [SynthVoices]' (sines
 ## dying away, bursts of noise through a resonance, one seeded generator); what is particular to a sound is its recipe's numbers,
 ## and a true algorithm is a named primitive a recipe chooses and sets ([constant PLAYS], [SynthKinds]), never code in the data.
+## A place's set (`environment`, what a [Soundscape] hears) is played by [SynthPlace], its plays `when` `place`.
 ##
 ## A SET is `{label, blurb, rate, step (samples a control step), voices, bursts (the kit's caps), seed, reseed (the noise seeded
 ## again where the show begins), most (each ear clamped there), pan {reach, most} (equal power, x across from the listener's
@@ -31,7 +32,8 @@ class_name Synth
 const DIR := "res://data/sounds"
 
 ## What a recipe is played by (its `play`): `when` it sounds - `struck` (begun at a moment), `going` (heard from one moment to
-## another) or `bed` (always, its fields held) - and what it keeps: `f32`, `f64`, `i64` its slots of each precision.
+## another), `bed` (always, its fields held), `loop` (made once) or `place` (a part of a place, played by [SynthPlace]) - and what
+## it keeps: `f32`, `f64`, `i64` its slots of each precision.
 const PLAYS := {
 	"voices": {"label": "Voices", "when": "struck", "f32": 0, "f64": 0, "i64": 0,
 		"blurb": "Sines and bursts begun at once: `voices` [{sine, decay, amp, glide [ratio, over secs]} or {burst, q, decay, amp}], named `draw`s first, `ears` fixed or the thing's."},
@@ -63,6 +65,39 @@ const PLAYS := {
 		"blurb": "A room's own tone, made once as a loop: pink noise each ear its own, darkened (`dark`), `rms` loud, `loop` seconds with its seam eased over `seam` - its noise seeded `seed` ([method SynthKinds.room])."},
 	"scrape": {"label": "A scrape", "when": "bed", "f32": 20, "f64": 8, "i64": 1,
 		"blurb": "A point sliding over a surface, as van den Doel, Kry and Pai's FoleyAutomatic makes one: its grain read at the speed it slides, its bumps, its catches, ringing what it is ground in ([method _scrape])."},
+	"rush": {"label": "The wind", "when": "place",
+		"blurb": "The wind's body ([method SynthPlace._rush]): eddies of pink noise drifting round its cutoff and level, a rumble under them, following the wind heard beside its own typical gust; its row's `over` what it blows through."},
+	"open": {"label": "Open air", "when": "place", "blurb": "Nothing over the wind's own rush."},
+	"leaves": {"label": "Leaves", "when": "place",
+		"blurb": "Leaves or grass the wind blows through: a hiss in each ear's own flutter, a moment after the air ([method SynthPlace._leaves])."},
+	"singing": {"label": "Rigging", "when": "place",
+		"blurb": "A few thin tones that sing and rise in the gusts ([method SynthPlace._singing])."},
+	"moan": {"label": "Eaves", "when": "place",
+		"blurb": "Tones rising with the air that moan in a gust - each from `from` Hz, `per` m/s, heard over its `gust` ([method SynthPlace._moan])."},
+	"flaps": {"label": "Canvas", "when": "place",
+		"blurb": "Cloth flapping one flap at a time, a snap on a hard one, the waits uneven, now and then straight back ([method SynthPlace._flaps])."},
+	"hollow": {"label": "A tunnel", "when": "place",
+		"blurb": "The passage's own modes, a low howl that rises with the air and booms in a gust ([method SynthPlace._hollow])."},
+	"breakers": {"label": "Breakers", "when": "place",
+		"blurb": "Waves on a shore, each gathering, breaking and washing away, a wash's bubbles ([method SynthPlace._breakers])."},
+	"slaps": {"label": "Slaps", "when": "place",
+		"blurb": "Water against a hull or a piling: the swell, slaps, the wash after each and a gurgle of bubbles ([method SynthPlace._slaps])."},
+	"patter": {"label": "Rain", "when": "place",
+		"blurb": "A hiss and drops, each a click through a resonance tuned by what it falls on ([method SynthPlace._rain])."},
+	"plinks": {"label": "Rain on water", "when": "place",
+		"blurb": "A hiss, a small splash for each drop and the plink of its bubble ([method SynthPlace._rain])."},
+	"fire": {"label": "A fire", "when": "place",
+		"blurb": "A roar, a flickering hiss and crackles in clusters, fanned by a gust ([method SynthPlace._fire])."},
+	"babble": {"label": "A stream", "when": "place",
+		"blurb": "A burble, a low wash and bubbles, many a second ([method SynthPlace._stream])."},
+	"ride": {"label": "The ride", "when": "place",
+		"blurb": "A rumble and the roll of the wheels, every jolt of the ride's plan struck as it is felt ([method SynthPlace._ride_block])."},
+	"chirps": {"label": "Crickets", "when": "place",
+		"blurb": "Crickets, each a few short tone pulses chirp after chirp, singing a while, then resting ([method SynthPlace._chirps])."},
+	"chorus": {"label": "Cicadas", "when": "place",
+		"blurb": "Two groups swelling and fading in turn, each a chorus of broad pulsing bands ([method SynthPlace._chorus])."},
+	"calls": {"label": "Creatures", "when": "place",
+		"blurb": "Animals heard and never seen, each call a [SynthPlace.Call] of its recipe in `calls` ([method SynthPlace._voice_of])."},
 }
 
 ## The sound sets by key, each the file kept at [constant DIR] - read once, as the class is first named. A file there that is no
@@ -80,10 +115,17 @@ static func _read_all() -> Dictionary:
 			push_error("Synth: %s is no sound set (a blurb and its sounds at least)" % f)
 			continue
 		for k in (d["sounds"] as Dictionary):
-			var play := String((d["sounds"][k] as Dictionary).get("play", ""))
-			if not PLAYS.has(play):
-				push_error("Synth: %s's sound '%s' is played by '%s', which is no play (%s)"
-					% [f, k, play, ", ".join(PLAYS.keys())])
+			var r: Dictionary = d["sounds"][k]
+			var plays := [String(r.get("play", ""))]
+			# a row laid over the recipe ([SynthPlace]) may play otherwise, or over it
+			for row in (r.get("each", {}) as Dictionary).values():
+				for f2 in ["play", "over"]:
+					if (row as Dictionary).has(f2):
+						plays.append(String(row[f2]))
+			for play in plays:
+				if not PLAYS.has(play):
+					push_error("Synth: %s's sound '%s' is played by '%s', which is no play (%s)"
+						% [f, k, play, ", ".join(PLAYS.keys())])
 		out[f.get_basename()] = d
 	return out
 

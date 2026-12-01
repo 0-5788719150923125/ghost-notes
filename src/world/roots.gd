@@ -1,24 +1,25 @@
 extends RefCounted
-class_name DispatchRoots
+class_name Roots
 
-## DispatchRoots - the roots of the hollow (next/dispatch.md): large roots crawling down from the ceiling like neurons,
-## some past the desk, some onto it and across it toward the chair.
+## Roots - the roots of a hollow round a desk, a primitive a layout recipe sets (its `roots` row, [Layout]): large roots crawling
+## down from the ceiling like neurons, some past the desk, some onto it and across it toward the chair.
 ##
 ## Grown from the seed: each root is a walk from the ceiling, drawn down and wandering, splitting now and then into thinner roots
 ## (a swelling at each split), thinning to its tip; at the floor it crawls a little way and ends. The hanging ones stand behind
-## the desk and at its ends, never over it or in front of the terminal; some come down past its edge to the floor. Systems of
-## their own stand beside the desk on both sides, coming down to the floor and crawling a long way along it; at each end one
-## clings under the desk's edge, runs down its front corner and out across the floor toward the chair. The ones on the desk come
-## down behind it, over its far edge or its ends where there is a gap, and crawl across its top toward the chair through the open
-## room between the things standing on it ([member DispatchSet.footprints]), meandering, each as thick as its way lets it be, and
-## after a moderate reach go over the near edge and hang down the desk's front ([method _desk_root]); how much of each is grown is
-## a pure function of show time and its Growth ([method grow]: all of it from the start unless told otherwise), its tip a taper
-## moving on along it. No root goes through what fills the air beside the desk ([member DispatchSet.clear]: the printer's paper
-## and its heap): it goes round ([method _cleared]).
+## the desk and at its ends, never in the row's `keep_out` (over it and in front of it) nor its `keep_out_high` above the floor
+## (the column before what the chair looks at); some come down past its edge to the floor. Systems of their own stand beside the
+## desk on both sides, `beside_out` and further from its middle, coming down to the floor and crawling a long way along it; at
+## each end one clings under the desk's edge, runs down its front corner and out across the floor toward the chair. The ones on
+## the desk come down behind it, over its far edge or its ends where there is a gap, and crawl across its top toward the chair
+## through the open room between the things standing on it ([method build]'s footprints), meandering, each as thick as its way
+## lets it be, and after a moderate reach go over the near edge and hang down the desk's front ([method _desk_root]); how much of
+## each is grown is a pure function of show time and its Growth ([method grow]: all of it from the start unless told otherwise),
+## its tip a taper moving on along it. No root goes through what fills the air beside the desk ([method build]'s `clear`): it goes
+## round ([method _cleared]).
 ##
-## A prop on the Dispatch desk's Props card ([DispatchProps]): how many hang, cross the desk and stand beside it, how thick they
-## are, how much they wander, how often they split and how fast the desk's grow are its properties ([constant FIELDS]), each set
-## by a person or drawn by its own number ([Roll]); kept unrolled, they are the hollow's own, grown from the desk's number.
+## A prop on its desk's Props card: how many hang, cross the desk and stand beside it, how thick they are, how much they wander,
+## how often they split and how fast the desk's grow are its properties ([constant FIELDS]), each set by a person or drawn by its
+## own number ([Roll]); kept unrolled, they are the hollow's own, grown from the desk's number.
 
 ## What the roots can be told: how many hang from the ceiling, cross the desk and stand beside it on each side, how thick they are
 ## (over their own), how much they wander, how often they split, and how fast the ones on the desk grow to their full length.
@@ -45,9 +46,7 @@ const FIELDS := {
 	"growth": {"label": "Growth", "blurb": "How fast the roots on the desk reach their full length: 1 there from the start, 0 never past where they begin, faster the higher between.",
 		"type": "float", "min": 0.0, "max": 1.0, "step": 0.01, "default": 1.0},
 }
-## How far out from the middle the systems beside the desk keep (m: never in front of what the chair sees at the desk's ends), and
-## how many roots run along under each end.
-const BESIDE_OUT := 1.45
+## How many roots run along under each end.
 const UNDER := 1
 ## A walk's step (m) and how hard it is drawn down (how much it wanders a step and how likely it is to split, [constant FIELDS]).
 const STEP := 0.055
@@ -96,9 +95,6 @@ const SIDES := 9
 ## at a Growth of one half (s; [method grown]).
 const GROWN_AT_START := 0.62
 const GROWN_BY := 1500.0
-## Where no hanging root goes: over the desk and in front of it (the chair's), and the column before the terminal.
-const KEEP_OUT_DESK := Rect2(-1.32, -0.62, 2.64, 2.6)
-const KEEP_OUT_TERMINAL := Rect2(-0.55, -1.25, 1.1, 0.7)
 ## How far a root keeps from what it goes round, past its own thickness (m).
 const CLEAR_GAP := 0.04
 ## The longest step along a hanging root's line before it is filled in (m, [method _dense]).
@@ -107,6 +103,16 @@ const DENSE_STEP := 0.05
 const CLEAR_PASSES := 4
 
 var _seed := 1
+var _ceiling := 0.0              # the hollow ([method _init]): its ceiling's height, its half width and depth (x, z)
+var _hollow := Vector3.ZERO
+var _w := 0.0                    # the desk: its width and depth, its top's height, its far and near edges
+var _d := 0.0
+var _y := 0.0
+var _far := 0.0
+var _near := 0.0
+var _keep_desk := Rect2()        # where no hanging root goes (x, z), and where none goes above the floor
+var _keep_high := Rect2()
+var _beside_out := 0.0           # how far out from the middle the systems beside the desk keep (m)
 var _v := {}                     # what the roots are told ([constant FIELDS]), as this build has it
 var _desk_mat: ShaderMaterial
 var _growth := 1.0               # how fast the desk's roots grow ([constant FIELDS] `growth`)
@@ -126,6 +132,22 @@ var on_desk: Array = []
 var lying: Array = []
 
 
+## Roots by the recipe's `roots` row [param rule] (`keep_out`, `keep_out_high`: rects `[x, z, width, depth]`; `beside_out`) round
+## [param desk] (`{ceiling, hollow, w, d, y, far, near}`: the ceiling's height, the hollow's half width and depth as a Vector3's x
+## and z, the desk's width, depth, top, far and near edges).
+func _init(rule: Dictionary, desk: Dictionary) -> void:
+	_ceiling = float(desk["ceiling"])
+	_hollow = desk["hollow"]
+	_w = float(desk["w"])
+	_d = float(desk["d"])
+	_y = float(desk["y"])
+	_far = float(desk["far"])
+	_near = float(desk["near"])
+	_keep_desk = Layout.rect(rule["keep_out"], {})
+	_keep_high = Layout.rect(rule["keep_out_high"], {})
+	_beside_out = float(rule["beside_out"])
+
+
 ## What roots kept as [param spec] (`{seed, <its fields set>}`, [method Roll.own_or_drawn]) are told, every field.
 static func values_of(spec: Dictionary) -> Dictionary:
 	return Roll.own_or_drawn(FIELDS, spec)
@@ -137,8 +159,8 @@ static func line_of(v: Dictionary) -> String:
 
 
 ## Build them for [param seed], keeping clear of [param footprints] on the desk (Rect2s in x, z) and of [param held], where a
-## phone laid open lies ([method DispatchSet.held_rect]): its way, its tendrils and its wander all avoid them - and going round
-## [param clear] (AABBs: [member DispatchSet.clear]) - as [param spec] keeps them (`{seed, <its fields set>}`, [method
+## phone laid open lies: its way, its tendrils and its wander all avoid them - and going round
+## [param clear] (AABBs: what fills the air by the desk) - as [param spec] keeps them (`{seed, <its fields set>}`, [method
 ## Roll.own_or_drawn]: rolled, grown from its own number instead).
 func build(seed: int, footprints: Array, held := Rect2(), clear: Array = [], spec := {}) -> Node3D:
 	_v = Roll.own_or_drawn(FIELDS, spec)
@@ -162,7 +184,7 @@ func build(seed: int, footprints: Array, held := Rect2(), clear: Array = [], spe
 	while paths.size() < hanging_n * 3 and tries < hanging_n * 6:
 		tries += 1
 		var near := r.randf() < 0.6
-		var at := Vector3(r.randf_range(-2.4, 2.4), DispatchSet.CEILING, r.randf_range(-1.5, -0.62) if near
+		var at := Vector3(r.randf_range(-2.4, 2.4), _ceiling, r.randf_range(-1.5, -0.62) if near
 			else r.randf_range(-2.4, 0.6))
 		if _kept_out(at):
 			continue
@@ -178,12 +200,12 @@ func build(seed: int, footprints: Array, held := Rect2(), clear: Array = [], spe
 		var tries_side := 0
 		while n < beside_n and tries_side < beside_n * 4:
 			tries_side += 1
-			var at := Vector3(side * r.randf_range(BESIDE_OUT, DispatchSet.ROOM.x - 0.3), DispatchSet.CEILING,
+			var at := Vector3(side * r.randf_range(_beside_out, _hollow.x - 0.3), _ceiling,
 				r.randf_range(-1.8, 0.7))
 			var made: Array = []
 			_walk(r, at, Vector3(r.randf_range(-0.3, 0.3), -1.0, r.randf_range(-0.3, 0.3)).normalized(),
 				r.randf_range(thick.x, thick.y * 0.85),
-				r.randf_range(3.2, 5.6), 1, made, 0.55, BESIDE_OUT * side)
+				r.randf_range(3.2, 5.6), 1, made, 0.55, _beside_out * side)
 			paths.append_array(made)
 			n += 1
 		for k in UNDER:
@@ -235,9 +257,9 @@ func _material(growth: float) -> ShaderMaterial:
 
 
 ## Is [param p] where no hanging root may be?
-static func _kept_out(p: Vector3) -> bool:
+func _kept_out(p: Vector3) -> bool:
 	var xz := Vector2(p.x, p.z)
-	return KEEP_OUT_DESK.has_point(xz) or (KEEP_OUT_TERMINAL.has_point(xz) and p.y > 0.3)
+	return _keep_desk.has_point(xz) or (_keep_high.has_point(xz) and p.y > 0.3)
 
 
 ## One root's walk from [param at] going [param dir], [param r0] thick, [param budget] meters long at most: a path
@@ -263,8 +285,8 @@ func _walk(r: RandomNumberGenerator, at: Vector3, dir: Vector3, r0: float, budge
 				next = p + away * STEP
 		if outer != 0.0:
 			next.x = signf(outer) * maxf(absf(next.x), absf(outer))
-		next.x = clampf(next.x, -DispatchSet.ROOM.x + 0.1, DispatchSet.ROOM.x - 0.1)
-		next.z = clampf(next.z, -0.6 - DispatchSet.ROOM.z + 0.1, 0.9)
+		next.x = clampf(next.x, -_hollow.x + 0.1, _hollow.x - 0.1)
+		next.z = clampf(next.z, -0.6 - _hollow.z + 0.1, 0.9)
 		var thick := _radius(r0, gone / budget)
 		if next.y < thick:
 			next.y = thick
@@ -433,8 +455,8 @@ static func _radius(r0: float, u: float) -> float:
 
 
 ## The way out of the kept-out region nearest [param p] (in x and z).
-static func _away(p: Vector3) -> Vector3:
-	var box: Rect2 = KEEP_OUT_DESK if KEEP_OUT_DESK.has_point(Vector2(p.x, p.z)) else KEEP_OUT_TERMINAL
+func _away(p: Vector3) -> Vector3:
+	var box: Rect2 = _keep_desk if _keep_desk.has_point(Vector2(p.x, p.z)) else _keep_high
 	var dl := p.x - box.position.x
 	var dr := box.end.x - p.x
 	var db := p.z - box.position.y
@@ -451,11 +473,11 @@ static func _away(p: Vector3) -> Vector3:
 ## it clings to the desk and never goes into it; where what fills the air by the desk stands against that end (the printer's
 ## paper hanging down it), it comes down in front of that and clings from there ([method _in_front]).
 func _under_root(r: RandomNumberGenerator, side: float, out: Array) -> void:
-	var y := DispatchSet.DESK_Y
-	var x := side * (DispatchSet.DESK_W * 0.5 + 0.035)
+	var y := _y
+	var x := side * (_w * 0.5 + 0.035)
 	var r0 := r.randf_range(0.022, 0.034)
 	var pts := PackedVector3Array()
-	var top := Vector3(side * r.randf_range(1.4, 1.9), DispatchSet.CEILING, r.randf_range(-0.9, -0.35))
+	var top := Vector3(side * r.randf_range(1.4, 1.9), _ceiling, r.randf_range(-0.9, -0.35))
 	var a := Vector3(x, y - 0.055, r.randf_range(-0.5, -0.25))
 	var front := _in_front(Vector2(a.x, a.y), r0)
 	if front > a.z:
@@ -467,14 +489,14 @@ func _under_root(r: RandomNumberGenerator, side: float, out: Array) -> void:
 		p.x += side * sin(u * PI) * 0.12
 		p.z += sin(u * PI * 2.0) * 0.05
 		pts.append(p)
-	var b := Vector3(x, y - 0.06, DispatchSet.NEAR - 0.05)
+	var b := Vector3(x, y - 0.06, _near - 0.05)
 	for i in range(1, 18):
 		var u := float(i) / 17.0
 		var p := a.lerp(b, u)
 		p.y -= absf(sin(u * PI * 3.0)) * 0.012
 		p.x += side * sin(u * PI * 2.0 + 0.7) * 0.008
 		pts.append(p)
-	var c := Vector3(x + side * 0.01, r0, DispatchSet.NEAR - 0.03)
+	var c := Vector3(x + side * 0.01, r0, _near - 0.03)
 	for i in range(1, 16):
 		var u := float(i) / 15.0
 		var p := b.lerp(c, u)
@@ -529,7 +551,7 @@ func _desk_root(r: RandomNumberGenerator, k: int, grid: AStarGrid2D, out: Array,
 	if entry == Vector2.INF:
 		return
 	used.append(entry)
-	var y := DispatchSet.DESK_Y
+	var y := _y
 	var r0 := r.randf_range(DESK_THICK.x, DESK_THICK.y) * float(_v["thick"])
 	var flat := _eased(r, got["way"])
 	var leaves: bool = got["leaves"]
@@ -547,8 +569,8 @@ func _desk_root(r: RandomNumberGenerator, k: int, grid: AStarGrid2D, out: Array,
 	# its way down: from the ceiling to the edge, as thick there as the top lets it begin
 	var pts := PackedVector3Array()
 	var rad := PackedFloat32Array()
-	var behind := entry + (Vector2(0, -0.08) if absf(entry.y - DispatchSet.FAR) < 0.03 else Vector2(signf(entry.x) * 0.08, 0))
-	var top := Vector3(behind.x + r.randf_range(-0.5, 0.5), DispatchSet.CEILING, behind.y - r.randf_range(0.2, 0.6))
+	var behind := entry + (Vector2(0, -0.08) if absf(entry.y - _far) < 0.03 else Vector2(signf(entry.x) * 0.08, 0))
+	var top := Vector3(behind.x + r.randf_range(-0.5, 0.5), _ceiling, behind.y - r.randf_range(0.2, 0.6))
 	var drop := Vector3(behind.x, y + 0.03, behind.y)
 	var thin := flat_r[0] / at_edge
 	for i in 30:
@@ -599,8 +621,8 @@ func _desk_root(r: RandomNumberGenerator, k: int, grid: AStarGrid2D, out: Array,
 			tp.append(Vector3(p.x, y + tr * 0.8, p.y))
 			dir = dir.rotated(r.randf_range(-0.45, 0.45))
 			var next := p + dir * 0.012
-			if _blocked(next, tr + 0.008) or absf(next.x) > DispatchSet.DESK_W * 0.5 - 0.02 or next.y > DispatchSet.NEAR - 0.02 \
-				or next.y < DispatchSet.FAR + 0.01:
+			if _blocked(next, tr + 0.008) or absf(next.x) > _w * 0.5 - 0.02 or next.y > _near - 0.02 \
+				or next.y < _far + 0.01:
 				break
 			p = next
 		if tp.size() >= 5:
@@ -615,8 +637,8 @@ func _desk_root(r: RandomNumberGenerator, k: int, grid: AStarGrid2D, out: Array,
 ## a margin round it), and where a phone laid open will lie. How much room each cell has round it is kept ([member _room]).
 func _desk_grid() -> AStarGrid2D:
 	var g := AStarGrid2D.new()
-	var w := int(ceil(DispatchSet.DESK_W / CELL))
-	var d := int(ceil(DispatchSet.DESK_D / CELL))
+	var w := int(ceil(_w / CELL))
+	var d := int(ceil(_d / CELL))
 	g.region = Rect2i(0, 0, w, d)
 	g.cell_size = Vector2(1, 1)
 	g.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
@@ -670,8 +692,8 @@ func _weigh(grid: AStarGrid2D, seed: int) -> void:
 
 ## The cells a root lying along [param flat] ([param rad] thick) covers, kept for the roots after it ([member _taken]).
 func _take(flat: PackedVector2Array, rad: PackedFloat32Array) -> void:
-	var w := int(ceil(DispatchSet.DESK_W / CELL))
-	var d := int(ceil(DispatchSet.DESK_D / CELL))
+	var w := int(ceil(_w / CELL))
+	var d := int(ceil(_d / CELL))
 	for i in flat.size():
 		var reach := ceili((rad[i] + CELL) / CELL)
 		var c := _cell(flat[i])
@@ -765,12 +787,12 @@ func _deepest(r: RandomNumberGenerator, start: Vector2i, grid: AStarGrid2D) -> V
 
 
 func _cell(p: Vector2) -> Vector2i:
-	return Vector2i(clampi(int((p.x + DispatchSet.DESK_W * 0.5) / CELL), 0, int(ceil(DispatchSet.DESK_W / CELL)) - 1),
-		clampi(int((p.y - DispatchSet.FAR) / CELL), 0, int(ceil(DispatchSet.DESK_D / CELL)) - 1))
+	return Vector2i(clampi(int((p.x + _w * 0.5) / CELL), 0, int(ceil(_w / CELL)) - 1),
+		clampi(int((p.y - _far) / CELL), 0, int(ceil(_d / CELL)) - 1))
 
 
 func _point(c: Vector2i) -> Vector2:
-	return Vector2((float(c.x) + 0.5) * CELL - DispatchSet.DESK_W * 0.5, (float(c.y) + 0.5) * CELL + DispatchSet.FAR)
+	return Vector2((float(c.x) + 0.5) * CELL - _w * 0.5, (float(c.y) + 0.5) * CELL + _far)
 
 
 ## A grid's way in meters as a root lies along it: its corners cut twice, then eased [constant EASE_PASSES] times - each point
@@ -801,7 +823,7 @@ func _eased(r: RandomNumberGenerator, way: PackedVector2Array) -> PackedVector2A
 	for i in range(1, pts.size()):
 		total += pts[i].distance_to(pts[i - 1])
 	var out := pts.duplicate()
-	var half := Vector2(DispatchSet.DESK_W * 0.5 - SWAY_IN, 0.0)
+	var half := Vector2(_w * 0.5 - SWAY_IN, 0.0)
 	for i in range(1, pts.size() - 1):
 		along += pts[i].distance_to(pts[i - 1])
 		var side := (pts[i + 1] - pts[i - 1]).normalized().orthogonal()
@@ -811,7 +833,7 @@ func _eased(r: RandomNumberGenerator, way: PackedVector2Array) -> PackedVector2A
 			* (0.65 * sin(along * TAU / SWAY_WAVES.x + ph.x) + 0.35 * sin(along * TAU / SWAY_WAVES.y + ph.y))
 		var q := pts[i] + side * by
 		q.x = clampf(q.x, -half.x, half.x)
-		q.y = clampf(q.y, DispatchSet.FAR + SWAY_IN, DispatchSet.NEAR)
+		q.y = clampf(q.y, _far + SWAY_IN, _near)
 		if not _blocked(q, GRID_MARGIN):
 			out[i] = q
 	return out
@@ -845,13 +867,13 @@ func _hang(r: RandomNumberGenerator, last: Vector3, r1: float) -> Dictionary:
 	var total := float(over + steps)
 	for i in range(1, over + 1):
 		var a := PI * 0.5 * float(i) / float(over)
-		pts.append(Vector3(last.x, DispatchSet.DESK_Y + cos(a) * out_by, DispatchSet.NEAR + sin(a) * out_by))
+		pts.append(Vector3(last.x, _y + cos(a) * out_by, _near + sin(a) * out_by))
 		rad.append(lerpf(r1, TIP, pow(float(i) / total, 1.3)))
 	for i in range(1, steps + 1):
 		var u := float(i) / float(steps)
 		var thick := lerpf(r1, TIP, pow(float(over + i) / total, 1.3))
-		pts.append(Vector3(last.x + sway * 0.05 * u + sin(u * 5.0 + ph) * 0.012 * u, DispatchSet.DESK_Y - down * u,
-			DispatchSet.NEAR + thick * 0.85 + 0.006))
+		pts.append(Vector3(last.x + sway * 0.05 * u + sin(u * 5.0 + ph) * 0.012 * u, _y - down * u,
+			_near + thick * 0.85 + 0.006))
 		rad.append(thick)
 	return {"points": pts, "radii": rad}
 
@@ -860,18 +882,18 @@ func _hang(r: RandomNumberGenerator, last: Vector3, r1: float) -> Dictionary:
 ## must not go through ([member _clear]: the printer's paper falling past the end, its heap) where it comes down to it.
 func _gaps() -> Array:
 	var out: Array = []
-	var x := -DispatchSet.DESK_W * 0.5 + 0.06
-	while x < DispatchSet.DESK_W * 0.5 - 0.06:
-		var p := Vector2(x, DispatchSet.FAR + 0.015)
+	var x := -_w * 0.5 + 0.06
+	while x < _w * 0.5 - 0.06:
+		var p := Vector2(x, _far + 0.015)
 		if not _blocked(p, GRID_MARGIN) and not _blocked(p + Vector2(0, 0.06), GRID_MARGIN) \
 			and not _drops_through(p + Vector2(0, -0.08)):
 			out.append(p)
 			x += 0.16
 		x += 0.02
 	for side in [-1.0, 1.0]:
-		var z := DispatchSet.FAR + 0.1
+		var z := _far + 0.1
 		while z < 0.1:
-			var p := Vector2(side * (DispatchSet.DESK_W * 0.5 - 0.015), z)
+			var p := Vector2(side * (_w * 0.5 - 0.015), z)
 			if not _blocked(p, GRID_MARGIN) and not _drops_through(p + Vector2(side * 0.08, 0)):
 				out.append(p)
 				z += 0.2

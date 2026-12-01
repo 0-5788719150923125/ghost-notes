@@ -186,12 +186,13 @@ func _books() -> void:
 		# its own (the control)
 		var bk := made.part(BoundBookPart) as BoundBookPart
 		if bk != null:
-			var by: Object = (made.part(BookCameraPart) as BookCameraPart)._answer("book_wide_view")
+			# (the pop-up book says whether a spread is bare; its camera's numbers are its definition's settings)
+			var by: Object = made.answerer("book_spread_bare")
 			var drawn: Object = (made.part(BookPagePart) as BookPagePart)._answer("book_draw_paper")
 			var want := {"book": [null, null], "notebook": [null, made.part(NotebookPart)],
 				"popup": [made.part(PopupPart), made.part(PopupPart)]}
 			_ok([by, drawn] == want[k] and (k == "book" or drawn != null),
-				"%s's book asks the part beside it its questions (the wide view %s, the paper %s)" % [k, by, drawn])
+				"%s's book asks the part beside it its questions (a bare spread %s, the paper %s)" % [k, by, drawn])
 			# ...and is seen by its own camera part, which a book in another hand tells where to look: the pop-up book's wide view
 			# stands above the book looking down on it, asked as its desk is dressed (the novel has no desk to dress: the control)
 			_ok(made.part(BookCameraPart) != null, "%s's book has no camera part beside it" % k)

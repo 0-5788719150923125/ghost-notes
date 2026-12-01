@@ -10,7 +10,8 @@ extends "res://tests/unit_case.gd"
 ##   what stands there);
 ## - its numbers are what its definition tells it ([constant DeskLook.FIELDS]): told five things, a drawn desk has more than told
 ##   none; told every chosen thing leans right, they stand to the pad's right, and told none does, to its left (control: told
-##   nothing, the desk is the one its number draws).
+##   nothing, the desk is the one its number draws); told its `layout`, it is placed by that recipe of data/layouts/ (control:
+##   told none, or a number, its own).
 ##
 ##   a unit of tests/desk/desk_units_check.gd (`-- --only=desk_look_unit`)
 
@@ -48,6 +49,14 @@ func _init() -> void:
 	_ok(right > 0.0 and left < 0.0,
 		"told to lean right the chosen things stand right of the pad (%.2f m), told not, left (%.2f m)"
 		% [right, left])
+	# its layout recipe is its definition's to name, the desk's own where it names none or names it wrong
+	var named := String(DeskLook.told_of({"layout": "desk"})["layout"])
+	var own := String(DeskLook.told_of({})["layout"])
+	var wrong := String(DeskLook.told_of({"layout": 3})["layout"])
+	_ok(named == "desk" and own == DeskLook.LAYOUT and wrong == DeskLook.LAYOUT
+		and _mean_x(DeskLook.generate({"look": day, "seed": 5}, {"layout": "desk"}))
+			== _mean_x(DeskLook.generate({"look": day, "seed": 5}, {})),
+		"told its layout the desk is placed by that recipe (%s; told none or a number, its own: %s, %s)" % [named, own, wrong])
 	print("desk_look_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 

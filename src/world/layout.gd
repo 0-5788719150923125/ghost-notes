@@ -18,6 +18,13 @@ class_name Layout
 ##   snug against on either side (`snug`) or the bands it stands round, a side each by turns (`toward`); `turn` how a long thing
 ##   lies along the anchor and a short one square to it; `score` what a place costs - its distance from the `near` rect, its share
 ##   out of the `seen` polygon (a thing's face first), lying on the side it does not lean to, and a seeded spread.
+## - `stand` ([method stand]): the big things at their places, mirrored, moved in groups and turned a little.
+## - `fit` ([method fit_one]): a small thing tried at places in its region until one fits, weighed by its `misfit` terms ([method
+##   misfit]: off the surface, in a stretch kept clear, in a thing standing, hiding a face).
+## - rows ([method row_at], [method row_home]) and fans ([method fan_at]): things in rows a step apart, each set down a little
+##   off, and things laid side by side turned to face a point.
+## - what grows or runs over a surface, each a world/ script the recipe's row sets: the roots of a hollow ([Roots]), a panel on a
+##   monitor arm ([PanelArm]), cables from a panel's sockets ([CableLay]), a printer's paper and its heap ([PaperFeed]).
 ##
 ## Test: tests/world/layout_unit.gd (the terms, a scatter and a pack, each with its control).
 
@@ -382,6 +389,85 @@ static func _yaw(row: Dictionary, place: Vector2, toward: Vector2, r: RandomNumb
 		return rad_to_deg(atan2(to.x, to.y) - atan2(a.x, a.y)) + r.randf_range(-give, give)
 	var t := Vector2(value(row["turn"][0], ctx), value(row["turn"][1], ctx))
 	return r.randf_range(t.x, t.y)
+
+
+## How badly a thing ([param shape]) fits standing as [param xf] by the `fit` row [param rule]'s `misfit` terms and its own row
+## [param row] - 0 where it fits. Off the surface (`edges`: `left`, `right`, `near`, a `low` one `low_over` past the near edge)
+## or in one of the `away` stretches (each `{rect}`, grown by the margin where `grow`, skipped for a row marked one of its
+## `unless`), or a `flat` one on a `flat_off` stretch (`{rect, turn}`: turned by `turn` degrees, grown to cover it) costs `off`;
+## its outline grown by its margin (`margin`, `flat_margin` a flat one's) meeting a part of a thing standing ([param standing]:
+## `{bodies, parts, blocks}` by thing) costs `in_thing` each; and it adds what more than its `most` it hides of a face in
+## [param sights] ([method sight]), and what each thing standing hides of its own faces more than theirs ([param own]: `(box) ->
+## Array` of its sights, `box` where it is tried).
+static func misfit(rule: Dictionary, row: Dictionary, shape: Dictionary, xf: Transform3D, ctx: Dictionary, standing: Dictionary,
+	sights: Array, own: Callable) -> float:
+	var m: Dictionary = rule["misfit"]
+	var bodies: Dictionary = standing["bodies"]
+	var box := box_at(shape, xf)
+	var flat := bool(row.get("flat", false))
+	var low := bool(row.get("low", false))
+	var margin := value(m["flat_margin"] if flat else m["margin"], ctx)
+	var off := value(m["off"], ctx)
+	var edges: Dictionary = m["edges"]
+	var foot := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
+	var bad := 0.0
+	var edge := value(edges["near"], ctx) + value(m["low_over"], ctx) if low else value(edges["near"], ctx) - margin
+	if foot.position.x < value(edges["left"], ctx) or foot.end.x > value(edges["right"], ctx) or foot.end.y > edge:
+		bad += off
+	for a in m["away"]:
+		if (a.get("unless", []) as Array).any(func(f: String) -> bool: return bool(row.get(f, false))):
+			continue
+		if (foot.grow(margin) if bool(a.get("grow", false)) else foot).intersects(rect(a["rect"], ctx)):
+			bad += off
+			break
+	if flat:
+		for a in m["flat_off"]:
+			var keep := rect(a["rect"], ctx)
+			if foot.intersects(keep.grow(keep.size.x * 0.5 * absf(sin(deg_to_rad(value(a["turn"], ctx)))) + margin)):
+				bad += off
+	var part := part_at(shape, xf)
+	var room := box.grow(margin)
+	var grown := Geometry2D.offset_polygon(part["outline"], margin)
+	var outline: PackedVector2Array = grown[0] if not grown.is_empty() else part["outline"]
+	var in_thing := value(m["in_thing"], ctx)
+	for o in bodies:
+		if room.intersects(bodies[o]) \
+			and meets(outline, float(part["lo"]) - margin, float(part["hi"]) + margin, standing["parts"][o]):
+			bad += in_thing
+	var blocks := blocks_at(shape, xf)
+	for s in sights:
+		bad += maxf(hidden(blocks, s) - float(s["most"]), 0.0)
+	for s in own.call(box):
+		for o in bodies:
+			bad += maxf(hidden(standing["blocks"][o], s) - float(s["most"]), 0.0)
+	return bad
+
+
+# --- rows and fans ----------------------------------------------------------------------------------------------------
+
+## Where the thing in column [param col] and row [param row] of the recipe's rows [param rule] lies (x, z): `step` across and
+## between the rows from [param anchor] (the first's middle), across mirrored by [param flip].
+static func row_at(rule: Dictionary, anchor: Vector2, flip: float, col: int, row: int) -> Vector2:
+	var step := Vector2(rule["step"][0], rule["step"][1])
+	return Vector2(anchor.x + flip * float(col) * step.x, anchor.y + float(row) * step.y)
+
+
+## A thing of the rows [param rule] set down at [param at] on the surface at [param y], drawn from [param r]: turned off square by
+## up to `turn` degrees, moved by up to `jitter` (m) each way.
+static func row_home(rule: Dictionary, at: Vector2, y: float, r: RandomNumberGenerator) -> Transform3D:
+	var turn := float(rule["turn"])
+	var jitter := float(rule["jitter"])
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(r.randf_range(-turn, turn))),
+		Vector3(at.x + r.randf_range(-jitter, jitter), y, at.y + r.randf_range(-jitter, jitter)))
+
+
+## The [param k]th thing of a fan [param rule] laid down on the surface at [param y]: `step` on from [param anchor] across,
+## mirrored by [param flip], turned to face [param toward] (x, z) and `fan` degrees more each from the `square` one's.
+static func fan_at(rule: Dictionary, anchor: Vector2, flip: float, k: int, toward: Vector2, y: float) -> Transform3D:
+	var spot := anchor + Vector2(flip * float(k) * float(rule["step"]), 0.0)
+	var face := atan2(toward.x - spot.x, toward.y - spot.y)
+	return Transform3D(Basis(Vector3.UP, face + deg_to_rad((float(k) - float(rule["square"])) * float(rule["fan"]) * flip)),
+		Vector3(spot.x, y, spot.y))
 
 
 # --- geometry ---------------------------------------------------------------------------------------------------------

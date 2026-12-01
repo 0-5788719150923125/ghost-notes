@@ -15,7 +15,8 @@ class_name DispatchSet
 ## `data/props/`, or one chosen and kept in the note ([member makes]) - built off the tree and placed here, its working
 ## parts played through its rig ([member rigs], [PropRig]: its faces, lights and named parts). What is the desk's own is built
 ## here: the room, the desk, the chair, the satellite monitor's arm, and what runs between things (cables, wires, the printer's
-## paper and its heap, the ring of old coffee), each laid from a make's named points. In meters: the desk's top at
+## paper and its heap, the ring of old coffee), each laid from a make's named points - where they go laid by the primitives its
+## layout recipe sets ([constant LAYOUT]: [PanelArm], [CableLay], [PaperFeed], [Roots]). In meters: the desk's top at
 ## [constant DESK_Y], its near edge (the chair's) at +z, x across from the chair. What shows something is a make's face the format
 ## hands a picture.
 
@@ -33,15 +34,9 @@ const FAR := -0.55
 const EDGES := [DESK_W * 0.5, FAR, NEAR]
 ## The chair: the seated eye, a little higher than a seated eye.
 const EYE := Vector3(0.0, 1.24, 0.80)
-## The phones: closed, a phone's width, length and thickness (m); the step along a row and between the rows ([constant LAYOUT]'s
-## `phones` the first phone's middle); the step between phones laid open on the desk (its `held` the first's).
+## The phones: closed, a phone's width, length and thickness (m). Their rows are [constant LAYOUT]'s `phones` ([method
+## Layout.row_at]; its `stand` the first phone's middle), and where those laid open lie its `held` ([method Layout.fan_at]).
 const PHONE := Vector3(0.05, 0.022, 0.096)
-const PHONE_STEP := Vector2(0.105, 0.155)
-const ROW := 6
-const HELD_STEP := 0.135
-## How many phones may lie open on the desk at once, side by side, and how far each is turned off the last (degrees).
-const HELD_SLOTS := 3
-const HELD_FAN := 6.0
 ## The lid opens this far (degrees) about its hinge.
 const LID_OPEN := 158.0
 ## The surfaces a thing held in the camera's frame keeps clear of ([method held_clear]): points this far apart (m), well under
@@ -59,52 +54,19 @@ const RADAR_LOOK_LOW := 0.03
 const GAIN_KNOB_R := 0.012
 const GAIN_FACE := 0.044
 const GAIN_SWING := 270.0
-## The satellite's monitor on its arm ([method _satellite]): the panel where its make gives none, the most its two segments reach,
-## the step its clamp's place along the back edge is looked for at, and where it may hold the panel's middle - how far out from
-## the desk's middle, how far back (+z the chair's edge) and how high over the desk's top (m), all on the phones' side.
+## The satellite's monitor on its arm ([method _satellite]): its panel and its glass where its make gives none.
 const SAT_PANEL := Vector3(0.36, 0.235, 0.025)
-const ARM_LEN := 0.30
-const ARM_CLAMP_STEP := 0.02
-## How far below the arm's head its post stops (m), and what each meter of the arm's reach costs where it chooses (a short arm,
-## close behind the panel, before a long one).
-const ARM_DROP := 0.10
-const ARM_REACH_COST := 1.5
-## How far past the panel's outline, and behind its back, the arm keeps wherever it crosses it (m): it holds the panel from
-## behind. How far behind the desk's back edge its elbow may lean (m): no further than that from where the roots hang.
-const ARM_CLEAR := 0.025
-const ARM_BEHIND := 0.08
-## How far the elbow leans sideways off its upward bend, in the order tried ([method _arm_fold]): away from the chair, more and
-## more, then straight up, then toward the chair.
-const ARM_LEANS := [0.35, 0.7, 1.2, 2.0, 0.0, -0.35]
-const ARM_X := [0.66, 0.74, 0.82, 0.90]
-const ARM_Z := [-0.52, -0.47, -0.42]
-const ARM_H := [0.34, 0.38, 0.42, 0.46]
-## The stage's width for its height ([method in_frame]).
-const FRAME_ASPECT := 16.0 / 9.0
-## The printer's paper ([Fanfold]): the ways it may leave the slot (degrees back from straight up, toward the desk's end), tried
-## in turn until one lays its folds on the heap; the links a panel is cut in; how far past the desk's end the heap's near edge
-## is (m); and the step the desk's end is told to the nearest of where the paper is settled (m), so desks alike share it.
-const PAPER_LEANS := [15.0, 22.0, 8.0, 30.0, 45.0]
-const PAPER_LINKS := 10
-const HEAP_GAP := 0.02
-const PAPER_END_STEP := 0.005
-## How near the desk's end the paper may come down over it (m), draping from the rest to the floor: what is over the desk nearer
-## its end than this is the paper that hangs, and the rest of what is over the desk stays high over it.
-const PAPER_DRAPE := 0.03
+const SAT_GLASS := Vector2(0.33, 0.206)
 ## The desk's layout, a recipe of data/layouts/ ([Layout]): where each big thing stands and how far it may stand off its place,
-## desk by desk (`stand`), and where each small thing may be packed and how it turns (`fit`).
+## desk by desk (`stand`), where each small thing may be packed and how it turns (`fit`), and the primitives that lay the rest -
+## the roots ([Roots]), the satellite's arm ([PanelArm]), the patch panel's cables ([CableLay]) and the printer's paper
+## ([PaperFeed]).
 const LAYOUT := "dispatch"
-## Room left round each small thing (m) as it is packed ([constant LAYOUT]'s `fit`, its rows each thing's place and turn).
-const PACK_MARGIN := 0.015
 ## The camera over the chart ([method _chart_spot]): its eye's distance from the sheet's middle (m), how steeply it looks
 ## down at it (degrees from level), and its lens (degrees, vertical).
 const CHART_LOOK_AWAY := 0.39
 const CHART_LOOK_DOWN := 62.0
 const CHART_LOOK_FOV := 26.0
-## A flat thing's room (the chart, taped down): to the desk's edge, and against what stands round it.
-const FLAT_MARGIN := 0.005
-## How far a low thing may lie out over the desk's near edge (m).
-const LOW_OVER := 0.02
 ## The desk's roles ([PropMakes]), each with the salt its own make is drawn with from the desk's number ([method _rig]):
 ## renaming one redraws every desk's.
 ## The small things a desk can do without, taken off by a person ([PropMakes]' `{aside: true}`) as one with no room for it is left
@@ -185,16 +147,6 @@ const HIDE_MOST := 0.04
 ## ...or of a thing only watched, never read, this much.
 const HIDE_MOST_OF := {"mug": 0.3}
 
-## The tablet held to be read low over the desk's near edge (x, height above the desk, z), tipped toward the chair this far
-## from flat.
-const TABLET_HELD := Vector3(0.0, 0.11, 0.36)
-const TABLET_TILT := 50.0
-
-## The heap of printed paper on the floor past the desk's end, under where the paper hangs: how high it is (knee-high) and how
-## thick each of its layers; a panel of the paper, across and along (m).
-const HEAP_H := 0.44
-const HEAP_LAYER := 0.012
-const SHEET := Vector2(0.38, 0.28)
 ## The room: the hollow's floor, ceiling and walls.
 const CEILING := 3.4
 const ROOM := Vector3(3.2, 0.0, 2.6)
@@ -284,8 +236,7 @@ var _blocks := {}                 # a thing -> each of its meshes' boxes as it s
 var _wants := {}                  # the things built only where the script uses them: clock, tablet
 var _tex := {}
 var _mats := {}
-var _sat_panel := SAT_PANEL       # the satellite's make: its panel's size and its glass's, which the arm is reckoned by
-var _sat_glass := Vector2(0.33, 0.206)
+var arm: PanelArm                 # the satellite's arm ([method _satellite]): where it holds the panel, how it bends
 var _paper_baked := {}            # what the paper does as it feeds ([method Fanfold.baked])
 var _paper_at := -1.0             # the length fed its mesh is made for
 
@@ -336,7 +287,7 @@ func build(labels: PackedStringArray, seed: int, tex: Dictionary, wants := {}) -
 
 
 ## The Dispatch desk as a set generator ([constant SetPart.GENERATORS] `dispatch`): [param inputs] `{labels, seed, tex, wants,
-## makes}` built off the tree - the desk and its things ([method build]), the roots round it ([DispatchRoots]) with the patch
+## makes}` built off the tree - the desk and its things ([method build]), the roots round it ([Roots]) with the patch
 ## panel's cables laid again over those lying on the desk, and the tablet's way off it ([method DispatchSet.tablet_drawn]):
 ## `{root, things: [{key, role, rig}], desk, roots, tablet_drawn, tablet_route, tablet_secs, phones, feed_paper, sheet,
 ## wear_print, lit_cards, card_glow, tablet_home, desk_root, lift_home, lift_tall, lift_radius, way_clear, phone_box, held_xf,
@@ -350,7 +301,7 @@ static func generate(inputs: Dictionary, _told: Dictionary) -> Dictionary:
 	s.makes = makes
 	s.desk = makes.get("desk", {})
 	var node := s.build(inputs.get("labels", PackedStringArray()), seed, inputs.get("tex", {}), inputs.get("wants", {}))
-	var r := DispatchRoots.new()
+	var r := DispatchSet.roots()
 	var rn := r.build(seed, s.footprints, s.held_rect(), s.clear, makes.get("roots", {}))
 	s.lay_cables(r.lying, r.hanging)
 	var drawn := tablet_drawn(s)
@@ -363,13 +314,20 @@ static func generate(inputs: Dictionary, _told: Dictionary) -> Dictionary:
 		things.append({"key": String(k), "role": String(k), "rig": s.rigs[k]})
 	return {"root": root, "things": things, "desk": s, "roots": r, "tablet_drawn": drawn, "tablet_route": route,
 		"tablet_secs": tablet_secs(s, drawn, route), "phones": s.phones,
-		"feed_paper": s.feed_paper, "sheet": SHEET, "wear_print": s.wear_print, "lit_cards": [s.dial, s.meter],
+		"feed_paper": s.feed_paper, "sheet": PaperFeed.sheet(paper_rule()), "wear_print": s.wear_print,
+			"lit_cards": [s.dial, s.meter],
 			"card_glow": DIAL_GLOW, "tablet_home": s.tablet_home,
 		"desk_root": s.root, "lift_home": s.mug_home, "lift_tall": s.mug_tall(), "lift_radius": s.mug_radius,
 			"way_clear": s.way_clear,
 		"phone_box": s.phone_box, "held_xf": s.held_xf, "held_clear": s.held_clear, "spots": s.spots, "phone_spot": s.phone_spot,
 		"stands_at": s.stands_at, "work_nodes": {"mug": s.mug, "tablet": s.tablet}, "tablet_held": s.tablet_held_xf,
 		"over_time": [r.grow]}
+
+
+## The hollow's roots round this desk ([Roots]), by [constant LAYOUT]'s `roots` row, to be built ([method Roots.build]).
+static func roots() -> Roots:
+	return Roots.new(Layout.recipe(LAYOUT)["roots"], {"ceiling": CEILING, "hollow": ROOM, "w": DESK_W, "d": DESK_D, "y": DESK_Y,
+		"far": FAR, "near": NEAR})
 
 
 ## Every thing's working parts at show time [param t] ([PropRig.pose]), each fed what [param feeds] holds for it by its key
@@ -442,50 +400,29 @@ func _pack(made: Dictionary) -> void:
 		_body(k, node, true)
 
 
-## How badly small thing [param k] ([param node], its [param shape]) fits standing as [param xf] - 0 where it fits: on the
-## desk, off where a phone laid open lies ([param held]) and out of the chair's reach before the keyboard ([param reach]);
-## its outline and a margin clear of every part of every thing standing ([method Layout.meets]); and hiding no more of a face the
-## camera turns to than it allows ([param sights], [method _sights]) nor hidden more itself. Off the desk outweighs standing
-## in a thing, and that outweighs anything hidden.
+## How badly small thing [param k] ([param node], its [param shape]) fits standing as [param xf] ([method Layout.misfit], by
+## [constant LAYOUT]'s `fit` row's `misfit` terms) - 0 where it fits: on the desk, off where a phone laid open lies ([param held])
+## and out of the chair's reach before the keyboard ([param reach]), a flat thing wholly off the blotter; clear of every part of
+## every thing standing; and hiding no more of a face the camera turns to than it allows ([param sights], [method _sights]) nor
+## hidden more itself.
 func _misfit(k: String, node: Node3D, shape: Dictionary, xf: Transform3D, held: Rect2, reach: Rect2, sights: Array) -> float:
-	var box := Layout.box_at(shape, xf)
 	node.transform = xf
 	at[k] = Vector2(xf.origin.x, xf.origin.z)
 	turn[k] = rad_to_deg(xf.basis.get_euler().y)
-	var row: Dictionary = Layout.recipe(LAYOUT)["fit"]["rows"][k]
-	var flat := bool(row.get("flat", false))
-	var low := bool(row.get("low", false))
-	var margin := FLAT_MARGIN if flat else PACK_MARGIN
-	var foot := Rect2(box.position.x, box.position.z, box.size.x, box.size.z)
-	var bad := 0.0
-	var edge := NEAR + LOW_OVER if low else NEAR - margin
-	if foot.position.x < -DESK_W * 0.5 + 0.03 or foot.end.x > DESK_W * 0.5 - 0.03 or foot.end.y > edge:
-		bad += 10000.0
-	if foot.grow(margin).intersects(held) or not (flat or low) and foot.intersects(reach):
-		bad += 10000.0
-	# a flat thing lies wholly off the blotter (its turn's few millimeters counted)
-	if flat and foot.intersects(BLOTTER.grow(BLOTTER.size.x * 0.5 * absf(sin(deg_to_rad(BLOTTER_TURN))) + FLAT_MARGIN)):
-		bad += 10000.0
-	var part := Layout.part_at(shape, xf)
-	var room := box.grow(margin)
-	var grown := Geometry2D.offset_polygon(part["outline"], margin)
-	var outline: PackedVector2Array = grown[0] if not grown.is_empty() else part["outline"]
-	for o in bodies:
-		if room.intersects(bodies[o]) \
-			and Layout.meets(outline, float(part["lo"]) - margin, float(part["hi"]) + margin, _parts[o]):
-			bad += 1000.0
-	var blocks := Layout.blocks_at(shape, xf)
-	for s in sights:
-		bad += maxf(Layout.hidden(blocks, s) - float(s["most"]), 0.0)
-	if _faces.has(k):
-		var eyes := [EYE, spot_of(k).get("eye", EYE)]
-		for f in _faces[k]:
-			var pts := _face_points(f, box if f == node else null)
-			for eye in eyes:
-				var s := _sight(pts, eye, k)
-				for o in bodies:
-					bad += maxf(Layout.hidden(_blocks[o], s) - float(s["most"]), 0.0)
-	return bad
+	var rule: Dictionary = Layout.recipe(LAYOUT)["fit"]
+	var names := {"half_w": DESK_W * 0.5, "near": NEAR, "held": held, "reach": reach, "blotter": BLOTTER,
+		"blotter_turn": BLOTTER_TURN}
+	var own := func(box: AABB) -> Array:
+		var out: Array = []
+		if _faces.has(k):
+			var eyes := [EYE, spot_of(k).get("eye", EYE)]
+			for f in _faces[k]:
+				var pts := _face_points(f, box if f == node else null)
+				for eye in eyes:
+					out.append(_sight(pts, eye, k))
+		return out
+	return Layout.misfit(rule, rule["rows"][k], shape, xf, names, {"bodies": bodies, "parts": _parts, "blocks": _blocks}, sights,
+		own)
 
 
 ## What the camera turns to, as it must be seen: each face ([member _faces]) of each thing standing, from the chair and from
@@ -567,11 +504,6 @@ func _parts_of(node: Node3D, whole: bool) -> Array:
 	return out
 
 
-## Whether [param q] (the set's space) is over the desk's top, seen from above, or within a centimeter of its edge.
-static func _on_desk(q: Vector3) -> bool:
-	return Layout.on_surface(q, EDGES)
-
-
 ## [param node] stands on the desk as thing [param k]: it, the box its meshes fill, its parts ([method _parts_of]; one part where
 ## [param whole]) and each mesh's box kept ([member things], [member bodies]) - boxed in its own frame and placed where it stands,
 ## as [method _pack] weighs it ([method Layout.shape], [method Layout.blocks_at]), so how it is turned never changes what it
@@ -585,8 +517,8 @@ func _body(k: String, node: Node3D, whole := false) -> void:
 	_blocks[k] = Layout.blocks_at({"boxes": own}, bounds_xf(node))
 
 
-## Where a phone laid open lies (x, z): the whole of the first [constant HELD_SLOTS] laid open as they lie - the base and
-## the lid opened out past its hinge (up to 14 cm past the base), each turned as [method held_xf] lays it - and a
+## Where a phone laid open lies (x, z): the whole of the first of [constant LAYOUT]'s `held` `slots` laid open as they lie - the
+## base and the lid opened out past its hinge (up to 14 cm past the base), each turned as [method held_xf] lays it - and a
 ## centimeter round.
 func held_rect() -> Rect2:
 	var lid := -PHONE.z * 0.5 - PHONE.z * absf(cos(deg_to_rad(180.0 - LID_OPEN)))
@@ -594,7 +526,7 @@ func held_rect() -> Rect2:
 		Vector3(-PHONE.x * 0.5, 0, lid), Vector3(PHONE.x * 0.5, 0, lid)]
 	var first := held_xf(0) * corners[0]
 	var out := Rect2(Vector2(first.x, first.z), Vector2.ZERO)
-	for k in HELD_SLOTS:
+	for k in int(held_rule()["slots"]):
 		var xf := held_xf(k)
 		for c in corners:
 			var w := xf * c
@@ -977,16 +909,15 @@ func _phones() -> void:
 	# one make built, each phone a copy of it with its own materials ([method PropRig.copy])
 	var made := _rig("phone") if n > 0 else null
 	for i in n:
-		var row := i / ROW
-		var col := i % ROW
+		var row := i / int(phones_rule()["per_row"])
+		var col := i % int(phones_rule()["per_row"])
 		var at := _phone_spot(col, row)
 		var tint: Color = colors[r.randi_range(0, colors.size() - 1)]
 		var polish := 1.0 - r.randf_range(0.3, 0.55)
 		var rig := made if i == n - 1 else made.copy()
 		var node := rig.node
 		node.name = "Phone %s" % _labels[i]
-		var home := Transform3D(Basis(Vector3.UP, deg_to_rad(r.randf_range(-6.0, 6.0))),
-			Vector3(at.x + r.randf_range(-0.006, 0.006), DESK_Y, at.y + r.randf_range(-0.006, 0.006)))
+		var home := Layout.row_home(phones_rule(), at, DESK_Y, r)
 		node.transform = home
 		root.add_child(node)
 		rig.say("tape", _labels[i])
@@ -1031,8 +962,17 @@ func _phones() -> void:
 
 ## Where the phone in column [param col], row [param row] lies (x, z): the rows run from the desk's end in toward the middle.
 func _phone_spot(col: int, row: int) -> Vector2:
-	var o := at_of("phones")
-	return Vector2(o.x + flip * float(col) * PHONE_STEP.x, o.y + float(row) * PHONE_STEP.y)
+	return Layout.row_at(phones_rule(), at_of("phones"), flip, col, row)
+
+
+## [constant LAYOUT]'s `phones` row: the phones' rows ([method Layout.row_at], [method Layout.row_home]).
+static func phones_rule() -> Dictionary:
+	return Layout.recipe(LAYOUT)["phones"]
+
+
+## [constant LAYOUT]'s `held` row: where the phones laid open lie ([method Layout.fan_at]).
+static func held_rule() -> Dictionary:
+	return Layout.recipe(LAYOUT)["held"]
 
 
 ## A phone's keypad: the face [DispatchScreens] draws once ([constant DispatchScreens.KEYPAD_SIZE]: Send, End, the twelve
@@ -1233,18 +1173,12 @@ func _printer() -> void:
 	var slot: Vector3 = named if named is Vector3 else Vector3(0, 0.125, -0.06)
 	var xf := bounds_xf(t.node)
 	var out := xf * slot
-	var end := ceilf((DESK_W * 0.5 - absf(out.x)) / PAPER_END_STEP) * PAPER_END_STEP
-	# (where no way lays its folds, the first)
-	_paper_baked = {}
-	for lean in PAPER_LEANS:
-		var baked := Fanfold.baked(paper_scene(t.node, slot, out.y, end, float(lean)))
-		if _paper_baked.is_empty() or bool(baked["laid"]):
-			_paper_baked = baked
-		if bool(baked["laid"]):
-			break
+	var rule := paper_rule()
+	var end := PaperFeed.end_of(rule, DESK_W * 0.5, out.x)
+	_paper_baked = PaperFeed.laid(rule, t.node, slot, out.y, end, DESK_Y)
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([_seed, "heap"])
-	paper_from = snappedf(r.randf() * 2.0 * SHEET.y, 0.001)
+	paper_from = snappedf(r.randf() * 2.0 * PaperFeed.sheet(rule).y, 0.001)
 	paper = MeshInstance3D.new()
 	paper.name = "Paper"
 	var strip := ArrayMesh.new()
@@ -1253,34 +1187,16 @@ func _printer() -> void:
 	paper.position = slot
 	t.node.add_child(paper)
 	feed_paper(0.0)
-	heap = Node3D.new()
-	heap.name = "Heap"
-	var under := xf * (slot + Vector3(0.0, 0.0, -(end + HEAP_GAP + SHEET.y * 0.5)))
-	heap.position = Vector3(under.x, 0.0, under.z)
+	var made := PaperFeed.heap(rule, r, _mats["paper"])
+	heap = made["node"]
+	heap_top = made["top"]
+	heap.position = PaperFeed.heap_at(rule, xf, slot, end)
 	root.add_child(heap)
-	var layers := int(HEAP_H / HEAP_LAYER)
-	for k in layers:
-		var y := float(k) * HEAP_LAYER
-		var m := put(heap, box(Vector3(SHEET.x, HEAP_LAYER, SHEET.y)), _mats["paper"],
-			Vector3(r.randf_range(-0.015, 0.015), y + HEAP_LAYER * 0.5, r.randf_range(-0.012, 0.012)),
-			Vector3(0, 90 + r.randf_range(-4.0, 4.0), 0))
-		m.name = "Layer %d" % k
-	heap_top = put(heap, box(Vector3(SHEET.x, HEAP_LAYER, SHEET.y)), _mats["paper"], Vector3(0, HEAP_H + HEAP_LAYER * 0.5, 0),
-		Vector3(0, 90, 0))
 	_body("printer", t.node)
 	# everywhere the paper goes as it feeds is the printer's too: over the desk a part of it (high over the desk, so a cable
-	# goes under it), what hangs past the desk's end and drapes over it another ([constant PAPER_DRAPE]), and with the heap what
-	# no root grows through ([DispatchRoots])
-	var over := PackedVector3Array()
-	var past := PackedVector3Array()
-	for q in Fanfold.swept(_paper_baked):
-		for x in [-SHEET.x * 0.5, SHEET.x * 0.5]:
-			var w := xf * (slot + Vector3(float(x), q.y, -q.x))
-			if q.x < end - PAPER_DRAPE:
-				over.append(w)
-			else:
-				past.append(w)
-	for pts in [over, past]:
+	# goes under it), what hangs past the desk's end and drapes over it another, and with the heap what no root grows through
+	# ([Roots])
+	for pts in PaperFeed.swept(rule, _paper_baked, xf, slot, end):
 		if (pts as PackedVector3Array).size() >= 3:
 			var part := Layout.part_of(pts)
 			(_parts["printer"] as Array).append(part)
@@ -1288,6 +1204,11 @@ func _printer() -> void:
 			bodies["printer"] = (bodies["printer"] as AABB).merge(part["box"])
 			clear.append(part["box"])
 	clear.append(bounds(heap))
+
+
+## [constant LAYOUT]'s `paper` row: the printer's paper and its heap ([PaperFeed]).
+static func paper_rule() -> Dictionary:
+	return Layout.recipe(LAYOUT)["paper"]
 
 
 ## The paper with [param fed] meters of it printed since the desk was built ([Fanfold]): its strip made again where that has
@@ -1306,7 +1227,7 @@ func feed_paper(fed: float) -> float:
 		return at
 	_paper_at = at
 	var strip := paper.mesh as ArrayMesh
-	var front: Array = Fanfold.arrays(Fanfold.profile(_paper_baked, at), SHEET.x, 1.0 / paper_length())
+	var front: Array = Fanfold.arrays(Fanfold.profile(_paper_baked, at), PaperFeed.sheet(paper_rule()).x, 1.0 / paper_length())
 	strip.clear_surfaces()
 	strip.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, front)
 	strip.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, Fanfold.turned(front))
@@ -1317,71 +1238,11 @@ func feed_paper(fed: float) -> float:
 
 ## How much of the paper its picture shows ([constant PrinterPart.PAPER_SIZE]), from the slot back (m).
 static func paper_length() -> float:
-	return float(PrinterPart.PAPER_SIZE.y) / (PrinterPart.PAPER_LINE * float(PrinterPart.PAPER_FOLD)) * SHEET.y
+	return float(PrinterPart.PAPER_SIZE.y) / (PrinterPart.PAPER_LINE * float(PrinterPart.PAPER_FOLD)) \
+		* PaperFeed.sheet(paper_rule()).y
 
 
-## The printer's paper's scene ([method Fanfold.bake]) in its own plane (x out behind the slot, toward the desk's end; y up from
-## it): make [param node] with its `slot` at [param slot] (its own space), standing with the slot [param high] over the floor and
-## [param end] short of the desk's end (m), the paper leaving it [param lean] degrees back from straight up - what of the make it
-## lies on, the desk, the heap past the desk's end and the floor.
-static func paper_scene(node: Node3D, slot: Vector3, high: float, end: float, lean: float) -> Dictionary:
-	var solids := []
-	_side_outlines(node, Transform3D.IDENTITY, slot, solids)
-	var floor_y := snappedf(-high, 0.001)
-	var desk_y := snappedf(DESK_Y - high, 0.001)
-	solids.append(PackedVector2Array([Vector2(-2.0, floor_y), Vector2(end, floor_y), Vector2(end, desk_y),
-		Vector2(-2.0, desk_y)]))
-	var top := snappedf(HEAP_H + HEAP_LAYER - high, 0.001)
-	var exit := Vector2(sin(deg_to_rad(lean)), cos(deg_to_rad(lean))).snappedf(0.0001)
-	return {"exit": exit, "solids": solids, "heap": Vector2(end + HEAP_GAP, top), "floor": floor_y, "panel": SHEET.y,
-		"links": PAPER_LINKS}
-
-
-## What of [param n]'s meshes the paper lies on, in the paper's own plane ([Fanfold]: x out behind [param slot], y up from it):
-## each mesh the strip passes over, its outline from the side, placed by [param xf] in the printer's own space.
-static func _side_outlines(n: Node3D, xf: Transform3D, slot: Vector3, out: Array) -> void:
-	var mi := n as MeshInstance3D
-	if mi != null and mi.mesh != null and not mi.mesh.has_meta(Layout.THIN) and not Layout.lies_flat(mi):
-		var side := PackedVector2Array()
-		var lo := INF
-		var hi := -INF
-		for q in xf * mi.mesh.get_faces():
-			lo = minf(lo, q.x)
-			hi = maxf(hi, q.x)
-			side.append(Vector2(slot.z - q.z, q.y - slot.y))
-		if side.size() >= 3 and lo < SHEET.x * 0.5 - 0.01 and hi > -SHEET.x * 0.5 + 0.01:
-			var hull := _thinned(Geometry2D.convex_hull(side))
-			if hull.size() >= 3:
-				out.append(hull)
-	for c in n.get_children():
-		var c3 := c as Node3D
-		if c3 != null:
-			_side_outlines(c3, xf * c3.transform, slot, out)
-
-
-## Outline [param hull] with the points that turn it less than 2 mm left out, each told to the millimeter.
-static func _thinned(hull: PackedVector2Array) -> PackedVector2Array:
-	var pts := PackedVector2Array()
-	for q in hull:
-		var s := q.snappedf(0.001)
-		if pts.is_empty() or not s.is_equal_approx(pts[pts.size() - 1]):
-			pts.append(s)
-	if pts.size() > 1 and pts[0].is_equal_approx(pts[pts.size() - 1]):
-		pts.remove_at(pts.size() - 1)
-	var cut := true
-	while cut and pts.size() > 3:
-		cut = false
-		for i in pts.size():
-			var a := pts[(i - 1 + pts.size()) % pts.size()]
-			var c := pts[(i + 1) % pts.size()]
-			if absf((c - a).cross(pts[i] - a)) < 0.002 * maxf((c - a).length(), 1.0e-6):
-				pts.remove_at(i)
-				cut = true
-				break
-	return pts
-
-
-# --- the small screens ------------------------------------------------------------------------------------------------
+# --- the small screens# --- the small screens -----------------------------------------------------------------------------------
 
 ## The three screens along the desk's back, each a make ([PropMakes] `feed`, `tv` on its `tv_stand`, `satellite`) whose `screen`
 ## the format hands its picture, its glow on the desk fed (`glow`): the security monitor, the little television up on its stand so
@@ -1403,53 +1264,20 @@ func _monitors() -> void:
 	_satellite()
 
 
-## The satellite's flat monitor on an arm, low over the printer and the security monitor at the phones' end of the desk: its
-## clamp on the desk's back edge where it is free nearest behind the panel, a short post, two segments bent up at the elbow
-## and a head holding the panel, turned to the chair. Of the places it may hold it ([constant ARM_X], [constant ARM_Z],
-## [constant ARM_H]) it takes the one where most of its glass is seen - from the chair and from its own close-up - hiding
-## none of the faces round it, clamp, arm and panel clear of everything standing and the arm short ([method _arm_misfit]).
+## The satellite's flat monitor on an arm, low over the printer and the security monitor at the phones' end of the desk, held
+## where [constant LAYOUT]'s `arm` row places it ([PanelArm], [member arm]) and turned to the chair.
 func _satellite() -> void:
 	var panel := _rig("satellite")
 	var pb: AABB = panel.built.get("size", AABB())
-	if pb.has_volume():
-		_sat_panel = pb.size
-	if panel.face("screen") != null:
-		_sat_glass = panel.face_size("screen")
-	var side := -flip
+	var panel_size := pb.size if pb.has_volume() else SAT_PANEL
+	var glass := panel.face_size("screen") if panel.face("screen") != null else SAT_GLASS
+	arm = PanelArm.new(Layout.recipe(LAYOUT)["arm"], {"w": DESK_W, "far": FAR, "y": DESK_Y}, panel_size, glass,
+		{"bodies": bodies, "parts": _parts, "blocks": _blocks}, EYE)
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([_seed, "satellite arm"])
-	var sights := _sights()
-	var free: Array = []
-	var cx := 0.12
-	while cx < DESK_W * 0.5 - 0.04:
-		var at_edge := Vector2(side * cx, FAR + 0.04)
-		if not _clamp_in(at_edge):
-			free.append(at_edge)
-		cx += ARM_CLAMP_STEP
-	var best := INF
-	var best_xf := Transform3D()
-	var best_clamp := Vector2(side * 0.3, FAR + 0.04)
-	var jitter_turn := float(Layout.recipe(LAYOUT)["stand"]["jitter_turn"])
-	for x in ARM_X:
-		for z in ARM_Z:
-			for h in ARM_H:
-				var c := Vector3(side * float(x), DESK_Y + float(h), float(z))
-				var b := Basis.looking_at(c - EYE, Vector3.UP).rotated(Vector3.UP,
-					deg_to_rad(r.randf_range(-jitter_turn, jitter_turn)))
-				var xf := Transform3D(b, c)
-				var head := xf * Vector3(0, 0, -_sat_panel.z * 0.5 - 0.05)
-				var clamp := best_clamp
-				var near := INF
-				for f in free:
-					var dd := (f as Vector2).distance_to(Vector2(head.x, head.z))
-					if dd < near:
-						near = dd
-						clamp = f
-				var bad := _arm_misfit(xf, clamp, sights, best) + r.randf() * 0.01
-				if bad < best:
-					best = bad
-					best_xf = xf
-					best_clamp = clamp
+	var held := arm.place(-flip, r, float(Layout.recipe(LAYOUT)["stand"]["jitter_turn"]), _sights(), _glass_eye, spot_of("home"))
+	var best_xf: Transform3D = held["xf"]
+	var best_clamp: Vector2 = held["clamp"]
 	at["satellite"] = best_clamp
 	var s := Node3D.new()
 	s.name = "Satellite"
@@ -1458,13 +1286,13 @@ func _satellite() -> void:
 	panel.node.transform = best_xf * Transform3D(Basis.IDENTITY, -(panel.built.get("size", AABB()) as AABB).get_center())
 	s.add_child(panel.node)
 	rigs["satellite"] = panel
-	_arm(s, _arm_fold(best_xf, best_clamp), best_clamp, best_xf)
+	_arm(s, arm.fold(best_xf, best_clamp), best_clamp, best_xf)
 	screens["satellite"] = {"mesh": panel.face("screen"), "rig": panel, "node": panel.node}
 	_body("satellite", s)
 	_faces["satellite"] = _read("satellite")
 
 
-## The arm under [param parent], its [param joints] ([method _arm_joints]) from its clamp at [param clamp] to the panel standing
+## The arm under [param parent], its [param joints] ([method PanelArm.fold]) from its clamp at [param clamp] to the panel standing
 ## as [param xf]: the clamp gripping the desk's back edge (a block on its top, a jaw under it, a plate down its back), the
 ## post, a beam to the elbow with a gas spring under it, a lighter beam on to the head, and the head's knuckle and link into
 ## the plate behind the panel.
@@ -1489,158 +1317,7 @@ func _arm(parent: Node3D, joints: Array, clamp: Vector2, xf: Transform3D) -> voi
 	put(parent, cyl(0.022, 0.022, 0.045, 16), black, elbow)
 	_rod(parent, elbow, head, black, Vector2(0.028, 0.022))
 	put(parent, cyl(0.016, 0.016, 0.04, 12), black, head)
-	_rod(parent, head, xf * Vector3(0, 0, -_sat_panel.z * 0.5 - 0.01), metal, Vector2(0.018, 0.018))
-
-
-## Where the arm bends to hold a panel standing as [param xf] from its clamp at [param clamp]: the post's top (a little below
-## the head), the elbow and the head behind the panel - or [] where it does not reach. Its segments are long enough that the
-## elbow always bends: up over the line between them, as a monitor arm's does, leaning [param lean] to the side (away from the
-## chair where it is more than nought, toward it where less).
-func _arm_joints(xf: Transform3D, clamp: Vector2, lean: float = ARM_LEANS[0]) -> Array:
-	var head := xf * Vector3(0, 0, -_sat_panel.z * 0.5 - 0.05)
-	var top := Vector3(clamp.x, head.y - ARM_DROP, clamp.y)
-	var span := head - top
-	var d := span.length()
-	if d > ARM_LEN * 2.0 or d < 0.05:
-		return []
-	var len := maxf(ARM_LEN * 0.4, d * 0.62)
-	var dir := span / d
-	var up := (Vector3.UP - dir * dir.y).normalized()
-	var across := Vector3(span.z, 0.0, -span.x).normalized()
-	if across.z > 0.0:
-		across = -across
-	var bend := (up * 0.8 + across * lean).normalized()
-	bend = (bend - dir * bend.dot(dir)).normalized()
-	var elbow := (top + head) * 0.5 + bend * sqrt(maxf(len * len - d * d * 0.25, 0.0))
-	return [top, elbow, head]
-
-
-## The arm's [param joints] meeting anything standing or off the desk's top (where the roots hang): how many points along it
-## do, a point every few centimeters.
-func _arm_in(joints: Array) -> int:
-	var n := 0
-	for i in 2:
-		var a: Vector3 = joints[i]
-		var b: Vector3 = joints[i + 1]
-		for k in 9:
-			var p := a.lerp(b, float(k) / 8.0)
-			if p.z < FAR - ARM_BEHIND or absf(p.x) > DESK_W * 0.5:
-				n += 1
-				continue
-			var sq := PackedVector2Array([Vector2(p.x - 0.02, p.z - 0.02), Vector2(p.x + 0.02, p.z - 0.02),
-				Vector2(p.x + 0.02, p.z + 0.02),
-				Vector2(p.x - 0.02, p.z + 0.02)])
-			for o in bodies:
-				if (bodies[o] as AABB).grow(0.02).has_point(p) and Layout.meets(sq, p.y - 0.02, p.y + 0.02, _parts[o]):
-					n += 1
-	return n
-
-
-## How many points along the arm's [param joints] are within the outline of the panel standing as [param xf] (and [constant
-## ARM_CLEAR] round it) but not behind its back by that much: in it, or across its glass. None, and the arm holds it from behind.
-func _arm_through(joints: Array, xf: Transform3D) -> int:
-	if joints.is_empty():
-		return 0
-	var to_panel := xf.affine_inverse()
-	var half := _sat_panel * 0.5
-	var n := 0
-	for i in 2:
-		for k in 17:
-			var p: Vector3 = to_panel * (joints[i] as Vector3).lerp(joints[i + 1] as Vector3, float(k) / 16.0)
-			if absf(p.x) < half.x + ARM_CLEAR and absf(p.y) < half.y + ARM_CLEAR and p.z > -half.z - ARM_CLEAR:
-				n += 1
-	return n
-
-
-## Whether a clamp at [param clamp] (and its post) meets anything standing.
-func _clamp_in(clamp: Vector2) -> bool:
-	var sq := PackedVector2Array([clamp + Vector2(-0.03 - PACK_MARGIN, -0.04), clamp + Vector2(0.03 + PACK_MARGIN, -0.04),
-		clamp + Vector2(0.03 + PACK_MARGIN, 0.035 + PACK_MARGIN), clamp + Vector2(-0.03 - PACK_MARGIN, 0.035 + PACK_MARGIN)])
-	for o in bodies:
-		if Layout.meets(sq, DESK_Y, DESK_Y + 0.5, _parts[o]):
-			return true
-	return false
-
-
-## The arm's joints for a panel standing as [param xf]: the elbow leaning each way of [constant ARM_LEANS] in turn, the first
-## clear of what stands there and of the panel itself ([method _arm_in], [method _arm_through]) - with none, the one that meets
-## least; [] where it does not reach.
-func _arm_fold(xf: Transform3D, clamp: Vector2) -> Array:
-	var best: Array = []
-	var least := 1 << 30
-	for lean in ARM_LEANS:
-		var joints := _arm_joints(xf, clamp, float(lean))
-		if joints.is_empty():
-			return joints
-		var meets := _arm_in(joints) + _arm_through(joints, xf)
-		if meets == 0:
-			return joints
-		if meets < least:
-			least = meets
-			best = joints
-	return best
-
-
-## How badly the satellite's panel stands as [param xf] on its arm from [param clamp]: out of the arm's reach, or panel or
-## arm in something standing, outweigh the share of its glass hidden - from the chair and from its close-up - or out of the
-## chair's picture ([method in_frame]), what it hides of each face in [param sights] past what that face allows, and how
-## far the arm reaches ([constant ARM_REACH_COST]). Past [param beat] it stops counting.
-func _arm_misfit(xf: Transform3D, clamp: Vector2, sights: Array, beat := INF) -> float:
-	var joints := _arm_fold(xf, clamp)
-	if joints.is_empty():
-		return 10000.0
-	var bad := 0.0
-	var panel := Layout.block(AABB(-_sat_panel * 0.5, _sat_panel), xf)
-	var corners := PackedVector3Array()
-	var flat := PackedVector2Array()
-	for i in 8:
-		var w: Vector3 = xf * (panel["box"] as AABB).get_endpoint(i)
-		corners.append(w)
-		flat.append(Vector2(w.x, w.z))
-	var lo := INF
-	var hi := -INF
-	for w in corners:
-		lo = minf(lo, w.y)
-		hi = maxf(hi, w.y)
-	var grown := Geometry2D.offset_polygon(Geometry2D.convex_hull(flat), PACK_MARGIN)
-	var room := (panel["world"] as AABB).grow(PACK_MARGIN)
-	for o in bodies:
-		if room.intersects(bodies[o]) and Layout.meets(grown[0], lo - PACK_MARGIN, hi + PACK_MARGIN, _parts[o]):
-			bad += 1000.0
-	bad += 1000.0 * (_arm_in(joints) + _arm_through(joints, xf))
-	# a short arm, low behind the panel
-	bad += ((joints[2] as Vector3) - (joints[0] as Vector3)).length() * ARM_REACH_COST
-	if bad >= beat:
-		return bad
-	var pts := PackedVector3Array()
-	for i in 5:
-		for j in 3:
-			pts.append(xf * Vector3((0.2 * i - 0.4) * _sat_glass.x, (0.35 * j - 0.35) * _sat_glass.y, _sat_panel.z * 0.5 + 0.001))
-	for eye in [EYE, _glass_eye(xf * Vector3(0, 0, _sat_panel.z * 0.5), xf.basis.z)]:
-		var mine := _sight(pts, eye, "satellite")
-		for o in bodies:
-			bad += Layout.hidden(_blocks[o], mine)
-	bad += 1.0 - in_frame(pts, spot_of("home"))
-	for sg in sights:
-		bad += maxf(Layout.hidden([panel], sg) - float(sg["most"]), 0.0)
-	return bad
-
-
-## The share of [param points] inside the picture a camera at [param spot] ([method spot_of]) takes, its lens [constant
-## FRAME_ASPECT] wide for its height.
-static func in_frame(points: PackedVector3Array, spot: Dictionary) -> float:
-	var eye: Vector3 = spot["eye"]
-	var f := ((spot["aim"] as Vector3) - eye).normalized()
-	var right := f.cross(Vector3.UP).normalized()
-	var up := right.cross(f)
-	var t := tan(deg_to_rad(float(spot["fov"]) * 0.5))
-	var n := 0
-	for p in points:
-		var v := p - eye
-		var z := v.dot(f)
-		if z > 0.0 and absf(v.dot(up)) <= t * z and absf(v.dot(right)) <= t * FRAME_ASPECT * z:
-			n += 1
-	return float(n) / maxf(float(points.size()), 1.0)
+	_rod(parent, head, xf * Vector3(0, 0, -arm.panel.z * 0.5 - 0.01), metal, Vector2(0.018, 0.018))
 
 
 ## A beam from [param a] to [param b] under [param parent], [param size] across and high: one of the arm's segments.
@@ -1692,14 +1369,10 @@ func _things_back() -> void:
 	_body("patch", panel)
 
 
-## The patch panel's cables ([method lay_cables]): each a soft cord ([Rope]) from one of its sockets, laid first as a hand would
-## lay it - round everything standing on the desk ([method _desk_grid]), along its back where it can, beside the cables laid
-## before it - wandering a little where it has room ([method _roomy]), then let fall and settled: draped over the roots lying in
-## its way and those beside the desk ([param lying], [param hanging]: [member DispatchRoots.lying], [member
-## DispatchRoots.hanging]) and over the cables laid before it where it crosses them, resting on the desk, never through what
-## stands there. It runs to a thing that takes a cable ([constant CABLED]), plugged into the part it stands on, on the side that
-## faces the panel ([method ports_of]); the sockets go to the things in order from the left. The rest are laid round the panel to
-## the desk's far edge and fall over it, down out of sight. Laid again whenever the roots are known.
+## The patch panel's cables, laid by [constant LAYOUT]'s `cables` row ([CableLay]): each from one of its sockets round
+## everything standing on the desk, draped over the roots lying in its way and those beside the desk ([param lying], [param
+## hanging]: [member Roots.lying], [member Roots.hanging]), to a thing of the row's `into` or over the desk's far
+## edge. Laid again whenever the roots are known.
 func lay_cables(lying: Array = [], hanging: Array = []) -> void:
 	for n in _cable_nodes:
 		if is_instance_valid(n):
@@ -1708,516 +1381,22 @@ func lay_cables(lying: Array = [], hanging: Array = []) -> void:
 	cable_paths = []
 	if not things.has("patch"):
 		return
-	var pp: Vector3 = _desk_pos(at_of("patch"))
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([_seed, "patch"])
-	var ports: Array = []             # each thing's ports, the likeliest first
-	for k in CABLED:
-		var some := ports_of(k, Vector2(pp.x, pp.z), r)
-		if not some.is_empty():
-			ports.append(some)
-	ports.sort_custom(func(a: Array, b: Array) -> bool: return ((a[0] as Dictionary)["at"] as Vector3).x < ((b[0] as Dictionary)["at"] as Vector3).x)
-	var grid := _desk_grid()
-	var low := DESK_Y + CABLE_R
-	var solids := _cable_solids()
-	var caps := _cable_capsules(lying + hanging)
-	var roots_caps := caps.duplicate()
-	_over_roots_dear(grid, caps)
-	var panel_front: float = pp.z + 0.025
-	# each socket's plug, which the other cables keep clear of
-	var stubs: Array = []
-	for k in CABLES:
-		var s0 := pp + Vector3(-0.19 + float(k) * 0.034, 0.03, 0.026)
-		stubs.append([s0, s0 + Vector3(0.0, 0.0, CABLE_PLUG), CABLE_R + CABLE_GAP])
-	for k in CABLES:
-		var a := pp + Vector3(-0.19 + float(k) * 0.034, 0.03, 0.026)
-		var from := Vector2(a.x, panel_front + CABLE_PLUG + CABLE_ROOM)
-		var pts: Array = [a, a + Vector3(0.0, 0.0, CABLE_PLUG)]
-		var laid := false
-		var plug_out := Vector3.ZERO      # the way the cable comes out of the port it is plugged into
-		for port in (ports[k] if k < ports.size() else []):
-			var at: Vector3 = (port as Dictionary)["at"]
-			var out: Vector3 = (port as Dictionary)["out"]
-			var near := Vector3(at.x, low, at.z) + out * 0.03
-			if _in_capsules(at + out * CABLE_PLUG, caps, CABLE_R) or _in_capsules(near, caps, CABLE_R):
-				continue                    # (a root pressed against that side)
-			var way := _lay(grid, from, Vector2(near.x, near.z),
-				maxf(maxf(near.z, from.y), float(port.get("front", near.z)) + CABLE_ROOM) + CABLE_AHEAD, true)
-			if way.is_empty():
-				continue
-			for q in way:
-				pts.append(Vector3((q as Vector2).x, low, (q as Vector2).y))
-			# into its port level, as a plug goes in: straight out of it, then down to the desk
-			pts.append(at + out * CABLE_PLUG)
-			pts.append(at)
-			plug_out = out
-			laid = true
-			break
-		if not laid:
-			# round the panel to the desk's far edge beside it and over the edge, down out of sight: on its own side where the way
-			# along the edge there crosses no root, else on the other, else where it was going
-			var side := signf(a.x - pp.x + 0.001)
-			var off := 0.24 + 0.012 * float(maxi(k - ports.size(), 0)) + r.randf_range(0.0, 0.03)
-			var edge_x := pp.x + side * off
-			var found := false
-			for way_side in [side, -side]:
-				for step in 12:
-					var x: float = pp.x + way_side * (off + 0.025 * float(step))
-					if absf(x) > DESK_W * 0.5 - 0.05:
-						break
-					if not _edge_crosses_root(pp.x + way_side * 0.22, x, roots_caps):
-						edge_x = x
-						found = true
-						break
-				if found:
-					break
-			var way := _lay(grid, from, Vector2(edge_x, FAR + 0.012))
-			for q in way:
-				pts.append(Vector3((q as Vector2).x, low, (q as Vector2).y))
-			var x := (way[way.size() - 1] as Vector2).x if not way.is_empty() else edge_x
-			pts.append(Vector3(x, low + 0.003, FAR - 0.004))
-			pts.append(Vector3(x, DESK_Y - 0.02, FAR - 0.014))
-			pts.append(Vector3(x + r.randf_range(-0.03, 0.03), DESK_Y - 0.34, FAR - 0.03))
-		# a rope laid along that way, as long as it and a little over it, let fall and settled on what is under it ([Rope]) (along
-		# the way as laid - a curve drawn through its corners can overshoot into a loop the rope would keep - each corner on the
-		# desk's top turned on an arc of the rope's least bend and set out from what it turns round so the arc clears it ([method
-		# _stood_off]), the rest - over an edge, up to a plug - rounded off; no longer than its way, or what lies flat on the desk
-		# takes the extra in ripples)
-		var way := _floored(PackedVector3Array(_stood_off(pts, low, 2)), low)
-		var rope := Rope.resampled(Rope.rounded(Rope.filleted(way, _bend(), 2, CABLE_FILLET_STEP, _flat_corners(way, low)),
-			CABLE_ROUND,
-			2, 2), CABLE_LINK)
-		var laid_rope := rope
-		rope = _roomy(Rope.meandered(rope, CABLE_MEANDER.x, CABLE_MEANDER.y, r.randf_range(0.0, TAU), CABLE_PLUG + CABLE_LINK
-			* 2.0),
-			laid_rope, grid)
-		# (never wandered off the desk: what was laid on its top stays on it, back from its edges - a point laid nearer an edge
-		# than that never pulled back from it, which would hook the cable where it goes over)
-		for i in rope.size():
-			var was := laid_rope[i]
-			if was.y <= low + 0.01 and _on_desk(was):
-				rope[i].z = clampf(rope[i].z, minf(was.z, FAR + CABLE_EDGE_KEEP), maxf(was.z, NEAR - CABLE_EDGE_KEEP))
-				rope[i].x = clampf(rope[i].x, minf(was.x, -DESK_W * 0.5 + CABLE_EDGE_KEEP),
-					maxf(was.x, DESK_W * 0.5 - CABLE_EDGE_KEEP))
-		for i in range(1, rope.size() - 1):
-			rope[i].y += CABLE_DROP
-		rope = Rope.lifted_over(rope, caps, CABLE_R)
-		# the first link straight out of its socket, the last straight out of its port: held so, the bend begins past them
-		rope[1] = rope[0] + Vector3(0.0, 0.0, 1.0) * rope[0].distance_to(rope[1])
-		if laid:
-			var n := rope.size()
-			rope[n - 2] = rope[n - 1] + plug_out * rope[n - 1].distance_to(rope[n - 2])
-		# held at its socket, and at its port where it is plugged in, straight for a link out of each as a plug holds it; one
-		# fallen over the edge held where it crosses it and where it hangs down out of sight, so its weight never pulls the rest
-		# taut
-		var pins := [0, 1, rope.size() - 2, rope.size() - 1] if laid else [0, 1, rope.size() - 1]
-		if not laid:
-			# and where it goes over the edge, so what hangs never drags what lies on the desk
-			for i in range(2, rope.size() - 1):
-				if rope[i].z < FAR:
-					pins.append(i)
-					break
-		var settled := Rope.settle(rope, pins, CABLE_R, CABLE_STIFF, solids, caps + stubs.slice(0, k) + stubs.slice(k + 1), 0.0,
-			0.0,
-			CABLE_GAP)
-		# what the next cables lie on: this one, where it crosses their way
-		for i in settled.size() - 1:
-			caps.append([settled[i], settled[i + 1], CABLE_R + CABLE_GAP])
-		var path := curve(Array(settled), 3)
-		cable_paths.append(path)
+	var into: Array = []
+	for k in cables_rule()["into"]:
+		var rig: PropRig = rigs.get(k)
+		into.append([k, rig.node.transform.basis.z if rig != null else Vector3.BACK])
+	var lay := CableLay.new(cables_rule(), {"w": DESK_W, "far": FAR, "near": NEAR, "y": DESK_Y}, _parts, clear)
+	cable_paths = lay.lay(_desk_pos(at_of("patch")), r, into, lying + hanging, EYE)
+	for k in cable_paths.size():
 		var mat: Material = _mats["cable_blue"] if k % 2 == 0 else _mats["cable_yellow"]
-		_cable_nodes.append(put(root, tube(path, CABLE_R, 6), mat, Vector3.ZERO))
+		_cable_nodes.append(put(root, tube(cable_paths[k], float(cables_rule()["radius"]), 6), mat, Vector3.ZERO))
 
 
-## Whether the way along the desk's far edge from [param x0] to [param x1] passes a root of [param roots] ([constant
-## CABLE_EDGE_CLEAR]), or the cable falling over the edge at [param x1] would.
-static func _edge_crosses_root(x0: float, x1: float, roots: Array) -> bool:
-	var n := maxi(1, ceili(absf(x1 - x0) / 0.01))
-	for i in n + 1:
-		var x := lerpf(x0, x1, float(i) / float(n))
-		if _in_capsules(Vector3(x, DESK_Y + 0.01, FAR + 0.02), roots, CABLE_EDGE_CLEAR if i == n else 0.01):
-			return true
-	return false
-
-
-## Whether [param p] is within [param radius] of a capsule of [param caps] (each `[from, to, radius]`).
-static func _in_capsules(p: Vector3, caps: Array, radius: float) -> bool:
-	for c in caps:
-		var a: Vector3 = c[0]
-		var b: Vector3 = c[1]
-		var ab := b - a
-		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-9), 0.0, 1.0)
-		if p.distance_to(a + ab * t) < float(c[2]) + radius:
-			return true
-	return false
-
-
-## What a cable lies on and keeps out of ([Rope]): the desk's top, every part on it by its own outline from its foot to its top,
-## and what fills the air beside it (the printer's paper and its heap).
-func _cable_solids() -> Array:
-	# (the desk as a deep block: a cable pulled hard into its top always comes out on top, never through)
-	var out: Array = [AABB(Vector3(-DESK_W * 0.5, DESK_Y - 0.5, FAR), Vector3(DESK_W, 0.5, NEAR - FAR))]
-	for k in _parts:
-		for part in _parts[k]:
-			var pd: Dictionary = part
-			# (what stands on the desk reaches down into it, so a cable caught under its foot leaves by its side, never between
-			# them)
-			var lo := float(pd["lo"])
-			if lo <= DESK_Y + 0.003:
-				lo = DESK_Y - 0.5
-			if (pd["outline"] as PackedVector2Array).size() >= 3:
-				out.append({"outline": pd["outline"], "lo": lo, "hi": pd["hi"]})
-			else:
-				out.append(pd["box"])
-	out.append_array(clear)
-	return out
-
-
-## [param pts] (a cable's way as [method lay_cables] lays it, [param low] its height on the desk) with each corner it turns on the
-## desk set out from what it turns round, as far as the corner's arc ([method Rope.filleted], the rope's least bend) then
-## passes clear of it - a rounding cut into a thing is pushed back out against the thing's own corner as the rope settles, and
-## kinks there - and only where the way it then takes is clear too; its first and last [param keep] points as they are.
-func _stood_off(pts: Array, low: float, keep: int) -> Array:
-	var near: Array = []                  # [bounds, outline] of each part standing at the cable's height, grown by its reach
-	for k in _parts:
-		for part in _parts[k]:
-			var pd: Dictionary = part
-			if float(pd["lo"]) > low + CABLE_R or (pd["outline"] as PackedVector2Array).size() < 3:
-				continue
-			for g in Geometry2D.offset_polygon(pd["outline"], CABLE_R + CABLE_GAP + CABLE_CORNER_SPARE):
-				var poly: PackedVector2Array = g
-				var bb := Rect2(poly[0], Vector2.ZERO)
-				for q in poly:
-					bb = bb.expand(q)
-				near.append([bb, poly])
-	var out := pts.duplicate()
-	for i in range(keep, out.size() - keep):
-		var a: Vector3 = out[i - 1]
-		var b: Vector3 = out[i]
-		var c: Vector3 = out[i + 1]
-		if not _on_top(a, b, c, low) or _rounding_clear(a, b, c, near):
-			continue
-		var bis := Vector2(a.x - b.x, a.z - b.z).normalized() + Vector2(c.x - b.x, c.z - b.z).normalized()
-		if bis.length() < 1e-4:
-			continue
-		var away := -bis.normalized()
-		for step in range(1, CABLE_CORNER_STEPS + 1):
-			var b2 := b + Vector3(away.x, 0.0, away.y) * (CABLE_CORNER_STEP * float(step))
-			if _rounding_clear(a, b2, c, near) and _run_clear(a, b2, near) and _run_clear(b2, c, near):
-				out[i] = b2
-				break
-	return out
-
-
-## Whether the corner [param a] [param b] [param c] of a cable's way lies flat on the desk's top, at [param low].
-static func _on_top(a: Vector3, b: Vector3, c: Vector3, low: float) -> bool:
-	return absf(a.y - low) <= 0.001 and absf(b.y - low) <= 0.001 and absf(c.y - low) <= 0.001
-
-
-## Which corners of [param way] (a cable's, [param low] its height on the desk) lie flat on the desk's top ([method _on_top]): one
-## byte a point, for [method Rope.filleted].
-static func _flat_corners(way: PackedVector3Array, low: float) -> PackedByteArray:
-	var out := PackedByteArray()
-	out.resize(way.size())
-	for i in range(1, way.size() - 1):
-		out[i] = int(_on_top(way[i - 1], way[i], way[i + 1], low))
-	return out
-
-
-## Whether the corner [param a] [param b] [param c] of a cable's way, turned as [method lay_cables] turns it, keeps out of every
-## grown outline of [param near] ([method _stood_off]).
-static func _rounding_clear(a: Vector3, b: Vector3, c: Vector3, near: Array) -> bool:
-	var r := Rope.filleted(PackedVector3Array([a, b, c]), _bend(), 1, CABLE_FILLET_STEP)
-	for i in range(1, r.size() - 2):
-		if not _run_clear(r[i], r[i + 1], near):
-			return false
-	return true
-
-
-## The least radius a cable bends round ([method Rope.least_bend]): what each corner of its way is turned on.
-static func _bend() -> float:
-	return Rope.least_bend(CABLE_R, CABLE_STIFF)
-
-
-## Whether the straight run from [param a] to [param b] keeps on the desk's top and out of every grown outline of [param near]
-## ([method _stood_off]), looked at every few millimeters.
-static func _run_clear(a: Vector3, b: Vector3, near: Array) -> bool:
-	var n := maxi(1, ceili(a.distance_to(b) / 0.004))
-	for s in n + 1:
-		var q := a.lerp(b, float(s) / float(n))
-		var at := Vector2(q.x, q.z)
-		if at.y < FAR + CABLE_EDGE_KEEP or at.y > NEAR - CABLE_EDGE_KEEP or absf(at.x) > DESK_W * 0.5 - CABLE_EDGE_KEEP:
-			return false
-		for one in near:
-			if (one[0] as Rect2).has_point(at) and Geometry2D.is_point_in_polygon(at, one[1]):
-				return false
-	return true
-
-
-## The roots of [param paths] ([member DispatchRoots.lying], [member DispatchRoots.hanging]) down at the desk - on its top, or
-## just past its far edge where a cable falls over it - as capsules a cable lies over ([Rope]): each `[from, to, radius]`.
-func _cable_capsules(paths: Array) -> Array:
-	var near := AABB(Vector3(-DESK_W * 0.5 - 0.05, DESK_Y - 0.4, FAR - 0.12), Vector3(DESK_W + 0.1, 0.55, NEAR - FAR + 0.12))
-	var out: Array = []
-	for path in paths:
-		var pts: PackedVector3Array = (path as Dictionary)["points"]
-		var rad: PackedFloat32Array = (path as Dictionary)["radii"]
-		for j in pts.size() - 1:
-			if near.has_point(pts[j]) or near.has_point(pts[j + 1]):
-				out.append([pts[j], pts[j + 1], maxf(rad[j], rad[j + 1]) + CABLE_GAP])
-	return out
-
-
-## The desk's top as a grid a cable is laid over ([constant CABLE_CELL] a cell): every cell under something standing on the desk
-## (a part whose foot is on it, a little round it) closed, and each cell dearer the nearer the desk's front it is, so a cable
-## keeps to the back where it can.
-func _desk_grid() -> AStarGrid2D:
-	var g := AStarGrid2D.new()
-	var cols := ceili(DESK_W / CABLE_CELL)
-	var rows := ceili((NEAR - FAR) / CABLE_CELL)
-	g.region = Rect2i(0, 0, cols, rows)
-	g.cell_size = Vector2.ONE
-	g.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
-	g.default_compute_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	g.default_estimate_heuristic = AStarGrid2D.HEURISTIC_OCTILE
-	g.update()
-	for row in rows:
-		var w := 1.0 + CABLE_FRONT * float(row) / float(rows)
-		for col in cols:
-			g.set_point_weight_scale(Vector2i(col, row), w)
-			# (never along the very back edge or an end, where a nudge would tip a cable over it)
-			var c := _at_cell(Vector2i(col, row))
-			if c.y < FAR + CABLE_EDGE_ROOM or absf(c.x) > DESK_W * 0.5 - CABLE_EDGE_ROOM:
-				g.set_point_solid(Vector2i(col, row), true)
-	for k in _parts:
-		for part in _parts[k]:
-			var pd: Dictionary = part
-			if float(pd["lo"]) > DESK_Y + 0.05 or (pd["outline"] as PackedVector2Array).size() < 3:
-				continue
-			for poly in Geometry2D.offset_polygon(pd["outline"], CABLE_ROOM):
-				var outline: PackedVector2Array = poly
-				var bb := Rect2(outline[0], Vector2.ZERO)
-				for q in outline:
-					bb = bb.expand(q)
-				var c0 := _cell(bb.position)
-				var c1 := _cell(bb.end)
-				for row in range(maxi(c0.y, 0), mini(c1.y, rows - 1) + 1):
-					for col in range(maxi(c0.x, 0), mini(c1.x, cols - 1) + 1):
-						if Geometry2D.is_point_in_polygon(_at_cell(Vector2i(col, row)), outline):
-							g.set_point_solid(Vector2i(col, row), true)
-	return g
-
-
-## The cells of [param grid] under a root of [param caps] ([method _cable_capsules]) made dearer the higher it stands off the desk
-## there, so a cable is laid over a root where it is lowest and round where it stands up, as a hand would lay it - never under one
-## (one well over the desk it passes beneath).
-func _over_roots_dear(grid: AStarGrid2D, caps: Array) -> void:
-	var dear := {}
-	for c in caps:
-		var a: Vector3 = c[0]
-		var b: Vector3 = c[1]
-		var rad := float(c[2])
-		var n := maxi(1, ceili(a.distance_to(b) / CABLE_CELL))
-		for i in n + 1:
-			var q := a.lerp(b, float(i) / float(n))
-			if q.y - rad > DESK_Y + 0.08:
-				continue
-			var top := q.y + rad - DESK_Y
-			var w := 1.0 + pow(maxf(top, 0.0) / 0.02, 2.0)
-			var reach := rad + CABLE_ROOM
-			var c0 := _cell(Vector2(q.x - reach, q.z - reach))
-			var c1 := _cell(Vector2(q.x + reach, q.z + reach))
-			for row in range(maxi(c0.y, 0), mini(c1.y, grid.region.size.y - 1) + 1):
-				for col in range(maxi(c0.x, 0), mini(c1.x, grid.region.size.x - 1) + 1):
-					var cell := Vector2i(col, row)
-					if _at_cell(cell).distance_to(Vector2(q.x, q.z)) <= reach:
-						dear[cell] = maxf(float(dear.get(cell, 1.0)), w)
-	for cell in dear:
-		grid.set_point_weight_scale(cell, grid.get_point_weight_scale(cell) * float(dear[cell]))
-
-
-## A cable laid over [param grid] from [param from] to [param to] (on the desk, x and z): the way round what stands there, its
-## corners cut where nothing is in the way, ending at [param to] - and the cells it lies on made dearer, so the next lies beside
-## it. [] where there is no way, or where the way comes further forward than [param ahead] (z): a cable is never laid round the
-## front of what stands before it; or, [param exact], where [param to] itself is closed (a side of a thing that faces into
-## another).
-func _lay(grid: AStarGrid2D, from: Vector2, to: Vector2, ahead := INF, exact := false) -> Array:
-	if exact and (not grid.region.has_point(_cell(to)) or grid.is_point_solid(_cell(to))):
-		return []
-	var c0 := _free_near(grid, _cell(from))
-	var c1 := _free_near(grid, _cell(to))
-	if c0.x < 0 or c1.x < 0:
-		return []
-	var cells := grid.get_id_path(c0, c1)
-	if cells.is_empty() or cells.any(func(c: Vector2i) -> bool: return _at_cell(c).y > ahead):
-		return []
-	for c in cells:
-		grid.set_point_weight_scale(c, grid.get_point_weight_scale(c) + CABLE_BESIDE)
-	# its corners cut: from each point, on to the furthest it can see straight
-	var out: Array = [_at_cell(cells[0])]
-	var i := 0
-	while i < cells.size() - 1:
-		var j := cells.size() - 1
-		while j > i + 1 and not _clear(grid, cells[i], cells[j]):
-			j -= 1
-		out.append(_at_cell(cells[j]))
-		i = j
-	out[out.size() - 1] = to
-	return out
-
-
-## [param wandered] (a cable's way [param laid] wandered, [method Rope.meandered]) kept as laid wherever its wander would take it
-## where [param grid] ([method _desk_grid]) has no room - beside a thing, or by the desk's edges - and faded back to its wander
-## over [constant CABLE_MEANDER_FADE] links either side: what it lies along it lies straight beside, never pressed into it, so
-## the rope settles with no length to spare there to fold into a knot.
-static func _roomy(wandered: PackedVector3Array, laid: PackedVector3Array, grid: AStarGrid2D) -> PackedVector3Array:
-	var n := wandered.size()
-	var blocked := PackedByteArray()
-	blocked.resize(n)
-	for i in n:
-		var c := _cell(Vector2(wandered[i].x, wandered[i].z))
-		blocked[i] = int(grid.region.has_point(c) and grid.is_point_solid(c))
-	var out := wandered.duplicate()
-	for i in n:
-		var room := 1.0
-		for j in range(maxi(i - CABLE_MEANDER_FADE, 0), mini(i + CABLE_MEANDER_FADE, n - 1) + 1):
-			if blocked[j] != 0:
-				room = minf(room, float(absi(j - i)) / float(CABLE_MEANDER_FADE + 1))
-		out[i] = laid[i] + (wandered[i] - laid[i]) * smoothstep(0.0, 1.0, room)
-	return out
-
-
-## Whether the cells between [param a] and [param b] (in a straight line) are all open on [param grid].
-static func _clear(grid: AStarGrid2D, a: Vector2i, b: Vector2i) -> bool:
-	var n := maxi(absi(b.x - a.x), absi(b.y - a.y))
-	for s in range(1, n):
-		var c := Vector2i(roundi(lerpf(a.x, b.x, float(s) / float(n))), roundi(lerpf(a.y, b.y, float(s) / float(n))))
-		if grid.is_point_solid(c):
-			return false
-	return true
-
-
-## The open cell of [param grid] nearest [param c] (within 6 cells), or (-1, -1).
-static func _free_near(grid: AStarGrid2D, c: Vector2i) -> Vector2i:
-	var region := grid.region
-	for ring in 7:
-		for dy in range(-ring, ring + 1):
-			for dx in range(-ring, ring + 1):
-				if maxi(absi(dx), absi(dy)) != ring:
-					continue
-				var q := c + Vector2i(dx, dy)
-				if region.has_point(q) and not grid.is_point_solid(q):
-					return q
-	return Vector2i(-1, -1)
-
-
-## The cell of [method _desk_grid] a place on the desk (x, z) falls in, and the middle of a cell.
-static func _cell(p: Vector2) -> Vector2i:
-	return Vector2i(floori((p.x + DESK_W * 0.5) / CABLE_CELL), floori((p.y - FAR) / CABLE_CELL))
-
-
-static func _at_cell(c: Vector2i) -> Vector2:
-	return Vector2((float(c.x) + 0.5) * CABLE_CELL - DESK_W * 0.5, (float(c.y) + 0.5) * CABLE_CELL + FAR)
-
-
-## Where a cable may plug into thing [param k] ([constant CABLED]), the likeliest first ([] where the desk has none): each `{at,
-## out}` - on the part it stands on (of its parts on the desk, one whose foot is lowest and which reaches nearest the panel at
-## [param panel]: the case of a terminal, the base of a lamp), on stretches of that part's outline facing other ways: its own back
-## first (the way its make faces turned about), then its sides, never its front nor a side the chair sees ([constant PORT_FRONT])
-## - a cable goes round to the back of what it plugs into, as one does; of two alike, the one facing the panel and a long one
-## first. A little way along it ([param r]), half its height up (at most 3 cm) and just inside it; `out` the way that stretch
-## faces, along the desk; `front` how far toward the chair that part comes (z), which a cable may go round it as far as.
-func ports_of(k: String, panel: Vector2, r: RandomNumberGenerator) -> Array:
-	var parts: Array = (_parts.get(k, []) as Array).filter(func(p: Dictionary) -> bool: return float(p["lo"]) >= DESK_Y - 0.02)
-	if parts.is_empty():
-		return []
-	var lowest := INF
-	for part in parts:
-		lowest = minf(lowest, float((part as Dictionary)["lo"]))
-	var best: Dictionary = {}
-	var nearest := INF
-	for part in parts:
-		var pd: Dictionary = part
-		if float(pd["lo"]) > lowest + 0.02 or float(pd["hi"]) - float(pd["lo"]) < 0.006 \
-			or (pd["outline"] as PackedVector2Array).size() < 3:
-			continue
-		var b: AABB = pd["box"]
-		var d := Vector2(clampf(panel.x, b.position.x, b.end.x), clampf(panel.y, b.position.z, b.end.z)).distance_to(panel)
-		if d < nearest:
-			nearest = d
-			best = pd
-	if best.is_empty():
-		return []
-	var hull: PackedVector2Array = best["outline"]
-	var mid := Vector2.ZERO
-	for q in hull:
-		mid += q
-	mid /= float(hull.size())
-	var toward := (panel - mid).normalized() if panel.distance_to(mid) > 1e-4 else Vector2(0.0, -1.0)
-	var rig: PropRig = rigs.get(k)
-	var faces := rig.node.transform.basis.z if rig != null else Vector3.BACK
-	var front := Vector2(faces.x, faces.z).normalized() if Vector2(faces.x, faces.z).length() > 1e-4 else Vector2(0.0, 1.0)
-	var seen := (Vector2(EYE.x, EYE.z) - mid).normalized()
-	var edges: Array = []             # [score, p0, p1, out]
-	for i in hull.size():
-		var p0: Vector2 = hull[i]
-		var p1: Vector2 = hull[(i + 1) % hull.size()]
-		var along := p1 - p0
-		if along.length() < 0.001:
-			continue
-		var out := Vector2(along.y, -along.x).normalized()
-		if out.dot((p0 + p1) * 0.5 - mid) < 0.0:
-			out = -out
-		if out.dot(front) > PORT_FRONT or out.dot(seen) > PORT_FRONT:
-			continue
-		edges.append([-out.dot(front) + 0.25 * out.dot(toward) + 0.2 * minf(along.length() / 0.1, 1.0), p0, p1, out])
-	edges.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
-	var lo := float(best["lo"])
-	var y := lo + clampf((float(best["hi"]) - lo) * 0.5, 0.004, 0.03)
-	var out_ports: Array = []
-	var tried: Array = []             # the ways the sides chosen face: each next one faces another way
-	for e in edges:
-		if out_ports.size() >= PORT_TRIES:
-			break
-		var facing: Vector2 = e[3]
-		if tried.any(func(f: Vector2) -> bool: return f.angle_to(facing) < PORT_APART and f.angle_to(facing) > -PORT_APART):
-			continue
-		tried.append(facing)
-		var at: Vector2 = (e[1] as Vector2).lerp(e[2], r.randf_range(0.3, 0.7)) - facing * 0.004
-		out_ports.append({"at": Vector3(at.x, y, at.y), "out": Vector3(facing.x, 0.0, facing.y),
-			"front": (best["box"] as AABB).end.z})
-	return out_ports
-
-
-## A smooth path through [param pts] (a Catmull-Rom curve, [param per] points between each two), from the first to the last.
-static func curve(pts: Array, per := 6) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	if pts.size() < 2:
-		for p in pts:
-			out.append(p)
-		return out
-	for i in pts.size() - 1:
-		var p0: Vector3 = pts[maxi(i - 1, 0)]
-		var p1: Vector3 = pts[i]
-		var p2: Vector3 = pts[i + 1]
-		var p3: Vector3 = pts[mini(i + 2, pts.size() - 1)]
-		for j in per:
-			var t := float(j) / float(per)
-			var t2 := t * t
-			var t3 := t2 * t
-			out.append(0.5
-				* ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3)
-				* t3))
-	out.append(pts[pts.size() - 1])
-	return out
-
-
-## [param path] kept off the desk's top: nowhere on the desk lower than [param low] (a curve may dip between its points).
-static func _floored(path: PackedVector3Array, low: float) -> PackedVector3Array:
-	for i in path.size():
-		if path[i].z >= FAR and path[i].y < low:
-			path[i].y = low
-	return path
+## [constant LAYOUT]'s `cables` row: the patch panel's sockets, the things they run to (`into`), how thick a cable is (`radius`).
+static func cables_rule() -> Dictionary:
+	return Layout.recipe(LAYOUT)["cables"]
 
 
 ## The small things, each a make ([PropMakes]) built at the origin and then packed ([method _pack]): the handbook, the mug
@@ -2374,11 +1553,13 @@ func _chair() -> void:
 
 # --- the tablet held --------------------------------------------------------------------------------------------------
 
-## The tablet held to be read: low over the desk's near edge ([constant TABLET_HELD]), its screen tipped toward the chair
-## ([constant TABLET_TILT]).
+## The tablet held to be read: low over the desk's near edge, its screen tipped toward the chair ([method tablet_rule]'s `held`,
+## `tilt`).
 func tablet_held_xf() -> Transform3D:
-	return Transform3D(Basis(Vector3.RIGHT, deg_to_rad(TABLET_TILT)),
-		Vector3(TABLET_HELD.x, DESK_Y + TABLET_HELD.y, TABLET_HELD.z))
+	var rule := tablet_rule()
+	var at := Vector3(rule["held"][0], rule["held"][1], rule["held"][2])
+	return Transform3D(Basis(Vector3.RIGHT, deg_to_rad(float(rule["tilt"]))), Vector3(at.x, DESK_Y + at.y, at.z))
+
 
 
 # --- what is held in the camera's frame -------------------------------------------------------------------------------
@@ -2510,57 +1691,6 @@ func mug_tall() -> float:
 	return (rig.built["size"] as AABB).size.y if rig != null and rig.built.get("size") is AABB else 0.1
 
 
-## The patch panel's cables ([method lay_cables]): how many, how thick (radius, m), and the things on the desk they run to the
-## back of; each a rope ([Rope]) of links this long (m), this stiff, let fall from this far over the way it is laid (m).
-const CABLES := 12
-const CABLE_R := 0.0024
-const CABLE_LINK := 0.015
-const CABLE_STIFF := 0.9
-const CABLE_DROP := 0.012
-## How far a cable comes straight out of a socket or a port before it bends (m): a plug's length, held as it is; and how far it
-## keeps from a thing, a root or another cable (m: the curve drawn through its links cuts a bend by about a millimeter).
-const CABLE_PLUG := 0.012
-const CABLE_GAP := 0.002
-## How far apart the points of the arc a cable's way turns each corner on the desk's top on are laid before it is cut into links
-## (m): each turned on the rope's own least bend ([method Rope.filleted]), so it lies in curves, not runs and corners; and how far
-## each of its other corners (over an edge, up to a plug) is rounded off along either side (m: at most; a quarter of a side where
-## that is less).
-const CABLE_FILLET_STEP := 0.005
-const CABLE_ROUND := 0.025
-## How far a corner of a cable's way may be set out from what it turns round so its rounding clears it ([method _stood_off]): in
-## steps this long (m), at most this many; and how far clear of the thing its rounding keeps beyond where the rope keeps (m).
-const CABLE_CORNER_STEP := 0.003
-const CABLE_CORNER_STEPS := 8
-const CABLE_CORNER_SPARE := 0.001
-## How far a cable laid along the desk wanders to either side of its way, and how long a wander is (m): it lies in curves; and
-## over how many links its wander fades out round a place it has no room to wander into ([method _roomy]).
-const CABLE_MEANDER := Vector2(0.012, 0.28)
-const CABLE_MEANDER_FADE := 4
-## How far back from the desk's edges a cable laid on it is kept as it wanders (m), and how far from a root a cable falling over
-## its far edge falls (m).
-const CABLE_EDGE_KEEP := 0.008
-## How far in from the desk's back edge and its ends a cable is laid along them (m).
-const CABLE_EDGE_ROOM := 0.02
-const CABLE_EDGE_CLEAR := 0.06
-## A cable laid over the desk ([method _desk_grid]): the grid's cell (m), how much dearer the desk's front edge is than its back,
-## and how much dearer a cell is once a cable lies on it.
-const CABLE_CELL := 0.01
-## How far from what stands on the desk a cable keeps (m).
-const CABLE_ROOM := 0.0065
-const CABLE_FRONT := 2.0
-const CABLE_BESIDE := 1.5
-## How far forward of where it comes at its port, or of the front of what it plugs into, a cable may be laid (m): no further, or
-## it would go round the front of something else; and how many of a thing's sides a cable tries, its back first.
-const CABLE_AHEAD := 0.06
-const PORT_TRIES := 3
-## How nearly a side may face the way its thing faces and still take a cable (the cosine): its front and the corners beside it
-## never.
-const PORT_FRONT := 0.5
-## How far apart the ways the sides a cable tries face (radians): a round foot offers three ways, not three of one.
-const PORT_APART := 0.7
-const CABLED := ["terminal", "radar", "receiver", "printer", "feed", "satellite", "tv", "lamp"]
-
-
 ## The whole desk from the chair (the `home` spot): the same on every desk, so it can be asked before one is built.
 static func home_spot() -> Dictionary:
 	return {"aim": Vector3(0.0, DESK_Y + 0.17, -0.16), "eye": EYE, "fov": 54.0}
@@ -2582,7 +1712,7 @@ func spot_of(k: String) -> Dictionary:
 		"keyboard":
 			return {"aim": Vector3(0.0, y + 0.03, at_of("keyboard").y), "eye": EYE + Vector3(0, -0.05, -0.15), "fov": 36.0}
 		"phones":
-			var ph := (_phone_spot(0, 0) + _phone_spot(ROW - 1, 1)) * 0.5
+			var ph := (_phone_spot(0, 0) + _phone_spot(int(phones_rule()["per_row"]) - 1, 1)) * 0.5
 			return {"aim": Vector3(ph.x + 0.0, y + 0.01, 0.0), "eye": EYE + Vector3(-0.30 * flip, -0.02, -0.12), "fov": 38.0}
 		"radar":
 			# a little under its glass, wherever its make has it: the scope and the knobs under it, the gain's scale whole
@@ -2679,80 +1809,76 @@ func phone_home(i: int) -> Transform3D:
 
 
 ## Where a phone laid open on the desk lies, the [param k]th laid down: on the phones' side, in toward the middle one after
-## another, its keypad toward the chair and its screen beyond - turned to face the chair, each a few degrees off the last
-## ([constant HELD_FAN]) so they lie as a hand drops them.
+## another, its keypad toward the chair and its screen beyond - turned to face the chair, each a few degrees off the last so they
+## lie as a hand drops them ([method Layout.fan_at], [constant LAYOUT]'s `held`).
 func held_xf(k: int) -> Transform3D:
-	var h := at_of("held")
-	var spot := h + Vector2(flip * float(k) * HELD_STEP, 0.0)
-	var toward := atan2(EYE.x - spot.x, EYE.z - spot.y)
-	return Transform3D(Basis(Vector3.UP, toward + deg_to_rad((float(k) - 1.0) * HELD_FAN * flip)),
-		Vector3(spot.x, DESK_Y, spot.y))
+	return Layout.fan_at(held_rule(), at_of("held"), flip, k, Vector2(EYE.x, EYE.z), DESK_Y)
 
 
 # --- the tablet's ways and a phone held before the eye ---------------------------------------------------------------
 
-## How high over the desk's top the tablet is carried between its place and the hand (m): at the least, and at the most (above
-## the hand only where no way round clears what stands under it, [method tablet_route]).
-const TABLET_OVER := Vector2(0.05, 0.45)
-## ...and, where the straight way is not clear, how far it is drawn out toward the chair past the hand before it is brought
-## across (m, [method CarryWays.vias]).
-const TABLET_DRAW := 0.25
-## The tablet lying tucked under a thing's edge is slid out along the desk before it is lifted ([method tablet_drawn]): tried this
-## far a step, at most this far, then this much further, so it rises clear of the edge by more than a touch (m); the slide takes
-## at least this long (s).
-const TABLET_SLIDE_STEP := 0.005
-const TABLET_SLIDE_MOST := 0.12
-const TABLET_SLIDE_MORE := 0.01
-const TABLET_SLIDE := 0.35
-## How far the tablet keeps clear of what stands under and beside its way as it is carried (m, [method tablet_route]).
-const CARRY_GAP := 0.025
+## [constant LAYOUT]'s `tablet` row: where the tablet is held and the numbers of its ways ([CarryWays]) - `held` (x, height
+## above the desk, z) and `tilt`, how high it is carried (`over`: least, most), how far it is drawn toward the chair past the
+## hand, its slide out from under a lip (`slide_step`, `slide_most`, `slide_more`, `slide` its least time) and the `gap` it keeps.
+static func tablet_rule() -> Dictionary:
+	return Layout.recipe(LAYOUT)["tablet"]
+
+
+## The tablet row's number [param k].
+static func _tablet(k: String) -> float:
+	return float(tablet_rule()[k])
+
+
+## The tablet row's pair [param k] as a vector.
+static func _tablet_pair(k: String) -> Vector2:
+	return Vector2(tablet_rule()[k][0], tablet_rule()[k][1])
 
 
 ## How the tablet is carried from where it is slid out to on [param set]'s desk ([param drawn]; [method tablet_drawn] where none
-## is given) to the hand: what its way bends by, as high as it is carried ([method CarryWays.carry]'s `by`). It keeps [constant
-## CARRY_GAP] over what stands under it, by each thing's own outline, so it is never lifted over what it only passes beside
+## is given) to the hand: what its way bends by, as high as it is carried ([method CarryWays.carry]'s `by`). It keeps the row's
+## `gap` over what stands under it, by each thing's own outline, so it is never lifted over what it only passes beside
 ## ([method DispatchSet.slab_clear]): the straightest of [method CarryWays.vias] that clears no higher than the hand holds it, as
-## low as it does; else the lowest that clears, by any of them; at [constant TABLET_OVER]'s most and straight where nothing does.
+## low as it does; else the lowest that clears, by any of them; at the row's `over` at most and straight where nothing does.
 static func tablet_route(set: DispatchSet, drawn: Variant = null) -> Vector3:
 	if set.tablet == null:
 		return Vector3.ZERO
 	var home: Transform3D = drawn if drawn is Transform3D else tablet_drawn(set)
 	var held := set.tablet_held_xf()
-	return CarryWays.route(home, held, CarryWays.vias(home.origin, held.origin, TABLET_DRAW), TABLET_OVER,
+	return CarryWays.route(home, held, CarryWays.vias(home.origin, held.origin, _tablet("draw")), _tablet_pair("over"),
 		func(via: Vector3, over: float) -> bool:
 			return set.slab_clear(set.tablet_box, home, tablet_way(home, held, Vector3(via.x, home.origin.y + over, via.z)),
-				CARRY_GAP, ["tablet"]))
+				_tablet("gap"), ["tablet"]))
 
 
 ## Where the tablet on [param set]'s desk is slid out to along it before it is lifted: where it lies, unless something reaches
-## over it there (a lip it lies tucked under) - then the least way out along the desk ([constant TABLET_SLIDE_STEP] at a time, at
-## most [constant TABLET_SLIDE_MOST]) from which it rises to the hand's height clear of everything, sliding clear of what stands
-## beside it, and [constant TABLET_SLIDE_MORE] further where that is clear too: toward the hand first, then toward the chair, then
+## over it there (a lip it lies tucked under) - then the least way out along the desk (`slide_step` at a time, at
+## most `slide_most`) from which it rises to the hand's height clear of everything, sliding clear of what stands
+## beside it, and `slide_more` further where that is clear too: toward the hand first, then toward the chair, then
 ## either way across. Where it lies when none is clear.
 static func tablet_drawn(set: DispatchSet) -> Transform3D:
 	var home := set.tablet_home
 	if set.tablet == null:
 		return home
 	return CarryWays.drawn(home, set.tablet_held_xf(), func(at: Transform3D) -> bool: return _rises_clear(set, at),
-		func(from: Transform3D, out: Transform3D) -> bool: return _slides_clear(set, from, out), TABLET_SLIDE_STEP,
-		TABLET_SLIDE_MOST, TABLET_SLIDE_MORE)
+		func(from: Transform3D, out: Transform3D) -> bool: return _slides_clear(set, from, out), _tablet("slide_step"),
+		_tablet("slide_most"), _tablet("slide_more"))
 
 
 ## Whether the tablet lying at [param at] on [param set]'s desk rises straight up to the hand's height clear of everything, what
 ## reaches over it counted ([method DispatchSet.slab_clear]).
 static func _rises_clear(set: DispatchSet, at: Transform3D) -> bool:
-	return set.slab_clear(set.tablet_box, at, CarryWays.rise(at, set.tablet_held_xf().origin.y - at.origin.y), CARRY_GAP,
+	return set.slab_clear(set.tablet_box, at, CarryWays.rise(at, set.tablet_held_xf().origin.y - at.origin.y), _tablet("gap"),
 		["tablet"], false)
 
 
 ## Whether the tablet slid along [param set]'s desk from [param home] to [param out] keeps clear of what stands beside it (what it
 ## lies tucked under is over it, none of its way).
 static func _slides_clear(set: DispatchSet, home: Transform3D, out: Transform3D) -> bool:
-	return set.slab_clear(set.tablet_box, home, CarryWays.slide(home, out), CARRY_GAP, ["tablet"])
+	return set.slab_clear(set.tablet_box, home, CarryWays.slide(home, out), _tablet("gap"), ["tablet"])
 
 
 ## How long the tablet's way on [param set]'s desk takes (s): `(slide, carry)` - its slide out to [param drawn] (none where it is
-## not slid; at least [constant TABLET_SLIDE]), and the least its carry by [param route] takes at the show audit's pace ([method
+## not slid; at least the row's `slide`), and the least its carry by [param route] takes at the show audit's pace ([method
 ## ShowAudit.least_secs]).
 static func tablet_secs(set: DispatchSet, drawn: Transform3D, route: Vector3) -> Vector2:
 	if set.tablet == null:
@@ -2762,7 +1888,7 @@ static func tablet_secs(set: DispatchSet, drawn: Transform3D, route: Vector3) ->
 	var mid := set.tablet_box.get_center()
 	var slide := 0.0
 	if not drawn.origin.is_equal_approx(home.origin):
-		slide = maxf(TABLET_SLIDE, ShowAudit.least_secs(CarryWays.rate(func(u: float) -> Vector3: return home.interpolate_with(drawn, Hands.smooth(u)) * mid), 1.0))
+		slide = maxf(_tablet("slide"), ShowAudit.least_secs(CarryWays.rate(func(u: float) -> Vector3: return home.interpolate_with(drawn, Hands.smooth(u)) * mid), 1.0))
 	var carry := ShowAudit.least_secs(CarryWays.rate(func(u: float) -> Vector3: return CarryWays.carry(drawn, held, u, route) * mid), 1.0)
 	return Vector2(slide, carry)
 
@@ -2779,7 +1905,8 @@ static func tablet_way(home: Transform3D, held: Transform3D, route: Vector3) -> 
 static func tablet_clear(set: DispatchSet, drawn: Transform3D, route: Vector3) -> bool:
 	var home := set.tablet_home
 	var slid := drawn.origin.is_equal_approx(home.origin) or (_slides_clear(set, home, drawn) and _rises_clear(set, drawn))
-	return slid and set.slab_clear(set.tablet_box, drawn, tablet_way(drawn, set.tablet_held_xf(), route), CARRY_GAP, ["tablet"])
+	return slid \
+		and set.slab_clear(set.tablet_box, drawn, tablet_way(drawn, set.tablet_held_xf(), route), _tablet("gap"), ["tablet"])
 
 
 ## A phone held at [param local] in the camera's frame, the camera at [param cam_xf], over [param set]'s desk, as the phones' part

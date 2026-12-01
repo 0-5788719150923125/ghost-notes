@@ -9,6 +9,11 @@ extends "res://tests/unit_case.gd"
 ##   out only what stands (control: the same draws with no keep-out land in it).
 ## - A pack ([method Layout.pack]) sets each thing clear of its class's keep-out boxes and of every thing set before it, flat
 ##   things before tall ones, the same from the same generators (control: packed with no keep-out, something lies in it).
+## - Rows ([method Layout.row_at], [method Layout.row_home]) run across mirrored, each thing set down within its jitter and turn
+##   (controls: unmirrored it lies elsewhere; a wider jitter lands past it); a fan's square thing faces its point ([method
+##   Layout.fan_at]; control: the one before it does not).
+## - A misfit ([method Layout.misfit]) is nought clear of everything and an `off` over the surface's end or in a stretch kept
+##   clear (control: with no stretch kept clear, the same place fits).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=layout_unit`)
 
@@ -19,6 +24,8 @@ func _init() -> void:
 	_terms()
 	_scatter()
 	_pack()
+	_rows()
+	_misfit()
 	print("layout_unit: %s (%d failures)" % ["ALL OK" if _fails == 0 else "FAILED", _fails])
 	quit(1 if _fails > 0 else 0)
 
@@ -128,3 +135,53 @@ func _pack() -> void:
 			if g.has("at") and Layout.overlap(g["bare"], flat_zone):
 				in_zone += 1
 	_ok(in_zone > 0, "control: packed with no keep-out, something lies in the stretch")
+
+
+func _rows() -> void:
+	var rule := {"step": [0.1, 0.2], "turn": 5.0, "jitter": 0.01}
+	var at := Layout.row_at(rule, Vector2(1.0, 0.0), -1.0, 2, 1)
+	_ok(at.is_equal_approx(Vector2(0.8, 0.2)), "a row runs across mirrored, the rows a step apart (%s)" % str(at))
+	_ok(not Layout.row_at(rule, Vector2(1.0, 0.0), 1.0, 2, 1).is_equal_approx(at), "control: not mirrored, it lies elsewhere")
+	var near := func(jitter: float) -> bool:
+		var r := RandomNumberGenerator.new()
+		r.seed = 7
+		var wide := rule.duplicate()
+		wide["jitter"] = jitter
+		for i in 40:
+			var xf := Layout.row_home(wide, Vector2.ZERO, 0.5, r)
+			if absf(xf.origin.x) > 0.01 or absf(xf.origin.z) > 0.01 or absf(xf.basis.get_euler().y) > deg_to_rad(5.0) + 1e-5 \
+				or not is_equal_approx(xf.origin.y, 0.5):
+				return false
+		return true
+	_ok(near.call(0.01), "each set down within its jitter and turn, on the surface")
+	_ok(not near.call(0.05), "control: a wider jitter lands past it")
+	var fan := {"step": 0.1, "fan": 6.0, "square": 1.0}
+	var toward := Vector2(0.0, 2.0)
+	var faces := func(k: int) -> bool:
+		var xf := Layout.fan_at(fan, Vector2(0.5, 0.0), 1.0, k, toward, 0.0)
+		var to := (toward - Vector2(xf.origin.x, xf.origin.z)).normalized()
+		return Vector2(xf.basis.z.x, xf.basis.z.z).normalized().is_equal_approx(to)
+	_ok(faces.call(1), "the square one of a fan faces the point")
+	_ok(not faces.call(0), "control: the one before it is turned off it")
+
+
+func _misfit() -> void:
+	var mi := MeshInstance3D.new()
+	var b := BoxMesh.new()
+	b.size = Vector3(0.1, 0.1, 0.1)
+	mi.mesh = b
+	var shape := Layout.shape(mi)
+	var rule := {"misfit": {"edges": {"left": -1.0, "right": 1.0, "near": 0.5}, "low_over": 0.02, "margin": 0.01,
+		"flat_margin": 0.005, "off": 10000.0, "in_thing": 1000.0, "away": [{"rect": "held", "grow": true}], "flat_off": []}}
+	var ctx := {"held": Rect2(0.3, -0.1, 0.2, 0.2)}
+	var none := {"bodies": {}, "parts": {}, "blocks": {}}
+	var own := func(_box: AABB) -> Array: return []
+	var at := func(x: float) -> Transform3D: return Transform3D(Basis.IDENTITY, Vector3(x, 0.0, 0.0))
+	_ok(Layout.misfit(rule, {}, shape, at.call(0.0), ctx, none, [], own) == 0.0, "a thing clear of everything fits")
+	_ok(Layout.misfit(rule, {}, shape, at.call(0.98), ctx, none, [], own) >= 10000.0, "one over the surface's end does not")
+	_ok(Layout.misfit(rule, {}, shape, at.call(0.4), ctx, none, [], own) >= 10000.0, "one in a stretch kept clear does not")
+	var open := rule.duplicate(true)
+	(open["misfit"] as Dictionary)["away"] = []
+	_ok(Layout.misfit(open, {}, shape, at.call(0.4), ctx, none, [], own) == 0.0,
+		"control: with no stretch kept clear, the same place fits")
+	mi.free()

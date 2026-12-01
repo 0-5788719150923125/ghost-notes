@@ -5,16 +5,17 @@ class_name Soundscape
 ## night. The set dresser writes it as the table's `sound`, beside its `light` ([method describe], [method sanitize]); the reading
 ## mixes it under the voice, live and in the exported take alike ([ReadingPanel], the Environment dial).
 ##
-## Everything is synthesized from noise and a few sines - no recordings (the method is Farnell's, "Designing Sound", 2010):
+## Everything is synthesized from noise and a few sines - no recordings (the method is Farnell's, "Designing Sound", 2010), each
+## part a recipe of data/sounds/environment.json played by [SynthPlace]:
 ##   - Wind is noise through band-pass filters whose center and level follow the wind's speed - a rush that brightens and swells
 ##     in a gust
 ##     - with what it blows through on top: leaves hiss a moment after a gust reaches them, rigging sings (an Aeolian tone rises
 ##       in
 ##     proportion to the speed), eaves moan, canvas flaps.
 ##   - Nothing out of doors pulses. A noise chopped by a sine reads as a machine (a fan): cloth flaps as events (each its own
-##     thump, strength and pitch, the waits between them uneven, [method _wind_block]); the slosh after a slap on a hull is a
-##     plain wash under its slap, the gurgle being the bubbles' ([method _water_block]); an eaves' moan is broad, a cicada chorus
-##     shallow. Only an insect keeps a pulse, far too fast to hear as one.
+##     thump, strength and pitch, the waits between them uneven, [method SynthPlace._flaps]); the slosh after a slap on a hull is
+##     a plain wash under its slap, the gurgle being the bubbles' ([method SynthPlace._slaps]); an eaves' moan is broad, a cicada
+##     chorus shallow. Only an insect keeps a pulse, far too fast to hear as one.
 ##   - The sea is a wave's envelope over filtered noise - the swell gathering low, the break opening the filter, the wash fizzing
 ##     away for seconds - or, against a hull or a piling, slaps (a short thump of band-passed noise), the slosh after them and a
 ##     few bubbles.
@@ -26,8 +27,8 @@ class_name Soundscape
 ##     shallowly at its own rate, so the pulses blur into a shimmer.
 ##   - The ride ([Rides], the table's `ride`) is a rumble through the floor (low noise, steady) and the roll of the wheels, and
 ##     every jolt the table feels struck as it is felt, from the same plan - a wheel over a rail joint a thump and a steel tick, a
-##     cart's wheel over a stone a clack, a hard bump a thud and a rattle after it ([method _ride_block]). Struck events, never a
-##     pulse.
+##     cart's wheel over a stone a clack, a hard bump a thud and a rattle after it ([method SynthPlace._ride_block]). Struck
+##     events, never a pulse.
 ##
 ## The wind is the table's own ([Winds], the light's `wind`, planned on the same seed as [TablePart]): its speed is read at
 ## every block of samples from the same closed-form plan the leaves, the swinging shadows and the drifting petals read, so a gust
@@ -73,15 +74,6 @@ const FADE := 1.5
 ## power near subsonic, and a rumble made of it churns).
 const BROWN := 0.977
 const BROWN_IN := 0.2
-## The wind's body is eddies, never one band: real wind is many uncorrelated eddies arriving from a little apart, and one band of
-## noise with a moving center is the "filtered noise sweep" an ear knows for a synthesizer. Each eddy is pink noise through a
-## steep (24 dB) low-pass, its cutoff and level drifting on its own slow random course (seconds), at its own slowly wandering
-## place. Their cutoffs, as fractions of the wind's. (None very low: a low-passed noise with a low cutoff is a narrow band, and a
-## narrow band's loudness wobbles.)
-const EDDIES := [1.0, 1.6, 2.6]
-## How long each eddy takes to drift (seconds), and how far its place wanders.
-const EDDY_DRIFT := [2.0, 3.5, 6.0]
-const EDDY_WANDER := 0.45
 ## The space: every place heard in a little of its own room - a short, dark, diffuse tail (a feedback delay network: four lines
 ## mixed into each other), wetter as the dial comes down (further away). Dry, a sound arrives at the ears as no outdoor sound
 ## does. Its tail (seconds to fall 60 dB), its darkness (Hz), and how wet it is at the dial's bottom and top.
@@ -125,23 +117,6 @@ const LAYERS := {
 	"ride": "the ride, heard - the table's own `ride`: a rumble through the floor and the roll of the wheels, every knock and jolt heard as it shakes the table",
 	"creatures": "animals heard and never seen, each made of numbers rather than a kind - a hatchling dragon dozing by the hearth, a cat asleep on a chair, frogs at the pond's edge, pigeons roosting under the eaves, an owl out in the yard, a puppy in its basket",
 }
-## The ride heard, by what the table is aboard ([method _ride_block]): the rumble's corner (Hz) and level, the wheels' roll (its
-## middle, Hz - 0 none - and level), a jolt's thump and its tick (Hz - 0 none), and whether the patter is heard (a cart's wheels
-## over stones; a road's grain is in its roll).
-const RIDE_TONES := {
-	"rails": {"rumble": 140.0, "low": 0.4, "roll": 950.0, "rolls": 0.18, "thump": 190.0, "tick": 2400.0, "patter": false},
-	"road": {"rumble": 110.0, "low": 0.36, "roll": 420.0, "rolls": 0.22, "thump": 150.0, "tick": 0.0, "patter": false},
-	"track": {"rumble": 90.0, "low": 0.25, "roll": 0.0, "rolls": 0.0, "thump": 240.0, "tick": 1400.0, "patter": true},
-	"water": {"rumble": 70.0, "low": 0.35, "roll": 0.0, "rolls": 0.0, "thump": 85.0, "tick": 0.0, "patter": false},
-	"air": {"rumble": 160.0, "low": 0.36, "roll": 620.0, "rolls": 0.26, "thump": 130.0, "tick": 1700.0, "patter": false},
-}
-## How hard each jolt is struck (an envelope's peak per unit of the ride's own hardest), and how long its
-## parts ring (seconds): a knock's thump and tick, a patter's clack, a bump's thud, and its rattle's ticks.
-const KNOCK := Vector2(1.1, 0.22)
-const KNOCK_RING := Vector2(0.07, 0.012)
-const PATTER := Vector2(0.35, 0.16)
-const BUMP := Vector2(2.4, 0.18)
-const BUMP_RING := Vector2(0.2, 0.015)
 ## What the wind blows through, which is most of what it sounds like.
 const THROUGH := {
 	"open": "open air - a rush that swells and brightens in each gust",
@@ -158,35 +133,24 @@ const WATERS := {
 	"hull": "aboard a boat - the sea slapping and gurgling against the hull, the deep wash of the swell under it",
 	"dock": "a dock, a jetty, a quay, a lakeshore - small waves lapping and plunking round pilings and stones, the sea further out",
 }
-## What the rain falls on: each drop's center (Hz), how many octaves either side, its resonance, its
-## ring (seconds), and the hiss's center.
+## What the rain falls on (each one's sound is its row of the `rain` recipe, data/sounds/environment.json).
 const RAINS := {
-	"leaves": {"about": "leaves and foliage - a soft, dense patter", "fc": 3000.0, "spread": 0.8, "q": 1.1, "ring": 0.010,
-		"hiss": 4200.0},
-	"roof": {"about": "a roof overhead - tiles or tin, pinging and drumming", "fc": 1500.0, "spread": 0.6, "q": 3.0,
-		"ring": 0.025, "hiss": 2400.0},
-	"canvas": {"about": "an awning, a tent, an umbrella - dull thuds on taut cloth", "fc": 380.0, "spread": 0.5, "q": 1.4,
-		"ring": 0.035, "hiss": 1500.0},
-	"window": {"about": "a window of the room - ticks on the glass, the rest muffled outside", "fc": 4200.0, "spread": 0.5,
-		"q": 2.5, "ring": 0.008, "hiss": 3200.0},
-	"ground": {"about": "the ground, stones, a street - a broad, fine patter", "fc": 2600.0, "spread": 0.9, "q": 0.8,
-		"ring": 0.006, "hiss": 3000.0},
-	"water": {"about": "water - a pond, the sea, a puddle: drops plinking as they land", "fc": 2500.0, "spread": 0.6, "q": 1.0,
-		"ring": 0.008, "hiss": 3500.0},
+	"leaves": {"about": "leaves and foliage - a soft, dense patter"},
+	"roof": {"about": "a roof overhead - tiles or tin, pinging and drumming"},
+	"canvas": {"about": "an awning, a tent, an umbrella - dull thuds on taut cloth"},
+	"window": {"about": "a window of the room - ticks on the glass, the rest muffled outside"},
+	"ground": {"about": "the ground, stones, a street - a broad, fine patter"},
+	"water": {"about": "water - a pond, the sea, a puddle: drops plinking as they land"},
 }
-## Cicadas in each of the two groups that swell and fade in turn, and their level at full strength:
-## a chorus some way off, under the voice (see the cicadas in [method _init]).
-const CICADAS := 4
 ## The most crickets a field of them is ([code]amount[/code] 1).
 const CRICKETS_MOST := 14
-const CICADA_GAIN := 0.2
 const INSECTS := {
 	"crickets": "crickets in the grass - chirp after chirp, each at its own pace",
 	"cicadas": "cicadas in the trees - a dry buzz that swells and fades",
 }
-## The creatures' calls ([method _creatures_block]): what each is, as an agent reads it, and how awake a body is when it makes it
-## (`awake`, 0 asleep to 1 lively: a dozing body snores and purrs, a lively one chirps and squeaks). A call is made of the
-## creature's numbers - its size, its breath - and never of a species.
+## The creatures' calls ([method SynthPlace._creatures_block]): what each is, as an agent reads it, and how awake a body is when
+## it makes it (`awake`, 0 asleep to 1 lively: a dozing body snores and purrs, a lively one chirps and squeaks). A call is made of
+## the creature's numbers - its size, its breath - and never of a species.
 const CALLS := {
 	"chirp": {"about": "a short bright note, sliding up or down", "awake": 0.7},
 	"trill": {"about": "a quick warbling run of notes", "awake": 0.8},
@@ -209,9 +173,6 @@ const CREATURE_WINDOW := 8.0
 const LONGEST_CALL := 24.0
 ## The calls that are seen as well as heard: a huff's breath, a puff of smoke past the table's edge.
 const SEEN_CALLS := ["huff"]
-## Each call's level, beside the rest of a place (measured alone: tests/table/creatures_check.gd).
-const CALL_LEVEL := {"chirp": 0.19, "trill": 0.14, "purr": 0.22, "huff": 0.65, "snore": 0.33, "squeak": 0.13,
-	"coo": 0.38, "croak": 0.5}
 
 
 ## The vocabulary, as an agent reads it ([TablePrompts.set_dresser], `insert: sounds`).
@@ -606,7 +567,7 @@ static func seen_calls(sound: Dictionary, seed: int, t0: float, t1: float) -> Ar
 
 # --- the bed ---------------------------------------------------------------------------------------
 
-var _synth: SoundscapeSynth       # everything rendered from, and what renders it ([SoundscapeSynth])
+var _synth: SynthPlace            # everything rendered from, and what renders it ([SynthPlace])
 var _ol := PackedFloat32Array()   # rendered and not yet handed out
 var _or := PackedFloat32Array()
 var _oat := 0
@@ -620,7 +581,7 @@ var _duck := 0.0
 ## [param sample_rate], its first sample at show time [param t0]. [param seed] makes the same place sound
 ## the same every time it is played.
 func _init(sound: Dictionary, wind: Dictionary, seed: int, sample_rate: int, t0 := 0.0, ride := {}) -> void:
-	_synth = SoundscapeSynth.new(sound, wind, seed, sample_rate, t0, ride)
+	_synth = SynthPlace.new(sound, wind, seed, sample_rate, t0, ride)
 
 
 ## Whether there is anything to hear.
@@ -639,7 +600,7 @@ static func level_db(d: float) -> float:
 
 
 ## THE DIAL, 0-1: the level, how hard what moves strikes, and how bright it is - distance, in one ([method
-## SoundscapeSynth.set_level]).
+## SynthPlace.set_level]).
 func set_level(d: float) -> void:
 	_synth.set_level(d)
 

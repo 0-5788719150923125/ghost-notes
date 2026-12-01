@@ -36,8 +36,9 @@ the bound book, the page drawn and its framing, each a part of every book's defi
    `works_of`, `whole`), the camera's spots the set's (`DispatchSet.SPOTS`).
    DISPATCH IS DONE WHEN `src/dispatch/` IS NEARLY EMPTY, not when `DispatchFormat` goes: its set generator (`DispatchSet`, the
    roots, the props) on the generic layout engine with the desk a recipe (`Layout`, `data/layouts/dispatch.json`: its big things
-   stood and its small things fitted already; next its misfit as the recipe's terms, then the phones' rows, the satellite's arm,
-   the cables, the paper and the roots as primitives it sets - as the writing desk's placing is `desk.json`), one script reader for
+   stood, its small things fitted by the recipe's misfit terms, the phones' rows and fan, the roots (`Roots`), the satellite's arm
+   (`PanelArm`), the cables (`CableLay`), the paper and its heap (`PaperFeed`) and the tablet's ways' numbers already; next the
+   camera's spots as rows, then the device builders - as the writing desk's placing is `desk.json`), one script reader for
    Dispatch and Studio (`ScriptWalk` and Studio's `ActMarks`), its card (`DispatchRows`) folded into the generic card of what a note
    may set (`PartRows` on the Format card: each part's FIELDS row marked `note`, a num with its `range`, a bool or a choice, kept in
    the block's `parts` and laid over the definition's settings live by `Format.take_note`; the camera's pacing and the light's
@@ -118,9 +119,10 @@ the bound book, the page drawn and its framing, each a part of every book's defi
    Work`) in a format's folder once `TableWork` is members.
 7. **Everything else as data**: what is heard as a show plays is ONE real-time synthesizer, `Synth` (world/), its sounds recipes in
    `data/sounds/` (a set a file: the desk's, the table's work, the hands' room; a recipe's `play` a row of `Synth.PLAYS` - voices,
-   tones, a Doppler pass, a Jovian storm, a printer, a scrape, a set-down, a hit...). Next on it: the Environment's sound kinds
-   (`SoundscapeSynth` 1,960, an engine of its own: wind and its eddies, water, rain, fire, a ride, a stream, insects, the creatures'
-   calls - each as recipes on `Synth`'s plays, its `Band` and `Call` its primitives), then the hands' sounds where the music host
+   tones, a Doppler pass, a Jovian storm, a printer, a scrape, a set-down, a hit...). The Environment's sound kinds are recipes too
+   (`data/sounds/environment.json`: wind and what it blows through, water, rain, fire, a stream, the ride, insects, the creatures'
+   calls - each part a recipe, its variant a row of `each`, its play a `place` row of `Synth.PLAYS`), played by `SynthPlace`, whose
+   primitives are a `Band`, an `Eddy`, a bubble, a `Call`, the space, the dial and the limiter. Next: the hands' sounds where the music host
    makes them (`contact.py`) and `SoundEffects`' offline patches meeting the same recipes. What drifts and lights the air (`Effects`,
    fog, shafts), the music host's parts, how words are said (`DeliveryBank`, inflection's rules) - each a generic engine with a schema, its specifics rows
    or JSON; a true algorithm a named primitive the data chooses and sets, never code in data.

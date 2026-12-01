@@ -687,11 +687,11 @@ func _run() -> void:
 	_ok(kept >= 0 and not moved, "a live reading's begun action keeps its start as the plan is made again")
 	_reseed_live(live, body, words, end_t * 0.5)
 	# roots
-	_ok(md._roots.on_desk.size() >= 2 and DispatchRoots.grown(end_t + 2000.0, 0.5) > DispatchRoots.grown(0.0, 0.5),
+	_ok(md._roots.on_desk.size() >= 2 and Roots.grown(end_t + 2000.0, 0.5) > Roots.grown(0.0, 0.5),
 		"roots reach onto the desk, and grow through the night at a Growth of one half (%d on the desk)"
 			% md._roots.on_desk.size())
-	_ok(DispatchRoots.grown(0.0, 1.0) == 1.0 and DispatchRoots.grown(end_t + 2000.0, 0.0) == DispatchRoots.grown(0.0, 0.0)
-		and DispatchRoots.grown(0.0, 0.0) < 1.0, "a Growth of 1 is whole from the start, of 0 never grows past where it begins")
+	_ok(Roots.grown(0.0, 1.0) == 1.0 and Roots.grown(end_t + 2000.0, 0.0) == Roots.grown(0.0, 0.0)
+		and Roots.grown(0.0, 0.0) < 1.0, "a Growth of 1 is whole from the start, of 0 never grows past where it begins")
 	# built on a worker, as the app builds it: the show held, the desk put in as it lands
 	SetPart.away_in_tests = true
 	var away := DispatchPart.made()
@@ -1781,13 +1781,14 @@ func _layout() -> void:
 				carried_clear += 1
 			# lifted straight up from where it lies, what it lies tucked under is met (the control for the slide)
 			var rise: Array = [lies.translated(Vector3.UP * 0.02), lies.translated(Vector3.UP * 0.05)]
-			if not s.slab_clear(s.tablet_box, lies, rise, DispatchSet.CARRY_GAP, ["tablet"], false):
+			if not s.slab_clear(s.tablet_box, lies, rise, float(DispatchSet.tablet_rule()["gap"]), ["tablet"], false):
 				tucked += 1
 				slid_out += int(not drawn.origin.is_equal_approx(lies.origin))
 			if route.y <= hand.origin.y + 0.001:
 				carried_low += 1
 			if not s.slab_clear(s.tablet_box, lies, DispatchSet.tablet_way(lies, hand,
-					Vector3(mid.x, lies.origin.y + DispatchSet.TABLET_OVER.x, mid.z)), DispatchSet.CARRY_GAP, ["tablet"]):
+					Vector3(mid.x, lies.origin.y + DispatchSet._tablet_pair("over").x, mid.z)),
+						float(DispatchSet.tablet_rule()["gap"]), ["tablet"]):
 				straight_blocked += 1
 		# a phone held in the camera's frame at each close-up, at the ear and up before the eye
 		for key in s.spots:
@@ -1821,12 +1822,12 @@ func _layout() -> void:
 		var panel_rig: PropRig = s.rigs["satellite"]
 		var panel := s.bounds_xf(panel_rig.node) * Transform3D(Basis.IDENTITY, (panel_rig.built["size"] as AABB).get_center())
 		var to := (DispatchSet.EYE - panel.origin).normalized()
-		if arm.is_empty() and (s._arm_fold(panel, s.at_of("satellite")).is_empty() or panel.basis.z.dot(to) < 0.95):
+		if arm.is_empty() and (s.arm.fold(panel, s.at_of("satellite")).is_empty() or panel.basis.z.dot(to) < 0.95):
 			arm = "desk %d" % seed
 		# held from behind: no part of the arm in the panel or across its glass (the control: the elbow leaning to the chair)
-		if arm_through.is_empty() and s._arm_through(s._arm_fold(panel, s.at_of("satellite")), panel) > 0:
+		if arm_through.is_empty() and s.arm.through(s.arm.fold(panel, s.at_of("satellite")), panel) > 0:
 			arm_through = "desk %d" % seed
-		arm_front += int(s._arm_through(s._arm_joints(panel, s.at_of("satellite"), -0.35), panel) > 0)
+		arm_front += int(s.arm.through(s.arm.joints(panel, s.at_of("satellite"), -0.35), panel) > 0)
 		var label: Node3D = (s._faces["handbook"] as Array)[0]
 		var spine_xf := s.bounds_xf(label)
 		if spine.is_empty() and spine_xf.basis.z.dot((DispatchSet.EYE - spine_xf.origin).normalized()) < 0.5:
@@ -2208,13 +2209,13 @@ func _roots_clear() -> void:
 		var ds := DispatchSet.new()
 		var node := ds.build(labels, sd, tex)
 		var held := ds.held_rect()
-		var rr := DispatchRoots.new()
+		var rr := DispatchSet.roots()
 		var rn := rr.build(sd, ds.footprints, held, ds.clear)
 		if _in_paper(rr, ds.clear):
 			paper_through.append(sd)
 		# (each control is grown only until it has shown its failure once: it needs one desk, and the desks are seeded)
 		if paper_blind == 0:
-			var blind := DispatchRoots.new()
+			var blind := DispatchSet.roots()
 			var bn := blind.build(sd, ds.footprints, held)
 			if _in_paper(blind, ds.clear):
 				paper_blind += 1
@@ -2225,7 +2226,7 @@ func _roots_clear() -> void:
 		for path in ds.cable_paths:
 			var end: Vector3 = (path as PackedVector3Array)[(path as PackedVector3Array).size() - 1]
 			var plugged := end.y < DispatchSet.DESK_Y - 0.1
-			for k in DispatchSet.CABLED:
+			for k in DispatchSet.cables_rule()["into"]:
 				for part in ds._parts.get(k, []):
 					plugged = plugged or ((part as Dictionary)["box"] as AABB).grow(0.002).has_point(end)
 			if not plugged:
@@ -2244,7 +2245,7 @@ func _roots_clear() -> void:
 		flat_crossed += int(_cables_cross(ds, ds.cable_paths, true))
 		# (the control: of each thing's part on the desk, the side facing the panel most)
 		var panel_at: Vector3 = ds._desk_pos(ds.at_of("patch"))
-		for k in DispatchSet.CABLED:
+		for k in DispatchSet.cables_rule()["into"]:
 			var faced := _panel_side(ds, String(k), Vector2(panel_at.x, panel_at.z))
 			if not faced.is_empty() and _faces_front(ds, String(k), faced["out"], faced["mid"]):
 				panel_front += 1
@@ -2255,10 +2256,11 @@ func _roots_clear() -> void:
 		var straight: Array = []
 		for path in ds.cable_paths:
 			var pp := path as PackedVector3Array
-			var line := DispatchSet.sag_path(pp[0], pp[pp.size() - 1], 0.0, DispatchSet.DESK_Y + DispatchSet.CABLE_R, 22)
+			var line := DispatchSet.sag_path(pp[0], pp[pp.size() - 1], 0.0, DispatchSet.DESK_Y
+				+ float(DispatchSet.cables_rule()["radius"]), 22)
 			for i in line.size():
 				if line[i].z >= DispatchSet.FAR:
-					line[i].y = DispatchSet.DESK_Y + DispatchSet.CABLE_R
+					line[i].y = DispatchSet.DESK_Y + float(DispatchSet.cables_rule()["radius"])
 			straight.append(line)
 		straight_in_things += int(_cables_in_things(ds, straight, 0.03))
 		if _cables_through(ds.cable_paths, rr.lying):
@@ -2286,7 +2288,7 @@ func _roots_clear() -> void:
 					if pts[k].z < DispatchSet.NEAR:
 						hang_wrong.append(sd)
 						break
-				if pts[pts.size() - 1].y > DispatchSet.DESK_Y - DispatchRoots.HANG.x + 0.01:
+				if pts[pts.size() - 1].y > DispatchSet.DESK_Y - Roots.HANG.x + 0.01:
 					hang_wrong.append(sd)
 		# no root lying on the desk comes nearer what stands there, or where a phone is laid open, than it is thick (the control:
 		# grown knowing nothing of what stands there, they lie in it)
@@ -2294,7 +2296,7 @@ func _roots_clear() -> void:
 		if _roots_touch(rr, stood):
 			touching.append(sd)
 		if touching_blind == 0:
-			var unseeing := DispatchRoots.new()
+			var unseeing := DispatchSet.roots()
 			var un_node := unseeing.build(sd, [], Rect2(), ds.clear)
 			touching_blind += int(_roots_touch(unseeing, stood))
 			un_node.free()
@@ -2303,7 +2305,7 @@ func _roots_clear() -> void:
 		if _roots_under(ds, rr):
 			under.append(sd)
 		if under_based == 0:
-			var based := DispatchRoots.new()
+			var based := DispatchSet.roots()
 			var based_node := based.build(sd, _bases(ds), held, ds.clear)
 			under_based += int(_roots_under(ds, based))
 			based_node.free()
@@ -2313,12 +2315,12 @@ func _roots_clear() -> void:
 			on_top += int(not bool(o["leaves"]))
 		var lid := ds.held_xf(0) * Vector3(0, 0, -DispatchSet.PHONE.z * 1.4)
 		var h := ds.at_of("held")
-		var strip := Rect2(Vector2(minf(h.x, h.x + ds.flip * DispatchSet.HELD_STEP * 2.0) - 0.05, h.y - 0.07),
-			Vector2(DispatchSet.HELD_STEP * 2.0 + 0.1, 0.16))
+		var strip := Rect2(Vector2(minf(h.x, h.x + ds.flip * float(DispatchSet.held_rule()["step"]) * 2.0) - 0.05, h.y - 0.07),
+			Vector2(float(DispatchSet.held_rule()["step"]) * 2.0 + 0.1, 0.16))
 		if held.has_point(Vector2(lid.x, lid.z)) and not strip.has_point(Vector2(lid.x, lid.z)):
 			lid_out += 1
 		# an open phone laid down faces the chair; the control, the turn it once had, faces it far less on the phones' side
-		for k in DispatchSet.HELD_SLOTS:
+		for k in int(DispatchSet.held_rule()["slots"]):
 			var xf := ds.held_xf(k)
 			var to := Vector2(DispatchSet.EYE.x - xf.origin.x, DispatchSet.EYE.z - xf.origin.z).normalized()
 			var front := Vector2(xf.basis.z.x, xf.basis.z.z).normalized()
@@ -2335,7 +2337,7 @@ func _roots_clear() -> void:
 	_ok(under.is_empty() and under_based > 0,
 		"nothing on the desk rests on a root lying there (%s; the control: grown round each thing's base alone, under one on %d of 8)"
 		% [str(under), under_based])
-	_ok(reach_most <= DispatchRoots.DESK_REACH.y * DispatchRoots.REACH_OVER * 1.2 and over_edge > 0 and on_top > 0
+	_ok(reach_most <= Roots.DESK_REACH.y * Roots.REACH_OVER * 1.2 and over_edge > 0 and on_top > 0
 		and hang_wrong.is_empty(),
 		"a root reaches a moderate way across the top (%.2f m at most), going over the near edge and down clear of the desk's front (%d) or ending on the top (%d) - wrong on %s"
 		% [reach_most, over_edge, on_top, str(hang_wrong)])
@@ -2390,7 +2392,8 @@ static func _cables_in_things(ds: DispatchSet, paths: Array, spare: float) -> bo
 				for part in ds._parts[k]:
 					var pd: Dictionary = part
 					# (under a part raised on its feet is no way through it)
-					if float(pd["lo"]) > DispatchSet.DESK_Y + 0.05 or p.y > float(pd["hi"]) or p.y + DispatchSet.CABLE_R \
+					if float(pd["lo"]) > DispatchSet.DESK_Y + 0.05 or p.y > float(pd["hi"]) or p.y \
+						+ float(DispatchSet.cables_rule()["radius"]) \
 						< float(pd["lo"]) \
 							or (pd["outline"] as PackedVector2Array).size() < 3:
 						continue
@@ -2411,7 +2414,7 @@ static func _cables_cross(ds: DispatchSet, paths: Array, flat: bool) -> bool:
 		var pp := (path as PackedVector3Array).duplicate()
 		if flat:
 			for i in pp.size():
-				pp[i].y = DispatchSet.DESK_Y + DispatchSet.CABLE_R
+				pp[i].y = DispatchSet.DESK_Y + float(DispatchSet.cables_rule()["radius"])
 		ways.append(pp)
 		var mine: Array = []
 		var i := 0
@@ -2421,10 +2424,10 @@ static func _cables_cross(ds: DispatchSet, paths: Array, flat: bool) -> bool:
 			for k in range(i, j + 1):
 				box = box.expand(pp[k])
 			if box.end.y >= DispatchSet.DESK_Y - 0.01:
-				mine.append([box.grow(DispatchSet.CABLE_R), i, j])
+				mine.append([box.grow(float(DispatchSet.cables_rule()["radius"])), i, j])
 			i = j
 		chunks.append(mine)
-	var least := 2.0 * DispatchSet.CABLE_R - 0.0008
+	var least := 2.0 * float(DispatchSet.cables_rule()["radius"]) - 0.0008
 	for a in ways.size():
 		for b in range(a + 1, ways.size()):
 			for ca in chunks[a]:
@@ -2452,7 +2455,7 @@ static func _plugged_side(ds: DispatchSet, end: Vector3) -> Dictionary:
 	var at := Vector2(end.x, end.z)
 	var found := {}
 	var found_key := Vector2(INF, INF)    # (0 the end is in the outline, else 1; how far the side is)
-	for k in DispatchSet.CABLED:
+	for k in DispatchSet.cables_rule()["into"]:
 		for part in ds._parts.get(k, []):
 			var pd: Dictionary = part
 			if not (pd["box"] as AABB).grow(0.002).has_point(end) or (pd["outline"] as PackedVector2Array).size() < 3:
@@ -2528,15 +2531,15 @@ static func _panel_side(ds: DispatchSet, k: String, panel: Vector2) -> Dictionar
 
 
 ## Whether a side facing [param out] (x, z) of thing [param k] on desk [param ds], whose part's middle is [param mid], is its
-## front or faces the chair ([constant DispatchSet.PORT_FRONT]).
+## front or faces the chair (the dispatch layout's `cables` row, its `port_front`).
 static func _faces_front(ds: DispatchSet, k: String, out: Vector2, mid: Vector2) -> bool:
 	var rig: PropRig = ds.rigs.get(k)
 	if rig == null:
 		return false
 	var z := rig.node.transform.basis.z
 	var seen := (Vector2(DispatchSet.EYE.x, DispatchSet.EYE.z) - mid).normalized()
-	return out.dot(Vector2(z.x, z.z).normalized()) > DispatchSet.PORT_FRONT + 0.01 or out.dot(seen) > DispatchSet.PORT_FRONT \
-		+ 0.01
+	var most := float(DispatchSet.cables_rule()["port_front"])
+	return out.dot(Vector2(z.x, z.z).normalized()) > most + 0.01 or out.dot(seen) > most + 0.01
 
 
 ## Whether any of [param paths] (cables) passes inside a root of [param lying] on the desk's top - within its radius of its
@@ -2568,7 +2571,7 @@ static func _foot(ds: DispatchSet, k: String) -> Rect2:
 
 
 ## Whether a root of [param rr] lying on the desk's top comes nearer one of [param stood] (Rect2s in x, z) than it is thick there.
-static func _roots_touch(rr: DispatchRoots, stood: Array) -> bool:
+static func _roots_touch(rr: Roots, stood: Array) -> bool:
 	for path in rr.lying:
 		var pts: PackedVector3Array = path["points"]
 		var rad: PackedFloat32Array = path["radii"]
@@ -2586,7 +2589,7 @@ static func _roots_touch(rr: DispatchRoots, stood: Array) -> bool:
 
 ## Whether a root of [param rr] lying on the desk's top lies under a part of a thing of [param ds] whose underside is below the
 ## root's own top there: the part would rest on it.
-static func _roots_under(ds: DispatchSet, rr: DispatchRoots) -> bool:
+static func _roots_under(ds: DispatchSet, rr: Roots) -> bool:
 	for path in rr.lying:
 		var pts: PackedVector3Array = path["points"]
 		var rad: PackedFloat32Array = path["radii"]
@@ -2618,7 +2621,7 @@ static func _bases(ds: DispatchSet) -> Array:
 
 
 ## Whether any root of [param rr] (off the desk's top or on it) has a point inside one of [param boxes].
-static func _in_paper(rr: DispatchRoots, boxes: Array) -> bool:
+static func _in_paper(rr: Roots, boxes: Array) -> bool:
 	for path in rr.hanging + rr.lying:
 		# along the line its tube is drawn on (smoothed once, as the mesh is), every centimeter - not only at its points
 		var pts: PackedVector3Array = (path as Dictionary)["points"]

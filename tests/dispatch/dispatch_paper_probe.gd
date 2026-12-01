@@ -1,6 +1,6 @@
 extends Node
 
-## Not a test. Bakes a printer's paper ([Fanfold]) as the dispatch desk does ([method DispatchSet.paper_scene], the printer's own
+## Not a test. Bakes a printer's paper ([Fanfold]) as the dispatch desk does ([method PaperFeed.scene], the printer's own
 ## make, its slot 0.885 m up and `--end` (0.18) m short of the desk's end) and draws its shape at several lengths fed, side on, to
 ## look at: what it lies on gray, the heap tan, the paper black, each crease a red dot, the slot green. `--hand 1` bakes a scene
 ## drawn here instead (`--rest 1` with a paper rest), `--test 1` the one tests/geometry/fanfold_unit.gd bakes; `--lean` the way it
@@ -80,7 +80,8 @@ static func _desk() -> Dictionary:
 	var rig := PropRig.new(b)
 	var named: Variant = rig.point("slot")
 	var slot: Vector3 = named if named is Vector3 else Vector3(0, 0.125, -0.06)
-	var scene := DispatchSet.paper_scene(node, slot, DispatchSet.DESK_Y + slot.y, _end, float(DispatchSet.PAPER_LEANS[0]))
+	var scene := PaperFeed.scene(DispatchSet.paper_rule(), node, slot, DispatchSet.DESK_Y + slot.y, _end,
+		float(DispatchSet.paper_rule()["leans"][0]), DispatchSet.DESK_Y)
 	node.free()
 	return scene
 

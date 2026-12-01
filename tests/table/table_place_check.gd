@@ -613,19 +613,19 @@ func _outro() -> void:
 	var last := format._follow.known_last()
 	_ok(last == spoken.size() - 1, "the last word's time is known (%d of %d)" % [last + 1, spoken.size()])
 	var end_t: float = format._follow.st1[last]
-	_ok(format._end_fade(end_t - 1.0) == 1.0 and format._end_fade(end_t + 0.1) == 1.0,
+	_ok(_fade(end_t - 1.0) == 1.0 and _fade(end_t + 0.1) == 1.0,
 		"lit while the voice speaks, and for a beat after its last word")
-	var mid := format._end_fade(end_t + 3.0)
+	var mid := _fade(end_t + 3.0)
 	_ok(mid > 0.05 and mid < 0.95, "fading through the outro (%.2f halfway)" % mid)
-	_ok(format._end_fade(end_t + 6.01) < 0.001, "black as the outro runs out (%.3f)" % format._end_fade(end_t + 6.01))
+	_ok(_fade(end_t + 6.01) < 0.001, "black as the outro runs out (%.3f)" % _fade(end_t + 6.01))
 	var ts := float(format._times()["shuffle"])
 	var ie: float = format._intro_end()
-	_ok(ts < INF and format._title_alpha(ie - 1.0) > 0.5, "the channel's name is up over the intro (%.2f)"
-		% format._title_alpha(ie - 1.0))
+	_ok(ts < INF and _name_up(ie - 1.0) > 0.5, "the channel's name is up over the intro (%.2f)"
+		% _name_up(ie - 1.0))
 	var shown := 0
 	var t := ts + 1.0
 	while t < end_t + 9.0:
-		shown += 1 if format._title_alpha(t) > 0.001 else 0
+		shown += 1 if _name_up(t) > 0.001 else 0
 		t += 0.25
 	_ok(shown == 0, "and never again, the end included (%d moments)" % shown)
 	# The intro is a wash of color all the while the name is up - the title screen's moment with it - and lifts as the focus
@@ -635,22 +635,22 @@ func _outro() -> void:
 	var moments := 0
 	var t1 := 1.4
 	while t1 < ie - TablePart.FOCUS_PULL.x:
-		format._tick_focus(t1)
-		full += 1 if format._blur.visible and is_equal_approx(_blur_sigma(), wide) else 0
+		_focus(t1)
+		full += 1 if _op().blur().visible and is_equal_approx(_blur_sigma(), wide) else 0
 		moments += 1
 		t1 += 0.25
 	_ok(moments > 0 and full == moments, "the table is thrown out of focus all the while the name is up (%d of %d moments)"
 		% [full, moments])
 	var thumb := Openings.title_moment(Director.intro_hold)
-	format._tick_focus(thumb)
-	_ok(format._title_alpha(thumb) > 0.999 and format._blur.visible and is_equal_approx(_blur_sigma(), wide),
+	_focus(thumb)
+	_ok(_name_up(thumb) > 0.999 and _op().blur().visible and is_equal_approx(_blur_sigma(), wide),
 		"the title screen's moment (%.1f s) has the name fully up over the table out of focus" % thumb)
 	var was := wide
 	var widened := 0
 	t1 = ie - TablePart.FOCUS_PULL.x
 	while t1 < ie + TablePart.FOCUS_PULL.y:
-		format._tick_focus(t1)
-		var sg := _blur_sigma() if format._blur.visible else 0.0
+		_focus(t1)
+		var sg := _blur_sigma() if _op().blur().visible else 0.0
 		widened += 1 if sg > was + 1e-6 else 0
 		was = sg
 		t1 += 0.05
@@ -662,7 +662,7 @@ func _outro() -> void:
 	var sharp_at := ie + TablePart.FOCUS_PULL.y
 	_ok(String(CardReading.parse(_script)["speakable"]).begins_with("<!-- action-hold: %s -->" % String.num(Openings.SETTLE, 2)),
 		"the voice rests a settle after the intro, before anything is said or done")
-	_ok(format._title_alpha(first_w - 2.5) < 0.001 and first_w - sharp_at > 1.2 and ts - ie > 2.0,
+	_ok(_name_up(first_w - 2.5) < 0.001 and first_w - sharp_at > 1.2 and ts - ie > 2.0,
 		"the name is gone %.1f s and the table sharp %.1f s before the first word, %.1f s before the shuffle"
 			% [first_w - (ie + 0.3), first_w - sharp_at, ts - ie])
 	_ok(ShowOpening.title_alpha("title", first_w - 2.5, ts, true) > 0.5,
@@ -670,8 +670,8 @@ func _outro() -> void:
 	var on := 0
 	t1 = ts + 0.2
 	while t1 < end_t:
-		format._tick_focus(t1)
-		on += 1 if format._blur.visible else 0
+		_focus(t1)
+		on += 1 if _op().blur().visible else 0
 		t1 += 0.5
 	_ok(on == 0, "and is off for the reading (%d moments on)" % on)
 	# A box opens, it is not shuffled: the name and the blur are timed off the opening, not a shuffle a box never has
@@ -689,20 +689,20 @@ func _outro() -> void:
 	# control: a box reading has no shuffle, so the old timing had nothing to hold the name up by
 	_ok(format._plan.cards_from == "box" and float(tb["shuffle"]) == INF and to < INF,
 		"control: a box reading opens (%.2f s) with no shuffle (%s)" % [to, str(tb["shuffle"])])
-	format._tick_focus(thumb)
-	_ok(format._title_alpha(thumb) > 0.999 and format._blur.visible and is_equal_approx(_blur_sigma(), wide),
+	_focus(thumb)
+	_ok(_name_up(thumb) > 0.999 and _op().blur().visible and is_equal_approx(_blur_sigma(), wide),
 		"a box's title screen (%.1f s) has the name fully up over the table out of focus (%.2f)"
-			% [thumb, format._title_alpha(thumb)])
-	format._tick_focus(to + TablePart.FOCUS_PULL.y + 0.1)
-	_ok(format._title_alpha(to + 1.0) < 0.001 and not format._blur.visible,
+			% [thumb, _name_up(thumb)])
+	_focus(to + TablePart.FOCUS_PULL.y + 0.1)
+	_ok(_name_up(to + 1.0) < 0.001 and not _op().blur().visible,
 		"and the name is gone and the table sharp once the box is open")
 	# Opening on nothing, a note's default: no name and no blur through the intro, the table sharp
 	Director.opening = "none"
 	var bare := 0
 	t1 = 0.0
 	while t1 < to + TablePart.FOCUS_PULL.y:
-		format._tick_focus(t1)
-		bare += 1 if format._title_alpha(t1) > 0.001 or format._blur.visible or format._attrs.dof_blur_far_enabled else 0
+		_focus(t1)
+		bare += 1 if _name_up(t1) > 0.001 or _op().blur().visible or format._attrs.dof_blur_far_enabled else 0
 		t1 += 0.25
 	_ok(bare == 0, "opening on nothing, the name never comes up and the table is never out of focus (%d moments)" % bare)
 	Director.outro_hold = outro_was
@@ -710,8 +710,25 @@ func _outro() -> void:
 
 
 ## The intro blur's sigma as the format last set it.
+## The table's opening part ([OpeningPart]: its name, blur and fades), and what it draws at show time [param t].
+func _op() -> OpeningPart:
+	return format.format.part_by("opening") as OpeningPart
+
+
+func _focus(t: float) -> void:
+	ShowOpening.lens(_op().focus_at(t), _op().blur(), format._attrs)
+
+
+func _name_up(t: float) -> float:
+	return _op().title_alpha_at(t)
+
+
+func _fade(t: float) -> float:
+	return _op().brightness_at(t, t)
+
+
 func _blur_sigma() -> float:
-	return float((format._blur.material as ShaderMaterial).get_shader_parameter("sigma"))
+	return float((_op().blur().material as ShaderMaterial).get_shader_parameter("sigma"))
 
 
 ## How often a series crosses its own mean, a second.

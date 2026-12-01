@@ -333,8 +333,6 @@ var _page_vp: SubViewport
 var _page_canvas: CardFaces.Page
 var _page_mat: StandardMaterial3D
 var _page_for := -1
-var _blur: IntroBlur
-var _title: TitleCard
 var _card_mesh: ArrayMesh
 var _meshes := {}                   # "radius|thickness" -> a card's slab cut to it ([method _mesh_for])
 var _edge_mat: StandardMaterial3D
@@ -448,10 +446,6 @@ func mount(_st: SubViewport) -> void:
 	_noise.frequency = 1.0
 	_build_world()
 	# the intro's blur over the table, under the name
-	_blur = IntroBlur.new(ShowOpening.INTRO_SHADER)
-	format.add_child(_blur)
-	_title = TitleCard.new()
-	format.add_child(_title)
 
 
 ## The table's world is its definition's [WorldPart] (data/formats/table.json: the room's dark, the tonemapper at its exposure,
@@ -641,10 +635,6 @@ func on_stage_resized(_size: Vector2) -> void:
 	if _build_task >= 0:
 		_resized_away = true
 		return
-	if _blur != null:
-		_blur.queue_redraw()
-	if _title != null:
-		_title.queue_redraw()
 
 
 ## What the work draws off where it first stood, and why, for a feedback capture ([method TableWork.drawn_report]).
@@ -715,11 +705,7 @@ func advance(_features, delta: float, _bookend: float) -> void:
 		_now = _subs.now() + _follow.offset
 		spine().take_words(_subs.words, false)
 		_now = _subs.now() + _follow.offset
-	# up from black as the session starts, down to it after the last word - the table owns its
-	# bookend, so the Director's whole-take fade is not used; an outro mark's fade still is
-	_env.adjustment_brightness = clampf(clampf(t / 1.2, 0.0, 1.0) * _end_fade(_now) * feed.live_fade, 0.0, 1.0)
 	_pose(_now)
-	_tick_focus(_now)
 	_tick_camera(_now)
 	_tick_ride(_now)
 	_work.tick(_now)
@@ -754,9 +740,6 @@ func advance(_features, delta: float, _bookend: float) -> void:
 	_light_part.tick_props(_now)
 	_light_part.tick(_now)
 	_tick_air(_now)
-	_title.alpha = _title_alpha(_now)
-	_title.fisheye = feed.fisheye()
-	_title.queue_redraw()
 
 
 # --- the episode ----------------------------------------------------------------------------------
@@ -941,13 +924,6 @@ func _restart() -> void:
 ## The episode built from what its plan decided ([member _plan]): the camera, the light, the cards and their faces, the deck, the
 ## table and its things, the room.
 func _build_episode() -> void:
-	# The channel's name only: the episode's title is the video's, on the platform, not on the table
-	_title.channel = String(_subs.document.get("title", "")) if _subs != null else ""
-	# ...and the show's byline under it, when it has one ("with Pen & Ink")
-	_title.byline = String(_subs.document.get("byline", "")) if _subs != null else ""
-	# The channel's name is the channel's, set the same way every episode - a brand, not a deck's lettering
-	_title.face = Fonts.face("roman")
-	_title.italic = Fonts.face(Fonts.BOOK_ITALIC)
 	# The camera, the light and the room's dark, as the plan decided them
 	_cam.transform = _plan.cam_base
 	_cam.fov = _plan.fov
@@ -1763,8 +1739,9 @@ func _build_table(spec: Dictionary = {}) -> void:
 	_ride = Rides.plan(spec.get("ride", {}) if spec.get("ride") is Dictionary else {}, hash([_plan.seed_value, "ride"]))
 	_movers = []
 	# the name over this table is printed in the color the set dresser chose to stand out from it
-	_title.ink = CardTable.title_ink(spec)
-	_title.queue_redraw()
+	var name_card: TitleCard = format.asked("opening_title")
+	name_card.ink = CardTable.title_ink(spec)
+	name_card.queue_redraw()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([_plan.seed_value, "tarot-things"])
 	var things: Array = (spec["things"] as Array).duplicate()
@@ -2163,20 +2140,6 @@ func _tick_ride(t: float) -> void:
 						far = c.dot(d)
 						pivot = c
 		node.transform = Transform3D(rot, pivot - rot * pivot)
-
-
-## The intro is out of focus, where the note opens so ([member ShowFeed.opening]): the whole frame thrown far out of
-## focus while the channel's name is up - nothing on the table to be made out, only its colors - then the focus pulls
-## as the reading opens (the deck's shuffle, the box's opening): the wide blur lifts, and the lens carries on near to
-## far, the cloth in front of the reader first, and is off for the reading. The end card leaves it alone. A note that
-## opens on nothing is sharp throughout.
-func _tick_focus(t: float) -> void:
-	_lens(ShowOpening.pull(feed.opening, t, _intro_end(), not _sched.is_empty()))
-
-
-## The lens at [param pull] of the intro's focus pull ([method ShowOpening.lens]).
-func _lens(pull: float) -> void:
-	ShowOpening.lens(pull, _blur, _attrs)
 
 
 # --- the air ---------------------------------------------------------------------------------------------
@@ -2850,11 +2813,10 @@ func _pose_page(k: int, amount: float, t: float) -> void:
 
 # --- the title -------------------------------------------------------------------------------------------
 
-## The channel's name over the table while the intro holds, gone a settle before the reading opens (the deck's shuffle,
-## the box's opening; [method _intro_end]) - and only then: the reading ends on the table fading to black, not on the
-## name again. Only where the note opens on its title ([member ShowFeed.opening]).
-func _title_alpha(t: float) -> float:
-	return ShowOpening.title_alpha(feed.opening, t, _intro_end(), not _sched.is_empty())
+## Where the opening's settle begins, the table's own ([OpeningPart] asks it: the name over the table out of focus, the focus
+## pulled as the reading opens).
+func opening_held_at() -> float:
+	return _intro_end()
 
 
 ## When the intro is over: the table seen sharp, its name gone, [method Openings.settle] before the reading opens - the
@@ -2864,11 +2826,5 @@ func _intro_end() -> float:
 	return o - Openings.settle(o) if o < INF else INF
 
 
-## The outro: once the voice has said its last word, the table fades to black - a beat after it, and black exactly as
-## the outro's silence runs out (the take's own tail in a render, the Director's outro live). A function of show time
-## like everything else, so a live reading, a scrub and the export fade alike. 1 until then.
-func _end_fade(t: float) -> float:
-	return ShowOpening.end_fade(t, _follow,
-		(_plan.parse.get("spoken", PackedStringArray()) as PackedStringArray).size(), feed.tail())
 
 

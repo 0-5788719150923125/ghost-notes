@@ -38,6 +38,7 @@ func mount(_st: SubViewport) -> void:
 	_title.ink = color("ink")
 	_title.z_index = 2
 	format.add_child(_title)
+	_read_document()
 
 
 ## The name it shows ([TitleCard]) and the blur it throws the world out of focus with ([IntroBlur]): what a format tints or looks
@@ -50,6 +51,11 @@ func blur() -> IntroBlur:
 	return _blur
 
 
+## The name it shows, for the part that colors it to stand out from its world (a table's, as its set dresser chose).
+func opening_title() -> TitleCard:
+	return _title
+
+
 func owns_bookend() -> bool:
 	return true
 
@@ -57,6 +63,8 @@ func owns_bookend() -> bool:
 func bind_captions(subs) -> bool:
 	_subs = subs
 	_doc_v = -2
+	if _title != null:
+		_read_document()
 	return false
 
 
@@ -76,24 +84,53 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 		return
 	_read_document()
 	var t := maxf(format.feed.show_time(), 0.0)
-	var now := float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") else t
-	var w := format.words_followed()
+	var now := show_now(t)
 	if format.world_env != null:
-		var close := float(format.asked("close_from", [], last_word()))
-		var own := float(format.asked("brightness_scale", [now], 1.0))
-		format.world_env.adjustment_brightness = clampf(clampf(t / maxf(float(setting("fade_up")), 0.01), 0.0, 1.0)
-			* Openings.fade_out(now, close, format.feed.tail()) * format.feed.live_fade * own, 0.0, 1.0)
-	# (a format whose opening is its own holds it - a desk's, a letter's - else the spine's)
-	var opening := float(format.asked("opening_held_at", [], format.asked("opening_at", [], opening())))
-	var style := ShowOpening.style_of(format.feed.opening, bool(w.get("midway", false)))
+		format.world_env.adjustment_brightness = brightness_at(t, now)
 	var attrs: CameraAttributesPractical = format.world_camera.attributes as CameraAttributesPractical if format.world_camera \
 		!= null else null
-	var pull := ShowOpening.pull(style, now, opening, int(w.get("heard_n", 0)) > 0)
-	pull = float(format.asked("pull_at", [now, opening, pull], pull))
-	ShowOpening.lens(pull, _blur, attrs)
-	_title.alpha = ShowOpening.title_alpha(style, now, opening, int(w.get("heard_n", 0)) > 0)
+	ShowOpening.lens(focus_at(now), _blur, attrs)
+	_title.alpha = title_alpha_at(now)
 	_title.fisheye = format.feed.fisheye()
 	_title.queue_redraw()
+
+
+## The show's time as the words are placed on it: the reading's clock (the feed's [param t] where none is bound), on the clock of
+## the reading the words were placed for ([member ReadingFollower.offset], a reading started again part way in it).
+func show_now(t: float) -> float:
+	var now := float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") else t
+	var follower: ReadingFollower = format.words_followed().get("follower")
+	return now + (follower.offset if follower != null else 0.0)
+
+
+## How bright the world is at feed time [param t] and show time [param now] (0-1): up over `fade_up`, down over the outro from
+## where the close begins, the show's live fade, and the format's own blacks.
+func brightness_at(t: float, now: float) -> float:
+	var close := float(format.asked("close_from", [], last_word()))
+	var own := float(format.asked("brightness_scale", [now], 1.0))
+	return clampf(clampf(t / maxf(float(setting("fade_up")), 0.01), 0.0, 1.0)
+		* Openings.fade_out(now, close, format.feed.tail()) * format.feed.live_fade * own, 0.0, 1.0)
+
+
+## Where the opening's settle begins: the format's own where it holds it (a desk's, a letter's, a table's), else the spine's.
+func opening_from() -> float:
+	return float(format.asked("opening_held_at", [], format.asked("opening_at", [], opening())))
+
+
+## The focus pull at show time [param now] (0 the intro's blur, 1 sharp).
+func focus_at(now: float) -> float:
+	var w := format.words_followed()
+	var at := opening_from()
+	var pull := ShowOpening.pull(ShowOpening.style_of(format.feed.opening, bool(w.get("midway", false))), now, at,
+		int(w.get("heard_n", 0)) > 0)
+	return float(format.asked("pull_at", [now, at, pull], pull))
+
+
+## How far up the name is at show time [param now] (0-1).
+func title_alpha_at(now: float) -> float:
+	var w := format.words_followed()
+	return ShowOpening.title_alpha(ShowOpening.style_of(format.feed.opening, bool(w.get("midway", false))), now, opening_from(),
+		int(w.get("heard_n", 0)) > 0)
 
 
 ## Where the opening's settle before the first word begins (show time, s): INF until the first word is heard.
