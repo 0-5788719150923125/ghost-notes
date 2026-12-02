@@ -1254,7 +1254,7 @@ const SHELTER := Vector2(0.05, 0.1)
 ## face's node stands at its middle, facing +z, its size in its `size` meta) and `lights` (`{name, node, energy}`). [param
 ## materials] are the sanitized materials; [param seed] varies drips, scatter, lumps and the patterns' noise. [param keep]: built
 ## where it was written, neither moved to stand on the origin nor made smaller - a strand draped across the table is laid in the
-## table's own space ([method TableThings._drape]).
+## table's own space ([method LayoutPlacer._drape]).
 static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := false, merge := false) -> Dictionary:
 	var inner := Node3D.new()
 	var all := PackedVector3Array()

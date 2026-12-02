@@ -7,7 +7,7 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone. [next/structure.md](../next/structure.md) is why the stack is in this order and what is being done about the rest.
 
-Between scripts today: 1071 references inside a folder, 2046 down the stack, 0 up it.
+Between scripts today: 1072 references inside a folder, 2049 down the stack, 0 up it.
 
 ## The stack, top first
 
@@ -220,5 +220,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines | budget |
 | --- | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 88 | 35,410 | 40,000 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 140 | 58,477 | 65,000 |
+| the phone shell | `app/main`, `app/phone_shell` | 88 | 35,426 | 40,000 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 140 | 58,493 | 65,000 |

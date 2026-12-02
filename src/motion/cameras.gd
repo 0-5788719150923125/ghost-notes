@@ -330,6 +330,22 @@ static func project(cam: Transform3D, fov: float, at: Vector3, aspect := 16.0 / 
 	return Vector2(0.5 + l.x / (-l.z * k.x) * 0.5, 0.5 - l.y / (-l.z * k.y) * 0.5)
 
 
+## The rectangle in the picture that [param corners] (a thing's box, turned and sized) cover
+## standing at [param at], for a camera whose inverse is [param cam_inv] and whose lens spreads
+## [param lens] (tangents across and up); one wider than the frame when any lies behind the lens.
+static func screen_rect(corners: PackedVector3Array, at: Vector3, cam_inv: Transform3D, lens: Vector2) -> Rect2:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for c in corners:
+		var l: Vector3 = cam_inv * (c + at)
+		if l.z > -0.001:
+			return Rect2(-1.0, -1.0, 3.0, 3.0)
+		var sp := Vector2(0.5 + l.x / (-l.z * lens.x) * 0.5, 0.5 - l.y / (-l.z * lens.y) * 0.5)
+		lo = lo.min(sp)
+		hi = hi.max(sp)
+	return Rect2(lo, hi - lo)
+
+
 ## Whether [param at] is in the picture of a camera at [param cam] with [param fov] (a 16:9 frame, the one a table is dressed for,
 ## [constant CardTable.DRESSED]), with a margin of a tenth all round - a light there would light the table from where nothing is
 ## seen burning.

@@ -1012,7 +1012,6 @@ func _quiet(t: float) -> float:
 ## room, which light leads.
 func _placed(spec: Dictionary) -> Dictionary:
 	var m = _format
-	var consts := (m.get_script() as Script).get_script_constant_map()
 	var stood: Array = []
 	var used := {}
 	var left_off: Array = []
@@ -1059,10 +1058,7 @@ func _placed(spec: Dictionary) -> Dictionary:
 			if float(entry["shown"]) < ShotReach.OUT:
 				entry["gives"] = ShotReach.gives(t as Dictionary, Transform3D.IDENTITY, th["box"],
 					not (th.get("lights", []) as Array).is_empty(), m._root3, cam, fov)
-			var half := float(consts.get("WORKSPACE_HALF", 0.25))
-			var mid: Vector3 = m._plan.mid
-			entry["hands"] = bb.intersects(Rect2(mid.x - half, mid.z + float(consts.get("WORKSPACE_FROM", 0.14)), half * 2.0,
-				1.0))
+			entry["hands"] = bb.intersects((m._things_part as TableThings).workspace())
 		stood.append(entry)
 		for li in th.get("lights", []):
 			by_light[int(li)] = name
@@ -1070,7 +1066,7 @@ func _placed(spec: Dictionary) -> Dictionary:
 	var held: Array = []
 	for i in (m._lights as Array).size():
 		var l: Dictionary = m._lights[i]
-		var full := float(consts.get("KEY_ENERGY" if i == int(m._light_part._key_flame) else "FILL_ENERGY", 0.35)) \
+		var full := (SetLight.KEY_ENERGY if i == int(m._light_part._key_flame) else SetLight.FILL_ENERGY) \
 			* float((l["flames"] as Array).size())
 		if float(l["energy"]) < full * 0.9 and by_light.has(i):
 			held.append(by_light[i])

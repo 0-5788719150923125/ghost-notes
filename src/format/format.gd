@@ -88,12 +88,12 @@ const DIR := "res://data/formats"
 const SCRIPTED := {
 	"book": {},
 	"comic": {},
-	"desk": {"card": "res://src/desk/episode_desk_rows.gd"},
+	"desk": {"card": "res://src/row/episode_desk_rows.gd"},
 	"dispatch": {"card": "res://src/dispatch/dispatch_rows.gd"},
 	"letter": {"card": "res://src/row/letter_rows.gd"},
 	"likeness": {},
 	"notebook": {},
-	"popup": {"card": "res://src/desk/popup_rows.gd"},
+	"popup": {"card": "res://src/row/popup_rows.gd"},
 	"table": {},
 	"tablet": {},
 }

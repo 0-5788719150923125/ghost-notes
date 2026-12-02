@@ -67,7 +67,7 @@ const PAGES := {
 
 ## The candles: the most lit things on a table - a candle in its stick, a candelabra, a dish of tea lights - each burning as one
 ## light however many flames it has (a light each is a shadow each, six passes a frame), the brightest the key (see [method
-## TableLight.light_the_table]); and the most flames any one of them has.
+## SetLight.light_set]); and the most flames any one of them has.
 const MAX_CANDLES := 4
 
 ## The things on the table are modeled, not painted (see [Props]): the set dresser describes each in parts and materials and names
@@ -77,7 +77,7 @@ const MAX_THINGS := 60
 ## A thing may rest on or in another (its `on`, [method rests]): a stone on a book, books on books, a ring in a dish - at most
 ## this many things high.
 const STACK_MOST := 4
-## A thing written where it stands ([method TableThings.stand_at]): its `at`, [x, z] centimeters from the middle of the reading
+## A thing written where it stands ([method LayoutPlacer.stand_at]): its `at`, [x, z] centimeters from the middle of the reading
 ## ([constant Tables.ORIGIN], as a layer's `at`), kept within AT_MOST; and its `scale`, how much larger or smaller than built it
 ## stands.
 const AT_MOST := 200.0
@@ -86,7 +86,7 @@ const SCALE_RANGE := Vector2(0.25, 2.0)
 const NUDGE_MOST := 0.15
 
 ## Where a thing can stand, as the set dresser names it: stretches of the cloth the cards leave free. `aim` is a zone's middle on
-## the table (x across, z toward the reader, meters); the table finds the spot itself ([method TableThings.place]). "by the deck"
+## the table (x across, z toward the reader, meters); the table finds the spot itself ([method LayoutPlacer.place]). "by the deck"
 ## is aimed per episode.
 const ZONES := {
 	"back left": {"aim": Vector2(-0.3, -0.27), "about": "the far left of the cloth, behind where the cards are laid"},
@@ -318,22 +318,6 @@ static func layout_of(seed: int, game := false) -> Dictionary:
 	if game:
 		lay.merge(game_camera(seed), true)
 	return lay
-
-
-## The rectangle in the picture that [param corners] (a thing's box, turned and sized) cover
-## standing at [param at], for a camera whose inverse is [param cam_inv] and whose lens spreads
-## [param lens] (tangents across and up); one wider than the frame when any lies behind the lens.
-static func screen_rect(corners: PackedVector3Array, at: Vector3, cam_inv: Transform3D, lens: Vector2) -> Rect2:
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	for c in corners:
-		var l: Vector3 = cam_inv * (c + at)
-		if l.z > -0.001:
-			return Rect2(-1.0, -1.0, 3.0, 3.0)
-		var sp := Vector2(0.5 + l.x / (-l.z * lens.x) * 0.5, 0.5 - l.y / (-l.z * lens.y) * 0.5)
-		lo = lo.min(sp)
-		hi = hi.max(sp)
-	return Rect2(lo, hi - lo)
 
 
 ## The frame the table is dressed for, width over height: what is set out, kept in the shot and pruned from it is judged in a

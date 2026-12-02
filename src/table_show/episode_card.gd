@@ -1320,7 +1320,7 @@ func _step_rows() -> Array:
 	for st in ["image:face", "check:face"]:
 		if has.has(st):
 			out.append(_row_of(st, st, "", busy, f))
-	# ...and again in layers, the order written then each layer painted over the one before (TableEpisode._layer_steps)
+	# ...and again in layers, the order written then each layer painted over the one before (StepGraph `image:layer:K`)
 	if has.has("layers"):
 		out.append(_row_of("layers", "layers", "Layers", busy, f))
 		var layers := _episode.layers()

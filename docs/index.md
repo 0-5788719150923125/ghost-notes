@@ -665,7 +665,7 @@ The card table, built from a written description: the table itself (Tables), whe
 - [`table_set.gd`](../src/table/table_set.gd) **TableSet** - a card table's things as a set generator (`SetPart.GENERATORS` `table`)
 - [`table_shuffle.gd`](../src/table/table_shuffle.gd) **TableShuffle** - every move the deck makes between readings, and where each of its cards is during one
 - [`table_surroundings.gd`](../src/table/table_surroundings.gd) **TableSurroundings** - a table's sound and the lasting part of its air as Environment elements (`Surroundings`), and back
-- [`table_things.gd`](../src/table/table_things.gd) **TableThings** - the things on the table
+- [`table_things.gd`](../src/table/table_things.gd) **TableThings** - the things on the card table
 - [`table_tune.gd`](../src/table/table_tune.gd) **TableTune** - the numbers a person has judged, as rows
 - [`table_work.gd`](../src/table/table_work.gd) **TableWork** - the table's own part of its work
 

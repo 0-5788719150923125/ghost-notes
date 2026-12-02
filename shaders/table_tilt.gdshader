@@ -1,4 +1,4 @@
-// The table seen as a tilt-shift photograph of a model ([TableGame], `miniature`): a band across the frame in focus where the
+// The table seen as a tilt-shift photograph of a model ([WorkGame], `miniature`): a band across the frame in focus where the
 // camera looks, softer and softer above and below it, and the colors a little richer, as a miniature photographed close is.
 // A sheet in front of the lens reading what is drawn behind it; the pages of the night's book draw over it.
 shader_type spatial;

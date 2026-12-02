@@ -3504,7 +3504,7 @@ func clear() -> void:
 
 
 ## Thing [param t], built as [param b] ([method Props.build]) and stood as [param node]: its working
-## parts kept, and its liquids, so they can be worked ([method TableThings.put] hands every thing here)
+## parts kept, and its liquids, so they can be worked ([method LayoutPlacer.put] hands every thing here)
 ## - and its shade on the cloth ([param shades]: the contact shade and the slab that casts its foot's),
 ## which goes with it.
 func take(t: Dictionary, b: Dictionary, node: Node3D, shades: Array = []) -> void:
