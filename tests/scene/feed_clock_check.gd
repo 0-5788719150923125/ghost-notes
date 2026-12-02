@@ -66,7 +66,7 @@ func _check_format(t: float, want: float, what: String) -> void:
 	made.feed = feed
 	made.mount(st)
 	made.advance(null, 1.0 / 60.0, 1.0)
-	var tablet: Node = made.part_by("tablet_reading")
+	var tablet: Node = made.part_by("browsing")
 	var got := float((tablet.get("_env") as Environment).adjustment_brightness)
 	if absf(got - want) > 0.02:
 		_fails.append("tablet, %s: brightness %.3f, want %.3f - it is not reading the feed's clock" % [what, got, want])

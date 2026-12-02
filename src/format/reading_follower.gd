@@ -72,7 +72,7 @@ var _placing := false               # a seek's clock not yet put where its first
 
 
 ## Start over against [param norms] (the document's spoken words, normalized - see
-## [method TabletScript.norm]). [param est] is each spoken word's estimated time along the
+## [method WordMatch.norm]). [param est] is each spoken word's estimated time along the
 ## reading, used only to space the past of a mid-way start at [param from_si].
 func reset(norms: PackedStringArray, from_si := -1, est := PackedFloat32Array()) -> void:
 	_norms = norms
@@ -142,7 +142,7 @@ func extend(words: Array) -> void:
 		return
 	for i in range(map.size(), words.size()):
 		var w: Dictionary = words[i]
-		var got := _match.step(TabletScript.norm(String(w.get("text", ""))), _norms)
+		var got := _match.step(WordMatch.norm(String(w.get("text", ""))), _norms)
 		if _match.fresh() and not _loose.is_empty():
 			_gaps[got] = [float(_loose[0][0]), float(_loose.back()[1])]
 		# ...a seek's clock put where its first word was heard before, once that word is matched

@@ -9,8 +9,8 @@ class_name Handwriting
 ## points, y down from the baseline, x from the line's start - so [method Ink.schedule] and [method Ink.at] time and draw
 ## them as they do a formula's, and a pen follows them ([Pen]).
 ##
-## The hands are the journal's: Kalam, Caveat and Patrick Hand, the Notebook's ([constant NotebookLayout.HANDS]) at the
-## Notebook's sizes, each traced once into the lines a pen draws it with (scripts/hand_strokes.py: its centerline cut where
+## The hands are a book's written by hand: Kalam, Caveat and Patrick Hand ([constant HandLayout.HANDS]) at its
+## sizes, each traced once into the lines a pen draws it with (scripts/hand_strokes.py: its centerline cut where
 ## it branches and walked into strokes in a hand's order, a dot filled as a small spiral; kept in Hershey's format under
 ## fonts/hands/strokes/, which [Ink]'s reader takes) and written with a round nib as wide as the font's own stroke. A print
 ## hand: the pen lifts between letters, and a letter's strokes that meet are one.
@@ -20,7 +20,7 @@ class_name Handwriting
 ## advance]), so where the lines break is a function of the words alone and the voice's rests and the desk's pages always
 ## agree ([LetterScript]). The seed's salt is a letter's: another would rewrite every letter's hand.
 
-## The hands, by the Notebook's names: the stroke font each is traced into, and what Hershey's format
+## The hands, by [constant HandLayout.HANDS]' names: the stroke font each is traced into, and what Hershey's format
 ## cannot hold, as the tracer prints it - a font unit's share of the em (`units`), the baseline (font
 ## units, y down), how far the hand reaches above and below it and how wide its stroke is (em).
 const HANDS := {
@@ -31,7 +31,7 @@ const HANDS := {
 	"patrick": {"label": "Patrick Hand", "strokes": "res://fonts/hands/strokes/patrick.jhf",
 		"units": 77, "base": 18, "ascent": 0.870, "descent": 0.310, "nib": 0.0831},
 }
-## The hand words that name none are written in: the Notebook's own first choice.
+## The hand words that name none are written in: the hand layout's own first choice.
 const DEFAULT := "kalam"
 ## A page's pixels to a TeX point: the desk's page canvas ([DeskScript]) and the size a hand is set at ([method size_px]).
 const PX_PER_PT := 3.1
@@ -65,9 +65,9 @@ static func of(hand: String) -> String:
 	return hand if HANDS.has(hand) else DEFAULT
 
 
-## The body size [param hand] is written at, in the page's pixels: the Notebook's, which fills a rule.
+## The body size [param hand] is written at, in the page's pixels: the hand layout's, which fills a rule.
 static func size_px(hand: String) -> float:
-	return float(NotebookLayout.HANDS[of(hand)]["size"])
+	return float(HandLayout.HANDS[of(hand)]["size"])
 
 
 ## One font unit of [param hand] in TeX points (what the strokes are measured in).

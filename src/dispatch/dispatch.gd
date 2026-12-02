@@ -591,7 +591,7 @@ func load_note(text: String, dispatch: Dictionary, start := PackedStringArray(),
 	_build_set(_labels, _seed)
 	if pictures() != null:
 		pictures().load_pictures(dispatch.get("pictures", {}) if dispatch.get("pictures") is Dictionary else {})
-	var from := TabletScript.find_run(spoken, start, near) if not start.is_empty() else -1
+	var from := WordMatch.find_run(spoken, start, near) if not start.is_empty() else -1
 	var est := _estimate() if from > 0 else PackedFloat32Array()
 	spine().follow_words(spoken, ScriptWalk.sentence_ends(_parsed), from, est, since, bool(_parsed.get("dark", false)),
 		not start.is_empty())

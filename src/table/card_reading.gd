@@ -27,7 +27,7 @@ class_name CardReading
 ## with an own-line `<!-- speaker: Familiar -->` and take it back with `<!-- speaker: Narrator -->` (the Generative panel's own
 ## cues); every passage opens in the reader's voice.
 ##
-## One walk, two readers, as in [TabletScript]: [method parse] produces both the spoken words the table follows the voice by and
+## One walk, two readers, as in [WebScript]: [method parse] produces both the spoken words the table follows the voice by and
 ## the text the voice reads ([member speakable]), in which every mark is a rest long enough to perform it (`<!-- action-hold: S
 ## -->`, spliced by the voice like a hesitation). The rest and the table's schedule come from the same [method rest_of], so the
 ## voice waits exactly as long as the cards move. The shuffle is the exception: readers talk while they shuffle, so its rest is
@@ -97,7 +97,7 @@ static func speakable(body: String) -> String:
 ##   actions   - [{kind, card, last, after, dur}]: `after` = how many spoken words precede the mark;
 ##               `last` the run's last card (`card` for one)
 ##   source    - where the cards come from: the opening verb's ([constant TableActions.SOURCES])
-##   spoken    - PackedStringArray: every spoken word, normalized ([method TabletScript.norm])
+##   spoken    - PackedStringArray: every spoken word, normalized ([method WordMatch.norm])
 ##   speakable - the text the voice reads, opening on a settle's rest ([constant Openings.SETTLE])
 ##   settle    - that rest (seconds)
 ##   cards     - how many cards the reading draws
@@ -221,7 +221,7 @@ static func on_passage(st: _Reading, blk: Dictionary, _bi: int) -> void:
 		"last": int((p as Dictionary).get("last", (p as Dictionary)["card"])), "text": text})
 	for w in text.split(" ", false):
 		for piece in String(w).split("\n", false):
-			var n := TabletScript.norm(piece)
+			var n := WordMatch.norm(piece)
 			if not n.is_empty():
 				st.spoken.append(n)
 	if not text.is_empty():
@@ -358,7 +358,7 @@ static func _words_before(text: String, at: int) -> int:
 	var n := 0
 	for w in Manuscript._rx(Manuscript.COMMENT).sub(text.substr(0, at), "", true).split(" ", false):
 		for piece in String(w).split("\n", false):
-			if not TabletScript.norm(piece).is_empty():
+			if not WordMatch.norm(piece).is_empty():
 				n += 1
 	return n
 

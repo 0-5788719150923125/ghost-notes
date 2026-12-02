@@ -274,14 +274,14 @@ func _check_scrub() -> void:
 		+ "She's a [cat](a.test/c). Not every stack is a cat.\n\n| Plan | What |\n|---|---|\n" \
 		+ "| Free | Dreams as usual. |\n| Premium | No [falling](a.test/f). |\n\nAfter the table, more words.\n"
 	_ed._stream.plan(tab)
-	var doc := TabletScript.parse(tab)
+	var doc := WebScript.parse(tab)
 	var norms := PackedStringArray()
 	for wi in (doc["spoken"] as PackedInt32Array):
 		norms.append(String((doc["words"][wi] as Dictionary)["norm"]))
 	var lost := []
 	for c in range(1, _ed._stream.chunks.size()):
 		_ed._stream._start_at(c)
-		if TabletScript.find_run(norms, _ed._stream.start_words()) < 0:
+		if WordMatch.find_run(norms, _ed._stream.start_words()) < 0:
 			lost.append(c)
 	_ok(_ed._stream.chunks.size() >= 6 and lost.is_empty(),
 		"every restart point of a tablet chapter is found by the tablet (lost: %s of %d)"

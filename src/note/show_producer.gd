@@ -1,7 +1,7 @@
 extends RefCounted
 class_name ShowProducer
 
-## ShowProducer - makes whatever an episode kept a step at a time ([KeptSteps]) is missing, in the order its steps follow from
+## ShowProducer - makes whatever an episode made in steps ([Episode]) is missing, in the order its steps follow from
 ## each other. One loop for any show made by agents; what a show adds is its makers.
 ##
 ## Every [method tick] lands what ended and starts each step whose inputs exist and whose own file does not, within the queue's
@@ -25,7 +25,7 @@ signal changed
 const HANDOVER_S := 10.0
 
 ## The episode it makes. A show keeps its own typed reference beside this one.
-var made: KeptSteps
+var made: Episode
 ## What it was started with (the writer, the painter and their models, the brief): a run carries on with it, whatever is changed
 ## meanwhile.
 var spec: Dictionary = {}

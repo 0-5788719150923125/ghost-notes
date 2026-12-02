@@ -115,6 +115,18 @@ const REGISTRY := {
 			"lens": {"label": "Lens (°)", "type": "float", "min": 12.0, "max": 90.0, "step": 1.0, "default": 46.0,
 				"blurb": "How much it takes in, up the frame."},
 		}},
+	"panels": {"format": "comic", "label": "Over the panels", "kept": "The comic's pages are seen through it.",
+		"blurb": "Flies over the open book from panel to panel as the show cuts, a shot a cut, framed on the panel read; wide on the spread while the leaf turns.",
+		"fields": {
+			"close": {"label": "Close", "type": "float", "min": 0.3, "max": 2.5, "step": 0.05, "default": 1.15,
+				"blurb": "How much of the frame's height the panel read fills at the tightest shot: 1 top to bottom; more crops into it."},
+			"open": {"label": "Open", "type": "float", "min": 0.2, "max": 2.0, "step": 0.05, "default": 0.7,
+				"blurb": "How much at the loosest: under 1 shows the panels round it."},
+			"swing": {"label": "Swing (°)", "type": "float", "min": 0.0, "max": 40.0, "step": 0.5, "default": 9.0,
+				"blurb": "How far round the page each shot may turn from the last, at Camera 1: it never strays more than twice this."},
+			"lens": {"label": "Lens (°)", "type": "float", "min": 12.0, "max": 70.0, "step": 1.0, "default": 34.0,
+				"blurb": "How much it takes in, up the frame: wide is nearer, and the page rakes away more."},
+		}},
 	"creator": {"format": "studio", "label": "The creator's head", "kept": "The studio is seen through the creator's eyes.",
 		"blurb": "The creator's own eyes: the head moves as a person's does, phrase by phrase, and the voice is heard from where the mouth is - the same performance. How far, how much it turns and how often are the rows below.",
 		"fields": {

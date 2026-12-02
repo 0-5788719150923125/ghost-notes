@@ -56,13 +56,23 @@
 			}
 		},
 		{
-			"part": "bound_book"
+			"part": "book_hand"
 		},
 		{
-			"part": "book_page"
+			"part": "bound_book",
+			"settings": {
+				"binding": "marbled"
+			}
 		},
 		{
-			"part": "notebook"
+			"part": "book_page",
+			"settings": {
+				"paper": "white",
+				"ink": "black"
+			}
+		},
+		{
+			"part": "clipped_photos"
 		},
 		{
 			"part": "book_camera",

@@ -70,7 +70,7 @@ func _options() -> void:
 	var stripped := desk.duplicate()
 	stripped["run_raw"] = false
 	_ok(String(ScriptGrammar.blocks(lesson, stripped)[0]["arg"]) != "<svg   a", "control: not raw, the lines are stripped")
-	var tablet := ScriptGrammar.grammar("", TabletScript)
+	var tablet := ScriptGrammar.grammar("", WebScript)
 	var page := "| a |\n| b |\n> q\n> r\n- one\ncontinued\n<!-- chat: 2 -->\n- hi\n<!-- url: x.test -->\n"
 	var kinds := ScriptGrammar.blocks(page, tablet).map(func(b: Dictionary) -> String: return String(b["kind"]))
 	var parts := ScriptGrammar.blocks(page, tablet)

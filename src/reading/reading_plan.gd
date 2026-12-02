@@ -346,7 +346,7 @@ static func resolve_marks(t: String, on: bool, bare: float, defs: Dictionary = {
 			continue
 				# The tablet's hand is not a hesitation: its rest is the time a tap or typed address takes, so it stays when the
 				# Hesitate box is off
-		var secs := TabletScript.hold_of(c)
+		var secs := Manuscript.hold_of(c)
 		if secs < 0.0:
 			if not on:
 				continue
@@ -791,14 +791,14 @@ static func timeline(chunks: Array) -> PackedFloat32Array:
 
 ## About where a reading started at chunk [param k] is: how many words with letters come before it (-1 for a
 ## reading from the top). A format breaks ties between equally good matches of [method start_words] with it - see
-## [method TabletScript.find_run].
+## [method WordMatch.find_run].
 static func start_index(chunks: Array, k: int) -> int:
 	if k <= 0 or k >= chunks.size():
 		return -1
 	var n := 0
 	for ci in k:
 		for w in (chunks[ci] as Dictionary).get("words", []):
-			if not TabletScript.norm(String((w as Dictionary).get("text", ""))).is_empty():
+			if not WordMatch.norm(String((w as Dictionary).get("text", ""))).is_empty():
 				n += 1
 	return n
 
@@ -811,7 +811,7 @@ static func start_words(chunks: Array, k: int) -> PackedStringArray:
 		return out
 	for ci in range(k, mini(k + 2, chunks.size())):
 		for w in (chunks[ci] as Dictionary).get("words", []):
-			var n := TabletScript.norm(String((w as Dictionary).get("text", "")))
+			var n := WordMatch.norm(String((w as Dictionary).get("text", "")))
 			if not n.is_empty():
 				out.append(n)
 			if out.size() >= 6:

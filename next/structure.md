@@ -27,7 +27,6 @@ Each of these was found in the code and left because fixing it changes what a se
 - The fishing game: a throw's traits are tempered with the old genome and the new lineage (fixing it changes 15-26%
   of seeded throws).
 - The wash: a jumper is never the card a hard blow struck last, so it is picked by speed alone.
-- The comic: `LIVE_MAX` is `POOL`, though its doc says three, so the live-panel budget never binds.
 - Layers: Volumetric's clouds drift without wrapping (a fog bank's edge slides into view after a minute or two);
   Cosmos never rolls its planet, Petals never uses its curl breeze, the bed's pools never read their band.
 - Lights: a flock at the cap can come out one bird over it, and the seventeenth is never drawn.

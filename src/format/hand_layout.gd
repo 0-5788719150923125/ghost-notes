@@ -1,21 +1,26 @@
 extends BookLayout
-class_name NotebookLayout
+class_name HandLayout
 
-## NotebookLayout - a chapter written by hand into a ruled notebook, for [NotebookPart].
+## HandLayout - a chapter written by hand on ruled paper: the `hand` layout of a book's pages ([BookPagesPart]), set up in a
+## session's hand by the part that answers `book_typeset_in`.
 ##
-## The same typesetter as [BookLayout] (same blocks, same word list the highlight follows) with a
-## hand's choices:
+## The same typesetter as [BookLayout] (same blocks, same word list the highlight follows) with a hand's choices:
 ##
-##   - The writing sits on the rules: every line box is a whole number of rules and a baseline lies
-##     on the rule under it. College rule.
-##   - Ragged, not justified, and each word strays a little from where a typesetter would put it,
-##     hashed off the session seed so an export writes the same page as the live reading.
+##   - The writing sits on the rules: every line box is a whole number of rules and a baseline lies on the rule under it
+##     (college rule, [method ruling], which the page drawn rules its paper by).
+##   - Ragged, not justified; how the writing wanders off its line is drawn letter by letter by the part that answers
+##     `book_glyph_xform`, from the session seed, so an export writes the same page as the live reading.
 ##   - A paragraph that opens on a time ("09:40", "[14:05]", "7:15 pm") has it set left of the red line.
-##   - Emphasis is underlined (a hand has no italic); [NotebookPart] draws the line.
-##   - Photos are clipped on, not printed in: they lie over the writing, held by a paper clip at the
-##     page's outer edge (or its top), at an angle; the text runs on underneath, heard and not seen.
-##     Pictures that follow one another with no writing between share one clip, fanned.
+##   - Emphasis is underlined (a hand has no italic), drawn by the part that answers `book_decorate_word`.
+##   - Photos are clipped on, not printed in: they lie over the writing, held by a paper clip at the page's outer edge (or its
+##     top), at an angle; the text runs on underneath, heard and not seen. Pictures that follow one another with no writing
+##     between share one clip, fanned. Each knows the words it hides (`cover`), so a part can lift it while they are read.
 ##   - A sketch is drawn into the writing: rows are left for it and it is ink on the paper.
+##
+## Its hands ([constant HANDS]) and the inks a voice may write in ([constant INKS]) are every hand's: the desk's pen writes the
+## same faces ([Handwriting]).
+##
+## Test: tests/format/notebook_check.gd.
 
 ## College rule on this sheet: 7.1 mm on a 9.75 in page.
 const RULE := 46.0
@@ -26,6 +31,9 @@ const MARGIN_X := 172.0
 ## How close writing comes to the outer edge, and to the spine.
 const PAD_OUTER := 64.0
 const PAD_SPINE := 100.0
+## An inline photo's long edge (border included) as a share of the page width. One size for every print: a portrait photo is
+## the same print turned on its side. Full-page photos are larger.
+const PRINT_LONG := 0.5
 ## A sketch is centered in the column and drawn as large as its shape allows: [constant SKETCH_WIDTH]
 ## of the column's width, with as many rows as that takes at its own aspect (the drawing's ink,
 ## cropped - see [method BookPagesPart.ink_texture]), between [constant SKETCH_ROWS] and
@@ -33,17 +41,6 @@ const PAD_SPINE := 100.0
 const SKETCH_ROWS := 6
 const SKETCH_ROWS_MAX := 13
 const SKETCH_WIDTH := 0.9
-## A photo's white border, in page pixels.
-const PHOTO_BORDER := 18.0
-## An inline photo's long edge (border included) as a share of the page width. One size for every
-## print: a portrait photo is the same print turned on its side. Full-page photos are larger.
-const PRINT_LONG := 0.5
-## A paper clip's length, and how far its outer loop stands off the page edge it grips - a clip
-## is pushed on from the edge, so its end is always past it. Drawn in the page texture's margin
-## ([method NotebookPart._page_pad]), which must be wider than this.
-const CLIP_LEN := 150.0
-const CLIP_OVERHANG := 6.0
-
 ## The hands, all OFL, bundled under fonts/hands/ (licenses beside them); one is chosen per session.
 ## `size` is the body size that fills a rule in that hand (sized for a phone). Keep each under
 ## Rule / 0.95 (48) or a line of body text takes two rules. `bold` is a file, or empty to thicken the
@@ -143,6 +140,11 @@ func _bottom() -> float:
 	return HEADER + RULE * floor((PAGE.y - 80.0 - HEADER) / RULE)
 
 
+## The rules the page is drawn with: the pitch, the heavier top rule, the last rule and the red margin line, in page pixels.
+func ruling() -> Dictionary:
+	return {"rule": RULE, "header": HEADER, "last": _bottom(), "margin": MARGIN_X}
+
+
 ## Whole rules, as many as the size needs, measured against the size itself, not a leading factor: a
 ## hand's body size is already chosen to fill one rule.
 func _lh(fs: int) -> float:
@@ -170,8 +172,8 @@ func _baseline(y: float, lh: float) -> float:
 	return y + lh - 8.0
 
 
-## Words are set exactly on the line: how the writing wanders off it is drawn letter by letter by
-## [method NotebookPart._glyph_xform], as a smooth drift (word-by-word jitter is not how a hand writes).
+## Words are set exactly on the line: how the writing wanders off it is drawn letter by letter by the part that answers
+## `book_glyph_xform`, as a smooth drift (word-by-word jitter is not how a hand writes).
 func _ink_offset(_i: int, _line_y: float, _dx: float) -> Vector2:
 	return Vector2.ZERO
 
@@ -254,7 +256,7 @@ func _set_margin(toks: Array, _widths: Array, n: int, base_y: float, fs: int, lh
 # --- pictures -----------------------------------------------------------------
 
 ## Which words each clipped photo hides, as `cover: [first, last]` on every photo of its stack (or
-## [-1, -1]), so the format can lift it while they are read. A word is hidden when its center or
+## [-1, -1]), so a part can lift it while they are read. A word is hidden when its center or
 ## either end lies inside the photo's turned rectangle.
 func _finish() -> void:
 	var lo := {}
@@ -298,7 +300,7 @@ func _image_page(b: Dictionary) -> void:
 	var ang := deg_to_rad(((r & 0xFF) / 255.0 - 0.5) * 6.0)
 	var center := Vector2(PAGE.x * 0.5 + (((r >> 8) & 0xFF) / 255.0 - 0.5) * 60.0, 70.0 + sz.y * 0.5)
 	pg["images"].append(_photo(b, center, sz, ang, true,
-		{"pos": Vector2(center.x + (((r >> 16) & 0xFF) / 255.0 - 0.5) * w * 0.3, -CLIP_OVERHANG),
+		{"pos": Vector2(center.x + (((r >> 16) & 0xFF) / 255.0 - 0.5) * w * 0.3, -BookKit.CLIP_OVERHANG),
 		"angle": (((r >> 24) & 0xFF) / 255.0 - 0.5) * 0.14}))
 	_last_photo = {}
 
@@ -326,17 +328,17 @@ func _sketch(b: Dictionary) -> void:
 ## The photo's outer size (border included) at width [param w], from the picture's own aspect.
 func _photo_size(b: Dictionary, w: float) -> Vector2:
 	var aspect := _aspect_of(b)
-	var inner := w - PHOTO_BORDER * 2.0
-	return Vector2(w, inner / aspect + PHOTO_BORDER * 2.0)
+	var inner := w - BookKit.PHOTO_BORDER * 2.0
+	return Vector2(w, inner / aspect + BookKit.PHOTO_BORDER * 2.0)
 
 
 ## An inline photo's outer size: the same print for every picture, its long edge PRINT_LONG of the
 ## page whichever way up it is.
 func _print_size(b: Dictionary) -> Vector2:
 	var aspect := _aspect_of(b)
-	var long_in := PAGE.x * PRINT_LONG - PHOTO_BORDER * 2.0
+	var long_in := PAGE.x * PRINT_LONG - BookKit.PHOTO_BORDER * 2.0
 	var inner := Vector2(long_in, long_in / aspect) if aspect >= 1.0 else Vector2(long_in * aspect, long_in)
-	return inner + Vector2.ONE * PHOTO_BORDER * 2.0
+	return inner + Vector2.ONE * BookKit.PHOTO_BORDER * 2.0
 
 
 func _aspect_of(b: Dictionary) -> float:
@@ -383,7 +385,7 @@ func _clip_photo(b: Dictionary) -> void:
 	var clip := {}
 	if near_top and u.call(24) < 0.5:
 		center = Vector2(lerpf(sz.x * 0.5 + 60.0, PAGE.x - sz.x * 0.5 - 60.0, u.call(4)), 34.0 + sz.y * 0.5)
-		clip = {"pos": Vector2(center.x + (u.call(12) - 0.5) * sz.x * 0.4, -CLIP_OVERHANG),
+		clip = {"pos": Vector2(center.x + (u.call(12) - 0.5) * sz.x * 0.4, -BookKit.CLIP_OVERHANG),
 			"angle": (u.call(20) - 0.5) * 0.14}
 	else:
 		var edge := 34.0 + sz.x * 0.5
@@ -392,7 +394,7 @@ func _clip_photo(b: Dictionary) -> void:
 		center = Vector2(cx, cy)
 		var gy := cy - sz.y * lerpf(0.1, 0.35, u.call(12))
 		# the clip's long axis points in from the edge it grips
-		clip = {"pos": Vector2(PAGE.x + CLIP_OVERHANG if side == 1 else -CLIP_OVERHANG, gy),
+		clip = {"pos": Vector2(PAGE.x + BookKit.CLIP_OVERHANG if side == 1 else -BookKit.CLIP_OVERHANG, gy),
 			"angle": (PI * 0.5 if side == 1 else -PI * 0.5) + (u.call(20) - 0.5) * 0.14}
 	var ph := _photo(b, center, sz, ang, false, clip)
 	# The hinge is the edge the clip holds; the photo lifts from the other one

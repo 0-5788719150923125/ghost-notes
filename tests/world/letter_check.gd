@@ -1523,7 +1523,7 @@ static func _voiced(parsed: Dictionary, word := LetterScript.READ_WORD, stop := 
 				t += float(m.get_string(1))
 			elif tok.begins_with("<!--") and tok.contains("hesitation"):
 				t += float(m.get_string(2)) if not m.get_string(2).is_empty() else LetterPart.HESITATE
-			elif not tok.begins_with("<!--") and not TabletScript.norm(tok).is_empty() and out.size() < spoken.size():
+			elif not tok.begins_with("<!--") and not WordMatch.norm(tok).is_empty() and out.size() < spoken.size():
 				out.append({"text": spoken[out.size()], "t0": t, "t1": t + word * 0.9, "sentence": sentence})
 				t += word
 				said = true
@@ -1845,7 +1845,7 @@ func _dog_tag() -> void:
 		if not nm.is_empty():
 			names[nm] = true
 	var r_next := DeskLook._rng(NAMED_DESK, "tag name %d" % (DeskLook.TAG_NAME_SALT + 1))
-	var next_name := TabletReadingPart.made_up(r_next) if r_next.randf() < DeskLook.TAG_NAMED else ""
+	var next_name := BrowserChrome.made_up(r_next) if r_next.randf() < DeskLook.TAG_NAMED else ""
 	var engraved := ""
 	var unnamed_seed := 0
 	while not DeskLook.tag_name(unnamed_seed).is_empty():
@@ -2424,7 +2424,7 @@ func _pens() -> void:
 	var bodies_ok: bool = m.gs._more_pens.size() == 2
 	for k in m.gs._more_pens.size():
 		var mesh: MeshInstance3D = (m.gs._more_pens[k] as Node3D).get_child(1)
-		var want := NotebookLayout.ink_color(String(d["pens"][k + 1])).darkened(0.1)
+		var want := HandLayout.ink_color(String(d["pens"][k + 1])).darkened(0.1)
 		bodies_ok = bodies_ok and (mesh.material_override as StandardMaterial3D).albedo_color.is_equal_approx(want)
 	var apart: bool = (rests[1]["nib"] as Vector3).x > (rests[0]["nib"] as Vector3).x + 0.015 \
 		and (rests[2]["nib"] as Vector3).x > (rests[1]["nib"] as Vector3).x + 0.015
@@ -2451,7 +2451,7 @@ func _pens() -> void:
 	m.pg._now = float(m.pen_part._plan[red_i]["end"]) + 0.1
 	var red_ink: Array = m.pg._ink_of(red_i)
 	var plain_ink: Array = m.pg._ink_of(int(lines[0]["i"]))
-	_check(not red_ink.is_empty() and (red_ink[0] as Dictionary).get("color", Color.BLACK) == NotebookLayout.ink_color("red")
+	_check(not red_ink.is_empty() and (red_ink[0] as Dictionary).get("color", Color.BLACK) == HandLayout.ink_color("red")
 		and not (plain_ink[0] as Dictionary).has("color"),
 		"the red line's strokes are drawn red, a line in the desk's own ink as the desk draws it (the control)")
 	desk3.queue_free()

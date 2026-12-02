@@ -706,11 +706,11 @@ func load_text(source: String, start := PackedStringArray(), near := -1) -> void
 	var spoken := PackedStringArray()
 	for w in Manuscript.unspoken(Manuscript.strip_frontmatter(source)).split(" ", false):
 		for piece in String(w).split("\n", false):
-			var n := TabletScript.norm(String(piece))
+			var n := WordMatch.norm(String(piece))
 			if not n.is_empty():
 				spoken.append(n)
 	_spoken_n = spoken.size()
-	var from := TabletScript.find_run(spoken, start, near) if not start.is_empty() else -1
+	var from := WordMatch.find_run(spoken, start, near) if not start.is_empty() else -1
 	_follower.reset(spoken, from)
 	_built_n = -1
 

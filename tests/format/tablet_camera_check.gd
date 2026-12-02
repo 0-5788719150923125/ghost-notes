@@ -12,10 +12,14 @@ extends Node
 ## the hand starts when it ends, and the first word comes after the whole opening run.
 ##
 ## Two halves. Geometry: at its closest, at every Camera setting and both ways round, the camera sees the whole
-## reading band ([constant TabletReadingPart.READ_BAND]) with room to spare, so it can look at the band's middle and never
+## reading band ([constant BrowsingPart.READ_BAND]) with room to spare, so it can look at the band's middle and never
 ## follow the line. Motion: a long page is read by a synthetic voice and [TabletAudit] follows every reading drag;
 ## the camera's aim must stay within REDIRECT_MAX of where it was, and every spoken word on the viewport and in
 ## frame. The run must also have drags, made while the camera was close in.
+##
+## Its things are props: the tablet lying on the desk and what the desk's number laid round it are the set's, sampled over the
+## same reading ([RigSamples]) and audited ([ShowAudit]) - every one of them sampled, the eye its camera, none breaking a rule
+## (control: a plain node gives no frame).
 
 const Audit := preload("res://tests/format/tablet_audit.gd")
 const W := 1280
@@ -31,6 +35,9 @@ const VIEW_SHARE := 0.9
 const READ_FOOT_MAX := 0.75
 
 var _fail := 0
+## The show audited over the long page's reading ([ShowAudit]), and how many things its first frame sampled.
+var _show: ShowAudit = null
+var _sampled := 0
 
 
 func _ready() -> void:
@@ -61,10 +68,10 @@ func _check_table_columns() -> void:
 	var src := "<!-- url: jobs.test -->\n\n## Open positions\n\n| Position | Status | Details |\n|---|---|---|\n" \
 		+ "| Architect | Filled | The successful candidate drew houses until they were no longer houses, and still does. |\n" \
 		+ "| Facilitator of meaning | Open | Must be comfortable signing papers without knowing what they say. |\n"
-	var doc := TabletScript.parse(src)
+	var doc := WebScript.parse(src)
 	for o in [0, 1]:
-		var lp := TabletPage.new()
-		lp.build(doc, 0, TabletReadingPart.logical(o).x, 1000.0)
+		var lp := WebPage.new()
+		lp.build(doc, 0, BrowsingPart.logical(o).x, 1000.0)
 		var t: Dictionary = {}
 		for b in (doc["pages"][0] as Dictionary)["blocks"]:
 			if String((b as Dictionary)["kind"]) == "table":
@@ -86,8 +93,8 @@ func _check_table_columns() -> void:
 func _check_site_name_once() -> void:
 	var src := "<!-- url: omni.test/a -->\n\n# Omnipedia\n\n# First article\n\nRead this. [Next](omni.test/b)\n\n" \
 		+ "<!-- url: omni.test/b -->\n\n# Omnipedia\n\n# Second article\n\nRead this too.\n"
-	var doc := TabletScript.parse(src)
-	var lp := TabletPage.new()
+	var doc := WebScript.parse(src)
+	var lp := WebPage.new()
 	lp.build(doc, 1, 1200.0, 1000.0)
 	var b0: Dictionary = (doc["pages"][1] as Dictionary)["blocks"][0]
 	var set := 0
@@ -99,12 +106,12 @@ func _check_site_name_once() -> void:
 
 
 func _check_geometry() -> void:
-	var band := TabletReadingPart.READ_BAND
+	var band := BrowsingPart.READ_BAND
 	var mid := (band.x + band.y) * 0.5
 	for sev in [Director.CAMERA_MIN, 1.0, Director.CAMERA_MAX]:
 		for o in [0, 1]:
-			var vh := TabletReadingPart.logical(o).y - TabletReadingPart.TOP
-			var cv := TabletReadingPart.close_view(o, sev)
+			var vh := BrowsingPart.logical(o).y - BrowsingPart.TOP
+			var cv := BrowsingPart.close_view(o, sev, float(Format.part_settings("tablet", "world")["fov"]))
 			var above := (mid - band.x) * vh
 			var below := (band.y - mid) * vh
 			_ok(above <= cv.x * VIEW_SHARE and below <= cv.y * VIEW_SHARE,
@@ -114,7 +121,7 @@ func _check_geometry() -> void:
 
 ## Read [param body] with a synthetic voice - from the start, or from [param from] as a scrub
 ## would - and return the audit.
-func _read(body: String, from := "", intro := 1.0) -> RefCounted:
+func _read(body: String, from := "", intro := 1.0, show := false) -> RefCounted:
 	var stage := SubViewport.new()
 	stage.size = Vector2i(W, H)
 	stage.own_world_3d = true
@@ -138,11 +145,14 @@ func _read(body: String, from := "", intro := 1.0) -> RefCounted:
 	subs.process_mode = Node.PROCESS_MODE_DISABLED     # stepped below, once per step
 	if format.bind_captions(subs):
 		subs.overlay_hidden = true
-	var tab := format.part(TabletReadingPart) as TabletReadingPart
+	var tab := format.part(BrowsingPart) as BrowsingPart
 	var audit = Audit.new(Vector2(W, H))
 	var end := float((subs.words.back() as Dictionary)["t1"]) + 1.0
 	var t := 0.0
 	var step := 0
+	var samples := RigSamples.new()
+	if show:
+		_show = ShowAudit.new()
 	Spectrum.virtual_clock = 0.0
 	while t < end:
 		t += DT
@@ -154,6 +164,11 @@ func _read(body: String, from := "", intro := 1.0) -> RefCounted:
 		if step % FRAME_EVERY == 0:
 			await get_tree().process_frame
 		audit.count(audit.frame(tab), tab, DT)
+		if show:
+			var f := samples.frame(format, t)
+			if _show.frame_count() == 0:
+				_sampled = (f.get("things", {}) as Dictionary).size() if f.has("eye") else 0
+			_show.add(f)
 	audit.finish()
 	Spectrum.virtual_clock = -1.0
 	Director.hold(false)
@@ -166,12 +181,20 @@ func _read(body: String, from := "", intro := 1.0) -> RefCounted:
 
 
 func _check_motion() -> void:
-	var audit = await _read(_long_page())
+	var audit = await _read(_long_page(), "", 1.0, true)
 	print("tablet_camera_check: " + audit.summary())
+	var plain := Node.new()
+	_ok(_sampled >= 2 and RigSamples.new().frame(plain, 0.0).is_empty(),
+		"the tablet and the desk's things are sampled, the eye its camera (%d things; control: a plain node gives no frame)"
+		% _sampled)
+	plain.free()
+	print(_show.report())
+	_ok(_show.frame_count() > 0 and _show.findings().is_empty(),
+		"the show audits clean over the reading (%d frames, %d findings)" % [_show.frame_count(), _show.findings().size()])
 	# Close in for the whole watch (within a sixth of the way out from the closest distance); the page's arc moves
 	# the aim as it closes in and lets go, and that is not a drag being answered.
-	var near := TabletReadingPart.near_of(0.0, 1.0)
-	var close_d := near + (TabletReadingPart.wide_of(0.0) - near) / 6.0
+	var near := BrowsingPart.near_of(0.0, 1.0)
+	var close_d := near + (BrowsingPart.wide_of(0.0) - near) / 6.0
 	var close := 0
 	var worst := 0.0
 	for i in audit.redirects.size():
@@ -200,7 +223,7 @@ func _check_scrub() -> void:
 	var first: Dictionary = audit.first_heard.get(0, {})
 	_ok(not first.is_empty() and not bool(first["busy"]),
 		"a scrub opens with nothing being replayed (busy %s)" % str(first.get("busy", "?")))
-	_ok(not first.is_empty() and float(first["vp_y"]) >= 0.0 and float(first["vp_y"]) <= TabletReadingPart.READ_BAND.y,
+	_ok(not first.is_empty() and float(first["vp_y"]) >= 0.0 and float(first["vp_y"]) <= BrowsingPart.READ_BAND.y,
 		"a scrub opens with the page already where the reading is (first word %.2f down the viewport)"
 		% float(first.get("vp_y", -1.0)))
 	_ok(audit.off_viewport_s == 0.0 and audit.lowest <= READ_FOOT_MAX,
@@ -214,7 +237,7 @@ func _check_intro() -> void:
 	var body := "---\ntitle: Intro\n---\n\n<!-- url: intro.test -->\n\n# Intro\n\nOne line, read once the tablet is awake.\n"
 	var audit = await _read(body, "", INTRO)
 	var run := 0.0
-	for a in TabletScript.parse(body)["actions"]:
+	for a in WebScript.parse(body)["actions"]:
 		run += float(a["dur"])
 	print("tablet_camera_check: intro %.1f s, opening run %.1f s - the screen lit at %.2f s, the first word at %.2f s"
 		% [INTRO, run, audit.woke_at, audit.first_word_at])

@@ -1,21 +1,15 @@
-extends KeptSteps
+extends Episode
 class_name TableEpisode
 
-## TableEpisode - one episode of a card show, as it lies on disk.
+## TableEpisode - one episode of a table show: an [Episode] (its folder, a file a step, each kept with its versions and record)
+## whose steps are a table show's - the plan (title, spread, look), the shuffle, each drawn card's design and booklet entry and
+## its printing, the pictures, a game's session, the beats and the work at the table, the reader's words and the script they make.
+## Which steps there are and what each is made from are [StepGraph]'s rows, asking the predicates here ([method steps], [method
+## needs]).
 ##
-## An episode is everything one seed of a show produced: the plan (title, spread, look), the shuffle, each drawn card's design and
-## booklet entry, the pictures, the reader's words and the script they make. Every step is a file under
-## `user://table/<show>/<seed>/`, written the moment it is made, so:
-##
-##   - re-running a seed re-uses what it produced, and nothing is made twice by accident (it costs the author's quota);
-##   - a step that failed, or a ghost that quit half way, picks up where it stopped;
-##   - redoing a step is deleting it: [method invalidate] removes the step and everything made from it, and the producer makes
-##     whatever is missing.
-##
-## The job directories under `jobs/` keep every prompt exactly as sent, beside the reply - the record that the reader was never
-## shown a card before it was drawn.
+## The job folders keep every prompt exactly as sent, beside the reply - the record that the reader was never shown a card before
+## it was drawn. Throwing a step away ([method invalidate]) moves it and everything made from it a version back.
 
-const ROOT := "user://table"
 const YouTube := preload("res://src/export/youtube.gd")
 ## The chapters the video opens and closes on when their readers name none ([method upload_notes]); no card word in the close's.
 const INTRO_CHAPTER := "Intro"
@@ -40,14 +34,6 @@ const PAGE_LOOK_BACK := 4
 ## TableProducer._land_face]).
 const FACE_FILES := ["face_bare.png", "face.json", "face_ref.png"]
 
-## Where shows live. Moved aside under test, so a test never touches the author's episodes.
-static var root := ROOT
-## How a deleted episode's folder is thrown away, when set: the test's seam, so a check never
-## fills the author's trash. Unset, it goes to the system's trash ([method trash]).
-static var discard: Callable = Callable()
-
-var show := ""
-var seed := 0
 var _script_cache := {}
 var _cards_stamp := "-"           # the plan and draw files the printings and waterfalls were last read from
 var _printing_keys: Array = []      # per drawn card: its printing's file key, "" the deck's own
@@ -62,18 +48,14 @@ var _dressed := {}
 
 static func open(show_key: String, seed_value: int) -> TableEpisode:
 	var e := TableEpisode.new()
-	e.show = show_key
-	e.seed = seed_value
-	e.dir = ProjectSettings.globalize_path(root.path_join(show_key).path_join(str(seed_value)))
+	e.locate(show_key, seed_value)
 	return e
 
 
 ## The episode kept in folder [param path] (absolute, or under user://): `<show>/<seed>`, named by the folder's own names.
 static func at_dir(path: String) -> TableEpisode:
 	var e := TableEpisode.new()
-	e.dir = ProjectSettings.globalize_path(path).trim_suffix("/")
-	e.seed = int(e.dir.get_file())
-	e.show = e.dir.get_base_dir().get_file()
+	e.locate_at(path)
 	return e
 
 
@@ -237,55 +219,10 @@ func file_of(step: String) -> String:
 	return ""
 
 
-## A step exists when its file does: every write lands by rename (here, and the painter's pictures in [AgentJobs]), so a file that
-## is there is whole, and asking costs no read.
-func has(step: String) -> bool:
-	var p := file_of(step)
-	return not p.is_empty() and FileAccess.file_exists(p)
-
-
-## The directory a step's agent job runs in - kept, with its prompt.
-func job_dir(step: String) -> String:
-	return dir.path_join("jobs").path_join(step.replace(":", "_"))
-
-
-## [param step]'s file as JSON (null where it is missing or no JSON), a copy of it as read once for each time it changes
-## ([method Files.held]).
-func read_json(step: String) -> Variant:
-	var v: Variant = Files.held(file_of(step), _json_at)
-	return v.duplicate(true) if v is Dictionary or v is Array else v
-
-
 ## The plan as it is kept, held as [method read_json] holds it and SHARED: for the questions asked of it at every refresh of a row
 ## (what the episode is, how many beats), which only read it.
 func _plan() -> Variant:
 	return Files.held(file_of("plan"), _json_at)
-
-
-static func _json_at(path: String) -> Variant:
-	var raw := FileAccess.get_file_as_string(path)
-	if raw.is_empty():
-		return null
-	var j := JSON.new()
-	return j.data if j.parse(raw) == OK else null
-
-
-func read_text(step: String) -> String:
-	return FileAccess.get_file_as_string(file_of(step))
-
-
-## Written atomically (temp beside it, then renamed over), so a file that exists is a step that is done. What it replaces goes a
-## version back ([method keep_version]) when it says something else: nothing written over is lost.
-func write_text(step: String, text: String) -> String:
-	var p := file_of(step)
-	DirAccess.make_dir_recursive_absolute(p.get_base_dir())
-	if FileAccess.file_exists(p) and FileAccess.get_file_as_string(p) != text:
-		keep_version(step)
-	return Files.write_text(p, text)
-
-
-func write_json(step: String, value: Variant) -> String:
-	return write_text(step, JSON.stringify(value, "\t"))
 
 
 # --- the table as the set dresser laid it -------------------------------------------------------
@@ -704,7 +641,7 @@ func face_layers() -> Array:
 	return out
 
 
-## The figures' own pictures a game's page is painted beside, waited for only for order ([method _soft]): what it is painted
+## The figures' own pictures a game's page is painted beside, waited for only for order ([method order_only]): what it is painted
 ## beside is the same however many paint at once.
 func figure_pictures(_k: int) -> Array:
 	var out: Array = []
@@ -733,9 +670,9 @@ func angle_set(k: int) -> Array:
 	return ["image:set:%d" % w] if w > 0 else []
 
 
-## What [param step] is made from, as it stands: each made step it needs (never one it waits on only for order, [method _soft]) ->
-## its digest. The script is put together from every passage, so it is made from all of them. A passage, in a format whose reader
-## writes its own marks, is also made from the rules it writes them under (`marks`, [method marks_rules]).
+## What [param step] is made from, as it stands: each made step it needs (never one it waits on only for order, [method
+## order_only]) -> its digest. The script is put together from every passage, so it is made from all of them. A passage, in a
+## format whose reader writes its own marks, is also made from the rules it writes them under (`marks`, [method marks_rules]).
 func made_from(step: String) -> Dictionary:
 	# ...a game's page is made from its own picture alone ([method page_key]): a word of the script changed paints no page again
 	if _page_step(step):
@@ -748,7 +685,7 @@ func made_from(step: String) -> Dictionary:
 	if step == "script":
 		from = steps().filter(func(s: Variant) -> bool: return String(s).begins_with("say:"))
 	for n in from:
-		if not _soft(String(n), step) and has(String(n)):
+		if not order_only(String(n), step) and has(String(n)):
 			out[String(n)] = digest(String(n))
 	if step.begins_with("say:") and own_work():
 		out["marks"] = marks_rules()
@@ -967,80 +904,11 @@ func files_of(step: String) -> Array:
 	return out
 
 
-## Everything made from [param step], directly or through another step. A card's picture is not
-## made from the card before it in this sense - it is only shown it - so redoing one picture
-## leaves the rest of the deck alone (the [Illustrations] rule: the chain is not the signature).
-func dependents(step: String) -> Array:
-	var out: Array = []
-	var frontier := [step]
-	while not frontier.is_empty():
-		var s := String(frontier.pop_front())
-		for t in steps():
-			var ts := String(t)
-			if out.has(ts) or ts == step:
-				continue
-			if _soft(s, ts):
-				continue
-			if needs(ts).has(s):
-				out.append(ts)
-				frontier.append(ts)
-	return out
-
-
-## What each step would take with it, for every step at once (step -> [method dependents]): [method needs] parses the episode's
-## files on every call, and the Pipeline card's rows each say what their redo throws away, so walking them row by row would be
-## thousands of parses.
-func all_dependents() -> Dictionary:
-	var made_from := {}
-	var all := steps()
-	for t in all:
-		for s in needs(String(t)):
-			if _soft(String(s), String(t)):
-				continue
-			if not made_from.has(String(s)):
-				made_from[String(s)] = []
-			(made_from[String(s)] as Array).append(String(t))
-	var out := {}
-	for step in all:
-		var from := String(step)
-		var reached: Array = []
-		var frontier: Array = [from]
-		while not frontier.is_empty():
-			for t in made_from.get(String(frontier.pop_front()), []):
-				if t != from and not reached.has(t):
-					reached.append(t)
-					frontier.append(t)
-		out[from] = reached
-	return out
-
-
-## What making [param roots] again makes again with them, as a cascade does: every step made from them, and from those, in the
-## order steps are made - but a 🔒 kept step ([method kept]) and whatever is reached only through one. The roots themselves are not
-## in it.
-func remade_with(roots: Array) -> Array:
-	var made_from := {}
-	var all := steps()
-	for t in all:
-		for s in needs(String(t)):
-			if not _soft(String(s), String(t)):
-				if not made_from.has(String(s)):
-					made_from[String(s)] = []
-				(made_from[String(s)] as Array).append(String(t))
-	var reached := {}
-	var frontier: Array = roots.duplicate()
-	while not frontier.is_empty():
-		for t in made_from.get(String(frontier.pop_front()), []):
-			if reached.has(t) or roots.has(t) or kept(String(t)):
-				continue
-			reached[t] = true
-			frontier.append(t)
-	return all.filter(func(s: Variant) -> bool: return reached.has(String(s)))
-
-
 ## The edges [method needs] lists only for order: a card's picture waits for the back and for the card before it because it is
-## sent them as references, but is not made from them; a card's design waits for the one before it, which it is shown, and is not
-## made from it either; and the table waits for the cloth and the room to look at, but a new cloth or room keeps the table.
-static func _soft(from: String, to: String) -> bool:
+## sent them as references, but is not made from them (the [Illustrations] rule: the chain is not the signature), so painting one
+## again leaves the rest of the deck alone; a card's design waits for the one before it, which it is shown, and is not made from
+## it either; and the table waits for the cloth and the room to look at, but a new cloth or room keeps the table.
+func order_only(from: String, to: String) -> bool:
 	return (to.begins_with("image:card:") and (from.begins_with("image:card:") or from.begins_with("image:back"))) \
 		or (to.begins_with("design:") and from.begins_with("design:")) \
 		or (to == "table" and (from == "image:surface" or from == "image:backdrop")) \
@@ -1312,19 +1180,6 @@ func wants_height() -> bool:
 			_height_wanted = Tables.wants_height(Tables.sanitize(td.get("top"), td.get("layers"),
 				Props.sanitize(td, [])["materials"], []))
 	return _height_wanted
-
-
-## Delete the episode: its whole folder - plan, draw, designs, pictures, passages, script, upload notes, and every job's prompt
-## beside its reply - goes to the system's trash, so a mistaken delete can be undone from there. Exported videos live elsewhere
-## and are not touched. "" on success, else why not.
-func trash() -> String:
-	if not DirAccess.dir_exists_absolute(dir):
-		return "there is nothing on disk for episode #%d" % seed
-	var err: int = discard.call(dir) if discard.is_valid() else OS.move_to_trash(dir)
-	if err != OK or DirAccess.dir_exists_absolute(dir):
-		return "could not move %s to the trash (error %d)" % [dir, err]
-	_script_cache = {}
-	return ""
 
 
 ## The whole reading, ready to speak - "" until every passage is written. Asked every frame, so it is read again only when the

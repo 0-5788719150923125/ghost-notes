@@ -1,10 +1,11 @@
-extends RefCounted
-class_name TabletScript
+extends FormatPart
+class_name WebScript
 
-## TabletScript - a chapter written as somebody browsing on a tablet.
-##
-## The `tablet` format shows the reading as web pages on a tablet lying on a desk. The chapter is
-## ordinary markdown (what is on each page) plus own-line marks for what the hand does between them:
+## WebScript - a chapter written as somebody browsing the web: the grammar a definition names as its part `web` (its `MARKS`,
+## `REGIONS`, `BLOCKS` and [method classify], [ScriptGrammar]), so a script for that format is read on its definition's grammar
+## ([method parse]); any device that shows web pages browses by its walk (the tablet format's screen, [BrowsingPart]; the
+## Dispatch desk's tablet, [TabletPart]). The chapter is ordinary markdown (what is on each page) plus own-line marks for what the
+## hand does between them:
 ##
 ##     <!-- url: www.duckduckduck.mom -->    the page that follows lives at this address; with
 ##                                             nothing written under it, it is the real page there,
@@ -38,7 +39,7 @@ class_name TabletScript
 ## nothing is added to go back to). A page grows a search box when a search is made on it; a search with
 ## no page up, or in a blank tab, is typed into the address bar. A heading with no text under it gets
 ## squiggles for a body, and every page is padded with placeholder stories so there is something to
-## scroll past ([member TabletPage.placeholders]). `<br>` in a line breaks it; in a table cell, what follows it is the
+## scroll past ([member WebPage.placeholders]). `<br>` in a line breaks it; in a table cell, what follows it is the
 ## cell's detail, set smaller (a forum board's description under its name).
 ##
 ## Nothing is read off the screen: no title is announced, text before the first url is not spoken, and
@@ -55,8 +56,8 @@ class_name TabletScript
 ## which the Generative panel splices like a hesitation). The rest and the format's schedule come from
 ## the same [method phases].
 ##
-## The dispatch desk's tablet ([DispatchScript]) browses by this walk: its page fences and marks are
-## written out as these marks, and each action says which mark made it (`mark`).
+## The Dispatch desk's script ([DispatchScript]) writes its page fences and marks out as these marks, and each action says which
+## mark made it (`mark`).
 
 ## What a chapter is read by ([method ScriptGrammar.blocks]): own-line actions (each mark's verb its handler), a live chat as a
 ## region ([method chat_of]), and markdown's blocks ([method classify]); a paragraph's lines, stripped, run on with a space, its
@@ -97,15 +98,13 @@ const NOTE_MARK := "\uE0F5"
 ##     names: owl_at_three, juniper.k, ...     the names messages are drawn from (as many lines as wanted)
 ##     - lights off, headphones on             a message in the bank, drawn at random, each by a name drawn at random
 ##     $2 juniper.k: could you say "home"?     a paid message standing above the stream from the start
-##     me: nightdesk                           the name a reply sent on this page goes out under ([TabletPage])
+##     me: nightdesk                           the name a reply sent on this page goes out under ([WebPage])
 ##     tip: $5                                 what that reply pays: sent, it stands at the top of the paid ones, lit
 ## The stream is a pure function of show time and the page's address, so it plays the same live and in an export.
 const CHAT_PAID := "^\\s*(\\S*\\d\\S*)\\s+([^:]+?)\\s*:\\s*(.+)$"
 const CHAT_RATE := 2.5
 ## Inline or own-line: stop reading here.
 const SKIP := "<!--\\s*skip\\s*-->"
-## The rest the voice takes for a run of actions. Written by [method speakable] only.
-const HOLD := "<!--\\s*action-hold\\s*:\\s*([0-9]*\\.?[0-9]+)\\s*-->"
 const LINK := "\\[([^\\]]+)\\]\\(([^)\\s]+)\\)"
 ## A list item: `- `, `* `, `+ ` or `1.` / `1)` at the start of a line. Each item is its own block (set
 ## with a bullet, read as its own short paragraph); a list ends on a pager.
@@ -120,8 +119,8 @@ const BREAK_MARK := "\uE0F6"
 ## `<!-- skip -->` in a cell keeps the rest of that cell off the voice.
 const TABLE_ROW := "^\\s*\\|"
 const TABLE_RULE := "^\\s*\\|?\\s*:?-{2,}:?\\s*(\\|\\s*:?-{2,}:?\\s*)*\\|?\\s*$"
-## What makes a chapter a tablet chapter: nothing is rewritten for any other.
-const TABLET := "<!--\\s*(?:url|search)\\s*:"
+## What makes a chapter a browsing one: nothing is rewritten for any other.
+const WEB_MARK := "<!--\\s*(?:url|search)\\s*:"
 ## Whose results a search typed into the address bar brings up before any search engine has been used.
 const ENGINE := "search"
 const SKIP_MARK := ""
@@ -157,23 +156,17 @@ static func _rx(pattern: String) -> RegEx:
 	return Manuscript._rx(pattern)
 
 
-## Does [param body] use the tablet's marks at all?
-static func is_tablet(body: String) -> bool:
-	return _rx(TABLET).search(body) != null
+## Does [param body] use the browsing marks at all?
+static func is_web(body: String) -> bool:
+	return _rx(WEB_MARK).search(body) != null
 
 
 ## [param body] as the voice should read it - see the class note. Any other chapter is
 ## returned untouched.
 static func speakable(body: String) -> String:
-	if not is_tablet(body):
+	if not is_web(body):
 		return body
 	return String(parse(body)["speakable"])
-
-
-## The length of an `action-hold` comment, or -1 for any other comment.
-static func hold_of(comment: String) -> float:
-	var m := _rx(HOLD).search(comment)
-	return float(m.get_string(1)) if m != null else -1.0
 
 
 ## The timing of each action, in seconds from its start: every key is a moment the format draws
@@ -243,45 +236,6 @@ static func char_times(text: String) -> PackedFloat32Array:
 	return out
 
 
-## Lower case, letters and digits only: what decides that a spoken word is a printed one.
-static func norm(s: String) -> String:
-	return _rx("[^\\p{L}\\p{N}]").sub(s.to_lower(), "", true)
-
-
-## Where a reading that starts mid-way joins [param norms] (a format's own words, normalized): the index
-## at which [param start] (the first few words read, normalized) lines up best, one mismatch allowed (the
-## voice and the page spell a number or a dash differently). -1 for none. The best, not the first: an
-## earlier run that differs in one word would otherwise win.
-##
-## Words with no letters are stepped over: the comma after a link is a word of its own on the page with
-## an empty norm, and the voice's start words never have one.
-##
-## [param near], when known, is about where the run should be (a word index): among equally good matches
-## the nearest wins (a reading that repeats its openings has the same start words at several places).
-static func find_run(norms: PackedStringArray, start: PackedStringArray, near := -1) -> int:
-	var at := PackedInt32Array()
-	for i in norms.size():
-		if not norms[i].is_empty():
-			at.append(i)
-	var m := mini(6, start.size())
-	if m == 0:
-		return -1
-	var best := -1
-	var best_hits := m - 2
-	for i in at.size() - m + 1:
-		if norms[at[i]] != start[0]:
-			continue
-		var hits := 0
-		for k in m:
-			if norms[at[i + k]] == start[k]:
-				hits += 1
-		if hits > best_hits or (hits == best_hits and best >= 0 and near >= 0
-				and absi(at[i] - near) < absi(best - near)):
-			best_hits = hits
-			best = at[i]
-	return best
-
-
 ## The hops a bare `<!-- redirect -->` sends a page through, made up from its own site as a scam's
 ## funnel runs: the site's own tracker, an ad network's click, a partner's redirect, the partner's
 ## "deal", a payment gateway, and the partner's checkout.
@@ -349,18 +303,46 @@ static func host_of(url: String) -> String:
 ## was the page's own.
 ##
 ## Text before the first url is on no page and is neither shown nor read.
-static func parse(source: String) -> Dictionary:
+##
+## Read on the grammar of the definition keyed [param format_key] (its parts' marks, lines and fences with these), or on this
+## grammar alone where none is named; a block another part answers is passed by ([method before_block]): it is that part's to act
+## on, never a browsing page's.
+static func parse(source: String, format_key := "") -> Dictionary:
 	var w := _Walk.new()
-	var g := ScriptGrammar.grammar("", TabletScript)
+	var g := ScriptGrammar.grammar(format_key, WebScript)
 	w.run(ScriptGrammar.blocks(source, g), g)
 	return {"pages": w.pages, "words": w.words, "spoken": w.spoken, "actions": w.actions,
 		"notes": w.notes, "speakable": "\n".join(w.say)}
 
 
+## Whether block [param blk] is this grammar's to walk ([method ScriptGrammar.each_block]): a mark of its own `MARKS`, a block of
+## its own `BLOCKS`; another part's passed by.
+static func before_block(_w: Object, blk: Dictionary, _bi: int) -> bool:
+	if String(blk["kind"]) == "mark":
+		return _verbs().has(String(blk.get("verb", "")))
+	return BLOCKS.has(String(blk["kind"]))
+
+
+static var _own_verbs := {}
+
+## Its own marks' verbs as a grammar keys them (spaces dropped).
+static func _verbs() -> Dictionary:
+	if _own_verbs.is_empty():
+		for verb in MARKS:
+			_own_verbs[String(verb).replace(" ", "")] = true
+	return _own_verbs
+
+
+## What a format browsing these pages shows as pictures ([method Format.pictures_of], the note's Pictures card): the chapter's
+## pictures, then its real pages, captured from the web and never painted (a row with a `url`, [PageCapture]).
+static func pictures_in(body: String) -> Array:
+	return Manuscript.images(body) + snapshots(body)
+
+
 ## The real pages of [param body], as picture rows for the Pictures card:
 ## `[{key, prompt, url, placement: "page"}]` - captured rather than painted.
 static func snapshots(body: String) -> Array:
-	if not is_tablet(body):
+	if not is_web(body):
 		return []
 	var out: Array = []
 	var seen := {}
@@ -591,8 +573,8 @@ class _Walk:
 	## A paragraph, a quote or a list's item ([param item]: {} for a paragraph) as a block - but a line of nothing but notes
 	## neither prints nor reads.
 	func _paragraph(raw: String, item: Dictionary) -> void:
-		if TabletScript._rx(Manuscript.COMMENT).sub(raw, "", true).strip_edges().is_empty() \
-				and TabletScript._rx(TabletScript.SKIP).search(raw) == null:
+		if WebScript._rx(Manuscript.COMMENT).sub(raw, "", true).strip_edges().is_empty() \
+				and WebScript._rx(WebScript.SKIP).search(raw) == null:
 			return
 		if item.is_empty():
 			_block({"kind": "para", "raw": raw})
@@ -607,7 +589,7 @@ class _Walk:
 		var head: Array = []
 		var rows: Array = []
 		for k in lines.size():
-			if k == 1 and TabletScript._rx(TabletScript.TABLE_RULE).search(lines[k]) != null:
+			if k == 1 and WebScript._rx(WebScript.TABLE_RULE).search(lines[k]) != null:
 				head = rows.pop_back()
 				continue
 			rows.append(_cells(lines[k]))
@@ -665,7 +647,7 @@ class _Walk:
 				b["raw"] = raw
 				text = _spoken_text(raw, lead_skip)
 			var skim := {}
-			if not text.strip_edges().is_empty() and (_skim_words >= TabletScript.SKIM_WORDS
+			if not text.strip_edges().is_empty() and (_skim_words >= WebScript.SKIM_WORDS
 					or _skim_fill > 0 or not _skim_pics.is_empty()):
 				skim = {"kind": "skim", "from": _cur, "n": _skim_words + 20 * _skim_fill,
 					"m": _skim_pics.size(), "pics": _skim_pics.duplicate()}
@@ -698,14 +680,14 @@ class _Walk:
 	## A skip mark mid-sentence moves to the end of that sentence; one with no sentence end after
 	## it reads the paragraph to its end.
 	static func _snap_skip(raw: String) -> String:
-		var m := TabletScript._rx(TabletScript.SKIP).search(raw)
+		var m := WebScript._rx(WebScript.SKIP).search(raw)
 		if m == null:
 			return raw
-		var before := TabletScript._rx("<!--[\\s\\S]*?-->").sub(raw.substr(0, m.get_start()), "", true).strip_edges()
-		if before.is_empty() or TabletScript._rx("[.!?:;][\"'\\)\\]”’*_]*$").search(before) != null:
+		var before := WebScript._rx("<!--[\\s\\S]*?-->").sub(raw.substr(0, m.get_start()), "", true).strip_edges()
+		if before.is_empty() or WebScript._rx("[.!?:;][\"'\\)\\]”’*_]*$").search(before) != null:
 			return raw
 		var rest := raw.substr(m.get_end())
-		var end := TabletScript._rx("[.!?][\"'\\)\\]”’*_]*(?=\\s|$)").search(rest)
+		var end := WebScript._rx("[.!?][\"'\\)\\]”’*_]*(?=\\s|$)").search(rest)
 		var head := raw.substr(0, m.get_start()).rstrip(" ")
 		if end == null:
 			return head + " " + rest.strip_edges()
@@ -716,19 +698,19 @@ class _Walk:
 	## level, everything after a skip mark shown but not spoken, the first word `lead`.
 	func _tokenize(raw: String, skipping: bool, block: int) -> PackedInt32Array:
 		var out := PackedInt32Array()
-		var text := TabletScript._rx(Manuscript.HESITATION).sub(raw, "", true)
-		text = TabletScript._rx(TabletScript.SKIP).sub(text, " " + TabletScript.SKIP_MARK + " ", true)
+		var text := WebScript._rx(Manuscript.HESITATION).sub(raw, "", true)
+		text = WebScript._rx(WebScript.SKIP).sub(text, " " + WebScript.SKIP_MARK + " ", true)
 		# a notification in the paragraph becomes a token of its own, timed from the word after it
 		var inline_notes: Array = []
-		for m in TabletScript._rx(TabletScript.NOTIFY).search_all(text):
+		for m in WebScript._rx(WebScript.NOTIFY).search_all(text):
 			inline_notes.append(_note_of(m.get_string(1)))
-		text = TabletScript._rx(TabletScript.NOTIFY).sub(text, " " + TabletScript.NOTE_MARK + " ", true)
+		text = WebScript._rx(WebScript.NOTIFY).sub(text, " " + WebScript.NOTE_MARK + " ", true)
 		text = _strip_other_notes(text)
-		text = TabletScript._rx(TabletScript.BREAK).sub(text, " " + TabletScript.BREAK_MARK + " ", true)
+		text = WebScript._rx(WebScript.BREAK).sub(text, " " + WebScript.BREAK_MARK + " ", true)
 		var brk := false
 		var segs: Array = []
 		var at := 0
-		for m in TabletScript._rx(TabletScript.LINK).search_all(text):
+		for m in WebScript._rx(WebScript.LINK).search_all(text):
 			segs.append([text.substr(at, m.get_start() - at), ""])
 			segs.append([m.get_string(1), m.get_string(2)])
 			at = m.get_end()
@@ -744,13 +726,13 @@ class _Walk:
 			tight = not seg.is_empty() and seg[seg.length() - 1] != " "
 			for tok in seg.split(" ", false):
 				var t := String(tok).strip_edges()
-				if t == TabletScript.SKIP_MARK:
+				if t == WebScript.SKIP_MARK:
 					skipping = true
 					continue
-				if t == TabletScript.BREAK_MARK:
+				if t == WebScript.BREAK_MARK:
 					brk = true
 					continue
-				if t == TabletScript.NOTE_MARK:
+				if t == WebScript.NOTE_MARK:
 					if not inline_notes.is_empty():
 						var n: Dictionary = inline_notes.pop_front()
 						n["after"] = spoken.size()
@@ -766,7 +748,7 @@ class _Walk:
 					emph = lvl
 					t = t.substr(open)
 				# a closing run may stand before the word's own punctuation (`members**,`)
-				var tail := TabletScript._rx("[*_]+([.,;:!?)\\]]+)$").search(t)
+				var tail := WebScript._rx("[*_]+([.,;:!?)\\]]+)$").search(t)
 				var close := _run_len(t, false)
 				if tail != null and tail.get_start() > 0:
 					t = t.substr(0, tail.get_start()) + tail.get_string(1)
@@ -777,7 +759,7 @@ class _Walk:
 				if t.is_empty():
 					continue
 				var wi := words.size()
-				words.append({"text": t, "norm": TabletScript.norm(t), "link": link,
+				words.append({"text": t, "norm": WordMatch.norm(t), "link": link,
 					"emph": lvl, "spoken": not skipping, "page": _cur, "block": block})
 				if glue:
 					words[wi]["glue"] = true
@@ -793,7 +775,7 @@ class _Walk:
 					spoken.append(wi)
 				if not link.is_empty() and first and _cur >= 0:
 					var links: Dictionary = (pages[_cur] as Dictionary)["links"]
-					var k := TabletScript.url_key(link)
+					var k := WebScript.url_key(link)
 					if not links.has(k):
 						links[k] = wi
 				first = false
@@ -807,7 +789,7 @@ class _Walk:
 				var t := _spoken_text(String(c), lead_skip)
 				if t.is_empty():
 					continue
-				if TabletScript._rx("[.!?:;][\"'\\)\\]”’*_]*$").search(t) == null:
+				if WebScript._rx("[.!?:;][\"'\\)\\]”’*_]*$").search(t) == null:
 					t += "."
 				out.append(t)
 		return " ".join(out)
@@ -844,28 +826,28 @@ class _Walk:
 		return n
 
 	static func _strip_other_notes(text: String) -> String:
-		return TabletScript._rx("<!--[\\s\\S]*?-->").sub(text, "", true)
+		return WebScript._rx("<!--[\\s\\S]*?-->").sub(text, "", true)
 
 	## What the voice reads of [param raw]: up to a skip mark, links as their words, every note
 	## but a hesitation gone (the panel turns those into rests).
 	func _spoken_text(raw: String, lead_skip: bool) -> String:
 		if lead_skip:
 			return ""
-		var m := TabletScript._rx(TabletScript.SKIP).search(raw)
+		var m := WebScript._rx(WebScript.SKIP).search(raw)
 		var t := raw.substr(0, m.get_start()) if m != null else raw
-		t = TabletScript._rx(TabletScript.LINK).sub(t, "$1", true)
-		t = TabletScript._rx("([^.!?:;\\s])" + TabletScript.BREAK).sub(t, "$1. ", true)
-		t = TabletScript._rx(TabletScript.BREAK).sub(t, " ", true)
+		t = WebScript._rx(WebScript.LINK).sub(t, "$1", true)
+		t = WebScript._rx("([^.!?:;\\s])" + WebScript.BREAK).sub(t, "$1. ", true)
+		t = WebScript._rx(WebScript.BREAK).sub(t, " ", true)
 		var res := ""
 		var at := 0
-		for c in TabletScript._rx(Manuscript.COMMENT).search_all(t):
+		for c in WebScript._rx(Manuscript.COMMENT).search_all(t):
 			res += t.substr(at, c.get_start() - at)
-			if TabletScript._rx(Manuscript.HESITATION).search(c.get_string()) != null \
-					or TabletScript._rx(Manuscript.OUTRO).search(c.get_string()) != null:
+			if WebScript._rx(Manuscript.HESITATION).search(c.get_string()) != null \
+					or WebScript._rx(Manuscript.OUTRO).search(c.get_string()) != null:
 				res += c.get_string()
 			at = c.get_end()
 		# a note taken out mid-sentence leaves its two spaces behind
-		return TabletScript._rx(" {2,}").sub(res + t.substr(at), " ", true).strip_edges()
+		return WebScript._rx(" {2,}").sub(res + t.substr(at), " ", true).strip_edges()
 
 	func _act(a: Dictionary) -> void:
 		if actions.is_empty() and String(a["kind"]) != "wake":
@@ -875,7 +857,7 @@ class _Walk:
 			a["tab"] = _tab
 			a["behind"] = (_hist[_tab] as Array).size()
 		a["after"] = spoken.size()
-		a["dur"] = float(TabletScript.phases(String(a["kind"]), String(a.get("text", "")),
+		a["dur"] = float(WebScript.phases(String(a["kind"]), String(a.get("text", "")),
 			int(a.get("n", 0)), int(a.get("m", 0)), (a.get("hops", []) as Array).size())["end"])
 		actions.append(a)
 		_hold += float(a["dur"])
@@ -888,7 +870,7 @@ class _Walk:
 		var page: Dictionary = pages[_cur]
 		if (page["blocks"] as Array).is_empty() and not bool(page.get("lingered", false)):
 			page["lingered"] = true
-			_act({"kind": "skim", "from": _cur, "n": TabletScript.REAL_LINGER_WORDS, "m": 1,
+			_act({"kind": "skim", "from": _cur, "n": WebScript.REAL_LINGER_WORDS, "m": 1,
 				"pics": [], "word": -1, "depth": 0.35})
 
 	static func _written_blocks(p: Dictionary) -> int:
@@ -901,7 +883,7 @@ class _Walk:
 	func _new_page(url: String) -> int:
 		_posts = 0
 		_in_post = 0
-		pages.append({"url": url, "host": TabletScript.host_of(url), "blocks": [], "links": {},
+		pages.append({"url": url, "host": WebScript.host_of(url), "blocks": [], "links": {},
 			"search_box": false, "query": "", "results": false})
 		return pages.size() - 1
 
@@ -918,7 +900,7 @@ class _Walk:
 			return []
 		var hops: Array = _redirect
 		_redirect = null
-		return hops if not hops.is_empty() else TabletScript.auto_hops(dest)
+		return hops if not hops.is_empty() else WebScript.auto_hops(dest)
 
 	## [param f] (a mark's method) done with [param arg] as a counted mark: a url, search, new tab or back - each action it makes
 	## says which (`mark`).
@@ -953,12 +935,12 @@ class _Walk:
 		# A link that redirects opens a tab of its own: the page it was tapped on stays in its
 		# tab and the new tab has no history to go back to
 		var links: Dictionary = (pages[from] as Dictionary)["links"] if from >= 0 else {}
-		var k := TabletScript.url_key(arg)
+		var k := WebScript.url_key(arg)
 		var by_link := _browser and not _fresh_tab and from >= 0 and links.has(k)
 		var own_tab := by_link and not hops.is_empty()
 		# The address of the page already up replaces it, as a browser does
 		var again := _browser and not _fresh_tab and from >= 0 \
-			and TabletScript.url_key(String((pages[from] as Dictionary)["url"])) == k
+			and WebScript.url_key(String((pages[from] as Dictionary)["url"])) == k
 		if own_tab:
 			_hist.append([])
 			_tab = _hist.size() - 1
@@ -996,7 +978,7 @@ class _Walk:
 		# last used.
 		var from := -1 if _fresh_tab else _cur
 		var engine := false
-		var host := _engine if not _engine.is_empty() else TabletScript.ENGINE
+		var host := _engine if not _engine.is_empty() else WebScript.ENGINE
 		if from >= 0:
 			(_hist[_tab] as Array).append(from)
 			var fp: Dictionary = pages[from]
@@ -1045,7 +1027,7 @@ class _Walk:
 		_leave()
 		var page: Dictionary = pages[_cur]
 		if not bool(page.get("lingered", false)) and (not bool(page.get("read", false))
-				or _skim_words >= TabletScript.SKIM_WORDS or _skim_fill > 0 or not _skim_pics.is_empty()):
+				or _skim_words >= WebScript.SKIM_WORDS or _skim_fill > 0 or not _skim_pics.is_empty()):
 			_act({"kind": "skim", "from": _cur, "n": _skim_words + 20 * _skim_fill,
 				"m": _skim_pics.size(), "pics": _skim_pics.duplicate(), "word": -1})
 		var p := int(behind.pop_back())
@@ -1099,7 +1081,7 @@ class _Walk:
 		var blocks: Array = p["blocks"]
 		if blocks.is_empty() and not bool(p["results"]):
 			p["real"] = true
-			p["snap"] = TabletScript.snap_key(String(p["url"]))
+			p["snap"] = WebScript.snap_key(String(p["url"]))
 		for i in blocks.size():
 			var b: Dictionary = blocks[i]
 			if b["kind"] != "heading":

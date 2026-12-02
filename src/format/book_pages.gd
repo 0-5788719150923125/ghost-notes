@@ -5,16 +5,14 @@ class_name BookPagesPart
 ## definition (data/formats/book.json, notebook.json, popup.json), before the bound book ([BoundBookPart]) and the page drawn
 ## ([BookPagePart]), which read what it has laid out through the format (`the_pages`).
 ##
-## The chapter is typeset once per change into real pages by the layout its row names (`layout`: [BookLayout] print,
-## [NotebookLayout] a hand, [PopupLayout] a pop-up book's scenes), the part that answers `book_typeset_in` setting the layout up
-## first (a notebook's hand). The spoken words are matched onto the printed ones as they arrive ([WordMatch]): where the reading
-## is ([method _reading]) and when each printed word was said. It shows the words itself, so the karaoke line is hidden
-## ([method bind_captions] answers true).
+## The chapter is typeset once per change into real pages by the layout its row names (`layout`: [BookLayout] print, [HandLayout]
+## a hand on ruled paper, [PopupLayout] a pop-up book's scenes), the part that answers `book_typeset_in` setting the layout up
+## first (a session's hand). The spoken words are matched onto the printed ones as they arrive ([WordMatch]): where the reading is
+## ([method _reading]) and when each printed word was said. It shows the words itself, so the karaoke line is hidden ([method
+## bind_captions] answers true).
 ##
-## A comic's pages are paged by the show's cuts instead (`panels`, [PanelLayout] in [member panels]): a cut moves the reading to
-## the next panel of the spread's plan, or turns the leaf ([method take_over]), and the page drawn (`the_page`: its panels cast,
-## `panels_reset`, `panels_turned`, `panels_film`, `panel_read`, `panels_turn_done`) and the framing (`the_framing`: `reset`,
-## `new_spread`, `begin_shot`) are told. The words are no comic's to print, so the karaoke line stays.
+## Pages a part beside it lays out itself (the part that answers `book_layout`: a page of frames, [FramedScenesPart]) are
+## that part's, never typeset: they print no words, so the karaoke line stays.
 ##
 ## Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/format/popup_check.gd,
 ## tests/format/comic_motion_check.gd; its pixels tests/format/book_look_probe.gd, tests/format/comic_look_probe.gd.
@@ -22,7 +20,7 @@ class_name BookPagesPart
 ## How the document is typeset - its settings, a definition's to set ([FormatPart]).
 const FIELDS := {
 	"layout": {"label": "Layout", "type": "text", "default": "print",
-		"blurb": "How the document is typeset: `print` a novel's type, `hand` a notebook's handwriting, `popup` a pop-up book's scenes, `panels` a comic's spreads of panels, paged by the show's cuts."},
+		"blurb": "How the document is typeset: `print` a novel's type, `hand` handwriting on ruled paper, `popup` a pop-up book's scenes."},
 }
 
 var _subs = null                 # the Subtitles node: words, clock and the eased cursor
@@ -57,7 +55,7 @@ var bound: Object:
 		return _bound
 var _bound: Object = null
 
-## The page drawn (the part that answers `the_page`): a sketch's ink is its, and a comic's panels.
+## The page drawn (the part that answers `the_page`): a sketch's ink is its.
 var drawn: Object:
 	get:
 		if _drawn == null and format != null:
@@ -65,27 +63,13 @@ var drawn: Object:
 		return _drawn
 var _drawn: Object = null
 
-## How the pages are seen, where that is told of each cut (the part that answers `the_framing`: a comic's).
-var framing: Object:
+## The part that lays the pages out itself, where one does (`book_layout`): they are its, never typeset.
+var laid_by: Object:
 	get:
-		if _framing == null and format != null:
-			_framing = format.answerer("the_framing")
-		return _framing
-var _framing: Object = null
-
-## The pages paged by the show's cuts, where the row's layout is `panels` ([PanelLayout]); null for a typeset layout.
-var panels: PanelLayout:
-	get:
-		if not _panels_asked:
-			_panels_asked = true
-			if String(setting("layout")) == "panels":
-				_panels = PanelLayout.new()
-		return _panels
-var _panels: PanelLayout = null
-var _panels_asked := false
+		return _answer("book_layout")
 
 
-## The part that answers book question [param q] (a notebook's, a pop-up book's: its method of that name), null where none does
+## The part that answers book question [param q] (a hand's, a pop-up book's: its method of that name), null where none does
 ## - asked of the format once and kept.
 func _answer(q: String) -> Object:
 	if not _answers.has(q):
@@ -99,25 +83,21 @@ var _answers := {}
 func begin_session() -> void:
 	super.begin_session()
 	_reset_map()
-	if panels != null:
-		_close_panels()
-		_turn(0)
+	if laid_by != null:
+		_layout = laid_by.call("book_layout")
 
 
-## The session is over: the book let go, nothing opened (a cut at teardown would cast a panel through a Director already
-## detached).
+## The session is over: the book let go.
 func release() -> void:
 	super.release()
 	_subs = null
 	_reset_map()
-	if panels != null:
-		_close_panels()
 
 
-## The page prints the words, so the karaoke overlay must not print them again (a comic's pages print none).
+## The page prints the words, so the karaoke overlay must not print them again (pages laid out by a part beside it print none).
 func bind_captions(subs) -> bool:
 	super.bind_captions(subs)
-	if panels != null:
+	if laid_by != null:
 		return false
 	_subs = subs
 	_source = ""
@@ -129,49 +109,11 @@ func bind_captions(subs) -> bool:
 
 func advance(_features, delta: float, bookend: float) -> void:
 	super.advance(_features, delta, bookend)
-	if panels != null:
-		if panels.advance(delta) and drawn != null:
-			drawn.panels_turn_done()
+	if laid_by != null:
 		return
 	_ensure_layout()
 	if _layout != null:
 		_extend_map()
-
-
-# --- the panels ----------------------------------------------------------------
-
-## A cut moves the reading to the next panel of the plan, or turns the leaf when the plan is read; the page drawn casts the panel
-## owed and hands back the scene now read. Null for a typeset layout (its cuts are the Director's own).
-func take_over(_outgoing: GhostScene) -> GhostScene:
-	if panels == null or panels.spread == null:
-		return null
-	if panels.plan_done():
-		_turn(panels.spread_i + 1)
-	elif panels.spread_i >= 0:
-		panels.step_on()
-		if framing != null:
-			framing.begin_shot(panels.read)
-	return drawn.panel_read() if drawn != null else null
-
-
-## A new book: nothing open, planned or turning, the page drawn letting its panels go and the framing put back.
-func _close_panels() -> void:
-	panels.feed = format.feed
-	panels.reset()
-	if drawn != null:
-		drawn.panels_reset()
-	if framing != null:
-		framing.reset()
-
-
-## The leaf turned to spread [param idx] (or the book opened on it): the page drawn casts the panel read and the framing takes the
-## new spread's set-up.
-func _turn(idx: int) -> void:
-	panels.turn(idx, drawn)
-	if drawn != null:
-		drawn.panels_turned()
-	if framing != null:
-		framing.new_spread(panels.read)
 
 
 func _reset_map() -> void:
@@ -247,7 +189,7 @@ func _ensure_layout() -> void:
 	print("ghost: book typeset - %d pages, %d words" % [lay.pages.size(), lay.words.size()])
 
 
-## The layout its row names (`layout`), set up by the part that answers `book_typeset_in` (a notebook's hand).
+## The layout its row names (`layout`), set up by the part that answers `book_typeset_in` (a session's hand).
 func _make_layout() -> BookLayout:
 	var lay: BookLayout
 	var name := String(setting("layout"))
@@ -255,7 +197,7 @@ func _make_layout() -> BookLayout:
 		"print":
 			lay = BookLayout.new()
 		"hand":
-			lay = NotebookLayout.new()
+			lay = HandLayout.new()
 		"popup":
 			lay = PopupLayout.new()
 		_:
@@ -378,7 +320,7 @@ func _extend_map() -> void:
 	if _map.is_empty() and _match.j == 0:
 		var sw: Variant = (_subs.document as Dictionary).get("start_words", PackedStringArray())
 		if sw is PackedStringArray and not (sw as PackedStringArray).is_empty():
-			_match.reset(TabletScript.find_run(_norms, sw))
+			_match.reset(WordMatch.find_run(_norms, sw))
 	for i in range(_map.size(), words.size()):
 		var got := _match.step(_layout.norm(String((words[i] as Dictionary).get("text", ""))), _norms)
 		_map.append(got)

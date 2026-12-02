@@ -54,7 +54,7 @@ static func words_of(text: String) -> PackedStringArray:
 	plain = plain.replace("[", "").replace("]", "")
 	for w in plain.split(" ", false):
 		for piece in String(w).split("\n", false):
-			var n := TabletScript.norm(piece)
+			var n := WordMatch.norm(piece)
 			if not n.is_empty():
 				out.append(n)
 	return out

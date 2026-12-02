@@ -279,38 +279,38 @@ func _parsers_agree() -> void:
 					"the outro example is not the outro mark")
 				_ok(not _words(Manuscript.unspoken("Before. %s After." % ex)).has("outro"),
 					"the outro mark would be spoken")
-				_ok(TabletScript.speakable("<!-- url: a.test -->\n\nOne. %s Two.\n" % ex).contains(ex),
+				_ok(WebScript.speakable("<!-- url: a.test -->\n\nOne. %s Two.\n" % ex).contains(ex),
 					"a tablet chapter loses the outro mark before the voice sees it")
 			"url":
-				var d := TabletScript.parse("%s\n\nText.\n" % ex)
+				var d := WebScript.parse("%s\n\nText.\n" % ex)
 				_ok((d["pages"] as Array).size() == 1 and String(d["pages"][0]["url"]) == fill,
 					"a url mark does not open a page at %s" % fill)
 			"search":
-				var d := TabletScript.parse("<!-- url: engine.test -->\n\n# Engine\n\n%s\n\nA result.\n" % ex)
+				var d := WebScript.parse("<!-- url: engine.test -->\n\n# Engine\n\n%s\n\nA result.\n" % ex)
 				_ok(_kinds(d).has("search") and String((d["pages"] as Array).back()["query"]) == fill,
 					"a search mark does not search for '%s'" % fill)
 			"new_tab":
-				_ok(_kinds(TabletScript.parse("<!-- url: a.test -->\n\nText.\n\n%s\n<!-- url: b.test -->\n\nMore.\n"
+				_ok(_kinds(WebScript.parse("<!-- url: a.test -->\n\nText.\n\n%s\n<!-- url: b.test -->\n\nMore.\n"
 					% ex)).has("tab"),
 					"a new tab mark opens no tab")
 				var desk := DispatchScript.parse("<!-- speaker: Control -->\n\n<!-- tablet -->\n\n```page\nurl: a.test\n```\n\n%s\n\n```page\nurl: b.test\n```\n\n<!-- /tablet -->\n\nDone.\n" % ex)
 				_ok(_hows(desk) == ["type", "tab", "type"] and (desk["warnings"] as PackedStringArray).is_empty(),
 					"a new tab mark opens no tab on a dispatch desk's tablet (%s)" % str(_hows(desk)))
 			"back":
-				var d := TabletScript.parse("<!-- url: a.test -->\n\nOne.\n\n<!-- url: b.test -->\n\nTwo.\n\n%s\n" % ex)
+				var d := WebScript.parse("<!-- url: a.test -->\n\nOne.\n\n<!-- url: b.test -->\n\nTwo.\n\n%s\n" % ex)
 				_ok(_kinds(d).has("back"), "a back mark goes nowhere")
 				var desk := DispatchScript.parse("<!-- speaker: Control -->\n\n<!-- tablet -->\n\n```page\nurl: a.test\n\n[B](b.test)\n```\n\n```page\nurl: b.test\n```\n\n%s\n\n<!-- /tablet -->\n\nDone.\n" % ex)
 				_ok(_hows(desk) == ["type", "tap", "back"] and (desk["warnings"] as PackedStringArray).is_empty(),
 					"a back mark goes nowhere on a dispatch desk's tablet (%s)" % str(_hows(desk)))
 			"redirect":
-				var d := TabletScript.parse("<!-- url: a.test -->\n\n[Go](b.test)\n\n%s\n<!-- url: b.test -->\n\nThere.\n" % ex)
+				var d := WebScript.parse("<!-- url: a.test -->\n\n[Go](b.test)\n\n%s\n<!-- url: b.test -->\n\nThere.\n" % ex)
 				var hops := []
 				for a in d["actions"]:
 					if a["kind"] == "link":
 						hops = a.get("hops", [])
-				_ok(hops.size() == TabletScript.REDIRECT_HOPS, "a redirect mark sends the tap through no hops")
+				_ok(hops.size() == WebScript.REDIRECT_HOPS, "a redirect mark sends the tap through no hops")
 			"notify":
-				var d := TabletScript.parse("<!-- url: a.test -->\n\nOne. %s Two.\n" % ex)
+				var d := WebScript.parse("<!-- url: a.test -->\n\nOne. %s Two.\n" % ex)
 				var notes: Array = d["notes"]
 				_ok(notes.size() == 1 and String(notes[0]["sender"]) == "Sender" and String(notes[0]["title"]) == "Subject"
 					and String(notes[0]["body"]) == "A line of the message", "a notify mark makes no banner")
@@ -318,31 +318,31 @@ func _parsers_agree() -> void:
 				_ok(not String(d["speakable"]).contains("Subject"), "a notification is read aloud")
 			"landscape", "portrait":
 				var pre := "<!-- landscape -->\n" if k == "portrait" else ""
-				var d := TabletScript.parse("<!-- url: a.test -->\n%s%s\n\nText.\n" % [pre, ex])
+				var d := WebScript.parse("<!-- url: a.test -->\n%s%s\n\nText.\n" % [pre, ex])
 				var to := -1
 				for a in d["actions"]:
 					if a["kind"] == "rotate":
 						to = int(a["to"])
 				_ok(to == (1 if k == "landscape" else 0), "%s does not turn to %s" % [k, k])
 			"skip":
-				var sp := TabletScript.speakable("<!-- url: a.test -->\n\nRead this. %s Not this.\n" % ex)
+				var sp := WebScript.speakable("<!-- url: a.test -->\n\nRead this. %s Not this.\n" % ex)
 				_ok(sp.contains("Read this") and not sp.contains("Not this"), "a skip mark does not stop the reading")
 			"filler":
-				var d := TabletScript.parse("<!-- url: a.test -->\n\nText.\n\n%s\n" % ex)
+				var d := WebScript.parse("<!-- url: a.test -->\n\nText.\n\n%s\n" % ex)
 				var n := 0
 				for b in (d["pages"][0]["blocks"] as Array):
 					if b["kind"] == "filler":
 						n += int(b["n"])
 				_ok(n == int(fill), "a filler mark does not put %s stories in" % fill)
 			"post":
-				var d := TabletScript.parse("<!-- url: a.test -->\n\n# Thread\n\n%s\n\nIts body.\n" % ex)
+				var d := WebScript.parse("<!-- url: a.test -->\n\n# Thread\n\n%s\n\nIts body.\n" % ex)
 				var bl: Array = d["pages"][0]["blocks"]
 				_ok(bl.size() == 3 and String(bl[1]["kind"]) == "post" and String(bl[1]["who"]) == "nightlog"
 					and int(bl[2].get("post", 0)) == int(bl[1]["n"]), "a post mark makes no post, or its body is not its own")
 				_ok(not String(d["speakable"]).contains("nightlog"), "a post's author is read aloud")
 			"pager":
-				var d := TabletScript.parse("<!-- url: a.test -->\n\n# Board\n\n%s\n" % ex)
-				var tp := TabletPage.new()
+				var d := WebScript.parse("<!-- url: a.test -->\n\n# Board\n\n%s\n" % ex)
+				var tp := WebPage.new()
 				tp.build(d, 0, 1200.0, 3000.0)
 				var pages := -1
 				for it in tp.items:
@@ -350,7 +350,7 @@ func _parsers_agree() -> void:
 						pages = int((it as Dictionary)["pages"])
 				_ok(pages == int(fill), "a pager mark sets no pager of %s pages (%d)" % [fill, pages])
 			"nav":
-				var d := TabletScript.parse("<!-- url: a.test -->\n%s\n\n# Site\n" % ex)
+				var d := WebScript.parse("<!-- url: a.test -->\n%s\n\n# Site\n" % ex)
 				_ok((d["pages"][0].get("nav", PackedStringArray()) as PackedStringArray).size() == 4, "a nav mark names no menu")
 				var desk := DispatchScript.parse("<!-- speaker: Control -->\n\n<!-- tablet -->\n\n```page\nurl: a.test\nnav: %s\n\n# Site\n```\n\n<!-- /tablet -->\n\nDone.\n" % fill)
 				_ok((desk["tablet"]["pages"][0].get("nav", PackedStringArray()) as PackedStringArray).size() == 4,

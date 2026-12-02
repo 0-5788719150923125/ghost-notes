@@ -470,7 +470,7 @@ func _hand_option() -> OptionButton:
 
 
 func _hand_keys() -> Array:
-	var keys: Array = NotebookLayout.HANDS.keys()
+	var keys: Array = HandLayout.HANDS.keys()
 	keys.sort()
 	return keys + ["random"]
 
@@ -619,7 +619,7 @@ func _start_film_import(source: String) -> void:
 
 
 ## Polled from _process: a window cut is a subprocess, so something with a frame must notice it finished.
-## [FilmScene] does the same while a panel is live, which between them covers every moment one is awaited.
+## A film panel does the same while it is live, which between them covers every moment one is awaited.
 func _pump_films() -> void:
 	Films.pump()
 	# The status line follows the cutting rather than a one-shot import.

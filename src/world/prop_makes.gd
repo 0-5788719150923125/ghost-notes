@@ -27,6 +27,18 @@ const ROLES := {
 		"own": "res://data/props/pencil_cup.prop.json", "find": "cup", "tall": [8.0, 22.0], "faces": [], "feeds": {}},
 	"pencil": {"label": "The pencil", "blurb": "A hexagonal pencil lying down, sharpened, an eraser in a metal band at its end.",
 		"own": "res://data/props/pencil.prop.json", "find": "pencil", "tall": [0.5, 2.5], "faces": [], "feeds": {}},
+	"legal_pad": {"label": "The legal pad",
+		"blurb": "The pad a table's pen writes on: loose sheets, each written in turn and drawn off it.",
+		"own": "res://data/props/legal_pad.prop.json", "find": "pad", "tall": [0.2, 3.0], "faces": [], "feeds": {},
+		"needs": {"part sheet 10": "the top sheet, loose on a free joint, the first written on",
+			"part sheet 9": "the sheet under it, loose on a free joint", "part sheet 8": "the next, loose on a free joint",
+			"part sheet 7": "the next, loose on a free joint", "part sheet 6": "the next, loose on a free joint",
+			"part sheet 5": "the next, loose on a free joint", "part sheet 4": "the next, loose on a free joint",
+			"part sheet 3": "the next, loose on a free joint", "part sheet 2": "the next, loose on a free joint",
+			"part sheet 1": "the bottom sheet, loose on a free joint, the last written on"}},
+	"pen": {"label": "The pen", "blurb": "The pen a table writes and points with, held by its grip, its nib on the page.",
+		"own": "res://data/props/pen.prop.json", "find": "pen", "tall": [0.5, 3.0], "faces": [], "feeds": {},
+		"needs": {"point tip": "the nib's point, where the ink goes down", "point grip": "where the fingers hold it"}},
 	"eraser": {"label": "The eraser", "blurb": "A block eraser, its edges worn round.",
 		"own": "res://data/props/eraser.prop.json", "find": "eraser", "tall": [0.6, 4.0], "faces": [], "feeds": {}},
 	"books": {"label": "The books", "blurb": "One to three hardbacks lying in a stack, each a little askew.",
@@ -250,7 +262,7 @@ static func missing(role: String, thing: Dictionary, strict := false) -> PackedS
 		if out.has(String(k)):
 			continue
 		var kind := String(k).get_slice(" ", 0)
-		var nm := String(k).get_slice(" ", 1)
+		var nm := String(k).substr(kind.length() + 1)
 		var found := false
 		match kind:
 			"face":

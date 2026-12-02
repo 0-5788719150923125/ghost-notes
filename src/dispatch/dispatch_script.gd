@@ -52,9 +52,9 @@ class_name DispatchScript
 ##     <!-- tablet --> ... <!-- /tablet -->   the tablet is picked up and held before the eye, its screen waking, and laid
 ##                                     back down unhurried, its screen left lit until it locks itself half a minute on, to
 ##                                     come back up on the page it was left on. Each ```page fence
-##                                     while it is up is a page, in the tablet format's own markdown ([TabletScript]), its
+##                                     while it is up is a page, in the tablet format's own markdown ([WebScript]), its
 ##                                     first line `url: address` or `search: words`, then any `nav: A | B` (the site's menu);
-##                                     set with no placeholders ([member TabletPage.placeholders]). It is browsed as the tablet
+##                                     set with no placeholders ([member WebPage.placeholders]). It is browsed as the tablet
 ##                                     format browses ([method TabletPart.browsing]): a page the one up links to is tapped, any
 ##                                     other address typed into the bar; a search is typed into the box of a search engine's page
 ##                                     (a page that is little but its name), else into the bar; the address of the page up again

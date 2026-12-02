@@ -363,7 +363,7 @@ static func _word_ends(text: String) -> Array:
 		while turn < turns.size() and int(turns[turn][0]) <= m.get_start():
 			who = String(turns[turn][1])
 			turn += 1
-		if TabletScript.norm(m.get_string()).is_empty():
+		if WordMatch.norm(m.get_string()).is_empty():
 			continue
 		out.append({"end": at[m.get_end() - 1] + 1, "stop": stop.search(m.get_string()) != null, "voice": who})
 	return out

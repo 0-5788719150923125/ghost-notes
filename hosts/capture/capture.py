@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Capture a real web page as one tall PNG, for the tablet medium.
+"""Capture a real web page as one tall PNG, for any format that shows a page from the web.
 
     capture.py <spec.json>
 
 The spec is JSON - never argv, because ghost passes no free text on a command line (Windows
 quoting): {"url", "out", "width", "height", "max_height", "user_agent"}. The page is opened in
-headless Chromium (Playwright) at the tablet's width, given a moment to settle, and captured
+headless Chromium (Playwright) at the width it is asked for, given a moment to settle, and captured
 from the top down to its own length, capped at max_height. Exit 0 and the PNG on success;
 anything else is a failure, with the reason on stderr.
 """

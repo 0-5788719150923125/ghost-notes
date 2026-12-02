@@ -56,7 +56,7 @@ const SIGNS := {"plus": "+", "equal": "=", "minus": "−", "multiply": "×"}
 
 # --- what goes with which words ---------------------------------------------------------------
 
-## The map from how many of a write's [param words] are said (normalized, [method TabletScript.norm]) to how much of its ink
+## The map from how many of a write's [param words] are said (normalized, [method WordMatch.norm]) to how much of its ink
 ## is drawn (0 to 1): its [param labels], each its ink beginning at [param starts] (in order), matched to the words all at
 ## once ([method matches]); each part drawn from its word over the words its share of [param ink] (seconds at the hand's
 ## pace) takes at [constant PACE_EASY] - none more than to the next part's word - and then held; from `(0, 0)` to `(words,
@@ -169,7 +169,7 @@ static func _says(words: PackedStringArray, p: int, said: PackedStringArray) -> 
 	return true
 
 
-## The words a label is said in, each as the reading has a spoken word ([method TabletScript.norm]): its TeX's commands and
+## The words a label is said in, each as the reading has a spoken word ([method WordMatch.norm]): its TeX's commands and
 ## marks out, a sign as its word, numbers in words ([method TextNorm.normalize]).
 static func label_words(tex: String) -> PackedStringArray:
 	var s := RegEx.create_from_string("\\\\[A-Za-z]+").sub(tex, " ", true)
@@ -179,7 +179,7 @@ static func label_words(tex: String) -> PackedStringArray:
 		s = s.replace(ch, " ")
 	var out := PackedStringArray()
 	for w in TextNorm.normalize(s).split(" ", false):
-		var n := TabletScript.norm(w)
+		var n := WordMatch.norm(w)
 		if not n.is_empty():
 			out.append(n)
 	return out

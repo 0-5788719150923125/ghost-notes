@@ -19,7 +19,7 @@ class_name LetterScript
 ##                                             words alone and writes the words after the mark beside them, on the
 ##                                             same rule.
 ##     <!-- color: red -->, <!-- color: default -->
-##                                             the pen's ink from here on - a name of [constant NotebookLayout.INKS],
+##                                             the pen's ink from here on - a name of [constant HandLayout.INKS],
 ##                                             a hex color, or the desk's own: the writer puts the pen in hand down
 ##                                             and picks up that ink's ([constant PenPlan.SWAP]; a pen each ink the letter
 ##                                             uses lies by the pad from the start, [method pens_of]). Inside a
@@ -305,7 +305,7 @@ static func _written(text: String) -> Array:
 		var on := emph
 		if raw.ends_with("*") or raw.ends_with("_") or raw.rstrip(".,;:!?)'\"").ends_with("*"):
 			emph = false
-		var n := TabletScript.norm(bare)
+		var n := WordMatch.norm(bare)
 		var said := not n.is_empty() and not quiet
 		out.append({"text": bare, "emph": on, "spoken": spoken if said else -1, "at": at, "glued": glued})
 		if said:
@@ -902,7 +902,7 @@ static func _hold_before(text: String, rests: Dictionary) -> String:
 
 
 ## A color mark's ink as the letter keeps it: "" the desk's own ("default", or nothing), else its name lower-cased
-## ([NotebookLayout.ink_color] reads it).
+## ([HandLayout.ink_color] reads it).
 static func ink_of(arg: String) -> String:
 	var k := arg.strip_edges().to_lower()
 	return "" if k in ["", "default"] else k

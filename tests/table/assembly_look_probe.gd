@@ -161,7 +161,7 @@ static func timeline(parse: Dictionary, intro: float) -> Array:
 	for m in rx.search_all(String(parse["speakable"])):
 		if not m.get_string(1).is_empty():
 			rest_at[n] = float(rest_at.get(n, 0.0)) + float(m.get_string(1))
-		elif not TabletScript.norm(m.get_string(2)).is_empty():
+		elif not WordMatch.norm(m.get_string(2)).is_empty():
 			n += 1
 	var t := intro
 	var spoken: PackedStringArray = parse["spoken"]

@@ -1,26 +1,18 @@
 extends GhostScene
-class_name FilmScene
+class_name FilmPanel
 
-## FilmScene - a panel of real footage, cut into the comic among the drawn ones.
+## FilmPanel - a frame of real footage on a page that frames scenes ([FramedScenesPart]), cast among the scenes: a [GhostScene]
+## like any other, so the frame's viewport, its freeze and the camera know nothing about video. It is never in the Director's
+## catalog (a scene there only when something was imported would make the running order depend on the library): the part that
+## frames scenes casts it where its pages give a frame to a clip of the library ([Films], [member PanelsLayout.film_at]).
 ##
-## A [GhostScene] like any other: the comic casts it into a panel as it casts a spectrum ring, and
-## the render target, the freeze and the camera know nothing about video.
+## It plays a window of the clip, not the clip: what exists on disk is [constant Films.WINDOW] seconds at a time, and it plays
+## the window covering the moment the show's clock asks for ([method Films.position_at]), placed once as it opens, then
+## watched for drift (a frame held while the camera looked elsewhere has a stopped clock while the show's ran on). Two players
+## cross from one window to the next: near a window's end the next opens alongside, primed, and is swapped to; windows overlap
+## by [constant Films.LEAD] seconds so the outgoing one still has frames while the incoming settles.
 ##
-## It plays a window, not a film: what exists on disk is [constant Films.WINDOW] seconds of the clip
-## at a time, and this plays whichever window covers the position the show clock asks for, tracking
-## where it is in the film while playing a file that starts at zero.
-##
-## Two players cross from one window to the next: when the playhead nears the end of a window the
-## next is opened alongside, primed and swapped to. Windows overlap by [constant Films.LEAD]
-## seconds so the outgoing player still has frames while the incoming one settles.
-##
-## A window is placed once when it opens and then plays; it is not re-seeked per frame (a decoder
-## flush each time) but watched for drift, since a panel frozen while the camera looked elsewhere
-## has a stopped clock while the show's kept running.
-##
-## Not in the Director's catalog (never minted by [Director.mint_scene]): there is nothing to show
-## unless something was imported, and a scene that is sometimes absent would make the running order
-## depend on the library. The comic casts it directly; see [member PanelLayout.film_at].
+## Test: tests/format/film_clock_check.gd.
 
 ## How far the clip may drift from the show clock, in seconds, before it is pulled back. Below
 ## this a correction (a seek lands on a keyframe) is more visible than a few frames of lag.
@@ -186,24 +178,19 @@ func finished() -> bool:
 	return false
 
 
-## The panel rectangle and nothing else.
-##
-## No [method GhostScene.begin_draw] and not [method GhostScene.view_half_px]: that is a deliberate
-## overdraw bound (a 1.06 margin, measured about the origin so a pan inflates it) which suits a
-## generated scene that must cover the frame, but footage has edges and every pixel of overdraw is
-## cropped off them. The film is drawn in the panel's own coordinates: the viewport rect, top-left
-## origin, no camera transform (the comic's camera already flies over the page).
+## The frame and nothing else, in the frame's own coordinates (its viewport's rect, no camera of its own: the page is flown
+## over). Never [method GhostScene.begin_draw]'s overdraw: footage has edges, and every pixel past the frame is cropped off.
 func _draw() -> void:
 	var panel := size
 	var tex: Texture2D = null
 	if _player != null and is_instance_valid(_player):
 		tex = _player.get_video_texture()
 	if tex == null or tex.get_size().x <= 0.0:
-		# A frame or two before the first decode, or forever if the file went bad: paper, not black.
+		# A frame or two before the first decode, or for ever if the file went bad: paper, not black.
 		draw_rect(Rect2(Vector2.ZERO, panel), Color(0.88, 0.865, 0.83), true)
 		return
 	# Cover, on whichever axis needs the least: the footage fills the panel and overflows on one
-	# axis, symmetrically, by the smallest amount that covers (no black bars inside a comic frame).
+	# axis, symmetrically, by the smallest amount that covers (no black bars inside a frame).
 	var src := tex.get_size()
 	var k := maxf(panel.x / src.x, panel.y / src.y)
 	var dst := src * k

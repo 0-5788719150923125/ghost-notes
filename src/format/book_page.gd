@@ -9,11 +9,26 @@ class_name BookPagePart
 ## Four page targets cover the worst case, a turn (old left, old right, new left and new right all in shot). The words are lit as
 ## a trail: each letter in its own hue the moment it is said, cooling back to ink ([constant BookKit.TRAIL_TAU]).
 ##
-## A book in another hand (a notebook, a pop-up book) answers its `book_*` questions of how a page is drawn (its paper, a word's
-## ink and place, a picture, what is laid over it, the margin round its target).
+## Its paper is rolled each session, cream (a novel's), or white (`paper`); its ink a warm near-black rolled with it, or a pen's
+## ink by name (`ink`). A layout that writes on rules ([method BookLayout.ruling]) has them drawn on its paper, with the red
+## margin line. A book in another hand (one written in a hand, a pop-up book) answers its `book_*` questions of how a page is
+## drawn (its paper, a word's ink and place, a picture, what is laid over it, the margin round its target).
 ##
 ## Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/format/popup_check.gd; its pixels
 ## tests/format/book_look_probe.gd.
+
+## The paper, the ink and how sharp a page is drawn - its settings, a definition's to set ([FormatPart]).
+const FIELDS := {
+	"paper": {"label": "Paper", "type": "text", "default": "cream",
+		"blurb": "The paper: `cream` a novel's, `white` with the faintest warmth (a ruled pad's), each rolled per session."},
+	"ink": {"label": "Ink", "type": "text", "default": "",
+		"blurb": "The ink words are set in where a voice names none: empty for a warm near-black rolled per session, else a pen's ink by name (`black`, `blue`)."},
+	"scale": {"label": "Sharpness", "type": "num", "default": 1.0,
+		"blurb": "A page target's pixels for each of the page's own: 1 for type seen whole; more where the camera comes close to what is drawn on it (a page of frames)."},
+}
+## A ruled page's rules and its margin line.
+const RULE_COL := Color(0.50, 0.66, 0.86, 0.78)
+const MARGIN_COL := Color(0.86, 0.36, 0.40, 0.8)
 
 var _paper := Color(0.95, 0.925, 0.87)
 var _ink := Color(0.11, 0.095, 0.085)
@@ -49,7 +64,7 @@ var bound: Object:
 var _bound: Object = null
 
 
-## The part that answers book question [param q] (a notebook's, a pop-up book's: its method of that name), null where none does
+## The part that answers book question [param q] (a hand's, a pop-up book's: its method of that name), null where none does
 ## and the page's own stands - asked of the format once and kept.
 func _answer(q: String) -> Object:
 	if not _answers.has(q):
@@ -62,15 +77,17 @@ var _answers := {}
 
 func mount(st: SubViewport) -> void:
 	super.mount(st)
+	var k := float(setting("scale"))
 	for i in 4:
 		var vp := SubViewport.new()
-		vp.size = Vector2i(BookLayout.PAGE + Vector2(_page_pad(), _page_pad_top() + _page_pad_bottom()))
+		vp.size = Vector2i((BookLayout.PAGE + Vector2(_page_pad(), _page_pad_top() + _page_pad_bottom())) * k)
 		vp.transparent_bg = true
 		vp.disable_3d = true
 		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		add_child(vp)
 		var c := PageCanvas.new()
 		c.book = self
+		c.scale = Vector2(k, k)
 		vp.add_child(c)
 		_vps.append(vp)
 		_canvases.append(c)
@@ -81,8 +98,9 @@ func begin_session() -> void:
 	_seed = format.feed.session_seed()
 	_seed_hue = float(hash([_seed, "hue"]) & 0xFFFF) / 65535.0
 	var roll := BookKit.roll(_seed)
-	_paper = roll["paper"]
-	_ink = roll["ink"]
+	_paper = BookKit.white_paper(_seed) if String(setting("paper")) == "white" else roll["paper"]
+	var ink := String(setting("ink"))
+	_ink = roll["ink"] if ink.is_empty() else HandLayout.ink_color(ink)
 	_redraw_all()
 
 
@@ -161,7 +179,7 @@ func _refresh_pages_own() -> void:
 		c.page = page
 		# the page sits inside the margin: past its outer edge (left, on a left-hand page) and
 		# its top
-		c.position = Vector2(_page_pad() if page % 2 == 0 else 0.0, _page_pad_top())
+		c.position = Vector2(_page_pad() if page % 2 == 0 else 0.0, _page_pad_top()) * float(setting("scale"))
 		c.hl = hl
 		c.queue_redraw()
 		(_vps[i] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -377,7 +395,7 @@ func _page_pad() -> float:
 
 
 ## Pixels of transparent margin around a page texture, past its outer and top/bottom edges: room for
-## something to hang off the page (a notebook's clips). A book needs none.
+## something to hang off the page (a clipped photo's clip). A book needs none.
 func _page_pad_own() -> float:
 	return 0.0
 
@@ -413,10 +431,19 @@ func _draw_paper(ci: CanvasItem, pg: Dictionary) -> void:
 		_draw_paper_own(ci, pg)
 
 
-## The page under the words: here, a breath of shading toward the spine (the paper turns away from the
-## light into the gutter).
+## The page under the words: its rules where its layout writes on them, the heavier top one and the red margin line, and a
+## breath of shading toward the spine (the paper turns away from the light into the gutter).
 func _draw_paper_own(ci: CanvasItem, pg: Dictionary) -> void:
 	var size := BookLayout.PAGE
+	var ruled: Dictionary = typeset._layout.ruling() if typeset != null and typeset._layout != null else {}
+	if not ruled.is_empty():
+		var y := float(ruled["header"])
+		var first := true
+		while y <= float(ruled["last"]) + 0.5:
+			ci.draw_line(Vector2(0.0, y), Vector2(size.x, y), RULE_COL, 2.6 if first else 1.8, true)
+			first = false
+			y += float(ruled["rule"])
+		ci.draw_line(Vector2(float(ruled["margin"]), 0.0), Vector2(float(ruled["margin"]), size.y), MARGIN_COL, 2.2, true)
 	var spine_x := size.x if int(pg["side"]) == 0 else 0.0
 	for k in 12:
 		var w := 90.0 * (1.0 - float(k) / 12.0)

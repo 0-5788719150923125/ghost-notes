@@ -714,13 +714,13 @@ static func _engraving_of(kind: String) -> Dictionary:
 
 
 ## The name on the dog tag of the desk of [param seed], or "" for none (three tags in four): a made-up name of two or three
-## syllables, as the tablet names its apps ([method TabletReadingPart.made_up]), from a generator of its own salted with
+## syllables, as the tablet names its apps ([method BrowserChrome.made_up]), from a generator of its own salted with
 ## [constant TAG_NAME_SALT].
 static func tag_name(seed: int) -> String:
 	var r := _rng(seed, "tag name %d" % TAG_NAME_SALT)
 	if r.randf() >= TAG_NAMED:
 		return ""
-	return TabletReadingPart.made_up(r)
+	return BrowserChrome.made_up(r)
 
 
 ## A name engraved on a thing's face ([param e], `{text, at, cap, wide}` - centimeters in the thing's own space): plain
@@ -752,7 +752,7 @@ static func _engrave(node: Node3D, e: Dictionary) -> void:
 
 
 ## Words written on the top index card ([param w], `{text, card, hand}` - the card's size in centimeters, as its prop
-## builds it about its middle): in the letter's hand ([constant NotebookLayout.HANDS]' font) and [param ink], from the
+## builds it about its middle): in the letter's hand ([constant HandLayout.HANDS]' font) and [param ink], from the
 ## card's top left inside [constant CARD_MARGIN], turned a hair off square ([constant CARD_TILT], from [param r]). As the
 ## pad is written: the hand's size ([method Handwriting.size_px]) on a pixel of the pad's page ([constant LegalPad.PH] to
 ## [constant LegalPad.H]), its lines a rule apart ([constant LegalPad.RULE]), smaller where a line is too long for the
@@ -817,12 +817,12 @@ static func card_lines(font: Font, text: String, wide: float, px: int) -> int:
 	return roundi(tall / font.get_height(px))
 
 
-## The font [param hand] is written in on a card ([constant NotebookLayout.HANDS]' own), its glyphs with mipmaps: a card is
+## The font [param hand] is written in on a card ([constant HandLayout.HANDS]' own), its glyphs with mipmaps: a card is
 ## seen from across the desk, several of a glyph's pixels to one of the screen's.
 static func _card_font(hand: String) -> Font:
 	var key := Handwriting.of(hand)
 	if not _card_fonts.has(key):
-		var f := (load(String(NotebookLayout.HANDS[key]["regular"])) as FontFile).duplicate() as FontFile
+		var f := (load(String(HandLayout.HANDS[key]["regular"])) as FontFile).duplicate() as FontFile
 		f.generate_mipmaps = true
 		_card_fonts[key] = f
 	return _card_fonts[key]

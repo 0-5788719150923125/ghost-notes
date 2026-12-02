@@ -5,9 +5,14 @@ class_name BookCameraPart
 ## gentle camera, unlike the comic's. A wide view of the spread most of the time, drifting toward the page and then the lines
 ## being read, changing framing on a slow schedule drawn from the session seed and the show clock (so an export frames the same
 ## shots). Every channel follows by the one follow every flown camera has ([CameraFollow]: the Camera card's over the format's
-## own), so nothing is a jump; the Camera dial scales how far and how often it moves. A book in another hand (a notebook, a pop-up
-## book) answers its `book_*` questions of where to look. It ticks after the book has turned and laid out, through the book's own
-## eye.
+## own), so nothing is a jump; the Camera dial scales how far and how often it moves. A book in another hand (one written in a
+## hand, a pop-up book) answers its `book_*` questions of where to look. It ticks after the book has turned and laid out, through
+## the book's own eye.
+##
+## A book of frames (the part that answers `book_reading_at`: the frame read, [FramedScenesPart]) is framed by its `camera`, a
+## row of [Cameras]: each cut a shot of the frame read, fitted to it - near enough that it fills between the row's `open` and
+## `close` of the frame's height, all of it in shot where it must be seen whole - from an angle that walks a little each shot
+## (its `swing`), through the row's `lens`; wide on the spread while the leaf turns.
 
 ## How the book is seen - its settings, a definition's to set ([FormatPart]): the camera's arc over one spread opens wide on both
 ## pages, closes in on the text being read as the reading gets under way and pulls back to wide before the leaf turns (the spring
@@ -36,6 +41,8 @@ const FIELDS := {
 		"blurb": "Where the close view aims: `across` the share of the page out from the spine, `up` off the paper, and along the page `add + scale * (the line read, kept within `lines`, - mid)`."},
 	"cover_view": {"label": "Cover shot", "type": "map", "default": {},
 		"blurb": "A shot of the closed cover eased from as it opens, `{dist, pitch, aim: [x, y, z]}` (none: the spread framed half as wide on the closed half)."},
+	"camera": {"label": "Camera", "type": "text", "default": "",
+		"blurb": "The row of the Camera card's cameras (`Cameras`) a book of frames is framed by (none: a book of words, framed by the reading)."},
 }
 
 ## The slow angle: each spread's own yaw (+/- degrees), a wander over minutes on top, a whisper of roll,
@@ -59,6 +66,10 @@ var _c_yaw := 0.0
 var _c_roll := 0.0
 var _snap := true
 var _reading_z := 0.0            # the line being read, as world z, heavily smoothed
+var _shot := -1                  # the frame read's shot this camera last drew for, and what it drew
+var _fill := 1.0
+var _walk := 0.0
+var _vary := 0.0
 
 
 ## The pages it frames (the part that answers `the_pages`): what is laid out and where the reading is.
@@ -80,7 +91,7 @@ var _bound: Object = null
 var _seed := 0                   # the session's, for each spread's own angle
 
 
-## The part that answers book question [param q] (a notebook's, a pop-up book's: its method of that name), null where none does
+## The part that answers book question [param q] (a hand's, a pop-up book's: its method of that name), null where none does
 ## and the camera's own stands - asked of the format once and kept.
 func _answer(q: String) -> Object:
 	if not _answers.has(q):
@@ -100,6 +111,9 @@ var feed: ShowFeed:
 func begin_session() -> void:
 	_snap = true
 	_seed = format.feed.session_seed()
+	_shot = -1
+	_walk = 0.0
+	_vary = 0.0
 
 
 func advance(_features, delta: float, _bookend: float) -> void:
@@ -257,6 +271,9 @@ func _arc_shares_own() -> Vector2:
 
 
 func _tick(delta: float) -> void:
+	if _answer("book_reading_at") != null:
+		_tick_frames(delta)
+		return
 	var t := maxf(feed.show_time(), 0.0)
 	var sev := _sev()
 	var k := _arc()
@@ -307,9 +324,13 @@ func _tick(delta: float) -> void:
 		pitch = lerpf(pitch, float(cover["pitch"]), shut)
 		yaw = lerpf(yaw, 0.0, shut)
 		roll = lerpf(roll, 0.0, shut)
-	# the Camera dial: a severe camera's springs quicker, a gentle one's slower
+	_place([aim, dist, pitch, yaw, roll], delta, sev)
+
+
+## The eye stepped [param delta] toward [param to] (`[aim, dist, pitch, yaw, roll]`, the book's units and degrees) by the follow
+## and placed where the book stands; a severe camera's springs quicker, a gentle one's slower.
+func _place(to: Array, delta: float, sev: float) -> void:
 	_follow.configure(format.camera_follow())
-	var to := [aim, dist, pitch, yaw, roll]
 	if _snap:
 		_snap = false
 		_follow.snap(to)
@@ -343,3 +364,80 @@ func _cover_view_own() -> Dictionary:
 	var v: Dictionary = setting("cover_view")
 	return {} if v.is_empty() else {"dist": float(v["dist"]), "pitch": float(v["pitch"]),
 		"aim": Vector3(float(v["aim"][0]), float(v["aim"][1]), float(v["aim"][2]))}
+
+
+# --- a book of frames ---------------------------------------------------------------------------------------------------
+
+## The row of [Cameras] a book of frames is framed by (its `camera`).
+func _camera_row() -> Dictionary:
+	var list := Cameras.sanitize(feed.cameras if feed != null else [], true, format.key)
+	return Cameras.entry_of(list, String(setting("camera")))
+
+
+## A book of frames, a frame: wide on the spread while the leaf turns (and before the book is open), else on the frame read - its
+## middle a little toward its page's, near enough to fit it as the shot drew - from the spread's own angle walked by the shots.
+func _tick_frames(delta: float) -> void:
+	var t := maxf(feed.show_time(), 0.0)
+	var sev := _sev()
+	var row := _camera_row()
+	var at: Dictionary = _answer("book_reading_at").call("book_reading_at")
+	var lens := Cameras.value(row, "lens")
+	if lens > 0.0 and not is_equal_approx(bound._cam.fov, lens):
+		bound._cam.fov = lens
+	var wide := _wide_view()
+	var aim: Vector3 = wide["aim"]
+	var dist := float(wide["dist"])
+	var pitch := float(wide["pitch"])
+	var k: float = bound._open_now() * (0.0 if at.is_empty() or bound._turn_t >= 0.0 else 1.0)
+	if not at.is_empty():
+		if int(at["shot"]) != _shot:
+			_draw_shot(int(at["shot"]), row, sev)
+		var rect: Rect2 = at["rect"]
+		var page := int(at["page"])
+		var mid := rect.get_center().lerp(BookLayout.PAGE * 0.5, AIM_PULL)
+		var c := Vector3(mid.x / BookLayout.PAGE.x - (0.0 if page % 2 == 1 else 1.0), 0.0,
+			(mid.y / BookLayout.PAGE.y - 0.5) * BookKit.PAGE_H)
+		var close_pitch := float(_local_view()["pitch"]) + _vary
+		aim = aim.lerp(c, k)
+		dist = lerpf(dist, _fit(rect.size / BookLayout.PAGE.x, close_pitch, bool(at["contain"])), k)
+		pitch = lerpf(pitch, close_pitch, k)
+	var tilted := _spread_tilt()
+	var yaw := (_hash01(bound._spread, 41) - 0.5) * 2.0 * YAW_SPREAD * tilted + _walk * k \
+		+ sin(t * 0.021 + float(_seed % 97)) * YAW_WANDER * sev
+	var roll := (_hash01(bound._spread, 53) - 0.5) * 2.0 * ROLL_SPREAD * tilted + sin(t * 0.047 + 0.7) * ROLL_WANDER * sev
+	pitch += (_hash01(bound._spread, 67) - 0.5) * 2.0 * TILT_SPREAD * tilted + sin(t * 0.037 + 2.4) * TILT_WANDER * sev
+	_place([aim, dist, pitch, yaw, roll], delta, sev)
+
+
+## How far a frame's aim is pulled from its middle toward its page's: a frame at the trim framed dead on puts the desk in shot.
+const AIM_PULL := 0.12
+## The most of the frame's height a frame that must be seen whole fills, on either axis.
+const CONTAIN := 0.96
+
+## Shot [param shot]'s own draws, off the session and the shot: how much of the frame's height the frame fills (between the
+## row's `open` and `close`, the middle at Camera 0), how far the angle walks from the last shot's (within twice the row's
+## `swing`, none at Camera 0) and how much higher or lower it looks.
+func _draw_shot(shot: int, row: Dictionary, sev: float) -> void:
+	_shot = shot
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([_seed, "frame-shot", shot])
+	var spread := clampf(sev * 0.5, 0.0, 1.0)
+	_fill = lerpf(Cameras.value(row, "open"), Cameras.value(row, "close"), 0.5 + (r.randf() - 0.5) * spread)
+	var swing := Cameras.value(row, "swing") * sev
+	_walk = clampf(_walk + r.randf_range(-1.0, 1.0) * swing, -2.0 * swing, 2.0 * swing)
+	_vary = r.randf_range(-1.0, 1.0) * 5.0 * sev
+
+
+## How far the eye stands from a frame [param size] (the book's units) seen from [param pitch] degrees over the page to fill the
+## shot's share of the frame's height - and, [param whole], near enough no more than [constant CONTAIN] of either axis.
+func _fit(size: Vector2, pitch: float, whole: bool) -> float:
+	var cam: Camera3D = bound._cam
+	var half := tan(deg_to_rad(cam.fov) * 0.5)
+	var view: Vector2 = cam.get_viewport().get_visible_rect().size if cam.is_inside_tree() else Vector2(16.0, 9.0)
+	var aspect: float = view.x / maxf(view.y, 1.0)
+	var deep := size.y * sin(deg_to_rad(pitch))
+	if not whole:
+		return deep / (maxf(_fill, 0.05) * 2.0 * half)
+	# (measured to its near edge, which stands nearer the eye than its middle and so looks larger)
+	var fill := minf(_fill, CONTAIN)
+	return maxf(deep / (fill * 2.0 * half), size.x / (CONTAIN * 2.0 * half * aspect)) + size.y * 0.5 * cos(deg_to_rad(pitch))

@@ -139,12 +139,8 @@ void fragment() {
 }
 """
 
-## The desk's look ([method DeskLook.of]) and the environment it is lit by.
-var look: Dictionary = {}
-var environment: Dictionary = Surroundings.sanitize({})
-var _light := DeskLight.new()
-var _desk_key := ""
-var _desk_seed := 1
+## The desk the book lies on, dressed from the note's rows ([DeskDress]): its look, the Environment it is lit by, its light.
+var _desk := DeskDress.new()
 ## The note's design ([PopupDesign]): `{spreads: [{back, pieces}]}`, by scene.
 var _design: Dictionary = {}
 
@@ -174,7 +170,7 @@ func mount(st: SubViewport) -> void:
 		bound._book.add_child(m)
 		_pool.append(m)
 	_blank = _blank_card()
-	_light.format = bound
+	_desk.light.format = bound
 
 
 func book_build_world() -> void:
@@ -183,14 +179,7 @@ func book_build_world() -> void:
 	bound._book.scale = Vector3.ONE * BOOK_M
 	bound._book.position = Vector3(0.0, LegalPad.DESK_Y + 0.075 * BOOK_M, 0.0)
 	bound._desk_plane.visible = false
-	bound._lamp.spot_range = 4.0
-	bound._lamp.spot_angle = 42.0
-	bound._lamp.spot_angle_attenuation = 1.4
-	bound._lamp.shadow_bias = 0.005
-	bound._lamp.shadow_normal_bias = 0.15
-	bound._lamp.shadow_blur = ShadowFilter.blur(1.4)
-	bound._lamp.position = Vector3(-0.3, 0.55, 0.25)
-	bound._lamp.look_at_from_position(bound._lamp.position, Vector3(0.0, LegalPad.DESK_Y, 0.0), Vector3.UP)
+	DeskDress.shape_lamp(bound._lamp)
 
 
 ## A pop-up not yet painted stands as a plain card with a pencil edge, so the spread shows where it goes.
@@ -526,16 +515,16 @@ static func _panel_mesh(u: PackedFloat32Array) -> ArrayMesh:
 # --- the desk ---------------------------------------------------------------------------
 
 func advance(_features, _delta: float, _bookend: float) -> void:
-	if look.is_empty():
+	if _desk.look.is_empty():
 		# (a desk of its own until a document says otherwise)
 		_dress_desk({}, Surroundings.sanitize({}), "")
-	_light.tick(maxf(format.feed.show_time(), 0.0))
+	_desk.light.tick(maxf(format.feed.show_time(), 0.0))
 
 
 ## What the document says of the book and its desk, taken as it changes ([method FormatPart.took_document]): the note's design,
 ## the Format card's desk rows, the Environment card's block and the title the desk's number falls back on.
 func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
-	if not look.is_empty() and not (changed.has("popup") or changed.has("format") or changed.has("environment")
+	if not _desk.look.is_empty() and not (changed.has("popup") or changed.has("format") or changed.has("environment")
 			or changed.has("title") or changed.has("parts")):
 		return
 	_design = doc.get("popup", {}) if doc.get("popup") is Dictionary else {}
@@ -547,75 +536,33 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	_dress_desk(rows, Surroundings.sanitize(doc.get("environment")), String(doc.get("title", "")))
 
 
-## The desk's number: the rows' (`seed`), else the note's own, from its title.
+## The desk's number: the rows' (`seed`), else the note's own, from its title ([method DeskDress.number]).
 static func desk_seed(rows: Dictionary, title: String) -> int:
-	var n := int(rows.get("seed", 0)) if rows.get("seed") is float or rows.get("seed") is int else 0
-	return n if n > 0 else (absi(hash(["popup desk", title])) % 9973) + 1
+	return DeskDress.number(rows, title, "popup desk")
 
 
-## The desk dressed as [param rows] (the Format card's desk rows) and [param env] (the Environment card) say, once for
-## each change: its top and what lies on it - nothing under the open book - its lamp, candles and room light, again only where
-## its number or what was chosen for it changed; what is round it, where the Environment changed.
+## The desk dressed as [param rows] (the Format card's desk rows) and [param env] (the Environment card) say ([DeskDress]): its
+## top and what lies on it - nothing under the open book, its set's `clear` - its lamp, candles and room light.
 func _dress_desk(rows: Dictionary, env: Dictionary, title: String) -> void:
 	if bound._root3 == null:
 		return
-	var seed := desk_seed(rows, title)
-	var picks := DeskLook.picks_of(rows, env)
-	var key := str([seed, picks])
-	if key == _desk_key and env == environment:
-		return
-	environment = env
-	if key == _desk_key:
-		_dress_environment()
-		return
-	_desk_key = key
-	_desk_seed = seed
-	look = DeskLook.of(seed, picks, DeskLook.told_by(format))
-	var lamp: Dictionary = look["lamp"]
-	bound._lamp.light_color = lamp["color"]
-	bound._lamp.position = lamp["at"]
-	bound._lamp.look_at_from_position(bound._lamp.position, Vector3(0.0, LegalPad.DESK_Y, 0.0), Vector3.UP)
-	bound._fill.light_color = look["fill"]
-	_shine_lamp()
-	_dress_environment()
-	# the top and what lies on it - nothing under the open book (its set's `clear`) - the desk's set ([SetPart], [DeskLook])
-	format.asked("generate", [{"look": look, "seed": seed, "face": LegalPad.DESK_Y}])
+	_desk.lit_by(bound._lamp, bound._fill)
+	_desk.dress(format, rows, env, desk_seed(rows, title))
 
 
-## The desk's set has stood ([SetPart]): the room's light and the candles that burn on it ([DeskLight]), each at its share, and
-## what casts a candle's shadow cut fine enough for its paraboloids ([ShadowCasters]).
+## The desk's set has stood ([SetPart]): its room light and candles lit ([DeskDress]).
 func set_stood(stood: Dictionary) -> void:
-	_light.build(look, (stood.get("generated", {}) as Dictionary).get("lit", []), _desk_seed)
-	bound._fill.visible = not _light.lights_room()
-	_shine_lamp()
-	ShadowCasters.cut_under(bound._root3)
+	_desk.stood(stood, bound._root3)
 
 
-## The lamp at its share of the desk's mood and of the Environment's tuning of it, and each kind of candle at its share.
-func _shine_lamp() -> void:
-	DeskKit.shine_lamp(bound._lamp, _light, look, environment)
-
-
-## What is round the book as [member environment] says, dressed by its definition's [EnvironmentPart] with what its desk's look
-## hands in ([method environment_inputs]): its air laid out for the wide view as it is now.
-func _dress_environment() -> void:
-	format.asked("dress", [environment])
-
-
-## What the book's desk hands its EnvironmentPart: the desk's top, its mood's light, the way through its window, the wide view and
-## its lens as they are now.
+## What the book's desk hands its EnvironmentPart ([DeskDress]): the wide view and its lens as they are now.
 func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
-	var out := {"offset": Vector3(0.0, LegalPad.DESK_Y, 0.0), "ready": not look.is_empty(), "fov": bound._cam.fov}
-	if not look.is_empty():
-		out["own_preset"] = String(look.get("mood", "lamplight"))
-		out["sun"] = (look.get("light", {}) as Dictionary).get("sun")
-		out["camera"] = _wide_camera()
-	return out
+	return _desk.environment_inputs(_wide_camera() if not _desk.look.is_empty() else Transform3D(), bound._cam.fov)
 
 
 ## The desk's own lights as the environment tunes them: the lamp and each kind of candle.
 func environment_tune() -> void:
-	_shine_lamp()
+	_desk.shine()
 
 
 ## Where the wide view's camera stands, in the world.
@@ -628,7 +575,7 @@ func _wide_camera() -> Transform3D:
 
 
 func release() -> void:
-	_light.release()
+	_desk.light.release()
 
 
 # --- the opening and the close ---------------------------------------------------------------

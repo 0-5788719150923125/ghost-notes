@@ -64,11 +64,11 @@ func _ok(cond: bool, msg: String) -> void:
 		print("notebook_check: FAIL - " + msg)
 
 
-func _layout(with_images: bool) -> NotebookLayout:
-	var l := NotebookLayout.new()
+func _layout(with_images: bool) -> HandLayout:
+	var l := HandLayout.new()
 	l.hand = "kalam"
 	l.hand_seed = 7
-	l.body_fs = int(NotebookLayout.HANDS["kalam"]["size"])
+	l.body_fs = int(HandLayout.HANDS["kalam"]["size"])
 	var doc := DOC if with_images else Manuscript.strip_frontmatter(DOC)
 	if not with_images:
 		var re := RegEx.new()
@@ -111,7 +111,7 @@ func _check_curl_shadow_fills() -> void:
 					var t0 := 0.3
 					var theta := peel * PI
 					var rem := (1.0 - t0) * length
-					var r := minf(NotebookPart.CURL_RADIUS, rem / PI)
+					var r := minf(ClippedPhotosPart.CURL_RADIUS, rem / PI)
 					var fold := o + a * t0 * length
 					var us := PackedFloat32Array()
 					var zs := PackedFloat32Array()
@@ -130,12 +130,12 @@ func _check_curl_shadow_fills() -> void:
 						ph.append(bent)
 					for g in [4.0, 0.0]:
 						n += 1
-						var poly := NotebookPart.curl_shadow(o, fold, side, a, us, zs, ph, ang, g)
+						var poly := ClippedPhotosPart.curl_shadow(o, fold, side, a, us, zs, ph, ang, g)
 						if Geometry2D.triangulate_polygon(poly).is_empty():
 							bad += 1
 					# the raw outline, as it was drawn before
-					var light := NotebookPart.LIGHT_DIR.rotated(-ang)
-					var base_off := NotebookPart.SHADOW_BASE.rotated(-ang)
+					var light := ClippedPhotosPart.LIGHT_DIR.rotated(-ang)
+					var base_off := ClippedPhotosPart.SHADOW_BASE.rotated(-ang)
 					var upper := PackedVector2Array([o + side + base_off, fold + side + base_off])
 					var lower := PackedVector2Array([o - side + base_off, fold - side + base_off])
 					for i in range(1, 41):
@@ -155,10 +155,10 @@ func _check_curl_shadow_fills() -> void:
 func _check_one_print_size() -> void:
 	var longs: Array = []
 	for portrait in [false, true]:
-		var l := NotebookLayout.new()
+		var l := HandLayout.new()
 		l.hand = "kalam"
 		l.hand_seed = 7
-		l.body_fs = int(NotebookLayout.HANDS["kalam"]["size"])
+		l.body_fs = int(HandLayout.HANDS["kalam"]["size"])
 		var px := Vector2(1024, 1536) if portrait else Vector2(1536, 1024)
 		l.build(DOC, func(_k: String) -> Vector2: return px, "Station Notes")
 		for pg in l.pages:
@@ -182,16 +182,16 @@ func _check_layout() -> void:
 	var off := 0
 	for w in l.words:
 		var y: float = (w["base"] as Vector2).y
-		if y < NotebookLayout.HEADER:
+		if y < HandLayout.HEADER:
 			continue          # the title, in the header strip above the first rule
-		var k := (y + 8.0 - NotebookLayout.HEADER) / NotebookLayout.RULE
-		if absf(k - round(k)) * NotebookLayout.RULE > 4.0:
+		var k := (y + 8.0 - HandLayout.HEADER) / HandLayout.RULE
+		if absf(k - round(k)) * HandLayout.RULE > 4.0:
 			off += 1
 	_ok(off == 0, "%d words are off the rules" % off)
 	# RAGGED: the right ends of full lines disagree by more than a justified column's would.
 	var ends := {}
 	for w in l.words:
-		var key := "%d|%d" % [int(w["page"]), int(round((w["base"] as Vector2).y / NotebookLayout.RULE))]
+		var key := "%d|%d" % [int(w["page"]), int(round((w["base"] as Vector2).y / HandLayout.RULE))]
 		var r: Rect2 = w["rect"]
 		ends[key] = maxf(float(ends.get(key, 0.0)), r.end.x)
 	var xs: Array = ends.values()
@@ -201,7 +201,7 @@ func _check_layout() -> void:
 	# THE MARGIN: "09:40" and "10:15 am" left of the red line; "12:30" mid-sentence is not.
 	var margin: Array = []
 	for w in l.words:
-		if (w["rect"] as Rect2).end.x < NotebookLayout.MARGIN_X:
+		if (w["rect"] as Rect2).end.x < HandLayout.MARGIN_X:
 			margin.append(String(w["text"]))
 	_ok(margin == ["09:40", "10:15", "am"], "the margin holds %s, wanted 09:40, 10:15 am" % [margin])
 	# Photos lie over the writing: the same words on the same lines with and without them.
@@ -278,10 +278,10 @@ func _check_headings_are_read() -> void:
 			heads.append(String(b["text"]))
 	_ok(not heads.is_empty(), "the control is wrong - the chapter has no headings")
 	for lay in [BookLayout.new(), _layout(true)]:
-		if lay is NotebookLayout:
-			lay = NotebookLayout.new()
+		if lay is HandLayout:
+			lay = HandLayout.new()
 			lay.hand = "kalam"
-			lay.body_fs = int(NotebookLayout.HANDS["kalam"]["size"])
+			lay.body_fs = int(HandLayout.HANDS["kalam"]["size"])
 		lay.build(doc, func(_k: String) -> Vector2: return Vector2.ZERO, "Title Words")
 		# the title is read aloud first, so it is the first thing the reading can follow
 		_ok(lay.words.size() > 1 and String(lay.words[0]["norm"]) == "title"
@@ -306,7 +306,7 @@ func _check_headings_are_read() -> void:
 ## the ink the document names for it.
 func _check_inks() -> void:
 	var doc := "Opening.\n\n<!-- speaker: Angel -->\n## Monday\n\n09:40 Blue words here.\n\n<!-- speaker: Ryan -->\nRed words."
-	var l := NotebookLayout.new()
+	var l := HandLayout.new()
 	l.build(doc, func(_k: String) -> Vector2: return Vector2.ZERO, "T")
 	var who := {}
 	for w in l.words:
@@ -314,20 +314,20 @@ func _check_inks() -> void:
 	_ok(who.get("Opening.") == Manuscript.NARRATOR and who.get("Monday") == "Angel"
 		and who.get("09:40") == "Angel" and who.get("Blue") == "Angel" and who.get("Red") == "Ryan",
 		"words do not carry their speaker: %s" % [who])
-	_ok(NotebookLayout.ink_color("blue") == NotebookLayout.INKS["blue"]
-		and NotebookLayout.ink_color("#335577") == Color.html("#335577")
-		and NotebookLayout.ink_color("nonsense") == NotebookLayout.INKS["black"],
+	_ok(HandLayout.ink_color("blue") == HandLayout.INKS["blue"]
+		and HandLayout.ink_color("#335577") == Color.html("#335577")
+		and HandLayout.ink_color("nonsense") == HandLayout.INKS["black"],
 		"ink names, hex and the black fallback do not resolve")
-	# (the notebook as its definition makes it: its book, and the notebook part answering the book's questions)
+	# (the notebook as its definition makes it: its book, and the hand beside it answering the book's questions)
 	var nb := Format.make("notebook")
 	var pd := nb.part(BookPagePart) as BookPagePart
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
 	subs.document = {"source": doc, "inks": {"Angel": "blue", "Ryan": "red"}}
 	(nb.part(BookPagesPart) as BookPagesPart)._subs = subs
-	pd._ink = NotebookLayout.INKS["black"]
-	_ok(pd._ink_for({"speaker": "Angel"}) == NotebookLayout.INKS["blue"]
-		and pd._ink_for({"speaker": "Ryan"}) == NotebookLayout.INKS["red"]
-		and pd._ink_for({"speaker": Manuscript.NARRATOR}) == NotebookLayout.INKS["black"],
+	pd._ink = HandLayout.INKS["black"]
+	_ok(pd._ink_for({"speaker": "Angel"}) == HandLayout.INKS["blue"]
+		and pd._ink_for({"speaker": "Ryan"}) == HandLayout.INKS["red"]
+		and pd._ink_for({"speaker": Manuscript.NARRATOR}) == HandLayout.INKS["black"],
 		"a speaker is not written in the ink the document names for it")
 	subs.free()
 	nb.free()
@@ -336,14 +336,14 @@ func _check_inks() -> void:
 ## Every hand writes on every rule: consecutive lines of one paragraph are one rule apart, in each hand.
 func _check_single_spaced() -> void:
 	var para := "word ".repeat(120)
-	for h in NotebookLayout.HANDS:
-		var l := NotebookLayout.new()
+	for h in HandLayout.HANDS:
+		var l := HandLayout.new()
 		l.hand = h
-		l.body_fs = int(NotebookLayout.HANDS[h]["size"])
+		l.body_fs = int(HandLayout.HANDS[h]["size"])
 		l.build(para, func(_k: String) -> Vector2: return Vector2.ZERO, "")
 		var ys: Array = []
 		for w in l.words:
-			var y := int(round(((w["base"] as Vector2).y + 8.0 - NotebookLayout.HEADER) / NotebookLayout.RULE))
+			var y := int(round(((w["base"] as Vector2).y + 8.0 - HandLayout.HEADER) / HandLayout.RULE))
 			if not ys.has(y):
 				ys.append(y)
 		_ok(ys.size() > 3 and int(ys[1]) - int(ys[0]) == 1 and int(ys[2]) - int(ys[1]) == 1,
@@ -355,10 +355,10 @@ func _check_single_spaced() -> void:
 func _check_heading_kept_with_text() -> void:
 	var path := "/home/crow/repos/rift/books/north-star/chapters/41-the-gift-of-guilt.md"
 	var doc := FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else DOC
-	for lay in [BookLayout.new(), NotebookLayout.new()]:
-		if lay is NotebookLayout:
+	for lay in [BookLayout.new(), HandLayout.new()]:
+		if lay is HandLayout:
 			lay.hand = "caveat"
-			lay.body_fs = int(NotebookLayout.HANDS["caveat"]["size"])
+			lay.body_fs = int(HandLayout.HANDS["caveat"]["size"])
 		lay.build(doc, func(_k: String) -> Vector2: return Vector2(1536, 1024), "T")
 		var stranded := 0
 		for i in lay.words.size():
@@ -398,7 +398,7 @@ func _check_photo_covers() -> void:
 ## A lifted photo does not flicker. Held: once up it stays up while "early" goes false, it drops only after the
 ## reading passes its last word, never within PEEL_HOLD of lifting, and it does not lift for a reading nowhere near it.
 func _check_peel_holds() -> void:
-	var L := NotebookPart.peel_latch
+	var L := ClippedPhotosPart.peel_latch
 	var at: float = L.call(NAN, 10.0, 50, 60, 90, true)
 	_ok(not is_nan(at), "an early lift did not lift")
 	at = L.call(at, 10.5, 51, 60, 90, false)
@@ -414,11 +414,11 @@ func _check_peel_holds() -> void:
 ## the cover's inside, with no sheet), and the back is a different drawing from the front - the inner tongue and the
 ## end past the edge, not the whole clip.
 func _check_clip_sides() -> void:
-	_ok(NotebookPart._sheet_partner(1) == 2 and NotebookPart._sheet_partner(2) == 1
-		and NotebookPart._sheet_partner(5) == 6 and NotebookPart._sheet_partner(0) == -1,
+	_ok(ClippedPhotosPart._sheet_partner(1) == 2 and ClippedPhotosPart._sheet_partner(2) == 1
+		and ClippedPhotosPart._sheet_partner(5) == 6 and ClippedPhotosPart._sheet_partner(0) == -1,
 		"pages are not paired into sheets")
-	var front: Array = NotebookPart._clip_path(false)
-	var back: Array = NotebookPart._clip_path(true)
+	var front: Array = ClippedPhotosPart._clip_path(false)
+	var back: Array = ClippedPhotosPart._clip_path(true)
 	var fmax := 0.0
 	for pth in front:
 		for pt in pth:
@@ -435,26 +435,26 @@ func _check_clip_sides() -> void:
 ## The hand drifts, it does not jitter: words sit exactly on the line (no per-word offset) and the drift is smooth -
 ## a letter a little further along sits almost where its neighbor does, and neighboring lines lean alike.
 func _check_hand_drift() -> void:
-	var l := NotebookLayout.new()
+	var l := HandLayout.new()
 	l.hand = "kalam"
-	l.body_fs = int(NotebookLayout.HANDS["kalam"]["size"])
+	l.body_fs = int(HandLayout.HANDS["kalam"]["size"])
 	l.build("word ".repeat(40), func(_k: String) -> Vector2: return Vector2.ZERO, "")
 	var ys := {}
 	var rules := {}
 	for w in l.words:
 		ys[snappedf((w["base"] as Vector2).y, 0.01)] = true
-		rules[int(round((w["base"] as Vector2).y / NotebookLayout.RULE))] = true
+		rules[int(round((w["base"] as Vector2).y / HandLayout.RULE))] = true
 	_ok(ys.size() == rules.size(), "words are offset one by one: %d baselines on %d lines" % [ys.size(), rules.size()])
 	var nf := Format.make("notebook")
-	var m := nf.part(NotebookPart) as NotebookPart
+	var m := nf.part_by("book_hand") as BookHandPart
 	(nf.part(BookPagePart) as BookPagePart)._seed = 1234
 	var worst := 0.0
-	var y := NotebookLayout.HEADER + NotebookLayout.RULE * 4.0
+	var y := HandLayout.HEADER + HandLayout.RULE * 4.0
 	for x in range(200, 1000, 4):
 		worst = maxf(worst, absf(m._drift(3, float(x) + 4.0, y) - m._drift(3, float(x), y)))
 	_ok(worst < 0.2, "the drift jumps %.2f px between letters 4 px apart" % worst)
 	var a := m._drift(3, 900.0, y) - m._drift(3, 250.0, y)
-	var b := m._drift(3, 900.0, y + NotebookLayout.RULE) - m._drift(3, 250.0, y + NotebookLayout.RULE)
+	var b := m._drift(3, 900.0, y + HandLayout.RULE) - m._drift(3, 250.0, y + HandLayout.RULE)
 	_ok(absf(a - b) < 2.0, "neighboring lines do not lean alike (%.1f vs %.1f px)" % [a, b])
 	# The hand leans right (positive skew in Godot leans a glyph's top right): every line's slant, per-letter wobble
 	# included, stays right of upright or at it.
@@ -462,7 +462,7 @@ func _check_hand_drift() -> void:
 	for li in 60:
 		for k in 5:
 			var xf: Transform2D = m._glyph_xform_uncached(li * 7 + k, k,
-				Vector2(400.0, NotebookLayout.HEADER + NotebookLayout.RULE * float(li)), 3)
+				Vector2(400.0, HandLayout.HEADER + HandLayout.RULE * float(li)), 3)
 			# the direction a glyph's upright stroke is drawn in: its top, from its baseline
 			var up := xf.basis_xform(Vector2(0.0, -1.0))
 			if up.x < -0.02:

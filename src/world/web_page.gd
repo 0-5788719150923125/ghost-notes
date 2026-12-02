@@ -1,7 +1,9 @@
 extends RefCounted
-class_name TabletPage
+class_name WebPage
 
-## TabletPage - one web page of a [TabletScript], set into a column of a given width.
+## WebPage - one web page of a [WebScript], set into a column of a given width: the page any screen that shows the web lays out
+## and draws under its furniture ([BrowserChrome]) - the tablet format's ([BrowsingPart]) and the Dispatch desk's tablet
+## ([TabletPart]).
 ##
 ## Pages are typeset, not rendered from HTML: the blocks the chapter wrote (headings, paragraphs,
 ## pictures, links) in a site's own face and color, and placeholders for everything it did not write,
@@ -10,7 +12,7 @@ class_name TabletPage
 ## [member min_height] (so there is something to scroll) and past its last written block by TAIL_SHARE
 ## at least (so the last lines are not read at the screen's foot).
 ##
-## A page with a live chat ([constant TabletScript.CHAT]) is built to the screen, never scrolled: what is written above
+## A page with a live chat ([constant WebScript.CHAT]) is built to the screen, never scrolled: what is written above
 ## it, its picture no taller than [constant LIVE_PICTURE] of the screen, then the paid messages, the stream filling what
 ## is left, and the message box at the foot ([method _live], [method _draw_chat]).
 ##
@@ -340,7 +342,7 @@ func chat_at(chat: Dictionary, now: float, tall: float) -> Array:
 	var names: PackedStringArray = chat.get("names", PackedStringArray(["viewer"]))
 	if said.is_empty():
 		return []
-	var rate := float(chat.get("rate", TabletScript.CHAT_RATE))
+	var rate := float(chat.get("rate", WebScript.CHAT_RATE))
 	var n := said.size()
 	var stride := 1 + absi(_h("chat stride")) % maxi(n - 1, 1)
 	while _gcd(stride, n) != 1:
@@ -820,7 +822,7 @@ func _is_count(cell: Variant) -> bool:
 	if ws.is_empty():
 		return false
 	for wi in ws:
-		if TabletScript._rx("^[0-9][0-9,.]*[KkMm%]?$").search(String(script_doc["words"][wi]["text"])) == null:
+		if WebScript._rx("^[0-9][0-9,.]*[KkMm%]?$").search(String(script_doc["words"][wi]["text"])) == null:
 			return false
 	return true
 
@@ -933,7 +935,7 @@ func _site_name() -> String:
 	for k in index:
 		var pg: Dictionary = script_doc["pages"][k]
 		if String(pg["host"]) != host or bool(pg["results"]) or (pg["blocks"] as Array).is_empty() \
-				or TabletScript.url_key(String(pg["url"])) == TabletScript.url_key(String(here["url"])):
+				or WebScript.url_key(String(pg["url"])) == WebScript.url_key(String(here["url"])):
 			continue
 		var b0: Dictionary = (pg["blocks"] as Array)[0]
 		if b0["kind"] == "heading" and int(b0["level"]) == 1:
@@ -1061,7 +1063,7 @@ func send_rect() -> Rect2:
 func _result_url(b: Dictionary) -> void:
 	var ws: PackedInt32Array = b["words"]
 	var url := String((script_doc["words"][ws[0]] as Dictionary)["link"])
-	items.append({"kind": "label", "pos": Vector2(_x0, _y + 24.0), "text": TabletScript.url_key(url),
+	items.append({"kind": "label", "pos": Vector2(_x0, _y + 24.0), "text": WebScript.url_key(url),
 		"fs": 22, "col": Color(0.13, 0.5, 0.25)})
 	_y += 30.0
 
@@ -1111,7 +1113,7 @@ func _filler(salt: String) -> void:
 
 ## Draw the page onto [param ci] with its top at [param top] - [param scroll], keeping to the
 ## band [param clip_y0]..[param clip_y1]. [param lit] is the reading's highlight
-## ([method TabletReadingPart._lit]).
+## ([method BrowsingPart._lit]).
 func draw(ci: CanvasItem, top: float, scroll: float, clip_y0: float, clip_y1: float,
 		lit: Dictionary, now: float, textures: Callable, state := {}) -> void:
 	var sent: Array = state.get("sent", [])
@@ -1458,34 +1460,3 @@ static func squiggle(ci: CanvasItem, at: Vector2, w: float, h: float, col: Color
 			pts.append(at + Vector2(px, sin(px * fq + ph) * amp * env))
 		ci.draw_polyline(pts, col, maxf(2.0, h * 0.42), true)
 		x += run + r.randf_range(12.0, 20.0) * maxf(1.0, h / 12.0)
-
-
-## The tablet's screen: its page drawn on its glass ([TabletReadingPart], and a desk's tablet, [TabletPart]).
-const SCREEN_SHADER := """
-shader_type spatial;
-render_mode cull_disabled;
-uniform sampler2D screen_tex : source_color, filter_linear, repeat_disable;
-uniform vec2 size = vec2(0.75, 1.0);
-uniform float radius = 0.03;
-uniform float glow = 1.15;
-vec4 tap(vec2 uv) {
-	vec2 dx = dFdx(uv) * 0.38;
-	vec2 dy = dFdy(uv) * 0.38;
-	vec4 c = texture(screen_tex, uv) * 2.0;
-	c += texture(screen_tex, uv + dx + dy);
-	c += texture(screen_tex, uv + dx - dy);
-	c += texture(screen_tex, uv - dx + dy);
-	c += texture(screen_tex, uv - dx - dy);
-	return c / 6.0;
-}
-void fragment() {
-	vec2 p = (UV - 0.5) * size;
-	vec2 q = abs(p) - (size * 0.5 - radius);
-	if (length(max(q, 0.0)) - radius > 0.0) discard;
-	ALBEDO = vec3(0.012);
-	EMISSION = tap(UV).rgb * glow;
-	// glass, but a matte one: a sharp reflection of the lamp washed whole lines out
-	ROUGHNESS = 0.45;
-	SPECULAR = 0.12;
-}
-"""

@@ -31,13 +31,13 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 - [Components](docs/components.md) (18 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Scene catalog](docs/scenes.md) (71 entries) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Formats](docs/formats.md) () - what a note is shown in.
-- [Format parts](docs/parts.md) (50 parts) - what a format's definition is made of, by key, and each part's settings.
+- [Format parts](docs/parts.md) (51 parts) - what a format's definition is made of, by key, and each part's settings.
 - [Filters](docs/filters.md) (9 filters) - the post-process over the whole picture.
 - [Layers](docs/layers.md) (22 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Forces](docs/forces.md) (8 forces) - the physics primitives particles compose.
 - [Stage](docs/stage.md) (5 actors, 36 verbs) - what a storyboard's `stage` entries are made of.
 - [Table](docs/table.md) (18 laws) - a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.
-- [Props and the library](docs/props.md) (22 shapes, 18 materials, 40 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
+- [Props and the library](docs/props.md) (22 shapes, 18 materials, 42 roles) - the library of props and voices, the Dex, the Props card, roles any make can play, refining a prop into versions, and what every prop is made of.
 - [The Environment](docs/surroundings.md) (20 kinds, 6 lights) - what is round the scene a note is shown in, a list of elements: its light, shafts through its haze, what drifts in its air, what is heard - each with properties a person sets or Roll draws - and how strongly each lit thing shines.
 - [Masking](docs/masking.md) (21 effects) - the video effects editor: its model, its effects and its headless tools.
 - [Writing a script](docs/script.md) (95 marks) - every mark a script may carry - the script editor's palette.

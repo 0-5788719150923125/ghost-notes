@@ -80,7 +80,7 @@ static func make(document: Dictionary, table_json: Variant, intro_hold: float) -
 		else PackedStringArray()
 	var sw: Variant = document.get("start_words", PackedStringArray())
 	if sw is PackedStringArray and not (sw as PackedStringArray).is_empty() and not spoken.is_empty():
-		p.start_si = TabletScript.find_run(spoken, sw, int(document.get("start_index", -1)))
+		p.start_si = WordMatch.find_run(spoken, sw, int(document.get("start_index", -1)))
 	# A clock on the table keeps the reading's time, not the session's
 	p.since = maxf(float(document.get("start_time", 0.0)), 0.0) if p.start_si > 0 else 0.0
 	p.table = table_of(table_json, p.look, p.seed_value)

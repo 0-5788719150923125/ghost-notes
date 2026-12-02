@@ -416,7 +416,7 @@ static func rests_of(parsed: Dictionary) -> PackedFloat32Array:
 			rest += float(m.get_string(1))
 		elif m.get_string().contains("hesitation") and m.get_string().begins_with("<!--"):
 			rest += float(m.get_string(2)) if not m.get_string(2).is_empty() else HESITATE
-		elif not m.get_string().begins_with("<!--") and not TabletScript.norm(m.get_string()).is_empty() and k < n:
+		elif not m.get_string().begins_with("<!--") and not WordMatch.norm(m.get_string()).is_empty() and k < n:
 			out[k] = rest
 			rest = 0.0
 			k += 1

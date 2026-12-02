@@ -384,7 +384,7 @@ func set_cameras(list: Array) -> void:
 ## Choose the notebook's handwriting (see [member hand]). Takes effect at once: the notebook
 ## re-typesets in the new hand.
 func set_hand(key: String) -> void:
-	var k := key if (key == "random" or NotebookLayout.HANDS.has(key)) else "kalam"
+	var k := key if (key == "random" or HandLayout.HANDS.has(key)) else "kalam"
 	if k == hand:
 		return
 	hand = k
@@ -602,7 +602,7 @@ func _load_pacing(given: ConfigFile = null) -> void:
 	camera_follow = CameraFollow.sanitize(read.call("camera_follow", {}))
 	cameras = Cameras.sanitize(read.call("cameras", []))
 	var h := String(read.call("hand", "kalam"))
-	hand = h if (h == "random" or NotebookLayout.HANDS.has(h)) else "kalam"
+	hand = h if (h == "random" or HandLayout.HANDS.has(h)) else "kalam"
 	intro_hold = clampf(float(read.call("intro", intro_hold)), INTRO_MIN, INTRO_MAX)
 	outro_hold = clampf(float(read.call("outro", outro_hold)), OUTRO_MIN, OUTRO_MAX)
 	opening = Openings.known(String(read.call("opening", opening)))
@@ -761,9 +761,8 @@ func attach(host: Node, format: Format = null) -> void:
 func _handover(outgoing: GhostScene) -> GhostScene:
 	if _format == null or not is_instance_valid(_format) or not _format.owns_cast():
 		return null
-	# The clock restarts before the format is asked: take_over plans the incoming shot from
-	# hold_remaining() ([ComicPart] sizes its move to a share of it), which on the old clock is the
-	# leftover of a hold that is over. _arm() resets it again after.
+	# The clock restarts before the format is asked: a take_over that plans the incoming shot from
+	# hold_remaining() would read, on the old clock, the leftover of a hold that is over. _arm() resets it again after.
 	_elapsed = 0.0
 	_cue_prev = 0.0
 	var sc := _format.take_over(outgoing)
@@ -1524,13 +1523,11 @@ func _should_change() -> bool:
 	return _cue_taken(lo_h, hi)
 
 
-## How long the current scene is likely to have left, in seconds from now: the median, not the
-## maximum (a backstop that usually does not happen). A format that flies a camera ([ComicPart]
-## samples a move of seven to twenty seconds) sizes its shot to it. Between `lo` and `hi` the cue
-## hazard is cubic (see [method _cue_taken]), so the survival curve is exp(-CUE_TOTAL * u^3) and half
-## the scenes are gone by u = cbrt(ln2 / CUE_TOTAL), about 56% through the window. Returns a
-## deliberately large number when cutting is frozen (the feedback console, a probe) or nothing is
-## playing: a caller then uses its own natural timing.
+## How long the current scene is likely to have left, in seconds from now: the median, not the maximum (a backstop that usually
+## does not happen): what a format that flies a camera sizes a shot to. Between `lo` and `hi` the cue hazard is cubic (see [method
+## _cue_taken]), so the survival curve is exp(-CUE_TOTAL * u^3) and half the scenes are gone by u = cbrt(ln2 / CUE_TOTAL), about
+## 56% through the window. Returns a deliberately large number when cutting is frozen (the feedback console, a probe) or nothing
+## is playing: a caller then uses its own natural timing.
 func hold_remaining() -> float:
 	if _held or _current == null or not is_instance_valid(_current):
 		return 1e9
@@ -1544,7 +1541,7 @@ func hold_remaining() -> float:
 	if _elapsed < med:
 		return med - _elapsed
 	# Past the median the scene is still running, so the answer is not zero: `maxf(0.0, med - _elapsed)`
-	# would report none for most of the second half of every scene, and [ComicPart] would keep settling
+	# would report none for most of the second half of every scene, and a camera sized to it would keep settling
 	# the shot again. Beyond the median the remaining time is the distance to the backstop, the one
 	# moment the cut is certain; it shrinks to zero as that arrives.
 	return maxf(0.0, hi - _elapsed)

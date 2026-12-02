@@ -466,7 +466,7 @@ func _ink_of(i: int) -> Array:
 	# in its pen's ink: an action that names the ink it is written in (a letter's); none, the look's
 	var named := String(a.get("ink", ""))
 	if not named.is_empty():
-		var col := NotebookLayout.ink_color(named)
+		var col := HandLayout.ink_color(named)
 		for d in out:
 			(d as Dictionary)["color"] = col
 	return out

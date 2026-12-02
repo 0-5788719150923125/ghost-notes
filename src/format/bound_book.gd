@@ -11,11 +11,15 @@ class_name BoundBookPart
 ## page, the right page, and the one being turned), each leaf a subdivided plane bent by `LEAF_SHADER` into the gutter curve and,
 ## while turning, rolled over the spine with a curl.
 ##
+## Its binding is cloth, the title in gilt, or a composition book's (`binding`: `marbled`): a black-and-white marbled board, a
+## black cloth tape down the spine, and the title and author written in the cover's font (a hand's, where one answers
+## `book_cover_font`) on a paper label.
+##
 ## A cover painted for the chapter (`<!-- image (cover): -->`, [member BookLayout.cover]) is laid on the front board, its
 ## title, subtitle and author set over it by [method draw_cover] - never painted - in place of the gilt on cloth.
 ##
-## A book in another hand (a notebook, a pop-up book) answers its `book_*` questions (the world built, the leaves placed, the
-## opening, the turn). How it is seen is its camera's ([BookCameraPart]).
+## A book in another hand (one written in a hand, a pop-up book) answers its `book_*` questions (the world built, the leaves
+## placed, the opening, the turn). How it is seen is its camera's ([BookCameraPart]).
 ##
 ## Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/format/popup_check.gd; its pixels
 ## tests/format/book_look_probe.gd.
@@ -24,6 +28,10 @@ class_name BoundBookPart
 const FIELDS := {
 	"boards": {"label": "Boards", "type": "bool", "default": false,
 		"blurb": "Whether its pages are boards, which turn flat: no curl over the spine, no swell off it."},
+	"binding": {"label": "Binding", "type": "text", "default": "cloth",
+		"blurb": "How it is bound: `cloth` with a gilt title, or `marbled` - a composition book's marbled boards, its spine taped, its name written on a paper label."},
+	"opens": {"label": "Opens", "type": "bool", "default": true,
+		"blurb": "Whether the book starts closed, its cover seen, and opens to the first spread: off, it lies open from the start."},
 }
 
 
@@ -172,7 +180,7 @@ var drawn: Object:
 var _drawn: Object = null
 
 
-## The part that answers book question [param q] (a notebook's, a pop-up book's: its method of that name), null where none does
+## The part that answers book question [param q] (a hand's, a pop-up book's: its method of that name), null where none does
 ## and the bound book's own stands - asked of the format once and kept.
 func _answer(q: String) -> Object:
 	if not _answers.has(q):
@@ -328,6 +336,8 @@ func _build_world_own() -> void:
 	_leaf_r = _leaf(1.0)
 	_leaf_t = _leaf(1.0)
 	_leaf_t.visible = false
+	if _marbled():
+		_bind_marbled()
 
 
 ## The page blocks as last placed: (left top, left thickness, right top, right thickness), for anything
@@ -380,6 +390,8 @@ func begin_session() -> void:
 		minf(cl.r * 2.0, 1.0), minf(cl.g * 2.0, 1.0), minf(cl.b * 2.0, 1.0))
 	# the gilt title in a color that belongs to the cloth: lighter, warmer, never white
 	_cover_label.modulate = Color(0.88, 0.74, 0.44)
+	if _marbled():
+		_dress_marbled()
 	_reset_turn()
 
 
@@ -483,6 +495,8 @@ func _open_now() -> float:
 
 
 func _open_now_own() -> float:
+	if not bool(setting("opens")):
+		return 1.0
 	var t := maxf(format.feed.show_time(), 0.0)
 	return smoothstep(0.0, 1.0, clampf((t - OPEN_DELAY) / OPEN_TIME, 0.0, 1.0))
 
@@ -503,6 +517,10 @@ func _set_cover_own(title: String, author: String) -> void:
 		_cover_label.text = title
 	if _cover_author != null and _cover_author.text != author:
 		_cover_author.text = author
+	if _marbled() and _cover_label != null and _cover_label.font != null:
+		# the name is written to fit the label, however long it is
+		var w := _cover_label.font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * _cover_label.pixel_size
+		_cover_label.font_size = int(clampf(64.0 * 0.54 / maxf(w, 0.001), 24.0, 64.0))
 
 
 func _turn_k() -> float:
@@ -674,6 +692,106 @@ func _set_type(ci: CanvasItem, text: String, y: float, fs: int, f: Font) -> void
 	ci.draw_string(f, Vector2(0.0, y), text, HORIZONTAL_ALIGNMENT_CENTER, w, fs, COVER_TYPE)
 
 
+# --- the marbled binding ------------------------------------------------------------
+
+static var _marble: Texture2D
+
+
+func _marbled() -> bool:
+	return String(setting("binding")) == "marbled"
+
+
+## A composition book's spine tape, the black cloth strip on both halves, and the paper label on the front cover's underside
+## (which faces up once folded, as the title does) with the name and the author written on it.
+func _bind_marbled() -> void:
+	var tm := BoxMesh.new()
+	tm.size = Vector3(0.16, 0.0316, BookKit.PAGE_H + 0.102)
+	var tmat := StandardMaterial3D.new()
+	tmat.albedo_color = Color(0.05, 0.05, 0.055)
+	tmat.roughness = 0.8
+	for side in [1.0, -1.0]:
+		var tape := MeshInstance3D.new()
+		tape.mesh = tm
+		tape.material_override = tmat
+		tape.position = Vector3(0.08 * side, -0.058, 0.0)
+		if side > 0.0:
+			_root3.add_child(tape)
+		else:
+			_pivot.add_child(tape)
+	var plate := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(0.62, 0.34)
+	plate.mesh = pm
+	var pmat := StandardMaterial3D.new()
+	pmat.albedo_texture = _label_texture()
+	pmat.roughness = 0.9
+	plate.material_override = pmat
+	plate.transform = Transform3D(Basis(Vector3.RIGHT, PI), Vector3(-0.53, -0.0738, -0.2))
+	_pivot.add_child(plate)
+	_cover_label.position = Vector3(-0.53, -0.0745, -0.25)
+	_cover_label.font_size = 64
+	_cover_author.position = Vector3(-0.53, -0.0745, -0.1)
+	_cover_author.font_size = 40
+
+
+## The session's dressing of it: the marbled boards, white page blocks, and the label written in the cover's font in black
+## ink.
+func _dress_marbled() -> void:
+	var cm := _cover.material_override as StandardMaterial3D
+	cm.albedo_color = Color.WHITE
+	cm.albedo_texture = _marble_texture()
+	cm.uv1_scale = Vector3(1.3, 1.3, 1.0)
+	cm.roughness = 0.7
+	for st in [_stack_l, _stack_r]:
+		((st as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(0.95, 0.95, 0.93)
+	var hf := _cover_font()
+	_cover_label.font = hf
+	_cover_author.font = hf
+	var ink: Color = HandLayout.INKS["black"]
+	_cover_label.modulate = ink
+	_cover_author.modulate = Color(ink, 0.9)
+
+
+## The composition book's black-and-white marble: warped noise cut hard into black ground and pale blotches. Built once,
+## synchronously, for the reason [method BookKit.grime] gives.
+static func _marble_texture() -> Texture2D:
+	if _marble != null:
+		return _marble
+	var n := FastNoiseLite.new()
+	n.seed = 0xC0DE
+	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	n.frequency = 0.035
+	n.fractal_type = FastNoiseLite.FRACTAL_FBM
+	n.fractal_octaves = 4
+	n.domain_warp_enabled = true
+	n.domain_warp_amplitude = 40.0
+	var img := n.get_seamless_image(512, 512)
+	img.convert(Image.FORMAT_L8)
+	var d := img.get_data()
+	var out := PackedByteArray()
+	out.resize(d.size() * 3)
+	for i in d.size():
+		var v := float(d[i]) / 255.0
+		var w := smoothstep(0.58, 0.63, v) + smoothstep(0.30, 0.26, v) * 0.85
+		var c := int(lerpf(18.0, 228.0, clampf(w, 0.0, 1.0)))
+		out[i * 3] = c
+		out[i * 3 + 1] = c
+		out[i * 3 + 2] = c
+	var m := Image.create_from_data(512, 512, false, Image.FORMAT_RGB8, out)
+	m.generate_mipmaps()
+	_marble = ImageTexture.create_from_image(m)
+	return _marble
+
+
+static func _label_texture() -> Texture2D:
+	var img := Image.create(310, 170, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.95, 0.94, 0.90))
+	for e in [Rect2i(0, 0, 310, 4), Rect2i(0, 166, 310, 4), Rect2i(0, 0, 4, 170), Rect2i(306, 0, 4, 170)]:
+		img.fill_rect(e, Color(0.1, 0.1, 0.12))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+
 # --- hooks for a book in another hand ----------------------------------------------
 
 ## (asked of the part that answers `book_cover_font`, else the book's own, [method _cover_font_own])
@@ -747,7 +865,7 @@ func _turn_ready() -> bool:
 	return by.call("book_turn_ready") if by != null else _turn_ready_own()
 
 
-## May the leaf turn now? Always, in print. A format with something lifted off the page (a notebook's
+## May the leaf turn now? Always, in print. A format with something lifted off the page (a clipped photo's
 ## photo) holds the turn until it has settled back.
 func _turn_ready_own() -> bool:
 	return true

@@ -46,7 +46,8 @@ extends SceneTree
 ##   the one chosen, the hand still the episode's; chosen while it plays, the desk is dressed again and the episode not loaded
 ##   again. Control: rows with no number are the episode's own desk.
 ## - The episode keeps what it is shown in ([method TableEpisode.format]): a plan naming the desk is at the desk, with no cloth,
-##   room or depth to paint and its table made from the plan alone; the producer keeps the Format card's format in the plan.
+##   room or depth to paint and its table made from the plan alone, its pad and pen props in their roles ([DeskTable]); the
+##   producer keeps the Format card's format in the plan.
 ##   Controls: a plan naming no format, or one no table plays, is at its table and paints its cloth and room. (The Format
 ##   card's side of it, which needs the app: tests/format/format_pick_check.gd.)
 ##
@@ -841,6 +842,14 @@ func _kept() -> void:
 	_ok(ep.format() == "table", "CONTROL: a format no table plays is the table")
 	var built: Array = CardTable.sanitize_table(DeskTable.spec(), {})["things"]
 	_ok(built.size() == 2, "the desk's table stands: its pad and its pen (%d things)" % built.size())
+	var raw: Array = DeskTable.spec()["things"]
+	var played := raw.size() == 2 and str(raw[0]["parts"]) == str(PropMakes.own_of("legal_pad")["thing"]["parts"]) \
+		and str(raw[1]["parts"]) == str(PropMakes.own_of("pen")["thing"]["parts"])
+	_ok(played and String(raw[0]["name"]) == "legal pad" and String(raw[1]["name"]) == "pen",
+		"its pad and its pen are props in their roles, the makes PropMakes chooses, named as its acts call them")
+	var other := DeskTable.spec({"legal_pad": {"kept": "no such make"}})["things"] as Array
+	_ok(str(other[0]["parts"]) == str(raw[0]["parts"]),
+		"a make the library has not got never plays the pad: its own does")
 	var producer := TableProducer.new(ep, {"format": "desk"})
 	var landed := {}
 	producer._land_format(landed)

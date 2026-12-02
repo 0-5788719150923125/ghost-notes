@@ -55,9 +55,9 @@ var words: Array = []
 var title := ""
 ## The front cover's picture, `{key, prompt}` (`<!-- image (cover): -->`), or {}: printed on no page.
 var cover := {}
-## The body size. A variable so a layout in another hand ([NotebookLayout]) can set its own.
+## The body size. A variable so a layout in another hand ([HandLayout]) can set its own.
 var body_fs := BODY_FS
-## Whose voice reads the block being set; every word records it (a notebook inks by it).
+## Whose voice reads the block being set; every word records it (a hand inks by it).
 var _speaker := ""
 
 var _faces := {}
@@ -260,6 +260,11 @@ func _bottom() -> float:
 	return PAGE.y - MARGIN_BOTTOM
 
 
+## The rules the page is drawn with (`rule`, `header`, `last`, `margin`, in page pixels), empty where it writes on none: print.
+func ruling() -> Dictionary:
+	return {}
+
+
 func _lh(fs: int) -> float:
 	return float(fs) * LEADING
 
@@ -434,7 +439,7 @@ func _paragraph(text: String, indent: bool, scene: bool) -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 	var i := 0
 	var first := true
-	# A lead-IN set in the margin beside the first line (a notebook's timestamp), read first.
+	# A lead-IN set in the margin beside the first line (a hand's timestamp), read first.
 	var lead := _margin_lead(toks)
 	while i < toks.size():
 		if _y + lh > _bottom():
@@ -491,7 +496,7 @@ func _paragraph(text: String, indent: bool, scene: bool) -> void:
 
 ## Set [param text] as words on lines of its own, centered or from the column's left edge. A
 ## heading is spoken, so it has to be words the reading highlight can follow, not a label.
-## [param extra] is merged into every word (a notebook marks its headings underlined).
+## [param extra] is merged into every word (a hand marks its headings underlined).
 func _set_line_words(text: String, fs: int, emph: int, center: bool, extra := {}) -> void:
 	var toks := tokens(text)
 	if toks.is_empty():
@@ -542,7 +547,7 @@ func _finish() -> void:
 
 
 ## A drawing made on the page. A printed book has no hand to make one, so it is set like any
-## inline picture; [NotebookLayout] draws it into the writing.
+## inline picture; [HandLayout] draws it into the writing.
 func _sketch(b: Dictionary) -> void:
 	_float(b)
 

@@ -15,7 +15,7 @@ night; everything else awaits the author's eye and ear on a real night, with a r
   it cheaper, as the Letter's desk indexes its actions by page and kind, or move it to a worker.
 - An imported clip's sound, kept beside its frames (`Illustrations.clip_of`'s `sound`), heard from its screen.
 - The tablet format's other marks on the desk's tablet once a script uses them: a tab switched back to, `landscape`,
-  `notify:` and `redirect` (`TabletScript` reads them; the desk's tablet does not play them).
+  `notify:` and `redirect` (`WebScript` reads them; the desk's tablet does not play them).
 
 ## Open
 - A real voice and an export of the night, and its seven pictures painted from the Pictures card.

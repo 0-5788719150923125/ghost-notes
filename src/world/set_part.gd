@@ -20,6 +20,7 @@ class_name SetPart
 ##           each `made` a [method Props.build] result already placed under `root` (or the [PropRig] it made of one, `rig`);
 ##           the rest of what it hands back is the stood set's `generated` (what burns, for the format's light). Its things are
 ##           rigs, anchored, audited and published as any set's are.
+##           The things a definition writes beside a generator stand with its own (a tablet lying on a drawn desk).
 ##
 ## Each thing publishes its anchors as the set stands it - its points, and its `foot` (its drawn lowest, under where it stands) -
 ## before the note's places move anything, so a thing placed on another's anchor stays put when the other is moved: each place
@@ -153,8 +154,8 @@ func _exit_tree() -> void:
 ## or named), its things made rigs and anchored as any set's, and it the format's set from now on ([member Format.world_rigs],
 ## [member Format.world_set], each part told as it is). The stood set.
 func stand_now(inputs: Dictionary) -> Dictionary:
-	var spec := {"generator": setting("generator"), "generated": setting("generated")}
-	var got := _generated(String(setting("generator")), spec, inputs, {}, true)
+	var spec := {"generator": setting("generator"), "generated": setting("generated"), "things": setting("things")}
+	var got := _generated(String(setting("generator")), spec, inputs, {}, true, int(setting("seed")))
 	got["geo"] = {}
 	stood = got
 	format.world_rigs = stood["rigs"]
@@ -266,12 +267,23 @@ static func makes_of(block: Dictionary) -> Dictionary:
 static func stand(spec: Dictionary, seed: int, makes := {}, places := {}, inputs := {}) -> Dictionary:
 	var gen := String(spec.get("generator", ""))
 	if not gen.is_empty():
-		return _generated(gen, spec, inputs, places)
+		return _generated(gen, spec, inputs, places, false, seed, makes)
 	var root := Node3D.new()
 	root.name = "Set"
-	var rigs := {}
-	var anchors := {}
-	var roles := {}
+	var out := {"root": root, "rigs": {}, "anchors": {}, "roles": {}}
+	_stand_things(spec, seed, makes, places, out)
+	for l in spec.get("lights", []):
+		_light(root, l as Dictionary)
+	return out
+
+
+## The things [param spec] writes (its `things`, above) stood under [param out]'s `root` with [param seed], [param makes] and
+## [param places], each a rig of [param out] anchored where it stands (`rigs`, `anchors`, `roles`).
+static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places: Dictionary, out: Dictionary) -> void:
+	var root: Node3D = out["root"]
+	var rigs: Dictionary = out["rigs"]
+	var anchors: Dictionary = out["anchors"]
+	var roles: Dictionary = out["roles"]
 	for t in spec.get("things", []):
 		var th: Dictionary = t
 		var key := String(th.get("key", th.get("role", "")))
@@ -302,15 +314,14 @@ static func stand(spec: Dictionary, seed: int, makes := {}, places := {}, inputs
 				_layer(r.node, int(one["layer"]))
 				if bool(one.get("light_round", false)):
 					_light_round(r.node, int(one["layer"]))
-	for l in spec.get("lights", []):
-		_light(root, l as Dictionary)
-	return {"root": root, "rigs": rigs, "anchors": anchors, "roles": roles}
 
 
 ## The set generator [param gen] stands from [param inputs] ([constant GENERATORS]; an unknown one is an error and stands
 ## nothing), told its `generated`: its things made rigs, anchored where it placed them, then each moved by its place in [param
-## places].
-static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places: Dictionary, own_root := false) -> Dictionary:
+## places]; then the things [param spec] writes beside them (a tablet lying on a drawn desk), drawn with [param seed] and
+## [param makes].
+static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places: Dictionary, own_root := false, seed := 1,
+		makes := {}) -> Dictionary:
 	var row: Dictionary = GENERATORS.get(gen, {})
 	var script: GDScript = load(String(row["script"])) as GDScript if row.has("script") else null
 	if script == null or not script.has_method("generate"):
@@ -337,7 +348,9 @@ static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places
 	var rest := got.duplicate()
 	rest.erase("root")
 	rest.erase("things")
-	return {"root": root, "rigs": rigs, "anchors": anchors, "roles": roles, "generated": rest}
+	var out := {"root": root, "rigs": rigs, "anchors": anchors, "roles": roles, "generated": rest}
+	_stand_things(spec, seed, makes, places, out)
+	return out
 
 
 ## Rig [param rig] put where [param th] says, by its own point brought to where it stands; [param anchors] what stood before it.

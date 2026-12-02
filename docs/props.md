@@ -99,13 +99,15 @@ A role's own make is a prop shipped with the app (`own`, a `.prop.json` in data/
 
 Source: [src/world/prop_makes.gd](../src/world/prop_makes.gd)
 
-`PropMakes.ROLES` in [src/world/prop_makes.gd](../src/world/prop_makes.gd), 40 rows.
+`PropMakes.ROLES` in [src/world/prop_makes.gd](../src/world/prop_makes.gd), 42 rows.
 
 | Role | What it does | Its own | Faces | Feeds | Height (cm) |
 | --- | --- | --- | --- | --- | --- |
 | `mug` The mug | A mug drunk from: lifted to the mouth and set down again in its ring of old coffee. | data/props/mug.prop.json |  |  | 7 - 13 |
 | `pencil_cup` The cup of pencils | A cup holding a few pencils, standing on the desk. | data/props/pencil_cup.prop.json |  |  | 8 - 22 |
 | `pencil` The pencil | A hexagonal pencil lying down, sharpened, an eraser in a metal band at its end. | data/props/pencil.prop.json |  |  | 0.5 - 2.5 |
+| `legal_pad` The legal pad | The pad a table's pen writes on: loose sheets, each written in turn and drawn off it. | data/props/legal_pad.prop.json |  |  | 0.2 - 3 |
+| `pen` The pen | The pen a table writes and points with, held by its grip, its nib on the page. | data/props/pen.prop.json |  |  | 0.5 - 3 |
 | `eraser` The eraser | A block eraser, its edges worn round. | data/props/eraser.prop.json |  |  | 0.6 - 4 |
 | `books` The books | One to three hardbacks lying in a stack, each a little askew. | data/props/books.prop.json |  |  | 2 - 20 |
 | `clips` The paper clips | A few bent-wire clips lying loose. | data/props/clips.prop.json |  |  | 0.1 - 2 |

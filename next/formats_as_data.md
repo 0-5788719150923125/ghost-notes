@@ -127,22 +127,30 @@ next.
    (`work_between`) and whether a tool is there already, so no hand brings it (`work_held_on`); the physics holds the pen by the
    first however long the wait. The writes stay placed by `beats` with the rest of their acts: `PenPart` places each action on
    its own dictation's words and holds the past as they come, so a plan of its own would be a second engine deciding a write's
-   moment. Next: the pad a prop.
+   moment. The pad it writes on and the pen are props in roles (`legal_pad`, `pen`): a desk episode's table is the makes
+   `PropMakes` chooses, written in as it is landed (`DeskTable`), so the episode keeps the make its acts name. Their ink is the
+   desk's hand (`Ink`, `Handwriting`), drawn as a timed picture on the sheet (`WorkInk`, `SheetWriting`): a table is built on a
+   worker and posed on the bake's twin, where the desk's page canvases, drawn on the app's thread, cannot go. Next: the desk's
+   own pad (`LegalPad`, built in code with its page turns) a prop, and one drawing of ink for both.
 5. **The reading formats** (book, notebook, tablet, comic, full, auto, likeness) - definitions of page and follower parts (the 3D ones,
    the book base and the tablet, already see through the world part). The book family is definitions on the plain `Format`, each
    the book's primitives: its pages typeset from the document (`BookPagesPart`, `book_pages`: the layout its row `layout` names -
    print, hand, popup - and the voice followed across them), the book bound (`BoundBookPart`, `bound_book`: desk, case, cover,
    stacks, leaves, the turn and the opening), the page drawn (`BookPagePart`, `book_page`: paper, ink, the lit word, pictures and
-   sketches, the page targets) and its framing (`BookCameraPart`, `book_camera`). The notebook's and the pop-up book's parts stand
-   beside them and answer their questions (`book_*`: a layout's hand, paper, ink, leaf, views, turn; each primitive's `_answer`,
-   each asked once), reaching them through the format (`the_pages`, `the_bound_book`, `the_page`), never by class; what they share
+   sketches, the page targets) and its framing (`BookCameraPart`, `book_camera`). The parts a notebook adds (the hand,
+   `book_hand`; clipped photos, `clipped_photos`) and the pop-up book's stand beside them and answer their questions (`book_*`:
+   a layout's hand, paper, ink, leaf, views, turn; each primitive's `_answer`, each asked once), reaching them through the
+   format (`the_pages`, `the_bound_book`, `the_page`), never by class; what they share
    is `BookKit` (a session's paper, ink and cloth, `BookKit.roll`). A document is read by the format, once per change, and each
-   part told which of its keys changed (`FormatPart.took_document`). The comic is on them too: its pages the book's, laid out as
-   `panels` (`PanelLayout`: a spread a turn, a panel a cut, the plan and the film panel), seen by `PanelCameraPart` (`the_framing`),
-   and `ComicPart` its page drawn (`the_page`: its panels cast and drawn on a canvas of its own), each told of a cut, a turn and a
-   new book by the pages. Next: the tablet onto those primitives. The tablet and the likeness are definitions too, each one part
-   (`TabletReadingPart`; `LikenessPart`), made by `scripts/format_to_part.py`: what a format script read of `Format` forwarded to its
-   part's `format`, its contract supers dropped. Dispatch (`DispatchPart`, last in its definition: its own work before the parts'
+   part told which of its keys changed (`FormatPart.took_document`). The comic is a definition of them too: its pages laid out by a
+   recipe (`data/layouts/panels.json`, `Layout.grid`, `PanelsLayout`) and handed to the book's pages by the part that casts the
+   show's scenes into their frames (`FramedScenesPart`, `framed_scenes`, `world/`: a cut the next frame read, a spread read the leaf
+   turned, a clip of the library a `FilmPanel`), the leaves the bound book's, the frames drawn on the page drawn's targets, its eye
+   the book camera framing the frame read by the comic's `panels` row of `Cameras`. The tablet is generic parts on the desk
+   family's desk (its prop on the drawn desk, `BrowsingPart`, `WebScript` as its grammar part `web`); next its browsing and
+   Dispatch's tablet one engine. The likeness is a definition too, one part (`LikenessPart`), made by `scripts/format_to_part.py`:
+   what a format script read of `Format` forwarded to its part's
+   `format`, its contract supers dropped. Dispatch (`DispatchPart`, last in its definition: its own work before the parts'
    frame in `before_advance`, its posing after in `after_advance`, its devices reached by key, `Format.part_by`) and the desk
    family (`DeskPart`, with the letter's and the episode's parts answering its `desk_*` questions, its paces theirs, what they share
    `DeskKit`; the pen's plan byte-identical before and after) are definitions too. What holds a show's plan answers the spine's

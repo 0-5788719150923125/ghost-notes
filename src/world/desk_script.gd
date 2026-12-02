@@ -32,7 +32,7 @@ class_name DeskScript
 ## and turns the page only when one would run off its foot - and that turn is a rest the voice takes, so the parse lays the
 ## pad out.
 ##
-## One walk, two readers, as [CardReading] and [TabletScript] have it: [method parse] produces the spoken words the desk
+## One walk, two readers, as [CardReading] and [WebScript] have it: [method parse] produces the spoken words the desk
 ## follows the voice by, the pen's actions anchored to them, and the text the voice reads ([member speakable]) with its
 ## rests (`<!-- action-hold: S -->`). They come from the same numbers, so they cannot disagree.
 ##
@@ -179,7 +179,7 @@ static func speakable(body: String, lengths: Dictionary = {}, sizes: Dictionary 
 ##               written and whether the page turns for it, `at` its baseline's start on the page, `of` what a strike
 ##               crosses out or a point points at (`target` the name it was given, `part` the piece of it, `span` the
 ##               words it holds for), `name` a written thing's own
-##   spoken    - PackedStringArray: every spoken word, normalized ([method TabletScript.norm])
+##   spoken    - PackedStringArray: every spoken word, normalized ([method WordMatch.norm])
 ##   speakable - the text the voice reads
 ##   said      - the speech alone, marks and notes out: what [method audit] reads
 static func parse(body: String, lengths: Dictionary = {}, sizes: Dictionary = {}) -> Dictionary:
@@ -408,7 +408,7 @@ static func rehearsal(parsed: Dictionary, word := 0.32, pause := 0.35, lead := 1
 		for m in token.search_all(String(chunk)):
 			if not m.get_string(1).is_empty():
 				t += float(m.get_string(1))
-			elif not m.get_string().begins_with("<!--") and not TabletScript.norm(m.get_string()).is_empty():
+			elif not m.get_string().begins_with("<!--") and not WordMatch.norm(m.get_string()).is_empty():
 				if out.size() < spoken.size():
 					out.append({"text": spoken[out.size()], "t0": t, "t1": t + word * 0.9, "sentence": 0})
 				t += word

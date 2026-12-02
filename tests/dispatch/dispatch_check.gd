@@ -1010,10 +1010,10 @@ func _browsing(st: SubViewport, feed: ShowFeed) -> void:
 	var face := func(t: float) -> Dictionary: return md.tablet().tablet_at(t)["face"]
 	var times := func(n: int) -> Dictionary: return md.tablet().page_times(int(at[n]))
 	var up := func(n: int) -> Dictionary: return md.tablet().tablet_at(float(md.tablet().page_times(int(at[n]))["shown"]) + 0.05)["face"]
-	var view := float(TabletPart.SIZE.y) - TabletChrome.TOP
-	var down := func(f: Dictionary) -> Vector2: return Vector2(0.0, TabletChrome.TOP - float(f.get("scroll", 0.0)))
+	var view := float(TabletPart.SIZE.y) - BrowserChrome.TOP
+	var down := func(f: Dictionary) -> Vector2: return Vector2(0.0, BrowserChrome.TOP - float(f.get("scroll", 0.0)))
 	# a link at the page's foot, then back
-	var forum: TabletPage = up.call(0)["page"]
+	var forum: WebPage = up.call(0)["page"]
 	var words_tap: Dictionary = face.call(float(times.call(1)["tap"]) + 0.05)
 	var left = md.tablet()._reach_scroll(int(at[0]), int(at[1]))
 	_ok(words_tap.get("page") == forum and words_tap.has("tap") and left > view * 0.5
@@ -1039,7 +1039,7 @@ func _browsing(st: SubViewport, feed: ShowFeed) -> void:
 			% [lone.size(), read_marks.size()])
 	var back_tap: Dictionary = face.call(float(times.call(2)["tap"]) + 0.05)
 	var back_up: Dictionary = up.call(2)
-	_ok(back_tap.get("tap") == TabletChrome.back_at() and back_tap.get("page") == up.call(1)["page"]
+	_ok(back_tap.get("tap") == BrowserChrome.back_at() and back_tap.get("page") == up.call(1)["page"]
 		and bool(back_tap["can_back"])
 		and back_up.get("page") == forum and is_equal_approx(float(back_up["scroll"]), snappedf(left, 0.5))
 			and not bool(back_up["can_back"])
@@ -1054,7 +1054,7 @@ func _browsing(st: SubViewport, feed: ShowFeed) -> void:
 	# a new tab, and an address typed into it
 	var plus: Dictionary = face.call(float(times.call(4)["tap"]) + 0.05)
 	var blank: Dictionary = face.call(float(times.call(4)["shown"]) + 0.4)
-	_ok(plus.get("tap") == TabletChrome.plus_rect(Vector2(TabletPart.SIZE)).get_center()
+	_ok(plus.get("tap") == BrowserChrome.plus_rect(Vector2(TabletPart.SIZE)).get_center()
 		and (plus["tabs"] as Array).size() == 1
 		and blank.get("page") == null and blank["tabs"] == [up.call(3)["page"].title, "New Tab"] and int(blank["tab"]) == 1
 			and bool(blank["typing"])
@@ -1063,7 +1063,7 @@ func _browsing(st: SubViewport, feed: ShowFeed) -> void:
 			% str(blank["tabs"]))
 	var ducks_keys: PackedFloat32Array = times.call(5)["keys"]
 	var ducks_typing: Dictionary = face.call(ducks_keys[4] + 0.01)
-	var ducks: TabletPage = up.call(5)["page"]
+	var ducks: WebPage = up.call(5)["page"]
 	_ok(String(ducks_typing["typed"]) == "ducks" and bool(ducks_typing["typing"]) and float(ducks_typing["kb"]) == 1.0
 		and String(ducks_typing["key"]) == "s"
 		and ducks_typing.get("page") == null and ducks != null and float(up.call(5).get("kb", 0.0)) < 1.0 and up.call(5)["tabs"]
@@ -1079,7 +1079,7 @@ func _browsing(st: SubViewport, feed: ShowFeed) -> void:
 		and String(box_typing.get("box", "")) == "how many" and not bool(box_typing.get("typing", false))
 			and box_typing.get("page") == ducks
 		and float(box_typing["kb"]) > 0.9 and ducks.search_rect.end.y + down.call(box_typing).y
-			< float(TabletPart.SIZE.y) * (1.0 - TabletChrome.KEYBOARD),
+			< float(TabletPart.SIZE.y) * (1.0 - BrowserChrome.KEYBOARD),
 		"a search on a search engine's page is typed into the page's own box, tapped first, clear of the keyboard - never into the address bar (%s)" % String(box_typing.get("box", "")))
 	var lazy := (box_keys[box_keys.size() - 1] - box_keys[0]) / float(box_keys.size() - 1)
 	_ok(String(results["url"]) == "how many are there" and results["page"] != ducks and bool(results["can_back"])
@@ -1097,21 +1097,21 @@ func _browsing(st: SubViewport, feed: ShowFeed) -> void:
 	# a reply typed into the page
 	var post_i := _first(acts, "post")
 	var keyed: PackedFloat32Array = md._chars[post_i]
-	var chat: TabletPage = up.call(12)["page"]
+	var chat: WebPage = up.call(12)["page"]
 	var posting: Dictionary = face.call(keyed[5] + 0.01)
 	var sent = md.phones().sent_at(post_i)
 	var after: Dictionary = face.call(sent + 0.1)
 	_ok(chat.reply_rect.size != Vector2.ZERO and forum.reply_rect.size == Vector2.ZERO and String(posting.get("post", ""))
 		== "Be pat"
 		and float(posting["kb"]) > 0.9 and chat.reply_rect.end.y + down.call(posting).y < float(TabletPart.SIZE.y)
-			* (1.0 - TabletChrome.KEYBOARD)
+			* (1.0 - BrowserChrome.KEYBOARD)
 		and keyed[5] >= md.spine().word_t0(int(acts[post_i]["from"])) and sent < INF and not after.has("post")
 		and after.get("tap") == chat.send_rect().get_center() + down.call(after),
 		"a reply is typed into the page's message box as it is said, clear of the keyboard, and sent (the control: a page that takes none has no box - %s)" % String(posting.get("post", "")))
 	var again: Dictionary = up.call(13)
-	_ok(again["page"] != chat and (again["page"] as TabletPage).reply_rect.size != Vector2.ZERO
+	_ok(again["page"] != chat and (again["page"] as WebPage).reply_rect.size != Vector2.ZERO
 		and is_equal_approx(float(again["scroll"]),
-			snappedf(minf(md.tablet()._page_left(int(at[12])), maxf((again["page"] as TabletPage).height - view, 0.0)), 0.5)),
+			snappedf(minf(md.tablet()._page_left(int(at[12])), maxf((again["page"] as WebPage).height - view, 0.0)), 0.5)),
 		"the page loaded again comes up where it was left, its message box kept (%.0f px)" % float(again["scroll"]))
 	md.format.queue_free()
 
@@ -1333,7 +1333,7 @@ func _black_tablet_clip(md: DispatchPart, actions: Array, t0: PackedFloat32Array
 		and second_up.get("page") != first_up.get("page") and String(second_up["url"]) == "forum.board"
 			and bool(second_up.get("can_back", false)),
 		"the next page is found on the one up and tapped, then it comes up")
-	var follow: Array = md.tablet().page_follow(p1, float(TabletPart.SIZE.y) - TabletChrome.TOP, 99999.0)["marks"]
+	var follow: Array = md.tablet().page_follow(p1, float(TabletPart.SIZE.y) - BrowserChrome.TOP, 99999.0)["marks"]
 	var drift0 = md.tablet()._page_scroll(p2, float(pt2["shown"]) + TabletPart.LOOK + 0.5)
 	var drift1 = md.tablet()._page_scroll(p2, md.tablet()._page_end(p2) - 0.5)
 	_ok(not follow.is_empty() and drift1 > drift0,

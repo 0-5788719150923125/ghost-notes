@@ -729,7 +729,7 @@ static func _slow_words(parse: Dictionary) -> Array:
 	for p in parse["passages"]:
 		for w in String((p as Dictionary)["text"]).split(" ", false):
 			for piece in String(w).split("\n", false):
-				if not TabletScript.norm(piece).is_empty():
+				if not WordMatch.norm(piece).is_empty():
 					ends.append(String(piece).ends_with(".") or String(piece).ends_with("?"))
 	var rests := {}
 	for a in parse["actions"]:

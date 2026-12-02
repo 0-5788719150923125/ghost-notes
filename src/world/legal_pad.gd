@@ -6,7 +6,7 @@ class_name LegalPad
 ##
 ## A page is turned as a hand turns one. The sheet is lifted at its foot, the bottom right corner a little ahead ([constant
 ## LEAD]), and rolled: flat on the pad up to where it has lifted, round a bend that moves up the page toward the binding as
-## it tightens (the notebook's peeling photo's roller, [NotebookPart], here as long as the page), and straight beyond it,
+## it tightens (a clipped photo's roller, [ClippedPhotosPart], here as long as the page), and straight beyond it,
 ## its free end trailing while it swings ([constant TRAIL]). As it comes over the binding the pad's head is lifted on its
 ## foot ([method tilt]), the free end curls down behind it and under, and the head comes back down on it as the curl
 ## tightens round the binding ([method curve]): the page is folded round the back of the pad, its end under it.

@@ -18,6 +18,9 @@
 	},
 	"parts": [
 		{
+			"part": "desk_look"
+		},
+		{
 			"part": "world",
 			"settings": {
 				"background": [
@@ -33,8 +36,78 @@
 				"ambient_energy": 0.3,
 				"exposure": 1.0,
 				"fov": 22.0,
-				"near": 0.05,
-				"far": 80.0
+				"near": 0.01,
+				"far": 30.0
+			}
+		},
+		{
+			"part": "set",
+			"settings": {
+				"generator": "desk",
+				"generated": {
+					"clear": [
+						0.13,
+						0.155
+					]
+				},
+				"things": [
+					{
+						"role": "tablet",
+						"at": [
+							0.0,
+							-0.0062,
+							0.0
+						]
+					}
+				]
+			}
+		},
+		{
+			"part": "environment",
+			"settings": {
+				"near": [
+					-0.42,
+					0.0,
+					-0.34,
+					0.84,
+					0.32,
+					0.62
+				],
+				"far": [
+					-1.6,
+					-0.6,
+					-2.6,
+					3.2,
+					1.8,
+					2.0
+				],
+				"room": [
+					-1.2,
+					0.0,
+					-1.2,
+					2.4,
+					1.2,
+					1.6
+				],
+				"rays_from": [
+					250.0,
+					55.0
+				],
+				"rays_onto": [
+					[
+						-0.12,
+						0.0,
+						-0.14,
+						0.24,
+						0.0,
+						0.28
+					]
+				],
+				"rays_reach": 1.6,
+				"fog_length": 4.0,
+				"around": false,
+				"air_salt": "tablet air",
+				"reads_document": false
 			}
 		},
 		{
@@ -49,7 +122,10 @@
 			}
 		},
 		{
-			"part": "tablet_reading"
+			"part": "web"
+		},
+		{
+			"part": "browsing"
 		}
 	]
 }

@@ -296,7 +296,7 @@ static func words_of(text: String) -> PackedStringArray:
 	var plain := Manuscript._rx(Manuscript.COMMENT).sub(text, "", true)
 	for w in plain.split(" ", false):
 		for piece in String(w).split("\n", false):
-			var n := TabletScript.norm(piece)
+			var n := WordMatch.norm(piece)
 			if not n.is_empty():
 				out.append(n)
 	return out
@@ -356,7 +356,7 @@ static func typed_spans(shown: String) -> Array:
 	var toks := rx("\\S+").search_all(shown)
 	for i in toks.size():
 		var m: RegExMatch = toks[i]
-		if TabletScript.norm(m.get_string()).is_empty():
+		if WordMatch.norm(m.get_string()).is_empty():
 			if not out.is_empty():
 				(out.back() as Dictionary)["c1"] = m.get_end()
 			continue
@@ -445,7 +445,7 @@ static func sentence_ends(parsed: Dictionary) -> PackedByteArray:
 		var last := -1
 		for m in token.search_all(String(chunk)):
 			var tok := m.get_string()
-			if tok.begins_with("<!--") or TabletScript.norm(tok).is_empty() or n >= spoken.size():
+			if tok.begins_with("<!--") or WordMatch.norm(tok).is_empty() or n >= spoken.size():
 				continue
 			out[n] = 1 if stop.search(tok) != null else 0
 			last = n
@@ -470,7 +470,7 @@ static func rehearsal(parsed: Dictionary, word := 0.32, pause := 0.35, lead := 1
 				t += float(m.get_string(1))
 			elif m.get_string().contains("hesitation"):
 				t += float(m.get_string(2)) if not m.get_string(2).is_empty() else HESITATE
-			elif not m.get_string().begins_with("<!--") and not TabletScript.norm(m.get_string()).is_empty():
+			elif not m.get_string().begins_with("<!--") and not WordMatch.norm(m.get_string()).is_empty():
 				if out.size() < spoken.size():
 					out.append({"text": spoken[out.size()], "t0": t, "t1": t + word * 0.9, "sentence": 0})
 				t += word

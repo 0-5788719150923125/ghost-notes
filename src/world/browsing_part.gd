@@ -1,24 +1,33 @@
 extends FormatPart
-class_name TabletReadingPart
+class_name BrowsingPart
 
-## TabletReadingPart - the reading as somebody browsing on a tablet lying on a desk.
+## BrowsingPart - a reading as somebody browsing the web on a device lying on a desk: its screen the face of the set's thing that
+## plays [member FIELDS] `role` (the tablet prop's `screen`, a picture on a face as any screen in a scene shows one), the web
+## pages its definition's grammar reads ([WebScript], the part `web`) laid out into its column ([WebPage]) under the browser's
+## furniture ([BrowserChrome]), and the desk round it dressed from the note's desk rows ([DeskDress], the definition's
+## `desk_look`, `set` and `environment`).
 ##
-## The chapter is a [TabletScript]: web pages written as markdown, and marks for what the hand does
-## between them (open a url, search, a new tab, turn to landscape, skip the rest of a paragraph). The
-## voice reads what is on the page; the hand acts in the rests the voice leaves for it (`<!-- action-hold
-## -->`, sized by the same [method TabletScript.phases] this format schedules from).
+## The voice reads what is on the page; the hand acts in the rests the voice leaves for it (`<!-- action-hold -->`, sized by the
+## same [method WebScript.phases] this part schedules from). Everything on the screen is a function of show time: actions are
+## placed in the gaps between the spoken words that bracket them (the words followed by the definition's spine, the acts placed
+## by its gaps part: `spine` and `gaps`, reached by key) and the screen is replayed from them every frame ([method _state_at]),
+## scroll included ([method _build_flings]), so an export draws what the live reading drew and a reading that restarts lands on
+## the right page.
 ##
-## Everything on the screen is a function of show time: actions are placed in the gaps between the
-## spoken words that bracket them (the words followed by the definition's spine, the acts placed by its gaps part: a format's
-## `spine` and `gaps`, reached by key) and the screen is replayed from them every
-## frame ([method _state_at]), scroll included ([method _build_flings]), so an export draws what the live
-## reading drew and a reading that restarts lands on the right page.
+## The device never moves; the camera does. Turning to landscape swings the camera a quarter turn round it, and the screen's
+## content counter-rotates against the same curve so it stays upright while the device turns beneath it, re-laid out for the new
+## shape at the half-way point. The camera's distances are for a screen [constant SCREEN] tall, scaled to the face it reads.
 ##
-## The tablet never moves; the camera does. Turning to landscape swings the camera a quarter turn round
-## the slab, and the screen's content counter-rotates against the same curve so it stays upright while
-## the device turns beneath it, shrinking to fit and re-laid out for the new shape at the half-way point.
-##
-## Reuses the book's desk, lamp and springs ([BoundBookPart], [BookCameraPart]).
+## Test: tests/format/tablet_camera_check.gd, tests/format/tablet_unit.gd (the grammar and the page).
+
+const FIELDS := {
+	"role": {"label": "Role", "type": "text", "default": "tablet",
+		"blurb": "What the device's thing plays in the set: the thing whose face is the screen."},
+	"face": {"label": "Face", "type": "text", "default": "screen",
+		"blurb": "Which face of its thing its screen is (its make's `face`: its size and its rounded corners)."},
+	"glow": {"label": "Glow", "type": "num", "default": 1.15,
+		"blurb": "How bright its screen shines by itself, lit (the Dispatch desk's tablet, in a darker room, is 0.6)."},
+}
 
 # What it reads of the format it is a part of ([Format]): asked of it, never held.
 var world_env: Environment:
@@ -75,30 +84,29 @@ func doc_changed(subs: Object) -> bool:
 	return format.doc_changed(subs)
 
 
-## Physical screen, in texture pixels (portrait, 3:4) and in world units.
+## The screen, in texture pixels (portrait, 3:4), and the screen the camera's distances are for (meters, 3:4): a face of another
+## size is seen from as much further or nearer.
 const SW := 1200.0
 const SH := 1600.0
-const SCREEN := Vector2(0.75, 1.0)
-const BEZEL := 0.05
-const SLAB_T := 0.028
-const CORNER := 0.075
-const SCREEN_CORNER := 0.03
+const SCREEN := Vector2(0.15, 0.2)
 ## The browser's chrome, in logical pixels: status bar, tab strip, address bar row.
-const STATUS := TabletChrome.STATUS
-const TABS := TabletChrome.TABS
-const BAR := TabletChrome.BAR
-const TOP := TabletChrome.TOP
+const STATUS := BrowserChrome.STATUS
+const TABS := BrowserChrome.TABS
+const BAR := BrowserChrome.BAR
+const TOP := BrowserChrome.TOP
 ## A tap: the finger coming down, then the press and its ripple; and how long a pressed link stays shaded.
 const TOUCH_IN := 0.22
 const TOUCH_OUT := 0.6
 const PRESS_HOLD := 0.7
-## The camera: how far it stands for the whole slab and for the line being read, portrait -> landscape (its lens, a long one as
-## in the book, is its world part's: [method vfov]).
-const WIDE := Vector2(3.2, 2.4)
-const NEAR := Vector2(1.95, 1.55)
+## The camera: how far it stands for the whole device and for the line being read, portrait -> landscape (meters, for a screen
+## [constant SCREEN] tall; its lens, a long one as in the book, is its world part's).
+const WIDE := Vector2(0.64, 0.48)
+const NEAR := Vector2(0.39, 0.31)
 const PITCH_WIDE := 66.0
 const PITCH_NEAR := 74.0
-## The springs ([CameraFollow], the tablet's `follow` row): the angles several times slower than the framing; a context
+## Where the wide view looks, toward the camera from the screen's middle (a share of the screen's height).
+const WIDE_AIM := 0.02
+## The springs ([CameraFollow], the definition's `follow` row): the angles several times slower than the framing; a context
 ## switch quickens them to QUICK_PACE of their time for about QUICK_TIME seconds.
 const QUICK_PACE := 0.43
 const QUICK_TIME := 3.0
@@ -116,7 +124,7 @@ const ARRIVE_EASE := 5.0
 ## The reading band, as shares of the page's viewport: the line being read is kept between these, and
 ## when it passes the foot a drag brings it to the head. The camera looks at the band's middle and never
 ## follows the line: at its closest, at every Camera setting, it sees the whole band (gated in
-## tablet_unit), so the page moves and the camera holds.
+## tablet_camera_check), so the page moves and the camera holds.
 const READ_BAND := Vector2(0.25, 0.7)
 ## A reader swipes before they get there: a paragraph is checked before its first word, in the rest after
 ## the one before (PARA_LEAD seconds ahead, when the rest is that long), and one that would run past the
@@ -129,7 +137,7 @@ const MIN_SWIPE := 0.15
 const LINK_MARGIN := 0.06
 ## How far into its arc the camera comes for a real page, which is looked at, not read.
 const REAL_LOOK := 0.5
-## Each page's set-up, degrees: an offset per page plus a slow wander. Small, since a tablet turned much
+## Each page's set-up, degrees: an offset per page plus a slow wander. Small, since a device turned much
 ## off square reads as wrong.
 const YAW_SPREAD := 2.2
 const YAW_WANDER := 0.9
@@ -137,6 +145,11 @@ const ROLL_SPREAD := 0.8
 const ROLL_WANDER := 0.4
 const TILT_SPREAD := 3.0
 const TILT_WANDER := 1.4
+## The screen lights the desk a little, as a lit tablet in a dark room does: its light's reach and height over the glass, for a
+## screen [constant SCREEN] tall, and how bright, lit.
+const GLOW_RANGE := 0.32
+const GLOW_UP := 0.07
+const GLOW_ENERGY := 0.22
 
 
 var _subs = null
@@ -144,7 +157,7 @@ var _doc: Dictionary = {}
 var _source := ""
 var _title := ""
 var _rev := -1
-var _lays := {}                  # "page|orient" -> TabletPage
+var _lays := {}                  # "page|orient" -> WebPage
 var _textures := {}
 
 ## The words heard as the spine follows them ([member SpinePart.follower]: subtitle word -> spoken index, -1 for none; when each
@@ -166,7 +179,12 @@ var _root3: Node3D
 var _cam: Camera3D
 var _env: Environment
 var _glow: OmniLight3D
-var _screen_mat: ShaderMaterial
+var _lamp: SpotLight3D
+var _fill: DirectionalLight3D
+var _desk: DeskDress
+var _glass_mat: ShaderMaterial = null
+var _glass_xf := Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3.ZERO)
+var _glass := SCREEN             # the face read, meters
 var _seed := 0
 var _hue0 := 0.0                 # where the rainbow starts, per session
 var _char0 := PackedInt32Array() # word -> its first letter's place in the running text
@@ -176,7 +194,7 @@ var _now := 0.0
 # the camera: where each channel is, as its follow has it ([CameraFollow]: aim, distance, pitch; the angles slower)
 var _follow := CameraFollow.new([1.0, 1.0, 1.0, ANGLE_SLOW, ANGLE_SLOW, ANGLE_SLOW])
 var _c_aim := Vector3.ZERO
-var _c_dist := 3.2
+var _c_dist := WIDE.x
 var _c_pitch := PITCH_WIDE
 var _c_wan := 0.0
 var _c_roll := 0.0
@@ -215,117 +233,112 @@ func mount(st: SubViewport) -> void:
 	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(_vp)
 	_canvas = ScreenCanvas.new()
-	_canvas.tablet = self
+	_canvas.part = self
 	_vp.add_child(_canvas)
 	_canvas_in = ScreenCanvas.new()
-	_canvas_in.tablet = self
+	_canvas_in.part = self
 	_canvas_in.layer = 1
 	_vp.add_child(_canvas_in)
 	_build_world()
 
 
-## The tablet's world is its definition's world part (data/formats/tablet.json): the root, the environment and the eye; its lamp
-## stands in it here.
+## The world is its definition's world part (the root, the environment and the eye); the device and the desk are its set's,
+## stood as the desk is dressed ([DeskDress]); its lamp, its fill and the screen's light on the desk stand in it here.
 func _build_world() -> void:
 	_root3 = world_root
 	_env = world_env
 	_cam = world_camera
-	var lamp := SpotLight3D.new()
-	lamp.light_color = Color(1.0, 0.86, 0.68)
-	lamp.light_energy = 4.2
-	lamp.spot_range = 12.0
-	lamp.spot_angle = 40.0
-	lamp.spot_angle_attenuation = 1.6
-	lamp.shadow_enabled = true
-	lamp.shadow_blur = ShadowFilter.blur(2.4)
-	_root3.add_child(lamp)
-	lamp.position = Vector3(-1.5, 3.4, -1.0)
-	lamp.look_at_from_position(lamp.position, Vector3(0.1, 0.0, 0.1), Vector3.UP)
-	var fill := DirectionalLight3D.new()
-	fill.light_color = Color(0.7, 0.75, 0.9)
-	fill.light_energy = 0.16
-	_root3.add_child(fill)
-	fill.rotation_degrees = Vector3(-55.0, 30.0, 0.0)
-
-	var desk := MeshInstance3D.new()
-	var dm := PlaneMesh.new()
-	dm.size = Vector2(24.0, 24.0)
-	desk.mesh = dm
-	var dmat := StandardMaterial3D.new()
-	dmat.albedo_color = Color(0.40, 0.24, 0.15)
-	dmat.albedo_texture = BookKit.grime(0x7AB1, 0.02, 5, 0.16)
-	dmat.uv1_scale = Vector3(8.0, 8.0, 1.0)
-	# the desk is seen at a slant: filtered across it (Graphics' Texture filtering)
-	dmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	dmat.roughness = 0.62
-	dmat.roughness_texture = dmat.albedo_texture
-	desk.material_override = dmat
-	desk.position = Vector3(0.0, -SLAB_T * 0.5, 0.0)
-	_root3.add_child(desk)
-
-	var slab := MeshInstance3D.new()
-	slab.mesh = rounded_slab(SCREEN + Vector2(BEZEL, BEZEL) * 2.0, SLAB_T, CORNER)
-	var smat := StandardMaterial3D.new()
-	smat.albedo_color = Color(0.035, 0.035, 0.04)
-	smat.roughness = 0.22
-	smat.metallic = 0.35
-	smat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	slab.material_override = smat
-	_root3.add_child(slab)
-
-	var screen := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = SCREEN
-	screen.mesh = pm
-	var sh := Shader.new()
-	sh.code = TabletPage.SCREEN_SHADER
-	_screen_mat = ShaderMaterial.new()
-	_screen_mat.shader = sh
-	_screen_mat.set_shader_parameter("screen_tex", _vp.get_texture())
-	_screen_mat.set_shader_parameter("size", SCREEN)
-	_screen_mat.set_shader_parameter("radius", SCREEN_CORNER)
-	screen.material_override = _screen_mat
-	screen.position = Vector3(0.0, SLAB_T * 0.5 + 0.0008, 0.0)
-	_root3.add_child(screen)
-
-	# The screen lights the desk a little, as a lit tablet in a dark room does
+	_lamp = SpotLight3D.new()
+	_root3.add_child(_lamp)
+	DeskDress.shape_lamp(_lamp)
+	_fill = DirectionalLight3D.new()
+	_fill.light_energy = 0.16
+	_root3.add_child(_fill)
+	_fill.rotation_degrees = Vector3(-55.0, 30.0, 0.0)
+	_desk = DeskDress.new(_lamp, _fill)
+	_desk.light.format = self
+	_desk.light.vfov = float(format.part_by("world").setting("fov"))
 	_glow = OmniLight3D.new()
 	_glow.light_color = Color(0.8, 0.88, 1.0)
-	_glow.omni_range = 1.6
+	_glow.omni_range = GLOW_RANGE
 	_glow.light_energy = 0.0
-	_glow.position = Vector3(0.0, 0.35, 0.0)
 	_root3.add_child(_glow)
 
 
-## A slab with rounded corners: [param size] across x and z, [param t] thick, centered on 0.
-static func rounded_slab(size: Vector2, t: float, r: float) -> ArrayMesh:
-	var outline := PackedVector2Array()
-	var seg := 8
-	var hw := size.x * 0.5 - r
-	var hd := size.y * 0.5 - r
-	var centers := [Vector2(hw, hd), Vector2(-hw, hd), Vector2(-hw, -hd), Vector2(hw, -hd)]
-	for c in 4:
-		for i in seg + 1:
-			var a := (float(c) + float(i) / float(seg)) * PI * 0.5
-			outline.append(centers[c] + Vector2(cos(a), sin(a)) * r)
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var n := outline.size()
-	for i in n:
-		var a := outline[i]
-		var b := outline[(i + 1) % n]
-		for y in [t * 0.5, -t * 0.5]:
-			st.set_normal(Vector3(0.0, signf(y), 0.0))
-			st.add_vertex(Vector3(0.0, y, 0.0))
-			st.add_vertex(Vector3(a.x, y, a.y))
-			st.add_vertex(Vector3(b.x, y, b.y))
-		var na := Vector3(a.x, 0.0, a.y).normalized()
-		var nb := Vector3(b.x, 0.0, b.y).normalized()
-		for v in [[a, t * 0.5, na], [b, t * 0.5, nb], [b, -t * 0.5, nb],
-				[a, t * 0.5, na], [b, -t * 0.5, nb], [a, -t * 0.5, na]]:
-			st.set_normal(v[2])
-			st.add_vertex(Vector3((v[0] as Vector2).x, v[1], (v[0] as Vector2).y))
-	return st.commit()
+## The set has stood ([SetPart]): the screen drawn onto the face of the thing playing [member FIELDS] `role`, its glass as lit as
+## the screen is, and where that face lies (its middle, its axes and its size) for the camera and the touches.
+func stood(on: Dictionary) -> void:
+	_glass_mat = null
+	var face := String(setting("face"))
+	var rig: PropRig = (on.get("rigs", {}) as Dictionary).get(String(setting("role")))
+	var node: MeshInstance3D = rig.face(face) if rig != null else null
+	if node == null:
+		return
+	var part := rig.face_part(face)
+	_glass = rig.face_size(face)
+	var in_set := rig.node.transform
+	if rig.node.is_inside_tree() and _root3.is_inside_tree():
+		in_set = _root3.global_transform.affine_inverse() * rig.node.global_transform
+	_glass_xf = in_set * rig.face_xf(face)
+	_glass_xf.basis = _glass_xf.basis.orthonormalized()
+	_glass_mat = ShaderMaterial.new()
+	_glass_mat.shader = BrowserChrome.glass()
+	_glass_mat.set_shader_parameter("screen_tex", _vp.get_texture())
+	_glass_mat.set_shader_parameter("size", (part.get("size", Vector2(15.0, 20.0)) as Vector2) * 0.01)
+	_glass_mat.set_shader_parameter("radius", float(part.get("round", 0.6)) * 0.01 if String(part.get("outline", "")) == "rounded"
+		else 0.0)
+	_glass_mat.set_shader_parameter("glow", float(setting("glow")))
+	node.material_override = _glass_mat
+	_glow.omni_range = GLOW_RANGE * _sized()
+	_glow.position = _glass_xf * Vector3(0.0, 0.0, GLOW_UP * _sized())
+	_snap = true
+
+
+## The desk's set has stood: its room light and candles lit ([DeskDress]).
+func set_stood(on: Dictionary) -> void:
+	_desk.stood(on, _root3)
+
+
+## How much bigger the face read is than the screen the camera's distances are for.
+func _sized() -> float:
+	return _glass.y / SCREEN.y if _glass.y > 0.0 else 1.0
+
+
+## The desk dressed as the note's rows and Environment say ([DeskDress]): its number the desk rows' (`seed`), else the note's own,
+## from its title.
+func _dress_desk(rows: Dictionary, env: Dictionary, title: String) -> void:
+	if _root3 == null:
+		return
+	_desk.light.widest = {"dist": WIDE.x * _sized(), "pitch": PITCH_WIDE}
+	_desk.dress(format, rows, env, DeskDress.number(rows, title, "%s desk" % String(key)))
+
+
+## What the document says of the desk, taken as it changes ([method FormatPart.took_document]): the Format card's desk rows, the
+## Environment card's block and the title the desk's number falls back on.
+func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
+	if not _desk.look.is_empty() and not (changed.has("format") or changed.has("environment") or changed.has("title")
+			or changed.has("parts")):
+		return
+	var rows: Dictionary = doc.get("format", {}) if doc.get("format") is Dictionary else {}
+	# (the desk's own rows over it, [DeskLookPart])
+	var lk = format.part_by("desk_look")
+	if lk != null:
+		rows = lk.rows_over(rows)
+	_dress_desk(rows, Surroundings.sanitize(doc.get("environment")), String(doc.get("title", "")))
+
+
+## What the desk hands its EnvironmentPart ([DeskDress]): the wide view over the device as it is now.
+func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
+	var aim := _world_of(logical(0) * 0.5)
+	var p := deg_to_rad(PITCH_WIDE)
+	var at := aim + Vector3(0.0, sin(p), cos(p)) * WIDE.x * _sized()
+	return _desk.environment_inputs(Transform3D(Basis.IDENTITY, at).looking_at(aim, Vector3.UP), _cam.fov if _cam != null
+		else 22.0)
+
+
+## The desk's own lights as the environment tunes them: the lamp and each kind of candle.
+func environment_tune() -> void:
+	_desk.shine()
 
 
 func begin_session() -> void:
@@ -337,6 +350,7 @@ func begin_session() -> void:
 
 func release() -> void:
 	_subs = null
+	_desk.light.release()
 	_reset_reading()
 
 
@@ -409,7 +423,11 @@ func advance(_features, delta: float, bookend: float) -> void:
 		# the words heard handed to the spine, which has the gaps part place the acts where more came ([method planned_first])
 		format.part_by("spine").call("take_words", _subs.words, false)
 	_st = _state_at(_now)
-	_glow.light_energy = 0.22 * float(_st.get("on", 0.0))
+	_glow.light_energy = GLOW_ENERGY * float(_st.get("on", 0.0))
+	if _desk.look.is_empty():
+		# (a desk of its own until a document says otherwise)
+		_dress_desk({}, Surroundings.sanitize({}), "")
+	_desk.light.tick(t)
 	_tick_camera(delta)
 	_canvas.queue_redraw()
 	var fade: Vector3 = _st.get("fade", Vector3(0, 0, -1))
@@ -442,7 +460,7 @@ func _ensure_doc() -> void:
 	if _rev != Illustrations.revision:
 		_textures = {}
 	_rev = Illustrations.revision
-	_doc = TabletScript.parse(src)
+	_doc = WebScript.parse(src, String(key))
 	_start_si = -1
 	if _subs != null and is_instance_valid(_subs):
 		var sw: Variant = (_subs.document as Dictionary).get("start_words", PackedStringArray())
@@ -450,7 +468,7 @@ func _ensure_doc() -> void:
 			var norms := PackedStringArray()
 			for wi in (_doc["spoken"] as PackedInt32Array):
 				norms.append(String((_doc["words"][wi] as Dictionary)["norm"]))
-			_start_si = TabletScript.find_run(norms, sw)
+			_start_si = WordMatch.find_run(norms, sw)
 	_page_span = {}
 	var sp: PackedInt32Array = _doc["spoken"]
 	for si in sp.size():
@@ -471,20 +489,14 @@ func _ensure_doc() -> void:
 
 
 ## The layout of page [param p] for orientation [param o] (0 portrait, 1 landscape).
-func layout(p: int, o: int) -> TabletPage:
+func layout(p: int, o: int) -> WebPage:
 	var k := "%d|%d" % [p, o]
 	if not _lays.has(k):
-		var lp := TabletPage.new()
+		var lp := WebPage.new()
 		var L := logical(o)
 		lp.build(_doc, p, L.x, (L.y - TOP) * 2.4, L.y - TOP)
 		_lays[k] = lp
 	return _lays[k]
-
-
-## What this format shows as pictures ([method Format.pictures_of], the note's Pictures card): the
-## chapter's pictures, then its real pages, captured from the web and never painted (a row with a `url`).
-static func pictures_in(body: String) -> Array:
-	return Manuscript.images(body) + TabletScript.snapshots(body)
 
 
 static func logical(o: int) -> Vector2:
@@ -604,7 +616,7 @@ func _arrived_at(p: int, t: float) -> float:
 
 
 static func _ph(a: Dictionary) -> Dictionary:
-	return TabletScript.phases(String(a["kind"]), String(a.get("text", "")), int(a.get("n", 0)),
+	return WebScript.phases(String(a["kind"]), String(a.get("text", "")), int(a.get("n", 0)),
 		int(a.get("m", 0)), (a.get("hops", []) as Array).size())
 
 
@@ -713,10 +725,10 @@ func _build_flings() -> void:
 					for k in stops.size():
 						var last := k == stops.size() - 1
 						var from := _eval(list, tk)
-						var dur := maxf(1.0, t + win - tk) if last else TabletScript.PICTURE_DRAG
+						var dur := maxf(1.0, t + win - tk) if last else WebScript.PICTURE_DRAG
 						if absf(float(stops[k]) - from) >= 6.0:
 							list.append({"t": tk, "from": from, "to": stops[k], "dur": dur, "drag": true, "o": o})
-						tk += TabletScript.PICTURE_DWELL
+						tk += WebScript.PICTURE_DWELL
 					cur = float(stops.back())
 					busy_until = t + win
 				"link":
@@ -862,7 +874,7 @@ func _state_at(t: float) -> Dictionary:
 				st["on"] = smoothstep(float(ph["on0"]), float(ph["on1"]), u)
 			"open":
 				st["on"] = 1.0
-				_touch(st, u, float(ph["tap"]), _icon_rect(o, 0, true).get_center())
+				_touch(st, u, float(ph["tap"]), BrowserChrome.icon_rect(logical(o), 0, true).get_center())
 				if u >= float(ph["open0"]):
 					st["app"] = "browser"
 					st["open"] = smoothstep(float(ph["open0"]), float(ph["open1"]), u)
@@ -893,14 +905,14 @@ func _state_at(t: float) -> Dictionary:
 				var in_box := kind == "search" and not bool(a.get("bar", false))
 				var target := "search" if in_box else "bar"
 				if not was_editing:
-					var at := TabletChrome.bar_rect(logical(o)).get_center()
+					var at := BrowserChrome.bar_rect(logical(o)).get_center()
 					if in_box:
 						var sp := int(a["from"])
 						at = layout(sp, o).search_rect.get_center() + Vector2(0.0, TOP - scroll_of(sp, t, o))
 					_touch(st, u, float(ph["tap"]), at)
 				if u >= float(ph["edit"]) and u < float(ph["go"]):
 					st["editing"] = target
-					var ct := TabletScript.char_times(text)
+					var ct := WebScript.char_times(text)
 					var tu := u - float(ph["chars0"])
 					var n := 0
 					while n < text.length() and tu >= ct[n]:
@@ -921,7 +933,7 @@ func _state_at(t: float) -> Dictionary:
 				_load(st, u, ph, int(a["page"]))
 				_hop(st, u, ph, a)
 			"back":
-				_touch(st, u, float(ph["tap"]), TabletChrome.back_at())
+				_touch(st, u, float(ph["tap"]), BrowserChrome.back_at())
 				if u >= float(ph["show"]):
 					var tabs: Array = st["tabs"]
 					var hist: Array = (st["hist"] as Dictionary).get(int(st["tab"]), [])
@@ -929,7 +941,7 @@ func _state_at(t: float) -> Dictionary:
 						hist.pop_back()
 					tabs[int(st["tab"])] = int(a["page"])
 			"tab":
-				_touch(st, u, float(ph["tap"]), TabletChrome.plus_rect(logical(o)).get_center())
+				_touch(st, u, float(ph["tap"]), BrowserChrome.plus_rect(logical(o)).get_center())
 				if u >= float(ph["add"]):
 					var tabs: Array = st["tabs"]
 					tabs.append(-1)
@@ -952,12 +964,12 @@ func _touch(st: Dictionary, u: float, tap: float, at: Vector2) -> void:
 
 ## The notification banner up at [param t], if any: `st.note` and how long it has been up.
 func _note_at(st: Dictionary, t: float) -> void:
-	var span := TabletScript.NOTE_HOLD + TabletScript.NOTE_SLIDE * 2.0
+	var span := WebScript.NOTE_HOLD + WebScript.NOTE_SLIDE * 2.0
 	for n in _doc.get("notes", []):
 		var si := int((n as Dictionary)["after"])
 		if si >= _st0.size() or _st0[si] == NO_TIME:
 			continue
-		var u := t - (_st0[si] + TabletScript.NOTE_IN)
+		var u := t - (_st0[si] + WebScript.NOTE_IN)
 		if u >= 0.0 and u < span:
 			st["note"] = n
 			st["note_u"] = u
@@ -965,12 +977,12 @@ func _note_at(st: Dictionary, t: float) -> void:
 
 ## A redirect under way: from `hops0` to `show`, the hop the page is being sent through, in the address
 ## bar, with the load bar starting over for each. The page is mostly white: a hop shows anything only now
-## and then (`TabletScript.hop_shows`), and only between going white and being left.
+## and then (`WebScript.hop_shows`), and only between going white and being left.
 func _hop(st: Dictionary, u: float, ph: Dictionary, a: Dictionary) -> void:
 	var hops: Array = a.get("hops", [])
 	if hops.is_empty() or u < float(ph["hops0"]) or u >= float(ph["show"]):
 		return
-	var spans := TabletScript.hop_spans(hops)
+	var spans := WebScript.hop_spans(hops)
 	var x := u - float(ph["hops0"])
 	var k := 0
 	while k < spans.size() - 1 and x >= spans[k]:
@@ -978,7 +990,7 @@ func _hop(st: Dictionary, u: float, ph: Dictionary, a: Dictionary) -> void:
 		k += 1
 	var f := clampf(x / maxf(0.001, spans[k]), 0.0, 1.0)
 	st["hop"] = String(hops[k])
-	st["hop_page"] = TabletScript.hop_shows(String(hops[k])) and f >= 0.3 and f < 0.8
+	st["hop_page"] = WebScript.hop_shows(String(hops[k])) and f >= 0.3 and f < 0.8
 	st["load"] = minf(f * 1.3, 0.92)
 
 
@@ -1003,22 +1015,6 @@ func _load(st: Dictionary, u: float, ph: Dictionary, page: int) -> void:
 
 # --- geometry of the screen, in logical pixels -----------------------------------------------
 
-## Home screen icon [param i] (in the dock when [param dock]).
-func _icon_rect(o: int, i: int, dock: bool) -> Rect2:
-	var L := logical(o)
-	var s := 128.0
-	if dock:
-		var n := 4
-		var gap := 52.0
-		var w := n * s + (n - 1) * gap
-		return Rect2((L.x - w) * 0.5 + i * (s + gap), L.y - 64.0 - s, s, s)
-	var cols := 4 if o == 0 else 6
-	var gx := (L.x - cols * s) / float(cols + 1)
-	var row := i / cols
-	var col := i % cols
-	return Rect2(gx + col * (s + gx), 130.0 + row * (s + 90.0), s, s)
-
-
 ## Logical canvas -> screen texture for a layout in orientation [param o]: portrait as it is, landscape a
 ## quarter turn round, upright to a camera stood at the slab's side. Always full screen: the content never
 ## turns or shrinks on the glass.
@@ -1028,10 +1024,21 @@ static func content_xf(o: int) -> Transform2D:
 	return Transform2D(Vector2(0.0, -1.0), Vector2(1.0, 0.0), Vector2(0.0, SH))
 
 
-## A logical point as a point on the desk.
+## A logical point as a point on the glass, in the world.
 func _world_of(p: Vector2) -> Vector3:
 	var tp := content_xf(int(_st.get("orient", 0))) * p
-	return Vector3((tp.x / SW - 0.5) * SCREEN.x, SLAB_T * 0.5, (tp.y / SH - 0.5) * SCREEN.y)
+	return _glass_xf * Vector3((tp.x / SW - 0.5) * _glass.x, (0.5 - tp.y / SH) * _glass.y, 0.0)
+
+
+## A point [param at] in the world as a point of the screen's texture, in its pixels: where the glass's plane is met there.
+func screen_of(at: Vector3) -> Vector2:
+	var l := _glass_xf.affine_inverse() * at
+	return Vector2((l.x / _glass.x + 0.5) * SW, (0.5 - l.y / _glass.y) * SH)
+
+
+## The glass's plane, facing out of it.
+func glass_plane() -> Plane:
+	return Plane(_glass_xf.basis.z, _glass_xf.origin)
 
 
 # --- the camera ----------------------------------------------------------------------------
@@ -1085,8 +1092,9 @@ func _tick_camera(delta: float) -> void:
 	if _snap or _quick > 0.98:
 		_line_y = line
 	_line_y = lerpf(_line_y, line, 1.0 - exp(-maxf(delta, 0.0) / LINE_TAU))
-	var aim := Vector3(0.0, 0.0, 0.02).lerp(_world_of(Vector2(L.x * 0.5, _line_y)), k)
-	var dist := lerpf(wide_of(turn), near_of(turn, sev), k) * (1.0 + 0.012 * sin(t * 0.033 + 2.1) * sev)
+	var wide_aim := _glass_xf * Vector3(0.0, -WIDE_AIM * _glass.y, 0.0)
+	var aim := wide_aim.lerp(_world_of(Vector2(L.x * 0.5, _line_y)), k)
+	var dist := lerpf(wide_of(turn), near_of(turn, sev), k) * _sized() * (1.0 + 0.012 * sin(t * 0.033 + 2.1) * sev)
 	var pitch := lerpf(PITCH_WIDE, PITCH_NEAR, k)
 	# this page's own small set-up, and a wander of minutes on top
 	var pk := page + 7
@@ -1110,7 +1118,9 @@ func _tick_camera(delta: float) -> void:
 	var p := deg_to_rad(_c_pitch + _c_tilt)
 	# tilt is paid for in distance: closer as the slab foreshortens, so it keeps its size
 	var d := _c_dist * sin(p) / sin(deg_to_rad(_c_pitch))
-	var y := deg_to_rad(turn * 90.0 + _c_wan)
+	# (from the screen's foot, whichever way the device lies: its top's way along the desk)
+	var foot := -_glass_xf.basis.y
+	var y := deg_to_rad(turn * 90.0 + _c_wan) + atan2(foot.x, foot.z)
 	var dir := Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p))
 	_cam.position = _c_aim + dir * d
 	_cam.look_at(_c_aim, Vector3.UP)
@@ -1128,14 +1138,14 @@ static func near_of(turn: float, sev: float) -> float:
 	return lerpf(wide_of(turn), lerpf(NEAR.x, NEAR.y, turn), clampf(0.55 + 0.3 * sev, 0.0, 1.0))
 
 
-## What the camera sees of the screen at its closest, in logical pixels above and below where it looks:
-## `Vector2(above, below)`. The screen lies oblique to the view, so the far side (the top of the page)
-## shows more; tilt does not change it, since tilt is paid for in distance.
-static func close_view(o: int, sev: float) -> Vector2:
+## What the camera sees of the screen at its closest through a lens [param fov] degrees (the frame's short side), in logical
+## pixels above and below where it looks: `Vector2(above, below)`. The screen lies oblique to the view, so the far side (the top
+## of the page) shows more; tilt does not change it, since tilt is paid for in distance.
+static func close_view(o: int, sev: float, fov: float) -> Vector2:
 	var d := near_of(float(o), sev) * (1.0 - 0.012 * sev)
-	var h := deg_to_rad(vfov() * 0.5)
+	var h := deg_to_rad(fov * 0.5)
 	var p := deg_to_rad(PITCH_NEAR)
-	var px := SH / SCREEN.y                 # logical pixels per world unit, either way round
+	var px := SH / SCREEN.y                 # logical pixels per meter, either way round
 	return Vector2(d * sin(h) / sin(p - h), d * sin(h) / sin(p + h)) * px
 
 
@@ -1185,12 +1195,12 @@ func draw_screen(ci: CanvasItem, layer := 0) -> void:
 	var L := logical(o)
 	var xf := content_xf(o)
 	ci.draw_set_transform_matrix(xf)
-	_draw_home(ci, o)
+	BrowserChrome.draw_home(ci, L, _seed)
 	if _st["app"] == "browser":
 		var k := float(_st["open"])
 		if k < 1.0:
 			# the app grows out of its icon
-			var ir := _icon_rect(o, 0, true)
+			var ir := BrowserChrome.icon_rect(logical(o), 0, true)
 			var sc := lerpf(ir.size.x / L.x, 1.0, k)
 			var at := ir.get_center().lerp(L * 0.5, k)
 			ci.draw_set_transform_matrix(xf * Transform2D(0.0, Vector2(sc, sc), 0.0, at - L * 0.5 * sc))
@@ -1201,7 +1211,7 @@ func draw_screen(ci: CanvasItem, layer := 0) -> void:
 	if float(_st["touch_k"]) > 0.0:
 		_draw_touch(ci, _st["touch"], float(_st.get("touch_dt", 0.0)))
 	if _st.has("note"):
-		_draw_note(ci, o, _st["note"], float(_st["note_u"]))
+		BrowserChrome.draw_note(ci, L, _st["note"], float(_st["note_u"]))
 	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
 	if on < 1.0:
 		ci.draw_rect(Rect2(0.0, 0.0, SW, SH), Color(0, 0, 0, 1.0 - on))
@@ -1236,7 +1246,7 @@ func _draw_press(ci: CanvasItem, page: int, o: int) -> void:
 	while i < dw.size() and String((dw[i] as Dictionary)["link"]) == link \
 			and int((dw[i] as Dictionary)["page"]) == page and lp.word_rect.has(i):
 		var r: Rect2 = lp.word_rect[i]
-		ci.draw_style_box(TabletChrome.box(Color(lp.accent, 0.34 * k), 10),
+		ci.draw_style_box(BrowserChrome.box(Color(lp.accent, 0.34 * k), 10),
 			Rect2(r.position + Vector2(-4.0, dy), r.size + Vector2(8.0, 0.0)))
 		i += 1
 
@@ -1261,92 +1271,11 @@ func _hash01(salt) -> float:
 	return float(hash([_seed, salt]) & 0xFFFF) / 65535.0
 
 
-func _draw_home(ci: CanvasItem, o: int) -> void:
-	var L := logical(o)
-	var h0 := _hash01("wall")
-	var c0 := Color.from_hsv(h0, 0.55, 0.42)
-	var c1 := Color.from_hsv(fposmod(h0 + 0.18, 1.0), 0.6, 0.18)
-	var bands := 24
-	for i in bands:
-		var y0 := L.y * float(i) / bands
-		ci.draw_rect(Rect2(0.0, y0, L.x, L.y / bands + 1.0), c0.lerp(c1, float(i) / (bands - 1)))
-	for b in 3:
-		var bc := Vector2(_hash01("bx%d" % b) * L.x, _hash01("by%d" % b) * L.y)
-		var br := L.x * lerpf(0.25, 0.5, _hash01("br%d" % b))
-		var col := Color.from_hsv(fposmod(h0 + 0.5 * _hash01("bh%d" % b), 1.0), 0.5, 0.8)
-		for k in 8:
-			ci.draw_circle(bc, br * (1.0 - float(k) / 8.0), Color(col, 0.025))
-	var f := TabletPage.face(false, 0)
-	for i in 16:
-		_draw_icon(ci, _icon_rect(o, i, false), 7 + i, _app_name(i), f)
-	var d0 := _icon_rect(o, 0, true)
-	var d3 := _icon_rect(o, 3, true)
-	var dock := Rect2(d0.position - Vector2(26, 26), Vector2(d3.end.x - d0.position.x + 52, d0.size.y + 52))
-	ci.draw_style_box(TabletChrome.box(Color(1, 1, 1, 0.22), 46), dock)
-	for i in 4:
-		_draw_icon(ci, _icon_rect(o, i, true), i, "", f)
-
-
-## A made-up app name: two or three syllables, from the seed. Not words, on purpose.
-func _app_name(i: int) -> String:
-	var r := RandomNumberGenerator.new()
-	r.seed = hash([_seed, "app", i])
-	return made_up(r)
-
-
-## A made-up name from [param r]: two or three syllables, each a consonant and a vowel, capitalized - an
-## app's on the tablet, a dog's on its tag ([method DeskLook.tag_name]).
-static func made_up(r: RandomNumberGenerator) -> String:
-	var cons := "bcdfghklmnprstvz"
-	var vow := "aeiou"
-	var s := ""
-	for k in r.randi_range(2, 3):
-		s += cons[r.randi() % cons.length()] + vow[r.randi() % vow.length()]
-	return s.capitalize()
-
-
-func _draw_icon(ci: CanvasItem, r: Rect2, i: int, label: String, f: Font) -> void:
-	var browser := i == 0
-	var hue := 0.58 if browser else _hash01("ih%d" % i)
-	var col := Color.from_hsv(hue, 0.65, 0.85)
-	ci.draw_style_box(TabletChrome.box(col, 30), r)
-	ci.draw_style_box(TabletChrome.box(Color(1, 1, 1, 0.14), 30), Rect2(r.position, Vector2(r.size.x, r.size.y * 0.5)))
-	var c := r.get_center()
-	var s := r.size.x * 0.28
-	var w := Color(1, 1, 1, 0.92)
-	if browser:
-		# a compass
-		ci.draw_arc(c, s * 1.15, 0.0, TAU, 40, w, 5.0, true)
-		ci.draw_colored_polygon(PackedVector2Array([c + Vector2(s * 0.7, -s * 0.7), c + Vector2(-s * 0.18, -s * 0.18),
-			c + Vector2(s * 0.18, s * 0.18)]), Color(1.0, 0.3, 0.25))
-		ci.draw_colored_polygon(PackedVector2Array([c + Vector2(-s * 0.7, s * 0.7), c + Vector2(s * 0.18, s * 0.18),
-			c + Vector2(-s * 0.18, -s * 0.18)]), w)
-	else:
-		match hash([_seed, "glyph", i]) % 6:
-			0: ci.draw_circle(c, s, w)
-			1: ci.draw_arc(c, s, 0.0, TAU, 32, w, 8.0, true)
-			2: ci.draw_rect(Rect2(c - Vector2(s, s) * 0.8, Vector2(s, s) * 1.6), w)
-			3: ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -s), c + Vector2(s, s * 0.8), c
-				+ Vector2(-s, s * 0.8)]), w)
-			4:
-				for k in 3:
-					ci.draw_rect(Rect2(c.x - s + k * s * 0.75, c.y - s * (0.3 + 0.35 * k), s * 0.5, s * (0.3 + 0.35 * k) * 2.0),
-						w)
-			5:
-				for k in 3:
-					ci.draw_circle(c + Vector2((k - 1) * s * 0.8, 0.0), s * 0.28, w)
-	if not label.is_empty():
-		ci.draw_string(f, Vector2(r.position.x - 20.0, r.end.y + 34.0), label, HORIZONTAL_ALIGNMENT_CENTER,
-			r.size.x + 40.0, 22, Color(1, 1, 1, 0.92))
-
-
-
-
 func _draw_status(ci: CanvasItem, o: int, light: bool) -> void:
 	var ct := _chapter_t()
 	var mins := 21 * 60 + int(_stable01("clock") * 300.0) + int(ct / 60.0)
 	var level := clampf(lerpf(34.0, 88.0, _stable01("batt")) - ct / BATTERY_PCT_S, 5.0, 100.0)
-	TabletChrome.draw_status(ci, logical(o), light, mins, level)
+	BrowserChrome.draw_status(ci, logical(o), light, mins, level)
 
 
 func _draw_browser(ci: CanvasItem, o: int) -> void:
@@ -1356,7 +1285,7 @@ func _draw_browser(ci: CanvasItem, o: int) -> void:
 	# the page - or, mid-redirect, the hop being passed through
 	var hop := String(_st.get("hop", ""))
 	if not hop.is_empty():
-		_draw_hop(ci, o, hop, bool(_st.get("hop_page", false)))
+		BrowserChrome.draw_hop(ci, L, hop, bool(_st.get("hop_page", false)), _now)
 	elif page >= 0:
 		var lp := layout(page, o)
 		lp.draw(ci, TOP, scroll_of(page, _now, o), TOP, L.y, _lit(page), _now, _texture_for)
@@ -1368,15 +1297,15 @@ func _draw_browser(ci: CanvasItem, o: int) -> void:
 	var tabs: Array = _st["tabs"]
 	var titles: Array = []
 	for i in tabs.size():
-		titles.append(TabletScript.host_of(hop) if i == int(_st["tab"]) and not hop.is_empty() else _tab_title(int(tabs[i])))
-	TabletChrome.draw_browser(ci, L, {"tabs": titles, "tab": int(_st["tab"]),
+		titles.append(WebScript.host_of(hop) if i == int(_st["tab"]) and not hop.is_empty() else _tab_title(int(tabs[i])))
+	BrowserChrome.draw_browser(ci, L, {"tabs": titles, "tab": int(_st["tab"]),
 		"can_back": not ((_st["hist"] as Dictionary).get(int(_st["tab"]), []) as Array).is_empty(), "url": _shown_url(page),
 		"editing": String(_st["editing"]) == "bar", "typed": String(_st["typed"]), "hop": hop, "load": float(_st["load"]),
 			"now": _now})
 	# a search being typed shows in the page's box
 	if String(_st["editing"]) == "search" and page >= 0:
 		var sr := layout(page, o).search_rect
-		TabletChrome.draw_typed(ci, Rect2(sr.position.x, sr.position.y + TOP - scroll_of(page, _now, o), sr.size.x, sr.size.y),
+		BrowserChrome.draw_typed(ci, Rect2(sr.position.x, sr.position.y + TOP - scroll_of(page, _now, o), sr.size.x, sr.size.y),
 			String(_st["typed"]))
 
 
@@ -1395,74 +1324,14 @@ func _shown_url(p: int) -> String:
 	var pg: Dictionary = _doc["pages"][p]
 	if bool(pg.get("results", false)) and not String(pg.get("query", "")).is_empty():
 		return String(pg["query"])
-	return TabletScript.host_of(String((_doc["pages"][p] as Dictionary)["url"]))
-
-
-## A notification banner, over everything: it slides down from above the screen, holds, and slides back up
-## - the app's icon, its name and "now", the sender, the subject, a line of the message.
-func _draw_note(ci: CanvasItem, o: int, n: Dictionary, u: float) -> void:
-	var L := logical(o)
-	var sl := TabletScript.NOTE_SLIDE
-	var k := minf(smoothstep(0.0, sl, u), 1.0 - smoothstep(TabletScript.NOTE_HOLD + sl,
-		TabletScript.NOTE_HOLD + sl * 2.0, u))
-	var w := minf(880.0, L.x - 120.0)
-	var h := 172.0
-	var r := Rect2((L.x - w) * 0.5, lerpf(-h - 30.0, 16.0, k), w, h)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.97, 0.97, 0.98, 0.97)
-	sb.set_corner_radius_all(30)
-	sb.shadow_color = Color(0, 0, 0, 0.22)
-	sb.shadow_size = 22
-	sb.shadow_offset = Vector2(0, 6)
-	sb.anti_aliasing = true
-	ci.draw_style_box(sb, r)
-	# the mail app's icon: a blue tile and an envelope
-	var ic := Rect2(r.position + Vector2(26.0, 26.0), Vector2(70.0, 70.0))
-	ci.draw_style_box(TabletChrome.box(Color(0.16, 0.48, 1.0), 16), ic)
-	var env := ic.grow(-16.0)
-	env.position.y += 6.0
-	env.size.y -= 12.0
-	ci.draw_rect(env, Color.WHITE, false, 3.0)
-	ci.draw_polyline(PackedVector2Array([env.position, Vector2(env.get_center().x, env.get_center().y + 2.0),
-		Vector2(env.end.x, env.position.y)]), Color.WHITE, 3.0, true)
-	var f := TabletPage.face(false, 0)
-	var fb := TabletPage.face(false, 2)
-	var gray := Color(0.42, 0.43, 0.47)
-	var ink := Color(0.08, 0.08, 0.1)
-	var x := ic.end.x + 22.0
-	var tw := r.end.x - 30.0 - x
-	ci.draw_string(f, Vector2(x, r.position.y + 42.0), "MAIL", HORIZONTAL_ALIGNMENT_LEFT, -1, 19, gray)
-	ci.draw_string(f, Vector2(x, r.position.y + 42.0), "now", HORIZONTAL_ALIGNMENT_RIGHT, tw, 19, gray)
-	ci.draw_string(fb, Vector2(x, r.position.y + 78.0), TabletChrome.fit(fb, String(n["sender"]), 26, tw),
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 26, ink)
-	ci.draw_string(fb, Vector2(x, r.position.y + 112.0), TabletChrome.fit(fb, String(n["title"]), 24, tw),
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 24, ink)
-	ci.draw_string(f, Vector2(x, r.position.y + 144.0), TabletChrome.fit(f, String(n["body"]), 22, tw),
-		HORIZONTAL_ALIGNMENT_LEFT, -1, 22, gray)
-
-
-## A page passed through on a redirect: white, and when it [param shows] anything, a spinner and where it
-## is being sent.
-func _draw_hop(ci: CanvasItem, o: int, url: String, shows: bool) -> void:
-	var L := logical(o)
-	ci.draw_rect(Rect2(0.0, TOP, L.x, L.y - TOP), Color.WHITE)
-	if not shows:
-		return
-	var c := Vector2(L.x * 0.5, TOP + (L.y - TOP) * 0.4)
-	var a0 := fmod(_now * 5.0, TAU)
-	ci.draw_arc(c, 34.0, a0, a0 + TAU * 0.72, 40, Color(0.55, 0.57, 0.62), 6.0, true)
-	var f := TabletPage.face(false, 0)
-	ci.draw_string(f, Vector2(0.0, c.y + 96.0), "Redirecting…", HORIZONTAL_ALIGNMENT_CENTER, L.x, 30,
-		Color(0.3, 0.31, 0.35))
-	ci.draw_string(f, Vector2(0.0, c.y + 140.0), TabletChrome.fit(f, url, 22, L.x - 160.0), HORIZONTAL_ALIGNMENT_CENTER,
-		L.x, 22, Color(0.55, 0.56, 0.6))
+	return WebScript.host_of(String((_doc["pages"][p] as Dictionary)["url"]))
 
 
 func _draw_start(ci: CanvasItem, o: int) -> void:
-	TabletChrome.draw_start(ci, logical(o), _seed)
+	BrowserChrome.draw_start(ci, logical(o), _seed)
 
 
-## The book's highlight, letter by letter: what [method TabletPage.draw] needs to color the words of
+## The book's highlight, letter by letter: what [method WebPage.draw] needs to color the words of
 ## [param page] as the voice reaches them - the word being said and how far through it, and when each word
 ## already said was spoken, so its color can cool. Words long cooled are left out (ink again).
 func _lit(page: int) -> Dictionary:
@@ -1484,7 +1353,7 @@ func _lit(page: int) -> Dictionary:
 
 
 func _draw_keyboard(ci: CanvasItem, o: int) -> void:
-	TabletChrome.draw_keyboard(ci, logical(o), float(_st["kb"]), String(_st["key"]), float(_st["key_k"]))
+	BrowserChrome.draw_keyboard(ci, logical(o), float(_st["kb"]), String(_st["key"]), float(_st["key_k"]))
 
 
 ## Debug line for probes.
@@ -1500,17 +1369,12 @@ func debug_line() -> String:
 		"page" if bool(_st.get("hop_page", false)) else "white"] if _st.has("hop") else "")
 
 
-## The screen's drawing surface: holds nothing, the format draws.
+## The screen's drawing surface: holds nothing, its part draws.
 class ScreenCanvas:
 	extends Node2D
-	var tablet = null
+	var part: BrowsingPart = null
 	var layer := 0
 
 	func _draw() -> void:
-		if tablet != null:
-			tablet.draw_screen(self, layer)
-
-
-## The eye's lens (degrees, the frame's short side): the tablet's world part's, as its definition writes it.
-static func vfov() -> float:
-	return float(Format.part_settings("tablet", "world")["fov"])
+		if part != null:
+			part.draw_screen(self, layer)

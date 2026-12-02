@@ -2,7 +2,7 @@ extends Node
 
 ## NOT a test. Drives a real tablet-format session over a chapter with a SYNTHETIC voice - every
 ## spoken word at a steady pace, a rest at each sentence end, and the action rests
-## [method TabletScript.speakable] would ask the voice for - and writes PNGs to look at.
+## [method WebScript.speakable] would ask the voice for - and writes PNGs to look at.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/format/tablet_look_probe.gd 400 \
 ##       --out /tmp/tab/t --doc <chapter.md> --times 3,8,20 [--screen 1] [--image <png>]
@@ -66,7 +66,7 @@ func _run() -> void:
 					_times.append(float(s))
 	var body := FileAccess.get_file_as_string(_doc)
 	# QUIT, never hang: a script error leaves a boot probe running until its timeout
-	if (TabletScript.parse(body)["spoken"] as PackedInt32Array).is_empty():
+	if (WebScript.parse(body)["spoken"] as PackedInt32Array).is_empty():
 		print("tablet_look_probe: no spoken words in '%s' - nothing to drive" % _doc)
 		get_tree().quit(2)
 		return
@@ -76,7 +76,7 @@ func _run() -> void:
 	if not _image.is_empty():
 		for im in Manuscript.images(body):
 			idx[String(im["key"])] = {"versions": [{"file": _image, "sig": ""}], "current": 0}
-	for sn in TabletScript.snapshots(body):
+	for sn in WebScript.snapshots(body):
 		var cap := ProjectSettings.globalize_path(PageCapture.DIR.path_join("%s.png" % String(sn["key"])))
 		if FileAccess.file_exists(cap):
 			idx[String(sn["key"])] = {"versions": [{"file": cap, "sig": ""}], "current": 0}
@@ -117,7 +117,7 @@ func _run() -> void:
 		while tt < end:
 			_times.append(tt)
 			tt += _every
-	var tab := format.part(TabletReadingPart) as TabletReadingPart
+	var tab := format.part(BrowsingPart) as BrowsingPart
 	var t := 0.0
 	Spectrum.virtual_clock = 0.0
 	if _audit:
@@ -153,7 +153,7 @@ func _run() -> void:
 
 # --- the audit ---------------------------------------------------------------------------
 
-func _run_audit(tab: TabletReadingPart, format: Format, end: float, subs: Subtitles) -> void:
+func _run_audit(tab: BrowsingPart, format: Format, end: float, subs: Subtitles) -> void:
 	var audit = Audit.new(Vector2(W, H))
 	# stepped by hand, awaiting a real frame only now and then: a whole chapter otherwise takes
 	# most of an hour

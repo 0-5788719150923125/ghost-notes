@@ -20,7 +20,8 @@ extends Node
 ##   how far and why, and each it could not stand.
 ## - `--watch`: parts or things whose names hold any of these words: place (cm), tilt and turn (degrees), whether a hand has it
 ##   and how far off its hand, and what last held it back.
-## - `--acts`: when each act runs, as the schedule placed it. `--acts-file`: the copy's `acts.json` replaced by this one.
+## - `--acts`: when each act runs, as the schedule placed it. `--acts-file`: the copy's `acts.json` replaced by this one;
+##   `--table-file`, its `table.json`.
 ## - `--shots`: on a real renderer, the picture at each of these moments (seconds) as the export drew it, 1280x720, written to
 ##   `--out` (default the copy's folder) as `shot_<t>.png`.
 ## - `--live`: played as the app plays it - the table built on a worker, the words a sentence at a time `--ahead` seconds before
@@ -118,6 +119,9 @@ func _run() -> void:
 	var acts_file := _arg(args, "acts-file", "")
 	if not acts_file.is_empty():
 		DirAccess.copy_absolute(acts_file, copy.path_join("acts.json"))
+	var table_file := _arg(args, "table-file", "")
+	if not table_file.is_empty():
+		DirAccess.copy_absolute(table_file, copy.path_join("table.json"))
 	pay["dir"] = copy
 	book["table"] = pay
 	var watch := _arg(args, "watch", "").split(",", false)

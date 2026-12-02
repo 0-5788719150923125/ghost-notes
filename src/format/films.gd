@@ -1,10 +1,10 @@
 extends RefCounted
 class_name Films
 
-## Films - the library of imported video clips a comic panel can be filled with.
+## Films - the library of imported video clips a frame on a page can be filled with.
 ##
 ## Owns the library (the clips, their import, and the two dials over them: which clips exist and how
-## often a page reaches for one), not the playback ([FilmScene]) or the deciding (the comic format).
+## often a page reaches for one), not the playback (the film panel) or the deciding (the part that frames scenes).
 ##
 ## The clock is virtual: [method position_at] answers "where would this clip be if it had been looping
 ## since the show started", and a panel seeks there when it opens. A clip reads as one film running all
@@ -12,7 +12,7 @@ class_name Films
 ## renders the same frames as the live session.
 ##
 ## One film panel at a time: two panels sampling one clip at the same instant would show the same
-## picture, so the comic never runs more than one film panel on a page ([member PanelLayout.film_at]).
+## picture, so a spread never runs more than one film panel (the pages' `film_at`).
 
 ## Where a clip's prepared windows live, one subdirectory per clip. A clip belongs to the library and
 ## survives every session.
@@ -31,8 +31,8 @@ const WINDOW := 15.0
 const LEAD := 4.0
 ## Longest edge of a prepared window, in pixels (and the theora quality).
 ##
-## Set by the panel, not the encoder: a comic panel's render target is the stage's short side
-## (`ComicPart._size_targets`, 1080 on a 1080p window) and the camera fills the frame with that panel,
+## Set by the panel, not the encoder: a film panel's render target is up to the stage's short side
+## (1080 on a 1080p window) and the camera fills the frame with that panel,
 ## so a 640 cap is a visible 1.7x upscale. The cap only stops a 4K source being re-encoded at 4K.
 ## Timed on a 1920x1080 clip: no downscale at q6 runs at 0.43x realtime, 1440 at 0.91x. Slower than
 ## realtime is affordable only because windows are cut in parallel (see PIPELINE).
@@ -47,7 +47,7 @@ const CACHE_WINDOWS := 48
 ## ~35 s one takes (about 1.7x). libtheora is single-threaded, so these are four cores; they run only
 ## while film is in use.
 const PIPELINE := 4
-## `-g 25` keeps a keyframe about every second, so the seek in [FilmScene] lands quickly.
+## `-g 25` keeps a keyframe about every second, so the film panel's seek lands quickly.
 const GOP := "25"
 
 ## The frequency dial's range: a probability per page, not per panel (only one film panel is allowed at a
@@ -58,7 +58,7 @@ const GOP := "25"
 ##
 ## The default is chosen so footage appears soon enough to see: over 400 pages (3.3 panels on average)
 ## 0.3 puts film on 27% of pages and 8% of panels, 0.5 on 46% of pages and 14% of panels (about every
-## seventh cut), and the comic is still overwhelmingly drawn.
+## seventh cut), and the pages are still overwhelmingly drawn.
 const FREQ_MIN := 0.0
 const FREQ_MAX := 1.0
 const FREQ_DEFAULT := 0.5
@@ -167,7 +167,7 @@ static func window_index(pos: float) -> int:
 	return int(floor(maxf(pos, 0.0) / WINDOW))
 
 
-## Where `pos` sits inside its window: what [FilmScene] seeks the player to (a window's own timeline
+## Where `pos` sits inside its window: what the film panel seeks its player to (a window's own timeline
 ## starts at zero).
 static func window_local(pos: float) -> float:
 	return maxf(pos, 0.0) - float(window_index(pos)) * WINDOW
@@ -208,7 +208,7 @@ static func request_window(clip: Dictionary, index: int) -> bool:
 	if _jobs.has(dest):
 		return false
 	# A hard cap on concurrent cuts: PIPELINE is how many may run at once, and every page and every
-	# FilmScene asks again. libtheora pins a core each.
+	# film panel asks again. libtheora pins a core each.
 	if _jobs.size() >= PIPELINE:
 		return false
 	if not Deps.has("ffmpeg"):
@@ -238,7 +238,7 @@ static func request_window(clip: Dictionary, index: int) -> bool:
 	return false
 
 
-## Notice finished cuts. Call from anywhere with a frame: [FilmScene] does while a panel is live, and the
+## Notice finished cuts. Call from anywhere with a frame: the film panel does while it is live, and the
 ## Generative panel while an import is warming. Never blocks on a cut: the subprocess runs whether or not
 ## anyone is pumping.
 static func pump() -> void:
@@ -325,7 +325,7 @@ static func add(source: String) -> String:
 
 
 ## Can the show play this clip at `show_time` right now - and if not, start cutting so it can next time.
-## The caller asks every time it wants the clip and has an answer ready for false. The comic casts an
+## The caller asks every time it wants the clip and has an answer ready for false. A page casts an
 ## ordinary scene instead, so a window not cut yet is a page without footage, never a blank panel; film
 ## appears as often as the machine can prepare it.
 static func warm(clip: Dictionary, show_time: float) -> bool:
@@ -392,7 +392,6 @@ static func _probe_duration(path: String) -> float:
 
 ## The clip's shape, width over height. Kept on the entry because it decides which panel the film goes
 ## in: cover crops the spare axis, so a clip in a panel of roughly its own shape loses almost nothing.
-## See PanelLayout._choose_film.
 static func _probe_aspect(path: String) -> float:
 	var out: Array = []
 	if Deps.execute("ffprobe", ["-v", "error", "-select_streams", "v:0",

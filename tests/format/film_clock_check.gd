@@ -3,7 +3,7 @@ extends Node
 ## Test for footage in a comic panel: a clip must not start from the beginning every time it is sampled.
 ##
 ## A film reads as something that has been running all along. [Films.position_at] answers where the clip would be if
-## it had been looping since the show started, and [FilmScene] seeks there; this measures the picture, since a seek
+## it had been looping since the show started, and [FilmPanel] seeks there; this measures the picture, since a seek
 ## that silently does nothing looks like a clip that plays from zero.
 ##
 ## The fixture is a clip whose color encodes its own timestamp (red ramps 0..1 across its length, blue the other way),
@@ -113,7 +113,7 @@ func _check_windows() -> void:
 			% Films.next_window(_clip, last))
 
 
-## The fit: footage covers its panel and crops on one axis only. [FilmScene] must size itself by the panel, not by
+## The fit: footage covers its panel and crops on one axis only. [FilmPanel] must size itself by the panel, not by
 ## `GhostScene.view_half_px`, which is a deliberate overdraw bound (1.06 margin, about the origin). This is the
 ## arithmetic half: scale by the larger ratio so both axes are covered, leaving spare on exactly one.
 func _check_fit() -> void:
@@ -202,46 +202,48 @@ func _check_boundary() -> void:
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var after := await _read_position(rig)
-	var want := Films.position_at(_clip, (sc as FilmScene)._show_t)
+	var want := Films.position_at(_clip, (sc as FilmPanel)._show_t)
 	print("  boundary: %5.2fs -> %5.2fs (window %d, show says %5.2fs)"
-		% [before, after, (sc as FilmScene)._win, want])
-	if (sc as FilmScene)._win != 1:
+		% [before, after, (sc as FilmPanel)._win, want])
+	if (sc as FilmPanel)._win != 1:
 		_fails.append("after crossing the boundary the panel is still on window %d"
-			% (sc as FilmScene)._win)
+			% (sc as FilmPanel)._win)
 	if absf(after - want) > 2.0:
 		_fails.append("across the boundary the panel draws %.2fs, the show says %.2fs"
 			% [after, want])
 	_close(rig)
 
 
-## How often footage actually appears, driven through the real chooser over many pages. [method
-## ComicPart.panels_film] runs when the page turns, outside the Director's scene draw. Asserted are the
-## endpoints: 0 means never and 1 means every page. The middle is printed, not bounded (a sampled probability).
-## The one-at-a-time invariant rides along: `film_at` is a single index, so a spread cannot carry two.
+## How often footage actually appears, driven through the real chooser over many spreads (the part that frames scenes, as each
+## spread opens, outside the Director's scene draw). Asserted are the endpoints: 0 means never and 1 means every spread. The
+## middle is printed, not bounded (a sampled probability). The one-at-a-time invariant rides along: `film_at` is a single index,
+## so a spread cannot carry two.
 func _check_rate() -> void:
 	var stage := SubViewport.new()
 	stage.size = Vector2i(320, 180)
+	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
 	var v: Format = Format.make("comic")
 	v.mount(stage)
 	Director.attach(stage, v)
 	Director.hold(true)          # the probe turns the pages; nothing else may
-	var pg: PanelLayout = v.answerer("the_pages").panels
-	var comic := v.part(ComicPart) as ComicPart
+	var fr := v.part_by("framed_scenes") as FramedScenesPart
+	var lay: PanelsLayout = fr.book_layout()
 	var spreads := 400
 	for freq in [0.0, 0.5, 1.0]:
 		Films.use_for_test([_clip], float(freq))
 		var with := 0
 		var panels := 0
 		for p in spreads:
-			pg.turn(p, comic)
-			panels += pg.spread.panels.size()
-			if pg.film_at >= 0:
+			lay.turn(p)
+			var film := fr._film_for()
+			panels += lay.frames.size()
+			if not film.is_empty():
 				with += 1
-				if pg.film_at >= pg.spread.panels.size():
+				if int(film["at"]) >= lay.frames.size():
 					_fails.append("freq %.2f spread %d: film panel %d is off the spread"
-						% [freq, p, pg.film_at])
+						% [freq, p, int(film["at"])])
 		print("  freq %.2f -> %d/%d spreads carry film (%.0f%%), %d/%d panels (%.1f%%)"
 			% [freq, with, spreads, 100.0 * with / spreads, with, panels,
 				100.0 * float(with) / float(panels)])
@@ -252,8 +254,8 @@ func _check_rate() -> void:
 			_fails.append("frequency 1 put film on only %d of %d spreads" % [with, spreads])
 	# ...and with nothing imported, nothing changes at all.
 	Films.use_for_test([], 1.0)
-	pg.turn(7, comic)
-	if pg.film_at >= 0:
+	lay.turn(7)
+	if not fr._film_for().is_empty():
 		_fails.append("an empty library still produced a film panel")
 	Films.use_for_test([_clip], 1.0)
 	# Held and detached: releasing the hold would let the Director run a real show behind the rest of the test.
@@ -276,7 +278,7 @@ func _check_at(show_t: float) -> void:
 	var waited := float(Time.get_ticks_msec() - opened) / 1000.0
 	var want := Films.position_at(_clip, show_t)
 	print("  show_t %6.1f  want %5.2fs   decoder %5.2fs (window %d)   drawn %5.2fs   after %.2fs"
-		% [show_t, want, decoder, int((rig["scene"] as FilmScene)._win), drawn, waited])
+		% [show_t, want, decoder, int((rig["scene"] as FilmPanel)._win), drawn, waited])
 	# The decoder keeps playing while the probe waits, so it is ahead of `want` by the settle, never behind it. The
 	# settle is measured: a decoder may lead by as long as the probe really waited, and no more.
 	var lead := decoder - want
@@ -295,8 +297,8 @@ func _check_at(show_t: float) -> void:
 	_close(rig)
 
 
-## A frozen panel catches back up. The comic stops a panel's viewport when the camera looks away, which stops the
-## decoder while the show's clock runs on; [FilmScene] watches for that gap and corrects it.
+## A frozen panel catches back up. A page of frames stops a frame's viewport when the camera looks away, which stops the
+## decoder while the show's clock runs on; [FilmPanel] watches for that gap and corrects it.
 func _check_catch_up() -> void:
 	var rig := _open(2.0)
 	for i in SETTLE_FRAMES:
@@ -322,7 +324,7 @@ func _open(show_t: float) -> Dictionary:
 	sv.disable_3d = true
 	sv.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(sv)
-	var sc: GhostScene = FilmScene.new()
+	var sc: GhostScene = FilmPanel.new()
 	sc.set_clip(_clip, show_t)
 	sc.init_with_seed(1, "static")
 	sv.add_child(sc)
@@ -331,7 +333,7 @@ func _open(show_t: float) -> Dictionary:
 
 ## Where the panel's decoder is in the film: its window's start plus how far into that window it has played.
 func _film_time_of(rig: Dictionary) -> float:
-	var sc: FilmScene = rig["scene"]
+	var sc: FilmPanel = rig["scene"]
 	var player := _player_of(sc)
 	if player == null:
 		return -1.0
@@ -340,7 +342,7 @@ func _film_time_of(rig: Dictionary) -> float:
 
 ## The player actually being drawn (across a handover there are two).
 func _player_of(sc: Node) -> VideoStreamPlayer:
-	return (sc as FilmScene)._player
+	return (sc as FilmPanel)._player
 
 
 func _close(rig: Dictionary) -> void:

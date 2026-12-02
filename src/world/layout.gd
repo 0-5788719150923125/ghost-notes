@@ -23,6 +23,8 @@ class_name Layout
 ##   misfit]: off the surface, in a stretch kept clear, in a thing standing, hiding a face).
 ## - rows ([method row_at], [method row_home]) and fans ([method fan_at]): things in rows a step apart, each set down a little
 ##   off, and things laid side by side turned to face a point.
+## - `grid` ([method grid], [method grid_style]): frames laid out on a page in rows, each row split across, in a print style
+##   facing pages share - a page of panels.
 ## - `place` ([LayoutPlacer]): things stood one by one, each clear of the ones before it - a strand draped where it is written,
 ##   a thing where its `at` says or nudged to the nearest spot it may stand, room found in its zone with its group, or set on or
 ##   in another thing.
@@ -471,6 +473,96 @@ static func fan_at(rule: Dictionary, anchor: Vector2, flip: float, k: int, towar
 	var face := atan2(toward.x - spot.x, toward.y - spot.y)
 	return Transform3D(Basis(Vector3.UP, face + deg_to_rad((float(k) - float(rule["square"])) * float(rule["fan"]) * flip)),
 		Vector3(spot.x, y, spot.y))
+
+
+# --- grid -------------------------------------------------------------------------------------------------------------
+
+## A page's print style by the recipe's `grid` row [param rule], drawn from [param r]: `{gutter, margin, radius}` - the gutter
+## between frames and the margin round them as shares of the page's width (the margin never under the gutter), the corners'
+## radius a share of a frame's shorter side up to `radius`, drawn toward hard corners by the power `round`. Facing pages share
+## one, as a printed book's do.
+static func grid_style(rule: Dictionary, r: RandomNumberGenerator) -> Dictionary:
+	var gutter := r.randf_range(float(rule["gutter"][0]), float(rule["gutter"][1]))
+	var margin := maxf(gutter, r.randf_range(float(rule["margin"][0]), float(rule["margin"][1])))
+	return {"gutter": gutter, "margin": margin, "radius": float(rule["radius"]) * pow(r.randf(), float(rule["round"]))}
+
+
+## Frames laid out on a page [param tall] times as tall as it is wide by the recipe's `grid` row [param rule] in [param style]
+## ([method grid_style]), drawn from [param r]: in reading order, each a Rect2 in the page's own box (1 wide, y down). A page
+## reads in rows: `count` frames (a range) in `rows` rows (a range) of at most `across`, the rows' heights and each row's widths
+## an uneven split none under `even` (`rows`, `across`) of an even share, drawn again up to `tries` times until every frame's
+## width over height is within `aspect`, else an even grid of the `fallback` frames a row.
+static func grid(rule: Dictionary, style: Dictionary, r: RandomNumberGenerator, tall: float) -> Array:
+	for _t in int(rule["tries"]):
+		var out := _grid_try(rule, style, r, tall)
+		if not out.is_empty():
+			return out
+	var even := RandomNumberGenerator.new()
+	even.seed = 1
+	var plain := rule.duplicate()
+	plain["aspect"] = [0.0, INF]
+	return _grid_rows(plain, style, even, tall, rule["fallback"])
+
+
+static func _grid_try(rule: Dictionary, style: Dictionary, r: RandomNumberGenerator, tall: float) -> Array:
+	var want := r.randi_range(int(rule["count"][0]), int(rule["count"][1]))
+	var most := int(rule["across"])
+	var lo := maxi(int(rule["rows"][0]), int(ceil(float(want) / float(most))))
+	var hi := mini(int(rule["rows"][1]), want)
+	if hi < lo:
+		return []
+	var rows := r.randi_range(lo, hi)
+	var per_row: Array = []
+	var left := want
+	for i in rows:
+		var top := mini(most, left - (rows - i - 1))
+		if top < 1:
+			return []
+		per_row.append(r.randi_range(1, top))
+		left -= int(per_row[i])
+	if left != 0:
+		per_row[rows - 1] = int(per_row[rows - 1]) + left
+		if int(per_row[rows - 1]) < 1 or int(per_row[rows - 1]) > most:
+			return []
+	return _grid_rows(rule, style, r, tall, per_row)
+
+
+## The frames of rows holding [param per_row] frames each, or [] where one is outside the row's `aspect`.
+static func _grid_rows(rule: Dictionary, style: Dictionary, r: RandomNumberGenerator, tall: float, per_row: Array) -> Array:
+	var gutter := float(style["gutter"])
+	var margin := float(style["margin"])
+	var rows := per_row.size()
+	var heights := _grid_split(rows, r, float(rule["even"]["rows"]))
+	var inner := Vector2(1.0 - 2.0 * margin, tall - 2.0 * margin)
+	var out: Array = []
+	var y := margin
+	for i in rows:
+		var h: float = (inner.y - gutter * float(rows - 1)) * float(heights[i])
+		var n := int(per_row[i])
+		var widths := _grid_split(n, r, float(rule["even"]["across"]))
+		var x := margin
+		for k in n:
+			var w: float = (inner.x - gutter * float(n - 1)) * float(widths[k])
+			var a := w / maxf(h, 1e-4)
+			if a < float(rule["aspect"][0]) or a > float(rule["aspect"][1]):
+				return []
+			out.append(Rect2(x, y, w, h))
+			x += w + gutter
+		y += h + gutter
+	return out
+
+
+## [param n] shares summing to 1, each at least [param floor_share] of an even one: uneven, never a sliver.
+static func _grid_split(n: int, r: RandomNumberGenerator, floor_share: float) -> Array:
+	if n <= 1:
+		return [1.0]
+	var raw: Array = []
+	var total := 0.0
+	for _i in n:
+		var v := r.randf_range(floor_share, 2.0 - floor_share)
+		raw.append(v)
+		total += v
+	return raw.map(func(v: float) -> float: return v / total)
 
 
 # --- geometry ---------------------------------------------------------------------------------------------------------

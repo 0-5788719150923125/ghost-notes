@@ -96,7 +96,7 @@ func lay_pens() -> void:
 		var body := StandardMaterial3D.new()
 		body.metallic = 0.3
 		body.roughness = 0.28
-		body.albedo_color = NotebookLayout.ink_color(_inks[k]).darkened(0.1)
+		body.albedo_color = HandLayout.ink_color(_inks[k]).darkened(0.1)
 		var pen: Node3D = pg.make_pen(body)
 		pg._pen.get_parent().add_child(pen)
 		_more_pens.append(pen)

@@ -7,13 +7,13 @@ The presentation axis - what the show is drawn ON, as opposed to what drives it.
 
 Format - what the show is carried on: the presentation axis.
 
-The `Director` paints one scene full-bleed and cuts to the next; a format makes that choice addressable. The plain `Format` is that behavior and the default (Full frame and Auto: definitions made of nothing more); `ComicPart` renders the same scenes into the panels of an open comic book and flies a real perspective camera over it.
+The `Director` paints one scene full-bleed and cuts to the next; a format makes that choice addressable. The plain `Format` is that behavior and the default (Full frame and Auto: definitions made of nothing more); the comic's parts cast the same scenes into the panels of an open book (`FramedScenesPart`) and fly a camera over it.
 
 A format is not a mode: a mode decides what drives the show (a song, a storyboard, a written script), a format decides what it is presented as. They are independent axes, so every mode gets every format.
 
 The contract is four small vetoes rather than a rendering interface, so the Director never learns what a comic is:
 
-host_for(incoming)   - the node an arriving scene is added to. `full` returns the stage; `comic` returns the next panel's SubViewport, having frozen the one behind. style_for(style)     - veto on the transition style the Director chose. hold_outgoing()      - true when the leaving scene must not fade out (its panel stays drawn). owns_bookend()       - true when the format applies the whole-show fade itself.
+host_for(incoming)   - the node an arriving scene is added to. `full` returns the stage. style_for(style)     - veto on the transition style the Director chose. hold_outgoing()      - true when the leaving scene must not fade out (its panel stays drawn). owns_bookend()       - true when the format applies the whole-show fade itself.
 
 A format is a Node2D mounted inside the stage SubViewport, so the stage governor stops the format and every panel viewport under it together.
 
@@ -37,9 +37,9 @@ Definition: [data/formats/full.json](../data/formats/full.json)
 
 ## `comic` - Comic book
 
-_The same scenes drawn into the panels of an open comic book - two facing pages, flown over by a real perspective camera. Each cut fills the next panel; a full spread turns the leaf on its spine._
+_The same scenes drawn into the panels of an open comic book on a desk, flown over by a real perspective camera. Each cut moves the eye to the next panel; a spread read turns the leaf on its spine._
 
-Made of: [`book_pages`](parts.md), [`panel_camera`](parts.md), [`comic`](parts.md).
+Made of: [`world`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`framed_scenes`](parts.md), [`book_camera`](parts.md).
 
 Definition: [data/formats/comic.json](../data/formats/comic.json)
 
@@ -63,7 +63,7 @@ Definition: [data/formats/popup.json](../data/formats/popup.json)
 
 _The chapter handwritten into a ruled research notebook - margin times, underlined emphasis, photos paper-clipped over the writing at an angle, and sketches (`<!-- sketch: ... -->`) drawn onto the page in the same ink. For a chapter drafted as a journal or a lab report._
 
-Made of: [`world`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`notebook`](parts.md), [`book_camera`](parts.md).
+Made of: [`world`](parts.md), [`book_pages`](parts.md), [`book_hand`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`clipped_photos`](parts.md), [`book_camera`](parts.md).
 
 Definition: [data/formats/notebook.json](../data/formats/notebook.json)
 
@@ -71,7 +71,7 @@ Definition: [data/formats/notebook.json](../data/formats/notebook.json)
 
 _Somebody browsing on a tablet lying on a desk: the chapter is web pages (`<!-- url: -->`), read aloud as they are scrolled, with searches, new tabs, a turn to landscape and links followed between them - every tap and keystroke timed into the rests the voice leaves for it._
 
-Made of: [`world`](parts.md), [`spine`](parts.md), [`gaps`](parts.md), [`tablet_reading`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`gaps`](parts.md), [`web`](parts.md), [`browsing`](parts.md).
 
 Definition: [data/formats/tablet.json](../data/formats/tablet.json)
 
@@ -146,6 +146,7 @@ Each format's own (its row's `follow`), which the card's rows stand at until set
 
 | Format | Its own |
 | --- | --- |
+| `comic` | `settle` 1.3 |
 | `book` | `settle` 1.6 |
 | `popup` | `settle` 1.8 |
 | `notebook` | `settle` 1.6 |

@@ -1,7 +1,7 @@
 extends Node
 
 ## Not a test. Every page the dispatch desk's tablet shows in a note, set as the desk sets it ([member
-## TabletPage.placeholders] off) and drawn whole, top to foot, one PNG a page - to look at a page's layout without
+## WebPage.placeholders] off) and drawn whole, top to foot, one PNG a page - to look at a page's layout without
 ## playing the night.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/dispatch/tablet_pages_probe.gd 120 \
@@ -38,11 +38,11 @@ func _ready() -> void:
 	var doc: Dictionary = DispatchScript.parse(body).get("tablet", {})
 	var pages: Array = doc.get("pages", [])
 	var size := Vector2(TabletPart.SIZE)
-	var view := size.y - TabletChrome.TOP
+	var view := size.y - BrowserChrome.TOP
 	for pi in pages.size():
 		if not _only.is_empty() and not _only.has(pi):
 			continue
-		var tp := TabletPage.new()
+		var tp := WebPage.new()
 		tp.placeholders = false
 		tp.build(doc, pi, size.x, view * 2.4, view)
 		var h := ceili(minf(tp.height, 16000.0))
@@ -70,7 +70,7 @@ func _ready() -> void:
 
 
 class _Canvas extends Node2D:
-	var page: TabletPage
+	var page: WebPage
 	var h := 0.0
 	var _tex := {}
 

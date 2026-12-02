@@ -191,7 +191,7 @@ static func _rehearse(parsed: Dictionary, word: float, pause: float, lead: float
 				t += float(m.get_string(1))
 			elif m.get_string().contains("hesitation"):
 				t += float(m.get_string(2)) if not m.get_string(2).is_empty() else HESITATE
-			elif not m.get_string().begins_with("<!--") and not TabletScript.norm(m.get_string()).is_empty():
+			elif not m.get_string().begins_with("<!--") and not WordMatch.norm(m.get_string()).is_empty():
 				if out.size() < spoken.size():
 					out.append({"text": spoken[out.size()], "t0": t, "t1": t + word * 0.9, "sentence": 0})
 				t += word

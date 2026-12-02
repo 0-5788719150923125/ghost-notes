@@ -47,7 +47,7 @@ const CITATION := "[ \\t]*\\((?:[A-Z][^()\\n]*?,\\s*(?:\\d{4}[a-z]?|n\\.d\\.)(?:
 ## A time that opens a paragraph (a log entry, "21:40 The subject has been moved...") is followed by a
 ## hesitation, as if the author had written `<!-- hesitation -->` after it, so it does not sound like the
 ## sentence's first words. Only at the start of a line, and never where the author put a hesitation of their
-## own. The same forms the notebook sets in its margin ([method NotebookLayout._margin_lead]).
+## own. The same forms the notebook sets in its margin ([method HandLayout._margin_lead]).
 const TIMESTAMP_LEAD := "(?m)^([ \\t]*[\\[(]?\\d{1,2}[:.h]\\d{2}(?::\\d{2})?(?:[ \\t]*[aApP]\\.?[mM]\\.?)?[\\])]?[,:;.]?)(?=[ \\t]+\\S)(?![ \\t]*<!--\\s*hesitation)"
 ## The end starts here: from this point the reading fades out (voice and picture, over the Outro setting) and
 ## whatever text is left is cut. Own line or mid-sentence; the first one counts.
@@ -86,6 +86,9 @@ const SAY := "<!--\\s*say\\s*:\\s*([^>]*?)\\s*-->"
 ## table's move is, never a hesitation, as long as it says up to QUIET_MOST ([method voice_marks]).
 const QUIET := "<!--\\s*quiet\\s*:\\s*([0-9]*\\.?[0-9]+)\\s*-->"
 const QUIET_MOST := 240.0
+## A rest the voice leaves for what a hand does between its words: `<!-- action-hold: 2.4 -->`, group 1 its seconds - spliced
+## as a hesitation is ([ReadingPlan]); a browsing script writes one for each run of its actions ([WebScript]).
+const ACTION_HOLD := "<!--\\s*action-hold\\s*:\\s*([0-9]*\\.?[0-9]+)\\s*-->"
 
 static var _re := {}
 static var _re_lock := Mutex.new()
@@ -568,3 +571,9 @@ static func preview_of(text: String, most := 600) -> String:
 		var cut := out.rfind(" ", most)
 		out = out.substr(0, cut if cut > most / 2 else most).strip_edges() + "…"
 	return out
+
+
+## The length of an `action-hold` comment ([constant ACTION_HOLD]), or -1 for any other comment.
+static func hold_of(comment: String) -> float:
+	var m := _rx(ACTION_HOLD).search(comment)
+	return float(m.get_string(1)) if m != null else -1.0

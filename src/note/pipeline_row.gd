@@ -47,7 +47,7 @@ var asks := ""
 ## Its ⟳.
 var redo := Callable()
 ## Whether it is kept ([member lockable] rows; next/editing.md step 1): locked, Generate passes it by, stale or not;
-## its ⟳ still makes it again, throwing nothing away (TableEpisode.kept). A part a hand changed is kept until unlocked.
+## its ⟳ still makes it again, throwing nothing away (KeptSteps.kept). A part a hand changed is kept until unlocked.
 var lockable := false
 var locked := false
 ## ...and how it is locked or unlocked: (on: bool) -> void, true locked.

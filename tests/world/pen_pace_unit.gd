@@ -42,7 +42,7 @@ static func _said(text: String) -> Array:
 	var words := PackedStringArray()
 	var ends: Array = []
 	for w in text.split(" ", false):
-		words.append(TabletScript.norm(w))
+		words.append(WordMatch.norm(w))
 		ends.append(w.ends_with(".") or w.ends_with("?") or w.ends_with("!"))
 	return [words, ends]
 

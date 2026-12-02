@@ -4,7 +4,7 @@
     python3 scripts/hand_strokes.py <font.ttf> <out.jhf> --sample <out.png>    # and a picture to check it by
 
 A LETTER IS WRITTEN BY A PEN ([Handwriting], src/world/handwriting.gd): every glyph is drawn as lines, in the
-order a hand makes them, and the journal's hands ([NotebookLayout.HANDS]: Kalam, Caveat, Patrick Hand) are
+order a hand makes them, and the journal's hands ([HandLayout.HANDS]: Kalam, Caveat, Patrick Hand) are
 outline fonts - shapes to fill, not lines to draw. This renders each printable ASCII character large, thins it
 to its centerline (Zhang-Suen), cuts the centerline where it branches, drops the stubs thinning leaves at a
 stroke's end, and walks what is left into strokes as a hand would: from the top left, on through a branch

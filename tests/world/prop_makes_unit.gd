@@ -7,7 +7,8 @@ extends "res://tests/unit_case.gd"
 ##   the role's own);
 ## - a kept make lacking what the role works on - a face the scene shows something on - never plays it (control: the same make
 ##   plays a role that asks for no face);
-## - a role no row has plays nothing.
+## - a role no row has plays nothing;
+## - a role's needs name a part by its whole name, spaces and all (control: the legal pad without its `sheet 10` misses it).
 ##
 ## The library is a scratch one ([member Library.root]); the author's is never read or written.
 ##
@@ -43,6 +44,12 @@ func _init() -> void:
 			% str(PropMakes.missing("terminal", ThingLibrary.read(kept)["thing"])))
 	_ok(PropMakes.fits("mug", ThingLibrary.read(kept)["thing"]), "the control: the same make plays a role that asks for no face")
 	_ok(PropMakes.spec("no such role", {}, 1).is_empty(), "a role no row has plays nothing")
+	var pad: Dictionary = PropMakes.own_of("legal_pad")["thing"]
+	var torn: Dictionary = pad.duplicate(true)
+	torn["parts"] = (torn["parts"] as Array).filter(func(p: Dictionary) -> bool: return String(p.get("name", "")) != "sheet 10")
+	_ok(PropMakes.fits("legal_pad", pad) and PropMakes.missing("legal_pad", torn) == PackedStringArray(["part sheet 10"]),
+		"a role's needs name a part by its whole name, spaces and all: the legal pad's own has its sheet 10, and the control, a pad "
+			+ "without it, cannot play the role (%s)" % str(PropMakes.missing("legal_pad", torn)))
 	Library.root = was_root
 	Library.discard = Callable()
 	_clean(ProjectSettings.globalize_path(ROOT))

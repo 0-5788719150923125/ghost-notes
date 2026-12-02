@@ -739,7 +739,7 @@ static func busy() -> int:
 	return _jobs.size() + _queue.size() + _cutting.size() + PageCapture.pending()
 
 
-## Capture A real page as [param image]'s picture - a tablet page with a `url` (see
+## Capture A real page as [param image]'s picture - a picture row with a `url` (see
 ## [PageCapture]). Like generation it is explicit, and a recapture is a new version. "" when
 ## queued, else why not.
 static func capture(image: Dictionary) -> String:

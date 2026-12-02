@@ -40,7 +40,7 @@ func _timeline(parse: Dictionary) -> Array:
 	for p in parse["passages"]:
 		for w in String((p as Dictionary)["text"]).split(" ", false):
 			for piece in String(w).split("\n", false):
-				if not TabletScript.norm(piece).is_empty():
+				if not WordMatch.norm(piece).is_empty():
 					var raw := String(piece).strip_edges().trim_suffix("*").trim_suffix("\"")
 					ends.append(raw.ends_with(".") or raw.ends_with("?") or raw.ends_with("!"))
 	var out: Array = []

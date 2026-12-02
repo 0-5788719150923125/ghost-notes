@@ -402,7 +402,7 @@ func _skip() -> void:
 	while fi < words.size() - 1 and String((words[fi] as Dictionary)["text"]).to_lower().find("grind") < 0:
 		fi += 1
 	fi = mini(fi + 3, words.size() - 1)
-	var si := spoken.find(TabletScript.norm(String((words[fi] as Dictionary)["text"])), spoken.find("grind"))
+	var si := spoken.find(WordMatch.norm(String((words[fi] as Dictionary)["text"])), spoken.find("grind"))
 	var t_start := float((words[fi] as Dictionary)["t0"])
 	var again: Array = []
 	for i in range(fi, words.size()):

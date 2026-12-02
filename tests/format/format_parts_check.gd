@@ -17,9 +17,11 @@ extends SceneTree
 ## - A BOOK'S QUESTIONS ARE ANSWERED BY THE PART BESIDE IT (the pop-up book's boards and paper, the notebook's paper; the novel,
 ##   the control, answers its own); each book is seen by its camera part ([BookCameraPart]), and the pop-up book's wide view,
 ##   asked as its desk is dressed, stands above the book looking down (the novel, with no desk, has none: the control).
-## - THE READING FORMATS SEE THROUGH THEIR DEFINITION'S WORLD (Novel, Notebook, Pop-up book, Tablet: [WorldPart]): mounted, each
-##   format's eye is its world part's, current, at the lens and nearest its definition names, and its stage is set as every 3D
-##   world's ([constant WorldStage.STAGE]); the control, the comic, names no world part and has no such eye.
+## - THE READING FORMATS SEE THROUGH THEIR DEFINITION'S WORLD (Novel, Notebook, Pop-up book, Tablet, Comic: [WorldPart]): mounted,
+##   each format's eye is its world part's, current, at the lens and nearest its definition names, and its stage is set as every
+##   3D world's ([constant WorldStage.STAGE]); the control, Full frame, names no world part and has no such eye. The comic's pages
+##   are laid out by the part beside them that frames scenes (`book_layout`), which tells its camera the frame read
+##   (`book_reading_at`); the novel's are typeset (the control).
 ##
 ## - A NOTE SETS WHAT ITS PARTS MARK `note` ([method Format.take_note], [PartRows]): over the definition's, the part told once,
 ##   and what the card keeps only what differs; the control, a row not marked, is refused. A setting an old note kept in its block
@@ -154,9 +156,9 @@ func _print_end() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
-## The book base mounted: each one's eye its definition's world part's ([WorldPart]); the comic, the control, has none.
+## The book base mounted: each one's eye its definition's world part's ([WorldPart]); Full frame, the control, has none.
 func _books() -> void:
-	for k in ["book", "notebook", "popup", "tablet", "comic"]:
+	for k in ["book", "notebook", "popup", "tablet", "comic", "full"]:
 		var vp := SubViewport.new()
 		vp.size = Vector2i(320, 180)
 		vp.own_world_3d = true
@@ -166,21 +168,9 @@ func _books() -> void:
 		await process_frame
 		var w := Format.part_settings(k, "world")
 		var cam := made.world_camera
-		if k == "comic":
+		if k == "full":
 			_ok(w.is_empty() and made.part(WorldPart) == null and cam == null,
-				"control: the comic names no world part and sees through no eye of one")
-			# the comic on the book's primitives: its pages the book's, paged by its cuts, and what it draws and how it is seen
-			# answering the pages' questions (the novel's pages are typeset: the control)
-			var pages: Object = made.answerer("the_pages")
-			var novel := Format.make("book")
-			var typeset: Object = novel.answerer("the_pages")
-			_ok(pages == made.part_by("book_pages")
-				and is_instance_of(pages.get("panels"), load("res://src/format/panel_layout.gd"))
-				and made.answerer("the_page") == made.part_by("comic") and made.answerer("the_framing")
-					== made.part_by("panel_camera")
-				and typeset.get("panels") == null and novel.answerer("the_framing") == null,
-				"the comic's pages are the book's, laid out as panels, its page drawn and framing answering them; a novel's are typeset")
-			novel.free()
+				"control: Full frame names no world part and sees through no eye of one")
 		else:
 			# (what sees it: the part that holds the eye - the book's, the tablet's)
 			var sees: Object = made
@@ -194,26 +184,37 @@ func _books() -> void:
 			_ok(vp.msaa_3d == WorldStage.STAGE["msaa_3d"] and vp.positional_shadow_atlas_size
 				== WorldStage.STAGE["positional_shadow_atlas_size"],
 				"%s's stage is set as every 3D world's" % k)
+		if k == "comic":
+			# the comic on the book's primitives: its pages laid out by the part that frames scenes and its camera told the frame
+			# read by it (the novel's pages are typeset and read by their words: the control)
+			var novel := Format.make("book")
+			_ok(made.answerer("book_layout") == made.part_by("framed_scenes") and made.answerer("book_reading_at")
+				== made.part_by("framed_scenes") and made.answerer("the_page") == made.part_by("book_page")
+				and novel.answerer("book_layout") == null and novel.answerer("book_reading_at") == null,
+				"the comic's pages are the book's, laid out by the part framing scenes, which tells its camera the frame read; a novel's are typeset")
+			novel.free()
 		# a book's questions answered by the part beside it: the pop-up book's boards and the notebook's pages theirs, the novel's
 		# its own (the control)
 		var bk := made.part(BoundBookPart) as BoundBookPart
 		if bk != null:
 			# (the pop-up book says whether a spread is bare; its camera's numbers are its definition's settings)
+			# (the notebook's hand is asked where each letter goes; the pop-up book its paper)
 			var by: Object = made.answerer("book_spread_bare")
-			var drawn: Object = (made.part(BookPagePart) as BookPagePart)._answer("book_draw_paper")
-			var want := {"book": [null, null], "notebook": [null, made.part(NotebookPart)],
+			var drawn: Object = (made.part(BookPagePart) as BookPagePart)._answer(
+				"book_glyph_xform" if k == "notebook" else "book_draw_paper")
+			var want := {"book": [null, null], "comic": [null, null], "notebook": [null, made.part_by("book_hand")],
 				"popup": [made.part(PopupPart), made.part(PopupPart)]}
-			_ok([by, drawn] == want[k] and (k == "book" or drawn != null),
-				"%s's book asks the part beside it its questions (a bare spread %s, the paper %s)" % [k, by, drawn])
+			_ok([by, drawn] == want[k] and (k == "book" or k == "comic" or drawn != null),
+				"%s's book asks the part beside it its questions (a bare spread %s, the page %s)" % [k, by, drawn])
 			# ...and is seen by its own camera part, which a book in another hand tells where to look: the pop-up book's wide view
 			# stands above the book looking down on it, asked as its desk is dressed (the novel has no desk to dress: the control)
 			_ok(made.part(BookCameraPart) != null, "%s's book has no camera part beside it" % k)
 			var pp := made.part(PopupPart) as PopupPart
 			var wide: Variant = null
 			if pp != null:
-				pp.look = {"mood": "lamplight"}
+				pp._desk.look = {"mood": "lamplight"}
 				wide = pp.environment_inputs().get("camera")
-				pp.look = {}
+				pp._desk.look = {}
 			var down := wide is Transform3D and (wide as Transform3D).basis.z.y > 0.1
 			_ok(down == (k == "popup"), "%s's wide view as its desk is dressed: %s" % [k, str(wide)])
 		made.release()

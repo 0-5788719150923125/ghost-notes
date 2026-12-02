@@ -351,7 +351,7 @@ func load_script(source: String, start := PackedStringArray(), near := -1) -> vo
 	_making_key = _source + JSON.stringify(_takes) + JSON.stringify(_marks)
 	moved()
 	var spoken: PackedStringArray = _parsed["spoken"]
-	var from := TabletScript.find_run(spoken, start, near) if not start.is_empty() else -1
+	var from := WordMatch.find_run(spoken, start, near) if not start.is_empty() else -1
 	format.asked("follow_words",
 		[spoken, PackedByteArray(), from, ActMarks.word_starts(_parsed) if from > 0 else PackedFloat32Array(), 0.0,
 		false, not start.is_empty()], null)

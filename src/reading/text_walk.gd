@@ -22,8 +22,8 @@ func body(pulled: String) -> String:
 ## is read up to its unread line ([method Manuscript.read_part]: its sources, printed by a page), and a
 ## source cited in parentheses is printed, never read ([method Manuscript.without_citations]).
 func spoken(text: String, title: String) -> Dictionary:
-	if TabletScript.is_tablet(text):
-		return {"body": TabletScript.speakable(text), "title": ""}
+	if WebScript.is_web(text):
+		return {"body": WebScript.speakable(text), "title": ""}
 	return {"body": Manuscript.without_citations(Manuscript.read_part(text)), "title": title}
 
 

@@ -225,7 +225,7 @@ func _script() -> bool:
 	# The rests agree: what the voice is told to wait, and what the table performs in
 	var speak := String(p["speakable"])
 	var holds := []
-	for m in Manuscript._rx(TabletScript.HOLD).search_all(speak):
+	for m in Manuscript._rx(Manuscript.ACTION_HOLD).search_all(speak):
 		holds.append(float(m.get_string(1)))
 	# (the first the settle the table is seen in before anything begins - [constant Openings.SETTLE])
 	_ok(holds.size() == 5, "the voice is given %d rests for a settle and 4 actions" % holds.size())
@@ -238,7 +238,7 @@ func _script() -> bool:
 	for q in passages:
 		for w in String((q as Dictionary)["text"]).split(" ", false):
 			for piece in String(w).split("\n", false):
-				var n := TabletScript.norm(piece)
+				var n := WordMatch.norm(piece)
 				if not n.is_empty():
 					words.append(n)
 	_ok(words == p["spoken"], "the table's words are not the voice's words")
@@ -609,12 +609,12 @@ func _rerun_clears() -> bool:
 func _scrub_near() -> bool:
 	var norms := PackedStringArray(["oh", "wow", "okay", "so", "the", "tower", "oh", "wow", "okay", "so", "the", "star"])
 	var start := PackedStringArray(["oh", "wow", "okay", "so", "the"])
-	_ok(TabletScript.find_run(norms, start) == 0, "with no hint the first match did not win")
-	_ok(TabletScript.find_run(norms, start, 7) == 6, "a scrub near the repeat started at the first one")
-	_ok(TabletScript.find_run(norms, start, 1) == 0, "a scrub near the first started at the repeat")
+	_ok(WordMatch.find_run(norms, start) == 0, "with no hint the first match did not win")
+	_ok(WordMatch.find_run(norms, start, 7) == 6, "a scrub near the repeat started at the first one")
+	_ok(WordMatch.find_run(norms, start, 1) == 0, "a scrub near the first started at the repeat")
 	# a better match still beats a nearer one
 	var exact := PackedStringArray(["oh", "wow", "okay", "so", "the", "star"])
-	_ok(TabletScript.find_run(norms, exact, 0) == 6, "a nearer, worse match beat an exact one")
+	_ok(WordMatch.find_run(norms, exact, 0) == 6, "a nearer, worse match beat an exact one")
 	return true
 
 

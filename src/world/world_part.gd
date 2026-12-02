@@ -6,7 +6,8 @@ class_name WorldPart
 ## Format.world_env]: its background, the room's ambient light, the tonemapper at its exposure, the Graphics menu's quality) and
 ## the eye that sees it ([member Format.world_camera]: its lens and how near and far it sees, standing at `eye` looking at `look`
 ## until a part or the format moves it) - and the stage set as every 3D world sets it ([constant WorldStage.STAGE]), given back as
-## the format leaves. Its cast is its own: the Director's scenes stand in as a hidden placeholder.
+## the format leaves. Its cast is its own: the Director's scenes stand in as a hidden placeholder, unless a part after it casts
+## them (`stands_in`).
 ##
 ## Built as the format is mounted, so the parts after it in the definition (a set, an environment) find the world standing.
 ##
@@ -34,6 +35,8 @@ const FIELDS := {
 		"blurb": "The role of the thing that is the room round the set: cut away where the eye stands outside it (none: no room)."},
 	"room_wall": {"label": "Room's walls", "type": "num", "default": 0.3,
 		"blurb": "How thick the room's walls, floor and ceiling are (meters)."},
+	"stands_in": {"label": "Stands in", "type": "bool", "default": true,
+		"blurb": "Whether a hidden scene of its own stands in for the Director's: off where a part after it casts the show's scenes into the world (framed scenes)."},
 }
 
 
@@ -113,7 +116,7 @@ func owns_cast() -> bool:
 
 
 func take_over(_outgoing: GhostScene) -> GhostScene:
-	return _placeholder
+	return _placeholder if bool(setting("stands_in")) else null
 
 
 ## The room seen into from outside: while the eye stands outside its inside (a paused show looked over from far off), what stands

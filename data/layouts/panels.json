@@ -1,0 +1,23 @@
+{
+	"label": "Pages of panels",
+	"blurb": "A book's pages as a comic's: each page a grid of frames in rows (PanelsLayout), two facing pages one print style, read a few frames a spread before the leaf turns. Units are shares of the page's width.",
+	"grid": {
+		"count": [3, 6],
+		"rows": [2, 3],
+		"across": 3,
+		"even": {"rows": 0.62, "across": 0.55},
+		"aspect": [0.42, 2.6],
+		"tries": 24,
+		"fallback": [2, 2],
+		"gutter": [0.030, 0.062],
+		"margin": [0.045, 0.085],
+		"radius": 0.055,
+		"round": 2.2
+	},
+	"plan": {
+		"stops": [3, 5],
+		"ways": {"read": 6.0, "grab": 2.0, "skim": 1.0},
+		"film_first": 0.72
+	},
+	"spreads": 16
+}

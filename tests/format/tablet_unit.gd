@@ -8,15 +8,15 @@ extends "res://tests/unit_case.gd"
 ## The sharp check is the AGREEMENT. The format finds the word being said by walking the
 ## chapter's spoken words alongside the voice's; a word the voice reads that the screen thinks
 ## is skipped (or the reverse) desynchronizes every highlight, scroll and tap after it, silently.
-## So the voice's text ([method TabletScript.speakable]) is tokenized the way the voice would see
+## So the voice's text ([method WebScript.speakable]) is tokenized the way the voice would see
 ## it and compared, word for word, with the words the parse marks spoken. And a chapter that is
 ## NOT a tablet chapter must come back byte-identical, because this runs on every reading.
 ##
-## A live chat ([constant TabletScript.CHAT]) is read whole and never aloud (control: the words after it are read); its
+## A live chat ([constant WebScript.CHAT]) is read whole and never aloud (control: the words after it are read); its
 ## page is built to the screen with the message box at its foot; the stream is a pure function of the time (the same
 ## twice), comes about as often as asked, and never shows a message before its time.
 ##
-## A forum ([method TabletPage._post_begin]): each post's blocks are its own until a heading (control: the paragraph after the
+## A forum ([method WebPage._post_begin]): each post's blocks are its own until a heading (control: the paragraph after the
 ## heading is no post's), its quote a block, its body set beside the author's column inside its card; a board's counts are
 ## centered in their column and a cell's detail after `<br>` set smaller; the site's `nav` labels its menu row and a later page of
 ## the site keeps it; a `pager` mark sets a pager of its number of pages. Without placeholders a page draws no squiggles and ends
@@ -92,6 +92,7 @@ func _initialize() -> void:
 	_check_notify()
 	_check_chat()
 	_check_forum()
+	_check_grammar()
 	print("tablet_unit: %s" % ("PASS" if _fail == 0 else "FAIL (%d)" % _fail))
 	quit(1 if _fail > 0 else 0)
 
@@ -105,7 +106,7 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _check_inference() -> void:
-	var d := TabletScript.parse(DOC)
+	var d := WebScript.parse(DOC)
 	var kinds := []
 	for a in d["actions"]:
 		kinds.append(String(a["kind"]))
@@ -141,7 +142,7 @@ func _check_inference() -> void:
 
 
 func _check_agreement() -> void:
-	var d := TabletScript.parse(DOC)
+	var d := WebScript.parse(DOC)
 	var said := []
 	for wi in (d["spoken"] as PackedInt32Array):
 		var n := String(d["words"][wi]["norm"])
@@ -149,10 +150,10 @@ func _check_agreement() -> void:
 			said.append(n)
 	var voice := []
 	var text := String(d["speakable"])
-	text = TabletScript._rx("<!--[\\s\\S]*?-->").sub(text, " ", true)
+	text = WebScript._rx("<!--[\\s\\S]*?-->").sub(text, " ", true)
 	for tok in text.split("\n"):
 		for w in String(tok).lstrip("#").split(" ", false):
-			var n := TabletScript.norm(String(w))
+			var n := WordMatch.norm(String(w))
 			if not n.is_empty():
 				voice.append(n)
 	_ok(said == voice, "the voice reads exactly the words marked spoken\n    voice %s\n    page  %s" % [str(voice), str(said)])
@@ -162,7 +163,7 @@ func _check_agreement() -> void:
 		_ok(String(d["speakable"]).contains(kept), "'%s' is read" % kept)
 	# one rest per run of actions, each as long as the run
 	var holds := []
-	for m in TabletScript._rx(TabletScript.HOLD).search_all(String(d["speakable"])):
+	for m in WebScript._rx(Manuscript.ACTION_HOLD).search_all(String(d["speakable"])):
 		holds.append(float(m.get_string(1)))
 	var want := []
 	var run := 0.0
@@ -178,7 +179,7 @@ func _check_agreement() -> void:
 	for h in holds:
 		got.append(snappedf(h, 0.01))
 	_ok(got == want, "a rest per run of actions, sized to it: %s vs %s" % [str(got), str(want)])
-	_ok(TabletScript.hold_of("<!-- action-hold: 3.5 -->") == 3.5 and TabletScript.hold_of("<!-- hesitation -->") < 0.0,
+	_ok(Manuscript.hold_of("<!-- action-hold: 3.5 -->") == 3.5 and Manuscript.hold_of("<!-- hesitation -->") < 0.0,
 		"hold_of reads only the action rest")
 
 
@@ -207,7 +208,7 @@ Dropped words.
 
 ## What the dispatch desk's tablet browses by: each action names the mark that made it, its tab and what is behind it.
 func _check_marks() -> void:
-	var d := TabletScript.parse("<!-- url: a.test -->\n\nOne. [B](a.test/b)\n\n<!-- url: a.test/b -->\n\nTwo.\n\n"
+	var d := WebScript.parse("<!-- url: a.test -->\n\nOne. [B](a.test/b)\n\n<!-- url: a.test/b -->\n\nTwo.\n\n"
 		+ "<!-- url: a.test/b -->\n\nTwo again.\n\n<!-- back -->\n\n<!-- back -->\n\n<!-- new tab -->\n<!-- search: what is it -->\n\n### [R](r.test)\n")
 	var made := {}
 	for a in d["actions"]:
@@ -226,10 +227,10 @@ func _check_marks() -> void:
 	var blank: Dictionary = made[6]
 	_ok(int(made[5]["tab"]) == 1 and int(made[5]["behind"]) == 0 and bool(blank["bar"]) and int(blank["from"]) == -1
 		and int(blank["tab"]) == 1
-		and String(d["pages"][int(blank["page"])]["host"]) == TabletScript.ENGINE
+		and String(d["pages"][int(blank["page"])]["host"]) == WebScript.ENGINE
 			and bool(d["pages"][int(blank["page"])]["results"]),
 		"a search in a blank tab is typed into the address bar, its results a search engine's")
-	var first := TabletScript.parse("<!-- search: what is it -->\n\n### [R](r.test)\n")
+	var first := WebScript.parse("<!-- search: what is it -->\n\n### [R](r.test)\n")
 	var first_kinds := []
 	for a in first["actions"]:
 		first_kinds.append(String(a["kind"]))
@@ -238,7 +239,7 @@ func _check_marks() -> void:
 
 
 func _check_back() -> void:
-	var d := TabletScript.parse(BACK)
+	var d := WebScript.parse(BACK)
 	var kinds := []
 	for a in d["actions"]:
 		kinds.append(String(a["kind"]))
@@ -255,8 +256,8 @@ func _check_back() -> void:
 		"text after a back is neither shown nor read")
 	# typing: the screen and the voice's rest come from the same clock
 	var text := "www.duckduckduck.mom"
-	var ct := TabletScript.char_times(text)
-	var ph := TabletScript.phases("type", text)
+	var ct := WebScript.char_times(text)
+	var ph := WebScript.phases("type", text)
 	var mono := true
 	for i in text.length():
 		mono = mono and ct[i + 1] > ct[i]
@@ -281,11 +282,11 @@ Read this, then [the listing](https://www.shop.test/item/42).
 
 
 func _check_real() -> void:
-	var d := TabletScript.parse(REAL)
+	var d := WebScript.parse(REAL)
 	var pages: Array = d["pages"]
 	_ok(bool(pages[1].get("real", false)) and not bool(pages[0].get("real", false)) and not bool(pages[2].get("real", false)),
 		"a url with nothing written under it is the real page; written ones are not")
-	_ok(String(pages[1]["snap"]) == TabletScript.snap_key("shop.test/item/42"), "its capture is keyed by its address")
+	_ok(String(pages[1]["snap"]) == WebScript.snap_key("shop.test/item/42"), "its capture is keyed by its address")
 	var kinds := []
 	for a in d["actions"]:
 		kinds.append(String(a["kind"]))
@@ -296,7 +297,7 @@ func _check_real() -> void:
 		"the linger is long (%.1f s): nothing on it is read" % float(linger["dur"]))
 	_ok(not String(d["speakable"]).contains("An article") and String(d["speakable"]).contains("Read this"),
 		"a page's opening title is shown, not read; what follows it is read")
-	var snaps := TabletScript.snapshots(REAL)
+	var snaps := WebScript.snapshots(REAL)
 	_ok(snaps.size() == 1 and String(snaps[0]["url"]) == "https://www.shop.test/item/42" and String(snaps[0]["placement"])
 		== "page",
 		"the panel is offered the real page to capture")
@@ -329,7 +330,7 @@ Eight.
 
 
 func _check_omnibox() -> void:
-	var d := TabletScript.parse(OMNI)
+	var d := WebScript.parse(OMNI)
 	var acts: Array = []
 	for a in d["actions"]:
 		if a["kind"] == "search":
@@ -344,10 +345,10 @@ func _check_omnibox() -> void:
 func _check_arrivals() -> void:
 	# a page that comes up is looked at before anything else happens on it
 	for kind in ["open", "link", "type", "search"]:
-		var ph := TabletScript.phases(kind, "what is it?")
-		_ok(float(ph["end"]) - float(ph["show"]) >= TabletScript.ARRIVE_LOOK - 0.001,
+		var ph := WebScript.phases(kind, "what is it?")
+		_ok(float(ph["end"]) - float(ph["show"]) >= WebScript.ARRIVE_LOOK - 0.001,
 			"%s ends on a look at the new page (%.1f s)" % [kind, float(ph["end"]) - float(ph["show"])])
-	var rd := TabletScript.parse("<!-- url: a.test -->\n\n[Book](a.test/book)\n\n<!-- redirect: x.test/r, y.test/pay -->\n<!-- url: a.test/book -->\n\nThanks.\n")
+	var rd := WebScript.parse("<!-- url: a.test -->\n\n[Book](a.test/book)\n\n<!-- redirect: x.test/r, y.test/pay -->\n<!-- url: a.test/book -->\n\nThanks.\n")
 	var hops := []
 	var dur := 0.0
 	for a in rd["actions"]:
@@ -360,34 +361,34 @@ func _check_arrivals() -> void:
 		if a["kind"] == "link":
 			own = bool(a.get("new_tab", false))
 	_ok(own, "a link that redirects opens a tab of its own")
-	var rt := TabletScript.parse("<!-- url: a.test -->\n\n[Book](a.test/book)\n\n<!-- redirect -->\n<!-- url: a.test/book -->\n\nThanks. [More](a.test/more)\n\n<!-- url: a.test/more -->\n\nMore.\n\n<!-- back -->\n")
+	var rt := WebScript.parse("<!-- url: a.test -->\n\n[Book](a.test/book)\n\n<!-- redirect -->\n<!-- url: a.test/book -->\n\nThanks. [More](a.test/more)\n\n<!-- url: a.test/more -->\n\nMore.\n\n<!-- back -->\n")
 	var kinds := []
 	for a in rt["actions"]:
 		kinds.append(String(a["kind"]))
 	_ok(kinds.has("back") and int(rt["actions"].back()["page"]) == 1,
 		"in the new tab, back goes to the page the redirect landed on: %s" % str(kinds))
-	var plain := float(TabletScript.phases("link")["end"])
-	_ok(is_equal_approx(dur - plain, TabletScript.HOP_S * 2.0),
+	var plain := float(WebScript.phases("link")["end"])
+	_ok(is_equal_approx(dur - plain, WebScript.HOP_S * 2.0),
 		"each hop holds the page back HOP_S, and the voice waits for it (%.2f s more)" % (dur - plain))
-	var spans := TabletScript.hop_spans(["a.test/1", "b.test/2", "c.test/3"])
+	var spans := WebScript.hop_spans(["a.test/1", "b.test/2", "c.test/3"])
 	var sum := 0.0
 	for x in spans:
 		sum += x
-	_ok(is_equal_approx(sum, TabletScript.HOP_S * 3.0) and absf(spans[0] - spans[1]) + absf(spans[1] - spans[2]) > 0.05,
+	_ok(is_equal_approx(sum, WebScript.HOP_S * 3.0) and absf(spans[0] - spans[1]) + absf(spans[1] - spans[2]) > 0.05,
 		"a chain's hops share its time unevenly, and add up to it: %s" % str(spans))
-	var auto: Array = TabletScript.auto_hops("gazebra.ride/book")
-	_ok(auto.size() == TabletScript.REDIRECT_HOPS and String(auto[0]).begins_with("gazebra.ride/"),
+	var auto: Array = WebScript.auto_hops("gazebra.ride/book")
+	_ok(auto.size() == WebScript.REDIRECT_HOPS and String(auto[0]).begins_with("gazebra.ride/"),
 		"a bare redirect makes its hops up from the page's own site: %s" % str(auto))
-	var lk := TabletScript.phases("link")
-	_ok(float(lk["tap"]) - float(lk["scroll1"]) >= TabletScript.LINK_LOOK - 0.001,
+	var lk := WebScript.phases("link")
+	_ok(float(lk["tap"]) - float(lk["scroll1"]) >= WebScript.LINK_LOOK - 0.001,
 		"a link is looked at, still, before it is tapped (%.1f s)" % (float(lk["tap"]) - float(lk["scroll1"])))
-	var bk := TabletScript.phases("back")
-	_ok(float(bk["end"]) - float(bk["show"]) >= TabletScript.RETURN_LOOK - 0.001, "back ends on a shorter look")
+	var bk := WebScript.phases("back")
+	_ok(float(bk["end"]) - float(bk["show"]) >= WebScript.RETURN_LOOK - 0.001, "back ends on a shorter look")
 
 
 func _check_list() -> void:
 	var src := "<!-- url: a.test -->\n\n## Reports\n\n- One thing.\n- Two things.\n\n- Three.\n\nAfter.\n\n1. First\n2) Second\n"
-	var blocks: Array = (TabletScript.parse(src)["pages"][0] as Dictionary)["blocks"]
+	var blocks: Array = (WebScript.parse(src)["pages"][0] as Dictionary)["blocks"]
 	var kinds := []
 	for b in blocks:
 		kinds.append(String((b as Dictionary)["kind"]))
@@ -397,7 +398,7 @@ func _check_list() -> void:
 			"items in a row are one list, a blank line between them included; a paragraph ends it")
 		_ok(String(blocks[1]["mark"]) == "" and String(blocks[5]["mark"]) == "1." and String(blocks[6]["mark"]) == "2)",
 			"a bullet list has no marks; a numbered one keeps its numbers")
-	var say := TabletScript.speakable(src)
+	var say := WebScript.speakable(src)
 	_ok(not say.contains("- One") and not say.contains("1. First") and say.contains("One thing.\n\nTwo things."),
 		"each item is read as its own short paragraph, without its dash")
 
@@ -405,7 +406,7 @@ func _check_list() -> void:
 func _check_chat() -> void:
 	var src := ("<!-- url: live.test/a -->\n\n# A stream\n\n<!-- chat: 3 -->\nme: desk\ntip: $5\n$2 ann: say home\n"
 		+ "names: ann, bo, cy\nnames: di\n- first message\n- second message\n- third message\n<!-- /chat -->\n\nAfter the chat.\n")
-	var doc := TabletScript.parse(src)
+	var doc := WebScript.parse(src)
 	var blocks: Array = (doc["pages"][0] as Dictionary)["blocks"]
 	var chat: Dictionary = {}
 	for b in blocks:
@@ -416,10 +417,10 @@ func _check_chat() -> void:
 		and (chat["paid"] as Array).size() == 1 and String(chat["me"]) == "desk" and String(chat["tip"]) == "$5"
 			and float(chat["rate"]) == 3.0,
 		"a chat's names, bank, paid message, name and tip are read: %s" % str(chat))
-	var say := TabletScript.speakable(src)
+	var say := WebScript.speakable(src)
 	_ok(not say.contains("message") and not say.contains("names") and say.contains("After the chat."),
 		"a chat is never read aloud (control: the words after it are)")
-	var tp := TabletPage.new()
+	var tp := WebPage.new()
 	tp.build(doc, 0, 1200.0, 1400.0 * 2.4, 1400.0)
 	_ok(tp.height == 1400.0 and tp.reply_rect.end.y <= 1400.0 and tp.reply_rect.size.y > 0.0,
 		"a live page is the screen's height, its message box at the foot")
@@ -437,7 +438,7 @@ func _check_forum() -> void:
 		+ "<!-- pager: 245 -->\n\n| Board | Topics |\n|---|---|\n| [Street](board.test/f/street)<br>Strangers who perform | 4,112 |\n| Cars<br>On the road | 906 |\n\n" \
 		+ "<!-- filler: 2 -->\n\n<!-- url: board.test/t/one -->\n\n# One\n\n<!-- post: ann | Member · 12 posts | Tue -->\n\nFirst said.\n\n" \
 		+ "<!-- post: bo | Senior | Wed -->\n\n> **ann wrote:** First said.\n\nSecond said.\n\n## After\n\nNobody's post.\n"
-	var d := TabletScript.parse(src)
+	var d := WebScript.parse(src)
 	var p1: Dictionary = d["pages"][1]
 	var kinds := []
 	for b in p1["blocks"]:
@@ -453,7 +454,7 @@ func _check_forum() -> void:
 			detail = wi
 	_ok(detail >= 0 and bool(d["words"][detail].get("brk", false)), "a word after <br> carries the break")
 	_ok(String(d["speakable"]).contains("Street. Strangers who perform"), "a break is read as a sentence's end")
-	var tp := TabletPage.new()
+	var tp := WebPage.new()
 	tp.placeholders = false
 	tp.build(d, 1, 1200.0, 1400.0 * 2.4, 1400.0)
 	var card := Rect2()
@@ -474,18 +475,18 @@ func _check_forum() -> void:
 			nobody = wi
 	var fr: Rect2 = tp.word_rect.get(first, Rect2())
 	var nr: Rect2 = tp.word_rect.get(nobody, Rect2())
-	_ok(avatars == 2 and card.has_point(fr.get_center()) and fr.position.x > card.position.x + TabletPage.POST_SIDE
+	_ok(avatars == 2 and card.has_point(fr.get_center()) and fr.position.x > card.position.x + WebPage.POST_SIDE
 		and not card.has_point(nr.get_center()) and nr.position.x < fr.position.x,
 		"a post's body is set in its card beside the author's column (control: the words after the heading are on the page's own column)")
 	_ok(squiggles == 0 and tp.height < 1400.0 * 2.4,
 		"without placeholders a page draws none and ends where its writing does (%d px)" % int(tp.height))
-	var t0 := TabletPage.new()
+	var t0 := WebPage.new()
 	t0.placeholders = false
 	t0.build(d, 0, 1200.0, 1400.0 * 2.4, 1400.0)
 	var pagers := t0.items.filter(func(it: Dictionary) -> bool: return String(it["kind"]) == "pager")
 	_ok(pagers.size() == 1 and int(pagers[0]["pages"]) == 245, "a pager mark sets Back, the pages to its number, and Next")
 	var navs := t0.items.filter(func(it: Dictionary) -> bool: return String(it["kind"]) == "nav")
-	var t1 := TabletPage.new()
+	var t1 := WebPage.new()
 	t1.placeholders = false
 	t1.build(d, 1, 1200.0, 1400.0 * 2.4, 1400.0)
 	var navs1 := t1.items.filter(func(it: Dictionary) -> bool: return String(it["kind"]) == "nav")
@@ -506,10 +507,10 @@ func _check_forum() -> void:
 			head_r = dd["rect"]
 		if txt == "Strangers":
 			small = int(dd["fs"])
-	_ok(absf(count_r.get_center().x - head_r.get_center().x) < 40.0 and small == TabletPage.DETAIL_FS,
+	_ok(absf(count_r.get_center().x - head_r.get_center().x) < 40.0 and small == WebPage.DETAIL_FS,
 		"a column of counts is centered under its header, and a cell's detail set smaller (%.0f vs %.0f, %d px)"
 			% [count_r.get_center().x, head_r.get_center().x, small])
-	var padded := TabletPage.new()
+	var padded := WebPage.new()
 	padded.build(d, 0, 1200.0, 1400.0 * 2.4, 1400.0)
 	var pad_squiggles := padded.items.filter(func(it: Dictionary) -> bool: return String(it["kind"]) == "squiggle").size()
 	_ok(pad_squiggles > 0 and padded.height >= 1400.0 * 2.4,
@@ -520,7 +521,7 @@ func _check_table() -> void:
 	var src := "<!-- url: a.test -->\n\n## Plans\n\n| Plan | What you get | Rate |\n|---|:---:|---|\n" \
 		+ "| Free | Dreams as usual | <!-- skip -->Nothing |\n| Premium | No [falling](a.test/fall). | <!-- skip -->Some |\n" \
 		+ "After the table.\n"
-	var d := TabletScript.parse(src)
+	var d := WebScript.parse(src)
 	var blocks: Array = (d["pages"][0] as Dictionary)["blocks"]
 	var kinds := []
 	for b in blocks:
@@ -548,8 +549,8 @@ func _check_table() -> void:
 		if not sn.is_empty():
 			said.append(sn)
 	var voice := []
-	for w in TabletScript._rx("<!--[\\s\\S]*?-->|#|\\s+").sub(say, " ", true).split(" ", false):
-		var n := TabletScript.norm(String(w))
+	for w in WebScript._rx("<!--[\\s\\S]*?-->|#|\\s+").sub(say, " ", true).split(" ", false):
+		var n := WordMatch.norm(String(w))
 		if not n.is_empty():
 			voice.append(n)
 	_ok(said == voice, "the voice reads exactly the table's words marked spoken\n    voice %s\n    page  %s"
@@ -558,7 +559,7 @@ func _check_table() -> void:
 
 func _check_notify() -> void:
 	var src := "<!-- url: a.test -->\n\nOne two. It will be very good company. <!-- notify: Bank | Was this you? | A charge. --> Refunds are not available.\n\n<!-- notify: Own | Line | Mark -->\n\nLast words.\n"
-	var d := TabletScript.parse(src)
+	var d := WebScript.parse(src)
 	var notes: Array = d["notes"]
 	_ok(notes.size() == 2, "a notification is found mid-paragraph and on a line of its own (%d)" % notes.size())
 	if notes.size() == 2:
@@ -574,26 +575,45 @@ func _check_notify() -> void:
 		break
 
 
+## The chapter is read on its definition's grammar: the tablet's names the browsing marks (its part `web`) beside its other
+## parts' (the spine's `fade`), and a mark another part answers is passed by - the pages, words, actions and the voice's text
+## the same as on the browsing grammar alone (control: that grammar does not know the other part's mark).
+func _check_grammar() -> void:
+	var own := ScriptGrammar.grammar("", WebScript)
+	var def := ScriptGrammar.grammar("tablet", WebScript)
+	_ok((def["marks"] as Dictionary).has("url") and (def["marks"] as Dictionary).has("fade")
+		and not (own["marks"] as Dictionary).has("fade"),
+		"the tablet's grammar is its definition's: the browsing marks and its other parts' (control: the browsing grammar alone has no `fade`)")
+	var body := DOC.replace("<!-- new tab -->", "<!-- fade -->\n\n<!-- new tab -->")
+	var a := WebScript.parse(body, "tablet")
+	var b := WebScript.parse(body)
+	_ok(str(a["pages"]) == str(b["pages"]) and str(a["words"]) == str(b["words"]) and str(a["actions"]) == str(b["actions"])
+		and a["speakable"] == b["speakable"] and str(a["actions"]) == str(WebScript.parse(DOC)["actions"]),
+		"a mark another part answers is passed by: the pages, words, actions and the voice's text unchanged")
+	_ok(Format.pictures_of("tablet", REAL).size() == WebScript.pictures_in(REAL).size()
+		and not WebScript.snapshots(REAL).is_empty(), "the tablet's pictures are its grammar part's: its real pages captured")
+
+
 func _check_untouched() -> void:
 	var plain := "---\ntitle: X\n---\n\nA [link](x.y) and <!-- skip --> words.\n"
-	_ok(TabletScript.speakable(plain) == plain, "a chapter without url/search marks is returned untouched")
+	_ok(WebScript.speakable(plain) == plain, "a chapter without url/search marks is returned untouched")
 	# a picture between two read passages is stopped on
-	var pics := TabletScript.parse("<!-- url: a.test -->\n\nOne.\n\n<!-- image: a cat -->\n\nTwo.\n")
+	var pics := WebScript.parse("<!-- url: a.test -->\n\nOne.\n\n<!-- image: a cat -->\n\nTwo.\n")
 	var sk: Array = []
 	for a in pics["actions"]:
 		if a["kind"] == "skim":
 			sk.append(a)
-	_ok(sk.size() == 1 and int(sk[0]["m"]) == 1 and float(sk[0]["dur"]) > TabletScript.PICTURE_DWELL,
+	_ok(sk.size() == 1 and int(sk[0]["m"]) == 1 and float(sk[0]["dur"]) > WebScript.PICTURE_DWELL,
 		"a skim stops on the picture it passes")
-	_ok(TabletScript.url_key("https://www.Duck.mom/") == "duck.mom", "addresses compare without scheme, www or slash")
-	var run := TabletScript.find_run(PackedStringArray(["a", "b", "it", "was", "2009", "then"]),
+	_ok(WebScript.url_key("https://www.Duck.mom/") == "duck.mom", "addresses compare without scheme, www or slash")
+	var run := WordMatch.find_run(PackedStringArray(["a", "b", "it", "was", "2009", "then"]),
 		PackedStringArray(["it", "was", "twothousandnine", "then"]))
 	_ok(run == 2, "a mid-way start finds its words, one spelled differently (%d)" % run)
-	var near := TabletScript.find_run(PackedStringArray(["sentence", "one", "five", "of", "the", "long",
+	var near := WordMatch.find_run(PackedStringArray(["sentence", "one", "five", "of", "the", "long",
 		"sentence", "two", "five", "of", "the", "long"]), PackedStringArray(["sentence", "two", "five", "of", "the", "long"]))
 	_ok(near == 6, "a mid-way start lands on the run that matches best, not an earlier near miss (%d)" % near)
-	var comma := TabletScript.find_run(PackedStringArray(["x", "our", "host", "is", "dionysus", "", "the", "god"]),
+	var comma := WordMatch.find_run(PackedStringArray(["x", "our", "host", "is", "dionysus", "", "the", "god"]),
 		PackedStringArray(["our", "host", "is", "dionysus", "the", "god"]))
 	_ok(comma == 1, "a mid-way start is found across the comma after a link, a word with no letters (%d)" % comma)
-	var om := TabletScript.speakable("<!-- url: a.test -->\n\nOne. <!-- outro --> Two.\n\n<!-- outro -->\n\nThree.\n")
+	var om := WebScript.speakable("<!-- url: a.test -->\n\nOne. <!-- outro --> Two.\n\n<!-- outro -->\n\nThree.\n")
 	_ok(om.count("<!-- outro -->") == 2, "the outro mark reaches the voice, inline or on its own line")

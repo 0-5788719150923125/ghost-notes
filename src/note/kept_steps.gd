@@ -2,7 +2,7 @@ extends RefCounted
 class_name KeptSteps
 
 ## KeptSteps - an episode's steps, kept, never deleted (next/editing.md step 1), for every show that makes episodes a
-## step at a time ([TableEpisode]). Each step made is recorded in `steps.json` - who made it (a role, `code`, or a
+## step at a time ([Episode]). Each step made is recorded in `steps.json` - who made it (a role, `code`, or a
 ## `hand`), when, a digest of its file and of each file it was made from ([method made_from]) - and whatever replaces
 ## or throws away a step's file first moves it a version back (`versions/<step>/vNNN/`, the newest [constant
 ## VERSIONS_KEPT]: [method keep_version], [method restore]). A step made from something changed since is stale

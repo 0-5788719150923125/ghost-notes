@@ -229,7 +229,7 @@ static func timeline(parse: Dictionary, intro: float) -> Array:
 			rest_at[n] = float(rest_at.get(n, 0.0)) + float(m.get_string(1))
 		elif not m.get_string(2).is_empty():
 			over_at[n] = true
-		elif not m.get_string(3).is_empty() and not TabletScript.norm(m.get_string(3)).is_empty():
+		elif not m.get_string(3).is_empty() and not WordMatch.norm(m.get_string(3)).is_empty():
 			n += 1
 	var t := intro
 	var spoken: PackedStringArray = parse["spoken"]

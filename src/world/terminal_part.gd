@@ -582,7 +582,7 @@ static func _typed_theirs(glass: Dictionary, shown: String) -> Dictionary:
 static func decide_of(arg: String) -> float:
 	var a := arg.strip_edges()
 	return clampf(float(a), 0.0, DECIDE_MOST) if a.is_valid_float() else DECIDE
-## Where typed words [param tokens] (normalized, [method TabletScript.norm]) are said in [param words] as they open:
+## Where typed words [param tokens] (normalized, [method WordMatch.norm]) are said in [param words] as they open:
 ## `[Vector2i(token, word)]`, the longest match in order, kept from its start while no more than [constant SAID_GAP] words
 ## part two matches on either side, and opening within [constant SAID_OPENS] words of both. [] for fewer than
 ## [constant SAID_LEAST]: the words say something else.
@@ -651,7 +651,7 @@ static func said_keys(lines: PackedStringArray, all: Array, bi: int, width: int)
 	var spans := ScriptWalk.typed_spans(shown)
 	var tokens := PackedStringArray()
 	for sp in spans:
-		tokens.append(TabletScript.norm(shown.substr(int(sp["c0"]), int(sp["c1"]) - int(sp["c0"])).strip_edges()))
+		tokens.append(WordMatch.norm(shown.substr(int(sp["c0"]), int(sp["c1"]) - int(sp["c0"])).strip_edges()))
 	var words := ScriptWalk.words_of(String((all[j] as Dictionary)["text"]))
 	var q := j + 1
 	while q < all.size() and words.size() < tokens.size() * 2 + SAID_GAP * 2 \

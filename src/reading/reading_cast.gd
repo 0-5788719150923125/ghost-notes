@@ -656,7 +656,7 @@ func _build_ink_row(box: VBoxContainer) -> void:
 	_ink_pick = OptionButton.new()
 	_ink_pick.focus_mode = Control.FOCUS_NONE
 	_ink_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for k in NotebookLayout.INKS:
+	for k in HandLayout.INKS:
 		_ink_pick.add_item(String(k).capitalize())
 	_ink_pick.tooltip_text = ("The pen this voice writes in, in the Notebook: a color per speaker "
 		+ "tells the voices apart on the page without naming them. Black unless set. Saved on "
@@ -664,7 +664,7 @@ func _build_ink_row(box: VBoxContainer) -> void:
 	_ink_pick.item_selected.connect(func(i: int) -> void:
 		if _syncing:
 			return
-		_ink_raw = "" if i == 0 else String(NotebookLayout.INKS.keys()[i])
+		_ink_raw = "" if i == 0 else String(HandLayout.INKS.keys()[i])
 		capture_slot()
 		voice_edited())
 	row.add_child(_ink_pick)
@@ -1434,7 +1434,7 @@ func _show_ink(v: String) -> void:
 	if _ink_pick == null:
 		return
 	var k := v.strip_edges().to_lower()
-	var i := NotebookLayout.INKS.keys().find("black" if k.is_empty() else k)
+	var i := HandLayout.INKS.keys().find("black" if k.is_empty() else k)
 	_ink_pick.select(i)            # -1 (nothing shown) for a hex: it is kept, not replaced
 	_ink_pick.tooltip_text = _ink_pick.tooltip_text.get_slice("\n\nNow: ", 0) \
 		+ ("\n\nNow: " + v if i < 0 and not v.is_empty() else "")

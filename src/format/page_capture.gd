@@ -1,12 +1,12 @@
 extends RefCounted
 class_name PageCapture
 
-## PageCapture - a real web page captured as one tall picture, for the tablet format.
+## PageCapture - a real web page captured as one tall picture, for any format that shows a page from the web: a picture row
+## with a `url` (a browsing script's real page, [method WebScript.snapshots]) is asked for through [method Illustrations.capture].
 ##
-## A `<!-- url: -->` the chapter writes nothing under is the page at that address, captured once
-## on request and kept in the [Illustrations] library as that page's picture, so a render shows what
-## the live session showed and the versions/import/delete machinery applies (a site that refuses a
-## headless browser can be replaced by an imported screenshot).
+## The page at that address is captured once on request and kept in the [Illustrations] library as its picture, so a render shows
+## what the live session showed and the versions/import/delete machinery applies (a site that refuses a headless browser can be
+## replaced by an imported screenshot).
 ##
 ## Playwright's Chromium, driven by `hosts/capture/capture.py` in `capture_venv` (see [Provision]),
 ## built the first time a page is captured. Success is the PNG left behind, never an exit code; a
@@ -16,7 +16,7 @@ const ENV := "capture_venv"
 const VENV := "user://capture_venv"
 const DIR := "user://captures"
 const SCRIPT := "res://hosts/capture/capture.py"
-## The tablet's portrait width, and a screenful; the capture runs to the page's own length.
+## The width a page is captured at (a browsing screen's, upright), and a screenful; the capture runs to the page's own length.
 const WIDTH := 1200
 const HEIGHT := 1600
 const MAX_HEIGHT := 7000

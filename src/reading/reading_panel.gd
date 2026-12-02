@@ -69,7 +69,7 @@ const SLOT_DEFAULTS := {
 	# how this voice sings, where a composed Sound casts it (Composer, singing.py): a held note's vibrato (semitones deep,
 	# and how fast) and the slow drift under every note
 	"vibrato": 0.15, "vibrato_rate": 5.4, "drift": 0.03,
-		# the pen this voice writes in, in a format that writes by hand - a name from NotebookLayout.INKS or a hex
+		# the pen this voice writes in, in a format that writes by hand - a name from HandLayout.INKS or a hex
 		# color; "" is the default black
 	"ink": "",
 }

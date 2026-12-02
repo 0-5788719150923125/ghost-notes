@@ -17,7 +17,7 @@ extends Node
 ## GHOST_PROBE_GPU=1 matters: under --headless the dummy renderer records canvas commands but rasterizes
 ## nothing, so the rest column loses the GPU submit and the draw-call counters read zero (the sim column
 ## still works). The stage is 1920x1080, the live window's size; a panel's render target is sized off the
-## stage (ComicPart._size_targets), so a smaller stage under-reports the comic.
+## stage (FramedScenesPart's frames), so a smaller stage under-reports the comic.
 
 const DT := 1.0 / 60.0
 const WARM := 12                  # the Director's own pre-warm count
@@ -107,8 +107,8 @@ func _session_run() -> void:
 		_cut()
 		var name := _live.scene_name if _live != null else "?"
 		var live_n := 1
-		if _format.part(ComicPart) != null:
-			live_n = (_format.part(ComicPart) as ComicPart)._live.size()
+		if _format.part(FramedScenesPart) != null:
+			live_n = (_format.part(FramedScenesPart) as FramedScenesPart)._live.size()
 		var row := await _measure(name, live_n)
 		row["cut"] = cut
 		_rows.append(row)

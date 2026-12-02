@@ -143,7 +143,7 @@ func _init() -> void:
 	var said := PackedStringArray()
 	for c in plan["chunks"]:
 		for w in (c as Dictionary).get("words", []):
-			var n := TabletScript.norm(String((w as Dictionary).get("text", "")))
+			var n := WordMatch.norm(String((w as Dictionary).get("text", "")))
 			if not n.is_empty():
 				said.append(n)
 	var same := said.size() == spoken.size()
@@ -926,7 +926,7 @@ func _browsing() -> void:
 		"a new tab is a blank tab of its own beside the first, the next address typed into its bar (%s)" % str(tab["tabs"]))
 	var boxed: Dictionary = acts[at[6]]
 	var barred: Dictionary = acts[at[8]]
-	var lazy := float(TabletScript.char_times("how many are there")["how many are there".length()])
+	var lazy := float(WebScript.char_times("how many are there")["how many are there".length()])
 	_ok(not bool(boxed["bar"]) and String(boxed["text"]) == "how many are there"
 		and String(boxed["url"]).begins_with("ducks.tom/")
 		and is_equal_approx(float(boxed["rest"]), TabletPart.BOX + TabletPart.HAND + lazy
@@ -956,7 +956,7 @@ func _browsing() -> void:
 	var lost_pages: Array = (lost["actions"] as Array).filter(func(a: Dictionary) -> bool: return String(a["kind"]) == "page")
 	var said := "\n".join(lost["warnings"])
 	_ok(lost_pages.size() == 1 and String(lost_pages[0]["how"]) == "search" and bool(lost_pages[0]["bar"])
-		and String(lost_pages[0]["url"]).begins_with(TabletScript.ENGINE + "/")
+		and String(lost_pages[0]["url"]).begins_with(WebScript.ENGINE + "/")
 		and (lost["warnings"] as PackedStringArray).size() == 4 and said.contains("back: the tablet is down")
 			and said.contains("new tab: the tablet is down")
 		and said.contains("reply: tablet with no page up") and said.contains("back: nothing behind")

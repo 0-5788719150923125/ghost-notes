@@ -813,7 +813,7 @@ func _seek_to(d: Dictionary) -> void:
 		_restart()
 		return
 	if sw is PackedStringArray and not (sw as PackedStringArray).is_empty() and not spoken.is_empty():
-		si = maxi(TabletScript.find_run(spoken, sw, int(d.get("start_index", -1))), 0)
+		si = maxi(WordMatch.find_run(spoken, sw, int(d.get("start_index", -1))), 0)
 	# ...where its first word was heard - or, never heard, guessed on from the last word that was, at the plan's own pace
 	var at := 0.0
 	if si < _follow.st0.size() and _follow.st0[si] != ReadingFollower.NO_TIME:

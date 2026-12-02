@@ -511,7 +511,7 @@ func load_lesson(source: String, desk: Dictionary, start := PackedStringArray(),
 ## top then [param est_of] (`() -> PackedFloat32Array`, asked only then) - and the plan, the pages and the camera from
 ## nothing. A lesson, a letter and an episode each lay out their actions and begin here.
 func _begin(spoken: PackedStringArray, start: PackedStringArray, near: int, est_of: Callable) -> void:
-	var from := TabletScript.find_run(spoken, start, near) if not start.is_empty() else -1
+	var from := WordMatch.find_run(spoken, start, near) if not start.is_empty() else -1
 	spine().follow_words(spoken, PackedByteArray(), from, est_of.call() if from > 0 else PackedFloat32Array(), 0.0, false,
 		not start.is_empty())
 	pg.begin()
