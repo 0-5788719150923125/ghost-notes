@@ -74,7 +74,7 @@ func _run() -> void:
 	mat.set_shader_parameter("library_on", 0.0)
 	var same := await _grab(vp)
 	var real := Image.load_from_file(_actor.path_join("sets").path_join(_set).path_join("stills").path_join(
-		String((ActorFolder.read_json(_actor.path_join("sets").path_join(_set).path_join("stills.json")) as Dictionary)["stills"][_still]["file"])))
+		String((ActorFolder.json_at(_actor.path_join("sets").path_join(_set).path_join("stills.json")) as Dictionary)["stills"][_still]["file"])))
 	real.convert(Image.FORMAT_RGB8)
 	var diff := Image.create(sz.x, sz.y, false, Image.FORMAT_RGB8)
 	var sum := 0.0
@@ -150,7 +150,7 @@ func _play_take(sz: Vector2i) -> void:
 	var path := _take
 	if DirAccess.dir_exists_absolute(_take):
 		path = _take.path_join("take.json")
-	var t: Variant = ActorFolder.read_json(path)
+	var t: Variant = ActorFolder.json_at(path)
 	if not (t is Dictionary):
 		print("likeness_look_probe: no take at %s" % _take)
 		return

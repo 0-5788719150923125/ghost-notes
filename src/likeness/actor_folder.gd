@@ -1,10 +1,16 @@
-extends RefCounted
+extends Episode
 class_name ActorFolder
 
 ## Actor - one actor of the [Actors] library, as it lies on disk (next/likeness.md): `actor.json`
 ## (name, sources, videos, which are ticked, the chosen set and each set's still) and a folder per thing a step covers -
 ## each video's (`videos/<vid>/`), the actor's own (the folder itself) and each set's (`sets/<set>/`). Every step is files
 ## ([constant ActorSteps.REGISTRY]'s `outputs`); beside them, `steps.json` records what each was made from.
+##
+## An episode of a show made in steps ([Episode], what [ShowProducer] makes): its steps are the walk's over [ActorSteps]
+## ([method steps]) - `<step>` for the actor's own, `<step>:<video>` and `<step>:<set>` for a video's and a set's ([method
+## step_of], [method split]) - and each step's record is its stamp in its own folder's `steps.json` ([method record]). A step
+## is made where [method state_of] says so, stale where it says "stale"; its landing stamps it ([method put_stamp]). What it
+## keeps of a step made again is the one making before its ⟳ ([method drop], [method put_back]), never [Episode]'s versions.
 ##
 ## What a step was made from is a fingerprint ([method inputs_of]): the step, its version, the settings it reads, and the
 ## token of every output it read (a token is new each time a step is made). So a step made again makes everything made
@@ -24,8 +30,6 @@ const VIDEO_EXTS := ["mp4", "mkv", "webm", "mov", "m4v", "avi"]
 const SOUND_EXTS := ["m4a", "mp3", "wav", "flac", "ogg", "opus", "aac"]
 
 var id := ""
-## Absolute.
-var dir := ""
 var data := {}
 ## What was read of the folders since the last [method forget] (a step landed): every step's state is asked for at once, and
 ## each reads the stamps of what it is made from.
@@ -96,13 +100,13 @@ static func version() -> int:
 	return v
 
 
-static func read_json(path: String) -> Variant:
+static func json_at(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
 		return null
 	return JSON.parse_string(FileAccess.get_file_as_string(path))
 
 
-## [method read_json], kept while the file is unchanged ([member _kept]). What it returns is shared:
+## [method json_at], kept while the file is unchanged ([member _kept]). What it returns is shared:
 ## never change it.
 static func read_kept(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
@@ -116,7 +120,7 @@ static func read_kept(path: String) -> Variant:
 	_kept_lock.unlock()
 	if had.size() == 2 and String(had[0]) == stamp:
 		return had[1]
-	var v: Variant = read_json(path)
+	var v: Variant = json_at(path)
 	_kept_lock.lock()
 	_kept[path] = [stamp, v]
 	_kept_lock.unlock()
@@ -304,11 +308,24 @@ func scopes_of(step: String) -> Array:
 	return [""]
 
 
-## The scopes of [param need] that a run of a step over [param scope] reads.
-func _need_scopes(need: String, scope: String) -> Array:
-	if ActorSteps.per(need) == "video" and scope.begins_with("v:"):
-		return [scope]
-	return scopes_of(need)
+## The chosen set, as the steps made once for it take it: [] before there are sets.
+func chosen_sets() -> Array:
+	var sid := chosen_set()
+	return [] if sid.is_empty() else [sid]
+
+
+## The step [param step] makes over [param scope]: `<step>` for the actor's own, `<step>:<video>` or `<step>:<set>`.
+static func step_of(step: String, scope: String) -> String:
+	return step if scope.is_empty() else step + ":" + scope.substr(2)
+
+
+## [param name] (a step as [method step_of] names it) as `[step, scope]`.
+static func split(name: String) -> Array:
+	var step := name.get_slice(":", 0)
+	if step.length() == name.length():
+		return [step, ""]
+	var per := ActorSteps.per(step)
+	return [step, ("v:" if per == "video" else "s:" if per == "set" else "") + name.substr(step.length() + 1)]
 
 
 func _stamps(scope: String) -> Dictionary:
@@ -508,10 +525,15 @@ func inputs_of(step: String, scope: String) -> String:
 	var s := settings()
 	for k in row.get("settings", []):
 		parts.append("%s=%s" % [k, str(s.get(k))])
-	for need in row.get("needs", []):
-		var read := _need_scopes(String(need), scope)
-		read.sort()
-		for sc in read:
+	# ...each step it reads, in its row's order, and its videos by id
+	var read := {}
+	for n in needs(step_of(step, scope)):
+		var at := split(String(n))
+		(read.get_or_add(at[0], []) as Array).append(at[1])
+	for need in read:
+		var scopes: Array = read[need]
+		scopes.sort()
+		for sc in scopes:
 			parts.append("%s@%s=%s" % [need, sc, token_of(String(need), String(sc))])
 	if step == "words" and scope.begins_with("v:"):
 		var cap := String(video(scope.substr(2)).get("captions", ""))
@@ -564,6 +586,100 @@ func playable(set_id := "", renderer := "2d") -> bool:
 		if state_of(String(step), "s:" + sid if ActorSteps.per(String(step)) == "set" else "") == "missing":
 			return false
 	return true
+
+
+# --- the episode its steps make ([Episode]) --------------------------------------------------------
+
+## Every step of the actor, in the order it is made: the walk's over [ActorSteps], each video's and the chosen set's.
+func steps() -> Array:
+	return ActorSteps.walk().steps_of(self)
+
+
+## The steps [param step] reads ([method step_of]'s names).
+func needs(step: String) -> Array:
+	return ActorSteps.walk().needs_of(self, step)
+
+
+## [param step]'s first file: a linked video's fetched file, a video's captions, else its row's first output; "" for none.
+func file_of(step: String) -> String:
+	var all := files_of(step)
+	return "" if all.is_empty() else String(all[0])
+
+
+func files_of(step: String) -> Array:
+	var at := split(step)
+	match String(at[0]):
+		"fetch":
+			return [video_path(String(at[1]).substr(2))]
+		"captions":
+			return [String(video(String(at[1]).substr(2)).get("captions", ""))]
+	return ActorSteps.outputs(String(at[0])).map(func(f: String) -> String: return scope_dir(String(at[1])).path_join(f))
+
+
+## A step is made, stale or not, where [method state_of] says it is.
+func has(step: String) -> bool:
+	var at := split(step)
+	return state_of(String(at[0]), String(at[1])) != "missing"
+
+
+func stale(step: String) -> bool:
+	var at := split(step)
+	return state_of(String(at[0]), String(at[1])) == "stale"
+
+
+## An actor's step is never kept back from Generate, nor made by hand.
+func kept(_step: String) -> bool:
+	return false
+
+
+func by_hand(_step: String) -> bool:
+	return false
+
+
+## [param step]'s stamp ([method put_stamp]): what it was made from (`inputs`), its token, when, and a few words.
+func record(step: String) -> Dictionary:
+	var at := split(step)
+	return stamp_of(String(at[0]), String(at[1]))
+
+
+## What [param step] would be made from now: its fingerprint ([method inputs_of]).
+func made_from(step: String) -> Dictionary:
+	var at := split(step)
+	return {"inputs": inputs_of(String(at[0]), String(at[1]))}
+
+
+## [param step] made: stamped with [param by] for its words where its landing has not stamped it ([method put_stamp]) and its
+## outputs are there. "" recorded, else why not.
+func note_made(step: String, by: String, _from := {}) -> String:
+	var at := split(step)
+	var st := state_of(String(at[0]), String(at[1]))
+	if st == "made":
+		return ""
+	if not outputs_made(String(at[0]), String(at[1])):
+		return "its outputs are not there"
+	return put_stamp(String(at[0]), String(at[1]), by)
+
+
+## The stamps are the records already.
+func adopt() -> String:
+	return ""
+
+
+## The folder [param step]'s writer's jobs are kept under ([ActorBuilder], one folder a job).
+func job_dir(step: String) -> String:
+	return dir.path_join("jobs").path_join(String(split(step)[0]))
+
+
+func keep_version(_step: String, _move := false) -> String:
+	return "an actor keeps a step's making before its last ⟳ (drop), never a version"
+
+
+func restore(_step: String, _i: int) -> String:
+	return "an actor puts back a step's making before its last ⟳ (put_back), never a version"
+
+
+func _write_records(_all: Dictionary) -> String:
+	return "an actor's steps are stamped in each folder's own steps.json (put_stamp)"
 
 
 ## THE STILLS of set [param sid] (`stills.json`, [method read_kept]: never change them): `[{file, thumb,

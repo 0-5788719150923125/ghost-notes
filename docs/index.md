@@ -247,6 +247,7 @@ The note as a file: where notes live, a document kept in step with its file, the
 - [`save_mark.gd`](../src/note/save_mark.gd) **SaveMark** - the small mark beside a script's file name that says where its words stand with the file
 - [`script_marks.gd`](../src/note/script_marks.gd) **ScriptMarks** - every authoring mark a script may carry, registered with what it does
 - [`show_producer.gd`](../src/note/show_producer.gd) **ShowProducer** - makes whatever an episode made in steps (`Episode`) is missing, in the order its steps follow from each other
+- [`step_rows.gd`](../src/note/step_rows.gd) **StepRows** - the walk over a show's step rows, for every show made in steps (`Episode`, `ShowProducer`)
 
 ### `ui/` - The panel kit
 
@@ -699,7 +700,7 @@ A show at a table nobody writes: a show's brief, its episodes - each planned, de
 - [`puppeteer_tools.gd`](../src/table_show/puppeteer_tools.gd) **PuppeteerTools** - what the puppeteer can do while it blocks an episode's work at the table
 - [`set_dresser_tools.gd`](../src/table_show/set_dresser_tools.gd) **SetDresserTools** - what the set dresser can do while it sets the reader's table
 - [`solver_tools.gd`](../src/table_show/solver_tools.gd) **SolverTools** - work a computer checks, for any show whose plan has a problem in it (`TableEpisode.wants_solve`)
-- [`step_graph.gd`](../src/table_show/step_graph.gd) **StepGraph** - the steps a table show's episode is made in, as rows one walk reads (`TableEpisode.steps`, `TableEpisode.needs`, `ShowProducer._make`)
+- [`step_graph.gd`](../src/table_show/step_graph.gd) **StepGraph** - the steps a table show's episode is made in, as rows the one walk reads (`StepRows`
 - [`table_blueprint.gd`](../src/table_show/table_blueprint.gd) **TableBlueprint** - the reader's table drawn as a plan, for the set dresser to lay its things out on
 - [`table_episode.gd`](../src/table_show/table_episode.gd) **TableEpisode** - one episode of a table show
 - [`table_plan_view.gd`](../src/table_show/table_plan_view.gd) **TablePlanView** - the table from above, to move things on
@@ -742,7 +743,7 @@ A note played at a desk late at night in a hollow under the ground, seen from th
 
 An actor played from their own footage: the library of actors, each built from their videos (a folder, or links fetched) - surveyed, grouped into sets by camera and look, the agent that audits them, a still of each set and a model of them from every video (their head's motion, their blinks, their mouths for each sound, their voice) - the card that makes one and puts them on a note's stage, and the format that plays them reading it: the still, its head turned and its mouth and eyes drawn from their own, through one mesh over the frame; and a voice alone, taught their speech from their recordings by the Voice training card. Design: next/likeness.md.
 
-- [`actor_builder.gd`](../src/likeness/actor_builder.gd) **ActorBuilder** - makes whatever an actor is missing, in the order `ActorSteps` gives, the way `TableProducer` makes a table episode's
+- [`actor_builder.gd`](../src/likeness/actor_builder.gd) **ActorBuilder** - the Actor's makers
 - [`actor_card.gd`](../src/likeness/actor_card.gd) **ActorCard** - the Actor component's card
 - [`actor_folder.gd`](../src/likeness/actor_folder.gd) **ActorFolder** - one actor of the `Actors` library, as it lies on disk
 - [`actor_pick.gd`](../src/likeness/actor_pick.gd) **ActorPick** - the picker at the head of a card that works on a person of the `Actors` library

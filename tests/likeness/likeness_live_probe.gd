@@ -153,7 +153,7 @@ func _run() -> void:
 			DirAccess.copy_absolute(take.get_basename() + ".json", here.path_join("take.json"))
 			DirAccess.remove_absolute(take)
 			DirAccess.remove_absolute(take.get_basename() + ".json")
-			var side: Variant = ActorFolder.read_json(here.path_join("take.json"))
+			var side: Variant = ActorFolder.json_at(here.path_join("take.json"))
 			print("bake: %s - %d phones, %d words" % [here.path_join("take.wav"),
 				((side as Dictionary).get("phones", []) as Array).size() if side is Dictionary else -1,
 				((side as Dictionary).get("words", []) as Array).size() if side is Dictionary else -1])

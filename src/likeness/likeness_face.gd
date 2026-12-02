@@ -84,7 +84,7 @@ var _arms: Array = []
 
 ## Read `rig.json` and `library.json`; "" when both are sound, else why not.
 func load_set(rig_path: String, library_path: String, need_library := true) -> String:
-	var r: Variant = ActorFolder.read_json(rig_path)
+	var r: Variant = ActorFolder.json_at(rig_path)
 	if not (r is Dictionary):
 		return "the rig is not made"
 	var d: Dictionary = r
@@ -116,7 +116,7 @@ func load_set(rig_path: String, library_path: String, need_library := true) -> S
 	for i in FACE:
 		if weights[i] < 0.2 and eye_weights[i] < 0.2:
 			steady.append(i)
-	var l: Variant = ActorFolder.read_json(library_path)
+	var l: Variant = ActorFolder.json_at(library_path)
 	if not (l is Dictionary):
 		if not need_library:
 			# a head of splats draws the mouth and eyes itself: the rig and the body are all it reads

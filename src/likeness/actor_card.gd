@@ -555,7 +555,7 @@ func _fill_library() -> void:
 		return
 	_library_seen = key
 	var parts := PackedStringArray()
-	var l: Variant = ActorFolder.read_json(files[3]) if files.size() > 3 else null
+	var l: Variant = ActorFolder.json_at(files[3]) if files.size() > 3 else null
 	if l is Dictionary:
 		var sounds := {}
 		for m in (l as Dictionary).get("mouths", []):
@@ -563,7 +563,7 @@ func _fill_library() -> void:
 		parts.append("%d mouths for %d sounds, %d eyes closing - each a real frame of theirs" % [
 			((l as Dictionary).get("mouths", []) as Array).size(), sounds.size(),
 				((l as Dictionary).get("eyes", []) as Array).size()])
-	var v: Variant = ActorFolder.read_json(files[0])
+	var v: Variant = ActorFolder.json_at(files[0])
 	if v is Dictionary:
 		var from_caps := 0
 		var cl: Dictionary = (v as Dictionary).get("classes", {})

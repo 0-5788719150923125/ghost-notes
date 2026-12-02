@@ -64,21 +64,21 @@ func _run() -> void:
 	b.tick()
 	var idle_kept := actor._cache.size() == read and read > 0
 	b.running = true
-	b._runs["probe|" + vid] = {"step": "probe", "scope": vid, "lane": "quick", "kind": "agent", "job": "none"}
+	b._hosts[ActorFolder.step_of("probe", vid)] = {"step": "probe", "scope": vid, "lane": "quick", "kind": "agent", "job": "none"}
 	b._looked = ActorFolder.version()
 	b.tick()
 	var running_kept := actor._cache.size() == read
-	(b._runs["probe|" + vid] as Dictionary)["kind"] = "landed"
+	(b._hosts[ActorFolder.step_of("probe", vid)] as Dictionary)["kind"] = "landed"
 	b.running = false
 	b.tick()
-	_ok(idle_kept and running_kept and actor._cache.is_empty() and b._runs.is_empty(),
+	_ok(idle_kept and running_kept and actor._cache.is_empty() and b._hosts.is_empty(),
 		"an idle tick and a running one keep what the folder read (control: the run landed, it is forgotten)")
 	# progress and the log, told by the watch
 	var logs := ProjectSettings.globalize_path(ROOT).path_join("logs")
 	DirAccess.make_dir_recursive_absolute(logs)
 	var run := {"step": "survey", "scope": vid, "lane": "quick", "kind": "process", "pid": 0,
 		"log": logs.path_join("survey.log"), "progress": logs.path_join("survey.progress")}
-	b._runs["survey|" + vid] = run
+	b._hosts[ActorFolder.step_of("survey", vid)] = run
 	b._watch_run(run)
 	_write(String(run["progress"]), "0.25")
 	_write(String(run["log"]), "surveying\n")
@@ -99,13 +99,13 @@ func _run() -> void:
 	_ok(stood and not b._stalled(run), "a log that stood still is stalled; grown, told by the watch, it is not (the control)")
 	var watched := FileWatch.count()
 	b._release(run)
-	b._runs.erase("survey|" + vid)
+	b._hosts.erase(ActorFolder.step_of("survey", vid))
 	_ok(FileWatch.count() == watched - 2, "released, its log and progress are no longer watched")
 	# the watch holds no builder
 	var other := ActorBuilder.new(actor)
 	var gone: WeakRef = weakref(other)
 	var run2 := {"step": "head", "scope": "", "log": logs.path_join("head.log"), "progress": logs.path_join("head.progress")}
-	other._runs["head|"] = run2
+	other._hosts["head"] = run2
 	other._watch_run(run2)
 	other = null
 	FileWatch.look()

@@ -1,14 +1,16 @@
-extends RefCounted
+extends ShowProducer
 class_name ActorBuilder
 
-## ActorBuilder - makes whatever an actor is missing, in the order [ActorSteps] gives, the way
-## [TableProducer] makes a table episode's (next/likeness.md).
+## ActorBuilder - the Actor's makers: makes whatever an actor is missing through the generic loop ([ShowProducer]), the steps
+## and their order the walk's over [ActorSteps] ([method ActorFolder.steps], [method ActorFolder.needs]; next/likeness.md).
 ##
-## Each [method tick] lands what ended and starts every step whose inputs exist and whose own output is
-## missing (or stale, when asked) over every video, the actor or the chosen set ([method ActorFolder.scopes_of]).
-## Nothing runs on its own: [method start] is Generate or a step's ▶, since steps cost hours of CPU and agent quota.
+## Each [method tick] lands what ended and starts every step whose inputs exist and whose own output is missing (or stale, when
+## asked) - each video's, the actor's and the chosen set's ([method ActorFolder.step_of]). Nothing runs on its own: [method
+## start] is Generate or a step's ▶, since steps cost hours of CPU and agent quota. A step is a run of phases, a program or a
+## writer each ([method _phase]), held in the loop's hosts until it lands ([method _host_ended]); it looks for what can start
+## only once something moved ([method _looks]).
 ##
-## Lanes, one step each at a time: the processor, a download, a quick step, an agent job, the graphics card.
+## Lanes, one step each at a time: the processor, a download, a quick step, an agent job, the graphics card ([method _may_start]).
 ##
 ## Their own voice (next/likeness.md): Hear, Utterances and Voice train a Piper voice, published
 ## where the voice host finds trained voices ([method publish_voice]); [signal voice_published] tells the card.
@@ -27,7 +29,6 @@ class_name ActorBuilder
 ## What is the actor's is made from every video: their mouth shapes and head motion read every steady set's usable
 ## shots ([method shots_of]); a set's still, rig and library are the set's own, its library's mouths and eyes from any video.
 
-signal changed
 ## Their own voice was published, under the voice id [param voice] ([method voice_id]).
 signal voice_published(voice: String)
 
@@ -78,18 +79,16 @@ const HEAD_FRAMES := 300
 const SET_FRAMES := 160
 const BAKE_STEPS := 4000
 
+## The actor it makes ([member ShowProducer.made], typed). [member ShowProducer.only] holds the steps a run was asked for by
+## name ([method _requested]): every video's and set's step of each.
 var actor: ActorFolder
 ## The renderer the note plays them with: a run makes its steps and the shared ones ([method
 ## ActorSteps.serves]).
 var renderer := "2d"
-## Is a run asked for and not done?
-var running := false
 ## What the run waits to be installed, "" when nothing.
-var waiting := ""
-## The steps this run makes; every step when empty.
-var only: Array = []
-## Remake what is stale as well as what is missing.
-var refresh := true
+var waiting: String:
+	get:
+		return "" if _waiting.is_empty() else String(_waiting.values()[0])
 ## Who labels: `{agent, model, effort}`, the card's [AgentPick].
 var writer := {"agent": "claude", "model": "", "effort": ""}
 ## A test's seam: when set, a step is made by calling it - `(step, scope) -> String`, "" once its outputs are
@@ -100,14 +99,14 @@ var make_with: Callable
 ## environment whose Python is there is taken as it is.
 static var _tool := false
 
-var _runs := {}         # "step|scope" -> the run
-var _errors := {}       # "step|scope" -> why it failed
 var _listings := {}     # source index -> {pid, out, err, t0}
-var _looked := -1       # the folders' version when it last looked for what can start ([method tick])
+var _looked := -1       # the folders' version when it last looked for what can start ([method _looks])
+var _at_once := false   # a step was made at once in this look ([method _start_step])
 
 
 func _init(a: ActorFolder) -> void:
 	actor = a
+	made = a
 
 
 ## For a tool booted with `--script`, where no Provisioner installs anything: take ghost's environments
@@ -118,22 +117,22 @@ static func allow_for_tool() -> void:
 
 # --- what is asked ---------------------------------------------------------------------------------
 
-## Generate ([param steps] empty) or a step's ▶: make what is missing and stale.
+## Generate ([param steps] empty) or a step's ▶ ([param steps] by name, each video's and set's of each): make what is missing
+## and stale, and try again what failed ([method ShowProducer.begin]).
 func start(steps: Array = []) -> void:
-	only = steps.duplicate()
-	refresh = true
-	running = true
 	_errors.clear()
+	_tries.clear()
+	if not running and _hosts.is_empty():
+		only = steps.duplicate()
 	_looked = -1
-	tick()
-	changed.emit()
+	begin(steps)
 
 
 ## ⟳: [param step]'s outputs moved one back over every scope ([method ActorFolder.drop]; [method put_back] brings them
 ## back) and made again; what is made from it is stale once it is.
 func redo(step: String) -> void:
 	for sc in actor.scopes_of(step):
-		if not _runs.has(_key(step, String(sc))):
+		if not _hosts.has(_key(step, String(sc))):
 			actor.drop(step, String(sc))
 	if step == "audit":
 		Actors._remove_tree(actor.dir.path_join("audit.parts"))
@@ -143,7 +142,7 @@ func redo(step: String) -> void:
 ## Puts back what [param step] made before its last ⟳ over every scope that kept one ([method ActorFolder.put_back]);
 ## what is made from it is stale where it was made from what stood. "" done, else why not.
 func put_back(step: String) -> String:
-	if not _runs.is_empty():
+	if not _hosts.is_empty():
 		return "wait for what is being made to end"
 	var any := false
 	for sc in actor.scopes_of(step):
@@ -152,7 +151,6 @@ func put_back(step: String) -> String:
 			if not err.is_empty():
 				return err
 			any = true
-	refresh = true
 	changed.emit()
 	return "" if any else "nothing %s made before is kept" % step
 
@@ -165,45 +163,38 @@ func kept_back(step: String) -> bool:
 	return false
 
 
-## Stop: every run ends now; what each finished is kept.
+## Stop: every run ends now ([method _end_host]); what each finished is kept.
 func stop() -> void:
-	running = false
-	waiting = ""
-	for k in _runs.keys():
-		_end_run(_runs[k])
-	_runs.clear()
 	for si in _listings.keys():
 		Subprocess.stop(int((_listings[si] as Dictionary)["pid"]))
 	_listings.clear()
-	changed.emit()
+	super.stop()
 
 
 func busy() -> bool:
-	return not _runs.is_empty() or not _listings.is_empty()
+	return super.busy() or not _listings.is_empty()
 
 
+## The step [param step] makes over [param scope], as the loop names it ([method ActorFolder.step_of]).
 static func _key(step: String, scope: String) -> String:
-	return step + "|" + scope
+	return ActorFolder.step_of(step, scope)
+
+
+## The lane [param step] runs in ([constant LANES]).
+static func _lane(step: String) -> String:
+	return String(LANES.get(String(Registry.field(ActorSteps.REGISTRY, step, "runs", "local")), "quick"))
 
 
 # --- what the card reads --------------------------------------------------------------------------
 
-## "running", "queued", "failed", or the actor's own: "made", "stale", "missing".
-func state_of(step: String, scope: String) -> String:
-	if _runs.has(_key(step, scope)):
+## "running", "failed", or the actor's own: "made", "stale", "missing".
+func _scope_state(step: String, scope: String) -> String:
+	var key := _key(step, scope)
+	if _hosts.has(key):
 		return "running"
-	if _errors.has(_key(step, scope)):
+	if _errors.has(key):
 		return "failed"
 	return actor.state_of(step, scope)
-
-
-func error_of(step: String, scope: String) -> String:
-	return String(_errors.get(_key(step, scope), ""))
-
-
-## Why each failed run failed, by "step|scope" (read only).
-func errors() -> Dictionary:
-	return _errors
 
 
 ## Every step over its scopes as [param folder] holds it, read from its files alone - no run, no error: `{step:
@@ -243,20 +234,21 @@ func row_of(step: String, held := {}) -> Dictionary:
 	var states := {}
 	var moot := 0
 	for sc in scopes:
+		var key := _key(step, String(sc))
 		var is_moot: bool = (at["moot"] as Dictionary).has(String(sc)) if not at.is_empty() else actor.moot(step, String(sc))
-		if is_moot and not _runs.has(_key(step, String(sc))):
+		if is_moot and not _hosts.has(key):
 			moot += 1
 			continue
-		var st := state_of(step, String(sc)) if at.is_empty() else _laid_over(step, String(sc), at)
+		var st := _scope_state(step, String(sc)) if at.is_empty() else _laid_over(step, String(sc), at)
 		states[st] = true
 		if st == "made" or st == "stale":
 			out["made"] = int(out["made"]) + 1
 		if st == "running":
-			var run: Dictionary = _runs[_key(step, String(sc))]
+			var run: Dictionary = _hosts[key]
 			out["progress"] = _progress_of(run)
 			out["said"] = String(run.get("said", ""))
 		if st == "failed" and String(out["error"]).is_empty():
-			out["error"] = error_of(step, String(sc))
+			out["error"] = error_of(key)
 		# nothing to do for any of them: a folder's videos are not fetched, and need no captions link
 	if moot == scopes.size():
 		out["state"] = "moot"
@@ -277,9 +269,10 @@ func row_of(step: String, held := {}) -> Dictionary:
 
 ## A scope's state from [param at] (a step's [method states_of]), the runs laid over it.
 func _laid_over(step: String, scope: String, at: Dictionary) -> String:
-	if _runs.has(_key(step, scope)):
+	var key := _key(step, scope)
+	if _hosts.has(key):
 		return "running"
-	if _errors.has(_key(step, scope)):
+	if _errors.has(key):
 		return "failed"
 	return String((at["states"] as Dictionary).get(scope, "missing"))
 
@@ -293,7 +286,7 @@ func _progress_of(run: Dictionary) -> float:
 ## A running step's file changed on the disk ([FileWatch]; [param key] the run's): its progress file read, once, into its `share`;
 ## its log grown, the moment kept (`log_at`, [method _stalled]).
 func _run_file_changed(path: String, key: String) -> void:
-	var run: Dictionary = _runs.get(key, {})
+	var run: Dictionary = _hosts.get(key, {})
 	if run.is_empty():
 		return
 	if path == ProjectSettings.globalize_path(String(run.get("progress", ""))):
@@ -304,93 +297,124 @@ func _run_file_changed(path: String, key: String) -> void:
 		run["log_at"] = Time.get_ticks_msec()
 
 
-# --- the loop --------------------------------------------------------------------------------------
+# --- the loop's answers ([ShowProducer]) -------------------------------------------------------------
 
-## Land what ended; start what can start. Idle, it does nothing; while runs go, it asks each whether it has ended (its process,
-## its agent's job: nothing read off the disk), and looks for what can start only once something moved - a run landed, the
-## folder changed ([method ActorFolder.version]), [method start] - or while something it needs is being installed.
+## Land what ended; start what can start ([method ShowProducer.tick]). Idle, it does nothing; a link's listing that ended lands
+## first. A look that made a step at once looks again before the run ends: what it made may be new steps (the sets made, the
+## chosen set's steps).
 func tick() -> void:
-	if not running and _runs.is_empty() and _listings.is_empty():
+	if not running and _hosts.is_empty() and _listings.is_empty():
 		return
-	var moved := false
-	for k in _runs.keys():
-		var run: Dictionary = _runs[k]
-		if _poll(run):
-			_runs.erase(k)
-			actor.forget()
-			moved = true
 	for si in _listings.keys():
 		if _poll_listing(int(si)):
 			actor.forget()
-			moved = true
-	var was := waiting
-	if running and (moved or not waiting.is_empty() or ActorFolder.version() != _looked):
-		_looked = ActorFolder.version()
-		waiting = ""
-		var lanes := {}
-		for k in _runs:
-			lanes[String((_runs[k] as Dictionary)["lane"])] = true
-		var chain := ActorSteps.voice_chain() if actor.sound_only() else []
-		for step in ActorSteps.ORDER:
-			if not (only.is_empty() or only.has(step)):
-				continue
-			if not ActorSteps.serves(step, renderer) or not (chain.is_empty() or chain.has(step)) \
-					or not ActorSteps.of_kind(step, actor.kind()):
-				continue
-			if ActorSteps.trains(step) and not make_with.is_valid() and not cannot_train().is_empty():
-				continue
-			var lane := String(LANES.get(String(Registry.field(ActorSteps.REGISTRY, step, "runs", "local")), "quick"))
-			for sc in actor.scopes_of(step):
-				var scope := String(sc)
-				if lanes.has(lane):
-					break
-				if _runs.has(_key(step, scope)) or _errors.has(_key(step, scope)) or actor.moot(step, scope):
-					continue
-				var st := actor.state_of(step, scope)
-				if st == "made" or (st == "stale" and not refresh):
-					continue
-				if not _needs_ready(step, scope):
-					continue
-				var lacks := "" if make_with.is_valid() else _lacks(step)
-				if not lacks.is_empty():
-					waiting = lacks
-					continue
-				var run := _start(step, scope, lane)
-				if run.is_empty():
-					continue
-				_runs[_key(step, scope)] = run
-				lanes[lane] = true
-				moved = true
-		if _runs.is_empty() and waiting.is_empty() and _listings.is_empty():
-			running = false
-			moved = true
-		# what it started is no change of the folder's: the next look waits for one
-		_looked = ActorFolder.version()
-	if moved or waiting != was:
-		changed.emit()
+			changed.emit()
+	for i in ActorSteps.ORDER.size():
+		var asked := running
+		_at_once = false
+		super.tick()
+		if not (asked and _at_once):
+			break
+		running = true
+		_live[made.dir] = self
+	# what it started is no change of the folder's: the next look waits for one
+	_looked = ActorFolder.version()
 
 
-## Is everything [param step] over [param scope] reads there - made, or stale and not about to be
-## made again in this run?
-func _needs_ready(step: String, scope: String) -> bool:
-	for need in ActorSteps.needs(step):
-		for sc in actor._need_scopes(String(need), scope):
-			var key := _key(String(need), String(sc))
-			if _runs.has(key):
-				return false
-				# captions that could not be fetched are no captions, and a video whose moments could not be read is left
-				# out of their head: the words and the other videos go on without them
-			if (String(need) == "captions" or String(need) == "head_frames") and _errors.has(key):
-				continue
-			if actor.moot(String(need), String(sc)):
-				if String(need) == "fetch" and actor.video_path(String(sc).substr(2)).is_empty():
-					return false
-				continue
-			var st := actor.state_of(String(need), String(sc))
-			if st == "missing":
-				return false
-			if st == "stale" and refresh and (only.is_empty() or only.has(need)) and not _errors.has(key):
-				return false
+## A look for what can start, when nothing landed: only once the folders changed ([method ActorFolder.version]) - a run landed,
+## a setting saved, [method start] - or while something a step needs is being installed.
+func _looks() -> bool:
+	if _waiting.is_empty() and ActorFolder.version() == _looked:
+		return false
+	_waiting.clear()
+	return true
+
+
+## Every step is a run of its phases ([method _start_step]).
+func _maker(step: String) -> Dictionary:
+	return {"method": "_start_step", "args": [step], "finish": false}
+
+
+## A step of a row the run was asked for, by name.
+func _requested(step: String) -> bool:
+	return only.is_empty() or only.has(step.get_slice(":", 0))
+
+
+## Made again in this run where it is stale and asked for (an actor's step is never kept back).
+func owed(step: String) -> bool:
+	return again.has(step) or (_requested(step) and made.stale(step))
+
+
+## What this run passes by: a step the note's renderer is not played from, one not of this kind of person (a voice alone's are
+## its voice's chain), one trained where this machine cannot train, and one with nothing to do ([method ActorFolder.moot]).
+func passes_by(step: String) -> bool:
+	var at := ActorFolder.split(step)
+	var row := String(at[0])
+	if not ActorSteps.serves(row, renderer) or not ActorSteps.of_kind(row, actor.kind()):
+		return true
+	if actor.sound_only() and not ActorSteps.voice_chain().has(row):
+		return true
+	if ActorSteps.trains(row) and not make_with.is_valid() and not cannot_train().is_empty():
+		return true
+	return actor.moot(row, String(at[1]))
+
+
+## What [param step] waits on: each step it reads that is being made, missing, or stale and about to be made again in this run -
+## one step deep, as each step's stamp says what it read.
+func waiting_on(step: String) -> Array:
+	var out: Array = []
+	for n in made.needs(step):
+		var need := String(n)
+		if _hosts.has(need):
+			out.append(need)
+			continue
+		var at := ActorFolder.split(need)
+		var row := String(at[0])
+		var sc := String(at[1])
+		# captions that could not be fetched are no captions, and a video whose moments could not be read is left out of their
+		# head: the words and the other videos go on without them
+		if (row == "captions" or row == "head_frames") and _errors.has(need):
+			continue
+		if actor.moot(row, sc):
+			if row == "fetch" and actor.video_path(sc.substr(2)).is_empty():
+				out.append(need)
+			continue
+		var st := actor.state_of(row, sc)
+		if st == "missing" or (st == "stale" and _requested(need) and not _errors.has(need)):
+			out.append(need)
+	return out
+
+
+## One step of a kind at a time: [param step]'s lane is free.
+func _may_start(step: String) -> bool:
+	var lane := _lane(step.get_slice(":", 0))
+	for k in _hosts:
+		if String((_hosts[k] as Dictionary).get("lane", "")) == lane:
+			return false
+	return true
+
+
+## [param step]'s run ended - landed, or failed ([method _after]).
+func _host_ended(_step: String, h: Dictionary) -> bool:
+	return _poll(h)
+
+
+func _land_host(step: String, _h: Dictionary) -> void:
+	actor.forget()
+	if not _errors.has(step):
+		_landed(step)
+
+
+func _end_host(_step: String, h: Dictionary) -> void:
+	_end_run(h)
+
+
+## [param step] landed: recorded as made where its landing stamped it. Whether it was.
+func _landed(step: String) -> bool:
+	var at := ActorFolder.split(step)
+	if actor.state_of(String(at[0]), String(at[1])) != "made":
+		return false
+	_made(step, "code")
 	return true
 
 
@@ -421,25 +445,36 @@ func _logs() -> String:
 	return d
 
 
-## Start [param step] over [param scope]: its run, or {} when it ended at once (landed or failed).
-func _start(step: String, scope: String, lane: String) -> Dictionary:
-	var run := {"step": step, "scope": scope, "lane": lane, "phase": 0, "pid": -1, "job": "",
-		"t0": int(Time.get_unix_time_from_system()), "tries": 0, "said": "", "state": {}}
+## Start [param step] (as the loop names it) as a run of its phases in its lane - or made by the test's [member make_with] and
+## stamped - unless what it runs on is being installed: that is [member waiting].
+func _start_step(step: String) -> void:
+	var at := ActorFolder.split(step)
+	var row := String(at[0])
+	var scope := String(at[1])
 	var err := ""
 	if make_with.is_valid():
-		err = String(make_with.call(step, scope))
+		err = String(make_with.call(row, scope))
 		if err.is_empty():
-			actor.put_stamp(step, scope, "made by a gate")
-			return {}
+			actor.put_stamp(row, scope, "made by a gate")
+			_at_once = _landed(step) or _at_once
+			return
 	else:
+		_waiting.erase(step)
+		var lacks := _lacks(row)
+		if not lacks.is_empty():
+			_waiting[step] = lacks
+			return
+		var run := {"step": row, "scope": scope, "lane": _lane(row), "phase": 0, "pid": -1, "job": "",
+			"t0": int(Time.get_unix_time_from_system()), "tries": 0, "said": "", "state": {}}
 		err = _phase(run)
-	if err == "done":
-		return {}
-	if not err.is_empty():
-		_errors[_key(step, scope)] = err
-		push_warning("ghost: actor %s %s - %s" % [step, scope, err])
-		return {}
-	return run
+		if err.is_empty():
+			_hosts[step] = run
+			return
+		if err == "done":
+			_at_once = _landed(step) or _at_once
+			return
+	_errors[step] = err
+	push_warning("ghost: actor %s %s - %s" % [row, scope, err])
 
 
 ## Start what [param run] does next: "" when it is under way, "done" when the step is made, else why
@@ -669,7 +704,7 @@ func _phase(run: Dictionary) -> String:
 			var dir := out.path_join("avatar")
 			var still := actor.still_of(sid)
 			var spec := out.path_join("avatar.spec.json")
-			var vids: Variant = ActorFolder.read_json(actor.dir.path_join("head").path_join("videos.json"))
+			var vids: Variant = ActorFolder.json_at(actor.dir.path_join("head").path_join("videos.json"))
 			var main := set_video(actor, sid)
 			var at := (vids as Array).find(String(main.get("vid", ""))) if vids is Array else -1
 			var e := ActorFolder.write_file(spec, JSON.stringify({"frames": dir, "rig": dir.path_join("rig.npz"),
@@ -866,7 +901,7 @@ static func _tail(log: String) -> String:
 func _rest(run: Dictionary, sid: String, out: String) -> String:
 	var count := actor.stills_of(sid).size()
 	if bool(run["state"].get("landed", false)):
-		var d: Variant = ActorFolder.read_json(out.path_join("rest.json"))
+		var d: Variant = ActorFolder.json_at(out.path_join("rest.json"))
 		var n := ((d as Dictionary).get("rest", []) as Array).size() if d is Dictionary else 0
 		actor.put_stamp("rest", run["scope"], "%d of %d at rest" % [n, count] if n > 0 else "none of %d at rest" % count)
 		return "done"
@@ -977,8 +1012,8 @@ func _land_process(run: Dictionary) -> String:
 			return "done"
 		"kokoro_utterances":
 			# the first two phases' files, each judged as a step's main file is, then the next phase
-			var made: String = ["utterances.json", "agreed.json", "sentences.json"][int(run["phase"])]
-			if not _made_by(actor.dir.path_join("kokoro").path_join(made), run):
+			var wrote: String = ["utterances.json", "agreed.json", "sentences.json"][int(run["phase"])]
+			if not _made_by(actor.dir.path_join("kokoro").path_join(wrote), run):
 				return _tail(String(run["log"]))
 			if int(run["phase"]) < 2:
 				run["phase"] = int(run["phase"]) + 1
@@ -1080,7 +1115,7 @@ func _land_fetch(run: Dictionary, vid: String, captions_only: bool) -> String:
 		v["path"] = String(got["video"])
 	if not String(got["captions"]).is_empty():
 		v["captions"] = String(got["captions"])
-	var info: Variant = ActorFolder.read_json(String(got["info"]))
+	var info: Variant = ActorFolder.json_at(String(got["info"]))
 	if info is Dictionary and not captions_only:
 		v["title"] = String((info as Dictionary).get("title", v.get("title", "")))
 	actor.save()
@@ -1143,7 +1178,7 @@ func _make_words(vid: String) -> String:
 		words = ActorSources.words_of_json3(FileAccess.get_file_as_string(cap))
 	else:
 		from = "heard"
-		var t: Variant = ActorFolder.read_json(actor.video_dir(vid).path_join("transcript.json"))
+		var t: Variant = ActorFolder.json_at(actor.video_dir(vid).path_join("transcript.json"))
 		for w in ((t as Dictionary).get("words", []) if t is Dictionary else []):
 			words.append({"text": String(w["text"]), "t0": float(w["t0"]), "t1": float(w["t1"])})
 	var e := ActorFolder.write_file(actor.video_dir(vid).path_join("words.json"), JSON.stringify({"vid": vid, "words": words}))
@@ -1161,7 +1196,7 @@ func _audit_parts() -> String:
 
 ## The next set to audit, or the audit made from every set's answer.
 func _audit_next(run: Dictionary) -> String:
-	var st: Variant = ActorFolder.read_json(actor.dir.path_join("sets.json"))
+	var st: Variant = ActorFolder.json_at(actor.dir.path_join("sets.json"))
 	var all: Array = (st as Dictionary).get("sets", []) if st is Dictionary else []
 	DirAccess.make_dir_recursive_absolute(_audit_parts())
 	var todo: Array = []
@@ -1239,7 +1274,7 @@ func _land_audit(all: Array) -> String:
 	var sets: Array = []
 	for s in all:
 		var d: Dictionary = (s as Dictionary).duplicate(true)
-		var part: Variant = ActorFolder.read_json(_audit_parts().path_join(String(d["id"]) + ".json"))
+		var part: Variant = ActorFolder.json_at(_audit_parts().path_join(String(d["id"]) + ".json"))
 		if not (part is Dictionary):
 			d["look"] = ""
 			d["audited"] = false
@@ -1338,7 +1373,7 @@ func videos_spec() -> Dictionary:
 		var path := actor.video_path(vid)
 		if path.is_empty():
 			continue
-		var pr: Variant = ActorFolder.read_json(actor.video_dir(vid).path_join("probe.json"))
+		var pr: Variant = ActorFolder.json_at(actor.video_dir(vid).path_join("probe.json"))
 		var w := int((pr as Dictionary).get("width", 1920)) if pr is Dictionary else 1920
 		var h := int((pr as Dictionary).get("height", 1080)) if pr is Dictionary else 1080
 		out[vid] = {"path": path, "survey": actor.video_dir(vid).path_join("survey.bin"), "size": [w, h]}
@@ -1416,7 +1451,7 @@ static func phones_of(a: ActorFolder, shots: Array) -> Array:
 		(spans.get_or_add(String(d["vid"]), []) as Array).append([float(d["start"]), float(d["end"])])
 	var out: Array = []
 	for vid in spans:
-		var w: Variant = ActorFolder.read_json(a.video_dir(String(vid)).path_join("words.json"))
+		var w: Variant = ActorFolder.json_at(a.video_dir(String(vid)).path_join("words.json"))
 		if not (w is Dictionary):
 			continue
 		for word in (w as Dictionary).get("words", []):

@@ -301,7 +301,7 @@ func load_set(dir: String, sid: String, still: int, seed_in: int, renderer := "2
 	if dir.is_empty() or sid.is_empty():
 		return "This Likeness has no actor to play yet: build one on the Actor card."
 	var sd := dir.path_join("sets").path_join(sid)
-	var st: Variant = ActorFolder.read_json(sd.path_join("stills.json"))
+	var st: Variant = ActorFolder.json_at(sd.path_join("stills.json"))
 	var stills: Array = (st as Dictionary).get("stills", []) if st is Dictionary else []
 	var splats := renderer == "gaussian"
 	var avatar := sd.path_join("avatar").path_join("fit")
@@ -309,7 +309,7 @@ func load_set(dir: String, sid: String, still: int, seed_in: int, renderer := "2
 		return "The actor's set in use is not built yet: Generate on the Pipeline card builds it."
 	var k := clampi(still, 0, stills.size() - 1)
 	# a body fitted to one still is played on that still, until the one picked is fitted too (Generate)
-	var fitted: Variant = ActorFolder.read_json(avatar + ".json") if splats else null
+	var fitted: Variant = ActorFolder.json_at(avatar + ".json") if splats else null
 	if fitted is Dictionary and (fitted as Dictionary).has("still"):
 		k = clampi(int((fitted as Dictionary)["still"]), 0, stills.size() - 1)
 	var made := "%s|%d|%d|%d|%d|%s|%d" % [sd, k, FileAccess.get_modified_time(sd.path_join("rig.json")),
@@ -380,7 +380,7 @@ func _load_splat(sd: String, dir: String, k: int) -> String:
 		_room.tex = plate
 		_room.queue_redraw()
 	_layer.visible = false
-	var poses: Variant = ActorFolder.read_json(sd.path_join("avatar").path_join("poses.json"))
+	var poses: Variant = ActorFolder.json_at(sd.path_join("avatar").path_join("poses.json"))
 	var stills: Array = (poses as Dictionary).get("stills", []) if poses is Dictionary else []
 	if k >= stills.size() or not (stills[k] is Dictionary):
 		return "The actor's head was not found in this still: pick another on the Actor card."
@@ -408,9 +408,9 @@ func _load_splat(sd: String, dir: String, k: int) -> String:
 			Vector3(ax[2][0], ax[2][1], ax[2][2])))
 		_bone_unit.append(float((bd as Dictionary)["unit"]))
 		_bone_shown.append(1 if float((bd as Dictionary)["seen"]) >= SEEN else 0)
-	var a: Variant = ActorFolder.read_json(dir.path_join("actor.json"))
+	var a: Variant = ActorFolder.json_at(dir.path_join("actor.json"))
 	_push = float(ActorSteps.settings_of((a as Dictionary).get("settings", {}) if a is Dictionary else {})["articulation"])
-	var v: Variant = ActorFolder.read_json(dir.path_join("visemes.json"))
+	var v: Variant = ActorFolder.json_at(dir.path_join("visemes.json"))
 	var mouths: Variant = (poses as Dictionary).get("mouths")
 	if not (v is Dictionary) or not (mouths is Dictionary) or not ((mouths as Dictionary).get("sounds") is Dictionary):
 		return "The actor's set is from before their own mouths: Generate on the Pipeline card makes it again."

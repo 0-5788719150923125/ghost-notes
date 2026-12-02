@@ -13,7 +13,10 @@ class_name ShowProducer
 ## ([method _maker]: a method of the show, called by name), who makes it ([method _by]), whether it is made here with no agent
 ## ([method _local]) and the tools script a draft of it resumes with ([method _resumable]) - and how a job's end lands
 ## ([method _land], [method _land_host]). A local step is made on its own wherever what it follows was asked for; nothing else
-## runs until a person asks ([method begin]), because every agent step spends the author's quota.
+## runs until a person asks ([method begin]), because every agent step spends the author's quota. A show whose host is more than
+## one process says when it has ended ([method _host_ended], [method _end_host]), one that makes a kind of step one at a time
+## holds the next back ([method _may_start]), and one that knows when nothing it reads has changed spares the look ([method
+## _looks]).
 ##
 ## One producer per episode while it has work: [member _live] holds it by the episode's folder, for the card that takes it up.
 ## A step whose agent works with tools ([AgentTools]) and stops part way resumes from its checkpoint ([method resume],
@@ -95,6 +98,32 @@ func _land(_step: String, _res: Dictionary) -> bool:
 ## A local process making [param step] ended ([param h], its entry in `_hosts`): landed, made or failed.
 func _land_host(_step: String, _h: Dictionary) -> void:
 	pass
+
+
+## Whether [param step]'s host [param h] has ended: its process is gone. A show whose host is more than one process (phases, an
+## agent's job between them) asks its own.
+func _host_ended(_step: String, h: Dictionary) -> bool:
+	return not Subprocess.alive(int(h["pid"]))
+
+
+## [param step]'s host [param h] stopped, as the run stops.
+func _end_host(_step: String, h: Dictionary) -> void:
+	Subprocess.stop(int(h["pid"]))
+
+
+## Whether [param step], ready, may start now: a show that makes one step of a kind at a time says no while one is under way.
+func _may_start(_step: String) -> bool:
+	return true
+
+
+## Whether this run was asked for [param step]: every step, or one of [member only].
+func _requested(step: String) -> bool:
+	return only.is_empty() or only.has(step)
+
+
+## Whether a tick looks for what can start when nothing landed: every tick, unless the show knows nothing it reads has changed.
+func _looks() -> bool:
+	return true
 
 
 ## Goes on making [param step], whose job landed and whose making is owed more ([member _owed_more]).
@@ -222,7 +251,7 @@ func stop() -> void:
 		AgentJobs.forget(String(_jobs[step]))
 	_jobs.clear()
 	for step in _hosts:
-		Subprocess.stop(int((_hosts[step] as Dictionary)["pid"]))
+		_end_host(String(step), _hosts[step])
 	_hosts.clear()
 	_waiting.clear()
 	_owed_more.clear()
@@ -276,13 +305,13 @@ func tick() -> void:
 			_made(String(step), _by(String(step)))
 		moved = true
 	for step in _hosts.keys():
-		if Subprocess.alive(int((_hosts[step] as Dictionary)["pid"])):
-			continue
 		var h: Dictionary = _hosts[step]
+		if not _host_ended(String(step), h):
+			continue
 		_hosts.erase(step)
 		_land_host(String(step), h)
 		moved = true
-	if running:
+	if running and (moved or _looks()):
 		# ...a step whose making goes on, and waited on something, tried again
 		for s in _owed_more.keys():
 			if not _hosts.has(s):
@@ -290,8 +319,8 @@ func tick() -> void:
 				moved = moved or _hosts.has(s)
 		for step in made.steps():
 			var s := String(step)
-			if (made.has(s) and not owed(s)) or _jobs.has(s) or _hosts.has(s) or _errors.has(s) or passes_by(s) \
-				or _owed_more.has(s):
+			if _jobs.has(s) or _hosts.has(s) or _errors.has(s) or _owed_more.has(s) or passes_by(s) \
+				or (made.has(s) and not owed(s)):
 				continue
 			# Generate must not silently erase an interrupted draft. Resume continues it; an explicit
 			# row redo (again) starts over after the row has said what it will replace.
@@ -299,7 +328,7 @@ func tick() -> void:
 				continue
 			# ...once what it is made from is made, and not about to be made again: made now from what goes a version back, it
 			# would only go stale
-			if not waiting_on(s).is_empty() or not (only.is_empty() or only.has(s) or _local(s)):
+			if not (_requested(s) or _local(s)) or not waiting_on(s).is_empty() or not _may_start(s):
 				continue
 			_make(s)
 			moved = true

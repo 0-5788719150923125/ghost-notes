@@ -166,7 +166,7 @@ func setup(motion_path: String, library: LikenessFace, seed_in: int) -> String:
 	runs = []
 	lengths = PackedInt32Array()
 	_total_rows = 0
-	var m: Variant = ActorFolder.read_json(motion_path)
+	var m: Variant = ActorFolder.json_at(motion_path)
 	if not (m is Dictionary):
 		return "their motion is not made"
 	var d: Dictionary = m
@@ -657,7 +657,7 @@ func eyes(t: float) -> Array:
 func _learn(path: String, library: LikenessFace) -> void:
 	_members = []
 	_choices = {}
-	var d: Variant = ActorFolder.read_json(path)
+	var d: Variant = ActorFolder.json_at(path)
 	if not (d is Dictionary) or library == null or library.mouth_blends.is_empty():
 		return
 	var m: Dictionary = d

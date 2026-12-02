@@ -7,7 +7,7 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone. [next/structure.md](../next/structure.md) is why the stack is in this order and what is being done about the rest.
 
-Between scripts today: 1062 references inside a folder, 2086 down the stack, 0 up it.
+Between scripts today: 1062 references inside a folder, 2090 down the stack, 0 up it.
 
 ## The stack, top first
 
@@ -30,7 +30,7 @@ Between scripts today: 1062 references inside a folder, 2086 down the stack, 0 u
 | `format/` | Formats | 21 | `voice`, `ui`, `note`, `agent`, `scene`, `motion`, `render`, `platform`, `core` |
 | `voice/` | Synthesis (voice) | 23 | `ui`, `audio`, `platform`, `core` |
 | `ui/` | The panel kit | 42 | `note`, `agent`, `render`, `platform`, `core` |
-| `note/` | Notes | 15 | `agent`, `platform`, `core` |
+| `note/` | Notes | 16 | `agent`, `platform`, `core` |
 | `agent/` | Agents | 11 | `platform`, `core` |
 | `legacy/scenes/` | Scenes (legacy) | 59 | `stage`, `scene`, `geometry`, `motion`, `render`, `audio` |
 | `stage/` | Storyboards & stage | 9 | `scene`, `geometry`, `render`, `audio`, `platform`, `core` |
@@ -106,7 +106,7 @@ Every piece of writing and painting ghost asks an AI for: who writes (TextGen) a
 
 The note as a file: where notes live, a document kept in step with its file, the registry of what a note can carry (`Components`), the registry of the marks a script may carry (`ScriptMarks`), and where a note's cards meet without naming each other: what each hands the note's one list of what is made for it (`PipelineSection`, `PipelineRow`), the episode one card makes (`EpisodeFeed`) and the steps the others make from it (`EpisodeStep`, `EpisodeSteps`).
 
-[`components`](../src/note/components.gd), [`direction`](../src/note/direction.gd), [`doc_source`](../src/note/doc_source.gd), [`episode`](../src/note/episode.gd), [`episode_feed`](../src/note/episode_feed.gd), [`episode_step`](../src/note/episode_step.gd), [`episode_steps`](../src/note/episode_steps.gd), [`kept_steps`](../src/note/kept_steps.gd), [`note_history`](../src/note/note_history.gd), [`note_store`](../src/note/note_store.gd), [`pipeline_row`](../src/note/pipeline_row.gd), [`pipeline_section`](../src/note/pipeline_section.gd), [`save_mark`](../src/note/save_mark.gd), [`script_marks`](../src/note/script_marks.gd), [`show_producer`](../src/note/show_producer.gd)
+[`components`](../src/note/components.gd), [`direction`](../src/note/direction.gd), [`doc_source`](../src/note/doc_source.gd), [`episode`](../src/note/episode.gd), [`episode_feed`](../src/note/episode_feed.gd), [`episode_step`](../src/note/episode_step.gd), [`episode_steps`](../src/note/episode_steps.gd), [`kept_steps`](../src/note/kept_steps.gd), [`note_history`](../src/note/note_history.gd), [`note_store`](../src/note/note_store.gd), [`pipeline_row`](../src/note/pipeline_row.gd), [`pipeline_section`](../src/note/pipeline_section.gd), [`save_mark`](../src/note/save_mark.gd), [`script_marks`](../src/note/script_marks.gd), [`show_producer`](../src/note/show_producer.gd), [`step_rows`](../src/note/step_rows.gd)
 
 ### `ui/` - The panel kit
 
