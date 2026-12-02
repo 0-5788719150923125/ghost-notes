@@ -86,15 +86,14 @@ func _run() -> void:
 	var first := b._progress_of(run)
 	_write(String(run["progress"]), "0.5")
 	var unlooked := b._progress_of(run)
-	await create_timer(1.1).timeout
-	_write(String(run["progress"]), "0.75")
+	await _write_seen(String(run["progress"]), "0.75")
 	FileWatch.look()
 	_ok(is_equal_approx(first, 0.25) and is_equal_approx(unlooked, 0.25) and is_equal_approx(b._progress_of(run), 0.75),
 		"progress is the file as the watch saw it: %.2f, still %.2f once written again, %.2f once looked at" % [first, unlooked,
 		b._progress_of(run)])
 	run["log_at"] = Time.get_ticks_msec() - (ActorBuilder.STALL_S + 1) * 1000
 	var stood := b._stalled(run)
-	_write(String(run["log"]), "surveying\nstill surveying\n")
+	await _write_seen(String(run["log"]), "surveying\nstill surveying\n")
 	FileWatch.look()
 	_ok(stood and not b._stalled(run), "a log that stood still is stalled; grown, told by the watch, it is not (the control)")
 	var watched := FileWatch.count()
@@ -122,6 +121,17 @@ func _run() -> void:
 	Actors.root = Actors.ROOT
 	print("actor_watch_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
+
+
+## [param text] written to [param path] so the watch can tell: a file's stamp is its time to the second, so it is written again,
+## a moment apart, until its stamp is not the one the watch holds (a measured wait, never a guess at the clock).
+func _write_seen(path: String, text: String) -> void:
+	var held := FileWatch.stamp(path)
+	for i in 30:
+		_write(path, text)
+		if FileWatch.stamp(path) != held:
+			return
+		await create_timer(0.1).timeout
 
 
 static func _write(path: String, text: String) -> void:
