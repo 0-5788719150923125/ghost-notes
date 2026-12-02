@@ -1,21 +1,12 @@
 # Formats as data
 
-**Status.** Under way; at a glance in next/formats_matrix.md. Every format is a definition in `data/formats/` on the plain `Format` (docs.py `check_no_format_scripts`),
-assembled from parts by key (docs/formats.md, docs/parts.md): what one shows differently is a part answering another's question
-(`Format.answerer`), one part reaching another by its key (`Format.part_by`), the document told to every part once per change
-(`took_document`), the note's own settings of its parts on the Format card (`PartRows`). Every script reader reads on `ScriptWalk`
-(`blocks` on its grammar's options, `each_block` handing each mark and block to its handler with the reader's own state); what
-stays in a reader is its own walk's state and what it makes (the letter's pen plan, the tablet's pages, the lesson's layout).
-What remains, by size: the act engines onto `Work` (its acts reader is `Work`'s - `_take_acts`, `_resolve`, a drink -
-each table-only step a member's hook: `work_track_taken`, `work_resolve`, `work_resolved`, `work_keeps_still`, `work_more_tracks`,
-`work_acts_read`; `TableWork` keeps the table's hand, pen and placing; Studio's verbs move by laws as data, `VerbLaws`, made into
-motion by `Work` (`Work.motion`) and laid on a surface by its layer, a member of the work, and what the hands hold is posed by
-`Work` through its member `HandsWork`); the format cards into `PartRows` (the desk formats'
-desk is: `DeskLookPart`'s rows - its number with a Roll, its cards' words, and the things and makes the Props card ticks, kept on
-the generic rows and not drawn - a note's old `format:` keys taken into its `parts` once, by the row's `was`; `DeskRows` is what
-the Props card asks of them. Left: `WorldRows` 779, `LetterRows` 413, `DispatchRows` 390, `PopupRows` 179 - a format's pipeline
-rows, its seed, its makes); the big parts cut into primitives (`TablePart` 2,905, `DeskPart` 1,972; the book's are done: pages,
-the bound book, the page drawn and its framing, each a part of every book's definition); then step 6's other rules and step 7.
+**Status.** Formats as data is done; the phase now is things as data (step 7), at a glance in next/formats_matrix.md. Every
+format is a definition in `data/formats/` on the plain `Format` (docs.py `check_no_format_scripts`), assembled from parts by key
+(docs/formats.md, docs/parts.md): what one shows differently is a part answering another's question (`Format.QUESTIONS`,
+`Format.answerer`), one part reaching another by its key (`Format.part_by`), the document told to every part once per change
+(`took_document`), the note's own settings of its parts on the Format card (`PartRows`). Every script reader reads on
+`ScriptWalk`; acts are `Work`'s, a format adding members; the steps below say how each family got there and what each has
+next.
 
 ## Next
 
@@ -68,17 +59,26 @@ the bound book, the page drawn and its framing, each a part of every book's defi
    the pad, page turns and spreads its parts (its set generator's numbers are its definition's already: `DeskLook.FIELDS`). The
    desk follows its words on the spine (captions off, never holding a plan back; told `hold_past` and `forget_past` as the words
    grow). When a pen does each thing on a page, against the words, is its `pen` part's plan (`PenPart`, `world/`): any format
-   naming `pen` gets it, its page's part handing it the actions as it lays them out (`plan_actions`) and answering what it asks
-   through the format (`page_now`, `page_point`, `target_box`, `page_during`, `page_rest_near`, `page_park`, `page_head`,
-   `page_length`, `page_opening`, `page_in_hand_by`: the desk's page geometry and camera stay the desk's). It keeps to the desk
+   naming `pen` gets it, its `page` part (`PagePart`, `world/`) handing it the actions as they are laid out (`plan_actions`) and
+   answering what it asks through the format (`page_now`, `page_point`, `target_box`, `page_during`, `page_rest_near`,
+   `page_park`, `page_head`, `page_length`, `page_opening`, `page_in_hand_by`). The page is the pad on the set, its ink laid as
+   the plan says, the pen picked up and set down and the pages turned; a letter or an episode changes it by answering its
+   `writing_*` questions, and it asks the show `opening_held_at` and `camera_lead`. The desk (`DeskPart`) keeps its own: the
+   lesson laid out on the page when the page asks (`writing_lay_out`), its lamp and light, and its camera on the written line. It keeps to the desk
    seen first, a drawing done with its words, and its `pace` - which of `PenPart.PACES` paces the plan: `DeskPace`,
    `LetterPace`, `EpisodePace` (by path, in `desk/`), each answering `due`, `paced_end`, `share`, `parks`, `early`,
    `replanned_end`, `written`, `ink_time_now`, `travel`, `ahead`, `blank`, `quickest`. The numbers the plan shares with the
    scripts whose rests are sized by them (which kinds write, a page's turn, the hand's quickest and slowest pace, a word's
    length) and its elastic clock are `PenPlan`'s. The nib's way through the actions is `PenWay` (`world/`, with `Pen`, `Ink` and
    `Handwriting`), the pen part answering its `way_*` questions; the table's pen comes down and settles by its pieces. The desk's
-   camera and the Letter's answers read the plan through the pen part. Next: the table's writes placed in time so its pen walks
-   the whole way, on the pen part's plan.
+   camera and the Letter's answers read the plan through the pen part, and what is written through the page part. The Letter and
+   the episode desk are definitions of these parts: a tap, a point at the lens and a pen changed for another are the pen's
+   gestures (`PenGesturesPart`, `world/`, handed the points at the lens and the inks, asking the format `camera_aim`); a letter's
+   pictures over the frame the generic `pictures` part's, its captions the spine's (`shown_words`); the desk's framings its
+   `wide` and `close` settings; a script's sketches drawn by an agent and laid out by TeX in a generic step (`Sketches`,
+   `SketchStep`, `formats/`). What is left of the Letter is its marks laid out and its camera's arc; of the episode desk, its acts
+   made the desk's actions. Next: the Letter's camera arc a generic page camera; the table's writes placed in time so its pen
+   walks the whole way, on the pen part's plan.
 4. **Table** - its parts are `Work`'s members (physics, paint, sheets and ink, liquids, plumes and air, assembly, the game),
    no subclass of the engine. A part of a format's work is a member of the engine (`WorkMember`, `Work.join`): told after each of the
    work's own hooks (things taken, built, fitted, planned, scheduled, bound again, each frame, let go) in the order it joined, posing
@@ -111,9 +111,13 @@ the bound book, the page drawn and its framing, each a part of every book's defi
    answering `holds(key)` from its work's runs). ITS WORK IS THE GENERIC `work` PART'S (`WorkPart`, `written`: a format's written
    acts beside the parts' own acts placed in time): built by it inside the table's build (`build_written`, `rebind_written`),
    placed by `beats` through it (`place_written`) and ticked by it where the table's frame asks (`tick`, after the cards, the
-   eye and the ride, before the waits, the sounds, the light and the air); the table makes `TableWork` as it first asks for the
-   work. Next: the work's waits and sounds the `work` part's (the physics, the bricks' record and the game holding the show,
-   `WorkSounds`), the table handing it its feed.
+   eye and the ride); the table makes `TableWork` as it first asks for the work. RIGHT AFTER, THE PART HOLDS THE SHOW
+   (`waits`): every member asked whether it is behind (`work_behind`: the physics' bake, the bricks' record, the game's), each
+   told how far it may bake on while the show is paused (`work_reach`, to the show's end, `WorkPart.PAUSED_AHEAD` at most), the
+   feed told how far ahead the least of them is ready (`work_ready_to`), all under the part's `waits_as` (`table physics` in
+   the table's definition); a build away holds it too (`hold_show`), the stage left lets it go (`let_go`). Then the work is
+   heard (`heard`: what a member brings, `work_heard` - the table's `WorkSounds` - on the host the table hands it), before the
+   light and the air. Next: the writing at the table on `PenPart`'s plan.
 5. **The reading formats** (book, notebook, tablet, comic, full, auto, likeness) - definitions of page and follower parts (the 3D ones,
    the book base and the tablet, already see through the world part). The book family is definitions on the plain `Format`, each
    the book's primitives: its pages typeset from the document (`BookPagesPart`, `book_pages`: the layout its row `layout` names -

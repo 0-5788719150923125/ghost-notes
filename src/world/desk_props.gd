@@ -23,6 +23,7 @@ var library := LibraryProps.new()
 
 func _init(rows: DeskRows) -> void:
 	desk = rows
+	library.seen_root = rows.seen_root
 
 
 func groups() -> Array:

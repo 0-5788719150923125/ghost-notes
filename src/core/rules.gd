@@ -24,7 +24,7 @@ class_name Rules
 ## a tag alone on its line takes its line with it. Every rule's reason is a `#` comment above it.
 ##
 ## Nothing is filled in silently: a name the code did not give is left as `{{name}}` and said in [member
-## missing], which the test holds empty (tests/data/rules_unit.gd), as it holds every file to parse.
+## missing], which the test holds empty (tests/core/rules_unit.gd), as it holds every file to parse.
 
 const DIR := "res://rules"
 

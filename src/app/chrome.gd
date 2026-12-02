@@ -44,10 +44,13 @@ var _dex_shelves: Array = []    # what the Dex opened on its own shows: the libr
 ## The Dex and its shelves, by path and loaded when it first opens: each shelf reaches most of what a show is made of,
 ## which named here would compile before the notes list could show.
 const DEX := "res://src/ui/dex_window.gd"
-const DEX_SHELVES := ["res://src/table_show/library_props.gd", "res://src/voice/library_voices.gd",
+const DEX_SHELVES := ["res://src/world/library_props.gd", "res://src/voice/library_voices.gd",
 	"res://src/voice/delivery_shelf.gd",
-	"res://src/desk/desk_things.gd", "res://src/dispatch/dispatch_props.gd", "res://src/table/environment_section.gd",
+	"res://src/world/desk_things.gd", "res://src/dispatch/dispatch_props.gd", "res://src/table/environment_section.gd",
 	"res://src/music/sound_shelf.gd", "res://src/table/sticker_shelf.gd", "res://src/table/ornament_shelf.gd"]
+## Where the shows stand whose sets' things a shelf offers as seen ([member LibraryProps.seen_root]): the table show's
+## episodes, by path.
+const SHOWS := "res://src/table_show/table_episode.gd"
 
 var _env_layer: CanvasLayer
 var _env_button: Button
@@ -225,8 +228,12 @@ func open_dex(on: bool) -> void:
 		dex = (load(DEX) as GDScript).new()
 		add_child(dex)
 	if _dex_shelves.is_empty():
+		var shows := String((load(SHOWS) as GDScript).get("root"))
 		for path in DEX_SHELVES:
-			_dex_shelves.append((load(path) as GDScript).new())
+			var shelf: Object = (load(path) as GDScript).new()
+			if "seen_root" in shelf:
+				shelf.set("seen_root", shows)
+			_dex_shelves.append(shelf)
 	dex.call("open", _dex_shelves)
 
 

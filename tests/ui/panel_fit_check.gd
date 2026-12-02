@@ -66,12 +66,14 @@ func _run() -> void:
 	var format_card: Object = _letter._block_cards.get("format")
 	var letter_card: Object = format_card.call("own") if format_card != null else null
 	if letter_card != null:
-		letter_card.set("_seen", FileAccess.get_file_as_string(_letter.note_path))
-		letter_card.set("_listed", LetterScript.sketches(String(letter_card.get("_seen"))))
+		# (the Letter's sketches are its sketch step's: the script it last listed them from, and the list)
+		var step: Object = letter_card.get("_step")
+		step.set("_seen", FileAccess.get_file_as_string(_letter.note_path))
+		step.set("listed", LetterScript.sketches(String(step.get("_seen"))))
 		# The note's pictures are a card of their own beside it ([PicturesCard]): its list, as the reading hands it the words
 		var pictures: Object = _letter._block_cards.get("illustrations")
 		if pictures != null:
-			pictures.call("set_script_text", String(letter_card.get("_seen")))
+			pictures.call("set_script_text", FileAccess.get_file_as_string(_letter.note_path))
 	_ok(letter_card != null, "a Letter note's panel has the Format card, the Letter's rows on it")
 	# a voice list as the host fills it - its longest name is what a picker sized to its items
 	# would be as wide as

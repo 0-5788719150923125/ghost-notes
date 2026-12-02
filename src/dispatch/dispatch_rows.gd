@@ -81,7 +81,7 @@ static func for_note(ctx: Dictionary) -> DispatchRows:
 ## The script is read again once its words have rested this long (seconds); a long note parses in tens of milliseconds.
 const SETTLE := 1.0
 ## The note's dates, filled as the show fills them ([method _say_about]).
-const Macros := preload("res://src/data/macros.gd")
+const Macros := preload("res://src/core/macros.gd")
 
 
 func _process(delta: float) -> void:

@@ -41,7 +41,7 @@ var _marks_btn: Button = null
 var _kept: NoteKept = null
 
 ## The dates a note's words carry, filled as they are read ([method _reading_body]).
-const Macros := preload("res://src/data/macros.gd")
+const Macros := preload("res://src/core/macros.gd")
 
 const TAKE_DIR := "user://generative"
 ## Where an export's take is written, [constant TAKE_DIR] (a test's seam: a test writes nothing of the author's).

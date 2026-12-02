@@ -4,8 +4,8 @@ class_name LetterScript
 ## LetterScript - a letter as the voice reads it and the desk writes it (next/letter.md).
 ##
 ## The pen writes two words ahead of the voice: every paragraph is put on the page a line at a time, each word written
-## while the voice says the word [constant AHEAD_WORDS] before it (the desk's elastic pen, [LetterPart], on the voice's
-## own times) and never quicker than [constant QUICKEST] the hand's pace. The voice waits at a sentence's start only where
+## while the voice says the word [constant PenPlan.AHEAD_WORDS] before it (the desk's elastic pen, [LetterPart], on the voice's
+## own times) and never quicker than [constant PenPlan.QUICKEST] the hand's pace. The voice waits at a sentence's start only where
 ## the pen cannot be that far ahead: after a thought, a still or the blank page, at a page turned between two paragraphs
 ## (one turned inside a paragraph it reads on through), and where the words are more ink than the quickest pen can put
 ## down while they are said. Under a picture nobody reads along: the pen keeps with the voice, unseen. The rest is marks:
@@ -21,7 +21,7 @@ class_name LetterScript
 ##     <!-- color: red -->, <!-- color: default -->
 ##                                             the pen's ink from here on - a name of [constant NotebookLayout.INKS],
 ##                                             a hex color, or the desk's own: the writer puts the pen in hand down
-##                                             and picks up that ink's ([constant SWAP]; a pen each ink the letter
+##                                             and picks up that ink's ([constant PenPlan.SWAP]; a pen each ink the letter
 ##                                             uses lies by the pad from the start, [method pens_of]). Inside a
 ##                                             written line the line stops there and goes on beside it in the new ink.
 ##     <!-- unspoken: Dear Ink, -->            written and not said: the voice waits while the pen writes it. Inside
@@ -31,7 +31,7 @@ class_name LetterScript
 ##     <!-- sketch: what it shows -->          a drawing the pen makes on the page where the mark is - an agent draws
 ##                                             it from the words as SVG ([LetterRows]), TeX's figure reader lays it
 ##                                             out - the voice waiting for the pen before the next written words (a
-##                                             big one dashed off, [method drawn_alone]); a rule is left empty under
+##                                             big one dashed off, [method PenPlan.drawn_alone]); a rule is left empty under
 ##                                             it ([constant UNDER_SKETCH]). A thought right after it (no point in
 ##                                             it) is thought while it is drawn. Not drawn yet, nothing is.
 ##     <!-- sketch (10s): what it shows -->    the same, drawn in at most that many seconds: the pen paced to take
@@ -79,11 +79,6 @@ const COLOR := "<!--\\s*color\\s*:\\s*([^>]*?)\\s*-->"
 const UNSAID := "<!--\\s*unspoken\\s*:\\s*([^>]*?)\\s*-->"
 const UNSAID_OPEN := "\ue002"
 const UNSAID_CLOSE := "\ue003"
-## A pen each ink: the writer changes ink by putting down the pen in hand at its place by the pad (SWAP_DOWN, seconds) and
-## picking up the other (SWAP_UP), the voice resting through it ([LetterPart]).
-const SWAP_DOWN := 1.0
-const SWAP_UP := 1.6
-const SWAP := SWAP_DOWN + SWAP_UP
 ## A passage the writer thinks and does not write: a paragraph in single asterisks, whole.
 const THOUGHT := "^\\*(?!\\*)([^*]*[^*\\s])\\*$"
 ## The rest before a paragraph's pen comes down, and before a strike, a tap and an unspoken line.
@@ -94,9 +89,6 @@ const STRIKE := 0.55
 ## (seconds) - or the mark's own number, `<!-- strike: 4 -->`, held to [constant DECIDE_MOST].
 const DECIDE := 3.0
 const DECIDE_MOST := 30.0
-## The page lies blank a moment first: the voice rests this long (seconds) before its first word, and nothing is written
-## before it, while the camera comes in over the empty pad ([LetterPart]).
-const BLANK_PAGE := 4.0
 ## A picture clears before the letter goes on: it fades out from just after the passage's last word, and the voice rests
 ## until it is gone, so what the pen does next is seen from its start ([LetterPart]) - unless another picture comes up
 ## over it there. Every fade, in, out and from one picture into the next, is this long (seconds).
@@ -109,28 +101,11 @@ const TAP_HOLD := 1.0
 ## A point lingers: a point in a thought - at a sketch or at whoever watches - is held this long (seconds) after its
 ## sentence is said, the voice resting through it ([LetterPart]: the pen on what it points at, the camera there).
 const POINT_LINGER := 3.0
-## A page turned between two lines: the pen goes off the pad, the sheet goes over, the pen comes back
-## ([DeskPart]'s turn, [constant PenPlan.PARK_CLEAR] and the turn itself).
-const TURN_REST := PenPlan.TURN + 1.3
-## The pen ahead of the voice: each word written while the voice says the one this many words before it - and where the
-## voice must wait for the pen (a new paragraph, a turn, a dense sentence) until a sentence's first that many words are on
-## the page, its last said no more than OVERTAKE before it is written.
-const AHEAD_WORDS := 2
+## Where the voice waits for the pen ahead of it ([constant PenPlan.AHEAD_WORDS] words: a new paragraph, a turn, a dense
+## sentence), a sentence's last word is said no more than this long (seconds) before it is written.
 const OVERTAKE := 0.6
-## A drawing dashed off: a sketch with more ink than its words leave time for at the desk's quickest ([constant
-## PenPlan.MAX_PACE]) is drawn quicker, up to DRAW_QUICKEST the hand's pace, to be done DRAW_TAIL (seconds) after them
-## ([method draw_pace]).
-const DRAW_QUICKEST := 7.0
-const DRAW_TAIL := 1.5
-## A sketch drawn alone, the voice waiting it out: done in this long (seconds), or at the hand's pace if that is sooner
-## ([method drawn_alone]) - unless its mark says how long, `<!-- sketch (10s): ... -->`, which it then takes, the words
-## over it or not ([method drawn_in_of]).
-const DRAW_ALONE := 5.0
 ## A sketch's own time in its mark's brackets: group 1 the seconds (as a timed hesitation writes them).
 const DRAWN_IN := "^([0-9]*\\.?[0-9]+)\\s*(?:s|secs?|seconds)?$"
-## The pen at its quickest, against the hand's own pace ([constant Handwriting.PACE]): past a quick voice's 180 words a
-## minute, so the pen keeps with the voice it has.
-const QUICKEST := 2.5
 ## A voice this quick a word inside a sentence (the chapter's is about 0.45), for the rests the voice is written:
 ## the pen keeps to the voice's own times whatever they are.
 const READ_WORD := 0.45
@@ -139,18 +114,16 @@ const SENTENCE_END := "[.?!…][\"'’”)\\]]*$"
 ## ...and any mark the voice pauses at - a stop, a comma, a semicolon, a colon, a dash: a page that ends on one is
 ## turned with the voice waiting ([method _voice_text]).
 const PAUSE_END := "[.?!…,;:—–][\"'’”)\\]]*$"
-## A line's return to the margin, at the least (seconds) - [LetterPart]'s pen, and the walk's guess of it.
-const RETURN := 0.28
 ## The page, as the pad's: the first line's baseline (a rule below the pad's first) and how far a line may
 ## run (px).
-const FIRST_LINE := DeskScript.FIRST_RULE + DeskScript.RULE
+const FIRST_LINE := LegalPad.FIRST_RULE + LegalPad.RULE
 ## Rules left empty under a sketch before the writing goes on.
 const UNDER_SKETCH := 1.0
 ## A drawing that opens a page waits for the camera (seconds after the turn; the action's `settle`, which [DeskPart]'s
 ## plan and the voice's rests both read): the turn is seen wide, and [LetterPart]'s camera comes in on the drawing from
 ## its middle.
 const DRAW_SETTLE := 1.5
-const LINE_W := DeskScript.PW - DeskScript.RIGHT - DeskScript.TEXT_X
+const LINE_W := LegalPad.PW - LegalPad.RIGHT - LegalPad.TEXT_X
 ## A struck line is crossed through this high: the share of the hand's body above the baseline.
 const STRIKE_H := 20.0
 ## Where a rest goes inside a paragraph while its voice text is made (a turn's, a sentence's beat): a
@@ -364,7 +337,7 @@ static func parse(body: String, seed := 1, svgs: Dictionary = {}, lengths: Dicti
 	st.lengths = lengths
 	st.hand = hand
 	st.pens = pens_of(body)
-	st.voice.append({"hold": BLANK_PAGE, "act": -1})
+	st.voice.append({"hold": PenPlan.BLANK_PAGE, "act": -1})
 	var g := ScriptGrammar.grammar("", LetterScript)
 	# words said a way (`[words]{terms}`) are the delivery round them: a voice mark, never words the pen writes
 	ScriptGrammar.each_block(ScriptGrammar.blocks(Manuscript.delivered_as_marks(Manuscript.strip_frontmatter(body)), g), g, st)
@@ -685,25 +658,25 @@ static func on_para(st: _Letter, _blk: Dictionary, _bi: int) -> void:
 ## layout turned one for a silent thing - and inside a written paragraph a rest at a sentence's start where the voice
 ## waits for the pen to be ahead, but never at or after a page turned inside the paragraph.
 ##
-## The pen and the voice are followed through the letter together, as [LetterPart]'s plan follows them: the voice a
-## [constant READ_WORD] a word; the pen line after line, each word as the voice says the one [constant AHEAD_WORDS] before
-## it and never quicker than [constant QUICKEST] its ink's own time, each line begun no sooner than the last's end and a
-## return ([constant RETURN]) - nor, after a thought, a still or the blank page, than the voice gets there, nor, for a line
-## a page turns for, than the voice has read the page and the page is turned. At each sentence's start the voice waits
-## until the pen at its quickest can be ahead of it there ([method _ahead], the words' times on the page by their lines'
-## `ends`). A page turned inside a paragraph is waited for where the page ends on a mark ([constant PAUSE_END]: a stop, a
-## comma, a dash), the writer turning the page being the pause there, as between two paragraphs; but a sentence it breaks
-## is read on to its end, and the voice then waits for the pen before the next sentence. A paragraph's first line the
-## voice is waited for at is handed that rest (`gate` "voice", `gate_rest`), and a line a page turns for is marked
-## ("turn"): [LetterPart] begins them as the voice gets there. Before what needs the pen free (`sync`: a strike, a tap, a
-## drawing, an unspoken line, a point in a thought, a still) the voice waits until it is. Under a picture ([param spans]'
-## images) the voice reads on and the pen keeps up with it, as the desk's does, unseen.
+## The pen and the voice are followed through the letter together, as [LetterPart]'s plan follows them: the voice a [constant
+## READ_WORD] a word; the pen line after line, each word as the voice says the one [constant PenPlan.AHEAD_WORDS] before it and
+## never quicker than [constant PenPlan.QUICKEST] its ink's own time, each line begun no sooner than the last's end and a return
+## ([constant PenPlan.RETURN]) - nor, after a thought, a still or the blank page, than the voice gets there, nor, for a line a
+## page turns for, than the voice has read the page and the page is turned. At each sentence's start the voice waits until the pen
+## at its quickest can be ahead of it there ([method _ahead], the words' times on the page by their lines' `ends`). A page turned
+## inside a paragraph is waited for where the page ends on a mark ([constant PAUSE_END]: a stop, a comma, a dash), the writer
+## turning the page being the pause there, as between two paragraphs; but a sentence it breaks is read on to its end, and the
+## voice then waits for the pen before the next sentence. A paragraph's first line the voice is waited for at is handed that rest
+## (`gate` "voice", `gate_rest`), and a line a page turns for is marked ("turn"): [LetterPart] begins them as the voice gets
+## there. Before what needs the pen free (`sync`: a strike, a tap, a drawing, an unspoken line, a point in a thought, a still) the
+## voice waits until it is. Under a picture ([param spans]' images) the voice reads on and the pen keeps up with it, as the desk's
+## does, unseen.
 static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 	var turns := {}                  # spoken index -> the rest: a drawing said from there turns a page
 	for a in actions:
 		var act: Dictionary = a
 		if bool(act.get("turn", false)) and int(act.get("span", 0)) > 0 and String(act["kind"]) != "pad-text":
-			turns[int(act["after"])] = TURN_REST + float(act.get("settle", 0.0))
+			turns[int(act["after"])] = PenPlan.TURN_REST + float(act.get("settle", 0.0))
 	var speak := PackedStringArray()
 	var hold := 0.0
 	var tv := 0.0                    # where the voice is
@@ -722,7 +695,7 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 			var ai := int(e.get("act", -1))
 			if ai >= 0 and bool((actions[ai] as Dictionary).get("turn", false)) \
 					and int((actions[ai] as Dictionary).get("span", 0)) == 0:
-				h += TURN_REST + float((actions[ai] as Dictionary).get("settle", 0.0))
+				h += PenPlan.TURN_REST + float((actions[ai] as Dictionary).get("settle", 0.0))
 			tp = maxf(tp, tv) + float(e.get("pen", 0.0)) + (h - float(e["hold"]))
 			hold += h
 			tv += h
@@ -732,7 +705,7 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 		var n := _words(text).size()
 		var inner := {}                  # a spoken word of the paragraph -> the rest before it
 		var lines: Array = e.get("lines", [])
-		var pictured := _pictured(base, spans)
+		var pictured := FramePictures.over(base, spans)
 		if not lines.is_empty() and not pictured:
 			var w_end := {}              # a spoken word of the paragraph -> when it is on the page
 			var li := 0
@@ -761,10 +734,10 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 				while li < lines.size() and int((actions[int(lines[li])] as Dictionary)["after"]) - base < q:
 					var line: Dictionary = actions[int(lines[li])]
 					var k0 := int(line["after"]) - base
-					var begin := soonest + RETURN
+					var begin := soonest + PenPlan.RETURN
 					line["gate"] = ""
 					if bool(line.get("turn", false)):
-						begin = maxf(begin, t_word + TURN_REST)
+						begin = maxf(begin, t_word + PenPlan.TURN_REST)
 						line["gate"] = "turn"
 						if k0 > 0 and not paused.has(k0):
 							read_on[k0] = true
@@ -773,11 +746,11 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 						line["gate"] = "voice"
 					var ends: PackedFloat32Array = line.get("ends", PackedFloat32Array())
 					for j in int(line["span"]):
-						w_end[k0 + j] = begin + (ends[j] if j < ends.size() else float(line["write"])) / QUICKEST
-					soonest = begin + float(line["write"]) / QUICKEST
+						w_end[k0 + j] = begin + (ends[j] if j < ends.size() else float(line["write"])) / PenPlan.QUICKEST
+					soonest = begin + float(line["write"]) / PenPlan.QUICKEST
 					fresh.append([line, begin])
 					li += 1
-				var head := mini(p + AHEAD_WORDS - 1, q - 1)
+				var head := mini(p + PenPlan.AHEAD_WORDS - 1, q - 1)
 				var wait := _ahead(t_word, float(w_end.get(head, t_word)), float(w_end.get(q - 1, t_word)), q - 1 - p)
 				if p == 0:
 					hold += wait
@@ -791,14 +764,14 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 					inner[p] = float(inner.get(p, 0.0)) + wait
 				for k in range(p, q):
 					said0[base + k] = t_word + wait + float(k - p) * READ_WORD
-				# ...and as the pen does write them: each word while the voice says the one AHEAD_WORDS before it,
+				# ...and as the pen does write them: each word while the voice says the one PenPlan.AHEAD_WORDS before it,
 				# never quicker than its quickest
 				for f in fresh:
 					var line: Dictionary = f[0]
-					var first := int(line["after"]) - AHEAD_WORDS
-					var last := int(line["after"]) + int(line["span"]) - 1 - AHEAD_WORDS
-					var begin := maxf(maxf(float(f[1]), tp + RETURN), float(said0.get(first, -INF)))
-					tp = maxf(begin + float(line["write"]) / QUICKEST, float(said0.get(last, -INF)) + READ_WORD)
+					var first := int(line["after"]) - PenPlan.AHEAD_WORDS
+					var last := int(line["after"]) + int(line["span"]) - 1 - PenPlan.AHEAD_WORDS
+					var begin := maxf(maxf(float(f[1]), tp + PenPlan.RETURN), float(said0.get(first, -INF)))
+					tp = maxf(begin + float(line["write"]) / PenPlan.QUICKEST, float(said0.get(last, -INF)) + READ_WORD)
 				t_word += wait + float(q - p) * READ_WORD
 			gated = false
 			if hold > 0.005:
@@ -819,7 +792,7 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 				for l in lines:
 					var line: Dictionary = actions[int(l)]
 					var words_end := t_word + float(int(line["span"])) * READ_WORD
-					var begin := maxf(tp + RETURN, t_word - 0.2)
+					var begin := maxf(tp + PenPlan.RETURN, t_word - 0.2)
 					tp = maxf(begin + float(line["write"]) / PenPlan.MAX_PACE, words_end)
 					t_word = words_end
 				tv = t_word
@@ -836,8 +809,8 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 				tv += float(n) * READ_WORD + resting
 				var work := float(e.get("pen", 0.0))
 				if work > 0.0:
-					var takes := drawn_alone(work, float(e["drawn_in"])) if e.has("drawn_in") \
-						else work / draw_pace(work, float(n) * READ_WORD)
+					var takes := PenPlan.drawn_alone(work, float(e["drawn_in"])) if e.has("drawn_in") \
+						else work / PenPlan.draw_pace(work, float(n) * READ_WORD)
 					tp = maxf(maxf(tp, said_from) + takes, tv)
 				elif n > 0 and is_thought(text):
 					gated = true
@@ -855,7 +828,7 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 	return "\n\n".join(speak)
 
 
-## How long the voice waits, come to a stretch at [param tv] that the pen has written its first [constant AHEAD_WORDS]
+## How long the voice waits, come to a stretch at [param tv] that the pen has written its first [constant PenPlan.AHEAD_WORDS]
 ## words of by [param head] and its last of by [param last], [param words] words on: until those first words are on the
 ## page, and its last is said no more than [constant OVERTAKE] before it is written.
 static func _ahead(tv: float, head: float, last: float, words: int) -> float:
@@ -863,41 +836,17 @@ static func _ahead(tv: float, head: float, last: float, words: int) -> float:
 	return w if w > 0.05 else 0.0
 
 
-## How fast a sketch is drawn, against the hand's pace: [param work] seconds of ink at the hand's own, to be done
-## [constant DRAW_TAIL] after the [param said] seconds of its words - never slower than the desk's quickest, which a
-## drawing with room is drawn at, nor quicker than [constant DRAW_QUICKEST] ([LetterPart] draws one as slowly as the
-## next line leaves it time for).
-static func draw_pace(work: float, said: float) -> float:
-	return clampf(work / maxf(said + DRAW_TAIL, 0.1), PenPlan.MAX_PACE, DRAW_QUICKEST)
-
-
-## How long a sketch drawn alone takes, the voice waiting it out: its [param work] seconds of ink at the hand's own pace
-## while that is done within [param most] (its mark's own time, else [constant DRAW_ALONE]), else that long, never quicker
-## than [constant DRAW_QUICKEST] the hand's pace - the rest the voice is given, and what [LetterPart] draws it in.
-static func drawn_alone(work: float, most := DRAW_ALONE) -> float:
-	return work / clampf(work / maxf(most, 0.01), 1.0, DRAW_QUICKEST)
-
-
-## How long sketch action [param act] takes drawn alone ([method drawn_alone]), told its time or not.
+## How long sketch action [param act] takes drawn alone ([method PenPlan.drawn_alone]), told its time or not.
 static func _drawn(act: Dictionary) -> float:
-	return drawn_alone(float(act["write"]), float(act.get("drawn_in", DRAW_ALONE)))
+	return PenPlan.drawn_alone(float(act["write"]), float(act.get("drawn_in", PenPlan.DRAW_ALONE)))
 
 
 ## A sketch's own time from what its mark's brackets say ([param arg]: `10s` of `<!-- sketch (10s): ... -->`, also `10`,
-## `12.5 seconds`) - the most it takes to draw, its words over it or not ([method drawn_alone]) - else 0.0, the sketch
-## then drawn alone in [constant DRAW_ALONE] at the most, or dashed off over its words ([method draw_pace]).
+## `12.5 seconds`) - the most it takes to draw, its words over it or not ([method PenPlan.drawn_alone]) - else 0.0, the sketch
+## then drawn alone in [constant PenPlan.DRAW_ALONE] at the most, or dashed off over its words ([method PenPlan.draw_pace]).
 static func drawn_in_of(arg: String) -> float:
 	var m := _rx(DRAWN_IN).search(arg.strip_edges().to_lower())
 	return maxf(m.get_string(1).to_float(), 0.0) if m != null else 0.0
-
-
-## Is the paragraph whose first spoken word is [param base] read under a picture ([param spans]' images)?
-static func _pictured(base: int, spans: Array) -> bool:
-	for s in spans:
-		var sp: Dictionary = s
-		if String(sp["kind"]) == "image" and base >= int(sp["from"]) and base < int(sp["to"]):
-			return true
-	return false
 
 
 ## The sentences of paragraph [param text] after its first: their first spoken words (the indices among the paragraph's
@@ -1041,14 +990,15 @@ static func _voice_part(voice: Array, actions: Array, part: String, base: int, l
 		voice.append({"hold": LEAD + w, "act": int(lines[0]), "pen": LEAD + w, "sync": true})
 
 
-## The pen in hand for ink [param want] ([param pens]' index): [param held] as it is, or the pen there is to change to - a
-## `swap` action ([constant SWAP]) and the voice's rest for it put in, after spoken word [param after]. The first pen asked
-## for is the one picked up at the start, with no swap. Returns the pen held after.
+## The pen in hand for ink [param want] ([param pens]' index): [param held] as it is, or the pen there is to change to - a `swap`
+## action ([constant PenPlan.SWAP]) and the voice's rest for it put in, after spoken word [param after]. The first pen asked for
+## is the one picked up at the start, with no swap. Returns the pen held after.
 static func _hold_pen(actions: Array, voice: Array, held: int, want: int, after: int) -> int:
 	if held < 0 or held == want:
 		return want
-	voice.append({"hold": SWAP, "act": actions.size(), "pen": SWAP, "sync": true})
-	actions.append({"kind": "swap", "id": "", "pen": want, "from": held, "write": SWAP, "dur": SWAP, "after": after,
+	voice.append({"hold": PenPlan.SWAP, "act": actions.size(), "pen": PenPlan.SWAP, "sync": true})
+	actions.append({"kind": "swap", "id": "", "pen": want, "from": held, "write": PenPlan.SWAP, "dur": PenPlan.SWAP,
+		"after": after,
 		"span": 0})
 	return want
 
@@ -1068,7 +1018,7 @@ static func _lay_para(text: String, base: int, seed: int, n: int, page_break: bo
 	var cur: Array = []
 	var x := 0.0
 	var from_x := 0.0                # where the line being built begins, along its rule
-	var sp := Handwriting.space(hand) * DeskScript.PX_PER_PT
+	var sp := Handwriting.space(hand) * LegalPad.PX_PER_PT
 	var ends := {}                   # a written word's index after a struck run -> the cut's index
 	for c in cuts.size():
 		ends[int((cuts[c] as Dictionary)["at"])] = c
@@ -1077,7 +1027,7 @@ static func _lay_para(text: String, base: int, seed: int, n: int, page_break: bo
 	var ws := _written(text)
 	for wi in ws.size():
 		var w: Dictionary = ws[wi]
-		var adv := Handwriting.advance(String(w["text"]), hand) * DeskScript.PX_PER_PT
+		var adv := Handwriting.advance(String(w["text"]), hand) * LegalPad.PX_PER_PT
 		if bool(w.get("glued", false)) and x > 0.0:
 			x -= sp
 			if cur.is_empty():
@@ -1210,11 +1160,11 @@ static func _keep_with(actions: Array, spans: Array) -> void:
 static func lay_out(actions: Array, sizes: Dictionary, hand := Handwriting.DEFAULT) -> Array:
 	var out: Array = []
 	var page := 0
-	var y := FIRST_LINE - DeskScript.RULE       # the last baseline used
+	var y := FIRST_LINE - LegalPad.RULE       # the last baseline used
 	var bottom := y                             # how far down the page is written
 	var started := false                        # anything on this page yet
 	var under_text := false                     # ...and the last of it a line of writing
-	var foot := DeskScript.PH - DeskScript.FOOT
+	var foot := LegalPad.PH - LegalPad.FOOT
 	for a in actions:
 		var act: Dictionary = (a as Dictionary).duplicate()
 		act["i"] = out.size()
@@ -1222,9 +1172,9 @@ static func lay_out(actions: Array, sizes: Dictionary, hand := Handwriting.DEFAU
 		act["turn"] = false
 		match String(act["kind"]):
 			"pad-text":
-				var gap := DeskScript.RULE if under_text and bool(act.get("para", false)) else 0.0
-				var base := _snap_rule(maxf(y + DeskScript.RULE, bottom + Handwriting.ascent_px(hand) * 0.8) + gap)
-				var x := DeskScript.TEXT_X
+				var gap := LegalPad.RULE if under_text and bool(act.get("para", false)) else 0.0
+				var base := _snap_rule(maxf(y + LegalPad.RULE, bottom + Handwriting.ascent_px(hand) * 0.8) + gap)
+				var x := LegalPad.TEXT_X
 				if bool(act.get("cont", false)) and started and under_text:
 					# beside the words struck: on the same rule, from where they end ([method _lay_para])
 					base = y
@@ -1236,7 +1186,7 @@ static func lay_out(actions: Array, sizes: Dictionary, hand := Handwriting.DEFAU
 				act["page"] = page
 				act["at"] = Vector2(x, base)
 				act["k"] = 1.0
-				act["w"] = float(act.get("w_pt", 0.0)) * DeskScript.PX_PER_PT
+				act["w"] = float(act.get("w_pt", 0.0)) * LegalPad.PX_PER_PT
 				act["h"] = STRIKE_H
 				act["d"] = Handwriting.descent_px(hand) * 0.5
 				y = base
@@ -1247,32 +1197,32 @@ static func lay_out(actions: Array, sizes: Dictionary, hand := Handwriting.DEFAU
 				var r: Dictionary = sizes.get(String(act["id"]), {})
 				if r.is_empty():
 					r = DeskScript.figure_size(String(act.get("tex", "")))
-				var w := float(r.get("w", 200.0)) * DeskScript.PX_PER_PT
-				var h := float(r.get("h", 100.0)) * DeskScript.PX_PER_PT
-				var d := float(r.get("d", 0.0)) * DeskScript.PX_PER_PT
-				var room := DeskScript.PW - DeskScript.RIGHT - DeskScript.TEXT_X
+				var w := float(r.get("w", 200.0)) * LegalPad.PX_PER_PT
+				var h := float(r.get("h", 100.0)) * LegalPad.PX_PER_PT
+				var d := float(r.get("d", 0.0)) * LegalPad.PX_PER_PT
+				var room := LegalPad.PW - LegalPad.RIGHT - LegalPad.TEXT_X
 				var k := minf(1.0, room / w) if w > 0.0 else 1.0
-				var top := bottom + DeskScript.RULE * 0.5
+				var top := bottom + LegalPad.RULE * 0.5
 				# the lines kept with it: the first lands up to a rule and a half under it past the rule left empty, each next a
 				# rule on
 				var keep := int(act.get("keep", 0))
-				var kept := (float(keep) + 1.0 + UNDER_SKETCH) * DeskScript.RULE + Handwriting.descent_px(hand) if keep > 0 \
+				var kept := (float(keep) + 1.0 + UNDER_SKETCH) * LegalPad.RULE + Handwriting.descent_px(hand) if keep > 0 \
 					else 0.0
-				var fresh := FIRST_LINE - DeskScript.RULE * 0.5 + (h + d) * k + kept <= foot
+				var fresh := FIRST_LINE - LegalPad.RULE * 0.5 + (h + d) * k + kept <= foot
 				if started and (bool(act.get("page_break", false)) or top + (h + d) * k > foot
 						or (fresh and top + (h + d) * k + kept > foot)):
 					page += 1
 					act["turn"] = true
 					act["settle"] = DRAW_SETTLE
-					top = FIRST_LINE - DeskScript.RULE * 0.5
+					top = FIRST_LINE - LegalPad.RULE * 0.5
 				act["page"] = page
-				act["at"] = Vector2(DeskScript.TEXT_X + maxf(0.0, (room - w * k) * 0.5), top + h * k)
+				act["at"] = Vector2(LegalPad.TEXT_X + maxf(0.0, (room - w * k) * 0.5), top + h * k)
 				act["k"] = k
 				act["w"] = w * k
 				act["h"] = h * k
 				act["d"] = d * k
-				bottom = top + (h + d) * k + DeskScript.RULE * (0.25 + UNDER_SKETCH)
-				y = _snap_rule(bottom) - DeskScript.RULE
+				bottom = top + (h + d) * k + LegalPad.RULE * (0.25 + UNDER_SKETCH)
+				y = _snap_rule(bottom) - LegalPad.RULE
 				started = true
 				under_text = false
 			"strike":

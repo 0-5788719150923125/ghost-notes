@@ -63,7 +63,7 @@ const RETRIES := 1
 ## How long a producer handed over waits for a card to take it up before it stops ([method hand_over]).
 const HANDOVER_S := 10.0
 ## A show's names, filled in its byline ([method _byline]).
-const Macros := preload("res://src/data/macros.gd")
+const Macros := preload("res://src/core/macros.gd")
 ## The most beats a show that draws no cards is planned in, between its intro and its close.
 const BEATS_MOST := 12
 ## The most cards an episode draws: a spread planned longer is cut to it ([method _land_plan]).

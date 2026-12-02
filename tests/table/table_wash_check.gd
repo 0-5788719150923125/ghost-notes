@@ -649,7 +649,7 @@ func _throw_facts(plan: Dictionary) -> void:
 		var unseen := false
 		for c: Vector2 in card:
 			off_cloth = off_cloth or not cloth.has_point(c)
-			var sc: Variant = CardTable.project(format._plan.cam_base, format._cam.fov,
+			var sc: Variant = Cameras.project(format._plan.cam_base, format._cam.fov,
 				Vector3(c.x, TableShuffle.WASH_FLOOR, c.y))
 			unseen = unseen or sc == null or not Rect2(0.0, 0.0, 1.0, 1.0).has_point(sc as Vector2)
 		_thrown["off"] = int(_thrown["off"]) + (1 if off_cloth else 0)

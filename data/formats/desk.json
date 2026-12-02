@@ -121,7 +121,20 @@
 			}
 		},
 		{
-			"part": "desk"
+			"part": "page"
+		},
+		{
+			"part": "desk",
+			"settings": {
+				"wide": {
+					"dist": 1.1,
+					"pitch": 75.0
+				},
+				"close": {
+					"dist": 0.66,
+					"pitch": 79.0
+				}
+			}
 		},
 		{
 			"part": "episode_desk"

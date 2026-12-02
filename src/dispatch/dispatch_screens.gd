@@ -31,7 +31,7 @@ const CHART_PRINTED := 2617
 const PRINT_FACE := "res://fonts/cards/CourierPrime-Regular.ttf"
 const PEN_FACE := "res://fonts/hands/Caveat-Variable.ttf"
 ## Tonight's date, as the chart writes it ([method Macros.tonight]).
-const Macros := preload("res://src/data/macros.gd")
+const Macros := preload("res://src/core/macros.gd")
 ## The screens' type.
 const MONO := "res://fonts/cards/CourierPrime-Bold.ttf"
 ## The terminal's own phosphor and its dark ([TerminalPart] drawn in them): what is drawn is what the glass shows (its tint

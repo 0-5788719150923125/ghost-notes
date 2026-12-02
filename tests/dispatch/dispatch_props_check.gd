@@ -136,7 +136,7 @@ func _shelf() -> void:
 		{"things": [{"name": "enamel mug",
 		"parts": [{"shape": "lathe", "material": "enamel", "profile": [[0, 0], [4, 0], [4, 8], [0, 8]]}]}],
 		"materials": {"enamel": {"kind": "painted", "color": "#eeeeee"}}})
-	var lib := LibraryProps.new()
+	var lib := LibraryProps.seeing(TableEpisode.root)
 	var choice := [{}]
 	var shelf := MakeShelf.new("mug", 99, lib, func(c: Dictionary) -> String:
 		choice[0] = c
@@ -505,7 +505,7 @@ func _working() -> void:
 	var gt: Dictionary = (own_t["thing"] as Dictionary).duplicate(true)
 	gt["name"] = "green terminal"
 	ThingLibrary.keep(gt, green, "a green terminal")
-	var lib := LibraryProps.new()
+	var lib := LibraryProps.seeing(TableEpisode.root)
 	var shelf := MakeShelf.new("terminal", 5, lib, func(_c: Dictionary) -> String: return "", func() -> Dictionary: return {})
 	var names: Array = shelf.offers().map(func(o: Dictionary) -> String: return String(o["name"]))
 	var drawn := shelf.offers().filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "drawn")

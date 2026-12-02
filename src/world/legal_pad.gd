@@ -27,6 +27,17 @@ class_name LegalPad
 ## it stands over the page.
 const W := 0.2159
 const H := 0.2794
+## The page, in its canvas's pixels (an 8.5 x 11 sheet), and how the pen fills it: TeX points to pixels (12 pt type about
+## one rule tall), the rules, the margin, and room at the foot.
+const PW := 1100.0
+const PH := 1424.0
+const PX_PER_PT := Handwriting.PX_PER_PT
+const RULE := 46.0
+const FIRST_RULE := 196.0
+const TEXT_X := 150.0
+const MATH_X := 196.0
+const RIGHT := 50.0
+const FOOT := 90.0
 const THICK := 0.0055
 const BOARD := 0.0012
 const BIND_W := 0.022

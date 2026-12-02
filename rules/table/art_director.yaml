@@ -1,6 +1,6 @@
 # THE ART DIRECTOR - looks at one card's painting before the reader does, beside the description it was
 # painted from and what is printed with it, and keeps it or sends it back (TablePrompts.art_director fills
-# it in, TableProducer._land_check acts on the verdict; src/data/rules.gd says how a rules file reads).
+# it in, TableProducer._land_check acts on the verdict; src/core/rules.gd says how a rules file reads).
 #
 # WHY (the user, 2026-10-17, of penalty-box): a reading said a player shook hands with his left hand while
 # the picture showed a right-handed shake (290660, card 1); rinks were bent out of their shape so that a

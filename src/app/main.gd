@@ -25,7 +25,7 @@ const MASK_EDITOR := "res://src/masking/mask_editor.gd"
 const CARD_TABLE := "res://src/table/card_table.gd"
 const TABLE_EPISODE := "res://src/table_show/table_episode.gd"
 const CARTOON_TOOL := "res://src/cartoon/cartoon_tool.gd"
-const LETTER_SKETCHES := "res://src/letter/letter_sketches.gd"
+const NOTE_SKETCHES := "res://src/formats/sketches.gd"
 ## ...and the exporter, for `--deps`, which asks it whether a render really draws on its display of its own.
 const EXPORTER := "res://src/export/exporter.gd"
 
@@ -419,7 +419,7 @@ func note_moved(from: String, to: String) -> String:
 		_chrome.set_note(_note, open_file)
 	var kept := ""
 	var may := not Settings.is_read_only()
-	for why in [_script(LETTER_SKETCHES).call("carry", from, to, may),
+	for why in [_script(NOTE_SKETCHES).call("carry", from, to, may),
 			_script(NOTE_UPLOAD).call("carry", from, to, may)]:
 		if not String(why).is_empty():
 			push_warning("ghost: " + String(why))

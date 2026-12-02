@@ -388,7 +388,7 @@ func _posed(t: float) -> void:
 
 ## Where [param xf] lands in the picture (0..1 across).
 func _across(xf: Transform3D) -> float:
-	var p: Variant = CardTable.project(format._plan.cam_base, format._cam.fov, xf.origin)
+	var p: Variant = Cameras.project(format._plan.cam_base, format._cam.fov, xf.origin)
 	return (p as Vector2).x if p != null else -1.0
 
 
@@ -690,7 +690,7 @@ func _box_show() -> void:
 func _in_picture(xf: Transform3D) -> bool:
 	var size := CardTable.card_size(format._plan.look)
 	for x in [-0.5, 0.5]:
-		var p: Variant = CardTable.project(format._plan.cam_base, format._cam.fov, xf * Vector3(size.x * x, 0.0, -size.y * 0.375))
+		var p: Variant = Cameras.project(format._plan.cam_base, format._cam.fov, xf * Vector3(size.x * x, 0.0, -size.y * 0.375))
 		if p == null or (p as Vector2).y < 0.0:
 			return false
 	return true

@@ -11,7 +11,7 @@ class_name Files
 ## place anywhere else. A path may be `user://`, `res://` or absolute. Since every write lands here, so does knowing when a file
 ## read often must be read again ([method held]).
 ##
-## Test: tests/data/files_check.gd.
+## Test: tests/core/files_check.gd.
 
 ## The owner's alone: to read and write a file, and to enter a folder ([method write_private]).
 const OWNER_FILE := FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER

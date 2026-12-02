@@ -1,11 +1,11 @@
 extends SceneTree
 
 ## Does the Letter format hold together without an agent or TeX: its row, what the drawer is told, what is kept, and what its rows
-## hand the reading ([LetterRows], [LetterSketches], [LetterWalk]; next/letter.md)?
+## hand the reading ([LetterRows], its sketches' step [SketchStep] and [Sketches], [LetterRows.Walk]; next/letter.md)?
 ##
 ## - the row: a Letter is one of the Format card's formats: offered on a reading and not to a song alone (control), its own rows
 ##   named by path; its pictures' look is a block of the note's (`illustrations:`) that comes with the Format.
-## - what the drawer is told ([constant LetterSketches.RULES]): the prompt renders whole, names each id a point needs, and on a
+## - what the drawer is told ([constant LetterRows.SKETCHER]): the prompt renders whole, names each id a point needs, and on a
 ##   second try says what the last drawing lacked or why it could not be read (control: a first try says neither).
 ## - what lands: the SVG is taken out of an answer however wrapped (none from an answer with none, control); missing ids are
 ##   found.
@@ -31,8 +31,11 @@ extends SceneTree
 ## - a note opened again keeps its format: the format is the Director's format, set from the block, and the old Format card
 ##   leaving after the new one applied the note leaves it a letter (control: a reset without the block is full frame).
 ##
-##   godot --headless --path . --script tests/letter/letter_rows_check.gd
+##   godot --headless --path . --script tests/rows/letter_rows_check.gd
 
+## What the Letter's drawer is told ([constant LetterRows.SKETCHER]): named here, as the rows name the Director, which this
+## script has no autoload for until its first frame.
+const SKETCHER := "letter/sketcher"
 const LETTER := """Dear Friend,
 
 <!-- sketch: a cross and a dot on one line -->
@@ -51,7 +54,7 @@ var _scratch := ""
 func _init() -> void:
 	_scratch = OS.get_user_data_dir().path_join("letter_rows_check")
 	_rmrf(_scratch)
-	LetterSketches.root = _scratch
+	Sketches.root = _scratch
 	_row()
 	_prompt()
 	_landing()
@@ -85,13 +88,13 @@ func _prompt() -> void:
 	print("-- what the drawer is told")
 	var sketch: Dictionary = LetterScript.sketches(LETTER)[0]
 	Rules.missing.clear()
-	var p := LetterSketches.prompt(sketch)
+	var p := Sketches.prompt(SKETCHER, sketch)
 	var all := String(p["system"]) + String(p["prompt"])
 	_check(Rules.missing.is_empty() and not all.contains("{{") and all.contains("id=\"the-dot\"")
 		and all.contains("A cross, and a dot.") and all.contains("a cross and a dot on one line"),
 		"the prompt renders whole, with the id the point needs and what is said as it is drawn")
 	_check(not all.contains("had no element") and not all.contains("could not be read"), "a first try is told of no fault")
-	var again := LetterSketches.prompt(sketch, PackedStringArray(["the-dot"]), "a path could not be read")
+	var again := Sketches.prompt(SKETCHER, sketch, PackedStringArray(["the-dot"]), "a path could not be read")
 	_check(Rules.missing.is_empty()
 		and String(again["prompt"]).contains("had no element with these ids, and each one must be there: the-dot")
 		and String(again["prompt"]).contains("could not be read: a path could not be read"),
@@ -101,23 +104,23 @@ func _prompt() -> void:
 func _landing() -> void:
 	print("-- what lands")
 	var svg := "<svg viewBox=\"0 0 360 40\"><circle id=\"the-dot\" cx=\"300\" cy=\"20\" r=\"4\"/></svg>"
-	_check(LetterSketches.svg_of("Here it is:\n```svg\n%s\n```\nDone." % svg) == svg
-		and LetterSketches.svg_of("I could not draw that.").is_empty(),
+	_check(Sketches.svg_of("Here it is:\n```svg\n%s\n```\nDone." % svg) == svg
+		and Sketches.svg_of("I could not draw that.").is_empty(),
 		"the SVG is taken out of an answer however it is wrapped, none from an answer with none")
-	_check(LetterSketches.lacking(svg, ["the-dot", "the-cross"]) == PackedStringArray(["the-cross"]),
+	_check(Sketches.lacking(svg, ["the-dot", "the-cross"]) == PackedStringArray(["the-cross"]),
 		"the ids a drawing lacks are found, and the ones it has are not")
 
 
 func _kept() -> void:
 	print("-- what is kept")
-	var store := LetterSketches.new("user://notes/letter check.md")
+	var store := Sketches.new("user://notes/letter check.md")
 	_check(store.dir.begins_with(ProjectSettings.globalize_path(_scratch)) and store.dir.get_file().begins_with("letter-check-"),
 		"a note's sketches are kept in a folder of its own, named after it")
 	var sketch: Dictionary = LetterScript.sketches(LETTER)[0]
 	_check(store.state(sketch) == "missing", "a sketch not drawn is missing")
 	var svg := "<svg viewBox=\"0 0 360 40\"><circle id=\"the-dot\" cx=\"300\" cy=\"20\" r=\"4\"/></svg>"
 	_check(store._write(store._file(String(sketch["key"])), {"svg": svg, "prompt": sketch["prompt"],
-		"parts": sketch["parts"], "from": LetterSketches.fingerprint(sketch)}).is_empty(), "a drawing is written")
+		"parts": sketch["parts"], "from": Sketches.fingerprint(sketch)}).is_empty(), "a drawing is written")
 	_check(store.state(sketch) == "ready" and store.svgs([sketch]).get(String(sketch["key"])) == svg,
 		"one drawn from its words is ready, and handed on")
 	var moved := sketch.duplicate(true)
@@ -126,7 +129,7 @@ func _kept() -> void:
 	_check(store.ink_state([]) == "ready", "the ink is ready with nothing to lay out")
 	var items := LetterScript.items(LETTER, store.svgs([sketch]))
 	_check(items.size() == 1 and store.ink_state(items) == "missing", "and missing before it is laid out")
-	store._write(store.dir.path_join("ink.json"), {"items": [], "from": LetterSketches.ink_from(items)})
+	store._write(store.dir.path_join("ink.json"), {"items": [], "from": Sketches.ink_from(items)})
 	var other := [{"id": "pzzz", "tex": "<svg/>", "mode": "figure"}]
 	_check(store.ink_state(items) == "ready" and store.ink_state(other) == "stale",
 		"ready for the drawings it was made from, stale for others")
@@ -151,7 +154,7 @@ func _card() -> void:
 	on_song.call("apply", {"use": "letter", "seed": 9})
 	_check(on_song.call("capture") == {"use": "letter", "seed": 9} and director.format == "full",
 		"a letter on a song alone is kept as it was, and not shown")
-	var script: GDScript = load("res://src/letter/letter_rows.gd")
+	var script: GDScript = load("res://src/rows/letter_rows.gd")
 	var card: Control = script.call("for_note", {})
 	card.apply({"seed": 42, "hand": "patrick", "writer": "claude", "writer_model": "m", "writer_effort": ""})
 	var block: Dictionary = card.capture()
@@ -178,7 +181,7 @@ func _card() -> void:
 	director.set_hand(Handwriting.DEFAULT)
 	card.apply({})
 	_check(int(_rows(card).call("desk_seed")) == 1, "without a note, its desk is the first")
-	var walk: TextWalk = load("res://src/letter/letter_walk.gd").new(card)
+	var walk: TextWalk = load("res://src/rows/letter_rows.gd").Walk.new(card)
 	var read: Dictionary = walk.spoken(LETTER, "A Title")
 	_check(String(read["title"]).is_empty() and String(read["body"]) == LetterScript.speakable(LETTER, 1),
 		"the walk reads the letter as the letter's own format does, with no title announced")
@@ -199,7 +202,7 @@ func _rows(card: Object) -> Object:
 ## What is on the desk, chosen on the rows: what the number drew until anything on the desk changes, then kept.
 func _desk() -> void:
 	print("-- what is on the desk, chosen")
-	var script: GDScript = load("res://src/letter/letter_rows.gd")
+	var script: GDScript = load("res://src/rows/letter_rows.gd")
 	var card: Control = script.call("for_note", {})
 	# in the tree, as it is on a panel: a Range out of it never says its value changed
 	root.add_child(card)
@@ -224,7 +227,7 @@ func _desk() -> void:
 	# the number is the desk's alone: the words written and said as they were
 	var long := LETTER + "\n" \
 		+ "I keep the tag by the lamp, where I can see it while I write to you about the days we had. ".repeat(6) + "\n"
-	var walk: TextWalk = load("res://src/letter/letter_walk.gd").new(card)
+	var walk: TextWalk = load("res://src/rows/letter_rows.gd").Walk.new(card)
 	var at_other: String = walk.spoken(long, "")["body"]
 	_rows(card).call("set_seed", 777)
 	var doc_now: Dictionary = card.call("document")
@@ -282,7 +285,7 @@ func _steps() -> void:
 	ed._doc._fields = {"title": "A Letter", "tags": "letters"}
 	ed.note_path = _scratch.path_join("notes/A Letter.md")
 	ed._text.text = LETTER
-	var card = load("res://src/letter/letter_rows.gd").for_note({"workspace": ed})
+	var card = load("res://src/rows/letter_rows.gd").for_note({"workspace": ed})
 	ed._add_block(card)
 	ed._attach("youtube")
 	var up = ed._note_upload
@@ -305,12 +308,12 @@ func _steps() -> void:
 	_check(line.contains("Tags row in the Pipeline") and line.ends_with("and so does Generate, or an export that goes up."),
 		"the YouTube card says where the row is and what makes it (%s)" % line)
 	# Generate: the sketches first, then the note's tags
-	card._sketches._jobs["held"] = {"id": "text-letter-format-check-sketch", "sketch": {}, "tries": 1}
+	card._step.sketches._jobs["held"] = {"id": "text-letter-format-check-sketch", "sketch": {}, "tries": 1}
 	pipe.generate()
 	_tick_steps(card, up, pipe)
 	_check(step.state(feed) == "missing" and pipe._generate.disabled and not pipe._stop.disabled,
 		"while a sketch is drawn, the tags wait for it (%s)" % step.state(feed))
-	card._sketches._jobs.erase("held")
+	card._step.sketches._jobs.erase("held")
 	_tick_steps(card, up, pipe)
 	var r: Dictionary = pipe.row(step.key)
 	_check(step.state(feed) == "failed" and (r["text"] as Label).text.contains("read-only"),
@@ -372,15 +375,15 @@ func _reopened() -> void:
 
 ## A refresh of the note and the rows, as their _process makes one.
 func _tick_steps(card: Object, up: Object, pipe: Object) -> void:
-	card._seen = card._body()
-	card._listed = LetterScript.sketches(card._seen)
+	card._step._seen = card._body()
+	card._step.listed = LetterScript.sketches(card._step._seen)
 	up.refresh()
 	pipe.refresh()
 
 
 func _finish() -> void:
 	_rmrf(_scratch)
-	LetterSketches.root = "user://letters"
+	Sketches.root = Sketches.ROOT
 	if _fails.is_empty():
 		print("letter_rows_check: ALL OK")
 		quit(0)

@@ -1,4 +1,4 @@
-# THE PUPPETEER - what it is told (TablePrompts.puppeteer fills it in; src/data/rules.gd says how a rules file
+# THE PUPPETEER - what it is told (TablePrompts.puppeteer fills it in; src/core/rules.gd says how a rules file
 # reads). Once the table is set and the cards are drawn, it blocks the WORK the producer planned
 # (next/table_work.md): which things move, by what laws, for how long, beat by beat - the reader then says
 # what is done as it is done. Named for object theater, where a puppeteer moves everyday things with hands

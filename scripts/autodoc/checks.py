@@ -903,7 +903,7 @@ def check_framework() -> None:
 
 
 # The one script that writes a file.
-FILES_OWNER = "src/data/files.gd"
+FILES_OWNER = "src/core/files.gd"
 HAND_WRITE = re.compile(r"FileAccess\.open\(.*FileAccess\.(?:WRITE|READ_WRITE|WRITE_READ)|\.save_(?:png|jpg|webp|exr)\(|save_to_wav\("
                         r"|copy_absolute\(|\b\w*cfg\.save\(")
 PART_MOVE = re.compile(r"rename_absolute\(\s*([^,]+),|copy_absolute\([^,]+,\s*([^)]+)\)")

@@ -497,7 +497,7 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 					if edge_light:
 						var wick_seen := true
 						for wick in b["wicks"]:
-							var flame: Variant = CardTable.project(plan.cam_base, fov,
+							var flame: Variant = Cameras.project(plan.cam_base, fov,
 								basis * (wick as Vector3) + Vector3(at.x, 0.0, at.y))
 							if flame == null or (flame as Vector2).x < 0.02 or (flame as Vector2).x > 0.98:
 								wick_seen = false
@@ -872,10 +872,10 @@ func dress_placed() -> void:
 		# The wax and holder immediately under a flame cannot shadow themselves (they print a hard disc at
 		# the base). Separate accessories several centimeters away (a dish of dye beside the candle, for
 		# example) must still catch and cast that candle's light.
-		var own := (TablePart.CANDLE_LAYER << format._lights.size()) if not wicks.is_empty() else TablePart.THING_LAYER
+		var own := (Flame.LAYER << format._lights.size()) if not wicks.is_empty() else TablePart.THING_LAYER
 		for m in b["meshes"]:
 			var mesh := m as MeshInstance3D
-			mesh.layers = own if wicks.is_empty() or TableLight.near_wick(mesh, wicks) else TablePart.THING_LAYER
+			mesh.layers = own if wicks.is_empty() or Flame.near_wick(mesh, wicks) else TablePart.THING_LAYER
 		var glows: Array = b.get("glows", [])
 		var first := format._lights.size()
 		if not wicks.is_empty():

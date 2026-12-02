@@ -73,6 +73,16 @@ static func cover_of(layers: Array) -> float:
 
 
 
+## Is spoken word [param si] read under a picture ([param spans]' images: `{kind, from, to}`, its words from `from` to before
+## `to`)?
+static func over(si: int, spans: Array) -> bool:
+	for s in spans:
+		var sp: Dictionary = s
+		if String(sp["kind"]) == "image" and si >= int(sp["from"]) and si < int(sp["to"]):
+			return true
+	return false
+
+
 ## Each picture's move by [param spans]' index (`{}` for a span that is no picture): `{kind, grow, way, drift}` - a row of
 ## [constant MOVES] drawn from [param seed] and the picture's place in the letter, never the row the picture before it
 ## took, `grow` its start and end, `way` its drift's direction (at least a quarter turn from the one before), `drift` how

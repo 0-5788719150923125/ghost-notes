@@ -465,7 +465,7 @@ var resumed_at := 0.0
 ## built), moved (meters)}]` - the set dresser's to hear.
 var laid: Array = []
 ## How far ahead of the picture a live bake runs (seconds): [constant HORIZON] while the show plays and,
-## while it is paused, as far as its format asks ([member TablePart.BUFFER]).
+## while it is paused, as far as its format asks ([method work_reach]).
 var reach := HORIZON
 
 
@@ -4986,6 +4986,20 @@ func behind(t: float) -> bool:
 	var ahead := baked_to() - t
 	_behind = ahead < (WAIT_AHEAD if _behind else WAIT_UNDER)
 	return _behind
+
+
+## The show held for the bake ([method behind]), ready as far as it has gone ([method baked_to]), and baking on while it is
+## paused as far as the format asks, [constant HORIZON] at least ([member reach]).
+func work_behind(t: float) -> bool:
+	return behind(t)
+
+
+func work_ready_to(_t: float) -> Variant:
+	return baked_to()
+
+
+func work_reach(seconds: float) -> void:
+	reach = maxf(seconds, HORIZON)
 
 
 ## Where whole thing [param ti]'s node is at [param t] (the table's space), a rigid body - or null: no act moves it.

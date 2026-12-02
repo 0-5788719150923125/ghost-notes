@@ -124,7 +124,7 @@ static func folder_of(note: String) -> String:
 	return ProjectSettings.globalize_path(root.path_join("%s-%s" % [base, abs.md5_text().substr(0, 8)]))
 
 
-## A moved note takes what its steps made with it, as [method LetterSketches.carry] does its sketches: the
+## A moved note takes what its steps made with it, as [method Sketches.carry] does its sketches: the
 ## folder of the note at [param from] renamed to the one at [param to]'s, never over one already there, and the
 ## author's only where the caller [param may] write them (a test's own root always). "" once moved or with
 ## nothing to move, else why not.

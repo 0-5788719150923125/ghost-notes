@@ -79,7 +79,7 @@ Definition: [data/formats/tablet.json](../data/formats/tablet.json)
 
 _Somebody writing a letter at a desk, reading it aloud as the pen puts it down in a cursive hand: a thought said and not written, a line crossed out, a sketch drawn as it is described, the pen tapped while the writer thinks or pointed at whoever watches, and a picture over the whole screen for a passage read over it._
 
-Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`desk`](parts.md), [`letter`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`page`](parts.md), [`pen_gestures`](parts.md), [`pictures`](parts.md), [`desk`](parts.md), [`letter`](parts.md).
 
 Definition: [data/formats/letter.json](../data/formats/letter.json)
 
@@ -103,7 +103,7 @@ Definition: [data/formats/table.json](../data/formats/table.json)
 
 _A lesson at a desk, seen close from the chair: a legal pad under a lamp or candles, and a pen writing what the episode's work writes - formulas, drawings, words in a hand - stroke by stroke as the words are said, pointing at what is talked about, turning a page over the binding when it is full. The desk is the Letter's._
 
-Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`desk`](parts.md), [`episode_desk`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`page`](parts.md), [`desk`](parts.md), [`episode_desk`](parts.md).
 
 Definition: [data/formats/desk.json](../data/formats/desk.json)
 

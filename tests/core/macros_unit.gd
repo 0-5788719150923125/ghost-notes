@@ -1,8 +1,8 @@
 extends "res://tests/unit_case.gd"
 
-## macros_unit - the names a line of a note may carry ([code]src/data/macros.gd[/code]), filled. No renderer.
+## macros_unit - the names a line of a note may carry ([code]src/core/macros.gd[/code]), filled. No renderer.
 ##
-##   a unit of tests/data/data_units_check.gd (`-- --only=macros_unit`)
+##   a unit of tests/core/core_units_check.gd (`-- --only=macros_unit`)
 ##
 ## - A line of names: the default title filled; a missing value leaves nothing dangling (control: every value filled, the
 ##   line's own separators stand as written); a gap in the middle closes up; no name twice; an unknown macro is left as
@@ -17,7 +17,7 @@ extends "res://tests/unit_case.gd"
 ## - Every row has a label naming its own key, which its own pattern finds, and a blurb; every date's label is a date to the
 ##   highlighter too.
 
-const Macros := preload("res://src/data/macros.gd")
+const Macros := preload("res://src/core/macros.gd")
 
 var _fails := 0
 

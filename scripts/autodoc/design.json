@@ -26,7 +26,7 @@
 			"owners": [], "held": ["check_framework"]},
 		{"rule": "Every file written goes through Files",
 			"why": "A write cut short by a crash or a full disk leaves a half file a reader takes for whole: one owner writes each whole through a part, or as a stream.",
-			"owners": ["Files"], "held": ["check_framework", "tests/data/files_check.gd"]},
+			"owners": ["Files"], "held": ["check_framework", "tests/core/files_check.gd"]},
 		{"rule": "A format is data",
 			"why": "A definition in data/formats/ assembled from generic parts, with no act engine, set builder or verb list in a format's folder: a fix to motion, contact, rest or clearance is made once and reaches every format.",
 			"owners": ["Format", "FormatPart", "Work"], "held": ["tests/formats/format_parts_check.gd"]},

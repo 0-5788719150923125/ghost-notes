@@ -1011,14 +1011,14 @@ func _drawing() -> bool:
 				"#%d: the %d cm line does not hold %d cm (ends off by %.4f m; %.3f nearer, %.3f behind)"
 					% [seed, h, h, ends, near, far])
 			# what the frame itself shows there: a thing that tall stands whole just nearer, cut just behind
-			var top_near: Variant = CardTable.project(cam, fov, Vector3(mid.x, float(h) * 0.01 + 0.01, mid.y + 0.03))
-			var top_far: Variant = CardTable.project(cam, fov, Vector3(mid.x, float(h) * 0.01 + 0.01, mid.y - 0.03))
+			var top_near: Variant = Cameras.project(cam, fov, Vector3(mid.x, float(h) * 0.01 + 0.01, mid.y + 0.03))
+			var top_far: Variant = Cameras.project(cam, fov, Vector3(mid.x, float(h) * 0.01 + 0.01, mid.y - 0.03))
 			_ok(top_near != null and (top_near as Vector2).y > 0.03 and top_far != null and (top_far as Vector2).y < 0.03,
 				"#%d: the frame does not cut a %d cm thing where its line says" % [seed, h])
 		# The frame on the table: its near edge is where the frame's bottom meets the cloth
 		var seen := TableBlueprint.seen(cam, fov)
 		var bottom: Vector2 = seen[80 + 20]
-		var sp: Variant = CardTable.project(cam, fov, Vector3(bottom.x, 0.0, bottom.y))
+		var sp: Variant = Cameras.project(cam, fov, Vector3(bottom.x, 0.0, bottom.y))
 		_ok(seen.size() == 160 and sp != null and absf((sp as Vector2).y - 1.0) < 0.002,
 			"#%d: the frame on the table is not the frame's edge: %s" % [seed, str(sp)])
 	# An outline drawn round a top is the top's size

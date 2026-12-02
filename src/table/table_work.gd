@@ -391,6 +391,11 @@ func work_tick_after(t: float) -> void:
 			_first_drawn[wi] = work._world_of((work.works[wi] as Dictionary)["node"])
 
 
+## The work heard as the show plays ([WorkSounds]).
+func work_heard() -> Variant:
+	return WorkSounds.new(self)
+
+
 ## A thing a move left touching nothing, held up there as a hand holds it ([method Work._aloft]).
 func work_held_up(ch: String, e: Dictionary, next: Dictionary, t: float) -> Variant:
 	if physics == null or _steady or bool((e["track"] as Dictionary).get("down", false)):

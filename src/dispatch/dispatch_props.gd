@@ -34,7 +34,7 @@ const SHELVES := [{"key": "dispatch", "label": "Dispatch desk",
 const OFF_SHELF := [{"key": "taken_off", "label": "Taken off", "tip": "What was taken off this desk: Use sets it out again."}]
 
 ## Where the kept and seen props, and every picture, come from.
-var library := LibraryProps.new()
+var library := LibraryProps.seeing(TableEpisode.root)
 var _rows: DispatchRows
 var _lit_key := ""               # what [method lit] was last worked out for, and what it found
 var _lit: Array = []

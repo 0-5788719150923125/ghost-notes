@@ -21,7 +21,7 @@ extends "res://tests/unit_case.gd"
 ##
 ## Run: a unit of tests/notes/notes_units_check.gd (`-- --only=script_marks_unit`)
 
-const Macros := preload("res://src/data/macros.gd")
+const Macros := preload("res://src/core/macros.gd")
 
 var fails := 0
 var checks := 0

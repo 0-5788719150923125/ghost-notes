@@ -227,7 +227,7 @@ func table(raw: Dictionary, numbers: Dictionary = {}) -> Dictionary:
 		var fov: float = (_format._cam as Camera3D).fov
 		for th in _format._things_part.on_table:
 			var box: AABB = (th as Dictionary)["box"]
-			var top: Variant = CardTable.project(cam, fov, Vector3(box.get_center().x, box.end.y, box.get_center().z))
+			var top: Variant = Cameras.project(cam, fov, Vector3(box.get_center().x, box.end.y, box.get_center().z))
 			var n: Variant = numbers.get(String((th as Dictionary)["name"]))
 			if top != null and n != null:
 				tags.marks.append({"at": (top as Vector2) * Vector2(SHEET) - Vector2(0.0, 14.0), "text": str(n)})

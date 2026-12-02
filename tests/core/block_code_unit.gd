@@ -1,8 +1,8 @@
 extends "res://tests/unit_case.gd"
 
-## block_code_unit - a block of settings as a code and back ([code]src/data/block_code.gd[/code]). No renderer.
+## block_code_unit - a block of settings as a code and back ([code]src/core/block_code.gd[/code]). No renderer.
 ##
-##   a unit of tests/data/data_units_check.gd (`-- --only=block_code_unit`)
+##   a unit of tests/core/core_units_check.gd (`-- --only=block_code_unit`)
 ##
 ## - Every kind a block holds comes back as it went, its type too: whole numbers small, large and negative, decimals
 ##   (a whole one stays a decimal), switches, null, text in any script, lists and maps nested, long ones, keys that are

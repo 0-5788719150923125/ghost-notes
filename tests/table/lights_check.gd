@@ -388,7 +388,7 @@ func _lamps() -> bool:
 	var lay := CardTable.layout_of(1234)
 	var cam: Transform3D = lay["camera"]
 	var fov := float(lay["fov"])
-	var in_shot := func(at: Vector3) -> bool: return CardTable.in_shot(cam, fov, at)
+	var in_shot := func(at: Vector3) -> bool: return Cameras.in_shot(cam, fov, at)
 	var middle := Vector3(0.0, 0.0, -0.02)
 	var seen_lamp := Lights.sanitize({"lamps": [{"look": "lantern", "from": "back", "distance": 60,
 		"height": 5}]})["lamps"][0] as Dictionary
@@ -876,7 +876,7 @@ func _shadows() -> bool:
 	var lay := CardTable.layout_of(1234)
 	var cam: Transform3D = lay["camera"]
 	var fov := float(lay["fov"])
-	var stage := {"middle": Vector3(0.0, 0.0, -0.02), "bounds": _bounds(), "in_shot": func(at: Vector3) -> bool: return CardTable.in_shot(cam, fov, at)}
+	var stage := {"middle": Vector3(0.0, 0.0, -0.02), "bounds": _bounds(), "in_shot": func(at: Vector3) -> bool: return Cameras.in_shot(cam, fov, at)}
 	var sunny := Lights.sanitize({"sun": {"from": "right", "height": 40},
 		"lamps": [{"name": "glow", "look": "lantern", "shadows": true}],
 		"shadows": [{"name": "b", "parts": [{"shape": "box", "size": [300, 15, 15]}], "shadow": [20, -10], "height": 200},

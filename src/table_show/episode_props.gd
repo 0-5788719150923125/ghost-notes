@@ -54,7 +54,7 @@ const ON_TIP := "Ticked, this episode's table uses it; unticked, it is set aside
 
 var card: EpisodeCard
 ## The library's shelves, which this section offers to Use, and whose pictures its rows share.
-var library := LibraryProps.new()
+var library := LibraryProps.seeing(TableEpisode.root)
 
 var _table_key := ""              # the episode and its table's digest, as last read
 var _table := {}

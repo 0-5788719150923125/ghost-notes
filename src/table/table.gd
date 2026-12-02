@@ -80,10 +80,6 @@ func doc_changed(subs: Object) -> bool:
 
 
 ## A card is 70 x 120 mm. World units are meters: the table is a table.
-## How far ahead a paused show's physics is baked, at the most (seconds): to its end, for any show a note makes.
-const BUFFER := 1800.0
-## What the show's time waits for while the work's physics is behind a live show ([method ShowFeed.wait_for]).
-const WAIT_FOR := "table physics"
 const CARD := TablePositions.CARD
 const CARD_R := 0.0045
 const CARD_T := 0.0007
@@ -177,9 +173,6 @@ const LUM_GRID := CardTable.SEEN_GRID
 ## The key candle's light, the least a candle must be allowed to be the key, and every other
 ## candle's.
 const KEY_ENERGY := 1.5
-## The render layer of the first candle's body (the next is the next bit), so each flame can leave
-## its own candle out of its shadows - and only its own: a candle stands in the key's light.
-const CANDLE_LAYER := 1 << 12
 ## The render layer of a thing with no flame: off the cloth's layer, so the shade a thing presses
 ## into the cloth falls on the cloth alone.
 const THING_LAYER := 1 << 1
@@ -249,34 +242,8 @@ void fragment() {
 }
 """
 
-const FLAME_SHADER := """
-shader_type spatial;
-render_mode unshaded, cull_disabled, blend_add;
-uniform vec3 color = vec3(1.0, 0.65, 0.3);
-uniform float energy = 4.0;
-// A FLAME BENDS, it does not tip: its foot stays on the wick and its tip leans furthest, licking from
-// side to side as the draft finds it. `bend` is how far the tip has leaned (meters, across the quad), `lick`
-// how far a ripple swings it and `phase` where the ripple is - all planned on the CPU from show time.
-uniform float bend = 0.0;
-uniform float lick = 0.0;
-uniform float phase = 0.0;
-void vertex() {
-	float h = clamp(VERTEX.y / 0.03 + 0.5, 0.0, 1.0);
-	VERTEX.x += (bend + lick * sin(phase - h * 4.5)) * h * h;
-}
-void fragment() {
-	vec2 p = UV - vec2(0.5, 0.62);
-	p.x *= 2.2;
-	float body = 1.0 - smoothstep(0.0, 0.42, length(vec2(p.x, p.y * (p.y < 0.0 ? 0.55 : 1.0))));
-	float core = 1.0 - smoothstep(0.0, 0.16, length(vec2(p.x * 1.4, p.y + 0.12)));
-	vec3 col = mix(color, vec3(1.0, 0.97, 0.88), core);
-	ALBEDO = col * energy * body;
-	ALPHA = body;
-}
-"""
 
 var _subs = null
-var _waiting := false               # this table has the show's time waiting for its bake ([constant WAIT_FOR])
 ## What the episode decided ([TablePlan]): written when it loads, read by everything after.
 var _plan := TablePlan.new()
 var _source := ""                   # the reading's script
@@ -440,7 +407,6 @@ var _tw: TableWork:
 			_tw_held.format = self
 		return _tw_held
 var _tw_held: TableWork = null
-var _sounds: WorkSounds = null        # the work heard ([method advance])
 # the table as it was last built from ([method _build_table]), to tell a change of its air alone
 var _built_spec := {}
 # what it stands on changed live: built again on a worker, never on this thread ([method advance])
@@ -448,7 +414,6 @@ var _rebuild_wanted := false
 var _acts_mt := -2                    # the acts file's time when the work was last built (-1: none)
 var _ink_mt := -2                     # ...and TeX's layout of what it writes ([TableInk]), likewise
 var _skin_mt := -2                    # ...and the designs painted on it ([TablePaint], `skin.json`)
-var _ready_said := false               # this table has told its feed how far ahead it is baked ([method ShowFeed.ready_ahead])
 var _est := PackedFloat32Array()      # each spoken word's estimated time ([method TablePlan.estimated_times])
 
 
@@ -628,22 +593,15 @@ func release() -> void:
 	_subs = null
 	_key = ""
 	_released = true
-	# ...the show's waiting let go with the session (Spectrum.stop clears it); a table baking on is not waited for again
-	_waiting = false
 
 
 func _exit_tree() -> void:
 	# (taken out to be built on a worker, and coming back: its show, its stage and its sounds are its own still)
 	if _away:
 		return
-	if _sounds != null:
-		_sounds.stop()
-	# ...and the show's time never waits on a table that is gone (only on this one's: a preview's never waited)
-	if _waiting and feed != null:
-		_waiting = false
-		feed.wait_for(WAIT_FOR, false)
-	if _ready_said and feed != null:
-		feed.ready_ahead(WAIT_FOR, -1.0)
+	# ...its sounds stopped, and the show's time never waits on a table that is gone (only on this one's: a preview's never
+	# waited)
+	format.part_by("work").let_go()
 	# the physics' own thread stopped with it (what is asked after bakes on the caller's thread: [method TablePhysics.clear])
 	if _work != null and _tw.physics != null:
 		_tw.physics.clear()
@@ -727,36 +685,14 @@ func advance(_features, delta: float, _bookend: float) -> void:
 	_pose(_now)
 	_tick_camera(_now)
 	_tick_ride(_now)
-	# the work played here in the frame, after the cards, the eye and the ride, before what follows it
-	format.part_by("work").tick(_now)
-	# A live show waits for what is in things ([method TablePhysics.behind]): drawn behind its bake, it would show a
-	# thing an act moves where its act sends it, through whatever was there
-	# ...and for the bricks' record ([method TableAssembly.behind]), which asking begins
-	var behind := feed != null and _tw.physics != null and _tw.physics.behind(_now)
-	if feed != null and _tw.assembly != null and _tw.assembly.behind(_now):
-		behind = true
-	if feed != null and _tw.game != null and _tw.game.behind(_now):
-		behind = true
-	if behind != _waiting:
-		_waiting = behind
-		feed.wait_for(WAIT_FOR, behind)
-	# ...and bakes on while it is paused, to the show's end ([constant BUFFER]), saying how far it is ready: what was
-	# baked while nobody watched plays with nothing baking beside it, and the transport shows it as a video player shows
-	# what it has buffered
-	if _tw.physics != null and feed != null:
-		var left := feed.show_length() + _follow.offset - _now + 2.0 if feed.show_length() > 0.0 else BUFFER
-		_tw.physics.reach = clampf(left, TablePhysics.HORIZON, BUFFER) if feed.paused() else TablePhysics.HORIZON
-		var ready_to: float = _tw.physics.baked_to()
-		if _tw.assembly != null:
-			ready_to = minf(ready_to, _tw.assembly.ready_to(_now))
-		feed.ready_ahead(WAIT_FOR, maxf(ready_to - _now, 0.0))
-		_ready_said = true
-	# The work, heard ([WorkSounds]): the table on the stage only - a preview stands one and never advances it
-	if _sounds == null or _sounds.work != _work:
-		if _sounds != null:
-			_sounds.stop()
-		_sounds = WorkSounds.new(_tw)
-	_sounds.tick(_now, self)
+	# the work played here in the frame, after the cards, the eye and the ride, before what follows it; then the show held while
+	# what is in things, the bricks' record or the game's is behind it ([method WorkPart.waits], the episode's clock its
+	# follower's offset ahead of the show's), and the work heard ([WorkSounds], [method WorkPart.heard]): the table on the stage
+	# only - a preview stands one and never advances it
+	var work_part := format.part_by("work")
+	work_part.tick(_now)
+	work_part.waits(_now, _follow.offset)
+	work_part.heard(_now, self)
 	_light_part.tick_props(_now)
 	_light_part.tick(_now)
 	_tick_air(_now)
@@ -820,8 +756,7 @@ func _make_episode(d: Dictionary, pay: Dictionary, src: String, hold: float) -> 
 ## probe that updates once catches its six faces a frame each, and one taken out of the world partway stays on the
 ## renderer's list with no world to draw.
 func _build_away(d: Dictionary, pay: Dictionary, src: String, hold: float) -> void:
-	if _sounds != null:
-		_sounds.stop()
+	format.part_by("work").hush()
 	if _work != null and _tw.physics != null:
 		_tw.physics.clear()
 	_builder._drop_probe()
@@ -832,9 +767,7 @@ func _build_away(d: Dictionary, pay: Dictionary, src: String, hold: float) -> vo
 	aside = true
 	live_build = true
 	_away_from.remove_child(away)
-	if feed != null and not _waiting:
-		_waiting = true
-		feed.wait_for(WAIT_FOR, true)
+	format.part_by("work").hold_show()
 	_build_task = WorkerThreadPool.add_task(_make_episode.bind(d, pay, src, hold), false, "the episode's table")
 
 
@@ -1033,7 +966,7 @@ func _build_episode() -> void:
 	_plan_moves()
 	_place_backdrop()
 	_poll_pictures()
-	# ...what casts a candle's shadow cut fine enough for its paraboloids ([ShadowCasters], [method TableLight.candle_shadow])
+	# ...what casts a candle's shadow cut fine enough for its paraboloids ([ShadowCasters], [method Flame.shadow])
 	ShadowCasters.cut_under(_root3)
 	for vp in _faces:
 		CardFaces.redraw(vp)
@@ -1614,8 +1547,8 @@ static func room_blur(cam: Transform3D, fov: float, room: Transform3D, size: Vec
 	var hit := cam.origin + sight * ((room.origin - cam.origin).dot(normal) / facing)
 	# how much of the frame's width a meter of the picture there takes
 	var across := room.basis.x.normalized() * 0.5
-	var a: Variant = CardTable.project(cam, fov, hit - across)
-	var b: Variant = CardTable.project(cam, fov, hit + across)
+	var a: Variant = Cameras.project(cam, fov, hit - across)
+	var b: Variant = Cameras.project(cam, fov, hit + across)
 	if a == null or b == null:
 		return Vector2.ZERO
 	var meters := ROOM_BLUR / maxf(absf((b as Vector2).x - (a as Vector2).x), 1e-4)

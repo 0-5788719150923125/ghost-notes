@@ -1,4 +1,4 @@
-# THE STUDIO - what a reader is told when the episode is shown at the studio (StudioFormat.reader_rules fills it in; src/data/rules.gd
+# THE STUDIO - what a reader is told when the episode is shown at the studio (StudioFormat.reader_rules fills it in; src/core/rules.gd
 # says how a rules file reads). The episode is raw ASMR footage: the reader is the one voice, and the hands nobody sees make every
 # sound. The hands' acts are marks the reader writes among its words; each act is one motion that moves the studio's things and is
 # heard, going on under the words until it ends (its closing mark, another act on its hand, its seconds or the end), one hand's or

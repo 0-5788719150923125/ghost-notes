@@ -1,4 +1,4 @@
-# THE SET DRESSER - what it is told (TablePrompts.set_dresser fills it in; src/data/rules.gd says how a
+# THE SET DRESSER - what it is told (TablePrompts.set_dresser fills it in; src/core/rules.gd says how a
 # rules file reads). It sets the reader's table before the camera rolls: the table itself and its
 # cloths, every thing that stands on it, described in parts exactly enough to be built (Props), its
 # air (Effects) and its light (Lights). It knows the episode's plan and look, and no card: none has

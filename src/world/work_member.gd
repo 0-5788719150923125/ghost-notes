@@ -276,6 +276,29 @@ func work_tick(_t: float, _solver: bool) -> void:
 	pass
 
 
+## Whether a live show at [param t] must wait for what the member makes ahead of it (a bake behind the picture): asked each frame
+## of a work on the stage only, after it is ticked ([method WorkPart.waits]), every member asked.
+func work_behind(_t: float) -> bool:
+	return false
+
+
+## How far what the member makes ahead of the show is ready, from [param t] (show seconds; null: nothing it makes ahead).
+func work_ready_to(_t: float) -> Variant:
+	return null
+
+
+## How far ahead of the show the member may make what it makes: [param seconds] while the show is paused (to its end, at most
+## [constant WorkPart.PAUSED_AHEAD]), 0 while it plays.
+func work_reach(_seconds: float) -> void:
+	pass
+
+
+## What plays the work's sounds as the show plays, made for it (told `tick(t, host)` each frame, `host` the node its player goes
+## under, and `stop()` as it is let go): null where this member brings none ([method WorkPart.heard]).
+func work_heard() -> Variant:
+	return null
+
+
 ## The work let go (a new set).
 func work_clear() -> void:
 	pass

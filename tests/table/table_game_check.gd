@@ -114,11 +114,11 @@ func _camera(tm: TablePart, tg: TableGame, ev: Array, when: Dictionary) -> void:
 	var fwd := -base.basis.z
 	_check(fwd.y < -0.8, "a game is seen from high up: %.2f" % fwd.y)
 	_check(base.origin.y > 0.9, "and from far off: %.2f" % base.origin.y)
-	var far_edge: Variant = CardTable.project(base, tm._plan.fov,
+	var far_edge: Variant = Cameras.project(base, tm._plan.fov,
 		Vector3(GameBoard.MIDDLE.x, 0.0, GameBoard.MIDDLE.y - GameBoard.MAP_MOST.y * 0.5))
-	var near_edge: Variant = CardTable.project(base, tm._plan.fov,
+	var near_edge: Variant = Cameras.project(base, tm._plan.fov,
 		Vector3(GameBoard.MIDDLE.x, 0.0, GameBoard.MIDDLE.y + GameBoard.MAP_MOST.y * 0.5))
-	var side: Variant = CardTable.project(base, tm._plan.fov,
+	var side: Variant = Cameras.project(base, tm._plan.fov,
 		Vector3(GameBoard.MIDDLE.x + GameBoard.MAP_MOST.x * 0.5, 0.0, GameBoard.MIDDLE.y))
 	_check(far_edge != null and (far_edge as Vector2).y > 0.02, "the far edge of the biggest map is in the picture")
 	_check(near_edge != null and (near_edge as Vector2).y < 0.98, "and the near edge")
@@ -286,7 +286,7 @@ func _board(tg: TableGame, ev: Array, when: Dictionary) -> void:
 	tg.tick(rv - 0.1)
 	_check(not (pic["node"] as Node3D).visible, "no picture before it is shown")
 	tg.tick(rv + TableGame.REVEAL_TAKES + 0.5)
-	var seen: Variant = CardTable.project(tg._cam, tg._fov, (pic["node"] as Node3D).position)
+	var seen: Variant = Cameras.project(tg._cam, tg._fov, (pic["node"] as Node3D).position)
 	_check((pic["node"] as Node3D).visible and seen != null and absf((seen as Vector2).x - 0.5) < 0.1
 		and absf((seen as Vector2).y - 0.5) < 0.1, "a picture comes up in the middle of the frame: %s" % str(seen))
 	tg.tick(rv + TableGame.REVEAL_LASTS + TableGame.REVEAL_TAKES + 0.5)

@@ -74,7 +74,7 @@ func _run() -> void:
 	await _check_save_moves_the_note()
 	await _check_title_renames()
 	NoteStore.discard = Callable()
-	LetterSketches.root = LetterSketches.ROOT
+	Sketches.root = Sketches.ROOT
 	NoteUpload.root = NoteUpload.ROOT
 	_clean()
 	_report()
@@ -553,9 +553,9 @@ func _check_save_moves_the_note() -> void:
 		editor._doc._close_dialog()
 		await _frames(2)
 	# What was made for it, kept in folders named by its path (a letter's sketches, its steps' work) - the test's own roots
-	LetterSketches.root = MADE.path_join("letters")
+	Sketches.root = MADE.path_join("letters")
 	NoteUpload.root = MADE.path_join("readings")
-	var made := [LetterSketches.folder_of(old).path_join("sketches").path_join("a.json"),
+	var made := [Sketches.folder_of(old).path_join("sketches").path_join("a.json"),
 		NoteUpload.folder_of(old).path_join("youtube_tags.json")]
 	for f in made:
 		DirAccess.make_dir_recursive_absolute((f as String).get_base_dir())
@@ -565,7 +565,7 @@ func _check_save_moves_the_note() -> void:
 	var astray := dir.path_join("astray.md")
 	_ok(editor._doc.save_to(astray) and _main._note == old, "the control: the script was sent where the note did not follow")
 	_ok(FileAccess.file_exists(made[0]) and FileAccess.file_exists(made[1])
-		and not DirAccess.dir_exists_absolute(LetterSketches.folder_of(astray)),
+		and not DirAccess.dir_exists_absolute(Sketches.folder_of(astray)),
 		"the control: what was made for the note stays in the old file's folders")
 	ch._home_button.pressed.emit()
 	await _frames(12)
@@ -588,9 +588,9 @@ func _check_save_moves_the_note() -> void:
 	_ok(_main._note == now and ch._note_path == now and editor.note_path == now,
 		"the note is that file: for main, for the shell and for its panel (%s)" % _main._note.get_file())
 	_ok(not FileAccess.file_exists(old), "the one Ghost Notes was keeping for it is gone")
-	_ok(FileAccess.file_exists(LetterSketches.folder_of(now).path_join("sketches").path_join("a.json"))
+	_ok(FileAccess.file_exists(Sketches.folder_of(now).path_join("sketches").path_join("a.json"))
 		and FileAccess.file_exists(NoteUpload.folder_of(now).path_join("youtube_tags.json"))
-		and not DirAccess.dir_exists_absolute(LetterSketches.folder_of(old))
+		and not DirAccess.dir_exists_absolute(Sketches.folder_of(old))
 			and not DirAccess.dir_exists_absolute(NoteUpload.folder_of(old)),
 		"what was made for it went with it: its sketches and its steps' work are in the new file's folders")
 	_ok(editor._writer._name.text == "penalty-box.md" and mark.writes > writes and mark.flashing(),

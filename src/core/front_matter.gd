@@ -25,7 +25,7 @@ class_name FrontMatter
 ##
 ## Nothing here touches the scene tree, so [code]tests/notes/doc_source_unit.gd[/code] holds all of it headless.
 
-const MiniYaml_ := preload("res://src/data/yaml.gd")
+const MiniYaml_ := preload("res://src/core/yaml.gd")
 
 ## The one top-level frontmatter key ghost owns. Nothing outside it is ever touched.
 const KEY := "ghost"

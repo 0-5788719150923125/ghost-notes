@@ -189,7 +189,7 @@ func _wind_lean() -> void:
 	for f in flames:
 		var up: Vector3 = ((f["mesh"] as MeshInstance3D).transform.basis.y).normalized()
 		shown.append(up.dot(right) / maxf(up.y, 1e-3))
-		var w := Winds.flame(format._wind, 20.0, f["base"] as Vector3, format._light_part.FLAME_H, float(f.get("open", 1.0)))
+		var w := Winds.flame(format._wind, 20.0, f["base"] as Vector3, Flame.H, float(f.get("open", 1.0)))
 		var los := (format._cam.global_position - (f["base"] as Vector3)) * Vector3(1, 0, 1)
 		var across := Vector3.UP.cross(los.normalized())
 		var ax: Vector3 = w["axis"]

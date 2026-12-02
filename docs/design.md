@@ -27,7 +27,7 @@ Owned by [`Format`](../src/formats/format.gd), [`FormatPart`](../src/formats/for
 
 Every tunable is a range drawn per instance by its number, so two things of a kind differ and the catalog gains expression for free; what a person sets is kept over the draw.
 
-Owned by [`Roll`](../src/data/roll.gd). Held by nothing yet: review keeps it.
+Owned by [`Roll`](../src/core/roll.gd). Held by nothing yet: review keeps it.
 
 ### 5. Convergence over lockstep
 
@@ -53,7 +53,7 @@ Held by docs.py's `check_framework`.
 
 A write cut short by a crash or a full disk leaves a half file a reader takes for whole: one owner writes each whole through a part, or as a stream.
 
-Owned by [`Files`](../src/data/files.gd). Held by docs.py's `check_framework`, [files_check.gd](../tests/data/files_check.gd).
+Owned by [`Files`](../src/core/files.gd). Held by docs.py's `check_framework`, [files_check.gd](../tests/core/files_check.gd).
 
 ### 4. A format is data
 
@@ -107,7 +107,7 @@ Owned by [`ShowFeed`](../src/scene_kit/show_feed.gd). Held by docs.py's `check_s
 
 A label, a blurb and its own fields: a card, an agent's tools and the docs read the same rows, so a setting added once reaches all three.
 
-Owned by [`Registry`](../src/data/registry.gd). Held by docs.py's `check_fields`.
+Owned by [`Registry`](../src/core/registry.gd). Held by docs.py's `check_fields`.
 
 ### 13. A class name or a preload compiles, with all it names, where it is named
 

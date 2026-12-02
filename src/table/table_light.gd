@@ -23,14 +23,6 @@ const FILL_ENERGY := 0.35
 ## which no candle can lead, has the lamp hung over it after all.
 const LAMP_FALLBACK := 0.12
 var _flame_n := 0                     # flames lit so far on this table, each with its own flicker
-## A candle's flame: how tall it burns (meters - what a draft must blow against, [method Winds.flame]) and
-## the quad it is drawn on, standing on its wick.
-const FLAME_H := 0.03
-const FLAME_QUAD := 0.03
-## How a flame leans: the share of its lean that bends it (foot upright, tip leaned), the rest tipping the whole
-## sprite; and how far its tip licks from side to side, in flame heights, in still air and fanned to a full draft.
-const FLAME_BEND := 0.6
-const FLAME_LICK := Vector2(0.04, 0.16)
 var _glows: Array = []              # [{light, base, energy, flicker}] - candles in the room, out of shot
 var _key_flame := -1                  # the key: the flame that leads the light, or -1 for the lamp
 var _heat_cells := {}                 # grid cell -> its heat at HEAT_H, for this build
@@ -48,64 +40,16 @@ var _card_lights = null
 
 # --- the flames and the light they cast --------------------------------------------------------
 
-## A mesh close enough to a flame that its own shadow would be a false dark ring. Props keeps each part in a separate
-## mesh, while its shared parent holds the final scale.
-static func near_wick(mesh: MeshInstance3D, wicks: Array) -> bool:
-	var bounds := mesh.get_aabb()
-	var parent := mesh.get_parent() as Node3D
-	var center := parent.transform * bounds.get_center()
-	var half := bounds.size * parent.scale.abs() * 0.5
-	for wick in wicks:
-		var p := wick as Vector3
-		var dx := maxf(absf(center.x - p.x) - half.x, 0.0)
-		var dz := maxf(absf(center.z - p.z) - half.z, 0.0)
-		if Vector2(dx, dz).length() < 0.018:
-			return true
-	return false
-
-
 ## A flame at [param at], the top of a wick: a wick under it (on its candle's layer, [param own]) and the flame,
 ## flickering in its own time. Its light is its thing's ([method light_flames]); its own wax glows with it, through
 ## [param glow] (its material's `flame`). The flame, as `{mesh, base, flicker, glow}`.
 func add_flame(at: Vector3, own: int, glow: Variant = null) -> Dictionary:
-	var made := flame_nodes(at, own)
+	var made := Flame.nodes(at, own)
 	for n in made:
 		format._props.add_child(n)
 	var flame: MeshInstance3D = made[1]
 	_flame_n += 1
 	return {"mesh": flame, "base": flame.position, "flicker": _flicker_of(_flame_n - 1), "glow": glow, "open": 1.0}
-
-
-## A flame's nodes at [param at], the top of a wick: `[wick, flame]`, the wick on its candle's layer [param own], the
-## flame a quad of [constant TablePart.FLAME_SHADER] standing on it - for any host to add where it keeps its things
-## (the desk's candles too, [DeskLight]).
-static func flame_nodes(at: Vector3, own: int) -> Array:
-	var wick := MeshInstance3D.new()
-	var wm := CylinderMesh.new()
-	wm.top_radius = 0.0006
-	wm.bottom_radius = 0.0008
-	wm.height = 0.009
-	wm.radial_segments = 6
-	wm.rings = 1
-	wick.mesh = wm
-	var wmat := StandardMaterial3D.new()
-	wmat.albedo_color = Color(0.07, 0.05, 0.04)
-	wmat.roughness = 0.9
-	wick.material_override = wmat
-	wick.position = at + Vector3(0.0, 0.0035, 0.0)
-	wick.layers = own
-	var flame := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(0.012, FLAME_QUAD)
-	q.subdivide_depth = 8
-	flame.mesh = q
-	var fm := ShaderMaterial.new()
-	var sh := Shader.new()
-	sh.code = TablePart.FLAME_SHADER
-	fm.shader = sh
-	flame.material_override = fm
-	flame.position = at + Vector3(0, 0.016, 0)
-	return [wick, flame]
 
 
 ## A lit thing's one light, for every flame on it: a candelabra's tapers or a pillar's three wicks light the room as
@@ -123,25 +67,10 @@ func light_flames(flames: Array, own: int) -> void:
 	light.light_energy = 0.35
 	light.shadow_caster_mask = 0xFFFFFFFF & ~own & ~Lights.SCREEN_MASK
 	light.light_cull_mask = 0xFFFFFFFF & ~own
-	candle_shadow(light)
+	Flame.shadow(light)
 	light.position = at + Vector3(0, 0.016, 0)
 	format._props.add_child(light)
 	format._lights.append({"light": light, "base": at, "light_base": light.position, "energy": 0.28, "flames": flames})
-
-
-## A candle's shadow, soft by a filter and not by the flame's size ([ShadowFilter]): a flame stands a few centimeters
-## over the cloth, so everything is lit at a graze, and a sized (PCSS) shadow prints rings round itself on a card. The
-## filter's normal bias keeps the cloth out of its own shadow; the depth bias stays small (a tabletop's: at Godot's own
-## a deck's shadow begins centimeters in front of it), which keeps a card's own shadow. Drawn straight into two
-## paraboloids, their poles up and down, the table about the flame at their rims where they are finest: Godot's cube
-## copied into them through a linear sampler averages a thin thing's depth with what is behind it. What casts is cut
-## fine enough for a paraboloid to draw it true ([ShadowCasters]).
-static func candle_shadow(light: OmniLight3D) -> void:
-	light.omni_shadow_mode = OmniLight3D.SHADOW_DUAL_PARABOLOID
-	light.basis = Basis(Vector3.RIGHT, PI / 2.0)
-	ShadowFilter.filter(light, Lights.SHADOW_TEXELS)
-	light.shadow_bias = 0.004
-	light.shadow_enabled = true
 
 
 ## A shadow-only slab under [param foot]: the tabletop's shadow biases are larger than the gap under a bowl's sloping
@@ -224,7 +153,7 @@ func _build_glows() -> void:
 ## Whether [param at] is inside the camera's picture (with a margin) - a light there would light
 ## the table from a place where nothing is burning.
 func _in_shot(at: Vector3) -> bool:
-	return CardTable.in_shot(format._plan.cam_base, format._cam.fov, at)
+	return Cameras.in_shot(format._plan.cam_base, format._cam.fov, at)
 
 
 ## The light: the set dresser's (its table's `light`, [Lights]) - a sky, a sun and what it falls through, clouds, birds,
@@ -438,16 +367,7 @@ func heat_cell(at: Vector3) -> float:
 ## How a flame flickers - its own way, so no two keep time: a tempo, how steadily it burns, and how often a draft finds
 ## it.
 func _flicker_of(salt: Variant) -> Dictionary:
-	return flicker_seeded(format._plan.seed_value, salt)
-
-
-## [method _flicker_of] for any host: a flame's own way of flickering, from [param seed] and [param salt].
-static func flicker_seeded(seed: int, salt: Variant) -> Dictionary:
-	var r := RandomNumberGenerator.new()
-	r.seed = hash([seed, "flicker", salt])
-	return {"seed": r.randf() * 1000.0, "rate": exp(r.randf_range(log(0.5), log(2.0))),
-		"calm": r.randf_range(0.04, 0.12), "slot": r.randf_range(4.0, 12.0), "drafts": r.randf_range(0.3, 0.65),
-		"salt": hash([seed, "draft", salt])}
+	return Flame.flicker(format._plan.seed_value, salt)
 
 
 ## A flame at show time [param t]: (brightness about 1, height about 1, lean). Mostly a steady burn - a slow sway and a
@@ -455,32 +375,7 @@ static func flicker_seeded(seed: int, salt: Variant) -> Dictionary:
 ## draft is drawn per slot of the flame's own length from a hash, so this is a pure function of time. The room's drafts
 ## are still air's ([param drafts]): in the light's wind the wind is the draft ([method tick_props]).
 func _flame_at(fk: Dictionary, t: float, drafts := true) -> Vector3:
-	return flame_burn(format._noise, fk, t, drafts)
-
-
-## [method _flame_at] for any host, on its own [param noise] (simplex, frequency 1).
-static func flame_burn(noise: FastNoiseLite, fk: Dictionary, t: float, drafts := true) -> Vector3:
-	var s := float(fk["seed"])
-	var r := float(fk["rate"])
-	var calm := float(fk["calm"])
-	var slow := noise.get_noise_2d(t * 0.8 * r, s)
-	var fast := noise.get_noise_2d(t * 7.0 * r, s + 31.0)
-	var slot := float(fk["slot"])
-	var k := floori(t / slot)
-	var h := hash([int(fk["salt"]), k])
-	var env := 0.0
-	var strength := 0.0
-	if drafts and float(h & 0xFFFF) / 65535.0 < float(fk["drafts"]):
-		var dur := 0.7 + 1.8 * float((h >> 16) & 0xFF) / 255.0
-		var start := float(k) * slot + (slot - dur) * float((h >> 24) & 0xFF) / 255.0
-		var u := (t - start) / dur
-		if u > 0.0 and u < 1.0:
-			env = pow(sin(PI * u), 2.0)
-			strength = 0.18 + 0.2 * float((h >> 8) & 0xFF) / 255.0
-	var gust := noise.get_noise_2d(t * 13.0 * r, s + 57.0)
-	return Vector3(1.0 + calm * (0.65 * slow + 0.35 * fast) + env * strength * (gust - 0.35),
-		1.0 + calm * 2.5 * slow + env * strength * 1.4 * gust,
-		noise.get_noise_2d(t * 1.3 * r, s + 7.0) * 0.4 + env * gust * 1.6)
+	return Flame.burn(format._noise, fk, t, drafts)
 
 
 ## A soft round shade, dark at its middle, made once: what a candle's base presses into the cloth.
@@ -524,7 +419,7 @@ func tick_props(t: float) -> void:
 			var tall := 1.0
 			var draft := 0.0
 			if blows:
-				var w := Winds.flame(format._wind, t, f["base"] as Vector3, FLAME_H, float(f.get("open", 1.0)))
+				var w := Winds.flame(format._wind, t, f["base"] as Vector3, Flame.H, float(f.get("open", 1.0)))
 				axis = w["axis"]
 				tall = float(w["tall"])
 				draft = float(w["draft"])
@@ -532,7 +427,7 @@ func tick_props(t: float) -> void:
 				lean += w["mid"] as Vector3
 			if riding:
 				axis = (axis + Vector3(rode.x, 0.0, rode.y)).normalized()
-				lean += Vector3(rode.x, 0.0, rode.y) * FLAME_H * 0.5
+				lean += Vector3(rode.x, 0.0, rode.y) * Flame.H * 0.5
 				fl.x *= 1.0 - 0.25 * jolt * (0.6 + 0.4 * fast)
 				tall *= 1.0 + 0.3 * jolt * fast
 			var mesh: MeshInstance3D = f["mesh"]
@@ -541,25 +436,25 @@ func tick_props(t: float) -> void:
 			# by what of it leans toward or away from the lens. Every flame is read across the camera's right, never
 			# across its own line of sight, so one draft leans every flame the same way on the screen (a wide lens sees
 			# a flame at the edge end on)
-			var root := (f["base"] as Vector3) - Vector3(0.0, FLAME_QUAD * 0.5, 0.0)
+			var root := (f["base"] as Vector3) - Vector3(0.0, Flame.QUAD * 0.5, 0.0)
 			var across := format._cam.global_transform.basis.x * Vector3(1, 0, 1)
 			across = across.normalized() if across.length() > 1e-5 else Vector3.RIGHT
 			var face := across.cross(Vector3.UP)
 			var shown := Vector2(axis.dot(across), axis.y)
 			var rest := shown.x / maxf(absf(shown.y), 1e-3)
-			var bend := clampf(rest * FLAME_BEND, -0.5, 0.5)
+			var bend := clampf(rest * Flame.BEND, -0.5, 0.5)
 			var b := Basis(across, Vector3.UP, face) * Basis(Vector3.BACK, -atan(rest - bend)) \
 				* Basis.from_scale(Vector3(1.0 + 0.06 * fast, fl.y * tall * shown.length(), 1.0))
-			mesh.transform = Transform3D(b, root + b * Vector3(0.0, FLAME_QUAD * 0.5, 0.0) + Vector3(lean.x, 0.0, 0.0)
+			mesh.transform = Transform3D(b, root + b * Vector3(0.0, Flame.QUAD * 0.5, 0.0) + Vector3(lean.x, 0.0, 0.0)
 				* (0.0 if blows or riding else 1.0))
 			# ...and licking: a ripple climbing it at the flame's own tempo, wider the harder it is fanned
 			var fk: Dictionary = f["flicker"]
 			var rate := float(fk["rate"])
-			var lick := lerpf(FLAME_LICK.x, FLAME_LICK.y, clampf(draft / sqrt(9.81 * FLAME_H), 0.0, 1.0))
+			var lick := lerpf(Flame.LICK.x, Flame.LICK.y, clampf(draft / sqrt(9.81 * Flame.H), 0.0, 1.0))
 			var ripple := format._noise.get_noise_2d(t * 2.1 * rate, float(fk["seed"]) + 143.0)
 			var fm := mesh.material_override as ShaderMaterial
-			fm.set_shader_parameter("bend", bend * FLAME_QUAD)
-			fm.set_shader_parameter("lick", FLAME_QUAD * lick * clampf(0.8 + 0.7 * ripple, 0.2, 1.5))
+			fm.set_shader_parameter("bend", bend * Flame.QUAD)
+			fm.set_shader_parameter("lick", Flame.QUAD * lick * clampf(0.8 + 0.7 * ripple, 0.2, 1.5))
 			fm.set_shader_parameter("phase", TAU * 3.2 * rate * t + 2.5
 				* format._noise.get_noise_2d(t * 0.9 * rate, float(fk["seed"]) + 211.0))
 			if f.get("glow") is ShaderMaterial:

@@ -2,7 +2,7 @@ extends SceneTree
 
 ## files_check - what is kept on the disk written whole or not at all, read back and measured ([Files]). No renderer.
 ##
-##   godot --headless --path . --script res://tests/data/files_check.gd
+##   godot --headless --path . --script res://tests/core/files_check.gd
 ##
 ## - A text kept in a folder that is not there yet: the folder made, the file whole, no `.part` left beside it; kept again, the
 ##   new text stands whole.

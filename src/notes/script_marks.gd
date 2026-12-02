@@ -44,7 +44,7 @@ const DECK_HEADING := "(?i)^(#{1,6})\\s*(?:the\\s+)?cards\\s*:?\\s*$"
 ## ([method Manuscript.section_span] finds where it is).
 const REGIONS := {"deck": DECK_HEADING}
 ## The dates a note's words carry ([method Macros.dated]): the date mark's pattern.
-const Macros := preload("res://src/data/macros.gd")
+const Macros := preload("res://src/core/macros.gd")
 
 const REGISTRY := {
 	"section": {

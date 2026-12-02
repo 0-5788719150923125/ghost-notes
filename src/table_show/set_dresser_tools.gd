@@ -1339,7 +1339,7 @@ func _describe_light() -> PackedStringArray:
 			% [int(w["birds"]),
 			"" if int(w["birds"]) == 1 else "s", float(w["over"])])
 	out.append_array(_describe_wind(light))
-	var in_shot := func(at: Vector3) -> bool: return CardTable.in_shot(cam, fov, at)
+	var in_shot := func(at: Vector3) -> bool: return Cameras.in_shot(cam, fov, at)
 	var lamps_at := {}
 	for l in light["lamps"]:
 		var place := Lights.lamp_place(l, middle, in_shot)

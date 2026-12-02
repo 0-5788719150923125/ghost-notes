@@ -23,7 +23,7 @@ class_name EpisodeCard
 ## quota. Each thing that can be made again is a row of its own; further requests queue without stopping the current work.
 
 const YouTube := preload("res://src/export/youtube.gd")
-const Macros := preload("res://src/data/macros.gd")
+const Macros := preload("res://src/core/macros.gd")
 const TagField := preload("res://src/ui/tag_field.gd")
 
 ## The block it keeps under the document's `ghost:` key.

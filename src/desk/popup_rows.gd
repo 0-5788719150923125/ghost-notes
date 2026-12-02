@@ -20,6 +20,7 @@ static func for_note(ctx: Dictionary) -> PopupRows:
 	var card := PopupRows.new()
 	card._panel = ctx.get("workspace") as ReadingPanel
 	card._desk = DeskRows.new(card._own_seed, "", ctx.get("parts_rows") as PartRows)
+	card._desk.seen_root = TableEpisode.root
 	card._desk.changed.connect(card._touch)
 	card._desk.redress.connect(card._redress_live)
 	if card._panel != null:

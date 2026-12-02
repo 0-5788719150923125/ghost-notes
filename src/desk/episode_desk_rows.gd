@@ -21,6 +21,7 @@ static func for_note(ctx: Dictionary) -> EpisodeDeskRows:
 	var card := EpisodeDeskRows.new()
 	card._panel = ctx.get("workspace") as ReadingPanel
 	card._desk = DeskRows.new(card._episode_seed, "", ctx.get("parts_rows") as PartRows)
+	card._desk.seen_root = TableEpisode.root
 	card._desk.changed.connect(card._touch)
 	card._desk.redress.connect(card._redress_live)
 	# what is on the desk, on the Props card ([DeskProps])

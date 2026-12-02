@@ -10,7 +10,6 @@ class_name CardTable
 ## [TablePart] for props).
 
 
-
 ## The frame around a card's picture - the border the deck prints on every face and back, its numeral above the picture and its
 ## name below. Or none: a borderless card is its painting to the edge, cut to the card's corners, with no window and no ornament,
 ## and its type set on the painting over a veil of the stock ([method veil_alpha], [method CardFaces.type_boxes]).
@@ -242,16 +241,6 @@ static func backdrop_share(view: Dictionary, below: float) -> float:
 const CLOTH_PICTURE := Vector2(120.0, 80.0)
 
 
-## The part of a cloth's picture the cloth shows, as a UV rectangle: as much of it as fits on a cloth [param cloth] (meters) with
-## its pixels square, cut evenly off the long side (stretched to the cloth, a square picture would be distorted, every bead and
-## weave with it).
-static func cloth_crop(picture: Vector2, cloth: Vector2) -> Rect2:
-	# the share of the picture's height the cloth takes when the picture spans its width
-	var k := (cloth.y / cloth.x) * (picture.x / maxf(picture.y, 1.0))
-	var size := Vector2(1.0, k) if k <= 1.0 else Vector2(1.0 / k, 1.0)
-	return Rect2((Vector2.ONE - size) * 0.5, size)
-
-
 ## The plan is of a game played at the table (next/tabletop.md): its session is played live, its table is seen from higher up, and
 ## it has a board, figures and dice.
 static func game_of(plan: Dictionary) -> bool:
@@ -315,7 +304,7 @@ static func seen_points(cam: Transform3D, fov: float, top: Dictionary) -> Packed
 			var p := Vector3(SEEN_RECT.position.x + (gx + 0.5) * cell.x, 0.0, SEEN_RECT.position.y + (gy + 0.5) * cell.y)
 			if not Tables.inside(top, Vector2(p.x, p.z), 0.0):
 				continue
-			var sp: Variant = project(cam, fov, p)
+			var sp: Variant = Cameras.project(cam, fov, p)
 			if sp != null and (sp as Vector2).x > 0.0 and (sp as Vector2).x < 1.0 and (sp as Vector2).y > 0.0 \
 				and (sp as Vector2).y < 1.0:
 				out.append(p)
@@ -365,27 +354,6 @@ static func screen_rect(corners: PackedVector3Array, at: Vector3, cam_inv: Trans
 const DRESSED := 16.0 / 9.0
 
 
-
-## Where [param at] lands in the picture of a camera at [param cam] with [param fov], in a frame [param aspect] wide for its
-## height ([method lens]), 0..1 across and down; null behind the camera.
-static func project(cam: Transform3D, fov: float, at: Vector3, aspect := DRESSED) -> Variant:
-	var l: Vector3 = cam.affine_inverse() * at
-	if l.z > -0.001:
-		return null
-	var k := Cameras.lens(fov, aspect)
-	return Vector2(0.5 + l.x / (-l.z * k.x) * 0.5, 0.5 - l.y / (-l.z * k.y) * 0.5)
-
-
-## Whether [param at] is in the picture of a camera at [param cam] with [param fov] (the dressed frame, [constant DRESSED]), with
-## a margin of a tenth all round - a light there would light the table from where nothing is seen burning.
-static func in_shot(cam: Transform3D, fov: float, at: Vector3) -> bool:
-	var sp: Variant = project(cam, fov, at)
-	if sp == null:
-		return false
-	var v: Vector2 = sp
-	return v.x > -0.1 and v.x < 1.1 and v.y > -0.1 and v.y < 1.1
-
-
 ## How tall a thing can stand and be seen whole, centimeters, in each of [constant ZONES] for
 ## episode [param seed]: the frame's top edge passes lower over the far cloth than the near, so
 ## the back holds only short things. For the set dresser's prompt.
@@ -396,7 +364,7 @@ static func headroom(seed: int) -> Dictionary:
 		var aim := zone_aim(String(z), lay["deck"])
 		var h := 0.0
 		while h < 0.6:
-			var top: Variant = project(lay["camera"], float(lay["fov"]), Vector3(aim.x, h + 0.01, aim.y))
+			var top: Variant = Cameras.project(lay["camera"], float(lay["fov"]), Vector3(aim.x, h + 0.01, aim.y))
 			if top == null or (top as Vector2).y < 0.03:
 				break
 			h += 0.005

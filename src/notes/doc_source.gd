@@ -32,7 +32,7 @@ class_name DocSource
 ##
 ## The panel supplies [member capture] (the settings to store) and [member apply] (takes the ones a document carried).
 
-const FrontMatter_ := preload("res://src/data/front_matter.gd")
+const FrontMatter_ := preload("res://src/core/front_matter.gd")
 
 ## How long the settings must stop moving before the document is written, in ms. Longer than [constant
 ## Settings.DEBOUNCE_MS]: the author's manuscript may be open in their editor.

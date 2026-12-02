@@ -27,7 +27,7 @@ const DEFAULT := "none"
 ## opens (its first word, a deck's shuffle), inside the intro hold, which is still the seconds before the voice. Never
 ## so early that the name has not stood [constant TITLE_LEAST] seconds into the intro: a short intro keeps what it can
 ## of both. Every format that draws an opening takes it ([ShowOpening]'s callers: the table, the desk, the dispatch
-## desk); a letter's page lies blank longer ([constant LetterScript.BLANK_PAGE]). One with none has the picture up as
+## desk); a letter's page lies blank longer ([constant PenPlan.BLANK_PAGE]). One with none has the picture up as
 ## long before the first sound ([method Director._bookend_fade]).
 const SETTLE := 3.0
 const TITLE_LEAST := 3.5

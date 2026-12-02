@@ -232,7 +232,7 @@ func _run() -> void:
 		"and imported into the library again")
 
 	# The Dex: the library on its own adds nothing, and the card's section offers its shelves to Use
-	var lib := LibraryProps.new()
+	var lib := LibraryProps.seeing(TableEpisode.root)
 	_ok(lib.adds().is_empty() and lib.shelves().size() == 2 and lib.turns(),
 		"the library's own shelves add nothing, and turn in 3D")
 	var kept_offers: Array = lib.offers().filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "kept")

@@ -22,6 +22,8 @@ signal redress
 
 ## The desk's number when the rows give none (0): the note's own for a letter, the episode's up now at a table show.
 var own_seed: Callable
+## Where the shows stand whose things the desk's Choose… offers as seen ([member LibraryProps.seen_root]): its owner's to hand.
+var seen_root := ""
 var _parts: PartRows = null      # the Format card's generic rows the desk's are on, null for none
 var _knobs := KNOBS.duplicate(true)
 var _props: DeskProps = null     # what is on it, as the Props card shows it ([method props])

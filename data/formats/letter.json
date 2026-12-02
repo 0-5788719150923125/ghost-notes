@@ -106,7 +106,6 @@
 		{
 			"part": "spine",
 			"settings": {
-				"captions": false,
 				"plan_ahead": 1000000000.0
 			}
 		},
@@ -125,7 +124,26 @@
 			}
 		},
 		{
-			"part": "desk"
+			"part": "page"
+		},
+		{
+			"part": "pen_gestures"
+		},
+		{
+			"part": "pictures"
+		},
+		{
+			"part": "desk",
+			"settings": {
+				"wide": {
+					"dist": 0.85,
+					"pitch": 77.0
+				},
+				"close": {
+					"dist": 0.47,
+					"pitch": 80.0
+				}
+			}
 		},
 		{
 			"part": "letter"

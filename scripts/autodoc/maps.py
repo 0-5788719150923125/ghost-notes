@@ -17,7 +17,7 @@ from typing import Dict, List, Tuple
 # group is its folder, so a new script is in the docs by being in a folder, and a new folder is a row here.
 # The order is held against the code at every run (`check_structure`); next/structure.md is why.
 FOLDERS: List[Tuple[str, str, str]] = [
-    ("data", "Plain data",
+    ("core", "The core",
      "Plain data in and out, at the bottom because it needs nothing: the YAML-subset parser, a document's frontmatter "
      "(re-read, one key edited, verified), pure edits of nested data, reading any registry's rows (`Registry`), what "
      "an agent is told (`rules/`), and a script read into cues, hesitations and pictures."),
@@ -119,17 +119,14 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "left to each episode's producer), things made, a problem worked, or any of them. Design: next/cards.md, "
      "next/table_work.md, next/desk.md."),
     ("desk", "The desk",
-     "A desk a letter is written at, seen and heard: the legal pad, the pen that moves by itself and writes what the "
-     "voice says as it says it, the letter's own hand (journal fonts, no TeX), what it says and writes, and the format "
-     "that puts them on the stage. Its room is built from the table's parts. Design: next/letter.md, next/desk.md."),
+     "What only the desk's formats are: the desk's own part (its lesson and camera), the two script grammars a pen writes "
+     "by (a lesson's and a letter's), a letter's and an episode's parts, an episode's rows on the Format card, and the pop-up book's "
+     "engineer, tools and design. Its pad, pen, gestures and pictures are generic parts in world/. Design: next/letter.md, "
+     "next/desk.md."),
     ("rows", "Parts' rows",
      "What a format's parts show on its cards, keyed by the format: its things to choose, design and place (the set's), its acts and "
-     "their sounds (the hands'), its head's phrases - and the agents that design for them. Above the desk, whose make shelf and role "
-     "designer they use."),
-    ("letter", "Letter",
-     "A note read as a letter written by hand at a desk, one of the Format card's formats: its own rows there, which "
-     "draw its sketches (an agent's SVG, laid out by ghost's own TeX) and hand the reading the letter with the "
-     "pen's rests in it. Design: next/letter.md."),
+     "their sounds (the hands'), its head's phrases, the Letter's own rows (its sketches, the letter as the voice says it) - and "
+     "the agents that design for them. Above the desk, whose make shelf, role designer and script grammars they use."),
     ("dispatch", "Dispatch desk",
      "A note played at a desk late at night in a hollow under the ground, seen from the chair: the script's marks read "
      "into the desk's actions and the voice's rests (calls, rings, texts, pings, the terminal's typed and shown blocks, "

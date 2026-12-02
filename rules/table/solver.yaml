@@ -1,4 +1,4 @@
-# THE SOLVER - what it is told (TablePrompts.solver fills it in; src/data/rules.gd says how a rules file reads). Where the
+# THE SOLVER - what it is told (TablePrompts.solver fills it in; src/core/rules.gd says how a rules file reads). Where the
 # producer's plan fixes a problem (`problem`, SolverTools.land_problem), the solver works it with ghost's tools (SolverTools:
 # notebook, lean, run, submit) before the table is set, and leaves a lab notebook the puppeteer writes the work from and the
 # reader talks it through from. Proof's solver until 2026-11-11, when Proof became a table show (next/desk.md): nothing here

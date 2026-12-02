@@ -64,7 +64,7 @@ class_name YouTubeCard
 ## public videos this channel owns in the chosen playlist, once the new upload joins it; private videos stay private.
 
 const YouTube := preload("res://src/export/youtube.gd")
-const Macros := preload("res://src/data/macros.gd")
+const Macros := preload("res://src/core/macros.gd")
 ## The TikTok target's rows.
 const TikTokRows := preload("res://src/export/tiktok_rows.gd")
 ## The title screen caught off the stage, the Title screen thumbnail's preview.

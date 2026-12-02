@@ -320,6 +320,27 @@ static func lens(fov: float, aspect := 16.0 / 9.0) -> Vector2:
 	return Vector2(k * maxf(aspect, 1.0), k / clampf(aspect, 0.01, 1.0))
 
 
+## Where [param at] lands in the picture of a camera at [param cam] with [param fov], in a frame [param aspect] wide for its
+## height ([method lens]), 0..1 across and down; null behind the camera.
+static func project(cam: Transform3D, fov: float, at: Vector3, aspect := 16.0 / 9.0) -> Variant:
+	var l: Vector3 = cam.affine_inverse() * at
+	if l.z > -0.001:
+		return null
+	var k := lens(fov, aspect)
+	return Vector2(0.5 + l.x / (-l.z * k.x) * 0.5, 0.5 - l.y / (-l.z * k.y) * 0.5)
+
+
+## Whether [param at] is in the picture of a camera at [param cam] with [param fov] (a 16:9 frame, the one a table is dressed for,
+## [constant CardTable.DRESSED]), with a margin of a tenth all round - a light there would light the table from where nothing is
+## seen burning.
+static func in_shot(cam: Transform3D, fov: float, at: Vector3) -> bool:
+	var sp: Variant = project(cam, fov, at)
+	if sp == null:
+		return false
+	var v: Vector2 = sp
+	return v.x > -0.1 and v.x < 1.1 and v.y > -0.1 and v.y < 1.1
+
+
 ## How a table's camera holds its lens in a frame [param aspect] wide for its height ([method lens]).
 static func keep(aspect: float) -> Camera3D.KeepAspect:
 	return Camera3D.KEEP_HEIGHT if aspect >= 1.0 else Camera3D.KEEP_WIDTH

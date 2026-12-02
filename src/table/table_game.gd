@@ -639,6 +639,11 @@ func behind(_t: float) -> bool:
 	return _record.is_empty() and not _failed
 
 
+## The show held for the record ([method behind]).
+func work_behind(t: float) -> bool:
+	return behind(t)
+
+
 ## A render waits whole, and so does whatever stands a table on no stage: as [method TableAssembly._sync].
 func _sync() -> bool:
 	if live_in_tests:

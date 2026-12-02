@@ -64,7 +64,7 @@ const CATEGORIES := {"2": "Autos & Vehicles", "23": "Comedy", "27": "Education",
 	"29": "Nonprofits & Activism", "22": "People & Blogs", "15": "Pets & Animals",
 	"28": "Science & Technology", "17": "Sports", "19": "Travel & Events"}
 ## A note's names, filled in its title and description ([method title_shape], [YouTubeCard]).
-const Macros := preload("res://src/data/macros.gd")
+const Macros := preload("res://src/core/macros.gd")
 ## The browser's redirect caught, and one HTTP exchange: what every upload site's sign-in shares.
 const OAuth := preload("res://src/export/oauth.gd")
 ## The title a new YouTube card starts with: macros every note fills ([constant Macros.ROWS]).

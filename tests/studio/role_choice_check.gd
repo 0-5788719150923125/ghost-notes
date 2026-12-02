@@ -132,7 +132,7 @@ func _desk_thing() -> void:
 
 ## Every section asks for its props' pictures the one way.
 func _pictures() -> void:
-	var lib := LibraryProps.new()
+	var lib := LibraryProps.seeing(TableEpisode.root)
 	var shelf := MakeShelf.new("mug", 3, lib, func(_c: Dictionary) -> String: return "", func() -> Dictionary: return {})
 	var desk_things := DeskThings.new()
 	var desk := DispatchProps.new()

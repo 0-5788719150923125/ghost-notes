@@ -1,9 +1,11 @@
 extends RefCounted
 class_name PenPlan
 
-## PenPlan - the numbers a pen's plan ([PenPart]) shares with the scripts whose rests are sized by them ([DeskScript],
-## [LetterScript]), and its elastic clock: which actions write, the hand's quickest and slowest pace against its own, a spoken
-## word's length, a page's turn. Pure, so a script, a part and a test name one home.
+## PenPlan - the numbers a pen's plan ([PenPart]) and its paces share with the scripts whose rests are sized by them
+## ([DeskScript], [LetterScript]), and its elastic clock: which actions write, the hand's quickest and slowest pace against its
+## own, a spoken word's length, a page's turn, a line written ahead, a sketch dashed off or drawn alone, a line's return, a pen
+## changed for another. Pure,
+## so a script, a part, a pace and a test name one home.
 ##
 ## Test: tests/desk/episode_desk_check.gd, tests/desk/letter_check.gd.
 
@@ -33,6 +35,41 @@ const PARK_CLEAR := 1.0
 ## share of the pen's progress runs steady - the least it ever moves at, against its average pace.
 const ELASTIC_WINDOW := 1.5
 const ELASTIC_FLOOR := 0.3
+## The page lies blank a moment first: the voice rests this long (seconds) before its first word, and nothing is written
+## before it, while the camera comes in over the empty pad ([LetterPart]).
+const BLANK_PAGE := 4.0
+## A page turned between two lines: the pen goes off the pad, the sheet goes over, the pen comes back
+## ([DeskPart]'s turn, [constant PARK_CLEAR] and the turn itself).
+const TURN_REST := TURN + 1.3
+## The pen ahead of the voice: each word written while the voice says the one this many words before it - and where the
+## voice must wait for the pen (a new paragraph, a turn, a dense sentence) until a sentence's first that many words are on
+## the page ([constant LetterScript.OVERTAKE]).
+const AHEAD_WORDS := 2
+## A drawing dashed off: a sketch with more ink than its words leave time for at the desk's quickest ([constant
+## MAX_PACE]) is drawn quicker, up to DRAW_QUICKEST the hand's pace, to be done DRAW_TAIL (seconds) after them
+## ([method draw_pace]).
+const DRAW_QUICKEST := 7.0
+const DRAW_TAIL := 1.5
+## A sketch drawn alone, the voice waiting it out: done in this long (seconds), or at the hand's pace if that is sooner
+## ([method drawn_alone]) - unless its mark says how long, `<!-- sketch (10s): ... -->`, which it then takes, the words
+## over it or not ([method LetterScript.drawn_in_of]).
+const DRAW_ALONE := 5.0
+## The pen at its quickest, against the hand's own pace ([constant Handwriting.PACE]): past a quick voice's 180 words a
+## minute, so the pen keeps with the voice it has.
+const QUICKEST := 2.5
+## A line's return to the margin, at the least (seconds) - [LetterPart]'s pen, and the walk's guess of it.
+const RETURN := 0.28
+## A line's return to the margin: as fast as a hand's (px of the page a second), and never quicker than
+## [constant RETURN], which the voice's rests are sized by.
+const LINE_RETURN := 2600.0
+## A pen each ink: the writer changes ink by putting down the pen in hand at its place by the pad (SWAP_DOWN, seconds) and
+## picking up the other (SWAP_UP), the voice resting through it ([PenGesturesPart]).
+const SWAP_DOWN := 1.0
+const SWAP_UP := 1.6
+const SWAP := SWAP_DOWN + SWAP_UP
+## The writer hesitates too: through a hesitation the pen stops after the word before it and takes up again this long
+## (seconds) before the voice goes on ([LetterPace]), and a picture after it comes up as it is taken up.
+const RESUME_LEAD := 0.9
 
 
 ## The pen's clock, elastic: how far through its writing (0 to 1) the pen is at [param now], for writing planned from
@@ -87,3 +124,18 @@ static func _said_area(t: float, t0s: PackedFloat32Array, t1s: PackedFloat32Arra
 		level += step
 		x = b
 	return area + (t - x)
+
+
+## How fast a sketch is drawn, against the hand's pace: [param work] seconds of ink at the hand's own, to be done
+## [constant DRAW_TAIL] after the [param said] seconds of its words - never slower than the desk's quickest, which a
+## drawing with room is drawn at, nor quicker than [constant DRAW_QUICKEST] ([LetterPart] draws one as slowly as the
+## next line leaves it time for).
+static func draw_pace(work: float, said: float) -> float:
+	return clampf(work / maxf(said + DRAW_TAIL, 0.1), MAX_PACE, DRAW_QUICKEST)
+
+
+## How long a sketch drawn alone takes, the voice waiting it out: its [param work] seconds of ink at the hand's own pace
+## while that is done within [param most] (its mark's own time, else [constant DRAW_ALONE]), else that long, never quicker
+## than [constant DRAW_QUICKEST] the hand's pace - the rest the voice is given, and what [LetterPart] draws it in.
+static func drawn_alone(work: float, most := DRAW_ALONE) -> float:
+	return work / clampf(work / maxf(most, 0.01), 1.0, DRAW_QUICKEST)

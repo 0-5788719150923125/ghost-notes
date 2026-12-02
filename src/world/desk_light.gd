@@ -3,9 +3,9 @@ class_name DeskLight
 
 ## DeskLight - the desk's light beyond its lamp: the room's, a [Lights] rig built from the light the desk's look writes
 ## ([method DeskLook.of]'s `light`: the sky's fill, the sun or moon through a window, lamps out of the shot), fitted to the
-## palest thing it falls on (the page); and the candles burning on the desk, each flame the card table's ([TableLight]: a
+## palest thing it falls on (the page); and the candles burning on the desk, each flame a [Flame] (as the card table's: a
 ## quad on its wick, flickering in its own time) with one light throwing shadows soft by a filter, never by its size
-## ([method TableLight.candle_shadow]). Where the desk's mood says the candles light the page ([constant DeskLook.MOODS]
+## ([method Flame.shadow]). Where the desk's mood says the candles light the page ([constant DeskLook.MOODS]
 ## `leads`), the one that lights it most is the key; any other burns as a fill.
 ##
 ## A candle is held to what the paper can take where its light falls hardest ([constant PAGE_HEAT], as the table's rule
@@ -17,9 +17,13 @@ class_name DeskLight
 ## A part of the desk ([DeskPart], or a book set on the desk, [PopupPart]): reads the scene, camera and environment
 ## through [member format]; a function of show time ([method tick]).
 
-## The format this is a part of: anything with the desk's world (`_root3`), its camera (`_cam`) and its environment
-## (`_env`) - a [DeskPart] or a [PopupPart].
+## The format this is a part of: anything with the desk's world (`_root3`), its camera (`_cam`), its environment (`_env`), and
+## its widest framing (`WIDE`: `dist` and `pitch`) and field of view (`VFOV`) the room's light is placed out of - a [DeskPart].
 var format
+## The widest framing the light stands for (`{dist, pitch}`: a lamp out of the shot is out of every shot) and its lens (degrees,
+## vertical): the desk's, as its owner hands them.
+var widest := {"dist": 1.45, "pitch": 74.0}
+var vfov := 20.0
 
 ## The candles' light: a key's and a fill's energy at most, and the most a page may be lit (the paper's linear
 ## lightness times the light on it; the lamp's is about 1).
@@ -62,22 +66,22 @@ func build(look: Dictionary, lit: Array, seed: int) -> void:
 	for i in lit.size():
 		var t: Dictionary = lit[i]
 		var node: Node3D = t["node"]
-		var own := TablePart.CANDLE_LAYER << i
+		var own := Flame.LAYER << i
 		var wicks: Array = t["wicks"]
 		for m in t["meshes"]:
-			if TableLight.near_wick(m as MeshInstance3D, wicks):
+			if Flame.near_wick(m as MeshInstance3D, wicks):
 				(m as MeshInstance3D).layers = own
 		var flames: Array = []
 		var at := Vector3.ZERO
 		for k in wicks.size():
 			var wick: Vector3 = node.transform * (wicks[k] as Vector3)
-			var made := TableLight.flame_nodes(wick, own)
+			var made := Flame.nodes(wick, own)
 			for n in made:
 				_root.add_child(n)
 			var flame: MeshInstance3D = made[1]
 			var glows: Array = t["glows"]
 			flames.append({"mesh": flame, "base": flame.position, "glow": glows[k] if k < glows.size() else null,
-				"flicker": TableLight.flicker_seeded(seed, "desk %d %d" % [i, k])})
+				"flicker": Flame.flicker(seed, "desk %d %d" % [i, k])})
 			at += flame.position
 		at /= float(maxi(flames.size(), 1))
 		var l := OmniLight3D.new()
@@ -85,7 +89,7 @@ func build(look: Dictionary, lit: Array, seed: int) -> void:
 		l.omni_range = 1.4
 		l.shadow_caster_mask = 0xFFFFFFFF & ~own & ~Lights.SCREEN_MASK
 		l.light_cull_mask = 0xFFFFFFFF & ~own
-		TableLight.candle_shadow(l)
+		Flame.shadow(l)
 		l.position = at + Vector3(0.0, 0.016, 0.0)
 		_root.add_child(l)
 		var field := page_field(l.position)
@@ -114,16 +118,16 @@ func tick(t: float) -> void:
 		var bright := 0.0
 		for f in (c as Dictionary)["flames"]:
 			var fk: Dictionary = f["flicker"]
-			var fl := TableLight.flame_burn(_noise, fk, t)
+			var fl := Flame.burn(_noise, fk, t)
 			var rate := float(fk["rate"])
 			var fast := _noise.get_noise_2d(t * 9.0 * rate, float(fk["seed"]) + 91.0)
 			var mesh: MeshInstance3D = f["mesh"]
 			var b := cb * Basis.from_scale(Vector3(1.0 + 0.06 * fast, fl.y * squat, 1.0))
-			var foot := (f["base"] as Vector3) - Vector3(0.0, TableLight.FLAME_QUAD * 0.5, 0.0)
-			mesh.transform = Transform3D(b, foot + b * Vector3(0.0, TableLight.FLAME_QUAD * 0.5, 0.0))
+			var foot := (f["base"] as Vector3) - Vector3(0.0, Flame.QUAD * 0.5, 0.0)
+			mesh.transform = Transform3D(b, foot + b * Vector3(0.0, Flame.QUAD * 0.5, 0.0))
 			var fm := mesh.material_override as ShaderMaterial
 			fm.set_shader_parameter("bend", fl.z * 0.0015)
-			fm.set_shader_parameter("lick", TableLight.FLAME_QUAD * TableLight.FLAME_LICK.x
+			fm.set_shader_parameter("lick", Flame.QUAD * Flame.LICK.x
 				* clampf(0.8 + 0.7 * _noise.get_noise_2d(t * 2.1 * rate, float(fk["seed"]) + 143.0), 0.2, 1.5))
 			fm.set_shader_parameter("phase", TAU * 3.2 * rate * t + 2.5
 				* _noise.get_noise_2d(t * 0.9 * rate, float(fk["seed"]) + 211.0))
@@ -213,19 +217,19 @@ static func page_field(at: Vector3) -> Vector2:
 ## shot), the page's middle on the desk's top, the desk and what stands on it, the environment; no room picture.
 func _stage() -> Dictionary:
 	var middle := Vector3(0.0, LegalPad.DESK_Y, 0.0)
-	var p := deg_to_rad(float(DeskPart.WIDE["pitch"]))
-	var eye := middle + Vector3(0.0, sin(p), cos(p)) * float(DeskPart.WIDE["dist"])
+	var p := deg_to_rad(float(widest["pitch"]))
+	var eye := middle + Vector3(0.0, sin(p), cos(p)) * float(widest["dist"])
 	var cam := Transform3D(Basis.looking_at(middle - eye, Vector3.UP), eye)
-	var fov := DeskPart.VFOV
+	var fov := vfov
 	var seen := PackedVector3Array()
 	var reach := DeskLook.REACH.grow(0.2)
 	for gy in 12:
 		for gx in 16:
 			var q := Vector3(reach.position.x + (gx + 0.5) * reach.size.x / 16.0, LegalPad.DESK_Y,
 				reach.position.y + (gy + 0.5) * reach.size.y / 12.0)
-			if CardTable.in_shot(cam, fov, q):
+			if Cameras.in_shot(cam, fov, q):
 				seen.append(q)
-	var in_shot := func(at: Vector3) -> bool: return CardTable.in_shot(cam, fov, at)
+	var in_shot := func(at: Vector3) -> bool: return Cameras.in_shot(cam, fov, at)
 	return {"camera": cam, "fov": fov, "aspect": 16.0 / 9.0, "middle": middle,
 		"bounds": AABB(Vector3(reach.position.x, LegalPad.DESK_Y - 0.04, reach.position.y),
 			Vector3(reach.size.x, 0.4, reach.size.y)),

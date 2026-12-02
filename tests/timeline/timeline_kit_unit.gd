@@ -78,7 +78,7 @@ func _initialize() -> void:
 	_ok(wheels.is_empty(), "no timeline handles the wheel itself (%s)" % ", ".join(wheels))
 	var clocks: PackedStringArray = []
 	for p in _scripts("res://src"):
-		if p != "res://src/data/clock.gd" and not NOT_CLOCKS.has(p.trim_prefix("res://src/")) \
+		if p != "res://src/core/clock.gd" and not NOT_CLOCKS.has(p.trim_prefix("res://src/")) \
 				and _writes_clock(FileAccess.get_file_as_string(p)):
 			clocks.append(p.trim_prefix("res://src/"))
 	_ok(clocks.is_empty(), "nothing writes a clock's format but Clock (%s)" % ", ".join(clocks))

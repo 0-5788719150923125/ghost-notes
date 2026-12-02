@@ -65,7 +65,8 @@
 		{
 			"part": "work",
 			"settings": {
-				"written": true
+				"written": true,
+				"waits_as": "table physics"
 			}
 		},
 		{

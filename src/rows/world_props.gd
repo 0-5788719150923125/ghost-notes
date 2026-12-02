@@ -11,7 +11,7 @@ class_name WorldProps
 
 
 ## Where kept and seen props, and every picture, come from.
-var library := LibraryProps.new()
+var library := LibraryProps.seeing(TableEpisode.root)
 var _rows: WorldRows
 var _lit: Array = []             # [method lit] as worked out for the makes in [member _lit_key]
 var _lit_key := "-"

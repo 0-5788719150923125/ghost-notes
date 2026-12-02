@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## A candle that grazes the table draws its light and shadows clean. On the stage as the table sets it ([constant
-## WorldStage.STAGE]), lit by a candle's light as [method TableLight.candle_shadow] makes it, photographed from straight above -
+## WorldStage.STAGE]), lit by a candle's light as [method Flame.shadow] makes it, photographed from straight above -
 ## each picture read against the same one with the light casting nothing, so what is left is the shadow's own:
 ##
 ##   - What nothing stands in front of keeps its light: a dark plane under a flame 7 cm up, and the top of a deck 2 cm tall 35 cm
@@ -91,7 +91,7 @@ func _flame(kind: String) -> OmniLight3D:
 	var light := OmniLight3D.new()
 	light.omni_range = 1.4
 	light.position = FLAME
-	TableLight.candle_shadow(light)
+	Flame.shadow(light)
 	match kind:
 		"off":
 			light.shadow_enabled = false

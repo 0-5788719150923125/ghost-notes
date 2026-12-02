@@ -39,7 +39,7 @@ func _flipped(I, key: String) -> void:
 func _init() -> void:
 	var I = load("res://src/formats/illustrations.gd")
 	var G = load("res://src/agents/image_gen.gd")
-	var M = load("res://src/data/manuscript.gd")
+	var M = load("res://src/core/manuscript.gd")
 
 	print("-- prompt")
 	var desc := "A gaunt gray wolf detective, one paw raised to his brow as if peering through fog"

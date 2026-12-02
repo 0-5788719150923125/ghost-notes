@@ -26,7 +26,7 @@ class_name DeskLook
 ##
 ## What is on the desk stays out of the pen's way and the pages': nothing on the pad or behind it (the turned pages lie
 ## there, [LegalPad]), nothing tall beside the pad's right edge, where the pen leans out as it writes and waits ([constant
-## DeskPart.PARK]), nothing tall in front of it, where the camera looks over it ([method _placed]), and nothing where
+## PagePart.PARK]), nothing tall in front of it, where the camera looks over it ([method _placed]), and nothing where
 ## the pen lies before a letter's writer picks it up ([method pen_rest]).
 
 ## The things a desk may have. `tall`: kept back from the pad (it would stand in the pen's or the camera's way); `weight`: how
@@ -80,7 +80,7 @@ const FILLS := [[0, 0.5], [1, 1.0], [2, 2.0], [3, 2.0], [4, 1.2], [5, 0.5]]
 ## the pad's footprint with room round it, and how far from the pad's edges a tall thing keeps on its left and its right
 ## (where the pen leans out).
 const REACH := Rect2(-0.45, -0.34, 0.9, 0.62)
-## What the Letter's widest framing sees of the desk ([constant LetterPart.LETTER_WIDE] through [constant
+## What the Letter's widest framing sees of the desk (its desk's `wide` in data/formats/letter.json, through [constant
 ## DeskPart.VFOV]'s narrow lens at 16:9, its corners cast onto the desk: 56 cm across at the binding, 52 at the frame's
 ## foot, 31 cm deep): where a thing chosen for the desk lies when it can ([method _pack]); the whole [constant REACH] is
 ## mostly past the frame. Close, as the pen writes, it sees about 4 cm past the pad's sides.
@@ -98,7 +98,7 @@ const PACK_JITTER := 0.045
 const PACK_EDGE := 0.05
 ## Both sides of the pad: how often a thing leans to the right, what lying on its other side costs it (meters), how often
 ## a long thing lies at any angle rather than along the pad, and the lane kept clear beside the pad's right edge, where
-## the pen taps the desk ([constant LetterPart.TAP_SPOTS] `desk`, 2 cm out). Past the lane the pen's rest is kept clear
+## the pen taps the desk ([constant PenGesturesPart.TAP_SPOTS] `desk`, 2 cm out). Past the lane the pen's rest is kept clear
 ## as a thing is, and what stands keeps back to [constant TALL_RIGHT] as always (the pen leans out over it as it writes,
 ## and parks there).
 const PACK_RIGHT := 0.45
@@ -118,7 +118,7 @@ const PEN_OFF := Vector2(0.024, 0.04)
 const PEN_AT := Vector2(-0.125, -0.095)
 const PEN_TURN := Vector2(4.0, 16.0)
 const PEN_LONG := 0.155
-## A pen for each ink (a letter's, [constant LetterScript.SWAP]): the others lie beside the first, each this much further
+## A pen for each ink (a letter's, [constant PenPlan.SWAP]): the others lie beside the first, each this much further
 ## out from the pad (meters), set down a little differently - this much along it and turned this much (at most, either way).
 const PEN_APART := 0.026
 const PEN_SHIFT := 0.012
@@ -754,8 +754,8 @@ static func _engrave(node: Node3D, e: Dictionary) -> void:
 ## Words written on the top index card ([param w], `{text, card, hand}` - the card's size in centimeters, as its prop
 ## builds it about its middle): in the letter's hand ([constant NotebookLayout.HANDS]' font) and [param ink], from the
 ## card's top left inside [constant CARD_MARGIN], turned a hair off square ([constant CARD_TILT], from [param r]). As the
-## pad is written: the hand's size ([method Handwriting.size_px]) on a pixel of the pad's page ([constant DeskScript.PH] to
-## [constant LegalPad.H]), its lines a rule apart ([constant DeskScript.RULE]), smaller where a line is too long for the
+## pad is written: the hand's size ([method Handwriting.size_px]) on a pixel of the pad's page ([constant LegalPad.PH] to
+## [constant LegalPad.H]), its lines a rule apart ([constant LegalPad.RULE]), smaller where a line is too long for the
 ## card (to [constant CARD_LEAST] of it), then wrapped, and smaller again only where the lines overrun it; rastered finer, a
 ## glyph's thin strokes are averaged away by its mipmaps from across the desk. The writing is turned on the card by the
 ## quarter turn that leaves it nearest upright from the writer's seat, however the number turned the card ([param turn],
@@ -772,14 +772,14 @@ static func _write(node: Node3D, w: Dictionary, turn: float, ink: Color, r: Rand
 	var px := int(Handwriting.size_px(String(w["hand"])))
 	# meters a pixel of the font's: the pad's - smaller while its longest line is wider than the card, to CARD_LEAST of it,
 	# and then while the words wrapped to the card's width overrun it
-	var pad := LegalPad.H / DeskScript.PH
+	var pad := LegalPad.H / LegalPad.PH
 	var size := pad
 	var widest := 0.0
 	for line in text.split("\n"):
 		widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
 	for _smaller in 80:
 		var long := widest * size > room.x and size > pad * CARD_LEAST
-		if not long and card_lines(font, text, room.x / size, px) * DeskScript.RULE * size <= room.y:
+		if not long and card_lines(font, text, room.x / size, px) * LegalPad.RULE * size <= room.y:
 			break
 		size *= 0.97
 	var label := Label3D.new()
@@ -787,7 +787,7 @@ static func _write(node: Node3D, w: Dictionary, turn: float, ink: Color, r: Rand
 	label.text = text
 	label.font = font
 	label.font_size = px
-	label.line_spacing = DeskScript.RULE - font.get_height(px)
+	label.line_spacing = LegalPad.RULE - font.get_height(px)
 	label.outline_size = 0
 	label.modulate = ink
 	label.shaded = true
@@ -922,7 +922,7 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 ## ([constant TALL_LEFT], [constant TALL_RIGHT]); and the candles last, wherever is left nearest their bands, since their light
 ## falls on the page from anywhere. Each thing leans to a side of the pad by the seed ([constant PACK_RIGHT]); nothing lies on
 ## the pad or behind it, in the lane beside its right edge where the pen taps the desk ([constant TAP_LANE]), or on the pens
-## ([method pen_rest]), and nothing tall where the pen leans out and waits ([constant DeskPart.PARK]). Each thing's tries are its
+## ([method pen_rest]), and nothing tall where the pen leans out and waits ([constant PagePart.PARK]). Each thing's tries are its
 ## own kind's ([method _rng]). Each is added under [param root], what burns to [param lit] and each thing to [param things_out]
 ## as [method dress] gives them.
 static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, mat: Rect2, lit: Array, things_out: Array,

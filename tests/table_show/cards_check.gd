@@ -2158,7 +2158,7 @@ func _cloth_prompt() -> bool:
 	_ok(plan.contains("the bare material, dry"), "the producer is not told the surface is the bare material, dry")
 	var cloth := Vector2(1.2, 0.72)
 	for pic in [Vector2(1024, 1024), Vector2(1536, 1024), Vector2(1024, 1536), Vector2(2048, 800)]:
-		var crop := CardTable.cloth_crop(pic, cloth)
+		var crop := Tables.cloth_crop(pic, cloth)
 		# meters a pixel across and down: equal, and the crop inside the picture
 		var across: float = cloth.x / (crop.size.x * pic.x)
 		var down: float = cloth.y / (crop.size.y * pic.y)
@@ -2167,7 +2167,7 @@ func _cloth_prompt() -> bool:
 				% [str(pic), str(crop)])
 	var stretched := (cloth.x / 1024.0) / (cloth.y / 1024.0)
 	_ok(absf(stretched - 1.0) > 0.5, "control: a square picture stretched over the cloth is already even")
-	var wide := CardTable.cloth_crop(Vector2(CardTable.CLOTH_PICTURE.x, CardTable.CLOTH_PICTURE.y), cloth)
+	var wide := Tables.cloth_crop(Vector2(CardTable.CLOTH_PICTURE.x, CardTable.CLOTH_PICTURE.y), cloth)
 	_ok(wide.size.x == 1.0 and wide.size.y > 0.85, "the picture asked for does not cover the cloth nearly whole: %s" % str(wide))
 	return true
 

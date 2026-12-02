@@ -53,11 +53,6 @@ Source: [src/ui/shelf_section.gd](../src/ui/shelf_section.gd)
 
 | Section | Shelf | What it holds |
 | --- | --- | --- |
-| [DeskProps](../src/desk/desk_props.gd) | A desk's things | What a desk can hold and this one does not, each as the desk's number draws it. |
-| [DeskThings](../src/desk/desk_things.gd) | Desk things | What a desk sets out - mugs, pencils, books, candles - each as the desk comes with it. Open one and Keep it to use it anywhere. |
-| [MakeShelf](../src/desk/make_shelf.gd) | Its own | The part's own make: the one the scene comes with. |
-| [MakeShelf](../src/desk/make_shelf.gd) | Kept props | The props in your library: any can play the part, made the size it wants. |
-| [MakeShelf](../src/desk/make_shelf.gd) | Seen props | Every prop a set dresser has made: any can play the part. Keep one in its 3D view to have it in your library. |
 | [DispatchProps](../src/dispatch/dispatch_props.gd) | Dispatch desk | What the Dispatch desk works, each as the first desk draws it. |
 | [SoundShelf](../src/music/sound_shelf.gd) | Kept sounds | The sound effects in your library, kept from any note's Sound card: any sound a note asks for can use one. |
 | [OrnamentShelf](../src/table/ornament_shelf.gd) | Ornaments | Ornament written by a designer, worn on any prop by its name: relief, and where a color is laid in it. |
@@ -65,13 +60,18 @@ Source: [src/ui/shelf_section.gd](../src/ui/shelf_section.gd)
 | [StickerShelf](../src/table/sticker_shelf.gd) | Characters | The characters and things kept from a sticker book's pages: a later night that draws one of the same name draws it this way. |
 | [StickerShelf](../src/table/sticker_shelf.gd) | Poses | Every pose kept with a character, drawn from its model. |
 | [StickerShelf](../src/table/sticker_shelf.gd) | Sets | The places kept from a sticker book's pages (and a cartoon's painted sets): a later night set in one of the same name uses it. |
-| [LibraryProps](../src/table_show/library_props.gd) | Kept props | The props in your library, kept from any show. |
-| [LibraryProps](../src/table_show/library_props.gd) | Seen props | Every prop a set dresser has made for any episode, as it stands there. Open one and Keep it to have it in your library. |
 | [DeliveryShelf](../src/voice/delivery_shelf.gd) | Kept deliveries | The deliveries in your library, kept from any note's Voice card: one kept under a bank name is said that way in every note, one under a name of its own is a word every script may say. |
 | [DeliveryShelf](../src/voice/delivery_shelf.gd) | The bank | Every delivery Ghost Notes knows, as it comes: expressions, ways of telling, ramps over a stretch. |
 | [DeliveryShelf](../src/voice/delivery_shelf.gd) | On a word | What one word can do: a pitch shape, drawn out, clipped, cut off, stressed. |
 | [DeliveryShelf](../src/voice/delivery_shelf.gd) | New | A delivery that moves nothing yet, named by you and shaped in its Lab. |
 | [LibraryVoices](../src/voice/library_voices.gd) | Kept voices | The voices in your library, kept from any note's Voice card: every note can read in one by name. |
+| [DeskProps](../src/world/desk_props.gd) | A desk's things | What a desk can hold and this one does not, each as the desk's number draws it. |
+| [DeskThings](../src/world/desk_things.gd) | Desk things | What a desk sets out - mugs, pencils, books, candles - each as the desk comes with it. Open one and Keep it to use it anywhere. |
+| [LibraryProps](../src/world/library_props.gd) | Kept props | The props in your library, kept from any show. |
+| [LibraryProps](../src/world/library_props.gd) | Seen props | Every prop a set dresser has made for any episode, as it stands there. Open one and Keep it to have it in your library. |
+| [MakeShelf](../src/world/make_shelf.gd) | Its own | The part's own make: the one the scene comes with. |
+| [MakeShelf](../src/world/make_shelf.gd) | Kept props | The props in your library: any can play the part, made the size it wants. |
+| [MakeShelf](../src/world/make_shelf.gd) | Seen props | Every prop a set dresser has made: any can play the part. Keep one in its 3D view to have it in your library. |
 
 ## The Props card
 
@@ -148,7 +148,7 @@ Source: [src/world/prop_makes.gd](../src/world/prop_makes.gd)
 
 The versions of the library's props, and refining one (`PropVersions`, `ThingLibrary`; next/library.md, "Refining a prop"). A prop is found by the hash of any of its versions, and one not kept yet is held as a draft on its first refine - its versions' home, kept only when a person keeps it. Refining hands the version shown to an agent - the writer a person picks (`AgentPick`) - with three pictures of it as built (`PropStudio.views`) and the author's direction, as rules/table/prop_refiner.yaml tells it; what it answers is added as a new version (`land`), never used until a person chooses it - with the name and line it gives where the change made it something else, which the prop takes when that version is used (`ThingLibrary.use_version`). One refining a prop at a time, any number of props at once, each running to its end whoever lets go of it (`start_refine`, `PropRefining`); one given up adds nothing.
 
-Source: [src/table_show/library_versions.gd](../src/table_show/library_versions.gd)
+Source: [src/world/library_versions.gd](../src/world/library_versions.gd)
 
 ## The table itself
 

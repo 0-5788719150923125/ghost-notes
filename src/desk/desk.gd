@@ -1,35 +1,37 @@
 extends FormatPart
 class_name DeskPart
 
-## DeskPart - a desk with a legal pad under a lamp, and a pen that writes on it by itself while the voice reads aloud
-## what it writes (next/desk.md): the base a Letter is written at ([LetterPart]). No row of [constant
+## DeskPart - a desk under a lamp, its page on it ([PagePart], the format's `page`), and the camera on the line the pen writes
+## while the voice reads aloud what it writes (next/desk.md): the base a Letter is written at ([LetterPart]). No row of [constant
 ## Format.REGISTRY] names it.
 ##
 ## Draws from the reading's document (`_subs.document`): `source` (the words with the pen's marks, [DeskScript]), `desk`
-## (every formula as TeX laid it out, `ink`, and the hand's `seed`), `title` and `byline`. Opens and closes as the card
-## table does ([ShowOpening]): the name over the desk far out of focus while the intro holds, focus pulled at the first
-## word, black a beat after the last.
+## (every formula as TeX laid it out, `ink`, and the hand's `seed`), `title` and `byline`, laid out on the page when the page asks
+## (`writing_lay_out`; a letter or an episode beside it lays out its own, `desk_ensure_doc`). Opens and closes as the card table
+## does ([ShowOpening]): the name over the desk far out of focus while the intro holds, focus pulled at the first word, black a
+## beat after the last.
 ##
 ## The pen writes what the voice says, as it says it: when each action is done, against the words, is its pen part's plan
-## ([PenPart], which this desk hands its actions as it lays them out, [method _begin]); the desk answers what the plan asks of its
-## page (`page_now`, `page_point`, `target_box`, `page_during`, `page_rest_near`, `page_park`, `page_head`, `page_length`,
-## `page_opening`, `page_in_hand_by`) and shows the plan: the ink on the page at the plan's moment, the pen picked up and set
-## down, the camera on the line being written. A pure function of the voice's time, so a seek lands on the page as it was. A
-## reading started mid-way begins where its first words are (`start_words`); the camera alone eases.
+## ([PenPart]), and the page shows it - the ink at the plan's moment, the pen picked up and set down, the pages turned. The desk
+## frames it: the camera on the line being written, a pure function of the voice's time but for its springs, so a seek lands on
+## the page as it was and the camera alone eases. A reading started mid-way begins where its first words are (`start_words`).
 ##
 ## The pad: a legal pad page (8.5 x 11 in), ruled, filled top to bottom ([method DeskScript.lay_out]) and turned only when
 ## the next item would run off the foot ([LegalPad]). Each episode's desk is its own ([DeskLook], from the seed), lit by the
-## room and candles ([DeskLight]). The camera is the book's kind ([BookCameraPart]): a long lens from high and a little in
-## front, wide over the intro and a page turn, closer while the pen writes, slowly by the follow every flown camera has
-## ([CameraFollow]), with a wander over minutes.
-##
-## The pen has no hand, and is the table's ([Pen]): it leans to the top right of the frame from its nib, swaying slowly, turning a
-## little with where the nib is on the page, its top trailing the nib's travel; off the paper the nib drifts a few millimeters,
-## never while it writes. It points at what is spoken of ([DeskScript]'s `point`): the nib comes down close over the named thing,
-## sweeping along under a wide one, and stays beside its right end so the body leans over clean paper. When it does each thing is
-## its pen part's, on the voice's words, and its nib's way between them too ([PenWay]): an idle pen waits beside where it
-## stopped, and through a long wait the hand settles there on the paper; before a page turns it drifts off the pad's top right
-## ([constant PARK]), and comes back as its next action begins.
+## room and candles ([DeskLight]), its look set from its number and what was chosen for it ([method set_look]). The camera is the
+## book's kind ([BookCameraPart]): a long lens from high and a little in front, wide over the intro and a page turn, closer while
+## the pen writes (its `wide` and `close` settings), slowly by the follow every flown camera has ([CameraFollow]), with a wander
+## over minutes. It answers how long its framing looks ahead (`camera_lead`), which the page picks the pen up after, and where it
+## aims (`camera_aim`).
+
+## Its framings: how far the camera stands from the page and how high it looks down (meters away, degrees above the desk) - wide
+## over the intro, a turn and the close, close while the pen writes ([method _tick_camera]).
+const FIELDS := {
+	"wide": {"label": "Wide", "type": "map", "default": {"dist": 1.45, "pitch": 74.0},
+		"blurb": "The camera's wide framing, the whole pad with the desk round it: `{dist, pitch}` (meters from the page, degrees above the desk)."},
+	"close": {"label": "Close", "type": "map", "default": {"dist": 0.82, "pitch": 79.0},
+		"blurb": "The camera's close framing, on the line being written: `{dist, pitch}`."},
+}
 
 # What it reads of the format it is a part of ([Format]): asked of it, never held.
 var parts: Array[FormatPart]:
@@ -105,33 +107,18 @@ func doc_changed(subs: Object) -> bool:
 	return format.doc_changed(subs)
 
 
-## The page's canvas (an 8.5 x 11 sheet) and the sheet in the world, in meters.
-const PW := DeskScript.PW
-const PH := DeskScript.PH
-const PAD_W := LegalPad.W
-const PAD_H := LegalPad.H
-## The pick-up ([method _pick_up_pose]): how long it takes, from lying on the desk to over the first stroke (seconds);
-## where the fingers hold it, up from the nib (m); the share of the way it is turned up into the hand over, and the share
-## it is raised alone before it is carried; and how high its grip arcs over the pad (m) - its nib clears the pad's edge by
-## about the height the desk's pen waits at ([constant Pen.REST_LIFT]).
-const PICK_UP := 2.2
-const PICK_GRIP := 0.05
-const PICK_TURN := 0.45
-const PICK_CARRY := 0.25
-const PICK_ARC := 0.05
-## The set-down ([method _set_down_pose]): how long after the pen's last action it begins (seconds) - the nib settles
-## beside where it stopped first, as after any line ([PenPart]); the way back is the pick-up's, [constant PICK_UP] long.
-const SET_DOWN_AFTER := 1.0
-## Where the pen waits off the pad while a page turns (px of the page: right of its edge, level with its top margin).
-const PARK := Vector2(DeskScript.PW + 90.0, DeskScript.FIRST_RULE * 0.5)
+## The page's canvas (an 8.5 x 11 sheet), in its pixels: what the camera frames on it.
+const PW := LegalPad.PW
+const PH := LegalPad.PH
 ## The camera: a long lens (a wide one stood close bends the page's lines), wide enough to hold the whole pad with room
-## round it, closer while the pen writes; mostly looking down. Distances in meters, pitches in degrees above the desk.
+## round it, closer while the pen writes ([constant FIELDS] `wide` and `close`); mostly looking down.
 const VFOV := 20.0
-const WIDE := {"dist": 1.45, "pitch": 74.0}
+## The widest any desk is framed (its `wide` by default): what its light is stood for, so a lamp out of that shot is out of
+## every shot ([DeskLight]).
+const WIDEST := {"dist": 1.45, "pitch": 74.0}
 ## The room's light where the desk's look writes none ([DeskLight]): a warm gray.
 const AMBIENT := Color(0.55, 0.5, 0.45)
 const AMBIENT_ENERGY := 0.35
-const LOCAL := {"dist": 0.82, "pitch": 79.0}
 const YAW_SPREAD := 4.0
 const YAW_WANDER := 1.5
 const ROLL_SPREAD := 1.0
@@ -143,45 +130,40 @@ const CAM_LEAD := 2.0
 ## page, so the pad's head, where the page goes round, is in the shot.
 const TURN_BACK := 3.0
 const TURN_AIM := 0.36
-## The page's margin line, from its left edge (px). Its colors, the paper's and the ink's are the desk's look's ([member
-## look]).
-const MARGIN_X := 128.0
-## A faint line ([constant Ink.FAINT], a figure's grid): how thin it may be drawn (px) and how light.
-const FAINT_W := 1.3
-const FAINT_ALPHA := 0.38
 
 var _subs = null
 var _doc_key := ""
-var _seed := 1
-var _actions: Array = []           # DeskScript's, laid out
-var _records := {}                 # item id -> its typeset record (a part's box in `anchors`)
-var _strokes := {}                 # item id -> Ink.schedule
-var _first_pen := 0               # the pen picked up first: the desk's own, or a letter's first ink
-## Worked out once, not every frame: each finished action's ink, the same at any later moment ([method _done_ink_of]), and the
-## pages at a moment of a plan ([method _pages]).
-var _done_ink := {}
-var _pages_now := NAN
-var _pages_rev := -1
-var _pages_got := Vector2i.ZERO
-var _by_page := {}                  # a page -> its actions, in order ([method _page_actions]), for the actions in _by_page_of
-var _turning: Array = []            # ...and the actions a page is turned for, in order
-var _by_kind := {}                  # ...and each kind's ([method _of_kind])
-var _by_page_of: Array = []
-var _now := 0.0
-var _last_now := -1.0
+## The page the desk's camera frames ([PagePart], the format's `page`): what it has laid out, and the moment it is at.
+var pg: Object:
+	get:
+		if (_pg == null or not is_instance_valid(_pg)) and format != null:
+			_pg = format.part_by("page")
+		return _pg
+var _pg: Object = null
+## The hand's seed and the desk's look ([method DeskLook.of]: its colors and what is on it, from the episode's seed): the page's,
+## which it is drawn in.
+var _seed: int:
+	get:
+		return pg._seed
+	set(x):
+		pg._seed = x
+var look: Dictionary:
+	get:
+		return pg.look
+	set(x):
+		pg.look = x
+## The moment the reading is at, as the page has it.
+var _now: float:
+	get:
+		return pg._now
+var _cam_last := -1.0               # the moment the camera last framed: a jump past a second snaps it
 var _snap := true
 
-var _vp: SubViewport               # the page being written: the dry page under the wet ink
-var _vp_dry: SubViewport           # ...its paper, rules and finished ink, inside it
-var _vp_turn: SubViewport          # the page turning away
-var _canvas: PadCanvas             # the page being written: its dry ink
-var _wet: PadCanvas                # and over it, what the pen is writing now
-var _canvas_turn: PadCanvas
 var _root3: Node3D
 var _cam: Camera3D
 var _attrs: CameraAttributesPractical
 var _env: Environment
-var _pad: LegalPad
+
 ## The desk's top and the things on it: its set as its [SetPart] last stood it ([method set_stood]), null before.
 var _desk: Node3D:
 	get: return world_set["root"] if is_instance_valid(world_set.get("root")) else null
@@ -199,12 +181,9 @@ var _air: Effects.Air:
 	get: return _env_rig().air if _env_rig() != null else null
 var _lamp: SpotLight3D
 var _fill: DirectionalLight3D
-var _lacquer: StandardMaterial3D   # the pen's body
-var _trim: StandardMaterial3D      # ...and its metal
-var _pen: Node3D
 var _dressed := -1                 # the seed the desk was last dressed for
-## The desk's look ([method DeskLook.of]): its colors and what is on it, from the episode's seed.
-var look: Dictionary = DeskLook.of(1)
+## What was chosen for the desk as it was last dressed ([method set_look]).
+var picks := {}
 # the camera: where each channel is, as its follow has it ([CameraFollow]: aim, distance, pitch; yaw and roll slower)
 var _follow := CameraFollow.new([1.0, 1.0, 1.0, ANGLE_SLOW, ANGLE_SLOW])
 var _c_aim := Vector3.ZERO
@@ -214,115 +193,17 @@ var _c_yaw := 0.0
 var _c_roll := 0.0
 
 
-## A page, drawn: paper, rules, and the ink on page [member page] now - all of it, or one [member part].
-##
-## Redrawn only when what it shows has changed ([method show_page]): a redraw frees and rebuilds every stroke on it (each
-## polyline is a GPU polygon of its own, some 400 on a full page), so redrawing every frame is costly and has crashed the
-## engine in `free_polygon`. The page being written is therefore two: its `dry` ink, redrawn as a formula is finished or
-## the page changes, under its `wet`, only what the pen is writing now.
-class PadCanvas extends Node2D:
-	var desk: DeskPart
-	var page := 0
-	## "all"; "dry" - the paper, its rules and the ink finished on it; or "wet" - only the ink still
-	## being written, over the dry.
-	var part := "all"
-	var _shown: Array = []
-
-	## Shows page [param p] as [param state] has it (its part of [method DeskPart.page_state]):
-	## queued for a redraw only when either has changed. True when it was.
-	func show_page(p: int, state: Array) -> bool:
-		if p == page and state == _shown:
-			return false
-		page = p
-		_shown = state
-		queue_redraw()
-		return true
-
-	## A new lesson: the next [method show_page] redraws, whatever it shows.
-	func forget() -> void:
-		page = -1
-		_shown = []
-
-	func _draw() -> void:
-		if desk == null:
-			return
-		var look: Dictionary = desk.look
-		if part != "wet":
-			draw_rect(Rect2(0, 0, PW, PH), look["paper"])
-			var y := DeskScript.FIRST_RULE
-			while y < PH - 20.0:
-				draw_line(Vector2(0, y), Vector2(PW, y), look["rule"], 2.6, true)
-				y += DeskScript.RULE
-			draw_line(Vector2(MARGIN_X, 0), Vector2(MARGIN_X, PH), look["margin"], 2.0)
-			draw_line(Vector2(MARGIN_X + 6.0, 0), Vector2(MARGIN_X + 6.0, PH), look["margin"], 1.5)
-		if page < 0:
-			return
-		var ink: Color = look["ink"]
-		# what is shown is what was worked out for it this frame ([method DeskPart.page_state]): the dry its
-		# finished actions, the wet `[action, share, ...]` - never the page walked again
-		var lines: Array = []
-		match part:
-			"dry":
-				for i in _shown:
-					lines.append_array(desk._done_ink_of(int(i)))
-			"wet":
-				for k in range(0, _shown.size(), 2):
-					lines.append_array(desk._ink_of(int(_shown[k])))
-			_:
-				lines = desk.page_ink(page, part)
-		for line in lines:
-			var pts: PackedVector2Array = line["points"]
-			var own: Color = line.get("color", ink)
-			var c := Color(own, FAINT_ALPHA) if bool(line.get("faint", false)) else own
-			if pts.size() >= 2:
-				draw_polyline(pts, c, float(line["width"]), true)
-			elif pts.size() == 1:
-				draw_circle(pts[0], float(line["width"]) * 0.5, c)
-
-
 # --- mount -------------------------------------------------------------------------------
 
 func mount(st: SubViewport) -> void:
 	_light.format = self
-	# a page is rendered only when it changes: its finished ink is a viewport of its own, rendered as a line is finished;
-	# the page the pad shows is that under the line being written, rendered as the pen moves; the turning page once a turn
-	# ([method _show_pages])
-	_vp_dry = _page_viewport(["dry"])
-	_canvas = _vp_dry.get_child(0) as PadCanvas
-	_vp = _page_viewport([])
-	# inside the page it is drawn under, so it is rendered before it
-	remove_child(_vp_dry)
-	_vp.add_child(_vp_dry)
-	var under := TextureRect.new()
-	under.texture = _vp_dry.get_texture()
-	_vp.add_child(under)
-	_wet = PadCanvas.new()
-	_wet.desk = self
-	_wet.part = "wet"
-	_vp.add_child(_wet)
-	_vp_turn = _page_viewport(["all"])
-	_canvas_turn = _vp_turn.get_child(0) as PadCanvas
+	_light.widest = WIDEST
+	_light.vfov = VFOV
 	_build_world()
 	# the name in the pad's own ink: the card table's light name is cream on cream over the paper; dark, its shade turns light
 	# round it
 	_tint_title()
 	_dress()
-
-
-## A page's viewport, drawn by a [PadCanvas] for each of [param parts], the first at the bottom.
-func _page_viewport(parts: Array) -> SubViewport:
-	var vp := SubViewport.new()
-	vp.size = Vector2i(int(PW), int(PH))
-	vp.disable_3d = true
-	vp.transparent_bg = false
-	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(vp)
-	for part in parts:
-		var c := PadCanvas.new()
-		c.desk = self
-		c.part = String(part)
-		vp.add_child(c)
-	return vp
 
 
 # --- what is round the desk ---------------------------------------------------------------------------------------------
@@ -377,7 +258,9 @@ func _dress_environment() -> void:
 
 
 ## The desk's world is its definition's [WorldPart] (data/formats/): the root, the environment and the eye; its lamp and fill
-## stand in it here.
+
+## The desk's world is its definition's [WorldPart] (data/formats/): the root, the environment and the eye; its lamp and fill
+## stand in it here, beside the page's pad and pen ([PagePart]).
 func _build_world() -> void:
 	_root3 = world_root
 	_env = world_env
@@ -399,31 +282,14 @@ func _build_world() -> void:
 	_root3.add_child(_fill)
 	_fill.rotation_degrees = Vector3(-60.0, 35.0, 0.0)
 
-	_pad = LegalPad.new()
-	_root3.add_child(_pad)
 
-	_pen = Node3D.new()
-	_root3.add_child(_pen)
-	_lacquer = StandardMaterial3D.new()
-	_lacquer.metallic = 0.3
-	_lacquer.roughness = 0.28
-	_trim = StandardMaterial3D.new()
-	_trim.metallic = 0.9
-	_trim.roughness = 0.3
-	# the pen's own frame: its nib at the origin, its body up along +Y
-	_pen.add_child(_cyl(DeskKit.PEN_R * 0.85, 0.0005, 0.02, 0.01, _trim))
-	_pen.add_child(_cyl(DeskKit.PEN_R, DeskKit.PEN_R * 0.92, DeskKit.PEN_LEN, 0.02 + DeskKit.PEN_LEN * 0.5, _lacquer))
-	_pen.add_child(_cyl(DeskKit.PEN_R * 1.04, DeskKit.PEN_R * 1.04, 0.006, 0.02 + DeskKit.PEN_LEN * 0.62, _trim))
-
-
-## The desk dressed in [member look]: its top and the things on it, the pad's paper and binding, the pen, the lamp and the
-## title's ink - once for each seed, as a lesson is loaded.
+## The desk dressed in [member look]: the page's pad and pen ([method PagePart.take_look]), its top and the things on it, the
+## lamp and the title's ink - once for each seed, as a lesson is loaded.
 func _dress() -> void:
 	if _root3 == null or _dressed == _seed:
 		return
 	_dressed = _seed
-	_pad.seed = _seed
-	_pad.build(look, _vp.get_texture(), _vp_turn.get_texture())
+	pg.take_look()
 	var lamp: Dictionary = look["lamp"]
 	_lamp.light_color = lamp["color"]
 	_shine_lamp()
@@ -438,17 +304,26 @@ func _dress() -> void:
 	var sp = format.part_by("set")
 	if sp != null:
 		sp.generate({"look": look, "seed": _seed, "face": LegalPad.DESK_Y})
-	var pen: Dictionary = look["pen"]
-	_lacquer.albedo_color = pen["body"]
-	_trim.albedo_color = pen["trim"]
 	_tint_title()
-	for c in [_canvas, _wet, _canvas_turn]:
-		(c as PadCanvas).forget()
+
+
+## The desk's look from its number [param desk] and what was chosen for it ([param picks]: [method DeskLook.picks_of]), with
+## [param pens] lying by the pad where it names more than none ([method DeskLook.pen_rest]), dressed again where they changed. A
+## letter and an episode each set their desk here.
+func set_look(chosen: Dictionary, desk: int, pens := 0) -> void:
+	if chosen != picks or (pens > 0 and pens != int(look.get("pens", 1))):
+		_dressed = -1
+	picks = chosen
+	_seed = desk
+	look = DeskLook.of(_seed, chosen, DeskLook.told_by(format))
+	if pens > 0:
+		look["pens"] = pens
+	_dress()
 
 
 ## The desk's set has stood ([SetPart]): the room's light and the candles that burn on it ([DeskLight]), the old flat fill only
 ## where the look writes no room, each candle at its share, and what casts a candle's shadow cut fine enough for its paraboloids
-## ([ShadowCasters], [method TableLight.candle_shadow]).
+## ([ShadowCasters], [method Flame.shadow]).
 func set_stood(stood: Dictionary) -> void:
 	_light.build(look, (stood.get("generated", {}) as Dictionary).get("lit", []), _seed)
 	_fill.visible = not _light.lights_room()
@@ -456,20 +331,9 @@ func set_stood(stood: Dictionary) -> void:
 	ShadowCasters.cut_under(_root3)
 
 
-func _cyl(top: float, bottom: float, height: float, y: float, mat: Material) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var c := CylinderMesh.new()
-	c.top_radius = top
-	c.bottom_radius = bottom
-	c.height = height
-	m.mesh = c
-	m.material_override = mat
-	m.position = Vector3(0.0, y, 0.0)
-	return m
 
-
+## A session begins: the camera snaps to its first framing (the page takes the session's seed).
 func begin_session() -> void:
-	_seed = feed.session_seed()
 	_snap = true
 
 
@@ -480,41 +344,23 @@ func release() -> void:
 
 # --- the Format contract --------------------------------------------------------------------
 
-
-
-
-
-
-
-## The words stay the overlay's to show: the pad shows what is written, not what is said.
+## The words stay the overlay's to show: the document is read for the page ([method writing_lay_out]).
 func bind_captions(subs) -> bool:
 	_subs = subs
 	_doc_key = ""
 	return false
 
 
-
-
-## Its frame before its parts': the document read, where the reading is, what a jump back forgets.
+## Its frame before its parts' (the page's is before it: the document laid out, the moment taken): a jump of more than a second
+## snaps the camera.
 func before_advance(_features, _delta: float, _bookend: float) -> void:
-	var t := maxf(feed.show_time(), 0.0)
-	_take_doc()
-	_now = _subs.now() if _subs != null and is_instance_valid(_subs) else t
-	if absf(_now - _last_now) > 1.0:
+	if absf(_now - _cam_last) > 1.0:
 		_snap = true
-	if _now < _last_now - 1.0:
-		# back in time: what was shown is not the past any more
-		pen().forget_past()
-		spine().built_n = -1
-	_last_now = _now
+	_cam_last = _now
 
 
-## ...and after them: the words heard taken, the pages shown, the pen placed, the camera and the light.
+## ...and after them (the page's before it: the words taken, the pages shown, the pen placed): the camera and the light.
 func after_advance(delta: float) -> void:
-	if _subs != null and is_instance_valid(_subs) and not _actions.is_empty():
-		pen().take_words(_subs.words, false)
-	_show_pages()
-	_place_pen()
 	_tick_camera(delta)
 	_light.tick(_now)
 
@@ -594,10 +440,21 @@ func _opening_own() -> float:
 	return t - Openings.settle(t) if t < INF else INF
 
 
+## How long the framing looks ahead of what it frames ([constant CAM_LEAD]): the page's pen is picked up once it has had it.
+func camera_lead() -> float:
+	return CAM_LEAD
+
+
+## Where the camera aims now, in the world: what its follow has it look at.
+func camera_aim() -> Vector3:
+	return _c_aim
+
+
 # --- the document ------------------------------------------------------------------------------
 
-## (asked of the part that answers `desk_ensure_doc`, else the desk's own, [method _take_doc_own])
-func _take_doc() -> void:
+## The page laid out again where the document changed (the page asks it each frame): asked of the part that answers
+## `desk_ensure_doc`, else the desk's own lesson ([method _take_doc_own]).
+func writing_lay_out() -> void:
 	var by := _answer("desk_ensure_doc")
 	if by != null:
 		by.call("desk_ensure_doc")
@@ -636,20 +493,20 @@ func load_lesson(source: String, desk: Dictionary, start := PackedStringArray(),
 		if r is Dictionary and bool((r as Dictionary).get("ok", false)):
 			records[String((r as Dictionary)["id"])] = r
 	var outlines: Dictionary = typeset.get("fonts", {}) if typeset.get("fonts") is Dictionary else {}
-	_strokes = {}
+	pg._strokes = {}
 	var lengths := {}
 	for id in records:
 		var got := Ink.strokes_of(records[id], _seed, outlines)
 		var sched := Ink.schedule(got["strokes"], _seed)
-		_strokes[id] = sched
+		pg._strokes[id] = sched
 		lengths[id] = float(sched["length"])
-	_records = records
+	pg._records = records
 	var parsed: Dictionary = DeskScript.parse(source, lengths, records)
-	_actions = parsed["actions"]
+	pg._actions = parsed["actions"]
 	_begin(parsed["spoken"], start, near, func() -> PackedFloat32Array: return DeskScript.word_starts(parsed))
 
 
-## The desk begun again on [member _actions], read as [param spoken] (every spoken word, normalized): the voice followed on
+## The desk begun again on the page's actions, read as [param spoken] (every spoken word, normalized): the voice followed on
 ## those words - from [param start]'s run, near word [param near], for a reading started mid-way, each word's time from the
 ## top then [param est_of] (`() -> PackedFloat32Array`, asked only then) - and the plan, the pages and the camera from
 ## nothing. A lesson, a letter and an episode each lay out their actions and begin here.
@@ -657,575 +514,8 @@ func _begin(spoken: PackedStringArray, start: PackedStringArray, near: int, est_
 	var from := TabletScript.find_run(spoken, start, near) if not start.is_empty() else -1
 	spine().follow_words(spoken, PackedByteArray(), from, est_of.call() if from > 0 else PackedFloat32Array(), 0.0, false,
 		not start.is_empty())
-	pen().plan_actions(_actions)
-	_done_ink = {}
+	pg.begin()
 	_snap = true
-	for c in [_canvas, _wet, _canvas_turn]:
-		if c != null:
-			(c as PadCanvas).forget()
-
-
-# --- the pages ---------------------------------------------------------------------------------
-
-## The page being written at [member _now], and the one turning away (-1 when none is): a page begins
-## as the turn before it does.
-func _pages() -> Vector2i:
-	# asked several times a frame (the pages, the camera's arc and framing): the same moment, the same plan
-	var plan: Array = pen()._plan
-	if _now == _pages_now and pen()._plan_rev == _pages_rev:
-		return _pages_got
-	var page := 0
-	var turning := -1
-	for i in _actions.size():
-		var a: Dictionary = _actions[i]
-		var begin := minf(float(plan[i]["turn_at"]), float(plan[i]["start"]))
-		if begin > _now:
-			break
-		page = int(a["page"])
-		var ta := float(plan[i]["turn_at"])
-		turning = page - 1 if ta < INF and _now < ta + PenPlan.TURN else -1
-	_pages_now = _now
-	_pages_rev = pen()._plan_rev
-	_pages_got = Vector2i(page, turning)
-	return _pages_got
-
-
-func _show_pages() -> void:
-	var p := _pages()
-	var now := page_state(p.x)
-	var dry := _canvas.show_page(p.x, now["dry"])
-	var wet := _wet.show_page(p.x, now["wet"])
-	if dry:
-		_vp_dry.render_target_update_mode = SubViewport.UPDATE_ONCE
-	if dry or wet:
-		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	if p.y < 0:
-		_pad.show_turned(p.x, -1.0)
-		return
-	if _canvas_turn.show_page(p.y, page_state(p.y)["all"]):
-		_vp_turn.render_target_update_mode = SubViewport.UPDATE_ONCE
-	var ta := INF
-	for i in _page_actions(p.x):
-		if float(pen()._plan[i]["turn_at"]) < INF:
-			ta = float(pen()._plan[i]["turn_at"])
-			break
-	_pad.show_turned(p.y, clampf((_now - ta) / PenPlan.TURN, 0.0, 1.0))
-
-
-## The ink on page [param page] now, in the page's pixels: [{points, width}] - what [PadCanvas] draws; all of it, or the
-## [param part] finished (`dry`) or still being written (`wet`).
-func page_ink(page: int, part := "all") -> Array:
-	var out: Array = []
-	for i in _on_page(page):
-		var done: bool = pen()._written(i) >= 1.0
-		if part != "all" and done != (part == "dry"):
-			continue
-		out.append_array(_done_ink_of(i) if done else _ink_of(i))
-	return out
-
-
-## A finished action's ink, made once: all of it, at any moment after its end ([method _ink_of]).
-func _done_ink_of(i: int) -> Array:
-	if not _done_ink.has(i):
-		_done_ink[i] = _ink_of(i)
-	return _done_ink[i]
-
-
-## What page [param page] shows at [member _now], as its [PadCanvas]es key it: the actions finished
-## on it (`dry`), each still being written with how much of it is (`wet`), and both (`all`).
-func page_state(page: int) -> Dictionary:
-	var dry: Array = []
-	var wet: Array = []
-	for i in _on_page(page):
-		var u: float = pen()._written(i)
-		if u >= 1.0:
-			dry.append(i)
-		else:
-			wet.append_array([i, u])
-	return {"dry": dry, "wet": wet, "all": dry + wet}
-
-
-## The actions begun on page [param page] by [member _now], in order (a strike, on the page of what it
-## strikes).
-func _on_page(page: int) -> Array:
-	var out: Array = []
-	for i in _page_actions(page):
-		var a: Dictionary = _actions[i]
-		if float(pen()._plan[i]["start"]) > _now or int(a["page"]) != page or String(a["kind"]) == "point":
-			continue
-		if String(a["kind"]) == "strike":
-			var of := int(a.get("of", -1))
-			if of < 0 or int((_actions[of] as Dictionary)["page"]) != page:
-				continue
-		out.append(i)
-	return out
-
-
-## The actions laid on page [param page], in order - made once a lesson or a letter is laid out, since the pages, the pen
-## and the camera ask every frame.
-func _page_actions(page: int) -> Array:
-	_index()
-	return _by_page.get(page, [])
-
-
-## The actions of [param kind] (a tap, a point...), in order ([method _page_actions]'s index).
-func _of_kind(kind: String) -> Array:
-	_index()
-	return _by_kind.get(kind, [])
-
-
-## The actions a page is turned for, in order ([method _page_actions]'s index).
-func _turn_actions() -> Array:
-	_index()
-	return _turning
-
-
-func _index() -> void:
-	if is_same(_by_page_of, _actions):
-		return
-	_by_page = {}
-	_turning = []
-	_by_kind = {}
-	for i in _actions.size():
-		var a: Dictionary = _actions[i]
-		(_by_page.get_or_add(int(a["page"]), []) as Array).append(i)
-		(_by_kind.get_or_add(String(a["kind"]), []) as Array).append(i)
-		if bool(a.get("turn", false)):
-			_turning.append(i)
-	_by_page_of = _actions
-
-
-## How long action [param i] takes the pen: its ink's, else what the script gave it ([PenPart] asks).
-func page_length(i: int) -> float:
-	var a: Dictionary = _actions[i]
-	return float((_strokes.get(String(a["id"]), {}) as Dictionary).get("length", a.get("write", 0.0)))
-
-
-## Action [param i]'s ink at [member _now], as polylines in the page's pixels.
-func _ink_of(i: int) -> Array:
-	var a: Dictionary = _actions[i]
-	var out: Array = []
-	match String(a["kind"]):
-		"pad", "pad-text", "draw":
-			var sched: Dictionary = _strokes.get(String(a["id"]), {})
-			if sched.is_empty():
-				return out
-			var k := float(a["k"]) * DeskScript.PX_PER_PT
-			# onto the page in one native step, never point by point: a line of handwriting is thousands of them, and the
-			# line being written is drawn again every frame
-			var to_page := Transform2D(0.0, Vector2(k, k), 0.0, a["at"] as Vector2)
-			for s in Ink.at(sched, pen()._ink_time(i))["ink"]:
-				var pts: PackedVector2Array = to_page * PackedVector2Array((s as Dictionary)["points"])
-				var faint := bool((s as Dictionary).get("faint", false))
-				out.append({"points": pts, "width": maxf(FAINT_W if faint else 2.4, float((s as Dictionary)["width"]) * k * 1.35),
-					"faint": faint})
-		"strike":
-			var walked := _along(_struck_path(a), pen()._written(i))
-			for j in range(0, walked.size() - 1, 2):
-				out.append({"points": PackedVector2Array([walked[j], walked[j + 1]]), "width": 3.2})
-	# in its pen's ink: a letter's action names the ink it is written in ([constant LetterScript.COLOR]); none, the desk's
-	var named := String(a.get("ink", ""))
-	if not named.is_empty():
-		var col := NotebookLayout.ink_color(named)
-		for d in out:
-			(d as Dictionary)["color"] = col
-	return out
-
-
-## The stroke a cross-out draws through a written action: across its middle, a little rising - the whole of it, or
-## from [param from] to [param to] px along it alone (a letter's words struck inside a line, LetterScript.STRUCK),
-## running past them a little less.
-static func _strike_line(a: Dictionary, from := 0.0, to := -1.0) -> Array:
-	var at: Vector2 = a.get("at", Vector2.ZERO)
-	var w := float(a.get("w", 100.0))
-	var h := float(a.get("h", 30.0))
-	if to < 0.0:
-		return [at + Vector2(-14.0, -h * 0.32), at + Vector2(w + 14.0, -h * 0.45)]
-	return [at + Vector2(from - 5.0, -h * 0.34), at + Vector2(to + 5.0, -h * 0.40)]
-
-
-## The stroke strike [param s] draws through what it strikes (its `of`): across its words alone where it names
-## them (`x0`, `x1`).
-func _struck_line(s: Dictionary) -> Array:
-	var a: Dictionary = _actions[int(s["of"])]
-	return _strike_line(a, float(s.get("x0", 0.0)), float(s.get("x1", -1.0)))
-
-
-## Where a line of type is crossed out, per row of words ([param gap] TeX points apart at least): each row's baseline in the
-## record's points and the x it spans, `[[y, x0, x1]]` top down - a sub- or superscript is its row's, never a row.
-static func _rows_of(record: Dictionary, gap := 9.0) -> Array:
-	var ink: Array = []
-	for g in record.get("glyphs", []):
-		ink.append([float((g as Dictionary)["y"]), float(g["x"]), float(g["x"]) + float(g["w"])])
-	for r in record.get("rules", []):
-		ink.append([float((r as Dictionary)["y"]), float(r["x"]), float(r["x"]) + float(r["w"])])
-	ink.sort_custom(func(p: Array, q: Array) -> bool: return float(p[0]) < float(q[0]))
-	var rows: Array = []
-	var seen := {}                  # a row's rounded baseline -> how many glyphs sit on it
-	var last := -INF
-	for q in ink:
-		var y := float(q[0])
-		if rows.is_empty() or y - last > gap:
-			rows.append([y, float(q[1]), float(q[2])])
-			seen = {}
-		var row: Array = rows.back()
-		row[1] = minf(float(row[1]), float(q[1]))
-		row[2] = maxf(float(row[2]), float(q[2]))
-		var key := roundf(y * 2.0)
-		seen[key] = int(seen.get(key, 0)) + 1
-		if int(seen[key]) >= int(seen.get(roundf(float(row[0]) * 2.0), 0)):
-			row[0] = y
-		last = y
-	return rows
-
-
-## The way the pen crosses out what strike [param s] strikes, as a polyline of strokes taken in pairs of points: one stroke
-## through a line of words, and through a block of several rows (TeX wrapped it) one stroke across each, left to right, the
-## pen lifted between them. The segment from one row's end to the next row's start is that travel, never ink ([method _ink_of]).
-func _struck_path(s: Dictionary) -> PackedVector2Array:
-	var line := _struck_line(s)
-	var a: Dictionary = _actions[int(s["of"])]
-	var rows: Array = _rows_of(_records.get(String(a.get("id", "")), {})) if not s.has("x1") else []
-	if rows.size() < 2:
-		return PackedVector2Array([line[0], line[1]])
-	var out := PackedVector2Array()
-	var at: Vector2 = a["at"]
-	var scale := float(a["k"]) * DeskScript.PX_PER_PT
-	var h := float(a.get("h", 30.0))
-	for r in rows.size():
-		var row: Array = rows[r]
-		var y := at.y + float(row[0]) * scale
-		var left := Vector2(at.x + float(row[1]) * scale - 14.0, y - h * 0.32)
-		var right := Vector2(at.x + float(row[2]) * scale + 14.0, y - h * 0.45)
-		out.append(left)
-		out.append(right)
-	return out
-
-
-## The first part of polyline [param path], [param u] (0 to 1) of its length.
-static func _along(path: PackedVector2Array, u: float) -> PackedVector2Array:
-	var total := 0.0
-	for i in range(1, path.size()):
-		total += path[i - 1].distance_to(path[i])
-	var want := total * clampf(u, 0.0, 1.0)
-	var out := PackedVector2Array([path[0]])
-	for i in range(1, path.size()):
-		var seg := path[i - 1].distance_to(path[i])
-		if want >= seg:
-			out.append(path[i])
-			want -= seg
-			continue
-		out.append(path[i - 1].lerp(path[i], want / seg if seg > 0.0 else 0.0))
-		break
-	return out
-
-
-# --- the pen ---------------------------------------------------------------------------------
-# When the pen does each thing, and its nib's way between, are its pen part's ([PenPart], [PenWay]); what it asks of the page it
-# writes on is answered here.
-
-## The moment the reading is at.
-func page_now() -> float:
-	return _now
-
-
-## Where the pen waits off the pad while a page turns ([constant PARK]).
-func page_park() -> Vector2:
-	return PARK
-
-
-## Where the nib waits with nothing to do: beside the page's head.
-func page_head() -> Vector2:
-	return Vector2(PW * 0.84, DeskScript.FIRST_RULE + DeskScript.RULE * 2.0)
-
-
-## When the page is first seen sharp, its name gone ([method _opening]).
-func page_opening() -> float:
-	return _opening()
-
-
-## When the pen is over the page, the desk seen until [param t]: the camera's lead to it, then the pick-up.
-func page_in_hand_by(t: float) -> float:
-	return t + CAM_LEAD + PICK_UP
-
-
-## Where the nib is as it does action [param a] ([param i]), begun at [param start]: asked of the part that answers
-## `desk_pen_during`, else the desk's own ([method _pen_during_own]).
-func page_during(a: Dictionary, i: int, start: float) -> Dictionary:
-	var by := _answer("desk_pen_during")
-	return by.call("desk_pen_during", a, i, start) if by != null else _pen_during_own(a, i, start)
-
-
-func _pen_during_own(a: Dictionary, i: int, start: float) -> Dictionary:
-	match String(a["kind"]):
-		"pad", "pad-text", "draw":
-			var sched: Dictionary = _strokes.get(String(a["id"]), {})
-			var nib := Pen.on_strokes(sched.get("strokes", []), pen()._ink_time(i))
-			return {"p": (a["at"] as Vector2) + (nib["at"] as Vector2) * float(a["k"]) * DeskScript.PX_PER_PT,
-				"lift": float(nib["lift"])}
-		"strike":
-			var of := int(a.get("of", -1))
-			if of >= 0:
-				var u := clampf((_now - start) / maxf(float(a["write"]), 0.01), 0.0, 1.0)
-				var walked := _along(_struck_path(a), u)
-				# (an odd count: the pen is on its way from one row's end to the next row's start)
-				return {"p": walked[walked.size() - 1], "lift": Pen.REST_LIFT * 0.5 if walked.size() % 2 == 1 else 0.0}
-		"point":
-			return {"p": Pen.pointing(point_path(a), _now - start, float(pen()._plan[i]["end"]) - start),
-				"lift": Pen.POINT_LIFT}
-	return {"p": page_head(), "lift": Pen.REST_LIFT}
-
-
-## Where action [param a] begins ([param first]) or ends on the page: asked of the part that answers `desk_action_point`, else
-## the desk's own ([method _action_point_own]).
-func page_point(a: Dictionary, first: bool) -> Vector2:
-	var by := _answer("desk_action_point")
-	return by.call("desk_action_point", a, first) if by != null else _action_point_own(a, first)
-
-
-## Where an action's writing begins ([param first]) or ends, on the page.
-func _action_point_own(a: Dictionary, first: bool) -> Vector2:
-	match String(a["kind"]):
-		"pad", "pad-text", "draw":
-			var strokes: Array = (_strokes.get(String(a["id"]), {}) as Dictionary).get("strokes", [])
-			if not strokes.is_empty():
-				var pts: PackedVector2Array = (strokes[0 if first else strokes.size() - 1] as Dictionary)["points"]
-				return (a["at"] as Vector2) + pts[0 if first else pts.size() - 1] * float(a["k"]) * DeskScript.PX_PER_PT
-			return a.get("at", Vector2(PW * 0.5, PH * 0.3))
-		"strike":
-			var of := int(a.get("of", -1))
-			if of >= 0:
-				var path := _struck_path(a)
-				return path[0] if first else path[path.size() - 1]
-		"point":
-			return point_path(a)[0 if first else 2]
-	return page_head()
-
-
-## What a point points at, on the page (px): the box of the thing it names - a part's, from its ink
-## record's `anchors`, else the whole thing's - or a box of negative size when that is not on the page
-## the point is made over (or was never written).
-func target_box(a: Dictionary) -> Rect2:
-	var none := Rect2(Vector2.ZERO, Vector2(-1.0, -1.0))
-	var of := int(a.get("of", -1))
-	if of < 0 or of >= _actions.size():
-		return none
-	var t: Dictionary = _actions[of]
-	if int(t["page"]) != int(a["page"]) or not t.has("at"):
-		return none
-	var at: Vector2 = t["at"]
-	var part := String(a.get("part", ""))
-	var anchors: Dictionary = (_records.get(String(t["id"]), {}) as Dictionary).get("anchors", {})
-	var b: Array = anchors.get(part, []) if not part.is_empty() and anchors.get(part) is Array else []
-	if b.size() == 4:
-		var k := float(t["k"]) * DeskScript.PX_PER_PT
-		return Rect2(at + Vector2(float(b[0]), float(b[1])) * k,
-			Vector2(float(b[2]) - float(b[0]), float(b[3]) - float(b[1])) * k)
-	return Rect2(at.x, at.y - float(t["h"]), float(t["w"]), float(t["h"]) + float(t["d"]))
-
-
-## The nib's way while point [param a] lasts, on the page (px): [method Pen.point_path] of what it points at - beside the
-## end, the pen's body leans away over clean paper, never onto a line below (an aligned block's next line is closer than a
-## rule).
-func point_path(a: Dictionary) -> Array:
-	return Pen.point_path(target_box(a), DeskScript.PX_PER_PT)
-
-
-## Where the pen rests after writing at [param p] ([method Pen.rest_near]), kept over the page.
-static func page_rest_near(p: Vector2) -> Vector2:
-	var r := Pen.rest_near(p, DeskScript.PX_PER_PT)
-	return Vector2(clampf(r.x, DeskScript.MATH_X, PW - 70.0), clampf(r.y, DeskScript.FIRST_RULE, PH - 80.0))
-
-
-static func _ease(u: float) -> float:
-	return u * u * (3.0 - 2.0 * u)
-
-
-## A point of the page (px) in the world, [param lift] meters above it.
-func _world(p: Vector2, lift: float) -> Vector3:
-	var local := Vector3((p.x / PW - 0.5) * PAD_W, 0.0003 + lift, (p.y / PH - 0.5) * PAD_H)
-	return _pad.transform * local
-
-
-# --- the pen at rest -----------------------------------------------------------------------------
-# The pen lies beside the pad's right edge ([method DeskLook.pen_rest]) until it is needed, is picked up as its first
-# stroke comes ([method _pick_up_pose]), and is set down a beat after its last action ([method _set_down_pose]).
-
-## When the pen is picked up: `(from, to)`, seconds - [constant PICK_UP] long, over as the nib sets off to its first stroke
-## ([method PenPart._reach]). A first action not placed yet is when [method _first_guess] says; INF while neither is known, and
-## for a desk whose pen does nothing: it lies where it is.
-func _pick_up() -> Vector2:
-	var i: int = pen()._first_done()
-	if i < 0 or i >= pen()._plan.size():
-		return Vector2(INF, INF)
-	var start := float(pen()._plan[i]["start"])
-	if start == INF:
-		start = _first_guess()
-		if start == INF:
-			return Vector2(INF, INF)
-	var to: float = start - pen()._reach(-1, i)
-	return Vector2(to - PICK_UP, to)
-
-
-## The pen picked up from where it lies ([method DeskLook.pen_rest]): `{xf, f}` as [method _tap_pose] gives it, the pose
-## whole - lying on its widest until [method _pick_up] begins; then held by its grip ([constant PICK_GRIP] up from the
-## nib), raised and turned up into the hand over the first [constant PICK_TURN] of the way, carried over the pad from
-## [constant PICK_CARRY] of it in an arc [constant PICK_ARC] high, and brought down to the desk's own pose [param base],
-## which it is as the pick-up ends; {} from then on.
-func _pick_up_pose(base: Transform3D) -> Dictionary:
-	var w := _pick_up()
-	if w.y < INF and _now >= w.y:
-		return {}
-	var u := clampf((_now - w.x) / PICK_UP, 0.0, 1.0) if w.x < INF else 0.0
-	return {"xf": _lift(base, _first_pen, u), "f": 1.0}
-
-
-## When the pen is set down: `(from, to)`, seconds - [constant SET_DOWN_AFTER] after its last action ends (and anything
-## that keeps it in hand past that, [method _released_by]), and [constant PICK_UP] long. INF while that action is not placed
-## yet, and for a desk whose pen does nothing: it never left the desk.
-func _set_down() -> Vector2:
-	var i: int = pen()._last_done()
-	if i < 0 or i >= pen()._plan.size():
-		return Vector2(INF, INF)
-	var end := float(pen()._plan[i]["end"])
-	if end == INF:
-		return Vector2(INF, INF)
-	end = _released_by(end)
-	if end == INF:
-		return Vector2(INF, INF)
-	return Vector2(end + SET_DOWN_AFTER, end + SET_DOWN_AFTER + PICK_UP)
-
-
-## The pen set down where it lies ([method DeskLook.pen_rest]) once its writing is done: `{xf, f}` as [method
-## _pick_up_pose] gives it, the pick-up's way back ([method _lift]) from the desk's own pose [param base] (the pen in
-## hand, at its own place), lying there from then on; {} before [method _set_down] begins.
-func _set_down_pose(base: Transform3D) -> Dictionary:
-	var w := _set_down()
-	if w.x == INF or _now <= w.x:
-		return {}
-	return {"xf": _lift(base, _pen_in_hand(), 1.0 - clampf((_now - w.x) / PICK_UP, 0.0, 1.0)), "f": 1.0}
-
-
-## Pen [param k] on its way between its place and the hand: lying where it is at [param u] 0; held by its grip ([constant
-## PICK_GRIP] up from the nib), raised and turned up into the hand over the first [constant PICK_TURN] of the way, carried
-## over the pad from [constant PICK_CARRY] of it in an arc [constant PICK_ARC] high, and brought down to the desk's own
-## pose [param base], which it is at 1. A pen put down goes the same way back.
-func _lift(base: Transform3D, k: int, u: float) -> Transform3D:
-	var lying := _lying(k)
-	if u <= 0.0:
-		return lying
-	var turned := Basis(lying.basis.get_rotation_quaternion().slerp(base.basis.get_rotation_quaternion(),
-		_ease(clampf((u - 0.05) / PICK_TURN, 0.0, 1.0))))
-	var grip := (lying.origin + lying.basis.y * PICK_GRIP).lerp(base.origin + base.basis.y * PICK_GRIP,
-		_ease(clampf((u - PICK_CARRY) / (1.0 - PICK_CARRY), 0.0, 1.0)))
-	grip.y += PICK_ARC * _ease(clampf(u / 0.4, 0.0, 1.0)) * (1.0 - _ease(clampf((u - 0.55) / 0.45, 0.0, 1.0)))
-	return Transform3D(turned, grip - turned.y * PICK_GRIP)
-
-
-## Pen [param k] lying at its place ([method DeskLook.pen_rest]), on its widest.
-func _lying(k: int) -> Transform3D:
-	var rest := DeskLook.pen_rest(look, LegalPad.DESK_Y, k)
-	var lie := Vector3.UP * DeskKit.PEN_R * 1.04
-	var nib: Vector3 = _pad.transform * ((rest["nib"] as Vector3) + lie)
-	return Pen.frame(nib, _pad.transform * ((rest["top"] as Vector3) + lie) - nib)
-
-
-## From [param a] to [param b] by [param f], turned about the pen's middle where the fingers hold it, and
-## lifted clear of the page on the way.
-static func _blend(a: Transform3D, b: Transform3D, f: float) -> Transform3D:
-	if f <= 0.0:
-		return a
-	if f >= 1.0:
-		return b
-	var qa := a.basis.get_rotation_quaternion()
-	var qb := b.basis.get_rotation_quaternion()
-	var basis := Basis(qa.slerp(qb, f))
-	var mid := (a.origin + a.basis.y * DeskKit.PEN_TOP * 0.5).lerp(b.origin + b.basis.y * DeskKit.PEN_TOP * 0.5, f)
-	mid += Vector3.UP * sin(PI * f) * 0.05
-	return Transform3D(basis, mid - basis.y * DeskKit.PEN_TOP * 0.5)
-
-
-## (asked of the part that answers `desk_first_guess`, else the desk's own, [method _first_guess_own])
-func _first_guess() -> float:
-	var by := _answer("desk_first_guess")
-	return by.call("desk_first_guess") if by != null else _first_guess_own()
-
-
-## When a first stroke not placed yet is due: INF here (the pen lies until the first action is placed); a letter guesses it.
-func _first_guess_own() -> float:
-	return INF
-
-
-## (asked of the part that answers `desk_released_by`, else the desk's own, [method _released_by_own])
-func _released_by(end: float) -> float:
-	var by := _answer("desk_released_by")
-	return by.call("desk_released_by", end) if by != null else _released_by_own(end)
-
-
-## How long the pen stays in hand past its last action's [param end]: no longer here; a letter's point at the camera holds it.
-func _released_by_own(end: float) -> float:
-	return end
-
-
-## (asked of the part that answers `desk_pen_in_hand`, else the desk's own, [method _pen_in_hand_own])
-func _pen_in_hand() -> int:
-	var by := _answer("desk_pen_in_hand")
-	return by.call("desk_pen_in_hand") if by != null else _pen_in_hand_own()
-
-
-## Which pen is in hand: the first. A letter changes pens ([method LetterPart._pen_in_hand]).
-func _pen_in_hand_own() -> int:
-	return _first_pen
-
-
-## (asked of the part that answers `desk_place_pen`, else the desk's own, [method _place_pen_own])
-func _place_pen() -> void:
-	var by := _answer("desk_place_pen")
-	if by != null:
-		by.call("desk_place_pen")
-	else:
-		_place_pen_own()
-
-
-func _place_pen_own() -> void:
-	_pen.global_transform = _pen_xf()
-
-
-## (asked of the part that answers `desk_pen_xf`, else the desk's own, [method _pen_xf_own])
-func _pen_xf() -> Transform3D:
-	var by := _answer("desk_pen_xf")
-	return by.call("desk_pen_xf") if by != null else _pen_xf_own()
-
-
-## The pen's transform at [member _now]: its nib where [method PenPart.pen_at] says, its body leaning as the hand does ([method
-## Pen.lean]) and drifting off the paper ([method Pen.drift]). A format that lays poses of its own over it answers for itself.
-func _pen_xf_own() -> Transform3D:
-	var base := _held_xf()
-	var pose := _pick_up_pose(base)
-	if pose.is_empty():
-		pose = _set_down_pose(base)
-	return base if pose.is_empty() else _blend(base, pose["xf"], float(pose["f"]))
-
-
-## The pen in the hand at [member _now]: its nib where [method PenPart.pen_at] says, its body leaning as the hand does.
-func _held_xf() -> Transform3D:
-	var at: Dictionary = pen().pen_at()
-	var p: Vector2 = at["p"]
-	var lift := float(at["lift"])
-	var still := float(at.get("still", 0.0))
-	var keep := _now
-	_now = keep - Pen.MOTION_DT
-	var before: Vector2 = pen().pen_at()["p"]
-	_now = keep
-	var moved := (p - before) / Pen.MOTION_DT
-	var up := Pen.lean(Pen.UP, _now, _seed, p.x / PW, Vector3(moved.x / PW * PAD_W, 0.0, moved.y / PH * PAD_H), still)
-	var nib := _world(p, lift) + Pen.drift(_now, _seed, lift, still)
-	if still > 0.0:
-		# ...a settled hand readjusting its hold now and then: the top turned, the nib barely moved
-		var hold := Pen.readjust(_now, _seed)
-		up = Pen.turned(up, float(hold["yaw"]) * still, float(hold["tilt"]) * still)
-		nib += (hold["nib"] as Vector3) * still
-	return Pen.frame(nib, up)
 
 
 # --- the camera -------------------------------------------------------------------------------
@@ -1246,13 +536,13 @@ func _framing_own() -> Dictionary:
 	var opening := _opening()
 	# close once the lesson has opened and the pen is picked up for its first stroke (the springs given their lead); wide
 	# through talk before it
-	if opening < INF and _now > opening - 1.0 and _now > _pick_up().x - CAM_LEAD:
+	if opening < INF and _now > opening - 1.0 and _now > pg._pick_up().x - CAM_LEAD:
 		k = 1.0
 	var ahead := _now + CAM_LEAD
-	var page := _pages().x
+	var page: int = pg._pages().x
 	# the page's actions and the next's - an earlier page's frame nothing and turned long ago
-	for i in _page_actions(page) + _page_actions(page + 1):
-		var a: Dictionary = _actions[i]
+	for i in pg._page_actions(page) + pg._page_actions(page + 1):
+		var a: Dictionary = pg._actions[i]
 		var start := float(pen()._plan[i]["start"])
 		var ta := float(pen()._plan[i]["turn_at"])
 		if ta < INF and _now > ta - TURN_BACK and _now < ta + PenPlan.TURN + 0.3:
@@ -1262,7 +552,7 @@ func _framing_own() -> Dictionary:
 			break
 		if String(a["kind"]) == "point":
 			# a point is framed on what it points at
-			var b := target_box(a)
+			var b: Rect2 = pg.target_box(a)
 			if b.size.x >= 0.0 and int(a["page"]) == page:
 				line = b.get_center()
 			continue
@@ -1293,13 +583,14 @@ func _tick_camera(delta: float) -> void:
 	var line: Vector2 = f["line"]
 	# the whole pad, its binding too, with the desk round it - and as a page turns, its head, where
 	# the page goes over and round
-	var wide_aim := _world(Vector2(PW * 0.5, PH * (TURN_AIM if bool(f["turn"]) else 0.45)), 0.0)
+	var wide_aim: Vector3 = pg._world(Vector2(PW * 0.5, PH * (TURN_AIM if bool(f["turn"]) else 0.45)), 0.0)
 	# local: the line being written, held a little below the frame's middle, never off the pad (as high as the framing's
 	# `top` of it allows, 0.3 for none)
-	var local_aim := _world(Vector2(clampf(line.x, PW * 0.35, PW * 0.65), clampf(line.y + 60.0, PH * float(f.get("top", 0.3)),
+	var local_aim: Vector3 = pg._world(Vector2(clampf(line.x, PW * 0.35, PW * 0.65),
+		clampf(line.y + 60.0, PH * float(f.get("top", 0.3)),
 		PH * 0.72)), 0.0)
 	var aim := wide_aim.lerp(local_aim, k)
-	var page := _pages().x
+	var page: int = pg._pages().x
 	var wide: Dictionary = _wide_frame()
 	var close: Dictionary = _local_frame()
 	var w := _wander_time()
@@ -1327,34 +618,23 @@ func _tick_camera(delta: float) -> void:
 	_cam.rotate_object_local(Vector3.FORWARD, deg_to_rad(_c_roll))
 
 
-## (asked of the part that answers `desk_wide_frame`, else the desk's own, [method _wide_frame_own])
+## The camera's wide framing ([constant FIELDS] `wide`).
 func _wide_frame() -> Dictionary:
-	var by := _answer("desk_wide_frame")
-	return by.call("desk_wide_frame") if by != null else _wide_frame_own()
-
-
-## The camera's wide and close framings ([constant WIDE], [constant LOCAL]).
-func _wide_frame_own() -> Dictionary:
-	return WIDE
+	return setting("wide")
 
 
 ## Where the camera stands in its wide framing, unturned: over the whole pad, as [method _tick_camera] frames it.
 func _wide_camera() -> Transform3D:
-	var aim := _world(Vector2(PW * 0.5, PH * 0.45), 0.0)
+	var aim: Vector3 = pg._world(Vector2(PW * 0.5, PH * 0.45), 0.0)
 	var wide := _wide_frame()
 	var p := deg_to_rad(float(wide["pitch"]))
 	var eye := aim + Vector3(0.0, sin(p), cos(p)) * float(wide["dist"])
 	return Transform3D(Basis.looking_at(aim - eye, Vector3.UP), eye)
 
 
-## (asked of the part that answers `desk_local_frame`, else the desk's own, [method _local_frame_own])
+## ...and its close one (`close`).
 func _local_frame() -> Dictionary:
-	var by := _answer("desk_local_frame")
-	return by.call("desk_local_frame") if by != null else _local_frame_own()
-
-
-func _local_frame_own() -> Dictionary:
-	return LOCAL
+	return setting("close")
 
 
 ## (asked of the part that answers `desk_wander_time`, else the desk's own, [method _wander_time_own])

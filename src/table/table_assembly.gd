@@ -589,6 +589,15 @@ func behind(t: float) -> bool:
 	return _behind
 
 
+## The show held for the record ([method behind]), ready as far as it reaches ([method ready_to]).
+func work_behind(t: float) -> bool:
+	return behind(t)
+
+
+func work_ready_to(t: float) -> Variant:
+	return ready_to(t)
+
+
 ## How far ahead of [param t] the record reaches (seconds).
 func ready_to(t: float) -> float:
 	if log == null or track == null or not _bake_started:

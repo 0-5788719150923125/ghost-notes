@@ -20,6 +20,9 @@ const SEEN_FRESH := 60.0
 
 ## Pictures of props, taken one at a time: shared with whatever section holds this one.
 var pictures := PropPictures.new()
+## Where the shows stand whose sets' things are the seen props (`<show>/<seed>/table.json`, [method seen_in]): handed by
+## whoever makes this - the table show's episodes ([TableEpisode]); none, nothing is seen.
+var seen_root := ""
 var _library: Array = []          # ThingLibrary.entries(), as last read
 var _library_t := -INF
 var _kept_by := {}                # what kept_by_hash and held_by_hash answer, worked out once a read
@@ -33,6 +36,13 @@ var _seen_at := {}                # offer key -> its index in _seen
 
 func shelves() -> Array:
 	return SHELVES
+
+
+## A library whose seen props are the things of the shows under [param root] ([member seen_root]).
+static func seeing(root: String) -> LibraryProps:
+	var lib := LibraryProps.new()
+	lib.seen_root = root
+	return lib
 
 
 func offers() -> Array:
@@ -210,8 +220,8 @@ func seen_list() -> Array:
 		_seen_task = -1
 		_took_seen()
 		_seen_t = Time.get_ticks_msec() * 0.001
-	if _seen_task < 0 and Time.get_ticks_msec() * 0.001 - _seen_t > SEEN_FRESH:
-		var root := ProjectSettings.globalize_path(TableEpisode.root)
+	if _seen_task < 0 and not seen_root.is_empty() and Time.get_ticks_msec() * 0.001 - _seen_t > SEEN_FRESH:
+		var root := ProjectSettings.globalize_path(seen_root)
 		_seen_t = Time.get_ticks_msec() * 0.001
 		var box := {}
 		_seen_box = box

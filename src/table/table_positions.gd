@@ -506,7 +506,7 @@ static func trouble_of(slot: Dictionary, foot: Rect2, lay: Dictionary, keep: Rec
 
 static func _frame_trouble(foot: Rect2, lay: Dictionary) -> PackedStringArray:
 	for corner in [foot.position, Vector2(foot.end.x, foot.position.y), foot.end, Vector2(foot.position.x, foot.end.y)]:
-		var at: Variant = CardTable.project(lay["camera"], float(lay["fov"]), Vector3(corner.x, 0.0, corner.y))
+		var at: Variant = Cameras.project(lay["camera"], float(lay["fov"]), Vector3(corner.x, 0.0, corner.y))
 		if at == null or (at as Vector2).x < FRAME_MARGIN or (at as Vector2).x > 1.0 - FRAME_MARGIN \
 				or (at as Vector2).y < FRAME_MARGIN or (at as Vector2).y > 1.0 - FRAME_MARGIN:
 			return PackedStringArray(["partly out of the camera's frame"])
@@ -527,7 +527,7 @@ static func describe(seed: int) -> String:
 	var first := true
 	for x in range(-60, 61, 2):
 		for z in range(-38, 35, 2):
-			var at: Variant = CardTable.project(lay["camera"], float(lay["fov"]), Vector3(x / 100.0, 0.0, z / 100.0))
+			var at: Variant = Cameras.project(lay["camera"], float(lay["fov"]), Vector3(x / 100.0, 0.0, z / 100.0))
 			if at != null and (at as Vector2).x > FRAME_MARGIN and (at as Vector2).x < 1.0 - FRAME_MARGIN \
 					and (at as Vector2).y > FRAME_MARGIN and (at as Vector2).y < 1.0 - FRAME_MARGIN:
 				var pt := Vector2(x / 100.0, z / 100.0)

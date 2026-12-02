@@ -106,7 +106,7 @@ func _search_rise(seat: Transform3D, up: Vector3, v: float, axis: Vector3) -> fl
 	var tip := Basis(axis, SEARCH_TIP)
 	var rise := SEARCH_RISE
 	while rise > SEARCH_RISE_LEAST:
-		var at: Variant = CardTable.project(format._plan.cam_base, format._cam.fov, hinge + tip * (up * v * (rise - 0.125)))
+		var at: Variant = Cameras.project(format._plan.cam_base, format._cam.fov, hinge + tip * (up * v * (rise - 0.125)))
 		if at != null and (at as Vector2).y > 0.0:
 			break
 		rise = maxf(SEARCH_RISE_LEAST, rise - 0.02)
@@ -180,7 +180,7 @@ func searched_xf(which: int, beat: float) -> Transform3D:
 	var least := maxf(seat.origin.y, _ground(seat, size.y * 0.5 + toward)) + half + 0.005
 	var clear := maxf(maxf(world.end.y, inner.end.y) + half + 0.01, least)
 	while clear > least:
-		var edge: Variant = CardTable.project(format._plan.cam_base, format._cam.fov,
+		var edge: Variant = Cameras.project(format._plan.cam_base, format._cam.fov,
 			Vector3(seat.origin.x, clear + half * 0.75, seat.origin.z + toward - reach * 0.75))
 		if edge != null and (edge as Vector2).y > 0.0:
 			break

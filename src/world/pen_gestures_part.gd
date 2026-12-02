@@ -1,0 +1,250 @@
+extends FormatPart
+class_name PenGesturesPart
+
+## PenGesturesPart - what a writing hand does with its pen besides writing and pointing (next/formats_as_data.md, step 3): a tap,
+## the pen turned over and its top brought down on the pad or the desk a few times; a point at the lens, the pen lifted over the
+## page and its nib turned to the camera; a pen changed for another, the one in hand put down at its place and the other picked
+## up, a pen lying by the pad for each ink. A format with a pen and a page names `pen_gestures` beside `pen` and `page`.
+##
+## The page's actions are its own: a `tap` (`target` "pad" or "desk") and a `swap` (`from`, `pen`, `i`) among them, timed by the
+## pen's plan. What else it is handed ([method take]): the points at the lens (`{after, span, linger}`: from its first word to as
+## long after its last, the pen held up through a lingering rest) and the inks the pens are in (the first the page's own pen).
+## It answers the page's `writing_action_point`, `writing_pen_during`, `writing_pen_xf`, `writing_released_by`,
+## `writing_pen_in_hand` and `writing_place_pen`, each the page's own where no gesture is under way; it asks the format where
+## the camera aims (`camera_aim`), and sees its eye as the world's camera.
+##
+## Test: tests/desk/letter_check.gd.
+
+## The tap: where the top comes down - by the line last written, where the camera is (px of the page: on the paper a rule
+## and a half under it, toward the right; or on the desk beside the pad, level with it), how long it takes to turn the pen
+## over and back, how many taps, how high it lifts between them (m), and the pen's lean as it is held upside down (from
+## the surface to the nib: up, right, toward the writer).
+const TAP_SPOTS := {"pad": Vector2(LegalPad.PW * 0.8, LegalPad.RULE * 1.5),
+	"desk": Vector2(LegalPad.PW + 110.0, LegalPad.RULE * 0.5)}
+const TAP_FLIP := 0.55
+const TAP_N := 3
+const TAP_RISE := 0.016
+const TAP_LEAN := Vector3(0.32, 0.86, 0.4)
+## Pointing at the lens: the nib held this high (m) over where the camera looks, the pen turned this far off the lens's own
+## line, how long it takes to get there and back, and how long it is held after the words. A camera looking all but straight
+## down has the pen's body running down from the nib, so the pen is held 20 cm up and 22 degrees off the lens's line: aimed at
+## the lens, its top 6 cm over the pad.
+const LENS_RISE := 0.2
+const LENS_OFF := 0.3
+const LENS_EASE := 0.7
+const LENS_HOLD := 1.0
+
+## The points at the lens, as handed ([method take]).
+var lens: Array = []
+var _inks := PackedStringArray([""])  # each pen's ink; pen 0 the page's own
+var _more_pens: Array = []            # the pens past the page's own, lying by it ([constant DeskLook.PEN_APART])
+var _swaps: Array = []                # the swap actions, in order
+
+## The page beside it ([PagePart], by its key): its actions, the moment it is at, its pen and how it places it.
+var pg: Object:
+	get:
+		if (_pg == null or not is_instance_valid(_pg)) and format != null:
+			_pg = format.part_by("page")
+		return _pg
+var _pg: Object = null
+## The pen part beside it ([PenPart], by its key): when each action is done.
+var pen_part: Object:
+	get:
+		if (_pen_part == null or not is_instance_valid(_pen_part)) and format != null:
+			_pen_part = format.part_by("pen")
+		return _pen_part
+var _pen_part: Object = null
+
+
+## The gestures of the page's actions as they are laid out, with [param points_at_lens] (`{after, span, linger}`) and the pens'
+## [param inks]: each tap placed by the line written last before it (on its page, [constant TAP_SPOTS]), each swap found.
+func take(points_at_lens: Array, inks: PackedStringArray) -> void:
+	lens = points_at_lens
+	_inks = inks
+	_swaps = []
+	var last_y := LegalPad.FIRST_RULE
+	var last_page := 0
+	for i in pg._actions.size():
+		var act: Dictionary = pg._actions[i]
+		match String(act["kind"]):
+			"pad-text", "draw":
+				if act.has("at"):
+					last_y = (act["at"] as Vector2).y + float(act.get("d", 0.0))
+					last_page = int(act["page"])
+			"tap":
+				var spot: Vector2 = TAP_SPOTS.get(String(act.get("target", "pad")), TAP_SPOTS["pad"])
+				act["spot"] = Vector2(spot.x, clampf(last_y + spot.y, LegalPad.FIRST_RULE, LegalPad.PH - 60.0))
+				act["page"] = last_page
+			"swap":
+				_swaps.append(i)
+
+
+## How many pens lie by the pad: one for each ink.
+func pens() -> int:
+	return _inks.size()
+
+
+## The pens past the page's own: each built as the page builds its pen ([method PagePart.make_pen]), its body lacquered in its
+## ink, and lying at its place till it is picked up.
+func lay_pens() -> void:
+	for p in _more_pens:
+		(p as Node3D).queue_free()
+	_more_pens = []
+	if pg._pen == null:
+		return
+	for k in range(1, _inks.size()):
+		var body := StandardMaterial3D.new()
+		body.metallic = 0.3
+		body.roughness = 0.28
+		body.albedo_color = NotebookLayout.ink_color(_inks[k]).darkened(0.1)
+		var pen: Node3D = pg.make_pen(body)
+		pg._pen.get_parent().add_child(pen)
+		_more_pens.append(pen)
+
+
+# --- what the page asks ----------------------------------------------------------------------------------
+
+func writing_action_point(a: Dictionary, first: bool) -> Vector2:
+	if String(a["kind"]) == "tap":
+		return a.get("spot", TAP_SPOTS["pad"])
+	if String(a["kind"]) == "swap":
+		var i := int(a.get("i", -1))
+		if first and i > 0:
+			return pg.page_point(pg._actions[i - 1], false)
+		if not first and i >= 0 and i + 1 < pg._actions.size():
+			return pg.page_point(pg._actions[i + 1], true)
+	return pg._action_point_own(a, first)
+
+
+func writing_pen_during(a: Dictionary, i: int, start: float) -> Dictionary:
+	if String(a["kind"]) == "tap":
+		return {"p": pg.page_point(a, true), "lift": Pen.REST_LIFT}
+	if String(a["kind"]) == "swap":
+		return {"p": pg.page_point(a, pg._now - start < PenPlan.SWAP_DOWN), "lift": Pen.REST_LIFT}
+	return pg._pen_during_own(a, i, start)
+
+
+## The pen, as the page places it (lying on the desk until it is picked up and once it is set down), and changed for another,
+## turned over to tap, or lifted to point at the lens.
+func writing_pen_xf() -> Transform3D:
+	var base = pg._pen_xf_own()
+	var pose := _swap_pose(base)
+	if pose.is_empty():
+		pose = _tap_pose(base)
+	if pose.is_empty():
+		pose = _lens_pose(base)
+	return base if pose.is_empty() else pg._blend(base, pose["xf"], float(pose["f"]))
+
+
+## The pen stays in hand until a point at the lens past its last action has let go ([method lens_until]).
+func writing_released_by(end: float) -> float:
+	for sp in lens:
+		end = maxf(end, lens_until(sp) + LENS_EASE)
+	return end
+
+
+## Which pen is in hand at the page's moment: the first, then each swap's once it has put the last one down.
+func writing_pen_in_hand() -> int:
+	var hand = pg._first_pen
+	for i in _swaps:
+		var start := float(pen_part._plan[i]["start"]) if i < pen_part._plan.size() else INF
+		if start == INF or pg._now < start + PenPlan.SWAP_DOWN:
+			break
+		hand = int((pg._actions[i] as Dictionary)["pen"])
+	return hand
+
+
+## Every pen placed: the one in hand as the page places it, with the gestures over it, and the rest lying where they were put
+## down.
+func writing_place_pen() -> void:
+	var hand = pg._pen_in_hand()
+	var held = pg._pen_xf()
+	for k in _inks.size():
+		var node: Node3D = pg._pen if k == 0 else _more_pens[k - 1] if k - 1 < _more_pens.size() else null
+		if node != null:
+			node.global_transform = held if k == hand else pg._lying(k)
+
+
+func _exit_tree() -> void:
+	for p in _more_pens:
+		if is_instance_valid(p):
+			(p as Node3D).queue_free()
+	_more_pens = []
+
+
+# --- the gestures ---------------------------------------------------------------------------------------
+
+## While a pen is changed ([constant PenPlan.SWAP]): the pen in hand put down at its place over [constant PenPlan.SWAP_DOWN],
+## then the other picked up and brought to the next stroke - `{xf, f}`, {} when no change is under way.
+func _swap_pose(base: Transform3D) -> Dictionary:
+	for i in _swaps:
+		var start := float(pen_part._plan[i]["start"]) if i < pen_part._plan.size() else INF
+		if start == INF or pg._now < start:
+			break
+		var t = pg._now - start
+		if t >= PenPlan.SWAP:
+			continue
+		var a: Dictionary = pg._actions[i]
+		if t < PenPlan.SWAP_DOWN:
+			return {"xf": pg._lift(base, int(a["from"]), 1.0 - t / PenPlan.SWAP_DOWN), "f": 1.0}
+		return {"xf": pg._lift(base, int(a["pen"]), (t - PenPlan.SWAP_DOWN) / PenPlan.SWAP_UP), "f": 1.0}
+	return {}
+
+
+## While a tap lasts: the pen upside down over its spot, its top coming down on it [constant TAP_N] times - `{xf, f}` (the
+## pose, and how far into it the pen is: 0 as the tap begins and ends, 1 between). {} when no tap is under way.
+func _tap_pose(_base: Transform3D) -> Dictionary:
+	for i in pg._of_kind("tap"):
+		var a: Dictionary = pg._actions[i]
+		var s := float(pen_part._plan[i]["start"])
+		var e := float(pen_part._plan[i]["end"])
+		if s == INF or pg._now < s or pg._now > e:
+			continue
+		var f := minf(clampf((pg._now - s) / TAP_FLIP, 0.0, 1.0), clampf((e - pg._now) / TAP_FLIP, 0.0, 1.0))
+		var v := clampf((pg._now - s - TAP_FLIP) / maxf(e - s - 2.0 * TAP_FLIP, 0.1), 0.0, 1.0) * float(TAP_N)
+		var h := TAP_RISE * pow(sin(PI * fposmod(v, 1.0)), 0.6) if v > 0.0 and v < float(TAP_N) else TAP_RISE
+		var spot = pg._world(pg.page_point(a, true), 0.0)
+		if String(a.get("target", "pad")) == "desk":
+			spot.y += LegalPad.DESK_Y
+		var lean := TAP_LEAN.normalized()
+		var top = spot + Vector3.UP * h
+		return {"xf": Pen.frame(top + lean * DeskKit.PEN_TOP, -lean), "f": f * f * (3.0 - 2.0 * f)}
+	return {}
+
+
+## While a point at the lens lasts: the nib held up over where the camera aims and turned to the lens - `{xf, f}` as [method
+## _tap_pose] gives it, {} when none is.
+func _lens_pose(_base: Transform3D) -> Dictionary:
+	for s in lens:
+		var sp: Dictionary = s
+		var t0 = pen_part._guess(int(sp["after"]), false)
+		var t1 := lens_until(sp)
+		if t0 == INF or t1 == INF or pg._now < t0 - LENS_EASE or pg._now > t1 + LENS_EASE:
+			continue
+		var f := minf(clampf((pg._now - (t0 - LENS_EASE)) / LENS_EASE, 0.0, 1.0),
+			clampf((t1 + LENS_EASE - pg._now) / LENS_EASE, 0.0, 1.0))
+		var aim := format.asked("camera_aim", [], Vector3.ZERO) as Vector3
+		var nib := aim + Vector3.UP * LENS_RISE
+		var cam := format.world_camera
+		var eye := cam.global_position if cam != null and cam.is_inside_tree() else aim + Vector3(0.0, 1.4, 0.25)
+		var to_lens := (eye - nib).normalized()
+		# the body behind the nib, away from the lens, turned a little off its line so it reads as a pen
+		var up := (-to_lens + Vector3(LENS_OFF, LENS_OFF * 0.4, -LENS_OFF * 0.6)).normalized()
+		return {"xf": Pen.frame(nib, up), "f": f * f * (3.0 - 2.0 * f)}
+	return {}
+
+
+## Is a point at the lens under way at [param now], or due within [param lead] (seconds)?
+func lens_near(now: float, lead: float) -> bool:
+	for sp in lens:
+		var t0 = pen_part._guess(int((sp as Dictionary)["after"]), false)
+		if t0 < INF and now > t0 - lead and now < lens_until(sp) + LENS_EASE:
+			return true
+	return false
+
+
+## When a point at the lens lets go ([param sp], its point): [constant LENS_HOLD] after its words - or, lingered on (its
+## `linger`), as the voice's rest for it ends, the pen back by then.
+func lens_until(sp: Dictionary) -> float:
+	var said = pen_part._guess(int(sp["after"]) + int(sp["span"]) - 1, true)
+	return said + maxf(LENS_HOLD, float(sp.get("linger", 0.0)) - LENS_EASE)

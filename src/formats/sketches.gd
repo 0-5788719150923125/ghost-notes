@@ -1,23 +1,23 @@
 extends RefCounted
-class_name LetterSketches
+class_name Sketches
 
-## LetterSketches - a letter's sketches, made: each `<!-- sketch: ... -->` drawn as SVG by an agent from its words ([constant
-## RULES]), then laid out by ghost's own TeX and figure reader (hosts/math/typeset.py, the Proof pad's ink step) into what the pen
-## draws ([LetterPart]).
+## Sketches - a note's sketches, made: each mark a script describes a drawing by (`{key, prompt, said, parts}`: its words, what
+## is said while it is drawn, the ids a point at it needs) drawn as SVG by an agent from its words (the rules its format's rows
+## name, [member rules]), then laid out by ghost's own TeX and figure reader (hosts/math/typeset.py, the Proof pad's ink step)
+## into what a pen draws. Any format whose script has such marks makes them here ([SketchStep] puts them on the Pipeline card).
 ##
-## Kept in the note's own folder (`user://letters/<note>-<hash>/`, as [NoteUpload] keeps a note's): a sketch is
-## `sketches/<key>.json` (its SVG, the words it was drawn from and the fingerprint of what it was asked: its description and the
-## parts the letter points at) and the ink is `ink.json` (TeX's answer, with the fingerprint of the drawings it laid out). A
-## sketch whose words changed is stale and used as it is until drawn again; the ink is laid out again whenever the drawings are
-## not the ones it was made from.
+## Kept in the note's own folder (`user://letters/<note>-<hash>/` for a note shown in any format, as [NoteUpload] keeps a note's):
+## a sketch is `sketches/<key>.json` (its SVG, the words it was drawn from and the fingerprint of what it was asked: its
+## description and the parts the script points at) and the ink is `ink.json` (TeX's answer, with the fingerprint of the drawings
+## it laid out). A sketch whose words changed is stale and used as it is until drawn again; the ink is laid out again whenever the
+## drawings are not the ones it was made from.
 ##
 ## A drawing is checked as it lands: an answer with no `<svg>`, or one missing an id a point needs, is sent back once with what it
 ## lacks; one the ink step cannot read is sent back once with why, and then stands as it is (the pen leaves a refused drawing
 ## out).
 ##
-## Nothing runs on its own: [method generate] and [method redo] are the card's buttons.
+## Nothing runs on its own: [method generate] and [method redo] are the Pipeline card's buttons ([SketchStep]).
 
-const RULES := "letter/sketcher"
 ## The drawing's width (figure.py's column, which spans the pad's) and its tallest height, in its units.
 const WIDTH := 360
 const MOST := 260
@@ -31,6 +31,8 @@ const ROOT := "user://letters"
 static var root := ROOT
 
 var dir := ""
+## What the drawer is told: a rules file's key (rules/), its `system` and `prompt` parts.
+var rules := ""
 ## Who draws: `{agent, model, effort}` ([AgentPick]'s choice).
 var writer := {"agent": "claude", "model": "", "effort": ""}
 
@@ -64,11 +66,12 @@ static func carry(from: String, to: String, may: bool) -> String:
 	return "" if DirAccess.rename_absolute(was, now) == OK else "Its sketches could not be moved from %s to %s." % [was, now]
 
 
-func _init(note := "") -> void:
+func _init(note := "", told := "") -> void:
 	dir = folder_of(note)
+	rules = told
 
 
-## What a sketch is asked from: its description and the parts the letter points at.
+## What a sketch is asked from: its description and the parts the script points at.
 static func fingerprint(sketch: Dictionary) -> String:
 	return JSON.stringify([String(sketch.get("prompt", "")).strip_edges(), sketch.get("parts", [])]).sha256_text().substr(0, 16)
 
@@ -95,7 +98,7 @@ func _read(path: String) -> Dictionary:
 
 
 ## "ready", "stale" (drawn from words since changed, still used), "running", "queued", "failed" or "missing", for [param sketch]
-## (a [method LetterScript.sketches] row).
+## (a sketch's row: `{key, prompt, said, parts}`).
 func state(sketch: Dictionary) -> String:
 	var key := String(sketch["key"])
 	if _jobs.has(key):
@@ -168,12 +171,12 @@ func _stop_job(key: String) -> void:
 func _start(sketch: Dictionary, tries: int, missing: PackedStringArray, refused: String) -> void:
 	var key := String(sketch["key"])
 	if dir.is_empty():
-		_errors[key] = "the letter has no file to keep its sketches beside"
+		_errors[key] = "the note has no file to keep its sketches beside"
 		return
-	var p := prompt(sketch, missing, refused)
+	var p := prompt(rules, sketch, missing, refused)
 	var id := AgentJobs.submit({"kind": "text", "backend": String(writer.get("agent", "claude")), "tier": "best",
 		"dir": dir.path_join("jobs").path_join("sketch-" + key), "system": String(p["system"]),
-		"prompt": String(p["prompt"]), "label": "letter sketch %s" % key.substr(0, 6),
+		"prompt": String(p["prompt"]), "label": "sketch %s" % key.substr(0, 6),
 		"model": String(writer.get("model", "")), "effort": String(writer.get("effort", ""))})
 	if id.is_empty():
 		_errors[key] = "this session cannot start agents (read-only)"
@@ -181,16 +184,16 @@ func _start(sketch: Dictionary, tries: int, missing: PackedStringArray, refused:
 	_jobs[key] = {"id": id, "sketch": sketch.duplicate(true), "tries": tries}
 
 
-## What the drawer is told for [param sketch]: `{system, prompt}`, with what its last drawing lacked ([param missing] ids) or why
-## it could not be read ([param refused]).
-static func prompt(sketch: Dictionary, missing := PackedStringArray(), refused := "") -> Dictionary:
+## What the drawer is told by the rules [param told] for [param sketch]: `{system, prompt}`, with what its last drawing lacked
+## ([param missing] ids) or why it could not be read ([param refused]).
+static func prompt(told: String, sketch: Dictionary, missing := PackedStringArray(), refused := "") -> Dictionary:
 	var parts := PackedStringArray()
 	for p in sketch.get("parts", []):
 		parts.append("id=\"%s\"" % String(p))
 	var vars := {"description": String(sketch.get("prompt", "")), "said": String(sketch.get("said", "")),
 		"parts": "\n".join(parts), "width": str(WIDTH), "most": str(MOST),
 		"missing": ", ".join(missing), "refused": refused}
-	return {"system": Rules.say(RULES + ".system", vars), "prompt": Rules.say(RULES + ".prompt", vars)}
+	return {"system": Rules.say(told + ".system", vars), "prompt": Rules.say(told + ".prompt", vars)}
 
 
 ## The SVG in an answer: from its `<svg` to its `</svg>`, fences and words round it left out; "" for none.
@@ -245,7 +248,7 @@ func tick() -> void:
 
 func _fail(key: String, err: String, sketch: Dictionary, tries: int, missing := PackedStringArray(),
 		refused := "") -> void:
-	push_warning("ghost: letter sketch %s - %s" % [key, err])
+	push_warning("ghost: sketch %s - %s" % [key, err])
 	if tries <= RETRIES:
 		_start(sketch, tries + 1, missing, refused)
 	else:
@@ -259,7 +262,7 @@ func ink() -> Dictionary:
 	return _read(dir.path_join("ink.json")) if not dir.is_empty() else {}
 
 
-## The drawings [param items] ([method LetterScript.items]) as the ink's fingerprint.
+## The drawings [param items] (the ink step's items, `{id, tex, mode}`) as the ink's fingerprint.
 static func ink_from(items: Array) -> String:
 	var ids := PackedStringArray()
 	for it in items:
@@ -267,7 +270,7 @@ static func ink_from(items: Array) -> String:
 	return ",".join(ids).sha256_text().substr(0, 16)
 
 
-## "ready", "running", "failed", "stale" (laid out for other drawings) or "missing"; "ready" too for a letter with no drawings.
+## "ready", "running", "failed", "stale" (laid out for other drawings) or "missing"; "ready" too for a note with no drawings.
 func ink_state(items: Array) -> String:
 	if not _ink.is_empty():
 		return "running"
@@ -317,7 +320,7 @@ func start_ink(items: Array) -> String:
 	if not err.is_empty():
 		_ink_error = err
 		return err
-	var pid := Subprocess.start_logged(py, PackedStringArray(["-I", host, spec_path]), log, "letter ink")
+	var pid := Subprocess.start_logged(py, PackedStringArray(["-I", host, spec_path]), log, "sketch ink")
 	if pid <= 0:
 		_ink_error = "TeX's layout could not start"
 		return _ink_error
@@ -338,7 +341,7 @@ func _tick_ink() -> void:
 		return
 	for r in (answer as Dictionary).get("items", []):
 		if r is Dictionary and not bool((r as Dictionary).get("ok", false)):
-			push_warning("ghost: letter ink - a drawing could not be laid out: %s" % String(r.get("error", "")))
+			push_warning("ghost: sketch ink - a drawing could not be laid out: %s" % String(r.get("error", "")))
 	var d: Dictionary = answer
 	d["from"] = String(job["from"])
 	_ink_error = _write(dir.path_join("ink.json"), d)
@@ -356,7 +359,7 @@ func refused() -> Dictionary:
 ## Written atomically: a file that is there is a step that is done.
 func _write(path: String, d: Dictionary) -> String:
 	if path.is_empty():
-		return "the letter has no folder"
+		return "the note has no folder"
 	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
 	var wrote := Files.write_text(path, JSON.stringify(d, "\t"))
 	if not wrote.is_empty():

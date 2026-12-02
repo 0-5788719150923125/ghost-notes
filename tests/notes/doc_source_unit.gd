@@ -23,8 +23,8 @@ extends "res://tests/unit_case.gd"
 ##
 ## Run: a unit of tests/notes/notes_units_check.gd (`-- --only=doc_source_unit`)
 
-const MiniYaml_ := preload("res://src/data/yaml.gd")
-const FrontMatter_ := preload("res://src/data/front_matter.gd")
+const MiniYaml_ := preload("res://src/core/yaml.gd")
+const FrontMatter_ := preload("res://src/core/front_matter.gd")
 
 const DIR := "user://doc_source_unit"
 

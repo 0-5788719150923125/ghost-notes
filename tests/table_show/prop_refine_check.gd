@@ -173,7 +173,7 @@ func _land() -> void:
 	_ok(LibraryVersions.land("cup", "I could not do that.", "x", "codex").has("error")
 		and LibraryVersions.land("cup", "{\"materials\": {}}", "x", "codex").has("error")
 		and ThingLibrary.versions("cup").size() == 4, "the controls: an answer that is no prop, or has no parts, adds nothing")
-	var lib := LibraryProps.new()
+	var lib := LibraryProps.seeing(TableEpisode.root)
 	var pv := lib.versions_of()
 	var empty: Dictionary = await pv.refine("cup", 0, "  ", {}, Callable())
 	_ok(empty.has("error"), "refining waits for words")
@@ -216,7 +216,7 @@ func _named() -> void:
 		and ThingLibrary.kept_as(String(ThingLibrary.versions("cup")[int(bowl["index"])]["hash"])) == "cup",
 		"the control: a name another prop has is passed over, the prop keeping its own")
 	ThingLibrary.use_version("cup", 0)
-	var lib := LibraryProps.new()
+	var lib := LibraryProps.seeing(TableEpisode.root)
 	lib.keep({"name": "vase", "parts": [{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 5], [0, 5]], "material": "clay"}]},
 		CLAY, "")
 	_ok(ThingLibrary.names().has("vase 2") and not ThingLibrary.names().has("vase"),
@@ -236,6 +236,7 @@ func _viewer() -> void:
 		"parts": [{"shape": "lathe", "profile": [[0, 0], [4, 0], [3, 14], [0, 14]], "material": "tin"}]}],
 		"materials": {"tin": {"kind": "metal", "color": "#bbbbbb"}}})
 	var lib := StandLibrary.new()
+	lib.seen_root = TableEpisode.root
 	var seen_key := String((await _seen_now(lib))[0]["key"])
 	var before := ThingLibrary.names().size()
 	var viewer := PropViewer.new()
@@ -288,7 +289,7 @@ func _viewer() -> void:
 		{"things": [{"name": "bowl of salt",
 		"parts": [{"shape": "lathe", "profile": [[0, 0], [5, 0], [5, 3], [0, 3]], "material": "tin"}]}],
 		"materials": {"tin": {"kind": "metal", "color": "#bbbbbb"}}})
-	var shelf_lib := LibraryProps.new()
+	var shelf_lib := LibraryProps.seeing(TableEpisode.root)
 	var bowl_key := ""
 	for e in await _seen_now(shelf_lib):
 		if String((e as Dictionary)["name"]) == "bowl of salt":
@@ -351,6 +352,7 @@ func _together() -> void:
 		ThingLibrary.keep({"name": n,
 			"parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, tall], [0, tall]], "material": "clay"}]}, CLAY, "")
 	var lib := SlowLibrary.new()
+	lib.seen_root = TableEpisode.root
 	var viewer := PropViewer.new()
 	add_child(viewer)
 	var ask := func(key: String, name: String, words: String) -> void:
@@ -482,6 +484,7 @@ func _scenes() -> void:
 	fmt.free()
 	# a Letter desk's thing refined
 	var rows := DeskRows.new()
+	rows.seen_root = TableEpisode.root
 	rows.apply({"seed": 7, "things": ["cards", "pencil"], "card_text": "Send letters to:"})
 	var dsec := rows.props()
 	var own: Dictionary = dsec.prop_of("cards")
@@ -508,6 +511,7 @@ func _scenes() -> void:
 	# every thing a desk sets out is pictured: handed to its picture as written, it is made safe and built - the control, the
 	# thing as the desk built it, made safe once already, comes back empty for some
 	var all_rows := DeskRows.new()
+	all_rows.seen_root = TableEpisode.root
 	all_rows.apply({"seed": 7, "things": DeskLook.THINGS.keys().filter(func(k: String) -> bool: return PropMakes.ROLES.has(k))})
 	var all_sec := all_rows.props()
 	var pictured := 0

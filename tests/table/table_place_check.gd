@@ -772,7 +772,7 @@ func _inside(r: Rect2) -> bool:
 
 ## Four cloths: half felt and half pale boards, all pale, all dark, and a near-black blanket with a cream stripe toward its far
 ## edge. Painted landscape, as the painters make a cloth now, and laid out in the cloth's own fractions through [method
-## CardTable.cloth_crop] (the picture's top rows are not shown, since its pixels are kept square).
+## Tables.cloth_crop] (the picture's top rows are not shown, since its pixels are kept square).
 func _fixture() -> void:
 	_clear()
 	var felt := Color(0.36, 0.5, 0.14)     # the episode's felt: linear luminance 0.18
@@ -781,7 +781,7 @@ func _fixture() -> void:
 	var spruce := Color(0.22, 0.26, 0.2)   # the blanket: 0.045, with a cream stripe (0.46) near its far edge
 	var cream := Color(0.74, 0.7, 0.6)
 	var size := Vector2i(384, 256)
-	var crop := CardTable.cloth_crop(Vector2(size), TableShuffle.CLOTH)
+	var crop := Tables.cloth_crop(Vector2(size), TableShuffle.CLOTH)
 	for cloth in ["half", "pale", "dark", "stripe"]:
 		var dir := DIR.path_join(cloth)
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))

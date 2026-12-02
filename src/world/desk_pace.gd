@@ -18,33 +18,33 @@ func _init(p: PenPart) -> void:
 
 ## When dictated action [param i] may begin, its first word said at [param t0] (INF while it is not): at the
 ## desk, as it is said - a little before, the pen's lead. INF holds the plan there until it is known.
-## A format whose pen writes ahead (a letter's, [LetterPart]) answers for itself.
+## A format whose pen writes ahead (a letter's, [LetterPace]) answers for itself.
 func due(_i: int, t0: float) -> float:
 	return t0 - PenPart.PEN_LEAD if t0 < INF else INF
 
 
 ## When action [param i], begun at [param start], ends: [param end], the desk's - a dictated one's the elastic
 ## pen's, keeping time with its words, and one done in silence its ink's at the hand's pace. A format that paces
-## its pen otherwise answers for itself ([LetterPart]).
+## its pen otherwise answers for itself ([LetterPace]).
 func paced_end(_i: int, _start: float, end: float) -> float:
 	return end
 
 
 ## How much sooner than its words written action [param i] may begin, the pen free ([method PenPart._build_plan]): none here - a
-## format whose pen has room to keep an even pace answers for itself ([EpisodeDeskPart]).
+## format whose pen has room to keep an even pace answers for itself ([EpisodePace]).
 func early(_i: int) -> float:
 	return 0.0
 
 
 ## When action [param i] ends now that a page turned for it has moved its start to [param start] ([method PenPart._build_plan]):
-## [param end], moved with it. A format whose pen keeps to the voice rather than its start answers for itself ([EpisodeDeskPart]).
+## [param end], moved with it. A format whose pen keeps to the voice rather than its start answers for itself ([EpisodePace]).
 func replanned_end(_i: int, _start: float, end: float) -> float:
 	return end
 
 
 ## The quickest action [param i] is ever done, against the hand's pace: one under way when the plan is made again ends no
 ## sooner than the rest of it takes at this ([method PenPart._build_plan]). A format that dashes some off quicker answers for
-## itself ([LetterPart]'s sketches).
+## itself ([LetterPace]'s sketches).
 func quickest(_i: int) -> float:
 	return PenPlan.MAX_PACE
 
@@ -53,6 +53,12 @@ func quickest(_i: int) -> float:
 ## ([constant Openings.SETTLE], [method DeskScript.parse]) - the desk seen sharp, its name gone, before the teacher speaks.
 func blank() -> float:
 	return Openings.SETTLE
+
+
+## When a first stroke not placed yet is due: INF here (the pen lies until the first action is placed). A format whose page lies
+## blank a known while first guesses it ([LetterPace]).
+func first_guess() -> float:
+	return INF
 
 
 ## How far through its writing action [param i] is at [param t] by the plan alone, 0 to 1.
@@ -79,7 +85,7 @@ func share(i: int, t: float) -> float:
 ## Does the pen get out of the way between action [param _last] and action [param next] (-1: the lesson's
 ## end)? Only for a page [param next] turns: a hand waiting, however long, rests where it stopped, the way
 ## back to the page shortest from there. Read off the script, never the voice's times, so it never changes
-## its mind as a voice's words arrive. A format with more reasons answers for itself ([LetterPart]).
+## its mind as a voice's words arrive. A format with more reasons answers for itself ([LetterPace]).
 func parks(_last: int, next: int) -> bool:
 	return next >= 0 and bool((pen._actions[next] as Dictionary).get("turn", false))
 
@@ -91,7 +97,7 @@ func travel(px: float) -> float:
 
 
 ## How many words a written line keeps ahead of the voice saying it: none here - the pen writes each word as it is said. A
-## format whose pen leads answers for itself ([EpisodeDeskPart]).
+## format whose pen leads answers for itself ([EpisodePace]).
 func ahead() -> int:
 	return 0
 

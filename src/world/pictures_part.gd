@@ -1,14 +1,15 @@
 extends FormatPart
 class_name PicturesPart
 
-## PicturesPart - the pictures over the whole frame a script's passages are read over (next/formats_as_data.md): each faded in
-## when it comes in ([method comes_in]), dissolving into the next or out after its passage's last word, moving its own way
-## ([constant FramePictures.MOVES]), on a plate over the world dimmed with the black ([FramePictures.Plate]). Its passages are the
-## script's (`{key, prompt, from, to, blend, acts, fwd, back}`, [method take]); each picture is the format's (its `picture(key)`,
-## null for one not painted, which is not shown); the words' times and the black are the spine's ([method Format.asked]:
-## `word_t0`, `word_t1`, `fade_at`).
+## PicturesPart - the pictures over the whole frame a script's passages are read over (next/formats_as_data.md): a dispatch
+## night's, a letter's flashbacks. Each faded in when it comes in ([method comes_in]), dissolving into the next or out after its
+## passage's last word, moving its own way ([constant FramePictures.MOVES]), on a plate over the world dimmed with the black
+## ([FramePictures.Plate]). Its passages are the script's (`{key, prompt, from, to, blend, acts, fwd, back}`, [method take]); each
+## picture is the format's (its `picture(key)`, null for one not painted, which is not shown); the words' times and the black are
+## the spine's ([method Format.asked]: `word_t0`, `word_t1`, `fade_at`).
 ##
-## Test: tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (the pictures over the desk).
+## Test: tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (the pictures over the desk),
+## tests/desk/letter_check.gd (a letter's, dissolving into one another).
 
 const FIELDS := {
 	"word": {"label": "Word", "type": "num", "default": 0.52,
@@ -64,9 +65,10 @@ func _t1(si: int) -> float:
 
 
 ## When a picture over the whole screen comes in: where it is written in its silence - after the word before its passage by what
-## is written before it there (a hesitation, the rests of the actions), back from its passage's first word by what is written
-## after it once that word is heard, never before the word before it ended - and never before what the world does ahead of it in
-## that silence is done (the actions written before it). INF while one of those is not placed yet.
+## is written before it there (`fwd`: a hesitation, the rests of the actions; INF for one that comes in only back from its first
+## word), back from its passage's first word by what is written after it once that word is heard (`back`), never before the word
+## before it ended - and never before what the world does ahead of it in that silence is done (the actions written before it).
+## INF while one of those is not placed yet.
 func comes_in(sp: Dictionary) -> float:
 	var plan := format.act_plan()
 	var acts: Array = plan.get("acts", [])
@@ -87,14 +89,30 @@ func comes_in(sp: Dictionary) -> float:
 	return t
 
 
-## The pictures up at [param now] over the world, the plate dimmed with the black: each faded in when it comes in ([method
-## comes_in]), dissolving into the next or out after its passage's last word, moving its own way.
+## The pictures up at [param now] over the world, the plate dimmed with the black ([method pictures_at]).
 func show(now: float) -> void:
 	if plate == null:
 		return
 	var black := float(format.asked("fade_at", [now], 0.0))
 	plate.modulate = Color(1.0 - black, 1.0 - black, 1.0 - black)
 	var layers: Array = []
+	for p in pictures_at(now):
+		var l: Dictionary = p
+		l["tex"] = picture(String(l["key"]))
+		l.erase("key")
+		layers.append(l)
+	if layers != plate.layers:
+		plate.layers = layers
+		plate.queue_redraw()
+
+
+## What the frame shows of the pictures at [param now], bottom first: each `{key, alpha, grow, drift}` - faded in when it comes in
+## ([method comes_in]), over the world or over the picture before it (held whole under it until it is in), and out after its
+## passage's last word unless the next comes up over it there; grown and drifted along its move ([constant FramePictures.MOVES])
+## by how far through its passage the words say it is. Only a picture there is a texture for is shown. Pure: a function of the
+## words' times.
+func pictures_at(now: float) -> Array:
+	var out: Array = []
 	var shown: Array = []
 	for s in spans:
 		var sp: Dictionary = s
@@ -116,12 +134,9 @@ func show(now: float) -> void:
 		var u := clampf((now - t0) / maxf(float(to - from) * float(setting("word")) + FramePictures.FADE * 2.0, 1.0), 0.0, 1.0)
 		var mv: Dictionary = sp.get("move", {"grow": Vector2(1.04, 1.16), "way": Vector2.RIGHT, "drift": 0.5})
 		var grow: Vector2 = mv["grow"]
-		var tex: Texture2D = picture(String(sp["key"]))
-		layers.append({"tex": tex, "alpha": a * a * (3.0 - 2.0 * a), "grow": lerpf(grow.x, grow.y, u),
+		out.append({"key": String(sp["key"]), "alpha": a * a * (3.0 - 2.0 * a), "grow": lerpf(grow.x, grow.y, u),
 			"drift": (mv["way"] as Vector2) * lerpf(-float(mv["drift"]), float(mv["drift"]), u)})
-	if layers != plate.layers:
-		plate.layers = layers
-		plate.queue_redraw()
+	return out
 
 
 ## The script read ([method Format.part_took]): the passages read over a picture.

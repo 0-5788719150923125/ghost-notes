@@ -3,7 +3,7 @@ class_name ShadowCasters
 
 ## ShadowCasters - what casts a candle's shadow, cut fine enough to be drawn in a paraboloid.
 ##
-## A candle's shadow is drawn as two paraboloids ([method TableLight.candle_shadow]); Godot's other way, a cube copied
+## A candle's shadow is drawn as two paraboloids ([method Flame.shadow]); Godot's other way, a cube copied
 ## into them, reads the cube's depth through a linear sampler (copy_effects.cpp `copy_cubemap_to_dp`), averaging a
 ## thin thing's depth with what is far behind it at every edge. A paraboloid is drawn straight but bends straight
 ## lines: a triangle's corners are projected and what is between them is not, so a big triangle's depth is drawn wrong

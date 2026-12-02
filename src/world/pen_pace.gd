@@ -193,6 +193,88 @@ static func short(label: String) -> bool:
 	return bare.length() <= 1 or bare.is_valid_int()
 
 
+## What a write's labels are and where each one's ink begins (0 to 1), for [method align]: `[labels, starts]` - a drawing's
+## `<text>` labels ([param kind] `draw`, [param tex] its SVG), a hand's words ([param hand]), a line TeX sets with words in it
+## (`pad-text`), else a formula's glyphs; [param sched] is its ink's [method Ink.schedule].
+static func parts_of(kind: String, tex: String, hand: bool, sched: Dictionary) -> Array:
+	if kind == "draw":
+		return [_svg_labels(tex), part_starts(sched, true)]
+	if hand:
+		return [PackedStringArray(tex.replace("\n", " ").split(" ", false)), part_starts(sched, false)]
+	return _text_parts(tex) if kind == "pad-text" else _glyph_parts(sched)
+
+
+## A drawing's labels, in order: each `<text>`'s words, the marks inside it out; none left empty, as the ink step lays them
+## out (hosts/math/figure.py).
+static func _svg_labels(svg: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var tag := RegEx.create_from_string("<[^>]*>")
+	for m in RegEx.create_from_string("<text\\b[^>]*>([\\s\\S]*?)</text>").search_all(svg):
+		var t := tag.sub(m.get_string(1), "", true).replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&").strip_edges()
+		if not t.is_empty():
+			out.append(t)
+	return out
+
+
+## A formula's glyphs as its labels ([method align]), in the order they are written: each glyph's label - what it
+## is said as where it is a digit, a letter or a sign ([constant SIGNS]), "" (not looked for) else - and where its
+## ink begins (0 to 1).
+static func _glyph_parts(sched: Dictionary) -> Array:
+	var labels := PackedStringArray()
+	var starts := PackedFloat32Array()
+	var length := float(sched.get("length", 0.0))
+	var seen := {}
+	for st in sched.get("strokes", []) if length > 0.0 else []:
+		var k := int((st as Dictionary).get("k", 0))
+		if seen.has(k):
+			continue
+		seen[k] = true
+		var name := String(st.get("name", ""))
+		var digit := Ink.DIGITS.find(name)
+		labels.append(str(digit) if digit >= 0 else (name if name.length() == 1 else String(SIGNS.get(name, ""))))
+		starts.append(float(st["t0"]) / length)
+	return [labels, starts]
+
+
+## Where each part's ink begins in [param sched] ([method Ink.schedule]), 0 to 1, in the order it is written: a drawing's
+## labels ([param labels]: a label's glyphs share their thousand of `k`, a path's `k` is a whole thousand), else a hand's
+## words (each its own `k`, [method SheetWriting.words]).
+static func part_starts(sched: Dictionary, labels: bool) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	var length := float(sched.get("length", 0.0))
+	if length <= 0.0:
+		return out
+	var seen := {}
+	for st in sched.get("strokes", []):
+		var k := int((st as Dictionary).get("k", 0))
+		if labels and k % 1000 == 0:
+			continue
+		var part := k / 1000 if labels else k
+		if seen.has(part):
+			continue
+		seen[part] = true
+		out.append(float(st["t0"]) / length)
+	return out
+
+
+## A line TeX sets with words in it ([constant TableInk] `text` mode): its words, and where each one's ink is taken to begin (0
+## to 1) by the letters before it shown on the page - TeX's glyphs are not grouped by word.
+static func _text_parts(tex: String) -> Array:
+	var words := PackedStringArray(tex.replace("\n", " ").split(" ", false))
+	var marks := RegEx.create_from_string("\\\\[A-Za-z]+|[$&{}^_\\\\]")
+	var shown := PackedInt32Array()
+	var total := 0
+	for w in words:
+		shown.append(marks.sub(w, "", true).length())
+		total += shown[shown.size() - 1]
+	var starts := PackedFloat32Array()
+	var at := 0
+	for n in shown:
+		starts.append(float(at) / float(maxi(total, 1)))
+		at += n
+	return [words, starts]
+
+
 ## How much of the ink the map [param map] has drawn when [param said] words are said: straight between its points, 0
 ## before them and 1 after.
 static func on_map(map: PackedVector2Array, said: float) -> float:

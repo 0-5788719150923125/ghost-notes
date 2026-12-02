@@ -144,26 +144,26 @@ func _run() -> void:
 		var path := "%s_t%06.1f.png" % [_out, float(want)]
 		img.save_png(path)
 		if _page:
-			(format.part_by("desk") as DeskPart)._vp.get_texture().get_image().save_png("%s_t%06.1f_page.png"
+			(format.part_by("page") as PagePart)._vp.get_texture().get_image().save_png("%s_t%06.1f_page.png"
 				% [_out, float(want)])
 		var st := _spread(img)
 		if st < 0.02:
 			_flat += 1
-		var desk := format.part_by("desk") as DeskPart
+		var page := format.part_by("page") as PagePart
 		var pen := format.part_by("pen") as PenPart
 		# what is being said then, against what is being written
 		var saying := ""
 		for w in words:
-			if float((w as Dictionary)["t0"]) <= desk._now and float(w["t1"]) >= desk._now - 0.3:
+			if float((w as Dictionary)["t0"]) <= page._now and float(w["t1"]) >= page._now - 0.3:
 				saying = String(w["text"])
 		var writing := ""
-		for i in desk._actions.size():
-			var a: Dictionary = desk._actions[i]
-			if float(pen._plan[i]["start"]) <= desk._now and float(pen._plan[i]["end"]) > desk._now:
+		for i in page._actions.size():
+			var a: Dictionary = page._actions[i]
+			if float(pen._plan[i]["start"]) <= page._now and float(pen._plan[i]["end"]) > page._now:
 				writing = String(a.get("text", a["kind"])).substr(0, 40)
 		print("letter_look_probe: t=%.1f (spread %.3f) %s - the desk at %.2f, the pen at %s - saying \"%s\", writing \"%s\""
 			% [want, st,
-			path, desk._now, pen.pen_at()["p"], saying, writing])
+			path, page._now, pen.pen_at()["p"], saying, writing])
 	print("letter_look_probe: done, %d flat" % _flat)
 	Spectrum.virtual_clock = -1.0
 	Director.hold(false)

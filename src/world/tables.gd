@@ -708,7 +708,7 @@ static func _base(top: Dictionary, o: Dictionary, th: float, seed: int) -> Node3
 
 
 ## The painting laid on every surface that takes it - its pixels square there, the part of it that fits
-## ([method CardTable.cloth_crop]) - or taken off ([param tex] null: the surface's own color).
+## ([method Tables.cloth_crop]) - or taken off ([param tex] null: the surface's own color).
 ## [param height]: the painting's height map, when the painter made one that lines up with it ([method
 ## height_fit]) - the depth under the painting, shifted by [param shift] (UV) onto it - or null: the
 ## painting's own detail stands in.
@@ -721,7 +721,7 @@ static func apply_painting(built: Dictionary, tex: Texture2D, height: Texture2D 
 		mat.set_shader_parameter("has_height", 1.0 if tex != null and height != null else 0.0)
 		mat.set_shader_parameter("height_shift", shift)
 		if tex != null:
-			var crop := CardTable.cloth_crop(Vector2(tex.get_width(), tex.get_height()), (p as Dictionary)["size"])
+			var crop := cloth_crop(Vector2(tex.get_width(), tex.get_height()), (p as Dictionary)["size"])
 			mat.set_shader_parameter("crop", Vector4(crop.position.x, crop.position.y, crop.size.x, crop.size.y))
 
 
@@ -1304,7 +1304,7 @@ static func _lum_of(pattern: Dictionary, painting: Image, l: Vector2, half: Vect
 	if String(pattern.get("kind", "plain")) == "painting":
 		if painting == null or painting.is_empty():
 			return _lin(fallback)
-		var crop := CardTable.cloth_crop(Vector2(painting.get_width(), painting.get_height()), half * 2.0)
+		var crop := cloth_crop(Vector2(painting.get_width(), painting.get_height()), half * 2.0)
 		var uv := crop.position + (l / (half * 2.0) + Vector2(0.5, 0.5)) * crop.size
 		var px := Vector2i(clampi(int(uv.x * painting.get_width()), 0, painting.get_width() - 1),
 			clampi(int(uv.y * painting.get_height()), 0, painting.get_height() - 1))
@@ -1372,3 +1372,13 @@ static func summary(spec: Dictionary) -> String:
 					roundi(float((d["size"] as Array)[1]))],
 			pat, (", turned %d degrees" % roundi(turn)) if absf(turn) > 1.0 else ""])
 	return "; ".join(parts)
+
+
+## The part of a cloth's picture the cloth shows, as a UV rectangle: as much of it as fits on a cloth [param cloth] (meters) with
+## its pixels square, cut evenly off the long side (stretched to the cloth, a square picture would be distorted, every bead and
+## weave with it).
+static func cloth_crop(picture: Vector2, cloth: Vector2) -> Rect2:
+	# the share of the picture's height the cloth takes when the picture spans its width
+	var k := (cloth.y / cloth.x) * (picture.x / maxf(picture.y, 1.0))
+	var size := Vector2(1.0, k) if k <= 1.0 else Vector2(1.0 / k, 1.0)
+	return Rect2((Vector2.ONE - size) * 0.5, size)

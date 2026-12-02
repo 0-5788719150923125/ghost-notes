@@ -2375,7 +2375,7 @@ func _may_land(i: int, from: Vector2, to: Vector2, yaw: float, up: bool, flights
 	for c: Vector2 in card:
 		if not cloth.has_point(c) or Tables.sdf(format._top_o, c) > -Tables.EDGE:
 			return false
-		var sc: Variant = CardTable.project(format._plan.cam_base, format._cam.fov, Vector3(c.x, WASH_FLOOR, c.y))
+		var sc: Variant = Cameras.project(format._plan.cam_base, format._cam.fov, Vector3(c.x, WASH_FLOOR, c.y))
 		if sc == null or not frame.has_point(sc as Vector2):
 			return false
 	for foot in format._things_part.standing:

@@ -15,7 +15,8 @@ class_name PenPart
 ## What it keeps to: how long the desk is seen whole before the pen's first stroke (`desk_seen`, after the title has gone; none:
 ## as soon as its words come), whether a drawing ends with its words (`drawn_with_words`) or runs on through the talk about it at
 ## the hand's pace, and its `pace` - which of [constant PACES] keeps it with the voice, each answering `due`, `paced_end`,
-## `share`, `parks`, `early`, `replanned_end`, `written`, `ink_time_now`, `travel`, `ahead`, `blank` and `quickest`.
+## `share`, `parks`, `early`, `replanned_end`, `written`, `ink_time_now`, `travel`, `ahead`, `blank`, `first_guess`
+## and `quickest`.
 ##
 ## A written item starts as its dictation's first word is said (the pen down [constant PEN_LEAD] before it) and ends as the words
 ## do, between [constant PenPlan.MAX_PACE] and [constant PenPlan.MIN_PACE] of the pen's own pace; a drawing runs on past its
@@ -38,11 +39,11 @@ const FIELDS := {
 
 ## The ways a pen keeps time with the voice, each a script by path: a format's own pacing.
 const PACES := {
-	"desk": {"label": "As it is said", "script": "res://src/desk/desk_pace.gd",
+	"desk": {"label": "As it is said", "script": "res://src/world/desk_pace.gd",
 		"blurb": "Each action as its words are said, a little before; a drawing on through the talk about it."},
-	"letter": {"label": "Written ahead", "script": "res://src/desk/letter_pace.gd",
+	"letter": {"label": "Written ahead", "script": "res://src/world/letter_pace.gd",
 		"blurb": "A line written a few words ahead of the voice, a paragraph waited for, sketches dashed off or drawn alone."},
-	"episode": {"label": "On its way", "script": "res://src/desk/episode_pace.gd",
+	"episode": {"label": "On its way", "script": "res://src/world/episode_pace.gd",
 		"blurb": "Each write on a way matched to its words: never behind the voice, never past its quickest."},
 }
 
@@ -461,7 +462,7 @@ func _lead_of(i: int) -> float:
 
 # the pace's answers ([constant PACES]): when a dictated action may begin and how it ends, how much sooner than its words it may
 # begin, its end once a page's turn moved its start, its quickest, how many words a line keeps ahead, how long the page lies
-# blank first, and whether the pen gets out of the way between two actions
+# blank first, when a first stroke not placed yet is due, and whether the pen gets out of the way between two actions
 func _due(i: int, t0: float) -> float:
 	return pace().due(i, t0)
 
@@ -488,6 +489,10 @@ func _ahead() -> int:
 
 func _blank() -> float:
 	return pace().blank()
+
+
+func _first_guess() -> float:
+	return pace().first_guess()
 
 
 func _parks(last: int, next: int) -> bool:

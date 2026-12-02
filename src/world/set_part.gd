@@ -59,7 +59,7 @@ const GENERATORS := {
 		"blurb": "The Dispatch desk in its hollow of roots: every thing on it its role's make, packed by its own outline and laid with its cables, the roots round it ([DispatchSet], [Roots]), from the screens' labels, the night's number, what the script uses and the note's makes."},
 	"table": {"label": "A card table's things", "script": "res://src/table/table_set.gd",
 		"blurb": "The set dresser's things stood round a card table's cards, the deck box first ([TableSet]): each written where it stands, else in its zone with its group, resting on another where it says; handed the table's plan, top, lens and the cloth's heat."},
-	"desk": {"label": "A writing desk", "script": "res://src/desk/desk_look.gd",
+	"desk": {"label": "A writing desk", "script": "res://src/world/desk_look.gd",
 		"blurb": "A desk's top and what lies on it round the pad, drawn from the desk's number and what was chosen for it ([DeskLook]); told `clear` `[x, z]`, the half-size of a stretch round the middle where nothing lies (a book open on it)."},
 }
 

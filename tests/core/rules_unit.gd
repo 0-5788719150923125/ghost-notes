@@ -3,7 +3,7 @@ extends "res://tests/unit_case.gd"
 ## The test of [Rules] - what the agents are told, read from rules/ - and of the block scalars [MiniYaml] reads
 ## them with. No renderer.
 ##
-##   a unit of tests/data/data_units_check.gd (`-- --only=rules_unit`)
+##   a unit of tests/core/core_units_check.gd (`-- --only=rules_unit`)
 ##
 ## - Every rules file parses, is a map of parts, and every item is a line, an empty line or a map of known keys
 ##   (when, say, insert, include, each); every `include` names a part that exists (control: a file naming one
