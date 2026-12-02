@@ -22,8 +22,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-FORMAT = (ROOT / "src/formats/format.gd").read_text()
-PART = (ROOT / "src/formats/format_part.gd").read_text()
+FORMAT = (ROOT / "src/format/format.gd").read_text()
+PART = (ROOT / "src/format/format_part.gd").read_text()
 CONTRACT = set(re.findall(r"^func ([a-z_]+)\(", PART, re.M))
 
 

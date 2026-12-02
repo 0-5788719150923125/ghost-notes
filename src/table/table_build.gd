@@ -3,7 +3,7 @@ class_name TableBuild
 
 ## TableBuild - the table stood from its set dresser's `table.json` ([TablePart]'s build, cut along its banners:
 ## next/structure.md): the furniture ([Tables]), the cloth's painting, the things built ([Props]) and placed round the deck box
-## ([TableBox], [TableThings]), the light ([SetLight]), the room's reflections, the air ([method TablePart._build_air]) and the
+## ([TableBox], [TableThings]), the light ([TableLight]), the room's reflections, the air ([method TablePart._build_air]) and the
 ## work over it all (the episode's `acts.json` built by the format's `work` part; its skin and ink [TableWork]'s). Run inside the
 ## table's build, on a worker with the whole format out of the tree ([method TablePart._build_away]): nothing here may need the
 ## tree. What it reads of the table is its owner's, through [member tp].
@@ -44,6 +44,7 @@ func _build_table(spec: Dictionary = {}) -> void:
 	# its lightness before anything stands on it: a candle looks for dark cloth
 	tp._lum = tp._surface_lum()
 	tp._lights = []
+	tp._light_part._flame_n = 0
 	tp._work.clear()
 	tp._work.materials = spec["materials"]
 	tp._tw.assembly_spec = spec.get("assembly", {}) if spec.get("assembly") is Dictionary else {}
@@ -51,12 +52,11 @@ func _build_table(spec: Dictionary = {}) -> void:
 	tp._tw.game_spec = tp._plan.pay.get("game", {}) if tp._plan.pay.get("game") is Dictionary else {}
 	tp._tw.game_dir = String(tp._plan.pay.get("dir", ""))
 	tp._tw.game_seed = tp._plan.seed_value
+	tp._light_part._heat_cells = {}
 	# What the table is aboard, planned before anything stands on it: each thing's moving parts are made ready to
-	# answer it as they are put ([method LayoutPlacer.put])
+	# answer it as they are put ([method TableThings.put])
 	tp._ride = Rides.plan(spec.get("ride", {}) if spec.get("ride") is Dictionary else {}, hash([tp._plan.seed_value, "ride"]))
 	tp._movers = []
-	# ...and the light handed what it reads of the table before anything stands on it (the box's shade is its)
-	tp._hand_light()
 	# the name over this table is printed in the color the set dresser chose to stand out from it
 	var name_card: TitleCard = tp.format.asked("opening_title")
 	name_card.ink = CardTable.title_ink(spec)
@@ -71,22 +71,11 @@ func _build_table(spec: Dictionary = {}) -> void:
 			placer.box_stood = tp._box_part.stood})
 	# ...then each lit, shaded and handed to the work, in the order it stood
 	tp._things_part.dress_placed()
-	tp._light_part.build(spec.get("light", {}) if spec.get("light") is Dictionary else {}, _set_bounds())
-	tp._wind = tp._light_part.wind
-	tp._relight()
+	tp._light_part.build(spec)
+	tp._light_part.light_the_table()
 	_reflect()
 	tp._build_air(spec)
 	_build_work(spec)
-
-
-## The table and everything standing on it: where the light stands ([method SetLight.build]; a wall stands past them, a canopy
-## over them).
-func _set_bounds() -> AABB:
-	var bounds: AABB = tp._furniture.get("bounds",
-		AABB(Vector3(-TablePart.TABLE.x * 0.5, -TablePart.TABLE.y, TablePart.TABLE_Z - TablePart.TABLE.z * 0.5), TablePart.TABLE))
-	for th in tp._things_part.on_table:
-		bounds = bounds.merge((th as Dictionary)["box"] as AABB)
-	return bounds
 
 
 ## The work, built over the things as they stand by the format's `work` part: the episode's `acts.json` (read from the file, as
@@ -118,10 +107,10 @@ func _build_work(spec: Dictionary) -> void:
 
 ## The designs painted on this table ([WorkPaint]): the episode's `skin.json` as parsed, read from the file as the acts
 ## are - and its time noted, so a design that lands live is painted.
-## What TeX laid out of what the work writes ([TableInk]): the episode's `ink.json`, handed to the work with the seed
+## What TeX laid out of what the work writes ([WorkInk]): the episode's `ink.json`, handed to the work with the seed
 ## its hand is drawn from - `{}` before the ink step, and the writes it lays out are left blank until it lands.
 func _ink_json() -> void:
-	var path := String(tp._plan.pay.get("dir", "")).path_join(TableInk.FILE)
+	var path := String(tp._plan.pay.get("dir", "")).path_join(WorkInk.FILE)
 	tp._ink_mt = FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else -1
 	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
 	tp._tw.ink_doc = got if got is Dictionary else {}

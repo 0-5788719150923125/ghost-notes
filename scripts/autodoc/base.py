@@ -10,13 +10,33 @@ from typing import List
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS = ROOT / "src"
-SCENES_DIR = SCRIPTS / "scenes"
+## Code kept until it is replaced: each folder under it holds its own place in the stack, named `legacy/<folder>`.
+LEGACY = SCRIPTS / "legacy"
+SCENES_DIR = LEGACY / "scenes"
 DOCS = ROOT / "docs"
 
 WARNINGS: List[str] = []
 ## --check: report what would be rewritten instead of rewriting it.
 CHECK = "--check" in sys.argv[1:]
 STALE: List[str] = []
+
+
+def script_paths() -> List[Path]:
+    """Every script in a folder of the stack: `src/<folder>/*.gd`, and `src/legacy/<folder>/*.gd`."""
+    return sorted([p for p in SCRIPTS.glob("*/*.gd") if p.parent != LEGACY] + list(LEGACY.glob("*/*.gd")))
+
+
+def folder_of(path: Path) -> str:
+    """The stack folder [path] sits in: `table`, or `legacy/scenes`."""
+    return path.parent.relative_to(SCRIPTS).as_posix()
+
+
+def stack_folders() -> List[str]:
+    """The folders on disk that hold a place in the stack: every folder of `src/` but `legacy`, and each of `legacy`'s."""
+    out = [p.name for p in SCRIPTS.iterdir() if p.is_dir() and p != LEGACY]
+    if LEGACY.is_dir():
+        out += [f"legacy/{p.name}" for p in LEGACY.iterdir() if p.is_dir()]
+    return sorted(out)
 
 
 def warn(msg: str) -> None:

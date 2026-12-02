@@ -526,7 +526,7 @@ func _claude_argv() -> bool:
 		"a writer without tools is not run as before: %s" % str(none))
 	_ok(TextGen.make("claude").takes_tools() and TextGen.make("grok").takes_tools() and TextGen.make("codex").takes_tools()
 		and not TextGen.make("bedrock").takes_tools(),
-		"the writers that take tools are not Claude, Grok and Codex (Grok's own argv: tests/agents/grok_agent_check.gd)")
+		"the writers that take tools are not Claude, Grok and Codex (Grok's own argv: tests/agent/grok_agent_check.gd)")
 	# Codex: ghost's server named in its config overrides, the token in its environment and never in argv
 	var cx_url := "http://127.0.0.1:4242/mcp/" + "ab".repeat(16)
 	var cx: PackedStringArray = TextGen.Codex.argv({"dir": dir, "tier": "best", "tools_url": cx_url}, [])

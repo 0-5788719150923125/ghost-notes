@@ -1079,7 +1079,7 @@ func _tag_fields(node: Node) -> int:
 
 ## An episode as a step reads it, made up: its folder under the scratch folder, its words as set, and
 ## the note's tags it keeps - or why it cannot ([member refuse]).
-class FakeFeed extends "res://src/notes/episode_feed.gd":
+class FakeFeed extends "res://src/note/episode_feed.gd":
 	var dir := ""
 	var said := ""
 	var note_tags := PackedStringArray()
@@ -1247,7 +1247,7 @@ func _panel_fields() -> bool:
 	var card = ed._writer
 	var edits: Array = card._field_edits.keys()
 	_ok(edits.find("byline") == edits.find("title") + 1, "the byline is the card's field right under Title (%s)" % str(edits))
-	var marks: GDScript = load("res://src/notes/script_marks.gd")
+	var marks: GDScript = load("res://src/note/script_marks.gd")
 	_ok(card.shows_field("byline") and card._mode == "table" and marks.for_mode(card._mode).has("speaker")
 		and card._wording("window", "") == "Brief" and ed._cast._hesitate.get_parent().visible,
 		"it is shown on a table's Script card, which offers a brief's marks and calls it a Brief - and the Voice card its Hesitate row")

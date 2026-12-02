@@ -418,7 +418,7 @@ func _run() -> void:
 				k += 1
 		t += DT
 	if clip.x >= 0.0:
-		var sounds := WorkSounds.new(TableWork.of(w))
+		var sounds := WorkSounds.new(w)
 		sounds._restart(clip.x)
 		var pcm := sounds.render(int((clip.y - clip.x) * float(WorkSounds.RATE)))
 		sounds.stop()

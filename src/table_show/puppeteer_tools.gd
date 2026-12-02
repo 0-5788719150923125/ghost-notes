@@ -163,7 +163,7 @@ func recover(entries: Array) -> void:
 			"submit":
 				if String(e.get("text", "")).begins_with("Not watched"):
 					_warned_unseen = true
-	var ink_path := dir.path_join("preview").path_join(TableInk.FILE)
+	var ink_path := dir.path_join("preview").path_join(WorkInk.FILE)
 	var ink: Variant = JSON.parse_string(FileAccess.get_file_as_string(ink_path)) if FileAccess.file_exists(ink_path) else null
 	if ink is Dictionary:
 		_fonts = ink.get("fonts", {})
@@ -250,16 +250,16 @@ func _check_acts(put: Array) -> Dictionary:
 	return {"text": "\n".join(lines)}
 
 
-## What the acts write that TeX lays out, laid out now ([method TableInk.typeset]) - only what is new since the last call - and
+## What the acts write that TeX lays out, laid out now ([method WorkInk.typeset]) - only what is new since the last call - and
 ## written beside the preview's acts, so the table tried shows the formulas and drawings as the episode will: each one TeX refuses
 ## is said in TeX's own words. Nothing where TeX is not installed yet (the ink step lays it out later).
 func _lay_ink() -> Array:
 	var out: Array = []
-	var fresh: Array = TableInk.items_of(draft()).filter(func(it: Dictionary) -> bool: return not _laid.has(String(it["id"])))
+	var fresh: Array = WorkInk.items_of(draft()).filter(func(it: Dictionary) -> bool: return not _laid.has(String(it["id"])))
 	if fresh.is_empty():
 		return out
 	var data: Variant = episode.read_json("data")
-	var got := await TableInk.typeset(fresh, data if data is Dictionary else {}, dir.path_join("ink"))
+	var got := await WorkInk.typeset(fresh, data if data is Dictionary else {}, dir.path_join("ink"))
 	if got.has("error"):
 		if not String(got["error"]).is_empty():
 			out.append("TeX could not lay out what is written: %s" % String(got["error"]))
@@ -277,7 +277,7 @@ func _lay_ink() -> Array:
 					tex = String((it as Dictionary)["tex"])
 			out.append("TeX could not set \"%s\": %s - write it so that it sets"
 				% [tex.left(160), String((r as Dictionary).get("error", ""))])
-	Files.write_text(dir.path_join("preview").path_join(TableInk.FILE),
+	Files.write_text(dir.path_join("preview").path_join(WorkInk.FILE),
 		JSON.stringify({"items": _laid.values(), "fonts": _fonts}))
 	return out
 

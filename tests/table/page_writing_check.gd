@@ -1,31 +1,20 @@
 extends SceneTree
 
-## The test of a page written at the table ([TableInk], [SheetWriting.page], the `write` law; next/desk.md): which writes TeX lays
-## out, how a record is written stroke by stroke, how a sheet's writes become a page, and the order a page is written in. No
-## renderer, no TeX: the records are TeX's own answer, kept as the ink test's fixture (tests/world/ink_layout.json).
+## The test of a page written at the table ([WorkWriting], the `write` law; next/desk.md): the order a page is written in, and a
+## pen seen writing and pointing on a real table. No renderer, no TeX: the records are TeX's own answer, kept as the ink test's
+## fixture (tests/world/ink_layout.json). Which writes TeX lays out, how a record is written and how a sheet's writes become a
+## page are tests/world/page_ink_unit.gd's.
 ##
 ##   godot --headless --path . --script res://tests/table/page_writing_check.gd
 ##
-## - Which writes TeX lays out: a `tex` (math, or a display environment set as one), a `draw` (a figure) and words with `$...$` in
-##   them, each once whatever acts repeat it; words with no math never (the control).
-## - A record is written as a hand writes it: the picture has ink, every point of it put down between 0 and 0.98, and a formula is
-##   written left to right (the left third's ink is put down before the right third's) - the control, a record with no glyphs, has
-##   none.
-## - A sheet's writes are a page: the first write's ink is put down in the first half of the page's time and the second's in the
-##   second; a few writes fit a sheet at their own size, and many run off it and are written smaller, said (`shrunk` - the
-##   control: two writes are not). A line crossed out is drawn through the line it names, in its own share of the page's time, and
-##   takes no room (the control: a strike at nothing draws nothing). Words in a hand are the hand's strokes ([Handwriting]) inside
-##   their line's box, for a pen to follow; a typewriter's are set, with none (the control).
-## - The law takes a formula and a drawing: `tex` and `draw` are kept; a `draw` that is no SVG is refused with a note; a write
-##   that names nothing is refused (the control).
-## - A page is written in the reading's order ([method TableWork._order_writing]): writes on one sheet, listed out of order, are
+## - A page is written in the reading's order ([method WorkWriting._order_writing]): writes on one sheet, listed out of order, are
 ##   numbered by beat - the intro's first - each taking its share of the sheet's `written`; one write of plain words is the
 ##   sheet's alone (the control), fitted to it.
 ## - A pen seen writes it, and points: a write `with` a pen on a real table has the pen's tip on the ink as it goes down - on a
 ##   stroke, on the paper, inside the line's box - lifted before the first stroke and clear after the last; a `point` at the line
 ##   brings the tip beside its right end, just over the paper. Controls: a pen nobody put on the table, and a point at a name
 ##   nothing written carries, are refused, the names that can be pointed at said.
-## - A pen a hand keeps holding walks the desk pen's way between writes on one sheet ([TableWriting.SheetWay], [PenWay]): it
+## - A pen a hand keeps holding walks the desk pen's way between writes on one sheet ([WorkWriting.SheetWay], [PenWay]): it
 ##   settles through a long wait, comes over the page to the next write's first stroke as its ink begins, never brought again by
 ##   the hand, goes on without a jump, and waits off the sheet while the sheet moves. Control: a pen another act takes between two
 ##   writes begins a way of its own, held where that act left it.
@@ -47,7 +36,7 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	await process_frame
 	_doc = JSON.parse_string(FileAccess.get_file_as_string("res://tests/world/ink_layout.json"))
-	for check in [_items, _record, _page, _law, _order, _pen, _pen_way]:
+	for check in [_order, _pen, _pen_way]:
 		var done: Variant = (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	print("page_writing_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
@@ -61,153 +50,6 @@ func _rec(id: String) -> Dictionary:
 	return {}
 
 
-func _items() -> bool:
-	var acts := {"acts": [
-		{"name": "a", "beat": 1,
-			"tracks": [{"law": "write", "tex": "a^2 + b^2 = c^2"}, {"law": "write", "text": "Suppose $p$ is prime."}]},
-		{"name": "b", "beat": 2, "tracks": [{"law": "write", "tex": "\\begin{align*} x &= 1 \\end{align*}"},
-			{"law": "write", "draw": "<svg viewBox=\"0 0 360 100\"><line x1=\"0\" y1=\"0\" x2=\"10\" y2=\"10\"/></svg>"},
-			{"law": "write", "tex": "a^2 + b^2 = c^2"}, {"law": "write", "text": "Milk and eggs"},
-				{"law": "carry", "thing": "jar"}]}]}
-	var items := TableInk.items_of(acts)
-	var modes: Array = items.map(func(i: Dictionary) -> String: return String(i["mode"]))
-	_ok(modes == ["math", "text", "display", "figure"], "a formula, words with math, a display and a drawing, each once (%s)"
-		% str(modes))
-	_ok(not items.any(func(i: Dictionary) -> bool: return String(i["tex"]).contains("Milk")), "CONTROL: words with no math are never TeX's")
-	_ok(TableInk.item("tex", "x")["id"] == TableInk.item("tex", "x")["id"] and TableInk.item("tex", "x")["id"]
-		!= TableInk.item("text", "x")["id"],
-		"an item's id is what it is: the same write the same id, another kind another")
-	return true
-
-
-func _record() -> bool:
-	var rec := _rec("logic")
-	var got := TableInk.picture_of(rec, 7, 4.0, _doc.get("fonts", {}))
-	var img: Image = got["image"]
-	var inked := 0
-	var bad := 0
-	var left := [0.0, 0]
-	var right := [0.0, 0]
-	for y in img.get_height():
-		for x in img.get_width():
-			var c := img.get_pixel(x, y)
-			if c.r <= 0.0:
-				continue
-			inked += 1
-			if c.g < 0.0 or c.g > 0.981:
-				bad += 1
-			if x < img.get_width() / 3:
-				left = [float(left[0]) + c.g, int(left[1]) + 1]
-			elif x > img.get_width() * 2 / 3:
-				right = [float(right[0]) + c.g, int(right[1]) + 1]
-	_ok(inked > 200 and bad == 0, "a record written has ink, every point put down between 0 and 0.98 (%d inked, %d out)"
-		% [inked, bad])
-	var lt := float(left[0]) / maxf(float(left[1]), 1.0)
-	var rt := float(right[0]) / maxf(float(right[1]), 1.0)
-	_ok(int(left[1]) > 0 and int(right[1]) > 0 and lt < rt, "a formula is written left to right (%.2f before %.2f)" % [lt, rt])
-	var empty := TableInk.picture_of({"id": "none", "w": 20.0, "h": 8.0, "d": 2.0, "glyphs": [], "rules": []}, 7, 4.0)
-	var any := false
-	var e: Image = empty["image"]
-	for y in e.get_height():
-		for x in e.get_width():
-			any = any or e.get_pixel(x, y).r > 0.0
-	_ok(not any, "CONTROL: a record with nothing in it writes no ink")
-	return true
-
-
-func _page() -> bool:
-	var room := Vector2(0.16, 0.22)
-	var pic := SheetWriting.page([{"rec": _rec("pyth")}, {"rec": _rec("sum")}], room, 7, _doc.get("fonts", {}))
-	var img: Image = pic["image"]
-	var first := 0
-	var second := 0
-	var stray := 0
-	var half := img.get_height() / 2
-	for y in img.get_height():
-		for x in img.get_width():
-			var c := img.get_pixel(x, y)
-			if c.r <= 0.0:
-				continue
-			if c.g < 0.5:
-				first += 1
-				stray += 1 if y > half else 0
-			else:
-				second += 1
-	_ok(first > 0 and second > 0,
-		"the first write is put down in the first half of the page's time, the second in the second (%d, %d)" % [first, second])
-	_ok(stray == 0, "the first write is the page's head: none of its ink is low on the page (%d)" % stray)
-	_ok(not bool(pic["shrunk"]) and float(pic["sharp"]) == SheetWriting.SHARP * 2.0,
-		"two writes fit at their own size, the pen's front twice as sharp")
-	var many: Array = []
-	for i in 30:
-		many.append({"rec": _rec("big")})
-	_ok(bool(SheetWriting.page(many, room, 7, _doc.get("fonts", {}))["shrunk"]),
-		"thirty writes run off a sheet and are written smaller, said")
-	var struck := SheetWriting.page([{"rec": _rec("pyth")}, {"rec": _rec("sum")}, {"strike": 0}], room, 7, _doc.get("fonts", {}))
-	var line: Dictionary = (struck["layout"]["items"] as Array)[0]
-	var sim: Image = struck["image"]
-	var late := 0
-	var off_line := 0
-	for y in sim.get_height():
-		for x in sim.get_width():
-			var c := sim.get_pixel(x, y)
-			if c.r > 0.5 and c.g >= 2.0 / 3.0:
-				late += 1
-				var p := Vector2(float(x), float(y)) / (float(sim.get_width()) / (struck["layout"]["pt"] as Vector2).x)
-				if p.y < float(line["y"]) - 1.0 or p.y > float(line["y"]) + float(line["h"]) + 1.0:
-					off_line += 1
-	_ok(late > 20 and off_line == 0, "a line crossed out is drawn through the line it names, last (%d inked, %d off it)"
-		% [late, off_line])
-	var nowhere := SheetWriting.page([{"rec": _rec("pyth")}, {"strike": -1}], room, 7, _doc.get("fonts", {}))
-	var any_late := false
-	for y in (nowhere["image"] as Image).get_height():
-		for x in (nowhere["image"] as Image).get_width():
-			var c := (nowhere["image"] as Image).get_pixel(x, y)
-			any_late = any_late or (c.r > 0.5 and c.g >= 0.5)
-	_ok(not any_late, "CONTROL: a strike at nothing draws nothing")
-	var words := SheetWriting.page([{"text": "Milk and eggs", "hand": "neat"}, {"rec": _rec("frac")}], room, 7,
-		_doc.get("fonts", {}))
-	_ok((words["image"] as Image).get_width() > 2, "words in a hand and a formula share a page")
-	# Words a pen writes are the hand's strokes ([Handwriting]), for a pen to follow, inside their box; a typewriter's are set
-	var laid: Dictionary = ((words["layout"] as Dictionary)["items"] as Array)[0]
-	var inside := true
-	for st in laid["strokes"]:
-		for q in (st as Dictionary)["points"] as PackedVector2Array:
-			var at := q + Vector2(float(laid["ox"]), float(laid["oy"]))
-			inside = inside \
-				and Rect2(float(laid["x"]) - 1.0, float(laid["y"]) - 1.0, float(laid["w"]) + 2.0, float(laid["h"])
-				+ 4.0).has_point(at)
-	_ok(not (laid["strokes"] as Array).is_empty() and inside,
-		"words in a hand are written in the hand's strokes, inside their line's box (%d strokes)"
-		% (laid["strokes"] as Array).size())
-	var typed := SheetWriting.page([{"text": "Milk and eggs", "hand": "typed"}], room, 7)
-	_ok((((typed["layout"] as Dictionary)["items"] as Array)[0]["strokes"] as Array).is_empty(),
-		"CONTROL: a typewriter's words are set, with no strokes")
-	var block := SheetWriting.words("Two lines\nof words", "quick", 3, 1.0, 0.0, true)
-	_ok(int(block["lines"]) == 2 and float(block["seconds"]) > 0.5,
-		"a hand's own lines stay its lines, written over time (%d lines, %.1f s)"
-		% [int(block["lines"]), float(block["seconds"])])
-	return true
-
-
-func _law() -> bool:
-	var notes := PackedStringArray()
-	var tex := Motions.sanitize_law({"law": "write", "tex": "a^2 + b^2 = c^2"}, notes)
-	_ok(String(tex.get("tex", "")) == "a^2 + b^2 = c^2" and String(tex.get("state", "")) == "written",
-		"a write takes a formula (%s)" % str(tex))
-	var svg := "<svg viewBox=\"0 0 360 100\"><line x1=\"0\" y1=\"0\" x2=\"10\" y2=\"10\"/></svg>"
-	_ok(String(Motions.sanitize_law({"law": "write", "draw": svg}, notes).get("draw", "")) == svg, "a write takes a drawing")
-	notes = PackedStringArray()
-	_ok(Motions.sanitize_law({"law": "write", "draw": "a tree"}, notes).is_empty() and not notes.is_empty(),
-		"a drawing that is no SVG is refused, said")
-	_ok(String(Motions.sanitize_law({"law": "write", "strike": "first"}, PackedStringArray()).get("strike", "")) == "first",
-		"a write may cross out an earlier one")
-	notes = PackedStringArray()
-	_ok(Motions.sanitize_law({"law": "write"}, notes).is_empty() and not notes.is_empty(),
-		"CONTROL: a write that names nothing is refused")
-	return true
-
-
 func _order() -> bool:
 	var work := Work.new()
 	TableWork.new(work)
@@ -218,13 +60,13 @@ func _order() -> bool:
 	var alone := {"law": "write", "_wi": 1, "text": "Salt", "hand": "neat", "ink": "#2b2b2b", "value": 1.0}
 	work.acts = [{"name": "later", "beat": 2, "tracks": [later]}, {"name": "slip", "beat": 1, "tracks": [alone]},
 		{"name": "sooner", "beat": "intro", "tracks": [sooner]}]
-	TableWork.of(work).ink_doc = {"items": [_rec_as(TableInk.item("tex", "a^2 + b^2 = c^2"), "pyth")],
+	TableWork.of(work).ink_doc = {"items": [_rec_as(WorkInk.item("tex", "a^2 + b^2 = c^2"), "pyth")],
 		"fonts": _doc.get("fonts", {})}
 	TableWork.of(work).writer._order_writing()
 	_ok(is_equal_approx(float(sooner["value"]), 0.5) and is_equal_approx(float(later["value"]), 1.0),
 		"writes on one sheet are written in the reading's order, the intro's first (%s, %s)" % [sooner["value"], later["value"]])
-	_ok((TableWork.of(work)._writing[0] as Dictionary).has("page"), "two writes on a sheet are a page")
-	_ok(not (TableWork.of(work)._writing[1] as Dictionary).has("page") and is_equal_approx(float(alone["value"]), 1.0),
+	_ok((TableWork.of(work).writer._writing[0] as Dictionary).has("page"), "two writes on a sheet are a page")
+	_ok(not (TableWork.of(work).writer._writing[1] as Dictionary).has("page") and is_equal_approx(float(alone["value"]), 1.0),
 		"CONTROL: one write of plain words is the sheet's alone, fitted to it")
 	_ok(Work._beat_rank("intro") < Work._beat_rank(1) and Work._beat_rank(1) < Work._beat_rank("2") \
 		and Work._beat_rank("2") < Work._beat_rank("close"),
@@ -275,7 +117,7 @@ func _pen() -> bool:
 			"lacquer": {"kind": "plastic", "color": "#1d2b4a"}}}
 	_stand(m, spec, "desk", Vector3(0.0, 0.0, 0.0))
 	var pen_node: Node3D = _stand(m, spec, "pen", Vector3(0.18, 0.02, 0.05))["node"]
-	m._tw.ink_doc = {"items": [_rec_as(TableInk.item("tex", "a^2 + b^2 = c^2"), "pyth")], "fonts": _doc.get("fonts", {})}
+	m._tw.ink_doc = {"items": [_rec_as(WorkInk.item("tex", "a^2 + b^2 = c^2"), "pyth")], "fonts": _doc.get("fonts", {})}
 	m._work.build({"acts": [
 		{"name": "write-it", "beat": 1, "length": 6,
 			"tracks": [{"thing": "desk", "part": "page", "law": "write", "tex": "a^2 + b^2 = c^2", "with": "pen"}]},
@@ -310,7 +152,7 @@ func _pen() -> bool:
 		return m._work._world_of(pen_node) * (tool["tip"] as Vector3)
 	# the line's box on the page, in the table's space, and the paper's height under it
 	var wi := int((pen_tr["_write"] as Dictionary)["_sheet"])
-	var item: Dictionary = (((m._tw._writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["items"][0]
+	var item: Dictionary = (((m._tw.writer._writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["items"][0]
 	var on_paper := 0
 	var inside := 0
 	var lifted := 0
@@ -362,7 +204,7 @@ func _pen() -> bool:
 	return true
 
 
-## A pen a hand keeps holding through writes on one sheet walks its way between them ([TableWriting.SheetWay], [PenWay]): it
+## A pen a hand keeps holding through writes on one sheet walks its way between them ([WorkWriting.SheetWay], [PenWay]): it
 ## settles through a long wait, reaches the next write's first stroke as its ink begins without the hand bringing it again, goes
 ## on without a jump, and parks off the sheet while the sheet moves. Control: a pen another act takes between two writes is held
 ## as the work leaves it, and the hand brings it to the next.
@@ -418,7 +260,7 @@ func _pen_way() -> bool:
 	if one.is_empty() or four.is_empty():
 		m._root3.free()
 		return true
-	var way: TableWriting.SheetWay = one[0]
+	var way: WorkWriting.SheetWay = one[0]
 	# ...through the long wait it settles, its nib lowered toward the paper, and it moves all the while
 	var settled: Dictionary = w._pen_nib(pens[0], 18.0)
 	_ok(float(settled["still"]) > 0.9 and float(settled["lift"]) < Pen.REST_LIFT * 0.5,
@@ -460,7 +302,7 @@ func _pen_way() -> bool:
 	_ok(worst < 0.02, "the pen goes on without a jump through the waits and the sheet's move (worst %.4f m a frame)" % worst)
 	# ...while the sheet moves it waits off it
 	var off: Dictionary = w._pen_nib(pens[2], 28.0)
-	var pt: Vector2 = (((m._tw._writing[way.wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["pt"]
+	var pt: Vector2 = (((m._tw.writer._writing[way.wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["pt"]
 	_ok((off["at"] as Vector2).x > pt.x, "while the sheet moves the nib waits off it (%s, the page %s)"
 		% [str(off["at"]), str(pt)])
 	# CONTROL: taken away between two writes, the pen is held as the work leaves it until the next act - swaying in the hand

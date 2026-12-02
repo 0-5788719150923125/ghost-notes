@@ -252,7 +252,7 @@ func _heard() -> void:
 	var tau_a := lg.tau_at(lg._t0[1] + 0.5)
 	var tau_b := lg.tau_at(lg._t1[1] - 0.5)
 	_ok(tau_a == tau_b, "through a pause the record stands: %.3f, %.3f" % [tau_a, tau_b])
-	var sounds := WorkSounds.new(TableWork.of(w))
+	var sounds := WorkSounds.new(w)
 	var peak_dig := _rendered_peak(sounds, lg._t0[dig], lg._t1[dig])
 	var peak_put := _rendered_peak(sounds, lg._t0[put], lg._t1[put])
 	var peak_pause := _rendered_peak(sounds, lg._t0[1] + 0.5, lg._t1[1] - 0.5)

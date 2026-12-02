@@ -76,8 +76,8 @@ Top-level layout; every script is in [docs/index.md](docs/index.md).
 - **[`project.godot`](project.godot)** - Godot 4.7 project; autoloads `Settings`, `Boot`, `Spectrum`, `Director`, `Provisioner`; `scenes/main.tscn` is the entry scene.
 - **[`scenes/`](scenes/)** - The Godot entry scene (`main.tscn`). Everything else is code-built.
 - **[`src/`](src/)** - All GDScript, in one level of folders that are a stack: a script names its own folder and the ones below. [docs/structure.md](docs/structure.md) is the stack; [docs/index.md](docs/index.md) has every script.
-- **[`src/scenes/`](src/scenes/)** - The visualizer scene catalog - one class per scene. See [docs/scenes.md](docs/scenes.md).
-- **[`src/formats/`](src/formats/)** - The formats - what a note is shown in. See [docs/formats.md](docs/formats.md).
+- **[`src/legacy/scenes/`](src/legacy/scenes/)** - The visualizer scene catalog - one class per scene. See [docs/scenes.md](docs/scenes.md).
+- **[`src/format/`](src/format/)** - The formats - what a note is shown in. See [docs/formats.md](docs/formats.md).
 - **[`shaders/`](shaders/)** - The GPU shaders: the Look, every Masking effect, the card table and a few scenes.
 - **[`data/`](data/)** - Data the code reads - pronunciation (CMUdict, `english.yml`), the LibriTTS speaker table, the README's animation (`showcase.json`, a storyboard) - each license beside its file.
 - **[`fonts/`](fonts/)** - Faces the media draw with: the notebook's handwriting and the card table's lettering.

@@ -25,7 +25,7 @@ const MASK_EDITOR := "res://src/masking/mask_editor.gd"
 const CARD_TABLE := "res://src/table/card_table.gd"
 const TABLE_EPISODE := "res://src/table_show/table_episode.gd"
 const CARTOON_TOOL := "res://src/cartoon/cartoon_tool.gd"
-const NOTE_SKETCHES := "res://src/formats/sketches.gd"
+const NOTE_SKETCHES := "res://src/format/sketches.gd"
 ## ...and the exporter, for `--deps`, which asks it whether a render really draws on its display of its own.
 const EXPORTER := "res://src/export/exporter.gd"
 

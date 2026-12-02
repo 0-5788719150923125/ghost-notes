@@ -40,7 +40,7 @@ static func for_note(_ctx: Dictionary) -> PicturesCard:
 
 
 func _init() -> void:
-	_list = preload("res://src/formats/illustration_panel.gd").new()
+	_list = preload("res://src/format/illustration_panel.gd").new()
 	_list.noted.connect(func(msg: String) -> void: noted.emit(msg))
 	add_child(_list)
 	_made = MadePictures.new()

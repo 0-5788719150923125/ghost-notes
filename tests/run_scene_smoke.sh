@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the whole-catalogue smoke test (tests/scenes/scene_smoke.gd) and report a TRUSTWORTHY
+# Run the whole-catalogue smoke test (tests/legacy/scenes/scene_smoke.gd) and report a TRUSTWORTHY
 # exit status.
 #
 # WHY THIS WRAPPER EXISTS
@@ -45,7 +45,7 @@ trap 'rm -f "$LOG"' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-tests/run_boot_probe.sh tests/scenes/scene_smoke.gd "$TIMEOUT" 2>&1 | tee "$LOG" \
+tests/run_boot_probe.sh tests/legacy/scenes/scene_smoke.gd "$TIMEOUT" 2>&1 | tee "$LOG" \
   | grep -Ev '^\s*at:|GDScript backtrace|^\s*\[[0-9]+\]|handle_crash|Load address|^=+$|Dumping the backtrace|Engine version'
 
 # A runtime script error is a failure, even though the probe survives it. Godot prints

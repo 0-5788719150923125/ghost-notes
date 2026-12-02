@@ -180,7 +180,7 @@ func setup(section: String, blocks: PackedStringArray, mode: String) -> void:
 	open.tooltip_text = DocSource.OPEN_TIP
 	clear.tooltip_text = DocSource.CLEAR_TIP
 	save.tooltip_text = DocSource.SAVE_TIP
-	save_mark = preload("res://src/notes/save_mark.gd").new(doc)
+	save_mark = preload("res://src/note/save_mark.gd").new(doc)
 	_mark_slot.add_child(save_mark)
 	doc.dialog_host = self
 	doc.noted.connect(func(msg: String) -> void:
@@ -458,7 +458,7 @@ func _build_window(section: String, blocks: PackedStringArray) -> void:
 	col.add_theme_constant_override("separation", 8)
 	margin.add_child(col)
 
-	doc = preload("res://src/notes/doc_source.gd").new()
+	doc = preload("res://src/note/doc_source.gd").new()
 	doc.setup(section, blocks)
 	col.add_child(doc)
 

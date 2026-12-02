@@ -8,7 +8,7 @@ math on a page. Its first episode at the desk awaits the author's eye.
 ## Next
 - The desk family onto parts (next/formats_as_data.md, step 4): marks as `write`, `point` and `taps` laws with a progress
   curve; the ink, the pad and page turns its parts. That also ends the two ways ink is drawn today (the desk's page
-  canvases in `DeskFormat`, a table sheet's picture skin in `TableInk`).
+  canvases in `DeskFormat`, a table sheet's picture skin in `WorkInk`).
 - The producer choosing the format among those the note allows (a lesson at the desk, a demonstration at the table);
   today an episode is made for the one the Format card names (`TableProducer._land_format`).
 - The producer and the puppeteer told what the desk shows: only writes, points and strikes on the pad. An act that moves or

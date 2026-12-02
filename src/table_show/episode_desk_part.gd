@@ -230,9 +230,9 @@ static func lesson_of(raw: Variant, ink: Variant, parsed: Dictionary, beats: int
 ## hand on the pad's rules.
 static func _write_of(tr: Dictionary, records: Dictionary, strokes: Dictionary, doc: Dictionary, fonts: Dictionary,
 		seed: int) -> Dictionary:
-	var it := TableInk.item_of_track(tr)
+	var it := WorkInk.item_of_track(tr)
 	if not it.is_empty():
-		var rec := TableInk.record_in(doc, it)
+		var rec := WorkInk.record_in(doc, it)
 		if rec.is_empty():
 			return {}
 		var id := String(it["id"])

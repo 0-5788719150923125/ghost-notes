@@ -100,7 +100,7 @@ for t in "$@"; do
 	# a test by its name or its path: tests/<folder>/<name>.gd, or tests/<name>.gd at the top
 	name=$(basename "${t%.gd}")
 	file="${t%.gd}.gd"
-	[ -f "$file" ] || file=$(ls tests/"${name}".gd tests/*/"${name}".gd 2>/dev/null | head -1)
+	[ -f "$file" ] || file=$(ls tests/"${name}".gd tests/*/"${name}".gd tests/legacy/*/"${name}".gd 2>/dev/null | head -1)
 	if [ -z "$file" ] || [ ! -f "$file" ]; then
 		echo "run_quiet: no such test: ${name}"
 		fails=$((fails + 1))

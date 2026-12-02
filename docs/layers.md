@@ -9,9 +9,9 @@ The visual sibling of `Primitives` (the force registry). A layer is a small self
 
 A scene composes layers through `GhostScene` helpers (add_layer / update_layers / draw_layers); see snowfall.gd, fog_bank.gd. Layers draw in ghost's centered unit-fraction space (multiply by the scene's unit() at draw time) and are handed the visible half-extents each frame, so they fill any aspect ratio without showing an edge. Two methods to override: update(f, dt, half) - advance state; `half` is the visible half-size in unit fractions (Vector2), so a layer knows where the frame ends. draw(ci, u)         - draw onto CanvasItem `ci` at unit `u` (pixels per unit).
 
-Source: [src/scene_kit/layer.gd](../src/scene_kit/layer.gd)
+Source: [src/scene/layer.gd](../src/scene/layer.gd)
 
-`Layer.REGISTRY` in [src/scene_kit/layer.gd](../src/scene_kit/layer.gd), 22 rows.
+`Layer.REGISTRY` in [src/scene/layer.gd](../src/scene/layer.gd), 22 rows.
 
 Every one also takes:
 

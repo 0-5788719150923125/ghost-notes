@@ -48,7 +48,7 @@ extends SceneTree
 ## - The episode keeps what it is shown in ([method TableEpisode.format]): a plan naming the desk is at the desk, with no cloth,
 ##   room or depth to paint and its table made from the plan alone; the producer keeps the Format card's format in the plan.
 ##   Controls: a plan naming no format, or one no table plays, is at its table and paints its cloth and room. (The Format
-##   card's side of it, which needs the app: tests/formats/format_pick_check.gd.)
+##   card's side of it, which needs the app: tests/format/format_pick_check.gd.)
 ##
 ##   godot --headless --path . --script res://tests/table_show/episode_desk_check.gd
 
@@ -115,7 +115,7 @@ func _acts(extra := []) -> Dictionary:
 
 ## The ink step's answer for the formula: the fixture's own record, given the write's id.
 func _ink() -> Dictionary:
-	var it := TableInk.item("tex", TEX)
+	var it := WorkInk.item("tex", TEX)
 	var rec: Dictionary = {}
 	for r in _doc["items"]:
 		if String((r as Dictionary)["id"]) == "pyth":
@@ -399,7 +399,7 @@ func _figure(svg: String, lines: int, h := 100.0) -> Dictionary:
 	for j in lines:
 		var y := -h + h * float(j) / float(maxi(lines - 1, 1))
 		paths.append({"k": 1000.0 * float(j + 1), "kind": "line", "pts": [[0.0, y], [200.0, y]]})
-	return {"id": String(TableInk.item("draw", svg)["id"]), "ok": true, "figure": true, "w": 200.0, "h": h, "d": 0.0,
+	return {"id": String(WorkInk.item("draw", svg)["id"]), "ok": true, "figure": true, "w": 200.0, "h": h, "d": 0.0,
 		"glyphs": [], "paths": paths, "rules": [], "anchors": {}}
 
 
@@ -417,7 +417,7 @@ func _pinned_figure(tape: int, head: int) -> Dictionary:
 		for j in int(part[1]):
 			paths.append({"k": k * 1000, "kind": "line", "pts": [[0.0, -50.0 + float(j)], [200.0, -50.0 + float(j)]]})
 			k += 1
-	return {"id": String(TableInk.item("draw", PINNED_SVG)["id"]), "ok": true, "figure": true, "w": 200.0, "h": 100.0,
+	return {"id": String(WorkInk.item("draw", PINNED_SVG)["id"]), "ok": true, "figure": true, "w": 200.0, "h": 100.0,
 		"d": 0.0, "glyphs": glyphs, "paths": paths, "rules": [], "anchors": {}}
 
 

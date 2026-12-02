@@ -394,7 +394,7 @@ const PITCH := Vector2(0.115, 0.05)
 ## a rule of its own, wrapped onto the next one, indented, where it runs long, across the whole card (it has no picture: [constant
 ## CardTable.FRAMES] `written`). As large as fits every line, from [constant PITCH]'s largest down; past its smallest, what does
 ## not fit is left off with an ellipsis. `{pitch, size, head, rules: [y], title: {at, size}, rows: [{text, at}]}` - pixels, in
-## [param font] at its hand's [param scale] ([constant CardTable.HANDS]).
+## [param font] at its hand's [param scale] ([constant SheetWriting.HANDS]).
 static func written_layout(look: Dictionary, title: String, lines: PackedStringArray, font: Font, scale := 1.0) -> Dictionary:
 	var sz := Vector2(face_px(look))
 	var short := minf(sz.x, sz.y)
@@ -816,10 +816,10 @@ class Face:
 		return {"title": String(w.get("title", card.get("name", ""))) if not anonymous else "", "lines": lines if not anonymous
 			else PackedStringArray()}
 
-	## The hand a written card is written in ([constant CardTable.HANDS]), its row and its font.
+	## The hand a written card is written in ([constant SheetWriting.HANDS]), its row and its font.
 	func _hand_row() -> Dictionary:
 		var f: Dictionary = look.get("frame", {}) if look.get("frame") is Dictionary else {}
-		return CardTable.HANDS.get(String(f.get("hand", "neat")), CardTable.HANDS["neat"])
+		return SheetWriting.HANDS.get(String(f.get("hand", "neat")), SheetWriting.HANDS["neat"])
 
 	func _hand() -> Font:
 		return Fonts.face(String(_hand_row()["file"]))

@@ -10,7 +10,7 @@ from fnmatch import fnmatch
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Tuple
 
-from autodoc.base import ROOT, SCENES_DIR, SCRIPTS, control, warn
+from autodoc.base import LEGACY, ROOT, SCENES_DIR, SCRIPTS, control, folder_of, script_paths, stack_folders, warn
 from autodoc.maps import BOOT, FOLDERS, HANDED, UPWARD
 from autodoc.gd import autoloads, code_of, const, find, format_definitions, format_parts, pairs, script_at, text
 
@@ -51,7 +51,7 @@ RULES: List[Rule] = [
     # no ⟳ of its own. A source's ⟳ on the Actor card lists a link again and makes nothing.
     Rule("one pipeline", ("src/**/*",), r'\.text\s*=\s*"⟳"',
          "{file}: draws a ⟳ of its own ({text}) - what is made for a note is a row of its Pipeline card: a card answers "
-         "pipeline() with a PipelineSection (src/notes/pipeline_section.gd)",
+         "pipeline() with a PipelineSection (src/note/pipeline_section.gd)",
          (("a.gd", '\tredo.text = "⟳"', 1), ("a.gd", '\t## redo.text = "⟳"\n\tback.text = "‹"', 0)),
          skip=("pipeline_card.gd", "actor_source_list.gd")),
     # Nothing on a card scrolls of its own: it would take the wheel from the panel as the pointer crosses it. What
@@ -167,8 +167,8 @@ def _references(loads: bool = True) -> Dict[str, set]:
     """{script: the scripts it names}, each as `folder/name`: a class name or an autoload's
     name in its code, or a `preload` / `load` of a script's path. Without [loads], only what
     compiles with it: a `load` runs when it is reached."""
-    paths = sorted(SCRIPTS.glob("*/*.gd"))
-    key = lambda p: f"{p.parent.name}/{p.stem}"  # noqa: E731
+    paths = script_paths()
+    key = lambda p: f"{folder_of(p)}/{p.stem}"  # noqa: E731
     text_ = {key(p): script_at(p).text for p in paths}
     by_res = {p.relative_to(ROOT).as_posix(): key(p) for p in paths}
     named = {name: by_res[rel] for name, rel in autoloads().items() if rel in by_res}
@@ -191,7 +191,8 @@ def _upward(edges: Dict[str, set], order: List[str]) -> List[Tuple[str, str]]:
     """The references that point up the stack: (script, the script above it that it names)."""
     rank = {folder: i for i, folder in enumerate(order)}
     return [(a, b) for a in sorted(edges) for b in sorted(edges[a])
-            if a.split("/")[0] in rank and b.split("/")[0] in rank and rank[b.split("/")[0]] > rank[a.split("/")[0]]]
+            if a.rsplit("/", 1)[0] in rank and b.rsplit("/", 1)[0] in rank and rank[b.rsplit("/", 1)[0]] > rank[a.rsplit("/",
+                    1)[0]]]
 
 
 def _structure_problems(edges: Dict[str, set], order: List[str], listed: List[Tuple[str, str]]) -> List[str]:
@@ -212,7 +213,7 @@ def _handed_problems(edges: Dict[str, set], handed: Dict[str, List[str]]) -> Lis
     """The scripts a show mounts that name what they are handed (HANDED). Pure, for the control."""
     return [f"src/{a}.gd names src/{b}.gd: a part a show mounts reads the show through its `feed` ([ShowFeed]) "
             "- hand it what it needs there (docs.py HANDED)"
-            for a in sorted(edges) for b in sorted(edges[a]) if a.split("/")[0] in handed.get(b, [])]
+            for a in sorted(edges) for b in sorted(edges[a]) if a.rsplit("/", 1)[0] in handed.get(b, [])]
 
 
 def check_structure() -> Dict[str, set]:
@@ -229,7 +230,7 @@ def check_structure() -> Dict[str, set]:
             == 1 == len(_structure_problems({"platform/a": set()}, order, [("platform/a", "app/b")])))
     control("check_structure's HANDED",
             len(_handed_problems({"formats/a": {"audio/b"}, "audio/c": {"audio/b"}}, {"audio/b": ["formats"]})) == 1)
-    on_disk = sorted(p.name for p in SCRIPTS.iterdir() if p.is_dir())
+    on_disk = stack_folders()
     for folder in on_disk:
         if folder not in order:
             warn(f"src/{folder}/ is not in docs.py FOLDERS: say where it sits in the stack")
@@ -238,7 +239,9 @@ def check_structure() -> Dict[str, set]:
             warn(f"docs.py FOLDERS lists src/{folder}/, which does not exist")
     for p in sorted(SCRIPTS.glob("*.gd")):
         warn(f"src/{p.name} is in no folder: every script lives in src/<folder>/")
-    for p in sorted(SCRIPTS.glob("*/*/*.gd")):
+    for p in sorted(LEGACY.glob("*.gd")):
+        warn(f"{p.relative_to(ROOT).as_posix()} is in no folder: legacy code lives in src/legacy/<folder>/")
+    for p in sorted(q for q in SCRIPTS.glob("*/*/*.gd") if q.parent.parent != LEGACY):
         warn(f"{p.relative_to(ROOT).as_posix()}: one level of folders under src/, no deeper")
     edges = _references()
     listed = [pair for _p, _f, pairs_ in UPWARD for pair in pairs_]
@@ -290,8 +293,8 @@ def check_boot() -> Dict[str, Tuple[int, int]]:
     passed = _boot_problems({"app/main": {"app/light"}, "app/heavy": {"table/big"}}, lines_, "a launch", ("app/main",), 100)
     control("check_boot", len(caught) == 1 and "src/app/main.gd names src/app/heavy.gd" in caught[0] and not passed)
     edges = _references(loads=False)
-    lines = {f"{p.parent.name}/{p.stem}": script_at(p).text.count("\n") for p in sorted(SCRIPTS.glob("*/*.gd"))}
-    loaded = tuple(f"{Path(rel).parent.name}/{Path(rel).stem}" for rel in autoloads().values() if rel.startswith("src/"))
+    lines = {f"{folder_of(p)}/{p.stem}": script_at(p).text.count("\n") for p in script_paths()}
+    loaded = tuple(f"{folder_of(ROOT / rel)}/{Path(rel).stem}" for rel in autoloads().values() if rel.startswith("src/"))
     out: Dict[str, Tuple[int, int]] = {}
     for launch, start, budget in BOOT:
         for k in start:
@@ -471,7 +474,7 @@ def check_fields() -> None:
     if not held:
         warn(f"{cams.rel}: no HELD - the fields a hand-held camera declares are named nowhere")
     reads = {}
-    for path in sorted(SCRIPTS.glob("*/*.gd")):
+    for path in script_paths():
         code = code_of(script_at(path).text)
         keys = _value_reads(code, r"\bCameras\.value\(")
         if path.stem == "cameras":
@@ -539,12 +542,12 @@ def check_no_format_scripts() -> None:
         {"src/dispatch/a.gd": "extends FormatPart\nconst LAWS := {}\n",
          "src/world/b.gd": "extends RefCounted\nconst LAWS := {}\n",
          "src/dispatch/c.gd": "extends FormatPart\nconst LAWS_SEEN := 1\n"}, ["dispatch"]) == ["src/dispatch/a.gd"])
-    texts = {path.relative_to(ROOT).as_posix(): script_at(path).text for path in sorted(SCRIPTS.glob("*/*.gd"))}
+    texts = {path.relative_to(ROOT).as_posix(): script_at(path).text for path in script_paths()}
     for rel in _subclassed_formats(texts):
         warn(f"{rel}: extends Format - a format is a definition on the plain Format, its own ways parts")
     for rel in [p for p, t in texts.items() if re.search(r"^extends Work\s*$", t, re.M)]:
         warn(f"{rel}: extends Work - the act engine is one and plain: what a format adds is a member (WorkMember)")
-    folders = {str(row.get("script", "")).replace("res://src/", "").split("/")[0] for row in format_parts().values()}
+    folders = {str(row.get("script", "")).replace("res://src/", "").rsplit("/", 1)[0] for row in format_parts().values()}
     for rel in _engines_in_formats(texts, sorted(folders - GENERIC_FOLDERS - {""})):
         warn(f"{rel}: a format's folder defines an engine's laws, verbs, act reader or scheduler - a generic engine's (Work, "
              "Motions, VerbLaws), set by the format as data")
@@ -556,7 +559,7 @@ def check_note_rows() -> None:
     planted = {"a": {"type": "num", "note": True}, "b": {"type": "choice", "note": True}, "c": {"type": "box", "note": True},
                "d": {"type": "num", "note": True, "range": [0, 1]}, "e": {"type": "box"}}
     control("check_note_rows", len(_note_row_problems(planted)) == 3)
-    for path in sorted(SCRIPTS.glob("*/*.gd")):
+    for path in script_paths():
         rows = script_at(path).const("FIELDS", None)
         if isinstance(rows, dict):
             for problem in _note_row_problems(rows):
@@ -796,7 +799,7 @@ def check_framework() -> None:
                 warn(f"{rel}: dresses the Environment itself (Surroundings.{m.group(1)}): hand EnvironmentRig its inputs instead")
         if rel not in ("src/ui/shelf_section.gd",) and re.search(r"^func _asked\(", text, re.M):
             warn(f"{rel}: asks for its pictures in a loop of its own (_asked): ShelfSection.pictured asks for every shelf")
-        if rel != "src/scene_kit/live_document.gd":
+        if rel != "src/scene/live_document.gd":
             for where in _live_writes(rel, text):
                 warn(f"{where}: writes into the live document itself: publish through LiveDocument (ReadingPanel.publish_live)")
         for where in _frame_work(rel, text):
@@ -840,10 +843,10 @@ def check_framework() -> None:
     part_rows = {str(r.get("script", "")).replace("res://", "", 1): k for k, r in format_parts().items()}
     for rel, text in scripts.items():
         if re.search(r"^extends FormatPart", text, re.M) and rel not in part_rows:
-            warn(f"{rel}: a part is a row of FormatPart.PARTS (src/formats/format_part.gd), keyed as a definition names it")
+            warn(f"{rel}: a part is a row of FormatPart.PARTS (src/format/format_part.gd), keyed as a definition names it")
     for rel, k in part_rows.items():
         if not re.search(r"^extends FormatPart", scripts.get(rel, ""), re.M):
-            warn(f"src/formats/format_part.gd: FormatPart.PARTS '{k}' names {rel}, which is no FormatPart")
+            warn(f"src/format/format_part.gd: FormatPart.PARTS '{k}' names {rel}, which is no FormatPart")
     # A QUESTION ASKED THROUGH THE FORMAT HAS ONE ANSWER IN A DEFINITION: `Format.asked` takes the first part that answers, so two
     # parts of one definition answering what is asked is a wrong answer waiting (name the question for what it asks)
     every = "\n".join(scripts.values())
@@ -858,7 +861,7 @@ def check_framework() -> None:
                     "one answers it, or the question is named for what it asks")
     # EVERY QUESTION IS A ROW (Format.QUESTIONS): a format's ask of a question with no row fails here, as it reports at run time;
     # a required one (`optional: false`) a part of a definition asks is answered by a part of that definition
-    fmt = scripts.get("src/formats/format.gd", "")
+    fmt = scripts.get("src/format/format.gd", "")
     qm = re.search(r"^const QUESTIONS := \{\n(.*?)^\}", fmt, re.M | re.S)
     rows_q = dict(re.findall(r'^\t"(\w+)": \{[^\n]*?"optional": (true|false)', qm.group(1), re.M)) if qm else {}
     for rel, text in scripts.items():

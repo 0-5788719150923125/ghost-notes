@@ -22,7 +22,7 @@ from typing import Dict
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "scripts"))
 
-from autodoc.base import CHECK, DOCS, ROOT, SCENES_DIR, SCRIPTS, STALE, WARNINGS, _patch_readme_block, _write_if_changed, warn
+from autodoc.base import CHECK, DOCS, ROOT, SCENES_DIR, SCRIPTS, STALE, script_paths, WARNINGS, _patch_readme_block, _write_if_changed, warn
 from autodoc.maps import FOLDERS
 from autodoc.gd import class_index, find
 from autodoc.pages import (
@@ -49,7 +49,7 @@ def main() -> int:
         print("\n".join(folder for folder, _t, _d in FOLDERS))
         return 0
     seen: Dict[str, str] = {}
-    for p in sorted(SCRIPTS.glob("*/*.gd")):
+    for p in script_paths():
         rel = p.relative_to(ROOT).as_posix()
         if p.parent != SCENES_DIR and seen.setdefault(p.stem, rel) != rel:
             warn(f"two scripts are named {p.stem}.gd: {seen[p.stem]} and {rel}")

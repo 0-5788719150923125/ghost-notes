@@ -7,7 +7,7 @@ import re
 from typing import Any, Dict, List, Tuple
 
 from autodoc.render import summary
-from autodoc.base import ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, warn
+from autodoc.base import ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_of, script_paths, warn
 from autodoc.maps import BOOT, CAPABILITY_WHERE, CLI_FLAGS, FOLDERS, GODOT_FLAGS, MACHINES, PLATFORMS, TOP_LEVEL, UPWARD
 from autodoc.gd import (
     Class, Expr, Script, _first, code_of, const, const_source, folder_scripts, format_definitions, format_parts, full_doc, items,
@@ -52,7 +52,7 @@ def collect_scenes() -> Tuple[Dict[str, Scene], List[str]]:
         if s.startswith("#"):
             group = s.lstrip("# ").strip()
             continue
-        m = re.search(r'"path":\s*"res://src/scenes/(\w+)\.gd".*?"behavior":\s*"(\w+)"', s)
+        m = re.search(r'"path":\s*"res://src/legacy/scenes/(\w+)\.gd".*?"behavior":\s*"(\w+)"', s)
         if not m:
             continue
         name, behavior = m.groups()
@@ -120,7 +120,7 @@ def scene_entry(name: str, info: Scene) -> List[Block]:
 
 def scenes_source(scenes: Dict[str, Scene], groups: List[str]) -> List[Block]:
     blocks: List[Block] = [
-        f"{len(scenes)} scenes under `src/scenes/`, one class per file, "
+        f"{len(scenes)} scenes under `src/legacy/scenes/`, one class per file, "
         "each documented by its own leading doc comment (reproduced here). "
         "A scene is a seeded **definition** (`build_params(rng)`) modulated "
         "by audio (`update`) and drawn through a view; registration in "
@@ -142,7 +142,7 @@ def scenes_source(scenes: Dict[str, Scene], groups: List[str]) -> List[Block]:
     unregistered = [n for n in sorted(scenes) if not scenes[n].behaviors]
     if unregistered:
         blocks += ["## On disk but not in the auto rotation",
-                   "Present under `src/scenes/` but not registered in "
+                   "Present under `src/legacy/scenes/` but not registered in "
                    "`SceneRoster.SCENES` - reachable only by storyboard (`stage`), "
                    "`--scene` pin, or not reachable at all. If one of these "
                    "should be in the rotation, register it; if it is retired, "
@@ -163,7 +163,7 @@ def parts_source() -> List[Block]:
     blocks: List[Block] = [
         "What a format is made of: a definition in `data/formats/` names its parts by these keys (`{\"part\": KEY, \"settings\": "
         "{...}}`), each told the settings below over their defaults (next/formats_as_data.md).",
-        f"Registry: `FormatPart.PARTS` in [src/formats/format_part.gd](../src/formats/format_part.gd) ({len(rows)} parts)",
+        f"Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) ({len(rows)} parts)",
     ]
     for key, row in rows.items():
         rel = str(row.get("script", "")).replace("res://", "", 1)
@@ -245,7 +245,7 @@ def formats_source(base: Script) -> List[Block]:
     # it: then it is that format's base (DeskFormat, the desk a Letter is written at)
     kinds = {"Format"} | {script_at(ROOT / rel).class_name for rel in registered if (ROOT / rel).exists()}
     bases = {script_at(ROOT / rel).extends for rel in registered if (ROOT / rel).exists()}
-    for path in sorted(SCRIPTS.glob("*/*.gd")):
+    for path in script_paths():
         rel = path.relative_to(ROOT).as_posix()
         if rel not in registered and path.stem != "format" and path.parent != SCENES_DIR \
                 and script_at(path).extends in kinds and script_at(path).class_name not in bases:
@@ -766,7 +766,7 @@ func _draw() -> void:
         draw_circle(p, 6, Color.from_hsv(params.hue, 0.7, 1.0))
 ```
 
-Register it in `SceneRoster.SCENES` - `{"path": "res://src/scenes/my_scene.gd",
+Register it in `SceneRoster.SCENES` - `{"path": "res://src/legacy/scenes/my_scene.gd",
 "behavior": "fluid"}`, by path and never a preload - more than once with different behaviors to keep several looks. A oneshot
 sets `lifecycle = "oneshot"` in `build_params` and returns `true` from `finished()`. Weather and
 atmosphere are layers, composed the way forces are:
@@ -816,7 +816,7 @@ def index_page(scenes: Dict[str, Scene], features: List[Tuple[str, str, str, str
     ]
     for folder, title, desc in FOLDERS:
         blocks += [f"### `{folder}/` - {title}", desc]
-        if folder != "scenes":
+        if folder != "legacy/scenes":
             blocks.append([f"- [`{s.name}.gd`](../{s.rel}) **{s.class_name or s.name}** - {summary(s.doc)}"
                            for s in sorted(folder_scripts(folder), key=lambda s: s.name)])
     blocks.append(f"Scene scripts ({len(scenes)}) are cataloged separately in [scenes.md](scenes.md).")
@@ -830,7 +830,7 @@ def structure_source(edges: Dict[str, set], boot: Dict[str, Tuple[int, int]]) ->
     inside = down = 0
     for a, bs in edges.items():
         for b in bs:
-            fa, fb = a.split("/")[0], b.split("/")[0]
+            fa, fb = a.rsplit("/", 1)[0], b.rsplit("/", 1)[0]
             if fa == fb:
                 inside += 1
             elif rank[fb] < rank[fa]:
@@ -858,7 +858,7 @@ def structure_source(edges: Dict[str, set], boot: Dict[str, Tuple[int, int]]) ->
     ]
     for folder, title, desc in FOLDERS:
         blocks += [f"### `{folder}/` - {title}", desc]
-        if folder != "scenes":
+        if folder != "legacy/scenes":
             blocks.append(", ".join(f"[`{s.name}`](../{s.rel})" for s in folder_scripts(folder)))
     blocks.append("## What still points up")
     if not UPWARD:

@@ -33,8 +33,8 @@ const KEY := "table"
 const KNOBS := {"show": "", "seed": 1,
 	"writer": "claude", "writer_model": "", "writer_effort": "", "painter": "codex", "painter_model": "",
 	"painter_effort": ""}
-## Who makes each kind of step (a step's name up to its first ":"), as a row's status names them.
-const MAKERS := TableProducer.MAKERS
+## Who makes each kind of step (a step's name up to its first ":"), as a row's status names them ([method StepGraph.makers]).
+static var MAKERS: Dictionary = StepGraph.makers()
 ## Every step as its row says it, "K" each card or beat: what it is called, and what its redo does ("" for a step with no redo of
 ## its own - the draw is a function of the seed, so dealing again deals the same cards, and a different deal is a different
 ## episode; a check and the depth come with their painting; the script with its readings). A row is what the episode has: the draw
@@ -1320,7 +1320,7 @@ func _step_rows() -> Array:
 	for st in ["image:face", "check:face"]:
 		if has.has(st):
 			out.append(_row_of(st, st, "", busy, f))
-	# ...and again in layers, the order written then each layer painted over the one before (StepGraph `image:layer:K`)
+	# ...and again in layers, the order written then each layer painted over the one before (TableEpisode._layer_steps)
 	if has.has("layers"):
 		out.append(_row_of("layers", "layers", "Layers", busy, f))
 		var layers := _episode.layers()
@@ -1340,7 +1340,7 @@ func _step_rows() -> Array:
 		out.append(_row_of("skin", "skin", "", busy, f))
 	if has.has("acts"):
 		out.append(_row_of("acts", "acts", "", busy, f))
-	# ...and what it writes that TeX lays out ([TableInk])
+	# ...and what it writes that TeX lays out ([WorkInk])
 	if has.has("ink"):
 		out.append(_row_of("ink", "ink", "", busy, f))
 	out.append(_row_of("say:intro", "say:intro", "", busy, f))
@@ -1982,6 +1982,10 @@ func _ask_row(box: Container, step: String, about: String) -> void:
 	go.focus_mode = Control.FOCUS_NONE
 	go.tooltip_text = ("The %s makes this step again from what stands, told your note about %s alone and to change nothing else. "
 		+ "Spends the agent's quota; what stands plays until the new one lands.") % [maker, about]
+	# ...and where what it is always told is written, for the author to change it there
+	var rules := StepGraph.rules_of(_episode, step) if _episode != null else ""
+	if not rules.is_empty():
+		go.tooltip_text += " What the %s is always told is in rules/%s.yaml." % [maker, rules]
 	go.pressed.connect(func() -> void:
 		var err := ask_about(step, about, note.text)
 		if err.is_empty():

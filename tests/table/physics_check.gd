@@ -4377,9 +4377,9 @@ func _writing_bends() -> bool:
 			!= GeometryInstance3D.SHADOW_CASTING_SETTING_OFF,
 			"the sheet casts a static shadow instead of its bending shape")
 	m._work.tick(0.0)
-	_ok(not (m._tw._writing[wi] as Dictionary).has("node"), "the control: ink already exists before the writing begins")
+	_ok(not (m._tw.writer._writing[wi] as Dictionary).has("node"), "the control: ink already exists before the writing begins")
 	m._work.tick(2.0)
-	var ink: MeshInstance3D = m._tw._writing[wi]["node"]
+	var ink: MeshInstance3D = m._tw.writer._writing[wi]["node"]
 	var before := ink.mesh.get_faces()
 	var off := PackedVector3Array()
 	off.resize(m._tw.physics.sheet_points(wi).size())

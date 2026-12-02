@@ -146,7 +146,7 @@ static func _printed_vars() -> Dictionary:
 			opts.append("\"%s\" (%s)" % [k, String((reg[1] as Dictionary)[k])])
 		printed.append({"what": reg[0], "options": "; ".join(opts)})
 	# A written CARD's own choices ([constant CardTable.FRAMES] `written`), each with its words
-	for reg in [["`frame.hand`, a written card's hand", CardTable.HANDS],
+	for reg in [["`frame.hand`, a written card's hand", SheetWriting.HANDS],
 		["`frame.ruling`, a written card's stock", CardTable.RULINGS]]:
 		var opts := PackedStringArray()
 		for k in reg[1]:
@@ -160,7 +160,7 @@ static func _printed_vars() -> Dictionary:
 	for k in CardTable.CARD_SIZES:
 		sizes.append("\"%s\" (%s)" % [k, String((CardTable.CARD_SIZES[k] as Dictionary)["about"])])
 	return {"printed": printed, "corner_options": "; ".join(corners), "card_sizes": ", ".join(CardTable.CARD_SIZES.keys()),
-		"card_size_options": "; ".join(sizes), "hands": ", ".join(CardTable.HANDS.keys()),
+		"card_size_options": "; ".join(sizes), "hands": ", ".join(SheetWriting.HANDS.keys()),
 			"rulings": ", ".join(CardTable.RULINGS.keys())}
 
 

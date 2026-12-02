@@ -23,7 +23,7 @@ class_name FrontMatter
 ##      byte-identical and every foreign frontmatter line unchanged; a mismatch aborts with an error.
 ##   4. Atomic: the new text goes to a sibling temp file, is read back, then renamed over the original.
 ##
-## Nothing here touches the scene tree, so [code]tests/notes/doc_source_unit.gd[/code] holds all of it headless.
+## Nothing here touches the scene tree, so [code]tests/note/doc_source_unit.gd[/code] holds all of it headless.
 
 const MiniYaml_ := preload("res://src/core/yaml.gd")
 

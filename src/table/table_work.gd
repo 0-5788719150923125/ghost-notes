@@ -4,15 +4,17 @@ class_name TableWork
 ## TableWork - the table's own part of its work ([Work], next/table_work.md): a member of the one act engine that joins first, so
 ## it is told before every other, holding what the table built and works by - the set dresser's working parts ([Motions]: joints,
 ## points, states, what runs all the time, what smokes) and the puppeteer's acts (`acts.json` in the episode) are the engine's;
-## the members it makes as they are needed are this part's to hold (the physics at the first thing, the painter and the pourer
-## for their laws, the air, what is built and the game as the work is built, the writer from the start), with the table's own
-## state: its tuning, its painting's designs, what is written, the work's spot. The work is the table's `work` part's (its written
-## acts); the table makes this as it first asks for the work.
+## the members it makes as they are needed are this part's to hold (the physics at the first thing, the painter and the pourer for
+## their laws, the air, what is built and the game as the work is built, the writer from the start), with the table's own state:
+## its tuning, its painting's designs, what TeX laid out of what is written, the work's spot. The work is the table's `work`
+## part's (its written acts); the table makes this as it first asks for the work.
 ##
 ## It answers the engine's questions for the table: the work's node and the set as the engine takes it (its space, where its
 ## centimeters are measured from, the eye, the seed), the beat each of the reading's actions begins and the game's event it names,
-## the hand's rest as the show's tuning has it, a named spot, what the table's top is, where its physics bakes ([method
-## work_solves_here]), and what follows show time after everything is posed (the cloths' shades, where each part first stood).
+## the hand's rest as the show's tuning has it, a named spot, what the table's top is, the air's stage, the wind and the box of
+## the furniture ([method work_air_stage], [method work_wind], [method work_ground_box]), what TeX laid out ([method work_ink]),
+## where its physics bakes ([method work_solves_here]), and what follows show time after everything is posed (the cloths' shades,
+## where each part first stood).
 ## What the bake's twin ([method Work.twin]) takes of the table's own it hands over by [constant PLAN_FIELDS], its own part of the
 ## twin a table part ([method work_twin]).
 ##
@@ -53,42 +55,35 @@ var game: WorkGame
 var game_spec := {}
 var game_dir := ""
 var game_seed := 0
-## What is written that TeX laid out ([TableInk]): the episode's `ink.json` as parsed (`{}` before the
-## ink step), and the seed the hand that writes it is drawn from.
+## What is written that TeX laid out ([WorkInk]): the episode's `ink.json` as parsed (`{}` before the
+## ink step), and the seed the hand that writes it is drawn from - handed to the writer ([method work_ink]).
 var ink_doc := {}
 var ink_seed := 0
 
 ## How far below the table's top a point is through it (meters, [method work_through_ground]).
 const THROUGH_TOP := 0.002
 
-# work -> what is written on it ([method _order_writing]): one write's words, or a page of them, and once drawn their skin
-var _writing := {}
 var _first_drawn := {}        # each part's node as first drawn ([method drawn_report])
 var _spot := Vector3.INF      # the work's spot, once found ([method work_spot])
 ## What is in things ([WorkPhysics], next/table_physics.md): the liquids, the grains and the loose things,
 ## and the solids they meet - baked over show time from the schedule this keeps.
 var physics: WorkPhysics = null
-## The sheets' bends as the physics draws them ([member WorkPhysics.sheet_bends]): what the writer bends the ink with.
-var _sheet_bends: Dictionary:
-	get:
-		return physics.sheet_bends if physics != null else {}
-## What rises and bursts over the work ([TableAir]), a member from when the work is first built.
-var air: TableAir = null
-## How a vessel pours and a tool dips ([TablePours]), a member made the first time a track asks.
-var pourer: TablePours = null
-## What is written on the sheets, laid out and posed by ([TableWriting]): a member from the work's making.
-var writer: TableWriting = null
+## What rises and bursts over the work ([WorkAir]), a member from when the work is first built.
+var air: WorkAir = null
+## How a vessel pours and a tool dips ([WorkPours]), a member made the first time a track asks.
+var pourer: WorkPours = null
+## What is written on the sheets, laid out and posed by ([WorkWriting]): a member from the work's making.
+var writer: WorkWriting = null
 
 
 ## What the bake's twin of this work ([method Work.twin]) is handed of the table's own, beside the engine's ([constant
-## Work.PLAN_FIELDS]), declared as those are - and "rebuilt": made for the twin (the pages' layouts, [method
-## TableWriting.pages_for_twin]; its own painter, [method WorkPaint.twin_for]).
+## Work.PLAN_FIELDS]), declared as those are - and "rebuilt": made for the twin (its own painter, [method WorkPaint.twin_for]).
+## What is written is the writer's own to hand ([WorkWriting]).
 const PLAN_FIELDS := {
 	"format": ["made", "shared"],
 	"_spot": ["made", "copied"],
 	"tune": ["bound", "shared"],
 	"paint": ["bound", "rebuilt"],
-	"_writing": ["bound", "rebuilt"],
 }
 
 
@@ -106,7 +101,7 @@ static func of(w: Work) -> TableWork:
 func _init(w: Work) -> void:
 	work = w
 	w.join(self)
-	writer = TableWriting.new(self)
+	writer = WorkWriting.new(w)
 	w.join(writer)
 
 
@@ -121,13 +116,9 @@ func work_plan_fields() -> Dictionary:
 	return PLAN_FIELDS
 
 
-## The table's own fields handed at [param when]: the pages made for the twin here (its painter is made by the twin as it takes
-## it up).
+## The table's own fields handed at [param when] (its painter is made by the twin as it takes it up).
 func work_plan_state(when: Array) -> Dictionary:
-	var out := Work.plan_values(self, PLAN_FIELDS, when)
-	if out.has("_writing"):
-		out["_writing"] = writer.pages_for_twin()
-	return out
+	return Work.plan_values(self, PLAN_FIELDS, when)
 
 
 ## The table's own fields of [param state] taken up: a painter made for this twin from the one handed, a member in the one's
@@ -250,9 +241,9 @@ func work_kept() -> bool:
 func work_made_for(law: String) -> Variant:
 	if WorkPaint.WORK_LAWS.has(law):
 		return _painter()
-	if TablePours.WORK_LAWS.has(law):
+	if WorkPours.WORK_LAWS.has(law):
 		if pourer == null:
-			pourer = TablePours.new(self)
+			pourer = WorkPours.new(work)
 			work.join(pourer)
 		return pourer
 	return null
@@ -299,7 +290,7 @@ func work_set_taken(sound: Dictionary) -> void:
 	work.eye_fov = format._plan.fov
 	work.seed = format._plan.seed_value
 	if air == null:
-		air = TableAir.new(self)
+		air = WorkAir.new(work)
 	work.join(air)
 	if not assembly_spec.is_empty():
 		assembly = WorkAssembly.new(work, assembly_spec, TableThings.base_center(assembly_spec, format._plan))
@@ -342,6 +333,27 @@ func work_laid_rest() -> Variant:
 	return TableTune.value(tune, "laid_rest")
 
 
+## What TeX laid out of what the work writes, and the seed its hand is drawn from ([WorkWriting]).
+func work_ink() -> Variant:
+	return {"doc": ink_doc, "seed": ink_seed}
+
+
+## The stage the air's bursts are drawn on: the table's camera, what lies under them and the cloth's cover ([WorkAir],
+## [method TablePart._air_stage]).
+func work_air_stage() -> Variant:
+	return format._air_stage() if format != null else null
+
+
+## The table's wind, its light's ([Winds]).
+func work_wind() -> Variant:
+	return format._wind if format != null else null
+
+
+## The box of the table's furniture (null: none built).
+func work_ground_box() -> Variant:
+	return (format._furniture as Dictionary).get("bounds") if format != null else null
+
+
 ## A number the show's tuning tells, by its row ([TableTune]); null for a key with no row.
 func work_tuned(key: String) -> Variant:
 	return TableTune.value(tune, key) if TableTune.ROWS.has(key) else null
@@ -370,7 +382,7 @@ func work_tick_after(t: float) -> void:
 
 ## The work heard as the show plays ([WorkSounds]).
 func work_heard() -> Variant:
-	return WorkSounds.new(self)
+	return WorkSounds.new(work)
 
 
 ## Whether the table stands on a stage: its format in the tree.

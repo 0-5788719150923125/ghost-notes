@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/formats/format_part.gd](../src/formats/format_part.gd) (50 parts)
+Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (50 parts)
 
 ## `episode` - Episode
 
@@ -515,7 +515,7 @@ _What a note says of the desk it is shown at: which desk by number, its index ca
 
 DeskLookPart - what a note says of the desk it is shown at (a letter's, an episode's, a pop-up book's), its rows on the Format card (`PartRows`): which desk by number (0: the note's own), what is written on its index cards, and - ticked on the Props card (`DeskProps`) - what is on it and which kept props play its things. The desk is drawn from them (`DeskLook`, `DeskLook.picks_of`); a format reads them as its settings (`rows_over`). A note that kept them in its Format block (`was`) has them taken into its `parts` the first time it opens (`PartRows.apply`).
 
-Test: tests/rows/letter_rows_check.gd, tests/table_show/episode_desk_check.gd.
+Test: tests/row/letter_rows_check.gd, tests/table_show/episode_desk_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -538,15 +538,15 @@ The same scenes, Director and cutting; what changes is where a scene lands: each
 
 Two pages at once, as in a comic: a portrait sheet in a landscape frame leaves a wedge of desk in shot, a pan has one page's width to travel, and a leaf hinges on a spine. See `ComicSpread`: the spread is 2 pages wide by ~1.5 tall (1.33, against the frame's 1.78), so the sheet can cover the whole frame at a shot that still shows several panels.
 
-One live panel, the rest held: the newest panel is live in its own SubViewport and every panel behind it is a stopped render target (update mode DISABLED, its scene freed, its last frame still in VRAM). Measured in tests/formats/format_probe.gd: the texture survives the stop and the free bit-exact, so a held panel costs nothing. (Capturing each panel with get_image() is a synchronous readback stall.)
+One live panel, the rest held: the newest panel is live in its own SubViewport and every panel behind it is a stopped render target (update mode DISABLED, its scene freed, its last frame still in VRAM). Measured in tests/format/format_probe.gd: the texture survives the stop and the free bit-exact, so a held panel costs nothing. (Capturing each panel with get_image() is a synchronous readback stall.)
 
 The spread is really in 3D: two quads placed in a world and projected through the framing's `Lens3D`, free to rotate on X, Y and Z. Panels are drawn as subdivided grids of textured triangles whose vertices are each projected individually, because a two-triangle quad is affinely textured and warps (at a hard yaw the seam of a test texture landed 28.5 px from where perspective puts it, on a 512 px frame).
 
-Test: tests/formats/comic_motion_check.gd, tests/formats/comic_camera_check.gd, tests/formats/film_clock_check.gd; its pixels tests/formats/comic_look_probe.gd.
+Test: tests/format/comic_motion_check.gd, tests/format/comic_camera_check.gd, tests/format/film_clock_check.gd; its pixels tests/format/comic_look_probe.gd.
 
 Named by: `comic`.
 
-Source: [src/formats/comic.gd](../src/formats/comic.gd)
+Source: [src/format/comic.gd](../src/format/comic.gd)
 
 ## `tablet_reading` - Tablet
 
@@ -564,7 +564,7 @@ Reuses the book's desk, lamp and springs (`BoundBookPart`, `BookCameraPart`).
 
 Named by: `tablet`.
 
-Source: [src/formats/tablet.gd](../src/formats/tablet.gd)
+Source: [src/format/tablet.gd](../src/format/tablet.gd)
 
 ## `likeness` - Likeness
 
@@ -594,7 +594,7 @@ The chapter is typeset once per change into real pages by the layout its row nam
 
 A comic's pages are paged by the show's cuts instead (`panels`, `PanelLayout` in `panels`): a cut moves the reading to the next panel of the spread's plan, or turns the leaf (`take_over`), and the page drawn (`the_page`: its panels cast, `panels_reset`, `panels_turned`, `panels_film`, `panel_read`, `panels_turn_done`) and the framing (`the_framing`: `reset`, `new_spread`, `begin_shot`) are told. The words are no comic's to print, so the karaoke line stays.
 
-Test: tests/formats/format_parts_check.gd, tests/formats/notebook_check.gd, tests/formats/popup_check.gd, tests/formats/comic_motion_check.gd; its pixels tests/formats/book_look_probe.gd, tests/formats/comic_look_probe.gd.
+Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/format/popup_check.gd, tests/format/comic_motion_check.gd; its pixels tests/format/book_look_probe.gd, tests/format/comic_look_probe.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -602,7 +602,7 @@ Test: tests/formats/format_parts_check.gd, tests/formats/notebook_check.gd, test
 
 Named by: `comic`, `book`, `popup`, `notebook`.
 
-Source: [src/formats/book_pages.gd](../src/formats/book_pages.gd)
+Source: [src/format/book_pages.gd](../src/format/book_pages.gd)
 
 ## `bound_book` - Bound book
 
@@ -616,7 +616,7 @@ A cover painted for the chapter (`<!-- image (cover): -->`, `BookLayout.cover`) 
 
 A book in another hand (a notebook, a pop-up book) answers its `book_*` questions (the world built, the leaves placed, the opening, the turn). How it is seen is its camera's (`BookCameraPart`).
 
-Test: tests/formats/format_parts_check.gd, tests/formats/notebook_check.gd, tests/formats/popup_check.gd; its pixels tests/formats/book_look_probe.gd.
+Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/format/popup_check.gd; its pixels tests/format/book_look_probe.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -624,7 +624,7 @@ Test: tests/formats/format_parts_check.gd, tests/formats/notebook_check.gd, test
 
 Named by: `book`, `popup`, `notebook`.
 
-Source: [src/formats/bound_book.gd](../src/formats/bound_book.gd)
+Source: [src/format/bound_book.gd](../src/format/bound_book.gd)
 
 ## `book_page` - Page drawn
 
@@ -636,11 +636,11 @@ Each visible page is a SubViewport drawn by `BookPagePart.PageCanvas`, redrawn o
 
 A book in another hand (a notebook, a pop-up book) answers its `book_*` questions of how a page is drawn (its paper, a word's ink and place, a picture, what is laid over it, the margin round its target).
 
-Test: tests/formats/format_parts_check.gd, tests/formats/notebook_check.gd, tests/formats/popup_check.gd; its pixels tests/formats/book_look_probe.gd.
+Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/format/popup_check.gd; its pixels tests/format/book_look_probe.gd.
 
 Named by: `book`, `popup`, `notebook`.
 
-Source: [src/formats/book_page.gd](../src/formats/book_page.gd)
+Source: [src/format/book_page.gd](../src/format/book_page.gd)
 
 ## `book_camera` - Book camera
 
@@ -664,7 +664,7 @@ BookCameraPart - how a book is seen (its pages and bound book before it in its d
 
 Named by: `book`, `popup`, `notebook`.
 
-Source: [src/formats/book_camera.gd](../src/formats/book_camera.gd)
+Source: [src/format/book_camera.gd](../src/format/book_camera.gd)
 
 ## `panel_camera` - Panel camera
 
@@ -682,11 +682,11 @@ The rake (from the panel being read), the scale (from whichever panel the aim is
 
 Speed is a rate, not a duration: a shot has a target and a closing rate, arrives when it arrives, and a cut that interrupts it is graceful because the follower simply retargets.
 
-Test: tests/formats/comic_camera_check.gd, tests/formats/comic_motion_check.gd; its pixels tests/formats/comic_look_probe.gd.
+Test: tests/format/comic_camera_check.gd, tests/format/comic_motion_check.gd; its pixels tests/format/comic_look_probe.gd.
 
 Named by: `comic`.
 
-Source: [src/formats/panel_camera.gd](../src/formats/panel_camera.gd)
+Source: [src/format/panel_camera.gd](../src/format/panel_camera.gd)
 
 ## `notebook` - Notebook
 
@@ -700,7 +700,7 @@ A chapter drafted as a lab notebook or field journal (dated entries under headin
 
 Named by: `notebook`.
 
-Source: [src/formats/notebook.gd](../src/formats/notebook.gd)
+Source: [src/format/notebook.gd](../src/format/notebook.gd)
 
 ## `popup` - Pop-up book
 
@@ -943,7 +943,7 @@ WorldPart - the 3D world a format is seen in (next/formats_as_data.md), a part a
 
 Built as the format is mounted, so the parts after it in the definition (a set, an environment) find the world standing.
 
-Test: tests/formats/format_parts_check.gd (a format made of parts alone stands a world and sees it).
+Test: tests/format/format_parts_check.gd (a format made of parts alone stands a world and sees it).
 
 | Setting | Default | What it does |
 | --- | --- | --- |

@@ -17,7 +17,7 @@ host_for(incoming)   - the node an arriving scene is added to. `full` returns th
 
 A format is a Node2D mounted inside the stage SubViewport, so the stage governor stops the format and every panel viewport under it together.
 
-Defined in `data/formats/` (13 formats, read by `Format.REGISTRY` in [src/formats/format.gd](../src/formats/format.gd)). Select with `--format NAME`, or the Format card's picker (persisted to `user://ghost.cfg`, `[director] format`).
+Defined in `data/formats/` (13 formats, read by `Format.REGISTRY` in [src/format/format.gd](../src/format/format.gd)). Select with `--format NAME`, or the Format card's picker (persisted to `user://ghost.cfg`, `[director] format`).
 
 ## `auto` - Auto
 

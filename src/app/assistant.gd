@@ -44,7 +44,7 @@ var hold := false
 
 ## The pure half: per-backend command lines and stream parsing. Preloaded rather than named by class so
 ## a headless run does not depend on the class cache.
-const Backends := preload("res://src/agents/assistant_backends.gd")
+const Backends := preload("res://src/agent/assistant_backends.gd")
 
 var _repo_root := ""
 

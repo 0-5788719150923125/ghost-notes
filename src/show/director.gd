@@ -124,7 +124,7 @@ var _format: Format = null
 ## Extra entropy for one scene pick, so a caller can mint several scenes without the Director's clock
 ## advancing between them (a comic page casts all its panels at once; see [method mint_scene]).
 ## Folded in by XOR and 0 on the Director's own path, so at 0 every expression is unchanged and the
-## show stays deterministic per song. tests/scenes/scene_mix_check.gd replays a seed and compares.
+## show stays deterministic per song. tests/legacy/scenes/scene_mix_check.gd replays a seed and compares.
 var _pick_salt := 0
 var _prev_time := -1.0       # last frame's music-clock position (Spectrum.current.time); the time step
                              # derives from it, not the drawn-frame delta, so scenes and cuts stay
@@ -1887,7 +1887,7 @@ func _scene_key(i: int) -> int:
 
 ## How many cuts back the novelty term can see. Past this a kind is simply due, no more than any other
 ## due kind, which is the difference between sampling the catalog and queueing it. Chosen by measuring
-## the first-repeat statistic; see tests/scenes/scene_mix_check.gd.
+## the first-repeat statistic; see tests/legacy/scenes/scene_mix_check.gd.
 const NOVELTY_SPAN := 5.0
 
 ## How sharply novelty rises inside that span; 1.0 is linear in cuts-since-last-seen.
@@ -1898,7 +1898,7 @@ const NOVELTY_EXP := 1.0
 # for another behavior of the same scene, otherwise a mild preference for kinds not seen lately.
 # Novelty is bounded (the age clamp): unbounded, a never-shown kind outweighed a recent one 6,300 to 1
 # and the order became a rotation through the whole catalog (first repeat at cut 50 of 52 kinds, against
-# ~9 for a random draw; tests/scenes/scene_mix_check.gd).
+# ~9 for a random draw; tests/legacy/scenes/scene_mix_check.gd).
 func _novelty_weight(i: int) -> float:
 	return _novelty(i, _index, _kind_last, _swaps)
 
@@ -1951,7 +1951,7 @@ func _next_entry() -> Dictionary:
 		_cursor_t = float(_sched_starts[i])          # a sequence entry claims its scheduled start;
 	_step += 1                                       # the tail free-runs from wherever it began
 	var nm := String(item.get("scene", ""))
-	var path := "res://src/scenes/%s.gd" % nm
+	var path := "res://src/legacy/scenes/%s.gd" % nm
 	var script: Resource = load(path) if ResourceLoader.exists(path) else SceneRoster.script_at(0)
 	if not ResourceLoader.exists(path):
 		push_warning("ghost: storyboard scene '%s' not found, substituting" % nm)

@@ -45,10 +45,10 @@ const TABLE := {
 
 ## Who fills an agent role: the script whose `REGISTRY` lists that role's backends. Named by path and loaded
 ## when asked, since this file is under them ([TextGen] starts its agents through [Subprocess], which asks this
-## file). `tests/notes/components_check.gd` loads each and holds it to a registry.
+## file). `tests/note/components_check.gd` loads each and holds it to a registry.
 const ROLES := {
-	"writer": "res://src/agents/text_gen.gd",
-	"painter": "res://src/agents/image_gen.gd",
+	"writer": "res://src/agent/text_gen.gd",
+	"painter": "res://src/agent/image_gen.gd",
 }
 
 ## The agent registry behind [param role] - the same ones a note's "+" gates its components on.

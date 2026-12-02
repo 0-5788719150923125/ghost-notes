@@ -1,7 +1,7 @@
 # Computing faster
 
 **Status.** Thought through, not decided; nothing built. The scenes and a playing table are measured
-(`tests/scenes/scene_cost_probe.gd`, `tests/table/table_render_probe.gd`): the slow scenes are GDScript arithmetic,
+(`tests/legacy/scenes/scene_cost_probe.gd`, `tests/table/table_render_probe.gd`): the slow scenes are GDScript arithmetic,
 the worst four all `Terrain`; a playing table is not script-bound. An export's split is not measured. The author's
 decisions on a compiled language, a saved bake and a picture judged again are awaited.
 

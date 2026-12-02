@@ -217,6 +217,29 @@ func work_painting() -> Variant:
 	return null
 
 
+## What TeX laid out of what the work writes, where this member hands it: `{doc` (the layout, [WorkInk]'s file as parsed), `seed`
+## (what the hand that writes it is drawn from)`}` - null where it is not this member's.
+func work_ink() -> Variant:
+	return null
+
+
+## The stage the air's bursts are drawn on ([method Effects.build]'s: the camera, what lies under them, the wind), where this
+## member hands it - null where it is not this member's.
+func work_air_stage() -> Variant:
+	return null
+
+
+## The wind over the set ([method Winds.plan]'s), where this member hands it - null where it is not this member's.
+func work_wind() -> Variant:
+	return null
+
+
+## The box of what the set stands on (its furniture, in the set's space), where this member hands it - null where it is not this
+## member's.
+func work_ground_box() -> Variant:
+	return null
+
+
 ## A breath for the app's thread, in a long loop of a set built on a worker.
 func work_breathe() -> void:
 	pass

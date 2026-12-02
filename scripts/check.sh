@@ -149,9 +149,11 @@ is_gpu() { in_list "$1" "${GPU[*]}"; }
 ## A test that sweeps whole scenarios says so in its header (`## Tier: scenario`): run with --scenario, or by --for when
 ## its own folder changed.
 is_scenario() { [ -n "${path_of[$1]:-}" ] && grep -qE '^## Tier: scenario' "${path_of[$1]}"; }
+## The stack folder of a path under src/ or tests/: its second part, or `legacy/<folder>` under legacy/.
+stack_folder() { case "$1" in */legacy/*/*) cut -d/ -f2-3 <<<"$1" ;; *) cut -d/ -f2 <<<"$1" ;; esac; }
 ## Where each test is: name -> tests/<folder>/<name>.gd (or tests/<name>.gd for a cross-cutting one).
 declare -A path_of=()
-for f in tests/*_check.gd tests/*/*_check.gd; do
+for f in tests/*_check.gd tests/*/*_check.gd tests/legacy/*/*_check.gd; do
 	[ -f "$f" ] || continue
 	n=$(basename "$f" .gd)
 	[ -z "${path_of[$n]:-}" ] || { bad "two tests are called $n: ${path_of[$n]} and $f"; exit 2; }
@@ -204,10 +206,10 @@ if [ "$for_set" -eq 1 ]; then
 	for p in "${for_paths[@]}"; do
 		p="${p#./}"
 		case "$p" in
-			src/*/*) touched[$(cut -d/ -f2 <<<"$p")]=1 ;;
+			src/*/*) touched[$(stack_folder "$p")]=1 ;;
 			src/*) touched[$(cut -d/ -f2 <<<"$p")]=1 ;;
 			tests/*/*_check.gd|tests/*_check.gd) own[$(basename "$p" .gd)]=1 ;;
-			tests/*/*_unit.gd) f=$(cut -d/ -f2 <<<"$p"); own[${f}_units_check]=1 ;;
+			tests/*/*_unit.gd) f=$(stack_folder "$p"); own[${f//\//_}_units_check]=1 ;;
 			tests/*|docs/*|next/*|*.md|docs.py|scripts/autodoc/*) ;;
 			*) everything=1; say "--for: $p is outside src/ and tests/, so everything runs" ;;
 		esac
@@ -225,9 +227,9 @@ if [ "$for_set" -eq 1 ]; then
 		for g in "${tests[@]}"; do
 			case "$g" in
 				parse|docs|test_cache|compile_check) picked+=("$g"); continue ;;
-				scene_smoke) [ -n "${reach[scenes]:-}" ] && picked+=("$g"); continue ;;
+				scene_smoke) [ -n "${reach[legacy/scenes]:-}" ] && picked+=("$g"); continue ;;
 			esac
-			folder=$(cut -d/ -f2 <<<"${path_of[$g]}")
+			folder=$(stack_folder "${path_of[$g]}")
 			if is_scenario "$g" && [ "$scenario" -eq 0 ] && [ -z "${own[$g]:-}" ] && [ -z "${touched[$folder]:-}" ]; then
 				left_out+=("$g"); continue
 			fi

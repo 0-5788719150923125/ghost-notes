@@ -71,7 +71,7 @@ static func _acts() -> Dictionary:
 
 ## The work's sound from A to B of [param clip], to a WAV.
 static func _write_sound(w: Work, clip: Vector2, path: String) -> void:
-	var sounds := WorkSounds.new(TableWork.of(w))
+	var sounds := WorkSounds.new(w)
 	sounds._restart(clip.x)
 	var pcm := sounds.render(int((clip.y - clip.x) * float(WorkSounds.RATE)))
 	sounds.stop()

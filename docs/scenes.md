@@ -3,7 +3,7 @@
 
 The visualizer scenes in the rotation, each from its own doc comment.
 
-58 scenes under `src/scenes/`, one class per file, each documented by its own leading doc comment (reproduced here). A scene is a seeded **definition** (`build_params(rng)`) modulated by audio (`update`) and drawn through a view; registration in `SceneRoster.SCENES` pairs it with one or more **behaviors** (`static` / `drift` / `fluid`).
+58 scenes under `src/legacy/scenes/`, one class per file, each documented by its own leading doc comment (reproduced here). A scene is a seeded **definition** (`build_params(rng)`) modulated by audio (`update`) and drawn through a view; registration in `SceneRoster.SCENES` pairs it with one or more **behaviors** (`static` / `drift` / `fluid`).
 
 Legend per entry: render kind, registered behaviors, lifecycle. `morph in/out` are the typed geometries a scene can continuously hand over across a cut; `layers` are the [Layer](layers.md) components it composes.
 
@@ -28,7 +28,7 @@ func _draw() -> void:
         draw_circle(p, 6, Color.from_hsv(params.hue, 0.7, 1.0))
 ```
 
-Register it in `SceneRoster.SCENES` - `{"path": "res://src/scenes/my_scene.gd",
+Register it in `SceneRoster.SCENES` - `{"path": "res://src/legacy/scenes/my_scene.gd",
 "behavior": "fluid"}`, by path and never a preload - more than once with different behaviors to keep several looks. A oneshot
 sets `lifecycle = "oneshot"` in `build_params` and returns `true` from `finished()`. Weather and
 atmosphere are layers, composed the way forces are:
@@ -70,7 +70,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `line_width` Line width | `1.0` to `4.0` | How thick the rosette's lines are drawn. |
 | `spin` Spin | `-0.1` to `0.1` | How fast the rosette turns, and which way. |
 
-Source: [src/scenes/bloom.gd](../src/scenes/bloom.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/bloom.gd](../src/legacy/scenes/bloom.gd) (extends `GhostScene`)
 
 ### `cityscape` (canvas, static)
 
@@ -92,7 +92,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `rain` Raindrops | `100` to `170` | How many raindrops fall over the skyline, on a rainy night. |
 | `stars` Stars | `90` to `160` | How many stars show over the skyline, on a clear night. |
 
-Source: [src/scenes/cityscape.gd](../src/scenes/cityscape.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/cityscape.gd](../src/legacy/scenes/cityscape.gd) (extends `GhostScene`)
 
 ### `clockwork` (canvas, drift, static)
 
@@ -115,7 +115,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `columns` Columns | `2` to `6` | How many columns of wheels the chorus wall has. |
 | `rows` Rows | `2` to `4` | How many rows of wheels the chorus wall has. |
 
-Source: [src/scenes/clockwork.gd](../src/scenes/clockwork.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/clockwork.gd](../src/legacy/scenes/clockwork.gd) (extends `GhostScene`)
 
 ### `embers` (particles, drift)
 
@@ -134,7 +134,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `ring_width` Ring width | `0.04` to `0.14` | How thick the ring of sparks is, when the form is a ring. |
 | `plume_width` Plume width | `0.05` to `0.16` | How wide the plume of sparks is at its base, when the form is a plume. |
 
-Source: [src/scenes/embers.gd](../src/scenes/embers.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/embers.gd](../src/legacy/scenes/embers.gd) (extends `GhostScene`)
 
 ### `filaments` (canvas, drift, static)
 
@@ -149,7 +149,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `kind` Kind | `lightning`, `neural`, `thread` | What the filaments are: lightning bolts that strike, neural tendrils, or fiber threads. |
 | `strike_gap` Strike gap | `1.1` to `2.0` | The longest the lightning waits between strikes while the music plays, even with no beat to strike on. |
 
-Source: [src/scenes/filaments.gd](../src/scenes/filaments.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/filaments.gd](../src/legacy/scenes/filaments.gd) (extends `GhostScene`)
 
 ### `fog_lights` (canvas, drift)
 
@@ -168,7 +168,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `row_height` Row height | `-0.2` to `0.2` | How high or low in the frame the row of lamps sits. |
 | `fog` Fog | `0.025` to `0.07` | How thick the fog over the lamps is. |
 
-Source: [src/scenes/fog_lights.gd](../src/scenes/fog_lights.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/fog_lights.gd](../src/legacy/scenes/fog_lights.gd) (extends `GhostScene`)
 
 ### `furry` (canvas, drift, fluid)
 
@@ -180,7 +180,7 @@ Each tuft is grown once in local space (root at the origin), then swayed and lea
 
 layers: `bed`
 
-Source: [src/scenes/furry.gd](../src/scenes/furry.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/furry.gd](../src/legacy/scenes/furry.gd) (extends `GhostScene`)
 
 ### `gaussian_landscape` (canvas, drift)
 
@@ -203,7 +203,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `fog_level` Fog level | `0.3` to `0.52` | How far down the frame the fog lies. |
 | `wind` Fog wind | `0.05` to `0.18` | How fast the fog flows sideways over the low ground. |
 
-Source: [src/scenes/gaussian_landscape.gd](../src/scenes/gaussian_landscape.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/gaussian_landscape.gd](../src/legacy/scenes/gaussian_landscape.gd) (extends `GhostScene`)
 
 ### `harmonic_lattice` (canvas, drift, static)
 
@@ -223,7 +223,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `spin` Spin | `0.0` to `1.0` | How far each cell turns as it lights up. |
 | `stretch` Cell stretch | `0.7` to `1.45` | How stretched each cell is, from tall bars through squares to wide bars. |
 
-Source: [src/scenes/harmonic_lattice.gd](../src/scenes/harmonic_lattice.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/harmonic_lattice.gd](../src/legacy/scenes/harmonic_lattice.gd) (extends `GhostScene`)
 
 ### `metropolis` (swarm, drift)
 
@@ -239,7 +239,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `place` Place | `countryside`, `megacity`, `dustbowl`, `neon` | What kind of place the city is: countryside, a megacity, a dustbowl or a neon city, which sets its block size, its land, its districts and its air. |
 
-Source: [src/scenes/metropolis.gd](../src/scenes/metropolis.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/metropolis.gd](../src/legacy/scenes/metropolis.gd) (extends `GhostScene`)
 
 ### `planes` (scene3d, drift, static)
 
@@ -262,7 +262,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `slide` Slide | `0.55` to `1.2` | How far each panel slides up and down with the music. |
 | `panels` Panels | `14` to `72` | How many panels stand in the ring. |
 
-Source: [src/scenes/planes.gd](../src/scenes/planes.gd) (extends `Scene3D`)
+Source: [src/legacy/scenes/planes.gd](../src/legacy/scenes/planes.gd) (extends `Scene3D`)
 
 ### `rocks` (mesh3d, drift, oneshot seeds)
 
@@ -278,7 +278,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `arrangement` Arrangement | `boulders`, `cluster`, `scree` | How many stones and how big: a couple of boulders filling the frame, a resting cluster, or a wide scatter of small scree. |
 
-Source: [src/scenes/rocks.gd](../src/scenes/rocks.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/rocks.gd](../src/legacy/scenes/rocks.gd) (extends `GhostScene`)
 
 ### `rooted_growth` (canvas, drift)
 
@@ -299,7 +299,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `season` Season | `spring`, `summer`, `autumn`, `winter` | The time of year the growth is in: pale and dense spring, lush summer, sparse and bare autumn, or winter's few thick limbs drained of color. |
 | `shoots` Starting shoots | `2` to `4` | How many shoots are sprouting from the center when the scene opens. |
 
-Source: [src/scenes/rooted_growth.gd](../src/scenes/rooted_growth.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/rooted_growth.gd](../src/legacy/scenes/rooted_growth.gd) (extends `GhostScene`)
 
 ### `shatter_glass` (scene3d, drift, oneshot seeds)
 
@@ -317,7 +317,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `view_angle` View angle | `0.35` to `0.7` | How far round to the side the camera looks at the pane. |
 | `sides` Sides | `5` to `8` | How many sides the pane has, when it is a polygon. |
 
-Source: [src/scenes/shatter_glass.gd](../src/scenes/shatter_glass.gd) (extends `Scene3D`)
+Source: [src/legacy/scenes/shatter_glass.gd](../src/legacy/scenes/shatter_glass.gd) (extends `Scene3D`)
 
 ### `spectrum_ring` (canvas, fluid, static)
 
@@ -337,7 +337,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `mirror` Mirror | `1` to `2` | How many times the spectrum runs round the ring: once, or twice as a mirrored pair. |
 | `thickness` Bar thickness | `1.5` to `9.0` | How thick each bar is drawn. |
 
-Source: [src/scenes/spectrum_ring.gd](../src/scenes/spectrum_ring.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/spectrum_ring.gd](../src/legacy/scenes/spectrum_ring.gd) (extends `GhostScene`)
 
 ### `strata` (canvas, drift)
 
@@ -357,7 +357,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `waves` Waves | `1.0` to `5.5` | How many swells run across each plane's edge. |
 | `scroll` Scroll speed | `0.15` to `0.45` | How fast the planes' edges slide sideways. |
 
-Source: [src/scenes/strata.gd](../src/scenes/strata.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/strata.gd](../src/legacy/scenes/strata.gd) (extends `GhostScene`)
 
 ### `voxel_blocks` (canvas, static)
 
@@ -375,7 +375,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `tile` Tile size | `0.05` to `0.095` | How wide each block's tile is, when the build is a small plot. |
 | `pitch` View pitch | `0.4` to `0.66` | How steeply the view looks down on the blocks. |
 
-Source: [src/scenes/voxel_blocks.gd](../src/scenes/voxel_blocks.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/voxel_blocks.gd](../src/legacy/scenes/voxel_blocks.gd) (extends `GhostScene`)
 
 ### `wire_solid` (scene3d, drift)
 
@@ -392,11 +392,11 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `body` Body | `platonic`, `obelisk`, `slab`, `blade`, `geode` | The body's proportions: platonic, a tall obelisk, a flat slab, a thin blade, or a geodesic geode. |
 | `fov` Field of view | `42.0` to `56.0` | How wide the camera's view of the solid is. |
 
-Source: [src/scenes/wire_solid.gd](../src/scenes/wire_solid.gd) (extends `Scene3D`)
+Source: [src/legacy/scenes/wire_solid.gd](../src/legacy/scenes/wire_solid.gd) (extends `Scene3D`)
 
 ## Weather & atmosphere
 
-Weather & atmosphere - composed from the shared Layer registry (see src/scene_kit/layer.gd).
+Weather & atmosphere - composed from the shared Layer registry (see src/scene/layer.gd).
 
 ### `aurora` (canvas, drift)
 
@@ -415,7 +415,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `stars` Stars | `60` to `220` | How many stars fill the night sky behind the curtains. |
 | `back_ribbons` Back ribbons | `2` to `3` | How many ribbons hang in the second curtain behind, when the curtain is doubled. |
 
-Source: [src/scenes/aurora.gd](../src/scenes/aurora.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/aurora.gd](../src/legacy/scenes/aurora.gd) (extends `GhostScene`)
 
 ### `bubbles` (canvas, drift)
 
@@ -434,7 +434,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `beam` Beam position | `-0.3` to `0.3` | Where the beam of light through the suspended particles falls across the frame. |
 | `drift` Particle drift | `0.002` to `0.008` | How fast the suspended particles drift sideways through the water. |
 
-Source: [src/scenes/bubbles.gd](../src/scenes/bubbles.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/bubbles.gd](../src/legacy/scenes/bubbles.gd) (extends `GhostScene`)
 
 ### `clouds` (canvas, drift, static)
 
@@ -454,7 +454,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `haze` Haze | `0.02` to `0.05` | How thick the haze drifting in front of the clouds is, when there is haze. |
 | `haze_banks` Haze banks | `3` to `7` | How many soft banks of haze roll in front of the clouds, when there is haze. |
 
-Source: [src/scenes/clouds.gd](../src/scenes/clouds.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/clouds.gd](../src/legacy/scenes/clouds.gd) (extends `GhostScene`)
 
 ### `fire` (canvas, drift)
 
@@ -473,7 +473,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `hearth` Hearth | `forge`, `bonfire`, `night` | Where the fire is found: a forge, a bonfire, or a fire on a cold night, which sets the wash behind the flame, how widely the flames are laid and how heavily it smokes. |
 | `sparks` Sparks | `50` to `160` | How many sparks the fire can throw into the air at once. |
 
-Source: [src/scenes/fire.gd](../src/scenes/fire.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/fire.gd](../src/legacy/scenes/fire.gd) (extends `GhostScene`)
 
 ### `fireflies` (canvas, drift)
 
@@ -491,7 +491,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `haze_banks` Haze banks | `4` to `8` | How many soft banks of haze drift over the dusk. |
 | `motes` Motes | `40` to `110` | How many faint motes float in the air, when there are any. |
 
-Source: [src/scenes/fireflies.gd](../src/scenes/fireflies.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/fireflies.gd](../src/legacy/scenes/fireflies.gd) (extends `GhostScene`)
 
 ### `fog_bank` (canvas, drift)
 
@@ -508,7 +508,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `bank` Bank | `thin`, `rolling`, `deep` | How heavy the fog bank is: a thin veil, a rolling bank, or a deep one that buries the color in sheets. |
 | `pools` Color pools | `3` to `7` | How many soft pools of color breathe under the fog. |
 
-Source: [src/scenes/fog_bank.gd](../src/scenes/fog_bank.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/fog_bank.gd](../src/legacy/scenes/fog_bank.gd) (extends `GhostScene`)
 
 ### `fog_volume` (canvas, drift)
 
@@ -523,7 +523,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `air` Air | `thin`, `tinted`, `soup` | The air the haze hangs in: thin and nearly clear with the sky showing through, tinted, or a starless layered soup. |
 | `stars` Stars | `50` to `140` | How many stars show above the haze, when the air is clear enough for them. |
 
-Source: [src/scenes/fog_volume.gd](../src/scenes/fog_volume.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/fog_volume.gd](../src/legacy/scenes/fog_volume.gd) (extends `GhostScene`)
 
 ### `motes` (canvas, drift)
 
@@ -541,7 +541,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `haze_banks` Haze banks | `3` to `8` | How many soft banks of haze drift through the room. |
 | `beam` Beam position | `-0.35` to `0.35` | Where the beam of light falls across the frame, from left to right. |
 
-Source: [src/scenes/motes.gd](../src/scenes/motes.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/motes.gd](../src/legacy/scenes/motes.gd) (extends `GhostScene`)
 
 ### `petals` (canvas, drift)
 
@@ -560,7 +560,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `drift` Mote drift | `0.004` to `0.014` | How fast the floating motes drift sideways. |
 | `smoke` Smoke | `0.25` to `0.45` | How thick the rolling smoke gets at its heaviest, when there is smoke. |
 
-Source: [src/scenes/petals.gd](../src/scenes/petals.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/petals.gd](../src/legacy/scenes/petals.gd) (extends `GhostScene`)
 
 ### `rainfall` (canvas, drift)
 
@@ -577,7 +577,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `storm` Storm | `mist`, `drizzle`, `steady`, `downpour`, `lit` | What kind of rain falls: mist, drizzle, steady rain, a downpour, or rain in a lit street at night. |
 | `fisheye` Flare fisheye | `0.1` to `0.28` | How strongly the lamp's flare and its chain of discs bow outward, when a lamp shows. |
 
-Source: [src/scenes/rainfall.gd](../src/scenes/rainfall.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/rainfall.gd](../src/legacy/scenes/rainfall.gd) (extends `GhostScene`)
 
 ### `snowfall` (canvas, drift)
 
@@ -594,7 +594,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `snow` Snow | `powder`, `flurry`, `blizzard`, `hoar` | What kind of snow falls: fine powder, a flurry of fat slow flakes, a blizzard, or a sparse hoar frost of real crystals. |
 | `whiteout` Whiteout | `0.35` to `0.55` | How close a blizzard's veil comes to a whiteout at its thickest, when there is one. |
 
-Source: [src/scenes/snowfall.gd](../src/scenes/snowfall.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/snowfall.gd](../src/legacy/scenes/snowfall.gd) (extends `GhostScene`)
 
 ### `snowflakes` (canvas, drift)
 
@@ -610,7 +610,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `flakes` Flakes | `26` to `50` | How many snowflakes tumble in the frame. |
 
-Source: [src/scenes/snowflakes.gd](../src/scenes/snowflakes.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/snowflakes.gd](../src/legacy/scenes/snowflakes.gd) (extends `GhostScene`)
 
 ### `starfield` (canvas, drift, static)
 
@@ -627,7 +627,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `sky` Sky | `core`, `deep`, `nebula`, `orbit` | Which part of space the sky shows: the crowded dusty core, an empty deep field, the inside of a nebula, or an orbit close over a world. |
 | `fisheye` Flare fisheye | `0.12` to `0.3` | How strongly the lens flare and its chain of discs bow outward, when there is a flare. |
 
-Source: [src/scenes/starfield.gd](../src/scenes/starfield.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/starfield.gd](../src/legacy/scenes/starfield.gd) (extends `GhostScene`)
 
 ### `underwater` (canvas, drift)
 
@@ -644,7 +644,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `caustics` Caustics | `7` to `11` | How many wavy bands of light from the surface shimmer across the water. |
 | `sun` Sun position | `-0.4` to `0.4` | Where the distant sun glows across the top of the water, from left to right. |
 
-Source: [src/scenes/underwater.gd](../src/scenes/underwater.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/underwater.gd](../src/legacy/scenes/underwater.gd) (extends `GhostScene`)
 
 ## Behaviors
 
@@ -673,7 +673,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `glow` Glow | `1.15` to `1.5` | How brightly the vapor glows overall. |
 | `motes` Motes | `40` to `120` | How many motes float in the vapor, when there are any. |
 
-Source: [src/scenes/vapors.gd](../src/scenes/vapors.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/vapors.gd](../src/legacy/scenes/vapors.gd) (extends `GhostScene`)
 
 ## Worlds & projections
 
@@ -697,7 +697,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `iris_width` Iris thickness | `0.06` to `0.26` | How thick the iris ring is. |
 | `pupil` Pupil share | `0.14` to `0.4` | How much of the map gathers in the dense pupil at the center. |
 
-Source: [src/scenes/projection.gd](../src/scenes/projection.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/projection.gd](../src/legacy/scenes/projection.gd) (extends `GhostScene`)
 
 ### `spires` (scene3d, drift)
 
@@ -719,7 +719,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `pitch` Camera pitch | `0.48` to `0.68` | How steeply the camera looks down on the city. |
 | `sun_height` Sun height | `0.34` to `0.5` | How high the sun stands over the city. |
 
-Source: [src/scenes/spires.gd](../src/scenes/spires.gd) (extends `Scene3D`)
+Source: [src/legacy/scenes/spires.gd](../src/legacy/scenes/spires.gd) (extends `Scene3D`)
 
 ### `terrain` (scene3d, drift, static)
 
@@ -738,7 +738,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `orbit_speed` Orbit speed | `0.05` to `0.14` | How fast the camera circles the land. |
 | `sun_height` Sun height | `0.32` to `0.52` | How high the sun stands; a low sun casts long shadows. |
 
-Source: [src/scenes/terrain.gd](../src/scenes/terrain.gd) (extends `Scene3D`)
+Source: [src/legacy/scenes/terrain.gd](../src/legacy/scenes/terrain.gd) (extends `Scene3D`)
 
 ### `terrain_city` (scene3d, drift)
 
@@ -760,7 +760,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `pitch` Camera pitch | `0.34` to `0.55` | How steeply the camera looks down on the city. |
 | `sun_height` Sun height | `0.34` to `0.52` | How high the sun stands; a low sun casts long shadows. |
 
-Source: [src/scenes/terrain_city.gd](../src/scenes/terrain_city.gd) (extends `Scene3D`)
+Source: [src/legacy/scenes/terrain_city.gd](../src/legacy/scenes/terrain_city.gd) (extends `Scene3D`)
 
 ## Running physical state, a symmetry group, a written script, a routed graph, a plant in depth, standing waves
 
@@ -795,7 +795,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `stands` Stands | `5` to `14` | How many separate stands of trees the wood is gathered into. |
 | `gust` Gust strength | `0.1` to `0.26` | How hard each gust of wind bends the trees as it crosses the wood. |
 
-Source: [src/scenes/canopy.gd](../src/scenes/canopy.gd) (extends `Scene3D`)
+Source: [src/legacy/scenes/canopy.gd](../src/legacy/scenes/canopy.gd) (extends `Scene3D`)
 
 ### `chladni` (particles, drift, static)
 
@@ -827,7 +827,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `grains` Grains | `4000` to `14000` | How many grains of sand lie on the plate. |
 | `hold` Figure hold | `4.0` to `20.0` | The fewest seconds one sand figure holds before the plate changes to another. |
 
-Source: [src/scenes/chladni.gd](../src/scenes/chladni.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/chladni.gd](../src/legacy/scenes/chladni.gd) (extends `GhostScene`)
 
 ### `cloth` (canvas, drift)
 
@@ -858,7 +858,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `wind` Wind | `0.05` to `0.16` | How hard the steady wind blows on the sheet when the music is quiet. |
 | `opacity` Opacity | `0.25` to `0.8` | How solid the fabric looks, from sheer to nearly opaque. |
 
-Source: [src/scenes/cloth.gd](../src/scenes/cloth.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/cloth.gd](../src/legacy/scenes/cloth.gd) (extends `GhostScene`)
 
 ### `contour_map` (canvas, drift)
 
@@ -885,7 +885,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `hatch` Hatch spacing | `4.0` to `12.0` | How far apart the hatching lines are drawn. |
 | `sea_level` Sea level | `0.0` to `0.35` | How much of the low ground lies under the sea, when the map has water. |
 
-Source: [src/scenes/contour_map.gd](../src/scenes/contour_map.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/contour_map.gd](../src/legacy/scenes/contour_map.gd) (extends `GhostScene`)
 
 ### `falling_sand` (swarm, drift, static)
 
@@ -917,7 +917,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `hatch_open` Hatch open | `0.35` to `1.3` | How many seconds the floor hatches stay open each time they open. |
 | `fill` Opening fill | `0.1` to `0.4` | How full of material the chamber already is when the scene opens. |
 
-Source: [src/scenes/falling_sand.gd](../src/scenes/falling_sand.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/falling_sand.gd](../src/legacy/scenes/falling_sand.gd) (extends `GhostScene`)
 
 ### `glyphs` (canvas, drift)
 
@@ -946,7 +946,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `word_pause` Word pause | `0.35` to `0.95` | How long the pen rests between words. |
 | `prefill` Already written | `0.15` to `0.7` | How much of the page is already written when the scene opens. |
 
-Source: [src/scenes/glyphs.gd](../src/scenes/glyphs.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/glyphs.gd](../src/legacy/scenes/glyphs.gd) (extends `GhostScene`)
 
 ### `murmuration` (particles, drift)
 
@@ -972,7 +972,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `hawk_gap` Hawk gap | `6.0` to `16.0` | The fewest seconds between one hawk attack on the flock and the next. |
 | `bird_size` Bird size | `0.007` to `0.014` | How large each bird is. |
 
-Source: [src/scenes/murmuration.gd](../src/scenes/murmuration.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/murmuration.gd](../src/legacy/scenes/murmuration.gd) (extends `GhostScene`)
 
 ### `neural_field` (scene3d, drift)
 
@@ -1001,7 +1001,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `connections` Connections | `2` to `5` | How many connections each neuron reaches out to the next sheet, at most. |
 | `neuron_size` Neuron size | `0.07` to `0.14` | How large each neuron's disc is drawn. |
 
-Source: [src/scenes/neural_field.gd](../src/scenes/neural_field.gd) (extends `Scene3D`)
+Source: [src/legacy/scenes/neural_field.gd](../src/legacy/scenes/neural_field.gd) (extends `Scene3D`)
 
 ### `tidepool` (canvas, drift, static)
 
@@ -1033,7 +1033,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `stones` Stones | `20` to `90` | How many stones lie on the pool floor. |
 | `weed` Weed | `0.0` to `0.9` | How much of the pool floor is covered in weed. |
 
-Source: [src/scenes/tidepool.gd](../src/scenes/tidepool.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/tidepool.gd](../src/legacy/scenes/tidepool.gd) (extends `GhostScene`)
 
 ## First-person ride); both on `drift`, the fractal also on `static`
 
@@ -1065,7 +1065,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `interior` Interior brightness | `0.02` to `0.16` | How bright the inside of the set is drawn. |
 | `spin` Spin | `-0.055` to `0.055` | How fast the view turns as it zooms, and which way. |
 
-Source: [src/scenes/fractal_zoom.gd](../src/scenes/fractal_zoom.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/fractal_zoom.gd](../src/legacy/scenes/fractal_zoom.gd) (extends `GhostScene`)
 
 ### `tunnel_run` (scene3d, drift)
 
@@ -1091,7 +1091,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `seams` Seams | `0` to `4` | How many pale seams run along the tunnel wall. |
 | `speed` Speed | `4.0` to `10.0` | How fast the ride travels down the tunnel. |
 
-Source: [src/scenes/tunnel_run.gd](../src/scenes/tunnel_run.gd) (extends `Scene3D`)
+Source: [src/legacy/scenes/tunnel_run.gd](../src/legacy/scenes/tunnel_run.gd) (extends `Scene3D`)
 
 ## The-point scenes
 
@@ -1113,7 +1113,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `size` Size | `distant`, `portrait`, `looming` | How big the eye is in the frame: a distant speck in the void, a portrait, or looming right up against the lens. |
 
-Source: [src/scenes/eye.gd](../src/scenes/eye.gd) (extends `Scene3D`)
+Source: [src/legacy/scenes/eye.gd](../src/legacy/scenes/eye.gd) (extends `Scene3D`)
 
 ### `eye_prism` (scene3d, static)
 
@@ -1131,7 +1131,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `composition` Composition | `crowded`, `human`, `wide` | How the pair of eyes is placed: crowded close together, at human spacing, or set wide apart. |
 
-Source: [src/scenes/eye_prism.gd](../src/scenes/eye_prism.gd) (extends `Scene3D`)
+Source: [src/legacy/scenes/eye_prism.gd](../src/legacy/scenes/eye_prism.gd) (extends `Scene3D`)
 
 ### `prism` (scene3d, static)
 
@@ -1149,7 +1149,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `presence` Presence | `distant`, `portrait`, `looming` | How much of the frame the prism claims: a distant mote, a portrait, or a looming shape that overruns the view. |
 
-Source: [src/scenes/prism.gd](../src/scenes/prism.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/prism.gd](../src/legacy/scenes/prism.gd) (extends `GhostScene`)
 
 ### `prism_split` (scene3d, static)
 
@@ -1165,7 +1165,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `split` Split | `lateral`, `diagonal`, `cleave` | How the prism comes apart: a wide sideways break, a diagonal one, or a tight vertical cleave. |
 
-Source: [src/scenes/prism_split.gd](../src/scenes/prism_split.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/prism_split.gd](../src/legacy/scenes/prism_split.gd) (extends `GhostScene`)
 
 ### `prism_swarm` (scene3d, drift)
 
@@ -1185,7 +1185,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `formation` Formation | `file`, `pair`, `shoal` | The shape of the swarm flying the track: a file of six to eight prisms, a pair of a few large ones, or a shoal of a dozen small ones. |
 
-Source: [src/scenes/prism_swarm.gd](../src/scenes/prism_swarm.gd) (extends `Scene3D`)
+Source: [src/legacy/scenes/prism_swarm.gd](../src/legacy/scenes/prism_swarm.gd) (extends `Scene3D`)
 
 ### `two_eyes` (scene3d, static)
 
@@ -1203,7 +1203,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | --- | --- | --- |
 | `spacing` Spacing | `crowded`, `human`, `wide` | How far apart the eyes sit: crowded and front-set, at human spacing, or set wide like prey or something alien. |
 
-Source: [src/scenes/two_eyes.gd](../src/scenes/two_eyes.gd) (extends `Scene3D`)
+Source: [src/legacy/scenes/two_eyes.gd](../src/legacy/scenes/two_eyes.gd) (extends `Scene3D`)
 
 ### `two_prisms` (scene3d, static)
 
@@ -1224,11 +1224,11 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `staging` Staging | `close`, `paired`, `apart` | How the pair is staged: small prisms close together, a matched pair, or larger ones set apart. |
 | `tilt` Tilt | `-0.55` to `0.55` | How far the line between the two prisms leans from level. |
 
-Source: [src/scenes/two_prisms.gd](../src/scenes/two_prisms.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/two_prisms.gd](../src/legacy/scenes/two_prisms.gd) (extends `GhostScene`)
 
 ## On disk but not in the auto rotation
 
-Present under `src/scenes/` but not registered in `SceneRoster.SCENES` - reachable only by storyboard (`stage`), `--scene` pin, or not reachable at all. If one of these should be in the rotation, register it; if it is retired, delete it.
+Present under `src/legacy/scenes/` but not registered in `SceneRoster.SCENES` - reachable only by storyboard (`stage`), `--scene` pin, or not reachable at all. If one of these should be in the rotation, register it; if it is retired, delete it.
 
 ### `orbits` (canvas)
 
@@ -1248,7 +1248,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `opacity` Line opacity | `0.75` to `0.95` | How solid the traced lines are. |
 | `wash` Background | `0.05` to `0.13` | How bright the faint wash behind the line work is, when there is one. |
 
-Source: [src/scenes/orbits.gd](../src/scenes/orbits.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/orbits.gd](../src/legacy/scenes/orbits.gd) (extends `GhostScene`)
 
 ### `stage` (scene3d)
 
@@ -1264,7 +1264,7 @@ Continuity: a stage declares `morph_out = morph_in = "stage"`, so when two stage
 
 morph in: `stage` · morph out: `stage`
 
-Source: [src/scenes/stage.gd](../src/scenes/stage.gd) (extends `Scene3D`)
+Source: [src/legacy/scenes/stage.gd](../src/legacy/scenes/stage.gd) (extends `Scene3D`)
 
 ### `wallpaper` (canvas)
 
@@ -1291,4 +1291,4 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `glide_beats` Glide beats | `1` to `4` | How many beats pass between one glide of the pattern and the next. |
 | `cluster` Motif cluster | `0.05` to `0.2` | How tightly the shapes of each motif gather together. |
 
-Source: [src/scenes/wallpaper.gd](../src/scenes/wallpaper.gd) (extends `GhostScene`)
+Source: [src/legacy/scenes/wallpaper.gd](../src/legacy/scenes/wallpaper.gd) (extends `GhostScene`)

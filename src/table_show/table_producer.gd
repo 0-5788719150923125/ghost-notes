@@ -1,12 +1,12 @@
-extends RefCounted
+extends ShowProducer
 class_name TableProducer
 
-## TableProducer - makes whatever an episode is missing, in the order a reading happens.
+## TableProducer - the table's makers: what makes each step of a table show's episode, its prompts and its tools.
 ##
-## The loop: every [method tick] looks at the episode's steps (see [TableEpisode]) and starts each one whose inputs exist and
-## whose own file does not; when a job ends, its output is checked and written into the episode, which lets the steps after it
-## start. The order is not a script anywhere - it falls out of what each step is made from. Each kind of step is a row of
-## [constant StepGraph.STEPS] (what it is made from, when it is a step, and the `_make_*` here that makes it):
+## The loop is [ShowProducer]'s: every [method ShowProducer.tick] starts each step whose inputs exist and whose own file does
+## not, and hands a job that ended back here to be checked and written into the episode ([method _land]). This answers it
+## from the rows: each kind of step is a row of [constant StepGraph.STEPS] (what it is made from, when it is a step, the `_make_*`
+## here that makes it, who that is, whether it is made with no agent and whether a draft of it resumes):
 ##
 ##   plan       the producer plans the episode: title, angle, how many cards (the spread), the deck's whole look
 ##   draw       the deck is shuffled and cut (here, from the seed - no agent touches it)
@@ -28,7 +28,7 @@ class_name TableProducer
 ##              with a lab notebook, Lean checks and runs of code before the table is set, and the puppeteer and the reader
 ##              are handed what it really found ([method _plan]'s `worked`)
 ##   ink        what the work writes that TeX lays out - a formula, a drawing, words with math - laid out once the acts are
-##              blocked ([TableInk], here, no agent)
+##              blocked ([WorkInk], here, no agent)
 ##   prep       a game (next/tabletop.md): the game master prepares, in secret: the world, and every player's sheet and want
 ##   say:K ...and in a game each is a stretch of the session, played live through [GameTools], the players asked as it goes, the
 ##   words and the dice written as they happen image:map:K, image:figure:K, image:reveal:K ...painted after it is played: whatever
@@ -57,12 +57,8 @@ class_name TableProducer
 ## changed meanwhile. A note opened again (a format picked, a card attached or taken off) is a panel built anew: its card
 ## hands the producer over ([method hand_over]) and the card the note comes up with takes it up where it is.
 
-signal changed
-
 ## A step whose job fails is tried this many more times before the episode stops on it.
 const RETRIES := 1
-## How long a producer handed over waits for a card to take it up before it stops ([method hand_over]).
-const HANDOVER_S := 10.0
 ## A show's names, filled in its byline ([method _byline]).
 const Macros := preload("res://src/core/macros.gd")
 ## The most beats a show that draws no cards is planned in, between its intro and its close.
@@ -85,8 +81,12 @@ const CHAIN_MAX := 2
 const JUMPER_CHANCE := 0.3
 ## Characters that are notation, never words: a voice is never handed them ([method notation_in]).
 const NOTATION := ["$", "\\", "^", "_", "{", "}"]
-## The steps made here, with no agent and no quota - see the class note.
-const LOCAL := ["draw", "script", "ink", "direction"]
+## The rows' facts under the names what reads them uses: the steps made here with no agent ([method StepGraph.local_of]), who
+## makes each kind of step ([method StepGraph.makers]) and the tools each resumable step resumes with ([method
+## StepGraph.resumes_of]).
+static var LOCAL: Array = StepGraph.STEPS.keys().filter(func(k: String) -> bool: return StepGraph.local_of(k))
+static var MAKERS: Dictionary = StepGraph.makers()
+static var RESUMABLE: Dictionary = _resumable_rows()
 ## The solver, tried more: a safeguard sometimes stops a sound run part way, and its run is the episode's work. It may work this
 ## long (seconds).
 const SOLVE_RETRIES := 2
@@ -100,58 +100,27 @@ const STORY_BEFORE := 90
 const STORY_OVER := 120
 ## Beside a sticker's painting, what it was painted for ([method _painted_fits]).
 const KEY_SIDE := ".key"
-## Who makes each kind of step, as its record and its row name them (a step's first word -> its maker).
-const MAKERS := {"plan": "producer", "design": "designer", "image": "painter", "check": "art director",
-	"table": "set dresser", "say": "reader", "acts": "puppeteer", "model": "modeler", "skin": "decorator", "prep": "game master",
-	"diorama": "model maker", "minis": "model maker", "solve": "solver", "ink": "code", "direction": "author",
-	"layers": "art director"}
 
+## The episode it makes ([member ShowProducer.made], typed). Its [member ShowProducer.spec]: {title, byline, names, brief, deck,
+## chooses, writer, painter} - how many cards are drawn, whether they come up reversed and whether one jumps are the plan's
+## ([method _land_plan], [method CardTable.staging_of]), never the author's.
 var episode: TableEpisode
-## {title, byline, names, brief, deck, chooses, writer, painter} - how many cards are drawn, whether they come up reversed
-## and whether one jumps are the plan's ([method _land_plan], [method CardTable.staging_of]), never the author's
-var spec: Dictionary = {}
-var running := false
-## The steps this run was asked for; empty for the whole episode.
-var only: Array = []
-## The steps made again though they are made (a row's ⟳, [method start]'s [param remake]): what stands plays until the new one
-## lands over it, a version back ([method TableEpisode.keep_version]), and what was made from it goes stale - nothing is thrown
-## away.
-var again: Array = []
-
-var _jobs := {}        # step -> AgentJobs id
-var _tools := {}       # step -> {url, set}: the tools a step's agent is working with, until it lands
-var _errors := {}      # step -> why it failed, once it is out of tries
-var _tries := {}       # step -> runs started
-var _hosts := {}       # step -> the painter host making it: {pid, out, log} ([method _make_skin_host])
-var _waiting := {}     # step -> what it waits on being installed
-var _cut_owed := {}    # a sticker step whose painting landed and waits to be cut off its ground ([method _start_cut])
-var _from := {}        # step -> what it was made from as its making began ([method TableEpisode.made_from])
 ## One layer laid again ([method lay_layer]; next/editing.md step 4): its index from 0, -1 for the whole painting.
 var skin_layer := -1
-## A passage whose last try was handed back for what it wrote (too short, its marks wrong): step -> why, told on its next try
-var _sent_back := {}
-## Steps asked again with a note (next/editing.md step 9): step -> the author's note, appended to that step's prompt alone
-## ([method _asked]) until it lands.
-var asked := {}
-## Who ticks it, and stops it on going: the card that took it up last ([method of]); null while it is handed over.
-var holder: Object = null
-
-## Episode folder -> the producer making it, while it has work under way ([method of]).
-static var _live := {}
-## Disk checkpoints are read only when they change; Pipeline asks four times a second.
-var _resume_cache := {}
-## Queue seam for gates: resuming must be testable without asking a real writer.
-var _submit_job: Callable = AgentJobs.submit
-
-const RESUMABLE := {
-	"acts": "res://src/table_show/puppeteer_tools.gd", "table": "res://src/table_show/set_dresser_tools.gd",
-	"model": "res://src/table_show/model_tools.gd", "skin": "res://src/table_show/decorator_tools.gd",
-	"solve": "res://src/table_show/solver_tools.gd"}
 
 
 func _init(ep: TableEpisode, sp: Dictionary) -> void:
 	episode = ep
+	made = ep
 	spec = sp
+
+
+static func _resumable_rows() -> Dictionary:
+	var out := {}
+	for key in StepGraph.STEPS:
+		if not StepGraph.resumes_of(key).is_empty():
+			out[key] = StepGraph.resumes_of(key)
+	return out
 
 
 ## The producer for [param ep]: the one making it now, else a new one.
@@ -163,78 +132,12 @@ static func of(ep: TableEpisode) -> TableProducer:
 	return TableProducer.new(ep, {})
 
 
-## Its holder is going while the note is opened again: it goes on making what it was asked, for the card the note comes up
-## with to take up ([method of]), and stops if none has after [constant HANDOVER_S] (the note came up without its Table).
-func hand_over() -> void:
-	holder = null
-	var tree := Engine.get_main_loop() as SceneTree
-	if not (running or busy() or not again.is_empty()) or tree == null:
-		stop()
-		return
-	tree.create_timer(HANDOVER_S).timeout.connect(unclaimed)
-
-
-## Stops it if no card has taken it up since it was handed over.
-func unclaimed() -> void:
-	if holder == null:
-		stop()
-
-
-func _forget_live() -> void:
-	if _live.get(episode.dir) == self:
-		_live.erase(episode.dir)
-
-
-## Make what is missing: every step, or only [param steps] (and the free steps that follow them) - and, with [param remake], those
-## steps again though they are made (a row's ⟳). Generate ([param steps] empty) makes what is missing and what is stale, unless it
-## is kept ([method owed]). A person pressing is what starts it, so here an episode made before records gains them ([method
-## TableEpisode.adopt]).
-## [param follow]: [param steps] made again, and then everything made from them, as Generate makes what goes stale (a 🔒 kept step
-## stops it there), in place of [param steps] alone.
+## Make what is missing ([method ShowProducer.begin]), [param layer] the one layer of the painting laid again ([member
+## skin_layer]) where it is one.
 func start(steps: Array = [], remake := false, note := "", layer := -1, follow := false) -> void:
-	if running or busy() or not again.is_empty():
-		if steps.is_empty() or follow:
-			only.clear()
-			for step in _errors.keys():
-				_errors.erase(step)
-				_tries.erase(step)
-				_sent_back.erase(step)
-		elif not only.is_empty():
-			for step in steps:
-				if not only.has(step):
-					only.append(step)
-		for step in steps:
-			if _jobs.has(step) or _hosts.has(step) or _waiting.has(step) or (again.has(step) and not _errors.has(step)):
-				continue
-			_errors.erase(step)
-			_tries.erase(step)
-			_sent_back.erase(step)
-			if remake and not again.has(step):
-				again.append(step)
-			if not note.strip_edges().is_empty():
-				asked[String(step)] = note.strip_edges()
-		if layer >= 0:
-			skin_layer = layer
-		running = true
-		_live[episode.dir] = self
-		tick()
-		changed.emit()
-		return
-	_errors.clear()
-	_tries.clear()
-	skin_layer = layer
-	only = [] if follow else steps.duplicate()
-	again = steps.duplicate() if remake else []
-	asked = {}
-	if not note.strip_edges().is_empty():
-		for s in steps:
-			asked[String(s)] = note.strip_edges()
-	episode.adopt()
-	_take_direction()
-	running = true
-	_live[episode.dir] = self
-	tick()
-	changed.emit()
+	if not (running or busy() or not again.is_empty()) or layer >= 0:
+		skin_layer = layer
+	begin(steps, remake, note, follow)
 
 
 ## An episode takes up the direction as its plan is first made ([Direction]): the Direction card's words, handed in the spec
@@ -256,52 +159,6 @@ func _take_direction() -> void:
 func with_direction(system: String) -> String:
 	var d := episode.direction()
 	return system if d.is_empty() else system + "\n\n" + Rules.say("table/show.direction", {"direction": d})
-
-
-func stop() -> void:
-	running = false
-	again.clear()
-	asked.clear()
-	_forget_live()
-	for step in _jobs:
-		AgentJobs.cancel(String(_jobs[step]))
-		AgentJobs.forget(String(_jobs[step]))
-	_jobs.clear()
-	for step in _hosts:
-		Subprocess.stop(int((_hosts[step] as Dictionary)["pid"]))
-	_hosts.clear()
-	_waiting.clear()
-	_cut_owed.clear()
-	for step in _tools.keys():
-		_close_tools(String(step))
-	changed.emit()
-
-
-func busy() -> bool:
-	return not _jobs.is_empty() or not _hosts.is_empty()
-
-
-## "ready", "running", "queued", "failed" or "missing". A step being made again is being made, and one that failed to be made
-## again failed - what stands of it still plays.
-func state_of(step: String) -> String:
-	if _jobs.has(step):
-		var st := AgentJobs.state(String(_jobs[step]))
-		return "running" if st == "running" else "queued"
-	if _hosts.has(step):
-		return "running"
-	if _waiting.has(step):
-		return "queued"
-	if _errors.has(step):
-		return "failed"
-	if again.has(step):
-		return "queued"
-	if episode.has(step):
-		return "ready"
-	return "missing"
-
-
-func error_of(step: String) -> String:
-	return String(_errors.get(step, ""))
 
 
 ## What [param step]'s agent is doing now ([method AgentJobs.activity]); "" when it is not being made.
@@ -331,173 +188,101 @@ func activity_of(step: String) -> String:
 	return said
 
 
-## Land what ended; start what can start.
-func tick() -> void:
-	var moved := false
-	for step in _jobs.keys():
-		var id := String(_jobs[step])
-		var st := AgentJobs.state(id)
-		if st != "done" and st != "failed":
-			continue
-		var res := AgentJobs.result(id)
-		AgentJobs.forget(id)
-		_jobs.erase(step)
-		var landed := _land(String(step), res)
-		# (...a sticker cut off its ground once it lands is made when its cut is, not as its painting arrives; and an answer that
-		# did not land - to be asked again - leaves the step as it was: what stood before is not made from what stands now)
-		if landed and episode.has(String(step)) and not _errors.has(step) and not _hosts.has(step) and not _cut_owed.has(step):
-			_made(String(step), String(MAKERS.get(String(step).get_slice(":", 0), "agent")))
-		moved = true
-	for step in _hosts.keys():
-		if Subprocess.alive(int((_hosts[step] as Dictionary)["pid"])):
-			continue
-		var h: Dictionary = _hosts[step]
-		_hosts.erase(step)
-		# ...a sticker cut off its ground ([method _start_cut]); a painting that will not cut is painted again, as a painting that
-		# failed is, until it is out of tries
-		if bool(h.get("cut", false)):
-			var cut := _land_cut(String(step), h)
-			if not cut.is_empty():
-				push_warning("ghost: table %s - %s" % [step, cut])
-				DirAccess.remove_absolute(episode.painted_of(String(step)))
-				DirAccess.remove_absolute(episode.painted_of(String(step)) + KEY_SIDE)
-				if int(_tries.get(step, 0)) > RETRIES:
-					_errors[step] = cut
-			else:
-				_made(String(step), "painter")
-			moved = true
-			continue
-		# ...tex's layout of what the work writes: ghost's own, no painter's
-		if String(step) == "ink":
-			var why := _land_ink(h)
-			if not why.is_empty():
-				_errors[step] = why
-				push_warning("ghost: table ink - %s" % why)
-			else:
-				_made("ink", "code")
-			moved = true
-			continue
-		var err := _land_skin_host(h)
-		if not err.is_empty():
-			_errors[step] = err
-			# ...said in the log as an agent's failure is, with the host's own last lines (its traceback), or it shows only on the
-			# card
-			push_warning("ghost: table %s - %s" % [step, err])
-			var tail := FileAccess.get_file_as_string(String(h["log"])).strip_edges().split("\n")
-			print("ghost: table %s - the painter's log (%s) ends:\n%s"
-				% [step, String(h["log"]), "\n".join(tail.slice(maxi(tail.size() - 12, 0)))])
+# --- what the loop asks of the table ------------------------------------------------------------
+
+func _maker(step: String) -> Dictionary:
+	return StepGraph.maker_of(episode, step)
+
+
+func _by(step: String) -> String:
+	return StepGraph.by_of(step)
+
+
+func _local(step: String) -> bool:
+	return StepGraph.local_of(step)
+
+
+func _resumable(step: String) -> String:
+	return StepGraph.resumes_of(step)
+
+
+## The depth may stay missing: a height map that does not lie under the painting is removed ([method _land_height]).
+func _optional(step: String) -> bool:
+	return step == "image:height"
+
+
+func _opening() -> void:
+	_take_direction()
+
+
+func _job_label(step: String) -> String:
+	return "table %s" % step
+
+
+## A sticker cut off its ground once its painting has landed ([method _start_cut]).
+func _go_on(step: String) -> void:
+	_start_cut(step)
+
+
+## A host ended ([param h]): a sticker cut off its ground ([method _start_cut]), TeX's layout of what the work writes, or the
+## painter host's skin.
+func _land_host(step: String, h: Dictionary) -> void:
+	# ...a sticker cut off its ground; a painting that will not cut is painted again, as a painting that failed is, until it is
+	# out of tries
+	if bool(h.get("cut", false)):
+		var cut := _land_cut(step, h)
+		if not cut.is_empty():
+			push_warning("ghost: table %s - %s" % [step, cut])
+			DirAccess.remove_absolute(episode.painted_of(step))
+			DirAccess.remove_absolute(episode.painted_of(step) + KEY_SIDE)
+			if int(_tries.get(step, 0)) > RETRIES:
+				_errors[step] = cut
 		else:
-			_made(String(step), "painter host")
-		moved = true
-	if running:
-		# ...a sticker whose painting waits for its environment to be cut, tried again
-		for s in _cut_owed.keys():
-			if not _hosts.has(s):
-				_start_cut(String(s))
-				moved = moved or _hosts.has(s)
-		for step in episode.steps():
-			var s := String(step)
-			if (episode.has(s) and not owed(s)) or _jobs.has(s) or _hosts.has(s) or _errors.has(s) or passes_by(s) \
-				or _cut_owed.has(s):
-				continue
-			# Generate must not silently erase an interrupted draft. Resume continues it; an explicit
-			# row redo (again) starts over after the row has said what it will replace.
-			if not again.has(s) and not _resume_info(s).is_empty():
-				continue
-			# ...once what it is made from is made, and not about to be made again: made now from what goes a version back, it
-			# would only go stale
-			if not waiting_on(s).is_empty() or not (only.is_empty() or only.has(s) or LOCAL.has(s)):
-				continue
-			_make(s)
-			moved = true
-		if _jobs.is_empty() and _hosts.is_empty() and _waiting.is_empty() and _cut_owed.is_empty():
-			running = false          # done, or stopped on a failure nothing else can get past
-			if again.is_empty():
-				_forget_live()
-			moved = true
-	if moved:
-		changed.emit()
+			_made(step, "painter")
+		return
+	# ...tex's layout of what the work writes: ghost's own, no painter's
+	if step == "ink":
+		var why := _land_ink(h)
+		if not why.is_empty():
+			_errors[step] = why
+			push_warning("ghost: table ink - %s" % why)
+		else:
+			_made("ink", "code")
+		return
+	var err := _land_skin_host(h)
+	if not err.is_empty():
+		_errors[step] = err
+		# ...said in the log as an agent's failure is, with the host's own last lines (its traceback), or it shows only on the
+		# card
+		push_warning("ghost: table %s - %s" % [step, err])
+		var tail := FileAccess.get_file_as_string(String(h["log"])).strip_edges().split("\n")
+		print("ghost: table %s - the painter's log (%s) ends:\n%s"
+			% [step, String(h["log"]), "\n".join(tail.slice(maxi(tail.size() - 12, 0)))])
+	else:
+		_made(step, "painter host")
+
+
+## Before checkpoints existed, Work's journal kept every completed edit and watch.
+func _legacy_resume(step: String, dir: String) -> Dictionary:
+	return _legacy_work(dir) if step == "acts" and not episode.has(step) else {}
+
+
+## A cancelled solver run can finish writing its numbered evidence before returning to the closed endpoint: that evidence is kept
+## and its budget charged even though its reply was not delivered.
+func _resumed(_step: String, toolset: Object) -> void:
+	if toolset is SolverTools:
+		(toolset as SolverTools).runs = maxi((toolset as SolverTools).runs, (toolset as SolverTools)._runs().size())
+
+
+func _resume_note(step: String) -> String:
+	return "SAVED NOTEBOOK:\n" + episode.read_text("notebook") if step == "solve" else ""
 
 
 # --- making one step ---------------------------------------------------------------------
 
-## Whether [param step], made, is to be made again in this run: asked for again ([member again]), or stale and not kept ([method
-## TableEpisode.stale], [method TableEpisode.kept]) where Generate runs - or where it is a free step that follows what was asked.
-func owed(step: String) -> bool:
-	if again.has(step):
-		return true
-	return (only.is_empty() or LOCAL.has(step)) and episode.stale(step) and not episode.kept(step)
-
-
-## Whether Generate has work: requested remakes, missing outputs, or stale outputs that are not kept.
-## This is read fresh: a changed input or lock leaves the episode's file listing unchanged.
-func needs_work() -> bool:
-	if not again.is_empty():
-		return true
-	for step in episode.steps():
-		var s := String(step)
-		if episode.by_hand(s):
-			continue
-		if not episode.has(s):
-			if s != "image:height":
-				return true
-		elif episode.stale(s) and not episode.kept(s):
-			return true
-	return false
-
-
-## Inputs not made yet or waiting for an upstream remake, and active jobs still using this step's previous output.
-func waiting_on(step: String) -> Array:
-	var out: Array = []
-	for need in episode.needs(step):
-		if not episode.has(String(need)) or _input_pending(String(need), {}):
-			out.append(String(need))
-	for active in _jobs.keys() + _hosts.keys():
-		if String(active) != step and not out.has(active) and _uses_input(String(active), step, {}):
-			out.append(String(active))
-	return out
-
-
-func _uses_input(step: String, input: String, seen: Dictionary) -> bool:
-	if seen.has(step):
-		return false
-	seen[step] = true
-	for need in episode.needs(step):
-		if String(need) == input or _uses_input(String(need), input, seen):
-			return true
-	return false
-
-
-func _input_pending(step: String, seen: Dictionary) -> bool:
-	if seen.has(step):
-		return false
-	seen[step] = true
-	if owed(step) or _jobs.has(step) or _hosts.has(step) or _waiting.has(step):
-		return true
-	for need in episode.needs(step):
-		if _input_pending(String(need), seen):
-			return true
-	return false
-
-
-## Whether a row can be requested: its direct inputs exist or have already been requested.
-func can_queue(step: String) -> bool:
-	for need in episode.needs(step):
-		if not episode.has(String(need)) and not again.has(need) and not _jobs.has(need) and not _hosts.has(need) \
-			and not _waiting.has(need):
-			return false
-	return true
-
-
 ## [param prompt] for [param step], with the author's note where it was asked again with one ([member asked]).
 func _with_asked(step: String, prompt: String) -> String:
 	return prompt if not asked.has(step) else prompt + "\n\n" + Rules.say("table/show.asked", {"note": String(asked[step])})
-
-
-## Whether Generate passes [param step] by, made or not: it is made by hand ([method TableEpisode.by_hand]) and nobody asked for
-## it by name (a row's ⟳ hands it to its agent).
-func passes_by(step: String) -> bool:
-	return episode.by_hand(step) and not again.has(step) and not only.has(step)
 
 
 ## All inputs, including pictures and direction: a draft is resumed only against the same episode.
@@ -506,56 +291,6 @@ func _resume_inputs(step: String) -> Dictionary:
 	for key in episode.needs(step) + ["direction"]:
 		out[String(key)] = episode.digest(String(key))
 	return out
-
-
-func can_resume(step: String) -> bool:
-	return not running and not busy() and not _resume_info(step).is_empty()
-
-
-func _resume_info(step: String) -> Dictionary:
-	if not RESUMABLE.has(step):
-		return {}
-	var dir := episode.job_dir(step)
-	if AgentTools.working(dir):
-		return {}
-	var stamp := ""
-	for name in [AgentResume.REQUEST, AgentResume.CHECKPOINT, "tools.jsonl", "submitted.json"]:
-		var path := dir.path_join(name)
-		stamp += "%s:%d:%d|" % [name, FileAccess.get_modified_time(path), FileAccess.get_size(path)] \
-			if FileAccess.file_exists(path) else name + "|"
-	var cached: Dictionary = _resume_cache.get(step, {})
-	if String(cached.get("stamp", "")) != stamp:
-		var request := AgentResume.read_request(dir)
-		var checkpoint := AgentResume.read_checkpoint(dir)
-		var data := {"request": request, "checkpoint": checkpoint}
-		# Before checkpoints existed, Work's journal kept every completed edit and watch.
-		if request.is_empty() and not FileAccess.file_exists(dir.path_join(AgentResume.REQUEST)) and step == "acts" \
-			and not episode.has(step):
-			data = _legacy_work(dir)
-		cached = {"stamp": stamp, "data": data}
-		_resume_cache[step] = cached
-	var data: Dictionary = cached.get("data", {})
-	var request: Dictionary = data.get("request", {})
-	var checkpoint: Dictionary = data.get("checkpoint", {})
-	if String(request.get("step", "")) != step or String(request.get("script", "")) != String(RESUMABLE[step]) \
-			or not (request.get("job") is Dictionary) or request.get("inputs") != _resume_inputs(step) \
-			or String(request.get("output", "")) != episode.digest(step):
-		return {}
-	var job: Dictionary = request["job"]
-	if not (job.get("system") is String) or not (job.get("prompt") is String) \
-			or not (job.get("images", []) is Array) or not (request.get("spec", {}) is Dictionary):
-		return {}
-	if not TextGen.has(String(job.get("backend", ""))) or not TextGen.make(String(job["backend"])).takes_tools():
-		return {}
-	if not bool(data.get("legacy", false)) \
-		and (checkpoint.is_empty() or String(checkpoint.get("script", "")) != String(request["script"])):
-		return {}
-	if not bool(data.get("legacy", false)) and not AgentResume.compatible(load(String(RESUMABLE[step])), checkpoint):
-		return {}
-	var calls := int(checkpoint.get("calls", 0))
-	if calls <= 0 or (calls >= AgentTools.MAX_CALLS and not FileAccess.file_exists(dir.path_join("submitted.json"))):
-		return {}
-	return data
 
 
 func _legacy_work(dir: String) -> Dictionary:
@@ -575,7 +310,7 @@ func _legacy_work(dir: String) -> Dictionary:
 	var system := dir.path_join("system.txt")
 	return {"legacy": true, "entries": entries,
 		"checkpoint": {"calls": entries.size(), "images": images, "log_bytes": FileAccess.get_size(dir.path_join("tools.jsonl"))},
-		"request": {"version": AgentResume.VERSION, "step": "acts", "script": RESUMABLE["acts"], "spec": spec,
+		"request": {"version": AgentResume.VERSION, "step": "acts", "script": StepGraph.resumes_of("acts"), "spec": spec,
 			"inputs": _resume_inputs("acts"), "from": episode.made_from("acts"), "output": "",
 			"job": {"kind": "text", "backend": String(spec.get("writer", "claude")), "tier": "best",
 				"system": FileAccess.get_file_as_string(system) if FileAccess.file_exists(system) else "",
@@ -602,128 +337,6 @@ func _resume_tools(step: String, saved_spec: Dictionary) -> Object:
 		"solve":
 			return SolverTools.new(episode, episode.problem(), dir)
 	return null
-
-
-## A person's Resume press. An already submitted draft lands locally; otherwise a fresh writer gets
-## the original task and completed observations. No generation, preview or external check is replayed.
-func resume(step: String) -> String:
-	if AgentJobs.read_only():
-		return "This session is read-only."
-	if running or busy():
-		return "Stop the current run before resuming another step."
-	_resume_cache.erase(step)
-	var data := _resume_info(step)
-	if data.is_empty():
-		return "No compatible saved progress remains for this step."
-	var request: Dictionary = data["request"]
-	var checkpoint: Dictionary = data["checkpoint"]
-	spec = (request.get("spec", {}) as Dictionary).duplicate(true)
-	var dir := episode.job_dir(step)
-	var toolset := _resume_tools(step, request.get("spec", {}))
-	if toolset == null:
-		return "This step's tools cannot be restored."
-	if bool(data.get("legacy", false)):
-		(toolset as PuppeteerTools).recover(data["entries"])
-	else:
-		if not AgentResume.restore(toolset, checkpoint):
-			toolset.call("release")
-			return "The saved checkpoint is damaged or incompatible."
-	if toolset is SolverTools:
-		# A cancelled run can finish writing its numbered evidence before returning to the closed
-		# endpoint. Keep that evidence and charge its budget even though its reply was not delivered.
-		(toolset as SolverTools).runs = maxi((toolset as SolverTools).runs, (toolset as SolverTools)._runs().size())
-	var err := AgentResume.archive(dir)
-	if not err.is_empty():
-		toolset.call("release")
-		return err
-	# Discard only the uncommitted tail, after archiving it with the previous attempt.
-	var entries := AgentResume.history(dir, int(checkpoint.get("log_bytes", 0)))
-	var notes := AgentResume.notes(dir)
-	err = AgentResume.trim_history(dir, entries)
-	if err.is_empty():
-		err = AgentResume.save(dir, toolset, int(checkpoint["calls"]), int(checkpoint["images"]))
-	if err.is_empty():
-		err = AgentResume.write_json(dir.path_join(AgentResume.REQUEST), request)
-	if not err.is_empty():
-		toolset.call("release")
-		return err
-	var url := AgentTools.open(dir, toolset, checkpoint)
-	if url.is_empty():
-		toolset.call("release")
-		return "The tools could not be served."
-	_tools[step] = {"url": url, "set": toolset}
-	_errors.erase(step)
-	_tries[step] = 1
-	_from[step] = request.get("from", {})
-	only = [step]
-	again = [step] if episode.has(step) else []
-	running = true
-	_live[episode.dir] = self
-	if bool(toolset.get("submitted")) and FileAccess.file_exists(dir.path_join("submitted.json")):
-		if _land(step, {"ok": true}) and not _errors.has(step) and episode.has(step):
-			_made(step, String(MAKERS.get(step, "agent")))
-	else:
-		var job: Dictionary = (request["job"] as Dictionary).duplicate(true)
-		job.merge({"kind": "text", "dir": dir, "tools_url": url, "label": "table %s (resumed)" % step}, true)
-		job["prompt"] = String(job.get("prompt", "")) + "\n\n" \
-			+ AgentResume.continuation(toolset, entries, int(checkpoint["calls"]))
-		if not notes.is_empty():
-			job["prompt"] += "\n\nPREVIOUS WRITER'S NOTES:\n" + notes
-		if step == "solve":
-			job["prompt"] += "\n\nSAVED NOTEBOOK:\n" + episode.read_text("notebook")
-		var images: Array = job.get("images", []).duplicate(true)
-		var recent: Array = []
-		for entry in entries:
-			for name in entry.get("images", []):
-				recent.append(String(name))
-		for name in recent.slice(maxi(0, recent.size() - 2)):
-			if FileAccess.file_exists(dir.path_join(String(name))):
-				images.append({"path": dir.path_join(String(name)), "label": "Saved observation from the interrupted run",
-					"flip": false})
-		job["images"] = images
-		var id: String = _submit_job.call(job)
-		if id.is_empty():
-			_errors[step] = "The resumed writer could not be queued."
-			_close_tools(step)
-			running = false
-			_forget_live()
-			return String(_errors[step])
-		_jobs[step] = id
-	changed.emit()
-	return ""
-
-
-## [param step] landed, made by [param by]: recorded from what it was made from as its making began, and no longer owed.
-func _made(step: String, by: String) -> void:
-	var err := episode.note_made(step, by, _from.get(step, {}))
-	if not err.is_empty():
-		push_warning("ghost: table %s - its record was not kept: %s" % [step, err])
-	_from.erase(step)
-	again.erase(step)
-	asked.erase(step)
-	AgentResume.finish(episode.job_dir(step))
-	_resume_cache.erase(step)
-
-
-func _make(step: String) -> void:
-	AgentResume.finish(episode.job_dir(step))
-	_resume_cache.erase(step)
-	if RESUMABLE.has(step):
-		# Mark a fresh attempt even if its writer takes no tools. Otherwise old tools.jsonl left
-		# by a previous tool writer could be mistaken for a pre-checkpoint run after another crash.
-		var err := AgentResume.write_json(episode.job_dir(step).path_join(AgentResume.REQUEST), {
-			"version": AgentResume.VERSION, "step": step, "fresh": true})
-		if not err.is_empty():
-			_errors[step] = err
-			return
-	_from[step] = episode.made_from(step)
-	# ...by its row's maker ([constant StepGraph.STEPS] `maker`)
-	var m := StepGraph.maker_of(episode, step)
-	if m.is_empty():
-		return
-	var got: Variant = callv(String(m["method"]), m["args"])
-	if bool(m["finish"]):
-		_finish(step, String(got))
 
 
 ## The direction taken up again from the card (its row's ⟳): what was made from the old words goes stale.
@@ -783,18 +396,6 @@ func _submit_image(step: String, prompt: String, refs: Array, target := "") -> v
 		_errors[step] = "this session cannot start agents (read-only)"
 		return
 	_jobs[step] = id
-
-
-## A local step's outcome: "" written, else why not. A step that says it succeeded and left no
-## file failed all the same - a script error returns "" - and must say so, or the producer goes
-## idle with the step still missing and nothing on screen saying why.
-func _finish(step: String, err: String) -> void:
-	if err.is_empty() and not episode.has(step):
-		err = "it wrote nothing (see the log)"
-	if not err.is_empty():
-		_errors[step] = err
-	else:
-		_made(step, "code")
 
 
 ## The show's byline as this episode shows it under the show's name: its macros filled from the show's names (the spec's
@@ -1090,7 +691,7 @@ func _make_image(step: String) -> void:
 ## installed), or one made for this very entry that was never cut ([method _painted_fits]), is cut, not painted again - unless it
 ## is asked for again.
 func _make_sticker(step: String, look: Dictionary) -> void:
-	if _cut_owed.has(step) or (not again.has(step) and not episode.has(step) and _painted_fits(step)):
+	if _owed_more.has(step) or (not again.has(step) and not episode.has(step) and _painted_fits(step)):
 		_start_cut(step)
 		return
 	var kind := step.get_slice(":", 1)
@@ -1154,9 +755,9 @@ func _start_cut(step: String) -> void:
 	if not Provision.ensure("puppet_venv"):
 		_waiting[step] = "waiting for the puppet environment to be installed (%s), to cut it off its ground" \
 			% String(Deps.entry("puppet_venv").get("size", ""))
-		_cut_owed[step] = true
+		_owed_more[step] = true
 		return
-	_cut_owed.erase(step)
+	_owed_more.erase(step)
 	var py := Deps.venv_bin(RiggerTools.VENV, "python")
 	var host := BundledHosts.path(RiggerTools.HOST)
 	if not FileAccess.file_exists(py) or host.is_empty():
@@ -2361,16 +1962,6 @@ static func _towel(safe: Dictionary) -> String:
 	return ""
 
 
-## A step's tools stop answering, and what they built is given back.
-func _close_tools(step: String) -> void:
-	var t: Dictionary = _tools.get(step, {})
-	if t.is_empty():
-		return
-	AgentTools.close(String(t["url"]))
-	(t["set"] as Object).call("release")
-	_tools.erase(step)
-
-
 ## What an agent handed in with a tool for [param step] (its job's `submitted.json`), or "" - an
 ## answer that does not depend on its last words, or on its run ending cleanly.
 func _handed_in(step: String) -> String:
@@ -3237,7 +2828,7 @@ func _land_solve(handed: String, res: Dictionary, checks: int) -> String:
 	return episode.write_json("solve", {"verified": false, "computed": false, "checks": checks, "runs": runs, "note": why})
 
 
-## The ink: what the work writes that TeX lays out ([TableInk]: formulas, drawings, words with math), set by ghost's own TeX in
+## The ink: what the work writes that TeX lays out ([WorkInk]: formulas, drawings, words with math), set by ghost's own TeX in
 ## one run (hosts/math/typeset.py) - waiting while TeX and the math environment install. Landed by [method _land_ink].
 func _make_ink() -> void:
 	_waiting.erase("ink")
@@ -3259,8 +2850,8 @@ func _make_ink() -> void:
 	var log := episode.dir.path_join("ink.log")
 	DirAccess.remove_absolute(answer)
 	var data: Variant = episode.read_json("data")
-	var err := Files.write_text(spec_path, JSON.stringify({"items": TableInk.items_of(episode.read_json("acts")), "out": answer,
-		"work": episode.dir.path_join("ink_work"), "width": TableInk.PAD_WIDTH, "outlines": true,
+	var err := Files.write_text(spec_path, JSON.stringify({"items": WorkInk.items_of(episode.read_json("acts")), "out": answer,
+		"work": episode.dir.path_join("ink_work"), "width": WorkInk.PAD_WIDTH, "outlines": true,
 		"bin": latex.get_base_dir(), "data": data if data is Dictionary else {}}))
 	if not err.is_empty():
 		_errors["ink"] = err
@@ -3273,7 +2864,7 @@ func _make_ink() -> void:
 
 
 ## TeX's layout landed ([param h], the host's run): written as the episode's ink - "" - or why not. What TeX refused is named in
-## the log and left blank on its page ([method TableWork._order_writing] says so too): the rest is written all the same.
+## the log and left blank on its page ([method WorkWriting._order_writing] says so too): the rest is written all the same.
 func _land_ink(h: Dictionary) -> String:
 	var out := String(h["out"])
 	var answer: Variant = JSON.parse_string(FileAccess.get_file_as_string(out)) if FileAccess.file_exists(out) else null

@@ -10,7 +10,7 @@ from functools import cached_property
 from pathlib import Path
 from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
-from autodoc.base import ROOT, SCENES_DIR, SCRIPTS, warn
+from autodoc.base import ROOT, SCENES_DIR, SCRIPTS, script_paths, warn
 
 # ---------------------------------------------------------------------------
 # Reading GDScript: a script's header and inner classes, and any constant as data
@@ -350,13 +350,13 @@ def _first(text: str, pattern: str) -> Optional[str]:
 
 def format_parts() -> Dict[str, dict]:
     """The parts a definition may name, by key (`FormatPart.PARTS`): each row's label, blurb and script."""
-    return const((SCRIPTS / "formats" / "format_part.gd").read_text(), "PARTS", {})
+    return const((SCRIPTS / "format" / "format_part.gd").read_text(), "PARTS", {})
 
 
 def format_definitions() -> Dict[str, dict]:
     """The formats as data (`data/formats/KEY.json`, read by `Format.REGISTRY`), by key in their `order` - each with the code a
     format not yet made of parts still has laid in (`Format.SCRIPTED`: its `script` and `card`), as `Format.REGISTRY` lays it."""
-    scripted = const((SCRIPTS / "formats" / "format.gd").read_text(), "SCRIPTED", {})
+    scripted = const((SCRIPTS / "format" / "format.gd").read_text(), "SCRIPTED", {})
     found = []
     for path in sorted((ROOT / "data" / "formats").glob("*.json")):
         try:
@@ -374,7 +374,7 @@ def format_definitions() -> Dict[str, dict]:
         found.append((float(d.get("order", 1000)), path.stem, d))
     for k in scripted:
         if not (ROOT / "data" / "formats" / f"{k}.json").exists():
-            warn(f"src/formats/format.gd: Format.SCRIPTED names '{k}', which no definition in data/formats/ is")
+            warn(f"src/format/format.gd: Format.SCRIPTED names '{k}', which no definition in data/formats/ is")
     return {k: d for _, k, d in sorted(found, key=lambda e: (e[0], e[1]))}
 
 
@@ -382,7 +382,7 @@ def find(stem: str) -> Script:
     """A script by its file name alone: its folder is looked up, never written here, so a script that
     moves folders needs no edit in this file. The scene catalog is left out - `glyphs` and `terrain`
     are a generator and a scene both - and a scene is read from `SCENES_DIR`."""
-    found = [p for p in sorted(SCRIPTS.glob(f"*/{stem}.gd")) if p.parent != SCENES_DIR]
+    found = [p for p in script_paths() if p.stem == stem and p.parent != SCENES_DIR]
     if len(found) != 1:
         raise SystemExit(f"[ghost-docs] docs.py reads src/*/{stem}.gd and found {len(found)}: "
                          + (", ".join(p.relative_to(ROOT).as_posix() for p in found) or "none"))

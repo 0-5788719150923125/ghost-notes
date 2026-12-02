@@ -240,7 +240,7 @@ func _clip_rows() -> void:
 	var im := _clip_entry()
 	var plain := im.duplicate()
 	plain.erase("clip")
-	var panel = load("res://src/formats/illustration_panel.gd").new()
+	var panel = load("res://src/format/illustration_panel.gd").new()
 	root.add_child(panel)
 	panel.set_pictures([im])
 	var row: Control = panel._row(im)
@@ -270,7 +270,7 @@ func _flip_row() -> void:
 	var im := {"kind": "image", "prompt": "A harbor at dawn.", "placement": "inline", "key": key}
 	var page := {"kind": "image", "prompt": "www.shop.test/item/42", "placement": "page", "url": "https://www.shop.test/item/42",
 		"key": "a-page-captured"}
-	var panel = load("res://src/formats/illustration_panel.gd").new()
+	var panel = load("res://src/format/illustration_panel.gd").new()
 	root.add_child(panel)
 	panel.set_pictures([im, page])
 	var row: Control = panel._row(im)
@@ -373,7 +373,7 @@ func _clip_decode() -> void:
 	_ok(said is Dictionary and int(said.get("fps", 0)) == 12 and int(said.get("frames", 0)) == int(c.get("frames", -1))
 		and said.get("size", []) == [480.0, 270.0] and String(said.get("sound", "")) == "sound.wav",
 		"clip.json beside the frames says the same: %s" % str(said))
-	var panel_script: GDScript = load("res://src/formats/illustration_panel.gd")
+	var panel_script: GDScript = load("res://src/format/illustration_panel.gd")
 	_ok(String(panel_script.call("_clip_label", im)).begins_with("clip, 12 fps, 1."), "the row says it is a clip: %s"
 		% panel_script.call("_clip_label", im))
 	Illustrations.import_clip(im, silent)
@@ -424,7 +424,7 @@ func _painted_loop(im: Dictionary) -> void:
 		var f := Image.load_from_file(Illustrations.clip_frame(c, k))
 		var mid := f.get_pixel(f.get_width() / 2, f.get_height() / 2) if f != null else Color.BLACK
 		right = right and f != null and absf(mid.h - (colors[k] as Color).h) < 0.03
-	var panel_script: GDScript = load("res://src/formats/illustration_panel.gd")
+	var panel_script: GDScript = load("res://src/format/illustration_panel.gd")
 	_ok(err.is_empty() and int(c.get("frames", 0)) == cells.x * cells.y and int(c.get("fps", 0)) == Illustrations.LOOP_FPS
 		and right
 		and FileAccess.file_exists(String(c.get("dir", "")).path_join(Illustrations.LOOP_SHEET))
@@ -469,7 +469,7 @@ class MadeFeed extends EpisodeFeed:
 ## How many picture lists [param node] holds.
 static func _lists(node: Node) -> int:
 	var script: Script = node.get_script()
-	var n := 1 if script != null and script.resource_path == "res://src/formats/illustration_panel.gd" else 0
+	var n := 1 if script != null and script.resource_path == "res://src/format/illustration_panel.gd" else 0
 	for c in node.get_children():
 		n += _lists(c)
 	return n

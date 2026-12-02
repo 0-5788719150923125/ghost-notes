@@ -16,8 +16,7 @@ extends Node
 ## a reading started mid-way (a scrub): its words from there, timed from 0, and what was done before them baked first ([member
 ## WorkPhysics._t0]).
 ##
-## - `--placed`: where each thing stood (its middle, its front and its height), each the table moved from where it was written,
-##   how far and why, and each it could not stand.
+## - `--placed`: each thing the table moved from where it was written, how far and why, and each it could not stand.
 ## - `--watch`: parts or things whose names hold any of these words: place (cm), tilt and turn (degrees), whether a hand has it
 ##   and how far off its hand, and what last held it back.
 ## - `--acts`: when each act runs, as the schedule placed it. `--acts-file`: the copy's `acts.json` replaced by this one.
@@ -252,10 +251,6 @@ func _run() -> void:
 		var bp := format.blueprint()
 		for th in bp.get("things", []):
 			var d: Dictionary = th
-			var at: Vector2 = d["at"]
-			var front: Vector2 = d["front"]
-			print("  stood: %s at %.4f, %.4f facing %.1f, %.4f high"
-				% [String(d["name"]), at.x, at.y, rad_to_deg(atan2(front.x, front.y)), float(d["height"])])
 			if float(d.get("moved", 0.0)) > 0.0005:
 				print("  placed: %s moved %.1f cm - %s"
 					% [String(d["name"]), float(d["moved"]) * 100.0, String(d.get("why", ""))])

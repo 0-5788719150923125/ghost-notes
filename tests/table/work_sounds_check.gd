@@ -158,7 +158,7 @@ func _bench() -> bool:
 	for k in 40:
 		m._tw.physics.breaks.append({"t": 17.2 + float(k) * 0.01, "at": Vector3(Tables.ORIGIN.x, 0.04, Tables.ORIGIN.y - 0.05),
 			"size": 0.004})
-	var ws := WorkSounds.new(m._tw)
+	var ws := WorkSounds.new(m._tw.work)
 	var s := ws.render(34 * WorkSounds.RATE)
 	var peak := func(a: float, b: float) -> float:
 		var p := 0.0
@@ -231,7 +231,7 @@ func _bench() -> bool:
 	# a paused show
 	var host := Node.new()
 	root.add_child(host)
-	var live := WorkSounds.new(m._tw)
+	var live := WorkSounds.new(m._tw.work)
 	var ms := [0]
 	live.still.clock = func() -> int: return int(ms[0])
 	live.tick(30.0, host)

@@ -8,7 +8,7 @@ extends Node
 ##       --times 3,8,20 [--every S] [--page 1] [--words W] [--plan 1] [--take <a take's .json>] [--live S] [--audit 1]
 ##
 ## The episode's `acts.json` and `script.md` are read, and its `ink.json` - laid out here with TeX where it has none (the ink
-## step's own call, [method TableInk.typeset]). With no `--episode` it plays a lesson of its own: a page and more of words,
+## step's own call, [method WorkInk.typeset]). With no `--episode` it plays a lesson of its own: a page and more of words,
 ## formulas and a drawing, a point and a strike, written to a scratch folder. `--every S` photographs every S seconds to the end
 ## instead of `--times`; `--page 1` also writes the flat pad texture beside each frame. `--words W` reads at W seconds a word
 ## (0.32 by default). `--things` is what the Props card chose for the desk and `--light` the Environment card's light ([method
@@ -77,7 +77,7 @@ func _run() -> void:
 		return
 	if not FileAccess.file_exists(dir.path_join("ink.json")):
 		var acts: Variant = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("acts.json")))
-		var answer: Dictionary = await TableInk.typeset(TableInk.items_of(acts), {},
+		var answer: Dictionary = await WorkInk.typeset(WorkInk.items_of(acts), {},
 			ProjectSettings.globalize_path("user://episode_desk_probe_tex"))
 		if answer.has("error"):
 			print("episode_desk_look_probe: TeX did not lay the writing out (%s)" % String(answer["error"]))

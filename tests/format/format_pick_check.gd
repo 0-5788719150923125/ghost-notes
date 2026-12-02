@@ -1,0 +1,250 @@
+extends Node
+
+## Smoke test for the picture settings in the Generative panel - the Format card's Format picker, the film controls and the Look
+## filters: builds the whole panel and reads the controls back. A table show's Format card offers Table's formats alone and keeps
+## its pick in its block, never the remembered format (the control: a reading's offers neither); at the desk the Desk's own rows
+## stand and keep its things in the block, its light the Environment's (the control: at its table, none), and a pick from one to
+## the other opens the note again around its rows. Restores the setting it found and flushes that restore to disk (the debounce
+## would not land before the check quits).
+##
+## Run: tests/run_boot_probe.sh tests/format/format_pick_check.gd 90
+
+func _ready() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var fails := 0
+	# The Director must hold what the file says, not whatever it happens to hold. Asked before the panel is built:
+	# the panel applies the last chapter's format block, and every note resets the show, so the file holds the last
+	# note's format.
+	var on_disk := ConfigFile.new()
+	if on_disk.load(Settings.PATH) == OK:
+		var want := String(on_disk.get_value("director", "format", on_disk.get_value("director", "vehicle", "full")))
+		if Director.format != want:
+			print("vpick: FAILED - file says '%s' but Director holds '%s' (autoload order?)"
+				% [want, Director.format])
+			fails += 1
+	var ed := ReadingPanel.new()
+	add_child(ed)
+	await get_tree().process_frame
+	# The format is a card (next/notes.md step 5): its controls, and the rows that follow the format - the card's
+	# and the panel's own (the Ink) - asked of both
+	var pic: FormatCard = ed._block_cards.get("format")
+	var rows := {}
+	for owner_rows in [ed._format_rows, pic._format_rows]:
+		for tag in owner_rows:
+			(rows.get_or_add(tag, []) as Array).append_array(owner_rows[tag])
+	var opt: OptionButton = pic._format_pick
+	if opt == null:
+		print("vpick: FAILED - the picker was never built")
+		fails += 1
+	else:
+		# what a picker offers: every format no component owns (a row's `mode`; the table is the Table's, pinned for
+		# its sessions) - the Letter and the Dispatch desk among them
+		var keys: Array = Format.pickable()
+		print("vpick: %d items, selected %d (%s)" % [
+			opt.item_count, opt.selected, opt.get_item_text(maxi(0, opt.selected))])
+		if opt.item_count != keys.size():
+			print("vpick: FAILED - %d items for %d pickable media" % [
+				opt.item_count, keys.size()])
+			fails += 1
+		if opt.get_item_text(maxi(0, opt.selected)) != Registry.label(Format.REGISTRY, Director.format):
+			print("vpick: FAILED - selection does not show the live setting '%s'" % Director.format)
+			fails += 1
+		# and that choosing one actually reaches the Director
+		var was := Director.format
+		var other := ""
+		for k in keys:
+			if String(k) != was:
+				other = String(k)
+				break
+		opt.item_selected.emit(keys.find(other))
+		if Director.format != other:
+			print("vpick: FAILED - selecting '%s' left Director.format at '%s'" % [other, Director.format])
+			fails += 1
+		else:
+			print("vpick: selecting '%s' set Director.format" % other)
+		# Leave the author's setting alone, and flush it: set_format only marks the config dirty and the write lands
+		# 400 ms later, after this check has quit.
+		Director.set_format(was)
+		Director._save_pacing()
+	# The film controls are built and show the stored value. Only reads here: the frequency dial is the author's.
+	if pic._film_freq == null:
+		print("vpick: FAILED - the film frequency slider was never built")
+		fails += 1
+	elif not is_equal_approx(float(pic._film_freq.value), Films.frequency()):
+		print("vpick: FAILED - the film slider shows %.2f, the library says %.2f"
+			% [pic._film_freq.value, Films.frequency()])
+		fails += 1
+	else:
+		print("vpick: film frequency %.2f, %d clip(s) in the library"
+			% [Films.frequency(), Films.clips().size()])
+	if pic._film_list == null or pic._film_list.get_child_count() == 0:
+		print("vpick: FAILED - the film list was never built (it shows a row either way)")
+		fails += 1
+	# Only the settings this format can use are shown, asserted as a property of the registry rather than of a list.
+	if rows.is_empty():
+		print("vpick: FAILED - no rows are tagged with a format feature at all")
+		fails += 1
+	else:
+		var cam := Director.format
+		for key in Format.pickable():
+			var vk := String(key)
+			# select() and the signal: a real click does both, and emitting alone leaves `selected` on the previous item.
+			pic._format_pick.select(Format.pickable().find(vk))
+			pic._format_pick.item_selected.emit(Format.pickable().find(vk))
+			for tag in rows:
+				var want: bool = Format.uses(vk, String(tag))
+				for row in rows[tag] as Array:
+					if (row as Control).visible != want:
+						print("vpick: FAILED - on '%s' the '%s' rows are %s, want %s"
+							% [vk, tag, "shown" if (row as Control).visible else "hidden",
+								"shown" if want else "hidden"])
+						fails += 1
+						break
+			print("vpick: '%s' shows %s" % [vk, str(Registry.field(Format.REGISTRY, vk, "uses", []))])
+		# The control: at least one tag must differ between two media, or the sweep is satisfied by every row being
+		# visible everywhere.
+		var differs := false
+		for tag in rows:
+			var seen := {}
+			for key in Format.pickable():
+				seen[Format.uses(String(key), String(tag))] = true
+			if seen.size() > 1:
+				differs = true
+		if not differs:
+			print("vpick: FAILED - the control is wrong: no tagged group is hidden on any "
+				+ "format, so the sweep proves nothing")
+			fails += 1
+		Director.set_format(cam)
+		Director._save_pacing()
+		pic._format_pick.select(maxi(0, Format.pickable().find(cam)))
+		ed._sync_format_rows()
+		pic.sync_format()
+	# A table show's Format ([FormatCard] handed `provides` an episode): Table's formats alone, a pick its block and never the
+	# remembered format; a block naming another format kept as it was until one of Table's is picked. The control: a reading's
+	# card offers none of Table's.
+	var reading_keys := Format.offered(["audio", "reading"])
+	if Format.offered(["audio", "reading", "episode"]) != ["table", "desk", "studio"] or reading_keys.has("table") \
+		or reading_keys.has("desk") or reading_keys.has("studio"):
+		print("vpick: FAILED - a table show is offered %s, a reading %s"
+			% [str(Format.offered(["audio", "reading", "episode"])), str(reading_keys)])
+		fails += 1
+	var remembered := Director.format
+	var at_table := FormatCard.new({"reading": true, "provides": ["text", "audio", "reading", "episode"], "blocks": {}})
+	at_table._pick(at_table._keys.find("desk"))
+	if at_table._keys != ["table", "desk", "studio"] or String(at_table.capture().get("use", "")) != "desk" or Director.format \
+		!= remembered:
+		print("vpick: FAILED - a table show's pick: keys %s, block %s, remembered '%s' (was '%s')"
+			% [str(at_table._keys), str(at_table.capture()), Director.format, remembered])
+		fails += 1
+	at_table.free()
+	var held := {"use": "comic", "camera": 1.4}
+	var kept := FormatCard.new({"reading": true, "provides": ["text", "audio", "reading", "episode"], "blocks": {"format": held}})
+	var before := str(kept.capture())
+	kept._pick(kept._keys.find("desk"))
+	if before != str(held) or String(kept.capture().get("use", "")) != "desk":
+		print("vpick: FAILED - a block naming another format on a table show: %s, then %s" % [before, str(kept.capture())])
+		fails += 1
+	else:
+		print("vpick: a table show offers its table and a desk; another format's block is kept until one is picked")
+	kept.free()
+	var episodic := ["text", "audio", "reading", "episode"]
+	var two: Array = DeskLook.THINGS.keys().slice(0, 2)
+	var desk_block := {"use": "desk", "mood": "dusk", "things": two}
+	var at_desk := FormatCard.new({"reading": true, "provides": episodic, "blocks": {"format": desk_block}})
+	at_desk.apply(desk_block)
+	var own := at_desk.own()
+	var desk_kept := at_desk.capture()
+	var reshaped := [false]
+	var at_its_table := FormatCard.new({"reading": true, "provides": episodic, "blocks": {"format": {"use": "table"}},
+		"reshape": func() -> void: reshaped[0] = true})
+	var bare := at_its_table.own() == null
+	at_its_table._pick(at_its_table._keys.find("desk"))
+	await get_tree().process_frame
+	if not (own is EpisodeDeskRows) or String(desk_kept.get("use", "")) != "desk" \
+			or desk_kept.has("mood") \
+				or ((desk_kept.get("parts", {}) as Dictionary).get("desk_look", {}) as Dictionary).get("things") != two \
+			or not bare or not reshaped[0]:
+		print("vpick: FAILED - a table show at the desk: rows %s, block %s; at its table bare %s; a pick opened it again %s"
+			% [str(own), str(desk_kept), str(bare), str(reshaped[0])])
+		fails += 1
+	else:
+		print("vpick: at the desk, its desk's rows keep its things in the block's parts (its light is the Environment's: a mood there is dropped); at the table none; a pick opens the note again")
+	at_desk.free()
+	at_its_table.free()
+	# A table show in portrait (TikTok, next/cards.md): its table takes the frame, its block keeps it and gives it back; a
+	# landscape one writes none, so every other table show's block stays as it was. The control: the desk has no portrait frame.
+	var frame_was := Director.frame
+	var tall := FormatCard.new({"reading": true, "provides": episodic, "blocks": {"format": {"use": "table"}}})
+	tall.apply({"use": "table", "frame": "portrait"})
+	var tall_block := tall.capture()
+	var took := Director.frame
+	Director.set_frame("landscape")
+	var flat_block := tall.capture()
+	if took != "portrait" or String(tall_block.get("frame", "")) != "portrait" or flat_block.has("frame") \
+			or not Format.supports("table", "portrait") or Format.supports("desk", "portrait"):
+		print("vpick: FAILED - a table show in portrait: took '%s', block %s; in landscape %s"
+			% [took, str(tall_block), str(flat_block)])
+		fails += 1
+	else:
+		print("vpick: a table show takes portrait from its block and keeps it there; landscape writes no frame")
+	Director.set_frame(frame_was)
+	tall.free()
+	# The look filters, and the same three questions: a row per registry entry, each showing the live setting, and a
+	# tick that actually reaches the Director.
+	if (ed._block_cards["look"] as LookCard)._filter_rows.size() != Filters.REGISTRY.size():
+		print("vpick: FAILED - %d filter rows for %d registered filters"
+			% [(ed._block_cards["look"] as LookCard)._filter_rows.size(), Filters.REGISTRY.size()])
+		fails += 1
+	else:
+		for key in Filters.REGISTRY:
+			var k := String(key)
+			var row: Dictionary = (ed._block_cards["look"] as LookCard)._filter_rows[k]
+			var cb: CheckBox = row["box"]
+			var sl: HSlider = row["slider"]
+			var live := Director.filter_amount(k)
+			if cb.button_pressed != (live > 0.0):
+				print("vpick: FAILED - '%s' shows %s, the Director holds %.2f"
+					% [k, "on" if cb.button_pressed else "off", live])
+				fails += 1
+			# A grayed dial must be grayed, or an inert control looks live.
+			if sl.editable != (live > 0.0):
+				print("vpick: FAILED - '%s' dial is %s while the filter is %s"
+					% [k, "live" if sl.editable else "grayed", "on" if live > 0.0 else "off"])
+				fails += 1
+		# One round trip through the first filter, then put it back. Ticking it on with the dial at zero must land on
+		# the registry's default rather than on silence.
+		var first := String(Filters.REGISTRY.keys()[0])
+		var frow: Dictionary = (ed._block_cards["look"] as LookCard)._filter_rows[first]
+		var fcb: CheckBox = frow["box"]
+		var fsl: HSlider = frow["slider"]
+		var was_amount := Director.filter_amount(first)
+		# Off first: a filter the author already has on would make ticking the box a no-op.
+		fcb.button_pressed = false
+		fsl.set_value_no_signal(0.0)
+		fcb.button_pressed = true
+		if Director.filter_amount(first) <= 0.0:
+			print("vpick: FAILED - ticking '%s' on left it at 0 (the dial was empty)" % first)
+			fails += 1
+		elif not is_equal_approx(Director.filter_amount(first), float(Filters.REGISTRY[first]["default"])):
+			print("vpick: FAILED - ticking '%s' applied %.2f, not its default %.2f"
+				% [first, Director.filter_amount(first), float(Filters.REGISTRY[first]["default"])])
+			fails += 1
+		else:
+			print("vpick: ticking '%s' set the Director to its default %.2f"
+				% [first, Director.filter_amount(first)])
+		fcb.button_pressed = false
+		if Director.filter_amount(first) != 0.0:
+			print("vpick: FAILED - unticking '%s' left it at %.2f"
+				% [first, Director.filter_amount(first)])
+			fails += 1
+		# Leave the author's look alone, flushed as above.
+		Director.set_filter(first, was_amount)
+		Director._save_pacing()
+		Settings.flush()
+	print("vpick: %s" % ("ALL OK" if fails == 0 else "%d FAILURE(S)" % fails))
+	for _i in 3:
+		await get_tree().process_frame
+	get_tree().quit(fails)

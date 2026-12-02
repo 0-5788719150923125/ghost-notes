@@ -8,7 +8,7 @@ class_name PartRows
 ## {setting: value}}`, only what differs from the definition) and handed to the playing show as the document's `parts`, which the
 ## format lays over the definition's settings at once ([method Format.take_note]). A format whose parts mark no row has none.
 ##
-## Test: tests/formats/format_parts_check.gd (a note's settings of its parts).
+## Test: tests/format/format_parts_check.gd (a note's settings of its parts).
 
 signal noted(text: String)
 ## A setting changed by a hand, here or through [method put]: what it [param was] before.

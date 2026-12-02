@@ -10,7 +10,7 @@ class_name WorldPart
 ##
 ## Built as the format is mounted, so the parts after it in the definition (a set, an environment) find the world standing.
 ##
-## Test: tests/formats/format_parts_check.gd (a format made of parts alone stands a world and sees it).
+## Test: tests/format/format_parts_check.gd (a format made of parts alone stands a world and sees it).
 
 const FIELDS := {
 	"background": {"label": "Background", "type": "color", "default": [0.0, 0.0, 0.0],

@@ -108,7 +108,7 @@ const LAWS := {
 		"fields": [["ops", "the steps, in order: each {\"do\": a step's name, and its fields}"]]},
 		# words are written, never laid on: nothing on the table may carry words, so a slip of paper that holds a name shows
 		# writing when the script says it should
-	"write": {"label": "Write", "on": ["written"], "by": "res://src/table/table_ink.gd",
+	"write": {"label": "Write", "on": ["written"], "by": "res://src/world/work_ink.gd",
 		"blurb": "words, a formula or a drawing written onto a sheet (a part of the `sheet` shape) by an unseen pen, stroke by stroke, in a hand - a name on a slip, a label, a line on a page, an equation, a graph; several writes on one sheet go one under another from its head, as lines on a page do, so a page is filled a line at a time (when it is full, write on the next sheet); write only what the script or a card says is written there, or what the work really found",
 		"fields": [["text", "the words, a line or a few (\\n between lines); math inside them between $...$ in TeX"],
 			["tex", "in place of `text`: one formula in TeX math, written on its own line - several lines inside \\begin{aligned} ... \\end{aligned}"],
@@ -120,7 +120,7 @@ const LAWS := {
 			["ink", "\"#rrggbb\" (left out: a brown-black)"],
 				["between", "[u0, u1]: the stretch of the act the pen writes in (left out: all of it)"]]},
 		# pointing at what is said (next/desk.md): the pen comes to something written on a page and stays by it while it is talked
-		# about ([method TableWork._point_nib])
+		# about ([method WorkWriting._point_nib])
 	"point": {"label": "Point", "on": ["pose"],
 		"blurb": "a pen (or any tool held by its tip) brought to something written or drawn on a sheet and held there, its nib just over the paper beside it - sweeping along under a wide formula or curve first - so the viewer sees what is being talked about; start it at the word that names the thing (<!-- act: name -->) and give it as long as the talk about it lasts",
 		"fields": [["on", "the sheet it points at, as a write names it (\"pad/page 1\")"],
@@ -146,7 +146,7 @@ const LAWS := {
 			["manner", "\"blend\" to go over elements already laid, softening their edges with nothing on the tool; or for a fill, how it is laid - \"sweep\" (a brush), \"stipple\" (a sponge), \"pat\" (a puff) - left out: as the tool is"],
 			["size", "how wide the tool works, millimeters (left out: as it is built; a tool that presses - a sponge stippling, a puff patting - lays what of it touches, whatever this says)"]]},
 }
-## The hands a `write` may be in ([constant CardTable.HANDS], a typewriter's aside), and its ink unless it says.
+## The hands a `write` may be in ([constant SheetWriting.HANDS], a typewriter's aside), and its ink unless it says.
 const WRITING_HANDS := ["neat", "quick", "print"]
 const WRITING_INK := "#241c16"
 ## The channels a state can be: what a part's `start` and a law's `state` may name, as an agent reads it.
@@ -579,7 +579,7 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 			if running:
 				notes.append("a write is an act's, never a part's `runs`")
 				return {}
-			# ...a formula or a drawing, laid out by TeX ([TableInk]): what it writes, as the ink step reads it
+			# ...a formula or a drawing, laid out by TeX ([WorkInk]): what it writes, as the ink step reads it
 			if d.has("draw") and not String(d.get("draw", "")).strip_edges().begins_with("<svg"):
 				notes.append("a write's `draw` is an <svg> - nothing is drawn")
 				return {}
@@ -591,7 +591,7 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 			var wrote: Dictionary = ink.call("raw_write", d)
 			var text := String(wrote.get("text", ""))
 			# ...or a line crossed out: an earlier write of this sheet, found by its act's name ([method
-			# TableWork._order_writing])
+			# WorkWriting._order_writing])
 			if d.get("strike") is String and not String(d["strike"]).strip_edges().is_empty():
 				out["strike"] = String(d["strike"]).strip_edges()
 				text = ""
@@ -602,7 +602,7 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 			for k in ["tex", "draw"]:
 				if wrote.has(k):
 					out[k] = wrote[k]
-			# ...by a pen seen, where it names one ([method TableWork._pen_nib])
+			# ...by a pen seen, where it names one ([method WorkWriting._pen_nib])
 			if d.get("with") is String and not String(d["with"]).strip_edges().is_empty():
 				out["with"] = String(d["with"]).strip_edges()
 			var hand := String(d.get("hand", "neat")).strip_edges().to_lower()

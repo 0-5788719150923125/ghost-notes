@@ -21,7 +21,7 @@ extends SceneTree
 ##
 ##   godot --headless --path . --script tests/app/assistant_backend_check.gd
 
-const B := preload("res://src/agents/assistant_backends.gd")
+const B := preload("res://src/agent/assistant_backends.gd")
 const FIX := "res://tests/fixtures/assistant/"
 
 var _fails: Array = []

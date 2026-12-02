@@ -163,9 +163,16 @@ const SPIN_ROOM := 12.0
 const DECK_CROWD := 0.07
 const DECK_ASIDE := 0.75
 const ASIDE_S := 0.45
-## Where the cloth's lightness is gathered for the light ([member SetLight.lum]): the stretch of the table the camera can see.
+## How hot a candle's pool may burn: its light times the hottest spot of cloth round it - the cloth's linear
+## luminance there over the flame's falloff (its height over the distance squared). Measured on the key's light on a
+## felt of luminance 0.18, which reads as a candle; on pale pine (0.64) the same light floods half the frame through
+## the bloom.
+const HEAT := 2.0
 const LUM_RECT := CardTable.SEEN_RECT
 const LUM_GRID := CardTable.SEEN_GRID
+## The key candle's light, the least a candle must be allowed to be the key, and every other
+## candle's.
+const KEY_ENERGY := 1.5
 ## The render layer of a thing with no flame: off the cloth's layer, so the shade a thing presses
 ## into the cloth falls on the cloth alone.
 const THING_LAYER := 1 << 1
@@ -190,7 +197,7 @@ uniform float pulse = 0.5;                         // the slow breath, 0..1
 uniform float glint = -1.0;                        // the sweep's place along the diagonal
 uniform float lift = 0.14;                         // a little self-light, so the art reads
 uniform float dim = 1.0;                           // the bookend
-// THE LIGHT FROM BEHIND THE LENS on a card held up to it (SetLight.held_fill): soft and diffuse alone, so it lays no glint
+// THE LIGHT FROM BEHIND THE LENS on a card held up to it (TableLight.held_fill): soft and diffuse alone, so it lays no glint
 // on the gloss or the foil; it stands a little above and behind the camera (its place in the camera's space)
 instance uniform float fill = 0.0;
 const vec3 FILL_AT = vec3(0.0, 0.12, 0.35);
@@ -360,6 +367,7 @@ func _init() -> void:
 	_builder.tp = self
 	_things_part.format = self
 	_box_part.format = self
+	_light_part.format = self
 	_card_poses.format = self
 	_shuffles.format = self
 
@@ -374,10 +382,9 @@ var _things_part := TableThings.new()
 var _card_poses := TableCardPose.new()
 
 
-## The light on the table is a set's light ([SetLight]): the flames, their glow and heat, the rig and its key, the contact
-## shadows - handed what it reads of the table ([method _hand_light]).
-var _light_part := SetLight.new()
-var _lit_cloth: Texture2D = null      # the painting the table was last lit for
+## The light on the table is a part of its own ([TableLight]): the flames, their glow and heat, the rig and its key,
+## the contact shadows.
+var _light_part := TableLight.new()
 
 
 ## The box the deck is kept in is a part of its own ([TableBox]): built once per episode, holding the box, its files and
@@ -405,7 +412,7 @@ var _built_spec := {}
 # what it stands on changed live: built again on a worker, never on this thread ([method advance])
 var _rebuild_wanted := false
 var _acts_mt := -2                    # the acts file's time when the work was last built (-1: none)
-var _ink_mt := -2                     # ...and TeX's layout of what it writes ([TableInk]), likewise
+var _ink_mt := -2                     # ...and TeX's layout of what it writes ([WorkInk]), likewise
 var _skin_mt := -2                    # ...and the designs painted on it ([WorkPaint], `skin.json`)
 var _est := PackedFloat32Array()      # each spoken word's estimated time ([method TablePlan.estimated_times])
 
@@ -797,7 +804,7 @@ func _as_built(pay: Dictionary) -> bool:
 	var mt := func(f: String) -> int: return FileAccess.get_modified_time(dir.path_join(f)) if FileAccess.file_exists(dir.path_join(f)) else -1
 	return int(mt.call("table.json")) == _table_mt and int(mt.call("acts.json")) == _acts_mt and int(mt.call("skin.json")) \
 		== _skin_mt \
-		and int(mt.call(TableInk.FILE)) == _ink_mt
+		and int(mt.call(WorkInk.FILE)) == _ink_mt
 
 
 ## A scrub in the episode standing, [param d] the reading started again ([ReadingFollower.seek]). Nothing is built or
@@ -1283,11 +1290,11 @@ func _poll_pictures(force := false) -> void:
 		_apply_painting()
 		if relit:
 			_lum = _surface_lum()
-			_light_part.hand_ground(_lum, _cloth_lum())
+			_light_part._heat_cells = {}
 	# a cloth that landed after the candles stood (live, it is painted while a reading can already
 	# be playing) lights the table again
-	if _painting_tex != _lit_cloth:
-		_relight()
+	if _painting_tex != _light_part._lit_cloth:
+		_light_part.light_the_table()
 		_builder._reflect()
 	# The table, set while a reading can already be playing (live, the set dresser works beside the painter): built again when it
 	# lands, and the shuffle's chain with it - a wash goes round whatever stands A change of its air alone (the Environment card:
@@ -1298,7 +1305,7 @@ func _poll_pictures(force := false) -> void:
 	# ...and the work, blocked while it can already be playing: built again over the table as it stands
 	var apath := dir.path_join("acts.json")
 	var spath := dir.path_join("skin.json")
-	var ipath := dir.path_join(TableInk.FILE)
+	var ipath := dir.path_join(WorkInk.FILE)
 	if (FileAccess.get_modified_time(apath) if FileAccess.file_exists(apath) else -1) != _acts_mt \
 			or (FileAccess.get_modified_time(spath) if FileAccess.file_exists(spath) else -1) != _skin_mt \
 			or (FileAccess.get_modified_time(ipath) if FileAccess.file_exists(ipath) else -1) != _ink_mt:
@@ -1371,54 +1378,11 @@ func _cloth_fallback() -> Color:
 	return Colors.color(String(pal[min(4, pal.size() - 1)])).darkened(0.35)
 
 
-## [method _cloth_fallback]'s lightness (linear luminance): the light's ground before the table is built.
-func _cloth_lum() -> float:
-	var c := _cloth_fallback().srgb_to_linear()
-	return c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
-
-
-## What the light reads of the table, handed to it ([SetLight]) as a table is built: where its flames and shades stand, the
-## world, the eye, the episode's number, the room, the lamp and its fill, what the table is aboard, the cloth's lightness and the
-## card stock's, the table the camera sees, and the lights it lights - none lit yet.
-func _hand_light() -> void:
-	var l := _light_part
-	l.props = _props
-	l.root3 = _root3
-	l.cam = _cam
-	l.camera = _plan.cam_base
-	l.aspect = aspect()
-	l.seed_value = _plan.seed_value
-	l.middle = Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
-	l.lying_at = _plan.mid
-	l.env = _env
-	l.room = _backdrop_mat
-	l.noise = _noise
-	l.lamp = _lamp
-	l.fill = _fill
-	l.lamp_base = _plan.lamp_base
-	l.room_ambient = _plan.ambient
-	l.ride = _ride
-	l.lights = _lights
-	l.lum_rect = LUM_RECT
-	l.lum_grid = LUM_GRID
-	l.hand_ground(_lum, _cloth_lum())
-	l.seen = CardTable.seen_points(_plan.cam_base, _cam.fov, _top)
-	var stock := Colors.color(String((_plan.look.get("frame", {}) as Dictionary).get("stock", "#efe6d2"))).srgb_to_linear()
-	l.paper_lum = stock.r * 0.2126 + stock.g * 0.7152 + stock.b * 0.0722
-	l.clear_flames()
-
-
-## The table lit again ([method SetLight.light_set]), and the painting it was lit for kept.
-func _relight() -> void:
-	_light_part.light_set()
-	_lit_cloth = _painting_tex
-
-
 ## The episode files the table reads as they land ([method _poll_pictures]) watched in [param dir]: a change to any looks again
 ## ([FileWatch], once a second for every watcher together), never a look of the table's own each second.
 func _watch_files(dir: String) -> void:
 	var paths := PackedStringArray(["surface.png", "height.png", "height.json", "table.json", "acts.json", "skin.json",
-		TableInk.FILE,
+		WorkInk.FILE,
 		"backdrop.png", "backdrop.json", "back.png"])
 	for i in _cards.size():
 		paths.append("card_%d.png" % (i + 1))

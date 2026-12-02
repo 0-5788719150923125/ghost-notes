@@ -22,20 +22,8 @@ const FRAMES := {
 	"written": "a WRITTEN CARD - a recipe card, a note, a list, a letter: its writing is its face, the card's title and its lines written across it in a hand (`hand`) on its stock (`ruling`), and nothing else - no picture, no border round it and no ornament",
 }
 
-## A written card ([constant FRAMES] `written`): the hand its writing is in and its stock's ruling, each the producer's. No
-## picture on it: nothing is painted for one.
-const HANDS := {
-	"neat": {"file": "res://fonts/hands/Kalam-Regular.ttf", "strokes": "kalam", "scale": 1.0,
-		"about": "a careful, rounded hand - a cook copying a recipe out for keeps"},
-	"quick": {"file": "res://fonts/hands/Caveat-Variable.ttf", "strokes": "caveat", "scale": 1.3,
-		"about": "a quick, slanted, looping hand - a note dashed off, a recipe taken down over the phone"},
-	"print": {"file": "res://fonts/hands/PatrickHand-Regular.ttf", "strokes": "patrick", "scale": 1.1,
-		"about": "plain printed capitals and small letters, felt-tip or ballpoint - a label, a class's card"},
-	"typed": {"file": "res://fonts/cards/CourierPrime-Regular.ttf", "scale": 0.92,
-		"about": "a typewriter - a typed card, an office's or a community cookbook's"},
-}
-## (A hand's `scale`: its size on a rule against the others' - Caveat's small letters set at Kalam's size read a size
-## smaller. Its `strokes`: the hand a pen writes it in ([Handwriting]); a typewriter's has none, and is set.)
+## A written card ([constant FRAMES] `written`): the hand its writing is in ([constant SheetWriting.HANDS]) and its stock's
+## ruling, each the producer's. No picture on it: nothing is painted for one.
 const RULINGS := {
 	"ruled": "an index card's ruling: a red line under the title, faint blue lines under the writing",
 	"plain": "plain stock, the writing kept level by eye",
@@ -79,7 +67,7 @@ const PAGES := {
 
 ## The candles: the most lit things on a table - a candle in its stick, a candelabra, a dish of tea lights - each burning as one
 ## light however many flames it has (a light each is a shadow each, six passes a frame), the brightest the key (see [method
-## SetLight.light_set]); and the most flames any one of them has.
+## TableLight.light_the_table]); and the most flames any one of them has.
 const MAX_CANDLES := 4
 
 ## The things on the table are modeled, not painted (see [Props]): the set dresser describes each in parts and materials and names
@@ -89,7 +77,7 @@ const MAX_THINGS := 60
 ## A thing may rest on or in another (its `on`, [method rests]): a stone on a book, books on books, a ring in a dish - at most
 ## this many things high.
 const STACK_MOST := 4
-## A thing written where it stands ([method LayoutPlacer.stand_at]): its `at`, [x, z] centimeters from the middle of the reading
+## A thing written where it stands ([method TableThings.stand_at]): its `at`, [x, z] centimeters from the middle of the reading
 ## ([constant Tables.ORIGIN], as a layer's `at`), kept within AT_MOST; and its `scale`, how much larger or smaller than built it
 ## stands.
 const AT_MOST := 200.0
@@ -98,7 +86,7 @@ const SCALE_RANGE := Vector2(0.25, 2.0)
 const NUDGE_MOST := 0.15
 
 ## Where a thing can stand, as the set dresser names it: stretches of the cloth the cards leave free. `aim` is a zone's middle on
-## the table (x across, z toward the reader, meters); the table finds the spot itself ([method LayoutPlacer.place]). "by the deck"
+## the table (x across, z toward the reader, meters); the table finds the spot itself ([method TableThings.place]). "by the deck"
 ## is aimed per episode.
 const ZONES := {
 	"back left": {"aim": Vector2(-0.3, -0.27), "about": "the far left of the cloth, behind where the cards are laid"},
@@ -332,6 +320,22 @@ static func layout_of(seed: int, game := false) -> Dictionary:
 	return lay
 
 
+## The rectangle in the picture that [param corners] (a thing's box, turned and sized) cover
+## standing at [param at], for a camera whose inverse is [param cam_inv] and whose lens spreads
+## [param lens] (tangents across and up); one wider than the frame when any lies behind the lens.
+static func screen_rect(corners: PackedVector3Array, at: Vector3, cam_inv: Transform3D, lens: Vector2) -> Rect2:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for c in corners:
+		var l: Vector3 = cam_inv * (c + at)
+		if l.z > -0.001:
+			return Rect2(-1.0, -1.0, 3.0, 3.0)
+		var sp := Vector2(0.5 + l.x / (-l.z * lens.x) * 0.5, 0.5 - l.y / (-l.z * lens.y) * 0.5)
+		lo = lo.min(sp)
+		hi = hi.max(sp)
+	return Rect2(lo, hi - lo)
+
+
 ## The frame the table is dressed for, width over height: what is set out, kept in the shot and pruned from it is judged in a
 ## 16:9 picture from the table's head, whatever frame it is shown in. A portrait frame sees the middle of that table, and more of
 ## it near and far ([method lens]).
@@ -413,7 +417,7 @@ static func sanitize_look(look: Dictionary) -> Dictionary:
 	# ...nor a written one, whose writing is its face: its hand and its ruling
 	if f["style"] == "written":
 		f["ornament"] = "none"
-		for k in [["hand", HANDS, "neat"], ["ruling", RULINGS, "ruled"]]:
+		for k in [["hand", SheetWriting.HANDS, "neat"], ["ruling", RULINGS, "ruled"]]:
 			var v := String(frame.get(k[0], "") if frame.get(k[0]) is String else "").strip_edges().to_lower()
 			f[k[0]] = v if (k[1] as Dictionary).has(v) else String(k[2])
 	# the producer may print on any stock, black to white: the name must read on it

@@ -257,7 +257,7 @@ static func part_starts(sched: Dictionary, labels: bool) -> PackedFloat32Array:
 	return out
 
 
-## A line TeX sets with words in it ([constant TableInk] `text` mode): its words, and where each one's ink is taken to begin (0
+## A line TeX sets with words in it ([constant WorkInk] `text` mode): its words, and where each one's ink is taken to begin (0
 ## to 1) by the letters before it shown on the page - TeX's glyphs are not grouped by word.
 static func _text_parts(tex: String) -> Array:
 	var words := PackedStringArray(tex.replace("\n", " ").split(" ", false))

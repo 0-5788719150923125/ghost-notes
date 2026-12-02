@@ -40,20 +40,20 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "Self-contained generators a scene composes rather than hand-models - each one samples a space of shapes from a "
      "seed and hands back plain geometry - with the procedural fields, terrain heightfields and shadowing of the 3D "
      "world, and the composed bodies. The `cattle, not pets` discipline, made into parts."),
-    ("scene_kit", "Scene substrate",
+    ("scene", "Scene substrate",
      "What every scene is built on: the `GhostScene` base and its 3D sibling, the camera, framing pools, lighting, the "
      "visual layers scenes compose by key (`Layer`), and `ShowFeed` - what the show hands the parts it mounts."),
     ("stage", "Storyboards & stage",
      "A show written down, as data: the storyboard's spec and its field tables, and the Cast/Actions/Track stack that "
      "renders a described scene. [stage.md](stage.md) is the data spec: how one is written, its fields and the "
      "actor/verb registries."),
-    ("scenes", "Scenes",
-     "The catalog, one scene a file. Cataloged in [scenes.md](scenes.md), each from its own doc comment."),
-    ("agents", "Agents",
+    ("legacy/scenes", "Scenes (legacy)",
+     "The visualizer's scenes, bespoke code to be replaced by data: the catalog, one scene a file. Cataloged in [scenes.md](scenes.md), each from its own doc comment."),
+    ("agent", "Agents",
      "Every piece of writing and painting ghost asks an AI for: who writes (TextGen) and who paints (ImageGen), one "
      "queue for both (AgentJobs), the tools ghost serves an agent while it works (AgentTools), which Amazon Bedrock "
      "models an AWS account can call (BedrockCatalog), and how the Assistant's command-line tools are run."),
-    ("notes", "Notes",
+    ("note", "Notes",
      "The note as a file: where notes live, a document kept in step with its file, the registry of what a note can "
      "carry (`Components`), the registry of the marks a script may carry (`ScriptMarks`), and where a note's cards "
      "meet without naming each other: what each hands the note's one list of what is made for it (`PipelineSection`, "
@@ -65,14 +65,14 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "cards a note's components bring (built from the registry's rows, attached and detached), the one list of what is "
      "made for a note (`PipelineCard`), the Script card every "
      "note has (its editor window and highlighter), rows drawn from a table of fields, two small controls, and `Shell` "
-     "- the bottom-right row, room along the bottom edge, the way back to the notes. Above `notes/` because it is a "
+     "- the bottom-right row, room along the bottom edge, the way back to the notes. Above `note/` because it is a "
      "kit for a note's components."),
     ("voice", "Synthesis (voice)",
      "Text to narrated audio in two paths: ghost's own formant synthesizer (no models, no weights, fully inspectable, "
      "and the only path that can sing), made in-process, and local neural voices run by a subprocess host - both "
      "answered alike to the reading. Shared between them: the text front end and its normalization, the room and the "
      "buffer effects. Design: next/voice.md."),
-    ("formats", "Formats",
+    ("format", "Formats",
      "What the show is carried on: the `Format` base and its registry, each format ([formats.md](formats.md)), the layouts "
      "they set (comic pages, a novel, a notebook, a tablet's pages), the films and pictures they show, and where a "
      "reading is in its document."),
@@ -120,7 +120,7 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "there - cards read (tarot, baseball or trading cards, a card game's deck, flashcards, recipe cards, listed or "
      "left to each episode's producer), things made, a problem worked, or any of them - and an episode written at the desk, "
      "its acts the desk's pen's (EpisodeDeskPart). Design: next/cards.md, next/table_work.md, next/desk.md."),
-    ("rows", "Parts' rows",
+    ("row", "Parts' rows",
      "What a format's parts show on its cards, keyed by the format: its things to choose, design and place (the set's), its acts and "
      "their sounds (the hands'), its head's phrases, the Letter's own rows (its sketches, the letter as the voice says it), the "
      "desk's and the pop-up book's - and the agents that design for them (the pop-up book's paper engineer, its tools and the "
@@ -159,7 +159,7 @@ UPWARD: List[Tuple[str, str, List[Tuple[str, str]]]] = []
 # and read its seed, dials and clock through their `feed` ([ShowFeed]), never the audio engine, so a preview
 # a timeline scrubs or a live show can conduct them.
 HANDED: Dict[str, List[str]] = {
-    "audio/spectrum": ["scene_kit", "scenes", "formats", "table"],
+    "audio/spectrum": ["scene", "legacy/scenes", "format", "table"],
     "show/director": ["table"],
 }
 
@@ -297,8 +297,8 @@ TOP_LEVEL: List[Tuple[str, str]] = [
     ("src/",
      "All GDScript, in one level of folders that are a stack: a script names its own folder and the ones below. "
      "[docs/structure.md](docs/structure.md) is the stack; [docs/index.md](docs/index.md) has every script."),
-    ("src/scenes/", "The visualizer scene catalog - one class per scene. See [docs/scenes.md](docs/scenes.md)."),
-    ("src/formats/", "The formats - what a note is shown in. See [docs/formats.md](docs/formats.md)."),
+    ("src/legacy/scenes/", "The visualizer scene catalog - one class per scene. See [docs/scenes.md](docs/scenes.md)."),
+    ("src/format/", "The formats - what a note is shown in. See [docs/formats.md](docs/formats.md)."),
     ("shaders/", "The GPU shaders: the Look, every Masking effect, the card table and a few scenes."),
     ("data/",
      "Data the code reads - pronunciation (CMUdict, `english.yml`), the LibriTTS speaker table, the README's "

@@ -2647,6 +2647,43 @@ func painting() -> Dictionary:
 	return {}
 
 
+## What TeX laid out of what the work writes, and its hand's seed, as the first member that hands it says ([method
+## WorkMember.work_ink]); {} none.
+func ink() -> Dictionary:
+	for m in members:
+		var v: Variant = m.work_ink()
+		if v != null:
+			return v
+	return {}
+
+
+## The stage the air's bursts are drawn on, as the first member that hands it says ([method WorkMember.work_air_stage]); {} none.
+func air_stage() -> Dictionary:
+	for m in members:
+		var v: Variant = m.work_air_stage()
+		if v != null:
+			return v
+	return {}
+
+
+## The wind over the set, as the first member that hands it says ([method WorkMember.work_wind]); {} still air.
+func wind() -> Dictionary:
+	for m in members:
+		var v: Variant = m.work_wind()
+		if v != null:
+			return v
+	return {}
+
+
+## The box of what the set stands on, as the first member that hands it says ([method WorkMember.work_ground_box]); null none.
+func ground_box() -> Variant:
+	for m in members:
+		var v: Variant = m.work_ground_box()
+		if v != null:
+			return v
+	return null
+
+
 ## A breath for the app's thread in a long loop of a set built on a worker: each member's ([method WorkMember.work_breathe]).
 func breathe() -> void:
 	for m in members:
@@ -3467,7 +3504,7 @@ func clear() -> void:
 
 
 ## Thing [param t], built as [param b] ([method Props.build]) and stood as [param node]: its working
-## parts kept, and its liquids, so they can be worked ([method LayoutPlacer.put] hands every thing here)
+## parts kept, and its liquids, so they can be worked ([method TableThings.put] hands every thing here)
 ## - and its shade on the cloth ([param shades]: the contact shade and the slab that casts its foot's),
 ## which goes with it.
 func take(t: Dictionary, b: Dictionary, node: Node3D, shades: Array = []) -> void:

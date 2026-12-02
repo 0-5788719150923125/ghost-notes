@@ -1,0 +1,167 @@
+extends RefCounted
+class_name SceneRoster
+
+## SceneRoster - the scenes in the rotation: the catalog's registry, kept with the catalog.
+##
+## The Director walks it ([method Director._pick]), a storyboard names its scenes from it, the
+## storyboard's editor lists it, and docs/scenes.md is written from it; none needs the Director,
+## so the list lives here (next/structure.md). A scene file not listed is reachable only by a
+## storyboard (`stage`) or a format that mints it itself (the comic's film).
+##
+## The order and the names are the show's: the Director picks by an entry's file name and
+## behavior (`_scene_key`), so renaming a file or moving an entry's behavior re-rolls every
+## seeded show that drew it.
+##
+## A row names its scene BY PATH, loaded when the scene is built ([method script_at]): a preload here
+## compiles every scene and all it uses wherever the Director is, at every launch and in every test.
+
+## Each entry pairs a scene script (`path`) with a motion behavior (see GhostScene). A scene may appear
+## with several behaviors; that keeps the un-modulated "static" looks as options.
+const SCENES := [
+	{"path": "res://src/legacy/scenes/spectrum_ring.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/spectrum_ring.gd", "behavior": "fluid"},
+	{"path": "res://src/legacy/scenes/harmonic_lattice.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/harmonic_lattice.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/rooted_growth.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/filaments.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/filaments.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/furry.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/furry.gd", "behavior": "fluid"},
+	{"path": "res://src/legacy/scenes/fog_lights.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/strata.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/bloom.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/bloom.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/wire_solid.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/planes.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/planes.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/voxel_blocks.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/cityscape.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/shatter_glass.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/gaussian_landscape.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/rocks.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/embers.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/metropolis.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/clockwork.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/clockwork.gd", "behavior": "drift"},
+	# Weather & atmosphere - composed from the shared Layer registry (see src/scene/layer.gd).
+	{"path": "res://src/legacy/scenes/snowfall.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/snowflakes.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/rainfall.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/clouds.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/clouds.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/fog_volume.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/fire.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/underwater.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/fireflies.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/starfield.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/starfield.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/aurora.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/fog_bank.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/petals.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/bubbles.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/motes.gd", "behavior": "drift"},
+	# Vapors - the field half of the atmosphere (see scenes/vapors.gd): a fragment program with a hard front and fiber, on both
+	# behaviors.
+	{"path": "res://src/legacy/scenes/vapors.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/vapors.gd", "behavior": "static"},
+	# Worlds & projections - real 3D terrain, cities on it, latent geometry.
+	{"path": "res://src/legacy/scenes/projection.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/projection.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/terrain.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/terrain.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/terrain_city.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/spires.gd", "behavior": "drift"},
+	# wallpaper.gd is not registered: an unchanging motif reads as a texture and a beat glide as the camera slipping.
+	# [WallpaperGroup] stays for a redesign. Simulation, structure and graphic work - each a language nothing else speaks: a
+	# running physical state, a symmetry group, a written script, a routed graph, a plant in depth, standing waves.
+	{"path": "res://src/legacy/scenes/chladni.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/chladni.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/glyphs.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/falling_sand.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/falling_sand.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/neural_field.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/canopy.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/cloth.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/murmuration.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/tidepool.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/tidepool.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/contour_map.gd", "behavior": "drift"},
+	# Long-form motion - `fractal_zoom` (detail at every scale, so the camera can move forward forever) and `tunnel_run` (a
+	# first-person ride); both on `drift`, the fractal also on `static`.
+	{"path": "res://src/legacy/scenes/fractal_zoom.gd", "behavior": "drift"},
+	{"path": "res://src/legacy/scenes/fractal_zoom.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/tunnel_run.gd", "behavior": "drift"},
+	# "the-point" scenes (camera holds, per the brief).
+	{"path": "res://src/legacy/scenes/eye.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/two_eyes.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/prism.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/prism_split.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/eye_prism.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/two_prisms.gd", "behavior": "static"},
+	{"path": "res://src/legacy/scenes/prism_swarm.gd", "behavior": "drift"},
+]
+
+## The LAYER transition phases two scenes asynchronously: the incoming fades in over the
+## outgoing, then the outgoing fades out, a slow overlap rather than a dip to black. Used only
+## when the incoming scene is one of these atmospheric field scenes (they read well washed over
+## another look). During the overlap the two are pushed to opposite regions so they compose.
+const ATMOSPHERIC := [
+	"res://src/legacy/scenes/starfield.gd", "res://src/legacy/scenes/aurora.gd",
+	"res://src/legacy/scenes/fog_bank.gd", "res://src/legacy/scenes/fog_lights.gd",
+	"res://src/legacy/scenes/fireflies.gd", "res://src/legacy/scenes/snowfall.gd",
+	"res://src/legacy/scenes/rainfall.gd", "res://src/legacy/scenes/motes.gd",
+	"res://src/legacy/scenes/bubbles.gd", "res://src/legacy/scenes/petals.gd",
+	"res://src/legacy/scenes/embers.gd", "res://src/legacy/scenes/clouds.gd",
+	"res://src/legacy/scenes/underwater.gd", "res://src/legacy/scenes/fire.gd",
+	"res://src/legacy/scenes/vapors.gd",
+	"res://src/legacy/scenes/clouds.gd", "res://src/legacy/scenes/fog_volume.gd",
+	# The soft-edged bright scenes: full-frame fields with no silhouette to collide with, so a
+	# dissolve suits them. Hard-edged scenes (a printed sheet, a flat pattern) want the clean dip.
+	"res://src/legacy/scenes/tidepool.gd", "res://src/legacy/scenes/murmuration.gd",
+]
+
+
+## The script of entry [param i], compiled the first time a scene of it is asked for.
+static func script_at(i: int) -> Script:
+	return load(String(SCENES[i]["path"])) as Script
+
+
+## The name of entry [param i]'s scene: its file's name, the pick key.
+static func name_at(i: int) -> String:
+	return String(SCENES[i]["path"]).get_file().get_basename()
+
+
+## The script of the scene named [param name] (its file's name) - the rotation's, or any scene file a
+## storyboard may name, as the Director loads it - or null.
+static func script_of(name: String) -> Script:
+	var path := "res://src/legacy/scenes/%s.gd" % name
+	return load(path) as Script if ResourceLoader.exists(path) else null
+
+
+## What the scene [param name] can be told, as rows a form builds from ([SchemaForm]): each of its
+## settings ([method GhostScene.fields_of]) a pick among its options by name, the first ("")
+## leaving it to the seed, or, for a rolled number, a number or narrower range with its own range
+## shown while unset. Shown under a storyboard entry, written into its `set`.
+static func fields_of(name: String) -> Dictionary:
+	var script := script_of(name)
+	if script == null:
+		return {}
+	var out := {}
+	var fields := GhostScene.fields_of(script)
+	for key in fields:
+		var row: Dictionary = fields[key]
+		if String(row.get("type", "")) == "num":
+			var r: Array = row.get("range", [])
+			out[key] = {"label": row["label"], "type": "num", "default": r,
+				"blurb": String(row["blurb"]) + " A number or a narrower range (lo..hi); unset, the seed draws one from %s..%s."
+					% [str(r[0]), str(r[1])]}
+			continue
+		var names := GhostScene.table_of(script, String(row.get("names", "")))
+		var shown: Array = [""]
+		for o in GhostScene.options_of(script, String(key)):
+			var said := str(names[int(o)]) if not names.is_empty() else str(o)
+			if not shown.has(said):
+				shown.append(said)
+		out[key] = {"label": row["label"], "type": "enum", "options": shown, "default": "",
+			"blurb": String(row["blurb"]) + " Unset, the seed draws one."}
+	return out
