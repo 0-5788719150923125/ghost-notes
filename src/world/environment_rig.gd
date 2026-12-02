@@ -33,6 +33,9 @@ var aspect := 16.0 / 9.0
 var around := false
 ## What varies all the air samples: the host's number and its own word, hashed.
 var air_seed := 0
+## What the host's air is laid out in beside its regions and camera ([method Effects.build]'s stage: what stands in it, the wind,
+## where what drifts may lie, the lens's sharp depths), its own where it hands one ({} none).
+var stage_more := {}
 ## The shafts' geometry: the way to their light, the boxes they land on (each one's top), how far they fall (m).
 var toward := Vector3.UP
 var onto: Array = []
@@ -56,7 +59,7 @@ var tune_own := Callable()
 ## The block as last applied, made safe, its handed-in elements with it.
 var spec := Surroundings.sanitize({})
 ## What is dressed: the shafts and beams (null for none) and the air (null for none).
-var rays: Node3D = null
+var rays: Effects.Air = null
 var air: Effects.Air = null
 
 var _given: Variant = null              # the block, the elements and the inputs as last handed to apply
@@ -112,17 +115,18 @@ func shine(lit: Dictionary, role_of := Callable()) -> void:
 
 
 ## Everything dressed as it is at show time [param t]: the air, and the shafts and beams each at its share of itself in [param
-## levels] (its place in [member spec]'s `elements` -> 0 to 1; one not there whole, [method Surroundings.tick_rays]).
+## levels] (its place in [member spec]'s `elements` -> 0 to 1; one not there whole, [method Effects.Air.tick]).
 func tick(t: float, levels := {}) -> void:
 	if air != null:
 		air.tick(t)
-	Surroundings.tick_rays(rays, t, levels)
+	if rays != null:
+		rays.tick(t, levels)
 
 
 ## Everything dressed taken down; the next [method apply] dresses it all again.
 func release() -> void:
-	if rays != null and is_instance_valid(rays):
-		rays.queue_free()
+	if rays != null:
+		rays.release()
 	rays = null
 	if air != null:
 		air.release()
@@ -188,8 +192,8 @@ static func toward_window(sun: Variant, fallback: Vector2) -> Vector3:
 # --- the parts ------------------------------------------------------------------------------------------------------------
 
 func _inputs() -> Array:
-	return [env, root, regions, near_more, camera, fov, aspect, around, air_seed, toward, onto, reach, exposure, fog_density,
-		fog_length,
+	return [env, root, regions, near_more, camera, fov, aspect, around, air_seed, stage_more, toward, onto, reach, exposure,
+		fog_density, fog_length,
 		fog_albedo, own_preset, own_key, own_fog]
 
 
@@ -207,7 +211,7 @@ func _signatures() -> Dictionary:
 		"rays": [ways, _key_color(), toward, onto, reach] if not ways.is_empty() else [],
 		"fog": [Surroundings.hazy(spec), _row("lamplight")["fog"], own() and fog_albedo is Color, fog_density, fog_length,
 			fog_albedo],
-		"air": [_effects(), regions, camera, fov, aspect, around, air_seed],
+		"air": [_effects(), regions, camera, fov, aspect, around, air_seed, stage_more],
 		"sound": [Surroundings.sound_of(spec)],
 	}
 
@@ -221,7 +225,7 @@ func _fog_color() -> Color:
 
 
 func _effects() -> Array:
-	return Surroundings.effects_of(spec, _fog_color(), near_more)
+	return Surroundings.effects_of(spec, _fog_color(), near_more, regions.keys())
 
 
 func _dress_light() -> void:
@@ -242,11 +246,11 @@ func _dress_lit() -> void:
 
 
 func _dress_rays() -> void:
-	if rays != null and is_instance_valid(rays):
-		rays.queue_free()
+	if rays != null:
+		rays.release()
 	rays = Surroundings.rays(spec, _key_color(), toward, onto, reach) if root != null else null
 	if rays != null:
-		root.add_child(rays)
+		root.add_child(rays.root)
 
 
 func _dress_fog() -> void:
@@ -266,5 +270,7 @@ func _dress_air() -> void:
 	var fx := _effects()
 	if fx.is_empty() or root == null:
 		return
-	air = Effects.build(fx, {"regions": regions, "camera": camera, "fov": fov, "aspect": aspect, "around": around}, air_seed)
+	var stage := {"regions": regions, "camera": camera, "fov": fov, "aspect": aspect, "around": around}
+	stage.merge(stage_more, true)
+	air = Effects.build(fx, stage, air_seed)
 	root.add_child(air.root)

@@ -4,6 +4,7 @@ class_name SynthVoices
 ## SynthVoices - the voices a synthesized sound is rung with (the one synthesizer's, made sample by sample; Farnell, "Designing
 ## Sound", 2010): sines dying away, each gliding in pitch if asked, and bursts of noise through a resonance (a state variable
 ## filter's band), each to the two ears at its own gains, and the noise they and their renderer draw from one seeded generator.
+## A place's voices, made a block at a time, are [BlockVoices]'.
 ##
 ## A renderer makes one with its caps, its seed and its pan law, begins sounds with [method sine] and [method burst] (past
 ## a cap one is not begun), and each sample calls [method mix] - every voice sounding, moved on a sample, the dead let go -

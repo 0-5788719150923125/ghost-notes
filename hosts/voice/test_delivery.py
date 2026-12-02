@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests for a script's delivery in the voice host's pipeline (next/delivery.md): what each word's `x` and acts do to the
 take once the model has made it - its volume and tremor (`_emphasize`), its effort (`_effort`), its whisper (`_whisper`), a
-word cut off (`_cut_off`), the rest after it (`_pauses_of`), and the curve each is laid on (`_word_curve`).
+word cut off (`_cut_off`), the rest after it (`_pauses_of`), the curve each is laid on (`_word_curve`), and the one file of
+acts the app and the host both read (data/delivery/acts.json, `bank_contours`).
 
 Run it directly with the voice venv's python (no pytest):
 
@@ -168,7 +169,7 @@ def contours() -> None:
 
     q = inflection.RULES["question"]["fields"]
     marks, _ = inflection.delivered([{"text": "so", "acts": [["rise-fall", 1.0]]}], q)
-    check(marks[0].shapes() == [inflection._contour("rise-fall", 1.0, q).pitch],
+    check(marks[0].shapes() == [inflection.act_mark("rise-fall", 1.0, q).pitch],
         "an act with no contour of its own draws its own row's (control)")
     own = [["stress<", 0.0], [1.0, 5.0]]
     marks, _ = inflection.delivered([{"text": "so", "acts": [["rise-fall", 2.0, own]]}], q)
@@ -180,29 +181,37 @@ def contours() -> None:
 
 
 def bank_contours() -> None:
-    """The contours delivery_bank.gd shows in a Lab are the ones the host draws."""
+    """The app and the host read the one file of acts (data/delivery/acts.json): delivery_bank.gd reads it and holds no
+    rows of its own, the host's ACTS are its rows, and each contour a Lab shows is the one the host draws at degree 1 (the
+    rise's by the question rule's defaults)."""
     import json
     import re
     import inflection
 
+    path = HERE.parent.parent / "data" / "delivery" / "acts.json"
+    rows = json.loads(path.read_text())["acts"]
     src = (HERE.parent.parent / "src" / "voice" / "delivery_bank.gd").read_text()
+    check("res://data/delivery/acts.json" in src and not re.search(r"^const ACTS\b", src, re.M),
+          "delivery_bank.gd reads its acts from data/delivery/acts.json and holds none of its own")
+    check(inflection.ACTS == rows and inflection._acts_file() == path.resolve(), "the host's acts are the file's rows")
     q = inflection.RULES["question"]["fields"]
     found = 0
-    for m in re.finditer(r'^\t"([a-z -]+)": \{"label".*"contour": (\[.*?\]\])\}', src, re.M):
-        name, shown = m.group(1), [tuple(p) for p in json.loads(m.group(2))]
+    for name, row in rows.items():
+        check(isinstance(row.get("label"), str) and isinstance(row.get("blurb"), str) and row.get("kind") in
+              ("contour", "timing", "emph"), "%s is a row: a label, a blurb and a kind" % name)
+        if "contour" not in row:
+            continue
         found += 1
-        if name == "drawn":
-            h = inflection.DRAWN_HILL
-            drawn = [("stress<", 0.0), (inflection.DRAWN_PEAK, h), (1.0, -h)]
-            check(shown == drawn, "drawn's hill as the Lab shows it is the host's (%s, %s)" % (shown, drawn))
-            continue
-        if name == "spaced":
-            check(shown == [("stress<", 0.0), ("stress", 2.0), (1.0, -1.0)], "spaced's contour as the Lab shows it is the host's")
-            continue
-        c = inflection._contour(name, 1.0, q)
+        shown = [tuple(p) for p in row["contour"]]
+        c = inflection.act_mark(name, 1.0, q)
         check(c is not None and [tuple(p) for p in c.pitch] == shown, "%s's contour as the Lab shows it is the host's (%s, %s)"
               % (name, shown, c.pitch if c else None))
-    check(found >= 12, "every act's contour is read from the bank (%d)" % found)
+    check(found >= 12, "every act's contour is read from the file (%d)" % found)
+    off = {**q, "rise": 4.0}
+    check([tuple(p) for p in inflection.act_mark("rise", 1.0, off).pitch] != [tuple(p) for p in rows["rise"]["contour"]],
+          "a rise drawn by other question fields is not the Lab's (control)")
+    marks, replaced = inflection.delivered([{"text": "so", "acts": [["none", 1.0]]}, {"text": "it", "acts": [["hit", 1.0]]}], q)
+    check(marks == {} and replaced == {0}, "an act that asks nothing of the host makes no Mark, and `none` still replaces")
 
 
 def measured() -> None:

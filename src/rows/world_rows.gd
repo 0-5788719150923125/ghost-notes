@@ -508,7 +508,7 @@ func chat_for(i: int) -> WriterChat:
 		set_words(own, was.substr(0, at) + put + was.substr(at + gone))
 	chat.about = func() -> Dictionary:
 		return {"what": "the sound of act %d (%s)" % [i + 1, verb], "title": "", "act": true, "verb": verb,
-			"vocabulary": HandActs.vocabulary(HandsPart.of(_key)), "parts": [], "marks": [], "has_parts": false,
+			"vocabulary": VerbLaws.vocabulary(HandsPart.of(_key)), "parts": [], "marks": [], "has_parts": false,
 				"has_marks": false}
 	return chat
 

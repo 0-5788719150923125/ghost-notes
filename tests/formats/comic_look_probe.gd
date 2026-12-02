@@ -28,7 +28,7 @@ var _cropped := 0                 # shots where a FILM panel was cropped by the 
 ## what the camera does after its move has run out (see _static).
 var _settle := 90
 ## Spread-coordinate units per second of aim travel under which the camera counts as stopped (one unit is a page
-## width). The aim is measured, not the eye: the sheet's attitude drifts forever (ComicCamera.DRIFT), so the eye
+## width). The aim is measured, not the eye: the sheet's attitude drifts forever (PanelCameraPart.DRIFT), so the eye
 ## keeps moving even when the framing is locked.
 const STILL := 0.010
 var _format: Format = null
@@ -109,21 +109,21 @@ func _shoot() -> void:
 	var t := 0.0
 	for cut in _cuts:
 		var comic := format.part(ComicPart) != null
-		var was_spread: int = format.part(ComicPart)._spread_i if comic else 0
+		var was_spread: int = _pages(format).spread_i if comic else 0
 		# Stand in for main._process, which a probe scene replaces: it promotes a finished window cut, else the probe
 		# waits forever on `.part` files.
 		Films.pump()
 		_cut(format)
 		if comic:
-			var turned: bool = format.part(ComicPart)._spread_i != was_spread
+			var turned: bool = _pages(format).spread_i != was_spread
 			# Which panel holds footage, on every line.
 			var film := ""
-			if format.part(ComicPart)._film_at >= 0:
-				film = "[film p%d] " % (format.part(ComicPart)._film_at + 1)
+			if _pages(format).film_at >= 0:
+				film = "[film p%d] " % (_pages(format).film_at + 1)
 			print("    cut %d -> spread %d, reading panel %d of %d, plan %s, live %s %s%s" % [
-				cut, format.part(ComicPart)._spread_i, format.part(ComicPart)._read + 1,
-					format.part(ComicPart)._spread.panels.size(),
-				format.part(ComicPart)._plan, format.part(ComicPart)._live, film,
+				cut, _pages(format).spread_i, _pages(format).read + 1,
+					_pages(format).spread.panels.size(),
+				_pages(format).plan, format.part(ComicPart)._live, film,
 				("(leaf turned) " + _page_line(format)) if turned else ""])
 
 		else:
@@ -144,7 +144,7 @@ func _shoot() -> void:
 				_live.view.commit(DT)
 			format.advance(Spectrum.current, DT, 1.0)
 			if comic:
-				var aim: Vector2 = format.part(ComicPart)._camera._cam["aim"]
+				var aim: Vector2 = (format.answerer("the_framing") as PanelCameraPart)._cam["aim"]
 				if i >= _settle - 30:
 					if i > _settle - 30:
 						travel += was_aim.distance_to(aim)
@@ -201,7 +201,7 @@ func _capture(stage: SubViewport, cut: int, travel := -1.0) -> void:
 	var fit := -1.0
 	var mag := -1.0
 	if _format_key == "comic":
-		cov = float(_format.page_coverage())
+		cov = float((_format.answerer("the_framing") as PanelCameraPart).page_coverage())
 		# A hair under 1 is a pixel of rounding at the frame edge, not desk in shot.
 		if cov < 0.995:
 			_thin += 1
@@ -210,15 +210,15 @@ func _capture(stage: SubViewport, cut: int, travel := -1.0) -> void:
 			_static += 1
 		# The read panel's share of the frame, on its worst axis. Over 1 the panel overflows the picture, which is
 		# wanted for an abstract field and wrong for footage: a film panel being read must come out at or under 1.
-		fit = float(_format.read_panel_fit())
+		fit = float((_format.answerer("the_framing") as PanelCameraPart).read_panel_fit())
 		# How hard the panel's render target is magnified: a panel is rasterized into a SubViewport at a fixed size and
 		# drawn as a texture, so over 1 the shot puts it across more screen pixels than it has texels (1 is 1:1).
-		mag = _format.read_panel_magnification()
-		if _format.part(ComicPart)._read == _format.part(ComicPart)._film_at and fit > 1.02:
+		mag = _format.part(ComicPart).read_panel_magnification()
+		if _pages(_format).read == _pages(_format).film_at and fit > 1.02:
 			_cropped += 1
 	if _format_key == "comic":
 		print("      panels: %s" % _panel_line(_format))
-		print("      shot:   %s" % _format.shot_debug())
+		print("      shot:   %s" % (_format.answerer("the_framing") as PanelCameraPart).shot_debug())
 	print("    %s  (luma %.3f, spread %.3f, page covers %.2f, aim moved %.4f/s, read panel %.2f of frame, texture x%.2f)%s%s%s"
 		% [
 		path, _luma(img), spread, cov, maxf(travel, 0.0), maxf(fit, 0.0), maxf(mag, 0.0),
@@ -230,7 +230,7 @@ func _capture(stage: SubViewport, cut: int, travel := -1.0) -> void:
 func _page_line(format: Format) -> String:
 	if format.part(ComicPart) == null:
 		return "(no spread - %s draws the scene straight onto the stage)" % format.key
-	var sp: ComicSpread = format.part(ComicPart)._spread
+	var sp: ComicSpread = _pages(format).spread
 	if sp == null:
 		return "(no spread yet)"
 	var aspects := ""
@@ -247,16 +247,22 @@ func _page_line(format: Format) -> String:
 ## regrown; black with a `c` at full size is a scene drawing black.
 func _panel_line(format: Object) -> String:
 	var out := ""
-	for i in format.part(ComicPart)._spread.panels.size():
+	for i in _pages(format).spread.panels.size():
 		var vp: SubViewport = format.part(ComicPart)._slots[format.part(ComicPart)._pool * ComicPart.POOL + i]
-		var cast_ok: bool = i < format._cast.size() and format._cast[i] != null \
-			and is_instance_valid(format._cast[i])
-		var warm: int = int(format._warm[i]) if i < format._warm.size() else 0
+		var comic: ComicPart = format.part(ComicPart)
+		var cast_ok: bool = i < comic._cast.size() and comic._cast[i] != null \
+			and is_instance_valid(comic._cast[i])
+		var warm: int = int(comic._warm[i]) if i < comic._warm.size() else 0
 		# `w` = the panel has rendered enough frames to have a picture worth freezing.
 		out += "%d[%s%s%s %d] " % [i + 1, "c" if cast_ok else "-",
 			"L" if format.part(ComicPart)._live.has(i) else " ",
 			"w" if warm >= ComicPart.WARM_FRAMES else "-", warm]
 	return out
+
+
+## The comic's pages: the spread, its plan and the panel read.
+func _pages(format: Object) -> PanelLayout:
+	return format.answerer("the_pages").panels
 
 
 func _luma(img: Image) -> float:

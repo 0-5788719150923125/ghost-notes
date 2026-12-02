@@ -110,15 +110,15 @@ const TAP_HOLD := 1.0
 ## sentence is said, the voice resting through it ([LetterPart]: the pen on what it points at, the camera there).
 const POINT_LINGER := 3.0
 ## A page turned between two lines: the pen goes off the pad, the sheet goes over, the pen comes back
-## ([DeskPart]'s turn, [constant DeskKit.PARK_CLEAR] and the turn itself).
-const TURN_REST := DeskScript.TURN + 1.3
+## ([DeskPart]'s turn, [constant PenPlan.PARK_CLEAR] and the turn itself).
+const TURN_REST := PenPlan.TURN + 1.3
 ## The pen ahead of the voice: each word written while the voice says the one this many words before it - and where the
 ## voice must wait for the pen (a new paragraph, a turn, a dense sentence) until a sentence's first that many words are on
 ## the page, its last said no more than OVERTAKE before it is written.
 const AHEAD_WORDS := 2
 const OVERTAKE := 0.6
 ## A drawing dashed off: a sketch with more ink than its words leave time for at the desk's quickest ([constant
-## DeskScript.MAX_PACE]) is drawn quicker, up to DRAW_QUICKEST the hand's pace, to be done DRAW_TAIL (seconds) after them
+## PenPlan.MAX_PACE]) is drawn quicker, up to DRAW_QUICKEST the hand's pace, to be done DRAW_TAIL (seconds) after them
 ## ([method draw_pace]).
 const DRAW_QUICKEST := 7.0
 const DRAW_TAIL := 1.5
@@ -820,7 +820,7 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 					var line: Dictionary = actions[int(l)]
 					var words_end := t_word + float(int(line["span"])) * READ_WORD
 					var begin := maxf(tp + RETURN, t_word - 0.2)
-					tp = maxf(begin + float(line["write"]) / DeskScript.MAX_PACE, words_end)
+					tp = maxf(begin + float(line["write"]) / PenPlan.MAX_PACE, words_end)
 					t_word = words_end
 				tv = t_word
 			else:
@@ -868,7 +868,7 @@ static func _ahead(tv: float, head: float, last: float, words: int) -> float:
 ## drawing with room is drawn at, nor quicker than [constant DRAW_QUICKEST] ([LetterPart] draws one as slowly as the
 ## next line leaves it time for).
 static func draw_pace(work: float, said: float) -> float:
-	return clampf(work / maxf(said + DRAW_TAIL, 0.1), DeskScript.MAX_PACE, DRAW_QUICKEST)
+	return clampf(work / maxf(said + DRAW_TAIL, 0.1), PenPlan.MAX_PACE, DRAW_QUICKEST)
 
 
 ## How long a sketch drawn alone takes, the voice waiting it out: its [param work] seconds of ink at the hand's own pace
@@ -1294,11 +1294,11 @@ static func speakable(body: String, seed := 1, svgs: Dictionary = {}, lengths: D
 
 
 ## How long [param body] runs when it is read (seconds, the bookends aside): every spoken word at
-## [constant DeskScript.SAID_WORD] and every rest the letter asks the voice for.
+## [constant PenPlan.SAID_WORD] and every rest the letter asks the voice for.
 static func runtime(body: String, seed := 1, svgs: Dictionary = {}, lengths: Dictionary = {},
 		sizes: Dictionary = {}, hand := Handwriting.DEFAULT) -> float:
 	var parsed := parse(body, seed, svgs, lengths, sizes, hand)
-	var t := float((parsed["spoken"] as PackedStringArray).size()) * DeskScript.SAID_WORD
+	var t := float((parsed["spoken"] as PackedStringArray).size()) * PenPlan.SAID_WORD
 	for m in _rx("<!--\\s*action-hold\\s*:\\s*([0-9.]+)\\s*-->").search_all(String(parsed["speakable"])):
 		t += float(m.get_string(1))
 	return t

@@ -9,7 +9,8 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
   desk pen's plan as a placing part; Studio's verbs as Work laws; Table's parts off TableWork; the reading formats as parts; then
   the rules in docs.py, and everything else as data.
 - **The docs** (docs.md) - the remaining pages as data, the line width check and formatter, guides, every header to its full shape.
-- **The framework** (framework.md) - a GPU test over a whole Studio episode, Studio's sound bodies, a tool-and-card parity check.
+- **The framework** (framework.md) - a GPU test over a whole Studio episode, Studio's sound bodies, a tool-and-card parity check;
+  data checked as code (an unanswered question an error, every question a row, order written, the hot path typed).
 - **Table** (cards.md, table_work.md, table_physics.md) - verbs that find their own geometry; one model of where a thing is; card
   state over show time; a portrait episode judged on a phone.
 - **What is built** (assembly.md) - the first real model judged.

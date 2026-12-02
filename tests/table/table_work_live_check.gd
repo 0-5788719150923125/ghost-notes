@@ -169,7 +169,8 @@ func _build(acts: Variant) -> void:
 	format._follow.extend(subs.words)
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	format._work.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, 0.0)
+	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
+		format._follow.said1, format._est, 0.0)
 
 
 func _posed(t: float) -> void:
@@ -365,7 +366,8 @@ func _seek() -> void:
 	format._follow.extend(subs.words)
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	format._work.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, at)
+	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
+		format._follow.said1, format._est, at)
 	var after: Variant = ph.pose_of(pestle, at)
 	_ok(is_same(format._work, w), "the seek: the table is %s"
 		% ("the one standing" if is_same(format._work, w) else "BUILT AGAIN"))
@@ -386,13 +388,14 @@ func _skip() -> void:
 	# ...the reading from its top, its first words heard
 	format._follow.reset(spoken, -1, format._est)
 	format._follow.extend(words.slice(0, 5))
-	w._begun = {}
-	w._last_now = -INF
+	w.begun = {}
+	w.last_now = -INF
 	w._plan_key = ""
 	var heard_to := float((words[4] as Dictionary)["t1"])
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	w.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, heard_to)
+	format.format.part_by("beats").place(w, format._sched, format._plan.parse, format._follow.said0, format._follow.said1,
+		format._est, heard_to)
 	_ok(_run_of("grind").is_empty(), "the skip: before it, the grind's word not heard, the grind is not placed")
 	# ...and started again a few words past the grind's
 	var fi := 0
@@ -426,7 +429,8 @@ func _skip() -> void:
 	format._follow.extend(subs.words)
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	w.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, at)
+	format.format.part_by("beats").place(w, format._sched, format._plan.parse, format._follow.said0, format._follow.said1,
+		format._est, at)
 	for act in [["fetch-jar", 3.0], ["pour-ink", 4.0]]:
 		var r := _run_of(String(act[0]))
 		_ok(not r.is_empty() and float(r["t1"]) - float(r["t0"]) >= float(act[1]) * 0.9,
@@ -459,8 +463,12 @@ func _live_air() -> void:
 	aired["effects"] = [{"kind": "motes", "look": Effects.MOTES.keys()[0], "count": 12, "where": "over the cloth"}]
 	_rewritten(aired)
 	var still: Array = format._things_part.on_table.map(func(th: Dictionary) -> Variant: return th.get("node"))
-	_ok(not format._rebuild_wanted and format._air != null and still == stood and not stood.is_empty(),
-		"its air changed live is drawn at once, the things standing as they stood, nothing built again")
+	# (its motes the Environment's: handed among the table's own elements, [method TablePart.environment_inputs])
+	var mote_kinds: Array = TableSurroundings.MOTE_KINDS.values()
+	var handed: Array = format.environment_inputs().get("elements", [])
+	_ok(not format._rebuild_wanted and handed.any(func(e: Dictionary) -> bool: return String(e["kind"]) in mote_kinds)
+		and still == stood and not stood.is_empty(),
+		"its air changed live is handed to the Environment at once, the things standing as they stood, nothing built again")
 	# told at once by the card that changed it, in the same second as the last change: its air drawn with the new count all the
 	# same
 	var thicker := aired.duplicate(true)
@@ -516,7 +524,8 @@ func _restarted() -> void:
 	format._follow.extend(subs.words)
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	w.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, 0.0)
+	format.format.part_by("beats").place(w, format._sched, format._plan.parse, format._follow.said0, format._follow.said1,
+		format._est, 0.0)
 	var grind_now := float(_run_of("grind").get("t0", -1.0))
 	_ok(grind_was >= 0.0 and absf(grind_now - grind_was - 3.0) < 0.5,
 		"the restart: the grind begins %.2f s later with its words, not 3 (%.2f s, then %.2f s)" % [

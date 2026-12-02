@@ -722,13 +722,13 @@ static func has_shafts(spec: Dictionary) -> bool:
 	return in_use(spec, "light").any(func(el: Dictionary) -> bool: return String(el["kind"]) == "shafts")
 
 
-## Every shafts and beams element in use in [param spec], built under one node ([method LightShafts.build], [method
-## StageBeams.build]): falling [param reach] (m) from [param toward] (the way to their light) onto [param over] (boxes in the
-## host's space, each's top where they land), a shaft [param color] where its own is unset. Its meta `levels`: each element's
-## place in the spec's `elements` -> its materials and strength, which [method tick_rays] scales. Null where there are none.
-static func rays(spec: Dictionary, color: Color, toward: Vector3, over: Array, reach: float) -> Node3D:
-	var shafts: Array = []
-	var beams: Array = []
+## Every shafts and beams element in use in [param spec], the light in its air ([method Effects.build]: [LightShafts],
+## [StageBeams]): falling [param reach] (m) from [param toward] (the way to their light) onto [param over] (boxes in the host's
+## space, each's top where they land), a shaft [param color] where its own is unset. Its root's meta `levels`: each element's
+## place in the spec's `elements` -> its materials and strength, which [method Effects.Air.tick] scales. Null where there are
+## none.
+static func rays(spec: Dictionary, color: Color, toward: Vector3, over: Array, reach: float) -> Effects.Air:
+	var items: Array = []
 	var all: Array = spec.get("elements", [])
 	for el in in_use(spec, "light"):
 		var kind := String((el as Dictionary)["kind"])
@@ -737,33 +737,13 @@ static func rays(spec: Dictionary, color: Color, toward: Vector3, over: Array, r
 		var v := values_of(el)
 		v["seed"] = int((el as Dictionary)["seed"])
 		v["key"] = all.find(el)
-		(shafts if kind == "shafts" else beams).append(v)
-	if shafts.is_empty() and beams.is_empty():
+		v["kind"] = kind
+		items.append(v)
+	if items.is_empty():
 		return null
-	var root := LightShafts.build(shafts, color, toward, over, reach)
-	if not beams.is_empty():
-		StageBeams.build(beams, toward, over, reach, root)
-	return root
-
-
-## The shafts and beams [param rays_root] ([method rays]) as they are at show time [param t]: each element at its share of itself
-## in [param levels] (its place in the spec's `elements` -> 0 to 1; one not there is whole), and hidden at none.
-static func tick_rays(rays_root: Node3D, t: float, levels := {}) -> void:
-	if rays_root == null:
-		return
-	LightShafts.tick(rays_root, t)
-	StageBeams.tick(rays_root, t)
-	var by: Dictionary = rays_root.get_meta("levels", {})
-	for key in by:
-		var lv := clampf(float(levels.get(key, 1.0)), 0.0, 1.0)
-		var row: Dictionary = by[key]
-		for m in (row["mats"] as Array):
-			(m as ShaderMaterial).set_shader_parameter("strength", float(row["strength"]) * lv)
-	if not by.is_empty():
-		for n in rays_root.get_children():
-			var mi := n as MeshInstance3D
-			if mi != null and mi.material_override != null:
-				mi.visible = float((mi.material_override as ShaderMaterial).get_shader_parameter("strength")) > 1e-5
+	var air := Effects.build(items, {"toward": toward, "over": over, "reach": reach, "ray_color": color}, 0)
+	air.root.name = "Rays"
+	return air
 
 
 ## The elements of [param spec] that [param name] names: those of that kind, or kept under that name (either in any case); for
@@ -779,14 +759,15 @@ static func named(spec: Dictionary, name: String) -> PackedInt32Array:
 	return out
 
 
-## What drifts in the air ([param spec]'s air elements) as [Effects] effects over a host's regions `far`, `near` and `room`, each
-## as many as its Amount says (those round the work [param near] times as many, for a host whose region round it is larger), its
-## fog the color of [param fog] (a fog's own Color where it has one): made safe by [method Effects.sanitize]. A mote never goes
-## away on a visit: its exit is out of the picture the air was built for, and a host's camera moves on to another, where the motes
-## leaving and waiting there would stand in a line. Each element's number places its own motes and its own fog's gusts. A fog lies
-## on the floor of the room round the scene, as thick as its Density says looked down through it (`sight`: its height and a half
-## again, a line of sight's slant), pale where its Color is unset ([method fog_albedo]).
-static func effects_of(spec: Dictionary, fog: Color, near := 1.0) -> Array:
+## What drifts in the air ([param spec]'s air elements) as [Effects] effects over a host's regions `far`, `near` and `room` (or
+## the one an element's own words name where it is among [param places], the host's: a table's), each as many as its Amount says
+## (those round the work [param near] times as many, for a host whose region round it is larger), its fog the color of [param fog]
+## (a fog's own Color where it has one): made safe by [method Effects.sanitize]. A mote never goes away on a visit: its exit is
+## out of the picture the air was built for, and a host's camera moves on to another, where the motes leaving and waiting there
+## would stand in a line. Each element's number places its own motes and its own fog's gusts. A fog lies on the floor of the room
+## round the scene, as thick as its Density says looked down through it (`sight`: its height and a half again, a line of sight's
+## slant), pale where its Color is unset ([method fog_albedo]).
+static func effects_of(spec: Dictionary, fog: Color, near := 1.0, places: Array = []) -> Array:
 	var raw: Array = []
 	for e in in_use(spec, "air"):
 		var el: Dictionary = e
@@ -797,7 +778,7 @@ static func effects_of(spec: Dictionary, fog: Color, near := 1.0) -> Array:
 		for k in own:
 			if k != "where" and k != "name":
 				fx[k] = own[k]
-		if String(own.get("where", "")) in ["far", "near", "room"]:
+		if String(own.get("where", "")) in ["far", "near", "room"] or String(own.get("where", "")) in places:
 			fx["where"] = String(own["where"])
 		fx["name"] = "%s %d" % [String(el["kind"]), int(el["seed"])]
 		if String(fx["kind"]) == "motes":
@@ -822,7 +803,7 @@ static func effects_of(spec: Dictionary, fog: Color, near := 1.0) -> Array:
 			if not Color.html_is_valid(String(own.get("color", ""))):
 				fx["color"] = "#" + fog.to_html(false)
 		raw.append(fx)
-	return Effects.sanitize(raw, ["#" + fog.to_html(false)], ["far", "near", "room"], [])
+	return Effects.sanitize(raw, ["#" + fog.to_html(false)], ["far", "near", "room"] + places, [])
 
 
 ## The colors motes of color [param color] take, given their host's own words [param own]: its own list where it led with that

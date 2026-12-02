@@ -9,7 +9,8 @@ class_name TabletReadingPart
 ## -->`, sized by the same [method TabletScript.phases] this format schedules from).
 ##
 ## Everything on the screen is a function of show time: actions are placed in the gaps between the
-## spoken words that bracket them ([method _build_schedule]) and the screen is replayed from them every
+## spoken words that bracket them (the words followed by the definition's spine, the acts placed by its gaps part: a format's
+## `spine` and `gaps`, reached by key) and the screen is replayed from them every
 ## frame ([method _state_at]), scroll included ([method _build_flings]), so an export draws what the live
 ## reading drew and a reading that restarts lands on the right page.
 ##
@@ -87,13 +88,6 @@ const STATUS := TabletChrome.STATUS
 const TABS := TabletChrome.TABS
 const BAR := TabletChrome.BAR
 const TOP := TabletChrome.TOP
-## How a group of actions sits in the gap the voice left for it: a beat after the last word and a beat
-## before the next.
-const LEAD := 0.35
-const TAIL := 0.3
-## The earliest the tablet starts to wake, in show seconds. The intro is a wait: the tablet lies dark
-## through it and the hand's opening run starts when it ends.
-const WAKE_AT := 0.4
 ## A tap: the finger coming down, then the press and its ripple; and how long a pressed link stays shaded.
 const TOUCH_IN := 0.22
 const TOUCH_OUT := 0.6
@@ -153,14 +147,16 @@ var _rev := -1
 var _lays := {}                  # "page|orient" -> TabletPage
 var _textures := {}
 
-var _map: Array = []             # subtitle word -> spoken index (or -1)
-var _match := WordMatch.new()         # where the voice's words are matched to (its cursor, a split word's rest)
-var _norms := PackedStringArray()     # the chapter's spoken words, normalized, for the document [member _norms_of]
-var _norms_of: Variant = null
-var _st0 := PackedFloat32Array() # spoken index -> when it began (-1 unknown)
-var _st1 := PackedFloat32Array()
-var _built_n := -1               # map size the schedule was built at
-var _sched: Array = []           # [{a, t0, s}] by start time
+## The words heard as the spine follows them ([member SpinePart.follower]: subtitle word -> spoken index, -1 for none; when each
+## spoken word began and ended, -1 unknown), and the acts as its gaps part placed them (`[{a, t0, s}]` by start time).
+var _map: Array:
+	get: return _follower().map
+var _st0: PackedFloat32Array:
+	get: return _follower().st0
+var _st1: PackedFloat32Array:
+	get: return _follower().st1
+var _sched: Array:
+	get: return format.part_by("gaps").call("schedule")
 var _flings := {}                # page -> [{t, from, to, dur}]
 
 var _vp: SubViewport
@@ -203,9 +199,6 @@ var _est_t := PackedFloat32Array()
 const EST_WORD := 0.4
 ## The battery runs down a percent every this many seconds of chapter: 10% an hour.
 const BATTERY_PCT_S := 360.0
-## Where the words before a mid-way start are placed in time: long past, so all of it has happened
-## before the first frame.
-const START_PAST := -100000.0
 ## A spoken word whose time is not known yet (not "any negative time": words before a mid-way start are
 ## known, and long past).
 const NO_TIME := -1.0
@@ -350,15 +343,7 @@ func release() -> void:
 func _reset_reading() -> void:
 	# the intro this reading was started with: the voice's lead-in is fixed at Play
 	_intro = maxf(0.0, feed.intro_hold)
-	_map = []
-	_match.reset(0)
 	var n := (_doc.get("spoken", PackedInt32Array()) as PackedInt32Array).size()
-	_st0 = PackedFloat32Array()
-	_st0.resize(n)
-	_st0.fill(NO_TIME)
-	_st1 = _st0.duplicate()
-	_built_n = -1
-	_sched = []
 	_flings = {}
 	# A reading started mid-way (a scrub): everything before its first word was read long ago, so every
 	# tap, page, scroll and turn up to there has happened before the first frame. The past is spaced as a
@@ -370,16 +355,22 @@ func _reset_reading() -> void:
 	_est_t = PackedFloat32Array()
 	_est_t.resize(n)
 	var tp := _intro
+	# (each run of actions given the gap the gaps part leaves round it: its lead after the word before, its tail before the next)
+	var gp := format.part_by("gaps")
+	var gap := float(gp.setting("lead")) + float(gp.setting("tail"))
 	for j in n:
 		if rests.has(j):
-			tp += float(rests[j]) + LEAD + TAIL
+			tp += float(rests[j]) + gap
 		_est_t[j] = tp
 		tp += EST_WORD
-	if _start_si > 0:
-		_match.reset(_start_si)
-		for j in mini(_start_si, n):
-			_st0[j] = START_PAST + _est_t[j]
-			_st1[j] = _st0[j] + 0.3
+	# the words followed by the spine from the top, or from a mid-way start with its past spaced by that estimate; the acts handed
+	# to the gaps part, none placed
+	var norms := PackedStringArray()
+	if not _doc.is_empty():
+		for k in (_doc["spoken"] as PackedInt32Array):
+			norms.append(String((_doc["words"][k] as Dictionary)["norm"]))
+	format.part_by("spine").call("follow_words", norms, PackedByteArray(), _start_si, _est_t)
+	format.part_by("gaps").call("take_acts", _doc.get("actions", []))
 
 
 
@@ -414,12 +405,9 @@ func advance(_features, delta: float, bookend: float) -> void:
 	if absf(_now - _last_now) > 1.0:
 		_snap = true
 	_last_now = _now
-	if not _doc.is_empty():
-		_extend_map()
-		if _map.size() != _built_n:
-			_built_n = _map.size()
-			_build_schedule()
-			_build_flings()
+	if not _doc.is_empty() and _subs != null and is_instance_valid(_subs):
+		# the words heard handed to the spine, which has the gaps part place the acts where more came ([method planned_first])
+		format.part_by("spine").call("take_words", _subs.words, false)
 	_st = _state_at(_now)
 	_glow.light_energy = 0.22 * float(_st.get("on", 0.0))
 	_tick_camera(delta)
@@ -517,26 +505,16 @@ func _texture_for(key: String) -> Texture2D:
 
 ## Map the spoken words onto the chapter's, as far as they have arrived: the book's sequential match with
 ## a resync window, against spoken words only.
-func _extend_map() -> void:
-	if _subs == null or not is_instance_valid(_subs):
-		return
-	var words: Array = _subs.words
-	if words.size() < _map.size():
-		_reset_reading()
-	if not is_same(_norms_of, _doc):
-		_norms_of = _doc
-		_norms = PackedStringArray()
-		var dw: Array = _doc["words"]
-		for k in (_doc["spoken"] as PackedInt32Array):
-			_norms.append(String((dw[k] as Dictionary)["norm"]))
-	for i in range(_map.size(), words.size()):
-		var w: Dictionary = words[i]
-		var got := _match.step(TabletScript.norm(String(w.get("text", ""))), _norms)
-		_map.append(got)
-		if got >= 0:
-			_st1[got] = float(w.get("t1", 0.0))
-			if _st0[got] == NO_TIME:
-				_st0[got] = float(w.get("t0", 0.0))
+## The words as the spine follows them ([member SpinePart.follower]).
+func _follower() -> ReadingFollower:
+	return format.part_by("spine").get("follower")
+
+
+## Where the acts fell, as the gaps part placed them: the page's scrolls worked out again from them ([method _build_flings]).
+## Asked by the spine each time it plans.
+func planned_first() -> void:
+	if not _doc.is_empty():
+		_build_flings()
 
 
 ## The spoken index being read now and how far through it: `{si, wi, frac}`, or empty.
@@ -556,55 +534,6 @@ func _reading() -> Dictionary:
 
 
 # --- the schedule ----------------------------------------------------------------------
-
-## Place every action group in the gap the voice left for it. A group runs at its own pace and finishes
-## a beat before the next words, so slack in the gap is spent before it starts. A gap shorter than the
-## group squeezes it to fit. A group whose words have not arrived is left for later.
-func _build_schedule() -> void:
-	_sched = []
-	var actions: Array = _doc["actions"]
-	var nS := _st0.size()
-	var known := -1
-	for i in nS:
-		if _st1[i] != NO_TIME:
-			known = i
-	var i := 0
-	while i < actions.size():
-		var n := int((actions[i] as Dictionary)["after"])
-		var group: Array = []
-		while i < actions.size() and int((actions[i] as Dictionary)["after"]) == n:
-			group.append(actions[i])
-			i += 1
-		if n > 0 and known < 0 or n - 1 > known:
-			break
-		# before the first word: the end of the intro, or for a mid-way start the long past the opening
-		# run happened in too
-		var prev := START_PAST if _start_si > 0 else maxf(_intro, WAKE_AT) - LEAD
-		for k in range(mini(n - 1, nS - 1), -1, -1):
-			if _st1[k] != NO_TIME:
-				prev = _st1[k]
-				break
-		var next := INF
-		for k in range(n, nS):
-			if _st0[k] != NO_TIME:
-				next = _st0[k]
-				break
-		var total := 0.0
-		for a in group:
-			total += float((a as Dictionary)["dur"])
-		var start := prev + LEAD
-		var s := 1.0
-		if next < INF:
-			var room := next - TAIL - start
-			if room >= total:
-				start = next - TAIL - total
-			else:
-				s = maxf(room, total * 0.25) / total
-		var t := start
-		for a in group:
-			_sched.append({"a": a, "t0": t, "s": s})
-			t += float((a as Dictionary)["dur"]) * s
-
 
 ## Every quarter turn begun by [param t]: `[{from, to, u, ph}]`, `u` in the action's own
 ## nominal seconds.

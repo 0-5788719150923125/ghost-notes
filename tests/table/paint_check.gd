@@ -2002,7 +2002,7 @@ func _paced_ways_once(paced: bool) -> float:
 		"tracks": [{"thing": "brush jar", "part": "liner", "law": "paint",
 		"on": "mask", "paint": ["brow", "chin"], "from": "black pot", "rinse": "water cup", "dry": "towel"}]}]}, 1)
 	var action := {"kind": "work", "card": 1, "after": 0, "dur": 0.0}
-	m._work.schedule([{"a": action, "t0": 2.0, "s": 1.0}],
+	m.format.part_by("beats").place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
 		{"actions": [action], "spoken": PackedStringArray(["one", "two"]), "cues": [{"name": "both", "si": 0}]},
 		PackedFloat32Array([2.0, 60.0]), PackedFloat32Array([2.5, 60.5]), PackedFloat32Array(), 0.0)
 	var node: Node3D = null
@@ -2080,7 +2080,7 @@ func _paced_keys_once(paced: bool) -> float:
 		if String((a as Dictionary)["name"]) == "both":
 			nat = float((a as Dictionary).get("_natural", 0.0))
 	var action := {"kind": "work", "card": 1, "after": 0, "dur": 0.0}
-	m._work.schedule([{"a": action, "t0": 2.0, "s": 1.0}],
+	m.format.part_by("beats").place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
 		{"actions": [action], "spoken": PackedStringArray(["one", "two"]), "cues": [{"name": "both", "si": 0}]},
 		PackedFloat32Array([2.0, 1.5 + nat]), PackedFloat32Array([2.5, 2.0 + nat]), PackedFloat32Array(), 0.0)
 	var wi := -1
@@ -2154,7 +2154,7 @@ func _laid_as_drawn() -> bool:
 	for a in m._work.acts:
 		nat = float((a as Dictionary).get("_natural", 0.0))
 	var action := {"kind": "work", "card": 1, "after": 0, "dur": 0.0}
-	m._work.schedule([{"a": action, "t0": 2.0, "s": 1.0}],
+	m.format.part_by("beats").place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
 		{"actions": [action], "spoken": PackedStringArray(["one", "two"]), "cues": [{"name": "brow", "si": 0}]},
 		PackedFloat32Array([2.0, 1.5 + nat]), PackedFloat32Array([2.5, 2.0 + nat]), PackedFloat32Array(), 0.0)
 	var wi := -1
@@ -2233,7 +2233,7 @@ func _trailed() -> bool:
 	for a in m._work.acts:
 		nat = float((a as Dictionary).get("_natural", 0.0))
 	var action := {"kind": "work", "card": 1, "after": 0, "dur": 0.0}
-	m._work.schedule([{"a": action, "t0": 2.0, "s": 1.0}],
+	m.format.part_by("beats").place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
 		{"actions": [action], "spoken": PackedStringArray(["one", "two"]), "cues": [{"name": "brow", "si": 0}]},
 		PackedFloat32Array([2.0, 1.5 + nat]), PackedFloat32Array([2.5, 2.0 + nat]), PackedFloat32Array(), 0.0)
 	var wi := -1
@@ -2338,7 +2338,7 @@ func _put_back() -> bool:
 		brow_t.get("_keep", false), lid_t.get("_loaded", "")])
 	var action := {"kind": "work", "card": 1, "after": 0, "dur": 0.0}
 	var cues: Array = [{"name": "brow", "si": 0}, {"name": "lid", "si": 1}, {"name": "base", "si": 2}]
-	m._work.schedule([{"a": action, "t0": 2.0, "s": 1.0}],
+	m.format.part_by("beats").place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
 		{"actions": [action], "spoken": PackedStringArray(["one", "two", "three"]), "cues": cues},
 		PackedFloat32Array([2.0, 3.0, 4.0]), PackedFloat32Array([2.5, 3.5, 4.5]), PackedFloat32Array(), 0.0)
 	var ch := String(brow_t.get("_ch", ""))
@@ -2634,17 +2634,17 @@ func _scheduled() -> bool:
 	var nat := float((m._work.acts[0] as Dictionary).get("_natural", 0.0))
 	var guess := 2.0 + nat * 1.3
 	var heard := 2.0 + nat * 1.1
-	m._work.schedule(sched, parse, PackedFloat32Array([2.0, guess, guess + 60.0]),
+	m.format.part_by("beats").place(m._work, sched, parse, PackedFloat32Array([2.0, guess, guess + 60.0]),
 		PackedFloat32Array([2.5, guess + 0.5, guess + 60.5]), PackedFloat32Array(), 2.0)
 	var first: Vector2 = span_of.call(m, "base")
-	m._work.schedule(sched, parse, PackedFloat32Array([2.0, heard, heard + 60.0]),
+	m.format.part_by("beats").place(m._work, sched, parse, PackedFloat32Array([2.0, heard, heard + 60.0]),
 		PackedFloat32Array([2.5, heard + 0.5, heard + 60.5]), PackedFloat32Array(), 20.0)
 	var later: Vector2 = span_of.call(m, "base")
 	_ok(absf(first.y - guess) < 0.05 and absf(later.y - first.y) < 0.01,
 		"a paint act begun moved its end with a later plan: %s, then %s (the next cue %.1f, then %.1f)"
 		% [first, later, guess, heard])
 	var fresh: TablePart = made.call(false)
-	fresh._work.schedule(sched, parse, PackedFloat32Array([2.0, heard, heard + 60.0]),
+	fresh.format.part_by("beats").place(fresh._work, sched, parse, PackedFloat32Array([2.0, heard, heard + 60.0]),
 		PackedFloat32Array([2.5, heard + 0.5, heard + 60.5]), PackedFloat32Array(), 2.0)
 	_ok(absf((span_of.call(fresh, "base") as Vector2).y - heard) < 0.05,
 		"THE CONTROL: planned afresh it does not end at the word heard (%s, the word %.1f)"
@@ -2654,7 +2654,7 @@ func _scheduled() -> bool:
 	var h: TablePart = made.call(true)
 	var a2 := {"kind": "work", "card": 2, "after": 1, "dur": 0.0}
 	var cues3: Array = [{"name": "base", "si": 0}, {"name": "splash", "si": 1}, {"name": "brow", "si": 1}]
-	h._work.schedule([{"a": action, "t0": 2.0, "s": 1.0}, {"a": a2, "t0": 5.0, "s": 1.0}],
+	h.format.part_by("beats").place(h._work, [{"a": action, "t0": 2.0, "s": 1.0}, {"a": a2, "t0": 5.0, "s": 1.0}],
 		{"actions": [action, a2], "spoken": parse["spoken"], "cues": cues3},
 		PackedFloat32Array([2.0, 5.0, 400.0]), PackedFloat32Array([2.5, 5.5, 400.5]), PackedFloat32Array(), 0.0)
 	var base: Vector2 = span_of.call(h, "base")

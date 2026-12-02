@@ -202,12 +202,12 @@ def main(argv: list[str]) -> int:
     ok(all(float(np.abs(x[:, :3]).max()) < 1e-3 and float(np.abs(x[:, -3:]).max()) < 1e-3 for x in made.values()),
        "every sound begins and ends at silence")
 
-    # the studio's acts name only what the host knows (HandActs.SOUND_MATERIALS, held to MATERIALS)
+    # the studio's acts name only what the host knows (VerbLaws.SOUND_MATERIALS, held to MATERIALS)
     import re
-    acts_gd = (HERE.parent.parent / "src" / "world" / "hand_acts.gd").read_text()
+    acts_gd = (HERE.parent.parent / "src" / "motion" / "verb_laws.gd").read_text()
     m = re.search(r"const SOUND_MATERIALS := \[([^\]]*)\]", acts_gd)
     named = re.findall(r'"([a-z]+)"', m.group(1)) if m else []
-    ok(sorted(named) == sorted(contact.MATERIALS), "HandActs.SOUND_MATERIALS is contact.py's MATERIALS (%s)" % ", ".join(named))
+    ok(sorted(named) == sorted(contact.MATERIALS), "VerbLaws.SOUND_MATERIALS is contact.py's MATERIALS (%s)" % ", ".join(named))
 
     # refused, and written
     ok("secs" in contact.check({"secs": 0.0}), "no seconds is refused, saying so")

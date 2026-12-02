@@ -169,10 +169,10 @@ func _run() -> void:
 			_flat += 1
 		var writing := ""
 		for i in desk.dk._actions.size():
-			if float(desk.dk._plan[i]["start"]) <= desk.dk._now and float(desk.dk._plan[i]["end"]) > desk.dk._now:
+			if float(desk.pen_part._plan[i]["start"]) <= desk.dk._now and float(desk.pen_part._plan[i]["end"]) > desk.dk._now:
 				writing = String((desk.dk._actions[i] as Dictionary).get("tex", desk.dk._actions[i]["kind"])).substr(0, 40)
 		print("episode_desk_look_probe: t=%.1f (spread %.3f) %s - the pen at %s, page %d, writing \"%s\"" % [want, st, path,
-			desk.dk.pen_at()["p"], desk.dk._pages().x, writing])
+			desk.pen_part.pen_at()["p"], desk.dk._pages().x, writing])
 	print("episode_desk_look_probe: done, %d flat" % _flat)
 	Spectrum.virtual_clock = -1.0
 	Director.hold(false)
@@ -268,7 +268,7 @@ static func _print_plan(desk: EpisodeDeskPart, words: Array) -> void:
 		var span := maxi(int(a.get("span", 0)), 1)
 		var w0 := _at(words, after)
 		var w1 := float((words[mini(after + span - 1, words.size() - 1)] as Dictionary)["t1"])
-		var p: Dictionary = desk.dk._plan[i]
+		var p: Dictionary = desk.pen_part._plan[i]
 		var kept := _kept(desk, words, i) if a.has("map") else {}
 		print("episode_desk_look_probe: %-9s %7.1f - %7.1f  %7.1f - %7.1f  %+6.1f  %5.1f  %6s  %5s  %s"
 			% [String(a["kind"]), w0, w1,
@@ -287,14 +287,14 @@ static func _kept(desk: EpisodeDeskPart, words: Array, i: int) -> Dictionary:
 	var keep = desk.dk._now
 	var times := PackedFloat32Array()
 	var drawn := PackedFloat32Array()
-	var t := float(desk.dk._plan[i]["start"])
-	while t <= float(desk.dk._plan[i]["end"]) + 0.5:
+	var t := float(desk.pen_part._plan[i]["start"])
+	while t <= float(desk.pen_part._plan[i]["end"]) + 0.5:
 		desk.dk._now = t
 		times.append(t)
-		drawn.append(desk.dk._written(i))
+		drawn.append(desk.pen_part._written(i))
 		t += 0.05
 	desk.dk._now = keep
-	return PenPace.audit(a["map"], said, times, drawn, desk.dk._length(i)) if times.size() > 1 else {}
+	return PenPace.audit(a["map"], said, times, drawn, desk.pen_part._length(i)) if times.size() > 1 else {}
 
 
 ## When each word's sentence begins: its `sentence` where the words carry one, else a sentence ends at a word ending in a stop
@@ -399,14 +399,14 @@ func _audit_run(source: String, pay: Dictionary, words: Array, live: float) -> A
 		m.dk._now = t
 		m.format.take_words(words.slice(0, n) if n < words.size() else words)
 		for i in writes:
-			var start := float(m.dk._plan[i]["start"])
-			if start <= t and t <= float(m.dk._plan[i]["end"]) + 0.5:
+			var start := float(m.pen_part._plan[i]["start"])
+			if start <= t and t <= float(m.pen_part._plan[i]["end"]) + 0.5:
 				# (a packed array is a value: taken out, grown, and put back)
 				var ts: PackedFloat32Array = times_of[i]
 				ts.append(t)
 				times_of[i] = ts
 				var ds: PackedFloat32Array = drawn_of[i]
-				ds.append(m.dk._written(i))
+				ds.append(m.pen_part._written(i))
 				drawn_of[i] = ds
 		t += 0.1
 	var out: Array = []
@@ -419,7 +419,7 @@ func _audit_run(source: String, pay: Dictionary, words: Array, live: float) -> A
 		if times.size() < 2:
 			continue
 		out.append({"at": times[0], "what": String(a.get("tex", "")), "audit": PenPace.audit(a["map"], said, times, drawn_of[i],
-			m.dk._length(i))})
+			m.pen_part._length(i))})
 	m.dk._pad.free()
 	m.format.free()
 	return out

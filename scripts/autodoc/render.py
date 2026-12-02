@@ -6,7 +6,8 @@ A section is one of:
   {"doc": "Class"}                        the class's header: what it is, then its Use, Why and Traps, and where it is
   {"rows": "Class.CONST", "columns": [[heading, field...]...], "group": field, "groups": "Class.CONST"}
                                           the rows as a table, a column's fields joined ("@key" the row's key, "`a+b`" fields
-                                          written together as code); grouped, a table a group, headed by the group's label and blurb
+                                          written together as code); grouped, a table a group, headed by the group's label and blurb;
+                                          rows a data file holds are named `path.json#key` (`data/delivery/acts.json#acts`)
   {"entries": "Class.CONST", "fields": field}
                                           a heading a row (its key and label), its blurb, and its fields as a table (a row's own
                                           `fields`, or, where the registry names inner classes, each class's doc and FIELDS)
@@ -99,6 +100,21 @@ def cell(v: Any) -> str:
     return str(v)
 
 
+class _DataFile:
+    """A data file a section's rows are read from, standing where a script would: its path, and no inner classes."""
+
+    def __init__(self, rel: str) -> None:
+        self.rel = rel
+        self.classes: Dict[str, Class] = {}
+
+
+def _whence(ref: str, sc: Any, n: int) -> str:
+    """The line over a section's rows: where they are kept, and how many."""
+    if isinstance(sc, _DataFile):
+        return f"The `{ref.partition('#')[2]}` of {link(sc.rel)}, {n} rows."
+    return f"`{ref}` in {link(sc.rel)}, {n} rows."
+
+
 class Pages:
     """What every section is drawn from: every script by its class name, and the named sources."""
 
@@ -113,7 +129,16 @@ class Pages:
         return sc
 
     def rows(self, ref: str) -> tuple:
-        """`Class.CONST` read: (its script, its rows); an unknown class or a constant that is no rows is said."""
+        """`Class.CONST` read: (its script, its rows); an unknown class or a constant that is no rows is said. A data file's rows
+        are `path.json#key` (its key `key`, from the repository's root): (the file, as a script with no classes, its rows)."""
+        if "#" in ref:
+            rel, _, key = ref.partition("#")
+            path = ROOT / rel
+            rows = json.loads(path.read_text()).get(key) if path.exists() else None
+            if not isinstance(rows, dict) or not rows:
+                warn(f"pages.json reads {ref}, which holds no rows there")
+                return None, {}
+            return _DataFile(rel), rows
         name, _, key = ref.partition(".")
         sc = self.script(name)
         if sc is None:
@@ -161,7 +186,7 @@ class Pages:
             r = r if isinstance(r, dict) else {"value": r}
             return [" ".join(one(k, r, f) for f in c[1:]).strip() for c in cols]
 
-        out: List[Block] = [f"`{s['rows']}` in {link(sc.rel)}, {len(rows)} rows."]
+        out: List[Block] = [_whence(s["rows"], sc, len(rows))]
         if not s.get("group"):
             return out + [table([c[0] for c in cols], (line(k, r) for k, r in rows.items()))]
         _gs, groups = self.rows(s["groups"])
@@ -179,7 +204,7 @@ class Pages:
         sc, rows = self.rows(s["entries"])
         if not rows:
             return []
-        out: List[Block] = [f"`{s['entries']}` in {link(sc.rel)}, {len(rows)} rows."]
+        out: List[Block] = [_whence(s["entries"], sc, len(rows))]
         common = next((c for c in (const(k.body, "COMMON", {}) for k in sc.classes.values()) if c), {})
         if common:
             out += ["Every one also takes:", field_table(common)]

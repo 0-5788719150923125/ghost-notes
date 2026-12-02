@@ -509,7 +509,7 @@ def _subclassed_formats(texts: Dict[str, str]) -> List[str]:
     return [p for p, t in texts.items() if re.search(r"^extends Format\s*$", t, re.M)]
 
 
-# What only a generic engine defines (`Work`, `Motions`, `VerbLaws`, `HandActs`): its laws and verbs, the reader of written acts
+# What only a generic engine defines (`Work`, `Motions`, `VerbLaws`): its laws and verbs, the reader of written acts
 # and what schedules them. A format's folder (where a part of `FormatPart.PARTS` lives, but the generic parts' `world/`) defines
 # none.
 ENGINE_DEFINES = re.compile(r"^(?:const (?:LAWS|VERBS)\b|(?:static )?func (?:sanitize_acts|parse_acts|schedule_acts|_take_acts)\()",
@@ -855,6 +855,23 @@ def check_framework() -> None:
             if len(who) > 1:
                 warn(f"data/formats/{key}.json: parts {', '.join(who)} each answer `{q}`, which a part asks through the format: "
                     "one answers it, or the question is named for what it asks")
+    # EVERY QUESTION IS A ROW (Format.QUESTIONS): a format's ask of a question with no row fails here, as it reports at run time;
+    # a required one (`optional: false`) a part of a definition asks is answered by a part of that definition
+    fmt = scripts.get("src/formats/format.gd", "")
+    qm = re.search(r"^const QUESTIONS := \{\n(.*?)^\}", fmt, re.M | re.S)
+    rows_q = dict(re.findall(r'^\t"(\w+)": \{[^\n]*?"optional": (true|false)', qm.group(1), re.M)) if qm else {}
+    for rel, text in scripts.items():
+        for q in sorted(set(re.findall(r'(?:format\.asked|answerer)\("(\w+)"', text))):
+            if rows_q and q not in rows_q:
+                warn(f"{rel}: asks `{q}` through the format, which Format.QUESTIONS has no row for")
+    for key, row in format_definitions().items():
+        names = [str(p.get("part", "")) for p in row.get("parts", []) if isinstance(p, dict)]
+        texts = {n: scripts.get(str(format_parts().get(n, {}).get("script", "")).replace("res://", "", 1), "") for n in names}
+        for q, optional in rows_q.items():
+            if optional == "true" or not any(re.search(r'format\.asked\("%s"' % q, t) for t in texts.values()):
+                continue
+            if not any(re.search(r"^(?:static )?func %s\(" % q, t, re.M) for t in texts.values()):
+                warn(f"data/formats/{key}.json: a part asks `{q}`, which is required (Format.QUESTIONS), and no part of it answers it")
     # A PART NEVER NAMES ANOTHER PART'S CLASS: what parts share goes through the format (`Format.where`, `part_settings`, a duck
     # question) or a library under both (SetPlaces)
     part_classes = {}

@@ -13,6 +13,15 @@
 	],
 	"parts": [
 		{
+			"part": "book_pages",
+			"settings": {
+				"layout": "panels"
+			}
+		},
+		{
+			"part": "panel_camera"
+		},
+		{
 			"part": "comic"
 		}
 	]

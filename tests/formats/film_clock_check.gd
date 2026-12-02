@@ -215,9 +215,9 @@ func _check_boundary() -> void:
 
 
 ## How often footage actually appears, driven through the real chooser over many pages. [method
-## ComicPart._choose_film] runs when the page turns, outside the Director's scene draw. Asserted are the
+## ComicPart.panels_film] runs when the page turns, outside the Director's scene draw. Asserted are the
 ## endpoints: 0 means never and 1 means every page. The middle is printed, not bounded (a sampled probability).
-## The one-at-a-time invariant rides along: `_film_at` is a single index, so a spread cannot carry two.
+## The one-at-a-time invariant rides along: `film_at` is a single index, so a spread cannot carry two.
 func _check_rate() -> void:
 	var stage := SubViewport.new()
 	stage.size = Vector2i(320, 180)
@@ -227,6 +227,7 @@ func _check_rate() -> void:
 	v.mount(stage)
 	Director.attach(stage, v)
 	Director.hold(true)          # the probe turns the pages; nothing else may
+	var pg: PanelLayout = v.answerer("the_pages").panels
 	var comic := v.part(ComicPart) as ComicPart
 	var spreads := 400
 	for freq in [0.0, 0.5, 1.0]:
@@ -234,16 +235,13 @@ func _check_rate() -> void:
 		var with := 0
 		var panels := 0
 		for p in spreads:
-			comic._spread_i = p
-			comic._spread = ComicSpread.new(
-				hash([Director.session_seed(), "comic-spread", p]))
-			comic._choose_film()
-			panels += comic._spread.panels.size()
-			if comic._film_at >= 0:
+			pg.turn(p, comic)
+			panels += pg.spread.panels.size()
+			if pg.film_at >= 0:
 				with += 1
-				if comic._film_at >= comic._spread.panels.size():
+				if pg.film_at >= pg.spread.panels.size():
 					_fails.append("freq %.2f spread %d: film panel %d is off the spread"
-						% [freq, p, comic._film_at])
+						% [freq, p, pg.film_at])
 		print("  freq %.2f -> %d/%d spreads carry film (%.0f%%), %d/%d panels (%.1f%%)"
 			% [freq, with, spreads, 100.0 * with / spreads, with, panels,
 				100.0 * float(with) / float(panels)])
@@ -254,10 +252,8 @@ func _check_rate() -> void:
 			_fails.append("frequency 1 put film on only %d of %d spreads" % [with, spreads])
 	# ...and with nothing imported, nothing changes at all.
 	Films.use_for_test([], 1.0)
-	comic._spread_i = 7
-	comic._spread = ComicSpread.new(hash([Director.session_seed(), "comic-spread", 7]))
-	comic._choose_film()
-	if comic._film_at >= 0:
+	pg.turn(7, comic)
+	if pg.film_at >= 0:
 		_fails.append("an empty library still produced a film panel")
 	Films.use_for_test([_clip], 1.0)
 	# Held and detached: releasing the hold would let the Director run a real show behind the rest of the test.

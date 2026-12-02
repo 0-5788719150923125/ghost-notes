@@ -12,7 +12,7 @@ class_name Films
 ## renders the same frames as the live session.
 ##
 ## One film panel at a time: two panels sampling one clip at the same instant would show the same
-## picture, so the comic never runs more than one film panel on a page ([member ComicPart._film_at]).
+## picture, so the comic never runs more than one film panel on a page ([member PanelLayout.film_at]).
 
 ## Where a clip's prepared windows live, one subdirectory per clip. A clip belongs to the library and
 ## survives every session.
@@ -392,7 +392,7 @@ static func _probe_duration(path: String) -> float:
 
 ## The clip's shape, width over height. Kept on the entry because it decides which panel the film goes
 ## in: cover crops the spare axis, so a clip in a panel of roughly its own shape loses almost nothing.
-## See ComicPart._choose_film.
+## See PanelLayout._choose_film.
 static func _probe_aspect(path: String) -> float:
 	var out: Array = []
 	if Deps.execute("ffprobe", ["-v", "error", "-select_streams", "v:0",

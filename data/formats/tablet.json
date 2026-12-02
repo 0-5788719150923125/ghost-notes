@@ -38,6 +38,17 @@
 			}
 		},
 		{
+			"part": "spine"
+		},
+		{
+			"part": "gaps",
+			"settings": {
+				"lead": 0.35,
+				"tail": 0.3,
+				"opening_least": 0.4
+			}
+		},
+		{
 			"part": "tablet_reading"
 		}
 	]

@@ -25,7 +25,7 @@ class_name DeskScript
 ## read aloud, "the sum of two k minus one, for k from one to n, equals n squared" - and the pen writes during exactly
 ## those words, keeping pace with them word by word ([DeskPart]). The voice rests before a dictation only for the pen to
 ## come down (and for the page to turn). A dictation is never broken to wait for the pen: it is said straight through, the
-## pen speeding up to keep with it ([method DeskPart.elastic]), and what the pen still owes at its fastest ([method
+## pen speeding up to keep with it ([method PenPlan.elastic]), and what the pen still owes at its fastest ([method
 ## tail_for]) is the one rest, after the dictation's last word.
 ##
 ## The pages are filled: there is no mark for a new page. [method lay_out] puts every formula on the next rules of the page
@@ -67,25 +67,11 @@ const RUN_RAW := true
 const POINT := "<!--\\s*point\\s*:\\s*([\\w-]+)\\s*-->"
 ## The parts a written thing names inside it: a formula's `\pin{name}{...}`, a drawing's `id="name"`.
 const PARTS := "\\\\pin\\s*\\{([\\w-]+)\\}|\\bid\\s*=\\s*[\"']([\\w-]+)[\"']"
-## The marks that put ink on the page.
-const WRITES := ["pad", "pad-text", "draw"]
+## The marks that put ink on the page are the pen plan's ([constant PenPlan.WRITES]), as are the page's turn, the pen's
+## quickest and slowest pace and a spoken word's length the rests are sized by ([PenPlan]).
 
 ## The rest before a dictation, for the pen to come down at its line.
 const LEAD_HOLD := 0.45
-## A page turned before the next formula: the sheet is lifted, goes over the binding and is folded
-## round the back of the pad, its head lifted for it and set down again ([LegalPad]).
-const TURN := 2.2
-## How much faster or slower than its own pace the pen may write, on the average over a dictation, to keep with the words.
-## Past MAX_PACE it lags, and the voice waits for it at the dictation's end ([method tail_for]). Four times its own pace
-## covers nearly every dictation, and the voice is held only for what is left.
-const MAX_PACE := 4.0
-const MIN_PACE := 0.55
-## A spoken word's length, for the rests sized before the voice is heard.
-const EST_WORD := 0.33
-## A spoken word in a real reading, the voice's pauses between sentences and paragraphs with it (seconds): what [method
-## runtime] times a lesson by (0.49 to 0.53 s a word measured on exported lessons, the Narrator at pace 0.9); a voice set
-## faster or slower moves it.
-const SAID_WORD := 0.52
 ## A cross-out: the pen draws a line through the last thing written, deliberately.
 const STRIKE := 0.9
 ## The pen is never still for long: more spoken words than this with the pen neither writing, drawing nor pointing (about
@@ -150,7 +136,7 @@ static func items(body: String) -> Array:
 	var out: Array = []
 	for b in _blocks(body):
 		var blk: Dictionary = b
-		if _verb(blk) in WRITES and not String(blk["arg"]).is_empty():
+		if _verb(blk) in PenPlan.WRITES and not String(blk["arg"]).is_empty():
 			var it := item(_verb(blk), String(blk["arg"]))
 			if not seen.has(String(it["id"])):
 				seen[String(it["id"])] = true
@@ -183,7 +169,7 @@ static func figure_size(svg: String) -> Dictionary:
 ## The rest after a dictation of [param span] words for writing that takes [param write] seconds: what the pen, at its
 ## fastest, would still need after the words are said - none when it keeps up.
 static func tail_for(write: float, span: int) -> float:
-	var t := write / MAX_PACE - float(span) * EST_WORD
+	var t := write / PenPlan.MAX_PACE - float(span) * PenPlan.EST_WORD
 	return t if t > 0.05 else 0.0
 
 
@@ -231,7 +217,7 @@ static func parse(body: String, lengths: Dictionary = {}, sizes: Dictionary = {}
 	var speak := PackedStringArray()
 	var said := PackedStringArray()
 	# The desk seen first: the voice rests a settle after the intro before its first word ([constant Openings.SETTLE];
-	# [method DeskPart._blank]), with whatever the pen does before it
+	# [method PenPart._blank]), with whatever the pen does before it
 	var hold := Openings.SETTLE
 	var dictating: Dictionary = {}
 	var talked: Dictionary = {}     # what was dictated in the paragraph just said
@@ -242,7 +228,7 @@ static func parse(body: String, lengths: Dictionary = {}, sizes: Dictionary = {}
 			if by_block.has(bi):
 				var act: Dictionary = by_block[bi]
 				act["after"] = spoken.size()
-				hold += float(act["dur"]) + (TURN if bool(act.get("turn", false)) else 0.0)
+				hold += float(act["dur"]) + (PenPlan.TURN if bool(act.get("turn", false)) else 0.0)
 				dictating = act if int(act["span"]) > 0 else {}
 			continue
 		if hold > 0.0:
@@ -443,14 +429,14 @@ static func rehearsal(parsed: Dictionary, word := 0.32, pause := 0.35, lead := 1
 	return out
 
 
-## How long [param body] runs when it is read (seconds, the bookends aside): every spoken word at [constant SAID_WORD], and
-## every rest the lesson asks the voice for ([param lengths] and [param sizes] as [method parse] takes them - without the
-## ink, the pen's times are guessed).
+## How long [param body] runs when it is read (seconds, the bookends aside): every spoken word at [constant PenPlan.SAID_WORD],
+## and every rest the lesson asks the voice for ([param lengths] and [param sizes] as [method parse] takes them - without the ink,
+## the pen's times are guessed).
 static func runtime(body: String, lengths: Dictionary = {}, sizes: Dictionary = {}) -> float:
 	if not is_lesson(body):
 		return 0.0
 	var parsed := parse(body, lengths, sizes)
-	var t := float((parsed["spoken"] as PackedStringArray).size()) * SAID_WORD
+	var t := float((parsed["spoken"] as PackedStringArray).size()) * PenPlan.SAID_WORD
 	for m in _rx("<!--\\s*action-hold\\s*:\\s*([0-9.]+)\\s*-->").search_all(String(parsed["speakable"])):
 		t += float(m.get_string(1))
 	return t
@@ -463,7 +449,7 @@ static func undictated(body: String) -> PackedStringArray:
 	var blocks := _blocks(body)
 	for bi in blocks.size():
 		var blk: Dictionary = blocks[bi]
-		if not (_verb(blk) in WRITES) or String(blk["arg"]).is_empty():
+		if not (_verb(blk) in PenPlan.WRITES) or String(blk["arg"]).is_empty():
 			continue
 		if bi + 1 >= blocks.size() or not bool((blocks[bi + 1] as Dictionary).get("joined", false)):
 			out.append(String(blk["arg"]).substr(0, 120))

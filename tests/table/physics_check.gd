@@ -2888,7 +2888,8 @@ func _jars_apart() -> bool:
 				rad_to_deg(_baked(m, rj, end).basis.y.normalized().angle_to(Vector3.UP)))}
 		# A short passage cannot squeeze the trips back into one group move's duration.
 		var action := {"kind": "work", "card": 1, "after": 0, "dur": 0.0}
-		m._work.schedule([{"a": action, "t0": 2.0, "s": 1.0}], {"actions": [action], "spoken": PackedStringArray(["fetch"])},
+		m.format.part_by("beats").place(m._work, [{"a": action, "t0": 2.0, "s": 1.0}],
+			{"actions": [action], "spoken": PackedStringArray(["fetch"])},
 			PackedFloat32Array([2.0]), PackedFloat32Array([4.0]), PackedFloat32Array([2.0]), 0.0)
 		var run: Dictionary = m._work.runs[0]
 		res[name]["scheduled_length"] = float(run["t1"]) - float(run["t0"])

@@ -66,7 +66,7 @@ Source: [src/voice/delivery_bank.gd](../src/voice/delivery_bank.gd)
 
 ## Acts on a word
 
-`DeliveryBank.ACTS` in [src/voice/delivery_bank.gd](../src/voice/delivery_bank.gd), 17 rows.
+The `acts` of [data/delivery/acts.json](../data/delivery/acts.json), 17 rows.
 
 | Act | What it does | Every word | Also |
 | --- | --- | --- | --- |

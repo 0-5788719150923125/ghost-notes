@@ -3,12 +3,18 @@ class_name HandsWork
 
 ## HandsWork - what hands nobody sees hold, a member of the one act engine's work ([Work], [WorkMember]): the work poses each
 ## thing the hands keep by law `hand` (one track a thing, the whole show long, [method HandsPart.work_acts]) from the hands' acts
-## as they stand ([method took]: each act's motion as made ([HandActs]), where it begins and ends, the set's rests and sizes) -
+## as they stand ([method took]: each act's motion as the work made it ([method made]), where it begins and ends, the set's rests
+## and sizes) -
 ## handed from act to act, brought from wherever the act before left it, held swaying while the next waits, carried back
 ## ([method Work.held_at]: the latest act that has it winning; the hands' way of handing things on, [method handing]), pushed
 ## clear as was worked out ahead ([method cleared], [method push_of]), as big as it is drawn at rest; where no act has it, where
-## it rests. The surfaces the acts touch are laid at the frame's start ([method lay]): the windscreen's fur pressed where the
-## fingertips are, each rig a stroke or a tap sways swayed, the brush's hairs bent, each kept thing marked held or not.
+## it rests. Each kept thing is marked held or not as the work's frame begins, and the surfaces the acts touch are drawn there by
+## their layers, members of the work beside it ([method layers], [HandLayer]: the windscreen's fur pressed where the fingertips
+## are, each rig a stroke or a tap sways swayed, the brush's hairs bent), each from the holds at that moment ([method hold_at]).
+##
+## AN ACT'S MOTION IS MADE BY THE WORK ([method made], [method Work.motion]) on a worker, as its sound is: its verb's law
+## ([VerbLaws]) laid by the layer of the kind of thing it is done to ([method HandLayer.surface_of]), each thing it moves a
+## recorded track.
 ##
 ## ONE TRACK A THING, SEEN AND HEARD: the push that keeps a group clear is worked out once, ahead, on a worker ([method
 ## stretches], [method cleared]: one push a group as a [ThingTrack]); the pose looks it up ([method push_of]) and every contact
@@ -26,6 +32,12 @@ class_name HandsWork
 ## How far past the show an act that goes on is made before it is made longer (s), and in what steps.
 const HORIZON_SPARE := 20.0
 const HORIZON_STEP := 30.0
+## How long a thing the hands bring takes to come and to go back (s: unhurried, as ASMR is), how high one carried back or handed
+## on lifts at the middle of the way (m, [method Work.carried]), and an act's sound's tail after it (s).
+const COME := 2.2
+const GO := 2.2
+const CARRY_LIFT := 0.04
+const TAIL := 1.2
 ## How long a thing waiting for the next act to take it comes into its hand's sway (s); and a pair handed from act to act by two
 ## hands: how long after the first the second comes (s), and how high each lifts on the way (m: the one on top, the one under it).
 const WAIT_EASE := 0.6
@@ -55,17 +67,30 @@ var _from := {}
 var _clear: Array = []
 var _stood: Dictionary = {}
 var _v := 0                             # how many times they have been taken
-# what the hands hold at one moment ([method _hold_at]), of which taking and when
+# what the hands hold at one moment ([method hold_at]), of which taking and when
 var _held := {}
 var _held_v := -1
 var _held_t := NAN
-# the layers of what the acts touch that draw each frame: a body swayed, the brush's hairs bent
-var _body := BodySurface.new()
+# the layers of what the acts touch, members of the work that draw each frame ([method layers])
 var _brush := BrushTool.new()
+var _body := BodySurface.new()
+var _fur := FurSurface.new()
+var _pair := PairSurface.new()
+
+
+func _init() -> void:
+	for layer in layers():
+		(layer as HandLayer).hands_work = self
 
 
 func work_laws() -> PackedStringArray:
 	return PackedStringArray(["hand"])
+
+
+## The layers of what the acts touch, each a member of the work beside this one that draws its thing in the work's frame
+## ([HandLayer]): the brush, a body, the windscreen, the pair.
+func layers() -> Array:
+	return [_brush, _body, _fur, _pair]
 
 
 ## The hands' acts as they stand: each act's motion [param made] (null until made), its place [param t0] - [param t1] (show
@@ -84,11 +109,11 @@ func took(made: Array, t0: PackedFloat32Array, t1: PackedFloat32Array, acts: Arr
 	_v += 1
 
 
-## Law `hand`: thing `thing` where the hands have it at show time [param T] ([method _hold_at]), [param from] where the set has
+## Law `hand`: thing `thing` where the hands have it at show time [param T] ([method hold_at]), [param from] where the set has
 ## none.
 func work_pose(e: Dictionary, _tau: float, _d: float, T: float, from: Transform3D, _x0: Transform3D,
 	_q0: Vector3) -> Transform3D:
-	return (_hold_at(T)["posed"] as Dictionary).get(String((e["track"] as Dictionary).get("thing", "")), from)
+	return (hold_at(T)["posed"] as Dictionary).get(String((e["track"] as Dictionary).get("thing", "")), from)
 
 
 ## The hands' world as the acts' motions and places stand, as [method Work.thing_in] reads it.
@@ -100,8 +125,9 @@ func scene() -> Dictionary:
 ## Everything the hands hold at show time [param t]: `{posed, held, touches, shake, brushing}` - each kept thing where its act (or
 ## its rest) has it: the act's motion as it was made, handed on and swaying ([method Work.held_at]), pushed clear as was worked
 ## out ahead ([method push_of]), at its size; each hand on the windscreen (`{track, u, fade}`, null for none); how far each rig a
-## stroke or a tap sways is swayed; and the act holding the brush now (-1 none). Worked out once a moment a taking.
-func _hold_at(t: float) -> Dictionary:
+## stroke or a tap sways is swayed; and the act holding the brush now (-1 none). Worked out once a moment a taking: what the work
+## poses and every layer draws from.
+func hold_at(t: float) -> Dictionary:
 	if _held_v == _v and _held_t == t:
 		return _held
 	_held_v = _v
@@ -112,9 +138,9 @@ func _hold_at(t: float) -> Dictionary:
 		return _held
 	var rigs: Dictionary = stood["rigs"]
 	var geo: Dictionary = stood["geo"]
-	var things: Dictionary = HandActs.hands_of(geo).get("things", {})
+	var things: Dictionary = HandLayer.hands_of(geo).get("things", {})
 	var rests: Dictionary = geo["rests"]
-	var tool := HandActs.tool_role(geo, "brush")
+	var tool := HandLayer.tool_role(geo, "brush")
 	var touches := [null, null]
 	var shake := {}
 	for role in _body.bases(stood, things):
@@ -164,33 +190,80 @@ func _hold_at(t: float) -> Dictionary:
 	return _held
 
 
-## The surfaces the acts touch at show time [param t], laid as the frame begins (what reads them as it advances - the flip screen
-## the camera's sway - sees them this frame): each kept thing marked held or not, the brush's hairs bent ([method
-## BrushTool.bend]), each rig a stroke or a tap sways swayed about where it stood ([method BodySurface.sway]), the windscreen's
-## fur pressed where the fingertips touch it ([method FurSurface.press]).
-func lay(t: float) -> void:
-	var stood: Dictionary = _stood
-	if stood.is_empty():
+## The set the acts stand on (`rigs`, `geo`; {} before one stands), as the layers draw on it.
+func set_of() -> Dictionary:
+	return _stood
+
+
+## Act [param i] as it stands: `{made, t0, t1}` - its motion and its place (show time) - {} for none.
+func motion_of(i: int) -> Dictionary:
+	if i < 0 or i >= mini(_made.size(), mini(_t0.size(), _t1.size())):
+		return {}
+	return {"made": _made[i], "t0": _t0[i], "t1": _t1[i]}
+
+
+## As the work's frame begins at show time [param t] (before its things are posed, [param solver] false): each kept thing
+## marked held or not, as the hands have it then.
+func work_tick(t: float, solver: bool) -> void:
+	if solver or _stood.is_empty():
 		return
-	var h := _hold_at(t)
-	var rigs: Dictionary = stood["rigs"]
-	var geo: Dictionary = stood["geo"]
-	var things: Dictionary = HandActs.hands_of(geo).get("things", {})
-	var held: Dictionary = h.get("held", {})
-	for group in kept_of(geo).values():
+	var rigs: Dictionary = _stood["rigs"]
+	var held: Dictionary = hold_at(t).get("held", {})
+	for group in kept_of(_stood["geo"]).values():
 		for k in group:
 			if rigs.has(k):
 				(rigs[k] as PropRig).held = held.has(k)
-	var tool := HandActs.tool_role(geo, "brush")
-	if rigs.has(tool):
-		var at := int(h["brushing"])
-		_brush.bend(rigs[tool], t, _made[at] if at >= 0 else null, _t0[at] if at >= 0 else INF, _t1[at] if at >= 0 else INF, geo)
-	_body.sway(stood, things, h["shake"])
-	var lis: Transform3D = geo["listener"]
-	for k in things:
-		var row: Dictionary = things[k]
-		if String(row.get("kind", "")) == "ball" and rigs.has(String(row.get("rig", ""))):
-			FurSurface.press(rigs[String(row["rig"])], h["touches"], lis, geo.get("fur_c", lis.origin))
+
+
+# --- an act's motion, made by the work ---------------------------------------------------------------------------------
+
+## Act [param act_in] ([ActMarks]'s: verb, thing, side, secs, pace, press, pattern, tool, seed) made into its motion and its
+## sound's lanes by the work ([method Work.motion]), with the set's [param geo] ([method HandsPart.measure]): where each thing
+## it moves is ([constant Gesture.RATE] a second, a recorded track), where the windscreen is pressed (`touches`), how the camera
+## and the microphone shake from a tap, and the CONTACT LANES its sound is made from (`sound`, hosts/music/contact.py's spec) -
+## for each contact where it is round the microphone, how fast it slides and how hard it presses, and each hit with its speed.
+## The same motion is seen and heard. Its verb's law ([VerbLaws]) is laid by the layer of the kind of thing it is done to
+## ([method HandLayer.surface_of]), by the verb's own way where its row names one (`lays`), else the layer's `on`. An act with its
+## seconds (`timed`, the default where it does not say) is made whole, brought, worked and put back; one that goes on until
+## something ends it is made [param horizon] seconds long and OPEN - a pure function of its own time, the same wherever two
+## lengths of it overlap, with nothing drawn at its end (whatever ends it lifts the hand and puts the thing back). The listener
+## is a head at the capsule, turned as the viewer is (x to the viewer's right, y up, z toward the viewer). A worker's.
+static func made(act_in: Dictionary, geo: Dictionary, horizon := -1.0) -> Dictionary:
+	var act := act_in.duplicate()
+	var verb := String(act.get("verb", "rub"))
+	var thing := String(act.get("thing", ""))
+	if thing.is_empty():
+		thing = HandLayer.own_thing(geo, verb)
+	var open := not bool(act.get("timed", true)) and horizon > 0.0
+	act["_open"] = open
+	var secs := horizon if open else maxf(float(act.get("secs", VerbLaws.VERBS[verb]["secs"])), 0.5)
+	# (a pair brought up comes and goes in both hands, one after the other)
+	var blocks := holds_pair(act, geo)
+	var row: Dictionary = VerbLaws.VERBS[verb]
+	var kind := HandLayer.kind_of(geo, thing)
+	var lays := String(row.get("lays", ""))
+	if lays.is_empty() or (row.get("not_on", []) as Array).has(kind):
+		lays = "on"
+	return Work.motion(act, verb, thing, secs, open, PairSurface.COME if blocks else COME, PairSurface.GO if blocks else GO, TAIL,
+		HandLayer.surface_of(kind), lays, geo)
+
+
+## The acts [param acts] made into motion on the set [param geo] ([method made]): an act that goes on made [param
+## horizons]`[i]` seconds long (at least a window, [ContactSounds]), else its own default. Pure; a worker's - for the card and the
+## scene alike.
+static func motions(acts: Array, geo: Dictionary, horizons := {}) -> Array:
+	var out: Array = []
+	for a in acts:
+		var i := int((a as Dictionary).get("i", out.size()))
+		# (an act that goes on is made at least a window long: a shorter one would have no window to sound in)
+		out.append(made(a, geo, maxf(float(horizons.get(i, ContactSounds.OPEN_LEAST)),
+			ContactSounds.WINDOW + ContactSounds.OVERLAP + 0.5)))
+	return out
+
+
+## Whether [param act] has a pair brought up: done to it, or a knock or a scrape between its two.
+static func holds_pair(act: Dictionary, geo: Dictionary) -> bool:
+	return HandLayer.kind_of(geo, String(act.get("thing", ""))) == "pair" or String(act.get("verb", "")) in ["knock", "scrape"]
 
 
 # --- the take planned, for the card and the scene alike ----------------------------------------------------------------
@@ -242,12 +315,12 @@ static func of_take(reader: ActMarks, script: String, marks: Dictionary, takes: 
 
 ## The take's plan [param plan] ([method of_take]) made into motion and sound on set [param geo], the head performed as [param
 ## head] ([method HeadPart.head_of]), as the card makes it and the scene plays it: `{made, keys, starts, specs}` - each act's
-## motion ([method ContactSounds.motions]) and its sound's windows ([method ContactSounds.keyed]) made from it as it is heard
+## motion ([method motions]) and its sound's windows ([method ContactSounds.keyed]) made from it as it is heard
 ## ([method heard]), where the push that keeps what it holds clear ([method cleared]) moves it. A worker's.
 static func made_of(plan: Dictionary, geo: Dictionary, head: Dictionary) -> Dictionary:
 	var acts: Array = plan["acts"]
 	var t0: PackedFloat32Array = plan["t0"]
-	var made := ContactSounds.motions(acts, geo, plan.get("horizons", {}))
+	var made := motions(acts, geo, plan.get("horizons", {}))
 	# (each motion by its act's own number, as the scene keeps them)
 	var by_i: Array = []
 	by_i.resize(t0.size())
@@ -286,8 +359,8 @@ static func scene_of(made: Array, t0: PackedFloat32Array, t1: PackedFloat32Array
 ## high it lifts, how a waiting one comes into its hand's sway and how far it sways, and the pair handed on by two hands (one
 ## lagging and lifted less) that sways as one about the held one's middle.
 static func handing(geo: Dictionary) -> Dictionary:
-	return {"come": HandActs.COME, "go": HandActs.GO, "lift": HandActs.CARRY_LIFT, "wait_ease": WAIT_EASE, "lag": HANDOFF_LAG,
-		"pair_lift": HANDOFF_LIFT, "pair": HandActs.pair_of(geo), "pair_box": PairSurface.box(geo),
+	return {"come": COME, "go": GO, "lift": CARRY_LIFT, "wait_ease": WAIT_EASE, "lag": HANDOFF_LAG,
+		"pair_lift": HANDOFF_LIFT, "pair": HandLayer.pair_of(geo), "pair_box": PairSurface.box(geo),
 			"drift": BrushTool.DRIFT,
 		"held_drift": PairSurface.HELD_DRIFT, "held_turn": PairSurface.HELD_TURN}
 
@@ -311,7 +384,7 @@ static func stretches(made: Array, t0: PackedFloat32Array, t1: PackedFloat32Arra
 				continue
 			var secs := float(m["secs"])
 			var end := t1[i] if t1[i] < INF else t0[i] + secs
-			spans.append({"group": group, "from": t0[i], "to": end + float(m.get("go", HandActs.GO)) + Work.latest(m, "go_late")
+			spans.append({"group": group, "from": t0[i], "to": end + float(m.get("go", GO)) + Work.latest(m, "go_late")
 				+ 0.5,
 				"acts": ["%d:%.4f:%.4f:%.2f" % [i, t0[i], t1[i], secs]], "is": [i]})
 		spans.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["from"]) < float(y["from"]))
@@ -341,7 +414,7 @@ static func cleared(s: Dictionary, spans: Array, head: Dictionary) -> Array:
 		var group := String(sp["group"])
 		var from := float(sp["from"])
 		var to := float(sp["to"])
-		var box: AABB = PairSurface.box(geo) if group == HandActs.pair_thing(geo) else geo.get("brush_box", AABB())
+		var box: AABB = PairSurface.box(geo) if group == HandLayer.pair_thing(geo) else geo.get("brush_box", AABB())
 		var roles: Array = kept_of(geo).get(group, [])
 		var tracks: Array = []
 		for k in roles:
@@ -349,7 +422,7 @@ static func cleared(s: Dictionary, spans: Array, head: Dictionary) -> Array:
 				rests.get(k, Transform3D())))
 		var volumes: Array = []
 		var reach := float(geo.get("fur_out", 0.0))
-		if group == HandActs.pair_thing(geo):
+		if group == HandLayer.pair_thing(geo):
 			var eyes := PackedVector3Array()
 			eyes.resize((tracks[0] as ThingTrack).size())
 			for i in eyes.size():
@@ -389,15 +462,15 @@ static func eye_in(head: Dictionary, geo: Dictionary, t: float) -> Vector3:
 	return (geo["listener"] as Transform3D) * (HeadPlan.pose_at(head, t)["eyes"] as Vector3)
 
 
-## The groups the set's hands keep clear, by name, each its roles: the pair (its two, [method HandActs.pair_of]) and each tool a
-## hand brings ([method HandActs.tool_role]).
+## The groups the set's hands keep clear, by name, each its roles: the pair (its two, [method HandLayer.pair_of]) and each tool a
+## hand brings ([method HandLayer.tool_role]).
 static func kept_of(geo: Dictionary) -> Dictionary:
 	var out := {}
-	var pair := HandActs.pair_thing(geo)
+	var pair := HandLayer.pair_thing(geo)
 	if not pair.is_empty():
-		out[pair] = HandActs.pair_of(geo)
-	for v in (HandActs.hands_of(geo).get("tools", {}) as Dictionary):
-		var role := HandActs.tool_role(geo, String(v))
+		out[pair] = HandLayer.pair_of(geo)
+	for v in (HandLayer.hands_of(geo).get("tools", {}) as Dictionary):
+		var role := HandLayer.tool_role(geo, String(v))
 		out[role] = [role]
 	return out
 
@@ -418,7 +491,7 @@ static func held_of(m: Variant, geo: Dictionary) -> String:
 	return ""
 
 
-## Act motion [param m] placed at [param t0] (show time) as it is heard: its sound ([method HandActs.make]'s `sound`) with every
+## Act motion [param m] placed at [param t0] (show time) as it is heard: its sound ([method made]'s `sound`) with every
 ## contact lane's place and every hit's moved by the push on what it holds at the show time it sounds ([method push_of] on [param
 ## clear], the very lookup the pose lays on it), turned into the listener's frame of set [param geo] - so it is heard where it is
 ## drawn. The sound as made where nothing pushes it (unplaced, holding nothing kept clear, or never pushed): the same lanes, the

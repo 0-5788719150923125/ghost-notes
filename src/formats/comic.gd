@@ -1,7 +1,12 @@
 extends FormatPart
 class_name ComicPart
 
-## ComicPart - the show as an open comic book, flown over by a real perspective camera.
+## ComicPart - the comic's page drawn: its panels cast with the show's scenes and drawn onto an open comic book, on a canvas of
+## its own in its format's (data/formats/comic.json). What is shared with a book are the parts beside it: the pages, paged by the
+## show's cuts (the part that answers `the_pages`, its [PanelLayout]: the spread, its plan, the panel read, the turn, the film
+## panel), and the framing (the part that answers `the_framing`: the eye flown over the spread and the lens this draws through).
+## It answers `the_page`: the pages tell it of a new book (`panels_reset`), a leaf turned (`panels_turned`, and which panel holds
+## footage, `panels_film`), a cut (`panel_read`, handing back the scene now read) and a turn's end (`panels_turn_done`).
 ##
 ## The same scenes, Director and cutting; what changes is where a scene lands: each cut fills the next
 ## panel of the spread, and when the spread is full the next cut turns the leaf. `Scene hold` and
@@ -17,14 +22,13 @@ class_name ComicPart
 ## Measured in tests/formats/format_probe.gd: the texture survives the stop and the free bit-exact, so a
 ## held panel costs nothing. (Capturing each panel with get_image() is a synchronous readback stall.)
 ##
-## The spread is really in 3D: two quads placed in a world and projected through a [Lens3D], free to
-## rotate on X, Y and Z. Panels are drawn as subdivided grids of textured triangles whose vertices are
+## The spread is really in 3D: two quads placed in a world and projected through the framing's [Lens3D], free
+## to rotate on X, Y and Z. Panels are drawn as subdivided grids of textured triangles whose vertices are
 ## each projected individually, because a two-triangle quad is affinely textured and warps (at a hard
 ## yaw the seam of a test texture landed 28.5 px from where perspective puts it, on a 512 px frame).
 ##
-## The camera is a part of its own, [ComicCamera]: the shots, the follower and the lens this draws
-## through. What is here is the book (the spread, its plan, its cast and its panels' render targets) and
-## the drawing; where a point lies on the sheet is [ComicSpread]'s.
+## Test: tests/formats/comic_motion_check.gd, tests/formats/comic_camera_check.gd, tests/formats/film_clock_check.gd; its
+## pixels tests/formats/comic_look_probe.gd.
 
 # What it reads of the format it is a part of ([Format]): asked of it, never held.
 var feed: ShowFeed:
@@ -106,32 +110,6 @@ const WARM_FRAMES := 24
 ## drawn as an empty ruled frame, which is what the page shows for a panel the story has not reached.
 const FIRST_DRAW := 2
 
-## How many panels of a spread the camera actually stops on before the leaf turns (min, max). Not all of
-## them: you take in the whole spread at a glance, rest on a few moments and turn, and the panels not
-## rested on are drawn the whole time and every pan across the sheet passes over them. So the spread
-## samples a plan of this many panels to settle on, in reading order, and turns when the plan is done. A
-## denser spread gets a slightly longer plan, never one per panel.
-const FOCUS := Vector2i(3, 5)
-
-## How a spread gets read, weighted (mostly the way a page is read, sometimes not):
-##
-##   read  top-left, across, down and back, across, then the other page.
-##   grab  something catches the eye first - the film panel if there is one, else the biggest panel on the
-##         sheet - and the reading resumes in order afterwards.
-##   skim  left, right, left: a glance across the spread rather than a read of it.
-##
-## A bag rather than a hard rule: strict reading order every time is a machine indexing a page, and the
-## deviations make it read as someone looking at a comic. Six to one, because the ping-ponging is the
-## exception.
-const PLAN_STYLES := {"read": 6.0, "grab": 2.0, "skim": 1.0}
-
-## How strongly a piece of footage pulls the eye first, as a probability that it opens the spread whatever
-## style was rolled: a human in a video is what people look at first. Not 1.0, since a spread that always
-## opens on the film is a rule the eye learns in two pages.
-const FILM_FIRST := 0.72
-
-## How long a page turn takes, in seconds.
-const TURN_TIME := 1.15
 ## How far the leaf swings: a half turn exactly, because at pi the leaf lies flat on the left page and its
 ## back face (the incoming left page, see [method ComicSpread.mirror]) lands where that page is about to be
 ## drawn flat. Anything short of pi would have to cross-dissolve the difference.
@@ -150,27 +128,8 @@ const SHADOW_DEPTH := 0.06
 # --- state -------------------------------------------------------------------
 var _slots: Array = []            # POOL * 2 SubViewports; spread s uses pool (s % 2)
 var _pool := 0                    # which pool the CURRENT spread is drawing from
-var _spread: ComicSpread = null
-var _spread_i := -1
 var _cast: Array = []             # per panel of the current spread: its GhostScene, or null
-var _read := 0                    # panel the camera is reading, and the Director's current
-## The panels this spread will settle on, in reading order (see FOCUS). `_read` is one of these, and
-## `_step` is how far through the plan the reading has got.
-var _plan: Array = []
-var _step := 0
 var _to_cast: Array = []          # panels still waiting to be cast, one per frame
-var _prev: ComicSpread = null     # the outgoing spread, alive only through a turn
-var _turn_t := -1.0               # seconds into a page turn, < 0 when none
-
-## Which panel of this spread holds footage, or -1 for none, and the clip it holds. At most one per spread:
-## a clip's position is a pure function of the show clock (see [method Films.position_at]), so two panels
-## sampling the same clip at the same instant would show the same picture twice. During a turn the
-## outgoing spread's panels are already stopped, so even then only one is playing.
-var _film_at := -1
-var _film_clip: Dictionary = {}
-var _film_prev := ""              # last spread's clip path, so two running do not repeat
-
-var _mod: ModBank = null
 var _bookend := 1.0
 var _panel_px := 512
 var _stage_size := Vector2(1280, 720)
@@ -178,6 +137,7 @@ var _live: Array = []             # panel indices whose viewport is running this
 ## Frames each panel of the current spread has actually rendered. See WARM_FRAMES.
 var _warm: Array = []
 var _frame := 0                   # for the off-focal repaint phase, see OFF_FOCAL_PERIOD
+var _film_prev := ""              # last spread's clip path, so two running do not repeat
 
 
 # paper, sampled per session
@@ -188,13 +148,26 @@ var _ink := Color(0.07, 0.065, 0.075)
 var _rng := RandomNumberGenerator.new()
 
 
-## The camera, a part of its own ([ComicCamera]): the eye over the spread, the shots it takes and the lens
-## the page is drawn through.
-var _camera := ComicCamera.new()
+## The pages it draws: the spread, its plan and the panel read, laid out by the part that answers `the_pages` ([PanelLayout]).
+var pages: PanelLayout:
+	get:
+		if _paged == null and format != null:
+			_paged = format.answerer("the_pages")
+		return _paged.panels if _paged != null else null
+var _paged: Object = null
+
+## The framing it draws through (the part that answers `the_framing`): its lens, the sheet's attitude, where a panel lands.
+var framing: Object:
+	get:
+		if _framing == null and format != null:
+			_framing = format.answerer("the_framing")
+		return _framing
+var _framing: Object = null
 
 
-func _init() -> void:
-	_camera.format = self
+## This page, for the pages that tell it of each cut and the framing that frames the scene it reads.
+func the_page() -> Object:
+	return self
 
 
 ## The canvas the pages are drawn on ([method mount]).
@@ -202,6 +175,7 @@ var _canvas: Node2D = null
 
 
 func mount(st: SubViewport) -> void:
+	super.mount(st)
 	# (what the pages are drawn on: a canvas of its own in its format's, [method _draw] its picture)
 	_canvas = Node2D.new()
 	_canvas.name = "ComicCanvas"
@@ -213,9 +187,10 @@ func mount(st: SubViewport) -> void:
 	_build_slots()
 
 
-## Everything sampled, rolled here rather than in mount() because the session seed is not resolved until
-## the Director attaches (see Format.begin_session).
+## The paper, sampled here rather than in mount() because the session seed is not resolved until the Director attaches (see
+## Format.begin_session). The book itself is opened by the pages ([method panels_reset], [method panels_turned]).
 func begin_session() -> void:
+	super.begin_session()
 	_rng.seed = feed.session_seed() ^ 0x0C031C
 	# Paper is never pure white (a white page reads as a blank canvas) and is sampled like everything else.
 	_paper = Color.from_hsv(_rng.randf_range(0.055, 0.11),
@@ -228,46 +203,22 @@ func begin_session() -> void:
 	_desk = Color.from_hsv(_rng.randf_range(0.02, 0.12), _rng.randf_range(0.10, 0.32),
 		_rng.randf_range(0.055, 0.115))
 	_ink_weight = _rng.randf_range(0.0030, 0.0052)
-	_mod = ModBank.new(feed.session_seed() ^ 0x9A6E)
-	_reset_book()
-	_turn_spread(0)
 
 
-## The session is over: let the book go, and open nothing. The format outlives a session (main owns it;
-## a reading re-attaches per take), so release resets the book rather than tearing the pool down
-## (rebuilding twenty-four render targets per settings change is reallocation churn). It does not turn to
-## the first spread: that would cast a panel at teardown (a scene minted through the Director, logged as a
-## cut, its viewport left running), and main releases a format twice as a note closes, the second time
-## through a Director already detached. [method begin_session] opens the next book
-## (tests/formats/comic_motion_check.gd, "a session's end makes nothing").
-func release() -> void:
-	_reset_book()
-
-
-## A new book: no spread, nothing planned, cast or turning, every panel let go (viewport stopped, picture
-## kept), the liveness phase from zero and the camera put back ([method ComicCamera.reset]). Everything a
-## session moves is put back, so a second attach on the same seed plays the first one's show
-## (tests/formats/comic_motion_check.gd, "a second attach").
-func _reset_book() -> void:
+## A new book, or a session's end (the pages say): nothing cast, every panel let go (viewport stopped, picture kept) and the
+## liveness phase from zero. The format outlives a session, so this resets the pool rather than tearing it down (rebuilding
+## twenty-four render targets per settings change is reallocation churn); a second attach on the same seed plays the first one's
+## show (tests/formats/comic_motion_check.gd, "a second attach").
+func panels_reset() -> void:
 	for i in _slots.size():
 		_blank(_slots[i])
-	_spread = null
-	_spread_i = -1
 	_pool = 0
 	_cast = []
 	_warm = []
 	_live = []
 	_frame = 0
 	_to_cast = []
-	_plan = []
-	_step = 0
-	_read = 0
-	_prev = null
-	_turn_t = -1.0
-	_film_at = -1
-	_film_clip = {}
 	_film_prev = ""
-	_camera.reset()
 
 
 ## A window resize changes what a panel is worth in pixels, but nothing is resized here: a render target
@@ -306,20 +257,11 @@ func owns_cast() -> bool:
 	return true
 
 
-## A Director cut moves the reading to the next panel; it builds nothing. The panel already holds a live
-## scene, cast when the spread turned.
-func take_over(_outgoing: GhostScene) -> GhostScene:
-	if _spread == null:
-		return null
-	if _step + 1 >= _plan.size():
-		_turn_spread(_spread_i + 1)
-	elif _spread_i >= 0:
-		_step += 1
-		_read = int(_plan[_step])
-		_camera.begin_shot(_read)
-	# Cast on demand: the rest of the spread is cast one panel per frame, and a fast cut can reach a panel
-	# before its turn in that queue. _cast_panel is idempotent, so this builds only the one still owed.
-	_cast_panel(_read)
+## A cut moved the reading (the pages say): the panel now read, cast if it is still owed, and its scene handed back. Cast on
+## demand: the rest of the spread is cast one panel per frame, and a fast cut can reach a panel before its turn in that queue.
+## _cast_panel is idempotent, so this builds only the one still owed.
+func panel_read() -> GhostScene:
+	_cast_panel(pages.read)
 	return _focal()
 
 
@@ -327,205 +269,67 @@ func owns_bookend() -> bool:
 	return true
 
 
-func advance(features, delta: float, bookend: float) -> void:
+## Before the pages turn and the framing flies: one queued panel cast, sized by the lens the last frame was drawn through.
+func before_advance(features, delta: float, bookend: float) -> void:
+	super.before_advance(features, delta, bookend)
 	_bookend = bookend
-	if _mod != null:
-		_mod.advance(delta, _energy_of(features))
 	_cast_one()
-	if _turn_t >= 0.0:
-		_turn_t += delta
-		if _turn_t >= TURN_TIME:
-			_turn_t = -1.0
-			_prev = null
-			# The outgoing spread's targets are now dead: nothing samples that pool until the next turn
-			# opens it and _open_slot sizes a slot before anything draws it, so this is the one safe
-			# moment to give the memory back.
-			for i in POOL:
-				var vp: SubViewport = _slots[(1 - _pool) * POOL + i]
-				if vp.size.x > SLOT_IDLE or vp.size.y > SLOT_IDLE:
-					vp.size = Vector2i(SLOT_IDLE, SLOT_IDLE)
-	_camera.advance(delta)
-	_camera.prepare_lens()
+
+
+func advance(features, delta: float, bookend: float) -> void:
+	super.advance(features, delta, bookend)
 	_update_liveness()
 	_tick_cast(features, delta)
 	_canvas.queue_redraw()
 
 
-## AudioFeatures is not a type this file should import to read one number off, and a format must work with
-## no audio at all, so this asks softly rather than declaring a dependency.
-func _energy_of(features) -> float:
-	if features == null:
-		return 0.0
-	return clampf(float(features.energy), 0.0, 1.0)
+## The leaf has come down (the pages say): the outgoing spread's targets are now dead. Nothing samples that pool until the next
+## turn opens it and _open_slot sizes a slot before anything draws it, so this is the one safe moment to give the memory back.
+func panels_turn_done() -> void:
+	for i in POOL:
+		var vp: SubViewport = _slots[(1 - _pool) * POOL + i]
+		if vp.size.x > SLOT_IDLE or vp.size.y > SLOT_IDLE:
+			vp.size = Vector2i(SLOT_IDLE, SLOT_IDLE)
 
 
 # --- the book ----------------------------------------------------------------
 
+## The scene in the panel being read, for the framing (a field scene is raked gently).
+func focal_scene() -> GhostScene:
+	return _focal()
+
+
 func _focal() -> GhostScene:
-	if _read < 0 or _read >= _cast.size():
+	var p := pages
+	if p == null or p.read < 0 or p.read >= _cast.size():
 		return null
-	var sc = _cast[_read]
+	var sc = _cast[p.read]
 	return sc if sc != null and is_instance_valid(sc) else null
 
 
-func _turn_spread(idx: int) -> void:
-	if idx > 0 and _spread != null:
-		_prev = _spread
-		_turn_t = 0.0
-	# Let the outgoing spread's cast go but not its pictures: _blank stops each viewport before freeing what
-	# is inside it, so the spread turning away is still a drawn spread.
+## The leaf turned (or the book opened, the pages say): the outgoing spread's cast let go but not its pictures (_blank stops each
+## viewport before freeing what is inside it, so the spread turning away is still a drawn spread), the next pool opened, and the
+## panel being read cast now (the show cannot open on an empty frame). The rest are queued one per frame: a dozen scenes in one
+## frame is a visible hitch, so it lands under the page turn, and a panel the camera reaches first is cast on demand.
+func panels_turned() -> void:
 	for i in POOL:
 		_blank(_slots[_pool * POOL + i])
-	_spread_i = idx
-	_pool = idx % 2
-	_spread = ComicSpread.new(hash([feed.session_seed(), "comic-spread", idx]))
+	var p := pages
+	_pool = p.spread_i % 2
 	_cast = []
-	_cast.resize(_spread.panels.size())
+	_cast.resize(p.spread.panels.size())
 	_warm = []
-	_warm.resize(_spread.panels.size())
+	_warm.resize(p.spread.panels.size())
 	_warm.fill(0)
-	_read = 0
-	# The panel being read is cast now (the show cannot open on an empty frame) and the rest are queued one
-	# per frame: a dozen scenes in one frame is a visible hitch, so it lands under the page turn, and a
-	# panel the camera reaches first is cast on demand.
-
-	_choose_film()               # BEFORE the plan: _roll_plan forces the film panel into it
-	_roll_plan()
-	_read = int(_plan[0]) if not _plan.is_empty() else 0
-	_step = 0
-	# Every panel except the one cast below: a spread picks a plan and opens on `_plan[0]` (see _roll_plan),
-	# which need not be panel 0.
+	# Every panel except the one read: a spread opens on its plan's first panel, which need not be panel 0.
 	_to_cast = []
-	for i in _spread.panels.size():
-		if i != _read:
+	for i in p.spread.panels.size():
+		if i != p.read:
 			_to_cast.append(i)
-	_cast_panel(_read)
-	_camera.new_spread(_read)
+	_cast_panel(p.read)
 
 
-## Which panels this spread will settle on, in reading order (see FOCUS). Sampled, spread out, and it
-## always includes the film panel when there is one (footage is certainly worth stopping on).
-##
-## Spaced by picking one panel from each of `want` equal slices of the reading order rather than by random
-## indices: a random draw of four from nine clusters and leaves a page unvisited, while one per slice
-## walks the spread and the choice inside each slice keeps it from being the same panels every time.
-func _roll_plan() -> void:
-	_plan = []
-	if _spread == null:
-		return
-	var n := _spread.panels.size()
-	if n <= 0:
-		return
-	var r := RandomNumberGenerator.new()
-	r.seed = hash([feed.session_seed(), "comic-plan", _spread_i])
-	var want := clampi(r.randi_range(FOCUS.x, FOCUS.y), 1, n)
-	var style := _pick_style(r)
-	var picked: Array = []
-	if style == "skim":
-		# Left, right, left: alternating pages, and not sorted afterwards because the alternation is the
-		# gesture (sorting would turn a glance back into a read).
-		var side := 0 if r.randf() < 0.5 else 1
-		for _k in want:
-			var best := -1
-			for i in n:
-				if picked.has(i) or _spread.side_of(i) != side:
-					continue
-				if best < 0 or r.randf() < 0.4:
-					best = i
-			if best >= 0:
-				picked.append(best)
-			side = 1 - side
-	else:
-		# One per slice of the reading order, so the plan walks the spread instead of clustering.
-		var seen := {}
-		for k in want:
-			var lo := int(floor(float(k) * float(n) / float(want)))
-			var hi := int(floor(float(k + 1) * float(n) / float(want))) - 1
-			var at := clampi(r.randi_range(lo, maxi(lo, hi)), 0, n - 1)
-			seen[at] = true
-		if _film_at >= 0:
-			seen[_film_at] = true
-		for i in n:                       # READING ORDER, and each panel at most once
-			if seen.has(i):
-				picked.append(i)
-	if picked.is_empty():
-		picked.append(0)
-	# What catches the eye first: the film panel by preference (see FILM_FIRST), otherwise the biggest
-	# panel on the sheet (the one a page designer sized to be looked at).
-	var grab := -1
-	if _film_at >= 0 and r.randf() < FILM_FIRST:
-		grab = _film_at
-	elif style == "grab":
-		grab = _spread.largest_panel()
-	if grab >= 0:
-		# Erase then push, erase first so a grabber already in the plan moves to the front instead of
-		# appearing twice; when it was not in the plan this adds one, so the result is trimmed back to the
-		# sampled size below.
-		picked.erase(grab)
-		picked.push_front(grab)
-	while picked.size() > want:
-		picked.remove_at(picked.size() - 1)
-	_plan = picked
-
-
-func _pick_style(r: RandomNumberGenerator) -> String:
-	var total := 0.0
-	for k in PLAN_STYLES:
-		total += float(PLAN_STYLES[k])
-	var pick := r.randf() * total
-	for k in PLAN_STYLES:
-		pick -= float(PLAN_STYLES[k])
-		if pick <= 0.0:
-			return String(k)
-	return "read"
-
-
-## Does this spread get a piece of footage, and if so which panel and which clip. Seeded off the spread,
-## so a session replays the same footage in the same panels. A frequency of 0, or an empty library, leaves
-## `_film_at` at -1 (no footage).
-func _choose_film() -> void:
-	_film_at = -1
-	_film_clip = {}
-	if _spread == null or Films.frequency() <= 0.0:
-		return
-	var r := RandomNumberGenerator.new()
-	r.seed = hash([feed.session_seed(), "film-spread", _spread_i])
-	if r.randf() > Films.frequency():
-		return
-	var list := Films.clips()
-	if list.is_empty():
-		return
-	var at := r.randi() % list.size()
-	# Not the same clip twice running: with one film panel per spread and a small library the same clip
-	# would land on consecutive spreads often enough to read as "that video again".
-	if list.size() > 1 and String((list[at] as Dictionary).get("source", "")) == _film_prev:
-		at = (at + 1) % list.size()
-	_film_clip = list[at]
-	_film_at = _best_panel_for(_film_clip, r)
-	# Is there anything to play yet: a clip is prepared a window at a time (see Films.WINDOW), so the
-	# window covering this moment may still be encoding. Asking starts that cut; not getting it back means
-	# this spread goes without footage (an ordinary scene, not a blank rectangle), so film appears as often
-	# as the machine can prepare it.
-	if not Films.warm(_film_clip, maxf(feed.show_time(), 0.0)):
-		_film_clip = {}
-		_film_at = -1
-		return
-	_film_prev = String(_film_clip.get("source", ""))
-
-
-## Which panel suits this clip's shape. Footage covers its panel, so the spare axis is cropped off (a
-## 16:9 clip in a 0.45-aspect panel loses three quarters of its width): the film goes in the panel
-## closest to the clip's own shape. Compared in log space (aspect is a ratio). Falls back to a plain
-## random panel when the clip's shape is unknown (see Films.aspect_of).
-func _best_panel_for(clip: Dictionary, r: RandomNumberGenerator) -> int:
-	var n := _spread.panels.size()
-	var want := Films.aspect_of(clip)
-	if want <= 0.0 or n <= 1:
-		return r.randi() % maxi(n, 1)
-	return _spread.nearest_aspect(want)
-
-
-## One queued panel per frame. See _turn_spread.
+## One queued panel per frame. See panels_turned.
 func _cast_one() -> void:
 	if _to_cast.is_empty():
 		return
@@ -533,7 +337,7 @@ func _cast_one() -> void:
 
 
 func _cast_panel(i: int) -> void:
-	if _spread == null or i < 0 or i >= _cast.size():
+	if pages.spread == null or i < 0 or i >= _cast.size():
 		return
 	if _cast[i] != null and is_instance_valid(_cast[i]):
 		return
@@ -541,11 +345,11 @@ func _cast_panel(i: int) -> void:
 	# Footage, where the spread called for it. Cast directly rather than through the Director: a film is not
 	# in the catalog (see FilmScene), since a scene that exists only when something was imported would make
 	# the running order depend on the library.
-	if i == _film_at and not _film_clip.is_empty():
+	if i == pages.film_at and not pages.film_clip.is_empty():
 		var film := FilmScene.new()
 		film.feed = feed
-		film.set_clip(_film_clip, maxf(feed.show_time(), 0.0))
-		film.init_with_seed(hash([_spread_i, i, "film"]), "static")
+		film.set_clip(pages.film_clip, maxf(feed.show_time(), 0.0))
+		film.init_with_seed(hash([pages.spread_i, i, "film"]), "static")
 		film.scene_name = "film"
 		vp.add_child(film)
 		_cast[i] = film
@@ -553,14 +357,14 @@ func _cast_panel(i: int) -> void:
 	# The salt is the panel index, so the spread's panels are separate draws off the novelty scheduler (the
 	# Director's clock has not moved between them, see Director.mint_scene). Quiet for every panel but the
 	# one being read: casting a spread is one change of scene, not a dozen.
-	var sc := feed.mint_scene(hash([_spread_i, i]) & 0xFFFF, i != _read)
+	var sc := feed.mint_scene(hash([pages.spread_i, i]) & 0xFFFF, i != pages.read)
 	vp.add_child(sc)
 	_cast[i] = sc
 
 
 ## Size a panel's render target to its aspect and start it running.
 ##
-## Sized by height, because the camera is fitted by height (see ComicCamera._fit): a panel spans the frame
+## Sized by height, because the camera is fitted by height (see the framing's `_fit`): a panel spans the frame
 ## vertically, so its target wants about the stage's height and its width follows from its aspect (constant
 ## area overshoots at the tall end: a 0.44-aspect panel half again taller than the screen, 2.3x the pixels).
 ##
@@ -570,7 +374,7 @@ func _cast_panel(i: int) -> void:
 ## resolution its place in the shot asks for and is re-opened larger when the camera comes to it.
 func _open_slot(i: int, px := -1) -> SubViewport:
 	var vp: SubViewport = _slots[_pool * POOL + i]
-	var a := _spread.panel_aspect(i)
+	var a := pages.spread.panel_aspect(i)
 	var h := px if px > 0 else _panel_px
 	var w := int(round(float(h) * a))
 	var want := Vector2i(maxi(SLOT_IDLE, w), maxi(SLOT_IDLE, h))
@@ -589,12 +393,12 @@ func _open_slot(i: int, px := -1) -> SubViewport:
 ## target and is textured onto the paper, so a shot tighter than the target magnifies a bitmap, and
 ## re-opening the focal panel at the resolution the camera asks for removes that at no cost to the rest.
 func _panel_px_for(i: int) -> int:
-	var r := _camera.panel_rect(i)
-	var on_screen := maxf(r.size.y, r.size.x / maxf(_spread.panel_aspect(i), 0.01))
+	var r: Rect2 = framing.panel_rect(i)
+	var on_screen := maxf(r.size.y, r.size.x / maxf(pages.spread.panel_aspect(i), 0.01))
 	# The panel being read may exceed `_panel_px`, up to the hard ceiling: that constant budgets a whole
 	# spread of targets, and applying it to the one panel filling the frame left a tight shot magnifying its
 	# own bitmap (1.21x on a push-in). A live scene can be drawn at any resolution; it has to be asked for one.
-	var ceiling := PANEL_MAX if (i == _read or i == _film_at) else _panel_px
+	var ceiling := PANEL_MAX if (i == pages.read or i == pages.film_at) else _panel_px
 	return clampi(int(round(on_screen * PANEL_OVERSAMPLE)), SLOT_IDLE, ceiling)
 
 
@@ -625,7 +429,7 @@ func _blank(vp: SubViewport) -> void:
 ## screen; the rest are stopped render targets holding their last frame and resume when the camera comes
 ## back. LIVE_MAX is the hard bound, ordered by distance from the panel being read.
 func _update_liveness() -> void:
-	if _spread == null:
+	if pages.spread == null:
 		return
 	var frame := Rect2(Vector2.ZERO, _stage_size).grow(_stage_size.x * 0.06)
 	var mid := _stage_size * 0.5
@@ -636,14 +440,14 @@ func _update_liveness() -> void:
 		# A panel below its warm-up is wanted wherever it is: it has no picture yet, so leaving it out makes
 		# it black, and the camera reaches most of the sheet eventually.
 		var cold: bool = int(_warm[i]) < WARM_FRAMES
-		var rect := _camera.panel_rect(i)
-		if i != _read and not cold and not rect.intersects(frame):
+		var rect: Rect2 = framing.panel_rect(i)
+		if i != pages.read and not cold and not rect.intersects(frame):
 			continue
 		# Distance on the screen, not in the panel array: a spread's array is two contiguous blocks (the left
 		# page's panels, then the right's), so ranking by index distance ranks by page and leaves a whole
 		# page frozen however much of it is in shot. Screen distance keeps alive whatever is nearest the
 		# middle of the picture.
-		var d := rect.get_center().distance_to(mid) if i != _read else -1.0
+		var d := rect.get_center().distance_to(mid) if i != pages.read else -1.0
 		want.append({"i": i, "d": d, "cold": 0 if cold else 1})
 	# Need first, distance second: until every panel has drawn its moment the budget goes to those that have
 	# not; after that it follows what is in the middle of the shot.
@@ -655,12 +459,12 @@ func _update_liveness() -> void:
 	# casts a whole spread at once, so three cold panels would fill the whole LIVE_MAX and freeze the panel
 	# the camera is looking at (the Director's own current scene) until the newcomers warmed.
 	var keep: Array = []
-	if _read >= 0 and _read < _cast.size() and _cast[_read] != null \
-			and is_instance_valid(_cast[_read]):
-		keep.append(_read)
-	if _film_at >= 0 and _film_at != _read and _film_at < _cast.size() \
-			and _cast[_film_at] != null and is_instance_valid(_cast[_film_at]):
-		keep.append(_film_at)
+	if pages.read >= 0 and pages.read < _cast.size() and _cast[pages.read] != null \
+			and is_instance_valid(_cast[pages.read]):
+		keep.append(pages.read)
+	if pages.film_at >= 0 and pages.film_at != pages.read and pages.film_at < _cast.size() \
+			and _cast[pages.film_at] != null and is_instance_valid(_cast[pages.film_at]):
+		keep.append(pages.film_at)
 	for e in want:
 		if keep.size() >= budget:
 			break
@@ -677,14 +481,14 @@ func _update_liveness() -> void:
 		# panel runs every frame it is kept, phasing included. The phasing lifts on an export too, as there
 		# is nothing to buy with it there.
 		var every := budget >= POOL
-		var on: bool = keep.has(i) and (every or i == _read or i == _film_at
+		var on: bool = keep.has(i) and (every or i == pages.read or i == pages.film_at
 			or int(_warm[i]) < WARM_FRAMES or (_frame + i) % OFF_FOCAL_PERIOD == 0)
 		if on:
 			_warm[i] = int(_warm[i]) + 1
 			# Grow into the shot: a panel cast while small keeps that target until the camera comes to it;
 			# re-opening in REOPEN_STEP jumps keeps a push-in to a handful of reallocations.
 			var px := _panel_px_for(i)
-			if px > vp.size.y and (i == _read or i == _film_at
+			if px > vp.size.y and (i == pages.read or i == pages.film_at
 					or float(px) > float(vp.size.y) * REOPEN_STEP):
 				_open_slot(i, px)
 			_resume(vp)
@@ -712,7 +516,7 @@ func _tick_cast(features, delta: float) -> void:
 		if sc == null or not is_instance_valid(sc) or sc == focal:
 			continue
 		# The film panel runs every frame (period 1) - see _update_liveness.
-		var period := 1 if (_live_budget() >= POOL or i == _film_at
+		var period := 1 if (_live_budget() >= POOL or i == pages.film_at
 			or int(_warm[i]) < WARM_FRAMES) else OFF_FOCAL_PERIOD
 		if (_frame + i) % period != 0:
 			continue                      # not this panel's frame - see OFF_FOCAL_PERIOD
@@ -722,49 +526,31 @@ func _tick_cast(features, delta: float) -> void:
 		sc.view.commit(dt * period)
 
 
-# --- what the probes read ----------------------------------------------------
-
-## How much of the frame the sheet covers, 1.0 when it is paper to every corner. See
-## [method ComicCamera.page_coverage]; read by tests/formats/comic_look_probe.gd.
-func page_coverage() -> float:
-	return _camera.page_coverage()
-
-
-## How much of the frame the panel being read takes up, on its worst axis. See
-## [method ComicCamera.read_panel_fit].
-func read_panel_fit() -> float:
-	return _camera.read_panel_fit()
-
-
-## Why the current shot is framed where it is, for the look probe. See
-## [method ComicCamera.shot_debug].
-func shot_debug() -> String:
-	return _camera.shot_debug()
-
+# --- what the probes read (the framing answers the rest: page_coverage, read_panel_fit, shot_debug) ------
 
 ## How many screen pixels the read panel covers per texel of its render target: 1 is 1:1; above 1 the
 ## panel's bitmap is being magnified and will look soft or blocky. A panel is rasterized into its own
 ## SubViewport at a fixed size and mapped onto a quad as a texture (what makes a held panel free), which
 ## is also why a tight shot can pixelate: it resamples a bitmap, as it would a video.
 func read_panel_magnification() -> float:
-	if _spread == null or _read < 0 or _read >= _spread.panels.size():
+	if pages.spread == null or pages.read < 0 or pages.read >= pages.spread.panels.size():
 		return 0.0
-	var vp: SubViewport = _slots[_pool * POOL + _read]
+	var vp: SubViewport = _slots[_pool * POOL + pages.read]
 	var th := maxf(float(vp.size.y), 1.0)
-	return read_panel_fit() * _stage_size.y / th
+	return float(framing.read_panel_fit()) * _stage_size.y / th
 
 
 # --- drawing -----------------------------------------------------------------
 
 func _draw() -> void:
-	if _spread == null:
+	if pages.spread == null:
 		return
 	var u := minf(_stage_size.x, _stage_size.y)
 	var origin := _stage_size * 0.5
 	# The bookend belongs to the format here (see Format.owns_bookend): the whole spread fades, paper and all.
 	_canvas.modulate.a = 1.0
 	var fade := clampf(_bookend, 0.0, 1.0)
-	var att := _camera.att_basis       # the sheet's attitude, which every flat page is placed by
+	var att: Basis = framing.att_basis       # the sheet's attitude, which every flat page is placed by
 	_backdrop(fade)          # once per frame, under everything, including through a turn
 
 	# A page turn, as a real leaf on a real spine. The right-hand page of the outgoing spread swings left
@@ -774,22 +560,22 @@ func _draw() -> void:
 	#
 	# Under it: the incoming right page, revealed as the leaf lifts off it, and the outgoing left page,
 	# covered as the leaf comes down on it. Painter's order: both flat pages first, the leaf over them.
-	if _turn_t >= 0.0 and _prev != null:
-		var k := smoothstep(0.0, 1.0, clampf(_turn_t / TURN_TIME, 0.0, 1.0))
+	if pages.turn_t >= 0.0 and pages.prev != null:
+		var k := smoothstep(0.0, 1.0, clampf(pages.turn_t / PanelLayout.TURN_TIME, 0.0, 1.0))
 		var th := k * TURN_ARC
-		_draw_leaf(_spread, 1, _pool, _is_cast, att, u, origin, fade, false)
-		_draw_leaf(_prev, 0, 1 - _pool, _all_drawn, att, u, origin, fade, false)
+		_draw_leaf(pages.spread, 1, _pool, _is_cast, att, u, origin, fade, false)
+		_draw_leaf(pages.prev, 0, 1 - _pool, _all_drawn, att, u, origin, fade, false)
 		var hinge := att * Basis(Vector3.UP, -th)
 		if th < TURN_ARC * 0.5:
-			_draw_leaf(_prev, 1, 1 - _pool, _all_drawn, hinge, u, origin, fade, false)
+			_draw_leaf(pages.prev, 1, 1 - _pool, _all_drawn, hinge, u, origin, fade, false)
 		else:
-			_draw_leaf(_spread, 0, _pool, _is_cast, hinge, u, origin, fade, true)
+			_draw_leaf(pages.spread, 0, _pool, _is_cast, hinge, u, origin, fade, true)
 		return
-	_draw_leaf(_spread, 0, _pool, _is_cast, att, u, origin, fade, false)
-	_draw_leaf(_spread, 1, _pool, _is_cast, att, u, origin, fade, false)
+	_draw_leaf(pages.spread, 0, _pool, _is_cast, att, u, origin, fade, false)
+	_draw_leaf(pages.spread, 1, _pool, _is_cast, att, u, origin, fade, false)
 
 
-## Has panel [param i] of the current spread been cast yet? (See _turn_spread's queue.)
+## Has panel [param i] of the current spread been cast yet? (See panels_turned's queue.)
 func _is_cast(i: int) -> bool:
 	return i < _cast.size() and _cast[i] != null and is_instance_valid(_cast[i]) \
 		and i < _warm.size() and int(_warm[i]) >= FIRST_DRAW
@@ -856,7 +642,7 @@ func _backdrop(fade: float) -> void:
 ## object lying on something, and on the leaf it says the page has lifted.
 func _shadow_quad(sp: ComicSpread, side: int, m: Basis, u: float, origin: Vector2,
 		fade: float, mirror: bool) -> void:
-	var lens := _camera.lens
+	var lens: Lens3D = framing.lens
 	var poly := PackedVector2Array()
 	for p in sp.page_corners(side):
 		var q: Vector2 = p + Vector2(SHADOW_OFF.x, SHADOW_OFF.y * sp.aspect)
@@ -873,7 +659,7 @@ func _shadow_quad(sp: ComicSpread, side: int, m: Basis, u: float, origin: Vector
 ## canvas; a whisper of a gradient reads as a printed sheet).
 func _paper_quad(sp: ComicSpread, side: int, m: Basis, u: float, origin: Vector2,
 		paper: Color, mirror: bool) -> void:
-	var lens := _camera.lens
+	var lens: Lens3D = framing.lens
 	var pts := PackedVector2Array()
 	var cols := PackedColorArray()
 	var ok := []
@@ -919,7 +705,7 @@ func _cells(ok: Array, n: int) -> PackedInt32Array:
 ## tests/formats/format_probe.gd); subdivision makes the mapping piecewise-perspective.
 func _panel_quad(sp: ComicSpread, i: int, pool: int, m: Basis,
 		u: float, origin: Vector2, fade: float, mirror: bool) -> void:
-	var lens := _camera.lens
+	var lens: Lens3D = framing.lens
 	var vp: SubViewport = _slots[pool * POOL + i]
 	var rid := vp.get_texture().get_rid()
 	if not rid.is_valid():
@@ -958,7 +744,7 @@ func _panel_quad(sp: ComicSpread, i: int, pool: int, m: Basis,
 ## measured off the panel's own projected size.
 func _grid_for(sp: ComicSpread, i: int, m: Basis, u: float, origin: Vector2,
 		mirror: bool) -> int:
-	var lens := _camera.lens
+	var lens: Lens3D = framing.lens
 	var lo := Vector2(1e9, 1e9)
 	var hi := Vector2(-1e9, -1e9)
 	var wraps := false
@@ -1023,7 +809,7 @@ func _ink_width() -> float:
 ## space. A fully visible panel gives exactly one run, closed.
 func _rounded_runs(sp: ComicSpread, i: int, m: Basis, u: float, origin: Vector2,
 		mirror: bool) -> Array:
-	var lens := _camera.lens
+	var lens: Lens3D = framing.lens
 	var uv := _rounded_uv(sp, i)
 	var scr := PackedVector2Array()
 	var ok := []
@@ -1086,7 +872,7 @@ func _rounded_uv(sp: ComicSpread, i: int) -> PackedVector2Array:
 ## in paper so the picture stops at the rounded edge.
 func _corner_wedges(sp: ComicSpread, i: int, m: Basis, u: float, origin: Vector2,
 		mirror: bool) -> Array:
-	var lens := _camera.lens
+	var lens: Lens3D = framing.lens
 	var r: Rect2 = sp.panels[i]["rect"]
 	var short := minf(r.size.x, r.size.y)
 	var rad := sp.radius * short
@@ -1118,3 +904,49 @@ func _corner_wedges(sp: ComicSpread, i: int, m: Basis, u: float, origin: Vector2
 		if ok:
 			out.append(scr)
 	return out
+
+
+# --- footage -----------------------------------------------------------------
+
+## Does the spread [param pages] just opened get a piece of footage, and if so which panel and which clip (the pages ask, as the
+## leaf turns, before the plan). Seeded off the spread, so a session replays the same footage in the same panels. A frequency of
+## 0, or an empty library, leaves its `film_at` at -1 (no footage).
+func panels_film(pages: PanelLayout) -> void:
+	var spread := pages.spread
+	if spread == null or Films.frequency() <= 0.0:
+		return
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([feed.session_seed(), "film-spread", pages.spread_i])
+	if r.randf() > Films.frequency():
+		return
+	var list := Films.clips()
+	if list.is_empty():
+		return
+	var at := r.randi() % list.size()
+	# Not the same clip twice running: with one film panel per spread and a small library the same clip
+	# would land on consecutive spreads often enough to read as "that video again".
+	if list.size() > 1 and String((list[at] as Dictionary).get("source", "")) == _film_prev:
+		at = (at + 1) % list.size()
+	var film_clip: Dictionary = list[at]
+	var film_at := _best_panel_for(spread, film_clip, r)
+	# Is there anything to play yet: a clip is prepared a window at a time (see Films.WINDOW), so the
+	# window covering this moment may still be encoding. Asking starts that cut; not getting it back means
+	# this spread goes without footage (an ordinary scene, not a blank rectangle), so film appears as often
+	# as the machine can prepare it.
+	if not Films.warm(film_clip, maxf(feed.show_time(), 0.0)):
+		return
+	pages.film_at = film_at
+	pages.film_clip = film_clip
+	_film_prev = String(film_clip.get("source", ""))
+
+
+## Which panel suits this clip's shape. Footage covers its panel, so the spare axis is cropped off (a
+## 16:9 clip in a 0.45-aspect panel loses three quarters of its width): the film goes in the panel
+## closest to the clip's own shape. Compared in log space (aspect is a ratio). Falls back to a plain
+## random panel when the clip's shape is unknown (see Films.aspect_of).
+func _best_panel_for(spread: ComicSpread, clip: Dictionary, r: RandomNumberGenerator) -> int:
+	var n := spread.panels.size()
+	var want := Films.aspect_of(clip)
+	if want <= 0.0 or n <= 1:
+		return r.randi() % maxi(n, 1)
+	return spread.nearest_aspect(want)

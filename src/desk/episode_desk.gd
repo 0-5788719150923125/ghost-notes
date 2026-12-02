@@ -9,7 +9,7 @@ class_name EpisodeDeskPart
 ## are the desk's actions ([DeskScript]'s kinds), whatever sheet and pen they name: the desk has one pad and one pen. What
 ## else an act does has no thing here to do it to, and is not shown.
 ##
-## When each is done is the desk's ([method DeskPart._build_plan]): a write begins at its act's word (`<!-- act: name -->`)
+## When each is done is the desk's ([method PenPart._build_plan]): a write begins at its act's word (`<!-- act: name -->`)
 ## and keeps with the words said from there to the next act's word (a line's 40 at most), ended at the last said by the voice
 ## its act's word is in; an act with no word follows the one before, or begins its beat. How its pen keeps with them is
 ## [PenPace]'s, one way for every write: its labels - a drawing's, a line's words, a formula's digits, letters and signs -
@@ -41,6 +41,14 @@ var dk: Object:
 			_dk = format.answerer("the_desk")
 		return _dk
 var _dk: Object = null
+## The pen part beside it ([PenPart], found by its key, never its class): when the pen does each thing - the plan its answers
+## read.
+var pen_part: Object:
+	get:
+		if (_pen_part == null or not is_instance_valid(_pen_part)) and format != null:
+			_pen_part = format.part_by("pen")
+		return _pen_part
+var _pen_part: Object = null
 
 ## The camera's close and wide framings (meters away, degrees above the desk).
 const EPISODE_LOCAL := {"dist": 0.66, "pitch": 79.0}
@@ -267,8 +275,8 @@ static func _write_of(tr: Dictionary, records: Dictionary, strokes: Dictionary, 
 
 ## [param text], an episode's script, as the voice reads it at the desk, with silences (`<!-- quiet: S -->`, [constant
 ## CardReading.QUIET_MARK]) where the pen needs the voice to wait, each less a silence already written there: before the
-## words of a write a page is turned for, as long as the turn and the pen's way off the pad take ([constant DeskScript.TURN],
-## [constant DeskKit.PARK_CLEAR]) past the words since the pen was last busy; and for the pens' ways, planned on a voice of
+## words of a write a page is turned for, as long as the turn and the pen's way off the pad take ([constant PenPlan.TURN],
+## [constant PenPlan.PARK_CLEAR]) past the words since the pen was last busy; and for the pens' ways, planned on a voice of
 ## [constant VOICE_WORD] a word and [constant VOICE_PAUSE] after a sentence ([method PenPace.rests]: a short rest at a sentence
 ## end where a pen would fall behind, never inside a sentence). [param pay] is the episode's `{dir, seed, plan}` ([method
 ## TableEpisode.document]). The script is returned as it is where nothing is owed, and where its words cannot be counted as
@@ -296,8 +304,8 @@ static func voiced(text: String, pay: Dictionary) -> String:
 			var gap := float(after - free) * VOICE_WORD
 			for j in range(free + 1, after + 1):
 				gap += float(quiet.get(j, 0.0))
-			_rest(rests, mini(after, ends.size()) - 1, DeskScript.TURN + DeskKit.PARK_CLEAR - gap)
-		if String(a["kind"]) in DeskScript.WRITES and not (a.get("own", PackedInt32Array()) as PackedInt32Array).is_empty():
+			_rest(rests, mini(after, ends.size()) - 1, PenPlan.TURN + PenPlan.PARK_CLEAR - gap)
+		if String(a["kind"]) in PenPlan.WRITES and not (a.get("own", PackedInt32Array()) as PackedInt32Array).is_empty():
 			writes.append({"map": a["map"], "own": a["own"], "ink": float(a["write"]), "after": after,
 				"most": PenPace.PACE_MOST if String(a["kind"]) == "draw" else PenPace.PACE_MOST_WORDS})
 		free = maxi(free, after + span)
@@ -465,31 +473,32 @@ static func _own_span(voices: PackedStringArray, after: int, span: int) -> int:
 
 ## Write [param i]'s way from [param start] ([method PenPace.path]): its map, its own words' times as heard (INF not yet),
 ## the words before its first, its ink and its quickest (a line of words' or a drawing's) - and, under way when the plan was
-## made again ([member DeskPart._held]), from where the pen was then. Kept for the plan it was made for.
+## made again ([member PenPart._held]), from where the pen was then. Kept for the plan it was made for.
 func _pen_way(i: int, start: float) -> Dictionary:
-	var held: Dictionary = dk._held.get(i, {})
+	var held: Dictionary = pen_part._held.get(i, {})
 	var drawn := 0.0
 	if held.has("u") and held.has("at"):
 		start = float(held["at"])
 		drawn = float(held["u"])
 	var kept: Dictionary = _ways.get(i, {})
-	if int(kept.get("rev", -1)) == dk._plan_rev and float(kept.get("start", NAN)) == start:
+	if int(kept.get("rev", -1)) == pen_part._plan_rev and float(kept.get("start", NAN)) == start:
 		return kept["way"]
 	var a: Dictionary = dk._actions[i]
 	var own: PackedInt32Array = a.get("own", PackedInt32Array())
 	var said: Array = []
 	for k in own:
-		var t0 = dk._word_t0(k)
-		var t1 = dk._word_t1(k)
+		var t0 = pen_part._word_t0(k)
+		var t1 = pen_part._word_t1(k)
 		said.append(Vector2(t0, t1) if t0 < INF and t1 < INF else Vector2(INF, INF))
 	var before := PackedFloat32Array()
 	var first := own[0] if not own.is_empty() else int(a.get("after", 0))
 	for b in int(PenPace.AHEAD_MOST):
-		before.append(dk._word_t0(first - 1 - b) if first - 1 - b >= 0 else INF)
-	var way := PenPace.path(a.get("map", PackedVector2Array([Vector2.ZERO, Vector2(1.0, 1.0)])), said, before, dk._length(i),
+		before.append(pen_part._word_t0(first - 1 - b) if first - 1 - b >= 0 else INF)
+	var way := PenPace.path(a.get("map", PackedVector2Array([Vector2.ZERO, Vector2(1.0, 1.0)])), said, before,
+		pen_part._length(i),
 		start,
 		drawn, PenPace.PACE_MOST if String(a["kind"]) == "draw" else PenPace.PACE_MOST_WORDS)
-	_ways[i] = {"rev": dk._plan_rev, "start": start, "way": way}
+	_ways[i] = {"rev": pen_part._plan_rev, "start": start, "way": way}
 	return way
 
 
@@ -529,7 +538,7 @@ static func _next_cue(cue_si: Array, after: int, n: int) -> int:
 static func _steady(n: int) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	for i in n:
-		out.append(Openings.SETTLE + float(i) * DeskScript.SAID_WORD)
+		out.append(Openings.SETTLE + float(i) * PenPlan.SAID_WORD)
 	return out
 
 

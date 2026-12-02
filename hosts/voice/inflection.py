@@ -29,8 +29,9 @@ A Mark is what one word does:
   has: the backend's own emphasis stretch is not added.
 
 A SCRIPT SAYS HOW ITS WORDS ARE SAID (next/delivery.md, src/voice/delivery_bank.gd): a token's `acts` (`[name, degree]`)
-are what the word does - `none` (no rule marks it), `rise` and the other contours of ACTS (its pitch shape, replacing what
-the rules gave it), `drawn`, `clipped`, `cut off`, `spaced` - and its `x` how a stretch moves it: `pitch` (semitones, a
+are what the word does, each a row of ACTS (data/delivery/acts.json, the file DeliveryBank reads too) and its Mark built
+from the row alone (`act_mark`): an act of kind "contour" replaces what the rules gave the word (`none` with nothing of its
+own), and `rise` is the question rule's rise (its row's `rule`). Its `x` is how a stretch moves it: `pitch` (semitones, a
 `level` held over the word), `range` (the swing of the pitch about the call's mean, the word's shapes scaled with it),
 `tremor`, `rate` (its `pace`), `precision`, `push` and `breath` (the style lanes it is read in). `delivered` makes them.
 
@@ -41,8 +42,10 @@ makes a step the decoder would click on. `settings` is True (every rule at its d
 
 from __future__ import annotations
 
+import json
 import math
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
+from pathlib import Path
 
 # Curve steps (12.5 ms each, two a duration frame) the pitch curve is eased over: a Hann window of about 90 ms.
 SMOOTH = 7
@@ -197,12 +200,27 @@ TREMOR_HZ = 5.8
 TREMOR_WANDER = 1.2
 # What precision 1 does to a consonant's frames.
 PRECISION = 0.3
-# The seconds `drawn` holds at degree 1 (delivery_bank.gd DRAWN_SECONDS).
-DRAWN_SECONDS = 0.35
-# A drawn word's pitch is a hill, never a held note: up DRAWN_HILL semitones DRAWN_PEAK of the way through the word, and
-# down to DRAWN_HILL under where it began by its end; both grow with the square root of the degree.
-DRAWN_HILL = 3.0
-DRAWN_PEAK = 0.25
+
+
+def _acts_file() -> Path:
+    """data/delivery/acts.json: the repository's, or a build's copy beside its hosts (scripts/package_hosts.py)."""
+    here = Path(__file__).resolve().parent
+    for root in (here.parent.parent, here.parent):
+        path = root / "data" / "delivery" / "acts.json"
+        if path.exists():
+            return path
+    raise FileNotFoundError("inflection: no data/delivery/acts.json beside the hosts")
+
+
+# Every act a script may put on a word, by name (DeliveryBank.ACTS). What a row asks of the host, each optional: `contour`
+# [[at, semitones]] at degree 1, times the degree (its square root where `grows` is "sqrt"); `rule` "question" for the
+# question rule's rise in its place; `flatten`; `voice`; `slow`, `stretch` and `precision` the share each degree adds; `drawn`
+# seconds a degree; `clip`; `cut`. A row of kind "contour" replaces the rules' marks on its word.
+ACTS: dict = json.loads(_acts_file().read_text())["acts"]
+# What a row may ask of the host.
+MARKED = ("contour", "rule", "flatten", "voice", "slow", "stretch", "drawn", "precision", "clip", "cut")
+# The seconds `drawn` holds at degree 1 (DeliveryBank.DRAWN_SECONDS).
+DRAWN_SECONDS = float(ACTS["drawn"]["drawn"])
 
 
 def acts_of(t: dict) -> dict:
@@ -239,37 +257,34 @@ def _scaled(keys: list, k: float) -> list:
     return [(at, st * k) for at, st in keys]
 
 
-def _contour(name: str, d: float, q_fields: dict):
-    """The Mark an act of ACTS makes at degree `d`, or None for one that is not a contour."""
-    if name == "rise":
-        return _rise({**q_fields, "rise": float(q_fields["rise"]) * d})
-    if name == "low rise":
-        return Mark(pitch=[(0.0, 0.0), ("stress<", -1.5 * d), ("stress>", -1.0 * d), (1.0, 4.0 * d)], flatten=0.6, voice=True)
-    if name == "fall":
-        return Mark(pitch=[("stress<", 0.0), ("stress", 1.0 * d), (1.0, -5.0 * d)], flatten=0.8)
-    if name == "rise-fall":
-        return Mark(pitch=[("stress<", 0.0), ("stress", 4.0 * d), ("stress>", 2.0 * d), (1.0, -3.0 * d)], flatten=0.6)
-    if name == "fall-rise":
-        return Mark(pitch=[("stress<", 0.0), ("stress", -3.0 * d), ("stress>", -2.0 * d), (1.0, 3.0 * d)], flatten=0.6,
-                    voice=True)
-    if name == "contrast":
-        return Mark(pitch=[(0.0, 0.0), ("stress<", -2.0 * d), ("stress", 4.0 * d), (1.0, -1.0 * d)], flatten=0.5,
-                    slow=1.0 + 0.05 * d, stretch=1.0 + 0.3 * d)
-    if name == "scoop":
-        return Mark(pitch=[("stress<", -2.0 * d), ("stress", -1.5 * d), ("stress>", 1.0 * d), (1.0, 3.0 * d)], flatten=0.6)
-    if name == "reminder":
-        return Mark(pitch=[(0.0, 2.0 * d), ("stress<", 2.0 * d), ("stress", -1.0 * d), (1.0, -2.0 * d)], flatten=0.5)
-    if name == "held":
-        return Mark(pitch=[("stress<", 0.0), (1.0, 0.0)], flatten=1.0)
-    if name == "chant":
-        return Mark(pitch=[("stress<", 2.0 * d), ("stress>", 2.0 * d), (0.8, 0.0), (1.0, 0.0)], flatten=1.0,
-                    drawn=0.2 * d)
-    return None
+def act_mark(name: str, d: float, q_fields: dict, own: list | None = None):
+    """The Mark act `name` (a row of ACTS) makes at degree `d`, drawing `own` (`contours_of`) in place of its row's pitch,
+    grown as the row's is; None for an act that asks nothing of the host (`none`, `hit`) or one no row names. A row whose
+    `rule` is "question" is the question rule's rise by `q_fields`, its `rise` times the degree."""
+    row = ACTS.get(name)
+    if row is None or not any(f in row for f in MARKED):
+        return None
+    k = max(d, 0.0) ** 0.5 if row.get("grows") == "sqrt" else d
+    if "rule" in row:
+        if row["rule"] != "question":
+            raise ValueError("inflection: act '%s' names the rule '%s', which draws no act" % (name, row["rule"]))
+        m = _rise({**q_fields, "rise": float(q_fields["rise"]) * d})
+    else:
+        keys = [(at if isinstance(at, str) else float(at), float(st)) for at, st in row.get("contour", [])]
+        m = Mark(pitch=_scaled(keys, k), flatten=float(row.get("flatten", 0.0)), voice=bool(row.get("voice", False)),
+                 slow=1.0 + float(row["slow"]) * d if "slow" in row else 1.0,
+                 stretch=1.0 + float(row["stretch"]) * d if "stretch" in row else 1.0,
+                 drawn=float(row["drawn"]) * d if "drawn" in row else 0.0,
+                 precision=float(row["precision"]) * d if "precision" in row else 0.0,
+                 clip=bool(row.get("clip", False)), cut=bool(row.get("cut", False)))
+    if own is not None and m.pitch:
+        m.pitch = _scaled(own, k)
+    return m
 
 
 def delivered(group: list, q_fields: dict) -> tuple:
     """What a script says of each word of `group` ({token: Mark} its acts and `x` make), and the words whose rule marks its
-    acts take away (`none`, or a contour that replaces what the rules gave): (marks, replaced)."""
+    acts take away (an act of kind "contour": `none`, or a contour that replaces what the rules gave): (marks, replaced)."""
     out: dict = {}
     replaced: set = set()
     for ti, t in enumerate(group):
@@ -278,26 +293,11 @@ def delivered(group: list, q_fields: dict) -> tuple:
         x = t.get("x") or {}
         m = Mark()
         for name, d in acts.items():
-            if name == "none":
+            if ACTS.get(name, {}).get("kind") == "contour":
                 replaced.add(ti)
-                continue
-            c = _contour(name, d, q_fields)
+            c = act_mark(name, d, q_fields, own.get(name))
             if c is not None:
-                replaced.add(ti)
-                m = m.add(replace(c, pitch=_scaled(own[name], d)) if name in own else c)
-                continue
-            if name == "drawn":
-                h = DRAWN_HILL * max(d, 0.0) ** 0.5
-                hill = _scaled(own[name], max(d, 0.0) ** 0.5) if name in own else [("stress<", 0.0), (DRAWN_PEAK, h), (1.0, -h)]
-                m = m.add(Mark(pitch=hill, drawn=DRAWN_SECONDS * d, flatten=0.8))
-            elif name == "clipped":
-                m = m.add(Mark(clip=True))
-            elif name == "cut off":
-                m = m.add(Mark(cut=True))
-            elif name == "spaced":
-                spaced = _scaled(own[name], d) if name in own else [("stress<", 0.0), ("stress", 2.0 * d), (1.0, -1.0 * d)]
-                m = m.add(Mark(pitch=spaced, slow=1.0 + 0.25 * d,
-                               stretch=1.0 + 0.3 * d, precision=0.6 * d))
+                m = m.add(c)
         if x:
             m = m.add(Mark(level=float(x.get("pitch", 0.0) or 0.0), range=float(x.get("range", 1.0) or 1.0),
                            tremor=float(x.get("tremor", 0.0) or 0.0),

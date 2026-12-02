@@ -1,8 +1,7 @@
 extends RefCounted
 class_name DeskKit
 
-## DeskKit - what a desk and the parts beside it share ([DeskPart], a letter's, an episode's): the pen's body and how far ahead a
-## word not heard yet is guessed from.
+## DeskKit - what a desk and the parts beside it share ([DeskPart], a letter's, an episode's): the pen's body and the lamp.
 ##
 ## Test: tests/desk/letter_check.gd, tests/desk/episode_desk_check.gd.
 
@@ -11,24 +10,6 @@ const PEN_LEN := 0.135
 const PEN_R := 0.0048
 ## The pen's length from nib to top (m), as the desk builds it.
 const PEN_TOP := PEN_LEN + 0.02
-## A word not heard yet is guessed at the pace the voice has kept over its last this many words heard, its pauses with them
-## ([method DeskPart._pace]); before this many are heard, at [constant DeskScript.SAID_WORD].
-const PACE_WORDS := 40
-## It goes right first, and is off the pad this long after it sets off: a page never turns sooner after the last action
-## before it (the sheet lifts at its foot, where that action was). It comes back over the new page once this share of the
-## turn is over: the sheet folded under and the pad's head down again ([method LegalPad.tilt]).
-const PARK_CLEAR := 1.0
-
-## The ways a pen keeps time with the voice, each a script of the desk's ([DeskPace]).
-const PACES := {
-	"desk": {"label": "As it is said", "script": "res://src/desk/desk_pace.gd",
-		"blurb": "Each action as its words are said, a little before; a drawing on through the talk about it."},
-	"letter": {"label": "Written ahead", "script": "res://src/desk/letter_pace.gd",
-		"blurb": "A line written a few words ahead of the voice, a paragraph waited for, sketches dashed off or drawn alone."},
-	"episode": {"label": "On its way", "script": "res://src/desk/episode_pace.gd",
-		"blurb": "Each write on a way matched to its words: never behind the voice, never past its quickest."},
-}
-
 
 ## A desk's lamp [param lamp] at its share of look [param look]'s mood and of what [param env] tunes it to (`lamp`), and each kind
 ## of its candles [param candles] at its share.

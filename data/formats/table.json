@@ -60,7 +60,35 @@
 			"part": "gaps"
 		},
 		{
+			"part": "beats"
+		},
+		{
+			"part": "work",
+			"settings": {
+				"written": true
+			}
+		},
+		{
+			"part": "environment",
+			"settings": {
+				"exposure": 0.82,
+				"fog_length": 7.0,
+				"fog_albedo": [
+					1.0,
+					1.0,
+					1.0
+				],
+				"around": false
+			}
+		},
+		{
 			"part": "table"
+		},
+		{
+			"part": "set",
+			"settings": {
+				"generator": "table"
+			}
 		},
 		{
 			"part": "opening",

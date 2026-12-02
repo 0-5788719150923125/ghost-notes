@@ -2,22 +2,26 @@ extends FormatPart
 class_name GapsPart
 
 ## GapsPart - acts placed in the gaps a voice leaves, a group at a time (next/formats_as_data.md, "The spine"): the actions
-## written after the same spoken word go together into the silence before the next, finishing [constant TAIL] before it so the
+## written after the same spoken word go together into the silence before the next, finishing its `tail` before it so the
 ## slack is spent first, and a group longer than its gap is squeezed rather than talked over ([method ReadingFollower.place]). A
 ## group whose words are not heard yet waits. The spine asks it to place them ([method place]); the format reads where they fell
 ## ([method schedule]: `[{a, t0, s}]`, each action, when it starts and its speed). Nothing is held once begun: placed whole each
 ## time, what has begun is the work's to keep.
 ##
-## Its numbers are constants, never a note's: the script's rests are sized by the same ones ([method TablePlan.make]), so the two
-## never disagree ([constant ReadingFollower.GAP_LEAD]).
+## Its numbers are its definition's, never a note's: a format's script sizes its rests by the same ones (the table's the
+## follower's own, [method TablePlan.make], [constant ReadingFollower.GAP_LEAD]; the tablet's its script's), so the two never
+## disagree.
 ##
 ## Test: tests/table/table_work_live_check.gd, tests/table/table_place_check.gd (the table's plan).
 
-## How long after the word before a group begins, and how long before the next word it is done (seconds): the follower's.
-const LEAD := ReadingFollower.GAP_LEAD
-const TAIL := ReadingFollower.GAP_TAIL
-## The soonest a group before the first word may begin (seconds).
-const OPENING_LEAST := 0.6
+const FIELDS := {
+	"lead": {"label": "Lead", "type": "num", "default": ReadingFollower.GAP_LEAD,
+		"blurb": "How long after the word before a group begins (seconds)."},
+	"tail": {"label": "Tail", "type": "num", "default": ReadingFollower.GAP_TAIL,
+		"blurb": "How long before the next word a group is done (seconds)."},
+	"opening_least": {"label": "Opening", "type": "num", "default": 0.6,
+		"blurb": "The soonest a group before the first word may begin (seconds)."},
+}
 
 var _acts: Array = []
 var _sched: Array = []
@@ -37,7 +41,7 @@ func forget_begun() -> void:
 ## Every group placed against the words [param follower] has heard.
 func place(follower: ReadingFollower, _spoken: int, _now: float) -> void:
 	var hold := format.feed.intro_hold if format != null and format.feed != null else 0.0
-	_sched = follower.place(_acts, maxf(hold, OPENING_LEAST), LEAD, TAIL)
+	_sched = follower.place(_acts, maxf(hold, float(setting("opening_least"))), float(setting("lead")), float(setting("tail")))
 
 
 ## Where each action fell, as last placed.

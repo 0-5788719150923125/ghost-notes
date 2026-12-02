@@ -31,7 +31,7 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 - [Components](docs/components.md) (18 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Scene catalog](docs/scenes.md) (71 entries) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Formats](docs/formats.md) () - what a note is shown in.
-- [Format parts](docs/parts.md) (46 parts) - what a format's definition is made of, by key, and each part's settings.
+- [Format parts](docs/parts.md) (48 parts) - what a format's definition is made of, by key, and each part's settings.
 - [Filters](docs/filters.md) (9 filters) - the post-process over the whole picture.
 - [Layers](docs/layers.md) (22 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Forces](docs/forces.md) (8 forces) - the physics primitives particles compose.

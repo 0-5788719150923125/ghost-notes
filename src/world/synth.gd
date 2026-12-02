@@ -5,7 +5,8 @@ class_name Synth
 ## RECIPES - a sound set each, `data/sounds/KEY.json` (next/formats_as_data.md, step 7). Its voices are [SynthVoices]' (sines
 ## dying away, bursts of noise through a resonance, one seeded generator); what is particular to a sound is its recipe's numbers,
 ## and a true algorithm is a named primitive a recipe chooses and sets ([constant PLAYS], [SynthKinds]), never code in the data.
-## A place's set (`environment`, what a [Soundscape] hears) is played by [SynthPlace], its plays `when` `place`.
+## A place's set (`environment`, what a [Soundscape] hears) is played by [SynthPlace], its plays `when` `place`, on [BlockVoices]'
+## bands, eddies, bubbles and calls.
 ##
 ## A SET is `{label, blurb, rate, step (samples a control step), voices, bursts (the kit's caps), seed, reseed (the noise seeded
 ## again where the show begins), most (each ear clamped there), pan {reach, most} (equal power, x across from the listener's
@@ -97,7 +98,7 @@ const PLAYS := {
 	"chorus": {"label": "Cicadas", "when": "place",
 		"blurb": "Two groups swelling and fading in turn, each a chorus of broad pulsing bands ([method SynthPlace._chorus])."},
 	"calls": {"label": "Creatures", "when": "place",
-		"blurb": "Animals heard and never seen, each call a [SynthPlace.Call] of its recipe in `calls` ([method SynthPlace._voice_of])."},
+		"blurb": "Animals heard and never seen, each call a [BlockVoices.Call] of its recipe in `calls` ([method SynthPlace._voice_of])."},
 }
 
 ## The sound sets by key, each the file kept at [constant DIR] - read once, as the class is first named. A file there that is no

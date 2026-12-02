@@ -51,11 +51,12 @@ const LOWEST := 12.0
 ## of [param over] (boxes in the host's space, each's top where they land - shared out by each box's size), falling from [param
 ## reach] (m) up its way - [param toward] (the way to the scene's light) turned as the element says ([method way_of]), strayed by
 ## its Spread - [param color] where an element's color is unset: under one node, out of any tree. Its meta `levels`: each
-## element's `key` (its place among the scene's elements) -> its material and strength, which [method Surroundings.tick_rays]
-## scales.
-static func build(elements: Array, color: Color, toward: Vector3, over: Array, reach: float) -> Node3D:
-	var root := Node3D.new()
-	root.name = "Rays"
+## element's `key` (its place among the scene's elements) -> its material and strength, which [method Effects.Air.tick] scales.
+## Built under [param root] where one is given (the air's, [method Effects.build]).
+static func build(elements: Array, color: Color, toward: Vector3, over: Array, reach: float, root: Node3D = null) -> Node3D:
+	if root == null:
+		root = Node3D.new()
+		root.name = "Rays"
 	var mats: Array = []
 	var levels := {}
 	for e in elements:

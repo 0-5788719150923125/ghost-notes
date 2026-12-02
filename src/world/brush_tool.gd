@@ -1,11 +1,11 @@
-extends RefCounted
+extends HandLayer
 class_name BrushTool
 
 ## BrushTool - the powder brush's layer, a tool a hand brings ([HandsPart]'s `tools`): brought from where it rests, swept over
 ## what it works - the windscreen or a body ([method sweep], laid by [method FurSurface.brush] and [method BodySurface.brush]) -
 ## and taken back, its hard parts kept outside the windscreen's fur and, carried to anything else, all of it carried round the
-## windscreen ([method round_the_windscreen], [KeepOut]); each frame its hairs bent as it is dragged and pressed ([method bend],
-## [Bristles]). The laying is a worker's: pure on the act and the set's `geo`.
+## windscreen ([method round_the_windscreen], [KeepOut]); each frame in the work's its hairs bent as it is dragged and pressed
+## ([method work_tick], [method bend], [Bristles]). The laying is a worker's: pure on the act and the set's `geo`.
 ##
 ## Test: tests/studio/studio_script_check.gd.
 
@@ -27,8 +27,8 @@ var _tufts_for: PropRig = null
 static func sweep(act: Dictionary, _verb: String, thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
 	var seed := int(act.get("seed", 1))
 	var lis: Transform3D = geo["listener"]
-	var work := maxf(secs - HandActs.COME - (0.0 if bool(act["_open"]) else HandActs.GO), HandActs.WORK_LEAST)
-	var g := VerbLaws.strokes(seed, work, HandActs.stroke_opts(act, "brush"))
+	var work := maxf(secs - HandsWork.COME - (0.0 if bool(act["_open"]) else HandsWork.GO), WORK_LEAST)
+	var g := VerbLaws.strokes(seed, work, VerbLaws.stroke_opts(act, "brush"))
 	var u: PackedFloat32Array = g["u"]
 	var w: PackedFloat32Array = g["w"]
 	var press: PackedFloat32Array = g["press"]
@@ -46,18 +46,18 @@ static func sweep(act: Dictionary, _verb: String, thing: String, secs: float, ge
 	depth.resize(n)
 	var r := float(geo["fur_r"])
 	var fl := float(geo["fur_len"])
-	var surface := String(HandActs.row_of(geo, thing).get("material", "fur"))
+	var surface := String(row_of(geo, thing).get("material", "fur"))
 	var nrms := PackedVector3Array()         # which way is out of what the bristles touch (world)
 	nrms.resize(n)
 	# (on the lens the strokes keep to its glass, which is smaller than a stroke elsewhere)
-	var fit := float(HandActs.row_of(geo, thing).get("fit", 1.0))
-	var held := HandActs.tool_role(geo, "brush")
+	var fit := float(row_of(geo, thing).get("fit", 1.0))
+	var held := tool_role(geo, "brush")
 	for i in n:
 		var p: Vector3
 		var away: Vector3
-		if HandActs.kind_of(geo, thing) == "ball":
-			var d := HandActs.dir_at(act, i + (int(HandActs.COME * Gesture.RATE) if bool(act["_open"]) else 0), n)
-			var e: Array = HandActs.tangents(d)
+		if kind_of(geo, thing) == "ball":
+			var d := VerbLaws.dir_at(act, i + (int(HandsWork.COME * Gesture.RATE) if bool(act["_open"]) else 0), n)
+			var e: Array = VerbLaws.tangents(d)
 			var dir := (d * r + (e[0] as Vector3) * u[i] + (e[1] as Vector3) * w[i]).normalized()
 			var dep := clampf(press[i] / 1.2, 0.0, 1.0) * fl * 0.75 * on[i]
 			p = FurSurface.at(geo, dir * (r + fl * 0.5 - dep))
@@ -67,7 +67,7 @@ static func sweep(act: Dictionary, _verb: String, thing: String, secs: float, ge
 			depth[i] = dep
 			nrms[i] = lis.basis * dir
 		else:
-			var spot: Dictionary = BodySurface.surface_of(thing, geo)
+			var spot: Dictionary = BodySurface.spot_of(thing, geo)
 			var nrm: Vector3 = spot["normal"]
 			var a1: Vector3 = spot["along"]
 			var a2 := nrm.cross(a1).normalized()
@@ -76,16 +76,16 @@ static func sweep(act: Dictionary, _verb: String, thing: String, secs: float, ge
 			# (on the lens it comes at the glass nearly face-on from the side of the hand holding it, so its bristles cover the
 			# glass - what the lens itself sees, and its screen - and the handle never hides them from the eye)
 			var side := (-1.0 if String(act.get("hand", "right")) == "left" else 1.0) \
-				* float(HandActs.row_of(geo, thing).get("brush_aside", 0.0))
-			away = (nrm + lis.basis.x * side + Vector3(0.0, float(HandActs.row_of(geo, thing).get("brush_up", 0.5)), 0.0)) \
+				* float(row_of(geo, thing).get("brush_aside", 0.0))
+			away = (nrm + lis.basis.x * side + Vector3(0.0, float(row_of(geo, thing).get("brush_up", 0.5)), 0.0)) \
 				.normalized()
 			nrms[i] = nrm
-			surface = String(HandActs.row_of(geo, thing)["material"])
+			surface = String(row_of(geo, thing)["material"])
 		tips[i] = p
 		outs[i] = away
 	# the handle trails the stroke a little: leaning back from where the tip is going, eased (a hand's lag)
-	var vel := HandActs.eased(HandActs.sweeps(tips, on, 1.0), 0.12)
-	var lead := int(HandActs.COME * Gesture.RATE)
+	var vel := eased(sweeps(tips, on, 1.0), 0.12)
+	var lead := int(HandsWork.COME * Gesture.RATE)
 	var rest: Transform3D = (geo["rests"] as Dictionary)[held]
 	# (its tip where its make says, in its own space: the bristles land where the stroke is, whichever way the make was drawn)
 	var tip_v: Vector3 = geo.get("brush_tip_v", Vector3(0.0, float(geo["brush_tip"]), 0.0))
@@ -93,10 +93,10 @@ static func sweep(act: Dictionary, _verb: String, thing: String, secs: float, ge
 	for i in n:
 		var axis := ((outs[i] as Vector3) - (vel[i] as Vector3) * 0.18).normalized()
 		var y := -axis
-		poses.append(HandActs.basis_y(y, lis.basis.y).orthonormalized())
+		poses.append(basis_y(y, lis.basis.y).orthonormalized())
 	var first := Transform3D(poses[0], tips[0] - (poses[0] as Basis) * tip_v + (outs[0] as Vector3) * 0.03)
 	var last := Transform3D(poses[n - 1], tips[n - 1] - (poses[n - 1] as Basis) * tip_v + (outs[n - 1] as Vector3) * 0.03)
-	var track := HandActs.carry(seed, rest, first, HandActs.COME, Vector3(0.0, 0.05, 0.0))
+	var track := carry(seed, rest, first, HandsWork.COME, Vector3(0.0, 0.05, 0.0))
 	# how hard the bristles are pressed and which way is out of what they touch, a sample each beside the track (none in the air)
 	var bpress := PackedFloat32Array()
 	var bnorm := PackedVector3Array()
@@ -108,14 +108,14 @@ static func sweep(act: Dictionary, _verb: String, thing: String, secs: float, ge
 		bpress.append(clampf(press[i] / 1.2, 0.0, 1.0) * on[i])
 		bnorm.append(nrms[i])
 	if not bool(act["_open"]):
-		track.append_array(HandActs.carry(seed + 1, last, rest, secs - HandActs.COME - work, Vector3(0.0, 0.04, 0.0), false))
+		track.append_array(carry(seed + 1, last, rest, secs - HandsWork.COME - work, Vector3(0.0, 0.04, 0.0), false))
 	# its hard parts kept outside the windscreen's fur all the while, and, carried to anything else, all of it kept round the
 	# windscreen
-	track = round_the_windscreen(track, geo, tip_v, HandActs.in_ball(geo, thing))
+	track = round_the_windscreen(track, geo, tip_v, in_ball(geo, thing))
 	# what is heard is where the tip is drawn: on the windscreen pressed as deep as the brush now reaches
 	for i in n:
 		var p: Vector3 = (track[lead + i] as Transform3D) * tip_v
-		if HandActs.kind_of(geo, thing) == "ball":
+		if kind_of(geo, thing) == "ball":
 			var lifted := (p - tips[i]).dot((tips[i] - (geo["fur_c"] as Vector3)).normalized()) if geo.get("fur_c") is Vector3 \
 				else 0.0
 			depth[i] = maxf(depth[i] - maxf(lifted, 0.0), 0.0)
@@ -124,13 +124,13 @@ static func sweep(act: Dictionary, _verb: String, thing: String, secs: float, ge
 	out["tracks"][held] = Work.sampled(track)
 	out["press"] = {held: bpress}
 	out["normals"] = {held: bnorm}
-	if HandActs.kind_of(geo, thing) == "ball":
-		out["touches"].append({"at": HandActs.shift(tat, lead), "depth": HandActs.shift_f(depth, lead),
-			"push": HandActs.sweeps(HandActs.shift(tat, lead), HandActs.shift_f(on, lead), fl * 0.8)})
-	var lanes := HandActs.lanes(HandActs.shift(here, lead), HandActs.shift_f(sp, lead), HandActs.shift_f(press, lead))
-	var c := {"kind": "brush", "on": surface, "by": "bristle", "lanes": lanes}
-	if HandActs.row_of(geo, thing).has("body"):
-		c["body"] = HandActs.row_of(geo, thing)["body"]
+	if kind_of(geo, thing) == "ball":
+		out["touches"].append({"at": shift(tat, lead), "depth": shift_f(depth, lead),
+			"push": sweeps(shift(tat, lead), shift_f(on, lead), fl * 0.8)})
+	var c := {"kind": "brush", "on": surface, "by": "bristle",
+		"lanes": lanes(shift(here, lead), shift_f(sp, lead), shift_f(press, lead))}
+	if row_of(geo, thing).has("body"):
+		c["body"] = row_of(geo, thing)["body"]
 	(out["sound"]["contacts"] as Array).append(c)
 
 
@@ -181,6 +181,21 @@ static func round_the_windscreen(xfs: Array, geo: Dictionary, tip_v: Vector3, ha
 	for j in xfs.size():
 		xfs[j] = (xfs[j] as Transform3D).translated(KeepOut.at(push, RATE, float(j) / Gesture.RATE))
 	return xfs
+
+
+## As the work's frame begins at show time [param t] ([param solver] false): the brush's hairs bent by the act holding it then
+## ([method HandsWork.hold_at]'s `brushing`, [method bend]).
+func work_tick(t: float, solver: bool) -> void:
+	var by := hands_work
+	if solver or by == null or by.set_of().is_empty():
+		return
+	var stood := by.set_of()
+	var geo: Dictionary = stood["geo"]
+	var tool := tool_role(geo, "brush")
+	if not (stood["rigs"] as Dictionary).has(tool):
+		return
+	var m := by.motion_of(int(by.hold_at(t)["brushing"]))
+	bend(stood["rigs"][tool], t, m.get("made"), float(m.get("t0", INF)), float(m.get("t1", INF)), geo)
 
 
 ## The brush [param rig]'s hairs at show time [param t] ([Bristles], as a brush laying paint bends them): trailing as it is

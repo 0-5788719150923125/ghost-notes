@@ -663,7 +663,7 @@ func prepare() -> void:
 	_hold_all()
 	_pace_keys()
 	# ...and each act's length at a hand's pace (every program it asks made now, before the bake reads them) - and how much of it
-	# is its trips and moves, which an act given more time than it takes never slows ([method Work.schedule]'s `_fixed`)
+	# is its trips and moves, which an act given more time than it takes never slows ([method BeatsPart.place]'s `_fixed`)
 	for a in work.acts:
 		var natural := 0.0
 		var fixed := 0.0

@@ -822,7 +822,8 @@ func _live_words() -> bool:
 		var next := 0
 		if mode == "known":
 			f.extend(words)
-			m._work.schedule(f.place(parse["actions"], 1.0, TablePart.LEAD, TablePart.TAIL), parse, f.said0, f.said1, est,
+			m.format.part_by("beats").place(m._work, f.place(parse["actions"], 1.0, TablePart.LEAD, TablePart.TAIL), parse,
+				f.said0, f.said1, est,
 				0.0)
 		var last := {}
 		var most := 0.0
@@ -849,7 +850,8 @@ func _live_words() -> bool:
 						if s0[i] == ReadingFollower.NO_TIME:
 							s0[i] = est[i]
 							s1[i] = est[i] + 0.4
-				m._work.schedule(f.place(parse["actions"], 1.0, TablePart.LEAD, TablePart.TAIL), parse, s0, s1, est, t)
+				m.format.part_by("beats").place(m._work, f.place(parse["actions"], 1.0, TablePart.LEAD, TablePart.TAIL), parse,
+					s0, s1, est, t)
 			m._work.tick(t)
 			var nodes: Array = (m._work.things as Array).map(func(th: Dictionary) -> Node3D: return th["node"])
 			nodes.append_array((m._work.works as Array).map(func(wk: Dictionary) -> Node3D: return wk["node"]))
@@ -907,12 +909,13 @@ func _cue_order() -> bool:
 	var parse := {"actions": [action], "spoken": PackedStringArray(["open", "pinch", "done"]),
 		"cues": [{"name": "open", "si": 0}, {"name": "pinch", "si": 1}]}
 	var sched := [{"a": action, "t0": 2.0, "s": 1.0}]
-	m._work.schedule(sched, parse, PackedFloat32Array([2.0, 3.0, 14.0]), PackedFloat32Array([2.5, 3.5, 15.0]),
+	m.format.part_by("beats").place(m._work, sched, parse, PackedFloat32Array([2.0, 3.0, 14.0]),
+		PackedFloat32Array([2.5, 3.5, 15.0]),
 		PackedFloat32Array(), 0.0)
 	var runs := m._work.runs
 	_ok(runs.size() == 2 and float(runs[1]["t0"]) >= float(runs[0]["t1"]),
 		"a later cue started the pinch before opening finished: %s" % str(runs))
-	m._work.schedule(sched, parse, PackedFloat32Array([ReadingFollower.NO_TIME, 3.0, 14.0]),
+	m.format.part_by("beats").place(m._work, sched, parse, PackedFloat32Array([ReadingFollower.NO_TIME, 3.0, 14.0]),
 		PackedFloat32Array([ReadingFollower.NO_TIME, 3.5, 15.0]), PackedFloat32Array(), 0.0)
 	_ok(m._work.runs.is_empty(), "a later known cue bypassed an earlier unheard cue")
 	m._root3.free()
@@ -937,10 +940,10 @@ func _after_quiet() -> bool:
 	var placed := func(quiets: Array) -> Dictionary:
 		var parse := {"actions": [action], "spoken": PackedStringArray(["one", "two", "three", "four"]),
 			"cues": [{"name": "open", "si": 0}, {"name": "pinch", "si": 2}], "quiets": quiets}
-		m._work._begun = {}
-		m._work._last_now = -INF
+		m._work.begun = {}
+		m._work.last_now = -INF
 		m._work._plan_key = ""
-		m._work.schedule(sched, parse, said0, said1, PackedFloat32Array(), 0.0)
+		m.format.part_by("beats").place(m._work, sched, parse, said0, said1, PackedFloat32Array(), 0.0)
 		var by := {}
 		for r in m._work.runs:
 			by[String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = r
@@ -948,10 +951,10 @@ func _after_quiet() -> bool:
 	var placed_in := func() -> Dictionary:
 		var parse := {"actions": [action], "spoken": PackedStringArray(["one", "two", "three", "four"]),
 			"cues": [{"name": "open", "si": 0}, {"name": "pinch", "si": 2, "quiet": 10.0}], "quiets": [{"si": 2, "s": 10.0}]}
-		m._work._begun = {}
-		m._work._last_now = -INF
+		m._work.begun = {}
+		m._work.last_now = -INF
 		m._work._plan_key = ""
-		m._work.schedule(sched, parse, said0, said1, PackedFloat32Array(), 0.0)
+		m.format.part_by("beats").place(m._work, sched, parse, said0, said1, PackedFloat32Array(), 0.0)
 		var by := {}
 		for r in m._work.runs:
 			by[String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = r
@@ -991,10 +994,10 @@ func _until_its_word() -> bool:
 	var said1 := PackedFloat32Array([0.5, none, none, none, none, none, none, none])
 	var est := PackedFloat32Array([0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5])
 	var placed := func(cues: Array) -> Dictionary:
-		m._work._begun = {}
-		m._work._last_now = -INF
+		m._work.begun = {}
+		m._work.last_now = -INF
 		m._work._plan_key = ""
-		m._work.schedule([{"a": action, "t0": 0.0, "s": 1.0}],
+		m.format.part_by("beats").place(m._work, [{"a": action, "t0": 0.0, "s": 1.0}],
 			{"actions": [action], "spoken": spoken, "cues": cues, "quiets": []},
 			said0, said1, est, 0.0)
 		var by := {}
@@ -1043,10 +1046,10 @@ func _spare_to_work() -> bool:
 			ad.erase("_fixed")
 			if fixed:
 				ad["_fixed"] = 3.0 if String(ad["name"]) == "trips" else 0.0
-		m._work._begun = {}
-		m._work._last_now = -INF
+		m._work.begun = {}
+		m._work.last_now = -INF
 		m._work._plan_key = ""
-		m._work.schedule([{"a": action, "t0": 0.0, "s": 1.0}],
+		m.format.part_by("beats").place(m._work, [{"a": action, "t0": 0.0, "s": 1.0}],
 			{"actions": [action], "spoken": spoken, "cues": [{"name": "trips", "si": 0}],
 			"quiets": []}, said0, said1, est, 0.0)
 		var by := {}
@@ -1161,7 +1164,7 @@ func _cued() -> bool:
 		t += 0.4
 	f.extend(words)
 	var sched := f.place(parse["actions"], 1.0, 0.25, 0.2)
-	m._work.schedule(sched, parse, f.said0, f.said1, PackedFloat32Array(), 0.0)
+	m.format.part_by("beats").place(m._work, sched, parse, f.said0, f.said1, PackedFloat32Array(), 0.0)
 	var runs := {}
 	for r in m._work.runs:
 		runs[String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = r

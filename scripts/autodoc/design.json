@@ -19,7 +19,7 @@
 	"contract": [
 		{"rule": "One part owns each thing; a scene hands it inputs and never calls its pieces",
 			"why": "Omissions live in the orchestrating: a part that owns a thing's whole life - its fields, defaults, applying, ticking and releasing - reaches every room that uses it, and a kind added to it reaches them all.",
-			"owners": ["EnvironmentRig", "LiveDocument", "WordMatch", "PropMakes", "ShelfSection", "SynthVoices", "Synth", "FileWatch", "DesignChat", "ThingTrack", "KeepOut", "ViewReady"],
+			"owners": ["EnvironmentRig", "LiveDocument", "WordMatch", "PropMakes", "ShelfSection", "SynthVoices", "BlockVoices", "Synth", "FileWatch", "DesignChat", "ThingTrack", "KeepOut", "ViewReady"],
 			"held": ["check_framework"]},
 		{"rule": "A function body in two scripts is one helper",
 			"why": "Copies drift, and a fix made to one misses the other: the helper goes to the lowest folder both can name.",

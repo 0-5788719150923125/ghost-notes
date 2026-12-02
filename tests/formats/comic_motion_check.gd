@@ -9,7 +9,7 @@ extends Node
 ## and the numbers could not be compared across builds.
 ##
 ## comic_camera_check measures the plan and comic_look_probe single frames; the defects here live between frames
-## (ComicCamera.place_eye derives rake, scale and distance from step functions of the panel read). Whatever moves
+## (PanelCameraPart.place_eye derives rake, scale and distance from step functions of the panel read). Whatever moves
 ## the picture shows up as screen-space displacement:
 ##   TELEPORTS  frames whose displacement is a large multiple of the running median. A cut may be one; several in
 ##              seconds is a defect. Reported with whether the framing panel changed.
@@ -23,6 +23,9 @@ extends Node
 ## running, no pick made through a Director already detached ([method _check_release]).
 
 var _fails: Array = []
+## The comic's pages (the spread, its plan, the panel read) and its framing, as the format reaches them.
+var pg: PanelLayout = null
+var cam: PanelCameraPart = null
 ## Seconds of camera driven per setting, at FPS: long enough to contain several Director holds at the default
 ## pacing, short enough to share a machine.
 const SECONDS := 45.0
@@ -63,6 +66,8 @@ func _run() -> void:
 	v.mount(stage)
 	Director.attach(stage, v)
 	var comic := v.part(ComicPart) as ComicPart
+	pg = v.answerer("the_pages").panels
+	cam = v.answerer("the_framing") as PanelCameraPart
 	_check_pinned(comic)
 	var was := Director.camera
 	for sev: float in LEVELS:
@@ -96,32 +101,32 @@ func _run() -> void:
 ## so the sheet's drift should leave the projection invariant (the format states 1.1e-12 px over 60 s). Pins the
 ## camera and target, runs the drift and measures; anything above the float noise floor means the invariance is lost.
 func _check_pinned(comic: ComicPart) -> void:
-	comic._turn_spread(0)
+	pg_part(comic)._turn(0)
 	var dt := 1.0 / FPS
 	# Warm up before pinning: `_flat_s` and `_dist_s` are followers, so the first second after a spread turn is them
 	# converging, not the page drifting.
 	for _w in int(8.0 / dt):
-		comic.advance(Spectrum.current, dt, 0.0)
-	var pinned: Dictionary = (comic._camera._cam as Dictionary).duplicate()
+		comic.format.advance(Spectrum.current, dt, 0.0)
+	var pinned: Dictionary = (cam._cam as Dictionary).duplicate()
 	# A/B: the same run with the sheet's attitude also frozen. If the motion vanishes it is the page drift; if it
 	# survives, something in place_eye is still converging or stepping.
 	var worst := 0.0
 	var worst_still := 0.0
 	var eye_move := 0.0
 	for pass_i in 2:
-		var att_frozen: Basis = comic._camera.att_basis
+		var att_frozen: Basis = cam.att_basis
 		var prev := PackedVector2Array()
-		var prev_eye: Vector3 = comic._camera._eye
+		var prev_eye: Vector3 = cam._eye
 		for i in int(20.0 / dt):
-			comic._camera._cam = pinned.duplicate()
-			comic._camera._tgt = pinned.duplicate()
+			cam._cam = pinned.duplicate()
+			cam._tgt = pinned.duplicate()
 			# The shot must not be holding, or the camera's advance overwrites the pinned target with the hold creep.
-			comic._camera._shot["arrived"] = false
-			comic.advance(Spectrum.current, dt, 0.0)
+			cam._shot["arrived"] = false
+			comic.format.advance(Spectrum.current, dt, 0.0)
 			if pass_i == 1:
-				comic._camera.att_basis = att_frozen
-				comic._camera.place_eye(dt)
-			comic._camera.prepare_lens()
+				cam.att_basis = att_frozen
+				cam.place_eye(dt)
+			cam.prepare_lens()
 			var q := _grid(comic)
 			if q.size() == prev.size() and q.size() > 0:
 				for k in q.size():
@@ -130,9 +135,9 @@ func _check_pinned(comic: ComicPart) -> void:
 					else:
 						worst_still = maxf(worst_still, q[k].distance_to(prev[k]))
 			if pass_i == 0:
-				eye_move = maxf(eye_move, comic._camera._eye.distance_to(prev_eye))
+				eye_move = maxf(eye_move, cam._eye.distance_to(prev_eye))
 			prev = q
-			prev_eye = comic._camera._eye
+			prev_eye = cam._eye
 	print("  camera+target PINNED 20s -> picture moved %.6f of frame per frame (eye moved %.6f world)"
 		% [worst, eye_move])
 	print("  ...and with the sheet's ATTITUDE frozen too -> %.6f" % worst_still)
@@ -156,18 +161,29 @@ func _check_reattach(stage: SubViewport, comic: ComicPart) -> void:
 			"the same camera" if at < 0 else "a different camera from frame %d" % at])
 	if at >= 0:
 		_fails.append("a second attach on the same seed played another camera (from frame %d)" % at)
-	var keep: ComicCamera = comic._camera
-	var stuck := StuckCamera.new()
-	stuck.format = comic
-	comic._camera = stuck
+	_use_camera(stage, comic, StuckCamera.new())
 	var c := _attached_run(stage, comic)
 	var d := _attached_run(stage, comic)
-	comic._camera = keep
+	_use_camera(stage, comic, PanelCameraPart.new())
 	var ctl := _first_difference(c, d)
 	print("  ...and with the camera's reset skipped -> %s"
 		% ("the same camera" if ctl < 0 else "a different camera from frame %d" % ctl))
 	if ctl < 0:
 		_fails.append("control: a camera never reset played the same show twice - the reattach check sees nothing")
+
+
+## [param made] in place of [param comic]'s framing, mounted on [param stage]; the parts that reach it ask again.
+func _use_camera(stage: SubViewport, comic: ComicPart, made: PanelCameraPart) -> void:
+	comic.format.use_part("panel_camera", made)
+	made.mount(stage)
+	comic._framing = null
+	pg_part(comic)._framing = null
+	cam = made
+
+
+## The part that pages [param comic]'s format (its `the_pages`).
+func pg_part(comic: ComicPart) -> Object:
+	return comic.format.answerer("the_pages")
 
 
 ## Attach [param comic] afresh and drive REATTACH_FRAMES frames, the Director cutting every
@@ -181,9 +197,9 @@ func _attached_run(stage: SubViewport, comic: ComicPart) -> Array:
 		Director._elapsed += dt
 		if i > 0 and i % REATTACH_CUT == 0:
 			Director._begin_transition()
-		comic.advance(Spectrum.current, dt, 0.0)
-		out.append(var_to_str([comic._spread_i, comic._read, comic._camera._cam,
-			comic._camera._tgt, _grid(comic)]))
+		comic.format.advance(Spectrum.current, dt, 0.0)
+		out.append(var_to_str([pg.spread_i, pg.read, cam._cam,
+			cam._tgt, _grid(comic)]))
 	return out
 
 
@@ -201,22 +217,18 @@ func _first_difference(a: Array, b: Array) -> int:
 ## Director.detach, and again as it clears the stage. It must not turn the spread (that casts a panel at teardown)
 ## or leave pick state set; a new book is opened by begin_session and nowhere else.
 ##
-## Two-sided: a format whose release still turns the spread ([LeakyComic]) must be caught.
+## Two-sided: a format whose release still turns the spread ([LeakyPages]) must be caught.
 func _check_release(stage: SubViewport, comic: ComicPart) -> void:
 	var found := _teardown(stage, comic)
 	print("  a session torn down as main tears one down -> %s"
 		% ("nothing made" if found.is_empty() else "; ".join(found)))
 	for f in found:
 		_fails.append(f)
-	# (a comic's format made by hand with the leaky part in place of its own)
-	var lf := Format.new()
-	lf.key = "comic"
-	var leaky := LeakyComic.new()
-	leaky.format = lf
-	lf.parts.append(leaky)
-	lf.add_child(leaky)
+	# (a comic's format with the leaky pages in place of its own)
+	var lf := Format.make("comic")
+	lf.use_part("book_pages", LeakyPages.new())
 	lf.mount(stage)
-	var ctl := _teardown(stage, leaky)
+	var ctl := _teardown(stage, lf.part(ComicPart) as ComicPart)
 	print("  ...and a format whose release turns the spread -> %s"
 		% ("nothing made" if ctl.is_empty() else "; ".join(ctl)))
 	if ctl.is_empty():
@@ -229,7 +241,7 @@ func _teardown(stage: SubViewport, comic: ComicPart) -> Array:
 	Director.detach()
 	Director.attach(stage, comic.format)
 	for _i in 30:
-		comic.advance(Spectrum.current, 1.0 / FPS, 0.0)
+		comic.format.advance(Spectrum.current, 1.0 / FPS, 0.0)
 	Director.detach()               # the first release, through the Director
 	var out: Array = []
 	var held := 0
@@ -254,7 +266,7 @@ func _teardown(stage: SubViewport, comic: ComicPart) -> Array:
 ## Drive the format for SECONDS and report what the picture did. The Director runs free: pinning the hold (as
 ## comic_look_probe does) makes every deadline infinite.
 func _drive(comic: ComicPart, sev: float) -> void:
-	comic._turn_spread(0)
+	pg_part(comic)._turn(0)
 	var dt := 1.0 / FPS
 	var steps := int(SECONDS / dt)
 	var prev := PackedVector2Array()
@@ -288,24 +300,24 @@ func _drive(comic: ComicPart, sev: float) -> void:
 				return
 			due = Director.hold_remaining()
 			cuts += 1
-		comic.advance(Spectrum.current, dt, 0.0)
+		comic.format.advance(Spectrum.current, dt, 0.0)
 		# Sampled every frame: begin_shot replaces `_shot` with a fresh dict and bumps `_shot_n` in one call, so
 		# waiting for the counter reads the new shot's `arrived`, false by construction.
-		if comic._camera._shot_n != was_shot:
-			if not comic._camera._tgt.is_empty():
-				fills.append(float(comic._camera._tgt.fill))
+		if cam._shot_n != was_shot:
+			if not cam._tgt.is_empty():
+				fills.append(float(cam._tgt.fill))
 			if was_shot >= 0:
 				shots += 1
 				if not this_arrived:
 					never += 1
-			was_shot = comic._camera._shot_n
+			was_shot = cam._shot_n
 			this_arrived = false
-		if not this_arrived and bool(comic._camera._shot.get("arrived", false)):
+		if not this_arrived and bool(cam._shot.get("arrived", false)):
 			this_arrived = true
-			arrivals.append(comic._camera._shot_t)
-		comic._camera.prepare_lens()
+			arrivals.append(cam._shot_t)
+		cam.prepare_lens()
 		var q := _grid(comic)
-		var fp: int = comic._spread.framing_panel(comic._spread.clamp_aim(comic._camera._cam.aim))
+		var fp: int = pg.spread.framing_panel(pg.spread.clamp_aim(cam._cam.aim))
 		if q.size() == prev.size() and q.size() > 0:
 			# The median sample, not the worst: one point grazing the near plane projects to a huge coordinate.
 			var ds: Array = []
@@ -419,11 +431,11 @@ func _grid(comic: ComicPart) -> PackedVector2Array:
 	for iy in 3:
 		for ix in 5:
 			var sp := Vector2(0.2 + 1.6 * float(ix) / 4.0,
-				comic._spread.aspect * (0.2 + 0.6 * float(iy) / 2.0))
-			var w: Vector3 = comic._spread.world(sp, comic._camera.att_basis)
-			if comic._camera.lens.depth(w) <= comic._camera.lens.near:
+				pg.spread.aspect * (0.2 + 0.6 * float(iy) / 2.0))
+			var w: Vector3 = pg.spread.world(sp, cam.att_basis)
+			if cam.lens.depth(w) <= cam.lens.near:
 				return PackedVector2Array()     # any sample behind the eye voids the frame
-			var pr: Vector3 = comic._camera.lens.project(w)
+			var pr: Vector3 = cam.lens.project(w)
 			out.append(Vector2(pr.x, pr.y))
 	return out
 
@@ -439,13 +451,13 @@ func _spread_px(q: PackedVector2Array) -> float:
 
 
 ## The control for [method _check_reattach]: a camera whose reset does nothing.
-class StuckCamera extends ComicCamera:
+class StuckCamera extends PanelCameraPart:
 	func reset() -> void:
 		pass
 
 
 ## The control for [method _check_release]: a release that opens the next book at once.
-class LeakyComic extends ComicPart:
+class LeakyPages extends BookPagesPart:
 	func release() -> void:
 		super()
-		_turn_spread(0)
+		_turn(0)

@@ -3,11 +3,11 @@ class_name ActMarks
 
 ## ActMarks - a note whose words carry acts (next/studio.md; next/formats_as_data.md): its act marks read into acts, the words the
 ## voice says, and what the voice reads. ONE IS MADE FOR A SET'S HANDS (`ActMarks.new(hands)`, [method HandsPart.of]): the things
-## a mark may name and which each verb takes are theirs; the verbs, sides, hands, paces and the rest are [HandActs]' rows.
+## a mark may name and which each verb takes are theirs; the verbs, sides, hands, paces and the rest are [VerbLaws]' rows.
 ##
-## An act is a mark, `<!-- VERB: words -->` ([constant HandActs.VERBS]), on a line of its own or inside a paragraph (there
+## An act is a mark, `<!-- VERB: words -->` ([constant VerbLaws.VERBS]), on a line of its own or inside a paragraph (there
 ## it comes where it is written). Its words, split at commas, in any order: a thing ([HandsPart] `things`), a side
-## ([constant HandActs.SIDES]), a hand ([constant HandActs.HANDS]), a number of seconds, paces ([constant HandActs.PACES]),
+## ([constant VerbLaws.SIDES]), a hand ([constant VerbLaws.HANDS]), a number of seconds, paces ([constant VerbLaws.PACES]),
 ## a pressure, a pattern, a tool (nails, fingertips) and `alone` - and how it is heard: a level (`-6 dB`) and a muffle ([constant
 ## MUFFLES], `muffled 0.3`), which change its sound as it plays and never what the hands do. A word it does not know is named
 ## ([method parse]'s `unknown`), never guessed at.
@@ -45,9 +45,9 @@ func _init(set_hands: Dictionary = {}) -> void:
 	hands = set_hands
 
 
-## The verbs a mark may open with, as a pattern's alternatives ([constant HandActs.VERBS], in their order).
+## The verbs a mark may open with, as a pattern's alternatives ([constant VerbLaws.VERBS], in their order).
 static func _verbs() -> String:
-	return "|".join(PackedStringArray(HandActs.VERBS.keys()))
+	return "|".join(PackedStringArray(VerbLaws.VERBS.keys()))
 
 
 static func _rx(pattern: String) -> RegEx:
@@ -140,17 +140,17 @@ func hands_and_ends(acts: Array, closes: Array) -> PackedStringArray:
 		var a: Dictionary = acts[i]
 		var hand := String(a["hand"])
 		# (a thing held in both hands takes both, whichever hand the mark names)
-		if bool((HandActs.row_of({"hands": hands}, String(a["thing"]))).get("both", false)):
+		if bool((HandLayer.row_of({"hands": hands}, String(a["thing"]))).get("both", false)):
 			hand = "both"
 		elif hand.is_empty():
-			if HandActs.BOTH_HANDS.has(String(a["verb"])):
+			if VerbLaws.BOTH_HANDS.has(String(a["verb"])):
 				hand = "both"
 			else:
-				var x := HandActs.side_at(String(a["side"]), 0.0).x if bool(a.get("side_named", false)) else 0.0
+				var x := VerbLaws.side_at(String(a["side"]), 0.0).x if bool(a.get("side_named", false)) else 0.0
 				hand = "left" if x < -0.3 else "right" if x > 0.3 \
 					else ("right" if int(holding["right"]) < 0 else "left" if int(holding["left"]) < 0 else "right")
 		a["hand"] = hand
-		if not bool(a.get("side_named", false)) and hand != "both" and HandActs.kind_of({"hands": hands}, String(a["thing"])) \
+		if not bool(a.get("side_named", false)) and hand != "both" and HandLayer.kind_of({"hands": hands}, String(a["thing"])) \
 			== "ball":
 			a["side"] = "back-left" if hand == "left" else "back-right"
 		for h in (["left", "right"] if hand == "both" else [hand]):
@@ -177,12 +177,12 @@ static func _end(a: Dictionary, after: int, why: String) -> void:
 	a["ends"] = why
 
 
-## The hand [param words] name ([constant HandActs.HANDS]), "" for none.
+## The hand [param words] name ([constant VerbLaws.HANDS]), "" for none.
 static func hand_in(words: String) -> String:
 	for piece in words.split(",", false):
 		var p := String(piece).strip_edges().to_lower()
-		if HandActs.HANDS.has(p):
-			return String(HandActs.HANDS[p])
+		if VerbLaws.HANDS.has(p):
+			return String(VerbLaws.HANDS[p])
 	return ""
 
 
@@ -228,7 +228,7 @@ func speakable(body: String) -> String:
 ## An act from its mark's verb [param verb] and [param words]; a word it does not know goes on [param unknown] as
 ## `[index, word]` ([param index] the act's).
 func act_of(verb: String, words: String, unknown: Array, index := 0) -> Dictionary:
-	var row: Dictionary = HandActs.VERBS[verb]
+	var row: Dictionary = VerbLaws.VERBS[verb]
 	var takes: Array = (hands.get("takes", {}) as Dictionary).get(verb, [])
 	var act := {"verb": verb, "thing": "", "side": "back", "side_named": false, "hand": "", "secs": float(row["secs"]),
 		"timed": false,
@@ -262,8 +262,8 @@ func _take(act: Dictionary, p: String, _verb: String) -> bool:
 		act["under"] = false
 		act["timed"] = true
 		return true
-	if HandActs.HANDS.has(p):
-		act["hand"] = String(HandActs.HANDS[p])
+	if VerbLaws.HANDS.has(p):
+		act["hand"] = String(VerbLaws.HANDS[p])
 		return true
 	# how it is heard, never what the hands do: a level (`-6 dB`) and a muffle (`muffled`, `very muffled`, `muffled 0.3`)
 	if p.ends_with("db") and p.trim_suffix("db").strip_edges().is_valid_float():
@@ -277,28 +277,28 @@ func _take(act: Dictionary, p: String, _verb: String) -> bool:
 		return true
 	var num := p.trim_suffix("seconds").trim_suffix("second").trim_suffix("secs").trim_suffix("s").strip_edges()
 	if num.is_valid_float():
-		act["secs"] = clampf(float(num), 1.0, HandActs.LONGEST)
+		act["secs"] = clampf(float(num), 1.0, VerbLaws.LONGEST)
 		act["timed"] = true
 		return true
-	var thing := HandActs.key_in(hands.get("things", {}), p)
+	var thing := VerbLaws.key_in(hands.get("things", {}), p)
 	if not thing.is_empty():
 		act["thing"] = thing
 		return true
-	if HandActs.SIDES.has(p):
+	if VerbLaws.SIDES.has(p):
 		act["side"] = p
 		act["side_named"] = true
 		return true
-	if HandActs.PACES.has(p):
+	if VerbLaws.PACES.has(p):
 		(act["paces"] as Array).append(p)
 		return true
-	if HandActs.PRESSES.has(p):
+	if VerbLaws.PRESSES.has(p):
 		act["press"] = p
 		return true
-	if HandActs.PATTERNS.has(p):
+	if VerbLaws.PATTERNS.has(p):
 		act["pattern"] = p
 		return true
-	if HandActs.TOOLS.has(p):
-		act["tool"] = String(HandActs.TOOLS[p])
+	if VerbLaws.TOOLS.has(p):
+		act["tool"] = String(VerbLaws.TOOLS[p])
 		return true
 	return false
 

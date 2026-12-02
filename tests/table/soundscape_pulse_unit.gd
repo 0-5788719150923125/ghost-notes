@@ -106,11 +106,11 @@ static func _returns(pcm: PackedVector2Array, step: float, win: float, fmin: flo
 
 ## [param sc] with only [param keep] of its noise bands sounding (and none of the wind's body).
 static func _only(sc: Soundscape, keep: Array) -> Soundscape:
-	var bands: Array[SynthPlace.Band] = []
+	var bands: Array[BlockVoices.Band] = []
 	for b in keep:
 		bands.append(b)
-	sc._synth._bands = bands
-	sc._synth._eddies.clear()
+	sc._synth.kit.bands = bands
+	sc._synth.kit.eddies.clear()
 	if sc._synth.state("wind").has("eddies"):
 		sc._synth.state("wind")["eddies"] = []
 	return sc
@@ -132,8 +132,8 @@ func _one_rate() -> bool:
 	var plain := _returns(wash_pcm, 0.0025, 0.8, 6.0, 20.0)
 	var old := _make(sea, {}, 647530)
 	for b in old._synth.state("water")["sloshes"]:
-		(b as SynthPlace.Band).am_depth = 0.55
-		(b as SynthPlace.Band).am_rate = 12.0
+		(b as BlockVoices.Band).am_depth = 0.55
+		(b as BlockVoices.Band).am_rate = 12.0
 	var motor := _returns(_only(old, old._synth.state("water")["sloshes"]).render(SR * 30), 0.0025, 0.8, 6.0, 20.0)
 	_ok(plain < 0.3, "the wash after a slap pulses: its loudness returns on itself by %.2f (under 0.3)" % plain)
 	_ok(motor > plain + 0.25 and motor > 0.4, "the control: the slosh pulsed at one rate is not found steady (%.2f against %.2f)"
@@ -148,7 +148,7 @@ func _one_rate() -> bool:
 	var cloth := _make(awning, wind, 647530)
 	var flaps := _returns(_only(cloth, cloth._synth.state("wind")["flaps"]).render(SR * 45), 0.01, 5.0, 1.5, 10.0)
 	var fan := _make(awning, wind, 647530)
-	var blade: SynthPlace.Band = fan._synth._band(0, 1, 230.0, 1.2, false)
+	var blade: BlockVoices.Band = fan._synth._band(0, 1, 230.0, 1.2, false)
 	blade.am_depth = 1.0
 	blade.am_rate = 3.1
 	blade.gl = 0.05

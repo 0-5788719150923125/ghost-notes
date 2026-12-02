@@ -1,23 +1,24 @@
-extends RefCounted
-class_name ComicCamera
+extends FormatPart
+class_name PanelCameraPart
 
-## ComicCamera - the eye over the spread: where the camera is, where it is going, and the lens the page
-## is drawn through. A part of [ComicPart] (next/structure.md).
+## PanelCameraPart - how a book of panels is seen (a comic's, data/formats/comic.json): a real perspective eye flown over the open
+## spread its pages lay out (the part that answers `the_pages`, its [PanelLayout]), unlike the book's gentle camera. It answers
+## `the_framing`: the pages tell it of each cut ([method begin_shot]), each turn ([method new_spread]) and a new book
+## ([method reset]); the page drawn (`the_page`) draws through [member lens] and asks [method panel_rect] where a panel lands.
 ##
 ## Each spread picks one set-up ([method choose_look]: a side of the sheet, a height, a tilt, a lens, and
 ## the rake the sheet is turned to and drifts on) and every shot varies inside it. A cut or the leaf
 ## turning begins a shot ([method begin_shot]): a subject on the page and a way of looking at it, drawn
-## from [constant SHOTS]. Each frame [method advance] walks the camera toward it and [method place_eye]
+## from [constant SHOTS]. Each frame [method _fly] walks the camera toward it and [method place_eye]
 ## turns the followed pose into an eye - framed on the panel under the aim, opened where there is none,
 ## never so far that the sheet stops covering the frame nor so near that the shot is inside one panel's
-## artwork. [member lens] is what the format draws through, and [method panel_rect] says where a panel
-## lands on screen.
+## artwork.
 ##
 ## It holds its own state (the sheet's attitude, the set-up and its walks, the pose and its target, the
-## shot, the lenses) and reads the rest through [member format]: the spread and the panel being read, the
-## film panel, the focal scene's framing, the stage's size, the show's feed (the seed, the Camera knob, the
-## hold left on the scene) and the mod bank the sheet sways on. Where a point lies on the paper and which
-## panel holds it are [ComicSpread]'s. [method reset] puts all of it back as a new book finds it.
+## shot, the lenses, the stage's size and the mod bank the sheet sways on) and reads the rest through the
+## format: the spread, the panel being read and the film panel (the pages'), the focal scene's framing (the
+## page drawn's `focal_scene`), the show's feed (the seed, the Camera knob, the hold left on the scene).
+## Where a point lies on the paper and which panel holds it are [ComicSpread]'s.
 ##
 ## The camera state is never assigned, only integrated: `_cam` follows `_tgt` exponentially every frame,
 ## and _cut_to is the only function that writes `_cam` outright, so the only place a discontinuity can
@@ -29,9 +30,72 @@ class_name ComicCamera
 ##
 ## Speed is a rate, not a duration: a shot has a target and a closing rate, arrives when it arrives, and
 ## a cut that interrupts it is graceful because the follower simply retargets.
+##
+## Test: tests/formats/comic_camera_check.gd, tests/formats/comic_motion_check.gd; its pixels tests/formats/comic_look_probe.gd.
 
-## The [ComicPart] this is a part of: everything read through it is something this part is handed.
-var format: ComicPart
+## The pages it frames: the spread laid out by the part that answers `the_pages` ([PanelLayout]).
+var pages: PanelLayout:
+	get:
+		if _paged == null and format != null:
+			_paged = format.answerer("the_pages")
+		return _paged.panels if _paged != null else null
+var _paged: Object = null
+
+## The page drawn (the part that answers `the_page`): the scene in the panel being read.
+var drawn: Object:
+	get:
+		if _drawn == null and format != null:
+			_drawn = format.answerer("the_page")
+		return _drawn
+var _drawn: Object = null
+
+## The show it is handed: the format's.
+var feed: ShowFeed:
+	get:
+		return format.feed
+
+## The stage's size, which every framing solve fits to.
+var _stage_size := Vector2(1280, 720)
+## What the sheet sways on, driven by the show's energy.
+var _mod: ModBank = null
+
+
+## This framing, for the pages that tell it of each cut and the page drawn through its lens.
+func the_framing() -> Object:
+	return self
+
+
+func mount(st: SubViewport) -> void:
+	super.mount(st)
+	_stage_size = Vector2(st.size)
+
+
+func begin_session() -> void:
+	super.begin_session()
+	_mod = ModBank.new(feed.session_seed() ^ 0x9A6E)
+
+
+func on_stage_resized(size: Vector2) -> void:
+	super.on_stage_resized(size)
+	_stage_size = size
+
+
+## One frame: the sway on the show's energy, the camera flown, the lens made ([method prepare_lens]).
+func advance(features, delta: float, bookend: float) -> void:
+	super.advance(features, delta, bookend)
+	if _mod != null:
+		_mod.advance(delta, _energy_of(features))
+	_fly(delta)
+	prepare_lens()
+
+
+## AudioFeatures is not a type this file should import to read one number off, and a format must work with
+## no audio at all, so this asks softly rather than declaring a dependency.
+func _energy_of(features) -> float:
+	if features == null:
+		return 0.0
+	return clampf(float(features.energy), 0.0, 1.0)
+
 
 ## How much of the frame a contained panel may fill, on its longer axis. Other panels are framed on
 ## height alone and overflow the sides (right for an abstract field, where any part is as good as any
@@ -299,7 +363,7 @@ func reset() -> void:
 ## still.
 func choose_look() -> void:
 	var r := RandomNumberGenerator.new()
-	r.seed = hash([format.feed.session_seed(), "comic-spread-look", format._spread_i])
+	r.seed = hash([feed.session_seed(), "comic-spread-look", pages.spread_i])
 	_att_target = Vector3(
 		r.randf_range(-PITCH, PITCH),
 		r.randf_range(-YAW, YAW),
@@ -310,7 +374,7 @@ func choose_look() -> void:
 		r.randf_range(-DRIFT, DRIFT) * 0.5)
 	# The set-up for this spread is decided once and everything below only varies within it (see AZ_ARC).
 	var sev := _sev()
-	if format._spread_i <= 0:
+	if pages.spread_i <= 0:
 		_az_base = r.randf_range(0.0, TAU)      # the first spread has nowhere to come from
 	else:
 		# A bounded change of side, not a fresh draw: a lean rather than a walk round the table at a gentle
@@ -419,7 +483,7 @@ const RATE_DIST := 2.4
 
 ## The severity in force, 0..2. Asked of the Director so the slider takes effect on the next frame.
 func _sev() -> float:
-	return clampf(format.feed.camera, ShowFeed.CAMERA_MIN, ShowFeed.CAMERA_MAX)
+	return clampf(feed.camera, ShowFeed.CAMERA_MIN, ShowFeed.CAMERA_MAX)
 
 
 ## How far a shot travels, and how fast, at the current setting. See REACH_CALM and RATE_CALM.
@@ -439,18 +503,18 @@ func _arrive_time(r: RandomNumberGenerator, travel: float, kind: String) -> floa
 	speed *= float(SHOTS[kind].get("rate", 1.0)) * lerpf(0.7, 1.7, clampf(_sev(), 0.0, 2.0) * 0.5)
 	var want := travel / maxf(speed, 0.001)
 	var share := lerpf(ARRIVE_SHARE_CALM, ARRIVE_SHARE_BUSY, clampf(_sev(), 0.0, 2.0) * 0.5)
-	var room := format.feed.hold_remaining() * share
+	var room := feed.hold_remaining() * share
 	return clampf(minf(want, maxf(room, ARRIVE_FLOOR)), ARRIVE_FLOOR, ARRIVE_CEIL)
 
 
 ## Begin a shot on [param panel]. The only entry point for "look at something else": the Director's cut
 ## calls it, and so does a page turn.
 func begin_shot(panel: int, turned := false) -> void:
-	if format._spread == null or format._spread.panels.is_empty():
+	if pages.spread == null or pages.spread.panels.is_empty():
 		return
-	panel = clampi(panel, 0, format._spread.panels.size() - 1)
+	panel = clampi(panel, 0, pages.spread.panels.size() - 1)
 	var r := RandomNumberGenerator.new()
-	r.seed = hash([format.feed.session_seed(), "comic-shot", format._spread_i, panel, _shot_n])
+	r.seed = hash([feed.session_seed(), "comic-shot", pages.spread_i, panel, _shot_n])
 	_shot_n += 1
 	var kind := _pick_shot(r)
 	# A zoom may be continued but never reversed without a hold between: `_zoom_dir` is cleared when a shot
@@ -483,9 +547,9 @@ func begin_shot(panel: int, turned := false) -> void:
 		_zoom_dir = 1
 	elif kind == "pull":
 		_zoom_dir = -1
-	if format._spread_i >= 0:
+	if pages.spread_i >= 0:
 		print("ghost: comic %s%s -> panel %d of spread %d" % [
-			kind, (" (cut)" if hard else ""), panel + 1, format._spread_i])
+			kind, (" (cut)" if hard else ""), panel + 1, pages.spread_i])
 
 
 ## The only place this file assigns the camera. Everything else integrates toward a target, so the number
@@ -500,7 +564,7 @@ func _cut_to(pose: Dictionary) -> void:
 func _worth_cutting(tgt: Dictionary) -> bool:
 	if (tgt.aim as Vector2).distance_to(_cam.aim) < CUT_MIN_AIM:
 		return false
-	var sp := format._spread
+	var sp := pages.spread
 	return sp.framing_panel(sp.clamp_aim(_cam.aim)) \
 		!= sp.framing_panel(sp.clamp_aim(tgt.aim))
 
@@ -534,11 +598,11 @@ func _shot_weight(kind: String) -> float:
 func _target_for(r: RandomNumberGenerator, panel: int, kind: String) -> Dictionary:
 	var spec: Dictionary = SHOTS[kind]
 	var reach := _reach()
-	var sp := format._spread
+	var sp := pages.spread
 	var base := sp.panel_center(panel)
 	# The film panel is framed dead center and whole (see CONTAIN_FILL). Elsewhere the aim leans toward the
 	# middle of its own page, which keeps the outer trim out of shot...
-	if panel != format._film_at:
+	if panel != pages.film_at:
 		base = base.lerp(sp.page_center(panel), AIM_PULL)
 	# ...and a wide shot leans most of the way there, because its subject is the page rather than the
 	# panel (not all the way: the panel being read stays the composition's anchor).
@@ -593,18 +657,18 @@ func _pose_gap() -> float:
 
 
 ## One frame of camera. Advance the shot, then follow.
-func advance(delta: float) -> void:
+func _fly(delta: float) -> void:
 	# The spread turns under the camera, slowly and forever, independent of the shot (the sheet is scenery,
 	# the camera the performance). The rig is page-local, so this rotates the camera and the sheet by the
 	# same matrix and the projection is invariant to it: it shows as the page living, not the shot moving.
 	_att_target += _att_rate * delta
 	var sway := Vector3(
-		format._mod.value("tilt") * 0.09,
-		format._mod.value("sway") * 0.12,
-		format._mod.value("roll") * 0.05) if format._mod != null else Vector3.ZERO
+		_mod.value("tilt") * 0.09,
+		_mod.value("sway") * 0.12,
+		_mod.value("roll") * 0.05) if _mod != null else Vector3.ZERO
 	_att = _att.lerp(_att_target + sway, 1.0 - exp(-PAGE_EASE * delta))
 	att_basis = Basis.from_euler(_att)
-	if format._spread == null or _tgt.is_empty():
+	if pages.spread == null or _tgt.is_empty():
 		return
 	_shot_t += delta
 	# Arrival is A measurement, not A clock. The shot is over when the picture has got there.
@@ -626,7 +690,7 @@ func advance(delta: float) -> void:
 		# Not scaled by reach: a held shot is held at every setting; the slider changes how far the camera
 		# travels between subjects, not how still it is once arrived (scaling made a busy camera drift
 		# through its holds fast enough that they stopped reading as holds).
-		_tgt["aim"] = format._spread.settle_aim(format._spread.clamp_aim(_hold_from
+		_tgt["aim"] = pages.spread.settle_aim(pages.spread.clamp_aim(_hold_from
 			+ (_shot["heading"] as Vector2) * HOLD_CREEP * creep))
 	_follow(delta)
 	place_eye(delta)
@@ -668,16 +732,16 @@ func _follow(delta: float) -> void:
 ## copy-stand move the eye reads as flying over a comic (building it in world space would swing the angle
 ## whenever the sheet moved).
 func place_eye(delta := 0.0) -> void:
-	if format._spread == null:
+	if pages.spread == null:
 		return
-	var sp := format._spread
+	var sp := pages.spread
 	var aim: Vector2 = sp.clamp_aim(_cam.aim)
 	var c := sp.world(aim, att_basis)
 	# A field scene is raked gently, a subject hard - see FIELD_FLATTEN.
 	var fp := sp.framing_panel(aim)
 	# The film panel is shown whole (see CONTAIN_FILL), only while it is the panel the shot is built around;
 	# a film at the edge of a wide shot is just another picture and does not decide the framing.
-	var contain: bool = fp >= 0 and fp == format._film_at
+	var contain: bool = fp >= 0 and fp == pages.film_at
 	var flat := maxf(_flatten(), FILM_FLATTEN if contain else 0.0)
 	# Followed, not adopted: `_flatten()` reads the panel being read, so it steps the instant the Director
 	# cuts between a field scene and a subject one (up to 21.7 degrees of elevation in a frame), and
@@ -742,7 +806,7 @@ func place_eye(delta := 0.0) -> void:
 ## How far toward square-on the rake is pulled for the panel currently being read: zero for a subject,
 ## FIELD_FLATTEN for a field.
 func _flatten() -> float:
-	var sc := format._focal()
+	var sc: GhostScene = drawn.focal_scene() if drawn != null else null
 	return FIELD_FLATTEN if (sc != null and sc.framing == "field") else 0.0
 
 
@@ -754,12 +818,12 @@ func _flatten() -> float:
 ## clean 1.00 on a frame with a band of desk across the top) and is not the sheet (a raked, rolled quad has
 ## a box that reaches every edge while the quad cuts a corner off).
 func page_coverage() -> float:
-	if format._spread == null:
+	if pages.spread == null:
 		return 1.0
-	var u := minf(format._stage_size.x, format._stage_size.y)
-	var hx := (format._stage_size.x * 0.5) / maxf(u, 1.0)
-	var hy := (format._stage_size.y * 0.5) / maxf(u, 1.0)
-	var q := _sheet_poly(format._spread.world_corners(att_basis), lens)
+	var u := minf(_stage_size.x, _stage_size.y)
+	var hx := (_stage_size.x * 0.5) / maxf(u, 1.0)
+	var hy := (_stage_size.y * 0.5) / maxf(u, 1.0)
+	var q := _sheet_poly(pages.spread.world_corners(att_basis), lens)
 	if q.size() < 3:
 		return 1.0                     # every corner behind the eye: the sheet is all around
 	return clampf(1.0 + _quad_clearance(q, hx, hy) / maxf(hy, 1e-4), 0.0, 1.0)
@@ -826,14 +890,14 @@ func _quad_clearance(q: PackedVector2Array, hx: float, hy: float) -> float:
 ## above 1 the screen is cropping into it (intended for an abstract field, wrong for footage - see
 ## CONTAIN_FILL). Read by tests/formats/comic_look_probe.gd.
 func read_panel_fit() -> float:
-	if format._spread == null or format._read < 0 or format._read >= format._spread.panels.size():
+	if pages.spread == null or pages.read < 0 or pages.read >= pages.spread.panels.size():
 		return 0.0
-	var u := minf(format._stage_size.x, format._stage_size.y)
-	var hx := (format._stage_size.x * 0.5) / maxf(u, 1.0)
-	var hy := (format._stage_size.y * 0.5) / maxf(u, 1.0)
+	var u := minf(_stage_size.x, _stage_size.y)
+	var hx := (_stage_size.x * 0.5) / maxf(u, 1.0)
+	var hy := (_stage_size.y * 0.5) / maxf(u, 1.0)
 	var lo := Vector2(1e9, 1e9)
 	var hi := Vector2(-1e9, -1e9)
-	for w in format._spread.panel_world(format._read, att_basis):
+	for w in pages.spread.panel_world(pages.read, att_basis):
 		var pr := lens.project(w)
 		if pr.z <= lens.near:
 			return 99.0                # wrapping the eye: as cropped as it gets
@@ -845,13 +909,13 @@ func read_panel_fit() -> float:
 
 ## Why the current shot is framed where it is: the numbers that decide it, for the probe.
 func shot_debug() -> String:
-	if format._spread == null:
+	if pages.spread == null:
 		return ""
-	var sp := format._spread
+	var sp := pages.spread
 	var aim: Vector2 = sp.clamp_aim(_cam.aim)
 	var c := sp.world(aim, att_basis)
 	var fp := sp.framing_panel(aim)
-	var contain: bool = fp >= 0 and fp == format._film_at
+	var contain: bool = fp >= 0 and fp == pages.film_at
 	var flat := maxf(_flatten(), FILM_FLATTEN if contain else 0.0)
 	var el: float = lerpf(float(_cam.el), PI * 0.5, flat)
 	var dir := att_basis * Vector3(cos(_cam.az) * cos(el), sin(_cam.az) * cos(el), sin(el))
@@ -865,7 +929,7 @@ func shot_debug() -> String:
 		(_eye - c).length(), _att.x, _att.y, _att.z]
 
 
-## The eye made into [member lens], once a frame after [method advance]: what the page is drawn through
+## The eye made into [member lens], once a frame after [method _fly]: what the page is drawn through
 ## and [method panel_rect] measures with.
 func prepare_lens() -> void:
 	lens.eye = _eye
@@ -897,10 +961,10 @@ func prepare_lens() -> void:
 ## [param contain] fits the points on both axes instead of on height alone, so nothing overflows the frame
 ## (see CONTAIN_FILL).
 func _fit(pts: Array, c: Vector3, fill: float, dir: Vector3, contain := false) -> float:
-	var u := minf(format._stage_size.x, format._stage_size.y)
+	var u := minf(_stage_size.x, _stage_size.y)
 	# fill is how many frames tall the panel should be, so a bigger fill is a nearer camera.
-	var hy := (format._stage_size.y * 0.5) / maxf(u, 1.0) * fill
-	var hx := (format._stage_size.x * 0.5) / maxf(u, 1.0) * fill
+	var hy := (_stage_size.y * 0.5) / maxf(u, 1.0) * fill
+	var hx := (_stage_size.x * 0.5) / maxf(u, 1.0) * fill
 	var probe := _fit_lens
 	probe.fov = _fov
 	probe.look = c
@@ -935,9 +999,9 @@ const SOLVE_STEPS := 16
 ## other way (a projection shrinks with distance, so "fits inside" is true beyond some distance and "covers"
 ## within one).
 func _cover(pts: Array, c: Vector3, dir: Vector3) -> float:
-	var u := minf(format._stage_size.x, format._stage_size.y)
-	var hx := (format._stage_size.x * 0.5) / maxf(u, 1.0)
-	var hy := (format._stage_size.y * 0.5) / maxf(u, 1.0)
+	var u := minf(_stage_size.x, _stage_size.y)
+	var hx := (_stage_size.x * 0.5) / maxf(u, 1.0)
+	var hy := (_stage_size.y * 0.5) / maxf(u, 1.0)
 	var probe := _cover_lens
 	probe.fov = _fov
 	probe.look = c
@@ -982,14 +1046,14 @@ func _cover(pts: Array, c: Vector3, dir: Vector3) -> float:
 
 ## Panel [param i]'s bounding box on screen, for the visibility test.
 func panel_rect(i: int) -> Rect2:
-	var u := minf(format._stage_size.x, format._stage_size.y)
-	var origin := format._stage_size * 0.5
+	var u := minf(_stage_size.x, _stage_size.y)
+	var origin := _stage_size * 0.5
 	var r := Rect2()
 	var first := true
-	for w in format._spread.panel_world(i, att_basis):
+	for w in pages.spread.panel_world(i, att_basis):
 		var pr := lens.project(w)
 		if pr.z <= lens.near:
-			return Rect2(Vector2.ZERO, format._stage_size)    # partly behind the eye: assume on screen
+			return Rect2(Vector2.ZERO, _stage_size)    # partly behind the eye: assume on screen
 		var p := Vector2(pr.x, pr.y) * u + origin
 		if first:
 			r = Rect2(p, Vector2.ZERO)

@@ -2,8 +2,8 @@ extends FormatPart
 class_name HandsPart
 
 ## HandsPart - what hands nobody sees can work in a format's world (next/formats_as_data.md): the things they work, as rows, and
-## which things each of [HandActs]' verbs takes - a format's definition names it with its set. The verbs themselves are the
-## engine's ([constant HandActs.VERBS]: rub, brush, scratch, tap, scrape, knock, cup), the same everywhere; what they are done to
+## which things each of the verbs takes - a format's definition names it with its set. The verbs themselves are the engine's
+## ([constant VerbLaws.VERBS]: rub, brush, scratch, tap, scrape, knock, cup), the same everywhere; what they are done to
 ## is the set's.
 ##
 ## A THING IS ITS SURFACE'S KIND, never its name: `ball` (a soft round thing stroked and pressed - a fur windscreen, measured as a
@@ -25,14 +25,15 @@ class_name HandsPart
 ##
 ## Test: tests/studio/studio_script_check.gd (the studio's hands, from its definition).
 
-## HANDS AT WORK, PLAYED: mounted in a format with a set, the part reads the note's act marks ([ActMarks], with these rows),
-## has the spine follow the words and the placing part place each act on them ([SpinePart], [WordsPart]: told as they are placed,
-## [method planned]), makes its motion on a worker ([HandActs]), keeps what is held clear of the eye (the format's `eye_plan()`: a
-## [HeadPlan], {} for the chair) and of the ball's fur, hears it ([ContactSounds]) and hands its acts to the one act engine,
-## whose member poses what they hold ([WorkPart]: [method work_things], [method work_acts], [method work_members]; [HandsWork]),
-## its own clock the reading's. WHAT KEEPS A HELD THING CLEAR IS ONE TRACK, SEEN AND HEARD: the push is worked out ahead on a
-## worker over show time ([method keep_clear], [method HandsWork.cleared]) and each act's sound windows are made from it ([method
-## HandsWork.heard]), so what is seen moved is heard there; then everything is a pure function of show time.
+## HANDS AT WORK, PLAYED: mounted in a format with a set, the part reads the note's act marks ([ActMarks], with these rows), has
+## the spine follow the words and the placing part place each act on them ([SpinePart], [WordsPart]: told as they are placed,
+## [method planned]), has the work make its motion on a worker ([method HandsWork.made]), keeps what is held clear of the eye (the
+## format's `eye_plan()`: a [HeadPlan], {} for the chair) and of the ball's fur, hears it ([ContactSounds]) and hands its acts to
+## the one act engine, whose member poses what they hold ([WorkPart]: [method work_things], [method work_acts], [method
+## work_members]; [HandsWork]), its own clock the reading's. WHAT KEEPS A HELD THING CLEAR IS ONE TRACK, SEEN AND HEARD: the push
+## is worked out ahead on a worker over show time ([method keep_clear], [method HandsWork.cleared]) and each act's sound windows
+## are made from it ([method HandsWork.heard]), so what is seen moved is heard there; then everything is a pure function of show
+## time.
 
 const FIELDS := {
 	"things": {"label": "Things", "type": "map", "default": {}, "blurb": "What the hands work, by name: each a row (above)."},
@@ -104,9 +105,9 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 		format.asked("follow_heard", [_subs.get("words")], null)
 	take_made()
 	keep_clear()
-	# (what the hands hold is posed by the work ([HandsWork], law `hand`); the surfaces they touch laid as the frame begins)
+	# (what the hands hold is posed by the work ([HandsWork], law `hand`); the surfaces they touch drawn by its layers, members
+	# beside it, as its frame begins)
 	_hands.took(_made, _t0, _t1, _acts, _from, _clear, format.world_set)
-	_hands.lay(_now)
 	_sounds.now = _now
 	_sounds.pump()
 	hold_for_sounds()
@@ -246,9 +247,10 @@ func work_acts(thing_of: Callable) -> Array:
 	return out
 
 
-## What the hands bring to the work that poses their things: the member that holds them ([HandsWork]).
+## What the hands bring to the work that poses their things: the member that holds them ([HandsWork]) and the layers of what
+## they touch, each drawing its thing in the work's frame ([method HandsWork.layers]).
 func work_members() -> Array:
-	return [_hands]
+	return [_hands] + _hands.layers()
 
 
 ## Where the eye is over show time, as the format performs it (its `eye_plan()`: a [HeadPlan]), {} for one that sits still.
@@ -267,7 +269,7 @@ const WAIT_FOR := "the studio's sounds"
 var _source := ""
 var _parsed := {}
 var _acts: Array = []
-var _made: Array = []                   # each act's motion ([method HandActs.make]), null until made
+var _made: Array = []                   # each act's motion ([method HandsWork.made]), null until made
 var _keys: Array = []                   # each act's sound's windows' keys, as it is heard ([method HandsWork.heard_all])
 var _starts: Array = []                 # ...and where each window begins in the act (s)
 var _specs := {}                        # every window handed to the sounds
@@ -367,7 +369,7 @@ func load_script(source: String, start := PackedStringArray(), near := -1) -> vo
 		_heard_need = {}
 
 
-## The acts' motions, made on a worker once the set stands ([method ContactSounds.motions], as the card makes them, [HandsWork]);
+## The acts' motions, made on a worker once the set stands ([method HandsWork.motions], as the card makes them);
 ## taken when done, their sounds' windows made from them as they are heard ([method keep_clear]). An act that goes on is made a
 ## stretch ahead of the show and made longer as the show comes to the end of it (the same where they overlap, so the windows
 ## already made stay made); only the acts that want it are made again.
@@ -421,7 +423,7 @@ func take_made() -> void:
 	var of := _make_for
 	var idx: Array = which.map(func(a: Dictionary) -> int: return int(a["i"]))
 	_make_task = WorkerThreadPool.add_task(func() -> void:
-		box["made"] = ContactSounds.motions(which, geo, horizons)
+		box["made"] = HandsWork.motions(which, geo, horizons)
 		box["which"] = idx
 		box["for"] = of)
 
@@ -630,7 +632,7 @@ static func reader_marks(key: String) -> String:
 
 
 ## What format [param key]'s reader is told of its marks: its `rules` ([Rules]), with every word an act's mark may use ([method
-## HandActs.vocabulary]) and the show's head phrases where it performs a head - and, from [param told]
+## VerbLaws.vocabulary]) and the show's head phrases where it performs a head - and, from [param told]
 ## ([method TableProducer._own_work_of]), its passage's planned work and about how long its sound runs ([method sound_seconds]).
 static func reader_rules(key: String, told: Dictionary = {}) -> String:
 	var rules := String(of(key).get("rules", ""))
@@ -638,7 +640,7 @@ static func reader_rules(key: String, told: Dictionary = {}) -> String:
 		return ""
 	var planned := String(told.get("work", "")).strip_edges()
 	var phrases := _phrases_told(String(told.get("show", ""))) if _has_head(key) else ""
-	return Rules.say(rules, {"vocabulary": HandActs.vocabulary(of(key)), "work": not planned.is_empty(), "planned": planned,
+	return Rules.say(rules, {"vocabulary": VerbLaws.vocabulary(of(key)), "work": not planned.is_empty(), "planned": planned,
 		"seconds": sound_seconds(key, told), "phrases": phrases, "has_phrases": not phrases.is_empty()})
 
 

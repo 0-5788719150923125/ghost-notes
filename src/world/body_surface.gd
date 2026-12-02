@@ -1,11 +1,11 @@
-extends RefCounted
+extends HandLayer
 class_name BodySurface
 
-## BodySurface - a body's layer ([constant HandActs.SURFACES] `body`): any other hard thing in its place, a verb's law laid on its
-## surface where the hand reaches it ([method on]; [method tap], the brush's sweep, [method brush]) - its point `at` the set
-## measures, out of it along `normal`, its strokes along `along` ([method surface_of]) - and the rig its row `shakes` swayed as a
-## stroke or a tap sways it (`shake`: Hz, settling s, radians at 1 m/s; rolled by `roll`), each frame about where it stood
-## ([method sway]). The laying is a worker's: pure on the act and the set's `geo`.
+## BodySurface - a body's layer ([constant HandLayer.SURFACES] `body`): any other hard thing in its place, a verb's law laid on
+## its surface where the hand reaches it ([method on]; [method tap], the brush's sweep, [method brush]) - its point `at` the set
+## measures, out of it along `normal`, its strokes along `along` ([method spot_of]) - and the rig its row `shakes` swayed as a
+## stroke or a tap sways it (`shake`: Hz, settling s, radians at 1 m/s; rolled by `roll`), each frame in the work's about where it
+## stood ([method work_tick], [method sway]). The laying is a worker's: pure on the act and the set's `geo`.
 ##
 ## Test: tests/studio/studio_script_check.gd.
 
@@ -18,11 +18,11 @@ var _bases_of: Dictionary = {}
 static func on(act: Dictionary, verb: String, thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
 	var seed := int(act.get("seed", 1))
 	var lis: Transform3D = geo["listener"]
-	var o := HandActs.stroke_opts(act, verb)
+	var o := VerbLaws.stroke_opts(act, verb)
 	o["press"] = float(o["press"]) * 0.6
 	o["press_to"] = o["press"]
 	var g := VerbLaws.strokes(seed, secs, o)
-	var s := surface_of(thing, geo)
+	var s := spot_of(thing, geo)
 	var a1: Vector3 = s["along"]
 	var a2 := (s["normal"] as Vector3).cross(a1).normalized()
 	var u: PackedFloat32Array = g["u"]
@@ -35,12 +35,12 @@ static func on(act: Dictionary, verb: String, thing: String, secs: float, geo: D
 	for i in n:
 		here[i] = lis.affine_inverse() * ((s["at"] as Vector3) + a1 * u[i] + a2 * w[i])
 		sway_k[i] = u[i] / maxf(float(o["reach"]), 0.005) * 0.0012 * (g["on"] as PackedFloat32Array)[i]
-	out["shake"][String(HandActs.row_of(geo, thing).get("shakes", "camera"))] = sway_k
-	var c := {"kind": verb, "on": String(HandActs.row_of(geo, thing)["material"]),
-		"by": HandActs.tool_of(act, String(HandActs.VERBS[verb]["tool"])),
-		"lanes": HandActs.lanes(here, Gesture.speeds(u, w), g["press"])}
-	if HandActs.row_of(geo, thing).has("body"):
-		c["body"] = HandActs.row_of(geo, thing)["body"]
+	out["shake"][String(row_of(geo, thing).get("shakes", "camera"))] = sway_k
+	var c := {"kind": verb, "on": String(row_of(geo, thing)["material"]),
+		"by": tool_of(act, String(VerbLaws.VERBS[verb]["tool"])),
+		"lanes": lanes(here, Gesture.speeds(u, w), g["press"])}
+	if row_of(geo, thing).has("body"):
+		c["body"] = row_of(geo, thing)["body"]
 	(out["sound"]["contacts"] as Array).append(c)
 
 
@@ -49,26 +49,26 @@ static func brush(act: Dictionary, verb: String, thing: String, secs: float, geo
 	BrushTool.sweep(act, verb, thing, secs, geo, out)
 
 
-## Tapped in rolls ([method HandActs.taps_on]): a nail's click and what the thing rings with.
+## Tapped in rolls ([method HandLayer.taps_on]): a nail's click and what the thing rings with.
 static func tap(act: Dictionary, _verb: String, thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
-	HandActs.taps_on(act, thing, secs, geo, out, BodySurface)
+	taps_on(act, thing, secs, geo, out, BodySurface)
 
 
 ## Where a roll of taps [param tp] lands on body [param thing], `{at, body}`: its surface's point, ringing as its row says, the
 ## rig it `shakes` swayed by each tap ([param out]'s `shake`).
 static func tap_spot(_act: Dictionary, thing: String, geo: Dictionary, out: Dictionary, tp: Dictionary, _work: float,
 	_seed: int) -> Dictionary:
-	var s := surface_of(thing, geo)
-	var spot := {"at": s["at"], "body": HandActs.row_of(geo, thing).get("body")}
-	var who := String(HandActs.row_of(geo, thing).get("shakes", ""))
+	var s := spot_of(thing, geo)
+	var spot := {"at": s["at"], "body": row_of(geo, thing).get("body")}
+	var who := String(row_of(geo, thing).get("shakes", ""))
 	if not who.is_empty():
-		out["shake"][who] = shake(tp["hits"], (tp["lift"] as PackedFloat32Array).size(), HandActs.row_of(geo, thing)["shake"])
+		out["shake"][who] = shake(tp["hits"], (tp["lift"] as PackedFloat32Array).size(), row_of(geo, thing)["shake"])
 	return spot
 
 
 ## A hard thing's surface where it is worked: its point, which way is out of it, and which way the strokes run along it.
-static func surface_of(thing: String, geo: Dictionary) -> Dictionary:
-	var row := HandActs.row_of(geo, thing)
+static func spot_of(thing: String, geo: Dictionary) -> Dictionary:
+	var row := row_of(geo, thing)
 	var lis: Transform3D = geo["listener"]
 	return {"at": geo.get(String(row.get("at", "")), lis.origin), "normal": way(geo, row.get("normal", "y")),
 		"along": way(geo, row.get("along", "x"))}
@@ -102,6 +102,16 @@ static func shake(hits: Array, n: int, row: Array) -> PackedFloat32Array:
 				a += float(h["speed"]) * float(row[2]) * exp(-since / float(row[1])) * sin(TAU * float(row[0]) * since)
 		out[i] = a
 	return out
+
+
+## As the work's frame begins at show time [param t] ([param solver] false): each rig a stroke or a tap sways swayed as the
+## hands' acts sway it then ([method HandsWork.hold_at]'s `shake`).
+func work_tick(t: float, solver: bool) -> void:
+	var by := hands_work
+	if solver or by == null or by.set_of().is_empty():
+		return
+	var stood := by.set_of()
+	sway(stood, hands_of(stood["geo"]).get("things", {}), by.hold_at(t)["shake"])
 
 
 ## Each rig a stroke or a tap sways ([param things]' `shakes`) on set [param stood], swayed by [param by] (`{role: radians}`)

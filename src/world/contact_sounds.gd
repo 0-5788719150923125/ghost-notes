@@ -142,7 +142,7 @@ static func key_of(spec: Dictionary) -> String:
 	return "%08x" % (hash([JSON.stringify(spec), _stamp]) & 0xffffffff)
 
 
-## An act's sound ([method HandActs.make]'s `sound`) as the host is handed it: every lane plain numbers, rounded to what is
+## An act's sound ([method HandsWork.made]'s `sound`) as the host is handed it: every lane plain numbers, rounded to what is
 ## heard (a tenth of a millimeter, a thousandth of a newton).
 static func spec_of(sound: Dictionary) -> Dictionary:
 	var out := sound.duplicate(true)
@@ -425,11 +425,11 @@ func busy() -> bool:
 
 
 ## The acts [param acts] ([ActMarks]'s) made into motion and sound on the set [param geo], as made - nothing pushing what they
-## hold ([method HandsWork.made_of] lays that on): `{made, keys, starts, specs}` - each act's motion ([method motions]), its
-## sound's windows (their keys, and where each begins in the act, s) and every window as the host is handed it ([method keyed]).
-## Pure; a worker's.
+## hold ([method HandsWork.made_of] lays that on): `{made, keys, starts, specs}` - each act's motion ([method HandsWork.motions]),
+## its sound's windows (their keys, and where each begins in the act, s) and every window as the host is handed it ([method
+## keyed]). Pure; a worker's.
 static func make_all(acts: Array, geo: Dictionary, horizons := {}) -> Dictionary:
-	var made := motions(acts, geo, horizons)
+	var made := HandsWork.motions(acts, geo, horizons)
 	var keys: Array = []
 	var starts: Array = []
 	var specs := {}
@@ -441,19 +441,7 @@ static func make_all(acts: Array, geo: Dictionary, horizons := {}) -> Dictionary
 	return {"made": made, "keys": keys, "starts": starts, "specs": specs}
 
 
-## The acts [param acts] made into motion on the set [param geo] ([method HandActs.make]): an act that goes on made [param
-## horizons]`[i]` seconds long (at least a window), else its own default. Pure; a worker's - for the card and the scene alike
-## ([HandsWork]).
-static func motions(acts: Array, geo: Dictionary, horizons := {}) -> Array:
-	var made: Array = []
-	for a in acts:
-		var i := int((a as Dictionary).get("i", made.size()))
-		# (an act that goes on is made at least a window long: a shorter one would have no window to sound in)
-		made.append(HandActs.make(a, geo, maxf(float(horizons.get(i, OPEN_LEAST)), WINDOW + OVERLAP + 0.5)))
-	return made
-
-
-## An act's sound ([method HandActs.make]'s, or as it is heard, [method HandsWork.heard]) as its windows the host makes: `{keys,
+## An act's sound ([method HandsWork.made]'s, or as it is heard, [method HandsWork.heard]) as its windows the host makes: `{keys,
 ## starts, specs}` - each window's key ([method key_of]), where it begins in the act (s) and what the host is handed for it
 ## ([method spec_of]). [param open] for an act that goes on ([method windows_of]). Pure.
 static func keyed(sound: Dictionary, open: bool) -> Dictionary:
@@ -469,7 +457,7 @@ static func keyed(sound: Dictionary, open: bool) -> Dictionary:
 	return {"keys": ks, "starts": st, "specs": specs}
 
 
-## An act's sound ([method HandActs.make]'s) as its windows: `[{at, sound}]`, `at` where the window begins in the act (s). One
+## An act's sound ([method HandsWork.made]'s) as its windows: `[{at, sound}]`, `at` where the window begins in the act (s). One
 ## that fits a window is itself; a longer one is cut every [constant WINDOW] seconds, each window its stretch of the lanes from
 ## [constant PRE] before it, and the hits from then until it ends, laid [constant OVERLAP] over the next. An OPEN act's windows
 ## stop where its motion does (a window is made only once all of it is there); a timed act's last one keeps its tail.

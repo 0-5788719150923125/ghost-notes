@@ -11,13 +11,18 @@ class_name BookPagesPart
 ## is ([method _reading]) and when each printed word was said. It shows the words itself, so the karaoke line is hidden
 ## ([method bind_captions] answers true).
 ##
-## Test: tests/formats/format_parts_check.gd, tests/formats/notebook_check.gd, tests/formats/popup_check.gd; its pixels
-## tests/formats/book_look_probe.gd.
+## A comic's pages are paged by the show's cuts instead (`panels`, [PanelLayout] in [member panels]): a cut moves the reading to
+## the next panel of the spread's plan, or turns the leaf ([method take_over]), and the page drawn (`the_page`: its panels cast,
+## `panels_reset`, `panels_turned`, `panels_film`, `panel_read`, `panels_turn_done`) and the framing (`the_framing`: `reset`,
+## `new_spread`, `begin_shot`) are told. The words are no comic's to print, so the karaoke line stays.
+##
+## Test: tests/formats/format_parts_check.gd, tests/formats/notebook_check.gd, tests/formats/popup_check.gd,
+## tests/formats/comic_motion_check.gd; its pixels tests/formats/book_look_probe.gd, tests/formats/comic_look_probe.gd.
 
 ## How the document is typeset - its settings, a definition's to set ([FormatPart]).
 const FIELDS := {
 	"layout": {"label": "Layout", "type": "text", "default": "print",
-		"blurb": "How the document is typeset: `print` a novel's type, `hand` a notebook's handwriting, `popup` a pop-up book's scenes."},
+		"blurb": "How the document is typeset: `print` a novel's type, `hand` a notebook's handwriting, `popup` a pop-up book's scenes, `panels` a comic's spreads of panels, paged by the show's cuts."},
 }
 
 var _subs = null                 # the Subtitles node: words, clock and the eased cursor
@@ -52,13 +57,32 @@ var bound: Object:
 		return _bound
 var _bound: Object = null
 
-## The page drawn (the part that answers `the_page`): a sketch's ink is its.
+## The page drawn (the part that answers `the_page`): a sketch's ink is its, and a comic's panels.
 var drawn: Object:
 	get:
 		if _drawn == null and format != null:
 			_drawn = format.answerer("the_page")
 		return _drawn
 var _drawn: Object = null
+
+## How the pages are seen, where that is told of each cut (the part that answers `the_framing`: a comic's).
+var framing: Object:
+	get:
+		if _framing == null and format != null:
+			_framing = format.answerer("the_framing")
+		return _framing
+var _framing: Object = null
+
+## The pages paged by the show's cuts, where the row's layout is `panels` ([PanelLayout]); null for a typeset layout.
+var panels: PanelLayout:
+	get:
+		if not _panels_asked:
+			_panels_asked = true
+			if String(setting("layout")) == "panels":
+				_panels = PanelLayout.new()
+		return _panels
+var _panels: PanelLayout = null
+var _panels_asked := false
 
 
 ## The part that answers book question [param q] (a notebook's, a pop-up book's: its method of that name), null where none does
@@ -75,17 +99,26 @@ var _answers := {}
 func begin_session() -> void:
 	super.begin_session()
 	_reset_map()
+	if panels != null:
+		_close_panels()
+		_turn(0)
 
 
+## The session is over: the book let go, nothing opened (a cut at teardown would cast a panel through a Director already
+## detached).
 func release() -> void:
 	super.release()
 	_subs = null
 	_reset_map()
+	if panels != null:
+		_close_panels()
 
 
-## The page prints the words, so the karaoke overlay must not print them again.
+## The page prints the words, so the karaoke overlay must not print them again (a comic's pages print none).
 func bind_captions(subs) -> bool:
 	super.bind_captions(subs)
+	if panels != null:
+		return false
 	_subs = subs
 	_source = ""
 	_fallback_n = -1
@@ -96,9 +129,49 @@ func bind_captions(subs) -> bool:
 
 func advance(_features, delta: float, bookend: float) -> void:
 	super.advance(_features, delta, bookend)
+	if panels != null:
+		if panels.advance(delta) and drawn != null:
+			drawn.panels_turn_done()
+		return
 	_ensure_layout()
 	if _layout != null:
 		_extend_map()
+
+
+# --- the panels ----------------------------------------------------------------
+
+## A cut moves the reading to the next panel of the plan, or turns the leaf when the plan is read; the page drawn casts the panel
+## owed and hands back the scene now read. Null for a typeset layout (its cuts are the Director's own).
+func take_over(_outgoing: GhostScene) -> GhostScene:
+	if panels == null or panels.spread == null:
+		return null
+	if panels.plan_done():
+		_turn(panels.spread_i + 1)
+	elif panels.spread_i >= 0:
+		panels.step_on()
+		if framing != null:
+			framing.begin_shot(panels.read)
+	return drawn.panel_read() if drawn != null else null
+
+
+## A new book: nothing open, planned or turning, the page drawn letting its panels go and the framing put back.
+func _close_panels() -> void:
+	panels.feed = format.feed
+	panels.reset()
+	if drawn != null:
+		drawn.panels_reset()
+	if framing != null:
+		framing.reset()
+
+
+## The leaf turned to spread [param idx] (or the book opened on it): the page drawn casts the panel read and the framing takes the
+## new spread's set-up.
+func _turn(idx: int) -> void:
+	panels.turn(idx, drawn)
+	if drawn != null:
+		drawn.panels_turned()
+	if framing != null:
+		framing.new_spread(panels.read)
 
 
 func _reset_map() -> void:
@@ -186,7 +259,7 @@ func _make_layout() -> BookLayout:
 		"popup":
 			lay = PopupLayout.new()
 		_:
-			push_error("BookPagesPart: \"%s\" is no layout (print, hand, popup)" % name)
+			push_error("BookPagesPart: \"%s\" is no typeset layout (print, hand, popup)" % name)
 			lay = BookLayout.new()
 	var by := _answer("book_typeset_in")
 	if by != null:

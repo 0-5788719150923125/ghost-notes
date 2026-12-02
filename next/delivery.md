@@ -1,8 +1,9 @@
 # Delivery
 
 **Status.** Built: one bank of how words are said (`DeliveryBank`), written on words or on stretches, made by Kokoro, tuned
-in the Voice card's Lab and kept in the Dex. Every number in the bank is a first guess at degree 1, waiting on the author's
-ear; the whisper is the best yet but not right.
+in the Voice card's Lab and kept in the Dex. The word acts and their numbers are one file the app and the voice host both
+read (`data/delivery/acts.json`). Every number in the bank is a first guess at degree 1, waiting on the author's ear; the
+whisper is the best yet but not right.
 
 ## Next
 - Points between words: `{breath}`, `{sigh}` and `{gasp}` synthesized as the sound designer's patches are; `{um}` and `{uh}`

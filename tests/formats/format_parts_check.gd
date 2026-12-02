@@ -169,6 +169,18 @@ func _books() -> void:
 		if k == "comic":
 			_ok(w.is_empty() and made.part(WorldPart) == null and cam == null,
 				"control: the comic names no world part and sees through no eye of one")
+			# the comic on the book's primitives: its pages the book's, paged by its cuts, and what it draws and how it is seen
+			# answering the pages' questions (the novel's pages are typeset: the control)
+			var pages: Object = made.answerer("the_pages")
+			var novel := Format.make("book")
+			var typeset: Object = novel.answerer("the_pages")
+			_ok(pages == made.part_by("book_pages")
+				and is_instance_of(pages.get("panels"), load("res://src/formats/panel_layout.gd"))
+				and made.answerer("the_page") == made.part_by("comic") and made.answerer("the_framing")
+					== made.part_by("panel_camera")
+				and typeset.get("panels") == null and novel.answerer("the_framing") == null,
+				"the comic's pages are the book's, laid out as panels, its page drawn and framing answering them; a novel's are typeset")
+			novel.free()
 		else:
 			# (what sees it: the part that holds the eye - the book's, the tablet's)
 			var sees: Object = made

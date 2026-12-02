@@ -50,11 +50,11 @@ class SkipsFog extends EnvironmentRig:
 class OnlyShafts extends EnvironmentRig:
 	func _dress_rays() -> void:
 		if rays != null:
-			rays.queue_free()
+			rays.release()
 		rays = null
 		if Surroundings.has_shafts(spec):
 			rays = Surroundings.rays(spec, _key_color(), toward, onto, reach)
-			root.add_child(rays)
+			root.add_child(rays.root)
 
 
 func _process(_delta: float) -> bool:
@@ -161,7 +161,7 @@ func _document(f: Dictionary, h: Dictionary) -> void:
 		{"kind": "shafts", "seed": SEED, "count": 3, "inner": 0}]}
 	doc.document = {"source": "", "title": "Fixture", "environment": block}
 	_read(h, doc)
-	_ok(rig.spec == Surroundings.sanitize(block) and rig.rays != null and rig.rays.get_child_count() == 3 and rig.air != null
+	_ok(rig.spec == Surroundings.sanitize(block) and rig.rays != null and rig.rays.root.get_child_count() == 3 and rig.air != null
 		and not rig.air.fogs.is_empty() and rig.env.volumetric_fog_enabled,
 		"%s reads the note's environment into its rig: three shafts and a fog" % f["key"])
 	doc.document = {"source": "", "title": "Fixture"}
@@ -267,7 +267,7 @@ func _shows(rig: EnvironmentRig, kind: String) -> String:
 				var want := rig.exposure * Surroundings.brightness(rig.spec)
 				return "" if is_equal_approx(float(rig.env.get_meta(Tonemaps.BASE_META, -1.0)), want) \
 					else "the exposure is not its brightness"
-			if rig.rays == null or not (rig.rays.get_meta("levels", {}) as Dictionary).has(at):
+			if rig.rays == null or not (rig.rays.root.get_meta("levels", {}) as Dictionary).has(at):
 				return "no rays for it"
 		"air":
 			var fx: Dictionary = row["effect"]
@@ -298,7 +298,7 @@ func _seen(rig: EnvironmentRig) -> String:
 	out.append("exposure %s fog %s %s %s %s"
 		% [e.get_meta(Tonemaps.BASE_META, -1.0), e.volumetric_fog_enabled, e.volumetric_fog_density,
 		e.volumetric_fog_albedo, e.volumetric_fog_length])
-	out.append("rays " + (_nodes(rig.rays) if rig.rays != null else "-"))
+	out.append("rays " + (_nodes(rig.rays.root) if rig.rays != null else "-"))
 	out.append("air " + (_nodes(rig.air.root) if rig.air != null else "-"))
 	for k in rig._lit:
 		out.append("lit %s %s" % [k, (rig._lit[k] as PropRig).get("_light_scale")])
@@ -365,10 +365,10 @@ func _release(host: String, rig: EnvironmentRig) -> void:
 	var block := {"elements": [{"kind": "shafts", "seed": SEED}, {"kind": "beams", "seed": SEED}, {"kind": "fog", "seed": SEED},
 		{"kind": "dust", "seed": SEED}]}
 	rig.apply(block)
-	var rays := rig.rays
+	var rays_root := rig.rays.root if rig.rays != null else null
 	var air_root := rig.air.root if rig.air != null else null
 	rig.release()
-	_ok(rays != null and air_root != null and rig.rays == null and rig.air == null and rays.is_queued_for_deletion()
+	_ok(rays_root != null and air_root != null and rig.rays == null and rig.air == null and rays_root.is_queued_for_deletion()
 		and air_root.is_queued_for_deletion(), "%s: release leaves nothing dressed" % host)
 	var done := rig.apply(block)
 	_ok(PARTS.all(func(p: String) -> bool: return done.has(p)) and rig.rays != null and rig.air != null,

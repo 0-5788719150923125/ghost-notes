@@ -6,7 +6,8 @@ class_name TableWork
 ## points, states, what runs all the time, what smokes) and the puppeteer's acts (`acts.json` in the episode) are the engine's;
 ## the members it makes as they are needed are this part's to hold (the physics at the first thing, the painter and the pourer
 ## for their laws, the air, what is built and the game as the work is built, the writer from the start), with the table's own
-## state: its tuning, its painting's designs, what is written, the work's spot.
+## state: its tuning, its painting's designs, what is written, the work's spot. The work is the table's `work` part's (its written
+## acts); the table makes this as it first asks for the work.
 ##
 ## It answers the engine's questions for the table: the work's node and the set as the engine takes it (its space, where its
 ## centimeters are measured from, the eye, the seed), the beat each of the reading's actions begins, the hand's rest as the

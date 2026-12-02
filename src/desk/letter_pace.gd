@@ -11,9 +11,9 @@ class_name LetterPace
 var letter: LetterPart
 
 
-func _init(d: DeskPart) -> void:
-	super(d)
-	letter = d.format.part_by("letter") as LetterPart
+func _init(p: PenPart) -> void:
+	super(p)
+	letter = p.format.part_by("letter") as LetterPart
 
 
 ## When a line may begin: as the voice begins the word [constant LetterScript.AHEAD_WORDS] before its first; for a
@@ -21,7 +21,7 @@ func _init(d: DeskPart) -> void:
 ## `gate_rest`); for a page to turn, once the voice has read the page and the page is turned. Under a picture, and
 ## anything but a line, the desk's dictation.
 func due(i: int, t0: float) -> float:
-	var a: Dictionary = desk._actions[i]
+	var a: Dictionary = pen._actions[i]
 	if String(a["kind"]) != "pad-text" or letter._pictured(a):
 		return super.due(i, t0)
 	if t0 == INF:
@@ -32,10 +32,10 @@ func due(i: int, t0: float) -> float:
 		"voice":
 			due = t0 - float(a.get("gate_rest", 0.0))
 		"turn":
-			var read = desk._word_t1(k0 - 1)
+			var read = pen._word_t1(k0 - 1)
 			due = read + LetterScript.TURN_REST if read < INF else INF
 		_:
-			due = desk._word_t0(k0 - LetterScript.AHEAD_WORDS) if k0 >= LetterScript.AHEAD_WORDS else t0
+			due = pen._word_t0(k0 - LetterScript.AHEAD_WORDS) if k0 >= LetterScript.AHEAD_WORDS else t0
 	return maxf(due, letter._resume_floor(k0))
 
 
@@ -45,7 +45,7 @@ func due(i: int, t0: float) -> float:
 ## [method LetterScript.drawn_alone]; one under a picture, and anything else, as the desk's. A line runs on into the
 ## voice's pause after it ([method _runs_on_to]).
 func paced_end(i: int, start: float, end: float) -> float:
-	var a: Dictionary = desk._actions[i]
+	var a: Dictionary = pen._actions[i]
 	if String(a["kind"]) == "draw" and (int(a.get("span", 0)) == 0 or a.has("drawn_in")):
 		# a sketch drawn alone, in the rest the voice waits for it (a dense one dashed off), or in its mark's own time
 		# ([method LetterScript.drawn_in_of])
@@ -54,23 +54,23 @@ func paced_end(i: int, start: float, end: float) -> float:
 	if String(a["kind"]) == "draw" and int(a.get("span", 0)) > 0:
 		# a sketch dashed off where its ink outruns its words ([method LetterScript.draw_pace], the pace the voice's rest
 		# after them was sized by); the desk then draws it as slowly as the next line leaves it time for
-		var said = desk._word_t1(int(a["after"]) + int(a["span"]) - 1)
+		var said = pen._word_t1(int(a["after"]) + int(a["span"]) - 1)
 		if said == INF:
 			return end
 		var ink := float(a.get("write", 0.0))
-		return clampf(said, start + ink / LetterScript.draw_pace(ink, said - start), start + ink / DeskScript.MIN_PACE)
+		return clampf(said, start + ink / LetterScript.draw_pace(ink, said - start), start + ink / PenPlan.MIN_PACE)
 	if String(a["kind"]) != "pad-text" or letter._pictured(a) or int(a.get("span", 0)) <= 0:
 		return end
 	var write := float(a.get("write", 0.0))
 	var times := letter._ahead_times(a, start)
 	var wanted: float = maxf((times[1] as PackedFloat32Array)[int(a["span"]) - 1], letter._runs_on_to(i))
-	return clampf(wanted, start + write / LetterScript.QUICKEST, start + write / DeskScript.MIN_PACE)
+	return clampf(wanted, start + write / LetterScript.QUICKEST, start + write / PenPlan.MIN_PACE)
 
 
 ## A sketch is drawn up to [constant LetterScript.DRAW_QUICKEST] the hand's pace ([method LetterScript.draw_pace],
 ## [method LetterScript.drawn_alone]): made again while one is under way, the plan keeps that pace.
 func quickest(i: int) -> float:
-	return LetterScript.DRAW_QUICKEST if String((desk._actions[i] as Dictionary)["kind"]) == "draw" else super(i)
+	return LetterScript.DRAW_QUICKEST if String((pen._actions[i] as Dictionary)["kind"]) == "draw" else super(i)
 
 
 ## The page lies blank before the first thing is written ([constant LetterScript.BLANK_PAGE]).
@@ -82,21 +82,21 @@ func blank() -> float:
 ## dictation over its words' times [constant LetterScript.AHEAD_WORDS] words back ([method _ahead_times]);
 ## anything else (a line under a picture too) as the desk's.
 func share(i: int, t: float) -> float:
-	var a: Dictionary = desk._actions[i]
+	var a: Dictionary = pen._actions[i]
 	if String(a["kind"]) != "pad-text" or letter._pictured(a) or int(a.get("span", 0)) <= 0:
 		return super.share(i, t)
-	var start := float(desk._plan[i]["start"])
+	var start := float(pen._plan[i]["start"])
 	var times := letter._ahead_times(a, start)
-	return desk.elastic(t, start, float(desk._plan[i]["end"]), times[0], times[1])
+	return PenPlan.elastic(t, start, float(pen._plan[i]["end"]), times[0], times[1])
 
 
 ## The pen gets out of the way for a still too, wherever it begins between the two actions.
 func parks(last: int, next: int) -> bool:
 	if super.parks(last, next):
 		return true
-	var a: Dictionary = desk._actions[last]
+	var a: Dictionary = pen._actions[last]
 	var from := int(a.get("after", 0)) + int(a.get("span", 0))
-	var to = desk.spine().spoken_n if next < 0 else int((desk._actions[next] as Dictionary).get("after", 0))
+	var to = pen.spine().spoken_n if next < 0 else int((pen._actions[next] as Dictionary).get("after", 0))
 	for s in letter._spans:
 		var sp: Dictionary = s
 		if String(sp["kind"]) == "still" and int(sp["from"]) >= from and int(sp["from"]) <= to:

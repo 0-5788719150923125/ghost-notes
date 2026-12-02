@@ -155,13 +155,13 @@
 		"page": "delivery",
 		"title": "Delivery: how the words are said",
 		"line": "how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.",
-		"counts": [["DeliveryBank.BANK", "deliveries"], ["DeliveryBank.ACTS", "acts"]],
+		"counts": [["DeliveryBank.BANK", "deliveries"], ["data/delivery/acts.json#acts", "acts"]],
 		"sections": [
 			{"doc": "DeliveryBank"},
 			{"title": "Axes", "rows": "DeliveryBank.AXES", "columns": [["Axis", "@key"], ["Unit", "unit"], ["Least", "lo"], ["Most", "hi"], ["What it moves", "blurb"]]},
 			{"title": "Degrees", "rows": "DeliveryBank.DEGREES", "columns": [["Word", "@key"], ["Times", "value"]]},
 			{"title": "Shapes", "rows": "DeliveryBank.SHAPES", "columns": [["Shape", "@key"], ["What it does", "blurb"], ["Also", "aka"]]},
-			{"title": "Acts on a word", "rows": "DeliveryBank.ACTS", "columns": [["Act", "@key"], ["What it does", "blurb"], ["Every word", "every"], ["Also", "aka"]]},
+			{"title": "Acts on a word", "rows": "data/delivery/acts.json#acts", "columns": [["Act", "@key"], ["What it does", "blurb"], ["Every word", "every"], ["Also", "aka"]]},
 			{"title": "The deliveries", "rows": "DeliveryBank.BANK", "group": "family", "groups": "DeliveryBank.FAMILIES", "columns": [["Delivery", "@key"], ["Terms", "`terms`"], ["What it is", "blurb"], ["Also", "aka"]]}
 		]
 	},

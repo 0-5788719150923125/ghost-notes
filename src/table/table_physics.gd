@@ -420,7 +420,7 @@ var _drops: MultiMeshInstance3D = null
 var _clear_at := 0.0          # where the bake was restarted from
 ## Where the bake begins in show time (seconds, never after 0): its first frame's moment. A reading
 ## started mid-way (a scrub) places what was done before its first words at times before 0 ([method
-## Work.schedule]), and the bake begins there, so what is in things on the first frame shown is what
+## BeatsPart.place]), and the bake begins there, so what is in things on the first frame shown is what
 ## those acts left, never as it was built.
 var _t0 := 0.0
 var _layout := 0              # what this table's physics is made of, as a number ([method _layout_of])

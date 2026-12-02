@@ -162,7 +162,7 @@ var _surround_doc: Variant = null       # the document's own as last read ([meth
 ## What the Environment dresses round the desk is its definition's [EnvironmentPart]: its shafts (in the crack's place) and air as
 ## a test reads them.
 var _rays: Node3D:
-	get: return _env_rig().rays if _env_rig() != null else null
+	get: return _env_rig().rays.root if _env_rig() != null and _env_rig().rays != null else null
 var _air: Effects.Air:
 	get: return _env_rig().air if _env_rig() != null else null
 var _crack: SpotLight3D = null          # the hollow's own shaft, down through a crack behind the desk

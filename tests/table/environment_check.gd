@@ -449,11 +449,11 @@ func _shafts() -> void:
 	var block := Surroundings.sanitize({"elements": [{"kind": "shafts", "count": 2, "inner": 0},
 		{"kind": "shafts", "count": 1, "inner": 0, "off": true}]})
 	var built := Surroundings.rays(block, Color.WHITE, toward, [over], reach)
-	_ok(built != null and built.get_child_count() == 2
+	_ok(built != null and built.root.get_child_count() == 2
 		and Surroundings.rays(Surroundings.sanitize({}), Color.WHITE, toward, [over], reach) == null,
 		"the block's shafts in use are built, none without them")
 	if built != null:
-		built.free()
+		built.root.free()
 
 
 ## Colored beams ([StageBeams]): one from each fixture on a truss over the scene, as many as Beams says, opening by their Spread
@@ -520,13 +520,13 @@ func _beams() -> void:
 	# under one node with shafts, each element's level its own
 	var block := Surroundings.sanitize({"elements": [{"kind": "shafts", "count": 2, "inner": 0}, {"kind": "beams", "count": 3}]})
 	var both := Surroundings.rays(block, Color.WHITE, Vector3.UP, [over], 3.0)
-	var levels: Dictionary = both.get_meta("levels")
-	Surroundings.tick_rays(both, 1.0, {1: 0.0})
-	var beam_hidden := both.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Beam")).all(func(n: Node) -> bool: return not (n as Node3D).visible)
-	var shaft_shown := both.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Ray")).all(func(n: Node) -> bool: return (n as Node3D).visible)
-	_ok(both.get_child_count() == 5 and levels.has(0) and levels.has(1) and beam_hidden and shaft_shown,
+	var levels: Dictionary = both.root.get_meta("levels")
+	both.tick(1.0, {1: 0.0})
+	var beam_hidden := both.root.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Beam")).all(func(n: Node) -> bool: return not (n as Node3D).visible)
+	var shaft_shown := both.root.get_children().filter(func(n: Node) -> bool: return String(n.name).begins_with("Ray")).all(func(n: Node) -> bool: return (n as Node3D).visible)
+	_ok(both.root.get_child_count() == 5 and levels.has(0) and levels.has(1) and beam_hidden and shaft_shown,
 		"shafts and beams under one node, each element's level its own: the beams at none hidden, the shafts kept")
-	both.free()
+	both.root.free()
 	var offered := Surroundings.offers()
 	_ok(offered.has("kind:beams") and offered.has("look:disco") and offered.has("look:lasers")
 		and String(offered["look:disco"]["group"]) == "light"

@@ -1,10 +1,10 @@
-extends RefCounted
+extends HandLayer
 class_name FurSurface
 
-## FurSurface - the windscreen's layer ([constant HandActs.SURFACES] `ball`): a soft round thing stroked and pressed, a verb's law
-## laid over its fur ([method on]; [method cup], [method tap], the brush's sweep, [method brush]) round its own middle (`fur_c`)
-## as big as it is measured (`fur_r`, `fur_len`), and, each frame, its fur pressed where the fingertips touch it ([method press]).
-## The laying is a worker's: pure on the act and the set's `geo`.
+## FurSurface - the windscreen's layer ([constant HandLayer.SURFACES] `ball`): a soft round thing stroked and pressed, a verb's
+## law laid over its fur ([method on]; [method cup], [method tap], the brush's sweep, [method brush]) round its own middle
+## (`fur_c`) as big as it is measured (`fur_r`, `fur_len`), and, each frame in the work's, its fur pressed where the fingertips
+## touch it ([method work_tick], [method press]). The laying is a worker's: pure on the act and the set's `geo`.
 ##
 ## Test: tests/studio/studio_script_check.gd.
 
@@ -17,8 +17,8 @@ const TRAIL := [[0.0, 1.0], [0.1, 0.55], [0.2, 0.3]]
 ## Fingertips rubbed or scratched over the fur.
 static func on(act: Dictionary, verb: String, _thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
 	var seed := int(act.get("seed", 1))
-	var g := VerbLaws.strokes(seed, secs, HandActs.stroke_opts(act, verb))
-	var tool := HandActs.tool_of(act, String(HandActs.VERBS[verb]["tool"]))
+	var g := VerbLaws.strokes(seed, secs, VerbLaws.stroke_opts(act, verb))
+	var tool := tool_of(act, String(VerbLaws.VERBS[verb]["tool"]))
 	var lis: Transform3D = geo["listener"]
 	var r := float(geo["fur_r"])
 	var fl := float(geo["fur_len"])
@@ -34,18 +34,18 @@ static func on(act: Dictionary, verb: String, _thing: String, secs: float, geo: 
 	tat.resize(n)
 	depth.resize(n)
 	for i in n:
-		var d := HandActs.dir_at(act, i, n)
-		var e: Array = HandActs.tangents(d)
+		var d := VerbLaws.dir_at(act, i, n)
+		var e: Array = VerbLaws.tangents(d)
 		var dir := (d * r + (e[0] as Vector3) * u[i] + (e[1] as Vector3) * w[i]).normalized()
 		var dep := clampf(press[i] / 2.0, 0.0, 1.0) * fl * 0.85 * on_[i]
 		here[i] = lis.affine_inverse() * at(geo, dir * (r + fl * 0.5 - dep))
 		tat[i] = at(geo, dir * (r + fl * 0.5))
 		depth[i] = dep
 	var sp := Gesture.speeds3(here)
-	out["touches"].append({"at": tat, "depth": depth, "push": HandActs.sweeps(tat, on_, fl * 0.9)})
+	out["touches"].append({"at": tat, "depth": depth, "push": sweeps(tat, on_, fl * 0.9)})
 	(out["sound"]["contacts"] as Array).append({"kind": "scratch" if verb == "scratch" else "rub",
-		"on": String(HandActs.row_of(geo, String(act.get("thing", ""))).get("material", "fur")), "by": tool,
-		"lanes": HandActs.lanes(here, sp, press)})
+		"on": String(row_of(geo, String(act.get("thing", ""))).get("material", "fur")), "by": tool,
+		"lanes": lanes(here, sp, press)})
 
 
 ## Both hands closed round the windscreen, squeezing and turning.
@@ -55,7 +55,7 @@ static func cup(act: Dictionary, _verb: String, _thing: String, secs: float, geo
 	var r := float(geo["fur_r"])
 	var fl := float(geo["fur_len"])
 	for hand in 2:
-		var o := HandActs.stroke_opts(act, "cup")
+		var o := VerbLaws.stroke_opts(act, "cup")
 		o["circles"] = true
 		var g := VerbLaws.strokes(seed + 31 * hand, secs, o)
 		var side := Vector3(-1.0 if hand == 0 else 1.0, 0.05, 0.15).normalized()
@@ -70,7 +70,7 @@ static func cup(act: Dictionary, _verb: String, _thing: String, secs: float, geo
 		here.resize(n)
 		tat.resize(n)
 		depth.resize(n)
-		var e: Array = HandActs.tangents(side)
+		var e: Array = VerbLaws.tangents(side)
 		for i in n:
 			# a squeeze that comes and goes on the hand's own rhythm
 			var dir := (side * r + (e[1] as Vector3) * u[i] + (e[0] as Vector3) * w[i]).normalized()
@@ -78,10 +78,10 @@ static func cup(act: Dictionary, _verb: String, _thing: String, secs: float, geo
 			here[i] = lis.affine_inverse() * at(geo, dir * (r + fl * 0.5 - dep))
 			tat[i] = at(geo, dir * (r + fl * 0.5))
 			depth[i] = dep
-		out["touches"].append({"at": tat, "depth": depth, "push": HandActs.sweeps(tat, on_, fl * 0.6)})
+		out["touches"].append({"at": tat, "depth": depth, "push": sweeps(tat, on_, fl * 0.6)})
 		(out["sound"]["contacts"] as Array).append({"kind": "cup",
-			"on": String(HandActs.row_of(geo, String(act.get("thing", ""))).get("material", "fur")), "by": "skin",
-			"lanes": HandActs.lanes(here, Gesture.speeds3(here), press)})
+			"on": String(row_of(geo, String(act.get("thing", ""))).get("material", "fur")), "by": "skin",
+			"lanes": lanes(here, Gesture.speeds3(here), press)})
 
 
 ## The powder brush swept over the fur ([method BrushTool.sweep]).
@@ -89,9 +89,9 @@ static func brush(act: Dictionary, verb: String, thing: String, secs: float, geo
 	BrushTool.sweep(act, verb, thing, secs, geo, out)
 
 
-## Tapped in rolls ([method HandActs.taps_on]): a soft thump on the fur.
+## Tapped in rolls ([method HandLayer.taps_on]): a soft thump on the fur.
 static func tap(act: Dictionary, _verb: String, thing: String, secs: float, geo: Dictionary, out: Dictionary) -> void:
-	HandActs.taps_on(act, thing, secs, geo, out, FurSurface)
+	taps_on(act, thing, secs, geo, out, FurSurface)
 
 
 ## Where a roll of taps [param tp] lands on the fur, `{at, body}`: on the act's side, the fur pressed under each tap as the
@@ -99,7 +99,7 @@ static func tap(act: Dictionary, _verb: String, thing: String, secs: float, geo:
 static func tap_spot(act: Dictionary, _thing: String, geo: Dictionary, out: Dictionary, tp: Dictionary, _work: float,
 	_seed: int) -> Dictionary:
 	var lift: PackedFloat32Array = tp["lift"]
-	var d := HandActs.side_at(String(act.get("side", "back")), 0.0)
+	var d := VerbLaws.side_at(String(act.get("side", "back")), 0.0)
 	var r := float(geo["fur_r"])
 	var fl := float(geo["fur_len"])
 	var n := lift.size()
@@ -109,7 +109,7 @@ static func tap_spot(act: Dictionary, _thing: String, geo: Dictionary, out: Dict
 	tat.resize(n)
 	depth.resize(n)
 	push.resize(n)
-	var e: Array = HandActs.tangents(d)
+	var e: Array = VerbLaws.tangents(d)
 	for i in n:
 		var dir := (d * r + (e[0] as Vector3) * (tp["u"] as PackedFloat32Array)[i] + (e[1] as Vector3)
 			* (tp["w"] as PackedFloat32Array)[i]).normalized()
@@ -117,6 +117,23 @@ static func tap_spot(act: Dictionary, _thing: String, geo: Dictionary, out: Dict
 		depth[i] = fl * 0.7 * (1.0 - clampf(lift[i] / 0.006, 0.0, 1.0))
 	out["touches"].append({"at": tat, "depth": depth, "push": push})
 	return {"at": at(geo, d * r), "body": null}
+
+
+## As the work's frame begins at show time [param t] ([param solver] false): each windscreen of the set pressed where the
+## fingertips touch it then ([method HandsWork.hold_at]'s `touches`).
+func work_tick(t: float, solver: bool) -> void:
+	var by := hands_work
+	if solver or by == null or by.set_of().is_empty():
+		return
+	var stood := by.set_of()
+	var rigs: Dictionary = stood["rigs"]
+	var geo: Dictionary = stood["geo"]
+	var lis: Transform3D = geo["listener"]
+	var things: Dictionary = hands_of(geo).get("things", {})
+	for k in things:
+		var row: Dictionary = things[k]
+		if String(row.get("kind", "")) == "ball" and rigs.has(String(row.get("rig", ""))):
+			press(rigs[String(row["rig"])], by.hold_at(t)["touches"], lis, geo.get("fur_c", lis.origin))
 
 
 ## Where on the windscreen a hand is (world): [param v] from its middle (the listener's frame, m) - the windscreen's own middle

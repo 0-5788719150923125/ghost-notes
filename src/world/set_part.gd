@@ -57,6 +57,8 @@ const FIELDS := {
 const GENERATORS := {
 	"dispatch": {"label": "The Dispatch desk", "script": "res://src/dispatch/dispatch_set.gd",
 		"blurb": "The Dispatch desk in its hollow of roots: every thing on it its role's make, packed by its own outline and laid with its cables, the roots round it ([DispatchSet], [Roots]), from the screens' labels, the night's number, what the script uses and the note's makes."},
+	"table": {"label": "A card table's things", "script": "res://src/table/table_set.gd",
+		"blurb": "The set dresser's things stood round a card table's cards, the deck box first ([TableSet]): each written where it stands, else in its zone with its group, resting on another where it says; handed the table's plan, top, lens and the cloth's heat."},
 	"desk": {"label": "A writing desk", "script": "res://src/desk/desk_look.gd",
 		"blurb": "A desk's top and what lies on it round the pad, drawn from the desk's number and what was chosen for it ([DeskLook]); told `clear` `[x, z]`, the half-size of a stretch round the middle where nothing lies (a book open on it)."},
 }
@@ -144,6 +146,23 @@ func release() -> void:
 
 func _exit_tree() -> void:
 	_wait()
+
+
+## A generated set its format stands itself, inside its own build (a card table's, on its worker with the whole format out of the
+## tree, [TableSet]): its generator run now with [param inputs], under the root the inputs hand it (the format's own, never moved
+## or named), its things made rigs and anchored as any set's, and it the format's set from now on ([member Format.world_rigs],
+## [member Format.world_set], each part told as it is). The stood set.
+func stand_now(inputs: Dictionary) -> Dictionary:
+	var spec := {"generator": setting("generator"), "generated": setting("generated")}
+	var got := _generated(String(setting("generator")), spec, inputs, {}, true)
+	got["geo"] = {}
+	stood = got
+	format.world_rigs = stood["rigs"]
+	format.world_set = stood
+	for p in format.parts:
+		if p != self and p.has_method("stood"):
+			p.call("stood", stood)
+	return stood
 
 
 ## A generated set ([constant GENERATORS]) stood as its format hands it [param inputs] - whatever its generator draws from (a
@@ -291,7 +310,7 @@ static func stand(spec: Dictionary, seed: int, makes := {}, places := {}, inputs
 ## The set generator [param gen] stands from [param inputs] ([constant GENERATORS]; an unknown one is an error and stands
 ## nothing), told its `generated`: its things made rigs, anchored where it placed them, then each moved by its place in [param
 ## places].
-static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places: Dictionary) -> Dictionary:
+static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places: Dictionary, own_root := false) -> Dictionary:
 	var row: Dictionary = GENERATORS.get(gen, {})
 	var script: GDScript = load(String(row["script"])) as GDScript if row.has("script") else null
 	if script == null or not script.has_method("generate"):
@@ -302,7 +321,8 @@ static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places
 	var told: Dictionary = spec.get("generated", {}) if spec.get("generated") is Dictionary else {}
 	var got: Dictionary = script.call("generate", inputs, told)
 	var root: Node3D = got["root"]
-	root.name = "Set"
+	if not own_root:
+		root.name = "Set"
 	var rigs := {}
 	var anchors := {}
 	var roles := {}

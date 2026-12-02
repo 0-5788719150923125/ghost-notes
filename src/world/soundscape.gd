@@ -6,7 +6,7 @@ class_name Soundscape
 ## mixes it under the voice, live and in the exported take alike ([ReadingPanel], the Environment dial).
 ##
 ## Everything is synthesized from noise and a few sines - no recordings (the method is Farnell's, "Designing Sound", 2010), each
-## part a recipe of data/sounds/environment.json played by [SynthPlace]:
+## part a recipe of data/sounds/environment.json played by [SynthPlace] on [BlockVoices]:
 ##   - Wind is noise through band-pass filters whose center and level follow the wind's speed - a rush that brightens and swells
 ##     in a gust
 ##     - with what it blows through on top: leaves hiss a moment after a gust reaches them, rigging sings (an Aeolian tone rises
@@ -44,7 +44,6 @@ class_name Soundscape
 
 ## Samples per control block: the wind is read, the waves stepped and the events placed this often.
 const CR := 64
-const _NM := 65535
 ## How far a place ebbs below its typical gust or wave, at most (dB): at the bottom of the dial and the top. A wind or a sea is
 ## never silent between its gusts and its breakers.
 const FLOOR_DB := Vector2(-6.0, -11.0)
@@ -70,10 +69,6 @@ const BREATHS := [7.3, 17.9, 41.0]
 const BREATH := 0.15
 ## How long a place takes to fade in when it starts (seconds) - never a hard edge.
 const FADE := 1.5
-## Brown noise, white integrated - with a leak, so its corner is about 80 Hz at the voice's rate (a lower corner puts most of its
-## power near subsonic, and a rumble made of it churns).
-const BROWN := 0.977
-const BROWN_IN := 0.2
 ## The space: every place heard in a little of its own room - a short, dark, diffuse tail (a feedback delay network: four lines
 ## mixed into each other), wetter as the dial comes down (further away). Dry, a sound arrives at the ears as no outdoor sound
 ## does. Its tail (seconds to fall 60 dB), its darkness (Hz), and how wet it is at the dial's bottom and top.

@@ -85,62 +85,18 @@ const SHAPES := {
 		"aka": ["suddenly", "subito", "all at once"]},
 }
 
-## What a word does: on the stretch's last word, or every word (`every`). `kind` says where the voice host makes it:
-## "contour" a pitch shape on the word, "timing" its sounds held or cut, "emph" the stress italic (1) or bold (2) gives.
-## `told` is what it sounds like in a few words, as an agent writing a script is told it ([method listed]).
-## `contour` is the pitch it draws over its word at degree 1, as the voice host draws it (inflection.py `_contour`): `[[at,
-## semitones]]`, `at` 0 to 1 across the word or an anchor on its stressed vowel ("stress<" its start, "stress" its middle,
-## "stress>" its end). A delivery may draw its own ([method from_spec]: an act's third element), times its degree.
-const ACTS := {
-	"rise": {"label": "Rise", "told": "a question's rise",
-		"blurb": "A question's rise by the word's end, whatever the sentence is (H-H%).", "kind": "contour",
-		"aka": ["rising end", "question"], "contour": [[0.0, 0.0], ["stress<", -0.7], ["stress>", 6.0], [1.0, 6.0]]},
-	"low rise": {"label": "Low rise", "told": "low, rising at the end: tentative",
-		"blurb": "Low, then a rise at the very end: a polite or tentative question (L* H-H%).", "kind": "contour",
-		"aka": ["tentative"], "contour": [[0.0, 0.0], ["stress<", -1.5], ["stress>", -1.0], [1.0, 4.0]]},
-	"fall": {"label": "Fall", "told": "a firm fall: final",
-		"blurb": "A full fall to the floor: final and certain, a question said as a statement (H* L-L%).", "kind": "contour",
-		"aka": ["falling end", "final"], "contour": [["stress<", 0.0], ["stress", 1.0], [1.0, -5.0]]},
-	"rise-fall": {"label": "Rise-fall", "told": "up then down: impressed, insisting",
-		"blurb": "Up then down across the stressed vowel: impressed, insisting.", "kind": "contour", "aka": ["rise fall"],
-		"contour": [["stress<", 0.0], ["stress", 4.0], ["stress>", 2.0], [1.0, -3.0]]},
-	"fall-rise": {"label": "Fall-rise", "told": "down then up: a reservation",
-		"blurb": "Down then up: a reservation, an implied but.", "kind": "contour", "aka": ["fall rise"],
-		"contour": [["stress<", 0.0], ["stress", -3.0], ["stress>", -2.0], [1.0, 3.0]]},
-	"contrast": {"label": "Contrast", "told": "this one, not that one",
-		"blurb": "A dip, then a steep rise onto the stressed vowel and a fall: this one, not that one (L+H*).", "kind": "contour",
-		"aka": ["correction", "contrastive"], "contour": [[0.0, 0.0], ["stress<", -2.0], ["stress", 4.0], [1.0, -1.0]]},
-	"scoop": {"label": "Scoop", "told": "low, rising late: doubt, disbelief",
-		"blurb": "Low on the stressed vowel, rising late in the word: doubt, incredulity (L*+H).", "kind": "contour",
-		"aka": ["incredulous", "doubting"], "contour": [["stress<", -2.0], ["stress", -1.5], ["stress>", 1.0], [1.0, 3.0]]},
-	"reminder": {"label": "Reminder", "told": "a step down: as we know",
-		"blurb": "A step down onto the stressed vowel: as we know (H+!H*).", "kind": "contour", "aka": ["as we know"],
-		"contour": [[0.0, 2.0], ["stress<", 2.0], ["stress", -1.0], [1.0, -2.0]]},
-	"held": {"label": "Held", "told": "level, unfinished: a list, suspense",
-		"blurb": "Level from the stressed vowel on, no fall: not finished, a list, suspense.", "kind": "contour",
-		"aka": ["level", "suspended", "hanging"], "contour": [["stress<", 0.0], [1.0, 0.0]]},
-	"chant": {"label": "Chant", "told": "a name called across a room",
-		"blurb": "Two levels held, high then a step lower: a name called across a room.", "kind": "contour",
-		"aka": ["calling contour", "sing-song call"], "contour": [["stress<", 2.0], ["stress>", 2.0], [0.8, 0.0], [1.0, 0.0]]},
-	"drawn": {"label": "Drawn", "told": "held longer on a gentle hill", "blurb": "The word's last vowel and what sounds after it held a third of a second more, its pitch a gentle hill (up, then down): searching, suspense, savoring.", "kind": "timing", "aka": ["drawn out", "elongated", "stretched", "lengthened", "prolonged"], "contour": [["stress<", 0.0], [0.25, 3.0], [1.0, -3.0]]},
-	"clipped": {"label": "Clipped", "told": "cut short: curt", "blurb": "The word's last sound cut short, no trail: curt.",
-		"kind": "timing", "aka": ["curt"]},
-	"cut off": {"label": "Cut off", "told": "stops at its first vowel: interrupted",
-		"blurb": "The word stops at its first vowel's end, as if interrupted.", "kind": "timing",
-		"aka": ["broken off", "interrupted"]},
-	"spaced": {"label": "Spaced", "told": "every word hit, slow and crisp",
-		"blurb": "Every word hit and slowed, crisp: ab-so-lute-ly.", "kind": "timing", "every": true,
-		"aka": ["marcato", "each syllable"], "contour": [["stress<", 0.0], ["stress", 2.0], [1.0, -1.0]]},
-	"none": {"label": "None", "told": "plain: no accent, no rise",
-		"blurb": "No accent and no rise the text would give: as plain as the voice says it.", "kind": "contour", "every": true,
-		"aka": ["no inflection", "uninflected"]},
-	"hit": {"label": "Hit", "told": "stressed as an italic word",
-		"blurb": "Stressed as an italic word is: higher at its stressed vowel, held longer, a little louder.", "kind": "emph",
-		"every": true, "aka": ["stressed", "emphasized", "leaned on"]},
-	"hit hard": {"label": "Hit hard", "told": "stressed as a bold word",
-		"blurb": "Stressed as a bold word is, the hardest of the two.", "kind": "emph", "every": true,
-		"aka": ["strongly stressed"]},
-}
+## What a word does: on the stretch's last word, or every word (`every`), each a row of the file at [constant ACTS_FILE], the
+## one the voice host makes it from (hosts/voice/inflection.py `act_mark`), read once as the class is first named. `kind` says
+## where the host makes it: "contour" a pitch shape on the word (in place of what its rules gave it), "timing" its sounds held
+## or cut, "emph" the stress italic (1) or bold (2) gives. `told` is what it sounds like in a few words, as an agent writing a
+## script is told it ([method listed]). `contour` is the pitch it draws over its word at degree 1: `[[at, semitones]]`, `at` 0
+## to 1 across the word or an anchor on its stressed vowel ("stress<" its start, "stress" its middle, "stress>" its end), times
+## its degree (its square root where `grows` is "sqrt"); a delivery may draw its own ([method from_spec]: an act's third
+## element). The rest is the host's alone: `rule` "question" (the question rule's rise in place of a contour), `flatten`,
+## `voice`, `slow`, `stretch` and `precision` (the share each degree adds), `drawn` (seconds a degree), `clip`, `cut`.
+const ACTS_FILE := "res://data/delivery/acts.json"
+static var ACTS: Dictionary = _read_acts()
+
 
 ## The families [constant BANK] is offered in.
 const FAMILIES := {
@@ -446,8 +402,8 @@ const BANK := {
 const EASE_SYLLABLES := 4.0
 const EASE_SHARE := 0.15
 const RELEASE_SYLLABLES := 6.0
-## The seconds a `drawn` act holds at degree 1 (GAT's `:` is 0.2-0.5 s, a prolongation 0.29-0.34 on average).
-const DRAWN_SECONDS := 0.35
+## The seconds a `drawn` act holds at degree 1, its row's `drawn` (GAT's `:` is 0.2-0.5 s, a prolongation 0.29-0.34 on average).
+static var DRAWN_SECONDS: float = float(Registry.field(ACTS, "drawn", "drawn", 0.0))
 
 ## The ARPAbet vowels: what counts a token's syllables.
 const VOWELS := ["AA", "AE", "AH", "AO", "AW", "AY", "EH", "ER", "EY", "IH", "IY", "OW", "OY", "UH", "UW"]
@@ -463,6 +419,28 @@ const BARE_NUMBER := "^(.*?)\\s+([0-9]*\\.?[0-9]+)$"
 static var _rows := {}           # a bank row's key -> its parse, made once
 static var _names := {}          # every name and synonym -> ["bank" | "act" | "shape", key]
 static var _rx := {}
+
+
+## The acts of [constant ACTS_FILE], held read-only; a file that holds no acts is an error, said, and {}.
+static func _read_acts() -> Dictionary:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(ACTS_FILE))
+	if not (d is Dictionary) or not ((d as Dictionary).get("acts") is Dictionary):
+		push_error("DeliveryBank: %s holds no acts" % ACTS_FILE)
+		return {}
+	var acts: Dictionary = d["acts"]
+	_freeze(acts)
+	return acts
+
+
+static func _freeze(v: Variant) -> void:
+	if v is Dictionary:
+		for k in v:
+			_freeze(v[k])
+		(v as Dictionary).make_read_only()
+	elif v is Array:
+		for x in v:
+			_freeze(x)
+		(v as Array).make_read_only()
 
 
 static func _re(pattern: String) -> RegEx:

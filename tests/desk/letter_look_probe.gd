@@ -150,6 +150,7 @@ func _run() -> void:
 		if st < 0.02:
 			_flat += 1
 		var desk := format.part_by("desk") as DeskPart
+		var pen := format.part_by("pen") as PenPart
 		# what is being said then, against what is being written
 		var saying := ""
 		for w in words:
@@ -158,11 +159,11 @@ func _run() -> void:
 		var writing := ""
 		for i in desk._actions.size():
 			var a: Dictionary = desk._actions[i]
-			if float(desk._plan[i]["start"]) <= desk._now and float(desk._plan[i]["end"]) > desk._now:
+			if float(pen._plan[i]["start"]) <= desk._now and float(pen._plan[i]["end"]) > desk._now:
 				writing = String(a.get("text", a["kind"])).substr(0, 40)
 		print("letter_look_probe: t=%.1f (spread %.3f) %s - the desk at %.2f, the pen at %s - saying \"%s\", writing \"%s\""
 			% [want, st,
-			path, desk._now, desk.pen_at()["p"], saying, writing])
+			path, desk._now, pen.pen_at()["p"], saying, writing])
 	print("letter_look_probe: done, %d flat" % _flat)
 	Spectrum.virtual_clock = -1.0
 	Director.hold(false)

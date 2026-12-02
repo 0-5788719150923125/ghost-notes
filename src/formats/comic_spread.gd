@@ -24,7 +24,7 @@ const MAX_PANELS := ComicPage.MAX_PANELS * PAGES
 
 ## One page is this many units wide in the world; the spread is twice it, centered on the origin with
 ## the spine on the world Y axis. A panel keeps the world size it had on a single page, so every
-## framing constant of [ComicCamera] keeps its meaning.
+## framing constant of [PanelCameraPart] keeps its meaning.
 const PAGE_W := 2.0
 
 ## The aim never leaves the sheet: spread coordinates, as a margin inside the trim. An aim past the
@@ -38,7 +38,7 @@ const AIM_MARGIN := 0.06
 ##
 ## A tight shot badly aimed is the one combination that looks broken (wide over a gutter shows four
 ## panels; tight over a gutter shows paper), so the framing is a function of the content score (see
-## [ComicCamera]'s place_eye). Inside CONTENT_CORE, the middle 55% of a panel, the score is 1 and the shot is
+## [PanelCameraPart]'s place_eye). Inside CONTENT_CORE, the middle 55% of a panel, the score is 1 and the shot is
 ## as tight as the move asked for; at CONTENT_EDGE, just inside the border, it is 0 and the shot has opened to
 ## its OFF_FILL; between them it is smooth, so a pan across a gutter widens as it crosses and closes
 ## again on the far panel.
@@ -176,7 +176,7 @@ func panel_center(i: int) -> Vector2:
 
 
 ## The middle of the page panel [param i] is printed on: what an aim is pulled toward and a swoop is
-## pushed away from (see [constant ComicCamera.AIM_PULL]).
+## pushed away from (see [constant PanelCameraPart.AIM_PULL]).
 func page_center(i: int) -> Vector2:
 	return Vector2(float(side_of(i)) + 0.5, aspect * 0.5)
 

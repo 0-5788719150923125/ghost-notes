@@ -78,7 +78,8 @@ func _run() -> void:
 	format._follow.extend(subs.words)
 	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
 		TablePart.TAIL)
-	format._work.schedule(format._sched, format._plan.parse, format._follow.said0, format._follow.said1, format._est, 0.0)
+	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
+		format._follow.said1, format._est, 0.0)
 	print("paint_preview_probe: stood and scheduled in %d ms" % (Time.get_ticks_msec() - clock))
 	var tp: TablePaint = format._tw.paint
 	if tp == null or tp.skins.is_empty():

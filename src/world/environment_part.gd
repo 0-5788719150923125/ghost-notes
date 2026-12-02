@@ -14,7 +14,9 @@ class_name EnvironmentPart
 ## the shafts fall onto: a desk's top), `own_preset` (its own light where the block chooses none: its mood), `sun` (the way
 ## through its window to the light, [method EnvironmentRig.toward_window], `rays_from` where it has none) or `toward` (the way to
 ## its own shafts' light) with `reach` (how far they fall), `own_key` and `own_fog` (its own colors over the preset's), `camera`
-## and `fov` (where its air is laid out for) - and its own lights the block tunes by answering `environment_tune()` ([member
+## and `fov` (where its air is laid out for), `regions` (its own places for the air, in place of this part's boxes), `stage` (what
+## the air is laid out in beside them, [member EnvironmentRig.stage_more]) and `air_seed` (what varies the air, in place of the
+## session's) - and its own lights the block tunes by answering `environment_tune()` ([member
 ## EnvironmentRig.tune_own]: a lamp, candles). One whose look changed says [method redress]. One whose own lights flicker hands
 ## each frame's levels by answering `environment_levels(t)`.
 ##
@@ -191,7 +193,12 @@ func apply(doc: Variant) -> void:
 		_rig.camera = given["camera"]
 	if given.has("fov"):
 		_rig.fov = float(given["fov"])
-	_rig.air_seed = hash([format.feed.session_seed(), String(setting("air_salt"))])
+	if given.get("regions") is Dictionary:
+		_rig.regions = given["regions"]
+	if given.get("stage") is Dictionary:
+		_rig.stage_more = given["stage"]
+	_rig.air_seed = int(given["air_seed"]) if given.has("air_seed") \
+		else hash([format.feed.session_seed(), String(setting("air_salt"))])
 	_rig.apply(d.get("environment"), given.get("elements", []) if given.get("elements") is Array else [])
 
 

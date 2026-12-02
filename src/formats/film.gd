@@ -20,7 +20,7 @@ class_name FilmScene
 ##
 ## Not in the Director's catalog (never minted by [Director.mint_scene]): there is nothing to show
 ## unless something was imported, and a scene that is sometimes absent would make the running order
-## depend on the library. The comic casts it directly; see [ComicPart._film_at].
+## depend on the library. The comic casts it directly; see [member PanelLayout.film_at].
 
 ## How far the clip may drift from the show clock, in seconds, before it is pulled back. Below
 ## this a correction (a seek lands on a keyframe) is more visible than a few frames of lag.

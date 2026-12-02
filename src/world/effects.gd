@@ -432,6 +432,11 @@ static func fog_environment(env: Environment, on: bool) -> void:
 ## is `defocus` times the difference of the reciprocal depths), `deep` how far the air goes before the room's picture, and
 ## `around` a camera that turns round the scene: each mote's home anywhere in its region, never only where this one picture sees.
 ## [param seed] varies everything sampled. An [Air] to add to the scene and tick.
+##
+## The Environment's light in the air is built here too ([method Surroundings.rays]): a `shafts` effect is a shafts element's
+## properties ([LightShafts]) and a `beams` one a beams element's ([StageBeams]), each with its `seed` and `key`, laid out by the
+## stage's `toward` (the way to the scene's light), `over` (the boxes they land on), `reach` (m) and `ray_color` (a shaft's where
+## its own is unset) - all under the air's root, each element's level its own ([method Air.tick]).
 static func build(effects: Array, stage: Dictionary, seed: int) -> Air:
 	var air := Air.new()
 	air.root = Node3D.new()
@@ -440,6 +445,8 @@ static func build(effects: Array, stage: Dictionary, seed: int) -> Air:
 	var wind: Dictionary = stage.get("wind", {}) if stage.get("wind") is Dictionary else {}
 	air.wind = wind if Winds.blows(wind) else {}
 	var lights := 0
+	var shafts: Array = []
+	var beams: Array = []
 	for i in effects.size():
 		var fx: Dictionary = effects[i]
 		var salt := hash([seed, i, String(fx.get("name", ""))])
@@ -465,6 +472,15 @@ static func build(effects: Array, stage: Dictionary, seed: int) -> Air:
 				air.bursts.append(_burst(fx, salt, air.root))
 			"drift":
 				air.drifts.append(Drifts.build(fx, stage, salt, air.root))
+			"shafts":
+				shafts.append(fx)
+			"beams":
+				beams.append(fx)
+	if not shafts.is_empty() or not beams.is_empty():
+		var toward: Vector3 = stage["toward"]
+		LightShafts.build(shafts, stage.get("ray_color", Color.WHITE), toward, stage["over"], float(stage["reach"]), air.root)
+		if not beams.is_empty():
+			StageBeams.build(beams, toward, stage["over"], float(stage["reach"]), air.root)
 	return air
 
 
@@ -1290,8 +1306,11 @@ class Air:
 				mm.set_instance_color(i, (p["color"] as Color).srgb_to_linear())
 				mm.set_instance_custom_data(i, Color(float(p["born"]), float(p["life"]), float(p["seed"]), float(p["size"])))
 
-	## Everything as it is at show time [param t].
-	func tick(t: float) -> void:
+	## Everything as it is at show time [param t]; its shafts and beams each at its share of itself in [param levels] (its `key`
+	## -> 0 to 1; one not there whole), hidden at none.
+	func tick(t: float, levels := {}) -> void:
+		if root != null and root.has_meta("levels"):
+			Effects.tick_rays(root, t, levels)
 		# The air's run and its speed now, for the fog it rolls and the particles it carries
 		var run := Vector3.ZERO
 		var vel := Vector3.ZERO
@@ -1352,3 +1371,21 @@ class Air:
 		if root != null and is_instance_valid(root):
 			root.queue_free()
 		root = null
+
+
+## The shafts and beams under [param root] ([method build]) as they are at show time [param t], each element at its share of
+## itself in [param levels] (its `key` -> 0 to 1; one not there is whole), and hidden at none.
+static func tick_rays(root: Node3D, t: float, levels: Dictionary) -> void:
+	LightShafts.tick(root, t)
+	StageBeams.tick(root, t)
+	var by: Dictionary = root.get_meta("levels", {})
+	for key in by:
+		var lv := clampf(float(levels.get(key, 1.0)), 0.0, 1.0)
+		var row: Dictionary = by[key]
+		for m in (row["mats"] as Array):
+			(m as ShaderMaterial).set_shader_parameter("strength", float(row["strength"]) * lv)
+	if not by.is_empty():
+		for n in root.get_children():
+			var mi := n as MeshInstance3D
+			if mi != null and mi.material_override != null:
+				mi.visible = float((mi.material_override as ShaderMaterial).get_shader_parameter("strength")) > 1e-5

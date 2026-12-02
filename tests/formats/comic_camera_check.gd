@@ -9,6 +9,9 @@ extends Node
 ## tests/formats/comic_motion_check.gd's job.
 
 var _fails: Array = []
+## The comic's pages (the spread, its plan, the panel read) and its framing, as the format reaches them.
+var pg: PanelLayout = null
+var cam: PanelCameraPart = null
 ## How many shots to plan per setting (arithmetic, so cheap).
 const SHOTS := 600
 ## The Camera settings compared: the ends of Director's range and the tuned middle.
@@ -32,6 +35,8 @@ func _run() -> void:
 	Director.attach(stage, v)
 	Director.hold(true)          # nothing but this probe advances the reading
 	var comic := v.part(ComicPart) as ComicPart
+	pg = v.answerer("the_pages").panels
+	cam = v.answerer("the_framing") as PanelCameraPart
 
 	var was := Director.camera
 	var swing: Array = []
@@ -41,16 +46,16 @@ func _run() -> void:
 		Director.set_camera(float(sev))
 		var r := _measure(comic)
 		swing.append(r["swing"])
-		reach.append(comic._camera._reach())
+		reach.append(cam._reach())
 		jumps.append(r["jump"])
 		print("  camera %.1f -> mean shot-to-shot swing %.1f deg, %.0f%% jump cuts, "
 			% [sev, rad_to_deg(float(r["swing"])), 100.0 * float(r["jump"])]
 			+ "reach %.2f, walk stayed within %.1f deg"
-			% [comic._camera._reach(), rad_to_deg(float(r["worst"]))])
+			% [cam._reach(), rad_to_deg(float(r["worst"]))])
 		# The walk is bounded by its arc at every setting (the clamp in _walk).
-		if float(r["worst"]) > ComicCamera.AZ_ARC * float(sev) + 1e-4:
+		if float(r["worst"]) > PanelCameraPart.AZ_ARC * float(sev) + 1e-4:
 			_fails.append("camera %.1f: the azimuth walk reached %.3f rad, outside its %.3f arc"
-				% [sev, float(r["worst"]), ComicCamera.AZ_ARC * float(sev)])
+				% [sev, float(r["worst"]), PanelCameraPart.AZ_ARC * float(sev)])
 
 	# The knob is monotone: every step moves the camera the same way.
 	for i in LEVELS.size() - 1:
@@ -91,29 +96,29 @@ func _run() -> void:
 
 ## Plan SHOTS shots at the current setting and report what the planner chose.
 func _measure(comic: ComicPart) -> Dictionary:
-	comic._spread = ComicSpread.new(hash(["cam", Director.camera]))
-	comic._spread_i = 3
-	comic._film_at = -1
-	comic._roll_plan()
-	comic._read = int(comic._plan[0])
-	comic._camera.choose_look()
+	pg.spread = ComicSpread.new(hash(["cam", Director.camera]))
+	pg.spread_i = 3
+	pg.film_at = -1
+	pg._roll_plan()
+	pg.read = int(pg.plan[0])
+	cam.choose_look()
 	var swing := 0.0
 	var jumps := 0
 	var worst := 0.0
 	var n := 0
 	for m in SHOTS + WARMUP:
-		var before: float = float(comic._camera._cam.az)
-		comic._camera.begin_shot(comic._read % comic._spread.panels.size())
+		var before: float = float(cam._cam.az)
+		cam.begin_shot(pg.read % pg.spread.panels.size())
 		# The planner's answer is the target; the follower's business is how the camera gets there.
-		var az: float = float(comic._camera._tgt.az)
+		var az: float = float(cam._tgt.az)
 		if m >= WARMUP:
 			swing += absf(angle_difference(before, az))
-			worst = maxf(worst, absf(comic._camera._az_walk))
-			if bool(ComicCamera.SHOTS[String(comic._camera._shot["kind"])].get("hard", false)):
+			worst = maxf(worst, absf(cam._az_walk))
+			if bool(PanelCameraPart.SHOTS[String(cam._shot["kind"])].get("hard", false)):
 				jumps += 1
 			n += 1
 		# Stand the camera on its target so the next shot is planned from where this one led.
-		comic._camera._cam = (comic._camera._tgt as Dictionary).duplicate()
+		cam._cam = (cam._tgt as Dictionary).duplicate()
 	return {
 		"swing": swing / maxf(1.0, float(n)),
 		"jump": float(jumps) / maxf(1.0, float(n)),
@@ -128,35 +133,35 @@ func _measure(comic: ComicPart) -> Dictionary:
 ## Drives place_eye on the widest panel of a spread with and without the film flag, comparing the contain path
 ## against the shot it replaces.
 func _check_film_fit(comic: ComicPart) -> void:
-	comic._spread = ComicSpread.new(hash(["filmfit"]))
-	comic._spread_i = 3
-	comic._camera._att = Vector3(0.3, 0.35, 0.15)
-	comic._camera.att_basis = Basis.from_euler(comic._camera._att)
+	pg.spread = ComicSpread.new(hash(["filmfit"]))
+	pg.spread_i = 3
+	cam._att = Vector3(0.3, 0.35, 0.15)
+	cam.att_basis = Basis.from_euler(cam._att)
 	# The widest panel on the sheet - the one a height-only fit crops hardest.
 	var wide := 0
-	for i in comic._spread.panels.size():
-		if comic._spread.panel_aspect(i) > comic._spread.panel_aspect(wide):
+	for i in pg.spread.panels.size():
+		if pg.spread.panel_aspect(i) > pg.spread.panel_aspect(wide):
 			wide = i
-	comic._read = wide
-	comic._plan = [wide]
-	comic._step = 0
+	pg.read = wide
+	pg.plan = [wide]
+	pg.step = 0
 	var out := {}
 	for as_film in [false, true]:
-		comic._film_at = wide if as_film else -1
+		pg.film_at = wide if as_film else -1
 		# Pin the whole camera state, not just the aim (az/el/roll/fov carry over from earlier checks), so both
 		# framings are measured from the same station.
-		comic._camera._cam["aim"] = comic._spread.panel_center(wide)
-		comic._camera._cam["fill"] = 1.2
-		comic._camera._cam["az"] = 0.6
-		comic._camera._cam["el"] = deg_to_rad(52.0)
-		comic._camera._cam["roll"] = 0.08
-		comic._camera._cam["fov"] = 46.0
-		comic._camera.place_eye()
-		comic._camera.prepare_lens()
-		out[as_film] = comic._camera.read_panel_fit()
-		out["cov%s" % as_film] = comic._camera.page_coverage()
+		cam._cam["aim"] = pg.spread.panel_center(wide)
+		cam._cam["fill"] = 1.2
+		cam._cam["az"] = 0.6
+		cam._cam["el"] = deg_to_rad(52.0)
+		cam._cam["roll"] = 0.08
+		cam._cam["fov"] = 46.0
+		cam.place_eye()
+		cam.prepare_lens()
+		out[as_film] = cam.read_panel_fit()
+		out["cov%s" % as_film] = cam.page_coverage()
 	print("  widest panel (aspect %.2f): as a scene %.2f of frame (page covers %.2f), "
-		% [comic._spread.panel_aspect(wide), out[false], out["covfalse"]]
+		% [pg.spread.panel_aspect(wide), out[false], out["covfalse"]]
 		+ "as film %.2f (page covers %.2f)" % [out[true], out["covtrue"]])
 	if float(out[true]) > 1.0:
 		_fails.append("a film panel being read is cropped by the frame (%.2f of it)"
@@ -164,7 +169,7 @@ func _check_film_fit(comic: ComicPart) -> void:
 	# The contain path must actually act, or the assertion above passes on a panel that fits anyway.
 	if float(out[false]) <= 1.0:
 		print("  (note: this panel fits even without containing, so the contrast is weak)")
-	comic._film_at = -1
+	pg.film_at = -1
 
 
 ## Is the panel being read ever frozen?
@@ -173,10 +178,10 @@ func _check_film_fit(comic: ComicPart) -> void:
 ## panels cast by a page turn could take the whole budget and freeze the current scene. Casts a full spread (every
 ## panel cold) and asserts the read panel survives it.
 func _check_focal_live(comic: ComicPart) -> void:
-	comic._spread = ComicSpread.new(hash(["focal"]))
-	comic._spread_i = 11
-	comic._film_at = -1
-	var n := comic._spread.panels.size()
+	pg.spread = ComicSpread.new(hash(["focal"]))
+	pg.spread_i = 11
+	pg.film_at = -1
+	var n := pg.spread.panels.size()
 	comic._cast = []
 	comic._cast.resize(n)
 	comic._warm = []
@@ -189,7 +194,7 @@ func _check_focal_live(comic: ComicPart) -> void:
 		comic._cast[i] = sc
 	var missed := 0
 	for i in n:
-		comic._read = i
+		pg.read = i
 		comic._update_liveness()
 		if not comic._live.has(i):
 			missed += 1

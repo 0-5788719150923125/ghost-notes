@@ -9,17 +9,33 @@ class_name WorkPart
 ## frame, told where the eye is ([method pose]). Built as the set stands; bound again only where the acts themselves change, else
 ## told their times.
 ##
+## Or THE FORMAT'S WRITTEN ACTS (`written`: a table's `acts.json`, read through its own member's hooks, [WorkMember]): the work
+## held from the first time it is asked, its first member the format's own; built over the set as the format builds it ([method
+## build_written], on the format's worker), placed in beats under the words by the format's `beats` part once its placing part has
+## placed the reading ([method place_written]) and played where the format's frame asks ([method tick]), the format keeping its
+## frame's order; the set standing, the eye looking and the parts posing leave it be.
+##
 ## Test: tests/dispatch/dispatch_check.gd (what a hand carries on the desk), tests/studio/studio_track_check.gd (the studio's
-## things).
+## things), tests/table/table_work_check.gd (a table's written acts).
 
 const FIELDS := {
 	"things": {"label": "Carried", "type": "list", "default": [],
 		"blurb": "The set's things a hand carries, by role (each part adds its own)."},
+	"written": {"label": "Written acts", "type": "bool", "default": false,
+		"blurb": "The format's own written acts in place of the parts': built as the format builds, placed in beats under the words, played where the format's frame asks."},
 }
 
-## The work, and each thing's index in it by its name (null before the set stands).
-var work: Work = null
+## The work, and each thing's index in it by its name (null before the set stands; the format's written acts' made the first time
+## it is asked).
+var work: Work:
+	get:
+		if _work == null and bool(setting("written")):
+			_work = Work.new()
+		return _work
+	set(v):
+		_work = v
 var things := {}
+var _work: Work = null
 var _root: Node3D = null
 var _acts_key := ""
 var _seed := 1
@@ -35,6 +51,8 @@ func reseed(seed: int) -> void:
 
 ## The set stood: the work built on it, its things taken in, its places the parts'.
 func stood(on: Dictionary) -> void:
+	if bool(setting("written")):
+		return
 	var made: Dictionary = on.get("generated", {})
 	_root = made.get("desk_root", on.get("root"))
 	work = Work.new()
@@ -80,7 +98,7 @@ func _take(name: String, rig: PropRig, node: Node3D) -> void:
 ## The acts placed and the eye's looks laid ([method SpinePart.plan_after]): every part's acts made the work's, each placed at
 ## its time, along the ways the parts lay.
 func looked() -> void:
-	if work == null:
+	if work == null or bool(setting("written")):
 		return
 	var acts: Array = []
 	var out: Array = []
@@ -105,11 +123,37 @@ func looked() -> void:
 
 ## What a hand carries at [param t], told where the eye is (in the set's own space).
 func pose(t: float) -> void:
-	if work == null:
+	if work == null or bool(setting("written")):
 		return
 	var cam := format.world_camera
 	if cam != null:
 		var inv := _root.global_transform.affine_inverse() if _root != null and _root.is_inside_tree() else Transform3D.IDENTITY
 		work.eye = inv * cam.global_transform
 		work.eye_fov = cam.fov
+	work.tick(t)
+
+
+# --- the format's written acts --------------------------------------------------------------------
+
+## The format's written acts [param raw] (as its file holds them) built over the set as it stands ([method Work.build]), the
+## reading's [param beats] and what is heard of the set [param sound]: inside the format's build, off the tree.
+func build_written(raw: Variant, beats: int, sound: Dictionary = {}) -> void:
+	work.build(raw, beats, sound)
+
+
+## ...other acts [param raw] bound to the same set, nothing built again ([method Work.rebind]).
+func rebind_written(raw: Variant, beats: int) -> void:
+	work.rebind(raw, beats)
+
+
+## ...placed in beats under the words by the format's `beats` part, from the reading's placed actions [param sched], its walk
+## [param parse], when each word was said ([param said0], [param said1]), each word's estimate [param est] and the time [param
+## now] (`place` of that part).
+func place_written(sched: Array, parse: Dictionary, said0: PackedFloat32Array, said1: PackedFloat32Array,
+		est: PackedFloat32Array, now: float) -> void:
+	format.part_by("beats").place(work, sched, parse, said0, said1, est, now)
+
+
+## ...and played at show time [param t] at the point in its frame the format asks it ([method Work.tick]).
+func tick(t: float) -> void:
 	work.tick(t)

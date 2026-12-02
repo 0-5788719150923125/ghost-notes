@@ -396,9 +396,11 @@ func use_part(key: String, made: FormatPart) -> void:
 	made.settings = old.settings.duplicate(true)
 	made.defined = old.defined.duplicate(true)
 	parts[parts.find(old)] = made
-	add_child(made)
-	move_child(made, old.get_index())
+	# (the one replaced leaves first, or the tree renames the new one and it is no longer found by its key)
+	var at := old.get_index()
 	old.free()
+	add_child(made)
+	move_child(made, at)
 
 
 ## This format's part made from [param script] (or a script extending it), null where it has none.
@@ -755,16 +757,268 @@ func heard_gain() -> float:
 	return 0.0
 
 
+## THE QUESTIONS A PART ASKS THROUGH THE FORMAT ([method asked]), one row each: what it asks (`blurb`), how many it is handed
+## (`args`, unchecked where the asker calls the answer itself through [method answerer]) and whether a format may have no part
+## answering it (`optional`: the asker's fallback is the answer then). An ask of a question with no row, or of a required one
+## nothing answers, is an error said once, never a silent fallback
+## (next/framework.md, "Data checked as code").
+const QUESTIONS := {
+	"after_last": {"label": "After the last word", "args": 0, "optional": true,
+		"blurb": "How long the show goes on after the voice's last word (s): the spine's."},
+	"all_planned": {"label": "All planned", "args": 0, "optional": true,
+		"blurb": "The last word of a plan made again: what holds the plan works out what follows from it all."},
+	"arrival_at": {"label": "Arrival", "args": 2, "optional": true,
+		"blurb": "When a message reaches a device after a moment, for a role (s)."},
+	"black_from": {"label": "Black from", "args": 1, "optional": true,
+		"blurb": "When the black before fade up `i` is whole (s): the spine's."},
+	"book_arc": {"label": "Book's arc", "args": 0, "optional": true,
+		"blurb": "How far the book's leaf arcs as it turns, for its debug line."},
+	"book_arc_shares": {"label": "Book arc shares", "optional": true,
+		"blurb": "A book's arc shares, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_build_world": {"label": "Book build world", "optional": true,
+		"blurb": "A book's build world, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_cover_font": {"label": "Book cover font", "optional": true,
+		"blurb": "A book's cover font, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_cover_view": {"label": "Book cover view", "optional": true,
+		"blurb": "A book's cover view, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_debug_more": {"label": "Book's debug", "args": 0, "optional": true,
+		"blurb": "More for the book's debug line, from the part beside it."},
+	"book_decorate_word": {"label": "Book decorate word", "optional": true,
+		"blurb": "A book's decorate word, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_draw_image": {"label": "Book draw image", "optional": true,
+		"blurb": "A book's draw image, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_draw_overlay": {"label": "Book draw overlay", "optional": true,
+		"blurb": "A book's draw overlay, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_draw_page": {"label": "Book draw page", "optional": true,
+		"blurb": "A book's draw page, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_draw_paper": {"label": "Book draw paper", "optional": true,
+		"blurb": "A book's draw paper, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_fade_out": {"label": "Book fade out", "optional": true,
+		"blurb": "A book's fade out, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_glyph_xform": {"label": "Book glyph xform", "optional": true,
+		"blurb": "A book's glyph xform, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_ink_for": {"label": "Book ink for", "optional": true,
+		"blurb": "A book's ink for, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_leaf_bend": {"label": "Book leaf bend", "optional": true,
+		"blurb": "A book's leaf bend, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_local_aim": {"label": "Book local aim", "optional": true,
+		"blurb": "A book's local aim, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_local_dist": {"label": "Book local dist", "optional": true,
+		"blurb": "A book's local dist, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_local_view": {"label": "Book local view", "optional": true,
+		"blurb": "A book's local view, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_open_now": {"label": "Book open now", "optional": true,
+		"blurb": "A book's open now, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_page_pad": {"label": "Book page pad", "optional": true,
+		"blurb": "A book's page pad, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_page_pad_bottom": {"label": "Book page pad bottom", "optional": true,
+		"blurb": "A book's page pad bottom, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_page_pad_top": {"label": "Book page pad top", "optional": true,
+		"blurb": "A book's page pad top, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_page_state": {"label": "Book page state", "optional": true,
+		"blurb": "A book's page state, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_place_leaves": {"label": "Book place leaves", "optional": true,
+		"blurb": "A book's place leaves, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_refresh_pages": {"label": "Book refresh pages", "optional": true,
+		"blurb": "A book's refresh pages, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_set_cover": {"label": "Book set cover", "optional": true,
+		"blurb": "A book's set cover, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_spread_bare": {"label": "Bare spread", "args": 0, "optional": true,
+		"blurb": "Whether the open spread has nothing standing on it (a pop-up book's sources): its camera looks from above."},
+	"book_spread_tilt": {"label": "Book spread tilt", "optional": true,
+		"blurb": "A book's spread tilt, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_spread_wanted": {"label": "Book spread wanted", "optional": true,
+		"blurb": "A book's spread wanted, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_turn_lead": {"label": "Book turn lead", "optional": true,
+		"blurb": "A book's turn lead, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_turn_ready": {"label": "Book turn ready", "optional": true,
+		"blurb": "A book's turn ready, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_typeset_in": {"label": "Book typeset in", "optional": true,
+		"blurb": "A book's typeset in, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_underline": {"label": "Book underline", "optional": true,
+		"blurb": "A book's underline, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"book_wide_view": {"label": "Book wide view", "optional": true,
+		"blurb": "A book's wide view, asked of the part beside it (a pop-up book's, a notebook's); the book's own where none answers."},
+	"brightness_scale": {"label": "Own blacks", "args": 1, "optional": true,
+		"blurb": "The format's own share of the picture at a moment (0 black): the spine's fades."},
+	"close_from": {"label": "Close from", "args": 0, "optional": true,
+		"blurb": "Where the show's close begins (s): the last word and what is done after it."},
+	"desk_action_point": {"label": "Desk action point", "optional": true,
+		"blurb": "A desk's action point, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"desk_camera_pace": {"label": "Desk camera pace", "optional": true,
+		"blurb": "A desk's camera pace, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"desk_end_fade": {"label": "Desk end fade", "optional": true,
+		"blurb": "A desk's end fade, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"desk_ended": {"label": "Desk ended", "optional": true,
+		"blurb": "A desk's ended, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"desk_ensure_doc": {"label": "Desk ensure doc", "optional": true,
+		"blurb": "A desk's ensure doc, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"desk_first_guess": {"label": "Desk first guess", "optional": true,
+		"blurb": "A desk's first guess, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"desk_framing": {"label": "Desk framing", "optional": true,
+		"blurb": "A desk's framing, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"desk_local_frame": {"label": "Desk local frame", "optional": true,
+		"blurb": "A desk's local frame, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"desk_opening": {"label": "Desk opening", "optional": true,
+		"blurb": "A desk's opening, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"desk_pen_during": {"label": "Desk pen during", "optional": true,
+		"blurb": "A desk's pen during, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"desk_pen_in_hand": {"label": "Desk pen in hand", "optional": true,
+		"blurb": "A desk's pen in hand, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"desk_pen_xf": {"label": "Desk pen xf", "optional": true,
+		"blurb": "A desk's pen xf, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"desk_place_pen": {"label": "Desk place pen", "optional": true,
+		"blurb": "A desk's place pen, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"desk_released_by": {"label": "Desk released by", "optional": true,
+		"blurb": "A desk's released by, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"desk_wander_time": {"label": "Desk wander time", "optional": true,
+		"blurb": "A desk's wander time, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"desk_wide_frame": {"label": "Desk wide frame", "optional": true,
+		"blurb": "A desk's wide frame, asked of the part beside it (a letter's, an episode desk's); the desk's own where none answers."},
+	"dress": {"label": "Dress", "args": 1, "optional": false,
+		"blurb": "The environment dressed now with what a format hands in (the environment part's)."},
+	"ends": {"label": "Act ends", "args": 0, "optional": true,
+		"blurb": "Where each act ends, as the placing part placed them (s)."},
+	"environment_levels": {"label": "Environment levels", "args": 1, "optional": true,
+		"blurb": "Each element's share of itself at a moment, from a format whose own lights flicker."},
+	"environment_tune": {"label": "Environment tune", "optional": true,
+		"blurb": "A format's own lights tuned by the Environment block (a lamp, candles: [member EnvironmentRig.tune_own])."},
+	"episode_report": {"label": "Episode report", "args": 0, "optional": true,
+		"blurb": "What a feedback report says of the episode playing."},
+	"eye_spot": {"label": "Eye's spot", "args": 1, "optional": true,
+		"blurb": "Where the eye is looking at a moment, for a carried thing kept out of its way."},
+	"fade_at": {"label": "Fade at", "args": 1, "optional": true,
+		"blurb": "How black the picture is at a moment (0 up, 1 black): the spine's."},
+	"feed_static": {"label": "Static", "args": 0, "optional": true,
+		"blurb": "How much snow a security feed's screen shows."},
+	"film_power": {"label": "Film power", "args": 1, "optional": true,
+		"blurb": "How much power a screen's footage has at a moment, by its key (0-1)."},
+	"follow_heard": {"label": "Follow heard", "args": 1, "optional": false,
+		"blurb": "The words heard so far handed to the spine."},
+	"follow_words": {"label": "Follow words", "args": 7, "optional": false,
+		"blurb": "The words a document says handed to the spine to follow."},
+	"frame_covered": {"label": "Frame covered", "args": 0, "optional": true,
+		"blurb": "Whether the frame is covered by something of the format's own (its plan waits)."},
+	"framing_wide": {"label": "Wide framing", "args": 0, "optional": false,
+		"blurb": "The book camera's wide view as it stands now, for a part that frames by it."},
+	"generate": {"label": "Generate", "args": 1, "optional": false,
+		"blurb": "The set stood again from what a format hands its generator (the set part's)."},
+	"lamp_share": {"label": "Lamp share", "args": 0, "optional": true,
+		"blurb": "How strongly the lamp throws its light (the Environment's share)."},
+	"live_texture": {"label": "Live texture", "args": 0, "optional": true,
+		"blurb": "The picture a device shows live (a note played inside another)."},
+	"live_view": {"label": "Live view", "args": 0, "optional": true,
+		"blurb": "The live view's picture, for a screen that shows it."},
+	"look_by": {"label": "Look by", "args": 3, "optional": true,
+		"blurb": "The free look's turn, tilt and reach handed to the format's eye."},
+	"measure_set": {"label": "Measure set", "optional": true,
+		"blurb": "What a part works out of where the set's things stand, on the worker that stood it ([method SetPart.stand])."},
+	"minutes_at": {"label": "Minutes at", "args": 1, "optional": true,
+		"blurb": "The time of day at a moment, in minutes past midnight."},
+	"on_reading": {"label": "On the reading", "args": 2, "optional": true,
+		"blurb": "A moment of an act's own time put on the reading's clock (s)."},
+	"opening_at": {"label": "Opening at", "args": 0, "optional": true,
+		"blurb": "Where the opening's settle begins (s): the spine's."},
+	"opening_held_at": {"label": "Opening held at", "args": 0, "optional": true,
+		"blurb": "Where the opening's settle begins, held by the format itself (a desk's, a table's)."},
+	"opening_title": {"label": "Opening title", "args": 0, "optional": false,
+		"blurb": "The name the opening shows, for the part that colors it."},
+	"overhead": {"label": "Overhead", "args": 0, "optional": true,
+		"blurb": "What passes overhead for the radar to show."},
+	"page_during": {"label": "Page during", "optional": true,
+		"blurb": "What the pen's plan asks of its page ([PenPart]): during."},
+	"page_head": {"label": "Page head", "optional": true,
+		"blurb": "What the pen's plan asks of its page ([PenPart]): head."},
+	"page_in_hand_by": {"label": "Page in hand by", "optional": true,
+		"blurb": "What the pen's plan asks of its page ([PenPart]): in hand by."},
+	"page_length": {"label": "Page length", "optional": true,
+		"blurb": "What the pen's plan asks of its page ([PenPart]): length."},
+	"page_now": {"label": "Page now", "optional": true,
+		"blurb": "What the pen's plan asks of its page ([PenPart]): now."},
+	"page_opening": {"label": "Page opening", "optional": true,
+		"blurb": "What the pen's plan asks of its page ([PenPart]): opening."},
+	"page_park": {"label": "Page park", "optional": true,
+		"blurb": "What the pen's plan asks of its page ([PenPart]): park."},
+	"page_point": {"label": "Page point", "optional": true,
+		"blurb": "What the pen's plan asks of its page ([PenPart]): point."},
+	"page_rest_near": {"label": "Page rest near", "optional": true,
+		"blurb": "What the pen's plan asks of its page ([PenPart]): rest near."},
+	"pick": {"label": "Pick", "optional": true,
+		"blurb": "Which scene the format picks to show next, asked of its picker (the Director's schedule asks it)."},
+	"picture": {"label": "Picture", "args": 1, "optional": true,
+		"blurb": "A picture by its key, for a screen that shows it."},
+	"planned_first": {"label": "Planned first", "args": 0, "optional": true,
+		"blurb": "What holds the plan works out where its acts fell, first, as the spine plans."},
+	"pull_at": {"label": "Focus pull", "args": 3, "optional": true,
+		"blurb": "The focus pull at a moment, as the format has it (0 the intro's blur, 1 sharp)."},
+	"receiver_share": {"label": "Receiver share", "args": 0, "optional": true,
+		"blurb": "How strongly the receiver is heard (its share of the Environment's light and sound)."},
+	"redress": {"label": "Redress", "args": 0, "optional": false,
+		"blurb": "The environment dressed again at the next frame: a format whose look changed says it."},
+	"said_by": {"label": "Said by", "args": 1, "optional": true,
+		"blurb": "When spoken word `i` is said (s), heard or guessed."},
+	"sent_at": {"label": "Sent at", "args": 1, "optional": true,
+		"blurb": "When message `k` is sent (s)."},
+	"set_stood": {"label": "Set stood", "args": 1, "optional": true,
+		"blurb": "The format told its set stood."},
+	"show_on": {"label": "Show on", "args": 3, "optional": true,
+		"blurb": "Whether a screen shows what its part draws at a moment, by its key."},
+	"starts": {"label": "Act starts", "args": 0, "optional": true,
+		"blurb": "Where each act starts, as the placing part placed them (s)."},
+	"take_acts": {"label": "Take acts", "args": 1, "optional": false,
+		"blurb": "The acts handed to the placing part, none placed."},
+	"target_box": {"label": "Target box", "optional": true,
+		"blurb": "What the pen's plan asks of its page ([PenPart]): target box."},
+	"the_bound_book": {"label": "The bound book", "optional": true,
+		"blurb": "The part that is bound book, reached through the format (never by its class)."},
+	"the_desk": {"label": "The desk", "optional": true,
+		"blurb": "The part that is desk, reached through the format (never by its class)."},
+	"the_framing": {"label": "The framing", "optional": true,
+		"blurb": "The part that is framing, reached through the format (never by its class)."},
+	"the_page": {"label": "The page", "optional": true,
+		"blurb": "The part that is page, reached through the format (never by its class)."},
+	"the_pages": {"label": "The pages", "optional": true,
+		"blurb": "The part that is pages, reached through the format (never by its class)."},
+	"word_t0": {"label": "Word starts", "args": 1, "optional": true,
+		"blurb": "When spoken word `i` begins (s), INF not heard."},
+	"word_t1": {"label": "Word ends", "args": 1, "optional": true,
+		"blurb": "When spoken word `i` ends (s), INF not heard."},
+	"work_report": {"label": "Work report", "args": 0, "optional": true,
+		"blurb": "What a feedback report says of the work at the table."},
+}
+static var _said_questions := {}
+static var _said_lock := Mutex.new()
+
+
 ## What the format, else the first part that answers [param what], says to [param args] - [param fallback] where none does: a duck
 ## question a part asks of the others through the format, never naming them (the opening part's `close_from`, ...).
 func asked(what: String, args: Array = [], fallback: Variant = null) -> Variant:
+	var row: Dictionary = QUESTIONS.get(what, {})
 	var by := answerer(what)
+	if row.is_empty():
+		_say_question(what, "no question called '%s' (Format.QUESTIONS)" % what)
+	elif row.has("args") and args.size() != int(row["args"]):
+		_say_question(what, "'%s' is asked with %d, its row says %d" % [what, args.size(), int(row["args"])])
+	elif by == null and not bool(row["optional"]):
+		_say_question(key + ":" + what, "%s: nothing answers '%s', which a part of it asks" % [key, what])
 	return by.callv(what, args) if by != null else fallback
+
+
+## A question asked wrongly ([method asked]) said once, by [param said_by].
+static func _say_question(said_by: String, why: String) -> void:
+	_said_lock.lock()
+	var said := _said_questions.has(said_by)
+	_said_questions[said_by] = true
+	_said_lock.unlock()
+	if not said:
+		push_error("Format: " + why)
 
 
 ## Who answers question [param what]: the format where it has the method itself, else the first of its parts that does; null
 ## for none ([method asked]).
 func answerer(what: String) -> Object:
+	if not QUESTIONS.has(what):
+		_say_question(what, "no question called '%s' (Format.QUESTIONS)" % what)
 	if has_method(what):
 		return self
 	for p in parts:

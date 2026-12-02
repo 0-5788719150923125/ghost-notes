@@ -54,7 +54,7 @@ const UNDER := 0.00005
 const UNDER_STEP := 0.00004
 ## Where a page turns down behind the head: this far behind the binding's back.
 const BEHIND := 0.0015
-## The turn, as shares of [constant DeskScript.TURN]: the sheet is over the binding by [constant FLIP]; its free end curls
+## The turn, as shares of [constant PenPlan.TURN]: the sheet is over the binding by [constant FLIP]; its free end curls
 ## under over [constant WRAP]; the head is lifted over the first two of [constant RAISE] and set down over the last two, by
 ## [constant RAISE_MOST] radians at most, and the curl is tight round the head as it is down.
 const FLIP := 0.45
@@ -292,7 +292,7 @@ static func lifted(q: Vector2, beta: float) -> Vector2:
 
 
 ## How far the pad's head is lifted [param u] of the way through a turn (radians): up as the page comes over, held while its
-## end goes under, and down again before the pen comes back ([constant DeskPart.PARK_BACK]).
+## end goes under, and down again before the pen comes back ([constant PenPart.PARK_BACK]).
 static func tilt(u: float) -> float:
 	var up := _ease(clampf((u - RAISE.x) / (RAISE.y - RAISE.x), 0.0, 1.0))
 	var down := _ease(clampf((u - RAISE.z) / (RAISE_DOWN - RAISE.z), 0.0, 1.0))

@@ -13,9 +13,9 @@ class_name PenWay
 ## `way_down(i)` (how high the nib is as it begins and ends), `way_turn(i)` and `way_turn_at(i)` (a page turned for it, and
 ## when), and for the way between: `way_parks(last, next)`, `way_travel(px)` (seconds over that much of the page),
 ## `way_rest_near(p)` (where the nib settles after writing at `p`), `way_during(i, start)` (where the strokes have it as it
-## does it) and `way_before()` (`{p, lift}` before the first). The numbers are the owner's (a desk's tuning, [DeskPart]).
+## does it) and `way_before()` (`{p, lift}` before the first). The numbers are the owner's (a pen part's tuning, [PenPart]).
 ##
-## Test: tests/desk/letter_check.gd, tests/desk/episode_desk_check.gd (the desk's pen, which this is).
+## Test: tests/desk/letter_check.gd, tests/desk/episode_desk_check.gd (a pen part's pen, which this is).
 
 ## How long the nib takes to settle beside the end of what it did (s).
 var rest_ease := 0.9

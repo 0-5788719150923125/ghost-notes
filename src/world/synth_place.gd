@@ -4,14 +4,15 @@ class_name SynthPlace
 ## SynthPlace - the one synthesizer playing a place: what a [Soundscape] hears, sample by sample from noise and a few sines, every
 ## part of its `sound` a recipe of the set `data/sounds/environment.json` ([Synth], next/formats_as_data.md step 7). A recipe's
 ## `play` is a row of [constant Synth.PLAYS] whose `when` is `place`; its numbers are the recipe's, its row (`by`, `each`) laid
-## over the rest. The true algorithms are this script's primitives: a [SynthPlace.Band] (filtered noise following a control,
-## struck or steady), a [SynthPlace.Eddy] of the wind's body, a bubble (a sine rising as it dies), a [SynthPlace.Call] (a
-## creature's), the space round them, the dial and the limiter.
+## over the rest. Its voices are [BlockVoices]' - a [BlockVoices.Band] (filtered noise following a control, struck or steady), a
+## [BlockVoices.Eddy] of the wind's body, a bubble (a sine rising as it dies), a [BlockVoices.Call] (a creature's) and the space
+## round them - each set by what a part's algorithm here hands it; what is the place's own is its recipes read, its parts'
+## algorithms, the dial and the limiter.
 ##
-## Every part draws from one generator in the order the set says (`made`, then `heard` each block), so a seed is a place. Its
-## state is its own, so a worker rendering ahead holds it: the Soundscape is let go without waiting ([method Workers.release]),
-## the block it was making finishing into a box nobody reads. What it renders is [method render_ahead], in whole blocks of
-## [constant Soundscape.CR].
+## Every part draws from one generator (the voices', [method BlockVoices.rand]) in the order the set says (`made`, then `heard`
+## each block), so a seed is a place. Its state is its own, so a worker rendering ahead holds it: the Soundscape is let go without
+## waiting ([method Workers.release]), the block it was making finishing into a box nobody reads. What it renders is [method
+## render_ahead], in whole blocks of [constant Soundscape.CR].
 ##
 ## Test: tests/table/soundscape_check.gd, tests/table/soundscape_pulse_unit.gd, tests/table/creatures_check.gd.
 
@@ -31,131 +32,17 @@ func render_ahead(n: int) -> Array:
 	return [l, r]
 
 
-
-## One filtered noise: a source (white, or brown - white integrated), a state-variable filter (Simper's, stable under modulation),
-## a level for each ear eased across the block, an envelope struck by events (a difference of two exponentials - an attack and a
-## decay) and an optional pulse (a flap, a buzz).
-class Band:
-	var part := ""         # the part of the place it sounds for ([member _gains]: its volume)
-	var src := 0           # 0 white, 1 brown
-	var leak := Soundscape.BROWN      # brown's leak and its input (see BROWN)
-	var leak_in := Soundscape.BROWN_IN
-	var mode := 1          # 0 low-pass, 1 band-pass (unit peak), 2 high-pass, 3 band-pass (peak = q)
-	var fc := 1000.0
-	var tone := 1.0        # its part's tone: what its filter's center is moved by ([constant TONE])
-	var q := 0.7
-	var wide := false      # its own noise and filter for each ear
-	var gl := 0.0          # each ear's level this block (eased from the last)
-	var gr := 0.0
-	var _gl0 := 0.0
-	var _gr0 := 0.0
-	var steady := 1.0      # the bed's share: a band that only rings when struck has 0
-	var e1 := 0.0          # the struck envelope: e1 - e2
-	var e2 := 0.0
-	var k1 := 0.999        # its decay and its attack, per sample
-	var k2 := 0.9
-	var am_rate := 0.0     # a pulse over it (Hz; 0 none), how deep, and its phase
-	var am_depth := 0.0
-	var am_ph := 0.0
-	var s := PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0])   # svf L (2), svf R (2), brown L, brown R
-
-	func strike(amount: float, decay: float, attack: float, sr: float) -> void:
-		k1 = exp(-1.0 / maxf(1.0, decay * sr))
-		k2 = exp(-1.0 / maxf(1.0, attack * sr))
-		# the peak of e1 - e2 struck at 1 is under 1: scaled so `amount` is the peak
-		var tp := log(k2 / k1) / (log(k2) - log(k1)) if absf(log(k2) - log(k1)) > 1e-9 else 0.0
-		var peak := maxf(0.05, pow(k1, tp) - pow(k2, tp))
-		e1 += amount / peak
-		e2 += amount / peak
-
-	## Struck to a peak: as [method strike], with [param peak] the height the envelope really reaches. ([method strike]'s own
-	## scale is the envelope one sample after the strike, floored at 0.05 - so its `amount` is a fraction of the peak, about a
-	## fourteenth for a slap. This one is for a level worked out, not tuned.)
-	func hit(peak: float, decay: float, attack: float, sr: float) -> void:
-		k1 = exp(-1.0 / maxf(1.0, decay * sr))
-		k2 = exp(-1.0 / maxf(1.0, attack * sr))
-		var l1 := log(k1)
-		var l2 := log(k2)
-		var top := 1.0
-		if l1 - l2 > 1e-9:
-			var tp := log(l2 / l1) / (l1 - l2)
-			top = maxf(0.05, pow(k1, tp) - pow(k2, tp))
-		e1 += peak / top
-		e2 += peak / top
-
-
-## One eddy of the wind's body: pink noise, a 24 dB low-pass (two state-variable stages), its own slow drift of cutoff and level
-## and its own place.
-class Eddy:
-	var part := ""         # the part of the place it sounds for ([member _gains]: its volume)
-	var share := 1.0       # its cutoff, beside the wind's (EDDIES)
-	var tau := 2.0         # how slowly it drifts (EDDY_DRIFT)
-	var drift := 0.0       # its course, smoothed noise of unit size
-	var place := 0.0       # where it wanders, -1 to 1
-	var fc := 600.0
-	var tone := 1.0        # the wind's tone ([constant TONE])
-	var gl := 0.0
-	var gr := 0.0
-	var gl0 := 0.0
-	var gr0 := 0.0
-	var s := PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])   # two svf stages, three pink poles
-
-
-## One call sounding ([method _run_call]): its source - a tone (a sine with a little of its octave: chirps, trills, squeaks), a
-## voice (a sawtooth with its edges smoothed so a high one does not alias: coos, croaks) or breath (noise: huffs, purrs, snores) -
-## through two formants, its pitch and its level each a closed form of the call's own time (its recipe's `shape`), and its ears.
-## Its own dice ([member rng]), so a call sounds the same whatever else is sounding.
-class Call:
-	var kind := ""
-	var pitch := ""          # its shapes, by name ([method SynthPlace._pitch_at] and the rest): "" the plain one
-	var level := ""
-	var rattle := ""
-	var formant := ""
-	var start := 0           # the sample it starts on, counted from the soundscape's first
-	var dur := 0.0
-	var parts := PackedFloat32Array()   # a purr's breaths; a snore's breath in, out and rest, again
-	var f0 := 440.0          # its pitch at the start (Hz), and how far it slides over the call
-	var glide := 1.0
-	var fm := 0.0            # a trill's warble (Hz), and how deep
-	var fm_depth := 0.0
-	var am := 0.0            # a purr's or a snore's rattle (Hz)
-	var tone := 1.0          # how much of it is the tone or the voice, and how much breath
-	var air := 0.0
-	var voiced := false      # a sawtooth, else a sine
-	var tonal := false       # its first formant follows its pitch: a whistle
-	var jitter := 0.0        # a croak's roughness: each period its own length and level
-	var f1 := 500.0
-	var q1 := 2.0
-	var f2 := 1500.0
-	var q2 := 3.0
-	var g2 := 0.0
-	var amp := 0.3
-	var attack := 0.01
-	var release := 0.05
-	var dull := 0.5          # a one-pole low-pass for distance, per sample
-	var gl := 0.5
-	var gr := 0.5
-	var ph := 0.0            # the source's phase, 0-1
-	var am_ph := 0.0
-	var per_amp := 1.0       # this period's level and length beside the pitch (a croak's jitter)
-	var per_len := 1.0
-	var rng := 1
-	var s := PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0])   # two svf (two each), the low-pass
-
-
 var _sr := 22050.0
 var _t0 := 0.0
 var _n := 0                       # samples rendered, whole blocks
-var _rng := 0x9e3779b9
 var _sound := {}
 var _wind := {}
 var _set := {}                    # the sound set ([constant SET])
 var _state := {}                  # each part's recipe (its row laid over it) and its own state, by part
-var _bands: Array[Band] = []
-var _eddies: Array[Eddy] = []
 var _bubbled := false             # a part that sounds by bubbles alone (crickets)
-var _bl := PackedFloat32Array()   # this block
-var _br := PackedFloat32Array()
+var kit: BlockVoices              # the voices sounding, the space round them, the generator
+var _bl: PackedFloat32Array       # this block (the voices')
+var _br: PackedFloat32Array
 var _gain := 0.0                  # the dial: level, how hard the moving parts hit, brightness
 var _gain0 := 0.0
 var _contrast := 1.0
@@ -164,11 +51,6 @@ var _bright := 1.0
 var _lp := Vector2.ZERO
 var _limit := 1.0
 var _wet := 0.3                   # how much of the place is its space (SPACE_WET)
-var _lines: Array[PackedFloat32Array] = []
-var _line_at := PackedInt32Array()
-var _line_g := PackedFloat32Array()
-var _line_lp := PackedFloat32Array()
-var _line_a := 0.5
 var _floor := 0.3                 # how far a place may ebb below its typical loudness (see _ebb)
 var _speed := 0.0                 # the wind heard, 0 still to ~1.3 a strong gust (eased per block)
 var _gust := 0.0                  # how much of it is gust, 0-1
@@ -181,17 +63,6 @@ var _log2 := INF
 var _breath := Vector3.ZERO       # the phases of the sound's own slow swells
 var _lag := 0.0                   # the leaves' wind: a moment behind the air's
 var _side := 0.0                  # where the air comes from now: -1 the reader's left, 1 their right
-# the sine voices (bubbles, chirps): phase step, its glide, envelope, ears
-const VOICES := 32
-var _vw := PackedFloat64Array()
-var _vg := PackedFloat64Array()
-var _ve1 := PackedFloat64Array()
-var _ve2 := PackedFloat64Array()
-var _vk1 := PackedFloat64Array()
-var _vk2 := PackedFloat64Array()
-var _vph := PackedFloat64Array()
-var _vl := PackedFloat64Array()
-var _vr := PackedFloat64Array()
 var _ride := {}                   # the table's ride (Rides.plan), heard when the sound names it
 var _seed := 0                    # the place's seed, as made: the creatures' plan is drawn from it
 var _cr: Array = []               # the creatures heard: [{c, ci, bodies, next_k, queue}]
@@ -200,10 +71,7 @@ var _gains := {}
 # each part's tone, as a ratio (its `tone`): what its bands', eddies' and bubbles' frequencies are moved by
 var _tones := {}
 var _making := ""                 # the part whose bands and bubbles are being made now
-var _calls: Array[Call] = []      # their calls sounding now
 var _crng := 1                    # the creatures' own dice: a creature added changes nothing else in a place
-static var _noise := PackedFloat32Array()
-static var _noise_lock := Mutex.new()
 
 
 ## The synthesizer for [param sound] ([method Soundscape.sanitize]d) with the wind [param wind] and the ride [param ride], at
@@ -215,31 +83,20 @@ func _init(sound: Dictionary, wind: Dictionary, seed: int, sample_rate: int, t0 
 	_wind = wind
 	_ride = ride
 	_set = Synth.SETS.get(SET, {})
-	_rng = (hash([seed, "sound"]) & 0x7FFFFFFF) | 1
+	kit = BlockVoices.new(_sr, Soundscape.CR, (hash([seed, "sound"]) & 0x7FFFFFFF) | 1)
+	_bl = kit.left
+	_br = kit.right
 	_seed = seed
 	_crng = (hash([seed, "creatures"]) & 0x7FFFFFFF) | 1
 	_breath = Vector3(_rand() * TAU, _rand() * TAU, _rand() * TAU)
-	_bl.resize(Soundscape.CR)
-	_br.resize(Soundscape.CR)
-	# one by one: a packed array put in an Array literal is a copy, and resizing it there resizes nothing
-	_vw.resize(VOICES)
-	_vg.resize(VOICES)
-	_ve1.resize(VOICES)
-	_ve2.resize(VOICES)
-	_vk1.resize(VOICES)
-	_vk2.resize(VOICES)
-	_vph.resize(VOICES)
-	_vl.resize(VOICES)
-	_vr.resize(VOICES)
-	_table()
-	_space()
+	kit.space(Soundscape.SPACE_LINES, Soundscape.SPACE_TAIL, Soundscape.SPACE_DARK)
 	_setup()
 	set_level(0.5)
 
 
 ## Whether there is anything to hear.
 func active() -> bool:
-	return not _bands.is_empty() or _bubbled or not _cr.is_empty()
+	return not kit.bands.is_empty() or _bubbled or not _cr.is_empty()
 
 
 ## Part [param part]'s state ({} while it is not heard): its recipe `r`, its bands and what it keeps.
@@ -262,27 +119,8 @@ func set_level(d: float) -> void:
 		_gain0 = _gain
 
 
-static func _table() -> PackedFloat32Array:
-	_noise_lock.lock()
-	if _noise.is_empty():
-		var r := RandomNumberGenerator.new()
-		r.seed = 0x5ca9e
-		var t := PackedFloat32Array()
-		t.resize(Soundscape._NM + 1)
-		for i in t.size():
-			t[i] = r.randf_range(-1.0, 1.0) * 1.7320508     # unit variance
-		_noise = t
-	_noise_lock.unlock()
-	return _noise
-
-
 func _rand() -> float:
-	var x := _rng
-	x ^= (x << 13) & 0xFFFFFFFF
-	x ^= x >> 17
-	x ^= (x << 5) & 0xFFFFFFFF
-	_rng = x
-	return float(x) / 4294967296.0
+	return kit.rand()
 
 
 func _range(a: float, b: float) -> float:
@@ -295,17 +133,9 @@ func _hard(spread: float) -> float:
 	return exp(spread * sqrt(-2.0 * log(u)) * cos(TAU * _rand()) - 0.5 * spread * spread)
 
 
-func _band(src: int, mode: int, fc: float, q: float, wide: bool) -> Band:
-	var b := Band.new()
-	b.src = src
-	b.mode = mode
-	b.fc = fc
-	b.q = q
-	b.wide = wide
-	b.part = _making
-	b.tone = float(_tones.get(_making, 1.0))
-	_bands.append(b)
-	return b
+## A band of the part being made ([method BlockVoices.band]): at its tone and its volume.
+func _band(src: int, mode: int, fc: float, q: float, wide: bool) -> BlockVoices.Band:
+	return kit.band(src, mode, fc, q, wide, float(_tones.get(_making, 1.0)), float(_gains.get(_making, 1.0)))
 
 
 ## Constant-power ears for a sound at [param from] degrees (90 the reader's right), never hard to one side.
@@ -326,7 +156,7 @@ static func _pan(p: float) -> Vector2:
 
 ## A band made by spec [param spec]: `[source (0 white, 1 brown), mode (0 low-pass, 1 band, 2 high-pass, 3 band of peak q), hz,
 ## q, wide]`.
-func _band_of(spec: Array) -> Band:
+func _band_of(spec: Array) -> BlockVoices.Band:
 	return _band(int(spec[0]), int(spec[1]), float(spec[2]), float(spec[3]), bool(spec[4]))
 
 
@@ -415,11 +245,7 @@ func _setup() -> void:
 func _block() -> void:
 	var t := _t0 + float(_n) / _sr
 	var dt := float(Soundscape.CR) / _sr
-	_bl.fill(0.0)
-	_br.fill(0.0)
-	for b in _bands:
-		b._gl0 = b.gl
-		b._gr0 = b.gr
+	kit.begin()
 	_air(t, dt)
 	for part in _set.get("heard", []):
 		var st: Dictionary = _state.get(part, {})
@@ -448,12 +274,10 @@ func _block() -> void:
 				_ride_block(st, r, t, dt)
 			"calls":
 				_creatures_block(t, dt)
-	for b in _bands:
-		_run(b)
-	for e in _eddies:
-		_run_eddy(e)
-	_run_voices()
-	_run_space()
+	kit.run_bands()
+	kit.run_eddies()
+	kit.run_bubbles()
+	kit.run_space(_wet)
 	# the dial: level eased across the block, then the brightness of distance
 	# the dial's level, and the fade in at the start (a smoothstep, eased across the block)
 	var fn := Soundscape.FADE * _sr
@@ -564,14 +388,9 @@ func _make_rush(st: Dictionary, r: Dictionary, w: Dictionary) -> void:
 		"ref": maxf(float(r["least_ref"]), (float(_wind["breeze"]) + mean) / Winds.FULL), "low": _band_of(r["low"])})
 	var shares: Array = r["eddies"]
 	for i in shares.size():
-		var e := Eddy.new()
-		e.part = _making
-		e.share = float(shares[i])
-		e.tone = float(_tones.get(_making, 1.0))
-		e.tau = float(r["eddy_drift"][i])
-		e.place = _rand() * 2.0 - 1.0
-		_eddies.append(e)
-	st["eddies"] = _eddies.slice(_eddies.size() - shares.size())
+		kit.eddy(float(shares[i]), float(r["eddy_drift"][i]), _rand() * 2.0 - 1.0, float(_tones.get(_making, 1.0)),
+			float(_gains.get(_making, 1.0)))
+	st["eddies"] = kit.eddies.slice(kit.eddies.size() - shares.size())
 	match String(r["over"]):
 		"leaves":
 			st["leaves"] = _band_of(r["band"])
@@ -603,7 +422,7 @@ func _make_rush(st: Dictionary, r: Dictionary, w: Dictionary) -> void:
 			for i in 2:
 				snaps.append(_band_of(r["snap"]["band"]))
 			for b in flaps + snaps:
-				(b as Band).steady = 0.0
+				(b as BlockVoices.Band).steady = 0.0
 			st["flaps"] = flaps
 			st["snaps"] = snaps
 			st["flap_in"] = _drawn(r["first"])
@@ -624,7 +443,7 @@ func _rush(st: Dictionary, r: Dictionary, dt: float) -> void:
 	var rel := w / ref
 	var top := float(r["fastest"])
 	var size := sqrt(minf(ref, top))
-	var low: Band = st["low"]
+	var low: BlockVoices.Band = st["low"]
 	# Where it is heard: at the opening it gets in by, or louder on the side it blows from
 	var at: Variant = st.get("at")
 	var lean := float(r["lean"])
@@ -648,7 +467,7 @@ func _rush(st: Dictionary, r: Dictionary, dt: float) -> void:
 	var swing := float(r["eddy_swing"])
 	var el: Array = r["eddy_lean"]
 	for e in eddies:
-		var ed: Eddy = e
+		var ed: BlockVoices.Eddy = e
 		var k := 1.0 - exp(-dt / ed.tau)
 		ed.drift += (_rand() * 2.0 - 1.0 - ed.drift) * k
 		var m := clampf(ed.drift / sqrt(k / 6.0), -2.0, 2.0)
@@ -680,7 +499,7 @@ func _rush(st: Dictionary, r: Dictionary, dt: float) -> void:
 
 ## Leaves (trees, grass): they clatter, each ear's own flutter, sparse in a breath and dense in a gust - a moment after the air.
 func _leaves(st: Dictionary, r: Dictionary, lvl: float, size: float, ears: Vector2) -> void:
-	var leaves: Band = st["leaves"]
+	var leaves: BlockVoices.Band = st["leaves"]
 	var fl: Vector2 = st["fl"]
 	var k := float(r["flutter"])
 	fl.x += (_rand() * _rand() * 2.2 - fl.x) * k
@@ -702,7 +521,7 @@ func _singing(st: Dictionary, r: Dictionary, lvl: float, size: float, rel: float
 	var sweep: Array = r["sweep"]
 	var top := float(r["fastest"])
 	for tone in st["tones"]:
-		var b: Band = tone[0]
+		var b: BlockVoices.Band = tone[0]
 		b.fc = float(tone[1]) * (float(sweep[0]) + float(sweep[1]) * minf(_speed, top)) * (1.0 + 0.01 * _turb)
 		var tg := lvl * float(r["sings"]) * size * pow(smoothstep(float(r["gust"][0]), float(r["gust"][1]), rel),
 			float(r["steep"]) * _contrast)
@@ -715,7 +534,7 @@ func _singing(st: Dictionary, r: Dictionary, lvl: float, size: float, rel: float
 func _moan(st: Dictionary, r: Dictionary, lvl: float, size: float, rel: float, ears: Vector2) -> void:
 	var top := float(r["fastest"])
 	for tone in st["tones"]:
-		var b: Band = tone[0]
+		var b: BlockVoices.Band = tone[0]
 		var tn: Dictionary = tone[1]
 		b.fc = float(tn["from"]) + float(tn["per"]) * minf(_speed, top)
 		var g := lvl * float(tn["level"]) * size * pow(smoothstep(float(tn["gust"][0]), float(tn["gust"][1]), rel),
@@ -742,13 +561,13 @@ func _flaps(st: Dictionary, r: Dictionary, lvl: float, size: float, rel: float, 
 		var hit := (back if back > 0.0 else _drawn(r["hit"][0]) * _drawn(r["hit"][1]))
 		# as loud at its hardest as a pulse's own peaks would be (twice its level)
 		if fg * hit > 1e-5:
-			var flap: Band = (st["flaps"] as Array)[k % 2]
+			var flap: BlockVoices.Band = (st["flaps"] as Array)[k % 2]
 			flap.fc = _drawn(fr["pitch"])
 			flap.gl = ears.x
 			flap.gr = ears.y
 			flap.hit(2.0 * fg * hit, _drawn(fr["decay"]), _drawn(fr["attack"]), _sr)
 		if hit > float(sr["over"]) and sg * hit > 1e-5:
-			var snap: Band = (st["snaps"] as Array)[k % 2]
+			var snap: BlockVoices.Band = (st["snaps"] as Array)[k % 2]
 			snap.fc = _drawn(sr["pitch"])
 			snap.gl = ears.x
 			snap.gr = ears.y
@@ -769,7 +588,7 @@ func _flaps(st: Dictionary, r: Dictionary, lvl: float, size: float, rel: float, 
 func _hollow(st: Dictionary, r: Dictionary, lvl: float, size: float, rel: float, ears: Vector2) -> void:
 	var top := float(r["fastest"])
 	for mode in st["modes"]:
-		var b: Band = mode[0]
+		var b: BlockVoices.Band = mode[0]
 		b.fc = float(mode[1]) * (1.0 + float(r["rise"]) * minf(_speed, top) + 0.01 * _turb)
 		var tg := lvl * float(mode[2]) * float(r["level"]) * size * pow(smoothstep(float(r["gust"][0]), float(r["gust"][1]), rel),
 			float(r["steep"]) * _contrast)
@@ -795,7 +614,7 @@ func _make_water(st: Dictionary, r: Dictionary, x: Dictionary) -> void:
 	# broad and unpulsed: the water running back off the hull, not a sound of its own
 	st["sloshes"] = [_band_of(bands["slosh"]), _band_of(bands["slosh"])]
 	for b in (st["slaps"] as Array) + (st["sloshes"] as Array):
-		(b as Band).steady = 0.0
+		(b as BlockVoices.Band).steady = 0.0
 	var spray := _band_of(bands["spray"])
 	spray.steady = 0.0
 	st["spray"] = spray
@@ -856,9 +675,9 @@ func _breakers(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 	var bed := float(r["bed"][0]) + float(r["bed"][1]) * size
 	var ph: Vector2 = st["ph"]
 	bed *= 1.0 + 0.2 * sin(0.21 * t + ph.x) + 0.12 * sin(0.53 * t + ph.y) + 0.1 * sin(0.083 * t + ph.x * 1.7)
-	var bb: Band = st["body"]
-	var rr: Band = st["roar"]
-	var fz: Band = st["fizz"]
+	var bb: BlockVoices.Band = st["body"]
+	var rr: BlockVoices.Band = st["roar"]
+	var fz: BlockVoices.Band = st["fizz"]
 	bb.fc = (float(r["bright"][0]) + float(r["bright"][1]) * minf(bright, 1.2)) * dull
 	# beside a typical breaker, and never below the floor between them
 	var typical := float(r["typical"]) * (float(r["scale"][0]) + float(r["scale"][1]) * size)
@@ -899,8 +718,8 @@ func _slaps(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 	var swell := 0.6 + 0.2 * sin(TAU * t / 8.5 + ph2.x) + 0.12 * sin(TAU * t / 5.3 + ph2.y) + 0.08 \
 		* sin(TAU * t / 13.7 + ph2.x * 2.3) \
 		+ 0.1 * clampf(sdrift / sqrt((1.0 - exp(-dt / 4.0)) / 6.0), -2.0, 2.0) * 0.5
-	var sw: Band = st["swell"]
-	var wash: Band = st["wash"]
+	var sw: BlockVoices.Band = st["swell"]
+	var wash: BlockVoices.Band = st["wash"]
 	sw.fc = float(r["swell_hz"])
 	var sg := float(r["swell"]) * near * (0.4 + 0.6 * rough) * 0.6 * _ebb(swell / 0.6, c, _floor * 1.4)
 	sw.gl = sg
@@ -913,15 +732,15 @@ func _slaps(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 		var amp := _drawn(r["slap_amp"]) * (0.45 + 0.55 * rough)
 		var k := int(st["k"])
 		st["k"] = k + 1
-		var slap: Band = (st["slaps"] as Array)[k % 2]
-		var slosh: Band = (st["sloshes"] as Array)[k % 2]
+		var slap: BlockVoices.Band = (st["slaps"] as Array)[k % 2]
+		var slosh: BlockVoices.Band = (st["sloshes"] as Array)[k % 2]
 		var side := _ears(float(st["from"]) + _range(-float(r["slap_wander"]), float(r["slap_wander"])), 0.9)
 		slap.fc = _drawn(r["slap_hz"]) * float(r["slap_by"]) * dull
 		slap.gl = side.x
 		slap.gr = side.y
 		slap.strike(amp * _snap * float(r["slap"]) * near, _drawn(r["slap_decay"]), float(r["slap_attack"]), _sr)
-		# The wash after it, under it: the slap's real peak is about twice `amp * near` (see [method Band.strike]), and this comes
-		# to about half of that once its wider band is counted
+		# The wash after it, under it: the slap's real peak is about twice `amp * near` (see [method BlockVoices.Band.strike]),
+		# and this comes to about half of that once its wider band is counted
 		slosh.fc = _drawn(r["slosh_hz"]) * dull
 		slosh.gl = side.x
 		slosh.gr = side.y
@@ -932,7 +751,7 @@ func _slaps(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 		for j in count:
 			plinks.append([t + _drawn(r["gurgle_in"]), side])
 		if bool(r["spray"]) and amp > 0.8 and size > 0.5:
-			var spray: Band = st["spray"]
+			var spray: BlockVoices.Band = st["spray"]
 			spray.gl = 1.0
 			spray.gr = 1.0
 			spray.strike(float(r["spray_level"]) * near * amp, float(r["spray_decay"]), float(r["spray_attack"]), _sr)
@@ -965,7 +784,7 @@ func _make_rain(st: Dictionary, r: Dictionary, x: Dictionary) -> void:
 func _rain(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 	var on_water := String(r["play"]) == "plinks"
 	var strength := float(st["strength"])
-	var hiss: Band = st["hiss"]
+	var hiss: BlockVoices.Band = st["hiss"]
 	var hg := float(r["hiss_level"]) * pow(strength, float(r["hiss_curve"])) * (1.0 + float(r["hiss_gust"]) * _gust) \
 		* float(r["muffled"])
 	hiss.gl = hg
@@ -980,7 +799,7 @@ func _rain(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 	while next < t + dt and struck < drops.size():
 		var k := int(st["k"])
 		st["k"] = k + 1
-		var b: Band = drops[k % drops.size()]
+		var b: BlockVoices.Band = drops[k % drops.size()]
 		var e := _ears(_range(0.0, 360.0), float(r["width"]))
 		var hard := _hard(float(r["hard"])) * _snap
 		if on_water:
@@ -1027,13 +846,13 @@ func _fire(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 	var flick := float(st["flick"]) + (_rand() - float(st["flick"])) * float(r["flick"])
 	st["flame"] = flame
 	st["flick"] = flick
-	var roar: Band = st["roar"]
+	var roar: BlockVoices.Band = st["roar"]
 	var rh: Array = r["roar_hz"]
 	roar.fc = (float(rh[0]) + float(rh[1]) * size) * (1.0 + float(rh[2]) * _gust)
 	var rg := float(r["roar"]) * near * size * fan * (float(r["roar_flame"][0]) + float(r["roar_flame"][1]) * flame)
 	roar.gl = rg * e.x
 	roar.gr = rg * e.y
-	var hiss: Band = st["hiss"]
+	var hiss: BlockVoices.Band = st["hiss"]
 	hiss.fc = float(r["hiss_hz"]) * dull
 	var hf: Array = r["hiss_flick"]
 	var hg := float(r["hiss"]) * near * (float(r["hiss_size"][0]) + float(r["hiss_size"][1]) * size) \
@@ -1045,7 +864,7 @@ func _fire(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 	while t >= float(st["next"]) and struck < crackles.size():
 		var k := int(st["k"])
 		st["k"] = k + 1
-		var b: Band = crackles[k % crackles.size()]
+		var b: BlockVoices.Band = crackles[k % crackles.size()]
 		var pop := _rand() < float(r["pop_odds"])
 		b.fc = (_drawn(r["pop_hz"]) if pop else exp(_range(log(float(r["crack_hz"][0])), log(float(r["crack_hz"][1]))))) * dull
 		b.q = float(r["pop_q"]) if pop else float(r["crack_q"])
@@ -1083,7 +902,7 @@ func _stream(st: Dictionary, r: Dictionary, dt: float) -> void:
 	var near := lerpf(float(r["near"][0]), float(r["near"][1]), float(st["far"]))
 	var mod := float(st["mod"]) + (_rand() * 2.0 - 1.0 - float(st["mod"])) * float(r["mod"])
 	st["mod"] = mod
-	var bb: Band = st["burble"]
+	var bb: BlockVoices.Band = st["burble"]
 	var bh: Array = r["burble_hz"]
 	bb.fc = float(bh[0]) + float(bh[1]) * size + float(bh[2]) * mod
 	var bg := float(r["burble"]) * near * (float(r["burble_size"][0]) + float(r["burble_size"][1]) * size) \
@@ -1091,7 +910,7 @@ func _stream(st: Dictionary, r: Dictionary, dt: float) -> void:
 	var be: Array = r["burble_ears"]
 	bb.gl = bg * (float(be[0]) + float(be[1]) * e.x)
 	bb.gr = bg * (float(be[0]) + float(be[1]) * e.y)
-	var low: Band = st["low"]
+	var low: BlockVoices.Band = st["low"]
 	var lg := float(r["low"]) * near * size
 	low.gl = lg * e.x
 	low.gr = lg * e.y
@@ -1147,12 +966,12 @@ func _ride_block(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 	var bump: Vector2 = st["bump"]
 	var bump_ring: Vector2 = st["bump_ring"]
 	var tick_hz := float(r["tick"])
-	var rumble: Band = st["rumble"]
+	var rumble: BlockVoices.Band = st["rumble"]
 	var rg := float(r["low"]) * lv * (0.3 + 0.7 * shake)
 	rumble.gl = rg
 	rumble.gr = rg
 	if st.has("roll"):
-		var roll: Band = st["roll"]
+		var roll: BlockVoices.Band = st["roll"]
 		var og := float(r["rolls"]) * lv * speed * (0.5 + 0.5 * shake)
 		roll.gl = og
 		roll.gr = og
@@ -1163,12 +982,12 @@ func _ride_block(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 		var s := (j[1] as Vector3).length()
 		var k := int(st["k"])
 		st["k"] = k + 1
-		var thump: Band = thumps[k % thumps.size()]
-		var tick: Band = ticks[k % ticks.size()]
+		var thump: BlockVoices.Band = thumps[k % thumps.size()]
+		var tick: BlockVoices.Band = ticks[k % ticks.size()]
 		var side := _pan(_range(-0.25, 0.25))
 		for b in [thump, tick]:
-			(b as Band).gl = side.x
-			(b as Band).gr = side.y
+			(b as BlockVoices.Band).gl = side.x
+			(b as BlockVoices.Band).gr = side.y
 		thump.fc = float(r["thump"]) * _range(0.85, 1.15)
 		match kind:
 			1:
@@ -1188,7 +1007,7 @@ func _ride_block(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 			_:
 				# A hard jolt: a thud through the floor, and what is loose rattling after it
 				var a := lv * minf(s / maxf((row["bump"] as Vector2).y, 1e-4), 1.5)
-				var thud: Band = st["thud"]
+				var thud: BlockVoices.Band = st["thud"]
 				thud.gl = side.x
 				thud.gr = side.y
 				thud.hit(bump.x * a, bump_ring.x, 0.004, _sr)
@@ -1208,7 +1027,7 @@ func _ride_block(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 			continue
 		var k := int(st["k"])
 		st["k"] = k + 1
-		var tick: Band = ticks[k % ticks.size()]
+		var tick: BlockVoices.Band = ticks[k % ticks.size()]
 		tick.fc = maxf(tick_hz, 1200.0) * _range(0.7, 1.5)
 		tick.hit(float(rt[1]), bump_ring.y, 0.0004, _sr)
 	st["rattle"] = left
@@ -1317,344 +1136,19 @@ func _chorus(st: Dictionary, r: Dictionary, t: float) -> void:
 		var gg := float(r["level"]) * strength * g / sqrt(float(voices.size()))
 		for v in voices:
 			var e: Vector2 = (v as Dictionary)["ears"]
-			var b: Band = (v as Dictionary)["band"]
+			var b: BlockVoices.Band = (v as Dictionary)["band"]
 			b.gl = gg * e.x
 			b.gr = gg * e.y
 
 
-# --- what every part rings with ---------------------------------------------------------------------
+# --- what a part rings with --------------------------------------------------------------------------
 
 
-## A sine that rises as it dies: [param f] Hz, decaying over [param decay] seconds while its pitch climbs by [param rise] (a
-## fraction) over that time - a bubble closing (Minnaert). A chirp is one that does not rise.
+## A bubble of the part being made ([method BlockVoices.bubble]), at its tone and its volume: a sine at [param f] Hz that rises as
+## it dies, decaying over [param decay] seconds while its pitch climbs by [param rise] (a fraction) over that time. A chirp is one
+## that does not rise.
 func _bubble(f: float, decay: float, rise: float, amp: float, ears: Vector2, attack := 0.0004) -> void:
-	amp *= float(_gains.get(_making, 1.0))
-	f *= float(_tones.get(_making, 1.0))
-	if f >= _sr * 0.45 or amp <= 0.0:
-		return
-	# The quietest voice is taken, never one still sounding: cut short mid-ring, a bubble clicks
-	var i := 0
-	var least := INF
-	for v in VOICES:
-		if _ve1[v] < least:
-			least = _ve1[v]
-			i = v
-	_vw[i] = TAU * f / _sr
-	_vg[i] = pow(1.0 + rise, 1.0 / maxf(1.0, decay * _sr))
-	_vk1[i] = exp(-1.0 / maxf(1.0, decay * _sr))
-	_vk2[i] = exp(-1.0 / maxf(1.0, attack * _sr))
-	_ve1[i] = amp
-	_ve2[i] = amp
-	_vph[i] = 0.0
-	_vl[i] = ears.x
-	_vr[i] = ears.y
-
-
-## One eddy over the block: pink noise (two of Kellet's poles), a high-pass at ~60 Hz, two low-pass stages, its ears eased. Pink
-## noise is heaviest at the very bottom and a low-pass keeps all of that, so the darkest eddy is high-passed (without it, it is
-## near-subsonic and churns).
-func _run_eddy(e: Eddy) -> void:
-	if maxf(maxf(e.gl, e.gr), maxf(e.gl0, e.gr0)) < 1e-7:
-		e.gl0 = e.gl
-		e.gr0 = e.gr
-		return
-	var g := tan(PI * clampf(e.fc * e.tone, 20.0, _sr * 0.45) / _sr)
-	var k := 1.0 / 0.75           # a little resonance: hollow, never a whistle
-	var a1 := 1.0 / (1.0 + g * (g + k))
-	var a2 := g * a1
-	var a3 := g * a2
-	var s := e.s
-	var s1 := s[0]
-	var s2 := s[1]
-	var s3 := s[2]
-	var s4 := s[3]
-	var p0 := s[4]
-	var p1 := s[5]
-	var p2 := s[6]
-	var vol := float(_gains.get(e.part, 1.0))
-	var gl := e.gl0 * vol
-	var gr := e.gr0 * vol
-	var dgl := (e.gl - e.gl0) * vol / float(Soundscape.CR)
-	var dgr := (e.gr - e.gr0) * vol / float(Soundscape.CR)
-	var nz := _noise
-	var o := int(_rand() * 65536.0)
-	var obl := _bl
-	var obr := _br
-	var hk := 1.0 - exp(-TAU * 60.0 / _sr)
-	for i in Soundscape.CR:
-		var x := nz[(o + i) & Soundscape._NM]
-		p1 = 0.96300 * p1 + x * 0.2965164
-		p2 = 0.57000 * p2 + x * 1.0526913
-		x = (p1 + p2 + x * 0.1848) * 0.42
-		p0 += hk * (x - p0)
-		x -= p0
-		var v3 := x - s2
-		var v1 := a1 * s1 + a2 * v3
-		var v2 := s2 + a2 * s1 + a3 * v3
-		s1 = 2.0 * v1 - s1
-		s2 = 2.0 * v2 - s2
-		var w3 := v2 - s4
-		var w1 := a1 * s3 + a2 * w3
-		var w2 := s4 + a2 * s3 + a3 * w3
-		s3 = 2.0 * w1 - s3
-		s4 = 2.0 * w2 - s4
-		obl[i] += w2 * gl
-		obr[i] += w2 * gr
-		gl += dgl
-		gr += dgr
-	s[0] = s1
-	s[1] = s2
-	s[2] = s3
-	s[3] = s4
-	s[4] = p0
-	s[5] = p1
-	s[6] = p2
-	e.gl0 = e.gl
-	e.gr0 = e.gr
-
-
-func _space() -> void:
-	var scale := _sr / 22050.0
-	for n in Soundscape.SPACE_LINES:
-		var line := PackedFloat32Array()
-		line.resize(maxi(16, int(float(n) * scale)))
-		_lines.append(line)
-		_line_at.append(0)
-		_line_g.append(pow(10.0, -3.0 * float(line.size()) / (_sr * Soundscape.SPACE_TAIL)))
-		_line_lp.append(0.0)
-	_line_a = 1.0 - exp(-TAU * Soundscape.SPACE_DARK / _sr)
-
-
-## The space over the block: four delay lines, each fed back through a mix of all four (a Hadamard matrix - every line hears every
-## other, so the tail is dense and never rings) and darkened on the way; the left feeds two lines and the right two, and each ear
-## hears its own two back, so even a sound at one point comes back from round about.
-func _run_space() -> void:
-	var wet := _wet
-	if wet <= 0.0:
-		return
-	var l0: PackedFloat32Array = _lines[0]
-	var l1: PackedFloat32Array = _lines[1]
-	var l2: PackedFloat32Array = _lines[2]
-	var l3: PackedFloat32Array = _lines[3]
-	var n0 := l0.size()
-	var n1 := l1.size()
-	var n2 := l2.size()
-	var n3 := l3.size()
-	var i0 := _line_at[0]
-	var i1 := _line_at[1]
-	var i2 := _line_at[2]
-	var i3 := _line_at[3]
-	var g0 := _line_g[0]
-	var g1 := _line_g[1]
-	var g2 := _line_g[2]
-	var g3 := _line_g[3]
-	var d0 := _line_lp[0]
-	var d1 := _line_lp[1]
-	var d2 := _line_lp[2]
-	var d3 := _line_lp[3]
-	var a := _line_a
-	var obl := _bl
-	var obr := _br
-	for i in Soundscape.CR:
-		# what each line gives back, darkened
-		d0 += a * (l0[i0] - d0)
-		d1 += a * (l1[i1] - d1)
-		d2 += a * (l2[i2] - d2)
-		d3 += a * (l3[i3] - d3)
-		var x := obl[i]
-		var y := obr[i]
-		var h0 := d0 + d1
-		var h1 := d0 - d1
-		var h2 := d2 + d3
-		var h3 := d2 - d3
-		l0[i0] = (h0 + h2) * 0.5 * g0 + x * 0.5
-		l1[i1] = (h1 + h3) * 0.5 * g1 + x * 0.5
-		l2[i2] = (h0 - h2) * 0.5 * g2 + y * 0.5
-		l3[i3] = (h1 - h3) * 0.5 * g3 + y * 0.5
-		obl[i] = x + wet * (d0 + d2)
-		obr[i] = y + wet * (d1 + d3)
-		i0 = (i0 + 1) % n0
-		i1 = (i1 + 1) % n1
-		i2 = (i2 + 1) % n2
-		i3 = (i3 + 1) % n3
-	_line_at[0] = i0
-	_line_at[1] = i1
-	_line_at[2] = i2
-	_line_at[3] = i3
-	_line_lp[0] = d0
-	_line_lp[1] = d1
-	_line_lp[2] = d2
-	_line_lp[3] = d3
-
-
-func _run_voices() -> void:
-	var obl := _bl
-	var obr := _br
-	for v in VOICES:
-		var e1 := _ve1[v]
-		if e1 < 2e-4:
-			continue
-		var e2 := _ve2[v]
-		var k1 := _vk1[v]
-		var k2 := _vk2[v]
-		var w := _vw[v]
-		var ph := _vph[v]
-		var l := _vl[v]
-		var r := _vr[v]
-		# a phasor turned each sample - no sin() per sample; the glide is stepped per block
-		var cw := cos(w)
-		var sw := sin(w)
-		var x := cos(ph)
-		var y := sin(ph)
-		for i in Soundscape.CR:
-			var a := y * (e1 - e2)
-			var nx := x * cw - y * sw
-			y = x * sw + y * cw
-			x = nx
-			e1 *= k1
-			e2 *= k2
-			obl[i] += a * l
-			obr[i] += a * r
-		_ve1[v] = e1
-		_ve2[v] = e2
-		_vw[v] = minf(w * pow(_vg[v], float(Soundscape.CR)), PI * 0.9)
-		_vph[v] = fmod(ph + w * float(Soundscape.CR), TAU)
-
-
-## One band over the block: noise, the filter, the bed eased from the last block's level, the struck envelope, the pulse. The
-## filter's output is a mix of its three taps - low-pass, band-pass, and the input for the high-pass - so the loop carries no
-## branch on the mode.
-func _run(b: Band) -> void:
-	var steady := b.steady
-	var e1 := b.e1
-	var e2 := b.e2
-	if steady <= 0.0 and e1 < 1e-6:
-		b.e1 = 0.0
-		b.e2 = 0.0
-		return
-	if steady > 0.0 and maxf(maxf(b.gl, b.gr), maxf(b._gl0, b._gr0)) < 1e-7 and e1 < 1e-6:
-		return
-	var g := tan(PI * clampf(b.fc * b.tone, 20.0, _sr * 0.45) / _sr)
-	var k := 1.0 / maxf(0.05, b.q)
-	var a1 := 1.0 / (1.0 + g * (g + k))
-	var a2 := g * a1
-	var a3 := g * a2
-	# the taps: input, band, low
-	var mx := 0.0
-	var m1 := 0.0
-	var m2 := 1.0
-	match b.mode:
-		1:
-			m1 = k
-			m2 = 0.0
-		2:
-			mx = 1.0
-			m1 = -k
-			m2 = -1.0
-		3:
-			m1 = 1.0
-			m2 = 0.0
-	var nz := _noise
-	var s := b.s
-	var s1 := s[0]
-	var s2 := s[1]
-	var s3 := s[2]
-	var s4 := s[3]
-	var bl := s[4]
-	var brn := s[5]
-	var k1 := b.k1
-	var k2 := b.k2
-	var vol := float(_gains.get(b.part, 1.0))
-	var gl := b._gl0 * steady * vol
-	var gr := b._gr0 * steady * vol
-	var dgl := (b.gl - b._gl0) * steady * vol / float(Soundscape.CR)
-	var dgr := (b.gr - b._gr0) * steady * vol / float(Soundscape.CR)
-	# a struck envelope's ears ease across the block too: moved at a stroke under a ringing tail, they click
-	var el := b._gl0 * vol
-	var er := b._gr0 * vol
-	var del := (b.gl - b._gl0) * vol / float(Soundscape.CR)
-	var der := (b.gr - b._gr0) * vol / float(Soundscape.CR)
-	var o1 := int(_rand() * 65536.0)
-	var o2 := int(_rand() * 65536.0)
-	var brown := b.src == 1
-	var lk := b.leak
-	var lki := b.leak_in
-	var obl := _bl
-	var obr := _br
-	# the pulse over the block, as a gain per sample (a flap, a buzz, a gurgle), or none
-	var am := PackedFloat32Array()
-	if b.am_rate > 0.0 and b.am_depth > 0.0:
-		am.resize(Soundscape.CR)
-		var aw := TAU * b.am_rate / _sr
-		var ad := b.am_depth
-		var aph := b.am_ph
-		for i in Soundscape.CR:
-			var u := 0.5 + 0.5 * sin(aph)
-			u *= u
-			am[i] = 1.0 - ad + ad * u * u * 2.0
-			aph += aw
-		b.am_ph = fmod(aph, TAU)
-	var pulsed := not am.is_empty()
-	if not b.wide:
-		for i in Soundscape.CR:
-			var x := nz[(o1 + i) & Soundscape._NM]
-			if brown:
-				bl = bl * lk + x * lki
-				x = bl
-			var v3 := x - s2
-			var v1 := a1 * s1 + a2 * v3
-			var v2 := s2 + a2 * s1 + a3 * v3
-			s1 = 2.0 * v1 - s1
-			s2 = 2.0 * v2 - s2
-			var y := mx * x + m1 * v1 + m2 * v2
-			var env := e1 - e2
-			e1 *= k1
-			e2 *= k2
-			if pulsed:
-				y *= am[i]
-			obl[i] += y * (gl + env * el)
-			obr[i] += y * (gr + env * er)
-			gl += dgl
-			gr += dgr
-			el += del
-			er += der
-	else:
-		for i in Soundscape.CR:
-			var x := nz[(o1 + i) & Soundscape._NM]
-			var xr := nz[(o2 + i) & Soundscape._NM]
-			if brown:
-				bl = bl * lk + x * lki
-				x = bl
-				brn = brn * lk + xr * lki
-				xr = brn
-			var v3 := x - s2
-			var v1 := a1 * s1 + a2 * v3
-			var v2 := s2 + a2 * s1 + a3 * v3
-			s1 = 2.0 * v1 - s1
-			s2 = 2.0 * v2 - s2
-			var w3 := xr - s4
-			var w1 := a1 * s3 + a2 * w3
-			var w2 := s4 + a2 * s3 + a3 * w3
-			s3 = 2.0 * w1 - s3
-			s4 = 2.0 * w2 - s4
-			var env := e1 - e2
-			e1 *= k1
-			e2 *= k2
-			var m := am[i] if pulsed else 1.0
-			obl[i] += (mx * x + m1 * v1 + m2 * v2) * (gl + env * el) * m
-			obr[i] += (mx * xr + m1 * w1 + m2 * w2) * (gr + env * er) * m
-			gl += dgl
-			gr += dgr
-			el += del
-			er += der
-	s[0] = s1
-	s[1] = s2
-	s[2] = s3
-	s[3] = s4
-	s[4] = bl
-	s[5] = brn
-	b.e1 = e1
-	b.e2 = e2
+	kit.bubble(f * float(_tones.get(_making, 1.0)), decay, rise, amp * float(_gains.get(_making, 1.0)), ears, attack)
 
 
 # --- the creatures ------------------------------------------------------------------------------------
@@ -1677,16 +1171,6 @@ func _cr_rand() -> float:
 	return float(x) / 4294967296.0
 
 
-## A call's own dice ([member Call.rng]).
-static func _call_rand(v: Call) -> float:
-	var x := v.rng
-	x ^= (x << 13) & 0xFFFFFFFF
-	x ^= x >> 17
-	x ^= (x << 5) & 0xFFFFFFFF
-	v.rng = x
-	return float(x) / 4294967296.0
-
-
 ## The creatures over the block: every window of their plan that has begun planned ([method _calls_in]), and every call that
 ## begins before the block ends started where it begins - joined part way when it began before the soundscape did - while there is
 ## room for it.
@@ -1701,20 +1185,16 @@ func _creatures_block(t: float, dt: float) -> void:
 			q.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["t"]) < float(b["t"]))
 		while not q.is_empty() and float((q[0] as Dictionary)["t"]) < t + dt:
 			var e: Dictionary = q.pop_front()
-			if float(e["t"]) + float(e["dur"]) > t and _calls.size() < Soundscape.MAX_CALLS:
-				_calls.append(_voice_of(c, (cd["bodies"] as Array)[int(e["body"])], e))
-	var left: Array[Call] = []
-	for v in _calls:
-		if not _run_call(v):
-			left.append(v)
-	_calls = left
+			if float(e["t"]) + float(e["dur"]) > t and kit.calls.size() < Soundscape.MAX_CALLS:
+				kit.calls.append(_voice_of(c, (cd["bodies"] as Array)[int(e["body"])], e))
+	kit.run_calls(_n)
 
 
 ## A call made ready to sound, from its creature [param c], its body and its moment in the plan [param e]: its recipe's source,
 ## its pitch and formants by the creature's size (formants move less than the pitch: a body's throat is not its voice), its
 ## breath, and where it is heard - quieter and duller the further off.
-func _voice_of(c: Dictionary, body: Dictionary, e: Dictionary) -> Call:
-	var v := Call.new()
+func _voice_of(c: Dictionary, body: Dictionary, e: Dictionary) -> BlockVoices.Call:
+	var v := BlockVoices.Call.new()
 	var kind := String(e["call"])
 	var rs: Dictionary = (_state["creatures"] as Dictionary)["r"]
 	var cr: Dictionary = rs["calls"][kind]
@@ -1777,213 +1257,3 @@ func _voice_of(c: Dictionary, body: Dictionary, e: Dictionary) -> Call:
 	return v
 
 
-## The pitch of call [param v] at [param tau] seconds into it (Hz), never near the top of the band, by its shape: `slide` (gliding
-## all through), `squeak` (gliding, then dropping a little at the end), `warble` (gliding, warbled), `hump` (rising a little, then
-## falling away), `fall` (falling a tenth), else steady.
-func _pitch_at(v: Call, tau: float) -> float:
-	var u := clampf(tau / maxf(v.dur, 1e-3), 0.0, 1.0)
-	var f := v.f0
-	match v.pitch:
-		"slide":
-			f = v.f0 * pow(v.glide, u)
-		"squeak":
-			f = v.f0 * pow(v.glide, minf(u / 0.7, 1.0)) * (1.0 - 0.08 * smoothstep(0.7, 1.0, u))
-		"warble":
-			f = v.f0 * pow(v.glide, u) * (1.0 + v.fm_depth * sin(TAU * v.fm * tau))
-		"hump":
-			# a hump: it rises a little, then falls away
-			f = v.f0 * (1.0 + 0.08 * smoothstep(0.0, 0.35, u) - 0.2 * smoothstep(0.35, 1.0, u))
-		"fall":
-			f = v.f0 * (1.0 - 0.1 * u)
-	return clampf(f, 20.0, _sr * 0.42)
-
-
-## Which part of a purr's or a snore's [member Call.parts] [param tau] falls in, and how far through it:
-## `Vector2(index, 0-1)`, or index -1 past the last.
-static func _part_at(v: Call, tau: float) -> Vector2:
-	var acc := 0.0
-	for j in v.parts.size():
-		var l := v.parts[j]
-		if tau < acc + l:
-			return Vector2(float(j), (tau - acc) / maxf(l, 1e-3))
-		acc += l
-	return Vector2(-1.0, 1.0)
-
-
-## The level of call [param v] at [param tau] seconds into it, 0-1, by its shape. `breaths` (a purr) breathes: louder breathing
-## out than in (5 dB), falling almost away where a breath turns, and faded in and out as a whole - its rattle is a pulse, the one
-## a place keeps, and a steady pulse is a machine. `snore` is its breath in, louder and rattling, its breath out, soft, and a
-## rest. Else its attack and release, `fading` (a chirp's, through it), `emptying` (a huff's breath running out) or `notes`
-## (rising and falling with the warble).
-func _level_at(v: Call, tau: float) -> float:
-	if tau < 0.0 or tau >= v.dur:
-		return 0.0
-	var u := tau / maxf(v.dur, 1e-3)
-	match v.level:
-		"breaths":
-			var pa := _part_at(v, tau)
-			if pa.x < 0.0:
-				return 0.0
-			var e := 0.08 + 0.92 * smoothstep(0.0, 0.25, pa.y) * (1.0 - smoothstep(0.7, 1.0, pa.y))
-			return e * (1.0 if int(pa.x) % 2 == 0 else 0.55) * smoothstep(0.0, 0.5, tau) \
-				* (1.0 - smoothstep(v.dur - 0.6, v.dur, tau))
-		"snore":
-			var pa := _part_at(v, tau)
-			match int(pa.x) % 3 if pa.x >= 0.0 else 2:
-				0:
-					return pow(sin(PI * pa.y), 0.8)
-				1:
-					return 0.45 * sin(PI * pa.y)
-			return 0.0
-	var e := smoothstep(0.0, v.attack, tau) * (1.0 - smoothstep(v.dur - v.release, v.dur, tau))
-	match v.level:
-		"fading":
-			e *= 1.0 - 0.6 * u
-		"emptying":
-			e *= pow(1.0 - u, 1.6)
-		"notes":
-			# its notes: the level rises and falls with the warble
-			e *= 0.55 + 0.45 * (0.5 + 0.5 * cos(TAU * v.fm * tau))
-	return e
-
-
-## How deep call [param v]'s rattle is at [param tau], by its shape: `breaths` all through, `snore` only breathing in.
-static func _rattle_at(v: Call, tau: float) -> float:
-	match v.rattle:
-		"breaths":
-			return 0.85
-		"snore":
-			var pa := _part_at(v, tau)
-			return 0.6 if pa.x >= 0.0 and int(pa.x) % 3 == 0 else 0.05
-	return 0.0
-
-
-## How far call [param v]'s formants stand from their own at [param tau], by its shape: `emptying` falls as the breath empties,
-## `breaths` breathing in and `snore` breathing out are a little higher and airier.
-static func _formant_at(v: Call, tau: float) -> float:
-	match v.formant:
-		"emptying":
-			return 1.0 - 0.35 * clampf(tau / maxf(v.dur, 1e-3), 0.0, 1.0)
-		"breaths":
-			return 1.1 if int(_part_at(v, tau).x) % 2 == 1 else 1.0
-		"snore":
-			return 1.5 if int(_part_at(v, tau).x) % 3 == 1 else 1.0
-	return 1.0
-
-
-## One call over the block, from the sample it starts on (or the block's first) to the block's end or its own: the source, its
-## rattle, the two formants (Simper's state-variable band-passes, unit peak, as [method _run]'s), the low-pass of distance, and
-## its level eased across the block. True when it is over.
-func _run_call(v: Call) -> bool:
-	var i0 := maxi(0, v.start - _n)
-	if i0 >= Soundscape.CR:
-		return false
-	var tau0 := float(_n + i0 - v.start) / _sr
-	var tau1 := float(_n + Soundscape.CR - v.start) / _sr
-	var span := float(Soundscape.CR - i0)
-	var l0 := _level_at(v, tau0) * v.amp
-	var l1 := _level_at(v, tau1) * v.amp
-	var p0 := _pitch_at(v, tau0)
-	var p1 := _pitch_at(v, tau1)
-	var mid := (tau0 + tau1) * 0.5
-	var depth := _rattle_at(v, mid)
-	var fm := _formant_at(v, mid)
-	var dl := (l1 - l0) / span
-	var rr := pow(p1 / p0, 1.0 / span)
-	# the formants: a whistle's first follows its pitch
-	var fa := clampf(sqrt(p0 * p1) if v.tonal else v.f1 * fm, 30.0, _sr * 0.45)
-	var fb := clampf(v.f2 * fm, 30.0, _sr * 0.45)
-	var qa := 3.0 if v.tonal else v.q1
-	var ga := tan(PI * fa / _sr)
-	var ka := 1.0 / qa
-	var a1 := 1.0 / (1.0 + ga * (ga + ka))
-	var a2 := ga * a1
-	var a3 := ga * a2
-	var gb := tan(PI * fb / _sr)
-	var kb := 1.0 / v.q2
-	var b1 := 1.0 / (1.0 + gb * (gb + kb))
-	var b2 := gb * b1
-	var b3 := gb * b2
-	var g2 := v.g2
-	var s := v.s
-	var s1 := s[0]
-	var s2 := s[1]
-	var s3 := s[2]
-	var s4 := s[3]
-	var lp := s[4]
-	var dull := v.dull
-	var nz := _noise
-	var o := int(_call_rand(v) * 65536.0)
-	var obl := _bl
-	var obr := _br
-	var gl := v.gl
-	var gr := v.gr
-	var lvl := l0
-	var f := p0
-	var ph := v.ph
-	var aph := v.am_ph
-	var aw := v.am / _sr
-	var tone := v.tone
-	var air := v.air
-	var voiced := v.voiced
-	var per_amp := v.per_amp
-	var per_len := v.per_len
-	var jitter := v.jitter
-	for i in range(i0, Soundscape.CR):
-		var w := f / _sr / per_len
-		ph += w
-		if ph >= 1.0:
-			ph -= 1.0
-			if jitter > 0.0:
-				per_len = 1.0 + jitter * (_call_rand(v) * 2.0 - 1.0)
-				per_amp = maxf(0.2, 1.0 + 2.0 * jitter * (_call_rand(v) * 2.0 - 1.0))
-		var src := 0.0
-		if voiced:
-			# a sawtooth, its jump smoothed over a sample either side (polyBLEP)
-			src = 2.0 * ph - 1.0
-			if ph < w:
-				var x := ph / w
-				src -= x + x - x * x - 1.0
-			elif ph > 1.0 - w:
-				var x := (ph - 1.0) / w
-				src -= x * x + x + x + 1.0
-			src *= per_amp
-		else:
-			var sn := sin(TAU * ph)
-			src = sn + 0.3 * sn * cos(TAU * ph)
-		var x := tone * src + air * nz[(o + i) & Soundscape._NM]
-		if depth > 0.0:
-			aph += aw
-			if aph >= 1.0:
-				aph -= 1.0
-			var pu := 0.5 - 0.5 * cos(TAU * aph)
-			x *= 1.0 - depth + depth * pu * pu * 2.67
-		var v3 := x - s2
-		var v1 := a1 * s1 + a2 * v3
-		var v2 := s2 + a2 * s1 + a3 * v3
-		s1 = 2.0 * v1 - s1
-		s2 = 2.0 * v2 - s2
-		var y := ka * v1
-		if g2 > 0.0:
-			var w3 := x - s4
-			var w1 := b1 * s3 + b2 * w3
-			var w2 := s4 + b2 * s3 + b3 * w3
-			s3 = 2.0 * w1 - s3
-			s4 = 2.0 * w2 - s4
-			y += g2 * kb * w1
-		lp += dull * (y - lp)
-		var out := lp * lvl
-		obl[i] += out * gl
-		obr[i] += out * gr
-		lvl += dl
-		f *= rr
-	s[0] = s1
-	s[1] = s2
-	s[2] = s3
-	s[3] = s4
-	s[4] = lp
-	v.ph = ph
-	v.am_ph = aph
-	v.per_amp = per_amp
-	v.per_len = per_len
-	return tau1 >= v.dur

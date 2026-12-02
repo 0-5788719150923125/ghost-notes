@@ -527,7 +527,7 @@ func _turns() -> void:
 	for j in int(md.dk._actions[next_i]["span"]):
 		least = minf(least, float((words[kn + j] as Dictionary)["t0"]) - _written_at(md, next_i, j))
 	var waited := float((words[kn] as Dictionary)["t0"]) - float((words[kn - 1] as Dictionary)["t1"])
-	_check(float(md.dk._plan[ti]["start"]) >= read + LetterScript.TURN_REST - 0.05 and gap < 1.0 and late > 2.0
+	_check(float(md.pen_part._plan[ti]["start"]) >= read + LetterScript.TURN_REST - 0.05 and gap < 1.0 and late > 2.0
 		and least > -0.15 and waited > 1.0,
 		"the line on the turned page is begun once the page is read and turned, the voice going on (%.2f s), %.1f s behind it; caught up at the next paragraph, the voice waiting %.1f s there (its words at worst %.2f s late)"
 		% [gap, late, waited, -least])
@@ -619,7 +619,7 @@ func _lag() -> void:
 		for i in md.dk._actions.size():
 			if String((md.dk._actions[i] as Dictionary).get("text", "")).begins_with("It is"):
 				second = i
-		var got := [float(md.dk._plan[second]["start"]),
+		var got := [float(md.pen_part._plan[second]["start"]),
 			float((heard[int((md.dk._actions[second] as Dictionary)["after"])] as Dictionary)["t0"])]
 		md.format.free()
 		return got
@@ -634,7 +634,7 @@ func _lag() -> void:
 ## The pen's lead on the voice in [param m], heard as [param words] (by spoken index): `{first, worst, behind,
 ## n}` - the least a paragraph's first word is on the page before it is said, the most any word is said before
 ## it is written, and how many of the n words written ahead are said first. A word is written when the line's
-## ink reaches its end ([method DeskPart._share]).
+## ink reaches its end ([method PenPart._share]).
 static func _read_along(m: LetterPart, words: Array) -> Dictionary:
 	var first := INF
 	var worst := -INF
@@ -659,11 +659,11 @@ static func _read_along(m: LetterPart, words: Array) -> Dictionary:
 static func _written_at(m: LetterPart, i: int, j: int) -> float:
 	var ends: PackedFloat32Array = (m.dk._actions[i] as Dictionary)["ends"]
 	var write := float((m.dk._actions[i] as Dictionary)["write"])
-	var lo := float(m.dk._plan[i]["start"])
-	var hi := float(m.dk._plan[i]["end"])
+	var lo := float(m.pen_part._plan[i]["start"])
+	var hi := float(m.pen_part._plan[i]["end"])
 	for _it in 24:
 		var mid := (lo + hi) * 0.5
-		if m.dk._share(i, mid) * write >= ends[j]:
+		if m.pen_part._share(i, mid) * write >= ends[j]:
 			hi = mid
 		else:
 			lo = mid
@@ -716,7 +716,7 @@ func _caught_camera() -> void:
 	var aim := func() -> float: return float((m.dk._framing()["line"] as Vector2).y) + 60.0
 	# As it is drawn, on a page that opens on it: close, held on it, high on the page - the control, the page's own arc, still
 	# coming in, and the column's own reach, which would hold it lower
-	var opened := float(m.dk._plan[di]["turn_at"]) + DeskScript.TURN
+	var opened := float(m.pen_part._plan[di]["turn_at"]) + PenPlan.TURN
 	m.dk._now = opened + LetterPart.CATCH_IN
 	var f = m.dk._framing()
 	var drawn_k := float(f["k"])
@@ -741,8 +741,8 @@ func _caught_camera() -> void:
 		elif below > LetterPart.CATCH_LOW and past < 0:
 			past = i
 	var line_y := func(i: int) -> float: return ((m.dk._actions[i] as Dictionary)["at"] as Vector2).y
-	var from := float(m.dk._plan[past]["start"]) - LetterPart.LET_GO_LEAD if past >= 0 else INF
-	m.dk._now = minf(float(m.dk._plan[near]["start"]) + 0.2, from - 0.2)
+	var from := float(m.pen_part._plan[past]["start"]) - LetterPart.LET_GO_LEAD if past >= 0 else INF
+	m.dk._now = minf(float(m.pen_part._plan[near]["start"]) + 0.2, from - 0.2)
 	var near_aim: float = aim.call()
 	var near_k := float(m.dk._framing()["k"])
 	# Letting go, no quicker than LET_GO: from LET_GO_LEAD
@@ -775,13 +775,13 @@ func _caught_camera() -> void:
 			lines_after.append(i)
 	for k in lines_after.size():
 		var i: int = lines_after[k]
-		if float(m.dk._plan[i]["start"]) <= from + 40.0:
+		if float(m.pen_part._plan[i]["start"]) <= from + 40.0:
 			continue
-		m.dk._now = float(m.dk._plan[i]["start"]) + 0.2
+		m.dk._now = float(m.pen_part._plan[i]["start"]) + 0.2
 		var at_aim: float = aim.call()
 		var own := absf(at_aim - (line_y.call(i) + 60.0)) < 0.5
 		var next = k + 1 < lines_after.size() and absf(at_aim - (line_y.call(lines_after[k + 1]) + 60.0)) < 0.5 \
-			and float(m.dk._plan[lines_after[k + 1]]["start"]) <= m.dk._now + DeskPart.CAM_LEAD
+			and float(m.pen_part._plan[lines_after[k + 1]]["start"]) <= m.dk._now + DeskPart.CAM_LEAD
 		natural = natural and (own or next) and float(m.dk._framing().get("top", 0.3)) == 0.3
 	_check(near >= 0 and past >= 0 and absf(near_aim - mid) < 0.5 and near_aim < line_y.call(near) + 60.0 - DeskScript.RULE * 2.0
 		and near_k == 1.0 and still_held and fastest <= LetterPart.LET_GO + 0.5 and step > LetterPart.LET_GO * 4.0
@@ -829,19 +829,19 @@ func _clock() -> void:
 		if String((m.dk._actions[i] as Dictionary).get("text", "")).begins_with("I am writing"):
 			li = i
 	var a: Dictionary = m.dk._actions[li]
-	var ls := float(m.dk._plan[li]["start"])
+	var ls := float(m.pen_part._plan[li]["start"])
 	var two_back := float((words[int(a["after"]) - LetterScript.AHEAD_WORDS] as Dictionary)["t0"])
-	m.dk._now = (ls + float(m.dk._plan[li]["end"])) * 0.5
-	var pen_free = float(m.dk._plan[li - 1]["end"]) + m.dk._way(li - 1, li)
-	_check(absf(ls - maxf(two_back, pen_free)) < 0.05 and m.dk._written(li) > 0.1 and m.dk._written(li) < 0.9
-		and float(m.dk.pen_at()["lift"]) <= Pen.LIFT + 0.0001,
+	m.dk._now = (ls + float(m.pen_part._plan[li]["end"])) * 0.5
+	var pen_free = float(m.pen_part._plan[li - 1]["end"]) + m.pen_part._way(li - 1, li)
+	_check(absf(ls - maxf(two_back, pen_free)) < 0.05 and m.pen_part._written(li) > 0.1 and m.pen_part._written(li) < 0.9
+		and float(m.pen_part.pen_at()["lift"]) <= Pen.LIFT + 0.0001,
 		"a line begins as the voice begins the word %d before its first, or as the pen is free, the pen on the paper"
 			% LetterScript.AHEAD_WORDS)
 	var paced := true
 	for i in m.dk._actions.size():
 		var pa: Dictionary = m.dk._actions[i]
 		if String(pa["kind"]) == "pad-text" and int(pa.get("span", 0)) > 0 and not m._pictured(pa):
-			var took := float(m.dk._plan[i]["end"]) - float(m.dk._plan[i]["start"])
+			var took := float(m.pen_part._plan[i]["end"]) - float(m.pen_part._plan[i]["start"])
 			paced = paced and took >= float(pa["write"]) / LetterScript.QUICKEST - 0.01
 	_check(paced, "no line is written quicker than %.1f times its ink's own time" % LetterScript.QUICKEST)
 	var along := _read_along(m, words)
@@ -877,30 +877,31 @@ func _clock() -> void:
 	for i in m.dk._actions.size():
 		if String((m.dk._actions[i] as Dictionary).get("text", "")).begins_with("The street"):
 			street = i
-	_check(absf(float(m.dk._plan[0]["start"]) - (feed.intro_hold + LetterScript.BLANK_PAGE)) < 0.05 and String(first_line["text"])
+	_check(absf(float(m.pen_part._plan[0]["start"]) - (feed.intro_hold + LetterScript.BLANK_PAGE)) < 0.05
+		and String(first_line["text"])
 		== "Dear Friend,"
-		and float(m.dk._plan[yours]["start"]) >= float((words[them] as Dictionary)["t1"]) - 0.05
-		and absf(float(m.dk._plan[street]["start"])
-			- (t0.call(int((m.dk._actions[street] as Dictionary)["after"])) - DeskPart.PEN_LEAD)) < 0.05,
+		and float(m.pen_part._plan[yours]["start"]) >= float((words[them] as Dictionary)["t1"]) - 0.05
+		and absf(float(m.pen_part._plan[street]["start"])
+			- (t0.call(int((m.dk._actions[street] as Dictionary)["after"])) - PenPart.PEN_LEAD)) < 0.05,
 		"the first line begins as the blank page ends, one after a thought once it is said, one under a picture as it is said")
-	_check(absf(m.dk._opening() - (float(m.dk._plan[0]["start"]) - LetterScript.BLANK_PAGE)) < 0.05,
+	_check(absf(m.dk._opening() - (float(m.pen_part._plan[0]["start"]) - LetterScript.BLANK_PAGE)) < 0.05,
 		"the intro clears the blank page's rest before the pen first touches the page")
 	var th: int = at.call("always")
 	m.dk._now = t0.call(th) + 0.2
 	var writing := false
 	for i in m.dk._actions.size():
 		if String((m.dk._actions[i] as Dictionary)["kind"]) == "pad-text":
-			var w = m.dk._written(i)
+			var w = m.pen_part._written(i)
 			writing = writing or (w > 0.0 and w < 1.0)
-	_check(not writing and float(m.dk.pen_at()["lift"]) > Pen.LIFT,
+	_check(not writing and float(m.pen_part.pen_at()["lift"]) > Pen.LIFT,
 		"through a thought nothing is written and the pen is up")
 	_check(is_equal_approx(float(m.dk._framing()["k"]), m._arc()), "and the camera neither stands back nor comes in")
 	var ti := -1
 	for i in m.dk._actions.size():
 		if String((m.dk._actions[i] as Dictionary)["kind"]) == "tap":
 			ti = i
-	var s := float(m.dk._plan[ti]["start"])
-	var e := float(m.dk._plan[ti]["end"])
+	var s := float(m.pen_part._plan[ti]["start"])
+	var e := float(m.pen_part._plan[ti]["end"])
 	var spot = m.dk._world(m.dk._actions[ti]["spot"], 0.0) + Vector3(0.0, LegalPad.DESK_Y, 0.0)
 	var before_tap: Dictionary = {}
 	for j in ti:
@@ -929,7 +930,7 @@ func _clock() -> void:
 	# the page is drawn through a tap and a point (every frame asked the tap for its ink by an `id`; this test counts script
 	# errors)
 	var page_ok := true
-	for when in [s + 0.5, float(m.dk._plan[ti]["end"]) + 0.5]:
+	for when in [s + 0.5, float(m.pen_part._plan[ti]["end"]) + 0.5]:
 		m.dk._now = when
 		var st = m.dk.page_state(int(m.dk._actions[ti]["page"]))
 		page_ok = page_ok and (st["all"] as Array).has(ti)
@@ -961,10 +962,10 @@ func _clock() -> void:
 	var dot = m.dk.target_box(pt).get_center()
 	var framed: Vector2 = m.dk._framing()["line"]
 	_check(pt_gap >= LetterScript.POINT_LINGER and plain_gap < LetterScript.POINT_LINGER
-		and float(m.dk._plan[pi]["end"]) >= pt_said + LetterScript.POINT_LINGER - 0.7
+		and float(m.pen_part._plan[pi]["end"]) >= pt_said + LetterScript.POINT_LINGER - 0.7
 		and framed.distance_to(dot - Vector2(0.0, 60.0)) < 1.0,
 		"a point lingers: the voice rests %.1f s after its sentence, the pen held on the dot %.1f s past it and the camera on it - after a thought with none, %.1f s (the control)"
-		% [pt_gap, float(m.dk._plan[pi]["end"]) - pt_said, plain_gap])
+		% [pt_gap, float(m.pen_part._plan[pi]["end"]) - pt_said, plain_gap])
 	var cam_said := float((words[int(camspan["after"]) + int(camspan["span"]) - 1] as Dictionary)["t1"])
 	m.dk._now = cam_said + LetterScript.POINT_LINGER - LetterPart.CAMERA_EASE - 0.1
 	var lingering := m._camera_pose(Transform3D.IDENTITY)
@@ -985,7 +986,7 @@ func _clock() -> void:
 	for i in m.dk._actions.size():
 		if bool((m.dk._actions[i] as Dictionary).get("turn", false)):
 			turn_i = i
-	var ta := float(m.dk._plan[turn_i]["turn_at"])
+	var ta := float(m.pen_part._plan[turn_i]["turn_at"])
 	m.dk._now = ta - LetterPart.OUT_BEFORE - LetterPart.ARC_OUT - 0.5
 	var k_before := m._arc()
 	m.dk._now = ta - LetterPart.OUT_BEFORE + 0.01
@@ -1011,7 +1012,7 @@ func _clock() -> void:
 	for i in m2.dk._actions.size():
 		var kind := String((m2.dk._actions[i] as Dictionary)["kind"])
 		if kind in ["point", "tap"]:
-			m2.dk._now = float(m2.dk._plan[i]["start"]) + 0.2
+			m2.dk._now = float(m2.pen_part._plan[i]["start"]) + 0.2
 			steady = steady and m2._arc() == 1.0 and is_equal_approx(float(m2.dk._framing()["k"]), 1.0)
 			seen.append("%s at %.1f s: arc %.2f, k %.2f" % [kind, m2.dk._now, m2._arc(), float(m2.dk._framing()["k"])])
 	var cam2: Dictionary = (parsed2["spans"] as Array).filter(func(x: Dictionary) -> bool: return String(x["kind"]) == "camera")[0]
@@ -1028,7 +1029,7 @@ func _clock() -> void:
 			and not m2._pictured(tl):
 			turned += 1
 			var read := float((words2[int(tl["after"]) - 1] as Dictionary)["t1"])
-			read_first = read_first and float(m2.dk._plan[i]["turn_at"]) >= read - 0.05
+			read_first = read_first and float(m2.pen_part._plan[i]["turn_at"]) >= read - 0.05
 	_check(turned > 0 and read_first, "a page is turned for a line written ahead only once the voice has read it (%d turns)"
 		% turned)
 	m2.format.free()
@@ -1079,10 +1080,10 @@ func _clock() -> void:
 			si = i
 	var of := int(m.dk._actions[si]["of"])
 	var said_end := float((words[int(m.dk._actions[si]["after"]) - 1] as Dictionary)["t1"])
-	var free := maxf(float(m.dk._plan[of]["end"]), said_end)
-	var waited := float(m.dk._plan[si]["start"]) - free
+	var free := maxf(float(m.pen_part._plan[of]["end"]), said_end)
+	var waited := float(m.pen_part._plan[si]["start"]) - free
 	_check(waited >= LetterScript.DECIDE - 0.01 and waited < LetterScript.DECIDE + 1.0
-		and float(m.dk._plan[si]["end"]) <= t0.call(int(m.dk._actions[si]["after"])) + 0.05,
+		and float(m.pen_part._plan[si]["end"]) <= t0.call(int(m.dk._actions[si]["after"])) + 0.05,
 		"a strike begins %.2f s after the line's last word and ink, and is done before the voice goes on" % waited)
 	var sf: int = at.call("cross", at.call("look"))
 	m.dk._now = float((words[sf] as Dictionary)["t1"]) + 2.6
@@ -1095,14 +1096,14 @@ func _clock() -> void:
 	_check(box.size.x > 0.0 and float(f1["k"]) == 1.0 and is_equal_approx(w1, w2)
 		and (f1["line"] as Vector2).distance_to(box.get_center() - Vector2(0.0, 60.0)) < 1.0,
 		"a still frames the sketch, the camera's wander stopped")
-	_check(float((m.dk.pen_at()["p"] as Vector2).x) > DeskPart.PW, "and the pen is off the pad")
+	_check(float((m.pen_part.pen_at()["p"] as Vector2).x) > DeskPart.PW, "and the pen is off the pad")
 	# the end: not over while the unspoken line is written after the last word
 	var last_t1 := float((words.back() as Dictionary)["t1"])
 	m.dk._now = last_t1 + 0.8
 	_check(not m.dk._ended() and m.dk._end_fade() == 1.0,
 		"the letter is not over while the line after the last word is being written")
 	var done := 0.0
-	for p in m.dk._plan:
+	for p in m.pen_part._plan:
 		done = maxf(done, float((p as Dictionary)["end"]))
 	m.dk._now = done + feed.outro_hold + 0.5
 	_check(m.dk._ended() and m.dk._end_fade() == 0.0, "and is, once it is written and the outro has run")
@@ -1316,8 +1317,8 @@ func _set_down() -> void:
 	var parsed := LetterScript.parse(LETTER, 3, svgs, LetterScript.lengths_of(records, 3), records)
 	m.dk._now = 0.0
 	m.format.take_words(DeskScript.rehearsal(parsed, 0.42, 0.35, 1.0))
-	var last = m.dk._last_done()
-	var end := float(m.dk._plan[last]["end"])
+	var last = m.pen_part._last_done()
+	var end := float(m.pen_part._plan[last]["end"])
 	var w = m.dk._set_down()
 	var hand = m.dk._pen_in_hand()
 	_check(last >= 0 and w.x >= end + DeskPart.SET_DOWN_AFTER - 0.001 and absf(w.y - w.x - DeskPart.PICK_UP) < 0.001,
@@ -1379,8 +1380,8 @@ func _pick_up() -> void:
 	m.format.take_words(DeskScript.rehearsal(parsed, 0.42, 0.35, 1.0))
 	var opening = m.dk._opening()
 	var w = m.dk._pick_up()
-	var first = m.dk._first_done()
-	var start := float(m.dk._plan[first]["start"])
+	var first = m.pen_part._first_done()
+	var start := float(m.pen_part._plan[first]["start"])
 	var rest := DeskLook.pen_rest(m.dk.look, LegalPad.DESK_Y)
 	var lies: Vector3 = (rest["nib"] as Vector3) + Vector3.UP * DeskKit.PEN_R * 1.04
 	var lying := true
@@ -1421,13 +1422,13 @@ func _pick_up() -> void:
 		t += dt
 		k += 1
 	m.dk._now = w.x
-	var hover = m.dk._world(m.dk._before_first()["p"], Pen.REST_LIFT)
+	var hover = m.dk._world(m.pen_part._before_first()["p"], Pen.REST_LIFT)
 	_check(worst < 0.005 and hover.distance_to(lies) > 0.1,
 		"on the way it moves at most %.1f mm a frame - the control, the desk's own pen hovering over the first stroke, is %.0f cm from where it lies"
 		% [worst * 1000.0, hover.distance_to(lies) * 100.0])
 	_check(lowest > -0.0002, "and it never goes into the desk or the pad (%.1f mm clear at the least)" % (lowest * 1000.0))
 	m.dk._now = start + 0.05
-	_check(m.dk._pick_up_pose(Transform3D.IDENTITY).is_empty() and float(m.dk.pen_at()["lift"]) <= Pen.LIFT + 0.0001,
+	_check(m.dk._pick_up_pose(Transform3D.IDENTITY).is_empty() and float(m.pen_part.pen_at()["lift"]) <= Pen.LIFT + 0.0001,
 		"and once the line begins the pen is the desk's own, on the paper")
 	# The pen leans to the right and a little down as the camera sees it, close and wide, all the while it writes
 	var lo := INF
@@ -1439,8 +1440,8 @@ func _pick_up() -> void:
 		if String((m.dk._actions[i] as Dictionary)["kind"]) != "pad-text" or n >= 6:
 			continue
 		n += 1
-		var s0 := float(m.dk._plan[i]["start"])
-		var s1 := float(m.dk._plan[i]["end"])
+		var s0 := float(m.pen_part._plan[i]["start"])
+		var s1 := float(m.pen_part._plan[i]["end"])
 		for q in 12:
 			m.dk._now = lerpf(s0, s1, float(q) / 11.0)
 			var body = m.dk._pen_xf().basis.y
@@ -2213,13 +2214,13 @@ func _line_breaks() -> void:
 		if String(a["kind"]) != "pad-text" or String(b["kind"]) != "pad-text" or bool(b.get("para", false)) \
 			or bool(b.get("turn", false)):
 			continue
-		var start := float(m.dk._plan[i]["start"])
-		var idle = float(m.dk._plan[i + 1]["start"]) - float(m.dk._plan[i]["end"]) - m.dk._way(i, i + 1)
+		var start := float(m.pen_part._plan[i]["start"])
+		var idle = float(m.pen_part._plan[i + 1]["start"]) - float(m.pen_part._plan[i]["end"]) - m.pen_part._way(i, i + 1)
 		var own: float = (m._ahead_times(a, start)[1] as PackedFloat32Array)[int(a["span"]) - 1]
-		own = clampf(own, start + float(a["write"]) / LetterScript.QUICKEST, start + float(a["write"]) / DeskScript.MIN_PACE)
+		own = clampf(own, start + float(a["write"]) / LetterScript.QUICKEST, start + float(a["write"]) / PenPlan.MIN_PACE)
 		worst = maxf(worst, idle)
 		stood += int(idle > 0.15)
-		was += int(float(m.dk._plan[i + 1]["start"]) - own - m.dk._way(i, i + 1) > 0.3)
+		was += int(float(m.pen_part._plan[i + 1]["start"]) - own - m.pen_part._way(i, i + 1) > 0.3)
 	m.format.free()
 	_check(stood == 0 and was >= 2,
 		"read by a voice that pauses at each sentence's end, no line leaves the pen standing at its end (%.2f s at the most) - the control, each ended as the voice ends the word two before its last, stands at %d"
@@ -2259,14 +2260,14 @@ func _let_go() -> void:
 		if n != handed:
 			handed = n
 			m.format.take_words(words.slice(0, n))
-		var ta := float(m.dk._plan[ti]["turn_at"])
+		var ta := float(m.pen_part._plan[ti]["turn_at"])
 		if ta < INF and t >= ta:
 			turned = t
 			break
 		var k := m._arc()
 		# the control: the turn as the arc had guessed it, the desk's steady pace from the last word heard
 		var opening = m.dk._opening()
-		var guess = ta if ta < INF else m.dk._guess(int((m.dk._actions[ti] as Dictionary)["after"]), false) - DeskScript.TURN
+		var guess = ta if ta < INF else m.pen_part._guess(int((m.dk._actions[ti] as Dictionary)["after"]), false) - PenPlan.TURN
 		var opened = opening if opening < INF else 1.0
 		var old := minf(smoothstep(opened + LetterPart.ARRIVE, opened + LetterPart.ARRIVE + LetterPart.ARC_IN, t),
 			1.0 - smoothstep(guess - LetterPart.OUT_BEFORE - LetterPart.ARC_OUT, guess - LetterPart.OUT_BEFORE, t))
@@ -2353,15 +2354,15 @@ func _struck() -> void:
 		if String((words[i] as Dictionary)["text"]) == "morning":
 			k = i
 	var said_end := float((words[k] as Dictionary)["t1"])
-	var free := maxf(float(m.dk._plan[int(m.dk._actions[si]["of"])]["end"]), said_end)
-	var waited := float(m.dk._plan[si]["start"]) - free
-	var replaced := float(m.dk._plan[bi]["start"])
+	var free := maxf(float(m.pen_part._plan[int(m.dk._actions[si]["of"])]["end"]), said_end)
+	var waited := float(m.pen_part._plan[si]["start"]) - free
+	var replaced := float(m.pen_part._plan[bi]["start"])
 	var said_after := float((words[k + 1] as Dictionary)["t0"])
-	_check(waited >= LetterScript.DECIDE - 0.01 and replaced >= float(m.dk._plan[si]["end"]) - 0.01,
+	_check(waited >= LetterScript.DECIDE - 0.01 and replaced >= float(m.pen_part._plan[si]["end"]) - 0.01,
 		"the strike begins %.2f s after the struck word is said and written, the words beside it once it is made" % waited)
 	m.dk._now = said_after
-	_check(m.dk._written(bi) > 0.0 and said_after > float(m.dk._plan[si]["end"]),
-		"and the voice goes on with them once they are being written (%.0f%% on the page)" % (m.dk._written(bi) * 100.0))
+	_check(m.pen_part._written(bi) > 0.0 and said_after > float(m.pen_part._plan[si]["end"]),
+		"and the voice goes on with them once they are being written (%.0f%% on the page)" % (m.pen_part._written(bi) * 100.0))
 	m.format.free()
 	feed.free()
 
@@ -2433,13 +2434,13 @@ func _pens() -> void:
 		* DeskLook._pen_taken(one_pen, LegalPad.DESK_Y).size(),
 		"a pen for each ink past the desk's own, its body its ink, each lying further out from the pad - and the desk's things kept off them all")
 	var si := int(swaps[0]["i"])
-	var start := float(m.dk._plan[si]["start"])
+	var start := float(m.pen_part._plan[si]["start"])
 	m.dk._now = start + LetterScript.SWAP_DOWN * 0.5
 	var down_hand = m.dk._pen_in_hand()
 	m.dk._place_pen()
 	var old_moving := not (m.dk._pen as Node3D).global_transform.is_equal_approx(m.dk._lying(0))
 	var new_lying := (m._more_pens[0] as Node3D).global_transform.is_equal_approx(m.dk._lying(1))
-	m.dk._now = float(m.dk._plan[si]["end"]) + 0.6
+	m.dk._now = float(m.pen_part._plan[si]["end"]) + 0.6
 	m.dk._place_pen()
 	var after_hand = m.dk._pen_in_hand()
 	var old_down := (m.dk._pen as Node3D).global_transform.is_equal_approx(m.dk._lying(0))
@@ -2447,7 +2448,7 @@ func _pens() -> void:
 	_check(down_hand == 0 and old_moving and new_lying and after_hand == 1 and old_down and new_up,
 		"a change of pen: the one in hand is put down at its place, then the other picked up - it writes, the first lies where it was put")
 	var red_i := int(lines[2]["i"])
-	m.dk._now = float(m.dk._plan[red_i]["end"]) + 0.1
+	m.dk._now = float(m.pen_part._plan[red_i]["end"]) + 0.1
 	var red_ink: Array = m.dk._ink_of(red_i)
 	var plain_ink: Array = m.dk._ink_of(int(lines[0]["i"]))
 	_check(not red_ink.is_empty() and (red_ink[0] as Dictionary).get("color", Color.BLACK) == NotebookLayout.ink_color("red")
@@ -2477,13 +2478,13 @@ func _frame_cost() -> void:
 			lines.append(i)
 	var old: int = lines[2]
 	var now: int = lines[lines.size() / 2]
-	var s0 := float(m.dk._plan[now]["start"])
-	var s1 := float(m.dk._plan[now]["end"])
+	var s0 := float(m.pen_part._plan[now]["start"])
+	var s1 := float(m.pen_part._plan[now]["end"])
 	# a different moment each ask, inside the line being written, so nothing kept for a moment answers it
 	var ask := func(i: int) -> void:
 		for k in 200:
 			m.dk._now = s0 + (s1 - s0) * (0.1 + 0.8 * float(k) / 200.0)
-			m.dk._written(i)
+			m.pen_part._written(i)
 	var done_ms := WorkClock.cost_ms(func() -> void: ask.call(old))
 	var writing_ms := WorkClock.cost_ms(func() -> void: ask.call(now))
 	_check(writing_ms > 0.0 and done_ms < writing_ms * 0.25,
@@ -2493,17 +2494,17 @@ func _frame_cost() -> void:
 	m.dk._now = float((words[words.size() * 3 / 4] as Dictionary)["t0"])
 	var kept_ms := WorkClock.cost_ms(func() -> void:
 		for k in 5:
-			m.dk._hold_past()
-			m.dk._build_plan())
+			m.pen_part._hold_past()
+			m.pen_part._build_plan())
 	var whole_ms := WorkClock.cost_ms(func() -> void:
 		for k in 5:
-			m.dk._held = {}
-			m.dk._build_plan())
+			m.pen_part._held = {}
+			m.pen_part._build_plan())
 	# (...about half its control: held to seven tenths, a share with room in it - WorkClock's header)
 	_check(whole_ms > 0.0 and kept_ms < whole_ms * 0.7,
 		"a plan made again three quarters through, the past kept, takes %.1f ms five times; with nothing kept, %.1f (the control)"
 			% [kept_ms, whole_ms])
-	m.dk._now = float(m.dk._plan[old]["end"]) + 1.0
+	m.dk._now = float(m.pen_part._plan[old]["end"]) + 1.0
 	var made_ms := WorkClock.cost_ms(func() -> void:
 		for k in 20:
 			m.dk._done_ink = {}
@@ -2531,13 +2532,13 @@ func _dense_sketch() -> void:
 	var rest := float(m.get_string(1)) if m != null else 0.0
 	var words := 2.0 * LetterScript.READ_WORD
 	# the rest is the drawing's time past its words (and the next line's head start): what the quicker pace saves
-	var quickest_rest := ink / DeskScript.MAX_PACE - words
-	var saves := ink * (1.0 / DeskScript.MAX_PACE - 1.0 / LetterScript.DRAW_QUICKEST)
-	_check(ink / DeskScript.MAX_PACE > words + 4.0 and quickest_rest - rest > saves * 0.5
+	var quickest_rest := ink / PenPlan.MAX_PACE - words
+	var saves := ink * (1.0 / PenPlan.MAX_PACE - 1.0 / LetterScript.DRAW_QUICKEST)
+	_check(ink / PenPlan.MAX_PACE > words + 4.0 and quickest_rest - rest > saves * 0.5
 		and rest > ink / LetterScript.DRAW_QUICKEST - words - 1.0,
 		"a sketch of %.0f s of ink under two words: the voice rests %.1f s after them; at the desk's quickest, %.1f (the control)"
 		% [ink, rest, quickest_rest])
-	_check(is_equal_approx(LetterScript.draw_pace(2.0, 6.0), DeskScript.MAX_PACE)
+	_check(is_equal_approx(LetterScript.draw_pace(2.0, 6.0), PenPlan.MAX_PACE)
 		and is_equal_approx(LetterScript.draw_pace(ink, words), LetterScript.DRAW_QUICKEST),
 		"a sketch with room is drawn at the desk's quickest at most, as before; the dense one at %.0f times the hand's pace (the control)"
 		% LetterScript.DRAW_QUICKEST)
@@ -2558,13 +2559,13 @@ func _dense_sketch() -> void:
 		elif di >= 0 and ni < 0 and String(a["kind"]) == "pad-text":
 			ni = i
 	var narrated := float((heard[int(md.dk._actions[di]["after"]) + int(md.dk._actions[di]["span"]) - 1] as Dictionary)["t1"])
-	var begun := float(md.dk._plan[di]["start"])
-	var done := float(md.dk._plan[di]["end"])
-	var gap := float(md.dk._plan[ni]["start"]) - done
+	var begun := float(md.pen_part._plan[di]["start"])
+	var done := float(md.pen_part._plan[di]["end"])
+	var gap := float(md.pen_part._plan[ni]["start"]) - done
 	_check(done < maxf(narrated + LetterScript.DRAW_TAIL, begun + ink / LetterScript.DRAW_QUICKEST) + 0.6
-		and begun + ink / DeskScript.MAX_PACE > done + 1.5 and gap < 1.0,
+		and begun + ink / PenPlan.MAX_PACE > done + 1.5 and gap < 1.0,
 		"at the desk it is drawn in %.1f s (at the desk's quickest, %.1f - the control), the pen on the next line %.2f s after its last mark"
-		% [done - begun, ink / DeskScript.MAX_PACE, gap])
+		% [done - begun, ink / PenPlan.MAX_PACE, gap])
 	md.format.free()
 	# Drawn alone, no words over it: the voice waits DRAW_ALONE, not its ink at the hand's pace (the control)
 	var alone_text := text.replace("*One, two.*\n\n", "")
@@ -2589,13 +2590,13 @@ func _dense_sketch() -> void:
 			ai = i
 	var before_it := int((ma.dk._actions[ai] as Dictionary)["after"])
 	ma.format.take_words(heard_alone.slice(0, before_it))
-	var a_begun := float(ma.dk._plan[ai]["start"])
-	var a_done := float(ma.dk._plan[ai]["end"])
+	var a_begun := float(ma.pen_part._plan[ai]["start"])
+	var a_done := float(ma.pen_part._plan[ai]["end"])
 	ma.dk._now = a_begun + (a_done - a_begun) * 0.25
-	var u_mid = ma.dk._written(ai)
+	var u_mid = ma.pen_part._written(ai)
 	ma.format.take_words(heard_alone)
-	var a_again := float(ma.dk._plan[ai]["end"])
-	var floor_was = ma.dk._now + (1.0 - u_mid) * ink / DeskScript.MAX_PACE
+	var a_again := float(ma.pen_part._plan[ai]["end"])
+	var floor_was = ma.dk._now + (1.0 - u_mid) * ink / PenPlan.MAX_PACE
 	_check(absf(a_done - a_begun - LetterScript.DRAW_ALONE) < 0.05 and absf(a_again - a_done) < 0.05
 		and floor_was > a_done + 0.8,
 		"at the desk it is drawn alone in %.1f s (its ink at the hand's pace, %.0f - the control); the plan made again a quarter of the way in, it ends %.2f s later (held to the desk's quickest, %.1f - the control)"
@@ -2629,7 +2630,7 @@ func _dense_sketch() -> void:
 		for i in mt.dk._actions.size():
 			if String((mt.dk._actions[i] as Dictionary)["kind"]) == "draw":
 				ti = i
-		var took := float(mt.dk._plan[ti]["end"]) - float(mt.dk._plan[ti]["start"])
+		var took := float(mt.pen_part._plan[ti]["end"]) - float(mt.pen_part._plan[ti]["start"])
 		_check(absf(took - told) < 0.6,
 			"at the desk a sketch told 10 s is drawn in %.1f s%s (untimed alone, %.1f - the control)"
 			% [took, " over a thought" if t == over_text else "", a_done - a_begun])

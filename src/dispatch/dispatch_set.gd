@@ -46,8 +46,6 @@ const SOLID_CELL := 0.04
 ## The terminal's case's size, which the cable and the switch's wire are laid by where a make names no point for them (where it
 ## and its keyboard stand, and each big thing, are [constant LAYOUT]'s).
 const CASE := Vector3(0.44, 0.115, 0.40)
-## How far under the radar's glass its close-up aims (m), so the knobs under the scope are in it too.
-const RADAR_LOOK_LOW := 0.03
 ## The scale printed round the radar's gain knob ([DispatchScreens]'s `gain` face, on the make's `scale` face): the knob's radius
 ## and the face's width it is drawn for (m), and how far its numbers run round from one to ten (degrees, over the top) - as the
 ## radar's own make turns its knob ([method gain_angle]).
@@ -62,11 +60,6 @@ const SAT_GLASS := Vector2(0.33, 0.206)
 ## the roots ([Roots]), the satellite's arm ([PanelArm]), the patch panel's cables ([CableLay]) and the printer's paper
 ## ([PaperFeed]).
 const LAYOUT := "dispatch"
-## The camera over the chart ([method _chart_spot]): its eye's distance from the sheet's middle (m), how steeply it looks
-## down at it (degrees from level), and its lens (degrees, vertical).
-const CHART_LOOK_AWAY := 0.39
-const CHART_LOOK_DOWN := 62.0
-const CHART_LOOK_FOV := 26.0
 ## The desk's roles ([PropMakes]), each with the salt its own make is drawn with from the desk's number ([method _rig]):
 ## renaming one redraws every desk's.
 ## The small things a desk can do without, taken off by a person ([PropMakes]' `{aside: true}`) as one with no room for it is left
@@ -1242,7 +1235,7 @@ static func paper_length() -> float:
 		* PaperFeed.sheet(paper_rule()).y
 
 
-# --- the small screens# --- the small screens -----------------------------------------------------------------------------------
+# --- the small screens ------------------------------------------------------------------------------------------------
 
 ## The three screens along the desk's back, each a make ([PropMakes] `feed`, `tv` on its `tv_stand`, `satellite`) whose `screen`
 ## the format hands its picture, its glow on the desk fed (`glow`): the security monitor, the little television up on its stand so
@@ -1332,8 +1325,9 @@ func _rod(parent: Node3D, a: Vector3, b: Vector3, mat: Material, size: Vector2) 
 ## Where the camera leans to look at a screen whose glass is at [param c], facing [param nrm]: before it and a little above,
 ## never further from the chair than a lean takes it.
 static func _glass_eye(c: Vector3, nrm: Vector3) -> Vector3:
-	var e := c + nrm * 0.55 + Vector3(0, 0.06, 0) + (EYE - c).normalized() * 0.05
-	return EYE + (e - EYE).limit_length(0.42)
+	var sr: Dictionary = spots_rule()["screen"]
+	var e := c + nrm * float(sr["before"]) + Vector3(0, float(sr["up"]), 0) + (EYE - c).normalized() * float(sr["back"])
+	return EYE + (e - EYE).limit_length(float(sr["lean"]))
 
 
 # --- the switch, and the things ---------------------------------------------------------------------------------------
@@ -1693,82 +1687,108 @@ func mug_tall() -> float:
 
 ## The whole desk from the chair (the `home` spot): the same on every desk, so it can be asked before one is built.
 static func home_spot() -> Dictionary:
-	return {"aim": Vector3(0.0, DESK_Y + 0.17, -0.16), "eye": EYE, "fov": 54.0}
+	var h: Dictionary = spots_rule()["home"]
+	return {"aim": _at(h["aim"], 0.0, DESK_Y, 0.0), "eye": EYE, "fov": float(h["fov"])}
+
+
+## How the camera frames each spot, [constant LAYOUT]'s `spots` row: for each, its `fov` (degrees, vertical) and its offsets -
+## `aim` from what it looks at, `eye` from the chair's (its x mirrored with the desk, or with the side the thing stands for the
+## small things), and what its rule reads besides ([method spot_of]).
+static func spots_rule() -> Dictionary:
+	return Layout.recipe(LAYOUT)["spots"]
+
+
+## Offset [param a] (`[x, y, z]`, its x times [param mx]) from (`x`, `y`, `z`), summed as the numbers they are before it is a
+## point.
+static func _at(a: Array, x: float, y: float, z: float, mx := 1.0) -> Vector3:
+	return Vector3(x + float(a[0]) * mx, y + float(a[1]), z + float(a[2]))
 
 
 ## The spot the camera turns to for [param k] ([constant SPOTS]; {} where this desk has none): what it aims
-## at, where the eye is (the chair's, leaned toward it), and how wide the lens is (degrees, vertical). Read from where
-## things stand now, so the packer asks it of a place it tries ([method _misfit]).
+## at, where the eye is (the chair's, leaned toward it), and how wide the lens is (degrees, vertical), by [method spots_rule].
+## Read from where things stand now, so the packer asks it of a place it tries ([method _misfit]).
 func spot_of(k: String) -> Dictionary:
 	var y := DESK_Y
+	var rule: Dictionary = spots_rule()
 	match k:
 		"home":
 			return home_spot()
 		"terminal":
 			# square on its glass, wherever its make has it
+			var sr: Dictionary = rule["terminal"]
 			var glass := bounds_xf(terminal_screen).origin if terminal_screen != null \
-				else Vector3(0.0, y + 0.35, at_of("case").y + 0.18)
-			return {"aim": glass, "eye": Vector3(glass.x, glass.y + 0.07, 0.44), "fov": 33.0}
+				else _at(sr["glass"], 0.0, y, at_of("case").y)
+			return {"aim": glass, "eye": Vector3(glass.x, glass.y + float(sr["eye_up"]), float(sr["eye_z"])),
+				"fov": float(sr["fov"])}
 		"keyboard":
-			return {"aim": Vector3(0.0, y + 0.03, at_of("keyboard").y), "eye": EYE + Vector3(0, -0.05, -0.15), "fov": 36.0}
+			var sr: Dictionary = rule["keyboard"]
+			return {"aim": _at(sr["aim"], 0.0, y, at_of("keyboard").y), "eye": EYE + _at(sr["eye"], 0.0, 0.0, 0.0),
+				"fov": float(sr["fov"])}
 		"phones":
+			var sr: Dictionary = rule["phones"]
 			var ph := (_phone_spot(0, 0) + _phone_spot(int(phones_rule()["per_row"]) - 1, 1)) * 0.5
-			return {"aim": Vector3(ph.x + 0.0, y + 0.01, 0.0), "eye": EYE + Vector3(-0.30 * flip, -0.02, -0.12), "fov": 38.0}
+			return {"aim": _at(sr["aim"], ph.x, y, 0.0), "eye": EYE + _at(sr["eye"], 0.0, 0.0, 0.0, flip),
+				"fov": float(sr["fov"])}
 		"radar":
 			# a little under its glass, wherever its make has it: the scope and the knobs under it, the gain's scale whole
+			var sr: Dictionary = rule["radar"]
 			var ra := at_of("radar")
-			var scope := bounds_xf(radar_screen).origin if radar_screen != null \
-				else Vector3(ra.x - 0.02 * flip, y + 0.18, ra.y + 0.13)
-			return {"aim": scope - Vector3(0.0, RADAR_LOOK_LOW, 0.0), "eye": EYE + Vector3(0.18 * flip, -0.04, -0.12),
-				"fov": 34.0}
+			var scope := bounds_xf(radar_screen).origin if radar_screen != null else _at(sr["glass"], ra.x, y, ra.y, flip)
+			return {"aim": scope - Vector3(0.0, float(sr["low"]), 0.0), "eye": EYE + _at(sr["eye"], 0.0, 0.0, 0.0, flip),
+				"fov": float(sr["fov"])}
 		"receiver", "sdr":
 			# a little higher where the SDR screen stands on it, so the two screens are seen one over the other
+			var sr: Dictionary = rule["receiver"]
 			var rc := at_of("receiver")
-			var lift := 0.19 if spectrum_screen != null else 0.14
-			return {"aim": Vector3(rc.x - 0.02 * flip, y + lift, rc.y), "eye": EYE + Vector3(0.42 * flip, 0.02, -0.10),
-				"fov": 30.0}
+			var a: Array = (sr["aim"] as Array).duplicate()
+			if spectrum_screen != null:
+				a[1] = float(sr["sdr_up"])
+			return {"aim": _at(a, rc.x, y, rc.y, flip), "eye": EYE + _at(sr["eye"], 0.0, 0.0, 0.0, flip), "fov": float(sr["fov"])}
 		"printer":
+			var sr: Dictionary = rule["printer"]
 			var pr := at_of("printer")
-			return {"aim": Vector3(pr.x - 0.29 * flip, y - 0.18, pr.y + 0.14), "eye": EYE + Vector3(-0.42 * flip, 0.06, -0.02),
-				"fov": 54.0}
+			return {"aim": _at(sr["aim"], pr.x, y, pr.y, flip), "eye": EYE + _at(sr["eye"], 0.0, 0.0, 0.0, flip),
+				"fov": float(sr["fov"])}
 		"chart":
 			return _chart_spot()
 		"handbook", "switch", "mug":
 			if not at.has(k):
 				return {}
-			var lean: Array = {"handbook": [0.05, -0.08, -0.04, -0.12, 32.0], "switch": [0.04, 0.10, -0.06, -0.22, 24.0],
-				"mug": [0.08, 0.10, -0.04, -0.12, 34.0]}[k]
+			var sr: Dictionary = rule[k]
 			var p := at_of(k)
 			var side := signf(p.x) if absf(p.x) > 0.05 else 1.0
-			return {"aim": Vector3(p.x, y + float(lean[0]), p.y), "eye": EYE
-				+ Vector3(absf(float(lean[1])) * side, float(lean[2]), float(lean[3])),
-				"fov": float(lean[4])}
+			return {"aim": _at(sr["aim"], p.x, y, p.y), "eye": EYE + _at(sr["eye"], 0.0, 0.0, 0.0, side), "fov": float(sr["fov"])}
 		"clock":
 			if clock_face == null:
 				return {}
 			# close on its cards from the chair's own line to it, so what the chair sees past, this sees past
+			var sr: Dictionary = rule["clock"]
 			var c := bounds(clock_face).get_center()
-			return {"aim": c, "eye": EYE.lerp(c, 0.6) + Vector3(0, 0.02, 0), "fov": 26.0}
+			return {"aim": c, "eye": EYE.lerp(c, float(sr["toward"])) + _at(sr["eye"], 0.0, 0.0, 0.0), "fov": float(sr["fov"])}
 		"tablet":
 			if tablet == null:
 				return {}
 			# down into the tablet held low over the desk, its screen filling most of the picture
+			var sr: Dictionary = rule["tablet"]
 			var c := tablet_held_xf().origin
-			return {"aim": c + Vector3(0, 0.01, 0), "eye": EYE + Vector3(0, -0.05, -0.08), "fov": 32.0}
+			return {"aim": c + _at(sr["aim"], 0.0, 0.0, 0.0), "eye": EYE + _at(sr["eye"], 0.0, 0.0, 0.0), "fov": float(sr["fov"])}
 		"feed", "satellite", "tv":
 			if not screens.has(k) or (screens[k] as Dictionary)["mesh"] == null:
 				return {}
 			var xf := bounds_xf((screens[k] as Dictionary)["mesh"])
-			return {"aim": xf.origin, "eye": _glass_eye(xf.origin, (xf.basis * Vector3.BACK).normalized()), "fov": 26.0}
+			return {"aim": xf.origin, "eye": _glass_eye(xf.origin, (xf.basis * Vector3.BACK).normalized()),
+				"fov": float(rule["screen"]["fov"])}
 	return {}
 
 
 ## Over the chart, square on it: the eye on the sheet's own line from its foot to its head, leaned back from its middle
 ## and looking down at it steeply, so its rows lie level in the picture and it fills most of it - wherever and however
-## it was taped down. {} where this desk has none.
+## it was taped down ([method spots_rule]'s `chart`: the eye's distance from the sheet's middle (m), how steeply it looks down
+## (degrees from level), its lens). {} where this desk has none.
 func _chart_spot() -> Dictionary:
 	if not at.has("chart"):
 		return {}
+	var sr: Dictionary = spots_rule()["chart"]
 	var faces: Array = _faces.get("chart", [])
 	var mid := desk_at("chart")
 	var head := Basis(Vector3.UP, deg_to_rad(float(turn.get("chart", 0.0)))) * Vector3.FORWARD
@@ -1777,9 +1797,9 @@ func _chart_spot() -> Dictionary:
 		mid = xf.origin
 		head = xf.basis.y
 	head = Vector3(head.x, 0.0, head.z).normalized()
-	var down := deg_to_rad(CHART_LOOK_DOWN)
-	return {"aim": mid, "eye": mid - head * CHART_LOOK_AWAY * cos(down) + Vector3.UP * CHART_LOOK_AWAY * sin(down),
-		"fov": CHART_LOOK_FOV}
+	var down := deg_to_rad(float(sr["down"]))
+	var away := float(sr["away"])
+	return {"aim": mid, "eye": mid - head * away * cos(down) + Vector3.UP * away * sin(down), "fov": float(sr["fov"])}
 
 
 ## Where phone [param i] is in its row (world).

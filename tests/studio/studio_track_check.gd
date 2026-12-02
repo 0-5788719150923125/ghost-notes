@@ -1,7 +1,7 @@
 extends Node
 
 ## studio_track_check - one motion, seen and heard, worked out one way for the card and the scene (the studio
-## (data/formats/studio.json), [HandsWork], [HandActs]), on the fixture show (studio_audit_probe.gd's). It holds:
+## (data/formats/studio.json), [HandsWork], [VerbLaws]), on the fixture show (studio_audit_probe.gd's). It holds:
 ##
 ## - WHAT IS HEARD IS WHERE IT IS DRAWN, THE PUSH THAT KEEPS THE HELD THINGS CLEAR INCLUDED: at every moment an act that holds a
 ##   thing kept clear sounds (the knock, the scrape, the brush on the windscreen and the lens), each contact's place in the window
@@ -249,17 +249,17 @@ func _check_lanes(studio: Format, i: int, geo: Dictionary) -> void:
 	var act: Dictionary = (studio.part(HandsPart) as HandsPart)._acts[i]
 	var wide := geo.duplicate()
 	wide["fur_out"] = float(geo["fur_out"]) + 0.03
-	var kept := HandActs.make(act, wide, 30.0)
+	var kept := HandsWork.made(act, wide, 30.0)
 	var loose := wide.duplicate()
 	loose["brush_hard"] = []
-	var free := HandActs.make(act, loose, 30.0)
+	var free := HandsWork.made(act, loose, 30.0)
 	var lis: Transform3D = geo["listener"]
 	var tip_v: Vector3 = geo["brush_tip_v"]
 	var own := 0.0
 	var apart := 0.0
 	var lanes: Dictionary = ((kept["sound"] as Dictionary)["contacts"] as Array)[0]["lanes"]
 	var other: Dictionary = ((free["sound"] as Dictionary)["contacts"] as Array)[0]["lanes"]
-	for j in range(int(HandActs.COME * Gesture.RATE) + 30, (lanes["x"] as PackedFloat32Array).size() - 30, 30):
+	for j in range(int(HandsWork.COME * Gesture.RATE) + 30, (lanes["x"] as PackedFloat32Array).size() - 30, 30):
 		var drawn := Work.track_at((kept["tracks"] as Dictionary)["brush"], float(j) / Gesture.RATE) * tip_v
 		own = maxf(own, (lis * Vector3(lanes["x"][j], lanes["y"][j], lanes["z"][j])).distance_to(drawn))
 		apart = maxf(apart, (lis * Vector3(other["x"][j], other["y"][j], other["z"][j])).distance_to(drawn))

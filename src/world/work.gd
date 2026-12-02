@@ -2455,13 +2455,15 @@ func _end_at(end: Dictionary, rest: Vector3, tau: float, d: float, T: float) -> 
 	return p
 
 
-## What the format's own is told of the reading's placed schedule [param sched] before the acts are placed (a game played along).
-func _before_scheduling(_sched: Array) -> void:
-	pass
+## The members told of the reading's placed schedule [param sched] before the acts are placed in beats under it (a game played
+## along: [BeatsPart]).
+func before_scheduling(sched: Array) -> void:
+	for m in members:
+		m.work_before_scheduling(sched)
 
 
 ## The beat a reading's action [param a] begins (its passage's acts run under it): the action's own `beat`, "" for none.
-func _beat_of(a: Dictionary) -> String:
+func beat_of(a: Dictionary) -> String:
 	for m in members:
 		var beat: Variant = m.work_beat_of(a)
 		if beat != null:
@@ -2581,9 +2583,6 @@ const SOLID := 0.6
 ## so what one solved the next takes up), the moments it is looked at, the most points of a moving thing tried, and how far
 ## through the set's ground a point may go before it is through it (meters).
 const REHEARSAL := 10.0
-## The voice's pace against the plan's estimate is measured once it has said this much of the estimate (seconds)
-## ([method _guessed]); before that, the estimate's own.
-const GUESS_FROM := 10.0
 ## What a hand lays down rests: before the same thing's next move, LAID_REST seconds - a hand lets go and
 ## takes it up again, never one curve through what it lies on. Laid: set `down`, or brought by its last move to
 ## where its lowest point is within LAID_NEAR of the set's ground ([method _laid_by]). A thing lowered in
@@ -2596,244 +2595,18 @@ var _planned := false
 var _last_t := -INF
 var _last_planned := false
 var _last_token: Variant = null
-var _begun := {}              # act name -> [t0, t1]: begun, and never moved again
-var _last_now := -INF         # when the plan in force was made ([method schedule])
+var begun := {}               # act name -> [t0, t1]: begun, and never moved again (placed by [BeatsPart])
+var last_now := -INF          # when the plan in force was made ([method place_runs])
 var _plan_key := ""
 
 
-## When each act runs, from the reading's placed schedule [param sched] (`[{a, t0, s}]`, [method
-## ReadingFollower.place]), its walk [param parse] ([method CardReading.parse]) and when each spoken word
-## was said ([param said0], [param said1] - [constant ReadingFollower.NO_TIME] where not yet; [param est],
-## each word's estimated time from the top, gives the pace of what is not yet heard). [param now]: what
-## has begun by then never moves.
-##
-## Nothing begins on a guess: an act cued at a word not yet heard waits for it, and so does every act
-## that follows it in its beat. The words of a live reading arrive a sentence at a time, and a guess at
-## the rest from the plan's estimate would put every act cued in the beat before the beat began. What is
-## still guessed - where a beat ends, for quickening its acts and for one "under" - is guessed from the
-## last word heard, at the pace the voice has kept ([method _guessed]). What the plan in force has begun
-## is begun, whatever the words say after; an act placed only once its moment has passed begins now,
-## never part way through; and acts keep their declared order even on different parts - a word cue is the
-## earliest start, never permission to bypass an earlier act (opening a jar must finish before taking a
-## pinch from it).
-func schedule(sched: Array, parse: Dictionary, said0: PackedFloat32Array, said1: PackedFloat32Array,
-		est: PackedFloat32Array, now: float) -> void:
-	_before_scheduling(sched)
-	for m in members:
-		m.work_before_scheduling(sched)
-	if acts.is_empty():
-		return
-	var c0 := Time.get_ticks_usec() if profiling else 0
-	# What is playing is begun: the plan in force had it under way, and seen
-	for r in runs:
-		var nm := String((acts[int((r as Dictionary)["i"])] as Dictionary)["name"])
-		if float(r["t0"]) <= now and not _begun.has(nm):
-			_begun[nm] = [float(r["t0"]), float(r["t1"])]
-	var actions: Array = parse.get("actions", [])
-	var n_spoken := (parse.get("spoken", PackedStringArray()) as PackedStringArray).size()
-	var guess := _guessed(said0, said1, est, n_spoken)
-	var w0 := func(si: int) -> float:
-		if si < 0 or si >= n_spoken:
-			return INF
-		if si < said0.size() and said0[si] != ReadingFollower.NO_TIME:
-			return said0[si]
-		return INF
-	var w1 := func(si: int) -> float:
-		if si < 0 or si >= n_spoken:
-			return INF
-		if si < said1.size() and said1[si] != ReadingFollower.NO_TIME:
-			return said1[si]
-		return guess.call(si)
-	# Each beat's span: from its mark's move to the last word of the passage after it
-	var placed := {}
-	for e in sched:
-		placed[(e as Dictionary)["a"]] = e
-	var spans := {}
-	for i in actions.size():
-		var a: Dictionary = actions[i]
-		var beat := _beat_of(a)
-		if beat.is_empty():
-			continue
-		var si0 := int(a["after"])
-		var si1 := int((actions[i + 1] as Dictionary)["after"]) if i + 1 < actions.size() else n_spoken
-		# It begins when its mark's move is done - its action's move done - or,
-		# before the mark is placed, never
-		var e: Dictionary = placed.get(a, {})
-		var b0 := INF
-		if not e.is_empty():
-			b0 = float(e["t0"]) + float(a["dur"]) * float(e["s"])
-		var b1 := float(w1.call(si1 - 1)) if si1 > si0 else b0 + 2.0
-		# ...and its last silence is its own ([CardReading], a quiet its words end on): the work goes on through it
-		b1 += float(a.get("tail", 0.0))
-		spans[beat] = Vector2(b0, maxf(b1, b0 + 1.0))
-	# Each cue as the act it starts ([method resolve_cues]): an act's own name, or a painted layer's
-	var cues := resolve_cues(parse.get("cues", []), acts)
-	var cued := {}
-	for c in cues:
-		var cd: Dictionary = c
-		# ...a cue in a silence is timed from the word the silence follows: the next word is not said until the silence is over,
-		# and what was cued to begin in it would wait out the whole of it
-		if cd.has("quiet"):
-			var heard_to := int(cd["si"]) - 1
-			if heard_to < 0:
-				# ...and before any word at all, from when its beat begins
-				cued[String(cd["name"])] = -INF
-			else:
-				var ended := said1[heard_to] if heard_to < said1.size() and said1[heard_to] != ReadingFollower.NO_TIME else INF
-				cued[String(cd["name"])] = ended + float(cd["quiet"]) if ended != INF else INF
-		else:
-			cued[String(cd["name"])] = float(w0.call(int(cd["si"])))
-	# ...and a cue at the word a silence comes before may begin as the silence does, the hand free by
-	# then: a silence is written for the work to be watched, and a paint act's end is kept from the guess
-	# made as it began, so the act cued after it would otherwise wait out the whole silence. Where the
-	# guess held, the act before ends at that word and nothing moves.
-	# (...and the word each act is cued at, for the act before it to be sized by while that word is still to come)
-	var cue_si := {}
-	var cue_into := {}     # ...a cue in a silence: how far into it, after the word the silence follows
-	for c in cues:
-		cue_si[String((c as Dictionary)["name"])] = int((c as Dictionary)["si"])
-		if (c as Dictionary).has("quiet"):
-			cue_into[String((c as Dictionary)["name"])] = float((c as Dictionary)["quiet"])
-	var early := {}
-	var before_quiet := {}
-	for q in parse.get("quiets", []):
-		before_quiet[int((q as Dictionary)["si"])] = true
-	for c in cues:
-		var cd: Dictionary = c
-		var si := int(cd["si"])
-		# (...a cue inside the silence too - one at its end, the next passage's first act, is one)
-		if (cd.has("quiet") or before_quiet.has(si)) and si > 0 and si - 1 < said1.size() and said1[si - 1] \
-			!= ReadingFollower.NO_TIME:
-			early[String(cd["name"])] = said1[si - 1]
-	var out: Array = []
-	var busy := {}            # channel -> when the last act placed on it ends
-	for beat in spans:
-		var span: Vector2 = spans[beat]
-		var mine: Array = []
-		for i in acts.size():
-			if String((acts[i] as Dictionary)["beat"]) == String(beat):
-				mine.append(i)
-		if mine.is_empty() or span.x == INF:
-			continue
-		# what the fixed ones take, quickened to fit the beat when they would run past its last word
-		var fixed := 0.0
-		var unders := 0
-		for i in mine:
-			if bool((acts[i] as Dictionary)["under"]):
-				unders += 1
-			else:
-				fixed += float((acts[i] as Dictionary)["length"])
-		var room := span.y - span.x
-		var quick := 1.0 if fixed <= 0.0 or fixed + 1.5 * float(unders) <= room \
-			else maxf(0.5, (room - 1.5 * float(unders)) / fixed)
-		var t := span.x
-		for j in mine.size():
-			var i: int = mine[j]
-			var a: Dictionary = acts[i]
-			var nm := String(a["name"])
-			# from where the last ended, or at its word - and not before that word is heard
-			var t0 := t
-			if cued.has(nm):
-				var at := float(cued[nm])
-				if early.has(nm):
-					at = minf(at, maxf(float(early[nm]), t0))
-				t0 = maxf(t0, maxf(at, span.x))
-			var parts := _channels_of(a)
-			# ...a hand that works alone does one thing at a time: such an act waits for the last to be done with its tool,
-			# whichever it was ([method _hand_alone])
-			if _hand_alone(a):
-				parts = parts.duplicate()
-				parts.append(HAND_ALONE)
-			for ch in parts:
-				t0 = maxf(t0, float(busy.get(ch, -INF)))
-			if _begun.has(nm):
-				t0 = float((_begun[nm] as Array)[0])
-			elif t0 < now and _last_now > -INF and t0 >= _last_now:
-				# due since the last plan was made, and placed only now: it begins now (a first plan, or one made again
-				# for a set built again mid-show, has a past that is past)
-				t0 = now
-			if t0 == INF:
-				t = INF
-				continue
-			var t1 := t0 + maxf(float(a["length"]) * quick, float(a.get("_min_length", 0.0)))
-			if bool(a["under"]):
-				# the time the beat leaves it: up to the next act the reader cued, or the beat's end less what
-				# the acts after it take
-				var until := span.y
-				var after := 0.0
-				# what builds, and what builds after it before anything cued: each its share
-				var shared := float(a.get("_natural", 0.0))
-				var fixed_all := float(a.get("_fixed", 0.0))
-				for k in range(j + 1, mine.size()):
-					var b: Dictionary = acts[mine[k]]
-					if cued.has(String(b["name"])) and float(cued[String(b["name"])]) < INF:
-						until = minf(until, float(cued[String(b["name"])]))
-						break
-					# ...or as far as its word is guessed to come, where it is not heard yet: an act cued at a later
-					# word cannot begin before that word, so the acts after it take no share of this one's time -
-					# shared with them, a painting act would be sized to a fraction of its passage and put down long
-					# before the next word. The guess only ends this act; nothing is begun by it.
-					if cue_si.has(String(b["name"])) and int(cue_si[String(b["name"])]) > 0:
-						until = minf(until, float(guess.call(int(cue_si[String(b["name"])]) - 1))
-							+ float(cue_into.get(String(b["name"]), 0.0)))
-						break
-					shared += float(b.get("_natural", 0.0))
-					fixed_all += float(b.get("_fixed", 0.0))
-					after += maxf(1.5, float(b.get("_min_length", 0.0))) if bool(b["under"]) \
-						else maxf(float(b["length"]) * quick, float(b.get("_min_length", 0.0)))
-					# ...its rest too, where the one before laid down what it takes up
-					for ch in _laid_by(mine[k - 1]):
-						if _channels_of(b).has(ch):
-							after += _laid_rest()
-							break
-				t1 = maxf(t0 + 1.0, until - after)
-				if a.has("_natural") and shared > 0.0 and until < INF:
-					t1 = t0 + (until - t0) * float(a["_natural"]) / shared
-					# ...and the time to spare given to the work, never to its trips: what an act's trips and moves
-					# take (`_fixed`, [method TablePaint.plan_of]) is never slowed, so a share of the spare by the
-					# whole length would give an act of few strokes and many trips more than its strokes could be
-					# slowed to fill. Each act's work slowed alike.
-					var work_all := shared - fixed_all
-					if work_all > 0.0 and until - t0 > shared:
-						var own := float(a.get("_fixed", 0.0))
-						t1 = t0 + own + (until - t0 - fixed_all) * (float(a["_natural"]) - own) / work_all
-				t1 = maxf(t1, t0 + float(a.get("_min_length", 0.0)))
-				if t1 == INF:
-					t1 = t0 + UNDER_GUESS
-			# ...and once begun, how long it runs: an act of fixed length, and an act that paints - a paint
-			# act's every stroke is laid out over its whole length, so each sentence's new guess at the word
-			# that ends it would move every stroke from its first, and the solver would go back to the act's
-			# start every sentence while the show waited for it
-			if _begun.has(nm) and (not bool(a["under"]) or _hand_alone(a)):
-				t1 = float((_begun[nm] as Array)[1])
-			if t0 <= now:
-				_begun[nm] = [t0, t1]
-			out.append({"i": i, "t0": t0, "t1": t1})
-			for ch in parts:
-				busy[ch] = maxf(float(busy.get(ch, -INF)), t1)
-			# ...and what it laid down rests before that hand takes it up again
-			for ch in _laid_by(i):
-				busy[ch] = maxf(float(busy.get(ch, -INF)), t1 + _laid_rest())
-			t = t1
-	_last_now = now
-	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t0"]) < float(y["t0"]))
-	var key := str(out.map(func(r: Dictionary) -> Vector3: return Vector3(float(r["i"]), float(r["t0"]), float(r["t1"]))))
-	if key == _plan_key:
-		return
-	_plan_key = key
-	runs = out
-	_spent("plan: placing the acts", c0)
-	_after_scheduling(now)
-	_timelines()
-
-
 ## When each act runs, placed by the format itself ([param out]: `[{i, t0, t1}]`, each act's index into [member acts] and when
-## it runs) - a desk that acts in the rests its voice leaves, where [method schedule] is the table's beats under its words. As
-## schedule's: a plan the same as the last changes nothing; [param now], what has begun by then.
+## it runs) - a desk that acts in the rests its voice leaves, a table's beats under its words ([BeatsPart]). As
+## ever: a plan the same as the last changes nothing; [param now], what has begun by then.
 func place_runs(out: Array, now: float) -> void:
 	var placed := out.duplicate()
 	placed.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t0"]) < float(y["t0"]))
-	_last_now = now
+	last_now = now
 	var key := str(placed.map(func(r: Dictionary) -> Vector3: return Vector3(float(r["i"]), float(r["t0"]), float(r["t1"]))))
 	if key == _plan_key:
 		return
@@ -2864,33 +2637,6 @@ func _held_at_place(e: Dictionary, next: Dictionary, t: float) -> Variant:
 	var dr: Array = Hands.drift(t, int(tr.get("_hand", 0)), up * Hands.HOLD_SWAY)
 	var x: Transform3D = at
 	return Transform3D((dr[1] as Basis) * x.basis, x.origin + (dr[0] as Vector3))
-
-
-## When a word not yet heard will end, guessed (a Callable of its spoken index, seconds): from the last
-## word heard, as far on as the plan's estimate ([param est]) puts it, at the pace the voice has kept
-## against that estimate over what it has said - INF where nothing gives a guess. Never when an act
-## begins: only where a beat ends.
-static func _guessed(said0: PackedFloat32Array, said1: PackedFloat32Array, est: PackedFloat32Array, n: int) -> Callable:
-	var last := -1
-	for si in range(mini(said1.size(), n) - 1, -1, -1):
-		if said1[si] != ReadingFollower.NO_TIME:
-			last = si
-			break
-	var first := -1
-	for si in mini(said0.size(), n):
-		# a mid-way start's words before it were said long ago (negative times): the pace is the voice's since
-		if said0[si] != ReadingFollower.NO_TIME and said0[si] >= 0.0:
-			first = si
-			break
-	var pace := 1.0
-	if first >= 0 and last > first and last < est.size() and est[last] - est[first] > GUESS_FROM:
-		pace = clampf((said1[last] - said0[first]) / (est[last] - est[first]), 0.5, 3.0)
-	return func(si: int) -> float:
-		if si < 0 or si >= est.size():
-			return INF
-		if last < 0 or last >= est.size():
-			return est[si] + ReadingFollower.A_WORD
-		return said1[last] + maxf(est[si] - est[last], 0.0) * pace
 
 
 ## The channels act [param a] works: each track's.
@@ -3547,8 +3293,8 @@ func clear() -> void:
 	_quiet_spans = {}
 	_full = true
 	_moved = {}
-	_begun = {}
-	_last_now = -INF
+	begun = {}
+	last_now = -INF
 	since = 0.0
 	_plan_key = ""
 	_depth = 0
@@ -3721,8 +3467,8 @@ func rebind(raw: Variant, beats: int) -> void:
 	_found_before = {}
 	_runs_before = []
 	_moved = {}
-	_begun = {}
-	_last_now = -INF
+	begun = {}
+	last_now = -INF
 	_plan_key = ""
 	_rebind_first()
 	for m in members:
@@ -3789,8 +3535,8 @@ func _fit_acts() -> void:
 
 # --- recorded motion ------------------------------------------------------------------------------------------------------------
 
-## A recorded motion ([method track_at], a `track` law's): each of [param xfs]' places and turns, a sample each 1/[param rate]
-## seconds - made once, on a worker, from whatever made the motion (a hand's strokes, a carry), and looked up at show time.
+## A recorded motion, a track of law `track` ([method track_at]): each of [param xfs]' places and turns, a sample each 1/[param
+## rate] seconds - made once, on a worker, from whatever made the motion (a hand's strokes, a carry), and looked up at show time.
 static func sampled(xfs: Array, rate := Gesture.RATE) -> Dictionary:
 	var pos := PackedVector3Array()
 	var rot := PackedFloat32Array()
@@ -3798,7 +3544,7 @@ static func sampled(xfs: Array, rate := Gesture.RATE) -> Dictionary:
 		pos.append((x as Transform3D).origin)
 		var q := (x as Transform3D).basis.get_rotation_quaternion()
 		rot.append_array(PackedFloat32Array([q.x, q.y, q.z, q.w]))
-	return {"pos": pos, "rot": rot, "rate": rate}
+	return {"law": "track", "pos": pos, "rot": rot, "rate": rate}
 
 
 ## Recorded motion [param track] ([method sampled]: `pos`, `rot` a quaternion's four floats a sample, `rate`) at [param t] seconds
@@ -3815,6 +3561,23 @@ static func track_at(track: Dictionary, t: float) -> Transform3D:
 	var q0 := Quaternion(rot[i * 4], rot[i * 4 + 1], rot[i * 4 + 2], rot[i * 4 + 3])
 	var q1 := Quaternion(rot[j * 4], rot[j * 4 + 1], rot[j * 4 + 2], rot[j * 4 + 3])
 	return Transform3D(Basis(q0.slerp(q1, f)), pos[i].lerp(pos[j], f))
+
+
+## AN ACT'S MOTION, MADE BY THE WORK: act [param act] (verb [param verb], on [param thing]) over [param secs] seconds - [param
+## open] where it goes on with no end, nothing drawn at its end - its law laid by [param layer] (the script of the layer of what
+## it is done to, [HandLayer]) by its way [param way]: `{secs, open, come, go, held_until, come_late, go_late, tracks, touches,
+## shake, sound}` - how long its things take to come and to go ([param come], [param go]) and, made whole, where its own putting
+## back begins (`held_until`: an act that takes the same things next takes them from there); each thing it moves a recorded track
+## ([method sampled], law `track`) and by how long a second hand comes or goes after the first (`come_late`, `go_late`); what it
+## draws on its surfaces (`touches`, `shake`) and the lanes its sound is made from (`sound`, [param tail] after it ends). Pure on
+## its inputs: a worker's.
+static func motion(act: Dictionary, verb: String, thing: String, secs: float, open: bool, come: float, go: float, tail: float,
+	layer: Script, way: String, geo: Dictionary) -> Dictionary:
+	var out := {"secs": secs, "open": open, "come": come, "go": go, "held_until": (secs - go) if not open else INF,
+		"come_late": {}, "go_late": {}, "tracks": {}, "touches": [], "shake": {},
+		"sound": {"secs": secs, "tail": 0.0 if open else tail, "lane_rate": Gesture.RATE, "contacts": [], "hits": []}}
+	layer.call(way, act, verb, thing, secs, geo, out)
+	return out
 
 
 # --- things handed from act to act ---------------------------------------------------------------------------------------------

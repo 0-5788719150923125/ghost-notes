@@ -216,7 +216,7 @@ func table(raw: Dictionary, numbers: Dictionary = {}) -> Dictionary:
 		return {"error": err}
 	# The table as it mostly is: its light with the sun out and no bird crossing ([method Lights.Rig.quiet_near])
 	_pose_spread()
-	_format._tick_air(AIR_AT)
+	_air_at(AIR_AT)
 	_format._tick_ride(AIR_AT)
 	var out := _placed(CardTable.sanitize_table(raw,
 		CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})))
@@ -271,7 +271,7 @@ func watch(raw: Dictionary, name: String) -> Dictionary:
 		CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {}))["effects"] as Array):
 		if String((e as Dictionary).get("name", "")) == name:
 			fx = e
-	if air == null or fx.is_empty():
+	if fx.is_empty() or (air == null and String(fx["kind"]) in ["burst", "drift"]):
 		return {"error": "no effect called \"%s\" can be built" % name}
 	var burst := String(fx["kind"]) == "burst"
 	var on := String(fx.get("on", ""))
@@ -288,7 +288,7 @@ func watch(raw: Dictionary, name: String) -> Dictionary:
 	for i in steps.size():
 		var t := AIR_AT + float(steps[i])
 		_pose_moment(on, moment, t)
-		air.tick(t)
+		_air_at(t)
 		var img: Image = await PropStudio.render(_table, TABLE_FRAMES)
 		if img == null:
 			return {"error": "no picture could be taken"}
@@ -321,7 +321,7 @@ func watch_light(raw: Dictionary, name: String) -> Dictionary:
 		_pose_spread(t)
 		m._tick_ride(t)
 		m._light_part.tick_props(t)
-		m._tick_air(t)
+		_air_at(t)
 		var img: Image = await PropStudio.render(_table, TABLE_FRAMES)
 		if img == null:
 			return {"error": "no picture could be taken"}
@@ -583,7 +583,7 @@ func opening(raw: Dictionary) -> Dictionary:
 	m._tick_camera(0.0)
 	m._light_part.tick_props(OPENING_AT)
 	m._light_part.tick(_quiet(OPENING_AT))
-	m._tick_air(OPENING_AT)
+	_air_at(OPENING_AT)
 	(m._env as Environment).adjustment_brightness = 1.0
 	_lens(0.0)
 	var title := (m.format.part_by("opening") as OpeningPart).title()
@@ -745,9 +745,22 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	_table = vp
 	_format = m
 	_doc = doc
+	# ...and what is round it: its fog and motes, the Environment's from the table's own elements ([EnvironmentPart])
+	var env: Variant = m.format.part_by("environment")
+	if env != null:
+		env.dress(null)
 	# ...the table it stands, so the next acts on it need not stand it again - a table only set keeps none
 	_stood = spec if acts != null else ""
 	return ""
+
+
+## The table's air at show time [param t]: its own staging (bursts, what the wind carries) and what is round it (its fog and
+## motes, [EnvironmentPart]).
+func _air_at(t: float) -> void:
+	_format._tick_air(t)
+	var env: Variant = _format.format.part_by("environment")
+	if env != null and env.rig() != null:
+		env.rig().tick(t, {})
 
 
 ## A moment staged for a burst `on` [param on], at [constant AIR_AT], the way the table stages it: where
@@ -881,7 +894,7 @@ func work_watch(raw: Dictionary, acts: Variant, name: String, n := 6) -> Diction
 		m._tick_ride(t)
 		m._work.tick(t)
 		m._light_part.tick_props(t)
-		m._tick_air(t)
+		_air_at(t)
 		var img: Image = await PropStudio.render(_table, TABLE_FRAMES)
 		if img == null:
 			return {"error": "no picture could be taken"}

@@ -41,7 +41,7 @@ Owned by [`CameraFollow`](../src/motion/camera_follow.gd). Held by nothing yet: 
 
 Omissions live in the orchestrating: a part that owns a thing's whole life - its fields, defaults, applying, ticking and releasing - reaches every room that uses it, and a kind added to it reaches them all.
 
-Owned by [`EnvironmentRig`](../src/world/environment_rig.gd), [`LiveDocument`](../src/scene_kit/live_document.gd), [`WordMatch`](../src/formats/word_match.gd), [`PropMakes`](../src/world/prop_makes.gd), [`ShelfSection`](../src/ui/shelf_section.gd), [`SynthVoices`](../src/audio/synth_voices.gd), [`Synth`](../src/world/synth.gd), [`FileWatch`](../src/platform/file_watch.gd), [`DesignChat`](../src/agents/design_chat.gd), [`ThingTrack`](../src/motion/thing_track.gd), [`KeepOut`](../src/motion/keep_out.gd), [`ViewReady`](../src/scene_kit/view_ready.gd). Held by docs.py's `check_framework`.
+Owned by [`EnvironmentRig`](../src/world/environment_rig.gd), [`LiveDocument`](../src/scene_kit/live_document.gd), [`WordMatch`](../src/formats/word_match.gd), [`PropMakes`](../src/world/prop_makes.gd), [`ShelfSection`](../src/ui/shelf_section.gd), [`SynthVoices`](../src/audio/synth_voices.gd), [`BlockVoices`](../src/audio/block_voices.gd), [`Synth`](../src/world/synth.gd), [`FileWatch`](../src/platform/file_watch.gd), [`DesignChat`](../src/agents/design_chat.gd), [`ThingTrack`](../src/motion/thing_track.gd), [`KeepOut`](../src/motion/keep_out.gd), [`ViewReady`](../src/scene_kit/view_ready.gd). Held by docs.py's `check_framework`.
 
 ### 2. A function body in two scripts is one helper
 

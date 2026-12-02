@@ -9,7 +9,10 @@ extends "res://tests/unit_case.gd"
 ##   the whole of [constant Cameras.HELD], and no other sort does;
 ## - [method Format.uses] answers true for an unknown format or an unknown feature group, and reports it (control: a known format
 ##   and group answer as its row says, unreported); every row's `uses` names only [constant Format.FEATURES];
-## - a [ShowSounds] that does not say its sounds lists none and is reported (control: a subclass that says them is not).
+## - a [ShowSounds] that does not say its sounds lists none and is reported (control: a subclass that says them is not);
+## - a question asked through a format ([method Format.asked]) with no row in [constant Format.QUESTIONS], with the wrong count,
+##   or required and answered by nothing, is reported (control: an optional one nothing answers takes its fallback, unreported);
+##   every question asked by name in src/ has a row (through `Format.asked`, `Format.answerer` or a part's cached asks).
 ##
 ##   a unit of tests/music/music_units_check.gd (`-- --only=strict_names_unit`)
 
@@ -32,6 +35,7 @@ func _init() -> void:
 	_cameras()
 	_media()
 	_show_sounds()
+	_questions()
 	print("strict_names_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(0 if _fails == 0 else 1)
 
@@ -80,6 +84,46 @@ func _media() -> void:
 			if not String(f) in Format.FEATURES:
 				bad.append("%s %s" % [k, f])
 	_ok(bad.is_empty(), "every row's uses names a known group (not: %s)" % str(bad))
+
+
+func _questions() -> void:
+	var f := Format.new()
+	f.key = "strict_unit"
+	var back: Variant = f.asked("fade_at", [0.0], 0.25)
+	_ok(is_equal_approx(float(back), 0.25) and not Format._said_questions.has("fade_at")
+		and not Format._said_questions.has("strict_unit:fade_at"),
+		"control: an optional question nothing answers takes its fallback, unreported")
+	f.asked("no_such_question", [], null)
+	_ok(Format._said_questions.has("no_such_question"), "a question with no row is reported")
+	f.asked("redress", [], null)
+	_ok(Format._said_questions.has("strict_unit:redress"), "a required question nothing answers is reported")
+	f.asked("word_t0", [], INF)
+	_ok(Format._said_questions.has("word_t0"), "a question asked with the wrong count is reported")
+	f.free()
+	# (a format's asks only: a script walk asks its grammar's parts its own way, [method ScriptWalk.asked])
+	var rx := RegEx.create_from_string("(?:format\\.asked|answerer)\\(\"([a-z_]+)\"")
+	var cached := RegEx.create_from_string("(?<![\\w.])_answer\\(\"([a-z_]+)\"")
+	var missing: Array = []
+	var dirs := ["res://src"]
+	while not dirs.is_empty():
+		var d: String = dirs.pop_back()
+		for sub in DirAccess.get_directories_at(d):
+			dirs.append(d.path_join(sub))
+		for fn in DirAccess.get_files_at(d):
+			if not fn.ends_with(".gd"):
+				continue
+			var text := FileAccess.get_file_as_string(d.path_join(fn))
+			var found := rx.search_all(text)
+			# (...a book's and a desk's asks of the part beside them, kept by their own `_answer`, and the page's the pen's plan
+			# asks through its `_by`, [PenPart])
+			if d.contains("/formats") or d.contains("/desk"):
+				found.append_array(cached.search_all(text))
+			if fn == "pen_part.gd":
+				found.append_array(RegEx.create_from_string("(?<![\\w.])_by\\(\"([a-z_]+)\"").search_all(text))
+			for m in found:
+				if not Format.QUESTIONS.has(m.get_string(1)) and not missing.has(m.get_string(1)):
+					missing.append(m.get_string(1))
+	_ok(missing.is_empty(), "every question asked by name in src/ has a row (not: %s)" % str(missing))
 
 
 func _show_sounds() -> void:

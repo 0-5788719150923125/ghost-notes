@@ -39,7 +39,7 @@ Definition: [data/formats/full.json](../data/formats/full.json)
 
 _The same scenes drawn into the panels of an open comic book - two facing pages, flown over by a real perspective camera. Each cut fills the next panel; a full spread turns the leaf on its spine._
 
-Made of: [`comic`](parts.md).
+Made of: [`book_pages`](parts.md), [`panel_camera`](parts.md), [`comic`](parts.md).
 
 Definition: [data/formats/comic.json](../data/formats/comic.json)
 
@@ -71,7 +71,7 @@ Definition: [data/formats/notebook.json](../data/formats/notebook.json)
 
 _Somebody browsing on a tablet lying on a desk: the chapter is web pages (`<!-- url: -->`), read aloud as they are scrolled, with searches, new tabs, a turn to landscape and links followed between them - every tap and keystroke timed into the rests the voice leaves for it._
 
-Made of: [`world`](parts.md), [`tablet_reading`](parts.md).
+Made of: [`world`](parts.md), [`spine`](parts.md), [`gaps`](parts.md), [`tablet_reading`](parts.md).
 
 Definition: [data/formats/tablet.json](../data/formats/tablet.json)
 
@@ -95,7 +95,7 @@ Definition: [data/formats/dispatch.json](../data/formats/dispatch.json)
 
 _A show at a table the agents built, seen from the chair: its things, its light and its room, the cards drawn and read, the work done with the table's things - every move from the episode the agents produced._
 
-Made of: [`world`](parts.md), [`spine`](parts.md), [`gaps`](parts.md), [`table`](parts.md), [`opening`](parts.md).
+Made of: [`world`](parts.md), [`spine`](parts.md), [`gaps`](parts.md), [`beats`](parts.md), [`work`](parts.md), [`environment`](parts.md), [`table`](parts.md), [`set`](parts.md), [`opening`](parts.md).
 
 Definition: [data/formats/table.json](../data/formats/table.json)
 

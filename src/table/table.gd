@@ -79,7 +79,6 @@ func doc_changed(subs: Object) -> bool:
 	return format.doc_changed(subs)
 
 
-
 ## A card is 70 x 120 mm. World units are meters: the table is a table.
 ## How far ahead a paused show's physics is baked, at the most (seconds): to its end, for any show a note makes.
 const BUFFER := 1800.0
@@ -312,7 +311,6 @@ var _backdrop: MeshInstance3D
 var _backdrop_mat: ShaderMaterial
 var _props: Node3D
 var _probe: ReflectionProbe
-var _probe_nudge := 1.0
 # a light per lit thing: {light, base, light_base, energy, flames: [{mesh, base, flicker, glow}]}
 var _lights: Array = []
 var _lum := PackedFloat32Array()      # the table's linear luminance where candles may stand (LUM_RECT); empty: not yet built
@@ -348,7 +346,10 @@ var _textures := {}
 var _pics_dirty := true
 var _watching := {}                # path -> true: the episode's files watched ([method _watch_files])
 var _loading := {}                 # path -> {task, mt, img, key, small}: a picture read on a worker ([method _picture])
-var _air = null                     # the set dresser's effects, built (Effects.Air), or null
+var _air = null                     # the set dresser's staging (its bursts and what the wind carries, Effects.Air), or null
+var _stage := {}                    # what the air is laid out in, as the table was built ([method _air_stage])
+# its own air and sound as the Environment's elements, as the table was built ([method environment_inputs])
+var _elements: Array = []
 var _air_key := ""                  # the schedule its bursts were last planned on
 var _spin_wanted := false           # a burst marks a pirouette: one card is twirled ([method _spin_card])
 var _spin_key := ""                 # ...the schedule it was chosen on
@@ -390,13 +391,18 @@ var _movers: Array = []
 var _shuffles := TableShuffle.new()
 
 
+## The table stood from its set dresser's `table.json` is a part of its own ([TableBuild]): the furniture, the things and the deck
+## box, the light, the air and the work, on the table's worker.
+var _builder := TableBuild.new()
+
+
 func _init() -> void:
+	_builder.tp = self
 	_things_part.format = self
 	_box_part.format = self
 	_light_part.format = self
 	_card_poses.format = self
 	_shuffles.format = self
-	_tw.format = self
 
 
 ## The things on the table are a part of their own ([TableThings]): where each stands, and what stands where - the
@@ -419,11 +425,21 @@ var _light_part := TableLight.new()
 var _box_part := TableBox.new()
 
 
-## The work at the table is a part of its own ([TableWork], next/table_work.md): what the set dresser's working parts do
-## by themselves - a clock's hands, steam off a brew - and the puppeteer's acts, run when the reading cues them.
-var _work := Work.new()
-## ...and its table part, which holds what the table built and works by ([TableWork]).
-var _tw := TableWork.new(_work)
+## The work at the table is the definition's `work` part's, its acts the episode's written ones (next/table_work.md): what the
+## set dresser's working parts do by themselves - a clock's hands, steam off a brew - and the puppeteer's acts, run when the
+## reading cues them. The table builds it, has it placed and ticks it in its frame through that part.
+var _work: Work:
+	get:
+		return _tw.work
+## ...and its table part, which holds what the table built and works by ([TableWork]): the work's first member, made as the
+## work is first asked for.
+var _tw: TableWork:
+	get:
+		if _tw_held == null:
+			_tw_held = TableWork.new(format.part_by("work").work)
+			_tw_held.format = self
+		return _tw_held
+var _tw_held: TableWork = null
 var _sounds: WorkSounds = null        # the work heard ([method advance])
 # the table as it was last built from ([method _build_table]), to tell a change of its air alone
 var _built_spec := {}
@@ -444,6 +460,8 @@ func mount(_st: SubViewport) -> void:
 	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH, true)
 	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	_noise.frequency = 1.0
+	# (the work and the table's member of it made here, on the app's thread, before any build asks for them)
+	_tw.format = self
 	_build_world()
 	# the intro's blur over the table, under the name
 
@@ -495,7 +513,7 @@ func _build_world() -> void:
 
 	_props = Node3D.new()
 	_root3.add_child(_props)
-	_make_probe()
+	_builder._make_probe()
 
 	_card_mesh = _make_card_mesh(CARD, CARD_T, CARD_R)
 	_edge_mat = StandardMaterial3D.new()
@@ -665,10 +683,11 @@ func _follow_from(spoken: PackedStringArray, from: int) -> void:
 	_sched = []
 
 
-## Where the acts fell, from the placing part, handed to the work ([method Work.schedule]): asked by the spine each time it plans.
+## Where the acts fell, from the placing part, handed to the work ([method BeatsPart.place]): asked by the spine each time it
+## plans.
 func planned_first() -> void:
 	_sched = format.part_by("gaps").schedule()
-	_work.schedule(_sched, _plan.parse, _follow.said0, _follow.said1, _est, _now)
+	format.part_by("work").place_written(_sched, _plan.parse, _follow.said0, _follow.said1, _est, _now)
 
 
 func advance(_features, delta: float, _bookend: float) -> void:
@@ -698,7 +717,7 @@ func advance(_features, delta: float, _bookend: float) -> void:
 					and (away_in_tests or not ShowFeed.render_waits()):
 				_build_away(_subs.document, _plan.pay, _source, feed.intro_hold)
 				return
-			_build_table()
+			_builder._build_table()
 			_plan_moves()
 	if not _plan.parse.is_empty() and _subs != null and is_instance_valid(_subs):
 		# the words heard handed to the spine, which has its placing part place the acts where more came ([method planned_first])
@@ -708,7 +727,8 @@ func advance(_features, delta: float, _bookend: float) -> void:
 	_pose(_now)
 	_tick_camera(_now)
 	_tick_ride(_now)
-	_work.tick(_now)
+	# the work played here in the frame, after the cards, the eye and the ride, before what follows it
+	format.part_by("work").tick(_now)
 	# A live show waits for what is in things ([method TablePhysics.behind]): drawn behind its bake, it would show a
 	# thing an act moves where its act sends it, through whatever was there
 	# ...and for the bricks' record ([method TableAssembly.behind]), which asking begins
@@ -779,7 +799,7 @@ func _make_episode(d: Dictionary, pay: Dictionary, src: String, hold: float) -> 
 	# file says now and the show's intro hold, and nothing of the last one's survives into it. The format builds from it
 	# and decides nothing of its own.
 	_source = src
-	_plan = TablePlan.make(d, _table_json(pay), hold)
+	_plan = TablePlan.make(d, _builder._table_json(pay), hold)
 	var spoken: PackedStringArray = _plan.parse.get("spoken", PackedStringArray()) if not _plan.parse.is_empty() \
 		else PackedStringArray()
 	_est = _word_times(spoken)
@@ -804,7 +824,7 @@ func _build_away(d: Dictionary, pay: Dictionary, src: String, hold: float) -> vo
 		_sounds.stop()
 	if _work != null and _tw.physics != null:
 		_tw.physics.clear()
-	_drop_probe()
+	_builder._drop_probe()
 	var away := _away_node()
 	_away_from = away.get_parent()
 	_away_at = away.get_index()
@@ -837,7 +857,7 @@ func _settle_away() -> void:
 		_away_from.add_child(away)
 		_away_from.move_child(away, mini(_away_at, _away_from.get_child_count() - 1))
 	if _probe == null:
-		_make_probe()
+		_builder._make_probe()
 	_away = false
 	_away_from = null
 	if _resized_away:
@@ -880,13 +900,13 @@ func _seek_to(d: Dictionary) -> void:
 			at = _est[si]
 	_follow.seek(si, at, _est)
 	spine().built_n = -1
-	_work._last_now = -INF
+	_work.last_now = -INF
 	# ...and what lies ahead of it has not begun, in this reading: each is placed again by its words as they come - the same
 	# place, where the voice says them as it did; and a stretch only guessed at before, now heard, moves them where it should
-	# ([method Work.schedule])
-	for nm in _work._begun.keys():
-		if float((_work._begun[nm] as Array)[0]) >= at:
-			_work._begun.erase(nm)
+	# ([method BeatsPart.place])
+	for nm in _work.begun.keys():
+		if float((_work.begun[nm] as Array)[0]) >= at:
+			_work.begun.erase(nm)
 	_work._full = true
 	print("ghost: card table - the same episode again from word %d, at %.1f s of it: the table and its bake stand (baked to %.1f s)" % [
 		si, at, _tw.physics.baked_to() if _tw.physics != null else 0.0])
@@ -914,8 +934,8 @@ func _restart() -> void:
 	_plan.hold = feed.intro_hold
 	_est = _word_times(spoken)
 	_follow_from(spoken, -1)
-	_work._last_now = -INF
-	_work._begun = {}
+	_work.last_now = -INF
+	_work.begun = {}
 	_work._full = true
 	print("ghost: card table - the same episode again from the top, its intro %.1f s: the table and its bake stand (baked to %.1f s)" % [
 		_plan.hold, _tw.physics.baked_to() if _tw.physics != null else 0.0])
@@ -1009,7 +1029,7 @@ func _build_episode() -> void:
 	_page_canvas.look = _plan.look
 	_page_canvas.seed = _plan.seed_value
 	_page_for = -1
-	_build_table(_plan.table)
+	_builder._build_table(_plan.table)
 	_plan_moves()
 	_place_backdrop()
 	_poll_pictures()
@@ -1342,7 +1362,7 @@ func _poll_pictures(force := false) -> void:
 	# be playing) lights the table again
 	if _painting_tex != _light_part._lit_cloth:
 		_light_part.light_the_table()
-		_reflect()
+		_builder._reflect()
 	# The table, set while a reading can already be playing (live, the set dresser works beside the painter): built again when it
 	# lands, and the shuffle's chain with it - a wash goes round whatever stands A change of its air alone (the Environment card:
 	# what drifts and what is heard) is drawn at once, the things left standing; the reading hears its sound again itself
@@ -1369,7 +1389,7 @@ func _poll_pictures(force := false) -> void:
 			_backdrop_mat.set_shader_parameter("has_picture", 1.0)
 			# a picture landing live may be one asked for level: placed again for its view
 			_place_backdrop()
-			_reflect()
+			_builder._reflect()
 	elif _backdrop_mat.get_shader_parameter("picture") == null:
 		var pal2: Array = _plan.look.get("palette", CardTable.FALLBACK_PALETTE)
 		_backdrop_mat.set_shader_parameter("tint", Colors.color(String(pal2[0])).darkened(0.25))
@@ -1690,104 +1710,12 @@ static func _face_up() -> Basis:
 func table_changed() -> void:
 	if _plan == null or _build_task >= 0 or String(_plan.pay.get("dir", "")).is_empty():
 		return
-	var now_spec := _table_spec()
-	if not _built_spec.is_empty() and _bare(now_spec) == _bare(_built_spec):
+	var now_spec := _builder._table_spec()
+	if not _built_spec.is_empty() and TableBuild._bare(now_spec) == TableBuild._bare(_built_spec):
 		_build_air(now_spec)
 		_built_spec = now_spec
 	else:
 		_rebuild_wanted = true
-
-
-## Table [param spec] without its air and what is heard (`effects`, `sound`, what of the environment is set aside), as text: two
-## tables the same but for those are one table to build ([method _poll_pictures]).
-static func _bare(spec: Dictionary) -> String:
-	var t := spec.duplicate(true)
-	for k in ["effects", "sound", TableSurroundings.ASIDE]:
-		t.erase(k)
-	return JSON.stringify(t, "", true)
-
-
-func _build_table(spec: Dictionary = {}) -> void:
-	for c in _props.get_children():
-		c.queue_free()
-	if spec.is_empty():
-		spec = _table_spec()
-	_built_spec = spec
-	if not _furniture.is_empty():
-		(_furniture["node"] as Node).queue_free()
-	_furniture = Tables.build({"top": spec["top"], "layers": spec["layers"]}, _plan.seed_value)
-	_furniture["spec"] = {"top": spec["top"], "layers": spec["layers"]}
-	_top = spec["top"]
-	_top_o = Tables.top_outline(_top)
-	_root3.add_child(_furniture["node"])
-	_apply_painting()
-	# its lightness before anything stands on it: a candle looks for dark cloth
-	_lum = _surface_lum()
-	_lights = []
-	_light_part._flame_n = 0
-	_things_part.clear(spec["layers"])
-	_work.clear()
-	_tw.materials = spec["materials"]
-	_tw.assembly_spec = spec.get("assembly", {}) if spec.get("assembly") is Dictionary else {}
-	# A game played here ([TableGame]): what its session came to, and where what it had painted is
-	_tw.game_spec = _plan.pay.get("game", {}) if _plan.pay.get("game") is Dictionary else {}
-	_tw.game_dir = String(_plan.pay.get("dir", ""))
-	_tw.game_seed = _plan.seed_value
-	_light_part._heat_cells = {}
-	# What the table is aboard, planned before anything stands on it: each thing's moving parts are made ready to
-	# answer it as they are put ([method TableThings.put])
-	_ride = Rides.plan(spec.get("ride", {}) if spec.get("ride") is Dictionary else {}, hash([_plan.seed_value, "ride"]))
-	_movers = []
-	# the name over this table is printed in the color the set dresser chose to stand out from it
-	var name_card: TitleCard = format.asked("opening_title")
-	name_card.ink = CardTable.title_ink(spec)
-	name_card.queue_redraw()
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([_plan.seed_value, "tarot-things"])
-	var things: Array = (spec["things"] as Array).duplicate()
-	var built: Array = []
-	for i in things.size():
-		if Props.draped(things[i]):
-			# Laid across the table itself: built in its space, over the edge of this top
-			things[i] = _things_part.grounded(things[i])
-			built.append(Props.build(things[i], spec["materials"], hash([_plan.seed_value, i, "thing"]), true, true))
-		else:
-			built.append(Props.build(things[i], spec["materials"], hash([_plan.seed_value, i, "thing"]), false, true))
-	# The box the cards are kept in stands first, where the deck would be: the rest go round it
-	_box_part.build(things, built)
-	_things_part.place(things, built, rng)
-	_light_part.build(spec)
-	_light_part.light_the_table()
-	_reflect()
-	_build_air(spec)
-	_build_work(spec)
-
-
-## The work, built over the things as they stand ([TableWork]): the episode's `acts.json` (read from the file, as the table is, so
-## a render stands what the live table stood) - and planned again on the schedule.
-func _build_work(spec: Dictionary) -> void:
-	var path := String(_plan.pay.get("dir", "")).path_join("acts.json")
-	_acts_mt = FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else -1
-	var raw: Variant = null
-	if _acts_mt >= 0:
-		var j := JSON.new()
-		if j.parse(FileAccess.get_file_as_string(path)) == OK:
-			raw = j.data
-	# a beat a card's, or one of a show's that draws none (CardTable.beats)
-	var beats := maxi(CardTable.beats(_plan.pay.get("plan", {}) if _plan.pay.get("plan") is Dictionary else {}),
-		(_plan.pay.get("cards", []) as Array).size())
-	_work.since = _plan.since
-	_tw.skin_doc = _skin_json()
-	_ink_json()
-	_tw.tune = TableTune.sanitize(_plan.pay.get("tune", {}))["values"]
-	_skin_picture()
-	_work.build(raw, beats, spec.get("sound", {}) if spec.get("sound") is Dictionary else {})
-	for n in _work.notes:
-		print("ghost: card table - work: %s" % n)
-	if not _sched.is_empty():
-		_work.schedule(_sched, _plan.parse, _follow.said0, _follow.said1, _est, _now)
-	_acts_raw = raw
-	hide_idle(spec)
 
 
 ## What stands out of the shot for nobody hidden ([ShotReach]): a thing wholly out of the frame that no act names, with no flame
@@ -1846,107 +1774,15 @@ func rework(raw: Variant) -> void:
 	_acts_mt = FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else -1
 	var beats := maxi(CardTable.beats(_plan.pay.get("plan", {}) if _plan.pay.get("plan") is Dictionary else {}),
 		(_plan.pay.get("cards", []) as Array).size())
-	_tw.skin_doc = _skin_json()
-	_ink_json()
+	_tw.skin_doc = _builder._skin_json()
+	_builder._ink_json()
 	_tw.tune = TableTune.sanitize(_plan.pay.get("tune", {}))["values"]
-	_skin_picture()
-	_work.rebind(raw, beats)
+	_builder._skin_picture()
+	format.part_by("work").rebind_written(raw, beats)
 	if not _sched.is_empty():
-		_work.schedule(_sched, _plan.parse, _follow.said0, _follow.said1, _est, _now)
+		format.part_by("work").place_written(_sched, _plan.parse, _follow.said0, _follow.said1, _est, _now)
 	_acts_raw = raw
 	hide_idle(_idle_spec)
-
-
-## The designs painted on this table ([TablePaint]): the episode's `skin.json` as parsed, read from the file as the acts
-## are - and its time noted, so a design that lands live is painted.
-## What TeX laid out of what the work writes ([TableInk]): the episode's `ink.json`, handed to the work with the seed
-## its hand is drawn from - `{}` before the ink step, and the writes it lays out are left blank until it lands.
-func _ink_json() -> void:
-	var path := String(_plan.pay.get("dir", "")).path_join(TableInk.FILE)
-	_ink_mt = FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else -1
-	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
-	_tw.ink_doc = got if got is Dictionary else {}
-	_tw.ink_seed = _plan.seed_value
-
-
-func _skin_json() -> Dictionary:
-	var dir := String(_plan.pay.get("dir", ""))
-	var path := dir.path_join("skin.json")
-	_skin_mt = FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else -1
-	if _skin_mt >= 0:
-		var j := JSON.new()
-		if j.parse(FileAccess.get_file_as_string(path)) == OK and j.data is Dictionary:
-			# (never the face painted first that it was copied from: the paint is the tools', the painting only the decorator's
-			# guide, skin_paint.gdshader)
-			return j.data
-	return {}
-
-
-## The picture the designs were made from ([member TableWork.skin_ref]): the episode's `face_ref.png` and the surface `face.json`
-## says it is of, read from the files as the design is. It says where each operation's paint is still wanted; every mark is still
-## a tool's.
-func _skin_picture() -> void:
-	var dir := String(_plan.pay.get("dir", ""))
-	var path := dir.path_join("face_ref.png")
-	_tw.skin_dir = dir
-	_tw.skin_ref = Image.load_from_file(path) if FileAccess.file_exists(path) else null
-	_tw.skin_ref_on = ""
-	var fj := dir.path_join("face.json")
-	if _tw.skin_ref != null and FileAccess.file_exists(fj):
-		var j := JSON.new()
-		if j.parse(FileAccess.get_file_as_string(fj)) == OK and j.data is Dictionary:
-			_tw.skin_ref_on = String((j.data as Dictionary).get("on", ""))
-
-
-## What the things reflect: the table and the room, caught once when the table is set (see [method _reflect]). Metal
-## with nothing to reflect reads as flat paint. The things alone take it: the cards and the cloth keep the light they
-## were tuned under.
-func _make_probe() -> void:
-	_probe = ReflectionProbe.new()
-	_probe.update_mode = ReflectionProbe.UPDATE_ONCE
-	_probe.size = Vector3(1.9, 1.0, 1.4)
-	_probe.position = Vector3(0.0, 0.2, -0.05)
-	_probe.box_projection = true
-	_probe.max_distance = 5.0
-	_probe.enable_shadows = true
-	_probe.reflection_mask = THING_LAYER | (CANDLE_LAYER * 0xF)
-	_root3.add_child(_probe)
-
-
-## The reflection probe freed, before the table leaves the world to be built ([method _build_away]) - made again by
-## [method _make_probe] as it comes back. ([TablePreview] binds acts with it out of the world too, and keeps it: a table
-## it stood has long caught its faces by then.)
-func _drop_probe() -> void:
-	if _probe != null:
-		_probe.free()
-		_probe = null
-
-
-## Catch the table again for the things to reflect: a probe that updates once does so again when
-## it moves, so it is moved by a hair.
-func _reflect() -> void:
-	if _probe == null:
-		return
-	_probe_nudge = -_probe_nudge
-	_probe.position = Vector3(0.0, 0.2 + 0.0001 * _probe_nudge, -0.05)
-
-
-## The set dresser's table, made safe - or, before there is one, the look's candles. Read from the
-## file, as the pictures are, so a render (a second process) stands what the live table stood.
-func _table_spec() -> Dictionary:
-	return TablePlan.table_of(_table_json(_plan.pay), _plan.look, _plan.seed_value)
-
-
-## The set dresser's `table.json` in episode [param pay]'s folder, as parsed - null when there is none
-## (or it does not parse) - and its time noted, so a table that lands live is built again.
-func _table_json(pay: Dictionary) -> Variant:
-	var path := String(pay.get("dir", "")).path_join("table.json")
-	_table_mt = FileAccess.get_modified_time(path) if FileAccess.file_exists(path) else -1
-	if _table_mt >= 0:
-		var j := JSON.new()
-		if j.parse(FileAccess.get_file_as_string(path)) == OK and j.data is Dictionary:
-			return j.data
-	return null
 
 
 ## A breath for the app, in a table built [member aside]: a worker in a long loop of GDScript holds the engine's object
@@ -2144,21 +1980,28 @@ func _tick_ride(t: float) -> void:
 
 # --- the air ---------------------------------------------------------------------------------------------
 
-## The air: the set dresser's effects (its table's `effects`, [Effects]) - fog, motes and bursts - built for this camera, with the
-## stage's volumetric fog on only while there is fog to draw.
+## The air: the set dresser's staging in it (its table's `effects`, [Effects]: bursts and what the wind carries) built for this
+## camera, its fog and motes handed to the Environment ([method environment_inputs]), with the stage's volumetric fog on only
+## while there is fog to draw.
 func _build_air(spec: Dictionary) -> void:
 	if _air != null:
 		_air.release()
 		_air = null
-	var fx: Array = spec.get("effects", []) if spec.get("effects") is Array else []
+	var all_fx: Array = spec.get("effects", []) if spec.get("effects") is Array else []
+	# (its fog and motes are the Environment's, dressed by the format's environment part from the table's own elements,
+	# [method environment_inputs]; what stays the table's is the set dresser's staging: bursts and what the wind carries)
+	var fx := all_fx.filter(func(e: Variant) -> bool:
+		return e is Dictionary and String((e as Dictionary).get("kind", "")) in ["burst", "drift"])
 	_spin_wanted = fx.any(func(e: Variant) -> bool:
 		return e is Dictionary and String((e as Dictionary).get("kind", "")) == "burst" \
 			and String((e as Dictionary).get("on", "")) == "pirouette")
 	_spin_key = ""
+	_stage = _air_stage()
 	if not fx.is_empty():
-		_air = Effects.build(fx, _air_stage(), hash([_plan.seed_value, "air"]))
+		_air = Effects.build(fx, _stage, hash([_plan.seed_value, "air"]))
 		_root3.add_child(_air.root)
-	var foggy: bool = _air != null and _air.has_fog()
+	var foggy: bool = all_fx.any(func(e: Variant) -> bool:
+		return e is Dictionary and String((e as Dictionary).get("kind", "")) == "fog")
 	Effects.fog_environment(_env, foggy)
 	# In fog, a light is seen: the lamp's beam and every candle's glow scatter in it, shafts and halos
 	_lamp.light_volumetric_fog_energy = 1.6 if foggy else 1.0
@@ -2167,6 +2010,23 @@ func _build_air(spec: Dictionary) -> void:
 	if _light_part._rig != null:
 		_light_part._rig.set_fog(foggy)
 	_air_key = ""
+	_elements = TableSurroundings.elements_of(spec, _plan.seed_value,
+		_plan.look.get("palette", []) if _plan.look.get("palette") is Array else [])
+	format.asked("redress")
+
+
+## What the table's look hands what is round its world ([EnvironmentPart]): its own air and sound as elements of the Environment
+## ([TableSurroundings]), laid out in its own places for the air ([constant CardTable.AIR], the Environment's `far`, `near` and
+## `room` among them) through its camera and its stage ([method _air_stage]: what stands in the air, the wind, the lens), varied
+## by its number. Not ready before the table is built.
+func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
+	if _stage.is_empty() or _plan == null:
+		return {"ready": false}
+	var regions := CardTable.AIR.duplicate()
+	for k in TableSurroundings.PLACES:
+		regions[k] = CardTable.AIR[TableSurroundings.PLACES[k]]
+	return {"elements": _elements, "regions": regions, "stage": _stage, "camera": _plan.cam_base, "fov": _cam.fov,
+		"air_seed": hash([_plan.seed_value, "air"])}
 
 
 ## Where the air may be, the camera it is seen through, and what stands in it - the table and the things on it (the
@@ -2808,10 +2668,18 @@ func _pose_page(k: int, amount: float, t: float) -> void:
 	_page.transform = Transform3D(b, _plan.cam_base * off)
 
 
-# --- the shuffle ------------------------------------------------------------------------------------------
-
-
 # --- the title -------------------------------------------------------------------------------------------
+
+## Whether a hand has thing [param key] now - an act running that moves it ([member Work.runs]): what the show audit never faults
+## a thing for ([method SetPart.audit_things]).
+func holds(key: String) -> bool:
+	for r in _work.runs:
+		if float(r["t0"]) <= _now and _now < float(r["t1"]):
+			for tr in (_work.acts[int(r["i"])] as Dictionary).get("tracks", []):
+				if String((tr as Dictionary).get("thing", "")) == key:
+					return true
+	return false
+
 
 ## Where the opening's settle begins, the table's own ([OpeningPart] asks it: the name over the table out of focus, the focus
 ## pulled as the reading opens).
@@ -2824,7 +2692,5 @@ func opening_held_at() -> float:
 func _intro_end() -> float:
 	var o := float(_times()["opening"])
 	return o - Openings.settle(o) if o < INF else INF
-
-
 
 

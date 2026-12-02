@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## studio_script_check - a note read at the studio ([ActMarks]) and its acts made into motion and sound lanes
-## ([HandActs]). It holds:
+## ([HandsWork.made], [VerbLaws]). It holds:
 ##
 ## - an act mark's words read in any order: its verb, thing, side, hand, seconds, paces, pressure, pattern, tool and `alone`; a
 ##   word it does not know named, never guessed (control: a mark of known words names nothing);
@@ -93,26 +93,26 @@ func _init() -> void:
 
 	# the acts made
 	var geo := _geo()
-	var left := HandActs.make(a0, geo)
-	var right := HandActs.make(acts[1], geo)
+	var left := HandsWork.made(a0, geo)
+	var right := HandsWork.made(acts[1], geo)
 	var lx: PackedFloat32Array = left["sound"]["contacts"][0]["lanes"]["x"]
 	var rx: PackedFloat32Array = right["sound"]["contacts"][0]["lanes"]["x"]
 	_ok(_max(lx) < 0.0, "a rub on the left of the windscreen is heard left")
 	_ok(_min(rx) > 0.0, "control: one on the right is heard right")
 	_ok(lx.size() >= int(10.0 * Gesture.RATE), "its lanes run the act's length (%d samples)" % lx.size())
-	var around := HandActs.make(ActMarks.new(HandsPart.of("studio")).act_of("rub", "fur, around, 12", []), geo)
+	var around := HandsWork.made(ActMarks.new(HandsPart.of("studio")).act_of("rub", "fur, around, 12", []), geo)
 	var ax: PackedFloat32Array = around["sound"]["contacts"][0]["lanes"]["x"]
 	_ok(_min(ax) < -0.05 and _max(ax) > 0.05, "a rub around crosses from ear to ear")
 	var sp: PackedFloat32Array = left["sound"]["contacts"][0]["lanes"]["speed"]
 	_ok(_cv(sp, int(1.0 * Gesture.RATE), sp.size() - int(1.0 * Gesture.RATE)) > 0.3, "its contact never slides at one speed")
 	_ok(_off_line(left["sound"]["contacts"][0]["lanes"]) > 0.002, "...nor along a line")
-	var fast := HandActs.make(ActMarks.new(HandsPart.of("studio")).act_of("rub", "fur, back, 12, faster", []), geo)
+	var fast := HandsWork.made(ActMarks.new(HandsPart.of("studio")).act_of("rub", "fur, back, 12, faster", []), geo)
 	var fsp: PackedFloat32Array = fast["sound"]["contacts"][0]["lanes"]["speed"]
 	var q := fsp.size() / 4
 	_ok(_mean(fsp, fsp.size() - q - 150, fsp.size() - 150) > _mean(fsp, 150, 150 + q) * 1.5, "faster ends quicker than it began")
 	_ok((left["touches"] as Array).size() == 1, "a rub on the windscreen presses it")
 
-	var tap := HandActs.make(acts[2], geo)
+	var tap := HandsWork.made(acts[2], geo)
 	var hits: Array = tap["sound"]["hits"]
 	var hits_ok := hits.size() > 4
 	for h in hits:
@@ -123,7 +123,7 @@ func _init() -> void:
 	_ok((tap["shake"] as Dictionary).has("camera") and (tap["touches"] as Array).is_empty(),
 		"a tap on the camera sways it and presses no fur")
 
-	var scrape := HandActs.make(acts[3], geo)
+	var scrape := HandsWork.made(acts[3], geo)
 	var tracks: Dictionary = scrape["tracks"]
 	var rests: Dictionary = geo["rests"]
 	var a_track: Dictionary = tracks.get("block_a", {})
@@ -137,14 +137,14 @@ func _init() -> void:
 	var c: Dictionary = scrape["sound"]["contacts"][0]
 	_ok(String(c["kind"]) == "scrape" and String(c["on"]) == "wood" and String(c["by"]) == "wood" and c.has("body"),
 		"its contact is wood scraped on wood")
-	var brush := HandActs.make(acts[4], geo)
+	var brush := HandsWork.made(acts[4], geo)
 	_ok((brush["tracks"] as Dictionary).has("brush") and (brush["touches"] as Array).is_empty()
 		and String(brush["sound"]["contacts"][0]["on"]) == "glass",
 			"the brush is brought to the lens, brushes glass and presses no fur")
 	var bt: Dictionary = brush["tracks"]["brush"]
 	_ok(Work.track_at(bt, 0.0).origin.distance_to((rests["brush"] as Transform3D).origin) < 0.01
 		and Work.track_at(bt, 999.0).origin.distance_to((rests["brush"] as Transform3D).origin) < 0.01, "...and taken back")
-	var on_fur := HandActs.make(ActMarks.new(HandsPart.of("studio")).act_of("brush", "fur, left, 10", []), geo)
+	var on_fur := HandsWork.made(ActMarks.new(HandsPart.of("studio")).act_of("brush", "fur, left, 10", []), geo)
 	_ok((on_fur["tracks"] as Dictionary).has("brush") and (on_fur["touches"] as Array).size() == 1
 		and String(on_fur["sound"]["contacts"][0]["by"]) == "bristle",
 			"the brush on the windscreen is the brush brought to it, pressing the fur")
@@ -166,9 +166,9 @@ func _init() -> void:
 		"control: a format with no marks of its own keeps none")
 	var told := String(Format.answer("studio", "reader_rules", []))
 	var tells_all := not told.is_empty()
-	for v in HandActs.VERBS:
+	for v in VerbLaws.VERBS:
 		tells_all = tells_all and told.contains("- %s (" % v)
-	for k in HandActs.SIDES:
+	for k in VerbLaws.SIDES:
 		tells_all = tells_all and told.contains("- %s:" % k)
 	_ok(tells_all and not told.contains("{{"), "the reader is told every verb and side the studio reads, filled in")
 	_check_roles()
@@ -197,10 +197,10 @@ func _init() -> void:
 	var known := true
 	var whys: Array = []
 	for a in acts:
-		var m := HandActs.make(a, geo)
+		var m := HandsWork.made(a, geo)
 		for one in (m["sound"]["contacts"] as Array) + (m["sound"]["hits"] as Array):
 			for side in ["on", "by"]:
-				if not HandActs.SOUND_MATERIALS.has(String((one as Dictionary).get(side, ""))):
+				if not VerbLaws.SOUND_MATERIALS.has(String((one as Dictionary).get(side, ""))):
 					known = false
 					whys.append("%s %s: %s '%s'"
 						% [String(a["verb"]), String(a["thing"]), side, String((one as Dictionary).get(side, ""))])
@@ -296,7 +296,7 @@ func _check_hands() -> void:
 		"an act's words as a Refine changed them make it, its own number kept (control: the others as written)")
 	Rules.missing.clear()
 	var sys := Rules.say("agents/refine.system", {"what": "the sound of act 1 (rub)", "title": "", "act": true, "verb": "rub",
-		"vocabulary": HandActs.vocabulary(HandsPart.of("studio")), "parts": [], "marks": [], "has_parts": false,
+		"vocabulary": VerbLaws.vocabulary(HandsPart.of("studio")), "parts": [], "marks": [], "has_parts": false,
 			"has_marks": false, "tools": true})
 	_ok(Rules.missing.is_empty() and sys.contains("Its verb (rub) stays") and sys.contains("both hands"),
 		"its writer is told every word an act may use")
@@ -311,8 +311,8 @@ func _check_open(geo: Dictionary) -> void:
 	var act := ActMarks.new(HandsPart.of("studio")).act_of("rub", "fur, left hand, around", [])
 	act["seed"] = 77
 	act["timed"] = false
-	var short := HandActs.make(act, geo, 30.0)
-	var long := HandActs.make(act, geo, 70.0)
+	var short := HandsWork.made(act, geo, 30.0)
+	var long := HandsWork.made(act, geo, 70.0)
 	var sx: PackedFloat32Array = short["sound"]["contacts"][0]["lanes"]["x"]
 	var lx: PackedFloat32Array = long["sound"]["contacts"][0]["lanes"]["x"]
 	var same := sx.size() >= int(29.0 * Gesture.RATE)
@@ -322,7 +322,7 @@ func _check_open(geo: Dictionary) -> void:
 		"an act that goes on is made as long as asked, the same where two lengths overlap, circling on its own clock")
 	var brushing := ActMarks.new(HandsPart.of("studio")).act_of("brush", "fur, right hand", [])
 	brushing["timed"] = false
-	var bt: Dictionary = HandActs.make(brushing, geo, 30.0)["tracks"]["brush"]
+	var bt: Dictionary = HandsWork.made(brushing, geo, 30.0)["tracks"]["brush"]
 	_ok(Work.track_at(bt, 999.0).origin.distance_to(((geo["rests"] as Dictionary)["brush"] as Transform3D).origin) > 0.05,
 		"what an act that goes on brings is not carried back by it (whatever ends it does that)")
 	var a := ContactSounds.make_all([act.merged({"i": 0})], geo, {0: 30.0})
@@ -346,9 +346,9 @@ func _check_open(geo: Dictionary) -> void:
 	_ok((timed["keys"][0] as PackedStringArray).size() == 1, "a short act with its seconds is one sound")
 	var taps := ActMarks.new(HandsPart.of("studio")).act_of("tap", "camera", [])
 	taps.merge({"i": 0, "seed": 9, "timed": false}, true)
-	var tw := ContactSounds.windows_of(HandActs.make(taps, geo, 40.0)["sound"], true)
+	var tw := ContactSounds.windows_of(HandsWork.made(taps, geo, 40.0)["sound"], true)
 	var every := true
-	for h in HandActs.make(taps, geo, 40.0)["sound"]["hits"]:
+	for h in HandsWork.made(taps, geo, 40.0)["sound"]["hits"]:
 		var t := float((h as Dictionary)["t"])
 		if t > float(tw.size()) * ContactSounds.WINDOW:
 			continue

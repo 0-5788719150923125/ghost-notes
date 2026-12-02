@@ -10,9 +10,9 @@ class_name EpisodePace
 var ep: EpisodeDeskPart
 
 
-func _init(d: DeskPart) -> void:
-	super(d)
-	ep = d.format.part_by("episode_desk") as EpisodeDeskPart
+func _init(p: PenPart) -> void:
+	super(p)
+	ep = p.format.part_by("episode_desk") as EpisodeDeskPart
 
 
 ## A write is done when its way is ([method _pen_way]), its words all heard; until they are, as the desk guesses - and never
@@ -25,25 +25,25 @@ func paced_end(i: int, start: float, end: float) -> float:
 ## A write may begin as early as [constant PenPace.AHEAD_MOST] words before its own, the pen free: its way ([method
 ## _pen_way]) says when its ink does.
 func early(i: int) -> float:
-	var a: Dictionary = desk._actions[i]
+	var a: Dictionary = pen._actions[i]
 	var after := int(a.get("after", 0))
-	var first = desk._word_t0(after)
-	var soonest = desk._word_t0(maxi(after - int(PenPace.AHEAD_MOST), 0))
+	var first = pen._word_t0(after)
+	var soonest = pen._word_t0(maxi(after - int(PenPace.AHEAD_MOST), 0))
 	if first == INF or soonest == INF:
 		return 0.0
-	return maxf(desk._due(i, first) - desk._lead_of(i) - soonest, 0.0)
+	return maxf(pen._due(i, first) - pen._lead_of(i) - soonest, 0.0)
 
 
 ## ...and again once a page turned for it has moved its start.
 func replanned_end(i: int, start: float, end: float) -> float:
-	return desk._paced_end(i, start, end)
+	return pen._paced_end(i, start, end)
 
 
 ## How far through write [param i] its pen is at [param t]: on its way ([method _pen_way]).
 func share(i: int, t: float) -> float:
-	if not (desk._actions[i] as Dictionary).has("map"):
+	if not (pen._actions[i] as Dictionary).has("map"):
 		return super(i, t)
-	return PenPace.at(ep._pen_way(i, float(desk._plan[i]["start"])), t)
+	return PenPace.at(ep._pen_way(i, float(pen._plan[i]["start"])), t)
 
 
 ## The plan guesses a line done [constant LetterScript.AHEAD_WORDS] words before its last is said, as a letter's; where its
@@ -55,14 +55,14 @@ func ahead() -> int:
 ## How much of write [param i] is drawn now: its way's ([method _share]) - all of it once the plan has it done and the way
 ## has too, so no ink is put down at once.
 func written(i: int) -> float:
-	if not (desk._actions[i] as Dictionary).has("map"):
+	if not (pen._actions[i] as Dictionary).has("map"):
 		return super(i)
-	return clampf(desk._share(i, desk._now), 0.0, 1.0)
+	return clampf(pen._share(i, pen._now), 0.0, 1.0)
 
 
 ## How far through write [param i]'s ink its pen is now: on its way, which a plan made again starts where the pen was
 ## ([method _pen_way]) - nothing to catch up.
 func ink_time_now(i: int) -> float:
-	if not (desk._actions[i] as Dictionary).has("map"):
+	if not (pen._actions[i] as Dictionary).has("map"):
 		return super(i)
-	return desk._length(i) * desk._share(i, desk._now)
+	return pen._length(i) * pen._share(i, pen._now)

@@ -21,7 +21,7 @@
 #
 # The code gives: {{what}} (the text's name), {{title}} (the note's, maybe empty), the flags `direction`, `brief`, `script`,
 # `tools`, `has_parts`, `has_marks`, and the lists `parts` ({label, blurb}) and `marks` ({label, example, blurb}); for an act,
-# `act` with {{verb}} and {{vocabulary}} (every word its mark may use, HandActs.vocabulary).
+# `act` with {{verb}} and {{vocabulary}} (every word its mark may use, VerbLaws.vocabulary).
 system:
   - >-
       You work with an author in Ghost Notes, an app that makes a video from a note. You and the author are working on

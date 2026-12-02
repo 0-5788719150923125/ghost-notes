@@ -5,10 +5,10 @@ class_name ScreenPart
 ## among its things names: what the thing of role `role` sees from the point `point` of its make (a [FlipScreen]: mirrored, REC,
 ## the take's running timecode, the two audio meters), shown on its make's face `face` - built with each set and wherever a stop
 ## let it go, held until drawn ([ViewReady]: a render never records it blank), placed where the thing's sway has taken the point
-## each frame (so it goes after the parts that sway it). Its meters show what the microphone receives at the recorder's input
-## gain: the voice as the take measured it at the capsule (the document's `mic_voice`, [member VoiceFX.meter]: its direct voice
-## alone) and the hands' sounds ([method HandsPart.peak_at]) - two peaks added as they could meet at worst, so a peak is never
-## missed.
+## each frame as the parts are posed ([method pose]: so it goes after the parts that sway it, the work's layers among them). Its
+## meters show what the microphone receives at the recorder's input gain: the voice as the take measured it at the capsule (the
+## document's `mic_voice`, [member VoiceFX.meter]: its direct voice alone) and the hands' sounds ([method HandsPart.peak_at]) -
+## two peaks added as they could meet at worst, so a peak is never missed.
 ##
 ## Test: tests/studio/studio_screen_check.gd (its pixels), studio_live_check (bound to the stage's world, drawing every frame).
 
@@ -42,12 +42,17 @@ func advance(_features, delta: float, _bookend: float) -> void:
 		_mount()
 	if _screen == null:
 		return
-	_screen.place(_lens())
 	var t := float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") \
 		else maxf(format.feed.show_time(), 0.0)
 	_screen.set_time(t)
 	var lv := _levels(t)
 	_screen.set_levels(lv.x, lv.y, delta)
+
+
+## Placed each frame as the parts are posed, where its thing's sway has taken the lens (after the parts that sway it).
+func pose(_t: float) -> void:
+	if _screen != null and not _stood.is_empty():
+		_screen.place(_lens())
 
 
 ## Its pictures let go at a session's end; built again with the set still standing when the show comes back.
