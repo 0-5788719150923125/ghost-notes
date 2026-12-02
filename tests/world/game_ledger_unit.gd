@@ -5,7 +5,7 @@ extends "res://tests/unit_case.gd"
 ## whoever asked. Controls: a move off the map, a change to what is not there and a need that cannot be read are refused in words
 ## and leave nothing behind; a verdict comes out both ways.
 ##
-##     a unit of tests/table/table_units_check.gd (`-- --only=game_ledger_unit`)
+##     a unit of tests/world/world_units_check.gd (`-- --only=game_ledger_unit`)
 
 var fails := 0
 

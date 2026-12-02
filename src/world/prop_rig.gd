@@ -249,7 +249,7 @@ func value(name: String, ch: String) -> float:
 
 
 ## Point [param name] of any working part (its `points`), where it is now in the thing's node (meters); null where there is none.
-## Read in its part's node's frame, as the table's work reads it ([TableWork]) and the shipped makes are written (a part standing
+## Read in its part's node's frame, as the table's work reads it ([CardsWork]) and the shipped makes are written (a part standing
 ## off the origin carries its points with it); a make written in the thing's own space is read by [method point_in_thing].
 func point(name: String) -> Variant:
 	for wk in _works:

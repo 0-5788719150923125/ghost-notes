@@ -6,7 +6,8 @@ class_name BrowsingPart
 ## pages its definition's grammar reads ([WebScript], the part `web`) browsed by the browsing engine ([ScreenBrowsing]: its pages,
 ## the hand's taps, typing, loads, tabs and keyboard, drawn under the browser's furniture), and the desk round it dressed from the
 ## note's desk rows ([DeskDress], the definition's `desk_look`, `set` and `environment`). What is its own is how a reading drives
-## the screen: the acts read from the gaps, each page's scroll kept on the reading, the turn to landscape and the camera.
+## the screen: the acts read from the gaps, each page's scroll kept on the reading, the turn to landscape, and what its page
+## camera frames ([PageCameraPart], answering `page_shot`).
 ##
 ## The voice reads what is on the page; the hand acts in the rests the voice leaves for it (`<!-- action-hold -->`, sized by the
 ## same [method WebScript.phases] this part schedules from). Everything on the screen is a function of show time: actions are
@@ -15,9 +16,10 @@ class_name BrowsingPart
 ## replayed from them every frame ([method _state_at]), scroll included ([method _build_flings]), so an export draws what the live
 ## reading drew and a reading that restarts lands on the right page.
 ##
-## The device never moves; the camera does. Turning to landscape swings the camera a quarter turn round it, and the screen's
-## content counter-rotates against the same curve so it stays upright while the device turns beneath it, re-laid out for the new
-## shape at the half-way point. The camera's distances are for a screen [constant SCREEN] tall, scaled to the face it reads.
+## The device never moves; the camera does. Turning to landscape swings the camera a quarter turn round it (a heading the shot
+## hands the camera, no spring's), and the screen's content counter-rotates against the same curve so it stays upright while the
+## device turns beneath it, re-laid out for the new shape at the half-way point. The camera's distances are for a screen
+## [constant SCREEN] tall, scaled to the face it reads.
 ##
 ## Test: tests/format/tablet_camera_check.gd, tests/format/tablet_unit.gd (the grammar and the page).
 
@@ -73,10 +75,6 @@ var feed: ShowFeed:
 		format.feed = x
 
 
-func camera_follow() -> Dictionary:
-	return format.camera_follow()
-
-
 func where(role: String) -> Vector3:
 	return format.where(role)
 
@@ -95,11 +93,10 @@ const PITCH_WIDE := 66.0
 const PITCH_NEAR := 74.0
 ## Where the wide view looks, toward the camera from the screen's middle (a share of the screen's height).
 const WIDE_AIM := 0.02
-## The springs ([CameraFollow], the definition's `follow` row): the angles several times slower than the framing; a context
-## switch quickens them to QUICK_PACE of their time for about QUICK_TIME seconds.
+## A context switch (a new page, a new tab, the app opening, a turn) quickens the camera's springs to QUICK_PACE of their time
+## for about QUICK_TIME seconds; the band it looks at is followed over LINE_TAU seconds.
 const QUICK_PACE := 0.43
 const QUICK_TIME := 3.0
-const ANGLE_SLOW := 3.0
 const LINE_TAU := 3.0
 ## A page's arc: the shares of its words spent closing in and letting go, and how many words a
 ## page needs before it is worth settling into fully.
@@ -126,14 +123,8 @@ const MIN_SWIPE := 0.15
 const LINK_MARGIN := 0.06
 ## How far into its arc the camera comes for a real page, which is looked at, not read.
 const REAL_LOOK := 0.5
-## Each page's set-up, degrees: an offset per page plus a slow wander. Small, since a device turned much
-## off square reads as wrong.
-const YAW_SPREAD := 2.2
-const YAW_WANDER := 0.9
-const ROLL_SPREAD := 0.8
-const ROLL_WANDER := 0.4
-const TILT_SPREAD := 3.0
-const TILT_WANDER := 1.4
+## The row of [Cameras] its camera moves by: how close it comes at its closest ([method near_of]).
+const CAMERA_ROW := "tablet"
 ## The screen lights the desk a little, as a lit tablet in a dark room does: its light's reach and height over the glass, for a
 ## screen [constant SCREEN] tall, and how bright, lit.
 const GLOW_RANGE := 0.32
@@ -177,14 +168,9 @@ var _seed := 0
 var _st: Dictionary = {}         # this frame's screen state
 var _now := 0.0
 
-# the camera: where each channel is, as its follow has it ([CameraFollow]: aim, distance, pitch; the angles slower)
-var _follow := CameraFollow.new([1.0, 1.0, 1.0, ANGLE_SLOW, ANGLE_SLOW, ANGLE_SLOW])
-var _c_aim := Vector3.ZERO
-var _c_dist := WIDE.x
-var _c_pitch := PITCH_WIDE
-var _c_wan := 0.0
-var _c_roll := 0.0
-var _c_tilt := 0.0
+## What its page camera frames ([method page_shot]), framed each frame ([method _frame_camera]).
+var _shot := PageShot.new()
+var _framed := false
 var _line_y := 0.0
 var _ctx := ""
 var _quick := 0.0
@@ -392,7 +378,7 @@ func advance(_features, delta: float, bookend: float) -> void:
 		# (a desk of its own until a document says otherwise)
 		_dress_desk({}, Surroundings.sanitize({}), "")
 	_desk.light.tick(t)
-	_tick_camera(delta)
+	_frame_camera(delta)
 	_show()
 
 
@@ -897,27 +883,14 @@ func glass_plane() -> Plane:
 
 # --- the camera ----------------------------------------------------------------------------
 
-func _sev() -> float:
-	return clampf(feed.camera, ShowFeed.CAMERA_MIN, ShowFeed.CAMERA_MAX)
-
-
-## The journal's camera. Each page has an arc: it opens wide on the whole slab, closes in on the reading
-## as the reading gets under way, and lets go (back to wide) over the last of the page's words
-## ([method _arc]); a page with little to read barely closes in. Every channel is a slow critically
-## damped spring, so a change of target is a pressure that builds and eases, never a move.
-##
-## The slab is never square to the frame: each page sets its own small twist (yaw and roll) and tilt,
-## through springs several times slower, with a wander of minutes on top - far smaller than the book's.
-## Tilt is paid for in distance: the slab foreshortens by the sine of the pitch, so the camera stands
-## closer by the same factor and the slab keeps its size in the frame.
-##
-## Fast only on a context switch (a new page, a new tab, the app opening, a turn), where the springs
-## quicken for a few seconds and relax again ([member _quick]).
-##
-## The quarter turn itself is the schedule's eased curve, unsprung: a move the hand makes.
-func _tick_camera(delta: float) -> void:
+## What the camera frames. Each page has an arc: it opens wide on the whole slab, closes in on the reading as the reading gets
+## under way, and lets go (back to wide) over the last of the page's words ([method _arc]); a page with little to read barely
+## closes in. The camera ([PageCameraPart]) sets each page at its own small twist and tilt and follows it all on slow springs:
+## fast only on a context switch (a new page, a new tab, the app opening, a turn), where this framing quickens them for a few
+## seconds ([member _quick]). The quarter turn itself is the schedule's eased curve, a heading no spring follows: a move the hand
+## makes.
+func _frame_camera(delta: float) -> void:
 	var t := _now
-	var sev := _sev()
 	var turn := float(_st.get("turn", 0.0))
 	var o := int(_st.get("orient", 0))
 	var page := _current_page()
@@ -945,51 +918,40 @@ func _tick_camera(delta: float) -> void:
 		line = ScreenBrowsing.TOP + ScreenBrowsing.view(o) * 0.35
 	if _snap or _quick > 0.98:
 		_line_y = line
-	_line_y = lerpf(_line_y, line, 1.0 - exp(-maxf(delta, 0.0) / LINE_TAU))
-	var wide_aim := _glass_xf * Vector3(0.0, -WIDE_AIM * _glass.y, 0.0)
-	var aim := wide_aim.lerp(_world_of(Vector2(L.x * 0.5, _line_y)), k)
-	var dist := lerpf(wide_of(turn), near_of(turn, sev), k) * _sized() * (1.0 + 0.012 * sin(t * 0.033 + 2.1) * sev)
-	var pitch := lerpf(PITCH_WIDE, PITCH_NEAR, k)
-	# this page's own small set-up, and a wander of minutes on top
-	var pk := page + 7
-	var yaw := (_hash01(["yaw", pk]) - 0.5) * 2.0 * YAW_SPREAD + sin(t * 0.019 + float(_seed % 97)) * YAW_WANDER * sev
-	var roll := (_hash01(["roll", pk]) - 0.5) * 2.0 * ROLL_SPREAD + sin(t * 0.043 + 0.7) * ROLL_WANDER * sev
-	var tilt := (_hash01(["tilt", pk]) - 0.5) * 2.0 * TILT_SPREAD + sin(t * 0.031 + 2.4) * TILT_WANDER * sev
-	_follow.configure(camera_follow())
-	var to := [aim, dist, pitch, yaw, roll, tilt]
-	if _snap:
 		_snap = false
-		_follow.snap(to)
-	# a context switch quickens its springs; the Camera dial makes a severe camera's quicker, a gentle one's slower
-	var pace := lerpf(1.0, QUICK_PACE, _quick) / lerpf(0.75, 1.25, clampf(sev * 0.5, 0.0, 1.0))
-	var c := _follow.step(to, delta, _cam.position, pace)
-	_c_aim = c[0]
-	_c_dist = c[1]
-	_c_pitch = c[2]
-	_c_wan = c[3]
-	_c_roll = c[4]
-	_c_tilt = c[5]
-	var p := deg_to_rad(_c_pitch + _c_tilt)
-	# tilt is paid for in distance: closer as the slab foreshortens, so it keeps its size
-	var d := _c_dist * sin(p) / sin(deg_to_rad(_c_pitch))
+	_line_y = lerpf(_line_y, line, 1.0 - exp(-maxf(delta, 0.0) / LINE_TAU))
+	var sized := _sized()
 	# (from the screen's foot, whichever way the device lies: its top's way along the desk)
 	var foot := -_glass_xf.basis.y
-	var y := deg_to_rad(turn * 90.0 + _c_wan) + atan2(foot.x, foot.z)
-	var dir := Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p))
-	_cam.position = _c_aim + dir * d
-	_cam.look_at(_c_aim, Vector3.UP)
-	_cam.rotate_object_local(Vector3.FORWARD, deg_to_rad(_c_roll))
-	if not _cam.current:
-		_cam.make_current()
+	_shot.eye = _cam
+	_shot.k = k
+	_shot.wide_aim = _glass_xf * Vector3(0.0, -WIDE_AIM * _glass.y, 0.0)
+	_shot.close_aim = _world_of(Vector2(L.x * 0.5, _line_y))
+	_shot.wide_dist = wide_of(turn) * sized
+	_shot.close_dist = lerpf(NEAR.x, NEAR.y, turn) * sized
+	_shot.wide_pitch = PITCH_WIDE
+	_shot.close_pitch = PITCH_NEAR
+	_shot.page = page
+	_shot.heading = turn * 90.0 + rad_to_deg(atan2(foot.x, foot.z))
+	_shot.now = t
+	_shot.wander_at = t
+	_shot.pace = lerpf(1.0, QUICK_PACE, _quick)
+	_framed = true
+
+
+## What its page camera frames now: null before the first frame.
+func page_shot() -> PageShot:
+	return _shot if _framed else null
 
 
 static func wide_of(turn: float) -> float:
 	return lerpf(WIDE.x, WIDE.y, turn)
 
 
-## How far the camera stands at its closest, for a turn and a Camera setting [param sev].
+## How far the camera stands at its closest, for a turn and a Camera setting [param sev] (its row's own closeness,
+## [constant CAMERA_ROW]).
 static func near_of(turn: float, sev: float) -> float:
-	return lerpf(wide_of(turn), lerpf(NEAR.x, NEAR.y, turn), clampf(0.55 + 0.3 * sev, 0.0, 1.0))
+	return lerpf(wide_of(turn), lerpf(NEAR.x, NEAR.y, turn), PageShot.close_share(CAMERA_ROW, sev))
 
 
 ## What the camera sees of the screen at its closest through a lens [param fov] degrees (the frame's short side), in logical
@@ -1073,8 +1035,8 @@ func _lit(page: int) -> Dictionary:
 
 ## Debug line for probes.
 func debug_line() -> String:
-	return "cam d %.3f p %.2f yaw %.2f roll %.2f tilt %.2f aim %.3f,%.3f | " % [_c_dist, _c_pitch,
-		_c_wan, _c_roll, _c_tilt, _c_aim.x, _c_aim.z] \
+	var cam := format.part_by("page_camera")
+	return (String(cam.debug_line()) + " | " if cam != null else "") \
 			+ "app %s tab %s page %d orient %d turn %.2f scroll %.0f kb %.2f typed '%s' reading %s" % [
 		_st.get("app", "?"), str(_st.get("tabs", [])), _current_page(), int(_st.get("orient", 0)),
 		float(_st.get("turn", 0.0)), float(_st.get("scroll", 0.0)), float(_st.get("kb", 0.0)),

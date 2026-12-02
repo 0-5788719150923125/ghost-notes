@@ -137,6 +137,7 @@ func _build_own(ctx: Dictionary) -> void:
 			_parts_of = fmt
 			_parts.noted.connect(func(msg: String) -> void: noted.emit(msg))
 			add_child(_parts)
+		_hand_props(ctx.merged({"format": fmt, "parts_rows": _parts}))
 	var path := _card_of(fmt)
 	if path.is_empty() or not _keys.has(fmt):
 		return
@@ -153,6 +154,23 @@ func _build_own(ctx: Dictionary) -> void:
 	add_child(line)
 	_own.set_meta("line", line)
 	add_child(_own)
+
+
+## What the format's parts set down on the note's Props card: each part whose row names a `props` section ([constant
+## FormatPart.PARTS], by path) handed [param ctx] and given to the reading's panel (its `prop_sections`), where it has one.
+func _hand_props(ctx: Dictionary) -> void:
+	var panel: Object = ctx.get("workspace")
+	var sections: Variant = panel.get("prop_sections") if panel != null else null
+	if not (sections is Array):
+		return
+	for p in (Format.REGISTRY.get(String(ctx["format"]), {}) as Dictionary).get("parts", []):
+		var row: Dictionary = FormatPart.PARTS.get(String((p as Dictionary).get("part", "")), {}) if p is Dictionary else {}
+		if not row.has("props"):
+			continue
+		var script: GDScript = load(String(row["props"])) as GDScript
+		var sec: Variant = script.call("for_note", ctx) if script != null else null
+		if sec is PropSection:
+			(sections as Array).append(sec)
 
 
 ## What the note may set of its format's parts ([PartRows]), null where they mark nothing, and the format it was built for.

@@ -456,13 +456,21 @@ static func _rounded(rect: Rect2, radius: float) -> PackedVector2Array:
 	return out
 
 
-## The frame being read, for the book's camera: `{page, rect, shot, contain}` - its page, its rect (page px), which shot this is
-## (one a cut) and whether it must be seen whole (footage has edges a scene has not); {} before the book opens.
-func book_reading_at() -> Dictionary:
+## The frame being read, for the book's camera ([BookKit.FrameRead]): its page, its rect (page px), which shot this is (one a
+## cut) and whether it must be seen whole (footage has edges a scene has not); null before the book opens. The one made last
+## where it says the same.
+func book_reading_at() -> BookKit.FrameRead:
 	if _lay == null or _lay.spread_i < 0 or _lay.read >= _lay.frames.size():
-		return {}
-	return {"page": _lay.page_of(_lay.read), "rect": _lay.frames[_lay.read]["rect"], "shot": _shot,
-		"contain": _lay.read == _lay.film_at}
+		return null
+	var page := _lay.page_of(_lay.read)
+	var rect: Rect2 = _lay.frames[_lay.read]["rect"]
+	var whole := _lay.read == _lay.film_at
+	if _reading_at == null or not _reading_at.says(page, rect, _shot, whole):
+		_reading_at = BookKit.FrameRead.new(page, rect, _shot, whole)
+	return _reading_at
+
+
+var _reading_at: BookKit.FrameRead = null
 
 
 ## A probe's line: the frames running and those cast.

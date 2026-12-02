@@ -47,7 +47,7 @@ static func look(doc: Dictionary, scene: int, views: Array) -> Array:
 	if lay != null:
 		var s := lay.scene_of.find(scene)
 		med.bound._spread = maxi(s, 0)
-		(fmt.part(BookCameraPart) as BookCameraPart)._snap = true
+		(fmt.part(PageCameraPart) as PageCameraPart).snap()
 		for i in 4:
 			fmt.advance(null, 0.1, 1.0)
 		for v in views:

@@ -271,32 +271,10 @@ func _sketch_texture_for(key: String) -> Texture2D:
 	return _sketches[ck]
 
 
-## [param img] as ink of color [param ink] on transparency: white (>= 235) is paper, black
-## (<= 60) is full ink, between is a lighter stroke. Static, so a test can hold it to that.
+## [param img] as ink of color [param ink] on transparency, cropped to the ink ([method BookKit.ink_image]). Static, so a test can
+## hold it to that.
 static func ink_texture(img: Image, ink: Color) -> ImageTexture:
-	img = img.duplicate()
-	var s := minf(1.0, 900.0 / float(maxi(img.get_width(), img.get_height())))
-	if s < 1.0:
-		img.resize(int(img.get_width() * s), int(img.get_height() * s), Image.INTERPOLATE_LANCZOS)
-	img.convert(Image.FORMAT_L8)
-	var lum := img.get_data()
-	var out := PackedByteArray()
-	out.resize(lum.size() * 4)
-	var r := ink.r8
-	var g := ink.g8
-	var b := ink.b8
-	for i in lum.size():
-		out[i * 4] = r
-		out[i * 4 + 1] = g
-		out[i * 4 + 2] = b
-		out[i * 4 + 3] = clampi((235 - int(lum[i])) * 255 / 175, 0, 255)
-	var ink_img := Image.create_from_data(img.get_width(), img.get_height(), false,
-		Image.FORMAT_RGBA8, out)
-	# Cropped to the ink, with a hair of margin: the white border the model draws would otherwise make
-	# every sketch look small in its space.
-	var used := ink_img.get_used_rect()
-	if used.size.x > 8 and used.size.y > 8:
-		ink_img = ink_img.get_region(used.grow(6).intersection(Rect2i(Vector2i.ZERO, ink_img.get_size())))
+	var ink_img := BookKit.ink_image(img, ink)
 	ink_img.generate_mipmaps()
 	return ImageTexture.create_from_image(ink_img)
 

@@ -138,7 +138,7 @@ func _d20() -> void:
 		ids[int((e as Dictionary)["id"])] = String((e as Dictionary)["kind"])
 	for a2 in parsed["actions"]:
 		var ad: Dictionary = a2
-		if TableActions.names_event(String(ad["kind"])):
+		if CardActions.names_event(String(ad["kind"])):
 			_check(String(ids.get(int(ad["card"]), "")) == String(ad["kind"]), "mark %s %d names what happened"
 				% [ad["kind"], ad["card"]])
 	# What was heard: rolls and lines, for the next scene and the players

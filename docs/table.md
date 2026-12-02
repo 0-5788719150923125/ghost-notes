@@ -7,11 +7,11 @@ What a person may set of a table show's data, as rows (next/editing.md step 5): 
 
 The bounds are what the table itself takes: an act's length as `Motions.sanitize_acts` keeps it, a thing's place in centimeters from the middle of the reading (`LayoutPlacer.stand_at`).
 
-Source: [src/table/table_rows.gd](../src/table/table_rows.gd)
+Source: [src/world/cards_rows.gd](../src/world/cards_rows.gd)
 
 ## An act
 
-`TableRows.ACT` in [src/table/table_rows.gd](../src/table/table_rows.gd), 6 rows.
+`CardsRows.ACT` in [src/world/cards_rows.gd](../src/world/cards_rows.gd), 6 rows.
 
 | Key | In the inspector | Type | Options | What it is |
 | --- | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Source: [src/table/table_rows.gd](../src/table/table_rows.gd)
 
 ## A thing on the table
 
-`TableRows.THING` in [src/table/table_rows.gd](../src/table/table_rows.gd), 7 rows.
+`CardsRows.THING` in [src/world/cards_rows.gd](../src/world/cards_rows.gd), 7 rows.
 
 | Key | In the inspector | Type | Options | What it is |
 | --- | --- | --- | --- | --- |
@@ -38,7 +38,7 @@ Source: [src/table/table_rows.gd](../src/table/table_rows.gd)
 
 ## A part of a thing
 
-`TableRows.PART` in [src/table/table_rows.gd](../src/table/table_rows.gd), 6 rows.
+`CardsRows.PART` in [src/world/cards_rows.gd](../src/world/cards_rows.gd), 6 rows.
 
 | Key | In the inspector | Type | Options | What it is |
 | --- | --- | --- | --- | --- |
@@ -53,7 +53,7 @@ Source: [src/table/table_rows.gd](../src/table/table_rows.gd)
 
 Work at the table as data (next/table_work.md): what a thing's parts can do, the laws that move them, and the acts an episode's puppeteer writes out of them. Nothing here knows a clock, a pestle or a cauldron: a part can be jointed (a hinge, a slide, or free to be picked up), can carry named points, and can change (how full it is, how big, its color, its glow, whether it is there); a law says how one of those goes over time; an act is a few laws on a few parts, cued by the reading.
 
-Three layers, all written by agents, all read here (`sanitize_work`, `sanitize_acts`): - the set dresser's: on a part, `name`, `joint`, `points`, `start` (a state it begins in), `runs` (a law it follows all the time, from the opening: a clock's hands, a pendulum, a candle burning down) and `emits` (smoke or steam rising from one of its points); - the laws (`LAWS`): each a row, its words what an agent reads (`describe_laws`); - the puppeteer's acts (`acts.json` in the episode): each a beat's work - its tracks (a law on a thing's part), its cues (a burst at a moment of it), how long it takes - played by `TableWork`.
+Three layers, all written by agents, all read here (`sanitize_work`, `sanitize_acts`): - the set dresser's: on a part, `name`, `joint`, `points`, `start` (a state it begins in), `runs` (a law it follows all the time, from the opening: a clock's hands, a pendulum, a candle burning down) and `emits` (smoke or steam rising from one of its points); - the laws (`LAWS`): each a row, its words what an agent reads (`describe_laws`); - the puppeteer's acts (`acts.json` in the episode): each a beat's work - its tracks (a law on a thing's part), its cues (a burst at a moment of it), how long it takes - played by `CardsWork`.
 
 Every law is a closed form of time: the same moment gives the same pose, so a render, a scrub and a tool's picture agree. Any number a law takes may be a formula instead (`Formula`): arithmetic of `t` (seconds into the act, or the show for a law that runs), `u` (how far through the act, 0 to 1), `d` (the act's length), `T` (show time) and `n` (whole periods done) - never code, which nothing here runs.
 

@@ -99,7 +99,7 @@ A role's own make is a prop shipped with the app (`own`, a `.prop.json` in data/
 
 Source: [src/world/prop_makes.gd](../src/world/prop_makes.gd)
 
-`PropMakes.ROLES` in [src/world/prop_makes.gd](../src/world/prop_makes.gd), 42 rows.
+`PropMakes.ROLES` in [src/world/prop_makes.gd](../src/world/prop_makes.gd), 44 rows.
 
 | Role | What it does | Its own | Faces | Feeds | Height (cm) |
 | --- | --- | --- | --- | --- | --- |
@@ -108,6 +108,8 @@ Source: [src/world/prop_makes.gd](../src/world/prop_makes.gd)
 | `pencil` The pencil | A hexagonal pencil lying down, sharpened, an eraser in a metal band at its end. | data/props/pencil.prop.json |  |  | 0.5 - 2.5 |
 | `legal_pad` The legal pad | The pad a table's pen writes on: loose sheets, each written in turn and drawn off it. | data/props/legal_pad.prop.json |  |  | 0.2 - 3 |
 | `pen` The pen | The pen a table writes and points with, held by its grip, its nib on the page. | data/props/pen.prop.json |  |  | 0.5 - 3 |
+| `bound_book` The bound book | A clothbound book lying open, its leaves turned as it is read: the cover's cloth one color a session, its title in gilt. | data/props/bound_book.prop.json | `title`, `author` |  | 0.5 - 8 |
+| `composition_book` The composition book | A composition book lying open, written in as it is read: marbled boards, its spine taped, its name on a paper label. | data/props/composition_book.prop.json | `title`, `author` |  | 0.5 - 8 |
 | `eraser` The eraser | A block eraser, its edges worn round. | data/props/eraser.prop.json |  |  | 0.6 - 4 |
 | `books` The books | One to three hardbacks lying in a stack, each a little askew. | data/props/books.prop.json |  |  | 2 - 20 |
 | `clips` The paper clips | A few bent-wire clips lying loose. | data/props/clips.prop.json |  |  | 0.1 - 2 |

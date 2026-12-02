@@ -1,6 +1,6 @@
 {
 	"label": "Notebook",
-	"blurb": "The chapter handwritten into a ruled research notebook - margin times, underlined emphasis, photos paper-clipped over the writing at an angle, and sketches (`<!-- sketch: ... -->`) drawn onto the page in the same ink. For a chapter drafted as a journal or a lab report.",
+	"blurb": "The chapter written into a ruled research notebook by a pen as it is read - margin times, underlined emphasis, photos paper-clipped over the writing at an angle and lifted as the pen writes under them, and sketches (`<!-- sketch: ... -->`) swept onto the page by the pen. For a chapter drafted as a journal or a lab report.",
 	"order": 5,
 	"uses": [
 		"camera",
@@ -61,7 +61,8 @@
 		{
 			"part": "bound_book",
 			"settings": {
-				"binding": "marbled"
+				"role": "composition_book",
+				"opens": false
 			}
 		},
 		{
@@ -75,9 +76,35 @@
 			"part": "clipped_photos"
 		},
 		{
-			"part": "book_camera",
+			"part": "spine",
+			"settings": {
+				"captions": false,
+				"plan_ahead": 1000000000.0
+			}
+		},
+		{
+			"part": "pen",
+			"settings": {
+				"pace": "read"
+			}
+		},
+		{
+			"part": "page",
+			"settings": {
+				"role": "",
+				"surface": "book"
+			}
+		},
+		{
+			"part": "book_framing",
 			"settings": {
 				"local_dist": 2.7
+			}
+		},
+		{
+			"part": "page_camera",
+			"settings": {
+				"camera": "notebook"
 			}
 		}
 	]

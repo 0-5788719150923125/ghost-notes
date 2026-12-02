@@ -129,11 +129,10 @@
 			"part": "popup"
 		},
 		{
-			"part": "book_camera",
+			"part": "book_framing",
 			"settings": {
 				"local_dist": 4.3,
 				"local_pitch": 50.0,
-				"tilt": 0.45,
 				"arc_in": 0.24,
 				"arc_out": 0.14,
 				"cover_view": {
@@ -172,6 +171,13 @@
 					"scale": 0.15,
 					"add": 0.12
 				}
+			}
+		},
+		{
+			"part": "page_camera",
+			"settings": {
+				"camera": "popup",
+				"lead": 5.0
 			}
 		}
 	]

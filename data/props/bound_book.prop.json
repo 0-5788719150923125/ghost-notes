@@ -1,0 +1,133 @@
+{
+	"line": "A clothbound book lying open: its case in two boards meeting at the spine, a block of pages on each, each board's block growing or shrinking as the leaves are turned; its title and author on the outside of its front board.",
+	"materials": {
+		"book cloth": {
+			"bumps": 0.2,
+			"color": "#56120f",
+			"color2": "#3a0c0a",
+			"kind": "fabric",
+			"mottle": 0.35,
+			"polish": 0.15,
+			"texture": "grit",
+			"texture_size": 0.05
+		},
+		"page edges": {
+			"bumps": 0.15,
+			"color": "#dbd4c2",
+			"color2": "#c4bba4",
+			"kind": "paper",
+			"mottle": 0.2,
+			"texture": "grit",
+			"texture_size": 0.03,
+			"wear": 0.0
+		}
+	},
+	"name": "a clothbound book",
+	"thing": {
+		"name": "a clothbound book",
+		"parts": [
+			{
+				"at": [
+					-10.07,
+					0.0,
+					0.0
+				],
+				"material": "book cloth",
+				"name": "front board",
+				"round": 0.08,
+				"shape": "box",
+				"size": [
+					20.14,
+					0.57,
+					30.4
+				]
+			},
+			{
+				"at": [
+					10.07,
+					0.0,
+					0.0
+				],
+				"material": "book cloth",
+				"name": "back board",
+				"round": 0.08,
+				"shape": "box",
+				"size": [
+					20.14,
+					0.57,
+					30.4
+				]
+			},
+			{
+				"at": [
+					-10.355,
+					0.57,
+					0.0
+				],
+				"material": "page edges",
+				"name": "block left",
+				"round": 0.05,
+				"shape": "box",
+				"size": [
+					17.005,
+					0.56,
+					28.31
+				]
+			},
+			{
+				"at": [
+					10.355,
+					0.57,
+					0.0
+				],
+				"material": "page edges",
+				"name": "block right",
+				"round": 0.05,
+				"shape": "box",
+				"size": [
+					17.005,
+					0.56,
+					28.31
+				]
+			},
+			{
+				"at": [
+					-10.07,
+					0.0,
+					-4.18
+				],
+				"material": "book cloth",
+				"name": "title",
+				"shape": "face",
+				"size": [
+					17.0,
+					6.0
+				],
+				"turn": [
+					90.0,
+					180.0,
+					0.0
+				]
+			},
+			{
+				"at": [
+					-10.07,
+					0.0,
+					10.64
+				],
+				"material": "book cloth",
+				"name": "author",
+				"shape": "face",
+				"size": [
+					17.0,
+					3.0
+				],
+				"turn": [
+					90.0,
+					180.0,
+					0.0
+				]
+			}
+		]
+	}
+}

@@ -23,7 +23,7 @@ class_name EnvironmentPart
 ## Applied as the reading's document changes ([LiveDocument], counted here, never compared), ticked each frame, let go as the
 ## format leaves (a session's end only forgets the document, so the next one dresses it again with its own seed).
 ##
-## Test: tests/table/environment_rig_check.gd (every format that dresses an environment, by script or by this part).
+## Test: tests/world/environment_rig_check.gd (every format that dresses an environment, by script or by this part).
 
 const FIELDS := {
 	"near": {"label": "Air near", "type": "box", "default": [-0.5, 0.85, -1.0, 1.0, 0.6, 0.75],

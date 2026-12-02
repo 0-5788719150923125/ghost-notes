@@ -18,14 +18,14 @@ class_name DeskPart
 ##
 ## The pad: a legal pad page (8.5 x 11 in), ruled, filled top to bottom ([method DeskScript.lay_out]) and turned only when
 ## the next item would run off the foot ([LegalPad]). Each episode's desk is its own ([DeskLook], from the seed), lit by the
-## room and candles ([DeskLight]), its look set from its number and what was chosen for it ([method set_look]). The camera is the
-## book's kind ([BookCameraPart]): a long lens from high and a little in front, wide over the intro and a page turn, closer while
-## the pen writes (its `wide` and `close` settings), slowly by the follow every flown camera has ([CameraFollow]), with a wander
-## over minutes. It answers how long its framing looks ahead (`camera_lead`), which the page picks the pen up after, and where it
-## aims (`camera_aim`).
+## room and candles ([DeskLight]), its look set from its number and what was chosen for it ([method set_look]). It frames the
+## page for its page camera ([PageCameraPart], answering `page_shot`): a long lens from high and a little in front, wide over the
+## intro and a page turn, closer while the pen writes (its `wide` and `close` settings) - the camera moves it, slowly, by the
+## format's row. It answers how long its framing looks ahead (`camera_lead`: as far as the camera looks), which the page picks
+## the pen up after.
 
 ## Its framings: how far the camera stands from the page and how high it looks down (meters away, degrees above the desk) - wide
-## over the intro, a turn and the close, close while the pen writes ([method _tick_camera]).
+## over the intro, a turn and the close, close while the pen writes ([method _frame_page]).
 const FIELDS := {
 	"wide": {"label": "Wide", "type": "map", "default": {"dist": 1.45, "pitch": 74.0},
 		"blurb": "The camera's wide framing, the whole pad with the desk round it: `{dist, pitch}` (meters from the page, degrees above the desk)."},
@@ -87,10 +87,6 @@ func part(script: Script) -> FormatPart:
 	return format.part(script)
 
 
-func camera_follow() -> Dictionary:
-	return format.camera_follow()
-
-
 func where(role: String) -> Vector3:
 	return format.where(role)
 
@@ -119,13 +115,6 @@ const WIDEST := {"dist": 1.45, "pitch": 74.0}
 ## The room's light where the desk's look writes none ([DeskLight]): a warm gray.
 const AMBIENT := Color(0.55, 0.5, 0.45)
 const AMBIENT_ENERGY := 0.35
-const YAW_SPREAD := 4.0
-const YAW_WANDER := 1.5
-const ROLL_SPREAD := 1.0
-const TILT_SPREAD := 1.5
-const ANGLE_SLOW := 3.0
-## How long the framing looks ahead of the pen, as the book's does (springs make every move late).
-const CAM_LEAD := 2.0
 ## A page turn is seen whole: the camera stands back this long before it (its springs are slow) and aims this far down the
 ## page, so the pad's head, where the page goes round, is in the shot.
 const TURN_BACK := 3.0
@@ -156,8 +145,6 @@ var look: Dictionary:
 var _now: float:
 	get:
 		return pg._now
-var _cam_last := -1.0               # the moment the camera last framed: a jump past a second snaps it
-var _snap := true
 
 var _root3: Node3D
 var _cam: Camera3D
@@ -184,13 +171,15 @@ var _fill: DirectionalLight3D
 var _dressed := -1                 # the seed the desk was last dressed for
 ## What was chosen for the desk as it was last dressed ([method set_look]).
 var picks := {}
-# the camera: where each channel is, as its follow has it ([CameraFollow]: aim, distance, pitch; yaw and roll slower)
-var _follow := CameraFollow.new([1.0, 1.0, 1.0, ANGLE_SLOW, ANGLE_SLOW])
-var _c_aim := Vector3.ZERO
-var _c_dist := 1.45
-var _c_pitch := 74.0
-var _c_yaw := 0.0
-var _c_roll := 0.0
+## What its page camera frames ([method page_shot]), framed each frame ([method _frame_page]).
+var _shot := PageShot.new()
+var _framed := false
+## Its framings as its settings say them ([method _take_frames]): far and pitch, wide and close.
+var _frames_taken := false
+var _wide_far := 1.45
+var _wide_pitch := 74.0
+var _close_far := 0.82
+var _close_pitch := 79.0
 
 
 # --- mount -------------------------------------------------------------------------------
@@ -332,9 +321,8 @@ func set_stood(stood: Dictionary) -> void:
 
 
 
-## A session begins: the camera snaps to its first framing (the page takes the session's seed).
-func begin_session() -> void:
-	_snap = true
+func settings_changed() -> void:
+	_frames_taken = false
 
 
 func release() -> void:
@@ -351,17 +339,10 @@ func bind_captions(subs) -> bool:
 	return false
 
 
-## Its frame before its parts' (the page's is before it: the document laid out, the moment taken): a jump of more than a second
-## snaps the camera.
-func before_advance(_features, _delta: float, _bookend: float) -> void:
-	if absf(_now - _cam_last) > 1.0:
-		_snap = true
-	_cam_last = _now
-
-
-## ...and after them (the page's before it: the words taken, the pages shown, the pen placed): the camera and the light.
-func after_advance(delta: float) -> void:
-	_tick_camera(delta)
+## After its parts (the page's before it: the words taken, the pages shown, the pen placed): the page framed for the camera,
+## and the light.
+func after_advance(_delta: float) -> void:
+	_frame_page()
 	_light.tick(_now)
 
 
@@ -440,14 +421,21 @@ func _opening_own() -> float:
 	return t - Openings.settle(t) if t < INF else INF
 
 
-## How long the framing looks ahead of what it frames ([constant CAM_LEAD]): the page's pen is picked up once it has had it.
+## How long the framing looks ahead of what it frames (as far as its page camera looks, [method PageCameraPart.lead]): the page's
+## pen is picked up once it has had it.
 func camera_lead() -> float:
-	return CAM_LEAD
+	var cam := _camera()
+	return float(cam.lead()) if cam != null else 0.0
 
 
-## Where the camera aims now, in the world: what its follow has it look at.
-func camera_aim() -> Vector3:
-	return _c_aim
+## Its page camera (the format's `page_camera`, reached by its key).
+func _camera() -> Object:
+	if (_cam_part == null or not is_instance_valid(_cam_part)) and format != null:
+		_cam_part = format.part_by("page_camera")
+	return _cam_part
+
+
+var _cam_part: Object = null
 
 
 # --- the document ------------------------------------------------------------------------------
@@ -515,7 +503,9 @@ func _begin(spoken: PackedStringArray, start: PackedStringArray, near: int, est_
 	spine().follow_words(spoken, PackedByteArray(), from, est_of.call() if from > 0 else PackedFloat32Array(), 0.0, false,
 		not start.is_empty())
 	pg.begin()
-	_snap = true
+	var cam := _camera()
+	if cam != null:
+		cam.snap()
 
 
 # --- the camera -------------------------------------------------------------------------------
@@ -528,17 +518,18 @@ func _framing() -> Dictionary:
 
 ## The framing's target at [member _now]: how close (0 wide, 1 local) and where on the page. Wide until
 ## the lesson opens, as a page turns and once the last word is said; local on the line being written -
-## looked for [constant CAM_LEAD] ahead, the springs being late.
+## looked for as far ahead as the camera looks ([method camera_lead]), the springs being late.
 func _framing_own() -> Dictionary:
 	var k := 0.0
 	var turn := false
 	var line := Vector2(PW * 0.5, PH * 0.5)
 	var opening := _opening()
+	var lead := camera_lead()
 	# close once the lesson has opened and the pen is picked up for its first stroke (the springs given their lead); wide
 	# through talk before it
-	if opening < INF and _now > opening - 1.0 and _now > pg._pick_up().x - CAM_LEAD:
+	if opening < INF and _now > opening - 1.0 and _now > pg._pick_up().x - lead:
 		k = 1.0
-	var ahead := _now + CAM_LEAD
+	var ahead := _now + lead
 	var page: int = pg._pages().x
 	# the page's actions and the next's - an earlier page's frame nothing and turned long ago
 	for i in pg._page_actions(page) + pg._page_actions(page + 1):
@@ -577,45 +568,44 @@ func _ended_own() -> bool:
 	return spine().spoken_n > 0 and known >= spine().spoken_n - 1 and _now > spine().follower.st1[known]
 
 
-func _tick_camera(delta: float) -> void:
+## The page framed for its camera: wide on the whole pad, its binding too, with the desk round it - and as a page turns, its
+## head, where the page goes over and round; close on the line being written, held a little below the frame's middle, never off
+## the pad (as high as the framing's `top` of it allows, 0.3 for none).
+func _frame_page() -> void:
+	if not _frames_taken:
+		_take_frames()
 	var f := _framing()
-	var k := float(f["k"])
 	var line: Vector2 = f["line"]
-	# the whole pad, its binding too, with the desk round it - and as a page turns, its head, where
-	# the page goes over and round
-	var wide_aim: Vector3 = pg._world(Vector2(PW * 0.5, PH * (TURN_AIM if bool(f["turn"]) else 0.45)), 0.0)
-	# local: the line being written, held a little below the frame's middle, never off the pad (as high as the framing's
-	# `top` of it allows, 0.3 for none)
-	var local_aim: Vector3 = pg._world(Vector2(clampf(line.x, PW * 0.35, PW * 0.65),
-		clampf(line.y + 60.0, PH * float(f.get("top", 0.3)),
-		PH * 0.72)), 0.0)
-	var aim := wide_aim.lerp(local_aim, k)
-	var page: int = pg._pages().x
-	var wide: Dictionary = _wide_frame()
-	var close: Dictionary = _local_frame()
-	var w := _wander_time()
-	var yaw := (_hash01(page, 41) - 0.5) * 2.0 * YAW_SPREAD + sin(w * 0.021 + float(_seed % 97)) * YAW_WANDER
-	var pitch := lerpf(float(wide["pitch"]), float(close["pitch"]), k) \
-		+ (_hash01(page, 67) - 0.5) * 2.0 * TILT_SPREAD + sin(w * 0.029 + 1.3) * 0.8
-	var dist := lerpf(float(wide["dist"]), float(close["dist"]), k) * (1.0 + 0.012 * sin(w * 0.033 + 2.1))
-	var roll := (_hash01(page, 53) - 0.5) * 2.0 * ROLL_SPREAD + sin(w * 0.047 + 0.7) * 0.5
-	_follow.configure(camera_follow())
-	var to := [aim, dist, pitch, yaw, roll]
-	if _snap:
-		_snap = false
-		_follow.snap(to)
-	var c := _follow.step(to, delta, _cam.position, _camera_pace())
-	_c_aim = c[0]
-	_c_dist = c[1]
-	_c_pitch = c[2]
-	_c_yaw = c[3]
-	_c_roll = c[4]
-	var p := deg_to_rad(_c_pitch)
-	var y := deg_to_rad(_c_yaw)
-	var dir := Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p))
-	_cam.position = _c_aim + dir * _c_dist
-	_cam.look_at(_c_aim, Vector3.UP)
-	_cam.rotate_object_local(Vector3.FORWARD, deg_to_rad(_c_roll))
+	_shot.eye = _cam
+	_shot.k = float(f["k"])
+	_shot.wide_aim = pg._world(Vector2(PW * 0.5, PH * (TURN_AIM if bool(f["turn"]) else 0.45)), 0.0)
+	_shot.close_aim = pg._world(Vector2(clampf(line.x, PW * 0.35, PW * 0.65),
+		clampf(line.y + 60.0, PH * float(f.get("top", 0.3)), PH * 0.72)), 0.0)
+	_shot.wide_dist = _wide_far
+	_shot.wide_pitch = _wide_pitch
+	_shot.close_dist = _close_far
+	_shot.close_pitch = _close_pitch
+	_shot.page = pg._pages().x
+	_shot.now = _now
+	_shot.wander_at = _wander_time()
+	_shot.pace = _camera_pace()
+	_framed = true
+
+
+## What its page camera frames now: null before the first frame.
+func page_shot() -> PageShot:
+	return _shot if _framed else null
+
+
+## Its framings read off its settings (`wide`, `close`).
+func _take_frames() -> void:
+	_frames_taken = true
+	var wide := _wide_frame()
+	var close := _local_frame()
+	_wide_far = float(wide["dist"])
+	_wide_pitch = float(wide["pitch"])
+	_close_far = float(close["dist"])
+	_close_pitch = float(close["pitch"])
 
 
 ## The camera's wide framing ([constant FIELDS] `wide`).
@@ -623,7 +613,7 @@ func _wide_frame() -> Dictionary:
 	return setting("wide")
 
 
-## Where the camera stands in its wide framing, unturned: over the whole pad, as [method _tick_camera] frames it.
+## Where the camera stands in its wide framing, unturned: over the whole pad, as [method _frame_page] frames it.
 func _wide_camera() -> Transform3D:
 	var aim: Vector3 = pg._world(Vector2(PW * 0.5, PH * 0.45), 0.0)
 	var wide := _wide_frame()
@@ -658,6 +648,3 @@ func _camera_pace() -> float:
 func _camera_pace_own() -> float:
 	return 1.0
 
-
-static func _hash01(page: int, salt: int) -> float:
-	return float(absi(hash(["desk-cam", page, salt])) % 10007) / 10006.0

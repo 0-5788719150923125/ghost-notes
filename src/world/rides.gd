@@ -124,6 +124,94 @@ const MEMORY_SMALL := 3.0
 const MAX_MOVERS := 64
 
 
+## A ride's plan ([method plan]) as a frame reads it: typed fields and packed arrays, made once from the plan's dictionary
+## ([method of]).
+class Plan:
+	var src: Dictionary = {}
+	var riding := false
+	var buzz := 0.0
+	var period := 0.0
+	var knock := 0.0
+	var salt := 0
+	var axles := PackedFloat32Array()
+	var patter := Vector2.ZERO
+	var starts := PackedFloat32Array()
+	var kicks := PackedVector3Array()
+	var sway_dir := PackedVector2Array()
+	var sway_a := PackedFloat64Array()
+	var sway_w := PackedFloat64Array()
+	var sway_ph := PackedFloat64Array()
+	var roll_dir := PackedVector2Array()
+	var roll_a := PackedFloat64Array()
+	var roll_w := PackedFloat64Array()
+	var roll_ph := PackedFloat64Array()
+	var turn_a := PackedFloat64Array()
+	var turn_w := PackedFloat64Array()
+	var turn_ph := PackedFloat64Array()
+
+	static func of(p: Dictionary) -> Plan:
+		var out := Plan.new()
+		out.src = p
+		if p.is_empty():
+			return out
+		out.riding = true
+		out.buzz = float(p["buzz"])
+		out.period = float(p["period"])
+		out.knock = float(p["knock"])
+		out.salt = int(p["salt"])
+		out.axles = p["axles"]
+		out.patter = p["patter"]
+		out.starts = p["starts"]
+		out.kicks = p["kicks"]
+		for s in p["sways"]:
+			out.sway_dir.append(s["dir"])
+			out.sway_a.append(float(s["a"]))
+			out.sway_w.append(float(s["w"]))
+			out.sway_ph.append(float(s["ph"]))
+		for s in p["rolls"]:
+			out.roll_dir.append(s["dir"])
+			out.roll_a.append(float(s["a"]))
+			out.roll_w.append(float(s["w"]))
+			out.roll_ph.append(float(s["ph"]))
+		for s in p["turns"]:
+			out.turn_a.append(float(s["a"]))
+			out.turn_w.append(float(s["w"]))
+			out.turn_ph.append(float(s["ph"]))
+		return out
+
+
+## A moving thing's oscillator ([method responder]) as a frame reads it, made once from its dictionary ([method of]).
+class Responder:
+	var kind := ""
+	var w := 0.0
+	var z := 0.0
+	var k := 0.0
+	var slow := 0.0
+	var drag := 0.0
+	var free := 1.0
+	var from := 0.0
+	var buzz := 0.0
+	var salt := 0
+	var up := Vector2.ZERO
+	var tones: Array = []
+
+	static func of(r: Dictionary) -> Responder:
+		var out := Responder.new()
+		out.kind = String(r["kind"])
+		out.w = float(r["w"])
+		out.z = float(r["z"])
+		out.k = float(r["k"])
+		out.slow = float(r["slow"])
+		out.drag = float(r["drag"])
+		out.free = float(r["free"])
+		out.from = float(r.get("from", 0.0))
+		out.buzz = float(r["buzz"])
+		out.salt = int(r["salt"])
+		out.up = r["up"]
+		out.tones = r["tones"]
+		return out
+
+
 ## The vocabulary, as an agent reads it ([TablePrompts.set_dresser], `insert: rides`).
 static func describe() -> String:
 	var lines := PackedStringArray()
@@ -289,11 +377,16 @@ static func jolts(p: Dictionary, t0: float, t1: float) -> Array:
 
 ## The knocks and the patter between [param t0] and [param t1], as [method jolts] gives them, unsorted.
 static func _small(p: Dictionary, t0: float, t1: float) -> Array:
+	return _small_of(Plan.of(p), t0, t1)
+
+
+## [method _small] of a typed plan.
+static func _small_of(p: Plan, t0: float, t1: float) -> Array:
 	var out: Array = []
-	var period := float(p["period"])
-	var salt := int(p["salt"])
-	if period > 0.0 and float(p["knock"]) > 0.0:
-		var axles: PackedFloat32Array = p["axles"]
+	var period := p.period
+	var salt := p.salt
+	if period > 0.0 and p.knock > 0.0:
+		var axles := p.axles
 		var span := axles[axles.size() - 1] if not axles.is_empty() else 0.0
 		for n in range(floori((t0 - span) / period), floori(t1 / period) + 1):
 			for k in axles.size():
@@ -302,9 +395,9 @@ static func _small(p: Dictionary, t0: float, t1: float) -> Array:
 					continue
 				# each knock its own, a little harder or softer, a hair to one side
 				var h := _hash01(salt, n * 8 + k)
-				var s := float(p["knock"]) * (0.7 + 0.6 * h)
+				var s := p.knock * (0.7 + 0.6 * h)
 				out.append([t, Vector3((_hash01(salt + 1, n * 8 + k) - 0.5) * 0.4, 1.0, 0.0) * s, 1])
-	var pat: Vector2 = p["patter"]
+	var pat := p.patter
 	if pat.x > 0.0 and pat.y > 0.0:
 		for n in range(floori(t0 * pat.x) - 1, floori(t1 * pat.x) + 1):
 			var t := (float(n) + _hash01(salt + 2, n)) / pat.x
@@ -466,14 +559,19 @@ static func _tone(w: float, z: float, k: float, a: float, wt: float, ph: float, 
 ## x (across), up and z, as `Vector3(across, up, along)` of the ring each would make - its jolt scaled by
 ## [param k] - and whether any was a bump. [param small] false leaves the knocks and the patter out.
 static func _rings(p: Dictionary, w: float, z: float, k: float, t: float, small := true) -> Vector3:
+	return _rings_of(Plan.of(p), w, z, k, t, small)
+
+
+## [method _rings] of a typed plan.
+static func _rings_of(p: Plan, w: float, z: float, k: float, t: float, small := true) -> Vector3:
 	var out := Vector3.ZERO
 	var mem := minf(5.0 / maxf(z * w, 1e-3), MEMORY)
-	var starts: PackedFloat32Array = p["starts"]
-	var kicks: PackedVector3Array = p["kicks"]
+	var starts := p.starts
+	var kicks := p.kicks
 	for i in range(starts.bsearch(t - mem), starts.bsearch(t)):
 		out += kicks[i] * _ring(w, z, k, 1.0, t - starts[i])
 	if small:
-		for j in _small(p, t - minf(mem, MEMORY_SMALL), t):
+		for j in _small_of(p, t - minf(mem, MEMORY_SMALL), t):
 			out += (j[1] as Vector3) * _ring(w, z, k, 1.0, t - float(j[0]))
 	return out
 
@@ -487,68 +585,72 @@ static func _rings(p: Dictionary, w: float, z: float, k: float, t: float, small 
 ## stands square to what pulls it - true down and the push together - so it tips the way the push goes. A needle keeps to its
 ## north while the ride turns under it, swings at a jolt and wobbles on its pivot. A rock moves only at a jolt past what its
 ## weight holds ([constant ROCK_FROM]), rocks on the edge of its foot and is set down again, turned by a degree or two each time,
-## never far from where it was put ([constant ROCK_TURN_MOST]).
+## never far from where it was put ([constant ROCK_TURN_MOST]). A frame asks [method posed], of the plan and the thing typed.
 static func pose(p: Dictionary, wind: Dictionary, r: Dictionary, t: float, at: Vector3) -> Dictionary:
-	var kind := String(r["kind"])
-	var w := float(r["w"])
-	var z := float(r["z"])
-	var k := float(r["k"])
+	return posed(Plan.of(p), wind, Responder.of(r), t, at)
+
+
+## [method pose] of a typed plan and thing ([method Plan.of], [method Responder.of]).
+static func posed(p: Plan, wind: Dictionary, r: Responder, t: float, at: Vector3) -> Dictionary:
+	var kind := r.kind
+	var w := r.w
+	var z := r.z
+	var k := r.k
 	var lean := Vector2.ZERO
 	var turn := 0.0
-	var tones: Array = r["tones"]
-	var riding := not p.is_empty()
+	var tones := r.tones
+	var riding := p.riding
 	match kind:
 		"sway", "tremble", "swing", "slosh":
 			if riding:
 				# The force on it, as it answers: the floor's jolts and sway pushed one way leave it behind (minus), and a deck
 				# leaning on the swell pulls it downhill
-				var rg := _rings(p, w, z, k, t)
-				var up: Vector2 = r["up"]
+				var rg := _rings_of(p, w, z, k, t)
+				var up := r.up
 				var felt := -(Vector2(rg.x, rg.z) + up * rg.y * UPWARD)
-				var slow := float(r["slow"])
-				for s in p["sways"]:
-					felt -= (s["dir"] as Vector2) * _tone(w, z, slow, float(s["a"]), float(s["w"]), float(s["ph"]), t)
-				for s in p["rolls"]:
-					felt += (s["dir"] as Vector2) * _tone(w, z, slow, float(s["a"]) * 9.81, float(s["w"]), float(s["ph"]), t)
-				felt += Vector2(_band_at(tones, 0, t), _band_at(tones, 1, t)) * float(r["buzz"])
+				var slow := r.slow
+				for i in p.sway_a.size():
+					felt -= p.sway_dir[i] * _tone(w, z, slow, p.sway_a[i], p.sway_w[i], p.sway_ph[i], t)
+				for i in p.roll_a.size():
+					felt += p.roll_dir[i] * _tone(w, z, slow, p.roll_a[i] * 9.81, p.roll_w[i], p.roll_ph[i], t)
+				felt += Vector2(_band_at(tones, 0, t), _band_at(tones, 1, t)) * r.buzz
 				# what stands or hangs goes with it; a liquid's surface stands square to it, tipping the
 				# other way - level in the world while the deck rolls under it
 				lean = felt if kind != "slosh" else -felt
-			if Winds.blows(wind) and float(r["drag"]) > 0.0:
+			if Winds.blows(wind) and r.drag > 0.0:
 				var air := Winds.air_at(wind, t, at)
 				var v := Vector2(air.x, air.z)
-				lean += v * v.length() / float(r["drag"]) * (k if kind != "swing" else 1.0 / 9.81)
+				lean += v * v.length() / r.drag * (k if kind != "swing" else 1.0 / 9.81)
 		"needle":
 			if riding:
 				# north stays where it is while the ride turns: the needle turns back by as much, a little late
 				var turned := 0.0
-				for s in p["turns"]:
-					turned += _tone(w, z, 1.0, float(s["a"]), float(s["w"]), float(s["ph"]), t) - float(s["a"]) \
-						* sin(float(s["ph"]))
+				for i in p.turn_a.size():
+					turned += _tone(w, z, 1.0, p.turn_a[i], p.turn_w[i], p.turn_ph[i], t) - p.turn_a[i] * sin(p.turn_ph[i])
 				# a jolt swings it (about NEEDLE_KICK radians a m/s at its first swing)
-				var rg := _rings(p, w, z, NEEDLE_KICK / w, t)
-				var up: Vector2 = r["up"]
-				var kick := (rg.x + rg.z * 0.6 + rg.y * UPWARD * up.x) * float(r["free"])
-				turn = -turned + kick + _band_at(tones, 2, t) * float(r["buzz"])
+				var rg := _rings_of(p, w, z, NEEDLE_KICK / w, t)
+				var up := r.up
+				var kick := (rg.x + rg.z * 0.6 + rg.y * UPWARD * up.x) * r.free
+				turn = -turned + kick + _band_at(tones, 2, t) * r.buzz
 				# ...and wobbles on its pivot as it swings
-				lean = (Vector2(_band_at(tones, 0, t), _band_at(tones, 1, t)) * float(r["buzz"]) + Vector2(rg.z, rg.x)) \
+				lean = (Vector2(_band_at(tones, 0, t), _band_at(tones, 1, t)) * r.buzz + Vector2(rg.z, rg.x)) \
 					* NEEDLE_TILT
 		"rock":
 			if riding:
 				var pr := _rocked(p, r, t)
-				lean = pr["lean"]
-				turn = pr["turn"]
+				lean = pr[0]
+				turn = pr[1]
 	return {"lean": lean, "turn": turn}
 
 
-## A rock at [param t]: every jolt past what holds it, walked from the first ([method pose]) - the rocking of those still ringing,
-## and the turns it was set down with, eased in as it settles.
-static func _rocked(p: Dictionary, r: Dictionary, t: float) -> Dictionary:
-	var starts: PackedFloat32Array = p["starts"]
-	var kicks: PackedVector3Array = p["kicks"]
-	var w := float(r["w"])
-	var z := float(r["z"])
-	var least := float(r["from"])
+## A rock at [param t]: every jolt past what holds it, walked from the first ([method posed]) - the rocking of those still
+## ringing, and the turns it was set down with, eased in as it settles: `[lean, turn]`.
+static func _rocked(p: Plan, r: Responder, t: float) -> Array:
+	var starts := p.starts
+	var kicks := p.kicks
+	var w := r.w
+	var z := r.z
+	var least := r.from
 	var most := deg_to_rad(ROCK_MOST)
 	var lean := Vector2.ZERO
 	var turn := 0.0
@@ -556,12 +658,12 @@ static func _rocked(p: Dictionary, r: Dictionary, t: float) -> Dictionary:
 	var dice := RandomNumberGenerator.new()
 	for i in range(0, starts.bsearch(t)):
 		var kv: Vector3 = kicks[i]
-		var up: Vector2 = r["up"]
+		var up := r.up
 		var h := Vector2(kv.x, kv.z) + up * kv.y * UPWARD
 		var past := h.length() - least
 		if past <= 0.0:
 			continue
-		dice.seed = hash([int(r["salt"]), i])
+		dice.seed = hash([r.salt, i])
 		var tau := t - starts[i]
 		var a := minf(past * ROCK_GAIN, most)
 		lean += -h.normalized() * a * exp(-z * w * tau) * sin(w * tau)
@@ -572,7 +674,7 @@ static func _rocked(p: Dictionary, r: Dictionary, t: float) -> Dictionary:
 			s = -s
 		rest += s * d
 		turn += s * d * smoothstep(0.05, 0.35, tau)
-	return {"lean": lean, "turn": turn}
+	return [lean, turn]
 
 
 ## The camera's give at [param t]: how far its mount has turned it (radians - `x` pitch, nodding down at an upward jolt; `y` yaw;

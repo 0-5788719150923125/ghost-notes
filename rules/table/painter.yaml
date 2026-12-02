@@ -23,7 +23,7 @@ card:
   - 'THE PICTURE: the illustration for {{name}} in the {{deck_noun}} "{{deck_name}}": {{art}}'
   - ""
   - include: style
-  # (A WRITTEN CARD, CardTable.FRAMES `written`, is never painted: its writing is all its face is.)
+  # (A WRITTEN CARD, CardsLook.FRAMES `written`, is never painted: its writing is all its face is.)
   - >-
       FORMAT: PORTRAIT 2:3 (1024x1536). The card's picture only, composed for a tall card and
       running to every edge: no border, no frame, no panel, no title, no numbers, no letters or
@@ -35,7 +35,7 @@ card:
           The engine cuts the picture to the card's window ({{window}}): paint the WHOLE rectangle, the
           scene running into every corner - never an arch, oval or panel of your own on a white or blank
           ground, no white or empty corners.
-  # A BORDERLESS CARD (CardTable.FRAMES) is its painting to the edge, its type set over it on a veil of
+  # A BORDERLESS CARD (CardsLook.FRAMES) is its painting to the edge, its type set over it on a veil of
   # the stock: the veil is planned to read over any painting, so the painter is asked only to keep the
   # subject out from under the type, never to paint a calm patch for it.
   - when: borderless
@@ -83,7 +83,7 @@ card:
 
 # THE BACK: the side every card of a printing shows face down - EXACTLY SYMMETRIC under a half turn when
 # cards come up `reversed` (one upside down must not be told from one the right way up), and, when each
-# card's text is `printed` over it (CardTable.TEXTS `back`), a design round a plain middle for that text.
+# card's text is `printed` over it (CardsLook.TEXTS `back`), a design round a plain middle for that text.
 # A picture is never made symmetric by blending it with its own half turn: asked for an exact symmetry the
 # generator cannot draw, the painter averaged the picture with its rotated copy and every mark came out
 # twice, a little apart - "blurry, as if two copies shifted" (feedback 0012, #710606's back.png).
@@ -138,7 +138,7 @@ back:
 # THE CLOTH: a texture, not a photograph of a moment - the table under it is lit by the scene's own
 # lights, so anything the picture carries of light, wet or things lying on it is painted flat onto the
 # cloth (feedback 0006: seawater beads that "have no depth"). Asked for at its true scale ({{width}} x
-# {{height}} cm, CardTable.CLOTH_PICTURE), landscape like the cloth.
+# {{height}} cm, CardsLook.CLOTH_PICTURE), landscape like the cloth.
 surface:
   - include: head
   - ""
@@ -248,7 +248,7 @@ height:
       no text, no watermark.
 
 # THE ROOM past the table: from the reader's eye, {{eye_cm}} cm over the floor, through a {{lens}} mm lens tilted down {{tilt}}
-# degrees (CardTable.backdrop_view) - the camera looks down at the table, and sees only a band of the room past its far edge, out of
+# degrees (CardsLook.backdrop_view) - the camera looks down at the table, and sees only a band of the room past its far edge, out of
 # focus: from {{band_from}}% to {{band_to}}% of the way down the picture, where the floor is about {{floor_m}} m off. {{horizon}} is
 # where the level horizon falls, % down from the top. The table projects the picture from the camera's own eye.
 backdrop:

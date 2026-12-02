@@ -6,7 +6,7 @@ extends "res://tests/unit_case.gd"
 ## no body changes. Controls: a turn that is not a symmetry is told apart, and a body turned at random reads back the face it
 ## shows.
 ##
-##     a unit of tests/table/table_units_check.gd (`-- --only=dice_unit`)
+##     a unit of tests/world/world_units_check.gd (`-- --only=dice_unit`)
 
 var fails := 0
 

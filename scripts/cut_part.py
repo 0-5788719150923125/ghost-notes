@@ -1,6 +1,6 @@
 """Cut one part out of a big GDScript class into a script of its own, with every reference
 between the two rewritten - so that what the part reads of its owner is written down (`t.x`).
-next/structure.md, "One file, one job"; it cut TableShuffle and Masking's three parts.
+next/structure.md, "One file, one job"; it cut DeckShuffle and Masking's three parts.
 
     python scripts/cut_part.py <spec.json> report     # what would move, and what it touches
     python scripts/cut_part.py <spec.json> apply      # then scripts/cut_part_names.py <spec.json>

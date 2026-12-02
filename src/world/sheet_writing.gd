@@ -6,20 +6,19 @@ class_name SheetWriting
 ## the script says so.
 ##
 ## In a recipe's own hand: the words are in one of [constant HANDS] - the hands a sheet or a written card is written in - written
-## by a pen in that hand's strokes ([Handwriting], [method words]) and drawn on the processor ([method
-## WorkInk.picture_of_schedule]: no viewport and no renderer, so it is the same in a test, a render and the app), into a picture
-## whose red is the ink and whose green is when each point of it is put down, stroke by stroke as the hand writes - a pen seen
-## follows the same strokes ([Pen]). A typewriter's words are set from the font's own glyphs instead ([method picture]), line by
-## line, left to right. A thin skin over the sheet's top - bent and folded as the sheet is ([method Props.sheet_lift]) - shows
-## that picture as far as the pen has got (`shaders/sheet_writing.gdshader`). A flexible sheet uses its own top triangles for the
-## ink too ([method conform]), so the ink follows the same surface through a bend.
+## by a pen in that hand's strokes ([Handwriting], [method words]) into the sheet's ink picture ([InkPicture], the one way ink
+## becomes visible: drawn once on the worker the set is built on, each point put down when the hand's stroke reaches it) - a pen
+## seen follows the same strokes ([Pen]). A typewriter's words are set from the font's own glyphs instead ([method picture]),
+## line by line, left to right. A thin skin over the sheet's top - bent and folded as the sheet is ([method Props.sheet_lift]) -
+## shows that picture as far as the pen has got (`shaders/sheet_writing.gdshader`). A flexible sheet uses its own top triangles
+## for the ink too ([method conform]), so the ink follows the same surface through a bend.
 ##
 ## A page, written a line at a time ([method page], next/desk.md): several writes on one sheet go one under another from its head,
 ## as lines on a page do, all at one size - words in the sheet's hand, and what TeX lays out ([WorkInk]: a formula, a drawing,
-## words with math) in the Hershey hand - so a lesson's working fills a page as it is done. Write K of N puts its ink down while
-## the sheet's `written` goes from K/N to (K+1)/N ([method WorkWriting._order_writing]), its picture's time packed into that
-## share, and the shader's pen front made N times as sharp to keep it a line. A page that would run off the sheet is written
-## smaller to fit, and says so (`shrunk`): the next lines belong on another sheet.
+## words with math) in the Hershey hand - so a lesson's working fills a page as it is done. Write K of N is the picture's item K,
+## its ink put down while the sheet's `written` goes from K/N to (K+1)/N ([method WorkWriting._order_writing]) - the shader takes
+## the pen's place as `written` times the sheet's `count` writes. A page that would run off the sheet is written smaller to fit,
+## and says so (`shrunk`): the next lines belong on another sheet.
 
 const SHADER := preload("res://shaders/sheet_writing.gdshader")
 ## The hands words are written in, a sheet's and a written card's: each its font, its `scale` (its size on a rule against the
@@ -51,7 +50,7 @@ const MOST_LINES := 4
 ## [constant WorkInk.LINE_PT]), and the pixels a TeX point their picture on a sheet of its own is drawn at.
 const WORDS_LEADING := 1.12
 const WORDS_PX := 8.0
-## How sharp the pen's front is in a sheet's `written` (the shader's `sharp`): a page's is this times its writes.
+## How sharp the pen's front is on a sheet (the shader's `sharp`, in writes: a point comes in over this share of its write).
 const SHARP := 100.0
 ## A page: the room between its writes (a share of a line), the largest a hand writes (meters a TeX point: a 15 pt line about 9
 ## mm), and the most pixels a page's picture is on its longer side.
@@ -217,10 +216,10 @@ static func _hand_width(line: String, h: String) -> float:
 	return w + Handwriting.space(h) * float(maxi(words.size() - 1, 0))
 
 
-## The words' picture in a hand that is set, never written (a typewriter's, [method stroke_hand] ""): [param text] (lines split by
+## The words' ink in a hand that is set, never written (a typewriter's, [method stroke_hand] ""): [param text] (lines split by
 ## "\n", and broken further at spaces to suit a box [param aspect] wide for its height) in hand [param hand] ([constant
-## HANDS]): R the ink's coverage, G when it is put down, line by line, left to right.
-static func picture(text: String, hand: String, aspect: float) -> Image:
+## HANDS]), one write put down line by line, left to right ([InkPicture]).
+static func picture(text: String, hand: String, aspect: float) -> InkPicture:
 	var row: Dictionary = HANDS.get(hand, HANDS["neat"])
 	var font: FontFile = load(String(row["file"]))
 	var px := int(round(float(PX) * float(row.get("scale", 1.0))))
@@ -238,8 +237,7 @@ static func picture(text: String, hand: String, aspect: float) -> Image:
 		ascent = maxf(ascent, ts.shaped_text_get_ascent(sid))
 		descent = maxf(descent, ts.shaped_text_get_descent(sid))
 	var step := ascent + descent
-	var img := Image.create(int(ceil(width)) + PAD * 2, int(ceil(step * lines.size())) + PAD * 2, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0.0, 0.0, 0.0, 1.0))
+	var img := InkPicture.new(int(ceil(width)) + PAD * 2, int(ceil(step * lines.size())) + PAD * 2)
 	for li in shaped.size():
 		var sid: RID = shaped[li]
 		var line_w := maxf(ts.shaped_text_get_width(sid), 1.0)
@@ -260,20 +258,13 @@ static func picture(text: String, hand: String, aspect: float) -> Image:
 					for xx in int(uv.size.x):
 						var x := int(at.x) + xx
 						var y := int(at.y) + yy
-						if x < 0 or y < 0 or x >= img.get_width() or y >= img.get_height():
-							continue
 						var cov := cache.get_pixel(int(uv.position.x) + xx, int(uv.position.y) + yy).a
-						if cov <= 0.0:
-							continue
-						# put down line by line, left to right along the line - the last point at 0.98, so all of it is
-						# written by the pen's end
+						# put down line by line, left to right along the line - the last point by its write's end
 						var when := (float(li) + clampf((float(x) - (float(PAD) + (width - line_w) * 0.5)) / line_w, 0.0, 1.0)) \
-							/ float(lines.size()) * 0.98
-						var was := img.get_pixel(x, y)
-						img.set_pixel(x, y, Color(maxf(was.r, cov), when if was.r <= 0.0 else minf(was.g, when), 0.0, 1.0))
+							/ float(lines.size()) * InkPicture.LAST
+						img.put(x, y, cov, when)
 			pen += float(gd["advance"])
 		ts.free_rid(sid)
-	img.generate_mipmaps()
 	return img
 
 
@@ -327,14 +318,16 @@ static func node(sheet: Dictionary, text: String, hand: String, ink: Color, seed
 	var l := float(sheet["l"])
 	var margin := MARGIN if String(sheet.get("outline", "")) in ["rect", "points"] else MARGIN_ROUND
 	var room := Vector2(w * (1.0 - 2.0 * margin), l * (1.0 - 2.0 * margin))
-	var img: Image
+	var pic: InkPicture
 	if stroke_hand(hand).is_empty():
-		img = picture(text, hand, room.x / maxf(room.y, 1e-6))
+		pic = picture(text, hand, room.x / maxf(room.y, 1e-6))
 	else:
 		var got := words(text, hand, seed, room.x / maxf(room.y, 1e-6), 0.0, true)
 		var size: Vector2 = got["size"]
-		img = WorkInk.picture_of_schedule(got, size, 0.0, minf(WORDS_PX, float(PAGE_MOST_PX) / maxf(size.x, size.y)))
-		img.generate_mipmaps()
+		var px := minf(WORDS_PX, float(PAGE_MOST_PX) / maxf(size.x, size.y))
+		pic = InkPicture.new(int(ceil(size.x * px)) + WorkInk.PAD_PX * 2, int(ceil(size.y * px)) + WorkInk.PAD_PX * 2)
+		pic.schedule(got, Vector2(WorkInk.PAD_PX, WorkInk.PAD_PX), px, 0, InkPicture.SHEET_NIB)
+	var img := pic.image(true)
 	var aspect := float(img.get_width()) / float(img.get_height())
 	var box := Vector2(room.x, room.x / aspect) if aspect > room.x / maxf(room.y, 1e-6) else Vector2(room.y * aspect, room.y)
 	var x0 := float(sheet["x0"]) - box.x * 0.5
@@ -372,6 +365,8 @@ static func node(sheet: Dictionary, text: String, hand: String, ink: Color, seed
 	mat.set_shader_parameter("words", ImageTexture.create_from_image(img))
 	mat.set_shader_parameter("ink", ink)
 	mat.set_shader_parameter("written", 0.0)
+	mat.set_shader_parameter("count", 1.0)
+	mat.set_shader_parameter("sharp", SHARP)
 	mesh.material_override = mat
 	return mesh
 
@@ -387,11 +382,11 @@ static func room_of(sheet: Dictionary) -> Vector2:
 ## A page of writes (see the class note): [param items] in the order they are written - each `{text, hand}` for words in a hand,
 ## or `{rec}` for TeX's record of a formula, a drawing or words with math ([method WorkInk.record_in]) - laid one under another
 ## from the head of a room [param room] (meters) and written by the hand seeded [param seed] ([param outlines] the ink's `fonts`).
-## `{image, sharp, shrunk, missing, layout}`: R the ink, G when it is put down - item K of N in K/N to (K+1)/N, its ink between
-## its lead and its tail ([constant PEN_LEAD], [constant PEN_TAIL]). `layout` is where everything is, for a pen seen and for what
-## points ([method WorkWriting._pen_nib], [method WorkWriting._point_nib]): `{scale (meters a point), pt (the page's size in
-## points), items: [{x, y, w, h (its box), ox, oy (a record's origin: x 0 on its baseline), strokes, seconds, lead, ink (its
-## time's shares), lines (words'), anchors ({name: Rect2}, the page's points)}]}`.
+## `{image, count, sharp, shrunk, missing, layout}`: the page's ink picture ([InkPicture]), item K its write K of the `count`, its
+## ink between its lead and its tail ([constant PEN_LEAD], [constant PEN_TAIL]). `layout` is where everything is, for a pen seen
+## and for what points ([method WorkWriting._pen_nib], [method WorkWriting._point_nib]): `{scale (meters a point), pt (the page's
+## size in points), items: [{x, y, w, h (its box), ox, oy (a record's origin: x 0 on its baseline), strokes, seconds, lead, ink
+## (its time's shares), lines (words'), anchors ({name: Rect2}, the page's points)}]}`.
 static func page(items: Array, room: Vector2, seed: int, outlines: Dictionary = {}) -> Dictionary:
 	var n := maxi(items.size(), 1)
 	# each item's size in TeX points: TeX's own for a record; words a pen writes, their strokes' ([method words]); a typewriter's,
@@ -404,7 +399,7 @@ static func page(items: Array, room: Vector2, seed: int, outlines: Dictionary = 
 	for it in items:
 		var d: Dictionary = it
 		var sz := Vector2(WorkInk.PAD_WIDTH, WorkInk.LINE_PT)
-		var said: Image = null
+		var said: InkPicture = null
 		if d.has("strike"):
 			# (a line crossed out takes no room of its own: it is drawn through the line it strikes)
 			sizes.append(Vector2.ZERO)
@@ -424,7 +419,7 @@ static func page(items: Array, room: Vector2, seed: int, outlines: Dictionary = 
 			said = picture(text, String(d.get("hand", "neat")), WorkInk.PAD_WIDTH / WorkInk.LINE_PT)
 			# (a hand's picture carries its ascent, descent and margin: its words come out as tall as TeX's at this share more)
 			var h := WorkInk.LINE_PT * WORDS_TALLER * float(maxi(lines.size(), 1))
-			sz = Vector2(h * float(said.get_width()) / float(maxi(said.get_height(), 1)), h)
+			sz = Vector2(h * float(said.width) / float(maxi(said.height, 1)), h)
 		sizes.append(sz)
 		typed.append(said)
 		written.append(hw)
@@ -436,8 +431,7 @@ static func page(items: Array, room: Vector2, seed: int, outlines: Dictionary = 
 	var shrunk := scale < natural * SHRUNK_BY
 	var pt := room / scale
 	var px := minf(4.0, float(PAGE_MOST_PX) / maxf(pt.x, pt.y))
-	var img := Image.create(maxi(int(ceil(pt.x * px)), 2), maxi(int(ceil(pt.y * px)), 2), false, Image.FORMAT_RGBAH)
-	img.fill(Color(0.0, 1.0, 0.0, 1.0))
+	var img := InkPicture.new(int(ceil(pt.x * px)), int(ceil(pt.y * px)))
 	var missing := PackedStringArray()
 	var laid: Array = []
 	var y := 0.0
@@ -445,38 +439,43 @@ static func page(items: Array, room: Vector2, seed: int, outlines: Dictionary = 
 		var d: Dictionary = items[k]
 		# A line crossed out: a stroke of the hand through an earlier line, drawn straight onto the page in its own share of time
 		if d.has("strike"):
-			laid.append(_strike(img, laid, int(d["strike"]), px, k, n, seed))
+			laid.append(_strike(img, laid, int(d["strike"]), px, k, seed))
 			continue
-		var part: Image
 		var rec: Dictionary = d["rec"] if d.get("rec") is Dictionary else {}
 		var seconds := 0.0
 		var strokes: Array = []
+		var sched: Dictionary = {}
+		var top := 0.0
+		var part: Image = null
+		var part_w := 0
 		if not rec.is_empty():
-			var got := WorkInk.picture_of(rec, seed, px, outlines)
-			part = got["image"]
-			missing.append_array(got["missing"])
-			seconds = float(got["seconds"])
-			strokes = got["strokes"]
+			sched = WorkInk.strokes_of(rec, seed, outlines)
+			missing.append_array(sched["missing"])
+			top = float(rec.get("h", 0.0))
 		elif not (written[k] as Dictionary).is_empty():
-			var hw: Dictionary = written[k]
-			part = WorkInk.picture_of_schedule(hw, hw["size"], 0.0, px)
-			seconds = float(hw["seconds"])
-			strokes = hw["strokes"]
+			sched = written[k]
 		else:
-			part = typed[k]
-			part.clear_mipmaps()
-			part.convert(Image.FORMAT_RGBAH)
+			part = (typed[k] as InkPicture).floats()
 			part.resize(maxi(int(round((sizes[k] as Vector2).x * px)), 1), maxi(int(round((sizes[k] as Vector2).y * px)), 1),
 				Image.INTERPOLATE_BILINEAR)
+			part_w = part.get_width()
 			seconds = maxf(1.0, float(String(d.get("text", "")).strip_edges().length()) * WORD_LETTER)
+		if not sched.is_empty():
+			seconds = float(sched["seconds"])
+			strokes = sched["strokes"]
+			part_w = int(ceil((sizes[k] as Vector2).x * px)) + WorkInk.PAD_PX * 2
 		# a drawing stands in the middle of its line, words and formulas at its start
-		var x0 := int(round((pt.x - float(part.get_width()) / px) * 0.5 * px)) if bool(rec.get("figure", false)) else 0
+		var x0 := int(round((pt.x - float(part_w) / px) * 0.5 * px)) if bool(rec.get("figure", false)) else 0
 		var total := PEN_LEAD + seconds + PEN_TAIL
 		var lead := PEN_LEAD / total
 		var ink := seconds / total
-		_blit(img, part, Vector2i(x0, int(round(y * px))), float(k) / float(n), 1.0 / float(n), lead, ink)
+		if part != null:
+			img.stamp(part, Vector2i(x0, int(round(y * px))), k, lead, ink)
+		else:
+			img.schedule(sched, Vector2(x0 + WorkInk.PAD_PX, int(round(y * px)) + WorkInk.PAD_PX + top * px), px, k,
+				InkPicture.SHEET_NIB, lead, ink)
 		# ...and where it is, for a pen seen and for what points at it
-		var at := {"x": float(x0) / px, "y": y, "w": float(part.get_width()) / px, "h": (sizes[k] as Vector2).y,
+		var at := {"x": float(x0) / px, "y": y, "w": float(part_w) / px, "h": (sizes[k] as Vector2).y,
 			"strokes": strokes,
 			"seconds": seconds, "lead": lead, "ink": ink,
 				"lines": maxi(int(round((sizes[k] as Vector2).y / (WorkInk.LINE_PT * WORDS_TALLER))), 1),
@@ -497,8 +496,7 @@ static func page(items: Array, room: Vector2, seed: int, outlines: Dictionary = 
 						float(b[2]) - float(b[0]), float(b[3]) - float(b[1]))
 		laid.append(at)
 		y += (sizes[k] as Vector2).y + WorkInk.LINE_PT * PAGE_GAP
-	img.generate_mipmaps()
-	return {"image": img, "sharp": SHARP * float(n), "shrunk": shrunk, "missing": missing,
+	return {"image": img.image(true), "count": n, "sharp": SHARP, "shrunk": shrunk, "missing": missing,
 		"layout": {"scale": scale, "pt": pt, "items": laid}}
 
 
@@ -508,10 +506,10 @@ const STRIKE_SPEED := 2.2
 const STRIKE_PAST := 2.0
 
 
-## Line [param target] of [param laid] crossed out on [param img] ([param px] pixels a point) as item [param k] of [param n]: a
-## slightly uneven stroke through the middle of its box, drawn at a hand's pace in that item's share of the page's time - and its
-## layout entry, its stroke for a pen seen to follow. A target that is not an earlier line strikes nothing.
-static func _strike(img: Image, laid: Array, target: int, px: float, k: int, n: int, seed: int) -> Dictionary:
+## Line [param target] of [param laid] crossed out on [param img] ([param px] pixels a point) as its item [param k]: a slightly
+## uneven stroke through the middle of its box, drawn at a hand's pace in that item's time - and its layout entry, its stroke for
+## a pen seen to follow. A target that is not an earlier line strikes nothing.
+static func _strike(img: InkPicture, laid: Array, target: int, px: float, k: int, seed: int) -> Dictionary:
 	var none := {"x": 0.0, "y": 0.0, "w": 0.0, "h": 0.0, "strokes": [], "seconds": 0.0, "lead": 0.0, "ink": 0.0, "lines": 1,
 		"anchors": {}}
 	if target < 0 or target >= laid.size() or float((laid[target] as Dictionary)["w"]) <= 0.0:
@@ -533,38 +531,16 @@ static func _strike(img: Image, laid: Array, target: int, px: float, k: int, n: 
 	var total := PEN_LEAD + seconds + PEN_TAIL
 	var lead := PEN_LEAD / total
 	var ink := seconds / total
-	var base := float(k) / float(n)
-	var share := 1.0 / float(n)
 	var r := maxf(0.62 * px * 0.5, 0.6)
 	var at := 0.0
 	for i in range(1, pts.size()):
 		var seg := pts[i - 1].distance_to(pts[i])
-		var wa := base + (lead + at / length * ink) * share
+		var wa := float(k) + lead + at / length * ink
 		at += seg
-		var wb := base + (lead + at / length * ink) * share
-		WorkInk._segment(img, pts[i - 1] * px, pts[i] * px, r, wa, wb, 1.0)
+		img.segment(pts[i - 1] * px, pts[i] * px, r, wa, float(k) + lead + at / length * ink)
 	return {"x": float(b["x"]), "y": float(b["y"]), "w": float(b["w"]), "h": float(b["h"]), "ox": 0.0, "oy": 0.0,
 		"strokes": [{"points": pts, "t0": 0.0, "t1": seconds}], "seconds": seconds, "lead": lead, "ink": ink, "lines": 1,
 			"anchors": {}}
-
-
-## [param part]'s ink laid onto [param img] at [param at], its time put into [param base] + [param share] of the page's - the
-## part's own 0 to 0.98 into the [param ink] share of that after the [param lead] share.
-static func _blit(img: Image, part: Image, at: Vector2i, base: float, share: float, lead := 0.0, ink := 1.0) -> void:
-	for yy in part.get_height():
-		var y := at.y + yy
-		if y < 0 or y >= img.get_height():
-			continue
-		for xx in part.get_width():
-			var x := at.x + xx
-			if x < 0 or x >= img.get_width():
-				continue
-			var c := part.get_pixel(xx, yy)
-			if c.r <= 0.0:
-				continue
-			var was := img.get_pixel(x, y)
-			var when := base + (lead + clampf(c.g, 0.0, 0.98) / 0.98 * ink) * share
-			img.set_pixel(x, y, Color(maxf(was.r, c.r), minf(was.g, when), 0.0, 1.0))
 
 
 static func _font_of(hand: String) -> FontFile:
@@ -613,6 +589,7 @@ static func page_node(sheet: Dictionary, pic: Dictionary, ink: Color) -> MeshIns
 	mat.set_shader_parameter("words", ImageTexture.create_from_image(pic["image"]))
 	mat.set_shader_parameter("ink", ink)
 	mat.set_shader_parameter("written", 0.0)
+	mat.set_shader_parameter("count", float(pic.get("count", 1)))
 	mat.set_shader_parameter("sharp", float(pic.get("sharp", SHARP)))
 	mesh.material_override = mat
 	return mesh

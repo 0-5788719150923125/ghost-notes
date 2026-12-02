@@ -170,7 +170,7 @@ func _open_console() -> void:
 	#anything can cut (un-holding the Director on close can cut a new scene in).
 	_shot_img = get_viewport().get_texture().get_image()
 	_shot_desc = describe.call() if describe.is_valid() else Director.current_descriptor()
-	#...and what a table draws off where it stood, and why ([method TableWork.drawn_report])
+	#...and what a table draws off where it stood, and why ([method CardsWork.drawn_report])
 	if Director._format != null and Director._format.answerer("work_report") != null:
 		_shot_desc["table"] = Director._format.asked("work_report")
 	# ...and which episode, at what moment of it: a report may be of its data, not the code (CardsPart.episode_report)

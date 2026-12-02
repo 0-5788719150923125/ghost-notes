@@ -12,7 +12,7 @@ signal picked(thing: String)
 ## A thing was dragged to stand with its middle at [param at_cm] (a thing's `at`, centimeters from the middle of the reading).
 signal moved(thing: String, at_cm: Vector2)
 
-## The blueprint shown ([method TableThings.blueprint]).
+## The blueprint shown ([method CardsThings.blueprint]).
 var data := {}
 ## The thing picked, "" for none: drawn ringed.
 var selected := ""

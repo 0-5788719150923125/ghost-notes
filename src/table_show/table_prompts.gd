@@ -67,7 +67,7 @@ const LINKS := Vector2(0.35, 0.65)
 ## How full a reader keeps the table, besides its lit things, drawn per episode ([method table_size]): each row a habit (`things`,
 ## fewest and most) and its share of episodes. A real reader's table is crowded - things packed close, small ones in the gaps,
 ## some resting on others - so every habit is a full table and the fullest are packed. A place crowded by nature may go past its
-## habit, up to [constant CardTable.MAX_THINGS].
+## habit, up to [constant CardsLook.MAX_THINGS].
 const FILLS := [
 	{"things": Vector2i(8, 14), "share": 0.2},
 	{"things": Vector2i(14, 22), "share": 0.35},
@@ -105,63 +105,63 @@ static func box_range(n: int) -> Array:
 
 ## How an episode's cards are staged, for the producer: where they come from, where their text is, which
 ## way up they come, and how each position's card comes and lies - the registries' own words
-## ([constant TableActions.SOURCES], [constant CardTable.TEXTS], [constant CardTable.REVERSALS],
-## [constant TablePositions.COMES]).
+## ([constant CardActions.SOURCES], [constant CardsLook.TEXTS], [constant CardsLook.REVERSALS],
+## [constant CardPositions.COMES]).
 static func staging_rule() -> String:
 	return Rules.say("table/producer.staging", _staging_vars())
 
 
 static func _staging_vars() -> Dictionary:
 	var sources: Array = []
-	for k in TableActions.SOURCES:
+	for k in CardActions.SOURCES:
 		# (a show that draws no cards is the draw's to say, never the staging's)
 		if k == "none":
 			continue
-		sources.append({"key": k, "about": String((TableActions.SOURCES[k] as Dictionary)["about"])})
+		sources.append({"key": k, "about": String((CardActions.SOURCES[k] as Dictionary)["about"])})
 	var texts: Array = []
-	for k in CardTable.TEXTS:
-		texts.append({"key": k, "about": String(CardTable.TEXTS[k])})
+	for k in CardsLook.TEXTS:
+		texts.append({"key": k, "about": String(CardsLook.TEXTS[k])})
 	var reversals: Array = []
-	for k in CardTable.REVERSALS:
-		reversals.append({"key": k, "about": String((CardTable.REVERSALS[k] as Dictionary)["about"])})
+	for k in CardsLook.REVERSALS:
+		reversals.append({"key": k, "about": String((CardsLook.REVERSALS[k] as Dictionary)["about"])})
 	return {"sources": sources, "texts": texts, "reversals": reversals}
 
 
 ## The printed card, for the producer: what a deck's printer chooses beyond its painting - the frame's
 ## rules, the window's shape, the corners, an ornament round the edge, the booklet's page - each registry's
-## own words ([constant CardTable.FRAMES], [constant CardTable.WINDOWS], [constant CardTable.CORNERS],
-## [constant CardTable.ORNAMENTS], [constant CardTable.PAGES]).
+## own words ([constant CardsLook.FRAMES], [constant CardsLook.WINDOWS], [constant CardsLook.CORNERS],
+## [constant CardsLook.ORNAMENTS], [constant CardsLook.PAGES]).
 static func printed_card_rule() -> String:
 	return Rules.say("table/producer.printed_card", _printed_vars())
 
 
 static func _printed_vars() -> Dictionary:
 	var printed: Array = []
-	for reg in [["`frame.style`, the rules round the picture", CardTable.FRAMES],
-		["`frame.window`, the picture's shape", CardTable.WINDOWS],
-			["`frame.ornament`, printed round the card's edge", CardTable.ORNAMENTS],
-				["`page`, how the booklet's page is set", CardTable.PAGES]]:
+	for reg in [["`frame.style`, the rules round the picture", CardsLook.FRAMES],
+		["`frame.window`, the picture's shape", CardsLook.WINDOWS],
+			["`frame.ornament`, printed round the card's edge", CardsLook.ORNAMENTS],
+				["`page`, how the booklet's page is set", CardsLook.PAGES]]:
 		var opts := PackedStringArray()
 		for k in reg[1]:
 			opts.append("\"%s\" (%s)" % [k, String((reg[1] as Dictionary)[k])])
 		printed.append({"what": reg[0], "options": "; ".join(opts)})
-	# A written CARD's own choices ([constant CardTable.FRAMES] `written`), each with its words
+	# A written CARD's own choices ([constant CardsLook.FRAMES] `written`), each with its words
 	for reg in [["`frame.hand`, a written card's hand", SheetWriting.HANDS],
-		["`frame.ruling`, a written card's stock", CardTable.RULINGS]]:
+		["`frame.ruling`, a written card's stock", CardsLook.RULINGS]]:
 		var opts := PackedStringArray()
 		for k in reg[1]:
 			var v: Variant = (reg[1] as Dictionary)[k]
 			opts.append("\"%s\" (%s)" % [k, String((v as Dictionary)["about"]) if v is Dictionary else String(v)])
 		printed.append({"what": reg[0], "options": "; ".join(opts)})
 	var corners := PackedStringArray()
-	for k in CardTable.CORNERS:
-		corners.append("\"%s\" (%s)" % [k, String((CardTable.CORNERS[k] as Dictionary)["about"])])
+	for k in CardsLook.CORNERS:
+		corners.append("\"%s\" (%s)" % [k, String((CardsLook.CORNERS[k] as Dictionary)["about"])])
 	var sizes := PackedStringArray()
-	for k in CardTable.CARD_SIZES:
-		sizes.append("\"%s\" (%s)" % [k, String((CardTable.CARD_SIZES[k] as Dictionary)["about"])])
-	return {"printed": printed, "corner_options": "; ".join(corners), "card_sizes": ", ".join(CardTable.CARD_SIZES.keys()),
+	for k in CardsLook.CARD_SIZES:
+		sizes.append("\"%s\" (%s)" % [k, String((CardsLook.CARD_SIZES[k] as Dictionary)["about"])])
+	return {"printed": printed, "corner_options": "; ".join(corners), "card_sizes": ", ".join(CardsLook.CARD_SIZES.keys()),
 		"card_size_options": "; ".join(sizes), "hands": ", ".join(SheetWriting.HANDS.keys()),
-			"rulings": ", ".join(CardTable.RULINGS.keys())}
+			"rulings": ", ".join(CardsLook.RULINGS.keys())}
 
 
 ## About how many letters a line of a written card holds, as its designer is told it ([method CardFaces.written_layout]
@@ -276,9 +276,9 @@ static func producer(title: String, brief: String, seed: int,
 			"uploads_as": uploads_as.strip_edges(),
 		"place": String(d["place"]), "year": int(d["year"]), "hue": int(d["hue"]), "hour": int(d["hour"]),
 			"direction": int(d["direction"]),
-		"frame_styles": ", ".join(frames.keys()), "windows": ", ".join(CardTable.WINDOWS.keys()),
-			"corners": ", ".join(CardTable.CORNERS.keys()),
-		"ornaments": ", ".join(CardTable.ORNAMENTS.keys()), "pages": ", ".join(CardTable.PAGES.keys()),
+		"frame_styles": ", ".join(frames.keys()), "windows": ", ".join(CardsLook.WINDOWS.keys()),
+			"corners": ", ".join(CardsLook.CORNERS.keys()),
+		"ornaments": ", ".join(CardsLook.ORNAMENTS.keys()), "pages": ", ".join(CardsLook.PAGES.keys()),
 			"faces": ", ".join(faces.keys())}
 	for part in [_deck_vars(deck), _box_vars(), _staging_vars(), _printed_vars()]:
 		vars.merge(part, true)
@@ -291,8 +291,8 @@ static func designer(title: String, brief: String, look: Dictionary, card: Dicti
 		reversals: bool, history: Array = [], text := "booklet", siblings: Array = []) -> Dictionary:
 	var group := String(card.get("group", ""))
 	var on_back := text == "back"
-	# A written card writes its face ([constant CardTable.FRAMES] `written`), in place of an entry printed under a picture
-	var written := CardTable.written(look)
+	# A written card writes its face ([constant CardsLook.FRAMES] `written`), in place of an entry printed under a picture
+	var written := CardsLook.written(look)
 	var on_front := text == "front" and not written
 	var ledger := String(look.get("page", "")) == "ledger"
 	var vars := {"deck_noun": deck_noun(look), "deck_name": String(look.get("deck_name", "")),
@@ -315,7 +315,7 @@ static func designer(title: String, brief: String, look: Dictionary, card: Dicti
 
 ## The set dresser: sets the reader's table before the camera rolls - every thing that stands on it, described in parts exactly
 ## enough to be built ([Props]), and where it stands. It knows the episode's plan and look, and no card. [param headroom] is how
-## tall a thing can stand in each zone and be seen whole (centimeters, [method CardTable.headroom]); [param seen] are the things
+## tall a thing can stand in each zone and be seen whole (centimeters, [method CardsLook.headroom]); [param seen] are the things
 ## earlier episodes' tables held; [param cloth] says the cloth's picture goes with the prompt. [param looks] > 0: the set dresser
 ## works with tools and sees what it builds ([SetDresserTools], that many pictures) - it hands the table in with a tool instead of
 ## replying with it. [param airs]: earlier episodes' effects, to vary from. [param byline]: the show's, under its name at the
@@ -328,16 +328,16 @@ static func set_dresser(title: String, brief: String, plan: Dictionary, seed: in
 		room := false, jumps := true) -> Dictionary:
 	var look: Dictionary = plan.get("look", {}) if plan.get("look") is Dictionary else {}
 	var light: Dictionary = look.get("light", {}) if look.get("light") is Dictionary else {}
-	var candles := clampi(int(look.get("candles", 1)), 0, CardTable.MAX_CANDLES)
+	var candles := clampi(int(look.get("candles", 1)), 0, CardsLook.MAX_CANDLES)
 	var size := table_size(seed)
 	var zones: Array = []
-	for z in CardTable.ZONES:
-		zones.append({"zone": z, "about": String((CardTable.ZONES[z] as Dictionary)["about"]), "cm": int(headroom.get(z, 12))})
-	var moments := CardTable.MOMENTS.duplicate()
+	for z in CardsLook.ZONES:
+		zones.append({"zone": z, "about": String((CardsLook.ZONES[z] as Dictionary)["about"]), "cm": int(headroom.get(z, 12))})
+	var moments := CardsLook.MOMENTS.duplicate()
 	if not jumps:
 		moments.erase("jumper")
 	# A show that draws no cards has none of a card's moments for a burst to mark: its bursts are the work's own
-	var bare := CardTable.cardless(plan)
+	var bare := CardsLook.cardless(plan)
 	if bare:
 		moments = {}
 	var vars := {
@@ -348,15 +348,15 @@ static func set_dresser(title: String, brief: String, plan: Dictionary, seed: in
 		"setting": String(look.get("setting", "")), "light_kind": String(light.get("kind", "candlelight")),
 		"cloth": cloth, "room": room, "jumps": jumps and not bare, "by_hand": not jumps and not bare, "cardless": bare,
 		"tools": looks > 0, "looks": looks,
-		"box": String(CardTable.staging_of(plan)["source"]) == "box",
+		"box": String(CardsLook.staging_of(plan)["source"]) == "box",
 		# The cards the producer put in its box, where the work is made of what one of them brings (a recipe box): the
 		# table is set before any comes up, so it stands what they call for - every one of them listed, none drawn
 		"box_cards": _box_cards(plan) if not TableEpisode.work_of(plan).is_empty() else [],
 		# the deck's own card, as big as it is printed - a recipe card is no tarot card
-		"card_w": snappedf(CardTable.card_size(CardTable.sanitize_look(look)).x * 100.0, 0.1),
-		"card_h": snappedf(CardTable.card_size(CardTable.sanitize_look(look)).y * 100.0, 0.1),
+		"card_w": snappedf(CardsLook.card_size(CardsLook.sanitize_look(look)).x * 100.0, 0.1),
+		"card_h": snappedf(CardsLook.card_size(CardsLook.sanitize_look(look)).y * 100.0, 0.1),
 		"candles": candles, "one_candle": candles == 1, "lo": size.x, "hi": size.y, "zones": zones,
-		"most": CardTable.MAX_THINGS - candles, "stack": CardTable.STACK_MOST,
+		"most": CardsLook.MAX_THINGS - candles, "stack": CardsLook.STACK_MOST,
 		"max_parts": Props.MAX_PARTS, "check": Rules.say("table/set_dresser.check"), "ornaments": OrnamentLibrary.listing(),
 			"textures": OrnamentLibrary.listing(OrnamentLibrary.TEXTURE),
 		"tables": Tables.describe(), "props": Props.describe(), "air": Effects.describe(air_regions(), moments),
@@ -367,12 +367,12 @@ static func set_dresser(title: String, brief: String, plan: Dictionary, seed: in
 			"model_words": String(plan.get("model_words", "")),
 		"painted": String(plan.get("painted", "")), "fixed": String(plan.get("fixed_things", "")),
 			"to_place": String(plan.get("fixed_to_place", "")),
-		"game": CardTable.game_of(plan), "game_top_x": roundi(GameBoard.TOP_LEAST.x), "game_top_z": roundi(GameBoard.TOP_LEAST.y),
+		"game": CardsLook.game_of(plan), "game_top_x": roundi(GameBoard.TOP_LEAST.x), "game_top_z": roundi(GameBoard.TOP_LEAST.y),
 		"game_keep_x": roundi(GameBoard.MAP_MOST.x * 100.0), "game_keep_z": roundi(GameBoard.MAP_MOST.y * 100.0),
 			"game_mid_z": roundi((GameBoard.MIDDLE.y - Tables.ORIGIN.y) * 100.0),
 	}
-	vars.merge(_box_size(String(CardTable.staging_of(plan)["box_style"]) == "shoebox",
-		String(CardTable.staging_of(plan)["contents"]), plan.get("look", {}) if plan.get("look") is Dictionary else {}))
+	vars.merge(_box_size(String(CardsLook.staging_of(plan)["box_style"]) == "shoebox",
+		String(CardsLook.staging_of(plan)["contents"]), plan.get("look", {}) if plan.get("look") is Dictionary else {}))
 	# earlier episodes' tables and lights, each cut short
 	var earlier_tables: Array = []
 	for t in tables:
@@ -397,7 +397,7 @@ static func work_lines(plan: Dictionary) -> Array:
 		out.append({"beat": "intro", "when": "while the intro is said", "what": String(works["intro"])})
 	var keys: Array = works.keys().filter(func(k: Variant) -> bool: return String(k).is_valid_int())
 	keys.sort_custom(func(a: Variant, b: Variant) -> bool: return int(a) < int(b))
-	var bare := CardTable.cardless(plan)
+	var bare := CardsLook.cardless(plan)
 	var pos: Array = ((plan.get("spread", {}) as Dictionary).get("positions", [])) as Array if plan.get("spread") is Dictionary \
 		else []
 	for k in keys:
@@ -462,8 +462,8 @@ static func passage_words(plan: Dictionary, said_word := SAID_WORD) -> Dictionar
 		"close": Vector2i(WORDS["close"][0], WORDS["close"][1])}
 	var stories := PackedStringArray()
 	var quiet_stories := PackedStringArray()
-	var bare := CardTable.cardless(plan)
-	var staging := CardTable.staging_of(plan)
+	var bare := CardsLook.cardless(plan)
+	var staging := CardsLook.staging_of(plan)
 	var positions: Array = _d(plan.get("spread")).get("positions", [])
 	for i in positions.size():
 		var p := _d(positions[i])
@@ -528,7 +528,7 @@ static func puppeteer(title: String, brief: String, plan: Dictionary, seed: int,
 		"work": work_lines(plan), "cards": cards, "parts": parts if not parts.strip_edges().is_empty()
 			else "(nothing on the table works yet)",
 		"laws": Motions.describe_laws(), "bursts": ", ".join(PackedStringArray(Effects.BURSTS.keys())),
-		"tools": looks > 0, "looks": looks, "cardless": CardTable.cardless(plan), "beats": CardTable.beats(plan),
+		"tools": looks > 0, "looks": looks, "cardless": CardsLook.cardless(plan), "beats": CardsLook.beats(plan),
 		"assembly": plan.get("assembly") == true, "assembly_steps": Assembly.describe(plan.has("model_words")),
 			"model_words": String(plan.get("model_words", "")), "designed": plan.has("model_words"),
 		"painted_design": String(plan.get("painted_design", ""))}
@@ -652,8 +652,8 @@ static func modeler(title: String, brief: String, plan: Dictionary, seed: int, e
 			"has_earlier": not earlier.is_empty(), "tools": looks > 0, "looks": looks,
 		"lo": AssemblyModel.PARTS_AIM.x, "hi": AssemblyModel.PARTS_AIM.y}
 	# ...how tall this episode's lens sees, at a plate in the middle of the picture: what is cut off by the frame is no model
-	var lay := CardTable.layout_of(seed)
-	var seen := CardTable.headroom_at(lay["camera"], float(lay["fov"]), TableThings.base_center_under({}, lay["camera"]))
+	var lay := CardsLook.layout_of(seed)
+	var seen := CardsLook.headroom_at(lay["camera"], float(lay["fov"]), CardsThings.base_center_under({}, lay["camera"]))
 	vars["tall_cm"] = roundi(minf(seen, float(AssemblyModel.TALL_MOST) * Assembly.PLATE) * 100.0)
 	vars["tall_levels"] = int(minf(seen, float(AssemblyModel.TALL_MOST) * Assembly.PLATE) / Assembly.PLATE)
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/modeler.prompt", vars)}
@@ -860,16 +860,16 @@ static func set_example(tools := false) -> String:
 
 
 ## The title, as the set dresser is told it: the show's [param title] (and [param byline]) over its
-## table at the opening, and the color it chooses for it ([method CardTable.title_ink]).
+## table at the opening, and the color it chooses for it ([method CardsLook.title_ink]).
 static func title_rule(title: String, byline: String) -> String:
 	return Rules.say("table/set_dresser.title", {"title": title.strip_edges(), "byline": byline.strip_edges()})
 
 
-## The table's [constant CardTable.AIR] as the set dresser reads it: each place, and what it is.
+## The table's [constant CardsLook.AIR] as the set dresser reads it: each place, and what it is.
 static func air_regions() -> Dictionary:
 	var out := {}
-	for r in CardTable.AIR:
-		out[r] = String((CardTable.AIR[r] as Dictionary)["about"])
+	for r in CardsLook.AIR:
+		out[r] = String((CardsLook.AIR[r] as Dictionary)["about"])
 	return out
 
 
@@ -890,14 +890,14 @@ static func table_size(seed: int) -> Vector2i:
 
 ## The box the cards are kept in, for the set dresser of an episode whose cards come out of one: one of
 ## its things, marked `holds_cards`, open, big enough to file the cards upright in, stood at its written
-## center or where the deck would be ([method TableBox.build]).
+## center or where the deck would be ([method DeckBox.build]).
 static func box_rule() -> String:
 	return Rules.say("table/set_dresser.box", _box_size())
 
 
-## The box's largest, in centimeters ([method CardTable.box_most], for [param look]'s cards), as the rules say it.
+## The box's largest, in centimeters ([method CardsLook.box_most], for [param look]'s cards), as the rules say it.
 static func _box_size(shoebox := false, contents := "file", look := {}) -> Dictionary:
-	var most := CardTable.box_most(look, shoebox) * 100.0
+	var most := CardsLook.box_most(look, shoebox) * 100.0
 	return {"box_x": roundi(most.x), "box_z": roundi(most.z), "box_y": roundi(most.y),
 		"shoebox": shoebox, "filed": contents == "file", "piled": contents == "piles", "loose": contents == "loose"}
 
@@ -926,10 +926,10 @@ static func _box_size(shoebox := false, contents := "file", look := {}) -> Dicti
 ## [param misses]: what this card's painting gets wrong, where the art director could not have it put right
 ## ([method TableProducer._land_check]) - the viewer sees the painting, so the reader is told.
 ##
-## [param work]: the acts done at the table while this passage is said ([TableWork], next/table_work.md) -
+## [param work]: the acts done at the table while this passage is said ([CardsWork], next/table_work.md) -
 ## `[{name, about, length, under}]`, its beat's alone; a step "work:K" is card K's work passage.
 ##
-## A show that draws no cards ([method CardTable.cardless]): a step "K" is beat K, said while its work is done - its name, what it
+## A show that draws no cards ([method CardsLook.cardless]): a step "K" is beat K, said while its work is done - its name, what it
 ## does, the passages before it, its acts, and no card anywhere. [param said_word]: how long a word takes the show's reader to say
 ## (ReadingCast.said_word) - what its words are counted to cover.
 static func reader(title: String, brief: String, plan: Dictionary, step: String, said: Array,
@@ -942,7 +942,7 @@ static func reader(title: String, brief: String, plan: Dictionary, step: String,
 		step = str(work_k)
 	var positions: Array = ((plan.get("spread", {}) as Dictionary).get("positions", [])) as Array
 	var look: Dictionary = plan.get("look", {})
-	var staging := CardTable.staging_of(plan)
+	var staging := CardsLook.staging_of(plan)
 	var boxed := String(staging["source"]) == "box"
 	var inventory: Dictionary = plan.get("inventory", {}) if plan.get("inventory") is Dictionary else {}
 	var box_count := int(inventory.get("count", 0)) if not inventory.is_empty() else \
@@ -974,13 +974,13 @@ static func reader(title: String, brief: String, plan: Dictionary, step: String,
 			"spread_name": String((plan.get("spread", {}) as Dictionary).get("name", "")),
 		"spread_size": spread_size, "positions": listed, "deck_name": String(look.get("deck_name", "")),
 			"surface": String(look.get("surface", "")),
-		"on_the_table": CardTable.on_the_table(look), "said": spoken, "on_table": on_table, "box": boxed, "pictured": pictured,
+		"on_the_table": CardsLook.on_the_table(look), "said": spoken, "on_table": on_table, "box": boxed, "pictured": pictured,
 		"intro": step == "intro", "close": step == "close", "card": step != "intro" and step != "close",
 			"voices": not voices.is_empty(),
 		"box_count": box_count if boxed else 0, "deliveries": told_deliveries(plan)}
 	# ...and the work really done, where the plan fixed a problem (table/solver.worked): every passage is written from it
 	vars.merge(worked_vars(plan.get("worked", {}) if plan.get("worked") is Dictionary else {}))
-	var bare := CardTable.cardless(plan)
+	var bare := CardsLook.cardless(plan)
 	vars["cardless"] = bare
 	var lo_hi: Array = WORDS["card"]
 	if step == "intro":
@@ -1164,7 +1164,7 @@ static func _card_now(plan: Dictionary, positions: Array, drawn: Array, k: int, 
 		out["now_boxed"] = true
 	else:
 		out["now_drawn"] = true
-	# A written card has no picture: its writing is what the viewer reads on it ([constant CardTable.FRAMES] `written`)
+	# A written card has no picture: its writing is what the viewer reads on it ([constant CardsLook.FRAMES] `written`)
 	var written := c.get("writing") is Dictionary
 	if written:
 		out["on_card"] = true
@@ -1196,7 +1196,7 @@ static func after(plan: Dictionary, k: int, n: int, worked := false) -> String:
 		else []
 	var at := func(i: int) -> Dictionary: return pos[i - 1] if i >= 1 and i <= pos.size() and pos[i - 1] is Dictionary else {}
 	# A show that draws no cards: the next beat begins, and its work with it - or the close
-	if CardTable.cardless(plan):
+	if CardsLook.cardless(plan):
 		if k >= n:
 			return "The close begins%s." \
 				% (" - and its work with it" if not String(plan.get("work_close", "")).strip_edges().is_empty() else "")
@@ -1206,7 +1206,7 @@ static func after(plan: Dictionary, k: int, n: int, worked := false) -> String:
 		return "The next beat begins%s%s." % [(": \"%s\"" % name) if not name.is_empty() else "",
 			(" - and its work with it (%s)" % w.trim_suffix(".")) if not w.is_empty() else ""]
 	var comes := func(i: int) -> String: return String((at.call(i) as Dictionary).get("comes", "drawn"))
-	var boxed := String(CardTable.staging_of(plan)["source"]) == "box"
+	var boxed := String(CardsLook.staging_of(plan)["source"]) == "box"
 	var parts := PackedStringArray()
 	var work := String((at.call(k) as Dictionary).get("work", "")).strip_edges() if k >= 1 \
 		and (at.call(k) as Dictionary).get("work") is String else ""
@@ -1341,7 +1341,7 @@ static func _past(e: Dictionary) -> String:
 	if not contents.is_empty():
 		lines.append("  What was drawn and used: %s" % contents)
 	# A show that draws no cards: its beats, then its table - no deck, no printing
-	if CardTable.cardless(p):
+	if CardsLook.cardless(p):
 		var beats := PackedStringArray()
 		for q in _d(p.get("spread")).get("positions", []) if _d(p.get("spread")).get("positions") is Array else []:
 			beats.append(clip(_s(_d(q).get("name", "")), 6))
@@ -1350,10 +1350,10 @@ static func _past(e: Dictionary) -> String:
 			clip(_s(look.get("setting", "")), 16), clip(_s(light.get("kind", "")), 12), _s(look.get("candles", ""))])
 		return "\n".join(lines)
 	lines.append("  Spread: %s, %d card%s"
-		% [_s(_d(p.get("spread")).get("name", "")), CardTable.beats(p), "" if CardTable.beats(p) == 1 else "s"])
+		% [_s(_d(p.get("spread")).get("name", "")), CardsLook.beats(p), "" if CardsLook.beats(p) == 1 else "s"])
 		# where the cards came from, and never how each was handled (listed, the moves become habits to break)
 	if p.get("staging") is Dictionary:
-		var st := CardTable.staging_of(p)
+		var st := CardsLook.staging_of(p)
 		var where := "in a booklet" if st["text"] == "booklet" else ("on the fronts" if st["text"] == "front" else "on the backs")
 		lines.append("  Staged: from a %s, %s box, %s contents, %s pace, text %s" % [st["source"],
 			st["box_style"], st["contents"], st["pace"], where])
@@ -1400,7 +1400,7 @@ static func _box_names(plan: Dictionary) -> PackedStringArray:
 static func _past_line(e: Dictionary) -> String:
 	var p := _d(e.get("plan"))
 	var look := _d(p.get("look"))
-	if CardTable.cardless(p):
+	if CardsLook.cardless(p):
 		return "- \"%s\" - %s; %s" \
 			% [_s(p.get("episode_title", "")), clip(_s(p.get("topic", "")), 10), clip(_s(look.get("setting", "")), 10)]
 	return "- \"%s\" - %s; deck \"%s\": %s; drawn: %s" % [_s(p.get("episode_title", "")), clip(_s(p.get("topic", "")), 10),
@@ -1559,7 +1559,7 @@ static func card_image(look: Dictionary, card: Dictionary, art: String, target: 
 	var vars := _look_vars(look, target)
 	vars["sent_back"] = Array(sent_back)
 	vars.merge({"name": String(card.get("name", "")), "art": art.strip_edges(), "has_back": has_back, "chain": chain,
-		"chain_many": chain > 1, "window": String(CardTable.WINDOWS.get(CardFaces.window_of(look), "a plain rectangle")),
+		"chain_many": chain > 1, "window": String(CardsLook.WINDOWS.get(CardFaces.window_of(look), "a plain rectangle")),
 		"borderless": CardFaces.borderless(look), "details": details,
 		"numbered": not String(card.get("numeral", "")).is_empty()}, true)
 	return Rules.say("table/painter.card", vars)
@@ -1589,14 +1589,14 @@ static func back_image(look: Dictionary, target: String, reversed := true, print
 	# the window cuts the back as it cuts a face: a shaped one slices what the painting runs to its edge with
 	var shape := CardFaces.window_of(look)
 	var borderless := CardFaces.borderless(look)
-	var shaped := shape != "rect" and CardTable.WINDOWS.has(shape) and not borderless
+	var shaped := shape != "rect" and CardsLook.WINDOWS.has(shape) and not borderless
 	# ...and any window cuts it to the card's shape: told how much, its border and corners stay on the card
 	var cut := CardFaces.back_cut(look)
 	var canvas := CardFaces.PAINTED
 	var sides := cut.x > 0
 	var off := cut.x if sides else cut.y
 	vars.merge({"reversed": reversed, "printed": printed, "shaped": shaped,
-		"window": String(CardTable.WINDOWS.get(shape, "a plain rectangle")), "borderless": borderless,
+		"window": String(CardsLook.WINDOWS.get(shape, "a plain rectangle")), "borderless": borderless,
 		"cut": off > 0 and not shaped, "cut_px": off, "cut_percent": ceili(100.0 * off / (canvas.x if sides else canvas.y)),
 		"cut_where": "left and right" if sides else "top and bottom", "whole_where": "top and bottom" if sides
 			else "left and right",
@@ -1604,10 +1604,10 @@ static func back_image(look: Dictionary, target: String, reversed := true, print
 	return Rules.say("table/painter.back", vars)
 
 
-## The cloth: a texture at its true scale ([constant CardTable.CLOTH_PICTURE]), dry and bare.
+## The cloth: a texture at its true scale ([constant CardsLook.CLOTH_PICTURE]), dry and bare.
 static func surface_image(look: Dictionary, target: String) -> String:
 	var vars := _look_vars(look, target)
-	vars.merge({"width": int(CardTable.CLOTH_PICTURE.x), "height": int(CardTable.CLOTH_PICTURE.y)}, true)
+	vars.merge({"width": int(CardsLook.CLOTH_PICTURE.x), "height": int(CardsLook.CLOTH_PICTURE.y)}, true)
 	return Rules.say("table/painter.surface", vars)
 
 
@@ -1656,17 +1656,17 @@ static func height_image(look: Dictionary, target: String) -> String:
 	return Rules.say("table/painter.height", _look_vars(look, target))
 
 
-## The room past the table, seen as [param view] says ([method CardTable.backdrop_view]; episode 0's where it is empty): from the
+## The room past the table, seen as [param view] says ([method CardsLook.backdrop_view]; episode 0's where it is empty): from the
 ## reader's eye, tilted down, and where in the picture the band the camera sees past the table falls.
 static func backdrop_image(look: Dictionary, target: String, view := {}) -> String:
-	var v: Dictionary = view if not view.is_empty() else CardTable.backdrop_view(0)
+	var v: Dictionary = view if not view.is_empty() else CardsLook.backdrop_view(0)
 	var vars := _look_vars(look, target)
 	var band: Array = v.get("band", [15.0, 25.0])
-	vars["lens"] = int(float(v.get("lens_mm", CardTable.BACKDROP_LENS)))
+	vars["lens"] = int(float(v.get("lens_mm", CardsLook.BACKDROP_LENS)))
 	vars["tilt"] = roundi(float(v.get("tilt", 0.0)))
 	vars["eye_cm"] = int(v.get("eye_cm", 110))
 	vars["floor_m"] = "%.1f" % float(v.get("floor_m", 3.0))
-	vars["horizon"] = clampi(roundi(CardTable.backdrop_share(v, 0.0) * 100.0), 0, 100)
-	vars["band_from"] = clampi(roundi(CardTable.backdrop_share(v, float(band[0])) * 100.0), 0, 100)
-	vars["band_to"] = clampi(roundi(CardTable.backdrop_share(v, float(band[1])) * 100.0), 0, 100)
+	vars["horizon"] = clampi(roundi(CardsLook.backdrop_share(v, 0.0) * 100.0), 0, 100)
+	vars["band_from"] = clampi(roundi(CardsLook.backdrop_share(v, float(band[0])) * 100.0), 0, 100)
+	vars["band_to"] = clampi(roundi(CardsLook.backdrop_share(v, float(band[1])) * 100.0), 0, 100)
 	return Rules.say("table/painter.backdrop", vars)

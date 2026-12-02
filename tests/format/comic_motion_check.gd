@@ -22,7 +22,7 @@ extends Node
 
 var _fails: Array = []
 var v: Format = null
-var cam: BookCameraPart = null
+var cam: BookFramingPart = null
 var frames: FramedScenesPart = null
 ## Seconds of camera driven per setting, at FPS: long enough to contain several Director holds at the default
 ## pacing, short enough to share a machine.
@@ -89,7 +89,7 @@ func _run() -> void:
 
 
 func _take_parts() -> void:
-	cam = v.part_by("book_camera") as BookCameraPart
+	cam = v.part_by("book_framing") as BookFramingPart
 	frames = v.part_by("framed_scenes") as FramedScenesPart
 
 
@@ -119,7 +119,7 @@ func _check_reattach(stage: SubViewport) -> void:
 	_use_camera(stage, StuckCamera.new())
 	var c := _attached_run(stage)
 	var d := _attached_run(stage)
-	_use_camera(stage, BookCameraPart.new())
+	_use_camera(stage, BookFramingPart.new())
 	var ctl := _first_difference(c, d)
 	print("  ...and with the camera's reset skipped -> %s"
 		% ("the same camera" if ctl < 0 else "a different camera from frame %d" % ctl))
@@ -127,8 +127,8 @@ func _check_reattach(stage: SubViewport) -> void:
 		_fails.append("control: a camera never reset played the same show twice - the reattach check sees nothing")
 
 
-func _use_camera(stage: SubViewport, made: BookCameraPart) -> void:
-	v.use_part("book_camera", made)
+func _use_camera(stage: SubViewport, made: BookFramingPart) -> void:
+	v.use_part("book_framing", made)
 	made.mount(stage)
 	cam = made
 
@@ -358,7 +358,7 @@ func _spread_px(q: PackedVector2Array) -> float:
 
 
 ## The control for [method _check_reattach]: a camera that keeps what the last session left (its pose, its shots' walk).
-class StuckCamera extends BookCameraPart:
+class StuckCamera extends BookFramingPart:
 	func begin_session() -> void:
 		pass
 

@@ -7,7 +7,7 @@ class_name RidePart
 ## what the eye's mount gives aboard it (`ride_give`). Planned before anything stands on the set, its wind the set's light's; a
 ## function of show time ([method tick]).
 ##
-## Test: tests/table/ride_unit.gd.
+## Test: tests/world/ride_unit.gd.
 
 ## What the set is aboard ([method Rides.plan]), or {} for a set standing still.
 var ride := {}
@@ -15,6 +15,8 @@ var ride := {}
 var wind := {}
 ## What moves with the ride and the wind: `[{node, r, pivot, into, kind, at, contact}]`.
 var movers: Array = []
+## [member ride] as a frame reads it ([method Rides.Plan.of]), made again when the ride is another.
+var _plan: Rides.Plan = null
 
 
 ## A thing's moving parts ([param b], [method Props.build]'s, standing as [param node]), made ready to answer the ride and the
@@ -40,12 +42,16 @@ func take_movers(b: Dictionary, node: Node3D) -> void:
 ## square to it (a hanging thing's weight swung that way, a rock tipped on the edge of what it rests on furthest the way it leans
 ## - [method Props._contact]), a turn about the up.
 func tick(t: float) -> void:
+	if _plan == null or not is_same(_plan.src, ride):
+		_plan = Rides.Plan.of(ride)
 	for m in movers:
 		var md: Dictionary = m
 		var node: Node3D = md["node"]
 		if not is_instance_valid(node):
 			continue
-		var pose := Rides.pose(ride, wind, md["r"], t, md["at"])
+		if not (md.get("rt") is Rides.Responder):
+			md["rt"] = Rides.Responder.of(md["r"])
+		var pose := Rides.posed(_plan, wind, md["rt"], t, md["at"])
 		var lean: Vector2 = pose["lean"]
 		var into: Basis = md["into"]
 		var kind := String(md["kind"])

@@ -200,8 +200,8 @@ func _candles() -> void:
 	var flames := 0
 	var filtered := true
 	for c in light._candles:
-		flames += ((c as Dictionary)["flames"] as Array).size()
-		var l: OmniLight3D = (c as Dictionary)["light"]
+		flames += (c as SetLight.Candle).flames.size()
+		var l := (c as SetLight.Candle).light
 		filtered = filtered and l.shadow_enabled and l.light_size == 0.0 \
 			and is_equal_approx(l.shadow_normal_bias, ShadowFilter.normal_bias(l, Lights.SHADOW_TEXELS))
 	_check(seed >= 0 and lit.size() >= 2 and flames == wicks and light.candles() == lit.size() and filtered,
@@ -212,7 +212,7 @@ func _candles() -> void:
 	var key := -1
 	var best := -1.0
 	for i in light._candles.size():
-		var f := DeskLight.page_field(((light._candles[i] as Dictionary)["light"] as OmniLight3D).position).x
+		var f := DeskLight.page_field((light._candles[i] as SetLight.Candle).light.position).x
 		if f > best:
 			best = f
 			key = i
@@ -225,7 +225,7 @@ func _candles() -> void:
 	var paper := DeskLight.paper_lum(look)
 	var hottest := 0.0
 	for i in light._candles.size():
-		var at := ((light._candles[i] as Dictionary)["light"] as OmniLight3D).position
+		var at := (light._candles[i] as SetLight.Candle).light.position
 		hottest = maxf(hottest, e[i] * paper * DeskLight.page_field(at).y)
 	var ctl := DeskLight.KEY_ENERGY * paper * DeskLight.page_field(Vector3(-0.13, 0.15, 0.0)).y
 	_check(hottest <= DeskLight.PAGE_HEAT + 1e-3 and ctl > DeskLight.PAGE_HEAT,
@@ -236,8 +236,8 @@ func _candles() -> void:
 	var cz := m._cam.basis.z
 	var facing := INF
 	for c in light._candles:
-		for f in (c as Dictionary)["flames"]:
-			facing = minf(facing, ((f["mesh"] as MeshInstance3D).transform.basis.z.normalized()).dot(cz))
+		for f in (c as SetLight.Candle).flames:
+			facing = minf(facing, ((f as SetLight.CandleFlame).mesh.transform.basis.z.normalized()).dot(cz))
 	var across := (m._cam.basis.x * Vector3(1, 0, 1)).normalized()
 	var upright := across.cross(Vector3.UP).dot(cz)
 	_check(facing > 0.99 and absf(upright) < 0.25,

@@ -14,7 +14,6 @@ picture and the voice; a real agent's sketches, a painted picture, a real voice 
 - The closing (the sign-off and the name) set to the right rather than as a paragraph.
 - The set dresser's desk: agents dressing it through `DeskLook.dress`, a letter's table spec in place of the seeded one,
   its light written in the table's own words, as they dress the card table.
-- The Letter's camera arc onto a generic page camera, the rest of it already the desk family's parts (next/formats_as_data.md, step 3).
 
 ## Open
 - A chapter with a real agent's sketches, a painted picture, a real voice and an export; the export's end, where a line is

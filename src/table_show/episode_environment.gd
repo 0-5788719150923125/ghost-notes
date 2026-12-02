@@ -301,8 +301,8 @@ func _read() -> void:
 	_table = raw if raw is Dictionary else {}
 	var plan: Variant = ep.read_json("plan")
 	var look: Variant = (plan as Dictionary).get("look", {}) if plan is Dictionary else {}
-	_palette = CardTable.sanitize_look(look if look is Dictionary else {}).get("palette", [])
-	_els = CardTable.surroundings_of(_table, ep.seed, _palette)
+	_palette = CardsLook.sanitize_look(look if look is Dictionary else {}).get("palette", [])
+	_els = CardsLook.surroundings_of(_table, ep.seed, _palette)
 	_keep_testing()
 
 
@@ -323,7 +323,7 @@ func _write(els: Array) -> String:
 		return "this episode has no table yet"
 	var err := episode._hand_write("table", func() -> String:
 		var raw: Variant = ep.read_json("table")
-		return ep.write_json("table", CardTable.with_surroundings(raw if raw is Dictionary else {}, els, ep.seed, _palette)))
+		return ep.write_json("table", CardsLook.with_surroundings(raw if raw is Dictionary else {}, els, ep.seed, _palette)))
 	episode._after_hand("table", err)
 	_read()
 	# ...and the table playing it told at once: what drifts in its air redrawn as the dial moves, never waiting on the file's time

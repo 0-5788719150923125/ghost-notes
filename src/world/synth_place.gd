@@ -14,7 +14,7 @@ class_name SynthPlace
 ## waiting ([method Workers.release]), the block it was making finishing into a box nobody reads. What it renders is [method
 ## render_ahead], in whole blocks of [constant Soundscape.CR].
 ##
-## Test: tests/table/soundscape_check.gd, tests/table/soundscape_pulse_unit.gd, tests/table/creatures_check.gd.
+## Test: tests/world/soundscape_check.gd, tests/world/soundscape_pulse_unit.gd, tests/world/creatures_check.gd.
 
 ## The sound set a place is made from.
 const SET := "environment"

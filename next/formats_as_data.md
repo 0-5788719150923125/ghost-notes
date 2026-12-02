@@ -78,9 +78,10 @@ next.
    pictures over the frame the generic `pictures` part's, its captions the spine's (`shown_words`); the desk's framings its
    `wide` and `close` settings; a script's sketches drawn by an agent and laid out by TeX in a generic step (`Sketches`,
    `SketchStep`, `format/`). The desk, the two grammars a pen writes by (`DeskScript`, `LetterScript`) and the letter's part are
-   in `world/`; what is left of the Letter is its marks laid out and its camera's arc (`LetterPart`); of the episode desk, its acts
+   in `world/`; what is left of the Letter is its marks laid out and its camera's arc (`LetterPart`, its answer to the desk's
+   framing, which the page camera moves by: `PageCameraPart`, each format's feel a row of `Cameras`); of the episode desk, its acts
    made the desk's actions (`EpisodeDeskPart`, in `table_show/`: it reads the table's episode). The pop-up's part and design are in
-   `world/`, its engineer, tools, studio, walk and rows in `row/`. Next: the Letter's camera arc a generic page camera.
+   `world/`, its engineer, tools, studio, walk and rows in `row/`.
 4. **Table** - its parts are `Work`'s members (physics, paint, sheets and ink, liquids, plumes and air, assembly, the game),
    no subclass of the engine. A part of a format's work is a member of the engine (`WorkMember`, `Work.join`): told after each of the
    work's own hooks (things taken, built, fitted, planned, scheduled, bound again, each frame, let go) in the order it joined, posing
@@ -90,31 +91,31 @@ next.
    physics joins at the first thing taken, so it lays loose things out before the assembly stands; the air joins as the work is
    built, after the painter, whose spans its bursts are placed by) the pourer (`WorkPours`: `pour`, `dip`) and the writer (`WorkWriting`: each sheet's writes laid out, `pen`, `point`; what is
    written is the writer's `_writing`, which its own `PLAN_FIELDS` hands the twin) are members, all in `world/`, and every table law is
-   posed by one (`TableWork` overrides no `_pose_own`). A member holds its work weakly. What a solver answers while the work poses
+   posed by one (`CardsWork` overrides no `_pose_own`). A member holds its work weakly. What a solver answers while the work poses
    is its members' (`work_moves`, `work_solved_thing`, `work_solved_part`, `work_fill`, `work_token`, `work_settled`, `work_swing`,
    `work_pose_part`: the physics' own, which bends the sheets), as are what is built over (`work_over_built`, the assembly's) and
    what changes all the time (`work_restless`, the writer's). Written acts are read by `Work` itself (`_take_acts`,
    `_resolve`: made safe, found on the set, each member's own step a hook - `work_track_taken`, `work_resolve`, `work_resolved`,
    `work_keeps_still`, `work_more_tracks`, `work_acts_read`; acts a part already found say `found` and are taken as they are). The table's work is a plain `Work`: what the table adds is its
-   members, `TableWork` the table's own part among them (it joins first and holds what the table built and works by - the
+   members, `CardsWork` the table's own part among them (it joins first and holds what the table built and works by - the
    members it makes as needed, the tuning, the skin, the ink, the work's spot, what of its own the bake's twin is handed,
    its `PLAN_FIELDS` beside the engine's - and answers the engine's questions for the table: `work_set_taken`, `work_took_first`,
    `work_made_for`, `work_twin`, `work_solves_here`, each action's beat, the hand's rest, a named spot, the table's top, the
    cloths' shades). A member reaches it as its
-   `tw`; anything else by `TableWork.of(work)`. Its acts are placed in beats under the words by the `beats` part (`BeatsPart`,
+   `tw`; anything else by `CardsWork.of(work)`. Its acts are placed in beats under the words by the `beats` part (`BeatsPart`,
    the runs handed to `Work.place_runs`); its fog and motes are the `environment` part's (the table hands its own elements, its
    places for the air, its stage and its number, `environment_inputs`); its name, intro blur and fades the `opening` part's.
-   The build is its own script (`TableBuild`), and its things are placed first and dressed after (`TableThings.put` places;
+   The build is its own script (`CardsBuild`), and its things are placed first and dressed after (`CardsThings.put` places;
    `dress_placed` lights each, lays its shades and hands it to the work, in the order they stood), and the placing reads only what
-   the build hands it (`TableThings.plan`, `top`, `fov`, `box_stood`, `heat` and the rest). ITS THINGS ARE A SET GENERATOR'S:
-   `TableSet`, the `table` row of `SetPart.GENERATORS`, builds the set dresser's things and stands them round the cards off the
+   the build hands it (`CardsThings.plan`, `top`, `fov`, `box_stood`, `heat` and the rest). ITS THINGS ARE A SET GENERATOR'S:
+   `CardsSet`, the `table` row of `SetPart.GENERATORS`, builds the set dresser's things and stands them round the cards off the
    tree from what it is handed (the spec, the plan, the top, the lens, the cloth's heat; the deck box stood first by the card
    table's own `stand_first`), STOOD BY THE TABLE'S `set` PART (`SetPart.stand_now`, inside the table's build on its worker, under
    the table's own root): its things rigs as any set's, the format's `world_rigs`, audited as a set's (`audit_things`, the table
    answering `holds(key)` from its work's runs). ITS WORK IS THE GENERIC `work` PART'S (`WorkPart`, `written`: a format's written
    acts beside the parts' own acts placed in time): built by it inside the table's build (`build_written`, `rebind_written`),
    placed by `beats` through it (`place_written`) and ticked by it where the table's frame asks (`tick`, after the cards, the
-   eye and the ride); the table makes `TableWork` as it first asks for the work. RIGHT AFTER, THE PART HOLDS THE SHOW
+   eye and the ride); the table makes `CardsWork` as it first asks for the work. RIGHT AFTER, THE PART HOLDS THE SHOW
    (`waits`): every member asked whether it is behind (`work_behind`: the physics' bake, the bricks' record, the game's), each
    told how far it may bake on while the show is paused (`work_reach`, to the show's end, `WorkPart.PAUSED_AHEAD` at most), the
    feed told how far ahead the least of them is ready (`work_ready_to`), all under the part's `waits_as` (`table physics` in
@@ -137,19 +138,20 @@ next.
 5. **The reading formats** (book, notebook, tablet, comic, full, auto, likeness) - definitions of page and follower parts (the 3D ones,
    the book base and the tablet, already see through the world part). The book family is definitions on the plain `Format`, each
    the book's primitives: its pages typeset from the document (`BookPagesPart`, `book_pages`: the layout its row `layout` names -
-   print, hand, popup - and the voice followed across them), the book bound (`BoundBookPart`, `bound_book`: desk, case, cover,
-   stacks, leaves, the turn and the opening), the page drawn (`BookPagePart`, `book_page`: paper, ink, the lit word, pictures and
-   sketches, the page targets) and its framing (`BookCameraPart`, `book_camera`). The parts a notebook adds (the hand,
-   `book_hand`; clipped photos, `clipped_photos`) and the pop-up book's stand beside them and answer their questions (`book_*`:
-   a layout's hand, paper, ink, leaf, views, turn; each primitive's `_answer`, each asked once), reaching them through the
+   print, hand, popup - and the voice followed across them), the book bound (`BoundBookPart`, `bound_book`: desk, the book a prop in a role - its case and blocks,
+   `PropMakes` `bound_book` or `composition_book` - leaves, the turn and the opening), the page drawn (`BookPagePart`, `book_page`: paper, ink, the lit word, pictures and
+   sketches, the page targets) and its framing (`BookFramingPart`, `book_framing`), seen by the page camera (`PageCameraPart`).
+   The parts a notebook adds (the hand, `book_hand`; clipped photos, `clipped_photos`) and the pop-up book's stand beside them
+   and answer their questions (`book_*`: a layout's hand, paper, ink, leaf, turn, a bare spread; each primitive's `_answer`, each
+   asked once), reaching them through the
    format (`the_pages`, `the_bound_book`, `the_page`), never by class; what they share
    is `BookKit` (a session's paper, ink and cloth, `BookKit.roll`). A document is read by the format, once per change, and each
    part told which of its keys changed (`FormatPart.took_document`). The comic is a definition of them too: its pages laid out by a
    recipe (`data/layouts/panels.json`, `Layout.grid`, `PanelsLayout`) and handed to the book's pages by the part that casts the
    show's scenes into their frames (`FramedScenesPart`, `framed_scenes`, `world/`: a cut the next frame read, a spread read the leaf
    turned, a clip of the library a `FilmPanel`), the leaves the bound book's, the frames drawn on the page drawn's targets, its eye
-   the book camera framing the frame read by the comic's `panels` row of `Cameras`. The tablet is generic parts on the desk
-   family's desk (its prop on the drawn desk, `BrowsingPart`, `WebScript` as its grammar part `web`), its browsing and
+   the book's framing on the frame read by the comic's `panels` row of `Cameras`, moved by the page camera. The tablet is generic
+   parts on the desk family's desk (its prop on the drawn desk, `BrowsingPart`, `WebScript` as its grammar part `web`), its browsing and
    Dispatch's tablet one engine (`ScreenBrowsing`). The likeness is a definition too, one part (`LikenessPart`), made by
    `scripts/format_to_part.py`: what a format script read of `Format` forwarded to its part's
    `format`, its contract supers dropped. Dispatch (`DispatchPart`, last in its definition: its own work before the parts'
@@ -162,7 +164,7 @@ next.
    format has one answer in a definition, the show audit answered by every format whose things are props, read off the registry);
    `check_no_format_scripts` (no script extends `Format`, and a format's folder - where a part of `FormatPart.PARTS` lives, but
    `world/` - defines no laws, verbs, act reader or scheduler, `ENGINE_DEFINES`). Next as each lands: no act engine (`extends
-   Work`) in a format's folder once `TableWork` is members.
+   Work`) in a format's folder once `CardsWork` is members.
 7. **Everything else as data**: what is heard as a show plays is ONE real-time synthesizer, `Synth` (world/), its sounds recipes in
    `data/sounds/` (a set a file: the desk's, the table's work, the hands'; a recipe's `play` a row of `Synth.PLAYS` - voices,
    tones, a Doppler pass, a Jovian storm, a printer, a scrape, a set-down, a hit...). The Environment's sound kinds are recipes too

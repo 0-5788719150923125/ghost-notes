@@ -32,7 +32,7 @@ class_name Synth
 ## the show begins again is its row's.
 ##
 ## Test: tests/dispatch/dispatch_sounds_unit.gd, tests/audio/synth_voices_unit.gd (the renderers sample for sample),
-## tests/table/work_sounds_check.gd.
+## tests/world/work_sounds_check.gd.
 
 ## Where the sound sets are kept.
 const DIR := "res://data/sounds"

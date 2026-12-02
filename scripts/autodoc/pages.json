@@ -88,10 +88,10 @@
 		"line": "a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.",
 		"counts": [["Motions.LAWS", "laws"]],
 		"sections": [
-			{"doc": "TableRows"},
-			{"title": "An act", "rows": "TableRows.ACT", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
-			{"title": "A thing on the table", "rows": "TableRows.THING", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
-			{"title": "A part of a thing", "rows": "TableRows.PART", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
+			{"doc": "CardsRows"},
+			{"title": "An act", "rows": "CardsRows.ACT", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
+			{"title": "A thing on the table", "rows": "CardsRows.THING", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
+			{"title": "A part of a thing", "rows": "CardsRows.PART", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
 			{"title": "The laws", "doc": "Motions"},
 			{"entries": "Motions.LAWS"}
 		]

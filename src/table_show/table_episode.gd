@@ -277,15 +277,15 @@ func card_count() -> int:
 		return ((d as Dictionary).get("cards", []) as Array).size()
 	var p: Variant = _plan()
 	if p is Dictionary:
-		return 0 if CardTable.cardless(p as Dictionary) else CardTable.beats(p as Dictionary)
+		return 0 if CardsLook.cardless(p as Dictionary) else CardsLook.beats(p as Dictionary)
 	return 0
 
 
-## Whether the episode draws no cards: its plan says so ([method CardTable.cardless]) - the episode is beats of words and work at
+## Whether the episode draws no cards: its plan says so ([method CardsLook.cardless]) - the episode is beats of words and work at
 ## the table, each beat a passage of its own (`say:K`) said while its work is done.
 func cardless() -> bool:
 	var p: Variant = _plan()
-	return p is Dictionary and CardTable.cardless(p as Dictionary)
+	return p is Dictionary and CardsLook.cardless(p as Dictionary)
 
 
 ## What the episode is shown in: its plan's `format` (the note's Format card's as the plan was made, one of Table's rows of
@@ -320,14 +320,14 @@ func own_work() -> bool:
 func beat_word() -> String:
 	var p: Variant = _plan()
 	var w := String((p as Dictionary).get("beat_word", "")) if p is Dictionary else ""
-	return w if not w.is_empty() else ("Beat" if p is Dictionary and CardTable.cardless(p as Dictionary) else "Card")
+	return w if not w.is_empty() else ("Beat" if p is Dictionary and CardsLook.cardless(p as Dictionary) else "Card")
 
 
 ## How many beats the reading has between its intro and its close: a card's each - or, in a show that draws
-## none, its plan's ([method CardTable.beats]).
+## none, its plan's ([method CardsLook.beats]).
 func beat_count() -> int:
 	var p: Variant = _plan()
-	return CardTable.beats(p as Dictionary) if p is Dictionary and CardTable.cardless(p as Dictionary) else card_count()
+	return CardsLook.beats(p as Dictionary) if p is Dictionary and CardsLook.cardless(p as Dictionary) else card_count()
 
 
 ## Every step, in the order it is made: the rows of [constant StepGraph.STEPS] that are steps of this episode, each made once
@@ -429,10 +429,10 @@ func model_of_pose(step: String) -> int:
 	return 0
 
 
-## Whether the plan makes this a game ([method CardTable.game_of]).
+## Whether the plan makes this a game ([method CardsLook.game_of]).
 func wants_game() -> bool:
 	var p: Variant = _plan()
-	return p is Dictionary and CardTable.game_of(p as Dictionary)
+	return p is Dictionary and CardsLook.game_of(p as Dictionary)
 
 
 ## What the session came to, once played (`game.json`, [method TableProducer._make_script]): `{events, people, seats, dice, maps,
@@ -483,9 +483,9 @@ func work_plan() -> Dictionary:
 	return work_of(p as Dictionary)
 
 
-## [param plan]'s work, as [method work_plan] gives it ([method CardTable.work_of]: the table reads it too).
+## [param plan]'s work, as [method work_plan] gives it ([method CardsLook.work_of]: the table reads it too).
 static func work_of(plan: Dictionary) -> Dictionary:
-	return CardTable.work_of(plan)
+	return CardsLook.work_of(plan)
 
 
 ## The passage read just before card [param k]'s (the intro, or the last of the card before it: its work's,
@@ -624,7 +624,7 @@ func last_scene() -> Array:
 func written_designs() -> Array:
 	var out: Array = []
 	var p: Variant = _plan()
-	if p is Dictionary and (p as Dictionary).get("look") is Dictionary and CardTable.written((p as Dictionary)["look"]):
+	if p is Dictionary and (p as Dictionary).get("look") is Dictionary and CardsLook.written((p as Dictionary)["look"]):
 		for k in range(1, card_count() + 1):
 			out.append("design:%d" % k)
 	return out
@@ -806,7 +806,7 @@ func begin_by_hand(beats := 1, fixed := {}) -> String:
 	for k in range(1, maxi(beats, 1) + 1):
 		positions.append({"name": "Beat %d" % k})
 	var plan := {"episode_title": "By hand", "spread": {"name": "", "positions": positions}, "staging": {"source": "none"},
-		"look": CardTable.sanitize_look({}), "beat_word": "Beat"}
+		"look": CardsLook.sanitize_look({}), "beat_word": "Beat"}
 	var err := write_json("plan", plan)
 	if err.is_empty():
 		err = write_json("draw", {"cards": [], "deck_n": 0})
@@ -1101,8 +1101,8 @@ func printings() -> Array:
 		var look: Dictionary = (plan as Dictionary).get("look", {}) if (plan as Dictionary).get("look") is Dictionary else {}
 		for card in (plan as Dictionary).get("deck", []) if (plan as Dictionary).get("deck") is Array else []:
 			if card is Dictionary:
-				var name := CardTable.series_of(look, card as Dictionary)
-				var key := CardTable.series_key(name) if not name.is_empty() else ""
+				var name := CardsLook.series_of(look, card as Dictionary)
+				var key := CardsLook.series_key(name) if not name.is_empty() else ""
 				if not key.is_empty() and not out.has(key):
 					out.append(key)
 		var inventory: Dictionary = (plan as Dictionary).get("inventory", {}) \
@@ -1110,7 +1110,7 @@ func printings() -> Array:
 		var counts: Dictionary = inventory.get("printings", {}) if inventory.get("printings") is Dictionary else {}
 		for name in counts:
 			if int(counts[name]) > 0 and not String(name).is_empty():
-				var key := CardTable.series_key(String(name))
+				var key := CardsLook.series_key(String(name))
 				if not out.has(key):
 					out.append(key)
 	return out
@@ -1123,7 +1123,7 @@ func printing_of(k: int) -> String:
 
 
 ## The last card the reader of card [param k]'s passage has seen: [param k] itself - or, when it was swept out in a waterfall
-## ([constant TablePositions.COMES] `swept`), the last card of that waterfall, which all lie face up on the table together.
+## ([constant CardPositions.COMES] `swept`), the last card of that waterfall, which all lie face up on the table together.
 func reveal_of(k: int) -> int:
 	_read_cards()
 	var swept := func(i: int) -> bool: return i >= 1 and i <= _swept.size() and bool(_swept[i - 1])
@@ -1154,12 +1154,12 @@ func _read_cards() -> void:
 		else []:
 		_swept.append(pos is Dictionary and String((pos as Dictionary).get("comes", "")) == "swept")
 	for c in (d as Dictionary).get("cards", []) if d is Dictionary else []:
-		var name := CardTable.series_of(look, c as Dictionary) if c is Dictionary else ""
-		_printing_keys.append(CardTable.series_key(name) if not name.is_empty() else "")
-		_written.append(c is Dictionary and CardTable.written(CardTable.look_of(CardTable.sanitize_look(look), c as Dictionary)))
+		var name := CardsLook.series_of(look, c as Dictionary) if c is Dictionary else ""
+		_printing_keys.append(CardsLook.series_key(name) if not name.is_empty() else "")
+		_written.append(c is Dictionary and CardsLook.written(CardsLook.look_of(CardsLook.sanitize_look(look), c as Dictionary)))
 
 
-## Whether card [param k] is a written card ([constant CardTable.FRAMES] `written`): its writing is its face, and nothing is
+## Whether card [param k] is a written card ([constant CardsLook.FRAMES] `written`): its writing is its face, and nothing is
 ## painted for it, so no art director's look at one.
 func written_card(k: int) -> bool:
 	_read_cards()
@@ -1496,7 +1496,7 @@ func document() -> Dictionary:
 	if draw is Dictionary:
 		var spread: Array = (((out["plan"] as Dictionary).get("spread", {}) as Dictionary)
 			.get("positions", [])) as Array
-		# A dealer's layout, laid over the plan's positions: where each card lies (TablePositions)
+		# A dealer's layout, laid over the plan's positions: where each card lies (CardPositions)
 		var laid := {}
 		var layout: Variant = read_json("layout")
 		for p in ((layout as Dictionary).get("positions", []) if layout is Dictionary else []):
@@ -1518,7 +1518,7 @@ func document() -> Dictionary:
 						(card["position"] as Dictionary)[k] = laid[i][k]
 			var design: Variant = read_json("design:%d" % i)
 			card["booklet"] = (design as Dictionary).get("booklet", {}) if design is Dictionary else {}
-			# a written card's writing, which its face is ([constant CardTable.FRAMES] `written`)
+			# a written card's writing, which its face is ([constant CardsLook.FRAMES] `written`)
 			if design is Dictionary and (design as Dictionary).get("writing") is Dictionary:
 				card["writing"] = (design as Dictionary)["writing"]
 			card["art"] = file_of("image:card:%d" % i) if has("image:card:%d" % i) else ""

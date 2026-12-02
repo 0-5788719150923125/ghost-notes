@@ -9,10 +9,10 @@ class_name GapsPart
 ## time, what has begun is the work's to keep.
 ##
 ## Its numbers are its definition's, never a note's: a format's script sizes its rests by the same ones (the table's the
-## follower's own, [method TablePlan.make], [constant ReadingFollower.GAP_LEAD]; the tablet's its script's), so the two never
+## follower's own, [method CardsPlan.make], [constant ReadingFollower.GAP_LEAD]; the tablet's its script's), so the two never
 ## disagree.
 ##
-## Test: tests/table/table_work_live_check.gd, tests/table/table_place_check.gd (the table's plan).
+## Test: tests/world/table_work_live_check.gd, tests/world/table_place_check.gd (the table's plan).
 
 const FIELDS := {
 	"lead": {"label": "Lead", "type": "num", "default": ReadingFollower.GAP_LEAD,

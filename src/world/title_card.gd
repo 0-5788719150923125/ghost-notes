@@ -32,7 +32,7 @@ const INK := "#fff7e6"
 const SHADE := 0.85
 ## The table behind the name, thrown far out of focus so nothing is visible but the colors: a Gaussian whose sigma is this share
 ## of the frame's height ([CardsPart], `shaders/table_intro.gdshader`). The lens's softest bokeh (a sigma of 6.2 px, 0.0086 of a
-## 720 frame) shows too much table detail. tests/table/intro_blur_check.gd holds it.
+## 720 frame) shows too much table detail. tests/world/intro_blur_check.gd holds it.
 const BLUR := 0.04125
 
 var channel := ""
@@ -41,7 +41,7 @@ var byline := ""
 var face: Font = null
 var italic: Font = null
 var alpha := 0.0
-## The name's color: the set dresser's, chosen to stand out from this table ([method CardTable.title_ink]).
+## The name's color: the set dresser's, chosen to stand out from this table ([method CardsLook.title_ink]).
 var ink := Colors.color(INK)
 ## How far the Look's fisheye bows the picture ([method ShowFeed.fisheye], handed by the format): the card is laid where
 ## the lens puts it back straight, as type over the picture is, never bent with it.

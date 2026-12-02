@@ -87,6 +87,12 @@ func face(level: int) -> Font:
 	return f
 
 
+## How wide [param text] is set at emphasis [param level] and size [param fs] (px): its face's own advance. A layout in another
+## hand measures by that hand ([HandLayout]).
+func measure(text: String, level: int, fs: int) -> float:
+	return face(level).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+
+
 ## Normalized spelling for matching spoken words to printed ones: lower case, letters and
 ## digits only, so quotes, dashes and apostrophes never decide a match.
 func norm(s: String) -> String:
@@ -293,11 +299,10 @@ func _span_at(y0: float, y1: float) -> Vector2:
 
 func _title_block() -> void:
 	var pg: Dictionary = pages[_p]
-	var f := face(0)
 	var c := column(_p)
 	var fs := TITLE_FS
 	# The title is set in one line if it fits and shrinks to fit if it does not.
-	while fs > 30 and f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > c.y - c.x:
+	while fs > 30 and measure(title, 0, fs) > c.y - c.x:
 		fs -= 2
 	var y := MARGIN_TOP + TITLE_SINK
 	# Words, not a label: the title is read aloud first, and the highlight follows it.
@@ -424,7 +429,7 @@ func _is_wordy(tok: String, i: int) -> bool:
 	return tok[i - 1].is_valid_identifier() and tok[i + 1].is_valid_identifier()
 
 
-## Set one paragraph. Greedy line fill against the free span at each line, justified except
+## Set one paragraph. Its lines broken by [LineBreak] against the free span at each line, justified except
 ## the last line; a scene line is centered and italic.
 func _paragraph(text: String, indent: bool, scene: bool) -> void:
 	var toks := tokens(text)
@@ -432,11 +437,12 @@ func _paragraph(text: String, indent: bool, scene: bool) -> void:
 		return
 	var fs := body_fs
 	var lh := _lh(fs)
-	var sp := face(0).get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var widths: Array = []
+	var sp := measure(" ", 0, fs)
+	var widths := PackedFloat64Array()
+	var gaps := PackedFloat64Array()
 	for t in toks:
-		widths.append(face(int(t["emph"])).get_string_size(String(t["text"]),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+		widths.append(measure(String(t["text"]), int(t["emph"]), fs))
+		gaps.append(sp)
 	var i := 0
 	var first := true
 	# A lead-IN set in the margin beside the first line (a hand's timestamp), read first.
@@ -446,7 +452,7 @@ func _paragraph(text: String, indent: bool, scene: bool) -> void:
 			_open_page()
 		var span := _span_at(_y, _y + lh)
 		if lead > 0:
-			_set_margin(toks, widths, lead, _baseline(_y, lh), fs, lh)
+			_set_margin(toks, Array(widths), lead, _baseline(_y, lh), fs, lh)
 			i = lead
 			lead = 0
 		var x0 := span.x + (float(fs) * INDENT_EM if (first and indent) else 0.0)
@@ -455,15 +461,9 @@ func _paragraph(text: String, indent: bool, scene: bool) -> void:
 		if avail < float(fs) * 5.0:
 			_y += lh * 0.5
 			continue
-		var j := i
-		var used := 0.0
-		while j < toks.size():
-			var add := float(widths[j]) + (sp if j > i else 0.0)
-			# A word that fits once the line's spaces tighten a little goes on this line.
-			if j > i and used + add - float(j - i) * sp * SQUEEZE > avail:
-				break
-			used += add
-			j += 1
+		# A word that fits once the line's spaces tighten a little goes on this line.
+		var j := LineBreak.fit(widths, gaps, i, toks.size(), avail, SQUEEZE)
+		var used := LineBreak.span(widths, gaps, i, j)
 		var last := j >= toks.size()
 		var gap := sp
 		if used > avail and j - i > 1:
@@ -479,10 +479,10 @@ func _paragraph(text: String, indent: bool, scene: bool) -> void:
 		var base_y := _baseline(_y, lh)
 		for k in range(i, j):
 			var t: Dictionary = toks[k]
-			var w := float(widths[k])
+			var w := widths[k]
 			var em := int(t["emph"]) | (1 if scene else 0)
 			if scene and em != int(t["emph"]):
-				w = face(em).get_string_size(String(t["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+				w = measure(String(t["text"]), em, fs)
 			var off := _ink_offset(words.size(), _y, x - x0)
 			words.append({"page": _p, "text": String(t["text"]), "norm": norm(String(t["text"])),
 				"emph": em, "fs": fs, "base": Vector2(x, base_y) + off, "speaker": _speaker,
@@ -502,30 +502,25 @@ func _set_line_words(text: String, fs: int, emph: int, center: bool, extra := {}
 	if toks.is_empty():
 		return
 	var lh := _lh(fs)
-	var sp := face(emph).get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-	var widths: Array = []
+	var sp := measure(" ", emph, fs)
+	var widths := PackedFloat64Array()
+	var gaps := PackedFloat64Array()
 	for t in toks:
-		widths.append(face(emph | int(t["emph"])).get_string_size(String(t["text"]),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+		widths.append(measure(String(t["text"]), emph | int(t["emph"]), fs))
+		gaps.append(sp)
 	var i := 0
 	while i < toks.size():
 		if _y + lh > _bottom():
 			_open_page()
 		var c := column(_p)
-		var j := i
-		var used := 0.0
-		while j < toks.size():
-			var add := float(widths[j]) + (sp if j > i else 0.0)
-			if j > i and used + add > c.y - c.x:
-				break
-			used += add
-			j += 1
+		var j := LineBreak.fit(widths, gaps, i, toks.size(), c.y - c.x)
+		var used := LineBreak.span(widths, gaps, i, j)
 		var x0 := c.x + ((c.y - c.x - used) * 0.5 if center else 0.0)
 		var x := x0
 		var base_y := _baseline(_y, lh)
 		for k in range(i, j):
 			var t: Dictionary = toks[k]
-			var w := float(widths[k])
+			var w := widths[k]
 			var off := _ink_offset(words.size(), _y, x - x0)
 			var wd := {"page": _p, "text": String(t["text"]), "norm": norm(String(t["text"])),
 				"emph": emph | int(t["emph"]), "fs": fs, "base": Vector2(x, base_y) + off,

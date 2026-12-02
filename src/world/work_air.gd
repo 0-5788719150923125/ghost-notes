@@ -10,7 +10,7 @@ class_name WorkAir
 ## What it reads is the work's (its node, seed and eye) and what its members answer: the stage its bursts are drawn on ([method
 ## Work.air_stage]), the wind ([method Work.wind]) and the box of what the set stands on ([method Work.ground_box]).
 ##
-## Test: tests/table/table_work_check.gd, tests/table/paint_check.gd (the powder a tool raises, as a cue's bursts are placed).
+## Test: tests/world/table_work_check.gd, tests/world/paint_check.gd (the powder a tool raises, as a cue's bursts are placed).
 
 ## The engine it is a member of (weak: the work holds this as a member, and a set freed lets both go).
 var w: Work:
@@ -33,7 +33,7 @@ const PLUME_LENS := Vector2(0.55, 0.3)
 const STEAM_COOL_RISE := 0.55
 const STEAM_COOL_LIFE := 0.6
 const STEAM_COOL_SIZE := 0.7
-var _plumes: Array = []
+var _plumes: Array = []       # [Plume]
 var _air = null               # the w.acts' cue bursts (Effects.Air), or null
 var _cues: Array = []         # [{act, at, every, where, name}]
 var _paint_bursts: Array = [] # what the painting throws: "dust" (a powder's puffs), "mist" (a spray's) - [WorkPaint]
@@ -43,6 +43,34 @@ var _sound := {}              # what is heard round the set, its creatures' huff
 
 func _init(work: Work) -> void:
 	w = work
+
+
+## A part's plume as a frame steps it ([method _tick_plume]): its pool of puffs and what they are born with, typed, made once as
+## the part is taken ([method _plume]).
+class Plume:
+	var wi := 0
+	var node: Node3D = null
+	var e: Dictionary = {}
+	var look: Dictionary = {}
+	var rise := 0.0
+	var size := 0.0
+	var cools := false
+	var mm: MultiMesh = null
+	var mat: ShaderMaterial = null
+	var rate := 0.0
+	var thick := 0.0
+	var life := 0.0
+	var n := 0
+	var slots := PackedInt64Array()
+	var lives := PackedVector2Array()   # each puff's birth and life as given it: a headless run's MultiMesh hands back nothing
+	var salt := 0
+	var phase := 0.0
+	var across := 0.0
+	var boils := PackedStringArray()    # the channels of its thing's works that boil it ([method _plume_heat])
+	var emit := ""                      # its channel of how hard it smokes
+	var point := Vector3.ZERO
+	var color := Color.WHITE
+	var strength := 0.0
 
 
 ## What it does in the work ([WorkMember]): the work's sound kept for the huffs, a plume for each part that emits, the cues worked
@@ -161,7 +189,7 @@ func _build_cues() -> void:
 ## trail, never tufts: puffs are born at least half a puff's size apart as they rise, and a plume asked
 ## for fewer is fainter, never broken. Each plume draws its puffs from its own `salt` and is born on its own
 ## `phase` of its rate, so plumes side by side rise apart; only the set's wind is shared.
-func _plume(wi: int, e: Dictionary) -> Dictionary:
+func _plume(wi: int, e: Dictionary) -> Plume:
 	var look: Dictionary = Motions.EMITS[String(e["kind"])]
 	var trail := float(look["rise"]) / (float(look["size"]) * 0.001 * 0.5)
 	var rate := maxf(float(e["rate"]), trail)
@@ -191,31 +219,47 @@ func _plume(wi: int, e: Dictionary) -> Dictionary:
 	var at := String(e.get("at", ""))
 	var box_w: AABB = (w.works[wi] as Dictionary)["w"]["box"]
 	var salt := hash(["plume", wi, String((w.works[wi] as Dictionary).get("name", ""))])
-	return {"wi": wi, "e": e, "look": look, "layer": layer, "rate": rate, "thick": thick, "life": life, "n": n, "slots": slots,
-		"lives": lives,
-		"salt": salt, "phase": w._hash01(0, 1, salt),
-		"across": maxf(box_w.size.x, box_w.size.z), "kin": w._works_of_thing_with(wi),
-		"point": w._point_local(wi, at) if not at.is_empty()
-			else Vector3(((w.works[wi] as Dictionary)["w"]["box"] as AABB).get_center().x,
-			((w.works[wi] as Dictionary)["w"]["box"] as AABB).end.y,
-				((w.works[wi] as Dictionary)["w"]["box"] as AABB).get_center().z),
-		"color": Color.html(String(e["color"])).srgb_to_linear()}
+	var out := Plume.new()
+	out.wi = wi
+	out.node = (w.works[wi] as Dictionary)["node"]
+	out.e = e
+	out.look = look
+	out.rise = float(look["rise"])
+	out.size = float(look["size"])
+	out.cools = bool(look.get("cools", false))
+	out.mm = mm
+	out.mat = mat
+	out.rate = rate
+	out.thick = thick
+	out.life = life
+	out.n = n
+	out.slots = slots
+	out.lives = lives
+	out.salt = salt
+	out.phase = w._hash01(0, 1, salt)
+	out.across = maxf(box_w.size.x, box_w.size.z)
+	for k in w._works_of_thing_with(wi):
+		out.boils.append("w%d:boil" % int(k))
+	out.emit = "w%d:emit" % wi
+	out.point = w._point_local(wi, at) if not at.is_empty() else Vector3(box_w.get_center().x, box_w.end.y, box_w.get_center().z)
+	out.color = Color.html(String(e["color"])).srgb_to_linear()
+	return out
 
 
 ## How much of its steam a plume gives at [param t], by how hot what it rises from is ([method Motions.temperature]): all of it
 ## while that boils, and all of what does not cool.
-func _plume_heat(p: Dictionary, t: float) -> float:
-	if not bool((p["look"] as Dictionary).get("cools", false)):
+func _plume_heat(p: Plume, t: float) -> float:
+	if not p.cools:
 		return 1.0
-	for wi in p["kin"]:
-		if float(w.value("w%d:boil" % int(wi), t)) > 0.01:
+	for ch in p.boils:
+		if float(w.value(ch, t)) > 0.01:
 			return 1.0
-	return Motions.steam_share(Motions.temperature(p["e"], float(p["across"]), t + w.since))
+	return Motions.steam_share(Motions.temperature(p.e, p.across, t + w.since))
 
 
-func _tick_plume(p: Dictionary, t: float) -> void:
-	var mm: MultiMesh = (p["layer"] as Dictionary)["mm"]
-	var mat: ShaderMaterial = (p["layer"] as Dictionary)["mat"]
+func _tick_plume(p: Plume, t: float) -> void:
+	var mm := p.mm
+	var mat := p.mat
 	var blowing := w.wind()
 	var wind: Dictionary = blowing if Winds.blows(blowing) else {}
 	mat.set_shader_parameter("show_time", t)
@@ -224,24 +268,22 @@ func _tick_plume(p: Dictionary, t: float) -> void:
 		var v := Winds.velocity_at(wind, t)
 		mat.set_shader_parameter("air_carried", Vector3(c.x, 0.0, c.y))
 		mat.set_shader_parameter("air_vel", Vector3(v.x, 0.0, v.y))
-	var rate := float(p["rate"])
-	var life := float(p["life"])
-	var n := int(p["n"])
-	var slots: PackedInt64Array = p["slots"]
-	var lives: PackedVector2Array = p["lives"]
-	var wi := int(p["wi"])
-	var hidden := not ((w.works[wi] as Dictionary)["node"] as Node3D).visible
+	var rate := p.rate
+	var life := p.life
+	var n := p.n
+	var slots := p.slots
+	var lives := p.lives
+	var hidden := not p.node.visible
 	var heat := _plume_heat(p, t)
-	var strength := float(w.value("w%d:emit" % wi, t)) * heat
-	var from := w._world_of((w.works[wi] as Dictionary)["node"]) * (p["point"] as Vector3)
+	var strength := float(w.value(p.emit, t)) * heat
+	var from := w._world_of(p.node) * p.point
 	if w.eye.origin != Vector3.ZERO:
 		strength *= smoothstep(PLUME_LENS.y, PLUME_LENS.x, from.distance_to(w.eye.origin))
-	p["strength"] = strength
-	var phase := float(p["phase"])
-	var salt := int(p["salt"])
+	p.strength = strength
+	var phase := p.phase
+	var salt := p.salt
 	var k_hi := int(floor(t * rate - phase))
 	var k_lo := maxi(int(ceil((t - life * 1.2) * rate - phase)), k_hi - n + 1)
-	var look: Dictionary = p["look"]
 	for k in range(k_lo, k_hi + 1):
 		var slot := posmod(k, n)
 		if slots[slot] == k:
@@ -253,20 +295,17 @@ func _tick_plume(p: Dictionary, t: float) -> void:
 			continue
 		var born := (float(k) + phase) / rate
 		var side := Vector3(w._hash01(k, 2, salt) - 0.5, 0.0, w._hash01(k, 3, salt) - 0.5) * 0.02
-		var vel := Vector3(side.x, float(look["rise"]) * lerpf(0.7, 1.25, w._hash01(k, 4, salt))
-			* lerpf(STEAM_COOL_RISE, 1.0, heat), side.z)
-		var particle := {"born": born, "pos": from + Vector3(w._hash01(k, 5, salt) - 0.5, 0.0, w._hash01(k, 6, salt) - 0.5)
-			* 0.01,
-			"vel": vel}
-		mm.set_instance_transform(slot, Effects.particle_xform(particle, wind))
+		var vel := Vector3(side.x, p.rise * lerpf(0.7, 1.25, w._hash01(k, 4, salt)) * lerpf(STEAM_COOL_RISE, 1.0, heat), side.z)
+		var pos := from + Vector3(w._hash01(k, 5, salt) - 0.5, 0.0, w._hash01(k, 6, salt) - 0.5) * 0.01
+		mm.set_instance_transform(slot, Effects.particle_xform_of(born, pos, vel, wind))
 		# as thick as it smokes when it is born: the sprite fades by its color's alpha
-		var c: Color = p["color"]
-		mm.set_instance_color(slot, Color(c.r, c.g, c.b, clampf(strength, 0.0, 1.0) * float(p["thick"])))
+		var c := p.color
+		mm.set_instance_color(slot, Color(c.r, c.g, c.b, clampf(strength, 0.0, 1.0) * p.thick))
 		lives[slot] = Vector2(born, life * lerpf(0.75, 1.2, w._hash01(k, 7, salt)) * lerpf(STEAM_COOL_LIFE, 1.0, heat))
 		mm.set_instance_custom_data(slot, Color(lives[slot].x, lives[slot].y, w._hash01(k, 8, salt),
-			float(look["size"]) * 0.001 * lerpf(0.7, 1.3, w._hash01(k, 9, salt)) * lerpf(STEAM_COOL_SIZE, 1.0, heat)))
-	p["slots"] = slots
-	p["lives"] = lives
+			p.size * 0.001 * lerpf(0.7, 1.3, w._hash01(k, 9, salt)) * lerpf(STEAM_COOL_SIZE, 1.0, heat)))
+	p.slots = slots
+	p.lives = lives
 
 
 ## The cues' moments, when the schedule is made: each burst at its act's moment, at its point as it is then.

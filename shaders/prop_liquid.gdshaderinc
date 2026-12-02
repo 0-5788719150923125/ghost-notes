@@ -10,7 +10,7 @@ uniform float clarity : hint_range(0.0, 1.0) = 0.4;
 uniform float murk : hint_range(0.0, 1.0) = 0.0;
 uniform float grain = 1.0;
 uniform float seed = 0.0;
-// TableWork's: light of its own, the show's time, how hard it boils
+// CardsWork's: light of its own, the show's time, how hard it boils
 uniform float glow = 0.0;
 uniform float show_time = 0.0;
 uniform float boil = 0.0;

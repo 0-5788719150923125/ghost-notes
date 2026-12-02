@@ -87,7 +87,7 @@ func _init(ep: TableEpisode, episode_plan: Dictionary, dir: String, name := "", 
 	_dir = dir
 	show_name = name
 	byline = line
-	_pitch = float(CardTable.layout_of(ep.seed, CardTable.game_of(episode_plan))["pitch"])
+	_pitch = float(CardsLook.layout_of(ep.seed, CardsLook.game_of(episode_plan))["pitch"])
 
 
 ## Whether this process can take a picture at all.
@@ -218,8 +218,8 @@ func table(raw: Dictionary, numbers: Dictionary = {}) -> Dictionary:
 	_pose_spread()
 	_air_at(AIR_AT)
 	_format._tick_ride(AIR_AT)
-	var out := _placed(CardTable.sanitize_table(raw,
-		CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})))
+	var out := _placed(CardsLook.sanitize_table(raw,
+		CardsLook.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})))
 	var tags: Tags = null
 	if not numbers.is_empty():
 		tags = Tags.new()
@@ -258,7 +258,7 @@ class Tags:
 
 ## One effect in motion: the effect named [param name] in [param raw]'s `effects`, on the episode's
 ## table, photographed four times - a burst a moment after the thing it marks happens (a card leaping
-## from the deck, one held up and twirled, one laid down...: [constant CardTable.MOMENTS], staged
+## from the deck, one held up and twirled, one laid down...: [constant CardsLook.MOMENTS], staged
 ## here as the table stages them), fog or motes a few seconds apart, so their roll and their wander
 ## show. A sheet of four, `{image, frames: [seconds after]}`; `error` when it cannot be shown.
 func watch(raw: Dictionary, name: String) -> Dictionary:
@@ -267,8 +267,8 @@ func watch(raw: Dictionary, name: String) -> Dictionary:
 		return {"error": err}
 	var air = _format._air
 	var fx := {}
-	for e in (CardTable.sanitize_table(raw,
-		CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {}))["effects"] as Array):
+	for e in (CardsLook.sanitize_table(raw,
+		CardsLook.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {}))["effects"] as Array):
 		if String((e as Dictionary).get("name", "")) == name:
 			fx = e
 	if fx.is_empty() or (air == null and String(fx["kind"]) in ["burst", "drift"]):
@@ -523,7 +523,7 @@ func blueprint(raw: Dictionary, numbers: Dictionary) -> Dictionary:
 	var data: Dictionary = _format._things_part.blueprint()
 	data["numbers"] = numbers
 	# The work's spot, where the show has work: where each thing is brought to be worked, clear of what stands - so what
-	# is worked where it stands can be set beside it ([method TablePlan.work_spot])
+	# is worked where it stands can be set beside it ([method CardsPlan.work_spot])
 	if not TablePrompts.work_lines(plan).is_empty():
 		var feet: Array = []
 		for th in data["things"]:
@@ -531,8 +531,8 @@ func blueprint(raw: Dictionary, numbers: Dictionary) -> Dictionary:
 				feet.append((th as Dictionary)["rect"])
 		var spot: Vector3 = _format._plan.work_spot(_format._top_o, feet)
 		data["work"] = Vector2(spot.x, spot.z)
-	var placed := _placed(CardTable.sanitize_table(raw,
-		CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})))
+	var placed := _placed(CardsLook.sanitize_table(raw,
+		CardsLook.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})))
 	var vp := SubViewport.new()
 	vp.size = TableBlueprint.SHEET
 	vp.transparent_bg = false
@@ -641,7 +641,7 @@ static func _mean(img: Image, r: Rect2i) -> Color:
 
 ## The episode's table built over [param raw] on a stage of its own, built on a worker thread and swapped
 ## in for the last one (see the class note): "" when it stands. Awaited. [param acts]: the work done on it
-## (`acts.json` as written, [TableWork]) - none for a table only set.
+## (`acts.json` as written, [CardsWork]) - none for a table only set.
 func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	if not can_set():
 		return "this process cannot stand the table (%s)" % ("no renderer" if not can_see() else "no ghost session")
@@ -830,7 +830,7 @@ func _pose_moment(on: String, moment: Dictionary, t: float) -> void:
 		c.transform = Effects._along(card, t)
 
 
-## The work on the table ([TableWork], next/table_work.md), for the puppeteer: the table [param raw] stood
+## The work on the table ([CardsWork], next/table_work.md), for the puppeteer: the table [param raw] stood
 ## with [param acts] - `{parts (what on it can be worked, in words), notes (what of the acts could not be
 ## kept), acts (the names kept)}`, or `{error}`.
 func work(raw: Dictionary, acts: Variant) -> Dictionary:
@@ -1052,13 +1052,13 @@ func _placed(spec: Dictionary) -> Dictionary:
 			entry["why"] = String(th.get("why", ""))
 			entry["foot"] = bb.size * 100.0
 			entry["height"] = (th["box"] as AABB).end.y * 100.0
-			entry["room"] = CardTable.headroom_at(cam, fov, Vector2(node.position.x, node.position.z)) * 100.0
+			entry["room"] = CardsLook.headroom_at(cam, fov, Vector2(node.position.x, node.position.z)) * 100.0
 			entry["shown"] = rect.intersection(Rect2(0.0, 0.0, 1.0, 1.0)).get_area() / maxf(rect.get_area(), 1e-9)
 			# ...and, out of the shot, what it still gives the picture
 			if float(entry["shown"]) < ShotReach.OUT:
 				entry["gives"] = ShotReach.gives(t as Dictionary, Transform3D.IDENTITY, th["box"],
 					not (th.get("lights", []) as Array).is_empty(), m._root3, cam, fov)
-			entry["hands"] = bb.intersects((m._things_part as TableThings).workspace())
+			entry["hands"] = bb.intersects((m._things_part as CardsThings).workspace())
 		stood.append(entry)
 		for li in th.get("lights", []):
 			by_light[int(li)] = name

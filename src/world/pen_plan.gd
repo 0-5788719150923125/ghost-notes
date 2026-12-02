@@ -3,8 +3,8 @@ class_name PenPlan
 
 ## PenPlan - the numbers a pen's plan ([PenPart]) and its paces share with the scripts whose rests are sized by them
 ## ([DeskScript], [LetterScript]), and its elastic clock: which actions write, the hand's quickest and slowest pace against its
-## own, a spoken word's length, a page's turn, a line written ahead, a sketch dashed off or drawn alone, a line's return, a pen
-## changed for another. Pure,
+## own, a spoken word's length, a page's turn, the nib's reach between two actions, a line written ahead, a sketch dashed off or
+## drawn alone, a line's return, a pen changed for another. Pure,
 ## so a script, a part, a pace and a test name one home.
 ##
 ## Test: tests/table_show/episode_desk_check.gd, tests/world/letter_check.gd.
@@ -29,8 +29,14 @@ const SAID_WORD := 0.52
 ## ([method PenPart._pace]); before this many are heard, at [constant SAID_WORD].
 const PACE_WORDS := 40
 ## Before a page turns the nib goes right first, and is off the pad this long after it sets off: a page never turns sooner after
-## the last action before it (the sheet lifts at its foot, where that action was).
+## the last action before it (the sheet lifts at its foot, where that action was); it comes back over the new page once this share
+## of the turn is over.
 const PARK_CLEAR := 1.0
+const PARK_BACK := 0.93
+## How fast the nib travels to its next action between two (px of the page a second, on the average), and the least it takes
+## ([method reach]).
+const REACH_SPEED := 1000.0
+const REACH_EASE := 0.45
 ## The pen is elastic ([method elastic]): the voice's progress through a dictation is smoothed over this many seconds, and this
 ## share of the pen's progress runs steady - the least it ever moves at, against its average pace.
 const ELASTIC_WINDOW := 1.5
@@ -139,3 +145,15 @@ static func draw_pace(work: float, said: float) -> float:
 ## than [constant DRAW_QUICKEST] the hand's pace - the rest the voice is given, and what [LetterPart] draws it in.
 static func drawn_alone(work: float, most := DRAW_ALONE) -> float:
 	return work / clampf(work / maxf(most, 0.01), 1.0, DRAW_QUICKEST)
+
+
+## How long the nib takes over [param px] of the page between two actions: at [constant REACH_SPEED], never under [constant
+## REACH_EASE].
+static func reach(px: float) -> float:
+	return maxf(px / REACH_SPEED, REACH_EASE)
+
+
+## ...where a hand writes on as a running hand does (a letter's, a book written as it is read): as fast as its line's return
+## ([constant LINE_RETURN]), never under [constant RETURN].
+static func hand_reach(px: float) -> float:
+	return maxf(px / LINE_RETURN, RETURN)

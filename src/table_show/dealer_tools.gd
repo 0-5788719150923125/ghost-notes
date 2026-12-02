@@ -4,14 +4,14 @@ class_name DealerTools
 ## DealerTools - what a dealer can do while it lays an episode's cards out (next/notes.md step 9):
 ## place a card, flip it, look at the whole layout as the table will check it, and submit it. Served
 ## as tools ([AgentTools]) like [SetDresserTools]; every answer says what the table would object to
-## (a card off the cloth, partly out of frame, over the deck - [method TablePositions.troubles]).
+## (a card off the cloth, partly out of frame, over the deck - [method CardPositions.troubles]).
 ##
 ## It chooses where, never what: which card is which is the shuffle's. The dealer places "card 1",
 ## "card 2" in drawing order and is told no names. The plan's spread names each position.
 ##
 ## A handed-in layout is `layout.json` in the episode's folder (`{positions: [{card, x, z, yaw,
 ## face}]}`); the episode lays its coordinates over the plan's positions ([method TableEpisode.document])
-## and the table lies its cards there ([method TablePositions.given]). A layout with any trouble is
+## and the table lies its cards there ([method CardPositions.given]). A layout with any trouble is
 ## not accepted.
 
 ## The file a handed-in layout is written to, in the episode's folder.
@@ -51,7 +51,7 @@ func _init(ep: TableEpisode, episode_plan: Dictionary, n: int) -> void:
 func instructions() -> String:
 	return ("You lay out the cards of one reading on the table. Place each card - card 1 to card %d, in the order they are drawn - "
 		% _n + "where it should lie, then look at the layout, fix what the table objects to, and submit it. "
-		+ "You are never told which card is which: the shuffle decides that.\n\n" + TablePositions.describe(episode.seed)
+		+ "You are never told which card is which: the shuffle decides that.\n\n" + CardPositions.describe(episode.seed)
 		+ _top_line() + "\n\n" + _spread_line())
 
 
@@ -77,7 +77,7 @@ func slots() -> Array:
 	var out: Array = []
 	for k in range(1, _n + 1):
 		if _draft.has(k):
-			var s := TablePositions.slot_of(_draft[k], k - 1)
+			var s := CardPositions.slot_of(_draft[k], k - 1)
 			s["card"] = k
 			out.append(s)
 	return out
@@ -118,7 +118,7 @@ func _look() -> String:
 		lines.append("Not placed yet: " + ", ".join(missing))
 	var t := troubles()
 	lines.append("The table objects to nothing." if t.is_empty() else "The table objects: " + "; ".join(t))
-	var notes := TablePositions.notes(slots())
+	var notes := CardPositions.notes(slots())
 	if not notes.is_empty():
 		lines.append("Overlapping (allowed): " + "; ".join(notes))
 	return "\n".join(lines)
@@ -148,7 +148,7 @@ func _top_line() -> String:
 ## What the table objects to in the draft as it stands.
 func troubles() -> PackedStringArray:
 	var placed := slots()
-	var raw := TablePositions.troubles(placed, episode.seed, _top())
+	var raw := CardPositions.troubles(placed, episode.seed, _top())
 	# the slots are the placed cards in order: put each trouble back on its own card's number
 	var out := PackedStringArray()
 	for line in raw:

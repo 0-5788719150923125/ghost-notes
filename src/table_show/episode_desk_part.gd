@@ -127,7 +127,7 @@ func load_episode(pay: Dictionary, src: String, rows := {}, start := PackedStrin
 	var parsed := CardReading.parse(src)
 	_voices = _with_words(parsed, _word_ends(src))
 	var lesson := lesson_of(_json(dir.path_join("acts.json")), _json(dir.path_join("ink.json")), parsed,
-		CardTable.beats(plan) if CardTable.cardless(plan) else 0, _hand)
+		CardsLook.beats(plan) if CardsLook.cardless(plan) else 0, _hand)
 	pg._records = lesson["records"]
 	pg._strokes = lesson["strokes"]
 	notes = lesson["notes"]
@@ -157,7 +157,7 @@ static func lesson_of(raw: Variant, ink: Variant, parsed: Dictionary, beats: int
 	var beat_at := {}
 	for a in parsed.get("actions", []):
 		var kind := String((a as Dictionary)["kind"])
-		if not TableActions.source_of(kind).is_empty():
+		if not CardActions.source_of(kind).is_empty():
 			beat_at["intro"] = int(a["after"])
 		elif kind == "work":
 			beat_at[str(int(a.get("card", 0)))] = int(a["after"])
@@ -287,7 +287,7 @@ static func voiced(text: String, pay: Dictionary) -> String:
 	for q in parsed.get("quiets", []):
 		quiet[int((q as Dictionary)["si"])] = float(quiet.get(int(q["si"]), 0.0)) + float(q["s"])
 	var lesson := lesson_of(_json(dir.path_join("acts.json")), _json(dir.path_join("ink.json")), parsed,
-		CardTable.beats(plan) if CardTable.cardless(plan) else 0, int(pay.get("seed", 1)))
+		CardsLook.beats(plan) if CardsLook.cardless(plan) else 0, int(pay.get("seed", 1)))
 	var rests := {}
 	var free := 0                       # the first word after the pen's last action's words
 	var writes: Array = []

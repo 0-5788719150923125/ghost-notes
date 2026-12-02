@@ -33,9 +33,16 @@ as checkable as the script it replaced. The rules, each with what would hold it:
   `check_framework` over `data/formats/`.
 - THE HOT PATH IS TYPED. What is worked out every frame reads typed objects and packed arrays, built once from the data; rows
   describe what to build, never what runs per frame (no Dictionary lookups by string, no `Callable` made, no formula
-  interpreted in a frame function). A law as formula terms (`VerbLaws`) is compiled once to its evaluator. Holds it: a cost
-  budget per part on `tests/work_clock.gd`, and `docs.py` failing a `Dictionary.get` with a string literal inside a function a
-  frame calls.
+  interpreted in a frame function). A law as formula terms (`VerbLaws`) is compiled once to its evaluator. Built: `docs.py`'s
+  `check_hot_path` reads the frame functions `FRAME_HOOKS` names (`_process` and `_physics_process` but a panel's, a part's
+  `advance` and `pose`, `Work.tick` and its members', a scene's and a layer's `update` and draw, the rigs a part ticks) and
+  every function of their class they call outside what runs only as data arrives (a change test, a memo's hit or fill, a slot
+  taken and emptied, a `while` or a `for` draining what is pending, a cut or a seek), and fails a read by a string literal
+  (`d["k"]`, `.get("k")`, `.has("k")`, `"k" in d`, `setting("k")`) of anything but a dictionary the function built, a `Callable`
+  made and a parse (`Expression`, `Formula.compile`, `JSON.parse_string`). What a frame still reads by name is `HOT_PATH` in
+  `scripts/autodoc/maps.py`, each function with its count, and the list only shrinks; most of it is `world/`'s, an act's entry
+  read by its keys (`Work`, its members, `Drifts`). Next: a cost budget per part on `tests/work_clock.gd`; a call followed into
+  another class by its typed receiver, as the rigs are now by a row.
 - DATA EARNS ITS KEEP. A row, a question or a part exists where more than one thing reads it or an agent writes it; one with a
   single reader and a single writer stays code in the part that owns it.
 

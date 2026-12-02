@@ -18,8 +18,9 @@ class_name FormatPart
 ## The format this part is mounted under.
 ## EVERY PART IS A ROW HERE, by the key a definition names it by (`{"part": KEY, "settings": {...}}`) - never a script's path in a
 ## definition, so a part moves or is renamed without touching one, and what a definition can be made of is listed in one place
-## (docs/parts.md: each part's settings as its `FIELDS` rows say them). `script` is the part's, by path. docs.py holds both ways:
-## every script extending FormatPart has a row, and every row's script is a FormatPart.
+## (docs/parts.md: each part's settings as its `FIELDS` rows say them). `script` is the part's, by path; `card` the rows it brings
+## to the Format card ([FormatCard]) and `props` the section it hands the note's Props card ([PropSection]), each by path.
+## docs.py holds both ways: every script extending FormatPart has a row, and every row's script is a FormatPart.
 const PARTS := {
 	"episode": {"label": "Episode", "script": "res://src/table_show/episode_part.gd",
 		"blurb": "What a table show's episode brings beside the note's: its own table's air and sound, round the format's world."},
@@ -73,7 +74,7 @@ const PARTS := {
 		"blurb": "What a writing hand does with its pen besides writing: taps it on the pad or the desk, points it at the lens, changes it for a pen in another ink."},
 	"episode_desk": {"label": "Episode at the desk", "script": "res://src/table_show/episode_desk_part.gd",
 		"blurb": "The desk's pad written as an episode's work is: formulas, drawings and words in a hand, each on its way to its words."},
-	"cards": {"label": "Card table", "script": "res://src/table/cards_part.gd",
+	"cards": {"label": "Card table", "script": "res://src/world/cards_part.gd",
 		"blurb": "A card reading at a table, seen from its head: the episode's plan, the deck shuffled, the cards drawn, shown and laid, their faces and the box, and the table built from what the episode says."},
 	"light": {"label": "Set's light", "script": "res://src/world/light_part.gd",
 		"blurb": "A lamp hung over the set and its fill, and the set's own light: its flames with their glow, heat and shadows, the rig its light builds, the room's ambient."},
@@ -95,13 +96,16 @@ const PARTS := {
 		"blurb": "The reading said by a likeness of a person: a still brought to life, mouth and head moving with the voice."},
 	"book_pages": {"label": "Pages", "script": "res://src/world/book_pages.gd",
 		"blurb": "A reading's pages typeset from its document by the layout its row names, and the voice followed across them."},
-	"bound_book": {"label": "Bound book", "script": "res://src/world/bound_book.gd",
+	"bound_book": {"label": "Bound book", "script": "res://src/world/bound_book.gd", "props": "res://src/world/book_props.gd",
 		"blurb": "The book bound: its desk, case and cover, its page blocks and leaves, the leaf turned as the reading reaches the next spread."},
 	"book_page": {"label": "Page drawn", "script": "res://src/world/book_page.gd",
 		"blurb": "A book's page drawn: its paper and ink, the words set and lit as they are said, its pictures and sketches."},
-	"book_camera": {"label": "Book camera", "script": "res://src/world/book_camera.gd",
-		"blurb": "How a book is seen: wide on the spread, closing in on the lines being read and back out before the leaf turns."},
+	"book_framing": {"label": "Book's framing", "script": "res://src/world/book_framing.gd",
+		"blurb": "What of a book its page camera frames: wide on the spread, closing in on the lines being read and back out before the leaf turns; a book of frames shot by shot."},
+	"page_camera": {"label": "Page camera", "script": "res://src/world/page_camera.gd",
+		"blurb": "The camera on a page someone reads or writes - a book's spread, a pad, a tablet's screen: what the page frames, seen from each page's own angle, wandering, followed by the one follow."},
 	"book_hand": {"label": "Written by hand", "script": "res://src/world/book_hand_part.gd",
+		"card": "res://src/row/book_hand_rows.gd",
 		"blurb": "A book written in a hand: the session's hand, each voice's ink, emphasis underlined, the writing drifting off its rules letter by letter."},
 	"clipped_photos": {"label": "Clipped photos", "script": "res://src/world/clipped_photos_part.gd",
 		"blurb": "Photos paper-clipped over a book's writing, lifted off while the words under them are read, the clips showing past the page blocks."},

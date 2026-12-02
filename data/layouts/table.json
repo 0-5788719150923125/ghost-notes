@@ -1,6 +1,6 @@
 {
   "label": "A card table",
-  "blurb": "Things stood round a card table's cards (TableThings, LayoutPlacer): each written where it stands, else in its zone with its group, resting on another where it says, clear of the cards, of each other and of the flame line. Its names are the card table's own: top, origin, camera, fov, keep_out (where the cards, the deck and what is built go), aims (each zone's middle), layers, seed, heat, heat_key, heat_most, deck_z, mid_z, flame_line, workspace, nudge_most, stack_most.",
+  "blurb": "Things stood round a card table's cards (CardsThings, LayoutPlacer): each written where it stands, else in its zone with its group, resting on another where it says, clear of the cards, of each other and of the flame line. Its names are the card table's own: top, origin, camera, fov, keep_out (where the cards, the deck and what is built go), aims (each zone's middle), layers, seed, heat, heat_key, heat_most, deck_z, mid_z, flame_line, workspace, nudge_most, stack_most.",
   "place": {
     "said": "ghost: card table",
     "surface": "top",

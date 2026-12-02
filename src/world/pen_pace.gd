@@ -42,6 +42,8 @@ const STEP := 0.05
 ## this long there ([method rests]).
 const LAG_OK := 0.8
 const REST_MOST := 2.5
+## The nib's way from one write to the next, where nothing says how long it takes ([method rests]; seconds).
+const WAY := 0.4
 ## Matching ([method align]): each word of a label said whole worth this (a short label - a digit, a letter, [method
 ## short] - this); the first two words of a longer label; the first word of a label of words; and the cost of a match at
 ## the write's last word (an earlier one less, by how far through its words it is).
@@ -467,14 +469,20 @@ static func taut(from: Vector2, lows: PackedVector2Array, highs: PackedVector2Ar
 # --- what gives ------------------------------------------------------------------------------
 
 ## The rests the voice takes for a show's pens, word -> seconds after it: each write ([param writes]: `{map, own (its own
-## words' indices among the spoken), ink, after, most}`, in the order they are written) planned on the words at [param word]
+## words' indices among the spoken), ink, after, most}` and `wait`, the seconds from the write before to the soonest it may
+## begin - the nib's way, a page's turn, a drawing with no words of its own; [constant WAY] where none is said -, in the order
+## they are written) planned on the words at [param word]
 ## seconds apart, the voice's pause after a stop [param pause], its silences [param quiet] (word -> seconds before it) and
 ## the rests given so far; where the pen would be more than [constant LAG_OK] behind a word as it is said, a rest at the last
 ## sentence end before it ([param ends], word -> whether it ends a sentence), as long as it lacks and at most [constant
 ## REST_MOST] there with a silence already written there, and the write planned again. A rest is only as long as the pen
 ## uses: in a pause it draws no further than its lead ([constant AHEAD_MOST]), so a rest past that is cut back to what helped
 ## and that stop given no more. A word no rest before it can help is let trail, and the words after it are looked at still.
-static func rests(writes: Array, spoken_n: int, ends: Array, quiet: Dictionary, word: float, pause: float) -> Dictionary:
+## [param rest_at], where given, is where a rest may go in place of [param ends] (a heading's end too, where the voice may not
+## pause of itself).
+static func rests(writes: Array, spoken_n: int, ends: Array, quiet: Dictionary, word: float, pause: float,
+		rest_at: Array = []) -> Dictionary:
+	var at := rest_at if rest_at.size() == ends.size() else ends
 	var given := {}
 	var free := -INF
 	for w in writes:
@@ -484,7 +492,8 @@ static func rests(writes: Array, spoken_n: int, ends: Array, quiet: Dictionary, 
 		var floor_word := maxi(int(w["after"]) - int(AHEAD_MOST), 0)
 		var spent := {}                 # stops whose rest the pen cannot use more of
 		var from := 0                   # the first of its words still looked at: one no rest can help is let trail
-		var planned := _planned(w, spoken_n, ends, quiet, given, word, pause, floor_word, free)
+		var ready := free + float((w as Dictionary).get("wait", WAY))
+		var planned := _planned(w, spoken_n, ends, quiet, given, word, pause, floor_word, ready)
 		for _try in 400:
 			var worst := _late_word(w, planned, from)
 			if worst < 0:
@@ -494,7 +503,7 @@ static func rests(writes: Array, spoken_n: int, ends: Array, quiet: Dictionary, 
 			for g in range(own[worst] - 1, -1, -1):
 				if g < own[0] - int(AHEAD_MOST) * 3:
 					break
-				if bool(ends[g]) and not spent.has(g) and float(given.get(g, 0.0)) + float(quiet.get(g + 1, 0.0)) < REST_MOST \
+				if bool(at[g]) and not spent.has(g) and float(given.get(g, 0.0)) + float(quiet.get(g + 1, 0.0)) < REST_MOST \
 					- 0.05:
 					stop = g
 					break
@@ -503,13 +512,13 @@ static func rests(writes: Array, spoken_n: int, ends: Array, quiet: Dictionary, 
 				continue
 			var had := float(given.get(stop, 0.0))
 			given[stop] = minf(had + lag, REST_MOST - float(quiet.get(stop + 1, 0.0)))
-			planned = _planned(w, spoken_n, ends, quiet, given, word, pause, floor_word, free)
+			planned = _planned(w, spoken_n, ends, quiet, given, word, pause, floor_word, ready)
 			var helped := lag - _late(w, planned, worst)
 			if helped < float(given[stop]) - had - 0.05:
 				given[stop] = had + maxf(helped, 0.0)
 				spent[stop] = true
-				planned = _planned(w, spoken_n, ends, quiet, given, word, pause, floor_word, free)
-		free = float((planned[0] as Dictionary).get("done", free)) + 0.4
+				planned = _planned(w, spoken_n, ends, quiet, given, word, pause, floor_word, ready)
+		free = float((planned[0] as Dictionary).get("done", ready))
 	return given
 
 

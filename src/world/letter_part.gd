@@ -4,7 +4,8 @@ class_name LetterPart
 ## LetterPart - somebody writing a letter at a desk, reading it aloud as the pen puts it down (next/letter.md): the letter's own
 ## hand and moments ([LetterScript]) laid out on the desk's page, and the camera's arc over it. The rest is the definition's
 ## generic parts: the desk ([DeskPart]) and its page ([PagePart]), the pen's plan ([PenPart], its pace `letter`: [LetterPace]),
-## the pen's gestures ([PenGesturesPart]) and the pictures over the frame ([PicturesPart]).
+## the pen's gestures ([PenGesturesPart]), the pictures over the frame ([PicturesPart]) and the page camera ([PageCameraPart],
+## moving by the letter's row of [Cameras]).
 ##
 ## Draws from the reading's document (`_subs.document`): `source`, and `letter`, what the Letter's rows on the Format card
 ## hand the reading ([method LetterRows.document]): the hand's `seed`, each sketch's SVG (`svgs`), the ink step's layout
@@ -17,10 +18,10 @@ class_name LetterPart
 ## part's, handed the passages: one a hesitation stands before comes up as the pen is taken up again, [constant
 ## PenPlan.RESUME_LEAD] before the voice goes on.
 ##
-## The camera's arc over a page is the book's and the tablet's ([method _arc]): the whole pad as a page opens, closer as the
-## writing gets under way, let go before the turn, between the desk's `wide` and `close` framings (the definition's), slowly (its
-## format's own follow, [CameraFollow]). Only a point at the lens ([constant CAMERA_K]) and a still change how close it is; a
-## thought, a point and a tap move where it looks only.
+## The camera's arc over a page is the book's and the tablet's ([method _arc]), the letter's answer to how the desk frames its
+## page (`desk_framing`): the whole pad as a page opens, closer as the writing gets under way, let go before the turn, between
+## the desk's `wide` and `close` framings (the definition's); the page camera moves it, slowly. Only a point at the lens
+## ([constant CAMERA_K]) and a still change how close it is; a thought, a point and a tap move where it looks only.
 ##
 ## A still (`<!-- still -->`): from the mark to the next written line the camera frames the last drawing on the page, its
 ## wander stopped, the pen off the pad. The subtitles caption only what cannot be read on the page ([method shown_words]).
@@ -74,9 +75,10 @@ var _pics: Object = null
 
 ## The camera ([method _arc]): close on the writing (at the desk's `close` framing the camera sees about three fifths of the
 ## page's height and all its width); wide, the whole pad with a little desk round it, for the opening, each turn and the close.
-## Its springs are the tablet's (the Letter's `follow` row). A page closes in over ARC_IN from ARRIVE after it has come up (the
-## first from the intro's end, over the blank page, [constant PenPlan.BLANK_PAGE]) and lets go over ARC_OUT, done OUT_BEFORE its
-## turn: the springs run about twice their time behind, so the turn is seen from nearly the whole pad.
+## Its springs are the Letter's `follow` row, its pace in a still and on a drawing [method desk_camera_pace]. A page closes in
+## over ARC_IN from ARRIVE after it has come up (the first from the intro's end, over the blank page, [constant
+## PenPlan.BLANK_PAGE]) and lets go over ARC_OUT, done OUT_BEFORE its turn: the springs run about twice their time behind, so the
+## turn is seen from nearly the whole pad.
 const ARRIVE := 1.0
 const ARC_IN := 9.0
 const ARC_OUT := 9.0

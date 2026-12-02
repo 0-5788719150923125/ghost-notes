@@ -10,7 +10,7 @@ extends SceneTree
 ##   work passage of a card's: a beat's own passage waits for the one before it and its acts. The control: the
 ##   same plan staged from a deck has every card's steps.
 ## - its plan lands in beats: a plan of `beats` lands them as the spread's positions, staged from nowhere
-##   ([constant TableActions.SOURCES] `none`), with no deck, whatever else it says; a plan of cards that names
+##   ([constant CardActions.SOURCES] `none`), with no deck, whatever else it says; a plan of cards that names
 ##   `none` is staged from a deck instead (the control), and a plan of neither is refused.
 ## - its script begins and works: `begin`, then `work K` before each beat's passage, then the spread and the
 ##   close - walked, it draws no card, comes from nowhere, and is chaptered at each beat.
@@ -59,7 +59,7 @@ static func _plan(from := "none") -> Dictionary:
 	return {"episode_title": "They Never Saw It", "audience": "you", "topic": "quiet", "premise": "the premise",
 		"reader_mood": "calm",
 		"spread": {"name": "", "positions": positions}, "work_intro": "the sponge is wetted",
-		"staging": {"source": from}, "look": CardTable.sanitize_look({})}
+		"staging": {"source": from}, "look": CardsLook.sanitize_look({})}
 
 
 ## An episode on disk under the test root, its plan [method _plan]'s.
@@ -92,12 +92,12 @@ func _steps() -> bool:
 	var draw: Variant = ep.read_json("draw")
 	_ok(draw is Dictionary and ((draw as Dictionary)["cards"] as Array).is_empty() and int((draw as Dictionary)["deck_n"]) == 0,
 		"its draw is of none: %s" % str(draw))
-	_ok(ep.document()["cards"] == [] and TablePlan.deck_count(ep.document()) == 0,
+	_ok(ep.document()["cards"] == [] and CardsPlan.deck_count(ep.document()) == 0,
 		"the table is handed no card and stands no deck")
 	var carded := _episode(12, "deck")
 	_ok(carded.steps().has("design:1") and carded.steps().has("image:back") and carded.steps().has("image:card:3"),
 		"the control: the same plan staged from a deck has every card's steps")
-	_ok(TablePlan.deck_count(carded.document()) > 0, "the control: a deck's episode stands a deck")
+	_ok(CardsPlan.deck_count(carded.document()) > 0, "the control: a deck's episode stands a deck")
 	return true
 
 
@@ -112,7 +112,7 @@ func _lands() -> bool:
 	var err := prod._land_plan(reply)
 	_ok(err.is_empty(), "a plan of beats lands: %s" % err)
 	var plan: Variant = ep.read_json("plan")
-	_ok(plan is Dictionary and CardTable.cardless(plan) and CardTable.beats(plan) == 2, "it is staged from nowhere, in 2 beats")
+	_ok(plan is Dictionary and CardsLook.cardless(plan) and CardsLook.beats(plan) == 2, "it is staged from nowhere, in 2 beats")
 	_ok(plan is Dictionary and not (plan as Dictionary).has("deck") and not (plan as Dictionary).has("beats"),
 		"it keeps no deck, and its beats only as the spread's positions")
 	_ok(ep.work_plan() == {"1": "the base goes on", "close": "the mask is turned"}, "its work lands beat by beat: %s"
@@ -126,9 +126,9 @@ func _lands() -> bool:
 	err = cprod._land_plan(JSON.stringify({"episode_title": "x",
 		"spread": {"name": "s", "positions": [{"name": "a", "asks": "x"}, {"name": "b", "asks": "y"}]},
 		"staging": {"source": "none"}, "look": {"deck_name": "d"}}))
-	_ok(err.is_empty() and String(CardTable.staging_of(carded.read_json("plan"))["source"]) == "deck",
+	_ok(err.is_empty() and String(CardsLook.staging_of(carded.read_json("plan"))["source"]) == "deck",
 		"the control: a plan of cards is never staged from nowhere (%s)"
-			% (err if not err.is_empty() else String(CardTable.staging_of(carded.read_json("plan"))["source"])))
+			% (err if not err.is_empty() else String(CardsLook.staging_of(carded.read_json("plan"))["source"])))
 	return true
 
 
@@ -170,7 +170,7 @@ func _script() -> bool:
 
 
 func _prompts() -> bool:
-	var producer := String(TablePrompts.producer("Show", "a brief", 7, Fonts.FACES, CardTable.FRAMES, [], [], true)["prompt"])
+	var producer := String(TablePrompts.producer("Show", "a brief", 7, Fonts.FACES, CardsLook.FRAMES, [], [], true)["prompt"])
 	_ok(producer.contains("AN EPISODE THAT DRAWS NO CARDS runs in BEATS") and producer.contains("\"beats\": [{")
 		and producer.contains("AN EPISODE THAT DRAWS CARDS has a SPREAD") and producer.contains("\"spread\": {"),
 		"the producer is not offered beats beside a spread")
@@ -180,7 +180,7 @@ func _prompts() -> bool:
 	_ok(producer.contains("what follows of cards is for an episode that draws them"),
 		"...the staging, deck and printing are not a carded episode's alone")
 	var three := TableProducer.new(_episode(16), {"deck": FixtureDeck.cards().slice(0, 3)})
-	var carded := String(TablePrompts.producer("Show", "a brief", 7, Fonts.FACES, CardTable.FRAMES, [],
+	var carded := String(TablePrompts.producer("Show", "a brief", 7, Fonts.FACES, CardsLook.FRAMES, [],
 		FixtureDeck.cards().slice(0, 3), false, "", three._spread_most())["prompt"])
 	_ok(carded.contains("at most 3 either way") and not carded.contains("`source` \"none\""),
 		"the control: a show's own deck of three bounds its count at three, and no show is offered to draw from nowhere")
@@ -212,7 +212,7 @@ func _prompts() -> bool:
 	var intro := String(prod.say_prompt("intro")["prompt"])
 	_ok(intro.contains("ABOUT-INTRO") and not intro.contains("shuffling"),
 		"the intro is handed its own acts and shuffles nothing")
-	var dresser := String(TablePrompts.set_dresser("Show", "a brief", ep.read_json("plan"), 7, CardTable.headroom(7), [], true,
+	var dresser := String(TablePrompts.set_dresser("Show", "a brief", ep.read_json("plan"), 7, CardsLook.headroom(7), [], true,
 		40, [], "",
 		[], [], true, false)["prompt"])
 	_ok(not dresser.contains("the deck is shuffled there") and not dresser.contains("The deck:")

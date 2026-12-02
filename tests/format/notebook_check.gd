@@ -10,7 +10,18 @@ extends Node
 ## not; a photo does NOT push the writing aside (the text runs on under it, as it would under
 ## a print clipped to a real page) while a sketch DOES take rows of its own; photos that follow
 ## one another share one clip; `<!-- sketch: -->` is parsed as a sketch with its own key; and
-## keying a sketch leaves paper clear and ink solid.
+## keying a sketch leaves paper clear and ink solid - all of it measured by the hand's strokes as
+## by its face.
+##
+## The pen writing the book: every printed word is in one line the pen writes, in order; each word's
+## ink lies on the word as the layout set it (the control: the layout measured by another hand,
+## where it does not); a spread's first line turns the leaf, and no other; the sketch is drawn. On the
+## notebook as defined, each leaf shows only its own ink, the leaf turns where the pen's plan turns
+## it, a nib laid on a leaf follows it out of the gutter (the control: the gutter dips), and the pen
+## keeps with a steady voice on running lines (the control: a voice twice as quick leaves it behind).
+## Read as its walk reads it ([FormatWalk]: the rests its pen needs), a quick voice of 0.35 s a word
+## never leaves the pen a second behind on any line - a heading's, a margin time's, the first after
+## the leaf's turn (the control: the same voice without the rests leaves it behind).
 
 var _fails := 0
 
@@ -51,6 +62,9 @@ func _ready() -> void:
 	_check_hand_drift()
 	_check_one_print_size()
 	_check_curl_shadow_fills()
+	_check_pen_writes()
+	_check_written_book()
+	_check_never_behind()
 	if _fails == 0:
 		print("notebook_check: ALL OK")
 	else:
@@ -64,11 +78,13 @@ func _ok(cond: bool, msg: String) -> void:
 		print("notebook_check: FAIL - " + msg)
 
 
-func _layout(with_images: bool) -> HandLayout:
+func _layout(with_images: bool, strokes := false) -> HandLayout:
 	var l := HandLayout.new()
 	l.hand = "kalam"
 	l.hand_seed = 7
 	l.body_fs = int(HandLayout.HANDS["kalam"]["size"])
+	if strokes:
+		l.advance_of = BookHandPart.advance_in("kalam")
 	var doc := DOC if with_images else Manuscript.strip_frontmatter(DOC)
 	if not with_images:
 		var re := RegEx.new()
@@ -176,7 +192,13 @@ func _check_one_print_size() -> void:
 
 
 func _check_layout() -> void:
-	var l := _layout(true)
+	for strokes in [false, true]:
+		_check_layout_in(strokes)
+
+
+## The layout's properties, measured by the hand's face or ([param strokes]) by its strokes.
+func _check_layout_in(strokes: bool) -> void:
+	var l := _layout(true, strokes)
 	_ok(l.words.size() > 60, "the chapter typeset to only %d words" % l.words.size())
 	# On the rules: the baseline sits a fixed step above a rule, give or take the hand's wobble.
 	var off := 0
@@ -205,7 +227,7 @@ func _check_layout() -> void:
 			margin.append(String(w["text"]))
 	_ok(margin == ["09:40", "10:15", "am"], "the margin holds %s, wanted 09:40, 10:15 am" % [margin])
 	# Photos lie over the writing: the same words on the same lines with and without them.
-	var bare := _layout(false)
+	var bare := _layout(false, strokes)
 	var moved := 0
 	var n := mini(bare.words.size(), l.words.size())
 	for i in n:
@@ -469,3 +491,278 @@ func _check_hand_drift() -> void:
 				lefts += 1
 	_ok(lefts == 0, "%d of 300 letters lean left - the hand should lean right or stand upright" % lefts)
 	nf.free()
+
+
+# --- the pen writing the book --------------------------------------------------------------------------------------------
+
+## The pen's actions over the layout ([method BookHandPart.writes_of]): every word written once and in order, each word's ink on
+## the word as the layout set it, a turn where a spread begins, the sketch drawn. The control: the layout measured by another
+## hand sets words where this hand's strokes do not fall.
+func _check_pen_writes() -> void:
+	var l := _layout(true, true)
+	var out := BookHandPart.writes_of(l.written(), "kalam", 7, {})
+	var actions: Array = out["actions"]
+	_ok(actions.size() > 8, "the pen has %d actions" % actions.size())
+	var said := PackedInt32Array()
+	var spread_was := 0
+	var turns_wrong := 0
+	var sketches := 0
+	for a in actions:
+		for k in a.get("own", PackedInt32Array()):
+			said.append(int(k))
+		if bool(a["turn"]) != (int(a["page"]) != spread_was):
+			turns_wrong += 1
+		spread_was = int(a["page"])
+		if a.has("sketch"):
+			sketches += 1
+			_ok(String(a["kind"]) == "draw" and int(a["span"]) == 0 and int(a["rows"]) >= 2,
+				"the sketch is not swept as a drawing in a rest: %s" % [a])
+	var in_order := said.size() == l.words.size()
+	for k in said.size():
+		in_order = in_order and said[k] == k
+	_ok(in_order, "the pen writes %d words of %d, or out of order" % [said.size(), l.words.size()])
+	_ok(turns_wrong == 0, "%d actions turn the leaf where no spread begins (or keep it where one does)" % turns_wrong)
+	_ok(sketches == 1, "%d sketches drawn, wanted 1" % sketches)
+	var off := _ink_off_words(l, out)
+	_ok(off == 0, "%d words' ink lies off where the layout set them" % off)
+	# the control: measured by another hand's strokes, the words are set where this hand's ink does not fall
+	var other := _layout(true, false)
+	other.advance_of = BookHandPart.advance_in("patrick")
+	other.build(DOC, func(_k: String) -> Vector2: return Vector2(1536, 1024), "Station Notes")
+	var off_other := _ink_off_words(other, BookHandPart.writes_of(other.written(), "kalam", 7, {}))
+	_ok(off_other > 0, "the control is wrong - measured by another hand, every word's ink still lies on it")
+
+
+## How many of [param l]'s words have ink ([param out]'s strokes) whose middle lies off the middle of the word's box by more than
+## a quarter of its size (the hand's slant and drift move it less).
+func _ink_off_words(l: HandLayout, out: Dictionary) -> int:
+	var off := 0
+	for a in out["actions"]:
+		var own: PackedInt32Array = a.get("own", PackedInt32Array())
+		if own.is_empty():
+			continue
+		var sched: Dictionary = out["strokes"][String(a["id"])]
+		var ppt := float(a["k"]) * Handwriting.PX_PER_PT
+		var at: Vector2 = a["at"]
+		var dx := BookLayout.PAGE.x * float(int(a["leaf"]) % 2)
+		var lo := {}
+		var hi := {}
+		for st in sched["strokes"]:
+			if String((st as Dictionary).get("name", "")) == "under":
+				continue
+			var wi := int(st["k"])
+			for q in st["points"] as PackedVector2Array:
+				var x := at.x + q.x * ppt - dx
+				lo[wi] = minf(float(lo.get(wi, INF)), x)
+				hi[wi] = maxf(float(hi.get(wi, -INF)), x)
+		for wi in own.size():
+			var r: Rect2 = (l.words[own[wi]] as Dictionary)["rect"]
+			var mid := (float(lo.get(wi, INF)) + float(hi.get(wi, -INF))) * 0.5
+			if absf(mid - r.get_center().x) > float((l.words[own[wi]] as Dictionary)["fs"]) * 0.25:
+				off += 1
+	return off
+
+
+## The notebook as defined, a pen writing its leaves: each leaf shows only its own ink, the leaf turns where the plan turns it,
+## a nib on a leaf follows it out of the gutter, and the pen keeps with a steady voice on running lines.
+func _check_written_book() -> void:
+	var nb := _written(0.45)
+	var pg = nb["format"].part_by("page")
+	var pen = nb["format"].part_by("pen")
+	var bound = nb["format"].answerer("the_bound_book")
+	_ok(pg.on_book() and not pg._actions.is_empty(), "the notebook's page writes no actions on the book's leaves")
+	_ok(nb["format"].part(BookPagePart)._pen != null, "the page drawn does not draw the pen's ink")
+	# each leaf its own ink, the blank verso none
+	pg._now = 1.0e6
+	var leaves := {}
+	for a in pg._actions:
+		leaves[int(a["leaf"])] = true
+	_ok(pg.page_ink(0, 1.0) == null, "the blank verso shows ink")
+	for leaf in leaves:
+		var want := 0
+		for i in pg._actions.size():
+			if int(pg._actions[i]["leaf"]) == int(leaf) and not (pg._actions[i] as Dictionary).has("sketch"):
+				want += 1
+		var laid: InkPicture.Laid = pg.page_ink(int(leaf), 1.0)
+		# its picture: ink on the leaf itself (a right-hand leaf's moved off the spread's left half), only its own writes'
+		var offset := Vector2(-BookLayout.PAGE.x, 0.0) if int(leaf) % 2 == 1 else Vector2.ZERO
+		var img := InkPicture.drawn(Vector2i(BookLayout.PAGE), pg._ink_draws.get(int(leaf), []), offset, 1.0)
+		var inked := 0
+		var latest := 0.0
+		for y in range(0, img.get_height(), 2):
+			for x in range(0, img.get_width(), 2):
+				var c := InkPicture.at(img, x, y)
+				if c.x > 0.0:
+					inked += 1
+					latest = maxf(latest, c.y)
+		_ok(laid != null and laid.count == want and want > 0 and inked > 200 and latest < float(want),
+			"leaf %d shows %s of its %d writes (%d points inked, the latest at %.2f)"
+			% [int(leaf), str(laid.count) if laid != null else "none", want, inked, latest])
+	# the leaf turned where the plan turns it
+	var ti := -1
+	for i in pg._actions.size():
+		if bool(pg._actions[i]["turn"]):
+			ti = i
+			break
+	_ok(ti >= 0, "the control is wrong - the chapter turns no leaf")
+	if ti >= 0:
+		var ta := float(pen._plan[ti]["turn_at"])
+		var sp := int(pg._actions[ti]["page"])
+		pg._now = ta - 1.0
+		_ok(pg.book_leaf_turn().says(sp - 1, -1, -1.0) and absf(float(pg.book_turn_due()) - 1.0) < 1e-3,
+			"a second before the plan's turn the leaf is %s, due in %.2f" % [pg.book_leaf_turn(), pg.book_turn_due()])
+		pg._now = ta + BookKit.TURN_TIME * 0.5
+		var mid: BookKit.LeafTurn = pg.book_leaf_turn()
+		_ok(mid.spread == sp - 1 and mid.to == sp and absf(mid.k - 0.5) < 1e-3,
+			"half way through the plan's turn the leaf is %s" % [mid])
+		pg._now = ta + BookKit.TURN_TIME + 0.01
+		_ok(pg.book_leaf_turn().says(sp, -1, -1.0), "after the plan's turn the leaf is %s" % [pg.book_leaf_turn()])
+	# a nib laid on a leaf lies on it, risen out of the gutter (the control: the leaf is not flat)
+	var surface = pg._pad
+	var worst := 0.0
+	for x in [1150.0, 1400.0, 1900.0, 300.0, 900.0]:
+		var xf: Transform3D = surface.to_world(Transform3D(Basis.IDENTITY, surface.world(Vector2(x, 700.0), 0.0)))
+		var local: Vector3 = bound._book.global_transform.affine_inverse() * xf.origin
+		var out := absf(local.x) + 0.006
+		worst = maxf(worst, absf(local.y - float(bound.leaf_height(out, x >= BookLayout.PAGE.x))))
+	_ok(worst < 1e-4, "a nib laid on a leaf is %.5f off it" % worst)
+	_ok(float(bound.leaf_height(0.01, true)) < float(bound.leaf_height(0.6, true)) - 0.01,
+		"the control is wrong - the leaf does not rise out of the gutter")
+	var left: Vector3 = surface.to_world(Transform3D(Basis.IDENTITY,
+		surface.world(Vector2(BookLayout.PAGE.x - 40.0, 700.0), 0.0))).origin
+	var right: Vector3 = surface.to_world(Transform3D(Basis.IDENTITY,
+		surface.world(Vector2(BookLayout.PAGE.x + 40.0, 700.0), 0.0))).origin
+	_ok(left.distance_to(right) < 0.1, "the nib jumps %.3f across the gutter" % left.distance_to(right))
+	# the pen keeps with a steady voice on running lines (a paragraph's own after its first), and a voice twice as quick leaves it
+	# behind
+	var steady := _behind_running(nb)
+	_free_written(nb)
+	var quick := _written(0.22)
+	var fast := _behind_running(quick)
+	_free_written(quick)
+	print("notebook_check: the pen behind running lines at most %.2f s at 0.45 s a word, %.2f s at 0.22" % [steady, fast])
+	_ok(steady < 1.0, "the pen falls %.2f s behind a steady voice on running lines" % steady)
+	_ok(fast > 1.0, "the control is wrong - a voice twice as quick never leaves the pen behind (%.2f s)" % fast)
+
+
+## Read as the notebook's walk reads it, the rests its pen needs in the voice's words, a quick voice never leaves the pen more
+## than a second behind a word on any line; the control: the same voice reading the words as any note's, without them, does.
+func _check_never_behind() -> void:
+	var plain := ShowFeed.new()
+	var session := {"seed": plain.session_seed(), "hand": plain.hand}
+	plain.free()
+	var walk := FormatWalk.new("notebook", func() -> Dictionary: return session)
+	var said := String(walk.spoken(DOC, "Station Notes")["body"])
+	_ok(said.contains("hesitation"), "the notebook's walk gives the voice no rests: %s" % said)
+	var rested := _written(0.35, _said(said, 0.35))
+	var behind := _behind_running(rested, false)
+	_free_written(rested)
+	var bare := _written(0.35, _said(TextWalk.new().spoken(DOC, "Station Notes")["body"], 0.35))
+	var unrested := _behind_running(bare, false)
+	_free_written(bare)
+	print("notebook_check: the pen behind any line at most %.2f s at 0.35 s a word read with its rests, %.2f s without"
+		% [behind, unrested])
+	_ok(behind < 1.0, "read with its walk's rests, the pen falls %.2f s behind a voice of 0.35 s a word" % behind)
+	_ok(unrested > 1.0, "the control is wrong - without the rests the pen is never a second behind (%.2f s)" % unrested)
+
+
+## The title and then [param body]'s words as a steady voice says them, [param word] seconds a word, a rest at a sentence's end
+## and each hesitation's silence before the word it comes before.
+func _said(body: String, word: float) -> Array:
+	var rest := RegEx.create_from_string("<!--\\s*hesitation\\s*:\\s*([0-9.]+)\\s*-->")
+	var text := rest.sub("Station Notes " + Manuscript.strip_frontmatter(body), " @rest:$1 ", true)
+	var out: Array = []
+	var t := 2.0
+	var si := 0
+	for tok in Manuscript._rx(Manuscript.COMMENT).sub(text, " ", true).replace("\n", " ").split(" ", false):
+		if tok.begins_with("@rest:"):
+			t += float(tok.substr(6))
+		elif not WordMatch.norm(tok).is_empty():
+			out.append({"text": tok, "t0": t, "t1": t + word * 0.85, "sentence": si})
+			t += word
+			if tok.rstrip("*_\"'”’)").ends_with("."):
+				si += 1
+				t += 0.45
+	return out
+
+
+## The notebook as defined writing [constant DOC] (its pictures as stand-ins of every size) as a steady voice says it, [param
+## word] seconds a word and a rest at a sentence's end - or as [param said] times its words: `{format, stage, subs, words}`, every
+## word heard.
+func _written(word: float, said: Array = []) -> Dictionary:
+	var stage := SubViewport.new()
+	stage.size = Vector2i(320, 180)
+	stage.own_world_3d = true
+	add_child(stage)
+	var f := Format.make("notebook")
+	var feed := ShowFeed.new()
+	feed.intro_hold = 2.0
+	f.feed = feed
+	f.mount(stage)
+	f.begin_session()
+	var l := _layout(true, true)
+	var words: Array = said
+	var t := 2.0
+	var si := 0
+	for w in l.words if said.is_empty() else []:
+		words.append({"text": String(w["text"]), "t0": t, "t1": t + word * 0.85, "sentence": si})
+		t += word
+		if String(w["text"]).ends_with("."):
+			si += 1
+			t += 0.45
+	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
+	subs.words = words
+	subs.document = {"source": DOC, "inks": {}}
+	add_child(subs)
+	subs.set_process(false)
+	f.bind_captions(subs)
+	f.advance(Spectrum.current, 0.033, 1.0)
+	var pg = f.part_by("page")
+	pg._now = 0.0
+	f.take_words(words)
+	return {"format": f, "stage": stage, "subs": subs, "words": words}
+
+
+func _free_written(nb: Dictionary) -> void:
+	(nb["subs"] as Node).free()
+	(nb["stage"] as Node).free()
+
+
+## The most the pen is behind a word as it is said ([method PenPace.audit]) over the running lines of [param nb]: each line of
+## words but a paragraph's first, the first after a sketch and the first on a spread - or, not [param running_only], every line.
+func _behind_running(nb: Dictionary, running_only := true) -> float:
+	var pg = nb["format"].part_by("page")
+	var pen = nb["format"].part_by("pen")
+	var worst := -INF
+	var y_was := -INF
+	var spread_was := -1
+	var after_sketch := false
+	for i in pg._actions.size():
+		var a: Dictionary = pg._actions[i]
+		if a.has("sketch"):
+			after_sketch = true
+			continue
+		if not a.has("map"):
+			continue
+		var at: Vector2 = a["at"]
+		var running := not after_sketch and int(a["page"]) == spread_was and absf(at.y - y_was - HandLayout.RULE) < 1.0 \
+			and float(a["k"]) > 0.0 and int((a["own"] as PackedInt32Array).size()) > 2
+		y_was = at.y
+		spread_was = int(a["page"])
+		after_sketch = false
+		if running_only and not running:
+			continue
+		var times := PackedFloat32Array()
+		var drawn := PackedFloat32Array()
+		var t := float(pen._plan[i]["start"])
+		while t <= float(pen._plan[i]["end"]) + 0.5:
+			pg._now = t
+			times.append(t)
+			drawn.append(pen._written(i))
+			t += 0.05
+		var said: Array = []
+		for k in a["own"]:
+			said.append(Vector2(pen._word_t0(k), pen._word_t1(k)))
+		worst = maxf(worst, float(PenPace.audit(a["map"], said, times, drawn, pen._length(i))["behind"]))
+	return worst
+

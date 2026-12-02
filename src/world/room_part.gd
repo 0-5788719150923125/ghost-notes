@@ -13,7 +13,7 @@ class_name RoomPart
 ## What holds the show's plan tells it where it stands ([method stand]: the eye's base, the set's far edge, the folder its picture
 ## is in) and hands it the picture ([method take]); it is placed again as either changes ([method place]).
 ##
-## Test: tests/table/table_place_check.gd (the room placed for its view), tests/table/table_pictures_check.gd.
+## Test: tests/world/table_place_check.gd (the room placed for its view), tests/world/table_pictures_check.gd.
 
 const ROOM_SHADER := preload("res://shaders/table_room.gdshader")
 ## The room's blur: the picture drawn through a lens blur, each point a disc this wide - its radius, as a share of the frame's

@@ -9,7 +9,7 @@
 # The code gives: {{seed}}, the plan's {{episode_title}} and {{premise}}; `work`, the plan's work beat by beat
 # ({{when}}, {{beat}}, {{what}}); `cards`, the cards as drawn ({{n}}, {{name}}, {{meaning}}, and a written card's {{writing}});
 # `parts`, the set
-# table's working parts (TableWork.parts_report); `laws` (Motions.describe_laws); `bursts`, the looks a cue's
+# table's working parts (CardsWork.parts_report); `laws` (Motions.describe_laws); `bursts`, the looks a cue's
 # burst can take; `tools` (it works with tools and sees what it blocks, {{looks}} pictures); `cardless`, a show
 # that draws no cards, its {{beats}} beats each said while its work is done; `sheets`, a sheet on the table to
 # write and draw on (`drawings`); `worked`, a problem the plan fixed and the work done on it (table/solver.worked).
@@ -150,7 +150,7 @@ painting:
       when its act is done (`paint` does it by itself).
   - ""
 
-# AN ACT, and how a beat's acts are run (TableWork.schedule)
+# AN ACT, and how a beat's acts are run (CardsWork.schedule)
 acts:
   - >-
       AN ACT is {"name", "beat", "about", "length", "tracks", "cues"}: `name` a short word of its own

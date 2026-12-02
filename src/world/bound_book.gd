@@ -1,35 +1,47 @@
 extends FormatPart
 class_name BoundBookPart
 
-## BoundBookPart - the book bound: its desk, its case and cover, its page blocks and its leaves, the leaf turned as the reading
-## reaches the next spread and the cover opened: a part of every book's definition, after its pages ([BookPagesPart], `the_pages`)
-## and before the page drawn ([BookPagePart], `the_page`), whose page targets its leaves show.
+## BoundBookPart - the book bound: its desk, the book's make, its leaves, the leaf turned as the reading reaches the next spread
+## and the cover opened: a part of every book's definition, after its pages ([BookPagesPart], `the_pages`) and before the page
+## drawn ([BookPagePart], `the_page`), whose page targets its leaves show.
 ##
 ## Real 3D: the stage SubViewport has a world of its own, the definition's [WorldPart] (its root, environment and eye, the lens
 ## long: a wide one stood close makes every downstroke converge on one vanishing point, so roman type leans like italics toward
-## the frame's edges), so the book is geometry in it: a lamp, a desk, a cloth cover, two page stacks and three leaves (the left
-## page, the right page, and the one being turned), each leaf a subdivided plane bent by `LEAF_SHADER` into the gutter curve and,
-## while turning, rolled over the spine with a curl.
+## the frame's edges), so the book is geometry in it: a lamp, a desk, the book, and three leaves (the left page, the right page,
+## and the one being turned), each leaf a subdivided plane bent by `LEAF_SHADER` into the gutter curve and, while turning, rolled
+## over the spine with a curl.
 ##
-## Its binding is cloth, the title in gilt, or a composition book's (`binding`: `marbled`): a black-and-white marbled board, a
-## black cloth tape down the spine, and the title and author written in the cover's font (a hand's, where one answers
-## `book_cover_font`) on a paper label.
+## THE BOOK IS A PROP IN A ROLE ([PropMakes], its `role`: `bound_book` a clothbound book, `composition_book` a composition book's
+## marbled boards and taped spine), its make chosen on the note's Props card ([BookProps], kept in its `makes`; else the set's
+## `makes`, else the role's own) and played where it has the parts and faces the role needs; another chosen while the note plays
+## is built on a worker and stood in place of the one before. It is built lying open and stood in the book's frame by [method
+## place]: its `back board` a case half wide, its top where the blocks stand, its left edge the spine. What lies left of the spine
+## hangs off one pivot there, folded over the right half while the book is closed. Its `block left` and `block right` are the page
+## blocks, each made a block of the book's own size that the surface thickens on the read side as the chapter goes by ([method
+## _place_leaves_own]). The role's own make's boards and faces, where they are cloth, take the session's cloth ([method
+## BookKit.roll]). THE COVER'S WORDS ARE ON THE MAKE'S FACES: the title on its `title` face and the author on its `author`, each
+## as large as fits its face up to the cover's own size. A make with a `label` part has them written in the cover's font (a
+## hand's, where one answers `book_cover_font`) in black ink; one without has them in gilt.
 ##
 ## A cover painted for the chapter (`<!-- image (cover): -->`, [member BookLayout.cover]) is laid on the front board, its
 ## title, subtitle and author set over it by [method draw_cover] - never painted - in place of the gilt on cloth.
 ##
 ## A book in another hand (one written in a hand, a pop-up book) answers its `book_*` questions (the world built, the leaves
-## placed, the opening, the turn). How it is seen is its camera's ([BookCameraPart]).
+## placed, the opening, the turn). A book a pen writes in has its leaf turned where the pen's plan turns it (`book_leaf_turn`, a
+## pure function of show time), and tells how high a resting leaf lies ([method leaf_height]) for the pen to write on it. How it
+## is seen is its framing's ([BookFramingPart]) and its page camera's ([PageCameraPart]).
 ##
-## Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/format/popup_check.gd; its pixels
-## tests/format/book_look_probe.gd.
+## Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/format/popup_check.gd,
+## tests/world/bound_book_unit.gd (a make stood in the book's frame); its pixels tests/format/book_look_probe.gd.
 
 ## How the book is turned - its settings, a definition's to set ([FormatPart]).
 const FIELDS := {
 	"boards": {"label": "Boards", "type": "bool", "default": false,
 		"blurb": "Whether its pages are boards, which turn flat: no curl over the spine, no swell off it."},
-	"binding": {"label": "Binding", "type": "text", "default": "cloth",
-		"blurb": "How it is bound: `cloth` with a gilt title, or `marbled` - a composition book's marbled boards, its spine taped, its name written on a paper label."},
+	"role": {"label": "Its make", "type": "text", "default": "bound_book",
+		"blurb": "The role whose make the book is: `bound_book` a clothbound book with a gilt title, `composition_book` a composition book's marbled boards, its spine taped, its name written on its paper label."},
+	"makes": {"label": "Played by", "type": "map", "default": {}, "note": true,
+		"blurb": "The prop that plays the book's role, `{role: its make}` - chosen on the Props card ([BookProps]); the role left out is played by its own."},
 	"opens": {"label": "Opens", "type": "bool", "default": true,
 		"blurb": "Whether the book starts closed, its cover seen, and opens to the first spread: off, it lies open from the start."},
 }
@@ -136,10 +148,18 @@ var _fill: DirectionalLight3D
 var _leaf_l: MeshInstance3D
 var _leaf_r: MeshInstance3D
 var _leaf_t: MeshInstance3D
-var _stack_l: MeshInstance3D
-var _stack_r: MeshInstance3D
-var _cover: MeshInstance3D       # the right half of the case, under the right-hand pages
-var _cover_l: MeshInstance3D     # the left half - the FRONT cover, carried by _pivot
+var _stack_l: Node3D             # the make's page blocks, each a block of the book's own size (BLOCK) at scale 1
+var _stack_r: Node3D
+var _make: Node3D                # the book's make, stood in the book's frame ([method place])
+var _boards: Array = []          # ...its boards' meshes: their cloth the session's where the make is the role's own
+var _own := false                # whether the make is the role's own
+var _label_box := AABB()         # where its `label` lies (the book's units), none without one
+var _faces := {}                 # its faces in the book's frame ([method place]): name -> `{xf, size, node}`
+var _hung: Array = []            # what it hung under the pivot and the stacks: taken down when another make stands
+var _stood := ""                 # the role and the choice it stands for
+var _make_task := -1             # another make being built on a worker, -1 for none
+var _make_box := {}              # ...what it built: `{b, geo}`
+var _cloth := Color(0, 0, 0, 0)  # the session's cloth its boards were dressed in, none before a session
 var _pivot: Node3D               # hinges the whole left half of the book at the spine
 var _cover_label: Label3D        # the book's name, on the outside of the front cover
 var _cover_author: Label3D       # ...and its author, smaller, at the foot of the cover
@@ -262,56 +282,34 @@ func _build_world_own() -> void:
 	_book.add_child(desk)
 	_desk_plane = desk
 
-	# The case in two halves, because the book opens: the left half (front cover, left-hand stack and left
-	# leaf) hangs off one pivot at the spine, folded over the right half at the start of a session and
-	# swung open to the first spread (see [method _open_now]).
-	var cm := BoxMesh.new()
-	cm.size = Vector3(1.06, 0.03, BookKit.PAGE_H + 0.1)
-	var cmat := StandardMaterial3D.new()
-	cmat.albedo_color = Color(0.32, 0.07, 0.06)
-	# Book cloth: a fine, very faint mottle. Mid-gray convention as the desk, so begin_session doubles the
-	# cloth color.
-	cmat.albedo_texture = BookKit.grime(0xC10F, 0.09, 3, 0.06)
-	cmat.uv1_scale = Vector3(2.0, 2.0, 1.0)
-	cmat.roughness = 0.85
-	_cover = MeshInstance3D.new()
-	_cover.mesh = cm
-	_cover.material_override = cmat
-	_cover.position = Vector3(0.53, -0.058, 0.0)
-	_book.add_child(_cover)
+	# The book in two halves, because it opens: the left half (front cover, left-hand block and left leaf) hangs off one pivot
+	# at the spine, folded over the right half at the start of a session and swung open to the first spread (see [method
+	# _open_now]).
 	_pivot = Node3D.new()
 	_book.add_child(_pivot)
-	_cover_l = MeshInstance3D.new()
-	_cover_l.mesh = cm
-	_cover_l.material_override = cmat          # one material: begin_session colors both
-	_cover_l.position = Vector3(-0.53, -0.058, 0.0)
-	_pivot.add_child(_cover_l)
-	# The name on the cover lies on the cover's underside, facing down, reading toward the far edge, so
-	# when the pivot folds the half over (a half turn about the spine) it faces up and reads the right way.
+	_stack_l = Node3D.new()
+	_pivot.add_child(_stack_l)
+	_stack_r = Node3D.new()
+	_book.add_child(_stack_r)
+	var front := _stand_make()
+	# The cover's words lie on the cover's underside, facing down, reading toward the far edge, so when the pivot folds the
+	# half over (a half turn about the spine) they face up and read the right way: the title, and the author much smaller.
 	_cover_label = Label3D.new()
 	var cf := _cover_font()
 	_cover_label.font = cf
-	_cover_label.font_size = 80
 	_cover_label.pixel_size = 0.0016
 	_cover_label.modulate = Color(0.88, 0.74, 0.44)
 	_cover_label.outline_size = 0
 	_cover_label.double_sided = false
 	_cover_label.shaded = true
-	_cover_label.transform = Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1),
-		Vector3(0, -1, 0)), Vector3(-0.53, -0.0745, -0.22))
 	_pivot.add_child(_cover_label)
-	# The author, set as a cover sets a byline: centered near the foot, much smaller than the title, in
-	# the same gilt. Same orientation trick as the title.
 	_cover_author = Label3D.new()
 	_cover_author.font = cf
-	_cover_author.font_size = 40
 	_cover_author.pixel_size = 0.0016
 	_cover_author.modulate = Color(0.88, 0.74, 0.44, 0.85)
 	_cover_author.outline_size = 0
 	_cover_author.double_sided = false
 	_cover_author.shaded = true
-	_cover_author.transform = Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1),
-		Vector3(0, -1, 0)), Vector3(-0.53, -0.0745, 0.56))
 	_pivot.add_child(_cover_author)
 	# A painted cover: a plate on the board's underside, turned over with it (a half turn about z, so it reads the
 	# right way round once the pivot folds the half over).
@@ -323,39 +321,288 @@ func _build_world_own() -> void:
 	plmat.roughness = 0.62
 	plmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	_cover_plate.material_override = plmat
-	_cover_plate.transform = Transform3D(Basis(Vector3(0.0, 0.0, 1.0), PI), Vector3(-0.53, -0.0741, 0.0))
 	_cover_plate.visible = false
 	_pivot.add_child(_cover_plate)
+	_place_cover(front)
 
-	_stack_l = _stack()
-	_stack_r = _stack()
 	_leaf_l = _leaf(-1.0)
-	for m in [_stack_l, _leaf_l]:
-		_book.remove_child(m)
-		_pivot.add_child(m)
+	_book.remove_child(_leaf_l)
+	_pivot.add_child(_leaf_l)
 	_leaf_r = _leaf(1.0)
 	_leaf_t = _leaf(1.0)
 	_leaf_t.visible = false
-	if _marbled():
-		_bind_marbled()
 
 
 ## The page blocks as last placed: (left top, left thickness, right top, right thickness), for anything
 ## that must sit at a sheet's height inside one.
 var _stack_depth := Vector4.ZERO
+## Where the page blocks stand, and where every leaf meets the spine (the book's units).
+const FLOOR_Y := -0.043
+const SPINE_Y := FLOOR_Y + 0.012
+## A make's back board is made this wide (the book's units: a page is 1 wide), and each of its page blocks this size at scale 1,
+## the surface's to thicken ([method _place_leaves_own]).
+const CASE_W := 1.06
+const BLOCK := Vector3(0.985 - BookKit.STACK_GAP, 0.02, BookKit.PAGE_H - 0.01)
 
 
-func _stack() -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.985 - BookKit.STACK_GAP, 0.02, BookKit.PAGE_H - 0.01)
-	m.mesh = bm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.86, 0.83, 0.76)
-	mat.roughness = 0.95
-	m.material_override = mat
-	_book.add_child(m)
-	return m
+## The role's make ([PropMakes]: [method _choice]) built and stood in the book's frame ([method place]): what lies left of the
+## spine hung off the pivot, each page block in its stack, the boards kept to be dressed. Hands back where its front board lies
+## (the book's units).
+func _stand_make() -> AABB:
+	var role := String(setting("role"))
+	var choice := _choice(role)
+	_stood = "%s|%s" % [role, choice]
+	_own = choice.is_empty()
+	var got := built(role, choice)
+	return _hang_make(got["b"], got["geo"])
+
+
+## Role [param role]'s make for [param choice] built and placed ([method place]), touching no tree: `{b, geo}`.
+static func built(role: String, choice: Dictionary) -> Dictionary:
+	var b := PropMakes.made(role, choice, hash([role, "book"])) if PropMakes.ROLES.has(role) else {}
+	return {"b": b, "geo": place(b)}
+
+
+## Built make [param b] stood as [param geo] places it: hung in the book, its boards, label and faces kept. Where its front board
+## lies (the book's units).
+func _hang_make(b: Dictionary, geo: Dictionary) -> AABB:
+	_faces = {}
+	_boards = []
+	_label_box = AABB()
+	if geo.is_empty():
+		if b.get("node") is Node:
+			(b["node"] as Node).free()
+		return AABB(Vector3(-CASE_W, FLOOR_Y - 0.03, -0.8), Vector3(CASE_W, 0.03, 1.6))
+	_make = b["node"]
+	_make.transform = geo["frame"]
+	_book.add_child(_make)
+	for f in geo["fold"]:
+		_hang(f[0], _pivot, f[1])
+		_hung.append(f[0])
+	var stacks := {"block left": _stack_l, "block right": _stack_r}
+	for k in geo["blocks"]:
+		_hang(geo["blocks"][k][0], stacks[k], geo["blocks"][k][1])
+		_hung.append(geo["blocks"][k][0])
+	_boards = geo["boards"]
+	_label_box = geo["label"]
+	_faces = geo["faces"]
+	return geo["front"]
+
+
+## The make chosen for role [param role]: the book's own `makes` (the note's, from the Props card), else its set's; none (the
+## role's own) where neither names one.
+func _choice(role: String) -> Dictionary:
+	var own: Variant = (setting("makes") as Dictionary).get(role, {}) if setting("makes") is Dictionary else {}
+	if PropMakes.valid_for(role, own) and not (own as Dictionary).is_empty():
+		return own
+	var sp = format.part_by("set") if format != null else null
+	var makes: Variant = sp.setting("makes") if sp != null else {}
+	var c: Variant = (makes as Dictionary).get(role, {}) if makes is Dictionary else {}
+	return c if PropMakes.valid_for(role, c) else {}
+
+
+## The note chose another make: built on a worker (at once while a render waits, or off the tree) and stood in place of the one
+## before ([method _land_make]).
+func settings_changed() -> void:
+	if _book == null:
+		return
+	var role := String(setting("role"))
+	var choice := _choice(role)
+	var key := "%s|%s" % [role, choice]
+	if key == _stood or _make_task >= 0:
+		return
+	_stood = key
+	_make_box = {}
+	var box := _make_box
+	var made := func() -> void: box.merge(built(role, choice))
+	if ShowFeed.render_waits() or not is_inside_tree():
+		made.call()
+		_make_task = -2
+		_land_make()
+		return
+	_make_task = WorkerThreadPool.add_task(made, false, "a book's make")
+
+
+## The make built on the worker stood in place of the one before: the old one taken down, the new one hung and dressed, the
+## cover's words placed on its faces and fitted again; then a make chosen meanwhile, if another.
+func _land_make() -> void:
+	if _make_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_make_task)
+	_make_task = -1
+	if _make_box.is_empty():
+		return
+	for n in _hung:
+		if is_instance_valid(n):
+			(n as Node).queue_free()
+	_hung = []
+	if _make != null and is_instance_valid(_make):
+		_make.queue_free()
+	_make = null
+	_own = _choice(String(setting("role"))).is_empty()
+	var front := _hang_make(_make_box["b"], _make_box["geo"])
+	_make_box = {}
+	if _own and _cloth.a > 0.0:
+		_dress_cloth(_cloth)
+	_cover_label.modulate = Color(0.88, 0.74, 0.44)
+	_cover_author.modulate = Color(0.88, 0.74, 0.44, 0.85)
+	_cover_label.font = _cover_font()
+	_cover_author.font = _cover_label.font
+	if _labeled():
+		_dress_label()
+	_place_cover(front)
+	settings_changed()
+
+
+func _exit_tree() -> void:
+	if _make_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_make_task)
+	_make_task = -1
+
+
+## The cover's words where the make's faces are (`title`, `author`), lifted a hair off them - on [param front] (where its front
+## board lies) where it has no such face - and the painted cover's plate on that board.
+func _place_cover(front: AABB) -> void:
+	var mid := front.get_center()
+	var under := front.position.y
+	var lift := 0.0007 if _labeled() else 0.0015
+	var down := Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0))
+	_cover_label.transform = _on_face("title", lift, Transform3D(down, Vector3(mid.x, under - lift, mid.z - 0.22)))
+	_cover_author.transform = _on_face("author", lift, Transform3D(down, Vector3(mid.x, under - lift, mid.z + 0.56)))
+	_cover_plate.transform = Transform3D(Basis(Vector3(0.0, 0.0, 1.0), PI), Vector3(mid.x, under - 0.0011, mid.z))
+	_fit_cover()
+
+
+## Where words set on the make's face [param name] lie (the book's frame): its middle, square to it, [param lift] out of it;
+## [param otherwise] where it has no such face.
+func _on_face(name: String, lift: float, otherwise: Transform3D) -> Transform3D:
+	if not _faces.has(name):
+		return otherwise
+	var xf: Transform3D = (_faces[name] as Dictionary)["xf"]
+	return Transform3D(xf.basis.orthonormalized(), xf.origin) * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, lift))
+
+
+## The cover's words each as large as fits its face, up to the cover's own sizes: the title 80 (64 on a label), the author 40.
+func _fit_cover() -> void:
+	if _cover_label == null:
+		return
+	_cover_label.font_size = _fitted(_cover_label, _cover_title, 64 if _labeled() else 80, "title")
+	_cover_author.font_size = _fitted(_cover_author, _cover_by, 40, "author")
+
+
+## The size [param text] is set at on face [param face] in [param label]'s font: [param most], or less where it would outrun the
+## face (24 at least); [param most] where the make has no such face.
+func _fitted(label: Label3D, text: String, most: int, face: String) -> int:
+	if not _faces.has(face) or label.font == null or text.is_empty():
+		return most
+	var room: Vector2 = (_faces[face] as Dictionary)["size"]
+	var w := label.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, most).x * label.pixel_size
+	var tall := label.font.get_height(most) * label.pixel_size
+	return int(clampf(float(most) * minf(room.x / maxf(w, 0.001), room.y / maxf(tall, 0.001)), 24.0, float(most)))
+
+
+## [param n] taken from where it hangs and hung under [param parent] at [param xf].
+static func _hang(n: Node3D, parent: Node3D, xf: Transform3D) -> void:
+	if n.get_parent() != null:
+		n.get_parent().remove_child(n)
+	n.transform = xf
+	parent.add_child(n)
+
+
+## Built make [param b] ([method PropMakes.made]) stood in the book's frame, touching no tree: its `back board` made [constant
+## CASE_W] wide, its top at [constant FLOOR_Y], its left edge the spine (x = 0) and its middle at z = 0. Hands back `frame` (the
+## make's node's transform in the book's frame), `fold` (each mesh lying left of the spine with where it lies in the book's frame,
+## `[mesh, xf]`: the pivot carries it), `blocks` (`block left` and `block right` each `[node, xf]`, xf making it a [constant
+## BLOCK] centered on its stack's origin), `boards` (the `front board`'s and `back board`'s meshes), `front` (where the front
+## board lies), `label` (where a `label` lies, none without one) and `faces` (each face by its name: `{xf, size, node}` - where
+## its middle lies and which way it faces in the book's frame, its size there, and its mesh); {} for a make with no back board.
+static func place(b: Dictionary) -> Dictionary:
+	var root: Node3D = b.get("node")
+	if root == null:
+		return {}
+	var named := {}
+	for w in b.get("works", []):
+		var nm := String(((w as Dictionary).get("work", {}) as Dictionary).get("name", ""))
+		if not nm.is_empty() and not named.has(nm):
+			named[nm] = w["node"]
+	if not named.has("back board"):
+		return {}
+	var back := _box_of(named["back board"], root)
+	var s := CASE_W / maxf(back.size.x, 1e-5)
+	var frame := Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * s),
+		Vector3(0.0, FLOOR_Y, 0.0) - Vector3(back.position.x, back.end.y, back.get_center().z) * s)
+	var blocks := {}
+	var skip := {}
+	for k in ["block left", "block right"]:
+		if named.has(k):
+			var n: Node3D = named[k]
+			var box := frame * _box_of(n, root)
+			blocks[k] = [n, Transform3D(Basis.IDENTITY.scaled(BLOCK / box.size.max(Vector3.ONE * 1e-5)), Vector3.ZERO)
+				* Transform3D(Basis.IDENTITY, -box.get_center()) * frame * _chain(n, root)]
+			skip[n] = true
+	var fold: Array = []
+	for mi in root.find_children("*", "MeshInstance3D", true, false):
+		if _under(mi, skip, root):
+			continue
+		var xf := frame * _chain(mi, root)
+		if (xf * (mi as MeshInstance3D).get_aabb()).get_center().x < 0.0:
+			fold.append([mi, xf])
+	var boards: Array = []
+	for k in ["front board", "back board"]:
+		if named.has(k):
+			boards.append_array((named[k] as Node).find_children("*", "MeshInstance3D", true, false))
+	# (its faces too: one of the boards' cloth takes the session's cloth with them)
+	for f in b.get("faces", []):
+		if (f as Dictionary).get("node") is MeshInstance3D:
+			boards.append((f as Dictionary)["node"])
+	var front := frame * _box_of(named["front board"], root) if named.has("front board") \
+		else AABB(Vector3(-CASE_W, FLOOR_Y - 0.03, -0.8), Vector3(CASE_W, 0.03, 1.6))
+	var faces := {}
+	for f in b.get("faces", []):
+		var fd: Dictionary = f
+		var nm := String(fd.get("name", ""))
+		var mi: Node3D = fd.get("node")
+		if nm.is_empty() or mi == null or faces.has(nm):
+			continue
+		var xf := frame * _chain(mi, root) * (fd.get("xform", Transform3D.IDENTITY) as Transform3D)
+		var size: Vector2 = (fd.get("part", {}) as Dictionary).get("size", Vector2.ZERO)
+		faces[nm] = {"xf": xf, "size": Vector2(size.x * xf.basis.x.length(), size.y * xf.basis.y.length()) * 0.01, "node": mi}
+	return {"frame": frame, "fold": fold, "blocks": blocks, "boards": boards, "front": front,
+		"label": frame * _box_of(named["label"], root) if named.has("label") else AABB(), "faces": faces}
+
+
+## Where [param n] stands in [param top]'s own space: through every node between, its own place with them.
+static func _chain(n: Node, top: Node3D) -> Transform3D:
+	var xf := Transform3D.IDENTITY
+	var at: Node = n
+	while at != null and at != top and at is Node3D:
+		xf = (at as Node3D).transform * xf
+		at = at.get_parent()
+	return xf
+
+
+## Where [param n]'s meshes lie in [param top]'s own space.
+static func _box_of(n: Node, top: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	var list: Array = [n] if n is MeshInstance3D else []
+	list.append_array(n.find_children("*", "MeshInstance3D", true, false))
+	for mi in list:
+		if (mi as MeshInstance3D).mesh == null:
+			continue
+		var b := _chain(mi, top) * (mi as MeshInstance3D).get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	return box
+
+
+## Whether [param n] is one of [param nodes] or hangs under one, below [param top].
+static func _under(n: Node, nodes: Dictionary, top: Node) -> bool:
+	var at := n
+	while at != null and at != top:
+		if nodes.has(at):
+			return true
+		at = at.get_parent()
+	return false
 
 
 func _leaf(side: float) -> MeshInstance3D:
@@ -384,15 +631,24 @@ func _leaf(side: float) -> MeshInstance3D:
 
 func begin_session() -> void:
 	super.begin_session()
-	var cl: Color = BookKit.roll(format.feed.session_seed())["cloth"]
-	# x2: the cloth texture sits around mid-gray (see _build_world)
-	(_cover.material_override as StandardMaterial3D).albedo_color = Color(
-		minf(cl.r * 2.0, 1.0), minf(cl.g * 2.0, 1.0), minf(cl.b * 2.0, 1.0))
+	if _own:
+		_cloth = BookKit.roll(format.feed.session_seed())["cloth"]
+		_dress_cloth(_cloth)
 	# the gilt title in a color that belongs to the cloth: lighter, warmer, never white
 	_cover_label.modulate = Color(0.88, 0.74, 0.44)
-	if _marbled():
-		_dress_marbled()
+	if _labeled():
+		_dress_label()
 	_reset_turn()
+
+
+## The make's boards, where they are cloth, in cloth [param cl].
+func _dress_cloth(cl: Color) -> void:
+	var fabric := int((Props.MATERIALS["fabric"] as Dictionary)["code"])
+	for mi in _boards:
+		var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
+		if mat != null and int(mat.get_shader_parameter("kind")) == fabric:
+			mat.set_shader_parameter("color", cl)
+			mat.set_shader_parameter("color2", cl.darkened(0.3))
 
 
 func release() -> void:
@@ -417,6 +673,8 @@ func owns_bookend() -> bool:
 
 func advance(_features, delta: float, bookend: float) -> void:
 	super.advance(_features, delta, bookend)
+	if _make_task >= 0 and WorkerThreadPool.is_task_completed(_make_task):
+		_land_make()
 	# The book fades in on its own, quickly: the Director's fade-in lasts the whole intro hold. The
 	# Director's value still brings the ending down.
 	var t := maxf(format.feed.show_time(), 0.0)
@@ -449,8 +707,17 @@ func _spread_of_word(li: int) -> int:
 
 ## Turn when the voice is about to arrive: the spread to show is decided from the next word and its start
 ## time, so the leaf is over by the time it is spoken. A jump of more than one spread (a restart, a
-## reflow) is not a turn and simply lands.
+## reflow) is not a turn and simply lands. Where a part plans the turns (`book_leaf_turn`: a pen's), the leaf is where its
+## plan has it.
 func _tick_turn(delta: float) -> void:
+	var planned: BookKit.LeafTurn = format.asked("book_leaf_turn", [], null) if format != null else null
+	if planned != null:
+		var last := maxi(0, (typeset._layout as BookLayout).spreads() - 1)
+		_spread = clampi(planned.spread, 0, last)
+		var k := planned.k
+		_turn_t = k * BookKit.TURN_TIME if k >= 0.0 and planned.to == _spread + 1 and _spread < last else -1.0
+		_turn_to = _spread + 1
+		return
 	if _turn_t >= 0.0:
 		_turn_t += delta
 		if _turn_t >= BookKit.TURN_TIME:
@@ -494,6 +761,11 @@ func _open_now() -> float:
 	return by.call("book_open_now") if by != null else _open_now_own()
 
 
+## When the book lies open, its cover seen first: at once where it does not open.
+func opened_by() -> float:
+	return OPEN_DELAY + OPEN_TIME if bool(setting("opens")) else 0.0
+
+
 func _open_now_own() -> float:
 	if not bool(setting("opens")):
 		return 1.0
@@ -517,10 +789,7 @@ func _set_cover_own(title: String, author: String) -> void:
 		_cover_label.text = title
 	if _cover_author != null and _cover_author.text != author:
 		_cover_author.text = author
-	if _marbled() and _cover_label != null and _cover_label.font != null:
-		# the name is written to fit the label, however long it is
-		var w := _cover_label.font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 64).x * _cover_label.pixel_size
-		_cover_label.font_size = int(clampf(64.0 * 0.54 / maxf(w, 0.001), 24.0, 64.0))
+	_fit_cover()
 
 
 func _turn_k() -> float:
@@ -544,9 +813,9 @@ func _place_leaves_own() -> void:
 	# The stacks thicken on the read side as the chapter goes by.
 	var tl := 0.012 + 0.035 * prog
 	var tr := 0.012 + 0.035 * (1.0 - prog)
-	_stack_l.scale = Vector3(1.0, tl / 0.02, 1.0)
-	_stack_r.scale = Vector3(1.0, tr / 0.02, 1.0)
-	var floor_y := -0.043
+	_stack_l.scale = Vector3(1.0, tl / BLOCK.y, 1.0)
+	_stack_r.scale = Vector3(1.0, tr / BLOCK.y, 1.0)
+	var floor_y := FLOOR_Y
 	# held back from the spine, where the leaves dip below the stacks' tops into the gutter (the block
 	# spans x = STACK_GAP + 0.0075 .. 0.9925 from the spine)
 	_stack_l.position = Vector3(-(BookKit.STACK_GAP + 1.0) * 0.5, floor_y + tl * 0.5, 0.0)
@@ -556,7 +825,7 @@ func _place_leaves_own() -> void:
 	_stack_depth = Vector4(yl, tl, yr, tr)
 	# The gutter is shared: both leaves meet at the thin-stack height and rise to their own across the
 	# gutter, as bound pages do (else the ruled lines step across the binding).
-	var spine := floor_y + 0.012
+	var spine := SPINE_Y
 	for leaf in [_leaf_l, _leaf_r, _leaf_t]:
 		((leaf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("spine_y", spine)
 	var turning := _turn_t >= 0.0
@@ -584,6 +853,21 @@ func _place_leaves_own() -> void:
 	_pivot.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, hinge, 0.0)) \
 		* Transform3D(Basis(Vector3(0.0, 0.0, 1.0), th), Vector3.ZERO) \
 		* Transform3D(Basis.IDENTITY, Vector3(0.0, -hinge, 0.0))
+
+
+## How high a resting leaf lies [param s] page widths out from the spine (the book's units; the right leaf's where [param right],
+## else the left's): as [constant LEAF_SHADER] bends it, out of the gutter to its page block; past its edge, as high as its edge.
+func leaf_height(s: float, right: bool) -> float:
+	var base := _stack_depth.z if right else _stack_depth.x
+	var at := minf(s, 1.0)
+	# (the shader's own `lift`, a resting leaf's; the spine where both leaves meet, [method _place_leaves_own])
+	var lift := 0.05
+	return lift * (1.0 - exp(-at * 7.0)) - lift * 0.3 * at + lerpf(SPINE_Y, base, 1.0 - exp(-at * 9.0))
+
+
+## Where the desk's face is under the book (the book's units).
+func desk_height() -> float:
+	return _desk_plane.position.y if _desk_plane != null else -0.075
 
 
 ## The pages each leaf shows this frame: the open spread's, and while a leaf turns the spread it turns to.
@@ -692,104 +976,22 @@ func _set_type(ci: CanvasItem, text: String, y: float, fs: int, f: Font) -> void
 	ci.draw_string(f, Vector2(0.0, y), text, HORIZONTAL_ALIGNMENT_CENTER, w, fs, COVER_TYPE)
 
 
-# --- the marbled binding ------------------------------------------------------------
+# --- the label ------------------------------------------------------------
 
-static var _marble: Texture2D
-
-
-func _marbled() -> bool:
-	return String(setting("binding")) == "marbled"
+## Whether the make has a `label` the name is written on.
+func _labeled() -> bool:
+	return _label_box.has_volume()
 
 
-## A composition book's spine tape, the black cloth strip on both halves, and the paper label on the front cover's underside
-## (which faces up once folded, as the title does) with the name and the author written on it.
-func _bind_marbled() -> void:
-	var tm := BoxMesh.new()
-	tm.size = Vector3(0.16, 0.0316, BookKit.PAGE_H + 0.102)
-	var tmat := StandardMaterial3D.new()
-	tmat.albedo_color = Color(0.05, 0.05, 0.055)
-	tmat.roughness = 0.8
-	for side in [1.0, -1.0]:
-		var tape := MeshInstance3D.new()
-		tape.mesh = tm
-		tape.material_override = tmat
-		tape.position = Vector3(0.08 * side, -0.058, 0.0)
-		if side > 0.0:
-			_root3.add_child(tape)
-		else:
-			_pivot.add_child(tape)
-	var plate := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = Vector2(0.62, 0.34)
-	plate.mesh = pm
-	var pmat := StandardMaterial3D.new()
-	pmat.albedo_texture = _label_texture()
-	pmat.roughness = 0.9
-	plate.material_override = pmat
-	plate.transform = Transform3D(Basis(Vector3.RIGHT, PI), Vector3(-0.53, -0.0738, -0.2))
-	_pivot.add_child(plate)
-	_cover_label.position = Vector3(-0.53, -0.0745, -0.25)
-	_cover_label.font_size = 64
-	_cover_author.position = Vector3(-0.53, -0.0745, -0.1)
-	_cover_author.font_size = 40
-
-
-## The session's dressing of it: the marbled boards, white page blocks, and the label written in the cover's font in black
-## ink.
-func _dress_marbled() -> void:
-	var cm := _cover.material_override as StandardMaterial3D
-	cm.albedo_color = Color.WHITE
-	cm.albedo_texture = _marble_texture()
-	cm.uv1_scale = Vector3(1.3, 1.3, 1.0)
-	cm.roughness = 0.7
-	for st in [_stack_l, _stack_r]:
-		((st as MeshInstance3D).material_override as StandardMaterial3D).albedo_color = Color(0.95, 0.95, 0.93)
+## The label's words in the cover's font, in black ink.
+func _dress_label() -> void:
 	var hf := _cover_font()
 	_cover_label.font = hf
 	_cover_author.font = hf
 	var ink: Color = HandLayout.INKS["black"]
 	_cover_label.modulate = ink
 	_cover_author.modulate = Color(ink, 0.9)
-
-
-## The composition book's black-and-white marble: warped noise cut hard into black ground and pale blotches. Built once,
-## synchronously, for the reason [method BookKit.grime] gives.
-static func _marble_texture() -> Texture2D:
-	if _marble != null:
-		return _marble
-	var n := FastNoiseLite.new()
-	n.seed = 0xC0DE
-	n.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	n.frequency = 0.035
-	n.fractal_type = FastNoiseLite.FRACTAL_FBM
-	n.fractal_octaves = 4
-	n.domain_warp_enabled = true
-	n.domain_warp_amplitude = 40.0
-	var img := n.get_seamless_image(512, 512)
-	img.convert(Image.FORMAT_L8)
-	var d := img.get_data()
-	var out := PackedByteArray()
-	out.resize(d.size() * 3)
-	for i in d.size():
-		var v := float(d[i]) / 255.0
-		var w := smoothstep(0.58, 0.63, v) + smoothstep(0.30, 0.26, v) * 0.85
-		var c := int(lerpf(18.0, 228.0, clampf(w, 0.0, 1.0)))
-		out[i * 3] = c
-		out[i * 3 + 1] = c
-		out[i * 3 + 2] = c
-	var m := Image.create_from_data(512, 512, false, Image.FORMAT_RGB8, out)
-	m.generate_mipmaps()
-	_marble = ImageTexture.create_from_image(m)
-	return _marble
-
-
-static func _label_texture() -> Texture2D:
-	var img := Image.create(310, 170, false, Image.FORMAT_RGB8)
-	img.fill(Color(0.95, 0.94, 0.90))
-	for e in [Rect2i(0, 0, 310, 4), Rect2i(0, 166, 310, 4), Rect2i(0, 0, 4, 170), Rect2i(306, 0, 4, 170)]:
-		img.fill_rect(e, Color(0.1, 0.1, 0.12))
-	img.generate_mipmaps()
-	return ImageTexture.create_from_image(img)
+	_fit_cover()
 
 
 # --- hooks for a book in another hand ----------------------------------------------

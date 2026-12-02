@@ -1,0 +1,223 @@
+{
+	"line": "A composition book lying open: black-and-white marbled boards, a black cloth tape down the spine, a paper label on its cover with its title and author on it, a block of white pages on each board.",
+	"materials": {
+		"label edge": {
+			"color": "#1a1a1f",
+			"color2": "#0d0d10",
+			"kind": "painted",
+			"mottle": 0.2,
+			"polish": 0.2
+		},
+		"label paper": {
+			"bumps": 0.15,
+			"color": "#f2f0e6",
+			"color2": "#d8d4c4",
+			"kind": "paper",
+			"mottle": 0.2,
+			"texture": "grit",
+			"texture_size": 0.03,
+			"wear": 0.05
+		},
+		"marbled board": {
+			"bumps": 0.0,
+			"color": "#121212",
+			"color2": "#e4e4e4",
+			"kind": "paper",
+			"mottle": 0.25,
+			"polish": 0.25,
+			"texture": "own",
+			"texture_code": "vec3 q = p * 0.8;\nvec3 w = vec3(fbm(q), fbm(q + vec3(5.2, 1.3, 2.8)), fbm(q + vec3(1.7, 9.2, 4.6)));\nfloat v = fbm(q + w * 2.0);\nfloat t = smoothstep(0.55, 0.59, v) + smoothstep(0.34, 0.30, v) * 0.85;\nreturn vec3(0.5, 0.0, clamp(t, 0.0, 1.0));",
+			"texture_size": 1.0,
+			"wear": 0.0
+		},
+		"spine tape": {
+			"bumps": 0.25,
+			"color": "#0d0d0e",
+			"color2": "#060607",
+			"kind": "fabric",
+			"mottle": 0.3,
+			"polish": 0.2,
+			"texture": "grit",
+			"texture_size": 0.05
+		},
+		"white pages": {
+			"bumps": 0.15,
+			"color": "#f2f2ed",
+			"color2": "#dedcd2",
+			"kind": "paper",
+			"mottle": 0.2,
+			"texture": "grit",
+			"texture_size": 0.03,
+			"wear": 0.0
+		}
+	},
+	"name": "a composition book",
+	"thing": {
+		"name": "a composition book",
+		"parts": [
+			{
+				"at": [
+					-10.07,
+					0.0,
+					0.0
+				],
+				"material": "marbled board",
+				"name": "front board",
+				"round": 0.08,
+				"shape": "box",
+				"size": [
+					20.14,
+					0.57,
+					30.4
+				]
+			},
+			{
+				"at": [
+					10.07,
+					0.0,
+					0.0
+				],
+				"material": "marbled board",
+				"name": "back board",
+				"round": 0.08,
+				"shape": "box",
+				"size": [
+					20.14,
+					0.57,
+					30.4
+				]
+			},
+			{
+				"at": [
+					-10.355,
+					0.57,
+					0.0
+				],
+				"material": "white pages",
+				"name": "block left",
+				"round": 0.05,
+				"shape": "box",
+				"size": [
+					17.005,
+					0.56,
+					28.31
+				]
+			},
+			{
+				"at": [
+					10.355,
+					0.57,
+					0.0
+				],
+				"material": "white pages",
+				"name": "block right",
+				"round": 0.05,
+				"shape": "box",
+				"size": [
+					17.005,
+					0.56,
+					28.31
+				]
+			},
+			{
+				"at": [
+					-1.52,
+					-0.015,
+					0.0
+				],
+				"material": "spine tape",
+				"round": 0.05,
+				"shape": "box",
+				"size": [
+					3.04,
+					0.6,
+					30.438
+				]
+			},
+			{
+				"at": [
+					1.52,
+					-0.015,
+					0.0
+				],
+				"material": "spine tape",
+				"round": 0.05,
+				"shape": "box",
+				"size": [
+					3.04,
+					0.6,
+					30.438
+				]
+			},
+			{
+				"at": [
+					-10.07,
+					-0.02,
+					-3.8
+				],
+				"material": "label edge",
+				"round": 0.0,
+				"shape": "box",
+				"size": [
+					11.78,
+					0.02,
+					6.46
+				]
+			},
+			{
+				"at": [
+					-10.07,
+					-0.03,
+					-3.8
+				],
+				"material": "label paper",
+				"name": "label",
+				"round": 0.0,
+				"shape": "box",
+				"size": [
+					11.4,
+					0.02,
+					6.08
+				]
+			},
+			{
+				"at": [
+					-10.07,
+					-0.03,
+					-4.75
+				],
+				"material": "label paper",
+				"name": "title",
+				"shape": "face",
+				"size": [
+					10.26,
+					2.6
+				],
+				"turn": [
+					90.0,
+					180.0,
+					0.0
+				]
+			},
+			{
+				"at": [
+					-10.07,
+					-0.03,
+					-1.9
+				],
+				"material": "label paper",
+				"name": "author",
+				"shape": "face",
+				"size": [
+					10.26,
+					2.0
+				],
+				"turn": [
+					90.0,
+					180.0,
+					0.0
+				]
+			}
+		]
+	}
+}

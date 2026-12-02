@@ -58,8 +58,8 @@ const FIELDS := {
 const GENERATORS := {
 	"dispatch": {"label": "The Dispatch desk", "script": "res://src/dispatch/dispatch_set.gd",
 		"blurb": "The Dispatch desk in its hollow of roots: every thing on it its role's make, packed by its own outline and laid with its cables, the roots round it ([DispatchSet], [Roots]), from the screens' labels, the night's number, what the script uses and the note's makes."},
-	"table": {"label": "A card table's things", "script": "res://src/table/table_set.gd",
-		"blurb": "The set dresser's things stood round a card table's cards, the deck box first ([TableSet]): each written where it stands, else in its zone with its group, resting on another where it says; handed the table's plan, top, lens and the cloth's heat."},
+	"table": {"label": "A card table's things", "script": "res://src/world/cards_set.gd",
+		"blurb": "The set dresser's things stood round a card table's cards, the deck box first ([CardsSet]): each written where it stands, else in its zone with its group, resting on another where it says; handed the table's plan, top, lens and the cloth's heat."},
 	"desk": {"label": "A writing desk", "script": "res://src/world/desk_look.gd",
 		"blurb": "A desk's top and what lies on it round the pad, drawn from the desk's number and what was chosen for it ([DeskLook]); told `clear` `[x, z]`, the half-size of a stretch round the middle where nothing lies (a book open on it)."},
 }
@@ -150,7 +150,7 @@ func _exit_tree() -> void:
 
 
 ## A generated set its format stands itself, inside its own build (a card table's, on its worker with the whole format out of the
-## tree, [TableSet]): its generator run now with [param inputs], under the root the inputs hand it (the format's own, never moved
+## tree, [CardsSet]): its generator run now with [param inputs], under the root the inputs hand it (the format's own, never moved
 ## or named), its things made rigs and anchored as any set's, and it the format's set from now on ([member Format.world_rigs],
 ## [member Format.world_set], each part told as it is). The stood set.
 func stand_now(inputs: Dictionary) -> Dictionary:

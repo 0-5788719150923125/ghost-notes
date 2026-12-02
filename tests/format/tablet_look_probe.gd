@@ -185,7 +185,8 @@ func _run_audit(tab: BrowsingPart, format: Format, end: float, subs: Subtitles) 
 		var word := String((tab._doc["words"][int(row["wi"])] as Dictionary)["text"])
 		var line := "  t=%7.2f %-14s vp_y %.2f frame_y %.2f aim_y %4.0f scroll %5.0f d %.2f%s" % [t,
 			word.left(14), float(row["vp_y"]), float(row["fy"]), float(row["aim_y"]),
-			float(row["scroll"]), tab._c_dist, "  busy" if bool(row["busy"]) else ""]
+			float(row["scroll"]), (tab.format.part_by("page_camera") as PageCameraPart).distance(), "  busy" if bool(row["busy"])
+				else ""]
 		if focus_t < 0.0:
 			if n % 3 == 0:
 				recent.append(line)

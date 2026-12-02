@@ -5,8 +5,8 @@ extends Node
 ##
 ##   tests/run_boot_probe.sh tests/format/comic_camera_check.gd 120
 ##
-## Needs a real boot (it reaches Director and Settings) but not a real renderer: it reads the shots the book's camera draws
-## ([BookCameraPart] framing a book of frames by its `panels` row of [Cameras]) and where its eye puts a panel, before anything
+## Needs a real boot (it reaches Director and Settings) but not a real renderer: it reads the shots the book's framing draws
+## ([BookFramingPart] framing a book of frames by its `panels` row of [Cameras]) and where its eye puts a panel, before anything
 ## draws. How the camera moves on screen is tests/format/comic_motion_check.gd's.
 ##
 ## Holds, each two-sided:
@@ -18,7 +18,7 @@ extends Node
 ## - every frame of a freshly cast spread, read in turn while every one is cold, is running as it is read.
 
 var _fails: Array = []
-var cam: BookCameraPart = null
+var cam: BookFramingPart = null
 var frames: FramedScenesPart = null
 ## How many shots to draw per setting (arithmetic, so cheap).
 const SHOTS := 600
@@ -41,7 +41,7 @@ func _run() -> void:
 	v.mount(stage)
 	Director.attach(stage, v)
 	Director.hold(true)          # nothing but this probe advances the reading
-	cam = v.part_by("book_camera") as BookCameraPart
+	cam = v.part_by("book_framing") as BookFramingPart
 	frames = v.part_by("framed_scenes") as FramedScenesPart
 	var row := cam._camera_row()
 	var was := Director.camera

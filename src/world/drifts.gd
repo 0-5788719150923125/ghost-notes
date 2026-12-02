@@ -18,7 +18,7 @@ class_name Drifts
 ## ([method laid]) before the card is down. A piece lies higher than a card is thick and is cupped, so one left under a card would
 ## stand up through it.
 ##
-## A wash's cards ([method laid]'s `sweeps`, the table's [method TableShuffle.sweeps]: each card's place every 1/20 s) never leave
+## A wash's cards ([method laid]'s `sweeps`, the table's [method DeckShuffle.sweeps]: each card's place every 1/20 s) never leave
 ## a piece under them. Each card it meets does one of three things on a die of its own: shoves it out the side that came against
 ## it, lets it ride (the edge slides in under it onto the face the wash poses), or flicks it (a hop and a tumble; [method
 ## _shove]). A rider has momentum: the face under its middle changes its way by no more than it grips, and the still air holds it
@@ -161,6 +161,136 @@ const GONE := 3.0
 const BEYOND := 0.3
 
 
+## What a frame reads of a drift ([method tick]): what plans its lives as the show goes ([method _plan_to]) - typed, made once
+## as the drift is built ([method build]) - and each life as a frame poses it ([Life]), its bins those of [method build]'s
+## dictionary.
+class State:
+	var wind: Dictionary = {}
+	var starts := PackedFloat32Array()
+	var peaks := PackedFloat32Array()
+	var every := 0.0
+	var shake := 0.0
+	var mm: MultiMesh = null
+	var lives: Array = []
+	var posed: Array = []         # [Life], one a life
+	var bins: Dictionary = {}
+	var planned := -INF
+	var calm_t := 0.0
+	var calm_n := 0
+	var gust_i := 0
+	var pending: Array = []
+	var ongoing: Array = []
+
+
+## A life ([method _live]) as a frame poses it ([method _posed]): its fields typed and what it does once down ([Seg]), made once
+## its plan is made, and again when the cards change it ([method laid]).
+class Life:
+	var t0 := 0.0
+	var t1 := INF
+	var end := INF
+	var filed := -1000000
+	var size := 0.0
+	var aspect := 1.0
+	var way := ""
+	var beat := 0.0
+	var phase := 0.0
+	var twirl := 0.0
+	var sway := 0.0
+	var sway_ax := Vector2.ZERO
+	var p0 := Vector3.ZERO
+	var c := 0.0
+	var glide := Vector2.ZERO
+	var fall := 0.0
+	var flip := false
+	var rest_yaw := 0.0
+	var seed := 0.0
+	var shiver_ax := Vector3.UP
+	var spin := 0.0
+	var whirl := 0.0
+	var over := Vector3.UP
+	var yaw := 0.0
+	var rock := 0.0
+	var bank := 0.0
+	var tumble := 0.0
+	var curl := 0.0
+	var color := Color.WHITE
+	var segs: Array = []          # [Seg]
+
+	## Life [param lv], typed - its stretches once down too, unless [param with_segs] is false (a fall alone).
+	static func of(lv: Dictionary, with_segs := true) -> Life:
+		var out := Life.new()
+		out.t0 = float(lv.get("t0", 0.0))
+		out.t1 = float(lv.get("t1", INF))
+		out.end = float(lv.get("end", INF))
+		out.size = float(lv.get("size", 0.0))
+		out.aspect = float(lv.get("aspect", 1.0))
+		out.way = String(lv.get("way", ""))
+		out.beat = float(lv.get("beat", 0.0))
+		out.phase = float(lv.get("phase", 0.0))
+		out.twirl = float(lv.get("twirl", 0.0))
+		out.sway = float(lv.get("sway", 0.0))
+		out.sway_ax = lv.get("sway_ax", Vector2.ZERO)
+		out.p0 = lv.get("p0", Vector3.ZERO)
+		out.c = float(lv.get("c", 0.0))
+		out.glide = lv.get("glide", Vector2.ZERO)
+		out.fall = float(lv.get("fall", 0.0))
+		out.flip = bool(lv.get("flip", false))
+		out.rest_yaw = float(lv.get("rest_yaw", 0.0))
+		out.seed = float(lv.get("seed", 0.0))
+		out.shiver_ax = lv.get("shiver_ax", Vector3.UP)
+		out.spin = float(lv.get("spin", 0.0))
+		out.whirl = float(lv.get("whirl", 0.0))
+		out.over = lv.get("over", Vector3.UP)
+		out.yaw = float(lv.get("yaw", 0.0))
+		out.rock = float(lv.get("rock", 0.0))
+		out.bank = float(lv.get("bank", 0.0))
+		out.tumble = float(lv.get("tumble", 0.0))
+		out.curl = float(lv.get("curl", 0.0))
+		out.color = lv.get("color", Color.WHITE)
+		if with_segs:
+			for s in lv.get("segs", []):
+				out.segs.append(Seg.of(s))
+		return out
+
+
+## One stretch of a life once it is down ([method _after]: lying, skidding, blown aside, shoved, carried off), typed.
+class Seg:
+	var kind := ""
+	var t := 0.0
+	var end := 0.0
+	var from := Vector3.ZERO
+	var to := Vector3.ZERO
+	var flip := false
+	var yaw := 0.0
+	var turn := false
+	var gust := -1
+	var hop := 0.0
+	var rise := 0.0
+	var edge := 0.0
+	var pos := PackedVector3Array()
+	var ang := PackedVector3Array()
+	var hz := 0.0
+
+	static func of(s: Dictionary) -> Seg:
+		var out := Seg.new()
+		out.kind = String(s["kind"])
+		out.t = float(s.get("t", 0.0))
+		out.end = float(s.get("end", 0.0))
+		out.from = s.get("from", Vector3.ZERO)
+		out.to = s.get("to", Vector3.ZERO)
+		out.flip = bool(s.get("flip", false))
+		out.yaw = float(s.get("yaw", 0.0))
+		out.turn = bool(s.get("turn", false))
+		out.gust = int(s.get("gust", -1))
+		out.hop = float(s.get("hop", 0.0))
+		out.rise = float(s.get("rise", 0.0))
+		out.edge = float(s.get("edge", 0.0))
+		out.pos = s.get("pos", PackedVector3Array())
+		out.ang = s.get("ang", PackedVector3Array())
+		out.hz = float(s.get("hz", 0.0))
+		return out
+
+
 ## The vocabulary, as an agent reads it: [method Effects.describe]'s lines for a drift.
 static func describe() -> PackedStringArray:
 	var lines := PackedStringArray()
@@ -233,18 +363,27 @@ static func build(fx: Dictionary, stage: Dictionary, salt: int, root: Node3D) ->
 		"table": table, "things": occ.slice(1), "rest_y": table.end.y + REST_UP,
 		"on_top": stage.get("on_top", Callable()), "cover": stage.get("cover", Callable()), "floor": Effects._air_floor(stage),
 		"size": float(fx["size"]) * 0.001, "lift": LIFT.x + (LIFT.y - LIFT.x) * float(fx["grip"]),
-		"lives": [], "bins": {}, "planned": -INF, "ongoing": [], "resting": [], "made": 0,
-		# the breeze's next piece and its number, the next gust to shake some loose, and those shaken loose
-		# that start past the plan
-		"calm_t": 0.0, "calm_n": 0, "gust_i": 0, "pending": []}
+		"lives": [], "bins": {}, "resting": [], "made": 0}
+	# ...and what plans its lives as the show goes, typed: the breeze's next piece and its number, the next gust to shake some
+	# loose, and those shaken loose that start past the plan
+	var st := State.new()
+	st.wind = wind
+	st.starts = wind["starts"]
+	st.peaks = wind["peaks"]
+	st.every = float(fx["every"])
+	st.shake = float(fx["shake"])
+	st.mm = mm
+	st.lives = pop["lives"]
+	st.bins = pop["bins"]
+	pop["state"] = st
 	# The first may already be on its way down when the show begins
 	var r := _dice(pop, 0, -1, "calm")
-	pop["calm_t"] = -r.randf() * _fall_time(pop) + r.randf() * float(fx["every"]) * 0.5
+	st.calm_t = -r.randf() * _fall_time(pop) + r.randf() * float(fx["every"]) * 0.5
 	# What already lies on the table when the reading begins
 	for j in int(fx["lying"]):
 		var lv := _lying(pop, j)
 		if not lv.is_empty():
-			_add(pop, lv)
+			_add(st, lv)
 	return pop
 
 
@@ -256,15 +395,24 @@ static func _fall_time(pop: Dictionary) -> float:
 ## Every piece as it is at show time [param t]: `[{xf: Transform3D, color: Color, data: Color}]` - its
 ## place, its turn and its size, its color, and the shader's (curl, a seed of its own).
 static func at(pop: Dictionary, t: float) -> Array:
-	_plan_to(pop, t + AHEAD)
+	var st: State = pop["state"]
 	var out: Array = []
-	var lives: Array = pop["lives"]
-	var bin: Array = (pop["bins"] as Dictionary).get(floori(t / BIN), [])
+	for L in _now(pop, st, t):
+		out.append({"xf": _posed(L, st.wind, t), "color": (L as Life).color, "data": Color((L as Life).curl, (L as Life).seed,
+			0.0, 0.0)})
+	return out
+
+
+## The lives showing at [param t], planned as far as [constant AHEAD] past it, in the order they were filed.
+static func _now(pop: Dictionary, st: State, t: float) -> Array:
+	_plan_to(pop, st, t + AHEAD)
+	var out: Array = []
+	var bin: Array = st.bins.get(floori(t / BIN), [])
 	for id in bin:
-		var lv: Dictionary = lives[int(id)]
-		if t < float(lv["t0"]) or t >= float(lv["end"]):
+		var L: Life = st.posed[int(id)]
+		if t < L.t0 or t >= L.end:
 			continue
-		out.append({"xf": pose(pop, lv, t), "color": lv["color"], "data": Color(float(lv["curl"]), float(lv["seed"]), 0.0, 0.0)})
+		out.append(L)
 		if out.size() >= MAX_SHOWN:
 			break
 	return out
@@ -272,13 +420,14 @@ static func at(pop: Dictionary, t: float) -> Array:
 
 ## The pieces at [param t], drawn.
 static func tick(pop: Dictionary, t: float) -> void:
-	var now := at(pop, t)
-	var mm: MultiMesh = pop["mm"]
+	var st: State = pop["state"]
+	var now := _now(pop, st, t)
+	var mm := st.mm
 	for i in now.size():
-		var p: Dictionary = now[i]
-		mm.set_instance_transform(i, p["xf"])
-		mm.set_instance_color(i, (p["color"] as Color).srgb_to_linear())
-		mm.set_instance_custom_data(i, p["data"])
+		var L: Life = now[i]
+		mm.set_instance_transform(i, _posed(L, st.wind, t))
+		mm.set_instance_color(i, L.color.srgb_to_linear())
+		mm.set_instance_custom_data(i, Color(L.curl, L.seed, 0.0, 0.0))
 	mm.visible_instance_count = now.size()
 
 
@@ -287,28 +436,31 @@ static func tick(pop: Dictionary, t: float) -> void:
 ## Every life that starts before [param until] planned, in the order they start, each filed in the bins
 ## of the times it spans: now and then one comes loose in the breeze, and each gust shakes a few loose -
 ## more the harder it blows - as it blows hardest.
-static func _plan_to(pop: Dictionary, until: float) -> void:
-	if until <= float(pop["planned"]):
+static func _plan_to(pop: Dictionary, st: State, until: float) -> void:
+	if until <= st.planned:
 		return
-	var fx: Dictionary = pop["fx"]
-	var pending: Array = pop["pending"]
-	while float(pop["calm_t"]) < until:
-		pending.append([float(pop["calm_t"]), 0, int(pop["calm_n"])])
-		var r := _dice(pop, 0, int(pop["calm_n"]), "calm")
+	var pending := st.pending
+	var pending_changed := false
+	while st.calm_t < until:
+		pending.append([st.calm_t, 0, st.calm_n])
+		pending_changed = true
+		var r := _dice(pop, 0, st.calm_n, "calm")
 		# how long till the next: as a thing that comes loose at random does - mostly soon, now and then long
-		pop["calm_t"] = float(pop["calm_t"]) + float(fx["every"]) * clampf(-log(1.0 - r.randf() * 0.98), 0.1, 4.0)
-		pop["calm_n"] = int(pop["calm_n"]) + 1
-	var wind: Dictionary = pop["wind"]
-	var starts: PackedFloat32Array = wind["starts"]
-	while int(pop["gust_i"]) < starts.size() and starts[int(pop["gust_i"])] < until:
-		var g := int(pop["gust_i"])
+		st.calm_t = st.calm_t + st.every * clampf(-log(1.0 - r.randf() * 0.98), 0.1, 4.0)
+		st.calm_n = st.calm_n + 1
+	var starts := st.starts
+	while st.gust_i < starts.size() and starts[st.gust_i] < until:
+		var g := st.gust_i
 		var r := _dice(pop, 1, g, "shake")
-		var hard := clampf(float((wind["peaks"] as PackedFloat32Array)[g]) / Winds.FULL, 0.0, 1.0)
-		var span := Winds.gust_span(wind, g)
-		for m in floori(float(fx["shake"]) * hard * r.randf_range(0.4, 1.3) + r.randf()):
+		var hard := clampf(st.peaks[g] / Winds.FULL, 0.0, 1.0)
+		var span := Winds.gust_span(st.wind, g)
+		for m in floori(st.shake * hard * r.randf_range(0.4, 1.3) + r.randf()):
 			pending.append([span.z + r.randf_range(-0.5, 0.5) * (span.z - span.x) + r.randf() * span.y * 0.3, 1 + g, m])
-		pop["gust_i"] = g + 1
-	pending.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
+			pending_changed = true
+		st.gust_i = g + 1
+	# (what was pending is in order already: only what joined it is sorted in)
+	if pending_changed:
+		pending.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	var later: Array = []
 	for e in pending:
 		if float(e[0]) >= until:
@@ -316,30 +468,30 @@ static func _plan_to(pop: Dictionary, until: float) -> void:
 			continue
 		var lv := _live(pop, int(e[1]), int(e[2]), float(e[0]))
 		if not lv.is_empty():
-			_add(pop, lv)
-	pop["pending"] = later
+			_add(st, lv)
+	st.pending = later
 	# Every life still going is filed into the bins it spans as far as the plan now runs
-	var lives: Array = pop["lives"]
-	var bins: Dictionary = pop["bins"]
+	var bins := st.bins
 	var still: Array = []
-	for id in pop["ongoing"]:
-		var lv: Dictionary = lives[int(id)]
-		var last := floori(minf(float(lv["end"]), until) / BIN)
-		for b in range(maxi(floori(maxf(float(lv["t0"]), -BIN * 4.0) / BIN), int(lv.get("filed", -1000000)) + 1), last + 1):
+	for id in st.ongoing:
+		var L: Life = st.posed[int(id)]
+		var last := floori(minf(L.end, until) / BIN)
+		for b in range(maxi(floori(maxf(L.t0, -BIN * 4.0) / BIN), L.filed + 1), last + 1):
 			if not bins.has(b):
 				bins[b] = []
 			(bins[b] as Array).append(id)
-		lv["filed"] = last
-		if float(lv["end"]) > until:
+		L.filed = last
+		if L.end > until:
 			still.append(id)
-	pop["ongoing"] = still
-	pop["planned"] = until
+	st.ongoing = still
+	st.planned = until
 
 
 ## A life kept, to be filed as the plan reaches it.
-static func _add(pop: Dictionary, lv: Dictionary) -> void:
-	(pop["ongoing"] as Array).append((pop["lives"] as Array).size())
-	(pop["lives"] as Array).append(lv)
+static func _add(st: State, lv: Dictionary) -> void:
+	st.ongoing.append(st.lives.size())
+	st.lives.append(lv)
+	st.posed.append(Life.of(lv))
 
 
 ## The table's top at [param p] (xz): somewhere a piece can lie.
@@ -579,22 +731,25 @@ static func _xz3(v: Vector2) -> Vector3:
 ## pace with a little lift at the ends of each sway; [param lands] eases the lift out before it lands,
 ## so it comes down on the cloth at its landing time exactly.
 static func _fall_pos(pop: Dictionary, lv: Dictionary, t: float, lands := true) -> Vector3:
-	var dt := t - float(lv["t0"])
-	var w := TAU * float(lv["beat"]) * dt + float(lv["phase"])
+	return _fall_at(Life.of(lv, false), pop["wind"], t, lands)
+
+
+## [method _fall_pos] of a typed life, on [param wind].
+static func _fall_at(L: Life, wind: Dictionary, t: float, lands := true) -> Vector3:
+	var dt := t - L.t0
+	var w := TAU * L.beat * dt + L.phase
 	var sway: Vector2
 	var bob := 0.0
-	if String(lv["way"]) == "twirl":
-		var a0 := float(lv["phase"])
-		sway = (Vector2.from_angle(a0 + float(lv["twirl"]) * dt) - Vector2.from_angle(a0)) * float(lv["sway"]) * 0.6
+	if L.way == "twirl":
+		var a0 := L.phase
+		sway = (Vector2.from_angle(a0 + L.twirl * dt) - Vector2.from_angle(a0)) * L.sway * 0.6
 	else:
-		sway = (lv["sway_ax"] as Vector2) * float(lv["sway"]) * (sin(w) - sin(float(lv["phase"])))
-		bob = float(lv["sway"]) * 0.25 * sin(w) * sin(w)
-	var xz := Vector2((lv["p0"] as Vector3).x, (lv["p0"] as Vector3).z) + Winds.carried_between(pop["wind"], float(lv["t0"]), t) \
-		* float(lv["c"]) \
-		+ sway + (lv["glide"] as Vector2) * dt
-	if lands and float(lv.get("t1", INF)) < INF:
-		bob *= clampf((float(lv["t1"]) - t) / 0.5, 0.0, 1.0)
-	return Vector3(xz.x, (lv["p0"] as Vector3).y - float(lv["fall"]) * dt + bob, xz.y)
+		sway = L.sway_ax * L.sway * (sin(w) - sin(L.phase))
+		bob = L.sway * 0.25 * sin(w) * sin(w)
+	var xz := Vector2(L.p0.x, L.p0.z) + Winds.carried_between(wind, L.t0, t) * L.c + sway + L.glide * dt
+	if lands and L.t1 < INF:
+		bob *= clampf((L.t1 - t) / 0.5, 0.0, 1.0)
+	return Vector3(xz.x, L.p0.y - L.fall * dt + bob, xz.y)
 
 
 ## When a fall reaches [param y]: its time, or INF when it comes down past the table (on to the floor).
@@ -758,7 +913,7 @@ static func _hop(wind: Dictionary, g: int, lift: float) -> float:
 ## Comes down is blown aside first ([method _make_way]): each life is what it was planned to do, amended
 ## by these - the same for the same cards, asked at any time. The cards a voice has not reached yet are
 ## not known: a piece goes when its card is. [param sweeps] are the wash's cards sliding on the cloth
-## ([method TableShuffle.sweeps]): what lies where they go is shoved by them ([method _shoved]).
+## ([method DeckShuffle.sweeps]): what lies where they go is shoved by them ([method _shoved]).
 static func laid(pop: Dictionary, lays: Array, sweeps: Array = []) -> void:
 	var downs: Array = []
 	for m in lays:
@@ -775,17 +930,21 @@ static func laid(pop: Dictionary, lays: Array, sweeps: Array = []) -> void:
 	pop["downs"] = downs
 	pop["sweeps"] = sweeps
 	pop["swept"] = swept
+	var st: State = pop["state"]
 	var lives: Array = pop["lives"]
 	for lv in lives:
 		_make_way(pop, lv)
-	# filed again from the start: a life's end may have moved
-	pop["bins"] = {}
-	pop["ongoing"] = range(lives.size())
+	# typed and filed again from the start: a life's end may have moved
+	st.posed = []
 	for lv in lives:
-		(lv as Dictionary).erase("filed")
-	var until := float(pop["planned"])
-	pop["planned"] = -INF
-	_plan_to(pop, until)
+		st.posed.append(Life.of(lv))
+	var bins := {}
+	pop["bins"] = bins
+	st.bins = bins
+	st.ongoing = range(lives.size())
+	var until := st.planned
+	st.planned = -INF
+	_plan_to(pop, st, until)
 
 
 ## [param lv]'s life as it was planned, with every rest a card comes down on ([member laid]'s cards) cut
@@ -1348,10 +1507,14 @@ static func _slowed(v: Vector2, dt: float) -> Vector2:
 ## Where a piece carried off is at [param t]: carried with the air and lifted as it is blown (by how far,
 ## not how long - [constant OFF_RUN]), sinking again once past the table's edge.
 static func _off_pos(pop: Dictionary, lv: Dictionary, s: Dictionary, t: float) -> Vector3:
-	var from: Vector3 = s["from"]
-	var carry := Winds.carried_between(pop["wind"], float(s["t"]), t) * float(lv["c"])
-	var y := from.y + float(s["rise"]) * (1.0 - exp(-carry.length() / OFF_RUN)) - float(lv["fall"]) \
-		* maxf(t - float(s["edge"]), 0.0)
+	return _off_at(Life.of(lv, false), Seg.of(s), pop["wind"], t)
+
+
+## [method _off_pos] of a typed life and stretch, on [param wind].
+static func _off_at(L: Life, s: Seg, wind: Dictionary, t: float) -> Vector3:
+	var from := s.from
+	var carry := Winds.carried_between(wind, s.t, t) * L.c
+	var y := from.y + s.rise * (1.0 - exp(-carry.length() / OFF_RUN)) - L.fall * maxf(t - s.edge, 0.0)
 	return Vector3(from.x + carry.x, y, from.z + carry.y)
 
 
@@ -1389,50 +1552,53 @@ static func _off_plan(pop: Dictionary, lv: Dictionary, s: Dictionary) -> Variant
 ## Life [param lv] posed at [param t]: its place, its turn and its size (x across it, z along it, y the
 ## way its face looks).
 static func pose(pop: Dictionary, lv: Dictionary, t: float) -> Transform3D:
-	var size := float(lv["size"])
-	var scale := Basis.from_scale(Vector3(size * float(lv["aspect"]), size, size))
-	var t1 := float(lv["t1"])
+	return _posed(Life.of(lv), pop["wind"], t)
+
+
+## [method pose] of a typed life ([Life]), on [param wind].
+static func _posed(L: Life, wind: Dictionary, t: float) -> Transform3D:
+	var size := L.size
+	var scale := Basis.from_scale(Vector3(size * L.aspect, size, size))
+	var t1 := L.t1
 	if t < t1 or t1 >= INF:
-		var at := _fall_pos(pop, lv, t)
-		var b := _falling_basis(pop, lv, t)
+		var at := _fall_at(L, wind, t)
+		var b := _falling(L, wind, t)
 		if t1 < INF and t > t1 - LANDING:
 			# Turning flat as it comes down
 			var e := smoothstep(t1 - LANDING, t1, t)
-			b = Basis(b.get_rotation_quaternion().slerp(_lying_basis(bool(lv["flip"]),
-				float(lv["rest_yaw"])).get_rotation_quaternion(), e))
+			b = Basis(b.get_rotation_quaternion().slerp(_lying_basis(L.flip, L.rest_yaw).get_rotation_quaternion(), e))
 		return Transform3D(b * scale, at)
-	for s in lv["segs"]:
-		var d: Dictionary = s
-		if t >= float(d["end"]):
+	for seg in L.segs:
+		var d: Seg = seg
+		if t >= d.end:
 			continue
-		var flat := _lying_basis(bool(d["flip"]), float(d["yaw"]))
-		match String(d["kind"]):
+		var flat := _lying_basis(d.flip, d.yaw)
+		match d.kind:
 			"rest":
 				# Trembling in the breeze, harder as it rises
-				var shiver := 0.18 * Winds.strength_at(pop["wind"], t) * sin(17.0 * t + float(lv["seed"]) * 40.0)
-				return Transform3D(Basis(lv["shiver_ax"], shiver) * flat * scale, d["from"])
+				var shiver := 0.18 * Winds.strength_at(wind, t) * sin(17.0 * t + L.seed * 40.0)
+				return Transform3D(Basis(L.shiver_ax, shiver) * flat * scale, d.from)
 			"skid", "aside":
 				# as far along as the gust has carried it - or, blown aside by a card, eased out and in
-				var along := smoothstep(float(d["t"]), float(d["end"]), t)
-				if String(d["kind"]) == "skid":
-					var gw := Winds.swell_carry(pop["wind"], int(d["gust"]), t)
-					var g0 := Winds.swell_carry(pop["wind"], int(d["gust"]), float(d["t"]))
-					var g1 := Winds.swell_carry(pop["wind"], int(d["gust"]), float(d["end"]))
+				var along := smoothstep(d.t, d.end, t)
+				if d.kind == "skid":
+					var gw := Winds.swell_carry(wind, d.gust, t)
+					var g0 := Winds.swell_carry(wind, d.gust, d.t)
+					var g1 := Winds.swell_carry(wind, d.gust, d.end)
 					along = clampf((gw - g0) / maxf(g1 - g0, 1e-5), 0.0, 1.0)
-				var at := (d["from"] as Vector3).lerp(d["to"], along)
-				at.y += float(d["hop"]) * sin(PI * along)
+				var at := d.from.lerp(d.to, along)
+				at.y += d.hop * sin(PI * along)
 				var b := flat
-				if bool(d["turn"]):
-					var axis := Vector3((d["to"] as Vector3).z - (d["from"] as Vector3).z, 0.0, (d["from"] as Vector3).x
-						- (d["to"] as Vector3).x)
+				if d.turn:
+					var axis := Vector3(d.to.z - d.from.z, 0.0, d.from.x - d.to.x)
 					if axis.length() > 1e-5:
 						b = Basis(axis.normalized(), PI * along) * flat
 				return Transform3D(b * scale, at)
 			"shoved":
 				# Shoved, riding and flicked by a wash's cards: the planned track, a sample a step
-				var at: PackedVector3Array = d["pos"]
-				var an: PackedVector3Array = d["ang"]
-				var f := clampf((t - float(d["t"])) * float(d["hz"]), 0.0, float(at.size() - 1))
+				var at := d.pos
+				var an := d.ang
+				var f := clampf((t - d.t) * d.hz, 0.0, float(at.size() - 1))
 				var i0 := int(f)
 				var i1 := mini(i0 + 1, at.size() - 1)
 				var w := an[i0].lerp(an[i1], f - float(i0))
@@ -1440,15 +1606,14 @@ static func pose(pop: Dictionary, lv: Dictionary, t: float) -> Transform3D:
 				return Transform3D(b * scale, at[i0].lerp(at[i1], f - float(i0)))
 			"off":
 				# Turning over as the gust carries it, harder the harder it blows; a key spins as it falls
-				var dt := t - float(d["t"])
+				var dt := t - d.t
 				var b := flat
-				if String(lv["way"]) == "rotor":
-					b = Basis(Vector3.UP, float(lv["spin"]) * dt) * flat
-				elif float(lv["whirl"]) != 0.0:
-					var roll := float(lv["whirl"]) * Winds.gust_run(pop["wind"], float(d["t"]), t) + signf(float(lv["whirl"])) \
-						* 2.0 * dt
-					b = Basis(Vector3.UP, float(lv["spin"]) * dt) * flat * Basis(lv["over"], roll)
-				return Transform3D(b * scale, _off_pos(pop, lv, d, t))
+				if L.way == "rotor":
+					b = Basis(Vector3.UP, L.spin * dt) * flat
+				elif L.whirl != 0.0:
+					var roll := L.whirl * Winds.gust_run(wind, d.t, t) + signf(L.whirl) * 2.0 * dt
+					b = Basis(Vector3.UP, L.spin * dt) * flat * Basis(L.over, roll)
+				return Transform3D(b * scale, _off_at(L, d, wind, t))
 	return Transform3D(Basis.from_scale(Vector3.ONE * 1e-4), Vector3(0.0, -50.0, 0.0))
 
 
@@ -1462,20 +1627,25 @@ static func _lying_basis(flip: bool, yaw: float) -> Basis:
 ## twirling round, tipped in toward the circle it goes round. Whatever its way, a gust turns it over,
 ## harder the harder it blows. A seed's tuft keeps upright, its fluff to the sky; a key spins on its own.
 static func _falling_basis(pop: Dictionary, lv: Dictionary, t: float) -> Basis:
-	var dt := t - float(lv["t0"])
-	var b := Basis(Vector3.UP, float(lv["yaw"]) + float(lv["spin"]) * dt)
-	match String(lv["way"]):
+	return _falling(Life.of(lv, false), pop["wind"], t)
+
+
+## [method _falling_basis] of a typed life, on [param wind].
+static func _falling(L: Life, wind: Dictionary, t: float) -> Basis:
+	var dt := t - L.t0
+	var b := Basis(Vector3.UP, L.yaw + L.spin * dt)
+	match L.way:
 		"rotor":
 			# A key's wing tips down from its seed as it spins
 			return b * Basis(Vector3.RIGHT, 0.35)
 		"twirl":
-			var a := float(lv["phase"]) + float(lv["twirl"]) * dt
-			b = Basis(Vector3(-sin(a), 0.0, cos(a)), float(lv["bank"])) * b
+			var a := L.phase + L.twirl * dt
+			b = Basis(Vector3(-sin(a), 0.0, cos(a)), L.bank) * b
 		_:
-			var w := TAU * float(lv["beat"]) * dt + float(lv["phase"])
-			var ax2: Vector2 = lv["sway_ax"]
-			b = Basis(Vector3(-ax2.y, 0.0, ax2.x), float(lv["rock"]) * cos(w)) * b
-	var roll := float(lv["tumble"]) * dt + float(lv["whirl"]) * Winds.gust_run(pop["wind"], float(lv["t0"]), t)
+			var w := TAU * L.beat * dt + L.phase
+			var ax2 := L.sway_ax
+			b = Basis(Vector3(-ax2.y, 0.0, ax2.x), L.rock * cos(w)) * b
+	var roll := L.tumble * dt + L.whirl * Winds.gust_run(wind, L.t0, t)
 	if roll != 0.0:
-		b = b * Basis(lv["over"], roll)
+		b = b * Basis(L.over, roll)
 	return b

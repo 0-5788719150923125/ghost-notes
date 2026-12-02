@@ -15,8 +15,9 @@ extends SceneTree
 ##   stands its set in it on a worker, sees it with its eye and dresses its air; the control, the same definition without its set,
 ##   stands nothing for the eye to see.
 ## - A BOOK'S QUESTIONS ARE ANSWERED BY THE PART BESIDE IT (the pop-up book's boards and paper, the notebook's paper; the novel,
-##   the control, answers its own); each book is seen by its camera part ([BookCameraPart]), and the pop-up book's wide view,
-##   asked as its desk is dressed, stands above the book looking down (the novel, with no desk, has none: the control).
+##   the control, answers its own); each book is framed by its framing part ([BookFramingPart]) and seen by its page camera
+##   ([PageCameraPart]), and the pop-up book's wide view, asked as its desk is dressed, stands above the book looking down (the
+##   novel, with no desk, has none: the control).
 ## - THE READING FORMATS SEE THROUGH THEIR DEFINITION'S WORLD (Novel, Notebook, Pop-up book, Tablet, Comic: [WorldPart]): mounted,
 ##   each format's eye is its world part's, current, at the lens and nearest its definition names, and its stage is set as every
 ##   3D world's ([constant WorldStage.STAGE]); the control, Full frame, names no world part and has no such eye. The comic's pages
@@ -74,7 +75,7 @@ func _run() -> void:
 	var card := PartRows.for_note({"format": "dispatch"})
 	card.apply({"parts": {"attention": {"look_least": 6.0}}})
 	_ok(card != null and card.capture() == {"parts": {"attention": {"look_least": 6.0}}}
-		and PartRows.for_note({"format": "comic"}) == null,
+		and PartRows.for_note({"format": "likeness"}) == null,
 		"the card keeps what the note set and nothing else (%s); a format whose parts mark nothing has none" % [card.capture()])
 	card._put("attention", "look_least", 10.0)
 	_ok(card.capture().is_empty(), "set back to the definition's, it is no longer kept (%s)" % [card.capture()])
@@ -208,7 +209,8 @@ func _books() -> void:
 				"%s's book asks the part beside it its questions (a bare spread %s, the page %s)" % [k, by, drawn])
 			# ...and is seen by its own camera part, which a book in another hand tells where to look: the pop-up book's wide view
 			# stands above the book looking down on it, asked as its desk is dressed (the novel has no desk to dress: the control)
-			_ok(made.part(BookCameraPart) != null, "%s's book has no camera part beside it" % k)
+			_ok(made.part(BookFramingPart) != null and made.part(PageCameraPart) != null,
+				"%s's book has no framing part or no page camera beside it" % k)
 			var pp := made.part(PopupPart) as PopupPart
 			var wide: Variant = null
 			if pp != null:

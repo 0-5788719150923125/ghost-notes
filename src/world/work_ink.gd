@@ -11,11 +11,11 @@ class_name WorkInk
 ## Which writes ([method items_of]): a `tex` (TeX math on its own line; an `align*` or `gather*` is set as the display it
 ## is), a `draw` (an SVG in figure.py's words: lines, curves, arrows, labels, axes with curves computed from their
 ## expressions or plotted from the series the solve kept) and a `text` with `$...$` in it (words and math, wrapped at
-## the page's width). Words with no math are the sheet's own hand ([SheetWriting.picture]) and never go through TeX.
+## the page's width). Words with no math are the sheet's own hand ([method SheetWriting.words]) and never go through TeX.
 ##
-## An item's picture ([method picture_of]): R the ink's coverage, G when each point is put down, on the hand's own
-## schedule ([method Ink.schedule]: the pen's speed, its lifts, a breath between glyphs, a longer one before a
-## relation), so a formula is written stroke by stroke as the act's `written` goes from 0 to 1.
+## An item is written on the hand's own schedule ([method strokes_of], [method Ink.schedule]: the pen's speed, its lifts, a breath
+## between glyphs, a longer one before a relation) and drawn into its sheet's picture by [InkPicture], so a formula is written
+## stroke by stroke as the act's `written` goes from 0 to 1.
 
 ## The episode's file of TeX's layout: typeset.py's answer, `{items: [records], fonts}`.
 const FILE := "ink.json"
@@ -27,7 +27,7 @@ const LINE_PT := 15.0
 const MOST_CHARS := 600
 ## The most characters of an SVG one drawing may carry.
 const MOST_SVG := 12000
-## The pixels kept clear round a record's ink in its picture ([method picture_of]).
+## The pixels kept clear round a record's ink on its page ([method SheetWriting.page]).
 const PAD_PX := 3
 ## A display environment TeX sets only outside math ([method item]).
 static var DISPLAY := RegEx.create_from_string("^\\s*\\\\begin\\{(align|gather|multline|flalign|alignat)\\*?\\}")
@@ -143,81 +143,12 @@ static func size_of(rec: Dictionary) -> Vector2:
 	return Vector2(maxf(float(rec.get("w", 0.0)), 1.0), maxf(float(rec.get("h", 0.0)) + float(rec.get("d", 0.0)), 1.0))
 
 
-## Record [param rec] written by the hand seeded [param seed], at [param px] pixels a TeX point ([method picture_of_schedule]).
-## [param outlines] is the answer's `fonts`, for a glyph no stroke font has. `{image, missing, seconds, strokes}`: `missing`
-## the glyphs it found no stroke for; `strokes` the hand's schedule ([method Ink.schedule]: each stroke's points in the
-## record's TeX points and when it is drawn), which a pen seen follows ([method WorkWriting._pen_nib]).
-static func picture_of(rec: Dictionary, seed: int, px: float, outlines: Dictionary = {}) -> Dictionary:
+## Record [param rec] written by the hand seeded [param seed]: `{strokes, length, missing, seconds}` - the hand's schedule
+## ([method Ink.schedule]: each stroke's points in the record's TeX points, y down from its first baseline, and when it is drawn),
+## which its sheet's picture draws ([InkPicture]) and a pen seen follows ([method WorkWriting._pen_nib]); `missing` the glyphs it
+## found no stroke for. [param outlines] is the answer's `fonts`, for a glyph no stroke font has.
+static func strokes_of(rec: Dictionary, seed: int, outlines: Dictionary = {}) -> Dictionary:
 	var made := Ink.strokes_of(rec, seed, outlines)
 	var sched := Ink.schedule(made["strokes"], seed)
-	return {"image": picture_of_schedule(sched, size_of(rec), float(rec.get("h", 0.0)), px), "missing": made["missing"],
-		"seconds": maxf(float(sched["length"]), 1e-3), "strokes": sched["strokes"]}
-
-
-## A hand's schedule ([method Ink.schedule]) as ink, at [param px] pixels a TeX point in a box [param size] TeX points (and
-## [constant PAD_PX] round it), its strokes' y [param top] down from the box's top: an image whose R is the ink's coverage
-## and G when each point is put down, 0 to 0.98 along the schedule - each point when the hand's stroke reaches it ([method
-## Ink.share]), so a pen following the schedule is at the ink's front. A formula's strokes and a hand's words alike.
-static func picture_of_schedule(sched: Dictionary, size: Vector2, top: float, px: float) -> Image:
-	var length := maxf(float(sched["length"]), 1e-3)
-	var pad := PAD_PX
-	var w := int(ceil(size.x * px)) + pad * 2
-	var h := int(ceil(size.y * px)) + pad * 2
-	var img := Image.create(maxi(w, 2), maxi(h, 2), false, Image.FORMAT_RGBAH)
-	img.fill(Color(0.0, 1.0, 0.0, 1.0))
-	for s in sched["strokes"]:
-		var st: Dictionary = s
-		var pts: PackedVector2Array = st["points"]
-		if pts.is_empty():
-			continue
-		var t0 := float(st["t0"])
-		var t1 := float(st["t1"])
-		var total := 0.0
-		for i in range(1, pts.size()):
-			total += pts[i - 1].distance_to(pts[i])
-		var r := maxf(float(st.get("width", 0.6)) * px * 0.5, 0.6)
-		var shade := 0.35 if bool(st.get("faint", false)) else 1.0
-		var at := 0.0
-		var prev := Vector2((pts[0].x) * px + pad, (pts[0].y + top) * px + pad)
-		if pts.size() == 1:
-			_dot(img, prev, r, (t0 / length) * 0.98, shade)
-			continue
-		for i in range(1, pts.size()):
-			var seg := pts[i - 1].distance_to(pts[i])
-			var a_t := t0 + (t1 - t0) * Ink.when_along(at / maxf(total, 1e-6))
-			at += seg
-			var b_t := t0 + (t1 - t0) * Ink.when_along(at / maxf(total, 1e-6))
-			var cur := Vector2(pts[i].x * px + pad, (pts[i].y + top) * px + pad)
-			_segment(img, prev, cur, r, a_t / length * 0.98, b_t / length * 0.98, shade)
-			prev = cur
-	return img
-
-
-## A segment of ink from [param a] to [param b] (pixels), [param r] its half width, put down from [param wa] to [param wb]: each
-## pixel it covers takes the most coverage and the earliest time of all the ink over it.
-static func _segment(img: Image, a: Vector2, b: Vector2, r: float, wa: float, wb: float, shade: float) -> void:
-	var lo := Vector2i(int(floor(minf(a.x, b.x) - r - 1.0)), int(floor(minf(a.y, b.y) - r - 1.0)))
-	var hi := Vector2i(int(ceil(maxf(a.x, b.x) + r + 1.0)), int(ceil(maxf(a.y, b.y) + r + 1.0)))
-	lo = lo.clamp(Vector2i.ZERO, Vector2i(img.get_width() - 1, img.get_height() - 1))
-	hi = hi.clamp(Vector2i.ZERO, Vector2i(img.get_width() - 1, img.get_height() - 1))
-	var ab := b - a
-	var len2 := maxf(ab.length_squared(), 1e-9)
-	for y in range(lo.y, hi.y + 1):
-		for x in range(lo.x, hi.x + 1):
-			var p := Vector2(float(x) + 0.5, float(y) + 0.5)
-			var u := clampf((p - a).dot(ab) / len2, 0.0, 1.0)
-			var d := p.distance_to(a + ab * u)
-			var cov := clampf(r + 0.5 - d, 0.0, 1.0) * shade
-			if cov <= 0.0:
-				continue
-			_put(img, x, y, cov, lerpf(wa, wb, u))
-
-
-## A dot of ink at [param c], [param r] its radius, put down at [param when].
-static func _dot(img: Image, c: Vector2, r: float, when: float, shade: float) -> void:
-	_segment(img, c, c + Vector2(0.001, 0.0), r, when, when, shade)
-
-
-static func _put(img: Image, x: int, y: int, cov: float, when: float) -> void:
-	var was := img.get_pixel(x, y)
-	img.set_pixel(x, y, Color(maxf(was.r, cov), minf(was.g, when), 0.0, 1.0))
+	return {"strokes": sched["strokes"], "length": float(sched["length"]), "missing": made["missing"],
+		"seconds": maxf(float(sched["length"]), 1e-3)}

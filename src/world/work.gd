@@ -9,7 +9,7 @@ class_name Work
 ## table's physics, paint, liquids, sheets and game - is the format's own, answered through the hooks a format's work overrides.
 ##
 ## It sits with the set it moves ([Props], [PropRig]); its set is data: things and parts in the set's own space (meters, its
-## ground at y = 0). Being lifted out of [TableWork] slice by slice (next/formats_as_data.md); TableWork extends it meanwhile.
+## ground at y = 0). Being lifted out of [CardsWork] slice by slice (next/formats_as_data.md); CardsWork extends it meanwhile.
 
 
 ## An act's length when "under" has nothing to measure yet (seconds): it fills what its beat leaves it once the beat's end is
@@ -77,7 +77,7 @@ var _moved := {}
 var _pose_order := PackedInt32Array()   # every work, each after the part it hangs from ([method _order_of_posing])
 var _soft := {}               # work index -> true: a part that changes (fills, grows, comes and goes) or is a liquid -
                               # what a tool goes into, never a surface it is pressed onto or kept out of
-## How far into the reading the show began (seconds; [member TablePlan.since]): a part that runs all the time keeps the
+## How far into the reading the show began (seconds; [member CardsPlan.since]): a part that runs all the time keeps the
 ## reading's time - a clock scrubbed to the middle shows the middle's.
 var since := 0.0
 ## PLACES THAT MOVE: a format's named transforms over show time, `{name: Callable(T) -> Transform3D}` in the set's space - a phone
@@ -130,6 +130,209 @@ const PLAN_FIELDS := {
 }
 
 
+## An act's track as a frame reads it ([method _pose]): its law and what the law says, typed - made once from the track
+## ([method of]), which is never written once the acts are bound - and where its thing or part stood as built.
+class Law:
+	var tr: Dictionary = {}
+	var name := ""
+	var is_pose := false
+	var wi := -1
+	var has_ti := false
+	var gi := -1
+	var has_gi := false
+	var home_wi := -1
+	var home_ti := -1
+	var hand := 0
+	var x0 := Transform3D.IDENTITY
+	var q0 := Vector3.ZERO
+	var window := Vector2(0.0, 1.0)
+	var blends := false
+	var has_from_place := false
+	var from_place := ""
+	var has_place := false
+	var place := ""
+	var rests := false
+	var has_to := false
+	var to: Variant = null
+	var by := Vector3.ZERO
+	var has_turn := false
+	var turn := Basis.IDENTITY
+	var trip := -1
+	var has_trip := false
+	var down := false
+	var lift := 0.0
+	var between := Vector2.ZERO
+	var path := ""
+	var on := 1.0
+	var off := 0.0
+	var rate := 37.0
+	var shake := 0.1
+	var twist := 0.0
+	var keys: Array = []
+	var key_at := PackedFloat64Array()
+	var key_turn: Array[Basis] = []
+	var around: Variant = null
+	var has_press := false
+	var press := ""
+	var gap := 0.15
+	var tip: Dictionary = {}
+	var grip: Dictionary = {}
+	var tip_point := ""
+	var grip_point := ""
+	var roll: Variant = 0.0
+
+	## Track [param track] of work [param w]'s acts, typed.
+	static func of(w: Work, track: Dictionary) -> Law:
+		var out := Law.new()
+		var tr := track
+		out.tr = tr
+		out.name = String(tr["law"])
+		var ch := String(tr["_ch"])
+		out.is_pose = ch.ends_with(":pose")
+		out.wi = int(tr.get("_wi", -1))
+		out.has_ti = tr.has("_ti")
+		out.has_gi = tr.has("_gi")
+		out.gi = int(tr["_gi"]) if out.has_gi else -1
+		out.hand = int(tr.get("_hand", 0))
+		out.window = Work._window(tr)
+		out.blends = out.name in ["aim", "circle", "rub", "pen", "point"]
+		out.has_from_place = tr.has("from_place")
+		out.from_place = String(tr["from_place"]) if out.has_from_place else ""
+		out.has_place = tr.has("place")
+		out.place = String(tr["place"]) if out.has_place else ""
+		out.rests = true if tr.get("rests", false) else false
+		out.has_to = tr.has("to")
+		out.to = tr.get("to")
+		out.by = tr.get("by", Vector3.ZERO)
+		out.has_turn = tr.has("turn")
+		out.turn = Basis.from_euler((tr["turn"] as Vector3) * (PI / 180.0)) if out.has_turn else Basis.IDENTITY
+		out.has_trip = tr.has("_trip")
+		out.trip = int(tr["_trip"]) if out.has_trip else -1
+		out.down = true if tr.get("down", false) else false
+		out.lift = float(tr.get("lift", 0.0))
+		out.between = tr["between"] if tr.get("between") is Vector2 else Vector2.ZERO
+		out.path = String(tr.get("path", ""))
+		out.on = float(tr.get("on", 1.0))
+		out.off = float(tr.get("off", 0.0))
+		out.rate = float(tr.get("rate", 37.0))
+		out.shake = float(tr.get("shake", 0.1))
+		out.twist = float(tr.get("twist", 0.0))
+		if out.name == "path" and tr.get("keys") is Array:
+			out.keys = tr["keys"]
+			for k in out.keys:
+				out.key_at.append(float((k as Dictionary)["at"]))
+				out.key_turn.append(Basis.from_euler(((k as Dictionary).get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)))
+		out.around = tr.get("around", tr.get("at"))
+		out.has_press = tr.has("press")
+		out.press = String(tr["press"]) if out.has_press else ""
+		out.gap = float(tr.get("gap", 0.15))
+		if out.name == "aim":
+			out.tip = tr["tip"]
+			out.grip = tr["grip"]
+			out.tip_point = String(out.tip["point"])
+			out.grip_point = String(out.grip["point"])
+		out.roll = tr.get("roll", 0.0)
+		if out.is_pose:
+			out.x0 = w._rest.get(ch, Transform3D.IDENTITY)
+			out.q0 = w._pivot(tr)
+			# (where it goes home: a group's first copy's thing, or its own part's - [method Work._home_of])
+			out.home_wi = int(((w.groups[out.gi] as Dictionary)["members"] as Array)[0]) if out.has_gi else out.wi
+			out.home_ti = int((w.works[out.home_wi] as Dictionary)["thing"]) if out.home_wi >= 0 and not out.has_ti else -1
+		return out
+
+
+## A channel's entry as a frame reads it ([method value]): the entry itself (what members are handed), when it runs and holds its
+## channel, where it begins and ends, its law ([Law]), and what posing finds ([constant FOUND]: a carry's room, how it is laid
+## and set down, its way over what is in it and its rise, a path's way over, a tool's way in) - typed, each kept on the entry
+## too as it is found, for the next plan. Made once an entry, and again where the plan changes it ([method Work._posed_list]).
+class Posed:
+	var e: Dictionary = {}
+	var law: Law = null
+	var s0 := 0.0
+	var s1 := 0.0
+	var t0 := 0.0
+	var t1 := 0.0
+	var from: Variant = null
+	var end: Variant = null
+	var m := PackedVector3Array()
+	var has_room := false
+	var room := Vector3.ZERO
+	var has_lay := false
+	var lay := Transform3D.IDENTITY
+	var has_clear := false
+	var clear := 0.0
+	var has_rise := false
+	var rise := Vector2.ZERO
+	var has_down := false
+	var down := 0.0
+	var has_clear_path := false
+	var clear_path := PackedFloat32Array()
+	var has_entry := false
+	var entry := 0.0
+
+	static func of(w: Work, entry: Dictionary) -> Posed:
+		var out := Posed.new()
+		out.e = entry
+		out.law = Law.of(w, entry["track"])
+		out.s0 = float(entry["s0"])
+		out.s1 = float(entry["s1"])
+		out.t0 = float(entry["t0"])
+		out.t1 = float(entry["t1"])
+		out.from = entry.get("from")
+		out.end = entry.get("end")
+		out.m = entry.get("_m", PackedVector3Array())
+		out.has_room = entry.has("_room")
+		out.room = entry["_room"] if out.has_room else Vector3.ZERO
+		out.has_lay = entry.has("_lay")
+		out.lay = entry["_lay"] if out.has_lay else Transform3D.IDENTITY
+		out.has_clear = entry.has("_clear")
+		out.clear = float(entry["_clear"]) if out.has_clear else 0.0
+		out.has_rise = entry.has("_rise")
+		out.rise = entry["_rise"] if out.has_rise else Vector2.ZERO
+		out.has_down = entry.has("_down")
+		out.down = float(entry["_down"]) if out.has_down else 0.0
+		out.has_clear_path = entry.has("_clear_path")
+		out.clear_path = entry["_clear_path"] if out.has_clear_path else PackedFloat32Array()
+		out.has_entry = entry.has("_entry")
+		out.entry = float(entry["_entry"]) if out.has_entry else 0.0
+		return out
+
+	func keep_room(v: Vector3) -> void:
+		room = v
+		has_room = true
+		e["_room"] = v
+
+	func keep_lay(v: Transform3D) -> void:
+		lay = v
+		has_lay = true
+		e["_lay"] = v
+
+	func keep_clear(v: float) -> void:
+		clear = v
+		has_clear = true
+		e["_clear"] = v
+
+	func keep_rise(v: Vector2) -> void:
+		rise = v
+		has_rise = true
+		e["_rise"] = v
+
+	func keep_down(v: float) -> void:
+		down = v
+		has_down = true
+		e["_down"] = v
+
+	func keep_clear_path(v: PackedFloat32Array) -> void:
+		clear_path = v
+		has_clear_path = true
+		e["_clear_path"] = v
+
+	func keep_entry(v: float) -> void:
+		entry = v
+		has_entry = true
+		e["_entry"] = v
+
+
 ## A twin of this work for a solver on a thread of its own, nothing in it touching a node: a plain engine, each member's own part
 ## of it joined ([method WorkMember.work_twin]), handed the plan as made, bound and planned ([method plan_state]).
 func twin() -> Work:
@@ -178,6 +381,7 @@ func adopt_plan(state: Dictionary) -> void:
 func _clear_plan_caches() -> void:
 	_still_of = {}
 	_laid_of = []
+	_posed_of = {}
 
 
 ## Each channel's entries of [param chan], each a copy (what they hold - a track, a pose - is never written again): posing an
@@ -897,16 +1101,14 @@ static func _rebuilt(r: Basis, p: Vector3, q0: Vector3, x0: Transform3D) -> Tran
 func _order_of_posing() -> PackedInt32Array:
 	if _pose_order.size() == works.size():
 		return _pose_order
-	var depth_of := func(wi: int) -> int:
+	var list: Array = []
+	for wi in works.size():
 		var d := 0
 		var c := int(_parent_work.get(wi, -1))
 		while c >= 0:
 			d += 1
 			c = int(_parent_work.get(c, -1))
-		return d
-	var list: Array = []
-	for wi in works.size():
-		list.append([int(depth_of.call(wi)), wi])
+		list.append([d, wi])
 	list.sort()
 	_pose_order = PackedInt32Array()
 	for e in list:
@@ -1221,8 +1423,75 @@ var _liquids_ref: Array = []  # ...and its vessels, each `{solid, vessel, full_v
 ## part it moves as a rigid body ([RigidParts]) and each whole thing - the work itself asks the solver's frames.
 var swung := {}
 var _quiet_spans := {}        # work -> the stretches it may change in, this plan, or null: any time ([method _settled])
+var _posed_of := {}           # channel -> [its entries, each as a frame reads it] ([method _posed_list])
 var _full := true             # the next frame poses every part ([method tick])
 var _depth := 0               # how deep a place is being found through another thing's moves ([method _thing_world])
+var _views: Array = []        # by work, as a frame reads it ([WorkView], [method _view])
+
+
+## A work ([member works]) as a frame reads it ([method _pose_work], [method _joint]): its node, thing and kind, its joint, its
+## materials and its channels' names - typed, made once from the entry, which is never written once the work is built.
+class WorkView:
+	var wk: Dictionary = {}
+	var node: Node3D = null
+	var ti := -1
+	var free := false
+	var kind := ""
+	var base := Vector3.ZERO
+	var mats: Array = []
+	var axis := Vector3.ZERO          # its joint's axis and pivot (its node's own space)
+	var pivot := Vector3.ZERO
+	var has_range := false
+	var range := Vector2.ZERO
+	var ch_pose := ""
+	var ch_fill := ""
+	var ch_grow := ""
+	var ch_shown := ""
+	var ch_tint := ""
+	var ch_glow := ""
+	var ch_boil := ""
+	var ch_angle := ""
+	var ch_offset := ""
+	var hung: Variant = null           # what it hangs from ([member Work.hung]) as last read, and that typed
+	var hung_axis := Vector3.ZERO
+	var hung_from := -1
+	var hung_at := Vector3.ZERO
+
+	static func of(entry: Dictionary, wi: int) -> WorkView:
+		var out := WorkView.new()
+		out.wk = entry
+		out.node = entry["node"]
+		out.ti = int(entry["thing"])
+		out.kind = String(entry["kind"])
+		out.free = out.kind == "free"
+		var w: Dictionary = entry["w"]
+		out.base = w.get("base", Vector3.ZERO)
+		out.mats = entry["mats"]
+		var jt: Dictionary = w.get("joint", {}) if w.get("joint") is Dictionary else {}
+		out.axis = jt.get("axis", Vector3.ZERO)
+		out.pivot = jt.get("pivot", Vector3.ZERO)
+		out.has_range = jt.get("range") is Vector2
+		out.range = jt["range"] if out.has_range else Vector2.ZERO
+		for k in ["pose", "fill", "grow", "shown", "tint", "glow", "boil", "angle", "offset"]:
+			out.set("ch_" + k, "w%d:%s" % [wi, k])
+		return out
+
+	func hang(h: Dictionary) -> void:
+		hung = h
+		hung_axis = h["axis"]
+		hung_from = int(h["from"])
+		hung_at = h["at"]
+
+
+## Work [param wi] as a frame reads it ([WorkView]), made again when the work is another.
+func _view(wi: int) -> WorkView:
+	var v: WorkView = _views[wi] if wi < _views.size() else null
+	if v == null or not is_same(v.wk, works[wi]):
+		v = WorkView.of(works[wi], wi)
+		if _views.size() <= wi:
+			_views.resize(maxi(works.size(), wi + 1))
+		_views[wi] = v
+	return v
 
 
 ## [param node]'s transform in the set's own space - walked up by hand, as a set built aside is not in the tree.
@@ -1314,10 +1583,9 @@ func _thing_world(ti: int, T: float) -> Transform3D:
 func _work_world(wi: int, T: float) -> Transform3D:
 	if not is_nan(T) and posed.has(wi):
 		return posed[wi]
-	var wk: Dictionary = works[wi]
-	var ti := int(wk["thing"])
-	if not is_nan(T) and _depth <= PLACE_DEPTH and String(wk["kind"]) == "free":
-		var own := "w%d:pose" % wi
+	var v := _view(wi)
+	if not is_nan(T) and _depth <= PLACE_DEPTH and v.free:
+		var own := v.ch_pose
 		var gch := "g%d:pose" % int(_group_of.get(wi, -1))
 		if _moved.has(own) or _moved.has(gch):
 			_depth += 1
@@ -1332,13 +1600,12 @@ func _work_world(wi: int, T: float) -> Transform3D:
 
 ## Work [param wi] where the part it is a part of (or its thing) has it at show time [param T], before its own joint.
 func _base_world(wi: int, T: float) -> Transform3D:
-	var wk: Dictionary = works[wi]
-	var at_rest: Transform3D = _rest["w%d:pose" % wi] if _rest.has("w%d:pose" % wi) else _world_of(wk["node"])
+	var v := _view(wi)
+	var at_rest: Transform3D = _rest[v.ch_pose] if _rest.has(v.ch_pose) else _world_of(v.node)
 	var pw := int(_parent_work.get(wi, -1))
 	if pw >= 0 and _rest.has("w%d:pose" % pw):
 		return _work_world(pw, T) * (_rest["w%d:pose" % pw] as Transform3D).affine_inverse() * at_rest
-	var ti := int(wk["thing"])
-	return _thing_world(ti, T) * _world_rest_thing(ti).affine_inverse() * at_rest
+	return _thing_world(v.ti, T) * _world_rest_thing(v.ti).affine_inverse() * at_rest
 
 
 ## Work [param wi]'s joint at show time [param t], in its node's own space: a hinge turned about its pivot
@@ -1346,23 +1613,22 @@ func _base_world(wi: int, T: float) -> Transform3D:
 ## format's solver has it - and a part hung from a swinging hinge turned back about where it hangs, so it hangs
 ## level as the beam tips (a balance's pans).
 func _joint(wi: int, t: float) -> Transform3D:
-	var wk: Dictionary = works[wi]
-	var jt: Dictionary = (wk["w"] as Dictionary).get("joint", {}) if (wk["w"] as Dictionary).get("joint") is Dictionary else {}
-	match String(wk["kind"]):
+	var v := _view(wi)
+	match v.kind:
 		"hinge":
-			var b := Basis(jt["axis"] as Vector3, deg_to_rad(_angle(wi, t)))
-			var pv: Vector3 = jt["pivot"]
-			return Transform3D(b, pv - b * pv)
+			var b := Basis(v.axis, deg_to_rad(_angle(wi, t)))
+			return Transform3D(b, v.pivot - b * v.pivot)
 		"slide":
-			var o := float(value("w%d:offset" % wi, t)) * 0.01
-			var rg: Variant = jt.get("range")
-			if rg is Vector2:
-				o = clampf(o, (rg as Vector2).x * 0.01, (rg as Vector2).y * 0.01)
-			return Transform3D(Basis.IDENTITY, (jt["axis"] as Vector3) * o)
+			var o := float(value(v.ch_offset, t)) * 0.01
+			if v.has_range:
+				o = clampf(o, v.range.x * 0.01, v.range.y * 0.01)
+			return Transform3D(Basis.IDENTITY, v.axis * o)
 	if hung.has(wi):
 		var h: Dictionary = hung[wi]
-		var b := Basis(h["axis"] as Vector3, -deg_to_rad(_angle(int(h["from"]), t)))
-		return Transform3D(b, (h["at"] as Vector3) - b * (h["at"] as Vector3))
+		if not is_same(v.hung, h):
+			v.hang(h)
+		var b := Basis(v.hung_axis, -deg_to_rad(_angle(v.hung_from, t)))
+		return Transform3D(b, v.hung_at - b * v.hung_at)
 	return Transform3D.IDENTITY
 
 
@@ -1370,13 +1636,13 @@ func _joint(wi: int, t: float) -> Transform3D:
 ## swings by its own weight ([member swings]), where the format's solver has swung it.
 func _angle(wi: int, t: float) -> float:
 	var a := 0.0
+	var v := _view(wi)
 	if swings.has(wi):
 		a = _swing_at(wi, t)
 	else:
-		a = float(value("w%d:angle" % wi, t))
-	var rg: Variant = (((works[wi] as Dictionary)["w"] as Dictionary).get("joint", {}) as Dictionary).get("range")
-	if rg is Vector2:
-		a = clampf(a, (rg as Vector2).x, (rg as Vector2).y)
+		a = float(value(v.ch_angle, t))
+	if v.has_range:
+		a = clampf(a, v.range.x, v.range.y)
 	return a
 
 
@@ -1586,6 +1852,7 @@ func _timelines() -> void:
 			var ch := String(e["ch"])
 			for key in FOUND:
 				e.erase(key)
+			_posed_of.erase(ch)
 			# ...and, ended before it, where it began and ended: posed as it was, nothing of it is worked out again
 			if float(e["s1"]) < same_until:
 				var was: Variant = _found_before.get(_found_key(e))
@@ -1593,25 +1860,30 @@ func _timelines() -> void:
 					e.merge((was as Array)[2] as Dictionary, true)
 					e["from"] = (was as Array)[3]
 					e["end"] = (was as Array)[4]
+					_posed_of.erase(ch)
 					until[ch] = maxf(float(until.get(ch, -INF)), float(e["s1"]))
 					now[ch] = e["end"]
 					if pass_i == 0:
 						_add(ch, e)
 					continue
 			e["from"] = now.get(ch, _run_value(ch, float(e["s0"])))
+			_posed_of.erase(ch)
 			# A loose part begins where its thing has carried it since it was let go in it (or since it was built in it) -
 			# one of a set of copies keeps its own place in the set's frame
 			if pass_i == 1 and ch.begins_with("w") and ch.ends_with(":pose") \
 				and not _group_of.has(int(ch.substr(1, ch.find(":") - 1))) \
 					and float(until.get(ch, -INF)) < float(e["s0"]) - CHAIN_GAP:
 				e["from"] = _work_world(int(ch.substr(1, ch.find(":") - 1)), float(e["s0"]) - 1e-4)
+				_posed_of.erase(ch)
 			until[ch] = maxf(float(until.get(ch, -INF)), float(e["s1"]))
-			e["end"] = _eval(e, float(e["s1"]) - float(e["t0"]), float(e["s1"]))
+			e["end"] = _eval_entry(e, float(e["s1"]) - float(e["t0"]), float(e["s1"]))
+			_posed_of.erase(ch)
 			now[ch] = e["end"]
 			if pass_i == 0:
 				_add(ch, e)
 	c = _spent("plan: each move's ends", c)
 	_chains()
+	_posed_of = {}
 	_found_before = {}
 	for it in items:
 		var found := {}
@@ -1626,6 +1898,7 @@ func _timelines() -> void:
 		for e in _chan[ch]:
 			(e as Dictionary).erase("_clear")
 			(e as Dictionary).erase("_clear_path")
+	_posed_of = {}
 	c = _spent("plan: chains", c)
 	_planned_own()
 	for m in members:
@@ -1670,7 +1943,7 @@ func _through(run: Array) -> void:
 		var p_from := ((e["from"] as Transform3D) * x0.affine_inverse()) * q0
 		var places: Array = []
 		if String(tr["law"]) == "carry":
-			places = [[float(e["s0"]), p_from], [float(e["s1"]), _carried_to(tr, q0, float(e["s1"]))]]
+			places = [[float(e["s0"]), p_from], [float(e["s1"]), _carried_to(Law.of(self, tr), q0, float(e["s1"]))]]
 		else:
 			for k in tr["keys"]:
 				places.append([float(e["t0"]) + float((k as Dictionary)["at"]) * (float(e["t1"]) - float(e["t0"])),
@@ -1702,240 +1975,253 @@ func _through(run: Array) -> void:
 ## A channel's value at show time [param t].
 func value(ch: String, t: float) -> Variant:
 	var list: Array = _chan.get(ch, [])
-	var last: Dictionary = {}
-	var next: Dictionary = {}
-	for e in list:
-		if float((e as Dictionary)["s0"]) <= t:
-			last = e
-		else:
-			next = e
-			break
-	if last.is_empty():
+	if list.is_empty():
 		return _run_value(ch, t)
-	if t >= float(last["s1"]):
+	var last: Posed = null
+	var next: Posed = null
+	for p in _posed_list(ch, list):
+		if (p as Posed).s0 <= t:
+			last = p
+		else:
+			next = p
+			break
+	if last == null:
+		return _run_value(ch, t)
+	if t >= last.s1:
 		# Held at a place that moves, as it moves ([member places])
-		if (last["track"] as Dictionary).has("place") and String((last["track"] as Dictionary)["law"]) == "carry":
+		if last.law.has_place and last.law.name == "carry":
 			var held: Variant = _held_at_place(last, next, t)
 			if held != null:
 				return held
+		var end: Variant = last.end
 		# A part that runs goes on running from where an act let it go: a clock set by hand keeps time after
-		if last["end"] is float and _runs_of.has(ch):
-			return float(last["end"]) + float(_run_value(ch, t)) - float(_run_value(ch, float(last["s1"])))
-		if last["end"] is Transform3D:
+		if end is float and _runs_of.has(ch):
+			return float(end) + float(_run_value(ch, t)) - float(_run_value(ch, last.s1))
+		if end is Transform3D:
+			var next_e: Dictionary = next.e if next != null else {}
 			# ...walked on to the next move by a member: a pen a hand keeps holding between two writes ([method _between])
-			if not next.is_empty():
-				var walked: Variant = _between(ch, last, next, t)
+			if next != null:
+				var walked: Variant = _between(ch, last.e, next_e, t)
 				if walked != null:
 					return walked
 			# A hand holding a thing up is never still ([method _held_up])
-			var up := _held_up(ch, last, next, t)
+			var up := _held_up(ch, last.e, next_e, t)
 			if up > 0.0:
-				var dr: Array = Hands.drift(t, int((last["track"] as Dictionary).get("_hand", 0)), up * Hands.HOLD_SWAY)
-				var end: Transform3D = last["end"]
-				return Transform3D((dr[1] as Basis) * end.basis, end.origin + (dr[0] as Vector3))
-		return last["end"]
-	return _eval(last, t - float(last["t0"]), t)
+				var dr: Array = Hands.drift(t, last.law.hand, up * Hands.HOLD_SWAY)
+				var xe: Transform3D = end
+				return Transform3D((dr[1] as Basis) * xe.basis, xe.origin + (dr[0] as Vector3))
+		return end
+	return _eval(last, t - last.t0, t)
 
 
-## Entry [param e]'s law at [param tau] seconds into its act (show time [param T]).
-func _eval(e: Dictionary, tau: float, T: float) -> Variant:
-	var tr: Dictionary = e["track"]
-	var d := maxf(float(e["t1"]) - float(e["t0"]), 1e-3)
-	var ch := String(tr["_ch"])
-	if ch.ends_with(":pose"):
-		return _pose(e, tau, d, T)
-	if e["from"] is Color:
-		if String(tr["law"]) == "to":
-			return WorkLaws.tint(tr, e["from"], tau, d, T)
-		var by := member_of(String(tr["law"]))
-		return by.work_color(e, tau, d, T) if by != null else _color_own(e, tau, d, T)
-	return WorkLaws.scalar(tr, float(e["from"]), tau, d, T)
+## Channel [param ch]'s entries [param list] as a frame reads them ([Posed]): made once for each entry, and again where the list
+## is another (a new plan, a twin's copies) or has grown.
+func _posed_list(ch: String, list: Array) -> Array:
+	var got: Variant = _posed_of.get(ch)
+	if got is Array and is_same((got as Array)[0], list) and ((got as Array)[1] as Array).size() == list.size():
+		return (got as Array)[1]
+	var out: Array = []
+	for e in list:
+		out.append(Posed.of(self, e))
+	_posed_of[ch] = [list, out]
+	return out
+
+
+## Entry [param e]'s law at [param tau] seconds into its act (show time [param T]): [method _eval] of an entry as it stands.
+func _eval_entry(e: Dictionary, tau: float, T: float) -> Variant:
+	return _eval(Posed.of(self, e), tau, T)
+
+
+## Entry [param p]'s law at [param tau] seconds into its act (show time [param T]).
+func _eval(p: Posed, tau: float, T: float) -> Variant:
+	var law := p.law
+	var d := maxf(p.t1 - p.t0, 1e-3)
+	if law.is_pose:
+		return _pose(p, tau, d, T)
+	var from: Variant = p.from
+	if from is Color:
+		if law.name == "to":
+			return WorkLaws.tint(law.tr, from, tau, d, T)
+		var by := member_of(law.name)
+		return by.work_color(p.e, tau, d, T) if by != null else _color_own(p.e, tau, d, T)
+	return WorkLaws.scalar(law.tr, float(from), tau, d, T)
 
 
 ## A pose at [param tau] of [param d] seconds into its act: where the part or the thing is, in the set's
-## space - as a held tool goes, from where it was ([param e]'s `from`).
-func _pose(e: Dictionary, tau: float, d: float, T: float) -> Transform3D:
-	var tr: Dictionary = e["track"]
-	var from: Transform3D = e["from"]
+## space - as a held tool goes, from where it was (its entry's `from`). What posing finds is kept on the entry.
+func _pose(p: Posed, tau: float, d: float, T: float) -> Transform3D:
+	var e := p.e
+	var law := p.law
+	var tr := law.tr
+	var t0 := p.t0
+	var from: Transform3D = p.from
 	# ...from a place that moves: wherever it is as the move goes ([member places])
-	if tr.has("from_place"):
-		var was: Variant = _place_at(String(tr["from_place"]), T)
+	if law.has_from_place:
+		var was: Variant = _place_at(law.from_place, T)
 		if was is Transform3D:
 			from = was
-	var ch := String(tr["_ch"])
-	var x0: Transform3D = _rest.get(ch, Transform3D.IDENTITY)
-	var wi := int(tr.get("_wi", -1))
-	var q0 := _pivot(tr)
+	var x0 := law.x0
+	var wi := law.wi
+	var q0 := law.q0
 	var rel := from * x0.affine_inverse()
 	var p_from := rel * q0
 	var r_from := rel.basis.orthonormalized()
 	var u := clampf(tau / maxf(d, 1e-6), 0.0, 1.0)
 	var vars := {"t": tau, "u": u, "d": d, "T": T, "n": 0.0}
 	var out := from
-	match String(tr["law"]):
+	match law.name:
 		"carry":
-			var w: Vector2 = tr["between"]
+			var w := law.between
 			var lin := clampf((u - w.x) / maxf(w.y - w.x, 1e-6), 0.0, 1.0)
 			var s := Hands.timing(lin)
-			var to := _carried_to(tr, q0, T)
+			var to := _carried_to(law, q0, T)
 			# ...back where it was built, as it was built, unless turned: a stopper laid on its side goes back in upright
-			var r_to := Basis.from_euler((tr["turn"] as Vector3) * (PI / 180.0)) if tr.has("turn") \
-				else (r_from if tr.has("to") else Basis.IDENTITY)
-			if not tr.has("to"):
-				r_to = _home_of(tr, float(e["t0"]) + w.y * d).basis.orthonormalized() * r_to
+			var r_to := law.turn if law.has_turn else (r_from if law.has_to else Basis.IDENTITY)
+			if not law.has_to:
+				r_to = _home_of(law, t0 + w.y * d).basis.orthonormalized() * r_to
 			# ...or to a place that moves, turned as it is there, in the air: no room looked for, nothing set down
-			var dest: Variant = _place_at(String(tr["place"]), T) if tr.has("place") else null
+			var dest: Variant = _place_at(law.place, T) if law.has_place else null
 			if dest is Transform3D:
 				var at_place: Transform3D = dest
 				r_to = (at_place.basis * x0.basis.inverse()).orthonormalized()
 				to = at_place * (x0.affine_inverse() * q0)
-				e["_room"] = Vector3.ZERO
+				p.keep_room(Vector3.ZERO)
 			# ...where there is room for it ([method _room]), as it will stand there - set down on what is under it first
 			var pc := Time.get_ticks_usec() if profiling else 0
-			if not e.has("_room"):
+			if not p.has_room:
 				var end0 := _rebuilt(r_to.orthonormalized(), to, q0, x0)
-				if tr.get("down", false):
-					end0.origin.y += _settle(tr, end0, float(e["t0"]) + w.y * d)
-				e["_room"] = _room(tr, end0, float(e["t0"]) + w.y * d)
+				if law.down:
+					end0.origin.y += _settle(tr, end0, t0 + w.y * d)
+				p.keep_room(_room(tr, end0, t0 + w.y * d))
 				_spent("carry: room and set-down", pc)
-			to += e["_room"]
+			to += p.room
 			# ...and laid as it rests where it is set down, never where it would tip or roll once let go ([method _lay])
-			if tr.get("down", false) and tr.has("to"):
-				if not e.has("_lay"):
+			if law.down and law.has_to:
+				if not p.has_lay:
 					pc = Time.get_ticks_usec() if profiling else 0
 					var end1 := _rebuilt(r_to.orthonormalized(), to, q0, x0)
-					var low := _settle(tr, end1, float(e["t0"]) + w.y * d)
+					var low := _settle(tr, end1, t0 + w.y * d)
 					end1.origin.y += low
-					e["_lay"] = _lay(tr, end1, float(e["t0"]) + w.y * d) * Transform3D(Basis.IDENTITY, Vector3(0.0, low, 0.0))
+					p.keep_lay(_lay(tr, end1, t0 + w.y * d) * Transform3D(Basis.IDENTITY, Vector3(0.0, low, 0.0)))
 					_spent("carry: room and set-down", pc)
-				var lay: Transform3D = e["_lay"]
+				var lay := p.lay
 				if not lay.is_equal_approx(Transform3D(Basis.IDENTITY, lay.origin)):
 					r_to = lay.basis * r_to.orthonormalized()
 					to = lay * to
 			# on through where the carry before it left it and where the one after takes it up ([method _chains])
-			var m: PackedVector3Array = e.get("_m", PackedVector3Array())
+			var m := p.m
 			var h := (w.y - w.x) * d
 			var ma := m[0] * h if m.size() == 2 else Vector3.ZERO
 			var mb := m[1] * h if m.size() == 2 else Vector3.ZERO
 			# As a hand carries it ([Hands]): minimum jerk, bowed a little to one side, lifted early and lowered late,
 			# leaning with the hand's pull, and never quite still while it is off what it rests on
-			var seed := int(tr.get("_hand", 0))
-			var lift := float(tr["lift"]) * 0.01
+			var seed := law.hand
+			var lift := law.lift * 0.01
 			# ...and over what stands in its way, however low its lift was written ([method _clearance]) - looked for only once it
 			# is on its way: at either end it is where it is set ([method Hands.carried] - no lift, no bow, no lean, no drift),
 			# and every plan made works out where each carry ends, on the app's thread, a sentence at a time
 			var going := lin > 0.0 and lin < 1.0
-			if going and not e.has("_clear"):
+			if going and not p.has_clear:
 				pc = Time.get_ticks_usec() if profiling else 0
-				e["_clear"] = _clearance(tr, p_from, to, ma, mb, r_from, r_to, q0, x0, seed, float(e["t0"]) + (w.x + w.y) * 0.5
-					* d)
+				p.keep_clear(_clearance(tr, p_from, to, ma, mb, r_from, r_to, q0, x0, seed, t0 + (w.x + w.y) * 0.5 * d))
 				_spent("carry: way over", pc)
-			lift = maxf(lift, float(e.get("_clear", 0.0)))
+			lift = maxf(lift, p.clear if p.has_clear else 0.0)
 			# ...up clear of what stands close round it before it goes, and down among what stands close where it goes last
 			# ([method _rise_among], [method Hands.carried])
-			if going and not e.has("_rise"):
+			if going and not p.has_rise:
 				pc = Time.get_ticks_usec() if profiling else 0
-				e["_rise"] = Vector2(_rise_among(tr, from, float(e["t0"]) + w.x * d),
-					_rise_among(tr, _rebuilt(r_to.orthonormalized(), to, q0, x0), float(e["t0"]) + w.y * d))
+				p.keep_rise(Vector2(_rise_among(tr, from, t0 + w.x * d),
+					_rise_among(tr, _rebuilt(r_to.orthonormalized(), to, q0, x0), t0 + w.y * d)))
 				_spent("carry: rise among", pc)
-			var rise: Vector2 = e.get("_rise", Vector2.ZERO)
+			var rise := p.rise if p.has_rise else Vector2.ZERO
 			lift = maxf(lift, maxf(rise.x, rise.y) + CLEAR_GAP)
-			var p := Hands.carried(p_from, to, ma, mb, lift, lin, seed, rise)
+			var pt := Hands.carried(p_from, to, ma, mb, lift, lin, seed, rise)
 			var r := Basis(Quaternion(r_from).slerp(Quaternion(r_to.orthonormalized()), s))
 			r = Hands.lean(func(x: float) -> Vector3: return Hands.carried(p_from, to, ma, mb, lift, x, seed, rise), lin, h) * r
 			var dr: Array = Hands.drift(T, seed, Hands.held(lin))
-			out = _rebuilt((dr[1] as Basis) * r, p + (dr[0] as Vector3), q0, x0)
+			out = _rebuilt((dr[1] as Basis) * r, pt + (dr[0] as Vector3), q0, x0)
 			# Set down on what is under it: how far is found once, where it ends, and taken over the way there
-			if tr.get("down", false):
-				if not e.has("_down"):
+			if law.down:
+				if not p.has_down:
 					pc = Time.get_ticks_usec() if profiling else 0
-					e["_down"] = _settle(tr, _rebuilt(r_to.orthonormalized(), to, q0, x0), float(e["t0"]) + w.y * d)
+					p.keep_down(_settle(tr, _rebuilt(r_to.orthonormalized(), to, q0, x0), t0 + w.y * d))
 					_spent("carry: room and set-down", pc)
-				out.origin.y += float(e["_down"]) * s
+				out.origin.y += p.down * s
 		"follow":
 			# Along a way its format draws ([member paths]), from its start to its end
-			var way: Variant = paths.get(String(tr.get("path", "")))
+			var way: Variant = paths.get(law.path)
 			if way is Callable:
 				out = (way as Callable).call(u, T)
 		"buzz":
 			# Shaken where it stands while it is on (a phone ringing in its row, rattling against its neighbors), still while it
 			# is off; back where it was at the end
-			var on := float(tr.get("on", 1.0))
-			var off := float(tr.get("off", 0.0))
-			if tau < d and fposmod(tau, maxf(on + off, 1e-3)) < on:
-				var j := T * float(tr.get("rate", 37.0))
-				var m := float(tr.get("shake", 0.1)) * 0.01
+			if tau < d and fposmod(tau, maxf(law.on + law.off, 1e-3)) < law.on:
+				var j := T * law.rate
+				var m := law.shake * 0.01
 				out = from.translated(Vector3(sin(j * 1.7) * m, 0.0, cos(j * 2.3) * m))
-				out.basis = out.basis * Basis(Vector3.UP, deg_to_rad(sin(j * 3.1) * float(tr.get("twist", 0.0))))
+				out.basis = out.basis * Basis(Vector3.UP, deg_to_rad(sin(j * 3.1) * law.twist))
 		"path":
-			var keys: Array = tr["keys"]
-			var seed := int(tr.get("_hand", 0))
-			var mk: PackedVector3Array = e.get("_m", PackedVector3Array())
+			var keys := law.keys
+			var at := law.key_at
+			var turns := law.key_turn
+			var last := keys.size() - 1
+			var seed := law.hand
+			var mk := p.m
 			var r := r_from
-			for i in range(keys.size() - 1):
-				var k0: Dictionary = keys[i]
-				var k1: Dictionary = keys[i + 1]
-				if u >= float(k0["at"]) and u <= float(k1["at"]):
-					var s := Hands.timing((u - float(k0["at"])) / maxf(float(k1["at"]) - float(k0["at"]), 1e-6))
-					var ra := Basis.from_euler((k0.get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)) * r_from
-					var rb := Basis.from_euler((k1.get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)) * r_from
+			for i in range(last):
+				if u >= at[i] and u <= at[i + 1]:
+					var s := Hands.timing((u - at[i]) / maxf(at[i + 1] - at[i], 1e-6))
+					var ra: Basis = turns[i] * r_from
+					var rb: Basis = turns[i + 1] * r_from
 					r = Basis(Quaternion(ra.orthonormalized()).slerp(Quaternion(rb.orthonormalized()), s))
 					break
-				if u > float(k1["at"]):
-					r = Basis.from_euler((k1.get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)) * r_from
-			if u < float((keys[0] as Dictionary)["at"]):
-				r = Basis.from_euler(((keys[0] as Dictionary).get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)) * r_from
+				if u > at[i + 1]:
+					r = turns[i + 1] * r_from
+			if u < at[0]:
+				r = turns[0] * r_from
 			# Its place goes on through its keys ([method _chains]: their slopes, a second's, to the act's whole), or eases
 			# from each to the next - bowed between them as a hand goes ([method _path_at])
 			var where := func(x: float) -> Vector3: return _path_at(keys, mk, p_from, d, x, seed)
-			var p: Vector3 = where.call(u)
+			var pt: Vector3 = where.call(u)
 			# ...ending where there is room for it ([method _room]), the whole of its way bent there
-			var win_p := _window(tr)
-			if not e.has("_room"):
-				var kl: Dictionary = keys[keys.size() - 1]
-				var rl := Basis.from_euler((kl.get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)) * r_from
-				e["_room"] = _room(tr, _rebuilt(rl, _path_at(keys, mk, p_from, d, win_p.y, seed), q0, x0), float(e["t0"])
-					+ win_p.y * d)
-			p += (e["_room"] as Vector3) * Hands.timing(clampf((u - win_p.x) / maxf(win_p.y - win_p.x, 1e-6), 0.0, 1.0))
+			var win := law.window
+			if not p.has_room:
+				var rl: Basis = turns[last] * r_from
+				p.keep_room(_room(tr, _rebuilt(rl, _path_at(keys, mk, p_from, d, win.y, seed), q0, x0), t0 + win.y * d))
+			pt += p.room * Hands.timing(clampf((u - win.x) / maxf(win.y - win.x, 1e-6), 0.0, 1.0))
 			# ...and over what stands in its way between its keys ([method _path_clearance])
 			# ...looked for only between its first key and its last, where it lifts ([method Hands.lift_at] is none at a key)
-			if u > float((keys[0] as Dictionary)["at"]) and u < float((keys[keys.size() - 1] as Dictionary)["at"]) \
-				and not e.has("_clear_path"):
+			if u > at[0] and u < at[last] and not p.has_clear_path:
 				var pc := Time.get_ticks_usec() if profiling else 0
-				e["_clear_path"] = _path_clearance(e, tr, keys, mk, p_from, r_from, d, q0, x0, seed)
+				p.keep_clear_path(_path_clearance(e, tr, keys, mk, p_from, r_from, d, q0, x0, seed))
 				_spent("path: way over", pc)
-			var cl: PackedFloat32Array = e.get("_clear_path", PackedFloat32Array())
-			for i in range(mini(keys.size() - 1, cl.size())):
-				var u0 := float((keys[i] as Dictionary)["at"])
-				var u1 := float((keys[i + 1] as Dictionary)["at"])
-				if cl[i] > 0.0 and u > u0 and u < u1:
-					p.y += cl[i] * Hands.lift_at((u - u0) / maxf(u1 - u0, 1e-6))
+			var cl := p.clear_path if p.has_clear_path else PackedFloat32Array()
+			for i in range(mini(last, cl.size())):
+				if cl[i] > 0.0 and u > at[i] and u < at[i + 1]:
+					pt.y += cl[i] * Hands.lift_at((u - at[i]) / maxf(at[i + 1] - at[i], 1e-6))
 			# ...leaning with the hand's pull, never quite still while it is held off what it rests on
 			r = Hands.lean(where, u, d) * r
-			var win := _window(tr)
 			var dr: Array = Hands.drift(T, seed, Hands.held((u - win.x) / maxf(win.y - win.x, 1e-6)))
-			out = _rebuilt((dr[1] as Basis) * r, p + (dr[0] as Vector3), q0, x0)
+			out = _rebuilt((dr[1] as Basis) * r, pt + (dr[0] as Vector3), q0, x0)
 		"drink":
-			out = _drink_at(e, tr, u, d, T, from, x0, q0)
+			out = _drink_at(p, u, d, T, from, x0, q0)
 		"circle", "rub":
-			var c := place_of(tr.get("around", tr.get("at")), q0, T)
-			var p := WorkLaws.point_at(tr, c, c if String(tr["law"]) == "rub" else null, q0, tau, d, T)
-			if tr.has("press"):
-				p = _press(String(tr["press"]), p, float(tr.get("gap", 0.15)), T)
-			out = _rebuilt(r_from, p, q0, x0)
+			var c := place_of(law.around, q0, T)
+			var pt := WorkLaws.point_at(tr, c, c if law.name == "rub" else null, q0, tau, d, T)
+			if law.has_press:
+				pt = _press(law.press, pt, law.gap, T)
+			out = _rebuilt(r_from, pt, q0, x0)
 		"aim":
-			var tip: Dictionary = tr["tip"]
-			var grip: Dictionary = tr["grip"]
-			var tip_l := _point_local(wi, String(tip["point"])) if wi >= 0 else Vector3.ZERO
-			var grip_l := _point_local(wi, String(grip["point"])) if wi >= 0 else Vector3.UP * 0.1
+			var tip_l := _point_local(wi, law.tip_point) if wi >= 0 else Vector3.ZERO
+			var grip_l := _point_local(wi, law.grip_point) if wi >= 0 else Vector3.UP * 0.1
 			var a0 := x0 * tip_l
 			var g0 := x0 * grip_l
-			var A := _end_at(tip, a0, tau, d, T)
-			var G := _end_at(grip, g0, tau, d, T)
+			var A := _end_at(law.tip, a0, tau, d, T)
+			var G := _end_at(law.grip, g0, tau, d, T)
 			var v0 := (g0 - a0).normalized()
 			var v := (G - A).normalized()
 			var r := Basis(Quaternion(v0, v)) if v0.length() > 0.5 and v.length() > 0.5 and v0.dot(v) > -0.999 else Basis.IDENTITY
-			var roll := deg_to_rad(WorkLaws.num(tr.get("roll", 0.0), vars))
+			var roll := deg_to_rad(WorkLaws.num(law.roll, vars))
 			if absf(roll) > 1e-6 and v.length() > 0.5:
 				r = Basis(v, roll) * r
 			out = Transform3D(r, A - r * a0) * x0
@@ -1943,21 +2229,20 @@ func _pose(e: Dictionary, tau: float, d: float, T: float) -> Transform3D:
 		"track":
 			out = track_at(tr, tau)
 		_:
-			var by := member_of(String(tr["law"]))
+			var by := member_of(law.name)
 			out = by.work_pose(e, tau, d, T, from, x0, q0) if by != null else _pose_own(e, tau, d, T, from, x0, q0)
-	if String(tr["law"]) in ["aim", "circle", "rub", "pen", "point"] and tau < BLEND_IN and not _held_on(e):
+	if law.blends and tau < BLEND_IN and not _held_on(e):
 		# A hand brings it there first: from where it was to where the law has it, over the first moment - lifted
 		# in an arc, so it goes over a rim rather than through it, early, as a hand lifts a tool before it reaches
 		var lin := tau / BLEND_IN
 		var s := Hands.timing(lin)
 		# ...lifted as far as what is under its way asks, as a carry is ([method _clearance], [method _entry_lift]) - never a set
 		# height: from over its mortar, a pestle goes straight down into it; from beside it, it goes over the rim
-		var lift := _entry_lift(e, tr, from, d, x0, q0) * Hands.lift_at(lin) \
+		var lift := _entry_lift(p, from, d, x0, q0) * Hands.lift_at(lin) \
 			* smoothstep(BLEND_NEAR.x, BLEND_NEAR.y, from.origin.distance_to(out.origin))
 		# Resuming work inside one vessel needs no trip over its rim: a ladle left leaning in a pot and taken up to stir
 		# is not raised out of it by this generic entry arc.
-		var contact := _point_local(wi, String((tr["tip"] as Dictionary)["point"])) if String(tr["law"]) == "aim" and wi >= 0 \
-			else x0.affine_inverse() * q0
+		var contact := _point_local(wi, law.tip_point) if law.name == "aim" and wi >= 0 else x0.affine_inverse() * q0
 		if _same_inside(from * contact, out * contact, T, wi):
 			lift = 0.0
 		# ...as a carry goes: about the part's own middle, never its node's origin, and lifted before it turns ([method
@@ -1979,22 +2264,22 @@ func _pose(e: Dictionary, tau: float, d: float, T: float) -> Transform3D:
 
 
 ## How high a hand lifts a tool it brings to its work (meters, the lift at the middle of the way): entry
-## [param e]'s law where it has the tool once it is there ([constant BLEND_IN] in), from [param from] -
-## what clearing the way there asks ([method _clearance]), found once an entry. ([param tr]: its track,
-## [param d] its act's length, [param x0] and [param q0] the part as built.)
-func _entry_lift(e: Dictionary, tr: Dictionary, from: Transform3D, d: float, x0: Transform3D, q0: Vector3) -> float:
-	if e.has("_entry"):
-		return float(e["_entry"])
-	e["_entry"] = BLEND_LIFT
-	var T := float(e["t0"]) + BLEND_IN
-	var there := _pose(e, BLEND_IN, d, T)
+## [param p]'s law where it has the tool once it is there ([constant BLEND_IN] in), from [param from] -
+## what clearing the way there asks ([method _clearance]), found once an entry. ([param d] its act's length,
+## [param x0] and [param q0] the part as built.)
+func _entry_lift(p: Posed, from: Transform3D, d: float, x0: Transform3D, q0: Vector3) -> float:
+	if p.has_entry:
+		return p.entry
+	p.keep_entry(BLEND_LIFT)
+	var T := p.t0 + BLEND_IN
+	var there := _pose(p, BLEND_IN, d, T)
 	var rel_from := from * x0.affine_inverse()
 	var rel_to := there * x0.affine_inverse()
 	var pc := Time.get_ticks_usec() if profiling else 0
-	var need := _clearance(tr, rel_from * q0, rel_to * q0, Vector3.ZERO, Vector3.ZERO, rel_from.basis.orthonormalized(),
-		rel_to.basis.orthonormalized(), q0, x0, int(tr.get("_hand", 0)), float(e["t0"]))
+	var need := _clearance(p.law.tr, rel_from * q0, rel_to * q0, Vector3.ZERO, Vector3.ZERO, rel_from.basis.orthonormalized(),
+		rel_to.basis.orthonormalized(), q0, x0, p.law.hand, p.t0)
 	_spent("entry: way over", pc)
-	e["_entry"] = need
+	p.keep_entry(need)
 	return need
 
 
@@ -2031,23 +2316,23 @@ static func _against_inside(vessel: Vessel, p: Vector3) -> bool:
 ## A drink at [param u] of its act, [param d] seconds long: up off what it rests on and toward the lens until all of it has left
 ## the frame, held there while what is drunk goes, and back exactly where it stood, turned as it was. It is the hand that knows
 ## where the mouth is ([method _to_the_mouth]): nothing written says, so a drink is the same one word in any set under any lens.
-func _drink_at(e: Dictionary, tr: Dictionary, u: float, d: float, T: float, from: Transform3D, x0: Transform3D,
-	q0: Vector3) -> Transform3D:
-	var w: Vector2 = tr["between"]
+func _drink_at(pe: Posed, u: float, d: float, T: float, from: Transform3D, x0: Transform3D, q0: Vector3) -> Transform3D:
+	var tr := pe.law.tr
+	var w := pe.law.between
 	var lin := clampf((u - w.x) / maxf(w.y - w.x, 1e-6), 0.0, 1.0)
 	var rel := from * x0.affine_inverse()
 	var p_from := rel * q0
 	var r_from := rel.basis.orthonormalized()
-	var seed := int(tr.get("_hand", 0))
+	var seed := pe.law.hand
 	var mouth := _to_the_mouth(tr, x0, q0)
 	var r_at := Basis(eye.basis.x.normalized(), deg_to_rad(DRINK_TIP)) * r_from
 	# ...over what stands in its way ([method _clearance]), as a carry goes
-	if lin > 0.0 and lin < 1.0 and not e.has("_clear"):
-		e["_clear"] = _clearance(tr, p_from, mouth, Vector3.ZERO, Vector3.ZERO, r_from, r_at, q0, x0, seed, float(e["t0"])
+	if lin > 0.0 and lin < 1.0 and not pe.has_clear:
+		var clear := _clearance(tr, p_from, mouth, Vector3.ZERO, Vector3.ZERO, r_from, r_at, q0, x0, seed, pe.t0
 			+ (w.x + w.y) * 0.5 * d)
 		# ...and over what the format has built where nothing an act moves meets it ([method _over_built])
-		e["_clear"] = maxf(float(e["_clear"]), _over_built(tr, p_from, mouth, seed, q0, x0))
-	var lift := maxf(DRINK_LIFT, float(e.get("_clear", 0.0)))
+		pe.keep_clear(maxf(clear, _over_built(tr, p_from, mouth, seed, q0, x0)))
+	var lift := maxf(DRINK_LIFT, pe.clear if pe.has_clear else 0.0)
 	var p := mouth
 	var s := 1.0
 	if lin < DRINK_UP:
@@ -2089,32 +2374,29 @@ func _to_the_mouth(tr: Dictionary, x0: Transform3D, q0: Vector3) -> Vector3:
 	return at - (box.get_center() - q0)
 
 
-## Where carry [param tr] takes its pivot [param q0] (show time [param T]): its `to`, `by` past it - or by that much
+## Where carry [param law] takes its pivot [param q0] (show time [param T]): its `to`, `by` past it - or by that much
 ## from where it was built.
-func _carried_to(tr: Dictionary, q0: Vector3, T: float) -> Vector3:
+func _carried_to(law: Law, q0: Vector3, T: float) -> Vector3:
 	# ...one of a thing's parts carried in turn ([method _trips]) goes to its own place in the arrangement, as it stood in its
 	# thing, turned as the thing is turned
 	var off := Vector3.ZERO
-	if tr.has("_trip") and tr.has("to"):
-		var r := Basis.from_euler((tr["turn"] as Vector3) * (PI / 180.0)) if tr.has("turn") else Basis.IDENTITY
-		off = r * (q0 - _world_rest_thing(int(tr["_trip"])).origin)
-	return place_of(tr.get("to"), q0, T) + (tr["by"] as Vector3) * 0.01 + off if tr.has("to") else _home_of(tr, T) * q0 \
-		+ (tr["by"] as Vector3) * 0.01
+	if law.has_trip and law.has_to:
+		var r := law.turn if law.has_turn else Basis.IDENTITY
+		off = r * (q0 - _world_rest_thing(law.trip).origin)
+	return place_of(law.to, q0, T) + law.by * 0.01 + off if law.has_to else _home_of(law, T) * q0 + law.by * 0.01
 
 
-## Home, for carry [param tr] with no `to` (show time [param T]): for a thing, where it was built; for a
+## Home, for carry [param law] with no `to` (show time [param T]): for a thing, where it was built; for a
 ## part, where it was built in its thing, the thing as it stands now - a pestle put back goes into its
 ## mortar where the mortar is, never into the air or the wall where the mortar had stood. As a move from
 ## where it was built.
-func _home_of(tr: Dictionary, T: float) -> Transform3D:
-	if tr.has("_ti"):
+func _home_of(law: Law, T: float) -> Transform3D:
+	if law.has_ti:
 		return Transform3D.IDENTITY
-	var wi := int(tr.get("_wi", -1))
-	if tr.has("_gi"):
-		wi = int(((groups[int(tr["_gi"])] as Dictionary)["members"] as Array)[0])
+	var wi := law.home_wi
 	if wi < 0:
 		return Transform3D.IDENTITY
-	var ti := int((works[wi] as Dictionary)["thing"])
+	var ti := law.home_ti
 	var home := _thing_world(ti, T) * _world_rest_thing(ti).affine_inverse()
 	# ...on a twin posing for the format's solver, into the part it is a part of where that part really is: a rigid body the
 	# format's solver set down a centimeter from where the acts put it ([member posed]) takes its stopper back where it is
@@ -2827,17 +3109,16 @@ func _place_at(name: String, T: float) -> Variant:
 
 ## Held at the place a carry [param e] took its thing to, at [param t] (until [param next] takes it): the place as it is now,
 ## the hand holding it drifting as it settles there and easing still before the next act - null where the place is gone.
-func _held_at_place(e: Dictionary, next: Dictionary, t: float) -> Variant:
-	var tr: Dictionary = e["track"]
-	var at: Variant = _place_at(String(tr["place"]), t)
+func _held_at_place(e: Posed, next: Posed, t: float) -> Variant:
+	var at: Variant = _place_at(e.law.place, t)
 	if not (at is Transform3D):
 		return null
-	if tr.get("rests", false):
+	if e.law.rests:
 		return at
-	var up := smoothstep(0.0, PLACE_HOLD_IN, t - float(e["s1"]))
-	if not next.is_empty():
-		up *= smoothstep(0.0, PLACE_HOLD_IN, float(next["s0"]) - t)
-	var dr: Array = Hands.drift(t, int(tr.get("_hand", 0)), up * Hands.HOLD_SWAY)
+	var up := smoothstep(0.0, PLACE_HOLD_IN, t - e.s1)
+	if next != null:
+		up *= smoothstep(0.0, PLACE_HOLD_IN, next.s0 - t)
+	var dr: Array = Hands.drift(t, e.law.hand, up * Hands.HOLD_SWAY)
 	var x: Transform3D = at
 	return Transform3D((dr[1] as Basis) * x.basis, x.origin + (dr[0] as Vector3))
 
@@ -2942,11 +3223,11 @@ func tick(t: float) -> void:
 	# a part at rest would be dragged along in the picture, the solver never moving it, until the next pose
 	# took it back. Parents first, so each is posed against where its parent is now.
 	for wi in _order_of_posing():
-		var wk: Dictionary = works[wi]
+		var v := _view(wi)
 		var pw := int(_parent_work.get(wi, -1))
-		var above: bool = stirred.has(-1 - int(wk["thing"])) or (pw >= 0 and stirred.has(pw))
-		if full or (above and String(wk["kind"]) == "free") or not _settled(wi, t):
-			var node: Node3D = wk["node"]
+		var above: bool = stirred.has(-1 - v.ti) or (pw >= 0 and stirred.has(pw))
+		if full or (above and v.free) or not _settled(wi, t):
+			var node := v.node
 			var was: Transform3D = node.transform
 			_pose_work(wi, t)
 			if above or not node.transform.is_equal_approx(was):
@@ -3010,12 +3291,11 @@ func _spans_for(wi: int) -> Variant:
 
 ## Work [param wi] as it is at [param t]: its joint, its fill and growth, whether it shows, its color and glow.
 func _pose_work(wi: int, t: float) -> void:
-	var wk: Dictionary = works[wi]
-	var w: Dictionary = wk["w"]
-	var node: Node3D = wk["node"]
-	var base: Vector3 = w.get("base", Vector3.ZERO)
-	var fill := float(value("w%d:fill" % wi, t))
-	var grow := float(value("w%d:grow" % wi, t))
+	var v := _view(wi)
+	var node := v.node
+	var base := v.base
+	var fill := float(value(v.ch_fill, t))
+	var grow := float(value(v.ch_grow, t))
 	# A liquid the format's solver keeps is as full as it is, its surface cut level: never scaled
 	var kept := _solved_fill(wi, t)
 	if kept >= 0.0:
@@ -3025,7 +3305,7 @@ func _pose_work(wi: int, t: float) -> void:
 		var k := maxf(grow, 0.0005)
 		s = Transform3D(Basis.from_scale(Vector3(k, k * maxf(fill, 0.0005), k)), base) * Transform3D(Basis.IDENTITY, -base)
 	var j := Transform3D.IDENTITY
-	if String(wk["kind"]) == "free":
+	if v.free:
 		# moved by the work where the work moved it - a copy as its set is moved, from where the set stood, and a part
 		# left in its thing riding it ([method _work_world]) - or where the format's solver has it, held or let go: a LOOSE thing,
 		# or a part the work picks up, a rigid body 
@@ -3037,15 +3317,15 @@ func _pose_work(wi: int, t: float) -> void:
 	else:
 		j = _joint(wi, t)
 	node.transform = j * s
-	node.visible = float(value("w%d:shown" % wi, t)) > 0.5 and grow > 0.001 and fill > 0.001
+	node.visible = float(value(v.ch_shown, t)) > 0.5 and grow > 0.001 and fill > 0.001
 	_pose_work_own(wi, t, kept)
 	for m in members:
 		m.work_pose_part(wi, t, kept)
-	var mats: Array = wk["mats"]
+	var mats := v.mats
 	if not mats.is_empty():
-		var tint: Variant = value("w%d:tint" % wi, t)
-		var glow := float(value("w%d:glow" % wi, t))
-		var boil := float(value("w%d:boil" % wi, t))
+		var tint: Variant = value(v.ch_tint, t)
+		var glow := float(value(v.ch_glow, t))
+		var boil := float(value(v.ch_boil, t))
 		for m in mats:
 			var mat := m as ShaderMaterial
 			if tint is Color:
@@ -4464,7 +4744,7 @@ func _mouth_of(into: String, T: float) -> Dictionary:
 ## in height (a pestle that is its own thing; a mortar's pestle leaves the mortar's shade alone, and a sheet
 ## drawn off a pad or a lid lifted off its box leaves the shade under the thing: the shade's slab, a few
 ## millimeters tall, would stand over a sheet laid flat and shade it). The one place the work reads back what
-## it posed: the shade follows the pose, never the other way. Test: tests/table/sheet_shade_check.gd.
+## it posed: the shade follows the pose, never the other way. Test: tests/world/sheet_shade_check.gd.
 func _tick_shades() -> void:
 	for ti in things.size():
 		var th: Dictionary = things[ti]

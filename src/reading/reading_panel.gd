@@ -930,6 +930,12 @@ func _fingerprint_text() -> String:
 	return walk.cast_text(_text.text)
 
 
+## The seed the live session of this reading is drawn from ([method Director.seed_of] of what it is fingerprinted by): known
+## before its stream begins, so a walk sizes its rests for the show the session draws.
+func session_seed() -> int:
+	return Director.seed_of(hash(_fingerprint_text()))
+
+
 ## Whether there is anything to read (and so to export).
 func _has_reading() -> bool:
 	return not _cast_text().strip_edges().is_empty()

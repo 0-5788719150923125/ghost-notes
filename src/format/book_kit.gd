@@ -3,8 +3,8 @@ class_name BookKit
 
 ## BookKit - what a book's parts and the parts beside them share ([BookPagesPart], [BoundBookPart], [BookPagePart], a pop-up
 ## book's, a hand's, clipped photos', a tablet's): the page's size, how far its blocks stop short of the spine, how long a leaf
-## turns, how a word lit as it is said fades, a clipped photo's border and its clip, a session's paper, ink and cloth, and the
-## grime a desk's and a cloth's surfaces are drawn with.
+## turns, how a word lit as it is said fades, a clipped photo's border and its clip, a session's paper, ink and cloth, the
+## grime a desk's and a cloth's surfaces are drawn with, and a sketch's picture as ink and the size it is laid out at.
 ##
 ## Test: tests/format/popup_check.gd, tests/format/notebook_check.gd.
 
@@ -66,3 +66,114 @@ static func grime(seed: int, freq: float, octaves: int, contrast: float) -> Text
 	img.adjust_bcs(1.0, contrast, 1.0)
 	img.generate_mipmaps()
 	return ImageTexture.create_from_image(img)
+
+
+## [param img] as ink of color [param ink] on transparency: white (>= 235) is paper, black (<= 60) is full ink, between is a
+## lighter stroke; shrunk first (a pass over every pixel; a page never shows it larger than half its width) and cropped to the
+## ink with a hair of margin, as the white border an image model draws would make every sketch look small in its space.
+static func ink_image(img: Image, ink: Color) -> Image:
+	img = img.duplicate()
+	var s := minf(1.0, 900.0 / float(maxi(img.get_width(), img.get_height())))
+	if s < 1.0:
+		img.resize(int(img.get_width() * s), int(img.get_height() * s), Image.INTERPOLATE_LANCZOS)
+	img.convert(Image.FORMAT_L8)
+	var lum := img.get_data()
+	var out := PackedByteArray()
+	out.resize(lum.size() * 4)
+	var r := ink.r8
+	var g := ink.g8
+	var b := ink.b8
+	for i in lum.size():
+		out[i * 4] = r
+		out[i * 4 + 1] = g
+		out[i * 4 + 2] = b
+		out[i * 4 + 3] = clampi((235 - int(lum[i])) * 255 / 175, 0, 255)
+	var ink_img := Image.create_from_data(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8, out)
+	var used := ink_img.get_used_rect()
+	if used.size.x > 8 and used.size.y > 8:
+		ink_img = ink_img.get_region(used.grow(6).intersection(Rect2i(Vector2i.ZERO, ink_img.get_size())))
+	return ink_img
+
+
+## The size picture [param key] is laid out at, as a book's pages measure it: a sketch's ink, cropped ([method ink_image]), any
+## other picture whole; none without a picture. Kept by file (a picture painted again is a new file), so a walk sizing the voice's
+## rests by the layout measures each once.
+static var _laid_sizes := {}
+
+static func laid_size(key: String) -> Vector2:
+	var path := Illustrations.path_for(key) if not key.is_empty() else ""
+	if path.is_empty():
+		return Vector2.ZERO
+	var inked := String(Illustrations.entry(key).get("placement", "")) == "sketch"
+	var held := "%s|%s" % [path, inked]
+	if not _laid_sizes.has(held):
+		var img := Image.load_from_file(path)
+		_laid_sizes[held] = Vector2.ZERO if img == null or img.is_empty() \
+			else Vector2(ink_image(img, Color.BLACK).get_size() if inked else img.get_size())
+	return _laid_sizes[held]
+
+
+# --- what a frame asks ----------------------------------------------------------------------------------------------------
+# The answers a book's parts ask of each other every frame, typed: each made where its answer changes and read by its fields.
+
+## Where the bound book's leaf is, as the part that plans its turns has it (`book_leaf_turn`): the spread lying open, and while
+## the leaf turns the spread it turns [member to] and [member k] of its way over (0 to 1); -1 for each lying open.
+class LeafTurn:
+	var spread := 0
+	var to := -1
+	var k := -1.0
+
+	func _init(s := 0, t := -1, f := -1.0) -> void:
+		spread = s
+		to = t
+		k = f
+
+	## Whether it says what [param s], [param t] and [param f] say.
+	func says(s: int, t: int, f: float) -> bool:
+		return spread == s and to == t and k == f
+
+	func _to_string() -> String:
+		return "{spread %d, to %d, k %.3f}" % [spread, to, k]
+
+
+## Where a pen writes the open spread (`book_writing_at`): the leaf ([member page]) and how far down it ([member y], px) of the
+## line it writes or last wrote, a drawing's middle.
+class WritingAt:
+	var page := 0
+	var y := 0.0
+
+	func _init(p := 0, at := 0.0) -> void:
+		page = p
+		y = at
+
+
+## The frame of a book of frames being read (`book_reading_at`): its page, its rect (page px), which shot this is (one a cut) and
+## whether it must be seen whole.
+class FrameRead:
+	var page := 0
+	var rect := Rect2()
+	var shot := 0
+	var contain := false
+
+	func _init(p := 0, r := Rect2(), s := 0, whole := false) -> void:
+		page = p
+		rect = r
+		shot = s
+		contain = whole
+
+	## Whether it says what [param p], [param r], [param s] and [param whole] say.
+	func says(p: int, r: Rect2, s: int, whole: bool) -> bool:
+		return page == p and rect == r and shot == s and contain == whole
+
+
+## A book camera's view of the spread (`book_wide_view`, `book_local_view`, `book_cover_view`): how far the eye stands (the
+## book's units), how steeply it looks down (degrees) and where it aims (the book's units, from the spread's middle).
+class View:
+	var dist := 0.0
+	var pitch := 0.0
+	var aim := Vector3.ZERO
+
+	func _init(d := 0.0, p := 0.0, a := Vector3.ZERO) -> void:
+		dist = d
+		pitch = p
+		aim = a

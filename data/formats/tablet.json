@@ -126,6 +126,13 @@
 		},
 		{
 			"part": "browsing"
+		},
+		{
+			"part": "page_camera",
+			"settings": {
+				"camera": "tablet",
+				"lead": 0.0
+			}
 		}
 	]
 }

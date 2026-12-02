@@ -39,7 +39,7 @@ const GLOW_THRESHOLD := 1.6
 ## share.
 var shares := {}
 var _rig = null                       # the room's light (Lights.Rig), or null
-var _candles: Array = []              # {light, energy, flames: [{mesh, base, flicker, glow}]}
+var _candles: Array = []              # [SetLight.Candle], each with its kind and its flames' [SetLight.CandleFlame]
 var _root: Node3D = null
 var _noise := FastNoiseLite.new()
 
@@ -80,8 +80,14 @@ func build(look: Dictionary, lit: Array, seed: int) -> void:
 				_root.add_child(n)
 			var flame: MeshInstance3D = made[1]
 			var glows: Array = t["glows"]
-			flames.append({"mesh": flame, "base": flame.position, "glow": glows[k] if k < glows.size() else null,
-				"flicker": Flame.flicker(seed, "desk %d %d" % [i, k])})
+			var f := SetLight.CandleFlame.new()
+			f.mesh = flame
+			f.base = flame.position
+			f.flicker = Flame.flicker(seed, "desk %d %d" % [i, k])
+			f.rate = float(f.flicker["rate"])
+			f.seed = float(f.flicker["seed"])
+			f.glow = glows[k] if k < glows.size() and glows[k] is ShaderMaterial else null
+			flames.append(f)
 			at += flame.position
 		at /= float(maxi(flames.size(), 1))
 		var l := Flame.light(at, own)
@@ -91,12 +97,16 @@ func build(look: Dictionary, lit: Array, seed: int) -> void:
 		if field.x > best:
 			best = field.x
 			key = i
-		_candles.append({"light": l, "energy": 0.0, "flames": flames, "kind": String(node.get_meta("kind", ""))})
+		var cd := SetLight.Candle.new()
+		cd.light = l
+		cd.flames = flames
+		cd.kind = String(node.get_meta("kind", ""))
+		_candles.append(cd)
 	if not _candles.is_empty():
 		_glow(format._env, true)
 	for i in _candles.size():
 		var most := (KEY_ENERGY if leads and i == key else FILL_ENERGY)
-		(_candles[i] as Dictionary)["energy"] = minf(most, PAGE_HEAT / maxf(paper * float((fields[i] as Vector2).y), 1e-4))
+		(_candles[i] as SetLight.Candle).energy = minf(most, PAGE_HEAT / maxf(paper * float((fields[i] as Vector2).y), 1e-4))
 
 
 ## The light at show time [param t]: the room's, and each candle's flames, flickering in their own time and facing the
@@ -109,28 +119,28 @@ func tick(t: float) -> void:
 	var cb: Basis = (format._cam as Camera3D).transform.basis
 	var squat := clampf(cb.y.dot(Vector3.UP), FLAME_SQUAT, 1.0)
 	for c in _candles:
+		var cd: SetLight.Candle = c
 		var bright := 0.0
-		for f in (c as Dictionary)["flames"]:
-			var fk: Dictionary = f["flicker"]
-			var fl := Flame.burn(_noise, fk, t)
-			var rate := float(fk["rate"])
-			var fast := _noise.get_noise_2d(t * 9.0 * rate, float(fk["seed"]) + 91.0)
-			var mesh: MeshInstance3D = f["mesh"]
+		for fv in cd.flames:
+			var f: SetLight.CandleFlame = fv
+			var fl := Flame.burn(_noise, f.flicker, t)
+			var rate := f.rate
+			var fast := _noise.get_noise_2d(t * 9.0 * rate, f.seed + 91.0)
+			var mesh := f.mesh
 			var b := cb * Basis.from_scale(Vector3(1.0 + 0.06 * fast, fl.y * squat, 1.0))
-			var foot := (f["base"] as Vector3) - Vector3(0.0, Flame.QUAD * 0.5, 0.0)
+			var foot := f.base - Vector3(0.0, Flame.QUAD * 0.5, 0.0)
 			mesh.transform = Transform3D(b, foot + b * Vector3(0.0, Flame.QUAD * 0.5, 0.0))
 			var fm := mesh.material_override as ShaderMaterial
 			fm.set_shader_parameter("bend", fl.z * 0.0015)
 			fm.set_shader_parameter("lick", Flame.QUAD * Flame.LICK.x
-				* clampf(0.8 + 0.7 * _noise.get_noise_2d(t * 2.1 * rate, float(fk["seed"]) + 143.0), 0.2, 1.5))
+				* clampf(0.8 + 0.7 * _noise.get_noise_2d(t * 2.1 * rate, f.seed + 143.0), 0.2, 1.5))
 			fm.set_shader_parameter("phase", TAU * 3.2 * rate * t + 2.5
-				* _noise.get_noise_2d(t * 0.9 * rate, float(fk["seed"]) + 211.0))
-			if f.get("glow") is ShaderMaterial:
-				(f["glow"] as ShaderMaterial).set_shader_parameter("flame", fl.x)
+				* _noise.get_noise_2d(t * 0.9 * rate, f.seed + 211.0))
+			if f.glow != null:
+				f.glow.set_shader_parameter("flame", fl.x)
 			bright += fl.x
-		var n := maxf(float(((c as Dictionary)["flames"] as Array).size()), 1.0)
-		((c as Dictionary)["light"] as OmniLight3D).light_energy = float((c as Dictionary)["energy"]) * bright / n \
-			* float(shares.get(String((c as Dictionary)["kind"]), 1.0))
+		var n := maxf(float(cd.flames.size()), 1.0)
+		cd.light.light_energy = cd.energy * bright / n * float(shares.get(cd.kind, 1.0))
 
 
 ## Whether the room's light or a candle is up; the desk's own flat fill stands down for them.
@@ -147,7 +157,7 @@ func candles() -> int:
 func energies() -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	for c in _candles:
-		out.append(float((c as Dictionary)["energy"]))
+		out.append((c as SetLight.Candle).energy)
 	return out
 
 

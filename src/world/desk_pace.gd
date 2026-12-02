@@ -90,10 +90,9 @@ func parks(_last: int, next: int) -> bool:
 	return next >= 0 and bool((pen._actions[next] as Dictionary).get("turn", false))
 
 
-## How long the nib takes over [param px] of the page between two actions: at [constant REACH_SPEED],
-## never under [constant REACH_EASE].
+## How long the nib takes over [param px] of the page between two actions ([method PenPlan.reach]).
 func travel(px: float) -> float:
-	return maxf(px / PenPart.REACH_SPEED, PenPart.REACH_EASE)
+	return PenPlan.reach(px)
 
 
 ## How many words a written line keeps ahead of the voice saying it: none here - the pen writes each word as it is said. A

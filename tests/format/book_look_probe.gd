@@ -5,14 +5,22 @@ extends Node
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/format/book_look_probe.gd 400 \
 ##       --out /tmp/book/b --doc <chapter.md> --times 2,20,60 --pages 0,1,2,3
 ##
-## `--times` are the show seconds to photograph (the session steps there continuously); `--pages` also writes the
-## flat page textures; `--word S` is seconds per word. `--camera X` sets Director.camera for the run (not saved).
-## `--format notebook` drives the notebook instead (`--format popup` the pop-up book); `--sketch <png>` stands in for
-## every `<!-- sketch: -->` as `--image` does for pictures, and `--popup <png>` (a cut-out on transparency) for every
-## `<!-- popup: -->`, `--cover <png>` for the cover's picture. The words are timed from what the voice reads ([method
-## TextWalk.spoken]): no sources, no citations. `--length S` gives the show a length (bookends included) and `--intro S`
-## its intro, as a take would: the format then sees its end coming (a pop-up book closes its cover before it). `--design
-## <popup.json>` stands a pop-up book's spreads as that design says.
+## `--times` are the show seconds to photograph (the session steps there continuously); `--pages` also writes the flat page
+## textures; `--word S` is seconds per word. `--camera X` sets Director.camera for the run (not saved). `--seed N` (read by the
+## Director) pins the session's draws, and the probe steps the overlay's eased cursor by its own clock, so the same arguments
+## write the same pictures run to run. `--format notebook` drives the notebook instead (`--format popup` the pop-up book);
+## `--sketch <png>` stands in for every `<!-- sketch: -->` as `--image` does for pictures, and `--popup <png>` (a cut-out on
+## transparency) for every `<!-- popup: -->`, `--cover <png>` for the cover's picture. The words are timed from what the voice
+## reads ([method TextWalk.spoken]; the format's walk, [FormatWalk] - the pop-up book's [PopupWalk] - for the session it plays:
+## the rests it gives the voice in it): no sources, no citations. `--length S` gives the show a length (bookends included) and
+## `--intro S` its intro, as a take would: the format then sees its end coming (a pop-up book closes its cover before it).
+## `--design <popup.json>` stands a pop-up book's spreads as that design says. `--opens 1` starts the book closed and opens it
+## whatever its definition says (`--opens 0` lies it open): the notebook's cover is seen so.
+##
+## `--audit 1` (a book a pen writes: the notebook) renders nothing: every line's pen against its voice ([method PenPace.audit])
+## - how far behind and ahead of the words, its quickest pace, how often its pace jumps, how long it crawls - for voices of
+## 0.35, 0.45 and 0.55 s a word, each with every word's time known and handed live a sentence at a time (a second ahead, and as
+## it begins), as the desk's audit reads its own (tests/table_show/episode_desk_look_probe.gd).
 ##
 ## It asserts only that a frame is not uniform.
 
@@ -35,6 +43,9 @@ var _cover := ""        # a PNG to stand in for the cover's picture
 var _length := 0.0      # the show's length, 0 for none known
 var _intro := 2.0       # seconds before the first word
 var _design := ""       # a pop-up book's design (popup.json) to stand its spreads by
+var _audit := false     # every line's pen against its voice, nothing rendered
+var _session := {}      # the session the words are read in, as a reading's walk is handed it: {seed, hand}
+var _opens := ""        # "1" or "0": whether the bound book starts closed, over its definition's `opens`
 
 
 func _ready() -> void:
@@ -61,6 +72,8 @@ func _run() -> void:
 			"--format": _format = args[i + 1]
 			"--turns": _turns = int(args[i + 1])
 			"--settle": _settle = int(args[i + 1])
+			"--audit": _audit = args[i + 1] == "1"
+			"--opens": _opens = args[i + 1]
 			"--times":
 				_times = []
 				for s in String(args[i + 1]).split(","):
@@ -79,6 +92,13 @@ func _run() -> void:
 			if not f.is_empty():
 				idx[String(im["key"])] = {"versions": [{"file": f, "sig": ""}], "current": 0}
 		Illustrations.use_for_test({"index": idx}, true)
+	if _audit:
+		var plain := ShowFeed.new()
+		_session = {"seed": plain.session_seed(), "hand": plain.hand}
+		plain.free()
+		_audit_all(body)
+		get_tree().quit(0)
+		return
 	var stage := SubViewport.new()
 	stage.size = Vector2i(W, H)
 	stage.own_world_3d = true
@@ -87,6 +107,8 @@ func _run() -> void:
 	add_child(stage)
 	Director.detach()
 	var format: Format = Format.make(_format)
+	if not _opens.is_empty() and format.part_by("bound_book") != null:
+		format.part_by("bound_book").settings["opens"] = _opens == "1"
 	format.mount(stage)
 	Director.attach(stage, format)
 	Director.hold(true)
@@ -98,6 +120,7 @@ func _run() -> void:
 		format.feed = pf
 
 	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
+	_session = {"seed": format.feed.session_seed(), "hand": format.feed.hand}
 	subs.words = _timeline(body)
 	# the voices' inks, as the Generative panel hands them over (book_document)
 	var inks := {}
@@ -112,6 +135,8 @@ func _run() -> void:
 		if d is Dictionary:
 			subs.document["popup"] = d
 	add_child(subs)
+	# the overlay's eased cursor stepped by the probe's own clock, never the frame's: the pictures repeat run to run
+	subs.set_process(false)
 	if format.bind_captions(subs):
 		subs.overlay_hidden = true
 	print("book_look_probe: %d synthetic words, %.0fs" % [subs.words.size(),
@@ -125,6 +150,7 @@ func _run() -> void:
 			t += DT
 			Spectrum.virtual_clock = t
 			Spectrum.current.time = t
+			subs._process(DT)
 			format.advance(Spectrum.current, DT, 1.0)
 			await get_tree().process_frame
 			var bk := format.part(BoundBookPart) as BoundBookPart
@@ -139,6 +165,7 @@ func _run() -> void:
 						t += DT
 						Spectrum.virtual_clock = t
 						Spectrum.current.time = t
+						subs._process(DT)
 						format.advance(Spectrum.current, DT, 1.0)
 					await get_tree().process_frame
 					stage.get_texture().get_image().save_png("%s_end_%02d.png" % [_out, _settle_i])
@@ -193,7 +220,8 @@ var _was_turning := false
 
 
 func _timeline(body: String) -> Array:
-	var walk: TextWalk = PopupWalk.new() if _format == "popup" else TextWalk.new()
+	var walk: TextWalk = PopupWalk.new() if _format == "popup" \
+		else FormatWalk.new(_format, func() -> Dictionary: return _session)
 	var title := FrontMatter.field_of(body, "title")
 	var said := String(walk.spoken(body, title)["body"])
 	# each word in reading order, a rest (a hesitation's seconds, as the walk wrote it) added before the word it opens
@@ -244,3 +272,124 @@ class ProbeFeed:
 
 	func lead() -> float:
 		return intro_hold
+
+
+# --- the audit ----------------------------------------------------------------------------------------------------------
+
+## Past these a line's pen is listed under the matrix (the desk's: tests/table_show/episode_desk_look_probe.gd).
+const AUDIT_BEHIND := 1.0
+const AUDIT_AHEAD := 6.0
+const AUDIT_JUMPS := 3
+const AUDIT_CRAWL := 1.5
+const AUDIT_FASTEST := 4.3
+
+
+## Every line's pen against its voice, for three voices, known and live ([method _audit_run]): the worst of each and the lines
+## past the desk's bounds.
+func _audit_all(body: String) -> void:
+	print("book_look_probe: audit - voice / words        behind(s)  ahead(words)  fastest  jumps  crawl(s)  lines past")
+	for w in [0.35, 0.45, 0.55]:
+		_word = w
+		var words := _timeline(body)
+		for live in [-1.0, 1.0, 0.0]:
+			var got := _audit_run(body, words, live)
+			var worst := {"behind": -INF, "ahead": 0.0, "fastest": 0.0, "jumps": 0, "crawl": 0.0}
+			var past: Array = []
+			for r in got:
+				var a: Dictionary = r["audit"]
+				worst["behind"] = maxf(float(worst["behind"]), float(a["behind"]))
+				worst["ahead"] = maxf(float(worst["ahead"]), float(a["ahead"]))
+				worst["fastest"] = maxf(float(worst["fastest"]), float(a["fastest"]))
+				worst["jumps"] = maxi(int(worst["jumps"]), int(a["jumps"]))
+				worst["crawl"] = maxf(float(worst["crawl"]), float(a["crawl"]))
+				if float(a["behind"]) > AUDIT_BEHIND or float(a["ahead"]) > AUDIT_AHEAD or int(a["jumps"]) > AUDIT_JUMPS \
+						or float(a["crawl"]) > AUDIT_CRAWL or float(a["fastest"]) > AUDIT_FASTEST:
+					past.append(r)
+			print("book_look_probe: audit - %-14s %-7s %8.1f  %12.1f  %7.1f  %5d  %8.1f  %d of %d" % ["%.2f s a word" % w,
+				"known" if live < 0.0 else "live %.0f" % live, worst["behind"], worst["ahead"], worst["fastest"], worst["jumps"],
+				worst["crawl"], past.size(), got.size()])
+			for r in past:
+				var a: Dictionary = r["audit"]
+				print("book_look_probe: audit -     %6.1f s  %-34s behind %.1f  ahead %.1f  fastest %.1f (at %.1f)  jumps %d  crawl %.1f"
+					% [float(r["at"]), String(r["what"]).substr(0, 34), a["behind"], a["ahead"], a["fastest"], a["fastest_at"],
+					a["jumps"], a["crawl"]])
+
+
+## One notebook writing [param body] as [param words] are said - all known ([param live] below 0), or handed a sentence at a time
+## [param live] seconds before it begins - asked every tenth of a second: each line's audit, its words' times as the spine
+## heard them.
+func _audit_run(body: String, words: Array, live: float) -> Array:
+	var stage := SubViewport.new()
+	stage.size = Vector2i(320, 180)
+	stage.own_world_3d = true
+	add_child(stage)
+	var format: Format = Format.make(_format)
+	var feed := ShowFeed.new()
+	feed.intro_hold = _intro
+	format.feed = feed
+	format.mount(stage)
+	format.begin_session()
+	var subs: Subtitles = preload("res://src/show/subtitles.gd").new()
+	subs.words = words
+	subs.document = {"source": body, "inks": {}}
+	add_child(subs)
+	subs.set_process(false)
+	format.bind_captions(subs)
+	Spectrum.virtual_clock = 0.0
+	Spectrum.current.time = 0.0
+	format.advance(Spectrum.current, DT, 1.0)
+	var pg = format.part_by("page")
+	var pen = format.part_by("pen")
+	var opens := PackedFloat32Array()
+	var last := -1
+	for wd in words:
+		if int((wd as Dictionary)["sentence"]) != last:
+			last = int(wd["sentence"])
+			opens.append(float(wd["t0"]))
+		else:
+			opens.append(opens[opens.size() - 1])
+	var writes: Array = []
+	for i in pg._actions.size():
+		if (pg._actions[i] as Dictionary).has("map"):
+			writes.append(i)
+	var times_of := {}
+	var drawn_of := {}
+	for i in writes:
+		times_of[i] = PackedFloat32Array()
+		drawn_of[i] = PackedFloat32Array()
+	var end := float((words.back() as Dictionary)["t1"]) + 4.0
+	var t := 0.0
+	while t < end:
+		var n := words.size()
+		if live >= 0.0:
+			n = 0
+			while n < words.size() and opens[n] <= t + live:
+				n += 1
+		pg._now = t
+		format.take_words(words.slice(0, n) if n < words.size() else words)
+		for i in writes:
+			if float(pen._plan[i]["start"]) <= t and t <= float(pen._plan[i]["end"]) + 0.5:
+				var ts: PackedFloat32Array = times_of[i]
+				ts.append(t)
+				times_of[i] = ts
+				var ds: PackedFloat32Array = drawn_of[i]
+				ds.append(pen._written(i))
+				drawn_of[i] = ds
+		t += 0.1
+	var out: Array = []
+	for i in writes:
+		var a: Dictionary = pg._actions[i]
+		var said: Array = []
+		for k in a["own"]:
+			said.append(Vector2(pen._word_t0(k), pen._word_t1(k)))
+		var times: PackedFloat32Array = times_of[i]
+		if times.size() < 2:
+			out.append({"at": INF, "what": String(a.get("text", "")), "audit": {"behind": INF, "ahead": 0.0, "fastest": 0.0,
+				"fastest_at": 0.0, "jumps": 0, "crawl": 0.0}})
+			continue
+		out.append({"at": times[0], "what": String(a.get("text", "")), "audit": PenPace.audit(a["map"], said, times, drawn_of[i],
+			pen._length(i))})
+	Spectrum.virtual_clock = -1.0
+	subs.queue_free()
+	stage.queue_free()
+	return out

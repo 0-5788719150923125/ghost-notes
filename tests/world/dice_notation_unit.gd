@@ -5,7 +5,7 @@ extends "res://tests/unit_case.gd"
 ## keep, a d20 judged by the agent in degrees, a wargame's bucket of sixes counted, a percentile. Control: dice that come up the
 ## wrong way fail the fairness measure, and a notation nobody reads is refused in words.
 ##
-##     a unit of tests/table/table_units_check.gd (`-- --only=dice_notation_unit`)
+##     a unit of tests/world/world_units_check.gd (`-- --only=dice_notation_unit`)
 
 var fails := 0
 

@@ -32,7 +32,7 @@ from autodoc.pages import (
 )
 from autodoc.checks import (
     check_boot, check_design, check_fields, check_no_format_scripts, check_note_rows, check_framework, check_headers,
-        check_registries, check_rules, check_tools,
+        check_hot_path, check_registries, check_rules, check_tools,
         check_structure,
     check_user_dir,
 )
@@ -63,6 +63,7 @@ def main() -> int:
     check_note_rows()
     check_no_format_scripts()
     check_framework()
+    check_hot_path()
     check_registries()
     check_tools()
     check_design()

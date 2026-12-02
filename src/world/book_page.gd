@@ -10,9 +10,14 @@ class_name BookPagePart
 ## a trail: each letter in its own hue the moment it is said, cooling back to ink ([constant BookKit.TRAIL_TAU]).
 ##
 ## Its paper is rolled each session, cream (a novel's), or white (`paper`); its ink a warm near-black rolled with it, or a pen's
-## ink by name (`ink`). A layout that writes on rules ([method BookLayout.ruling]) has them drawn on its paper, with the red
-## margin line. A book in another hand (one written in a hand, a pop-up book) answers its `book_*` questions of how a page is
-## drawn (its paper, a word's ink and place, a picture, what is laid over it, the margin round its target).
+## ink by name (`ink`). Pages a pen writes (the part that answers `page_ink`, `page_written` and `page_sketches`: a writing page
+## on the book's leaves, [PagePart]) show its ink in place of the words, each target in layers - its paper, drawn as its page
+## comes; over it the pen's ink, a picture drawn once on a worker and shown as far as the pen has got ([InkPicture.PageLayer], the
+## one way ink becomes visible); a sketch laid as the nib sweeps it; and over them the pictures and what hangs on them - so a
+## frame draws no ink, and the target is rendered again only when what it shows changed. A layout that writes on rules ([method
+## BookLayout.ruling]) has them drawn on its paper, with the red margin line. A book in another hand (one written in a hand, a
+## pop-up book) answers its `book_*` questions of how a page is drawn (its paper, a word's ink and place, a picture, what is laid
+## over it, the margin round its target).
 ##
 ## Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/format/popup_check.gd; its pixels
 ## tests/format/book_look_probe.gd.
@@ -40,6 +45,14 @@ var _canvases: Array = []
 var _slot_page := [-1, -1, -1, -1]
 var _slot_state := ["", "", "", ""]
 var _laid: Object = null         # the layout the page targets were last given pages of
+## Where a pen writes the pages (the part that answers `page_ink`; null: the words are set): each target's paper, ink and
+## sketches ([method _ink_layers]), the page each target's paper was drawn for and the sketches it lays.
+var _pen: Object = null
+var _inks: Array = []
+var _slot_dry := [-2, -2, -2, -2]
+var _slot_wet: Array = [[], [], [], []]
+## A page target's pixels for each of the page's own (`scale`), as the targets were made at mount.
+var _scale := 1.0
 
 
 ## This page, for a part that answers its questions and draws with its paper and ink.
@@ -77,7 +90,9 @@ var _answers := {}
 
 func mount(st: SubViewport) -> void:
 	super.mount(st)
-	var k := float(setting("scale"))
+	_scale = float(setting("scale"))
+	var k := _scale
+	_pen = format.answerer("page_ink")
 	for i in 4:
 		var vp := SubViewport.new()
 		vp.size = Vector2i((BookLayout.PAGE + Vector2(_page_pad(), _page_pad_top() + _page_pad_bottom())) * k)
@@ -85,12 +100,30 @@ func mount(st: SubViewport) -> void:
 		vp.disable_3d = true
 		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		add_child(vp)
+		if _pen != null:
+			_inks.append(_ink_layers(vp, k))
 		var c := PageCanvas.new()
 		c.book = self
 		c.scale = Vector2(k, k)
 		vp.add_child(c)
 		_vps.append(vp)
 		_canvases.append(c)
+
+
+## A page target's writing, under its pictures: its paper ([PaperCanvas]), the pen's ink over it ([InkPicture.PageLayer]) and the
+## sketches laid as the nib sweeps them ([SketchCanvas]) - `[paper, ink, sketches]`.
+func _ink_layers(vp: SubViewport, k: float) -> Array:
+	var paper := PaperCanvas.new()
+	paper.book = self
+	paper.scale = Vector2(k, k)
+	vp.add_child(paper)
+	var ink := InkPicture.PageLayer.new()
+	vp.add_child(ink)
+	var sketches := SketchCanvas.new()
+	sketches.book = self
+	sketches.scale = Vector2(k, k)
+	vp.add_child(sketches)
+	return [paper, ink, sketches]
 
 
 func begin_session() -> void:
@@ -124,6 +157,8 @@ func advance(_features, delta: float, bookend: float) -> void:
 func _redraw_all() -> void:
 	for i in 4:
 		_slot_state[i] = ""
+		_slot_dry[i] = -2
+		_slot_wet[i] = []
 
 
 ## A page target for each page again once the pages are typeset again.
@@ -134,6 +169,8 @@ func _take_layout() -> void:
 	for i in 4:
 		_slot_page[i] = -1
 		_slot_state[i] = ""
+		_slot_dry[i] = -2
+		_slot_wet[i] = []
 
 
 ## The texture showing [param page], giving it a page target if it has none. The four slots are enough by
@@ -167,6 +204,9 @@ func _refresh_pages() -> void:
 ## Redraw a page target only when what it shows has changed: its page, or the highlight
 ## lying on it. Every other page keeps the picture it already has.
 func _refresh_pages_own() -> void:
+	if _pen != null:
+		_refresh_written()
+		return
 	var r: Dictionary = typeset._reading()
 	for i in 4:
 		var page := int(_slot_page[i])
@@ -179,10 +219,108 @@ func _refresh_pages_own() -> void:
 		c.page = page
 		# the page sits inside the margin: past its outer edge (left, on a left-hand page) and
 		# its top
-		c.position = Vector2(_page_pad() if page % 2 == 0 else 0.0, _page_pad_top()) * float(setting("scale"))
+		c.position = Vector2(_page_pad() if page % 2 == 0 else 0.0, _page_pad_top()) * _scale
 		c.hl = hl
 		c.queue_redraw()
 		(_vps[i] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## A written page target rendered again only where what it shows changed ([method _ink_layers]): its paper as its page comes,
+## its ink as the pen moves (a uniform of its picture), a sketch as the nib sweeps it, its pictures as they lift ([method
+## _page_state]).
+func _refresh_written() -> void:
+	var k := _scale
+	for i in 4:
+		var page := int(_slot_page[i])
+		var layers: Array = _inks[i]
+		var at := Vector2(_page_pad() if page % 2 == 0 else 0.0, _page_pad_top()) * k
+		var changed := false
+		if page != int(_slot_dry[i]):
+			_slot_dry[i] = page
+			(layers[0] as PaperCanvas).position = at
+			(layers[1] as InkPicture.PageLayer).position = at
+			(layers[2] as SketchCanvas).position = at
+			(layers[0] as PaperCanvas).page = page
+			(layers[0] as PaperCanvas).queue_redraw()
+			(layers[2] as SketchCanvas).page = page
+			changed = true
+		var laid: InkPicture.Laid = format.asked("page_ink", [page, k], null) if page >= 0 else null
+		var written := float(format.asked("page_written", [page], 0.0)) if page >= 0 else 0.0
+		changed = (layers[1] as InkPicture.PageLayer).show_ink(laid, written, _ink) or changed
+		var sketches: Array = format.asked("page_sketches", [page], []) if page >= 0 else []
+		if sketches != _slot_wet[i]:
+			_slot_wet[i] = sketches
+			(layers[2] as SketchCanvas).shown = sketches
+			(layers[2] as SketchCanvas).queue_redraw()
+			changed = true
+		var state := "%d|%s" % [page, _page_state(page)]
+		if state != _slot_state[i]:
+			_slot_state[i] = state
+			var c: PageCanvas = _canvases[i]
+			c.page = page
+			c.position = at
+			c.hl = {}
+			c.queue_redraw()
+			changed = true
+		if changed:
+			(_vps[i] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
+
+
+## Page [param page]'s paper under a pen's ink: the paper, its rules and margin.
+func draw_paper_under(ci: CanvasItem, page: int) -> void:
+	var lay: BookLayout = typeset._layout if typeset != null else null
+	ci.draw_rect(Rect2(Vector2.ZERO, BookLayout.PAGE), _paper)
+	if lay != null and page >= 0 and page < lay.pages.size():
+		_draw_paper(ci, lay.pages[page])
+
+
+## The sketches [param sketches] laid on page [param page] (`page_sketches`), each as far down it as the nib has swept.
+func draw_sketches(ci: CanvasItem, page: int, sketches: Array) -> void:
+	# (the spread's pixels: a right-hand leaf's lies past a page's width)
+	var dx := -BookLayout.PAGE.x if page % 2 == 1 else 0.0
+	for d in sketches:
+		_draw_sketched(ci, d as Dictionary, dx)
+	ci.draw_set_transform(Vector2.ZERO)
+
+
+## A drawing as far as the nib has swept it ([param d]: its `sketch` key, its `rect` in the spread's pixels, the `nib` and
+## the `rows` it sweeps): the rows above the nib's whole, its own row to where the nib is - all of it once `done`.
+func _draw_sketched(ci: CanvasItem, d: Dictionary, dx: float) -> void:
+	var tex: Texture2D = typeset._sketch_texture_for(String(d["sketch"]))
+	if tex == null:
+		return
+	ci.draw_set_transform(Vector2.ZERO)
+	var rect: Rect2 = d["rect"]
+	rect.position.x += dx
+	var ts := Vector2(tex.get_size())
+	var k := minf(rect.size.x / ts.x, rect.size.y / ts.y)
+	var box := Rect2(rect.get_center() - ts * k * 0.5, ts * k)
+	if bool(d.get("done", false)):
+		ci.draw_texture_rect(tex, box, false)
+		ci.draw_set_transform(Vector2(dx, 0.0))
+		return
+	var rows := maxi(int(d.get("rows", 1)), 1)
+	var row_h := rect.size.y / float(rows)
+	var nib: Vector2 = (d["nib"] as Vector2) + Vector2(dx, 0.0)
+	var row := clampi(int(floor((nib.y - rect.position.y) / row_h)), 0, rows - 1)
+	var cut_y := rect.position.y + row_h * float(row)
+	# the rows swept, then the nib's own: left to right on an even row, back on an odd one
+	_sketch_part(ci, tex, box, Rect2(box.position.x, box.position.y, box.size.x, cut_y - box.position.y))
+	var at_x := clampf(nib.x, box.position.x, box.end.x)
+	var x0 := box.position.x if row % 2 == 0 else at_x
+	var x1 := at_x if row % 2 == 0 else box.end.x
+	_sketch_part(ci, tex, box, Rect2(x0, cut_y, x1 - x0, row_h))
+	ci.draw_set_transform(Vector2(dx, 0.0))
+
+
+## The part [param part] of a drawing laid at [param box] (both in the page's pixels): what of it lies in the box.
+static func _sketch_part(ci: CanvasItem, tex: Texture2D, box: Rect2, part: Rect2) -> void:
+	var r := part.intersection(box)
+	if r.size.x <= 0.0 or r.size.y <= 0.0:
+		return
+	var ts := Vector2(tex.get_size())
+	var src := Rect2((r.position - box.position) / box.size * ts, r.size / box.size * ts)
+	ci.draw_texture_rect_region(tex, r, src)
 
 
 func _highlight_for(page: int, r: Dictionary) -> Dictionary:
@@ -219,9 +357,17 @@ func draw_page(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 
 ## Draw page [param page] of the layout onto [param ci].
 func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
+	var lay: BookLayout = typeset._layout
+	if _pen != null:
+		# written: the paper and the ink are the layers under ([method _ink_layers]); here, what lies on them
+		if lay != null and page >= 0 and page < lay.pages.size():
+			for im in lay.pages[page]["images"]:
+				if not bool((im as Dictionary).get("sketch", false)):
+					_draw_image(ci, im)
+			_draw_overlay(ci, lay.pages[page])
+		return
 	var size := BookLayout.PAGE
 	ci.draw_rect(Rect2(Vector2.ZERO, size), _paper)
-	var lay: BookLayout = typeset._layout
 	if lay == null or page < 0 or page >= lay.pages.size():
 		return
 	var lay_t: Dictionary = typeset._lay_t
@@ -525,6 +671,29 @@ func _underline(ci: CanvasItem, at: Vector2, width: float, col: Color, _salt: in
 ## A line under [param width] of text from [param at]: a plain rule, in print.
 func _underline_own(ci: CanvasItem, at: Vector2, width: float, col: Color, _salt: int) -> void:
 	ci.draw_line(at, at + Vector2(width, 0.0), col, 1.6, true)
+
+
+## A written page target's paper, under the pen's ink ([method draw_paper_under]).
+class PaperCanvas:
+	extends Node2D
+	var book = null
+	var page := -1
+
+	func _draw() -> void:
+		if book != null:
+			book.draw_paper_under(self, page)
+
+
+## A written page target's sketches, over the pen's ink ([method draw_sketches]).
+class SketchCanvas:
+	extends Node2D
+	var book = null
+	var page := -1
+	var shown: Array = []
+
+	func _draw() -> void:
+		if book != null and page >= 0:
+			book.draw_sketches(self, page, shown)
 
 
 ## One page target's drawing surface. It holds no state of its own beyond which page and

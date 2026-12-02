@@ -208,6 +208,46 @@ var _thick := THICK
 var _front := H * 0.5 + 0.0025
 
 
+## The surface as a page asks it ([PagePart]; [BookSurface] answers the same of a book's leaves): its canvas in pixels and
+## meters, where the pen parks off it while a page turns and waits with nothing to do, the room it rests in, and where a point of
+## the canvas is in the world.
+func canvas() -> Vector2:
+	return Vector2(PW, PH)
+
+
+func size_m() -> Vector2:
+	return Vector2(W, H)
+
+
+## Right of the page's edge, level with its top margin (px).
+func park() -> Vector2:
+	return Vector2(PW + 90.0, FIRST_RULE * 0.5)
+
+
+func head() -> Vector2:
+	return head_of()
+
+
+## Beside the page's head (px).
+static func head_of() -> Vector2:
+	return Vector2(PW * 0.84, FIRST_RULE + RULE * 2.0)
+
+
+func rest_room() -> Rect2:
+	return rest_room_of()
+
+
+## Where a resting nib is kept (px): right of the formulas' margin, inside the right edge, under the first rule and over the foot.
+static func rest_room_of() -> Rect2:
+	return Rect2(MATH_X, FIRST_RULE, PW - 70.0 - MATH_X, PH - 80.0 - FIRST_RULE)
+
+
+## Point [param p] of the page (px), [param lift] meters above it, in the world.
+func world(p: Vector2, lift: float) -> Vector3:
+	var local := Vector3((p.x / PW - 0.5) * W, 0.0003 + lift, (p.y / PH - 0.5) * H)
+	return transform * local
+
+
 ## The surface's own sheets dressed in [param look]'s colors ([method DeskLook.of]): the page being written (its texture
 ## [param page]), the turning sheet's face [param turning], the pages over, and the make it is on where it has one.
 func build(look: Dictionary, page: Texture2D, turning: Texture2D) -> void:
@@ -457,7 +497,7 @@ func lifted(q: Vector2, beta: float) -> Vector2:
 
 
 ## How far the pad's head is lifted [param u] of the way through a turn (radians): up as the page comes over, held while its
-## end goes under, and down again before the pen comes back ([constant PenPart.PARK_BACK]).
+## end goes under, and down again before the pen comes back ([constant PenPlan.PARK_BACK]).
 static func tilt(u: float) -> float:
 	var up := _ease(clampf((u - RAISE.x) / (RAISE.y - RAISE.x), 0.0, 1.0))
 	var down := _ease(clampf((u - RAISE.z) / (RAISE_DOWN - RAISE.z), 0.0, 1.0))

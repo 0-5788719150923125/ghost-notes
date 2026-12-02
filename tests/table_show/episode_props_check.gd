@@ -62,7 +62,7 @@ func _run() -> void:
 	show._open_episode()
 	var ep := show._episode
 	ep.write_json("plan", {"episode_title": "Props", "staging": {"source": "none"}, "spread": {"positions": [{"name": "One"}]},
-		"look": CardTable.sanitize_look({})})
+		"look": CardsLook.sanitize_look({})})
 	ep.write_json("table", {"things": [
 		{"name": "cup", "at": [10.0, -20.0], "why": "tea",
 			"parts": [{"shape": "lathe", "profile": [[0, 0], [3, 0], [3, 8], [0, 8]], "material": "clay"}]},
@@ -367,12 +367,12 @@ func _finish(ed: ReadingPanel, was_root: String, was_library: String) -> void:
 	get_tree().quit(0 if _fails == 0 else 1)
 
 
-## Whether thing [param name] stands on [param ep]'s table as the table would stand it ([method CardTable.sanitize_table]).
+## Whether thing [param name] stands on [param ep]'s table as the table would stand it ([method CardsLook.sanitize_table]).
 func _stands(ep: TableEpisode, name: String) -> bool:
 	var t: Variant = ep.read_json("table")
 	if not (t is Dictionary):
 		return false
-	for x in CardTable.sanitize_table(t as Dictionary, CardTable.sanitize_look({}))["things"]:
+	for x in CardsLook.sanitize_table(t as Dictionary, CardsLook.sanitize_look({}))["things"]:
 		if String((x as Dictionary).get("name", "")) == name:
 			return true
 	return false

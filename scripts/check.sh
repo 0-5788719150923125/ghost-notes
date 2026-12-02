@@ -10,7 +10,7 @@
 #   scripts/check.sh --jobs 4        # run four tests at once (`auto` = one per core); the default is 1
 #   scripts/check.sh --list          # what would run, how, and (with --jobs) in what order
 #   scripts/check.sh --for           # the tests that cover what changed since the last commit
-#   scripts/check.sh --for src/table # ...or what is under these paths
+#   scripts/check.sh --for src/world # ...or what is under these paths
 #   scripts/check.sh --full          # run every test picked, even one nothing it read has changed for
 #
 # Logs go to dist/check/<test>.log; a passing test's log is removed unless --keep. Two runs in one
@@ -52,7 +52,7 @@
 #
 # WHAT `--for` RUNS. src/ is a stack of folders, and a change can reach only the folders above the
 # one it is in (docs/structure.md). So the tests for a change are those in the folder it touched
-# and in every folder above it, with parse, docs and compile_check: a change in src/table/ runs
+# and in every folder above it, with parse, docs and compile_check: a change in src/world/ runs
 # the table's, the cards', Masking's and the shell's tests, and none of the voice's. A test that
 # changed runs itself. A path outside src/ and tests/ (a shader, a host, the rules) gives no
 # folder, so `--for` says so and runs everything - it never guesses smaller. The order of the

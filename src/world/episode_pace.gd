@@ -1,18 +1,23 @@
 extends DeskPace
 class_name EpisodePace
 
-## EpisodePace - an episode's pen at the desk ([DeskPace]): each write on its way ([PenPace]: never behind the voice, never past
-## its quickest), begun as early as its way allows, done when its way is; a drawing done with its words.
+## EpisodePace - an episode's pen at the desk ([DeskPace]), and under a book's pen as it is read ([ReadPace]): each write on its
+## way ([PenPace]: never behind the voice, never past its quickest), begun as early as its way allows, done when its way is; a
+## drawing done with its words.
 ##
-## Test: tests/table_show/episode_desk_check.gd (the pen kept to its words).
+## Test: tests/table_show/episode_desk_check.gd (the pen kept to its words), tests/format/notebook_check.gd (a book's).
 
 ## Each write's way ([method way]), as worked out for the plan and the start it was made for.
 var _ways := {}
 
 
 ## A write is done when its way is ([method way]), its words all heard; until they are, as the desk guesses - and never
-## before its way has done what the words heard so far allow.
+## before its way has done what the words heard so far allow. A write with no words of its own (a notebook's sketch, a mark) is
+## made at its quickest, done when its ink is.
 func paced_end(i: int, start: float, end: float) -> float:
+	var a: Dictionary = pen._actions[i]
+	if String(a["kind"]) in PenPlan.WRITES and (a.get("own", PackedInt32Array()) as PackedInt32Array).is_empty():
+		return start + maxf(pen._length(i) / (PenPace.PACE_MOST if String(a["kind"]) == "draw" else PenPace.PACE_MOST_WORDS), 0.3)
 	var w := way(i, start)
 	return maxf(float(w["done"]), start + 0.3) if bool(w.get("whole", false)) else maxf(end, float(w["done"]))
 

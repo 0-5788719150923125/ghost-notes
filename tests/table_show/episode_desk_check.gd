@@ -534,7 +534,7 @@ func _seen_first() -> void:
 	var script := _two(SHORT_TALK, false)
 	var m := EpisodeDeskPart.made()
 	var words := _playing(m, script, 0.4)
-	var floor = m.dk._opening() + float(m.dk.pen().setting("desk_seen")) + DeskPart.CAM_LEAD + PagePart.PICK_UP
+	var floor = m.dk._opening() + float(m.dk.pen().setting("desk_seen")) + m.dk.camera_lead() + PagePart.PICK_UP
 	var start := float(m.pen_part._plan[0]["start"])
 	_ok(float((words[0] as Dictionary)["t0"]) < m.dk._opening() + 5.0 and start >= floor - 0.01,
 		"a write at the first word begins once the desk has been seen whole (%.1f s, the title gone at %.1f)"
@@ -840,7 +840,7 @@ func _kept() -> void:
 	plan["format"] = "letter"
 	ep.write_json("plan", plan)
 	_ok(ep.format() == "table", "CONTROL: a format no table plays is the table")
-	var built: Array = CardTable.sanitize_table(DeskTable.spec(), {})["things"]
+	var built: Array = CardsLook.sanitize_table(DeskTable.spec(), {})["things"]
 	_ok(built.size() == 2, "the desk's table stands: its pad and its pen (%d things)" % built.size())
 	var raw: Array = DeskTable.spec()["things"]
 	var played := raw.size() == 2 and str(raw[0]["parts"]) == str(PropMakes.own_of("legal_pad")["thing"]["parts"]) \

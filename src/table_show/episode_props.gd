@@ -58,7 +58,7 @@ var library := LibraryProps.seeing(TableEpisode.root)
 
 var _table_key := ""              # the episode and its table's digest, as last read
 var _table := {}
-# the table as last read, made safe ([method CardTable.sanitize_table]): its top and cloths as built
+# the table as last read, made safe ([method CardsLook.sanitize_table]): its top and cloths as built
 var _made := {}
 var _look := {}                   # the episode's look, as last read with it
 var _dresser_key := ""            # the set dresser's last table, made safe, while a hand's version of it stands
@@ -353,7 +353,7 @@ func _dressers_made() -> Dictionary:
 				raw.erase(k)
 			else:
 				raw[k] = d[k]
-		_dresser = CardTable.sanitize_table(raw, _look)
+		_dresser = CardsLook.sanitize_table(raw, _look)
 	return _dresser
 
 
@@ -750,7 +750,7 @@ func _read_table() -> Dictionary:
 		var plan: Variant = ep.read_json("plan")
 		_look = (plan as Dictionary).get("look", {}) if plan is Dictionary and (plan as Dictionary).get("look") is Dictionary \
 			else {}
-		_made = CardTable.sanitize_table(_table, _look) if not _table.is_empty() else {}
+		_made = CardsLook.sanitize_table(_table, _look) if not _table.is_empty() else {}
 		_hashes = {}
 		var mats: Dictionary = _table.get("materials", {}) if _table.get("materials") is Dictionary else {}
 		for list in ["things", "aside"]:

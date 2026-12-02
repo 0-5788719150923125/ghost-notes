@@ -182,7 +182,7 @@ func _init(ep: TableEpisode, episode_plan: Dictionary, job_dir: String, name := 
 	if fixed.get("sound") is Dictionary:
 		_sound = (fixed["sound"] as Dictionary).duplicate(true)
 		_sound_put = true
-	_look = CardTable.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})
+	_look = CardsLook.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})
 	_preview = TablePreview.new(ep, plan, dir.path_join("preview"), name, byline)
 	# a run starts clean: a rerun works in the folder the last run left, and its handed-in table or pictures must not pass for
 	# this run's
@@ -446,17 +446,17 @@ func _put_kept(t: Dictionary) -> String:
 	if _fixed_names.has(nm.to_lower()):
 		return "!\"%s\" is one of the show's fixed things, which stand already" % nm
 	var at: Variant = null
-	if t.get("at") is Array and (t["at"] as Array).size() == 2 and CardTable._is_num(t["at"][0]) \
-		and CardTable._is_num(t["at"][1]):
+	if t.get("at") is Array and (t["at"] as Array).size() == 2 and CardsLook._is_num(t["at"][0]) \
+		and CardsLook._is_num(t["at"][1]):
 		at = Vector2(float(t["at"][0]), float(t["at"][1]))
-	var turn: Variant = float(t["turn"]) if CardTable._is_num(t.get("turn")) else null
+	var turn: Variant = float(t["turn"]) if CardsLook._is_num(t.get("turn")) else null
 	var on: Variant = String(t["on"]).strip_edges() if t.get("on") is String else null
 	var was := _index_of(nm)
 	if was >= 0:
 		var old: Dictionary = _things[was]
 		if at == null and old.get("at") is Array:
 			at = Vector2(float(old["at"][0]), float(old["at"][1]))
-		if turn == null and CardTable._is_num(old.get("turn")):
+		if turn == null and CardsLook._is_num(old.get("turn")):
 			turn = float(old["turn"])
 		if on == null and old.get("on") is String:
 			on = String(old["on"])
@@ -642,7 +642,7 @@ static func stood_lines(got: Dictionary, numbers: Dictionary = {}) -> Dictionary
 		if why.has(String(n)):
 			lines.append("- %s%s: LEFT OFF - nowhere within %d cm of where it was written may it stand (%s)"
 				% [_numbered(numbers, String(n)),
-				String(n), roundi(CardTable.NUDGE_MOST * 100.0), String(why[n])])
+				String(n), roundi(CardsLook.NUDGE_MOST * 100.0), String(why[n])])
 		else:
 			lines.append("- %s: LEFT OFF - no room for it in its place, clear of the cards, in the shot and not in front of another group" % String(n))
 	return {"lines": lines, "faults": faults + (got["left_off"] as Array).size()}
@@ -786,13 +786,13 @@ func _blueprint(args: Dictionary) -> Dictionary:
 			continue
 		if d.has("at"):
 			var at: Variant = d["at"]
-			if at is Array and (at as Array).size() == 2 and CardTable._is_num(at[0]) and CardTable._is_num(at[1]):
+			if at is Array and (at as Array).size() == 2 and CardsLook._is_num(at[0]) and CardsLook._is_num(at[1]):
 				thing["at"] = [float(at[0]), float(at[1])]
 			else:
 				notes.append("\"%s\": `at` is two numbers, [x, z] in centimeters - not moved" % nm)
 		for k in ["turn", "scale"]:
 			if d.has(k):
-				if CardTable._is_num(d[k]):
+				if CardsLook._is_num(d[k]):
 					thing[k] = float(d[k])
 				else:
 					notes.append("\"%s\": `%s` is a number - unchanged" % [nm, k])
@@ -871,7 +871,7 @@ func _plan_lines(got: Dictionary) -> PackedStringArray:
 			continue
 		if left.has(nm):
 			out.append("%s: LEFT OFF - written %s, and nowhere within %d cm of it may it %s (%s)" % [head, _where_written(built),
-				roundi(CardTable.NUDGE_MOST * 100.0), "rest" if built.has("on") else "stand", String(why.get(nm, "no room"))])
+				roundi(CardsLook.NUDGE_MOST * 100.0), "rest" if built.has("on") else "stand", String(why.get(nm, "no room"))])
 			continue
 		var line := "%s: %s" % [head, _where_written(built)]
 		var k := float(built.get("scale", 1.0))
@@ -916,31 +916,31 @@ func _where_written(t: Dictionary) -> String:
 
 
 ## How far what is built rises past the top of the picture where its plate now stands, meters ([method
-## TableThings.model_cut_by]): 0 or less, all of it is seen.
+## CardsThings.model_cut_by]): 0 or less, all of it is seen.
 func _model_cut() -> float:
 	var designed := episode.model() if episode != null else {}
 	if designed.is_empty():
 		return 0.0
 	var ready := _assembly.duplicate()
 	ready["model"] = designed
-	var lay := CardTable.layout_of(episode.seed, CardTable.game_of(plan))
-	return TableThings.model_cut_by(Assembly.sanitize(ready), lay["camera"], float(lay["fov"]))
+	var lay := CardsLook.layout_of(episode.seed, CardsLook.game_of(plan))
+	return CardsThings.model_cut_by(Assembly.sanitize(ready), lay["camera"], float(lay["fov"]))
 
 
 ## How tall a thing written at [param t]'s `at` can stand and be seen whole, meters ([method
-## CardTable.headroom_at]) - INF where it is not written.
+## CardsLook.headroom_at]) - INF where it is not written.
 func _room_at(t: Dictionary) -> float:
 	if not t.has("at"):
 		return INF
-	var lay := CardTable.layout_of(episode.seed, CardTable.game_of(plan))
-	return CardTable.headroom_at(lay["camera"], float(lay["fov"]), Tables.ORIGIN + Vector2(float(t["at"][0]), float(t["at"][1]))
+	var lay := CardsLook.layout_of(episode.seed, CardsLook.game_of(plan))
+	return CardsLook.headroom_at(lay["camera"], float(lay["fov"]), Tables.ORIGIN + Vector2(float(t["at"][0]), float(t["at"][1]))
 		* 0.01)
 
 
 ## Whether thing [param t] can be placed on the blueprint: a strand's path already says where it lies, and a shoebox the cards are
-## kept in settles in the middle of the table by itself ([method TableBox.build]).
+## kept in settles in the middle of the table by itself ([method DeckBox.build]).
 func _needs_place(t: Dictionary) -> bool:
-	if t.get("holds_cards") == true and String(CardTable.staging_of(plan).get("box_style", "open")) == "shoebox":
+	if t.get("holds_cards") == true and String(CardsLook.staging_of(plan).get("box_style", "open")) == "shoebox":
 		return false
 	return not Props.draped(t)
 
@@ -1026,8 +1026,8 @@ func _overhead() -> Dictionary:
 func _describe_table() -> PackedStringArray:
 	var notes := PackedStringArray()
 	var raw := draft()
-	var mats := Props.sanitize(raw, _look.get("palette", CardTable.FALLBACK_PALETTE))["materials"] as Dictionary
-	var safe := Tables.sanitize(raw.get("top"), raw.get("layers"), mats, _look.get("palette", CardTable.FALLBACK_PALETTE), notes)
+	var mats := Props.sanitize(raw, _look.get("palette", CardsLook.FALLBACK_PALETTE))["materials"] as Dictionary
+	var safe := Tables.sanitize(raw.get("top"), raw.get("layers"), mats, _look.get("palette", CardsLook.FALLBACK_PALETTE), notes)
 	var out := PackedStringArray(["The table: %s." % Tables.summary(safe)])
 	if not _layers_put:
 		out.append("(No layers are put yet, so the painting lies on it as a 120 x 72 cm cloth, as on every table before. Put `layers` to lay your own, or `layers: []` for a bare top.)")
@@ -1285,18 +1285,18 @@ func _describe_light() -> PackedStringArray:
 	for n in notes:
 		out.append("  - " + n)
 	var seed := hash([episode.seed, "light"])
-	var lay := CardTable.layout_of(episode.seed, CardTable.game_of(plan))
+	var lay := CardsLook.layout_of(episode.seed, CardsLook.game_of(plan))
 	var cam: Transform3D = lay["camera"]
 	var fov := float(lay["fov"])
 	var middle := Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
 	var sun: Dictionary = light["sun"]
 	if not sun.is_empty() and not (light["through"] as Array).is_empty():
-		var seen := CardTable.seen_points(cam, fov, _safe()["top"])
+		var seen := CardsLook.seen_points(cam, fov, _safe()["top"])
 		var geom := Lights.screens_of(light, middle, AABB(Vector3(-1.2, -0.1, -0.9), Vector3(2.4, 0.8, 1.8)), seen, seed)
 		var s := Lights.sun_dir(sun)
 		out.append("The sun reaches %d%% of the table the camera sees, and %d%% of where the cards lie (the deck, the shuffle, the spread)." % [
 			roundi(Lights.coverage(geom, s, seen, 0.0) * 100.0),
-				roundi(Lights.coverage(geom, s, CardTable.card_points(), 0.0) * 100.0)])
+				roundi(Lights.coverage(geom, s, CardsLook.card_points(), 0.0) * 100.0)])
 	var w := Lights.weather(light, seed)
 	if not (light["clouds"] as Dictionary).is_empty():
 		if float(w["cloud"]) >= 0.99:
@@ -1336,9 +1336,9 @@ func _describe_shadows(light: Dictionary, lamps_at: Dictionary, in_shot: Callabl
 	var casters: Array = light.get("shadows", [])
 	if casters.is_empty():
 		return out
-	var lay := CardTable.layout_of(episode.seed, CardTable.game_of(plan))
-	var seen := CardTable.seen_points(lay["camera"], float(lay["fov"]), _safe()["top"])
-	var cards := CardTable.card_points()
+	var lay := CardsLook.layout_of(episode.seed, CardsLook.game_of(plan))
+	var seen := CardsLook.seen_points(lay["camera"], float(lay["fov"]), _safe()["top"])
+	var cards := CardsLook.card_points()
 	var middle := Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
 	var stage := {"middle": middle, "bounds": AABB(Vector3(-1.0, -0.1, -0.7), Vector3(2.0, 0.65, 1.3)), "in_shot": in_shot}
 	var s := Lights.sun_dir(light["sun"]) if not (light["sun"] as Dictionary).is_empty() else Vector3.UP
@@ -1509,7 +1509,7 @@ func _watch_light(nm: String) -> Dictionary:
 
 ## The draft made safe, as the table will build it.
 func _safe() -> Dictionary:
-	return CardTable.sanitize_table(draft(), _look)
+	return CardsLook.sanitize_table(draft(), _look)
 
 
 ## One block per thing named: its place, its size, its flames - and everything the builder could
@@ -1559,7 +1559,7 @@ func _describe(names: Array) -> PackedStringArray:
 				wrote += _flames_written(p as Dictionary)
 		if wrote > flames:
 			troubles.append("%d of its flames stay unlit: a table lights at most %d things, %d flames on one"
-				% [wrote - flames, CardTable.MAX_CANDLES, Props.MAX_FLAMES])
+				% [wrote - flames, CardsLook.MAX_CANDLES, Props.MAX_FLAMES])
 		var k := float(built.get("scale", 1.0))
 		var room := _room_at(built)
 		if box.size.y * k > room + 0.005:
@@ -1604,11 +1604,11 @@ func _troubles(t: Dictionary) -> PackedStringArray:
 		return out
 	_part_troubles(t["parts"], 0, [Props.MAX_PARTS], "", out)
 	var place := String(t.get("place", "")).strip_edges().to_lower()
-	if not t.has("at") and not place.is_empty() and not CardTable.ZONES.has(place):
+	if not t.has("at") and not place.is_empty() and not CardsLook.ZONES.has(place):
 		out.append("\"%s\" is not a place: it will stand at the back" % place)
 	if t.has("at") \
-		and not (t["at"] is Array and (t["at"] as Array).size() == 2 and CardTable._is_num(t["at"][0])
-		and CardTable._is_num(t["at"][1])):
+		and not (t["at"] is Array and (t["at"] as Array).size() == 2 and CardsLook._is_num(t["at"][0])
+		and CardsLook._is_num(t["at"][1])):
 		out.append("its `at` is not [x, z] in centimeters: it is not placed")
 	if t.get("on") is String and not String(t["on"]).strip_edges().is_empty() and _rest_of(t).is_empty():
 		out.append("nothing called \"%s\" has been put for it to rest on: it stands on the table" % String(t["on"]).strip_edges())
@@ -1734,7 +1734,7 @@ func _tally() -> String:
 			f += Props.flames_of(p as Dictionary)
 		lit += 1 if f > 0 else 0
 	var others := (safe["things"] as Array).size() - lit
-	var asked := clampi(int(_look.get("candles", 1)), 0, CardTable.MAX_CANDLES)
+	var asked := clampi(int(_look.get("candles", 1)), 0, CardsLook.MAX_CANDLES)
 	var size := TablePrompts.table_size(episode.seed)
 	return "The table: %d lit thing%s (%d asked for), %d other thing%s (%d to %d asked for)." % [lit, "" if lit == 1 else "s",
 		asked, others, "" if others == 1 else "s", size.x, size.y]
@@ -1792,8 +1792,8 @@ func _air_troubles(e: Dictionary) -> PackedStringArray:
 		return out
 	if kind == "fog" or kind == "motes":
 		var where := String(e.get("where", "")).strip_edges().to_lower()
-		if not CardTable.AIR.has(where):
-			out.append("\"%s\" is not a place in the air: %s" % [where, ", ".join(PackedStringArray(CardTable.AIR.keys()))])
+		if not CardsLook.AIR.has(where):
+			out.append("\"%s\" is not a place in the air: %s" % [where, ", ".join(PackedStringArray(CardsLook.AIR.keys()))])
 	if kind == "motes" or kind == "burst":
 		var look := String(e.get("look", "")).strip_edges().to_lower()
 		var looks: Dictionary = Effects.MOTES if kind == "motes" else Effects.BURSTS
@@ -1820,8 +1820,8 @@ func _air_troubles(e: Dictionary) -> PackedStringArray:
 				% [from, ", ".join(PackedStringArray(Drifts.FROMS.keys()))])
 	if kind == "burst":
 		var on := String(e.get("on", "")).strip_edges().to_lower()
-		if not CardTable.MOMENTS.has(on):
-			out.append("\"%s\" is not a moment: %s" % [on, ", ".join(PackedStringArray(CardTable.MOMENTS.keys()))])
+		if not CardsLook.MOMENTS.has(on):
+			out.append("\"%s\" is not a moment: %s" % [on, ", ".join(PackedStringArray(CardsLook.MOMENTS.keys()))])
 		elif on == "jumper" and not _jumps():
 			out.append("no card leaps out of the deck in this reading: a burst on \"jumper\" would never be seen")
 	return out
@@ -1882,7 +1882,7 @@ func _index_of(name: String) -> int:
 	return -1
 
 
-## The thing [param name] names, in any case ([method CardTable.rests] matches so): its place in the draft, -1 for none.
+## The thing [param name] names, in any case ([method CardsLook.rests] matches so): its place in the draft, -1 for none.
 func _named(name: String) -> int:
 	var want := name.strip_edges()
 	var i := _index_of(want)

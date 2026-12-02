@@ -191,7 +191,7 @@ prompt:
       deck{{/cardless}}{{#cardless}}in the work's way{{/cardless}}{{#tools}},
       and every flame behind the middle of the table{{/tools}}.
   # the user, 2026-10-10: a low thing stood at the bottom middle, "just in front of the speaker",
-  # with open cloth to either side (src/table/table_things.gd WORKSPACE_HALF scores such a spot worse)
+  # with open cloth to either side (src/world/cards_things.gd WORKSPACE_HALF scores such a spot worse)
   - >-
       THE NEAR MIDDLE OF THE CLOTH{{^cardless}}, in front of the cards,{{/cardless}} is the reader's own
       workspace - their hands work there. Nothing of yours stands in it, however low: use the sides and
@@ -401,7 +401,7 @@ prompt:
     insert: assembly_stock
   - when: assembly
     say: ""
-  # A GAME IS PLAYED HERE (next/tabletop.md): seen from high up (CardTable.game_camera), with a board in the middle the table draws itself, and dice coming from every side. Nothing here names a game: that is the brief's
+  # A GAME IS PLAYED HERE (next/tabletop.md): seen from high up (CardsLook.game_camera), with a board in the middle the table draws itself, and dice coming from every side. Nothing here names a game: that is the brief's
   - when: game
     say: >-
           A GAME IS PLAYED AT THIS TABLE, seen from high over its near edge. Its top is at least {{game_top_x}} by {{game_top_z}} cm: a real table, big enough for everyone. The board is laid by the show itself, {{game_keep_x}} by
@@ -637,7 +637,7 @@ sound_example: |-
     "water": {"kind": "shore", "size": 0.9, "from": "back", "distance": 0.7},
     "fire": {"size": 0.3, "from": "right", "distance": 0.4}}
 
-# THE TITLE over the table at the opening, and the color it is printed in (CardTable.title_ink)
+# THE TITLE over the table at the opening, and the color it is printed in (CardsLook.title_ink)
 title: >-
   THE TITLE: the video opens on this table thrown far out of focus - nothing on it can be made out,
   only its colors and the glow of its lights - with the show's name, "{{title}}", set large across
@@ -648,7 +648,7 @@ title: >-
   round a light color and light round a dark one.
 
 # THE BOX THE CARDS ARE KEPT IN, when they come out of one (TableFormat._stand_box stands it where the
-# deck would be); its largest from CardTable.BOX_MAX
+# deck would be); its largest from CardsLook.BOX_MAX
 box:
   - >-
       THE BOX THE CARDS ARE KEPT IN is yours to build too. Make it one of your things with

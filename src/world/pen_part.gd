@@ -45,6 +45,8 @@ const PACES := {
 		"blurb": "A line written a few words ahead of the voice, a paragraph waited for, sketches dashed off or drawn alone."},
 	"episode": {"label": "On its way", "script": "res://src/world/episode_pace.gd",
 		"blurb": "Each write on a way matched to its words: never behind the voice, never past its quickest."},
+	"read": {"label": "As it is read", "script": "res://src/world/read_pace.gd",
+		"blurb": "Each line on its way to its words as a reading says them, the hand returning to its margin as a running hand does, the voice resting for it where the walk gives it rests: never behind, never past its quickest."},
 }
 
 ## The pen comes down this long before its dictation's first word.
@@ -71,13 +73,9 @@ const DRAW_SETTLE := 1.0
 ## The least time a point is held ([Pen]'s pointing).
 const POINT_MIN := 1.0
 ## Out of the way ([method _parks]): off the page this long after its last action ends, over this long; it comes back over the
-## new page once this share of the turn is over.
+## new page once [constant PenPlan.PARK_BACK] of the turn is over.
 const PARK_AFTER := 1.0
 const PARK_EASE := 2.5
-const PARK_BACK := 0.93
-## How fast the nib travels to its next action between two (px of the page a second, on the average), and the least it takes.
-const REACH_SPEED := 1000.0
-const REACH_EASE := 0.45
 ## How long the nib takes to settle beside the end of what it did (s).
 const REST_EASE := 0.9
 
@@ -230,7 +228,7 @@ func _build_plan() -> void:
 			if i + 1 < _actions.size():
 				var next := _word_t0(int((_actions[i + 1] as Dictionary).get("after", 0)))
 				if next < INF:
-					end = maxf(minf(end, next - PEN_LEAD - REACH_EASE), start + 0.3)
+					end = maxf(minf(end, next - PEN_LEAD - PenPlan.REACH_EASE), start + 0.3)
 		else:
 			var before := _word_t1(after - 1) if after > 0 else maxf(format.feed.intro_hold, 0.6) + _blank() - 0.25
 			if before == INF:
@@ -243,7 +241,7 @@ func _build_plan() -> void:
 			end = _paced_end(i, start, start + write)
 		var turn_at := float(held.get("turn_at", INF))
 		if bool(a.get("turn", false)) and not held.has("start"):
-			var back := PenPlan.TURN * PARK_BACK + _travel(_park().distance_to(_point(a, true)))
+			var back := PenPlan.TURN * PenPlan.PARK_BACK + _travel(_park().distance_to(_point(a, true)))
 			if not held.has("turn_at"):
 				turn_at = maxf(start - back - 0.1, prev_end + PenPlan.PARK_CLEAR)
 			# ...and what waits a while once the page is over (a letter's drawing, for the camera: its `settle`)
@@ -305,7 +303,7 @@ func _drawn_by(i: int) -> float:
 		elif kind != "point":
 			due = _guess(after - 1, true) + 0.25
 		if bool(b.get("turn", false)):
-			var back := PenPlan.TURN * PARK_BACK + _travel(_park().distance_to(_point(b, true)))
+			var back := PenPlan.TURN * PenPlan.PARK_BACK + _travel(_park().distance_to(_point(b, true)))
 			due = minf(due - _way(i, j), due - back - 0.1 - PenPlan.PARK_CLEAR)
 		else:
 			due -= _way(i, j)
@@ -532,7 +530,7 @@ func _nib_way() -> PenWay:
 		_pen_way.park_after = PARK_AFTER
 		_pen_way.park_ease = PARK_EASE
 		_pen_way.park_clear = PenPlan.PARK_CLEAR
-		_pen_way.park_back = PARK_BACK
+		_pen_way.park_back = PenPlan.PARK_BACK
 		_pen_way.turn_secs = PenPlan.TURN
 		_pen_way.settle_wait = SETTLE_WAIT
 		_pen_way.settle_after = SETTLE_AFTER

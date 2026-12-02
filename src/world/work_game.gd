@@ -39,7 +39,7 @@ class_name WorkGame
 ## model - and the one highest in the list has a moment two want; every change is eased, round the table rather than across it
 ## ([method _shot]). A pure function of show time, as the rest.
 ##
-## Test: tests/table/table_game_check.gd, tests/world/sticker_book_check.gd.
+## Test: tests/world/table_game_check.gd, tests/world/sticker_book_check.gd.
 
 ## A roll's moments (seconds): rising from where dice are kept, shaken in the air; how long it lies before going home if nothing
 ## else is thrown, and how long going home takes.

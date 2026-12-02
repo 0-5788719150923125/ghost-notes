@@ -24,7 +24,7 @@ class_name LayoutPlacer
 ## What stood is kept ([member on_table], [member standing]) for the light, a wash and a blueprint to read, and handed to its
 ## owner to dress in the order it stood ([method take_placed]).
 ##
-## Test: tests/table/table_place_check.gd, tests/table/written_place_check.gd, tests/table/rest_on_check.gd.
+## Test: tests/world/table_place_check.gd, tests/world/written_place_check.gd, tests/world/rest_on_check.gd.
 
 ## What a thing set on another rests on ([method faces_of]): its faces that lie flatter than this (the share of their normal that
 ## is up or down - 0.5 is a 60 degree slope), and how far in toward its middle a foot is sampled ([method rest_points]), so the

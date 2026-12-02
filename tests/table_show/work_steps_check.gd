@@ -58,7 +58,7 @@ func _episode(worked: bool) -> TableEpisode:
 		positions.append({"name": "Stage %d" % (i + 1), "asks": "what stage %d asks" % (i + 1)})
 	var plan := {"episode_title": "A Brew", "audience": "everyone", "topic": "a brew", "premise": "the premise",
 		"reader_mood": "calm",
-		"spread": {"name": "The Brew", "positions": positions}, "look": CardTable.sanitize_look({"deck_name": "The Test Deck"})}
+		"spread": {"name": "The Brew", "positions": positions}, "look": CardsLook.sanitize_look({"deck_name": "The Test Deck"})}
 	if worked:
 		positions[1]["work"] = "what card 2 brings is ground and added"
 		plan["work_intro"] = "the fire is stirred"
@@ -128,7 +128,7 @@ func _script() -> bool:
 	for a in parse["actions"]:
 		if String((a as Dictionary)["kind"]) == "work":
 			work = a
-	_ok(not work.is_empty() and is_equal_approx(float(work["dur"]), TableActions.LAY + TableActions.WORK_LEAD),
+	_ok(not work.is_empty() and is_equal_approx(float(work["dur"]), CardActions.LAY + CardActions.WORK_LEAD),
 		"the work's mark rests %s, not the lay and its lead" % str(work.get("dur", "nothing")))
 	return true
 

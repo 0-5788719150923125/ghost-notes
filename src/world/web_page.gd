@@ -5,8 +5,9 @@ class_name WebPage
 ## and draws under its furniture ([BrowserChrome]), laid out by the browsing engine every such screen browses by
 ## ([ScreenBrowsing]: the tablet format's, the Dispatch desk's tablet).
 ##
-## Pages are typeset, not rendered from HTML: the blocks the chapter wrote (headings, paragraphs,
-## pictures, links) in a site's own face and color, and placeholders for everything it did not write,
+## Pages are typeset, not rendered from HTML: the blocks the chapter wrote (headings, paragraphs, pictures, links) in a site's own
+## face and color - their lines broken by the typesetting's one line breaker ([LineBreak]), each word measured in its own face and
+## size, a word written hard against the one before set with no space - and placeholders for everything it did not write,
 ## drawn as squiggles (wavy strokes in the shape of text). A heading with nothing under it gets a
 ## squiggled body, `<!-- filler: N -->` puts N placeholder stories in, and every page is padded to
 ## [member min_height] (so there is something to scroll) and past its last written block by TAIL_SHARE
@@ -117,7 +118,6 @@ var _x0 := 0.0
 var _col := 0.0
 var _y := 0.0
 var _line: Array = []         # word items waiting for their line to be finished
-var _line_x := 0.0
 var _line_h := 0.0
 var _center := false
 var _post := {}               # the forum post being set ([method _post_begin]), {} outside one
@@ -389,19 +389,20 @@ func _chat_lines(m: Dictionary) -> Array:
 	var f := _face(false, 0)
 	var fb := _face(false, 2)
 	var sp := f.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, CHAT_FS).x
-	var x := fb.get_string_size(String(m["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, CHAT_FS).x + sp * 2.0
+	var x0 := fb.get_string_size(String(m["name"]), HORIZONTAL_ALIGNMENT_LEFT, -1, CHAT_FS).x + sp * 2.0
+	var said := String(m["said"]).split(" ", false)
+	var widths := PackedFloat64Array()
+	var gaps := PackedFloat64Array()
+	for w in said:
+		widths.append(f.get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, CHAT_FS).x)
+		gaps.append(sp)
 	var lines: Array = []
-	var cur := ""
-	var x0 := x
-	for w in String(m["said"]).split(" ", false):
-		var try := w if cur.is_empty() else cur + " " + w
-		if not cur.is_empty() and x0 + f.get_string_size(try, HORIZONTAL_ALIGNMENT_LEFT, -1, CHAT_FS).x > _col:
-			lines.append([x0, cur])
-			cur = w
-			x0 = 0.0
-		else:
-			cur = try
-	lines.append([x0, cur])
+	var i := 0
+	while i < said.size() or lines.is_empty():
+		var j := LineBreak.fit(widths, gaps, i, said.size(), _col - x0)
+		lines.append([x0, " ".join(said.slice(i, j))])
+		x0 = 0.0
+		i = j
 	_wrapped[key] = lines
 	return lines
 
@@ -598,34 +599,52 @@ func _text(b: Dictionary, level: int, emph: int, col := Color(0, 0, 0, 0), cente
 	var fs: int = size if size > 0 else SIZES.get(level, BODY)
 	_center = centered
 	_y += fs * 0.25 if level > 0 else 0.0
-	_line_x = 0.0
 	_line = []
-	_line_h = fs * LEAD
+	var run: Array = []                   # the words since the last forced break, measured
+	var widths := PackedFloat64Array()
+	var gaps := PackedFloat64Array()
+	var sp_before := 0.0                  # the space after the word before, in its face
+	var lh := fs * LEAD
 	for wi in (b.get("words", PackedInt32Array()) as PackedInt32Array):
 		var w: Dictionary = script_doc["words"][wi]
 		if bool(w.get("brk", false)):
-			_end_line()
+			_set_run(run, widths, gaps, lh)
+			run = []
+			widths = PackedFloat64Array()
+			gaps = PackedFloat64Array()
 			if detail:
 				fs = DETAIL_FS
 				emph = 0
-				_line_h = fs * LEAD
+				lh = fs * LEAD
 				col = ink.lerp(bg, 0.42)
 		var lvl := int(w["emph"]) | emph
 		var f := _face(serif, lvl)
 		var ww := f.get_string_size(String(w["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		var sp := f.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		if bool(w.get("glue", false)) and _line_x > 0.0:
-			_line_x -= sp                  # no space before it, as written
-		if _line_x > 0.0 and _line_x + ww > _col:
-			_end_line()
 		# A link looks like one only inline: a heading that links is set as a heading (a site's titles
 		# are all clickable by convention).
 		var link := not String(w["link"]).is_empty() and level == 0
 		var c := col if col.a > 0.0 else (accent if link else ink)
-		_line.append({"kind": "word", "wi": wi, "x": _line_x, "w": ww, "fs": fs, "lvl": lvl,
-			"col": c, "link": link})
-		_line_x += ww + sp
-	_end_line()
+		run.append({"kind": "word", "wi": wi, "w": ww, "fs": fs, "lvl": lvl, "col": c, "link": link})
+		widths.append(ww)
+		gaps.append(0.0 if bool(w.get("glue", false)) else sp_before)      # glued: no space before it, as written
+		sp_before = f.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+	_set_run(run, widths, gaps, lh)
+
+
+## Set the measured words [param run] (between forced breaks) on lines [param lh] tall, broken by [LineBreak] to the column.
+func _set_run(run: Array, widths: PackedFloat64Array, gaps: PackedFloat64Array, lh: float) -> void:
+	var i := 0
+	for j in LineBreak.ends(widths, gaps, 0, run.size(), _col):
+		var x := 0.0
+		for k in range(i, j):
+			if k > i:
+				x += widths[k - 1] + gaps[k]
+			var d: Dictionary = run[k]
+			d["x"] = x
+			_line.append(d)
+		_line_h = lh
+		_end_line()
+		i = j
 
 
 func _end_line() -> void:
@@ -649,7 +668,6 @@ func _end_line() -> void:
 		items.append(d)
 	_y += _line_h
 	_line = []
-	_line_x = 0.0
 
 
 # --- the furniture ---------------------------------------------------------------------

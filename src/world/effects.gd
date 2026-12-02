@@ -1234,8 +1234,13 @@ static func births(fx: Dictionary, moments: Array, salt: int) -> Array:
 ## transform's first column, which nothing else uses, and in its second how far [param wind] had carried
 ## the air when it was born (none in still air, `{}`) - the shader carries it by the air's run since.
 static func particle_xform(p: Dictionary, wind: Dictionary) -> Transform3D:
-	var c0 := Winds.carried(wind, float(p["born"])) if not wind.is_empty() else Vector2.ZERO
-	return Transform3D(Basis(p["vel"] as Vector3, Vector3(c0.x, 0.0, c0.y), Vector3.BACK), p["pos"] as Vector3)
+	return particle_xform_of(float(p["born"]), p["pos"], p["vel"], wind)
+
+
+## [method particle_xform] of a particle born at [param born] at [param pos], thrown at [param vel].
+static func particle_xform_of(born: float, pos: Vector3, vel: Vector3, wind: Dictionary) -> Transform3D:
+	var c0 := Winds.carried(wind, born) if not wind.is_empty() else Vector2.ZERO
+	return Transform3D(Basis(vel, Vector3(c0.x, 0.0, c0.y), Vector3.BACK), pos)
 
 
 ## The emitter at [param t] along [param path] (`[[t, Transform3D], ...]`): between two samples, its
@@ -1275,6 +1280,9 @@ class Air:
 	var bursts: Array = []
 	var drifts: Array = []              # what the wind carries ([Drifts])
 	var wind := {}                      # the light's wind ([method Winds.plan]) when it wrote one, else {}: still air
+	var _fog_views: Array = []          # [AirFog] of [member fogs], as [method tick] reads them
+	var _burst_mats: Array[ShaderMaterial] = []
+	var _mote_views = null              # [AirMotes] of [member motes], or null: made with the others on the first tick
 
 	func has_fog() -> bool:
 		return not fogs.is_empty()
@@ -1311,6 +1319,8 @@ class Air:
 	func tick(t: float, levels := {}) -> void:
 		if root != null and root.has_meta("levels"):
 			Effects.tick_rays(root, t, levels)
+		if _mote_views == null:
+			_views_made()
 		# The air's run and its speed now, for the fog it rolls and the particles it carries
 		var run := Vector3.ZERO
 		var vel := Vector3.ZERO
@@ -1319,58 +1329,116 @@ class Air:
 			var v := Winds.velocity_at(wind, t)
 			run = Vector3(c.x, 0.0, c.y)
 			vel = Vector3(v.x, 0.0, v.y)
-		for f in fogs:
-			(f["mat"] as ShaderMaterial).set_shader_parameter("show_time", t)
-			(f["mat"] as ShaderMaterial).set_shader_parameter("carried", run + Effects.fog_run(f["run"], t))
-		for b in bursts:
-			var bm: ShaderMaterial = (b["layer"] as Dictionary)["mat"]
+		for fv in _fog_views:
+			var f: AirFog = fv
+			f.mat.set_shader_parameter("show_time", t)
+			f.mat.set_shader_parameter("carried", run + Effects.fog_run(f.run, t))
+		for bm in _burst_mats:
 			bm.set_shader_parameter("show_time", t)
 			bm.set_shader_parameter("air_carried", run)
 			bm.set_shader_parameter("air_vel", vel)
 		for d in drifts:
 			Drifts.tick(d, t)
-		for pop in motes:
-			if bool(pop.get("drifting", false)):
-				((pop["layer"] as Dictionary)["mat"] as ShaderMaterial).set_shader_parameter("show_time", t)
+		for pv in _mote_views:
+			var pop: AirMotes = pv
+			if pop.drifting:
+				pop.mat.set_shader_parameter("show_time", t)
 				continue
-			var mm: MultiMesh = (pop["layer"] as Dictionary)["mm"]
-			var each: Array = pop["each"]
-			var speck := String((pop["look"] as Dictionary)["shape"]) == "speck"
+			var mm := pop.mm
+			var each := pop.each
+			var speck := pop.speck
 			# The wind a flier feels, once for the population (and a shutter before, for a speck's smear)
-			var felt := {}
-			var back := float((pop["look"] as Dictionary).get("back", 0.0))
-			if not (pop["wind"] as Dictionary).is_empty() and float((pop["look"] as Dictionary).get("airspeed", 0.0)) > 0.0:
-				felt[t] = Winds.memory(pop["wind"], t, back)
+			var felt := pop.felt
+			felt.clear()
+			if pop.feels:
+				felt[t] = Winds.memory(pop.wind, t, pop.back)
 				if speck:
-					felt[t - Effects.SPECK_SHUTTER] = Winds.memory(pop["wind"], t - Effects.SPECK_SHUTTER, back)
-			pop["felt"] = felt
-			var lit := {}
-			for l in pop["lights"]:
-				lit[int((l as Dictionary)["mote"])] = (l as Dictionary)["light"]
+					felt[t - Effects.SPECK_SHUTTER] = Winds.memory(pop.wind, t - Effects.SPECK_SHUTTER, pop.back)
+			var lit := pop.lit
 			for i in each.size():
 				var m: Dictionary = each[i]
-				var at := Effects.mote_at(pop, m, t)
+				var at := Effects.mote_at(pop.pop, m, t)
 				var pos: Vector3 = at["pos"]
 				var bright := float(at["bright"])
 				var basis := Basis.IDENTITY
 				if speck:
 					# how far it went over the shutter, for its smear: the first column carries it (see the
 					# sprite shader)
-					var was: Vector3 = Effects.mote_at(pop, m, t - Effects.SPECK_SHUTTER)["pos"]
+					var was: Vector3 = Effects.mote_at(pop.pop, m, t - Effects.SPECK_SHUTTER)["pos"]
 					basis = Basis((pos - was) / Effects.SPECK_SHUTTER, Vector3.UP, Vector3.BACK)
 				mm.set_instance_transform(i, Transform3D(basis, pos))
-				var c: Color = m["color"]
-				var lc := c.srgb_to_linear()
+				var lc := pop.colors[i]
 				mm.set_instance_color(i, Color(lc.r, lc.g, lc.b, bright))
 				if lit.has(i):
 					var light: OmniLight3D = lit[i]
 					light.position = pos
-					light.light_energy = MOTE_LIGHT * MOTE_TINT * bright * lerpf(0.4, 1.6, float(pop["glow"]))
+					light.light_energy = MOTE_LIGHT * MOTE_TINT * bright * lerpf(0.4, 1.6, pop.glow)
+
+	## What [method tick] reads of the fogs, the bursts and the motes, typed: made once, from them as they were built.
+	func _views_made() -> void:
+		_fog_views = []
+		for f in fogs:
+			var fv := AirFog.new()
+			fv.mat = (f as Dictionary)["mat"]
+			fv.run = (f as Dictionary)["run"]
+			_fog_views.append(fv)
+		_burst_mats = []
+		for b in bursts:
+			_burst_mats.append(((b as Dictionary)["layer"] as Dictionary)["mat"])
+		var out: Array = []
+		for p in motes:
+			out.append(AirMotes.of(p))
+		_mote_views = out
 
 	func release() -> void:
 		if root != null and is_instance_valid(root):
 			root.queue_free()
 		root = null
+
+
+## A fog of an [Air] as its tick reads it: its material and how it rolls ([method fog_run]).
+class AirFog:
+	var mat: ShaderMaterial = null
+	var run: Dictionary = {}
+
+
+## A mote population of an [Air] ([method _motes]) as its tick poses it, typed: made once from the population, which its motes
+## are still posed from ([method mote_at]) - the wind they feel each frame kept on it as `felt`.
+class AirMotes:
+	var pop: Dictionary = {}
+	var drifting := false
+	var mat: ShaderMaterial = null
+	var mm: MultiMesh = null
+	var each: Array = []
+	var colors := PackedColorArray()   # each mote's color, linear
+	var speck := false
+	var back := 0.0
+	var feels := false                 # in a wind, a look that flies against it
+	var wind: Dictionary = {}
+	var felt: Dictionary = {}
+	var lit: Dictionary = {}           # a mote's index -> its light
+	var glow := 0.0
+
+	static func of(p: Dictionary) -> AirMotes:
+		var out := AirMotes.new()
+		var look: Dictionary = p["look"]
+		var layer: Dictionary = p["layer"]
+		out.pop = p
+		out.drifting = bool(p.get("drifting", false))
+		out.mat = layer["mat"]
+		out.mm = layer["mm"]
+		out.each = p["each"]
+		for m in out.each:
+			out.colors.append(((m as Dictionary)["color"] as Color).srgb_to_linear())
+		out.speck = String(look["shape"]) == "speck"
+		out.back = float(look.get("back", 0.0))
+		out.wind = p["wind"]
+		out.feels = not out.wind.is_empty() and float(look.get("airspeed", 0.0)) > 0.0
+		p["felt"] = out.felt
+		for l in p["lights"]:
+			out.lit[int((l as Dictionary)["mote"])] = (l as Dictionary)["light"]
+		out.glow = float(p["glow"])
+		return out
 
 
 ## The shafts and beams under [param root] ([method build]) as they are at show time [param t], each element at its share of

@@ -150,6 +150,12 @@
 		},
 		{
 			"part": "letter"
+		},
+		{
+			"part": "page_camera",
+			"settings": {
+				"camera": "letter"
+			}
 		}
 	]
 }

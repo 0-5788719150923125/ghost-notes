@@ -17,7 +17,7 @@ class_name WorkWriting
 ## What it reads is the work's and what its members answer: what TeX laid out and the hand's seed ([method Work.ink]), and the
 ## physics' bend of a sheet ([WorkPhysics]).
 ##
-## Test: tests/table/page_writing_check.gd, tests/world/page_ink_unit.gd.
+## Test: tests/world/page_writing_check.gd, tests/world/page_ink_unit.gd.
 
 ## The engine it is a member of (weak: the work holds this as a member).
 var work: Work:
@@ -29,6 +29,15 @@ var _work_ref: WeakRef = null
 
 ## Sheet -> what is written on it ([method _order_writing]): one write's words, or a page of them, and once drawn their skin.
 var _writing := {}
+var _written_of := {}         # sheet -> its writing as a frame reads it ([Written], [method _written_view])
+
+
+## A sheet's writing ([member _writing]) as a frame reads it ([method _written]): its channel and, once drawn, the material its
+## words are shown through.
+class Written:
+	var wr: Dictionary = {}
+	var ch := ""
+	var mat: ShaderMaterial = null
 
 ## What the bake's twin ([method Work.twin]) is handed of this member's own, declared as [constant Work.PLAN_FIELDS] declares the
 ## engine's: the pages' layouts, made for the twin ([method pages_for_twin]).
@@ -167,32 +176,53 @@ func work_pose_part(wi: int, t: float, _kept: float) -> void:
 ## Words written on sheet [param wi] ([SheetWriting]) as far as the pen has got at [param t] - drawn the first time any
 ## of them is.
 func _written(wi: int, t: float) -> void:
-	var wr: Dictionary = _writing[wi]
-	var got := float(work.value("w%d:written" % wi, t))
-	if not wr.has("node"):
+	var wv := _written_view(wi)
+	var got := float(work.value(wv.ch, t))
+	if wv.mat == null:
 		if got <= 0.0:
 			return
-		var wk: Dictionary = work.works[wi]
-		if wr.has("page"):
-			wr["node"] = SheetWriting.page_node((wk["w"] as Dictionary)["sheet"], wr["page"], Color.html(String(wr["ink"])))
-		else:
-			wr["node"] = SheetWriting.node((wk["w"] as Dictionary)["sheet"], String(wr["text"]), String(wr["hand"]),
-				Color.html(String(wr["ink"])),
-				int(work.ink().get("seed", 0)) + wi)
-		(wk["node"] as Node3D).add_child(wr["node"])
-		var physics := _physics()
-		if physics != null and physics.bends(wi):
-			var skin: Dictionary = physics.loose[int(physics._loose_of[wi])]["surface"]
-			SheetWriting.conform(wr["node"], (wk["w"] as Dictionary)["sheet"], skin["vertices"], skin["triangles"],
-				physics.loose_built(wi).affine_inverse())
-		# Ink made after the sheet first appeared follows the same baked bend as its paper ([member WorkPhysics.sheet_bends]).
-		if physics != null and physics.bends(wi) and physics.sheet_bends.has(wi):
-			var built := physics.loose_built(wi) * work._world_of(wk["node"]).affine_inverse()
-			var skin: Dictionary = physics.loose[int(physics._loose_of[wi])]["surface"]
-			var bend := SheetBend.of(wr["node"], built * work._world_of(wr["node"]), physics.sheet_points(wi), skin)
-			if bend != null:
-				(physics.sheet_bends[wi] as Array).append(bend)
-	((wr["node"] as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("written", got)
+		_draw_writing(wi, wv.wr)
+		wv.mat = (wv.wr["node"] as MeshInstance3D).material_override as ShaderMaterial
+	wv.mat.set_shader_parameter("written", got)
+
+
+## Sheet [param wi]'s writing as a frame reads it ([Written]), made again when its writing is another.
+func _written_view(wi: int) -> Written:
+	var wr: Dictionary = _writing[wi]
+	var wv: Written = _written_of.get(wi)
+	if wv == null or not is_same(wv.wr, wr):
+		wv = Written.new()
+		wv.wr = wr
+		wv.ch = "w%d:written" % wi
+		if wr.has("node"):
+			wv.mat = (wr["node"] as MeshInstance3D).material_override as ShaderMaterial
+		_written_of[wi] = wv
+	return wv
+
+
+## The words of sheet [param wi] ([param wr], its writing) drawn, the first time any of them is: its node made, on its sheet,
+## bent as the sheet is.
+func _draw_writing(wi: int, wr: Dictionary) -> void:
+	var wk: Dictionary = work.works[wi]
+	if wr.has("page"):
+		wr["node"] = SheetWriting.page_node((wk["w"] as Dictionary)["sheet"], wr["page"], Color.html(String(wr["ink"])))
+	else:
+		wr["node"] = SheetWriting.node((wk["w"] as Dictionary)["sheet"], String(wr["text"]), String(wr["hand"]),
+			Color.html(String(wr["ink"])),
+			int(work.ink().get("seed", 0)) + wi)
+	(wk["node"] as Node3D).add_child(wr["node"])
+	var physics := _physics()
+	if physics != null and physics.bends(wi):
+		var skin: Dictionary = physics.loose[int(physics._loose_of[wi])]["surface"]
+		SheetWriting.conform(wr["node"], (wk["w"] as Dictionary)["sheet"], skin["vertices"], skin["triangles"],
+			physics.loose_built(wi).affine_inverse())
+	# Ink made after the sheet first appeared follows the same baked bend as its paper ([member WorkPhysics.sheet_bends]).
+	if physics != null and physics.bends(wi) and physics.sheet_bends.has(wi):
+		var built := physics.loose_built(wi) * work._world_of(wk["node"]).affine_inverse()
+		var skin: Dictionary = physics.loose[int(physics._loose_of[wi])]["surface"]
+		var bend := SheetBend.of(wr["node"], built * work._world_of(wr["node"]), physics.sheet_points(wi), skin)
+		if bend != null:
+			(physics.sheet_bends[wi] as Array).append(bend)
 
 
 # --- building ---------------------------------------------------------------------------------

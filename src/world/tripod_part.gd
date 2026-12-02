@@ -12,7 +12,7 @@ class_name TripodPart
 ## The frame it sees is the show's ([method aspect]), or the frame the set is dressed for where it is photographed for its
 ## agents ([member previewed]). The show's frame asks it to [method tick], handed the base, the middle and the shots.
 ##
-## Test: tests/table/table_pick_check.gd (the free look), tests/table/table_game_check.gd (the frame and the cuts).
+## Test: tests/world/table_pick_check.gd (the free look), tests/world/table_game_check.gd (the frame and the cuts).
 
 const FIELDS := {
 	"camera": {"label": "Held by", "type": "text", "default": "",

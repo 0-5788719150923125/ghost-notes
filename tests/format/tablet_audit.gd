@@ -159,11 +159,11 @@ func frame(tab: BrowsingPart) -> Dictionary:
 		finish()
 		_drag_t = tab._now
 		_drag_aim = aim_y
-		_drag_dist = tab._c_dist
-		_drag_far = tab._c_dist
+		_drag_dist = (tab.format.part_by("page_camera") as PageCameraPart).distance()
+		_drag_far = (tab.format.part_by("page_camera") as PageCameraPart).distance()
 	if tab._now - _drag_t < REDIRECT_S and aim_y >= 0.0:
 		_excursion = maxf(_excursion, absf(aim_y - _drag_aim))
-		_drag_far = maxf(_drag_far, tab._c_dist)
+		_drag_far = maxf(_drag_far, (tab.format.part_by("page_camera") as PageCameraPart).distance())
 	if aim_y >= 0.0 and _last_aim >= 0.0:
 		travel += absf(aim_y - _last_aim)
 	_last_aim = aim_y

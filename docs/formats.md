@@ -39,7 +39,7 @@ Definition: [data/formats/full.json](../data/formats/full.json)
 
 _The same scenes drawn into the panels of an open comic book on a desk, flown over by a real perspective camera. Each cut moves the eye to the next panel; a spread read turns the leaf on its spine._
 
-Made of: [`world`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`framed_scenes`](parts.md), [`book_camera`](parts.md).
+Made of: [`world`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`framed_scenes`](parts.md), [`book_framing`](parts.md), [`page_camera`](parts.md).
 
 Definition: [data/formats/comic.json](../data/formats/comic.json)
 
@@ -47,7 +47,7 @@ Definition: [data/formats/comic.json](../data/formats/comic.json)
 
 _The chapter itself, typeset into the pages of an open novel on a desk, with each word lit as it is spoken and the leaf turning as the reading reaches the next spread. Pictures come from the chapter's image markers._
 
-Made of: [`world`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`book_camera`](parts.md).
+Made of: [`world`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`book_framing`](parts.md), [`page_camera`](parts.md).
 
 Definition: [data/formats/book.json](../data/formats/book.json)
 
@@ -55,15 +55,15 @@ Definition: [data/formats/book.json](../data/formats/book.json)
 
 _The chapter as a pop-up book open on the Letter's desk, one scene a spread: its cut-outs (`<!-- popup: ... -->`) stand up off the gutter, creased and turned as the note's design says, in front of its scenery (`<!-- image: ... -->`); they fold flat as the stiff page turns, the voice resting while it does, and the words are set below, each lit as it is spoken. It opens from its painted cover and shuts it again at the end._
 
-Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`popup`](parts.md), [`book_camera`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`book_pages`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`popup`](parts.md), [`book_framing`](parts.md), [`page_camera`](parts.md).
 
 Definition: [data/formats/popup.json](../data/formats/popup.json)
 
 ## `notebook` - Notebook
 
-_The chapter handwritten into a ruled research notebook - margin times, underlined emphasis, photos paper-clipped over the writing at an angle, and sketches (`<!-- sketch: ... -->`) drawn onto the page in the same ink. For a chapter drafted as a journal or a lab report._
+_The chapter written into a ruled research notebook by a pen as it is read - margin times, underlined emphasis, photos paper-clipped over the writing at an angle and lifted as the pen writes under them, and sketches (`<!-- sketch: ... -->`) swept onto the page by the pen. For a chapter drafted as a journal or a lab report._
 
-Made of: [`world`](parts.md), [`book_pages`](parts.md), [`book_hand`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`clipped_photos`](parts.md), [`book_camera`](parts.md).
+Made of: [`world`](parts.md), [`book_pages`](parts.md), [`book_hand`](parts.md), [`bound_book`](parts.md), [`book_page`](parts.md), [`clipped_photos`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`page`](parts.md), [`book_framing`](parts.md), [`page_camera`](parts.md).
 
 Definition: [data/formats/notebook.json](../data/formats/notebook.json)
 
@@ -71,7 +71,7 @@ Definition: [data/formats/notebook.json](../data/formats/notebook.json)
 
 _Somebody browsing on a tablet lying on a desk: the chapter is web pages (`<!-- url: -->`), read aloud as they are scrolled, with searches, new tabs, a turn to landscape and links followed between them - every tap and keystroke timed into the rests the voice leaves for it._
 
-Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`gaps`](parts.md), [`web`](parts.md), [`browsing`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`gaps`](parts.md), [`web`](parts.md), [`browsing`](parts.md), [`page_camera`](parts.md).
 
 Definition: [data/formats/tablet.json](../data/formats/tablet.json)
 
@@ -79,7 +79,7 @@ Definition: [data/formats/tablet.json](../data/formats/tablet.json)
 
 _Somebody writing a letter at a desk, reading it aloud as the pen puts it down in a cursive hand: a thought said and not written, a line crossed out, a sketch drawn as it is described, the pen tapped while the writer thinks or pointed at whoever watches, and a picture over the whole screen for a passage read over it._
 
-Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`page`](parts.md), [`pen_gestures`](parts.md), [`pictures`](parts.md), [`desk`](parts.md), [`letter`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`page`](parts.md), [`pen_gestures`](parts.md), [`pictures`](parts.md), [`desk`](parts.md), [`letter`](parts.md), [`page_camera`](parts.md).
 
 Definition: [data/formats/letter.json](../data/formats/letter.json)
 
@@ -103,7 +103,7 @@ Definition: [data/formats/table.json](../data/formats/table.json)
 
 _A lesson at a desk, seen close from the chair: a legal pad under a lamp or candles, and a pen writing what the episode's work writes - formulas, drawings, words in a hand - stroke by stroke as the words are said, pointing at what is talked about, turning a page over the binding when it is full. The desk is the Letter's._
 
-Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`page`](parts.md), [`desk`](parts.md), [`episode_desk`](parts.md).
+Made of: [`desk_look`](parts.md), [`world`](parts.md), [`set`](parts.md), [`environment`](parts.md), [`spine`](parts.md), [`pen`](parts.md), [`opening`](parts.md), [`page`](parts.md), [`desk`](parts.md), [`episode_desk`](parts.md), [`page_camera`](parts.md).
 
 Definition: [data/formats/desk.json](../data/formats/desk.json)
 

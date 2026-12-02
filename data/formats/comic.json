@@ -65,13 +65,18 @@
 			"part": "framed_scenes"
 		},
 		{
-			"part": "book_camera",
+			"part": "book_framing",
 			"settings": {
-				"camera": "panels",
 				"wide_dist": 3.1,
 				"wide_pitch": 64.0,
-				"local_pitch": 62.0,
-				"tilt": 1.6
+				"local_pitch": 62.0
+			}
+		},
+		{
+			"part": "page_camera",
+			"settings": {
+				"camera": "panels",
+				"lead": 5.0
 			}
 		}
 	]

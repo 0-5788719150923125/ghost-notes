@@ -57,7 +57,14 @@
 			"part": "book_page"
 		},
 		{
-			"part": "book_camera"
+			"part": "book_framing"
+		},
+		{
+			"part": "page_camera",
+			"settings": {
+				"camera": "book",
+				"lead": 5.0
+			}
 		}
 	]
 }

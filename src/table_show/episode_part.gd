@@ -6,7 +6,7 @@ class_name EpisodePart
 ## from the episode the document carries (`table`: its `elements` where the walk handed them in, else its folder's table and
 ## plan).
 ##
-## Test: tests/table/environment_rig_check.gd (a show's own elements dressed beside the note's).
+## Test: tests/world/environment_rig_check.gd (a show's own elements dressed beside the note's).
 
 ## The episode's own elements beside the note's ([EnvironmentPart]): its table's air and sound ([SetSurroundings]), read once an
 ## episode folder.
@@ -22,8 +22,8 @@ func environment_inputs(doc: Dictionary = {}) -> Dictionary:
 			if FileAccess.file_exists(dir.path_join("table.json")) else null
 		var plan: Dictionary = ep.get("plan", {}) if ep.get("plan") is Dictionary else {}
 		var look: Variant = plan.get("look", {})
-		var palette: Array = CardTable.sanitize_look(look if look is Dictionary else {}).get("palette", [])
-		_table_read[dir] = CardTable.surroundings_of(table, int(ep.get("seed", 0)), palette) if table is Dictionary else []
+		var palette: Array = CardsLook.sanitize_look(look if look is Dictionary else {}).get("palette", [])
+		_table_read[dir] = CardsLook.surroundings_of(table, int(ep.get("seed", 0)), palette) if table is Dictionary else []
 	return {"elements": _table_read[dir]}
 
 

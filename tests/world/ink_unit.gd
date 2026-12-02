@@ -17,7 +17,7 @@ extends "res://tests/unit_case.gd"
 ## a line drawn a little uneven but ending exactly where it was laid out (lines that meet still meet), never ruler-straight (the
 ## control), and faster than writing - a line drawn at the writing pace is the control that must take longer.
 ##
-##   a unit of tests/table/table_units_check.gd (`-- --only=ink_unit`)
+##   a unit of tests/world/world_units_check.gd (`-- --only=ink_unit`)
 
 var _fails: Array = []
 

@@ -531,7 +531,7 @@ func book(d: Dictionary, body: String) -> Dictionary:
 ## its plan) - the table stands and washes as many cards as the deck held, never a number of its own.
 func _table_doc(ep: TableEpisode) -> Dictionary:
 	var doc := ep.document()
-	# ...the take kept, where it was said from the script as it stands: the table plans on its words' times (TablePlan.take_times)
+	# ...the take kept, where it was said from the script as it stands: the table plans on its words' times (CardsPlan.take_times)
 	if ep.take_matches(_voice_sig()):
 		doc["take"] = ep.take_file()
 	# ...and how the show tunes its hands ([WorkTune]): the block's `tune:`, for the table live and in a render alike
@@ -552,8 +552,8 @@ func _table_elements(ep: TableEpisode) -> Array:
 	var table: Variant = ep.read_json("table")
 	var plan: Variant = ep.read_json("plan")
 	var look: Variant = (plan as Dictionary).get("look", {}) if plan is Dictionary else {}
-	var palette: Array = CardTable.sanitize_look(look if look is Dictionary else {}).get("palette", [])
-	return CardTable.surroundings_of(table, ep.seed, palette) if table is Dictionary else []
+	var palette: Array = CardsLook.sanitize_look(look if look is Dictionary else {}).get("palette", [])
+	return CardsLook.surroundings_of(table, ep.seed, palette) if table is Dictionary else []
 
 
 ## The open episode's table changed on the disk ([FileWatch]) or by a hand: its elements handed to the playing show.
@@ -901,7 +901,7 @@ func _build() -> void:
 	arow.add_child(_del_btn)
 
 		# no draw, reversals or jumpers knobs: the producer chooses them from the brief - how many cards in the plan's spread, the
-		# rest in its staging ([constant CardTable.REVERSALS], `jumpers`)
+		# rest in its staging ([constant CardsLook.REVERSALS], `jumpers`)
 	# What the show's hands are paced by at the table: only the numbers its acts use, and nothing while it has none
 	box.add_child(EpisodePacing.new(pacing_rows, func() -> Dictionary: return _tune.duplicate(), set_tune))
 
@@ -1280,7 +1280,7 @@ func _facts() -> Dictionary:
 ## ShowFeed.see_cameras]), so the Camera card lists them: as the episode opens, before anything plays, and again when its plan is
 ## made or made again ([method _facts]).
 func _see_cameras(plan: Variant) -> void:
-	Director.see_cameras(CardsPart.cameras_seen(plan is Dictionary and CardTable.game_of(plan as Dictionary)))
+	Director.see_cameras(CardsPart.cameras_seen(plan is Dictionary and CardsLook.game_of(plan as Dictionary)))
 
 
 ## The episode's rows, each thing that can be made again a row of its own.
@@ -1730,7 +1730,7 @@ func _take_back() -> String:
 
 # --- the inspector ------------------------------------------------------------------------------------
 
-## What is picked, shown to be changed ([member TimelineDock.inspector]): an act as its rows ([constant TableRows.ACT]), a cue and
+## What is picked, shown to be changed ([member TimelineDock.inspector]): an act as its rows ([constant CardsRows.ACT]), a cue and
 ## the words it stands in, a thing on the table ([method _inspect_thing]).
 func _inspect(what: Dictionary, box: VBoxContainer) -> void:
 	if _episode == null:
@@ -1769,7 +1769,7 @@ func _inspect_act(i: int, box: VBoxContainer) -> void:
 	var act: Dictionary = acts[i]
 	_heading_to(box, "Act: %s" % String(act.get("name", "")))
 	var form := SchemaForm.new()
-	form.show_fields(TableRows.ACT, act, {"extra": true})
+	form.show_fields(CardsRows.ACT, act, {"extra": true})
 	form.edited.connect(func(key: String, value: Variant) -> void:
 		_after_hand("acts", _hand_write("acts", func() -> String: return set_act_field(i, key, value))))
 	box.add_child(form)
@@ -1794,7 +1794,7 @@ func _inspect_act(i: int, box: VBoxContainer) -> void:
 	_ask_row(box, "acts", "the act \"%s\"" % String(act.get("name", "")))
 
 
-## Track [param j] of act [param i] as its law's rows ([method TableRows.law_fields]); a field set is the act's tracks written
+## Track [param j] of act [param i] as its law's rows ([method CardsRows.law_fields]); a field set is the act's tracks written
 ## again, refused as any act's field is ([method set_act_field]).
 func _inspect_track(i: int, j: int, item: Dictionary, box: VBoxContainer) -> void:
 	var acts := _acts_list()
@@ -1809,7 +1809,7 @@ func _inspect_track(i: int, j: int, item: Dictionary, box: VBoxContainer) -> voi
 	if Motions.LAWS.has(law):
 		_line_to(box, String(Registry.blurb(Motions.LAWS, law)))
 	var form := SchemaForm.new()
-	form.show_fields(TableRows.law_fields(law), track, {"extra": true})
+	form.show_fields(CardsRows.law_fields(law), track, {"extra": true})
 	form.edited.connect(func(key: String, value: Variant) -> void:
 		var err := _hand_write("acts", func() -> String: return set_track_field(i, j, key, value))
 		_after_hand("acts", err))
@@ -1862,18 +1862,18 @@ func set_act_field(i: int, key: String, value: Variant) -> String:
 
 
 ## A thing on the table, shown to be changed (next/editing.md step 7: "one thing picked, one inspector"): the table from above to
-## move it on ([TablePlanView], where the episode stands on the table now), its rows ([constant TableRows.THING]), each of its
-## parts a press and the part picked as its rows ([method TableRows.part_fields]), or taken off the table. Kept in the library on
+## move it on ([TablePlanView], where the episode stands on the table now), its rows ([constant CardsRows.THING]), each of its
+## parts a press and the part picked as its rows ([method CardsRows.part_fields]), or taken off the table. Kept in the library on
 ## the Props card.
 func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
 	var med: CardsPart = Director.shown_format().part_by("cards") as CardsPart if Director.shown_format() != null else null
 	var bp: Dictionary = med.blueprint() if med != null and med.standing_dir() == _episode.dir else {}
 	var table: Variant = _episode.read_json("table")
 	var td: Dictionary = table if table is Dictionary else {}
-	var ti := TableRows.thing_index(td, name)
+	var ti := CardsRows.thing_index(td, name)
 	var part_path: Array = what.get("path", []) if what.get("path") is Array else []
 	if part_path.is_empty() and ti >= 0:
-		part_path = TableRows.part_path((td["things"] as Array)[ti], String(what.get("part", "")))
+		part_path = CardsRows.part_path((td["things"] as Array)[ti], String(what.get("part", "")))
 	_heading_to(box, name if not name.is_empty() else "The table")
 	if not bp.is_empty():
 		var plan := TablePlanView.new()
@@ -1896,7 +1896,7 @@ func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
 	var thing: Dictionary = (td["things"] as Array)[ti]
 	var shown := thing.duplicate()
 	shown.erase("parts")
-	var fields := TableRows.THING.duplicate()
+	var fields := CardsRows.THING.duplicate()
 	fields.erase("parts")
 	var form := SchemaForm.new()
 	form.show_fields(fields, shown, {"extra": true})
@@ -1927,7 +1927,7 @@ func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
 		add.get_popup().add_item(String(shape))
 	add.get_popup().index_pressed.connect(func(k: int) -> void:
 		var shape := add.get_popup().get_item_text(k)
-		var mats := TableRows.materials_of(td)
+		var mats := CardsRows.materials_of(td)
 		var fresh := {"shape": shape, "size": [6.0, 6.0, 6.0], "at": [0.0, 0.0, 0.0]}
 		if not mats.is_empty():
 			fresh["material"] = mats[0]
@@ -1945,7 +1945,7 @@ func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
 		var pshown := (part as Dictionary).duplicate()
 		pshown.erase("parts")
 		var pform := SchemaForm.new()
-		pform.show_fields(TableRows.part_fields(), pshown, {"extra": true, "materials": TableRows.materials_of(td)})
+		pform.show_fields(CardsRows.part_fields(), pshown, {"extra": true, "materials": CardsRows.materials_of(td)})
 		pform.edited.connect(func(key: String, value: Variant) -> void:
 			_after_hand("table", _hand_write("table", func() -> String: return set_thing_field(name, part_path, key, value))))
 		box.add_child(pform)
@@ -2022,10 +2022,10 @@ func _new_thing_row(box: Container, table: Dictionary) -> void:
 	_button_to(row, "+ New thing", func() -> void:
 		var named := "new thing"
 		var n := 2
-		while TableRows.thing_index(table, named) >= 0:
+		while CardsRows.thing_index(table, named) >= 0:
 			named = "new thing %d" % n
 			n += 1
-		var mats := TableRows.materials_of(table)
+		var mats := CardsRows.materials_of(table)
 		var part := {"shape": "box", "size": [6.0, 6.0, 6.0]}
 		if not mats.is_empty():
 			part["material"] = mats[0]
@@ -2072,7 +2072,7 @@ func set_thing_field(name: String, path: Array, key: String, value: Variant) -> 
 	if not (raw is Dictionary):
 		return "the table is not made yet"
 	var table: Dictionary = (raw as Dictionary).duplicate(true)
-	var ti := TableRows.thing_index(table, name)
+	var ti := CardsRows.thing_index(table, name)
 	if ti < 0:
 		return "%s is not on the table" % name
 	var node: Variant = DataPath.at((table["things"] as Array)[ti], path) if not path.is_empty() \
@@ -2092,7 +2092,7 @@ func take_thing_off(name: String) -> String:
 	if not (raw is Dictionary):
 		return "the table is not made yet"
 	var table: Dictionary = (raw as Dictionary).duplicate(true)
-	var ti := TableRows.thing_index(table, name)
+	var ti := CardsRows.thing_index(table, name)
 	if ti < 0:
 		return "%s is not on the table" % name
 	(table["things"] as Array).remove_at(ti)

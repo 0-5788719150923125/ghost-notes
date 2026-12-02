@@ -16,7 +16,7 @@ uniform float pattern : hint_range(0.0, 1.0) = 0.5;
 uniform float clarity : hint_range(0.0, 1.0) = 0.5;
 // a lit candle's wax: its flame's brightness now (0 unlit), which glows in the top of it
 uniform float flame = 0.0;
-// Work at the table (TableWork): light of a part's own, 0-1 (a brew lit from within), and the show's time and how hard a
+// Work at the table (CardsWork): light of a part's own, 0-1 (a brew lit from within), and the show's time and how hard a
 // liquid boils, for a liquid's surface - the time is handed in, never TIME, so a render and a scrub agree
 uniform float glow = 0.0;
 uniform float show_time = 0.0;
@@ -254,7 +254,7 @@ void fragment() {
 	// THE SURFACE (Props.TEXTURES): relief worked all over it, its hollows rougher, darker and dull; and how unevenly it is polished
 	float occl = 1.0;
 	albedo = surface(albedo, color2, rough, coat, relief, spec, occl);
-	// Light of its own (TableWork's `glow`): the color itself, lit from inside; a part's copies each get their own share,
+	// Light of its own (CardsWork's `glow`): the color itself, lit from inside; a part's copies each get their own share,
 	// wandering on a slow clock of their own, never in step
 	float own = 1.0;
 	if (apart > 0.0) {

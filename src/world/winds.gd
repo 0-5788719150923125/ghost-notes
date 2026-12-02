@@ -245,6 +245,22 @@ static func air_at(p: Dictionary, t: float, at: Vector3) -> Vector3:
 ## little longer in a draft that stretches it, longer in an eddy rising through it, shorter as it
 ## gutters; `bright`: dimmer as it gutters ([constant GUTTER]); `draft`: m/s.
 static func flame(p: Dictionary, t: float, at: Vector3, size: float, open := 1.0) -> Dictionary:
+	var f := FlameAir.new()
+	flame_in(f, p, t, at, size, open)
+	return {"axis": f.axis, "mid": f.mid, "tall": f.tall, "bright": f.bright, "draft": f.draft}
+
+
+## [method flame]'s answer as a frame reads it, typed: one kept by its flame and filled again each frame ([method flame_in]).
+class FlameAir:
+	var axis := Vector3.UP
+	var mid := Vector3.ZERO
+	var tall := 1.0
+	var bright := 1.0
+	var draft := 0.0
+
+
+## [method flame] into [param out].
+static func flame_in(out: FlameAir, p: Dictionary, t: float, at: Vector3, size: float, open := 1.0) -> void:
 	var v := velocity_at(p, t)
 	var e := eddy(p, t, at) * TURBULENCE * v.length()
 	if v.length() > 1e-5:
@@ -262,8 +278,11 @@ static func flame(p: Dictionary, t: float, at: Vector3, size: float, open := 1.0
 	var axis := Vector3(d.x * sin(tilt), cos(tilt), d.y * sin(tilt))
 	var gutter := smoothstep(GUTTER.x * draw, GUTTER.y * draw, u)
 	var tall := (1.0 + 0.15 * minf(u / draw, 1.0)) * (1.0 - 0.45 * gutter) * clampf(1.0 + 0.5 * a.y / draw, 0.6, 1.4)
-	return {"axis": axis, "mid": (axis * tall - Vector3.UP) * size * 0.5, "tall": tall, "bright": 1.0 - 0.6 * gutter,
-		"draft": u}
+	out.axis = axis
+	out.mid = (axis * tall - Vector3.UP) * size * 0.5
+	out.tall = tall
+	out.bright = 1.0 - 0.6 * gutter
+	out.draft = u
 
 
 ## The wind a flier feels, sampled for [method pushed]: its velocity over the last [constant MEMORY] of the

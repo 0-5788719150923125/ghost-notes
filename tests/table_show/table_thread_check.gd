@@ -245,7 +245,7 @@ func _time(on: bool) -> int:
 func _picture(prev: TablePreview, raw: Dictionary) -> Dictionary:
 	prev._pose_spread()
 	prev._format._tick_air(TablePreview.AIR_AT)
-	var out := prev._placed(CardTable.sanitize_table(raw, CardTable.sanitize_look(prev.plan.get("look", {}))))
+	var out := prev._placed(CardsLook.sanitize_table(raw, CardsLook.sanitize_look(prev.plan.get("look", {}))))
 	out["image"] = await PropStudio.render(prev._table, TablePreview.TABLE_FRAMES)
 	return out
 
@@ -270,7 +270,7 @@ func _fixture() -> TableEpisode:
 	for f in DirAccess.get_files_at(ep.dir):
 		DirAccess.remove_absolute(ep.dir.path_join(f))
 	ep.write_json("plan", {"episode_title": "A Table Built Aside", "spread": {"name": "Three", "positions": [{"name": "One"},
-		{"name": "Two"}, {"name": "Three"}]}, "look": CardTable.sanitize_look({"deck_name": "The Test Deck", "candles": 1})})
+		{"name": "Two"}, {"name": "Three"}]}, "look": CardsLook.sanitize_look({"deck_name": "The Test Deck", "candles": 1})})
 	ep.write_json("draw",
 		{"seed": ep.seed, "cards": CardDeck.shuffled(preload("res://tests/fixture_deck.gd").cards(), ep.seed, true).slice(0, 3)})
 	var surf := Image.create(192, 128, false, Image.FORMAT_RGB8)

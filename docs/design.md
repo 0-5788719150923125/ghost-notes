@@ -79,73 +79,79 @@ The frame is the app's: a version marks a change, a frame never serializes or as
 
 Owned by [`LiveDocument`](../src/scene/live_document.gd), [`FileWatch`](../src/platform/file_watch.gd). Held by docs.py's `check_framework`.
 
-### 8. Nothing heavy runs on the app's thread
+### 8. The hot path is typed
+
+What a frame works out reads typed objects and packed arrays built once from the data: a row read by its key, a Callable made or a formula parsed every frame costs every frame, and a misspelled key is read as nothing.
+
+Owned by [`Formula`](../src/motion/formula.gd). Held by docs.py's `check_hot_path`.
+
+### 9. Nothing heavy runs on the app's thread
 
 One main loop: a frame that takes 300 ms blocks input for 300 ms, and a voice heard as it is made stutters. A loop over every sample, word or file is a worker's.
 
 Owned by [`ReadingStream`](../src/reading/reading_stream.gd), [`StageGovernor`](../src/render/stage_governor.gd). Held by nothing yet: review keeps it.
 
-### 9. The show is audited before anyone watches, and every export as it records
+### 10. The show is audited before anyone watches, and every export as it records
 
 Things through each other, too fast, frozen or in unison are classes of wrong a person should never be the first to see.
 
 Owned by [`ShowAudit`](../src/motion/show_audit.gd), [`RigSamples`](../src/motion/rig_samples.gd), [`RenderAudit`](../src/export/render_audit.gd). Held by docs.py's `check_framework`, [show_audit_unit.gd](../tests/motion/show_audit_unit.gd), [render_audit_check.gd](../tests/export/render_audit_check.gd).
 
-### 10. src/ is a stack of folders: a script names its own folder and those below
+### 11. src/ is a stack of folders: a script names its own folder and those below
 
 What a folder may name is what it may break, and a reference up is a cycle waiting; one that wants to point up puts a small typed contract under both sides.
 
 Owned by [`Shell`](../src/ui/shell.gd), [`ShowFeed`](../src/scene/show_feed.gd). Held by docs.py's `check_structure`.
 
-### 11. A part a show mounts is a function of what it is handed
+### 12. A part a show mounts is a function of what it is handed
 
 Show time and signature come from its feed, never Spectrum, so the same part plays live, in an export's second process and in a test.
 
 Owned by [`ShowFeed`](../src/scene/show_feed.gd). Held by docs.py's `check_structure`.
 
-### 12. Every registry is rows
+### 13. Every registry is rows
 
 A label, a blurb and its own fields: a card, an agent's tools and the docs read the same rows, so a setting added once reaches all three.
 
 Owned by [`Registry`](../src/core/registry.gd), [`AgentToolset`](../src/agent/agent_toolset.gd). Held by docs.py's `check_fields`, docs.py's `check_tools`.
 
-### 13. A class name or a preload compiles, with all it names, where it is named
+### 14. A class name or a preload compiles, with all it names, where it is named
 
 One stray class name and every launch and every test compiles the app: what a launch opens later is named by path, and each launch is held to its budget.
 
 Held by docs.py's `check_boot`.
 
-### 14. A file is named by its res:// path, never a uid://
+### 15. A file is named by its res:// path, never a uid://
 
 The .uid files are each checkout's own, so a uid holds in one checkout only.
 
 Held by docs.py's `no uids` rule, docs.py's `paths` rule.
 
-### 15. The user:// folder is named outright
+### 16. The user:// folder is named outright
 
 A rename once stranded every setting, voice and episode.
 
 Owned by [`Settings`](../src/platform/settings.gd). Held by docs.py's `check_user_dir`.
 
-### 16. Every test is read-only
+### 17. Every test is read-only
 
 Tests run beside the author's work: a test never writes the author's settings, notes, episodes, sessions or trash, and uses the seams each store has for a test.
 
 Owned by [`Settings`](../src/platform/settings.gd). Held by nothing yet: review keeps it.
 
-### 17. Nothing on a card scrolls of its own
+### 18. Nothing on a card scrolls of its own
 
 The panel is one scroll: a card inside it that scrolls traps the wheel and hides what is below.
 
 Owned by [`PanelDeck`](../src/ui/panel_deck.gd). Held by docs.py's `one scroll` rule.
 
-### 18. Everything made for a note is one list on one card
+### 19. Everything made for a note is one list on one card
 
 Each regeneration a row whose ⟳ makes it again and all made from it: a ⟳ anywhere else makes one thing and leaves what was made from it stale.
 
 Owned by [`PipelineCard`](../src/ui/pipeline_card.gd). Held by docs.py's `one pipeline` rule.
 
-### 19. A report is a class
+### 20. A report is a class
 
 A narrow fix makes its report go away and moves the problem: it is fixed in the part that owns it, every place it shows, and checked on the real thing.
 

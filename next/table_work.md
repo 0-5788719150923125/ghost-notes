@@ -2,7 +2,7 @@
 
 **Status.** Built: working parts on things (joints, points, states, what they run and emit), the motion laws (`Motions.LAWS`),
 acts cued by the reading, the puppeteer and its tools, beats and shows with no cards, written cards, heat and `drink`, and the
-creatures heard. What is in things is next/table_physics.md; moving the act engine off `TableWork` onto the generic `Work` is
+creatures heard. What is in things is next/table_physics.md; moving the act engine off `CardsWork` onto the generic `Work` is
 next/formats_as_data.md ("Order", Table). Awaited from the author: a real episode of The Quiet Crucible watched, a drink a real
 puppeteer wrote, and the creatures by ear.
 
@@ -23,7 +23,7 @@ puppeteer wrote, and the creatures by ear.
 - **A mark that stops the voice for a drink.** Today only the act's `about` asks the reader to fall quiet.
 - **A glowing part lights what is near it** (coals, a lit brew), and coals stay out of a pot's underside where it hangs low.
 - **Written cards**: propped up while the work goes on; a written deck shuffled (the shuffle's moves assume a tall card,
-  `TableShuffle`); a written card's small picture checked against its painting.
+  `DeckShuffle`); a written card's small picture checked against its painting.
 - **The jigsaw** (`rift/animations/corner-by-corner.md`): a `puzzle` cut (a seeded grid of tabbed outlines), a picture material
   across the pieces (`image:picture`), the order a person keeps (edges first, then by color), the box lid showing the picture;
   built on the assembly (next/assembly.md). Its no-cheating is the puzzle's: the reader sees what is placed so far.

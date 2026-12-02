@@ -17,6 +17,10 @@ class_name HandLayout
 ##     between share one clip, fanned. Each knows the words it hides (`cover`), so a part can lift it while they are read.
 ##   - A sketch is drawn into the writing: rows are left for it and it is ink on the paper.
 ##
+## Where a pen writes the pages, the words are measured as its hand writes them ([member advance_of], the strokes' advances and
+## the hand's size, never a face's), and [method written] hands each line, heading, margin time and mark, and each sketch, to the
+## part that writes them: where it lies, its words and the spoken words they are.
+##
 ## Its hands ([constant HANDS]) and the inks a voice may write in ([constant INKS]) are every hand's: the desk's pen writes the
 ## same faces ([Handwriting]).
 ##
@@ -76,6 +80,9 @@ static func ink_color(v: String) -> Color:
 
 ## Which of [constant HANDS] writes this chapter.
 var hand := "kalam"
+## How wide a hand writes a word: `(text, fs) -> px`, set by the part that typesets in it (its strokes' advances at the size);
+## none, the hand's face measures it.
+var advance_of := Callable()
 ## Seeds every wobble, angle and placement.
 var hand_seed := 0
 
@@ -123,6 +130,11 @@ static func hand_face(key: String, level: int) -> Font:
 
 func face(level: int) -> Font:
 	return hand_face(hand, level)
+
+
+## How wide [param text] is written: as the hand's strokes advance where a pen writes ([member advance_of]), else its face's.
+func measure(text: String, level: int, fs: int) -> float:
+	return float(advance_of.call(text, fs)) if advance_of.is_valid() else super(text, level, fs)
 
 
 func _h(n: int) -> float:
@@ -184,8 +196,7 @@ func _ink_offset(_i: int, _line_y: float, _dx: float) -> Vector2:
 func _title_block() -> void:
 	var c := column(_p)
 	var fs := int(body_fs * 1.45)
-	var f := face(2)
-	while fs > body_fs and f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > c.y - c.x:
+	while fs > body_fs and measure(title, 2, fs) > c.y - c.x:
 		fs -= 2
 	# Words in the header strip, not a label: the title is read aloud first.
 	var lh := _lh(fs)
@@ -210,7 +221,7 @@ func _rule() -> void:
 	_space(1.0)
 	var c := column(_p)
 	(pages[_p]["labels"] as Array).append({"text": "~", "pos": Vector2(c.x, _baseline(_y, RULE)),
-		"fs": body_fs, "emph": 0, "align_w": c.y - c.x, "tone": 0.6})
+		"fs": body_fs, "emph": 0, "align_w": c.y - c.x, "tone": 0.6, "after": words.size()})
 	_y += RULE
 
 
@@ -234,12 +245,11 @@ func _margin_lead(toks: Array) -> int:
 ## The time, a little smaller, right-aligned against the red line.
 func _set_margin(toks: Array, _widths: Array, n: int, base_y: float, fs: int, lh: float) -> void:
 	var mfs := int(float(fs) * 0.82)
-	var sp := face(0).get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, mfs).x
+	var sp := measure(" ", 0, mfs)
 	var ws: Array = []
 	var total := 0.0
 	for k in n:
-		var w := face(int(toks[k]["emph"])).get_string_size(String(toks[k]["text"]),
-			HORIZONTAL_ALIGNMENT_LEFT, -1, mfs).x
+		var w := measure(String(toks[k]["text"]), int(toks[k]["emph"]), mfs)
 		ws.append(w)
 		total += w + (sp if k > 0 else 0.0)
 	var x := maxf(22.0, MARGIN_X - 14.0 - total)
@@ -248,9 +258,61 @@ func _set_margin(toks: Array, _widths: Array, n: int, base_y: float, fs: int, lh
 		var w := float(ws[k])
 		words.append({"page": _p, "text": String(t["text"]), "norm": norm(String(t["text"])),
 			"emph": int(t["emph"]), "fs": mfs, "base": Vector2(x, base_y), "speaker": _speaker,
-			"rect": Rect2(x, base_y - lh * 0.64, w, lh * 0.86)})
+			"rect": Rect2(x, base_y - lh * 0.64, w, lh * 0.86), "margin": true})
 		(pages[_p]["words"] as Array).append(words.size() - 1)
 		x += w + sp
+
+
+# --- what the pen writes ------------------------------------------------------
+
+## What a pen writes, in the order it is read: `{kind: "line", page, at, fs, speaker, bold, words: [{text, x, under, index}]}` - a
+## run of words on one rule (a margin time is a run of its own; `at` the first's baseline, each word's `x` from it, `under` a word
+## underlined, `index` its place among [member words], which the voice says, and `norm` its spelling), `{kind: "mark", page, at,
+## fs, text, after}` - a mark written and not said (the section break's tilde) before word `after` - and `{kind: "sketch", page,
+## rect, key, rows, after}` for each sketch drawn, before word `after`. Pure: a function of the pages as typeset.
+func written() -> Array:
+	var out: Array = []
+	var marks: Array = []
+	for p in pages.size():
+		for lb in pages[p]["labels"]:
+			var l: Dictionary = lb
+			var tw := measure(String(l["text"]), 0, int(l["fs"]))
+			marks.append({"kind": "mark", "page": p, "fs": int(l["fs"]), "text": String(l["text"]),
+				"at": (l["pos"] as Vector2) + Vector2((float(l["align_w"]) - tw) * 0.5, 0.0), "after": int(l.get("after", 0))})
+		for im in pages[p]["images"]:
+			if bool(im.get("sketch", false)) and bool(im.get("drawn", false)):
+				marks.append({"kind": "sketch", "page": p, "rect": im["rect"], "key": String(im["key"]),
+					"rows": int(im.get("rows", SKETCH_ROWS)), "after": int(im.get("after", 0))})
+	marks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["after"]) < int(b["after"]))
+	var m := 0
+	var line := {}
+	for i in words.size():
+		var w: Dictionary = words[i]
+		while m < marks.size() and int(marks[m]["after"]) <= i:
+			if not line.is_empty():
+				out.append(line)
+				line = {}
+			out.append(marks[m])
+			m += 1
+		var base: Vector2 = w["base"]
+		var under := (int(w["emph"]) & 1) != 0 or bool(w.get("underline", false))
+		var same: bool = not line.is_empty() and int(line["page"]) == int(w["page"]) \
+			and absf((line["at"] as Vector2).y - base.y) < 0.5 and int(line["fs"]) == int(w["fs"]) \
+			and String(line["speaker"]) == String(w.get("speaker", "")) and bool(line["margin"]) == bool(w.get("margin", false))
+		if not same:
+			if not line.is_empty():
+				out.append(line)
+			line = {"kind": "line", "page": int(w["page"]), "at": base, "fs": int(w["fs"]),
+				"speaker": String(w.get("speaker", "")), "margin": bool(w.get("margin", false)),
+				"bold": (int(w["emph"]) & 2) != 0, "words": []}
+		(line["words"] as Array).append({"text": String(w["text"]), "x": base.x - (line["at"] as Vector2).x, "under": under,
+			"index": i, "norm": String(w["norm"])})
+	if not line.is_empty():
+		out.append(line)
+	while m < marks.size():
+		out.append(marks[m])
+		m += 1
+	return out
 
 
 # --- pictures -----------------------------------------------------------------
@@ -311,17 +373,19 @@ func _sketch(b: Dictionary) -> void:
 	var c := column(_p)
 	var w := (c.y - c.x) * SKETCH_WIDTH
 	var aspect := 1.5
+	var drawn := false
 	if _images_at.is_valid():
 		var got: Vector2 = _images_at.call(String(b.get("key", "")))
 		if got.x > 0.0 and got.y > 0.0:
 			aspect = got.x / got.y
+			drawn = true
 	var rows := clampi(int(ceil((w / aspect + 12.0) / RULE)), SKETCH_ROWS, SKETCH_ROWS_MAX)
 	if _y + RULE * rows > _bottom():
 		_open_page()
 		c = column(_p)
 	(pages[_p]["images"] as Array).append({"rect": Rect2(c.x + (c.y - c.x - w) * 0.5, _y + 6.0, w,
 		RULE * rows - 12.0), "key": String(b.get("key", "")), "prompt": String(b.get("prompt", "")),
-		"full": false, "sketch": true})
+		"full": false, "sketch": true, "rows": rows, "drawn": drawn, "after": words.size()})
 	_y += RULE * rows
 
 

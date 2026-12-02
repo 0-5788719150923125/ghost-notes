@@ -1,14 +1,14 @@
 extends Node
 
 ## thing_inspector_check - one thing picked, one inspector, on an episode (next/editing.md steps 5 to 8: [EpisodeCard.open_dock],
-## [TableRows], [TablePlanView]).
+## [CardsRows], [TablePlanView]).
 ##
 ##   tests/run_boot_probe.sh tests/table_show/thing_inspector_check.gd 90
 ##
 ## On an episode and a library of its own (never the author's), the Episode card's timeline docked:
 ##   - an act picked is its rows; a field set is written into `acts.json` as a hand's version, kept, and Undo puts back what it
 ##     was. The control: a field the acts would be read otherwise than written (a track with no such law) is refused and said;
-##   - a track picked is its law's rows ([method TableRows.law_fields]: the puppeteer's own sentences; the control an unknown law
+##   - a track picked is its law's rows ([method CardsRows.law_fields]: the puppeteer's own sentences; the control an unknown law
 ##     has only what every track names), a field written where it lives, a law that is none refused;
 ##   - a thing picked on the stage is its rows, its parts each a press, the part picked as its own rows; a thing's field and a
 ##     part's are written into `table.json` where they live, and Undo takes the last back; a part of a shape there is and a new
@@ -43,7 +43,7 @@ func _run() -> void:
 	_show._open_episode()
 	var ep: TableEpisode = _show._episode
 	ep.write_json("plan", {"episode_title": "Inspected", "spread": {"name": "", "positions": [{"name": "The Hook"}]},
-		"staging": {"source": "none"}, "look": CardTable.sanitize_look({})})
+		"staging": {"source": "none"}, "look": CardsLook.sanitize_look({})})
 	ep.write_text("say:1", "One two <!-- act: base --> three.")
 	ep.write_json("acts", {"acts": [{"name": "base", "beat": "1", "length": 5.0, "tracks": [{"law": "to", "thing": "mask"}]}]})
 	ep.write_json("table", {"things": [
@@ -95,11 +95,11 @@ func _run() -> void:
 	_show._take_back()
 
 	# A track: its law's rows, the puppeteer's own sentences - the control an unknown law has only what every track names
-	var rows := TableRows.law_fields("turn")
+	var rows := CardsRows.law_fields("turn")
 	var said_rate := String((Motions.LAWS["turn"]["fields"] as Array)[0][1])
 	_ok(rows.has("rate") and String(rows["rate"]["blurb"]) == said_rate and rows.has("tick"),
 		"a law's fields are rows, each the sentence the puppeteer reads")
-	_ok(TableRows.law_fields("levitate").keys() == ["law", "thing", "part"],
+	_ok(CardsRows.law_fields("levitate").keys() == ["law", "thing", "part"],
 		"the control: an unknown law has only what every track names")
 	dock.inspect({"item": {"source": ["acts", 0], "label": "base", "kind": "span"}, "track": 0})
 	forms = dock._inspector.find_children("*", "SchemaForm", true, false)
@@ -146,7 +146,7 @@ func _run() -> void:
 	var after: Dictionary = ep.read_json("table")
 	_ok(((after["things"][0] as Dictionary)["parts"] as Array).size() == 3
 		and String((after["things"][0] as Dictionary)["parts"][2]["shape"]) == String(Props.SHAPES.keys()[1])
-		and TableRows.thing_index(after, "new thing") >= 0 and dock.inspected.get("thing", "") == "new thing",
+		and CardsRows.thing_index(after, "new thing") >= 0 and dock.inspected.get("thing", "") == "new thing",
 		"a part of a shape there is, and a new thing of its own, each put on and picked")
 	dock.inspect({"thing": "candle"})
 	_ok(dock._inspector.find_children("*", "Label", true, false).any(func(l: Node) -> bool: return (l as Label).text.contains("not written")),

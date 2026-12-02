@@ -11,7 +11,7 @@ class_name SetLight
 ## counted, the key, the heat it has worked out). A function of show time: [method tick] and [method tick_props] are asked for a
 ## moment, never stepped.
 ##
-## Test: tests/table/table_light_check.gd, tests/table/table_place_check.gd, tests/table/held_light_unit.gd.
+## Test: tests/world/table_light_check.gd, tests/world/table_place_check.gd, tests/world/held_light_unit.gd.
 
 ## How hot a flame's pool may burn: its light times the hottest spot of ground round it - the ground's linear luminance there
 ## over the flame's falloff (its height over the distance squared). Measured on the key's light on a felt of luminance 0.18,
@@ -63,7 +63,10 @@ var room_ambient := {}
 ## What the set is aboard ([Rides]) - its flames lean to the push.
 var ride := {}
 ## Each flame's light, as it is lit (`{light, base, light_base, energy, flames}`): an array the owner holds too.
-var lights: Array = []
+var lights: Array = []:
+	set(v):
+		lights = v
+		_candles = null
 ## The ground's lightness where flames may stand (linear, row by row over [member lum_rect] at [member lum_grid]; empty: one
 ## [member lum_flat] all over), the ground the camera sees, sampled, and the lightness of what else lies in the light (a card's
 ## stock).
@@ -86,12 +89,38 @@ var _rig = null                     # the set's own light, built (Lights.Rig), o
 var _seen := PackedVector3Array()   # the ground the camera sees, as the rig was built for it
 # what lights the ground, as [method light_on] reads it ([method _lights_on_cards]), gathered once a build
 var _card_lights = null
+var _candles = null                 # [Candle] of [member lights] as a frame flickers them, or null: made on the next tick
+var _glow_lights: Array = []        # [Candle] of [member _glows], each one flame-less light
+
+
+## A lit thing's light and its flames ([member lights]), or a glow out of shot ([member _glows]), as a frame flickers them
+## ([method tick_props]): typed, made from those once they change.
+class Candle:
+	var light: OmniLight3D = null
+	var energy := 0.0
+	var light_base := Vector3.ZERO
+	var flicker: Dictionary = {}    # a glow's own ([method Flame.flicker])
+	var flames: Array = []          # [CandleFlame]
+	var kind := ""                  # a desk candle's kind, its share of the light ([member DeskLight.shares])
+
+
+## A flame of a [Candle] as a frame flickers it, and the wind on it kept to be filled again ([method Winds.flame_in]).
+class CandleFlame:
+	var mesh: MeshInstance3D = null
+	var base := Vector3.ZERO
+	var flicker: Dictionary = {}
+	var rate := 0.0
+	var seed := 0.0
+	var glow: ShaderMaterial = null
+	var open := 1.0
+	var air := Winds.FlameAir.new()
 
 
 ## A new set: no flame lit yet.
 func clear_flames() -> void:
 	_flame_n = 0
 	lights.clear()
+	_candles = null
 
 
 ## The ground's lightness again ([member lum], [member lum_flat]), as it is laid or repainted: the heat worked out of it before is
@@ -128,6 +157,7 @@ func light_flames(flames: Array, own: int) -> void:
 	light.light_energy = 0.35
 	props.add_child(light)
 	lights.append({"light": light, "base": at, "light_base": light.position, "energy": 0.28, "flames": flames})
+	_candles = null
 
 
 ## A shadow-only slab under [param foot]: the tabletop's shadow biases are larger than the gap under a bowl's sloping
@@ -206,6 +236,7 @@ func _build_glows() -> void:
 		props.add_child(light)
 		_glows.append({"light": light, "base": at, "energy": r.randf_range(0.12, 0.3),
 			"flicker": _flicker_of("glow%d" % _glows.size())})
+	_candles = null
 
 
 ## Whether [param at] is inside the camera's picture (with a margin) - a light there would light
@@ -236,6 +267,7 @@ func build(light: Dictionary, bounds: AABB) -> void:
 		_build_glows()
 		return
 	_glows = []
+	_candles = null
 	_seen = seen
 	_rig = Lights.build(light, {"camera": camera, "fov": cam.fov, "aspect": aspect, "middle": middle, "bounds": bounds,
 		"seen": _seen, "env": env, "room": room, "in_shot": _in_shot, "wind": wind}, hash([seed_value, "light"]))
@@ -344,6 +376,7 @@ func light_set() -> void:
 	for i in lights.size():
 		var f: Dictionary = lights[i]
 		f["energy"] = energy[i] if i == key else minf(energy[i], FILL_ENERGY * flames[i])
+	_candles = null
 	if lamp == null:
 		return
 	if _rig == null:
@@ -444,37 +477,41 @@ func tick_props(t: float) -> void:
 	var riding := Rides.moves(ride)
 	var rode := Rides.flame(ride, t) if riding else Vector2.ZERO
 	var jolt := Rides.jolting(ride, t) if riding else 0.0
-	for l in lights:
+	if _candles == null:
+		_candles_made()
+	for l in _candles:
+		var cd: Candle = l
 		# Each flame in its own time, and their light as bright as they are together
 		var bright := 0.0
 		var leans := Vector3.ZERO
-		for f in (l as Dictionary)["flames"]:
-			var fl := _flame_at(f["flicker"], t, not blows)
-			var fast := noise.get_noise_2d(t * 9.0 * float((f["flicker"] as Dictionary)["rate"]),
-				float((f["flicker"] as Dictionary)["seed"]) + 91.0)
+		for fv in cd.flames:
+			var f: CandleFlame = fv
+			var fl := _flame_at(f.flicker, t, not blows)
+			var fast := noise.get_noise_2d(t * 9.0 * f.rate, f.seed + 91.0)
 			var lean := Vector3(fl.z * 0.0015, 0, 0)
 			var axis := Vector3.UP
 			var tall := 1.0
 			var draft := 0.0
 			if blows:
-				var w := Winds.flame(wind, t, f["base"] as Vector3, Flame.H, float(f.get("open", 1.0)))
-				axis = w["axis"]
-				tall = float(w["tall"])
-				draft = float(w["draft"])
-				fl.x *= float(w["bright"])
-				lean += w["mid"] as Vector3
+				var w := f.air
+				Winds.flame_in(w, wind, t, f.base, Flame.H, f.open)
+				axis = w.axis
+				tall = w.tall
+				draft = w.draft
+				fl.x *= w.bright
+				lean += w.mid
 			if riding:
 				axis = (axis + Vector3(rode.x, 0.0, rode.y)).normalized()
 				lean += Vector3(rode.x, 0.0, rode.y) * Flame.H * 0.5
 				fl.x *= 1.0 - 0.25 * jolt * (0.6 + 0.4 * fast)
 				tall *= 1.0 + 0.3 * jolt * fast
-			var mesh: MeshInstance3D = f["mesh"]
+			var mesh := f.mesh
 			# A sprite parallel to the picture, standing on its wick: its lean as it shows on the screen is split into a
 			# bend (the shader's: foot upright, tip leaned) and a tip of the whole sprite in its own plane, foreshortened
 			# by what of it leans toward or away from the lens. Every flame is read across the camera's right, never
 			# across its own line of sight, so one draft leans every flame the same way on the screen (a wide lens sees
 			# a flame at the edge end on)
-			var root := (f["base"] as Vector3) - Vector3(0.0, Flame.QUAD * 0.5, 0.0)
+			var root := f.base - Vector3(0.0, Flame.QUAD * 0.5, 0.0)
 			var across := cam.global_transform.basis.x * Vector3(1, 0, 1)
 			across = across.normalized() if across.length() > 1e-5 else Vector3.RIGHT
 			var face := across.cross(Vector3.UP)
@@ -486,28 +523,59 @@ func tick_props(t: float) -> void:
 			mesh.transform = Transform3D(b, root + b * Vector3(0.0, Flame.QUAD * 0.5, 0.0) + Vector3(lean.x, 0.0, 0.0)
 				* (0.0 if blows or riding else 1.0))
 			# ...and licking: a ripple climbing it at the flame's own tempo, wider the harder it is fanned
-			var fk: Dictionary = f["flicker"]
-			var rate := float(fk["rate"])
+			var rate := f.rate
 			var lick := lerpf(Flame.LICK.x, Flame.LICK.y, clampf(draft / sqrt(9.81 * Flame.H), 0.0, 1.0))
-			var ripple := noise.get_noise_2d(t * 2.1 * rate, float(fk["seed"]) + 143.0)
+			var ripple := noise.get_noise_2d(t * 2.1 * rate, f.seed + 143.0)
 			var fm := mesh.material_override as ShaderMaterial
 			fm.set_shader_parameter("bend", bend * Flame.QUAD)
 			fm.set_shader_parameter("lick", Flame.QUAD * lick * clampf(0.8 + 0.7 * ripple, 0.2, 1.5))
 			fm.set_shader_parameter("phase", TAU * 3.2 * rate * t + 2.5
-				* noise.get_noise_2d(t * 0.9 * rate, float(fk["seed"]) + 211.0))
-			if f.get("glow") is ShaderMaterial:
-				(f["glow"] as ShaderMaterial).set_shader_parameter("flame", fl.x)
+				* noise.get_noise_2d(t * 0.9 * rate, f.seed + 211.0))
+			if f.glow != null:
+				f.glow.set_shader_parameter("flame", fl.x)
 			bright += fl.x
 			leans += lean
-		var n := maxf(float(((l as Dictionary)["flames"] as Array).size()), 1.0)
-		var light: OmniLight3D = (l as Dictionary)["light"]
-		light.light_energy = float((l as Dictionary)["energy"]) * bright / n
+		var n := maxf(float(cd.flames.size()), 1.0)
+		var light := cd.light
+		light.light_energy = cd.energy * bright / n
 		# the light leans with its flames, so the shadows breathe with them - in a draft, or aboard something that moves,
 		# never in still air: a still flame's own flicker leans it 1.5 mm, and its shadow map's texels with it (2.5 of
 		# them across a brush 30 cm off), so the stairs of every thin thing's shadow would crawl while nothing seen moves
-		light.position = ((l as Dictionary)["light_base"] as Vector3) + (leans / n if blows or riding else Vector3.ZERO)
+		light.position = cd.light_base + (leans / n if blows or riding else Vector3.ZERO)
+	for g in _glow_lights:
+		var gl: Candle = g
+		gl.light.light_energy = gl.energy * _flame_at(gl.flicker, t).x
+
+
+## [member _candles] and [member _glow_lights] made from [member lights] and [member _glows] as they are now.
+func _candles_made() -> void:
+	var out: Array = []
+	for l in lights:
+		var d: Dictionary = l
+		var cd := Candle.new()
+		cd.light = d["light"]
+		cd.energy = float(d["energy"])
+		cd.light_base = d["light_base"]
+		for f in d["flames"]:
+			var fd: Dictionary = f
+			var fv := CandleFlame.new()
+			fv.mesh = fd["mesh"]
+			fv.base = fd["base"]
+			fv.flicker = fd["flicker"]
+			fv.rate = float(fv.flicker["rate"])
+			fv.seed = float(fv.flicker["seed"])
+			fv.glow = fd["glow"] if fd.get("glow") is ShaderMaterial else null
+			fv.open = float(fd.get("open", 1.0))
+			cd.flames.append(fv)
+		out.append(cd)
+	_glow_lights = []
 	for g in _glows:
-		(g["light"] as OmniLight3D).light_energy = float(g["energy"]) * _flame_at(g["flicker"], t).x
+		var gl := Candle.new()
+		gl.light = (g as Dictionary)["light"]
+		gl.energy = float((g as Dictionary)["energy"])
+		gl.flicker = (g as Dictionary)["flicker"]
+		_glow_lights.append(gl)
+	_candles = out
 
 
 # --- the light on a card held up ---------------------------------------------------------------

@@ -832,15 +832,21 @@ func ready_ahead(who: String, seconds: float) -> void:
 #      always yield the same show;
 #   3. random, only when no audio is loaded (idle preview).
 func _resolve_seed() -> int:
+	if _song().song_hash != 0 or _seed_source() == "--seed override":
+		return seed_of(_song().song_hash)
+	var r := RandomNumberGenerator.new()
+	r.randomize()
+	return r.randi()
+
+
+## The seed a session heard as [param fingerprint] is drawn from: `--seed N` as it is, else the fingerprint mixed with
+## [constant SEED_SALT] - what a reading's walk knows of its session before the stream that fingerprints it begins.
+func seed_of(fingerprint: int) -> int:
 	var args := _cli()
 	for i in args.size():
 		if args[i] == "--seed" and i + 1 < args.size() and args[i + 1].is_valid_int():
 			return int(args[i + 1])
-	if _song().song_hash != 0:
-		return _salt_seed(_song().song_hash)
-	var r := RandomNumberGenerator.new()
-	r.randomize()
-	return r.randi()
+	return _salt_seed(fingerprint)
 
 
 # Mix the audio fingerprint with SEED_SALT into the session seed. A string hash, so a change in either

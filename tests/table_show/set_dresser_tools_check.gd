@@ -55,12 +55,12 @@ extends SceneTree
 ##   on it, kept through a put; an `on` naming nothing or the thing itself is refused with a reason; what it rests on taken off,
 ##   it waits again.
 ## - The drawing ([TableBlueprint]), without a renderer: the closed-form headroom agrees with the frame walked up step by step
-##   ([method CardTable.headroom]) - control: a lens 10 degrees wider does not; each height's line holds that height at its ends,
+##   ([method CardsLook.headroom]) - control: a lens 10 degrees wider does not; each height's line holds that height at its ends,
 ##   a thing that tall seen whole nearer the reader and cut behind; an outline drawn round a top is the top's size; the frame on
 ##   the table meets the frame's edge; the plan fits every card and thing in the drawing.
 ## - How full a table is (TablePrompts.FILLS): drawn per episode, every habit a full table and the fullest packed - some seeds
 ##   asking for more than an earlier habit's most (24) and most for under it - and the set dresser told of stacking (`on`, at most
-##   CardTable.STACK_MOST high).
+##   CardsLook.STACK_MOST high).
 ## - Out of the shot ([method ShotReach.gives], [method SetDresserTools.idle]): a thing beside the frame between a candle and it
 ##   throws its shadow in (control: the candle's reach short of it, none); one below the frame's foot that steams sends it up into
 ##   view (control: the same thing without `emits`, nothing); a thing carrying a flame gives light. Out of the shot and giving
@@ -136,7 +136,7 @@ func _episode() -> TableEpisode:
 			DirAccess.remove_absolute(ep.dir.path_join(f))
 	ep.write_json("plan", {"episode_title": "A Table Set On Purpose", "audience": "everyone", "topic": "tables",
 		"premise": "the premise", "reader_mood": "calm", "spread": {"name": "Three", "positions": [{"name": "One"},
-		{"name": "Two"}, {"name": "Three"}]}, "look": CardTable.sanitize_look({"deck_name": "The Test Deck", "candles": 2})})
+		{"name": "Two"}, {"name": "Three"}]}, "look": CardsLook.sanitize_look({"deck_name": "The Test Deck", "candles": 2})})
 	var cards: Array = []
 	for c in CardDeck.shuffled(FixtureDeck.cards(), ep.seed, true).slice(0, 3):
 		cards.append(c)
@@ -217,8 +217,8 @@ func _put_reports() -> bool:
 		"a thing put again under its name was not replaced (%d things):\n%s" % [(t.draft()["things"] as Array).size(), text])
 	_ok(text.contains("2 lit things (2 asked for)"), "the tally does not count lit things against the ask:\n%s" % text)
 	# A thing taller than its spot shows is said where it is written - and a thing not yet placed is not judged
-	var lay := CardTable.layout_of(ep.seed)
-	var room := CardTable.headroom_at(lay["camera"], float(lay["fov"]), Tables.ORIGIN + Vector2(0.0, -0.3)) * 100.0
+	var lay := CardsLook.layout_of(ep.seed)
+	var room := CardsLook.headroom_at(lay["camera"], float(lay["fov"]), Tables.ORIGIN + Vector2(0.0, -0.3)) * 100.0
 	r = await t.call_tool("put", {"things": [{"name": "a tall jar", "at": [0, -30], "parts": [{"shape": "box",
 		"size": [6, roundi(room) + 10, 6], "material": "beeswax"}]}, {"name": "a tall jug", "parts": [{"shape": "box",
 		"size": [6, roundi(room) + 10, 6], "material": "beeswax"}]}]})
@@ -344,7 +344,7 @@ func _title() -> bool:
 		and (r.get("images", []) as Array).is_empty(), "choosing the name's color with no renderer did not say so: %s" % r)
 	_ok(t.draft().get("title") == {"color": "#1d2f5c", "why": "deep ink on a pale cloth"},
 		"the draft does not carry the name's color: %s" % str(t.draft()))
-	_ok(CardTable.title_ink(CardTable.sanitize_table(t.draft(), {})).to_html(false) == "1d2f5c",
+	_ok(CardsLook.title_ink(CardsLook.sanitize_table(t.draft(), {})).to_html(false) == "1d2f5c",
 		"the table does not print the name in the color chosen")
 	for junk in ["navy", "#1d2f5", 12, ""]:
 		r = await t.call_tool("title", {"color": junk})
@@ -426,7 +426,7 @@ func _producer() -> bool:
 
 func _prompts() -> bool:
 	var ep := _episode()
-	var head := CardTable.headroom(ep.seed)
+	var head := CardsLook.headroom(ep.seed)
 	var size := TablePrompts.table_size(ep.seed)
 	_ok(TablePrompts.set_dresser("T", "B", ep.read_json("plan"), ep.seed, head, [], true, 0, ["sea mist (fog)"])["prompt"].contains("EARLIER EPISODES' AIR was this. Give this table its own, or none: sea mist (fog)"),
 		"the set dresser is not told what air earlier tables had")
@@ -445,8 +445,8 @@ func _prompts() -> bool:
 			else:
 				_ok(text.contains("- %s:" % k), "the set dresser %s is not told the shape %s" % [tag, k])
 		# Zones for the reply written blind; the blueprint for the one that sees
-		for z in CardTable.ZONES:
-			_ok(text.contains("\"%s\": %s; up to %d cm" % [z, String((CardTable.ZONES[z] as Dictionary)["about"]), int(head[z])])
+		for z in CardsLook.ZONES:
+			_ok(text.contains("\"%s\": %s; up to %d cm" % [z, String((CardsLook.ZONES[z] as Dictionary)["about"]), int(head[z])])
 				== (looks == 0),
 				"the set dresser %s is %s the zone %s" % [tag, "told" if looks > 0 else "not told", z])
 		_ok(text.contains("WHERE THINGS STAND is yours to write, on the table's BLUEPRINT") == (looks > 0),
@@ -454,9 +454,9 @@ func _prompts() -> bool:
 		_ok(text.contains(TablePrompts.set_example(looks > 0)), "the set dresser %s is not shown the format" % tag)
 		_ok(text.contains("\"at\": [-31, -24]") == (looks > 0) and text.contains("\"place\": \"back left\"") == (looks == 0),
 			"the set dresser %s is shown a thing placed the other way" % tag)
-		_ok(text.contains("can hold more, up to %d" % (CardTable.MAX_THINGS - 2)),
+		_ok(text.contains("can hold more, up to %d" % (CardsLook.MAX_THINGS - 2)),
 			"the set dresser %s is not told how full a table may be" % tag)
-		_ok(text.contains("THINGS REST ON AND IN EACH OTHER") and text.contains("at most %d things high" % CardTable.STACK_MOST),
+		_ok(text.contains("THINGS REST ON AND IN EACH OTHER") and text.contains("at most %d things high" % CardsLook.STACK_MOST),
 			"the set dresser %s is not told things rest on each other" % tag)
 		_ok(text.contains("THE AIR:"), "the set dresser %s is not told about the air" % tag)
 		_ok(text.contains("THE LIGHT:") and text.contains(Rules.say("table/set_dresser.light_example")),
@@ -468,7 +468,7 @@ func _prompts() -> bool:
 			"the set dresser %s is not told of shadows out of the shot" % tag)
 		for k in Effects.KINDS.keys() + Effects.MOTES.keys() + Effects.BURSTS.keys():
 			_ok(text.contains("- %s:" % k), "the set dresser %s is not told the effect word %s" % [tag, k])
-		for k in CardTable.AIR.keys() + CardTable.MOMENTS.keys():
+		for k in CardsLook.AIR.keys() + CardsLook.MOMENTS.keys():
 			_ok(text.contains("- \"%s\":" % k), "the set dresser %s is not told the place or moment %s" % [tag, k])
 		_ok(text.contains("HOW YOU WORK") == (looks > 0) and text.contains("Reply with ONLY a JSON object") == (looks == 0),
 			"the set dresser %s is told the other way of working" % tag)
@@ -592,7 +592,7 @@ func _air() -> bool:
 	var handed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ep.job_dir("table").path_join(SetDresserTools.SUBMITTED)))
 	_ok(handed is Dictionary and ((handed as Dictionary).get("effects", []) as Array).size() == 3,
 		"the air was not handed in with the table")
-	_ok((CardTable.sanitize_table(handed, CardTable.sanitize_look({}))["effects"] as Array).size() == 3,
+	_ok((CardsLook.sanitize_table(handed, CardsLook.sanitize_look({}))["effects"] as Array).size() == 3,
 		"the air handed in does not build")
 	t.release()
 	return true
@@ -620,7 +620,7 @@ func _table_itself() -> bool:
 	_ok(not bool(gone.get("error", false)) and (t.draft()["layers"] as Array).size() == 1, "a layer is taken off by name")
 	await t.call_tool("put", {"layers": []})
 	_ok(t.draft().has("layers") and (t.draft()["layers"] as Array).is_empty()
-		and (CardTable.sanitize_table(t.draft(), {})["layers"] as Array).is_empty(), "`layers: []` is a bare top")
+		and (CardsLook.sanitize_table(t.draft(), {})["layers"] as Array).is_empty(), "`layers: []` is a bare top")
 	var o: Dictionary = await t.call_tool("overhead", {})
 	_ok(String(o["text"]).contains("cannot be stood") and (o.get("images", []) as Array).is_empty(),
 		"overhead with no renderer says so and takes no picture")
@@ -658,7 +658,7 @@ func _ride() -> bool:
 	_ok(not bool(r.get("error", false)) and not t.draft().has("ride"), "the ride is not taken off by name")
 	for looks in [0, 10]:
 		var prompt := String(TablePrompts.set_dresser("Test Tarot", "A brief.", ep.read_json("plan"), ep.seed,
-			CardTable.headroom(ep.seed), [], true, looks)["prompt"])
+			CardsLook.headroom(ep.seed), [], true, looks)["prompt"])
 		_ok(prompt.contains("THE RIDE (`ride`)") and prompt.contains("MOVING PARTS") and prompt.contains("- needle:")
 			and prompt.contains("in `ride`, beside `sound`"),
 			"the set dresser is not told of the ride and the moving parts (%d looks)" % looks)
@@ -743,12 +743,12 @@ func _light() -> bool:
 	await t.call_tool("title", {"color": "#e9dcc0"})
 	await t.call_tool("submit", {})
 	var handed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ep.job_dir("table").path_join(SetDresserTools.SUBMITTED)))
-	var built: Dictionary = CardTable.sanitize_table(handed if handed is Dictionary else {}, CardTable.sanitize_look({}))["light"]
+	var built: Dictionary = CardsLook.sanitize_table(handed if handed is Dictionary else {}, CardsLook.sanitize_look({}))["light"]
 	_ok(not built.is_empty() and float((built["sun"] as Dictionary)["from"]) == 90.0 and (built["through"] as Array).size() == 1,
 		"the light was not handed in with the table, or does not build: %s" % str(built))
 	# All of it taken off: the table is lit as every table was
 	await t.call_tool("remove", {"names": ["light"]})
-	_ok((CardTable.sanitize_table(t.draft(), CardTable.sanitize_look({}))["light"] as Dictionary).is_empty(),
+	_ok((CardsLook.sanitize_table(t.draft(), CardsLook.sanitize_look({}))["light"] as Dictionary).is_empty(),
 		"removing \"light\" leaves a light")
 	t.release()
 	return true
@@ -878,7 +878,7 @@ func _verdict_written() -> bool:
 	text = "\n".join(st["lines"] as PackedStringArray)
 	_ok(int(st["faults"]) == 1
 		and text.contains("2. a jar: LEFT OFF - nowhere within %d cm of where it was written"
-		% roundi(CardTable.NUDGE_MOST * 100.0))
+		% roundi(CardsLook.NUDGE_MOST * 100.0))
 		and text.contains("(it stood where the cards go)"), "a written thing left off is not said with its reason: %s" % text)
 	return true
 
@@ -964,12 +964,12 @@ func _blueprint() -> bool:
 	await t.call_tool("remove", {"names": ["a slab"]})
 	_ok(t._unplaced().has("a pebble"), "a thing whose support is taken off is not waiting again: %s" % str(t._unplaced()))
 	# The table made safe keeps a written place, and drops one that is not two numbers
-	var safe := CardTable.sanitize_table({"things": [{"name": "a", "at": [12, -400], "scale": 9,
+	var safe := CardsLook.sanitize_table({"things": [{"name": "a", "at": [12, -400], "scale": 9,
 		"parts": [{"shape": "ball", "size": [2, 2, 2]}]},
 		{"name": "b", "at": [1], "parts": [{"shape": "ball", "size": [2, 2, 2]}]},
 		{"name": "c", "at": [1, 2, 3], "parts": [{"shape": "ball", "size": [2, 2, 2]}]}]}, {})
-	_ok((safe["things"][0] as Dictionary).get("at") == [12.0, -CardTable.AT_MOST]
-		and float((safe["things"][0] as Dictionary)["scale"]) == CardTable.SCALE_RANGE.y
+	_ok((safe["things"][0] as Dictionary).get("at") == [12.0, -CardsLook.AT_MOST]
+		and float((safe["things"][0] as Dictionary)["scale"]) == CardsLook.SCALE_RANGE.y
 		and not (safe["things"][1] as Dictionary).has("at") and not (safe["things"][2] as Dictionary).has("at"),
 		"a written place was not made safe, or a part's three numbers were taken for one: %s" % str(safe["things"]))
 	t.release()
@@ -979,20 +979,20 @@ func _blueprint() -> bool:
 ## Where everything falls on the blueprint ([TableBlueprint]), worked out with no renderer.
 func _drawing() -> bool:
 	for seed in [7, 5150, 15853]:
-		var lay := CardTable.layout_of(seed)
+		var lay := CardsLook.layout_of(seed)
 		var cam: Transform3D = lay["camera"]
 		var fov := float(lay["fov"])
 		# The headroom, closed form, against the frame walked up 5 mm at a time - and a wider lens, which must disagree
-		var head := CardTable.headroom(seed)
+		var head := CardsLook.headroom(seed)
 		var worst := 0.0
 		var wide := 0.0
-		for z in CardTable.ZONES:
+		for z in CardsLook.ZONES:
 			# the walk stops at 60 cm
 			if float(head[z]) >= 59.0:
 				continue
-			var aim := CardTable.zone_aim(String(z), lay["deck"])
-			worst = maxf(worst, absf(CardTable.headroom_at(cam, fov, aim) * 100.0 - float(head[z])))
-			wide = maxf(wide, absf(CardTable.headroom_at(cam, fov + 10.0, aim) * 100.0 - float(head[z])))
+			var aim := CardsLook.zone_aim(String(z), lay["deck"])
+			worst = maxf(worst, absf(CardsLook.headroom_at(cam, fov, aim) * 100.0 - float(head[z])))
+			wide = maxf(wide, absf(CardsLook.headroom_at(cam, fov + 10.0, aim) * 100.0 - float(head[z])))
 		_ok(worst <= 1.01, "#%d: the blueprint's headroom is %.1f cm off the frame's" % [seed, worst])
 		_ok(wide > 2.0, "#%d: control: a lens 10 degrees wider agrees with the frame (%.1f cm) - the comparison proves nothing"
 			% [seed, wide])
@@ -1002,11 +1002,11 @@ func _drawing() -> bool:
 			var seg := TableBlueprint.height_line(cam, fov, float(h) * 0.01, area)
 			if seg.size() < 2:
 				continue
-			var ends := absf(CardTable.headroom_at(cam, fov, seg[0]) - float(h) * 0.01) \
-				+ absf(CardTable.headroom_at(cam, fov, seg[1]) - float(h) * 0.01)
+			var ends := absf(CardsLook.headroom_at(cam, fov, seg[0]) - float(h) * 0.01) \
+				+ absf(CardsLook.headroom_at(cam, fov, seg[1]) - float(h) * 0.01)
 			var mid := (seg[0] + seg[1]) * 0.5
-			var near := CardTable.headroom_at(cam, fov, mid + Vector2(0.0, 0.03))
-			var far := CardTable.headroom_at(cam, fov, mid - Vector2(0.0, 0.03))
+			var near := CardsLook.headroom_at(cam, fov, mid + Vector2(0.0, 0.03))
+			var far := CardsLook.headroom_at(cam, fov, mid - Vector2(0.0, 0.03))
 			_ok(ends < 0.001 and near > float(h) * 0.01 and far < float(h) * 0.01,
 				"#%d: the %d cm line does not hold %d cm (ends off by %.4f m; %.3f nearer, %.3f behind)"
 					% [seed, h, h, ends, near, far])
@@ -1027,7 +1027,7 @@ func _drawing() -> bool:
 	_ok(absf(rect.size.x - 1.2) < 0.005 and absf(rect.size.y - 0.8) < 0.005 and absf(round.size.x - 1.46) < 0.01,
 		"an outline drawn round a top is not its size: %s, %s" % [rect, round])
 	# The plan fits every card and thing in the drawing
-	var lay := CardTable.layout_of(5150)
+	var lay := CardsLook.layout_of(5150)
 	var d := {"camera": lay["camera"], "fov": lay["fov"], "top": Tables.top_outline({"shape": "rect", "size": [190, 85]}),
 		"cards": [{"pos": Vector2(-0.1, -0.05), "yaw": 0.3}, {"pos": Vector2(0.1, -0.05), "yaw": 0.0}],
 		"things": [{"bb": Rect2(-0.62, -0.4, 0.08, 0.06)}, {"bb": Rect2(0.5, -0.1, 0.1, 0.1)}]}
@@ -1060,7 +1060,7 @@ func _fills() -> bool:
 		most = maxi(most, size.y)
 		least = mini(least, size.x)
 		over += 1 if size.y > 24 else 0
-		_ok(size.x >= 8 and size.y > size.x and size.y + CardTable.MAX_CANDLES <= CardTable.MAX_THINGS, "#%d asks for %s things"
+		_ok(size.x >= 8 and size.y > size.x and size.y + CardsLook.MAX_CANDLES <= CardsLook.MAX_THINGS, "#%d asks for %s things"
 			% [seed, str(size)])
 	_ok(least == 8 and most >= 40 and over > n * 0.3 and over < n * 0.6,
 		"the tables run from %d to %d things, %d of %d past an earlier habit's most (24)" % [least, most, over, n])

@@ -116,7 +116,7 @@ func parks(last: int, next: int) -> bool:
 
 
 func travel(px: float) -> float:
-	return maxf(px / PenPlan.LINE_RETURN, PenPlan.RETURN)
+	return PenPlan.hand_reach(px)
 
 
 ## Is line [param a] read under a picture ([method FramePictures.over]) - where nobody reads along, and the desk's dictation keeps

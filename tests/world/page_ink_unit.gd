@@ -11,8 +11,8 @@ extends "res://tests/unit_case.gd"
 ## - A record is written as a hand writes it: the picture has ink, every point of it put down between 0 and 0.98, and a formula is
 ##   written left to right (the left third's ink is put down before the right third's) - the control, a record with no glyphs, has
 ##   none.
-## - A sheet's writes are a page: the first write's ink is put down in the first half of the page's time and the second's in the
-##   second; a few writes fit a sheet at their own size, and many run off it and are written smaller, said (`shrunk` - the
+## - A sheet's writes are a page ([InkPicture]): the first write's ink is the picture's first item and the second's its second;
+##   a few writes fit a sheet at their own size, and many run off it and are written smaller, said (`shrunk` - the
 ##   control: two writes are not). A line crossed out is drawn through the line it names, in its own share of the page's time, and
 ##   takes no room (the control: a strike at nothing draws nothing). Words in a hand are the hand's strokes ([Handwriting]) inside
 ##   their line's box, for a pen to follow; a typewriter's are set, with none (the control).
@@ -71,34 +71,40 @@ func _items() -> bool:
 	return true
 
 
+## Record [param rec] written by the hand seeded 7 into a picture of its own, 4 pixels a TeX point (as a sheet's page draws it).
+func _written_alone(rec: Dictionary) -> Image:
+	var size := WorkInk.size_of(rec)
+	var pic := InkPicture.new(int(ceil(size.x * 4.0)) + 6, int(ceil(size.y * 4.0)) + 6)
+	pic.schedule(WorkInk.strokes_of(rec, 7, _doc.get("fonts", {})), Vector2(3.0, 3.0 + float(rec.get("h", 0.0)) * 4.0), 4.0, 0,
+		InkPicture.SHEET_NIB)
+	return pic.image()
+
+
 func _record() -> bool:
-	var rec := _rec("logic")
-	var got := WorkInk.picture_of(rec, 7, 4.0, _doc.get("fonts", {}))
-	var img: Image = got["image"]
+	var img := _written_alone(_rec("logic"))
 	var inked := 0
 	var bad := 0
 	var left := [0.0, 0]
 	var right := [0.0, 0]
 	for y in img.get_height():
 		for x in img.get_width():
-			var c := img.get_pixel(x, y)
-			if c.r <= 0.0:
+			var c := InkPicture.at(img, x, y)
+			if c.x <= 0.0:
 				continue
 			inked += 1
-			if c.g < 0.0 or c.g > 0.981:
+			if c.y < -0.001 or c.y > 0.981:
 				bad += 1
 			if x < img.get_width() / 3:
-				left = [float(left[0]) + c.g, int(left[1]) + 1]
+				left = [float(left[0]) + c.y, int(left[1]) + 1]
 			elif x > img.get_width() * 2 / 3:
-				right = [float(right[0]) + c.g, int(right[1]) + 1]
+				right = [float(right[0]) + c.y, int(right[1]) + 1]
 	_ok(inked > 200 and bad == 0, "a record written has ink, every point put down between 0 and 0.98 (%d inked, %d out)"
 		% [inked, bad])
 	var lt := float(left[0]) / maxf(float(left[1]), 1.0)
 	var rt := float(right[0]) / maxf(float(right[1]), 1.0)
 	_ok(int(left[1]) > 0 and int(right[1]) > 0 and lt < rt, "a formula is written left to right (%.2f before %.2f)" % [lt, rt])
-	var empty := WorkInk.picture_of({"id": "none", "w": 20.0, "h": 8.0, "d": 2.0, "glyphs": [], "rules": []}, 7, 4.0)
+	var e := _written_alone({"id": "none", "w": 20.0, "h": 8.0, "d": 2.0, "glyphs": [], "rules": []})
 	var any := false
-	var e: Image = empty["image"]
 	for y in e.get_height():
 		for x in e.get_width():
 			any = any or e.get_pixel(x, y).r > 0.0
@@ -116,19 +122,19 @@ func _page() -> bool:
 	var half := img.get_height() / 2
 	for y in img.get_height():
 		for x in img.get_width():
-			var c := img.get_pixel(x, y)
-			if c.r <= 0.0:
+			var c := InkPicture.at(img, x, y)
+			if c.x <= 0.0:
 				continue
-			if c.g < 0.5:
+			if c.y < 1.0:
 				first += 1
 				stray += 1 if y > half else 0
 			else:
 				second += 1
 	_ok(first > 0 and second > 0,
-		"the first write is put down in the first half of the page's time, the second in the second (%d, %d)" % [first, second])
+		"the first write is the page's first item, the second its second (%d, %d)" % [first, second])
 	_ok(stray == 0, "the first write is the page's head: none of its ink is low on the page (%d)" % stray)
-	_ok(not bool(pic["shrunk"]) and float(pic["sharp"]) == SheetWriting.SHARP * 2.0,
-		"two writes fit at their own size, the pen's front twice as sharp")
+	_ok(not bool(pic["shrunk"]) and int(pic["count"]) == 2 and float(pic["sharp"]) == SheetWriting.SHARP,
+		"two writes fit at their own size, the page's two items")
 	var many: Array = []
 	for i in 30:
 		many.append({"rec": _rec("big")})
@@ -141,8 +147,8 @@ func _page() -> bool:
 	var off_line := 0
 	for y in sim.get_height():
 		for x in sim.get_width():
-			var c := sim.get_pixel(x, y)
-			if c.r > 0.5 and c.g >= 2.0 / 3.0:
+			var c := InkPicture.at(sim, x, y)
+			if c.x > 0.5 and c.y >= 2.0:
 				late += 1
 				var p := Vector2(float(x), float(y)) / (float(sim.get_width()) / (struck["layout"]["pt"] as Vector2).x)
 				if p.y < float(line["y"]) - 1.0 or p.y > float(line["y"]) + float(line["h"]) + 1.0:
@@ -153,8 +159,8 @@ func _page() -> bool:
 	var any_late := false
 	for y in (nowhere["image"] as Image).get_height():
 		for x in (nowhere["image"] as Image).get_width():
-			var c := (nowhere["image"] as Image).get_pixel(x, y)
-			any_late = any_late or (c.r > 0.5 and c.g >= 0.5)
+			var c := InkPicture.at(nowhere["image"] as Image, x, y)
+			any_late = any_late or (c.x > 0.5 and c.y >= 1.0)
 	_ok(not any_late, "CONTROL: a strike at nothing draws nothing")
 	var words := SheetWriting.page([{"text": "Milk and eggs", "hand": "neat"}, {"rec": _rec("frac")}], room, 7,
 		_doc.get("fonts", {}))

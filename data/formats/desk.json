@@ -141,6 +141,12 @@
 		},
 		{
 			"part": "episode_desk"
+		},
+		{
+			"part": "page_camera",
+			"settings": {
+				"camera": "desk"
+			}
 		}
 	]
 }

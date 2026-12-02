@@ -96,7 +96,8 @@ extends SceneTree
 ##   another hand loads the letter again).
 ## - The frame is cheap, held as a share of its control by this thread's own processor time ([WorkClock], the least of
 ##   several runs): asking whether a line written long ago is written; a plan made again with the past kept, against the
-##   same plan with nothing kept; a finished line's ink asked again, against making it.
+##   same plan with nothing kept; a page's ink shown as a frame shows it (how far the pen has got, [InkPicture]), against
+##   drawing it.
 ## - A picture over the desk is taken once: the plate's shader never samples TEXTURE again, which squares every value
 ##   (control: the line that did).
 ##
@@ -781,7 +782,7 @@ func _caught_camera() -> void:
 		var at_aim: float = aim.call()
 		var own := absf(at_aim - (line_y.call(i) + 60.0)) < 0.5
 		var next = k + 1 < lines_after.size() and absf(at_aim - (line_y.call(lines_after[k + 1]) + 60.0)) < 0.5 \
-			and float(m.pen_part._plan[lines_after[k + 1]]["start"]) <= m.pg._now + DeskPart.CAM_LEAD
+			and float(m.pen_part._plan[lines_after[k + 1]]["start"]) <= m.pg._now + m.dk.camera_lead()
 		natural = natural and (own or next) and float(m.dk._framing().get("top", 0.3)) == 0.3
 	_check(near >= 0 and past >= 0 and absf(near_aim - mid) < 0.5 and near_aim < line_y.call(near) + 60.0 - LegalPad.RULE * 2.0
 		and near_k == 1.0 and still_held and fastest <= LetterPart.LET_GO + 0.5 and step > LetterPart.LET_GO * 4.0
@@ -927,15 +928,15 @@ func _clock() -> void:
 		% (closest * 1000.0))
 	m.pg._now = s - 0.1
 	_check(m.gs._tap_pose(Transform3D.IDENTITY).is_empty(), "and before it the pen is the desk's own")
-	# the page is drawn through a tap and a point (every frame asked the tap for its ink by an `id`; this test counts script
-	# errors)
+	# the page is drawn through a tap and a point (this test counts script errors): the tap no write of its page's ink
 	var page_ok := true
+	var tapped := int(m.pg._actions[ti]["page"])
 	for when in [s + 0.5, float(m.pen_part._plan[ti]["end"]) + 0.5]:
 		m.pg._now = when
-		var st = m.pg.page_state(int(m.pg._actions[ti]["page"]))
-		page_ok = page_ok and (st["all"] as Array).has(ti)
-		m.pg.page_ink(int(m.pg._actions[ti]["page"]))
-	_check(page_ok, "the page is drawn through a tap and after it, the tap on it and no ink of its own")
+		page_ok = page_ok and not (m.pg._ink_items.get(tapped, PackedInt32Array()) as PackedInt32Array).has(ti) \
+			and float(m.pg.canvas_written(tapped)) >= 0.0
+		m.pg.page_ink(tapped)
+	_check(page_ok, "the page is drawn through a tap and after it, the tap no ink of its own")
 	# the point at the camera: the pen held up over the page, its body never into the pad
 	var camspan: Dictionary = (parsed["spans"] as Array).filter(func(x: Dictionary) -> bool: return String(x["kind"]) == "camera")[0]
 	m.pg._now = (t0.call(int(camspan["after"])) + t0.call(int(camspan["after"]) + int(camspan["span"]) - 1)) * 0.5
@@ -1118,7 +1119,7 @@ func _clock() -> void:
 		n = mini(n + 7, words.size())
 		live.pg._now = float((words[n - 1] as Dictionary)["t1"])
 		live.format.take_words(words.slice(0, n))
-		live.pg.page_state(live.pg._pages().x)
+		live.pg.canvas_written(live.pg._pages().x)
 	_check(live.dk.spine().built_n == words.size(),
 		"a live reading, its words a few at a time, is planned again over every kind of action")
 	live.pg._pad.free()
@@ -2449,11 +2450,21 @@ func _pens() -> void:
 		"a change of pen: the one in hand is put down at its place, then the other picked up - it writes, the first lies where it was put")
 	var red_i := int(lines[2]["i"])
 	m.pg._now = float(m.pen_part._plan[red_i]["end"]) + 0.1
-	var red_ink: Array = m.pg._ink_of(red_i)
-	var plain_ink: Array = m.pg._ink_of(int(lines[0]["i"]))
-	_check(not red_ink.is_empty() and (red_ink[0] as Dictionary).get("color", Color.BLACK) == HandLayout.ink_color("red")
-		and not (plain_ink[0] as Dictionary).has("color"),
-		"the red line's strokes are drawn red, a line in the desk's own ink as the desk draws it (the control)")
+	# each write's ink a slot of its page's inks ([InkPicture]): the red line's the red pen's, a plain line's the desk's own
+	var colored := func(i: int) -> Color:
+		var page := int(m.pg._actions[i]["page"])
+		var items: PackedInt32Array = m.pg._ink_items.get(page, PackedInt32Array())
+		var k := items.find(i)
+		if k < 0:
+			return Color(0, 0, 0, 0)
+		var slot := int((m.pg._ink_draws[page][k] as Dictionary)["ink"])
+		var c: Vector3 = InkPicture.colors(m.pg._ink_names.get(page, PackedStringArray()), Color.WHITE)[slot]
+		return Color(c.x, c.y, c.z)
+	var red_ink: Color = colored.call(red_i)
+	var plain_ink: Color = colored.call(int(lines[0]["i"]))
+	_check(red_ink.is_equal_approx(HandLayout.ink_color("red")) and plain_ink.is_equal_approx(Color.WHITE),
+		"the red line's strokes are drawn red (%s), a line in the desk's own ink as the desk draws it (the control, %s)"
+			% [red_ink, plain_ink])
 	desk3.queue_free()
 	m.format.free()
 	feed.free()
@@ -2504,16 +2515,17 @@ func _frame_cost() -> void:
 	_check(whole_ms > 0.0 and kept_ms < whole_ms * 0.7,
 		"a plan made again three quarters through, the past kept, takes %.1f ms five times; with nothing kept, %.1f (the control)"
 			% [kept_ms, whole_ms])
-	m.pg._now = float(m.pen_part._plan[old]["end"]) + 1.0
-	var made_ms := WorkClock.cost_ms(func() -> void:
+	# a page's ink as a frame shows it - how far the pen has got on it - against drawing it, done once on a worker
+	var page := int(m.pg._actions[now]["page"])
+	m.pg._now = (s0 + s1) * 0.5
+	var shown_ms := WorkClock.cost_ms(func() -> void:
 		for k in 20:
-			m.pg._done_ink = {}
-			m.pg._done_ink_of(old))
-	var again_ms := WorkClock.cost_ms(func() -> void:
-		for k in 20:
-			m.pg._done_ink_of(old))
-	_check(made_ms > 0.0 and again_ms < made_ms * 0.25,
-		"a finished line's ink asked again 20 times takes %.2f ms; made each time, %.2f (the control)" % [again_ms, made_ms])
+			m.pg.canvas_written(page))
+	var drawn_ms := WorkClock.cost_ms(func() -> void:
+		InkPicture.drawn(Vector2i(int(PagePart.PW), int(PagePart.PH)), m.pg._ink_draws.get(page, []), Vector2.ZERO, 1.0),
+		Callable(), 1)
+	_check(drawn_ms > 0.0 and shown_ms < drawn_ms * 0.05,
+		"a page's ink shown 20 times takes %.2f ms; drawn, once on its worker, %.1f (the control)" % [shown_ms, drawn_ms])
 	m.format.free()
 
 

@@ -416,7 +416,7 @@ func _sink_blocks() -> void:
 	var outer := 0.9925
 	var full = 0.985 - BookKit.STACK_GAP
 	for st in [[bound._stack_l, -1.0], [bound._stack_r, 1.0]]:
-		var m: MeshInstance3D = st[0]
+		var m: Node3D = st[0]
 		m.scale.x = (outer - inner) / full
 		m.position.x = float(st[1]) * (inner + outer) * 0.5
 		m.position.y -= BLOCK_SINK

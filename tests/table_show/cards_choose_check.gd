@@ -19,7 +19,7 @@ extends SceneTree
 ##   and puts it back lands with that card kept out, a card put back is looked at briefly, and its reader is told it is passed
 ##   over and asked for a few words. Two-sided: a spread that puts every card back is left as planned, and a kept card's reader is
 ##   told nothing of the kind. A quick reading's card is a short look, never those few words (two-sided: its card put back is).
-## - a deck that is shuffled deals tall cards ([method CardTable.dealt_look]); two-sided: a box's sideways cards land as planned.
+## - a deck that is shuffled deals tall cards ([method CardsLook.dealt_look]); two-sided: a box's sideways cards land as planned.
 ## - the draw keeps what it left in a box, for the table to print the cards nobody drew as - and no
 ##   reader is handed one of them (the no-cheating check reads the prompts of an episode that has them).
 
@@ -77,7 +77,7 @@ func _framing() -> bool:
 		"the shared context is not the same words for every show")
 	_ok(tarot.contains("A tarot channel that tells the truth."), "control: a tarot brief did not reach the agents whole")
 	var plain_brief := "A collector opens a big lidded shoebox, then puts some cards back and makes a small pile of the rest."
-	var plain := TablePrompts.producer("S", plain_brief, 7, Fonts.FACES, CardTable.FRAMES, [], [], true)
+	var plain := TablePrompts.producer("S", plain_brief, 7, Fonts.FACES, CardsLook.FRAMES, [], [], true)
 	var plain_context := String(plain["system"])
 	var plain_prompt := String(plain["prompt"])
 	_ok(plain_context.contains(plain_brief) and plain_context.contains("Read your role's instructions")
@@ -94,8 +94,8 @@ func _framing() -> bool:
 		and not aside_prompt.contains("HIDDEN DETAILS"),
 		"an aside leaves the held card entirely out of the writer's prompt")
 	# The producer asks every show for its kind of cards, and names none of its own
-	var chosen := String(TablePrompts.producer("Show and Tell", BRIEF, 7, Fonts.FACES, CardTable.FRAMES, [], [], true)["prompt"])
-	var listed := String(TablePrompts.producer("T", "B", 7, Fonts.FACES, CardTable.FRAMES, [], FixtureDeck.cards())["prompt"])
+	var chosen := String(TablePrompts.producer("Show and Tell", BRIEF, 7, Fonts.FACES, CardsLook.FRAMES, [], [], true)["prompt"])
+	var listed := String(TablePrompts.producer("T", "B", 7, Fonts.FACES, CardsLook.FRAMES, [], FixtureDeck.cards())["prompt"])
 	for pr in [chosen, listed]:
 		_ok(String(pr).contains("\"kind\": \"what these cards are") and not String(pr).to_lower().contains("tarot"),
 			"a producer is not asked for its deck's kind, or is told of tarot by the rules")
@@ -221,8 +221,8 @@ func _put_back() -> bool:
 	var plan: Dictionary = ep.read_json("plan")
 	# A deck that is shuffled deals tall cards; a box keeps its sideways ones (the control: this plan's box)
 	_ok(String((plan["look"] as Dictionary)["card_size"]) == "index", "control: a box's sideways cards landed made tall")
-	_ok(String(CardTable.dealt_look({"card_size": "index"}, {"source": "deck"})["card_size"]) == "large"
-		and String(CardTable.dealt_look({"card_size": "trading"}, {"source": "deck"})["card_size"]) == "trading",
+	_ok(String(CardsLook.dealt_look({"card_size": "index"}, {"source": "deck"})["card_size"]) == "large"
+		and String(CardsLook.dealt_look({"card_size": "trading"}, {"source": "deck"})["card_size"]) == "trading",
 		"a shuffled deck kept a card read sideways, or a tall card was changed")
 	var pos: Array = (plan["spread"] as Dictionary)["positions"]
 	_ok(String((pos[3] as Dictionary).get("destination", "")) == "stack" and bool((pos[3] as Dictionary).get("on", false))

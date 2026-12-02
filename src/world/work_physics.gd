@@ -31,7 +31,7 @@ class_name WorkPhysics
 ## ([member _sprinkles_drawn], [member _sprinkles_seen]), its timings ([member drawn_profile]). The twin
 ## is the work's own ([method Work.twin]), handed the plan as the work and its members declare it ([constant
 ## Work.PLAN_FIELDS], [method WorkMember.work_plan_fields]), the entries copies of its own ([method Work.plan_state]). Probe it
-## played as the app plays it: tests/table/episode_bake_probe.gd `--live`.
+## played as the app plays it: tests/world/episode_bake_probe.gd `--live`.
 ##
 ## What it reads of the work is the work's own data (its things and acts, [member Work.materials], [member Work.node], a spot
 ## [method Work.spot]) and what its members answer (where it bakes, [method Work.solves_here]; what a law's tool meets, [method
@@ -390,7 +390,7 @@ var twin: Work
 var _drawn_of := {}
 var sheet_bends := {}
 var _steady := false          # while a thing's touching is found ([method work_held_up]): nothing drifts
-## A probe that plays as the app plays (tests/table/episode_bake_probe.gd `--live`): the bake on a
+## A probe that plays as the app plays (tests/world/episode_bake_probe.gd `--live`): the bake on a
 ## thread of its own, as a live show's is, though a test's process waits on the caller's ([method ShowFeed.render_waits]).
 static var threaded := false
 var _work_ref: WeakRef = null
@@ -488,6 +488,52 @@ var _sprinkles_drawn: Array = []
 var _sprinkles_seen := {}
 # liquid -> [its ripples' texture, the frame's bytes it was last written from] ([method _wave_texture])
 var _wave_tex := {}
+var _liq_views: Array = []        # by liquid, as a frame draws it ([LiquidView], [method _liquid_view])
+
+
+## What a baked frame draws on the liquids' surfaces ([method _draw_liquids]), typed - made with the frame, as its `surf`: each
+## liquid's sixteen numbers (the frame's `liq`), the rings running on it (where each began, the table's space, when and how
+## big), its ripples' heights as bytes (null at rest), its dip and whether it is sunk under another.
+class Surfaces:
+	var liq := PackedFloat32Array()
+	var ring_at: Array = []       # by liquid: PackedVector3Array
+	var ring_t: Array = []        # ...PackedFloat64Array
+	var ring_size: Array = []     # ...PackedFloat64Array
+	var waves: Array = []
+	var dips := PackedVector2Array()
+	var sunk := PackedByteArray()
+
+	static func of(liq_now: PackedFloat32Array, rings: Array, waves_now: Array, dips_now: PackedVector2Array,
+			sunk_now: PackedByteArray) -> Surfaces:
+		var out := Surfaces.new()
+		out.liq = liq_now
+		out.waves = waves_now
+		out.dips = dips_now
+		out.sunk = sunk_now
+		for list in rings:
+			var at := PackedVector3Array()
+			var t := PackedFloat64Array()
+			var size := PackedFloat64Array()
+			for rd in list:
+				at.append((rd as Dictionary)["at"])
+				t.append(float((rd as Dictionary)["t"]))
+				size.append(float((rd as Dictionary)["size"]))
+			out.ring_at.append(at)
+			out.ring_t.append(t)
+			out.ring_size.append(size)
+		return out
+
+
+## A liquid as a frame draws it: its nodes (the inside it is drawn as, made as it is first poured), whether it was made with its
+## thing, its ripples and the work it is in, and how hard that boils it ([Boil]).
+class LiquidView:
+	var L: Dictionary = {}
+	var nodes: Array = []
+	var made := false
+	var waves: SurfaceWaves = null
+	var wi := -1
+	var boil_ch := ""
+	var boil_at: Callable
 # a stream and the drops drawn at nothing's size as the table stands, then freed ([method _drawn_nodes])
 var _warm: Array = []
 var _warm_ticks := 0
@@ -3455,7 +3501,7 @@ func _held_pose(wi: int, t: float, now: Transform3D) -> Variant:
 			e2.erase("_entry")
 			_held[key] = e2
 		var e3: Dictionary = _held[key]
-		return twin._eval(e3, t - float(e3["t0"]), t)
+		return twin._eval_entry(e3, t - float(e3["t0"]), t)
 	# ...between two moves the work walks it on, where it walks it ([method _walked])
 	var walked: Variant = _walked(own, t)
 	if walked != null:
@@ -3812,7 +3858,7 @@ func _with_seat(wi: int, si: int, t: float) -> bool:
 	var with := true
 	for k in 9:
 		var T := lerpf(float(e["s0"]), float(e["s1"]) - 1e-4, float(k) / 8.0)
-		var part: Transform3D = twin._eval(e, T - float(e["t0"]), T)
+		var part: Transform3D = twin._eval_entry(e, T - float(e["t0"]), T)
 		var rel := _planned_solid(si, T).affine_inverse() * part
 		# ...seated where the move begins and ends, as its keys have it - and on the way never further off than two hands'
 		# bows and sways could carry it
@@ -3910,7 +3956,7 @@ func _held_aloft(bi: int, wi: int, t: float, li := -1) -> Variant:
 			return null
 	# ...where the move left it, as the bake had the move go ([method _held_pose])
 	var s1 := ended - 1e-4
-	var end: Transform3D = twin._eval(_held[key], s1 - float(last["t0"]), s1) if _held.has(key) else last["end"]
+	var end: Transform3D = twin._eval_entry(_held[key], s1 - float(last["t0"]), s1) if _held.has(key) else last["end"]
 	if t > back_at:
 		return _put_back(own, last, key, end, (t - back_at) / BACK_TIME)
 	var up := smoothstep(0.0, HOLD_IN, t - float(last["s1"])) \
@@ -4698,7 +4744,8 @@ func _record(_t: float) -> Dictionary:
 	var sunk := PackedByteArray()
 	var waves: Array = []
 	var dips := PackedVector2Array()
-	var last_waves: Array = (frames[_k - 1] as Dictionary).get("waves", []) if _k > 0 and _k - 1 < frames.size() else []
+	var last_surf: Variant = (frames[_k - 1] as Dictionary).get("surf") if _k > 0 and _k - 1 < frames.size() else null
+	var last_waves: Array = (last_surf as Surfaces).waves if last_surf is Surfaces else []
 	for li in _liq.size():
 		var S: Dictionary = _liq[li]
 		var st: Dictionary = S["w"]
@@ -4753,8 +4800,8 @@ func _record(_t: float) -> Dictionary:
 		"wk": _kept(last, "wk", _woke),
 		"x": last["x"] if same else sim.x.duplicate(), "r": _kept(last, "r", sim.r), "alive": _kept(last, "alive", sim.alive),
 		"owner": _kept(last, "owner", sim.owner), "body": _kept(last, "body", sim.body), "bp": bp, "bi": bi, "liq": liq,
-		"streams": _streams_at(_t), "rings": _rings_at(_t), "drops": _drops_at(_t), "cut": _cuts_now(), "waves": waves,
-			"dips": dips, "sunk": sunk}
+		"streams": _streams_at(_t), "drops": _drops_at(_t), "cut": _cuts_now(),
+		"surf": Surfaces.of(liq, _rings_at(_t), waves, dips, sunk)}
 
 
 ## The last frame's [param key] if [param now] is the same, else a copy of [param now].
@@ -5145,25 +5192,27 @@ func _draw_particles(f: Dictionary) -> void:
 
 
 func _draw_liquids(f: Dictionary, t: float) -> void:
-	var liq: PackedFloat32Array = f["liq"]
+	var sf: Surfaces = f["surf"]
+	var liq := sf.liq
 	for li in liquids.size():
 		if li * 16 + 15 >= liq.size():
 			continue
-		var rings: Array = (f.get("rings", []) as Array)[li] if li < (f.get("rings", []) as Array).size() else []
-		var L: Dictionary = liquids[li]
+		var lv := _liquid_view(li)
 		var v := liq[li * 16]
-		var nodes: Array = L["nodes"]
+		var nodes := lv.nodes
 		if nodes.is_empty():
 			if v <= 1e-9:
 				continue
 			_make_inside_node(li)
-			nodes = L["nodes"]
 		var n_w := Vector3(liq[li * 16 + 1], liq[li * 16 + 2], liq[li * 16 + 3])
 		var c_w := Vector3(liq[li * 16 + 4], liq[li * 16 + 5], liq[li * 16 + 6])
 		var col := Color(liq[li * 16 + 9], liq[li * 16 + 10], liq[li * 16 + 11])
 		var hit := Vector4(liq[li * 16 + 12], liq[li * 16 + 13], liq[li * 16 + 14], liq[li * 16 + 15])
-		var rings_at: Array = rings
-		var sunk: PackedByteArray = f.get("sunk", PackedByteArray())
+		var has_rings := li < sf.ring_at.size()
+		var ring_at: PackedVector3Array = sf.ring_at[li] if has_rings else PackedVector3Array()
+		var ring_t: PackedFloat64Array = sf.ring_t[li] if has_rings else PackedFloat64Array()
+		var ring_size: PackedFloat64Array = sf.ring_size[li] if has_rings else PackedFloat64Array()
+		var sunk := sf.sunk
 		for k in nodes.size():
 			var mesh: MeshInstance3D = nodes[k]
 			mesh.visible = v > 1e-9 and not (li < sunk.size() and sunk[li] == 1)
@@ -5180,45 +5229,43 @@ func _draw_liquids(f: Dictionary, t: float) -> void:
 			mat.set_shader_parameter("show_time", t)
 			var ra := PackedVector4Array()
 			var rs := PackedFloat32Array()
-			for rd in rings_at:
-				var p := inv * ((rd as Dictionary)["at"] as Vector3)
-				ra.append(Vector4(p.x, p.y, p.z, float((rd as Dictionary)["t"])))
-				rs.append(float((rd as Dictionary)["size"]))
+			for r in ring_at.size():
+				var p := inv * ring_at[r]
+				ra.append(Vector4(p.x, p.y, p.z, ring_t[r]))
+				rs.append(ring_size[r])
 			while ra.size() < 12:
 				ra.append(Vector4(0.0, 0.0, 0.0, -100.0))
 				rs.append(0.0)
 			mat.set_shader_parameter("ring_at", ra)
 			mat.set_shader_parameter("ring_size", rs)
-			mat.set_shader_parameter("ring_count", rings_at.size())
+			mat.set_shader_parameter("ring_count", ring_at.size())
 			var hp := inv * Vector3(hit.x, hit.y, hit.z)
 			mat.set_shader_parameter("stream_at", Vector4(hp.x, hp.y, hp.z, hit.w))
-			if not bool(L["made"]):
+			if not lv.made:
 				mat.set_shader_parameter("color", col)
 			# Its shape: its ripples' heights, and its curve as it turns
-			var tex: Variant = _wave_texture(li, (f.get("waves", []) as Array)[li] if li < (f.get("waves", []) as Array).size()
-				else null)
+			var tex: Variant = _wave_texture(li, sf.waves[li] if li < sf.waves.size() else null)
 			mat.set_shader_parameter("wave_on", tex != null)
 			if tex != null:
-				var W: SurfaceWaves = L["waves"]
+				var W := lv.waves
 				mat.set_shader_parameter("wave_heights", tex)
 				mat.set_shader_parameter("wave_o", W.o)
 				mat.set_shader_parameter("wave_span", W.cell * float(W.n))
 				mat.set_shader_parameter("wave_quantum", SurfaceWaves.QUANTUM)
-			var dp: PackedVector2Array = f.get("dips", PackedVector2Array())
+			var dp := sf.dips
 			mat.set_shader_parameter("dip", dp[li].x if li < dp.size() else 0.0)
 			mat.set_shader_parameter("dip_r2", dp[li].y if li < dp.size() else 0.0)
 			# Its bubbles ([Boil]), each where it breaks, as the work's sound hears it: (x, z) from the surface's middle in the
 			# mesh's space, its radius and how far it is from rising to breaking (past 1, its ring running out)
 			var bubbles := PackedVector4Array()
-			var wi := int(L["wi"])
+			var wi := lv.wi
 			# ...by the work's channels, this thread's own: the twin's are the bake's, handed a new plan a
 			# sentence ([method _take_plan]) - read from here as it took one, the old plan would be freed under the read
-			if wi >= 0 and (work._chan.has("w%d:boil" % wi) or float(work._rest.get("w%d:boil" % wi, 0.0)) > 0.0):
-				var W2: SurfaceWaves = L["waves"]
+			if wi >= 0 and (work._chan.has(lv.boil_ch) or float(work._rest.get(lv.boil_ch, 0.0)) > 0.0):
+				var W2 := lv.waves
 				var half := float(W2.n) * W2.cell * 0.5
-				var ch := "w%d:boil" % wi
 				var sc := mw.basis.get_scale().x
-				for bb in Boil.showing(wi, t, func(T: float) -> float: return float(work.value(ch, T)), half * 2.0, BUBBLES_DRAWN):
+				for bb in Boil.showing(wi, t, lv.boil_at, half * 2.0, BUBBLES_DRAWN):
 					var at2: Vector2 = (bb as Dictionary)["at"]
 					var wpos := c_w + (mw.basis.x.normalized() * at2.x + mw.basis.z.normalized() * at2.y) * half
 					var mp := inv * wpos - inv * c_w
@@ -5229,6 +5276,28 @@ func _draw_liquids(f: Dictionary, t: float) -> void:
 				bubbles.append(Vector4.ZERO)
 			mat.set_shader_parameter("bubble", bubbles)
 			mat.set_shader_parameter("bubble_count", nb)
+
+
+## Liquid [param li] as a frame draws it, made again when the liquid is another.
+func _liquid_view(li: int) -> LiquidView:
+	var L: Dictionary = liquids[li]
+	var lv: LiquidView = _liq_views[li] if li < _liq_views.size() else null
+	if lv == null or not is_same(lv.L, L):
+		lv = LiquidView.new()
+		lv.L = L
+		lv.nodes = L["nodes"]
+		lv.made = bool(L["made"])
+		lv.waves = L["waves"]
+		lv.wi = int(L["wi"])
+		var ch := "w%d:boil" % lv.wi
+		lv.boil_ch = ch
+		# (...holding the work weakly: a view kept here never holds the work, which holds this)
+		var held: WeakRef = weakref(work)
+		lv.boil_at = func(T: float) -> float: return float((held.get_ref() as Work).value(ch, T))
+		if _liq_views.size() <= li:
+			_liq_views.resize(li + 1)
+		_liq_views[li] = lv
+	return lv
 
 
 ## Liquid [param li]'s ripples [param bytes] (a frame's, [method SurfaceWaves.bytes]) as a texture its shader reads - made

@@ -7,7 +7,8 @@ class_name ClippedPhotosPart
 ## Each print is drawn on its page with its white border and the shadow the lamp throws ([method book_draw_image]), its clip over
 ## it ([method book_draw_overlay]), and the clips of the sheet's other side behind it. While the words a print hides are read
 ## it curls back from its free edge over a roller toward its clip and settles again after ([method peel_latch]); the open
-## spread's prints come down before its leaf turns ([method book_turn_ready]). The clips on pages that are not open are flat
+## spread's prints come down before its leaf turns ([method book_turn_ready]; where a pen's plan turns it, as its turn is due,
+## `book_turn_due`). The clips on pages that are not open are flat
 ## pieces of the page blocks, at their sheet's height ([method book_place_leaves]), so what stands past the block's edge shows
 ## as on a real book.
 ##
@@ -103,7 +104,10 @@ func _tick_peel() -> void:
 	# The photos are put back before the leaf turns (a lifted photo on a turning leaf would vanish with
 	# it): as the voice nears the next spread every photo on this one is sent down, whatever its hold,
 	# and [method book_turn_ready] keeps the leaf still until they are flat.
-	var turning_soon = r.is_empty() == false and _next_spread_in(r, now) < SETTLE_BEFORE_TURN
+	# (where a part plans the turns, a pen's, from its plan: down before the leaf lifts)
+	var due := float(format.asked("book_turn_due", [], NAN))
+	var turning_soon: bool = due < PEEL_TIME + 0.4 if not is_nan(due) \
+		else (not r.is_empty() and _next_spread_in(r, now) < SETTLE_BEFORE_TURN)
 	for page in bound._needed_pages():
 		if page < 0 or page >= typeset._layout.pages.size():
 			continue
