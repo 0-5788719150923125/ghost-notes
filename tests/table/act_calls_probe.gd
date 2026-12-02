@@ -78,7 +78,7 @@ func _run() -> void:
 		if i < first:
 			continue
 		timed += took
-		var ph: TablePhysics = null
+		var ph: WorkPhysics = null
 		var pv: TablePreview = tools._preview
 		if pv != null and pv._format != null and is_instance_valid(pv._format) and pv._format._work != null:
 			ph = pv._format._tw.physics

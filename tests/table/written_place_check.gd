@@ -1,6 +1,6 @@
 extends Node
 
-## Things stand where the set dresser wrote them. A thing with an `at` is stood by [method TableThings.stand_at], not hunted for
+## Things stand where the set dresser wrote them. A thing with an `at` is stood by [method LayoutPlacer.stand_at], not hunted for
 ## in a zone; over several seeds, on a fixture of its own:
 ##
 ##   - a thing whose written spot is clear stands exactly there, turned and sized as written - no hand's jitter; one moved was
@@ -15,10 +15,10 @@ extends Node
 ##     blueprint's `unstood` with where it was written and why;
 ##   - a thing with no `at` still finds a spot in its zone, clear of every written thing;
 ##   - a crowded table - 28 small things written in rows round the back and sides - stands nearly whole;
-##   - what rests on another (`on`, [method TableThings.rest_on]) stands on it: a book on a book on its cover, a stone on that one
-##     higher again, a bead with no `at` over the middle of an open dish on its floor and under its rim (controls: each foot lies
-##     over what it rests on, where on the table it could not stand); a thing on one left off stands where it is written, on the
-##     table; one whose foot runs off what it rests on is left off, its reason saying so; the blueprint marks what rests;
+##   - what rests on another (`on`, [method LayoutPlacer.rest_on]) stands on it: a book on a book on its cover, a stone on that
+##     one higher again, a bead with no `at` over the middle of an open dish on its floor and under its rim (controls: each foot
+##     lies over what it rests on, where on the table it could not stand); a thing on one left off stands where it is written, on
+##     the table; one whose foot runs off what it rests on is left off, its reason saying so; the blueprint marks what rests;
 ##   - the blueprint ([method TableThings.blueprint]) holds every stood thing, its written spot and move, the spread's cards,
 ##     where nothing may stand, the camera; and the drawing ([method TableBlueprint.view]) fits every thing.
 ##
@@ -310,8 +310,8 @@ func _build(s: int, table: Dictionary) -> void:
 ## counts - here, the cards' room and the table's edge, the things before it standing far off.
 func _nearer_clear(th: Dictionary, written: Vector2, keep: Array) -> int:
 	var at := Vector2((th["node"] as Node3D).position.x, (th["node"] as Node3D).position.z)
-	var reach := at.distance_to(written) - 2.0 * TableThings.NUDGE_STEP
-	var step := TableThings.NUDGE_STEP
+	var reach := at.distance_to(written) - 2.0 * float(Layout.recipe(TableThings.RECIPE)["place"]["written"]["step"])
+	var step := float(Layout.recipe(TableThings.RECIPE)["place"]["written"]["step"])
 	var out := 0
 	var y := -reach
 	while y <= reach:
@@ -349,7 +349,8 @@ func _hits(foot: PackedVector2Array, keep: Array, self_: Dictionary, flame_front
 			return true
 	for th in format._things_part.on_table:
 		if th != self_ and String((th as Dictionary)["name"]) != String(self_.get("name", "")) \
-				and Geo.within(foot, (th as Dictionary)["outline"], TableThings.WRITTEN_GAP):
+				and Geo.within(foot, (th as Dictionary)["outline"],
+					float(Layout.recipe(TableThings.RECIPE)["place"]["written"]["gap"])):
 			return true
 	return false
 

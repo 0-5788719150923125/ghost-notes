@@ -82,13 +82,13 @@ const RATE := 60.0
 
 # --- the verbs: what a hand does, and the words a mark may say of it -----------------------------------------------------
 
-## What an act does. `things` what it can be done to (the first its own), `tool` what does it (contact.py's materials), `secs` how
-## long it takes when its mark gives none, and the motion it is made of: its `strokes` (their pace in cycles a second, half a
-## stroke `reach` in m, how hard `press` in N) or its `taps` (taps a second in a roll `rate`, the most in a roll `group`, the rest
-## between rolls `gap` in s, the speed landing `speed` in m/s, how far off between rolls `hover` in m) - each moved by its `law`
-## ([constant LAWS]; the circles pattern by `circles`). Laid by the layer of the kind of thing it is done to: its own way where
-## it names one (`lays`, a function of that layer), unless the thing is one of the kinds it names in `not_on`; else that layer's
-## `on`.
+## What an act does. `things` what it can be done to (the first its own), `tool` what does it (a material of the hands' sound set,
+## data/sounds/hands.json), `secs` how long it takes when its mark gives none, and the motion it is made of: its `strokes` (their
+## pace in cycles a second, half a stroke `reach` in m, how hard `press` in N) or its `taps` (taps a second in a roll `rate`, the
+## most in a roll `group`, the rest between rolls `gap` in s, the speed landing `speed` in m/s, how far off between rolls `hover`
+## in m) - each moved by its `law` ([constant LAWS]; the circles pattern by `circles`). Laid by the layer of the kind of thing it
+## is done to: its own way where it names one (`lays`, a function of that layer), unless the thing is one of the kinds it names in
+## `not_on`; else that layer's `on`.
 const VERBS := {
 	"rub": {"label": "Rub", "blurb": "Fingertips rubbed over it: on the windscreen a deep, soft sweep that rises and roughens as they go faster; on a hard thing its grain under a soft fingertip.",
 		"tool": "skin", "secs": 14.0, "law": "strokes", "strokes": {"pace": 1.5, "reach": 0.024, "press": 1.1}},
@@ -153,9 +153,6 @@ const PATTERNS := {
 	"long": {"label": "Long strokes", "blurb": "Strokes nearly twice as long.", "reach": 1.8},
 	"short": {"label": "Short strokes", "blurb": "Short, quick strokes.", "reach": 0.5},
 }
-## What the sound host knows a thing to be made of (hosts/music/contact.py MATERIALS, held to it by test_contact.py): every
-## contact's and hit's `on` and `by` is one of these.
-const SOUND_MATERIALS := ["wood", "plastic", "metal", "glass", "fur", "skin", "nail", "bristle"]
 ## The words of a mark that are not a thing, side, pace, press or pattern: `under` (the words after it said over it) and a tool.
 const TOOLS := {"nails": "nail", "fingertips": "skin", "fingers": "skin"}
 

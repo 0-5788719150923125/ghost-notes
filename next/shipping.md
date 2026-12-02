@@ -69,7 +69,7 @@ Steam release. No person has run Ghost Notes on Windows or a Mac.
   T - P, frames kept from T) and a test that renders a short show whole and as two spans and compares the seam's frames
   exactly (control: no warm-up on a show with subtitles). Exact frames hold on one GPU and one Godot binary, so a job's
   spans run on one instance type.
-- Physics to a span's start: each worker bakes to T - P (`TablePhysics`); checkpoints in a file only if that eats the gain.
+- Physics to a span's start: each worker bakes to T - P (`WorkPhysics`); checkpoints in a file only if that eats the gain.
 - N spans as N processes on this PC, stitched, so the cloud changes only where spans run.
 - `../platformer` holds what lives between renders, in a workspace of its own: a golden image (Ubuntu 24.04, the NVIDIA
   driver with Vulkan, Xvfb, ffmpeg, the official Godot), a bucket whose jobs expire in 7 days, a public subnet with

@@ -447,7 +447,7 @@ func _painter() -> void:
 	var told := Skins.act_natural((safe["acts"] as Array)[1], doc, table, true)
 	var took := float((((els[1] as Dictionary)["plan"]) as Dictionary)["seconds"])
 	_ok((safe["acts"] as Array).size() == 2
-		and absf(told - took - TablePaint.FETCH - TablePaint.RETURN - TablePaint.MOVE - TablePaint.LOAD) < 1.0,
+		and absf(told - took - WorkPaint.FETCH - WorkPaint.RETURN - WorkPaint.MOVE - WorkPaint.LOAD) < 1.0,
 		"told what its operations took: %.0f s for %.0f s laid" % [told, took])
 	var designed := {"designs": [{"thing": "mask", "part": "face",
 		"elements": [{"id": "base", "paint": "#f4f1ea", "fill": "all"}]}]}

@@ -10,7 +10,7 @@ class_name LetterPace
 ## What it reads of the letter it paces (the format's `letter` part, by its key): `_spans` (its thoughts, stills and pictures,
 ## `{kind, from, to}`) and `_pauses` (each spoken word a hesitation follows).
 ##
-## Test: tests/desk/letter_check.gd.
+## Test: tests/world/letter_check.gd.
 
 ## The letter this paces: the format's `letter` part.
 var letter

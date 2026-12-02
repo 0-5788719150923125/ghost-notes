@@ -1,6 +1,6 @@
 extends Node
 
-## What is built, on a mounted table ([TableAssembly], next/assembly.md): a stock finds its inside on a real thing by rays, its
+## What is built, on a mounted table ([WorkAssembly], next/assembly.md): a stock finds its inside on a real thing by rays, its
 ## pieces lie inside the walls, a thing with no hollow holds none and says so, nothing else stands on the plate, the acts are
 ## scheduled under the words and through their silences, and what `act` tells a puppeteer is true. A table on the stage begins a
 ## real record of it, which the show waits for, plays from and hears (what bodies do is assembly_bake_check's). An hour of it
@@ -138,7 +138,7 @@ func _stands() -> void:
 	_ok(over == 0, "nothing stands far over its rim: %d" % over)
 	# nothing else may stand on the plate or a pile
 	var keep: Array = format._things_part.off_limits()
-	var at := TableAssembly.base_center(TableWork.of(w).assembly_spec, format._plan)
+	var at := TableThings.base_center(TableWork.of(w).assembly_spec, format._plan)
 	_ok(keep.any(func(r: Rect2) -> bool: return r.has_point(at)), "the plate keeps its room on the table")
 	_ok(keep.any(func(r: Rect2) -> bool: return r.has_point(Vector2(0.34, -0.08 + Tables.ORIGIN.y))), "a pile keeps its room")
 	_ok(not w.notes.has("the stock"), "nothing to say of its stocks: %s" % str(w.notes))
@@ -275,8 +275,8 @@ func _live() -> void:
 			for f in DirAccess.get_files_at(own.path_join(d)):
 				DirAccess.remove_absolute(own.path_join(d).path_join(f))
 			DirAccess.remove_absolute(own.path_join(d))
-	TableAssembly.bake_root = own
-	TableAssembly.live_in_tests = true
+	WorkAssembly.bake_root = own
+	WorkAssembly.live_in_tests = true
 	var table := Look._table().duplicate(true)
 	((table["assembly"] as Dictionary)["stock"] as Array)[0] = {"name": "the tub", "thing": "toy tub", "fill": 0.85, "count": 30}
 	((table["assembly"] as Dictionary)["stock"] as Array)[1] = {"name": "the pile", "at": [34, -8], "radius": 11, "count": 30,
@@ -317,8 +317,8 @@ func _live() -> void:
 	_ok(not TableWork.of(w).assembly.behind(lg._t0[0] + 1.0), "and the show does not wait for what is there")
 	# ...its stops and moves are the record's now, and a moment of it is a pose of it
 	_ok(not is_nan(lg.tau_at(lg._t0[1] + 0.2)), "a moment of the show is a moment of the record")
-	TableAssembly.live_in_tests = false
-	TableAssembly.bake_root = ""
+	WorkAssembly.live_in_tests = false
+	WorkAssembly.bake_root = ""
 	_build(Look._table(), Look._acts(), SAID)
 
 

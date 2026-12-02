@@ -1,11 +1,11 @@
 extends RefCounted
 class_name Flame
 
-## Flame - a candle's flame, for any host that burns one (the card table's [TableLight], a desk's [DeskLight]): its
+## Flame - a candle's flame, for any host that burns one (a set's [SetLight], a desk's [DeskLight]): its
 ## wick and quad, how it flickers and gutters in its own time, the shadow its light throws, and the render layer that keeps
 ## a candle out of its own shadows. Pure and static: a host keeps the nodes and the clock.
 ##
-## Test: tests/table/table_light_check.gd, tests/desk/desk_light_check.gd, tests/table/table_shadow_check.gd.
+## Test: tests/table/table_light_check.gd, tests/world/desk_light_check.gd, tests/table/table_shadow_check.gd.
 
 ## The render layer of the first candle's body (the next is the next bit), so each flame can leave
 ## its own candle out of its shadows - and only its own: a candle stands in the key's light.
@@ -107,6 +107,19 @@ static func shadow(light: OmniLight3D) -> void:
 	ShadowFilter.filter(light, Lights.SHADOW_TEXELS)
 	light.shadow_bias = 0.004
 	light.shadow_enabled = true
+
+
+## A lit thing's one light, warm, just over [param at] (the middle of its flames): it lights everything but its own thing (render
+## layer [param own]) and throws shadows from all of it ([method shadow]) - a flame lighting its own holder blows it out.
+static func light(at: Vector3, own: int) -> OmniLight3D:
+	var l := OmniLight3D.new()
+	l.light_color = Color(1.0, 0.7, 0.4)
+	l.omni_range = 1.4
+	l.shadow_caster_mask = 0xFFFFFFFF & ~own & ~Lights.SCREEN_MASK
+	l.light_cull_mask = 0xFFFFFFFF & ~own
+	shadow(l)
+	l.position = at + Vector3(0.0, 0.016, 0.0)
+	return l
 
 
 ## How a flame flickers - its own way, so no two keep time, from [param seed] and [param salt]: a tempo, how steadily it

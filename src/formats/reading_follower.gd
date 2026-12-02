@@ -40,7 +40,7 @@ const PAST_GAP := 1.0
 
 ## A mid-way start's past, near: its earlier words placed just before 0, spaced as the estimate
 ## spaces them and ending PAST_GAP before it, so what they cue is done before the show begins and a
-## table's physics bakes it before the first frame ([member TablePhysics._t0]). The table's follower
+## table's physics bakes it before the first frame ([member WorkPhysics._t0]). The table's follower
 ## asks for it; a desk's keeps its past long ago.
 var near_past := false
 ## A word's length where nothing heard gives one (seconds).

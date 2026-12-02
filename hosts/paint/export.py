@@ -2,7 +2,7 @@
 layer's marks with one tool in one paint, as a hand works - and each element's program and maps, on one clock, so
 the tool the show moves and the paint that appears under it cannot drift apart.
 
-The program is the show's own (src/table/skins.gd, `Skins._Prog.done()`): keys `[t, x, y, lift, press, where]`
+The program is the show's own (src/world/skins.gd, `Skins._Prog.done()`): keys `[t, x, y, lift, press, where]`
 (millimeters over the surface's frame; `where` 1 back at the pot) and strokes `{pts, t, r, load, press}` (a
 press's also `side`, "face" or "corner"), at the show's own pace - the constants below are `Skins`', line for
 line. The maps are what skin_paint.gdshader draws an element from (PaintLayers.render's): what each point holds
@@ -20,7 +20,7 @@ from canvas import PX
 from color import enc
 from tools import TOOLS
 
-# --- Skins' pace, line for line (src/table/skins.gd)
+# --- Skins' pace, line for line (src/world/skins.gd)
 # -------------------------------------------------------------------------------
 LINE_SPEED = 7.0
 SWEEP_SPEED = 14.0
@@ -189,8 +189,8 @@ def _press_of(hw, r):
 # found them (the next pull of a brush often ran the other way to the last, 89 degrees between pulls on average)
 # and the show leans a brush the way it is pulled, so its handle would be thrown from side to side. A pull whose
 # paint is laid alike at both ends is drawn the way nearest the one before it (where they are about parallel:
-# within HEADING_SAME), else up the face and out to its side, the way the show holds a brush (src/table/
-# table_paint.gd, HELD_OUT); and a run of such pulls is laid in bins of HEADING_BIN degrees of the way they go, the
+# within HEADING_SAME), else up the face and out to its side, the way the show holds a brush (src/world/
+# work_paint.gd, HELD_OUT); and a run of such pulls is laid in bins of HEADING_BIN degrees of the way they go, the
 # one first come to first, each swept across - the same paint over itself, in any order, is what it was. A pull
 # whose ends differ (a tail, a load running out: ENDS_ALIKE) keeps its own way and place.
 HEADING_SAME = 0.5

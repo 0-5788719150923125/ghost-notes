@@ -50,7 +50,7 @@ static func rings(s: Synth, sounds: Dictionary, kind: String, size: float, amp: 
 			s.kit.sine(f, float(row["decay"]) / (1.0 + 0.5 * k), amp * float(row["amp"]) / (1.0 + k), to)
 
 
-## A hard plastic piece ([TableAssembly]'s press home, a piece pulled off, a plate dragged): small and stiff, so it rings high and
+## A hard plastic piece ([WorkAssembly]'s press home, a piece pulled off, a plate dragged): small and stiff, so it rings high and
 ## is gone in a few milliseconds, higher the smaller it is (`f` for one 18 mm across, drawn a little either way); its `modes`
 ## `[ratio, level, share of the decay]` at `amp` times its `strength`, a tick of noise (`noise`), and a low knock of its `body`.
 static func molded(s: Synth, r: Dictionary, item: Dictionary, to: Vector2) -> void:

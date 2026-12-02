@@ -4,7 +4,7 @@ class_name EpisodePace
 ## EpisodePace - an episode's pen at the desk ([DeskPace]): each write on its way ([PenPace]: never behind the voice, never past
 ## its quickest), begun as early as its way allows, done when its way is; a drawing done with its words.
 ##
-## Test: tests/desk/episode_desk_check.gd (the pen kept to its words).
+## Test: tests/table_show/episode_desk_check.gd (the pen kept to its words).
 
 ## Each write's way ([method way]), as worked out for the plan and the start it was made for.
 var _ways := {}

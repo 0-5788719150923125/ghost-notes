@@ -7,7 +7,7 @@ class_name DeskLookPart
 ## DeskLook.picks_of]); a format reads them as its settings ([method rows_over]). A note that kept them in its Format block
 ## (`was`) has them taken into its `parts` the first time it opens ([method PartRows.apply]).
 ##
-## Test: tests/rows/letter_rows_check.gd, tests/desk/episode_desk_check.gd.
+## Test: tests/rows/letter_rows_check.gd, tests/table_show/episode_desk_check.gd.
 
 const FIELDS := {
 	"seed": {"was": "seed", "label": "Seed", "type": "seed", "default": 0, "note": true,

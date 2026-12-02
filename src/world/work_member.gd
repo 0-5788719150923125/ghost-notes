@@ -173,8 +173,25 @@ func work_held_up(_ch: String, _e: Dictionary, _next: Dictionary, _t: float) -> 
 	return null
 
 
+## Where channel [param ch] is at [param t] between a move's entry [param e] and the next on it, [param next], where the member
+## walks it on between them (a pen a hand keeps holding from one write to the next) - null: held where the move left it.
+func work_between(_ch: String, _e: Dictionary, _next: Dictionary, _t: float) -> Variant:
+	return null
+
+
+## Whether entry [param e]'s tool is already where its law has it as its act begins, walked there by the member ([method
+## work_between]): no hand brings it in ([constant Work.BLEND_IN]).
+func work_held_on(_e: Dictionary) -> bool:
+	return false
+
+
 ## The beat a reading's action [param a] begins (null: the action's own `beat`).
 func work_beat_of(_a: Dictionary) -> Variant:
+	return null
+
+
+## The id of the session's event a reading's action [param a] names (a game's dice thrown, a figure moved; null: none).
+func work_event_of(_a: Dictionary) -> Variant:
 	return null
 
 
@@ -186,6 +203,23 @@ func work_hand_alone(_a: Dictionary) -> bool:
 ## How long a hand rests a thing it laid down (null: the work's own, [constant Work.LAID_REST]).
 func work_laid_rest() -> Variant:
 	return null
+
+
+## A number a person judged for this show, by its key (a pace, a longest rest): null where it is not this member's to say.
+func work_tuned(_key: String) -> Variant:
+	return null
+
+
+## What the set's skins are painted with, where this member hands it: `{designs` (the design document, `skin.json`'s form),
+## `ref` (the picture the designs were made from, an Image or null), `ref_on` ("thing/part": what it is of), `dir` (where a
+## painter host kept what it laid, "" none)`}` - null where it is not this member's.
+func work_painting() -> Variant:
+	return null
+
+
+## A breath for the app's thread, in a long loop of a set built on a worker.
+func work_breathe() -> void:
+	pass
 
 
 ## Before the acts are taken, ahead of every member's [method work_build_first]: the set as the member takes it, and the members
@@ -285,6 +319,44 @@ func work_behind(_t: float) -> bool:
 ## How far what the member makes ahead of the show is ready, from [param t] (show seconds; null: nothing it makes ahead).
 func work_ready_to(_t: float) -> Variant:
 	return null
+
+
+## Whether a solver of the work's runs on the caller's thread, the work waiting on it as it asks (a set built aside and not to be
+## played): null where it is not the member's to say ([method Work.solves_here]).
+func work_solves_here() -> Variant:
+	return null
+
+
+## Whether the work's set stands on a stage, a show playing it: null where it is not the member's to say ([method Work.on_stage]).
+func work_on_stage() -> Variant:
+	return null
+
+
+## The outline of the ground the set stands on ([method Tables.top_outline]'s keys): null where it is not the member's to say
+## ([method Work.ground_outline]).
+func work_ground_outline() -> Variant:
+	return null
+
+
+## A twin of the work made for a solver on a thread of its own ([method Work.twin]): the member's own part of it joined to
+## [param twin] (nothing: none of it goes over).
+func work_twin(_twin: Work) -> void:
+	pass
+
+
+## The member's own fields a twin is handed, declared as [constant Work.PLAN_FIELDS] declares the engine's ({}: none).
+func work_plan_fields() -> Dictionary:
+	return {}
+
+
+## ...those of them handed at [param when] ("made", "bound", "planned"), by name.
+func work_plan_state(_when: Array) -> Dictionary:
+	return {}
+
+
+## ...taken up by the member's twin from plan [param state] (which holds every member's and the engine's: it takes its own).
+func work_adopt_plan(_state: Dictionary) -> void:
+	pass
 
 
 ## How far ahead of the show the member may make what it makes: [param seconds] while the show is paused (to its end, at most

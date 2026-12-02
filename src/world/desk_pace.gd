@@ -6,7 +6,7 @@ class_name DeskPace
 ## pen's plan ([PenPart]) asks its pace; which pace is its definition's pen part's (`pace`, [constant PenPart.PACES]), never a
 ## subclass's override. This is the desk's own: as it is said, a little before.
 ##
-## Test: tests/desk/episode_desk_check.gd, tests/desk/letter_check.gd (each desk's pen against its voice).
+## Test: tests/table_show/episode_desk_check.gd, tests/world/letter_check.gd (each desk's pen against its voice).
 
 ## The pen part this paces: its plan, the actions it places and the words it follows.
 var pen: PenPart

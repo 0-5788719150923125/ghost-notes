@@ -9,7 +9,7 @@ class_name DeskLight
 ## `leads`), the one that lights it most is the key; any other burns as a fill.
 ##
 ## A candle is held to what the paper can take where its light falls hardest ([constant PAGE_HEAT], as the table's rule
-## for its cloth, [constant TablePart.HEAT]), so no page burns out.
+## for its cloth, [constant SetLight.HEAT]), so no page burns out.
 ##
 ## The desk's camera looks nearly straight down, where a standing flame quad would be seen edge on; here it faces the
 ## camera, foreshortened only to [constant FLAME_SQUAT].
@@ -84,13 +84,7 @@ func build(look: Dictionary, lit: Array, seed: int) -> void:
 				"flicker": Flame.flicker(seed, "desk %d %d" % [i, k])})
 			at += flame.position
 		at /= float(maxi(flames.size(), 1))
-		var l := OmniLight3D.new()
-		l.light_color = Color(1.0, 0.7, 0.4)
-		l.omni_range = 1.4
-		l.shadow_caster_mask = 0xFFFFFFFF & ~own & ~Lights.SCREEN_MASK
-		l.light_cull_mask = 0xFFFFFFFF & ~own
-		Flame.shadow(l)
-		l.position = at + Vector3(0.0, 0.016, 0.0)
+		var l := Flame.light(at, own)
 		_root.add_child(l)
 		var field := page_field(l.position)
 		fields.append(field)
@@ -196,7 +190,7 @@ static func paper_lum(look: Dictionary) -> float:
 
 
 ## How a light at [param at] falls on the page at energy 1, over the pad's face: (its mean, its most). The light on a
-## point is its slant over its distance squared ([method TableLight.light_the_table]).
+## point is its slant over its distance squared ([method SetLight.light_set]).
 static func page_field(at: Vector3) -> Vector2:
 	var sum := 0.0
 	var most := 0.0

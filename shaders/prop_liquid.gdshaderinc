@@ -5,7 +5,7 @@ uniform vec3 color2 : source_color = vec3(0.8, 0.8, 0.9);
 uniform float polish : hint_range(0.0, 1.0) = 0.95;
 uniform float pattern : hint_range(0.0, 1.0) = 0.25;
 uniform float clarity : hint_range(0.0, 1.0) = 0.4;
-// HOW CLOUDED IT IS by what has been rinsed in it (0 clean, 1 thick with paint; TablePaint.cloud_at): a clear liquid is seen
+// HOW CLOUDED IT IS by what has been rinsed in it (0 clean, 1 thick with paint; WorkPaint.cloud_at): a clear liquid is seen
 // through less as it clouds (prop_liquid_clear.gdshader)
 uniform float murk : hint_range(0.0, 1.0) = 0.0;
 uniform float grain = 1.0;
@@ -26,7 +26,7 @@ uniform float ring_size[12];
 uniform int ring_count = 0;
 // where a stream falls on it (the mesh's space) and how hard (meters of ripple, 0 for none)
 uniform vec4 stream_at = vec4(0.0);
-// ITS BUBBLES BREAKING (src/table/boil.gd - the very ones the work's sound hears): each (x, z) from the surface's middle in the
+// ITS BUBBLES BREAKING (src/world/boil.gd - the very ones the work's sound hears): each (x, z) from the surface's middle in the
 // mesh's space, its radius (meters), and how far it is from rising to breaking - past 1, its ring running out
 uniform vec4 bubble[16];
 uniform int bubble_count = 0;

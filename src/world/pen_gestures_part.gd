@@ -13,7 +13,7 @@ class_name PenGesturesPart
 ## `writing_pen_in_hand` and `writing_place_pen`, each the page's own where no gesture is under way; it asks the format where
 ## the camera aims (`camera_aim`), and sees its eye as the world's camera.
 ##
-## Test: tests/desk/letter_check.gd.
+## Test: tests/world/letter_check.gd.
 
 ## The tap: where the top comes down - by the line last written, where the camera is (px of the page: on the paper a rule
 ## and a half under it, toward the right; or on the desk beside the pad, level with it), how long it takes to turn the pen

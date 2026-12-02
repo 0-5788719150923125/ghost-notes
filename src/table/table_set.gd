@@ -3,8 +3,10 @@ class_name TableSet
 
 ## TableSet - a card table's things as a set generator ([constant SetPart.GENERATORS] `table`): each thing of the set dresser's
 ## table built ([method Props.build]; one draped over the table's edge built in its space) and stood round the cards off the tree
-## - the deck box first, where the deck would be, then the rest ([method TableThings.place]: written where it stands, else in its
-## zone with its group, resting on another where it says). What placing reads of the table is handed in, never asked of it:
+## - the deck box first, where the deck would be, then the rest by the one layout engine ([method TableThings.place]:
+##   [LayoutPlacer]
+## by the recipe `data/layouts/table.json` - written where it stands, else in its zone with its group, resting on another where
+## it says). What placing reads of the table is handed in, never asked of it:
 ##
 ##   spec     the table, made safe ([method CardTable.sanitize_table]): its `things`, `materials`, `layers`, `assembly`
 ##   seed     the episode's number (each thing drawn with it and its place)

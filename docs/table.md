@@ -5,7 +5,7 @@ A table show's data as rows: what a person may set of an act, a thing and a part
 
 What a person may set of a table show's data, as rows (next/editing.md step 5): each field's type, label, sentence, default and bounds, in the shape `SchemaForm` draws, so the inspector a picked act or thing opens in (`TimelineDock`) is these tables. What a row does not name is still shown, as what its value is (`SchemaForm.infer`); the agents' own words for the same fields stay theirs (`Props.SHAPES`, the set dresser's and the puppeteer's rules).
 
-The bounds are what the table itself takes: an act's length as `Motions.sanitize_acts` keeps it, a thing's place in centimeters from the middle of the reading (`TableThings.stand_at`).
+The bounds are what the table itself takes: an act's length as `Motions.sanitize_acts` keeps it, a thing's place in centimeters from the middle of the reading (`LayoutPlacer.stand_at`).
 
 Source: [src/table/table_rows.gd](../src/table/table_rows.gd)
 

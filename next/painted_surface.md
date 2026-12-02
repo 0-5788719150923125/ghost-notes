@@ -2,7 +2,7 @@
 
 **Status.** Built, and the show for it is Joker Motivation. A mask (`FaceForm`) has a painted `skin`. The face is painted first and
 checked, then split into layers by the art director and painted layer by layer by the image painter. The painter host
-(`hosts/paint/`) lays the layers, and the show plays them from their maps and programs (`TablePaint._from_hosts`). It has run end to
+(`hosts/paint/`) lays the layers, and the show plays them from their maps and programs (`WorkPaint._from_hosts`). It has run end to
 end on one episode. Awaiting the author's eye on a new episode in the app and on the rust mask, and their ear on the voice over the
 painting.
 
@@ -14,7 +14,7 @@ painting.
 - One plan, one canvas everywhere. An episode painted by `PainterTools` without layers is still laid again by the show, not
   replayed from the marks the painter saw.
 - The host's sponge made to match the table's. The host prints a disc with pores, but the table's sponge is a real shape with
-  sides (`TablePaint._side_touch`), so what the host judged differs from what plays.
+  sides (`WorkPaint._side_touch`), so what the host judged differs from what plays.
 - The holds found as a table stands kept beside the episode, keyed by what they are found from, so a second play does not wait
   for them.
 - A true distance to the surface near a steep nose, where two readings of depth disagree by a few millimeters.

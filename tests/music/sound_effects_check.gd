@@ -15,9 +15,11 @@ extends Node
 ## - A version is kept, never replaced: a second is added and used, the first still there and usable again; a sound with a
 ##   version but no file made plays nothing (`made`, `made_in`) - the control, its WAV there, plays it with its secs and tail.
 ## - A design keeps the draft its designer left as a new version only when it changed and can be made: valid and new, kept;
-##   the same patch again, not (control); not JSON, or a source nobody knows, not, saying why.
-## - The patch's rows are the renderer's: every source sound.py makes is a row the designer is told, and no row is a source
-##   it does not make (both ways); the system prompt names every source and field.
+##   the same patch again, not (control); not JSON, a source nobody knows or no play, not, saying why.
+## - A sound kept before a patch named its play is read as a recipe of play patch and written back so, its numbers as they were;
+##   one kept with its play is left as written (control).
+## - The patch's rows are the effects set's (data/sounds/effects.json), which sound.py reads too and holds no list of its own; a
+##   patch's play is one the synthesizer knows, made ahead by a set it reads; the system prompt names every source and field.
 ## - A WAV is read into frames as written (16-bit stereo): left and right apart, at their levels; the control, not a WAV, none.
 ## - The heard numbers are told in words: an abrupt end says so, a fade says how long.
 ## - The Sound card: beside a Voice it plays no song (its Source none, the song's sources grayed saying why) and holds the sound
@@ -74,7 +76,8 @@ func _clear(dir: String) -> void:
 
 
 func _patch(secs := 2.0) -> Dictionary:
-	return {"secs": secs, "tail": 1.0, "layers": [{"source": "modal", "modes": [[2400.0, 0.3, 1.0]], "hits": [0.0, 0.4]}]}
+	return {"play": "patch", "secs": secs, "tail": 1.0, "layers": [{"source": "modal", "modes": [[2400.0, 0.3, 1.0]],
+		"hits": [0.0, 0.4]}]}
 
 
 func _marks() -> void:
@@ -123,31 +126,64 @@ func _design() -> void:
 	d.draft = "{ not json"
 	var bad := d.keep_draft()
 	var bad_why := d.error
-	d.draft = JSON.stringify({"secs": 1.0, "layers": [{"source": "violin"}]})
+	d.draft = JSON.stringify({"play": "patch", "secs": 1.0, "layers": [{"source": "violin"}]})
 	var odd := d.keep_draft()
+	var odd_why := d.error
+	var bare := _patch(2.5)
+	bare.erase("play")
+	d.draft = JSON.stringify(bare)
+	var playless := d.keep_draft()
 	_ok(kept == 0 and again == -1 and SoundEffects.versions(key).size() == 1,
 		"a design keeps a new valid draft as a version, and the same patch again not (%d, %d)" % [kept, again])
-	_ok(bad == -1 and bad_why.contains("JSON") and odd == -1 and d.error.contains("source") and SoundEffects.versions(key).size()
-		== 1,
-		"a draft that is not JSON or names an unknown source keeps nothing, saying why (%s / %s)" % [bad_why, d.error])
+	_ok(bad == -1 and bad_why.contains("JSON") and odd == -1 and odd_why.contains("source") and playless == -1
+		and d.error.contains("play") and SoundEffects.versions(key).size() == 1,
+		"a draft that is not JSON, names an unknown source or names no play keeps nothing, saying why (%s / %s / %s)"
+			% [bad_why, odd_why, d.error])
 	d.chat.clear()
+	_migrate()
+
+
+## A sound kept before a patch named its play is brought to the recipe's shape once, as it is read, and written back - its
+## numbers as they were; one kept with its play is left as written (the control).
+func _migrate() -> void:
+	var old_key := SoundEffects.key_of("an old sound")
+	var new_key := SoundEffects.key_of("a new sound")
+	var bare := _patch(1.25)
+	bare.erase("play")
+	var was := {"words": "an old sound", "versions": [{"patch": bare, "at": 1}], "used": 0}
+	var now := {"words": "a new sound", "versions": [{"patch": _patch(1.25), "at": 1}], "used": 0}
+	for pair in [[old_key, was], [new_key, now]]:
+		DirAccess.make_dir_recursive_absolute(SoundEffects.folder(pair[0]))
+		Files.write_text(SoundEffects.folder(pair[0]).path_join(SoundEffects.FILE), JSON.stringify(pair[1]))
+	var new_text := FileAccess.get_file_as_string(SoundEffects.folder(new_key).path_join(SoundEffects.FILE))
+	var p := SoundEffects.patch_of(old_key)
+	var on_disk: Variant = JSON.parse_string(FileAccess.get_file_as_string(SoundEffects.folder(old_key).path_join(SoundEffects.FILE)))
+	var disk_patch: Dictionary = ((on_disk as Dictionary)["versions"][0] as Dictionary)["patch"] if on_disk is Dictionary else {}
+	var plain := p.duplicate(true)
+	plain.erase("play")
+	_ok(String(p.get("play", "")) == SoundEffects.PLAY and String(disk_patch.get("play", "")) == SoundEffects.PLAY
+		and JSON.stringify(plain) == JSON.stringify(bare) and SoundDesign.problem(p).is_empty(),
+		"a patch kept with no play is read as a recipe of play patch, written back so, its numbers as they were (%s)" % str(p))
+	SoundEffects.patch_of(new_key)
+	_ok(FileAccess.get_file_as_string(SoundEffects.folder(new_key).path_join(SoundEffects.FILE)) == new_text,
+		"the control: one kept with its play is left as written")
 
 
 func _rows() -> void:
+	# the rows are the set's, which the host reads too: sound.py names its sources and filters from it and holds none
 	var py := FileAccess.get_file_as_string("res://hosts/music/sound.py")
-	var m := RegEx.create_from_string("SOURCES = \\(([^)]*)\\)").search(py)
-	var theirs: Array = []
-	if m != null:
-		for part in m.get_string(1).split(","):
-			var s := part.strip_edges().trim_prefix("\"").trim_suffix("\"")
-			if not s.is_empty():
-				theirs.append(s)
+	var rows: Variant = JSON.parse_string(FileAccess.get_file_as_string(SoundEffects.SET_FILE))
+	var theirs: Array = (rows as Dictionary).get("sources", {}).keys() if rows is Dictionary else []
 	var mine: Array = SoundEffects.SOURCES.keys()
 	theirs.sort()
 	mine.sort()
-	_ok(not theirs.is_empty() and theirs == mine,
-		"every source sound.py makes is a row, and no row is a source it does not make (%s against %s)"
+	_ok(not theirs.is_empty() and theirs == mine and py.contains("sound_sets.read(\"effects\")")
+		and py.contains("SOURCES = tuple(SET[\"sources\"])") and not RegEx.create_from_string("(?m)^SOURCES = \\(").search(py),
+		"every source sound.py makes is a row of the effects set it and the app both read, and it holds no list of its own (%s against %s)"
 		% [str(theirs), str(mine)])
+	_ok(Synth.PLAYS.has(SoundEffects.PLAY) and String(Synth.PLAYS[SoundEffects.PLAY]["when"]) == "made"
+		and Synth.SETS.has(String(Synth.PLAYS[SoundEffects.PLAY]["set"])),
+		"a patch is a recipe the synthesizer knows: its play made ahead, by a set it reads")
 	var d := SoundDesign.new(SoundEffects.key_of(WORDS), WORDS, "A Night")
 	var sys := WriterChat.system_of(d.about(), true, "sound/designer")
 	var named := true

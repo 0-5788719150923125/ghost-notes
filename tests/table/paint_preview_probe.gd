@@ -2,7 +2,7 @@ extends Node
 
 ## NOT a test. The painted surface as the show draws it, at any moment, without playing up to it (next/painted_surface.md): an
 ## episode's table stood from a copy of its folder (a take's sidecar names it), its acts scheduled on the take's word times, and
-## then for each moment asked for, the paint alone set to it ([method TablePaint.tick] - no bake, no physics: what is laid is a
+## then for each moment asked for, the paint alone set to it ([method WorkPaint.tick] - no bake, no physics: what is laid is a
 ## pure function of show time) and the skin's own canvas drawn by the GPU and read back, laid over the bare surface as
 ## prop.gdshader lays it. Side by side with the painted picture it was copied from, and how far each stands from it (OKLab x 100,
 ## on average over the surface, and the share of it more than 10 off).
@@ -81,7 +81,7 @@ func _run() -> void:
 	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
 		format._follow.said1, format._est, 0.0)
 	print("paint_preview_probe: stood and scheduled in %d ms" % (Time.get_ticks_msec() - clock))
-	var tp: TablePaint = format._tw.paint
+	var tp: WorkPaint = format._tw.paint
 	if tp == null or tp.skins.is_empty():
 		print("paint_preview_probe: nothing on this table is painted")
 		get_tree().quit(1)

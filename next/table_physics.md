@@ -2,9 +2,9 @@
 
 **Status.** Built: liquids that keep their volume in a vessel's inside (level, pour over the rim, slosh, swirl, ripples, boil),
 grains and loose things in one particle solver, rigid bodies for what a hand moves, a blade that cuts, words written on a sheet,
-the work heard, and `pour` and `dip` as a hand's laws - all baked over show time on a thread of its own (`TablePhysics`) and
-probed with `tests/table/episode_bake_probe.gd`. The act engine's move onto `Work` is next/formats_as_data.md's. Awaited: the
-author's eye and ear on a real episode's work, live and exported.
+the work heard, and `pour` and `dip` as a hand's laws - all baked over show time on a thread of its own (`WorkPhysics`, a member
+of any format's work, in `world/`) and probed with `tests/table/episode_bake_probe.gd`. The act engine's move onto `Work` is
+next/formats_as_data.md's. Awaited: the author's eye and ear on a real episode's work, live and exported.
 
 ## Next
 

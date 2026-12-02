@@ -59,6 +59,9 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 - [ ] **Bounce light, by eye**
       The Graphics menu's Bounce light stays off until judged; the AgX tonemapper's preset may want tuning.
 
+- [ ] **Tools for every agent**
+      A painter checked by a vision pass, a reader's `check_passage`, a producer reading any earlier episode.
+
 - [ ] **Portrait beyond full frame**
       Single-page comic, book and notebook layouts, a portrait card table, and the scenes tuned for the tall frame.
 
@@ -68,8 +71,8 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 - [ ] **The tablet on ReadingFollower**
       The tablet keeps its own copy of the reading follower; port it, gated by tablet_unit and tablet_camera_check.
 
-- [ ] **Tools for every agent**
-      A painter checked by a vision pass, a reader's `check_passage`, a producer reading any earlier episode, Bedrock taking tools.
+- [ ] **Bedrock taking tools** (bedrock_tools.md)
+      A tool loop in the Converse steps, calling `AgentTools` in-process, with a cache point; no agent framework.
 
 - [ ] **Delete the episodes' one-time move**
       `main._adopt_old_episodes` moves `user://tarot/` to `user://table/`; once it has run on the author's machine, it goes.

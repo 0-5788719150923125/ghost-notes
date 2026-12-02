@@ -1,7 +1,7 @@
 extends SceneTree
 
-## The test of the plan the bake's twin is handed ([constant TableWork.PLAN_FIELDS], [method TableWork.adopt_plan],
-## [method TablePhysics.rebind]), with no renderer.
+## The test of the plan the bake's twin is handed ([constant Work.PLAN_FIELDS], [method Work.adopt_plan],
+## [method WorkPhysics.rebind]), with no renderer.
 ##
 ##   timeout 300 godot --headless --path . --script res://tests/table/rebind_parity_check.gd
 ##
@@ -11,7 +11,7 @@ extends SceneTree
 ##   twin poses both things at every moment as a table built with those acts does - the tower at rest between its move
 ##   and the cube's, the cube lifted over it. The control: the twin's stillness found under the old acts put back once
 ##   the new acts and their plan are taken up (the cache clear skipped), the cube goes through where the tower now stands.
-## - What the twin is handed is the work's: after a rebind each field of [constant TableWork.PLAN_FIELDS] that is bound
+## - What the twin is handed is the work's: after a rebind each field of [constant Work.PLAN_FIELDS] that is bound
 ##   is the work's own container (shared) or its value (copied), what is made from the plan is empty, and the plan's
 ##   entries are copies of their own. The control: the twin's fields as they were before the rebind are not the work's
 ##   acts and what they move.
@@ -81,7 +81,7 @@ static func _stand(m: TablePart, name: String, at: Vector3) -> void:
 	for t in safe["things"]:
 		if String((t as Dictionary)["name"]) == name:
 			thing = t
-	m._tw.materials = safe["materials"]
+	m._work.materials = safe["materials"]
 	var b := Props.build(thing, safe["materials"], 5)
 	var node: Node3D = b["node"]
 	node.transform = Transform3D(Basis.IDENTITY, at)
@@ -105,7 +105,7 @@ static func _bench(acts: Array, runs: Array) -> TablePart:
 ## [param m]'s acts bound again to [param acts] on [param runs] and baked again to 10 s; [param stale] puts back the twin's
 ## stillness as the old acts had it once the new acts and their plan are taken up (the cache clear skipped).
 static func _rebound(m: TablePart, acts: Array, runs: Array, stale: bool) -> void:
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var kept: Dictionary = ph.twin._still_of.duplicate()
 	m._work.rebind({"acts": acts}, 1)
 	m._work.runs = runs
@@ -145,7 +145,7 @@ static func _apart(a: Array, b: Array) -> Array:
 
 func _parity() -> bool:
 	var fresh := _bench([TOWER, CUBE], NEW_RUNS)
-	var ph: TablePhysics = fresh._tw.physics
+	var ph: WorkPhysics = fresh._tw.physics
 	_ok(ph.rigid.bodies.is_empty(),
 		"the bench has %d rigid bodies: the twin would ask the bake where things are, never its own stillness"
 		% ph.rigid.bodies.size())
@@ -184,7 +184,7 @@ static func _unlike(w: Work, held: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	for f in held:
 		var mine: Variant = w.get(f)
-		match String((TableWork.PLAN_FIELDS[f] as Array)[1]):
+		match String((Work.PLAN_FIELDS[f] as Array)[1]):
 			"shared":
 				if not is_same(mine, held[f]):
 					out.append(f)
@@ -197,8 +197,8 @@ static func _unlike(w: Work, held: Dictionary) -> PackedStringArray:
 ## The twin's fields that a rebind hands again, as it holds them now.
 static func _bound_of(twin: Work) -> Dictionary:
 	var out := {}
-	for f in TableWork.PLAN_FIELDS:
-		if String((TableWork.PLAN_FIELDS[f] as Array)[0]) == "bound":
+	for f in Work.PLAN_FIELDS:
+		if String((Work.PLAN_FIELDS[f] as Array)[0]) == "bound":
 			out[f] = twin.get(f)
 	return out
 

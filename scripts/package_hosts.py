@@ -10,8 +10,8 @@ import zipfile
 ROOT = Path(__file__).resolve().parent.parent
 HOSTS = ROOT / "hosts"
 OUTPUT = ROOT / "data" / "hosts_bundle.zip"
-# Data files a host reads, carried at their own path beside the hosts (inflection.py `_acts_file`).
-DATA = ("data/delivery/acts.json",)
+# Data files a host reads, carried at their own path beside the hosts (inflection.py `_acts_file`, sound_sets.py `path_of`).
+DATA = ("data/delivery/acts.json", "data/sounds/effects.json", "data/sounds/hands.json")
 
 
 def main() -> None:

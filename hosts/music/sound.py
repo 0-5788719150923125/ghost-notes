@@ -6,9 +6,12 @@
 The spec, never argv: {"patch", "seed", "out", "done"} - the patch, the seed its noise is drawn from, the WAV to write
 and the JSON to write when finished: {"ok", "wav", "seconds", "heard"} or {"ok": false, "error"}.
 
-A patch is {"secs", "tail", "gain", "room", "layers"}: `secs` what the voice waits for it, `tail` how long it is heard
-after (so the sound is secs + tail long), `gain` dB (0 or less: the loudest sample at CEILING), `room` {seconds, damp,
-mix} a reverb round all of it. Each layer is one source, shaped and placed, sounding over `at` ([start, end] seconds):
+A patch is a RECIPE of the app's one sound schema (`Synth`: a sound `{play, ...}`, its play a row of `Synth.PLAYS`), of
+play `patch`: {"play": "patch", "secs", "tail", "gain", "room", "layers"} - `secs` what the voice waits for it, `tail` how
+long it is heard after (so the sound is secs + tail long), `gain` dB (0 or less: the loudest sample at CEILING), `room`
+{seconds, damp, mix} a reverb round all of it. Its set is data/sounds/effects.json (sound_sets.py), which the app reads
+too: the rate, ceiling and bounds, and the sources and filters a layer may name, each a row the designer is told. Each
+layer is one source, shaped and placed, sounding over `at` ([start, end] seconds):
 
 - `source`: noise (`color` white, pink or brown), sine, saw, pulse, triangle (on `pitch`, Hz), modal (`modes`
   [[Hz, seconds to -60 dB, level]], struck at each of `hits`), pluck (a string at `pitch` struck at each of `hits`,
@@ -44,22 +47,27 @@ sys.path.insert(0, str(HERE))
 import numpy as np  # noqa: E402
 
 import dsp  # noqa: E402
+import sound_sets  # noqa: E402
 
-# The rate a sound is made at: the desk's ([DispatchSounds.RATE]).
-RATE = 22050
+# The patches' sound set, and the play a patch is.
+SET = sound_sets.read("effects")
+PLAY = "patch"
+# The rate a sound is made at.
+RATE = int(SET["rate"])
 # The loudest a sound's loudest sample is written at (full scale) at gain 0.
-CEILING = 0.89
+CEILING = float(SET["ceiling"])
 # The longest a sound may be (seconds), and the most layers: a patch past these is refused.
-LONGEST = 60.0
-LAYERS_MOST = 12
+LONGEST = float(SET["longest"])
+LAYERS_MOST = int(SET["layers_most"])
 # The speed of sound (m/s), as the desk's jet takes it.
 SOUND_SPEED = 343.0
 # The heard numbers' frame (s), the loudness a jump must make to be an onset (dB in a frame), and a tone's clarity.
 FRAME = 0.1
 ONSET_DB = 9.0
 CLEAR = 0.6
-SOURCES = ("noise", "sine", "saw", "pulse", "triangle", "modal", "pluck", "crackle")
-FILTERS = ("lowpass", "highpass", "bandpass")
+# What a layer's source and its filters may be: the set's rows.
+SOURCES = tuple(SET["sources"])
+FILTERS = tuple(SET["filters"])
 
 
 # --- curves -----------------------------------------------------------------------------------------
@@ -221,6 +229,9 @@ def check(patch: dict) -> str:
     """Why patch cannot be made, "" when it can."""
     if not isinstance(patch, dict):
         return "a patch is a JSON object"
+    why = sound_sets.play_problem(patch, PLAY)
+    if why:
+        return why
     secs = float(patch.get("secs", 0.0)) + float(patch.get("tail", 0.0))
     if not 0.05 <= secs <= LONGEST:
         return f"secs + tail is {secs:.2f} s; a sound is 0.05 to {LONGEST:.0f} s"

@@ -366,11 +366,11 @@ func _steps() -> void:
 	_check(ep.steps().has("diorama") and ep.steps().has("minis") and ep.needs("say:intro").has("diorama"),
 		"a game models its land before play and its figures after")
 	# ...the view comes back from the pages for every throw unless told not to, and for a walk told to
-	_check(TableGame._watched({"kind": "roll"}) and TableGame._watched({"kind": "roll", "extreme": "lowest"})
-		and TableGame._watched({"kind": "move", "watch": true}),
+	_check(WorkGame._watched({"kind": "roll"}) and WorkGame._watched({"kind": "roll", "extreme": "lowest"})
+		and WorkGame._watched({"kind": "move", "watch": true}),
 		"every throw, and a walk watched, bring the view back to the table")
-	_check(not TableGame._watched({"kind": "move"}) and not TableGame._watched({"kind": "roll", "watch": false})
-		and not TableGame._watched({"kind": "roll", "hidden": true}),
+	_check(not WorkGame._watched({"kind": "move"}) and not WorkGame._watched({"kind": "roll", "watch": false})
+		and not WorkGame._watched({"kind": "roll", "hidden": true}),
 			"control: a throw told not to be watched, one behind the screen, and a walk stay under the page")
 	var not_game := TableEpisode.open("game-check", 89)
 	not_game.write_json("plan", {"staging": {"source": "none"}, "spread": {"positions": [{"name": "A"}]}, "look": {}})

@@ -16,7 +16,10 @@ Held, each against a control that must differ:
 - stick-slip: a slow, hard scrape has the creak's regular slips (its envelope periodic at speed / SLIP_STEP), a quick one
   does not;
 - nothing clips (the limiter's ceiling), the edges never click (the first and last samples near silence);
-- a spec past its bounds is refused, saying why; contact.py writes the WAV and the done file.
+- a spec past its bounds is refused, saying why, and one with no play or another's; contact.py writes the WAV and the
+  done file;
+- the app and the host read one set, data/sounds/hands.json: its materials, bodies and kinds are contact.py's (it holds none
+  of its own), each a row, and every tool the studio's acts name is one of its materials.
 
 `--demo DIR` also writes each sound held here to DIR, for the ear.
 """
@@ -71,7 +74,7 @@ def rub(secs: float, at, speed: float, force: float, kind="rub", on="fur", by="s
                         lambda t: force * envelope(t, secs))}
     if body:
         c["body"] = body
-    return {"secs": secs, "tail": 0.4, "seed": seed, "lane_rate": LR, "contacts": [c], "hits": []}
+    return {"play": "contact", "secs": secs, "tail": 0.4, "seed": seed, "lane_rate": LR, "contacts": [c], "hits": []}
 
 
 def mid(x: np.ndarray, secs: float) -> np.ndarray:
@@ -150,7 +153,7 @@ def main(argv: list[str]) -> int:
     ok(db(ml[0:1]) > db(ml[1:2]) + 6.0, "a rub on the left is louder in the left ear (%.1f against %.1f dB)" % (db(ml[0:1]),
         db(ml[1:2])))
     ok(db(mr[1:2]) > db(mr[0:1]) + 6.0, "...and one on the right in the right ear (the control)")
-    tap_l = make("tap_left", {"secs": 0.6, "tail": 0.2, "seed": 1, "lane_rate": LR, "contacts": [],
+    tap_l = make("tap_left", {"play": "contact", "secs": 0.6, "tail": 0.2, "seed": 1, "lane_rate": LR, "contacts": [],
                               "hits": [{"t": 0.1, "speed": 0.4, "on": "fur", "by": "skin", "at": left}]})
     ok(onset_lag(tap_l) > 5, "a tap on the left reaches the left ear first (by %d samples)" % onset_lag(tap_l))
     bk = make("fur_back", rub(secs, front, 0.12, 1.0))
@@ -162,7 +165,7 @@ def main(argv: list[str]) -> int:
     # near is louder, a fingertip darker than a nail
     shell = {"shape": "shell", "size": [0.13, 0.09, 0.08], "material": "plastic"}
     tube = {"shape": "tube", "size": [0.12, 0.06, 0.06], "material": "metal"}
-    hit = lambda at, by, body: {"secs": 0.8, "tail": 0.6, "seed": 1, "lane_rate": LR, "contacts": [],
+    hit = lambda at, by, body: {"play": "contact", "secs": 0.8, "tail": 0.6, "seed": 1, "lane_rate": LR, "contacts": [],
                                "hits": [{"t": 0.05, "speed": 0.35, "on": body["material"], "by": by, "at": at, "body": body}]}
     far_tap = make("tap_camera_far", hit([0.0, 0.16, -0.85], "nail", shell))
     near_tap = make("tap_mic_body", hit([0.0, -0.14, 0.03], "nail", tube))
@@ -202,15 +205,29 @@ def main(argv: list[str]) -> int:
     ok(all(float(np.abs(x[:, :3]).max()) < 1e-3 and float(np.abs(x[:, -3:]).max()) < 1e-3 for x in made.values()),
        "every sound begins and ends at silence")
 
-    # the studio's acts name only what the host knows (VerbLaws.SOUND_MATERIALS, held to MATERIALS)
+    # the app and the host read one set (data/sounds/hands.json): its materials, bodies and kinds are contact.py's, the host
+    # holds no list of its own, and every tool the studio's acts name is a material of it (VerbLaws.ACTS `tool`)
     import re
-    acts_gd = (HERE.parent.parent / "src" / "motion" / "verb_laws.gd").read_text()
-    m = re.search(r"const SOUND_MATERIALS := \[([^\]]*)\]", acts_gd)
-    named = re.findall(r'"([a-z]+)"', m.group(1)) if m else []
-    ok(sorted(named) == sorted(contact.MATERIALS), "VerbLaws.SOUND_MATERIALS is contact.py's MATERIALS (%s)" % ", ".join(named))
+    root = HERE.parent.parent
+    hands = json.loads((root / "data" / "sounds" / "hands.json").read_text())
+    py = (HERE / "contact.py").read_text()
+    ok(contact.MATERIALS == hands["materials"] and contact.BODIES == hands["bodies"] and contact.KINDS == tuple(hands["kinds"])
+       and contact.RATE == hands["rate"] and not re.search(r"^(MATERIALS|BODIES|FUR_TOOLS) = \{", py, re.M),
+       "contact.py's materials, bodies, kinds and rate are the hands set's, and it holds none of its own")
+    acts_gd = (root / "src" / "motion" / "verb_laws.gd").read_text()
+    tools = set(re.findall(r'"tool": "([a-z]+)"', acts_gd))
+    ok(tools and tools <= set(hands["materials"]),
+       "every tool the studio's acts name is a material of the hands set (%s)" % ", ".join(sorted(tools)))
+    ok(all(isinstance(m.get("label"), str) and isinstance(m.get("blurb"), str)
+           for rows in (hands["materials"], hands["bodies"], hands["kinds"]) for m in rows.values()),
+       "every material, body and kind is a row with a label and a blurb")
 
     # refused, and written
-    ok("secs" in contact.check({"secs": 0.0}), "no seconds is refused, saying so")
+    ok("secs" in contact.check({"play": "contact", "secs": 0.0}), "no seconds is refused, saying so")
+    good = rub(1.0, back, 0.1, 1.0)
+    ok(contact.check(good) == "" and "play" in contact.check({k: v for k, v in good.items() if k != "play"})
+       and "play" in contact.check(dict(good, play="patch")),
+       "a contact is a recipe of play contact: one with no play, or another's, is refused (the control: its own is made)")
     bad = rub(1.0, back, 0.1, 1.0)
     bad["contacts"][0]["on"] = "cheese"
     ok("cheese" in contact.check(bad), "an unknown material is refused, naming it")

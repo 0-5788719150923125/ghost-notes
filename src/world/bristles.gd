@@ -70,7 +70,7 @@ const PRESS_SPLAY := 0.35
 const LEAN_FULL := 0.3
 ## A brush pressed straight down splays; leaned, its hairs bend over instead: leaning this far off the normal (the sine, about 30
 ## degrees) it splays only this share of what it splays upright - the bend that keeps its tip on the face takes up the rest
-## ([method TablePaint._bend_to_surface]).
+## ([method WorkPaint._bend_to_surface]).
 const SPLAY_LEAN := 0.5
 const SPLAY_LEANED := 0.25
 ## A hair bent aside keeps its length: it is bent as an arc of a circle ([method bent_at]), its tip at most this share of its

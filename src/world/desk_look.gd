@@ -124,7 +124,7 @@ const PEN_APART := 0.026
 const PEN_SHIFT := 0.012
 const PEN_SWAY := 4.0
 ## A dog tag's name ([method tag_name]): the share of tags engraved; the salt of the generator that names them (a fixed
-## number: tests/desk/letter_check.gd holds the resulting name by its digest, so the name is never written in the code),
+## number: tests/world/letter_check.gd holds the resulting name by its digest, so the name is never written in the code),
 ## the rule the same for every desk; and the engraving's letters - their size in the label's own pixels, their color, dark as
 ## a cut in polished steel, and how far off the face they lie (meters). Where they go on the tag, their cap height and width
 ## are its prop's (`engraving`, [method _shipped]).

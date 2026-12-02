@@ -1,7 +1,7 @@
 """A reference to paint, read from an episode's folder - never written (TEST_PLAN.md, "Read-only").
 
 From the episode: the face painted first (`face_ref.png`, three pixels a millimeter over the surface's frame), the surface's frame
-(`skin.json`), the table's paints (`table.json`: its creams, a finish - polish 0.9 or more, a gloss - left out as TablePaint
+(`skin.json`), the table's paints (`table.json`: its creams, a finish - polish 0.9 or more, a gloss - left out as WorkPaint
 leaves it out of a ground) and the bare surface's color (the material of the part marked `skin`).
 """
 import json

@@ -193,14 +193,15 @@ func _init() -> void:
 	_check_head()
 	_check_places()
 
-	# every act's sound names materials the host knows (an act whose mark names no tool takes its verb's)
+	# every act's sound names materials of the hands' sound set (data/sounds/hands.json; an act whose mark names no tool takes its
+	# verb's)
 	var known := true
 	var whys: Array = []
 	for a in acts:
 		var m := HandsWork.made(a, geo)
 		for one in (m["sound"]["contacts"] as Array) + (m["sound"]["hits"] as Array):
 			for side in ["on", "by"]:
-				if not VerbLaws.SOUND_MATERIALS.has(String((one as Dictionary).get(side, ""))):
+				if not (Synth.SETS["hands"]["materials"] as Dictionary).has(String((one as Dictionary).get(side, ""))):
 					known = false
 					whys.append("%s %s: %s '%s'"
 						% [String(a["verb"]), String(a["thing"]), side, String((one as Dictionary).get(side, ""))])

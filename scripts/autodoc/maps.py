@@ -99,8 +99,10 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "(a drawing cut, rigged and looked at through `hosts/puppet/`), and the producer whose agents rig each character, "
      "paint each set and write the storyboard the stage plays silent."),
     ("world", "What a world is made of",
-     "What any format's 3D world is made of, assuming no table, desk or studio (next/formats_as_data.md): the things in it "
-     "(Props, PropRig, roles and their makes, the library), the set that stands them by role (SetPart), what is round it "
+     "What any format's 3D world is made of, assuming no table or studio (next/formats_as_data.md): the things in it "
+     "(Props, PropRig, roles and their makes, the library), the set that stands them by role (SetPart), a desk and the page a "
+     "pen writes on it (DeskPart, PagePart, PenPart; the grammars a pen writes by, a lesson's and a letter's), a pop-up book's "
+     "pieces (PopupPart), what is round it "
      "(the Environment's rig, its air: Effects, Drifts; its light: Lights, shafts, beams; its wind: Winds; its sound: "
      "Soundscape) and the work done in it (Work, its laws and their vocabulary: WorkLaws, Motions) - the parts a format's "
      "definition names (`FormatPart.PARTS`)."),
@@ -116,17 +118,13 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "the puppeteer that works what stands on it, and the solver that works a problem the plan fixes with work a "
      "computer checks (a Lean proof, a sandboxed computation). The rules are every show's; the brief says what is done "
      "there - cards read (tarot, baseball or trading cards, a card game's deck, flashcards, recipe cards, listed or "
-     "left to each episode's producer), things made, a problem worked, or any of them. Design: next/cards.md, "
-     "next/table_work.md, next/desk.md."),
-    ("desk", "The desk",
-     "What only the desk's formats are: the desk's own part (its lesson and camera), the two script grammars a pen writes "
-     "by (a lesson's and a letter's), a letter's and an episode's parts, an episode's rows on the Format card, and the pop-up book's "
-     "engineer, tools and design. Its pad, pen, gestures and pictures are generic parts in world/. Design: next/letter.md, "
-     "next/desk.md."),
+     "left to each episode's producer), things made, a problem worked, or any of them - and an episode written at the desk, "
+     "its acts the desk's pen's (EpisodeDeskPart). Design: next/cards.md, next/table_work.md, next/desk.md."),
     ("rows", "Parts' rows",
      "What a format's parts show on its cards, keyed by the format: its things to choose, design and place (the set's), its acts and "
-     "their sounds (the hands'), its head's phrases, the Letter's own rows (its sketches, the letter as the voice says it) - and "
-     "the agents that design for them. Above the desk, whose make shelf, role designer and script grammars they use."),
+     "their sounds (the hands'), its head's phrases, the Letter's own rows (its sketches, the letter as the voice says it), the "
+     "desk's and the pop-up book's - and the agents that design for them (the pop-up book's paper engineer, its tools and the "
+     "studio that photographs a spread for it). Above the table's show, whose episodes the desk's rows look at."),
     ("dispatch", "Dispatch desk",
      "A note played at a desk late at night in a hollow under the ground, seen from the chair: the script's marks read "
      "into the desk's actions and the voice's rests (calls, rings, texts, pings, the terminal's typed and shown blocks, "
@@ -161,8 +159,8 @@ UPWARD: List[Tuple[str, str, List[Tuple[str, str]]]] = []
 # and read its seed, dials and clock through their `feed` ([ShowFeed]), never the audio engine, so a preview
 # a timeline scrubs or a live show can conduct them.
 HANDED: Dict[str, List[str]] = {
-    "audio/spectrum": ["scene_kit", "scenes", "formats", "table", "desk"],
-    "show/director": ["table", "desk"],
+    "audio/spectrum": ["scene_kit", "scenes", "formats", "table"],
+    "show/director": ["table"],
 }
 
 # What compiles before anything shows: Godot compiles a script with every script it names by class or preload, so a

@@ -35,7 +35,7 @@ varying vec3 onrm;          // the surface's facing in the thing's own space
 
 // A BRUSH'S HAIRS (Bristles, a `tuft`): their root and the way they run (the mesh's own space), how long they are (meters,
 // 0: not hairs), and how they bend now - where their tips are pulled to (meters) and how far they splay - each vertex as far
-// as it is up its hair (UV2's x). TablePaint sets the bend from show time.
+// as it is up its hair (UV2's x). WorkPaint sets the bend from show time.
 uniform vec3 bristle_root = vec3(0.0);
 uniform vec3 bristle_axis = vec3(0.0, 1.0, 0.0);
 uniform float bristle_len = 0.0;
@@ -57,19 +57,19 @@ const float SQUEEZE_EDGE_SWELL = 0.12;
 uniform vec4 squash = vec4(0.0);
 uniform vec3 squash_at = vec3(0.0);
 // ...SQUEEZED IN THE HAND, its broad faces pressed together about its middle (squash_at): the way across them (the mesh's space) and
-// how much thinner it is, 0-1 - both sides in, then back out to its own shape, never longer than it is (TablePaint._squeeze_of)
+// how much thinner it is, 0-1 - both sides in, then back out to its own shape, never longer than it is (WorkPaint._squeeze_of)
 uniform vec4 squeeze = vec4(0.0);
 // ...PINCHED by a finger and thumb, not pressed between two palms: how far from its middle the press reaches (the mesh's space; 0, all
 // of it alike)
 uniform float squeeze_reach = 0.0;
 // a surface it is pressed onto (its own space): its normal toward it and how far along that the surface is; how far the deepest
-// of it went past it, the band over it that gives and how far it spreads; the deepest of it (TablePaint._flat_on)
+// of it went past it, the band over it that gives and how far it spreads; the deepest of it (WorkPaint._flat_on)
 uniform vec4 flat_on = vec4(0.0, 1.0, 0.0, 0.0);
 uniform vec3 flat_by = vec3(0.0);
 uniform vec3 flat_at = vec3(0.0);
 // (spread out from the deepest point as from a disc this wide, never from a point)
 const float FLAT_CORE = 0.004;
-// LAID OVER A POT'S MOUTH TOO NARROW FOR IT AND PUSHED DOWN IN ITS MIDDLE (TablePaint._drape_on; the user, 2026-11-08: "You would expected
+// LAID OVER A POT'S MOUTH TOO NARROW FOR IT AND PUSHED DOWN IN ITS MIDDLE (WorkPaint._drape_on; the user, 2026-11-08: "You would expected
 // it dabbed flat: resting on both sides of the container, and compressed/pushed from the middle, into the container. It would bend in the
 // middle"): the way up (its own space) and how high its face is along it; the mouth's middle (its own space) and how wide it is inside its
 // wall (0: not laid over one); how far its face's middle is pushed down, how much further its back is pressed in under the finger, how
@@ -77,7 +77,7 @@ const float FLAT_CORE = 0.004;
 uniform vec4 drape_on = vec4(0.0, 1.0, 0.0, 0.0);
 uniform vec4 drape_at = vec4(0.0);
 uniform vec4 drape_by = vec4(0.0);
-// PRESSED ONTO A SKIN, A PAD OR A SPONGE TAKES ITS SHAPE (TablePaint._press_on and press_lands - the same arithmetic): what stands
+// PRESSED ONTO A SKIN, A PAD OR A SPONGE TAKES ITS SHAPE (WorkPaint._press_on and press_lands - the same arithmetic): what stands
 // over the skin, its heights along the skin's front every cell (meters; far under where nothing is); where its first cell is, how wide a
 // cell is (0: not on a skin) and how far its face sags into a hollow; this mesh's space into the front's and back; where its face is
 // and the way up from it toward the hand (the front's space); and that way up in this mesh's own space
@@ -88,12 +88,12 @@ uniform mat4 press_out = mat4(1.0);
 uniform vec3 press_tip = vec3(0.0);
 uniform vec3 press_up = vec3(0.0, 0.0, 1.0);
 uniform vec3 press_up_own = vec3(0.0, 1.0, 0.0);
-// (TablePaint.PRESS_SOFT, PRESS_LIFT, PRESS_THIN, PRESS_REACH)
+// (WorkPaint.PRESS_SOFT, PRESS_LIFT, PRESS_THIN, PRESS_REACH)
 const float PRESS_SOFT = 0.0003;
 const float PRESS_LIFT = 0.0002;
 const float PRESS_THIN = 0.3;
 const float PRESS_REACH = 0.008;
-// A SURFACE PAINTED (TablePaint): where each point is on its skin, seen from its front - across and down, 0-1 - and how far
+// A SURFACE PAINTED (WorkPaint): where each point is on its skin, seen from its front - across and down, 0-1 - and how far
 // it faces that front
 uniform bool skinned = false;
 uniform vec4 skin_u = vec4(0.0);
@@ -101,7 +101,7 @@ uniform vec4 skin_v = vec4(0.0);
 uniform vec3 skin_side = vec3(0.0, 0.0, 1.0);
 varying vec3 skin_at;
 
-// The skin's height under (x, y) of its front (TablePaint._front_z): between its cells, and where a cell meets its rim as high as it
+// The skin's height under (x, y) of its front (WorkPaint._front_z): between its cells, and where a cell meets its rim as high as it
 // stands; far under it off the skin
 float press_height(vec2 xy) {
 	ivec2 n = textureSize(press_z, 0);
@@ -122,7 +122,7 @@ float press_height(vec2 xy) {
 	return mix(mix(z00, z10, a.x), mix(z01, z11, a.x), a.y);
 }
 
-// How high a bit of it [fs] over the skin is drawn (TablePaint.press_lands): its face, sagged into what hollow is near it, laid on
+// How high a bit of it [fs] over the skin is drawn (WorkPaint.press_lands): its face, sagged into what hollow is near it, laid on
 // whatever it would go into; its back kept its own share of its depth over it
 float press_lands(float fs, float zf, float back, float sag) {
 	float g = fs - sag * (1.0 - back) * (1.0 - smoothstep(0.0, PRESS_REACH, fs));
@@ -202,7 +202,7 @@ void vertex() {
 		float thick = 1.0 - squeeze.w * pinch + squeeze.w * SQUEEZE_EDGE_SWELL * (1.0 - pinch);
 		VERTEX = squash_at + d * along * thick + lateral * (1.0 + squeeze.w * SQUEEZE_BULGE * pinch);
 	}
-	// PRESSED ONTO A SKIN (TablePaint._press_on): each bit drawn as high over the skin as press_lands says, along the skin's depth so
+	// PRESSED ONTO A SKIN (WorkPaint._press_on): each bit drawn as high over the skin as press_lands says, along the skin's depth so
 	// it lands where it says
 	if (press_cells.z > 0.0) {
 		vec3 pq = (press_in * vec4(VERTEX, 1.0)).xyz;
@@ -237,7 +237,7 @@ void vertex() {
 			}
 		}
 	}
-	// PRESSED ONTO A SURFACE (a sponge into its paint, TablePaint._flat_lift - the same numbers): what would go under it is drawn ON
+	// PRESSED ONTO A SURFACE (a sponge into its paint, WorkPaint._flat_lift - the same numbers): what would go under it is drawn ON
 	// it, the band over it squeezed hardest nearest it, and spread out from the deepest of it as far as it gave
 	if (flat_by.x > 0.0) {
 		vec3 fn = normalize(flat_on.xyz);

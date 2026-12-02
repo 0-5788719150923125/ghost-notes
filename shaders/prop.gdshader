@@ -23,9 +23,9 @@ uniform float show_time = 0.0;
 // Each copy glows its own way (Props.build sets it for a part with copies - a heap of coals): 0 the part as one
 uniform float apart = 0.0;
 uniform float boil = 0.0;
-// The paint on a brush's tip (TablePaint): its color, and how much of it there is (0 clean)
+// The paint on a brush's tip (WorkPaint): its color, and how much of it there is (0 clean)
 uniform vec4 tip_paint : source_color = vec4(0.0);
-// A surface painted (TablePaint): its paint composed in 2D from its front - its color, and its finish (rough, metallic,
+// A surface painted (WorkPaint): its paint composed in 2D from its front - its color, and its finish (rough, metallic,
 // glittering) - each premultiplied by how much paint there is
 uniform sampler2D skin_color : filter_linear, repeat_disable;
 uniform sampler2D skin_finish : filter_linear, repeat_disable;

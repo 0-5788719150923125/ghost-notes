@@ -346,7 +346,7 @@ game_page:
       painted, its bottom trimmed: keep every head and face well clear of the top edge, and nothing that matters in the bottom sixth. It shows the story's own world, never a
       table, dice, figures or the people playing. Fills the whole frame, edge to edge.{{^own_hand}} Its colors: {{palette}}.{{/own_hand}} No text, no lettering, no border, no caption.
   # A portrait show (TikTok, 9:16; next/cards.md): the page is painted tall and shown on a phone held upright, a little narrower than painted and pushed in
-  # slowly, so its sides and its bottom are trimmed (TableGame._page_size, _tick_pages); the subtitles stand over its lower middle and TikTok's buttons and
+  # slowly, so its sides and its bottom are trimmed (WorkGame._page_size, _tick_pages); the subtitles stand over its lower middle and TikTok's buttons and
   # caption over its right edge and bottom third (Subtitles.SAFE).
   - when: tall
     say: >-

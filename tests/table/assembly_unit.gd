@@ -652,7 +652,7 @@ func _room_to_turn() -> bool:
 	b.perform([{"name": "n", "ops": [{"do": "turn", "by": 90}]}])
 	_ok(b.steps.size() == 1 and (b.problems["n"] as Array).is_empty(), "with room it turns: %s" % str(b.problems["n"]))
 	# the plate's own place is kept clear all the way round, in the table's words
-	var keep: Array = TableAssembly.keep_out(b.spec, Vector2.ZERO)
+	var keep: Array = WorkAssembly.keep_out(b.spec, Vector2.ZERO, Tables.ORIGIN)
 	var far := Vector2(0.085, 0.0)
 	_ok((keep[0] as Rect2).has_point(far), "nothing is stood where its corners swing: %s" % str(keep[0]))
 	return true

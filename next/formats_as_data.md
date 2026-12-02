@@ -66,24 +66,26 @@ next.
    `writing_*` questions, and it asks the show `opening_held_at` and `camera_lead`. The desk (`DeskPart`) keeps its own: the
    lesson laid out on the page when the page asks (`writing_lay_out`), its lamp and light, and its camera on the written line. It keeps to the desk
    seen first, a drawing done with its words, and its `pace` - which of `PenPart.PACES` paces the plan: `DeskPace`,
-   `LetterPace`, `EpisodePace` (by path, in `desk/`), each answering `due`, `paced_end`, `share`, `parks`, `early`,
+   `LetterPace`, `EpisodePace` (by path, in `world/`), each answering `due`, `paced_end`, `share`, `parks`, `early`,
    `replanned_end`, `written`, `ink_time_now`, `travel`, `ahead`, `blank`, `quickest`. The numbers the plan shares with the
    scripts whose rests are sized by them (which kinds write, a page's turn, the hand's quickest and slowest pace, a word's
    length) and its elastic clock are `PenPlan`'s. The nib's way through the actions is `PenWay` (`world/`, with `Pen`, `Ink` and
-   `Handwriting`), the pen part answering its `way_*` questions; the table's pen comes down and settles by its pieces. The desk's
+   `Handwriting`), the pen part answering its `way_*` questions; the table's pen walks it too, through each sheet's writes a hand
+   keeps holding (step 4). The desk's
    camera and the Letter's answers read the plan through the pen part, and what is written through the page part. The Letter and
    the episode desk are definitions of these parts: a tap, a point at the lens and a pen changed for another are the pen's
    gestures (`PenGesturesPart`, `world/`, handed the points at the lens and the inks, asking the format `camera_aim`); a letter's
    pictures over the frame the generic `pictures` part's, its captions the spine's (`shown_words`); the desk's framings its
    `wide` and `close` settings; a script's sketches drawn by an agent and laid out by TeX in a generic step (`Sketches`,
-   `SketchStep`, `formats/`). What is left of the Letter is its marks laid out and its camera's arc; of the episode desk, its acts
-   made the desk's actions. Next: the Letter's camera arc a generic page camera; the table's writes placed in time so its pen
-   walks the whole way, on the pen part's plan.
+   `SketchStep`, `formats/`). The desk, the two grammars a pen writes by (`DeskScript`, `LetterScript`) and the letter's part are
+   in `world/`; what is left of the Letter is its marks laid out and its camera's arc (`LetterPart`); of the episode desk, its acts
+   made the desk's actions (`EpisodeDeskPart`, in `table_show/`: it reads the table's episode). The pop-up's part and design are in
+   `world/`, its engineer, tools, studio, walk and rows in `rows/`. Next: the Letter's camera arc a generic page camera.
 4. **Table** - its parts are `Work`'s members (physics, paint, sheets and ink, liquids, plumes and air, assembly, the game),
    no subclass of the engine. A part of a format's work is a member of the engine (`WorkMember`, `Work.join`): told after each of the
    work's own hooks (things taken, built, fitted, planned, scheduled, bound again, each frame, let go) in the order it joined, posing
    and coloring the laws it names (`Work.member_of`), dropped with the set unless it says it is kept (`work_kept`). The painter
-   (`TablePaint`: `paint`, `cloud`; made the first time a track asks, `Work._member_made_for`), the physics, the assembly, the
+   (`WorkPaint`: `paint`, `cloud`; made the first time a track asks, `Work._member_made_for`), the physics, the assembly, the
    game and what rises and bursts over the work (`TableAir`: plumes, the cues' bursts, the creatures' huffs) are members (the
    physics joins at the first thing taken, so it lays loose things out before the assembly stands; the air joins as the work is
    built, after the painter, whose spans its bursts are placed by) the pourer (`TablePours`: `pour`, `dip`) and the writer (`TableWriting`: each sheet's writes laid out, `pen`, `point`; what is
@@ -95,15 +97,17 @@ next.
    `_resolve`: made safe, found on the set, each member's own step a hook - `work_track_taken`, `work_resolve`, `work_resolved`,
    `work_keeps_still`, `work_more_tracks`, `work_acts_read`; acts a part already found say `found` and are taken as they are). The table's work is a plain `Work`: what the table adds is its
    members, `TableWork` the table's own part among them (it joins first and holds what the table built and works by - the
-   members it makes as needed, the tuning, the skin, the ink, the work's spot, the copy table its bake's twin is handed,
-   `PLAN_FIELDS` - and answers the engine's questions for the table: `work_set_taken`, `work_took_first`, `work_made_for`, each
-   action's beat, the hand's rest, a named spot, a thing held up, the table's top, the cloths' shades). A member reaches it as its
+   members it makes as needed, the tuning, the skin, the ink, the work's spot, what of its own the bake's twin is handed,
+   its `PLAN_FIELDS` beside the engine's - and answers the engine's questions for the table: `work_set_taken`, `work_took_first`,
+   `work_made_for`, `work_twin`, `work_solves_here`, each action's beat, the hand's rest, a named spot, the table's top, the
+   cloths' shades). A member reaches it as its
    `tw`; anything else by `TableWork.of(work)`. Its acts are placed in beats under the words by the `beats` part (`BeatsPart`,
    the runs handed to `Work.place_runs`); its fog and motes are the `environment` part's (the table hands its own elements, its
    places for the air, its stage and its number, `environment_inputs`); its name, intro blur and fades the `opening` part's.
-   The build is its own script (`TableBuild`), and its things are placed first and dressed after (`TableThings.put` places;
-   `dress_placed` lights each, lays its shades and hands it to the work, in the order they stood), and the placing reads only what
-   the build hands it (`TableThings.plan`, `top`, `fov`, `box_stood`, `heat` and the rest). ITS THINGS ARE A SET GENERATOR'S:
+   The build is its own script (`TableBuild`), and its things are placed first and dressed after (`LayoutPlacer` places them by
+   the recipe `data/layouts/table.json`; `TableThings.dress_placed` lights each through the table's `SetLight`, lays its shades and
+   hands it to the work, in the order they stood), and the placing reads only what the build hands it (`TableThings.plan`, `top`,
+   `fov`, `box_stood`, `heat` and the rest, handed to the placer as the recipe's names). ITS THINGS ARE A SET GENERATOR'S:
    `TableSet`, the `table` row of `SetPart.GENERATORS`, builds the set dresser's things and stands them round the cards off the
    tree from what it is handed (the spec, the plan, the top, the lens, the cloth's heat; the deck box stood first by the card
    table's own `stand_first`), STOOD BY THE TABLE'S `set` PART (`SetPart.stand_now`, inside the table's build on its worker, under
@@ -117,7 +121,14 @@ next.
    feed told how far ahead the least of them is ready (`work_ready_to`), all under the part's `waits_as` (`table physics` in
    the table's definition); a build away holds it too (`hold_show`), the stage left lets it go (`let_go`). Then the work is
    heard (`heard`: what a member brings, `work_heard` - the table's `WorkSounds` - on the host the table hands it), before the
-   light and the air. Next: the writing at the table on `PenPart`'s plan.
+   light and the air. THE WRITER'S PEN WALKS THE DESK PEN'S WAY (`PenWay`) through each sheet's writes a hand keeps holding - one
+   write after another on its channel, nothing else taking it - answered from their entries' times and strokes (`TableWriting`'s
+   `SheetWay`): it settles beside each, settles further through a long wait, parks off the sheet's edge before the sheet moves and
+   reaches the next write's first stroke as its ink begins. The work asks its members where a channel goes between two moves
+   (`work_between`) and whether a tool is there already, so no hand brings it (`work_held_on`); the physics holds the pen by the
+   first however long the wait. The writes stay placed by `beats` with the rest of their acts: `PenPart` places each action on
+   its own dictation's words and holds the past as they come, so a plan of its own would be a second engine deciding a write's
+   moment. Next: the pad a prop.
 5. **The reading formats** (book, notebook, tablet, comic, full, auto, likeness) - definitions of page and follower parts (the 3D ones,
    the book base and the tablet, already see through the world part). The book family is definitions on the plain `Format`, each
    the book's primitives: its pages typeset from the document (`BookPagesPart`, `book_pages`: the layout its row `layout` names -
@@ -144,15 +155,18 @@ next.
    `world/` - defines no laws, verbs, act reader or scheduler, `ENGINE_DEFINES`). Next as each lands: no act engine (`extends
    Work`) in a format's folder once `TableWork` is members.
 7. **Everything else as data**: what is heard as a show plays is ONE real-time synthesizer, `Synth` (world/), its sounds recipes in
-   `data/sounds/` (a set a file: the desk's, the table's work, the hands' room; a recipe's `play` a row of `Synth.PLAYS` - voices,
+   `data/sounds/` (a set a file: the desk's, the table's work, the hands'; a recipe's `play` a row of `Synth.PLAYS` - voices,
    tones, a Doppler pass, a Jovian storm, a printer, a scrape, a set-down, a hit...). The Environment's sound kinds are recipes too
    (`data/sounds/environment.json`: wind and what it blows through, water, rain, fire, a stream, the ride, insects, the creatures'
    calls - each part a recipe, its variant a row of `each`, its play a `place` row of `Synth.PLAYS`), played by `SynthPlace` (its
    recipes read, its parts' algorithms, the dial and the limiter) on the generic voices `BlockVoices` (a band, an eddy, a bubble, a
-   call, the space). Next: the hands' sounds where the music host makes them (`contact.py`) and `SoundEffects`' offline patches
-   meeting the same recipes. What drifts and lights the air (`Effects`, fog, shafts), the music host's parts, how words are said
-   (`DeliveryBank`, inflection's rules) - each a generic engine with a schema, its specifics rows or JSON; a true algorithm a named
-   primitive the data chooses and sets, never code in data.
+   call, the space). What the music host makes ahead is recipes of the same schema, their plays `when` `made`: a designer's
+   patch (`patch`, its rows `data/sounds/effects.json`) and an act of the hands (`contact`, its materials, bodies and kinds
+   `data/sounds/hands.json`), each set read by the app and the host alike (`sound_sets.py`); where the offline and the
+   real-time make the same kind of sound (a moving source, a scrape, a hit) they are different methods, each its own play.
+   What drifts and lights the air (`Effects`, fog, shafts), the music host's parts, how words are said (`DeliveryBank`,
+   inflection's rules) - each a generic engine with a schema, its specifics rows or JSON; a true algorithm a named primitive the
+   data chooses and sets, never code in data.
 
 Each step leaves every format working and its tests green; the tests it reaches run as it lands, the whole suite once at the end.
 

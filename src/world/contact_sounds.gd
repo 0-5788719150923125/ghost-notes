@@ -30,9 +30,13 @@ const ENV := "music_venv"
 const VENV := "user://music_venv"
 const SCRIPT := "res://hosts/music/contact.py"
 const ROOT := "user://studio_sounds"
-## The rate the host makes at (contact.py RATE), how far ahead of the show the sound is kept, how far the show may jump before it
+## The play an act's sound is (a recipe of [constant Synth.PLAYS], contact.py's spec) and the set it is made by
+## (data/sounds/hands.json, the host's too).
+const PLAY := "contact"
+const SET := "hands"
+## The rate the host makes at (the set's), how far ahead of the show the sound is kept, how far the show may jump before it
 ## begins again there, the player's buffer (s), and how many sounds are made at once.
-const RATE := 44100
+static var RATE: int = int(Synth.number(SET, "rate"))
 const LEAD := 0.15
 const RESET := 0.35
 const BUFFER := 0.5
@@ -128,8 +132,8 @@ func length_of(key: String) -> float:
 	return float(sp.get("secs", 0.0)) + float(sp.get("tail", 0.0))
 
 
-## The host's own code, as a number: a sound is kept by what it was asked AND what made it, so a change to the synthesizer
-## makes every sound again.
+## The host's own code and its set, as a number: a sound is kept by what it was asked AND what made it, so a change to the
+## synthesizer or its materials makes every sound again.
 static var _stamp := -1
 
 ## A sound's key: the hash of what it is asked and of the host that makes it.
@@ -138,14 +142,16 @@ static func key_of(spec: Dictionary) -> String:
 		var text := ""
 		for f in [SCRIPT, "res://hosts/music/dsp.py"]:
 			text += FileAccess.get_file_as_string(BundledHosts.path(f)) if not BundledHosts.path(f).is_empty() else ""
+		text += FileAccess.get_file_as_string(Synth.DIR.path_join(SET + ".json"))
 		_stamp = absi(text.hash())
 	return "%08x" % (hash([JSON.stringify(spec), _stamp]) & 0xffffffff)
 
 
-## An act's sound ([method HandsWork.made]'s `sound`) as the host is handed it: every lane plain numbers, rounded to what is
-## heard (a tenth of a millimeter, a thousandth of a newton).
+## An act's sound ([method HandsWork.made]'s `sound`) as the host is handed it: a recipe of play [constant PLAY], every lane
+## plain numbers, rounded to what is heard (a tenth of a millimeter, a thousandth of a newton).
 static func spec_of(sound: Dictionary) -> Dictionary:
 	var out := sound.duplicate(true)
+	out["play"] = PLAY
 	var contacts: Array = []
 	for c in sound.get("contacts", []):
 		var cc := (c as Dictionary).duplicate(true)
@@ -608,4 +614,4 @@ func stop() -> void:
 
 ## The room's tone: the hands' sound set's `room` (data/sounds/hands.json, [method SynthKinds.room]). Pure; a worker makes it.
 static func room_tone() -> PackedVector2Array:
-	return SynthKinds.room(Synth.sound("hands", "room"), RATE)
+	return SynthKinds.room(Synth.sound(SET, "room"), RATE)

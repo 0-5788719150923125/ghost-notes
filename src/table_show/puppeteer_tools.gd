@@ -14,7 +14,7 @@ class_name PuppeteerTools
 ##            ([method Work.check]), and what of it could not be kept, and why. Every act of a call is
 ##            checked on one table ([method TablePreview.work_checks]): the table stands for the first call,
 ##            its acts are bound again for each after ([method TablePart.rework]), and what is in things is
-##            baked again only from where the draft changes ([method TablePhysics.replan])
+##            baked again only from where the draft changes ([method WorkPhysics.replan])
 ##            (tests/table/act_calls_probe.gd)
 ##   remove   acts taken out, by name
 ##   watch    one act photographed from the camera's place, six times start to end

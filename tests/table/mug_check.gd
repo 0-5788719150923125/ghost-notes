@@ -80,7 +80,7 @@ static func _stand(m: TablePart, name: String, at: Vector3) -> Dictionary:
 	for t in safe["things"]:
 		if String((t as Dictionary)["name"]) == name:
 			thing = t
-	m._tw.materials = safe["materials"]
+	m._work.materials = safe["materials"]
 	var b := Props.build(thing, safe["materials"], 5)
 	var node: Node3D = b["node"]
 	node.transform = Transform3D(Basis.IDENTITY, at)
@@ -225,7 +225,7 @@ func _drink() -> void:
 		if how == "drink":
 			m._work.runs.append({"i": 1, "t0": 12.0, "t1": 19.0})
 		m._work._timelines()
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var li := -1
 		for k in ph.liquids.size():
 			if bool((ph.liquids[k] as Dictionary)["made"]):

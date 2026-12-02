@@ -1,0 +1,537 @@
+extends RefCounted
+class_name DeskScript
+
+## DeskScript - a lesson as the voice reads it and the desk performs it.
+##
+## The lesson is the teacher's words, and a few own-line marks for what the pen does:
+##
+##     <!-- pad: \sum_{k=1}^{n} (2k-1) = n^2 -->     write a formula on the pad (TeX math; several
+##                                                   lines inside \begin{aligned} ... \end{aligned})
+##     <!-- pad-text: Suppose $p$ is prime. -->     write a line of prose, math inside it in $...$
+##     <!-- strike -->                              cross out the last thing written: a dead end
+##     <!-- draw: <svg viewBox="0 0 360 120"> ... </svg> -->
+##                                                   draw a figure: SVG, over as many lines as it
+##                                                   takes (hosts/math/figure.py says what it may hold)
+##     <!-- pad #name: ... -->, <!-- draw #name: ... -->
+##                                                   the same, named, so the pen can point back at it
+##     ... the <!-- point: name --> hypotenuse ...    inside speech: at that word the pen points at the
+##                                                   thing called name - a mark's #name, a drawing's
+##                                                   part (its SVG `id`) or a formula's (\pin{name}{...})
+##
+## Everything else is speech. The voice's own marks (a delivery, a hesitation, a speaker) pass to the voice; any other
+## comment is a note and is not read.
+##
+## The writing is said as it is written. The paragraph on the line right after a pen's mark is its dictation - the formula
+## read aloud, "the sum of two k minus one, for k from one to n, equals n squared" - and the pen writes during exactly
+## those words, keeping pace with them word by word ([DeskPart]). The voice rests before a dictation only for the pen to
+## come down (and for the page to turn). A dictation is never broken to wait for the pen: it is said straight through, the
+## pen speeding up to keep with it ([method PenPlan.elastic]), and what the pen still owes at its fastest ([method
+## tail_for]) is the one rest, after the dictation's last word.
+##
+## The pages are filled: there is no mark for a new page. [method lay_out] puts every formula on the next rules of the page
+## and turns the page only when one would run off its foot - and that turn is a rest the voice takes, so the parse lays the
+## pad out.
+##
+## One walk, two readers, as [CardReading] and [TabletScript] have it: [method parse] produces the spoken words the desk
+## follows the voice by, the pen's actions anchored to them, and the text the voice reads ([member speakable]) with its
+## rests (`<!-- action-hold: S -->`). They come from the same numbers, so they cannot disagree.
+##
+## The voice is never handed notation ([method audit]): the pen writes TeX in a mark, the voice says math in words. A
+## lesson whose speech carries `$`, `\`, `^`, `_` or braces is refused at its step.
+##
+## A drawing is written like a formula: `draw` is a pen's mark like `pad`, its SVG laid out by the ink step - its lines and
+## curves pen strokes, its labels TeX's - and the line after it is its dictation, said while it is drawn. It is centered on
+## the page, half a rule clear of what is above it.
+##
+## The pen points at what is spoken of: a `point` mark sits in the speech at the word, and the pen goes to the named thing
+## as that word is said and stays on it to the sentence's end (`span`). It names what the pen points at, never where:
+## [method lay_out] finds the latest thing written under that name (`of`, and `part` when it is a piece of it), and the
+## desk reads its place from the ink. A lesson that talks long over a still pen ([method still]) or points at a name
+## nothing carries ([method unknown_points]) goes back once.
+##
+## A letter is said as a letter: `[a]` in speech is the letter's name, shown as the letter ([TextNorm]), and [method
+## bare_letters] sends back a lesson that reads a formula's `a` as a bare word, which the voice says as the article.
+
+## What a lesson is read by ([method ScriptGrammar.blocks]): the pen's marks, each named or not (`<!-- draw #fig: ... -->`), a
+## drawing's run over as many lines as it takes, kept as written; every other line is speech kept in its paragraph (a voice
+## mark, a speaker cue, a note), and a paragraph straight after a mark is its dictation (`joined`). [method parse] walks the marks
+## and paragraphs ([method ScriptGrammar.each_block]).
+const MARKS := {"pad-text": "on_write", "pad": "on_write", "draw": "on_write", "strike": "on_strike"}
+const BLOCKS := {"para": "on_para"}
+const NAMED := true
+const JOINED := true
+const IN_PARA := ["voice", "speaker", "note", "heard"]
+const RUNS_OVER := ["draw"]
+const RUN_RAW := true
+## A point, inside speech: group 1 the name pointed at.
+const POINT := "<!--\\s*point\\s*:\\s*([\\w-]+)\\s*-->"
+## The parts a written thing names inside it: a formula's `\pin{name}{...}`, a drawing's `id="name"`.
+const PARTS := "\\\\pin\\s*\\{([\\w-]+)\\}|\\bid\\s*=\\s*[\"']([\\w-]+)[\"']"
+## The marks that put ink on the page are the pen plan's ([constant PenPlan.WRITES]), as are the page's turn, the pen's
+## quickest and slowest pace and a spoken word's length the rests are sized by ([PenPlan]).
+
+## The rest before a dictation, for the pen to come down at its line.
+const LEAD_HOLD := 0.45
+## A cross-out: the pen draws a line through the last thing written, deliberately.
+const STRIKE := 0.9
+## The pen is never still for long: more spoken words than this with the pen neither writing, drawing nor pointing (about
+## 45 seconds of the voice) send a lesson back once.
+const STILL_WORDS := 80
+## A drawing's drawing time before it is laid out: a guess per element of its SVG.
+const EST_PER_ELEMENT := 0.9
+## A formula's writing time before it is typeset: a guess from its TeX's length, close to what the ink measures for short
+## formulas.
+const EST_BASE := 1.2
+const EST_PER_CHAR := 0.2
+
+## A drawing before the ink has laid it out: the column it spans (TeX points; figure.py's), and the
+## tallest it is drawn.
+const FIGURE_W := 270.0
+const FIGURE_H := 200.0
+
+## Characters that are notation, never words: the voice must not be handed them.
+const NOTATION := ["$", "\\", "^", "_", "{", "}"]
+## The environments TeX sets only outside math mode: a pad formula that is one is set as a display.
+static var DISPLAY := RegEx.create_from_string("^\\s*\\\\begin\\{(align|gather|multline|flalign|alignat)\\*?\\}")
+
+
+static func _rx(pattern: String) -> RegEx:
+	var r := RegEx.new()
+	r.compile(pattern)
+	return r
+
+
+## Is [param body] a lesson for the desk (does it carry a pen's mark)?
+static func is_lesson(body: String) -> bool:
+	return _rx("<!--\\s*(?:pad-text|pad|strike|draw)\\b").search(body) != null
+
+
+## The item a pad mark writes, as the ink step typesets it and the desk draws it: `{id, tex, mode}`.
+## The id is a hash of what is written, so the same formula is the same item wherever it appears.
+static func item(kind: String, tex: String) -> Dictionary:
+	var mode := "text"
+	if kind == "draw":
+		mode = "figure"
+	elif kind == "pad":
+		# math, unless it is a display environment of its own (align*, gather*), which TeX sets only outside math:
+		# `aligned` lives inside math, and set as a display it is refused ("\\begin{aligned} allowed only in math mode")
+		mode = "display" if DISPLAY.search(tex) != null else "math"
+	return {"id": "p" + (kind + "|" + tex).sha256_text().substr(0, 12), "tex": tex, "mode": mode}
+
+
+## Every item the pen writes in [param body], once each, in order: what the ink step typesets.
+static func items(body: String) -> Array:
+	var seen := {}
+	var out: Array = []
+	for b in _blocks(body):
+		var blk: Dictionary = b
+		if _verb(blk) in PenPlan.WRITES and not String(blk["arg"]).is_empty():
+			var it := item(_verb(blk), String(blk["arg"]))
+			if not seen.has(String(it["id"])):
+				seen[String(it["id"])] = true
+				out.append(it)
+	return out
+
+
+## How long a formula takes to write before the ink has measured it - or a drawing, by its elements.
+static func estimate(tex: String) -> float:
+	if tex.strip_edges().begins_with("<svg"):
+		return EST_BASE + EST_PER_ELEMENT * float(maxi(1, tex.count("<") - tex.count("</") - 1))
+	return EST_BASE + EST_PER_CHAR * float(tex.length())
+
+
+## A drawing's size before the ink has laid it out (TeX points, as a typeset item has it): its
+## viewBox's shape across the column, no taller than [constant FIGURE_H].
+static func figure_size(svg: String) -> Dictionary:
+	var m := _rx("viewBox\\s*=\\s*[\"']([^\"']*)[\"']").search(svg)
+	var vw := 360.0
+	var vh := 160.0
+	if m != null:
+		var bits := m.get_string(1).replace(",", " ").split(" ", false)
+		if bits.size() == 4 and float(bits[2]) > 0.0 and float(bits[3]) > 0.0:
+			vw = float(bits[2])
+			vh = float(bits[3])
+	var s := minf(minf(FIGURE_W / 360.0, FIGURE_W / vw), FIGURE_H / vh)
+	return {"w": vw * s, "h": vh * s, "d": 0.0}
+
+
+## The rest after a dictation of [param span] words for writing that takes [param write] seconds: what the pen, at its
+## fastest, would still need after the words are said - none when it keeps up.
+static func tail_for(write: float, span: int) -> float:
+	var t := write / PenPlan.MAX_PACE - float(span) * PenPlan.EST_WORD
+	return t if t > 0.05 else 0.0
+
+
+## [param body] as the voice reads it (see the class note); any other text untouched.
+static func speakable(body: String, lengths: Dictionary = {}, sizes: Dictionary = {}) -> String:
+	if not is_lesson(body):
+		return body
+	return String(parse(body, lengths, sizes)["speakable"])
+
+
+## The walk. [param lengths]: item id -> seconds its writing takes (the ink's, else estimated); [param sizes]: item id ->
+## the typeset item (`w`, `h`, `d` in TeX points), for the layout - without one an item is laid out as a line of type.
+## Returns:
+##   actions   - [{kind, id, tex, mode, after, span, about, write, dur, tail, page, turn, at, k, w, h, d, of, i}]:
+##               `after` the spoken words before it (a pad item's dictation starts there), `span` its dictation's words,
+##               `about` the words of the talk about it (the paragraph right after its dictation), `write` how long the
+##               pen takes, `dur` the rest before it, `tail` the rest after its dictation, `page`/`turn` where it is
+##               written and whether the page turns for it, `at` its baseline's start on the page, `of` what a strike
+##               crosses out or a point points at (`target` the name it was given, `part` the piece of it, `span` the
+##               words it holds for), `name` a written thing's own
+##   spoken    - PackedStringArray: every spoken word, normalized ([method TabletScript.norm])
+##   speakable - the text the voice reads
+##   said      - the speech alone, marks and notes out: what [method audit] reads
+static func parse(body: String, lengths: Dictionary = {}, sizes: Dictionary = {}) -> Dictionary:
+	var blocks := _blocks(body)
+	# the actions, and how many words each pad item's dictation has (the paragraph after its mark); a point in speech is
+	# an action in its paragraph, anchored when the voice is walked below
+	var st := _Lesson.new()
+	st.blocks = blocks
+	st.lengths = lengths
+	ScriptGrammar.each_block(blocks, ScriptGrammar.grammar("", DeskScript), st)
+	var actions := lay_out(st.actions, sizes)
+	# the voice: each paragraph in order, one rest between two - a dictation's tail, the actions' leads and a page's turn
+	# summed
+	var by_block := {}
+	var points_in := {}
+	for a in actions:
+		if String((a as Dictionary)["kind"]) == "point":
+			if not points_in.has(int(a["block"])):
+				points_in[int(a["block"])] = []
+			(points_in[int(a["block"])] as Array).append(a)
+		else:
+			by_block[int((a as Dictionary)["block"])] = a
+	var spoken := PackedStringArray()
+	var speak := PackedStringArray()
+	var said := PackedStringArray()
+	# The desk seen first: the voice rests a settle after the intro before its first word ([constant Openings.SETTLE];
+	# [method PenPart._blank]), with whatever the pen does before it
+	var hold := Openings.SETTLE
+	var dictating: Dictionary = {}
+	var talked: Dictionary = {}     # what was dictated in the paragraph just said
+	for bi in blocks.size():
+		var blk: Dictionary = blocks[bi]
+		if String(blk["kind"]) != "para":
+			talked = {}
+			if by_block.has(bi):
+				var act: Dictionary = by_block[bi]
+				act["after"] = spoken.size()
+				hold += float(act["dur"]) + (PenPlan.TURN if bool(act.get("turn", false)) else 0.0)
+				dictating = act if int(act["span"]) > 0 else {}
+			continue
+		if hold > 0.0:
+			speak.append("<!-- action-hold: %s -->" % String.num(hold, 2))
+			hold = 0.0
+		for pa in points_in.get(bi, []):
+			var text := String(blk["text"])
+			var rest := text.substr(int(pa["mark_end"]))
+			var stop := _rx("[.?!](?=\\s|$)").search(rest)
+			pa["after"] = spoken.size() + ScriptWalk.words_of(text.substr(0, int(pa["mark"]))).size()
+			pa["span"] = maxi(1, ScriptWalk.words_of(rest.substr(0, stop.get_end()) if stop != null else rest).size())
+		if not dictating.is_empty():
+			_flush(String(blk["text"]), spoken, speak, said)
+			hold += float(dictating["tail"])
+			talked = dictating
+			dictating = {}
+		else:
+			var before := spoken.size()
+			_flush(_unpointed(String(blk["text"])), spoken, speak, said)
+			if not talked.is_empty():
+				talked["about"] = spoken.size() - before
+				talked = {}
+	if hold > 0.0:
+		speak.append("<!-- action-hold: %s -->" % String.num(hold, 2))
+	return {"actions": actions, "spoken": spoken, "speakable": "\n\n".join(speak),
+		"said": "\n\n".join(said)}
+
+
+## The lesson in blocks ([method ScriptGrammar.blocks], [constant MARKS]): each own-line mark `{kind: "mark", verb, name, arg}`,
+## and each paragraph `{kind: "para", text, joined}` - lines up to a blank line or a mark, `joined` when it starts on the line
+## right after a mark (a dictation; a blank line between makes it speech of its own).
+static func _blocks(body: String) -> Array:
+	return ScriptGrammar.blocks(body, ScriptGrammar.grammar("", DeskScript))
+
+
+## The verb of mark [param blk] ("" for a paragraph).
+static func _verb(blk: Dictionary) -> String:
+	return String(blk.get("verb", ""))
+
+
+## What [method parse]'s walk keeps as it goes: the blocks, the ink's lengths, and the actions so far.
+class _Lesson:
+	extends RefCounted
+	var blocks: Array = []
+	var lengths := {}
+	var actions: Array = []
+
+
+## A paragraph ([constant BLOCKS]): a point in speech is an action in its paragraph - but none in a dictation.
+static func on_para(st: _Lesson, blk: Dictionary, bi: int) -> void:
+	if bool(blk.get("joined", false)):
+		return
+	for m in _rx(POINT).search_all(String(blk["text"])):
+		st.actions.append({"kind": "point", "target": m.get_string(1), "id": "", "span": 0, "write": 0.0, "dur": 0.0,
+			"tail": 0.0, "block": bi, "mark": m.get_start(), "mark_end": m.get_end()})
+
+
+## A strike ([constant MARKS]): a cross-out of the last thing written.
+static func on_strike(st: _Lesson, blk: Dictionary, bi: int) -> void:
+	st.actions.append(_act_of(blk, bi))
+
+
+## A pen's mark that writes ([constant MARKS]): what it writes, its dictation's words (the paragraph after it) and the rests
+## either side of them.
+static func on_write(st: _Lesson, blk: Dictionary, bi: int) -> void:
+	if String(blk["arg"]).is_empty():
+		return
+	var act := _act_of(blk, bi)
+	act.merge(item(_verb(blk), String(blk["arg"])), true)
+	act["write"] = float(st.lengths.get(String(act["id"]), estimate(String(blk["arg"]))))
+	if bi + 1 < st.blocks.size() and bool((st.blocks[bi + 1] as Dictionary).get("joined", false)):
+		act["span"] = ScriptWalk.words_of(String((st.blocks[bi + 1] as Dictionary)["text"])).size()
+	# a formula with no dictation is written in silence: the voice waits it out
+	act["dur"] = LEAD_HOLD if int(act["span"]) > 0 else LEAD_HOLD + float(act["write"])
+	act["tail"] = tail_for(float(act["write"]), int(act["span"])) if int(act["span"]) > 0 else 0.0
+	st.actions.append(act)
+
+
+## Mark [param blk]'s action as a strike has it, before anything is written.
+static func _act_of(blk: Dictionary, bi: int) -> Dictionary:
+	return {"kind": _verb(blk), "id": "", "tex": "", "mode": "", "span": 0, "about": 0, "write": STRIKE, "dur": STRIKE,
+		"tail": 0.0, "block": bi, "name": String(blk.get("name", ""))}
+
+
+## A paragraph into the spoken list, the voice's text and the speech. The paragraph has its points taken out so the voice's
+## text reads as said: a mark and the spaces round it become one space, and none before punctuation or the paragraph's end
+## (a lesson spaces a mark either way, and taking only the space before it would fuse the words).
+static func _unpointed(text: String) -> String:
+	var bare := _rx("[ \\t]*" + POINT + "[ \\t]*(?=[.,;:!?]|$)").sub(text, "", true)
+	return _rx("[ \\t]*" + POINT + "[ \\t]*").sub(bare, " ", true)
+
+
+static func _flush(text: String, spoken: PackedStringArray, speak: PackedStringArray,
+		said: PackedStringArray) -> void:
+	var t := text.strip_edges()
+	var voiced := Manuscript.voice_marks(t)
+	var plain := Manuscript._rx(Manuscript.COMMENT).sub(t, "", true).strip_edges()
+	spoken.append_array(ScriptWalk.words_of(t))
+	if not voiced.is_empty():
+		speak.append(voiced)
+	if not plain.is_empty():
+		said.append(plain)
+
+
+## Where each action writes: its page and its place on it ([constant LegalPad.PX_PER_PT] scaled, baselines on the rules), the page
+## turned only where the next formula would run off its foot - `turn` on the one that starts a new page. A strike crosses
+## out the last thing written (`of`); a point, the latest thing written under its name (`of`, -1 for none; `part` when the
+## name is a piece of it). Pure: a function of the actions and the typeset items.
+static func lay_out(actions: Array, sizes: Dictionary) -> Array:
+	var out: Array = []
+	var page := 0
+	var cursor := LegalPad.FIRST_RULE - LegalPad.RULE
+	var last_written := -1
+	var named := {}         # a name -> {of, part}: the latest thing written under it
+	for a in actions:
+		var act: Dictionary = (a as Dictionary).duplicate()
+		act["i"] = out.size()
+		act["page"] = page
+		act["turn"] = false
+		match String(act["kind"]):
+			"strike":
+				# (the last thing written, unless it names what it strikes: a table's act, [EpisodeDeskPart])
+				act["of"] = int(act.get("of", last_written))
+			"point":
+				var got: Dictionary = named.get(String(act.get("target", "")).to_lower(), {"of": -1, "part": ""})
+				act["of"] = int(got["of"])
+				act["part"] = String(got["part"])
+			"pad", "pad-text", "draw":
+				var drawn := String(act["kind"]) == "draw"
+				var r: Dictionary = sizes.get(String(act["id"]), {})
+				if r.is_empty() and drawn:
+					r = figure_size(String(act.get("tex", "")))
+				var w := float(r.get("w", 6.0 * String(act.get("tex", "")).length())) * LegalPad.PX_PER_PT
+				var h := float(r.get("h", 8.0)) * LegalPad.PX_PER_PT
+				var d := float(r.get("d", 2.0)) * LegalPad.PX_PER_PT
+				var x := LegalPad.MATH_X if String(act["kind"]) == "pad" else LegalPad.TEXT_X
+				var room := LegalPad.PW - LegalPad.RIGHT - x
+				var k := minf(1.0, room / w) if w > 0.0 else 1.0
+				var clear := LegalPad.RULE * 0.5 if drawn else 0.0
+				if drawn:
+					x = LegalPad.TEXT_X + maxf(0.0, (room - w * k) * 0.5)
+				var base := _snap_rule(cursor + 10.0 + clear + h * k)
+				if base + d * k > LegalPad.PH - LegalPad.FOOT and cursor > LegalPad.FIRST_RULE:
+					page += 1
+					act["turn"] = true
+					base = _snap_rule(LegalPad.FIRST_RULE - LegalPad.RULE + 10.0 + h * k)
+				act["page"] = page
+				act["at"] = Vector2(x, base)
+				act["k"] = k
+				act["w"] = w * k
+				act["h"] = h * k
+				act["d"] = d * k
+				cursor = base + d * k + clear
+				last_written = out.size()
+				if not String(act.get("name", "")).is_empty():
+					named[String(act["name"]).to_lower()] = {"of": out.size(), "part": ""}
+				for part in parts_of(String(act.get("tex", ""))):
+					named[part.to_lower()] = {"of": out.size(), "part": part}
+		out.append(act)
+	return out
+
+
+## The first rule at or below [param y].
+static func _snap_rule(y: float) -> float:
+	var n := ceilf((y - LegalPad.FIRST_RULE) / LegalPad.RULE)
+	return LegalPad.FIRST_RULE + maxf(n, 0.0) * LegalPad.RULE
+
+
+## When each of [param parsed]'s spoken words begins in a steady voice ([method rehearsal]), from the top: what a desk
+## following a reading started mid-way estimates the words not yet heard by.
+static func word_starts(parsed: Dictionary) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for w in rehearsal(parsed):
+		out.append(float((w as Dictionary)["t0"]))
+	return out
+
+
+## A steady voice reading [param parsed] (what [method parse] returned): every spoken word [param word] seconds long, a
+## breath of [param pause] after each paragraph, and every rest the lesson asks for - the words as a take's timing hands
+## them to the desk (`text`, `t0`, `t1`), from [param lead] on. For a test or a probe, which has no voice to time.
+static func rehearsal(parsed: Dictionary, word := 0.32, pause := 0.35, lead := 1.0) -> Array:
+	var spoken: PackedStringArray = parsed["spoken"]
+	var token := _rx("<!--\\s*action-hold\\s*:\\s*([0-9.]+)\\s*-->|<!--.*?-->|\\S+")
+	var out: Array = []
+	var t := lead
+	for chunk in String(parsed["speakable"]).split("\n\n"):
+		var words := false
+		for m in token.search_all(String(chunk)):
+			if not m.get_string(1).is_empty():
+				t += float(m.get_string(1))
+			elif not m.get_string().begins_with("<!--") and not TabletScript.norm(m.get_string()).is_empty():
+				if out.size() < spoken.size():
+					out.append({"text": spoken[out.size()], "t0": t, "t1": t + word * 0.9, "sentence": 0})
+				t += word
+				words = true
+		if words:
+			t += pause
+	return out
+
+
+## How long [param body] runs when it is read (seconds, the bookends aside): every spoken word at [constant PenPlan.SAID_WORD],
+## and every rest the lesson asks the voice for ([param lengths] and [param sizes] as [method parse] takes them - without the ink,
+## the pen's times are guessed).
+static func runtime(body: String, lengths: Dictionary = {}, sizes: Dictionary = {}) -> float:
+	if not is_lesson(body):
+		return 0.0
+	var parsed := parse(body, lengths, sizes)
+	var t := float((parsed["spoken"] as PackedStringArray).size()) * PenPlan.SAID_WORD
+	for m in _rx("<!--\\s*action-hold\\s*:\\s*([0-9.]+)\\s*-->").search_all(String(parsed["speakable"])):
+		t += float(m.get_string(1))
+	return t
+
+
+## What the pen would write in silence: each pad line in [param body] with no dictation on the line after it - the voice
+## waits while it is written, so a lesson with any goes back once.
+static func undictated(body: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var blocks := _blocks(body)
+	for bi in blocks.size():
+		var blk: Dictionary = blocks[bi]
+		if not (_verb(blk) in PenPlan.WRITES) or String(blk["arg"]).is_empty():
+			continue
+		if bi + 1 >= blocks.size() or not bool((blocks[bi + 1] as Dictionary).get("joined", false)):
+			out.append(String(blk["arg"]).substr(0, 120))
+	return out
+
+
+## Where the voice would say the letter a as the word "a": each paragraph that reads aloud a formula (or a drawing's label)
+## with the letter a in its math and says a bare "a" with no `[a]` in it; and each line of speech with a bare "a" right
+## before a stop or a comma, which an article never is ("with a, b irrational"). `[a]` is the letter's name.
+static func bare_letters(body: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	var blocks := _blocks(body)
+	var math_a := _rx("(?<![A-Za-z\\\\])a(?![A-Za-z])")
+	var bare := _rx("(?<![\\[\\w])a(?![\\]\\w'])")
+	var before_stop := _rx("(?<![\\[\\w])a\\s*[,.;:?!)]")
+	for bi in blocks.size():
+		var blk: Dictionary = blocks[bi]
+		if String(blk["kind"]) != "para":
+			continue
+		var text := Manuscript._rx(Manuscript.COMMENT).sub(String(blk["text"]), "", true)
+		var flagged := before_stop.search(text) != null
+		if not flagged and bool(blk.get("joined", false)) and bi > 0:
+			var mk: Dictionary = blocks[bi - 1]
+			var m := _math_of(_verb(mk), String(mk.get("arg", "")))
+			flagged = math_a.search(m) != null and bare.search(text) != null and not text.contains("[a]")
+		if flagged:
+			out.append(text.strip_edges().substr(0, 160))
+	return out
+
+
+## The math a pen's mark writes, words and commands out: a formula whole, a line of prose's `$...$`
+## and a drawing's labels' - with `\text{...}` and every `\command` taken out, so what is left of
+## its letters are the ones a voice reads as letters.
+static func _math_of(kind: String, arg: String) -> String:
+	var m := ""
+	match kind:
+		"pad":
+			m = arg
+		"pad-text", "draw":
+			for d in _rx("\\$([^$]*)\\$").search_all(arg):
+				m += " " + d.get_string(1)
+	m = _rx("\\\\(?:text|mathrm|operatorname|textbf|textit|mbox|pin)\\s*\\{[^}]*\\}").sub(m, " ", true)
+	return _rx("\\\\[A-Za-z]+").sub(m, " ", true)
+
+
+## The names of the parts [param tex] holds: a formula's `\pin{name}{...}`, a drawing's `id="name"`.
+static func parts_of(tex: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for m in _rx(PARTS).search_all(tex):
+		var name := m.get_string(1) if not m.get_string(1).is_empty() else m.get_string(2)
+		if not out.has(name):
+			out.append(name)
+	return out
+
+
+## What the pen would point at that is not there: each point in [param body] at a name nothing written before it carries -
+## a mark's `#name`, a drawing's part, a formula's `\pin`.
+static func unknown_points(body: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for a in parse(body)["actions"]:
+		if String((a as Dictionary)["kind"]) == "point" and int((a as Dictionary)["of"]) < 0 \
+				and not out.has(String(a["target"])):
+			out.append(String(a["target"]))
+	return out
+
+
+## Where the pen stands still too long: each run of more than [param most] spoken words in [param body] while the pen
+## neither writes (a dictation's words), draws nor points (a point's sentence) - the run's first words and its length.
+static func still(body: String, most := STILL_WORDS) -> PackedStringArray:
+	var parsed := parse(body)
+	var spoken: PackedStringArray = parsed["spoken"]
+	var busy: Array = []
+	for a in parsed["actions"]:
+		busy.append(Vector2i(int((a as Dictionary).get("after", 0)), int(a["after"]) + int(a.get("span", 0))))
+	busy.sort_custom(func(x: Vector2i, y: Vector2i) -> bool: return x.x < y.x)
+	busy.append(Vector2i(spoken.size(), spoken.size()))
+	var out := PackedStringArray()
+	var free := 0
+	for b in busy:
+		if (b as Vector2i).x - free > most:
+			out.append("%d words from \"%s ...\"" % [(b as Vector2i).x - free,
+				" ".join(spoken.slice(free, mini(free + 8, spoken.size())))])
+		free = maxi(free, (b as Vector2i).y)
+	return out
+
+
+## What the voice would be handed that is notation: each line of speech carrying a character of [constant NOTATION], ""
+## when there is none. Math the voice says is words ("n squared"), never TeX.
+static func audit(body: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for line in String(parse(body)["said"]).split("\n"):
+		for c in NOTATION:
+			if String(line).contains(c):
+				out.append(String(line).strip_edges().substr(0, 120))
+				break
+	return out

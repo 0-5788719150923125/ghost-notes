@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The test of what is in things ([ShapeField], [Vessel], [Particles], [TablePhysics]; next/table_physics.md), with no
+## The test of what is in things ([ShapeField], [Vessel], [Particles], [WorkPhysics]; next/table_physics.md), with no
 ## renderer.
 ##
 ##   timeout 600 godot --headless --path . --script res://tests/table/physics_check.gd [-- --only=_jars_apart,_sheet_lies]
@@ -78,7 +78,7 @@ static func _stand(m: TablePart, spec: Dictionary, name: String, at: Vector3, se
 	for t in safe["things"]:
 		if String((t as Dictionary)["name"]) == name:
 			thing = t
-	m._tw.materials = safe["materials"]
+	m._work.materials = safe["materials"]
 	var b := Props.build(thing, safe["materials"], seed)
 	var node: Node3D = b["node"]
 	node.transform = Transform3D(Basis.IDENTITY, at)
@@ -195,7 +195,7 @@ func _pour_bench(deg: float) -> TablePart:
 
 
 func _liquid(m: TablePart, thing: String) -> int:
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	for li in ph.liquids.size():
 		if String((m._work.things[int((ph.liquids[li] as Dictionary)["thing"])] as Dictionary)["name"]) == thing:
 			return li
@@ -209,7 +209,7 @@ func _volume(m: TablePart, li: int, t: float) -> float:
 
 func _pour() -> bool:
 	var m := _pour_bench(105.0)
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var ink := _liquid(m, "flask")
 	var water := _liquid(m, "bowl")
 	_ok(ink >= 0 and water >= 0 and bool((ph.liquids[ink] as Dictionary)["made"]),
@@ -287,7 +287,7 @@ func _snow_bench(deg: float) -> TablePart:
 
 ## How many of grains part [param gi]'s grains lie in [param thing]'s inside at [param t] (the table's space).
 func _grains_in(m: TablePart, gi: int, thing: String, t: float) -> int:
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var f: Dictionary = ph.frame_at(t)
 	var x: PackedVector3Array = f["x"]
 	var alive: PackedByteArray = f["alive"]
@@ -305,7 +305,7 @@ func _grains_in(m: TablePart, gi: int, thing: String, t: float) -> int:
 
 func _grains() -> bool:
 	var m := _snow_bench(130.0)
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	_ok(ph.grains.size() == 1 and ((ph.grains[0] as Dictionary)["ids"] as PackedInt32Array).size() > 40,
 		"the jar's snow is not laid as grains: %d grains parts, %s"
 			% [ph.grains.size(), str(((ph.grains[0] as Dictionary)["ids"] as PackedInt32Array).size()) if not ph.grains.is_empty()
@@ -362,7 +362,7 @@ func _dish_bench(deg: float) -> TablePart:
 
 ## How many of the loose things lie in [param thing]'s inside at [param t].
 func _loose_in(m: TablePart, thing: String, t: float) -> int:
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var li := _liquid(m, thing)
 	var sd: Dictionary = ph.solids[int((ph.liquids[li] as Dictionary)["solid"])]
 	var xf: Transform3D = ph._pose_owner(sd, t) * (sd["local"] as Transform3D)
@@ -381,7 +381,7 @@ func _loose_in(m: TablePart, thing: String, t: float) -> int:
 
 func _tumble() -> bool:
 	var m := _dish_bench(-110.0)
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	_ok(ph.loose.size() == 3, "the dish's heap of 3 stones is not 3 loose things: %d" % ph.loose.size())
 	if ph.loose.size() != 3:
 		m._root3.free()
@@ -447,7 +447,7 @@ func _mortar_bench(grind: bool, round := 1.0, seated := false) -> TablePart:
 
 func _grind() -> bool:
 	var m := _mortar_bench(true)
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	_ok(ph.loose.size() == 1, "the mortar's crystal is not one loose thing: %d" % ph.loose.size())
 	if ph.loose.size() != 1:
 		m._root3.free()
@@ -513,7 +513,7 @@ func _sprinkle() -> bool:
 			"between": [0.1, 0.5]}]}]}, 1)
 	m._work.runs = [{"i": 0, "t0": 4.0, "t1": 8.0}]
 	m._work._timelines()
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	_ok(ph.grains.size() == 1, "a sprinkle is not a grains part of its own: %d" % ph.grains.size())
 	if ph.grains.is_empty():
 		m._root3.free()
@@ -536,7 +536,7 @@ func _threaded() -> bool:
 	var a := _snow_bench(130.0)
 	a._work.tick(12.0)
 	var b := _snow_bench(130.0)
-	var ph: TablePhysics = b._tw.physics
+	var ph: WorkPhysics = b._tw.physics
 	# the bake on a thread of its own, as the app runs it (a test's format is not in the tree, so it would bake on ours)
 	ph._sync = false
 	ph._sem = Semaphore.new()
@@ -550,7 +550,7 @@ func _threaded() -> bool:
 		OS.delay_msec(2)
 		waited += 2
 	b._work.tick(12.0)
-	while ph._k <= int(12.0 * float(TablePhysics.FPS)) + 1 and waited < 120000:
+	while ph._k <= int(12.0 * float(WorkPhysics.FPS)) + 1 and waited < 120000:
 		OS.delay_msec(10)
 		waited += 10
 	var fa: Dictionary = a._tw.physics.frame_at(12.0)
@@ -582,7 +582,7 @@ func _let_go() -> bool:
 	# the control: a work and a physics holding each other
 	var w := Work.new()
 	TableWork.new(w)
-	var ph := TablePhysics.new()
+	var ph := WorkPhysics.new()
 	TableWork.of(w).physics = ph
 	ph.set_meta("held", w)
 	var w_was: WeakRef = weakref(w)
@@ -632,11 +632,11 @@ func _carried() -> bool:
 	var made: Dictionary = a._tw.physics.carry()
 	# the nudge written otherwise: taken up at the checkpoint before it
 	var b := _nudge_bench(130.0, 6.0)
-	var ph: TablePhysics = b._tw.physics
+	var ph: WorkPhysics = b._tw.physics
 	ph.adopt(made)
 	ph._take_plan()
-	var at := float(ph._k) / float(TablePhysics.FPS)
-	_ok(at >= 12.0 and at <= 14.0 - TablePhysics.CARRY_MARGIN,
+	var at := float(ph._k) / float(WorkPhysics.FPS)
+	_ok(at >= 12.0 and at <= 14.0 - WorkPhysics.CARRY_MARGIN,
 		"the nudge changed at 14 s, the carried bake was taken up at %.2f s" % at)
 	b._work.tick(18.0)
 	var c := _nudge_bench(130.0, 6.0)
@@ -653,8 +653,8 @@ func _carried() -> bool:
 	d._tw.physics.adopt(a._tw.physics.carry())
 	d._tw.physics._take_plan()
 	var turn := 4.0 + 0.32 * 8.0
-	var d_at := float(d._tw.physics._k) / float(TablePhysics.FPS)
-	_ok(d_at >= 5.0 and d_at <= turn - TablePhysics.CARRY_MARGIN,
+	var d_at := float(d._tw.physics._k) / float(WorkPhysics.FPS)
+	_ok(d_at >= 5.0 and d_at <= turn - WorkPhysics.CARRY_MARGIN,
 		"the tip changed at %.2f s, the carried bake was taken up at %.2f s" % [turn, d_at])
 	d._work.tick(14.0)
 	var f := _nudge_bench(100.0, 3.0)
@@ -734,7 +734,7 @@ func _filings_bench(deg: float, drop: float, dip: float, pour := 0.0) -> TablePa
 	return m
 
 
-func _awake(ph: TablePhysics) -> int:
+func _awake(ph: WorkPhysics) -> int:
 	var n := 0
 	for i in ph.sim.n:
 		if ph.sim.alive[i] == 1 and ph.sim.asleep[i] == 0:
@@ -746,7 +746,7 @@ func _awake(ph: TablePhysics) -> int:
 ## every one sleeps. The control: while the jar is still moving, they are awake.
 func _heap_sleeps() -> bool:
 	var m := _filings_bench(40.0, 15.0, 6.0)
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	m._work.tick(7.0)
 	var moving := _awake(ph)
 	_ok(moving > 20, "the control: tipped 40 degrees, only %d of the jar's filings are awake" % moving)
@@ -761,7 +761,7 @@ func _heap_sleeps() -> bool:
 ## cm throws a few, no higher than its own speed sends them. The control: the stone dropped from 1 cm throws none.
 func _splash() -> bool:
 	var m := _filings_bench(130.0, 15.0, 6.0)
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	m._work.tick(20.0)
 	var water := _liquid(m, "bowl")
 	var rings := 0
@@ -786,8 +786,8 @@ func _splash() -> bool:
 		for k in 40:
 			for d in ph._drops_at(float(sp["t"]) + float(k) / 60.0):
 				high = maxf(high, ((d as Array)[0] as Vector3).y - (sp["at"] as Vector3).y)
-		var most := pow(sqrt(2.0 * TablePhysics.GRAVITY * 0.15) * TablePhysics.SPLASH_UP, 2.0) / (2.0 * TablePhysics.GRAVITY)
-		_ok(int(sp["count"]) <= TablePhysics.DROPS_EACH and high > 0.0 and high <= most * 1.2,
+		var most := pow(sqrt(2.0 * WorkPhysics.GRAVITY * 0.15) * WorkPhysics.SPLASH_UP, 2.0) / (2.0 * WorkPhysics.GRAVITY)
+		_ok(int(sp["count"]) <= WorkPhysics.DROPS_EACH and high > 0.0 and high <= most * 1.2,
 			"the stone's splash threw %d drops %.1f mm high (no higher than %.1f mm)"
 				% [int(sp["count"]), high * 1000.0, most * 1000.0])
 	m._root3.free()
@@ -874,7 +874,7 @@ func _sunk() -> bool:
 			{"at": 1.0, "by": [12, 16, 0], "turn": [0, 0, 120]}]}]}]}, 1)
 	m._work.runs = [{"i": 0, "t0": 2.0, "t1": 10.0}, {"i": 1, "t0": 10.0, "t1": 14.0}]
 	m._work._timelines()
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var ladle := -1
 	for wi in m._work.works.size():
 		if m._work._part_label(wi) == "ladle":
@@ -960,7 +960,7 @@ func _cut_bench(what: String, down: float) -> TablePart:
 	return m
 
 
-func _pieces_of(ph: TablePhysics, t: float) -> Array:
+func _pieces_of(ph: WorkPhysics, t: float) -> Array:
 	var out: Array = []
 	for c in (ph.frame_at(t) as Dictionary).get("cut", []):
 		if int((c as Array)[0]) != -1:
@@ -973,7 +973,7 @@ func _pieces_of(ph: TablePhysics, t: float) -> Array:
 ## act says so. The controls: the knife stopped short of the carrot cuts nothing, and nor does it a stone.
 func _cut() -> bool:
 	var m := _cut_bench("carrot", 5.0)
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	m._work.tick(10.0)
 	var cut := _pieces_of(ph, 10.0)
 	_ok(cut.size() == 3, "a carrot cut twice is in %d pieces" % cut.size())
@@ -1064,7 +1064,7 @@ func _tray_part(m: TablePart, part: String, t: float) -> Array:
 
 func _held_meets() -> bool:
 	var m := _vial_bench("scale")
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	_ok(ph.sim.n == 0, "set, the table's loose things already hold %d particles - a heap nothing touches should cost none"
 		% ph.sim.n)
 	m._work.tick(1.5)
@@ -1210,7 +1210,7 @@ func _tear_onto(onto: String, drop: Vector3, what := "tear") -> Vector3:
 		{"thing": "jar", "part": what, "law": "carry", "to": [drop.x, drop.y, drop.z], "lift": 4}]}]}, 1)
 	m._work.runs = [{"i": 0, "t0": 1.0, "t1": 3.0}]
 	m._work._timelines()
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	m._work.tick(6.0)
 	var wi := -1
 	for L in ph.loose:
@@ -1271,7 +1271,7 @@ func _rides_in() -> bool:
 			"tracks": [{"thing": "jars", "part": "lumps 1", "law": "carry", "to": [30, 5.5, -8], "lift": 4}]}]}, 1)
 	m._work.runs = [{"i": 0, "t0": 2.0, "t1": 4.0}, {"i": 1, "t0": 8.0, "t1": 10.0}, {"i": 2, "t0": 12.0, "t1": 14.0}]
 	m._work._timelines()
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	m._work.tick(3.0)
 	var carried := Particles.MOST - ph.sim.room()
 	m._work.tick(7.8)
@@ -1335,7 +1335,7 @@ const BALANCE_SPEC := {"things": [
 ## The beam's angle as baked (degrees), the weight's lowest point (meters) and the right pan's up, at [param t].
 func _balance_at(m: TablePart, t: float) -> Dictionary:
 	var w := m._work
-	var ph: TablePhysics = TableWork.of(w).physics
+	var ph: WorkPhysics = TableWork.of(w).physics
 	m._work.tick(t)
 	var beam := -1
 	var weight := -1
@@ -1348,7 +1348,7 @@ func _balance_at(m: TablePart, t: float) -> Dictionary:
 				weight = wi
 			"right pan":
 				pan = wi
-	# ...its lowest point where it is - a body, or lying again where it came to rest ([method TablePhysics._rest_loose])
+	# ...its lowest point where it is - a body, or lying again where it came to rest ([method WorkPhysics._rest_loose])
 	var low := INF
 	var L: Dictionary = ph.loose[int(ph._loose_of[weight])]
 	var pose: Variant = ph.pose_of(weight, t)
@@ -1424,7 +1424,7 @@ func _tool_bench(keys: Array, length: float, aimed := false) -> TablePart:
 
 ## The rod's work, its solid, and how deep into the block its surface goes (meters, less than 0 in it), posed [param x].
 func _rod_in_block(m: TablePart, x: Transform3D) -> float:
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var rod := -1
 	for wi in m._work.works.size():
 		if m._work._part_label(wi) == "rod":
@@ -1486,7 +1486,7 @@ func _tool_falls() -> bool:
 	var m := _tool_bench([{"at": 0.0}, {"at": 0.3, "by": [0, 6, 0]}, {"at": 1.0, "by": [0, 6, 9]}], 2.0)
 	var rod := _rod(m)
 	m._work.tick(7.0)
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var pose: Variant = ph.pose_of(rod, 7.0)
 	var low := INF
 	var klow := INF
@@ -1558,7 +1558,7 @@ func _moved_on() -> bool:
 	var off: Array = []
 	for begun_again in [false, true]:
 		var m := _rod_bench([[keys, 2.0, 6.0], [later, 10.0, 12.0]], 45.0)
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		ph.bake_until(4.0)
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 6.0}, {"i": 1, "t0": 11.0, "t1": 13.0}]
 		m._work._timelines()
@@ -1589,7 +1589,7 @@ func _let_go_in() -> bool:
 	for cup_x in [10.0, 45.0]:
 		var m := _rod_bench([[keys, 2.0, 6.0]], cup_x)
 		m._work.tick(8.0)
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var pose: Variant = ph.pose_of(_rod(m), 8.0)
 		var lowest := INF
 		if pose != null:
@@ -1624,7 +1624,7 @@ func _held_between() -> bool:
 		var m := _rod_bench([[c[0], 2.0, 4.0], [again, float(c[1]), float(c[1]) + 2.0]], 45.0)
 		var rod := _rod(m)
 		m._work.tick(float(c[2]))
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var pose: Variant = ph.pose_of(rod, float(c[2]))
 		var b: Dictionary = ph.rigid.bodies[int(ph._rigid_of[rod])]
 		var left := m._work._work_world(rod, 3.99)
@@ -1672,7 +1672,7 @@ func _carried_with() -> bool:
 			match String((m._work.works[wi] as Dictionary)["name"]):
 				"jar": jar = wi
 				"stopper": stopper = wi
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		if own_hand:
 			(ph.rigid.bodies[int(ph._rigid_of[stopper])] as Dictionary)["seat"] = PackedInt32Array()
 		var sat := m._work._work_world(jar, 1.0).affine_inverse() * m._work._work_world(stopper, 1.0)
@@ -1729,7 +1729,7 @@ func _put_back_in() -> bool:
 				"jar": jar = wi
 				"stopper": stopper = wi
 		m._work.tick(11.0)
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var sat := ph._rest_of(jar).affine_inverse() * ph._rest_of(stopper)
 		# (the jar, moved by no act in the first, is no body: where the work has it)
 		var jp: Variant = ph.pose_of(jar, 11.0) if ph._rigid_of.has(jar) else m._work._work_world(jar, 11.0)
@@ -1770,7 +1770,7 @@ func _thing_meets() -> bool:
 	m._work._timelines()
 	var t := 2.0 + 3.0 * 0.97
 	m._work.tick(t)
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var crate := -1
 	for ti in m._work.things.size():
 		if String((m._work.things[ti] as Dictionary)["name"]) == "crate":
@@ -1814,7 +1814,7 @@ func _held_up_from_below() -> bool:
 	m._work.runs = [{"i": 0, "t0": 2.0, "t1": 3.0}]
 	m._work._timelines()
 	m._work.tick(0.5)
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var crate := -1
 	var block := -1
 	for ti in m._work.things.size():
@@ -1866,7 +1866,7 @@ func _thin_walls() -> bool:
 		"grip": {"point": "grip", "around": "pot.floor", "radius": 0.5, "period": 2.0, "lift": 17.0}}]}]}, 1)
 	m._work.runs = [{"i": 0, "t0": 2.0, "t1": 10.0}]
 	m._work._timelines()
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	m._work.tick(1.0)
 	var x0: PackedVector3Array = (ph.frame_at(1.0) as Dictionary)["x"]
 	m._work.tick(13.0)
@@ -1915,7 +1915,7 @@ func _plan_drops_stale() -> bool:
 	var to := {}
 	for moved in [false, true]:
 		var m := _rod_bench([[up, 2.0, 4.0], [again, 8.0, 10.0]], 45.0)
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		ph.bake_until(12.0)
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 4.0}, {"i": 1, "t0": 9.0 if moved else 8.0, "t1": 11.0 if moved else 10.0}]
 		m._work._timelines()
@@ -1937,7 +1937,7 @@ const POT_RIM_SPEC := {"things": [
 	"materials": {"iron": {"kind": "metal", "color": "#2c2a28"}, "stone": {"kind": "stone", "color": "#8a8580"}}}
 
 
-## A hand never lets go where what it holds would come down badly ([method TablePhysics._lands_ill]): a mortar brought level over
+## A hand never lets go where what it holds would come down badly ([method WorkPhysics._lands_ill]): a mortar brought level over
 ## a pot's rim. Its next act 5 s on, it is held there. Its next act 20 s on, or none, or one written but not placed, it is put
 ## back where it last rested, upright and at rest. The control: the same move over the bare table is let go, and lands where it
 ## is.
@@ -1969,7 +1969,7 @@ func _not_dropped_on_a_rim() -> bool:
 		m._work.build({"acts": acts}, 1)
 		m._work.runs = runs
 		m._work._timelines()
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var ti: int = m._work._thing_named("mortar")
 		var built: Transform3D = m._work._rest["t%d:pose" % ti]
 		var at := float(cd["at"])
@@ -2016,7 +2016,7 @@ func _part_stays_when_thing_goes() -> bool:
 	m._work.runs = [{"i": 0, "t0": 1.0, "t1": 3.0}, {"i": 1, "t0": 5.0, "t1": 6.0}]
 	m._work._timelines()
 	var w := m._work
-	var ph: TablePhysics = TableWork.of(w).physics
+	var ph: WorkPhysics = TableWork.of(w).physics
 	var rod := _rod(m)
 	var node: Node3D = (w.works[rod] as Dictionary)["node"]
 	var tools := w._thing_named("tools")
@@ -2081,31 +2081,31 @@ func _kept_across_plans() -> bool:
 ## shaders early). The control: nothing drawn yet, the copies are there.
 func _warmed_first() -> bool:
 	var m := _rod_bench([[[{"at": 0.0}, {"at": 1.0, "by": [0, 6, 0]}], 2.0, 4.0]], 45.0)
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var made := ph._drops != null and ph._streams.size() >= 1
 	var warm := ph._warm.size() == 2
 	var same := warm and (ph._warm[0] as MeshInstance3D).material_override \
 		== (ph._streams[0] as MeshInstance3D).material_override \
 		and (ph._warm[1] as MultiMeshInstance3D).material_override == ph._drops.material_override \
 		and (ph._warm[1] as MultiMeshInstance3D).multimesh.mesh == ph._drops.multimesh.mesh
-	for k in TablePhysics.WARM_TICKS + 1:
+	for k in WorkPhysics.WARM_TICKS + 1:
 		ph.tick(0.0)
 	var gone := ph._warm.is_empty()
 	m._root3.free()
 	_ok(warm, "the control: before the table's first frame, the copies drawn for the GPU stand (%d of 2)" % (2 if warm else 0))
 	_ok(made, "a stream's node and the drops are made with the table, before anything pours")
 	_ok(same, "each copy is drawn in its real node's own material and mesh")
-	_ok(gone, "the copies are let go after the table's first %d frames" % TablePhysics.WARM_TICKS)
+	_ok(gone, "the copies are let go after the table's first %d frames" % WorkPhysics.WARM_TICKS)
 	return true
 
 
 ## A frame names its own bodies: the rod woken by its move (2-4 s) and its frame at 5 s kept as a new plan takes the bake back to
-## its first checkpoint (which puts every body woken since back to sleep, [method TablePhysics._restore]) - the frame still poses
+## its first checkpoint (which puts every body woken since back to sleep, [method WorkPhysics._restore]) - the frame still poses
 ## the rod where it was baked, never where it was built. The control: its frame at 1 s, before it woke, poses it where it was
 ## built.
 func _frame_names_bodies() -> bool:
 	var m := _rod_bench([[[{"at": 0.0}, {"at": 0.3, "by": [0, 6, 0]}, {"at": 1.0, "by": [0, 6, 9]}], 2.0, 4.0]], 45.0)
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var rod := _rod(m)
 	ph.bake_until(6.0)
 	var rest := ph._rest_of(rod)
@@ -2141,7 +2141,7 @@ func _held_till_placed() -> bool:
 		var later: bool = case != "none"
 		var start: float = 4.5 if case == "soon" else 9.0
 		var m := _rod_bench([[up, 2.0, 4.0], [again, start, start + 2.0]] if later else [[up, 2.0, 4.0]], 45.0)
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		if case.begins_with("unplaced") or case.begins_with("placed") and case.ends_with("later"):
 			m._work.runs = [{"i": 0, "t0": 2.0, "t1": 4.0}]
 			m._work._timelines()
@@ -2186,13 +2186,13 @@ func _held_till_placed() -> bool:
 
 
 
-## A live show waits for the bake ([method TablePhysics.behind]): with the bake on a thread of its own (as in the app), a show
-## less than [constant TablePhysics.WAIT_UNDER] behind it waits, goes on waiting while the bake is 1 s ahead, and is let go once
-## it is [constant TablePhysics.WAIT_AHEAD] ahead. The control: a bake on the caller's thread (a render, a preview, a test) never
+## A live show waits for the bake ([method WorkPhysics.behind]): with the bake on a thread of its own (as in the app), a show
+## less than [constant WorkPhysics.WAIT_UNDER] behind it waits, goes on waiting while the bake is 1 s ahead, and is let go once
+## it is [constant WorkPhysics.WAIT_AHEAD] ahead. The control: a bake on the caller's thread (a render, a preview, a test) never
 ## waits.
 func _waits_for_bake() -> bool:
 	var m := _rod_bench([[[{"at": 0.0}, {"at": 1.0, "by": [0, 6, 0]}], 2.0, 4.0]], 45.0)
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	ph.bake_until(1.0)
 	var on_caller := ph.behind(5.0)
 	ph._sync = false
@@ -2229,7 +2229,7 @@ func _replan_from_change() -> bool:
 		m._work.build({"acts": [{"name": "go", "beat": 1, "length": 8, "tracks": [track]}]}, 1)
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 10.0}]
 		m._work._timelines()
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		ph.bake_until(9.0)
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 12.0}]
 		m._work._timelines()
@@ -2280,7 +2280,7 @@ func _seat_rides() -> bool:
 		m._work._timelines()
 		var jar := _work_of_name(m, "jar")
 		var stopper := _work_of_name(m, "stopper")
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		m._work.tick(11.0)
 		var sat := ph._rest_of(jar).affine_inverse() * ph._rest_of(stopper)
 		var most := 0.0
@@ -2330,7 +2330,7 @@ func _leans_in() -> bool:
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 5.0}, {"i": 1, "t0": 5.5 if over else 11.0, "t1": 7.5 if over else 13.0}]
 		m._work._timelines()
 		var ladle := _work_of_name(m, "ladle")
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		m._work.tick(5.25 if over else 10.0)
 		var b: Dictionary = ph.rigid.bodies[int(ph._rigid_of[ladle])]
 		var still := _baked(m, ladle, 9.0).origin.distance_to(_baked(m, ladle, 10.0).origin) if not over else 0.0
@@ -2377,7 +2377,7 @@ func _stands_held_for_a_moment() -> bool:
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 5.0}, {"i": 1, "t0": 5.0 + float(gap), "t1": 7.0 + float(gap)}]
 		m._work._timelines()
 		var ladle := _work_of_name(m, "ladle")
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var look := 5.0 + minf(float(gap) - 0.1, 3.0)
 		m._work.tick(look + 1.0)
 		var a := _baked(m, ladle, 5.0)
@@ -2429,7 +2429,7 @@ func _held_unless_resting() -> bool:
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 5.0}, {"i": 1, "t0": 5.5, "t1": 7.5}]
 		m._work._timelines()
 		rod = _rod(m)
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		m._work.tick(5.25)
 		res.append((ph.rigid.bodies[int(ph._rigid_of[rod])] as Dictionary)["held"] != null)
 		m._root3.free()
@@ -2454,10 +2454,10 @@ func _level_counts() -> bool:
 			"tracks": [{"thing": "pot", "part": "ladle", "law": "path", "jitter": 0.0,
 			"keys": [{"at": 0.0}, {"at": 1.0, "by": [3, 0, 0]}]}]}]}, 1)
 	# ...lifted out and held over the pot for its next move a pause later (a hand holds nothing in the air longer - left there, it
-	# is set down in the pot again: [constant TablePhysics.HOLD_MOST])
+	# is set down in the pot again: [constant WorkPhysics.HOLD_MOST])
 	m._work.runs = [{"i": 0, "t0": 2.0, "t1": 5.0}, {"i": 1, "t0": 5.2, "t1": 8.2}, {"i": 2, "t0": 8.9, "t1": 9.9}]
 	m._work._timelines()
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var water := _liquid(m, "pot")
 	var ladle := _work_of_name(m, "ladle")
 	var inside := -1
@@ -2521,7 +2521,7 @@ func _floats_in() -> bool:
 			{"at": 0.9, "by": [-6.1, 2.6, 0]}, {"at": 1.0, "by": [-6.1, 2.6, 0]}]}]}]}, 1)
 	m._work.runs = [{"i": 0, "t0": 2.0, "t1": 10.0}]
 	m._work._timelines()
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var leaf := _work_of_name(m, "leaf")
 	var water := _liquid(m, "pot")
 	var vs: Vessel = (ph.liquids[water] as Dictionary)["vessel"]
@@ -2587,7 +2587,7 @@ func _clears_way() -> bool:
 			"tracks": [{"thing": "crate", "law": "carry", "to": [15, 0, -8], "lift": 2.0, "down": true}]}]}, 1)
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 6.0}]
 		m._work._timelines()
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		m._work.tick(8.0)
 		var ti := -1
 		for i in m._work.things.size():
@@ -2639,7 +2639,7 @@ func _pours_into() -> bool:
 		m._work.build({"acts": [{"name": "pour-it", "beat": 1, "length": 8.0, "tracks": tracks}]}, 1)
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 10.0}]
 		m._work._timelines()
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var milk := -1
 		var cup := _liquid(m, "cup")
 		for li in ph.liquids.size():
@@ -2703,7 +2703,7 @@ func _unbrought_not_there() -> bool:
 			runs.append({"i": 1, "t0": 0.2, "t1": 1.2})
 		m._work.runs = runs
 		m._work._timelines()
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var cup := _liquid(m, "cup")
 		if case == "heard after":
 			ph.bake_until(13.0)
@@ -2735,7 +2735,7 @@ func _runs_down() -> bool:
 		var m := _format()
 		_stand(m, LADLE_SPEC, "pot", _at(Vector3(0, 0, -8)))
 		m._work.build({"acts": []}, 1)
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var water := _liquid(m, "pot")
 		var ladle := -1
 		for li in ph.liquids.size():
@@ -2801,7 +2801,7 @@ func _dips_full() -> bool:
 		# again)
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 8.0}, {"i": 1, "t0": 8.6, "t1": 9.6}]
 		m._work._timelines()
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var ladle := _work_of_name(m, "ladle")
 		var bowl := -1
 		for li in ph.liquids.size():
@@ -2859,7 +2859,7 @@ func _jars_apart() -> bool:
 		var length := float((m._work.acts[0] as Dictionary)["length"])
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 2.0 + length}]
 		m._work._timelines()
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var lj := -1
 		var rj := -1
 		for wi in m._work.works.size():
@@ -2983,7 +2983,7 @@ func _rests_let_go() -> bool:
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 5.0}, {"i": 1, "t0": 5.5 if over else 11.0, "t1": 7.5 if over else 13.0}]
 		m._work._timelines()
 		var ladle := _work_of_name(m, "ladle")
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		m._work.tick(5.25 if over else 10.0)
 		var b: Dictionary = ph.rigid.bodies[int(ph._rigid_of[ladle])]
 		var p9 := _baked(m, ladle, 9.0)
@@ -3047,7 +3047,7 @@ func _sheet_lies() -> bool:
 		m._work.build({"acts": acts}, 1)
 		m._work.runs = runs
 		m._work._timelines()
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var fw := _work_of_name(m, "feather")
 		if kind == "spheres":
 			(ph.loose[int(ph._loose_of[fw])] as Dictionary)["contact"] = 0.0
@@ -3092,7 +3092,7 @@ func _sheet_tip_in_pot() -> bool:
 			"tracks": [{"thing": "gifts", "part": "feather", "law": "carry", "by": [30, 13, 0], "lift": 6}]}]}, 1)
 		m._work.runs = [{"i": 0, "t0": 1.0, "t1": 3.0}]
 		m._work._timelines()
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var fw := _work_of_name(m, "feather")
 		var pot := -1
 		for li in ph.liquids.size():
@@ -3153,7 +3153,7 @@ func _farthest_from(m: TablePart, wi: int, spheres: PackedVector3Array) -> float
 ## How far out of the far side of liquid [param li]'s vessel's wall loose work [param wi]'s drawn surface stands at show time
 ## [param t] (meters): what is seen from outside - under its rim, out of its inside and out of the wall too. In the wall itself it
 ## is hidden.
-func _past_wall(m: TablePart, wi: int, ph: TablePhysics, li: int, t: float) -> float:
+func _past_wall(m: TablePart, wi: int, ph: WorkPhysics, li: int, t: float) -> float:
 	m._work.tick(t)
 	var sd: Dictionary = ph.solids[int((ph.liquids[li] as Dictionary)["solid"])]
 	var vs: Vessel = (ph.liquids[li] as Dictionary)["vessel"]
@@ -3196,7 +3196,7 @@ const BREW_SPEC := {"things": [
 		"brew": {"kind": "liquid", "color": "#b8964a"}}}
 
 
-## Liquid is never lost ([method TablePhysics._dips]): a ladle and cauldron with the show's own act - lowered in, tipped, let go
+## Liquid is never lost ([method WorkPhysics._dips]): a ladle and cauldron with the show's own act - lowered in, tipped, let go
 ## to lean on the wall, drawn out and laid back on its rest. A vessel partly under a liquid has that liquid's surface: it stands
 ## as high inside as out, and neither sloshes nor pours. Through all of it the brew and the ladle together hold what the brew
 ## began with, the surface never falls for what goes in, nothing is spilled, and the ladle gone, the brew is back where it began.
@@ -3211,7 +3211,7 @@ func _brew_kept() -> bool:
 			"tracks": [{"thing": "the ladle on its rest", "part": "ladle", "law": "carry", "lift": 6, "down": true}]}]}, 1)
 	m._work.runs = [{"i": 0, "t0": 1.0, "t1": 4.0}, {"i": 1, "t0": 12.0, "t1": 15.0}]
 	m._work._timelines()
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var ladle := _work_of_name(m, "ladle")
 	var brew := _liquid(m, "pot")
 	var bowl := -1
@@ -3282,7 +3282,7 @@ func _brew_kept() -> bool:
 		"keys": [{"at": 0.0}, {"at": 0.4, "by": [0, 20, 0]}, {"at": 1.0, "by": [0, 20, 0], "turn": [0, 0, 110]}]}]}]}, 1)
 	c._work.runs = [{"i": 0, "t0": 1.0, "t1": 4.0}]
 	c._work._timelines()
-	var cp: TablePhysics = c._tw.physics
+	var cp: WorkPhysics = c._tw.physics
 	c._work.tick(5.0)
 	var off := 0.0
 	var in_air := 0.0
@@ -3332,7 +3332,7 @@ const FLOAT_SPEC := {"things": [
 
 ## How many of [param moments] the rod's 7 mm shaft (from its foot, 20 cm up) penetrates loose work [param wi]'s drawn surface,
 ## within 0.2 mm.
-func _rod_through(m: TablePart, wi: int, ph: TablePhysics, rod_key: int, moments: Array) -> int:
+func _rod_through(m: TablePart, wi: int, ph: WorkPhysics, rod_key: int, moments: Array) -> int:
 	var count := 0
 	for t in moments:
 		m._work.tick(float(t))
@@ -3387,7 +3387,7 @@ func _sheet_bends_round() -> bool:
 	m._work.runs = [{"i": 0, "t0": 1.0, "t1": 4.0}, {"i": 1, "t0": 8.0, "t1": 10.0}, {"i": 2, "t0": 10.0, "t1": 16.0},
 		{"i": 3, "t0": 16.0, "t1": 18.0}]
 	m._work._timelines()
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var wi := _work_of_name(m, "feather")
 	var plate := _work_of_name(m, "plate")
 	var rod_key := -1 - int(m._work._thing_named("rod"))
@@ -3469,7 +3469,7 @@ func _floater_lives() -> bool:
 			{"at": 1.0, "by": [46, 13, -12]}]}]}]}, 1)
 	m._work.runs = [{"i": 0, "t0": 1.0, "t1": 4.0}, {"i": 1, "t0": 4.0, "t1": 7.0}]
 	m._work._timelines()
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var wi := _work_of_name(m, "feather")
 	var stone := _work_of_name(m, "stone")
 	var water := _liquid(m, "pot")
@@ -3530,7 +3530,7 @@ func _sheet_stays_whole() -> bool:
 	a._work.runs = [{"i": 0, "t0": 1.0, "t1": 4.0}]
 	a._work._timelines()
 	a._work.tick(9.0)
-	var ap: TablePhysics = a._tw.physics
+	var ap: WorkPhysics = a._tw.physics
 	var aw := _work_of_name(a, "feather")
 	var there: Vector3 = (ap.pose_of(aw, 8.5) as Transform3D) * (ap.loose_built(aw).affine_inverse() * _sheet_middle(ap, aw))
 	a._root3.free()
@@ -3547,7 +3547,7 @@ func _sheet_stays_whole() -> bool:
 			"tracks": [{"thing": "the ladle on its rest", "part": "ladle", "law": "carry", "lift": 6, "down": true}]}]}, 1)
 	m._work.runs = [{"i": 0, "t0": 1.0, "t1": 4.0}, {"i": 1, "t0": 6.0, "t1": 9.0}, {"i": 2, "t0": 10.0, "t1": 13.0}]
 	m._work._timelines()
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var wi := _work_of_name(m, "feather")
 	m._work.tick(18.0)
 	_ok(ph.bends(wi), "the feather is no sheet that bends")
@@ -3572,7 +3572,7 @@ func _sheet_stays_whole() -> bool:
 
 
 ## Sheet [param wi]'s middle as it was built (the table's space).
-func _sheet_middle(ph: TablePhysics, wi: int) -> Vector3:
+func _sheet_middle(ph: WorkPhysics, wi: int) -> Vector3:
 	var c := Vector3.ZERO
 	var pts: PackedVector3Array = ph.sheet_points(wi)
 	for p in pts:
@@ -3582,7 +3582,7 @@ func _sheet_middle(ph: TablePhysics, wi: int) -> Vector3:
 
 ## The past is baked: a reading started mid-way places its earlier words just before 0, spaced as estimated ([member
 ## ReadingFollower.near_past]), and a stone an act carried into a bowl before then lies in the bowl on the first frame - the bake
-## begun before the act ([member TablePhysics._t0]). The controls: a follower that keeps its past long ago places it 100000 s
+## begun before the act ([member WorkPhysics._t0]). The controls: a follower that keeps its past long ago places it 100000 s
 ## back; and the same act after 0 has not yet moved the stone.
 func _past_baked() -> bool:
 	var f := ReadingFollower.new()
@@ -3603,7 +3603,7 @@ func _past_baked() -> bool:
 			{"thing": "dish", "part": "stone", "law": "carry", "to": [-5, 6.0, -10], "lift": 4, "between": [0.0, 0.6]}]}]}, 1)
 		m._work.runs = [{"i": 0, "t0": t0, "t1": t0 + 3.0}]
 		m._work._timelines()
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var stone := _work_of_name(m, "stone")
 		m._work.tick(0.5)
 		var node: Node3D = (m._work.works[stone] as Dictionary)["node"]
@@ -3654,7 +3654,7 @@ func _rests_on_rim() -> bool:
 			"keys": [{"at": 0.0}, {"at": 1.0, "by": [0, 8, 0]}]}]}]}, 1)
 	m._work.runs = [{"i": 0, "t0": 2.0, "t1": 6.0}, {"i": 1, "t0": 16.0, "t1": 18.0}]
 	m._work._timelines()
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var ladle := _work_of_name(m, "ladle")
 	var pot: Dictionary = {}
 	for sd in ph.solids:
@@ -3705,7 +3705,7 @@ func _pours_loose() -> bool:
 		var said := String((m._work.check("tip-out") as Dictionary)["text"])
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 8.0}]
 		m._work._timelines()
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		m._work.tick(11.0)
 		var stone := _work_of_name(m, "stone")
 		var bowl := _liquid(m, "bowl")
@@ -3737,7 +3737,7 @@ func _pours_loose() -> bool:
 func _world_from_table() -> bool:
 	var up := [{"at": 0.0}, {"at": 0.3, "by": [0, 4, 0]}, {"at": 1.0, "by": [0, 0, 6]}]
 	var m := _rod_bench([[up, 2.0, 4.0]], 45.0)
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var rod := _rod(m)
 	# ...every free part a body, and every thing that holds no flame (the cup on its stand, never moved, among them)
 	var cup_ti := m._work._thing_named("cup on a stand")
@@ -3781,7 +3781,7 @@ func _grain_starts() -> bool:
 		var m := _format()
 		_stand(m, spec, "jar", _at(Vector3.ZERO))
 		m._work.build({}, 1)
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var ids: PackedInt32Array = ph.grains[0]["ids"]
 		_ok(ids.is_empty() == absent, "an absent grain bed creates particles, or the visible control creates none")
 		if not absent:
@@ -3825,7 +3825,7 @@ func _grain_starts() -> bool:
 			{"thing": "jar", "part": "snow", "law": "to", "state": "grow", "value": 1.0}]}] if brought else []}, 1)
 		m._work.runs = [{"i": 0, "t0": 1.0, "t1": 3.0}] if brought else []
 		m._work._timelines()
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var counts: Array = []
 		for t in [0.5, 2.0, 5.0]:
 			m._work.tick(float(t))
@@ -3845,7 +3845,7 @@ func _grain_starts() -> bool:
 		[8.4,4],[8.1,4.4],[7.6,4.4],[7.6,1.2],[0,1.2]]})
 	var field := ShapeField.of(basin, AABB(Vector3(-0.093,0,-0.093),Vector3(0.186,0.044,0.186)))
 	var vs := Vessel.of(field)
-	var ph := TablePhysics.new()
+	var ph := WorkPhysics.new()
 	var xf := Transform3D(Basis.from_scale(Vector3.ONE * 0.75), Vector3.ZERO)
 	_ok(not ph._pack(vs, 0.005, vs.level(Vector3.UP, 0.4), Vector3.UP, xf, 0, 240).is_empty(),
 		"a shallow scaled vessel lost all its grains")
@@ -3896,7 +3896,7 @@ func _paper_dissolves() -> bool:
 					1)
 		m._work.runs = [{"i": 0, "t0": 1.0, "t1": 4.0}]
 		m._work._timelines()
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var wi := _work_of_name(m, "feather")
 		var node: Node3D = m._work.works[wi]["node"]
 		m._work.tick(0.5)
@@ -3942,7 +3942,7 @@ func _grains_leave_room() -> bool:
 	_stand(m, FLOAT_SPEC, "gifts", _at(Vector3(-40, 0, -8)))
 	var beds: Array = []
 	for k in 8:
-		beds.append({"name": "bed %d" % k, "shape": "grains", "amount": TablePhysics.GRAINS_MOST,
+		beds.append({"name": "bed %d" % k, "shape": "grains", "amount": WorkPhysics.GRAINS_MOST,
 			"grain": 0.3, "material": "sand", "at": [k * 15, 0, 0]})
 	var mats: Dictionary = (FLOAT_SPEC["materials"] as Dictionary).duplicate(true)
 	mats["sand"] = {"kind": "powder", "dissolves": 0.0}
@@ -3955,9 +3955,9 @@ func _grains_leave_room() -> bool:
 				{"at": 1.0, "by": [40, 13, 0]}]}]}]}, 1)
 	m._work.runs = [{"i": 0, "t0": 0.5, "t1": 1.5}, {"i": 1, "t0": 2.0, "t1": 5.0}]
 	m._work._timelines()
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var reserved := ph._loose_room()
-	_ok(8 * TablePhysics.GRAINS_MOST > Particles.MOST and ph.sim.n > Particles.MOST / 2,
+	_ok(8 * WorkPhysics.GRAINS_MOST > Particles.MOST and ph.sim.n > Particles.MOST / 2,
 		"the control: the beds do not exercise the particle budget")
 	_ok(ph.sim.room() >= reserved, "ingredient beds used the loose bodies' %d reserved slots" % reserved)
 	m._work.tick(1.6)
@@ -3989,7 +3989,7 @@ func _room_for_the_named() -> bool:
 				"loose": true, "material": "plume"})
 		var beds: Array = []
 		for k in 8:
-			beds.append({"name": "bed %d" % k, "shape": "grains", "amount": TablePhysics.GRAINS_MOST, "grain": 0.3,
+			beds.append({"name": "bed %d" % k, "shape": "grains", "amount": WorkPhysics.GRAINS_MOST, "grain": 0.3,
 				"material": "sand", "at": [k * 15, 0, 0]})
 		var spec := {"materials": mats, "things": [{"name": "litter", "parts": leaves}, {"name": "beds", "parts": beds},
 			{"name": "cup",
@@ -4002,7 +4002,7 @@ func _room_for_the_named() -> bool:
 		m._work.build({"acts": [{"name": "move", "beat": 1, "length": 2.0,
 			"tracks": [{"thing": "litter" if named else "cup", "law": "carry",
 			"by": [0, 0, 5], "lift": 2.0}]}]}, 1)
-		var ph: TablePhysics = m._tw.physics
+		var ph: WorkPhysics = m._tw.physics
 		var grains := 0
 		for g in ph.grains:
 			grains += ((g as Dictionary)["ids"] as PackedInt32Array).size()
@@ -4037,7 +4037,7 @@ const BESIDE_SPEC := {"materials": {"glass": {"kind": "glass"}, "copper": {"kind
 
 
 ## A LOOSE THING RESTING BESIDE A VESSEL NEVER RIDES IT ([method Particles.step]'s riders, [method Particles._inside_of_body],
-## [method TablePhysics._host_under]): a curl lying on the table against a vial, an arc of it through the vial's wall, stays where
+## [method WorkPhysics._host_under]): a curl lying on the table against a vial, an arc of it through the vial's wall, stays where
 ## it lies when the vial is carried off - what is in a vessel goes with it whole or not at all (most of its spheres in its
 ## inside), and what wakes lying sleeps on what holds it up, never on what it lies beside. Control: the bead in the vial goes with
 ## the vial.
@@ -4049,7 +4049,7 @@ func _beside_not_carried() -> bool:
 		{"thing": "vial", "law": "carry", "to": [25, 0, 0], "lift": 6.0}]}]}, 1)
 	m._work.runs = [{"i": 0, "t0": 1.0, "t1": 4.0}]
 	m._work._timelines()
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var curl := _work_of_name(m, "curl")
 	var bead := _work_of_name(m, "bead")
 	var mid_of := func(wi: int, t: float) -> Vector3:
@@ -4096,7 +4096,7 @@ const LAID_SPEC := {"materials": {"stone": {"kind": "stone"}, "glass": {"kind": 
 ## How deep solids [param own] stand in solids [param others] of [param m]'s physics, each where [param at] has it (meters):
 ## [param worst] the deepest, or the nearest they come where none is in another.
 static func _laid_depth(m: TablePart, own: Array, others: Array, at: Callable, worst := true) -> float:
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var out := -INF if worst else INF
 	for oi in own:
 		var od: Dictionary = ph.solids[int(oi)]
@@ -4112,7 +4112,7 @@ static func _laid_depth(m: TablePart, own: Array, others: Array, at: Callable, w
 	return out
 
 
-## A FREE PART BUILT IN WHAT IT RESTS ON STARTS OUT OF IT ([method TablePhysics.lay_loose]): a pestle written with its head
+## A FREE PART BUILT IN WHAT IT RESTS ON STARTS OUT OF IT ([method WorkPhysics.lay_loose]): a pestle written with its head
 ## through its mortar's floor is laid in the bowl as a hand lays it - in nothing deeper than a fit, touching the bowl (never
 ## floating), and laid the same on every table built from it; and a jar set on a slab stands on it, never sunk into it ([method
 ## Props._rest_free]). Controls: the pestle as written is through the floor; a ray begun on the face the jar's corner rests on
@@ -4124,7 +4124,7 @@ func _laid_out_of() -> bool:
 		_stand(m, LAID_SPEC, "mortar", _at(Vector3(0, 0, 0)))
 		_stand(m, LAID_SPEC, "carrier", _at(Vector3(30, 0, 0)))
 		var w := m._work
-		var ph: TablePhysics = TableWork.of(w).physics
+		var ph: WorkPhysics = TableWork.of(w).physics
 		var pestle := _work_of_name(m, "pestle")
 		var jar := _work_of_name(m, "jar")
 		var own: Array = []
@@ -4147,7 +4147,7 @@ func _laid_out_of() -> bool:
 			return w._world_of(owner) * (sd["local"] as Transform3D)
 		if n == 0:
 			var written := _laid_depth(m, own, bowl, as_built)
-			_ok(written > TablePhysics.LAY_DEEP,
+			_ok(written > WorkPhysics.LAY_DEEP,
 				"the control: the pestle as written is %.1f mm in its bowl, not through its floor" % (written * 1000.0))
 			# ...and the jar as its thing was built, before the physics lays anything: lowered onto the slab, never into it
 			var jar_in := _laid_depth(m, jar_own, slab, as_built)
@@ -4264,7 +4264,7 @@ func _liquid_drawn_pose() -> bool:
 			"keys": [{"at": 0.0}, {"at": 1.0, "by": [16, 12, 0], "turn": [0, 0, 18]}]}]}]}, 1)
 	m._work.runs = [{"i": 0, "t0": 1.0, "t1": 4.0}]
 	m._work._timelines()
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var li := _liquid(m, "pot")
 	var mesh: MeshInstance3D = ph.liquids[li]["nodes"][0]
 	var moved := 0.0
@@ -4305,7 +4305,7 @@ func _vessel_on_table() -> bool:
 			"keys": [{"at": 0.0}, {"at": 1.0, "by": [0,15,0]}]}]}]}, 1)
 	m._work.runs = [{"i": 0, "t0": 1.0, "t1": 4.0}]
 	m._work._timelines()
-	var ph: TablePhysics = m._tw.physics
+	var ph: WorkPhysics = m._tw.physics
 	var body: Dictionary = ph.rigid.bodies[int(ph._rigid_of[-1])]
 	var scoop := _work_of_name(m, "scoop")
 	var in_scoop := false
@@ -4395,7 +4395,7 @@ func _writing_bends() -> bool:
 	for k in off.size():
 		off[k] = Vector3(0, sin(float(k) * 1.7) * 0.008, 0)
 	m._tw.physics._bend_sheet(wi, off)
-	var paper: SheetBend = m._tw._sheet_bends[wi][0]
+	var paper: SheetBend = m._tw.physics.sheet_bends[wi][0]
 	var faces := paper._mi.mesh.get_faces()
 	var written := ink.mesh.get_faces()
 	var same_triangles := true

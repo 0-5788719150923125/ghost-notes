@@ -103,7 +103,7 @@ const LAWS := {
 	# A thing built of many small parts (next/assembly.md): a law over no one part - the steps are [Assembly]'s, each a hand's
 	# pick, try or press, and they say what they take. It runs "under" its words whatever it says: its length comes out of what
 	# its steps do
-	"assemble": {"label": "Assemble", "on": [], "by": "res://src/table/assembly.gd",
+	"assemble": {"label": "Assemble", "on": [], "by": "res://src/world/assembly.gd",
 		"blurb": "the table's assembly worked, one step after another (ASSEMBLY, below, says what the steps are) - a thing built from many small parts, a part picked up, tried, pressed on or taken off. It takes as long as its steps take, its length worked out from them, and it stretches to fill what its words leave, by stopping between moves, never by slowing them",
 		"fields": [["ops", "the steps, in order: each {\"do\": a step's name, and its fields}"]]},
 		# words are written, never laid on: nothing on the table may carry words, so a slip of paper that holds a name shows
@@ -134,7 +134,7 @@ const LAWS := {
 			["value", "a formula of `v` and `T` (the video's seconds) giving the channel's value - degrees, centimeters or a share: \"48 - 96 * v\", \"1 - step(0.1, fract(T / 2.4))\" (left out: `v` itself)"],
 			["rest", "what `v` is when nothing is fed (left out: 0)"]]},
 		# a surface painted (next/painted_surface.md): the agent says which elements of the design, with what and from where; the
-		# hand finds the way ([TablePaint])
+		# hand finds the way ([WorkPaint])
 	"paint": {"label": "Paint", "on": ["pose"],
 		"blurb": "a tool lays elements of a design onto a painted surface, as a careful hand does: fetched from where it rests, loaded from its paint, pressed onto the surface and moved over each element in the way its kind asks - a line drawn along its path in slow strokes, a fill swept back and forth, a fill stippled from its middle out with a sponge, a powder patted on (a little cloud at each pat), dots dabbed, a smear dragged in one pressed stroke, a mist sprayed from a hand's length off, stones carried from their dish and pressed on - lifting between strokes, going back for more when it runs dry, rinsed and dried between colors and before it is put down where there is water for it, and back where it rests at the end. The FIRST act to paint an element lays it; any later one goes over it again with nothing on the tool, softening and smearing its edges (a powder's: sweeping its excess off). It takes as long as its strokes take at a hand's pace, its length worked out from them; slowed, it rests between elements",
 		"fields": [["on", "the thing whose surface is painted (\"mask\", or \"thing/part\")"],

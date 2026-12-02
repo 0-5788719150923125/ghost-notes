@@ -9,7 +9,7 @@ class_name PicturesPart
 ## the spine's ([method Format.asked]: `word_t0`, `word_t1`, `fade_at`).
 ##
 ## Test: tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (the pictures over the desk),
-## tests/desk/letter_check.gd (a letter's, dissolving into one another).
+## tests/world/letter_check.gd (a letter's, dissolving into one another).
 
 const FIELDS := {
 	"word": {"label": "Word", "type": "num", "default": 0.52,

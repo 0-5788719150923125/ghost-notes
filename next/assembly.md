@@ -11,7 +11,7 @@ table from a hand-written design. Awaited: a real modeler's design judged whole,
 - **Keep the tub in the picture.** Its top is often half out of frame, where the digging is; the set dresser is told, not held
   to it.
 - **A chunk stays joined until it lands.** A wrecked chunk comes apart as it is let go.
-- **A moved thing meets the bricks.** A thing an act moves is `TablePhysics`'s and the bricks are in another process: a `drink`
+- **A moved thing meets the bricks.** A thing an act moves is `WorkPhysics`'s and the bricks are in another process: a `drink`
   goes over all that will be built, but a `carry` over the plate would go through a tower.
 - **Clear parts**: a second instanced material.
 - **The jigsaw** shares the assembly as a flat lattice of different pieces; `Assembly.KINDS` is bricks' own (next/table_work.md).

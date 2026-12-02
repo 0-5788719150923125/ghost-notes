@@ -49,7 +49,7 @@ func _ready() -> void:
 	elif is_probe_launch(OS.get_cmdline_args()):
 		why = "a test"
 	# ...and the bricks' record ([AssemblyBake]), a second ghost with nothing to say to anyone's settings
-	elif OS.get_cmdline_args().has("res://src/table/assembly_bake.gd"):
+	elif OS.get_cmdline_args().has("res://src/world/assembly_bake.gd"):
 		why = "the bricks' record"
 	_read_only = not why.is_empty()
 	_cfg.load(PATH)              # missing file is fine - everything falls back to its default

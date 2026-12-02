@@ -14,7 +14,7 @@ show's foundation and a handful of behaviors found in the code that are the auth
 - A storyboard's third source beside the written and the seeded: a live queue that agents' rounds land on as data
   (an entry, a moment, a page, a line), the show playing on between rounds.
 - Big files that hold state are read whole and cut along their banners where a part holds its own state
-  (`mask_editor.gd`, and files grown since, such as `dispatch.gd`, `table_paint.gd`, `table_physics.gd`). A library
+  (`mask_editor.gd`, and files grown since, such as `dispatch.gd`, `work_paint.gd`, `work_physics.gd`). A library
   of pure functions (`props.gd`, `layer.gd`, `lights.gd`) stays whole.
 - One scheduler giving work a priority and a budget per frame, where `FrameForge`, the landscapes' repaint,
   `SimClock`'s tick and `AgentJobs` each do it their own way. A direction to cut toward: each part made a pure

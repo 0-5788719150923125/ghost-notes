@@ -8,7 +8,7 @@ class_name TableRows
 ## stay theirs ([constant Props.SHAPES], the set dresser's and the puppeteer's rules).
 ##
 ## The bounds are what the table itself takes: an act's length as [method Motions.sanitize_acts] keeps
-## it, a thing's place in centimeters from the middle of the reading ([method TableThings.stand_at]).
+## it, a thing's place in centimeters from the middle of the reading ([method LayoutPlacer.stand_at]).
 
 ## An act (`acts.json`), as its sanitizer keeps it.
 const ACT := {

@@ -19,9 +19,9 @@ extends Node
 ##     control, which overheats it;
 ##   - in a wash no card passes through anything standing, and every card still ends in the deck - against the same washes with
 ##     the cards let through, which must cross;
-##   - no candle is brighter than the cloth allows ([constant TablePart.HEAT]), the key is a candle only where its cloth can
-##     take [constant TableLight.KEY_MIN], and every candle and the lamp throw shadows. Two-sided: on a pale cloth the lamp must
-##     be the key, on a dark one a candle at [constant TablePart.KEY_ENERGY];
+##   - no candle is brighter than the cloth allows ([constant SetLight.HEAT]), the key is a candle only where its cloth can
+##     take [constant SetLight.KEY_MIN], and every candle and the lamp throw shadows. Two-sided: on a pale cloth the lamp must
+##     be the key, on a dark one a candle at [constant SetLight.KEY_ENERGY];
 ##   - no two flames keep time: each its own tempo, its drafts its own (control: one tempo for all); the room's out-of-shot
 ##     candles are out of shot, throw no shadows, and flicker too;
 ##   - the reader's eye: a tripod unless the Camera card's table camera has a Sway, when it turns about its lens and the eye stays
@@ -183,8 +183,8 @@ func _run() -> void:
 	# the measure itself, at the stripe's near edge: the hottest spot of the cloth round a candle, not its average
 	var edge := Vector3(0.27, 0.0, (0.26 - 0.5) * TableShuffle.CLOTH.y + Tables.ORIGIN.y)
 	var old_cap := 0.27 / maxf(_mean_lum(edge, 0.1), 0.02)
-	var new_cap := TablePart.HEAT / maxf(format._light_part._heat(edge, 0.13), 0.05)
-	_ok(old_cap >= TablePart.KEY_ENERGY and new_cap < TableLight.KEY_MIN,
+	var new_cap := SetLight.HEAT / maxf(format._light_part._heat(edge, 0.13), 0.05)
+	_ok(old_cap >= SetLight.KEY_ENERGY and new_cap < SetLight.KEY_MIN,
 		"control: by the stripe the average allowed a key (%.2f), the hottest spot does not (%.2f)" % [old_cap, new_cap])
 
 	print("how they flicker")
@@ -240,7 +240,8 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 			if int(t["lit"]) > 0:
 				n["out"] += 0 if _inside(r) else 1
 			else:
-				n["out"] += 0 if r.position.y >= 0.0 and shown >= TableThings.SEEN_LEAST - 0.001 else 1
+				n["out"] += 0 if r.position.y >= 0.0 and shown \
+					>= float(Layout.recipe(TableThings.RECIPE)["place"]["zones"]["seen"]["least"]) - 0.001 else 1
 				n["cut"] += 0 if _inside(r) else 1
 			if int(t["lit"]) > 0:
 				n["lit_things"] += 1
@@ -283,8 +284,8 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 				continue
 			var p: Vector3 = (t["node"] as Node3D).position
 			var aim := CardTable.zone_aim(String(t["place"]), format._plan.deck_base)
-			n["heat_at"] += format._light_part._heat(Vector3(p.x, 0.0, p.z), TableLight.HEAT_H)
-			n["heat_aim"] += format._light_part._heat(Vector3(aim.x, 0.0, aim.y), TableLight.HEAT_H)
+			n["heat_at"] += format._light_part._heat(Vector3(p.x, 0.0, p.z), SetLight.HEAT_H)
+			n["heat_aim"] += format._light_part._heat(Vector3(aim.x, 0.0, aim.y), SetLight.HEAT_H)
 		# The cloth under all the flames at once, cell by cell - and, as the control, under each alone at its own limit: the key
 		# (nearest the middle of those whose cloth can take it) at full light, the rest at the fill, each capped by its own cloth
 		var total := {}
@@ -299,22 +300,22 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 			var field := format._light_part._heat_field(Vector3(base.x, 0.0, base.z), lb.y)
 			fields.append(field)
 			var d := (base * Vector3(1, 0, 1)).length()
-			if TablePart.HEAT / maxf(TableLight._field_max(field), 0.05) >= TableLight.KEY_MIN and d < old_best:
+			if SetLight.HEAT / maxf(SetLight._field_max(field), 0.05) >= SetLight.KEY_MIN and d < old_best:
 				old_best = d
 				old_key = i
 		for i in format._lights.size():
 			var field: Dictionary = fields[i]
-			var own_cap := minf(TablePart.KEY_ENERGY if i == old_key else TableLight.FILL_ENERGY,
-				TablePart.HEAT / maxf(TableLight._field_max(field), 0.05))
+			var own_cap := minf(SetLight.KEY_ENERGY if i == old_key else SetLight.FILL_ENERGY,
+				SetLight.HEAT / maxf(SetLight._field_max(field), 0.05))
 			for c in field:
 				total[c] = float(total.get(c, 0.0)) + float((format._lights[i] as Dictionary)["energy"]) * float(field[c])
 				alone[c] = float(alone.get(c, 0.0)) + own_cap * float(field[c])
 		for c in total:
-			if float(total[c]) > TablePart.HEAT + 0.001:
+			if float(total[c]) > SetLight.HEAT + 0.001:
 				n["over_joint"] += 1
 				break
 		for c in alone:
-			if float(alone[c]) > TablePart.HEAT + 0.001:
+			if float(alone[c]) > SetLight.HEAT + 0.001:
 				n["alone_over"] += 1
 				break
 		var casters := 1 if format._lamp.shadow_enabled else 0
@@ -324,16 +325,16 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 			var f: Dictionary = format._lights[i]
 			var base: Vector3 = f["base"]
 			var lb: Vector3 = f["light_base"]
-			var cap := TablePart.HEAT / maxf(format._light_part._heat(Vector3(base.x, 0.0, base.z), lb.y), 0.05)
+			var cap := SetLight.HEAT / maxf(format._light_part._heat(Vector3(base.x, 0.0, base.z), lb.y), 0.05)
 			if float(f["energy"]) > cap + 0.0001:
 				n["over_cap"] += 1
 			var light: OmniLight3D = f["light"]
 			if light.shadow_enabled:
 				casters += 1
 			if i == format._light_part._key_flame:
-				if float(f["energy"]) < TableLight.KEY_MIN - 0.0001:
+				if float(f["energy"]) < SetLight.KEY_MIN - 0.0001:
 					n["bad_key"] += 1
-				if absf(float(f["energy"]) - TablePart.KEY_ENERGY * float((f["flames"] as Array).size())) < 0.0001:
+				if absf(float(f["energy"]) - SetLight.KEY_ENERGY * float((f["flames"] as Array).size())) < 0.0001:
 					n["full_keys"] += 1
 			var d := (base * Vector3(1, 0, 1)).length()
 			if d < best:
@@ -346,7 +347,7 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 		if nearest >= 0:
 			var nb: Vector3 = (format._lights[nearest] as Dictionary)["base"]
 			var nl: Vector3 = (format._lights[nearest] as Dictionary)["light_base"]
-			if TablePart.KEY_ENERGY > TablePart.HEAT / maxf(format._light_part._heat(Vector3(nb.x, 0.0, nb.z), nl.y), 0.05):
+			if SetLight.KEY_ENERGY > SetLight.HEAT / maxf(format._light_part._heat(Vector3(nb.x, 0.0, nb.z), nl.y), 0.05):
 				n["old_over"] += 1
 	if FileAccess.file_exists(tf):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(tf))
@@ -384,7 +385,7 @@ func _cards_go_round(table: Dictionary) -> Dictionary:
 					var hit := false
 					for st in format._things_part.standing:
 						# the foot as it stands, without the margin a card keeps from it, less a hair
-						if _sat_strict(card, Geo.grown(st as PackedVector2Array, -TableThings.FOOT_MARGIN - 0.001)):
+						if _sat_strict(card, Geo.grown(st as PackedVector2Array, -LayoutPlacer.FOOT_MARGIN - 0.001)):
 							hit = true
 							break
 					if collide:
@@ -763,7 +764,7 @@ func _box_rect(at: Vector3, r: float, h: float) -> Rect2:
 			for cz in [-r, r]:
 				corners.append(Vector3(cx, cy, cz))
 	var k := tan(deg_to_rad(format._cam.fov * 0.5))
-	return CardTable.screen_rect(corners, at, format._plan.cam_base.affine_inverse(), Vector2(k * 16.0 / 9.0, k))
+	return Cameras.screen_rect(corners, at, format._plan.cam_base.affine_inverse(), Vector2(k * 16.0 / 9.0, k))
 
 
 func _inside(r: Rect2) -> bool:

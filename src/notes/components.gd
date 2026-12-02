@@ -143,7 +143,7 @@ const REGISTRY := {
 		"blurb": "What is round the scene: its light (lamplight, candlelight, daylight, dusk, moonlight, none) and how bright, shafts of light through the haze, what drifts in the air, what is heard, and how strongly each lamp, screen or candle shines.",
 		"needs": ["places"], "provides": [], "requires": [], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "environment", "card": "environment",
-		"script": "res://src/table/environment_card.gd"},
+		"script": "res://src/world/environment_card.gd"},
 	"look": {"label": "Look", "family": &"look",
 		"blurb": "A finish over the whole picture: filters such as grain, noir and a vignette, the tonemapper, and how subtitles appear.",
 		"needs": ["picture"], "provides": [], "requires": [], "slots": [], "workspace": "",

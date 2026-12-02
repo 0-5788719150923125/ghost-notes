@@ -58,7 +58,7 @@ const FLIP := 1.2
 const WORK_LEAD := 0.4
 ## A show with no cards begins: only the moment it takes, as the shuffle's.
 const BEGIN_LEAD := 0.4
-## A game's table ([TableGame], next/tabletop.md): dice thrown, a figure moved, set down, knocked or taken off, a map laid, a
+## A game's table ([WorkGame], next/tabletop.md): dice thrown, a figure moved, set down, knocked or taken off, a map laid, a
 ## picture held up.
 const ROLL := 2.2
 const MOVE := 0.25

@@ -1,8 +1,41 @@
 {
-	"label": "The hands' room",
-	"blurb": "What is under the Studio's hands: the room's own tone, so the silence between their sounds is never digital. The hands' sounds themselves are made from their motion on the music host (hosts/music/contact.py).",
+	"label": "The hands",
+	"blurb": "What the Studio's hands are heard as: each act a recipe of play `contact`, made from its motion ahead on the music host (hosts/music/contact.py) by these rows - what things are made of, the bodies that ring and the ways a hand touches - over the room's own tone, so the silence between is never digital.",
 	"rate": 44100,
 	"pan": {"reach": 1.0, "most": 0.7},
+	"materials": {
+		"wood": {"label": "Wood", "blurb": "Hardwood: a dry, quick knock, its grain a soft rasp that rises as it slides faster.",
+			"pulse": 0.00045, "grain": 0.000025, "coarse": 0.003, "rough": 1.0, "E": 12e9, "rho": 700.0, "loss": 0.008},
+		"plastic": {"label": "Plastic", "blurb": "Hard plastic, a hollow body's shell: a tok, a smooth hiss when rubbed.",
+			"pulse": 0.0007, "grain": 0.000012, "coarse": 0.004, "rough": 0.45, "E": 2.3e9, "rho": 1050.0, "loss": 0.03},
+		"metal": {"label": "Metal", "blurb": "Cast metal: rings long and high, its surface nearly smooth.",
+			"pulse": 0.0003, "grain": 0.000008, "coarse": 0.005, "rough": 0.3, "E": 70e9, "rho": 2700.0, "loss": 0.0025},
+		"glass": {"label": "Glass", "blurb": "Glass: the smoothest, a squeak under a fingertip, a clink when struck.",
+			"pulse": 0.00022, "grain": 0.000004, "coarse": 0.006, "rough": 0.15, "E": 65e9, "rho": 2500.0, "loss": 0.002},
+		"fur": {"label": "Fur", "blurb": "A fur windscreen over the capsule: rumble, swish and crackle, never a ring.",
+			"pulse": 0.012, "grain": 0.0, "coarse": 0.0, "rough": 0.0, "E": 0.0, "rho": 0.0, "loss": 1.0, "soft": true},
+		"skin": {"label": "Fingertip", "blurb": "A fingertip's pulp: soft, its ridges passing every half millimeter.",
+			"pulse": 0.007, "grain": 0.00045, "coarse": 0.0, "rough": 0.0, "E": 0.0, "rho": 0.0, "loss": 1.0, "soft": true,
+			"on_fur": {"width": 0.016, "crackle": 900.0, "band": [2400.0, 7500.0], "rumble": 1.0, "swish": 1.0, "air": 0.15}},
+		"nail": {"label": "Fingernail", "blurb": "A fingernail's edge: hard and thin, a click and a bright scratch.",
+			"pulse": 0.0006, "grain": 0.0, "coarse": 0.0, "rough": 0.0, "E": 0.0, "rho": 0.0, "loss": 1.0, "soft": true,
+			"on_fur": {"width": 0.008, "crackle": 2200.0, "band": [3600.0, 9500.0], "rumble": 0.6, "swish": 0.5, "air": 0.15}},
+		"bristle": {"label": "Bristles", "blurb": "A soft brush's bristles: tips catching and slipping, an airy swish.",
+			"pulse": 0.004, "grain": 0.0, "coarse": 0.0, "rough": 0.0, "E": 0.0, "rho": 0.0, "loss": 1.0, "soft": true,
+			"on_fur": {"width": 0.022, "crackle": 3000.0, "band": [3000.0, 8500.0], "rumble": 0.5, "swish": 1.0, "air": 0.3}}
+	},
+	"bodies": {
+		"bar": {"label": "Bar", "blurb": "A solid block or stick, free: its bending modes along its length and across it."},
+		"shell": {"label": "Shell", "blurb": "A hollow box's walls (a camera's body): plate modes, low and many."},
+		"tube": {"label": "Tube", "blurb": "A hollow cylinder (a microphone's body, a lens barrel): ring modes, few and long."}
+	},
+	"kinds": {
+		"rub": {"label": "Rub", "blurb": "Fingertips sliding: a surface's grain softened by the pulp, its ridges a low buzz; on fur its rumble, swish and crackle."},
+		"brush": {"label": "Brush", "blurb": "Bristles sliding: their tips catching and slipping, an airy swish over the grain."},
+		"scratch": {"label": "Scratch", "blurb": "Nails sliding: every bit of the grain read by a hard edge, catching on it, bright."},
+		"scrape": {"label": "Scrape", "blurb": "A rigid thing slid on another: grain, coarse bumps along the way slid and stick-slip where it is slow and pressed, ringing both bodies."},
+		"cup": {"label": "Cup", "blurb": "A hand closed round the fur: mostly the press toward the capsule, a big soft drag, little crackle."}
+	},
 	"sounds": {
 		"room": {"play": "room", "blurb": "The room's tone: pink noise, darkened, quiet, a loop whose seam is eased into its start.",
 			"rms": 0.00045, "loop": 7.0, "seam": 0.8, "dark": 0.18, "seed": 20261126}

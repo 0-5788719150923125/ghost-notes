@@ -27,6 +27,10 @@ var eye := Transform3D.IDENTITY
 var eye_fov := 50.0
 ## The show's seed: each move's own hand is drawn from it with its act's name ([method _fit_acts]).
 var seed := 0
+## The work's own node, under the set's root, that what a member draws hangs from (null: none, a twin's); and what each part
+## is made of, the set's materials made safe ([method Props.sanitize]), as a solver reads them.
+var node: Node3D = null
+var materials := {}
 
 ## A tool a law brings to where it says (an aim, a circle) is lifted on the way as a hand lifts it, over whatever rim it goes into
 ## (meters, at the middle of the move) - not at all from nearer than BLEND_NEAR.x, wholly from further than BLEND_NEAR.y (meters).
@@ -92,6 +96,82 @@ const PLACE_HOLD_IN := 0.6
 ## A probe's: whether each frame's cost is kept by section ([method _spent]), and what it came to.
 var profiling := false
 var profile := {}
+
+## A TWIN of this work poses for a solver on a thread of its own ([method twin]): the work's node-free data, each field by when it
+## is handed - "made" as the twin is made (what the set is); "bound" then and again at every [method rebind] (what the acts
+## decide); "planned" then and with every plan; "baked" by the solver itself (its own solids and vessels, never this work's
+## copies of them) - and how: "shared" the same container, never written once handed; "copied" a number or a vector; "entries"
+## each channel's entries a copy of its own (posing keeps what it finds on an entry, and both threads pose). A member hands its
+## own the same way ([method WorkMember.work_plan_fields]).
+const PLAN_FIELDS := {
+	"set_root": ["made", "shared"],
+	"set_origin": ["made", "copied"],
+	"eye": ["made", "copied"],
+	"eye_fov": ["made", "copied"],
+	"seed": ["made", "copied"],
+	"things": ["made", "shared"],
+	"works": ["made", "shared"],
+	"groups": ["made", "shared"],
+	"_group_of": ["made", "shared"],
+	"_rest": ["made", "shared"],
+	"_runs_of": ["made", "shared"],
+	"_parent_work": ["made", "shared"],
+	"materials": ["made", "shared"],
+	"swings": ["made", "shared"],
+	"hung": ["made", "shared"],
+	"since": ["made", "copied"],
+	"acts": ["bound", "shared"],
+	"_moved": ["bound", "shared"],
+	"_soft": ["bound", "shared"],
+	"_chan": ["planned", "entries"],
+	"runs": ["planned", "shared"],
+	"_solids_ref": ["baked", "shared"],
+	"_liquids_ref": ["baked", "shared"],
+}
+
+
+## A twin of this work for a solver on a thread of its own, nothing in it touching a node: a plain engine, each member's own part
+## of it joined ([method WorkMember.work_twin]), handed the plan as made, bound and planned ([method plan_state]).
+func twin() -> Work:
+	var w := Work.new()
+	for m in members.duplicate():
+		m.work_twin(w)
+	w.adopt_plan(plan_state())
+	return w
+
+
+## What a twin of this work is handed at [param when] ("made", "bound", "planned"): the engine's [constant PLAN_FIELDS] and each
+## member's own ([method WorkMember.work_plan_state]). Read on this work's own thread: the entries are copied here.
+func plan_state(when: Array = ["made", "bound", "planned"]) -> Dictionary:
+	var out := plan_values(self, PLAN_FIELDS, when)
+	for m in members:
+		out.merge(m.work_plan_state(when))
+	return out
+
+
+## Fields [param fields] of [param of] (as [constant PLAN_FIELDS] declares them) handed at [param when], each as its field says.
+static func plan_values(of: Object, fields: Dictionary, when: Array) -> Dictionary:
+	var out := {}
+	for f in fields:
+		var spec: Array = fields[f]
+		if when.has(spec[0]):
+			out[f] = _entries_copy(of.get(f)) if String(spec[1]) == "entries" else of.get(f)
+	return out
+
+
+## The plan [param state] taken up by this twin ([method plan_state], or what the solver hands of its own): each field of the
+## engine's set, each member taking its own ([method WorkMember.work_adopt_plan]), and what was worked out from the plan before
+## forgotten ([method _clear_plan_caches]). A field neither the engine's nor a member's is an error, and is left out.
+func adopt_plan(state: Dictionary) -> void:
+	for f in state:
+		if PLAN_FIELDS.has(f):
+			set(f, state[f])
+		elif not members.any(func(m: WorkMember) -> bool: return m.work_plan_fields().has(f)):
+			push_error("Work.adopt_plan: \"%s\" is not one of the plan's fields" % f)
+	for m in members.duplicate():
+		m.work_adopt_plan(state)
+	_clear_plan_caches()
+
 
 ## What was worked out from the plan forgotten, found again as it is next asked: where each thing is still ([member
 ## _still_of]) and what each act leaves laid down ([member _laid_of]).
@@ -633,7 +713,7 @@ func _pivot(tr: Dictionary) -> Vector3:
 
 
 ## The least lift that takes a move from [param a] to [param b] over what [param built] says stands there ([method
-## TableAssembly.built_reach]), the thing's foot [param foot] under the point moved. Looked at along the way, with a little more
+## WorkAssembly.built_reach]), the thing's foot [param foot] under the point moved. Looked at along the way, with a little more
 ## each time until it clears: none, for a way that never comes over it.
 static func lift_over(a: Vector3, b: Vector3, seed: int, built: Dictionary, foot: float) -> float:
 	var at: Vector2 = built["at"]
@@ -892,6 +972,36 @@ func spot(name: String) -> Variant:
 	return null
 
 
+## Whether the work's solver runs on the caller's thread, the work waiting on it: as its members say ([method
+## WorkMember.work_solves_here]), else wherever the work's node is out of the tree (a set built aside, a test).
+func solves_here() -> bool:
+	for m in members:
+		var here: Variant = m.work_solves_here()
+		if here != null:
+			return bool(here)
+	return node == null or not node.is_inside_tree()
+
+
+## Whether the work's set stands on a stage, a show playing it (a member making a record ahead waits for it whole where it does
+## not): as its members say ([method WorkMember.work_on_stage]), else wherever the work's node is in the tree.
+func on_stage() -> bool:
+	for m in members:
+		var on: Variant = m.work_on_stage()
+		if on != null:
+			return bool(on)
+	return node != null and node.is_inside_tree()
+
+
+## The outline of the ground the set stands on, past whose edge what falls goes off it ([method Tables.top_outline]'s keys): as
+## its members say ([method WorkMember.work_ground_outline]), `{}` where it has no edge.
+func ground_outline() -> Dictionary:
+	for m in members:
+		var o: Variant = m.work_ground_outline()
+		if o != null:
+			return o
+	return {}
+
+
 ## Where hinge [param wi], swinging by its own weight, is at show time [param t] (degrees): where a member swings it (a solver,
 ## [method WorkMember.work_swing]), else as it was let hang.
 func _swing_at(wi: int, t: float) -> float:
@@ -985,6 +1095,23 @@ func _held_up(ch: String, e: Dictionary, next: Dictionary, t: float) -> float:
 		if up != null:
 			return float(up)
 	return 0.0
+
+
+## Where a member walks channel [param ch] at [param t] between entry [param e] and [param next] (null: none does).
+func _between(ch: String, e: Dictionary, next: Dictionary, t: float) -> Variant:
+	for m in members:
+		var at: Variant = m.work_between(ch, e, next, t)
+		if at != null:
+			return at
+	return null
+
+
+## Whether a member has walked entry [param e]'s tool to where its law has it already ([method WorkMember.work_held_on]).
+func _held_on(e: Dictionary) -> bool:
+	for m in members:
+		if m.work_held_on(e):
+			return true
+	return false
 
 
 ## How long a law that says where a tool is (an aim, a circle) takes to bring it there from where it was,
@@ -1594,8 +1721,13 @@ func value(ch: String, t: float) -> Variant:
 		# A part that runs goes on running from where an act let it go: a clock set by hand keeps time after
 		if last["end"] is float and _runs_of.has(ch):
 			return float(last["end"]) + float(_run_value(ch, t)) - float(_run_value(ch, float(last["s1"])))
-		# A hand holding a thing up is never still ([method _held_up])
 		if last["end"] is Transform3D:
+			# ...walked on to the next move by a member: a pen a hand keeps holding between two writes ([method _between])
+			if not next.is_empty():
+				var walked: Variant = _between(ch, last, next, t)
+				if walked != null:
+					return walked
+			# A hand holding a thing up is never still ([method _held_up])
 			var up := _held_up(ch, last, next, t)
 			if up > 0.0:
 				var dr: Array = Hands.drift(t, int((last["track"] as Dictionary).get("_hand", 0)), up * Hands.HOLD_SWAY)
@@ -1813,7 +1945,7 @@ func _pose(e: Dictionary, tau: float, d: float, T: float) -> Transform3D:
 		_:
 			var by := member_of(String(tr["law"]))
 			out = by.work_pose(e, tau, d, T, from, x0, q0) if by != null else _pose_own(e, tau, d, T, from, x0, q0)
-	if String(tr["law"]) in ["aim", "circle", "rub", "pen", "point"] and tau < BLEND_IN:
+	if String(tr["law"]) in ["aim", "circle", "rub", "pen", "point"] and tau < BLEND_IN and not _held_on(e):
 		# A hand brings it there first: from where it was to where the law has it, over the first moment - lifted
 		# in an arc, so it goes over a rim rather than through it, early, as a hand lifts a tool before it reaches
 		var lin := tau / BLEND_IN
@@ -2471,6 +2603,16 @@ func beat_of(a: Dictionary) -> String:
 	return String(a.get("beat", ""))
 
 
+## The event of a session a reading's action [param a] names (its id: a game's dice thrown, a figure moved), as its members say
+## ([method WorkMember.work_event_of]); null for none.
+func event_of(a: Dictionary) -> Variant:
+	for m in members:
+		var id: Variant = m.work_event_of(a)
+		if id != null:
+			return int(id)
+	return null
+
+
 ## Whether act [param a]'s hand works alone - one thing at a time, its acts one after another ([constant HAND_ALONE]), and once
 ## begun never hurried: none.
 func _hand_alone(a: Dictionary) -> bool:
@@ -2485,6 +2627,30 @@ func _laid_rest() -> float:
 		if rest != null:
 			return float(rest)
 	return LAID_REST
+
+
+## A number a person judged for this show by its key ([method WorkMember.work_tuned]), else [param fallback].
+func tuned(key: String, fallback: float) -> float:
+	for m in members:
+		var v: Variant = m.work_tuned(key)
+		if v != null:
+			return float(v)
+	return fallback
+
+
+## What the set's skins are painted with, as the first member that hands it says ([method WorkMember.work_painting]); {} none.
+func painting() -> Dictionary:
+	for m in members:
+		var v: Variant = m.work_painting()
+		if v != null:
+			return v
+	return {}
+
+
+## A breath for the app's thread in a long loop of a set built on a worker: each member's ([method WorkMember.work_breathe]).
+func breathe() -> void:
+	for m in members:
+		m.work_breathe()
 
 
 ## What the format lays out from the acts as they now run (what is built, step by step), the plan made at [param now].
@@ -2847,7 +3013,7 @@ func _pose_work(wi: int, t: float) -> void:
 			var mat := m as ShaderMaterial
 			if tint is Color:
 				mat.set_shader_parameter("color", tint)
-				# ...and how clouded what is in it is, by what is rinsed in it ([method TablePaint.cloud_at]: the rest of its
+				# ...and how clouded what is in it is, by what is rinsed in it ([method WorkPaint.cloud_at]: the rest of its
 				# alpha)
 				mat.set_shader_parameter("murk", 1.0 - (tint as Color).a)
 			mat.set_shader_parameter("glow", glow)
@@ -3054,7 +3220,7 @@ func _resolve(track: Dictionary) -> String:
 	if not unnamed.is_empty():
 		return unnamed
 	if law == "sprinkle":
-		# grains let fall from a point: the physics' ([TablePhysics]), on no channel of the work's
+		# grains let fall from a point: the physics' ([WorkPhysics]), on no channel of the work's
 		if not String(track.get("thing", "")).is_empty() and _thing_named(String(track["thing"])) < 0:
 			return "no thing in the set is called \"%s\"" % String(track["thing"])
 		if not track.has("at") and String(track.get("thing", "")).is_empty():
@@ -3301,7 +3467,7 @@ func clear() -> void:
 
 
 ## Thing [param t], built as [param b] ([method Props.build]) and stood as [param node]: its working
-## parts kept, and its liquids, so they can be worked ([method TableThings.put] hands every thing here)
+## parts kept, and its liquids, so they can be worked ([method LayoutPlacer.put] hands every thing here)
 ## - and its shade on the cloth ([param shades]: the contact shade and the slab that casts its foot's),
 ## which goes with it.
 func take(t: Dictionary, b: Dictionary, node: Node3D, shades: Array = []) -> void:
@@ -4006,7 +4172,7 @@ func check(name: String) -> Dictionary:
 		# A tool pressed onto a thing meets it, never passes through it: a pestle's head ground round a mortar's
 		# floor touches its sloping wall as it goes
 		var pressed := _pressed_by(act, mv)
-		# ...and what a painting tool goes into, it is never looked for inside at all ([method TablePaint.touches]): measured by
+		# ...and what a painting tool goes into, it is never looked for inside at all ([method WorkPaint.touches]): measured by
 		# the solids' fields, a palette's cream and the cradle under a face's rim still read points "passing through" where the
 		# triangles had it inside and the field did not
 		var still_of := still

@@ -6,11 +6,16 @@ class_name Synth
 ## dying away, bursts of noise through a resonance, one seeded generator); what is particular to a sound is its recipe's numbers,
 ## and a true algorithm is a named primitive a recipe chooses and sets ([constant PLAYS], [SynthKinds]), never code in the data.
 ## A place's set (`environment`, what a [Soundscape] hears) is played by [SynthPlace], its plays `when` `place`, on [BlockVoices]'
-## bands, eddies, bubbles and calls.
+## bands, eddies, bubbles and calls. ONE SCHEMA FOR WHAT A SOUND IS, here and offline: a sound made ahead on the music host is a
+## recipe too, its play `when` `made` - a designer's patch (`patch`, the `effects` set, [SoundEffects]: hosts/music/sound.py)
+## or an act of the hands (`contact`, the `hands` set, [ContactSounds]: hosts/music/contact.py) - its set the file the host
+## reads (hosts/music/sound_sets.py), and what it made heard as frames (`clip`). Where the offline and the real-time make the
+## same kind of sound (a moving source, a scrape, a hit) they are different methods, each a play of its own.
 ##
 ## A SET is `{label, blurb, rate, step (samples a control step), voices, bursts (the kit's caps), seed, reseed (the noise seeded
 ## again where the show begins), most (each ear clamped there), pan {reach, most} (equal power, x across from the listener's
-## middle), beds (sounds always playing, in order), materials (what a struck thing rings with, by material), sounds}`; each SOUND
+## middle), beds (sounds always playing, in order), materials (what a thing is made of, by material, as its plays read it: what a
+## struck thing rings with, or what a contact slides on), sounds}` and the rows a set's plays read; each SOUND
 ## a recipe `{play, blurb, ...}`, `play` a row of [constant PLAYS] saying what it is and what it takes. A NUMBER in a recipe is
 ## written as itself, `"@name"` (a draw the recipe made, else the field of what begun it), `{"draw": [lo, hi]}` (from the
 ## generator, in the order written), `{"times": [a, b, ...]}` (a product, in order), `{"plus": [a, b, ...]}` (a sum, in order) or
@@ -33,8 +38,9 @@ class_name Synth
 const DIR := "res://data/sounds"
 
 ## What a recipe is played by (its `play`): `when` it sounds - `struck` (begun at a moment), `going` (heard from one moment to
-## another), `bed` (always, its fields held), `loop` (made once) or `place` (a part of a place, played by [SynthPlace]) - and what
-## it keeps: `f32`, `f64`, `i64` its slots of each precision.
+## another), `bed` (always, its fields held), `loop` (made once), `place` (a part of a place, played by [SynthPlace]) or `made`
+## (made ahead on the music host, by its `set`, and heard as a `clip`) - and what it keeps: `f32`, `f64`, `i64` its slots of each
+## precision.
 const PLAYS := {
 	"voices": {"label": "Voices", "when": "struck", "f32": 0, "f64": 0, "i64": 0,
 		"blurb": "Sines and bursts begun at once: `voices` [{sine, decay, amp, glide [ratio, over secs]} or {burst, q, decay, amp}], named `draw`s first, `ears` fixed or the thing's."},
@@ -99,6 +105,10 @@ const PLAYS := {
 		"blurb": "Two groups swelling and fading in turn, each a chorus of broad pulsing bands ([method SynthPlace._chorus])."},
 	"calls": {"label": "Creatures", "when": "place",
 		"blurb": "Animals heard and never seen, each call a [BlockVoices.Call] of its recipe in `calls` ([method SynthPlace._voice_of])."},
+	"patch": {"label": "A designer's patch", "when": "made", "set": "effects",
+		"blurb": "A sound a designer wrote as numbers: `layers` of the set's `sources`, each shaped by curves, filtered and placed, over `secs` and its `tail`, a `room` round it - made by hosts/music/sound.py ([SoundEffects])."},
+	"contact": {"label": "Hands at work", "when": "made", "set": "hands",
+		"blurb": "What hands do, made from their motion: `contacts` (a kind of the set's `kinds`, `on` and `by` its `materials`, lanes of place, speed and force, a ringing body of its `bodies`) and `hits`, heard at a head by the microphone - made by hosts/music/contact.py ([ContactSounds])."},
 }
 
 ## The sound sets by key, each the file kept at [constant DIR] - read once, as the class is first named. A file there that is no
@@ -128,6 +138,10 @@ static func _read_all() -> Dictionary:
 					push_error("Synth: %s's sound '%s' is played by '%s', which is no play (%s)"
 						% [f, k, play, ", ".join(PLAYS.keys())])
 		out[f.get_basename()] = d
+	# a sound made ahead is made by its set's rows, read by its host as well
+	for play in PLAYS:
+		if String(PLAYS[play]["when"]) == "made" and not out.has(String(PLAYS[play]["set"])):
+			push_error("Synth: the play '%s' is made by the set '%s', which is not in %s" % [play, PLAYS[play]["set"], DIR])
 	return out
 
 

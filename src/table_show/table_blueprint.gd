@@ -2,7 +2,7 @@ extends Node2D
 class_name TableBlueprint
 
 ## TableBlueprint - the reader's table drawn as a plan, for the set dresser to lay its things out on: each thing is written where
-## it stands ([method TableThings.stand_at]) rather than named into a zone for the table to hunt room for. The sheet:
+## it stands ([method LayoutPlacer.stand_at]) rather than named into a zone for the table to hunt room for. The sheet:
 ##
 ##   - paper ruled in centimeters from the middle of the reading - where a thing's `at` is measured
 ##     from, as a layer's is - with rulers along the top and the left, the reader at the bottom;

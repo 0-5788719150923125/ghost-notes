@@ -3,7 +3,7 @@ class_name TableTune
 
 ## TableTune - the numbers a person has judged, as rows (next/editing.md step 11): a constant named and
 ## bounded, its default the value that proved right, told per show in its `table:` block
-## (`tune: {slow_most: 3}`) and read by the table as it is built ([TableWork], [TablePaint]). Each row
+## (`tune: {slow_most: 3}`) and read by the table as it is built ([TableWork], [WorkPaint]). Each row
 ## names the laws whose motion it paces, so a show is offered only the numbers its acts use. A value
 ## outside a row's bounds is brought inside them and said ([method sanitize]); a key with no row is
 ## said and left out.

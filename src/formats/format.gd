@@ -88,12 +88,12 @@ const DIR := "res://data/formats"
 const SCRIPTED := {
 	"book": {},
 	"comic": {},
-	"desk": {"card": "res://src/desk/episode_desk_rows.gd"},
+	"desk": {"card": "res://src/rows/episode_desk_rows.gd"},
 	"dispatch": {"card": "res://src/dispatch/dispatch_rows.gd"},
 	"letter": {"card": "res://src/rows/letter_rows.gd"},
 	"likeness": {},
 	"notebook": {},
-	"popup": {"card": "res://src/desk/popup_rows.gd"},
+	"popup": {"card": "res://src/rows/popup_rows.gd"},
 	"table": {},
 	"tablet": {},
 }
@@ -767,6 +767,8 @@ const QUESTIONS := {
 		"blurb": "How long the show goes on after the voice's last word (s): the spine's."},
 	"all_planned": {"label": "All planned", "args": 0, "optional": true,
 		"blurb": "The last word of a plan made again: what holds the plan works out what follows from it all."},
+	"aspect": {"label": "Frame aspect", "args": 0, "optional": true,
+		"blurb": "The frame the format's picture is shown in, width over height: what a game's pages and lens are laid out for."},
 	"arrival_at": {"label": "Arrival", "args": 2, "optional": true,
 		"blurb": "When a message reaches a device after a moment, for a role (s)."},
 	"black_from": {"label": "Black from", "args": 1, "optional": true,

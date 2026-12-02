@@ -274,7 +274,7 @@ _The pictures a script's passages are read over, each over the whole frame: fade
 
 PicturesPart - the pictures over the whole frame a script's passages are read over (next/formats_as_data.md): a dispatch night's, a letter's flashbacks. Each faded in when it comes in (`comes_in`), dissolving into the next or out after its passage's last word, moving its own way (`FramePictures.MOVES`), on a plate over the world dimmed with the black (`FramePictures.Plate`). Its passages are the script's (`{key, prompt, from, to, blend, acts, fwd, back}`, `take`); each picture is the format's (its `picture(key)`, null for one not painted, which is not shown); the words' times and the black are the spine's (`Format.asked`: `word_t0`, `word_t1`, `fade_at`).
 
-Test: tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (the pictures over the desk), tests/desk/letter_check.gd (a letter's, dissolving into one another).
+Test: tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (the pictures over the desk), tests/world/letter_check.gd (a letter's, dissolving into one another).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -364,7 +364,7 @@ SpinePart - what every scripted format repeats (next/formats_as_data.md, "The sp
 
 A pure function of the acts as placed (`Format.act_plan`) and the words heard: a render draws what the live reading drew. More heard far ahead of the show's time changes nothing seen or heard yet: in the app the plan is made again as the reading comes within `plan_ahead` of what it knows, never for every sentence a paused reading makes; a render and a test make it at once.
 
-Test: tests/world/spine_unit.gd (its phases), tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (the Dispatch desk's plan and its blacks), tests/studio/studio_live_check.gd, tests/desk/letter_check.gd.
+Test: tests/world/spine_unit.gd (its phases), tests/dispatch/dispatch_check.gd, tests/dispatch/dispatch_seek_check.gd (the Dispatch desk's plan and its blacks), tests/studio/studio_live_check.gd, tests/world/letter_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -419,7 +419,7 @@ The pad: a legal pad page (8.5 x 11 in), ruled, filled top to bottom (`DeskScrip
 
 Named by: `letter`, `desk`.
 
-Source: [src/desk/desk.gd](../src/desk/desk.gd)
+Source: [src/world/desk_part.gd](../src/world/desk_part.gd)
 
 ## `page` - Writing page
 
@@ -433,7 +433,7 @@ It answers what the pen's plan asks of its page (`page_now`, `page_point`, `targ
 
 The pen has no hand, and is the table's (`Pen`): it leans to the top right of the frame from its nib, swaying slowly, turning a little with where the nib is on the page, its top trailing the nib's travel; off the paper the nib drifts a few millimeters, never while it writes. It points at what is spoken of: the nib comes down close over the named thing, sweeping along under a wide one, and stays beside its right end so the body leans over clean paper. When it does each thing is its pen part's, and its nib's way between them too (`PenWay`); before a page turns it drifts off the pad's top right (`PARK`).
 
-Test: tests/desk/letter_check.gd, tests/desk/episode_desk_check.gd.
+Test: tests/world/letter_check.gd, tests/table_show/episode_desk_check.gd.
 
 Named by: `letter`, `desk`.
 
@@ -455,7 +455,7 @@ A still (`<!-- still -->`): from the mark to the next written line the camera fr
 
 Named by: `letter`.
 
-Source: [src/desk/letter.gd](../src/desk/letter.gd)
+Source: [src/world/letter_part.gd](../src/world/letter_part.gd)
 
 ## `pen_gestures` - Pen's gestures
 
@@ -465,7 +465,7 @@ PenGesturesPart - what a writing hand does with its pen besides writing and poin
 
 The page's actions are its own: a `tap` (`target` "pad" or "desk") and a `swap` (`from`, `pen`, `i`) among them, timed by the pen's plan. What else it is handed (`take`): the points at the lens (`{after, span, linger}`: from its first word to as long after its last, the pen held up through a lingering rest) and the inks the pens are in (the first the page's own pen). It answers the page's `writing_action_point`, `writing_pen_during`, `writing_pen_xf`, `writing_released_by`, `writing_pen_in_hand` and `writing_place_pen`, each the page's own where no gesture is under way; it asks the format where the camera aims (`camera_aim`), and sees its eye as the world's camera.
 
-Test: tests/desk/letter_check.gd.
+Test: tests/world/letter_check.gd.
 
 Named by: `letter`.
 
@@ -485,7 +485,7 @@ The desk is the Letter's (`DeskLook`), dressed as the note's Format card says (`
 
 Named by: `desk`.
 
-Source: [src/desk/episode_desk.gd](../src/desk/episode_desk.gd)
+Source: [src/table_show/episode_desk_part.gd](../src/table_show/episode_desk_part.gd)
 
 ## `table` - Card table
 
@@ -515,7 +515,7 @@ _What a note says of the desk it is shown at: which desk by number, its index ca
 
 DeskLookPart - what a note says of the desk it is shown at (a letter's, an episode's, a pop-up book's), its rows on the Format card (`PartRows`): which desk by number (0: the note's own), what is written on its index cards, and - ticked on the Props card (`DeskProps`) - what is on it and which kept props play its things. The desk is drawn from them (`DeskLook`, `DeskLook.picks_of`); a format reads them as its settings (`rows_over`). A note that kept them in its Format block (`was`) has them taken into its `parts` the first time it opens (`PartRows.apply`).
 
-Test: tests/rows/letter_rows_check.gd, tests/desk/episode_desk_check.gd.
+Test: tests/rows/letter_rows_check.gd, tests/table_show/episode_desk_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -720,7 +720,7 @@ THE VOICE WAITS FOR THE BOOK (`PopupWalk` rests it): after the title, while the 
 
 Named by: `popup`.
 
-Source: [src/desk/popup.gd](../src/desk/popup.gd)
+Source: [src/world/popup_part.gd](../src/world/popup_part.gd)
 
 ## `gaps` - Gaps
 
@@ -764,7 +764,7 @@ What it keeps to: how long the desk is seen whole before the pen's first stroke 
 
 A written item starts as its dictation's first word is said (the pen down `PEN_LEAD` before it) and ends as the words do, between `PenPlan.MAX_PACE` and `PenPlan.MIN_PACE` of the pen's own pace; a drawing runs on past its dictation, through the talk about it (`about`), at the hand's pace (`DRAW_PACE`), done `DRAW_SETTLE` and the nib's way before the pen's next action is due (`_drawn_by`). A pure function of the voice's time: a live reading's word times arrive a sentence at a time, so a plan made again holds the past (`hold_past`): what has begun keeps its start and its page's turn, what is done stays done, a line being written goes on from where it is (`_ink_time`).
 
-Test: tests/desk/episode_desk_check.gd (the desk seen first, a drawing done with its words, the pen kept to its words), tests/desk/letter_check.gd.
+Test: tests/table_show/episode_desk_check.gd (the desk seen first, a drawing done with its words, the pen kept to its words), tests/world/letter_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |

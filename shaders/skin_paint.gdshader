@@ -1,4 +1,4 @@
-// One element of a painted surface (src/table/table_paint.gd): drawn in its skin's canvas where its tool has been - each
+// One element of a painted surface (src/world/work_paint.gd): drawn in its skin's canvas where its tool has been - each
 // point shown from the moment its program first covers it (its reveal map, `when_map`, 0-1 of its strokes' span), softened
 // as it is blended, thinned as a powder's excess is swept off. One pass draws its color, the other (`finish_pass`) its
 // finish: rough, metallic, glittering. A pure function of `now`, the show's time.

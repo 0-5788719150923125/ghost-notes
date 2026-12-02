@@ -82,6 +82,10 @@ const HEARD := "<!--\\s*heard\\s*:\\s*([A-Za-z_]+)\\s*-->"
 ## How a word is said (next/voice.md): `<!-- say: Io-A = AY1 OW0 EY1; Io-B = AY1 OW0 B IY1 -->` - each word its ARPAbet, a
 ## vowel's stress its digit - said so wherever it comes in the note, and shown as written: group 1. [ReadingPlan], [Phonemes].
 const SAY := "<!--\\s*say\\s*:\\s*([^>]*?)\\s*-->"
+## A silence, written where the reader stops talking and the work goes on: `<!-- quiet: 4 -->`, group 1 its seconds. A rest as a
+## table's move is, never a hesitation, as long as it says up to QUIET_MOST ([method voice_marks]).
+const QUIET := "<!--\\s*quiet\\s*:\\s*([0-9]*\\.?[0-9]+)\\s*-->"
+const QUIET_MOST := 240.0
 
 static var _re := {}
 static var _re_lock := Mutex.new()
@@ -98,6 +102,29 @@ static func _rx(pattern: String) -> RegEx:
 		_re[pattern] = r
 	_re_lock.unlock()
 	return r
+
+
+## [param text] with every comment taken out but the ones the voice acts on: a delivery, a hesitation, a voice over another, a
+## change of speaker - put on a line of its own, since a cue anywhere else is read past as a note and the line goes to whoever
+## spoke before it - and a silence ([constant QUIET]), made the rest it writes (`<!-- action-hold: S -->`).
+static func voice_marks(text: String) -> String:
+	var quiet := _rx(QUIET)
+	var cue := _rx(SPEAKER)
+	var kept: Array[RegEx] = [_rx(DELIVERY), _rx(DELIVERY_END), _rx(HESITATION), _rx(OVER), _rx(TOGETHER)]
+	var out := ""
+	var at := 0
+	for m in _rx(COMMENT).search_all(text):
+		out += text.substr(at, m.get_start() - at)
+		at = m.get_end()
+		var said := m.get_string()
+		var q := quiet.search(said)
+		if q != null:
+			out += "<!-- action-hold: %s -->" % String.num(minf(float(q.get_string(1)), QUIET_MOST), 2)
+		elif kept.any(func(r: RegEx) -> bool: return r.search(said) != null):
+			out += said
+		elif cue.search(said) != null:
+			out = out.rstrip(" \t") + "\n" + said.strip_edges() + "\n"
+	return (out + text.substr(at)).strip_edges()
 
 
 ## A title as a key (a show's folder, a printing's file): lowercase words joined by dashes.

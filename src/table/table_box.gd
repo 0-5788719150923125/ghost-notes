@@ -115,7 +115,7 @@ func build(things: Array, built: Array) -> void:
 			for cz in [size.position.z, size.end.z]:
 				corners.append(basis * Vector3(cx, cy, cz))
 	var lens := Cameras.lens(format._cam.fov)
-	var rect := CardTable.screen_rect(corners, Vector3(at.x, 0.0, at.y), format._plan.cam_base.affine_inverse(), lens)
+	var rect := Cameras.screen_rect(corners, Vector3(at.x, 0.0, at.y), format._plan.cam_base.affine_inverse(), lens)
 	format._things_part.put(t, b, {"at": at, "outline": shape, "bb": Rect2(lo, hi - lo), "rect": rect}, basis, "#the box")
 	var world := Transform3D(basis, Vector3(at.x, 0.0, at.y)) * size
 	var inner := Transform3D(basis, Vector3(at.x, 0.0, at.y)) * own if own.has_volume() else \

@@ -1,4 +1,4 @@
-// A clear liquid in its vessel - water (src/table/table_physics.gd picks it by clarity, TablePhysics.CLEAR_LIQUID): the opaque
+// A clear liquid in its vessel - water (src/world/work_physics.gd picks it by clarity, WorkPhysics.CLEAR_LIQUID): the opaque
 // liquid's body (prop_liquid.gdshaderinc) seen through as far as it is clear, and less as what is rinsed in it clouds it.
 // Drawn under the glass round it (render_priority -1), never over it.
 shader_type spatial;

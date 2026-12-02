@@ -3,9 +3,12 @@
 
     contact.py <spec.json>
 
-The spec, never argv: {"secs", "tail", "seed", "lane_rate", "contacts", "hits", "out", "done"} - writes a 44.1 kHz stereo
-WAV at `out` and, when finished, `done`: {"ok", "wav", "seconds", "heard"} or {"ok": false, "error"}. A pure function of
-the spec: the same lanes and seed are the same samples.
+The spec, never argv, is a RECIPE of the app's one sound schema (`Synth`: a sound `{play, ...}`, its play a row of
+`Synth.PLAYS`), of play `contact`: {"play": "contact", "secs", "tail", "seed", "lane_rate", "contacts", "hits", "out",
+"done"} - writes a stereo WAV at the set's rate at `out` and, when finished, `done`: {"ok", "wav", "seconds", "heard"} or
+{"ok": false, "error"}. A pure function of the spec and its set: the same lanes and seed are the same samples. Its set is
+data/sounds/hands.json (sound_sets.py), which the app reads too: its rate, the kinds of contact (`kinds`), what things are
+made of (`materials`, each a row of the numbers this reads, a tool's way with fur its `on_fur`) and what rings (`bodies`).
 
 A CONTACT is one thing sliding on another for the whole act: {"kind", "on", "by", "lanes", "body"} - `kind` rub
 (fingertips), brush (bristles), scratch (nails), scrape (a rigid thing on another) or cup (a hand closed round it);
@@ -63,8 +66,12 @@ import numpy as np  # noqa: E402
 from scipy import signal  # noqa: E402
 
 import dsp  # noqa: E402
+import sound_sets  # noqa: E402
 
-RATE = 44100
+# The hands' sound set, and the play a contact's recipe is.
+HANDS = sound_sets.read("hands")
+PLAY = "contact"
+RATE = int(HANDS["rate"])
 # The loudest sample (full scale) the limiter lets through.
 CEILING = 0.89
 # What a spec may ask: the longest act (s), its tail, the most contacts and hits, the slowest and quickest lanes.
@@ -78,7 +85,7 @@ SKIP_MOST = 4.0
 FADE_MOST = 2.0
 BATCH_MOST = 16
 LANE_RATES = (50.0, 2000.0)
-KINDS = ("rub", "brush", "scratch", "scrape", "cup")
+KINDS = tuple(HANDS["kinds"])
 # The speed of sound (m/s), the head's radius (m), the nearest an ear is ever taken to be (m) and the distance heard at
 # its own level (m).
 SOUND_SPEED = 343.0
@@ -123,46 +130,23 @@ SLIP_SPEED = 0.035
 SLIP_FORCE = 1.2
 SLIP_STEP = 0.00035
 
-# What things are made of. `pulse` the contact time a hit on itself takes (s: the softer, the longer); `grain` its finest
-# texture (m) and `coarse` its bumps (m); `rough` how loud its grain is (a share); `E` and `rho` (Pa, kg/m3) its stiffness
-# and density, `loss` its loss factor (what rings long rings low loss); `soft` a thing that does not ring.
-MATERIALS = {
-    "wood": {"label": "Wood", "blurb": "Hardwood: a dry, quick knock, its grain a soft rasp that rises as it slides faster.",
-             "pulse": 0.00045, "grain": 0.000025, "coarse": 0.003, "rough": 1.0, "E": 12e9, "rho": 700.0, "loss": 0.008},
-    "plastic": {"label": "Plastic", "blurb": "Hard plastic, a hollow body's shell: a tok, a smooth hiss when rubbed.",
-                "pulse": 0.0007, "grain": 0.000012, "coarse": 0.004, "rough": 0.45, "E": 2.3e9, "rho": 1050.0, "loss": 0.03},
-    "metal": {"label": "Metal", "blurb": "Cast metal: rings long and high, its surface nearly smooth.",
-              "pulse": 0.0003, "grain": 0.000008, "coarse": 0.005, "rough": 0.3, "E": 70e9, "rho": 2700.0, "loss": 0.0025},
-    "glass": {"label": "Glass", "blurb": "Glass: the smoothest, a squeak under a fingertip, a clink when struck.",
-              "pulse": 0.00022, "grain": 0.000004, "coarse": 0.006, "rough": 0.15, "E": 65e9, "rho": 2500.0, "loss": 0.002},
-    "fur": {"label": "Fur", "blurb": "A fur windscreen over the capsule: rumble, swish and crackle, never a ring.",
-            "pulse": 0.012, "grain": 0.0, "coarse": 0.0, "rough": 0.0, "E": 0.0, "rho": 0.0, "loss": 1.0, "soft": True},
-    "skin": {"label": "Fingertip", "blurb": "A fingertip's pulp: soft, its ridges passing every half millimeter.",
-             "pulse": 0.007, "grain": 0.00045, "coarse": 0.0, "rough": 0.0, "E": 0.0, "rho": 0.0, "loss": 1.0, "soft": True},
-    "nail": {"label": "Fingernail", "blurb": "A fingernail's edge: hard and thin, a click and a bright scratch.",
-             "pulse": 0.0006, "grain": 0.0, "coarse": 0.0, "rough": 0.0, "E": 0.0, "rho": 0.0, "loss": 1.0, "soft": True},
-    "bristle": {"label": "Bristles", "blurb": "A soft brush's bristles: tips catching and slipping, an airy swish.",
-                "pulse": 0.004, "grain": 0.0, "coarse": 0.0, "rough": 0.0, "E": 0.0, "rho": 0.0, "loss": 1.0, "soft": True},
-}
-# What a body rings as: its modes from its shape, size and material.
-BODIES = {
-    "bar": {"label": "Bar", "blurb": "A solid block or stick, free: its bending modes along its length and across it."},
-    "shell": {"label": "Shell", "blurb": "A hollow box's walls (a camera's body): plate modes, low and many."},
-    "tube": {"label": "Tube", "blurb": "A hollow cylinder (a microphone's body, a lens barrel): ring modes, few and long."},
-}
-# Each tool's way with fur: its contact's width (m), its crackle's rate at V0 (clicks a second), its crackle's band (Hz,
-# low and high), and how much rumble, swish and air it makes (shares).
-FUR_TOOLS = {
-    "skin": {"width": 0.016, "crackle": 900.0, "band": (2400.0, 7500.0), "rumble": 1.0, "swish": 1.0, "air": 0.15},
-    "bristle": {"width": 0.022, "crackle": 3000.0, "band": (3000.0, 8500.0), "rumble": 0.5, "swish": 1.0, "air": 0.3},
-    "nail": {"width": 0.008, "crackle": 2200.0, "band": (3600.0, 9500.0), "rumble": 0.6, "swish": 0.5, "air": 0.15},
-}
+# What things are made of, the set's `materials`: `pulse` the contact time a hit on itself takes (s: the softer, the longer);
+# `grain` its finest texture (m) and `coarse` its bumps (m); `rough` how loud its grain is (a share); `E` and `rho` (Pa,
+# kg/m3) its stiffness and density, `loss` its loss factor (what rings long rings low loss); `soft` a thing that does not
+# ring; `on_fur` a tool's way with fur - its contact's width (m), its crackle's rate at V0 (clicks a second), its crackle's
+# band (Hz, low and high), and how much rumble, swish and air it makes (shares). A tool with none is a fingertip there.
+MATERIALS = HANDS["materials"]
+# What a body rings as, the set's `bodies`: its modes from its shape, size and material.
+BODIES = HANDS["bodies"]
 
 
 # --- the spec ---------------------------------------------------------------------------------------------------------
 
 def check(spec: dict) -> str:
     """Why `spec` cannot be made, "" where it can."""
+    why = sound_sets.play_problem(spec, PLAY)
+    if why:
+        return why
     secs = float(spec.get("secs", 0.0))
     if not (0.05 <= secs <= LONGEST):
         return "secs %.2f is outside 0.05-%g" % (secs, LONGEST)
@@ -345,7 +329,7 @@ def coarse_bumps(travel: np.ndarray, m: dict, rng: np.random.Generator) -> np.nd
 
 def fur(lanes: dict, by: str, rng: np.random.Generator) -> np.ndarray:
     """A tool on the fur windscreen: rumble, drag, swish, crackle and air, as the header says."""
-    tool = FUR_TOOLS.get(by, FUR_TOOLS["skin"])
+    tool = MATERIALS.get(by, {}).get("on_fur") or MATERIALS["skin"]["on_fur"]
     v, F = lanes["speed"], lanes["force"]
     n = v.size
     touching = np.clip(F / 0.05, 0.0, 1.0)

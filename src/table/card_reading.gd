@@ -51,8 +51,8 @@ const CHAPTER_MARK := "<!--\\s*chapter\\s*:\\s*([\\s\\S]*?)\\s*-->"
 ## never a hesitation, so it stays with the Hesitate box off and is as long as it says up to QUIET_MOST; a passage's words may end
 ## on one, and it is still its beat's ([method BeatsPart.place], an action's `tail`). An act cued inside one begins as much
 ## into it as is written before its mark.
-const QUIET_MARK := "<!--\\s*quiet\\s*:\\s*([0-9]*\\.?[0-9]+)\\s*-->"
-const QUIET_MOST := 240.0
+const QUIET_MARK := Manuscript.QUIET
+const QUIET_MOST := Manuscript.QUIET_MOST
 ## An episode opens talking ([method opens_talking]): how many words come before any silence, what is only a breath (seconds), and
 ## the most that is kept of what was written before them.
 const OPEN_WORDS := 60
@@ -367,28 +367,7 @@ static func _words_before(text: String, at: int) -> int:
 ## hesitation, a change of speaker - which is put on a line of its own, since a cue anywhere else
 ## is read past as a note and the line goes to whoever spoke before it.
 static func _voice_marks(text: String) -> String:
-	var lean := _rx(Manuscript.DELIVERY)
-	var lean_end := _rx(Manuscript.DELIVERY_END)
-	var hes := _rx(Manuscript.HESITATION)
-	var cue := _rx(Manuscript.SPEAKER)
-	var quiet := _rx(QUIET_MARK)
-	var over := _rx(Manuscript.OVER)
-	var together := _rx(Manuscript.TOGETHER)
-	var out := ""
-	var at := 0
-	for m in _rx(Manuscript.COMMENT).search_all(text):
-		out += text.substr(at, m.get_start() - at)
-		at = m.get_end()
-		var q := quiet.search(m.get_string())
-		if q != null:
-			# a table's rest, as a move's is ([constant QUIET_MARK])
-			out += "<!-- action-hold: %s -->" % String.num(minf(float(q.get_string(1)), QUIET_MOST), 2)
-		elif lean.search(m.get_string()) != null or lean_end.search(m.get_string()) != null or hes.search(m.get_string()) \
-			!= null or over.search(m.get_string()) != null or together.search(m.get_string()) != null:
-			out += m.get_string()
-		elif cue.search(m.get_string()) != null:
-			out = out.rstrip(" \t") + "\n" + m.get_string().strip_edges() + "\n"
-	return (out + text.substr(at)).strip_edges()
+	return Manuscript.voice_marks(text)
 
 
 ## The video's chapters, from a rendered take: when the intro, each card and the close begin, and each chapter the reader named,

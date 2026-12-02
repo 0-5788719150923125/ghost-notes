@@ -36,7 +36,7 @@ const STEAM_COOL_SIZE := 0.7
 var _plumes: Array = []
 var _air = null               # the w.acts' cue bursts (Effects.Air), or null
 var _cues: Array = []         # [{act, at, every, where, name}]
-var _paint_bursts: Array = [] # what the painting throws: "dust" (a powder's puffs), "mist" (a spray's) - [TablePaint]
+var _paint_bursts: Array = [] # what the painting throws: "dust" (a powder's puffs), "mist" (a spray's) - [WorkPaint]
 var _huffs: Array = []        # the creatures' huffs, heard and seen ([method Soundscape.seen_calls])
 var _sound := {}              # the table's sound, its creatures' huffs seen ([method _build_cues])
 
@@ -123,7 +123,7 @@ func _build_cues() -> void:
 		fxs.append({"kind": "burst", "name": "huffs", "on": "huffs", "look": "smoke", "count": 10, "size": 24.0,
 			"speed": 0.35, "spread": 35.0, "life": 2.6, "glow": 0.0, "colors": ["#8f8b86", "#a6a29c"]})
 		moments.append("huffs")
-	# The puffs a powder raises as it is patted on and swept off ([TablePaint])
+	# The puffs a powder raises as it is patted on and swept off ([WorkPaint])
 	_paint_bursts = []
 	if tw.paint != null and tw.paint.raises("mist"):
 		_paint_bursts.append("mist")
@@ -141,7 +141,7 @@ func _build_cues() -> void:
 		var made_fx := Effects.sanitize(fxs, [], [], moments)
 		if not made_fx.is_empty():
 			_air = Effects.build(made_fx, tw.format._air_stage(), hash([tw.format._plan.seed_value, "work cues"]))
-			tw._root.add_child(_air.root)
+			tw.work.node.add_child(_air.root)
 
 
 # --- what smokes and pours --------------------------------------------------------------------
@@ -159,7 +159,7 @@ func _plume(wi: int, e: Dictionary) -> Dictionary:
 	var thick := clampf(float(e["rate"]) / rate, Motions.TRAIL_THIN, 1.0)
 	var life := float(look["life"])
 	var n := mini(Motions.MAX_PUFFS, int(ceil(rate * life * 1.25)) + 2)
-	var layer := Effects._sprites(n, Effects.SMOKE_SHADER, tw._root)
+	var layer := Effects._sprites(n, Effects.SMOKE_SHADER, tw.work.node)
 	var mat: ShaderMaterial = layer["mat"]
 	mat.set_shader_parameter("posed", false)
 	mat.set_shader_parameter("shape", int(Effects.SHAPES["puff"]))

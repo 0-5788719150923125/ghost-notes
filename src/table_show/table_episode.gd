@@ -393,97 +393,14 @@ func beat_count() -> int:
 	return CardTable.beats(p as Dictionary) if p is Dictionary and CardTable.cardless(p as Dictionary) else card_count()
 
 
-## Every step, in the order it is made: `plan`, `draw`, `design:K`, `image:back`, `image:surface`, `image:backdrop`, `table`,
-## `image:height`, `image:card:K` and `check:K`, `say:intro`, `say:K`, `say:close`, `script`. Card steps exist only once the plan
-## says how many cards there are; the painting's height map only once the table lays the painting where it would be read ([method
-## wants_height]). A card already read needs no check, so `check:K` is a step only where its file is, or card K has not been read
-## yet.
-##
-## A written card ([method written_card]) is its writing: no painting and no check. A show that draws no cards ([method cardless])
-## has none of a card's steps and no work passage of a card's: each beat's passage `say:K` is said while its work is done.
+## Every step, in the order it is made: the rows of [constant StepGraph.STEPS] that are steps of this episode, each made once
+## for each of what its `K` takes. Card steps exist only once the plan says how many cards there are; the painting's height map
+## only once the table lays the painting where it would be read ([method wants_height]); a card already read needs no check, so
+## `check:K` is a step only where its file is, or card K has not been read yet ([method checks]). A written card ([method
+## written_card]) is its writing: no painting and no check. A show that draws no cards ([method cardless]) has none of a card's
+## steps: each beat's passage `say:K` is said while its work is done.
 func steps() -> Array:
-			# the direction first, where the episode was given one: the plan is made from it
-	var out: Array = (["direction"] if has("direction") else []) + ["plan", "draw"]
-	if wants_game():
-		return _game_steps(out)
-	if wants_model():
-		out.append("model")
-			# work a computer checks, where the plan fixes a problem ([method wants_solve]): worked before the table is set, so
-			# the work written at it and the words said over it are the work done
-	if wants_solve():
-		out.append("solve")
-	if cardless():
-		# ...in a format that sets it itself ([method own_set]: the desk, the studio), only what its acts are blocked on: no
-		# cloth, no room, no depth to paint - and none at all where its reader writes the work itself ([method own_work]: the
-		# studio sets out its own things)
-		if own_set():
-			if not own_work():
-				out.append("table")
-		else:
-			out.append_array(["image:surface", "image:backdrop", "table"])
-			if wants_height():
-				out.append("image:height")
-		if wants_face():
-			out.append_array(["image:face", "check:face"])
-			out.append_array(_layer_steps())
-		if wants_skin():
-			out.append("skin")
-		if not work_plan().is_empty():
-			out.append("acts")
-			if wants_ink():
-				out.append("ink")
-		out.append("say:intro")
-		for k in range(1, beat_count() + 1):
-			out.append("say:%d" % k)
-		out.append_array(["say:close", "script"])
-		return out
-	var n := card_count()
-	for k in range(1, n + 1):
-		out.append("design:%d" % k)
-	out.append("image:back")
-	# A back per printing the drawn cards are in, beside the deck's own (CardTable.look_of)
-	for key in printings():
-		out.append("image:back:%s" % key)
-	out.append_array(["image:surface", "image:backdrop", "table"])
-	if wants_height():
-		out.append("image:height")
-			# the work at the table, where the plan has any (next/table_work.md): the puppeteer blocks it once the table is set
-			# and the cards are drawn
-	var works := work_plan()
-	if wants_face():
-		out.append_array(["image:face", "check:face"])
-		out.append_array(_layer_steps())
-	if wants_skin():
-		out.append("skin")
-	if not works.is_empty():
-		out.append("acts")
-		if wants_ink():
-			out.append("ink")
-	for k in range(1, n + 1):
-		if written_card(k):
-			continue
-		out.append("image:card:%d" % k)
-		if checks(k):
-			out.append("check:%d" % k)
-	out.append("say:intro")
-	for k in range(1, n + 1):
-		out.append("say:%d" % k)
-		# ...and the words said while a card's work is done, after its own
-		if works.has(str(k)):
-			out.append("say:work:%d" % k)
-	out.append_array(["say:close", "script"])
-	return out
-
-
-## The picture painted first, again in layers (lab/paint/layers_gen.py): the order it is painted in, written by the art director
-## looking at it (`layers`, `layers.json`), then each layer painted over the one before, as it is in the picture (`image:layer:K`,
-## `layer_K.png`) - so what each layer lays is exactly what changed, never guessed from colors. Its layers are listed once the
-## order is written.
-func _layer_steps() -> Array:
-	var out := ["layers"]
-	for k in range(1, layer_count() + 1):
-		out.append("image:layer:%d" % k)
-	return out
+	return StepGraph.steps_of(self)
 
 
 ## How many layers the picture painted first is painted in (`layers.json`): 0 before the order is written.
@@ -527,23 +444,6 @@ func solved() -> Dictionary:
 ## them - then the ink is a step, made from the acts.
 func wants_ink() -> bool:
 	return has("acts") and not TableInk.items_of(read_json("acts")).is_empty()
-
-
-## A game played at the table (next/tabletop.md): the secret preparation, the model of the land it is played on, the table, the
-## session played a stretch at a time, then its figures modeled and what it turned out to need painted. Its dice are thrown as the
-## table first stands ([TableGame]).
-func _game_steps(out: Array) -> Array:
-	# ...no backdrop: a game's table stands in the dark, seen from every side ([member TablePlan.dark_room])
-	out.append_array(["prep", "diorama", "image:surface", "table", "say:intro"])
-	for k in range(1, beat_count() + 1):
-		out.append("say:%d" % k)
-	out.append_array(["say:close", "script", "minis"])
-	var g := game()
-	var pictures := game_pictures()
-	for key in pictures:
-		for k in range(1, (g.get(key, []) as Array).size() + 1):
-			out.append("image:%s:%d" % [String(pictures[key]), k])
-	return out
 
 
 ## Whether the session tells its story in sticker pages (next/tabletop.md): a set, a cast in poses and things, each painted once.
@@ -665,174 +565,172 @@ func checks(k: int) -> bool:
 	return has("check:%d" % k) or not has("say:%d" % k)
 
 
-## What [param step] is made from - the steps that must exist before it can be.
+## What [param step] is made from - the steps that must exist before it can be: its row's `needs` ([constant StepGraph.STEPS]).
 func needs(step: String) -> Array:
-	var parts := step.split(":")
-	var n := card_count()
+	return StepGraph.needs_of(self, step)
+
+
+# --- what the step rows ask ([StepGraph]) ---------------------------------------------
+
+## The shape the episode's steps take, the first that fits ([constant StepGraph.SHAPES]): a game; a format whose reader writes
+## the work ([method own_work]); a format that sets its own table ([method own_set]); beats with no cards ([method cardless]);
+## or cards.
+func step_shape() -> String:
 	if wants_game():
-		var made := _game_needs(parts)
-		if not made.is_empty():
-			return made
-	match String(parts[0]):
-		"direction":
-			return []
-		"plan":
-			# ...made from the direction it was given, where it was given one: a direction taken up again makes the plan stale
-			return ["direction"] if has("direction") else []
-		"draw":
-			return ["plan"]
-		"design":
-			# One after another: a card's designer is shown the cards designed before it in this draw,
-			# so it pictures its own otherwise (see TableProducer._make_design)
-			var k := int(parts[1])
-			return ["draw"] if k <= 1 else ["draw", "design:%d" % (k - 1)]
-		"check":
-			# ...and at the face painted first, as it was asked for
-			if String(parts[1]) == "face":
-				return ["image:face"]
-			# the art director looks at a card's painting as it is described and printed
-			var k := int(parts[1])
-			return ["design:%d" % k, "image:card:%d" % k]
-		"image":
-			if parts.size() == 3 and String(parts[1]) == "card":
-				# a card's picture is painted in the deck's hand: after its printing's back, and after the
-				# card before it (they are sent to it as references - see TableProducer)
-				var k := int(parts[2])
-				var key := printing_of(k)
-				var out := ["design:%d" % k, "image:back" if key.is_empty() else "image:back:%s" % key]
-				# ...the last card before it painted at all: a written one is not
-				var j := k - 1
-				while j >= 1 and written_card(j):
-					j -= 1
-				if j >= 1:
-					out.append("image:card:%d" % j)
-				return out
-			if parts.size() == 3 and String(parts[1]) == "back":
-				# a printing's back waits for the shuffle, which says which printings are drawn
-				return ["draw"]
-			if String(parts[1]) == "height":
-				# the painting's depth is painted from the painting, once the table says it is wanted
-				return ["image:surface", "table"]
-			if String(parts[1]) == "face":
-								# what is painted, painted first on the surface the table stands it on
-				return ["plan", "table"]
-			if parts.size() == 3 and String(parts[1]) == "layer":
-				# ...a layer painted over the one before it, toward the picture, in the order written
-				var k := int(parts[2])
-				return ["layers", "image:face"] + (["image:layer:%d" % (k - 1)] if k > 1 else [])
-			return ["plan"]
-		"say":
-			var who := String(parts[1])
-			var works := work_plan()
-			if who == "intro":
-				# ...and, where the plan fixed a problem, after the work was done: the reader teaches what was really found
-				return (["draw", "acts"] if works.has("intro") else ["draw"]) + (["solve"] if wants_solve() else [])
-			# A beat of a show with no cards is said while its work is done: after the passage before it, knowing
-			# its acts
-			var bare := cardless()
-			if bare:
-				n = beat_count()
-			if who == "close":
-				var last := ["say:%d" % n] if n > 0 else ["say:intro"]
-				if n > 0 and works.has(str(n)) and not bare:
-					last = ["say:work:%d" % n]
-				return last + (["acts"] if works.has("close") else [])
-			if bare:
-				var k := int(who)
-				return [_before(k, works)] + (["acts"] if works.has(str(k)) else [])
-			# The words said while a card's work is done are written knowing the work: after the card's own
-			if who == "work":
-				return ["say:%s" % String(parts[2]), "acts"]
-			# a card's passage is written looking at the card: it waits for its picture, checked, and a
-			# card painted again is a passage written again (see TableProducer.say_prompt)
-			var k := int(who)
-			var out := ["design:%d" % k, _before(k, works)] if written_card(k) \
-				else ["design:%d" % k, "image:card:%d" % k, "check:%d" % k, _before(k, works)]
-			# a card swept out in a waterfall is read with the cards that came out with it: their entries too
-			for j in range(k + 1, reveal_of(k) + 1):
-				out.append("design:%d" % j)
-			return out
-		"script":
-			return ["say:close"]
-		"layers":
-			# the order is written looking at the picture, once it is passed
-			return ["image:face", "check:face"]
-		"model":
-			return ["plan"]
-		"solve":
-			return ["plan"]
-		"ink":
-			# what the work writes, laid out once it is blocked - and the series a drawing plots, which the solve kept
-			return ["acts"]
-		"skin":
-			# what is painted is designed on the surface the table stands it on - copied from the face painted on it first, looked
-			# at ...and, where it was painted again in layers, every layer: the painter at the table lays them
-			# (next/painted_surface.md)
-			var out := ["plan", "table"] + (["image:face", "check:face", "layers"] if wants_face() else [])
-			if wants_face():
-				for k in range(1, layer_count() + 1):
-					out.append("image:layer:%d" % k)
-			return out
-		"table":
-			# the table is set from the plan, looking at the cloth it stands on - and at the room, which
-			# its light must agree with (where the windows are, which side the sun comes from); one a format sets itself from the
-			# plan alone
-			if own_set():
-				return ["plan"]
-			return ["plan", "image:surface"] + ([] if wants_game() else ["image:backdrop"]) + (["model"] if wants_model() else [])
-		"acts":
-			# the work is blocked on the table as it is set, with the cards as they were drawn (the work is
-			# made of them: an ingredient fetched and ground) - no reader sees past its own beat's - and, where
-			# a card is written, what is written on it (a recipe's steps are the work)
-			var out := ["plan", "draw", "table"] + (["model"] if wants_model() else []) + (["skin"] if wants_skin() else []) \
-				+ (["solve"] if wants_solve() else [])
-			var p: Variant = _plan()
-			if p is Dictionary and (p as Dictionary).get("look") is Dictionary and CardTable.written((p as Dictionary)["look"]):
-				for k in range(1, n + 1):
-					out.append("design:%d" % k)
-			return out
-	return []
+		return "game"
+	if own_work():
+		return "own_work"
+	if own_set():
+		return "own_set"
+	return "beats" if cardless() else "cards"
 
 
-## What a game's own steps are made from: the session is played in order on the table as set, and what it needed is painted after.
-## [] for a step no different from any other's.
-func _game_needs(parts: PackedStringArray) -> Array:
-	match String(parts[0]):
-		"prep":
-			return ["plan"]
-		"diorama":
-			return ["prep"]
-		"minis":
-			return ["script"]
-		"image":
-			# ...a page is painted beside the figures' own pictures and the pages of its window (TableProducer._page_refs): it
-			# waits for them, only for order, so what it is painted beside is the same however many paint at once
-			if parts.size() == 3 and String(parts[1]) == "page":
-				var out: Array = ["script"]
-				for k in range(1, (game().get("figures", []) as Array).size() + 1):
-					out.append("image:figure:%d" % k)
-				for j in window_of(game().get("pages", []), int(parts[2])):
-					out.append("image:page:%d" % int(j))
-				return out
-			# ...a pose is painted from its character's model, and made from it: a model painted again paints its poses again
-			if parts.size() == 3 and String(parts[1]) == "pose":
-				var m := model_of_pose("image:pose:" + parts[2])
-				return ["script"] + (["image:model:%d" % m] if m > 0 else [])
-			# ...and an angle from its set's first painting
-			if parts.size() == 3 and String(parts[1]) == "angle":
-				var w := set_of_angle("image:angle:" + parts[2])
-				return ["script"] + (["image:set:%d" % w] if w > 0 else [])
-			if parts.size() == 3 and game_pictures().values().has(String(parts[1])):
-				return ["script"]
-		"say":
-			var who := String(parts[1])
-			if who == "intro":
-				return ["prep", "diorama", "table"]
-			var n := beat_count()
-			if who == "close":
-				return ["say:%d" % n] if n > 0 else ["say:intro"]
-			return ["say:intro"] if int(who) <= 1 else ["say:%d" % (int(who) - 1)]
-	return []
+## Whether the episode was given a direction (`direction.md`): the plan is made from it.
+func has_direction() -> bool:
+	return has("direction")
+
+
+## Whether the plan has work done at the table ([method work_plan]): the puppeteer blocks it.
+func has_work() -> bool:
+	return not work_plan().is_empty()
+
+
+## Whether beat [param k] has work done at it ([method work_plan]).
+func works_at(k: Variant) -> bool:
+	return work_plan().has(str(k))
+
+
+## Whether the intro has work done at it; and the close.
+func work_at_intro() -> bool:
+	return works_at("intro")
+
+
+func work_at_close() -> bool:
+	return works_at("close")
+
+
+## Whether card [param k] is painted: every card but a written one ([method written_card]).
+func paints_card(k: int) -> bool:
+	return not written_card(k)
+
+
+## Each card's number, 1 up ([method card_count]).
+func card_numbers() -> Array:
+	return range(1, card_count() + 1)
+
+
+## Each beat's number, 1 up ([method beat_count]): a card's each, or a beat's in a show that draws none.
+func beat_numbers() -> Array:
+	return range(1, beat_count() + 1)
+
+
+## The picture painted first, again in layers (lab/paint/layers_gen.py): the order it is painted in, written by the art director
+## looking at it (`layers`, `layers.json`), then each layer painted over the one before, as it is in the picture (`image:layer:K`,
+## `layer_K.png`) - so what each layer lays is exactly what changed, never guessed from colors. Each layer's number, 1 up, once
+## the order is written.
+func layer_numbers() -> Array:
+	return range(1, layer_count() + 1)
+
+
+## Each number, 1 up, of the session's list [param list] ([method game]): what a game's pictures are painted for.
+func pictured(list: String) -> Array:
+	return range(1, (game().get(list, []) as Array).size() + 1)
+
+
+## The back card [param k]'s picture is painted after: its printing's, else the deck's own. A card's picture is painted in the
+## deck's hand, the back sent to it as a reference.
+func back_of(k: int) -> Array:
+	var key := printing_of(k)
+	return ["image:back" if key.is_empty() else "image:back:%s" % key]
+
+
+## The last card before card [param k] painted at all (a written one is not), sent to its painter as a reference.
+func painted_before(k: int) -> Array:
+	var j := k - 1
+	while j >= 1 and written_card(j):
+		j -= 1
+	return ["image:card:%d" % j] if j >= 1 else []
+
+
+## The passage read just before beat [param k]'s ([method _before]).
+func passage_before(k: int) -> Array:
+	return [_before(k, work_plan())]
+
+
+## The entries a card swept out in a waterfall is read with: the cards that came out with it ([method reveal_of]).
+func swept_with(k: int) -> Array:
+	var out: Array = []
+	for j in range(k + 1, reveal_of(k) + 1):
+		out.append("design:%d" % j)
+	return out
+
+
+## The passage the close follows: the last beat's, its work's where a card had work, the intro where there are no beats.
+func last_passage() -> Array:
+	var n := beat_count()
+	if n > 0 and work_plan().has(str(n)) and not cardless():
+		return ["say:work:%d" % n]
+	return ["say:%d" % n] if n > 0 else ["say:intro"]
+
+
+## A game's scene before scene [param k]: the session is played in order. And the scene its close follows.
+func scene_before(k: int) -> Array:
+	return ["say:intro"] if k <= 1 else ["say:%d" % (k - 1)]
+
+
+func last_scene() -> Array:
+	var n := beat_count()
+	return ["say:%d" % n] if n > 0 else ["say:intro"]
+
+
+## Each card's design, where the deck's cards are written (a recipe's steps are the work): the work is blocked knowing them.
+func written_designs() -> Array:
+	var out: Array = []
+	var p: Variant = _plan()
+	if p is Dictionary and (p as Dictionary).get("look") is Dictionary and CardTable.written((p as Dictionary)["look"]):
+		for k in range(1, card_count() + 1):
+			out.append("design:%d" % k)
+	return out
+
+
+## The face painted first, looked at, and every layer it was painted again in, where it is ([method wants_face]): what is painted
+## is designed from them (next/painted_surface.md).
+func face_layers() -> Array:
+	if not wants_face():
+		return []
+	var out: Array = ["image:face", "check:face", "layers"]
+	for k in range(1, layer_count() + 1):
+		out.append("image:layer:%d" % k)
+	return out
+
+
+## The figures' own pictures a game's page is painted beside, waited for only for order ([method _soft]): what it is painted
+## beside is the same however many paint at once.
+func figure_pictures(_k: int) -> Array:
+	var out: Array = []
+	for j in range(1, (game().get("figures", []) as Array).size() + 1):
+		out.append("image:figure:%d" % j)
+	return out
+
+
+## The pages page [param k] is painted beside ([method window_of]).
+func page_window(k: int) -> Array:
+	var out: Array = []
+	for j in window_of(game().get("pages", []), k):
+		out.append("image:page:%d" % int(j))
+	return out
+
+
+## The model pose [param k] is painted from, and made from: a model painted again paints its poses again.
+func pose_model(k: int) -> Array:
+	var m := model_of_pose("image:pose:%d" % k)
+	return ["image:model:%d" % m] if m > 0 else []
+
+
+## The set angle [param k] is painted from: its first painting.
+func angle_set(k: int) -> Array:
+	var w := set_of_angle("image:angle:%d" % k)
+	return ["image:set:%d" % w] if w > 0 else []
 
 
 ## What [param step] is made from, as it stands: each made step it needs (never one it waits on only for order, [method _soft]) ->
@@ -1737,7 +1635,7 @@ func document() -> Dictionary:
 	for k in ["back", "surface", "backdrop"]:
 		if has("image:" + k):
 			out["images"][k] = file_of("image:" + k)
-	# What the session came to: the table's to stage ([TableGame])
+	# What the session came to: the table's to stage ([WorkGame])
 	if has("game"):
 		out["game"] = game()
 	if draw is Dictionary:

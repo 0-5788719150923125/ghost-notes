@@ -5,7 +5,8 @@ class_name TableProducer
 ##
 ## The loop: every [method tick] looks at the episode's steps (see [TableEpisode]) and starts each one whose inputs exist and
 ## whose own file does not; when a job ends, its output is checked and written into the episode, which lets the steps after it
-## start. The order is not a script anywhere - it falls out of what each step is made from:
+## start. The order is not a script anywhere - it falls out of what each step is made from. Each kind of step is a row of
+## [constant StepGraph.STEPS] (what it is made from, when it is a step, and the `_make_*` here that makes it):
 ##
 ##   plan       the producer plans the episode: title, angle, how many cards (the spread), the deck's whole look
 ##   draw       the deck is shuffled and cut (here, from the seed - no agent touches it)
@@ -716,55 +717,24 @@ func _make(step: String) -> void:
 			_errors[step] = err
 			return
 	_from[step] = episode.made_from(step)
-	var parts := step.split(":")
-	match String(parts[0]):
-		"plan":
-			_make_plan()
-		"draw":
-			_finish(step, _make_draw())
-		"design":
-			_make_design(int(parts[1]))
-		"check":
-			if String(parts[1]) == "face":
-				_make_face_check()
-			else:
-				_make_check(int(parts[1]))
-		"image":
-			_make_image(step)
-		"say":
-			# "intro", "close", a card's place - or "work:K", card K's work passage
-			_make_say(step.trim_prefix("say:"))
-		"script":
-			_finish(step, _make_script())
-		"model":
-			_make_model()
-		"skin":
-			_make_skin()
-		"table":
-			# ...one a format sets itself is its own (a desk's pad and pen, the studio's things), landed as a set dresser's table
-			# is
-			if episode.own_set():
-				var own: Variant = _format_answer("own_table")
-				_finish("table", _land_table(JSON.stringify(own)) if own is Dictionary else "the format has no table of its own")
-			else:
-				_make_table()
-		"acts":
-			_make_acts()
-		"prep":
-			_make_prep()
-		"diorama":
-			_make_models("diorama")
-		"minis":
-			_make_models("minis")
-		"layers":
-			_make_layers()
-		"direction":
-			# ...taken up again from the card (its row's ⟳): what was made from the old words goes stale
-			_finish(step, episode.write_text("direction", String(spec.get("direction", "")).strip_edges() + "\n"))
-		"solve":
-			_make_solve()
-		"ink":
-			_make_ink()
+	# ...by its row's maker ([constant StepGraph.STEPS] `maker`)
+	var m := StepGraph.maker_of(episode, step)
+	if m.is_empty():
+		return
+	var got: Variant = callv(String(m["method"]), m["args"])
+	if bool(m["finish"]):
+		_finish(step, String(got))
+
+
+## The direction taken up again from the card (its row's ⟳): what was made from the old words goes stale.
+func _make_direction() -> void:
+	_finish("direction", episode.write_text("direction", String(spec.get("direction", "")).strip_edges() + "\n"))
+
+
+## The table of a format that sets it itself (a desk's pad and pen, the studio's things), landed as a set dresser's table is.
+func _land_own_table() -> void:
+	var own: Variant = _format_answer("own_table")
+	_finish("table", _land_table(JSON.stringify(own)) if own is Dictionary else "the format has no table of its own")
 
 
 ## [param extra]: more of the job's spec - its tools and their timeout (see [method _make_table]).
@@ -1736,7 +1706,7 @@ func _make_skin_host() -> void:
 
 ## The painter's work, kept as the design (`skin.json`): an element each run of one layer's marks with one tool in one paint, in
 ## order - its tool the table's nearest ([method _table_tool]), its pot its paint's, its beat where it begins in the painting's
-## time ([method _element_beats]), and `plan.host` naming its program and maps in `paint/elements.json` (TablePaint._from_host).
+## time ([method _element_beats]), and `plan.host` naming its program and maps in `paint/elements.json` (WorkPaint._from_host).
 ## "" kept, else why not.
 func _land_skin_host(h: Dictionary) -> String:
 	var out := String(h["out"])

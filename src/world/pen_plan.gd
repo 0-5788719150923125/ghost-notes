@@ -7,7 +7,7 @@ class_name PenPlan
 ## changed for another. Pure,
 ## so a script, a part, a pace and a test name one home.
 ##
-## Test: tests/desk/episode_desk_check.gd, tests/desk/letter_check.gd.
+## Test: tests/table_show/episode_desk_check.gd, tests/world/letter_check.gd.
 
 ## The actions that put ink on the page (a script's pen marks of the same names).
 const WRITES := ["pad", "pad-text", "draw"]

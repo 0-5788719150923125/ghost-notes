@@ -12,7 +12,7 @@ extends Node
 ## B` set the title screen's name and byline; `--ink #rrggbb` prints the name in that color. `--root user://somewhere` reads the
 ## episode from another root than the author's (a copy restaged to look at). `--looks 1` prints when each held card looks at its
 ## back, and which looks are pirouettes - to aim a `--clip` at one. `--fill 0` gives a held card no light from behind the lens
-## ([method TableLight.held_fill]), to see it without; each photograph says the fill each card near the lens was given. `--size
+## ([method SetLight.held_fill]), to see it without; each photograph says the fill each card near the lens was given. `--size
 ## 2880x1600` renders at that resolution. To try a shadow without rebuilding the table: `--candle light_size=0,shadow_blur=1.5`
 ## sets those properties on every candle's light (`--sun shadow_normal_bias=1.0` on every sun's), `--atlas 8192` the stage's
 ## shadow atlas, `--quality 4` the soft shadow filter's quality (RenderingServer.ShadowQuality). Each photograph's line says what

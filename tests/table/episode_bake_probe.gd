@@ -14,9 +14,10 @@ extends Node
 ## `--take=<the episode's folder>/take.json` (the "Voice" row's take, next/editing.md) works too: its words are the times the live
 ## table and the export plan on (`TablePlan.take_times`). A take whose book names `start_words`, `start_index` and `start_time` is
 ## a reading started mid-way (a scrub): its words from there, timed from 0, and what was done before them baked first ([member
-## TablePhysics._t0]).
+## WorkPhysics._t0]).
 ##
-## - `--placed`: each thing the table moved from where it was written, how far and why, and each it could not stand.
+## - `--placed`: where each thing stood (its middle, its front and its height), each the table moved from where it was written,
+##   how far and why, and each it could not stand.
 ## - `--watch`: parts or things whose names hold any of these words: place (cm), tilt and turn (degrees), whether a hand has it
 ##   and how far off its hand, and what last held it back.
 ## - `--acts`: when each act runs, as the schedule placed it. `--acts-file`: the copy's `acts.json` replaced by this one.
@@ -50,7 +51,7 @@ extends Node
 ## - `--contacts`: after baking, each frame from `--from` through `--to` checks the drawn sheets against thin tools' full
 ##   capsules, with 0.2 mm tolerance. Unlike the general audit's slower geometry sampling, it checks at the bake's 60 frames a
 ##   second.
-## - `--no-keep-out`: the drawn tools left as their plans place them (TablePaint.keep_out off).
+## - `--no-keep-out`: the drawn tools left as their plans place them (WorkPaint.keep_out off).
 ## - `--plan-only` (with `--heard`): the live plans alone, nothing baked - each act's time and every stretch over 8 s the painting
 ##   hand stands idle. `--to` stops it there.
 ## - `--heard[=LEAD]`: the show as a live plan comes to know it, on this thread: words a sentence at a time, `--ahead` seconds
@@ -121,7 +122,7 @@ func _run() -> void:
 	book["table"] = pay
 	var watch := _arg(args, "watch", "").split(",", false)
 	var t_from := _arg(args, "from", "0").to_float()
-	var every := maxf(_arg(args, "every", "0.5").to_float(), 1.0 / float(TablePhysics.FPS))
+	var every := maxf(_arg(args, "every", "0.5").to_float(), 1.0 / float(WorkPhysics.FPS))
 
 	var stage := SubViewport.new()
 	stage.size = Vector2i(1280, 720)
@@ -161,7 +162,7 @@ func _run() -> void:
 	# idle)
 	var plan_only := _arg(args, "plan-only", "") != ""
 	if live:
-		TablePhysics.threaded = true
+		WorkPhysics.threaded = true
 	if live or heard:
 		subs.words = _arrived(all_words, ahead, 0.0)
 	subs.document = book
@@ -221,7 +222,7 @@ func _run() -> void:
 	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
 		format._follow.said1, format._est, 0.0)
 	var w: Work = format._work
-	var ph: TablePhysics = TableWork.of(w).physics
+	var ph: WorkPhysics = TableWork.of(w).physics
 	# (`--phases=ACT`: that act's plan as the painter lays it - each phase's kind, element and seconds into the act - against its
 	# run)
 	if _arg(args, "phases", "") != "" and TableWork.of(w).paint != null:
@@ -240,7 +241,7 @@ func _run() -> void:
 					print("    %-6s %-8s %8.2f - %8.2f  (show %8.2f - %8.2f)"
 						% [String(pd["kind"]), String(pd.get("el", "")), float(pd["a"]), float(pd["b"]), float(r["t0"])
 						+ float(pd["a"]), float(r["t0"]) + float(pd["b"])])
-	# (`--no-keep-out`: a drawn painting tool left as its plan places it, [method TablePaint._kept_out] off - what the guard
+	# (`--no-keep-out`: a drawn painting tool left as its plan places it, [method WorkPaint._kept_out] off - what the guard
 	# changes)
 	if _arg(args, "no-keep-out", "") != "" and TableWork.of(w).paint != null:
 		TableWork.of(w).paint.keep_out = false
@@ -251,6 +252,10 @@ func _run() -> void:
 		var bp := format.blueprint()
 		for th in bp.get("things", []):
 			var d: Dictionary = th
+			var at: Vector2 = d["at"]
+			var front: Vector2 = d["front"]
+			print("  stood: %s at %.4f, %.4f facing %.1f, %.4f high"
+				% [String(d["name"]), at.x, at.y, rad_to_deg(atan2(front.x, front.y)), float(d["height"])])
 			if float(d.get("moved", 0.0)) > 0.0005:
 				print("  placed: %s moved %.1f cm - %s"
 					% [String(d["name"]), float(d["moved"]) * 100.0, String(d.get("why", ""))])
@@ -374,7 +379,7 @@ func _run() -> void:
 					print("    IDLE %.1f s (%.1f - %.1f)" % [float(r["t0"]) - hand_end, hand_end, float(r["t0"])])
 					gaps += 1
 				# ...and the hand put down inside its act: an act longer than its work puts its tool back and stands still to its
-				# end ([method TablePaint.plan_of]'s `still`)
+				# end ([method WorkPaint.plan_of]'s `still`)
 				var done := float(r["t1"])
 				for tr in a["tracks"]:
 					if String((tr as Dictionary)["law"]) != "paint":
@@ -519,7 +524,7 @@ func _run() -> void:
 				var under := ph._displacers(li)
 				print("%7.2f %-40s %.1f ml, surface %.2f cm, tilt (%.2f, %.2f), pouring %.0f ml/s, %.1f ml stands in it (%.1f as built)" % [ts, ph._liquid_label(li).left(40), v,
 					(S["c"] as Vector3).y * 100.0, (S["d"] as Vector2).x, (S["d"] as Vector2).y, float(S["q"]) * 1e6,
-						TablePhysics._under(under, (S["c"] as Vector3).y) * 1e6,
+						WorkPhysics._under(under, (S["c"] as Vector3).y) * 1e6,
 					float((ph.liquids[li] as Dictionary).get("d0", 0.0)) * 1e6])
 			ts += step
 		get_tree().quit(0)
@@ -812,7 +817,7 @@ func _run() -> void:
 	get_tree().quit(0)
 
 
-func _pose_line(w: Work, ph: TablePhysics, p: Dictionary, s: float) -> String:
+func _pose_line(w: Work, ph: WorkPhysics, p: Dictionary, s: float) -> String:
 	var wi := int(p["wi"])
 	var ti := int(p["ti"])
 	var key := wi if wi >= 0 else -1 - ti
@@ -914,7 +919,7 @@ const SINK := 0.003
 ## with [param against], how far it is drawn now from there (the worst, per part).
 func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen: Dictionary, against: bool) -> Dictionary:
 	var w: Work = format._work
-	var ph: TablePhysics = TableWork.of(w).physics
+	var ph: WorkPhysics = TableWork.of(w).physics
 	var s := s0
 	var last := Time.get_ticks_usec()
 	var out := {"from": s0, "to": s1, "n": 0, "spent": 0.0, "worst": 0.0, "over": [0, 0], "waited": 0.0, "against": {}}
@@ -1031,7 +1036,7 @@ const SERIES_ML := 1.0
 
 ## Every body and liquid sampled to [param t_to] (`--series`): `{t, items: {label: PackedFloat32Array}}`, a body's seven numbers a
 ## sample (its place in cm, its turn), a liquid's one (ml). Named by label, copies told by number.
-func _series(w: Work, ph: TablePhysics, t_to: float) -> Dictionary:
+func _series(w: Work, ph: WorkPhysics, t_to: float) -> Dictionary:
 	var ts := PackedFloat32Array()
 	var items := {}
 	var keys: Array = []
@@ -1067,7 +1072,7 @@ func _series(w: Work, ph: TablePhysics, t_to: float) -> Dictionary:
 	return {"t": ts, "items": items}
 
 
-func _series_label(w: Work, _ph: TablePhysics, key: int) -> String:
+func _series_label(w: Work, _ph: WorkPhysics, key: int) -> String:
 	if key >= 0:
 		return w._part_label(key)
 	return "thing: " + String((w.things[-1 - key] as Dictionary)["name"])
@@ -1134,7 +1139,7 @@ func _series_against(mine: Dictionary, other: Dictionary) -> void:
 
 ## Where each stream went, by the liquid it left and what caught it: how much, over what stretch, and where the first and last of
 ## it fell from and to.
-func _streams_said(ph: TablePhysics) -> void:
+func _streams_said(ph: WorkPhysics) -> void:
 	var by := {}
 	for p in ph.parcels:
 		var pd: Dictionary = p
@@ -1160,7 +1165,7 @@ func _streams_said(ph: TablePhysics) -> void:
 		if int(pd["into"]) < 0:
 			lost += 1
 			if lost % 12 == 1:
-				var end_at := TablePhysics._parcel_at(pd, float(pd["t1"]) - float(pd["t0"]))
+				var end_at := WorkPhysics._parcel_at(pd, float(pd["t1"]) - float(pd["t0"]))
 				print("  LOST left %.2f s from %s, stopped %.2f s at %s, on %s"
 					% [float(pd["t0"]), str(((pd["p"] as Vector3) * 100.0).snapped(Vector3.ONE * 0.1)), float(pd["t1"]),
 					str((end_at * 100.0).snapped(Vector3.ONE * 0.1)), str(pd["into"])])
@@ -1228,7 +1233,7 @@ const AUDIT_STRETCHED := 0.05
 
 ## The show against what must always hold (`--audit`): each kind of thing wrong, said once a stretch, with its worst. Only reads
 ## frames of a finished bake.
-func _audit(w: Work, ph: TablePhysics, t_to: float) -> void:
+func _audit(w: Work, ph: WorkPhysics, t_to: float) -> void:
 	var found := {}       # what -> {t0, t1, worst}
 	var note := func(what: String, t: float, how: float) -> void:
 		if not found.has(what):
@@ -1249,7 +1254,7 @@ func _audit(w: Work, ph: TablePhysics, t_to: float) -> void:
 		start += first[li * 16]
 	var last_level := {}
 	var t := 0.0
-	var dt := 1.0 / float(TablePhysics.FPS)
+	var dt := 1.0 / float(WorkPhysics.FPS)
 	while t < t_to:
 		var f: Dictionary = ph.frame_at(t)
 		var lq: PackedFloat32Array = f["liq"]
@@ -1452,15 +1457,20 @@ func _audit(w: Work, ph: TablePhysics, t_to: float) -> void:
 				continue
 			if after >= t_to:
 				continue
-			var left: Variant = ph.pose_of(int(key), float(e["s1"]))
+			# (...where the work walks it on to its next move - a pen a hand keeps holding between writes - against that)
+			var walked: Variant = ph._walked(ch, after)
+			var left: Variant = walked if walked != null else ph.pose_of(int(key), float(e["s1"]))
 			var pv: Variant = ph.pose_of(int(key), after)
 			if pv == null or left == null:
 				continue
 			var off_d := (pv as Transform3D).origin.distance_to((left as Transform3D).origin)
 			var off_t := rad_to_deg(Quaternion((pv as Transform3D).basis.orthonormalized()).angle_to(Quaternion((left as Transform3D).basis.orthonormalized())))
 			if off_d > 0.015 or off_t > 10.0:
-				note.call("%s after %s goes on %.1f cm, %.0f deg by itself"
+				note.call(("%s after %s is %.1f cm, %.0f deg off where the work walks it" if walked != null
+					else "%s after %s goes on %.1f cm, %.0f deg by itself")
 					% [label.call(key), String(e.get("act", "?")), off_d * 100.0, off_t], after, off_d * 100.0)
+			if walked != null:
+				continue
 			# ...and where it came to, over nothing: its lowest points with nothing solid within AUDIT_FLOAT under them
 			# ...(a stopper in its neck is held by its sides)
 			var gap := _audit_float(w, ph, keys, int(key), after) \
@@ -1506,7 +1516,7 @@ var _why_said := 0
 const AUDIT_GIVES := ["cream", "powder", "liquid", "sponge", "fabric"]
 
 
-func _audit_paint(w: Work, ph: TablePhysics, t_to: float, note: Callable) -> void:
+func _audit_paint(w: Work, ph: WorkPhysics, t_to: float, note: Callable) -> void:
 	if TableWork.of(w).paint == null:
 		return
 	for ch in w._chan:
@@ -1552,11 +1562,11 @@ func _audit_paint(w: Work, ph: TablePhysics, t_to: float, note: Callable) -> voi
 				var x: Transform3D = pv
 				if skin_tm != null and not plan.is_empty():
 					var tt := t - AUDIT_PAINT_STEP
-					var h := TablePaint._hold_of(TableWork.of(w).paint._held_at(plan, tr, clampf(tt - float(e["t0"]), 0.0, span),
+					var h := WorkPaint._hold_of(TableWork.of(w).paint._held_at(plan, tr, clampf(tt - float(e["t0"]), 0.0, span),
 						tt, e["from"],
 						w._rest.get(cs, Transform3D.IDENTITY), TableWork.of(w).paint._home_of(e, e["from"])), tool)
 					if bool(h[3]) and float(h[2]) > 0.5:
-						var c := TablePaint._contact(tool, TablePaint._contact_of(h))
+						var c := WorkPaint._contact(tool, WorkPaint._contact_of(h))
 						var tip_w := x * (c["tip"] as Vector3)
 						# (straight in along the face's front, and how far off it that is along the surface's own normal there -
 						# along the tool, a brush meeting a steep rim at a graze reads a small gap as a long one)
@@ -1580,14 +1590,14 @@ func _audit_paint(w: Work, ph: TablePhysics, t_to: float, note: Callable) -> voi
 								var want_off := (want - (hit2["position"] as Vector3)).dot(hn) if not hit2.is_empty() else 99.0
 								print("  WHY %.2f %s: drawn tip %.1f mm off, the law's own tip %.1f mm off, drawn tip %.1f mm from the law's; contact %s, axis %s, press %.2f" % [
 									tt, w._part_label(wi), off * 1000.0, want_off * 1000.0, tip_w.distance_to(want) * 1000.0,
-										TablePaint._contact_of(h), h[1], float(h[2])])
+										WorkPaint._contact_of(h), h[1], float(h[2])])
 				var reach := x * own
 				for si in ph.solids.size():
 					var sd: Dictionary = ph.solids[si]
 					if int(sd["wi"]) == wi or not sd.has("field"):
 						continue
 					var part: Dictionary = sd["part"]
-					if AUDIT_GIVES.has(String((TableWork.of(w).materials.get(String(part.get("material", "")),
+					if AUDIT_GIVES.has(String((w.materials.get(String(part.get("material", "")),
 						{}) as Dictionary).get("kind",
 						""))):
 						continue
@@ -1634,7 +1644,7 @@ static func _audit_mesh_points(node: Node3D, w: Work, most: int) -> PackedVector
 ## Loose work [param wi] at [param t], as `--trace` says it: its middle where the frame draws it (cm) and where the solver has it
 ## now, and what holds it - a body (how many of its spheres sleep, the solids they sleep on and rest on), lying again where it
 ## came to rest (on what, which carries it), or lying as built.
-func _loose_state(w: Work, ph: TablePhysics, wi: int, t: float) -> String:
+func _loose_state(w: Work, ph: WorkPhysics, wi: int, t: float) -> String:
 	var L: Dictionary = ph.loose[int(ph._loose_of[wi])]
 	var spheres: PackedVector3Array = L["spheres"]
 	var mid0 := Vector3.ZERO
@@ -1681,7 +1691,7 @@ func _loose_state(w: Work, ph: TablePhysics, wi: int, t: float) -> String:
 
 ## The rigid body solid [param si] goes with, having none of its own: the nearest work up its tree that is one, or its thing's; -1
 ## none.
-func _ridden_body(w: Work, ph: TablePhysics, si: int) -> int:
+func _ridden_body(w: Work, ph: WorkPhysics, si: int) -> int:
 	var sd: Dictionary = ph.solids[si]
 	var c := int(sd["wi"])
 	while c >= 0:
@@ -1694,7 +1704,7 @@ func _ridden_body(w: Work, ph: TablePhysics, si: int) -> int:
 
 ## Each loose thing's drawn surface as it lies as built, in the table's space, a couple of hundred points at most: {loose index:
 ## points}.
-func _audit_loose_points(w: Work, ph: TablePhysics) -> Dictionary:
+func _audit_loose_points(w: Work, ph: WorkPhysics) -> Dictionary:
 	var out := {}
 	for li in ph.loose.size():
 		var wi := int((ph.loose[li] as Dictionary)["wi"])
@@ -1719,7 +1729,7 @@ func _audit_loose_points(w: Work, ph: TablePhysics) -> Dictionary:
 
 ## How far over what is under it body [param key] stands at [param t] (meters): its dozen lowest points, each looked under, the
 ## least - or 0 where one touches.
-func _audit_float(w: Work, ph: TablePhysics, keys: Array, key: int, t: float) -> float:
+func _audit_float(w: Work, ph: WorkPhysics, keys: Array, key: int, t: float) -> float:
 	var f: Variant = ph.frame_at(t)
 	var bi := int(ph._rigid_of[key])
 	var pv: Variant = ph.pose_of(key, t)
@@ -1764,15 +1774,15 @@ func _audit_float(w: Work, ph: TablePhysics, keys: Array, key: int, t: float) ->
 
 
 ## Drawn sheet contacts at every baked frame in the requested interval. The full capsule is checked, including its radius.
-func _contact_audit(w: Work, ph: TablePhysics, t_from: float, t_to: float) -> void:
+func _contact_audit(w: Work, ph: WorkPhysics, t_from: float, t_to: float) -> void:
 	var tally := {"hits": 0}
 	var frames := 0
 	var note := func(what: String, t: float, amount: float) -> void:
 		tally["hits"] = int(tally["hits"]) + 1
 		if int(tally["hits"]) <= 12:
 			print("  CONTACT %.4f: %s, %.3f mm" % [t, what, amount])
-	for k in range(int(ceil(t_from * TablePhysics.FPS)), int(floor(t_to * TablePhysics.FPS)) + 1):
-		var t := float(k) / TablePhysics.FPS
+	for k in range(int(ceil(t_from * WorkPhysics.FPS)), int(floor(t_to * WorkPhysics.FPS)) + 1):
+		var t := float(k) / WorkPhysics.FPS
 		var motion := {}
 		for key in ph._rigid_of:
 			var pose: Variant = ph.pose_of(int(key), t)
@@ -1794,7 +1804,7 @@ func _contact_audit(w: Work, ph: TablePhysics, t_from: float, t_to: float) -> vo
 
 ## SHEET [param L] at [param t], each thin tool's finite capsules against what is drawn of it, allowing 0.2 mm - said through
 ## [param note].
-func _audit_through(w: Work, ph: TablePhysics, L: Dictionary, t: float, worlds: Dictionary, note: Callable) -> void:
+func _audit_through(w: Work, ph: WorkPhysics, L: Dictionary, t: float, worlds: Dictionary, note: Callable) -> void:
 	var wi := int(L["wi"])
 	var motion := (ph.pose_of(wi, t) as Transform3D) * (L["built"] as Transform3D).affine_inverse()
 	var box: AABB = motion * (L["box_built"] as AABB) if L.has("box_built") \
@@ -1844,7 +1854,7 @@ func _audit_through(w: Work, ph: TablePhysics, L: Dictionary, t: float, worlds: 
 
 ## `--soft-trace`, with `--audit`: sheet [param L] at [param t] - where its middle is, how far its points spread, what the deepest
 ## of them is doing against the vessel holding it.
-func _audit_soft_line(ph: TablePhysics, L: Dictionary, t: float, worlds: Dictionary) -> void:
+func _audit_soft_line(ph: WorkPhysics, L: Dictionary, t: float, worlds: Dictionary) -> void:
 	var wi := int(L["wi"])
 	var motion := (ph.pose_of(wi, t) as Transform3D) * (L["built"] as Transform3D).affine_inverse()
 	var off: Variant = ph.bend_of(wi, t)

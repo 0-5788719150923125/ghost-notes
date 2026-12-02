@@ -1,4 +1,4 @@
-// A molded part's plastic (src/table/assembly_meshes.gd): one color per instance, the color in the plastic itself. Glossy, a clear
+// A molded part's plastic (src/world/assembly_meshes.gd): one color per instance, the color in the plastic itself. Glossy, a clear
 // highlight over its color, a little light through its edges; each piece a hair different in its gloss and its shade, as parts of
 // different ages in one tub are (INSTANCE_CUSTOM.r: how worn it is, 0-1).
 shader_type spatial;

@@ -24,7 +24,7 @@ class_name TablePreview
 ## build's, pixel for pixel.
 ##
 ## So is what is in things ([method _bake]): the work's physics is baked on a worker too, and a table stood again with other acts
-## takes up what the last one baked, as far as their plans agree ([method TablePhysics.carry]).
+## takes up what the last one baked, as far as their plans agree ([method WorkPhysics.carry]).
 
 ## The size of every picture handed back.
 const SHEET := Vector2i(1280, 720)
@@ -45,9 +45,9 @@ var _stood := ""
 var timing := {}
 ## The pictures of the episode the table is built on - copied beside the description being tried, never its card faces (the set
 ## dresser knows no card) - and the other files the table reads from its folder that an earlier step made: the designs painted on
-## it (`skin.json`, [TablePaint]), and the face painted first that they were copied from, with where it lies (`face_ref.png`,
+## it (`skin.json`, [WorkPaint]), and the face painted first that they were copied from, with where it lies (`face_ref.png`,
 ## `face.json`). The face is never laid itself; it says where each operation's paint is still wanted ([PaintLayers],
-## TablePaint._from_picture). Left out, a preview's acts would be laid as the shapes say and the show's would not.
+## WorkPaint._from_picture). Left out, a preview's acts would be laid as the shapes say and the show's would not.
 const PICTURES := ["surface.png", "height.png", "height.json", "backdrop.png", "backdrop.json", "back.png", "skin.json",
 	"face_ref.png", "face.json"]
 ## The studio's four sides of one thing: a direction from its middle toward the camera, and a caption.
@@ -718,7 +718,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	m.previewed = true
 	# its acts are still being written: nothing out of the shot is hidden ([method TablePart.hide_idle])
 	m.hides_idle = false
-	# What the last table baked goes on to this one ([method TablePhysics.carry]): stood over the same table, it bakes
+	# What the last table baked goes on to this one ([method WorkPhysics.carry]): stood over the same table, it bakes
 	# only from where the two plans part - with acts only (a table only set has no plan to carry)
 	var carried: Variant = null
 	if acts != null and _format != null and is_instance_valid(_format) and _format._work != null and _format._tw.physics \
@@ -851,7 +851,7 @@ func work_checks(raw: Dictionary, acts: Variant, names: Array) -> Dictionary:
 		return {"error": err}
 	var c1 := Time.get_ticks_msec()
 	var w = _format._work
-	if not names.is_empty() and not await _bake(TablePhysics.checks_reach(w.rehearsed(), names)):
+	if not names.is_empty() and not await _bake(WorkPhysics.checks_reach(w.rehearsed(), names)):
 		return {"error": "the work's tools were closed while it was baked"}
 	var c2 := Time.get_ticks_msec()
 	var texts := {}
@@ -904,7 +904,7 @@ func work_watch(raw: Dictionary, acts: Variant, name: String, n := 6) -> Diction
 	return {"image": sheet, "frames": frames}
 
 
-## What is built as act [param name] leaves it ([TableAssembly]), from four sides close to, by the table's own light - an agent
+## What is built as act [param name] leaves it ([WorkAssembly]), from four sides close to, by the table's own light - an agent
 ## cannot judge a shape from the chair, and a build's far side is only ever seen when the plate is turned. A sheet: `{image}` or
 ## `{error}`.
 func model_views(raw: Dictionary, acts: Variant, name: String) -> Dictionary:
@@ -945,7 +945,7 @@ func model_views(raw: Dictionary, acts: Variant, name: String) -> Dictionary:
 	return {"image": sheet}
 
 
-## What is in things baked through rehearsal time [param t] ([method TablePhysics.bake_until]) on a worker, the app's own
+## What is in things baked through rehearsal time [param t] ([method WorkPhysics.bake_until]) on a worker, the app's own
 ## thread drawing on while it waits: false when it was given up ([method halt]) or the preview given back. What is
 ## asked of the table after finds it baked.
 func _bake(t: float) -> bool:
@@ -1012,7 +1012,6 @@ func _quiet(t: float) -> float:
 ## room, which light leads.
 func _placed(spec: Dictionary) -> Dictionary:
 	var m = _format
-	var consts := (m.get_script() as Script).get_script_constant_map()
 	var stood: Array = []
 	var used := {}
 	var left_off: Array = []
@@ -1059,10 +1058,7 @@ func _placed(spec: Dictionary) -> Dictionary:
 			if float(entry["shown"]) < ShotReach.OUT:
 				entry["gives"] = ShotReach.gives(t as Dictionary, Transform3D.IDENTITY, th["box"],
 					not (th.get("lights", []) as Array).is_empty(), m._root3, cam, fov)
-			var half := float(consts.get("WORKSPACE_HALF", 0.25))
-			var mid: Vector3 = m._plan.mid
-			entry["hands"] = bb.intersects(Rect2(mid.x - half, mid.z + float(consts.get("WORKSPACE_FROM", 0.14)), half * 2.0,
-				1.0))
+			entry["hands"] = bb.intersects((m._things_part as TableThings).workspace())
 		stood.append(entry)
 		for li in th.get("lights", []):
 			by_light[int(li)] = name
@@ -1070,13 +1066,13 @@ func _placed(spec: Dictionary) -> Dictionary:
 	var held: Array = []
 	for i in (m._lights as Array).size():
 		var l: Dictionary = m._lights[i]
-		var full := float(consts.get("KEY_ENERGY" if i == int(m._light_part._key_flame) else "FILL_ENERGY", 0.35)) \
+		var full := (SetLight.KEY_ENERGY if i == int(m._light_part._key_flame) else SetLight.FILL_ENERGY) \
 			* float((l["flames"] as Array).size())
 		if float(l["energy"]) < full * 0.9 and by_light.has(i):
 			held.append(by_light[i])
 	var deck: Vector3 = m._plan.deck_base
 	# ...and each free part or loose thing built into what is round it, laid out of it or left through it ([method
-	# TablePhysics.lay_loose])
+	# WorkPhysics.lay_loose])
 	var laid: Array = []
 	var w = m._work
 	var ph = m._tw.physics if m._tw != null else null

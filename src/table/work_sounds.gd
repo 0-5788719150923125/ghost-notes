@@ -7,9 +7,9 @@ class_name WorkSounds
 ## Made from the work itself, at the moment it happens ([TableWork]): what is set down when its carry
 ## ends `down`, how heavy it is and what it is made of ([method TableWork.set_down]); what is pressed
 ## onto something, whether it touches it now, and how fast it goes ([method TableWork.pressed]); how hard
-## a liquid boils, its `boil` ([method TableWork.boiling]); and, from the physics ([TablePhysics]), where
-## a pour's stream lands and each piece a pestle breaks off ([method TablePhysics.breaks_in]), crunched
-## as it breaks however the grinding was written; what the assembly and a game hit ([method TableAssembly.sounds_in]). The
+## a liquid boils, its `boil` ([method TableWork.boiling]); and, from the physics ([WorkPhysics]), where
+## a pour's stream lands and each piece a pestle breaks off ([method WorkPhysics.breaks_in]), crunched
+## as it breaks however the grinding was written; what the assembly and a game hit ([method WorkAssembly.sounds_in]). The
 ## table plays them itself, as its picture is drawn (live, a frame at a time; in a render, the frames Movie Maker records,
 ## which records the sound too), so they keep the reading's own time as the work does.
 ##
@@ -178,7 +178,7 @@ func look(t0: float, t1: float) -> Array:
 		for e in tw.assembly.sounds_in(t0, t1):
 			var ed: Dictionary = e
 			spawn.append([clampi(int((float(ed["t"]) - t0) * float(RATE)), 0, STEP - 1), String(ed["kind"]), ed])
-	# ...And dice ([TableGame]): each hit as the record has it, and the rattle in a hand
+	# ...And dice ([WorkGame]): each hit as the record has it, and the rattle in a hand
 	if tw.game != null:
 		for e in tw.game.sounds_in(t0, t1):
 			var ed: Dictionary = e
@@ -201,7 +201,7 @@ func _pouring(t: float) -> Dictionary:
 		if liq[k + 15] > best:
 			best = liq[k + 15]
 			at = Vector3(liq[k + 12], liq[k + 13], liq[k + 14])
-	# a stream's landing is told as at most 0.0012 ([TablePhysics]'s `hit`)
+	# a stream's landing is told as at most 0.0012 ([WorkPhysics]'s `hit`)
 	return {} if best <= 1e-5 else {"flow": clampf(best / 0.0012, 0.0, 1.0), "at": at}
 
 

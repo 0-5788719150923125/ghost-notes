@@ -116,7 +116,7 @@ prompt:
       anywhere else a wide bare stretch is a gap still to fill.
       Nothing stands wholly out of the shot unless the work fetches it or it gives the picture something: a
       flame's light, a shadow thrown across the table, steam or smoke rising into view.
-  # ONE THING ON ANOTHER (TableThings.rest_on): a thing's `on` names what it rests on or in
+  # ONE THING ON ANOTHER (LayoutPlacer.rest_on): a thing's `on` names what it rests on or in
   - >-
       THINGS REST ON AND IN EACH OTHER, as they do on a lived-in table: flat things piled, a small
       thing set on top of a flat-topped one, small things gathered inside an open container, things

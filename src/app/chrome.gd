@@ -46,8 +46,8 @@ var _dex_shelves: Array = []    # what the Dex opened on its own shows: the libr
 const DEX := "res://src/ui/dex_window.gd"
 const DEX_SHELVES := ["res://src/world/library_props.gd", "res://src/voice/library_voices.gd",
 	"res://src/voice/delivery_shelf.gd",
-	"res://src/world/desk_things.gd", "res://src/dispatch/dispatch_props.gd", "res://src/table/environment_section.gd",
-	"res://src/music/sound_shelf.gd", "res://src/table/sticker_shelf.gd", "res://src/table/ornament_shelf.gd"]
+	"res://src/world/desk_things.gd", "res://src/dispatch/dispatch_props.gd", "res://src/world/environment_section.gd",
+	"res://src/music/sound_shelf.gd", "res://src/world/sticker_shelf.gd", "res://src/world/ornament_shelf.gd"]
 ## Where the shows stand whose sets' things a shelf offers as seen ([member LibraryProps.seen_root]): the table show's
 ## episodes, by path.
 const SHOWS := "res://src/table_show/table_episode.gd"

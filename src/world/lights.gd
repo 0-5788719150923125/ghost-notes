@@ -244,7 +244,7 @@ const SKY_AO := 8.0
 ## The light's strength, in the engine's terms (calibrated by eye on the card table): the sun's energy at strength 1; the sky's at
 ## strength 1, and the share of it that comes from above (a light with no shadow, so things are modeled from the top as an open
 ## sky models them) - a clear day's sun lights a table four or five times as much as its sky; the exposure: the most the palest
-## thing in the light may take, its lightness times the sun and the sky on it (as [constant TablePart.HEAT] holds a candle's
+## thing in the light may take, its lightness times the sun and the sky on it (as [constant SetLight.HEAT] holds a candle's
 ## pool) - both brought down together past it, so the day keeps its contrast; a lamp's light at the table's middle at strength 1,
 ## and its cap.
 const SUN_MAX := 2.6

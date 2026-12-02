@@ -10,7 +10,7 @@ extends Node
 ## the words a sentence at a time, a few seconds ahead, as a live reading does. `--sound <wav>` writes what the desk sounds like
 ## over the whole run to a file. `--opening title` opens on the channel's name over the blur, and `--lead S` gives the voice's
 ## first word S seconds in, as the intro's hold does. `--light K`, `--bright X`, `--shafts k=v,...`, `--fog k=v,...`, `--air a,b`
-## and `--heard a,b` are the Environment card's (tests/table/environment_flags.gd); `--terminal`, `--radar`, `--scope` and
+## and `--heard a,b` are the Environment card's (tests/world/environment_flags.gd); `--terminal`, `--radar`, `--scope` and
 ## `--dial` (each `#rrggbb`) the Props card's colors for the terminal's text, the radar's glow, the receiver's oscilloscope and
 ## its dial lamp; `--trace figure|sweep` how the scope draws. `--eye x,y,z --aim x,y,z` photographs from there instead of where
 ## the desk's camera is (the set's space, m), to see what no shot holds - the printer's paper falling past the desk's end, say.
@@ -49,7 +49,7 @@ var _voice := ""                   # --voice: a recording whose bands stand in f
 var _sdr := false                  # --sdr 1: the SDR screen's own picture written too
 var _looks := Vector2(-1, -1)      # --looks FROM,TO: where the camera looks over that stretch, nothing drawn
 
-const EnvFlags := preload("res://tests/table/environment_flags.gd")
+const EnvFlags := preload("res://tests/world/environment_flags.gd")
 
 
 func _ready() -> void:

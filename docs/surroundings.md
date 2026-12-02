@@ -15,7 +15,7 @@ Where a component's show makes what is round the scene (`ReadingPanel.environmen
 
 Each element that is heard has a Test: it alone, at the level it has under the voice, following what is changed on it until pressed again (`test`, `SoundTest`); and Refine…, a conversation with a designer who hears it and changes it, each change a version kept in the note's folder (`EnvironmentSoundDesign`, `ElementVersions`). A note's scene hears its sounds as a table with no wind of its own does (`heard`): a wind is planned for what is heard, or a wind element would be silent.
 
-Source: [src/table/environment_card.gd](../src/table/environment_card.gd)
+Source: [src/world/environment_card.gd](../src/world/environment_card.gd)
 
 ## What can be round a scene
 

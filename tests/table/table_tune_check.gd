@@ -32,8 +32,8 @@ class Offer:
 
 
 func _initialize() -> void:
-	_ok(TableTune.value({}, "slow_most") == TablePaint.SLOW_MOST and TableTune.value({}, "rest_most") == TablePaint.REST_MOST
-		and TableTune.value({}, "move_pace") == TablePaint.MOVE_PACE and TableTune.value({}, "laid_rest") == Work.LAID_REST,
+	_ok(TableTune.value({}, "slow_most") == WorkPaint.SLOW_MOST and TableTune.value({}, "rest_most") == WorkPaint.REST_MOST
+		and TableTune.value({}, "move_pace") == WorkPaint.MOVE_PACE and TableTune.value({}, "laid_rest") == Work.LAID_REST,
 		"told nothing, every row is the number the code had")
 	var safe := TableTune.sanitize({"slow_most": 3.5, "rest_most": 90, "pace_of_tide": 2, "move_pace": "fast"})
 	var v: Dictionary = safe["values"]

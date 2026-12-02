@@ -267,7 +267,7 @@ func _worked() -> void:
 	# The tip is the pour: its stream while it flows and not after, the jar emptier and the brew fuller; the brew its new color
 	# once poured
 	var pour := _run_of("pour-ink")
-	var ph: TablePhysics = TableWork.of(w).physics
+	var ph: WorkPhysics = TableWork.of(w).physics
 	var ink := -1
 	var brew := -1
 	for li in ph.liquids.size():
@@ -327,7 +327,7 @@ func _worked() -> void:
 
 func _seek() -> void:
 	var w = format._work
-	var ph: TablePhysics = TableWork.of(w).physics
+	var ph: WorkPhysics = TableWork.of(w).physics
 	var grind := _run_of("grind")
 	if grind.is_empty() or ph == null:
 		_ok(false, "the seek: no grind, or no physics, to scrub back over")
@@ -570,7 +570,7 @@ func _control() -> void:
 	_build(null)
 	var w = format._work
 	# ...and no stream shown (a stream's node is made with the table, hidden, so the GPU has what it needs before a first drip -
-	# TablePhysics._drawn_nodes)
+	# WorkPhysics._drawn_nodes)
 	_ok((w.acts as Array).is_empty() and (w.runs as Array).is_empty() and (TableWork.of(w).physics == null
 			or (TableWork.of(w).physics._streams as Array).all(func(n: Node) -> bool: return not (n as MeshInstance3D).visible)),
 		"the control: a table with no acts schedules work - %d acts, %d runs"

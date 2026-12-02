@@ -19,7 +19,7 @@ decisions on a compiled language, a saved bake and a picture judged again are aw
 5. A compiled kernel, only if the author accepts the dependency: a C# spike on `Particles`' step behind one static call,
    the GDScript kept as its oracle and fallback. Done when four things are numbers: its real speed, the build step's
    cost in the tests, two runs building in one tree, and whether the phone exports without it. If clean, the solver
-   (`TablePhysics`, `Particles`, `RigidParts`, `Vessel`) next, then table builders if they prove to be script, then the
+   (`WorkPhysics`, `Particles`, `RigidParts`, `Vessel`) next, then table builders if they prove to be script, then the
    simulation scenes; a table standing and a bake are the waits a person editing feels (next/editing.md). If not, the
    language question is closed.
 6. One tiny-network experiment, only on a measured expensive shader function a baked texture cannot hold: fit it,

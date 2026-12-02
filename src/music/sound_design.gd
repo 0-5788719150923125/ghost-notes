@@ -65,7 +65,7 @@ func about() -> Dictionary:
 		fields.append({"key": k, "label": Registry.label(SoundEffects.FIELDS, k),
 			"blurb": Registry.blurb(SoundEffects.FIELDS, k)})
 	return {"what": "the patch of a sound", "title": title, "words": words, "sources": sources, "fields": fields,
-		"curve": SoundEffects.CURVE, "longest": "%d" % int(SoundEffects.LONGEST)}
+		"curve": SoundEffects.CURVE, "longest": "%d" % int(SoundEffects.LONGEST), "play": SoundEffects.PLAY}
 
 
 ## Whether a turn is under way, or a version is being made into sound.
@@ -148,6 +148,8 @@ func make(v := -1) -> void:
 
 ## Why [param p] cannot be a sound's patch, "" when it can (what sound.py's own check would refuse, said before it is asked).
 static func problem(p: Dictionary) -> String:
+	if String(p.get("play", "")) != SoundEffects.PLAY:
+		return "a patch is a recipe whose play is \"%s\"" % SoundEffects.PLAY
 	var secs := float(p.get("secs", 0.0)) + float(p.get("tail", 0.0))
 	if secs < 0.05 or secs > SoundEffects.LONGEST:
 		return "the sound is %.1f s long; a sound is 0.05 to %d s" % [secs, int(SoundEffects.LONGEST)]

@@ -536,8 +536,9 @@ def check_no_format_scripts() -> None:
     control("check_no_format_scripts works", bool(re.search(r"^extends Work\s*$", "extends Work\nclass_name A\n", re.M))
             and not re.search(r"^extends Work\s*$", "extends WorkMember\n", re.M))
     control("check_no_format_scripts engines", _engines_in_formats(
-        {"src/desk/a.gd": "extends FormatPart\nconst LAWS := {}\n", "src/world/b.gd": "extends RefCounted\nconst LAWS := {}\n",
-         "src/desk/c.gd": "extends FormatPart\nconst LAWS_SEEN := 1\n"}, ["desk"]) == ["src/desk/a.gd"])
+        {"src/dispatch/a.gd": "extends FormatPart\nconst LAWS := {}\n",
+         "src/world/b.gd": "extends RefCounted\nconst LAWS := {}\n",
+         "src/dispatch/c.gd": "extends FormatPart\nconst LAWS_SEEN := 1\n"}, ["dispatch"]) == ["src/dispatch/a.gd"])
     texts = {path.relative_to(ROOT).as_posix(): script_at(path).text for path in sorted(SCRIPTS.glob("*/*.gd"))}
     for rel in _subclassed_formats(texts):
         warn(f"{rel}: extends Format - a format is a definition on the plain Format, its own ways parts")

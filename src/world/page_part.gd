@@ -25,7 +25,7 @@ class_name PagePart
 ## wide one, and stays beside its right end so the body leans over clean paper. When it does each thing is its pen part's, and its
 ## nib's way between them too ([PenWay]); before a page turns it drifts off the pad's top right ([constant PARK]).
 ##
-## Test: tests/desk/letter_check.gd, tests/desk/episode_desk_check.gd.
+## Test: tests/world/letter_check.gd, tests/table_show/episode_desk_check.gd.
 
 ## The page's canvas (an 8.5 x 11 sheet) and the sheet in the world, in meters.
 const PW := LegalPad.PW

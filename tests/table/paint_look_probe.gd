@@ -1,6 +1,6 @@
 extends Node
 
-## NOT a test. The painted surface photographed ([TablePaint], next/painted_surface.md): a mask on its cradle and an artist's
+## NOT a test. The painted surface photographed ([WorkPaint], next/painted_surface.md): a mask on its cradle and an artist's
 ## station ([code]paint_check[/code]'s, or the fixed table of a brief), a design that uses every finish and manner, and acts that
 ## lay it all on with the station's own tools, read with a synthetic voice; a frame written part way through every act, or at the
 ## times asked for.
@@ -204,7 +204,7 @@ func _run() -> void:
 		for r in tm._work.runs:
 			var a: Dictionary = tm._work.acts[int((r as Dictionary)["i"])]
 			# ...while it paints: an act slowed only so far, then resting, paints in about its natural length
-			var busy := minf(float(r["t1"]) - float(r["t0"]), float(a.get("_natural", 1e9)) * TablePaint.SLOW_MOST)
+			var busy := minf(float(r["t1"]) - float(r["t0"]), float(a.get("_natural", 1e9)) * WorkPaint.SLOW_MOST)
 			for u in [0.4, 0.75, 1.0]:
 				times.append(float(r["t0"]) + busy * u)
 			print("paint_look_probe: %-12s %6.1f s to %6.1f s (natural %.0f s)"

@@ -653,7 +653,7 @@ static func modeler(title: String, brief: String, plan: Dictionary, seed: int, e
 		"lo": AssemblyModel.PARTS_AIM.x, "hi": AssemblyModel.PARTS_AIM.y}
 	# ...how tall this episode's lens sees, at a plate in the middle of the picture: what is cut off by the frame is no model
 	var lay := CardTable.layout_of(seed)
-	var seen := CardTable.headroom_at(lay["camera"], float(lay["fov"]), TableAssembly.base_center_under({}, lay["camera"]))
+	var seen := CardTable.headroom_at(lay["camera"], float(lay["fov"]), TableThings.base_center_under({}, lay["camera"]))
 	vars["tall_cm"] = roundi(minf(seen, float(AssemblyModel.TALL_MOST) * Assembly.PLATE) * 100.0)
 	vars["tall_levels"] = int(minf(seen, float(AssemblyModel.TALL_MOST) * Assembly.PLATE) / Assembly.PLATE)
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/modeler.prompt", vars)}

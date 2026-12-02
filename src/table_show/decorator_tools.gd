@@ -261,7 +261,7 @@ static func _beside(look: Image, painting: Image) -> Image:
 	return out
 
 
-## The designs as a file holds them ([TablePaint] reads `skin.json`): each surface's, with where it is and what it is in.
+## The designs as a file holds them ([WorkPaint] reads `skin.json`): each surface's, with where it is and what it is in.
 func designs() -> Dictionary:
 	var out: Array = []
 	for si in _raw:

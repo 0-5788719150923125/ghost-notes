@@ -2,8 +2,10 @@ extends RefCounted
 class_name SoundEffects
 
 ## SoundEffects - the sounds a note's `<!-- sound: words -->` marks ask for, made from their words (next/music.md): a
-## sound designer writes a PATCH ([constant SOURCES], [constant FIELDS]) and the music host makes it into sound
-## (hosts/music/sound.py). Each sound is kept by its words' key ([method key_of]) in a folder of its own under [member root]:
+## sound designer writes a PATCH - a recipe of the one sound schema the synthesizer reads (data/sounds/), `{play: "patch",
+## ...}`, its sources and fields the set's rows ([member SOURCES], [member FIELDS]) - and the music host makes it into
+## sound (hosts/music/sound.py), heard by the show as what it made. Each sound is kept by its words' key ([method key_of]) in a
+## folder of its own under [member root]:
 ## `sound.json` (`{words, versions: [{patch, at}], used}`), each version's sound `v<N>.wav` and what it sounds like
 ## `v<N>.json` (the heard numbers), the draft the designer is working on (`draft.wav`, `draft.json`) and the designer's
 ## conversation ([WriterChat], `chat.json`). The same words are the same sound on every note, as a picture's are. A version is
@@ -18,49 +20,23 @@ const SCRIPT := "res://hosts/music/sound.py"
 const FILE := "sound.json"
 ## A sound mark in a note's words: group 1 its words (the desk's `sound:` mark, [constant ScriptMarks.REGISTRY] `desk_sound`).
 const MARK := "<!--\\s*sound\\s*:\\s*([^>]*?)\\s*-->"
-## The rate a sound is made at (sound.py RATE, the desk's), and the loudest its loudest sample is written at (sound.py CEILING).
-const RATE := 22050
-const CEILING := 0.89
-## What a source can be (sound.py SOURCES): each a row the designer is told.
-const SOURCES := {
-	"noise": {"label": "Noise", "blurb": "Hiss: `color` white (bright), pink (even) or brown (deep rumble). The start of wind, rain, roar, breath, static, a crowd."},
-	"sine": {"label": "Sine", "blurb": "A pure tone on `pitch` (Hz): a whistle, a hum, a beep, a whine."},
-	"saw": {"label": "Saw",
-		"blurb": "A buzzing tone on `pitch`, every harmonic: engines, motors, a drone; dark through a low-pass."},
-	"pulse": {"label": "Pulse", "blurb": "A hollow, reedy tone on `pitch`: a buzzer, an alarm, an old machine."},
-	"triangle": {"label": "Triangle", "blurb": "A soft tone on `pitch`, few harmonics: a mellow hum or chime."},
-	"modal": {"label": "Struck thing", "blurb": "A struck object: `modes` [[Hz, seconds to die away, level], ...] rung at each time in `hits`. Metal rings long with uneven partials, wood is short and low, glass high and bright; a can a few short high modes."},
-	"pluck": {"label": "Plucked string",
-		"blurb": "A string at `pitch` struck at each time in `hits`, ringing `decay` seconds, `bright` 0 (dull) to 1 (bright)."},
-	"crackle": {"label": "Crackle", "blurb": "Random clicks, `rate` a second, each `decay` seconds long: fire, rain on a roof, gravel, static pops, a Geiger counter."},
-}
-## What a layer can be told (sound.py's layer fields), and the patch's own: each a row the designer is told.
-const FIELDS := {
-	"secs": {"label": "Seconds the voice waits",
-		"blurb": "A patch's own: how long the voice waits for the sound before it speaks again."},
-	"tail": {"label": "Tail", "blurb": "A patch's own: seconds the sound goes on after the voice comes back, under its words (0 for none). The sound is secs + tail long."},
-	"gain": {"label": "Gain", "blurb": "dB. A patch's: 0 or less, the whole sound's loudness (0 its loudest sample at full level; -12 a distant or small sound). A layer's: its share in the mix."},
-	"room": {"label": "Room", "blurb": "A patch's own: {\"seconds\", \"damp\" 0 bright to 1 dark, \"mix\" 0 dry to 1 all room} - a reverb round the whole sound: a hall, a stairwell, outdoors (short or none)."},
-	"layers": {"label": "Layers", "blurb": "A patch's own: the sources heard together, at most 12, each with the fields below."},
-	"source": {"label": "Source", "blurb": "What the layer is: one of the sources listed."},
-	"at": {"label": "When", "blurb": "[start, end] seconds into the sound that the layer sounds (the whole sound if left out). A struck or plucked thing rings on past its end."},
-	"level": {"label": "Level", "blurb": "A curve, 0 to 1: how loud the layer is over time. Its shape is the sound's: a quick rise and long fall, a swell, a fade."},
-	"pitch": {"label": "Pitch", "blurb": "A curve in Hz: an oscillator's pitch over time; a pluck's note (its middle value)."},
-	"filters": {"label": "Filters", "blurb": "[{\"kind\": \"lowpass\" | \"highpass\" | \"bandpass\", \"hz\", \"q\"}]: a low-pass's `hz` may be a curve (a sound opening up or darkening); a high- or band-pass takes its curve's middle value. `q` 0.707 is flat; higher rings."},
-	"drive": {"label": "Drive", "blurb": "0 to 1: saturation, grit; over 0.6 a distorted, overdriven sound."},
-	"pan": {"label": "Pan", "blurb": "A curve, -1 left to 1 right."},
-	"moving": {"label": "Moving", "blurb": "{\"closest\": seconds, \"near\": meters, \"speed\": m/s}: the layer flies past - nearest `closest` seconds in, `near` meters off - its pitch Doppler-shifted, louder as it nears, darker and quieter as it goes, panned across. A jet: speed 90-150, near 150-300; a car: 15-30, 5-20."},
-	"modes": {"label": "Modes", "blurb": "A struck thing's: [[Hz, seconds to die away, level], ...]."},
-	"hits": {"label": "Hits", "blurb": "A struck or plucked thing's: the seconds it is struck at, e.g. [0.0, 0.31, 0.52] for a can hitting and bouncing."},
-	"color": {"label": "Color", "blurb": "Noise's: white, pink or brown."},
-	"rate": {"label": "Rate", "blurb": "Crackle's: clicks a second."},
-	"decay": {"label": "Decay", "blurb": "Seconds a pluck rings, or a crackle's click lasts."},
-	"bright": {"label": "Bright", "blurb": "A pluck's: 0 dull to 1 bright."},
-}
+## The patches' sound set, read by the music host too (data/sounds/effects.json, hosts/music/sound_sets.py): a patch is a
+## recipe of play [constant PLAY], its rows what the designer is told and what the host makes. A file that is no set of
+## patches is an error, said.
+const SET_FILE := "res://data/sounds/effects.json"
+## The play a designer's patch is.
+const PLAY := "patch"
+static var SET: Dictionary = _read_set()
+## The rate a sound is made at, and the loudest its loudest sample is written at.
+static var RATE: int = int(SET.get("rate", 0))
+static var CEILING: float = float(SET.get("ceiling", 0.0))
+## What a layer's source can be, and what a layer and the patch can be told: rows the designer is told.
+static var SOURCES: Dictionary = SET.get("sources", {})
+static var FIELDS: Dictionary = SET.get("fields", {})
 ## A curve, as the designer is told it.
-const CURVE := "A CURVE is a number, a list of [seconds, value] points, or {\"points\": [[seconds, value], ...], \"ease\": \"linear\" | \"smooth\" | \"exp\"}: smooth (the default) eases between points, exp moves by ratios - a pitch or a fade heard evenly (never 0 in an exp curve: 0.001 is silence). Before its first point a curve holds that value, after its last the last's."
-## The longest a sound may be (sound.py LONGEST).
-const LONGEST := 60.0
+static var CURVE: String = String(SET.get("curve", ""))
+## The longest a sound may be.
+static var LONGEST: float = float(SET.get("longest", 0.0))
 ## How far a sound's level may be turned, in dB either way of as made ([method set_level]): down to all but gone, up a little.
 const LEVEL_RANGE := Vector2(-24.0, 12.0)
 
@@ -68,6 +44,23 @@ const ROOT := "user://sound_effects"
 ## Where the sounds are kept: a test's own folder, never the author's.
 static var root := ROOT
 static var _held := {}          # key -> entry, read once
+
+
+static func _read_set() -> Dictionary:
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(SET_FILE))
+	if not (d is Dictionary) or not (d as Dictionary).has("sources") or not (d as Dictionary).has("fields"):
+		push_error("SoundEffects: %s is no set of patches (its sources and fields at least)" % SET_FILE)
+		return {}
+	return d
+
+
+## [param patch] brought to the recipe's shape where it was kept before a patch named its play: its play set. Whether it
+## changed.
+static func migrated(patch: Dictionary) -> bool:
+	if patch.has("play"):
+		return false
+	patch["play"] = PLAY
+	return true
 
 
 ## Whether this process may write the sounds: one moved aside ([member root], a test's own) always; the author's only from a
@@ -105,7 +98,8 @@ static func folder(key: String) -> String:
 	return ProjectSettings.globalize_path(root.path_join(key))
 
 
-## Sound [param key] as kept: `{words, versions: [{patch, at}], used}` ({} for one never made). Read once and held.
+## Sound [param key] as kept: `{words, versions: [{patch, at}], used}` ({} for one never made). Read once and held; a version
+## kept before its patch named its play is brought to the recipe's shape ([method migrated]) and written back, once.
 static func entry(key: String) -> Dictionary:
 	if _held.has(key):
 		return _held[key]
@@ -115,6 +109,12 @@ static func entry(key: String) -> Dictionary:
 		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
 		if j is Dictionary and (j as Dictionary).get("versions") is Array:
 			e = j
+			var changed := false
+			for v in e["versions"]:
+				if v is Dictionary and (v as Dictionary).get("patch") is Dictionary:
+					changed = migrated(v["patch"]) or changed
+			if changed:
+				_write(key, e)
 	_held[key] = e
 	return e
 
@@ -283,7 +283,7 @@ static func make(key: String, v := -1, said := Callable()) -> Dictionary:
 	return await render(patch_of(key, i), seed_of(key), wav_path(key, i), said)
 
 
-## The frames of a WAV sound.py wrote (16-bit stereo at [constant RATE]): what the desk mixes. Pure: a worker reads it.
+## The frames of a WAV sound.py wrote (16-bit stereo at [member RATE]): what the desk mixes. Pure: a worker reads it.
 static func frames_of(wav: String) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var bytes := FileAccess.get_file_as_bytes(wav)

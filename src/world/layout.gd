@@ -23,6 +23,9 @@ class_name Layout
 ##   misfit]: off the surface, in a stretch kept clear, in a thing standing, hiding a face).
 ## - rows ([method row_at], [method row_home]) and fans ([method fan_at]): things in rows a step apart, each set down a little
 ##   off, and things laid side by side turned to face a point.
+## - `place` ([LayoutPlacer]): things stood one by one, each clear of the ones before it - a strand draped where it is written,
+##   a thing where its `at` says or nudged to the nearest spot it may stand, room found in its zone with its group, or set on or
+##   in another thing.
 ## - what grows or runs over a surface, each a world/ script the recipe's row sets: the roots of a hollow ([Roots]), a panel on a
 ##   monitor arm ([PanelArm]), cables from a panel's sockets ([CableLay]), a printer's paper and its heap ([PaperFeed]).
 ##

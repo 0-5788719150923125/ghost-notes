@@ -7,7 +7,7 @@ class_name Cameras
 ## order: where two cameras both want a moment, the one higher in the list has it. A sort left off the list is never used, save
 ## one a format always sees through (its row's `kept`: why it stays).
 ##
-## What a camera wants a moment for and how it frames it is the format's to work out from what it is handed ([TableGame] reads a
+## What a camera wants a moment for and how it frames it is the format's to work out from what it is handed ([WorkGame] reads a
 ## game's turns, throws, marches and long narration; the Dispatch desk sees from its chair, and puts what stands behind it on a
 ## screen). Each entry is `{sort, ...fields}`; a field unset stands at its row's default ([method value]). A CAMERA IS LISTED ONLY
 ## WHERE IT IS USED ([method seen]): a sort a format always sees through (`kept`), or one the show registers ([method
@@ -328,6 +328,22 @@ static func project(cam: Transform3D, fov: float, at: Vector3, aspect := 16.0 / 
 		return null
 	var k := lens(fov, aspect)
 	return Vector2(0.5 + l.x / (-l.z * k.x) * 0.5, 0.5 - l.y / (-l.z * k.y) * 0.5)
+
+
+## The rectangle in the picture that [param corners] (a thing's box, turned and sized) cover
+## standing at [param at], for a camera whose inverse is [param cam_inv] and whose lens spreads
+## [param lens] (tangents across and up); one wider than the frame when any lies behind the lens.
+static func screen_rect(corners: PackedVector3Array, at: Vector3, cam_inv: Transform3D, lens: Vector2) -> Rect2:
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for c in corners:
+		var l: Vector3 = cam_inv * (c + at)
+		if l.z > -0.001:
+			return Rect2(-1.0, -1.0, 3.0, 3.0)
+		var sp := Vector2(0.5 + l.x / (-l.z * lens.x) * 0.5, 0.5 - l.y / (-l.z * lens.y) * 0.5)
+		lo = lo.min(sp)
+		hi = hi.max(sp)
+	return Rect2(lo, hi - lo)
 
 
 ## Whether [param at] is in the picture of a camera at [param cam] with [param fov] (a 16:9 frame, the one a table is dressed for,

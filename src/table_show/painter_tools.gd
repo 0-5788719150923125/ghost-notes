@@ -112,7 +112,7 @@ func _begin() -> void:
 	_ground = voters[maxi(probe._vote(voters), 0)]
 	var whole := Skins.cover({"kind": "fill", "d": "all"}, Rect2(Vector2.ZERO, _frame), PaintLayers.PX, _outline, _frame)
 	if whole != null:
-		_surface = TablePaint.covered_in(whole)
+		_surface = WorkPaint.covered_in(whole)
 	_pl = PaintLayers.begin(_ref, _frame, _bare, _creams, _ground, _surface)
 
 
@@ -348,7 +348,7 @@ func _paint(args: Dictionary) -> Dictionary:
 		if cov == null:
 			wrong.append("`where` is \"all\" or a closed SVG path (M, L, C, Q, A, Z ...) in millimeters")
 		else:
-			region = TablePaint.covered_in(cov)
+			region = WorkPaint.covered_in(cov)
 			if region.count(1) == 0:
 				wrong.append("`where` lies off the surface")
 	if not wrong.is_empty():
@@ -384,7 +384,7 @@ func _paint(args: Dictionary) -> Dictionary:
 		var res := _pl.lay({"id": id, "manner": manner, "paint": paint["color"], "opacity": strength,
 			"r": mm, "region": region if where != "all" else PackedByteArray(),
 			"base": base, "rect": Rect2(Vector2.ZERO, _frame), "frame": _frame, "seed": hash([id, manner]), "budget": seconds,
-				"grow": TablePaint.PAINTER_GROW,
+				"grow": WorkPaint.PAINTER_GROW,
 			"mix": mixes.map(func(m: Dictionary) -> Color: return m["color"]), "no_maps": true})
 		op["marks"] = int(res["marks"])
 		op["took"] = float((res["program"] as Dictionary).get("natural", 0.0))
@@ -523,7 +523,7 @@ func laid() -> Dictionary:
 	return _laid
 
 
-## The painting as a design ([TablePaint] reads `skin.json`): an element per operation, in the order laid - its region a fill, its
+## The painting as a design ([WorkPaint] reads `skin.json`): an element per operation, in the order laid - its region a fill, its
 ## paint its pot's, its strength its opacity - and its `plan`: the tool, how, the beat, and the seconds it took.
 func designs() -> Dictionary:
 	var skin: Dictionary = skins[0]

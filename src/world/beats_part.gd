@@ -204,7 +204,7 @@ func place(work: Work, sched: Array, parse: Dictionary, said0: PackedFloat32Arra
 				if a.has("_natural") and shared > 0.0 and until < INF:
 					t1 = t0 + (until - t0) * float(a["_natural"]) / shared
 					# ...and the time to spare given to the work, never to its trips: what an act's trips and moves
-					# take (`_fixed`, [method TablePaint.plan_of]) is never slowed, so a share of the spare by the
+					# take (`_fixed`, [method WorkPaint.plan_of]) is never slowed, so a share of the spare by the
 					# whole length would give an act of few strokes and many trips more than its strokes could be
 					# slowed to fill. Each act's work slowed alike.
 					var work_all := shared - fixed_all

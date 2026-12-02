@@ -1,6 +1,6 @@
 extends Node
 
-## NOT a test. What is built on the table, photographed ([TableAssembly], next/assembly.md): a real hollow tub, a pile on the
+## NOT a test. What is built on the table, photographed ([WorkAssembly], next/assembly.md): a real hollow tub, a pile on the
 ## table, a plate, and a little of what a slow build does (digging, trying, a wall, a wreck, a silence), read with a synthetic
 ## voice, with a frame at the middle of each act or at the times asked for. Real advances, scheduled as a reading schedules them.
 ##
@@ -249,7 +249,7 @@ func _run() -> void:
 	if not episode.is_empty():
 		plan = JSON.parse_string(FileAccess.get_file_as_string(DIR.path_join("plan.json")))
 		script = FileAccess.get_file_as_string(DIR.path_join("script.md"))
-	TableAssembly.plan_only = args.has("--plan")
+	WorkAssembly.plan_only = args.has("--plan")
 	var stage := SubViewport.new()
 	stage.size = size
 	stage.own_world_3d = true
@@ -310,7 +310,7 @@ func _run() -> void:
 	var ticks := 0
 	for want in times:
 		# ...nothing has to be walked to where the plan has things
-		if (TableAssembly.plan_only or args.has("--jump")) and float(want) - t > 1.0:
+		if (WorkAssembly.plan_only or args.has("--jump")) and float(want) - t > 1.0:
 			t = float(want) - DT * 2.0
 		while t < float(want):
 			t += DT
@@ -346,7 +346,7 @@ func _run() -> void:
 			last_img.save_png(out + "_final.png")
 		print("assembly_look_probe: %s" % TableWork.of(w).assembly.log.progress_text().get_slice("\n", 0))
 		print("assembly_look_probe: the model cut by the frame by %.1f cm"
-			% (TableAssembly.model_cut_by(TableWork.of(w).assembly.spec, tm._plan.cam_base, tm._plan.fov) * 100.0))
+			% (TableThings.model_cut_by(TableWork.of(w).assembly.spec, tm._plan.cam_base, tm._plan.fov) * 100.0))
 	if clip.y > clip.x:
 		_write_sound(w, clip, out + ".wav")
 	if TableWork.of(w).assembly != null and args.has("--holds"):

@@ -2,7 +2,8 @@ extends RefCounted
 class_name SoundLibrary
 
 ## SoundLibrary - sound effects kept to use on any note (next/music.md; [SoundEffects]): the library's `sounds` shelf
-## ([Library]), one sound a pair of files - `<slug>.json` (`{name, words, patch}`, the patch as its designer left it) and
+## ([Library]), one sound a pair of files - `<slug>.json` (`{name, words, patch}`, the patch as its designer left it, a recipe
+## of play `patch`, [method SoundEffects.migrated]) and
 ## `<slug>.wav` (it made into sound, to hear on the shelf). Kept by a person's choice, never automatically; used on a mark, its
 ## patch is copied in as a new version of that mark's sound.
 
@@ -29,6 +30,9 @@ static func entries() -> Array:
 		if not (j is Dictionary) or not ((j as Dictionary).get("patch") is Dictionary):
 			continue
 		var e: Dictionary = j
+		# kept before a patch named its play: brought to the recipe's shape, written back once
+		if SoundEffects.migrated(e["patch"]) and Library.writable():
+			Files.write_text(dir().path_join(f), JSON.stringify(e, "\t"))
 		e["file"] = dir().path_join(f)
 		e["wav"] = dir().path_join(f.get_basename() + ".wav")
 		out.append(e)

@@ -3,7 +3,7 @@ class_name DeskKit
 
 ## DeskKit - what a desk and the parts beside it share ([DeskPart], a letter's, an episode's): the pen's body and the lamp.
 ##
-## Test: tests/desk/letter_check.gd, tests/desk/episode_desk_check.gd.
+## Test: tests/world/letter_check.gd, tests/table_show/episode_desk_check.gd.
 
 ## The pen's body, in meters; how it eases to where it waits ([constant Pen.REST_LIFT] up).
 const PEN_LEN := 0.135

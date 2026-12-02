@@ -45,7 +45,7 @@ func work_pose(e: Dictionary, tau: float, d: float, T: float, from: Transform3D,
 	return from
 
 
-## A twin of the work (the physics' own, [TablePhysics]) pours as its work does: nothing of its own to copy.
+## A twin of the work (the physics' own, [WorkPhysics]) pours as its work does: nothing of its own to copy.
 func work_kept() -> bool:
 	return true
 

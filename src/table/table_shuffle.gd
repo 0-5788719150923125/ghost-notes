@@ -2379,7 +2379,7 @@ func _may_land(i: int, from: Vector2, to: Vector2, yaw: float, up: bool, flights
 		if sc == null or not frame.has_point(sc as Vector2):
 			return false
 	for foot in format._things_part.standing:
-		if Geo.within(card, foot, TableThings.FOOT_MARGIN):
+		if Geo.within(card, foot, LayoutPlacer.FOOT_MARGIN):
 			return false
 	for f in flights:
 		var fd: Dictionary = f

@@ -707,7 +707,7 @@ func _through_keys() -> bool:
 	# ...stopped, though held up in the air: as a hand holds it ([method _held_up]), never as one moves it
 	_ok(apart < 0.006, "the control: carries with a pause between them do not stop in it: %.1f cm a second" % (apart * 100.0))
 	# ...and each still ends where it was taken, and goes nowhere past it (looked at as it ends: its next act 14 s on, the hand
-	# lets it go there and it is set down, [constant TablePhysics.HOLD_MOST])
+	# lets it go there and it is set down, [constant WorkPhysics.HOLD_MOST])
 	m._work.tick(55.99)
 	var end := Vector3(Tables.ORIGIN.x - 0.02, 0.04, Tables.ORIGIN.y)
 	_ok(jar.position.distance_to(end) < 0.002, "carries gone on through do not end where the last one takes it: %s, not %s"
@@ -1289,7 +1289,7 @@ func _write() -> bool:
 
 
 ## A thing held up between moves is never still: a jar carried up and left in the air for its next move a moment later sways as a
-## hand holds it, a few millimeters from where it was sent - in the bake too ([method TablePhysics._held_aloft]; after its last
+## hand holds it, a few millimeters from where it was sent - in the bake too ([method WorkPhysics._held_aloft]; after its last
 ## move, it is let go). The control: carried onto the table, it lies still.
 func _held_up() -> bool:
 	var out := {}
@@ -1302,7 +1302,7 @@ func _held_up() -> bool:
 		m._work.build({"acts": [{"name": "up", "beat": 1, "length": 3, "tracks": [{"thing": "jar", "law": "carry",
 			"to": [0, 8 if where == "air" else 0, 5], "lift": 6}]},
 			{"name": "down", "beat": 1, "length": 3, "tracks": [{"thing": "jar", "law": "carry", "lift": 2, "down": true}]}]}, 1)
-		# ...its next move a hand's pause on (a hand holds nothing in the air longer: [constant TablePhysics.HOLD_MOST])
+		# ...its next move a hand's pause on (a hand holds nothing in the air longer: [constant WorkPhysics.HOLD_MOST])
 		# ...set on the table, it is looked at long after, at rest
 		var air: bool = where == "air"
 		m._work.runs = [{"i": 0, "t0": 2.0, "t1": 5.0}, {"i": 1, "t0": 5.9 if air else 14.0, "t1": 8.9 if air else 17.0}]

@@ -152,7 +152,7 @@ func _run() -> void:
 		# comes back
 		# - the app drawing all the while, its bake on a thread of its own, its camera the stage's
 	TablePart.away_in_tests = true
-	TablePhysics.threaded = true
+	WorkPhysics.threaded = true
 	var stage := SubViewport.new()
 	stage.own_world_3d = true
 	stage.size = TablePreview.SHEET
@@ -188,7 +188,7 @@ func _run() -> void:
 		"the app stopped drawing while a table played was built: %d frames, the longest %d ms, the build %d ms"
 		% [live_frames, live_frame, live_ms])
 	TablePart.away_in_tests = false
-	TablePhysics.threaded = false
+	WorkPhysics.threaded = false
 	lm.release()
 	stage.queue_free()
 	await get_tree().process_frame

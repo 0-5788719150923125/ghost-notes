@@ -4,7 +4,7 @@ class_name WorldStage
 ## WorldStage - how every 3D world's stage is set while a format shows it ([WorldPart], and a format that stands its own world, a
 ## card table's), and given back as it goes.
 ##
-## Test: tests/formats/format_parts_check.gd, tests/desk/desk_light_check.gd.
+## Test: tests/formats/format_parts_check.gd, tests/world/desk_light_check.gd.
 
 ## The stage as every 3D world sets it: 4x MSAA; one big positional shadow atlas whose first two quadrants are each one slot (a
 ## lamp's or candle's shadow a slot of its own of a big atlas, debanded: the stage's own atlas shows a diagonal moire of a lamp's

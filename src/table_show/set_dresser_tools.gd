@@ -21,9 +21,9 @@ class_name SetDresserTools
 ##   remove  things off it, by name
 ##   blueprint  where each thing stands, written up front: each thing's `at`
 ##           ([x, z] centimeters from the middle of the reading), `turn` and `scale` set by name - and `on`,
-##           the thing it rests on or in ([method TableThings.rest_on]) - and the table drawn as a plan to lay
+##           the thing it rests on or in ([method LayoutPlacer.rest_on]) - and the table drawn as a plan to lay
 ##           them out on ([TableBlueprint]) - answered with where each thing stands, its foot and height
-##           against what its spot shows, and what moved it or kept it off ([method TableThings.stand_at]). A
+##           against what its spot shows, and what moved it or kept it off ([method LayoutPlacer.stand_at]). A
 ##           thing put with no `at` or `on` waits off the table in every picture until it is placed ([method
 ##           _on_table]); handed in so, the table finds it a spot itself.
 ##   library  the props kept in the library that fit what is needed, in words ([method ThingLibrary.search]): never the whole
@@ -57,7 +57,7 @@ const SUBMITTED := "submitted.json"
 const JUDGE_THING := "Before you go on, say what each picture actually shows - its shape and proportions against the grid (1 cm squares, a brighter line every 5), its material - and whether a stranger would name it as you did. Put again what does not read: a part floating or sunk, a thing too flat or too small to read, a vessel that reads as a plate, a bundle that reads as a stick."
 const JUDGE_TABLE := "Before you submit, say what the frame actually shows: can each thing be told for what it is at this size, is any hidden, crowded or left off, and does the light come from where you meant? Fix what does not - move things with blueprint - and set the table again."
 ## ...and when every thing stood in the shot: the table is set, and it is told so. The table makes a thing smaller only as far as
-## it still reads (see TableThings.stand), and leaves off what will not fit even so.
+## it still reads (see LayoutPlacer.stand), and leaves off what will not fit even so.
 const JUDGE_SET := "Every thing stands where you wrote it, none left off or cut at its top, and none out of the shot but what the work fetches or what gives the picture light, a shadow or something rising into it. Say what the frame actually shows: can each thing be told for what it is, and does the light come from where you meant? If so, the table is set - %s. Set it again only to fix what is plainly wrong."
 const JUDGE_AIR := "Say what the pictures show of it: is it where you meant, as thick or as bright as you meant, in colors that belong to this table - and can every card still be seen through it? Put it again to change it."
 const JUDGE_OVERHEAD := "Say what the plan shows: the top's shape and edge, each layer where you meant it and turned as you meant, what hangs over the edge, and whether the cloths, the things and the cards sit together as one table. Put again what does not."
@@ -714,7 +714,7 @@ static func idle(got: Dictionary) -> Array:
 	return out
 
 
-## A free part or loose thing built into what is round it, as the table found it ([method TablePhysics.lay_loose]; [param l]
+## A free part or loose thing built into what is round it, as the table found it ([method WorkPhysics.lay_loose]; [param l]
 ## `{what, in, deep, laid}`, deep in millimeters): laid out of it, or standing through it where nothing gives it room.
 static func laid_line(l: Dictionary) -> String:
 	if bool(l.get("laid", false)):
@@ -940,7 +940,7 @@ func _where_written(t: Dictionary) -> String:
 
 
 ## How far what is built rises past the top of the picture where its plate now stands, meters ([method
-## TableAssembly.model_cut_by]): 0 or less, all of it is seen.
+## TableThings.model_cut_by]): 0 or less, all of it is seen.
 func _model_cut() -> float:
 	var designed := episode.model() if episode != null else {}
 	if designed.is_empty():
@@ -948,7 +948,7 @@ func _model_cut() -> float:
 	var ready := _assembly.duplicate()
 	ready["model"] = designed
 	var lay := CardTable.layout_of(episode.seed, CardTable.game_of(plan))
-	return TableAssembly.model_cut_by(Assembly.sanitize(ready), lay["camera"], float(lay["fov"]))
+	return TableThings.model_cut_by(Assembly.sanitize(ready), lay["camera"], float(lay["fov"]))
 
 
 ## How tall a thing written at [param t]'s `at` can stand and be seen whole, meters ([method
@@ -994,7 +994,7 @@ func _unplaced() -> PackedStringArray:
 	return out
 
 
-## What thing [param t] rests on ([method TableThings.rest_on]): the name of another thing of the draft its `on` names, "" where
+## What thing [param t] rests on ([method LayoutPlacer.rest_on]): the name of another thing of the draft its `on` names, "" where
 ## it stands on the table.
 func _rest_of(t: Dictionary) -> String:
 	var i := _named(String(t["on"]) if t.get("on") is String else "")

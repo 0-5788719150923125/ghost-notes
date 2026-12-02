@@ -798,7 +798,7 @@ static func _sanitize_part(p: Dictionary, mats: Dictionary, pal: Array) -> Dicti
 			out["width"] = _num(p.get("width"), 0.55, 0.2, 1.2)
 	out["ornament"] = _sanitize_ornament(p.get("ornament"))
 	out["copies"] = _copies_of(p)
-	# A surface to paint ([Skins], [TablePaint]): painted from its front (+z as it is built), one copy alone
+	# A surface to paint ([Skins], [WorkPaint]): painted from its front (+z as it is built), one copy alone
 	if p.get("skin") == true and not shape in ["grains", "strand", "tuft"]:
 		out["skin"] = true
 	out["warp"] = _sanitize_warp(p.get("warp"))
@@ -1254,7 +1254,7 @@ const SHELTER := Vector2(0.05, 0.1)
 ## face's node stands at its middle, facing +z, its size in its `size` meta) and `lights` (`{name, node, energy}`). [param
 ## materials] are the sanitized materials; [param seed] varies drips, scatter, lumps and the patterns' noise. [param keep]: built
 ## where it was written, neither moved to stand on the origin nor made smaller - a strand draped across the table is laid in the
-## table's own space ([method TableThings._drape]).
+## table's own space ([method LayoutPlacer._drape]).
 static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := false, merge := false) -> Dictionary:
 	var inner := Node3D.new()
 	var all := PackedVector3Array()
@@ -1294,7 +1294,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 	var mover_at := {}
 	# What works ([Motions]): a node of its own for each working copy, made where its chain says
 	var works: Array = []
-	# What is solid, and what is poured ([TablePhysics]): every copy of every part where it is in the node it hangs in - its own
+	# What is solid, and what is poured ([WorkPhysics]): every copy of every part where it is in the node it hangs in - its own
 	# box as built, and its meshes - and every grains part, which has no geometry of its own
 	var solids: Array = []
 	var grains: Array = []
@@ -1420,7 +1420,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 						for w in g.wicks:
 							wicks.append((xf as Transform3D) * w)
 							glows.append(mat)
-		# A surface to paint ([TablePaint]): its first copy, where it stands in the node it hangs in, and its own extent
+		# A surface to paint ([WorkPaint]): its first copy, where it stands in the node it hangs in, and its own extent
 		if part.get("skin") == true and not held_meshes.is_empty():
 			var sch0: Array = leaf["chains"]
 			var sh := _holder(sch0[0] if not sch0.is_empty() else [], inner, movers, mover_at, seed, works)
@@ -1726,7 +1726,7 @@ static func _assemble(parts: Array, seed: int, path: Array, gives := {}) -> Arra
 				leaf["chains"] = cs
 				out.append(leaf)
 			continue
-		# Grains are laid by the physics into whatever holds them ([TablePhysics]): no geometry of their own, only where they are
+		# Grains are laid by the physics into whatever holds them ([WorkPhysics]): no geometry of their own, only where they are
 		if String(part.get("shape", "")) == "grains":
 			own.append(out.size())
 			out.append({"part": part, "geos": [], "xforms": _placements(part, rng, []), "salt": here, "grains": true})
@@ -1788,7 +1788,7 @@ static func _assemble(parts: Array, seed: int, path: Array, gives := {}) -> Arra
 ## own surface ([method _rest_looks]) looked at straight down onto what of the rest of its thing is under it, the least gap taken
 ## (a part's free parts are looked at themselves, after it, and go down with it). Only what it is drawn over is asked, in [param
 ## inner]'s space, before the thing is scaled; the physics takes the part where it then lies, and lays one drawn in something out
-## of it ([method TablePhysics.lay_loose]).
+## of it ([method WorkPhysics.lay_loose]).
 static func _rest_free(inner: Node3D, meshes: Array, works: Array, ground: float) -> void:
 	var free: Array = works.filter(func(wd: Dictionary) -> bool:
 		return String(((wd["work"] as Dictionary).get("joint", {}) as Dictionary).get("kind", "")) == "free")

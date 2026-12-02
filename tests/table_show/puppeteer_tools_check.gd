@@ -12,7 +12,7 @@ extends Node
 ##     and the frames differ as the pestle goes round (the control: two pictures of one moment do not);
 ##   - `submit` asks once for what was never watched, then hands the acts in - `submitted.json`, which the
 ##     producer lands as `acts.json` ([method TableProducer._land_acts]);
-##   - a bake goes on to the next call ([method TablePhysics.carry]): the grinding put again, its table takes up
+##   - a bake goes on to the next call ([method WorkPhysics.carry]): the grinding put again, its table takes up
 ##     what the last call baked, and answers as before. The control: the first call's table, with nothing baked
 ##     before it, takes nothing up;
 ##   - the app draws while the work bakes ([method TablePreview._bake]): a long act put, the app's own thread
@@ -139,17 +139,17 @@ func _run() -> void:
 		await get_tree().process_frame
 		var m = tools._preview._format
 		var ph = m._tw.physics if m != null and is_instance_valid(m) and m._work != null else null
-		if seen < 0 and ph != null and ph == was and int(ph._k) > int(float(ph.resumed_at) * TablePhysics.FPS) \
-			+ TablePhysics.FPS \
+		if seen < 0 and ph != null and ph == was and int(ph._k) > int(float(ph.resumed_at) * WorkPhysics.FPS) \
+			+ WorkPhysics.FPS \
 				and float(ph.resumed_at) > float(was_at):
 			# ...how far the call bakes: through the end of the long act, the last of the rehearsal
 			var end := 0.0
 			for r in m._work.runs:
 				end = maxf(end, float((r as Dictionary)["t1"]))
-			full = int(ceil((end + TablePhysics.REPORT_AFTER) * TablePhysics.FPS))
+			full = int(ceil((end + WorkPhysics.REPORT_AFTER) * WorkPhysics.FPS))
 			seen = int(ph._k)
 			tools.release()
-	_ok(seen > 0 and seen < full - TablePhysics.FPS, "the app's thread never saw the long act's bake part way through (at frame %d of %d) - it was baked on the app's own thread" % [seen, full])
+	_ok(seen > 0 and seen < full - WorkPhysics.FPS, "the app's thread never saw the long act's bake part way through (at frame %d of %d) - it was baked on the app's own thread" % [seen, full])
 	_ok(String((box["got"] as Dictionary).get("text", "")).contains("closed while it was baked"),
 		"closed part way through its bake, the call did not say it was given up:\n%s"
 		% String((box["got"] as Dictionary).get("text", "")))
