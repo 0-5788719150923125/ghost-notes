@@ -66,7 +66,7 @@ extends Node
 ## Read-only: the episode is copied to a scratch folder on the real disk (`--copy=<dir>`, by default the project's
 ## `dist/episode_bake_probe/`, which Godot never imports), and nothing is written but the copy.
 
-var format: TablePart
+var format: CardsPart
 var subs: Subtitles
 var _through_n := {}
 var args_soft_trace := false
@@ -135,7 +135,7 @@ func _run() -> void:
 	add_child(stage)
 	Director.detach()
 	var mount_at := Time.get_ticks_usec()
-	format = TablePart.made()
+	format = CardsPart.made()
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)
@@ -173,7 +173,7 @@ func _run() -> void:
 	var clock := Time.get_ticks_msec()
 	format._key = ""
 	# ...played live, the table is built as the app builds it: on a worker, the app drawing meanwhile - each frame it drew said
-	TablePart.away_in_tests = live
+	CardsPart.away_in_tests = live
 	format._ensure_doc()
 	if format._build_task >= 0:
 		var drawn := 0
@@ -216,13 +216,13 @@ func _run() -> void:
 		# it)
 		print("episode_bake_probe: mounted in %.1f ms, the first frame after %d ms; put back in the tree in %.1f ms; the 20 frames after: %s ms" % [
 			mounted_us / 1000.0, first, settled_us / 1000.0, ", ".join(after)])
-	TablePart.away_in_tests = false
+	CardsPart.away_in_tests = false
 	if from_script:
 		all_words = _words_of_plan(_arg(args, "pace", "1").to_float())
 		subs.words = _arrived(all_words, ahead, 0.0) if live or heard else all_words
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
-		TablePart.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
+		CardsPart.TAIL)
 	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
 		format._follow.said1, format._est, 0.0)
 	var w: Work = format._work
@@ -919,7 +919,7 @@ const SINK := 0.003
 
 ## A live reading played from [param s0] to [param s1] of its own clock, [param words] arriving a sentence at a time [param ahead]
 ## of being said: each frame's cost on this thread, the stalls and the watched parts' jumps said as they happen. Where each
-## watched part was drawn is kept in [param seen] by the tenth of a second of the episode's clock ([member TablePart._now]);
+## watched part was drawn is kept in [param seen] by the tenth of a second of the episode's clock ([member CardsPart._now]);
 ## with [param against], how far it is drawn now from there (the worst, per part).
 func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen: Dictionary, against: bool) -> Dictionary:
 	var w: Work = format._work
@@ -1188,7 +1188,7 @@ func _said_played(r: Dictionary) -> void:
 		int((r["over"] as Array)[1]), float(r["waited"])])
 
 
-## The script's own spoken words as a voice would say them, each where the plan's estimate has it ([member TablePart._est]), at
+## The script's own spoken words as a voice would say them, each where the plan's estimate has it ([member CardsPart._est]), at
 ## [param pace] times its speed; a "sentence" is a dozen words.
 func _words_of_plan(pace: float) -> Array:
 	var spoken: PackedStringArray = format._plan.parse.get("spoken", PackedStringArray())

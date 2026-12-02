@@ -30,7 +30,7 @@ const DIR := "user://written_place_check"
 const SEEDS := 6
 
 var _fails := 0
-var format: TablePart
+var format: CardsPart
 var subs: Subtitles
 var _script := ""
 
@@ -67,7 +67,7 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = TablePart.made()
+	format = CardsPart.made()
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)

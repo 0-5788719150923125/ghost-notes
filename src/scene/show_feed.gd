@@ -191,7 +191,7 @@ func fisheye() -> float:
 
 
 ## The shape of the frame the show is drawn in, width over height: what a part that frames its own picture (the table's
-## camera, [method TablePart.aspect]) fits to before the stage is sized. 16:9 unless the show says otherwise.
+## camera, [method TripodPart.aspect]) fits to before the stage is sized. 16:9 unless the show says otherwise.
 func frame_aspect() -> float:
 	return 16.0 / 9.0
 

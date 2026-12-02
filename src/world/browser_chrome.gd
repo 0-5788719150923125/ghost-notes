@@ -6,8 +6,8 @@ class_name BrowserChrome
 ## forward, the address bar (the host behind a padlock, the words being typed into it, or a redirect's whole address) and the
 ## load line; a blank tab's page, a box on a page while it is typed into, and the keyboard; the home screen under the apps, a
 ## notification banner over everything and a redirect's page between two; and the glass the screen is drawn on
-## ([constant GLASS_SHADER]). Drawn one way for every screen: the tablet format's ([BrowsingPart]) and the Dispatch desk's
-## tablet ([TabletPart]).
+## ([constant GLASS_SHADER]). Drawn one way for every screen, by the browsing engine they share ([ScreenBrowsing]: the tablet
+## format's, the Dispatch desk's tablet).
 
 ## The status bar, the tab strip and the address bar's row (logical pixels); the page begins under them.
 const STATUS := 40.0
@@ -383,7 +383,7 @@ static func _h01(seed: int, salt: Variant) -> float:
 
 
 ## A device's glass: its screen's picture drawn on a prop's face (its `size` and the `radius` of its corners, meters), shining
-## by itself as lit as `glow` says, a matte glass over it ([BrowsingPart], [TabletPart]).
+## by itself as lit as `glow` says, a matte glass over it ([method ScreenBrowsing.glass_on]).
 const GLASS_SHADER := """
 shader_type spatial;
 render_mode cull_disabled;

@@ -14,7 +14,7 @@ extends Node
 ## picture, then each moment).
 
 const EBP := preload("res://tests/table/episode_bake_probe.gd")
-var format: TablePart
+var format: CardsPart
 
 
 func _ready() -> void:
@@ -53,7 +53,7 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = TablePart.made()
+	format = CardsPart.made()
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)
@@ -64,7 +64,7 @@ func _run() -> void:
 	subs.words = []
 	subs.document = book
 	format._key = ""
-	TablePart.away_in_tests = false
+	CardsPart.away_in_tests = false
 	var clock := Time.get_ticks_msec()
 	format._ensure_doc()
 	var words: Array = []
@@ -76,8 +76,8 @@ func _run() -> void:
 			"emph": 0})
 	subs.words = words
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
-		TablePart.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
+		CardsPart.TAIL)
 	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
 		format._follow.said1, format._est, 0.0)
 	print("paint_preview_probe: stood and scheduled in %d ms" % (Time.get_ticks_msec() - clock))

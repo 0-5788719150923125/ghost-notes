@@ -30,7 +30,7 @@ class_name Soundscape
 ##     cart's wheel over a stone a clack, a hard bump a thud and a rattle after it ([method SynthPlace._ride_block]). Struck
 ##     events, never a pulse.
 ##
-## The wind is the table's own ([Winds], the light's `wind`, planned on the same seed as [TablePart]): its speed is read at
+## The wind is the table's own ([Winds], the light's `wind`, planned on the same seed as [CardsPart]): its speed is read at
 ## every block of samples from the same closed-form plan the leaves, the swinging shadows and the drifting petals read, so a gust
 ## is heard as it is seen. The fire roars and the rain thickens in a gust too; the sea slaps harder.
 ##
@@ -344,7 +344,7 @@ static func summary(sound: Dictionary) -> String:
 	return ", ".join(parts)
 
 
-## What a table sounds like: its `sound` made safe, and the wind it hears planned exactly as [TablePart] plans the light's (the
+## What a table sounds like: its `sound` made safe, and the wind it hears planned exactly as [CardsPart] plans the light's (the
 ## episode's [param seed]), and its ride as the table plans it ([Rides]: `{}` unless the sound hears it). `{sound, wind, ride}`;
 ## `sound` is `{}` for a quiet table. The agent decides: a light with a wind and a sound with none is silent - the wind is heard
 ## only where the set dresser wrote it into the sound.

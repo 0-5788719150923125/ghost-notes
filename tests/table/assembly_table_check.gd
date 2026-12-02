@@ -16,7 +16,7 @@ extends Node
 const DIR := "user://assembly_table_check"
 const Look := preload("res://tests/table/assembly_look_probe.gd")
 
-var format: TablePart
+var format: CardsPart
 var subs: Subtitles
 var _fails := 0
 
@@ -38,7 +38,7 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = TablePart.made()
+	format = CardsPart.made()
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)
@@ -85,8 +85,8 @@ func _build(table: Dictionary, acts: Dictionary, said: Dictionary) -> void:
 	format._key = ""
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
-		TablePart.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
+		CardsPart.TAIL)
 	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
 		format._follow.said1, format._est, 0.0)
 

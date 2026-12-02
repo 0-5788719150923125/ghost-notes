@@ -4,13 +4,13 @@ class_name ShotReach
 ## ShotReach - what a thing out of the shot still gives the picture: a flame's light, a shadow a light throws of it onto the table
 ## in the frame, or steam or smoke it puffs up into view. A thing out of the shot that gives none of these and that the work never
 ## takes up is there for nobody: the set dresser is asked about it ([SetDresserTools]), and the table played hides it ([method
-## TablePart.hide_idle]). Pure geometry over the camera, the lights and the thing's bounds; it touches no tree.
+## CardsPart.hide_idle]). Pure geometry over the camera, the lights and the thing's bounds; it touches no tree.
 
 ## Less of a thing in the shot than this share of it, and it is out of it.
 const OUT := 0.05
-## The frame's shape, width over height, as the table judges what is in the shot: the dressed frame ([constant
-## CardTable.DRESSED]), whatever frame it is shown in.
-const ASPECT := CardTable.DRESSED
+## The frame's shape, width over height, as what is in the shot is judged: the frame a set is dressed for, a 16:9 picture from its
+## head, whatever frame it is shown in.
+const ASPECT := 16.0 / 9.0
 ## How far a corner of the frame above the horizon reaches across the table (meters), and how high a thing's steam is followed.
 const FAR := 4.0
 const STEAM_UP := 0.3

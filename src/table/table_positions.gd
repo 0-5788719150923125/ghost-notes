@@ -30,7 +30,7 @@ const FRAME_MARGIN := 0.0
 ## The presets: rows of three to ten, often two, never a cross.
 const PRESETS := ["row", "arc", "rows", "pyramid"]
 ## How often a row or an arc of six or more is laid as two rows instead - half that at five (a long row
-## also crowds the deck: [constant TablePart.DECK_CROWD]).
+## also crowds the deck: [constant CardsPart.DECK_CROWD]).
 const SPLIT_LONG := 0.5
 ## How a card lies and with what, as a plan's position says it ([method staged]): `comes` - drawn (taken
 ## and held up), dealt (put straight down), swept (out in one waterfall with the swept positions next

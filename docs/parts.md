@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (51 parts)
+Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (56 parts)
 
 ## `episode` - Episode
 
@@ -208,9 +208,9 @@ Source: [src/world/phones_part.gd](../src/world/phones_part.gd)
 
 _A tablet picked up and browsed as the tablet format browses: pages reached, scrolled to what is said off them and lit, replies typed and sent, laid down lit until it locks._
 
-TabletPart - a tablet over show time (next/formats_as_data.md): picked up and its screen woken (`tablet` acts, `up`), browsed as the tablet format browses - each `page` act a page of the tablet's pages (`WebScript`, `WebPage`) reached by a link tapped, an address typed into the bar, a search into the page's own box, the back arrow or a new tab - loading, scrolled to what the room says off it (the sentences read whole lit as they are said) or eased down it, a reply typed into its message box (`post`) as it is said and sent, a live page's sound button tapped round what is heard through it; laid down lit until it locks itself, and playing live into its player once a `live` act on it has begun. A pure function of show time, the format's acts (`Format.act_plan`) and the words heard (`Format.words_followed`). The format hands it the tablet's pages and the words said (`took`); what else it needs it asks through the format (`Format.asked`: the clock's `minutes_at`, a page picture's `picture` and the `live_texture`, the eye's `arrival_at` the tablet, a moment `on_reading` after a mid-way start, when a reply is `sent_at`); it says what its screen shows (`tablet_at`) and how far it is lifted (`lift`).
+TabletPart - a tablet over show time (next/formats_as_data.md): picked up and its screen woken (`tablet` acts, `up`), browsed by the browsing engine every screen that shows the web browses by (`ScreenBrowsing`) - each `page` act a page of the tablet's pages (`WebScript`) reached by a link tapped, an address typed into the bar, a search into the page's own box, the back arrow or a new tab - loading, scrolled to what the room says off it (the sentences read whole lit as they are said) or eased down it, a reply typed into its message box (`post`) as it is said and sent, a live page's sound button tapped round what is heard through it; laid down lit until it locks itself, and playing live into its player once a `live` act on it has begun. What is its own is how Dispatch's acts drive the screen (their moments, `page_times`, handed to the engine as its steps, `_steps`; each page's scroll on the room's words, `_page_scroll`) and the tablet lifted and carried. A pure function of show time, the format's acts (`Format.act_plan`) and the words heard (`Format.words_followed`). The format hands it the tablet's pages and the words said (`took`); what else it needs it asks through the format (`Format.asked`: the clock's `minutes_at`, a page picture's `picture` and the `live_texture`, the eye's `arrival_at` the tablet, a moment `on_reading` after a mid-way start, when a reply is `sent_at`); it says what its screen shows (`tablet_at`) and how far it is lifted (`lift`).
 
-Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's tablet).
+Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's tablet), tests/world/screen_browsing_unit.gd (the engine).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -491,19 +491,17 @@ Named by: `desk`.
 
 Source: [src/table_show/episode_desk_part.gd](../src/table_show/episode_desk_part.gd)
 
-## `table` - Card table
+## `cards` - Card table
 
-_A table seen from its head, an episode played on it: its things, its cards drawn and laid, its work, its lights and its camera._
+_A card reading at a table, seen from its head: the episode's plan, the deck shuffled, the cards drawn, shown and laid, their faces and the box, and the table built from what the episode says._
 
-TablePart - a card reading at a table, seen from the reader's chair.
+CardsPart - a card reading at a table, seen from the reader's chair: what is the card table's own in the table's definition (data/formats/table.json). The rest of the show at a table is generic parts beside it, reached by key and handed their inputs: the world and its eye (`world`, `tripod`), the light (`light`), the room past the table (`room`), what the table rides (`ride`), the air (`air`), the words followed and the acts placed (`spine`, `gaps`, `beats`), the work (`work`), what stands (`set`) and the opening (`opening`). The reader is a voice, never a pair of hands: the cards move on their own.
 
-The Table mode's own format (its row of `Format.REGISTRY` names the mode): the episode's cloth on a table, its room out of focus beyond the far edge, its candles, and the deck. The reader is a voice, never a pair of hands: the cards move on their own.
+the intro      the deck shuffles in the middle of the table under the voice, in runs (riffles, overhand passes, strings of cuts, now and then a wash across the cloth) with long stretches of nothing between them (`TableShuffle`) the push       before the first card, the deck is squared and pushed to its side a draw         the deck squares, the top card slides off, turns over, and comes up to the camera on the left; its booklet page opens on the right - shown, never read the reading    the card and the page float there while the voice talks about it, turning a little on their axes; now and then the card is turned to look at its back the lay        the page closes and the card goes down into its place in the spread a jumper       the first card flies out of the shuffle on its own, lands face up, and is picked up and shown like a drawn one the close      the whole spread lies on the table
 
-the intro      the deck shuffles in the middle of the table under the voice, in runs (riffles, overhand passes, strings of cuts, now and then a wash across the cloth) with long stretches of nothing between them (`RUNS`) the push       before the first card, the deck is squared and pushed to its side a draw         the deck squares, the top card slides off, turns over, and comes up to the camera on the left; its booklet page opens on the right - shown, never read the reading    the card and the page float there while the voice talks about it, turning a little on their axes; now and then the card is turned to look at its back the lay        the page closes and the card goes down into its place in the spread a jumper       the first card flies out of the shuffle on its own, lands face up, and is picked up and shown like a drawn one the close      the whole spread lies on the table
+It holds the show's plan (`TablePlan`: one seeded stream deciding the eye, the lamp, the deck and the spread together) and builds the episode from it: the cards and their faces, the deck, the box, the table and its things (`TableBuild`), handing the parts beside it what they read. Everything is a function of show time: the actions are the reading's own marks (`CardReading`), placed in the rests the voice left for them by the `gaps` part, and every card, page and packet of the deck is posed from that schedule each frame - so a render draws exactly what the live reading drew, and a scrub lands the table where the reading is. Its frame ticks the parts beside it in their order: the cards, the eye, the ride, the work, the light, the air.
 
-Everything is a function of show time, as the tablet's screen is: the actions are the reading's own marks (`CardReading`), placed in the rests the voice left for them by a `ReadingFollower`, and every card, page and packet of the deck is posed from that schedule each frame - so a render draws exactly what the live reading drew, and a scrub lands the table where the reading is.
-
-The look is the episode's. The cloth, the room, the card back and every face are its pictures; the table itself (its top's shape, edge and wood, and the cloths laid on it) is the set dresser's, built by `Tables` (the board table and its painted cloth when it wrote none); the frame, the type, the props and the light come from its look through `CardTable`'s registries, and the rest (where the deck sits, how the spread is laid, which shuffles, the camera's height) is sampled from the episode's seed. A picture still being painted is a placeholder until it lands.
+The look is the episode's. The cloth, the room, the card back and every face are its pictures; the table itself (its top's shape, edge and wood, and the cloths laid on it) is the set dresser's, built by `Tables`; the frame, the type, the props and the light come from its look through `CardTable`'s registries, and the rest (where the deck sits, how the spread is laid, which shuffles, the camera's height) is sampled from the episode's seed. A picture still being painted is a placeholder until it lands.
 
 Foil: the brightest, most colorful parts of each painting - found per picture from its own luminance, never a fixed threshold - are printed as foil: they catch the light as a card tilts, breathe slowly, and now and then a glint sweeps across them, and the scene's bloom lets them bleed. The deck's look says how much foil it has.
 
@@ -511,7 +509,79 @@ Nothing is built on the app's thread: an episode's table is built on a worker, o
 
 Named by: `table`.
 
-Source: [src/table/table.gd](../src/table/table.gd)
+Source: [src/table/cards_part.gd](../src/table/cards_part.gd)
+
+## `light` - Set's light
+
+_A lamp hung over the set and its fill, and the set's own light: its flames with their glow, heat and shadows, the rig its light builds, the room's ambient._
+
+LightPart - a set's light as a part (next/formats_as_data.md): a lamp hung over the set and aimed at it, a soft fill from above, and the set's own light (`SetLight`: the flames standing on the set with their glow, heat and shadows, the rig its `light` builds, the room's ambient), lit again as the ground under it is repainted. What holds the show's plan hands it what it reads (`hand`: where the flames stand, the eye, the room, the ground's lightness and the paper's) and aims its lamp (`aim`); the show's frame asks it to `tick`. Its lamp casts on a ground's scale, a tabletop's biases, softened by its filter alone.
+
+Built where the format is mounted, before the things it lights; nothing in it needs the tree once mounted (a table is lit on a worker).
+
+Test: tests/table/table_light_check.gd, tests/table/held_light_unit.gd.
+
+Named by: `table`.
+
+Source: [src/world/light_part.gd](../src/world/light_part.gd)
+
+## `room` - Room
+
+_The room past the set: a picture painted for it, stood where the eye sees it and out of focus by its own blur, dark where the set stands in the dark._
+
+RoomPart - the room past a set (next/formats_as_data.md): a picture painted for it, stood where the eye sees it and out of focus by its own blur, never by depth of field (which draws a band along the set's far edge). A picture asked for as a photograph from the eye (`backdrop.json` beside it names its lens and how far it was tilted down) is projected from the eye: a plane far past the set, square to the way the picture looked and as wide as its lens saw - so every point of it lies in the direction it was seen from, and the eye, tilted down at the set, sees the room as it would really look past the set's edge (and turning about the lens, as a hand-held camera sways, still does). A picture with no view beside it holds nothing below its horizon for the eye to see: it stands square to the eye with its horizon on the set's far edge. Its picture lands as it is painted; until then it is a dark tint; a set seen from every side stands in the dark, with no room at all.
+
+What holds the show's plan tells it where it stands (`stand`: the eye's base, the set's far edge, the folder its picture is in) and hands it the picture (`take`); it is placed again as either changes (`place`).
+
+Test: tests/table/table_place_check.gd (the room placed for its view), tests/table/table_pictures_check.gd.
+
+Named by: `table`.
+
+Source: [src/world/room_part.gd](../src/world/room_part.gd)
+
+## `tripod` - Tripod
+
+_The world's eye from a seat: still on its tripod at the base the show plans, swayed as the Camera card says, given what the set rides, cut where a part shoots the show, let go of for a free look._
+
+TripodPart - the world's eye from a seat (next/formats_as_data.md): locked off on a tripod at the base the show plans - unless the Camera card's row it is held by (`camera`) has a Sway, when its aim wanders as a hand's does; aboard something that moves, the tripod rides with the set and only its give shows (a faint buzz, a quick nod at a jolt: the format's `ride_give`). Both turn it about the lens, so what is posed from the eye's place (a thing held up to it) is where it was. Where a part shoots the show (a game's cuts, each its own lens) the eye is that shot. Let go of for a free look (`free_look`): turned about the middle of what is seen and drawn in or out (`look_by`), never in a render. Its lens keeps the frame's short side, so a portrait frame sees the set turned on end, and the intro's bokeh is round, fine enough to be a lens rather than a smear.
+
+The frame it sees is the show's (`aspect`), or the frame the set is dressed for where it is photographed for its agents (`previewed`). The show's frame asks it to `tick`, handed the base, the middle and the shots.
+
+Test: tests/table/table_pick_check.gd (the free look), tests/table/table_game_check.gd (the frame and the cuts).
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `camera` Held by | `` | The Camera card's row the eye is held by, by its key (`Cameras`): its Sway wanders the aim (none: still). |
+
+Named by: `table`.
+
+Source: [src/world/tripod_part.gd](../src/world/tripod_part.gd)
+
+## `ride` - Ride
+
+_What the set is aboard and the wind over it: each thing's moving parts swung, leaned and turned as they move it, and what the eye's mount gives._
+
+RidePart - what a set is aboard and the wind over it (next/formats_as_data.md): each thing's moving parts (`Props.build`'s `movers`) swung, leaned and turned as the ride (`Rides`) and the wind (`Winds`) move them - a hanging thing's weight swung, a rock tipped on the edge of what it rests on, a turn about the up - inside its thing, so the light and its shadows follow; and what the eye's mount gives aboard it (`ride_give`). Planned before anything stands on the set, its wind the set's light's; a function of show time (`tick`).
+
+Test: tests/table/ride_unit.gd.
+
+Named by: `table`.
+
+Source: [src/world/ride_part.gd](../src/world/ride_part.gd)
+
+## `air` - Air
+
+_The air over a set: the set dresser's bursts and what the wind carries, built for the eye, and its fog, motes and sound handed to what is round the world._
+
+AirPart - the air over a set (next/formats_as_data.md): the set dresser's staging in it - its bursts and what the wind carries (`Effects`), built for the eye and laid out round what stands - and its lasting air and sound handed to what is round the world as the Environment's elements (`environment_inputs`, `EnvironmentPart`: its fog and motes in the set's own places for the air), with the stage's volumetric fog on only while there is fog to draw. Its bursts are planned on the moments the show hands it, again whenever the schedule moves, and the air is a function of show time (`tick`).
+
+What holds the show's plan builds it (`build`: the set's effects, the stage it is laid out in, its places and elements) and has the light told whether the air is foggy.
+
+Test: tests/table/effects_check.gd, tests/table/table_work_live_check.gd (the motes handed to the Environment).
+
+Named by: `table`.
+
+Source: [src/world/air_part.gd](../src/world/air_part.gd)
 
 ## `desk_look` - The desk's look
 
@@ -536,7 +606,7 @@ Source: [src/world/desk_look_part.gd](../src/world/desk_look_part.gd)
 
 _A script of web pages and the hand's marks between them (a url, a search, a new tab, back, a turn): the grammar its pages are read on._
 
-WebScript - a chapter written as somebody browsing the web: the grammar a definition names as its part `web` (its `MARKS`, `REGIONS`, `BLOCKS` and `classify`, `ScriptGrammar`), so a script for that format is read on its definition's grammar (`parse`); any device that shows web pages browses by its walk (the tablet format's screen, `BrowsingPart`; the Dispatch desk's tablet, `TabletPart`). The chapter is ordinary markdown (what is on each page) plus own-line marks for what the hand does between them:
+WebScript - a chapter written as somebody browsing the web: the grammar a definition names as its part `web` (its `MARKS`, `REGIONS`, `BLOCKS` and `classify`, `ScriptGrammar`), so a script for that format is read on its definition's grammar (`parse`); any device that shows web pages browses by its walk (the tablet format's screen, `BrowsingPart`; the Dispatch desk's tablet, `TabletPart`; both on one browsing engine, `ScreenBrowsing`). The chapter is ordinary markdown (what is on each page) plus own-line marks for what the hand does between them:
 
 <!-- url: www.duckduckduck.mom -->    the page that follows lives at this address; with nothing written under it, it is the real page there, shown as a capture (`PageCapture`) <!-- search: What is the 7th Realm? -->   type this into the page's search box; the results page follows <!-- new tab -->                        open a blank tab (the next url is typed into it) <!-- back -->                           back to the page before, scrolled where it was left <!-- landscape -->  <!-- portrait -->   turn the picture (the camera turns, not the tablet) <!-- skip -->                           shown, not read: the rest of this paragraph from the end of its sentence, or on its own line, the whole paragraph below it <!-- filler: 3 -->                      three placeholder stories (squiggles) here <!-- nav: Forums | Members | Rules -->  the site's own menu, in the row under its name (a later page of the site keeps it); with none, that row is squiggles <!-- post: nightlog | Member · 1,204 posts | Tue 22:14 -->   a forum post: who wrote it, what the forum says of them (parted by ·), and when; what follows is its body until the next post, a heading, a rule or the page's end - set beside an author's column with an avatar, as a forum sets it <!-- pager: 245 -->                     Back (grayed), the page numbers to 245 with the first marked, and Next: a listing's first page of many (a forum board's threads) > words                                 a quote, set in a tinted box (a forum reply quoting another) <!-- chat: 3 --> ... <!-- /chat -->     a live chat (`chat_of`): the page fits the screen and never scrolls, the chat filling what is left under what is written, its messages streaming in drawn from a bank, paid ones standing above them, a message box at the foot
 
@@ -558,9 +628,9 @@ Source: [src/format/web_script.gd](../src/format/web_script.gd)
 
 _A reading as somebody browsing on a device lying on a desk: its screen a prop's face, a browser, its pages and searches, the words lit as they are read._
 
-BrowsingPart - a reading as somebody browsing the web on a device lying on a desk: its screen the face of the set's thing that plays `FIELDS` `role` (the tablet prop's `screen`, a picture on a face as any screen in a scene shows one), the web pages its definition's grammar reads (`WebScript`, the part `web`) laid out into its column (`WebPage`) under the browser's furniture (`BrowserChrome`), and the desk round it dressed from the note's desk rows (`DeskDress`, the definition's `desk_look`, `set` and `environment`).
+BrowsingPart - a reading as somebody browsing the web on a device lying on a desk: its screen the face of the set's thing that plays `FIELDS` `role` (the tablet prop's `screen`, a picture on a face as any screen in a scene shows one), the web pages its definition's grammar reads (`WebScript`, the part `web`) browsed by the browsing engine (`ScreenBrowsing`: its pages, the hand's taps, typing, loads, tabs and keyboard, drawn under the browser's furniture), and the desk round it dressed from the note's desk rows (`DeskDress`, the definition's `desk_look`, `set` and `environment`). What is its own is how a reading drives the screen: the acts read from the gaps, each page's scroll kept on the reading, the turn to landscape and the camera.
 
-The voice reads what is on the page; the hand acts in the rests the voice leaves for it (`<!-- action-hold -->`, sized by the same `WebScript.phases` this part schedules from). Everything on the screen is a function of show time: actions are placed in the gaps between the spoken words that bracket them (the words followed by the definition's spine, the acts placed by its gaps part: `spine` and `gaps`, reached by key) and the screen is replayed from them every frame (`_state_at`), scroll included (`_build_flings`), so an export draws what the live reading drew and a reading that restarts lands on the right page.
+The voice reads what is on the page; the hand acts in the rests the voice leaves for it (`<!-- action-hold -->`, sized by the same `WebScript.phases` this part schedules from). Everything on the screen is a function of show time: actions are placed in the gaps between the spoken words that bracket them (the words followed by the definition's spine, the acts placed by its gaps part: `spine` and `gaps`, reached by key), handed to the engine as its steps (`_steps`) and the screen is replayed from them every frame (`_state_at`), scroll included (`_build_flings`), so an export draws what the live reading drew and a reading that restarts lands on the right page.
 
 The device never moves; the camera does. Turning to landscape swings the camera a quarter turn round it, and the screen's content counter-rotates against the same curve so it stays upright while the device turns beneath it, re-laid out for the new shape at the half-way point. The camera's distances are for a screen `SCREEN` tall, scaled to the face it reads.
 

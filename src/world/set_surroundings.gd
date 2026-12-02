@@ -1,9 +1,11 @@
 extends RefCounted
-class_name TableSurroundings
+class_name SetSurroundings
 
-## TableSurroundings - a table's sound and the lasting part of its air as Environment elements ([Surroundings]), and back: what
-## the set dresser wrote (`table.json`'s `sound` and `effects`) listed on the Environment card as any note's environment is, kept
-## in the library ([EnvironmentLibrary]) and changed by hand. Pure.
+## SetSurroundings - a set's sound and the lasting part of its air as Environment elements ([Surroundings]), and back: what the
+## set dresser wrote (a table's `table.json`: its `sound` and `effects`) listed on the Environment card as any note's environment
+## is, kept in the library ([EnvironmentLibrary]) and changed by hand. Its effects are made safe in the set's own places for the
+## air and the moments a burst can mark, as its owner hands them (`regions`, `moments`: a table's [constant CardTable.AIR] and
+## [constant CardTable.MOMENTS], [method CardTable.surroundings_of]). Pure.
 ##
 ## Each part of the sound is an element of its kind - the wind, the sea, rain, a fire, a stream, insects, the ride, and a creature
 ## each - and each fog and each kind of motes in the air one too: a fog a haze, motes the kind their look is ([constant
@@ -16,7 +18,7 @@ class_name TableSurroundings
 ## nothing plays it and no agent reads it.
 
 ## Where an element of the Environment stands at a table: its kind's region ([constant Surroundings.KINDS]' `where`) as the table
-## names it ([constant CardTable.AIR]). A fog stands beyond the table, where it never lies thick over the work.
+## names its places for the air. A fog stands beyond the table, where it never lies thick over the work.
 const PLACES := {"far": "beyond the table", "near": "over the cloth", "room": "the whole room"}
 const FOG_PLACE := "beyond the table"
 ## The kind each look of motes is ([constant Effects.MOTES]).
@@ -31,9 +33,9 @@ const ASIDE := "environment_aside"
 
 
 ## Every element of table [param table] (as written, `table.json`), the episode's [param seed] numbering them: its sound's parts,
-## then its lasting air in the order it was written (made safe in [param palette], the plan's), then what is set aside (each
-## `off`).
-static func elements_of(table: Dictionary, seed: int, palette: Array) -> Array:
+## then its lasting air in the order it was written (made safe in [param palette], the plan's, in its places for the air [param
+## regions] and the moments [param moments]), then what is set aside (each `off`).
+static func elements_of(table: Dictionary, seed: int, palette: Array, regions: Array, moments: Array) -> Array:
 	var out: Array = []
 	var sound := Soundscape.sanitize(table.get("sound"))
 	for part in SOUND_KINDS:
@@ -43,7 +45,7 @@ static func elements_of(table: Dictionary, seed: int, palette: Array) -> Array:
 				out.append(_heard("creature", cs[i], absi(hash([seed, "sound", part, i])) % 1000000))
 		elif sound.get(part) is Dictionary:
 			out.append(_heard(String(SOUND_KINDS[part]), sound[part], absi(hash([seed, "sound", part])) % 1000000))
-	for a in _air(table, seed, palette):
+	for a in _air(table, seed, palette, regions, moments):
 		out.append((a as Dictionary)["element"])
 	for e in (table.get(ASIDE, []) if table.get(ASIDE) is Array else []):
 		var el := Surroundings.element(e)
@@ -55,8 +57,9 @@ static func elements_of(table: Dictionary, seed: int, palette: Array) -> Array:
 
 ## Table [param table] with its sound, its lasting air and what is set aside written from [param elements] (as [method
 ## elements_of] gives them, changed): each air element where its effect stood, one new at the end, bursts and what the wind
-## carries kept as they were; the sound's `why` kept.
-static func with_elements(table: Dictionary, elements: Array, seed: int, palette: Array) -> Dictionary:
+## carries kept as they were; the sound's `why` kept. Its effects made safe as [method elements_of] makes them.
+static func with_elements(table: Dictionary, elements: Array, seed: int, palette: Array, regions: Array, moments: Array) \
+		-> Dictionary:
 	var t := table.duplicate(true)
 	var heard: Array = []
 	var air := {}
@@ -80,11 +83,11 @@ static func with_elements(table: Dictionary, elements: Array, seed: int, palette
 		sound["why"] = was["why"]
 	t["sound"] = sound
 	var fx: Array = []
-	var stood := _air(table, seed, palette)
+	var stood := _air(table, seed, palette, regions, moments)
 	var by_index := {}
 	for a in stood:
 		by_index[int((a as Dictionary)["index"])] = int(((a as Dictionary)["element"] as Dictionary)["seed"])
-	var all := Effects.sanitize(table.get("effects", []), palette, CardTable.AIR.keys(), CardTable.MOMENTS.keys())
+	var all := Effects.sanitize(table.get("effects", []), palette, regions, moments)
 	for i in all.size():
 		if not by_index.has(i):
 			fx.append(all[i])
@@ -169,9 +172,9 @@ static func _heard(kind: String, part: Dictionary, seed: int) -> Dictionary:
 ## The table's lasting air: each fog and motes of its effects (made safe in [param palette]) as an element, with its place among
 ## them - `[{index, element}]`. A fog is a haze; motes the kind their look is. Each numbered by its name and how many before it
 ## had that name.
-static func _air(table: Dictionary, seed: int, palette: Array) -> Array:
+static func _air(table: Dictionary, seed: int, palette: Array, regions: Array, moments: Array) -> Array:
 	var out: Array = []
-	var all := Effects.sanitize(table.get("effects", []), palette, CardTable.AIR.keys(), CardTable.MOMENTS.keys())
+	var all := Effects.sanitize(table.get("effects", []), palette, regions, moments)
 	var names := {}
 	for i in all.size():
 		var fx: Dictionary = all[i]

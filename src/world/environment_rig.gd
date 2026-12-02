@@ -75,7 +75,7 @@ func _init(host_env: Environment = null, host_root: Node3D = null) -> void:
 
 
 ## The block [param block] (a note's `environment:`, made safe here) with [param extra] elements of the host's own beside its own
-## (a table show's episode's, [TableSurroundings]), dressed where it changed: each part whose inputs differ from what it was
+## (a table show's episode's, [SetSurroundings]), dressed where it changed: each part whose inputs differ from what it was
 ## dressed from. What was dressed again, part -> true ({} where nothing changed).
 func apply(block: Variant, extra: Array = []) -> Dictionary:
 	var given := [block, extra, _inputs()]

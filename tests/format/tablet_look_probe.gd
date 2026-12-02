@@ -136,7 +136,7 @@ func _run() -> void:
 		var path := "%s_t%05.1f.png" % [_out, float(want)]
 		img.save_png(path)
 		if _screen:
-			tab._vp.get_texture().get_image().save_png("%s_t%05.1f_screen.png" % [_out, float(want)])
+			tab.screen.texture().get_image().save_png("%s_t%05.1f_screen.png" % [_out, float(want)])
 		var st := _spread(img)
 		if st < 0.02:
 			_flat += 1

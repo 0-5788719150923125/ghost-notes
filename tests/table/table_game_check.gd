@@ -74,7 +74,7 @@ func _run() -> void:
 	Spectrum.current.time = 0.0
 	subs._process(DT)
 	format.advance(Spectrum.current, DT, 1.0)
-	var tm := format.part_by("table") as TablePart
+	var tm := format.part_by("cards") as CardsPart
 	var tg: WorkGame = tm._tw.game
 	_check(tg != null, "a table with a session has a game on it")
 	if tg == null:
@@ -109,7 +109,7 @@ func _end(dir: String) -> void:
 
 
 ## From high up, looking well down.
-func _camera(tm: TablePart, tg: WorkGame, ev: Array, when: Dictionary) -> void:
+func _camera(tm: CardsPart, tg: WorkGame, ev: Array, when: Dictionary) -> void:
 	var base: Transform3D = tm._plan.cam_base
 	var fwd := -base.basis.z
 	_check(fwd.y < -0.8, "a game is seen from high up: %.2f" % fwd.y)
@@ -185,21 +185,22 @@ func _camera(tm: TablePart, tg: WorkGame, ev: Array, when: Dictionary) -> void:
 ## A portrait frame (TikTok, next/cards.md): the lens is the frame's short side, so it sees the landscape view turned on end; each
 ## shot keeps a landscape frame's top edge and grows downward; a page covers the tall frame; a picture held up fits its width. The
 ## control: the same table in landscape, as it always was.
-func _portrait(tm: TablePart, tg: WorkGame, ev: Array, when: Dictionary) -> void:
+func _portrait(tm: CardsPart, tg: WorkGame, ev: Array, when: Dictionary) -> void:
 	var base: Transform3D = tm._plan.cam_base
+	var eye: TripodPart = tm.format.part_by("tripod")
 	var at := float(when[int((ev[0] as Dictionary)["id"])]) - 0.5
 	tg._shot_t = NAN
 	var flat_shot := tg._shot(at)
 	var flat_page := tg._page_size(1.5)
-	var flat_frame := Cameras.lens(tg._fov, tm.aspect()) * 2.0 * WorkGame.PAGE_FAR
-	_check(is_equal_approx(tm.aspect(), 16.0 / 9.0), "control: a table nobody frames otherwise is 16:9: %.3f" % tm.aspect())
+	var flat_frame := Cameras.lens(tg._fov, eye.aspect()) * 2.0 * WorkGame.PAGE_FAR
+	_check(is_equal_approx(eye.aspect(), 16.0 / 9.0), "control: a table nobody frames otherwise is 16:9: %.3f" % eye.aspect())
 	_check(is_equal_approx(flat_page.x, flat_frame.x), "control: a landscape page spans a landscape frame: %.3f of %.3f"
 		% [flat_page.x, flat_frame.x])
 	var frame_was := Director.frame
 	Director.frame = "portrait"
 	Director.pin_format("table", self)
 	tg._shot_t = NAN
-	_check(absf(tm.aspect() - 9.0 / 16.0) < 0.001, "a portrait table is 9:16: %.3f" % tm.aspect())
+	_check(absf(eye.aspect() - 9.0 / 16.0) < 0.001, "a portrait table is 9:16: %.3f" % eye.aspect())
 	tm._tick_camera(at)
 	_check(tm._cam.keep_aspect == Camera3D.KEEP_WIDTH, "its lens holds the frame's width, its short side")
 	var k := tan(deg_to_rad(30.0))
@@ -220,7 +221,7 @@ func _portrait(tm: TablePart, tg: WorkGame, ev: Array, when: Dictionary) -> void
 	_check(float(pitch.call(tall_shot)) < float(pitch.call(flat_shot)) - 2.0, "...and looks further down: %.1f against %.1f"
 		% [pitch.call(tall_shot), pitch.call(flat_shot)])
 	# ...a tall page fills it, a landscape one shows its middle
-	var frame := Cameras.lens(tg._fov, tm.aspect()) * 2.0 * WorkGame.PAGE_FAR
+	var frame := Cameras.lens(tg._fov, eye.aspect()) * 2.0 * WorkGame.PAGE_FAR
 	var tall_page := tg._page_size(2.0 / 3.0)
 	var wide_page := tg._page_size(1.5)
 	_check(is_equal_approx(tall_page.y, frame.y) and tall_page.x >= frame.x - 1e-5,
@@ -238,7 +239,7 @@ func _portrait(tm: TablePart, tg: WorkGame, ev: Array, when: Dictionary) -> void
 	else:
 		var node: Node3D = (shown[0] as Dictionary)["node"]
 		var dist := node.transform.origin.distance_to(tg._eye(held_at).origin)
-		var across := WorkGame.HOLD_SIZE.x / (2.0 * dist * Cameras.lens(tg.fov_at(held_at), tm.aspect()).x)
+		var across := WorkGame.HOLD_SIZE.x / (2.0 * dist * Cameras.lens(tg.fov_at(held_at), eye.aspect()).x)
 		_check(across <= WorkGame.HOLD_ACROSS + 0.01 and dist > WorkGame.HOLD_FAR,
 			"a picture held up in a portrait frame fits it, held farther off: %.2f of its width at %.2f m" % [across, dist])
 	Director.unpin_format(self)

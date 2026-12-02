@@ -1,7 +1,7 @@
 extends VBoxContainer
 class_name EpisodePacing
 
-## EpisodePacing - the Episode card's Pacing rows: the numbers a show's hands at the table are paced by ([TableTune]), only those
+## EpisodePacing - the Episode card's Pacing rows: the numbers a show's hands at the table are paced by ([WorkTune]), only those
 ## pacing the laws its acts use (a show that paints nothing is offered no brush's), each a slider within its bounds and unset at
 ## its default. Kept in the show's block (`table: tune:`). Shown only while the episode offers a row; looked at again every second
 ## (an agent's new acts can change what is offered), drawn again only when that changed.

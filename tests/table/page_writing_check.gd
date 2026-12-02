@@ -82,8 +82,8 @@ func _rec_as(it: Dictionary, id: String) -> Dictionary:
 
 
 ## A format with no stage, as far as [TableWork] reads one (table_work_check's).
-static func _format() -> TablePart:
-	var m := TablePart.made()
+static func _format() -> CardsPart:
+	var m := CardsPart.made()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
@@ -91,7 +91,7 @@ static func _format() -> TablePart:
 	return m
 
 
-static func _stand(m: TablePart, spec: Dictionary, name: String, at: Vector3) -> Dictionary:
+static func _stand(m: CardsPart, spec: Dictionary, name: String, at: Vector3) -> Dictionary:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:

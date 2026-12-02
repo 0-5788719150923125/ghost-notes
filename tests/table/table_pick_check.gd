@@ -1,6 +1,6 @@
 extends SceneTree
 
-## table_pick_check - a click on the table names a thing and its part ([method TablePart.ray_pick], [method
+## table_pick_check - a click on the table names a thing and its part ([method CardsPart.ray_pick], [method
 ## SourceWindow.find_text]; next/editing.md step 7: "a click on the stage names a thing and its part - a ray against what is
 ## built").
 ##
@@ -28,26 +28,26 @@ func _run() -> void:
 	unnamed.position = Vector3(0, 0, -3.0)
 	root.add_child(unnamed)
 	var things := [{"name": "mask", "meshes": [near]}, {"name": "jar", "meshes": [far]}, {"name": "towel", "meshes": [unnamed]}]
-	var hit := TablePart.ray_pick(Vector3.ZERO, Vector3(0, 0, -1), things)
+	var hit := CardsPart.ray_pick(Vector3.ZERO, Vector3(0, 0, -1), things)
 	_ok(String(hit.get("thing", "")) == "mask" and String(hit.get("part", "")) == "jaw",
 		"the ray names the nearer thing and its part: %s" % str(hit))
-	_ok(TablePart.ray_pick(Vector3.ZERO, Vector3(1, 0, 0), things).is_empty(),
+	_ok(CardsPart.ray_pick(Vector3.ZERO, Vector3(1, 0, 0), things).is_empty(),
 		"the control: a ray that meets nothing names nothing")
 	near.visible = false
-	hit = TablePart.ray_pick(Vector3.ZERO, Vector3(0, 0, -1), things)
+	hit = CardsPart.ray_pick(Vector3.ZERO, Vector3(0, 0, -1), things)
 	_ok(String(hit.get("thing", "")) == "jar", "the control: the nearer hidden, the one behind it is named: %s" % str(hit))
 	far.visible = false
-	hit = TablePart.ray_pick(Vector3.ZERO, Vector3(0, 0, -1), things)
+	hit = CardsPart.ray_pick(Vector3.ZERO, Vector3(0, 0, -1), things)
 	_ok(String(hit.get("thing", "")) == "towel" and String(hit.get("part", "x")).is_empty(),
 		"a mesh Godot named for itself names no part: %s" % str(hit))
 
-	# A free look ([method TablePart.free_eye]): untold, the eye as it was, looking at the middle; turned half round, it looks
+	# A free look ([method TripodPart.free_eye]): untold, the eye as it was, looking at the middle; turned half round, it looks
 	# from the far side; drawn twice as far, twice as far - the control: a pitch past the table keeps it above the table
 	var base := Transform3D(Basis(), Vector3(0.0, 0.3, 0.5)).looking_at(Vector3.ZERO, Vector3.UP)
-	var same := TablePart.free_eye(base, Vector3.ZERO, 0.0, 0.0, 1.0)
-	var round := TablePart.free_eye(base, Vector3.ZERO, PI, 0.0, 1.0)
-	var farther := TablePart.free_eye(base, Vector3.ZERO, 0.0, 0.0, 2.0)
-	var low := TablePart.free_eye(base, Vector3.ZERO, 0.0, -1.2, 1.0)
+	var same := TripodPart.free_eye(base, Vector3.ZERO, 0.0, 0.0, 1.0)
+	var round := TripodPart.free_eye(base, Vector3.ZERO, PI, 0.0, 1.0)
+	var farther := TripodPart.free_eye(base, Vector3.ZERO, 0.0, 0.0, 2.0)
+	var low := TripodPart.free_eye(base, Vector3.ZERO, 0.0, -1.2, 1.0)
 	_ok(same.origin.distance_to(base.origin) < 1e-4 and (-same.basis.z).dot(-same.origin.normalized()) > 0.999
 		and round.origin.distance_to(Vector3(0.0, 0.3, -0.5)) < 1e-3
 			and absf(farther.origin.length() - 2.0 * base.origin.length()) < 1e-3,

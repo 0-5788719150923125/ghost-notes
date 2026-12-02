@@ -2,7 +2,7 @@ extends EnvironmentSection
 class_name EpisodeEnvironment
 
 ## EpisodeEnvironment - a table show's environment on the Environment card ([EnvironmentCard]): what the open episode's table is
-## heard with and what lasts in its air ([TableSurroundings]), each an entry as any note's element is - Test, Keep (into the
+## heard with and what lasts in its air ([SetSurroundings]), each an entry as any note's element is - Test, Keep (into the
 ## library, [EnvironmentLibrary]), its properties as the table has them, Used and its ×. A change is a hand's version of the
 ## episode's table (kept, passed by Generate, [method EpisodeCard._hand_write]), heard and seen as soon as it is made; "+ Add to
 ## the environment" puts what is heard or drifts in the air from the Dex on that table. Its light stays the set dresser's, and a
@@ -211,7 +211,7 @@ func heard_of(el: Dictionary) -> Dictionary:
 	if episode == null or not is_instance_valid(episode) or episode._episode == null:
 		return {"sound": {}}
 	_read()
-	var made := TableSurroundings.heard_alone(_table, el, episode._episode.seed)
+	var made := SetSurroundings.heard_alone(_table, el, episode._episode.seed)
 	made["seed"] = episode._episode.seed
 	return made
 
@@ -273,7 +273,7 @@ func _keep_testing() -> bool:
 		_stop_test()
 		return false
 	var seed := episode._episode.seed
-	var made := TableSurroundings.heard_alone(_table, _els[at], seed)
+	var made := SetSurroundings.heard_alone(_table, _els[at], seed)
 	if (made["sound"] as Dictionary).is_empty():
 		_stop_test()
 		return false
@@ -302,7 +302,7 @@ func _read() -> void:
 	var plan: Variant = ep.read_json("plan")
 	var look: Variant = (plan as Dictionary).get("look", {}) if plan is Dictionary else {}
 	_palette = CardTable.sanitize_look(look if look is Dictionary else {}).get("palette", [])
-	_els = TableSurroundings.elements_of(_table, ep.seed, _palette)
+	_els = CardTable.surroundings_of(_table, ep.seed, _palette)
 	_keep_testing()
 
 
@@ -323,7 +323,7 @@ func _write(els: Array) -> String:
 		return "this episode has no table yet"
 	var err := episode._hand_write("table", func() -> String:
 		var raw: Variant = ep.read_json("table")
-		return ep.write_json("table", TableSurroundings.with_elements(raw if raw is Dictionary else {}, els, ep.seed, _palette)))
+		return ep.write_json("table", CardTable.with_surroundings(raw if raw is Dictionary else {}, els, ep.seed, _palette)))
 	episode._after_hand("table", err)
 	_read()
 	# ...and the table playing it told at once: what drifts in its air redrawn as the dial moves, never waiting on the file's time

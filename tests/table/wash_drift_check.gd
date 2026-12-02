@@ -31,7 +31,7 @@ const CARRIED := 0.03
 const RIDE_FAR := 0.15
 
 var _fails := 0
-var format: TablePart
+var format: CardsPart
 var subs: Subtitles
 
 
@@ -51,7 +51,7 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = TablePart.made()
+	format = CardsPart.made()
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)

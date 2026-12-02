@@ -1010,13 +1010,16 @@ func _browsing(st: SubViewport, feed: ShowFeed) -> void:
 	var face := func(t: float) -> Dictionary: return md.tablet().tablet_at(t)["face"]
 	var times := func(n: int) -> Dictionary: return md.tablet().page_times(int(at[n]))
 	var up := func(n: int) -> Dictionary: return md.tablet().tablet_at(float(md.tablet().page_times(int(at[n]))["shown"]) + 0.05)["face"]
-	var view := float(TabletPart.SIZE.y) - BrowserChrome.TOP
+	var view := ScreenBrowsing.view(0)
 	var down := func(f: Dictionary) -> Vector2: return Vector2(0.0, BrowserChrome.TOP - float(f.get("scroll", 0.0)))
+	# the page a face shows ([ScreenBrowsing]'s page index laid out), null for none; its tabs by what they say
+	var pg := func(f: Dictionary) -> WebPage: return md.tablet().screen.page(int(f.get("page", -9)))
+	var titles := func(f: Dictionary) -> Array: return md.tablet().screen.titles(f)
 	# a link at the page's foot, then back
-	var forum: WebPage = up.call(0)["page"]
+	var forum: WebPage = pg.call(up.call(0))
 	var words_tap: Dictionary = face.call(float(times.call(1)["tap"]) + 0.05)
 	var left = md.tablet()._reach_scroll(int(at[0]), int(at[1]))
-	_ok(words_tap.get("page") == forum and words_tap.has("tap") and left > view * 0.5
+	_ok(pg.call(words_tap) == forum and words_tap.has("touch") and left > view * 0.5
 		and is_equal_approx(float(words_tap["scroll"]), snappedf(left, 0.5)),
 		"a link at the page's foot is brought into view and tapped there (scrolled %.0f px)" % left)
 	# a lone word said that is on the page moves nothing; a phrase read off one does (the control: the words page, read)
@@ -1039,35 +1042,35 @@ func _browsing(st: SubViewport, feed: ShowFeed) -> void:
 			% [lone.size(), read_marks.size()])
 	var back_tap: Dictionary = face.call(float(times.call(2)["tap"]) + 0.05)
 	var back_up: Dictionary = up.call(2)
-	_ok(back_tap.get("tap") == BrowserChrome.back_at() and back_tap.get("page") == up.call(1)["page"]
+	_ok(back_tap.get("touch") == BrowserChrome.back_at() and pg.call(back_tap) == pg.call(up.call(1))
 		and bool(back_tap["can_back"])
-		and back_up.get("page") == forum and is_equal_approx(float(back_up["scroll"]), snappedf(left, 0.5))
+		and pg.call(back_up) == forum and is_equal_approx(float(back_up["scroll"]), snappedf(left, 0.5))
 			and not bool(back_up["can_back"])
 		and float(up.call(0)["scroll"]) == 0.0,
 		"back is tapped on its arrow and the page before comes back scrolled where it was left (%.0f px; the control: a page come up is at its top)" % float(back_up["scroll"]))
 	var tell_tap: Dictionary = face.call(float(times.call(3)["tap"]) + 0.05)
-	_ok(String(acts[at[3]]["how"]) == "tap" and tell_tap.get("page") == forum and tell_tap.has("tap")
+	_ok(String(acts[at[3]]["how"]) == "tap" and pg.call(tell_tap) == forum and tell_tap.has("touch")
 		and float(tell_tap["scroll"]) < left - view * 0.3
-		and String(up.call(3)["url"]) == "forum.board" and up.call(3)["page"] != forum,
+		and String(up.call(3)["url"]) == "forum.board" and pg.call(up.call(3)) != forum,
 		"a link on the page come back to is brought into view and tapped, never its address typed (%.0f px from %.0f)"
 			% [float(tell_tap["scroll"]), left])
 	# a new tab, and an address typed into it
 	var plus: Dictionary = face.call(float(times.call(4)["tap"]) + 0.05)
 	var blank: Dictionary = face.call(float(times.call(4)["shown"]) + 0.4)
-	_ok(plus.get("tap") == BrowserChrome.plus_rect(Vector2(TabletPart.SIZE)).get_center()
+	_ok(plus.get("touch") == BrowserChrome.plus_rect(ScreenBrowsing.SIZE).get_center()
 		and (plus["tabs"] as Array).size() == 1
-		and blank.get("page") == null and blank["tabs"] == [up.call(3)["page"].title, "New Tab"] and int(blank["tab"]) == 1
-			and bool(blank["typing"])
+		and pg.call(blank) == null and titles.call(blank) == [pg.call(up.call(3)).title, "New Tab"] and int(blank["tab"]) == 1
+			and bool(blank["editing"]) and String(blank["field"]) == "bar"
 		and String(blank["typed"]).is_empty() and float(blank["kb"]) > 0.5 and not bool(blank["can_back"]),
 		"a new tab is opened by its plus: a blank tab beside the first, its bar ready and the keyboard up (%s)"
-			% str(blank["tabs"]))
+			% str(titles.call(blank)))
 	var ducks_keys: PackedFloat32Array = times.call(5)["keys"]
 	var ducks_typing: Dictionary = face.call(ducks_keys[4] + 0.01)
-	var ducks: WebPage = up.call(5)["page"]
-	_ok(String(ducks_typing["typed"]) == "ducks" and bool(ducks_typing["typing"]) and float(ducks_typing["kb"]) == 1.0
+	var ducks: WebPage = pg.call(up.call(5))
+	_ok(String(ducks_typing["typed"]) == "ducks" and bool(ducks_typing["editing"]) and float(ducks_typing["kb"]) == 1.0
 		and String(ducks_typing["key"]) == "s"
-		and ducks_typing.get("page") == null and ducks != null and float(up.call(5).get("kb", 0.0)) < 1.0 and up.call(5)["tabs"]
-			== [up.call(3)["page"].title, ducks.title],
+		and pg.call(ducks_typing) == null and ducks != null and float(up.call(5).get("kb", 0.0)) < 1.0 and titles.call(up.call(5))
+			== [pg.call(up.call(3)).title, ducks.title],
 		"an address is typed into the blank tab's bar a key at a time under the keyboard, and its page comes up in that tab (%s)"
 			% String(ducks_typing["typed"]))
 	# a search in the engine's own box
@@ -1075,43 +1078,43 @@ func _browsing(st: SubViewport, feed: ShowFeed) -> void:
 	var box_tap: Dictionary = face.call(float(times.call(6)["tap"]) + 0.05)
 	var box_typing: Dictionary = face.call(box_keys[7] + 0.01)
 	var results: Dictionary = up.call(6)
-	_ok(ducks.search_rect.size != Vector2.ZERO and box_tap.get("tap") == ducks.search_rect.get_center() + down.call(box_tap)
-		and String(box_typing.get("box", "")) == "how many" and not bool(box_typing.get("typing", false))
-			and box_typing.get("page") == ducks
+	_ok(ducks.search_rect.size != Vector2.ZERO and box_tap.get("touch") == ducks.search_rect.get_center() + down.call(box_tap)
+		and String(box_typing["field"]) == "search" and String(box_typing["typed"]) == "how many"
+			and pg.call(box_typing) == ducks
 		and float(box_typing["kb"]) > 0.9 and ducks.search_rect.end.y + down.call(box_typing).y
-			< float(TabletPart.SIZE.y) * (1.0 - BrowserChrome.KEYBOARD),
-		"a search on a search engine's page is typed into the page's own box, tapped first, clear of the keyboard - never into the address bar (%s)" % String(box_typing.get("box", "")))
+			< ScreenBrowsing.SIZE.y * (1.0 - BrowserChrome.KEYBOARD),
+		"a search on a search engine's page is typed into the page's own box, tapped first, clear of the keyboard - never into the address bar (%s)" % String(box_typing["typed"]))
 	var lazy := (box_keys[box_keys.size() - 1] - box_keys[0]) / float(box_keys.size() - 1)
-	_ok(String(results["url"]) == "how many are there" and results["page"] != ducks and bool(results["can_back"])
-		and not results.has("box")
+	_ok(String(results["url"]) == "how many are there" and pg.call(results) != ducks and bool(results["can_back"])
+		and String(results["field"]) != "search"
 		and lazy > TabletPart.KEY * 1.5,
 		"...at the tablet format's pace, and its results come up under what was searched for (%.2f s a key, the bar's %.2f)"
 			% [lazy, TabletPart.KEY])
 	var bar_keys: PackedFloat32Array = times.call(8)["keys"]
 	var bar_typing: Dictionary = face.call(bar_keys[2] + 0.01)
-	_ok(String(bar_typing.get("typed", "")) == "who" and bool(bar_typing["typing"]) and not bar_typing.has("box")
+	_ok(String(bar_typing["typed"]) == "who" and bool(bar_typing["editing"]) and String(bar_typing["field"]) == "bar"
 		and float(times.call(8)["tap"]) == INF,
 		"the control: a search from an article is typed into the address bar")
-	_ok(up.call(11)["page"] == ducks and not bool(up.call(11)["can_back"]) and bool(up.call(10)["can_back"]),
+	_ok(pg.call(up.call(11)) == ducks and not bool(up.call(11)["can_back"]) and bool(up.call(10)["can_back"]),
 		"back three times over is the tab's first page again, nothing behind it")
 	# a reply typed into the page
 	var post_i := _first(acts, "post")
 	var keyed: PackedFloat32Array = md._chars[post_i]
-	var chat: WebPage = up.call(12)["page"]
+	var chat: WebPage = pg.call(up.call(12))
 	var posting: Dictionary = face.call(keyed[5] + 0.01)
 	var sent = md.phones().sent_at(post_i)
 	var after: Dictionary = face.call(sent + 0.1)
-	_ok(chat.reply_rect.size != Vector2.ZERO and forum.reply_rect.size == Vector2.ZERO and String(posting.get("post", ""))
-		== "Be pat"
-		and float(posting["kb"]) > 0.9 and chat.reply_rect.end.y + down.call(posting).y < float(TabletPart.SIZE.y)
+	_ok(chat.reply_rect.size != Vector2.ZERO and forum.reply_rect.size == Vector2.ZERO and String(posting["field"]) == "reply"
+		and String(posting["typed"]) == "Be pat"
+		and float(posting["kb"]) > 0.9 and chat.reply_rect.end.y + down.call(posting).y < ScreenBrowsing.SIZE.y
 			* (1.0 - BrowserChrome.KEYBOARD)
-		and keyed[5] >= md.spine().word_t0(int(acts[post_i]["from"])) and sent < INF and not after.has("post")
-		and after.get("tap") == chat.send_rect().get_center() + down.call(after),
-		"a reply is typed into the page's message box as it is said, clear of the keyboard, and sent (the control: a page that takes none has no box - %s)" % String(posting.get("post", "")))
+		and keyed[5] >= md.spine().word_t0(int(acts[post_i]["from"])) and sent < INF and String(after["field"]) != "reply"
+		and after.get("touch") == chat.send_rect().get_center() + down.call(after),
+		"a reply is typed into the page's message box as it is said, clear of the keyboard, and sent (the control: a page that takes none has no box - %s)" % String(posting["typed"]))
 	var again: Dictionary = up.call(13)
-	_ok(again["page"] != chat and (again["page"] as WebPage).reply_rect.size != Vector2.ZERO
+	_ok(pg.call(again) != chat and pg.call(again).reply_rect.size != Vector2.ZERO
 		and is_equal_approx(float(again["scroll"]),
-			snappedf(minf(md.tablet()._page_left(int(at[12])), maxf((again["page"] as WebPage).height - view, 0.0)), 0.5)),
+			snappedf(minf(md.tablet()._page_left(int(at[12])), maxf(pg.call(again).height - view, 0.0)), 0.5)),
 		"the page loaded again comes up where it was left, its message box kept (%.0f px)" % float(again["scroll"]))
 	md.format.queue_free()
 
@@ -1281,7 +1284,7 @@ func _black_tablet_clip(md: DispatchPart, actions: Array, t0: PackedFloat32Array
 	var laid := md._end_of(tab_down)
 	md._pose(laid + 0.2)
 	var home := md._set.tablet.global_transform.origin.distance_to(md._set.tablet_home.origin) < 0.001
-	_ok(in_hand and home and float(md.tablet().tablet_at(t0[tab_up] - 0.1)["face"]["power"]) == 0.0 and md.looking_at(held + 2.0)
+	_ok(in_hand and home and float(md.tablet().tablet_at(t0[tab_up] - 0.1)["face"]["on"]) == 0.0 and md.looking_at(held + 2.0)
 		== "tablet",
 		"the tablet is picked up and held low over the desk, the camera on it, its screen woken, and laid back in its place")
 	# laid down, the camera leaves where it was held a second on: for the whole desk, or straight on to what begins within
@@ -1302,17 +1305,18 @@ func _black_tablet_clip(md: DispatchPart, actions: Array, t0: PackedFloat32Array
 		"laid down, the camera leaves the tablet %.1f s on, for the whole desk or straight on to what begins at once - the control: an ordinary look held on to what comes (%.1f, %.1f, %.1f)"
 			% [float(md.tablet().setting("leave")), float(left[0]["t1"]), float(at_once[0]["t1"]), float(held_on[0]["t1"])])
 	# laid down, its screen is left lit on the page it was left on and locks itself: dimmed for the last seconds, then dark
-	var lock := TabletPart.LOCK
+	var lock := ScreenBrowsing.LOCK
 	var lain: Dictionary = md.tablet().tablet_at(laid + 0.2)["face"]
-	var lit_late := float(md.tablet().tablet_at(laid + lock - TabletPart.DIM - 0.5)["face"]["power"])
-	var dimmed := float(md.tablet().tablet_at(laid + lock - 1.0)["face"]["power"])
-	var locked := float(md.tablet().tablet_at(laid + lock + TabletPart.OFF + 0.1)["face"]["power"])
-	_ok(float(lain["power"]) == 1.0 and lain.get("page") != null and lit_late == 1.0 and dimmed > 0.0 and dimmed < 0.5 and locked
+	var lit_late := float(md.tablet().tablet_at(laid + lock - ScreenBrowsing.DIM - 0.5)["face"]["on"])
+	var dimmed := float(md.tablet().tablet_at(laid + lock - 1.0)["face"]["on"])
+	var locked := float(md.tablet().tablet_at(laid + lock + ScreenBrowsing.OFF + 0.1)["face"]["on"])
+	_ok(float(lain["on"]) == 1.0 and int(lain.get("page", -9)) >= 0 and lit_late == 1.0 and dimmed > 0.0 and dimmed < 0.5
+		and locked
 		== 0.0
 		and is_equal_approx(md._end_of(tab_down) - t0[tab_down], TabletPart.DOWN / md._sp[tab_down])
 			and TabletPart.DOWN >= 1.5,
 		"laid down unhurried, the tablet's screen stays lit on its page %.0f s, dimmed for the last of them, then locks dark (%.2f, %.2f, %.2f, %.2f)"
-			% [lock, float(lain["power"]), lit_late, dimmed, locked])
+			% [lock, float(lain["on"]), lit_late, dimmed, locked])
 	var pages: Array = []
 	for i in actions.size():
 		if String(actions[i]["kind"]) == "page":
@@ -1322,18 +1326,18 @@ func _black_tablet_clip(md: DispatchPart, actions: Array, t0: PackedFloat32Array
 	var pt1 = md.tablet().page_times(p1)
 	var typing: Dictionary = md.tablet().tablet_at((pt1["keys"] as PackedFloat32Array)[4] + 0.01)["face"]
 	var first_up: Dictionary = md.tablet().tablet_at(float(pt1["shown"]) + 0.1)["face"]
-	_ok(String(typing["typed"]) == "forum" and bool(typing.get("typing", false)) and first_up.get("page") != null
+	_ok(String(typing["typed"]) == "forum" and bool(typing.get("editing", false)) and int(first_up.get("page", -9)) >= 0
 		and String(first_up["url"]) == "forum.board",
 		"a page's address is typed into the bar a key at a time, then the page comes up (%s)" % String(typing.get("typed", "")))
 	var pt2 = md.tablet().page_times(p2)
 	var tapping: Dictionary = md.tablet().tablet_at(float(pt2["tap"]) + 0.1)["face"]
 	var second_up: Dictionary = md.tablet().tablet_at(float(pt2["shown"]) + 0.1)["face"]
-	_ok(String(md._actions[p2]["how"]) == "tap" and tapping.has("tap") and float(tapping["tap_u"]) >= 0.0 and tapping.get("page")
-		== first_up.get("page")
+	_ok(String(md._actions[p2]["how"]) == "tap" and tapping.has("touch") and float(tapping["touch_dt"]) >= 0.0
+		and tapping.get("page") == first_up.get("page")
 		and second_up.get("page") != first_up.get("page") and String(second_up["url"]) == "forum.board"
 			and bool(second_up.get("can_back", false)),
 		"the next page is found on the one up and tapped, then it comes up")
-	var follow: Array = md.tablet().page_follow(p1, float(TabletPart.SIZE.y) - BrowserChrome.TOP, 99999.0)["marks"]
+	var follow: Array = md.tablet().page_follow(p1, ScreenBrowsing.view(0), 99999.0)["marks"]
 	var drift0 = md.tablet()._page_scroll(p2, float(pt2["shown"]) + TabletPart.LOOK + 0.5)
 	var drift1 = md.tablet()._page_scroll(p2, md.tablet()._page_end(p2) - 0.5)
 	_ok(not follow.is_empty() and drift1 > drift0,
@@ -1367,7 +1371,7 @@ func _black_tablet_clip(md: DispatchPart, actions: Array, t0: PackedFloat32Array
 	# laid down, the player plays on while the screen is lit, and stops as it locks
 	md._now = laid + 5.0
 	var plays_on: bool = md.tablet().page_texture(player) == md.part(LiveViewPart).live_texture()
-	md._now = laid + lock + TabletPart.OFF + 0.1
+	md._now = laid + lock + ScreenBrowsing.OFF + 0.1
 	var stopped: bool = md.tablet().page_texture(player) != md.part(LiveViewPart).live_texture()
 	md._now = t0[live_i] + 0.5
 	_ok(t0[live_i] < t0[tab_down] and plays_on and stopped,

@@ -117,8 +117,8 @@ func _run() -> void:
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		get_tree().root.add_child(vp)
 		var mf := Format.make(TablePreview.MEDIUM)
-		var m = mf.part_by("table")
-		# a preview's table, as the worker's is: nothing out of the shot hidden ([method TablePart.hide_idle])
+		var m = mf.part_by("cards")
+		# a preview's table, as the worker's is: nothing out of the shot hidden ([method CardsPart.hide_idle])
 		m.hides_idle = false
 		mf.mount(vp)
 		mf.bind_captions(prev._doc)
@@ -151,14 +151,14 @@ func _run() -> void:
 		# A table played is built on a worker too: on a stage in the tree, as the show's is, it leaves the tree to be built and
 		# comes back
 		# - the app drawing all the while, its bake on a thread of its own, its camera the stage's
-	TablePart.away_in_tests = true
+	CardsPart.away_in_tests = true
 	WorkPhysics.threaded = true
 	var stage := SubViewport.new()
 	stage.own_world_3d = true
 	stage.size = TablePreview.SHEET
 	get_tree().root.add_child(stage)
 	var lf := Format.make(TablePreview.MEDIUM)
-	var lm = lf.part_by("table")
+	var lm = lf.part_by("cards")
 	lf.mount(stage)
 	var live := LiveDoc.new()
 	live.document = prev._doc.document
@@ -187,7 +187,7 @@ func _run() -> void:
 	_ok(live_frames >= 3 and live_frame < live_ms,
 		"the app stopped drawing while a table played was built: %d frames, the longest %d ms, the build %d ms"
 		% [live_frames, live_frame, live_ms])
-	TablePart.away_in_tests = false
+	CardsPart.away_in_tests = false
 	WorkPhysics.threaded = false
 	lm.release()
 	stage.queue_free()

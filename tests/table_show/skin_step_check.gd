@@ -564,9 +564,11 @@ func _prompts() -> void:
 		"the set dresser is told what is painted and what stands fixed")
 
 
-## The files table.gd reads from a folder by name, missing from [param copied] and not written by the preview itself.
+## The files the card table and the room past it read from a folder by name ([CardsPart], [RoomPart]), missing from [param
+## copied] and not written by the preview itself.
 static func _unreached(copied: Array) -> PackedStringArray:
-	var src := FileAccess.get_file_as_string("res://src/table/table.gd")
+	var src := FileAccess.get_file_as_string("res://src/table/cards_part.gd") \
+		+ FileAccess.get_file_as_string("res://src/world/room_part.gd")
 	var rx := RegEx.create_from_string('path_join\\("([^"/]+\\.[a-z]+)"\\)')
 	var out := PackedStringArray()
 	for m in rx.search_all(src):
@@ -577,7 +579,7 @@ static func _unreached(copied: Array) -> PackedStringArray:
 
 
 func _preview_files() -> void:
-	var src := FileAccess.get_file_as_string("res://src/table/table.gd")
+	var src := FileAccess.get_file_as_string("res://src/table/cards_part.gd")
 	_ok(src.contains('path_join("skin.json")'), "the table reads its designs from its folder (the scan has something to find)")
 	var missed := _unreached(Array(TablePreview.PICTURES))
 	_ok(missed.is_empty(), "every file the table reads reaches a preview: %s missing" % [missed])

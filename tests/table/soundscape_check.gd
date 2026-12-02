@@ -11,7 +11,7 @@ extends SceneTree
 ## - Made safe: nothing written is `{}`; a part that is not an object, an unknown part or kind is left out or falls back, with a
 ##   note; a sound made safe reads the same made safe again (an opening's `from` and a wind of its own included).
 ## - The agent decides: a table whose light has a wind and whose sound says nothing of it is silent; a sound's wind on such a
-##   table is planned exactly as [TablePart] plans it - the same gusts.
+##   table is planned exactly as [CardsPart] plans it - the same gusts.
 ## - Never to nothing: a light breeze through eaves ebbs and flows - its quietest half second within the floor of its loud ones -
 ##   and still flows: its loud half seconds stand well above its quiet ones.
 ## - No churn: the breeze's loudness over 10 ms wobbles little round its own 0.6 s average (control: a rumble of near-subsonic

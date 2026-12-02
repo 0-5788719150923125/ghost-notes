@@ -149,15 +149,15 @@ next.
    show's scenes into their frames (`FramedScenesPart`, `framed_scenes`, `world/`: a cut the next frame read, a spread read the leaf
    turned, a clip of the library a `FilmPanel`), the leaves the bound book's, the frames drawn on the page drawn's targets, its eye
    the book camera framing the frame read by the comic's `panels` row of `Cameras`. The tablet is generic parts on the desk
-   family's desk (its prop on the drawn desk, `BrowsingPart`, `WebScript` as its grammar part `web`); next its browsing and
-   Dispatch's tablet one engine. The likeness is a definition too, one part (`LikenessPart`), made by `scripts/format_to_part.py`:
-   what a format script read of `Format` forwarded to its part's
+   family's desk (its prop on the drawn desk, `BrowsingPart`, `WebScript` as its grammar part `web`), its browsing and
+   Dispatch's tablet one engine (`ScreenBrowsing`). The likeness is a definition too, one part (`LikenessPart`), made by
+   `scripts/format_to_part.py`: what a format script read of `Format` forwarded to its part's
    `format`, its contract supers dropped. Dispatch (`DispatchPart`, last in its definition: its own work before the parts'
    frame in `before_advance`, its posing after in `after_advance`, its devices reached by key, `Format.part_by`) and the desk
    family (`DeskPart`, with the letter's and the episode's parts answering its `desk_*` questions, its paces theirs, what they share
    `DeskKit`; the pen's plan byte-identical before and after) are definitions too. What holds a show's plan answers the spine's
    `planned_first`, and a desk's opening its own `opening_held_at`. A test swaps its own part in with `Format.use_part`. Table
-   (`TablePart`) too: every format is a definition on the plain `Format`.
+   (`CardsPart`, beside the generic `light`, `room`, `tripod`, `ride` and `air`) too: every format is a definition on the plain `Format`.
 6. **The rules** in docs.py, held: `check_framework` (a part never names another part's class, a question asked through the
    format has one answer in a definition, the show audit answered by every format whose things are props, read off the registry);
    `check_no_format_scripts` (no script extends `Format`, and a format's folder - where a part of `FormatPart.PARTS` lives, but

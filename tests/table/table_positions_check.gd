@@ -91,7 +91,7 @@ func _presets() -> void:
 
 func _aside() -> void:
 	print("-- the deck put aside")
-	var m = load("res://src/table/table.gd").new()
+	var m = load("res://src/table/cards_part.gd").new()
 	var moved := 0
 	var bad := 0
 	var lone := 0
@@ -192,7 +192,7 @@ func _clean() -> void:
 	DirAccess.remove_absolute(abs)
 
 
-## The original spread, verbatim (TablePart._spread_slots before positions became data), with the long row's split - the oracle.
+## The original spread, verbatim (CardsPart._spread_slots before positions became data), with the long row's split - the oracle.
 func _old(n: int, rng: RandomNumberGenerator, deck_base: Vector3) -> Array:
 	var out: Array = []
 	if n <= 0:

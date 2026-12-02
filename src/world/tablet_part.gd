@@ -2,17 +2,20 @@ extends FormatPart
 class_name TabletPart
 
 ## TabletPart - a tablet over show time (next/formats_as_data.md): picked up and its screen woken (`tablet` acts, `up`), browsed
-## as the tablet format browses - each `page` act a page of the tablet's pages ([WebScript], [WebPage]) reached by a link
-## tapped, an address typed into the bar, a search into the page's own box, the back arrow or a new tab - loading, scrolled to
-## what the room says off it (the sentences read whole lit as they are said) or eased down it, a reply typed into its message box
-## (`post`) as it is said and sent, a live page's sound button tapped round what is heard through it; laid down lit until it locks
-## itself, and playing live into its player once a `live` act on it has begun. A pure function of show time, the format's acts
-## ([method Format.act_plan]) and the words heard ([method Format.words_followed]). The format hands it the tablet's pages and the
-## words said ([method took]); what else it needs it asks through the format ([method Format.asked]: the clock's `minutes_at`, a
-## page picture's `picture` and the `live_texture`, the eye's `arrival_at` the tablet, a moment `on_reading` after a mid-way
-## start, when a reply is `sent_at`); it says what its screen shows ([method tablet_at]) and how far it is lifted ([method lift]).
+## by the browsing engine every screen that shows the web browses by ([ScreenBrowsing]) - each `page` act a page of the tablet's
+## pages ([WebScript]) reached by a link tapped, an address typed into the bar, a search into the page's own box, the back arrow
+## or a new tab - loading, scrolled to what the room says off it (the sentences read whole lit as they are said) or eased down it,
+## a reply typed into its message box (`post`) as it is said and sent, a live page's sound button tapped round what is heard
+## through it; laid down lit until it locks itself, and playing live into its player once a `live` act on it has begun. What is
+## its own is how Dispatch's acts drive the screen (their moments, [method page_times], handed to the engine as its steps, [method
+## _steps]; each page's scroll on the room's words, [method _page_scroll]) and the tablet lifted and carried. A pure function of
+## show time, the format's acts ([method Format.act_plan]) and the words heard ([method Format.words_followed]). The format hands
+## it the tablet's pages and the words said ([method took]); what else it needs it asks through the format ([method Format.asked]:
+## the clock's `minutes_at`, a page picture's `picture` and the `live_texture`, the eye's `arrival_at` the tablet, a moment
+## `on_reading` after a mid-way start, when a reply is `sent_at`); it says what its screen shows ([method tablet_at]) and how far
+## it is lifted ([method lift]).
 ##
-## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's tablet).
+## Test: tests/dispatch/dispatch_check.gd (the Dispatch desk's tablet), tests/world/screen_browsing_unit.gd (the engine).
 
 const FIELDS := {
 	"glow": {"label": "Glow", "type": "num", "default": 0.6,
@@ -26,8 +29,6 @@ const FIELDS := {
 	"held": {"label": "Held", "type": "point", "default": [0.0, -0.05, -0.24],
 		"blurb": "Where the tablet in the hand is heard, in the eye's frame (meters)."},
 }
-## The screen (px).
-const SIZE := Vector2i(1200, 1600)
 ## The tablet (seconds): picked up and its screen woken; laid back down; a key of an address typed, then the page loading; a link
 ## looked at before it is tapped; a page come up looked at before anything else, or one come back to (reloaded, or by the
 ## back arrow). A search typed into a page's own box: the box found and tapped, the hand over the keys, its words at the
@@ -45,12 +46,10 @@ const BOX := 1.2
 const HAND := 0.4
 const ENTER := 0.7
 const POST := 1.8
-## The tablet's screen once it is laid down: left lit this long (seconds), dimmed to this share for the last of them, then dark
-## in a moment - a screen locking itself.
-const LOCK := 30.0
-const DIM := 5.0
-const DIMMED := 0.35
-const OFF := 0.4
+## How bold a finger's mark is on the tablet held up near the eye ([member ScreenBrowsing.touch]), and how often its screen's
+## clock moves (seconds, [member ScreenBrowsing.frame]): one screen among the desk's many.
+const TOUCH := 0.45
+const FRAME := 0.05
 ## The tablet's page: eased to what is said over EASE seconds, what is said kept this far down the view; with nothing said on it,
 ## eased down the page over the time it is up (GLIDE_LEAST seconds or more: a page left sooner stays where it is), never faster
 ## than GLIDE pixels a second (a reader's skim, never past where its writing ends: the desk's pages have no padding), or DRIFT
@@ -58,36 +57,29 @@ const OFF := 0.4
 ## is the next one there (a phrase, never one stray word), or where it reads on from the last word followed; a run of READ_RUN
 ## words read on lights the sentences it reads whole as the tablet format lights what its voice reads; a word is looked for this
 ## many words on from the last. What the finger goes to is brought this far down the view (a link, a search box; a message box,
-## which the keyboard rises under), unless it is in view already, this far from the view's edges. The keyboard rises and goes down
-## over KEYBOARD seconds, a key under the finger shows for KEY_SHOWN seconds.
+## which the keyboard rises under), unless it is in view already, this far from the view's edges. The keyboard rises
+## and goes down as the browsing engine has it ([constant ScreenBrowsing.KEYBOARD]).
 const PAGE_EASE := 0.9
 const PAGE_GLIDE := 36.0
 const PAGE_GLIDE_LEAST := 2.0
 const TAP_KEEP := 0.4
 const BOX_KEEP := 0.3
 const TAP_MARGIN := 0.06
-const KEYBOARD := 0.45
-## How far above the keyboard a live page's message box stands while a reply is typed (px on the tablet's screen).
-const KEYBOARD_CLEAR := 18.0
 ## A live page's sound is tapped on this long before a voice heard through the tablet begins, and off this long after it
 ## ends (s).
 const SOUND_LEAD := 0.45
 const SOUND_TAIL := 0.5
-const KEY_SHOWN := 0.18
 const PAGE_KEEP := 0.32
 const PAGE_DRIFT := 18.0
 const FOLLOW_LETTERS := 5
 const READ_RUN := 3
 const FOLLOW_WINDOW := 400
 
-var _vp: SubViewport
-var _face: _Screen
-var _glass: ShaderMaterial = null
+## The screen browsed ([ScreenBrowsing]): it wakes to the browser on a blank tab, its pages ending where their writing does.
+var screen := ScreenBrowsing.new()
 var _doc := {}                   # the tablet's pages as the tablet format reads them ([WebScript])
-var _pages := {}                 # ...a page's index -> its [WebPage], set when first shown
+var _pages := {}                 # ...a page's index -> its words and links on the screen ([method _tablet_page])
 var _follow := {}                # a page's act -> where it scrolls to as words on it are said ([method page_follow])
-var _char0 := PackedInt32Array() # a page word -> its first letter's place in the pages' text (for the hues it is lit in)
-var _hue0 := 0.0
 var _spoken := PackedStringArray()
 var _heard: Array = []
 var _seed := 0
@@ -111,12 +103,12 @@ func begin(doc: Dictionary, spoken: PackedStringArray, heard: Array, seed: int) 
 	_seed = seed
 	_pages = {}
 	_follow = {}
-	_char0 = PackedInt32Array()
-	var letters := 0
-	for w in _doc.get("words", []):
-		_char0.append(letters)
-		letters += String((w as Dictionary)["text"]).length() + 1
-	_hue0 = float(hash([seed, "hue"]) & 0xFFFF) / 65535.0
+	screen.home = false
+	screen.placeholders = false
+	screen.touch = TOUCH
+	screen.frame = FRAME
+	screen.seed = seed
+	screen.begin(doc)
 
 
 ## What it worked out of the words said let go: the acts were placed again.
@@ -159,18 +151,16 @@ func _word_t1(si: int) -> float:
 	return INF if si < 0 or si >= _said1.size() or _said1[si] == ReadingFollower.NO_TIME else _said1[si]
 
 
-## Page [param pi] set for the tablet's screen, and its words in reading order with how far down each is: `{page, words:
-## [[norm, y]], links: {url key: Rect2}, own: every word written on it, drawn or not, in order}` ({} for no such page).
+## Page [param pi] set for the tablet's screen ([method ScreenBrowsing.page]), and its words in reading order with how far down
+## each is: `{page, words: [[norm, y, word]], links: {url key: its first word}, own: every word written on it, drawn or not, in
+## order}` ({} for no such page).
 func _tablet_page(pi: int) -> Dictionary:
 	_p()
 	if _pages.has(pi):
 		return _pages[pi]
 	var out := {}
-	if pi >= 0 and pi < (_doc.get("pages", []) as Array).size():
-		var tp := WebPage.new()
-		tp.placeholders = false
-		var view := float(SIZE.y) - BrowserChrome.TOP
-		tp.build(_doc, pi, float(SIZE.x), view * 2.4, view)
+	var tp := screen.page(pi)
+	if tp != null:
 		var words: Array = []
 		var links := {}
 		var all: Array = _doc["words"]
@@ -182,7 +172,7 @@ func _tablet_page(pi: int) -> Dictionary:
 			words.append([String(w["norm"]), r.position.y, int(wi)])
 			var link := String(w.get("link", ""))
 			if not link.is_empty() and not links.has(WebScript.url_key(link)):
-				links[WebScript.url_key(link)] = r
+				links[WebScript.url_key(link)] = int(wi)
 		var own := PackedInt32Array()
 		for wi in all.size():
 			if int((all[wi] as Dictionary)["page"]) == pi:
@@ -249,40 +239,58 @@ func _page_before(i: int) -> int:
 ## The page of page action [param i] scrolled at [param t] (px down it): still while it is first looked at, where it came up
 ## ([method _page_base]), and never looked at before the camera is on the tablet ([method _tablet_seen]); then to each word said
 ## on it as it is said, and to its message box for a reply typed into it ([method page_follow]); with none, eased down the page
-## over the time it is up ([constant PAGE_GLIDE]).
+## over the time it is up ([constant PAGE_GLIDE]); and, as the hand reaches for what the next act taps on it, that brought into
+## view ([method _reach_scroll]). Each a move of the browsing engine's ([method ScreenBrowsing.move]).
 func _page_scroll(i: int, t: float) -> float:
 	_p()
 	var a: Dictionary = _acts[i]
 	var pg := _tablet_page(int(a["page"]))
 	if pg.is_empty() or _t0[i] == INF:
 		return 0.0
-	var view := float(SIZE.y) - BrowserChrome.TOP
+	var view := ScreenBrowsing.view(0)
 	var most := maxf((pg["page"] as WebPage).height - view, 0.0)
+	var moves: Array = []
 	var base := minf(_page_base(i), most)
+	ScreenBrowsing.jump(moves, -INF, base)
 	var look := TabletPart.LOOK if String(a["how"]) in ["type", "tap", "search"] else TabletPart.AGAIN * 0.5
 	var start := maxf(float(page_times(i)["shown"]), _tablet_seen(i)) + look / _sp[i]
-	if t <= start:
-		return base
-	var marks: Array = page_follow(i, view, most)["marks"]
+	var marks: Array = page_follow(i, view, most)["marks"] if t > start else []
 	if not marks.is_empty() or not (a.get("said", []) as Array).is_empty():
-		var from := base
-		var goal := base
-		var since := start
 		for m in marks:
 			var at := maxf(float((m as Array)[0]), start)
 			if at > t:
 				break
-			from = lerpf(from, goal, smoothstep(0.0, 1.0, (at - since) / PAGE_EASE))
-			since = at
 			# held to the page here: the marks are kept as first worked out, which may be for the words lit, unbounded
-			goal = minf(float((m as Array)[1]), most)
-		return lerpf(from, goal, smoothstep(0.0, 1.0, (t - since) / PAGE_EASE))
-	var end := _page_end(i)
-	if end < INF:
-		if end - start < PAGE_GLIDE_LEAST:
-			return base
-		return lerpf(base, minf(most, base + PAGE_GLIDE * (end - start)), smoothstep(0.0, 1.0, (t - start) / (end - start)))
-	return minf(base + (t - start) * PAGE_DRIFT, most)
+			ScreenBrowsing.move(moves, at, minf(float((m as Array)[1]), most), PAGE_EASE)
+	else:
+		var end := _page_end(i)
+		if end == INF:
+			ScreenBrowsing.move(moves, start, most, maxf(most - base, 0.0) / PAGE_DRIFT, "even")
+		elif end - start >= PAGE_GLIDE_LEAST:
+			ScreenBrowsing.move(moves, start, minf(most, base + PAGE_GLIDE * (end - start)), end - start)
+	var k := _page_after(i)
+	if k >= 0 and _t0[k] < INF and t > _t0[k]:
+		var want := _reach_scroll(i, k)
+		if want >= 0.0:
+			ScreenBrowsing.move(moves, _t0[k], want, maxf(float(page_times(k)["tap"]) - _t0[k] - 0.2, 0.1))
+	return ScreenBrowsing.scroll_at(moves, t)
+
+
+## The page action after [param i] (-1 for none).
+func _page_after(i: int) -> int:
+	for k in range(i + 1, _acts.size()):
+		if String((_acts[k] as Dictionary)["kind"]) == "page":
+			return k
+	return -1
+
+
+## The page action up at [param t]: the last come up by then (-1 for none).
+func _up_at(t: float) -> int:
+	var up := -1
+	for i in _acts.size():
+		if String((_acts[i] as Dictionary)["kind"]) == "page" and _t0[i] < INF and float(page_times(i)["shown"]) <= t:
+			up = i
+	return up
 
 
 ## When the camera is on the tablet page action [param i] is on: as long after it was picked up as the camera takes to turn
@@ -316,11 +324,7 @@ func _page_base(i: int) -> float:
 ## it ([method _reach_scroll]).
 func _page_left(j: int) -> float:
 	_p()
-	var k := -1
-	for n in range(j + 1, _acts.size()):
-		if String((_acts[n] as Dictionary)["kind"]) == "page":
-			k = n
-			break
+	var k := _page_after(j)
 	if k < 0 or _t0[k] == INF or _t0[j] == INF:
 		return 0.0
 	var reached := _reach_scroll(j, k)
@@ -336,10 +340,18 @@ func _reach_rect(j: int, k: int) -> Rect2:
 		return Rect2()
 	match String(a["how"]):
 		"tap":
-			return (bp["links"] as Dictionary).get(WebScript.url_key(String(a["url"])), Rect2())
+			return (bp["page"] as WebPage).word_rect.get(_reach_word(j, k), Rect2())
 		"search":
 			return Rect2() if bool(a["bar"]) else (bp["page"] as WebPage).search_rect
 	return Rect2()
+
+
+## The link page action [param k] taps on the page of [param j], the one up before it: its first word (-1 for none).
+func _reach_word(j: int, k: int) -> int:
+	var bp := _tablet_page(int((_acts[j] as Dictionary)["page"])) if j >= 0 else {}
+	if bp.is_empty():
+		return -1
+	return int((bp["links"] as Dictionary).get(WebScript.url_key(String((_acts[k] as Dictionary)["url"])), -1))
 
 
 ## Where the page of page action [param j] is brought to for what page action [param k] reaches on it ([method
@@ -349,7 +361,7 @@ func _reach_scroll(j: int, k: int) -> float:
 	var r := _reach_rect(j, k)
 	if r.size == Vector2.ZERO:
 		return -1.0
-	var view := float(SIZE.y) - BrowserChrome.TOP
+	var view := ScreenBrowsing.view(0)
 	var most := maxf((_tablet_page(int((_acts[j] as Dictionary)["page"]))["page"] as WebPage).height - view, 0.0)
 	var at := _page_scroll(j, _t0[k])
 	# a box is typed into over the keyboard: it is kept in the part of the view the keyboard leaves
@@ -570,7 +582,7 @@ func _said_place(pg: Dictionary, before: int, view: float, most: float) -> float
 ## ([method WebPage.draw]): `{times: {page word: Vector2(said from, to)}, cur, frac, now, char0, hue0}`.
 func _page_lit(i: int, t: float) -> Dictionary:
 	_p()
-	var view := float(SIZE.y) - BrowserChrome.TOP
+	var view := ScreenBrowsing.view(0)
 	var times := {}
 	var cur := -1
 	var frac := 0.0
@@ -587,156 +599,134 @@ func _page_lit(i: int, t: float) -> Dictionary:
 			frac = clampf((t - t0) / maxf(t1 - t0, 0.01), 0.0, 1.0)
 	if times.is_empty():
 		return {}
-	return {"times": times, "cur": cur, "frac": frac, "now": t, "char0": _char0, "hue0": _hue0}
+	return screen.lit(times, cur, frac, t)
 
 
-## What a tab says of the page in it: the page's title; a blank tab's.
-func _tab_title(p: int) -> String:
-	var pg := _tablet_page(p)
-	return (pg["page"] as WebPage).title if not pg.is_empty() else "New Tab"
-
-
-## What the address bar says of page [param p]: its host - or, a search's results, what was searched for, as a browser's
-## bar does ("" for a blank tab).
-func _bar_text(p: int) -> String:
-	var pages: Array = _doc.get("pages", [])
-	if p < 0 or p >= pages.size():
-		return ""
-	var pg: Dictionary = pages[p]
-	if bool(pg.get("results", false)) and not String(pg.get("query", "")).is_empty():
-		return String(pg["query"])
-	return WebScript.host_of(String(pg["url"]))
-
-
-## The browser as page action [param i] leaves it, into [param face]: its page (none in a blank tab), what the bar says,
-## its tabs by their titles, and whether a page is behind this one.
-func _browser_after(face: Dictionary, i: int) -> void:
-	var a: Dictionary = _acts[i]
-	var titles: Array = []
-	for p in a.get("tabs", [int(a["page"])]):
-		titles.append(_tab_title(int(p)))
-	face["tabs"] = titles
-	face["tab"] = clampi(int(a.get("tab", 0)), 0, titles.size() - 1)
-	face["can_back"] = int(a.get("behind", 0)) > 0
-	face["page"] = _tablet_page(int(a["page"])).get("page")
-	face["url"] = _bar_text(int(a["page"]))
-
-
-## A finger's tap on the tablet at [param at], come down at [param when], into [param face].
-static func _tap(face: Dictionary, at: Vector2, when: float, t: float) -> void:
-	if when == INF or at == Vector2.ZERO:
-		return
-	face["tap"] = at
-	face["tap_u"] = snappedf((t - when) / 0.5, 0.02) if t >= when else -1.0
-
-
-## The tablet at [param t]: `{lift (0 on the desk, 1 held up), face}` - the face as the format's screens draw it: dark until it is
-## woken, and laid down, lit as it was left until it locks itself ([method _locking]; picked up again before that, it is still
-## lit); on the blank tab it wakes to; the page up, or the one before it while the hand reaches the next - a link or a search box
-## brought into view and tapped, an address typed into the bar, a search into the page's own box, the back arrow or the new tab's
-## plus tapped; the page loading; scrolled; the keyboard up while anything is typed; a reply typed into the page's message box as
-## it is said, and sent.
+## The tablet at [param t]: `{lift (0 on the desk, 1 held up), face}` - the face its screen shows, the browsing engine's state
+## ([method ScreenBrowsing.state_at]) replayed from the acts as its steps ([method _steps]): dark until it is woken, on the blank
+## tab it wakes to; the page up, or the one before it while the hand reaches the next; scrolled ([method _page_scroll]); its
+## words read off it lit; the desk's time. `{on: 0}` alone while it is dark.
 func tablet_at(t: float) -> Dictionary:
 	_p()
-	var lift := 0.0
-	var power := 0.0
+	var lift := lift(t).x
+	var face := screen.state_at(_steps(), t, 0, func(_page: int, at: float) -> float:
+		var i := _up_at(at)
+		return _page_scroll(i, at) if i >= 0 else 0.0)
+	if float(face["on"]) <= 0.0:
+		return {"lift": lift, "face": {"on": 0.0}}
+	face["minutes"] = int(format.asked("minutes_at", [t], 22 * 60))
+	face["battery"] = 64.0 - t / 600.0
+	var up := _up_at(t)
+	if up >= 0:
+		face["lit"] = _page_lit(up, t)
+	return {"lift": lift, "face": face}
+
+
+## The acts as the browsing engine's steps ([ScreenBrowsing]), in order: the screen woken as the tablet is picked up and locking
+## itself once it is laid down; each page reached ([method page_times]) - its link or the page's search box tapped, its address
+## or search typed, back or a new tab's plus tapped - loading and coming up in its tab; a reply typed into a page's message box
+## as it is said, and sent; a live page's sound tapped on round each run of words heard through the tablet, and off after.
+func _steps() -> Array:
+	_p()
+	var out: Array = []
+	var before := -1                      # the page action up before this one
 	for i in _acts.size():
 		var a: Dictionary = _acts[i]
-		if String(a["kind"]) != "tablet" or _t0[i] > t or _t0[i] == INF:
+		var t := _t0[i]
+		if t == INF:
 			continue
-		var r := (t - _t0[i]) * _sp[i]
-		var way := clampf((t - _t0[i]) / time_of(i), 0.0, 1.0)
-		if bool(a["up"]):
-			lift = way
-			power = maxf(power, clampf((r - 0.5) / 0.4, 0.0, 1.0))
-		else:
-			lift = 1.0 - way
-			power = _locking(t - _laid_at(i))
-	if power <= 0.0:
-		return {"lift": lift, "face": {"power": 0.0}}
-	var face := {"power": snappedf(power, 0.02), "textures": page_texture, "url": "", "tabs": [_tab_title(-1)], "tab": 0,
-		"seed": _seed,
-		"minutes": int(format.asked("minutes_at", [t], 22 * 60)), "battery": 64.0 - t / 600.0, "now": snappedf(t, 0.05)}
-	var cur := -1
-	for i in _acts.size():
-		if String((_acts[i] as Dictionary)["kind"]) == "page" and _t0[i] <= t and _t0[i] < INF:
-			cur = i
-	if cur < 0:
-		return {"lift": lift, "face": face}
-	var before := _page_before(cur)
-	var a: Dictionary = _acts[cur]
-	var pt := page_times(cur)
-	var how := String(a["how"])
-	var sp := _sp[cur]
-	var load := float(pt["load"])
-	if t >= float(pt["shown"]):
-		_browser_after(face, cur)
-		face["scroll"] = snappedf(_page_scroll(cur, t), 0.5)
-		face["lit"] = _page_lit(cur, t)
-		if how == "tab":
-			# a blank tab takes an address: its bar ready, the keyboard up
-			face["typing"] = true
-			face["typed"] = ""
-			face["kb"] = snappedf(smoothstep(0.0, 1.0, (t - float(pt["shown"])) * sp / KEYBOARD), 0.02)
-		elif float(pt["edit"]) < INF:
-			face["kb"] = snappedf(1.0 - smoothstep(0.0, 1.0, (t - load) * sp / KEYBOARD), 0.02)
-		_post_at(face, cur, t)
-		_sound_at(face, cur, t)
-		_clear_keyboard(face)
-		return {"lift": lift, "face": face}
-	# what was up before it, while the hand reaches this one
-	var blank := before >= 0 and String((_acts[before] as Dictionary)["how"]) == "tab"
-	if before >= 0:
-		_browser_after(face, before)
-		face["scroll"] = snappedf(_page_scroll(before, _t0[cur]), 0.5)
-	match how:
-		"tap", "search":
-			var want := _reach_scroll(before, cur)
-			if want >= 0.0:
-				var u := smoothstep(0.0, 1.0, (t - _t0[cur]) / maxf(float(pt["tap"]) - _t0[cur] - 0.2, 0.1))
-				face["scroll"] = snappedf(lerpf(float(face["scroll"]), want, u), 0.5)
-				_tap(face, _reach_rect(before, cur).get_center() + Vector2(0.0, BrowserChrome.TOP - float(face["scroll"])),
-					float(pt["tap"]), t)
+		var sp := _sp[i]
+		var step := {"t0": t, "pace": sp}
+		match String(a["kind"]):
+			"tablet":
+				if bool(a["up"]):
+					step["on"] = Vector2(t + 0.5 / sp, t + 0.9 / sp)
+				else:
+					step["lock"] = _laid_at(i)
+			"page":
+				_page_step(step, i, before)
+				before = i
+				for so in _sound_steps(i):
+					(so as Dictionary)["n"] = out.size()
+					out.append(so)
+			"post":
+				if not _post_step(step, i):
+					continue
+			_:
+				continue
+		step["n"] = out.size()
+		out.append(step)
+	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+		return float(x["t0"]) < float(y["t0"]) or (float(x["t0"]) == float(y["t0"]) and int(x["n"]) < int(y["n"])))
+	return out
+
+
+## Page action [param i] as a step into [param step]: what the finger goes to on the page of page action [param before] (the
+## one up as it begins), what is typed, the page loading and coming up.
+func _page_step(step: Dictionary, i: int, before: int) -> void:
+	var a: Dictionary = _acts[i]
+	var pt := page_times(i)
+	step.merge({"page": int(a["page"]), "tab": int(a.get("tab", 0)), "behind": int(a.get("behind", 0)), "show": pt["shown"],
+		"load": Vector2(float(pt["load"]), float(pt["shown"]))})
+	var from := int((_acts[before] as Dictionary)["page"]) if before >= 0 else -1
+	match String(a["how"]):
+		"tap":
+			var wi := _reach_word(before, i)
+			if wi >= 0:
+				step["taps"] = [{"t": pt["tap"], "at": "link", "from": from, "word": wi}]
 		"back":
-			_tap(face, BrowserChrome.back_at(), float(pt["tap"]), t)
+			step["taps"] = [{"t": pt["tap"], "at": "back"}]
 		"tab":
-			_tap(face, BrowserChrome.plus_rect(Vector2(SIZE)).get_center(), float(pt["tap"]), t)
-	if blank:
-		# a blank tab's bar is ready, its keyboard up
-		face["typing"] = true
-		face["typed"] = ""
-		face["kb"] = 1.0
-	var keys: PackedFloat32Array = pt["keys"]
-	var edit := float(pt["edit"])
-	if edit < INF and t >= edit:
-		var typed := String(a["text"])
-		var n := 0
-		while n < keys.size() and keys[n] <= t:
-			n += 1
-		var in_box := not bool(a["bar"])
-		if t < load:
-			if in_box:
-				face["box"] = typed.substr(0, n)
-			else:
-				face["typing"] = true
-				face["typed"] = typed.substr(0, n)
-			if not blank:
-				face["kb"] = snappedf(smoothstep(0.0, 1.0, (t - edit) * sp / KEYBOARD), 0.02)
-			if n > 0 and (t - keys[n - 1]) * sp < KEY_SHOWN:
-				face["key"] = typed[n - 1]
-				face["key_k"] = snappedf(1.0 - (t - keys[n - 1]) * sp / KEY_SHOWN, 0.05)
-			elif (load - t) * sp < 0.25:
-				face["key"] = "\n"
-				face["key_k"] = 1.0
-		else:
-			if in_box:
-				face["box"] = typed
-			face["typing"] = false
-			face["kb"] = snappedf(1.0 - smoothstep(0.0, 1.0, (t - load) * sp / KEYBOARD), 0.02)
-	if t >= load and not how in ["back", "tab"]:
-		face["url"] = _bar_text(int(a["page"]))
-		face["load"] = snappedf(clampf((t - load) / maxf(float(pt["go"]), 0.01), 0.0, 1.0), 0.02)
-	return {"lift": lift, "face": face}
+			step["taps"] = [{"t": pt["tap"], "at": "plus"}]
+			step["adds"] = pt["load"]
+			step["adds_page"] = -1
+		"type", "search":
+			var bar := bool(a["bar"])
+			if not bar:
+				step["taps"] = [{"t": pt["tap"], "at": "search", "from": from}]
+			step.merge({"field": "bar" if bar else "search", "text": String(a["text"]), "edit": pt["edit"], "keys": pt["keys"],
+				"go": pt["load"]})
+
+
+## Reply action [param i] as a step into [param step]: its page's message box tapped, its words typed as they are said, its Send
+## pressed. False for a page that takes no reply.
+func _post_step(step: Dictionary, i: int) -> bool:
+	var a: Dictionary = _acts[i]
+	var pg := _tablet_page(int(a.get("page", -1)))
+	if pg.is_empty() or (pg["page"] as WebPage).reply_rect.size == Vector2.ZERO:
+		return false
+	var tapped := _t0[i] + (TabletPart.POST - 0.6) / _sp[i]
+	var sent := _sent_at(i)
+	var taps: Array = [{"t": tapped, "at": "reply"}]
+	if sent < INF:
+		taps.append({"t": sent - 0.15, "at": "send"})
+	step.merge({"taps": taps, "field": "reply", "text": String(a["text"]), "edit": tapped,
+		"keys": _chars.get(i, PackedFloat32Array()), "go": sent})
+	return true
+
+
+## The sound of page action [param i]'s page, a live page's: tapped on [constant SOUND_LEAD] before each run of words heard
+## through the tablet while it is up, and off [constant SOUND_TAIL] after it, a step each.
+func _sound_steps(i: int) -> Array:
+	var pg := _tablet_page(int((_acts[i] as Dictionary)["page"]))
+	if pg.is_empty() or (pg["page"] as WebPage).sound_rect.size == Vector2.ZERO:
+		return []
+	var from := _t0[i]
+	var to := _page_end(i)
+	var out: Array = []
+	for run in _heard:
+		var r: Dictionary = run
+		if String(r["band"]) != "tablet":
+			continue
+		var on := _word_t0(int(r["from"])) - SOUND_LEAD
+		var off := _word_t1(int(r["to"]) - 1) + SOUND_TAIL
+		if on == INF or on < from or on >= to:
+			continue
+		var taps: Array = [{"t": on, "at": "sound"}]
+		if off < INF:
+			taps.append({"t": off, "at": "sound"})
+		out.append({"t0": on, "sound": Vector2(on, off), "taps": taps})
+	return out
 
 
 ## When the tablet put down by action [param i] lies on the desk again - where that falls on the reading, for one put down
@@ -768,102 +758,8 @@ func lift(t: float) -> Vector2:
 	return out
 
 
-## How lit the tablet's screen is [param lain] seconds after it is laid down (0-1): left on for [constant LOCK], dimmed
-## to [constant DIMMED] for the last [constant DIM] of them, then dark over [constant OFF].
-static func _locking(lain: float) -> float:
-	if lain >= LOCK:
-		return DIMMED * (1.0 - clampf((lain - LOCK) / OFF, 0.0, 1.0))
-	return lerpf(1.0, DIMMED, smoothstep(0.0, 1.0, (lain - (LOCK - DIM)) / 0.6))
-
-
-## A reply typed into the message box of the page of page action [param i], at [param t], into [param face]: the box
-## tapped, the keyboard up, its words so far (`post`), and its Send pressed - then the box empty again, and what was sent
-## (`sent`: `{text, at}`) for a live page to show with its paid messages ([WebPage]).
-func _post_at(face: Dictionary, i: int, t: float) -> void:
-	var page: WebPage = face.get("page")
-	if page == null or page.reply_rect.size == Vector2.ZERO:
-		return
-	for k in range(i + 1, _acts.size()):
-		var b: Dictionary = _acts[k]
-		if String(b["kind"]) == "page" or (String(b["kind"]) == "tablet" and not bool(b["up"])):
-			return
-		if String(b["kind"]) != "post" or _t0[k] == INF or _t0[k] > t:
-			continue
-		var sp := _sp[k]
-		var tapped := _t0[k] + (TabletPart.POST - 0.6) / sp
-		var sent := _sent_at(k)
-		var down := Vector2(0.0, BrowserChrome.TOP - float(face.get("scroll", 0.0)))
-		if t >= tapped:
-			face["posting"] = true
-		if t >= sent:
-			# sent: the box empty again, the keyboard going down; on a live page it stands with the paid messages
-			face["kb"] = snappedf(1.0 - smoothstep(0.0, 1.0, (t - sent) * sp / KEYBOARD), 0.02)
-			var was: Array = face.get("sent", [])
-			face["sent"] = was + [{"text": String(b["text"]), "at": sent}]
-			_tap(face, page.send_rect().get_center() + down, sent - 0.15, t)
-			continue
-		_tap(face, page.reply_rect.get_center() + down, tapped, t)
-		if sent < INF and t >= sent - 0.15:
-			_tap(face, page.send_rect().get_center() + down, sent - 0.15, t)
-		if t < tapped:
-			continue
-		face["kb"] = snappedf(smoothstep(0.0, 1.0, (t - tapped) * sp / KEYBOARD), 0.02)
-		var times: PackedFloat32Array = _chars.get(k, PackedFloat32Array())
-		var n := 0
-		while n < times.size() and times[n] <= t:
-			n += 1
-		var text := String(b["text"])
-		face["post"] = text.substr(0, n)
-		if n > 0 and (t - times[n - 1]) * sp < KEY_SHOWN:
-			face["key"] = text[n - 1]
-			face["key_k"] = snappedf(1.0 - (t - times[n - 1]) * sp / KEY_SHOWN, 0.05)
-
-
-## A live page's sound button at [param t], into [param face] (page action [param i]'s page): muted, and tapped on
-## [constant SOUND_LEAD] before each run of words heard through the tablet while the page is up, and off again
-## [constant SOUND_TAIL] after it (`sound`, and the finger's `tap`).
-func _sound_at(face: Dictionary, i: int, t: float) -> void:
-	var page: WebPage = face.get("page")
-	if page == null or page.sound_rect.size == Vector2.ZERO:
-		return
-	var from := _t0[i]
-	var to := _page_end(i)
-	var at := page.sound_rect.get_center() + Vector2(0.0, BrowserChrome.TOP - float(face.get("scroll", 0.0)))
-	for run in (_heard as Array):
-		var r: Dictionary = run
-		if String(r["band"]) != "tablet":
-			continue
-		var on := _word_t0(int(r["from"])) - SOUND_LEAD
-		var off := _word_t1(int(r["to"]) - 1) + SOUND_TAIL
-		if on == INF or on < from or on >= to:
-			continue
-		if t >= on and t < off:
-			face["sound"] = true
-		if t >= on and t < on + 0.5:
-			_tap(face, at, on, t)
-		elif off < INF and t >= off and t < off + 0.5:
-			_tap(face, at, off, t)
-
-
-## A live page ([WebPage], built to the screen) with a reply being typed into it pushed up by as much as the keyboard
-## covers of its message box, and down again as the keyboard goes: the words typed stay in sight. The finger's tap goes with it.
-func _clear_keyboard(face: Dictionary) -> void:
-	var page: WebPage = face.get("page")
-	if page == null or not page.live or not bool(face.get("posting", false)):
-		return
-	var size := Vector2(SIZE)
-	var keys_top := size.y - size.y * BrowserChrome.KEYBOARD * float(face.get("kb", 0.0))
-	var scroll := float(face.get("scroll", 0.0))
-	var push := maxf(page.reply_rect.end.y + BrowserChrome.TOP - scroll + KEYBOARD_CLEAR - keys_top, 0.0)
-	if push <= 0.0:
-		return
-	face["scroll"] = snappedf(scroll + push, 0.5)
-	if face.has("tap"):
-		face["tap"] = (face["tap"] as Vector2) - Vector2(0.0, push)
-
-
 ## Is the desk playing live into the tablet's player at [param t]: a `live: tablet` begun, and the tablet's screen not gone dark
-## since (laid down, it plays on until it locks, [method _locking]; picked up again before that, it never stopped)?
+## since (laid down, it plays on until it locks, [method ScreenBrowsing.locking]; picked up again before that, it never stopped)?
 func live_at(t: float) -> bool:
 	_p()
 	var live := false
@@ -880,7 +776,7 @@ func live_at(t: float) -> bool:
 					live = false
 				locks = INF
 			else:
-				locks = _laid_at(i) + LOCK + OFF
+				locks = _laid_at(i) + ScreenBrowsing.LOCK + ScreenBrowsing.OFF
 	return live and t < locks
 
 
@@ -991,25 +887,13 @@ func keys(_was: Dictionary) -> Dictionary:
 
 
 func mount(_st: SubViewport) -> void:
-	_vp = SubViewport.new()
-	_vp.size = SIZE
-	_vp.disable_3d = true
-	_vp.transparent_bg = false
-	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(_vp)
-	_face = _Screen.new(self)
-	_vp.add_child(_face)
+	screen.textures = page_texture
+	screen.mount(self)
 
 
-## Its screen (null before it is mounted).
-func texture() -> Texture2D:
-	return _vp.get_texture() if _vp != null else null
-
-
-## The set stood: its screen bound to its thing's face, through the tablet format's own glass - its rounded corners, its glow, its
-## size and corners the make's face's.
+## The set stood: its screen drawn on its thing's face through the browsing engine's glass ([method ScreenBrowsing.glass_on]),
+## as bright as its `glow`.
 func stood(on: Dictionary) -> void:
-	_glass = null
 	var made: Dictionary = on.get("generated", {})
 	_home = made.get("tablet_home", Transform3D())
 	_drawn = made.get("tablet_drawn", _home)
@@ -1019,90 +903,15 @@ func stood(on: Dictionary) -> void:
 	_held_at = made.get("tablet_held", Callable())
 	var rig: Variant = (on.get("rigs", {}) as Dictionary).get(String(setting("role")))
 	_stood = rig is Object
-	var node: MeshInstance3D = (rig as Object).call("face", String(setting("face"))) if rig is Object else null
-	if node == null:
-		return
-	var part: Dictionary = (rig as Object).call("face_part", String(setting("face")))
-	_glass = ShaderMaterial.new()
-	_glass.shader = BrowserChrome.glass()
-	_glass.set_shader_parameter("screen_tex", texture())
-	_glass.set_shader_parameter("size", (part.get("size", Vector2(15.0, 20.0)) as Vector2) * 0.01)
-	_glass.set_shader_parameter("radius", float(part.get("round", 0.6)) * 0.01 if String(part.get("outline", "")) == "rounded"
-		else 0.0)
-	_glass.set_shader_parameter("glow", 0.0)
-	node.material_override = _glass
-
-
-## Its screen drawn as [param face] ([method tablet_at]'s) has it, only when that changed, its glass glowing as lit as it is.
-func show(face: Dictionary) -> void:
-	if _glass != null:
-		_glass.set_shader_parameter("glow", float(setting("glow")) * float(face.get("power", 0.0)))
-	if _face == null or face == _face.state:
-		return
-	_face.state = face
-	_face.queue_redraw()
-	_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-
-
-## The tablet ([BrowserChrome]): dark when off; awake, the page set by the tablet format ([WebPage]), scrolled, the
-## words read off it lit as the tablet format lights them - a blank tab's page where there is none - under the browser: its
-## tabs, back, the address bar (typed into while an address is typed, a line loading under it); a search typed into the
-## page's own box, a reply into its message box; the status bar with the desk's time; the keyboard while anything is
-## typed; a finger's tap a ring.
-func _draw(c: CanvasItem, st: Dictionary) -> void:
-	var size := Vector2(SIZE)
-	c.draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0))
-	var power := float(st.get("power", 0.0))
-	if power <= 0.0:
-		return
-	c.draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
-	var page: WebPage = st.get("page", null)
-	var top := BrowserChrome.TOP
-	var down := Vector2(0.0, top - float(st.get("scroll", 0.0)))
-	if page != null:
-		page.draw(c, top, float(st.get("scroll", 0.0)), top, size.y, st.get("lit", {}), float(st.get("now", 0.0)),
-			st.get("textures", func(_k: String) -> Texture2D: return null),
-			{"sent": st.get("sent", []), "sound": st.get("sound", false)})
-		if st.has("box"):
-			BrowserChrome.draw_typed(c, Rect2(page.search_rect.position + down, page.search_rect.size), String(st["box"]))
-		if st.has("post"):
-			BrowserChrome.draw_typed(c, Rect2(page.reply_rect.position + down, page.reply_rect.size - Vector2(160.0, 0.0)),
-				String(st["post"]), 28.0)
-	else:
-		BrowserChrome.draw_start(c, size, int(st.get("seed", 0)))
-	var typing := bool(st.get("typing", false))
-	BrowserChrome.draw_browser(c, size,
-		{"tabs": st.get("tabs", [""]), "tab": int(st.get("tab", 0)), "can_back": bool(st.get("can_back", false)),
-		"url": String(st.get("url", "")), "editing": typing, "typed": String(st.get("typed", "")),
-			"load": float(st.get("load", -1.0)),
-		"now": float(st.get("now", 0.0))})
-	BrowserChrome.draw_status(c, size, true, int(st.get("minutes", 0)), float(st.get("battery", 70.0)))
-	BrowserChrome.draw_keyboard(c, size, float(st.get("kb", 0.0)), String(st.get("key", "")), float(st.get("key_k", 0.0)))
-	var tap_u := float(st.get("tap_u", -1.0))
-	if tap_u >= 0.0 and tap_u < 1.0:
-		var at: Vector2 = st.get("tap", size * 0.5)
-		c.draw_circle(at, lerpf(26.0, 56.0, tap_u), Color(0.16, 0.42, 1.0, 0.35 * (1.0 - tap_u)))
-	if power < 1.0:
-		c.draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.0, 0.0, 1.0 - power))
-
-
-## Its screen, drawn by the tablet.
-class _Screen extends Node2D:
-	var tablet: TabletPart
-	var state := {}
-
-	func _init(t: TabletPart) -> void:
-		tablet = t
-
-	func _draw() -> void:
-		tablet._draw(self, state)
+	screen.glow = float(setting("glow"))
+	screen.glass_on(rig as Object if rig is Object else null, String(setting("face")))
 
 
 ## The spoken words read off a page as they are said, `{spoken word: true}` ([method SpinePart.captioned]): never captioned.
 func shown_words() -> Dictionary:
 	_p()
 	var out := {}
-	var view := float(SIZE.y) - BrowserChrome.TOP
+	var view := ScreenBrowsing.view(0)
 	for i in _acts.size():
 		var a: Dictionary = _acts[i]
 		if String(a["kind"]) != "page" or int(a["page"]) < 0:
@@ -1323,8 +1132,8 @@ func pose(t: float) -> void:
 	var st := tablet_at(t)
 	_held = lift(t).x > 0.0
 	var face: Dictionary = st["face"]
-	show(face)
-	if float(face.get("power", 0.0)) > 0.0 and live_at(t):
+	screen.show(face)
+	if float(face.get("on", 0.0)) > 0.0 and live_at(t):
 		format.asked("live_view", [], null)
 
 

@@ -3,16 +3,17 @@ class_name BrowsingPart
 
 ## BrowsingPart - a reading as somebody browsing the web on a device lying on a desk: its screen the face of the set's thing that
 ## plays [member FIELDS] `role` (the tablet prop's `screen`, a picture on a face as any screen in a scene shows one), the web
-## pages its definition's grammar reads ([WebScript], the part `web`) laid out into its column ([WebPage]) under the browser's
-## furniture ([BrowserChrome]), and the desk round it dressed from the note's desk rows ([DeskDress], the definition's
-## `desk_look`, `set` and `environment`).
+## pages its definition's grammar reads ([WebScript], the part `web`) browsed by the browsing engine ([ScreenBrowsing]: its pages,
+## the hand's taps, typing, loads, tabs and keyboard, drawn under the browser's furniture), and the desk round it dressed from the
+## note's desk rows ([DeskDress], the definition's `desk_look`, `set` and `environment`). What is its own is how a reading drives
+## the screen: the acts read from the gaps, each page's scroll kept on the reading, the turn to landscape and the camera.
 ##
 ## The voice reads what is on the page; the hand acts in the rests the voice leaves for it (`<!-- action-hold -->`, sized by the
 ## same [method WebScript.phases] this part schedules from). Everything on the screen is a function of show time: actions are
-## placed in the gaps between the spoken words that bracket them (the words followed by the definition's spine, the acts placed
-## by its gaps part: `spine` and `gaps`, reached by key) and the screen is replayed from them every frame ([method _state_at]),
-## scroll included ([method _build_flings]), so an export draws what the live reading drew and a reading that restarts lands on
-## the right page.
+## placed in the gaps between the spoken words that bracket them (the words followed by the definition's spine, the acts placed by
+## its gaps part: `spine` and `gaps`, reached by key), handed to the engine as its steps ([method _steps]) and the screen is
+## replayed from them every frame ([method _state_at]), scroll included ([method _build_flings]), so an export draws what the live
+## reading drew and a reading that restarts lands on the right page.
 ##
 ## The device never moves; the camera does. Turning to landscape swings the camera a quarter turn round it, and the screen's
 ## content counter-rotates against the same curve so it stays upright while the device turns beneath it, re-laid out for the new
@@ -84,20 +85,8 @@ func doc_changed(subs: Object) -> bool:
 	return format.doc_changed(subs)
 
 
-## The screen, in texture pixels (portrait, 3:4), and the screen the camera's distances are for (meters, 3:4): a face of another
-## size is seen from as much further or nearer.
-const SW := 1200.0
-const SH := 1600.0
+## The screen the camera's distances are for (meters, 3:4): a face of another size is seen from as much further or nearer.
 const SCREEN := Vector2(0.15, 0.2)
-## The browser's chrome, in logical pixels: status bar, tab strip, address bar row.
-const STATUS := BrowserChrome.STATUS
-const TABS := BrowserChrome.TABS
-const BAR := BrowserChrome.BAR
-const TOP := BrowserChrome.TOP
-## A tap: the finger coming down, then the press and its ripple; and how long a pressed link stays shaded.
-const TOUCH_IN := 0.22
-const TOUCH_OUT := 0.6
-const PRESS_HOLD := 0.7
 ## The camera: how far it stands for the whole device and for the line being read, portrait -> landscape (meters, for a screen
 ## [constant SCREEN] tall; its lens, a long one as in the book, is its world part's).
 const WIDE := Vector2(0.64, 0.48)
@@ -157,8 +146,11 @@ var _doc: Dictionary = {}
 var _source := ""
 var _title := ""
 var _rev := -1
-var _lays := {}                  # "page|orient" -> WebPage
 var _textures := {}
+## The screen browsed ([ScreenBrowsing]): its pages, the hand's steps replayed and drawn.
+var screen := ScreenBrowsing.new()
+var _steps_of: Array = []        # the acts as the screen's steps ([method _steps])...
+var _steps_for = null            # ...and the schedule they were made from
 
 ## The words heard as the spine follows them ([member SpinePart.follower]: subtitle word -> spoken index, -1 for none; when each
 ## spoken word began and ended, -1 unknown), and the acts as its gaps part placed them (`[{a, t0, s}]` by start time).
@@ -170,11 +162,8 @@ var _st1: PackedFloat32Array:
 	get: return _follower().st1
 var _sched: Array:
 	get: return format.part_by("gaps").call("schedule")
-var _flings := {}                # page -> [{t, from, to, dur}]
+var _flings := {}                # page -> its scroll's moves ([method ScreenBrowsing.move])
 
-var _vp: SubViewport
-var _canvas: ScreenCanvas
-var _canvas_in: ScreenCanvas     # the incoming layout during a turn's dissolve
 var _root3: Node3D
 var _cam: Camera3D
 var _env: Environment
@@ -182,12 +171,9 @@ var _glow: OmniLight3D
 var _lamp: SpotLight3D
 var _fill: DirectionalLight3D
 var _desk: DeskDress
-var _glass_mat: ShaderMaterial = null
 var _glass_xf := Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP), Vector3.ZERO)
 var _glass := SCREEN             # the face read, meters
 var _seed := 0
-var _hue0 := 0.0                 # where the rainbow starts, per session
-var _char0 := PackedInt32Array() # word -> its first letter's place in the running text
 var _st: Dictionary = {}         # this frame's screen state
 var _now := 0.0
 
@@ -204,7 +190,7 @@ var _ctx := ""
 var _quick := 0.0
 var _snap := true
 var _last_now := 0.0
-var _page_span := {}
+var _page_span := {}             # page -> Vector2i(first, last) spoken index on it
 var _spans := {}                 # "page|orient|block" -> Vector2(top, bottom), see _block_span
 var _block_words := {}           # "page|block" -> Array of the words in it
 var _start_si := -1              # a mid-way start: the spoken index the reading begins at
@@ -220,25 +206,13 @@ const BATTERY_PCT_S := 360.0
 ## A spoken word whose time is not known yet (not "any negative time": words before a mid-way start are
 ## known, and long past).
 const NO_TIME := -1.0
-             # page -> Vector2i(first, last) spoken index on it
 
 
 # --- mount ---------------------------------------------------------------------------
 
-func mount(st: SubViewport) -> void:
-	_vp = SubViewport.new()
-	_vp.size = Vector2i(int(SW), int(SH))
-	_vp.disable_3d = true
-	_vp.transparent_bg = false
-	_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	add_child(_vp)
-	_canvas = ScreenCanvas.new()
-	_canvas.part = self
-	_vp.add_child(_canvas)
-	_canvas_in = ScreenCanvas.new()
-	_canvas_in.part = self
-	_canvas_in.layer = 1
-	_vp.add_child(_canvas_in)
+func mount(_st: SubViewport) -> void:
+	screen.textures = _texture_for
+	screen.mount(self)
 	_build_world()
 
 
@@ -268,27 +242,17 @@ func _build_world() -> void:
 ## The set has stood ([SetPart]): the screen drawn onto the face of the thing playing [member FIELDS] `role`, its glass as lit as
 ## the screen is, and where that face lies (its middle, its axes and its size) for the camera and the touches.
 func stood(on: Dictionary) -> void:
-	_glass_mat = null
 	var face := String(setting("face"))
 	var rig: PropRig = (on.get("rigs", {}) as Dictionary).get(String(setting("role")))
-	var node: MeshInstance3D = rig.face(face) if rig != null else null
-	if node == null:
+	screen.glow = float(setting("glow"))
+	if screen.glass_on(rig, face) == null:
 		return
-	var part := rig.face_part(face)
 	_glass = rig.face_size(face)
 	var in_set := rig.node.transform
 	if rig.node.is_inside_tree() and _root3.is_inside_tree():
 		in_set = _root3.global_transform.affine_inverse() * rig.node.global_transform
 	_glass_xf = in_set * rig.face_xf(face)
 	_glass_xf.basis = _glass_xf.basis.orthonormalized()
-	_glass_mat = ShaderMaterial.new()
-	_glass_mat.shader = BrowserChrome.glass()
-	_glass_mat.set_shader_parameter("screen_tex", _vp.get_texture())
-	_glass_mat.set_shader_parameter("size", (part.get("size", Vector2(15.0, 20.0)) as Vector2) * 0.01)
-	_glass_mat.set_shader_parameter("radius", float(part.get("round", 0.6)) * 0.01 if String(part.get("outline", "")) == "rounded"
-		else 0.0)
-	_glass_mat.set_shader_parameter("glow", float(setting("glow")))
-	node.material_override = _glass_mat
 	_glow.omni_range = GLOW_RANGE * _sized()
 	_glow.position = _glass_xf * Vector3(0.0, 0.0, GLOW_UP * _sized())
 	_snap = true
@@ -329,7 +293,7 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 
 ## What the desk hands its EnvironmentPart ([DeskDress]): the wide view over the device as it is now.
 func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
-	var aim := _world_of(logical(0) * 0.5)
+	var aim := _world_of(ScreenBrowsing.logical(0) * 0.5)
 	var p := deg_to_rad(PITCH_WIDE)
 	var at := aim + Vector3(0.0, sin(p), cos(p)) * WIDE.x * _sized()
 	return _desk.environment_inputs(Transform3D(Basis.IDENTITY, at).looking_at(aim, Vector3.UP), _cam.fov if _cam != null
@@ -343,7 +307,7 @@ func environment_tune() -> void:
 
 func begin_session() -> void:
 	_seed = feed.session_seed()
-	_hue0 = float(hash([_seed, "hue"]) & 0xFFFF) / 65535.0
+	screen.seed = _seed
 	_reset_reading()
 	_snap = true
 
@@ -400,7 +364,7 @@ func bind_captions(subs) -> bool:
 	_doc = {}
 	# the old screen goes with the old document
 	_st = {}
-	_lays = {}
+	screen.begin({})
 	_spans = {}
 	_block_words = {}
 	_reset_reading()
@@ -429,12 +393,7 @@ func advance(_features, delta: float, bookend: float) -> void:
 		_dress_desk({}, Surroundings.sanitize({}), "")
 	_desk.light.tick(t)
 	_tick_camera(delta)
-	_canvas.queue_redraw()
-	var fade: Vector3 = _st.get("fade", Vector3(0, 0, -1))
-	_canvas_in.visible = fade.z >= 0.0
-	_canvas_in.modulate.a = clampf(fade.z, 0.0, 1.0)
-	if _canvas_in.visible:
-		_canvas_in.queue_redraw()
+	_show()
 
 
 # --- the document ----------------------------------------------------------------------
@@ -475,32 +434,12 @@ func _ensure_doc() -> void:
 		var pg := int((_doc["words"][sp[si]] as Dictionary)["page"])
 		var cur: Vector2i = _page_span.get(pg, Vector2i(si, si))
 		_page_span[pg] = Vector2i(mini(cur.x, si), maxi(cur.y, si))
-	_char0 = PackedInt32Array()
-	var c := 0
-	for w in _doc["words"]:
-		_char0.append(c)
-		c += String((w as Dictionary)["text"]).length() + 1
-	_lays = {}
+	screen.begin(_doc)
 	_spans = {}
 	_block_words = {}
 	_reset_reading()
 	print("ghost: tablet - %d pages, %d actions, %d spoken words" % [(_doc["pages"] as Array).size(),
 		(_doc["actions"] as Array).size(), (_doc["spoken"] as PackedInt32Array).size()])
-
-
-## The layout of page [param p] for orientation [param o] (0 portrait, 1 landscape).
-func layout(p: int, o: int) -> WebPage:
-	var k := "%d|%d" % [p, o]
-	if not _lays.has(k):
-		var lp := WebPage.new()
-		var L := logical(o)
-		lp.build(_doc, p, L.x, (L.y - TOP) * 2.4, L.y - TOP)
-		_lays[k] = lp
-	return _lays[k]
-
-
-static func logical(o: int) -> Vector2:
-	return Vector2(SW, SH) if o == 0 else Vector2(SH, SW)
 
 
 func _texture_for(key: String) -> Texture2D:
@@ -620,10 +559,6 @@ static func _ph(a: Dictionary) -> Dictionary:
 		int(a.get("m", 0)), (a.get("hops", []) as Array).size())
 
 
-static func _vh(o: int) -> float:
-	return logical(o).y - TOP
-
-
 ## The scroll, per page, as a list of moves in time order. Two kinds of move, as a hand makes them: a
 ## flick (fast at once, then gliding to rest) to reach a link about to be tapped, and a drag (eased in
 ## and out) for everything else - keeping the line being read in view, and a skim, which drags down to
@@ -674,15 +609,15 @@ func _build_flings() -> void:
 				var no := _orient_at(t)
 				if no == o:
 					continue
-				var m0 := maxf(1.0, layout(p, o).height - _vh(o))
-				var m1 := maxf(0.0, layout(p, no).height - _vh(no))
-				cur = clampf(_eval(list, t) / m0 * m1, 0.0, m1)
+				var m0 := maxf(1.0, screen.page(p, o).height - ScreenBrowsing.view(o))
+				var m1 := maxf(0.0, screen.page(p, no).height - ScreenBrowsing.view(no))
+				cur = clampf(ScreenBrowsing.scroll_at(list, t) / m0 * m1, 0.0, m1)
 				o = no
-				list.append({"t": t, "from": cur, "to": cur, "dur": 0.0, "o": o})
+				ScreenBrowsing.jump(list, t, cur)["o"] = o
 				continue
-			var lp := layout(p, o)
+			var lp := screen.page(p, o)
 			var r: Rect2 = lp.word_rect.get(int(x["wi"]), Rect2())
-			var vh := _vh(o)
+			var vh := ScreenBrowsing.view(o)
 			var mx := maxf(0.0, lp.height - vh)
 			match String(x["kind"]):
 				"read":
@@ -695,9 +630,8 @@ func _build_flings() -> void:
 						to = clampf(r.position.y - vh * READ_BAND.x, 0.0, mx)
 					if to != cur:
 						cur = to
-						var from := _eval(list, t)
-						var dur := _drag_time(absf(cur - from))
-						list.append({"t": t, "from": from, "to": cur, "dur": dur, "drag": true, "o": o})
+						var dur := ScreenBrowsing.drag_time(absf(cur - ScreenBrowsing.scroll_at(list, t)))
+						ScreenBrowsing.move(list, t, cur, dur)["o"] = o
 						busy_until = t + dur
 				"skim":
 					# stops: each picture centered where the camera looks, then the next words placed as a
@@ -717,22 +651,21 @@ func _build_flings() -> void:
 					else:
 						# a glance before leaving: some way further down (a screen for an unread page, a
 						# third of one on a real page, whose top is the part worth looking at)
-						stops.append(clampf(_eval(list, t) + vh * float(x["depth"]), 0.0, mx))
+						stops.append(clampf(ScreenBrowsing.scroll_at(list, t) + vh * float(x["depth"]), 0.0, mx))
 					# each picture: dragged to, then held still for a real look; the last stop (the next
 					# words) takes whatever of the window is left
 					var win := float(x["w"])
 					var tk := t
 					for k in stops.size():
 						var last := k == stops.size() - 1
-						var from := _eval(list, tk)
 						var dur := maxf(1.0, t + win - tk) if last else WebScript.PICTURE_DRAG
-						if absf(float(stops[k]) - from) >= 6.0:
-							list.append({"t": tk, "from": from, "to": stops[k], "dur": dur, "drag": true, "o": o})
+						if absf(float(stops[k]) - ScreenBrowsing.scroll_at(list, tk)) >= 6.0:
+							ScreenBrowsing.move(list, tk, float(stops[k]), dur)["o"] = o
 						tk += WebScript.PICTURE_DWELL
 					cur = float(stops.back())
 					busy_until = t + win
 				"link":
-					var from := _eval(list, t)
+					var from := ScreenBrowsing.scroll_at(list, t)
 					# A link on screen is tapped where it is; only one off screen (or at its edge) is fetched
 					if r.position.y >= from + vh * LINK_MARGIN and r.end.y <= from + vh * (1.0 - LINK_MARGIN):
 						continue
@@ -744,8 +677,8 @@ func _build_flings() -> void:
 					for f in flicks:
 						var tf := t + win * float(f) / float(flicks)
 						var to := lerpf(from, want, float(f + 1) / float(flicks))
-						list.append({"t": tf, "from": _eval(list, tf), "to": to, "o": o,
-							"dur": minf(_fling_time(absf(to - from) / float(flicks)), win / float(flicks) * 1.5)})
+						ScreenBrowsing.move(list, tf, to, minf(ScreenBrowsing.fling_time(absf(to - from) / float(flicks)),
+							win / float(flicks) * 1.5), "fling")["o"] = o
 					cur = want
 					busy_until = t + win
 		_flings[p] = list
@@ -780,7 +713,7 @@ func _block_span(p: int, o: int, bi: int) -> Vector2:
 			if not _block_words.has(bk):
 				_block_words[bk] = []          # an Array: a packed array taken out of a dictionary is a copy
 			(_block_words[bk] as Array).append(wi)
-	var lp := layout(p, o)
+	var lp := screen.page(p, o)
 	var out := Vector2(INF, -INF)
 	var blocks: Array = (_doc["pages"][p] as Dictionary)["blocks"]
 	var take := [bi]
@@ -797,35 +730,11 @@ func _block_span(p: int, o: int, bi: int) -> Vector2:
 	return out
 
 
-static func _fling_time(d: float) -> float:
-	return clampf(0.45 + 0.22 * sqrt(d / 100.0), 0.55, 1.5)
-
-
-## A reader's drag is unhurried: a second for a few lines, two for a screenful.
-static func _drag_time(d: float) -> float:
-	return clampf(0.9 + 0.3 * sqrt(d / 100.0), 1.1, 2.2)
-
-
-## Position along the moves at [param t]. A flick is fast at once and glides to rest; a drag
-## eases in and out.
-static func _eval(list: Array, t: float) -> float:
-	var pos := 0.0
-	for f in list:
-		var d: Dictionary = f
-		if float(d["t"]) > t:
-			break
-		var dur := float(d["dur"])
-		var u := 1.0 if dur <= 0.0 else clampf((t - float(d["t"])) / dur, 0.0, 1.0)
-		var e := smoothstep(0.0, 1.0, u) if d.has("drag") else (1.0 - exp(-4.5 * u)) / (1.0 - exp(-4.5))
-		pos = lerpf(float(d["from"]), float(d["to"]), e)
-	return pos
-
-
 ## Page [param p]'s scroll at [param t], in the layout for orientation [param o]: during a dissolve both
 ## layouts are on screen, and the one not the page's own is given the same share of its length.
 func scroll_of(p: int, t: float, o := -1) -> float:
 	var list: Array = _flings.get(p, [])
-	var pos := _eval(list, t)
+	var pos := ScreenBrowsing.scroll_at(list, t)
 	if o < 0:
 		return pos
 	var lo := _orient_at(_shown_at(p))
@@ -835,131 +744,122 @@ func scroll_of(p: int, t: float, o := -1) -> float:
 		lo = int((f as Dictionary).get("o", lo))
 	if lo == o:
 		return pos
-	var m0 := maxf(1.0, layout(p, lo).height - _vh(lo))
-	var m1 := maxf(0.0, layout(p, o).height - _vh(o))
+	var m0 := maxf(1.0, screen.page(p, lo).height - ScreenBrowsing.view(lo))
+	var m1 := maxf(0.0, screen.page(p, o).height - ScreenBrowsing.view(o))
 	return clampf(pos / m0 * m1, 0.0, m1)
 
 
 # --- the screen, replayed ----------------------------------------------------------------
 
-## The whole screen at [param t], from the start: which app, which tab, what the address bar says, the
-## keyboard, the finger. Cheap (a chapter has tens of actions), and the screen never depends on what the
-## last frame showed.
+## The whole screen at [param t], replayed by the browsing engine ([ScreenBrowsing]) from the acts as they fell: which app, which
+## tab, what the bar says, the keyboard, the finger - and the turn, the camera's busy and skimming, the banner up, the status
+## bar's clock and the words lit. Cheap (a chapter has tens of actions), and the screen never depends on what the last frame
+## showed.
 func _state_at(t: float) -> Dictionary:
-	var st := {"on": 0.0, "app": "home", "open": 0.0, "tabs": [], "tab": 0, "bar": "",
-		"editing": "", "typed": "", "kb": 0.0, "key": "", "key_k": 0.0, "touch": Vector2(-1, -1),
-		"touch_k": 0.0, "load": -1.0, "busy": false, "hist": {}}
+	var o := _orient_at(t)
+	var st := screen.state_at(_steps(), t, o, func(p: int, at: float) -> float: return scroll_of(p, at, o))
 	st["turn"] = _turn_at(t)
-	st["orient"] = _orient_at(t)
 	st["fade"] = _fade_at(t)
-	var o := int(st["orient"])
+	st["busy"] = false
 	for e in _sched:
 		var t0 := float(e["t0"])
 		if t < t0:
 			break
 		var a: Dictionary = e["a"]
-		var kind := String(a["kind"])
-		var text := String(a.get("text", ""))
 		var ph := _ph(a)
 		var u := (t - t0) / float(e["s"])
 		if u < float(ph["end"]):
-			# a skim is reading, not handling: the camera stays on the page, and so for the thinking
-			# before a new tab
-			if kind == "skim" or u < float(ph.get("think", -1.0)):
+			# a skim is reading, not handling: the camera stays on the page, and so for the thinking before a new tab
+			if String(a["kind"]) == "skim" or u < float(ph.get("think", -1.0)):
 				st["skim"] = true
 			else:
 				st["busy"] = true
-		match kind:
-			"wake":
-				st["on"] = smoothstep(float(ph["on0"]), float(ph["on1"]), u)
-			"open":
-				st["on"] = 1.0
-				_touch(st, u, float(ph["tap"]), BrowserChrome.icon_rect(logical(o), 0, true).get_center())
-				if u >= float(ph["open0"]):
-					st["app"] = "browser"
-					st["open"] = smoothstep(float(ph["open0"]), float(ph["open1"]), u)
-					if (st["tabs"] as Array).is_empty():
-						(st["tabs"] as Array).append(-2)
-				_load(st, u, ph, int(a["page"]))
-			"link":
-				var from := int(a["from"])
-				var lp := layout(from, o)
-				var r: Rect2 = lp.word_rect.get(int(a["word"]), Rect2())
-				# the link itself shades while it is pressed, as a link does under a finger
-				if u >= float(ph["tap"]) - 0.05 and u < float(ph["tap"]) + PRESS_HOLD:
-					st["press_word"] = int(a["word"])
-					st["press_page"] = from
-					st["press_k"] = 1.0 - clampf((u - float(ph["tap"])) / PRESS_HOLD, 0.0, 1.0) * 0.6
-				var tap_t := t0 + float(ph["tap"]) * float(e["s"])
-				_touch(st, u, float(ph["tap"]), Vector2(r.get_center().x,
-					r.get_center().y - scroll_of(from, tap_t, o) + TOP))
-				# a link that redirects opens a tab of its own, a beat after the tap, blank and loading
-				if bool(a.get("new_tab", false)) and u >= float(ph["tap"]) + 0.15:
-					var tabs: Array = st["tabs"]
-					tabs.append(-2)
-					st["tab"] = tabs.size() - 1
-				_load(st, u, ph, int(a["page"]))
-				_hop(st, u, ph, a)
-			"type", "search":
-				var was_editing := not String(st["editing"]).is_empty()
-				var in_box := kind == "search" and not bool(a.get("bar", false))
-				var target := "search" if in_box else "bar"
-				if not was_editing:
-					var at := BrowserChrome.bar_rect(logical(o)).get_center()
-					if in_box:
-						var sp := int(a["from"])
-						at = layout(sp, o).search_rect.get_center() + Vector2(0.0, TOP - scroll_of(sp, t, o))
-					_touch(st, u, float(ph["tap"]), at)
-				if u >= float(ph["edit"]) and u < float(ph["go"]):
-					st["editing"] = target
-					var ct := WebScript.char_times(text)
-					var tu := u - float(ph["chars0"])
-					var n := 0
-					while n < text.length() and tu >= ct[n]:
-						n += 1
-					st["typed"] = text.substr(0, n)
-					var kb := 1.0 if was_editing else smoothstep(float(ph["edit"]), float(ph["kb1"]), u)
-					st["kb"] = kb
-					if n > 0 and u < float(ph["chars1"]) + 0.15:
-						st["key"] = text[n - 1]
-						st["key_k"] = 1.0 - clampf((tu - ct[n - 1]) / 0.18, 0.0, 1.0)
-					elif u >= float(ph["go"]) - 0.25:
-						st["key"] = "\n"
-						st["key_k"] = 1.0 - clampf((u - float(ph["go"]) + 0.25) / 0.25, 0.0, 1.0)
-				elif u >= float(ph["go"]):
-					st["editing"] = ""
-					st["typed"] = ""
-					st["kb"] = 1.0 - smoothstep(float(ph["go"]), float(ph["kb0"]), u)
-				_load(st, u, ph, int(a["page"]))
-				_hop(st, u, ph, a)
-			"back":
-				_touch(st, u, float(ph["tap"]), BrowserChrome.back_at())
-				if u >= float(ph["show"]):
-					var tabs: Array = st["tabs"]
-					var hist: Array = (st["hist"] as Dictionary).get(int(st["tab"]), [])
-					if not hist.is_empty():
-						hist.pop_back()
-					tabs[int(st["tab"])] = int(a["page"])
-			"tab":
-				_touch(st, u, float(ph["tap"]), BrowserChrome.plus_rect(logical(o)).get_center())
-				if u >= float(ph["add"]):
-					var tabs: Array = st["tabs"]
-					tabs.append(-1)
-					st["tab"] = tabs.size() - 1
-					st["editing"] = "bar"
-					st["typed"] = ""
-					st["kb"] = smoothstep(float(ph["add"]), float(ph["add"]) + 0.5, u)
 	_note_at(st, t)
+	var ct := _chapter_t()
+	st["minutes"] = 21 * 60 + int(_stable01("clock") * 300.0) + int(ct / 60.0)
+	st["battery"] = _battery(ct)
+	st["lit"] = _lit(int(st["page"]))
 	return st
 
 
-## A finger at [param at], landing at nominal second [param tap]: `touch_dt` is how far from the
-## press this moment is (negative while the finger comes down), for the press and its ripple.
-func _touch(st: Dictionary, u: float, tap: float, at: Vector2) -> void:
-	if u >= tap - TOUCH_IN and u <= tap + TOUCH_OUT:
-		st["touch"] = at
-		st["touch_dt"] = u - tap
-		st["touch_k"] = 1.0
+## The acts as they fell ([member _sched]), as the browsing engine's steps: each act's moments (its [method WebScript.phases] at
+## its speed) in show seconds. Made again only when the acts are placed again.
+func _steps() -> Array:
+	var sched := _sched
+	if is_same(sched, _steps_for):
+		return _steps_of
+	_steps_for = sched
+	_steps_of = []
+	for e in sched:
+		var a: Dictionary = e["a"]
+		var t0 := float(e["t0"])
+		var s := maxf(float(e["s"]), 0.001)
+		var ph := _ph(a)
+		var at := func(k: String) -> float: return t0 + float(ph[k]) * s
+		var step := {"t0": t0, "pace": 1.0 / s}
+		for k in ["tab", "behind"]:
+			if a.has(k):
+				step[k] = a[k]
+		match String(a["kind"]):
+			"wake":
+				step["on"] = Vector2(at.call("on0"), at.call("on1"))
+			"open":
+				step["taps"] = [{"t": at.call("tap"), "at": "icon"}]
+				step["opens"] = Vector2(at.call("open0"), at.call("open1"))
+			"link":
+				step["taps"] = [{"t": at.call("tap"), "at": "link", "from": int(a["from"]), "word": int(a["word"])}]
+				if bool(a.get("new_tab", false)):
+					# a link that redirects opens a tab of its own, a beat after the tap, blank and loading
+					step["adds"] = float(at.call("tap")) + 0.15 * s
+					step["adds_page"] = -2
+			"type", "search":
+				var box := String(a["kind"]) == "search" and not bool(a.get("bar", false))
+				step["taps"] = [{"t": at.call("tap"), "at": "search", "from": int(a["from"])} if box
+					else {"t": at.call("tap"), "at": "bar"}]
+				var text := String(a.get("text", ""))
+				var ct := WebScript.char_times(text)
+				var keys := PackedFloat32Array()
+				for k in text.length():
+					keys.append(float(at.call("chars0")) + ct[k] * s)
+				step.merge({"field": "search" if box else "bar", "text": text, "edit": at.call("edit"), "keys": keys,
+					"go": at.call("go")})
+			"back":
+				step["taps"] = [{"t": at.call("tap"), "at": "back"}]
+			"tab":
+				step["taps"] = [{"t": at.call("tap"), "at": "plus"}]
+				step["adds"] = at.call("add")
+				step["adds_page"] = -1
+			_:
+				continue
+		if ph.has("show"):
+			step["show"] = at.call("show")
+			step["page"] = int(a["page"])
+		if ph.has("load0"):
+			step["load"] = Vector2(at.call("load0"), at.call("load1"))
+		if not (a.get("hops", []) as Array).is_empty():
+			step["hops"] = a["hops"]
+			step["hops0"] = at.call("hops0")
+		_steps_of.append(step)
+	return _steps_of
+
+
+## The screen handed to the browsing engine to draw: during a turn's dissolve both layouts, the one turned to faded in over the
+## other, each at its page's place in it.
+func _show() -> void:
+	var fade: Vector3 = _st.get("fade", Vector3(0, 0, -1))
+	if fade.z < 0.0:
+		screen.show(_st)
+		return
+	screen.show(_turned(int(fade.x)), _turned(int(fade.y)), fade.z)
+
+
+## This frame's screen laid out for orientation [param o].
+func _turned(o: int) -> Dictionary:
+	var s := _st.duplicate()
+	s["orient"] = o
+	if int(s["page"]) >= 0:
+		s["scroll"] = snappedf(scroll_of(int(s["page"]), _now, o), 0.5)
+	return s
 
 
 ## The notification banner up at [param t], if any: `st.note` and how long it has been up.
@@ -975,65 +875,19 @@ func _note_at(st: Dictionary, t: float) -> void:
 			st["note_u"] = u
 
 
-## A redirect under way: from `hops0` to `show`, the hop the page is being sent through, in the address
-## bar, with the load bar starting over for each. The page is mostly white: a hop shows anything only now
-## and then (`WebScript.hop_shows`), and only between going white and being left.
-func _hop(st: Dictionary, u: float, ph: Dictionary, a: Dictionary) -> void:
-	var hops: Array = a.get("hops", [])
-	if hops.is_empty() or u < float(ph["hops0"]) or u >= float(ph["show"]):
-		return
-	var spans := WebScript.hop_spans(hops)
-	var x := u - float(ph["hops0"])
-	var k := 0
-	while k < spans.size() - 1 and x >= spans[k]:
-		x -= spans[k]
-		k += 1
-	var f := clampf(x / maxf(0.001, spans[k]), 0.0, 1.0)
-	st["hop"] = String(hops[k])
-	st["hop_page"] = WebScript.hop_shows(String(hops[k])) and f >= 0.3 and f < 0.8
-	st["load"] = minf(f * 1.3, 0.92)
-
-
-## The load bar, and the page arriving at `show`.
-func _load(st: Dictionary, u: float, ph: Dictionary, page: int) -> void:
-	var tabs: Array = st["tabs"]
-	if tabs.is_empty():
-		tabs.append(-2)
-	if u >= float(ph["load0"]) and u < float(ph["load1"]):
-		st["load"] = inverse_lerp(float(ph["load0"]), float(ph["load1"]), u)
-	if u >= float(ph["show"]):
-		var was := int(tabs[int(st["tab"])])
-		if was >= 0 and was != page:
-			var hd: Dictionary = st["hist"]
-			if not hd.has(int(st["tab"])):
-				hd[int(st["tab"])] = []
-			(hd[int(st["tab"])] as Array).append(was)
-		tabs[int(st["tab"])] = page
-	elif u >= float(ph["load0"]) and int(tabs[int(st["tab"])]) == -1:
-		tabs[int(st["tab"])] = -2
-
-
 # --- geometry of the screen, in logical pixels -----------------------------------------------
-
-## Logical canvas -> screen texture for a layout in orientation [param o]: portrait as it is, landscape a
-## quarter turn round, upright to a camera stood at the slab's side. Always full screen: the content never
-## turns or shrinks on the glass.
-static func content_xf(o: int) -> Transform2D:
-	if o == 0:
-		return Transform2D.IDENTITY
-	return Transform2D(Vector2(0.0, -1.0), Vector2(1.0, 0.0), Vector2(0.0, SH))
-
 
 ## A logical point as a point on the glass, in the world.
 func _world_of(p: Vector2) -> Vector3:
-	var tp := content_xf(int(_st.get("orient", 0))) * p
-	return _glass_xf * Vector3((tp.x / SW - 0.5) * _glass.x, (0.5 - tp.y / SH) * _glass.y, 0.0)
+	var tp := ScreenBrowsing.content_xf(int(_st.get("orient", 0))) * p
+	var size := ScreenBrowsing.SIZE
+	return _glass_xf * Vector3((tp.x / size.x - 0.5) * _glass.x, (0.5 - tp.y / size.y) * _glass.y, 0.0)
 
 
 ## A point [param at] in the world as a point of the screen's texture, in its pixels: where the glass's plane is met there.
 func screen_of(at: Vector3) -> Vector2:
 	var l := _glass_xf.affine_inverse() * at
-	return Vector2((l.x / _glass.x + 0.5) * SW, (0.5 - l.y / _glass.y) * SH)
+	return Vector2((l.x / _glass.x + 0.5), (0.5 - l.y / _glass.y)) * ScreenBrowsing.SIZE
 
 
 ## The glass's plane, facing out of it.
@@ -1085,10 +939,10 @@ func _tick_camera(delta: float) -> void:
 	# The eyes stay put, the page moves: the camera looks at the middle of the reading band (READ_BAND),
 	# never at the line; the drags keep the line in the band. Low-passed, for the changes of layout (a
 	# turn, a real page) that move the band itself.
-	var L := logical(o)
-	var line := TOP + _vh(o) * (READ_BAND.x + READ_BAND.y) * 0.5
+	var L := ScreenBrowsing.logical(o)
+	var line := ScreenBrowsing.TOP + ScreenBrowsing.view(o) * (READ_BAND.x + READ_BAND.y) * 0.5
 	if real:
-		line = TOP + _vh(o) * 0.35
+		line = ScreenBrowsing.TOP + ScreenBrowsing.view(o) * 0.35
 	if _snap or _quick > 0.98:
 		_line_y = line
 	_line_y = lerpf(_line_y, line, 1.0 - exp(-maxf(delta, 0.0) / LINE_TAU))
@@ -1145,7 +999,7 @@ static func close_view(o: int, sev: float, fov: float) -> Vector2:
 	var d := near_of(float(o), sev) * (1.0 - 0.012 * sev)
 	var h := deg_to_rad(fov * 0.5)
 	var p := deg_to_rad(PITCH_NEAR)
-	var px := SH / SCREEN.y                 # logical pixels per meter, either way round
+	var px := ScreenBrowsing.SIZE.y / SCREEN.y                 # logical pixels per meter, either way round
 	return Vector2(d * sin(h) / sin(p - h), d * sin(h) / sin(p + h)) * px
 
 
@@ -1165,91 +1019,12 @@ func _arc(page: int) -> float:
 		* clampf(n / ARC_WORDS, 0.25, 1.0)
 
 
+## The page up ([ScreenBrowsing]'s `page`: -1 a blank tab, -2 loading, -3 the home screen).
 func _current_page() -> int:
-	if _st.get("app", "home") != "browser":
-		return -3
-	var tabs: Array = _st.get("tabs", [])
-	if tabs.is_empty():
-		return -2
-	return int(tabs[clampi(int(_st["tab"]), 0, tabs.size() - 1)])
+	return int(_st.get("page", -3))
 
 
-# --- drawing the screen ---------------------------------------------------------------------
-
-## Draw the screen. [param layer] 0 is the screen as it is; 1 is the incoming layout of a turn, drawn on a
-## second canvas faded in over the first, so the glass is always full.
-func draw_screen(ci: CanvasItem, layer := 0) -> void:
-	if _doc.is_empty():
-		ci.draw_rect(Rect2(0.0, 0.0, SW, SH), Color.BLACK)
-		return
-	var fade: Vector3 = _st.get("fade", Vector3(0, 0, -1))
-	if layer == 1 and fade.z < 0.0:
-		return
-	ci.draw_rect(Rect2(0.0, 0.0, SW, SH), Color.BLACK)
-	var on := float(_st.get("on", 0.0))
-	if on <= 0.001:
-		return
-	var o := int(_st.get("orient", 0))
-	if fade.z >= 0.0:
-		o = int(fade.y) if layer == 1 else int(fade.x)
-	var L := logical(o)
-	var xf := content_xf(o)
-	ci.draw_set_transform_matrix(xf)
-	BrowserChrome.draw_home(ci, L, _seed)
-	if _st["app"] == "browser":
-		var k := float(_st["open"])
-		if k < 1.0:
-			# the app grows out of its icon
-			var ir := BrowserChrome.icon_rect(logical(o), 0, true)
-			var sc := lerpf(ir.size.x / L.x, 1.0, k)
-			var at := ir.get_center().lerp(L * 0.5, k)
-			ci.draw_set_transform_matrix(xf * Transform2D(0.0, Vector2(sc, sc), 0.0, at - L * 0.5 * sc))
-		_draw_browser(ci, o)
-		ci.draw_set_transform_matrix(xf)
-	_draw_status(ci, o, _st["app"] == "browser" and float(_st["open"]) > 0.5)
-	_draw_keyboard(ci, o)
-	if float(_st["touch_k"]) > 0.0:
-		_draw_touch(ci, _st["touch"], float(_st.get("touch_dt", 0.0)))
-	if _st.has("note"):
-		BrowserChrome.draw_note(ci, L, _st["note"], float(_st["note_u"]))
-	ci.draw_set_transform_matrix(Transform2D.IDENTITY)
-	if on < 1.0:
-		ci.draw_rect(Rect2(0.0, 0.0, SW, SH), Color(0, 0, 0, 1.0 - on))
-
-
-## The tap, made to read on a white page: a dark press that grows as the finger comes down, and on the
-## press a ring of the system blue that spreads and fades.
-func _draw_touch(ci: CanvasItem, at: Vector2, dt: float) -> void:
-	var blue := Color(0.16, 0.42, 1.0)
-	if dt < 0.0:
-		var k := 1.0 - (-dt) / TOUCH_IN
-		ci.draw_circle(at, lerpf(20.0, 38.0, k), Color(0.08, 0.1, 0.16, 0.55 * k))
-		return
-	var f := clampf(dt / TOUCH_OUT, 0.0, 1.0)
-	ci.draw_circle(at, 38.0, Color(0.08, 0.1, 0.16, 0.55 * (1.0 - smoothstep(0.0, 0.5, f))))
-	ci.draw_circle(at, lerpf(38.0, 90.0, f), Color(blue, 0.25 * (1.0 - f)))
-	# sized for the picture, not the page: the slab is a third of the frame, so the ring is bold
-	ci.draw_arc(at, lerpf(40.0, 150.0, sqrt(f)), 0.0, TAU, 64, Color(blue, 1.0 - f * f), lerpf(11.0, 5.0, f), true)
-
-
-## Shade the link under a pressing finger: every word of it, in its own color, softly.
-func _draw_press(ci: CanvasItem, page: int, o: int) -> void:
-	var wi := int(_st.get("press_word", -1))
-	if wi < 0:
-		return
-	var dw: Array = _doc["words"]
-	var link := String((dw[wi] as Dictionary)["link"])
-	var lp := layout(page, o)
-	var dy := TOP - scroll_of(page, _now, o)
-	var k := float(_st.get("press_k", 0.0))
-	var i := wi
-	while i < dw.size() and String((dw[i] as Dictionary)["link"]) == link \
-			and int((dw[i] as Dictionary)["page"]) == page and lp.word_rect.has(i):
-		var r: Rect2 = lp.word_rect[i]
-		ci.draw_style_box(BrowserChrome.box(Color(lp.accent, 0.34 * k), 10),
-			Rect2(r.position + Vector2(-4.0, dy), r.size + Vector2(8.0, 0.0)))
-		i += 1
-
+# --- the screen's furniture ----------------------------------------------------------------------
 
 ## Where the reading is on the chapter's own clock ([member _est_t]): the estimate at the word
 ## being read and how far through it; before any word, the time since the start.
@@ -1271,72 +1046,17 @@ func _hash01(salt) -> float:
 	return float(hash([_seed, salt]) & 0xFFFF) / 65535.0
 
 
-func _draw_status(ci: CanvasItem, o: int, light: bool) -> void:
-	var ct := _chapter_t()
-	var mins := 21 * 60 + int(_stable01("clock") * 300.0) + int(ct / 60.0)
-	var level := clampf(lerpf(34.0, 88.0, _stable01("batt")) - ct / BATTERY_PCT_S, 5.0, 100.0)
-	BrowserChrome.draw_status(ci, logical(o), light, mins, level)
+## How full the battery is [param ct] seconds into the chapter's own clock.
+func _battery(ct: float) -> float:
+	return clampf(lerpf(34.0, 88.0, _stable01("batt")) - ct / BATTERY_PCT_S, 5.0, 100.0)
 
 
-func _draw_browser(ci: CanvasItem, o: int) -> void:
-	var L := logical(o)
-	var page := _current_page()
-	ci.draw_rect(Rect2(Vector2.ZERO, L), Color.WHITE)
-	# the page - or, mid-redirect, the hop being passed through
-	var hop := String(_st.get("hop", ""))
-	if not hop.is_empty():
-		BrowserChrome.draw_hop(ci, L, hop, bool(_st.get("hop_page", false)), _now)
-	elif page >= 0:
-		var lp := layout(page, o)
-		lp.draw(ci, TOP, scroll_of(page, _now, o), TOP, L.y, _lit(page), _now, _texture_for)
-		if int(_st.get("press_page", -9)) == page:
-			_draw_press(ci, page, o)
-	elif page == -1:
-		_draw_start(ci, o)
-	# the chrome over it
-	var tabs: Array = _st["tabs"]
-	var titles: Array = []
-	for i in tabs.size():
-		titles.append(WebScript.host_of(hop) if i == int(_st["tab"]) and not hop.is_empty() else _tab_title(int(tabs[i])))
-	BrowserChrome.draw_browser(ci, L, {"tabs": titles, "tab": int(_st["tab"]),
-		"can_back": not ((_st["hist"] as Dictionary).get(int(_st["tab"]), []) as Array).is_empty(), "url": _shown_url(page),
-		"editing": String(_st["editing"]) == "bar", "typed": String(_st["typed"]), "hop": hop, "load": float(_st["load"]),
-			"now": _now})
-	# a search being typed shows in the page's box
-	if String(_st["editing"]) == "search" and page >= 0:
-		var sr := layout(page, o).search_rect
-		BrowserChrome.draw_typed(ci, Rect2(sr.position.x, sr.position.y + TOP - scroll_of(page, _now, o), sr.size.x, sr.size.y),
-			String(_st["typed"]))
-
-
-func _tab_title(p: int) -> String:
-	if p == -1:
-		return "New Tab"
-	if p < 0:
-		return "Loading…"
-	return layout(p, 0).title
-
-
-func _shown_url(p: int) -> String:
-	if p < 0:
-		return ""
-	# a results page shows what was searched for, as a browser's bar does
-	var pg: Dictionary = _doc["pages"][p]
-	if bool(pg.get("results", false)) and not String(pg.get("query", "")).is_empty():
-		return String(pg["query"])
-	return WebScript.host_of(String((_doc["pages"][p] as Dictionary)["url"]))
-
-
-func _draw_start(ci: CanvasItem, o: int) -> void:
-	BrowserChrome.draw_start(ci, logical(o), _seed)
-
-
-## The book's highlight, letter by letter: what [method WebPage.draw] needs to color the words of
-## [param page] as the voice reaches them - the word being said and how far through it, and when each word
-## already said was spoken, so its color can cool. Words long cooled are left out (ink again).
+## The book's highlight, letter by letter: what [method WebPage.draw] needs to color the words of [param page] as the voice
+## reaches them - the word being said and how far through it, and when each word already said was spoken, so its color can cool.
+## Words long cooled are left out (ink again).
 func _lit(page: int) -> Dictionary:
 	var r := _reading()
-	if r.is_empty():
+	if r.is_empty() or page < 0:
 		return {}
 	var spoken: PackedInt32Array = _doc["spoken"]
 	var si := int(r["si"])
@@ -1348,12 +1068,7 @@ func _lit(page: int) -> Dictionary:
 		if int((_doc["words"][wi] as Dictionary)["page"]) != page or _st0[k] == NO_TIME:
 			continue
 		times[wi] = Vector2(_st0[k], _st1[k])
-	return {"cur": int(r["wi"]), "frac": float(r["frac"]), "now": _now, "times": times,
-		"char0": _char0, "hue0": _hue0}
-
-
-func _draw_keyboard(ci: CanvasItem, o: int) -> void:
-	BrowserChrome.draw_keyboard(ci, logical(o), float(_st["kb"]), String(_st["key"]), float(_st["key_k"]))
+	return screen.lit(times, int(r["wi"]), float(r["frac"]), _now)
 
 
 ## Debug line for probes.
@@ -1362,19 +1077,7 @@ func debug_line() -> String:
 		_c_wan, _c_roll, _c_tilt, _c_aim.x, _c_aim.z] \
 			+ "app %s tab %s page %d orient %d turn %.2f scroll %.0f kb %.2f typed '%s' reading %s" % [
 		_st.get("app", "?"), str(_st.get("tabs", [])), _current_page(), int(_st.get("orient", 0)),
-		float(_st.get("turn", 0.0)), scroll_of(_current_page(), _now, int(_st.get("orient", 0))), float(_st.get("kb", 0.0)),
+		float(_st.get("turn", 0.0)), float(_st.get("scroll", 0.0)), float(_st.get("kb", 0.0)),
 		String(_st.get("typed", "")), str(_reading())] + " battery %.1f%% (chapter t %.0f)" % [
-		clampf(lerpf(34.0, 88.0, _stable01("batt")) - _chapter_t() / BATTERY_PCT_S, 5.0, 100.0),
-		_chapter_t()] + (" hop %s (%s)" % [_st["hop"],
+		_battery(_chapter_t()), _chapter_t()] + (" hop %s (%s)" % [_st["hop"],
 		"page" if bool(_st.get("hop_page", false)) else "white"] if _st.has("hop") else "")
-
-
-## The screen's drawing surface: holds nothing, its part draws.
-class ScreenCanvas:
-	extends Node2D
-	var part: BrowsingPart = null
-	var layer := 0
-
-	func _draw() -> void:
-		if part != null:
-			part.draw_screen(self, layer)

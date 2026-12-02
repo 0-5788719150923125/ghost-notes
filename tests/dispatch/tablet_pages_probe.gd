@@ -37,14 +37,16 @@ func _ready() -> void:
 	var body := Manuscript.strip_frontmatter(FileAccess.get_file_as_string(_note))
 	var doc: Dictionary = DispatchScript.parse(body).get("tablet", {})
 	var pages: Array = doc.get("pages", [])
-	var size := Vector2(TabletPart.SIZE)
-	var view := size.y - BrowserChrome.TOP
+	var size := ScreenBrowsing.SIZE
+	var view := ScreenBrowsing.view(0)
+	# laid out as the desk's tablet lays them out ([ScreenBrowsing], no placeholders)
+	var screen := ScreenBrowsing.new()
+	screen.placeholders = false
+	screen.begin(doc)
 	for pi in pages.size():
 		if not _only.is_empty() and not _only.has(pi):
 			continue
-		var tp := WebPage.new()
-		tp.placeholders = false
-		tp.build(doc, pi, size.x, view * 2.4, view)
+		var tp := screen.page(pi)
 		var h := ceili(minf(tp.height, 16000.0))
 		var vp := SubViewport.new()
 		vp.size = Vector2i(int(size.x), h)

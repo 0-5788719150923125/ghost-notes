@@ -1182,7 +1182,7 @@ const DRINK_UP := 0.36
 const BOIL_HEARD := 0.02
 ## A thing's shade on the cloth follows it ([method _tick_shades]): gone while it is lifted more than this
 ## or tipped more than this (meters, radians) - set down elsewhere, it lies where it is set; and a moving
-## part carries its thing's shade only when it is at least this share of the thing seen from above.
+## part carries its thing's shade only when it is at least this share of the thing seen from above and of its height.
 const SHADE_LIFT := 0.003
 const SHADE_TIP := 0.05
 const SHADE_SHARE := 0.5
@@ -4460,9 +4460,11 @@ func _mouth_of(into: String, T: float) -> Dictionary:
 
 
 ## Each thing's shade on the cloth where the thing is now: gone while it is lifted or tipped, under it
-## where it is set down - a thing moved whole, or one whose moving part is most of it seen from above (a
-## pestle that is its own thing; a mortar's pestle leaves the mortar's shade alone). The one place the
-## work reads back what it posed: the shade follows the pose, never the other way.
+## where it is set down - a thing moved whole, or one whose moving part is most of it, seen from above and
+## in height (a pestle that is its own thing; a mortar's pestle leaves the mortar's shade alone, and a sheet
+## drawn off a pad or a lid lifted off its box leaves the shade under the thing: the shade's slab, a few
+## millimeters tall, would stand over a sheet laid flat and shade it). The one place the work reads back what
+## it posed: the shade follows the pose, never the other way. Test: tests/table/sheet_shade_check.gd.
 func _tick_shades() -> void:
 	for ti in things.size():
 		var th: Dictionary = things[ti]
@@ -4480,7 +4482,7 @@ func _tick_shades() -> void:
 			if String(wk["kind"]) != "free" or not _part_moves(int(wi)):
 				continue
 			var wb: AABB = (wk["w"] as Dictionary)["box"]
-			if wb.size.x * wb.size.z >= area * SHADE_SHARE:
+			if wb.size.x * wb.size.z >= area * SHADE_SHARE and wb.size.y >= box.size.y * SHADE_SHARE:
 				now = _world_of(wk["node"])
 				rest = _parent_world(wk["node"])
 				probe = wb.get_center()

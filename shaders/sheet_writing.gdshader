@@ -15,8 +15,11 @@ void fragment() {
 	vec2 w = texture(words, UV).rg;
 	// the pen's front: put down by now, a little soft so it moves as a line drawn, never in steps
 	float pen = clamp((written - w.y) * sharp, 0.0, 1.0);
+	// none past the picture: a bent sheet's skin is its whole top (SheetWriting.conform), and the picture's edge, clamped and
+	// mipmapped, would stretch across the margins
+	vec2 inside = step(vec2(0.0), UV) * step(UV, vec2(1.0));
 	ALBEDO = ink;
 	ROUGHNESS = 0.6;
 	SPECULAR = 0.35;
-	ALPHA = w.x * pen;
+	ALPHA = w.x * pen * inside.x * inside.y;
 }

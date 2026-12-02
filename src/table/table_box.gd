@@ -9,8 +9,8 @@ class_name TableBox
 ## built - [member box] (its node, its inside, where each card is filed, where a search looks), [member file],
 ## [member searched] - which the poses read through the format's `_box_part`; everything else it reads through `format`.
 
-## The [TablePart] this is a part of: everything read through it is what this part is handed.
-var format: TablePart
+## The [CardsPart] this is a part of: everything read through it is what this part is handed.
+var format: CardsPart
 
 ## The box the cards are kept in: how thick its walls are taken to be (meters), and the cards filed in it - their
 ## pitch (a card and the air beside it), and how far the last of them lean into the gap.
@@ -225,7 +225,7 @@ static func _lid_piece(parent: Node3D, mat: Material, dimensions: Vector3, at: V
 	part.mesh = mesh
 	part.material_override = mat
 	part.position = at
-	part.layers = TablePart.THING_LAYER
+	part.layers = CardsPart.THING_LAYER
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	parent.add_child(part)
 
@@ -267,12 +267,12 @@ func _build_file() -> void:
 	var v := size.y if upright else size.x
 	# On edge, face to the reader, as a collection stands in its owner's box: a card comes up out of the file showing
 	# what every card left in it shows - a front ([method _unseen_fronts]), so the drawn card does not change picture
-	var stand := Basis(Vector3(1, 0, 0), PI * 0.5) * TablePart._face_up()
+	var stand := Basis(Vector3(1, 0, 0), PI * 0.5) * CardsPart._face_up()
 	if lie:
 		stand = stand * Basis(Vector3.UP, PI * 0.5)
 	var shoebox := stood.has("lid")
 	var piled := content == "piles" or content == "loose"
-	var rise := TablePart.CARD_T * 1.02 if shoebox else TablePart.CARD_T + 0.00025
+	var rise := CardsPart.CARD_T * 1.02 if shoebox else CardsPart.CARD_T + 0.00025
 	var want := CardTable.SHOEBOX_FILL
 	if piled:
 		want = clampi(int(float(plots.x * plots.y) * (inner.size.y - 0.004) / rise * SHOEBOX_SHARE),
@@ -288,7 +288,7 @@ func _build_file() -> void:
 	var tail := mini(6, count / 4)
 	# How far a filed card may be turned off true: no further than keeps its sides clear of the cards filed either
 	# side of it, so a card drawn up out of the file does not scrape through them (box_clip_check)
-	var off_true := asin(clampf((FILE_PITCH - TablePart.CARD_T) / ((size.x if upright else size.y) * 0.5), 0.0, 1.0)) * 0.45
+	var off_true := asin(clampf((FILE_PITCH - CardsPart.CARD_T) / ((size.x if upright else size.y) * 0.5), 0.0, 1.0)) * 0.45
 	var xfs: Array = []
 	if piled:
 		xfs = _pile_places(inner, size, count, rise, rng)
@@ -298,7 +298,7 @@ func _build_file() -> void:
 				var rows := maxi(1, int(floor(inner.size.x / (size.x + 0.006))))
 				var row := i % rows
 				var layer := i / rows
-				var pitch := minf(TablePart.CARD_T * 1.02, (inner.size.z - size.x * 0.1)
+				var pitch := minf(CardsPart.CARD_T * 1.02, (inner.size.z - size.x * 0.1)
 					/ float(maxi(int(ceil(float(count) / rows)), 1)))
 				var x := inner.position.x + inner.size.x * (float(row) + 0.5) / float(rows)
 				var z := inner.end.z - pitch * (float(layer) + 0.5) - 0.004
@@ -401,7 +401,7 @@ func _keep_searched(shoebox: bool) -> void:
 
 
 ## Drawn card [param k]'s place [param xf] in the box, as it waits there: a half turn in its own plane, about its
-## middle, when it comes out upside down ([method TablePart._upside]), so it is pulled out the way it comes up
+## middle, when it comes out upside down ([method CardsPart._upside]), so it is pulled out the way it comes up
 ## ([method TableCardPose._pull_xf]). It fills the same room in the file or on the pile either way up.
 func _waits(k: int, xf: Transform3D) -> Transform3D:
 	if format._upside(k):
@@ -589,7 +589,7 @@ func _file_inventory(want := CardTable.SHOEBOX_FILL, pad := stood.has("lid")) ->
 ## The height of the highest point of a card of [param size] posed at [param xf].
 static func card_top(xf: Transform3D, size: Vector2) -> float:
 	var b := xf.basis
-	return xf.origin.y + (size.x * absf(b.x.y) + size.y * absf(b.z.y) + TablePart.CARD_T * absf(b.y.y)) * 0.5
+	return xf.origin.y + (size.x * absf(b.x.y) + size.y * absf(b.z.y) + CardsPart.CARD_T * absf(b.y.y)) * 0.5
 
 
 ## What the box holds its cards as, built: `file`, `piles` or `loose` ([constant CardTable.BOX_CONTENTS]) -

@@ -3,9 +3,9 @@ class_name WebScript
 
 ## WebScript - a chapter written as somebody browsing the web: the grammar a definition names as its part `web` (its `MARKS`,
 ## `REGIONS`, `BLOCKS` and [method classify], [ScriptGrammar]), so a script for that format is read on its definition's grammar
-## ([method parse]); any device that shows web pages browses by its walk (the tablet format's screen, [BrowsingPart]; the
-## Dispatch desk's tablet, [TabletPart]). The chapter is ordinary markdown (what is on each page) plus own-line marks for what the
-## hand does between them:
+## ([method parse]); any device that shows web pages browses by its walk (the tablet format's screen, [BrowsingPart]; the Dispatch
+## desk's tablet, [TabletPart]; both on one browsing engine, [ScreenBrowsing]). The chapter is ordinary markdown (what is on each
+## page) plus own-line marks for what the hand does between them:
 ##
 ##     <!-- url: www.duckduckduck.mom -->    the page that follows lives at this address; with
 ##                                             nothing written under it, it is the real page there,

@@ -925,7 +925,7 @@ def _hand_writes(rel: str, text: str) -> List[str]:
 
 
 # A format audited its own way, and how.
-OWN_AUDIT = {"src/table/table.gd": "tests/table/episode_bake_probe.gd --audit"}
+OWN_AUDIT = {"src/table/cards_part.gd": "tests/table/episode_bake_probe.gd --audit"}
 
 
 def _unaudited(scripts: Dict[str, str]) -> List[str]:

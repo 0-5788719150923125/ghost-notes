@@ -71,7 +71,7 @@ func _check_table_columns() -> void:
 	var doc := WebScript.parse(src)
 	for o in [0, 1]:
 		var lp := WebPage.new()
-		lp.build(doc, 0, BrowsingPart.logical(o).x, 1000.0)
+		lp.build(doc, 0, ScreenBrowsing.logical(o).x, 1000.0)
 		var t: Dictionary = {}
 		for b in (doc["pages"][0] as Dictionary)["blocks"]:
 			if String((b as Dictionary)["kind"]) == "table":
@@ -110,7 +110,7 @@ func _check_geometry() -> void:
 	var mid := (band.x + band.y) * 0.5
 	for sev in [Director.CAMERA_MIN, 1.0, Director.CAMERA_MAX]:
 		for o in [0, 1]:
-			var vh := BrowsingPart.logical(o).y - BrowsingPart.TOP
+			var vh := ScreenBrowsing.logical(o).y - ScreenBrowsing.TOP
 			var cv := BrowsingPart.close_view(o, sev, float(Format.part_settings("tablet", "world")["fov"]))
 			var above := (mid - band.x) * vh
 			var below := (band.y - mid) * vh

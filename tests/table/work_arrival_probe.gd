@@ -1,7 +1,7 @@
 extends Node
 
 ## Work as a live reading's words arrive (a probe, for looking): a real episode's work played twice through
-## [method TablePart.advance] - once with every word's time known from the first frame (an export: the take's
+## [method CardsPart.advance] - once with every word's time known from the first frame (an export: the take's
 ## sidecar), once with the words arriving a sentence at a time a few seconds before they are said (the live
 ## window) - at a voice slower than the plan's estimate. It prints when each act ran in each, and the largest
 ## jumps of anything the work moves from one frame to the next.
@@ -117,7 +117,7 @@ func _play(ep: TableEpisode, script: String, words: Array, end: float, arriving:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	var format := TablePart.made()
+	var format := CardsPart.made()
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)

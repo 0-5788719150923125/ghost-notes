@@ -72,7 +72,7 @@ const TOGETHER := {"materials": {"wax": {"kind": "wax", "color": "#e8dcc0"}}, "t
 	]}
 
 var _fails := 0
-var format: TablePart
+var format: CardsPart
 var subs: Subtitles
 var _script := ""
 
@@ -94,7 +94,7 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = TablePart.made()
+	format = CardsPart.made()
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)
@@ -273,7 +273,7 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 				var mask: int = ((format._lights[i] as Dictionary)["light"] as OmniLight3D).shadow_caster_mask
 				for m in t["meshes"]:
 					var cast := (mask & (m as MeshInstance3D).layers) != 0
-					if (t["lights"] as Array).has(i) and cast and (m as MeshInstance3D).layers != TablePart.THING_LAYER:
+					if (t["lights"] as Array).has(i) and cast and (m as MeshInstance3D).layers != CardsPart.THING_LAYER:
 						n["own_shadow"] += 1
 					elif not (t["lights"] as Array).has(i) and not cast:
 						n["no_shadow"] += 1
@@ -506,8 +506,8 @@ func _flicker() -> void:
 
 ## The retired measure: the cloth's mean lightness within [param r] meters of [param at].
 func _mean_lum(at: Vector3, r: float) -> float:
-	var g := TablePart.LUM_GRID
-	var rect := TablePart.LUM_RECT
+	var g := CardsPart.LUM_GRID
+	var rect := CardsPart.LUM_RECT
 	var cell := rect.size / Vector2(g)
 	var sum := 0.0
 	var n := 0
@@ -608,8 +608,8 @@ func _outro() -> void:
 	subs.document = {"source": _script, "title": "Place Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
-		TablePart.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
+		CardsPart.TAIL)
 	var spoken: PackedStringArray = format._plan.parse["spoken"]
 	var last := format._follow.known_last()
 	_ok(last == spoken.size() - 1, "the last word's time is known (%d of %d)" % [last + 1, spoken.size()])
@@ -635,7 +635,7 @@ func _outro() -> void:
 	var full := 0
 	var moments := 0
 	var t1 := 1.4
-	while t1 < ie - TablePart.FOCUS_PULL.x:
+	while t1 < ie - CardsPart.FOCUS_PULL.x:
 		_focus(t1)
 		full += 1 if _op().blur().visible and is_equal_approx(_blur_sigma(), wide) else 0
 		moments += 1
@@ -648,8 +648,8 @@ func _outro() -> void:
 		"the title screen's moment (%.1f s) has the name fully up over the table out of focus" % thumb)
 	var was := wide
 	var widened := 0
-	t1 = ie - TablePart.FOCUS_PULL.x
-	while t1 < ie + TablePart.FOCUS_PULL.y:
+	t1 = ie - CardsPart.FOCUS_PULL.x
+	while t1 < ie + CardsPart.FOCUS_PULL.y:
 		_focus(t1)
 		var sg := _blur_sigma() if _op().blur().visible else 0.0
 		widened += 1 if sg > was + 1e-6 else 0
@@ -660,7 +660,7 @@ func _outro() -> void:
 	# The table seen first: the voice rests a settle after the intro, and the name is gone and the table sharp through it, before
 	# the shuffle and the first word - the control: timed off the shuffle, the name is still up 2.5 s before the first word
 	var first_w: float = format._follow.st0[0]
-	var sharp_at := ie + TablePart.FOCUS_PULL.y
+	var sharp_at := ie + CardsPart.FOCUS_PULL.y
 	_ok(String(CardReading.parse(_script)["speakable"]).begins_with("<!-- action-hold: %s -->" % String.num(Openings.SETTLE, 2)),
 		"the voice rests a settle after the intro, before anything is said or done")
 	_ok(_name_up(first_w - 2.5) < 0.001 and first_w - sharp_at > 1.2 and ts - ie > 2.0,
@@ -683,8 +683,8 @@ func _outro() -> void:
 	subs.document = {"source": box, "title": "Place Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
-		TablePart.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
+		CardsPart.TAIL)
 	var tb := format._times()
 	var to := float(tb["opening"])
 	# control: a box reading has no shuffle, so the old timing had nothing to hold the name up by
@@ -694,14 +694,14 @@ func _outro() -> void:
 	_ok(_name_up(thumb) > 0.999 and _op().blur().visible and is_equal_approx(_blur_sigma(), wide),
 		"a box's title screen (%.1f s) has the name fully up over the table out of focus (%.2f)"
 			% [thumb, _name_up(thumb)])
-	_focus(to + TablePart.FOCUS_PULL.y + 0.1)
+	_focus(to + CardsPart.FOCUS_PULL.y + 0.1)
 	_ok(_name_up(to + 1.0) < 0.001 and not _op().blur().visible,
 		"and the name is gone and the table sharp once the box is open")
 	# Opening on nothing, a note's default: no name and no blur through the intro, the table sharp
 	Director.opening = "none"
 	var bare := 0
 	t1 = 0.0
-	while t1 < to + TablePart.FOCUS_PULL.y:
+	while t1 < to + CardsPart.FOCUS_PULL.y:
 		_focus(t1)
 		bare += 1 if _name_up(t1) > 0.001 or _op().blur().visible or format._attrs.dof_blur_far_enabled else 0
 		t1 += 0.25

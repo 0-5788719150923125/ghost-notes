@@ -7,7 +7,7 @@ class_name EpisodeCard
 ## A show is a document: its title is the channel, its body is the brief - what the show is, its voice, its rules - and its
 ## `ghost: table:` block holds the knobs and the reader's voice. An episode is one seed of the show, produced by agents
 ## ([TableProducer]) step by step and kept on disk ([TableEpisode]): planned, shuffled, designed, painted, and read aloud one card
-## at a time, in drawing order. What they write is then read by the note's voice, at the card table ([TablePart]), which this
+## at a time, in drawing order. What they write is then read by the note's voice, at the card table ([CardsPart]), which this
 ## card pins as the format.
 ##
 ## A card on the reading, not a mode of it (next/structure.md, step 12): a component card built by [NoteCards] from the `table`
@@ -109,7 +109,7 @@ var _group_steps := {}
 # what the dock's Undo takes back, last last: {episode, step, digest} - the version before each edit
 var _undo: Array = []
 var _source_window: SourceWindow = null    # ✎'s window, made the first time a row's is pressed
-var _tune := {}                     # the show's `tune:` ([TableTune]), as its block tells it - {} for none
+var _tune := {}                     # the show's `tune:` ([WorkTune]), as its block tells it - {} for none
 var _laws_seen := "-"               # the episode and acts the laws below were read from ([method pacing_rows])
 var _laws_now: Array = []
 var _taking := false                # the voice's take being made ([method _make_take])
@@ -332,7 +332,7 @@ class Bed extends ReadingBed:
 
 
 ## What the episode is paced by (its Pacing rows, [EpisodePacing]): the numbers that pace the laws its acts use ([method
-## TableTune.fields]: a show that paints nothing is offered no brush's), told in the show's block (`tune:`). The laws are read
+## WorkTune.fields]: a show that paints nothing is offered no brush's), told in the show's block (`tune:`). The laws are read
 ## again only when the acts change.
 func pacing_rows() -> Dictionary:
 	if _episode == null or not _episode.has("acts"):
@@ -341,7 +341,7 @@ func pacing_rows() -> Dictionary:
 	if key != _laws_seen:
 		_laws_seen = key
 		_laws_now = laws_used()
-	return TableTune.fields(_laws_now)
+	return WorkTune.fields(_laws_now)
 
 
 ## The laws the episode's acts use, each once.
@@ -534,18 +534,18 @@ func _table_doc(ep: TableEpisode) -> Dictionary:
 	# ...the take kept, where it was said from the script as it stands: the table plans on its words' times (TablePlan.take_times)
 	if ep.take_matches(_voice_sig()):
 		doc["take"] = ep.take_file()
-	# ...and how the show tunes its hands ([TableTune]): the block's `tune:`, for the table live and in a render alike
+	# ...and how the show tunes its hands ([WorkTune]): the block's `tune:`, for the table live and in a render alike
 	if not _tune.is_empty():
 		doc["tune"] = _tune.duplicate(true)
 	if int(doc.get("deck_n", 0)) <= 0 and _text != null:
 		doc["deck_n"] = CardDeck.parse(_text.text).size()
-	# ...and what its table is heard with and lasts in its air, as Environment elements ([TableSurroundings]): a format that
+	# ...and what its table is heard with and lasts in its air, as Environment elements ([SetSurroundings]): a format that
 	# dresses its own room (the studio) reads them here, handed again whenever the table changes ([method _table_changed])
 	doc["elements"] = _table_elements(ep)
 	return doc
 
 
-## Episode [param ep]'s table as Environment elements ([method TableSurroundings.elements_of]), [] where it has none yet.
+## Episode [param ep]'s table as Environment elements ([method SetSurroundings.elements_of]), [] where it has none yet.
 func _table_elements(ep: TableEpisode) -> Array:
 	if ep == null or not ep.has("table"):
 		return []
@@ -553,7 +553,7 @@ func _table_elements(ep: TableEpisode) -> Array:
 	var plan: Variant = ep.read_json("plan")
 	var look: Variant = (plan as Dictionary).get("look", {}) if plan is Dictionary else {}
 	var palette: Array = CardTable.sanitize_look(look if look is Dictionary else {}).get("palette", [])
-	return TableSurroundings.elements_of(table, ep.seed, palette) if table is Dictionary else []
+	return CardTable.surroundings_of(table, ep.seed, palette) if table is Dictionary else []
 
 
 ## The open episode's table changed on the disk ([FileWatch]) or by a hand: its elements handed to the playing show.
@@ -1276,11 +1276,11 @@ func _facts() -> Dictionary:
 
 
 ## The show told which cameras the episode's table sees through beyond its own, as the table answers for its plan [param plan]
-## ([method TablePart.cameras_seen]: a game's cuts, a reading's none) - the one place they are registered ([method
+## ([method CardsPart.cameras_seen]: a game's cuts, a reading's none) - the one place they are registered ([method
 ## ShowFeed.see_cameras]), so the Camera card lists them: as the episode opens, before anything plays, and again when its plan is
 ## made or made again ([method _facts]).
 func _see_cameras(plan: Variant) -> void:
-	Director.see_cameras(TablePart.cameras_seen(plan is Dictionary and CardTable.game_of(plan as Dictionary)))
+	Director.see_cameras(CardsPart.cameras_seen(plan is Dictionary and CardTable.game_of(plan as Dictionary)))
 
 
 ## The episode's rows, each thing that can be made again a row of its own.
@@ -1381,13 +1381,13 @@ func _step_rows() -> Array:
 	return out
 
 
-## The show's [param key] tuned to [param value] ([TableTune]; null unsets it, back to its row's default): made safe, kept in the
+## The show's [param key] tuned to [param value] ([WorkTune]; null unsets it, back to its row's default): made safe, kept in the
 ## show's block, and the rows shown again as they now stand.
 func set_tune(key: String, value: Variant) -> void:
 	if value == null:
 		_tune.erase(key)
 	else:
-		var safe: Dictionary = TableTune.sanitize({key: value})["values"]
+		var safe: Dictionary = WorkTune.sanitize({key: value})["values"]
 		if not safe.has(key):
 			return
 		_tune[key] = safe[key]
@@ -1662,7 +1662,7 @@ func open_dock() -> TimelineDock:
 
 func close_dock() -> void:
 	# (the show's own eye back, whatever was looked at freely)
-	var med: TablePart = Director.shown_format().part_by("table") as TablePart if Director.shown_format() != null else null
+	var med: CardsPart = Director.shown_format().part_by("cards") as CardsPart if Director.shown_format() != null else null
 	if med != null and med.looking_freely():
 		med.free_look(false)
 	if _dock != null and is_instance_valid(_dock):
@@ -1866,7 +1866,7 @@ func set_act_field(i: int, key: String, value: Variant) -> String:
 ## parts a press and the part picked as its rows ([method TableRows.part_fields]), or taken off the table. Kept in the library on
 ## the Props card.
 func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
-	var med: TablePart = Director.shown_format().part_by("table") as TablePart if Director.shown_format() != null else null
+	var med: CardsPart = Director.shown_format().part_by("cards") as CardsPart if Director.shown_format() != null else null
 	var bp: Dictionary = med.blueprint() if med != null and med.standing_dir() == _episode.dir else {}
 	var table: Variant = _episode.read_json("table")
 	var td: Dictionary = table if table is Dictionary else {}
@@ -2014,7 +2014,7 @@ func ask_about(step: String, about: String, note: String) -> String:
 
 
 ## "+ New thing" and the free look: a box of its own put on this table at the middle of the reading, to be dragged where it goes,
-## and the eye let go of to look the set over ([method TablePart.free_look]). Props from the library are added on the Props card
+## and the eye let go of to look the set over ([method CardsPart.free_look]). Props from the library are added on the Props card
 ## ([EpisodeProps]).
 func _new_thing_row(box: Container, table: Dictionary) -> void:
 	var row := HFlowContainer.new()
@@ -2039,7 +2039,7 @@ func _new_thing_row(box: Container, table: Dictionary) -> void:
 		_after_hand("table", err)
 		if err.is_empty():
 			_dock.inspect({"thing": named}))
-	var med: TablePart = Director.shown_format().part_by("table") as TablePart if Director.shown_format() != null else null
+	var med: CardsPart = Director.shown_format().part_by("cards") as CardsPart if Director.shown_format() != null else null
 	if med != null and med.standing_dir() == _episode.dir:
 		var look := CheckButton.new()
 		look.text = "Free look"
@@ -2128,17 +2128,18 @@ func _button_to(box: Container, text: String, action: Callable) -> void:
 ## Stage clicks never open the timeline; its transport button opens it explicitly.
 func _unhandled_input(event: InputEvent) -> void:
 	# A free look, while one is on: a right-drag turns about the table, the wheel draws in or out
-	var med: TablePart = Director.shown_format().part_by("table") as TablePart if Director.shown_format() != null else null
+	var med: CardsPart = Director.shown_format().part_by("cards") as CardsPart if Director.shown_format() != null else null
 	if med != null and med.looking_freely():
+		var eye: TripodPart = med.format.part_by("tripod")
 		var drag := event as InputEventMouseMotion
 		if drag != null and (drag.button_mask & MOUSE_BUTTON_MASK_RIGHT) != 0:
-			med.look_by(-drag.relative.x * 0.006, -drag.relative.y * 0.006)
+			eye.look_by(-drag.relative.x * 0.006, -drag.relative.y * 0.006)
 			get_viewport().set_input_as_handled()
 			return
 		var wheel := event as InputEventMouseButton
 		if wheel != null and wheel.pressed and wheel.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] \
 				and Director.frame_rect.has_point(wheel.position):
-			med.look_by(0.0, 0.0, 0.9 if wheel.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1)
+			eye.look_by(0.0, 0.0, 0.9 if wheel.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1)
 			get_viewport().set_input_as_handled()
 			return
 	if _dock == null or not is_instance_valid(_dock):

@@ -32,7 +32,7 @@ const FILL_ENERGY := 0.2
 const PAGE_HEAT := 1.15
 ## A flame's quad stands at least this much of its height, however steeply it is looked down on.
 const FLAME_SQUAT := 0.65
-## The flames' bloom (the card table's, [TablePart]): only what is brighter than this glows - past a page in any light here.
+## The flames' bloom (the card table's, [CardsPart]): only what is brighter than this glows - past a page in any light here.
 const GLOW_THRESHOLD := 1.6
 
 ## How strongly each kind of candle throws its light ([method Surroundings.share_of], the Environment card's): a kind -> its

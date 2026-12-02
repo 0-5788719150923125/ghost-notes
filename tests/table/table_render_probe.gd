@@ -17,7 +17,7 @@ extends Node
 ## five frames a second, and a card that idles between frames reads a pass at twice its cost). The window is made tiny here: the
 ## stage is a viewport of its own size whatever the window's is, as it is in the app.
 
-var format: TablePart
+var format: CardsPart
 var stage: SubViewport
 var rid: RID
 
@@ -81,7 +81,7 @@ func _run() -> void:
 	add_child(stage)
 	rid = stage.get_viewport_rid()
 	Director.detach()
-	format = TablePart.made()
+	format = CardsPart.made()
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)

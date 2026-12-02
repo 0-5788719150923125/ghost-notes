@@ -8,7 +8,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Components](components.md) (18 components, 4 workspaces) - what a note can carry, the room each part takes, which panel runs it, and what each part asks of the platform.
 - [Scene catalog](scenes.md) (71 entries) - the visualizer scenes in the rotation, each from its own doc comment.
 - [Formats](formats.md) () - what a note is shown in.
-- [Format parts](parts.md) (51 parts) - what a format's definition is made of, by key, and each part's settings.
+- [Format parts](parts.md) (56 parts) - what a format's definition is made of, by key, and each part's settings.
 - [Filters](filters.md) (9 filters) - the post-process over the whole picture.
 - [Layers](layers.md) (22 layers) - the visual components scenes compose - weather, skies, atmosphere.
 - [Forces](forces.md) (8 forces) - the physics primitives particles compose.
@@ -468,6 +468,7 @@ A cartoon made from drawings (next/cartoon.md): the card that lists its characte
 What any format's 3D world is made of, assuming no table or studio (next/formats_as_data.md): the things in it (Props, PropRig, roles and their makes, the library), the set that stands them by role (SetPart), a desk and the page a pen writes on it (DeskPart, PagePart, PenPart; the grammars a pen writes by, a lesson's and a letter's), a pop-up book's pieces (PopupPart), what is round it (the Environment's rig, its air: Effects, Drifts; its light: Lights, shafts, beams; its wind: Winds; its sound: Soundscape) and the work done in it (Work, its laws and their vocabulary: WorkLaws, Motions) - the parts a format's definition names (`FormatPart.PARTS`).
 
 - [`act_marks.gd`](../src/world/act_marks.gd) **ActMarks** - a note whose words carry acts
+- [`air_part.gd`](../src/world/air_part.gd) **AirPart** - the air over a set
 - [`assembly.gd`](../src/world/assembly.gd) **Assembly** - a thing built of many small parts on a lattice
 - [`assembly_bake.gd`](../src/world/assembly_bake.gd) **assembly_bake** - the hands at work on real bricks
 - [`assembly_heap.gd`](../src/world/assembly_heap.gd) **AssemblyHeap** - where an assembly's parts wait, as the plan knows it
@@ -552,6 +553,7 @@ What any format's 3D world is made of, assuming no table or studio (next/formats
 - [`library_props.gd`](../src/world/library_props.gd) **LibraryProps** - the library's props on the Dex's shelves (`DexWindow`)
 - [`library_versions.gd`](../src/world/library_versions.gd) **LibraryVersions** - the versions of the library's props, and refining one
 - [`lift_part.gd`](../src/world/lift_part.gd) **LiftPart** - a thing lifted to the mouth and drunk from
+- [`light_part.gd`](../src/world/light_part.gd) **LightPart** - a set's light as a part
 - [`light_shafts.gd`](../src/world/light_shafts.gd) **LightShafts** - shafts of light through haze (`Surroundings`' `shafts`), as sunlight through a window, a crack or leaves is
 - [`lights.gd`](../src/world/lights.gd) **Lights** - what lights a scene, and how that light moves
 - [`live_view_part.gd`](../src/world/live_view_part.gd) **LiveViewPart** - the world seen live by a second camera, for a screen that shows it
@@ -595,10 +597,13 @@ What any format's 3D world is made of, assuming no table or studio (next/formats
 - [`receiver_sound.gd`](../src/world/receiver_sound.gd) **ReceiverSound** - a shortwave receiver's own sound, as numbers
 - [`redaction.gd`](../src/world/redaction.gd) **Redaction** - words hidden over the picture, as an editor hides a name in a video after it was shot (`CensorPart`)
 - [`rests_part.gd`](../src/world/rests_part.gd) **RestsPart** - acts placed in the rests a voice leaves
+- [`ride_part.gd`](../src/world/ride_part.gd) **RidePart** - what a set is aboard and the wind over it
 - [`rides.gd`](../src/world/rides.gd) **Rides** - what the table is aboard when the reading is somewhere that moves (a train, a car, a cart behind horses, a boat, a plane)
 - [`rigid_parts.gd`](../src/world/rigid_parts.gd) **RigidParts** - what the work picks up, as rigid bodies
 - [`role_design.gd`](../src/world/role_design.gd) **RoleDesign** - a role's make designed by an agent from words
+- [`room_part.gd`](../src/world/room_part.gd) **RoomPart** - the room past a set
 - [`roots.gd`](../src/world/roots.gd) **Roots** - the roots of a hollow round a desk, a primitive a layout recipe sets (its `roots` row, `Layout`)
+- [`screen_browsing.gd`](../src/world/screen_browsing.gd) **ScreenBrowsing** - a hand browsing the web on a device's screen
 - [`screen_film.gd`](../src/world/screen_film.gd) **ScreenFilm** - a film played on a screen in a scene (a Dispatch desk's terminal, its little monitors)
 - [`screen_part.gd`](../src/world/screen_part.gd) **ScreenPart** - a recording camera's flip screen in a format's world, a part a format with a camera among its things names
 - [`screens_part.gd`](../src/world/screens_part.gd) **ScreensPart** - what a world's little screens show over show time
@@ -607,10 +612,12 @@ What any format's 3D world is made of, assuming no table or studio (next/formats
 - [`set_light.gd`](../src/world/set_light.gd) **SetLight** - a set's light
 - [`set_part.gd`](../src/world/set_part.gd) **SetPart** - a set
 - [`set_places.gd`](../src/world/set_places.gd) **SetPlaces** - what any part may ask of where a set's things stand
+- [`set_surroundings.gd`](../src/world/set_surroundings.gd) **SetSurroundings** - a set's sound and the lasting part of its air as Environment elements (`Surroundings`), and back
 - [`shape_field.gd`](../src/world/shape_field.gd) **ShapeField** - a solid's signed distance, in its own space (meters)
 - [`sheet_bend.gd`](../src/world/sheet_bend.gd) **SheetBend** - a sheet as the bake has it bent (`Particles.make_soft`)
 - [`sheet_writing.gd`](../src/world/sheet_writing.gd) **SheetWriting** - words written on a sheet by the work (`Motions.LAWS` `write`) - a name on a slip, a label, a line on a page, written by an unseen pen as the act goes on
-- [`show_opening.gd`](../src/world/show_opening.gd) **ShowOpening** - how a show at a table or a desk opens and closes, one way for both - the card table's (`TablePart`), lifted out of it for the desk (`DeskPart`)
+- [`shot_reach.gd`](../src/world/shot_reach.gd) **ShotReach** - what a thing out of the shot still gives the picture
+- [`show_opening.gd`](../src/world/show_opening.gd) **ShowOpening** - how a show at a table or a desk opens and closes, one way for both - the card table's (`CardsPart`), lifted out of it for the desk (`DeskPart`)
 - [`sketch_step.gd`](../src/world/sketch_step.gd) **SketchStep** - the step that makes a note's sketches, for any format whose script describes drawings a pen makes
 - [`skins.gd`](../src/world/skins.gd) **Skins** - the painted surface
 - [`soundscape.gd`](../src/world/soundscape.gd) **Soundscape** - what a place sounds like behind the reader - the wind, the sea, rain, a fire, a stream, the insects of a summer night
@@ -634,6 +641,7 @@ What any format's 3D world is made of, assuming no table or studio (next/formats
 - [`terminal_program.gd`](../src/world/terminal_program.gd) **TerminalProgram** - a terminal running one program on a fixed screen, worked by ```terminal blocks
 - [`thing_library.gd`](../src/world/thing_library.gd) **ThingLibrary** - props kept to stand on any table
 - [`title_card.gd`](../src/world/title_card.gd) **TitleCard** - the channel's name over the picture while the intro holds, and its byline under it ("with Pen & Ink"), on a soft shade with a halo round every letter, so it reads over whatever is behind it
+- [`tripod_part.gd`](../src/world/tripod_part.gd) **TripodPart** - the world's eye from a seat
 - [`vessel.gd`](../src/world/vessel.gd) **Vessel** - the inside of a hollow part, what a liquid fills
 - [`web_page.gd`](../src/world/web_page.gd) **WebPage** - one web page of a `WebScript`, set into a column of a given width
 - [`winds.gd`](../src/world/winds.gd) **Winds** - the air moving over a scene
@@ -650,6 +658,7 @@ What any format's 3D world is made of, assuming no table or studio (next/formats
 - [`work_physics.gd`](../src/world/work_physics.gd) **WorkPhysics** - what is in things, and what happens to it
 - [`work_pours.gd`](../src/world/work_pours.gd) **WorkPours** - a vessel poured and a tool dipped, a member of a format's work, made and joined by the member that wants its laws (the table's)
 - [`work_sounds.gd`](../src/world/work_sounds.gd) **WorkSounds** - the work, heard, quietly under the voice
+- [`work_tune.gd`](../src/world/work_tune.gd) **WorkTune** - the numbers a person has judged of the work's hands, as rows
 - [`work_writing.gd`](../src/world/work_writing.gd) **WorkWriting** - what is written on a set's sheets, a member of a format's work, made and joined with the work by the member that wants it (the table's)
 - [`world_part.gd`](../src/world/world_part.gd) **WorldPart** - the 3D world a format is seen in, a part any format with one names first in its definition
 - [`world_stage.gd`](../src/world/world_stage.gd) **WorldStage** - how every 3D world's stage is set while a format shows it (`WorldPart`, and a format that stands its own world, a card table's), and given back as it goes
@@ -661,8 +670,7 @@ The card table, built from a written description: the table itself (Tables), whe
 - [`card_faces.gd`](../src/table/card_faces.gd) **CardFaces** - a card's face, its back and its booklet page, composed in 2D for the table
 - [`card_reading.gd`](../src/table/card_reading.gd) **CardReading** - a card reading as the voice reads it and the table performs it
 - [`card_table.gd`](../src/table/card_table.gd) **CardTable** - what an episode's look may name, and how a look is made safe to draw
-- [`shot_reach.gd`](../src/table/shot_reach.gd) **ShotReach** - what a thing out of the shot still gives the picture
-- [`table.gd`](../src/table/table.gd) **TablePart** - a card reading at a table, seen from the reader's chair
+- [`cards_part.gd`](../src/table/cards_part.gd) **CardsPart** - a card reading at a table, seen from the reader's chair
 - [`table_actions.gd`](../src/table/table_actions.gd) **TableActions** - the verbs a card show performs at the table, as one registry
 - [`table_box.gd`](../src/table/table_box.gd) **TableBox** - the box the deck is kept in, when an episode has one
 - [`table_build.gd`](../src/table/table_build.gd) **TableBuild** - the table stood from its set dresser's `table.json`
@@ -672,9 +680,7 @@ The card table, built from a written description: the table itself (Tables), whe
 - [`table_rows.gd`](../src/table/table_rows.gd) **TableRows** - what a person may set of a table show's data, as rows
 - [`table_set.gd`](../src/table/table_set.gd) **TableSet** - a card table's things as a set generator (`SetPart.GENERATORS` `table`)
 - [`table_shuffle.gd`](../src/table/table_shuffle.gd) **TableShuffle** - every move the deck makes between readings, and where each of its cards is during one
-- [`table_surroundings.gd`](../src/table/table_surroundings.gd) **TableSurroundings** - a table's sound and the lasting part of its air as Environment elements (`Surroundings`), and back
 - [`table_things.gd`](../src/table/table_things.gd) **TableThings** - the things on the card table
-- [`table_tune.gd`](../src/table/table_tune.gd) **TableTune** - the numbers a person has judged, as rows
 - [`table_work.gd`](../src/table/table_work.gd) **TableWork** - the table's own part of its work
 
 ### `table_show/` - The table's show

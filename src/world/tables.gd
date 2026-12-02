@@ -47,7 +47,7 @@ const TOP_MIN := Vector2(60.0, 50.0)
 const TOP_MAX := Vector2(360.0, 260.0)
 const THICK := Vector2(1.5, 9.0)
 ## The most layers, and how high each lies over the one under it (meters): all of them under
-## [constant LAYERS_UNDER], where a card lying on the table rests ([constant TablePart.CLOTH_TOP]).
+## [constant LAYERS_UNDER], where a card lying on the table rests ([constant CardsPart.CLOTH_TOP]).
 const MAX_LAYERS := 4
 const LAYER_FLOOR := 0.0002
 const LAYER_GAP := 0.00012

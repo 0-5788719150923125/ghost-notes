@@ -268,7 +268,7 @@ func _run() -> void:
 		else int(plan.get("seed", 41)), "dir": DIR, "plan": plan, "cards": []}}
 	add_child(subs)
 	format.bind_captions(subs)
-	var tm := format.part_by("table") as TablePart
+	var tm := format.part_by("cards") as CardsPart
 	var t := 0.0
 	Spectrum.virtual_clock = 0.0
 	Spectrum.current.time = t

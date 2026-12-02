@@ -514,7 +514,7 @@ func _make_draw() -> String:
 			c["righted"] = true
 		cards.append(c)
 	# ...and, of a box, the cards it left in: what the table prints the cards nobody drew as
-	# (TablePart._left_in). The table's alone - no writer is handed a card that was not drawn.
+	# (CardsPart._left_in). The table's alone - no writer is handed a card that was not drawn.
 	var left: Array = []
 	if String(CardTable.staging_of(plan)["source"]) == "box":
 		for c in deck.slice(n):

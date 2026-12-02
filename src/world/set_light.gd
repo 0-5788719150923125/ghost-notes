@@ -132,13 +132,14 @@ func light_flames(flames: Array, own: int) -> void:
 
 ## A shadow-only slab under [param foot]: the tabletop's shadow biases are larger than the gap under a bowl's sloping
 ## wall, so a ring of the lamp leaks in beside its base. The slab stands a few millimeters over the cloth, draws nothing
-## and shades what the thing already covers. It is on [param layer], so a candle's own flames still leave it out; it stands
-## [param base] over the cloth, where the thing rests on another.
-func foot_shadow(foot: PackedVector2Array, layer: int, base := 0.0) -> MeshInstance3D:
+## and shades what the thing already covers, never taller than the thing ([param tall]: a pad's sheets lie under its top, not
+## inside the slab). It is on [param layer], so a candle's own flames still leave it out; it stands [param base] over the
+## cloth, where the thing rests on another.
+func foot_shadow(foot: PackedVector2Array, layer: int, base := 0.0, tall := 0.006) -> MeshInstance3D:
 	var tris := Geometry2D.triangulate_polygon(foot)
 	if tris.is_empty():
 		return null
-	const H := 0.006
+	var H := clampf(tall, 0.001, 0.006)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(0, tris.size() - 2, 3):

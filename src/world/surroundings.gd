@@ -9,7 +9,7 @@ class_name Surroundings
 ## person keeps ([EnvironmentLibrary]).
 ##
 ## The note's `environment:` block: `elements` (each `{kind, seed, name, off, own, <its fields>}` - `name` where it was kept under
-## one, `off` while it is set aside, `own` the words of the host it came from, a table's [TableSurroundings]), `lights` (how
+## one, `off` while it is set aside, `own` the words of the host it came from, a table's [SetSurroundings]), `lights` (how
 ## strongly each thing in the scene that throws light throws it, by the name its scene gives it: a share) and `heard` (how loud
 ## each thing that makes a sound of its own is). [method sanitize] makes it safe; a host reads it through [method light_of],
 ## [method brightness], [method rays], [method effects_of], [method sound_of] and [method fog_for]. A scene with no element of a

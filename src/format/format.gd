@@ -945,6 +945,8 @@ const QUESTIONS := {
 		"blurb": "How strongly the receiver is heard (its share of the Environment's light and sound)."},
 	"redress": {"label": "Redress", "args": 0, "optional": false,
 		"blurb": "The environment dressed again at the next frame: a format whose look changed says it."},
+	"ride_give": {"label": "Ride's give", "args": 1, "optional": true,
+		"blurb": "What the eye's mount gives at a moment aboard what the set rides (a buzz, a nod at a jolt), radians about each axis."},
 	"said_by": {"label": "Said by", "args": 1, "optional": true,
 		"blurb": "When spoken word `i` is said (s), heard or guessed."},
 	"sent_at": {"label": "Sent at", "args": 1, "optional": true,

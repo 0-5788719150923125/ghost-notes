@@ -2,10 +2,10 @@ extends Node
 
 ## Test for the frame's foil: it lies on the frame's lines, never along their edges.
 ##
-## The foil shader ([constant TablePart.FOIL_SHADER]) keys the frame's accent by its distance from the face's texel, and the
+## The foil shader ([constant CardsPart.FOIL_SHADER]) keys the frame's accent by its distance from the face's texel, and the
 ## face is sampled linear (`source_color`), so the accent must go over in linear light: in sRGB a line's own color stands far from
 ## it (accent #a8602a on #e6d9b4: 0.40) while an anti-aliased edge texel stands near (0.06), giving a bright fringe down each
-## side. The stock has the same fix ([method TablePart._foil_stock]).
+## side. The stock has the same fix ([method CardsPart._foil_stock]).
 ##
 ## Held, for several decks' colors, with the shader's own thresholds read off its source:
 ##
@@ -13,7 +13,7 @@ extends Node
 ##     is the stock's.
 ##   - No fringe: from the line's color out to the stock, through every blend its edge holds, the distance from the accent only
 ##     grows, so the foil fades off the line and never peaks beside it.
-##   - One way in: the table writes the accent through [method TablePart._foil_accent] alone.
+##   - One way in: the table writes the accent through [method CardsPart._foil_accent] alone.
 ##
 ## Two-sided: the sRGB accent, run through the same checks, misses the line and peaks on its edge.
 ##
@@ -27,7 +27,7 @@ var _fails: Array = []
 
 func _ready() -> void:
 	var rx := RegEx.create_from_string("smoothstep\\(([0-9.]+), ([0-9.]+), distance\\(c\\.rgb, accent\\)\\)")
-	var m := rx.search(TablePart.FOIL_SHADER)
+	var m := rx.search(CardsPart.FOIL_SHADER)
 	_ok(m != null, "the foil shader no longer keys the accent by distance - this test reads its thresholds")
 	if m != null:
 		var inner := float(m.get_string(1))
@@ -35,8 +35,8 @@ func _ready() -> void:
 		for d in DECKS:
 			var look := {"frame": {"accent": d[0], "stock": d[1]}}
 			var mat := ShaderMaterial.new()
-			TablePart._foil_accent(mat, look)
-			TablePart._foil_stock(mat, look)
+			CardsPart._foil_accent(mat, look)
+			CardsPart._foil_stock(mat, look)
 			var accent: Vector3 = mat.get_shader_parameter("accent")
 			var stock: Vector3 = mat.get_shader_parameter("stock")
 			var why := _keys_the_line(accent, d[0], d[1], inner)
@@ -48,9 +48,9 @@ func _ready() -> void:
 		var raw := _keys_the_line(Vector3(a.r, a.g, a.b), DECKS[0][0], DECKS[0][1], inner)
 		_ok(not raw.is_empty(), "control: the sRGB accent passed - the checks cannot see the fringe")
 		print("card_foil_check: the sRGB accent fails as it must (%s); key edges %.2f-%.2f" % [raw, inner, outer])
-	var src := FileAccess.get_file_as_string("res://src/table/table.gd")
+	var src := FileAccess.get_file_as_string("res://src/table/cards_part.gd")
 	var writes := RegEx.create_from_string("set_shader_parameter\\(\"accent\"").search_all(src).size()
-	_ok(writes == 1, "table.gd writes the accent uniform in %d places - only _foil_accent may" % writes)
+	_ok(writes == 1, "cards_part.gd writes the accent uniform in %d places - only _foil_accent may" % writes)
 	await get_tree().process_frame
 	if _fails.is_empty():
 		print("card_foil_check: ALL OK")

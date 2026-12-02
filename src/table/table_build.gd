@@ -1,18 +1,18 @@
 extends RefCounted
 class_name TableBuild
 
-## TableBuild - the table stood from its set dresser's `table.json` ([TablePart]'s build, cut along its banners:
+## TableBuild - the table stood from its set dresser's `table.json` ([CardsPart]'s build, cut along its banners:
 ## next/structure.md): the furniture ([Tables]), the cloth's painting, the things built ([Props]) and placed round the deck box
-## ([TableBox], [TableThings]), the light ([SetLight]), the room's reflections, the air ([method TablePart._build_air]) and the
+## ([TableBox], [TableThings]), the light ([SetLight]), the room's reflections, the air ([method CardsPart._build_air]) and the
 ## work over it all (the episode's `acts.json` built by the format's `work` part; its skin and ink [TableWork]'s). Run inside the
-## table's build, on a worker with the whole format out of the tree ([method TablePart._build_away]): nothing here may need the
+## table's build, on a worker with the whole format out of the tree ([method CardsPart._build_away]): nothing here may need the
 ## tree. What it reads of the table is its owner's, through [member tp].
 ##
 ## Test: tests/table/table_place_check.gd, tests/table/table_work_live_check.gd, tests/table_show/table_thread_check.gd.
 
-## The [TablePart] this is a part of: everything read through it is something this part
+## The [CardsPart] this is a part of: everything read through it is something this part
 ## is handed, and the list of them is what it depends on.
-var tp: TablePart
+var tp: CardsPart
 
 var _probe_nudge := 1.0
 
@@ -22,7 +22,7 @@ var _probe_nudge := 1.0
 ## tables the same but for those are one table to build ([method _poll_pictures]).
 static func _bare(spec: Dictionary) -> String:
 	var t := spec.duplicate(true)
-	for k in ["effects", "sound", TableSurroundings.ASIDE]:
+	for k in ["effects", "sound", SetSurroundings.ASIDE]:
 		t.erase(k)
 	return JSON.stringify(t, "", true)
 
@@ -83,7 +83,7 @@ func _build_table(spec: Dictionary = {}) -> void:
 ## over them).
 func _set_bounds() -> AABB:
 	var bounds: AABB = tp._furniture.get("bounds",
-		AABB(Vector3(-TablePart.TABLE.x * 0.5, -TablePart.TABLE.y, TablePart.TABLE_Z - TablePart.TABLE.z * 0.5), TablePart.TABLE))
+		AABB(Vector3(-CardsPart.TABLE.x * 0.5, -CardsPart.TABLE.y, CardsPart.TABLE_Z - CardsPart.TABLE.z * 0.5), CardsPart.TABLE))
 	for th in tp._things_part.on_table:
 		bounds = bounds.merge((th as Dictionary)["box"] as AABB)
 	return bounds
@@ -105,7 +105,7 @@ func _build_work(spec: Dictionary) -> void:
 	tp._work.since = tp._plan.since
 	tp._tw.skin_doc = _skin_json()
 	_ink_json()
-	tp._tw.tune = TableTune.sanitize(tp._plan.pay.get("tune", {}))["values"]
+	tp._tw.tune = WorkTune.sanitize(tp._plan.pay.get("tune", {}))["values"]
 	_skin_picture()
 	tp.format.part_by("work").build_written(raw, beats, spec.get("sound", {}) if spec.get("sound") is Dictionary else {})
 	for n in tp._work.notes:
@@ -168,7 +168,7 @@ func _make_probe() -> void:
 	tp._probe.box_projection = true
 	tp._probe.max_distance = 5.0
 	tp._probe.enable_shadows = true
-	tp._probe.reflection_mask = TablePart.THING_LAYER | (Flame.LAYER * 0xF)
+	tp._probe.reflection_mask = CardsPart.THING_LAYER | (Flame.LAYER * 0xF)
 	tp._root3.add_child(tp._probe)
 
 

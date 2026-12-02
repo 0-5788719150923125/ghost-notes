@@ -173,7 +173,7 @@ func _open_console() -> void:
 	#...and what a table draws off where it stood, and why ([method TableWork.drawn_report])
 	if Director._format != null and Director._format.answerer("work_report") != null:
 		_shot_desc["table"] = Director._format.asked("work_report")
-	# ...and which episode, at what moment of it: a report may be of its data, not the code (TablePart.episode_report)
+	# ...and which episode, at what moment of it: a report may be of its data, not the code (CardsPart.episode_report)
 	if Director._format != null and Director._format.answerer("episode_report") != null:
 		var ep: Dictionary = Director._format.asked("episode_report")
 		if not ep.is_empty():

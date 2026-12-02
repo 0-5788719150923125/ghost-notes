@@ -2,8 +2,8 @@ extends RefCounted
 class_name WebPage
 
 ## WebPage - one web page of a [WebScript], set into a column of a given width: the page any screen that shows the web lays out
-## and draws under its furniture ([BrowserChrome]) - the tablet format's ([BrowsingPart]) and the Dispatch desk's tablet
-## ([TabletPart]).
+## and draws under its furniture ([BrowserChrome]), laid out by the browsing engine every such screen browses by
+## ([ScreenBrowsing]: the tablet format's, the Dispatch desk's tablet).
 ##
 ## Pages are typeset, not rendered from HTML: the blocks the chapter wrote (headings, paragraphs,
 ## pictures, links) in a site's own face and color, and placeholders for everything it did not write,
@@ -1113,7 +1113,7 @@ func _filler(salt: String) -> void:
 
 ## Draw the page onto [param ci] with its top at [param top] - [param scroll], keeping to the
 ## band [param clip_y0]..[param clip_y1]. [param lit] is the reading's highlight
-## ([method BrowsingPart._lit]).
+## ([method ScreenBrowsing.lit]).
 func draw(ci: CanvasItem, top: float, scroll: float, clip_y0: float, clip_y1: float,
 		lit: Dictionary, now: float, textures: Callable, state := {}) -> void:
 	var sent: Array = state.get("sent", [])

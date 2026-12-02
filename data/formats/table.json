@@ -83,7 +83,25 @@
 			}
 		},
 		{
-			"part": "table"
+			"part": "light"
+		},
+		{
+			"part": "room"
+		},
+		{
+			"part": "tripod",
+			"settings": {
+				"camera": "table"
+			}
+		},
+		{
+			"part": "ride"
+		},
+		{
+			"part": "air"
+		},
+		{
+			"part": "cards"
 		},
 		{
 			"part": "set",

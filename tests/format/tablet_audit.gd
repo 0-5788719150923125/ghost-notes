@@ -125,14 +125,14 @@ func frame(tab: BrowsingPart) -> Dictionary:
 	var turn := float(tab._st.get("turn", 0.0))
 	if int((dw[wi] as Dictionary)["page"]) != page or (turn > 0.001 and turn < 0.999):
 		return {}
-	var lp := tab.layout(page, o)
+	var lp := tab.screen.page(page, o)
 	if not lp.word_rect.has(wi):
 		return {}
-	var L := BrowsingPart.logical(o)
-	var vh := L.y - BrowsingPart.TOP
+	var L := ScreenBrowsing.logical(o)
+	var vh := L.y - ScreenBrowsing.TOP
 	var scroll := tab.scroll_of(page, tab._now, o)
 	var wr: Rect2 = lp.word_rect[wi]
-	var y0 := wr.position.y - scroll + BrowsingPart.TOP
+	var y0 := wr.position.y - scroll + ScreenBrowsing.TOP
 	var busy := bool(tab._st.get("busy", false))
 	var cam := tab._cam
 	var c := tab._world_of(Vector2(wr.get_center().x, y0 + wr.size.y * 0.5))
@@ -140,7 +140,7 @@ func frame(tab: BrowsingPart) -> Dictionary:
 	var fy := sp.y / frame_size.y
 	var fx := sp.x / frame_size.x
 	var aim_y := _aim_y(tab, o)
-	var row := {"wi": wi, "vp_y": (y0 - BrowsingPart.TOP) / vh, "fy": fy, "aim_y": aim_y,
+	var row := {"wi": wi, "vp_y": (y0 - ScreenBrowsing.TOP) / vh, "fy": fy, "aim_y": aim_y,
 		"scroll": scroll, "busy": busy}
 	var si0 := int(r["si"])
 	if not first_heard.has(page) and tab._st0[si0] != BrowsingPart.NO_TIME and tab._now >= tab._st0[si0]:
@@ -222,10 +222,10 @@ func _measure_pictures(tab: BrowsingPart) -> void:
 		if tab._current_page() != page:
 			continue
 		var o := int(tab._st.get("orient", 0))
-		var rect: Rect2 = tab.layout(page, o).block_rect.get(int(pp["bi"]), Rect2())
+		var rect: Rect2 = tab.screen.page(page, o).block_rect.get(int(pp["bi"]), Rect2())
 		if rect.size.y <= 0.0:
 			continue
-		var dy := BrowsingPart.TOP - tab.scroll_of(page, tab._now, o)
+		var dy := ScreenBrowsing.TOP - tab.scroll_of(page, tab._now, o)
 		var x := rect.get_center().x
 		var f := func(y: float) -> float:
 			return tab._cam.unproject_position(tab._world_of(Vector2(x, y + dy))).y / frame_size.y
@@ -275,4 +275,4 @@ static func _aim_y(tab: BrowsingPart, o: int) -> float:
 	var hit = tab.glass_plane().intersects_ray(cam.global_position, -cam.global_transform.basis.z)
 	if hit == null:
 		return -1.0
-	return (BrowsingPart.content_xf(o).affine_inverse() * tab.screen_of(hit as Vector3)).y
+	return (ScreenBrowsing.content_xf(o).affine_inverse() * tab.screen_of(hit as Vector3)).y

@@ -2,7 +2,7 @@ extends RefCounted
 class_name TableThings
 
 ## TableThings - the things on the card table: the table's own inputs to the one layout engine, and each thing dressed as it
-## stood. A part of [TablePart] (next/structure.md, step 24).
+## stood. A part of [CardsPart] (next/structure.md, step 24).
 ##
 ## Where each thing stands is [LayoutPlacer]'s, by the recipe `data/layouts/table.json` ([constant RECIPE]): the draped laid
 ## where they were written, the written where the set dresser put them on the blueprint, the rest in the zone they name with
@@ -15,8 +15,8 @@ class_name TableThings
 ## Then each is dressed ([method dress_placed]): its wicks lit, its shades laid and it handed to the work, in the order it stood
 ## - through [member format] (the light, [SetLight]; the work; what moves with the ride).
 
-## The [TablePart] this is a part of: what the dressing reads through it is what this part is handed.
-var format: TablePart
+## The [CardsPart] this is a part of: what the dressing reads through it is what this part is handed.
+var format: CardsPart
 
 ## The recipe the table's things are placed by ([method Layout.recipe]).
 const RECIPE := "table"
@@ -262,10 +262,10 @@ func dress_placed() -> void:
 		# The wax and holder immediately under a flame cannot shadow themselves (they print a hard disc at
 		# the base). Separate accessories several centimeters away (a dish of dye beside the candle, for
 		# example) must still catch and cast that candle's light.
-		var own := (Flame.LAYER << format._lights.size()) if not wicks.is_empty() else TablePart.THING_LAYER
+		var own := (Flame.LAYER << format._lights.size()) if not wicks.is_empty() else CardsPart.THING_LAYER
 		for m in b["meshes"]:
 			var mesh := m as MeshInstance3D
-			mesh.layers = own if wicks.is_empty() or Flame.near_wick(mesh, wicks) else TablePart.THING_LAYER
+			mesh.layers = own if wicks.is_empty() or Flame.near_wick(mesh, wicks) else CardsPart.THING_LAYER
 		var glows: Array = b.get("glows", [])
 		var first := format._lights.size()
 		if not wicks.is_empty():
@@ -285,7 +285,8 @@ func dress_placed() -> void:
 				# into it
 				if not bool(d["rests"]):
 					shades.append(format._light_part.contact_shadow(foot))
-				var slab := format._light_part.foot_shadow(foot, own, base)
+				var tall := (b["size"] as AABB).size.y * absf(basis.get_scale().y)
+				var slab := format._light_part.foot_shadow(foot, own, base, tall)
 				if slab != null:
 					shades.append(slab)
 		format._take_movers(b, node)

@@ -31,8 +31,8 @@ var work: Work:
 		_work_ref = null if v == null else weakref(v)
 var _work_ref: WeakRef = null
 
-## The [TablePart] this is a part of.
-var format: TablePart
+## The [CardsPart] this is a part of.
+var format: CardsPart
 ## What is built on this table ([WorkAssembly]; null where the table has no `assembly`), and what the table wrote of it.
 var assembly: WorkAssembly
 var assembly_spec := {}
@@ -40,7 +40,7 @@ var assembly_spec := {}
 ## them (the episode's `skin.json`, as parsed - [member skin_doc]) and the acts that paint them.
 var paint: WorkPaint
 var skin_doc := {}
-## The show's tuning ([TableTune]), made safe: what it tells of the numbers a person judged; a row's default where it tells none.
+## The show's tuning ([WorkTune]), made safe: what it tells of the numbers a person judged; a row's default where it tells none.
 var tune := {}
 ## ...and the picture the designs were made from (`face_ref.png`; null none) and the surface it is of
 ## (`face.json`'s `on`, "thing/part"): where each operation's paint is still wanted ([PaintLayers]) -
@@ -330,7 +330,7 @@ func work_hand_alone(a: Dictionary) -> bool:
 
 ## How long a hand rests a thing it laid down, as the show's tuning has it.
 func work_laid_rest() -> Variant:
-	return TableTune.value(tune, "laid_rest")
+	return WorkTune.value(tune, "laid_rest")
 
 
 ## What TeX laid out of what the work writes, and the seed its hand is drawn from ([WorkWriting]).
@@ -339,7 +339,7 @@ func work_ink() -> Variant:
 
 
 ## The stage the air's bursts are drawn on: the table's camera, what lies under them and the cloth's cover ([WorkAir],
-## [method TablePart._air_stage]).
+## [method CardsPart._air_stage]).
 func work_air_stage() -> Variant:
 	return format._air_stage() if format != null else null
 
@@ -354,9 +354,9 @@ func work_ground_box() -> Variant:
 	return (format._furniture as Dictionary).get("bounds") if format != null else null
 
 
-## A number the show's tuning tells, by its row ([TableTune]); null for a key with no row.
+## A number the show's tuning tells, by its row ([WorkTune]); null for a key with no row.
 func work_tuned(key: String) -> Variant:
-	return TableTune.value(tune, key) if TableTune.ROWS.has(key) else null
+	return WorkTune.value(tune, key) if WorkTune.ROWS.has(key) else null
 
 
 ## What the table's skins are painted with: the episode's designs, the picture they were made from and where it lies, and the
@@ -365,7 +365,7 @@ func work_painting() -> Variant:
 	return {"designs": skin_doc, "ref": skin_ref, "ref_on": skin_ref_on, "dir": skin_dir}
 
 
-## A breath for the app's thread, as the table built on a worker breathes ([method TablePart._breathe]).
+## A breath for the app's thread, as the table built on a worker breathes ([method CardsPart._breathe]).
 func work_breathe() -> void:
 	if format != null:
 		format._breathe()

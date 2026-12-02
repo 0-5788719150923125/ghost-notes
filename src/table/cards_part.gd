@@ -1,15 +1,15 @@
 extends FormatPart
-class_name TablePart
+class_name CardsPart
 
-## TablePart - a card reading at a table, seen from the reader's chair.
-##
-## The Table mode's own format (its row of [member Format.REGISTRY] names the mode): the episode's cloth on a table,
-## its room out of focus beyond the far edge, its candles, and the deck. The reader is a voice, never a pair of hands:
-## the cards move on their own.
+## CardsPart - a card reading at a table, seen from the reader's chair: what is the card table's own in the table's definition
+## (data/formats/table.json). The rest of the show at a table is generic parts beside it, reached by key and handed their inputs:
+## the world and its eye (`world`, `tripod`), the light (`light`), the room past the table (`room`), what the table rides
+## (`ride`), the air (`air`), the words followed and the acts placed (`spine`, `gaps`, `beats`), the work (`work`), what stands
+## (`set`) and the opening (`opening`). The reader is a voice, never a pair of hands: the cards move on their own.
 ##
 ##   the intro      the deck shuffles in the middle of the table under the voice, in runs (riffles, overhand
 ##                  passes, strings of cuts, now and then a wash across the cloth) with long stretches of nothing
-##                  between them ([constant RUNS])
+##                  between them ([TableShuffle])
 ##   the push       before the first card, the deck is squared and pushed to its side
 ##   a draw         the deck squares, the top card slides off, turns over, and comes up to the camera on the left;
 ##                  its booklet page opens on the right - shown, never read
@@ -20,29 +20,31 @@ class_name TablePart
 ##                  like a drawn one
 ##   the close      the whole spread lies on the table
 ##
-## Everything is a function of show time, as the tablet's screen is: the actions are the reading's own marks
-## ([CardReading]), placed in the rests the voice left for them by a [ReadingFollower], and every card, page and
-## packet of the deck is posed from that schedule each frame - so a render draws exactly what the live reading drew,
-## and a scrub lands the table where the reading is.
+## It holds the show's plan ([TablePlan]: one seeded stream deciding the eye, the lamp, the deck and the spread together) and
+## builds the episode from it: the cards and their faces, the deck, the box, the table and its things ([TableBuild]), handing the
+## parts beside it what they read. Everything is a function of show time: the actions are the reading's own marks
+## ([CardReading]), placed in the rests the voice left for them by the `gaps` part, and every card, page and packet of the deck is
+## posed from that schedule each frame - so a render draws exactly what the live reading drew, and a scrub lands the table where
+## the reading is. Its frame ticks the parts beside it in their order: the cards, the eye, the ride, the work, the light, the air.
 ##
-## The look is the episode's. The cloth, the room, the card back and every face are its pictures; the table itself
-## (its top's shape, edge and wood, and the cloths laid on it) is the set dresser's, built by [Tables] (the board
-## table and its painted cloth when it wrote none); the frame, the type, the props and the light come from its look
-## through [CardTable]'s registries, and the rest (where the deck sits, how the spread is laid, which shuffles, the
-## camera's height) is sampled from the episode's seed. A picture still being painted is a placeholder until it lands.
+## The look is the episode's. The cloth, the room, the card back and every face are its pictures; the table itself (its top's
+## shape, edge and wood, and the cloths laid on it) is the set dresser's, built by [Tables]; the frame, the type, the props and
+## the light come from its look through [CardTable]'s registries, and the rest (where the deck sits, how the spread is laid, which
+## shuffles, the camera's height) is sampled from the episode's seed. A picture still being painted is a placeholder until it
+## lands.
 ##
-## Foil: the brightest, most colorful parts of each painting - found per picture from its own luminance, never a
-## fixed threshold - are printed as foil: they catch the light as a card tilts, breathe slowly, and now and then a
-## glint sweeps across them, and the scene's bloom lets them bleed. The deck's look says how much foil it has.
+## Foil: the brightest, most colorful parts of each painting - found per picture from its own luminance, never a fixed threshold -
+## are printed as foil: they catch the light as a card tilts, breathe slowly, and now and then a glint sweeps across them, and the
+## scene's bloom lets them bleed. The deck's look says how much foil it has.
 ##
-## Nothing is built on the app's thread: an episode's table is built on a worker, out of the tree, the show waiting
-## for it as it waits for its bake, and put back ([method _build_away]). A render and a test build where they stand,
-## their frames waiting for nothing; a preview's table is built aside too ([method TablePreview._stand]).
+## Nothing is built on the app's thread: an episode's table is built on a worker, out of the tree, the show waiting for it as it
+## waits for its bake, and put back ([method _build_away]). A render and a test build where they stand, their frames waiting for
+## nothing; a preview's table is built aside too ([method TablePreview._stand]).
 
 ## A card table as its definition makes it, for a test or a tool that drives one by hand: the format it stands in is its `format`
 ## (mount, advance and release that).
-static func made() -> TablePart:
-	return Format.make("table").part_by("table") as TablePart
+static func made() -> CardsPart:
+	return Format.make("table").part_by("cards") as CardsPart
 
 
 # What it reads of the format it is a part of ([Format]): asked of it, never held.
@@ -79,6 +81,83 @@ func doc_changed(subs: Object) -> bool:
 	return format.doc_changed(subs)
 
 
+# What it reads of the parts beside it, reached by key and never by class: the world's root, environment and eye ([member
+# Format.world_root]); the light's lamp, fill, flames and rig ([LightPart]); the room's picture ([RoomPart]); what the table rides
+# and its wind ([RidePart]); the air's staging ([AirPart]); whether the eye is photographed for its agents ([TripodPart]). The
+# card table's own scripts and its tests read them here.
+var _root3: Node3D:
+	get:
+		return format.world_root
+	set(x):
+		format.world_root = x
+var _cam: Camera3D:
+	get:
+		return format.world_camera
+	set(x):
+		format.world_camera = x
+var _env: Environment:
+	get:
+		return format.world_env
+	set(x):
+		format.world_env = x
+var _attrs: CameraAttributesPractical:
+	get:
+		return format.world_camera.attributes as CameraAttributesPractical if format.world_camera != null else null
+var _lamp: SpotLight3D:
+	get:
+		return _beside("light").lamp
+var _fill: DirectionalLight3D:
+	get:
+		return _beside("light").fill
+var _noise: FastNoiseLite:
+	get:
+		return _beside("light").noise
+var _light_part: SetLight:
+	get:
+		return _beside("light").rig
+var _lights: Array:
+	get:
+		return _beside("light").lights
+	set(x):
+		_beside("light").lights = x
+var _backdrop: MeshInstance3D:
+	get:
+		return _beside("room").backdrop
+var _backdrop_mat: ShaderMaterial:
+	get:
+		return _beside("room").material
+var _ride: Dictionary:
+	get:
+		return _beside("ride").ride
+	set(x):
+		_beside("ride").ride = x
+var _wind: Dictionary:
+	get:
+		return _beside("ride").wind
+	set(x):
+		_beside("ride").wind = x
+var _movers: Array:
+	get:
+		return _beside("ride").movers
+	set(x):
+		_beside("ride").movers = x
+var _air:
+	get:
+		return _beside("air").effects
+## Photographed for the agents who make it ([TablePreview]) rather than shown: seen in the frame it is dressed for, whatever frame
+## the show is in (the eye's).
+var previewed: bool:
+	get:
+		return _beside("tripod").previewed
+	set(x):
+		_beside("tripod").previewed = x
+
+
+## The part beside it keyed [param k] in its definition.
+func _beside(k: String):
+	return format.part_by(k)
+
+
 ## A card is 70 x 120 mm. World units are meters: the table is a table.
 const CARD := TablePositions.CARD
 const CARD_R := 0.0045
@@ -96,15 +175,6 @@ const DECK_CLEAR := TablePositions.DECK_CLEAR
 ## Tables.DEFAULT_TOP]; the room measures from its far edge); the cloth on it.
 const TABLE := Vector3(1.9, 0.05, 0.85)
 const TABLE_Z := 0.02
-## The room, out of focus ([method _place_backdrop]): the picture drawn through a lens blur, each point a disc this
-## wide - its radius, as a share of the frame's width. A lens focused on the table half a meter off sees a room some
-## meters away about so soft at f/4.
-const ROOM_SHADER := preload("res://shaders/table_room.gdshader")
-const ROOM_BLUR := 0.005
-## How far out the room's picture stands from the camera (meters, level).
-const ROOM_REACH := 3.2
-## ...and at least this far past where the camera looks on the table (meters).
-const ROOM_PAST := 2.0
 ## Where a shown card and its booklet page float, in the camera's frame (meters right, up, and away). The page sits a
 ## hair farther back so the card always reads as in front.
 const PRESENT_DIST := 0.23
@@ -252,27 +322,13 @@ var _now := 0.0
 var _backs := {}                      # printing name ("" the deck's own) -> {vp, canvas, mat}: each printing's back
 var _printed: Array = []              # per drawn card, when its text is on its back: {vp, canvas, mat}
 
-var _root3: Node3D
-var _cam: Camera3D
-var _free := false                   # the eye let go of for a free look ([method free_look])
-var _free_yaw := 0.0
-var _free_pitch := 0.0
-var _free_reach := 1.0
-var _env: Environment
-var _attrs: CameraAttributesPractical
-var _lamp: SpotLight3D
-var _fill: DirectionalLight3D
 var _furniture := {}                 # the table itself, built (Tables.build): its top and its layers
 var _top := {}                       # ...its top, made safe: where cards and things may lie
 var _top_o := Tables.top_outline({})  # ...its outline, read once (Tables.sdf), for the thousands of spots a thing is tried at
 var _painting_tex: Texture2D = null  # the episode's surface painting, as laid on the table
 var _height_tex: Texture2D = null    # ...the painter's height map of it, when one lined up with it
-var _backdrop: MeshInstance3D
-var _backdrop_mat: ShaderMaterial
 var _props: Node3D
 var _probe: ReflectionProbe
-# a light per lit thing: {light, base, light_base, energy, flames: [{mesh, base, flicker, glow}]}
-var _lights: Array = []
 var _lum := PackedFloat32Array()      # the table's linear luminance where candles may stand (LUM_RECT); empty: not yet built
 var _deck_gone := 0                   # deck meshes gone from the deck (a jumper thrown out of a wash)
 var _table_mt := -2                   # the table file's time when it was last built (-1: none)
@@ -299,26 +355,17 @@ var _cur_base := Vector3.ZERO       # where the deck is at the moment being pose
 var _all_events: Array = []         # every card's timeline, as [method _times] last made it ([method _rest_lift])
 var _laps: Array = []               # per card: the cards its place overlaps ([method _laps_of]), for [member _laps_for]
 var _laps_for: Array = []
-var _noise := FastNoiseLite.new()
 var _mtimes := {}
 var _textures := {}
 # an episode file the table reads changed ([FileWatch], [method _landed]): look again at the next frame
 var _pics_dirty := true
 var _watching := {}                # path -> true: the episode's files watched ([method _watch_files])
 var _loading := {}                 # path -> {task, mt, img, key, small}: a picture read on a worker ([method _picture])
-var _air = null                     # the set dresser's staging (its bursts and what the wind carries, Effects.Air), or null
-var _stage := {}                    # what the air is laid out in, as the table was built ([method _air_stage])
-# its own air and sound as the Environment's elements, as the table was built ([method environment_inputs])
-var _elements: Array = []
-var _air_key := ""                  # the schedule its bursts were last planned on
 var _spin_wanted := false           # a burst marks a pirouette: one card is twirled ([method _spin_card])
 var _spin_key := ""                 # ...the schedule it was chosen on
 var _spin_k := -1                   # ...and the card
 ## Built aside, on a worker thread ([method TablePreview._stand]): its long loops then [method _breathe]
 var aside := false
-## Photographed for the agents who make it ([TablePreview]) rather than shown: seen in the frame it is dressed for, whatever frame
-## the show is in ([method aspect]).
-var previewed := false
 ## Whether what stands out of the shot for nobody is hidden ([method hide_idle]): on a table played, never on a preview, whose
 ## acts are still being written ([TablePreview]).
 var hides_idle := true
@@ -338,10 +385,6 @@ static var away_in_tests := false
 var _away_from: Node = null
 var _away_at := -1
 var _resized_away := false
-var _wind := {}                     # the table's wind (Winds.plan): its light's, or still air - shared by the light and the air
-var _ride := {}                     # what the table is aboard (Rides.plan), or {} for a table standing still
-# what moves with the ride and the wind: [{node, r, pivot, into, kind, at, contact}] (_tick_ride)
-var _movers: Array = []
 
 
 ## The shuffle is a part of its own ([TableShuffle]): every move the deck makes between readings, where each card is
@@ -372,12 +415,6 @@ var _things_part := TableThings.new()
 ## Where each card is at a moment of the show is a part of its own ([TableCardPose]): no state, read off the plan, the
 ## schedule and the box; [method _pose] applies what it answers.
 var _card_poses := TableCardPose.new()
-
-
-## The light on the table is a set's light ([SetLight]): the flames, their glow and heat, the rig and its key, the contact
-## shadows - handed what it reads of the table ([method _hand_light]).
-var _light_part := SetLight.new()
-var _lit_cloth: Texture2D = null      # the painting the table was last lit for
 
 
 ## The box the deck is kept in is a part of its own ([TableBox]): built once per episode, holding the box, its files and
@@ -413,62 +450,16 @@ var _est := PackedFloat32Array()      # each spoken word's estimated time ([meth
 # --- mount -----------------------------------------------------------------------------------
 
 func mount(_st: SubViewport) -> void:
-	# the intro's bokeh: round, and fine enough to be a lens rather than a smear
-	RenderingServer.camera_attributes_set_dof_blur_bokeh_shape(RenderingServer.DOF_BOKEH_CIRCLE)
-	RenderingServer.camera_attributes_set_dof_blur_quality(RenderingServer.DOF_BLUR_QUALITY_HIGH, true)
-	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	_noise.frequency = 1.0
 	# (the work and the table's member of it made here, on the app's thread, before any build asks for them)
 	_tw.format = self
+	_beside("tripod").dressed = CardTable.DRESSED
 	_build_world()
-	# the intro's blur over the table, under the name
 
 
-## The table's world is its definition's [WorldPart] (data/formats/table.json: the room's dark, the tonemapper at its exposure,
-## the bloom the foil and the flames bleed through, the eye's lens): the root its things stand under, the environment and the eye.
-## The eye keeps the frame's short side, and its lens's blur is kept for the intro ([method _tick_focus]) - the room is out of
-## focus by its own picture's blur ([constant ROOM_SHADER]), never by depth of field, which draws a band along the table's far
-## edge.
+## What the card table stands in its world (data/formats/table.json: its root, its eye and its light are the parts' before it, the
+## room past the table too): the things' node and what they reflect, the card's slab, the deck's back, a search's card and the
+## booklet's page.
 func _build_world() -> void:
-	_root3 = format.world_root
-	_env = format.world_env
-	_cam = format.world_camera
-	_cam.keep_aspect = Cameras.keep(aspect())
-	_attrs = _cam.attributes as CameraAttributesPractical
-
-	_lamp = SpotLight3D.new()
-	_lamp.light_energy = 1.6
-	_lamp.spot_range = 4.0
-	_lamp.spot_angle = 38.0
-	_lamp.spot_angle_attenuation = 2.2
-	_lamp.shadow_enabled = true
-	_lamp.shadow_blur = ShadowFilter.blur(3.2)
-	# A tabletop's biases, as the candles' are. At Godot's own (made for rooms) the depth and normal biases come to
-	# millimeters at the lamp's distance - more than a bowl's floor stands off the cloth - so anything low casts nothing
-	# and taller things cast a shadow standing off their feet. Softened by the blur alone: a spot's light_size throws a
-	# white glare off a geode's rim facing it.
-	_lamp.shadow_bias = 0.005
-	_lamp.shadow_normal_bias = 0.15
-	# the sun's screens and birds ([Lights]) are the sun's alone
-	_lamp.shadow_caster_mask = 0xFFFFFFFF & ~Lights.SCREEN_MASK
-	_root3.add_child(_lamp)
-	_fill = DirectionalLight3D.new()
-	_fill.light_energy = 0.12
-	_fill.rotation_degrees = Vector3(-60.0, 25.0, 0.0)
-	_root3.add_child(_fill)
-
-	# The table itself is built with its things, from the set dresser's description ([method _build_table])
-	_backdrop = MeshInstance3D.new()
-	var bq := QuadMesh.new()
-	bq.size = Vector2(1.0, 1.0)
-	_backdrop.mesh = bq
-	_backdrop_mat = ShaderMaterial.new()
-	_backdrop_mat.shader = ROOM_SHADER
-	_backdrop.material_override = _backdrop_mat
-	# A picture casts no shadow: a sun low behind the table would throw the room's picture over it
-	_backdrop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_root3.add_child(_backdrop)
-
 	_props = Node3D.new()
 	_root3.add_child(_props)
 	_builder._make_probe()
@@ -686,8 +677,7 @@ func advance(_features, delta: float, _bookend: float) -> void:
 	work_part.tick(_now)
 	work_part.waits(_now, _follow.offset)
 	work_part.heard(_now, self)
-	_light_part.tick_props(_now)
-	_light_part.tick(_now)
+	_beside("light").tick(_now)
 	_tick_air(_now)
 
 
@@ -870,20 +860,12 @@ func _restart() -> void:
 ## The episode built from what its plan decided ([member _plan]): the camera, the light, the cards and their faces, the deck, the
 ## table and its things, the room.
 func _build_episode() -> void:
-	# The camera, the light and the room's dark, as the plan decided them
+	# The camera, the light and the room's dark, as the plan decided them: the lamp aimed at the middle of the table
 	_cam.transform = _plan.cam_base
 	_cam.fov = _plan.fov
-	_lamp.light_color = _plan.lamp_color
-	_lamp.position = _plan.lamp_at
-	# Aimed by its own transform, what look_at does under _root3 (never moved): look_at needs the tree, and the set
-	# dresser's table is built out of it, on a worker thread ([method TablePreview._stand])
-	var lamp_scale := _lamp.scale
-	_lamp.transform = Transform3D(Basis.looking_at(Vector3(0.0, 0.0, -0.1) - _lamp.position, Vector3.UP), _lamp.position)
-	_lamp.scale = lamp_scale
-	_lamp.light_energy = _plan.lamp_base
+	_beside("light").aim(_plan.lamp_at, Vector3(0.0, 0.0, -0.1), _plan.lamp_color, _plan.lamp_base, _plan.fill)
 	_env.background_color = _plan.background
 	_env.ambient_light_color = _plan.ambient["color"]
-	_fill.light_color = _plan.fill
 	_cur_base = _plan.mid
 	# The cards
 	for c in _cards:
@@ -1286,7 +1268,7 @@ func _poll_pictures(force := false) -> void:
 			_light_part.hand_ground(_lum, _cloth_lum())
 	# a cloth that landed after the candles stood (live, it is painted while a reading can already
 	# be playing) lights the table again
-	if _painting_tex != _lit_cloth:
+	if _painting_tex != _beside("light").lit_for:
 		_relight()
 		_builder._reflect()
 	# The table, set while a reading can already be playing (live, the set dresser works beside the painter): built again when it
@@ -1306,19 +1288,12 @@ func _poll_pictures(force := false) -> void:
 		_skin_mt = FileAccess.get_modified_time(spath) if FileAccess.file_exists(spath) else -1
 		_ink_mt = FileAccess.get_modified_time(ipath) if FileAccess.file_exists(ipath) else -1
 		_rebuild_wanted = true
+	# The room past the table ([RoomPart]), a dark shade of the palette until it is painted; a game's table stands in the dark,
+	# seen from every side ([member TablePlan.dark_room]): no room picture behind it
 	var room := _picture(dir.path_join("backdrop.png"), force)
-	# ...a game's table stands in the dark, seen from every side ([member TablePlan.dark_room]): no room picture behind it
-	_backdrop.visible = not _plan.dark_room
-	if room != null:
-		if _backdrop_mat.get_shader_parameter("picture") != room:
-			_backdrop_mat.set_shader_parameter("picture", room)
-			_backdrop_mat.set_shader_parameter("has_picture", 1.0)
-			# a picture landing live may be one asked for level: placed again for its view
-			_place_backdrop()
-			_builder._reflect()
-	elif _backdrop_mat.get_shader_parameter("picture") == null:
-		var pal2: Array = _plan.look.get("palette", CardTable.FALLBACK_PALETTE)
-		_backdrop_mat.set_shader_parameter("tint", Colors.color(String(pal2[0])).darkened(0.25))
+	var pal2: Array = _plan.look.get("palette", CardTable.FALLBACK_PALETTE)
+	if _room().take(room, _plan.dark_room, Colors.color(String(pal2[0])).darkened(0.25)):
+		_builder._reflect()
 
 
 ## The painting and its height map laid on whatever surfaces of the table take them, the map shifted
@@ -1377,41 +1352,21 @@ func _cloth_lum() -> float:
 	return c.r * 0.2126 + c.g * 0.7152 + c.b * 0.0722
 
 
-## What the light reads of the table, handed to it ([SetLight]) as a table is built: where its flames and shades stand, the
-## world, the eye, the episode's number, the room, the lamp and its fill, what the table is aboard, the cloth's lightness and the
-## card stock's, the table the camera sees, and the lights it lights - none lit yet.
+## What the light reads of the table, handed to it ([LightPart]) as a table is built: where its flames and shades stand, the eye,
+## the episode's number, the room, the lamp's base, what the table is aboard, the cloth's lightness and the card stock's, the
+## table the camera sees - none lit yet.
 func _hand_light() -> void:
-	var l := _light_part
-	l.props = _props
-	l.root3 = _root3
-	l.cam = _cam
-	l.camera = _plan.cam_base
-	l.aspect = aspect()
-	l.seed_value = _plan.seed_value
-	l.middle = Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
-	l.lying_at = _plan.mid
-	l.env = _env
-	l.room = _backdrop_mat
-	l.noise = _noise
-	l.lamp = _lamp
-	l.fill = _fill
-	l.lamp_base = _plan.lamp_base
-	l.room_ambient = _plan.ambient
-	l.ride = _ride
-	l.lights = _lights
-	l.lum_rect = LUM_RECT
-	l.lum_grid = LUM_GRID
-	l.hand_ground(_lum, _cloth_lum())
-	l.seen = CardTable.seen_points(_plan.cam_base, _cam.fov, _top)
 	var stock := Colors.color(String((_plan.look.get("frame", {}) as Dictionary).get("stock", "#efe6d2"))).srgb_to_linear()
-	l.paper_lum = stock.r * 0.2126 + stock.g * 0.7152 + stock.b * 0.0722
-	l.clear_flames()
+	_beside("light").hand({"props": _props, "camera": _plan.cam_base, "seed": _plan.seed_value,
+		"middle": Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y), "lying_at": _plan.mid, "room": _backdrop_mat,
+		"lamp_base": _plan.lamp_base, "ambient": _plan.ambient, "ride": _ride, "lum_rect": LUM_RECT, "lum_grid": LUM_GRID,
+		"lum": _lum, "flat": _cloth_lum(), "seen": CardTable.seen_points(_plan.cam_base, _cam.fov, _top),
+		"paper_lum": stock.r * 0.2126 + stock.g * 0.7152 + stock.b * 0.0722})
 
 
-## The table lit again ([method SetLight.light_set]), and the painting it was lit for kept.
+## The table lit again ([method LightPart.relight]) for the painting it is lit for.
 func _relight() -> void:
-	_light_part.light_set()
-	_lit_cloth = _painting_tex
+	_beside("light").relight(_painting_tex)
 
 
 ## The episode files the table reads as they land ([method _poll_pictures]) watched in [param dir]: a change to any looks again
@@ -1516,91 +1471,22 @@ static func _read_picture(path: String) -> Dictionary:
 	return {"img": img, "key": Vector2(lo, maxf(hi, lo + 0.03)), "small": lin}
 
 
-## The room. A picture asked for as a photograph from the reader's eye (`backdrop.json` beside it names its lens and how far
-## it was tilted down, [method CardTable.backdrop_view]; a level one none) is projected from the camera's eye: a plane far
-## past the table, square to the way the picture looked and as wide as its lens saw - so every point of the picture lies in
-## the direction it was seen from, and the camera, tilted down at the table, sees the room as it would really look past the
-## table's edge (and turning about the lens, as a hand-held camera sways, still does). Laid square to the tilted camera with
-## its horizon on the table's edge, a room reads as seen from the height of the cloth, which is wrong for a wall or a window
-## just past the table. A picture with no view beside it holds nothing below its horizon for the camera to see, so it keeps
-## that placement.
+## The room past the table ([RoomPart]), told where it stands as the plan has it now: past the reader's eye, the horizon of a
+## picture with no view on the far edge of the table every episode had before, its picture in the episode's folder.
+func _room():
+	var room = _beside("room")
+	room.stand(_plan.cam_base, Vector3(0.0, 0.0, TABLE_Z - TABLE.z * 0.5), String(_plan.pay.get("dir", "")))
+	return room
+
+
+## The room placed for the reader's eye ([method RoomPart.place]).
 func _place_backdrop() -> void:
-	var view := _backdrop_view()
-	if not view.is_empty():
-		var lens := clampf(float(view.get("lens_mm", CardTable.BACKDROP_LENS)), 8.0, 200.0)
-		var tilt := deg_to_rad(clampf(float(view.get("tilt", 0.0)), 0.0, 60.0))
-		var level := Vector3(-_plan.cam_base.basis.z.x, 0.0, -_plan.cam_base.basis.z.z).normalized()
-		var ahead := (level * cos(tilt) + Vector3.DOWN * sin(tilt)).normalized()
-		var reach := _room_reach(true)
-		_backdrop.transform = Transform3D(Basis.looking_at(ahead, Vector3.UP), _plan.cam_base.origin + ahead * reach)
-		# a 36 x 24 frame behind a lens of this length, seen at this reach
-		(_backdrop.mesh as QuadMesh).size = Vector2(36.0, 24.0) * reach / lens
-	else:
-		var dist := _room_reach(false)
-		var fwd := -_plan.cam_base.basis.z
-		var center := _plan.cam_base.origin + fwd * dist
-		# ...wide enough for the frame at the dressed table's width and as tall as it reaches, whichever frame it is shown in
-		var frame := Cameras.lens(_cam.fov, aspect()) * 2.0 * dist
-		var w := maxf(frame.x, Cameras.lens(_cam.fov).x * 2.0 * dist)
-		var far_edge := Vector3(0.0, 0.0, TABLE_Z - TABLE.z * 0.5)
-		var up := _plan.cam_base.basis.y
-		# where the far edge's line of sight crosses the backdrop's plane, along the camera's up axis
-		var to_edge := (far_edge - _plan.cam_base.origin).normalized()
-		var along := to_edge.dot(fwd)
-		var hit := _plan.cam_base.origin + to_edge * (dist / maxf(along, 0.05))
-		var edge_up := (hit - center).dot(up)
-		var size := Vector2(w * 1.45, w * 1.45 / 1.5)
-		# the picture's horizon (a third up from its bottom) on that line
-		var offset := edge_up - (-size.y * 0.5 + size.y * (1.0 / 3.0))
-		_backdrop.transform = Transform3D(_plan.cam_base.basis, center + up * offset)
-		(_backdrop.mesh as QuadMesh).size = size
-	_backdrop_mat.set_shader_parameter("radius", room_blur(_plan.cam_base, _cam.fov, _backdrop.transform,
-		(_backdrop.mesh as QuadMesh).size))
+	_room().place()
 
 
-## How far out the room's picture stands from the camera (meters; [param level]: along the floor, else along its axis):
-## [constant ROOM_REACH], or past the table where the camera stands farther back than that (a game's, over a big board).
+## How far out the room's picture stands from the camera ([method RoomPart.reach]).
 func _room_reach(level: bool) -> float:
-	var cam: Transform3D = _plan.cam_base
-	var fwd := -cam.basis.z
-	if fwd.y > -0.01:
-		return ROOM_REACH
-	var along := -cam.origin.y / fwd.y
-	var to := along * Vector2(fwd.x, fwd.z).length() if level else along
-	return maxf(ROOM_REACH, to + ROOM_PAST)
-
-
-## How soft the room is, as the disc's radius in its picture's UV (per axis): [constant ROOM_BLUR] of the frame's width,
-## measured where the camera sees the picture - just past the table's far edge, under the top of the frame - since the
-## room may be placed any way and seen at a slant.
-static func room_blur(cam: Transform3D, fov: float, room: Transform3D, size: Vector2) -> Vector2:
-	# the line of sight just under the top of the frame, to the picture's plane
-	var sight := (cam.basis * Vector3(0.0, tan(deg_to_rad(fov * 0.5)) * 0.8, -1.0)).normalized()
-	var normal := room.basis.z.normalized()
-	var facing := sight.dot(normal)
-	if absf(facing) < 1e-4:
-		return Vector2.ZERO
-	var hit := cam.origin + sight * ((room.origin - cam.origin).dot(normal) / facing)
-	# how much of the frame's width a meter of the picture there takes
-	var across := room.basis.x.normalized() * 0.5
-	var a: Variant = Cameras.project(cam, fov, hit - across)
-	var b: Variant = Cameras.project(cam, fov, hit + across)
-	if a == null or b == null:
-		return Vector2.ZERO
-	var meters := ROOM_BLUR / maxf(absf((b as Vector2).x - (a as Vector2).x), 1e-4)
-	return Vector2(meters / maxf(size.x, 1e-4), meters / maxf(size.y, 1e-4))
-
-
-## The view the room's picture was asked for (`backdrop.json` beside it): `{view, lens_mm, tilt}` (a level one has no tilt),
-## or empty for a picture made before there was one.
-func _backdrop_view() -> Dictionary:
-	var path := String(_plan.pay.get("dir", "")).path_join("backdrop.json")
-	if not FileAccess.file_exists(path):
-		return {}
-	var j := JSON.new()
-	if j.parse(FileAccess.get_file_as_string(path)) != OK or not (j.data is Dictionary):
-		return {}
-	return j.data if String((j.data as Dictionary).get("view", "")) in ["level", "tilted"] else {}
+	return _room().reach(level)
 
 
 # --- the spread ------------------------------------------------------------------------------------
@@ -1720,7 +1606,7 @@ func hide_idle(spec: Dictionary) -> void:
 		if not ShotReach.gives(by_name.get(name, {}), Transform3D.IDENTITY, d["box"], lit, _root3, _plan.cam_base,
 			_cam.fov).is_empty():
 			continue
-		node.visible = _free
+		node.visible = looking_freely()
 		_idle.append(node)
 
 
@@ -1745,7 +1631,7 @@ func rework(raw: Variant) -> void:
 		(_plan.pay.get("cards", []) as Array).size())
 	_tw.skin_doc = _builder._skin_json()
 	_builder._ink_json()
-	_tw.tune = TableTune.sanitize(_plan.pay.get("tune", {}))["values"]
+	_tw.tune = WorkTune.sanitize(_plan.pay.get("tune", {}))["values"]
 	_builder._skin_picture()
 	format.part_by("work").rebind_written(raw, beats)
 	if not _sched.is_empty():
@@ -1774,76 +1660,29 @@ static func cameras_seen(game: bool) -> PackedStringArray:
 	return PackedStringArray(Cameras.of("table")) if game else PackedStringArray()
 
 
-## The frame the table is shown in, width over height, as the show says it ([method ShowFeed.frame_aspect]): 16:9 for a table
-## nobody shows, or one photographed for its agents ([constant CardTable.DRESSED], [member previewed]).
-func aspect() -> float:
-	return feed.frame_aspect() if feed != null and not previewed else CardTable.DRESSED
-
-
-## What the camera sees at a distance of one, half across and half up, in the frame it is shown in ([method CardTable.lens]).
+## What the camera sees at a distance of one, half across and half up, in the frame it is shown in ([method TripodPart.lens]).
 func lens() -> Vector2:
-	return Cameras.lens(_cam.fov, aspect())
+	return _beside("tripod").lens()
 
 
-## The reader's eye: still - or held by a hand, as the Camera card's table camera has it, or on a table that rides ([Rides]),
-## given what its mount gives.
+## The reader's eye at show time [param t] ([TripodPart]): at the plan's base - or a game's shot ([WorkGame]) - turned about the
+## middle of the reading when let go of.
 func _tick_camera(t: float) -> void:
-	# ...its lens the frame's short side, so a portrait frame sees the table turned on end ([method CardTable.keep])
-	_cam.keep_aspect = Cameras.keep(aspect())
-	# A locked-off camera: the table is filmed from a tripod - unless the table camera has a Sway, when its aim wanders as a
-	# hand's does (every shot of a game's with it). Aboard something that moves the tripod rides with the table, and only its
-	# give shows: a faint buzz, a quick nod at a jolt (Rides.camera). Both turn it about the lens, so what is posed from the
-	# camera's place (a card held up, its page) is where it was
-	var give := Rides.camera(_ride, t)
-	var base := _plan.cam_base if _tw.game == null else _tw.game.shot_at(t, _plan.cam_base)
-	var held := Cameras.entry_of(Cameras.sanitize(feed.cameras if feed != null else [], true, "table"), "table")
-	var fwd := -base.basis.z
-	base = Cameras.swayed(base, t, held, clampf(-base.origin.y / fwd.y, 0.1, 10.0) if fwd.y < -0.01 else Cameras.SWAY_REACH)
-	_cam.transform = base if give == Vector3.ZERO else base * Transform3D(Basis.from_euler(give), Vector3.ZERO)
-	# ...a game cuts between cameras, each with its own lens ([Cameras])
-	if _tw.game != null:
-		_cam.fov = _tw.game.fov_at(t)
-	# ...or let go of for a free look ([method free_look]): turned about the middle of the reading, drawn in or out
-	if _free:
-		_cam.transform = free_eye(_cam.transform, _plan.mid, _free_yaw, _free_pitch, _free_reach)
+	_beside("tripod").tick(t, _plan.cam_base, _plan.mid, _tw.game)
 
 
-## A free look at the table (next/editing.md step 7): the reader's eye let go of, for a person looking the set over -
-## turned about the middle of the reading and drawn in or out ([method look_by]) - and given back as it was when
-## [param on] is false. Never in a render: what is exported is the show's own eye.
+## A free look at the table (next/editing.md step 7, [method TripodPart.free_look]), and the set seen whole: what is hidden out of
+## the shot for nobody stands again while the eye is free.
 func free_look(on: bool) -> void:
-	_free = on and not OS.get_cmdline_user_args().has("--export")
-	# ...and the set seen whole: what is hidden out of the shot for nobody stands again while the eye is free
+	_beside("tripod").free_look(on)
 	for n in _idle:
 		if is_instance_valid(n):
-			(n as Node3D).visible = _free
-	_free_yaw = 0.0
-	_free_pitch = 0.0
-	_free_reach = 1.0
+			(n as Node3D).visible = looking_freely()
 
 
 ## Whether the eye is let go of ([method free_look]).
 func looking_freely() -> bool:
-	return _free
-
-
-## The free look turned [param yaw] and [param pitch] radians more and drawn to [param reach] times as far.
-func look_by(yaw: float, pitch: float, reach := 1.0) -> void:
-	_free_yaw = wrapf(_free_yaw + yaw, -PI, PI)
-	_free_pitch = clampf(_free_pitch + pitch, -1.2, 1.2)
-	_free_reach = clampf(_free_reach * reach, 0.25, 4.0)
-
-
-## The eye [param base] turned about [param pivot]: [param yaw] round the upright, [param pitch] over it, [param reach] times as
-## far - kept above the table, looking at the pivot.
-static func free_eye(base: Transform3D, pivot: Vector3, yaw: float, pitch: float, reach: float) -> Transform3D:
-	var off := (base.origin - pivot).rotated(Vector3.UP, yaw)
-	var side := off.cross(Vector3.UP)
-	if side.length() > 1e-5:
-		off = off.rotated(side.normalized(), pitch)
-	off *= reach
-	off.y = maxf(off.y, 0.02)
-	return Transform3D(Basis(), pivot + off).looking_at(pivot, Vector3.UP)
+	return _beside("tripod").looking_freely()
 
 
 ## The table standing, from above ([method TableThings.blueprint], as [TableBlueprint] draws it): its top, its cards, where
@@ -1893,116 +1732,48 @@ static func ray_pick(from: Vector3, dir: Vector3, things: Array) -> Dictionary:
 
 # --- what moves ----------------------------------------------------------------------------------------
 
-## A thing's moving parts ([Props.build]'s `movers`), made ready to answer the ride and the wind: each one's oscillator
-## ([method Rides.responder], from how far it reaches as it stands - the thing's size and scale counted), where it is
-## held, the turn from the table's space into its thing's, and where it stands on the table (for the wind's eddies).
-## Past [constant Rides.MAX_MOVERS] on a table, a thing's stand as built.
+## A thing's moving parts made ready to answer the ride and the wind ([method RidePart.take_movers]).
 func _take_movers(b: Dictionary, node: Node3D) -> void:
-	var into := node.transform.basis.orthonormalized().inverse()
-	var sized := float(b.get("sized", 1.0)) * node.transform.basis.get_scale().x
-	var inner: Node3D = node.get_child(0) if node.get_child_count() > 0 else node
-	for m in b.get("movers", []):
-		if _movers.size() >= Rides.MAX_MOVERS:
-			return
-		var md: Dictionary = m
-		var move: Dictionary = md["move"]
-		var pivot: Vector3 = md["pivot"]
-		_movers.append({"node": md["node"], "pivot": pivot, "into": into, "kind": String(move["kind"]),
-			"r": Rides.responder(_ride, move, float(md["reach"]) * sized, int(md["salt"])),
-			"at": node.transform * (inner.transform * pivot), "contact": md.get("contact", PackedVector3Array())})
+	_beside("ride").take_movers(b, node)
 
 
-## Every moving part at show time [param t] ([method Rides.pose]): turned about where it is held - a lean about the
-## level axis square to it (a hanging thing's weight swung that way, a rock tipped on the edge of what it rests on
-## furthest the way it leans - [method Props._contact]), a turn about the up - inside its thing, so the light and its
-## shadows follow.
+## Every moving part at show time [param t] ([method RidePart.tick]).
 func _tick_ride(t: float) -> void:
-	for m in _movers:
-		var md: Dictionary = m
-		var node: Node3D = md["node"]
-		if not is_instance_valid(node):
-			continue
-		var pose := Rides.pose(_ride, _wind, md["r"], t, md["at"])
-		var lean: Vector2 = pose["lean"]
-		var into: Basis = md["into"]
-		var kind := String(md["kind"])
-		var pivot: Vector3 = md["pivot"]
-		var rot := Basis.IDENTITY
-		var turn := float(pose["turn"])
-		if absf(turn) > 1e-7:
-			rot = Basis(Vector3.UP, turn)
-		# a lean toward d turns its top (or, hanging, its weight) toward d: about up x d
-		var axis := Vector3(lean.y, 0.0, -lean.x) * (-1.0 if kind == "swing" else 1.0)
-		var a := axis.length()
-		if a > 1e-7:
-			rot = Basis((into * (axis / a)).normalized(), a) * rot
-			var contact: PackedVector3Array = md["contact"]
-			if kind == "rock" and not contact.is_empty():
-				var d := into * Vector3(lean.x, 0.0, lean.y)
-				var far := -INF
-				for c in contact:
-					if c.dot(d) > far:
-						far = c.dot(d)
-						pivot = c
-		node.transform = Transform3D(rot, pivot - rot * pivot)
+	_beside("ride").tick(t)
 
 
 # --- the air ---------------------------------------------------------------------------------------------
 
-## The air: the set dresser's staging in it (its table's `effects`, [Effects]: bursts and what the wind carries) built for this
-## camera, its fog and motes handed to the Environment ([method environment_inputs]), with the stage's volumetric fog on only
-## while there is fog to draw.
+## The air ([AirPart]): the set dresser's staging in it (its table's `effects`, [Effects]: bursts and what the wind carries) built
+## for this camera, its fog and motes handed to the Environment as the table's own elements ([SetSurroundings]) in its places for
+## the air ([constant CardTable.AIR], the Environment's `far`, `near` and `room` among them), with the stage's volumetric fog on
+## only while there is fog to draw - and the light told so. A burst on the pirouette has a card twirled ([method _spin_card]).
 func _build_air(spec: Dictionary) -> void:
-	if _air != null:
-		_air.release()
-		_air = null
 	var all_fx: Array = spec.get("effects", []) if spec.get("effects") is Array else []
-	# (its fog and motes are the Environment's, dressed by the format's environment part from the table's own elements,
-	# [method environment_inputs]; what stays the table's is the set dresser's staging: bursts and what the wind carries)
+	# (its fog and motes are the Environment's; what stays the table's is the set dresser's staging: bursts and what the wind
+	# carries)
 	var fx := all_fx.filter(func(e: Variant) -> bool:
 		return e is Dictionary and String((e as Dictionary).get("kind", "")) in ["burst", "drift"])
 	_spin_wanted = fx.any(func(e: Variant) -> bool:
 		return e is Dictionary and String((e as Dictionary).get("kind", "")) == "burst" \
 			and String((e as Dictionary).get("on", "")) == "pirouette")
 	_spin_key = ""
-	_stage = _air_stage()
-	if not fx.is_empty():
-		_air = Effects.build(fx, _stage, hash([_plan.seed_value, "air"]))
-		_root3.add_child(_air.root)
 	var foggy: bool = all_fx.any(func(e: Variant) -> bool:
 		return e is Dictionary and String((e as Dictionary).get("kind", "")) == "fog")
-	Effects.fog_environment(_env, foggy)
-	# In fog, a light is seen: the lamp's beam and every candle's glow scatter in it, shafts and halos
-	_lamp.light_volumetric_fog_energy = 1.6 if foggy else 1.0
-	for l in _lights:
-		((l as Dictionary)["light"] as OmniLight3D).light_volumetric_fog_energy = 2.0 if foggy else 1.0
-	if _light_part._rig != null:
-		_light_part._rig.set_fog(foggy)
-	_air_key = ""
-	_elements = TableSurroundings.elements_of(spec, _plan.seed_value,
-		_plan.look.get("palette", []) if _plan.look.get("palette") is Array else [])
-	format.asked("redress")
-
-
-## What the table's look hands what is round its world ([EnvironmentPart]): its own air and sound as elements of the Environment
-## ([TableSurroundings]), laid out in its own places for the air ([constant CardTable.AIR], the Environment's `far`, `near` and
-## `room` among them) through its camera and its stage ([method _air_stage]: what stands in the air, the wind, the lens), varied
-## by its number. Not ready before the table is built.
-func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
-	if _stage.is_empty() or _plan == null:
-		return {"ready": false}
 	var regions := CardTable.AIR.duplicate()
-	for k in TableSurroundings.PLACES:
-		regions[k] = CardTable.AIR[TableSurroundings.PLACES[k]]
-	return {"elements": _elements, "regions": regions, "stage": _stage, "camera": _plan.cam_base, "fov": _cam.fov,
-		"air_seed": hash([_plan.seed_value, "air"])}
+	for k in SetSurroundings.PLACES:
+		regions[k] = CardTable.AIR[SetSurroundings.PLACES[k]]
+	var els := CardTable.surroundings_of(spec, _plan.seed_value,
+		_plan.look.get("palette", []) if _plan.look.get("palette") is Array else [])
+	_beside("air").build(fx, _air_stage(), foggy, els, regions, _plan.cam_base, _plan.seed_value)
+	_beside("light").fog(foggy)
 
 
 ## Where the air may be, the camera it is seen through, and what stands in it - the table and the things on it (the
 ## cards' box too), which motes are homed in front of and fly over; the wind, the table's top, where what drifts can
 ## lie, and what covers it at a time ([method _cover_at]). And the lens: sharp over the table (its nearest corner to
-## its farthest, along the camera's axis), blurring past it as the room is - [constant ROOM_BLUR] of the frame's width,
-## [constant ROOM_REACH] out - and the air ending just short of the room's picture.
+## its farthest, along the camera's axis), blurring past it as the room is ([RoomPart]: its blur of the frame's width, as far out
+## as it stands) - and the air ending just short of the room's picture.
 func _air_stage() -> Dictionary:
 	var table: AABB = _furniture.get("bounds", AABB(Vector3(-TABLE.x * 0.5, -TABLE.y, TABLE_Z - TABLE.z * 0.5), TABLE))
 	var under: Array = [table]
@@ -2018,10 +1789,12 @@ func _air_stage() -> Dictionary:
 		near = minf(near, d)
 		far = maxf(far, d)
 	var top: Dictionary = (_furniture.get("spec", {}) as Dictionary).get("top", Tables.DEFAULT_TOP)
-	return {"regions": CardTable.AIR, "camera": _plan.cam_base, "fov": _cam.fov, "aspect": aspect(), "occluders": under,
+	var reach := _room_reach(false)
+	return {"regions": CardTable.AIR, "camera": _plan.cam_base, "fov": _cam.fov,
+		"aspect": float(format.asked("aspect", [], CardTable.DRESSED)), "occluders": under,
 		"wind": _wind, "on_top": func(p: Vector2) -> bool: return Tables.inside(top, p, 0.01), "cover": _cover_at,
-		"sharp": Vector2(near, far), "defocus": 2.0 * ROOM_BLUR / maxf(1.0 / far - 1.0 / _room_reach(false), 1e-3),
-		"deep": _room_reach(false) * 0.9}
+		"sharp": Vector2(near, far), "defocus": _room().defocus(far),
+		"deep": reach * 0.9}
 
 
 ## What lies on the cloth at [param p] (xz, [param r] round it) at show time [param t]: the top of the deck or of a card
@@ -2064,16 +1837,9 @@ static func _under_card(xf: Transform3D, p: Vector2, r: float) -> bool:
 	return absf(l.x) <= CARD.x * 0.5 + r and absf(l.z) <= CARD.y * 0.5 + r
 
 
-## The air at show time [param t] - its bursts planned again whenever the schedule moved (and only then: tracing every card's path
-## is not free).
+## The air at show time [param t] ([method AirPart.tick]): its bursts planned again on the schedule's moments whenever it moved.
 func _tick_air(t: float) -> void:
-	if _air == null:
-		return
-	var key := str(hash(_sched.map(func(e: Dictionary) -> Vector2: return Vector2(float(e["t0"]), float(e["s"])))))
-	if key != _air_key:
-		_air_key = key
-		_air.plan(_air_moments())
-	_air.tick(t)
+	_beside("air").tick(t, _sched, _air_moments)
 
 
 ## The moments the air can mark, from the schedule: `{name: [{t, dur, path, from, card}]}` (see [constant

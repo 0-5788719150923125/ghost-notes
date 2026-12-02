@@ -8,7 +8,7 @@ class_name EpisodePart
 ##
 ## Test: tests/table/environment_rig_check.gd (a show's own elements dressed beside the note's).
 
-## The episode's own elements beside the note's ([EnvironmentPart]): its table's air and sound ([TableSurroundings]), read once an
+## The episode's own elements beside the note's ([EnvironmentPart]): its table's air and sound ([SetSurroundings]), read once an
 ## episode folder.
 func environment_inputs(doc: Dictionary = {}) -> Dictionary:
 	var ep: Dictionary = doc.get("table", {}) if doc.get("table") is Dictionary else {}
@@ -23,7 +23,7 @@ func environment_inputs(doc: Dictionary = {}) -> Dictionary:
 		var plan: Dictionary = ep.get("plan", {}) if ep.get("plan") is Dictionary else {}
 		var look: Variant = plan.get("look", {})
 		var palette: Array = CardTable.sanitize_look(look if look is Dictionary else {}).get("palette", [])
-		_table_read[dir] = TableSurroundings.elements_of(table, int(ep.get("seed", 0)), palette) if table is Dictionary else []
+		_table_read[dir] = CardTable.surroundings_of(table, int(ep.get("seed", 0)), palette) if table is Dictionary else []
 	return {"elements": _table_read[dir]}
 
 
