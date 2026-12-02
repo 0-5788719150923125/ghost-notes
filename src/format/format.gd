@@ -1164,6 +1164,48 @@ func act_plan() -> Dictionary:
 	return {}
 
 
+## The acts as placed ([method act_plan]) as a frame reads them: the same arrays, no dictionary made or read.
+class ActPlan:
+	var acts: Array = []
+	var t0 := PackedFloat32Array()
+	var sp := PackedFloat32Array()
+	var chars := {}
+
+
+## [method act_plan] typed ([ActPlan]), as the format or a part holds it (its `plan_held()`); an empty plan where none does.
+func held_plan() -> ActPlan:
+	if has_method("plan_held"):
+		return call("plan_held")
+	for p in parts:
+		if p.has_method("plan_held"):
+			return p.call("plan_held")
+	return _no_plan
+
+
+var _no_plan := ActPlan.new()
+
+
+## The words as followed ([method words_followed]) as a frame reads them: the follower (null for none) and how many words the
+## script says.
+class WordsHeld:
+	var follower: ReadingFollower = null
+	var spoken_n := 0
+
+
+## [method words_followed] typed ([WordsHeld]), as the format or a part holds it (its `words_held()`); no follower where none
+## does.
+func held_words() -> WordsHeld:
+	if has_method("words_held"):
+		return call("words_held")
+	for p in parts:
+		if p.has_method("words_held"):
+			return p.call("words_held")
+	return _no_words
+
+
+var _no_words := WordsHeld.new()
+
+
 ## Whether a part turns the eye as a person looks a paused show over (it answers `look_by`).
 func can_look() -> bool:
 	for p in parts:

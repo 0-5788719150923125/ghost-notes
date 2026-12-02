@@ -103,6 +103,7 @@ func _initialize() -> void:
 	ed.session.tracks.append({"video_path": ed.session.video_path, "source_path": ed.session.video_path,
 		"duration": float(CLIP_SECONDS), "clip_in": 0.0, "clip_out": 2.5, "offset": 1.0,
 		"x": 0.68, "y": 0.04, "w": 0.28, "h": 0.28, "volume": 1.0})
+	ed.session.changed()
 	ed._tracks.build_view(0)
 	ed._tracks.refresh_lanes()
 	await _frames(2)
@@ -147,12 +148,12 @@ func _initialize() -> void:
 	ed._on_scrub(1.5)
 	await _frames(4)
 	ed._tracks.sync()
-	var first: Dictionary = (ed._tracks.runtime as Array)[0]
-	_ok(bool(first.get("active", false)), "with the playhead over it (1.5 in 1.0..%.1f), it is active" % left_end)
+	var first = ed._tracks.runtime[0]
+	_ok(first.active, "with the playhead over it (1.5 in 1.0..%.1f), it is active" % left_end)
 	ed._on_scrub(3.5)
 	await _frames(4)
 	ed._tracks.sync()
-	_ok(not bool(first.get("active", true)) and (first["player"] as VideoStreamPlayer).paused, "past it, paused and inactive")
+	_ok(not first.active and (first.player as VideoStreamPlayer).paused, "past it, paused and inactive")
 	ed.queue_free()
 	await _frames(2)
 

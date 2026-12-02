@@ -197,6 +197,16 @@ func followed() -> Dictionary:
 	return {"follower": follower, "spoken_n": spoken_n, "midway": midway, "heard_n": maxi(built_n, 0), "ends": ends}
 
 
+var _words_held := Format.WordsHeld.new()
+
+
+## The words as followed, typed ([method Format.held_words]).
+func words_held() -> Format.WordsHeld:
+	_words_held.follower = follower
+	_words_held.spoken_n = spoken_n
+	return _words_held
+
+
 ## How long the show goes on after the voice's last word: the end of the rests held there (0 for none, or before the last word is
 ## heard).
 func after_last() -> float:

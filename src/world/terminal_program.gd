@@ -827,6 +827,25 @@ static func item_of(body: PackedStringArray, items: Array, label: String) -> int
 ## inverse; row -1 none), cursor: Vector2i
 ## (column, row), alert: PackedStringArray}`.
 static func rows_of(g: Dictionary, cfg: Dictionary) -> Dictionary:
+	var r := _rows(g, cfg)
+	return {"lines": r[0], "bar": r[1], "chosen": r[2], "cursor": r[3], "alert": r[4], "crash": r[5]}
+
+
+## The awake glass [param g] as a terminal shows it ([method TerminalPart.terminal_at]): `{lines, asleep (false), cursor (shown:
+## [param blink]), cursor_at, bar, chosen, alert, crash}`, each as [method rows_of] has it.
+static func shown(g: Dictionary, cfg: Dictionary, blink: bool) -> Dictionary:
+	var r := _rows(g, cfg)
+	return {"lines": r[0], "asleep": false, "cursor": blink, "cursor_at": r[3], "bar": r[1], "chosen": r[2], "alert": r[4],
+		"crash": r[5]}
+
+
+## Whether glass [param g] is awake.
+static func awake(g: Dictionary) -> bool:
+	return bool(g.get("awake", false))
+
+
+## [method rows_of]'s rows in order: lines, bar, chosen, cursor, alert, crash.
+static func _rows(g: Dictionary, cfg: Dictionary) -> Array:
 	var width := int(cfg.get("width", WIDTH))
 	var pad := maxi(0, (COLUMNS - width) / 2)
 	var lines := PackedStringArray()
@@ -860,8 +879,7 @@ static func rows_of(g: Dictionary, cfg: Dictionary) -> Dictionary:
 	var cursor := Vector2i(pad + PROMPT.length() + String(g.get("command", "")).length(), COMMAND_ROW)
 	if String(g.get("cursor", "command")) == "body":
 		cursor = Vector2i(pad + last_row.length(), maxi(body_end - 1, BODY_TOP))
-	return {"lines": lines, "bar": bar, "chosen": chosen, "cursor": cursor, "alert": g.get("alert", PackedStringArray()),
-		"crash": String(g.get("crash", ""))}
+	return [lines, bar, chosen, cursor, g.get("alert", PackedStringArray()), String(g.get("crash", ""))]
 
 
 ## How long the operator reads panel [param p] before going on: [constant READ_LEAST] and [constant READ_WORD] a word on it,

@@ -153,7 +153,47 @@ var _st1: PackedFloat32Array:
 	get: return _follower().st1
 var _sched: Array:
 	get: return format.part_by("gaps").call("schedule")
-var _flings := {}                # page -> its scroll's moves ([method ScreenBrowsing.move])
+var _flings := {}                # page -> its scroll's moves ([method ScreenBrowsing.move])...
+var _fling_t := {}               # ...each move's time...
+var _fling_o := {}               # ...and the layout it is in (-1 for none said)
+
+## The acts as they fell ([member _sched]) as a frame reads them ([method _index_sched]): each one's start and speed, its kind,
+## its page (-9 none), the layout a turn goes to, and its moments ([method WebScript.phases]): when its page shows, when it ends,
+## when its thinking ends (-1 none), and a turn's camera and dissolve.
+enum Kind { OTHER, ROTATE, SKIM }
+var _sched_of = null
+var _sc_t0 := PackedFloat64Array()
+var _sc_s := PackedFloat64Array()
+var _sc_kind := PackedByteArray()
+var _sc_page := PackedInt32Array()
+var _sc_to := PackedInt32Array()
+var _sc_show := PackedFloat64Array()
+var _sc_end := PackedFloat64Array()
+var _sc_think := PackedFloat64Array()
+var _sc_cam1 := PackedFloat64Array()
+var _sc_fade0 := PackedFloat64Array()
+var _sc_fade1 := PackedFloat64Array()
+
+## The document as a frame reads it ([method _hold_doc]): the spoken words' indexes, each word's page, which pages are real, the
+## first page's address, and the notifications with the spoken word each comes after.
+var _spoken_held := PackedInt32Array()
+var _word_page := PackedInt32Array()
+var _page_real := PackedByteArray()
+var _first_url := ""
+var _notes: Array = []
+var _note_after := PackedInt32Array()
+
+## This frame's screen ([member _st]) as the camera reads it: its turn, layout, dissolve, whether the hand is busy, the app, tab
+## and page up and how lit it is.
+var _st_turn := 0.0
+var _st_orient := 0
+var _st_fade := Vector3(0, 0, -1)
+var _st_busy := false
+var _st_app := ""
+var _st_tab := 0
+var _st_page := -3
+var _st_on := 0.0
+var _scroll_o := 0               # the layout [method _scroll_in] scrolls for
 
 var _root3: Node3D
 var _cam: Camera3D
@@ -309,6 +349,8 @@ func _reset_reading() -> void:
 	_intro = maxf(0.0, feed.intro_hold)
 	var n := (_doc.get("spoken", PackedInt32Array()) as PackedInt32Array).size()
 	_flings = {}
+	_fling_t = {}
+	_fling_o = {}
 	# A reading started mid-way (a scrub): everything before its first word was read long ago, so every
 	# tap, page, scroll and turn up to there has happened before the first frame. The past is spaced as a
 	# voice would have read it, each run of actions given its own rest.
@@ -348,8 +390,17 @@ func bind_captions(subs) -> bool:
 	_subs = subs
 	_source = ""
 	_doc = {}
+	_hold_doc()
 	# the old screen goes with the old document
 	_st = {}
+	_st_turn = 0.0
+	_st_orient = 0
+	_st_fade = Vector3(0, 0, -1)
+	_st_busy = false
+	_st_app = ""
+	_st_tab = 0
+	_st_page = -3
+	_st_on = 0.0
 	screen.begin({})
 	_spans = {}
 	_block_words = {}
@@ -373,7 +424,7 @@ func advance(_features, delta: float, bookend: float) -> void:
 		# the words heard handed to the spine, which has the gaps part place the acts where more came ([method planned_first])
 		format.part_by("spine").call("take_words", _subs.words, false)
 	_st = _state_at(_now)
-	_glow.light_energy = GLOW_ENERGY * float(_st.get("on", 0.0))
+	_glow.light_energy = GLOW_ENERGY * _st_on
 	if _desk.look.is_empty():
 		# (a desk of its own until a document says otherwise)
 		_dress_desk({}, Surroundings.sanitize({}), "")
@@ -406,6 +457,7 @@ func _ensure_doc() -> void:
 		_textures = {}
 	_rev = Illustrations.revision
 	_doc = WebScript.parse(src, String(key))
+	_hold_doc()
 	_start_si = -1
 	if _subs != null and is_instance_valid(_subs):
 		var sw: Variant = (_subs.document as Dictionary).get("start_words", PackedStringArray())
@@ -456,8 +508,21 @@ func planned_first() -> void:
 
 ## The spoken index being read now and how far through it: `{si, wi, frac}`, or empty.
 func _reading() -> Dictionary:
+	var r := _read_now()
+	return {"si": r.si, "wi": r.wi, "frac": r.frac} if r != null else {}
+
+
+## Where the reading is ([method _reading]), typed: the spoken index, its word and how far through it.
+class Reading:
+	var si := 0
+	var wi := 0
+	var frac := 0.0
+
+
+## [method _reading] typed: null for none.
+func _read_now() -> Reading:
 	if _subs == null or not is_instance_valid(_subs) or _map.is_empty():
-		return {}
+		return null
 	var c: float = _subs.cursor()
 	var i := clampi(int(floor(c)), 0, _map.size() - 1)
 	var k := i
@@ -465,76 +530,136 @@ func _reading() -> Dictionary:
 		k -= 1
 	var si := int(_map[k])
 	if si < 0:
-		return {}
-	return {"si": si, "wi": int((_doc["spoken"] as PackedInt32Array)[si]),
-		"frac": clampf(c - float(i), 0.0, 1.0) if k == i else 1.0}
+		return null
+	var out := Reading.new()
+	out.si = si
+	out.wi = _spoken_held[si]
+	out.frac = clampf(c - float(i), 0.0, 1.0) if k == i else 1.0
+	return out
+
+
+## What a frame reads of the document, held as it changes ([method _ensure_doc]).
+func _hold_doc() -> void:
+	_spoken_held = _doc.get("spoken", PackedInt32Array())
+	_word_page = PackedInt32Array()
+	for w in _doc.get("words", []):
+		_word_page.append(int((w as Dictionary)["page"]))
+	_page_real = PackedByteArray()
+	for pg in _doc.get("pages", []):
+		_page_real.append(1 if bool((pg as Dictionary).get("real", false)) else 0)
+	var pages: Array = _doc.get("pages", [])
+	_first_url = String((pages[0] as Dictionary).get("url", "")) if not pages.is_empty() else ""
+	_notes = _doc.get("notes", [])
+	_note_after = PackedInt32Array()
+	for n in _notes:
+		_note_after.append(int((n as Dictionary)["after"]))
 
 
 # --- the schedule ----------------------------------------------------------------------
 
-## Every quarter turn begun by [param t]: `[{from, to, u, ph}]`, `u` in the action's own
-## nominal seconds.
-func _rotations(t: float) -> Array:
-	var out: Array = []
-	for e in _sched:
+## The schedule indexed again where it is another list ([method _index_sched]).
+func _hold_sched() -> void:
+	var s := _sched
+	if _sched_changed(s):
+		_index_sched(s)
+
+
+func _sched_changed(s: Array) -> bool:
+	return not is_same(s, _sched_of)
+
+
+## Each act as it fell, typed: its start, speed, kind, page and turn, and its moments.
+func _index_sched(s: Array) -> void:
+	_sched_of = s
+	var n := s.size()
+	_sc_t0.resize(n)
+	_sc_s.resize(n)
+	_sc_show.resize(n)
+	_sc_end.resize(n)
+	_sc_think.resize(n)
+	_sc_cam1.resize(n)
+	_sc_fade0.resize(n)
+	_sc_fade1.resize(n)
+	_sc_kind.resize(n)
+	_sc_page.resize(n)
+	_sc_to.resize(n)
+	for k in n:
+		var e: Dictionary = s[k]
 		var a: Dictionary = e["a"]
-		if t < float(e["t0"]):
+		var ph := _ph(a)
+		_sc_t0[k] = float(e["t0"])
+		_sc_s[k] = float(e["s"])
+		_sc_kind[k] = Kind.ROTATE if a["kind"] == "rotate" else (Kind.SKIM if String(a["kind"]) == "skim" else Kind.OTHER)
+		_sc_page[k] = int(a.get("page", -9))
+		_sc_to[k] = int(a["to"]) if a["kind"] == "rotate" else 0
+		_sc_show[k] = float(ph.get("show", NAN))
+		_sc_end[k] = float(ph["end"])
+		_sc_think[k] = float(ph.get("think", -1.0))
+		_sc_cam1[k] = float(ph.get("cam1", 1.0))
+		_sc_fade0[k] = float(ph.get("fade0", 0.0))
+		_sc_fade1[k] = float(ph.get("fade1", 0.0))
+
+
+## The last quarter turn begun by [param t] (-1 for none).
+func _last_turn(t: float) -> int:
+	var out := -1
+	for k in _sc_t0.size():
+		if t < _sc_t0[k]:
 			break
-		if a["kind"] == "rotate":
-			out.append({"from": 1 - int(a["to"]), "to": int(a["to"]), "ph": _ph(a),
-				"u": (t - float(e["t0"])) / float(e["s"])})
+		if _sc_kind[k] == Kind.ROTATE:
+			out = k
 	return out
 
 
 ## How far the camera has turned toward landscape at [param t]: 0..1, eased.
 func _turn_at(t: float) -> float:
-	var v := 0.0
-	for r in _rotations(t):
-		var k := smoothstep(0.0, 1.0, float(r["u"]) / float((r["ph"] as Dictionary)["cam1"]))
-		v = lerpf(float(r["from"]), float(r["to"]), k)
-	return v
+	_hold_sched()
+	var k := _last_turn(t)
+	if k < 0:
+		return 0.0
+	var u := (t - _sc_t0[k]) / _sc_s[k]
+	return lerpf(float(1 - _sc_to[k]), float(_sc_to[k]), smoothstep(0.0, 1.0, u / _sc_cam1[k]))
 
 
 ## Which layout the screen holds at [param t] - the new one from the middle of its dissolve.
 func _orient_at(t: float) -> int:
-	var o := 0
-	for r in _rotations(t):
-		var ph: Dictionary = r["ph"]
-		o = int(r["to"]) if float(r["u"]) >= (float(ph["fade0"]) + float(ph["fade1"])) * 0.5 else int(r["from"])
-	return o
+	_hold_sched()
+	var k := _last_turn(t)
+	if k < 0:
+		return 0
+	var u := (t - _sc_t0[k]) / _sc_s[k]
+	return _sc_to[k] if u >= (_sc_fade0[k] + _sc_fade1[k]) * 0.5 else 1 - _sc_to[k]
 
 
 ## The dissolve under way at [param t]: `Vector3(from, to, k)`, or k < 0 for none.
 func _fade_at(t: float) -> Vector3:
-	var rs := _rotations(t)
-	if rs.is_empty():
+	_hold_sched()
+	var k := _last_turn(t)
+	if k < 0:
 		return Vector3(0, 0, -1)
-	var r: Dictionary = rs.back()
-	var ph: Dictionary = r["ph"]
-	var u := float(r["u"])
-	if u <= float(ph["fade0"]) or u >= float(ph["fade1"]):
+	var u := (t - _sc_t0[k]) / _sc_s[k]
+	if u <= _sc_fade0[k] or u >= _sc_fade1[k]:
 		return Vector3(0, 0, -1)
-	return Vector3(float(r["from"]), float(r["to"]),
-		smoothstep(float(ph["fade0"]), float(ph["fade1"]), u))
+	return Vector3(float(1 - _sc_to[k]), float(_sc_to[k]), smoothstep(_sc_fade0[k], _sc_fade1[k], u))
 
 
 ## When page [param p] comes on screen, or INF.
 func _shown_at(p: int) -> float:
-	for e in _sched:
-		var a: Dictionary = e["a"]
-		if int(a.get("page", -9)) == p:
-			return float(e["t0"]) + float(_ph(a)["show"]) * float(e["s"])
+	_hold_sched()
+	for k in _sc_t0.size():
+		if _sc_page[k] == p:
+			return _sc_t0[k] + _sc_show[k] * _sc_s[k]
 	return INF
 
 
 ## When page [param p] last came on screen at or before [param t] - a page come back to by
 ## Back arrives again. -INF when it has not.
 func _arrived_at(p: int, t: float) -> float:
+	_hold_sched()
 	var out := -INF
-	for e in _sched:
-		var a: Dictionary = e["a"]
-		if int(a.get("page", -9)) == p:
-			var show := float(e["t0"]) + float(_ph(a)["show"]) * float(e["s"])
+	for k in _sc_t0.size():
+		if _sc_page[k] == p:
+			var show := _sc_t0[k] + _sc_show[k] * _sc_s[k]
 			if show <= t:
 				out = maxf(out, show)
 	return out
@@ -552,6 +677,8 @@ static func _ph(a: Dictionary) -> Dictionary:
 ## as the same share of the new layout's length.
 func _build_flings() -> void:
 	_flings = {}
+	_fling_t = {}
+	_fling_o = {}
 	var pages: Array = _doc["pages"]
 	var spoken: PackedInt32Array = _doc["spoken"]
 	var dw: Array = _doc["words"]
@@ -668,6 +795,13 @@ func _build_flings() -> void:
 					cur = want
 					busy_until = t + win
 		_flings[p] = list
+		var ts := PackedFloat64Array()
+		var os := PackedInt32Array()
+		for f in list:
+			ts.append(float((f as Dictionary)["t"]))
+			os.append(int((f as Dictionary).get("o", -1)))
+		_fling_t[p] = ts
+		_fling_o[p] = os
 
 
 ## Where to scroll for a paragraph spanning [param span] (top, bottom on its page) about to be read, from
@@ -724,10 +858,13 @@ func scroll_of(p: int, t: float, o := -1) -> float:
 	if o < 0:
 		return pos
 	var lo := _orient_at(_shown_at(p))
-	for f in list:
-		if float((f as Dictionary)["t"]) > t:
+	var ts: PackedFloat64Array = _fling_t.get(p, PackedFloat64Array())
+	var os: PackedInt32Array = _fling_o.get(p, PackedInt32Array())
+	for k in ts.size():
+		if ts[k] > t:
 			break
-		lo = int((f as Dictionary).get("o", lo))
+		if os[k] >= 0:
+			lo = os[k]
 	if lo == o:
 		return pos
 	var m0 := maxf(1.0, screen.page(p, lo).height - ScreenBrowsing.view(lo))
@@ -743,37 +880,63 @@ func scroll_of(p: int, t: float, o := -1) -> float:
 ## showed.
 func _state_at(t: float) -> Dictionary:
 	var o := _orient_at(t)
-	var st := screen.state_at(_steps(), t, o, func(p: int, at: float) -> float: return scroll_of(p, at, o))
-	st["turn"] = _turn_at(t)
-	st["fade"] = _fade_at(t)
-	st["busy"] = false
-	for e in _sched:
-		var t0 := float(e["t0"])
+	_scroll_o = o
+	var st := screen.state_at(_steps(), t, o, _scroll_in)
+	var turn := _turn_at(t)
+	var fade := _fade_at(t)
+	var busy := false
+	var skim := false
+	for k in _sc_t0.size():
+		var t0 := _sc_t0[k]
 		if t < t0:
 			break
-		var a: Dictionary = e["a"]
-		var ph := _ph(a)
-		var u := (t - t0) / float(e["s"])
-		if u < float(ph["end"]):
+		var u := (t - t0) / _sc_s[k]
+		if u < _sc_end[k]:
 			# a skim is reading, not handling: the camera stays on the page, and so for the thinking before a new tab
-			if String(a["kind"]) == "skim" or u < float(ph.get("think", -1.0)):
-				st["skim"] = true
+			if _sc_kind[k] == Kind.SKIM or u < _sc_think[k]:
+				skim = true
 			else:
-				st["busy"] = true
+				busy = true
+	st["turn"] = turn
+	st["fade"] = fade
+	st["busy"] = busy
+	if skim:
+		st["skim"] = true
 	_note_at(st, t)
 	var ct := _chapter_t()
 	st["minutes"] = 21 * 60 + int(_stable01("clock") * 300.0) + int(ct / 60.0)
 	st["battery"] = _battery(ct)
-	st["lit"] = _lit(int(st["page"]))
+	_st_turn = turn
+	_st_orient = o
+	_st_fade = fade
+	_st_busy = busy
+	_st_app = String(st["app"])
+	_st_tab = int(st["tab"])
+	_st_page = int(st["page"])
+	_st_on = float(st["on"])
+	st["lit"] = _lit(_st_page)
 	return st
 
 
+## Page [param p]'s scroll at [param at] in the layout [member _scroll_o] ([method scroll_of]): the browsing engine's scroll.
+func _scroll_in(p: int, at: float) -> float:
+	return scroll_of(p, at, _scroll_o)
+
+
 ## The acts as they fell ([member _sched]), as the browsing engine's steps: each act's moments (its [method WebScript.phases] at
-## its speed) in show seconds. Made again only when the acts are placed again.
+## its speed) in show seconds. Made again only when the acts are placed again ([method _make_steps]).
 func _steps() -> Array:
 	var sched := _sched
-	if is_same(sched, _steps_for):
-		return _steps_of
+	if _steps_changed(sched):
+		_make_steps(sched)
+	return _steps_of
+
+
+func _steps_changed(sched: Array) -> bool:
+	return not is_same(sched, _steps_for)
+
+
+func _make_steps(sched: Array) -> void:
 	_steps_for = sched
 	_steps_of = []
 	for e in sched:
@@ -826,13 +989,12 @@ func _steps() -> Array:
 			step["hops"] = a["hops"]
 			step["hops0"] = at.call("hops0")
 		_steps_of.append(step)
-	return _steps_of
 
 
 ## The screen handed to the browsing engine to draw: during a turn's dissolve both layouts, the one turned to faded in over the
 ## other, each at its page's place in it.
 func _show() -> void:
-	var fade: Vector3 = _st.get("fade", Vector3(0, 0, -1))
+	var fade := _st_fade
 	if fade.z < 0.0:
 		screen.show(_st)
 		return
@@ -843,16 +1005,17 @@ func _show() -> void:
 func _turned(o: int) -> Dictionary:
 	var s := _st.duplicate()
 	s["orient"] = o
-	if int(s["page"]) >= 0:
-		s["scroll"] = snappedf(scroll_of(int(s["page"]), _now, o), 0.5)
+	if _st_page >= 0:
+		s["scroll"] = snappedf(scroll_of(_st_page, _now, o), 0.5)
 	return s
 
 
 ## The notification banner up at [param t], if any: `st.note` and how long it has been up.
 func _note_at(st: Dictionary, t: float) -> void:
 	var span := WebScript.NOTE_HOLD + WebScript.NOTE_SLIDE * 2.0
-	for n in _doc.get("notes", []):
-		var si := int((n as Dictionary)["after"])
+	for k in _notes.size():
+		var n: Dictionary = _notes[k]
+		var si := _note_after[k]
 		if si >= _st0.size() or _st0[si] == NO_TIME:
 			continue
 		var u := t - (_st0[si] + WebScript.NOTE_IN)
@@ -865,7 +1028,7 @@ func _note_at(st: Dictionary, t: float) -> void:
 
 ## A logical point as a point on the glass, in the world.
 func _world_of(p: Vector2) -> Vector3:
-	var tp := ScreenBrowsing.content_xf(int(_st.get("orient", 0))) * p
+	var tp := ScreenBrowsing.content_xf(_st_orient) * p
 	var size := ScreenBrowsing.SIZE
 	return _glass_xf * Vector3((tp.x / size.x - 0.5) * _glass.x, (0.5 - tp.y / size.y) * _glass.y, 0.0)
 
@@ -891,19 +1054,19 @@ func glass_plane() -> Plane:
 ## makes.
 func _frame_camera(delta: float) -> void:
 	var t := _now
-	var turn := float(_st.get("turn", 0.0))
-	var o := int(_st.get("orient", 0))
+	var turn := _st_turn
+	var o := _st_orient
 	var page := _current_page()
-	var busy := bool(_st.get("busy", false))
+	var busy := _st_busy
 	# a context switch quickens everything for a few seconds
-	var ctx := "%s|%d|%d|%d" % [_st.get("app", ""), page, int(_st.get("tab", 0)), o]
+	var ctx := "%s|%d|%d|%d" % [_st_app, page, _st_tab, o]
 	if ctx != _ctx:
 		_ctx = ctx
 		_quick = 1.0
 	_quick = maxf(0.0, _quick - delta / QUICK_TIME)
 	var k := 0.0 if busy or page < 0 else _arc(page)
 	# a real page is not read, it is looked at: part way in, on its upper half, for as long as the hand lingers
-	var real := page >= 0 and bool((_doc["pages"][page] as Dictionary).get("real", false))
+	var real := page >= 0 and _page_real[page] == 1
 	if real and not busy:
 		k = REAL_LOOK
 	if page >= 0:
@@ -971,19 +1134,19 @@ func _arc(page: int) -> float:
 	var span: Vector2i = _page_span.get(page, Vector2i(-1, -1))
 	if span.x < 0:
 		return 0.0
-	var r := _reading()
-	if r.is_empty():
+	var r := _read_now()
+	if r == null:
 		return 0.0
-	var si := int(r["si"])
+	var si := r.si
 	var n := float(span.y - span.x + 1)
-	var p := clampf((float(si - span.x) + float(r["frac"])) / n, 0.0, 1.0)
+	var p := clampf((float(si - span.x) + r.frac) / n, 0.0, 1.0)
 	return smoothstep(0.0, ARC_IN, p) * (1.0 - smoothstep(1.0 - ARC_OUT, 1.0, p)) \
 		* clampf(n / ARC_WORDS, 0.25, 1.0)
 
 
 ## The page up ([ScreenBrowsing]'s `page`: -1 a blank tab, -2 loading, -3 the home screen).
 func _current_page() -> int:
-	return int(_st.get("page", -3))
+	return _st_page
 
 
 # --- the screen's furniture ----------------------------------------------------------------------
@@ -991,17 +1154,15 @@ func _current_page() -> int:
 ## Where the reading is on the chapter's own clock ([member _est_t]): the estimate at the word
 ## being read and how far through it; before any word, the time since the start.
 func _chapter_t() -> float:
-	var r := _reading()
-	if r.is_empty() or _est_t.is_empty():
+	var r := _read_now()
+	if r == null or _est_t.is_empty():
 		return _now
-	return _est_t[int(r["si"])] + EST_WORD * float(r["frac"])
+	return _est_t[r.si] + EST_WORD * r.frac
 
 
 ## A 0..1 the chapter fixes, not the session: the session seed of a live reading is a hash of its text.
 func _stable01(salt: String) -> float:
-	var first := String((_doc["pages"][0] as Dictionary).get("url", "")) if not _doc.is_empty() \
-		and not (_doc["pages"] as Array).is_empty() else ""
-	return float(hash([_title, first, salt]) & 0xFFFF) / 65535.0
+	return float(hash([_title, _first_url, salt]) & 0xFFFF) / 65535.0
 
 
 func _hash01(salt) -> float:
@@ -1017,20 +1178,20 @@ func _battery(ct: float) -> float:
 ## reaches them - the word being said and how far through it, and when each word already said was spoken, so its color can cool.
 ## Words long cooled are left out (ink again).
 func _lit(page: int) -> Dictionary:
-	var r := _reading()
-	if r.is_empty() or page < 0:
+	var r := _read_now()
+	if r == null or page < 0:
 		return {}
-	var spoken: PackedInt32Array = _doc["spoken"]
-	var si := int(r["si"])
+	var spoken := _spoken_held
+	var si := r.si
 	var times := {}
 	for k in range(si, -1, -1):
 		if _st1[k] != NO_TIME and _now - _st1[k] > BookKit.TRAIL_TAU * 4.0:
 			break
 		var wi := spoken[k]
-		if int((_doc["words"][wi] as Dictionary)["page"]) != page or _st0[k] == NO_TIME:
+		if _word_page[wi] != page or _st0[k] == NO_TIME:
 			continue
 		times[wi] = Vector2(_st0[k], _st1[k])
-	return screen.lit(times, int(r["wi"]), float(r["frac"]), _now)
+	return screen.lit(times, r.wi, r.frac, _now)
 
 
 ## Debug line for probes.

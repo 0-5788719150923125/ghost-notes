@@ -24,7 +24,7 @@ class_name MaskSession
 ##
 ## Otherwise layering is additive: a later marker keying a second color stacks with the earlier work.
 ##
-## The transition contract: every visual quantity leaving at_time() is transition-safe in one of three shapes, and
+## The transition contract: every visual quantity leaving resolve() is transition-safe in one of three shapes, and
 ## nothing may drive a visual straight off a discrete snap:
 ##   1. CONTINUOUS - global keying scalars (threshold, feather, sat_floor), lerped across transition windows
 ##      (GLOBAL_CONTINUOUS).
@@ -33,6 +33,10 @@ class_name MaskSession
 ##   3. LAYER      - everything a marker's channel carries (color, effect, strength, placement, coverage, contrast,
 ##      resonance), baked into the layer, whose envelope does the transitioning. An identity change is two layers with
 ##      complementary envelopes, a dissolve.
+##
+## The frame reads typed copies of the markers and tracks (packed rows, see resolve and [member version]): EVERY EDIT
+## TELLS THE SESSION, through its own setters or changed(); a marker or track edited in place without it leaves the frame
+## drawing what was there before (tests/masking/mask_frame_check.gd).
 
 ## The vector schema. Order is the contract (to_vector()/from_vector() index into it): append, never reorder or
 ## remove. The *_b fields are legacy from the two-channel era: stored, not consumed (a layer reads the *_a channel).
@@ -98,6 +102,40 @@ const LAYER_FIELDS := ["hue_a", "effect_a", "intensity_a", "intensity_b", "swap"
 	"reg_x0", "reg_y0", "reg_x1", "reg_y1", "reg_soft"]
 
 const MARKER_KINDS := ["ramp", "damp"]
+
+## A field's index in VECTOR_FIELDS, the column the typed copies keep it in (tests/masking/mask_frame_check.gd holds
+## each to its name).
+const F_TIME := 0
+const F_KIND := 1
+const F_HUE_A := 2
+const F_HUE_B := 3
+const F_THRESHOLD := 4
+const F_FEATHER := 5
+const F_SAT_FLOOR := 6
+const F_SWAP := 7
+const F_EFFECT_A := 8
+const F_INTENSITY_A := 10
+const F_INTENSITY_B := 11
+const F_DURATION := 12
+const F_VIEW_MODE := 13
+const F_PIP_TRACK := 14
+const F_FX_X := 15
+const F_FX_Y := 16
+const F_FX_SCALE := 17
+const F_FX_DENSITY := 18
+const F_RESONANCE := 19
+const F_FX_CONTRAST := 20
+const F_FX_SPEED := 21
+const F_FX_LAG := 22
+const F_FX_SMOOTH := 23
+const F_FX_STICK := 24
+const F_FX_TINT := 25
+const F_REG_X0 := 26
+const F_REG_Y0 := 27
+const F_REG_X1 := 28
+const F_REG_Y1 := 29
+const F_REG_SOFT := 30
+const FIELD_COUNT := 33
 
 ## The most simultaneous layers the shader renders (its uniform arrays are sized to this); the oldest are dropped.
 const MAX_LAYERS := 6
@@ -276,11 +314,22 @@ static func has_region(m: Dictionary) -> bool:
 	return float(m.get("reg_x0", 0.0)) > 0.001 or float(m.get("reg_y0", 0.0)) > 0.001 \
 		or float(m.get("reg_x1", 1.0)) < 0.999 or float(m.get("reg_y1", 1.0)) < 0.999
 
-var video_path := ""
+## Moves with every change to the markers or the tracks, and the typed copies the frame reads are built again when it
+## has: assigning `markers`, `tracks` or `video_path` moves it, and an edit in place calls changed() (as add_marker,
+## remove_marker, move_marker, set_field and set_track_field do). Never worked out from the contents.
+var version := 0
+
+var video_path := "":   # which tracks continue the main clip: a typed copy reads it
+	set(v):
+		video_path = v
+		changed()
 var audio_path := ""
 var source_path := ""     # the original file this session was prepared from
 var duration := 0.0
-var markers: Array = []   # Array[Dictionary], sorted by "time"; each has all VECTOR_FIELDS
+var markers: Array = []:   # Array[Dictionary], sorted by "time"; each has all VECTOR_FIELDS
+	set(v):
+		markers = v
+		changed()
 
 ## Primary-clip trim (in/out points, seconds into video_path/audio_path). clip_out of -1 means uncut (full duration).
 ## Never read by the timeline's own pixel mapping (see MaskTimeline._visible_span/timeline_extent): dragging a trim
@@ -309,7 +358,138 @@ var timeline_view_start := 0.0
 ## duration, clip_in, clip_out, offset (seconds on the master timeline where clip_in lands), x, y, w, h (normalized
 ## 0..1 screen position/size), muted}. The primary clip (video_path/audio_path/duration/clip_in/clip_out above) is
 ## not in this array: it is track 0 implicitly.
-var tracks: Array = []
+var tracks: Array = []:
+	set(v):
+		tracks = v
+		changed()
+
+# The typed copies, built from the markers and tracks at `version` (see _ensure_typed).
+var _typed_version := -1
+var _count := 0
+var _rows := PackedFloat64Array()      # marker i's VECTOR_FIELDS value f at i * FIELD_COUNT + f, the markers' order
+var _track_count := 0
+var _track_offset := PackedFloat64Array()
+var _track_in := PackedFloat64Array()
+var _track_out := PackedFloat64Array()
+var _track_fade_in := PackedFloat64Array()
+var _track_fade_out := PackedFloat64Array()
+var _track_continues := PackedByteArray()   # 1 where the track is on the main clip's own video_path
+# Scratch the resolve reuses: the markers a continuation took over, the blended values of the layer drawn, and one
+# frame per depth of the windows' recursion.
+var _consumed := PackedByteArray()
+var _blend := PackedFloat64Array()
+var _depth_frames: Array[Frame] = []
+
+## LAYER_FIELDS as VECTOR_FIELDS indices.
+static var _layer_at := _indices_of(LAYER_FIELDS)
+## DEFAULTS as a typed row (time 0).
+static var _default_row := row_of(DEFAULTS)
+
+
+## One frame's resolved state, typed: what resolve() makes of the timeline at one moment, in fields and packed arrays.
+class Frame:
+	extends RefCounted
+	var view_mode := 2.0
+	var pip_track := 0.0
+	var main_fx := 0.0
+	var inset_show := 0.0
+	var inset_fx := 0.0
+	var threshold := 0.0
+	var feather := 0.0
+	var sat_floor := 0.0
+	## The layers drawn, oldest first, at most MAX_LAYERS: layer k's value of VECTOR_FIELDS[f] at
+	## k * FIELD_COUNT + f (LAYER_FIELDS only), its envelope at env[k].
+	var count := 0
+	var vals := PackedFloat64Array()
+	var env := PackedFloat64Array()
+
+
+## The markers or tracks changed in place: the typed copies are built again on the next read.
+func changed() -> void:
+	version += 1
+
+
+## Set one field of marker `m`.
+func set_field(m: Dictionary, field: String, value: float) -> void:
+	m[field] = value
+	changed()
+
+
+## Move marker `m` to time `t`, keeping the markers sorted.
+func move_marker(m: Dictionary, t: float) -> void:
+	m.time = t
+	markers.sort_custom(func(a, b): return a.time < b.time)
+	changed()
+
+
+## Set one field of track `i`.
+func set_track_field(i: int, field: String, value: Variant) -> void:
+	tracks[i][field] = value
+	changed()
+
+
+## A marker (or DEFAULTS, or a layer dictionary) as one typed row in VECTOR_FIELDS order, a missing field at its
+## default: for a caller holding a dictionary where the frame holds rows.
+static func row_of(m: Dictionary) -> PackedFloat64Array:
+	var row := PackedFloat64Array()
+	row.resize(FIELD_COUNT)
+	row[F_TIME] = float(m.get("time", 0.0))
+	for f in range(1, FIELD_COUNT):
+		row[f] = float(m.get(VECTOR_FIELDS[f], DEFAULTS.get(VECTOR_FIELDS[f], 0.0)))
+	return row
+
+
+static func _indices_of(fields: Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for key in fields:
+		out.append(VECTOR_FIELDS.find(key))
+	return out
+
+
+## Build the typed copies when `version` has moved since they were built.
+func _ensure_typed() -> void:
+	if _typed_version == version:
+		return
+	_typed_version = version
+	_count = markers.size()
+	_rows.resize(_count * FIELD_COUNT)
+	for i in _count:
+		var m: Dictionary = markers[i]
+		var b := i * FIELD_COUNT
+		_rows[b + F_TIME] = float(m.time)
+		for f in range(1, FIELD_COUNT):
+			_rows[b + f] = float(m.get(VECTOR_FIELDS[f], DEFAULTS.get(VECTOR_FIELDS[f], 0.0)))
+	_consumed.resize(_count)
+	_blend.resize(FIELD_COUNT)
+	_track_count = tracks.size()
+	_track_offset.resize(_track_count)
+	_track_in.resize(_track_count)
+	_track_out.resize(_track_count)
+	_track_fade_in.resize(_track_count)
+	_track_fade_out.resize(_track_count)
+	_track_continues.resize(_track_count)
+	for i in _track_count:
+		var tr: Dictionary = tracks[i]
+		_track_offset[i] = float(tr.get("offset", 0.0))
+		_track_in[i] = float(tr.get("clip_in", 0.0))
+		_track_out[i] = float(tr.get("clip_out", 0.0))
+		_track_fade_in[i] = float(tr.get("fade_in", 0.0))
+		_track_fade_out[i] = float(tr.get("fade_out", 0.0))
+		_track_continues[i] = 0 if tr.get("video_path", "") != video_path else 1
+
+
+## Whether the typed copies are what the markers and tracks hold now: false after an edit in place that never called
+## changed() (tests/masking/mask_frame_check.gd's control).
+func typed_is_current() -> bool:
+	_ensure_typed()
+	var fresh := MaskSession.new()
+	fresh.video_path = video_path
+	fresh.markers = markers
+	fresh.tracks = tracks
+	fresh._ensure_typed()
+	return fresh._rows == _rows and fresh._track_offset == _track_offset and fresh._track_in == _track_in \
+		and fresh._track_out == _track_out and fresh._track_fade_in == _track_fade_in \
+		and fresh._track_fade_out == _track_fade_out and fresh._track_continues == _track_continues
 
 
 ## The clip end for playback clamping and the export stop: clip_out if trimmed, else the full duration.
@@ -321,10 +501,11 @@ func effective_clip_out() -> float:
 ## past it (e.g. MaskTracks._split_main's tail, appended as a track at the same offset). Clamped to `duration`: the
 ## master clock is the main clip's own decode position (see MaskTracks.sync), so it cannot pass its full length.
 func content_end() -> float:
+	_ensure_typed()
 	var extent := effective_clip_out()
-	for t in tracks:
-		var span: float = maxf(0.0, float(t.get("clip_out", 0.0)) - float(t.get("clip_in", 0.0)))
-		extent = maxf(extent, float(t.get("offset", 0.0)) + span)
+	for i in _track_count:
+		var span: float = maxf(0.0, _track_out[i] - _track_in[i])
+		extent = maxf(extent, _track_offset[i] + span)
 	return minf(extent, duration)
 
 
@@ -334,15 +515,36 @@ func content_end() -> float:
 ## own player (MaskTracks.runtime) that mask_editor.gd seeks and renders full-screen while it owns `t`, from its own
 ## `t - offset + clip_in`, so picture visibility does not depend on `offset == clip_in`.
 func continuation_track_at(t: float) -> int:
-	for i in tracks.size():
-		var tr: Dictionary = tracks[i]
-		if tr.get("video_path", "") != video_path:
+	_ensure_typed()
+	for i in _track_count:
+		if _track_continues[i] == 0:
 			continue
-		var offset := float(tr.get("offset", 0.0))
-		var span: float = maxf(0.0, float(tr.get("clip_out", 0.0)) - float(tr.get("clip_in", 0.0)))
+		var offset := _track_offset[i]
+		var span: float = maxf(0.0, _track_out[i] - _track_in[i])
 		if span > 0.0 and t >= offset and t < offset + span:
 			return i
 	return -1
+
+
+## Track `i`'s place on the master timeline, its kept length (clip_out - clip_in) and its fades, typed.
+func track_offset(i: int) -> float:
+	_ensure_typed()
+	return _track_offset[i]
+
+
+func track_span(i: int) -> float:
+	_ensure_typed()
+	return _track_out[i] - _track_in[i]
+
+
+func track_fade_in(i: int) -> float:
+	_ensure_typed()
+	return _track_fade_in[i]
+
+
+func track_fade_out(i: int) -> float:
+	_ensure_typed()
+	return _track_fade_out[i]
 
 
 ## Whether some source (the main clip's kept range, or a continuation track right after it) has valid picture at `t`.
@@ -359,8 +561,7 @@ func track_owns_audio_at(t: float) -> bool:
 	var i := continuation_track_at(t)
 	if i == -1:
 		return false
-	var tr: Dictionary = tracks[i]
-	return absf(float(tr.get("offset", 0.0)) - float(tr.get("clip_in", 0.0))) < 0.05
+	return absf(_track_offset[i] - _track_in[i]) < 0.05
 
 
 ## The ruler's total extent in seconds: at least `duration` (the primary clip's untrimmed length), extended to cover
@@ -390,6 +591,7 @@ func add_marker(t: float, kind_id: int = 0) -> Dictionary:
 	m.kind = float(kind_id)
 	markers.append(m)
 	markers.sort_custom(func(a, b): return a.time < b.time)
+	changed()
 	return m
 
 
@@ -397,6 +599,7 @@ func remove_marker(m: Dictionary) -> void:
 	var i := markers.find(m)
 	if i >= 0:
 		markers.remove_at(i)
+		changed()
 
 
 ## Shortest distance between two hues on the wrapped 0..1 circle.
@@ -418,33 +621,34 @@ static func mode_amounts(view_mode_val) -> Dictionary:
 	}
 
 
-# The amounts of a resolved at_time() state: carried in the dict if it came through at_time, else derived from view_mode.
-static func _amounts_of(state: Dictionary) -> Dictionary:
-	if state.has("main_fx"):
-		return state
-	return mode_amounts(state.get("view_mode", 2.0))
+## mode_amounts' three amounts, typed, into frame `f`.
+static func _amounts_into(f: Frame, view_mode_val: float) -> void:
+	var id := int(view_mode_val)
+	f.main_fx = 1.0 if (id == 1 or id == 4 or id == 5) else 0.0
+	f.inset_show = 1.0 if (id == 0 or id == 3 or id == 4 or id == 5) else 0.0
+	f.inset_fx = 1.0 if (id == 0 or id == 4) else 0.0
 
 
 ## Index of the latest full-raw marker whose transition to raw has completed by `t` (-1 if none): at its anchor for a
 ## ramp, anchor+duration for a damp. Cutting only after completion keeps the reset pop-free (presence is already zero).
-## A later marker becomes at_time()'s governing `cur` from its arrival, so if one takes the screen back to masked/pip
+## A later marker becomes resolve()'s governing `cur` from its arrival, so if one takes the screen back to masked/pip
 ## before the raw damp completes, main_fx never reaches 0 and a rebase from the raw marker's arithmetic alone would
 ## erase a stack still fully visible. A raw marker is only superseded, never doubled back to, so checking for one
 ## later marker starting before `done` suffices.
 func _barrier_index(t: float) -> int:
 	var idx := -1
-	for i in markers.size():
-		var m: Dictionary = markers[i]
-		if int(m.get("view_mode", 2.0)) != 2:
+	for i in _count:
+		var b := i * FIELD_COUNT
+		if int(_rows[b + F_VIEW_MODE]) != 2:
 			continue
-		var done: float = float(m.time)
-		if int(m.get("kind", 0.0)) == 1:
-			done += maxf(0.001, float(m.get("duration", 1.0)))
+		var done: float = _rows[b + F_TIME]
+		if int(_rows[b + F_KIND]) == 1:
+			done += maxf(0.001, _rows[b + F_DURATION])
 		if t < done:
 			continue
 		var superseded := false
-		for j in range(i + 1, markers.size()):
-			if float(markers[j].time) < done:
+		for j in range(i + 1, _count):
+			if _rows[j * FIELD_COUNT + F_TIME] < done:
 				superseded = true
 				break
 		if not superseded:
@@ -452,58 +656,66 @@ func _barrier_index(t: float) -> int:
 	return idx
 
 
-## A marker's own in-envelope at `t`: 0 before its window, easing to 1 across it, 1 after. Closed form, no recursion.
+## The own in-envelope at `t` of the marker at row base `b`: 0 before its window, easing to 1 across it, 1 after.
+## Closed form, no recursion.
 ##   ramp: rises over [time - duration, time]     damp: rises over [time, time + duration]
-static func _envelope(m: Dictionary, t: float) -> float:
-	var d: float = maxf(0.001, float(m.get("duration", 1.0)))
-	var anchor: float = float(m.time)
-	if int(m.get("kind", 0.0)) == 0:
+func _envelope(b: int, t: float) -> float:
+	var d: float = maxf(0.001, _rows[b + F_DURATION])
+	var anchor: float = _rows[b + F_TIME]
+	if int(_rows[b + F_KIND]) == 0:
 		return clampf((t - (anchor - d)) / d, 0.0, 1.0)
 	return clampf((t - anchor) / d, 0.0, 1.0)
 
 
-## Whether `b` is close enough to `a` in scale and placement to be the same instance keyframed again, not an unrelated
-## burst sharing an effect and hue. Loose (50% scale tolerance, a real pan radius): it rejects only wholesale
-## reconfigurations.
-static func _same_instance(a: Dictionary, b: Dictionary) -> bool:
-	var scale_a := maxf(0.05, float(a.get("fx_scale", 1.0)))
-	var scale_b := maxf(0.05, float(b.get("fx_scale", 1.0)))
+## Field `f` of the layer being drawn: the marker row at base `b`, or the blended values when `b` is -1.
+func _drawn(b: int, f: int) -> float:
+	return _rows[b + f] if b >= 0 else _blend[f]
+
+
+## Whether the marker at row base `bj` is close enough to the drawn layer `b` (see _drawn) in scale and placement to be
+## the same instance keyframed again, not an unrelated burst sharing an effect and hue. Loose (50% scale tolerance, a
+## real pan radius): it rejects only wholesale reconfigurations.
+func _same_instance(b: int, bj: int) -> bool:
+	var scale_a := maxf(0.05, _drawn(b, F_FX_SCALE))
+	var scale_b := maxf(0.05, _rows[bj + F_FX_SCALE])
 	var scale_ratio: float = maxf(scale_a, scale_b) / minf(scale_a, scale_b)
-	var pos_a := Vector2(float(a.get("fx_x", 0.0)), float(a.get("fx_y", 0.0)))
-	var pos_b := Vector2(float(b.get("fx_x", 0.0)), float(b.get("fx_y", 0.0)))
+	var pos_a := Vector2(_drawn(b, F_FX_X), _drawn(b, F_FX_Y))
+	var pos_b := Vector2(_rows[bj + F_FX_X], _rows[bj + F_FX_Y])
 	return scale_ratio <= 1.5 and pos_a.distance_to(pos_b) <= 0.15
 
 
-## The layer stack at time `t`, chronological (oldest first: the shader applies them in order). Each entry bakes its
-## marker's LAYER_FIELDS plus "env", the layer's current envelope.
+## The layer stack at time `t` into frame `out`, chronological (oldest first: the shader applies them in order). Each
+## layer bakes its marker's LAYER_FIELDS; only its envelope varies over time.
 ##
 ## Layering is additive: an applying marker never touches earlier layers. Only a RESTORE marker (effect ==
 ## EFFECT_RESTORE) closes earlier layers, every one whose target hue lies within its own `threshold` of its picked
 ## color, by (1 - restore_env * restore intensity) over its window. Restores compose multiplicatively and never appear
 ## as drawn layers. Fully-out layers are dropped; beyond MAX_LAYERS the oldest go.
-func layers_at(t: float) -> Array:
-	var out := []
+func layers_at(t: float, out: Frame) -> void:
+	_ensure_typed()
+	var total := 0
 	# The raw checkpoint: layers exist only back to the latest completed transition into full raw (the rebase).
 	var start := _barrier_index(t) + 1
 	# Continuation partners are merged into the chain that claimed them, so the outer loop must not emit them again.
-	var consumed := {}
-	for i in range(start, markers.size()):
-		if consumed.has(i):
+	_consumed.fill(0)
+	for i in range(start, _count):
+		if _consumed[i] == 1:
 			continue
-		var m: Dictionary = markers[i]
-		var e := int(m.get("effect_a", 0))
+		var bi := i * FIELD_COUNT
+		var e := int(_rows[bi + F_EFFECT_A])
 		if e == EFFECT_RESTORE or e == EFFECT_CLEAR:
 			continue   # they act on other layers; they draw nothing
-		var env := _envelope(m, t)
+		var env := _envelope(bi, t)
 		if env <= 0.0005:
 			continue
-		# `cur` is the field values actually drawn: m's own, until a continuation partner takes over.
-		var cur: Dictionary = m
-		for j in range(i + 1, markers.size()):
-			var mj: Dictionary = markers[j]
-			var ej := int(mj.get("effect_a", 0))
+		# `cur` is the row of the field values actually drawn: the marker's own, until a continuation partner takes over
+		# (-1: the blend of the two).
+		var cur := bi
+		for j in range(i + 1, _count):
+			var bj := j * FIELD_COUNT
+			var ej := int(_rows[bj + F_EFFECT_A])
 			if ej == EFFECT_CLEAR:
-				env *= 1.0 - _envelope(mj, t) * clampf(float(mj.get("intensity_a", 1.0)), 0.0, 1.0)
+				env *= 1.0 - _envelope(bj, t) * clampf(_rows[bj + F_INTENSITY_A], 0.0, 1.0)
 				continue
 			# Continuation: a later marker with the same effect on the same color is the same channel keyframed again and
 			# takes over its predecessor through its own envelope, as one layer with interpolated field values drawn once.
@@ -513,153 +725,202 @@ func layers_at(t: float) -> Array:
 			# mid-crossfade. Hue alone is a weak signal (fire's natural hue is ~0.02, so two default fire bursts match),
 			# so the pattern's placement must also agree: scale within 50% and pan within a small radius. Genuine
 			# continuations (seeded by add_marker's copy-the-predecessor, then tweaked a little) satisfy this.
-			if ej == e and hue_dist(float(cur.get("hue_a", 0.0)), float(mj.get("hue_a", 0.0))) <= 0.02 \
-					and _same_instance(cur, mj):
-				var f := _envelope(mj, t)
+			if ej == e and hue_dist(_drawn(cur, F_HUE_A), _rows[bj + F_HUE_A]) <= 0.02 and _same_instance(cur, bj):
+				var f := _envelope(bj, t)
 				if f <= 0.0005:
-					continue   # mj hasn't started rising yet - cur stands as-is
-				consumed[j] = true
+					continue   # the partner hasn't started rising yet - cur stands as-is
+				_consumed[j] = 1
 				if f >= 0.9995:
-					cur = mj   # fully handed off - mj IS the layer now
+					cur = bj   # fully handed off - the partner IS the layer now
 				else:
-					var blended := {}
-					for key in LAYER_FIELDS:
-						blended[key] = lerpf(float(cur.get(key, DEFAULTS.get(key, 0.0))),
-							float(mj.get(key, DEFAULTS.get(key, 0.0))), f)
-					cur = blended
+					for k in _layer_at:
+						_blend[k] = lerpf(_drawn(cur, k), _rows[bj + k], f)
+					cur = -1
 				continue
 			if ej != EFFECT_RESTORE:
 				continue
-			var reach: float = maxf(0.02, float(mj.get("threshold", 0.24)))
-			if hue_dist(float(cur.get("hue_a", 0.0)), float(mj.get("hue_a", 0.0))) <= reach:
-				env *= 1.0 - _envelope(mj, t) * clampf(float(mj.get("intensity_a", 1.0)), 0.0, 1.0)
+			var reach: float = maxf(0.02, _rows[bj + F_THRESHOLD])
+			if hue_dist(_drawn(cur, F_HUE_A), _rows[bj + F_HUE_A]) <= reach:
+				env *= 1.0 - _envelope(bj, t) * clampf(_rows[bj + F_INTENSITY_A], 0.0, 1.0)
 		if env <= 0.0005:
 			continue
-		var layer := {"env": env}
-		for key in LAYER_FIELDS:
-			layer[key] = cur.get(key, DEFAULTS.get(key, 0.0))
-		out.append(layer)
-	while out.size() > MAX_LAYERS:
-		out.pop_front()
-	return out
+		if out.env.size() <= total:
+			out.env.resize(total + 1)
+			out.vals.resize((total + 1) * FIELD_COUNT)
+		var lb := total * FIELD_COUNT
+		for k in _layer_at:
+			out.vals[lb + k] = _drawn(cur, k)
+		out.env[total] = env
+		total += 1
+	var drop := maxi(0, total - MAX_LAYERS)
+	if drop > 0:
+		for k in MAX_LAYERS:
+			var to := k * FIELD_COUNT
+			var from := (k + drop) * FIELD_COUNT
+			for f in _layer_at:
+				out.vals[to + f] = out.vals[from + f]
+			out.env[k] = out.env[k + drop]
+	out.count = total - drop
 
 
-## The resolved state at time `t`: the global keying scalars (lerped through transition windows), the discrete
-## view_mode and its derived presence AMOUNTS (lerped), and "layers" from layers_at(). Everything a consumer needs to
-## draw the frame. want_layers=false skips the O(markers^2) layers_at(): the recursive calls that resolve the source
-## state a transition window blends from read only the globals, amounts and pip_track.
+## The resolved state at time `t` into frame `out`, read from the typed copies: the global keying scalars (lerped
+## through transition windows), the discrete view_mode and its derived presence AMOUNTS (lerped), and the layers from
+## layers_at(). Everything a consumer needs to draw the frame. want_layers=false skips the O(markers^2) layers: the
+## recursive calls that resolve the source state a transition window blends from read only the globals, amounts and
+## pip_track.
+func resolve(t: float, out: Frame, want_layers := true) -> void:
+	_ensure_typed()
+	_resolve(t, out, want_layers, 0)
+
+
+## The frame the windows' recursion at `depth` resolves into.
+func _frame_at_depth(depth: int) -> Frame:
+	while _depth_frames.size() <= depth:
+		_depth_frames.append(Frame.new())
+	return _depth_frames[depth]
+
+
+## Field `f` of marker `i`, DEFAULTS' before the first (-1).
+func _field(i: int, f: int) -> float:
+	return _rows[i * FIELD_COUNT + f] if i >= 0 else _default_row[f]
+
+
+func _resolve(t: float, out: Frame, want_layers: bool, depth: int) -> void:
+	out.count = 0
+	if _count == 0:
+		out.threshold = _default_row[F_THRESHOLD]
+		out.feather = _default_row[F_FEATHER]
+		out.sat_floor = _default_row[F_SAT_FLOOR]
+		out.view_mode = _default_row[F_VIEW_MODE]
+		out.pip_track = _default_row[F_PIP_TRACK]
+		_amounts_into(out, out.view_mode)
+		return
+	var cur_i := -1
+	var nxt_i := -1
+	for i in _count:
+		if _rows[i * FIELD_COUNT + F_TIME] <= t:
+			cur_i = i
+		elif nxt_i == -1:
+			nxt_i = i
+
+	# DEFAULTS (not markers[0]) before the first marker: its discrete values must not leak backward.
+	out.view_mode = _field(cur_i, F_VIEW_MODE)
+	# pip_track is a discrete source selector: it does not blend (the inset's visibility does, via the amounts below).
+	out.pip_track = _field(cur_i, F_PIP_TRACK)
+	_amounts_into(out, out.view_mode)
+	out.threshold = _field(cur_i, F_THRESHOLD)
+	out.feather = _field(cur_i, F_FEATHER)
+	out.sat_floor = _field(cur_i, F_SAT_FLOOR)
+
+	# Ramp window: the approaching marker's stage (view_mode) is up from the window's start while its presence amounts
+	# and the global scalars ease in. The source is what was active as the window opened, recursed and nudged strictly
+	# earlier (querying the exact boundary would resolve this same window again, forever).
+	var appr := nxt_i if nxt_i != -1 else (0 if cur_i == -1 else -1)
+	if appr != -1 and int(_rows[appr * FIELD_COUNT + F_KIND]) == 0:
+		var ab := appr * FIELD_COUNT
+		var d: float = maxf(0.001, _rows[ab + F_DURATION])
+		var span_start: float = _rows[ab + F_TIME] - d
+		if t >= span_start and t <= _rows[ab + F_TIME]:
+			var src := _frame_at_depth(depth + 1)
+			_resolve(span_start - 0.001, src, false, depth + 1)
+			var f := (t - span_start) / d
+			_ease_globals(out, src, ab, f)
+			out.view_mode = _rows[ab + F_VIEW_MODE]
+			_ease_presence(out, src, ab, f)
+
+	# Damp window: the just-passed marker's globals and presence accumulate from the prior state toward its own;
+	# f clamps at 1.
+	if cur_i != -1 and int(_rows[cur_i * FIELD_COUNT + F_KIND]) == 1 and t >= _rows[cur_i * FIELD_COUNT + F_TIME]:
+		var cb := cur_i * FIELD_COUNT
+		var d: float = maxf(0.001, _rows[cb + F_DURATION])
+		# If cur interrupted an earlier damp-to-raw marker's trail (its window still open when cur arrived), that fade
+		# keeps counting down on its own clock and cur does not start accumulating until it is done. Otherwise a long
+		# fade to raw would read as complete until the next anchor, then reverse and rebuild.
+		var start_t: float = _rows[cb + F_TIME]
+		var pb := -1   # the row of prev, when gated - see below
+		if cur_i > 0:
+			var prev := (cur_i - 1) * FIELD_COUNT
+			if int(_rows[prev + F_KIND]) == 1 and int(_rows[prev + F_VIEW_MODE]) == 2:
+				var prev_done: float = _rows[prev + F_TIME] + maxf(0.001, _rows[prev + F_DURATION])
+				if prev_done > start_t:
+					start_t = prev_done
+					pb = prev
+		# While gated (t before start_t), prev's own damp-to-raw is mid-flight: ride that curve. cur is prev's immediate
+		# successor arriving before prev's trail finishes, so prev never becomes the real barrier (see _barrier_index's
+		# supersession check); treating it as already raw would pop presence to zero.
+		if pb != -1 and t < start_t:
+			var pf := clampf((t - _rows[pb + F_TIME]) / maxf(0.001, _rows[pb + F_DURATION]), 0.0, 1.0)
+			var psrc := _frame_at_depth(depth + 1)
+			_resolve(_rows[pb + F_TIME] - 0.001, psrc, false, depth + 1)
+			_ease_globals(out, psrc, pb, pf)
+			_ease_presence(out, psrc, pb, pf)
+			if want_layers:
+				layers_at(t, out)
+			return
+		# `src` is the state at the moment cur may start accumulating. When gated, that is prev's own fully-arrived values
+		# (resolving start_t - 0.001 would re-enter this same window: infinite recursion).
+		var src := _frame_at_depth(depth + 1)
+		if pb != -1:
+			src.threshold = _rows[pb + F_THRESHOLD]
+			src.feather = _rows[pb + F_FEATHER]
+			src.sat_floor = _rows[pb + F_SAT_FLOOR]
+			src.pip_track = _rows[pb + F_PIP_TRACK]
+			_amounts_into(src, _rows[pb + F_VIEW_MODE])
+		else:
+			_resolve(start_t - 0.001, src, false, depth + 1)
+		var f := clampf((t - start_t) / d, 0.0, 1.0)
+		_ease_globals(out, src, cb, f)
+		# The same pip_track pop-guard as the ramp window: the initial pass set pip_track to cur's value, wrong while its
+		# inset presence has not accumulated past what was showing before.
+		_ease_presence(out, src, cb, f)
+
+	if want_layers:
+		layers_at(t, out)
+
+
+## The global keying scalars eased from `src`'s toward the marker at row `b`'s by `f`.
+func _ease_globals(out: Frame, src: Frame, b: int, f: float) -> void:
+	out.threshold = lerpf(src.threshold, _rows[b + F_THRESHOLD], f)
+	out.feather = lerpf(src.feather, _rows[b + F_FEATHER], f)
+	out.sat_floor = lerpf(src.sat_floor, _rows[b + F_SAT_FLOOR], f)
+
+
+## The presence amounts eased from `src`'s toward those of the marker at row `b`'s view by `f`, and pip_track: it picks
+## which video fills the inset, a hard content swap, not a blend. Swapping at window open would show the wrong source at
+## the old side's opacity, so whichever side has the greater inset presence owns the content, and the swap lands only
+## once the other side has faded past it.
+func _ease_presence(out: Frame, src: Frame, b: int, f: float) -> void:
+	var id := int(_rows[b + F_VIEW_MODE])
+	var dst_main := 1.0 if (id == 1 or id == 4 or id == 5) else 0.0
+	var dst_show := 1.0 if (id == 0 or id == 3 or id == 4 or id == 5) else 0.0
+	var dst_fx := 1.0 if (id == 0 or id == 4) else 0.0
+	out.pip_track = _rows[b + F_PIP_TRACK] if dst_show >= src.inset_show else src.pip_track
+	out.main_fx = lerpf(src.main_fx, dst_main, f)
+	out.inset_show = lerpf(src.inset_show, dst_show, f)
+	out.inset_fx = lerpf(src.inset_fx, dst_fx, f)
+
+
+## The resolved state at time `t` as a Dictionary (see resolve): the globals, view_mode, pip_track, the AMOUNT_FIELDS
+## and "layers", each a layer's LAYER_FIELDS and "env". For a caller off the frame (the feedback descriptor, the view
+## cycle); the frame reads resolve().
 func at_time(t: float, want_layers := true) -> Dictionary:
 	if markers.is_empty():
 		var d0 := DEFAULTS.duplicate()
 		d0.merge(mode_amounts(d0.get("view_mode", 2.0)))
 		d0["layers"] = []
 		return d0
-	var cur = null
-	var cur_i := -1
-	var nxt = null
-	for i in markers.size():
-		var m: Dictionary = markers[i]
-		if m.time <= t:
-			cur = m
-			cur_i = i
-		elif nxt == null:
-			nxt = m
-
-	# DEFAULTS (not markers[0]) before the first marker: its discrete values must not leak backward.
-	var governing: Dictionary = cur if cur != null else DEFAULTS
-	var out := {}
-	out["view_mode"] = governing.get("view_mode", DEFAULTS.get("view_mode", 2.0))
-	# pip_track is a discrete source selector: it does not blend (the inset's visibility does, via the amounts below).
-	out["pip_track"] = float(governing.get("pip_track", 0.0))
-	out.merge(mode_amounts(out["view_mode"]), true)
-	for key in GLOBAL_CONTINUOUS:
-		out[key] = float(governing.get(key, DEFAULTS.get(key, 0.0)))
-
-	# Ramp window: the approaching marker's stage (view_mode) is up from the window's start while its presence amounts
-	# and the global scalars ease in. The source is what was active as the window opened, recursed and nudged strictly
-	# earlier (querying the exact boundary would resolve this same window again, forever).
-	var approaching = nxt if nxt != null else (markers[0] if cur == null else null)
-	if approaching != null and int(approaching.get("kind", 0.0)) == 0:
-		var d: float = maxf(0.001, float(approaching.get("duration", 1.0)))
-		var span_start: float = float(approaching.time) - d
-		if t >= span_start and t <= float(approaching.time):
-			var src := at_time(span_start - 0.001, false)
-			var f := (t - span_start) / d
-			for key in GLOBAL_CONTINUOUS:
-				out[key] = lerpf(float(src.get(key, DEFAULTS.get(key, 0.0))),
-					float(approaching.get(key, DEFAULTS.get(key, 0.0))), f)
-			out["view_mode"] = approaching.get("view_mode", DEFAULTS.get("view_mode", 2.0))
-			var src_amt := _amounts_of(src)
-			var dst_amt := mode_amounts(out["view_mode"])
-			# pip_track picks which video fills the inset: a hard content swap, not a blend. Swapping at window open would
-			# show the wrong source at the old side's opacity. Whichever side has the greater inset presence owns the
-			# content, so the swap lands only once the other side has faded past it.
-			out["pip_track"] = float(approaching.get("pip_track", 0.0)) \
-				if float(dst_amt.get("inset_show", 0.0)) >= float(src_amt.get("inset_show", 0.0)) \
-				else float(src.get("pip_track", 0.0))
-			for key in AMOUNT_FIELDS:
-				out[key] = lerpf(float(src_amt.get(key, 0.0)), float(dst_amt.get(key, 0.0)), f)
-
-	# Damp window: the just-passed marker's globals and presence accumulate from the prior state toward its own;
-	# f clamps at 1.
-	if cur != null and int(cur.get("kind", 0.0)) == 1 and t >= float(cur.time):
-		var d: float = maxf(0.001, float(cur.get("duration", 1.0)))
-		# If cur interrupted an earlier damp-to-raw marker's trail (its window still open when cur arrived), that fade
-		# keeps counting down on its own clock and cur does not start accumulating until it is done. Otherwise a long
-		# fade to raw would read as complete until the next anchor, then reverse and rebuild.
-		var start_t := float(cur.time)
-		var prev_raw_done = null   # prev's own resolved state at start_t, if gated - see below
-		if cur_i > 0:
-			var prev: Dictionary = markers[cur_i - 1]
-			if int(prev.get("kind", 0.0)) == 1 and int(prev.get("view_mode", 2.0)) == 2:
-				var prev_done: float = float(prev.time) + maxf(0.001, float(prev.get("duration", 1.0)))
-				if prev_done > start_t:
-					start_t = prev_done
-					prev_raw_done = prev
-		# While gated (t before start_t), prev's own damp-to-raw is mid-flight: ride that curve. cur is prev's immediate
-		# successor arriving before prev's trail finishes, so prev never becomes the real barrier (see _barrier_index's
-		# supersession check); treating it as already raw would pop presence to zero.
-		if prev_raw_done != null and t < start_t:
-			var pd: float = maxf(0.001, float(prev_raw_done.get("duration", 1.0)))
-			var pf := clampf((t - float(prev_raw_done.time)) / pd, 0.0, 1.0)
-			var psrc := at_time(float(prev_raw_done.time) - 0.001, false)
-			for key in GLOBAL_CONTINUOUS:
-				out[key] = lerpf(float(psrc.get(key, DEFAULTS.get(key, 0.0))),
-					float(prev_raw_done.get(key, DEFAULTS.get(key, 0.0))), pf)
-			var psrc_amt := _amounts_of(psrc)
-			var pdst_amt := mode_amounts(prev_raw_done.get("view_mode", 2.0))
-			out["pip_track"] = float(prev_raw_done.get("pip_track", 0.0)) \
-				if float(pdst_amt.get("inset_show", 0.0)) >= float(psrc_amt.get("inset_show", 0.0)) \
-				else float(psrc.get("pip_track", 0.0))
-			for key in AMOUNT_FIELDS:
-				out[key] = lerpf(float(psrc_amt.get(key, 0.0)), float(pdst_amt.get(key, 0.0)), pf)
-			if want_layers:
-				out["layers"] = layers_at(t)
-			return out
-		# `src` is the state at the moment cur may start accumulating. When gated, that is prev's own fully-arrived values
-		# (at_time(start_t - 0.001) would re-enter this same window: infinite recursion).
-		var src: Dictionary
-		if prev_raw_done != null:
-			src = prev_raw_done.duplicate()
-			src.merge(mode_amounts(prev_raw_done.get("view_mode", 2.0)), true)
-		else:
-			src = at_time(start_t - 0.001, false)
-		var f := clampf((t - start_t) / d, 0.0, 1.0)
-		for key in GLOBAL_CONTINUOUS:
-			out[key] = lerpf(float(src.get(key, DEFAULTS.get(key, 0.0))),
-				float(cur.get(key, DEFAULTS.get(key, 0.0))), f)
-		var src_amt := _amounts_of(src)
-		var dst_amt := mode_amounts(cur.get("view_mode", 2.0))
-		# The same pip_track pop-guard as the ramp window: the initial pass set out["pip_track"] to cur's value, wrong
-		# while its inset presence has not accumulated past what was showing before.
-		out["pip_track"] = float(cur.get("pip_track", 0.0)) \
-			if float(dst_amt.get("inset_show", 0.0)) >= float(src_amt.get("inset_show", 0.0)) \
-			else float(src.get("pip_track", 0.0))
-		for key in AMOUNT_FIELDS:
-			out[key] = lerpf(float(src_amt.get(key, 0.0)), float(dst_amt.get(key, 0.0)), f)
-
+	var f := Frame.new()
+	resolve(t, f, want_layers)
+	var out := {"view_mode": f.view_mode, "pip_track": f.pip_track, "main_fx": f.main_fx, "inset_show": f.inset_show,
+		"inset_fx": f.inset_fx, "threshold": f.threshold, "feather": f.feather, "sat_floor": f.sat_floor}
 	if want_layers:
-		out["layers"] = layers_at(t)
+		var layers := []
+		for k in f.count:
+			var layer := {"env": f.env[k]}
+			for n in LAYER_FIELDS.size():
+				layer[LAYER_FIELDS[n]] = f.vals[k * FIELD_COUNT + _layer_at[n]]
+			layers.append(layer)
+		out["layers"] = layers
 	return out
 
 
@@ -735,4 +996,5 @@ static func load(path: String) -> MaskSession:
 	for m in parsed.get("markers", []):
 		s.markers.append(m)
 	s.markers.sort_custom(func(a, b): return a.time < b.time)
+	s.changed()
 	return s

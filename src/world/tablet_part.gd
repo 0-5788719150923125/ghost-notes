@@ -102,7 +102,7 @@ func begin(doc: Dictionary, spoken: PackedStringArray, heard: Array, seed: int) 
 	_heard = heard
 	_seed = seed
 	_pages = {}
-	_follow = {}
+	forget()
 	screen.home = false
 	screen.placeholders = false
 	screen.touch = TOUCH
@@ -114,25 +114,141 @@ func begin(doc: Dictionary, spoken: PackedStringArray, heard: Array, seed: int) 
 ## What it worked out of the words said let go: the acts were placed again.
 func forget() -> void:
 	_follow = {}
+	_times_held = {}
+	_steps_held = null
+	_ix_of = null
 
 
 ## How long its slide out takes and the least its carry takes ([param secs]: `(slide, carry)`).
 func carry(secs: Vector2) -> void:
 	_secs = secs
+	forget()
 
 
-## The acts and the words as they stand now.
+## The acts and the words as they stand now; the acts indexed again where they are another list ([method _index]).
 func _p() -> void:
-	var plan := format.act_plan() if format != null else {}
-	_acts = plan.get("acts", [])
-	_t0 = plan.get("t0", PackedFloat32Array())
-	_sp = plan.get("sp", PackedFloat32Array())
-	_chars = plan.get("chars", {})
-	var w := format.words_followed() if format != null else {}
-	var f: ReadingFollower = w.get("follower")
+	var plan := format.held_plan() if format != null else Format.ActPlan.new()
+	_acts = plan.acts
+	_t0 = plan.t0
+	_sp = plan.sp
+	_chars = plan.chars
+	if _acts_changed():
+		_index()
+	var w := format.held_words() if format != null else Format.WordsHeld.new()
+	var f := w.follower
 	_said0 = f.said0 if f != null else PackedFloat32Array()
 	_said1 = f.said1 if f != null else PackedFloat32Array()
-	_spoken_n = int(w.get("spoken_n", 0))
+	_spoken_n = w.spoken_n
+
+
+## The acts as a frame reads them ([method _index]): each one's kind, whether a tablet act picks it up, a live act is on the
+## tablet, a page act's page, how it is reached (its address typed into the bar or not, the link's address, where back resumes),
+## its tab and how many pages are behind it, whether places are marked on it for what is said; a reply's page, text and words.
+enum Act { OTHER, TABLET, PAGE, POST, LIVE }
+enum How { OTHER, TAP, AGAIN, BACK, TAB, TYPE, SEARCH }
+var _ix_of = null                         # the acts indexed, and how many there were
+var _ix_n := -1
+var _ix_kind := PackedByteArray()
+var _ix_up := PackedByteArray()
+var _ix_page := PackedInt32Array()
+var _ix_how := PackedByteArray()
+var _ix_text := PackedStringArray()
+var _ix_bar := PackedByteArray()
+var _ix_url := PackedStringArray()
+var _ix_resume := PackedInt32Array()
+var _ix_tab := PackedInt32Array()
+var _ix_behind := PackedInt32Array()
+var _ix_said := PackedByteArray()
+var _ix_from := PackedInt32Array()
+var _ix_to := PackedInt32Array()
+var _times_held := {}                     # a page act -> when it does each thing ([PageTimes])
+var _steps_held = null                    # the acts as the browsing engine's steps ([method _steps])
+var _role = null                          # the `role` setting, held until the settings change
+
+
+func _acts_changed() -> bool:
+	return not is_same(_acts, _ix_of) or _acts.size() != _ix_n
+
+
+func _index() -> void:
+	_ix_of = _acts
+	_ix_n = _acts.size()
+	_times_held = {}
+	_steps_held = null
+	_ix_kind.resize(_ix_n)
+	_ix_up.resize(_ix_n)
+	_ix_how.resize(_ix_n)
+	_ix_bar.resize(_ix_n)
+	_ix_said.resize(_ix_n)
+	_ix_page.resize(_ix_n)
+	_ix_text.resize(_ix_n)
+	_ix_url.resize(_ix_n)
+	_ix_resume.resize(_ix_n)
+	_ix_tab.resize(_ix_n)
+	_ix_behind.resize(_ix_n)
+	_ix_from.resize(_ix_n)
+	_ix_to.resize(_ix_n)
+	for i in _ix_n:
+		var a: Dictionary = _acts[i]
+		var kind := Act.OTHER
+		match String(a["kind"]):
+			"tablet": kind = Act.TABLET
+			"page": kind = Act.PAGE
+			"post": kind = Act.POST
+			"live": kind = Act.LIVE if String(a["screen"]) == "tablet" else Act.OTHER
+		_ix_kind[i] = kind
+		_ix_up[i] = 1 if kind == Act.TABLET and bool(a["up"]) else 0
+		var how := How.OTHER
+		if kind == Act.PAGE:
+			match String(a["how"]):
+				"tap": how = How.TAP
+				"again": how = How.AGAIN
+				"back": how = How.BACK
+				"tab": how = How.TAB
+				"type": how = How.TYPE
+				"search": how = How.SEARCH
+		_ix_how[i] = how
+		_ix_page[i] = int(a["page"]) if kind == Act.PAGE else (int(a.get("page", -1)) if kind == Act.POST else -1)
+		_ix_text[i] = String(a.get("text", "")) if kind == Act.PAGE or kind == Act.POST else ""
+		_ix_bar[i] = 1 if kind == Act.PAGE and bool(a.get("bar", false)) else 0
+		_ix_url[i] = String(a.get("url", "")) if kind == Act.PAGE else ""
+		_ix_resume[i] = int(a.get("resume", -1)) if kind == Act.PAGE else -1
+		_ix_tab[i] = int(a.get("tab", 0)) if kind == Act.PAGE else 0
+		_ix_behind[i] = int(a.get("behind", 0)) if kind == Act.PAGE else 0
+		_ix_said[i] = 1 if kind == Act.PAGE and not (a.get("said", []) as Array).is_empty() else 0
+		_ix_from[i] = int(a["from"]) if kind == Act.POST else 0
+		_ix_to[i] = int(a["to"]) if kind == Act.POST else 0
+
+
+func settings_changed() -> void:
+	_role = null
+
+
+## When a page act does each thing ([method page_times]), typed.
+class PageTimes:
+	var keys := PackedFloat32Array()
+	var tap := INF
+	var edit := INF
+	var load := 0.0
+	var go := 0.0
+	var shown := 0.0
+
+
+## A page as the tablet's screen sets it ([method _tablet_page]), typed: the page laid out (null for no such page), its words in
+## reading order with how far down each is (`[norm, y, word]`), its links (url key -> its first word) and every word written on
+## it, drawn or not.
+class PageOn:
+	var page: WebPage = null
+	var words: Array = []
+	var links := {}
+	var own := PackedInt32Array()
+
+
+## How a page act follows what is said ([method page_follow]), typed: its marks (`[when, to]`) and the words lit (`[page word,
+## spoken word]`).
+class Follow:
+	var marks: Array = []
+	var lit: Array = []
 
 
 func _sent_at(k: int) -> float:
@@ -155,10 +271,16 @@ func _word_t1(si: int) -> float:
 ## each is: `{page, words: [[norm, y, word]], links: {url key: its first word}, own: every word written on it, drawn or not, in
 ## order}` ({} for no such page).
 func _tablet_page(pi: int) -> Dictionary:
+	var pg := _page_on(pi)
+	return {"page": pg.page, "words": pg.words, "links": pg.links, "own": pg.own} if pg.page != null else {}
+
+
+## [method _tablet_page] typed ([PageOn]), made the first time it is asked.
+func _page_on(pi: int) -> PageOn:
 	_p()
 	if _pages.has(pi):
 		return _pages[pi]
-	var out := {}
+	var out := PageOn.new()
 	var tp := screen.page(pi)
 	if tp != null:
 		var words: Array = []
@@ -177,7 +299,10 @@ func _tablet_page(pi: int) -> Dictionary:
 		for wi in all.size():
 			if int((all[wi] as Dictionary)["page"]) == pi:
 				own.append(wi)
-		out = {"page": tp, "words": words, "links": links, "own": own}
+		out.page = tp
+		out.words = words
+		out.links = links
+		out.own = own
 	_pages[pi] = out
 	return out
 
@@ -187,8 +312,15 @@ func _tablet_page(pi: int) -> Dictionary:
 ## and the keyboard rising; INF where nothing is typed), load (what was typed entered, the page loading from), go (how long
 ## it loads), shown (up from)}`.
 func page_times(i: int) -> Dictionary:
+	var pt := _times(i)
+	return {"keys": pt.keys, "tap": pt.tap, "edit": pt.edit, "load": pt.load, "go": pt.go, "shown": pt.shown}
+
+
+## [method page_times] typed ([PageTimes]), worked out once for the acts as placed.
+func _times(i: int) -> PageTimes:
 	_p()
-	var a: Dictionary = _acts[i]
+	if _times_held.has(i):
+		return _times_held[i]
 	var t := _t0[i]
 	var sp := _sp[i]
 	var keys := PackedFloat32Array()
@@ -196,23 +328,23 @@ func page_times(i: int) -> Dictionary:
 	var edit := INF
 	var load := t
 	var go := TabletPart.GO / sp
-	match String(a["how"]):
-		"tap":
+	match _ix_how[i]:
+		How.TAP:
 			tap = t + (TabletPart.TAP - 0.25) / sp
 			load = t + TabletPart.TAP / sp
-		"again":
+		How.AGAIN:
 			go = TabletPart.AGAIN * 0.7 / sp
-		"back":
+		How.BACK:
 			tap = t + 0.3 / sp
 			load = t + 0.45 / sp
 			go = 0.1 / sp
-		"tab":
+		How.TAB:
 			tap = t + 0.35 / sp
 			load = t + 0.6 / sp
 			go = 0.0
 		_:
-			var typed := String(a["text"])
-			if bool(a["bar"]):
+			var typed := _ix_text[i]
+			if _ix_bar[i] == 1:
 				edit = t
 				for k in typed.length():
 					keys.append(t + (0.3 + TabletPart.KEY * float(k)) / sp)
@@ -225,13 +357,21 @@ func page_times(i: int) -> Dictionary:
 				for k in typed.length():
 					keys.append(edit + (TabletPart.HAND + at[k]) / sp)
 				load = edit + (TabletPart.box_typing(typed) + TabletPart.ENTER) / sp
-	return {"keys": keys, "tap": tap, "edit": edit, "load": load, "go": go, "shown": load + go}
+	var out := PageTimes.new()
+	out.keys = keys
+	out.tap = tap
+	out.edit = edit
+	out.load = load
+	out.go = go
+	out.shown = load + go
+	_times_held[i] = out
+	return out
 
 
 ## The page action before [param i] (-1 for none): what is up on the tablet as it begins.
 func _page_before(i: int) -> int:
 	for k in range(i - 1, -1, -1):
-		if String((_acts[k] as Dictionary)["kind"]) == "page":
+		if _ix_kind[k] == Act.PAGE:
 			return k
 	return -1
 
@@ -243,19 +383,19 @@ func _page_before(i: int) -> int:
 ## view ([method _reach_scroll]). Each a move of the browsing engine's ([method ScreenBrowsing.move]).
 func _page_scroll(i: int, t: float) -> float:
 	_p()
-	var a: Dictionary = _acts[i]
-	var pg := _tablet_page(int(a["page"]))
-	if pg.is_empty() or _t0[i] == INF:
+	var pg := _page_on(_ix_page[i])
+	if pg.page == null or _t0[i] == INF:
 		return 0.0
 	var view := ScreenBrowsing.view(0)
-	var most := maxf((pg["page"] as WebPage).height - view, 0.0)
+	var most := maxf(pg.page.height - view, 0.0)
 	var moves: Array = []
 	var base := minf(_page_base(i), most)
 	ScreenBrowsing.jump(moves, -INF, base)
-	var look := TabletPart.LOOK if String(a["how"]) in ["type", "tap", "search"] else TabletPart.AGAIN * 0.5
-	var start := maxf(float(page_times(i)["shown"]), _tablet_seen(i)) + look / _sp[i]
-	var marks: Array = page_follow(i, view, most)["marks"] if t > start else []
-	if not marks.is_empty() or not (a.get("said", []) as Array).is_empty():
+	var how := _ix_how[i]
+	var look := TabletPart.LOOK if how == How.TYPE or how == How.TAP or how == How.SEARCH else TabletPart.AGAIN * 0.5
+	var start := maxf(_times(i).shown, _tablet_seen(i)) + look / _sp[i]
+	var marks: Array = _follow_of(i, view, most).marks if t > start else []
+	if not marks.is_empty() or _ix_said[i] == 1:
 		for m in marks:
 			var at := maxf(float((m as Array)[0]), start)
 			if at > t:
@@ -272,14 +412,14 @@ func _page_scroll(i: int, t: float) -> float:
 	if k >= 0 and _t0[k] < INF and t > _t0[k]:
 		var want := _reach_scroll(i, k)
 		if want >= 0.0:
-			ScreenBrowsing.move(moves, _t0[k], want, maxf(float(page_times(k)["tap"]) - _t0[k] - 0.2, 0.1))
+			ScreenBrowsing.move(moves, _t0[k], want, maxf(_times(k).tap - _t0[k] - 0.2, 0.1))
 	return ScreenBrowsing.scroll_at(moves, t)
 
 
 ## The page action after [param i] (-1 for none).
 func _page_after(i: int) -> int:
 	for k in range(i + 1, _acts.size()):
-		if String((_acts[k] as Dictionary)["kind"]) == "page":
+		if _ix_kind[k] == Act.PAGE:
 			return k
 	return -1
 
@@ -288,9 +428,15 @@ func _page_after(i: int) -> int:
 func _up_at(t: float) -> int:
 	var up := -1
 	for i in _acts.size():
-		if String((_acts[i] as Dictionary)["kind"]) == "page" and _t0[i] < INF and float(page_times(i)["shown"]) <= t:
+		if _ix_kind[i] == Act.PAGE and _t0[i] < INF and _times(i).shown <= t:
 			up = i
 	return up
+
+
+## The page up at [param at] scrolled ([method _page_scroll]): the browsing engine's scroll ([method ScreenBrowsing.state_at]).
+func _scroll_up(_page: int, at: float) -> float:
+	var i := _up_at(at)
+	return _page_scroll(i, at) if i >= 0 else 0.0
 
 
 ## When the camera is on the tablet page action [param i] is on: as long after it was picked up as the camera takes to turn
@@ -298,23 +444,23 @@ func _up_at(t: float) -> int:
 ## so the first page of a tablet just picked up stays where it came up until the camera has got to it.
 func _tablet_seen(i: int) -> float:
 	for k in range(i - 1, -1, -1):
-		var b: Dictionary = _acts[k]
-		if String(b["kind"]) == "tablet":
-			if not bool(b["up"]) or _t0[k] == INF:
+		if _ix_kind[k] == Act.TABLET:
+			if _ix_up[k] == 0 or _t0[k] == INF:
 				return -INF
-			return _t0[k] + float(format.asked("arrival_at", [_t0[k] - 0.01, String(setting("role"))], 0.0))
+			if _role == null:
+				_role = String(setting("role"))
+			return _t0[k] + float(format.asked("arrival_at", [_t0[k] - 0.01, _role], 0.0))
 	return -INF
 
 
 ## Where the page of page action [param i] stands as it comes up: its top - or, come back to by the back arrow or loaded
 ## again, where it was left ([method _page_left]).
 func _page_base(i: int) -> float:
-	var a: Dictionary = _acts[i]
-	match String(a["how"]):
-		"back":
-			var j := int(a.get("resume", -1))
+	match _ix_how[i]:
+		How.BACK:
+			var j := _ix_resume[i]
 			return _page_left(j) if j >= 0 else 0.0
-		"again":
+		How.AGAIN:
 			var j := _page_before(i)
 			return _page_left(j) if j >= 0 else 0.0
 	return 0.0
@@ -334,24 +480,23 @@ func _page_left(j: int) -> float:
 ## What page action [param k] puts the finger to on the page of [param j], the one up before it: the link it taps, or the
 ## search box it types into - where that is on the page (a zero rect for neither).
 func _reach_rect(j: int, k: int) -> Rect2:
-	var a: Dictionary = _acts[k]
-	var bp := _tablet_page(int((_acts[j] as Dictionary)["page"])) if j >= 0 else {}
-	if bp.is_empty():
+	var bp := _page_on(_ix_page[j]) if j >= 0 else null
+	if bp == null or bp.page == null:
 		return Rect2()
-	match String(a["how"]):
-		"tap":
-			return (bp["page"] as WebPage).word_rect.get(_reach_word(j, k), Rect2())
-		"search":
-			return Rect2() if bool(a["bar"]) else (bp["page"] as WebPage).search_rect
+	match _ix_how[k]:
+		How.TAP:
+			return bp.page.word_rect.get(_reach_word(j, k), Rect2())
+		How.SEARCH:
+			return Rect2() if _ix_bar[k] == 1 else bp.page.search_rect
 	return Rect2()
 
 
 ## The link page action [param k] taps on the page of [param j], the one up before it: its first word (-1 for none).
 func _reach_word(j: int, k: int) -> int:
-	var bp := _tablet_page(int((_acts[j] as Dictionary)["page"])) if j >= 0 else {}
-	if bp.is_empty():
+	var bp := _page_on(_ix_page[j]) if j >= 0 else null
+	if bp == null or bp.page == null:
 		return -1
-	return int((bp["links"] as Dictionary).get(WebScript.url_key(String((_acts[k] as Dictionary)["url"])), -1))
+	return int(bp.links.get(WebScript.url_key(_ix_url[k]), -1))
 
 
 ## Where the page of page action [param j] is brought to for what page action [param k] reaches on it ([method
@@ -362,11 +507,10 @@ func _reach_scroll(j: int, k: int) -> float:
 	if r.size == Vector2.ZERO:
 		return -1.0
 	var view := ScreenBrowsing.view(0)
-	var most := maxf((_tablet_page(int((_acts[j] as Dictionary)["page"]))["page"] as WebPage).height - view, 0.0)
+	var most := maxf(_page_on(_ix_page[j]).page.height - view, 0.0)
 	var at := _page_scroll(j, _t0[k])
 	# a box is typed into over the keyboard: it is kept in the part of the view the keyboard leaves
-	var foot := 1.0 - TAP_MARGIN if String((_acts[k] as Dictionary)["how"]) == "tap" else 1.0 - BrowserChrome.KEYBOARD \
-		- TAP_MARGIN
+	var foot := 1.0 - TAP_MARGIN if _ix_how[k] == How.TAP else 1.0 - BrowserChrome.KEYBOARD - TAP_MARGIN
 	if r.position.y >= at + view * TAP_MARGIN and r.end.y <= at + view * foot:
 		return at
 	return clampf(r.position.y - view * TAP_KEEP, 0.0, most)
@@ -376,8 +520,7 @@ func _reach_scroll(j: int, k: int) -> float:
 func _page_end(i: int) -> float:
 	_p()
 	for k in range(i + 1, _acts.size()):
-		var b: Dictionary = _acts[k]
-		if String(b["kind"]) == "page" or (String(b["kind"]) == "tablet" and not bool(b["up"])):
+		if _ix_kind[k] == Act.PAGE or (_ix_kind[k] == Act.TABLET and _ix_up[k] == 0):
 			return _t0[k]
 	return INF
 
@@ -394,14 +537,20 @@ func _page_end(i: int) -> float:
 ## A page with places marked for what is said (the script's `said` marks) goes to those alone, each as its words
 ## begin ([method _said_place]): no word is looked for on it, and none lit.
 func page_follow(i: int, view: float, most: float) -> Dictionary:
+	var f := _follow_of(i, view, most)
+	return {"marks": f.marks, "lit": f.lit}
+
+
+## [method page_follow] typed ([Follow]), kept once every word on it has been heard.
+func _follow_of(i: int, view: float, most: float) -> Follow:
 	_p()
 	if _follow.has(i):
 		return _follow[i]
 	var a: Dictionary = _acts[i]
-	var pg := _tablet_page(int(a["page"]))
+	var pg := _page_on(int(a["page"]))
 	var marks: Array = []
 	var lit: Array = []
-	var words: Array = pg.get("words", [])
+	var words: Array = pg.words
 	var spoken: PackedStringArray = _spoken
 	var end := _spoken_n
 	var posts: Array = []                 # the replies typed into it
@@ -416,17 +565,17 @@ func page_follow(i: int, view: float, most: float) -> Dictionary:
 	var used := int(a["after"]) - 1       # the last spoken word followed or typed: a run reaches back no further
 	var run: Array = []                   # [page word, spoken word] read on in a row
 	var complete := true
-	var places: Array = a.get("said", []) if not pg.is_empty() else []
+	var places: Array = a.get("said", []) if pg.page != null else []
 	for si in range(int(a["after"]), mini(end, spoken.size())):
 		var typed := false
 		for k in posts:
 			var post: Dictionary = _acts[k]
-			if si == int(post["from"]) and not pg.is_empty():
+			if si == int(post["from"]) and pg.page != null:
 				if _t0[k] == INF:
 					complete = false
 				else:
 					marks.append([_t0[k] + 0.1,
-						clampf((pg["page"] as WebPage).reply_rect.position.y - view * BOX_KEEP, 0.0, most)])
+						clampf(pg.page.reply_rect.position.y - view * BOX_KEEP, 0.0, most)])
 			typed = typed or (si >= int(post["from"]) and si < int(post["to"]))
 		if not complete:
 			break
@@ -497,7 +646,9 @@ func page_follow(i: int, view: float, most: float) -> Dictionary:
 			if at >= 0 and _word_t0(from + at) < INF:
 				marks.append([_word_t0(from + at), _said_place(pg, int(p["before"]), view, most)])
 		marks.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
-	var out := {"marks": marks, "lit": lit}
+	var out := Follow.new()
+	out.marks = marks
+	out.lit = lit
 	if complete:
 		_follow[i] = out
 	return out
@@ -567,9 +718,9 @@ func _ends_sentence_text(text: String) -> bool:
 
 ## Where the page [param pg] ([method _tablet_page]) is brought to for a `said` mark with [param before] of its words
 ## written above it: what stands under the mark kept [constant PAGE_KEEP] down the view, as a word followed is.
-func _said_place(pg: Dictionary, before: int, view: float, most: float) -> float:
-	var tp: WebPage = pg["page"]
-	var own: PackedInt32Array = pg["own"]
+func _said_place(pg: PageOn, before: int, view: float, most: float) -> float:
+	var tp := pg.page
+	var own := pg.own
 	var top := 0.0
 	for k in range(mini(before, own.size()) - 1, -1, -1):
 		if tp.word_rect.has(own[k]):
@@ -586,7 +737,7 @@ func _page_lit(i: int, t: float) -> Dictionary:
 	var times := {}
 	var cur := -1
 	var frac := 0.0
-	for pair in page_follow(i, view, 1.0e9)["lit"]:
+	for pair in _follow_of(i, view, 1.0e9).lit:
 		var wi := int((pair as Array)[0])
 		var si := int((pair as Array)[1])
 		var t0 := _word_t0(si)
@@ -609,47 +760,59 @@ func _page_lit(i: int, t: float) -> Dictionary:
 func tablet_at(t: float) -> Dictionary:
 	_p()
 	var lift := lift(t).x
-	var face := screen.state_at(_steps(), t, 0, func(_page: int, at: float) -> float:
-		var i := _up_at(at)
-		return _page_scroll(i, at) if i >= 0 else 0.0)
-	if float(face["on"]) <= 0.0:
-		return {"lift": lift, "face": {"on": 0.0}}
+	var face := screen.state_at(_steps(), t, 0, _scroll_up)
+	_face_on = float(face["on"])
+	if _face_on <= 0.0:
+		_face = {"on": 0.0}
+		return {"lift": lift, "face": _face}
 	face["minutes"] = int(format.asked("minutes_at", [t], 22 * 60))
 	face["battery"] = 64.0 - t / 600.0
 	var up := _up_at(t)
 	if up >= 0:
 		face["lit"] = _page_lit(up, t)
+	_face = face
 	return {"lift": lift, "face": face}
 
 
-## The acts as the browsing engine's steps ([ScreenBrowsing]), in order: the screen woken as the tablet is picked up and locking
-## itself once it is laid down; each page reached ([method page_times]) - its link or the page's search box tapped, its address
-## or search typed, back or a new tab's plus tapped - loading and coming up in its tab; a reply typed into a page's message box
-## as it is said, and sent; a live page's sound tapped on round each run of words heard through the tablet, and off after.
+var _face := {}                           # the face last worked out ([method tablet_at]), and how lit it is
+var _face_on := 0.0
+
+
+## The acts as the browsing engine's steps ([ScreenBrowsing]), in order ([method _make_steps]), made again when the acts are
+## placed again.
 func _steps() -> Array:
 	_p()
+	if _steps_held == null:
+		_steps_held = _make_steps()
+	return _steps_held
+
+
+## The screen woken as the tablet is picked up and locking itself once it is laid down; each page reached ([method page_times])
+## - its link or the page's search box tapped, its address or search typed, back or a new tab's plus tapped - loading and coming
+## up in its tab; a reply typed into a page's message box as it is said, and sent; a live page's sound tapped on round each run of
+## words heard through the tablet, and off after.
+func _make_steps() -> Array:
 	var out: Array = []
 	var before := -1                      # the page action up before this one
 	for i in _acts.size():
-		var a: Dictionary = _acts[i]
 		var t := _t0[i]
 		if t == INF:
 			continue
 		var sp := _sp[i]
 		var step := {"t0": t, "pace": sp}
-		match String(a["kind"]):
-			"tablet":
-				if bool(a["up"]):
+		match _ix_kind[i]:
+			Act.TABLET:
+				if _ix_up[i] == 1:
 					step["on"] = Vector2(t + 0.5 / sp, t + 0.9 / sp)
 				else:
 					step["lock"] = _laid_at(i)
-			"page":
+			Act.PAGE:
 				_page_step(step, i, before)
 				before = i
 				for so in _sound_steps(i):
 					(so as Dictionary)["n"] = out.size()
 					out.append(so)
-			"post":
+			Act.POST:
 				if not _post_step(step, i):
 					continue
 			_:
@@ -664,43 +827,41 @@ func _steps() -> Array:
 ## Page action [param i] as a step into [param step]: what the finger goes to on the page of page action [param before] (the
 ## one up as it begins), what is typed, the page loading and coming up.
 func _page_step(step: Dictionary, i: int, before: int) -> void:
-	var a: Dictionary = _acts[i]
-	var pt := page_times(i)
-	step.merge({"page": int(a["page"]), "tab": int(a.get("tab", 0)), "behind": int(a.get("behind", 0)), "show": pt["shown"],
-		"load": Vector2(float(pt["load"]), float(pt["shown"]))})
-	var from := int((_acts[before] as Dictionary)["page"]) if before >= 0 else -1
-	match String(a["how"]):
-		"tap":
+	var pt := _times(i)
+	step.merge({"page": _ix_page[i], "tab": _ix_tab[i], "behind": _ix_behind[i], "show": pt.shown,
+		"load": Vector2(pt.load, pt.shown)})
+	var from := _ix_page[before] if before >= 0 else -1
+	match _ix_how[i]:
+		How.TAP:
 			var wi := _reach_word(before, i)
 			if wi >= 0:
-				step["taps"] = [{"t": pt["tap"], "at": "link", "from": from, "word": wi}]
-		"back":
-			step["taps"] = [{"t": pt["tap"], "at": "back"}]
-		"tab":
-			step["taps"] = [{"t": pt["tap"], "at": "plus"}]
-			step["adds"] = pt["load"]
+				step["taps"] = [{"t": pt.tap, "at": "link", "from": from, "word": wi}]
+		How.BACK:
+			step["taps"] = [{"t": pt.tap, "at": "back"}]
+		How.TAB:
+			step["taps"] = [{"t": pt.tap, "at": "plus"}]
+			step["adds"] = pt.load
 			step["adds_page"] = -1
-		"type", "search":
-			var bar := bool(a["bar"])
+		How.TYPE, How.SEARCH:
+			var bar := _ix_bar[i] == 1
 			if not bar:
-				step["taps"] = [{"t": pt["tap"], "at": "search", "from": from}]
-			step.merge({"field": "bar" if bar else "search", "text": String(a["text"]), "edit": pt["edit"], "keys": pt["keys"],
-				"go": pt["load"]})
+				step["taps"] = [{"t": pt.tap, "at": "search", "from": from}]
+			step.merge({"field": "bar" if bar else "search", "text": _ix_text[i], "edit": pt.edit, "keys": pt.keys,
+				"go": pt.load})
 
 
 ## Reply action [param i] as a step into [param step]: its page's message box tapped, its words typed as they are said, its Send
 ## pressed. False for a page that takes no reply.
 func _post_step(step: Dictionary, i: int) -> bool:
-	var a: Dictionary = _acts[i]
-	var pg := _tablet_page(int(a.get("page", -1)))
-	if pg.is_empty() or (pg["page"] as WebPage).reply_rect.size == Vector2.ZERO:
+	var pg := _page_on(_ix_page[i])
+	if pg.page == null or pg.page.reply_rect.size == Vector2.ZERO:
 		return false
 	var tapped := _t0[i] + (TabletPart.POST - 0.6) / _sp[i]
 	var sent := _sent_at(i)
 	var taps: Array = [{"t": tapped, "at": "reply"}]
 	if sent < INF:
 		taps.append({"t": sent - 0.15, "at": "send"})
-	step.merge({"taps": taps, "field": "reply", "text": String(a["text"]), "edit": tapped,
+	step.merge({"taps": taps, "field": "reply", "text": _ix_text[i], "edit": tapped,
 		"keys": _chars.get(i, PackedFloat32Array()), "go": sent})
 	return true
 
@@ -708,8 +869,8 @@ func _post_step(step: Dictionary, i: int) -> bool:
 ## The sound of page action [param i]'s page, a live page's: tapped on [constant SOUND_LEAD] before each run of words heard
 ## through the tablet while it is up, and off [constant SOUND_TAIL] after it, a step each.
 func _sound_steps(i: int) -> Array:
-	var pg := _tablet_page(int((_acts[i] as Dictionary)["page"]))
-	if pg.is_empty() or (pg["page"] as WebPage).sound_rect.size == Vector2.ZERO:
+	var pg := _page_on(_ix_page[i])
+	if pg.page == null or pg.page.sound_rect.size == Vector2.ZERO:
 		return []
 	var from := _t0[i]
 	var to := _page_end(i)
@@ -739,7 +900,7 @@ func _laid_at(i: int) -> float:
 ## least the carry takes on this desk where that is longer (its generator's `tablet_secs`).
 func time_of(i: int) -> float:
 	_p()
-	var base := TabletPart.UP if bool((_acts[i] as Dictionary)["up"]) else TabletPart.DOWN
+	var base := TabletPart.UP if _ix_up[i] == 1 else TabletPart.DOWN
 	return maxf(base / _sp[i], _secs.x + _secs.y)
 
 
@@ -749,12 +910,11 @@ func lift(t: float) -> Vector2:
 	_p()
 	var out := Vector2.ZERO
 	for i in _acts.size():
-		var a: Dictionary = _acts[i]
-		if String(a["kind"]) != "tablet" or _t0[i] > t or _t0[i] == INF:
+		if _ix_kind[i] != Act.TABLET or _t0[i] > t or _t0[i] == INF:
 			continue
 		var secs := time_of(i)
 		var way := clampf((t - _t0[i]) / secs, 0.0, 1.0)
-		out = Vector2(way if bool(a["up"]) else 1.0 - way, _secs.x / secs)
+		out = Vector2(way if _ix_up[i] == 1 else 1.0 - way, _secs.x / secs)
 	return out
 
 
@@ -765,13 +925,12 @@ func live_at(t: float) -> bool:
 	var live := false
 	var locks := INF                      # when the screen of the tablet laid down goes dark, unless it is picked up first
 	for i in _acts.size():
-		var a: Dictionary = _acts[i]
 		if _t0[i] > t or _t0[i] == INF:
 			continue
-		if String(a["kind"]) == "live" and String(a["screen"]) == "tablet":
+		if _ix_kind[i] == Act.LIVE:
 			live = true
-		elif String(a["kind"]) == "tablet":
-			if bool(a["up"]):
+		elif _ix_kind[i] == Act.TABLET:
+			if _ix_up[i] == 1:
 				if locks <= _on_reading(i, _t0[i]):
 					live = false
 				locks = INF
@@ -899,6 +1058,7 @@ func stood(on: Dictionary) -> void:
 	_drawn = made.get("tablet_drawn", _home)
 	_route = made.get("tablet_route", Vector3.ZERO)
 	_secs = made.get("tablet_secs", _secs)
+	forget()
 	_desk_root = made.get("desk_root")
 	_held_at = made.get("tablet_held", Callable())
 	var rig: Variant = (on.get("rigs", {}) as Dictionary).get(String(setting("role")))
@@ -1129,11 +1289,10 @@ var _stood := false                   # whether the set has it
 func pose(t: float) -> void:
 	if not _stood:
 		return
-	var st := tablet_at(t)
+	tablet_at(t)
 	_held = lift(t).x > 0.0
-	var face: Dictionary = st["face"]
-	screen.show(face)
-	if float(face.get("on", 0.0)) > 0.0 and live_at(t):
+	screen.show(_face)
+	if _face_on > 0.0 and live_at(t):
 		format.asked("live_view", [], null)
 
 

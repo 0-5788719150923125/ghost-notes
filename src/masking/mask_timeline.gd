@@ -2,8 +2,8 @@ extends FlagStrip
 class_name MaskTimeline
 
 ## MaskTimeline - the mask editor's scrub strip: the timeline's [FlagStrip] (its scrub, its two-step marker moves, its zoom,
-## ruler and playhead) over the session's markers, with the clip's amplitude waveform under them. Session markers are mutated
-## directly (time, plus a re-sort); MaskEditor stays the source of truth for everything else.
+## ruler and playhead) over the session's markers, with the clip's amplitude waveform under them. A drag moves a marker
+## through the session ([method MaskSession.move_marker]); MaskEditor stays the source of truth for everything else.
 
 var session: MaskSession = null
 var player: VideoStreamPlayer = null
@@ -22,10 +22,9 @@ func _span_of(m: Dictionary) -> Vector2:
 	return session.marker_span(m)
 
 
-## Keeps the array sorted (MaskSession.at_time interpolates over sorted order).
+## The session keeps the markers sorted (its resolve interpolates over sorted order) and its typed copies current.
 func _move(m: Dictionary, t: float) -> void:
-	m.time = t
-	session.markers.sort_custom(func(a, b): return a.time < b.time)
+	session.move_marker(m, t)
 
 
 func _extent() -> float:

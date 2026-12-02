@@ -161,10 +161,22 @@ var _hands := HandsWork.new()
 func _read_document() -> void:
 	if _subs == null or not is_instance_valid(_subs):
 		return
+	if _document_changed():
+		_take_document()
+
+
+## Whether the reading's document is other than it was when last taken in (counted, [LiveDocument]; one that is not counted
+## always is): its count kept.
+func _document_changed() -> bool:
 	var v := LiveDocument.version(_subs)
 	if v >= 0 and v == _doc_v:
-		return
+		return false
 	_doc_v = v
+	return true
+
+
+## The reading's document taken in ([method _read_document]).
+func _take_document() -> void:
 	var d: Dictionary = _subs.get("document") if _subs.get("document") is Dictionary else {}
 	var src := String(d.get("source", ""))
 	var start: PackedStringArray = d.get("start_words", PackedStringArray()) if d.get("start_words") is PackedStringArray \
@@ -270,6 +282,9 @@ var _source := ""
 var _parsed := {}
 var _acts: Array = []
 var _made: Array = []                   # each act's motion ([method HandsWork.made]), null until made
+var _secs := PackedFloat64Array()       # ...how long each is made (s)
+var _act_i := PackedInt32Array()        # each act's own number, and whether it goes on (1) or is timed (0), as read
+var _act_open := PackedByteArray()
 var _keys: Array = []                   # each act's sound's windows' keys, as it is heard ([method HandsWork.heard_all])
 var _starts: Array = []                 # ...and where each window begins in the act (s)
 var _specs := {}                        # every window handed to the sounds
@@ -347,6 +362,11 @@ func load_script(source: String, start := PackedStringArray(), near := -1) -> vo
 	var got := HandsWork.acts_of(reader(), source, _marks, _takes)
 	_parsed = got["parsed"]
 	_acts = got["acts"]
+	_act_i = PackedInt32Array()
+	_act_open = PackedByteArray()
+	for a in _acts:
+		_act_i.append(int((a as Dictionary)["i"]))
+		_act_open.append(0 if bool((a as Dictionary)["timed"]) else 1)
 	# (what the acts are made of, worked out here once: the script, their takes and their words as changed)
 	_making_key = _source + JSON.stringify(_takes) + JSON.stringify(_marks)
 	moved()
@@ -362,6 +382,7 @@ func load_script(source: String, start := PackedStringArray(), near := -1) -> vo
 	_t1 = _t0.duplicate()
 	if _make_for != _making_key:
 		_made = []
+		_secs = PackedFloat64Array()
 		_keys = []
 		_starts = []
 		_made_id = {}
@@ -387,6 +408,7 @@ func take_made() -> void:
 			for j in which.size():
 				var i := int(which[j])
 				_made[i] = (got["made"] as Array)[j]
+				_secs[i] = float((_made[i] as Dictionary)["secs"])
 				_made_n += 1
 				_made_id[i] = _made_n
 			moved()
@@ -394,6 +416,8 @@ func take_made() -> void:
 		_make_for = _making_key
 		_made = []
 		_made.resize(_acts.size())
+		_secs = PackedFloat64Array()
+		_secs.resize(_acts.size())
 		_keys = []
 		_keys.resize(_acts.size())
 		_starts = []
@@ -404,24 +428,30 @@ func take_made() -> void:
 		_heard = {}
 		_heard_need = {}
 	var which: Array = []
+	var idx: Array = []
 	var horizons := {}
-	for a in _acts:
-		var i := int((a as Dictionary)["i"])
-		var open := not bool((a as Dictionary)["timed"])
+	for j in _acts.size():
+		var i := _act_i[j]
+		var open := _act_open[j] == 1
 		var need := HandsWork.horizon(_t0[i], _t1[i], _now) if open else 0.0
 		if _made[i] != null and (not open or need <= float(_horizon.get(i, 0.0))):
 			continue
 		if open:
 			horizons[i] = need
 			_horizon[i] = horizons[i]
-		which.append((a as Dictionary).duplicate(true))
-	if which.is_empty():
-		return
-	_make_box = {}
-	var box := _make_box
+		which.append((_acts[j] as Dictionary).duplicate(true))
+		idx.append(i)
+	if _make_task < 0 and not which.is_empty():
+		_make_away(which, idx, horizons)
+
+
+## Acts [param which] (their own numbers [param idx]) made on a worker ([method HandsWork.motions]), those that go on [param
+## horizons] long.
+func _make_away(which: Array, idx: Array, horizons: Dictionary) -> void:
+	var box := {}
+	_make_box = box
 	var geo: Dictionary = format.world_set["geo"]
 	var of := _make_for
-	var idx: Array = which.map(func(a: Dictionary) -> int: return int(a["i"]))
 	_make_task = WorkerThreadPool.add_task(func() -> void:
 		box["made"] = HandsWork.motions(which, geo, horizons)
 		box["which"] = idx
@@ -447,7 +477,7 @@ func hold_for_sounds() -> void:
 		if _t0[i] == INF or _now < _t0[i] - WAIT_AHEAD or _now > _t1[i]:
 			continue
 		if i >= _made.size() or _made[i] == null \
-			or (not bool((_acts[i] as Dictionary)["timed"]) and _now - _t0[i] > float((_made[i] as Dictionary)["secs"]) - 1.0):
+			or (_act_open[i] == 1 and _now - _t0[i] > _secs[i] - 1.0):
 			want = true
 			break
 		if i >= _keys.size() or _keys[i] == null or String(_heard.get(i, "")) != String(_heard_need.get(i, "-")):
@@ -516,8 +546,18 @@ func keep_clear() -> void:
 			if kept.has(sig):
 				_clear.append(kept[sig])
 		_take_heard(_clear_box)
-	if _clear_v == _place_v or format.world_set.is_empty() or _make_task >= 0:
-		return
+	if _clear_stale():
+		_clear_again()
+
+
+## Whether the acts' places, motions or the head changed since what keeps the held things clear was last worked out, with a set
+## standing and no motion being made.
+func _clear_stale() -> bool:
+	return _clear_v != _place_v and not format.world_set.is_empty() and _make_task < 0
+
+
+## What keeps the held things clear worked out again for the acts as they stand ([method keep_clear]).
+func _clear_again() -> void:
 	_clear_v = _place_v
 	var spans := HandsWork.stretches(_made, _t0, _t1, _eye_plan(), format.world_set.get("geo", {}))
 	_clear_sigs = {}
@@ -544,8 +584,8 @@ func keep_clear() -> void:
 			needs[i] = _heard_need[i]
 	if wanted.is_empty() and needs.is_empty():
 		return
-	_clear_box = {}
-	var box := _clear_box
+	var box := {}
+	_clear_box = box
 	var s := HandsWork.scene_of(_made, _t0, _t1, _acts, format.world_set.get("geo", {}))
 	var head := _eye_plan()
 	var kept_now := _clear.duplicate()

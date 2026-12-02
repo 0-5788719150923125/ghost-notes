@@ -1729,8 +1729,11 @@ func _surface_under(target: String, p: Vector3, T := NAN) -> float:
 ## Thing [param ti]'s surface as it stood, for a ray to meet: made once, whatever the work has posed it at since.
 func _mesh_of(ti: int) -> TriangleMesh:
 	var th: Dictionary = things[ti]
-	if th["mesh"] != null or bool(th.get("meshless", false)):
-		return th["mesh"]
+	var got: TriangleMesh = th["mesh"]
+	if got != null:
+		return got
+	if bool(th.get("meshless", false)):
+		return null
 	var faces := PackedVector3Array()
 	var to_rest := _world_rest_thing(ti) * _world_of(th["node"]).affine_inverse()
 	# ...without its loose parts, which are what is pressed onto it (a mortar's own pestle)
@@ -2121,10 +2124,11 @@ func _pose(p: Posed, tau: float, d: float, T: float) -> Transform3D:
 			# is on its way: at either end it is where it is set ([method Hands.carried] - no lift, no bow, no lean, no drift),
 			# and every plan made works out where each carry ends, on the app's thread, a sentence at a time
 			var going := lin > 0.0 and lin < 1.0
-			if going and not p.has_clear:
-				pc = Time.get_ticks_usec() if profiling else 0
-				p.keep_clear(_clearance(tr, p_from, to, ma, mb, r_from, r_to, q0, x0, seed, t0 + (w.x + w.y) * 0.5 * d))
-				_spent("carry: way over", pc)
+			if going:
+				if not p.has_clear:
+					pc = Time.get_ticks_usec() if profiling else 0
+					p.keep_clear(_clearance(tr, p_from, to, ma, mb, r_from, r_to, q0, x0, seed, t0 + (w.x + w.y) * 0.5 * d))
+					_spent("carry: way over", pc)
 			lift = maxf(lift, p.clear if p.has_clear else 0.0)
 			# ...up clear of what stands close round it before it goes, and down among what stands close where it goes last
 			# ([method _rise_among], [method Hands.carried])
@@ -2191,10 +2195,11 @@ func _pose(p: Posed, tau: float, d: float, T: float) -> Transform3D:
 			pt += p.room * Hands.timing(clampf((u - win.x) / maxf(win.y - win.x, 1e-6), 0.0, 1.0))
 			# ...and over what stands in its way between its keys ([method _path_clearance])
 			# ...looked for only between its first key and its last, where it lifts ([method Hands.lift_at] is none at a key)
-			if u > at[0] and u < at[last] and not p.has_clear_path:
-				var pc := Time.get_ticks_usec() if profiling else 0
-				p.keep_clear_path(_path_clearance(e, tr, keys, mk, p_from, r_from, d, q0, x0, seed))
-				_spent("path: way over", pc)
+			if u > at[0] and u < at[last]:
+				if not p.has_clear_path:
+					var pc := Time.get_ticks_usec() if profiling else 0
+					p.keep_clear_path(_path_clearance(e, tr, keys, mk, p_from, r_from, d, q0, x0, seed))
+					_spent("path: way over", pc)
 			var cl := p.clear_path if p.has_clear_path else PackedFloat32Array()
 			for i in range(mini(last, cl.size())):
 				if cl[i] > 0.0 and u > at[i] and u < at[i + 1]:
@@ -4033,11 +4038,15 @@ static func sampled(xfs: Array, rate := Gesture.RATE) -> Dictionary:
 ## Recorded motion [param track] ([method sampled]: `pos`, `rot` a quaternion's four floats a sample, `rate`) at [param t] seconds
 ## into it: between its samples, its turn slerped; held at its ends.
 static func track_at(track: Dictionary, t: float) -> Transform3D:
-	var pos: PackedVector3Array = track["pos"]
-	var rot: PackedFloat32Array = track["rot"]
+	return track_along(track["pos"], track["rot"], float(track.get("rate", Gesture.RATE)), t)
+
+
+## A recorded track as its places [param pos], turns [param rot] (a quaternion each, four floats) and [param rate] a second, at
+## [param t] ([method track_at]).
+static func track_along(pos: PackedVector3Array, rot: PackedFloat32Array, rate: float, t: float) -> Transform3D:
 	if pos.is_empty():
 		return Transform3D()
-	var x := clampf(t * float(track.get("rate", Gesture.RATE)), 0.0, float(pos.size() - 1))
+	var x := clampf(t * rate, 0.0, float(pos.size() - 1))
 	var i := int(x)
 	var j := mini(i + 1, pos.size() - 1)
 	var f := x - float(i)
@@ -4240,8 +4249,15 @@ static func act_reaches(s: Dictionary, i: int, t: float) -> bool:
 ## Everything the acts of scene [param s] hold at show time [param t]: `{held: {thing: Transform3D}, by: {thing: act}}` - each
 ## thing where the latest act reaching then that has it has it ([method act_reaches], [method thing_in]), and that act.
 static func held_at(s: Dictionary, t: float) -> Dictionary:
-	var held := {}
 	var by := {}
+	var held := held_by(s, t, by)
+	return {"held": held, "by": by}
+
+
+## What the acts of scene [param s] hold at show time [param t] ([method held_at]): `{thing: Transform3D}`, each thing's act put
+## in [param by].
+static func held_by(s: Dictionary, t: float, by: Dictionary) -> Dictionary:
+	var held := {}
 	for i in mini((s["made"] as Array).size(), (s["t0"] as PackedFloat32Array).size()):
 		if not act_reaches(s, i, t):
 			continue
@@ -4250,7 +4266,7 @@ static func held_at(s: Dictionary, t: float) -> Dictionary:
 			if xf != null:
 				held[k] = xf
 				by[k] = i
-	return {"held": held, "by": by}
+	return held
 
 
 # --- telling the agents ---------------------------------------------------------------------------------------------

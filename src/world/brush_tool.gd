@@ -18,8 +18,10 @@ const RATE := 60.0
 const WINDOW := 0.4
 const SPEED := 0.4
 
-var _tufts: Array = []                  # the brush's tufts of hairs ([method _tufts_of]), and the make they are of
+var _tufts: Array[TuftView] = []        # the brush's tufts of hairs ([method _tufts_of]), and the make they are of
 var _tufts_for: PropRig = null
+var _target: BendTarget = null          # what the hairs bend toward as the act holding the brush has it ([method _bend_for])
+var _target_at := Callable()
 
 
 ## The brush brought from where it rests, swept over [param thing] (the windscreen, the lens, the camera's body or the
@@ -184,18 +186,16 @@ static func round_the_windscreen(xfs: Array, geo: Dictionary, tip_v: Vector3, ha
 
 
 ## As the work's frame begins at show time [param t] ([param solver] false): the brush's hairs bent by the act holding it then
-## ([method HandsWork.hold_at]'s `brushing`, [method bend]).
+## ([method HandsWork.brushing_at], [method bend]).
 func work_tick(t: float, solver: bool) -> void:
 	var by := hands_work
 	if solver or by == null or by.set_of().is_empty():
 		return
-	var stood := by.set_of()
-	var geo: Dictionary = stood["geo"]
-	var tool := tool_role(geo, "brush")
-	if not (stood["rigs"] as Dictionary).has(tool):
+	var set := by.set_view()
+	if not set.rigs.has(set.tool):
 		return
-	var m := by.motion_of(int(by.hold_at(t)["brushing"]))
-	bend(stood["rigs"][tool], t, m.get("made"), float(m.get("t0", INF)), float(m.get("t1", INF)), geo)
+	var i := by.brushing_at(t)
+	bend(set.rigs[set.tool], t, by.act_made(i), by.act_t0(i), by.act_t1(i), set.geo)
 
 
 ## The brush [param rig]'s hairs at show time [param t] ([Bristles], as a brush laying paint bends them): trailing as it is
@@ -207,41 +207,53 @@ func bend(rig: PropRig, t: float, m: Variant, t0: float, end: float, geo: Dictio
 		return
 	var bent := [Vector3.ZERO, 0.0]
 	if m != null:
-		var track: Dictionary = ((m as Dictionary)["tracks"] as Dictionary)["brush"]
-		var press: PackedFloat32Array = ((m as Dictionary).get("press", {}) as Dictionary).get("brush", PackedFloat32Array())
-		var normals: PackedVector3Array = ((m as Dictionary).get("normals", {}) as Dictionary).get("brush", PackedVector3Array())
-		var secs := float((m as Dictionary)["secs"])
-		var tip_v: Vector3 = geo.get("brush_tip_v", Vector3(0.0, float(geo["brush_tip"]), 0.0))
-		var first: Dictionary = tufts[0]
-		var target := func(tt: float) -> Array:
-			var u := tt - t0
-			if u < 0.0 or tt > end or press.is_empty():
-				return [Vector3.ZERO, 0.0]
-			var x := clampi(int(minf(u, secs) * Gesture.RATE), 0, press.size() - 1)
-			var p0 := Work.track_at(track, minf(maxf(u - 0.03, 0.0), secs))
-			var p1 := Work.track_at(track, minf(u + 0.03, secs))
-			var v := ((p1 * tip_v) - (p0 * tip_v)) / 0.06
-			var axis := (p1.basis * (first["axis"] as Vector3)).normalized()
-			var n: Vector3 = normals[x] if x < normals.size() else Vector3.ZERO
-			var ahead := -(axis - n * axis.dot(n)) if n.length_squared() > 0.5 else Vector3.ZERO
-			return Bristles.target(v, press[x], float(first["len"]), axis, ahead, float(first["bends"]))
-		bent = Bristles.response(target, t)
+		if _bend_changed(m, geo):
+			_bend_for(m, geo)
+		_target.t0 = t0
+		_target.end = end
+		bent = Bristles.response(_target_at, t)
 	for tf in tufts:
-		if not is_instance_valid((tf as Dictionary)["mesh"]):
+		if not is_instance_valid(tf.mesh):
 			_tufts_for = null
 			return
-		var mi: MeshInstance3D = (tf as Dictionary)["mesh"]
-		var mat: ShaderMaterial = (tf as Dictionary)["mat"]
+		var mi := tf.mesh
+		var mat := tf.mat
 		mat.set_shader_parameter("bristle_bend", mi.global_basis.inverse() * (bent[0] as Vector3) if mi.is_inside_tree()
 			else Vector3.ZERO)
 		mat.set_shader_parameter("bristle_splay", float(bent[1]))
 		mat.set_shader_parameter("bristle_lay", Vector2.ZERO)
 
 
-## [param rig]'s tufts of hairs (a brush's: [Bristles]), each `{mesh, mat, axis, len, bends}` - its hairs' way out from their root
-## in the rig's own space, and how long they are (m); gathered once a make.
-func _tufts_of(rig: PropRig) -> Array:
-	if _tufts_for == rig:
+## Whether what the hairs bend by is other than it was: another motion, set or tufts.
+func _bend_changed(m: Dictionary, geo: Dictionary) -> bool:
+	return _target == null or not is_same(m, _target.m) or not is_same(geo, _target.geo) or not is_same(_tufts, _target.tufts)
+
+
+## What the hairs bend by as motion [param m] on set [param geo] has the brush ([BendTarget]), with the first tuft's hairs.
+func _bend_for(m: Dictionary, geo: Dictionary) -> void:
+	_target = BendTarget.new()
+	_target.m = m
+	_target.geo = geo
+	_target.tufts = _tufts
+	var track: Dictionary = (m["tracks"] as Dictionary)["brush"]
+	_target.pos = track["pos"]
+	_target.rot = track["rot"]
+	_target.rate = float(track.get("rate", Gesture.RATE))
+	_target.press = (m.get("press", {}) as Dictionary).get("brush", PackedFloat32Array())
+	_target.normals = (m.get("normals", {}) as Dictionary).get("brush", PackedVector3Array())
+	_target.secs = float(m["secs"])
+	_target.tip_v = geo.get("brush_tip_v", Vector3(0.0, float(geo["brush_tip"]), 0.0))
+	var first: TuftView = _tufts[0]
+	_target.axis = first.axis
+	_target.len = first.len
+	_target.bends = first.bends
+	_target_at = _target.at
+
+
+## [param rig]'s tufts of hairs (a brush's: [Bristles]) - its hairs' way out from their root in the rig's own space, and how long
+## they are (m); gathered once a make.
+func _tufts_of(rig: PropRig) -> Array[TuftView]:
+	if not _rig_changed(rig):
 		return _tufts
 	_tufts_for = rig
 	_tufts = []
@@ -255,8 +267,59 @@ func _tufts_of(rig: PropRig) -> Array:
 			continue
 		var tuft: Dictionary = mat.get_meta("tuft")
 		var rel := inv * (mi as MeshInstance3D).global_transform
-		_tufts.append({"mesh": mi, "mat": mat, "axis": (rel.basis * (tuft["axis"] as Vector3)).normalized(),
-			"len": float(tuft["len"]) * (mi as MeshInstance3D).global_basis.get_scale().y
-				/ maxf(rig.node.global_basis.get_scale().y, 1e-4),
-			"bends": Bristles.bends_of(String(tuft.get("kind", "round")))})
+		var tv := TuftView.new()
+		tv.mesh = mi
+		tv.mat = mat
+		tv.axis = (rel.basis * (tuft["axis"] as Vector3)).normalized()
+		tv.len = float(tuft["len"]) * (mi as MeshInstance3D).global_basis.get_scale().y \
+			/ maxf(rig.node.global_basis.get_scale().y, 1e-4)
+		tv.bends = Bristles.bends_of(String(tuft.get("kind", "round")))
+		_tufts.append(tv)
 	return _tufts
+
+
+## Whether the tufts gathered are of another make than [param rig].
+func _rig_changed(rig: PropRig) -> bool:
+	return _tufts_for != rig
+
+
+## A tuft of the brush's hairs: its mesh and material, its hairs' way out in the rig's own space, how long and how far they bend.
+class TuftView:
+	var mesh: MeshInstance3D
+	var mat: ShaderMaterial
+	var axis := Vector3.UP
+	var len := 0.0
+	var bends := 1.0
+
+
+## What the hairs bend toward at a moment ([method Bristles.target]) as the act holding the brush, placed at [member t0] - [member
+## end], has it: its track, how hard it presses and which way is out of what it touches, sampled; and the first tuft's hairs.
+class BendTarget:
+	var m: Dictionary
+	var geo: Dictionary
+	var tufts: Array[TuftView]
+	var t0 := INF
+	var end := INF
+	var secs := 0.0
+	var pos := PackedVector3Array()
+	var rot := PackedFloat32Array()
+	var rate := 0.0
+	var press := PackedFloat32Array()
+	var normals := PackedVector3Array()
+	var tip_v := Vector3.ZERO
+	var axis := Vector3.UP
+	var len := 0.0
+	var bends := 1.0
+
+	func at(tt: float) -> Array:
+		var u := tt - t0
+		if u < 0.0 or tt > end or press.is_empty():
+			return [Vector3.ZERO, 0.0]
+		var x := clampi(int(minf(u, secs) * Gesture.RATE), 0, press.size() - 1)
+		var p0 := Work.track_along(pos, rot, rate, minf(maxf(u - 0.03, 0.0), secs))
+		var p1 := Work.track_along(pos, rot, rate, minf(u + 0.03, secs))
+		var v := ((p1 * tip_v) - (p0 * tip_v)) / 0.06
+		var a := (p1.basis * axis).normalized()
+		var n: Vector3 = normals[x] if x < normals.size() else Vector3.ZERO
+		var ahead := -(a - n * a.dot(n)) if n.length_squared() > 0.5 else Vector3.ZERO
+		return Bristles.target(v, press[x], len, a, ahead, bends)

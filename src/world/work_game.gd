@@ -178,12 +178,25 @@ var _pages: Array = []        # {node, mat, event, size}
 var _claims: Array = []       # what each camera wants: {sort, rank, t0, t1, ...} ([method _plan_cameras])
 var _tilt: MeshInstance3D = null
 var _shot_t := NAN
-var _shot_cache := {}
+var _shot_cache: Shot = null
 var _opened := INF             # when the show opened (its `begin`), seconds of show time
 var _push := OPENING_PUSH      # how far in the opening pushes ([method _opening_push]), as the cameras were last planned
 var _book: StickerBook = null  # the night's book as a sticker book, where its pages are stuck on sets ([StickerBook])
 var _sheet: MeshInstance3D = null
 var _sheet_mat: StandardMaterial3D = null
+# what a frame poses, typed, built beside the rows above as they are made: the maps, the figures' lives, the pictures held up, the
+# throws, the sets at each place, the pages (their moments worked out again as a schedule comes), the book's pages shown in
+# order, and each camera's moments
+var _map_views: Array[MapView] = []
+var _figure_views: Array[FigureView] = []
+var _reveal_views: Array[RevealView] = []
+var _roll_views: Array[RollView] = []
+var _home_views: Array[HomeView] = []
+var _page_views: Array[PageView] = []
+var _pages_stale := true
+var _book_shown: Array[PageView] = []
+var _claim_views: Array[Claim] = []
+var _shown_order := func(a: PageView, b: PageView) -> bool: return a.at < b.at
 
 
 ## What it does in the work ([WorkMember]): stood once what is built stands, told the reading's schedule before the acts are
@@ -228,6 +241,7 @@ func stand() -> void:
 	_stand_figures()
 	_stand_reveals()
 	_stand_pages()
+	_pages_stale = true
 	_stand_rolls()
 	_stand_homes()
 	_stand_tilt()
@@ -273,6 +287,11 @@ func _stand_maps() -> void:
 		node.visible = false
 		root.add_child(node)
 		_maps.append({"node": node, "rect": rect, "event": int(d["id"])})
+		var mv := MapView.new()
+		mv.node = node
+		mv.rect = rect
+		mv.event = int(d["id"])
+		_map_views.append(mv)
 
 
 func _map_material(m: Dictionary, pic: int) -> ShaderMaterial:
@@ -326,6 +345,38 @@ func _stand_figures() -> void:
 				if alive.has(name):
 					((alive[name] as Dictionary)["ends"] as Array).append({"id": int(d["id"]), "how": "remove"})
 					alive.erase(name)
+	for life in _figures:
+		_figure_views.append(_figure_view(life))
+
+
+## A figure's life as a frame poses it ([FigureView]): its nodes, when it is placed and ends, where it stands and each step.
+func _figure_view(life: Dictionary) -> FigureView:
+	var map: Dictionary = life["map"]
+	var fv := FigureView.new()
+	fv.node = life["node"]
+	fv.pivot = life["pivot"]
+	fv.mini = bool(life.get("mini", false))
+	fv.name = String(life["name"])
+	fv.placed = int(life["placed"])
+	for e in life["ends"]:
+		fv.ends.append(int((e as Dictionary)["id"]))
+	fv.model = bool(map.get("model", false))
+	fv.from2 = GameBoard.at_map(map, life["from"])
+	fv.cell = GameBoard.cell_of(map)
+	for s in life["steps"]:
+		var step: Dictionary = s
+		var sv := StepView.new()
+		sv.id = int(step["id"])
+		match String(step["kind"]):
+			"move":
+				sv.kind = StepView.MOVE
+				sv.to2 = GameBoard.at_map(map, step["to"])
+			"fall":
+				sv.kind = StepView.FALL
+			"rise":
+				sv.kind = StepView.RISE
+		fv.steps.append(sv)
+	return fv
 
 
 ## A figure's nodes: a low base, and the painted card held in it, its pivot where it stands in its base - or, where the night's
@@ -455,6 +506,10 @@ func _stand_reveals() -> void:
 		node.visible = false
 		root.add_child(node)
 		_reveals.append({"node": node, "event": int(d["id"])})
+		var rv := RevealView.new()
+		rv.node = node
+		rv.event = int(d["id"])
+		_reveal_views.append(rv)
 
 
 ## Every throw's dice, made once, its nodes hidden until wanted: its printing and its body's own material from whose they are.
@@ -483,6 +538,16 @@ func _stand_rolls() -> void:
 		var home := GameBoard.at_seat(seat, GameBoard.HOME)
 		_rolls.append({"event": d, "id": int(d["id"]), "nodes": nodes, "home": Vector3(home.x, 0.03, home.y),
 			"hidden": bool(d.get("hidden", false)), "scale": float(set.get("size", 1.0))})
+		var rv := RollView.new()
+		rv.id = int(d["id"])
+		rv.home = Vector3(home.x, 0.03, home.y)
+		rv.scale = float(set.get("size", 1.0))
+		for nd in nodes:
+			var dv := DieView.new()
+			dv.node = (nd as Dictionary)["node"]
+			dv.home_key = "%s %d" % [who, int((nd as Dictionary)["shape"])]
+			rv.dice.append(dv)
+		_roll_views.append(rv)
 
 
 ## Where each person keeps their dice: a set lying at their place, which is where a throw is seen to begin. A die in the air is
@@ -508,6 +573,10 @@ func _stand_homes() -> void:
 				Vector3(at.x, _lift_of(shape) * scale_of + MAP_Y, at.y))
 			root.add_child(n)
 			_homes.append({"node": n, "who": String(who), "shape": shape})
+			var hv := HomeView.new()
+			hv.node = n
+			hv.key = "%s %d" % [String(who), shape]
+			_home_views.append(hv)
 
 
 ## A body's turn for lying on its face [param face]: that face down.
@@ -523,17 +592,14 @@ static func _lift_of(shape: int) -> float:
 
 func _tick_homes(t: float) -> void:
 	var out := {}
-	for r in _rolls:
-		var rd: Dictionary = r
-		var at := _when(int(rd["id"]))
-		if at > t or t > float(rd.get("_gone", INF)):
+	for r in _roll_views:
+		var at := _when(r.id)
+		if at > t or t > r.gone:
 			continue
-		var who := String((rd["event"] as Dictionary).get("who", ""))
-		for nd in rd["nodes"]:
-			out["%s %d" % [who, int((nd as Dictionary)["shape"])]] = true
-	for h in _homes:
-		var d: Dictionary = h
-		(d["node"] as Node3D).visible = not out.has("%s %d" % [String(d["who"]), int(d["shape"])])
+		for nd in r.dice:
+			out[nd.home_key] = true
+	for h in _home_views:
+		h.node.visible = not out.has(h.key)
 
 
 func _paint_die(n: MeshInstance3D, set: Dictionary) -> void:
@@ -618,8 +684,7 @@ func _scheduled(times: Dictionary) -> void:
 	_shots = []
 	# ...when each page goes is worked out again from the marks placed now: a page cached before the next one was placed never
 	# went
-	for p in _pages:
-		(p as Dictionary).erase("_going")
+	_pages_stale = true
 	if _record.is_empty():
 		_plan_cameras()
 		return
@@ -763,15 +828,22 @@ func _read_record() -> void:
 		return
 	_record = (got as Dictionary)["rolls"]
 	# ...each die's printing, turned so the number rolled is on the face it came to rest on
-	for r in _rolls:
-		var rd: Dictionary = r
+	for i in _rolls.size():
+		var rd: Dictionary = _rolls[i]
+		var rv: RollView = _roll_views[i]
 		var rec: Dictionary = _record.get(int(rd["id"]), {})
 		var dice: Array = rec.get("dice", [])
 		var nodes: Array = rd["nodes"]
+		rv.dur = float(rec.get("dur", 2.0))
+		rv.rec_keys = []
+		for d in dice:
+			rv.rec_keys.append((d as Dictionary)["keys"])
 		for k in mini(dice.size(), nodes.size()):
 			var nd: Dictionary = nodes[k]
 			nd["turn"] = Dice.turn_for(int(nd["shape"]), int(nd["face"]), int((dice[k] as Dictionary)["face"]))
 			nd["keys"] = (dice[k] as Dictionary)["keys"]
+			rv.dice[k].turn = nd["turn"]
+			rv.dice[k].keys = nd["keys"]
 	var times := _times
 	schedule_again(times)
 
@@ -796,18 +868,17 @@ func tick(t: float) -> void:
 ## The map down now: each its own span, sliding in over the last, which slides out.
 func _tick_maps(t: float) -> void:
 	var seen := -1
-	for i in _maps.size():
-		if _when(int((_maps[i] as Dictionary)["event"])) <= t:
+	for i in _map_views.size():
+		if _when(_map_views[i].event) <= t:
 			seen = i
-	for i in _maps.size():
-		var m: Dictionary = _maps[i]
-		var n: MeshInstance3D = m["node"]
-		var at := _when(int(m["event"]))
-		var rect: Rect2 = m["rect"]
-		var mid := rect.get_center()
+	for i in _map_views.size():
+		var m := _map_views[i]
+		var n := m.node
+		var at := _when(m.event)
+		var mid := m.rect.get_center()
 		var going := 0.0
-		if i < _maps.size() - 1 and i == seen - 1:
-			going = clampf((t - _when(int((_maps[i + 1] as Dictionary)["event"]))) / MAP_TAKES, 0.0, 1.0)
+		if i < _map_views.size() - 1 and i == seen - 1:
+			going = clampf((t - _when(_map_views[i + 1].event)) / MAP_TAKES, 0.0, 1.0)
 		var coming := clampf((t - at) / MAP_TAKES, 0.0, 1.0)
 		n.visible = t >= at and i >= seen - 1 and going < 1.0
 		if not n.visible:
@@ -817,61 +888,58 @@ func _tick_maps(t: float) -> void:
 
 
 func _tick_figures(t: float) -> void:
-	for f in _figures:
-		var life: Dictionary = f
-		var node: Node3D = life["node"]
-		var placed := _when(int(life["placed"]))
+	for life in _figure_views:
+		var node := life.node
+		var placed := _when(life.placed)
 		var ended := _ended(life)
 		node.visible = t >= placed and t < ended + PLACE_TAKES
 		if not node.visible:
 			continue
-		var pose := _pose(life, t)
+		var pose := _pose_of(life, t)
 		var dropping := clampf((t - placed) / PLACE_TAKES, 0.0, 1.0)
 		var up := (1.0 - Hands.smooth(dropping)) * 0.16
 		var taken := clampf((t - ended) / PLACE_TAKES, 0.0, 1.0) if ended < INF else 0.0
 		up += Hands.smooth(taken) * 0.3
-		var fall := float(pose["fall"])
+		var fall := pose.fall
 		var drop := fall * fall
-		if bool(life.get("mini", false)):
+		if life.mini:
 			# ...a model stands up straight, faces where it goes, and a fall tips it onto its side
-			node.position = (pose["at"] as Vector3) + Vector3(0.0, up, 0.0)
-			node.basis = Basis(Vector3.UP, float(pose["heading"]))
-			(life["pivot"] as Node3D).basis = Basis(Vector3.FORWARD, lerpf(0.0, deg_to_rad(84.0), drop))
+			node.position = pose.at + Vector3(0.0, up, 0.0)
+			node.basis = Basis(Vector3.UP, pose.heading)
+			life.pivot.basis = Basis(Vector3.FORWARD, lerpf(0.0, deg_to_rad(84.0), drop))
 			continue
-		node.position = (pose["at"] as Vector3) + Vector3(0.0, up + MAP_Y * 1.5, 0.0)
+		node.position = pose.at + Vector3(0.0, up + MAP_Y * 1.5, 0.0)
 		# ...A fall: backward onto its back, painting up, with one small bounce
 		var lean := lerpf(deg_to_rad(LEAN_BACK), deg_to_rad(89.0), drop)
 		if fall >= 1.0:
 			lean = deg_to_rad(89.0)
-		(life["pivot"] as Node3D).basis = Basis(Vector3.RIGHT, -lean)
+		life.pivot.basis = Basis(Vector3.RIGHT, -lean)
 
 
-func _ended(life: Dictionary) -> float:
+func _ended(life: FigureView) -> float:
 	var ended := INF
-	for e in life["ends"]:
-		ended = minf(ended, _when(int((e as Dictionary)["id"])))
+	for id in life.ends:
+		ended = minf(ended, _when(id))
 	return ended
 
 
-## Where a figure is at [param t] and how it stands: `{at, heading, fall, walking}` - on a model's board its ground under it,
-## walking each move at a walker's pace; on a laid map, hopping.
-func _pose(life: Dictionary, t: float) -> Dictionary:
-	var map: Dictionary = life["map"]
-	var model := bool(map.get("model", false))
-	var at := GameBoard.at_map(map, life["from"])
+## Where figure [param life] is at [param t] and how it stands - on a model's board its ground under it, walking each move at a
+## walker's pace; on a laid map, hopping.
+func _pose_of(life: FigureView, t: float) -> FigurePose:
+	var model := life.model
+	var at := life.from2
 	var place := Vector3(at.x, _ground(at), at.y)
 	var from := place
 	var fall := 0.0
 	var heading := 0.0
 	var walking := false
-	for s in life["steps"]:
-		var step: Dictionary = s
-		var when := _when(int(step["id"]))
+	for step in life.steps:
+		var when := _when(step.id)
 		if when > t:
 			continue
-		match String(step["kind"]):
-			"move":
-				var to2 := GameBoard.at_map(map, step["to"])
+		match step.kind:
+			StepView.MOVE:
+				var to2 := step.to2
 				var to := Vector3(to2.x, _ground(to2), to2.y)
 				var far := Vector2(place.x, place.z).distance_to(to2)
 				if far > 0.001:
@@ -886,7 +954,7 @@ func _pose(life: Dictionary, t: float) -> Dictionary:
 					walking = u < 1.0
 					done = u >= 1.0
 				else:
-					var takes := HOP_LEAST + HOP_RATE * sqrt(far / maxf(GameBoard.cell_of(map), 0.01))
+					var takes := HOP_LEAST + HOP_RATE * sqrt(far / maxf(life.cell, 0.01))
 					var hop := clampf((t - when) / takes, 0.0, 1.0)
 					var lin := Hands.smooth(hop)
 					from = place.lerp(to, lin)
@@ -895,11 +963,16 @@ func _pose(life: Dictionary, t: float) -> Dictionary:
 				if done:
 					place = to
 					from = to
-			"fall":
+			StepView.FALL:
 				fall = clampf((t - when) / FALL_TAKES, 0.0, 1.0)
-			"rise":
+			StepView.RISE:
 				fall = 1.0 - clampf((t - when) / (FALL_TAKES * 1.6), 0.0, 1.0)
-	return {"at": from, "heading": heading, "fall": fall, "walking": walking}
+	var out := FigurePose.new()
+	out.at = from
+	out.heading = heading
+	out.fall = fall
+	out.walking = walking
+	return out
 
 
 ## How long a walk of [param far] meters takes on a model's board.
@@ -913,14 +986,13 @@ func _ground(p: Vector2) -> float:
 
 
 func _tick_reveals(t: float) -> void:
-	for r in _reveals:
-		var d: Dictionary = r
-		var node: MeshInstance3D = d["node"]
-		var at := _when(int(d["event"]))
+	for d in _reveal_views:
+		var node := d.node
+		var at := _when(d.event)
 		var going := at + REVEAL_LASTS
 		# ...the next picture, or a new map, takes it away
-		for o in _reveals:
-			var when := _when(int((o as Dictionary)["event"]))
+		for o in _reveal_views:
+			var when := _when(o.event)
 			if when > at and when < going:
 				going = when
 		node.visible = t >= at and t < going + REVEAL_TAKES
@@ -938,33 +1010,31 @@ func _tick_reveals(t: float) -> void:
 
 
 func _tick_rolls(t: float) -> void:
-	for i in _rolls.size():
-		var r: Dictionary = _rolls[i]
-		var nodes: Array = r["nodes"]
-		var at := _when(int(r["id"]))
+	for i in _roll_views.size():
+		var r := _roll_views[i]
+		var at := _when(r.id)
 		var thrown := at + RISE + SHAKE
-		var rec: Dictionary = _record.get(int(r["id"]), {})
-		var dur := float(rec.get("dur", 2.0))
+		var dur := r.dur
 		# ...It goes home as the next throw begins, or once it has lain a while
 		var gone := thrown + dur + LIES
-		if i + 1 < _rolls.size():
-			gone = minf(gone, _when(int((_rolls[i + 1] as Dictionary)["id"])))
+		if i + 1 < _roll_views.size():
+			gone = minf(gone, _when(_roll_views[i + 1].id))
 		var shows := t >= at and t < gone + HOME_TAKES
-		r["_gone"] = gone + HOME_TAKES
-		for k in nodes.size():
-			var nd: Dictionary = nodes[k]
-			var n: MeshInstance3D = nd["node"]
+		r.gone = gone + HOME_TAKES
+		for k in r.dice.size():
+			var nd := r.dice[k]
+			var n := nd.node
 			n.visible = shows
 			if not shows:
 				continue
-			var turn: Basis = nd.get("turn", Basis.IDENTITY)
-			var scale_of := Vector3.ONE * float(r["scale"])
+			var turn := nd.turn
+			var scale_of := Vector3.ONE * r.scale
 			var xf: Transform3D
-			var home := _home_of(r, k)
+			var home := _home_of(r.home, k)
 			if t < thrown:
-				xf = _in_hand(t, at, home, rec, k)
+				xf = _in_hand(t, at, home, r.rec_keys, k)
 			else:
-				var keys: PackedFloat32Array = nd.get("keys", PackedFloat32Array())
+				var keys := nd.keys
 				xf = _keyed(keys, t - thrown)
 				if t >= gone:
 					var lin := Hands.smooth(clampf((t - gone) / HOME_TAKES, 0.0, 1.0))
@@ -975,16 +1045,14 @@ func _tick_rolls(t: float) -> void:
 
 
 ## Where this die lies when nobody is rolling it: a small row at its person's place.
-func _home_of(r: Dictionary, k: int) -> Transform3D:
-	var home: Vector3 = r["home"]
+func _home_of(home: Vector3, k: int) -> Transform3D:
 	var along := Vector3(cos(float(k) * 2.4), 0.0, sin(float(k) * 2.4)) * 0.018 * sqrt(float(k))
 	return Transform3D(Basis(Vector3(0.3, 1.0, 0.1).normalized(), float(k) * 1.7), home + along)
 
 
 ## Up out of where it lay and shaken: to where the record's first key begins, closed form.
-func _in_hand(t: float, at: float, home: Transform3D, rec: Dictionary, k: int) -> Transform3D:
-	var dice: Array = rec.get("dice", [])
-	var keys: PackedFloat32Array = (dice[k] as Dictionary)["keys"] if k < dice.size() else PackedFloat32Array()
+func _in_hand(t: float, at: float, home: Transform3D, rec_keys: Array[PackedFloat32Array], k: int) -> Transform3D:
+	var keys: PackedFloat32Array = rec_keys[k] if k < rec_keys.size() else PackedFloat32Array()
 	var first := _keyed(keys, 0.0) if keys.size() >= 8 else home
 	var rising := Hands.smooth(clampf((t - at) / RISE, 0.0, 1.0))
 	var p := home.origin.lerp(first.origin, rising)
@@ -1111,18 +1179,18 @@ func _plan_cameras() -> void:
 	# ...a long way to go takes longer: no cut is quicker at its quickest than Cameras.SPEED (a smoothstep's peak is 1.5 of its
 	# mean) ...measured from the shot in force before it (a seat's, a march's) or the table's head; and a throw's dice from far
 	# off are gone only part of the way to (DICE_TRAVEL), as a head turns to look rather than a body walking over
-	var over := _overhead()
+	var over := _overhead_shot()
 	for c in _claims:
 		var d: Dictionary = c
 		if not (String(d["sort"]) in ["dice", "seat", "drift"]):
 			continue
 		var t0 := float(d["t0"])
-		var from: Vector3 = over["eye"]
+		var from: Vector3 = over.eye
 		for o in _claims:
 			if o != c and String((o as Dictionary)["sort"]) in ["seat", "march"] and float((o as Dictionary)["t0"]) < t0 and t0 \
 				< float((o as Dictionary)["t1"]):
-				from = _claim_shot(o, t0)["eye"]
-		var full := from.distance_to(_claim_shot(d, t0)["eye"] as Vector3)
+				from = _claim_shot_of(_claim_of(o), t0).eye
+		var full := from.distance_to(_claim_shot_of(_claim_of(d), t0).eye)
 		# ...a dice camera that arrives all the way is a cut in: there in its own time however far, the one move quicker than
 		# SPEED
 		if String(d["sort"]) == "dice" and float(d.get("weight", 1.0)) >= 1.0:
@@ -1136,37 +1204,46 @@ func _plan_cameras() -> void:
 	# has been seen ([method opening_end]); what any other camera wanted by then it takes from there
 	_push = _opening_push()
 	_claims.append({"sort": "opening", "rank": -1, "t0": -INF, "t1": opening_end(), "entry": {}, "ease": Cameras.EASE})
+	_claim_views = []
+	for c in _claims:
+		_claim_views.append(_claim_of(c))
 
 
 ## Where the camera is at [param t]: [param base] - the table from its head - with each camera's moments laid over it.
 func shot_at(t: float, base: Transform3D) -> Transform3D:
 	_cam = base
-	return Cameras.transform_of(_shot(t))
+	var s := _shot_of(t)
+	return Cameras.transform_at(s.eye, s.at)
 
 
 ## The lens at [param t] (degrees, up the frame).
 func fov_at(t: float) -> float:
-	return float(_shot(t)["fov"])
+	return _shot_of(t).fov
 
 
 func _eye(t: float) -> Transform3D:
-	return Cameras.transform_of(_shot(t))
+	var s := _shot_of(t)
+	return Cameras.transform_at(s.eye, s.at)
 
 
+## The shot at [param t] as `{eye, at, fov, mini}` ([method _shot_of]).
 func _shot(t: float) -> Dictionary:
+	return _shot_of(t).dict()
+
+
+## The shot at [param t]: the table from its head with each camera's moments laid over it, held for that moment.
+func _shot_of(t: float) -> Shot:
 	if t == _shot_t:
 		return _shot_cache
 	var mid := Vector3(GameBoard.MIDDLE.x, 0.0, GameBoard.MIDDLE.y)
-	var out := _overhead()
-	for c in _claims:
-		var d: Dictionary = c
-		var ease := float(d.get("ease", Cameras.EASE))
-		var w := Hands.smooth(clampf((t - float(d["t0"])) / ease, 0.0, 1.0)) \
-			* (1.0 - Hands.smooth(clampf((t - float(d["t1"])) / ease, 0.0, 1.0))) * float(d.get("weight", 1.0))
+	var out := _overhead_shot()
+	for c in _claim_views:
+		var w := Hands.smooth(clampf((t - c.t0) / c.ease, 0.0, 1.0)) \
+			* (1.0 - Hands.smooth(clampf((t - c.t1) / c.ease, 0.0, 1.0))) * c.weight
 		if w <= 0.0:
 			continue
-		out = Cameras.blend(out, _claim_shot(d, t), w, mid)
-	out = _kept_top(out)
+		out = Shot.blend(out, _claim_shot_of(c, t), w, mid)
+	out = _kept_top_of(out)
 	_shot_t = t
 	_shot_cache = out
 	return out
@@ -1176,31 +1253,31 @@ func _shot(t: float) -> Dictionary:
 ## edge is where a landscape frame's is, so what it gains in height is the board and the table in front - never more of the dark
 ## room past the model, which is built to be seen from the table's head alone. What the shot looks at sits higher in it, a third
 ## of the way down.
-func _kept_top(s: Dictionary) -> Dictionary:
-	var fov := float(s["fov"])
+func _kept_top_of(s: Shot) -> Shot:
+	var fov := s.fov
 	var drop := atan(_lens(fov).y) - atan(Cameras.lens(fov).y)
-	var eye: Vector3 = s["eye"]
-	var ahead: Vector3 = (s["at"] as Vector3) - eye
+	var eye := s.eye
+	var ahead := s.at - eye
 	var right := ahead.cross(Vector3.UP)
 	if drop < 1e-4 or right.length() < 1e-4 * ahead.length():
 		return s
-	var out := s.duplicate()
-	out["at"] = eye + ahead.rotated(right.normalized(), -drop)
+	var out := s.copy()
+	out.at = eye + ahead.rotated(right.normalized(), -drop)
 	return out
 
 
 ## The table from its head, as the format stands it.
-func _overhead() -> Dictionary:
+func _overhead_shot() -> Shot:
 	var fwd := -_cam.basis.z
 	var reach := -_cam.origin.y / fwd.y if fwd.y < -0.01 else 1.0
-	return {"eye": _cam.origin, "at": _cam.origin + fwd * reach, "fov": _fov, "mini": HEAD_MINIATURE}
+	return Shot.of(_cam.origin, _cam.origin + fwd * reach, _fov, HEAD_MINIATURE)
 
 
-func _claim_shot(c: Dictionary, t: float) -> Dictionary:
-	if String(c["sort"]) == "opening":
-		return _opening_shot(t)
-	var out := _claim_frame(c, t)
-	out["mini"] = Cameras.value(c["entry"], "miniature")
+func _claim_shot_of(c: Claim, t: float) -> Shot:
+	if c.sort == Claim.OPENING:
+		return _opening_shot_of(t)
+	var out := _claim_frame_of(c, t)
+	out.mini = c.mini
 	return out
 
 
@@ -1210,20 +1287,25 @@ func opening_end() -> float:
 	return _opened + OPENING_SEES if is_finite(_opened) else _opened
 
 
+## The table from its head at [param t] of the opening as `{eye, at, fov, mini}` ([method _opening_shot_of]).
+func _opening_shot(t: float) -> Dictionary:
+	return _opening_shot_of(t).dict()
+
+
 ## The table from its head at [param t] of the opening: pushed in toward what it looks at, from the intro's start until
 ## [constant OPENING_STILL] before the opening ends, eased, and still from there.
-func _opening_shot(t: float) -> Dictionary:
-	var out := _overhead()
+func _opening_shot_of(t: float) -> Shot:
+	var out := _overhead_shot()
 	var end := opening_end() - OPENING_STILL
 	if not is_finite(end) or end <= 0.0:
 		return out
 	var u := Hands.smooth(clampf(t / end, 0.0, 1.0))
-	out["eye"] = (out["eye"] as Vector3).lerp(out["at"] as Vector3, _push * u)
+	out.eye = out.eye.lerp(out.at, _push * u)
 	return out
 
 
 ## How far in the opening pushes: [constant OPENING_PUSH], or as far as it takes (at most [constant OPENING_PUSH_MOST]) for the
-## bottom of the frame, as it is shown ([method _kept_top]), to fall on the board's near edge with [constant OPENING_MARGIN] of
+## bottom of the frame, as it is shown ([method _kept_top_of]), to fall on the board's near edge with [constant OPENING_MARGIN] of
 ## table before it.
 func _opening_push() -> float:
 	if work == null or format == null:
@@ -1250,80 +1332,122 @@ func _opening_push() -> float:
 ## Where on the table the bottom of the frame falls (its distance toward the head, meters) with the head's camera pushed [param u]
 ## of the way in: INF where it never reaches the table.
 func _bottom_z(u: float) -> float:
-	var s := _overhead()
-	s["eye"] = (s["eye"] as Vector3).lerp(s["at"] as Vector3, u)
-	s = _kept_top(s)
-	var xf := Cameras.transform_of(s)
-	var lens := _lens(float(s["fov"]))
+	var s := _overhead_shot()
+	s.eye = s.eye.lerp(s.at, u)
+	s = _kept_top_of(s)
+	var xf := Cameras.transform_at(s.eye, s.at)
+	var lens := _lens(s.fov)
 	var d := xf.basis * Vector3(0.0, -lens.y, -1.0)
 	if d.y >= -1e-4:
 		return INF
 	return (xf.origin + d * (-xf.origin.y / d.y)).z
 
 
-func _claim_frame(c: Dictionary, t: float) -> Dictionary:
-	var e: Dictionary = c["entry"]
-	match String(c["sort"]):
+## A camera's moment [param d] (a row of [member _claims]) as its frame reads it ([Claim]): its sort's fields, and what of its
+## shot stands still worked out once.
+func _claim_of(d: Dictionary) -> Claim:
+	var c := Claim.new()
+	var e: Dictionary = d["entry"]
+	c.t0 = float(d["t0"])
+	c.t1 = float(d["t1"])
+	c.ease = float(d.get("ease", Cameras.EASE))
+	c.weight = float(d.get("weight", 1.0))
+	var seats: Dictionary = game.get("seats", {})
+	match String(d["sort"]):
+		"opening":
+			c.sort = Claim.OPENING
+			return c
 		"dice":
-			var at: Vector3 = c["at"]
-			var seat := GameBoard.at_seat(float((game.get("seats", {}) as Dictionary).get(String(c["who"]), 180.0)),
-				GameBoard.HAND)
-			var toward := Vector3(seat.x - at.x, 0.0, seat.y - at.y).normalized()
-			var far := Cameras.value(e, "far") * 0.01
-			# ...from its angle as they land, rising to its other while it holds on them, so what landed reads
-			var held := maxf(float(c.get("t1", 0.0)) - float(c.get("stop", 0.0)), 0.1)
-			var up := deg_to_rad(lerpf(Cameras.value(e, "rise"), Cameras.value(e, "top"),
-				Hands.smooth(clampf((t - float(c.get("stop", t))) / held, 0.0, 1.0))))
-			var lens := Cameras.value(e, "lens")
-			return {"eye": at + (toward * cos(up) + Vector3.UP * sin(up)) * far, "at": at, "fov": lens if lens > 0.0 else _fov}
+			c.sort = Claim.DICE
+			c.at = d["at"]
+			c.seat = GameBoard.at_seat(float(seats.get(String(d["who"]), 180.0)), GameBoard.HAND)
+			c.far = Cameras.value(e, "far") * 0.01
+			c.stop = float(d.get("stop", 0.0))
+			c.held = maxf(float(d.get("t1", 0.0)) - float(d.get("stop", 0.0)), 0.1)
+			c.rise = Cameras.value(e, "rise")
+			c.top = Cameras.value(e, "top")
+			c.lens = Cameras.value(e, "lens")
 		"seat":
-			var a := float((game.get("seats", {}) as Dictionary).get(String(c["who"]), 0.0))
+			c.sort = Claim.SEAT
+			var a := float(seats.get(String(d["who"]), 0.0))
 			var reach := Vector2.ONE * (0.1 + Cameras.value(e, "back") * 0.01)
 			var p := GameBoard.at_seat(a + 7.0, GameBoard.MAP_MOST * 0.5 + reach)
 			var look := GameBoard.at_seat(a, GameBoard.MAP_MOST * 0.12)
-			return _below_horizon({"eye": Vector3(p.x, Cameras.value(e, "height") * 0.01, p.y),
-				"at": Vector3(look.x, 0.04, look.y), "fov": Cameras.value(e, "lens")})
+			c.still = _below_horizon_of(Shot.of(Vector3(p.x, Cameras.value(e, "height") * 0.01, p.y),
+				Vector3(look.x, 0.04, look.y), Cameras.value(e, "lens"), 0.0))
 		"march":
+			c.sort = Claim.MARCH
+			c.names = PackedStringArray(d["names"])
+			c.from = d["from"]
+			c.to = d["to"]
+			c.side = Cameras.value(e, "side")
+			c.back = Cameras.value(e, "back")
+			c.low = Cameras.value(e, "low")
+			c.lens = Cameras.value(e, "lens")
+		"drift":
+			c.sort = Claim.DRIFT
+			c.speed = Cameras.value(e, "speed")
+			c.reach = Cameras.value(e, "reach")
+			c.height = Cameras.value(e, "height")
+			c.lens = Cameras.value(e, "lens")
+	c.mini = Cameras.value(e, "miniature")
+	return c
+
+
+func _claim_frame_of(c: Claim, t: float) -> Shot:
+	match c.sort:
+		Claim.DICE:
+			var at := c.at
+			var seat := c.seat
+			var toward := Vector3(seat.x - at.x, 0.0, seat.y - at.y).normalized()
+			var far := c.far
+			# ...from its angle as they land, rising to its other while it holds on them, so what landed reads
+			var up := deg_to_rad(lerpf(c.rise, c.top, Hands.smooth(clampf((t - c.stop) / c.held, 0.0, 1.0))))
+			var lens := c.lens
+			return Shot.of(at + (toward * cos(up) + Vector3.UP * sin(up)) * far, at, lens if lens > 0.0 else _fov, 0.0)
+		Claim.SEAT:
+			return c.still.copy()
+		Claim.MARCH:
 			var sum := Vector3.ZERO
 			var n := 0
-			for nm in c["names"]:
-				var life := _life_at(String(nm), t)
-				if not life.is_empty():
-					sum += _pose(life, t)["at"] as Vector3
+			for nm in c.names:
+				var life := _life_view_at(nm, t)
+				if life != null:
+					sum += _pose_of(life, t).at
 					n += 1
-			var from: Vector2 = c["from"]
-			var to: Vector2 = c["to"]
+			var from := c.from
+			var to := c.to
 			var here := sum / float(n) if n > 0 else Vector3(from.x, _ground(from), from.y)
 			var dir := Vector3(to.x - from.x, 0.0, to.y - from.y)
 			dir = dir.normalized() if dir.length() > 0.001 else Vector3.FORWARD
 			var right := dir.cross(Vector3.UP)
-			var side := Cameras.value(e, "side")
+			var side := c.side
 			# ...round from behind them to square beside (as it always stood), and past it toward ahead of them, looking back as
 			# they come
 			var round := atan2(absf(side), 1.0 - absf(side)) if absf(side) <= 1.0 else PI * 0.5 * absf(side)
-			var off := (-dir * cos(round) + right * signf(side) * sin(round)) * Cameras.value(e, "back") * 0.01
+			var off := (-dir * cos(round) + right * signf(side) * sin(round)) * c.back * 0.01
 			var eye2 := Vector2(here.x + off.x, here.z + off.z)
-			var eye := Vector3(eye2.x, maxf(_ground(eye2), here.y) + Cameras.value(e, "low") * 0.01, eye2.y)
+			var eye := Vector3(eye2.x, maxf(_ground(eye2), here.y) + c.low * 0.01, eye2.y)
 			# ...looking a little ahead of them, as far as the frame is wide: a portrait one keeps them where a landscape one has
 			# them
 			var lead := MARCH_LEAD * _lens(1.0).x / Cameras.lens(1.0).x
-			return {"eye": eye, "at": here + dir * lead + Vector3.UP * 0.015, "fov": Cameras.value(e, "lens")}
-		"drift":
-			var ang := deg_to_rad(180.0 + (t - float(c["t0"])) * Cameras.value(e, "speed"))
+			return Shot.of(eye, here + dir * lead + Vector3.UP * 0.015, c.lens, 0.0)
+		Claim.DRIFT:
+			var ang := deg_to_rad(180.0 + (t - c.t0) * c.speed)
 			var mid := Vector3(GameBoard.MIDDLE.x, 0.0, GameBoard.MIDDLE.y)
-			var r := Cameras.value(e, "reach") * 0.01
-			return _below_horizon({"eye": mid + Vector3(sin(ang) * r, Cameras.value(e, "height") * 0.01, cos(ang) * r * 0.75),
-				"at": mid + Vector3(0.0, 0.03, 0.0), "fov": Cameras.value(e, "lens")})
-	return _overhead()
+			var r := c.reach * 0.01
+			return _below_horizon_of(Shot.of(mid + Vector3(sin(ang) * r, c.height * 0.01, cos(ang) * r * 0.75),
+				mid + Vector3(0.0, 0.03, 0.0), c.lens, 0.0))
+	return _overhead_shot()
 
 
 ## [param shot] looking down far enough that the top of its frame is under the horizon: no shot round the table shows the room
 ## past its far edge, which is only ever built to be seen from the table's head. The top of a landscape frame's: a taller one
-## keeps it there ([method _kept_top]).
-static func _below_horizon(shot: Dictionary) -> Dictionary:
-	var eye: Vector3 = shot["eye"]
-	var at: Vector3 = shot["at"]
-	var need := deg_to_rad(float(shot["fov"]) * 0.5 + BELOW_HORIZON)
+## keeps it there ([method _kept_top_of]).
+static func _below_horizon_of(shot: Shot) -> Shot:
+	var eye := shot.eye
+	var at := shot.at
+	var need := deg_to_rad(shot.fov * 0.5 + BELOW_HORIZON)
 	var flat := Vector2(at.x - eye.x, at.z - eye.z)
 	var drop := eye.y - at.y
 	if drop <= 0.0 or flat.length() < 0.001:
@@ -1332,16 +1456,15 @@ static func _below_horizon(shot: Dictionary) -> Dictionary:
 		return shot
 	var near := drop / tan(need)
 	var p := Vector2(eye.x, eye.z) + flat.normalized() * near
-	return {"eye": eye, "at": Vector3(p.x, at.y, p.y), "fov": shot["fov"]}
+	return Shot.of(eye, Vector3(p.x, at.y, p.y), shot.fov, shot.mini)
 
 
-## The life of figure [param name] on the table at [param t], or {}.
-func _life_at(name: String, t: float) -> Dictionary:
-	for f in _figures:
-		var life: Dictionary = f
-		if String(life["name"]) == name and _when(int(life["placed"])) <= t and t < _ended(life):
+## The life of figure [param name] on the table at [param t], or null.
+func _life_view_at(name: String, t: float) -> FigureView:
+	for life in _figure_views:
+		if life.name == name and _when(life.placed) <= t and t < _ended(life):
 			return life
-	return {}
+	return null
 
 
 # --- the miniature --------------------------------------------------------------------------------------------------------------
@@ -1364,18 +1487,18 @@ func _stand_tilt() -> void:
 func _tick_tilt(t: float) -> void:
 	if _tilt == null:
 		return
-	var s := _shot(t)
-	var m := clampf(float(s.get("mini", 0.0)), 0.0, 1.0)
+	var s := _shot_of(t)
+	var m := clampf(s.mini, 0.0, 1.0)
 	_tilt.visible = m > 0.02
 	if not _tilt.visible:
 		return
-	var eye := Cameras.transform_of(s)
-	var lens := _lens(float(s["fov"]))
+	var eye := Cameras.transform_at(s.eye, s.at)
+	var lens := _lens(s.fov)
 	var frame := lens * 2.0 * MINI_FAR * 1.05
 	(_tilt.mesh as QuadMesh).size = Vector2(frame.x * 1.3, frame.y)
 	_tilt.transform = eye * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -MINI_FAR))
 	# ...where it looks, up the frame: the band's middle
-	var v := eye.affine_inverse() * (s["at"] as Vector3)
+	var v := eye.affine_inverse() * s.at
 	var up := 0.5 + 0.5 * (v.y / maxf(-v.z, 0.001)) / lens.y
 	var mat := _tilt.material_override as ShaderMaterial
 	mat.set_shader_parameter("focus", clampf(up, 0.1, 0.9))
@@ -1419,6 +1542,13 @@ func _stand_pages() -> void:
 		root.add_child(node)
 		_pages.append({"node": node, "mat": mat, "event": int(d["id"]), "pic": pic, "aspect": float(tex.get_width())
 			/ maxf(float(tex.get_height()), 1.0)})
+		var pv := PageView.new()
+		pv.node = node
+		pv.mat = mat
+		pv.event = int(d["id"])
+		pv.pic = pic
+		pv.aspect = float(tex.get_width()) / maxf(float(tex.get_height()), 1.0)
+		_page_views.append(pv)
 
 
 ## The night's book as a sticker book ([StickerBook]): built here on the worker, its picture one sheet in front of the lens, as a
@@ -1446,12 +1576,34 @@ func _stand_book() -> void:
 		var d: Dictionary = e
 		if String(d.get("kind", "")) == "picture" and int(d.get("pic", 0)) >= 1:
 			_pages.append({"event": int(d["id"]), "pic": int(d["pic"]), "composed": true})
+			var pv := PageView.new()
+			pv.event = int(d["id"])
+			pv.pic = int(d["pic"])
+			_page_views.append(pv)
 
 
 ## When page [param p] comes up: its event's moment, held until the opening is over ([method opening_end]); INF until placed.
 func _page_at(p: Dictionary) -> float:
-	var at := _when(int(p["event"]))
+	return _page_at_event(int(p["event"]))
+
+
+## When the page of event [param id] comes up ([method _page_at]).
+func _page_at_event(id: int) -> float:
+	var at := _when(id)
 	return at if at == INF else maxf(at, opening_end() if is_finite(opening_end()) else at)
+
+
+## Each page's moments worked out again from the marks placed now: when it comes up and when it goes ([method _page_end]), and the
+## book's pages that show, in the order they come up.
+func _time_pages() -> void:
+	_pages_stale = false
+	_book_shown = []
+	for p in _page_views:
+		p.at = _page_at_event(p.event)
+		p.going = _page_end(p.at, p.event) if p.at != INF else NAN
+		if p.at != INF and p.going > p.at:
+			_book_shown.append(p)
+	_book_shown.sort_custom(_shown_order)
 
 
 ## How big a page whose picture is [param aspect] wide for its height stands, [constant PAGE_FAR] out, to cover the frame at the
@@ -1507,21 +1659,18 @@ static func _watched(e: Dictionary) -> bool:
 
 
 func _tick_pages(t: float) -> void:
+	if _pages_stale:
+		_time_pages()
 	if _book != null:
 		_tick_book(t)
 		return
-	for p in _pages:
-		var d: Dictionary = p
-		var node: MeshInstance3D = d["node"]
-		var at := _page_at(d)
+	for d in _page_views:
+		var node := d.node
+		var at := d.at
 		if t < at or at == INF:
 			node.visible = false
 			continue
-		var going := float(d.get("_going", NAN))
-		if is_nan(going) or float(d.get("_at", NAN)) != at:
-			going = _page_end(at, int(d["event"]))
-			d["_going"] = going
-			d["_at"] = at
+		var going := d.going
 		# ...a page whose next comes up the moment it does never shows (several placed before the opening was over)
 		if t >= going + PAGE_FADE or going <= at:
 			node.visible = false
@@ -1529,17 +1678,17 @@ func _tick_pages(t: float) -> void:
 		node.visible = true
 		var show := Hands.smooth(clampf((t - at) / PAGE_FADE, 0.0, 1.0)) \
 			* (1.0 - Hands.smooth(clampf((t - going) / PAGE_FADE, 0.0, 1.0)))
-		(d["mat"] as StandardMaterial3D).albedo_color = Color(1, 1, 1, show)
+		d.mat.albedo_color = Color(1, 1, 1, show)
 		# ...pushed in slowly as it is looked at, toward a point of its own
 		# ...over its own time where its end is placed already, else over a long hold's
 		var u := clampf((t - at) / maxf(minf(going, at + PAGE_HOLD) + PAGE_FADE - at, 0.1), 0.0, 1.0)
 		var push := 1.0 + PAGE_PUSH * u
 		# ...drifting sideways only, and what is cut off the frame's height (a picture wider than tall, pushed in) cut from its
 		# bottom, nearly all of it: heads and faces are in a picture's upper part
-		var drift := sin(float(d["pic"]) * 2.3) * 0.012 * u
+		var drift := sin(float(d.pic) * 2.3) * 0.012 * u
 		var lens := fov_at(t)
 		var k := tan(deg_to_rad(lens * 0.5)) / tan(deg_to_rad(_fov * 0.5))
-		var size := _page_size(float(d["aspect"]))
+		var size := _page_size(d.aspect)
 		var frame_h := _lens(_fov).y * 2.0 * PAGE_FAR
 		var over := maxf((size.y * push - frame_h) * 0.5, 0.0)
 		node.transform = _eye(t) \
@@ -1550,36 +1699,23 @@ func _tick_pages(t: float) -> void:
 ## The sticker book at [param t]: the page up now (or the last, fading as the view goes back to the table), drawn by the book from
 ## the page before it where they come back to back, and its sheet faded in from the table and out again as a page is.
 func _tick_book(t: float) -> void:
-	var shown: Array = []
-	for p in _pages:
-		var d: Dictionary = p
-		var at := _page_at(d)
-		if at == INF:
-			continue
-		var going := float(d.get("_going", NAN))
-		if is_nan(going) or float(d.get("_at", NAN)) != at:
-			going = _page_end(at, int(d["event"]))
-			d["_going"] = going
-			d["_at"] = at
-		if going > at:
-			shown.append({"i": int(d["pic"]) - 1, "at": at, "going": going})
-	shown.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
+	var shown := _book_shown
 	var cur := -1
 	for j in shown.size():
-		var d: Dictionary = shown[j]
-		if float(d["at"]) <= t and t < float(d["going"]) + PAGE_FADE:
+		var d := shown[j]
+		if d.at <= t and t < d.going + PAGE_FADE:
 			cur = j
 	if cur < 0:
 		_sheet.visible = false
 		_book.show(false)
 		return
-	var now: Dictionary = shown[cur]
-	var before: Dictionary = shown[cur - 1] if cur > 0 else {}
-	var back_to_back := not before.is_empty() and absf(float(before["going"]) - float(now["at"])) < 0.05
-	var show := 1.0 if back_to_back else Hands.smooth(clampf((t - float(now["at"])) / PAGE_FADE, 0.0, 1.0))
-	show *= 1.0 - Hands.smooth(clampf((t - float(now["going"])) / PAGE_FADE, 0.0, 1.0))
+	var now := shown[cur]
+	var before: PageView = shown[cur - 1] if cur > 0 else null
+	var back_to_back := before != null and absf(before.going - now.at) < 0.05
+	var show := 1.0 if back_to_back else Hands.smooth(clampf((t - now.at) / PAGE_FADE, 0.0, 1.0))
+	show *= 1.0 - Hands.smooth(clampf((t - now.going) / PAGE_FADE, 0.0, 1.0))
 	_book.show(true)
-	_book.pose_at(t, int(now["i"]), float(now["at"]), int(before["i"]) if back_to_back else -1, float(before.get("at", 0.0)))
+	_book.pose_at(t, now.pic - 1, now.at, before.pic - 1 if back_to_back else -1, before.at if before != null else 0.0)
 	_sheet.visible = true
 	_sheet_mat.albedo_color = Color(1, 1, 1, show)
 	var k := tan(deg_to_rad(fov_at(t) * 0.5)) / tan(deg_to_rad(_fov * 0.5))
@@ -1637,3 +1773,154 @@ func report() -> String:
 		"sticker " if _book != null else "", _rolls.size(),
 		_claims.size(), ", a model's board" if _diorama != null else "", "ready" if not _record.is_empty()
 			else ("failed" if _failed else "not yet")]
+
+
+# --- what a frame reads, typed --------------------------------------------------------------------------------------------------
+
+## A map laid on the table: its node, where it lies and the event that lays it.
+class MapView:
+	var node: MeshInstance3D
+	var rect := Rect2()
+	var event := 0
+
+
+## A step of a figure's life: a move (where to, on its map, meters) or a fall or a rise, and its event.
+class StepView:
+	const MOVE := 0
+	const FALL := 1
+	const RISE := 2
+	var id := 0
+	var kind := MOVE
+	var to2 := Vector2.ZERO
+
+
+## A life of a figure on the table: its nodes, the events that place and end it, where it is placed and each step.
+class FigureView:
+	var node: Node3D
+	var pivot: Node3D
+	var mini := false
+	var name := ""
+	var placed := 0
+	var ends := PackedInt32Array()
+	var model := false
+	var from2 := Vector2.ZERO
+	var cell := 0.0
+	var steps: Array[StepView] = []
+
+
+## Where a figure is at a moment and how it stands.
+class FigurePose:
+	var at := Vector3.ZERO
+	var heading := 0.0
+	var fall := 0.0
+	var walking := false
+
+
+## A picture held up: its node and its event.
+class RevealView:
+	var node: MeshInstance3D
+	var event := 0
+
+
+## A die of a throw: its node, its printing's turn and its keys ([DiceBake]) once the record has them, and which of its person's
+## set lying at their place it is.
+class DieView:
+	var node: MeshInstance3D
+	var turn := Basis.IDENTITY
+	var keys := PackedFloat32Array()
+	var home_key := ""
+
+
+## A throw: its event, its dice, where they lie at home and how big; how long the record has it and each die's keys there; and
+## until when its dice are off their place, as its frame last worked it out.
+class RollView:
+	var id := 0
+	var dice: Array[DieView] = []
+	var home := Vector3.ZERO
+	var scale := 1.0
+	var dur := 2.0
+	var rec_keys: Array[PackedFloat32Array] = []
+	var gone := INF
+
+
+## A die lying at its person's place, and which it is.
+class HomeView:
+	var node: MeshInstance3D
+	var key := ""
+
+
+## A page of the night's book: its sheet (a painted page's) or none (a sticker page's), its event and picture, how wide it is for
+## its height, and when it comes up and goes as the marks placed now have it.
+class PageView:
+	var node: MeshInstance3D
+	var mat: StandardMaterial3D
+	var event := 0
+	var pic := 0
+	var aspect := 1.0
+	var at := INF
+	var going := NAN
+
+
+## A shot: where the eye is, what it looks at, its lens (degrees) and how much of a miniature it is.
+class Shot:
+	var eye := Vector3.ZERO
+	var at := Vector3.ZERO
+	var fov := 0.0
+	var mini := 0.0
+
+	static func of(e: Vector3, a: Vector3, f: float, m: float) -> Shot:
+		var s := Shot.new()
+		s.eye = e
+		s.at = a
+		s.fov = f
+		s.mini = m
+		return s
+
+	func copy() -> Shot:
+		return Shot.of(eye, at, fov, mini)
+
+	func dict() -> Dictionary:
+		return {"eye": eye, "at": at, "fov": fov, "mini": mini}
+
+	## [param a] toward [param b] by [param w], round [param center] ([method Cameras.blend]).
+	static func blend(a: Shot, b: Shot, w: float, center: Vector3) -> Shot:
+		if w <= 0.0:
+			return a
+		if w >= 1.0:
+			return b
+		return Shot.of(Cameras.blend_eye(a.eye, b.eye, w, center), a.at.lerp(b.at, w), lerpf(a.fov, b.fov, w),
+			lerpf(a.mini, b.mini, w))
+
+
+## A camera's moment ([method _plan_cameras]): its sort, when it is wanted and how it eases, and its sort's fields - the dice's
+## rest, seat and angles; a seat's shot, which stands still; a march's figures and way; a drift's round.
+class Claim:
+	const OPENING := 0
+	const DICE := 1
+	const SEAT := 2
+	const MARCH := 3
+	const DRIFT := 4
+	var sort := -1
+	var t0 := 0.0
+	var t1 := 0.0
+	var ease := 0.0
+	var weight := 1.0
+	var mini := 0.0
+	var at := Vector3.ZERO
+	var seat := Vector2.ZERO
+	var far := 0.0
+	var stop := 0.0
+	var held := 0.0
+	var rise := 0.0
+	var top := 0.0
+	var lens := 0.0
+	var still: Shot = null
+	var names := PackedStringArray()
+	var from := Vector2.ZERO
+	var to := Vector2.ZERO
+	var side := 0.0
+	var back := 0.0
+	var low := 0.0
+	var speed := 0.0
+	var reach := 0.0
+	var height := 0.0

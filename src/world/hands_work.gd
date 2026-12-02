@@ -71,6 +71,13 @@ var _v := 0                             # how many times they have been taken
 var _held := {}
 var _held_v := -1
 var _held_t := NAN
+var _holding := {}                      # ...what the acts hold then, and the act holding the brush (-1 none)
+var _brushing := -1
+# what a frame reads, typed, made again as what it is made from changes ([method took]): the set, each act, and each stretch kept
+# clear
+var _set := SetView.new()
+var _act_views: Array[ActView] = []
+var _clear_views: Array[ClearView] = []
 # the layers of what the acts touch, members of the work that draw each frame ([method layers])
 var _brush := BrushTool.new()
 var _body := BodySurface.new()
@@ -99,6 +106,17 @@ func layers() -> Array:
 ## (`rigs`, `geo`).
 func took(made: Array, t0: PackedFloat32Array, t1: PackedFloat32Array, acts: Array, from: Dictionary, clear: Array,
 	stood: Dictionary) -> void:
+	if not is_same(stood, _set.stood):
+		_set = SetView.of(stood)
+	if not is_same(clear, _clear) or _clear_views.size() != clear.size():
+		_clear_views = []
+		for c in clear:
+			_clear_views.append(ClearView.of(c))
+	_act_views.resize(mini(made.size(), acts.size()))
+	for i in _act_views.size():
+		var v := _act_views[i]
+		if made[i] != null and (v == null or not is_same(v.m, made[i]) or not is_same(v.a, acts[i])):
+			_act_views[i] = ActView.of(made[i], acts[i])
 	_made = made
 	_t0 = t0
 	_t1 = t1
@@ -122,6 +140,11 @@ func scene() -> Dictionary:
 	return Work.handed(_made, _t0, _t1, _acts, geo.get("rests", {}), handing(geo), _from)
 
 
+## The hands' world as the set read for a frame has it ([method scene]).
+func _scene_now() -> Dictionary:
+	return Work.handed(_made, _t0, _t1, _acts, _set.rests, _set.handing, _from)
+
+
 ## Everything the hands hold at show time [param t]: `{posed, held, touches, shake, brushing}` - each kept thing where its act (or
 ## its rest) has it: the act's motion as it was made, handed on and swaying ([method Work.held_at]), pushed clear as was worked
 ## out ahead ([method push_of]), at its size; each hand on the windscreen (`{track, u, fade}`, null for none); how far each rig a
@@ -133,61 +156,73 @@ func hold_at(t: float) -> Dictionary:
 	_held_v = _v
 	_held_t = t
 	_held = {"posed": {}, "touches": [null, null], "shake": {}, "brushing": -1}
-	var stood: Dictionary = _stood
-	if stood.is_empty():
+	_holding = {}
+	_brushing = -1
+	if _stood.is_empty():
 		return _held
-	var rigs: Dictionary = stood["rigs"]
-	var geo: Dictionary = stood["geo"]
-	var things: Dictionary = HandLayer.hands_of(geo).get("things", {})
-	var rests: Dictionary = geo["rests"]
-	var tool := HandLayer.tool_role(geo, "brush")
+	var set := _set
+	var rigs := set.rigs
 	var touches := [null, null]
 	var shake := {}
-	for role in _body.bases(stood, things):
+	for role in _body.bases(_stood, set.things):
 		shake[role] = 0.0
-	var sc := scene()
-	var got := Work.held_at(sc, t)
-	var posed: Dictionary = got["held"]
-	var brushing := int((got["by"] as Dictionary).get(tool, -1))
+	var sc := _scene_now()
+	var by := {}
+	var posed := Work.held_by(sc, t, by)
+	var brushing := int(by.get(set.tool, -1))
 	for i in mini(_made.size(), _t0.size()):
 		if not Work.act_reaches(sc, i, t):
 			continue
-		var m: Dictionary = _made[i]
+		var a := _act_views[i]
 		var u := t - _t0[i]
 		var end := _t1[i]
-		var whole := bool((_acts[i] as Dictionary)["timed"]) and end >= _t0[i] + float(m["secs"]) - 0.05
+		var whole := a.timed and end >= _t0[i] + a.secs - 0.05
 		# where it ends the hand lifts and what it brought is carried back - unless the act, made whole, does that itself
 		var lifted := 0.0 if end == INF else clampf((t - end) / ContactSounds.RELEASE, 0.0, 1.0)
 		var held_u := u if (whole or end == INF) else minf(u, end - _t0[i])
-		var hand := String((_acts[i] as Dictionary).get("hand", "right"))
-		var slot := 0 if hand == "left" else 1
-		for tc in m["touches"]:
+		var slot := a.slot
+		for tc in a.touches:
 			if slot < 2:
-				touches[slot] = {"track": tc, "u": minf(held_u, float(m["secs"])), "fade": 1.0 - lifted}
+				touches[slot] = {"track": tc, "u": minf(held_u, a.secs), "fade": 1.0 - lifted}
 			slot += 1
-		for k in (m["shake"] as Dictionary):
-			shake[k] = float(shake.get(k, 0.0)) + Gesture.at((m["shake"] as Dictionary)[k], minf(held_u, float(m["secs"]))) \
-				* (1.0 - lifted)
+		for j in a.shake_keys.size():
+			var k: Variant = a.shake_keys[j]
+			shake[k] = float(shake.get(k, 0.0)) + Gesture.at(a.shake_tracks[j], minf(held_u, a.secs)) * (1.0 - lifted)
 	# what is held as clear as was worked out ahead for it ([method keep_clear])
 	for k in posed:
-		var clear := push_of(_clear, String(k), t)
+		var clear := _push_now(String(k), t)
 		if not clear.is_zero_approx():
 			posed[k] = (posed[k] as Transform3D).translated(clear)
-	var scales: Dictionary = geo.get("scales", {})
 	var out := {}
-	for group in kept_of(geo).values():
-		for k in group:
-			if not rigs.has(k):
-				continue
-			# (held, as big as it is drawn at rest: a track carries no size; laid out of shot, it lies still)
-			if posed.has(k):
-				var xf: Transform3D = posed[k]
-				var s := float(scales.get(k, 1.0))
-				out[k] = Transform3D(xf.basis.scaled(Vector3(s, s, s)), xf.origin) if not is_equal_approx(s, 1.0) else xf
-			else:
-				out[k] = rests.get(k, Transform3D())
+	for j in set.kept.size():
+		var k: Variant = set.kept[j]
+		if not rigs.has(k):
+			continue
+		# (held, as big as it is drawn at rest: a track carries no size; laid out of shot, it lies still)
+		if posed.has(k):
+			var xf: Transform3D = posed[k]
+			var s := set.scales[j]
+			out[k] = Transform3D(xf.basis.scaled(Vector3(s, s, s)), xf.origin) if not is_equal_approx(s, 1.0) else xf
+		else:
+			out[k] = set.rests.get(k, Transform3D())
 	_held = {"posed": out, "held": posed, "touches": touches, "shake": shake, "brushing": brushing}
+	_holding = posed
+	_brushing = brushing
 	return _held
+
+
+## The act holding the brush at show time [param t] (-1 none, [method hold_at]).
+func brushing_at(t: float) -> int:
+	hold_at(t)
+	return _brushing
+
+
+## How far thing [param k] is pushed clear at show time [param t] ([method push_of] on the stretches as they stand).
+func _push_now(k: String, t: float) -> Vector3:
+	for c in _clear_views:
+		if t >= c.from and t <= c.to and c.roles.has(k):
+			return c.track.push_at(t)
+	return Vector3.ZERO
 
 
 ## The set the acts stand on (`rigs`, `geo`; {} before one stands), as the layers draw on it.
@@ -202,17 +237,35 @@ func motion_of(i: int) -> Dictionary:
 	return {"made": _made[i], "t0": _t0[i], "t1": _t1[i]}
 
 
+## The set as a frame reads it ([SetView]).
+func set_view() -> SetView:
+	return _set
+
+
+## Act [param i]'s motion (null for none), its start and its end (show time, INF for none): [method motion_of]'s.
+func act_made(i: int) -> Variant:
+	return _made[i] if i >= 0 and i < mini(_made.size(), mini(_t0.size(), _t1.size())) else null
+
+
+func act_t0(i: int) -> float:
+	return _t0[i] if i >= 0 and i < mini(_made.size(), mini(_t0.size(), _t1.size())) else INF
+
+
+func act_t1(i: int) -> float:
+	return _t1[i] if i >= 0 and i < mini(_made.size(), mini(_t0.size(), _t1.size())) else INF
+
+
 ## As the work's frame begins at show time [param t] (before its things are posed, [param solver] false): each kept thing
 ## marked held or not, as the hands have it then.
 func work_tick(t: float, solver: bool) -> void:
 	if solver or _stood.is_empty():
 		return
-	var rigs: Dictionary = _stood["rigs"]
-	var held: Dictionary = hold_at(t).get("held", {})
-	for group in kept_of(_stood["geo"]).values():
-		for k in group:
-			if rigs.has(k):
-				(rigs[k] as PropRig).held = held.has(k)
+	var rigs := _set.rigs
+	hold_at(t)
+	var held := _holding
+	for k in _set.kept:
+		if rigs.has(k):
+			(rigs[k] as PropRig).held = held.has(k)
 
 
 # --- an act's motion, made by the work ---------------------------------------------------------------------------------
@@ -571,3 +624,80 @@ static func heard_all(s: Dictionary, which: Array, clear: Array) -> Dictionary:
 		var m: Dictionary = made[int(i)]
 		out[int(i)] = ContactSounds.keyed(heard(m, t0[int(i)], clear, s["geo"]), bool(m.get("open", false)))
 	return out
+
+
+# --- what a frame reads, typed ------------------------------------------------------------------------------------------
+
+## The set the acts stand on as a frame reads it: its rigs and measures, the things the hands work, where each kept thing rests,
+## the brush's role, how things are handed on ([method handing]), and each kept thing ([method kept_of]) with its size at rest.
+class SetView:
+	var stood := {}
+	var rigs := {}
+	var geo := {}
+	var things := {}
+	var rests := {}
+	var tool := ""
+	var handing := {}
+	var kept: Array = []
+	var scales := PackedFloat64Array()
+
+	static func of(s: Dictionary) -> SetView:
+		var v := SetView.new()
+		v.stood = s
+		if s.is_empty():
+			return v
+		v.rigs = s["rigs"]
+		v.geo = s["geo"]
+		v.things = HandLayer.hands_of(v.geo).get("things", {})
+		v.rests = v.geo.get("rests", {})
+		v.tool = HandLayer.tool_role(v.geo, "brush")
+		v.handing = HandsWork.handing(v.geo)
+		var sizes: Dictionary = v.geo.get("scales", {})
+		for group in HandsWork.kept_of(v.geo).values():
+			for k in group:
+				v.kept.append(k)
+				v.scales.append(float(sizes.get(k, 1.0)))
+		return v
+
+
+## An act as a frame reads it: its motion and its row (what it was read from), how long the motion is, whether it is timed, the
+## hand's slot (left 0, right 1), where it presses the windscreen and what each rig it sways does.
+class ActView:
+	var m: Dictionary
+	var a: Dictionary
+	var secs := 0.0
+	var timed := false
+	var slot := 1
+	var touches: Array = []
+	var shake_keys: Array = []
+	var shake_tracks: Array = []
+
+	static func of(made: Dictionary, act: Dictionary) -> ActView:
+		var v := ActView.new()
+		v.m = made
+		v.a = act
+		v.secs = float(made["secs"])
+		v.timed = bool(act["timed"])
+		v.slot = 0 if String(act.get("hand", "right")) == "left" else 1
+		v.touches = made["touches"]
+		var shake: Dictionary = made["shake"]
+		for k in shake:
+			v.shake_keys.append(k)
+			v.shake_tracks.append(shake[k])
+		return v
+
+
+## A stretch kept clear ([method cleared]): when it holds, the roles it pushes and its push.
+class ClearView:
+	var from := 0.0
+	var to := 0.0
+	var roles: Array = []
+	var track: ThingTrack
+
+	static func of(c: Dictionary) -> ClearView:
+		var v := ClearView.new()
+		v.from = float(c["from"])
+		v.to = float(c["to"])
+		v.roles = c.get("roles", [])
+		v.track = c["track"]
+		return v

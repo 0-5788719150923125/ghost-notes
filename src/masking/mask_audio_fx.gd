@@ -45,7 +45,7 @@ func ensure_bus() -> void:
 	_fx_reverb = AudioEffectReverb.new()
 	for fx in [_fx_eq, _fx_comp, _fx_delay, _fx_reverb]:
 		AudioServer.add_bus_effect(_bus_idx, fx)
-	apply({})   # neutral until a marker says otherwise
+	apply_neutral()   # neutral until a marker says otherwise
 	if editor._audio != null:
 		editor._audio.bus = MaskEditor.MASK_BUS
 
@@ -53,12 +53,31 @@ func ensure_bus() -> void:
 ## Resolve one audio layer onto the bus. `l` is the layer dict (empty = neutral); every parameter runs through
 ## the layer's own envelope `env`.
 func apply(l: Dictionary) -> void:
+	_apply(float(l.get("env", 0.0)), float(l.get("intensity_a", 1.0)), float(l.get("fx_stick", 0.0)),
+		float(l.get("fx_smooth", 0.0)), float(l.get("fx_lag", 0.35)), float(l.get("fx_contrast", 0.5)),
+		float(l.get("fx_scale", 1.0)), float(l.get("fx_density", 0.45)))
+
+
+## The layer as `v`'s row at `b` (a [MaskSession.Frame]'s), with its envelope `env`: what the frame applies.
+func apply_row(v: PackedFloat64Array, b: int, env: float) -> void:
+	_apply(env, v[b + MaskSession.F_INTENSITY_A], v[b + MaskSession.F_FX_STICK], v[b + MaskSession.F_FX_SMOOTH],
+		v[b + MaskSession.F_FX_LAG], v[b + MaskSession.F_FX_CONTRAST], v[b + MaskSession.F_FX_SCALE],
+		v[b + MaskSession.F_FX_DENSITY])
+
+
+## No audio layer: the bus as an empty layer leaves it.
+func apply_neutral() -> void:
+	_apply(0.0, 1.0, 0.0, 0.0, 0.35, 0.5, 1.0, 0.45)
+
+
+func _apply(env: float, intensity: float, stick: float, smooth: float, lag: float, contrast: float, room: float,
+		density: float) -> void:
 	if _fx_eq == null:
 		return
-	var amt := clampf(float(l.get("env", 0.0)) * float(l.get("intensity_a", 1.0)), 0.0, 1.0)
+	var amt := clampf(env * intensity, 0.0, 1.0)
 	# BASS: two bands lifted together (a single band reads as a resonance, not weight). EQ6's bands are
 	# 32/100/320/1000/3200/10000 Hz; the bottom two are a voice's chest and a kick's body.
-	var bass := clampf(float(l.get("fx_stick", 0.0)), 0.0, 1.0) * amt
+	var bass := clampf(stick, 0.0, 1.0) * amt
 	_fx_eq.set_band_gain_db(0, bass * 12.0)
 	_fx_eq.set_band_gain_db(1, bass * 8.0)
 	# PUNCH is the compressor on the same knob: bass that keeps its transient, where bass alone is muddy.
@@ -68,10 +87,10 @@ func apply(l: Dictionary) -> void:
 	_fx_comp.attack_us = lerpf(20.0, 8.0, bass)     # fast enough to catch a transient
 	_fx_comp.release_ms = lerpf(250.0, 120.0, bass)   # ms, unlike attack_us - the two differ
 	# ECHO: Lag is the time between repeats, Bleed how much comes back.
-	var echo := clampf(float(l.get("fx_smooth", 0.0)), 0.0, 1.0) * amt
+	var echo := clampf(smooth, 0.0, 1.0) * amt
 	_fx_delay.dry = 1.0
 	_fx_delay.tap1_active = echo > 0.001
-	_fx_delay.tap1_delay_ms = lerpf(60.0, 620.0, clampf(float(l.get("fx_lag", 0.35)), 0.0, 1.0))
+	_fx_delay.tap1_delay_ms = lerpf(60.0, 620.0, clampf(lag, 0.0, 1.0))
 	_fx_delay.tap1_level_db = linear_to_db(maxf(echo * 0.7, 0.0001))
 	# The second tap sits at a non-multiple of the first so repeats interleave into a decay.
 	_fx_delay.tap2_active = echo > 0.001
@@ -80,12 +99,12 @@ func apply(l: Dictionary) -> void:
 	_fx_delay.feedback_active = echo > 0.001
 	_fx_delay.feedback_level_db = linear_to_db(maxf(echo * 0.35, 0.0001))
 	# RESONANCE: low-passing the feedback path makes a tail sound like a space rather than a copy.
-	var reso := clampf(float(l.get("fx_contrast", 0.5)), 0.0, 1.0)
+	var reso := clampf(contrast, 0.0, 1.0)
 	_fx_delay.feedback_lowpass = lerpf(16000.0, 900.0, reso * amt)
 	# AMBIENCE: size and wet are separate (a big dry room and a small wet one differ). The mapping lives in [RoomFX],
 	# shared with Generative, which bakes its effects into a take; only the renderer differs. The envelope scales the
 	# wet but not the size: a marker fades a room in, it does not grow the walls.
-	_room.size = float(l.get("fx_scale", 1.0))
-	_room.wet = clampf(float(l.get("fx_density", 0.45)), 0.0, 1.0) * amt
+	_room.size = room
+	_room.wet = clampf(density, 0.0, 1.0) * amt
 	_room.resonance = reso
 	_room.to_reverb(_fx_reverb)

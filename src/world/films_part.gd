@@ -29,10 +29,68 @@ const NESTED := "res://src/show/nested_show.gd"
 var _films := {}                 # what each `play` plays -> what it is ([method take])
 var _players := {}               # ...a video file's [ScreenFilm], made when first shown
 var _shows := {}                 # ...a note's [NestedShow], made when it comes up and let go when it goes
-var _loads := {}                 # ...a note's song and bake being read on a worker: {task, box}
+var _loads := {}                 # ...a note's song and bake being read on a worker ([Load])
+var _kept := {}                  # ...what a frame reads of it ([Film])
 var _plays := PackedInt32Array() # the `play` acts, in order ([method index])
 var _cut_by := {}                # a `play` -> the next act that puts something else on its screen (-1 none)
 var _now := {}                   # each screen -> the film on it this frame ([method tick])
+var _ups := {}                   # ...the same, typed ([Up])
+## Each `play` act, in the order of [member _plays], as a frame reads it: its screen, what it plays, whether it loops and is
+## mono, and the act that cuts it short (-1 none); the acts they were read from.
+var _play_screen := PackedStringArray()
+var _play_what := PackedStringArray()
+var _play_loop := PackedByteArray()
+var _play_mono := PackedByteArray()
+var _play_cut := PackedInt32Array()
+var _plays_of = null
+
+
+## A film as a frame reads it ([method film]): how long it runs, whether it is a note, ready, and (a note) not read yet.
+class Film:
+	var secs := 0.0
+	var note := false
+	var file := false
+	var ready := false
+	var unread := false
+
+	static func of(f: Dictionary) -> Film:
+		var out := Film.new()
+		out.secs = float(f.get("secs", 0.0))
+		out.note = String(f.get("kind", "")) == "note"
+		out.file = String(f.get("kind", "")) == "file"
+		out.ready = bool(f.get("ready", false))
+		# a note's show waits for what plays it to be read ([method NestedShow.prepared]): its song, or none for a silent note
+		out.unread = out.note and (not f.has("stream") or (f.get("stream") == null and not String(f.get("song", "")).is_empty()))
+		return out
+
+
+## The film up on a screen ([method film_at] as a frame reads it): the `play` act, what it plays, how far into it, its glass's
+## power and whether it is waking, mono, playing; a note's, or the static of one not ready (`snow`).
+class Up:
+	var i := 0
+	var what := ""
+	var note := false
+	var snow := false
+	var at := 0.0
+	var mono := false
+	var power := 0.0
+	var rising := false
+	var playing := false
+
+	## As [method FilmsPart.film_at] says it.
+	func to_dict() -> Dictionary:
+		if snow:
+			return {"i": i, "what": what, "at": at, "mono": mono, "snow": true, "playing": playing, "power": power,
+				"rising": rising}
+		return {"i": i, "what": what, "note": note, "at": at, "mono": mono, "power": power, "rising": rising,
+			"playing": playing}
+
+
+## A note's song and bake read on a worker ([method _load]): its task (-1 read at once), and what was read once it is.
+class Load:
+	var task := -1
+	var note := {}
+	var playable := false
 
 
 ## The films handed in ([param films]: what each `play` plays -> its film): a player kept for each that is the same film, the rest
@@ -54,6 +112,9 @@ func take(films: Dictionary) -> void:
 				or JSON.stringify(was.get("storyboard", {})) != JSON.stringify(now.get("storyboard", {})):
 			_let_go(String(what))
 	_films = films.duplicate(true)
+	_kept = {}
+	for what in _films:
+		_kept[what] = Film.of(_films[what])
 	for what in _films:
 		var f: Dictionary = _films[what]
 		if String(f.get("kind", "")) == "note" and bool(f.get("ready", false)) and not _loads.has(what) and not f.has("stream"):
@@ -68,6 +129,12 @@ func index() -> void:
 	var programs: Dictionary = setting("programs")
 	_plays = PackedInt32Array()
 	_cut_by = {}
+	_play_screen = PackedStringArray()
+	_play_what = PackedStringArray()
+	_play_loop = PackedByteArray()
+	_play_mono = PackedByteArray()
+	_play_cut = PackedInt32Array()
+	_plays_of = acts
 	for i in acts.size():
 		if String((acts[i] as Dictionary)["kind"]) != "play":
 			continue
@@ -81,6 +148,12 @@ func index() -> void:
 			if (kind in cuts and String(b.get("screen", "")) == key) or kind in own:
 				_cut_by[i] = k
 				break
+		var a: Dictionary = acts[i]
+		_play_screen.append(key)
+		_play_what.append(String(a["what"]))
+		_play_loop.append(1 if bool(a.get("loop", false)) else 0)
+		_play_mono.append(1 if bool(a.get("mono", false)) else 0)
+		_play_cut.append(int(_cut_by[i]))
 
 
 ## Whether any act plays a film.
@@ -97,28 +170,35 @@ func film(what: String) -> Dictionary:
 ## read.
 func _load(what: String) -> void:
 	var note: Dictionary = (_films[what] as Dictionary).duplicate()
-	var box := {}
+	var l := Load.new()
+	var nested: GDScript = load(NESTED)
 	if ShowFeed.render_waits():
-		box["note"] = (load(NESTED) as GDScript).call("prepared", note)
-		_loads[what] = {"task": -1, "box": box}
+		_read_note(l, nested, note)
 	else:
-		var nested: GDScript = load(NESTED)
-		_loads[what] = {"task": WorkerThreadPool.add_task(func() -> void: box["note"] = nested.call("prepared", note)), "box": box}
+		l.task = WorkerThreadPool.add_task(_read_note.bind(l, nested, note))
+	_loads[what] = l
+
+
+## Note [param note]'s song and bake read into [param l] by [param nested] ([method NestedShow.prepared]), and whether what was
+## read plays: its song heard, or none for a silent note.
+static func _read_note(l: Load, nested: GDScript, note: Dictionary) -> void:
+	var got: Dictionary = nested.call("prepared", note)
+	l.playable = not got.is_empty() and (got.get("stream") != null or String(got.get("song", "")).is_empty())
+	l.note = got
 
 
 ## The notes whose song and bake are read by now, landed on their records.
 func _land() -> void:
 	for what in _loads.keys():
-		var l: Dictionary = _loads[what]
-		var task := int(l["task"])
-		if task >= 0:
-			if not WorkerThreadPool.is_task_completed(task):
+		var l: Load = _loads[what]
+		if l.task >= 0:
+			if not WorkerThreadPool.is_task_completed(l.task):
 				continue
-			WorkerThreadPool.wait_for_task_completion(task)
+			WorkerThreadPool.wait_for_task_completion(l.task)
 		_loads.erase(what)
-		var got: Dictionary = (l["box"] as Dictionary).get("note", {})
-		if _films.has(what) and not got.is_empty() and (got.get("stream") != null or String(got.get("song", "")).is_empty()):
-			_films[what] = got
+		if _films.has(what) and l.playable:
+			_films[what] = l.note
+			_kept[what] = Film.of(l.note)
 
 
 ## A note's show let go.
@@ -146,8 +226,8 @@ func release() -> void:
 func _exit_tree() -> void:
 	hush()
 	for l in _loads.values():
-		if int((l as Dictionary)["task"]) >= 0:
-			WorkerThreadPool.wait_for_task_completion(int((l as Dictionary)["task"]))
+		if (l as Load).task >= 0:
+			WorkerThreadPool.wait_for_task_completion((l as Load).task)
 	_loads = {}
 
 
@@ -155,50 +235,76 @@ func _exit_tree() -> void:
 ## rising (waking), mono, playing, note}`, {} for none - from a `play` on it to its last frame and a beat, unless something else
 ## is put on that screen first. What is not ready is the screen's static (`snow`) from its `play` on.
 func film_at(key: String, t: float) -> Dictionary:
-	var plan := format.act_plan() if format != null else {}
-	var acts: Array = plan.get("acts", [])
-	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var wake := float(setting("wake"))
-	var hold := float(setting("hold"))
-	var out := {}
-	for i in _plays:
+	var up := _up_at(key, t)
+	return up.to_dict() if up != null else {}
+
+
+var _times := PackedFloat64Array()      # the `wake` and `hold` settings, held until the settings change
+var _no_film := Film.new()
+
+
+func settings_changed() -> void:
+	_times = PackedFloat64Array()
+
+
+## [method film_at] typed: null for none.
+func _up_at(key: String, t: float) -> Up:
+	var plan := format.held_plan() if format != null else Format.ActPlan.new()
+	var acts := plan.acts
+	if _plays_changed(acts):
+		index()
+	var t0s := plan.t0
+	if _times.is_empty():
+		_times = PackedFloat64Array([float(setting("wake")), float(setting("hold"))])
+	var wake := _times[0]
+	var hold := _times[1]
+	var out: Up = null
+	for k in _plays.size():
+		var i := _plays[k]
 		if i >= acts.size():
 			continue
-		var a: Dictionary = acts[i]
-		if t0s[i] == INF or t0s[i] > t or String(a["screen"]) != key:
+		if t0s[i] == INF or t0s[i] > t or _play_screen[k] != key:
 			continue
-		var cut := int(_cut_by.get(i, -1))
-		var film: Dictionary = _films.get(String(a["what"]), {})
-		var secs := float(film.get("secs", 0.0))
+		var cut := _play_cut[k]
+		var film: Film = _kept.get(_play_what[k], _no_film)
+		var secs := film.secs
 		var since := t - t0s[i]
 		var at := since - wake
 		var gone := secs + hold
 		# a film told `loop` goes round and round until something else is put on its screen
-		var looping := bool(a.get("loop", false)) and secs > 0.0
+		var looping := _play_loop[k] == 1 and secs > 0.0
 		if looping:
 			gone = INF
 			if at >= 0.0:
 				at = fposmod(at, secs)
 		if cut >= 0 and t0s[cut] <= t:
-			out = {}
+			out = null
 			continue
-		# a note's show waits for what plays it to be read ([method NestedShow.prepared]): its song, or none for a silent note
-		var unread := String(film.get("kind", "")) == "note" and (not film.has("stream") \
-			or (film.get("stream") == null and not String(film.get("song", "")).is_empty()))
-		if not bool(film.get("ready", false)) or unread:
+		out = Up.new()
+		out.i = i
+		out.what = _play_what[k]
+		if not film.ready or film.unread:
 			# not ready (a note's song not heard yet, a file not read, nothing by that name): the glass wakes on its static, as a
 			# clip not imported does, until something else is put on it
-			out = {"i": i, "what": String(a["what"]), "at": 0.0, "mono": false, "snow": true, "playing": false,
-				"power": clampf(since / wake, 0.0, 1.0), "rising": since < wake}
+			out.snow = true
+			out.power = clampf(since / wake, 0.0, 1.0)
+			out.rising = since < wake
 			continue
 		if at > gone + wake:
-			out = {}
+			out = null
 			continue
-		out = {"i": i, "what": String(a["what"]), "note": String(film.get("kind", "")) == "note",
-			"at": clampf(at, 0.0, maxf(secs - 0.001, 0.0)), "mono": bool(a.get("mono", false)),
-			"power": clampf(since / wake, 0.0, 1.0) * clampf((gone + wake - at) / wake, 0.0, 1.0),
-			"rising": since < wake, "playing": at >= 0.0 and at < secs}
+		out.note = film.note
+		out.at = clampf(at, 0.0, maxf(secs - 0.001, 0.0))
+		out.mono = _play_mono[k] == 1
+		out.power = clampf(since / wake, 0.0, 1.0) * clampf((gone + wake - at) / wake, 0.0, 1.0)
+		out.rising = since < wake
+		out.playing = at >= 0.0 and at < secs
 	return out
+
+
+## Whether the acts are another list than the `play` acts were found in ([method index]).
+func _plays_changed(acts: Array) -> bool:
+	return not is_same(acts, _plays_of)
 
 
 ## The films up at [param t] on each of [param screens] worked out ([method now]), what has been read landed, and each note up on
@@ -207,23 +313,25 @@ func film_at(key: String, t: float) -> Dictionary:
 func tick(t: float, dt: float, screens: Array, paused: bool) -> void:
 	_land()
 	_now = {}
+	_ups = {}
 	if not _plays.is_empty():
 		for key in screens:
-			var f := film_at(String(key), t)
-			if not f.is_empty():
-				_now[String(key)] = f
+			var f := _up_at(String(key), t)
+			if f != null:
+				_now[String(key)] = f.to_dict()
+				_ups[String(key)] = f
 	var up := {}
-	for key in _now:
-		var f: Dictionary = _now[key]
-		if not bool(f.get("note", false)) or bool(f.get("snow", false)):
+	for key in _ups:
+		var f: Up = _ups[key]
+		if not f.note or f.snow:
 			continue
-		var what := String(f["what"])
+		var what := f.what
 		up[what] = true
 		if not _shows.has(what):
 			var show: Node = (load(NESTED) as GDScript).new(_films[what])
 			add_child(show)
 			_shows[what] = show
-		(_shows[what] as Node).call("play_at", float(f["at"]), dt, true, bool(f["playing"]), paused)
+		(_shows[what] as Node).call("play_at", f.at, dt, true, f.playing, paused)
 	for what in _shows.keys():
 		if not up.has(what):
 			_let_go(String(what))
@@ -237,12 +345,12 @@ func now() -> Dictionary:
 ## Each video file's sound in the room while its picture plays ([method ScreenFilm.hear]), held while [param paused].
 func hear(paused: bool) -> void:
 	var playing := {}
-	for key in _now:
-		var f: Dictionary = _now[key]
-		if bool(f["playing"]) and not bool(f.get("note", false)):
-			playing[String(f["what"])] = float(f["at"])
+	for key in _ups:
+		var f: Up = _ups[key]
+		if f.playing and not f.note:
+			playing[f.what] = f.at
 	for what in _films:
-		if String((_films[what] as Dictionary).get("kind", "")) != "file" or (not _players.has(what) and not playing.has(what)):
+		if not (_kept[what] as Film).file or (not _players.has(what) and not playing.has(what)):
 			continue
 		_player_of(String(what)).hear(float(playing.get(what, -1.0)), self, playing.has(what), paused, ShowFeed.render_waits())
 

@@ -85,58 +85,101 @@ func set_ink(ink: Color, dark: Color) -> void:
 ## What it last worked out let go: the acts were placed again.
 func forget() -> void:
 	_key = Vector2(NAN, NAN)
+	_ix_of = null
+
+
+## The acts as a frame reads them ([method _index]): what each puts on the glass, typed, made again when the acts are another
+## list or a longer one.
+enum Act { NONE, SESSION, TYPE, STRIKE, SLEEP }
+var _ix_of = null                         # the acts indexed, and how many there were
+var _ix_n := -1
+var _ix_kind := PackedByteArray()
+var _ix_glass: Array[Dictionary] = []
+var _ix_ops: Array[Array] = []
+var _ix_text := PackedStringArray()
+var _ix_decide := PackedFloat32Array()
+var _ix_len := PackedFloat32Array()
+
+
+func _acts_changed(acts: Array) -> bool:
+	return not is_same(acts, _ix_of) or acts.size() != _ix_n
+
+
+## Each act's kind, glass, session steps, typed text and strike's moments, typed.
+func _index(acts: Array) -> void:
+	_ix_of = acts
+	_ix_n = acts.size()
+	_ix_kind.resize(_ix_n)
+	_ix_glass.resize(_ix_n)
+	_ix_ops.resize(_ix_n)
+	_ix_text.resize(_ix_n)
+	_ix_decide.resize(_ix_n)
+	_ix_len.resize(_ix_n)
+	for i in _ix_n:
+		var a: Dictionary = acts[i]
+		var kind := Act.NONE
+		match String(a["kind"]):
+			"session": kind = Act.SESSION
+			"type": kind = Act.TYPE
+			"strike": kind = Act.STRIKE
+			"sleep": kind = Act.SLEEP
+		_ix_kind[i] = kind
+		_ix_glass[i] = a["glass"] if kind != Act.NONE else {}
+		_ix_ops[i] = a["ops"] if kind == Act.SESSION else []
+		_ix_text[i] = String(a["text"]) if kind == Act.TYPE else ""
+		_ix_decide[i] = float(a["decide"]) if kind == Act.STRIKE else 0.0
+		_ix_len[i] = float(a["len"]) if kind == Act.STRIKE else 0.0
 
 
 ## The glass at [param t]: `{lines, asleep, cursor, cursor_at, bar, chosen, alert, crash}` from the format's acts ([method
-## Format.act_plan]). [param whole]: a redacted run being typed is there whole from its first key.
+## Format.held_plan]). [param whole]: a redacted run being typed is there whole from its first key.
 func terminal_at(t: float, whole := false) -> Dictionary:
 	var key := Vector2(t, 1.0 if whole else 0.0)
 	if key == _key:
 		return _at
-	var plan := format.act_plan() if format != null else {}
-	var acts: Array = plan.get("acts", [])
-	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var sps: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
-	var chars: Dictionary = plan.get("chars", {})
+	var plan := format.held_plan() if format != null else Format.ActPlan.new()
+	var acts := plan.acts
+	if _acts_changed(acts):
+		_index(acts)
+	var t0s := plan.t0
+	var sps := plan.sp
+	var chars := plan.chars
 	var g := {}
 	var asleep := true
-	for i in range(acts.size() - 1, -1, -1):
-		var a: Dictionary = acts[i]
+	for i in range(_ix_n - 1, -1, -1):
 		var t0 := t0s[i]
 		if t0 > t or t0 == INF:
 			continue
-		match String(a["kind"]):
-			"session":
-				g = TerminalProgram.at(a["glass"], a["ops"], (t - t0) * sps[i], whole)
-			"type":
+		match _ix_kind[i]:
+			Act.SESSION:
+				g = TerminalProgram.at(_ix_glass[i], _ix_ops[i], (t - t0) * sps[i], whole)
+			Act.TYPE:
 				var times: PackedFloat32Array = chars.get(i, PackedFloat32Array())
-				var text := String(a["text"])
+				var text := _ix_text[i]
 				var n := 0
 				while n < times.size() and times[n] <= t:
 					n += 1
 				while whole and n > 0 and n < text.length() and TerminalProgram.is_redacted(text.unicode_at(n - 1)) \
 						and TerminalProgram.is_redacted(text.unicode_at(n)):
 					n += 1
-				g = TerminalProgram.typed(a["glass"], text, n)
+				g = TerminalProgram.typed(_ix_glass[i], text, n)
 				g["awake"] = true
-			"strike":
-				var from := t0 + float(a["decide"]) / sps[i]
-				var end := t0 + float(a["len"]) / sps[i]
-				g = TerminalProgram.struck(a["glass"], clampf((t - from) / maxf(end - from, 0.01), 0.0, 1.0))
-			"sleep":
-				g = a["glass"]
+			Act.STRIKE:
+				var from := t0 + _ix_decide[i] / sps[i]
+				var end := t0 + _ix_len[i] / sps[i]
+				g = TerminalProgram.struck(_ix_glass[i], clampf((t - from) / maxf(end - from, 0.01), 0.0, 1.0))
+			Act.SLEEP:
+				g = _ix_glass[i]
 				if t >= t0 + 0.6:
 					g = g.duplicate()
 					g["awake"] = false
 			_:
 				continue
-		asleep = not bool(g.get("awake", false))
+		asleep = not TerminalProgram.awake(g)
 		break
 	var out := {"lines": PackedStringArray(), "asleep": asleep, "cursor": false}
 	if not asleep:
-		var rows := TerminalProgram.rows_of(g, _cfg)
-		out = {"lines": rows["lines"], "asleep": false, "cursor": fposmod(t, BLINK * 2.0) < BLINK, "cursor_at": rows["cursor"],
-			"bar": rows["bar"], "chosen": rows["chosen"], "alert": rows["alert"], "crash": rows["crash"]}
+		out = TerminalProgram.shown(g, _cfg, fposmod(t, BLINK * 2.0) < BLINK)
 	_key = key
 	_at = out
 	return out
@@ -841,6 +884,13 @@ func stood(on: Dictionary) -> void:
 	_curve = float(Glass.of_face((rig as Object).call("face_part", "screen") if rig is Object else {}).get("curve", 0.0))
 
 
+var _screen = null                       # the `screen` setting, held until the settings change
+
+
+func settings_changed() -> void:
+	_screen = null
+
+
 ## The terminal at [param t]: its screen drawn, its glass showing it lit by the grid - or the film playing on it (a film's
 ## `show_on`, [method Format.asked]). Hands back how much it lights the world.
 func pose(t: float) -> Dictionary:
@@ -848,7 +898,9 @@ func pose(t: float) -> Dictionary:
 	show(st)
 	# what the screen throws on the world: as much as its glass is lit, never a whole screen's worth for a cursor alone; a film's
 	# picture, a screenful
-	var screen := String(setting("screen"))
+	if _screen == null:
+		_screen = String(setting("screen"))
+	var screen: String = _screen
 	var fed := {screen: {"lit": maxf(TerminalProgram.lit_share(st) * format.grid(t),
 		0.6 * float(format.asked("film_power", [screen], 0.0)))}}
 	if _glass == null or bool(format.asked("show_on", [screen, _glass, t], false)):

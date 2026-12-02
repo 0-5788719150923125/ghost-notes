@@ -78,9 +78,9 @@ var _asked := 0.0                # song seconds asked for, from _from
 var _asking := 0                 # windows asked and not yet landed
 var _inflight := 0.0             # seconds of them
 var _seq := 0                    # each window's place in what is heard
-var _landing: Array = []         # windows being decoded: [{task, box, epoch, meta}]
-var _queue: Array = []           # windows landed, in order: [{seq, t0, t1, frames, started}]
-var _segments: Array = []        # what is pushed, in order: [{at (frame), t0}]
+var _landing: Array = []         # windows being decoded ([Landing])
+var _queue: Array = []           # windows landed, in order ([Landed])
+var _segments: Array = []        # what is pushed, in order ([Segment])
 var _missed := {}                # lines gone without their take, no voice able to sing them (by line id)
 var _pushed := 0                 # frames pushed since the stream began
 var _ring := 0
@@ -98,6 +98,62 @@ var _takes := {}                 # line id ("key:i", [method SongBake.lines_of])
 var _singing := ""               # the take being sung (its path), "" for none
 var _failed := {}                # takes the voice host could not sing: not waited for, not asked again
 var _sing_id := -1
+var _length := 0.0               # the score's length (s)
+var _held: Array = []            # the score's lines as a frame reads them ([Line]), in its order...
+var _sing_order: Array = []      # ...and in the order they are sung, nearest first ([method _sung_before])
+
+
+## A line of the score as a frame reads it ([method _hold_lines]): its id, its voice's key and row, its phrase and words, when it
+## begins, whether it leads, how long it is sung, its words as text, where its take is kept, and its singer and style as written.
+class Line:
+	var id := ""
+	var key := ""
+	var voice := {}
+	var phrase := {}
+	var words: Array = []
+	var at := 0.0
+	var lead := false
+	var length := 0.0
+	var text := ""
+	var take := ""
+	var singer: Variant = {}
+	var style: Variant = {}
+
+
+## A window of the song landed ([method window_of]): its place in what is heard, its seconds, its frames still to push and
+## whether its first are pushed.
+class Landed:
+	var seq := 0
+	var t0 := 0.0
+	var t1 := 0.0
+	var frames := PackedVector2Array()
+	var started := false
+
+
+## A window being decoded on a worker: its task, the load it is of, its place and seconds, and its frames once decoded.
+class Landing:
+	var task := -1
+	var epoch := 0
+	var seq := 0
+	var t0 := 0.0
+	var t1 := 0.0
+	var frames := PackedVector2Array()
+
+
+## What is pushed from one window on: the frame it begins at and its song second.
+class Segment:
+	var at := 0
+	var t0 := 0.0
+
+
+## A window landed as the stream keeps it: [param seq] its place, [param t0]..[param t1] its seconds, [param frames] its samples.
+static func window_of(seq: int, t0: float, t1: float, frames: PackedVector2Array) -> Landed:
+	var out := Landed.new()
+	out.seq = seq
+	out.t0 = t0
+	out.t1 = t1
+	out.frames = frames
+	return out
 
 
 ## [param score] ([method Composer.score]) to stream from [param folder] (the Sound's own, where its takes and stems are
@@ -106,12 +162,42 @@ func setup(score: Dictionary, folder: String, bake: SongBake) -> void:
 	_score = score
 	_grid = SongBake.grid_of(score)
 	_folder = ProjectSettings.globalize_path(folder)
+	_hold_lines()
 	_bake = bake
 	_bake.take_sung.connect(_on_take)
 	DirAccess.make_dir_recursive_absolute(_folder.path_join("stream"))
 	DirAccess.make_dir_recursive_absolute(_folder.path_join("takes"))
 	_read_takes()
 	conduct()
+
+
+## The score's length and lines held as a frame reads them, as a score is handed.
+func _hold_lines() -> void:
+	_length = float(_score.get("length", 0.0))
+	_held = []
+	for line in SongBake.lines_of(_score):
+		var p: Dictionary = line["phrase"]
+		var l := Line.new()
+		l.id = String(line["id"])
+		l.key = String(line["key"])
+		l.voice = line["voice"]
+		l.phrase = p
+		l.words = p["words"]
+		l.at = float(p["at"])
+		l.lead = bool(p.get("lead", false))
+		l.length = _phrase_length(p)
+		l.text = String(p.get("text", ""))
+		l.take = SongBake.take_of(_folder, l.voice, p)
+		l.singer = l.voice.get("singer", {})
+		l.style = l.voice.get("style", {})
+		_held.append(l)
+	_sing_order = _held.duplicate()
+	_sing_order.sort_custom(_sung_before)
+
+
+## Whether line [param a] is sung before [param b]: the earlier first, a section's lead before the voices singing with it.
+static func _sung_before(a: Line, b: Line) -> bool:
+	return a.at < b.at if not is_equal_approx(a.at, b.at) else a.lead and not b.lead
 
 
 func _ready() -> void:
@@ -135,7 +221,7 @@ func conduct() -> void:
 		"playing": playing, "ahead": func() -> float: return made_ahead() if _open else -1.0,
 		"can_play": func() -> bool: return not _score.is_empty(),
 		"can_stop": func() -> bool: return _open,
-		"position": position, "length": func() -> float: return float(_score.get("length", 0.0)),
+		"position": position, "length": func() -> float: return _length,
 		"seek": seek,
 	})
 
@@ -143,7 +229,7 @@ func conduct() -> void:
 ## The song second being heard now.
 func position() -> float:
 	var seg := _segment()
-	return _from if seg.is_empty() else float(seg["t0"]) + float(_heard() - int(seg["at"])) / RATE
+	return _from if seg == null else seg.t0 + float(_heard() - seg.at) / RATE
 
 
 ## Whether the player is held for its voices ([constant BUFFER_FULL]).
@@ -162,7 +248,7 @@ func playing() -> bool:
 func made_ahead() -> float:
 	var frames := _pushed - _heard()
 	for q in _queue:
-		frames += (q["frames"] as PackedVector2Array).size()
+		frames += (q as Landed).frames.size()
 	return float(maxi(frames, 0)) / RATE
 
 
@@ -173,14 +259,14 @@ func _heard() -> int:
 	return maxi(0, _pushed - maxi(0, _ring - int(_playback.get_frames_available())))
 
 
-## The segment being heard ({} before the first).
-func _segment() -> Dictionary:
+## The segment being heard (null before the first).
+func _segment() -> Segment:
 	if not _open or _segments.is_empty():
-		return {}
+		return null
 	var heard := _heard()
-	var seg: Dictionary = _segments[0]
+	var seg: Segment = _segments[0]
 	for s in _segments:
-		if int(s["at"]) > heard:
+		if (s as Segment).at > heard:
 			break
 		seg = s
 	return seg
@@ -190,8 +276,8 @@ func _segment() -> Dictionary:
 func _pushed_to() -> float:
 	if _segments.is_empty():
 		return _from
-	var last: Dictionary = _segments[_segments.size() - 1]
-	return float(last["t0"]) + float(_pushed - int(last["at"])) / RATE
+	var last: Segment = _segments[_segments.size() - 1]
+	return last.t0 + float(_pushed - last.at) / RATE
 
 
 func play() -> void:
@@ -218,7 +304,7 @@ func stop_song() -> void:
 ## The song heard from second [param t]: the stream begun again there, paused where it was paused.
 func seek(t: float) -> void:
 	var was := _want_play and (not Spectrum.paused or _prerolling or _buffering)
-	_from = clampf(t, 0.0, maxf(float(_score.get("length", 0.0)) - 0.5, 0.0))
+	_from = clampf(t, 0.0, maxf(_length - 0.5, 0.0))
 	if _open:
 		close()
 		_want_play = was
@@ -231,6 +317,7 @@ func seek(t: float) -> void:
 func update(score: Dictionary) -> void:
 	_score = score
 	_grid = SongBake.grid_of(score)
+	_hold_lines()
 	_read_takes()
 	_missed.clear()
 	if not _open:
@@ -242,8 +329,8 @@ func update(score: Dictionary) -> void:
 		if ahead >= KEEP:
 			break
 		kept.append(q)
-		ahead += float((q["frames"] as PackedVector2Array).size()) / RATE
-		end = float(q["t1"])
+		ahead += float((q as Landed).frames.size()) / RATE
+		end = (q as Landed).t1
 	_queue = kept
 	_epoch += 1
 	_asking = 0
@@ -402,9 +489,18 @@ func _handle(line: String) -> void:
 			if int(meta["epoch"]) != _epoch:
 				return
 			var path := String(m["wav"])
-			var box := {}
-			var task := WorkerThreadPool.add_task(func() -> void: box["frames"] = _frames_of(path), true)  # heard as it is made
-			_landing.append({"task": task, "box": box, "epoch": _epoch, "meta": meta})
+			var l := Landing.new()
+			l.epoch = _epoch
+			l.seq = int(meta["seq"])
+			l.t0 = float(meta["t0"])
+			l.t1 = float(meta["t1"])
+			l.task = WorkerThreadPool.add_task(_decode.bind(l, path), true)  # heard as it is made
+			_landing.append(l)
+
+
+## A window's samples decoded into [param l] from [param path] ([method _frames_of]), on a worker.
+static func _decode(l: Landing, path: String) -> void:
+	l.frames = _frames_of(path)
 
 
 ## A window's samples as frames: the host's raw float32, left and right interleaved.
@@ -443,8 +539,7 @@ func _process(_delta: float) -> void:
 	Spectrum.known_origin = Spectrum.current.time - heard
 	if _subtitles != null and is_instance_valid(_subtitles):
 		_subtitles.set("time_base", Spectrum.current.time - heard)
-	if heard >= float(_score.get("length", 0.0)) - 0.05 and _queue.is_empty() and _asked + _from \
-		>= float(_score.get("length", 0.0)):
+	if heard >= _length - 0.05 and _queue.is_empty() and _asked + _from >= _length:
 		stop_song()
 
 
@@ -454,16 +549,16 @@ func _process(_delta: float) -> void:
 func _ask() -> void:
 	if _ready_load != _epoch or _host != "up":
 		return
-	var length := float(_score.get("length", 0.0))
+	var length := _length
 	while _from + _asked < length - 0.001 and _asking < 2:
 		var made_to := _from + _asked
 		var t1 := minf(_bar_at(made_to + WINDOW, true), length)
 		var wait := _unready(made_to, t1)
-		if not wait.is_empty():
+		if wait != null:
 			if not _voice_alive():
-				_miss(String(wait["i"]))  # nobody left to sing it
+				_miss(wait.id)  # nobody left to sing it
 				continue
-			var stop := _bar_at(float(wait["at"]) - TAKE_LEAD, false)
+			var stop := _bar_at(wait.at - TAKE_LEAD, false)
 			if stop <= made_to + 0.01:
 				return
 			t1 = stop
@@ -494,8 +589,8 @@ func _buffer() -> void:
 	var left := float(_pushed - _heard()) / RATE
 	var made := left
 	for q in _queue:
-		made += float((q["frames"] as PackedVector2Array).size()) / RATE
-	var done := _from + _asked >= float(_score.get("length", 0.0)) - 0.001 and _asking == 0
+		made += float((q as Landed).frames.size()) / RATE
+	var done := _from + _asked >= _length - 0.001 and _asking == 0
 	if _buffering:
 		if made >= BUFFER_FULL or (done and _inflight <= 0.0):
 			_buffering = false
@@ -514,7 +609,7 @@ func _say_waiting(on: bool) -> void:
 	var line := ""
 	if on:
 		var waiting := _unready(_from + _asked, _from + _asked + WINDOW)
-		line = ("buffering: singing \"%s\"" % String(waiting["text"])) if not waiting.is_empty() else "buffering"
+		line = ("buffering: singing \"%s\"" % waiting.text) if waiting != null else "buffering"
 	if line != _waiting_said:
 		_waiting_said = line
 		said.emit(line)
@@ -534,36 +629,43 @@ func _bar_at(t: float, after: bool) -> float:
 func _landed() -> void:
 	var still: Array = []
 	for l in _landing:
-		if not WorkerThreadPool.is_task_completed(int(l["task"])):
-			still.append(l)
+		var w: Landing = l
+		if not WorkerThreadPool.is_task_completed(w.task):
+			still.append(w)
 			continue
-		WorkerThreadPool.wait_for_task_completion(int(l["task"]))
-		if int(l["epoch"]) != _epoch:
+		WorkerThreadPool.wait_for_task_completion(w.task)
+		if w.epoch != _epoch:
 			continue
-		var meta: Dictionary = l["meta"]
 		_asking = maxi(_asking - 1, 0)
-		_inflight = maxf(0.0, _inflight - (float(meta["t1"]) - float(meta["t0"])))
+		_inflight = maxf(0.0, _inflight - (w.t1 - w.t0))
 		landed += 1
-		_queue.append({"seq": int(meta["seq"]), "t0": float(meta["t0"]), "t1": float(meta["t1"]),
-			"frames": (l["box"] as Dictionary).get("frames", PackedVector2Array()), "started": false})
+		_queue.append(window_of(w.seq, w.t0, w.t1, w.frames))
 	_landing = still
-	_queue.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["seq"]) < int(b["seq"]))
+	_queue.sort_custom(_by_seq)
+
+
+## Whether window [param a] is heard before [param b].
+static func _by_seq(a: Landed, b: Landed) -> bool:
+	return a.seq < b.seq
 
 
 func _push() -> void:
 	if _playback == null:
 		return
-	while _segments.size() > 1 and int(_segments[1]["at"]) <= _heard():
+	while _segments.size() > 1 and (_segments[1] as Segment).at <= _heard():
 		_segments.pop_front()
 	while not _queue.is_empty():
-		var head: Dictionary = _queue[0]
-		var frames: PackedVector2Array = head["frames"]
+		var head: Landed = _queue[0]
+		var frames := head.frames
 		var room := int(_playback.get_frames_available())
 		if room <= 0:
 			return
-		if not bool(head["started"]):
-			head["started"] = true
-			_segments.append({"at": _pushed, "t0": float(head["t0"])})
+		if not head.started:
+			head.started = true
+			var seg := Segment.new()
+			seg.at = _pushed
+			seg.t0 = head.t0
+			_segments.append(seg)
 		if frames.size() <= room:
 			_playback.push_buffer(frames)
 			_pushed += frames.size()
@@ -571,7 +673,7 @@ func _push() -> void:
 		else:
 			_playback.push_buffer(frames.slice(0, room))
 			_pushed += room
-			head["frames"] = frames.slice(room)
+			head.frames = frames.slice(room)
 			break
 	if _prerolling and _pushed >= int(PREROLL * RATE):
 		_prerolling = false
@@ -580,22 +682,17 @@ func _push() -> void:
 
 # --- the voice ------------------------------------------------------------------------------------------
 
-func _lines() -> Array:
-	return SongBake.lines_of(_score)
-
-
 ## Every line's kept take, read from the takes folder (a bake's and this stream's are one set).
 func _read_takes() -> void:
 	_takes.clear()
-	for line in _lines():
-		var p: Dictionary = line["phrase"]
-		var wav := SongBake.take_of(_folder, line["voice"], p)
+	for line in _held:
+		var l: Line = line
+		var wav := l.take
 		var meta := wav.get_basename() + ".json"
 		if FileAccess.file_exists(wav) and FileAccess.file_exists(meta):
 			var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(meta))
 			if got is Dictionary:
-				_takes[line["id"]] = {"wav": wav, "at": float(p["at"]) + float((got as Dictionary).get("start", 0.0)),
-					"voice": line["key"]}
+				_takes[l.id] = {"wav": wav, "at": l.at + float((got as Dictionary).get("start", 0.0)), "voice": l.key}
 
 
 ## The takes folder changed under it (a bake sang lines): what is kept there is read again and the host told.
@@ -612,19 +709,18 @@ func _known_takes() -> Array:
 	return out
 
 
-## The earliest line of any voice sung in [param t0]..[param t1] with no take yet, `{i (its id), at, text}`, {} for none
-## (a line the voice host could not sing, or that has gone without, is waited for no more).
-func _unready(t0: float, t1: float) -> Dictionary:
-	var first := {}
-	for line in _lines():
-		var p: Dictionary = line["phrase"]
-		var at := float(p["at"])
-		if at >= t1 + TAKE_LEAD or at + _phrase_length(p) <= t0 or _takes.has(line["id"]) or _missed.has(line["id"]):
+## The earliest line of any voice sung in [param t0]..[param t1] with no take yet ([Line]), null for none (a line the voice host
+## could not sing, or that has gone without, is waited for no more).
+func _unready(t0: float, t1: float) -> Line:
+	var first: Line = null
+	for line in _held:
+		var l: Line = line
+		if l.at >= t1 + TAKE_LEAD or l.at + l.length <= t0 or _takes.has(l.id) or _missed.has(l.id):
 			continue
-		if _failed.has(SongBake.take_of(_folder, line["voice"], p)):
+		if _failed.has(l.take):
 			continue
-		if first.is_empty() or at < float(first["at"]):
-			first = {"i": line["id"], "at": at, "text": String(p.get("text", ""))}
+		if first == null or l.at < first.at:
+			first = l
 	return first
 
 
@@ -665,20 +761,13 @@ func _sing() -> void:
 	if not _open and not _bake.voice_up():
 		return
 	var now := position()
-	var lines := _lines()
-	lines.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var ta := float(a["phrase"]["at"])
-		var tb := float(b["phrase"]["at"])
-		return ta < tb if not is_equal_approx(ta, tb) else bool(a["phrase"].get("lead", false)) \
-			and not bool(b["phrase"].get("lead", false)))
-	for line in lines:
-		var p: Dictionary = line["phrase"]
-		var at := float(p["at"])
+	for line in _sing_order:
+		var l: Line = line
 		# a line whose stretch is made already is not heard: the window went without it
-		if _takes.has(line["id"]) or at + _phrase_length(p) < maxf(now, _from + _asked):
+		if _takes.has(l.id) or l.at + l.length < maxf(now, _from + _asked):
 			continue
-		var wav := SongBake.take_of(_folder, line["voice"], p)
-		if _missed.has(line["id"]) or _failed.has(wav):
+		var wav := l.take
+		if _missed.has(l.id) or _failed.has(wav):
 			continue
 		var host := _bake.voice()
 		if not _bake.voice_up():
@@ -686,10 +775,9 @@ func _sing() -> void:
 		if not host.synthesized.is_connected(_on_sung):
 			host.synthesized.connect(_on_sung)
 			host.failed.connect(_on_failed)
-		var singer := SongBake.singer_of((line["voice"] as Dictionary).get("singer", {}))
+		var singer := SongBake.singer_of(l.singer)
 		_singing = wav
-		_sing_id = host.sing(p["words"], String(singer.get("voice", "kokoro")), _singing, SongBake.params_of(singer),
-			(line["voice"] as Dictionary).get("style", {}))
+		_sing_id = host.sing(l.words, String(singer.get("voice", "kokoro")), _singing, SongBake.params_of(singer), l.style)
 		return
 
 
@@ -709,9 +797,10 @@ func _on_take(wav: String, start: float) -> void:
 
 ## Every line of the score now whose take is [param wav] given it, and the host told.
 func _serve(wav: String, start: float) -> void:
-	for line in _lines():
-		if SongBake.take_of(_folder, line["voice"], line["phrase"]) == wav:
-			_takes[line["id"]] = {"wav": wav, "at": float((line["phrase"] as Dictionary)["at"]) + start, "voice": line["key"]}
+	for line in _held:
+		var l: Line = line
+		if l.take == wav:
+			_takes[l.id] = {"wav": wav, "at": l.at + start, "voice": l.key}
 	if _host == "up":
 		_send({"op": "takes", "takes": _known_takes()})
 	sung.emit()

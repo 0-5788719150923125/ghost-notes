@@ -108,6 +108,30 @@ class PlanView:
 	var tip := Vector3.ZERO
 	var seed := 0
 	var keep := false
+
+
+## A skin's surface as a frame reads it ([method at_mm]): its grid of points and normals a [constant SURFACE_STEP] apart, which
+## of them lie on it, the mesh a ray meets, which way it faces, and the skin's box and place in its holder - made once a skin.
+class SurfaceView:
+	var nx := 0
+	var ny := 0
+	var pos := PackedVector3Array()
+	var nrm := PackedVector3Array()
+	var hit := PackedByteArray()
+	var mesh: TriangleMesh = null
+	var front := Vector3.ZERO
+	var box := AABB()
+	var xform := Transform3D.IDENTITY
+	var holder: Node3D = null
+
+
+## What stands over a skin as a pad or a sponge presses onto it ([method _press_field]): where its grid of heights begins (the
+## skin's front's space, meters) and the picture of them.
+class PressView:
+	var at := Vector2.ZERO
+	var tex: Texture2D = null
+
+
 ## An act's own steps (seconds, at a hand's pace): fetched from where the tool rests to its work, a load from its paint, a rinse,
 ## a move between elements, and back where it was.
 const FETCH := 2.0
@@ -457,6 +481,8 @@ var _host_doc := {}       # the painter at the table's elements, read once a bui
 var _dust: Array = []         # [{t, p}] a pat's puff of powder, and a sweep's
 var _drawn_t := NAN
 var _tool_views := {}         # channel -> its tool as a frame reads it ([ToolView], [method _tool_view])
+var _surf_views: Array[SurfaceView] = []   # each skin's surface as a frame reads it ([method _surface_view])
+var _press_views: Array[PressView] = []    # ...and what stands over it, pressed onto ([method _press_view])
 var _paint_ents := {}         # channel -> its paint entries as a frame reads them ([PaintEntries], [method _paint_entries])
 # counts the times the tools or what the tracks keep were made anew: a [PlanView] of another is stale
 var _plan_gen := 0
@@ -621,6 +647,8 @@ func clear() -> void:
 			if is_instance_valid(st):
 				(st as Node).queue_free()
 	skins = []
+	_surf_views = []
+	_press_views = []
 	tools = {}
 	_plan_gen += 1
 	_clear_memo = {}
@@ -2926,52 +2954,91 @@ func _surface_of(sd: Dictionary) -> Dictionary:
 
 ## Where (x, y) millimeters on skin [param si] IS, in its holder's space: `[point, normal]`.
 func at_mm(si: int, xy: Vector2) -> Array:
-	var sf: Dictionary = (skins[si] as Dictionary)["surface"]
-	var nx := int(sf["nx"])
-	var ny := int(sf["ny"])
+	var sf := _surface_view(si)
+	var nx := sf.nx
+	var ny := sf.ny
 	var fx := clampf(xy.x / SURFACE_STEP, 0.0, float(nx - 1))
 	var fy := clampf(xy.y / SURFACE_STEP, 0.0, float(ny - 1))
 	var i := mini(int(fx), nx - 2)
 	var j := mini(int(fy), ny - 2)
 	var a := fx - float(i)
 	var b := fy - float(j)
-	var P: PackedVector3Array = sf["pos"]
-	var N: PackedVector3Array = sf["nrm"]
+	var P := sf.pos
+	var N := sf.nrm
 	var k := j * nx + i
 	var p := P[k].lerp(P[k + 1], a).lerp(P[k + nx].lerp(P[k + nx + 1], a), b)
 	var n := N[k].lerp(N[k + 1], a).lerp(N[k + nx].lerp(N[k + nx + 1], a), b)
 	# ...on the surface itself wherever there is one under it: the grid's corners only bound it and a face curves between them; by
 	# its edge (a corner of the cell off it) their blend would hang in front of a surface curving away, so its paint is laid all
 	# the same, projected straight in along its front. There it faces as it does.
-	var H: PackedByteArray = sf["hit"]
-	if sf.get("mesh") != null and (H[k] == 1 or H[k + 1] == 1 or H[k + nx] == 1 or H[k + nx + 1] == 1):
-		var sd: Dictionary = skins[si]
-		var box: AABB = sd["box"]
-		var front: Vector3 = sf["front"]
-		var from: Vector3 = (sd["xform"] as Transform3D) \
+	var H := sf.hit
+	if sf.mesh != null and (H[k] == 1 or H[k + 1] == 1 or H[k + nx] == 1 or H[k + nx + 1] == 1):
+		var box := sf.box
+		var front := sf.front
+		var from: Vector3 = sf.xform \
 			* Vector3(box.position.x + xy.x * 0.001, box.end.y - xy.y * 0.001, box.end.z + 0.02)
-		var got := Work._ray(sf["mesh"], from, -front)
+		var got := Work._ray(sf.mesh, from, -front)
 		if not got.is_empty():
 			p = got["position"]
 			if not (H[k] == 1 and H[k + 1] == 1 and H[k + nx] == 1 and H[k + nx + 1] == 1):
 				var hn: Vector3 = got["normal"]
 				n = hn if hn.dot(front) > 0.0 else -hn
-	return [p, n.normalized() if n.length() > 1e-6 else sf["front"]]
+	return [p, n.normalized() if n.length() > 1e-6 else sf.front]
 
 
 ## Which way skin [param si]'s surface faces at (x, y) millimeters, in its holder's space ([method at_mm]'s, with no ray).
 func _normal_mm(si: int, xy: Vector2) -> Vector3:
-	var sf: Dictionary = (skins[si] as Dictionary)["surface"]
-	var nx := int(sf["nx"])
-	var ny := int(sf["ny"])
+	var sf := _surface_view(si)
+	var nx := sf.nx
+	var ny := sf.ny
 	var fx := clampf(xy.x / SURFACE_STEP, 0.0, float(nx - 1))
 	var fy := clampf(xy.y / SURFACE_STEP, 0.0, float(ny - 1))
 	var i := mini(int(fx), nx - 2)
 	var j := mini(int(fy), ny - 2)
-	var N: PackedVector3Array = sf["nrm"]
+	var N := sf.nrm
 	var k := j * nx + i
 	var n := N[k].lerp(N[k + 1], fx - float(i)).lerp(N[k + nx].lerp(N[k + nx + 1], fx - float(i)), fy - float(j))
-	return n.normalized() if n.length() > 1e-6 else (sf["front"] as Vector3)
+	return n.normalized() if n.length() > 1e-6 else sf.front
+
+
+## What stands over skin [param si] as a frame presses onto it ([method _press_field]'s corner and picture of its heights), made
+## once a skin.
+func _press_view(si: int) -> PressView:
+	if _press_views.size() != skins.size():
+		_press_views.resize(skins.size())
+	var got: PressView = _press_views[si]
+	if got != null:
+		return got
+	var g := _press_field(skins[si])
+	var v := PressView.new()
+	v.at = g["at"]
+	v.tex = g["tex"]
+	_press_views[si] = v
+	return v
+
+
+## Skin [param si]'s surface as a frame reads it ([SurfaceView]), made once a skin.
+func _surface_view(si: int) -> SurfaceView:
+	if _surf_views.size() != skins.size():
+		_surf_views.resize(skins.size())
+	var got: SurfaceView = _surf_views[si]
+	if got != null:
+		return got
+	var sd: Dictionary = skins[si]
+	var sf: Dictionary = sd["surface"]
+	var v := SurfaceView.new()
+	v.nx = int(sf["nx"])
+	v.ny = int(sf["ny"])
+	v.pos = sf["pos"]
+	v.nrm = sf["nrm"]
+	v.hit = sf["hit"]
+	v.mesh = sf.get("mesh")
+	v.front = sf["front"]
+	v.box = sd["box"]
+	v.xform = sd["xform"]
+	v.holder = sd["holder"]
+	_surf_views[si] = v
+	return v
 
 
 ## Skin [param si]'s holder where it is at show time [param T], in the table's space.
@@ -5601,7 +5668,7 @@ func _tick_tool(ch: String, t: float, entries_of: Callable) -> void:
 		# ...on a skin, taking its shape ([method _press_on]) - held over it, or turned in the hand between its face and its
 		# corner; never at its paint, its water or its towel (a trip's hold)
 		if si >= 0 and (bool(h[3]) or h.size() <= 6):
-			_press_on(mat2, si, tool, h, tv.sponge_meshes[n])
+			_press_on(mat2, si, tv, h, tv.sponge_meshes[n])
 			mat2.set_shader_parameter("squash", Vector4.ZERO)
 			mat2.set_shader_parameter("squash_at", tv.center)
 			mat2.set_shader_parameter("flat_by", Vector3.ZERO)
@@ -5879,16 +5946,16 @@ func _press_field(sd: Dictionary) -> Dictionary:
 ## (prop_common.gdshaderinc's `press_`, [method press_lands]): what stands over the skin as a picture of its heights ([method
 ## _press_field]), this mesh as it is drawn now into the skin's front as it stands now and back, and how it is pressed ([method
 ## _press_of]).
-func _press_on(mat: ShaderMaterial, si: int, tool: Dictionary, h: Array, mesh: Node3D) -> void:
-	var sd: Dictionary = skins[si]
-	var g := _press_field(sd)
-	var to_front := (work._world_of(sd["holder"]) * (sd["xform"] as Transform3D)).affine_inverse()
+func _press_on(mat: ShaderMaterial, si: int, tv: ToolView, h: Array, mesh: Node3D) -> void:
+	var g := _press_view(si)
+	var sv := _surface_view(si)
+	var to_front := (work._world_of(sv.holder) * sv.xform).affine_inverse()
 	var m_world := work._world_of(mesh)
-	var node_to_front := to_front * work._world_of(tool["node"])
-	var ps := _press_of(tool, h, node_to_front)
-	var to_mesh := m_world.affine_inverse() * work._world_of(tool["node"])
-	var at: Vector2 = g["at"]
-	mat.set_shader_parameter("press_z", g["tex"])
+	var node_to_front := to_front * work._world_of(tv.node)
+	var ps := _press_of(tv.tool, h, node_to_front)
+	var to_mesh := m_world.affine_inverse() * work._world_of(tv.node)
+	var at := g.at
+	mat.set_shader_parameter("press_z", g.tex)
 	mat.set_shader_parameter("press_cells", Vector4(at.x, at.y, PRESS_CELL, float(ps["sag"])))
 	mat.set_shader_parameter("press_in", to_front * m_world)
 	mat.set_shader_parameter("press_out", (to_front * m_world).affine_inverse())

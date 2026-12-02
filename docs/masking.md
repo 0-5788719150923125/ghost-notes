@@ -21,7 +21,9 @@ Once in, a layer holds until one of three things ends it: 1. The raw checkpoint 
 
 Otherwise layering is additive: a later marker keying a second color stacks with the earlier work.
 
-The transition contract: every visual quantity leaving at_time() is transition-safe in one of three shapes, and nothing may drive a visual straight off a discrete snap: 1. CONTINUOUS - global keying scalars (threshold, feather, sat_floor), lerped across transition windows (GLOBAL_CONTINUOUS). 2. PRESENCE   - which screen layers are up (view_mode): the discrete value is kept for storage and labeling, the visuals consume the derived AMOUNT_FIELDS, which lerp. 3. LAYER      - everything a marker's channel carries (color, effect, strength, placement, coverage, contrast, resonance), baked into the layer, whose envelope does the transitioning. An identity change is two layers with complementary envelopes, a dissolve.
+The transition contract: every visual quantity leaving resolve() is transition-safe in one of three shapes, and nothing may drive a visual straight off a discrete snap: 1. CONTINUOUS - global keying scalars (threshold, feather, sat_floor), lerped across transition windows (GLOBAL_CONTINUOUS). 2. PRESENCE   - which screen layers are up (view_mode): the discrete value is kept for storage and labeling, the visuals consume the derived AMOUNT_FIELDS, which lerp. 3. LAYER      - everything a marker's channel carries (color, effect, strength, placement, coverage, contrast, resonance), baked into the layer, whose envelope does the transitioning. An identity change is two layers with complementary envelopes, a dissolve.
+
+The frame reads typed copies of the markers and tracks (packed rows, see resolve and `version`): EVERY EDIT TELLS THE SESSION, through its own setters or changed(); a marker or track edited in place without it leaves the frame drawing what was there before (tests/masking/mask_frame_check.gd).
 
 Source: [src/masking/mask_session.gd](../src/masking/mask_session.gd)
 
@@ -35,7 +37,7 @@ The timeline is a bespoke Control (`MaskTimeline`); the export button, status an
 
 View modes (MaskSession.VIEW_MODES + _build_video_composition) are the main screen and the inset as independent axes, cycled by one button (VIEW_CYCLE). Only one video decodes (`_player`, always raw); the fx layers re-draw its texture through [const SHADER], each only while visible, so "raw" costs no shader pass.
 
-view_mode is a per-marker field, not an editing preference: the toggle edits the marker at the playhead like every panel control (see _edit), the preview renders what session.at_time() resolves to, and the export relaunch (render_mode) runs the same per-frame logic, so the rendered file matches what is seen.
+view_mode is a per-marker field, not an editing preference: the toggle edits the marker at the playhead like every panel control (see _edit), the preview renders what session.resolve() makes of the timeline, and the export relaunch (render_mode) runs the same per-frame logic, so the rendered file matches what is seen.
 
 The region is universal, not an entry in EFFECT_CONTROLS: each marker carries a box in frame UV (reg_x0/y0/x1/y1 + reg_soft) that multiplies into its layer's on-screen weight, resolved per pixel; the default is the whole frame. It separates what a color key cannot (a yellow wall from a gold coin). The box is dragged on the video (see _build_region_overlay).
 

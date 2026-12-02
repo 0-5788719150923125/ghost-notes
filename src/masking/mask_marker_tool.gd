@@ -52,7 +52,7 @@ func _init() -> void:
 		overrides[key] = float(raw.substr(eq + 1))
 	var m: Dictionary = session.add_marker(t)
 	for key in overrides:
-		m[key] = overrides[key]
+		session.set_field(m, key, overrides[key])
 	if not session.save(abs_path):
 		printerr("failed to save session: ", abs_path)
 		quit(1)

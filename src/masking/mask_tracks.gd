@@ -17,10 +17,9 @@ class_name MaskTracks
 var editor: MaskEditor
 
 var audio_jobs: Array = []  # background sidecar-.ogg extractions, {pid, index, ogg}
-## Runtime state per session.tracks[i], not persisted (rebuilt from the data every _ready_with_session):
-## {player: VideoStreamPlayer, view: TextureRect, active: bool}. `active` is whether the track is currently the one
-## playing (see sync), so entering or leaving its window seeks and starts or pauses it once, not every frame.
-var runtime: Array = []
+## The players and views of session.tracks[i], not persisted (built again from the data every _ready_with_session);
+## null while the track's video is still transcoding.
+var runtime: Array[Lane] = []
 var _import_dialog: FileDialog
 var import_pid := -1
 var _import_pending := {}   # {source, video, index} - the lane is added up front, this tracks its transcode
@@ -29,6 +28,26 @@ var _import_pending := {}   # {source, video, index} - the lane is added up fron
 const _LANE_H := 28.0
 # A lane's label starts past the volume knob (anchored top-left, offset_right 34) plus a small gap.
 const _LANE_LABEL_LEFT := 38.0
+
+
+## One track's players and views.
+class Lane:
+	extends RefCounted
+	var player: VideoStreamPlayer
+	var view: TextureRect
+	var wrap: Control
+	var audio: AudioStreamPlayer   # null for a silent track, or until its sidecar sound is attached
+	## Whether the track is the one playing (see sync), so entering or leaving its window seeks and starts or pauses it
+	## once, not every frame.
+	var active := false
+
+	## Free its nodes.
+	func free_nodes() -> void:
+		player.queue_free()
+		wrap.queue_free()
+		if audio != null:
+			audio.queue_free()
+
 
 # --- tracks: trim lanes, import, playback sync ------------------------------------------------
 
@@ -71,8 +90,12 @@ func build_view(i: int) -> void:
 	player.volume = 0.0
 
 	while runtime.size() <= i:
-		runtime.append({})
-	runtime[i] = {"player": player, "view": view, "wrap": wrap, "audio": null, "active": false}
+		runtime.append(null)
+	var lane := Lane.new()
+	lane.player = player
+	lane.view = view
+	lane.wrap = wrap
+	runtime[i] = lane
 	player.paused = true
 	player.play()   # must be playing before .stream_position can be set (see sync)
 	_ensure_track_audio(i)   # attaches .audio now (cached sidecar) or when ffmpeg finishes
@@ -110,7 +133,7 @@ func _ensure_track_audio(i: int) -> void:
 
 ## Load a track's sidecar .ogg into an AudioStreamPlayer and hang it on the runtime.
 func _attach_track_audio(i: int, abs_ogg: String) -> void:
-	if i < 0 or i >= runtime.size() or not (runtime[i] is Dictionary):
+	if i < 0 or i >= runtime.size() or runtime[i] == null:
 		return
 	var stream := AudioStreamOggVorbis.load_from_file(abs_ogg)
 	if stream == null:
@@ -118,7 +141,7 @@ func _attach_track_audio(i: int, abs_ogg: String) -> void:
 	var ap := AudioStreamPlayer.new()
 	ap.stream = stream
 	editor.add_child(ap)
-	runtime[i]["audio"] = ap
+	runtime[i].audio = ap
 
 
 ## Poll the background sidecar extractions; attach each track's audio as ffmpeg finishes.
@@ -131,7 +154,7 @@ func poll_audio() -> void:
 				_attach_track_audio(idx, String(job.ogg))
 			elif idx >= 0 and idx < editor.session.tracks.size():
 				# ffmpeg produced nothing: the track has no audio stream. Recorded so extraction is not retried.
-				editor.session.tracks[idx]["no_audio"] = true
+				editor.session.set_track_field(idx, "no_audio", true)
 				editor._mark_dirty()
 			audio_jobs.remove_at(j)
 
@@ -141,7 +164,7 @@ func _track_getter(i: int, field: String) -> Callable:
 
 
 func _track_setter(i: int, field: String) -> Callable:
-	return func(v): editor.session.tracks[i][field] = v
+	return func(v): editor.session.set_track_field(i, field, v)
 
 
 ## Rebuild every trim/track lane from session state (the primary clip's trim block plus one per session.tracks entry)
@@ -253,7 +276,7 @@ func refresh_lanes() -> void:
 		# `volume` every frame, so pulling it changes the level live.
 		lane.add_child(_volume_knob(
 			func(): return float(editor.session.tracks[idx].get("volume", 1.0)),
-			func(v): editor.session.tracks[idx]["volume"] = v,
+			func(v): editor.session.set_track_field(idx, "volume", v),
 			Color(0.6, 0.95, 0.7)))
 
 	# The lane stack sits above the marker strip, and the video's letterboxed slot (see _build_editor_ui) shrinks to
@@ -307,15 +330,11 @@ func _delete_track(i: int) -> void:
 		return
 	editor._undo.push("", "deleted a track")
 	if i < runtime.size():
-		var rt: Dictionary = runtime[i]
-		if rt.has("player"):
-			(rt.player as Node).queue_free()
-		if rt.has("wrap"):
-			(rt.wrap as Node).queue_free()
-		if rt.has("audio") and rt.audio != null:
-			(rt.audio as Node).queue_free()
+		if runtime[i] != null:
+			runtime[i].free_nodes()
 		runtime.remove_at(i)
 	editor.session.tracks.remove_at(i)
+	editor.session.changed()
 	refresh_lanes()
 	editor._mark_dirty()
 
@@ -345,6 +364,7 @@ func _split_track(i: int) -> void:
 	track["clip_out"] = split_local
 	track["fade_out"] = 0.0
 	editor.session.tracks.append(right)
+	editor.session.changed()
 	editor._undo.reconcile_tracks()
 	refresh_lanes()
 	editor._mark_dirty()
@@ -378,6 +398,7 @@ func _split_main() -> void:
 	editor.session.clip_out = split_t
 	editor.session.main_fade_out = 0.0
 	editor.session.tracks.append(right)
+	editor.session.changed()
 	editor._undo.reconcile_tracks()
 	refresh_lanes()
 	editor._mark_dirty()
@@ -441,8 +462,9 @@ func _start_track_import(source: String) -> void:
 		"x": 0.68, "y": 0.04, "w": 0.28, "h": 0.28,
 		"volume": 1.0,
 	})
+	editor.session.changed()
 	while runtime.size() <= idx:
-		runtime.append({})   # empty slot: sync skips it until the video loads
+		runtime.append(null)   # empty slot: sync skips it until the video loads
 	refresh_lanes()                # the new timeline lane is on screen NOW
 	editor._mark_dirty()
 	_import_pending = {"source": source, "video": video, "index": idx}
@@ -468,6 +490,7 @@ func _cancel_pending_track() -> void:
 		var idx := int(_import_pending.index)
 		if idx >= 0 and idx < editor.session.tracks.size():
 			editor.session.tracks.remove_at(idx)
+			editor.session.changed()
 			if idx < runtime.size():
 				runtime.remove_at(idx)
 			refresh_lanes()
@@ -495,6 +518,7 @@ func finish_import() -> void:
 	t["duration"] = dur
 	if was_full:
 		t["clip_out"] = dur
+	editor.session.changed()
 	build_view(idx)          # now the .ogv exists: load its PiP player
 	refresh_lanes()
 	editor._mark_dirty()
@@ -514,8 +538,8 @@ func sync() -> void:
 	for i in editor.session.tracks.size():
 		if i >= runtime.size():
 			continue
-		var rt: Dictionary = runtime[i]
-		if not rt.has("player"):
+		var rt: Lane = runtime[i]
+		if rt == null:
 			continue
 		var track: Dictionary = editor.session.tracks[i]
 		var offset := float(track.get("offset", 0.0))
@@ -525,7 +549,7 @@ func sync() -> void:
 		var inside: bool = cout > cin and local_t >= cin and local_t < cout
 		var tplayer: VideoStreamPlayer = rt.player
 		var wrap: Control = rt.wrap
-		var taudio: AudioStreamPlayer = rt.get("audio")   # may be null (silent track)
+		var taudio: AudioStreamPlayer = rt.audio   # may be null (silent track)
 		# This track owns the PiP only when V has selected it (pip_track == i+1); the box is still gated by inset_show.
 		var selected := editor._pip_track == i + 1
 		# The clip's fade envelope: audio and video ramp together over fade_in seconds after the clip's start and
@@ -535,11 +559,11 @@ func sync() -> void:
 		if inside:
 			wrap.visible = editor._last_inset_show > 0.001 and selected
 			wrap.modulate.a = g   # VIDEO fade, coupled to the audio one below
-			if not bool(rt.active) or absf(tplayer.stream_position - local_t) > 0.2:
+			if not rt.active or absf(tplayer.stream_position - local_t) > 0.2:
 				tplayer.stream_position = local_t
 				rt.active = true
 			tplayer.paused = not editor._playing
-			var view: TextureRect = rt.view
+			var view := rt.view
 			if view != null:
 				view.texture = tplayer.get_video_texture()
 			if taudio != null:

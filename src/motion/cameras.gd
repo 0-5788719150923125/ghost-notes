@@ -471,8 +471,11 @@ static func entry_of(list: Array, sort: String) -> Dictionary:
 
 ## A shot `{eye, at, fov}` (meters, degrees) as a camera transform.
 static func transform_of(shot: Dictionary) -> Transform3D:
-	var eye: Vector3 = shot["eye"]
-	var at: Vector3 = shot["at"]
+	return transform_at(shot["eye"], shot["at"])
+
+
+## A camera at [param eye] looking at [param at], as a transform ([method transform_of]).
+static func transform_at(eye: Vector3, at: Vector3) -> Transform3D:
 	var d := at - eye
 	if d.length() < 0.0001:
 		d = Vector3(0, -1, -0.01)
@@ -487,8 +490,15 @@ static func blend(a: Dictionary, b: Dictionary, w: float, center := Vector3.ZERO
 		return a
 	if w >= 1.0:
 		return b
-	var ea: Vector3 = a["eye"] - center
-	var eb: Vector3 = b["eye"] - center
+	return {"eye": blend_eye(a["eye"], b["eye"], w, center), "at": (a["at"] as Vector3).lerp(b["at"], w),
+		"fov": lerpf(float(a["fov"]), float(b["fov"]), w),
+		"mini": lerpf(float(a.get("mini", 0.0)), float(b.get("mini", 0.0)), w)}
+
+
+## An eye at [param a] toward one at [param b] by [param w], round [param center] ([method blend]).
+static func blend_eye(a: Vector3, b: Vector3, w: float, center := Vector3.ZERO) -> Vector3:
+	var ea: Vector3 = a - center
+	var eb: Vector3 = b - center
 	var ra := Vector2(ea.x, ea.z).length()
 	var rb := Vector2(eb.x, eb.z).length()
 	var aa := atan2(ea.x, ea.z)
@@ -498,9 +508,7 @@ static func blend(a: Dictionary, b: Dictionary, w: float, center := Vector3.ZERO
 	# ...a move between two far sides of the table rises a little over it, as a hand-held camera would carry
 	var arc := absf(angle_difference(aa, ab)) / PI
 	var y := lerpf(ea.y, eb.y, w) + arc * 4.0 * w * (1.0 - w) * 0.12
-	var eye := center + Vector3(sin(ang) * r, y, cos(ang) * r)
-	return {"eye": eye, "at": (a["at"] as Vector3).lerp(b["at"], w), "fov": lerpf(float(a["fov"]), float(b["fov"]), w),
-		"mini": lerpf(float(a.get("mini", 0.0)), float(b.get("mini", 0.0)), w)}
+	return center + Vector3(sin(ang) * r, y, cos(ang) * r)
 
 
 ## What a table's camera with [param fov] (degrees) sees at a distance of one, as half the frame across and half up, in a frame

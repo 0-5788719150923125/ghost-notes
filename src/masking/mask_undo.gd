@@ -122,13 +122,9 @@ func reconcile_tracks() -> void:
 	if editor._composition_parent == null:
 		return   # render_mode / no editor UI - tracks aren't interactive there anyway
 	while editor._tracks.runtime.size() > editor.session.tracks.size():
-		var rt: Dictionary = editor._tracks.runtime.pop_back()
-		if rt.has("player"):
-			(rt.player as Node).queue_free()
-		if rt.has("wrap"):
-			(rt.wrap as Node).queue_free()
-		if rt.has("audio") and rt.audio != null:
-			(rt.audio as Node).queue_free()
+		var rt: MaskTracks.Lane = editor._tracks.runtime.pop_back()
+		if rt != null:
+			rt.free_nodes()
 	for i in editor.session.tracks.size():
 		if i >= editor._tracks.runtime.size():
 			editor._tracks.build_view(i)

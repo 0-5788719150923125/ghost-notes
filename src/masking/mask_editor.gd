@@ -23,7 +23,7 @@ class_name MaskEditor
 ## texture through [const SHADER], each only while visible, so "raw" costs no shader pass.
 ##
 ## view_mode is a per-marker field, not an editing preference: the toggle edits the marker at the playhead like every
-## panel control (see _edit), the preview renders what session.at_time() resolves to, and the export relaunch
+## panel control (see _edit), the preview renders what session.resolve() makes of the timeline, and the export relaunch
 ## (render_mode) runs the same per-frame logic, so the rendered file matches what is seen.
 ##
 ## The region is universal, not an entry in EFFECT_CONTROLS: each marker carries a box in frame UV (reg_x0/y0/x1/y1 +
@@ -245,8 +245,8 @@ var _ft_sigma := 2.5
 ## The clown layer's region box, mirrored CPU-side so the face search honors it too (see _face_region_at).
 var _clown_region := Vector4(0.0, 0.0, 1.0, 1.0)
 
-## The live audio layer (see _apply_audio_fx); empty when no audio marker governs.
-var _audio_layer := {}
+## The timeline resolved for this frame (see MaskSession.resolve), held and filled again each frame.
+var _frame := MaskSession.Frame.new()
 var _clown_bleed := 0.0    # its Bleed / Settle / Hollow knobs, fed to the paint sim
 var _clown_settle := 0.35
 var _clown_hollow := 0.0
@@ -966,7 +966,7 @@ func _build_render_view() -> void:
 	# markers can sit before clip_in. clip_in still bounds the restore clamp and the kept-range end via content_end().
 	_player.play()
 	_player.stream_position = 0.0
-	_apply_frame_state(session.at_time(0.0))
+	_apply_frame_state(0.0, _player.stream_position)
 	# The export quits on the deterministic movie clock reaching content_end() (see _process), not on the audio
 	# finishing: an audio track shorter than the session would cut the movie short.
 
@@ -993,7 +993,7 @@ func _build_editor_ui() -> void:
 	_export.build_ui()
 	_build_feedback()
 	_refresh_panel()
-	_apply_frame_state(session.at_time(_player.stream_position))
+	_apply_frame_state(_player.stream_position, _player.stream_position)
 
 
 ## Where the interactive chrome (timeline, lanes, panel) parents: `self` live; in a render-mode export that uses META,
@@ -1428,26 +1428,27 @@ func _tick_umbra() -> void:
 
 ## The one place the umbra's knobs are read off a layer (`tests/masking/umbra_look_probe.gd` calls it rather than
 ## keeping a copy, so a probe renders the real mappings).
-func _umb_read_layer(l: Dictionary, env: float) -> void:
+## The layer is `v`'s row at `b` (VECTOR_FIELDS order: MaskSession.Frame, or MaskSession.row_of with `b` 0).
+func _umb_read_layer(v: PackedFloat64Array, b: int, env: float) -> void:
 	# Scale is a real size relative to the subject: at 1.0 the ghost is their own size and stands beside them; past
 	# that it looms. Its head cannot leave the frame at any setting (see _umb_solve_cast).
-	_umb_scale = clampf(float(l.get("fx_scale", 1.0)), 0.4, 3.2)
-	_umb_pan = Vector2(float(l.get("fx_x", 0.0)), float(l.get("fx_y", 0.0))) * 0.25
+	_umb_scale = clampf(v[b + MaskSession.F_FX_SCALE], 0.4, 3.2)
+	_umb_pan = Vector2(v[b + MaskSession.F_FX_X], v[b + MaskSession.F_FX_Y]) * 0.25
 	# Resonance folds in as it does for the shader's density array: the loom breathes with the audio.
-	var ures := float(l.get("resonance", 0.0))
-	_umb_loom = clampf(float(l.get("fx_density", 0.45)) + 0.5 * ures * (env - 0.35), 0.0, 1.0)
-	_umb_roil = clampf(float(l.get("fx_contrast", 0.5)), 0.0, 1.0)
-	_umb_rise = maxf(0.05, float(l.get("fx_speed", 1.0)))
-	_umb_wisp = clampf(float(l.get("fx_smooth", 0.0)), 0.0, 1.0)
-	_umb_cling = clampf(float(l.get("fx_lag", 0.35)), 0.0, 1.0)
+	var ures := v[b + MaskSession.F_RESONANCE]
+	_umb_loom = clampf(v[b + MaskSession.F_FX_DENSITY] + 0.5 * ures * (env - 0.35), 0.0, 1.0)
+	_umb_roil = clampf(v[b + MaskSession.F_FX_CONTRAST], 0.0, 1.0)
+	_umb_rise = maxf(0.05, v[b + MaskSession.F_FX_SPEED])
+	_umb_wisp = clampf(v[b + MaskSession.F_FX_SMOOTH], 0.0, 1.0)
+	_umb_cling = clampf(v[b + MaskSession.F_FX_LAG], 0.0, 1.0)
 	# Umbra-only views onto fields other effects own (umbra never keys; `swap`/`intensity_b` are the two fields the
 	# two-channel era left, which the clown reads under its own names). Stand's low end reaches behind the subject
 	# (0.15): the mass is only masked at render, so overlapping is free and it emerges at their edges.
-	_umb_stand = 0.15 + clampf(float(l.get("threshold", 0.24)), 0.0, 1.0) * 1.85
-	_umb_lead = clampf(float(l.get("feather", 0.12)), 0.0, 0.5) * 1.6
-	_umb_eye_amt = clampf(float(l.get("sat_floor", 0.18)), 0.0, 1.0)
-	_umb_lean = clampf(float(l.get("swap", 0.45)), 0.0, 1.0)
-	_umb_narrow = clampf(float(l.get("intensity_b", 0.35)), 0.0, 0.75)
+	_umb_stand = 0.15 + clampf(v[b + MaskSession.F_THRESHOLD], 0.0, 1.0) * 1.85
+	_umb_lead = clampf(v[b + MaskSession.F_FEATHER], 0.0, 0.5) * 1.6
+	_umb_eye_amt = clampf(v[b + MaskSession.F_SAT_FLOOR], 0.0, 1.0)
+	_umb_lean = clampf(v[b + MaskSession.F_SWAP], 0.0, 1.0)
+	_umb_narrow = clampf(v[b + MaskSession.F_INTENSITY_B], 0.0, 0.75)
 
 
 ## The cast transform, solved for the current playhead. Everything is in aspect-corrected space (x times the frame
@@ -1839,10 +1840,10 @@ func _face_frame(img: Image, tdir: Vector3, prev_lum: PackedFloat32Array) -> Dic
 func _update_track_frame() -> void:
 	if _tracks.runtime.is_empty():
 		return
-	var rt: Dictionary = _tracks.runtime[0]
-	if not rt.has("player"):
+	var rt: MaskTracks.Lane = _tracks.runtime[0]
+	if rt == null:
 		return
-	var tp: VideoStreamPlayer = rt.player
+	var tp := rt.player
 	if tp == null:
 		return
 	var ttex := tp.get_video_texture()
@@ -3232,7 +3233,7 @@ func _edit(field: String, value: float) -> void:
 		created = true
 	else:
 		_undo.push("marker:%d:%s" % [_select_generation, field], "adjusted %s" % field.capitalize())
-	m[field] = value
+	session.set_field(m, field, value)
 	# Assigning a drawing effect to a marker whose own view shows no fx surface would leave a layer that holds but is
 	# hidden by this marker's view. Bump the view to the nearest fx-showing mode, preserving the surface choice (raw ->
 	# masked, pip_raw -> pip), never for restore/clear (they draw nothing). A marker minted by a panel touch bumps too,
@@ -3246,7 +3247,7 @@ func _edit(field: String, value: float) -> void:
 			and eid != MaskSession.EFFECT_CLEAR \
 			and float(m.get("intensity_a", 0.0)) > 0.0
 		if drawing and (vm == 2 or vm == 3):
-			m["view_mode"] = 1.0 if vm == 2 else 0.0
+			session.set_field(m, "view_mode", 1.0 if vm == 2 else 0.0)
 	if field == "effect_a":
 		_update_effect_controls(int(value))
 	_timeline.selected = _selected
@@ -3572,12 +3573,11 @@ func _track_level_db(v: float, g: float) -> float:
 ## ramps in dB, one coupled envelope. modulate reaches only the raw view (mask_split.gdshader's fragment() samples
 ## TEXTURE, not COLOR), so u_fade carries the same `g` into the shader. Deterministic off the playhead, so live and
 ## export match.
-func _apply_main_fade() -> void:
+func _apply_main_fade(t: float) -> void:
 	if _player == null:
 		return
 	var cin := session.clip_in
 	var cout := session.effective_clip_out()
-	var t := _player.stream_position
 	# Past the main clip's kept range, the composite's alpha follows the continuation track (see
 	# MaskSession.continuation_track_at) that owns `t`, with its own fade_in/fade_out, since that track's own frame is
 	# the picture there. With no owner (a gap, or past all content) it holds at full opacity.
@@ -3587,10 +3587,8 @@ func _apply_main_fade() -> void:
 	else:
 		var cont_idx := session.continuation_track_at(t)
 		if cont_idx != -1:
-			var tr: Dictionary = session.tracks[cont_idx]
-			var offset := float(tr.get("offset", 0.0))
-			var span := float(tr.get("clip_out", 0.0)) - float(tr.get("clip_in", 0.0))
-			g = _clip_fade_gain(t - offset, span, float(tr.get("fade_in", 0.0)), float(tr.get("fade_out", 0.0)))
+			g = _clip_fade_gain(t - session.track_offset(cont_idx), session.track_span(cont_idx),
+				session.track_fade_in(cont_idx), session.track_fade_out(cont_idx))
 	if _composition_parent != null:
 		_composition_parent.modulate.a = g
 	_mat_main.set_shader_parameter("u_fade", g)
@@ -3605,7 +3603,7 @@ func _apply_main_fade() -> void:
 
 # --- view mode: main (raw/fx) x inset (hidden/raw/fx) ---------------------------------------------
 # A per-marker field (MaskSession.VIEW_MODES), see class doc. There is no standalone "current mode" variable: the
-# source of truth is session.at_time(playhead), read fresh every frame in _process (live and render_mode alike) and
+# source of truth is session.resolve(playhead), worked out every frame in _process (live and render_mode alike) and
 # applied via _apply_frame_state, which consumes the continuous per-layer amounts, so mode changes fade across their
 # marker's window.
 
@@ -3614,7 +3612,7 @@ func _apply_main_fade() -> void:
 const VIEW_CYCLE := [2, 3, 0, 5, 4, 1]   # raw -> pip_raw -> pip -> fx+raw-pip -> masked_pip -> masked
 
 
-## The marker governing time `t`: the last-wins search at_time() uses for its `cur`, exposed for callers that need the
+## The marker governing time `t`: the last-wins search resolve() uses for its `cur`, exposed for callers that need the
 ## marker object, not the resolved copy. Null before the first marker.
 func _governing_marker(t: float) -> Variant:
 	if session == null:
@@ -3655,7 +3653,7 @@ func _cycle_view_mode() -> void:
 		_selected = _governing_marker(t)
 	_edit("view_mode", float(int(nxt[0])))   # plants/selects a marker if needed; applied next frame
 	if _selected != null:
-		_selected["pip_track"] = float(int(nxt[1]))
+		session.set_field(_selected, "pip_track", float(int(nxt[1])))
 		_mark_dirty()
 
 
@@ -3777,8 +3775,8 @@ func _process(_dt: float) -> void:
 		_pending_restore_tries += 1
 	# Same resolve live or exported: whatever the timeline says now is what is shown. Live reads the (just-restored)
 	# video position; export reads the deterministic movie clock.
-	_apply_frame_state(session.at_time(render_pos if render_mode else _player.stream_position))
-	_apply_main_fade()   # dim the whole composite + main audio at the clip's fade edges
+	_apply_frame_state(render_pos if render_mode else _player.stream_position, _player.stream_position)
+	_apply_main_fade(_player.stream_position)   # dim the whole composite + main audio at the clip's fade edges
 	# The fx overlay re-draws whichever raw source is active: _player while the main clip's kept range covers it, else
 	# _cont_view's texture (a continuation track's own decode, see _apply_frame_state), each only while on screen; "raw"
 	# mode skips both and their shader passes.
@@ -3915,67 +3913,70 @@ func _process(_dt: float) -> void:
 	_export.poll()
 
 
-## Pushes one resolved timeline state (see MaskSession.at_time) into the layers: channel params to both materials, each
-## layer's intensities scaled by its own presence amount, so a mode transition is a fade, not a toggle. The inset's
-## border fades with it (modulate), and fully-absent layers are hidden so they cost nothing.
-func _apply_frame_state(p: Dictionary) -> void:
-	var main_amt := clampf(float(p.get("main_fx", 0.0)), 0.0, 1.0)
-	var inset_show := clampf(float(p.get("inset_show", 0.0)), 0.0, 1.0)
-	var inset_fx := clampf(float(p.get("inset_fx", 0.0)), 0.0, 1.0)
+## Resolves the timeline at `at` (see MaskSession.resolve) and pushes it into the layers: channel params to both
+## materials, each layer's intensities scaled by its own presence amount, so a mode transition is a fade, not a toggle.
+## The inset's border fades with it (modulate), and fully-absent layers are hidden so they cost nothing. `t` is the
+## clip's own position, the clock the patterns and the echo ring run on.
+func _apply_frame_state(at: float, t: float) -> void:
+	var p := _frame
+	session.resolve(at, p)
+	var main_amt := clampf(p.main_fx, 0.0, 1.0)
+	var inset_show := clampf(p.inset_show, 0.0, 1.0)
+	var inset_fx := clampf(p.inset_fx, 0.0, 1.0)
 	if _peek_raw:
 		main_amt = 0.0
 		inset_show = 0.0
 		inset_fx = 0.0
 	_last_inset_show = inset_show
 	# Which source fills the PiP this frame; falls back to the main clip if the stored index is past the track count.
-	var pt := int(p.get("pip_track", 0.0))
+	var pt := int(p.pip_track)
 	_pip_track = 0 if (_peek_raw or pt < 0 or pt > session.tracks.size()) else pt
-	var t: float = _player.stream_position if _player != null else 0.0
 	var env := _waveform.env_at(t)
-	var layers: Array = p.get("layers", [])
+	# Layer k's fields are v[k * FIELD_COUNT + MaskSession.F_*], its envelope p.env[k].
+	var v := p.vals
+	var fc := MaskSession.FIELD_COUNT
 	# Does a chimera layer render this frame? _maybe_capture_echo reads this to decide whether the track readback is
 	# worth doing; _temporal_active gates the echo/whisp capture on what is on screen, not the session's marker list.
 	_chimera_active = false
-	_audio_layer = {}
+	var audio_k := -1   # the live audio layer, -1 when no audio marker governs
 	_temporal_active = false
 	_clown_active = false
 	_umbra_active = false
 	_meta_amount = 0.0
-	for l in layers:
-		var le := int(l.get("effect_a", 0))
+	for k in p.count:
+		var b := k * fc
+		var le := int(v[b + MaskSession.F_EFFECT_A])
 		if le == MaskSession.EFFECT_CHIMERA:
 			_chimera_active = true
 		if le == MaskSession.EFFECT_UMBRA:
 			_umbra_active = true
-			_umb_read_layer(l, env)
+			_umb_read_layer(v, b, env)
 		if le == MaskSession.EFFECT_CLOWN:
 			_clown_active = true
-			_clown_fs = clampf(float(l.get("fx_scale", 1.0)), 0.3, 2.5)
-			_clown_bleed = clampf(float(l.get("fx_smooth", 0.0)), 0.0, 1.0)
-			_clown_settle = clampf(float(l.get("fx_lag", 0.35)), 0.0, 1.0)
-			_clown_hollow = clampf(float(l.get("fx_stick", 0.0)), 0.0, 1.0)
+			_clown_fs = clampf(v[b + MaskSession.F_FX_SCALE], 0.3, 2.5)
+			_clown_bleed = clampf(v[b + MaskSession.F_FX_SMOOTH], 0.0, 1.0)
+			_clown_settle = clampf(v[b + MaskSession.F_FX_LAG], 0.0, 1.0)
+			_clown_hollow = clampf(v[b + MaskSession.F_FX_STICK], 0.0, 1.0)
 			# Four keying/pattern fields clown never keys or patterns with, read under their clown names (see the vars' doc).
-			_clown_evidence = clampf(float(l.get("resonance", 0.0)), 0.0, 1.0)
+			_clown_evidence = clampf(v[b + MaskSession.F_RESONANCE], 0.0, 1.0)
 			# Ranges chosen so the stored defaults land on "exactly the measured face": eye 1.0x, no drip, smile at the real
 			# mouth's width, no sweep. Eye size is 1.2x at the bottom of the slider, 2.2x at the default, 5.2x wound up (a
 			# negative scale would turn the hull inside out).
-			_clown_eye_size = 1.2 + clampf(float(l.get("threshold", 0.24)), 0.0, 1.0) * 4.0
-			_clown_drip = clampf(float(l.get("sat_floor", 0.18)), 0.0, 1.0) - 0.18
+			_clown_eye_size = 1.2 + clampf(v[b + MaskSession.F_THRESHOLD], 0.0, 1.0) * 4.0
+			_clown_drip = clampf(v[b + MaskSession.F_SAT_FLOOR], 0.0, 1.0) - 0.18
 			# These sit on fields that default to 0, so 0 is a good value: a lean streak with a gentle bow is a tear of
 			# liner. The smudge floor is a soft edge, not the polygon: a hard-edged oval is the fault this control exists
 			# for, and the floor rounds off the 16-vertex hull's facets, visible at any real Eye size.
-			_clown_smudge = 0.45 + clampf(float(l.get("swap", 0.0)), 0.0, 1.0) * 0.55
-			_clown_drip_w = 0.35 + clampf(float(l.get("fx_y", 0.0)), 0.0, 1.0) * 0.80
-			_clown_drip_curve = 0.45 + clampf(float(l.get("intensity_b", 0.0)),
-				0.0, 1.0) * 1.55
-			_clown_smile_w = 1.0 + (clampf(float(l.get("feather", 0.12)), 0.0, 0.5) - 0.12) * 8.0
-			_clown_smile_curve = (clampf(float(l.get("fx_speed", 1.0)), 0.0, 2.0) - 1.0) * 0.12
+			_clown_smudge = 0.45 + clampf(v[b + MaskSession.F_SWAP], 0.0, 1.0) * 0.55
+			_clown_drip_w = 0.35 + clampf(v[b + MaskSession.F_FX_Y], 0.0, 1.0) * 0.80
+			_clown_drip_curve = 0.45 + clampf(v[b + MaskSession.F_INTENSITY_B], 0.0, 1.0) * 1.55
+			_clown_smile_w = 1.0 + (clampf(v[b + MaskSession.F_FEATHER], 0.0, 0.5) - 0.12) * 8.0
+			_clown_smile_curve = (clampf(v[b + MaskSession.F_FX_SPEED], 0.0, 2.0) - 1.0) * 0.12
 			# fx_x defaults to 0, and 0 is a good value: some feather is always wanted, so the range is soft to softer.
-			_clown_feather = 0.012 + clampf(float(l.get("fx_x", 0.0)), 0.0, 1.0) * 0.055
-			_ft_sigma = MaskFaceTrack.sigma_for(float(l.get("hue_b", 0.0)))
-			_clown_region = Vector4(
-				float(l.get("reg_x0", 0.0)), float(l.get("reg_y0", 0.0)),
-				float(l.get("reg_x1", 1.0)), float(l.get("reg_y1", 1.0)))
+			_clown_feather = 0.012 + clampf(v[b + MaskSession.F_FX_X], 0.0, 1.0) * 0.055
+			_ft_sigma = MaskFaceTrack.sigma_for(v[b + MaskSession.F_HUE_B])
+			_clown_region = Vector4(v[b + MaskSession.F_REG_X0], v[b + MaskSession.F_REG_Y0],
+				v[b + MaskSession.F_REG_X1], v[b + MaskSession.F_REG_Y1])
 		if le == 5 or le == 7 or le == MaskSession.EFFECT_SNOW or le == MaskSession.EFFECT_ORACLE \
 				or le == MaskSession.EFFECT_SERPENT or le == MaskSession.EFFECT_CHIMERA \
 				or le == MaskSession.EFFECT_CLOWN:
@@ -3983,17 +3984,19 @@ func _apply_frame_state(p: Dictionary) -> void:
 		# The META mirror's strength: the same env x intensity the shader gets as this layer's weight. Drives whether the
 		# workspace readback runs this frame and how far the render-mode chrome has revealed.
 		if le == MaskSession.EFFECT_AUDIO:
-			_audio_layer = l
+			audio_k = k
 		if le == MaskSession.EFFECT_META:
-			_meta_amount = maxf(_meta_amount,
-				clampf(float(l.get("env", 0.0)) * float(l.get("intensity_a", 0.0)), 0.0, 1.0))
+			_meta_amount = maxf(_meta_amount, clampf(p.env[k] * v[b + MaskSession.F_INTENSITY_A], 0.0, 1.0))
 	# The audio layer resolves to bus parameters rather than pixels, applied every frame, so its envelope ramps the sound
 	# in as a visual layer's ramps its paint, and an export mixes the sound the editor previewed.
 	_audio_fx.ensure_bus()
-	_audio_fx.apply(_audio_layer)
+	if audio_k >= 0:
+		_audio_fx.apply_row(v, audio_k * fc, p.env[audio_k])
+	else:
+		_audio_fx.apply_neutral()
 	# Build the layer arrays once; only the weights differ per surface (each material multiplies its own presence in).
 	# Arrays are pushed at full declared length: a short uniform array is silently dropped.
-	var n: int = mini(layers.size(), MaskSession.MAX_LAYERS)
+	var n: int = mini(p.count, MaskSession.MAX_LAYERS)
 	var hues := PackedFloat32Array()
 	var effects := PackedInt32Array()
 	var base_w := PackedFloat32Array()
@@ -4013,33 +4016,33 @@ func _apply_frame_state(p: Dictionary) -> void:
 	var accents := PackedFloat32Array()  # hue_b - umbra's ghost-eye color (0 = red)
 	var regions := PackedVector4Array()  # the layer's box in frame UV (x0,y0,x1,y1)
 	var regsofts := PackedFloat32Array() # how gradually it fades out at that border
-	var slot_frac := fposmod((_player.stream_position if _player != null else 0.0) / _ECHO_INTERVAL, 1.0)
+	var slot_frac := fposmod(t / _ECHO_INTERVAL, 1.0)
 	for i in MaskSession.MAX_LAYERS:
 		if i < n:
-			var l: Dictionary = layers[i]
-			var res := float(l.get("resonance", 0.0))
-			hues.append(float(l.get("hue_a", 0.0)))
-			effects.append(int(l.get("effect_a", 0)))
-			base_w.append(float(l.get("env", 0.0)) * float(l.get("intensity_a", 0.0)))
-			offs.append(Vector2(float(l.get("fx_x", 0.0)), float(l.get("fx_y", 0.0))))
-			scales.append(float(l.get("fx_scale", 1.0)))
+			var b := i * fc
+			var res := v[b + MaskSession.F_RESONANCE]
+			hues.append(v[b + MaskSession.F_HUE_A])
+			effects.append(int(v[b + MaskSession.F_EFFECT_A]))
+			base_w.append(p.env[i] * v[b + MaskSession.F_INTENSITY_A])
+			offs.append(Vector2(v[b + MaskSession.F_FX_X], v[b + MaskSession.F_FX_Y]))
+			scales.append(v[b + MaskSession.F_FX_SCALE])
 			# Resonance folds in CPU-side: the audio envelope swings coverage around its nominal and pulses the rim.
-			densities.append(clampf(float(l.get("fx_density", 0.45)) + 0.5 * res * (env - 0.35), 0.0, 1.0))
-			contrasts.append(float(l.get("fx_contrast", 0.5)))
+			densities.append(clampf(v[b + MaskSession.F_FX_DENSITY] + 0.5 * res * (env - 0.35), 0.0, 1.0))
+			contrasts.append(v[b + MaskSession.F_FX_CONTRAST])
 			glows.append(1.0 + res * env * 1.3)
-			speeds.append(maxf(0.05, float(l.get("fx_speed", 1.0))))
-			smooths.append(clampf(float(l.get("fx_smooth", 0.0)), 0.0, 1.0))
+			speeds.append(maxf(0.05, v[b + MaskSession.F_FX_SPEED]))
+			smooths.append(clampf(v[b + MaskSession.F_FX_SMOOTH], 0.0, 1.0))
 			# The echo's temporal kernel: weights over the 8 ring ages, centered on the layer's lag. The age of ring index k
 			# is (k + slot_frac) slots, continuous in playback time, so a spread kernel (Smoothing > 0) glides through the
 			# ring and Smoothing ~ 0 collapses to the nearest single frame (the held-frame stutter). A pure function of
 			# position and fields, so live and export blend identically.
-			var lag_slots := clampf(float(l.get("fx_lag", 0.35)) / _ECHO_INTERVAL, 0.0, 7.0)
-			var smooth_amt := clampf(float(l.get("fx_smooth", 0.0)), 0.0, 1.0)
+			var lag_slots := clampf(v[b + MaskSession.F_FX_LAG] / _ECHO_INTERVAL, 0.0, 7.0)
+			var smooth_amt := clampf(v[b + MaskSession.F_FX_SMOOTH], 0.0, 1.0)
 			echo_lag.append(clampi(int(round(lag_slots)), 0, 7))
-			lagf.append(float(l.get("fx_lag", 0.35)))
-			sticks.append(clampf(float(l.get("fx_stick", 0.0)), 0.0, 1.0))
-			tints.append(clampf(float(l.get("fx_tint", 0.0)), 0.0, 1.0))
-			accents.append(clampf(float(l.get("hue_b", 0.0)), 0.0, 1.0))
+			lagf.append(v[b + MaskSession.F_FX_LAG])
+			sticks.append(clampf(v[b + MaskSession.F_FX_STICK], 0.0, 1.0))
+			tints.append(clampf(v[b + MaskSession.F_FX_TINT], 0.0, 1.0))
+			accents.append(clampf(v[b + MaskSession.F_HUE_B], 0.0, 1.0))
 			var w := PackedFloat32Array()
 			var wsum := 0.0
 			for k in 8:
@@ -4053,19 +4056,20 @@ func _apply_frame_state(p: Dictionary) -> void:
 			for k in 8:
 				echo_w.append(w[k] / maxf(wsum, 0.0001))
 			# The target hue's normalized chroma direction, for erase's projection-subtraction (no gates, no boundary rings).
-			var tc := Color.from_hsv(float(l.get("hue_a", 0.0)), 1.0, 1.0)
+			var tc := Color.from_hsv(v[b + MaskSession.F_HUE_A], 1.0, 1.0)
 			var tl := 0.299 * tc.r + 0.587 * tc.g + 0.114 * tc.b
 			tdirs.append(Vector3(tc.r - tl, tc.g - tl, tc.b - tl).normalized())
 			# The layer's region box, normalized so the shader never wonders which corner is which; sessions saved before
 			# regions have none of these fields and fall back to the whole frame. Snapped here, not only when dragged (see
 			# _snap_edge): a stored edge 0.002 off the top is a four-pixel band of the color the layer should remove, and
 			# snapping at use treats every session alike and lets the shader skip that side's falloff on a flush edge.
-			regions.append(Vector4(
-				MaskRegion.snap_edge(minf(float(l.get("reg_x0", 0.0)), float(l.get("reg_x1", 1.0)))),
-				MaskRegion.snap_edge(minf(float(l.get("reg_y0", 0.0)), float(l.get("reg_y1", 1.0)))),
-				MaskRegion.snap_edge(maxf(float(l.get("reg_x0", 0.0)), float(l.get("reg_x1", 1.0)))),
-				MaskRegion.snap_edge(maxf(float(l.get("reg_y0", 0.0)), float(l.get("reg_y1", 1.0))))))
-			regsofts.append(clampf(float(l.get("reg_soft", 0.0)), 0.0, 1.0))
+			var x0 := v[b + MaskSession.F_REG_X0]
+			var y0 := v[b + MaskSession.F_REG_Y0]
+			var x1 := v[b + MaskSession.F_REG_X1]
+			var y1 := v[b + MaskSession.F_REG_Y1]
+			regions.append(Vector4(MaskRegion.snap_edge(minf(x0, x1)), MaskRegion.snap_edge(minf(y0, y1)),
+				MaskRegion.snap_edge(maxf(x0, x1)), MaskRegion.snap_edge(maxf(y0, y1))))
+			regsofts.append(clampf(v[b + MaskSession.F_REG_SOFT], 0.0, 1.0))
 		else:
 			hues.append(0.0)
 			effects.append(0)
@@ -4093,8 +4097,8 @@ func _apply_frame_state(p: Dictionary) -> void:
 	var main_active := t < session.effective_clip_out()
 	var cont_idx := -1 if main_active else session.continuation_track_at(t)
 	var cont_tex: Texture2D = null
-	if cont_idx != -1 and cont_idx < _tracks.runtime.size() and _tracks.runtime[cont_idx].has("player"):
-		var cp: VideoStreamPlayer = _tracks.runtime[cont_idx].player
+	if cont_idx != -1 and cont_idx < _tracks.runtime.size() and _tracks.runtime[cont_idx] != null:
+		var cp := _tracks.runtime[cont_idx].player
 		if cp != null and cp.get_video_texture() != null and cp.get_video_texture().get_height() > 0:
 			cont_tex = cp.get_video_texture()
 	_cont_view.visible = cont_tex != null
@@ -4141,8 +4145,8 @@ func _apply_frame_state(p: Dictionary) -> void:
 		# Chimera's graft source: the first track's live frame. The explicit flag matters: the sampler's default-black
 		# fallback must not read as footage.
 		var track_tex: Texture2D = null
-		if _tracks.runtime.size() > 0 and _tracks.runtime[0].has("player"):
-			var tp: VideoStreamPlayer = _tracks.runtime[0].player
+		if _tracks.runtime.size() > 0 and _tracks.runtime[0] != null:
+			var tp := _tracks.runtime[0].player
 			if tp != null and tp.get_video_texture() != null \
 					and tp.get_video_texture().get_height() > 0:
 				track_tex = tp.get_video_texture()
@@ -4161,7 +4165,7 @@ func _apply_frame_state(p: Dictionary) -> void:
 			var main_lbl := "fx" if main_amt > 0.5 else "raw"
 			_view_label.text = "🎞  main %s · Track %d (raw)" % [main_lbl, _pip_track]
 		else:
-			match MaskSession.VIEW_MODES[clampi(int(p.get("view_mode", 2.0)), 0, MaskSession.VIEW_MODES.size() - 1)]:
+			match MaskSession.VIEW_MODES[clampi(int(p.view_mode), 0, MaskSession.VIEW_MODES.size() - 1)]:
 				"raw":            _view_label.text = "🎬  Raw"
 				"pip_raw":        _view_label.text = "🖼  PiP (raw)"
 				"pip":            _view_label.text = "🖼  PiP (fx)"

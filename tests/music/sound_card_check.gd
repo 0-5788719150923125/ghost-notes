@@ -713,7 +713,7 @@ func _buffers(note: String, folder: String) -> void:
 	var on: Array = asked.call(st)
 	var frames := PackedVector2Array()
 	frames.resize(int(SongStream.BUFFER_FULL * SongStream.RATE) + 10)
-	st._queue.append({"seq": 1, "t0": 0.0, "t1": 4.0, "frames": frames, "started": false})
+	st._queue.append(SongStream.window_of(1, 0.0, 4.0, frames))
 	st._buffer()
 	_ok(float(reach.call(on)) > bar + 0.01 and not st.buffering() and not Spectrum.paused,
 		"...its takes come, the windows go on past it, and with enough made it plays on")

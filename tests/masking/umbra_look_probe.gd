@@ -108,7 +108,7 @@ func _one(knobs: Dictionary, t: float, out_path: String) -> void:
 		l[k] = knobs[k]
 	_ed._umbra_active = true
 	# The shipped resolve, not a copy of it.
-	_ed._umb_read_layer(l, 0.35)
+	_ed._umb_read_layer(MaskSession.row_of(l), 0, 0.35)
 	# _umb_solve_cast reads the playhead off the player, which the probe has not got, so the sample is
 	# chosen here and _umb_cast_from (the same function minus the clock) does the rest.
 	var sample: int = _ed._pose.slot_at(t + _ed._umb_lead)

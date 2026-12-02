@@ -719,6 +719,18 @@ func acts_planned() -> Dictionary:
 		"now": _now}
 
 
+var _held_plan := Format.ActPlan.new()
+
+
+## The acts as placed, typed ([method Format.held_plan]): [method acts_planned]'s arrays, no dictionary made.
+func plan_held() -> Format.ActPlan:
+	_held_plan.acts = _actions
+	_held_plan.t0 = _t0
+	_held_plan.sp = _sp
+	_held_plan.chars = _chars
+	return _held_plan
+
+
 ## What crosses over the desk as it is heard, for the radar ([method RadarPart.build]): each jet, nearest
 ## its recipe's `closest` seconds into it (data/sounds/dispatch.json).
 func overhead() -> Array:
