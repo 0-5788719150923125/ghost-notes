@@ -124,7 +124,10 @@
 			}
 		},
 		{
-			"part": "page"
+			"part": "page",
+			"settings": {
+				"role": "legal_pad"
+			}
 		},
 		{
 			"part": "pen_gestures"

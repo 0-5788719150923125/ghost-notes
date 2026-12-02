@@ -161,22 +161,27 @@ How things move: seeded oscillators, sparse response gating, the nonlinear kit a
 
 ### `geometry/` - Generative form
 
-Self-contained generators a scene composes rather than hand-models - each one samples a space of shapes from a seed and hands back plain geometry - with the procedural fields, terrain heightfields and shadowing of the 3D world, and the composed bodies. The `cattle, not pets` discipline, made into parts.
+Geometry a live part builds from: a seeded noise field (`Field`), the helpers shapes share (`Geo`), a rope hung between two points (`Rope`) and paper folded back and forth (`Fanfold`).
 
-- [`branch3d.gd`](../src/geometry/branch3d.gd) **Branch3D** - a bracketed L-system that emits segments in three dimensions, plus the tapered-tube loft that turns them into drawable faces
-- [`contour.gd`](../src/geometry/contour.gd) **Contour** - isolines out of a sampled field, and the vocabulary a technical sheet is annotated with
-- [`crystal.gd`](../src/geometry/crystal.gd) **Crystal** - a bank of snow crystals, generated once from sampled morphology
-- [`eye_body.gd`](../src/geometry/eye_body.gd) **EyeBody** - a real-3D human eyeball, drawn through a `Lens3D` with a real light
 - [`fanfold.gd`](../src/geometry/fanfold.gd) **Fanfold** - continuous paper as it leaves a printer and folds itself onto its heap
 - [`field.gd`](../src/geometry/field.gd) **Field** - a composable procedural scalar field
-- [`filament.gd`](../src/geometry/filament.gd) **Filament** - an organic growing path
 - [`geometry.gd`](../src/geometry/geometry.gd) **Geo** - small reusable polygon helpers (area, centroid, convex split, fracture, footprints)
-- [`glyphs.gd`](../src/geometry/glyphs.gd) **GlyphSet** - a seeded alphabet of invented characters, baked as pen-ready ink
-- [`prism_body.gd`](../src/geometry/prism_body.gd) **PrismBody** - the browser Prism, ported (praxis web, dark mode)
 - [`rope.gd`](../src/geometry/rope.gd) **Rope** - a cord settled where it would lie
-- [`shadow_field.gd`](../src/geometry/shadow_field.gd) **ShadowField** - a cheap CPU shadow map in light space for the canvas 3D scenes
-- [`terrain.gd`](../src/geometry/terrain.gd) **Terrain** - a heightfield assembled from `Field`s and drawn through a `Lens3D`
-- [`wallpaper_group.gd`](../src/geometry/wallpaper_group.gd) **WallpaperGroup** - the seventeen plane symmetry groups, as a table plus an enumerator
+
+### `legacy/geometry/` - Generative form (legacy)
+
+The early scenes' own generators, kept until replaced by geometric parts styled as data: crystals, contours, branches, glyphs, wallpaper groups, terrain and its shadows, and the storyboard's eye and prism bodies.
+
+- [`branch3d.gd`](../src/legacy/geometry/branch3d.gd) **Branch3D** - a bracketed L-system that emits segments in three dimensions, plus the tapered-tube loft that turns them into drawable faces
+- [`contour.gd`](../src/legacy/geometry/contour.gd) **Contour** - isolines out of a sampled field, and the vocabulary a technical sheet is annotated with
+- [`crystal.gd`](../src/legacy/geometry/crystal.gd) **Crystal** - a bank of snow crystals, generated once from sampled morphology
+- [`eye_body.gd`](../src/legacy/geometry/eye_body.gd) **EyeBody** - a real-3D human eyeball, drawn through a `Lens3D` with a real light
+- [`filament.gd`](../src/legacy/geometry/filament.gd) **Filament** - an organic growing path
+- [`glyphs.gd`](../src/legacy/geometry/glyphs.gd) **GlyphSet** - a seeded alphabet of invented characters, baked as pen-ready ink
+- [`prism_body.gd`](../src/legacy/geometry/prism_body.gd) **PrismBody** - the browser Prism, ported (praxis web, dark mode)
+- [`shadow_field.gd`](../src/legacy/geometry/shadow_field.gd) **ShadowField** - a cheap CPU shadow map in light space for the canvas 3D scenes
+- [`terrain.gd`](../src/legacy/geometry/terrain.gd) **Terrain** - a heightfield assembled from `Field`s and drawn through a `Lens3D`
+- [`wallpaper_group.gd`](../src/legacy/geometry/wallpaper_group.gd) **WallpaperGroup** - the seventeen plane symmetry groups, as a table plus an enumerator
 
 ### `scene/` - Scene substrate
 
@@ -328,12 +333,8 @@ Text to narrated audio in two paths: ghost's own formant synthesizer (no models,
 
 What the show is carried on: the `Format` base and its registry, each format ([formats.md](formats.md)), the layouts they set (comic pages, a novel, a notebook, a tablet's pages), the films and pictures they show, and where a reading is in its document.
 
-- [`book_camera.gd`](../src/format/book_camera.gd) **BookCameraPart** - how a book is seen (its pages and bound book before it in its definition, `the_pages`, `the_bound_book`)
 - [`book_kit.gd`](../src/format/book_kit.gd) **BookKit** - what a book's parts and the parts beside them share (`BookPagesPart`, `BoundBookPart`, `BookPagePart`, a pop-up book's, a hand's, clipped photos', a tablet's)
 - [`book_layout.gd`](../src/format/book_layout.gd) **BookLayout** - a chapter typeset into the pages of a printed novel, for `BookPagesPart`
-- [`book_page.gd`](../src/format/book_page.gd) **BookPagePart** - a book's page drawn
-- [`book_pages.gd`](../src/format/book_pages.gd) **BookPagesPart** - a reading's pages typeset from its document, and the voice followed across them
-- [`bound_book.gd`](../src/format/bound_book.gd) **BoundBookPart** - the book bound
 - [`films.gd`](../src/format/films.gd) **Films** - the library of imported video clips a frame on a page can be filled with
 - [`format.gd`](../src/format/format.gd) **Format** - what the show is carried on
 - [`format_part.gd`](../src/format/format_part.gd) **FormatPart** - one piece a format is made of
@@ -341,11 +342,8 @@ What the show is carried on: the `Format` base and its registry, each format ([f
 - [`illustration_panel.gd`](../src/format/illustration_panel.gd) **IllustrationPanel** - the note's pictures, listed and made
 - [`illustrations.gd`](../src/format/illustrations.gd) **Illustrations** - the library of generated pictures a book prints
 - [`page_capture.gd`](../src/format/page_capture.gd) **PageCapture** - a real web page captured as one tall picture, for any format that shows a page from the web
-- [`popup_layout.gd`](../src/format/popup_layout.gd) **PopupLayout** - a chapter set as a pop-up book, one scene a spread, for `PopupPart`
 - [`reading_follower.gd`](../src/format/reading_follower.gd) **ReadingFollower** - where the voice is in a document, and when each of its words was said
-- [`screen_film.gd`](../src/format/screen_film.gd) **ScreenFilm** - a film played on a screen in a scene (a Dispatch desk's terminal, its little monitors)
 - [`script_grammar.gd`](../src/format/script_grammar.gd) **ScriptGrammar** - a note's script read on its definition's grammar
-- [`sketch_step.gd`](../src/format/sketch_step.gd) **SketchStep** - the step that makes a note's sketches, for any format whose script describes drawings a pen makes
 - [`sketches.gd`](../src/format/sketches.gd) **Sketches** - a note's sketches, made
 - [`web_script.gd`](../src/format/web_script.gd) **WebScript** - a chapter written as somebody browsing the web
 - [`word_match.gd`](../src/format/word_match.gd) **WordMatch** - the voice's words matched to a script's, one at a time as they arrive
@@ -481,7 +479,11 @@ What any format's 3D world is made of, assuming no table or studio (next/formats
 - [`beats_part.gd`](../src/world/beats_part.gd) **BeatsPart** - a work's acts placed in beats under the words a voice reads
 - [`body_surface.gd`](../src/world/body_surface.gd) **BodySurface** - a body's layer (`HandLayer.SURFACES` `body`)
 - [`boil.gd`](../src/world/boil.gd) **Boil** - a liquid's bubbles, one stream seen and heard
+- [`book_camera.gd`](../src/world/book_camera.gd) **BookCameraPart** - how a book is seen (its pages and bound book before it in its definition, `the_pages`, `the_bound_book`)
 - [`book_hand_part.gd`](../src/world/book_hand_part.gd) **BookHandPart** - a book written in a hand
+- [`book_page.gd`](../src/world/book_page.gd) **BookPagePart** - a book's page drawn
+- [`book_pages.gd`](../src/world/book_pages.gd) **BookPagesPart** - a reading's pages typeset from its document, and the voice followed across them
+- [`bound_book.gd`](../src/world/bound_book.gd) **BoundBookPart** - the book bound
 - [`bristles.gd`](../src/world/bristles.gd) **Bristles** - a brush's hairs
 - [`browser_chrome.gd`](../src/world/browser_chrome.gd) **BrowserChrome** - the furniture any device screen that shows the web wears, in logical pixels, the page drawn under it from `TOP` down
 - [`browsing_part.gd`](../src/world/browsing_part.gd) **BrowsingPart** - a reading as somebody browsing the web on a device lying on a desk
@@ -543,7 +545,7 @@ What any format's 3D world is made of, assuming no table or studio (next/formats
 - [`lamp_part.gd`](../src/world/lamp_part.gd) **LampPart** - a lamp switched on and off over show time
 - [`layout.gd`](../src/world/layout.gd) **Layout** - things laid out on a surface by a recipe
 - [`layout_placer.gd`](../src/world/layout_placer.gd) **LayoutPlacer** - things stood one by one on a surface by a recipe's `place` row (`Layout`)
-- [`legal_pad.gd`](../src/world/legal_pad.gd) **LegalPad** - the desk's pad (`DeskPart`)
+- [`legal_pad.gd`](../src/world/legal_pad.gd) **LegalPad** - the surface a pen writes on (`PagePart`) over a pad's pages
 - [`letter_pace.gd`](../src/world/letter_pace.gd) **LetterPace** - a letter's pen (`DeskPace`)
 - [`letter_part.gd`](../src/world/letter_part.gd) **LetterPart** - somebody writing a letter at a desk, reading it aloud as the pen puts it down
 - [`letter_script.gd`](../src/world/letter_script.gd) **LetterScript** - a letter as the voice reads it and the desk writes it
@@ -579,6 +581,7 @@ What any format's 3D world is made of, assuming no table or studio (next/formats
 - [`phones_part.gd`](../src/world/phones_part.gd) **PhonesPart** - flip phones over show time
 - [`pictures_part.gd`](../src/world/pictures_part.gd) **PicturesPart** - the pictures over the whole frame a script's passages are read over
 - [`popup_design.gd`](../src/world/popup_design.gd) **PopupDesign** - how a pop-up book's spreads are made, layer by layer (`PopupPart`)
+- [`popup_layout.gd`](../src/world/popup_layout.gd) **PopupLayout** - a chapter set as a pop-up book, one scene a spread, for `PopupPart`
 - [`popup_part.gd`](../src/world/popup_part.gd) **PopupPart** - the reading as a pop-up book open on the Letter's desk, one scene a spread (`PopupLayout`, the pages' row `popup`)
 - [`power_part.gd`](../src/world/power_part.gd) **PowerPart** - the grid a world runs on, over show time
 - [`printer_part.gd`](../src/world/printer_part.gd) **PrinterPart** - a dot-matrix printer over show time
@@ -596,6 +599,7 @@ What any format's 3D world is made of, assuming no table or studio (next/formats
 - [`rigid_parts.gd`](../src/world/rigid_parts.gd) **RigidParts** - what the work picks up, as rigid bodies
 - [`role_design.gd`](../src/world/role_design.gd) **RoleDesign** - a role's make designed by an agent from words
 - [`roots.gd`](../src/world/roots.gd) **Roots** - the roots of a hollow round a desk, a primitive a layout recipe sets (its `roots` row, `Layout`)
+- [`screen_film.gd`](../src/world/screen_film.gd) **ScreenFilm** - a film played on a screen in a scene (a Dispatch desk's terminal, its little monitors)
 - [`screen_part.gd`](../src/world/screen_part.gd) **ScreenPart** - a recording camera's flip screen in a format's world, a part a format with a camera among its things names
 - [`screens_part.gd`](../src/world/screens_part.gd) **ScreensPart** - what a world's little screens show over show time
 - [`script_walk.gd`](../src/world/script_walk.gd) **ScriptWalk** - a note's script walked block by block
@@ -607,6 +611,7 @@ What any format's 3D world is made of, assuming no table or studio (next/formats
 - [`sheet_bend.gd`](../src/world/sheet_bend.gd) **SheetBend** - a sheet as the bake has it bent (`Particles.make_soft`)
 - [`sheet_writing.gd`](../src/world/sheet_writing.gd) **SheetWriting** - words written on a sheet by the work (`Motions.LAWS` `write`) - a name on a slip, a label, a line on a page, written by an unseen pen as the act goes on
 - [`show_opening.gd`](../src/world/show_opening.gd) **ShowOpening** - how a show at a table or a desk opens and closes, one way for both - the card table's (`TablePart`), lifted out of it for the desk (`DeskPart`)
+- [`sketch_step.gd`](../src/world/sketch_step.gd) **SketchStep** - the step that makes a note's sketches, for any format whose script describes drawings a pen makes
 - [`skins.gd`](../src/world/skins.gd) **Skins** - the painted surface
 - [`soundscape.gd`](../src/world/soundscape.gd) **Soundscape** - what a place sounds like behind the reader - the wind, the sea, rain, a fire, a stream, the insects of a summer night
 - [`spine_part.gd`](../src/world/spine_part.gd) **SpinePart** - what every scripted format repeats

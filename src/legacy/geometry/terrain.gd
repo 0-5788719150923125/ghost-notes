@@ -398,7 +398,7 @@ func step_light(delta: float) -> void:
 		_shadow_row = (_shadow_row + 1) % res
 	# Feather the band that just changed, plus the two rows either side (their kernels reach in): a 5-tap binomial (1 4 6 4 1),
 	# applied separably through `_cast_blur`. The worst neighbor-to-neighbor step falls from 84% of the lit-to-shadowed range to a
-	# third. See tests/geometry/shadow_feather_unit.gd.
+	# third. See tests/legacy/geometry/shadow_feather_unit.gd.
 	for k in range(-4, rows + 4):
 		var gy := posmod(first + k, res)
 		var y0 := gy * res

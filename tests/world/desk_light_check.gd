@@ -25,7 +25,8 @@ extends SceneTree
 ##   motes spread over the desk as its wide framing sees it; a lamp at 0 is dark; and with no environment it is as it was (the
 ##   control).
 ## - THE DESK'S THINGS ARE ITS SET'S ([SetPart], its generator [DeskLook]): a mounted desk stands each thing its look draws as a
-##   rig by its role, under the set's root, and its candles burn from what that set hands back. Stood off the app's thread, the
+##   rig by its role, and the pad its page is written on (`legal_pad`, [PagePart]'s role), under the set's root, and its candles
+##   burn from what that set hands back. Stood off the app's thread, the
 ##   show is held till the set lands and let go as it does; the control, the set before it, stands meanwhile.
 ##
 ##   godot --headless --path . --script tests/world/desk_light_check.gd
@@ -355,7 +356,7 @@ func _set_stood() -> void:
 	var seed := _candlelit()
 	m.load_lesson("", {"seed": seed})
 	var lit: Array = (m.format.world_set.get("generated", {}) as Dictionary).get("lit", [])
-	var kinds := DeskLook.kinds(m.look).filter(func(k: String) -> bool: return k != "mat")
+	var kinds := DeskLook.kinds(m.look).filter(func(k: String) -> bool: return k != "mat") + ["legal_pad"]
 	var rigs: Array = m.format.world_rigs.keys()
 	rigs.sort()
 	kinds.sort()
@@ -383,7 +384,7 @@ func _set_stood() -> void:
 	SetPart.away_in_tests = false
 	var now: Array = m.format.world_rigs.keys()
 	now.sort()
-	var want := DeskLook.kinds(m.look).filter(func(k: String) -> bool: return k != "mat")
+	var want := DeskLook.kinds(m.look).filter(func(k: String) -> bool: return k != "mat") + ["legal_pad"]
 	want.sort()
 	_check(held_now and same_now and not bool(feed.held.get(SetPart.WAIT_FOR, true)) and not is_same(m.format.world_set, before)
 		and now

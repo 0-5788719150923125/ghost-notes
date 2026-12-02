@@ -121,7 +121,10 @@
 			}
 		},
 		{
-			"part": "page"
+			"part": "page",
+			"settings": {
+				"role": "legal_pad"
+			}
 		},
 		{
 			"part": "desk",

@@ -425,15 +425,19 @@ Source: [src/world/desk_part.gd](../src/world/desk_part.gd)
 
 _A legal pad's page a pen writes on by itself: the ink laid as the pen's plan says, the pen picked up and set down, the pages turned over its head._
 
-PagePart - a page a pen writes on by itself as the voice reads (next/formats_as_data.md, step 3): a legal pad on the set (`LegalPad`), its page drawn and its ink laid as the pen's plan says (`PenPart`), the pen picked up from where it lies and set down again, and the pages turned over the pad's head. A format with a pen names `page` beside `pen`.
+PagePart - a page a pen writes on by itself as the voice reads (next/formats_as_data.md, step 3): the pages of a prop in a role (its `role`, the desk's legal pad: `PropMakes`, stood by the desk's set, `DeskLook.generate`), the page drawn on its top page and its ink laid as the pen's plan says (`PenPart`), the pen picked up from where it lies and set down again, and the pages turned over its head (`LegalPad`, the surface over the make's pages). A format with a pen names `page` beside `pen`.
 
-The part that lays the page out (a lesson's, a letter's, an episode's) fills `_actions` (laid out on the page: `page`, `at`, `k`, `w`, `h`, `d`), `_strokes` (an item's `Ink.schedule`) and `_records` (its typeset record, a part's box in `anchors`), sets `look` (the paper's, rules', ink's and pen's colors and where the pens lie, `DeskLook.of`) and `_seed` (the hand's), then `begin`s it and dresses it (`take_look`). Each frame, before it reads the moment, it asks the format for the page to be laid out again where its document changed (`writing_lay_out`).
+The part that lays the page out (a lesson's, a letter's, an episode's) fills `_actions` (laid out on the page: `page`, `at`, `k`, `w`, `h`, `d`), `_strokes` (an item's `Ink.schedule`) and `_records` (its typeset record, a part's box in `anchors`), sets `look` (the paper's, rules', ink's and pen's colors and where the pens lie, `DeskLook.of`) and `_seed` (the hand's), then `begin`s it and dresses it (`take_look`). Each frame, before it reads the moment, it asks the format for the page to be laid out again where its document changed (`writing_lay_out`). The make its pages are on is the set's thing playing its `role` (`pad`, handed to the set by the desk; `stood` takes it as the set stands).
 
 It answers what the pen's plan asks of its page (`page_now`, `page_point`, `target_box`, `page_during`, `page_rest_near`, `page_park`, `page_head`, `page_length`, `page_opening`, `page_in_hand_by`), and shows the plan: the ink on the page at the plan's moment, the pen picked up and set down, the pages turned - a pure function of the voice's time, so a seek lands on the page as it was. A part beside it changes what it does by answering, through the format, `writing_action_point`, `writing_pen_during`, `writing_released_by`, `writing_pen_in_hand`, `writing_place_pen` and `writing_pen_xf` (each with the page's own where none does). Of the show it asks `opening_held_at` (when the page is first seen sharp) and `camera_lead` (how long a camera's framing looks ahead: the pen is picked up after it).
 
 The pen has no hand, and is the table's (`Pen`): it leans to the top right of the frame from its nib, swaying slowly, turning a little with where the nib is on the page, its top trailing the nib's travel; off the paper the nib drifts a few millimeters, never while it writes. It points at what is spoken of: the nib comes down close over the named thing, sweeping along under a wide one, and stays beside its right end so the body leans over clean paper. When it does each thing is its pen part's, and its nib's way between them too (`PenWay`); before a page turns it drifts off the pad's top right (`PARK`).
 
 Test: tests/world/letter_check.gd, tests/table_show/episode_desk_check.gd.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `role` Its pages | `legal_pad` | The role whose make the pen writes on, its pages the make's `sheet` parts (the desk's set stands it); none, a page alone. |
 
 Named by: `letter`, `desk`.
 
@@ -608,7 +612,7 @@ Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/
 
 Named by: `comic`, `book`, `popup`, `notebook`.
 
-Source: [src/format/book_pages.gd](../src/format/book_pages.gd)
+Source: [src/world/book_pages.gd](../src/world/book_pages.gd)
 
 ## `bound_book` - Bound book
 
@@ -634,7 +638,7 @@ Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/
 
 Named by: `comic`, `book`, `popup`, `notebook`.
 
-Source: [src/format/bound_book.gd](../src/format/bound_book.gd)
+Source: [src/world/bound_book.gd](../src/world/bound_book.gd)
 
 ## `book_page` - Page drawn
 
@@ -656,7 +660,7 @@ Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/
 
 Named by: `comic`, `book`, `popup`, `notebook`.
 
-Source: [src/format/book_page.gd](../src/format/book_page.gd)
+Source: [src/world/book_page.gd](../src/world/book_page.gd)
 
 ## `book_camera` - Book camera
 
@@ -683,7 +687,7 @@ A book of frames (the part that answers `book_reading_at`: the frame read, `Fram
 
 Named by: `comic`, `book`, `popup`, `notebook`.
 
-Source: [src/format/book_camera.gd](../src/format/book_camera.gd)
+Source: [src/world/book_camera.gd](../src/world/book_camera.gd)
 
 ## `book_hand` - Written by hand
 

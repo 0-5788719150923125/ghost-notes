@@ -283,8 +283,8 @@ func _build_world() -> void:
 	_fill.rotation_degrees = Vector3(-60.0, 35.0, 0.0)
 
 
-## The desk dressed in [member look]: the page's pad and pen ([method PagePart.take_look]), its top and the things on it, the
-## lamp and the title's ink - once for each seed, as a lesson is loaded.
+## The desk dressed in [member look]: the page and its pen ([method PagePart.take_look]), its top, the pad and the things on it,
+## the lamp and the title's ink - once for each seed, as a lesson is loaded.
 func _dress() -> void:
 	if _root3 == null or _dressed == _seed:
 		return
@@ -299,11 +299,11 @@ func _dress() -> void:
 	_env.ambient_light_color = AMBIENT
 	_env.ambient_light_energy = AMBIENT_ENERGY
 	_dress_environment()
-	# the top and the things on it: the desk's set ([SetPart], its generator [DeskLook]), stood off the app's thread; lit as it
-	# lands
+	# the top, the pad the page is written on and the things round it: the desk's set ([SetPart], its generator [DeskLook]),
+	# stood off the app's thread; lit as it lands
 	var sp = format.part_by("set")
 	if sp != null:
-		sp.generate({"look": look, "seed": _seed, "face": LegalPad.DESK_Y})
+		sp.generate({"look": look, "seed": _seed, "face": LegalPad.DESK_Y, "pad": pg.pad()})
 	_tint_title()
 
 

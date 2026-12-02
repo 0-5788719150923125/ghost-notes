@@ -830,7 +830,9 @@ static func _card_font(hand: String) -> Font:
 
 ## The desk as a set generator ([constant SetPart.GENERATORS] `desk`): [param inputs] `{look, seed, face}` dressed ([method
 ## dress]), nothing left lying within [param told]'s `clear` (`[x, z]`, half the stretch round the pad's middle a book open on it
-## covers): `{root, things: [{key, role, made}], lit}`, each thing its kind's role. Touches no tree.
+## covers), and the pad a page is written on where `pad` names its role and make (`{role, choice}`, [method PagePart.pad]: the
+## make [PropMakes] chooses, stood by its page at the pad's middle, [method LegalPad.place]): `{root, things: [{key, role, made}],
+## lit}`, each thing its kind's role. Touches no tree.
 static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 	var face := float(inputs.get("face", LegalPad.DESK_Y))
 	var look: Dictionary = inputs["look"]
@@ -849,6 +851,15 @@ static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 				kept.append(t)
 		dressed["things"] = kept
 		dressed["lit"] = (dressed["lit"] as Array).filter(func(l: Dictionary) -> bool: return is_instance_valid(l.get("node")))
+	var pad: Variant = inputs.get("pad")
+	if pad is Dictionary and PropMakes.ROLES.has(String((pad as Dictionary).get("role", ""))):
+		var role := String(pad["role"])
+		var choice: Variant = (pad as Dictionary).get("choice", {})
+		var b := PropMakes.made(role, choice if PropMakes.valid(choice) else {}, hash([int(inputs.get("seed", 1)), "pad"]))
+		if not b.is_empty():
+			b = LegalPad.place(b)
+			(dressed["node"] as Node3D).add_child(b["node"])
+			(dressed["things"] as Array).append({"key": role, "role": role, "made": b})
 	return {"root": dressed["node"], "things": dressed["things"], "lit": dressed["lit"]}
 
 

@@ -37,9 +37,11 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "particles compose by key (`Primitives`), the fixed-rate tick, and running systems whose STATE is the picture - a "
      "granular automaton, a flock with a spatial hash, a plate's standing waves, a water surface."),
     ("geometry", "Generative form",
-     "Self-contained generators a scene composes rather than hand-models - each one samples a space of shapes from a "
-     "seed and hands back plain geometry - with the procedural fields, terrain heightfields and shadowing of the 3D "
-     "world, and the composed bodies. The `cattle, not pets` discipline, made into parts."),
+     "Geometry a live part builds from: a seeded noise field (`Field`), the helpers shapes share (`Geo`), a rope hung "
+     "between two points (`Rope`) and paper folded back and forth (`Fanfold`)."),
+    ("legacy/geometry", "Generative form (legacy)",
+     "The early scenes' own generators, kept until replaced by geometric parts styled as data: crystals, contours, "
+     "branches, glyphs, wallpaper groups, terrain and its shadows, and the storyboard's eye and prism bodies."),
     ("scene", "Scene substrate",
      "What every scene is built on: the `GhostScene` base and its 3D sibling, the camera, framing pools, lighting, the "
      "visual layers scenes compose by key (`Layer`), and `ShowFeed` - what the show hands the parts it mounts."),

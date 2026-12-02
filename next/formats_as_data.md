@@ -130,8 +130,10 @@ next.
    moment. The pad it writes on and the pen are props in roles (`legal_pad`, `pen`): a desk episode's table is the makes
    `PropMakes` chooses, written in as it is landed (`DeskTable`), so the episode keeps the make its acts name. Their ink is the
    desk's hand (`Ink`, `Handwriting`), drawn as a timed picture on the sheet (`WorkInk`, `SheetWriting`): a table is built on a
-   worker and posed on the bake's twin, where the desk's page canvases, drawn on the app's thread, cannot go. Next: the desk's
-   own pad (`LegalPad`, built in code with its page turns) a prop, and one drawing of ink for both.
+   worker and posed on the bake's twin, where the desk's page canvases, drawn on the app's thread, cannot go. The desk's own
+   pad is that role's make too: the desk's set stands it (`DeskLook.generate`'s `pad`, named by `PagePart`'s `role`) and
+   `LegalPad` is the surface over its pages (`place`, `take`: the top page drawn, the pages turned over its head). Next: one
+   drawing of ink for both.
 5. **The reading formats** (book, notebook, tablet, comic, full, auto, likeness) - definitions of page and follower parts (the 3D ones,
    the book base and the tablet, already see through the world part). The book family is definitions on the plain `Format`, each
    the book's primitives: its pages typeset from the document (`BookPagesPart`, `book_pages`: the layout its row `layout` names -

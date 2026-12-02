@@ -1,8 +1,12 @@
 extends Node3D
 class_name LegalPad
 
-## LegalPad - the desk's pad ([DeskPart]): its cardboard back, its stack, the binding across its head, the page being
-## written, and the pages turned over its head.
+## LegalPad - the surface a pen writes on ([PagePart]) over a pad's pages: the page being written drawn on the pad's top page,
+## and the pages turned over its head. The pad is a prop in a role ([PropMakes] `legal_pad`, the make the desk's set stands,
+## [method DeskLook.generate]): its pages are its `sheet` parts, the highest the one written on, and what stands over their
+## head (the binding) is its head. [method place] stands a make by its page - the canvas's top just under the head's edge, its
+## face at y = 0 - and [method take] dresses it: the top page drawn by the surface, the stack under it in the page's paper, the
+## role's own make in the look's board and binding. With no make it draws the page alone, the size of its canvas.
 ##
 ## A page is turned as a hand turns one. The sheet is lifted at its foot, the bottom right corner a little ahead ([constant
 ## LEAD]), and rolled: flat on the pad up to where it has lifted, round a bend that moves up the page toward the binding as
@@ -19,12 +23,13 @@ class_name LegalPad
 ##
 ## A pure function of how many pages are over and how far the one turning has gone ([method show_turned]), so a seek lands
 ## on the pad as it was. A sheet is its profile, a curve in the pad's own (z, y) - z toward the foot, y up - from its root
-## at the page's top edge, under the binding, to its foot, swept across the pad's width; the pad's body, every sheet with
-## it, is turned on its foot by the tilt.
+## at the page's top edge, under the binding, to its foot, swept across the page's width; the pad's body - the make and every
+## sheet with it - is turned on its foot by the tilt.
+##
+## Test: tests/world/legal_pad_unit.gd (a make stood by its page), tests/world/desk_light_check.gd (the desk's set stands it),
+## tests/world/sheet_light_check.gd (a sheet's light).
 
-## The pad's size (meters): an 8.5 x 11 page, how thick the whole pad is, its cardboard back, and the
-## binding across its head - how far down the front it reaches, past the page's top edge, and how high
-## it stands over the page.
+## The page's canvas in meters: an 8.5 x 11 sheet, drawn at one scale on whatever page it lies on.
 const W := 0.2159
 const H := 0.2794
 ## The page, in its canvas's pixels (an 8.5 x 11 sheet), and how the pen fills it: TeX points to pixels (12 pt type about
@@ -38,8 +43,11 @@ const TEXT_X := 150.0
 const MATH_X := 196.0
 const RIGHT := 50.0
 const FOOT := 90.0
-const THICK := 0.0055
-const BOARD := 0.0012
+## How far the role's own make's page stands over its foot (meters, data/props/legal_pad.prop.json): the desk's face is
+## under it ([constant DESK_Y]).
+const THICK := 0.0033
+## A page with no make under it: the binding a desk's things keep clear of behind its head ([DeskLook]), and how far a
+## binding reaches down over the canvas's top and how high it stands over the page.
 const BIND_W := 0.022
 const BIND_OVER := 0.0015
 const TAPE_TOP := 0.0017
@@ -95,7 +103,10 @@ const THROUGH := 0.45
 const SHEET_SHADER := """
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
-uniform sampler2D front : source_color, filter_linear;
+uniform sampler2D front : source_color, filter_linear, repeat_disable;
+// where the canvas lies on the sheet: across it (x, as the sheet's width over the canvas's), along it (y), and how far down the
+// sheet it begins (w, as a share of the canvas's length, negative) - past its edges, its edge's paper (LegalPad._shape_page)
+uniform vec4 place = vec4(1.0, 1.0, 0.0, 0.0);
 uniform float has_front = 1.0;
 uniform vec3 tint : source_color = vec3(0.93, 0.92, 0.88);
 uniform vec3 back : source_color = vec3(0.9, 0.88, 0.8);
@@ -120,13 +131,14 @@ vec4 tap(sampler2D tex, vec2 uv) {
 }
 
 void fragment() {
+	vec2 uv = vec2(0.5 + (UV.x - 0.5) * place.x, UV.y * place.y + place.w);
 	// the page's face is written; its back is plain paper
-	ALBEDO = FRONT_FACING && has_front > 0.5 ? tap(front, UV).rgb * tint : back;
+	ALBEDO = FRONT_FACING && has_front > 0.5 ? tap(front, uv).rgb * tint : back;
 	// paper is thin: the lamp behind a lifted sheet comes through it - and through a written one, the writing
 	// on its face shows on its back where it does, the other way round (its rules and ink keep some light back)
 	BACKLIGHT = ALBEDO * through;
 	if (!FRONT_FACING && has_front > 0.5) {
-		vec3 seen = tap(front, UV).rgb * tint;
+		vec3 seen = tap(front, uv).rgb * tint;
 		float kept = clamp(dot(seen, vec3(0.3, 0.59, 0.11)) / max(dot(back, vec3(0.3, 0.59, 0.11)), 0.01), 0.0, 1.0);
 		BACKLIGHT *= mix(1.0, kept, 0.6);
 	}
@@ -171,41 +183,44 @@ var _body: Node3D                  # the pad itself, turned on its foot as a pag
 var _page: MeshInstance3D
 var _turning: MeshInstance3D
 var _over: Array = []              # the pages lying over, newest last
+var _page_mat: ShaderMaterial
 var _turn_mat: ShaderMaterial
 var _over_mat: ShaderMaterial
-var _parts: Array = []             # cardboard, stack, binding: rebuilt with a new look
 var _shown := ""
+var _board := Color(0.32, 0.27, 0.22)
+var _binding := Color(0.5, 0.1, 0.1)
+## The make the pages are on ([method take]): its node, where its page lies in its own space, its pages and its head and
+## under-meshes ([method place]), and whether it is the role's own (dressed in the look's colors).
+var _make: Node3D = null
+var _frame := Transform3D.IDENTITY
+var _geo := {}
+var _own := false
+## The page under the canvas, in the pad's frame (meters; [method place]): its head edge, length and width, how far down it the
+## canvas begins; the head's back and how high it stands over the page; how far the foot is under the page, and the pad's front
+## edge (its tilt's pivot). As a page with no make: the canvas itself under a [constant BIND_W] binding.
+var _top := -H * 0.5
+var _len := H
+var _wid := W
+var _off := 0.0
+var _back := -H * 0.5 - BIND_W - 0.0025
+var _tape := TAPE_TOP
+var _thick := THICK
+var _front := H * 0.5 + 0.0025
 
 
-## The pad, built: its back, its stack, its binding in [param look]'s colors ([method DeskLook.of]), the page being written
-## (its texture [param page]), and the turning sheet's face [param turning].
+## The surface's own sheets dressed in [param look]'s colors ([method DeskLook.of]): the page being written (its texture
+## [param page]), the turning sheet's face [param turning], the pages over, and the make it is on where it has one.
 func build(look: Dictionary, page: Texture2D, turning: Texture2D) -> void:
-	for n in _parts:
-		(n as Node).queue_free()
-	_parts = []
 	if _body == null:
 		_body = Node3D.new()
 		add_child(_body)
-	var paper: Color = look.get("paper", Color(0.985, 0.972, 0.9))
-	var top := -H * 0.5
-	var head := top - BIND_W
-	_part(_box(Vector3(W + 0.004, BOARD, H + BIND_W + 0.005), Vector3(0.0, -THICK + BOARD * 0.5, (head + H * 0.5) * 0.5),
-		look.get("board", Color(0.32, 0.27, 0.22)), 0.9))
-	_part(_box(Vector3(W, THICK - BOARD, H + BIND_W), Vector3(0.0, -(THICK - BOARD) * 0.5, (head + H * 0.5) * 0.5),
-		paper.darkened(0.12), 0.95))
-	var tape := _box(Vector3(W + 0.005, THICK + TAPE_TOP + 0.0003, BIND_W + BIND_OVER + 0.0025),
-		Vector3(0.0, (TAPE_TOP - THICK - 0.0003) * 0.5, top + (BIND_OVER - BIND_W - 0.0025) * 0.5),
-		look.get("binding", Color(0.5, 0.1, 0.1)), 0.55)
-	_part(tape)
-	if _page == null:
 		_page = MeshInstance3D.new()
-		var pm := PlaneMesh.new()
-		pm.size = Vector2(W, H)
-		_page.mesh = pm
-		_page.position = Vector3(0.0, 0.0002, 0.0)
+		_page.mesh = PlaneMesh.new()
 		_body.add_child(_page)
+		_page_mat = _sheet_material(page, true)
 		_turn_mat = _sheet_material(turning, true)
 		_over_mat = _sheet_material(null, false)
+		_page.material_override = _page_mat
 		_turning = MeshInstance3D.new()
 		_turning.material_override = _turn_mat
 		# (a sheet given a new shape as it turns casts its own shadow: a twin cut once would keep the first - ShadowCasters)
@@ -217,31 +232,163 @@ func build(look: Dictionary, page: Texture2D, turning: Texture2D) -> void:
 			m.set_meta("shadow_own", true)
 			_body.add_child(m)
 			_over.append(m)
-	_page.material_override = _sheet_material(page, true)
+	_page_mat.set_shader_parameter("front", page)
+	_turn_mat.set_shader_parameter("front", turning)
+	var paper: Color = look.get("paper", Color(0.985, 0.972, 0.9))
 	var back := Color(paper.r * TINT.r, paper.g * TINT.g, paper.b * TINT.b).darkened(0.02)
 	_turn_mat.set_shader_parameter("back", back)
 	_over_mat.set_shader_parameter("back", back)
+	_board = look.get("board", _board)
+	_binding = look.get("binding", _binding)
+	_shape_page()
+	_dress_make()
+
+
+## The make the page is written on: [param node], as its set stood it, and what [method place] found of its pages ([param
+## geo]; none, the page alone on whatever it is). [param own]: the role's own make, dressed in the look's board and binding. The
+## surface stands where its page is, and the next [method show_turned] poses it.
+func take(node: Node3D, geo: Dictionary, own: bool) -> void:
+	_make = node
+	_geo = geo
+	_own = own
+	_frame = geo.get("frame", Transform3D.IDENTITY)
+	_top = float(geo.get("top", -H * 0.5))
+	_len = float(geo.get("len", H))
+	_wid = float(geo.get("wid", W))
+	_off = float(geo.get("off", 0.0))
+	_back = float(geo.get("back", _top - BIND_W - 0.0025))
+	_tape = float(geo.get("tape", TAPE_TOP))
+	_thick = float(geo.get("thick", THICK))
+	_front = float(geo.get("front", H * 0.5 + 0.0025))
+	if node == null:
+		transform = Transform3D.IDENTITY
+	elif node.is_inside_tree() and is_inside_tree():
+		global_transform = node.global_transform * _frame
+	else:
+		transform = node.transform * _frame
+	_shape_page()
+	_dress_make()
+
+
+## The page being written, as big as the page under it and where it lies, the canvas on it at its own scale ([constant
+## SHEET_SHADER]'s `place`); every page over reshaped at the next [method show_turned].
+func _shape_page() -> void:
+	if _body == null:
+		return
+	(_page.mesh as PlaneMesh).size = Vector2(_wid, _len)
+	_page.position = Vector3(0.0, 0.0002, _top + _len * 0.5)
+	var place := Vector4(_wid / W, _len / H, 0.0, -_off / H)
+	_page_mat.set_shader_parameter("place", place)
+	_turn_mat.set_shader_parameter("place", place)
 	_shown = ""
 	for m in _over:
 		(m as MeshInstance3D).set_meta("shape", "")
 
 
-func _part(m: MeshInstance3D) -> void:
-	_body.add_child(m)
-	_parts.append(m)
+## The make dressed: its top page hidden (the surface draws it), the pages under it in the page's paper, and the role's own
+## make's head and back in the look's binding and board.
+func _dress_make() -> void:
+	if _body == null or _make == null or not is_instance_valid(_make):
+		return
+	var top: Node3D = _geo.get("page_node")
+	if top != null and is_instance_valid(top):
+		top.visible = false
+	for n in _geo.get("stack", []):
+		if is_instance_valid(n):
+			for mi in (n as Node).find_children("*", "MeshInstance3D", true, false):
+				(mi as MeshInstance3D).material_override = _over_mat
+	if not _own:
+		return
+	for pair in [["head", _binding], ["under", _board]]:
+		for mi in _geo.get(pair[0], []):
+			if is_instance_valid(mi):
+				var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
+				if mat != null:
+					mat.set_shader_parameter("color", pair[1])
+					mat.set_shader_parameter("color2", (pair[1] as Color).darkened(0.25))
 
 
-static func _box(size: Vector3, at: Vector3, color: Color, rough: float) -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var b := BoxMesh.new()
-	b.size = size
-	m.mesh = b
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = rough
-	m.material_override = mat
-	m.position = at
-	return m
+## Built make [param b] ([method PropMakes.made]: its node at the origin) stood by its page, touching no tree: its pages are its
+## `sheet` parts, the highest the one written on, and its head what stands over their head edge. Moved so the canvas lies on that
+## page - its top [constant BIND_OVER] under the head's edge (the page's own edge where nothing stands over it), centered across
+## it, the page's face at y = 0 - and handed back with what [method take] reads under `page`: `frame` (where the page lies in the
+## node's own space), `top`, `len`, `wid`, `off`, `back`, `tape`, `thick`, `front` (the pad's frame, meters), `page_node` (the
+## top page's part), `stack` (the other pages' parts), `head` and `under` (the rest's meshes). A make with no sheet is handed back
+## as it is.
+static func place(b: Dictionary) -> Dictionary:
+	var node: Node3D = b.get("node")
+	if node == null:
+		return b
+	var pages: Array = []
+	for w in b.get("works", []):
+		if (w as Dictionary).get("work") is Dictionary and ((w as Dictionary)["work"] as Dictionary).has("sheet"):
+			pages.append({"node": w["node"], "box": _box_in(w["node"], node)})
+	if pages.is_empty():
+		return b
+	pages.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return (p["box"] as AABB).end.y > (q["box"] as AABB).end.y)
+	var sheet: AABB = pages[0]["box"]
+	var page_nodes := {}
+	for p in pages:
+		page_nodes[p["node"]] = true
+	var head: Array = []
+	var under: Array = []
+	var head_box := AABB()
+	var all := sheet
+	for mi in node.find_children("*", "MeshInstance3D", true, false):
+		var up: Node = mi
+		var on_page := false
+		while up != null and up != node:
+			if page_nodes.has(up):
+				on_page = true
+				break
+			up = up.get_parent()
+		var box := _box_in(mi, node)
+		all = all.merge(box)
+		if on_page:
+			continue
+		if box.get_center().z < sheet.position.z:
+			head_box = box if head.is_empty() else head_box.merge(box)
+			head.append(mi)
+		else:
+			under.append(mi)
+	var canvas_top := sheet.position.z
+	if not head.is_empty():
+		canvas_top = maxf(canvas_top, head_box.end.z - BIND_OVER)
+	var face := sheet.end.y
+	var shift := Vector3(-sheet.get_center().x, -face, -H * 0.5 - canvas_top)
+	node.position += shift
+	var out := b.duplicate()
+	out["page"] = {"frame": node.transform.affine_inverse(), "top": sheet.position.z + shift.z, "len": sheet.size.z,
+		"wid": sheet.size.x, "off": canvas_top - sheet.position.z,
+		"back": (head_box.position.z if not head.is_empty() else sheet.position.z - 0.0025) + shift.z,
+		"tape": head_box.end.y - face if not head.is_empty() else 0.0, "thick": face - all.position.y,
+		"front": all.end.z + shift.z, "page_node": pages[0]["node"],
+		"stack": pages.slice(1).map(func(p: Dictionary) -> Node3D: return p["node"]), "head": head, "under": under}
+	return out
+
+
+## Where [param n]'s meshes lie in [param top]'s parent's space (meters): through every node between, [param top]'s own place
+## and size with them.
+static func _box_in(n: Node, top: Node3D) -> AABB:
+	var box := AABB()
+	var first := true
+	var list: Array = [n] if n is MeshInstance3D else []
+	list.append_array(n.find_children("*", "MeshInstance3D", true, false))
+	for mi in list:
+		var m := mi as MeshInstance3D
+		if m.mesh == null:
+			continue
+		var xf := Transform3D.IDENTITY
+		var at: Node = m
+		while at != null and at is Node3D:
+			xf = (at as Node3D).transform * xf
+			if at == top:
+				break
+			at = at.get_parent()
+		var b := xf * m.mesh.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	return box
 
 
 static func _sheet_material(front: Texture2D, written: bool) -> ShaderMaterial:
@@ -257,9 +404,11 @@ static func _sheet_material(front: Texture2D, written: bool) -> ShaderMaterial:
 
 
 ## Shows [param over] pages turned and lying round the pad's head and, while [param u] is 0 to 1, the next turning over them
-## (its face the turning texture [method build] was handed), the pad's head lifted as it is tucked under; -1, none is.
-## Rebuilt only when either has changed.
+## (its face the turning texture [method build] was handed), the pad's head lifted as it is tucked under, the make with it; -1,
+## none is. Rebuilt only when either has changed.
 func show_turned(over: int, u: float) -> void:
+	if _body == null:
+		return
 	var key := "%d|%.4f" % [over, u]
 	if key == _shown:
 		return
@@ -267,6 +416,11 @@ func show_turned(over: int, u: float) -> void:
 	var e := turn_progress(u) if u >= 0.0 else 0.0
 	var beta := tilt(u) if u >= 0.0 else 0.0
 	_body.transform = body_at(beta)
+	if _make != null and is_instance_valid(_make):
+		if _make.is_inside_tree() and is_inside_tree():
+			_make.global_transform = global_transform * _body.transform * _frame.affine_inverse()
+		else:
+			_make.transform = transform * _body.transform * _frame.affine_inverse()
 	var lo := maxi(0, over - KEPT)
 	for k in KEPT:
 		var j := lo + k
@@ -289,15 +443,15 @@ func show_turned(over: int, u: float) -> void:
 
 
 ## The pad's body turned on its foot by [param beta] radians, its head up.
-static func body_at(beta: float) -> Transform3D:
-	var foot := Vector3(0.0, -THICK, H * 0.5 + 0.0025)
+func body_at(beta: float) -> Transform3D:
+	var foot := Vector3(0.0, -_thick, _front)
 	return Transform3D(Basis.IDENTITY, foot) * Transform3D(Basis(Vector3.RIGHT, beta), Vector3.ZERO) \
 		* Transform3D(Basis.IDENTITY, -foot)
 
 
 ## A point of the pad's body (z, y) where it is on the desk with the head up [param beta] radians: in
 ## the pad's frame, the one the pen and the camera know.
-static func lifted(q: Vector2, beta: float) -> Vector2:
+func lifted(q: Vector2, beta: float) -> Vector2:
 	var p := body_at(beta) * Vector3(0.0, q.y, q.x)
 	return Vector2(p.z, p.y)
 
@@ -337,8 +491,8 @@ static func root_of(r: float) -> float:
 	return ROOT_Y + (float(KEPT) - r) * ROOT_STEP
 
 
-static func under_of(r: float) -> float:
-	return -THICK - UNDER - maxf(r, 0.0) * UNDER_STEP
+func under_of(r: float) -> float:
+	return -_thick - UNDER - maxf(r, 0.0) * UNDER_STEP
 
 
 ## A sheet's profile: (z, y) in the pad's body at [constant SAMPLES] even steps along it, from its root (the page's top
@@ -350,19 +504,19 @@ static func under_of(r: float) -> float:
 ## loop] as the lift moves up the page, the free part straight on, trailing while it swings. Once over the binding the free
 ## part curls down: first all one arc, then, as the head comes down, a bend round the head's back as tight as the loop, and
 ## the rest straight under the pad.
-static func curve(u: float, loop: float, root: float, under: float, beta := 0.0) -> PackedVector2Array:
-	var top := -H * 0.5
+func curve(u: float, loop: float, root: float, under: float, beta := 0.0) -> PackedVector2Array:
+	var top := _top
 	var a := _ease(clampf(u / FLIP, 0.0, 1.0))
 	var phi := PI * a
-	var peel := PEEL * H * pow(1.0 - a, 1.4)
+	var peel := PEEL * _len * pow(1.0 - a, 1.4)
 	var r := loop + (ROLL - loop) * pow(1.0 - a, 1.6)
 	var bend := peel + phi * r
-	var trail := -TRAIL * sin(phi) * (1.0 - a) / H
+	var trail := -TRAIL * sin(phi) * (1.0 - a) / _len
 	# behind the head it turns down: all its free part one arc while it swings, then tightening round
 	# the head's back as the head comes down
-	var back := top - BIND_W - 0.0025 - BEHIND
+	var back := _back - BEHIND
 	var turn_at := bend + (top - back)
-	var free := maxf(H - turn_at, 0.001)
+	var free := maxf(_len - turn_at, 0.001)
 	var phi2 := PI * _ease(clampf((u - WRAP.x) / (WRAP.y - WRAP.x), 0.0, 1.0))
 	var tight := (root + 2.0 * loop - under) * 0.5
 	var rho := minf(free / maxf(phi2, 1e-3), 0.6)
@@ -372,7 +526,7 @@ static func curve(u: float, loop: float, root: float, under: float, beta := 0.0)
 	var out := PackedVector2Array()
 	var p := Vector2(top, root)
 	out.append(p)
-	var ds := H / float((SAMPLES - 1) * STEPS)
+	var ds := _len / float((SAMPLES - 1) * STEPS)
 	var s := 0.0
 	for _i in range(1, SAMPLES):
 		for _k in STEPS:
@@ -385,7 +539,7 @@ static func curve(u: float, loop: float, root: float, under: float, beta := 0.0)
 			elif mid > peel:
 				th = (mid - peel) / r
 			p += Vector2(cos(th), sin(th)) * ds
-			if p.y > -THICK * 0.5:
+			if p.y > -_thick * 0.5:
 				p.y = maxf(p.y, floor_at(p.x, root))
 			s += ds
 		out.append(_off_desk(p, beta))
@@ -393,29 +547,29 @@ static func curve(u: float, loop: float, root: float, under: float, beta := 0.0)
 
 
 ## What is under a sheet at [param z] over the pad (its body's frame): the page up to its top edge
-## (where the sheet lies at its [param root]) and the binding over the head; nothing behind it.
-static func floor_at(z: float, root: float) -> float:
-	var top := -H * 0.5
-	if z >= top:
+## (where the sheet lies at its [param root]) and the head over the binding; nothing behind it.
+func floor_at(z: float, root: float) -> float:
+	if z >= _top:
 		return root
-	if z >= top - BIND_W - 0.0025:
-		return TAPE_TOP + 0.0002
+	if z >= _back:
+		return _tape + 0.0002
 	return -INF
 
 
 ## [param p] (the body's frame) kept [constant CLEAR] above the desk the body stands on with its head up
 ## [param beta]: where it would be under the desk's face, it lies on it.
-static func _off_desk(p: Vector2, beta: float) -> Vector2:
+func _off_desk(p: Vector2, beta: float) -> Vector2:
+	var desk := -_thick - Tables.LAYERS_UNDER - 0.0001
 	var w := lifted(p, beta)
-	if w.y >= DESK_Y + CLEAR:
+	if w.y >= desk + CLEAR:
 		return p
-	var back := body_at(beta).affine_inverse() * Vector3(0.0, DESK_Y + CLEAR, w.x)
+	var back := body_at(beta).affine_inverse() * Vector3(0.0, desk + CLEAR, w.x)
 	return Vector2(back.z, back.y)
 
 
 ## A sheet's mesh between its left edge's profile [param left] and its right edge's [param right], in
-## [param columns] across: its face (UV as the page's texture) up when it lies flat.
-static func sheet_mesh(left: PackedVector2Array, right: PackedVector2Array, columns: int) -> ArrayMesh:
+## [param columns] across the page's width: its face (UV across and along the sheet) up when it lies flat.
+func sheet_mesh(left: PackedVector2Array, right: PackedVector2Array, columns: int) -> ArrayMesh:
 	var n := left.size()
 	var verts := PackedVector3Array()
 	var normals := PackedVector3Array()
@@ -426,7 +580,7 @@ static func sheet_mesh(left: PackedVector2Array, right: PackedVector2Array, colu
 		for c in columns:
 			var f := float(c) / float(columns - 1)
 			var q := left[i].lerp(right[i], f)
-			row.append(Vector3((f - 0.5) * W, q.y, q.x))
+			row.append(Vector3((f - 0.5) * _wid, q.y, q.x))
 		pts.append(row)
 	for i in n:
 		for c in columns:
