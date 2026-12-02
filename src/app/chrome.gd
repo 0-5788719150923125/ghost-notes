@@ -50,7 +50,7 @@ const DEX_SHELVES := ["res://src/world/library_props.gd", "res://src/voice/libra
 	"res://src/music/sound_shelf.gd", "res://src/world/sticker_shelf.gd", "res://src/world/ornament_shelf.gd"]
 ## Where the shows stand whose sets' things a shelf offers as seen ([member LibraryProps.seen_root]): the table show's
 ## episodes, by path.
-const SHOWS := "res://src/table_show/table_episode.gd"
+const SHOWS := "res://src/table/table_episode.gd"
 
 var _env_layer: CanvasLayer
 var _env_button: Button

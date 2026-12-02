@@ -1,0 +1,390 @@
+extends SceneTree
+
+## episode_rows_check - an episode of a table show, as rows of the note's Pipeline card ([EpisodeCard.Section]).
+##
+##   godot --headless --path . --script tests/table/episode_rows_check.gd
+##
+## Every step the episode has is a row (the control: the fixture has steps) and no menu stands anywhere on the card or the list; a
+## card's rows stand under its name. Every ⟳ says one thing, each its own. What throws other finished work away says so: Plan asks
+## first, naming what goes - and a new Cloth does not (the control), for its depth is remade with it, nor the Close, for the
+## script is only the readings put together. And only when that work exists (the control: the same row, on an episode with nothing
+## made after it, asks nothing). A ⟳ only what can start: one whose inputs are not made is not offered, saying so. While the
+## episode is being made other ⟳ buttons accept queued requests; an active or queued step takes no duplicate. Pressed and
+## answered, no file goes (next/editing.md step 1): the step is made again over what stands, and what was made from it goes stale
+## (the control: invalidate, which moves them a version back, out of place). A made row carries a lock, and locked it is kept.
+## Generate includes stale unlocked outputs even when every file exists; Script's lock remains available without a ⟳. An unused
+## optional Voice recording leaves a completed 15-step tally at 15/15; requested and saved recordings count normally. A take being
+## said is its episode's alone: left, the episode stops it (the control: opened again, it goes on), a take still stopping for
+## another is not this one's, and a take is never kept into an episode thrown away while it was said. What it takes with it is
+## worked out once, the same as [method TableEpisode.dependents] says for every step (the control: a card's painting takes its
+## reading), and read again only when the episode's files change (the control: a new file).
+
+const ROOT := "user://episode_rows_check"
+
+var _fails := 0
+var _ed: Object
+var _show: Object
+var _pipe: Object
+var _ep: Object
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var settings := root.get_node_or_null("Settings")
+	if settings != null:
+		settings.set("_read_only", true)
+	var episodes: GDScript = load("res://src/table/table_episode.gd")
+	var was: String = episodes.root
+	episodes.root = ROOT
+	_ed = load("res://src/reading/reading_panel.gd").new()
+	_ed.workspace = "table"
+	_ed._build_panel()
+	_ed._doc._sync = false
+	_ed._doc._fields = {"title": "Rows"}
+	_show = _ed._block_cards["table"]
+	_pipe = _ed.pipeline()
+	_show._knobs["show"] = "rows"
+	_show._knobs["seed"] = 5
+	_show._open_episode()
+	_ep = _show._episode
+	_check()
+	_stale_rows()
+	_optional_voice()
+	_ed.free()
+	episodes.root = was
+	_rmrf(ProjectSettings.globalize_path(ROOT))
+	print("episode_rows_check: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
+	quit(0 if _fails == 0 else 1)
+
+
+func _ok(cond: bool, what: String) -> void:
+	print(("  ok    " if cond else "  FAIL  ") + what)
+	if not cond:
+		_fails += 1
+
+
+## [param steps], made: their files, as the episode finds them.
+func _write(steps: Array) -> void:
+	for s in steps:
+		var path: String = _ep.file_of(String(s))
+		DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+		var f := FileAccess.open(path, FileAccess.WRITE)
+		f.store_string("{}" if path.ends_with(".json") else "Some words here.")
+		f.close()
+
+
+func _redo(key: String) -> Button:
+	return _pipe.row(key)["redo"]
+
+
+func _check() -> void:
+	_ep.write_json("plan", {"episode_title": "Rows", "spread": {"positions": [{"name": "Past"}, {"name": "Future"}]}})
+	_write(["image:surface", "image:backdrop"])
+	_pipe.refresh()
+	# Every step is a row
+	var missing := []
+	var all: Array = _ep.steps()
+	for s in all:
+		if _pipe.row(String(s)).is_empty():
+			missing.append(s)
+	_ok(all.size() > 10 and missing.is_empty(), "every one of the episode's %d steps is a row (not: %s)"
+		% [all.size(), str(missing)])
+	_ok(_menus(_show) == 0 and _menus(_pipe) == 0, "no menu on the card or the list")
+	_ok(_pipe.group_names().has("Card 1") and _pipe.group_names().has("Table"), "a card's rows stand under its name: %s"
+		% str(_pipe.group_names()))
+	var says := {}
+	for key in ["plan", "image:surface", "image:backdrop", "table", "say:intro", "design:1", "image:card:1", "say:1",
+		"say:close"]:
+		says[_redo(key).tooltip_text] = true
+	_ok(says.size() == 9, "every ⟳ says one thing, each its own: %s" % str(says.keys()))
+	_ok(_redo("draw").modulate.a == 0.0 and _redo("script").modulate.a == 0.0,
+		"a step that cannot be made again by itself has none: the draw is the seed's, the script its readings'")
+
+	# What it throws away
+	_ok(not _pipe.asks_first("say:intro") and not _redo("say:intro").tooltip_text.contains("goes stale"),
+		"control: with nothing made from it yet, its ⟳ asks nothing - the same row asks once there is")
+	_ep.write_json("draw", {"cards": [{"name": "The Tower", "key": "tower"}, {"name": "The Moon", "key": "moon"}], "deck_n": 78})
+	_write(["design:1", "image:back", "table", "image:height", "image:card:1", "check:1", "say:intro", "say:1", "say:2",
+		"say:close", "script"])
+	_pipe.refresh()
+	var plan := _redo("plan")
+	_ok(_pipe.asks_first("plan") and plan.tooltip_text.contains("Card 1 Design") and plan.tooltip_text.contains("more"),
+		"Plan throws the episode away: it asks, saying what (%s)" % plan.tooltip_text.replace("\n", " "))
+	_ok(_pipe.asks_first("image:card:1") and _redo("image:card:1").tooltip_text.contains("Card 1 Reading"),
+		"a painting throws its reading away, and says so")
+	_ok(_pipe.asks_first("say:intro"), "the intro, asking nothing a moment ago, now has readings to take with it")
+	_ok(not _pipe.asks_first("image:surface") and not _pipe.asks_first("image:backdrop"),
+		"control: a new cloth or room keeps the table, and its depth is remade with it: it does not ask")
+	_ok(not _pipe.asks_first("say:close"),
+		"control: the close takes only the script, which is the readings put together: it does not ask")
+
+	# A ⟳ only what can start
+	DirAccess.remove_absolute(_ep.file_of("say:1"))
+	_pipe.refresh()
+	_ok(_redo("say:2").disabled and _redo("say:2").tooltip_text.contains("once what it is made from is made")
+		and not _redo("say:intro").disabled,
+		"one whose inputs are not made is not offered, saying so (the control: the intro, whose are, is)")
+	_write(["say:1"])
+	_pipe.refresh()
+
+	# While it is made (the list built again since: a row made carries a lock)
+	plan = _redo("plan")
+	_ok(not plan.disabled, "made and idle, its ⟳ is offered")
+	_show._producer.running = true
+	_show._producer._jobs["table"] = "episode_rows_check"
+	_pipe.refresh()
+	_ok(not plan.disabled and not _redo("say:close").disabled and _redo("table").disabled,
+		"while Set is being made, other rows accept requests and the active row takes no duplicate")
+	_show._producer.again = ["say:close"]
+	_pipe.refresh()
+	_ok(_redo("say:close").disabled and _pipe.row("say:close")["row"].state == "queued"
+		and _pipe.row("say:close")["row"].queueable and not _redo("say:intro").disabled,
+		"a queued row says so and takes no duplicate, while other rows remain available")
+	_show._producer.again.clear()
+	_show._producer._jobs.clear()
+	_show._producer.running = false
+
+	# Once, and the same
+	var map: Dictionary = _ep.all_dependents()
+	var differs := []
+	for s in map:
+		var a: Array = (map[s] as Array).duplicate()
+		var b: Array = _ep.dependents(String(s)).duplicate()
+		a.sort()
+		b.sort()
+		if a != b:
+			differs.append(s)
+	_ok(differs.is_empty() and (map["image:card:1"] as Array).has("say:1"),
+		"what each takes with it, worked out at once, is what TableEpisode.dependents says of every step (a painting takes its reading)")
+	var kept: Dictionary = _show._facts()
+	_pipe.refresh()
+	_ok(is_same(_show._facts(), kept), "unchanged, the episode's files are not read again")
+	_write(["acts"])
+	_ok(not is_same(_show._facts(), kept), "the control: a new file, and they are")
+	DirAccess.remove_absolute(_ep.file_of("acts"))
+
+	# Pressed and answered
+	_pipe.refresh()
+	_redo("image:card:1").pressed.emit()
+	_ok(_ep.has("image:card:1") and _pipe.asking != null, "pressed: it asks, nothing thrown away yet")
+	_pipe.asking.canceled.emit()
+	_ok(_ep.has("image:card:1") and _ep.has("say:1"), "no: all still there")
+	_redo("image:card:1").pressed.emit()
+	_pipe.asking.confirmed.emit()
+	_ok(_ep.has("image:card:1") and _ep.has("say:1") and _ep.has("design:1") and _ep.has("image:surface"),
+		"yes: no file goes - the painting is made again over what stands, and its reading goes stale")
+	_pipe.refresh()
+	_ok(_show._section.told.contains("read-only"), "a read-only process makes nothing, and says so over the rows")
+	_ok(_ep.invalidate("image:card:1").has("say:1") and not _ep.has("image:card:1") and not _ep.has("say:1")
+		and not _ep.versions("image:card:1").is_empty(), "the control: invalidate takes them out of place, each a version back")
+	_write(["image:card:1", "check:1", "say:1", "say:2", "say:close", "script"])
+
+	# A made row carries a lock, and locked it is kept
+	_pipe.refresh()
+	var lock_b: Variant = _pipe.row("say:1").get("lock")
+	_ok(lock_b is Button and not _ep.kept("say:1"), "a made row carries a lock, open")
+	(lock_b as Button).pressed.emit()
+	_ok(_ep.kept("say:1"), "pressed, the step is kept")
+
+	# ✎ on a row (next/editing.md step 4): what it made, changed by hand, kept as a hand's version
+	_pipe.refresh()
+	_ok(_pipe.row("script").get("edit") is Button and _pipe.row("say:intro").get("edit") is Button
+		and _pipe.row("plan").get("edit") is Button and _pipe.row("image:surface").get("edit") is Button,
+		"the script, a passage, the plan and a picture each carry a ✎: %s" % str(["script", "say:intro", "plan", "image:surface"].map(func(k: String) -> bool: return _pipe.row(k).get("edit") is Button)))
+	DirAccess.remove_absolute(_ep.file_of("say:2"))
+	_pipe.refresh()
+	_ok(_pipe.row("say:2").get("edit") == null, "the control: a step not made carries none")
+	_write(["say:2"])
+	_pipe.refresh()
+	(_pipe.row("say:intro")["edit"] as Button).pressed.emit()
+	var w: SourceWindow = _show._source_window
+	_ok(w._ask_row.visible and w._ask_b.text == "Ask the reader again" and not w.ask_again("  ").is_empty() and w.visible,
+		"a passage's window offers its reader asked again with a note (the control: no note, nothing asked)")
+	var back: int = _ep.versions("say:intro").size()
+	w.text_edit.text = "Hello, by hand."
+	_ok(w.apply().is_empty() and _ep.read_text("say:intro") == "Hello, by hand." and _ep.kept("say:intro")
+		and _ep.versions("say:intro").size() == back + 1,
+		"a passage's ✎: its words, written as a hand's version, kept, what stood a version back")
+	# ...and its versions: the words before the hand's put back from the same window, the hand's a version back
+	_ok(w._versions.visible and w._versions.item_count >= 1, "the window offers the versions kept (%d)" % w._versions.item_count)
+	w.open_on("Intro", _ep.read_text("say:intro"), _show)
+	var vcount: int = _ep.versions("say:intro").size()
+	_ok(w.put_back(vcount - 1).is_empty() and _ep.read_text("say:intro") != "Hello, by hand." and w.text_edit.text
+		== _ep.read_text("say:intro")
+		and _ep.versions("say:intro").size() == vcount + 1, "a version put back is shown, what stood a version back")
+	(_pipe.row("plan")["edit"] as Button).pressed.emit()
+	var plan_was: String = _ep.read_text("plan")
+	w.text_edit.text = "{ not json"
+	_ok(not w.apply().is_empty() and w.visible and _ep.read_text("plan") == plan_was,
+		"the control: JSON that does not parse is refused, the window open, the file as it was")
+	w.text_edit.text = JSON.stringify({"episode_title": "Retitled by hand", "spread": {"name": "", "positions": []}})
+	_ok(w.apply().is_empty() and String((_ep.read_json("plan") as Dictionary)["episode_title"]) == "Retitled by hand"
+		and _ep.kept("plan"),
+		"the plan's ✎: its JSON taken back, kept")
+	# A part by hand, not made yet (next/editing.md step 8): its row waits for you, with its ✎
+	DirAccess.remove_absolute(_ep.file_of("image:backdrop"))
+	_ep.set_by_hand("image:backdrop", true)
+	_pipe.refresh()
+	_ok(String(_pipe.row("image:backdrop")["text"].text).contains("waits for you")
+		and _pipe.row("image:backdrop").get("edit") is Button,
+		"a part by hand not made yet says it waits for you, and carries its ✎")
+	_ep.set_by_hand("image:backdrop", false)
+	_write(["image:backdrop"])
+	var pic := Image.create(8, 8, false, Image.FORMAT_RGB8)
+	pic.fill(Color(0.9, 0.1, 0.2))
+	var own := ProjectSettings.globalize_path(ROOT).path_join("own.png")
+	pic.save_png(own)
+	_ok(_show.import_picture("image:surface", own).is_empty() and _ep.kept("image:surface")
+		and Image.load_from_file(_ep.file_of("image:surface")).get_pixel(2, 2).r > 0.8,
+			"a picture of one's own, imported over the cloth, kept")
+	# The real episode rows expose saved work through the shared Pipeline action.
+	_ep.write_json("plan", {"episode_title": "Interrupted", "spread": {"positions": [{"name": "One", "work": "lift a cup"}]}})
+	var p: TableProducer = _show._producer
+	var dir: String = _ep.job_dir("acts")
+	var tools := PuppeteerTools.new(_ep, _ep.read_json("plan"), dir, _ep.read_json("table"))
+	tools._looks = 29
+	AgentResume.save(dir, tools, 1, 0)
+	AgentResume.write_json(dir.path_join(AgentResume.REQUEST), {"version": AgentResume.VERSION, "step": "acts",
+		"script": TableProducer.RESUMABLE["acts"], "job": {"backend": "claude", "system": "s", "prompt": "p"},
+		"inputs": p._resume_inputs("acts"), "output": ""})
+	tools.release()
+	_pipe.refresh()
+	var resume_row: Dictionary = _pipe.row("acts")
+	_ok(resume_row.get("make") is Button and resume_row["make"].text == "Resume" and resume_row["make"].disabled
+		and _pipe.asks_first("acts"), "saved Work exposes Resume, respects read-only, and asks before regenerating")
+	_ep.write_json("table", {"things": []})
+	_pipe.refresh()
+	_ok(_pipe.row("acts").get("make") == null, "changed inputs remove Resume from the real episode row")
+
+
+func _stale_rows() -> void:
+	_show._knobs["seed"] = 6
+	_show._open_episode()
+	_ep = _show._episode
+	_ep.write_json("plan", {"episode_title": "Stale rows", "spread": {"positions": [{"name": "One"}]},
+		"staging": {"source": "none"}, "work_intro": "Turn the tile"})
+	_ep.write_json("draw", {"cards": []})
+	_ep.write_json("table", {"things": []})
+	_ep.write_json("acts", {"acts": []})
+	for step in _ep.steps():
+		if not _ep.has(String(step)):
+			_write([step])
+		_ep.note_made(String(step), "gate")
+	_ep.set_kept("say:1", true)
+	_ep.set_kept("script", true)
+	_pipe.refresh()
+	var listed: Dictionary = _show._facts()
+	_ok(not _show._section.missing() and _pipe._generate.disabled, "a fresh episode has nothing for Generate")
+	_ep.write_json("acts", {"acts": [], "revision": "new work"})
+	_ep.note_made("acts", "gate")
+	var cached: Dictionary = _show._facts()
+	_ok(not is_same(cached, listed), "a file that says what steps there are, written again, lists the rows again")
+	_ep.write_text("say:1", "Updated narration.")
+	_ep.note_made("say:1", "gate")
+	_pipe.refresh()
+	_ok(_ep.complete() and _ep.stale("say:intro") and _ep.stale("say:close") and _ep.stale("script")
+		and _show._section.missing() and not _pipe._generate.disabled,
+		"Generate offers stale unlocked Intro and Close when every episode file already exists")
+	_ok(is_same(_show._facts(), cached), "the control: a passage written again leaves the list as it was")
+	for step in ["say:intro", "say:close"]:
+		_ep.set_kept(step, true)
+	_pipe.refresh()
+	_ok(not _show._section.missing() and _pipe._generate.disabled, "locked stale outputs are preserved by Generate")
+	var script_lock: Variant = _pipe.row("script").get("lock")
+	_ok(script_lock is Button and _ep.kept("script"), "Script exposes its saved lock despite having no regeneration button")
+	if script_lock is Button:
+		_ok(not script_lock.tooltip_text.contains("Its ⟳"), "a lock's tooltip does not name a regeneration button its row lacks")
+		(script_lock as Button).pressed.emit()
+	_pipe.refresh()
+	_ok(not _ep.kept("script") and _show._section.missing() and not _pipe._generate.disabled,
+		"unlocking stale Script immediately offers Generate without changing the file list")
+	_pipe.generate()
+	_ok(_show._section.told.contains("read-only"), "Generate reaches the episode with only stale unlocked Script to make")
+
+
+func _optional_voice() -> void:
+	var counter = load("res://src/ui/pipeline_card.gd").new()
+	var section = load("res://tests/ui/pipeline_stub_section.gd").new("Optional voice")
+	section.has_missing = false
+	var completed: Array = []
+	for i in 15:
+		var row := PipelineRow.new("completed_%d" % i, "Completed")
+		row.state = "made"
+		completed.append(row)
+	counter.add(section)
+	var voice: PipelineRow = _show._take_row(false)
+	section.listed = completed + [voice]
+	counter.refresh()
+	_ok(counter._tally.text.ends_with("15/15") and voice.said.contains("on its own") and not _show._taking,
+		"a Voice recording not yet said leaves a completed pipeline at 15/15, and a test never says it on its own")
+	_ok(not voice.open and counter.row("take")["redo"].disabled,
+		"without a ready voice, the recording action is unavailable even when Script exists")
+	_show._taking = true
+	_show._taking_dir = _ep.dir
+	section.listed = completed + [_show._take_row(false)]
+	counter.refresh()
+	_ok(counter._tally.text.ends_with("15/16"), "the control: a recording explicitly being made counts as work in progress")
+	_show._taking_dir = _ep.dir + "_another"
+	section.listed = completed + [_show._take_row(false)]
+	counter.refresh()
+	_ok(counter._tally.text.ends_with("15/15"), "a take still stopping for an episode left is not this episode's")
+	# ...left: the take being said of it is stopped (the control: opening the episode it is of stops nothing)
+	_show._take_stop = {}
+	_show._taking_dir = _ep.dir
+	_show._open_episode()
+	_ok(not bool(_show._take_stop.get("stop", false)), "the control: the episode the take is of, opened again, keeps it going")
+	_show._taking_dir = _ep.dir + "_another"
+	_show._open_episode()
+	_ok(bool(_show._take_stop.get("stop", false)), "an episode left while its take is said stops it")
+	_show._taking = false
+	_show._taking_dir = ""
+	# ...and a take is never kept into an episode thrown away while it was said: its folder does not come back
+	var gone := TableEpisode.open("rows", 987654)
+	DirAccess.make_dir_recursive_absolute(gone.dir)
+	var said: String = _ep.dir.path_join("gone_take.wav")
+	var gw := FileAccess.open(said, FileAccess.WRITE)
+	gw.store_string("RIFF")
+	gw.close()
+	var gs := FileAccess.open(said.get_basename() + ".json", FileAccess.WRITE)
+	gs.store_string(JSON.stringify({"sig": "x", "words": []}))
+	gs.close()
+	_rmrf(gone.dir)
+	_ok(not gone.keep_take(said).is_empty() and not DirAccess.dir_exists_absolute(gone.dir),
+		"a take is never kept into an episode that is gone, nor its folder made again")
+	var scratch: String = _ep.dir.path_join("recorded_voice.wav")
+	var wav := FileAccess.open(scratch, FileAccess.WRITE)
+	wav.store_string("RIFF")
+	wav.close()
+	var side := FileAccess.open(scratch.get_basename() + ".json", FileAccess.WRITE)
+	side.store_string(JSON.stringify({"sig": _show._voice_sig(), "words": [{"text": "Hello", "t1": 1.0}]}))
+	side.close()
+	_ok(_ep.keep_take(scratch).is_empty(), "a saved recording is kept in the test's episode")
+	section.listed = completed + [_show._take_row(false)]
+	counter.refresh()
+	_ok(counter._tally.text.ends_with("16/16"), "the control: a matching saved Voice recording counts as completed")
+	_ep.write_text("script", _ep.read_text("script") + " A changed script.")
+	section.listed = completed + [_show._take_row(false)]
+	counter.refresh()
+	_ok(counter._tally.text.ends_with("15/16"),
+		"the control: a saved recording made stale by changed words remains visible as stale work")
+	counter.free()
+
+
+func _menus(node: Node) -> int:
+	var n := 1 if node is MenuButton else 0
+	for c in node.get_children():
+		n += _menus(c)
+	return n
+
+
+func _rmrf(path: String) -> void:
+	if not DirAccess.dir_exists_absolute(path):
+		return
+	for f in DirAccess.get_files_at(path):
+		DirAccess.remove_absolute(path.path_join(f))
+	for d in DirAccess.get_directories_at(path):
+		_rmrf(path.path_join(d))
+	DirAccess.remove_absolute(path)

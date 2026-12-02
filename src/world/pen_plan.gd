@@ -7,7 +7,7 @@ class_name PenPlan
 ## drawn alone, a line's return, a pen changed for another. Pure,
 ## so a script, a part, a pace and a test name one home.
 ##
-## Test: tests/table_show/episode_desk_check.gd, tests/world/letter_check.gd.
+## Test: tests/table/episode_desk_check.gd, tests/world/letter_check.gd.
 
 ## The actions that put ink on the page (a script's pen marks of the same names).
 const WRITES := ["pad", "pad-text", "draw"]

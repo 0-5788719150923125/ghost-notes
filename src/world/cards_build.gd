@@ -8,7 +8,7 @@ class_name CardsBuild
 ## table's build, on a worker with the whole format out of the tree ([method CardsPart._build_away]): nothing here may need the
 ## tree. What it reads of the table is its owner's, through [member tp].
 ##
-## Test: tests/world/table_place_check.gd, tests/world/table_work_live_check.gd, tests/table_show/table_thread_check.gd.
+## Test: tests/world/table_place_check.gd, tests/world/table_work_live_check.gd, tests/table/table_thread_check.gd.
 
 ## The [CardsPart] this is a part of: everything read through it is something this part
 ## is handed, and the list of them is what it depends on.

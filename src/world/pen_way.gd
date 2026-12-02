@@ -15,7 +15,7 @@ class_name PenWay
 ## `way_rest_near(p)` (where the nib settles after writing at `p`), `way_during(i, start)` (where the strokes have it as it
 ## does it) and `way_before()` (`{p, lift}` before the first). The numbers are the owner's (a pen part's tuning, [PenPart]).
 ##
-## Test: tests/world/letter_check.gd, tests/table_show/episode_desk_check.gd (a pen part's pen, which this is).
+## Test: tests/world/letter_check.gd, tests/table/episode_desk_check.gd (a pen part's pen, which this is).
 
 ## How long the nib takes to settle beside the end of what it did (s).
 var rest_ease := 0.9

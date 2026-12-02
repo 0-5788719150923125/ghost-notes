@@ -17,7 +17,7 @@ Test: tests/world/environment_rig_check.gd (a show's own elements dressed beside
 
 Named by: `studio`.
 
-Source: [src/table_show/episode_part.gd](../src/table_show/episode_part.gd)
+Source: [src/table/episode_part.gd](../src/table/episode_part.gd)
 
 ## `screens` - Screens
 
@@ -433,7 +433,7 @@ It answers what the pen's plan asks of its page (`page_now`, `page_point`, `targ
 
 The pen has no hand, and is the table's (`Pen`): it leans to the top right of the frame from its nib, swaying slowly, turning a little with where the nib is on the page, its top trailing the nib's travel; off the paper the nib drifts a few millimeters, never while it writes. It points at what is spoken of: the nib comes down close over the named thing, sweeping along under a wide one, and stays beside its right end so the body leans over clean paper. When it does each thing is its pen part's, and its nib's way between them too (`PenWay`); before a page turns it drifts off the pad's top right (`PARK`).
 
-Test: tests/world/letter_check.gd, tests/table_show/episode_desk_check.gd, tests/format/notebook_check.gd (on a book).
+Test: tests/world/letter_check.gd, tests/table/episode_desk_check.gd, tests/format/notebook_check.gd (on a book).
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -490,7 +490,7 @@ The desk is the Letter's (`DeskLook`), dressed as the note's Format card says (`
 
 Named by: `desk`.
 
-Source: [src/table_show/episode_desk_part.gd](../src/table_show/episode_desk_part.gd)
+Source: [src/table/episode_desk_part.gd](../src/table/episode_desk_part.gd)
 
 ## `cards` - Card table
 
@@ -590,7 +590,7 @@ _What a note says of the desk it is shown at: which desk by number, its index ca
 
 DeskLookPart - what a note says of the desk it is shown at (a letter's, an episode's, a pop-up book's), its rows on the Format card (`PartRows`): which desk by number (0: the note's own), what is written on its index cards, and - ticked on the Props card (`DeskProps`) - what is on it and which kept props play its things. The desk is drawn from them (`DeskLook`, `DeskLook.picks_of`); a format reads them as its settings (`rows_over`). A note that kept them in its Format block (`was`) has them taken into its `parts` the first time it opens (`PartRows.apply`).
 
-Test: tests/row/letter_rows_check.gd, tests/table_show/episode_desk_check.gd.
+Test: tests/row/letter_rows_check.gd, tests/table/episode_desk_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -894,7 +894,7 @@ What it keeps to: how long the desk is seen whole before the pen's first stroke 
 
 A written item starts as its dictation's first word is said (the pen down `PEN_LEAD` before it) and ends as the words do, between `PenPlan.MAX_PACE` and `PenPlan.MIN_PACE` of the pen's own pace; a drawing runs on past its dictation, through the talk about it (`about`), at the hand's pace (`DRAW_PACE`), done `DRAW_SETTLE` and the nib's way before the pen's next action is due (`_drawn_by`). A pure function of the voice's time: a live reading's word times arrive a sentence at a time, so a plan made again holds the past (`hold_past`): what has begun keeps its start and its page's turn, what is done stays done, a line being written goes on from where it is (`_ink_time`).
 
-Test: tests/table_show/episode_desk_check.gd (the desk seen first, a drawing done with its words, the pen kept to its words), tests/world/letter_check.gd.
+Test: tests/table/episode_desk_check.gd (the desk seen first, a drawing done with its words, the pen kept to its words), tests/world/letter_check.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |

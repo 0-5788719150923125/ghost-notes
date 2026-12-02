@@ -25,7 +25,7 @@ class_name PenPart
 ## times arrive a sentence at a time, so a plan made again holds the past ([method hold_past]): what has begun keeps its start and
 ## its page's turn, what is done stays done, a line being written goes on from where it is ([method _ink_time]).
 ##
-## Test: tests/table_show/episode_desk_check.gd (the desk seen first, a drawing done with its words, the pen kept to its words),
+## Test: tests/table/episode_desk_check.gd (the desk seen first, a drawing done with its words, the pen kept to its words),
 ## tests/world/letter_check.gd.
 
 const FIELDS := {

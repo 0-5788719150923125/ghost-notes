@@ -105,9 +105,9 @@ Every picture counts against `LOOKS`; words cost nothing. A picture comes with t
 
 It knows no card: the table it sets is photographed with the cards face down, and nothing here reads the draw.
 
-Source: [src/table_show/set_dresser_tools.gd](../src/table_show/set_dresser_tools.gd)
+Source: [src/table/set_dresser_tools.gd](../src/table/set_dresser_tools.gd)
 
-`SetDresserTools.TOOLS` in [src/table_show/set_dresser_tools.gd](../src/table_show/set_dresser_tools.gd), 10 rows.
+`SetDresserTools.TOOLS` in [src/table/set_dresser_tools.gd](../src/table/set_dresser_tools.gd), 10 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -130,9 +130,9 @@ parts    the table as it is set, and what on it can be worked: each thing, wheth
 
 What it writes is data - the laws are `Motions`'s, a formula is `Formula`'s - and nothing it writes runs as code. Every picture counts against `LOOKS`; words cost nothing.
 
-Source: [src/table_show/puppeteer_tools.gd](../src/table_show/puppeteer_tools.gd)
+Source: [src/table/puppeteer_tools.gd](../src/table/puppeteer_tools.gd)
 
-`PuppeteerTools.TOOLS` in [src/table_show/puppeteer_tools.gd](../src/table_show/puppeteer_tools.gd), 6 rows.
+`PuppeteerTools.TOOLS` in [src/table/puppeteer_tools.gd](../src/table/puppeteer_tools.gd), 6 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -151,9 +151,9 @@ shape - write sections of it (one of a name already there replaces it), told wha
 
 What it writes is data, worked out on a worker: a model takes seconds, and the app goes on drawing. Every picture counts against `LOOKS`; words cost nothing.
 
-Source: [src/table_show/model_tools.gd](../src/table_show/model_tools.gd)
+Source: [src/table/model_tools.gd](../src/table/model_tools.gd)
 
-`ModelTools.TOOLS` in [src/table_show/model_tools.gd](../src/table_show/model_tools.gd), 4 rows.
+`ModelTools.TOOLS` in [src/table/model_tools.gd](../src/table/model_tools.gd), 4 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -168,9 +168,9 @@ The decorator's tools (next/painted_surface.md): what is painted at the table th
 
 A design is seen before it is handed in: `look` draws it on the processor (`Skins.look`: the bare surface shaded, every element in its paint, a millimeter grid, the outline and the landmarks).
 
-Source: [src/table_show/decorator_tools.gd](../src/table_show/decorator_tools.gd)
+Source: [src/table/decorator_tools.gd](../src/table/decorator_tools.gd)
 
-`DecoratorTools.TOOLS` in [src/table_show/decorator_tools.gd](../src/table_show/decorator_tools.gd), 3 rows.
+`DecoratorTools.TOOLS` in [src/table/decorator_tools.gd](../src/table/decorator_tools.gd), 3 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -184,9 +184,9 @@ The painter's tools (next/painted_surface.md): where a face was painted first (`
 
 An operation is a tool of the table's, a paint of its pots, how it is laid (a sponge's dabs, a brush's dots, sweeps or fine lines) and where (a closed path, or the whole surface), as strong as asked and no longer than asked, in one of the episode's beats - its intro, a stage, its close. `PaintLayers` lays it as the show will (`PaintLayers.lay`: toward the painting itself, each mark by what it really lays) on a canvas that is the show's own, and the writer looks: the painting, the canvas and where it is still wrong side by side. What it hands in is the design (`designs`: `skin.json`, an element per operation, its `plan` saying with what and when) from which the acts are made, a beat's operations in order, a tool's run an act (`TableProducer._acts_from_painting`).
 
-Source: [src/table_show/painter_tools.gd](../src/table_show/painter_tools.gd)
+Source: [src/table/painter_tools.gd](../src/table/painter_tools.gd)
 
-`PainterTools.TOOLS` in [src/table_show/painter_tools.gd](../src/table_show/painter_tools.gd), 4 rows.
+`PainterTools.TOOLS` in [src/table/painter_tools.gd](../src/table/painter_tools.gd), 4 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -203,9 +203,9 @@ It chooses where, never what: which card is which is the shuffle's. The dealer p
 
 A handed-in layout is `layout.json` in the episode's folder (`{positions: [{card, x, z, yaw, face}]}`); the episode lays its coordinates over the plan's positions (`TableEpisode.document`) and the table lies its cards there (`CardPositions.given`). A layout with any trouble is not accepted.
 
-Source: [src/table_show/dealer_tools.gd](../src/table_show/dealer_tools.gd)
+Source: [src/table/dealer_tools.gd](../src/table/dealer_tools.gd)
 
-`DealerTools.TOOLS` in [src/table_show/dealer_tools.gd](../src/table_show/dealer_tools.gd), 4 rows.
+`DealerTools.TOOLS` in [src/table/dealer_tools.gd](../src/table/dealer_tools.gd), 4 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -226,9 +226,9 @@ Not every claim is a theorem: a claim about a model, a simulation or data is set
 
 What is submitted depends on the problem's `check` (`kind_of`): a "proof" is a Lean file, accepted only VERIFIED; a "computation" is the result in words with the runs that show it, each one that ran to its end.
 
-Source: [src/table_show/solver_tools.gd](../src/table_show/solver_tools.gd)
+Source: [src/table/solver_tools.gd](../src/table/solver_tools.gd)
 
-`SolverTools.TOOLS` in [src/table_show/solver_tools.gd](../src/table_show/solver_tools.gd), 5 rows.
+`SolverTools.TOOLS` in [src/table/solver_tools.gd](../src/table/solver_tools.gd), 5 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -242,9 +242,9 @@ Source: [src/table_show/solver_tools.gd](../src/table_show/solver_tools.gd)
 
 What the game master has alone, before anyone sits down (next/tabletop.md): real dice for what the game's rules roll when a character is made, and handing the preparation in. Nothing thrown here is on any table.
 
-Source: [src/table_show/game_prep_tools.gd](../src/table_show/game_prep_tools.gd)
+Source: [src/table/game_prep_tools.gd](../src/table/game_prep_tools.gd)
 
-`GamePrepTools.TOOLS` in [src/table_show/game_prep_tools.gd](../src/table_show/game_prep_tools.gd), 2 rows.
+`GamePrepTools.TOOLS` in [src/table/game_prep_tools.gd](../src/table/game_prep_tools.gd), 2 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -267,9 +267,9 @@ Where the table has a model's board (`diorama`, `GameDiorama`) it is the map: a 
 
 No game is named here: dice, fields, a board, a table of people. The rules are the brief's and the game master's.
 
-Source: [src/table_show/game_tools.gd](../src/table_show/game_tools.gd)
+Source: [src/table/game_tools.gd](../src/table/game_tools.gd)
 
-`GameTools.TOOLS` in [src/table_show/game_tools.gd](../src/table_show/game_tools.gd), 20 rows.
+`GameTools.TOOLS` in [src/table/game_tools.gd](../src/table/game_tools.gd), 20 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -302,9 +302,9 @@ land     the ground: hills, rivers, lakes, roads, woods, its colors (land only) 
 
 A thing taken from the Library is copied in whole, its materials beside the others, so the episode stands as it was made whatever the Library becomes. Figures modeled for this show's earlier nights are handed in already (`figures`) and may be changed.
 
-Source: [src/table_show/diorama_tools.gd](../src/table_show/diorama_tools.gd)
+Source: [src/table/diorama_tools.gd](../src/table/diorama_tools.gd)
 
-`DioramaTools.TOOLS` in [src/table_show/diorama_tools.gd](../src/table_show/diorama_tools.gd), 8 rows.
+`DioramaTools.TOOLS` in [src/table/diorama_tools.gd](../src/table/diorama_tools.gd), 8 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |

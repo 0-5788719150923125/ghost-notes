@@ -24,8 +24,8 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 	var walk_script := load("res://src/reading/text_walk.gd") as GDScript
-	var episode_walk := load("res://src/table_show/episode_walk.gd") as GDScript
-	var episodes := load("res://src/table_show/table_episode.gd") as GDScript
+	var episode_walk := load("res://src/table/episode_walk.gd") as GDScript
+	var episodes := load("res://src/table/table_episode.gd") as GDScript
 
 	print("-- the note's own walk")
 	var own: RefCounted = walk_script.new()

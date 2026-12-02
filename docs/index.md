@@ -686,42 +686,42 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`world_part.gd`](../src/world/world_part.gd) **WorldPart** - the 3D world a format is seen in, a part any format with one names first in its definition
 - [`world_stage.gd`](../src/world/world_stage.gd) **WorldStage** - how every 3D world's stage is set while a format shows it (`WorldPart`, and a format that stands its own world, a card table's), and given back as it goes
 
-### `table_show/` - The table's show
+### `table/` - The table's show
 
 A show at a table nobody writes: a show's brief, its episodes - each planned, dealt, painted and written by agents a card or a beat of work at a time, kept on disk step by step - the set dresser that builds the table and the puppeteer that works what stands on it, and the solver that works a problem the plan fixes with work a computer checks (a Lean proof, a sandboxed computation). The rules are every show's; the brief says what is done there - cards read (tarot, baseball or trading cards, a card game's deck, flashcards, recipe cards, listed or left to each episode's producer), things made, a problem worked, or any of them - and an episode written at the desk, its acts the desk's pen's (EpisodeDeskPart). Design: next/cards.md, next/table_work.md, next/desk.md.
 
-- [`card_deck.gd`](../src/table_show/card_deck.gd) **CardDeck** - the cards a show reads with, and how an episode's deck is shuffled
-- [`dealer_tools.gd`](../src/table_show/dealer_tools.gd) **DealerTools** - what a dealer can do while it lays an episode's cards out
-- [`decorator_tools.gd`](../src/table_show/decorator_tools.gd) **DecoratorTools** - the decorator's tools
-- [`design_window.gd`](../src/table_show/design_window.gd) **DesignWindow** - a painted design's elements as rows
-- [`desk_table.gd`](../src/table_show/desk_table.gd) **DeskTable** - the table an episode shown at the desk is blocked on
-- [`diorama_tools.gd`](../src/table_show/diorama_tools.gd) **DioramaTools** - the model maker's bench
-- [`episode_card.gd`](../src/table_show/episode_card.gd) **EpisodeCard** - the Table component's card
-- [`episode_desk_part.gd`](../src/table_show/episode_desk_part.gd) **EpisodeDeskPart** - a table show's episode at the desk
-- [`episode_environment.gd`](../src/table_show/episode_environment.gd) **EpisodeEnvironment** - a table show's environment on the Environment card (`EnvironmentCard`)
-- [`episode_pacing.gd`](../src/table_show/episode_pacing.gd) **EpisodePacing** - the Episode card's Pacing rows
-- [`episode_part.gd`](../src/table_show/episode_part.gd) **EpisodePart** - what a table show's episode brings to the format it is shown in, beside the note's
-- [`episode_props.gd`](../src/table_show/episode_props.gd) **EpisodeProps** - a table show's props on the Props card (`PropsCard`)
-- [`episode_rename.gd`](../src/table_show/episode_rename.gd) **EpisodeRename** - a person of a table show called by another name in everything its episodes made
-- [`episode_script.gd`](../src/table_show/episode_script.gd) **EpisodeScript** - an episode's script, read and edited (the Episode card's Script…)
-- [`episode_walk.gd`](../src/table_show/episode_walk.gd) **EpisodeWalk** - a show of cards reads its episode, never the note
-- [`fixed_table.gd`](../src/table_show/fixed_table.gd) **FixedTable** - a show's fixed things
-- [`game_prep_tools.gd`](../src/table_show/game_prep_tools.gd) **GamePrepTools** - what the game master has alone, before anyone sits down
-- [`game_tools.gd`](../src/table_show/game_tools.gd) **GameTools** - the table, live
-- [`model_studio.gd`](../src/table_show/model_studio.gd) **ModelStudio** - a model seen before any table stands (`AssemblyModel`, `ModelTools`)
-- [`model_tools.gd`](../src/table_show/model_tools.gd) **ModelTools** - what the modeler works with (`TablePrompts.modeler`, `AssemblyModel`)
-- [`painter_tools.gd`](../src/table_show/painter_tools.gd) **PainterTools** - the painter's tools
-- [`puppeteer_tools.gd`](../src/table_show/puppeteer_tools.gd) **PuppeteerTools** - what the puppeteer can do while it blocks an episode's work at the table
-- [`set_dresser_tools.gd`](../src/table_show/set_dresser_tools.gd) **SetDresserTools** - what the set dresser can do while it sets the reader's table
-- [`solver_tools.gd`](../src/table_show/solver_tools.gd) **SolverTools** - work a computer checks, for any show whose plan has a problem in it (`TableEpisode.wants_solve`)
-- [`step_graph.gd`](../src/table_show/step_graph.gd) **StepGraph** - the steps a table show's episode is made in, as rows the one walk reads (`StepRows`
-- [`table_blueprint.gd`](../src/table_show/table_blueprint.gd) **TableBlueprint** - the reader's table drawn as a plan, for the set dresser to lay its things out on
-- [`table_episode.gd`](../src/table_show/table_episode.gd) **TableEpisode** - one episode of a table show
-- [`table_plan_view.gd`](../src/table_show/table_plan_view.gd) **TablePlanView** - the table from above, to move things on
-- [`table_preview.gd`](../src/table_show/table_preview.gd) **TablePreview** - a table described but not yet set, seen
-- [`table_producer.gd`](../src/table_show/table_producer.gd) **TableProducer** - the table's makers
-- [`table_prompts.gd`](../src/table_show/table_prompts.gd) **TablePrompts** - what each agent behind a card episode is told
-- [`table_refine.gd`](../src/table_show/table_refine.gd) **TableRefine** - an episode's table refined by an agent, as a person asks on its Props card row (`EpisodeProps`, `TableProp`)
+- [`card_deck.gd`](../src/table/card_deck.gd) **CardDeck** - the cards a show reads with, and how an episode's deck is shuffled
+- [`dealer_tools.gd`](../src/table/dealer_tools.gd) **DealerTools** - what a dealer can do while it lays an episode's cards out
+- [`decorator_tools.gd`](../src/table/decorator_tools.gd) **DecoratorTools** - the decorator's tools
+- [`design_window.gd`](../src/table/design_window.gd) **DesignWindow** - a painted design's elements as rows
+- [`desk_table.gd`](../src/table/desk_table.gd) **DeskTable** - the table an episode shown at the desk is blocked on
+- [`diorama_tools.gd`](../src/table/diorama_tools.gd) **DioramaTools** - the model maker's bench
+- [`episode_card.gd`](../src/table/episode_card.gd) **EpisodeCard** - the Table component's card
+- [`episode_desk_part.gd`](../src/table/episode_desk_part.gd) **EpisodeDeskPart** - a table show's episode at the desk
+- [`episode_environment.gd`](../src/table/episode_environment.gd) **EpisodeEnvironment** - a table show's environment on the Environment card (`EnvironmentCard`)
+- [`episode_pacing.gd`](../src/table/episode_pacing.gd) **EpisodePacing** - the Episode card's Pacing rows
+- [`episode_part.gd`](../src/table/episode_part.gd) **EpisodePart** - what a table show's episode brings to the format it is shown in, beside the note's
+- [`episode_props.gd`](../src/table/episode_props.gd) **EpisodeProps** - a table show's props on the Props card (`PropsCard`)
+- [`episode_rename.gd`](../src/table/episode_rename.gd) **EpisodeRename** - a person of a table show called by another name in everything its episodes made
+- [`episode_script.gd`](../src/table/episode_script.gd) **EpisodeScript** - an episode's script, read and edited (the Episode card's Script…)
+- [`episode_walk.gd`](../src/table/episode_walk.gd) **EpisodeWalk** - a show of cards reads its episode, never the note
+- [`fixed_table.gd`](../src/table/fixed_table.gd) **FixedTable** - a show's fixed things
+- [`game_prep_tools.gd`](../src/table/game_prep_tools.gd) **GamePrepTools** - what the game master has alone, before anyone sits down
+- [`game_tools.gd`](../src/table/game_tools.gd) **GameTools** - the table, live
+- [`model_studio.gd`](../src/table/model_studio.gd) **ModelStudio** - a model seen before any table stands (`AssemblyModel`, `ModelTools`)
+- [`model_tools.gd`](../src/table/model_tools.gd) **ModelTools** - what the modeler works with (`TablePrompts.modeler`, `AssemblyModel`)
+- [`painter_tools.gd`](../src/table/painter_tools.gd) **PainterTools** - the painter's tools
+- [`puppeteer_tools.gd`](../src/table/puppeteer_tools.gd) **PuppeteerTools** - what the puppeteer can do while it blocks an episode's work at the table
+- [`set_dresser_tools.gd`](../src/table/set_dresser_tools.gd) **SetDresserTools** - what the set dresser can do while it sets the reader's table
+- [`solver_tools.gd`](../src/table/solver_tools.gd) **SolverTools** - work a computer checks, for any show whose plan has a problem in it (`TableEpisode.wants_solve`)
+- [`step_graph.gd`](../src/table/step_graph.gd) **StepGraph** - the steps a table show's episode is made in, as rows the one walk reads (`StepRows`
+- [`table_blueprint.gd`](../src/table/table_blueprint.gd) **TableBlueprint** - the reader's table drawn as a plan, for the set dresser to lay its things out on
+- [`table_episode.gd`](../src/table/table_episode.gd) **TableEpisode** - one episode of a table show
+- [`table_plan_view.gd`](../src/table/table_plan_view.gd) **TablePlanView** - the table from above, to move things on
+- [`table_preview.gd`](../src/table/table_preview.gd) **TablePreview** - a table described but not yet set, seen
+- [`table_producer.gd`](../src/table/table_producer.gd) **TableProducer** - the table's makers
+- [`table_prompts.gd`](../src/table/table_prompts.gd) **TablePrompts** - what each agent behind a card episode is told
+- [`table_refine.gd`](../src/table/table_refine.gd) **TableRefine** - an episode's table refined by an agent, as a person asks on its Props card row (`EpisodeProps`, `TableProp`)
 
 ### `row/` - Parts' rows
 

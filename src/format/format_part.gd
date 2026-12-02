@@ -22,7 +22,7 @@ class_name FormatPart
 ## to the Format card ([FormatCard]) and `props` the section it hands the note's Props card ([PropSection]), each by path.
 ## docs.py holds both ways: every script extending FormatPart has a row, and every row's script is a FormatPart.
 const PARTS := {
-	"episode": {"label": "Episode", "script": "res://src/table_show/episode_part.gd",
+	"episode": {"label": "Episode", "script": "res://src/table/episode_part.gd",
 		"blurb": "What a table show's episode brings beside the note's: its own table's air and sound, round the format's world."},
 	"screens": {"label": "Screens", "script": "res://src/world/screens_part.gd",
 		"blurb": "What the little screens show: the last picture pinned to each, the world live, or dark after an off."},
@@ -72,7 +72,7 @@ const PARTS := {
 		"blurb": "The desk's pad as a letter written by hand: its own marks laid out on the page, and the camera's arc over each page, caught on a drawing and still on one."},
 	"pen_gestures": {"label": "Pen's gestures", "script": "res://src/world/pen_gestures_part.gd",
 		"blurb": "What a writing hand does with its pen besides writing: taps it on the pad or the desk, points it at the lens, changes it for a pen in another ink."},
-	"episode_desk": {"label": "Episode at the desk", "script": "res://src/table_show/episode_desk_part.gd",
+	"episode_desk": {"label": "Episode at the desk", "script": "res://src/table/episode_desk_part.gd",
 		"blurb": "The desk's pad written as an episode's work is: formulas, drawings and words in a hand, each on its way to its words."},
 	"cards": {"label": "Card table", "script": "res://src/world/cards_part.gd",
 		"blurb": "A card reading at a table, seen from its head: the episode's plan, the deck shuffled, the cards drawn, shown and laid, their faces and the box, and the table built from what the episode says."},

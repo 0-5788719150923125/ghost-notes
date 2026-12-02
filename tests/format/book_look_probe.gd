@@ -20,7 +20,7 @@ extends Node
 ## `--audit 1` (a book a pen writes: the notebook) renders nothing: every line's pen against its voice ([method PenPace.audit])
 ## - how far behind and ahead of the words, its quickest pace, how often its pace jumps, how long it crawls - for voices of
 ## 0.35, 0.45 and 0.55 s a word, each with every word's time known and handed live a sentence at a time (a second ahead, and as
-## it begins), as the desk's audit reads its own (tests/table_show/episode_desk_look_probe.gd).
+## it begins), as the desk's audit reads its own (tests/table/episode_desk_look_probe.gd).
 ##
 ## It asserts only that a frame is not uniform.
 
@@ -276,7 +276,7 @@ class ProbeFeed:
 
 # --- the audit ----------------------------------------------------------------------------------------------------------
 
-## Past these a line's pen is listed under the matrix (the desk's: tests/table_show/episode_desk_look_probe.gd).
+## Past these a line's pen is listed under the matrix (the desk's: tests/table/episode_desk_look_probe.gd).
 const AUDIT_BEHIND := 1.0
 const AUDIT_AHEAD := 6.0
 const AUDIT_JUMPS := 3

@@ -23,7 +23,7 @@ const READING_PANEL := "res://src/reading/reading_panel.gd"
 const NOTE_UPLOAD := "res://src/reading/note_upload.gd"
 const MASK_EDITOR := "res://src/masking/mask_editor.gd"
 const CARD_TABLE := "res://src/world/cards_look.gd"
-const TABLE_EPISODE := "res://src/table_show/table_episode.gd"
+const TABLE_EPISODE := "res://src/table/table_episode.gd"
 const CARTOON_TOOL := "res://src/cartoon/cartoon_tool.gd"
 const NOTE_SKETCHES := "res://src/format/sketches.gd"
 ## ...and the exporter, for `--deps`, which asks it whether a render really draws on its display of its own.

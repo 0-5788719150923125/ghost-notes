@@ -80,7 +80,7 @@ next.
    `SketchStep`, `format/`). The desk, the two grammars a pen writes by (`DeskScript`, `LetterScript`) and the letter's part are
    in `world/`; what is left of the Letter is its marks laid out and its camera's arc (`LetterPart`, its answer to the desk's
    framing, which the page camera moves by: `PageCameraPart`, each format's feel a row of `Cameras`); of the episode desk, its acts
-   made the desk's actions (`EpisodeDeskPart`, in `table_show/`: it reads the table's episode). The pop-up's part and design are in
+   made the desk's actions (`EpisodeDeskPart`, in `table/`: it reads the table's episode). The pop-up's part and design are in
    `world/`, its engineer, tools, studio, walk and rows in `row/`.
 4. **Table** - its parts are `Work`'s members (physics, paint, sheets and ink, liquids, plumes and air, assembly, the game),
    no subclass of the engine. A part of a format's work is a member of the engine (`WorkMember`, `Work.join`): told after each of the

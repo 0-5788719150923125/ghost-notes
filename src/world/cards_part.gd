@@ -380,7 +380,7 @@ var _breaths := 0
 var _build_task := -1
 var _away := false
 var live_build := false
-## ...and a test that builds a table played as the app does, on a worker (tests/table_show/table_thread_check.gd).
+## ...and a test that builds a table played as the app does, on a worker (tests/table/table_thread_check.gd).
 static var away_in_tests := false
 var _away_from: Node = null
 var _away_at := -1

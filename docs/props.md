@@ -166,7 +166,7 @@ Source: [src/world/table_prop.gd](../src/world/table_prop.gd)
 
 An episode's table refined by an agent, as a person asks on its Props card row (`EpisodeProps`, `TableProp`): its top and the cloths laid on it as written, changed where the words say and nowhere else (`rules/table/table_refiner.yaml`), and written as a hand's version of `table.json` - kept, passed by Generate, the table before it a version back - the things on it as they stand when the answer lands. It runs in the background whether or not its card or window stays (`PropRefining`, under `name_of`): the row says what the agent is doing, and the window, while it is open.
 
-Source: [src/table_show/table_refine.gd](../src/table_show/table_refine.gd)
+Source: [src/table/table_refine.gd](../src/table/table_refine.gd)
 
 ## What a prop is made of
 

@@ -110,7 +110,7 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "pours, writing, the assembly, a game), and cards dealt on a table (CardsPart: the deck and its shuffle, the faces, the "
      "spread's places, the box) - the parts a format's "
      "definition names (`FormatPart.PARTS`)."),
-    ("table_show", "The table's show",
+    ("table", "The table's show",
      "A show at a table nobody writes: a show's brief, its episodes - each planned, dealt, painted and written by "
      "agents a card or a beat of work at a time, kept on disk step by step - the set dresser that builds the table and "
      "the puppeteer that works what stands on it, and the solver that works a problem the plan fixes with work a "

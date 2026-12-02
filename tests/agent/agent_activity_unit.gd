@@ -191,7 +191,7 @@ func _queue() -> bool:
 
 func _rows() -> bool:
 	print("-- the Cards rows")
-	var ed: GDScript = load("res://src/table_show/episode_card.gd")
+	var ed: GDScript = load("res://src/table/episode_card.gd")
 	var makers: Dictionary = ed.MAKERS
 	var missing := PackedStringArray()
 	# (a beat's row is only a reading called what the producer calls one: `say:K`, a key of its own for its name and its ⟳)
