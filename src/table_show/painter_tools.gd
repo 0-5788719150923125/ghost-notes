@@ -1,4 +1,4 @@
-extends RefCounted
+extends AgentToolset
 class_name PainterTools
 
 ## PainterTools - the painter's tools (next/painted_surface.md): where a face was painted first (`face_ref.png`), it is painted
@@ -39,6 +39,21 @@ const HOWS := {"sponge": "stipple", "dab": "dab", "sweep": "sweep", "line": "lin
 const SWAB_TIP := "bud"
 const FINISHES := {"pat": "powder"}
 
+const TOOLS := {
+	"look": {"label": "Look", "blurb": "See the painting to copy, the canvas as it stands (as the show will draw it) and where the canvas is still off the painting (bright where it is), side by side, each with a grid every 10 mm (brighter every 50); and the time used, the operations so far, the tools and the paints.",
+		"writes": "nothing", "by": "_look"},
+	"paint": {"label": "Paint", "blurb": "Lay one operation: `tool` (one of the table's tools, as `look` names them), `paint` (one of its paints, by name; none for a blend), `mix` (optional: other paints, by name, it may be mixed with on the palette, mark by mark, wherever a mix is nearer the painting than the paint alone), `how` (sponge: a sponge's dabs; dab: a brush's dots; sweep: a brush's strokes, each pressed lighter or harder to the width the painting asks for; line: the painting's own lines in that paint, traced and drawn, pressed to their width - a thick brush draws a hairline with its tip; blend: a clean brush drags the paint already on across edges the painting softens - feathering, smudging; pat: a powder pressed on with a puff), `where` (\"all\", or a closed SVG path in millimeters on the grid - the region the operation works in; it lays paint only where the painting asks for it there), `strength` (0.1-1: how thick the paint may go on; for a blend, how much it moves), `seconds` (the most it may take), `beat` (the episode's beat it is laid in, as `look` names them) and an `id`. Answers with what it laid, how long it took, how much nearer the painting the canvas came, and the look.",
+		"args": {"id": {"type": "string"}, "beat": {"type": "string"}, "tool": {"type": "string"}, "paint": {"type": "string"},
+			"mix": {"type": "array", "items": {"type": "string"}},
+			"how": {"type": "string"}, "where": {"type": "string"}, "strength": {"type": "number"},
+				"seconds": {"type": "number"}},
+		"required": ["beat", "tool", "how", "where"], "writes": "draft", "by": "_paint"},
+	"undo": {"label": "Undo", "blurb": "Take back the last operation laid, the canvas as it was before it.", "writes": "draft",
+		"by": "_undo"},
+	"submit": {"label": "Submit", "blurb": "Hand the painting in as it now stands: `name` it in a few plain words. Answers with what keeps it from being handed in, if anything; otherwise the painting is done, and so is your work.",
+		"args": {"name": {"type": "string"}}, "writes": "job", "by": "_submit"},
+}
+
 var dir := ""
 var submitted := false
 var skins: Array = []
@@ -61,8 +76,6 @@ var _snaps: Array = []       # the canvas before each of the last few
 var _laid := {}              # each operation's marks as laid, by its id - [method laid]
 var _based := false
 var _looks := 0
-var _busy := false
-var _released := false
 var _name := ""
 
 
@@ -138,54 +151,31 @@ func instructions() -> String:
 	return "Tools for painting the face again at the table, an operation at a time: look at the painting and the canvas, lay an operation, undo it, and hand the painting in."
 
 
-func list_tools() -> Array:
-	return [
-		{"name": "look", "description": "See the painting to copy, the canvas as it stands (as the show will draw it) and where the canvas is still off the painting (bright where it is), side by side, each with a grid every 10 mm (brighter every 50); and the time used, the operations so far, the tools and the paints.",
-			"inputSchema": {"type": "object", "properties": {}}},
-		{"name": "paint", "description": "Lay one operation: `tool` (one of the table's tools, as `look` names them), `paint` (one of its paints, by name; none for a blend), `mix` (optional: other paints, by name, it may be mixed with on the palette, mark by mark, wherever a mix is nearer the painting than the paint alone), `how` (sponge: a sponge's dabs; dab: a brush's dots; sweep: a brush's strokes, each pressed lighter or harder to the width the painting asks for; line: the painting's own lines in that paint, traced and drawn, pressed to their width - a thick brush draws a hairline with its tip; blend: a clean brush drags the paint already on across edges the painting softens - feathering, smudging; pat: a powder pressed on with a puff), `where` (\"all\", or a closed SVG path in millimeters on the grid - the region the operation works in; it lays paint only where the painting asks for it there), `strength` (0.1-1: how thick the paint may go on; for a blend, how much it moves), `seconds` (the most it may take), `beat` (the episode's beat it is laid in, as `look` names them) and an `id`. Answers with what it laid, how long it took, how much nearer the painting the canvas came, and the look.",
-			"inputSchema": {"type": "object", "properties": {
-				"id": {"type": "string"}, "beat": {"type": "string"}, "tool": {"type": "string"}, "paint": {"type": "string"},
-				"mix": {"type": "array", "items": {"type": "string"}},
-				"how": {"type": "string"}, "where": {"type": "string"}, "strength": {"type": "number"},
-					"seconds": {"type": "number"}},
-				"required": ["beat", "tool", "how", "where"]}},
-		{"name": "undo", "description": "Take back the last operation laid, the canvas as it was before it.",
-			"inputSchema": {"type": "object", "properties": {}}},
-		{"name": "submit", "description": "Hand the painting in as it now stands: `name` it in a few plain words. Answers with what keeps it from being handed in, if anything; otherwise the painting is done, and so is your work.",
-			"inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}}},
-	]
+func _one_at_a_time() -> bool:
+	return true
 
 
-func call_tool(name: String, args: Dictionary) -> Dictionary:
-	while _busy and not _released:
-		await TablePreview._tree().process_frame
+func _refuse(_name: String) -> Dictionary:
 	if _released:
 		return {"text": "The painting has been handed in and its tools are closed.", "error": true}
-	_busy = true
-	# laid on a worker, never on the app's thread (a foundation takes the engine ten seconds): the frame goes on while it works
+	return {}
+
+
+## Laid on a worker, never on the app's thread (a foundation takes the engine ten seconds): the frame goes on while it works.
+func _call(name: String, args: Dictionary) -> Dictionary:
 	var out := {}
-	var task := WorkerThreadPool.add_task(func() -> void: out.merge(_call(name, args), true))
+	var task := WorkerThreadPool.add_task(func() -> void: out.merge(_lay(name, args), true))
 	while not WorkerThreadPool.is_task_completed(task):
 		await TablePreview._tree().process_frame
 	WorkerThreadPool.wait_for_task_completion(task)
-	_busy = false
 	return out
 
 
-func _call(name: String, args: Dictionary) -> Dictionary:
+func _lay(name: String, args: Dictionary) -> Dictionary:
 	if not ready():
 		return {"text": "There is no painting to copy, or no tool on the table to paint with.", "error": true}
 	_begin()
-	match name:
-		"look":
-			return _look()
-		"paint":
-			return _paint(args)
-		"undo":
-			return _undo()
-		"submit":
-			return _submit(args)
-	return {"text": "There is no tool called \"%s\": look, paint, undo and submit are the tools." % name, "error": true}
+	return run(name, args)
 
 
 # --- the table: its tools, its paints, the episode's beats ----------------------------------------------------------------------

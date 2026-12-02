@@ -1,4 +1,4 @@
-extends RefCounted
+extends AgentToolset
 class_name PopupTools
 
 ## PopupTools - what the paper engineer ([PopupEngineer]) can do while it makes a pop-up book's spreads in layers: read each
@@ -15,6 +15,28 @@ const STUDIO := "res://src/row/popup_studio.gd"
 const VIEWS := ["front", "above", "side"]
 ## The longest one wait may be (seconds): an agent's call is given ten minutes.
 const WAIT_MOST := 300
+## A layer as `stand` is given it.
+const LAYER := {"type": "object", "properties": {
+	"picture": {"type": "string"}, "z": {"type": "number"}, "x": {"type": "number"}, "height": {"type": "number"},
+	"folds": {"type": "array", "items": {"type": "number"}}, "turns": {"type": "array", "items": {"type": "number"}},
+	"at": {"type": "integer"}, "aspect": {"type": "number"}, "hidden": {"type": "boolean"}}}
+
+const TOOLS := {
+	"scenes": {"label": "Scenes", "blurb": "Every scene: its words, the script's brief for its spread, and its layers as they stand (each one's picture, whether it is painted, and its shape, width over height).",
+		"writes": "nothing", "by": "_scenes_said"},
+	"stand": {"label": "Stand", "blurb": "Set scene `scene`'s layers: `back` its scenery, `floor` a floor printed flat under everything ({\"picture\": ...} only), `pieces` its cut-outs farthest back first, at most {most}. Each layer's `picture` is what is painted for it; a picture not painted yet is painted now (a minute or two each). A layer left out is kept as it was; an empty `pieces` list stands none. Answers with how each layer stands.",
+		"args": {"scene": {"type": "integer"}, "back": LAYER, "floor": LAYER, "pieces": {"type": "array", "items": LAYER}},
+		"required": ["scene"], "writes": "note", "by": "_stand_now"},
+	"wait": {"label": "Wait", "blurb": "Wait until scene `scene`'s pictures are painted, or `seconds` (at most {wait_most}) pass; says what landed and what failed.",
+		"args": {"scene": {"type": "integer"}, "seconds": {"type": "number"}}, "required": ["scene"], "writes": "nothing",
+		"by": "_wait_now"},
+	"look": {"label": "Look", "blurb": "Render scene `scene`'s spread open, as the show sees it from in front and above (`front`), from straight above (`above`) and from its right side (`side`). `views` picks which (all three by default). A layer not painted yet stands as a plain card.",
+		"args": {"scene": {"type": "integer"}, "views": {"type": "array", "items": {"type": "string"}}}, "required": ["scene"],
+		"writes": "nothing", "by": "_look_now"},
+	"refine": {"label": "Refine", "blurb": "Paint one layer of scene `scene` again with only `ask` changed (its composition kept): `layer` is \"back\", \"floor\" or the number of its cut-out (0 the farthest back). Its place in the design stays.",
+		"args": {"scene": {"type": "integer"}, "layer": {"type": "string"}, "ask": {"type": "string"}},
+		"required": ["scene", "layer", "ask"], "writes": "note", "by": "_refine_now"},
+}
 
 ## The note's path: its design is kept in its folder.
 var note := ""
@@ -38,45 +60,43 @@ func instructions() -> String:
 		+ "lets them land; look renders the spread; refine repaints one layer with only what you ask changed. Look after every change.")
 
 
-func list_tools() -> Array:
-	var layer := {"type": "object", "properties": {
-		"picture": {"type": "string"}, "z": {"type": "number"}, "x": {"type": "number"}, "height": {"type": "number"},
-		"folds": {"type": "array", "items": {"type": "number"}}, "turns": {"type": "array", "items": {"type": "number"}},
-		"at": {"type": "integer"}, "aspect": {"type": "number"}, "hidden": {"type": "boolean"}}}
-	return [
-		{"name": "scenes", "description": "Every scene: its words, the script's brief for its spread, and its layers as they stand (each one's picture, whether it is painted, and its shape, width over height).",
-			"inputSchema": {"type": "object", "properties": {}}},
-		{"name": "stand", "description": "Set scene `scene`'s layers: `back` its scenery, `floor` a floor printed flat under everything ({\"picture\": ...} only), `pieces` its cut-outs farthest back first, at most %d. Each layer's `picture` is what is painted for it; a picture not painted yet is painted now (a minute or two each). A layer left out is kept as it was; an empty `pieces` list stands none. Answers with how each layer stands." % PopupDesign.MOST,
-			"inputSchema": {"type": "object", "properties": {"scene": {"type": "integer"}, "back": layer, "floor": layer,
-				"pieces": {"type": "array", "items": layer}}, "required": ["scene"]}},
-		{"name": "wait", "description": "Wait until scene `scene`'s pictures are painted, or `seconds` (at most %d) pass; says what landed and what failed." % WAIT_MOST,
-			"inputSchema": {"type": "object", "properties": {"scene": {"type": "integer"}, "seconds": {"type": "number"}},
-				"required": ["scene"]}},
-		{"name": "look", "description": "Render scene `scene`'s spread open, as the show sees it from in front and above (`front`), from straight above (`above`) and from its right side (`side`). `views` picks which (all three by default). A layer not painted yet stands as a plain card.",
-			"inputSchema": {"type": "object", "properties": {"scene": {"type": "integer"},
-				"views": {"type": "array", "items": {"type": "string"}}}, "required": ["scene"]}},
-		{"name": "refine", "description": "Paint one layer of scene `scene` again with only `ask` changed (its composition kept): `layer` is \"back\", \"floor\" or the number of its cut-out (0 the farthest back). Its place in the design stays.",
-			"inputSchema": {"type": "object", "properties": {"scene": {"type": "integer"}, "layer": {"type": "string"},
-				"ask": {"type": "string"}}, "required": ["scene", "layer", "ask"]}},
-	]
+func _words() -> Dictionary:
+	return {"most": PopupDesign.MOST, "wait_most": WAIT_MOST}
 
 
-func call_tool(tool: String, args: Dictionary) -> Dictionary:
-	var words := String(body.call()) if body.is_valid() else ""
-	if words.is_empty():
+func _refuse(_name: String) -> Dictionary:
+	if _note_words().is_empty():
 		return {"error": "The note is closed: the author has left it. Stop here."}
-	match tool:
-		"scenes":
-			return {"text": scenes_text(words)}
-		"stand":
-			return _stand(words, args)
-		"wait":
-			return await _wait(words, args)
-		"look":
-			return await _look(words, args)
-		"refine":
-			return _refine(words, args)
-	return {"error": "no tool '%s'" % tool}
+	return {}
+
+
+func _no_tool(name: String) -> Dictionary:
+	return {"error": "no tool '%s'" % name}
+
+
+## The note's words as they stand, "" once it is closed.
+func _note_words() -> String:
+	return String(body.call()) if body.is_valid() else ""
+
+
+func _scenes_said() -> Dictionary:
+	return {"text": scenes_text(_note_words())}
+
+
+func _stand_now(args: Dictionary) -> Dictionary:
+	return _stand(_note_words(), args)
+
+
+func _wait_now(args: Dictionary) -> Dictionary:
+	return await _wait(_note_words(), args)
+
+
+func _look_now(args: Dictionary) -> Dictionary:
+	return await _look(_note_words(), args)
+
+
+func _refine_now(args: Dictionary) -> Dictionary:
+	return _refine(_note_words(), args)
 
 
 ## Every scene of [param words] as the engineer is told it: its words, its brief and its layers as they stand.

@@ -20,6 +20,7 @@ Generated from the source of record (doc comments, registries, the scene roster)
 - [Writing a script](script.md) (95 marks) - every mark a script may carry - the script editor's palette.
 - [Delivery](delivery.md) (128 deliveries, 17 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
 - [Agents](agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
+- [Tools](tools.md) () - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
 
 ## Subsystems
 
@@ -218,6 +219,7 @@ Every piece of writing and painting ghost asks an AI for: who writes (TextGen) a
 - [`agent_jobs.gd`](../src/agent/agent_jobs.gd) **AgentJobs** - every piece of writing and painting ghost asks an AI for, in one queue
 - [`agent_resume.gd`](../src/agent/agent_resume.gd) **AgentResume** - durable progress for interrupted authoring tools
 - [`agent_tools.gd`](../src/agent/agent_tools.gd) **AgentTools** - the tools an agent can call while it works, served by ghost itself
+- [`agent_toolset.gd`](../src/agent/agent_toolset.gd) **AgentToolset** - the tools an agent calls while it works, declared as rows and served from them (`AgentTools`)
 - [`assistant_backends.gd`](../src/agent/assistant_backends.gd) **AssistantBackends** - the CLIs `Assistant` can dispatch a feedback note to, and everything that differs between them
 - [`bedrock_catalog.gd`](../src/agent/bedrock_catalog.gd) **BedrockCatalog** - which Amazon Bedrock models this AWS account can call, and how to reach each
 - [`design_chat.gd`](../src/agent/design_chat.gd) **DesignChat** - a thing tuned with a designer in a conversation kept in a folder (`WriterChat`)

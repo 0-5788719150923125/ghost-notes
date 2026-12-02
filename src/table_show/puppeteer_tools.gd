@@ -1,4 +1,4 @@
-extends RefCounted
+extends AgentToolset
 class_name PuppeteerTools
 
 ## PuppeteerTools - what the puppeteer can do while it blocks an episode's work at the table
@@ -35,6 +35,24 @@ const RESUME_FIELDS := ["_acts", "_looks", "_watched", "_warned_unseen", "_laid"
 ## What to ask of a picture of an act.
 const JUDGE := "Say what the six frames actually show, start to end: does each thing move as a held thing would - lifted before it travels, carried, set down - is it where the work is, can the viewer see what is done, and does anything pass through anything or leave the frame? Write the act again to fix what is wrong."
 
+const TOOLS := {
+	"parts": {"label": "Parts", "blurb": "The table as it is set, and what on it can be worked: each thing, where it stands, whether it can be moved whole, and its named parts - their joints, their points (where each is on the table now, in centimeters), their states, and what they run and emit.",
+		"writes": "nothing", "by": "_parts"},
+	"act": {"label": "Act", "blurb": "Put acts into the episode's work - an act with the name of one already there replaces it. Each act is written exactly as in the format you were shown. Answered, act by act, with what it does: how long it runs, how far and how fast each moving thing goes, anything passing through anything (and the moment it does), and anything that could not be kept and why.",
+		"args": {"acts": {"type": "array", "items": {"type": "object"},
+			"description": "acts, each {name, beat, about, length, tracks, cues}"}},
+		"required": ["acts"], "writes": "draft", "by": "_act"},
+	"remove": {"label": "Remove", "blurb": "Take acts out of the episode's work, by name.",
+		"args": {"names": {"type": "array", "items": {"type": "string"}}}, "required": ["names"], "writes": "draft",
+			"by": "_remove"},
+	"watch": {"label": "Watch", "blurb": "Watch one act on this episode's own table from the camera's place: one picture of six frames, start to end, left to right and down - one look.",
+		"args": {"name": {"type": "string"}}, "required": ["name"], "writes": "nothing", "by": "_watch"},
+	"model": {"label": "Model", "blurb": "What is built on this table as one act leaves it, close to and from four sides, by the table's own light: its shape, seen as the chair never sees it. A table with no assembly has nothing to show.",
+		"args": {"name": {"type": "string"}}, "required": ["name"], "writes": "nothing", "by": "_model"},
+	"submit": {"label": "Submit", "blurb": "Hand in the acts as they now stand. Answers with what keeps them from being handed in, if anything; otherwise the work is blocked, and so is your work.",
+		"writes": "job", "by": "_submit"},
+}
+
 var episode: TableEpisode
 var plan: Dictionary
 var dir := ""
@@ -43,8 +61,6 @@ var submitted := false
 var _table := {}
 var _acts: Array = []           # the draft, in the order put
 var _looks := 0
-var _busy := false
-var _released := false
 var _warned_unseen := false
 var _watched := {}              # act name -> true, once watched since it was last written
 var _preview: TablePreview
@@ -83,57 +99,20 @@ func instructions() -> String:
 	return "Tools for blocking the work done at the set table: read what on it can be worked, write acts and be told what they do, watch them from the camera, and submit them."
 
 
-func list_tools() -> Array:
-	return [
-		{"name": "parts", "description": "The table as it is set, and what on it can be worked: each thing, where it stands, whether it can be moved whole, and its named parts - their joints, their points (where each is on the table now, in centimeters), their states, and what they run and emit.",
-			"inputSchema": {"type": "object", "properties": {}}},
-		{"name": "act", "description": "Put acts into the episode's work - an act with the name of one already there replaces it. Each act is written exactly as in the format you were shown. Answered, act by act, with what it does: how long it runs, how far and how fast each moving thing goes, anything passing through anything (and the moment it does), and anything that could not be kept and why.",
-			"inputSchema": {"type": "object", "properties": {
-				"acts": {"type": "array", "items": {"type": "object"},
-					"description": "acts, each {name, beat, about, length, tracks, cues}"}},
-				"required": ["acts"]}},
-		{"name": "remove", "description": "Take acts out of the episode's work, by name.",
-			"inputSchema": {"type": "object", "properties": {"names": {"type": "array", "items": {"type": "string"}}},
-				"required": ["names"]}},
-		{"name": "watch", "description": "Watch one act on this episode's own table from the camera's place: one picture of six frames, start to end, left to right and down - one look.",
-			"inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}},
-		{"name": "model", "description": "What is built on this table as one act leaves it, close to and from four sides, by the table's own light: its shape, seen as the chair never sees it. A table with no assembly has nothing to show.",
-			"inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}},
-		{"name": "submit", "description": "Hand in the acts as they now stand. Answers with what keeps them from being handed in, if anything; otherwise the work is blocked, and so is your work.",
-			"inputSchema": {"type": "object", "properties": {}}},
-	]
+## One call at a time, and none once the tools are closed (as [SetDresserTools]).
+func _one_at_a_time() -> bool:
+	return true
 
 
-## One call at a time, and none once the tools are closed (as [method SetDresserTools.call_tool]).
-func call_tool(name: String, args: Dictionary) -> Dictionary:
-	while _busy and not _released:
-		await TablePreview._tree().process_frame
+func _refuse(_name: String) -> Dictionary:
 	if _released:
 		return {"text": "The work has been handed in and its tools are closed.", "error": true}
-	_busy = true
-	var out: Dictionary = await _call(name, args)
-	_busy = false
+	return {}
+
+
+func _answered() -> void:
 	if _released:
 		_preview.release()
-	return out
-
-
-func _call(name: String, args: Dictionary) -> Dictionary:
-	match name:
-		"parts":
-			return await _parts()
-		"act":
-			return await _act(args)
-		"remove":
-			return _remove(args)
-		"watch":
-			return await _watch(args)
-		"model":
-			return await _model(args)
-		"submit":
-			return _submit()
-	return {"text": "There is no tool called \"%s\": parts, act, remove, watch, model and submit are the tools." % name,
-		"error": true}
 
 
 ## The draft as written - the shape a one-reply answer has.

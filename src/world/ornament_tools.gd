@@ -1,4 +1,4 @@
-extends RefCounted
+extends AgentToolset
 class_name OrnamentTools
 
 ## OrnamentTools - what a designer can do to one ornament's or texture's code while it works on it with the author ([WriterChat],
@@ -7,6 +7,11 @@ class_name OrnamentTools
 ## photographed on its swatch ([method OrnamentLibrary.swatch], [method PropStudio.views]: an ornament round a turned vase and on
 ## a flat plaque, a texture all over a clay bowl and a stone block). The designer sees what it drew before it says it is done.
 ## Served as tools ([AgentTools]).
+
+const TOOLS := {
+	"render": {"label": "Render", "blurb": "Compile the {kind}'s code as it stands and photograph it, {on}, from the front and from the side. Code that does not compile says where, by its line in your code.",
+		"writes": "draft", "by": "_render"},
+}
 
 ## The text's own tools: read, edit, write.
 var text: TextTools
@@ -30,16 +35,15 @@ func instructions() -> String:
 		+ "render after each change and judge the pictures against what the %s should be." % kind)
 
 
-func list_tools() -> Array:
-	var out: Array = text.list_tools()
-	out.append({"name": "render", "description": "Compile the %s's code as it stands and photograph it, %s, from the front and from the side. Code that does not compile says where, by its line in your code." % [kind, _on()],
-		"inputSchema": {"type": "object", "properties": {}}})
-	return out
+func _beside_tools() -> Object:
+	return text
 
 
-func call_tool(tool: String, args: Dictionary) -> Dictionary:
-	if tool != "render":
-		return text.call_tool(tool, args)
+func _words() -> Dictionary:
+	return {"kind": kind, "on": _on()}
+
+
+func _render() -> Dictionary:
 	var raw: Variant = text.read_text.call() if text.read_text.is_valid() else null
 	if raw == null:
 		return {"error": "The %s is closed: the author has left it. Stop here." % kind}

@@ -1,4 +1,4 @@
-extends RefCounted
+extends AgentToolset
 class_name SurveyorTools
 
 ## SurveyorTools - the surveyor's tools (next/cartoon.md, rules/cartoon/surveyor.yaml): a painted set's GROUND LINE, where its
@@ -18,6 +18,14 @@ const BEND_COST := 0.04
 ## How many points a traced line is kept as.
 const KEPT := 96
 
+const TOOLS := {
+	"trace": {"label": "Trace", "blurb": "Trace the ground line: `line` [[x, y], ...] in percent of the picture's width and height (0, 0 its top left), from its left edge to its right. Answers with the picture on a grid numbered every 10 percent, the line drawn over it in red where it was joined along the painted edge (`snap`, on unless false). With no line, the picture on its grid alone.",
+		"args": {"line": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}}, "snap": {"type": "boolean"}},
+		"writes": "draft", "by": "_trace_line"},
+	"submit": {"label": "Submit", "blurb": "Hand in the line as it was last traced. Answers with what keeps it from being handed in, if anything; otherwise your work is done.",
+		"writes": "library", "by": "_submit"},
+}
+
 ## The set's picture, and where its ground line goes.
 var picture := ""
 var target := ""
@@ -28,8 +36,6 @@ var looks := 10
 var _looked := 0
 var _line := PackedVector2Array()    # the last line traced, shares of the picture
 var _image: Image = null
-var _busy := false
-var _released := false
 
 
 func _init(set_picture: String, ground_target: String, most_looks := 10) -> void:
@@ -47,40 +53,32 @@ func instructions() -> String:
 	return "Tools for tracing where a painted set's characters walk: trace a line over the picture, see it, and hand it in."
 
 
-func list_tools() -> Array:
-	return [
-		{"name": "trace", "description": "Trace the ground line: `line` [[x, y], ...] in percent of the picture's width and height (0, 0 its top left), from its left edge to its right. Answers with the picture on a grid numbered every 10 percent, the line drawn over it in red where it was joined along the painted edge (`snap`, on unless false). With no line, the picture on its grid alone.",
-			"inputSchema": {"type": "object", "properties": {
-				"line": {"type": "array", "items": {"type": "array", "items": {"type": "number"}}},
-				"snap": {"type": "boolean"}}}},
-		{"name": "submit", "description": "Hand in the line as it was last traced. Answers with what keeps it from being handed in, if anything; otherwise your work is done.",
-			"inputSchema": {"type": "object", "properties": {}}},
-	]
+func _one_at_a_time() -> bool:
+	return true
 
 
-func call_tool(name: String, args: Dictionary) -> Dictionary:
-	var tree := Engine.get_main_loop() as SceneTree
-	while _busy and not _released:
-		await tree.process_frame
+func _refuse(_name: String) -> Dictionary:
 	if _released:
 		return {"text": "The line has been handed in and the tools are closed.", "error": true}
-	_busy = true
-	var out: Dictionary = {}
-	match name:
-		"trace":
-			out = await _trace(args.get("line", []) if args.get("line") is Array else [], bool(args.get("snap", true)))
-		"submit":
-			if _line.size() < 2:
-				out = {"text": "Nothing is traced yet: `trace` the line, look, and hand it in when it lies where they walk.",
-					"error": true}
-			else:
-				out = {"text": SurveyorTools.keep(target, _line)}
-				submitted = not String(out["text"]).begins_with("Could not")
-				if not submitted:
-					out["error"] = true
-		_:
-			out = {"text": "There is no tool called %s." % name, "error": true}
-	_busy = false
+	return {}
+
+
+func _no_tool(name: String) -> Dictionary:
+	return {"text": "There is no tool called %s." % name, "error": true}
+
+
+func _trace_line(args: Dictionary) -> Dictionary:
+	return await _trace(args.get("line", []) if args.get("line") is Array else [], bool(args.get("snap", true)))
+
+
+func _submit() -> Dictionary:
+	if _line.size() < 2:
+		return {"text": "Nothing is traced yet: `trace` the line, look, and hand it in when it lies where they walk.",
+			"error": true}
+	var out := {"text": SurveyorTools.keep(target, _line)}
+	submitted = not String(out["text"]).begins_with("Could not")
+	if not submitted:
+		out["error"] = true
 	return out
 
 

@@ -54,7 +54,7 @@
 			"owners": ["ShowFeed"], "held": ["check_structure"]},
 		{"rule": "Every registry is rows",
 			"why": "A label, a blurb and its own fields: a card, an agent's tools and the docs read the same rows, so a setting added once reaches all three.",
-			"owners": ["Registry"], "held": ["check_fields"]},
+			"owners": ["Registry", "AgentToolset"], "held": ["check_fields", "check_tools"]},
 		{"rule": "A class name or a preload compiles, with all it names, where it is named",
 			"why": "One stray class name and every launch and every test compiles the app: what a launch opens later is named by path, and each launch is held to its budget.",
 			"owners": [], "held": ["check_boot"]},

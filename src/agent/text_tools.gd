@@ -1,4 +1,4 @@
-extends RefCounted
+extends AgentToolset
 class_name TextTools
 
 ## TextTools - what a writer can do to one text while it talks it over with its author ([WriterChat]): read it, change a part
@@ -8,6 +8,19 @@ class_name TextTools
 ##
 ## A change names a part copied exactly from the text and what replaces it. A part that is not there, or is there more than
 ## once when one place is meant, is refused with why, so a change never lands where it was not meant.
+
+const TOOLS := {
+	"read": {"label": "Read", "blurb": "The text as it stands now, whole. The author may have changed it since you last saw it.",
+		"writes": "nothing", "by": "_read"},
+	"edit": {"label": "Edit", "blurb": "Change one part of the text: `old` copied exactly from the text as it stands, and `new` to put in its place (empty to take it out). `old` must be in the text once - copy more around it if it is there more than once - unless `every` is true, which changes every place it is.",
+		"args": {"old": {"type": "string"}, "new": {"type": "string"}, "every": {"type": "boolean"}}, "required": ["old", "new"],
+		"writes": "text", "by": "_edit"},
+	"write": {"label": "Write",
+		"blurb": "Replace the whole text with `text`. Only for a change to most of it: a change to a part is an edit.",
+		"args": {"text": {"type": "string"}}, "required": ["text"], "writes": "text", "by": "_write"},
+	"read_note": {"label": "Read the note", "blurb": "The note's own words as they stand now. Not yours to change.",
+		"writes": "nothing", "by": "_read_note", "when": "_has_note"},
+}
 
 ## The text as it stands now: `func() -> String`, or null once nobody holds it (the note was left): every call is then refused.
 var read_text: Callable
@@ -27,42 +40,43 @@ func instructions() -> String:
 		else " read_note shows the note it stands beside, which is not yours to change."))
 
 
-func list_tools() -> Array:
-	var out: Array = [
-		{"name": "read", "description": "The text as it stands now, whole. The author may have changed it since you last saw it.",
-			"inputSchema": {"type": "object", "properties": {}}},
-		{"name": "edit", "description": "Change one part of the text: `old` copied exactly from the text as it stands, and `new` to put in its place (empty to take it out). `old` must be in the text once - copy more around it if it is there more than once - unless `every` is true, which changes every place it is.",
-			"inputSchema": {"type": "object", "properties": {
-				"old": {"type": "string"}, "new": {"type": "string"}, "every": {"type": "boolean"}},
-				"required": ["old", "new"]}},
-		{"name": "write",
-			"description": "Replace the whole text with `text`. Only for a change to most of it: a change to a part is an edit.",
-			"inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}},
-	]
-	if read_note.is_valid():
-		out.append({"name": "read_note", "description": "The note's own words as they stand now. Not yours to change.",
-			"inputSchema": {"type": "object", "properties": {}}})
-	return out
-
-
+## Every operation answers at once: a caller need not await it.
 func call_tool(name: String, args: Dictionary) -> Dictionary:
+	return answer(name, args)
+
+
+func _refuse(_name: String) -> Dictionary:
 	if calling.is_valid():
 		calling.call()
 	if not read_text.is_valid() or read_text.call() == null:
 		return {"error": "The text is closed: the author has left it. Stop here."}
-	match name:
-		"read":
-			var t := _text()
-			return {"text": t if not t.is_empty() else "(The text is empty.)"}
-		"edit":
-			return edit(String(args.get("old", "")), String(args.get("new", "")), bool(args.get("every", false)))
-		"write":
-			return write(String(args.get("text", "")))
-		"read_note":
-			if read_note.is_valid():
-				var n := String(read_note.call())
-				return {"text": n if not n.strip_edges().is_empty() else "(The note has no words.)"}
+	return {}
+
+
+func _no_tool(name: String) -> Dictionary:
 	return {"text": "", "error": "no tool '%s'" % name}
+
+
+func _has_note() -> bool:
+	return read_note.is_valid()
+
+
+func _read() -> Dictionary:
+	var t := _text()
+	return {"text": t if not t.is_empty() else "(The text is empty.)"}
+
+
+func _edit(args: Dictionary) -> Dictionary:
+	return edit(String(args.get("old", "")), String(args.get("new", "")), bool(args.get("every", false)))
+
+
+func _write(args: Dictionary) -> Dictionary:
+	return write(String(args.get("text", "")))
+
+
+func _read_note() -> Dictionary:
+	var n := String(read_note.call())
+	return {"text": n if not n.strip_edges().is_empty() else "(The note has no words.)"}
 
 
 ## [param old] replaced by [param new] in the text: once, or every place it is when [param every]. `{text}` saying what was

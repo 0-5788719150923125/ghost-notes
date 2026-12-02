@@ -43,6 +43,7 @@ Ghost Notes is built from registries. Each page below is generated from one, lis
 - [Writing a script](docs/script.md) (95 marks) - every mark a script may carry - the script editor's palette.
 - [Delivery](docs/delivery.md) (128 deliveries, 17 acts) - how a script says its words are said: expressions, axes, ramps, shapes and word acts, on words, stretches and paragraphs.
 - [Agents](docs/agents.md) (4 writers, 3 painters, 3 assistants) - the AI command-line tools Ghost Notes hands its words, pictures and fixes to: which does what, how each is run, and how to install one.
+- [Tools](docs/tools.md) () - the tools Ghost Notes serves an agent while it works, each a row: what it is, when it is offered and what it changes.
 
 <!-- AUTODOC:FEATURES:END -->
 

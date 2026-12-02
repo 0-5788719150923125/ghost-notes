@@ -1,4 +1,4 @@
-extends RefCounted
+extends AgentToolset
 class_name DecoratorTools
 
 ## DecoratorTools - the decorator's tools (next/painted_surface.md): what is painted at the table this episode, designed as
@@ -19,6 +19,21 @@ const UNSEEN := 0.08
 
 const RESUME_FIELDS := ["_raw", "_looks", "_warned", "reference", "submitted"]
 
+const TOOLS := {
+	"design": {"label": "Design", "blurb": "Write the design, or any of its elements: give `elements` (each {id, stage, paint, finish, opacity, soft, and one of fill, line + width, dots, stones}); one with the id of an element already there replaces it where it stands, a new one goes at the end - the order is the order they go on. `name` names the design; `remove` takes elements out by id; `on` says which surface, where the table has more than one. Answers with the design as it now stands, element by element, and what was wrong with what you wrote.",
+		"args": {"name": {"type": "string"}, "on": {"type": "string"},
+			"elements": {"type": "array", "items": {"type": "object"},
+				"description": "each {id, stage, paint, finish, opacity, soft, fill | line + width | dots | stones}"},
+			"remove": {"type": "array", "items": {"type": "string"}}},
+		"writes": "draft", "by": "_design"},
+	"look": {"label": "Look", "blurb": "See the design painted on its surface, seen straight from the front, with a millimeter grid, the surface's outline and its landmarks over it: all of it, or as it stands once `stage` is done.",
+		"args": {"stage": {"type": "string", "description": "the last stage to show (left out: all of them)"},
+			"on": {"type": "string"}},
+		"writes": "nothing", "by": "_look"},
+	"submit": {"label": "Submit", "blurb": "Hand the design in as it now stands. Answers with what keeps it from being handed in, if anything; otherwise the design is done, and so is your work.",
+		"writes": "job", "by": "_submit"},
+}
+
 var dir := ""
 var submitted := false
 ## The face painted first that the first surface's design copies (`face_ref.png`, [method Skins.face_reference]; "" none): each
@@ -29,8 +44,6 @@ var skins: Array = []
 
 var _raw := {}               # skin index -> {name, elements: [...]} as written
 var _looks := 0
-var _busy := false
-var _released := false
 var _warned := false
 
 
@@ -58,42 +71,14 @@ func instructions() -> String:
 	return "Tools for designing what is painted at the table this episode: write its elements, see them on the surface they go on, and hand the design in."
 
 
-func list_tools() -> Array:
-	return [
-		{"name": "design", "description": "Write the design, or any of its elements: give `elements` (each {id, stage, paint, finish, opacity, soft, and one of fill, line + width, dots, stones}); one with the id of an element already there replaces it where it stands, a new one goes at the end - the order is the order they go on. `name` names the design; `remove` takes elements out by id; `on` says which surface, where the table has more than one. Answers with the design as it now stands, element by element, and what was wrong with what you wrote.",
-			"inputSchema": {"type": "object", "properties": {
-				"name": {"type": "string"}, "on": {"type": "string"},
-				"elements": {"type": "array", "items": {"type": "object"},
-					"description": "each {id, stage, paint, finish, opacity, soft, fill | line + width | dots | stones}"},
-				"remove": {"type": "array", "items": {"type": "string"}}}}},
-		{"name": "look", "description": "See the design painted on its surface, seen straight from the front, with a millimeter grid, the surface's outline and its landmarks over it: all of it, or as it stands once `stage` is done.",
-			"inputSchema": {"type": "object",
-				"properties": {"stage": {"type": "string", "description": "the last stage to show (left out: all of them)"},
-				"on": {"type": "string"}}}},
-		{"name": "submit", "description": "Hand the design in as it now stands. Answers with what keeps it from being handed in, if anything; otherwise the design is done, and so is your work.", "inputSchema": {"type": "object", "properties": {}}},
-	]
+func _one_at_a_time() -> bool:
+	return true
 
 
-func call_tool(name: String, args: Dictionary) -> Dictionary:
-	while _busy and not _released:
-		await TablePreview._tree().process_frame
+func _refuse(_name: String) -> Dictionary:
 	if _released:
 		return {"text": "The design has been handed in and its tools are closed.", "error": true}
-	_busy = true
-	var out: Dictionary = _call(name, args)
-	_busy = false
-	return out
-
-
-func _call(name: String, args: Dictionary) -> Dictionary:
-	match name:
-		"design":
-			return _design(args)
-		"look":
-			return _look(args)
-		"submit":
-			return _submit()
-	return {"text": "There is no tool called \"%s\": design, look and submit are the tools." % name, "error": true}
+	return {}
 
 
 ## The surface [param on] names (a thing, or "thing/part"), or the first - -1 for none.

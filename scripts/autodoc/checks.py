@@ -954,6 +954,64 @@ def _unaudited(scripts: Dict[str, str]) -> List[str]:
     return out
 
 
+def check_tools() -> None:
+    """Every tool an agent calls is a row (`AgentToolset`): each script that extends `AgentToolset` declares its `TOOLS`, each row
+    with a `label`, a `blurb`, what it `writes` (a `AgentToolset.WRITES` key), the method that answers it (`by`) and, where it is
+    offered only at some point, the method saying when (`when`), both in that script; what it requires is among its `args`. No
+    script but `AgentToolset` lists tools in code (`func list_tools`).
+
+    The control, run first: a made-up toolset with a row that writes what no row of WRITES names, one whose method is not
+    there, and one that requires an argument it does not take, must each be reported, and its clean twin must not.
+    """
+    writes = {"nothing": {}, "draft": {}}
+    clean = {"a": {"label": "A", "blurb": "b", "writes": "draft", "by": "_a", "args": {"x": {}}, "required": ["x"]}}
+    wrong = {"a": {"label": "A", "blurb": "b", "writes": "the moon", "by": "_gone", "args": {}, "required": ["x"]}}
+    control("check_tools", len(_tool_problems(wrong, "func _a():\n\tpass\n", writes)) == 3
+            and not _tool_problems(clean, "func _a(args):\n\tpass\n", writes))
+    base = find("agent_toolset")
+    writes = base.const("WRITES", {})
+    if not writes:
+        warn(f"{base.rel}: no WRITES - what a tool changes is named nowhere")
+    for path in sorted(SCRIPTS.glob("*/*.gd")):
+        sc = script_at(path)
+        if path == base.path:
+            continue
+        if sc.extends == "AgentToolset":
+            rows = sc.const("TOOLS", None)
+            if not isinstance(rows, dict) or not rows:
+                warn(f"{sc.rel}: a AgentToolset with no TOOLS - its tools are rows")
+                continue
+            for problem in _tool_problems(rows, sc.text, writes):
+                warn(f"{sc.rel}: {problem}")
+        elif re.search(r"^func list_tools\(", sc.text, re.M):
+            warn(f"{sc.rel}: lists tools in code - a toolset extends AgentToolset and declares its TOOLS as rows")
+
+
+def _tool_problems(rows: Dict[str, Any], code: str, writes: Dict[str, Any]) -> List[str]:
+    """What is wrong with a toolset's rows [param rows], its script's text [param code] beside them."""
+    out = []
+    for key, row in rows.items():
+        if not isinstance(row, dict):
+            out.append(f"TOOLS['{key}'] is no row")
+            continue
+        for name in ("label", "blurb"):
+            if not isinstance(row.get(name), str) or not row.get(name):
+                out.append(f"TOOLS['{key}'] has no {name}")
+        if row.get("writes") not in writes:
+            out.append(f"TOOLS['{key}'] writes '{row.get('writes')}', which no row of AgentToolset.WRITES names")
+        for name in ("by", "when"):
+            method = row.get(name)
+            if name == "when" and method is None:
+                continue
+            if not isinstance(method, str) or not re.search(rf"^func {re.escape(method)}\(", code, re.M):
+                out.append(f"TOOLS['{key}'] names `{name}: {method}`, which is no method of its script")
+        args = row.get("args", {})
+        for need in row.get("required", []) or []:
+            if isinstance(args, dict) and need not in args:
+                out.append(f"TOOLS['{key}'] requires `{need}`, which is none of its args")
+    return out
+
+
 def check_registries() -> None:
     """What a registry's rows must agree with outside them, checked as the pages draw the rows: each Look filter's uniform
     declared by the shader that renders it and every uniform there driven by a filter (an unknown name is a silent no-op in

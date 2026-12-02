@@ -1,4 +1,4 @@
-extends RefCounted
+extends AgentToolset
 class_name DealerTools
 
 ## DealerTools - what a dealer can do while it lays an episode's cards out (next/notes.md step 9):
@@ -16,6 +16,22 @@ class_name DealerTools
 
 ## The file a handed-in layout is written to, in the episode's folder.
 const LAYOUT := "layout.json"
+
+const TOOLS := {
+	"place": {"label": "Place", "blurb": "Put a card where it should lie: x and z on the cloth in meters, yaw in degrees (0 = its long side running back to front), face up or down. Placing a card again moves it. Answered with anything the table objects to.",
+		"args": {"card": {"type": "integer", "minimum": 1, "maximum": "{cards}"},
+			"x": {"type": "number"}, "z": {"type": "number"}, "yaw": {"type": "number"},
+			"face": {"type": "string", "enum": ["up", "down"]}},
+		"required": ["card", "x", "z"], "writes": "draft", "by": "_place"},
+	"flip": {"label": "Flip", "blurb": "Turn a placed card face up or face down where it lies.",
+		"args": {"card": {"type": "integer", "minimum": 1, "maximum": "{cards}"},
+			"face": {"type": "string", "enum": ["up", "down"]}},
+		"required": ["card", "face"], "writes": "draft", "by": "_flip"},
+	"look": {"label": "Look", "blurb": "The whole layout as the table will check it: every card's place, what the table objects to, which cards lie over which, and which are not placed yet.",
+		"writes": "nothing", "by": "_look_answer"},
+	"submit": {"label": "Submit", "blurb": "Hand the layout in. Every card must be placed and nothing objected to.",
+		"writes": "episode", "by": "_submit"},
+}
 
 var episode: TableEpisode
 var plan: Dictionary
@@ -39,36 +55,21 @@ func instructions() -> String:
 		+ _top_line() + "\n\n" + _spread_line())
 
 
-func list_tools() -> Array:
-	return [
-		{"name": "place", "description": "Put a card where it should lie: x and z on the cloth in meters, yaw in degrees (0 = its long side running back to front), face up or down. Placing a card again moves it. Answered with anything the table objects to.",
-			"inputSchema": {"type": "object", "properties": {
-				"card": {"type": "integer", "minimum": 1, "maximum": _n},
-				"x": {"type": "number"}, "z": {"type": "number"}, "yaw": {"type": "number"},
-				"face": {"type": "string", "enum": ["up", "down"]}},
-				"required": ["card", "x", "z"]}},
-		{"name": "flip", "description": "Turn a placed card face up or face down where it lies.",
-			"inputSchema": {"type": "object", "properties": {
-				"card": {"type": "integer", "minimum": 1, "maximum": _n},
-				"face": {"type": "string", "enum": ["up", "down"]}}, "required": ["card", "face"]}},
-		{"name": "look", "description": "The whole layout as the table will check it: every card's place, what the table objects to, which cards lie over which, and which are not placed yet.",
-			"inputSchema": {"type": "object", "properties": {}}},
-		{"name": "submit", "description": "Hand the layout in. Every card must be placed and nothing objected to.",
-			"inputSchema": {"type": "object", "properties": {}}},
-	]
-
-
+## Every operation answers at once: a caller need not await it.
 func call_tool(name: String, args: Dictionary) -> Dictionary:
-	match name:
-		"place":
-			return _place(args)
-		"flip":
-			return _flip(args)
-		"look":
-			return {"text": _look()}
-		"submit":
-			return _submit()
+	return answer(name, args)
+
+
+func _words() -> Dictionary:
+	return {"cards": _n}
+
+
+func _no_tool(name: String) -> Dictionary:
 	return {"text": "", "error": "no tool '%s'" % name}
+
+
+func _look_answer() -> Dictionary:
+	return {"text": _look()}
 
 
 ## The draft as slots, in card order - only the placed cards, each with its card number.

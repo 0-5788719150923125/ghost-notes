@@ -1,4 +1,4 @@
-extends RefCounted
+extends AgentToolset
 class_name SolverTools
 
 ## SolverTools - work a computer checks, for any show whose plan has a problem in it ([method TableEpisode.wants_solve]): the
@@ -41,6 +41,23 @@ static var venv := "user://compute_venv"
 
 const RESUME_FIELDS := ["checks", "runs", "submitted"]
 
+const TOOLS := {
+	"notebook": {"label": "Notebook", "blurb": "Add a section to the worked solution, written for students: small cases computed, the method, the steps of the argument, the approaches that do not work and why, plain-words explanations, math in LaTeX between $...$. Sections are kept in order.",
+		"args": {"text": {"type": "string"}}, "required": ["text"], "writes": "episode", "by": "_add_section"},
+	"lean": {"label": "Lean", "blurb": "Check a whole Lean 4 file (start it with `import Mathlib`) against Mathlib. Answers with Lean's errors and warnings by line, the goals before each tactic, the library facts each step used, the axioms of each theorem, and VERIFIED or NOT VERIFIED. A file of #eval lines works as a calculator. Takes about half a minute.",
+		"args": {"code": {"type": "string"}}, "required": ["code"], "writes": "episode", "by": "_check_lean", "when": "_proving"},
+	"run": {"label": "Run", "blurb": "Run a Python 3 program (numpy, scipy and sympy are installed, and the standard library) in a sandbox: no network, no files but its own folder, which is kept between your runs. Answers with its exit status, what it printed and its errors. keep(name, y) or keep(name, x, y) - a builtin - keeps a named series of numbers (y against x, or against 0, 1, 2, ...; about=\"what it is\" optional) that drawings on a page can plot. Fix the random seed of anything random. Default time limit {seconds} s (seconds: up to {most}); memory 4 GB.",
+		"args": {"code": {"type": "string"}, "seconds": {"type": "number"}}, "required": ["code"], "writes": "episode",
+		"by": "_run_program", "when": "_runnable"},
+	"submit_result": {"label": "Hand in the result", "tool": "submit", "blurb": "Hand in the result: what the computation found, in plain words with its numbers, and the numbers of the runs that show it - each one must have run to its end.",
+		"args": {"result": {"type": "string"}, "runs": {"type": "array", "items": {"type": "integer"}}},
+			"required": ["result", "runs"],
+		"writes": "job", "by": "_hand_in_result", "when": "_computing"},
+	"submit_proof": {"label": "Hand in the proof", "tool": "submit",
+		"blurb": "Hand in the finished Lean file. It is checked again, and accepted only when VERIFIED.",
+		"args": {"code": {"type": "string"}}, "required": ["code"], "writes": "job", "by": "_hand_in_proof", "when": "_proving"},
+}
+
 var episode: TableEpisode
 var problem: Dictionary
 var job_dir := ""
@@ -48,7 +65,6 @@ var checks := 0
 var runs := 0
 var submitted := false
 var _running := false
-var _released := false
 
 
 func _init(ep: TableEpisode, fixed: Dictionary, dir: String) -> void:
@@ -88,49 +104,50 @@ func instructions() -> String:
 			% (", run Python with `run`" if can_run() else "")
 
 
-func list_tools() -> Array:
-	var out: Array = [
-		{"name": "notebook", "description": "Add a section to the worked solution, written for students: small cases computed, the method, the steps of the argument, the approaches that do not work and why, plain-words explanations, math in LaTeX between $...$. Sections are kept in order.",
-			"inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]}},
-	]
-	var computing := kind_of(problem) == "computation"
-	if not computing:
-		out.append({"name": "lean", "description": "Check a whole Lean 4 file (start it with `import Mathlib`) against Mathlib. Answers with Lean's errors and warnings by line, the goals before each tactic, the library facts each step used, the axioms of each theorem, and VERIFIED or NOT VERIFIED. A file of #eval lines works as a calculator. Takes about half a minute.",
-			"inputSchema": {"type": "object", "properties": {"code": {"type": "string"}}, "required": ["code"]}})
-	if can_run():
-		out.append({"name": "run", "description": ("Run a Python 3 program (numpy, scipy and sympy are installed, and the standard library) in a sandbox: no network, no files but its own folder, which is kept between your runs. Answers with its exit status, what it printed and its errors. keep(name, y) or keep(name, x, y) - a builtin - keeps a named series of numbers (y against x, or against 0, 1, 2, ...; about=\"what it is\" optional) that drawings on a page can plot. Fix the random seed of anything random. Default time limit %d s (seconds: up to %d); memory 4 GB.") % [int(RUN_SECONDS_DEFAULT), int(RUN_SECONDS)],
-			"inputSchema": {"type": "object", "properties": {"code": {"type": "string"}, "seconds": {"type": "number"}},
-				"required": ["code"]}})
-	if computing:
-		out.append({"name": "submit", "description": "Hand in the result: what the computation found, in plain words with its numbers, and the numbers of the runs that show it - each one must have run to its end.",
-			"inputSchema": {"type": "object",
-				"properties": {"result": {"type": "string"}, "runs": {"type": "array", "items": {"type": "integer"}}},
-				"required": ["result", "runs"]}})
-	else:
-		out.append({"name": "submit",
-			"description": "Hand in the finished Lean file. It is checked again, and accepted only when VERIFIED.",
-			"inputSchema": {"type": "object", "properties": {"code": {"type": "string"}}, "required": ["code"]}})
-	return out
+func _words() -> Dictionary:
+	return {"seconds": int(RUN_SECONDS_DEFAULT), "most": int(RUN_SECONDS)}
 
 
-func call_tool(name: String, args: Dictionary) -> Dictionary:
+func _refuse(_name: String) -> Dictionary:
 	if _released:
 		return {"text": "This work is handed in.", "error": true}
-	var computing := kind_of(problem) == "computation"
-	match name:
-		"notebook":
-			return _notebook(str(args.get("text", "")))
-		"lean":
-			if not computing:
-				return await _lean(str(args.get("code", "")), false)
-		"run":
-			if can_run():
-				return await _run(str(args.get("code", "")), args.get("seconds", RUN_SECONDS_DEFAULT))
-		"submit":
-			if computing:
-				return _submit_result(str(args.get("result", "")), args.get("runs", []))
-			return await _lean(str(args.get("code", "")), true)
+	return {}
+
+
+func _no_tool(name: String) -> Dictionary:
 	return {"text": "", "error": "no tool '%s'" % name}
+
+
+func _computing() -> bool:
+	return kind_of(problem) == "computation"
+
+
+func _proving() -> bool:
+	return kind_of(problem) != "computation"
+
+
+func _runnable() -> bool:
+	return can_run()
+
+
+func _add_section(args: Dictionary) -> Dictionary:
+	return _notebook(str(args.get("text", "")))
+
+
+func _check_lean(args: Dictionary) -> Dictionary:
+	return await _lean(str(args.get("code", "")), false)
+
+
+func _run_program(args: Dictionary) -> Dictionary:
+	return await _run(str(args.get("code", "")), args.get("seconds", RUN_SECONDS_DEFAULT))
+
+
+func _hand_in_result(args: Dictionary) -> Dictionary:
+	return _submit_result(str(args.get("result", "")), args.get("runs", []))
+
+
+func _hand_in_proof(args: Dictionary) -> Dictionary:
+	return await _lean(str(args.get("code", "")), true)
 
 
 func _notebook(text: String) -> Dictionary:

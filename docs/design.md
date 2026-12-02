@@ -107,7 +107,7 @@ Owned by [`ShowFeed`](../src/scene/show_feed.gd). Held by docs.py's `check_struc
 
 A label, a blurb and its own fields: a card, an agent's tools and the docs read the same rows, so a setting added once reaches all three.
 
-Owned by [`Registry`](../src/core/registry.gd). Held by docs.py's `check_fields`.
+Owned by [`Registry`](../src/core/registry.gd), [`AgentToolset`](../src/agent/agent_toolset.gd). Held by docs.py's `check_fields`, docs.py's `check_tools`.
 
 ### 13. A class name or a preload compiles, with all it names, where it is named
 

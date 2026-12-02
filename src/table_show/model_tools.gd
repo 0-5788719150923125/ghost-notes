@@ -1,4 +1,4 @@
-extends RefCounted
+extends AgentToolset
 class_name ModelTools
 
 ## ModelTools - what the modeler works with ([TablePrompts.modeler], [AssemblyModel]): a loop, like the set dresser's and the
@@ -17,14 +17,28 @@ const LOOKS := 24
 const RESUME_FIELDS := ["_raw", "_made", "_looks", "_warned_floating", "submitted"]
 const JUDGE := "Would a stranger know what this is from any one of these? What is flat, empty, muddy or wrong, and what would make it better?"
 
+const TOOLS := {
+	"shape": {"label": "Shape", "blurb": "Write the model, or any part of it. Give any of `name`, `size`, `colors`, `base_color`, and `sections`: each section {name, about, shapes}, in the order it is built; one with the name of a section already there replaces it where it stands, and a new one goes at the end. Answers with what the whole model now comes to in real parts, section by section, what holds on to nothing, and how it looks from straight above.",
+		"args": {"name": {"type": "string"}, "size": {"type": "array", "items": {"type": "number"}}, "colors": {"type": "object"},
+			"base_color": {"type": "string"},
+			"sections": {"type": "array", "items": {"type": "object"}, "description": "each {name, about, shapes}"}},
+		"writes": "draft", "by": "_shape"},
+	"remove": {"label": "Remove", "blurb": "Take sections out of the model, by name.",
+		"args": {"names": {"type": "array", "items": {"type": "string"}}}, "required": ["names"], "writes": "draft",
+			"by": "_remove"},
+	"look": {"label": "Look", "blurb": "See the model in its real parts on its plate, from four sides, by a plain light: the whole of it, or as it stands once `section` is done.",
+		"args": {"section": {"type": "string", "description": "the last section to show (left out: all of them)"}},
+		"writes": "nothing", "by": "_look"},
+	"submit": {"label": "Submit", "blurb": "Hand the model in as it now stands. Answers with what keeps it from being handed in, if anything; otherwise the design is done, and so is your work.",
+		"writes": "job", "by": "_submit"},
+}
+
 var dir := ""
 var submitted := false
 
 var _raw := {"sections": []}
 var _made := {}
 var _looks := 0
-var _busy := false
-var _released := false
 var _warned_floating := false
 
 
@@ -51,46 +65,14 @@ func instructions() -> String:
 	return "Tools for designing what this episode builds: write its shapes, be told what parts they come to, look at it from every side, and hand it in."
 
 
-func list_tools() -> Array:
-	return [
-		{"name": "shape", "description": "Write the model, or any part of it. Give any of `name`, `size`, `colors`, `base_color`, and `sections`: each section {name, about, shapes}, in the order it is built; one with the name of a section already there replaces it where it stands, and a new one goes at the end. Answers with what the whole model now comes to in real parts, section by section, what holds on to nothing, and how it looks from straight above.",
-			"inputSchema": {"type": "object", "properties": {
-				"name": {"type": "string"}, "size": {"type": "array", "items": {"type": "number"}}, "colors": {"type": "object"},
-					"base_color": {"type": "string"},
-				"sections": {"type": "array", "items": {"type": "object"}, "description": "each {name, about, shapes}"}}}},
-		{"name": "remove", "description": "Take sections out of the model, by name.",
-			"inputSchema": {"type": "object", "properties": {"names": {"type": "array", "items": {"type": "string"}}},
-			"required": ["names"]}},
-		{"name": "look", "description": "See the model in its real parts on its plate, from four sides, by a plain light: the whole of it, or as it stands once `section` is done.",
-			"inputSchema": {"type": "object",
-				"properties": {"section": {"type": "string",
-				"description": "the last section to show (left out: all of them)"}}}},
-		{"name": "submit", "description": "Hand the model in as it now stands. Answers with what keeps it from being handed in, if anything; otherwise the design is done, and so is your work.", "inputSchema": {"type": "object", "properties": {}}},
-	]
+func _one_at_a_time() -> bool:
+	return true
 
 
-func call_tool(name: String, args: Dictionary) -> Dictionary:
-	while _busy and not _released:
-		await TablePreview._tree().process_frame
+func _refuse(_name: String) -> Dictionary:
 	if _released:
 		return {"text": "The model has been handed in and its tools are closed.", "error": true}
-	_busy = true
-	var out: Dictionary = await _call(name, args)
-	_busy = false
-	return out
-
-
-func _call(name: String, args: Dictionary) -> Dictionary:
-	match name:
-		"shape":
-			return await _shape(args)
-		"remove":
-			return await _remove(args)
-		"look":
-			return await _look(args)
-		"submit":
-			return await _submit()
-	return {"text": "There is no tool called \"%s\": shape, remove, look and submit are the tools." % name, "error": true}
+	return {}
 
 
 ## The draft as written - the shape a one-reply answer has.

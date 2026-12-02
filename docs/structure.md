@@ -7,7 +7,7 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone. [next/structure.md](../next/structure.md) is why the stack is in this order and what is being done about the rest.
 
-Between scripts today: 1072 references inside a folder, 2049 down the stack, 0 up it.
+Between scripts today: 1072 references inside a folder, 2066 down the stack, 0 up it.
 
 ## The stack, top first
 
@@ -31,7 +31,7 @@ Between scripts today: 1072 references inside a folder, 2049 down the stack, 0 u
 | `voice/` | Synthesis (voice) | 23 | `ui`, `audio`, `platform`, `core` |
 | `ui/` | The panel kit | 42 | `note`, `agent`, `render`, `platform`, `core` |
 | `note/` | Notes | 14 | `agent`, `platform`, `core` |
-| `agent/` | Agents | 10 | `platform`, `core` |
+| `agent/` | Agents | 11 | `platform`, `core` |
 | `legacy/scenes/` | Scenes (legacy) | 59 | `stage`, `scene`, `geometry`, `motion`, `render`, `audio` |
 | `stage/` | Storyboards & stage | 9 | `scene`, `geometry`, `render`, `audio`, `platform`, `core` |
 | `scene/` | Scene substrate | 11 | `geometry`, `motion`, `render`, `audio`, `core` |
@@ -100,7 +100,7 @@ The visualizer's scenes, bespoke code to be replaced by data: the catalog, one s
 
 Every piece of writing and painting ghost asks an AI for: who writes (TextGen) and who paints (ImageGen), one queue for both (AgentJobs), the tools ghost serves an agent while it works (AgentTools), which Amazon Bedrock models an AWS account can call (BedrockCatalog), and how the Assistant's command-line tools are run.
 
-[`agent_jobs`](../src/agent/agent_jobs.gd), [`agent_resume`](../src/agent/agent_resume.gd), [`agent_tools`](../src/agent/agent_tools.gd), [`assistant_backends`](../src/agent/assistant_backends.gd), [`bedrock_catalog`](../src/agent/bedrock_catalog.gd), [`design_chat`](../src/agent/design_chat.gd), [`image_gen`](../src/agent/image_gen.gd), [`text_gen`](../src/agent/text_gen.gd), [`text_tools`](../src/agent/text_tools.gd), [`writer_chat`](../src/agent/writer_chat.gd)
+[`agent_jobs`](../src/agent/agent_jobs.gd), [`agent_resume`](../src/agent/agent_resume.gd), [`agent_tools`](../src/agent/agent_tools.gd), [`agent_toolset`](../src/agent/agent_toolset.gd), [`assistant_backends`](../src/agent/assistant_backends.gd), [`bedrock_catalog`](../src/agent/bedrock_catalog.gd), [`design_chat`](../src/agent/design_chat.gd), [`image_gen`](../src/agent/image_gen.gd), [`text_gen`](../src/agent/text_gen.gd), [`text_tools`](../src/agent/text_tools.gd), [`writer_chat`](../src/agent/writer_chat.gd)
 
 ### `note/` - Notes
 

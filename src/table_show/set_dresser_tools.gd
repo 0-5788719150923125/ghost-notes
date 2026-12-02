@@ -1,4 +1,4 @@
-extends RefCounted
+extends AgentToolset
 class_name SetDresserTools
 
 ## SetDresserTools - what the set dresser can do while it sets the reader's table: make a thing,
@@ -75,6 +75,54 @@ const RESUME_FIELDS := ["_things", "_effects", "_materials", "_top", "_layers", 
 	"_looks", "_set_since_change", "_warned", "_warned_title", "_warned_unplaced", "_warned_cut", "_idle", "_warned_unseen",
 		"submitted"]
 
+const TOOLS := {
+	"put": {"label": "Put", "blurb": "Make things for the table you are setting: each new thing is added, and a thing with the same name as one already there is replaced - keeping where it stands on the blueprint unless `at` is given again. Give the materials they use (added to the table's, or replacing one of the same name), the table's air (`effects`, each replacing one of the same name), its light (`light`, part by part) and, if you like, the table's idea. Things, materials, effects and the light are written exactly as in the format you were shown. Answers with what was built - each thing's size, anything the builder had to leave out or guess, whether it is taller than its place can show, where the sun falls - and a picture of the things you put, each on its own tile on a centimeter grid.",
+		"args": {
+			"things": {"type": "array", "items": {"type": "object"}, "description": "things, each {name, why, group, parts} - and, if you know it yet, `at` [x, z], `turn` and `on` (the thing it rests on or in); or {kept, name, at, turn, on} to put a prop from the library by its name, as it was kept"},
+			"materials": {"type": "object", "description": "materials by name, each {kind, color, ...}"},
+			"effects": {"type": "array", "items": {"type": "object"},
+				"description": "the air: fog, motes, bursts and drifts, each {name, kind, ...}"},
+			"idea": {"type": "string", "description": "two or three sentences: this table, and the reader who set it"},
+			"top": {"type": "object", "description": "the table's top: {shape, size, corner, sides, scallops, thickness, edge, material, boards, tiles, pattern, inlay, relief, why} - replaces the top before"},
+			"layers": {"type": "array", "items": {"type": "object"}, "description": "cloths laid on the top, bottom first: each {name, what, outline, size, drop, at, turn, fabric, pattern, border, fringe, relief, sheen}, replacing a layer of the same name (a new one goes on top)"},
+			"light": {"type": "object", "description": "the table's light, {why, sky, sun, through, clouds, wind, birds, lamps, shadows}: each part given replaces that part (null takes it away); in `through`, `lamps` and `shadows` an entry replaces the one of the same name (an empty list takes them all away)"},
+			"sound": {"type": "object", "description": "what the place sounds like behind the reader, {why, wind, water, rain, fire, stream, insects, ride}: each part given replaces that part (null takes it away)"},
+			"ride": {"type": "object", "description": "what the table is aboard, when it moves: {on, rough, speed, why} - replaces the ride before ({} takes it away: the table stands still)"},
+			"assembly": {"type": "object", "description": "what is built on this table from many small parts, when the show builds something: {colors, base, stock} - replaces the assembly before ({} takes it away)"}},
+		"writes": "draft", "by": "_put"},
+	"remove": {"label": "Remove", "blurb": "Take things - or effects of its air, layers, or parts of its light (what the sun falls through, a lamp or a shadow, by name; or \"sun\", \"clouds\", \"wind\", \"birds\", or \"light\" for all of it), its sound (\"sound\") or its ride (\"ride\") - off the table you are setting, by name.",
+		"args": {"names": {"type": "array", "items": {"type": "string"}}}, "required": ["names"], "writes": "draft",
+			"by": "_remove"},
+	"blueprint": {"label": "Blueprint", "blurb": "Lay the things out on the table's BLUEPRINT and draw it: the table from straight above as a plan, black on white, ruled in centimeters from the middle of the reading (x to the reader's right, z toward the reader; the far side negative) - the top and its cloths, where the cards go (hatched: nothing stands there), the reader's hands, the camera's frame (gray past it), lines saying how tall a thing there can be and still be seen whole, the line flames stand behind, and every thing placed: its foot as it stands, numbered as put numbers it, a tick toward its front. Give `things` to place them first, each {name, at: [x, z], turn, scale, on}: only what changes need be given. A thing given `on` rests on or in that other thing - on its top, or on the floor inside it where it is open - at its `at` (over the middle of that thing where it has none). Answers with the drawing and, for each thing, where it stands, its foot and height against the height its spot shows, and what moved it or kept it off.",
+		"args": {"things": {"type": "array", "items": {"type": "object", "properties": {
+			"name": {"type": "string"},
+			"at": {"type": "array", "items": {"type": "number"}, "description": "[x, z]: centimeters from the middle of the reading - x to the reader's right, z toward the reader"},
+			"turn": {"type": "number", "description": "degrees about its middle; 0 faces its front to the reader"},
+			"scale": {"type": "number", "description": "larger or smaller than built, 0.25 to 2 (1 as built)"},
+			"on": {"type": "string",
+				"description": "the name of the thing it rests on or in; \"\" to stand it on the table again"}},
+				"required": ["name"]}}},
+		"writes": "draft", "by": "_blueprint"},
+	"library": {"label": "Library", "blurb": "Search the library of props kept from earlier tables: each one proven, built and pictured already. Say what you need in a few words; answers with the closest kept props - name, what it is, its size and what it is made of - or none. Put one with put's {kept: name}. A kept prop goes on a table only when it is what this table needs.",
+		"args": {"need": {"type": "string", "description": "what you need, in a few words"}}, "required": ["need"],
+		"writes": "nothing", "by": "_library"},
+	"look": {"label": "Look", "blurb": "Look at one thing close up, from four sides - its front, its right side, from above, and as the camera at the reader's chair sees it - on a centimeter grid (a brighter line every 5 cm).",
+		"args": {"name": {"type": "string"}}, "required": ["name"], "writes": "nothing", "by": "_look_at"},
+	"set": {"label": "Set", "blurb": "Stand everything on this episode's own table as the show will - its cloth, its room, its lights, the deck at its side and the cards laid face down where the reading lays them - and photograph it from the camera's place: what the viewer will see. Answers with the picture, where each thing stood, what was moved, made smaller or left off, and which light leads. `numbers: true` tags each thing with its blueprint number in the picture (the viewer never sees them).",
+		"args": {"numbers": {"type": "boolean"}}, "writes": "nothing", "by": "_set_table"},
+	"overhead": {"label": "Overhead", "blurb": "Photograph the table from straight above, lit as the show lights it: the top, its edge and its layers as laid, the things on it and the cards face down in their spread, the reader's side at the bottom, and a yellow line round the stretch the camera sees. A plan, for laying cloths square or as a diamond and seeing what hangs over the edge.",
+		"writes": "nothing", "by": "_overhead"},
+	"watch": {"label": "Watch", "blurb": "Watch something on this episode's own table in motion - one effect of its air, or a moving part of its light: a burst photographed four times in the second after the moment it marks (a card leaping from the deck, one held up and twirled...), fog or motes four times a few seconds apart, a drift through a gust; \"clouds\" as one passes over the sun, \"wind\" through its strongest gust, \"birds\" as a shadow crosses, what the sun falls through as it stirs, a lamp as it flickers, flashes or passes, a shadow as it swings, turns or ripples (by name). A sheet of four pictures.",
+		"args": {"name": {"type": "string"}}, "required": ["name"], "writes": "nothing", "by": "_watch"},
+	"title": {"label": "Title", "blurb": "Choose the color the show's name is printed in at the opening, over this table thrown far out of focus - the video's first seconds, and its thumbnail. Answers with a picture of that opening and how far the color stands out from the table behind the name.",
+		"args": {"color": {"type": "string", "description": "#rrggbb"},
+			"why": {"type": "string",
+				"description": "a few words: what it stands out against, and why it belongs to this table"}},
+		"required": ["color"], "writes": "draft", "by": "_choose_title"},
+	"submit": {"label": "Submit", "blurb": "Hand in the table as it now stands. Answers with what keeps it from being set, if anything; otherwise the table is done, and so is your work.",
+		"writes": "job", "by": "_submit"},
+}
+
 var episode: TableEpisode
 var plan: Dictionary
 var dir := ""                    # the job's folder: its prompt, its reply, its tool log
@@ -98,8 +146,6 @@ var _ride := {}                  # what the table is aboard ([Rides]), as writte
 var _assembly := {}              # what is built on it ([Assembly]), as written, once put
 var _ride_put := false
 var _looks := 0
-var _busy := false               # a call is in hand ([method call_tool])
-var _released := false
 var _set_since_change := false
 var _warned := false
 var _warned_title := false
@@ -160,95 +206,25 @@ func instructions() -> String:
 	return "Tools for setting the reader's table: build the table itself and lay its cloths, make things, lay them out on the table's blueprint, light it, look at them, see the table as the camera will film it, watch what moves, and submit it."
 
 
-func list_tools() -> Array:
-	return [
-		{"name": "put", "description": "Make things for the table you are setting: each new thing is added, and a thing with the same name as one already there is replaced - keeping where it stands on the blueprint unless `at` is given again. Give the materials they use (added to the table's, or replacing one of the same name), the table's air (`effects`, each replacing one of the same name), its light (`light`, part by part) and, if you like, the table's idea. Things, materials, effects and the light are written exactly as in the format you were shown. Answers with what was built - each thing's size, anything the builder had to leave out or guess, whether it is taller than its place can show, where the sun falls - and a picture of the things you put, each on its own tile on a centimeter grid.",
-			"inputSchema": {"type": "object", "properties": {
-				"things": {"type": "array", "items": {"type": "object"}, "description": "things, each {name, why, group, parts} - and, if you know it yet, `at` [x, z], `turn` and `on` (the thing it rests on or in); or {kept, name, at, turn, on} to put a prop from the library by its name, as it was kept"},
-				"materials": {"type": "object", "description": "materials by name, each {kind, color, ...}"},
-				"effects": {"type": "array", "items": {"type": "object"},
-					"description": "the air: fog, motes, bursts and drifts, each {name, kind, ...}"},
-				"idea": {"type": "string", "description": "two or three sentences: this table, and the reader who set it"},
-				"top": {"type": "object", "description": "the table's top: {shape, size, corner, sides, scallops, thickness, edge, material, boards, tiles, pattern, inlay, relief, why} - replaces the top before"},
-				"layers": {"type": "array", "items": {"type": "object"}, "description": "cloths laid on the top, bottom first: each {name, what, outline, size, drop, at, turn, fabric, pattern, border, fringe, relief, sheen}, replacing a layer of the same name (a new one goes on top)"},
-				"light": {"type": "object", "description": "the table's light, {why, sky, sun, through, clouds, wind, birds, lamps, shadows}: each part given replaces that part (null takes it away); in `through`, `lamps` and `shadows` an entry replaces the one of the same name (an empty list takes them all away)"},
-				"sound": {"type": "object", "description": "what the place sounds like behind the reader, {why, wind, water, rain, fire, stream, insects, ride}: each part given replaces that part (null takes it away)"},
-				"ride": {"type": "object", "description": "what the table is aboard, when it moves: {on, rough, speed, why} - replaces the ride before ({} takes it away: the table stands still)"},
-				"assembly": {"type": "object", "description": "what is built on this table from many small parts, when the show builds something: {colors, base, stock} - replaces the assembly before ({} takes it away)"}}}},
-		{"name": "remove", "description": "Take things - or effects of its air, layers, or parts of its light (what the sun falls through, a lamp or a shadow, by name; or \"sun\", \"clouds\", \"wind\", \"birds\", or \"light\" for all of it), its sound (\"sound\") or its ride (\"ride\") - off the table you are setting, by name.",
-			"inputSchema": {"type": "object", "properties": {"names": {"type": "array", "items": {"type": "string"}}},
-				"required": ["names"]}},
-		{"name": "blueprint", "description": "Lay the things out on the table's BLUEPRINT and draw it: the table from straight above as a plan, black on white, ruled in centimeters from the middle of the reading (x to the reader's right, z toward the reader; the far side negative) - the top and its cloths, where the cards go (hatched: nothing stands there), the reader's hands, the camera's frame (gray past it), lines saying how tall a thing there can be and still be seen whole, the line flames stand behind, and every thing placed: its foot as it stands, numbered as put numbers it, a tick toward its front. Give `things` to place them first, each {name, at: [x, z], turn, scale, on}: only what changes need be given. A thing given `on` rests on or in that other thing - on its top, or on the floor inside it where it is open - at its `at` (over the middle of that thing where it has none). Answers with the drawing and, for each thing, where it stands, its foot and height against the height its spot shows, and what moved it or kept it off.",
-			"inputSchema": {"type": "object",
-				"properties": {"things": {"type": "array", "items": {"type": "object", "properties": {
-				"name": {"type": "string"},
-				"at": {"type": "array", "items": {"type": "number"}, "description": "[x, z]: centimeters from the middle of the reading - x to the reader's right, z toward the reader"},
-				"turn": {"type": "number", "description": "degrees about its middle; 0 faces its front to the reader"},
-				"scale": {"type": "number", "description": "larger or smaller than built, 0.25 to 2 (1 as built)"},
-				"on": {"type": "string",
-					"description": "the name of the thing it rests on or in; \"\" to stand it on the table again"}},
-					"required": ["name"]}}}}},
-		{"name": "library", "description": "Search the library of props kept from earlier tables: each one proven, built and pictured already. Say what you need in a few words; answers with the closest kept props - name, what it is, its size and what it is made of - or none. Put one with put's {kept: name}. A kept prop goes on a table only when it is what this table needs.",
-			"inputSchema": {"type": "object",
-				"properties": {"need": {"type": "string", "description": "what you need, in a few words"}},
-				"required": ["need"]}},
-		{"name": "look", "description": "Look at one thing close up, from four sides - its front, its right side, from above, and as the camera at the reader's chair sees it - on a centimeter grid (a brighter line every 5 cm).",
-			"inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}},
-		{"name": "set", "description": "Stand everything on this episode's own table as the show will - its cloth, its room, its lights, the deck at its side and the cards laid face down where the reading lays them - and photograph it from the camera's place: what the viewer will see. Answers with the picture, where each thing stood, what was moved, made smaller or left off, and which light leads. `numbers: true` tags each thing with its blueprint number in the picture (the viewer never sees them).",
-			"inputSchema": {"type": "object", "properties": {"numbers": {"type": "boolean"}}}},
-		{"name": "overhead", "description": "Photograph the table from straight above, lit as the show lights it: the top, its edge and its layers as laid, the things on it and the cards face down in their spread, the reader's side at the bottom, and a yellow line round the stretch the camera sees. A plan, for laying cloths square or as a diamond and seeing what hangs over the edge.",
-			"inputSchema": {"type": "object", "properties": {}}},
-		{"name": "watch", "description": "Watch something on this episode's own table in motion - one effect of its air, or a moving part of its light: a burst photographed four times in the second after the moment it marks (a card leaping from the deck, one held up and twirled...), fog or motes four times a few seconds apart, a drift through a gust; \"clouds\" as one passes over the sun, \"wind\" through its strongest gust, \"birds\" as a shadow crosses, what the sun falls through as it stirs, a lamp as it flickers, flashes or passes, a shadow as it swings, turns or ripples (by name). A sheet of four pictures.",
-			"inputSchema": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}},
-		{"name": "title", "description": "Choose the color the show's name is printed in at the opening, over this table thrown far out of focus - the video's first seconds, and its thumbnail. Answers with a picture of that opening and how far the color stands out from the table behind the name.",
-			"inputSchema": {"type": "object", "properties": {
-				"color": {"type": "string", "description": "#rrggbb"},
-				"why": {"type": "string",
-					"description": "a few words: what it stands out against, and why it belongs to this table"}},
-					"required": ["color"]}},
-		{"name": "submit", "description": "Hand in the table as it now stands. Answers with what keeps it from being set, if anything; otherwise the table is done, and so is your work.",
-			"inputSchema": {"type": "object", "properties": {}}},
-	]
-
-
 ## One call at a time, and none once the tools are closed: two calls at once share one studio and its camera, so a call waits for
 ## the one before it, a call after [method release] is turned away, and a release during a call gives the stages back when the
 ## call is done.
-func call_tool(name: String, args: Dictionary) -> Dictionary:
-	while _busy and not _released:
-		await TablePreview._tree().process_frame
+func _one_at_a_time() -> bool:
+	return true
+
+
+func _refuse(_name: String) -> Dictionary:
 	if _released:
 		return {"text": "The table has been handed in and its tools are closed.", "error": true}
-	_busy = true
-	var out: Dictionary = await _call(name, args)
-	_busy = false
+	return {}
+
+
+func _answered() -> void:
 	if _released:
 		_preview.release()
-	return out
 
 
-func _call(name: String, args: Dictionary) -> Dictionary:
-	match name:
-		"put":
-			return await _put(args)
-		"remove":
-			return _remove(args)
-		"blueprint":
-			return await _blueprint(args)
-		"look":
-			return await _look_at(args)
-		"library":
-			return _library(args)
-		"set":
-			return await _set_table(args)
-		"overhead":
-			return await _overhead()
-		"watch":
-			return await _watch(args)
-		"title":
-			return await _choose_title(args)
-		"submit":
-			return _submit()
+func _no_tool(name: String) -> Dictionary:
 	return {"text": "There is no tool called \"%s\": put, remove, blueprint, library, look, overhead, set, watch, title and submit are the tools." % name, "error": true}
 
 
