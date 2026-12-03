@@ -337,7 +337,7 @@ func _build_world_own() -> void:
 	dmat.roughness = 0.62
 	dmat.roughness_texture = dmat.albedo_texture
 	desk.material_override = dmat
-	desk.position = Vector3(0.0, -0.075, 0.0)
+	desk.position = Vector3(0.0, DESK_Y, 0.0)
 	_book.add_child(desk)
 	_desk_plane = desk
 
@@ -410,6 +410,8 @@ func _build_world_own() -> void:
 var _stack_depth := Vector4.ZERO
 ## Where the page blocks stand, and where every leaf meets the spine (the book's units).
 const FLOOR_Y := -0.043
+## Where the desk of the book's own world lies under it (the book's units).
+const DESK_Y := -0.075
 const SPINE_Y := FLOOR_Y + 0.012
 ## A make's back board is made this wide (the book's units: a page is 1 wide), and each of its page blocks this size at scale 1,
 ## the surface's to thicken ([method _place_leaves_own]).
@@ -1164,6 +1166,42 @@ func _place_case(open: float) -> void:
 	_spine.transform = Transform3D(Basis(Vector3(0.0, 0.0, 1.0), -fold), Vector3(0.0, hinge, 0.0))
 
 
+## Whether the book, where it is not lying open, is shut over its back: asked of the part that answers `book_shut_back`, else
+## over its front.
+func shut_back() -> bool:
+	if not _back_asked:
+		_back_asked = true
+		_back_by = format.answerer("book_shut_back") if format != null else null
+	return _back_by != null and bool(_back_by.book_shut_back())
+
+
+var _back_asked := false
+var _back_by: Object = null
+
+
+## The book [param open] (0 shut, 1 lying open) shut over its [param back]: the whole of it turned back about the spine's hinge
+## by as much as its front half is folded over ([method _place_case]), so the front half lies where it lay open and the back
+## half comes over it - a book read through, closed with its back board up. Over its front, nothing is turned. The desk the
+## book's own world lays under it stays where it lies.
+func _place_over(open: float, back: bool) -> void:
+	var now := Transform3D()
+	if back and open < 1.0:
+		var turned := PI * (1.0 - open)
+		var hinge := FLOOR_Y - _case_thick * 0.5 + _case_half * sin(turned * 0.5)
+		now = Transform3D(Basis.IDENTITY, Vector3(0.0, hinge, 0.0)) \
+			* Transform3D(Basis(Vector3(0.0, 0.0, 1.0), turned), Vector3.ZERO) \
+			* Transform3D(Basis.IDENTITY, Vector3(0.0, -hinge, 0.0))
+	if now == _over:
+		return
+	_book.transform = _book.transform * _over.affine_inverse() * now
+	_over = now
+	if _desk_plane != null and is_instance_valid(_desk_plane):
+		_desk_plane.transform = now.affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0.0, DESK_Y, 0.0))
+
+
+var _over := Transform3D()       # what the book is turned by, shut over its back ([method _place_over])
+
+
 ## The look of the make's page blocks (their page edges), for the gutter's block to wear the same.
 func _block_look() -> Material:
 	for n in _stack_l.find_children("*", "MeshInstance3D", true, false):
@@ -1218,6 +1256,7 @@ func _place_leaves_own() -> void:
 	for leaf in [_leaf_l, _leaf_r]:
 		((leaf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("lift", swell)
 	_place_case(op)
+	_place_over(op, shut_back())
 
 
 ## How high a resting leaf lies [param s] page widths out from the spine (the book's units; the right leaf's where [param right],
@@ -1233,7 +1272,7 @@ func leaf_height(s: float, right: bool) -> float:
 
 ## Where the desk's face is under the book (the book's units).
 func desk_height() -> float:
-	return _desk_plane.position.y if _desk_plane != null else -0.075
+	return DESK_Y
 
 
 ## The pages each leaf shows this frame: the open spread's, and while a leaf turns the spread it turns to.

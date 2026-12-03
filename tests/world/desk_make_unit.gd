@@ -13,7 +13,11 @@ extends "res://tests/unit_case.gd"
 ## - a thing turned on its entry stands so in the scene (control: unset, it lies as the number lays it);
 ## - what the scene builds is what is listed ([method DeskLook.stood_of]): before its set stands the look's things, after it what
 ##   stood - nothing under an open book - the mat with them (control: the things the open book's stretch would have held are
-##   listed before it stands).
+##   listed before it stands);
+## - a kept make plays the desk by its part named `top` ([method DeskMake.surface_of]): its working surface read where the part
+##   stands (control: a make with no `top` has none, and cannot play the role), stood with that surface at the desk's face, the
+##   drawn top taken out and the mat kept (control: a make that cannot play it leaves the drawn top), and the stretches things are
+##   set in kept to it (control: one that misses it is left as it is).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=desk_make_unit`)
 
@@ -27,6 +31,7 @@ func _init() -> void:
 	_mat()
 	_listed()
 	_turned()
+	_kept_desk()
 	print("desk_make_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
 
@@ -142,6 +147,63 @@ func _listed() -> void:
 		% str(after))
 	_ok(before.size() > after.size(), "control: before it stands, the things under the open book are listed too (%s)"
 		% str(before))
+
+
+## A kept make playing the desk: a top on four legs, its working surface its part named `top`.
+func _kept_desk() -> void:
+	var leg := func(x: float, z: float) -> Dictionary:
+		return {"shape": "box", "size": [4.0, 72.0, 4.0], "at": [x, 0.0, z], "material": "wood"}
+	var parts: Array = [leg.call(-50.0, -25.0), leg.call(50.0, -25.0), leg.call(-50.0, 25.0), leg.call(50.0, 25.0),
+		{"name": "top", "shape": "box", "size": [120.0, 3.0, 70.0], "at": [0.0, 72.0, 0.0], "material": "wood"}]
+	var thing := {"name": "a plain desk", "parts": parts}
+	var mats := {"wood": {"kind": "wood", "color": "#5a3820"}}
+	var bare := {"name": "a bench", "parts": parts.slice(0, 4)}
+	_ok(PropMakes.fits(DeskMake.ROLE, thing) and not PropMakes.fits(DeskMake.ROLE, bare),
+		"a make with a top plays the desk (control: one without cannot)")
+	var safe := Props.sanitize({"things": [thing], "materials": mats}, ["#888888"])
+	var b := Props.build((safe["things"] as Array)[0], safe["materials"], 1)
+	var surf := DeskMake.surface_of(b)
+	var rect: Rect2 = surf.get("rect", Rect2())
+	_ok(not surf.is_empty() and absf(rect.size.x - 1.2) < 0.01 and absf(rect.size.y - 0.7) < 0.01
+		and absf(float(surf["y"]) - 0.75) < 0.01, "its surface is its top's: %s at %.3f m" % [rect, float(surf.get("y", 0.0))])
+	var safe_bare := Props.sanitize({"things": [bare], "materials": mats}, ["#888888"])
+	var bb := Props.build((safe_bare["things"] as Array)[0], safe_bare["materials"], 1)
+	_ok(DeskMake.surface_of(bb).is_empty(), "control: a make with no top has no surface")
+	(bb["node"] as Node).free()
+	# ...stood at the desk's face, its middle the top's, the drawn top taken out and the mat kept
+	var look := DeskLook.of(_seed_of("wood"), {"things": ["mat"]})
+	look["top"] = (look["top"] as Dictionary).duplicate()
+	look["top"]["size"] = [120.0, 70.0]
+	var spec := Tables.sanitize(look["top"], look["layers"], look["materials"], [])
+	var face := -0.01
+	var root := Node3D.new()
+	var furniture: Node3D = Tables.build(spec, 1)["node"]
+	root.add_child(furniture)
+	var on := DeskLook._stood_desk(b, look, face, root, furniture)
+	var node := root.get_node_or_null("DeskMake") as Node3D
+	var top_y := float(surf["y"]) + (node.position.y if node != null else 0.0)
+	var mid: Vector2 = (Tables.top_outline(look["top"])["center"] as Vector2) - Tables.ORIGIN
+	_ok(node != null and absf(top_y - face) < 0.001 and absf(on.get_center().x - mid.x) < 0.001
+		and absf(on.size.x - 1.2) < 0.01, "it stands with its surface at the desk's face (%.4f), over the top's middle (%s)"
+		% [top_y, on])
+	_ok(furniture.get_node_or_null("Top") == null and furniture.get_node_or_null("Layer 1") != null,
+		"the drawn top is taken out, the mat kept")
+	root.free()
+	var root2 := Node3D.new()
+	var furniture2: Node3D = Tables.build(spec, 1)["node"]
+	root2.add_child(furniture2)
+	var none := DeskLook._stood_desk({}, look, face, root2, furniture2)
+	_ok(not none.has_area() and furniture2.get_node_or_null("Top") != null,
+		"control: a make that cannot play the desk leaves the drawn top")
+	root2.free()
+	# ...and what things are set in kept to it
+	var c := DeskLook.told_of({})
+	var small := Rect2(-0.3, -0.2, 0.6, 0.4)
+	var kept := DeskLook._on_surface(c, small)
+	var reach: Rect2 = kept["reach"]
+	_ok(small.encloses(reach) and not small.encloses(c["reach"]), "the reach is kept to the surface (%s)" % reach)
+	var off := DeskLook._on_surface(c, Rect2(5.0, 5.0, 1.0, 1.0))
+	_ok(off["reach"] == c["reach"], "control: a stretch that misses the surface is left as it is")
 
 
 ## A desk number whose own top is made of [param kind].

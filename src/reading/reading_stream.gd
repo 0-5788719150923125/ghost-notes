@@ -118,6 +118,7 @@ var _pushed := 0               # frames handed to the ring, for the played-time 
 var _ring_capacity := 0        # measured, never computed - see _drain_ready
 var _lead_in := 0.0            # the intro seeded into _pending by plan, in seconds
 var _outro_queued := false     # the outro's silence is on the stream (see the drain)
+var _end_at := -1              # the frame the show ends at, once its outro is on the stream (-1: not yet, or an outro mark's)
 var _fade_done := false        # the outro mark's fade has run out: the reading is cut
 var _sub_words: Array = []     # shared BY REFERENCE with the Subtitles overlay
 var _sub_phones: Array = []    # ...and the phones, the same way (Subtitles.phones)
@@ -359,6 +360,7 @@ func _reset_playback() -> void:
 	_lead_in = 0.0
 	_close_environment()
 	_outro_queued = false
+	_end_at = -1
 	_fade_done = false
 	Director.live_fade = 1.0
 	_sub_words.clear()          # cleared in place: Subtitles holds this by reference
@@ -940,6 +942,8 @@ func _drain_ready() -> void:
 			_pending.append_array(_join.pad(outro))
 			_outro_queued = true
 			_bar_outro = float(outro) / float(panel._sr)
+			# the show's sound goes out over the last of the hold ([method ShowFeed.end_gain]); an outro mark's fade is its own
+			_end_at = _join.frames if end < 0 else -1
 			_rebar()
 		panel._set_status("Chunk %d of %d - %.0fs of audio ready."
 			% [_next_to_play, chunks.size(), float(_join.frames) / float(panel._sr)])
@@ -1029,6 +1033,9 @@ func tick(delta: float) -> void:
 	if _join.fade_at >= 0 and _pushed + n > _join.fade_at:
 		for i in n:
 			buf[i] *= _fade_gain(_pushed + i)
+	elif _end_at >= 0 and float(_end_at - _pushed - n) < ShowFeed.END_FADE * float(panel._sr):
+		for i in n:
+			buf[i] *= ShowFeed.end_gain(float(_end_at - _pushed - i) / float(panel._sr), _bar_outro)
 	playback.push_buffer(buf)
 	_pushed += n
 	_wet_read += n

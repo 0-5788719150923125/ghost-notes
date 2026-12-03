@@ -11,11 +11,12 @@ class_name Cast
 ## An actor is a RefCounted, so a stage hands its live actors to the next stage through the morph payload
 ## and a body continues across a cut.
 ##
-## Verbs communicate with actors through `state` (a plain Dictionary): `state.tremble` (0..1 riser
-## vibration), `state.lock_to` (pose-lock source id), `state.still` (spin damping), `state.pulse` ({amp,
-## rate} scale breathing), `state.focus` (a world point the eye looks at), `state.mit` (a split under way, drawn as
-## the eye's membrane or the prism's bond), `state.form` (its place in a formation, held by the stage - [method
-## Actions.Form.hold]), `state.upright` (a slow righting under way, held by the stage - [method Actions.right]).
+## Verbs steer actors through the [Actor]'s fields - `tremble` (0..1 riser vibration), `shake`, `focus` (a world point
+## the eye looks at), `div`, `still` (spin damping), a pulse (scale breathing), a sprout's `vine`, a crystallize's
+## `crys` and a swarm's `split_k`, `travel`, `gather` and `lane` - and through `state` (a plain Dictionary):
+## `state.lock_to` (pose-lock source id), `state.mit` (a split under way, drawn as the eye's membrane or the prism's
+## bond), `state.form` (its place in a formation, held by the stage - [method Actions.Form.hold]), `state.upright` (a
+## slow righting under way, held by the stage - [method Actions.right]).
 ## Kind classes read what they understand; unknown keys are inert, so a misspelled verb cannot crash a show.
 
 const REGISTRY := {
@@ -127,7 +128,11 @@ static func _vec3(v: Variant, fallback: Vector3) -> Vector3:
 class Actor extends RefCounted:
 	var id := ""
 	var kind := ""
-	var spec := {}                    # the sampled config this instance was built from
+	var spec := {}:                   # the sampled config this instance was built from
+		set(v):
+			spec = v
+			on_ground = bool(v.get("on_ground", false))
+	var on_ground := false            # ...whether it stands on the backdrop's ground (`on_ground`)
 	var body: RefCounted = null       # the live EyeBody / PrismBody / ...
 	var pos := Vector3.ZERO           # current world slot
 	var home := Vector3.ZERO          # anchor (sway strains pos away from home)
@@ -137,6 +142,22 @@ class Actor extends RefCounted:
 	var time_scale := 1.0             # tempo lever (specialize): scales the body's clock
 	var drive_gain := 1.0             # how hard the audio drives the body
 	var state := {}                   # verb scratch - see the class doc
+	var tremble := 0.0                # strain a verb lays on it (0 none): a jiggle, and light gathered round it
+	var shake := 0.0                  # a shake verb's jolt (0 none)
+	var focus: Variant = null         # where a look verb aims it (a Vector3; null: none fed)
+	var focus_age := 0.0              # ...seconds since a verb last fed it
+	var div: Variant = null           # one eye's rare stray off the shared focus (a Vector3; null: none)
+	var still := 0.0                  # how far a hold_still verb has damped its own spin (0 not at all .. 1)
+	var pulsing := false              # whether a pulse breathes its drawn size ([method draw_scale]) ...
+	var pulse_amp := 0.0              # ...by how much
+	var pulse_rate := 1.0             # ...and how fast
+	var vine: Variant = null          # a sprout verb's stem as it grows ({base, c1, c2, tip, g, ...}; null: none)
+	var crys: Variant = null          # a crystallize verb's cage as it creeps ({k, facet, seed, hue}; null: none)
+	var split_k := 0.0                # a swarm's helix opened (0 .. 1)
+	var travel := 0.0                 # ...how far it has flown down its track
+	var gather := 1.0                 # ...how far its members have formed up
+	var lane := 0.0                   # ...how far through a leap to the other strand
+	var shade := 0.0                  # how far a silhouette darkens it (0 its own colors .. 1)
 	var _t := 0.0                     # local clock (jitter phases, pulse breathing)
 
 	func setup(_seed: int, _cfg: Dictionary, _rng: RandomNumberGenerator) -> void:
@@ -158,9 +179,8 @@ class Actor extends RefCounted:
 	## The drawn size: `scale` breathing with a latched pulse ({amp, rate}), if any.
 	func draw_scale() -> float:
 		var s := scale
-		var p: Variant = state.get("pulse")
-		if typeof(p) == TYPE_DICTIONARY:
-			return s * (1.0 + float(p.get("amp", 0.0)) * sin(_t * float(p.get("rate", 1.0))))
+		if pulsing:
+			return s * (1.0 + pulse_amp * sin(_t * pulse_rate))
 		return s
 
 	## The drawn slot: the choreographed position.
@@ -176,6 +196,13 @@ class Actor extends RefCounted:
 			"hue": hue = v
 			"time_scale": time_scale = v
 			"drive": drive_gain = v
+			"tremble": tremble = v
+			"still": still = v
+			"split_k": split_k = v
+			"travel": travel = v
+			"gather": gather = v
+			"lane": lane = v
+			"shade": shade = v
 			_: state[name] = v
 
 	func get_param(name: String) -> float:
@@ -185,10 +212,17 @@ class Actor extends RefCounted:
 			"hue": return hue
 			"time_scale": return time_scale
 			"drive": return drive_gain
+			"tremble": return tremble
+			"still": return still
+			"split_k": return split_k
+			"travel": return travel
+			"gather": return gather
+			"lane": return lane
+			"shade": return shade
 			_: return float(state.get(name, 0.0))
 
 
-## A human eye ([EyeBody]) on a slot. Gaze is driven by a look verb feeding `state.focus` (shared focus =
+## A human eye ([EyeBody]) on a slot. Gaze is driven by a look verb feeding `focus` (shared focus =
 ## real vergence); when no verb has fed it for a moment it falls back to the body's own center-biased
 ## self-saccades.
 class EyeActor extends Actor:
@@ -215,17 +249,17 @@ class EyeActor extends Actor:
 		_t += dt
 		var eye := body as EyeBody
 		var drive := clampf((f.energy * 0.7 + f.beat * 0.4) * drive_gain, 0.0, 1.0)
-		var tr := float(state.get("tremble", 0.0))
+		var tr := tremble
 		if tr > 0.0:
 			drive = clampf(drive + tr * 0.5, 0.0, 1.0)   # it widens as it strains
-		if state.has("focus"):
+		if focus != null:
 			eye.autonomous = false
-			eye.look_at_point(pos, state["focus"])
-			if state.has("div"):
-				eye.target += state["div"]               # the rare one-eye divergence
-			state["focus_age"] = float(state.get("focus_age", 0.0)) + dt
-			if float(state["focus_age"]) > 0.8:          # the look verb went quiet
-				state.erase("focus")
+			eye.look_at_point(pos, focus)
+			if div != null:
+				eye.target += div               # the rare one-eye divergence
+			focus_age += dt
+			if focus_age > 0.8:                         # the look verb went quiet
+				focus = null
 		else:
 			eye.autonomous = true
 		eye.update(dt * time_scale, drive)
@@ -233,15 +267,14 @@ class EyeActor extends Actor:
 	func draw_items(stage, lens: Lens3D, u: float) -> Array:
 	# The sprout vine draws even while the eye is still unfruited (fade 0): the plant precedes the fruit.
 		var pre := []
-		var vine: Variant = state.get("vine")
-		if typeof(vine) == TYPE_DICTIONARY:
+		if vine is Dictionary:
 			var vd: Dictionary = vine
 			pre.append({"d": lens.depth(pos) + 0.10, "call": func() -> void:
 				_draw_vine(stage, lens, u, vd)})
 		if fade <= 0.003:
 			return pre
 		var p := draw_pos()
-		var tr := float(state.get("tremble", 0.0))
+		var tr := tremble
 		var items := []
 		if tr > 0.001:
 	# High-frequency vibration (the riser): jitter the world slot and gather a soft light around the eye.
@@ -270,10 +303,9 @@ class EyeActor extends Actor:
 				var m: Dictionary = mit
 				items.append({"d": lens.depth(p) + 0.08, "call": func() -> void:
 					_draw_membrane(stage, lens, u, m, other)})
-	# The crystallization cage: while the crystallize verb stashes `state.crys`, frost-like crystal edges
+	# The crystallization cage: while the crystallize verb stashes `crys`, frost-like crystal edges
 	# creep across the ball, drawn just in front of it.
-		var crys: Variant = state.get("crys")
-		if typeof(crys) == TYPE_DICTIONARY and fade > 0.003:
+		if crys is Dictionary and fade > 0.003:
 			var cr: Dictionary = crys
 			items.append({"d": lens.depth(p) - 0.05, "call": func() -> void:
 				_draw_crystal_cage(stage, lens, u, cr)})
@@ -559,10 +591,9 @@ class PrismActor extends Actor:
 		_t += dt
 		var prism := body as PrismBody
 		var drive := clampf((f.energy * 0.85 + f.beat * 0.6) * drive_gain, 0.0, 1.0)
-		drive = clampf(drive + float(state.get("tremble", 0.0)) * 0.5, 0.0, 1.0)   # its core surges as it strains
+		drive = clampf(drive + tremble * 0.5, 0.0, 1.0)   # its core surges as it strains
 		prism.update(dt * time_scale, drive)
 		# hold_still: damp the body's own spin toward rest (it keeps breathing).
-		var still := float(state.get("still", 0.0))
 		var want := 1.0 - clampf(still, 0.0, 1.0)
 		_spin = lerpf(_spin, want, 1.0 - exp(-4.0 * dt))
 		if _spin < 0.999:
@@ -572,7 +603,7 @@ class PrismActor extends Actor:
 		if fade <= 0.003:
 			return []
 		var p := draw_pos()
-		var tr := float(state.get("tremble", 0.0))
+		var tr := tremble
 		if tr > 0.001:
 			# the riser's vibration, as an eye's: the slot jitters at a high frequency
 			p += Vector3((sin(_t * 61.0) + 0.6 * sin(_t * 97.0 + 1.3)) * 0.5,
@@ -693,7 +724,7 @@ class SwarmActor extends Actor:
 					seeded.randf_range(-0.5, 0.5)))
 		for i in count_red:
 			_red.append(PrismBody.new(seeded.randi()))
-		state["gather"] = 1.0             # formed unless a gather span plays it in
+		gather = 1.0                      # formed unless a gather span plays it in
 
 	## Continue a carried prism as the formation's lead: its live body becomes member
 	## 0 and its last screen slot the fly-in origin (called from stage.begin_morph).
@@ -713,7 +744,7 @@ class SwarmActor extends Actor:
 		var drive := clampf((f.energy * 0.8 + f.beat * 0.6) * drive_gain, 0.0, 1.0)
 		for b in _blue:
 			(b as PrismBody).update(dt * time_scale, drive)
-		if float(state.get("split_k", 0.0)) > 0.01:       # reds live once the helix opens
+		if split_k > 0.01:                                # reds live once the helix opens
 			for r in _red:
 				(r as PrismBody).update(dt * time_scale, drive)
 
@@ -727,11 +758,7 @@ class SwarmActor extends Actor:
 		if fade <= 0.003:
 			return []
 		var items := []
-		var split_k := float(state.get("split_k", 0.0))
 		var r := lerpf(_r_min, _r_max, split_k)
-		var travel := float(state.get("travel", 0.0))
-		var gather := float(state.get("gather", 1.0))
-		var lane := float(state.get("lane", 0.0))
 		var arc := sin(lane * PI) * _bank * r * 0.5       # the bank/overshoot of the leap
 		for i in _blue.size():
 			var d := _head - i * _spacing + travel
@@ -842,18 +869,24 @@ class FocusSampler extends RefCounted:
 class PuppetActor extends Actor:
 	var rig_name := ""
 	var _seed := 0
+	var depth := 0.0                  # how far it stands from the lens, for the puppets' order ([method PuppetBody.arrange])
+	var ground_dy := 0.0              # how far the ground under it moved its feet (0 where it stands on none)
 
 	func setup(seed_value: int, cfg: Dictionary, _rng: RandomNumberGenerator) -> void:
 		rig_name = String(cfg.get("rig", ""))
 		scale = maxf(0.05, float(cfg.get("height", 1.2)))
-		state["shade"] = clampf(float(cfg.get("shade", 0.0)), 0.0, 1.0)
+		shade = clampf(float(cfg.get("shade", 0.0)), 0.0, 1.0)
 		_seed = seed_value
 		_body()
 
 	## Its body, made once its rig is read.
 	func _body() -> PuppetBody:
-		if body != null:
-			return body as PuppetBody
+		if body == null:
+			body = _made_body()
+		return body as PuppetBody
+
+	## Its body from its rig, or null while the rig is not read.
+	func _made_body() -> PuppetBody:
 		var r := PuppetRig.held(rig_name)
 		if r == null or not r.ok():
 			return null
@@ -861,7 +894,6 @@ class PuppetActor extends Actor:
 		var want := String(spec.get("facing", ""))
 		var drawn := "left" if String(r.data.get("faces", "front")) == "left" else "right"
 		pb.facing = -1.0 if (not want.is_empty() and want != drawn) else 1.0
-		body = pb
 		return pb
 
 	## Its way across the screen, as it is drawn now: 1 right, -1 left.
@@ -878,28 +910,28 @@ class PuppetActor extends Actor:
 		if pb == null:
 			return
 		pb.height = scale
-		pb.tremble = maxf(float(state.get("tremble", 0.0)), float(state.get("shake", 0.0)))
+		pb.tremble = maxf(tremble, shake)
 		pb.step(dt * time_scale, pos)
 		pb.adopt(stage)
 		var lens: Lens3D = stage.lens
 		lens.prepare()
 		var pj := lens.project(pos)
-		state["depth"] = pj.z
+		depth = pj.z
 		var u: float = stage.unit()
 		# behind the lens, or a stage with no size yet (warmed before it is up): nothing to place it by
 		if pj.z <= lens.near or u <= 0.0:
 			pb.node.visible = false
 			return
 		var px := scale * lens._focal / pj.z * u / pb.rig.height()
-		var dark := 1.0 - 0.94 * clampf(float(state.get("shade", 0.0)), 0.0, 1.0)
+		var dark := 1.0 - 0.94 * clampf(shade, 0.0, 1.0)
 		pb.node.modulate = Color(dark, dark, dark * 1.04, fade)
 		pb.shown = fade > 0.003
 		var feet := Vector2(pj.x, pj.y) * u
-		state.erase("ground_dy")
-		if bool(spec.get("on_ground", false)):
+		ground_dy = 0.0
+		if on_ground:
 			var on := BackdropActor.ground_under(stage, feet.x)
 			if not is_nan(on):
-				state["ground_dy"] = on - feet.y
+				ground_dy = on - feet.y
 				feet.y = on
 		pb.show_at(stage.view.matrix(stage.size) * Transform2D(0.0, Vector2(px, px), 0.0, feet))
 
@@ -907,7 +939,7 @@ class PuppetActor extends Actor:
 	## silhouette is the shot's look, not the body's - and its facing where it gives one) taken, and its node moved there.
 	func moved_to(stage) -> void:
 		scale = maxf(0.05, float(spec.get("height", scale)))
-		state["shade"] = clampf(float(spec.get("shade", 0.0)), 0.0, 1.0)
+		shade = clampf(float(spec.get("shade", 0.0)), 0.0, 1.0)
 		if body != null:
 			var pb := body as PuppetBody
 			var want := String(spec.get("facing", ""))
@@ -928,7 +960,7 @@ class PuppetActor extends Actor:
 			return []
 		var at := pos
 		var h := scale
-		var dy := float(state.get("ground_dy", 0.0))
+		var dy := ground_dy
 		var a := fade * (1.0 - clampf(pb.lift * 2.0 + pb._float, 0.0, 0.8))
 		return [{"d": lens.depth(pos) + 0.05, "call": func() -> void:
 			var pj := lens.project(at)

@@ -23,7 +23,7 @@ const CODE_KEYS := ["things", "makes", "turns", "places", "sizes", "top"]
 ## The words a code writes as a byte ([BlockCode]): THEY ONLY GROW - append, never reorder or remove one.
 const CODE_WORDS := ["seed", "things", "makes", "turns", "places", "sizes", "top", "kept", "v",
 	"mug", "pencil", "pencil_cup", "eraser", "books", "clips", "cards", "ruler", "cactus", "taper", "pillar", "tealights", "lamp",
-	"dog_tag", "mat", "made", "wood", "stone", "none"]
+	"dog_tag", "mat", "made", "wood", "stone", "none", "desk"]
 ## The most a rolled desk's number is.
 const ROLL_MOST := 99999
 ## The part whose rows these are ([DeskLookPart]).
@@ -470,7 +470,7 @@ static func _ordered(kinds: Array) -> Array:
 ## Thing [param kind] played by [param choice] as the Dex's Choose… hands it ([MakeShelf]): "" done, else why not. A thing is
 ## taken off the desk by [method set_thing], never by a choice.
 func choose(kind: String, choice: Dictionary) -> String:
-	if not DeskLook.THINGS.has(kind) or not PropMakes.ROLES.has(kind):
+	if not _plays(kind):
 		return "a desk sets out no such thing"
 	if choice.has("aside") or not PropMakes.valid_for(kind, choice):
 		return "that is not something the thing can be played by"
@@ -478,10 +478,10 @@ func choose(kind: String, choice: Dictionary) -> String:
 	return ""
 
 
-## Thing [param kind] ([constant DeskLook.THINGS]) played by [param choice]: `{kept: name}`, a prop kept in the library (any that
-## plays its role, [PropMakes]), or {} its role's own.
+## Thing [param kind] ([constant DeskLook.THINGS], or the desk itself, [constant DeskMake.ROLE]) played by [param choice]: `{kept:
+## name}`, a prop kept in the library (any that plays its role, [PropMakes]), or {} its role's own.
 func set_make(kind: String, choice: Dictionary) -> void:
-	if not DeskLook.THINGS.has(kind):
+	if not DeskLook.THINGS.has(kind) and kind != DeskMake.ROLE:
 		return
 	var makes := desk_makes()
 	if choice.get("kept") is String and not String(choice["kept"]).strip_edges().is_empty():
@@ -495,6 +495,11 @@ func set_make(kind: String, choice: Dictionary) -> void:
 	_put_knob("makes", makes)
 	# (the same prop playing another role on the note - its open book - follows the version used)
 	PropMakes.follow(_parts, String(choice.get("kept", "")))
+
+
+## Whether [param kind] is a role on this desk a kept prop may play: one of its things that is a role, or the desk itself.
+static func _plays(kind: String) -> bool:
+	return PropMakes.ROLES.has(kind) and (DeskLook.THINGS.has(kind) or kind == DeskMake.ROLE)
 
 
 ## A thing's name on the Props card: its label without its article, capitalized ("a cup of pencils": "Cup of pencils").

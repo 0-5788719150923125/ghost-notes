@@ -320,7 +320,15 @@ static func make(key: String, args: Dictionary, rng: RandomNumberGenerator) -> A
 
 
 class Action extends RefCounted:
-	var args := {}
+	var args := {}:
+		set(v):
+			args = v
+			into_id = String(v.get("into", ""))
+			param_name = String(v.get("param", ""))
+			to_id = String(v.get("to", "")) if v.get("to") is String else ""
+	var into_id := ""                 # the actor it makes another become (`into`), as a frame reads it
+	var param_name := ""              # ...the parameter it sets or eases (`param`)
+	var to_id := ""                   # ...the actor it goes to, where `to` names one
 	var rng: RandomNumberGenerator
 
 	func begin(_stage, _actors: Array) -> void:
@@ -353,12 +361,12 @@ class Look extends Action:
 		_sampler.advance(dt, actors.size())
 		for i in actors.size():
 			var a = actors[i]
-			a.state["focus"] = _sampler.focus
-			a.state["focus_age"] = 0.0
+			a.focus = _sampler.focus
+			a.focus_age = 0.0
 			if _sampler.stray_of == i:
-				a.state["div"] = _sampler.stray_off
+				a.div = _sampler.stray_off
 			else:
-				a.state.erase("div")
+				a.div = null
 
 
 ## blink - close and reopen the eyelids once. args: duration (s).
@@ -536,7 +544,7 @@ class Sprout extends Action:
 					-pow(fall, 1.6) * 0.55, 0.0),
 				"ang": ph + fall * 5.0, "size": float(p.size),
 				"a": 1.0 - smoothstep(0.55, 1.0, fall)})
-		a.state["vine"] = {"base": _base, "c1": c1, "c2": c2, "tip": tip,
+		a.vine = {"base": _base, "c1": c1, "c2": c2, "tip": tip,
 			"g": grown, "seed": _seed, "hue": _hue, "r": _R, "petals": pets}
 		# The eye: swells at the hanging tip, drops free, settles, rights itself.
 		if k < _drop_k:
@@ -553,12 +561,12 @@ class Sprout extends Action:
 				(a.body as EyeBody).droop = 1.1 * (1.0 - smoothstep(0.0, 1.0, kd))
 		a.home = _slot
 		# The verb owns the gaze: neutral under the droop while it hangs and wakes.
-		a.state["focus"] = a.pos + Vector3(0, 0, 9.0)
-		a.state["focus_age"] = 0.0
+		a.focus = a.pos + Vector3(0, 0, 9.0)
+		a.focus_age = 0.0
 
 	func finish(_stage, actors: Array) -> void:
 		var a = actors[0]
-		a.state.erase("vine")
+		a.vine = null
 		a.pos = _slot
 		a.home = _slot
 		a.scale = _R
@@ -610,13 +618,13 @@ class Split extends Action:
 
 	func begin(stage, actors: Array) -> void:
 		var src = actors[0]
-		var into = stage.actor(String(args.get("into", "")))
+		var into = stage.actor(into_id)
 		_clone = src.body is PrismBody and into != null and into.body is PrismBody
 		if _clone:
 			_begin_clone(src, into)
 			return
 		_from_pos = src.pos
-		_tr0 = float(src.state.get("tremble", 0.0))
+		_tr0 = src.tremble
 		_hue0 = src.hue
 		_hue1 = num("hue", src.hue)
 		_R = src.scale
@@ -646,7 +654,7 @@ class Split extends Action:
 			_apply_clone(stage, actors, k, _dt)
 			return
 		var src = actors[0]
-		var into = stage.actor(String(args.get("into", "")))
+		var into = stage.actor(into_id)
 		if into == null or _slots.size() < 2:
 			return
 		var s0: Vector3 = Cast._vec3(_slots[0], src.home)
@@ -681,19 +689,19 @@ class Split extends Action:
 		into.hue = fposmod(_hue0 + dh * smoothstep(0.0, 1.0, clampf(k / _snap_k, 0.0, 1.0)), 1.0)
 		# Strain: the tremble channel gives the jiggle AND gathers light around the eye.
 		if k < _snap_k:
-			src.state["tremble"] = clampf(maxf(_tr0, 0.30 * kt) + 0.35 * kp, 0.0, 0.6)
+			src.tremble = clampf(maxf(_tr0, 0.30 * kt) + 0.35 * kp, 0.0, 0.6)
 		else:
-			src.state["tremble"] = maxf(0.0, 0.45 * (1.0 - ks * 3.0))
+			src.tremble = maxf(0.0, 0.45 * (1.0 - ks * 3.0))
 	# The division owns the gaze: the parent stares dead ahead under the strain (one thing happening),
 	# and the newborn holds the same stare once it tears free. The next entry's look verb takes over
 	# when this stops feeding (focus_age expiry).
-		src.state["focus"] = src.pos + Vector3(0, 0, 9.0)
-		src.state["focus_age"] = 0.0
+		src.focus = src.pos + Vector3(0, 0, 9.0)
+		src.focus_age = 0.0
 		if _snapped:
-			into.state["focus"] = into.pos + Vector3(0, 0, 9.0)
-			into.state["focus_age"] = 0.0
+			into.focus = into.pos + Vector3(0, 0, 9.0)
+			into.focus_age = 0.0
 		# The membrane, for the actor's draw pass. `waist` starves through the pull.
-		src.state["mit"] = {"to": String(args.get("into", "")), "seed": _seed,
+		src.state["mit"] = {"to": into_id, "seed": _seed,
 			"waist": 1.0 - kp, "snap": -1.0 if not _snapped else float(src.state["mit"].get("snap", -1.0)) + _dt}
 		if k >= _snap_k and not _snapped:
 			_snapped = true
@@ -712,12 +720,12 @@ class Split extends Action:
 
 	func finish(stage, actors: Array) -> void:
 		var src = actors[0]
-		var into = stage.actor(String(args.get("into", "")))
+		var into = stage.actor(into_id)
 		src.state.erase("mit")
-		src.state.erase("tremble")
+		src.tremble = 0.0
 		if _clone:
 			if into != null:
-				into.state.erase("tremble")
+				into.tremble = 0.0
 				into.fade = 1.0
 				into.hue = _hue1
 			if _slots.size() >= 2:
@@ -752,7 +760,7 @@ class Split extends Action:
 		_tug_ph = Vector2(rng.randf() * TAU, rng.randf() * TAU)
 		_drops = rng.randi_range(3, 6)
 		_seed = rng.randi()
-		_tr0 = float(src.state.get("tremble", 0.0))
+		_tr0 = src.tremble
 		_from_pos = src.pos
 		into.pos = src.pos
 		into.home = src.home
@@ -769,7 +777,7 @@ class Split extends Action:
 
 	func _apply_clone(stage, actors: Array, k: float, dt: float) -> void:
 		var src = actors[0]
-		var into = stage.actor(String(args.get("into", "")))
+		var into = stage.actor(into_id)
 		if into == null or _slots.size() < 2:
 			return
 		_clock += dt
@@ -834,9 +842,9 @@ class Split extends Action:
 		src.home = src.pos
 		into.home = into.pos
 		into.fade = smoothstep(0.0, maxf(0.05, lead), t)
-		src.state["tremble"] = tr
-		into.state["tremble"] = tr
-		src.state["mit"] = {"to": String(args.get("into", "")), "seed": _seed, "waist": waist, "tug": tug,
+		src.tremble = tr
+		into.tremble = tr
+		src.state["mit"] = {"to": into_id, "seed": _seed, "waist": waist, "tug": tug,
 			"snap": -1.0 if not _snapped else t - _snap_at}
 
 
@@ -866,28 +874,28 @@ class Crystallize extends Action:
 		_stare = src.pos + Vector3(rng.randf_range(-0.4, 0.4), rng.randf_range(-0.25, 0.25), 7.0)
 		if src.body is EyeBody:
 			_base_hue = (src.body as EyeBody).hue
-		var into = stage.actor(String(args.get("into", "")))
+		var into = stage.actor(into_id)
 		if into != null:
 			into.fade = 0.0
 
 	func apply(stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		var src = actors[0]
-		var into = stage.actor(String(args.get("into", "")))
+		var into = stage.actor(into_id)
 		if into == null:
 			return
 		var kf := clampf((k - _facet_k) / maxf(0.05, _fall_k - _facet_k), 0.0, 1.0)  # faceting
 		var kc := clampf((k - _fall_k) / maxf(0.05, 1.0 - _fall_k), 0.0, 1.0)        # collapse
 		var chill := clampf(into.hue, 0.0, 1.0)
 		# Stilling: the locked stare, the dying pupil, the chilling iris.
-		src.state["focus"] = _stare
-		src.state["focus_age"] = 0.0
+		src.focus = _stare
+		src.focus_age = 0.0
 		if src.body is EyeBody:
 			var eye := src.body as EyeBody
 			eye.dilate_bias = -0.30 * smoothstep(0.0, 1.0, minf(k / _facet_k, 1.0))
 			eye.hue = lerpf(_base_hue, chill, smoothstep(0.0, 1.0, k))
 			eye.iris_fade = 1.0 - smoothstep(0.0, 1.0, kf)         # features die in phase 2
 		# The cage, drawn by the actor: growth through phases 1-2, gone with the ball.
-		src.state["crys"] = {"k": k, "facet": kf, "seed": _seed, "hue": chill}
+		src.crys = {"k": k, "facet": kf, "seed": _seed, "hue": chill}
 		# Collapse: the ball is sucked into the crystal's core; the prism solidifies.
 		src.scale = _base_scale * (1.0 - smoothstep(0.0, 1.0, kc))
 		src.fade = 1.0 if kc < 1.0 else 0.0
@@ -903,11 +911,11 @@ class Crystallize extends Action:
 		var src = actors[0]
 		src.fade = 0.0
 		src.scale = _base_scale
-		src.state.erase("crys")
+		src.crys = null
 		if src.body is EyeBody:
 			(src.body as EyeBody).iris_fade = 1.0
 			(src.body as EyeBody).dilate_bias = 0.0
-		var into = stage.actor(String(args.get("into", "")))
+		var into = stage.actor(into_id)
 		if into != null:
 			into.fade = 1.0
 			into.drive_gain = 1.0
@@ -919,7 +927,7 @@ class Tremble extends Action:
 	func apply(_stage, actors: Array, k: float, f: AudioFeatures, _dt: float) -> void:
 		var drive := clampf(f.energy * 0.85 + f.beat * 0.6, 0.0, 1.0)
 		for a in actors:
-			a.state["tremble"] = clampf(k * (0.55 + 0.6 * drive), 0.0, 1.0)
+			a.tremble = clampf(k * (0.55 + 0.6 * drive), 0.0, 1.0)
 
 
 ## burst - the target bursts into being in a flash (the drop): revealed at full fade, optionally replacing
@@ -933,7 +941,7 @@ class Burst extends Action:
 		var rep = stage.actor(String(args.get("replaces", "")))
 		if rep != null:
 			rep.fade = 0.0
-			rep.state.erase("tremble")
+			rep.tremble = 0.0
 
 
 ## lock - phase-lock the target's pose to another prism (they turn as one), with a brief bright tie between
@@ -951,10 +959,10 @@ class Lock extends Action:
 			return
 		for a in actors:
 			if not _snapped:
-				var to = stage.actor(String(args.get("to", "")))
+				var to = stage.actor(to_id)
 				if to != null:
 					stage.tie(a, to)
-			a.state["lock_to"] = String(args.get("to", ""))
+			a.state["lock_to"] = to_id
 			Actions.let_go(a)
 		_snapped = true
 
@@ -970,7 +978,7 @@ class Desync extends Action:
 class HoldStill extends Action:
 	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		for a in actors:
-			a.state["still"] = k
+			a.still = k
 
 
 ## sway - slip the anchor and drift weightlessly around it, pushing and pulling. Each target wanders on its
@@ -1072,22 +1080,29 @@ class Specialize extends Action:
 	var _base: Array = []
 	var _size := 1.0
 	var _tempo := 1.0
+	var _pulses := false              # whether it latches a pulse ...
+	var _pulse_amp := 0.1             # ...its depth at the span's end
+	var _pulse_rate := 1.2
 
 	func begin(_stage, actors: Array) -> void:
 		_size = num("size", 1.0)
 		_tempo = num("tempo", 1.0)
+		var pulse: Dictionary = args.get("pulse", {}) if typeof(args.get("pulse")) == TYPE_DICTIONARY else {}
+		_pulses = not pulse.is_empty()
+		_pulse_amp = float(pulse.get("amp", 0.1))
+		_pulse_rate = float(pulse.get("rate", 1.2))
 		for a in actors:
 			_base.append(a.scale)
 
 	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
-		var pulse: Dictionary = args.get("pulse", {}) if typeof(args.get("pulse")) == TYPE_DICTIONARY else {}
 		for i in actors.size():
 			var a = actors[i]
 			a.scale = lerpf(float(_base[i]), float(_base[i]) * _size, k)
 			a.time_scale = lerpf(1.0, _tempo, k)
-			if not pulse.is_empty():
-				a.state["pulse"] = {"amp": float(pulse.get("amp", 0.1)) * k,
-					"rate": float(pulse.get("rate", 1.2))}
+			if _pulses:
+				a.pulsing = true
+				a.pulse_amp = _pulse_amp * k
+				a.pulse_rate = _pulse_rate
 
 
 ## form - the targets fly to the places of a shape and turn to one heading as they go, like a squadron: each member
@@ -1433,7 +1448,7 @@ class Leave extends Action:
 			a.pos = _to[i]
 			a.home = a.pos
 			a.fade = 0.0
-			a.state.erase("tremble")
+			a.tremble = 0.0
 
 
 ## gather - the swarm's members ease in one at a time and form up (k plays the
@@ -1441,7 +1456,7 @@ class Leave extends Action:
 class Gather extends Action:
 	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		for a in actors:
-			a.state["gather"] = k
+			a.gather = k
 
 
 ## fly - the formation flies forward along its track, the stage camera following a touch slower so it pulls
@@ -1459,8 +1474,8 @@ class Fly extends Action:
 	func apply(stage, actors: Array, k: float, f: AudioFeatures, dt: float) -> void:
 		var drive := clampf(f.energy * 0.8 + f.beat * 0.6, 0.0, 1.0)
 		for a in actors:
-			var travel := float(a.state.get("travel", 0.0)) + dt * k * (1.2 + 0.8 * drive) * _speed
-			a.state["travel"] = travel
+			var travel: float = a.travel + dt * k * (1.2 + 0.8 * drive) * _speed
+			a.travel = travel
 			stage.lens.eye.z = _base_z + travel * _follow
 			stage.lens.look.z = stage.lens.eye.z + 6.0
 
@@ -1470,7 +1485,7 @@ class Fly extends Action:
 class HelixSplit extends Action:
 	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		for a in actors:
-			a.state["split_k"] = k
+			a.split_k = k
 
 
 ## lane_jump - the swarm banks to its side and leaps across to the other strand,
@@ -1478,7 +1493,7 @@ class HelixSplit extends Action:
 class LaneJump extends Action:
 	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		for a in actors:
-			a.state["lane"] = k
+			a.lane = k
 
 
 ## set - set one actor parameter instantly. args: param, value.
@@ -1486,7 +1501,7 @@ class SetParam extends Action:
 	func apply(_stage, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
 		var v := num("value", 0.0)
 		for a in actors:
-			a.set_param(String(args.get("param", "")), v)
+			a.set_param(param_name, v)
 
 
 ## ramp - ease one actor parameter from its current value (or `from`) to `to`.
@@ -1497,11 +1512,11 @@ class Ramp extends Action:
 	func begin(_stage, actors: Array) -> void:
 		_to = num("to", 0.0)
 		for a in actors:
-			_from.append(num("from", a.get_param(String(args.get("param", "")))))
+			_from.append(num("from", a.get_param(param_name)))
 
 	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		for i in actors.size():
-			actors[i].set_param(String(args.get("param", "")), lerpf(float(_from[i]), _to, k))
+			actors[i].set_param(param_name, lerpf(float(_from[i]), _to, k))
 
 
 ## pulse - a scale breathing on the target while the span runs ({amp, rate});
@@ -1516,12 +1531,14 @@ class Pulse extends Action:
 
 	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		for a in actors:
-			a.state["pulse"] = {"amp": _amp * k, "rate": _rate}
+			a.pulsing = true
+			a.pulse_amp = _amp * k
+			a.pulse_rate = _rate
 
 	func finish(_stage, actors: Array) -> void:
 		if not bool(args.get("latch", true)):
 			for a in actors:
-				a.state.erase("pulse")
+				a.pulsing = false
 
 
 ## flash - a bright burst overlay on the target (a stinger accent).
@@ -1914,11 +1931,11 @@ class Shake extends Action:
 	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		var amt := clampf(num("amount", 0.6), 0.0, 1.0)
 		for a in actors:
-			a.state["shake"] = amt * minf(1.0, minf(k, 1.0 - k) * 8.0 + 0.2)
+			a.shake = amt * minf(1.0, minf(k, 1.0 - k) * 8.0 + 0.2)
 
 	func finish(_stage, actors: Array) -> void:
 		for a in actors:
-			a.state.erase("shake")
+			a.shake = 0.0
 
 
 ## fx - a mark drawn on a puppet: a star burst, dizzy stars round its head, dust at its feet, sweat flying, an alarm over its

@@ -122,3 +122,13 @@ static func close_share(sort: String, sev: float) -> float:
 ## [param sev], as far as [param dial] lets the dial reach it.
 static func share_of(near: float, near_dial: float, dial: float, sev: float) -> float:
 	return clampf(near + near_dial * (lerpf(1.0, sev, dial) - 1.0), 0.0, 1.0)
+
+
+## Where a desk's camera frames its page before it is a shot ([method DeskPart._framing], a letter's own beside it): how close
+## ([member k], 0 wide, 1 on the line), the page's point it frames ([member line], 60 px over where it aims), whether a page turns
+## ([member turn]) and how high on the pad the aim may go ([member top], a share of it).
+class Framing:
+	var k := 0.0
+	var line := Vector2.ZERO
+	var turn := false
+	var top := 0.3

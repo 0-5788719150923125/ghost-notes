@@ -32,7 +32,7 @@ var folder: Callable = Callable()
 
 var _data := {"sequence": []}      # the raw tree, as written
 var _editor: StoryboardEditor = null
-var _settle := -1.0
+var _change_settles := -1.0       # seconds until an edit settles and is shown and kept (-1: none waiting)
 var _poll := 0.0
 var _fault := ""
 var _saves_for_test := false       # see allow_saves_for_test
@@ -199,15 +199,15 @@ func _sync_editor(fresh: bool) -> void:
 
 func _on_edited(tree: Dictionary) -> void:
 	_data = Storyboard.own_block(tree)
-	_settle = SETTLE
+	_change_settles = SETTLE
 
 
 # --- the show --------------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
-	if _settle >= 0.0:
-		_settle -= delta
-		if _settle < 0.0:
+	if _change_settles >= 0.0:
+		_change_settles -= delta
+		if _change_settles < 0.0:
 			_take_to_show()
 			_save()
 	_poll -= delta
@@ -215,8 +215,7 @@ func _process(delta: float) -> void:
 		return
 	_poll = 0.1
 	if editor() != null:
-		var cur := Director.cursor()
-		_editor.set_cursor(int(cur["entry"]), float(cur["elapsed"]))
+		_editor.set_cursor(Director.cursor_entry(), Director.cursor_elapsed())
 
 
 ## What is written, in the note's folder. "" written (or a process that writes nothing of the author's), else why not.
@@ -262,8 +261,8 @@ func show_entry(i: int, into := 0.0) -> void:
 	if not Director.is_attached():
 		noted.emit("Entry %d - it is shown once the note's show is up." % (i + 1))
 		return
-	if _settle >= 0.0:
-		_settle = -1.0
+	if _change_settles >= 0.0:
+		_change_settles = -1.0
 		_take_to_show()
 		_save()
 	if not Director.is_manual():

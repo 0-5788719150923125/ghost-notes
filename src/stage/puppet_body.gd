@@ -233,7 +233,7 @@ static func arrange(stage: Node, actors: Array, dt: float) -> void:
 		var b: Variant = a.get("body")
 		if b is PuppetBody and (b as PuppetBody).node != null and is_instance_valid((b as PuppetBody).node) \
 				and (b as PuppetBody).node.get_parent() == stage:
-			drawn.append([float(a.state.get("depth", 0.0)), (b as PuppetBody).node])
+			drawn.append([(a as Cast.PuppetActor).depth if a is Cast.PuppetActor else 0.0, (b as PuppetBody).node])
 	if drawn.size() > 1:
 		drawn.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) > float(y[0]))
 		for i in drawn.size():

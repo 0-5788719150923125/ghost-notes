@@ -21,6 +21,8 @@ var _seed := 0
 ## The spread open (-1 before the book opens) and its frames in reading order (each its image, above).
 var spread_i := -1
 var frames: Array = []
+## ...and each one's place on its page (px), as a frame reads it.
+var rects: Array[Rect2] = []
 ## The frame being read; the frames this spread settles on, in reading order, and how far through them the reading is.
 var read := 0
 var plan: Array = []
@@ -40,6 +42,7 @@ func open(key: String, seed: int) -> void:
 	cover = {}
 	spread_i = -1
 	frames = []
+	rects = []
 	read = 0
 	plan = []
 	step = 0
@@ -74,6 +77,7 @@ func turn(idx: int) -> void:
 	while pages.size() < idx * 2:
 		_new_page("blank")
 	frames = []
+	rects = []
 	for side in 2:
 		var pr := RandomNumberGenerator.new()
 		pr.seed = hash([_seed, "panels-page", idx, side])
@@ -87,6 +91,7 @@ func turn(idx: int) -> void:
 				"radius": float(style["radius"]) * minf(rect.size.x, rect.size.y)}
 			pg["images"].append(im)
 			frames.append(im)
+			rects.append(rect)
 		if pages.size() > idx * 2 + side:
 			pages[idx * 2 + side] = pg
 		else:

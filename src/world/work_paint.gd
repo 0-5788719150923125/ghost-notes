@@ -45,6 +45,7 @@ class ToolView:
 	var flat := false
 	var mm := 20.0
 	var hair_len := 0.01                # its hairs' length as built (`len`)
+	var tip := Vector3.ZERO             # its own tip (its node's space)
 	var has_hair := false
 	var hair_root := Vector3.ZERO
 	var hair_axis := Vector3.ZERO
@@ -83,6 +84,7 @@ class ToolView:
 		out.hair_root = tool.get("hair_root", Vector3.ZERO)
 		out.hair_axis = tool.get("hair_axis", Vector3.ZERO)
 		out.x0 = tool.get("x0", Transform3D.IDENTITY)
+		out.tip = tool.get("tip", Vector3.ZERO)
 		out.has_x0 = tool.has("x0")
 		out.has_face = out.contacts.has("face")
 		out.ch = String(tool.get("ch", ""))
@@ -108,6 +110,54 @@ class ToolView:
 	## The way it is held named [param name], or its own ([method WorkPaint._contact]).
 	func contact(name: String) -> ContactView:
 		return contacts[name] if contacts.has(name) else own
+
+
+## A skin's canvas as a frame reads it ([method WorkPaint.tick]): each element's materials and when it is laid, blended and swept,
+## and each stone with where it seats and when it is carried.
+class SkinView:
+	var items: Array[ItemView] = []
+	var stones: Array[StoneView] = []
+
+	static func of(sd: Dictionary) -> SkinView:
+		var out := SkinView.new()
+		for id in sd.get("items", {}):
+			var it: Dictionary = sd["items"][id]
+			var iv := ItemView.new()
+			for m in it["mats"]:
+				iv.mats.append(m as ShaderMaterial)
+			iv.spans = [it.get("span", ItemView.NEVER), it.get("blend", ItemView.NEVER), it.get("sweep", ItemView.NEVER)]
+			out.items.append(iv)
+		for st in sd.get("stones", []):
+			var d: Dictionary = st
+			var sv := StoneView.new()
+			sv.node = d["node"]
+			sv.seat = d["seat"]
+			sv.when = d.get("t", Vector2(INF, INF))
+			sv.tool = String(d.get("tool", ""))
+			out.stones.append(sv)
+		return out
+
+
+## An element of a skin's canvas ([SkinView]): its materials, and the spans it is laid, blended and swept over.
+class ItemView:
+	const NEVER := Vector2(1e9, 1e9)
+	var mats: Array[ShaderMaterial] = []
+	var spans: PackedVector2Array = []
+
+	## Whether show time [param t] is within a second of any of its spans.
+	func live(t: float) -> bool:
+		for sp in spans:
+			if t >= sp.x - 1.0 and t <= sp.y + 1.0:
+				return true
+		return false
+
+
+## A stone of a skin's canvas ([SkinView]): its node and seat, when it is carried (INF: never) and the tool that carries it.
+class StoneView:
+	var node: MeshInstance3D = null
+	var seat := Transform3D.IDENTITY
+	var when := Vector2(INF, INF)
+	var tool := ""
 
 
 ## A way a tool is held ([member ToolView.contacts], [method tool_of]'s `contacts`) as a frame reads it: where its tip and grip
@@ -678,6 +728,9 @@ var _press_views: Array[PressView] = []    # ...and what stands over it, pressed
 var _paint_ents := {}         # channel -> its paint entries as a frame reads them ([PaintEntries], [method _paint_entries])
 var _obstacle_views: Array[ObstacleView] = []   # what stands over each skin as a frame reads it ([method _obstacle_view])
 var _no_tool: ToolView = ToolView.of({})        # no tool, as a frame reads it ([method _tv_of])
+var _skin_views: Array[SkinView] = []    # each skin's canvas as a frame reads it ([method _skin_views_now])
+var _canvas_version := 0                 # moves when a canvas is made or its spans placed
+var _canvas_seen := -1                   # ...the version [member _skin_views] were made at
 var _no_kept := {}            # no holds kept ([method _surface_hold_pv])
 var _held_gen := 0            # counts the times a skin's kept holds were made anew ([member PlanView.held])
 var _holder_views: Array[HolderView] = []       # each skin's holder as a frame reads it ([method _holder_view])
@@ -3357,6 +3410,7 @@ func _canvas(si: int) -> void:
 	sd["items"] = {}
 	sd["stone_nodes"] = []
 	sd["stones"] = []
+	_canvas_version += 1
 	var design: Dictionary = sd["design"]
 	if (design.get("elements", []) as Array).is_empty():
 		_skin_material(sd, null, null)
@@ -5899,6 +5953,7 @@ func spans(entries: Array) -> void:
 					spr.get_parent().move_child(spr, k)
 	for ch in _loads:
 		(_loads[ch] as Array).sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
+	_canvas_version += 1
 	_drawn_t = NAN
 
 
@@ -5934,46 +5989,47 @@ func dust(look := "dust") -> Array:
 ## sponge given where it is pressed.
 func tick(t: float, chan: Dictionary) -> void:
 	var jumped := is_nan(_drawn_t) or absf(t - _drawn_t) > 0.25
-	for s in skins:
-		var sd: Dictionary = s
-		for id in sd["items"]:
-			var it: Dictionary = sd["items"][id]
-			var live := _live(it, t) or (not is_nan(_drawn_t) and _live(it, _drawn_t))
+	for sv in _skin_views_now():
+		for it in sv.items:
+			var live := it.live(t) or (not is_nan(_drawn_t) and it.live(_drawn_t))
 			if jumped or live:
-				for m in it["mats"]:
-					(m as ShaderMaterial).set_shader_parameter("now", t)
-		for st in sd.get("stones", []):
-			_tick_stone(st as Dictionary, t)
+				for m in it.mats:
+					m.set_shader_parameter("now", t)
+		for st in sv.stones:
+			_tick_stone(st, t)
 	for ch in tools:
 		_tick_tool(String(ch), t, chan)
 	_drawn_t = t
 
 
-func _live(it: Dictionary, t: float) -> bool:
-	for k in ["span", "blend", "sweep"]:
-		var sp: Vector2 = it.get(k, Vector2(1e9, 1e9))
-		if t >= sp.x - 1.0 and t <= sp.y + 1.0:
-			return true
-	return false
+## Each skin's canvas as a frame reads it, made again when a canvas is made or its spans placed.
+func _skin_views_now() -> Array[SkinView]:
+	if _canvas_seen != _canvas_version or _skin_views.size() != skins.size():
+		_canvas_seen = _canvas_version
+		_skin_views = []
+		for s in skins:
+			_skin_views.append(SkinView.of(s as Dictionary))
+	return _skin_views
 
 
-func _tick_stone(st: Dictionary, t: float) -> void:
-	var mi: MeshInstance3D = st["node"]
-	var w: Vector2 = st["t"]
-	if t < w.x or w.x == INF:
+func _tick_stone(sv: StoneView, t: float) -> void:
+	var mi := sv.node
+	var when := sv.when
+	if t < when.x or when.x == INF:
 		mi.visible = false
 		return
 	mi.visible = true
-	if t >= w.y:
-		mi.transform = st["seat"]
+	if t >= when.y:
+		mi.transform = sv.seat
 		return
 	# ...carried at the tool's tip
-	var tool: Dictionary = tools.get(String(st["tool"]), {})
+	var ch := sv.tool
+	var tool: Dictionary = tools.get(ch, {})
 	if tool.is_empty():
-		mi.transform = st["seat"]
+		mi.transform = sv.seat
 		return
-	var node: Node3D = tool["node"]
-	var tip_w := work._world_of(node) * (tool["tip"] as Vector3)
+	var tv := _tool_view(ch, tool)
+	var tip_w := work._world_of(tv.node) * tv.tip
 	var holder := mi.get_parent() as Node3D
 	mi.transform = Transform3D(Basis.IDENTITY, work._world_of(holder).affine_inverse() * tip_w)
 

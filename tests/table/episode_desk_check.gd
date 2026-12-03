@@ -336,9 +336,9 @@ func _framed() -> void:
 	m.format.take_words(words)
 	var start := float(m.pen_part._plan[0]["start"])
 	m.pg._now = 12.0
-	var wide := float(m.dk._framing()["k"])
+	var wide: float = m.dk._framing().k
 	m.pg._now = start + 0.5
-	var close := float(m.dk._framing()["k"])
+	var close: float = m.dk._framing().k
 	_ok(m.dk._opening() < 12.0 and start > 20.0 and wide == 0.0,
 		"the camera is wide through the talk before the first stroke (%.0f at 12 s, the stroke at %.1f s)" % [wide, start])
 	_ok(close == 1.0, "CONTROL: once the pen writes, the camera is close (%.0f)" % close)
@@ -540,7 +540,7 @@ func _seen_first() -> void:
 		"a write at the first word begins once the desk has been seen whole (%.1f s, the title gone at %.1f)"
 			% [start, m.dk._opening()])
 	m.pg._now = m.dk._opening() + float(m.dk.pen().setting("desk_seen")) - 0.5
-	_ok(float(m.dk._framing()["k"]) == 0.0, "the camera is wide while the desk is seen (%.0f)" % float(m.dk._framing()["k"]))
+	_ok(m.dk._framing().k == 0.0, "the camera is wide while the desk is seen (%.0f)" % m.dk._framing().k)
 	var unseen := _with_pen(Unseen.new())
 	_playing(unseen, script, 0.4)
 	_ok(float(unseen.pen_part._plan[0]["start"]) < floor - 5.0, "CONTROL: a desk with no floor begins on its word (%.1f s)"
@@ -590,12 +590,12 @@ func _settles() -> void:
 	for f in range(1, 3600):
 		var t := float(f) / 30.0
 		var h := Pen.readjust(t, 3)
-		var moved := absf(float(h["yaw"]) - float(was["yaw"])) + absf(float(h["tilt"]) - float(was["tilt"])) > 0.001
+		var moved := absf(h.yaw - was.yaw) + absf(h.tilt - was.tilt) > 0.001
 		moving += 1 if moved else 0
 		run = 0.0 if moved else run + 1.0 / 30.0
 		longest = maxf(longest, run)
-		top = maxf(top, absf(float(h["yaw"])))
-		nib = maxf(nib, (h["nib"] as Vector3).length())
+		top = maxf(top, absf(h.yaw))
+		nib = maxf(nib, h.nib.length())
 		var up := Pen.lean(Pen.UP, t, 3, 0.5, Vector3.ZERO)
 		held_moving += 1 if rad_to_deg(up.angle_to(was_up)) > 0.001 else 0
 		was = h

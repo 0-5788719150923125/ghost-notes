@@ -320,6 +320,7 @@ var _released := false           # let go by the session that had it ([method re
 var _key := ""
 var _now := 0.0
 var _backs := {}                      # printing name ("" the deck's own) -> {vp, canvas, mat}: each printing's back
+var _unseen_held: Array = []          # what a search turns up ([method _unseen_all]), worked out once the backs are made
 var _printed: Array = []              # per drawn card, when its text is on its back: {vp, canvas, mat}
 
 var _furniture := {}                 # the table itself, built (Tables.build): its top and its layers
@@ -346,7 +347,7 @@ var _page: MeshInstance3D
 var _page_vp: SubViewport
 var _page_canvas: CardFaces.Page
 var _page_mat: StandardMaterial3D
-var _page_for := -1
+var _page_seen := -1
 var _card_mesh: ArrayMesh
 var _meshes := {}                   # "radius|thickness" -> a card's slab cut to it ([method _mesh_for])
 var _edge_mat: StandardMaterial3D
@@ -360,7 +361,7 @@ var _textures := {}
 # an episode file the table reads changed ([FileWatch], [method _landed]): look again at the next frame
 var _pics_dirty := true
 var _watching := {}                # path -> true: the episode's files watched ([method _watch_files])
-var _loading := {}                 # path -> {task, mt, img, key, small}: a picture read on a worker ([method _picture])
+var _loading := {}                 # path -> its _Reading: a picture read on a worker ([method _picture])
 var _spin_wanted := false           # a burst marks a pirouette: one card is twirled ([method _spin_card])
 var _spin_key := ""                 # ...the schedule it was chosen on
 var _spin_k := -1                   # ...and the card
@@ -1006,7 +1007,7 @@ func _build_episode() -> void:
 		"#efe6d2"))).darkened(0.08)
 	_page_canvas.look = _plan.look
 	_page_canvas.seed = _plan.seed_value
-	_page_for = -1
+	_page_seen = -1
 	_builder._build_table(_plan.table)
 	_plan_moves()
 	_place_backdrop()
@@ -1050,6 +1051,7 @@ func _build_backs(cards: Array) -> void:
 		_foil_stock(mat, canvas.look)
 		_backs[name] = {"vp": vp, "canvas": canvas, "mat": mat, "blank": _blank_backs(String(name)),
 			"fronts": _unseen_fronts(String(name), cards)}
+	_unseen_held = []
 
 
 ## The backs of the cards nobody drew, for printing [param name], when the cards come from a box and their text is
@@ -1175,12 +1177,13 @@ func _unseen_kinds(name: String) -> Array:
 	return out
 
 
-## Every printing's cards nobody drew, one after another ([method _unseen_kinds]): what a search turns up.
+## Every printing's cards nobody drew, one after another ([method _unseen_kinds]): what a search turns up. Worked out once the
+## backs are made ([method _build_backs]).
 func _unseen_all() -> Array:
-	var out: Array = []
-	for name in _backs:
-		out.append_array(_unseen_kinds(String(name)))
-	return out
+	if _unseen_held.is_empty():
+		for name in _backs:
+			_unseen_held.append_array(_unseen_kinds(String(name)))
+	return _unseen_held
 
 
 ## Every printing the episode's cards are in, the deck's own ("") among them when any card is in it: the
@@ -1478,24 +1481,34 @@ func _picture(path: String, force := false) -> Texture2D:
 		var got := _read_picture(path)
 		_mtimes[path] = mt
 		return _land_picture(path, got)
-	var was: Dictionary = _loading.get(path, {})
-	if was.is_empty() or int(was["mt"]) != mt:
-		var job := {"mt": mt, "got": {}}
-		job["task"] = WorkerThreadPool.add_task(func() -> void: job["got"] = _read_picture(path), false, "a table's picture")
+	var was: _Reading = _loading.get(path)
+	if was == null or was.mt != mt:
+		var job := _Reading.new()
+		job.mt = mt
+		var box := job.box
+		job.task = WorkerThreadPool.add_task(func() -> void: box["got"] = _read_picture(path), false, "a table's picture")
 		_loading[path] = job
 	return _textures.get(path)
+
+
+## A picture being read on a worker ([method _picture]): its task, the file's time it reads, and the box the worker writes
+## what it read into (`got`, [method _read_picture]).
+class _Reading:
+	var task := -1
+	var mt := 0
+	var box := {}
 
 
 ## The pictures read on workers, put up: each a texture, its key and its small linear copy; then the table looks again.
 func _take_pictures() -> void:
 	for path in _loading.keys():
-		var job: Dictionary = _loading[path]
-		if not WorkerThreadPool.is_task_completed(int(job["task"])):
+		var job: _Reading = _loading[path]
+		if not WorkerThreadPool.is_task_completed(job.task):
 			continue
-		WorkerThreadPool.wait_for_task_completion(int(job["task"]))
+		WorkerThreadPool.wait_for_task_completion(job.task)
 		_loading.erase(path)
-		_mtimes[path] = int(job["mt"])
-		_land_picture(String(path), job["got"])
+		_mtimes[path] = job.mt
+		_land_picture(String(path), job.box.get("got", {}))
 		_pics_dirty = true
 
 
@@ -2536,8 +2549,8 @@ func _pose_page(k: int, amount: float, t: float) -> void:
 	_page.visible = k >= 0 and amount > 0.001
 	if not _page.visible:
 		return
-	if k != _page_for:
-		_page_for = k
+	if k != _page_seen:
+		_page_seen = k
 		var cards: Array = _plan.pay.get("cards", [])
 		_page_canvas.card = cards[k] if k < cards.size() else {}
 		CardFaces.redraw(_page_vp)

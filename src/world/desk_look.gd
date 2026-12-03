@@ -424,6 +424,16 @@ static func of(seed: int, picks := {}, told := {}) -> Dictionary:
 	var desk := _desk(seed, ("mat" in (chosen as Array)) if chosen is Array else null,
 		picks.get("top", {}) if picks.get("top") is Dictionary else {})
 	out["top"] = desk["top"]
+	# a kept make playing the desk ([DeskMake]): the top's outline its working surface's, which the mat and the hand keep to
+	var desk_choice: Variant = (picks.get("makes", {}) as Dictionary).get(DeskMake.ROLE) if picks.get("makes") is Dictionary \
+		else null
+	if desk_choice is Dictionary and (desk_choice as Dictionary).has("kept"):
+		var surf := DeskMake.surface_for(desk_choice)
+		if not surf.is_empty():
+			var rect: Rect2 = surf["rect"]
+			out["desk_make"] = (desk_choice as Dictionary).duplicate()
+			out["top"] = (out["top"] as Dictionary).duplicate()
+			(out["top"] as Dictionary)["size"] = [rect.size.x * 100.0, rect.size.y * 100.0]
 	for k in ["turns", "places", "sizes"]:
 		if picks.get(k) is Dictionary:
 			out[k] = (picks[k] as Dictionary).duplicate(true)
@@ -473,14 +483,15 @@ static func _played(things: Array, makes: Dictionary, seed: int) -> Array:
 	return out
 
 
-## The props kept that play a document's desk things ([param cfg]'s `makes`), each a [constant THINGS] kind played by `{kept:
-## name}` with the version it was chosen at (`v`, [method PropMakes.chosen]); any other dropped.
+## The props kept that play a document's desk things ([param cfg]'s `makes`), each a [constant THINGS] kind - or the desk itself
+## ([constant DeskMake.ROLE]) - played by `{kept: name}` with the version it was chosen at (`v`, [method PropMakes.chosen]); any
+## other dropped.
 static func makes_of(cfg: Dictionary) -> Dictionary:
 	var out := {}
 	var m: Dictionary = cfg["makes"] if cfg.get("makes") is Dictionary else {}
 	for k in m:
 		var c: Variant = m[k]
-		if THINGS.has(String(k)) and c is Dictionary and (c as Dictionary).get("kept") is String \
+		if (THINGS.has(String(k)) or String(k) == DeskMake.ROLE) and c is Dictionary and (c as Dictionary).get("kept") is String \
 			and not String(c["kept"]).strip_edges().is_empty():
 			out[String(k)] = {"kept": String(c["kept"])}
 			if (c as Dictionary).get("v") is String:
@@ -1198,7 +1209,9 @@ static func reach_in(look: Dictionary) -> Rect2:
 	var o := Tables.top_outline(look["top"] if look.get("top") is Dictionary else Tables.DEFAULT_TOP)
 	var half: Vector2 = (o["half"] as Vector2) - Vector2.ONE * HAND_EDGE
 	var mid: Vector2 = (o["center"] as Vector2) - Tables.ORIGIN
-	return Rect2(mid - half, half * 2.0).merge(_told_in(look)["reach"])
+	var top := Rect2(mid - half, half * 2.0)
+	# (a kept desk's surface is all there is: nothing is set past its edge)
+	return top if look.has("desk_make") else top.merge(_told_in(look)["reach"])
 
 
 ## How far inside the top's edge the middle of a thing set by hand is held (m).
@@ -1246,6 +1259,10 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 	var furniture: Node3D = built["node"]
 	furniture.position = Vector3(-Tables.ORIGIN.x, face, -Tables.ORIGIN.y)
 	root.add_child(furniture)
+	if look.get("desk_make") is Dictionary:
+		var surf := _stand_desk(look, seed, face, root, furniture)
+		if surf.has_area():
+			c = _on_surface(c, surf)
 	var taken := _pen_taken(look, face, c)
 	var lit: Array = []
 	var things: Array = []
@@ -1304,6 +1321,46 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 		if not (made["wicks"] as Array).is_empty():
 			lit.append({"node": node, "wicks": made["wicks"], "glows": made["glows"], "meshes": made["meshes"]})
 	return {"node": root, "lit": lit, "things": things}
+
+
+## The kept make playing [param look]'s desk ([constant DeskMake.ROLE], its `desk_make`) built for [param seed] and stood under
+## [param root] with its working surface ([method DeskMake.surface_of]) where the drawn top's face was - at [param face], its
+## middle the top's - and the drawn top taken out of [param furniture], the mat laid on it kept. Its surface in the pad's frame
+## (x, z), an empty rect where it cannot play the desk (the drawn top then stays).
+static func _stand_desk(look: Dictionary, seed: int, face: float, root: Node3D, furniture: Node3D) -> Rect2:
+	return _stood_desk(PropMakes.made(DeskMake.ROLE, look["desk_make"], hash([seed, "desk"])), look, face, root, furniture)
+
+
+## Desk make [param b] ([method Props.build]'s answer) stood as [method _stand_desk] stands it.
+static func _stood_desk(b: Dictionary, look: Dictionary, face: float, root: Node3D, furniture: Node3D) -> Rect2:
+	var surf := DeskMake.surface_of(b) if not b.is_empty() else {}
+	if surf.is_empty():
+		if b.get("node") is Node:
+			(b["node"] as Node).free()
+		return Rect2()
+	var rect: Rect2 = surf["rect"]
+	var mid: Vector2 = (Tables.top_outline(look["top"])["center"] as Vector2) - Tables.ORIGIN
+	var node: Node3D = b["node"]
+	node.name = "DeskMake"
+	node.position += Vector3(mid.x - rect.get_center().x, face - float(surf["y"]), mid.y - rect.get_center().y)
+	root.add_child(node)
+	var drawn := furniture.get_node_or_null("Top")
+	if drawn != null:
+		drawn.free()
+	return Rect2(mid - rect.size * 0.5, rect.size)
+
+
+## [param c] ([method told_of]) with every stretch things are set in ([constant FIELDS] `rect`) kept to [param surface] where they
+## meet: a kept desk's working surface ([method _stand_desk]), past whose edge nothing stands. One it misses is left as it is.
+static func _on_surface(c: Dictionary, surface: Rect2) -> Dictionary:
+	var out := c.duplicate()
+	for k in FIELDS:
+		if String((FIELDS[k] as Dictionary)["type"]) != "rect" or not (out.get(k) is Rect2):
+			continue
+		var met := (out[k] as Rect2).intersection(surface)
+		if met.has_area():
+			out[k] = met
+	return out
 
 
 ## A chosen desk's things packed in to the paper ([method _chosen]) by the desk's layout ([constant LAYOUT]'s `pack`, [method

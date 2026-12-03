@@ -68,7 +68,14 @@ const GENERATORS := {
 const WAIT_FOR := "set"
 
 ## The set as it last stood here (`{root, rigs, anchors, geo}`), {} before.
-var stood := {}
+var stood := {}:
+	set(x):
+		stood = x
+		_over_time.clear()
+		for step in (x.get("generated", {}) as Dictionary).get("over_time", []) if x.get("generated") is Dictionary else []:
+			if step is Callable:
+				_over_time.append(step)
+var _over_time: Array[Callable] = []   # what its generator made that changes over show time ([method pose])
 ## A test's: every set stood on a worker even where pictures wait for what is built ([method ShowFeed.render_waits]).
 static var away_in_tests := false
 var _task := -1
@@ -103,9 +110,9 @@ func stands_at(role: String) -> Variant:
 ## What the set's generator made that changes over show time, at [param t] (its `over_time`: each `(t) -> void`, the roots that
 ## grow).
 func pose(t: float) -> void:
-	for step in (stood.get("generated", {}) as Dictionary).get("over_time", []):
-		if step is Callable and (step as Callable).is_valid():
-			(step as Callable).call(t)
+	for step in _over_time:
+		if step.is_valid():
+			step.call(t)
 
 
 func _held_by_part(key: String) -> bool:
@@ -121,10 +128,26 @@ func bind_captions(subs) -> bool:
 	return false
 
 
+## The settings its frame reads, read once into typed fields (again as a note sets one, [method settings_changed]).
+func _take_settings() -> void:
+	_settings_taken = true
+	_by_generator = not String(setting("generator")).is_empty()
+
+
+func settings_changed() -> void:
+	_settings_taken = false
+
+
+var _settings_taken := false
+var _by_generator := false
+
+
 func advance(_features, _delta: float, _bookend: float) -> void:
 	_land()
 	# (a generated set is stood as its format hands it inputs, [method generate])
-	if not String(setting("generator")).is_empty():
+	if not _settings_taken:
+		_take_settings()
+	if _by_generator:
 		return
 	# (no note bound: the set its definition says, with no note's choices - a note bound later stands it again only where it
 	# chooses)

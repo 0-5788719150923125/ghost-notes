@@ -415,14 +415,14 @@ func _start_host() -> void:
 		_host = "dead"
 		said.emit("⚠  the music environment is not installed")
 		return
-	var info := Subprocess.start_with_pipe(py, ["-u", script], "music host")
-	if info.is_empty():
+	var piped := Subprocess.start_piped(py, ["-u", script], "music host")
+	if piped == null:
 		_host = "dead"
 		said.emit("⚠  the music host could not start")
 		return
-	_pid = int(info.get("pid", -1))
-	_stdio = info.get("stdio")
-	_stderr = info.get("stderr")
+	_pid = piped.pid
+	_stdio = piped.stdio
+	_stderr = piped.stderr
 	_host = "starting"
 
 

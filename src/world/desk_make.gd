@@ -11,6 +11,10 @@ class_name DeskMake
 ##
 ## Its size, and where what stands on it lies, are the scene's: the top is told only what it is made of and how it is cut.
 ##
+## A PROP KEPT IN THE LIBRARY MAY PLAY THE DESK INSTEAD ([PropMakes] role `desk`): any shape, its working surface its part named
+## `top` ([method surface_of]) - where the pad, the book and the things stand, and what the packer fills ([method
+## DeskLook.dress]).
+##
 ## Test: tests/world/desk_make_unit.gd.
 
 ## What a desk can be told. `wood` is the top's color whatever it is made of: the key is a seed salt ([method Roll.drawn]), kept.
@@ -74,6 +78,9 @@ const FIELDS := {
 ## its own, [constant DeskLook.THINGS] `mat`).
 const TOP := ["made", "wood", "color2", "grain", "pattern", "polish", "wear", "boards", "boards_turn", "edge", "thick", "inlay",
 	"inlay_color", "relief"]
+## The role a kept make plays the desk by ([constant PropMakes.ROLES]), and its key among a desk's makes ([method
+## DeskLook.makes_of]).
+const ROLE := "desk"
 ## The name the top's material goes by in its table ([Tables]).
 const MATERIAL := "the desk"
 ## How large an inlaid pattern is (cm).
@@ -169,6 +176,58 @@ static func mat_made(v: Dictionary, layer: Dictionary) -> Dictionary:
 	node.add_child(built["node"])
 	var half := size * 0.005
 	return {"node": node, "size": AABB(Vector3(-half.x, Tables.HIGH - 0.03, -half.y), Vector3(half.x * 2.0, 0.04, half.y * 2.0))}
+
+
+## Where a desk make built as [param b] ([method Props.build]'s answer, fitted or not) has its working surface, its part named
+## `top`: `{rect, y}` - the part's extent seen from above (x by z, meters) and the height of its upper face, in the frame the
+## built node stands in. {} where it has no such part.
+static func surface_of(b: Dictionary) -> Dictionary:
+	var root: Node3D = b.get("node")
+	var box := AABB()
+	var found := false
+	for s in (b.get("solids", []) as Array):
+		var solid: Dictionary = s
+		# (a part's name as written, or where making it safe keeps it: its `work`)
+		var part: Dictionary = solid["part"]
+		var work: Dictionary = part.get("work", {}) if part.get("work") is Dictionary else {}
+		if String(part.get("name", work.get("name", ""))) != "top":
+			continue
+		var xf: Transform3D = solid["xform"]
+		var n: Node = solid["holder"]
+		while n != null:
+			xf = (n as Node3D).transform * xf
+			if n == root:
+				break
+			n = n.get_parent()
+		var placed: AABB = xf * (solid["box"] as AABB)
+		box = placed if not found else box.merge(placed)
+		found = true
+	if not found:
+		return {}
+	return {"rect": Rect2(box.position.x, box.position.z, box.size.x, box.size.z), "y": box.end.y}
+
+
+static var _surfaces := {}       # a desk make's PropMakes.now_key -> its surface_of
+static var _surfaces_lock := Mutex.new()
+
+
+## Where the desk [param choice] (`{kept}`, [PropMakes]) has its working surface as the role builds it ([method surface_of]),
+## built once for each version of it and held; {} where it cannot play the desk.
+static func surface_for(choice: Dictionary) -> Dictionary:
+	var key := PropMakes.now_key(choice)
+	_surfaces_lock.lock()
+	var got: Variant = _surfaces.get(key)
+	_surfaces_lock.unlock()
+	if got is Dictionary:
+		return got
+	var b := PropMakes.made(ROLE, choice, 0) if choice.has("kept") else {}
+	var surf := surface_of(b) if not b.is_empty() else {}
+	if b.get("node") is Node:
+		(b["node"] as Node).free()
+	_surfaces_lock.lock()
+	_surfaces[key] = surf
+	_surfaces_lock.unlock()
+	return surf
 
 
 ## What the mat [param layer] on a desk of [param v] is, as a short hash: its picture's name.

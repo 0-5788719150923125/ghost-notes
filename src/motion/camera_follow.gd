@@ -51,6 +51,14 @@ var _slow := PackedFloat32Array([1.0])
 var _look := 0
 var _stall := INF
 var _set := settings({}, {})
+var _settle := float(_set["settle"])     # ...as the step reads them ([method configure])
+var _long := float(_set["long"])
+var _ease_in := float(_set["ease_in"])
+var _top_speed := float(_set["top_speed"])
+var _long_from := float(_set["long_from"])
+var _long_full := float(_set["long_full"])
+var _eye := Vector3.ZERO                 # where the camera stands, and the point looked toward, this step ([method step])
+var _look_to := Vector3.ZERO
 var _f: Array = []                       # where each channel is led toward, eased in
 var _c: Array = []                       # where it is
 var _v: Array = []                       # how fast it goes there, at the follow's own pace
@@ -108,14 +116,23 @@ static func apart(eye: Vector3, now: Vector3, to: Vector3) -> float:
 
 ## How many times quicker a move of [param span] degrees runs under [param s], before the top speed.
 static func quicken(s: Dictionary, span: float) -> float:
-	var from := float(s["long_from"])
-	var full := maxf(float(s["long_full"]), from + 0.01)
-	return 1.0 + (float(s["long"]) - 1.0) * smoothstep(from, full, span)
+	return _quickened_by(float(s["long_from"]), float(s["long_full"]), float(s["long"]), span)
+
+
+## ...as the settings `long_from`, `long_full` and `long` ([param from], [param full], [param long]) say.
+static func _quickened_by(from: float, full: float, long: float, span: float) -> float:
+	return 1.0 + (long - 1.0) * smoothstep(from, maxf(full, from + 0.01), span)
 
 
 ## Take [param s] ([method settings]) from the next step on.
 func configure(s: Dictionary) -> void:
 	_set = s
+	_settle = float(s["settle"])
+	_long = float(s["long"])
+	_ease_in = float(s["ease_in"])
+	_top_speed = float(s["top_speed"])
+	_long_from = float(s["long_from"])
+	_long_full = float(s["long_full"])
 
 
 ## The settings in force.
@@ -142,15 +159,22 @@ func step(targets: Array, delta: float, eye: Vector3, pace := 1.0) -> Array:
 	if _c.size() != targets.size():
 		snap(targets)
 		return _c
-	_advance(targets, minf(maxf(delta, 0.0), _stall), pace, func() -> Vector2:
-		var now: Vector3 = _c[_look]
-		var from := now - eye
-		if from.length_squared() < 1e-10:
-			return Vector2.ZERO
-		var v: Vector3 = _v[_look]
-		var n := from.normalized()
-		return Vector2(apart(eye, now, targets[_look]), rad_to_deg((v - n * v.dot(n)).length() / from.length())))
+	_eye = eye
+	_look_to = targets[_look]
+	_advance(targets, minf(maxf(delta, 0.0), _stall), pace, _measure_look)
 	return _c
+
+
+## How far, in degrees, the view is from where it goes and how fast it turns at its own pace (degrees a second), as
+## [method _advance] measures a step: the point looked at seen from [member _eye].
+func _measure_look() -> Vector2:
+	var now: Vector3 = _c[_look]
+	var from := now - _eye
+	if from.length_squared() < 1e-10:
+		return Vector2.ZERO
+	var v: Vector3 = _v[_look]
+	var n := from.normalized()
+	return Vector2(apart(_eye, now, _look_to), rad_to_deg((v - n * v.dot(n)).length() / from.length()))
 
 
 ## Where channel [param i] is.
@@ -194,10 +218,10 @@ func _advance(targets: Array, dt: float, pace: float, measure: Callable) -> void
 	var slowest := 1.0
 	for i in mini(_slow.size(), _c.size()):
 		slowest = minf(slowest, _slow[i]) if i > 0 else _slow[i]
-	var quickest := maxf(float(_set["settle"]) * pace * slowest, 0.02)
-	var steps := maxi(maxi(1, ceili(dt * RATE)), ceili(dt * maxf(float(_set["long"]), 1.0) / quickest / 0.5))
+	var quickest := maxf(_settle * pace * slowest, 0.02)
+	var steps := maxi(maxi(1, ceili(dt * RATE)), ceili(dt * maxf(_long, 1.0) / quickest / 0.5))
 	var h := dt / float(steps)
-	var lead_tau := float(_set["ease_in"]) * pace
+	var lead_tau := _ease_in * pace
 	for _s in steps:
 		var m: Vector2 = measure.call()
 		_pace_by(m.x, m.y, h)
@@ -205,7 +229,7 @@ func _advance(targets: Array, dt: float, pace: float, measure: Callable) -> void
 		var lead := 1.0 - exp(-run / lead_tau) if lead_tau > 1e-4 else 1.0
 		for i in _c.size():
 			_f[i] = _f[i] + (targets[i] - _f[i]) * lead
-			var w := 1.0 / maxf(float(_set["settle"]) * pace * (_slow[i] if i < _slow.size() else 1.0), 0.02)
+			var w := 1.0 / maxf(_settle * pace * (_slow[i] if i < _slow.size() else 1.0), 0.02)
 			_v[i] = _v[i] + ((_f[i] - _c[i]) * (w * w) - _v[i] * (2.0 * w)) * run
 			_c[i] = _c[i] + _v[i] * run
 
@@ -216,5 +240,5 @@ func _advance(targets: Array, dt: float, pace: float, measure: Callable) -> void
 func _pace_by(far: float, speed: float, dt: float) -> void:
 	if far >= _span or (far < REST and speed * _run < REST_SPEED):
 		_span = far
-	_scale += (quicken(_set, _span) - _scale) * (1.0 - exp(-dt / SCALE_EASE))
-	_run = _scale / pow(1.0 + pow(_scale * speed / float(_set["top_speed"]), 4.0), 0.25)
+	_scale += (_quickened_by(_long_from, _long_full, _long, _span) - _scale) * (1.0 - exp(-dt / SCALE_EASE))
+	_run = _scale / pow(1.0 + pow(_scale * speed / _top_speed, 4.0), 0.25)

@@ -73,6 +73,8 @@ func _mount() -> void:
 	var role := String(setting("role"))
 	if not rigs.has(role):
 		return
+	_lens_rig = rigs[role]
+	_lens_point = String(setting("point"))
 	_screen = FlipScreen.new()
 	add_child(_screen)
 	var world: World3D = format.stage.find_world_3d() if format.stage != null else format.world_root.get_world_3d()
@@ -98,10 +100,13 @@ func _let_go() -> void:
 
 ## Where it sees from now: its thing's point, where the thing stands (and has swayed to), facing as the thing does.
 func _lens() -> Transform3D:
-	var rig: PropRig = _stood["rigs"][String(setting("role"))]
-	var p: Variant = rig.point_in_thing(String(setting("point")))
+	var p: Variant = _lens_rig.point_in_thing(_lens_point)
 	var local: Vector3 = p if p is Vector3 else Vector3.ZERO
-	return Transform3D(rig.node.transform.basis, rig.node.transform * local)
+	return Transform3D(_lens_rig.node.transform.basis, _lens_rig.node.transform * local)
+
+
+var _lens_rig: PropRig = null   # the thing it sees from and the point of it ([method _mount])
+var _lens_point := ""
 
 
 ## What its meters show at [param t] (each ear, dBFS): the take's voice at the capsule and the hands' sounds, together.
@@ -112,14 +117,18 @@ func _levels(t: float) -> Vector2:
 		return heard
 	var gain := format.heard_gain()
 	var voice := VoiceFX.meter_at(_voice, t) + Vector2(gain, gain)
-	var add := func(a: float, b: float) -> float: return linear_to_db(db_to_linear(a) + db_to_linear(b))
-	return Vector2(add.call(heard.x, voice.x), add.call(heard.y, voice.y))
+	return Vector2(_added_db(heard.x, voice.x), _added_db(heard.y, voice.y))
+
+
+## Two levels [param a] and [param b] (dB) as they could meet at worst, added.
+static func _added_db(a: float, b: float) -> float:
+	return linear_to_db(db_to_linear(a) + db_to_linear(b))
 
 
 # the voice as the microphone received it, each ear a byte at a time ([member VoiceFX.meter])
 var _voice := PackedByteArray()
 var _voice_key := 0
-var _doc_v := -2
+var _seen := -2
 
 
 ## The take's voice at the capsule, as the document says, where it changed ([LiveDocument], counted; never a frame's work).
@@ -127,9 +136,9 @@ func _read_document() -> void:
 	if _subs == null or not is_instance_valid(_subs):
 		return
 	var v := LiveDocument.version(_subs)
-	if v >= 0 and v == _doc_v:
+	if v >= 0 and v == _seen:
 		return
-	_doc_v = v
+	_seen = v
 	var d: Dictionary = _subs.get("document") if _subs.get("document") is Dictionary else {}
 	var mv := String(d.get("mic_voice", ""))
 	if mv.hash() != _voice_key:

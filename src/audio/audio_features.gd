@@ -54,6 +54,21 @@ var _wave_lock := Mutex.new()
 ## on any thread.
 func hear_from(source: Callable) -> void:
 	_wave_of = source
+	_wav_path = ""
+
+
+## ...or the WAV file at [param path] ([param info], [method HeardWave.wav_info]) read [param at] seconds into it ([method
+## HeardWave.of_wav]).
+func hear_wav(path: String, info: Dictionary, at: float) -> void:
+	_wave_of = Callable()
+	_wav_path = path
+	_wav_info = info
+	_wav_at = at
+
+
+var _wav_path := ""
+var _wav_info := {}
+var _wav_at := 0.0
 
 
 ## The heard audio's waveform up to [member time], mono: [constant WAVE_SAMPLES] samples at [constant WAVE_RATE], newest
@@ -63,7 +78,10 @@ func wave() -> PackedFloat32Array:
 	_wave_lock.lock()
 	if not _waved:
 		_waved = true
-		_wave = _wave_of.call() if _wave_of.is_valid() else PackedFloat32Array()
+		if not _wav_path.is_empty():
+			_wave = HeardWave.of_wav(_wav_path, _wav_info, _wav_at)
+		else:
+			_wave = _wave_of.call() if _wave_of.is_valid() else PackedFloat32Array()
 	var out := _wave
 	_wave_lock.unlock()
 	return out

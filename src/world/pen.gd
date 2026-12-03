@@ -142,10 +142,17 @@ static func turned(up: Vector3, yaw: float, tilt: float) -> Vector3:
 	return v.rotated(Vector3.UP.cross(flat).normalized(), deg_to_rad(tilt)) if flat.length() > 0.001 else v
 
 
-## How a settled hand holds the pen at [param now], from where it settled: `{yaw, tilt}` (degrees, its top turned, [method
-## turned]) and `nib` (meters, the nib moved across the paper) - still most of the time, moved to a new hold now and then
-## over a moment, eased ([constant ADJUST_EVERY]). A pure function of the time and the hand's [param seed].
-static func readjust(now: float, seed: int) -> Dictionary:
+## How a settled hand holds the pen ([method readjust]): its top turned (`yaw`, `tilt`, degrees, [method turned]) and the nib
+## moved across the paper (`nib`, meters).
+class Hold:
+	var yaw := 0.0
+	var tilt := 0.0
+	var nib := Vector3.ZERO
+
+
+## How a settled hand holds the pen at [param now], from where it settled ([Hold]) - still most of the time, moved to a new hold
+## now and then over a moment, eased ([constant ADJUST_EVERY]). A pure function of the time and the hand's [param seed].
+static func readjust(now: float, seed: int) -> Hold:
 	var k := floori(now / ADJUST_EVERY)
 	if now < _adjusts_at(k, seed):
 		k -= 1
@@ -154,8 +161,11 @@ static func readjust(now: float, seed: int) -> Dictionary:
 	var u := smoothstep(0.0, 1.0, (now - _adjusts_at(k, seed)) / rng.randf_range(ADJUST_TAKES.x, ADJUST_TAKES.y))
 	var a := _hold(k - 1, seed)
 	var b := _hold(k, seed)
-	return {"yaw": lerpf(a[0], b[0], u), "tilt": lerpf(a[1], b[1], u),
-		"nib": Vector3(lerpf(a[2], b[2], u), 0.0, lerpf(a[3], b[3], u))}
+	var out := Hold.new()
+	out.yaw = lerpf(a[0], b[0], u)
+	out.tilt = lerpf(a[1], b[1], u)
+	out.nib = Vector3(lerpf(a[2], b[2], u), 0.0, lerpf(a[3], b[3], u))
+	return out
 
 
 ## When the hand's [param k]th readjustment begins (seconds).

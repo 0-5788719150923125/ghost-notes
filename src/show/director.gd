@@ -1001,8 +1001,17 @@ func unauthored_hold() -> float:
 ## from its end; -1 in the seeded show or before one is up), `elapsed` (seconds it has been up) and
 ## `tail` (whether it is a tail entry). An editor's playhead.
 func cursor() -> Dictionary:
-	return {"entry": _entry_i if is_manual() and _current != null else -1, "elapsed": _elapsed,
-		"tail": is_manual() and _entry_i >= _storyboard_seq.size()}
+	return {"entry": cursor_entry(), "elapsed": _elapsed, "tail": is_manual() and _entry_i >= _storyboard_seq.size()}
+
+
+## The [method cursor]'s `entry`: the storyboard entry on screen (-1: none, or the seed's show).
+func cursor_entry() -> int:
+	return _entry_i if is_manual() and _current != null else -1
+
+
+## The [method cursor]'s `elapsed`: seconds into the entry on screen.
+func cursor_elapsed() -> float:
+	return _elapsed
 
 
 ## Put entry [param i] on screen now (the sequence's, then the tail's counted on from its end): an
@@ -1357,7 +1366,7 @@ func _drive_stinger(delta: float, bf: float) -> void:
 	# camera move by `behavior.view` (0 for a static scene, 0.3 for a fluid one), so the punch does too,
 	# with a floor so the accent is present everywhere. The brightness flash stays universal: it is what
 	# a static scene gets instead.
-	var g: float = 0.35 + 0.65 * float(_current.behavior.get("view", 1.0))
+	var g: float = 0.35 + 0.65 * _current.behavior_view
 	# ...and a reading is softer (see STING_READING).
 	if _reading():
 		g *= STING_READING
@@ -1499,8 +1508,8 @@ func _should_change() -> bool:
 	# A fixed hold is authored timing: honor it exactly, above the auto-mode silence and tail gates
 	# (heuristics for cue-based exits). Being fixed it is identical in the live analyzer and the export
 	# bake, and a tightly timed piece (the-point, 33 s against a 10 s tail window) still reaches its finale.
-	if ex.has("hold"):
-		return _elapsed >= float(ex["hold"])
+	if _current.exit_holds:
+		return _elapsed >= _current.exit_hold
 	# Never change scenes during silence: there is nothing to cut on, and a forced transition (a max-hold
 	# backstop, or a LULL trigger that silence trivially satisfies) would drop a fresh scene into dead air.
 	if _audio_ema < silence_floor:
@@ -1518,7 +1527,7 @@ func _should_change() -> bool:
 		return true
 	if not _ready_to_exit(ex):
 		return false
-	if not _trigger_fires(ex):
+	if not _trigger_fires():
 		return false
 	# A cue is an offer, not an order (see _cue_taken): past the minimum hold it is accepted with a
 	# probability that ramps with how long the scene has run.
@@ -1604,8 +1613,8 @@ func _ready_to_exit(ex: Dictionary) -> bool:
 
 # Has the exit cue arrived this frame? The storyboard's trigger if the scene carries one, else the
 # randomly armed trigger (auto mode).
-func _trigger_fires(ex: Dictionary) -> bool:
-	var trig: int = int(ex.get("trigger", _trigger))
+func _trigger_fires() -> bool:
+	var trig: int = _current.exit_trigger if _current.exit_trigger >= 0 else _trigger
 	var f := _song().current
 	match trig:
 		Trigger.BEAT:

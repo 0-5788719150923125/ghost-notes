@@ -7,8 +7,9 @@ class_name PropMakes
 ## its height within the role's ([method made]). A scene works a make through its rig ([PropRig]: its faces, lights and named
 ## parts), never by its shapes.
 ##
-## A role's own make is a prop shipped with the app (`own`, a `.prop.json` in data/props/ as Export writes one), or none
-## (`designed`: an agent designs each make, [RoleDesign]); MANY PROPS MAY PLAY ONE ROLE - any kept prop that fits it. A choice is
+## A role's own make is a prop shipped with the app (`own`, a `.prop.json` in data/props/ as Export writes one), the scene's own
+## (neither: the desk, its top drawn from its properties, [DeskMake]), or none (`designed`: an agent designs each make,
+## [RoleDesign]); MANY PROPS MAY PLAY ONE ROLE - any kept prop that fits it. A choice is
 ## `{}` (the role's own), `{kept}` (a prop kept in the library by that name, [ThingLibrary]) or `{aside: true}` (taken off: a
 ## scene that lets the role go sets nothing out for it, and its picture is its own make's). A make missing what the scene works
 ## (`faces`, `needs`: [method missing]) cannot play the role: the role's own plays it. The Dex offers makes ([MakeShelf]); the
@@ -33,6 +34,10 @@ const BOOK_NEEDS := {"part front board": "the front cover, a box lying open flat
 ## A BOOK IS ONE MAKE: the open book (`bound_book`) and a desk's closed books (`books`) need the same parts ([constant
 ## BOOK_NEEDS]), so whatever plays one plays the other - written open, laid closed by [BookMake].
 const ROLES := {
+	"desk": {"label": "The desk",
+		"blurb": "The desk everything stands on: its top the working surface the pad, an open book and the desk's things lie on, and what holds it up below.",
+		"find": "desk", "tall": [60.0, 120.0], "faces": [], "feeds": {},
+		"needs": {"part top": "the working surface: one flat, level part whose upper face is where the pad, an open book and the desk's things lie, at least 100 cm wide (x) and 60 cm deep (z), the writer at its front edge (+z); nothing stands on it"}},
 	"mug": {"label": "The mug", "blurb": "A mug drunk from: lifted to the mouth and set down again in its ring of old coffee.",
 		"own": "res://data/props/mug.prop.json", "find": "mug", "tall": [7.0, 13.0], "faces": [], "feeds": {}},
 	"pencil_cup": {"label": "The cup of pencils", "blurb": "A cup holding a few pencils, standing on the desk.",

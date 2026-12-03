@@ -474,9 +474,18 @@ func _frame(delta: float) -> void:
 	var cover := _paged_cover if _by_page and _paged_cover != null else _cover
 	if _by_page and _paged_enter != null and cover != null:
 		cover = _entering(cover, t)
+	# (shut over its back it lies on the left, [method BoundBookPart.shut_back]: the same look, mirrored across the spine)
+	var back: bool = opened < 1.0 and bound.shut_back()
+	if back and cover != null:
+		_shot_back.aim = Vector3(-cover.aim.x, cover.aim.y, cover.aim.z)
+		_shot_back.dist = cover.dist
+		_shot_back.pitch = cover.pitch
+		cover = _shot_back
+		# ...and the eye goes over with the board, its springs quickened: on the shut book as it shuts, never seconds after
+		_shot.pace = SHUT_PACE
 	if cover == null:
 		# A closed book is half as wide and sits on the right: frame IT, then widen as it opens.
-		var shift := Vector3(0.5 * (1.0 - opened), 0.0, 0.0)
+		var shift := Vector3(0.5 * (1.0 - opened) * (-1.0 if back else 1.0), 0.0, 0.0)
 		var farther := lerpf(1.02, 1.0, opened)
 		wide_aim += shift
 		close_aim += shift
@@ -484,7 +493,7 @@ func _frame(delta: float) -> void:
 		close_dist *= farther
 	else:
 		# ...or, where the format has a shot of its cover, eased from it to the spread, square on and still
-		var shut := smoothstep(0.0, 1.0, 1.0 - opened)
+		var shut := smoothstep(0.0, 1.0, minf((1.0 - opened) * (SHUT_LEAD if back else 1.0), 1.0))
 		wide_aim = wide_aim.lerp(cover.aim, shut)
 		close_aim = close_aim.lerp(cover.aim, shut)
 		wide_dist = lerpf(wide_dist, cover.dist, shut)
@@ -516,6 +525,11 @@ func _entering(cover: BookKit.View, t: float) -> BookKit.View:
 
 
 var _shot_enter := BookKit.View.new()
+var _shot_back := BookKit.View.new()
+## A book shut over its back: the pace the eye follows it at (its springs' times multiplied, [method CameraFollow.step]), and
+## how far ahead of the board its look goes (2: on the shut book's look when the board is half over).
+const SHUT_PACE := 0.35
+const SHUT_LEAD := 2.0
 
 
 ## The frame the book is shown in, width over height: its eye's stage, sized to the show's frame, else as the show says it.

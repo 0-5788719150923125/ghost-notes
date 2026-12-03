@@ -870,6 +870,8 @@ const QUESTIONS := {
 		"blurb": "Where a book's leaf is as the part that plans its turns has it (a pen writing its leaves), a `BookKit.LeafTurn`: its `spread`, and its `to` and `k` while it turns; none, the book turns it as the reading reaches the next spread."},
 	"book_open_now": {"label": "Book open now", "optional": true,
 		"blurb": "A book's open now, asked of the part beside it (a pop-up book's, a hand's, clipped photos'); the book's own where none answers."},
+	"book_shut_back": {"label": "Shut over its back", "args": 0, "optional": true,
+		"blurb": "Whether a book, where it is not lying open, is shut over its back - the back board brought over the front, as a book read through is closed - asked of the part beside it; over its front where none answers."},
 	"book_opens_at": {"label": "Opens at", "args": 0, "optional": true,
 		"blurb": "When a closed book starts to open (show seconds): what its camera's entrance sweeps across; none where the book opens as its own timing says."},
 	"book_page_pad": {"label": "Book page pad", "optional": true,

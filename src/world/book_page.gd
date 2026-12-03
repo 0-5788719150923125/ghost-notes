@@ -88,6 +88,23 @@ func _answer(q: String) -> Object:
 var _answers := {}
 
 
+## The parts answering the questions a frame asks ([method _answer] of each), asked once the page is in a format: null where the
+## page's own stands.
+func _take_frame_answers() -> void:
+	_frame_answers_taken = format != null
+	_refresh_by = _answer("book_refresh_pages")
+	_pad_by = _answer("book_page_pad")
+	_pad_top_by = _answer("book_page_pad_top")
+	_state_by = _answer("book_page_state")
+
+
+var _frame_answers_taken := false
+var _refresh_by: Object = null
+var _pad_by: Object = null
+var _pad_top_by: Object = null
+var _state_by: Object = null
+
+
 func mount(st: SubViewport) -> void:
 	super.mount(st)
 	_scale = float(setting("scale"))
@@ -194,9 +211,10 @@ func _page_tex(page: int) -> Texture2D:
 ## (asked of the part that answers `book_refresh_pages`, else the page's own, [method _refresh_pages_own])
 func _refresh_pages() -> void:
 	_take_layout()
-	var by := _answer("book_refresh_pages")
-	if by != null:
-		by.call("book_refresh_pages")
+	if not _frame_answers_taken:
+		_take_frame_answers()
+	if _refresh_by != null:
+		_refresh_by.book_refresh_pages()
 	else:
 		_refresh_pages_own()
 
@@ -540,8 +558,9 @@ func _draw_sketch(ci: CanvasItem, im: Dictionary) -> void:
 
 ## (asked of the part that answers `book_page_pad`, else the page's own, [method _page_pad_own])
 func _page_pad() -> float:
-	var by := _answer("book_page_pad")
-	return by.call("book_page_pad") if by != null else _page_pad_own()
+	if not _frame_answers_taken:
+		_take_frame_answers()
+	return _pad_by.book_page_pad() if _pad_by != null else _page_pad_own()
 
 
 ## Pixels of transparent margin around a page texture, past its outer and top/bottom edges: room for
@@ -552,8 +571,9 @@ func _page_pad_own() -> float:
 
 ## (asked of the part that answers `book_page_pad_top`, else the page's own, [method _page_pad_top_own])
 func _page_pad_top() -> float:
-	var by := _answer("book_page_pad_top")
-	return by.call("book_page_pad_top") if by != null else _page_pad_top_own()
+	if not _frame_answers_taken:
+		_take_frame_answers()
+	return _pad_top_by.book_page_pad_top() if _pad_top_by != null else _page_pad_top_own()
 
 
 ## ...past its top edge, and its bottom one. Separate because what hangs off a page need not hang off
@@ -611,8 +631,9 @@ const GUTTER_SHADE_WIDE := 90.0
 
 ## (asked of the part that answers `book_page_state`, else the page's own, [method _page_state_own])
 func _page_state(_page: int) -> String:
-	var by := _answer("book_page_state")
-	return by.call("book_page_state", _page) if by != null else _page_state_own(_page)
+	if not _frame_answers_taken:
+		_take_frame_answers()
+	return _state_by.book_page_state(_page) if _state_by != null else _page_state_own(_page)
 
 
 ## Anything else a page's picture depends on, so the page redraws when it changes. Nothing, in print.

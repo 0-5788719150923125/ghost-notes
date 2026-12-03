@@ -70,7 +70,7 @@ const FIELDS := {
 var _rig: EnvironmentRig = null
 var _subs: Object = null
 var _seen := -2
-var _shone: Dictionary = {}
+var _rigs_seen: Dictionary = {}
 
 
 ## The rig that dresses it, once the format's world stands (null before): for a test to look through.
@@ -98,7 +98,9 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 	if not _ensure_rig():
 		return
 	_shine()
-	if bool(setting("reads_document")) and _subs != null and is_instance_valid(_subs):
+	if not _settings_taken:
+		_take_settings()
+	if _reads_document and _subs != null and is_instance_valid(_subs):
 		var v := LiveDocument.version(_subs)
 		if v < 0 or v != _seen:
 			_seen = v
@@ -106,7 +108,7 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 			if doc is Dictionary:
 				doc = (doc as Dictionary).merged({"environment": placed(doc.get("environment"))}, true)
 			apply(doc)
-	elif not bool(setting("reads_document")) and _seen == -2 and _handed != null:
+	elif not _reads_document and _seen == -2 and _handed != null:
 		apply({"environment": _handed})
 		_seen = 0
 	var now: float = _subs.now() if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") \
@@ -119,6 +121,7 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 
 ## A note set its exposure ([method Format.take_note]): the light brightened by it at once.
 func settings_changed() -> void:
+	_settings_taken = false
 	if _rig == null:
 		return
 	_rig.exposure = float(setting("exposure"))
@@ -126,6 +129,16 @@ func settings_changed() -> void:
 		apply({"environment": _handed})
 	else:
 		_seen = -2
+
+
+## The settings its frame reads, read once into typed fields (again as a note sets one, [method settings_changed]).
+func _take_settings() -> void:
+	_settings_taken = true
+	_reads_document = bool(setting("reads_document"))
+
+
+var _settings_taken := false
+var _reads_document := false
 
 
 ## The environment [param environment] dressed now, as a format that hands it in says (the desk's, as its document or a test sets
@@ -142,10 +155,18 @@ var _handed: Variant = null
 
 ## Each lit thing the format's world stands ([member Format.world_rigs]) shone at its share by its role, once a set of them.
 func _shine() -> void:
-	if format.world_rigs != _shone and not format.world_rigs.is_empty():
-		_shone = format.world_rigs
-		var as_role: Dictionary = setting("shares")
-		_rig.shine(_shone, func(k: String) -> String: return String(as_role.get(k, k)))
+	if format.world_rigs != _rigs_seen and not format.world_rigs.is_empty():
+		_rigs_seen = format.world_rigs
+		_shares = setting("shares")
+		_rig.shine(_rigs_seen, _shared_as)
+
+
+var _shares := {}   # each role's share by the role it shines as (`shares`, [method _shine])
+
+
+## The role a thing of role [param k] shines as (`shares`): its own where none is said.
+func _shared_as(k: String) -> String:
+	return String(_shares.get(k, k))
 
 
 ## The rig, made once the format's world stands: false before.
@@ -270,23 +291,29 @@ func _exit_tree() -> void:
 ## eased over each act's seconds; before the first act that names it, the other way. An element no act names is not in it (whole).
 func levels_at(t: float) -> Dictionary:
 	var out := {}
-	var plan := format.act_plan() if format != null else {}
-	var acts: Array = plan.get("acts", [])
-	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	if not is_same(acts, _env_of):
-		_env_of = acts
+	var plan := format.held_plan() if format != null else Format.ActPlan.new()
+	var acts := plan.acts
+	var t0s := plan.t0
+	if not is_same(acts, _env_seen):
+		_env_seen = acts
 		_env_acts = PackedInt32Array()
+		_env_secs = PackedFloat32Array()
+		_env_sets = []
 		for i in acts.size():
-			if String((acts[i] as Dictionary)["kind"]) == "environment":
+			var a: Dictionary = acts[i]
+			if String(a["kind"]) == "environment":
 				_env_acts.append(i)
-	for i in _env_acts:
+				_env_secs.append(maxf(float(a["secs"]), 1e-3))
+				_env_sets.append(a["set"])
+	for n in _env_acts.size():
+		var i := _env_acts[n]
 		if i >= t0s.size():
 			continue
-		var a: Dictionary = acts[i]
 		var begun := t0s[i] < INF and t0s[i] <= t
-		var u := clampf((t - t0s[i]) / maxf(float(a["secs"]), 1e-3), 0.0, 1.0) if begun else 0.0
-		for name in (a["set"] as Dictionary):
-			var to := 1.0 if bool((a["set"] as Dictionary)[name]) else 0.0
+		var u := clampf((t - t0s[i]) / _env_secs[n], 0.0, 1.0) if begun else 0.0
+		var sets: Dictionary = _env_sets[n]
+		for name in sets:
+			var to := 1.0 if bool(sets[name]) else 0.0
 			for e in _named(String(name)):
 				if not out.has(e):
 					out[e] = 1.0 - to
@@ -295,8 +322,10 @@ func levels_at(t: float) -> Dictionary:
 	return out
 
 
-var _env_of: Array = []
+var _env_seen: Array = []                # the acts the environment acts were found in ([method levels_at]), and their places
 var _env_acts := PackedInt32Array()
+var _env_secs := PackedFloat32Array()   # ...each one's seconds, and what it sets ({name: on})
+var _env_sets: Array = []
 
 
 ## The elements [param name] names in what is round the world ([method Surroundings.named]); `shafts` with none chosen, the

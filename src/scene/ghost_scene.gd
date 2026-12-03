@@ -64,7 +64,16 @@ var seed_value := 0
 ## `{"hold": seconds}` for fixed timing, or `{"trigger": Trigger, "min":, "max":}`
 ## to land the cut on a chosen musical cue. Empty = the Director's default
 ## lifecycle + randomly-armed trigger (auto mode).
-var exit_spec: Dictionary = {}
+var exit_spec: Dictionary = {}:
+	set(v):
+		exit_spec = v
+		exit_holds = v.has("hold")
+		exit_hold = float(v["hold"]) if exit_holds else 0.0
+		exit_trigger = int(v["trigger"]) if v.has("trigger") else -1
+## ...as a frame reads it: whether it holds a fixed time, the hold, and its trigger (-1 none: the Director's own).
+var exit_holds := false
+var exit_hold := 0.0
+var exit_trigger := -1
 
 ## Narrative-tempo scalar from the storyboard's `sensitivity` (see the Director), 1.0 = nominal. Higher = faster: the
 ## Director shrinks this scene's hold by it, and a scene with no fixed hold divides its nominal keyframe span by it.
@@ -97,7 +106,12 @@ var mod: ModBank
 ## The camera this scene draws through. See [SceneView].
 var view: SceneView
 ## This instance's motion behavior (one of [constant BEHAVIORS]).
-var behavior: Dictionary = BEHAVIORS["drift"]
+var behavior: Dictionary = BEHAVIORS["drift"]:
+	set(v):
+		behavior = v
+		behavior_view = float(v.get("view", 1.0))
+## ...how much of a camera move it takes (its `view`), as a frame reads it.
+var behavior_view := 1.0
 
 ## Lifecycle - does this scene loop until the Director cuts it (`"loop"`), or play
 ## one self-contained sequence and end (`"oneshot"`)? A oneshot reports when its

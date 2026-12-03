@@ -96,14 +96,15 @@ Source: [src/ui/prop_viewer.gd](../src/ui/prop_viewer.gd)
 
 The parts a scene gives a prop to play (a role: the desk's mug, its terminal, a phone), and the make chosen to play one, built (next/library.md). What a role does is the scene's - a mug is lifted to the mouth, a terminal shows its program on its screen - and any make of it is built in the role's frame so that holds: its foot on y = 0, centered, its front toward +z, its height within the role's (`made`). A scene works a make through its rig (`PropRig`: its faces, lights and named parts), never by its shapes.
 
-A role's own make is a prop shipped with the app (`own`, a `.prop.json` in data/props/ as Export writes one), or none (`designed`: an agent designs each make, `RoleDesign`); MANY PROPS MAY PLAY ONE ROLE - any kept prop that fits it. A choice is `{}` (the role's own), `{kept}` (a prop kept in the library by that name, `ThingLibrary`) or `{aside: true}` (taken off: a scene that lets the role go sets nothing out for it, and its picture is its own make's). A make missing what the scene works (`faces`, `needs`: `missing`) cannot play the role: the role's own plays it. The Dex offers makes (`MakeShelf`); the scene keeps the choice in its note. A prop refined is chosen again through `choose_kept`, the one operation every scene's Props card uses: the version used checked against the role, read once.
+A role's own make is a prop shipped with the app (`own`, a `.prop.json` in data/props/ as Export writes one), the scene's own (neither: the desk, its top drawn from its properties, `DeskMake`), or none (`designed`: an agent designs each make, `RoleDesign`); MANY PROPS MAY PLAY ONE ROLE - any kept prop that fits it. A choice is `{}` (the role's own), `{kept}` (a prop kept in the library by that name, `ThingLibrary`) or `{aside: true}` (taken off: a scene that lets the role go sets nothing out for it, and its picture is its own make's). A make missing what the scene works (`faces`, `needs`: `missing`) cannot play the role: the role's own plays it. The Dex offers makes (`MakeShelf`); the scene keeps the choice in its note. A prop refined is chosen again through `choose_kept`, the one operation every scene's Props card uses: the version used checked against the role, read once.
 
 Source: [src/world/prop_makes.gd](../src/world/prop_makes.gd)
 
-`PropMakes.ROLES` in [src/world/prop_makes.gd](../src/world/prop_makes.gd), 44 rows.
+`PropMakes.ROLES` in [src/world/prop_makes.gd](../src/world/prop_makes.gd), 45 rows.
 
 | Role | What it does | Its own | Faces | Feeds | Height (cm) |
 | --- | --- | --- | --- | --- | --- |
+| `desk` The desk | The desk everything stands on: its top the working surface the pad, an open book and the desk's things lie on, and what holds it up below. |  |  |  | 60 - 120 |
 | `mug` The mug | A mug drunk from: lifted to the mouth and set down again in its ring of old coffee. | data/props/mug.prop.json |  |  | 7 - 13 |
 | `pencil_cup` The cup of pencils | A cup holding a few pencils, standing on the desk. | data/props/pencil_cup.prop.json |  |  | 8 - 22 |
 | `pencil` The pencil | A hexagonal pencil lying down, sharpened, an eraser in a metal band at its end. | data/props/pencil.prop.json |  |  | 0.5 - 2.5 |

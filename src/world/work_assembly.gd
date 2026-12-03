@@ -821,13 +821,13 @@ func _pump() -> void:
 	if not _bake_started or _bake_whole or _bake_failed or track == null:
 		return
 	_mutex.lock()
-	var got: Variant = _landed
+	var landed: Variant = _landed
 	_landed = null
 	_mutex.unlock()
-	if got != null:
+	if landed != null:
 		WorkerThreadPool.wait_for_task_completion(_landing)
 		_landing = -1
-		_take_stretch(got)
+		_take_stretch(landed)
 		_after_landing()
 	var clock := Time.get_ticks_msec()
 	if _landing >= 0 or clock - _looked < LOOK_EVERY:
@@ -932,7 +932,7 @@ func _tick_recorded(t: float) -> void:
 		# ...not on the record yet: what stands, stands, and the show is told to wait for it ([method behind])
 		return
 	tau = maxf(tau, 0.0)
-	var yaw := track.yaw_at(tau, float(log.world.get("yaw", 0.0)))
+	var yaw := track.yaw_at(tau, log.world_yaw)
 	var plate := log.base_xf(yaw)
 	var jumped := is_nan(_last_tau) or is_nan(_last_t) or absf(t - _last_t) > 0.5 or tau < _last_tau - 1e-4
 	if jumped:

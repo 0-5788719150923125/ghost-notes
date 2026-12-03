@@ -427,39 +427,39 @@ static func rests_of(parsed: Dictionary) -> PackedFloat32Array:
 
 ## The framing: the desk's place on the page, the column's middle across, as close as the page's arc ([method _arc]),
 ## caught on a drawing ([method _caught]), and for a still, close on the last drawing on the page.
-func desk_framing() -> Dictionary:
-	var f = dk._framing_own()
+func desk_framing() -> PageShot.Framing:
+	var f: PageShot.Framing = dk._framing_own()
 	var caught := _caught()
-	f["k"] = _arc(not caught.is_empty())
-	f["line"] = Vector2(LegalPad.TEXT_X + LetterScript.LINE_W * 0.5, (f["line"] as Vector2).y)
+	f.k = _arc(not caught.is_empty())
+	f.line = Vector2(LegalPad.TEXT_X + LetterScript.LINE_W * 0.5, f.line.y)
 	if not caught.is_empty():
 		# (the desk aims 60 px under the line it is handed) - letting go, toward the writing no quicker than LET_GO
-		var natural := (f["line"] as Vector2).y + 60.0
+		var natural := f.line.y + 60.0
 		var held := float(caught["aim"])
 		if caught.has("from"):
 			held = minf(natural, held + let_go_travel(pg._now - float(caught["from"])))
 		if held < natural - 0.01 or not caught.has("from"):
-			f["line"] = Vector2((f["line"] as Vector2).x, held - 60.0)
-			f["top"] = CATCH_TOP
+			f.line = Vector2(f.line.x, held - 60.0)
+			f.top = CATCH_TOP
 	var still := _span_now("still")
 	if still.is_empty() and _still_soon():
 		var box := _last_drawn()
 		if box.size.x > 0.0:
-			f["line"] = box.get_center() - Vector2(0.0, 60.0)
-			f["k"] = 1.0
+			f.line = box.get_center() - Vector2(0.0, 60.0)
+			f.k = 1.0
 			return f
 	if not still.is_empty():
 		var box := _last_drawn()
 		if box.size.x > 0.0:
-			f["line"] = box.get_center() - Vector2(0.0, 60.0)
-			f["k"] = 1.0
+			f.line = box.get_center() - Vector2(0.0, 60.0)
+			f.k = 1.0
 		if _still_from < 0.0:
 			_still_from = pg._now
 		return f
 	_still_from = -1.0
 	# a point at the lens, under way or soon: stood back, so the pen held up reads as a pen
 	if gs.lens_near(pg._now, AWAY_LEAD):
-		f["k"] = minf(float(f["k"]), CAMERA_K)
+		f.k = minf(f.k, CAMERA_K)
 	# a point or a tap, under way or soon: framed on what it is about, as close as it was
 	var page = pg._pages().x
 	for i in pg._page_actions(page):
@@ -472,13 +472,13 @@ func desk_framing() -> Dictionary:
 		if String(a["kind"]) == "point":
 			var b = pg.target_box(a)
 			if b.size.x >= 0.0:
-				f["line"] = b.get_center() - Vector2(0.0, 60.0)
+				f.line = b.get_center() - Vector2(0.0, 60.0)
 				# ...and one under way keeps it there till it is done, lingering (LetterScript.POINT_LINGER), never
 				# taken off to the next thing before it is
 				if start <= pg._now:
 					break
 		elif String(a["kind"]) == "tap":
-			f["line"] = (a["spot"] as Vector2) - Vector2(0.0, 60.0)
+			f.line = (a["spot"] as Vector2) - Vector2(0.0, 60.0)
 	return f
 
 

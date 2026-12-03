@@ -53,6 +53,22 @@ var _heard: Object = null          # what plays the work's sounds ([method heard
 var _heard_of: Work = null         # ...the work it was asked of
 
 
+## The settings its frame reads, read once into typed fields (again as a note sets one, [method settings_changed]).
+func _take_settings() -> void:
+	_settings_taken = true
+	_written = bool(setting("written"))
+	_waits_as = String(setting("waits_as"))
+
+
+func settings_changed() -> void:
+	_settings_taken = false
+
+
+var _settings_taken := false
+var _written := false
+var _waits_as := ""
+
+
 func took(_parsed: Dictionary, seed: int, _fresh: bool) -> void:
 	_seed = seed
 
@@ -135,7 +151,9 @@ func looked() -> void:
 
 ## What a hand carries at [param t], told where the eye is (in the set's own space).
 func pose(t: float) -> void:
-	if work == null or bool(setting("written")):
+	if not _settings_taken:
+		_take_settings()
+	if work == null or _written:
 		return
 	var cam := format.world_camera
 	if cam != null:
@@ -180,13 +198,15 @@ func waits(t: float, offset: float) -> void:
 	var feed := format.feed
 	if feed == null:
 		return
+	if not _settings_taken:
+		_take_settings()
 	var behind := false
 	for m in work.members:
 		if m.work_behind(t):
 			behind = true
 	if behind != _waiting:
 		_waiting = behind
-		feed.wait_for(String(setting("waits_as")), behind)
+		feed.wait_for(_waits_as, behind)
 	var left := feed.show_length() + offset - t + 2.0 if feed.show_length() > 0.0 else PAUSED_AHEAD
 	var ahead := minf(left, PAUSED_AHEAD) if feed.paused() else 0.0
 	var ready: Variant = null
@@ -196,7 +216,7 @@ func waits(t: float, offset: float) -> void:
 		if to != null:
 			ready = float(to) if ready == null else minf(float(ready), float(to))
 	if ready != null:
-		feed.ready_ahead(String(setting("waits_as")), maxf(float(ready) - t, 0.0))
+		feed.ready_ahead(_waits_as, maxf(float(ready) - t, 0.0))
 		_ready_said = true
 
 

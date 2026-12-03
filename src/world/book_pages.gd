@@ -55,8 +55,9 @@ const LAND_PER_FRAME := 3
 
 var _map: Array = []             # subtitle word index -> layout word index (or -1)
 var _match := WordMatch.new()         # where the voice's words are matched to on the page (its cursor, a split word's rest)
-var _norms := PackedStringArray()     # every printed word, normalized, for the layout [member _norms_of]
-var _norms_of: Object = null
+var _norms := PackedStringArray()     # every printed word, normalized, for the layout [member _norms_seen]
+var _norms_seen: Object = null
+var _seen := -1                       # how many spoken words were mapped ([method _extend_map]); -1 none yet
 var _lay_t := {}                 # layout word -> when it finished being spoken (show time)
 var _lay_t0 := {}                # ...and when it began
 var _char0 := PackedInt32Array() # layout word -> its first character's index in the text
@@ -159,6 +160,7 @@ func advance(_features, delta: float, bookend: float) -> void:
 
 func _reset_map() -> void:
 	_map = []
+	_seen = -1
 	_match.reset(0)
 	_lay_t = {}
 	_lay_t0 = {}
@@ -420,8 +422,11 @@ func _extend_map() -> void:
 	var words: Array = _subs.words
 	if words.size() < _map.size():
 		_reset_map()                 # the take restarted in place
-	if _norms_of != _layout:
-		_norms_of = _layout
+	if words.size() == _seen:
+		return                       # (nothing heard since)
+	_seen = words.size()
+	if _norms_seen != _layout:
+		_norms_seen = _layout
 		_norms = PackedStringArray()
 		for w in _layout.words:
 			_norms.append(String((w as Dictionary)["norm"]))

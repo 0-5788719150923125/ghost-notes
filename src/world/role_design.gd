@@ -13,7 +13,8 @@ class_name RoleDesign
 ## whoever lets go of it; [member running] says what each is doing.
 ##
 ## A THING OF A PERSON'S OWN WORDS is designed the same way ([method thing_row]): it plays no role, so the scene works nothing on
-## it - what it is, where it stands and how tall are all the designer is told.
+## it - what it is, where it stands and how tall are all the designer is told; or it plays one ([method role_row]: a desk of their
+## words), and is told and held to what the role works on it.
 
 ## How many times an agent is asked for one make.
 const TRIES := 2
@@ -25,6 +26,14 @@ static var running := {}
 ## the scene is and does with it, [param tall] how tall it stands (cm, least and most).
 static func thing_row(words: String, where: String, tall: Array) -> Dictionary:
 	return {"label": words.strip_edges(), "blurb": where, "tall": tall, "faces": [], "needs": {}}
+
+
+## A make of role [param role] described in a person's [param words]: the role's row ([constant PropMakes.ROLES]) with the words
+## for what it is, so the designer is told both, and held to what the role works on it.
+static func role_row(role: String, words: String) -> Dictionary:
+	var row: Dictionary = (PropMakes.ROLES.get(role, {}) as Dictionary).duplicate(true)
+	row["label"] = words.strip_edges()
+	return row
 
 
 ## The design running under [param key] given up: nothing comes of it.
@@ -41,7 +50,7 @@ static func prompt(role: String, show: String, others: Array = [], was: Dictiona
 	lacks := PackedStringArray(), thing := {}) -> Dictionary:
 	var row: Dictionary = thing if not thing.is_empty() else PropMakes.ROLES.get(role, {})
 	var tall: Array = row.get("tall", [10.0, 100.0])
-	var needs := needs_text(role) if thing.is_empty() else ""
+	var needs := needs_text(role) if thing.is_empty() else needs_of(thing)
 	var vars := {"role": String(row.get("label", role)), "blurb": String(row.get("blurb", "")), "needs": needs,
 		"has_needs": not needs.is_empty(),
 		"tall_lo": _cm(float(tall[0])), "tall_hi": _cm(float(tall[1])), "show": show, "others": others,
@@ -55,7 +64,11 @@ static func prompt(role: String, show: String, others: Array = [], was: Dictiona
 
 ## What the scene works on any make of role [param role], a line each as an agent is told it: its faces, named parts and points.
 static func needs_text(role: String) -> String:
-	var row: Dictionary = PropMakes.ROLES.get(role, {})
+	return needs_of(PropMakes.ROLES.get(role, {}))
+
+
+## What the scene works on a make of [param row] (a role's, or a thing of a person's own words that plays one), a line each.
+static func needs_of(row: Dictionary) -> String:
 	var needs := PackedStringArray()
 	for f in row.get("faces", []):
 		if not (row.get("needs", {}) as Dictionary).has("face " + String(f)):
@@ -138,7 +151,9 @@ static func answer(role: String, text: String, free := {}) -> Dictionary:
 	if (safe["things"] as Array).is_empty():
 		return {"error": "the agent's answer builds nothing"}
 	var row: Dictionary = free if not free.is_empty() else PropMakes.ROLES.get(role, {})
-	var lacks := PropMakes.missing(role, thing, true) if free.is_empty() else PackedStringArray()
+	# (a thing of a person's own words that plays a role - its row carrying the role's needs - is held to them)
+	var lacks := PropMakes.missing(role, thing, true) if free.is_empty() or not (free.get("needs", {}) as Dictionary).is_empty() \
+		else PackedStringArray()
 	var has_faces := PropMakes.faces_of(thing["parts"])
 	for f in row.get("faces", []):
 		if not has_faces.has(String(f)) and not lacks.has("face " + String(f)):

@@ -20,41 +20,69 @@ const FIELDS := {
 }
 
 var _acts: PackedInt32Array = PackedInt32Array()   # the power acts, in order ([method index])
+var _acts_on := PackedByteArray()                   # ...each one bringing the power on (1) or taking it down (0)
+
+
+## The settings its frame reads, read once into typed fields (again as a note sets one, [method settings_changed]).
+func _take_settings() -> void:
+	_settings_taken = true
+	_breaker_at = float(setting("at"))
+	_fade = float(setting("fade"))
+	_battery = PackedStringArray()
+	for k in setting("battery"):
+		_battery.append(String(k))
+
+
+func settings_changed() -> void:
+	_settings_taken = false
+
+
+var _settings_taken := false
+var _breaker_at := 0.0
+var _fade := 0.0
+var _battery := PackedStringArray()
 
 
 ## The power acts found again in the format's acts ([method Format.act_plan]): after the acts are read.
 func index() -> void:
 	_acts = PackedInt32Array()
+	_acts_on = PackedByteArray()
 	var plan := format.act_plan() if format != null else {}
 	var acts: Array = plan.get("acts", [])
 	for i in acts.size():
 		if String((acts[i] as Dictionary)["kind"]) == "power":
 			_acts.append(i)
+			_acts_on.append(1 if bool((acts[i] as Dictionary)["on"]) else 0)
 
 
 ## When power act [param i] throws its breaker, at its placing now (INF until placed).
 func breaker_at(i: int) -> float:
-	var plan := format.act_plan() if format != null else {}
-	var t0: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var sp: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
-	return t0[i] + float(setting("at")) / sp[i] if i < t0.size() and t0[i] < INF else INF
+	var plan := format.held_plan() if format != null else Format.ActPlan.new()
+	var t0 := plan.t0
+	var sp := plan.sp
+	if not _settings_taken:
+		_take_settings()
+	return t0[i] + _breaker_at / sp[i] if i < t0.size() and t0[i] < INF else INF
 
 
 ## How much power there is at [param t] (0 to 1): whole until a power act takes it down, every glow dying over `fade` from its
 ## breaker, flickering as it goes ([param flicker]: a tube's glass takes it steady, or its collapse strobes); one bringing it on
 ## brings it back as quickly.
 func power_at(t: float, flicker := true) -> float:
-	var plan := format.act_plan() if format != null else {}
-	var acts: Array = plan.get("acts", [])
-	var fade := float(setting("fade"))
+	var plan := format.held_plan() if format != null else Format.ActPlan.new()
+	var n_acts := plan.acts.size()
+	if not _settings_taken:
+		_take_settings()
+	var fade := _fade
 	var lit := 1.0
-	for i in _acts:
-		if i >= acts.size():
+	for n in _acts.size():
+		var i := _acts[n]
+		if i >= n_acts:
 			continue
 		var at := breaker_at(i)
 		if at > t:
 			continue
-		var on := bool((acts[i] as Dictionary)["on"])
+		var on := _acts_on[n] == 1
 		var u := clampf((t - at) / fade, 0.0, 1.0)
 		lit = lerpf(lit, 1.0 if on else 0.0, u)
 		if flicker and u < 1.0 and not on:
@@ -64,16 +92,17 @@ func power_at(t: float, flicker := true) -> float:
 
 ## Whether the grid is coming back at [param t]: the last power act gone through brings it on and it is still fading in.
 func rising(t: float) -> bool:
-	var plan := format.act_plan() if format != null else {}
-	var acts: Array = plan.get("acts", [])
+	var plan := format.held_plan() if format != null else Format.ActPlan.new()
+	var n_acts := plan.acts.size()
 	var up := false
-	for i in _acts:
-		if i >= acts.size():
+	for n in _acts.size():
+		var i := _acts[n]
+		if i >= n_acts:
 			continue
 		var at := breaker_at(i)
 		if at > t:
 			continue
-		up = bool((acts[i] as Dictionary)["on"]) and t - at < float(setting("fade"))
+		up = _acts_on[n] == 1 and t - at < _fade
 	return up
 
 
@@ -148,7 +177,9 @@ func stood(on: Dictionary) -> void:
 ## `film_power`, [method Format.asked]).
 func pose(t: float) -> void:
 	var now := power_at(t)
-	var battery: Array = setting("battery")
+	if not _settings_taken:
+		_take_settings()
+	var battery := _battery
 	for k in _rigs:
 		if String(k) in battery:
 			continue

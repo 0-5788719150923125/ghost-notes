@@ -116,7 +116,9 @@ func _notification(what: int) -> void:
 
 ## The worker's drawing taken in, where it is done (or waited for, [param wait]).
 func _land(wait: bool) -> bool:
-	if _task < 0 or not (wait or WorkerThreadPool.is_task_completed(_task)):
+	if _task < 0:
+		return false
+	if not wait and not WorkerThreadPool.is_task_completed(_task):
 		return false
 	WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1

@@ -36,7 +36,9 @@ extends Node
 ## A show played again keeps its format: released, its desk's candles burn on (control: the light let go, they are gone). The
 ## cut-outs cast their own shadows, never a twin cut once from an old shape (control: an unmarked mesh is twinned). Pulled
 ## back for a turn the camera looks down at least as steeply as the reading (control: the definition's own wide pitch, lower). A
-## reading begun part way finds the book open at its first frame (control: from the top, shut through the intro).
+## reading begun part way finds the book open at its first frame (control: from the top, shut through the intro). Read through,
+## the book is closed over its back in the outro hold, shut before the show fades out, the eye on it (control: shut at the
+## show's start it is over its front).
 
 const DT := 1.0 / 30.0
 const WORD := 0.35
@@ -143,6 +145,55 @@ func _scrubbed_open(format: Format, subs: Subtitles) -> void:
 	_ok(is_equal_approx(scrubbed, 1.0) and top < 0.01,
 		"a reading begun part way does not find the book open at its first frame (%.2f), or from the top it is open (%.2f)"
 			% [scrubbed, top])
+
+
+## Read through, the book is closed over its back in the outro hold: its front half lies as it lay open, its back half comes
+## over it, shut before the show fades out, the eye on it there (the shut book's look, across the spine); open again, it lies
+## as it lay (control: the same book shut at the show's start, over its front - its front half over, the eye on the other side).
+func _shut_back(format: Format, subs: Subtitles, feed: ShowFeed) -> void:
+	var pp := format.part_by("popup") as PopupPart
+	var bk := format.part(BoundBookPart) as BoundBookPart
+	var fr := format.part_by("book_framing") as BookFramingPart
+	var up := func(n: Node3D) -> float: return n.global_transform.basis.y.normalized().dot(Vector3.UP)
+	var at := func(t: float) -> void:
+		Spectrum.virtual_clock = t
+		Spectrum.current.time = t
+		subs._process(0.0)
+		for _i in 3:
+			format.advance(Spectrum.current, DT, 1.0)
+	var done := float((subs.words.back() as Dictionary)["t1"])
+	var ending := EndingFeed.new()
+	ending.intro_hold = feed.intro_hold
+	ending.outro_hold = 6.0
+	ending.camera = feed.camera
+	ending.length = done + 6.0
+	format.feed = ending
+	at.call(done - 1.0)
+	var open_xf := bk._book.transform
+	var open_ok: bool = not bk.shut_back() and float(up.call(bk._stack_r)) > 0.99
+	at.call(ending.length - PopupPart.END_FADE)
+	var front: float = up.call(bk._case_l)
+	var back: float = up.call(bk._stack_r)
+	var over := bk._stack_r.global_position.x - bk._book.global_position.x
+	var eye_on := fr._shot.wide_aim.x - open_xf.origin.x
+	_ok(open_ok and bk.shut_back() and pp.book_open_now() < 0.001 and front > 0.99 and back < -0.99 and over < 0.0 and eye_on
+		< 0.0,
+		"read through, the book is not shut over its back before it fades: front half up %.2f, back half up %.2f, %.2f across, the eye %.2f across"
+			% [front, back, over, eye_on])
+	var lit := pp.book_fade_out(1.0)
+	at.call(ending.length - PopupPart.END_FADE * 0.5)
+	_ok(is_equal_approx(lit, 1.0) and pp.book_fade_out(1.0) < 0.6 and pp.book_fade_out(1.0) > 0.4,
+		"shut, the book is not whole until the show's last seconds, then fading (%.2f, then %.2f)" % [lit, pp.book_fade_out(1.0)])
+	at.call(done - 1.0)
+	_ok(bk._book.transform.is_equal_approx(open_xf), "open again, the book does not lie as it lay")
+	at.call(0.0)
+	var first_front: float = up.call(bk._case_l)
+	_ok(not bk.shut_back() and pp.book_open_now() < 0.001 and first_front < -0.99 and float(up.call(bk._stack_r)) > 0.99
+		and fr._shot.wide_aim.x - open_xf.origin.x > 0.0,
+		"control: shut at the show's start the book is over its front, its front half over (%.2f) and the eye that side"
+			% first_front)
+	Spectrum.virtual_clock = -1.0
+	format.feed = feed
 
 
 ## The cut-outs, given a new shape as each spread stands, cast their own shadows: after the desk has stood and its casters were
@@ -310,6 +361,7 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 		_light_held = true
 		_turn_held_high(fr)
 		_own_shadows(format)
+		_shut_back(format, subs, feed)
 		_kept_lit(format)
 	Director.hold(false)
 	Director.detach()
@@ -499,6 +551,16 @@ class Deskless:
 			copy.tallest = st.tallest
 			held[st] = copy
 		return held[st]
+
+
+## A show with its end known: [member length] long.
+class EndingFeed:
+	extends HeldFeed
+
+	var length := 0.0
+
+	func show_length() -> float:
+		return length
 
 
 ## The show's clock, the session's virtual one, with no end known.

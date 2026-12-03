@@ -85,6 +85,10 @@ var _reading := {}               # a sound's key -> {task, box}: its WAV being r
 var _making := {}                # a sound's key -> {pid, done, wav}: being made on the host
 var _failed := {}                # a sound's key -> why it could not be made (not asked again this session)
 var _placed: Array = []          # {key, t0, len, end, gain, muffle}, in the order they begin
+var _placed_key := PackedStringArray()   # ...each one's key, start, end and level, as a block is made ([method render])
+var _placed_t0 := PackedFloat64Array()
+var _placed_end := PackedFloat64Array()
+var _placed_gain := PackedFloat64Array()
 var _muffle := {}                # a sound's key -> how muffled it is read ([method muffled])
 var _room := PackedVector2Array()
 var _room_task := -1
@@ -124,6 +128,15 @@ func place(placed: Array) -> void:
 			_clips.erase(k)
 		_placed.append(q)
 	_placed.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["t0"]) < float(b["t0"]))
+	_placed_key = PackedStringArray()
+	_placed_t0 = PackedFloat64Array()
+	_placed_end = PackedFloat64Array()
+	_placed_gain = PackedFloat64Array()
+	for q in _placed:
+		_placed_key.append(String(q["key"]))
+		_placed_t0.append(float(q["t0"]))
+		_placed_end.append(float(q["end"]))
+		_placed_gain.append(float(q["gain"]))
 
 
 ## How long sound [param key] runs (s): its spec's own length and tail (0 for one not handed).
@@ -529,13 +542,25 @@ func tick(t: float, host: Node) -> void:
 		_player.reset = RESET
 		_player.buffer = BUFFER
 		_player.name = "ContactSounds"
-		_player.made_to = func() -> float: return _at
-		_player.restart = func(t0: float) -> void: _at = t0
-		_player.make = func(n: int) -> PackedVector2Array:
-			var out := render(_at, n)
-			_at += float(n) / float(RATE)
-			return out
+		_player.made_to = _made_to
+		_player.restart = _restart
+		_player.make = _make_block
 	_player.tick(t, host)
+
+
+## How far its player has the sound made (show seconds), begun again at [param t0], and its next [param n] samples made.
+func _made_to() -> float:
+	return _at
+
+
+func _restart(t0: float) -> void:
+	_at = t0
+
+
+func _make_block(n: int) -> PackedVector2Array:
+	var out := render(_at, n)
+	_at += float(n) / float(RATE)
+	return out
 
 
 ## [param n] samples from show time [param t0]: every placed sound sounding then, and the room under it, faded with the outro.
@@ -548,20 +573,20 @@ func render(t0: float, n: int) -> PackedVector2Array:
 		var rn := _room.size()
 		for i in n:
 			out[i] = _room[posmod(s0 + i, rn)]
-	for p in _placed:
-		var clip: PackedVector2Array = _clips.get(String(p["key"]), PackedVector2Array())
+	for j in _placed_key.size():
+		var clip: PackedVector2Array = _clips.get(_placed_key[j], PackedVector2Array())
 		if clip.is_empty():
 			continue
-		var c0 := int(round(float(p["t0"]) * RATE))
+		var c0 := int(round(_placed_t0[j] * RATE))
 		var a := maxi(s0, c0)
 		var b := mini(s0 + n, c0 + clip.size())
-		var end := float(p["end"])
+		var end := _placed_end[j]
 		# where its act ends, the hand lifting: from there it dies away, and nothing of it is heard after
 		var e0 := int(round(end * RATE)) if end < INF else 1 << 60
 		var e1 := e0 + int(RELEASE * RATE)
 		b = mini(b, e1)
 		# (as loud as its act's Level says)
-		var lv := float(p.get("gain", 1.0))
+		var lv := _placed_gain[j]
 		for s in range(a, b):
 			if s < e0:
 				out[s - s0] += clip[s - c0] * lv

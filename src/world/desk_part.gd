@@ -423,6 +423,24 @@ func _answer(q: String) -> Object:
 var _answers := {}
 
 
+## The parts answering the questions a frame asks ([method _answer] of each), asked once: null where the desk's own stands.
+func _take_frame_answers() -> void:
+	_frame_answers_taken = true
+	_opening_by = _answer("desk_opening")
+	_framing_by = _answer("desk_framing")
+	_ended_by = _answer("desk_ended")
+	_wander_by = _answer("desk_wander_time")
+	_pace_by = _answer("desk_camera_pace")
+
+
+var _frame_answers_taken := false
+var _opening_by: Object = null
+var _framing_by: Object = null
+var _ended_by: Object = null
+var _wander_by: Object = null
+var _pace_by: Object = null
+
+
 ## This desk, for a part that answers its questions ([method _answer]) and reads what it has laid out.
 func the_desk() -> Object:
 	return self
@@ -441,8 +459,9 @@ var _pen_part: FormatPart = null
 
 ## (asked of the part that answers `desk_opening`, else the desk's own, [method _opening_own])
 func _opening() -> float:
-	var by := _answer("desk_opening")
-	return by.call("desk_opening") if by != null else _opening_own()
+	if not _frame_answers_taken:
+		_take_frame_answers()
+	return _opening_by.desk_opening() if _opening_by != null else _opening_own()
 
 
 func _opening_own() -> float:
@@ -540,15 +559,16 @@ func _begin(spoken: PackedStringArray, start: PackedStringArray, near: int, est_
 # --- the camera -------------------------------------------------------------------------------
 
 ## (asked of the part that answers `desk_framing`, else the desk's own, [method _framing_own])
-func _framing() -> Dictionary:
-	var by := _answer("desk_framing")
-	return by.call("desk_framing") if by != null else _framing_own()
+func _framing() -> PageShot.Framing:
+	if not _frame_answers_taken:
+		_take_frame_answers()
+	return _framing_by.desk_framing() if _framing_by != null else _framing_own()
 
 
 ## The framing's target at [member _now]: how close (0 wide, 1 local) and where on the page. Wide until
 ## the lesson opens, as a page turns and once the last word is said; local on the line being written -
 ## looked for as far ahead as the camera looks ([method camera_lead]), the springs being late.
-func _framing_own() -> Dictionary:
+func _framing_own() -> PageShot.Framing:
 	var k := 0.0
 	var turn := false
 	var line := Vector2(PW * 0.5, PH * 0.5)
@@ -561,34 +581,43 @@ func _framing_own() -> Dictionary:
 	var ahead := _now + lead
 	var page: int = pg._pages().x
 	# the page's actions and the next's - an earlier page's frame nothing and turned long ago
-	for i in pg._page_actions(page) + pg._page_actions(page + 1):
-		var a: Dictionary = pg._actions[i]
-		var start := float(pen()._plan[i]["start"])
-		var ta := float(pen()._plan[i]["turn_at"])
+	var near: Array = pg._page_actions(page) + pg._page_actions(page + 1)
+	var starts: PackedFloat64Array = pen().plan_start
+	var turns: PackedFloat64Array = pen().plan_turn_at
+	var pages: PackedInt32Array = pg._action_page
+	var on_point: PackedByteArray = pg._action_on_point
+	var on_line: PackedByteArray = pg._action_on_line
+	for i in near:
+		var ta := turns[i]
 		if ta < INF and _now > ta - TURN_BACK and _now < ta + PenPlan.TURN + 0.3:
 			k = 0.0         # a turn, though what it turns for begins further ahead
 			turn = true
-		if start == INF or start > ahead:
+		if starts[i] == INF or starts[i] > ahead:
 			break
-		if String(a["kind"]) == "point":
+		if on_point[i]:
 			# a point is framed on what it points at
-			var b: Rect2 = pg.target_box(a)
-			if b.size.x >= 0.0 and int(a["page"]) == page:
+			var b: Rect2 = pg.target_box(pg._actions[i])
+			if b.size.x >= 0.0 and pages[i] == page:
 				line = b.get_center()
 			continue
-		if int(a["page"]) == page and a.has("at"):
+		if pages[i] == page and on_line[i]:
 			# a drawing is framed on its middle; a line of writing, on its baseline
-			var up := float(a.get("h", 0.0)) * 0.5 if String(a["kind"]) == "draw" else 0.0
-			line = Vector2((a["at"] as Vector2).x + float(a["w"]) * 0.5, (a["at"] as Vector2).y - up)
+			line = pg._action_line[i]
 	if _ended():
 		k = 0.0
-	return {"k": k, "line": line, "turn": turn}
+	var f := PageShot.Framing.new()
+	f.k = k
+	f.line = line
+	f.turn = turn
+	return f
+
 
 
 ## (asked of the part that answers `desk_ended`, else the desk's own, [method _ended_own])
 func _ended() -> bool:
-	var by := _answer("desk_ended")
-	return by.call("desk_ended") if by != null else _ended_own()
+	if not _frame_answers_taken:
+		_take_frame_answers()
+	return _ended_by.desk_ended() if _ended_by != null else _ended_own()
 
 
 ## Is the lesson over at [member _now] - its last word said?
@@ -604,12 +633,12 @@ func _frame_page() -> void:
 	if not _frames_taken:
 		_take_frames()
 	var f := _framing()
-	var line: Vector2 = f["line"]
+	var line := f.line
 	_shot.eye = _cam
-	_shot.k = float(f["k"])
-	_shot.wide_aim = pg._world(Vector2(PW * 0.5, PH * (TURN_AIM if bool(f["turn"]) else 0.45)), 0.0)
+	_shot.k = f.k
+	_shot.wide_aim = pg._world(Vector2(PW * 0.5, PH * (TURN_AIM if f.turn else 0.45)), 0.0)
 	_shot.close_aim = pg._world(Vector2(clampf(line.x, PW * 0.35, PW * 0.65),
-		clampf(line.y + 60.0, PH * float(f.get("top", 0.3)), PH * 0.72)), 0.0)
+		clampf(line.y + 60.0, PH * f.top, PH * 0.72)), 0.0)
 	_shot.wide_dist = _wide_far
 	_shot.wide_pitch = _wide_pitch
 	_shot.close_dist = _close_far
@@ -658,8 +687,9 @@ func _local_frame() -> Dictionary:
 
 ## (asked of the part that answers `desk_wander_time`, else the desk's own, [method _wander_time_own])
 func _wander_time() -> float:
-	var by := _answer("desk_wander_time")
-	return by.call("desk_wander_time") if by != null else _wander_time_own()
+	if not _frame_answers_taken:
+		_take_frame_answers()
+	return _wander_by.desk_wander_time() if _wander_by != null else _wander_time_own()
 
 
 ## The time the camera's slow wander is read at: now.
@@ -669,8 +699,9 @@ func _wander_time_own() -> float:
 
 ## (asked of the part that answers `desk_camera_pace`, else the desk's own, [method _camera_pace_own])
 func _camera_pace() -> float:
-	var by := _answer("desk_camera_pace")
-	return by.call("desk_camera_pace") if by != null else _camera_pace_own()
+	if not _frame_answers_taken:
+		_take_frame_answers()
+	return _pace_by.desk_camera_pace() if _pace_by != null else _camera_pace_own()
 
 
 ## What the camera's follow makes of this moment ([method CameraFollow.step]: under 1 quicker): the desk's is its own pace.

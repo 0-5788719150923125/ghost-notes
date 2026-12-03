@@ -136,6 +136,20 @@ func tail() -> float:
 	return outro_hold
 
 
+## Seconds a show goes out over at its very end, the last of its outro hold: its sound ([method end_gain]), and the picture of a
+## format that keeps its light through the hold.
+const END_FADE := 2.4
+
+
+## How much of a show's sound is heard [param left] seconds before its end: all of it until the last [constant END_FADE] of
+## an outro hold [param outro] long (never more of the hold than there is), then eased out to nothing. Pure.
+static func end_gain(left: float, outro: float) -> float:
+	var over := minf(END_FADE, outro)
+	if over <= 0.0 or left >= over:
+		return 1.0
+	return 0.5 - 0.5 * cos(PI * clampf(left / over, 0.0, 1.0))
+
+
 ## Hold the show's time for [param who] while [param on]: something a part draws is not ready for the moment it is at
 ## (a table's physics, baked on a thread of its own, behind a live reading), and it would rather wait than draw what
 ## an export never would. A feed with no clock to hold ignores it; [Director]: the session clock waits, unpaused.

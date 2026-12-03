@@ -5,6 +5,9 @@ class_name MakeShelf
 ## prop kept or seen ([LibraryProps]) that has the faces the scene shows something on, the Dex first filtered by the role's words.
 ## Use hands the one picked to the scene, which keeps the choice; a seen prop is held as a draft first, so the choice can name it
 ## - kept only by a person's Keep in the 3D view. The one chosen now says so.
+##
+## A scene that says the show the role stands in ([member show]) offers a new make too: described in a few words, designed by an
+## agent for the role ([method RoleDesign.role_row]: told and held to what the scene works on it), kept in the library and used.
 
 const SHELVES := [
 	{"key": "drawn", "label": "Its own", "tip": "The part's own make: the one the scene comes with."},
@@ -18,6 +21,9 @@ const SHELVES := [
 var role: String
 ## Where the kept and seen props, and every picture, come from.
 var library: LibraryProps
+## The show the role stands in, as a designer is told it: where it is said, a new make may be designed for the role
+## ([method designs]).
+var show := ""
 var _seed: int
 var _chosen: Callable            # (choice: Dictionary) -> String: "" done, else why not
 var _current: Callable           # () -> Dictionary: the choice as it stands
@@ -86,6 +92,45 @@ func offers() -> Array:
 		m["verbs"] = _now(not as_kept.is_empty() and now == "kept:" + as_kept)
 		out.append(m)
 	return out
+
+
+func designs() -> Dictionary:
+	if show.is_empty():
+		return {}
+	var noun := title().to_lower().trim_prefix("the ").trim_prefix("a ")
+	return {"label": "New %s…" % noun,
+		"tip": "Describe one: an agent designs it to play %s here, it is kept in your library and used." % title().to_lower(),
+		"hint": "What it is, what it is made of, how large."}
+
+
+## A make of the role designed from [param words] ([method RoleDesign.design]), kept in the library and used here.
+func design(words: String, pick: Dictionary, told: Callable) -> String:
+	var key := "make %s %d" % [role, get_instance_id()]
+	if RoleDesign.running.has(key):
+		return "one is being designed already"
+	var box := {}
+	var run := func() -> void:
+		box["got"] = await RoleDesign.design(key, role, show, pick, [], {}, RoleDesign.role_row(role, words))
+	run.call()
+	while not box.has("got"):
+		if told.is_valid() and RoleDesign.running.has(key):
+			told.call(String((RoleDesign.running[key] as Dictionary).get("line", "")))
+		await PropStudio.tree().process_frame
+	var got: Dictionary = box["got"]
+	if not got.has("name"):
+		return String(got.get("error", "it could not be designed"))
+	var name := String(got["name"])
+	var e := ThingLibrary.read(name)
+	if not e.is_empty() and bool(e.get("draft", false)):
+		var err := ThingLibrary.mark_kept(name, String(e.get("line", "")))
+		if not err.is_empty():
+			return err
+	library.refresh()
+	return _chosen.call({"kept": name})
+
+
+func stop_design() -> void:
+	RoleDesign.stop("make %s %d" % [role, get_instance_id()])
 
 
 func adds() -> Dictionary:

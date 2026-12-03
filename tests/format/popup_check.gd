@@ -394,14 +394,32 @@ func _rests() -> void:
 	_ok(not body.contains("Leavitt") and not body.contains("References"), "the sources or a citation are read aloud")
 
 
-## The cover opens smoothly from its start, and closes never before the last word, shut as the outro hold begins.
+## The cover opens smoothly from its start; the book closes in the outro hold, never before the last word, shut before the show
+## fades out, its sound with it.
 func _timing() -> void:
 	_ok(PopupPart.opened_at(9.0, 10.0, 4.0) == 0.0 and PopupPart.opened_at(14.5, 10.0, 4.0) == 1.0
 		and absf(PopupPart.opened_at(12.0, 10.0, 4.0) - 0.5) < 1e-6, "the cover does not open over its time")
 	var length := 240.0
-	_ok(is_equal_approx(PopupPart.close_start(length, 220.0, 9.0), length - 9.0 - PopupPart.CLOSING),
-		"a long outro is not held with the cover shut")
+	var long_start := PopupPart.close_start(length, 220.0, 9.0)
+	_ok(is_equal_approx(long_start, length - 9.0)
+		and is_equal_approx(PopupPart.close_time(length, long_start), PopupPart.CLOSING),
+		"a long outro does not begin with the book closing, over its whole time (%.1f, %.1f s)"
+			% [long_start, PopupPart.close_time(length, long_start)])
 	_ok(PopupPart.close_start(length, 236.0, 9.0) >= 236.0, "the cover closes before the last word has been said")
+	# an outro too short for the whole close: sooner where the words allow, else quicker - shut before the show fades out
+	_ok(is_equal_approx(PopupPart.close_start(length, 220.0, 5.0), length - PopupPart.END_FADE - PopupPart.SHUT_HOLD
+		- PopupPart.CLOSING),
+		"a short outro's close does not start early enough to be whole before the fade")
+	var late := PopupPart.close_start(length, length - 6.0, 6.0)
+	var took := PopupPart.close_time(length, late)
+	_ok(late >= length - 6.0 and took < PopupPart.CLOSING and took >= PopupPart.CLOSING_LEAST
+		and late + took <= length - PopupPart.END_FADE + 1e-4,
+		"words to the outro's start: the book is not shut before the show fades out (from %.1f over %.1f s of %.0f)"
+			% [late, took, length])
+	_ok(is_equal_approx(ShowFeed.end_gain(3.0, 6.0), 1.0) and is_zero_approx(ShowFeed.end_gain(0.0, 6.0))
+		and ShowFeed.end_gain(1.2, 6.0) > 0.4 and ShowFeed.end_gain(1.2, 6.0) < 0.6
+			and is_equal_approx(ShowFeed.end_gain(0.0, 0.0), 1.0),
+		"the show's sound does not go out over its last seconds (control: with no outro hold it is whole)")
 	_ok(is_equal_approx(PopupWalk.OPEN_REST, PopupPart.OPENING + PopupPart.OPEN_DONE),
 		"the voice does not rest past the intro exactly as long as the cover takes to open and settle")
 	_ok(PopupPart.TURN_EARLY < PopupWalk.TURN_REST and PopupPart.TURN_EARLY > BookKit.TURN_TIME,

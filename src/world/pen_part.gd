@@ -82,6 +82,10 @@ const REST_EASE := 0.9
 ## The actions it places in time, as the page laid them out ([method plan_actions]).
 var _actions: Array = []
 var _plan: Array = []              # per action: {start, end, turn_at} (seconds), INF while not placed
+## ...each as a typed array, what a frame reads ([method _place]).
+var plan_start := PackedFloat64Array()
+var plan_end := PackedFloat64Array()
+var plan_turn_at := PackedFloat64Array()
 var _held := {}                    # action -> what was shown of it when the plan was made again
 ## The plans made so far, which a frame's answers are kept for (the page's, [method _ink_time]).
 var _plan_rev := 0
@@ -135,8 +139,12 @@ func plan_actions(actions: Array) -> void:
 	_held = {}
 	_plan = []
 	_plan_rev += 1
+	plan_start.resize(_actions.size())
+	plan_end.resize(_actions.size())
+	plan_turn_at.resize(_actions.size())
 	for i in _actions.size():
-		_plan.append({"start": INF, "end": INF, "turn_at": INF})
+		_plan.append({})
+		_place(i, INF, INF, INF)
 
 
 ## The voice's words so far, matched by the spine, and the plan made again when more came - or, with none new, where a write's end
@@ -180,14 +188,14 @@ func _build_plan() -> void:
 	var prev_end := -INF
 	var last := -1                  # the last action the pen does
 	for i in _actions.size():
-		_plan[i] = {"start": INF, "end": INF, "turn_at": INF}
+		_place(i, INF, INF, INF)
 	for i in _actions.size():
 		var a: Dictionary = _actions[i]
 		var held: Dictionary = _held.get(i, {})
 		if held.has("start") and held.has("end"):
 			# done before the plan was made again, and kept as it was: all that is worked out below for it is overwritten
 			# (a live reading makes the plan again as each sentence's words arrive)
-			_plan[i] = {"start": float(held["start"]), "end": float(held["end"]), "turn_at": float(held.get("turn_at", INF))}
+			_place(i, float(held["start"]), float(held["end"]), float(held.get("turn_at", INF)))
 			prev_end = float(held["end"])
 			if not _skips(a):
 				last = i
@@ -253,7 +261,7 @@ func _build_plan() -> void:
 			end = float(held["end"])
 		elif held.has("at"):
 			end = maxf(end, float(held["at"]) + maxf((1.0 - float(held.get("u", 0.0))) * write / _quickest(i), 0.3))
-		_plan[i] = {"start": start, "end": end, "turn_at": turn_at}
+		_place(i, start, end, turn_at)
 		prev_end = end
 		if not _skips(a):
 			last = i
@@ -549,16 +557,25 @@ func way_count() -> int:
 	return _actions.size()
 
 
+## Action [param i] placed: it starts at [param start], ends at [param end] and turns its page at [param turn_at] (seconds, INF
+## while not placed), in the plan's dictionary and its typed arrays alike.
+func _place(i: int, start: float, end: float, turn_at: float) -> void:
+	_plan[i] = {"start": start, "end": end, "turn_at": turn_at}
+	plan_start[i] = start
+	plan_end[i] = end
+	plan_turn_at[i] = turn_at
+
+
 func way_skip(i: int) -> bool:
 	return _skips(_actions[i])
 
 
 func way_start(i: int) -> float:
-	return float(_plan[i]["start"])
+	return plan_start[i]
 
 
 func way_end(i: int) -> float:
-	return float(_plan[i]["end"])
+	return plan_end[i]
 
 
 func way_point(i: int, first: bool) -> Vector2:
@@ -574,7 +591,7 @@ func way_turn(i: int) -> bool:
 
 
 func way_turn_at(i: int) -> float:
-	return float(_plan[i]["turn_at"])
+	return plan_turn_at[i]
 
 
 func way_parks(last: int, next: int) -> bool:

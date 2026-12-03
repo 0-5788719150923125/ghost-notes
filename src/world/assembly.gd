@@ -162,7 +162,11 @@ const COLORS := {"red": "#b3261e", "blue": "#1f4f9c", "yellow": "#e8b512", "whit
 var spec := {}
 var seed_value := 0
 # {base_at: Vector3, yaw: radians, heaps: {name: AssemblyHeap}, obstacles: [{box, name}], lens: Transform3D, fov: degrees}
-var world := {}
+var world := {}:
+	set(v):
+		world = v
+		world_yaw = float(v.get("yaw", 0.0))
+var world_yaw := 0.0              # ...its `yaw`, as a frame reads it
 var pieces: Array = []            # each {id, kind, w, d, color, stock, rests: [[step, in_model, xf]]}
 var steps: Array = []             # each {act, do, natural, floor, and what [AssemblyBake] needs of it}
 var spans := {}                   # an act's name -> [first step, one past its last]

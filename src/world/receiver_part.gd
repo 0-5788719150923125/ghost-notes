@@ -59,6 +59,8 @@ const SCOPE_REACH := 0.9
 const SCOPE_AFTERGLOW := 0.3
 
 var _open: Array = []
+var _open_t0 := PackedFloat32Array()   # each stretch's start and end ([method build]): what a frame looks it up by
+var _open_t1 := PackedFloat32Array()
 var _scope := Oscilloscope.new()
 var _scope_m: ShaderMaterial = null
 var _sdr := SdrWaterfall.new()
@@ -165,6 +167,11 @@ func build(seed: int, follower: ReadingFollower, spoken: int) -> void:
 		(o["under"] as Array).append([float((words[0] as Array)[0]) - lead - t, float((words.back() as Array)[1]) + trail - t])
 		for w in words:
 			(o["words"] as Array).append([float((w as Array)[0]) - t, float((w as Array)[1]) - t])
+	_open_t0 = PackedFloat32Array()
+	_open_t1 = PackedFloat32Array()
+	for o in _open:
+		_open_t0.append(float(o["t"]))
+		_open_t1.append(float(o["t1"]))
 	_scope.seed = seed
 
 
@@ -445,11 +452,30 @@ var _heard: AudioFeatures = null     # what the show's own bus heard this frame 
 func pose(t: float) -> Dictionary:
 	var power := format.grid(t)
 	tick(t, _heard, power, float(format.asked("receiver_share", [], 1.0)), ShowFeed.render_waits(), _sdr_m != null)
-	var st := storm_at(t)
-	var voice := float(st.get("voice", 0.0))
-	return {String(setting("role")): {"signal": clampf(0.08 + float(st.get("level", 0.0)) * 0.85 + voice * 0.45 + 0.03
-		* sin(t * 1.3),
-		0.0, 1.0) * power}}
+	var level := 0.0
+	var voice := 0.0
+	for n in _open_t0.size():
+		if _open_t0[n] <= t and t < _open_t1[n]:
+			level = ReceiverSound.receiver_level(_open[n], t - _open_t0[n])
+			voice = ReceiverSound.voice_level(_open[n], t - _open_t0[n])
+			break
+	if not _settings_taken:
+		_take_settings()
+	return {_role: {"signal": clampf(0.08 + level * 0.85 + voice * 0.45 + 0.03 * sin(t * 1.3), 0.0, 1.0) * power}}
+
+
+## The settings its frame reads, read once into typed fields (again as a note sets one, [method settings_changed]).
+func _take_settings() -> void:
+	_settings_taken = true
+	_role = String(setting("role"))
+
+
+func settings_changed() -> void:
+	_settings_taken = false
+
+
+var _settings_taken := false
+var _role := ""
 
 ## What act [param a] turns the eye to (a spot's key), "" for one not its own: the receiver, for its static or a voice through it,
 ## unless unwatched.

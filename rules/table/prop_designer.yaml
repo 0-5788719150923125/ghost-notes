@@ -4,7 +4,7 @@
 # What it makes is kept in the library and may stand in any show: its name is generic.
 #
 # The code gives: {{role}} (what the part is called), {{blurb}} (what the scene does with it), {{needs}} (what the scene works on it, a
-# line each, with `has_needs`: a thing of a person's own words plays no role and has none), {{tall_lo}} and {{tall_hi}} (how tall it stands, cm), {{show}} (the show it stands in), `others` (the scene's other
+# line each, with `has_needs`: a thing of a person's own words that plays no role has none), {{tall_lo}} and {{tall_hi}} (how tall it stands, cm), {{show}} (the show it stands in), `others` (the scene's other
 # things already designed, {name, line}), `another` with {{was_name}} and {{was_line}} (the make it replaces), `wrong` with {{lacks}}
 # (what the last answer lacked), and what the thing language takes: {{props}}, {{max_parts}}, `ornaments`, `textures`.
 system: >-

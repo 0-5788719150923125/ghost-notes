@@ -115,6 +115,22 @@ func owns_cast() -> bool:
 	return true
 
 
+## The settings its frame reads, read once into typed fields (again as a note sets one, [method settings_changed]).
+func _take_settings() -> void:
+	_settings_taken = true
+	_room_role = String(setting("room"))
+	_room_wall = float(setting("room_wall"))
+
+
+func settings_changed() -> void:
+	_settings_taken = false
+
+
+var _settings_taken := false
+var _room_role := ""
+var _room_wall := 0.0
+
+
 func take_over(_outgoing: GhostScene) -> GhostScene:
 	return _placeholder if bool(setting("stands_in")) else null
 
@@ -122,8 +138,13 @@ func take_over(_outgoing: GhostScene) -> GhostScene:
 ## The room seen into from outside: while the eye stands outside its inside (a paused show looked over from far off), what stands
 ## between the eye and the inside is left out of every part of it (prop.gdshader's cutaway) - from inside, nothing is.
 func after_advance(_delta: float) -> void:
-	var role := String(setting("room"))
-	var rigs: Dictionary = format.world_set.get("rigs", {})
+	if not _settings_taken:
+		_take_settings()
+	var role := _room_role
+	if not is_same(format.world_set, _set_seen):
+		_set_seen = format.world_set
+		_set_rigs = _set_seen.get("rigs", {})
+	var rigs := _set_rigs
 	var cam := format.world_camera
 	if role.is_empty() or not rigs.has(role) or cam == null or not cam.is_inside_tree():
 		return
@@ -136,7 +157,7 @@ func after_advance(_delta: float) -> void:
 	if parent != null and parent.is_inside_tree():
 		box = parent.global_transform * box
 	# (its inside: the walls, floor and ceiling taken off)
-	box = box.grow(-float(setting("room_wall")))
+	box = box.grow(-_room_wall)
 	if box.size.x <= 0.0 or box.size.y <= 0.0 or box.size.z <= 0.0:
 		return
 	var outside := 1 if not box.has_point(cam.global_position) else 0
@@ -153,6 +174,8 @@ func after_advance(_delta: float) -> void:
 
 
 var _room: PropRig = null
+var _set_seen: Dictionary = {}         # the set stood the room is looked for in, and its rigs
+var _set_rigs: Dictionary = {}
 var _room_cut := -1                    # whether the room is cut away now; -1 not yet said
 
 

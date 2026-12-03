@@ -114,6 +114,12 @@ var _by_page := {}                  # a page -> its actions, in order ([method _
 var _turning: Array = []            # ...and the actions a page is turned for, in order
 var _by_kind := {}                  # ...and each kind's ([method _of_kind])
 var _leaf := PackedInt32Array()     # ...and each action's leaf on a book (`leaf`; -1 for none)
+var _action_page := PackedInt32Array()   # ...and each action's page (`page`)
+## ...and how a camera frames each: on what it points at (1 in [member _action_on_point]), or on [member _action_line] (1 in
+## [member _action_on_line]: a drawing's middle, a line of writing's baseline).
+var _action_on_point := PackedByteArray()
+var _action_on_line := PackedByteArray()
+var _action_line := PackedVector2Array()
 var _by_page_of: Array = []
 ## The leaf's place and where the pen writes, as last asked ([method book_leaf_turn], [method book_writing_at]): made again only
 ## where they changed.
@@ -320,9 +326,10 @@ func bind_captions(subs) -> bool:
 ## forgets.
 func before_advance(_features, _delta: float, _bookend: float) -> void:
 	var t := maxf(format.feed.show_time(), 0.0)
-	var by := _answer("writing_lay_out")
-	if by != null:
-		by.call("writing_lay_out")
+	if not _frame_answers_taken:
+		_take_frame_answers()
+	if _lay_out_by != null:
+		_lay_out_by.writing_lay_out()
 	_now = _subs.now() if _subs != null and is_instance_valid(_subs) else t
 	if _now < _last_now - 1.0:
 		# back in time: what was shown is not the past any more
@@ -347,6 +354,20 @@ func _answer(q: String) -> Object:
 	return _asked[q]
 
 
+## The parts answering the questions a frame asks ([method _answer] of each), asked once: null where the page's own stands.
+func _take_frame_answers() -> void:
+	_frame_answers_taken = true
+	_lay_out_by = _answer("writing_lay_out")
+	_place_pen_by = _answer("writing_place_pen")
+	_pen_xf_by = _answer("writing_pen_xf")
+
+
+var _frame_answers_taken := false
+var _lay_out_by: Object = null
+var _place_pen_by: Object = null
+var _pen_xf_by: Object = null
+
+
 ## The pen part ([PenPart]): when the pen does each thing, against the words - the plan this page shows.
 func pen():
 	if _pen_part == null or not is_instance_valid(_pen_part):
@@ -360,18 +381,19 @@ func pen():
 ## as the turn before it does.
 func _pages() -> Vector2i:
 	# asked several times a frame (the pages, the camera's arc and framing): the same moment, the same plan
-	var plan: Array = pen()._plan
 	if _now == _pages_now and pen()._plan_rev == _pages_rev:
 		return _pages_got
+	_index()
+	var starts: PackedFloat64Array = pen().plan_start
+	var turns: PackedFloat64Array = pen().plan_turn_at
 	var page := 0
 	var turning := -1
 	for i in _actions.size():
-		var a: Dictionary = _actions[i]
-		var begin := minf(float(plan[i]["turn_at"]), float(plan[i]["start"]))
+		var begin := minf(turns[i], starts[i])
 		if begin > _now:
 			break
-		page = int(a["page"])
-		var ta := float(plan[i]["turn_at"])
+		page = _action_page[i]
+		var ta := turns[i]
 		turning = page - 1 if ta < INF and _now < ta + PenPlan.TURN else -1
 	_pages_now = _now
 	_pages_rev = pen()._plan_rev
@@ -394,9 +416,10 @@ func _show_pages() -> void:
 	if _ink_turn.show_ink(_ink_picture(p.y, 1.0), ALL_WRITTEN, _look_ink):
 		_vp_turn.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var ta := INF
+	var turns: PackedFloat64Array = pen().plan_turn_at
 	for i in _page_actions(p.x):
-		if float(pen()._plan[i]["turn_at"]) < INF:
-			ta = float(pen()._plan[i]["turn_at"])
+		if turns[i] < INF:
+			ta = turns[i]
 			break
 	_pad.show_turned(p.y, clampf((_now - ta) / PenPlan.TURN, 0.0, 1.0))
 
@@ -589,8 +612,19 @@ func _index_actions() -> void:
 	_turning = []
 	_by_kind = {}
 	_leaf.resize(_actions.size())
+	_action_page.resize(_actions.size())
+	_action_on_point.resize(_actions.size())
+	_action_on_line.resize(_actions.size())
+	_action_line.resize(_actions.size())
 	for i in _actions.size():
 		var a: Dictionary = _actions[i]
+		_action_page[i] = int(a["page"])
+		_action_on_point[i] = 1 if String(a["kind"]) == "point" else 0
+		_action_on_line[i] = 1 if String(a["kind"]) != "point" and a.has("at") else 0
+		_action_line[i] = Vector2.ZERO
+		if _action_on_line[i]:
+			var up := float(a.get("h", 0.0)) * 0.5 if String(a["kind"]) == "draw" else 0.0
+			_action_line[i] = Vector2((a["at"] as Vector2).x + float(a["w"]) * 0.5, (a["at"] as Vector2).y - up)
 		(_by_page.get_or_add(int(a["page"]), []) as Array).append(i)
 		(_by_kind.get_or_add(String(a["kind"]), []) as Array).append(i)
 		_leaf[i] = int(a.get("leaf", -1))
@@ -913,7 +947,7 @@ func _pick_up() -> Vector2:
 	var i: int = pen()._first_done()
 	if i < 0 or i >= pen()._plan.size():
 		return Vector2(INF, INF)
-	var start := float(pen()._plan[i]["start"])
+	var start: float = pen().plan_start[i]
 	if start == INF:
 		start = _first_guess()
 		if start == INF:
@@ -922,15 +956,15 @@ func _pick_up() -> Vector2:
 	return Vector2(to - PICK_UP, to)
 
 
-## The pen picked up from where it lies ([method DeskLook.pen_rest]): `{xf, f}`, the pose whole - lying on its widest until
-## [method _pick_up] begins; then on its way into the hand ([method _lift]) to its own pose [param base], which it is as the
-## pick-up ends; {} from then on.
-func _pick_up_pose(base: Transform3D) -> Dictionary:
+## The pen picked up from where it lies ([method DeskLook.pen_rest]): its transform - lying on its widest until [method _pick_up]
+## begins; then on its way into the hand ([method _lift]) to its own pose [param base], which it is as the pick-up ends; null
+## from then on.
+func _pick_up_pose(base: Transform3D) -> Variant:
 	var w := _pick_up()
 	if w.y < INF and _now >= w.y:
-		return {}
+		return null
 	var u := clampf((_now - w.x) / PICK_UP, 0.0, 1.0) if w.x < INF else 0.0
-	return {"xf": _lift(base, _first_pen, u), "f": 1.0}
+	return _lift(base, _first_pen, u)
 
 
 ## When the pen is set down: `(from, to)`, seconds - [constant SET_DOWN_AFTER] after its last action ends (and anything
@@ -949,14 +983,14 @@ func _set_down() -> Vector2:
 	return Vector2(end + SET_DOWN_AFTER, end + SET_DOWN_AFTER + PICK_UP)
 
 
-## The pen set down where it lies ([method DeskLook.pen_rest]) once its writing is done: `{xf, f}` as [method
-## _pick_up_pose] gives it, the pick-up's way back ([method _lift]) from its own pose [param base] (the pen in hand, at its own
-## place), lying there from then on; {} before [method _set_down] begins.
-func _set_down_pose(base: Transform3D) -> Dictionary:
+## The pen set down where it lies ([method DeskLook.pen_rest]) once its writing is done: its transform as [method _pick_up_pose]
+## gives it, the pick-up's way back ([method _lift]) from its own pose [param base] (the pen in hand, at its own place), lying
+## there from then on; null before [method _set_down] begins.
+func _set_down_pose(base: Transform3D) -> Variant:
 	var w := _set_down()
 	if w.x == INF or _now <= w.x:
-		return {}
-	return {"xf": _lift(base, _pen_in_hand(), 1.0 - clampf((_now - w.x) / PICK_UP, 0.0, 1.0)), "f": 1.0}
+		return null
+	return _lift(base, _pen_in_hand(), 1.0 - clampf((_now - w.x) / PICK_UP, 0.0, 1.0))
 
 
 ## Pen [param k] on its way between its place and the hand: lying where it is at [param u] 0; held by its grip ([constant
@@ -975,10 +1009,27 @@ func _lift(base: Transform3D, k: int, u: float) -> Transform3D:
 	return Transform3D(turned, grip - turned.y * PICK_GRIP)
 
 
-## Pen [param k] lying at its place ([method DeskLook.pen_rest] by a pad, beside a book's leaves), on its widest.
+## Pen [param k] lying at its place ([method DeskLook.pen_rest] by a pad, beside a book's leaves), on its widest: worked out
+## once for the look and the pad where they stand.
 func _lying(k: int) -> Transform3D:
 	if on_book():
 		return _pad.lying(k, PEN_R * 1.04)
+	if not is_same(look, _lying_seen) or _pad.transform != _lying_pad:
+		_lying_seen = look
+		_lying_pad = _pad.transform
+		_lying_xf = []
+	while _lying_xf.size() <= k:
+		_lying_xf.append(_lying_made(_lying_xf.size()))
+	return _lying_xf[k]
+
+
+var _lying_seen = null                    # the look the pens' lying poses were worked out for ...
+var _lying_pad := Transform3D.IDENTITY    # ...and the pad's place
+var _lying_xf: Array[Transform3D] = []    # ...each pen's, in order
+
+
+## Pen [param k] lying at its place by the pad ([method _lying]).
+func _lying_made(k: int) -> Transform3D:
 	var rest := DeskLook.pen_rest(look, LegalPad.DESK_Y, k)
 	var lie := Vector3.UP * PEN_R * 1.04
 	var nib: Vector3 = _pad.transform * ((rest["nib"] as Vector3) + lie)
@@ -1030,9 +1081,10 @@ func _pen_in_hand_own() -> int:
 
 ## (asked of the part that answers `writing_place_pen`, else the page's own, [method _place_pen_own])
 func _place_pen() -> void:
-	var by := _answer("writing_place_pen")
-	if by != null:
-		by.call("writing_place_pen")
+	if not _frame_answers_taken:
+		_take_frame_answers()
+	if _place_pen_by != null:
+		_place_pen_by.writing_place_pen()
 	else:
 		_place_pen_own()
 
@@ -1043,18 +1095,19 @@ func _place_pen_own() -> void:
 
 ## (asked of the part that answers `writing_pen_xf`, else the page's own, [method _pen_xf_own])
 func _pen_xf() -> Transform3D:
-	var by := _answer("writing_pen_xf")
-	return by.call("writing_pen_xf") if by != null else _pen_xf_own()
+	if not _frame_answers_taken:
+		_take_frame_answers()
+	return _pen_xf_by.writing_pen_xf() if _pen_xf_by != null else _pen_xf_own()
 
 
 ## The pen's transform at [member _now]: in the hand ([method _held_xf]), or on its way from where it lies or back to it. A part
 ## that lays poses of its own over it answers for itself.
 func _pen_xf_own() -> Transform3D:
 	var base := _held_xf()
-	var pose := _pick_up_pose(base)
-	if pose.is_empty():
+	var pose: Variant = _pick_up_pose(base)
+	if pose == null:
 		pose = _set_down_pose(base)
-	return base if pose.is_empty() else _blend(base, pose["xf"], float(pose["f"]))
+	return base if pose == null else pose
 
 
 ## The pen in the hand at [member _now]: its nib where [method PenPart.pen_at] says, its body leaning as the hand does ([method
@@ -1081,6 +1134,6 @@ func _held_xf() -> Transform3D:
 	if still > 0.0:
 		# ...a settled hand readjusting its hold now and then: the top turned, the nib barely moved
 		var hold := Pen.readjust(_now, _seed)
-		up = Pen.turned(up, float(hold["yaw"]) * still, float(hold["tilt"]) * still)
-		nib += (hold["nib"] as Vector3) * still
+		up = Pen.turned(up, hold.yaw * still, hold.tilt * still)
+		nib += hold.nib * still
 	return Pen.frame(nib, up)

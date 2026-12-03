@@ -52,14 +52,24 @@ var _host: VoiceHost = null
 var _host_up := false
 var _host_dead := false          # the voice host could not start or stopped
 var _pid := -1
-var _run := {}              # the host program running: {job, out, log, path}
+var _run_job := ""          # the host program running: its job, and the log it writes
+var _run_log := ""
 var _env_wait := ""         # the job waiting for the music environment ("render" / "analyze"), and its spec
 var _spec := {}
 var _look := 0.0
 var _said := ""
 var _listing := -1        # the voices asked of the host, for the singers ([method list_singers])
 var _listed := Callable()
-var _save := {}           # a mix being saved as another format: {pid, dest, log, progress, seconds}
+var _save: Saving = null   # a mix being saved as another format
+
+
+## A mix being saved as another format: FFmpeg's process, where it writes, its log and progress files, the mix's seconds.
+class Saving:
+	var pid := -1
+	var dest := ""
+	var log := ""
+	var progress := ""
+	var seconds := 0.0
 
 
 func _ready() -> void:
@@ -164,19 +174,24 @@ func save_as(src: String, dest: String) -> String:
 	# the mix's length from its size: 16-bit stereo at 44.1 kHz after a 44-byte header (render.py writes it so)
 	var f := FileAccess.open(src, FileAccess.READ)
 	var seconds := float(f.get_length() - 44) / (44100.0 * 4.0) if f != null else 0.0
-	_save = {"pid": pid, "dest": dest, "log": log, "progress": progress, "seconds": seconds}
+	_save = Saving.new()
+	_save.pid = pid
+	_save.dest = dest
+	_save.log = log
+	_save.progress = progress
+	_save.seconds = seconds
 	set_process(true)
 	return ""
 
 
 ## How far a save is, 0-1, from FFmpeg's progress file.
 func _saved_fraction() -> float:
-	var text := FileAccess.get_file_as_string(String(_save["progress"]))
+	var text := FileAccess.get_file_as_string(_save.progress)
 	var best := 0.0
 	for line in text.split("\n"):
 		if line.begins_with("out_time_us=") or line.begins_with("out_time_ms="):
 			best = maxf(best, line.substr(12).to_float() / 1_000_000.0)
-	return clampf(best / maxf(float(_save["seconds"]), 0.01), 0.0, 1.0)
+	return clampf(best / maxf(_save.seconds, 0.01), 0.0, 1.0)
 
 
 ## The voice host, this node's own, started the first time it is wanted: what a stream ([SongStream]) sings its lines
@@ -227,14 +242,14 @@ func analyze(song: String, lines: Array, folder: String) -> void:
 
 
 func _process(delta: float) -> void:
-	if not _save.is_empty():
-		if Subprocess.alive(int(_save["pid"])):
+	if _save != null:
+		if Subprocess.alive(_save.pid):
 			saving.emit(_saved_fraction())
 		else:
-			var dest := String(_save["dest"])
+			var dest := _save.dest
 			var ok := FileAccess.file_exists(dest)
-			var why := "" if ok else FileAccess.get_file_as_string(String(_save["log"])).strip_edges().right(200)
-			_save = {}
+			var why := "" if ok else FileAccess.get_file_as_string(_save.log).strip_edges().right(200)
+			_save = null
 			set_process(not _job.is_empty())
 			done.emit("save", ok, dest, why)
 	if not _env_wait.is_empty():
@@ -245,7 +260,7 @@ func _process(delta: float) -> void:
 	_look += delta
 	if _look >= LOOK:
 		_look = 0.0
-		var tail := FileAccess.get_file_as_string(String(_run["log"])).strip_edges()
+		var tail := FileAccess.get_file_as_string(_run_log).strip_edges()
 		var last := tail.substr(tail.rfind("\n") + 1) if not tail.is_empty() else ""
 		if not last.is_empty() and not last.begins_with("Traceback") and not last.begins_with(" "):
 			_say(last)
@@ -364,18 +379,19 @@ func _start_host(job: String) -> void:
 	if _pid <= 0:
 		_fail(job, "the music host could not start")
 		return
-	_run = {"job": job, "log": log}
+	_run_job = job
+	_run_log = log
 	_say("rendering the parts" if job == "render" else "listening to the song")
 
 
 func _land() -> void:
-	var job := String(_run.get("job", ""))
+	var job := _run_job
 	var done_path := _folder.path_join("done.json")
 	var res: Variant = JSON.parse_string(FileAccess.get_file_as_string(done_path)) if FileAccess.file_exists(done_path) else null
 	if not (res is Dictionary) or not bool((res as Dictionary).get("ok", false)):
 		var why := String((res as Dictionary).get("error", "")) if res is Dictionary else ""
 		if why.is_empty():
-			why = FileAccess.get_file_as_string(String(_run["log"])).strip_edges().right(300)
+			why = FileAccess.get_file_as_string(_run_log).strip_edges().right(300)
 		_fail(job, why)
 		return
 	_job = ""

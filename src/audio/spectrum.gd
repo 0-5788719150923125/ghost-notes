@@ -173,7 +173,7 @@ var _flux_slow := 0.0           # long EMA - the passage's baseline
 # Per-band smoothing (anti-jitter). Lerp factor toward the new value each frame.
 const SMOOTH := 0.4
 var _sm_bands := PackedFloat32Array()
-var _sm_named := {}
+var _sm_named := PackedFloat64Array([0.0, 0.0, 0.0, 0.0, 0.0])   # bass, low mid, mid, high, treble, smoothed
 var _band_lo := PackedFloat32Array()   # precomputed per-band edges
 var _band_hi := PackedFloat32Array()
 
@@ -311,7 +311,20 @@ func _bake_cache_path() -> String:
 ## the beat pulses on the song's beats (fullest on a bar's first), the beat period is its beat and the movement rises
 ## where its sections begin - nothing guessed from a mix whose loudness hardly moves. {} for a song read by ear. The
 ## spectrum and the harmony are still what is heard.
-var known := {}
+var known := {}:
+	set(v):
+		known = v
+		_known_beats = v.get("beats", PackedFloat32Array())
+		_known_bar = maxi(int(v.get("bar", 4)), 1)
+		_known_has_beat = v.has("beat")
+		_known_beat = float(v.get("beat", 0.5))
+		_known_sections = v.get("sections", PackedFloat32Array())
+## ...as a frame reads it ([method _known_frame]).
+var _known_beats := PackedFloat32Array()
+var _known_bar := 4
+var _known_has_beat := false
+var _known_beat := 0.5
+var _known_sections := PackedFloat32Array()
 ## Seconds on the session clock where the song's own second 0 is heard (a file's held intro; a stream's start, minus
 ## where in the song it began): the grid's times are read against it.
 var known_origin := 0.0
@@ -987,7 +1000,7 @@ func _hear(f: AudioFeatures, pos: float) -> void:
 		_wav_path = _loaded_path
 		_wav = HeardWave.wav_info(_loaded_path) if _loaded_path.to_lower().ends_with(".wav") else {}
 	if not _wav.is_empty():
-		f.hear_from(HeardWave.of_wav.bind(_wav_path, _wav, pos))
+		f.hear_wav(_wav_path, _wav, pos)
 	elif not nested:
 		f.hear_from(_heard.caught())
 
@@ -997,15 +1010,15 @@ func _hear(f: AudioFeatures, pos: float) -> void:
 # begins.
 func _known_frame(f: AudioFeatures) -> void:
 	var t := f.time - known_origin
-	var beats: PackedFloat32Array = known.get("beats", PackedFloat32Array())
+	var beats := _known_beats
 	var i := beats.bsearch(t, true) - 1
 	if i >= 0:
 		var since := t - beats[i]
-		var bar := maxi(int(known.get("bar", 4)), 1)
-		var peak := 1.0 if i % bar == 0 else 0.75
+		var peak := 1.0 if i % _known_bar == 0 else 0.75
 		f.beat = maxf(0.0, peak - since * 4.0) if since >= 0.0 else 0.0
-	f.beat_period = float(known.get("beat", f.beat_period))
-	var secs: PackedFloat32Array = known.get("sections", PackedFloat32Array())
+	if _known_has_beat:
+		f.beat_period = _known_beat
+	var secs := _known_sections
 	var k := secs.bsearch(t, true) - 1
 	if k >= 0 and t - secs[k] < 2.0:
 		f.movement = maxf(f.movement, 1.0 - (t - secs[k]) / 2.0)
@@ -1039,11 +1052,11 @@ func _fill_bands(f: AudioFeatures) -> void:
 		var raw := _band_energy(_band_lo[i], _band_hi[i])
 		_sm_bands[i] = lerpf(_sm_bands[i], raw, SMOOTH)
 		f.bands[i] = _sm_bands[i]
-	f.bass = _smooth_named("bass", NAMED.bass)
-	f.low_mid = _smooth_named("low_mid", NAMED.low_mid)
-	f.mid = _smooth_named("mid", NAMED.mid)
-	f.high = _smooth_named("high", NAMED.high)
-	f.treble = _smooth_named("treble", NAMED.treble)
+	f.bass = _smooth_named(0, NAMED.bass)
+	f.low_mid = _smooth_named(1, NAMED.low_mid)
+	f.mid = _smooth_named(2, NAMED.mid)
+	f.high = _smooth_named(3, NAMED.high)
+	f.treble = _smooth_named(4, NAMED.treble)
 
 
 # Baked counterpart of _fill_bands: read the band frame at the current playback time and apply the
@@ -1059,15 +1072,15 @@ func _fill_bands_baked(f: AudioFeatures) -> void:
 	for i in BAND_COUNT:
 		_sm_bands[i] = lerpf(_sm_bands[i], raw[i], SMOOTH)
 		f.bands[i] = _sm_bands[i]
-	f.bass = _named_baked("bass", raw, NAMED.bass)
-	f.low_mid = _named_baked("low_mid", raw, NAMED.low_mid)
-	f.mid = _named_baked("mid", raw, NAMED.mid)
-	f.high = _named_baked("high", raw, NAMED.high)
-	f.treble = _named_baked("treble", raw, NAMED.treble)
+	f.bass = _named_baked(0, raw, NAMED.bass)
+	f.low_mid = _named_baked(1, raw, NAMED.low_mid)
+	f.mid = _named_baked(2, raw, NAMED.mid)
+	f.high = _named_baked(3, raw, NAMED.high)
+	f.treble = _named_baked(4, raw, NAMED.treble)
 
 
-# A named band averaged from the baked log bands over its frequency range, smoothed.
-func _named_baked(key: String, raw: PackedFloat32Array, pair: Array) -> float:
+# A named band (its [member _sm_named] slot) averaged from the baked log bands over its frequency range, smoothed.
+func _named_baked(slot: int, raw: PackedFloat32Array, pair: Array) -> float:
 	var ratio := FREQ_MAX / FREQ_MIN
 	var b0 := clampi(int(BAND_COUNT * log(float(pair[0]) / FREQ_MIN) / log(ratio)), 0, BAND_COUNT - 1)
 	var b1 := clampi(int(BAND_COUNT * log(float(pair[1]) / FREQ_MIN) / log(ratio)), 0, BAND_COUNT - 1)
@@ -1075,18 +1088,16 @@ func _named_baked(key: String, raw: PackedFloat32Array, pair: Array) -> float:
 	for b in range(b0, b1 + 1):
 		s += raw[b]
 	var rawv := s / float(maxi(1, b1 - b0 + 1))
-	var prev: float = _sm_named.get(key, 0.0)
-	var v := lerpf(prev, rawv, SMOOTH)
-	_sm_named[key] = v
+	var v := lerpf(_sm_named[slot], rawv, SMOOTH)
+	_sm_named[slot] = v
 	return v
 
 
-# A named band, EMA-smoothed like the spectrum.
-func _smooth_named(key: String, pair: Array) -> float:
+# A named band (its [member _sm_named] slot), EMA-smoothed like the spectrum.
+func _smooth_named(slot: int, pair: Array) -> float:
 	var raw := _band_energy(pair[0], pair[1])
-	var prev: float = _sm_named.get(key, 0.0)
-	var v := lerpf(prev, raw, SMOOTH)
-	_sm_named[key] = v
+	var v := lerpf(_sm_named[slot], raw, SMOOTH)
+	_sm_named[slot] = v
 	return v
 
 

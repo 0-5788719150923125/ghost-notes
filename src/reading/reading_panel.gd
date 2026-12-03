@@ -1539,6 +1539,9 @@ func take_sig(body := "") -> String:
 				records[id] = v
 	var place := bed.of(true)
 	var parts := [b, cast, records, Director.intro_hold, Director.outro_hold, String(place.get("key", "")), bed.level()]
+	# ...and the fade its sound goes out by at the end of an outro hold ([method ShowFeed.end_gain])
+	if Director.outro_hold > 0.0:
+		parts.append(["end fade", ShowFeed.END_FADE])
 	# ...and the Environment's Level, where it is set (the bed is in the take)
 	if absf(bed.gain_db()) > 0.001:
 		parts.append(["bed gain", bed.gain_db()])
@@ -1913,6 +1916,11 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 		for i in range(f0, wet.size()):
 			var u := float(i - f0) / maxf(1.0, float(fade_n))
 			wet[i] *= 0.0 if u >= 1.0 else 0.5 + 0.5 * cos(PI * u)
+	elif outro > 0.0:
+		# ...and with no mark, everything heard goes out over the last of the outro hold, as the picture does
+		var from := maxi(0, wet.size() - int(ShowFeed.END_FADE * float(sr)))
+		for i in range(from, wet.size()):
+			wet[i] *= ShowFeed.end_gain(float(wet.size() - i) / float(sr), outro)
 
 	var abs_path := Splice.write_wav(String(job["path"]), wet, 2 if leans else 1, sr)
 	box.merge({"abs_path": abs_path, "words": words, "phones": phones, "spoken": spoken, "outro": outro,

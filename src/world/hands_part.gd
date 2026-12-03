@@ -206,9 +206,9 @@ func _take_document() -> void:
 ## Where the close begins (show time, s): the end of the last word - INF until it is heard. Nothing the hands do holds it: they go
 ## on under the outro and fade with it ([method WordsPart.end_of]).
 func last_sound() -> float:
-	var w := format.words_followed()
-	var f: ReadingFollower = w.get("follower")
-	var n := int(w.get("spoken_n", 0))
+	var w := format.held_words()
+	var f := w.follower
+	var n := w.spoken_n
 	if f == null or n == 0 or f.known_last() < n - 1:
 		return INF
 	return f.st1[f.known_last()]

@@ -187,6 +187,29 @@ static func own_log(name: String) -> PackedStringArray:
 ## like [method start]. Returns that call's Dictionary, empty on failure. The returned pid and pipe are the real
 ## program's (`setpriv` execs).
 static func start_with_pipe(path: String, args: PackedStringArray, tag := "") -> Dictionary:
+	return _start_with_pipe(path, args, tag)
+
+
+## ...the same, typed: its pid and the pipes to its stdio and its stderr; null on failure.
+static func start_piped(path: String, args: PackedStringArray, tag := "") -> Piped:
+	var info := _start_with_pipe(path, args, tag)
+	if info.is_empty():
+		return null
+	var out := Piped.new()
+	out.pid = int(info.get("pid", -1))
+	out.stdio = info.get("stdio")
+	out.stderr = info.get("stderr")
+	return out
+
+
+## A child started with a pipe to it ([method start_piped]).
+class Piped:
+	var pid := -1
+	var stdio: FileAccess = null
+	var stderr: FileAccess = null
+
+
+static func _start_with_pipe(path: String, args: PackedStringArray, tag: String) -> Dictionary:
 	var prog := _program(path)
 	if prog.is_empty():
 		return {}

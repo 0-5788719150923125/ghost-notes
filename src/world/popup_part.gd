@@ -97,10 +97,13 @@ const OPEN_DONE := 0.8
 ## The leaf starts to turn this long before the next scene's first word: early in the voice's rest for it
 ## ([constant PopupWalk.TURN_REST]).
 const TURN_EARLY := 2.8
-## The cover closes over this long after the last word has been said, shut by the outro hold ([method ShowFeed.tail]) and held
-## shut through it, the last of it fading out.
+## The book is closed in the outro hold ([method ShowFeed.tail]), over its back ([method book_shut_back]): from the hold's start,
+## never before the last word has been said, over as long as this where the hold has room and never less than [constant
+## CLOSING_LEAST]; shut a moment ([constant SHUT_HOLD]) before the last [constant END_FADE] of the show, which fades out.
 const CLOSING := 4.5
-const END_FADE := 2.4
+const CLOSING_LEAST := 1.5
+const SHUT_HOLD := 0.3
+const END_FADE := ShowFeed.END_FADE
 ## A turn to the sources is not begun with less than this long left to see them before the cover closes.
 const SOURCES_LEAST := 2.5
 
@@ -775,14 +778,21 @@ func book_opens_at() -> float:
 	return format.feed.lead()
 
 
-## How far the cover has closed again (0 until the end): over [constant CLOSING] from [method _close_start].
+## How far the book has closed again (0 until the end): over [method close_time] from [method _close_start].
 func _closing() -> float:
-	if format.feed.show_length() <= 0.0:
+	var length := format.feed.show_length()
+	if length <= 0.0:
 		return 0.0
-	return opened_at(format.feed.show_time(), _close_start(), CLOSING)
+	var start := _close_start()
+	return opened_at(format.feed.show_time(), start, close_time(length, start))
 
 
-## When the cover starts to close: shut by the outro hold, never before the last word has been said. Show time.
+## Read through, the book is closed over its back: the back board brought over, the cover it opened by face down.
+func book_shut_back() -> bool:
+	return format.feed.show_length() > 0.0 and format.feed.show_time() >= _close_start()
+
+
+## When the book starts to close: in the outro hold, never before the last word has been said. Show time.
 func _close_start() -> float:
 	var done := -INF
 	if typeset._subs != null and is_instance_valid(typeset._subs) and not (typeset._subs.words as Array).is_empty():
@@ -800,18 +810,25 @@ static func opened_at(t: float, start: float, over: float) -> float:
 	return smoothstep(0.0, 1.0, clampf((t - start) / maxf(over, 0.01), 0.0, 1.0))
 
 
-## When the cover of a show [param length] long starts to close, the last word ending at [param done]: shut as its last
-## [param outro] seconds begin, held shut through them, and never before the last word. Pure.
+## When the book of a show [param length] long starts to close, the last word ending at [param done]: as its last [param outro]
+## seconds begin - sooner where they are too few for the whole close before the show fades out - and never before the last
+## word. Pure.
 static func close_start(length: float, done: float, outro: float) -> float:
-	return maxf(length - outro - CLOSING, done + CLOSE_AFTER)
+	return maxf(minf(length - outro, length - END_FADE - SHUT_HOLD - CLOSING), done + CLOSE_AFTER)
+
+
+## How long the book of a show [param length] long takes to close from [param start]: [constant CLOSING], less where the show
+## would fade out before it is shut, never less than [constant CLOSING_LEAST]. Pure.
+static func close_time(length: float, start: float) -> float:
+	return clampf(length - END_FADE - SHUT_HOLD - start, CLOSING_LEAST, CLOSING)
 
 
 ## How long after the last word the cover may start to close (s).
 const CLOSE_AFTER := 0.6
 
 
-## Lit until the cover is shut and held, then out over the last [constant END_FADE] seconds (the Director's fade
-## would dim the whole outro, the close with it).
+## Lit until the book is shut, then out over the last [constant END_FADE] seconds (the Director's fade would dim the whole
+## outro, the close with it).
 func book_fade_out(bookend: float) -> float:
 	var slen = format.feed.show_length()
 	if slen <= 0.0:

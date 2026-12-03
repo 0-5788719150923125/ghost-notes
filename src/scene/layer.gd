@@ -225,8 +225,13 @@ class Bed:
 	var _hue := 0.0
 	var _energy := 0.0
 
+	var _told_sat: float = 0.0   # told at its making ([method _init]): what a frame reads
+	var _told_val: float = 0.0
+
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
+		_told_sat = num("sat", 0.5)
+		_told_val = num("val", 0.32)
 		_hue = num("hue", seed_rng.randf())
 		var n := int(num("pools", 3))
 		for i in n:
@@ -248,8 +253,8 @@ class Bed:
 
 	func draw(ci: CanvasItem, u: float) -> void:
 		# Vertical gradient quad (per-vertex colors), darker at the edges.
-		var sat: float = num("sat", 0.5)
-		var val: float = num("val", 0.32) * (0.7 + 0.5 * _energy)
+		var sat: float = _told_sat
+		var val: float = _told_val * (0.7 + 0.5 * _energy)
 		var top := Color.from_hsv(fposmod(_hue, 1.0), sat, val * 0.5)
 		var midc := Color.from_hsv(fposmod(_hue + 0.04, 1.0), sat, val)
 		var bot := Color.from_hsv(fposmod(_hue - 0.06, 1.0), sat * 0.8, val * 0.35)
@@ -299,8 +304,17 @@ class Fog:
 	var _beat_prev := 0.0
 	var _drift := 0.0
 
+	var _told_swirl: bool = false   # told at its making ([method _init]): what a frame reads
+	var _told_hue: float = 0.0
+	var _told_sat: float = 0.0
+	var _told_alpha: float = 0.0
+
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
+		_told_swirl = flag("swirl", true)
+		_told_hue = num("hue", 0.6)
+		_told_sat = num("sat", 0.12)
+		_told_alpha = num("alpha", 0.045)
 		var n := int(num("count", 7))
 		for i in n:
 			_blobs.append({
@@ -314,16 +328,16 @@ class Fog:
 		super(f, dt, h)
 		var beat_edge: bool = f.beat > 0.55 and _beat_prev <= 0.55
 		_beat_prev = f.beat
-		if beat_edge and flag("swirl", true):
+		if beat_edge and _told_swirl:
 			_swirl_vel += 0.5 * (0.4 + f.energy)
 		_swirl_vel = 0.05 + (_swirl_vel - 0.05) * exp(-1.2 * dt)
 		_swirl += _swirl_vel * dt
 		_drift += dt
 
 	func draw(ci: CanvasItem, u: float) -> void:
-		var tint_h: float = num("hue", 0.6)
-		var sat: float = num("sat", 0.12)
-		var alpha: float = num("alpha", 0.045)
+		var tint_h: float = _told_hue
+		var sat: float = _told_sat
+		var alpha: float = _told_alpha
 		var tint := Color.from_hsv(tint_h, sat, 0.92, alpha)
 		for b in _blobs:
 			var p: Vector2 = b.home
@@ -378,8 +392,19 @@ class Snow:
 	var _bank: Array = []    # shared crystal geometries (see [Crystal])
 	var _tb := TriBatch.new()
 
+	var _told_density_floor: float = 0.0   # told at its making ([method _init]): what a frame reads
+	var _told_density_gain: float = 0.0
+	var _told_fall: float = 0.0
+	var _told_hue: float = 0.0
+	var _told_sat: float = 0.0
+
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
+		_told_density_floor = num("density_floor", 0.35)
+		_told_density_gain = num("density_gain", 0.85)
+		_told_fall = num("fall", 0.10)
+		_told_hue = num("hue", 0.58)
+		_told_sat = num("sat", 0.06)
 		var n := int(num("count", 140))
 		# Most flakes are tiny flecks: squaring the size roll skews the distribution small so a few near ones read bigger.
 		var smax: float = num("size", 0.006)
@@ -422,10 +447,10 @@ class Snow:
 			- exp(-(3.0 if Layer.coverage_drive(f) > _coverage else 0.8) * dt))
 		# Density, the drizzle-to-downpour axis: the same fast-attack, slow-release shape as coverage, but it moves the flake
 		# count rather than the haze.
-		var want: float = clampf(num("density_floor", 0.35)
-			+ num("density_gain", 0.85) * Layer.density_drive(f), 0.0, 1.0)
+		var want: float = clampf(_told_density_floor
+			+ _told_density_gain * Layer.density_drive(f), 0.0, 1.0)
 		_density = lerpf(_density, want, 1.0 - exp(-(2.2 if want > _density else 0.5) * dt))
-		var speed: float = num("fall", 0.10) * (1.0 + 0.5 * f.energy)
+		var speed: float = _told_fall * (1.0 + 0.5 * f.energy)
 		for fl in _flakes:
 			var y0: float = fl.y
 			fl.y = fposmod(y0 + speed * float(fl.depth) * dt, 1.0)
@@ -441,8 +466,8 @@ class Snow:
 				fl.crystal = int(hash([k, "c"]) & 0x7FFFFFFF) % maxi(1, _bank.size())
 
 	func draw(ci: CanvasItem, u: float) -> void:
-		var base_h: float = num("hue", 0.58)
-		var sat: float = num("sat", 0.06)
+		var base_h: float = _told_hue
+		var sat: float = _told_sat
 		var centers := Layer.squall_centers(t)
 		# Whiteout veil: soft gaussian masses of heavy snow centered on the squalls, swelling with the harmonic coverage.
 		var va := clampf((_coverage - 0.12) * 0.85, 0.0, 0.62)
@@ -529,8 +554,23 @@ class Rain:
 	var _density := 0.6
 	var _tb := TriBatch.new()
 
+	var _told_slant: float = 0.0   # told at its making ([method _init]): what a frame reads
+	var _told_density_floor: float = 0.0
+	var _told_density_gain: float = 0.0
+	var _told_fall: float = 0.0
+	var _told_hue: float = 0.0
+	var _told_sat: float = 0.0
+	var _told_width: float = 0.0
+
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
+		_told_slant = num("slant", 0.16)
+		_told_density_floor = num("density_floor", 0.35)
+		_told_density_gain = num("density_gain", 0.85)
+		_told_fall = num("fall", 1.1)
+		_told_hue = num("hue", 0.58)
+		_told_sat = num("sat", 0.14)
+		_told_width = num("width", 1.5)
 		var n := int(num("count", 130))
 		for i in n:
 			var depth := seed_rng.randf_range(0.4, 1.0)
@@ -546,12 +586,12 @@ class Rain:
 		super(f, dt, h)
 		# The slant is smoothed: it shears every drop's x by slant*y, moving position and not just direction, so raw f.bass
 		# would scissor the whole sheet sideways by up to 60 px in a frame.
-		var want_slant: float = num("slant", 0.16) + 0.12 * sin(t * 0.3) + 0.16 * f.bass
+		var want_slant: float = _told_slant + 0.12 * sin(t * 0.3) + 0.16 * f.bass
 		_slant = lerpf(_slant, want_slant, 1.0 - exp(-2.5 * dt))
-		var want: float = clampf(num("density_floor", 0.35)
-			+ num("density_gain", 0.85) * Layer.density_drive(f), 0.0, 1.0)
+		var want: float = clampf(_told_density_floor
+			+ _told_density_gain * Layer.density_drive(f), 0.0, 1.0)
 		_density = lerpf(_density, want, 1.0 - exp(-(2.5 if want > _density else 0.6) * dt))
-		var spd: float = num("fall", 1.1) * (1.0 + 0.3 * f.energy)
+		var spd: float = _told_fall * (1.0 + 0.3 * f.energy)
 		for d in _drops:
 			var y0: float = d.y
 			d.y = fposmod(y0 + spd * float(d.speed) * dt, 1.0)
@@ -561,8 +601,8 @@ class Rain:
 				d.x = float(hash([k, "rx"]) & 0xFFFF) / 65535.0
 
 	func draw(ci: CanvasItem, u: float) -> void:
-		var col := Color.from_hsv(num("hue", 0.58), num("sat", 0.14), 0.9)
-		var w: float = maxf(1.0, num("width", 1.5))
+		var col := Color.from_hsv(_told_hue, _told_sat, 0.9)
+		var w: float = maxf(1.0, _told_width)
 		var dir := Vector2(_slant, 1.0).normalized()
 		for d in _drops:
 			var vis: float = smoothstep(0.0, 0.14, _density - float(d.rank))
@@ -602,8 +642,17 @@ class Fireflies:
 	var _bugs: Array = []
 	var _flow: FlowField
 
+	var _told_speed: float = 0.0   # told at its making ([method _init]): what a frame reads
+	var _told_jitter: float = 0.0
+	var _told_hue: float = 0.0
+	var _told_real_light: bool = false
+
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
+		_told_speed = num("speed", 0.06)
+		_told_jitter = num("jitter", 0.16)
+		_told_hue = num("hue", 0.16)
+		_told_real_light = flag("real_light", false)
 		_flow = FlowField.new(seed_rng.randi(), 2.2, 0.08)
 		var n := int(num("count", 40))
 		for i in n:
@@ -620,12 +669,12 @@ class Fireflies:
 	func update(f: AudioFeatures, dt: float, h: Vector2) -> void:
 		super(f, dt, h)
 		_flow.advance(dt)
-		var spd: float = num("speed", 0.06)
+		var spd: float = _told_speed
 		var beat_drive := f.beat + 0.3 * f.energy
 		for b in _bugs:
 			var v := _flow.at(b.pos) * spd
 			# Curl advection alone channels them into knots; a small random-walk diffusion keeps the field spread out.
-			var jit := Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * num("jitter", 0.16) * dt
+			var jit := Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * _told_jitter * dt
 			b.pos += v * dt + jit + Vector2(0.0, -0.004 * dt)   # slight rise
 			b.pos.x = wrapf(b.pos.x, -half.x - 0.05, half.x + 0.05)
 			b.pos.y = clampf(b.pos.y, -half.y - 0.05, half.y + 0.05)
@@ -634,8 +683,8 @@ class Fireflies:
 			b.glow = clampf(0.25 * twinkle + 0.85 * flare, 0.0, 1.0)
 
 	func draw(ci: CanvasItem, u: float) -> void:
-		var base_h: float = num("hue", 0.16)
-		var real: bool = flag("real_light", false)
+		var base_h: float = _told_hue
+		var real: bool = _told_real_light
 		for b in _bugs:
 			var c: Vector2 = b.pos * u
 			var v: float = b.glow
@@ -751,8 +800,13 @@ class Aurora:
 	var _ribbons: Array = []
 	var _f_cache: AudioFeatures = AudioFeatures.new()
 
+	var _told_hue: float = 0.0   # told at its making ([method _init]): what a frame reads
+	var _told_sat: float = 0.0
+
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
+		_told_hue = num("hue", 0.38)
+		_told_sat = num("sat", 0.55)
 		var n := int(num("count", 4))
 		for i in n:
 			# A few sparse, slowly drifting nodes along the wavelength where a gentle vibrato in the wave amplitude may act
@@ -802,8 +856,8 @@ class Aurora:
 		return float(rb.amp) * (1.0 + vib)
 
 	func draw(ci: CanvasItem, u: float) -> void:
-		var base_h: float = num("hue", 0.38)
-		var sat: float = num("sat", 0.55)
+		var base_h: float = _told_hue
+		var sat: float = _told_sat
 		var f := _f_cache
 		var steps := 26
 		for rb in _ribbons:
@@ -853,8 +907,15 @@ class Petals:
 	var _petals: Array = []
 	var _flow: FlowField
 
+	var _told_fall: float = 0.0   # told at its making ([method _init]): what a frame reads
+	var _told_hue: float = 0.0
+	var _told_sat: float = 0.0
+
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
+		_told_fall = num("fall", 0.08)
+		_told_hue = num("hue", 0.95)
+		_told_sat = num("sat", 0.5)
 		_flow = FlowField.new(seed_rng.randi(), 1.6, 0.06)
 		var n := int(num("count", 46))
 		for i in n:
@@ -877,7 +938,7 @@ class Petals:
 
 	func update(f: AudioFeatures, dt: float, h: Vector2) -> void:
 		super(f, dt, h)
-		var spd: float = num("fall", 0.08)
+		var spd: float = _told_fall
 		for p in _petals:
 			# Gentle, steady descent (each petal its own calm rate).
 			var vy: float = spd * float(p.fall_rate) * float(p.depth) * (1.0 + 0.2 * f.energy)
@@ -886,8 +947,8 @@ class Petals:
 			p.ang += float(p.spin) * dt * (0.6 + 0.25 * f.energy)
 
 	func draw(ci: CanvasItem, u: float) -> void:
-		var base_h: float = num("hue", 0.95)
-		var sat: float = num("sat", 0.5)
+		var base_h: float = _told_hue
+		var sat: float = _told_sat
 		for p in _petals:
 			# A smooth, slow, regular pendulum sway: the petal glides side to side at one steady rhythm.
 			var rock: float = float(p.sway_amp) * sin(t * float(p.sway_rate) + float(p.flutter))
@@ -953,8 +1014,21 @@ class Dust:
 	var _motes: Array = []
 	var _flow: FlowField
 
+	var _told_speed: float = 0.0   # told at its making ([method _init]): what a frame reads
+	var _told_jitter: float = 0.0
+	var _told_drift: float = 0.0
+	var _told_shaft: bool = false
+	var _told_shaft_x: float = 0.0
+	var _told_hue: float = 0.0
+
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
+		_told_speed = num("speed", 0.02)
+		_told_jitter = num("jitter", 0.10)
+		_told_drift = num("drift", 0.006)
+		_told_shaft = flag("shaft", true)
+		_told_shaft_x = num("shaft_x", -0.2)
+		_told_hue = num("hue", 0.12)
 		_flow = FlowField.new(seed_rng.randi(), 1.4, 0.04)
 		var n := int(num("count", 110))
 		for i in n:
@@ -968,21 +1042,21 @@ class Dust:
 	func update(f: AudioFeatures, dt: float, h: Vector2) -> void:
 		super(f, dt, h)
 		_flow.advance(dt)
-		var spd: float = num("speed", 0.02)
+		var spd: float = _told_speed
 		for m in _motes:
-			var jit := Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * num("jitter", 0.10) * dt
-			m.pos += _flow.at(m.pos) * spd * dt + jit + Vector2(num("drift", 0.006) * dt, 0.0)
+			var jit := Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * _told_jitter * dt
+			m.pos += _flow.at(m.pos) * spd * dt + jit + Vector2(_told_drift * dt, 0.0)
 			m.pos.x = wrapf(m.pos.x, -half.x - 0.05, half.x + 0.05)
 			m.pos.y = wrapf(m.pos.y, -half.y - 0.05, half.y + 0.05)
 
 	func draw(ci: CanvasItem, u: float) -> void:
 		# An optional soft shaft of light behind the motes.
-		if flag("shaft", true):
+		if _told_shaft:
 			# A soft shaft of light from above: a column of overlapping soft gaussian puffs that widen and fade as they descend.
 			# Its bright end sits well above the frame (only the soft falloff reaches in), so there is no hard flat top when the
 			# scene is panned or zoomed.
-			var sh := num("shaft_x", -0.2)
-			var hue := num("hue", 0.12)
+			var sh := _told_shaft_x
+			var hue := _told_hue
 			var x := sh * half.x * u
 			for i in 7:
 				var fy := float(i) / 6.0                        # 0 high (off-screen) .. 1 mid-low
@@ -990,7 +1064,7 @@ class Dust:
 				var pw := lerpf(0.22, 0.7, fy) * half.x * u     # the beam spreads downward
 				Layer.puff(ci, Vector2(x + sh * 0.08 * fy * half.x * u, py), pw,
 					Color.from_hsv(hue, 0.2, 1.0, 0.055 * (1.0 - 0.85 * fy)))
-		var mc := Color.from_hsv(num("hue", 0.12), 0.15, 1.0)
+		var mc := Color.from_hsv(_told_hue, 0.15, 1.0)
 		for m in _motes:
 			var c: Vector2 = m.pos * u
 			var v: float = 0.4 + 0.6 * (0.5 + 0.5 * sin(t * float(m.rate) + m.phase))
@@ -1024,8 +1098,13 @@ class Bubbles:
 	var _seeded := false              # prefill the whole frame on the first update (see update)
 	const CAP := 260
 
+	var _told_rise: float = 0.0   # told at its making ([method _init]): what a frame reads
+	var _told_hue: float = 0.0
+
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
+		_told_rise = num("rise", 0.17)
+		_told_hue = num("hue", 0.55)
 		_flow = FlowField.new(seed_rng.randi(), 1.4, 0.05)
 		# Vents spread across nearly the full width so bubbles rise from everywhere.
 		for i in seed_rng.randi_range(4, 7):
@@ -1046,7 +1125,7 @@ class Bubbles:
 			"size": size, "depth": depth,
 			# Terminal-velocity rise: buoyancy balances drag, so bubbles climb at a calm, bounded speed (bigger ones a little
 			# faster), heading for the surface.
-			"vy": num("rise", 0.17) * (0.7 + 10.0 * size) * rng.randf_range(0.9, 1.15),
+			"vy": _told_rise * (0.7 + 10.0 * size) * rng.randf_range(0.9, 1.15),
 			# A slight, slow lateral sway on the way up.
 			"wob_amp": rng.randf_range(0.005, 0.018),
 			"wob_rate": rng.randf_range(0.25, 0.7),
@@ -1120,7 +1199,7 @@ class Bubbles:
 		_pops = lp
 
 	func draw(ci: CanvasItem, u: float) -> void:
-		var tint := Color.from_hsv(num("hue", 0.55), 0.25, 1.0)   # the water's color bleeds into the glass
+		var tint := Color.from_hsv(_told_hue, 0.25, 1.0)   # the water's color bleeds into the glass
 		for b in _bubbles:
 			# Ease in at birth and out in the last moments, so a bubble thins away before it pops.
 			var fin: float = clampf(b.age * 3.0, 0.0, 1.0) * clampf((float(b.life) - b.age) * 4.0, 0.0, 1.0)
@@ -1194,8 +1273,15 @@ class Embers:
 	var _sparks: Array = []
 	var _flow: FlowField
 
+	var _told_speed: float = 0.0   # told at its making ([method _init]): what a frame reads
+	var _told_jitter: float = 0.0
+	var _told_lift: float = 0.0
+
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
+		_told_speed = num("speed", 0.05)
+		_told_jitter = num("jitter", 0.12)
+		_told_lift = num("lift", -0.05)
 		_flow = FlowField.new(seed_rng.randi(), 2.0, 0.07)
 		var n := int(num("count", 110))
 		var base_h := num("hue", 0.06)
@@ -1214,10 +1300,10 @@ class Embers:
 		super(f, dt, h)
 		_flow.advance(dt)
 		var beat_drive := f.beat + 0.4 * f.energy
-		var spd: float = num("speed", 0.05)
+		var spd: float = _told_speed
 		for s in _sparks:
-			var jit := Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * num("jitter", 0.12) * dt
-			s.pos += _flow.at(s.pos) * spd * dt + jit + Vector2(0.0, num("lift", -0.05) * dt)
+			var jit := Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * _told_jitter * dt
+			s.pos += _flow.at(s.pos) * spd * dt + jit + Vector2(0.0, _told_lift * dt)
 			s.pos.x = wrapf(s.pos.x, -half.x - 0.05, half.x + 0.05)
 			if s.pos.y < -half.y - 0.05:
 				s.pos.y = half.y + 0.05
@@ -1362,8 +1448,17 @@ class Clouds:
 
 	var _clouds: Array = []
 
+	var _told_hue: float = 0.0   # told at its making ([method _init]): what a frame reads
+	var _told_sat: float = 0.0
+	var _told_val: float = 0.0
+	var _told_alpha: float = 0.0
+
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
+		_told_hue = num("hue", 0.6)
+		_told_sat = num("sat", 0.12)
+		_told_val = num("val", 0.62)
+		_told_alpha = num("alpha", 0.07)
 		for i in int(num("count", 5)):
 			var puffs := []
 			for k in seed_rng.randi_range(4, 7):
@@ -1388,10 +1483,10 @@ class Clouds:
 				cl.pos.x = 1.35
 
 	func draw(ci: CanvasItem, u: float) -> void:
-		var hue := num("hue", 0.6)
-		var sat := num("sat", 0.12)
-		var val := num("val", 0.62)
-		var alpha := num("alpha", 0.07)
+		var hue := _told_hue
+		var sat := _told_sat
+		var val := _told_val
+		var alpha := _told_alpha
 		for cl in _clouds:
 			var c: Vector2 = Vector2(cl.pos.x * half.x, cl.pos.y * half.y) * u
 			var base: float = float(cl.size) * u
@@ -1720,8 +1815,13 @@ class Vapor:
 	## stand.
 	var tonal := Vector2.ZERO
 
+	var _told_sat: float = 0.0   # told at its making ([method _init]): what a frame reads
+	var _told_val: float = 0.0
+
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
+		_told_sat = num("sat", 0.85)
+		_told_val = num("val", 1.0)
 		var n := clampi(int(num("count", 5)), 1, 8)
 		var base_h := num("hue", 0.72)
 		var accent_h := num("accent", fposmod(base_h + 0.42, 1.0))
@@ -1868,8 +1968,8 @@ class Vapor:
 		var rys := PackedFloat32Array()
 		var cols := PackedVector3Array()
 		var glows := PackedFloat32Array()
-		var sat: float = num("sat", 0.85)
-		var val: float = num("val", 1.0)
+		var sat: float = _told_sat
+		var val: float = _told_val
 		for pl in _plumes:
 			var pos: Vector2 = pl.pos
 			xs.append(pos.x * half.x)
@@ -1908,7 +2008,7 @@ class Vapor:
 		# Constant: the warp gain is the shape of the twist, and modulating it re-warps space under the masses. Loudness
 		# reaches the motion through the rate the phase is integrated at (see update), where it can only change the speed.
 		_mat.set_shader_parameter("u_swirl", _swirl)
-		var rim := Color.from_hsv(fposmod(_rim, 1.0), clampf(num("sat", 0.85) * 0.9, 0.0, 1.0), 1.0)
+		var rim := Color.from_hsv(fposmod(_rim, 1.0), clampf(_told_sat * 0.9, 0.0, 1.0), 1.0)
 		_mat.set_shader_parameter("u_rim", Vector3(rim.r, rim.g, rim.b))
 
 	func draw(ci: CanvasItem, u: float) -> void:
@@ -1942,8 +2042,11 @@ class Rays:
 	var _rays: Array = []
 	var _e := 0.0
 
+	var _told_hue: float = 0.0   # told at its making ([method _init]): what a frame reads
+
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
+		_told_hue = num("hue", 0.52)
 		for i in int(num("count", 5)):
 			_rays.append({
 				"x": seed_rng.randf_range(-1.0, 1.0), "ang": seed_rng.randf_range(-0.3, 0.3),
@@ -1956,7 +2059,7 @@ class Rays:
 		_e = f.energy
 
 	func draw(ci: CanvasItem, u: float) -> void:
-		var hue := num("hue", 0.52)
+		var hue := _told_hue
 		for ry in _rays:
 			var sway := sin(t * float(ry.sway) + float(ry.phase)) * 0.07
 			# Above the visible top, not on it: `half` is what the camera can see (see [method SceneView.visible_half]), so a
@@ -2056,8 +2159,11 @@ class Volumetric:
 	var _mode := "cloud"
 	var _energy := 0.0
 
+	var _told_hue: float = 0.0   # told at its making ([method _init]): what a frame reads
+
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
+		_told_hue = num("hue", -1.0)
 		_mode = txt("mode", "cloud")
 		_sun = Vector3(rng.randf_range(-0.5, 0.5), rng.randf_range(0.55, 1.0), rng.randf_range(-0.2, 0.5)).normalized()
 		_driftx = rng.randf_range(0.03, 0.09) * (1.0 if rng.randf() < 0.5 else -1.0)
@@ -2094,7 +2200,7 @@ class Volumetric:
 		if n == 0:
 			return
 		var order := range(n)
-		order.sort_custom(func(a, b): return _puffs[a].pos.dot(_sun) > _puffs[b].pos.dot(_sun))
+		order.sort_custom(_sunward)
 		var total := 0.0
 		for p in _puffs:
 			total += float(p.dens)
@@ -2104,6 +2210,14 @@ class Volumetric:
 		for idx in order:
 			_puffs[idx].lit = exp(-2.2 * (cum / maxf(total, 0.001)))
 			cum += float(_puffs[idx].dens)
+
+	## Whether puff [param a] stands nearer the sun than puff [param b] (indices): the order the light reaches them.
+	func _sunward(a: int, b: int) -> bool:
+		return _puffs[a].pos.dot(_sun) > _puffs[b].pos.dot(_sun)
+
+	## Whether seen puff [param a] is farther than [param b]: drawn first.
+	func _farther(a: Dictionary, b: Dictionary) -> bool:
+		return a.d > b.d
 
 	func update(f: AudioFeatures, dt: float, h: Vector2) -> void:
 		super(f, dt, h)
@@ -2123,7 +2237,7 @@ class Volumetric:
 		_lens.fov = _fov
 		_lens.prepare()
 		var focal := 1.0 / tan(deg_to_rad(_fov) * 0.5)
-		var tint := num("hue", -1.0)
+		var tint := _told_hue
 		var sun_c := Color(1.0, 0.96, 0.88)        # warm sunlit white ...
 		var shad_c := Color(0.42, 0.46, 0.6)       # ... cool shadow
 		if tint >= 0.0:                            # optional palette tint (e.g. sunset clouds)
@@ -2134,7 +2248,7 @@ class Volumetric:
 			var d := _lens.depth(p.pos)
 			if d > _lens.near:
 				vis.append({"p": p, "d": d})
-		vis.sort_custom(func(a, b): return a.d > b.d)        # far first (painter's)
+		vis.sort_custom(_farther)        # far first (painter's)
 		var base_a := 0.30 if _mode == "fog" else 0.42
 		for it in vis:
 			var p: Dictionary = it.p
@@ -2169,8 +2283,13 @@ class Flare:
 	var _energy := 0.0
 	var _drift := 0.0
 
+	var _told_hue: float = 0.0   # told at its making ([method _init]): what a frame reads
+	var _told_fisheye: float = 0.0
+
 	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
 		super(seed_rng, c)
+		_told_hue = num("hue", 0.58)
+		_told_fisheye = num("fisheye", 0.22)
 		var ang := seed_rng.randf() * TAU
 		_src = Vector2(cos(ang), sin(ang)) * seed_rng.randf_range(0.5, 0.85)   # source toward an edge
 		for i in seed_rng.randi_range(6, 10):
@@ -2193,8 +2312,8 @@ class Flare:
 		return Vector2(d.x * half.x, d.y * half.y) * u
 
 	func draw(ci: CanvasItem, u: float) -> void:
-		var base_h: float = num("hue", 0.58)
-		var k_fish: float = num("fisheye", 0.22)
+		var base_h: float = _told_hue
+		var k_fish: float = _told_fisheye
 		var e := _energy
 		var src := _src.rotated(0.08 * sin(t * 0.2 + _drift))        # the source drifts slowly
 		var src_px := _px(src, k_fish, u)
@@ -2248,18 +2367,34 @@ class Veil:
 
 	var _coverage := 0.0
 
+	var _told_floor: float = 0.0   # told at its making ([method _init]): what a frame reads
+	var _told_gain: float = 0.0
+	var _told_max: float = 0.0
+	var _told_hue: float = 0.0
+	var _told_sat: float = 0.0
+	var _told_val: float = 0.0
+
+	func _init(seed_rng: RandomNumberGenerator, c: Dictionary = {}) -> void:
+		super(seed_rng, c)
+		_told_floor = num("floor", 0.12)
+		_told_gain = num("gain", 0.9)
+		_told_max = num("max", 0.6)
+		_told_hue = num("hue", 0.58)
+		_told_sat = num("sat", 0.05)
+		_told_val = num("val", 1.0)
+
 	func update(f: AudioFeatures, dt: float, h: Vector2) -> void:
 		super(f, dt, h)
 		var drive := Layer.coverage_drive(f)
 		_coverage = lerpf(_coverage, drive, 1.0 - exp(-(3.0 if drive > _coverage else 0.8) * dt))
 
 	func draw(ci: CanvasItem, u: float) -> void:
-		var va := clampf((_coverage - num("floor", 0.12)) * num("gain", 0.9), 0.0, num("max", 0.6))
+		var va := clampf((_coverage - _told_floor) * _told_gain, 0.0, _told_max)
 		if va <= 0.004:
 			return
-		var hue := num("hue", 0.58)
-		var sat := num("sat", 0.05)
-		var val := num("val", 1.0)
+		var hue := _told_hue
+		var sat := _told_sat
+		var val := _told_val
 		for sc in Layer.squall_centers(t):
 			Layer.puff(ci, Vector2(sc.x * half.x, sc.y * half.y) * u,
 				(0.55 + 0.45 * _coverage) * maxf(half.x, half.y) * u,

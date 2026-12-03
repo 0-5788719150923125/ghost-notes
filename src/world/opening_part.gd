@@ -24,7 +24,7 @@ const FIELDS := {
 var _blur: IntroBlur = null
 var _title: TitleCard = null
 var _subs: Object = null
-var _doc_v := -2
+var _seen := -2
 
 
 func mount(_st: SubViewport) -> void:
@@ -62,7 +62,7 @@ func owns_bookend() -> bool:
 
 func bind_captions(subs) -> bool:
 	_subs = subs
-	_doc_v = -2
+	_seen = -2
 	if _title != null:
 		_read_document()
 	return false
@@ -99,7 +99,7 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 ## the reading the words were placed for ([member ReadingFollower.offset], a reading started again part way in it).
 func show_now(t: float) -> float:
 	var now := float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") else t
-	var follower: ReadingFollower = format.words_followed().get("follower")
+	var follower := format.held_words().follower
 	return now + (follower.offset if follower != null else 0.0)
 
 
@@ -108,8 +108,24 @@ func show_now(t: float) -> float:
 func brightness_at(t: float, now: float) -> float:
 	var close := float(format.asked("close_from", [], last_word()))
 	var own := float(format.asked("brightness_scale", [now], 1.0))
-	return clampf(clampf(t / maxf(float(setting("fade_up")), 0.01), 0.0, 1.0)
+	if not _settings_taken:
+		_take_settings()
+	return clampf(clampf(t / maxf(_fade_up, 0.01), 0.0, 1.0)
 		* Openings.fade_out(now, close, format.feed.tail()) * format.feed.live_fade * own, 0.0, 1.0)
+
+
+## The settings its frame reads, read once into typed fields (again as a note sets one, [method settings_changed]).
+func _take_settings() -> void:
+	_settings_taken = true
+	_fade_up = float(setting("fade_up"))
+
+
+func settings_changed() -> void:
+	_settings_taken = false
+
+
+var _settings_taken := false
+var _fade_up := 0.0
 
 
 ## Where the opening's settle begins: the format's own where it holds it (a desk's, a letter's, a table's), else the spine's.
@@ -135,7 +151,7 @@ func title_alpha_at(now: float) -> float:
 
 ## Where the opening's settle before the first word begins (show time, s): INF until the first word is heard.
 func opening() -> float:
-	var follower: ReadingFollower = format.words_followed().get("follower")
+	var follower := format.held_words().follower
 	if follower == null or follower.said0.is_empty() or follower.said0[0] == ReadingFollower.NO_TIME:
 		return INF
 	return follower.said0[0] - Openings.settle(follower.said0[0])
@@ -143,9 +159,9 @@ func opening() -> float:
 
 ## Where the close begins (show time, s): the end of the last word, INF until it is heard. Nothing the hands do holds it.
 func last_word() -> float:
-	var w := format.words_followed()
-	var follower: ReadingFollower = w.get("follower")
-	var n := int(w.get("spoken_n", 0))
+	var w := format.held_words()
+	var follower := w.follower
+	var n := w.spoken_n
 	if follower == null or n == 0:
 		return INF
 	var last := follower.known_last()
@@ -157,9 +173,9 @@ func _read_document() -> void:
 	if _subs == null or not is_instance_valid(_subs):
 		return
 	var v := LiveDocument.version(_subs)
-	if v >= 0 and v == _doc_v:
+	if v >= 0 and v == _seen:
 		return
-	_doc_v = v
+	_seen = v
 	var d: Dictionary = _subs.get("document") if _subs.get("document") is Dictionary else {}
 	_title.channel = String(d.get("title", ""))
 	_title.byline = String(d.get("byline", ""))

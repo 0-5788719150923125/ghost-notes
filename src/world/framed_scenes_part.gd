@@ -251,7 +251,7 @@ func _px_for(i: int) -> int:
 	var r := _on_screen(i)
 	var tall := maxf(r.size.y, r.size.x / maxf(_lay.aspect_of(i), 0.01))
 	var most := FRAME_MOST if (i == _lay.read or i == _lay.film_at) else _px
-	var rect: Rect2 = _lay.frames[i]["rect"]
+	var rect := _lay.rects[i]
 	var page_px := int(rect.size.y * float(drawn.setting("scale")) * OVERSAMPLE) if drawn != null else most
 	return clampi(int(round(tall * OVERSAMPLE)), IDLE, maxi(IDLE, mini(most, page_px)))
 
@@ -367,7 +367,10 @@ func _tick(features, delta: float) -> void:
 
 ## An export renders offline, a frame at a time: nothing to save by holding a frame there.
 func _export() -> bool:
-	return OS.get_cmdline_user_args().has("--export")
+	return _exporting
+
+
+static var _exporting := OS.get_cmdline_user_args().has("--export")     # whether this process renders an export
 
 
 ## Where frame [param i] of the spread open stands on the stage (px), flat on its page; far off where it is behind the eye.
@@ -375,7 +378,7 @@ func _on_screen(i: int) -> Rect2:
 	var cam: Camera3D = format.world_camera
 	if cam == null or not cam.is_inside_tree() or bound == null:
 		return Rect2(-1e6, -1e6, 1.0, 1.0)
-	var rect: Rect2 = _lay.frames[i]["rect"]
+	var rect := _lay.rects[i]
 	var p := _lay.page_of(i)
 	var book: Node3D = bound._book
 	var out := Rect2()
@@ -463,7 +466,7 @@ func book_reading_at() -> BookKit.FrameRead:
 	if _lay == null or _lay.spread_i < 0 or _lay.read >= _lay.frames.size():
 		return null
 	var page := _lay.page_of(_lay.read)
-	var rect: Rect2 = _lay.frames[_lay.read]["rect"]
+	var rect := _lay.rects[_lay.read]
 	var whole := _lay.read == _lay.film_at
 	if _reading_at == null or not _reading_at.says(page, rect, _shot, whole):
 		_reading_at = BookKit.FrameRead.new(page, rect, _shot, whole)

@@ -925,8 +925,21 @@ static func _lens(stage: Dictionary) -> Vector2:
 	return Cameras.lens(float(stage.get("fov", 42.0)), float(stage.get("aspect", 16.0 / 9.0)))
 
 
-## Mote [param m] of a population ([param pop]) at show time [param t]: `{pos, bright}`. Pure.
+## Mote [param m] of a population ([param pop]) at show time [param t]: `{pos, bright, presence}` ([method mote]). Pure.
 static func mote_at(pop: Dictionary, m: Dictionary, t: float) -> Dictionary:
+	var at := mote(pop, m, t)
+	return {"pos": at.pos, "bright": at.bright, "presence": at.presence}
+
+
+## Where a mote is and how bright ([method mote]): its place, its brightness, and how much of it is here (0 away, 1 here).
+class Mote:
+	var pos := Vector3.ZERO
+	var bright := 1.0
+	var presence := 1.0
+
+
+## Mote [param m] of a population ([param pop]) at show time [param t], as a frame reads it. Pure.
+static func mote(pop: Dictionary, m: Dictionary, t: float) -> Mote:
 	var look: Dictionary = pop["look"]
 	var w: PackedFloat32Array = m["w"]
 	var ph: PackedFloat32Array = m["ph"]
@@ -1005,7 +1018,11 @@ static func mote_at(pop: Dictionary, m: Dictionary, t: float) -> Dictionary:
 	if flicker > 0.0:
 		var s := float(m["seed"])
 		bright *= 1.0 - flicker * 0.5 * (0.5 + 0.5 * sin(t * 11.0 + s)) * (0.5 + 0.5 * sin(t * 6.7 + s * 2.3))
-	return {"pos": p, "bright": bright, "presence": presence}
+	var out := Mote.new()
+	out.pos = p
+	out.bright = bright
+	out.presence = presence
+	return out
 
 
 ## What the wind does to mote [param m] of [param pop] at [param t]: `{off: Vector3 (meters, from where it would be in still air),
@@ -1357,14 +1374,14 @@ class Air:
 			var lit := pop.lit
 			for i in each.size():
 				var m: Dictionary = each[i]
-				var at := Effects.mote_at(pop.pop, m, t)
-				var pos: Vector3 = at["pos"]
-				var bright := float(at["bright"])
+				var at := Effects.mote(pop.pop, m, t)
+				var pos := at.pos
+				var bright := at.bright
 				var basis := Basis.IDENTITY
 				if speck:
 					# how far it went over the shutter, for its smear: the first column carries it (see the
 					# sprite shader)
-					var was: Vector3 = Effects.mote_at(pop.pop, m, t - Effects.SPECK_SHUTTER)["pos"]
+					var was := Effects.mote(pop.pop, m, t - Effects.SPECK_SHUTTER).pos
 					basis = Basis((pos - was) / Effects.SPECK_SHUTTER, Vector3.UP, Vector3.BACK)
 				mm.set_instance_transform(i, Transform3D(basis, pos))
 				var lc := pop.colors[i]

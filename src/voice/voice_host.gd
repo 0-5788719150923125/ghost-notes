@@ -300,15 +300,15 @@ func _spawn_host() -> void:
 		args.append("--gpu")
 	# blocking=false gives a FileAccess over the child's stdio pair. Through [Subprocess] so the host
 	# dies with ghost and does not outlive it holding the model.
-	var info := Subprocess.start_with_pipe(py, args, "voice host")
-	if info.is_empty():
+	var piped := Subprocess.start_piped(py, args, "voice host")
+	if piped == null:
 		_fail("host", "could not start the voice host process")
 		return
-	_pid = int(info.get("pid", -1))
-	_stdio = info.get("stdio")
+	_pid = piped.pid
+	_stdio = piped.stdio
 	# The child's stderr is a separate pipe: it is drained every frame and echoed with print(), so
 	# diagnostics reach the app's log and console (`>_`) and the child never blocks on a full pipe.
-	_stderr = info.get("stderr")
+	_stderr = piped.stderr
 	_rx = ""
 	_erx = ""
 
