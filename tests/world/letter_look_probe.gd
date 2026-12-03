@@ -41,6 +41,7 @@ const EnvFlags := preload("res://tests/world/environment_flags.gd")
 const ProbeMake := preload("res://tests/world/probe_make.gd")
 var _card := ""
 var _make := ""                    # a .prop.json kept in the probe's own library and played by the desk's books
+var _top := {}                     # the desk itself as the Props card sets it ([DeskMake]): `--top made=stone,wood=#7f8a92`
 
 
 func _ready() -> void:
@@ -65,6 +66,7 @@ func _run() -> void:
 			"--words": _word = float(args[i + 1])
 			"--things": _things = Array(String(args[i + 1]).split(",", false))
 			"--make": _make = args[i + 1]
+			"--top": _top = ProbeMake.fields_of(args[i + 1])
 			"--light", "--bright", "--shafts", "--fog", "--air", "--heard": EnvFlags.take(_environment, args[i], args[i + 1])
 			"--card": _card = String(args[i + 1]).c_unescape()
 			"--times":
@@ -87,6 +89,8 @@ func _run() -> void:
 		"ink": ink if ink is Dictionary else {}, "pictures": pictures}
 	if _things is Array:
 		letter["things"] = _things
+	if not _top.is_empty():
+		letter["top"] = _top
 	if not _make.is_empty():
 		var choice := ProbeMake.keep(_make)
 		if not choice.is_empty():

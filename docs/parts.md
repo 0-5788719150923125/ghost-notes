@@ -598,6 +598,7 @@ Test: tests/row/letter_rows_check.gd, tests/table/episode_desk_check.gd.
 | `card_text` On the index cards | `` | Written on the top index card or sticky note in the writer's hand and the desk's ink, line for line as typed here - smaller where it needs the room, wrapped to the card's width. Nothing on the desk moves for it: the cards lie where the desk's number put them, and the writing turns to read the nearest way up from the writer's seat. Seen at once while the show plays, paused or not. |
 | `things` On the desk | unset | What is on the desk, a key each of the desk's things, as ticked on the Props card (none: what the desk's number draws). |
 | `makes` Played by | `{}` | The kept props that play the desk's things, `{kind: {kept: name}}` (a desk thing refined on the Props card). |
+| `top` The desk | `{}` | What the note set of the desk itself on the Props card (`DeskMake`): its top's make, color, grain, boards, edge, inlay and relief, `{field: value}` with its `seed` where it was rolled - the rest the desk's number draws. |
 
 Named by: `popup`, `tablet`, `letter`, `desk`.
 

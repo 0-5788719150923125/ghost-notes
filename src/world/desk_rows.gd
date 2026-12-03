@@ -11,7 +11,12 @@ class_name DeskRows
 ## Its owner hands what draws the desk [method picks], touches the note on [signal changed] and dresses a playing desk again on
 ## [signal redress].
 ## Its keys, kept on the generic rows' `desk_look` (or here, with none): the desk's number (0: the owner's own), the index cards'
-## words, and, once chosen, `things` ([constant DeskLook.THINGS] keys) and `makes` (`{kind: {kept: name}}`).
+## words, and, once chosen, `things` ([constant DeskLook.THINGS] keys), `makes` (`{kind: {kept: name}}`) and the desk itself
+## (`desk`, [DeskMake]).
+##
+## WHAT IS ON THE DESK IS WHAT THE SCENE BUILDS ([method on_desk]): the look drawn as the scene draws it - its number, what its
+## definition tells the desk ([member told]) - and, once the set has stood, what it stood ([method DeskLook.stood_of]: nothing
+## under an open book).
 const KNOBS := {"seed": 0, "card_text": ""}
 ## The part whose rows these are ([DeskLookPart]).
 const PART := "desk_look"
@@ -27,6 +32,9 @@ var own_seed: Callable
 var environment := Callable()
 ## Where the shows stand whose things the desk's Choose… offers as seen ([member LibraryProps.seen_root]): its owner's to hand.
 var seen_root := ""
+## What the format's definition tells its desk ([method DeskLook.told_by], its set's `generated`): its owner's to hand, so the
+## desk is drawn as the scene draws it.
+var told := {}
 var _parts: PartRows = null      # the Format card's generic rows the desk's are on, null for none
 var _knobs := KNOBS.duplicate(true)
 var _props: DeskProps = null     # what is on it, as the Props card shows it ([method props])
@@ -124,11 +132,30 @@ func desk_things() -> Array:
 ## candles. Worked out once for each number and mood.
 func _drawn(n: int) -> Array:
 	var picks := DeskLook.picks_of({}, environment.call() if environment.is_valid() else {})
-	var key := "%d|%s" % [n, String(picks.get("mood", ""))]
+	var key := "%d|%s|%s" % [n, String(picks.get("mood", "")), str(told)]
 	if key != _drawn_key:
 		_drawn_key = key
-		_drawn_kinds = DeskLook.kinds(DeskLook.of(n, picks))
+		_drawn_kinds = DeskLook.kinds(DeskLook.of(n, picks, told))
 	return _drawn_kinds.duplicate()
+
+
+## What the scene builds on the desk, by [constant DeskLook.THINGS] key in its order, the mat among them where one lies: the
+## look drawn from the rows as the scene draws it ([method DeskLook.picks_of] in the Environment's light, [member told]), and
+## once its set has stood, what stood ([method DeskLook.stood_of]). Drawn again only when the rows or the light change.
+func on_desk() -> Array:
+	var rows := {"makes": desk_makes(), "card_text": card_text(), "top": desk_spec()}
+	if _get_knob("things") is Array:
+		rows["things"] = _get_knob("things")
+	var p := DeskLook.picks_of(rows, environment.call() if environment.is_valid() else {})
+	var key := str([desk_seed(), p, told])
+	if key != _on_key:
+		_on_key = key
+		_on_look = DeskLook.of(desk_seed(), p, told)
+	return DeskLook.stood_of(_on_look, desk_seed())
+
+
+var _on_key := ""
+var _on_look := {}
 
 
 ## Whether the desk's lamp is on in the light its number and the Environment give it ([method DeskLook.of]'s `lamp` share): the
@@ -162,7 +189,21 @@ func desk_makes() -> Dictionary:
 ## What a document hands the desk: its number (`desk`), what is on it and what plays it, and the cards' words ([method
 ## DeskLook.picks_of]).
 func picks() -> Dictionary:
-	return {"desk": desk_seed(), "things": desk_things(), "card_text": card_text(), "makes": desk_makes()}
+	var out := {"desk": desk_seed(), "things": desk_things(), "card_text": card_text(), "makes": desk_makes()}
+	if not desk_spec().is_empty():
+		out["top"] = desk_spec()
+	return out
+
+
+## What the note set of the desk itself ([DeskMake]): `{field: value}`, with its `seed` where it was rolled; {} its own.
+func desk_spec() -> Dictionary:
+	var v: Variant = _get_knob("top")
+	return (v as Dictionary).duplicate(true) if v is Dictionary else {}
+
+
+## The desk itself set as [param spec] ([method desk_spec]; {} back to the desk's own).
+func set_desk(spec: Dictionary) -> void:
+	_put_knob("top", spec.duplicate(true) if not spec.is_empty() else null)
 
 
 ## What is on the desk kept as it is now, before anything on the desk changes: the number moves it, never chooses it.

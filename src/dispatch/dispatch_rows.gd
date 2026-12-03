@@ -34,7 +34,7 @@ const KEY := "dispatch"
 const KNOBS := {"seed": 0, "things": {}, "desk": {}, "roots": {}, "phones": {}, "terminal_screen": {}, "radar_screen": {},
 	"receiver_glow": {}, "feed_screen": {}}
 ## The parts kept as properties and a number, and what each can be told.
-const PARTS := {"desk": DispatchDesk.FIELDS, "roots": Roots.FIELDS, "phones": DispatchSet.PHONE_FIELDS,
+const PARTS := {"desk": DeskMake.FIELDS, "roots": Roots.FIELDS, "phones": DispatchSet.PHONE_FIELDS,
 	"terminal_screen": DispatchSet.TERMINAL_FIELDS, "radar_screen": DispatchSet.RADAR_FIELDS,
 		"receiver_glow": DispatchSet.RECEIVER_FIELDS,
 	"feed_screen": DispatchSet.FEED_FIELDS}

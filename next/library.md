@@ -2,9 +2,10 @@
 
 **Status.** Built: the library (`user://library/`) holds kept props, voices, sounds, deliveries, environment elements, ornaments
 and textures. It is browsed in the Dex and searched by the set dresser. The Props card, roles any make can play, props refined into
-versions and agent-written surfaces are built too, and a book is one make, read open or lying closed in a desk's stack
-(`BookMake`). Awaiting the author's verdict on a first real Refine, the names, the 3D view, the
-Dex, kept voices by ear, and where the setting goes.
+versions and agent-written surfaces are built too; a book is one make, read open or lying closed in a desk's stack (`BookMake`);
+and the desk itself is one prop for every desk, the Dispatch desk's and each desk format's (`DeskMake`): its top's properties
+set or rolled on the Props card, the mat a thing of its own. Awaiting the author's verdict on a first real Refine, the names, the
+3D view, the Dex, kept voices by ear, and where the setting goes.
 
 ## Next
 - Many props in one role at once. An author makes several pens, each a prop playing "pen", and a scene sets out more than one of
@@ -17,7 +18,10 @@ Dex, kept voices by ear, and where the setting goes.
   registry any face can name (`shows: terminal`), they would let a kept terminal set on a table run.
 - A table show that feeds its things, such as a television at the table showing a picture.
 - The Dispatch desk's chair and the satellite monitor's arm as props. `DispatchSet` builds them today.
-- Kinds of desk (an L-shape, a standing desk, a glass top), and a table kept in the library and offered on the Dex.
+- The desk refined by an agent and kept with versions. Today `DeskMake` is a prop of properties, set by hand or rolled and kept
+  in the note; a desk kept in the library, refined as a table show's table is (`TableRefine`) and offered on the Dex, would
+  bring the table show's table, the Dispatch desk and the desk formats' to one kept desk.
+- Kinds of desk (an L-shape, a standing desk, a glass top).
 - A `Keys` registry every key handler reads, with `docs.py` failing a `KEY_` handled outside it, and a Keys shelf. Today
   `KeysWindow` lists the keys by hand.
 - More Dex shelves, a row each: actors, components, formats (definitions an agent writes, next/formats_as_data.md) and script

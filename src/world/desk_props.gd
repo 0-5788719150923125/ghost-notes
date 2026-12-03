@@ -1,8 +1,10 @@
 extends PropSection
 class_name DeskProps
 
-## DeskProps - what is on a desk, on the Props card ([PropsCard]): an entry for each thing on it ([constant DeskLook.THINGS]),
-## pictured as it is on this desk ([method DeskLook.of]), its × taking it off; "+ Add a prop" opens the Dex on the desk's things
+## DeskProps - a desk on the Props card ([PropsCard]): the desk itself ([DeskMake], the Dispatch desk's too: its top's
+## properties set here or rolled, kept in the rows' `top`, [method DeskRows.set_desk]), then an entry for each thing the scene
+## builds on it ([method DeskRows.on_desk] - the mat among them - never a list worked out apart from it), pictured as it is on
+## this desk ([method DeskLook.of]), its × taking it off; "+ Add a prop" opens the Dex on the desk's things
 ## not on it, each pictured as its role's own prop ([method DeskLook.spec_of]), Use setting it out. What is on it is the rows' own
 ## ([method DeskRows.set_thing]): until one changes, the desk's number chooses what is on it, and the first change keeps it.
 ## Handed to the panel by the format the rows are on ([LetterRows], [EpisodeDeskRows]).
@@ -13,10 +15,15 @@ class_name DeskProps
 ## lie on this desk, closed in their stack ([method DeskLook.stacked]); opened in 3D, kept or refined, they are their book's make,
 ## the one an open book plays too ([BookMake]).
 
-const GROUPS := [{"key": "desk", "label": "On the desk",
+const GROUPS := [{"key": "the_desk", "label": "The desk",
+	"tip": "The desk everything stands on. Open it to change what its top is made of, its color, its boards and edge, a pattern inlaid in it; Roll draws another."},
+	{"key": "desk", "label": "On the desk",
 	"tip": "What is on this desk. Until one is taken off or added the desk's number chooses them; the first change keeps them. Open one's picture to turn it in 3D and refine it."}]
 const SHELVES := [{"key": "desk_things", "label": "A desk's things",
 	"tip": "What a desk can hold and this one does not, each as the desk's number draws it."}]
+
+## The desk itself's row ([DeskMake]).
+const DESK := "part:desk"
 
 var desk: DeskRows
 ## Where kept props and their versions are, and every picture.
@@ -33,8 +40,8 @@ func groups() -> Array:
 
 
 func rows() -> Array:
-	var out: Array = []
-	var on := desk.desk_things()
+	var out: Array = [_desk_row()]
+	var on := desk.on_desk()
 	var makes := desk.desk_makes()
 	for k in DeskLook.THINGS:
 		if not String(k) in on:
@@ -61,6 +68,8 @@ func rows() -> Array:
 
 
 func remove(key: String) -> String:
+	if key == DESK:
+		return "the desk stays: everything stands on it"
 	if not DeskLook.THINGS.has(key):
 		return "a desk sets out no such thing"
 	desk.set_thing(key, false)
@@ -74,7 +83,7 @@ func shelves() -> Array:
 ## The desk's things not on it, each as the desk's number draws it.
 func offers() -> Array:
 	var out: Array = []
-	var on := desk.desk_things()
+	var on := desk.on_desk()
 	for k in DeskLook.THINGS:
 		if String(k) in on:
 			continue
@@ -107,6 +116,20 @@ func set_on(key: String, on: bool) -> String:
 
 
 func act(key: String, verb: String) -> String:
+	if key == DESK:
+		match verb:
+			"roll":
+				var spec := desk.desk_spec()
+				var was := int(spec.get("seed", -1))
+				spec["seed"] = Roll.fresh()
+				while int(spec["seed"]) == was:
+					spec["seed"] = Roll.fresh()
+				desk.set_desk(spec)
+				return ""
+			"own":
+				desk.set_desk({})
+				return ""
+		return "nothing here does that"
 	if not DeskLook.THINGS.has(key):
 		return "a desk sets out no such thing"
 	if verb == "own":
@@ -168,10 +191,52 @@ func _shown(key: String, p: Dictionary) -> Array:
 
 
 func model_of(key: String) -> Dictionary:
+	if key == DESK:
+		var v := _desk_values()
+		var size := DeskLook.desk_size(desk.desk_seed())
+		var made: Dictionary = await DeskMake.away(func() -> Dictionary: return DeskMake.made(v, size))
+		return {} if made.is_empty() else {"node": made["node"], "box": made["size"], "size": PropStudio.size_text(made["size"])}
 	var p := prop_of(key)
 	if p.is_empty():
 		return {}
 	return await PropStudio.model(p["thing"], p["materials"], String(p["hash"]))
+
+
+## A property of the desk itself set ([DeskMake]; null: back to the desk's own for it), kept in the rows' `top`.
+func set_field(key: String, field: String, value: Variant) -> String:
+	if key != DESK or not DeskMake.TOP.has(field):
+		return "nothing here is tuned"
+	var spec := desk.desk_spec()
+	if value == null:
+		spec.erase(field)
+	else:
+		spec[field] = value
+	desk.set_desk(spec)
+	return ""
+
+
+## The desk itself as its row: its top pictured as it is built alone ([method DeskMake.made]), its properties ([constant
+## DeskMake.TOP]) each what the desk's number drew until set, Roll and Desk's own.
+func _desk_row() -> Dictionary:
+	var spec := desk.desk_spec()
+	var v := _desk_values()
+	var size := DeskLook.desk_size(desk.desk_seed())
+	var verbs: Array = [{"key": "roll", "label": "Roll", "tip": "Another desk: every property you have not set drawn again."}]
+	if not spec.is_empty():
+		verbs.append({"key": "own", "label": "Desk's own", "tip": "Back to the desk its number draws, every property and all."})
+	var set := spec.duplicate()
+	set.erase("seed")
+	return {"key": DESK, "name": "The desk", "line": DeskMake.top_line(v), "group": "the_desk",
+		"tip": "The desk everything stands on: what its top is made of, its color, boards and edge, a pattern inlaid in it.",
+		"picture": library.pictures.of_made(DeskMake.hash_of(v, size),
+			func() -> Dictionary: return await DeskMake.away(func() -> Dictionary: return DeskMake.made(v, size))),
+		"verbs": verbs, "fields": DeskMake.shown_for(spec, DeskLook.desk_own(desk.desk_seed()), DeskMake.TOP), "values": set,
+		"remove_off": "The desk stays: everything stands on it."}
+
+
+## The desk itself now: what the note set over what its number drew ([method DeskMake.values_of]).
+func _desk_values() -> Dictionary:
+	return DeskMake.values_of(desk.desk_spec(), DeskLook.desk_own(desk.desk_seed()))
 
 
 ## What on the desk throws light: its lamp where its light has it on, and each kind of candle on it ([DeskPart] reads their

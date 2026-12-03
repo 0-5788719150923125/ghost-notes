@@ -191,6 +191,7 @@ func _layout() -> void:
 	_ok(nl > 0 and nr > 0 and absi(nl - nr) <= 2, "the first scene's words are not split over both pages (%d, %d lines)"
 		% [nl, nr])
 	_ok(short_pages.keys() == [4], "a scene of two lines is split over its pages: %s" % str(short_pages.keys()))
+	_split_balance()
 	_ok(back_words > 10, "the sources are not set at the back")
 	# a paragraph's end near the middle is passed over where what follows it would not fit on the right page
 	var lorem := "lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt labore dolore magna aliqua".split(" ")
@@ -219,6 +220,26 @@ func _layout() -> void:
 			novel_above += 1
 	_ok(novel_above > 0, "control: a novel's layout sets nothing above the pop-up's band, so the check above holds nothing")
 
+
+
+## However the words fall into lines (another machine's fonts break them elsewhere): nine lines with a paragraph ending after the
+## seventh split within two lines of each other, the paragraph passed over; the control, a paragraph ending after the fifth (a
+## line from half), is where the split falls.
+func _split_balance() -> void:
+	var at := func(para_after: int) -> Array:
+		var lines: Array = []
+		var y := 100.0
+		for i in 9:
+			lines.append([y, y + 20.0])
+			y += 22.0 + (12.0 if i == para_after else 0.0)
+		var split: float = PopupLayout.new()._split_at(lines)
+		var left := lines.filter(func(l: Array) -> bool: return float(l[1]) <= split).size()
+		return [left, lines.size() - left]
+	var far: Array = at.call(6)
+	var near: Array = at.call(4)
+	_ok(absi(int(far[0]) - int(far[1])) <= 2 and int(near[0]) == 5,
+		"a paragraph's end far from half is passed over for balance (%s), one a line from it taken (control: %s)"
+			% [str(far), str(near)])
 
 func _crease() -> void:
 	var left := Vector3(-1.0, 0.0, 0.0)

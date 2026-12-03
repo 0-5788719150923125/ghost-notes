@@ -171,6 +171,7 @@ func _build(note: String) -> void:
 	# (which desk and its cards' words are the Format card's generic rows, [DeskLookPart]; what is on it the Props card's)
 	_desk = DeskRows.new(hand_seed, "", _parts_rows)
 	_desk.seen_root = TableEpisode.root
+	_desk.told = DeskLook.told_for(KEY)
 	# its light sets the candles the Props card lists, as it sets the desk's
 	_desk.environment = func() -> Variant: return _panel.block_now("environment") if _panel != null and is_instance_valid(_panel) else {}
 	_desk.changed.connect(_touch)

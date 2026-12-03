@@ -527,9 +527,10 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`desk_light.gd`](../src/world/desk_light.gd) **DeskLight** - the desk's light beyond its lamp
 - [`desk_look.gd`](../src/world/desk_look.gd) **DeskLook** - what an episode's desk is made of and how it is lit, drawn from its seed (`DeskPart`)
 - [`desk_look_part.gd`](../src/world/desk_look_part.gd) **DeskLookPart** - what a note says of the desk it is shown at (a letter's, an episode's, a pop-up book's), its rows on the Format card (`PartRows`)
+- [`desk_make.gd`](../src/world/desk_make.gd) **DeskMake** - the desk itself as a prop
 - [`desk_pace.gd`](../src/world/desk_pace.gd) **DeskPace** - how a pen keeps time with the voice
 - [`desk_part.gd`](../src/world/desk_part.gd) **DeskPart** - a desk under a lamp, its page on it (`PagePart`, the format's `page`), and the camera on the line the pen writes while the voice reads aloud what it writes
-- [`desk_props.gd`](../src/world/desk_props.gd) **DeskProps** - what is on a desk, on the Props card (`PropsCard`)
+- [`desk_props.gd`](../src/world/desk_props.gd) **DeskProps** - a desk on the Props card (`PropsCard`)
 - [`desk_rows.gd`](../src/world/desk_rows.gd) **DeskRows** - what is on a desk and which desk it is, as a letter's, an episode's and a pop-up book's cards and the Props card (`DeskProps`) ask it
 - [`desk_script.gd`](../src/world/desk_script.gd) **DeskScript** - a lesson as the voice reads it and the desk performs it
 - [`desk_things.gd`](../src/world/desk_things.gd) **DeskThings** - the things a desk sets out (`DeskLook.THINGS`) on the Dex's shelf

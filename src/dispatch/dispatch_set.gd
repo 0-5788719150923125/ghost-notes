@@ -748,7 +748,7 @@ func _room() -> void:
 ## drawn from the desk's number; rolled, from its own.
 func _desk() -> void:
 	var own := typeof(desk.get("seed")) in [TYPE_INT, TYPE_FLOAT]
-	root.add_child(DispatchDesk.build(DispatchDesk.values_of(desk), int(desk["seed"]) if own else _seed))
+	root.add_child(DispatchDesk.build(DeskMake.values_of(desk), int(desk["seed"]) if own else _seed))
 
 
 # --- the makes ----------------------------------------------------------------------------------------------------------

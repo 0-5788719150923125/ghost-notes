@@ -298,6 +298,13 @@ static func told_by(f: Format) -> Dictionary:
 	return told if told is Dictionary else {}
 
 
+## What format [param key]'s definition tells its desk ([method told_by] without a format standing): what a Props card draws
+## the desk with, as the scene does ([member DeskRows.told]).
+static func told_for(key: String) -> Dictionary:
+	var told: Variant = Format.part_settings(key, "set").get("generated")
+	return (told as Dictionary).duplicate(true) if told is Dictionary else {}
+
+
 ## What a desk's look was drawn with ([method of]'s `told`, kept in the look where it says anything), read over the defaults.
 static func _told_in(look: Dictionary) -> Dictionary:
 	return told_of(look.get("told", {}) if look.get("told") is Dictionary else {})
@@ -391,7 +398,8 @@ static func of(seed: int, picks := {}, told := {}) -> Dictionary:
 	(out["lamp"] as Dictionary)["share"] = float((Surroundings.LIGHTS[mood] as Dictionary)["lamp"])
 	out["light"] = Lights.sanitize(_light(seed, mood, cfg))
 	var chosen: Variant = picks.get("things")
-	var desk := _desk(seed, ("mat" in (chosen as Array)) if chosen is Array else null)
+	var desk := _desk(seed, ("mat" in (chosen as Array)) if chosen is Array else null,
+		picks.get("top", {}) if picks.get("top") is Dictionary else {})
 	out["top"] = desk["top"]
 	out["layers"] = desk["layers"]
 	out["materials"] = desk["materials"]
@@ -451,7 +459,8 @@ static func makes_of(cfg: Dictionary) -> Dictionary:
 	return out
 
 
-## What a document's `letter` chose for its desk ([LetterRows]): `things` and `makes` where it carries them, what is written on
+## What a document's `letter` chose for its desk ([LetterRows]): `things`, `makes` and the desk itself (`top`) where it carries
+## them, what is written on
 ## its index cards (`card_text`) with the hand it is written in, and its light (`mood`) where the document's [param environment]
 ## chooses one ([constant Surroundings.LIGHTS], the Environment card's) - [method of]'s `picks`.
 static func picks_of(letter: Dictionary, environment: Variant = {}) -> Dictionary:
@@ -472,6 +481,9 @@ static func picks_of(letter: Dictionary, environment: Variant = {}) -> Dictionar
 	var makes := makes_of(letter)
 	if not makes.is_empty():
 		out["makes"] = makes
+	# what the note set of the desk itself ([DeskMake])
+	if letter.get("top") is Dictionary and not (letter["top"] as Dictionary).is_empty():
+		out["top"] = (letter["top"] as Dictionary).duplicate(true)
 	return out
 
 
@@ -591,8 +603,9 @@ static func _candles(seed: int, mood: String) -> Array:
 
 
 ## The desk's top and what lies on it, as the set dresser would write them ([Tables]): a mat under the pad when [param
-## mat_chosen] says so, or now and then when it is null (nothing chosen) - its look drawn the same either way.
-static func _desk(seed: int, mat_chosen: Variant = null) -> Dictionary:
+## mat_chosen] says so, or now and then when it is null (nothing chosen) - its look drawn the same either way. The top is the
+## desk's ([DeskMake]): drawn here, and what the note set of it ([param desk], its `top`) laid over what was drawn.
+static func _desk(seed: int, mat_chosen: Variant = null, desk := {}) -> Dictionary:
 	var r := _rng(seed, "top")
 	var kind := String(_pick(r, [["wood", 6.5], ["painted", 1.2], ["stone", 1.2], ["leather", 0.6], ["fabric", 0.5]]))
 	var mat := {"kind": kind}
@@ -643,8 +656,26 @@ static func _desk(seed: int, mat_chosen: Variant = null) -> Dictionary:
 			lay["border"] = {"width": r.randf_range(0.6, 2.0), "inset": r.randf_range(0.5, 2.5),
 				"color": _hex(mc.lightened(r.randf_range(0.2, 0.5)))}
 		layers.append(lay)
-	var mats := {"the desk": Props.sanitize_material(mat, String(mat["color"]))}
-	return {"top": top, "layers": layers, "materials": mats}
+	var mats := {DeskMake.MATERIAL: Props.sanitize_material(mat, String(mat["color"]))}
+	var drawn_desk := {"top": top, "layers": layers, "materials": mats}
+	if desk.is_empty():
+		return drawn_desk
+	var size := Vector2(float(top["size"][0]), float(top["size"][1]))
+	var own := DeskMake.own_of(top, mats[DeskMake.MATERIAL])
+	var made := DeskMake.top_of(DeskMake.values_of(desk, own), size, "none", mats[DeskMake.MATERIAL])
+	return {"top": made["top"], "layers": layers, "materials": made["materials"]}
+
+
+## The desk's top of the desk of [param seed] as drawn, each field ([method DeskMake.own_of]): what a note's own is laid over.
+static func desk_own(seed: int) -> Dictionary:
+	var d := _desk(seed, false)
+	return DeskMake.own_of(d["top"], (d["materials"] as Dictionary)[DeskMake.MATERIAL])
+
+
+## The desk's top size (cm) of the desk of [param seed].
+static func desk_size(seed: int) -> Vector2:
+	var t: Dictionary = _desk(seed, false)["top"]
+	return Vector2(float(t["size"][0]), float(t["size"][1]))
 
 
 ## The things on the desk with seed [param seed], as the set dresser would write them ([Props]): each
@@ -947,6 +978,11 @@ static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 				kept.append(t)
 		dressed["things"] = kept
 		dressed["lit"] = (dressed["lit"] as Array).filter(func(l: Dictionary) -> bool: return is_instance_valid(l.get("node")))
+	# what stood, for what lists the desk ([method stood_of])
+	var stood: Array = (dressed["things"] as Array).map(func(t: Dictionary) -> String: return String(t["key"]))
+	_stood_lock.lock()
+	_stood[_stood_key(look, int(inputs.get("seed", 1)))] = stood
+	_stood_lock.unlock()
 	var pad: Variant = inputs.get("pad")
 	if pad is Dictionary and PropMakes.ROLES.has(String((pad as Dictionary).get("role", ""))):
 		var role := String(pad["role"])
@@ -957,6 +993,31 @@ static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 			(dressed["node"] as Node3D).add_child(b["node"])
 			(dressed["things"] as Array).append({"key": role, "role": role, "made": b})
 	return {"root": dressed["node"], "things": dressed["things"], "lit": dressed["lit"]}
+
+
+static var _stood := {}          # a look's key ([method _stood_key]) -> the things its set stood, by kind
+static var _stood_lock := Mutex.new()
+
+
+## What the desk of [param look] (drawn for desk [param seed], [method of]) has on it as the scene builds it, by [constant
+## THINGS] key in its order, the mat among them where one lies: once its set has stood ([method generate]) what stood - nothing
+## left under an open book (its `clear`), nothing with no room - and before, what the look draws ([method kinds]). What a Props
+## card lists of a desk ([DeskRows]).
+static func stood_of(look: Dictionary, seed: int) -> Array:
+	_stood_lock.lock()
+	var got: Variant = _stood.get(_stood_key(look, seed))
+	_stood_lock.unlock()
+	var all := kinds(look)
+	if not (got is Array):
+		return all
+	return all.filter(func(k: String) -> bool: return k in (got as Array) or bool((THINGS[k] as Dictionary).get("layer", false)))
+
+
+## [param look]'s key for what its set stood: its number, what it was told, and each thing by kind and make.
+static func _stood_key(look: Dictionary, seed: int) -> String:
+	var things: Array = (look.get("things", []) as Array).map(func(t: Dictionary) -> String:
+		return "%s:%d" % [String(t["kind"]), hash(str(t.get("thing", {})))])
+	return str([seed, look.get("told", {}), things])
 
 
 ## The desk, dressed: the top and what lies on it ([method Tables.build]) and every thing standing where [method _placed]

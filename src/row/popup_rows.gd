@@ -11,6 +11,8 @@ class_name PopupRows
 ## A number of 0 is the note's own desk ([method PopupPart.desk_seed]). Changed while the book plays, the desk is dressed
 ## again at once.
 
+## Its format, by key in [constant Format.REGISTRY].
+const FORMAT_KEY := "popup"
 var _desk: DeskRows
 var _panel: ReadingPanel = null
 var _section: Section = null
@@ -21,6 +23,7 @@ static func for_note(ctx: Dictionary) -> PopupRows:
 	card._panel = ctx.get("workspace") as ReadingPanel
 	card._desk = DeskRows.new(card._own_seed, "", ctx.get("parts_rows") as PartRows)
 	card._desk.seen_root = TableEpisode.root
+	card._desk.told = DeskLook.told_for(FORMAT_KEY)
 	# its light sets the candles the Props card lists, as it sets the desk's
 	card._desk.environment = func() -> Variant: return card._panel.block_now("environment") if card._panel != null and is_instance_valid(card._panel) else {}
 	card._desk.changed.connect(card._touch)
@@ -164,10 +167,14 @@ func apply(cfg: Dictionary) -> void:
 	_desk.apply(cfg)
 
 
-## The note's own desk's number: the one the book draws from its title.
+## The note's own desk's number: the one the book draws from its title, read as the reading reads it - the note's field, the
+## shown words hiding their front matter.
 func _own_seed() -> int:
 	var doc := _panel.doc_source() if _panel != null and is_instance_valid(_panel) else null
-	return PopupPart.desk_seed({}, FrontMatter.field_of(doc.shown(), "title") if doc != null else "")
+	var title := doc.field("title") if doc != null else ""
+	if title.is_empty() and doc != null:
+		title = FrontMatter.field_of(doc.shown(), "title")
+	return PopupPart.desk_seed({}, title)
 
 
 func _touch() -> void:

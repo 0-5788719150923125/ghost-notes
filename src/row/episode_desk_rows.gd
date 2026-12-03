@@ -11,6 +11,8 @@ class_name EpisodeDeskRows
 ## How often the rows look at which episode is up (seconds): the desk they show is its own while the number is 0.
 const LOOK_EVERY := 0.5
 
+## Its format, by key in [constant Format.REGISTRY].
+const FORMAT_KEY := "desk"
 var _desk: DeskRows
 var _panel: ReadingPanel = null
 var _shown_seed := -1
@@ -22,6 +24,7 @@ static func for_note(ctx: Dictionary) -> EpisodeDeskRows:
 	card._panel = ctx.get("workspace") as ReadingPanel
 	card._desk = DeskRows.new(card._episode_seed, "", ctx.get("parts_rows") as PartRows)
 	card._desk.seen_root = TableEpisode.root
+	card._desk.told = DeskLook.told_for(FORMAT_KEY)
 	# its light sets the candles the Props card lists, as it sets the desk's
 	card._desk.environment = func() -> Variant: return card._panel.block_now("environment") if card._panel != null and is_instance_valid(card._panel) else {}
 	card._desk.changed.connect(card._touch)

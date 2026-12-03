@@ -18,12 +18,12 @@ extends SceneTree
 ##   format, the hand and the rows' keys; the walk reads the letter as [method LetterScript.speakable] does, with no title
 ##   announced.
 ## - what is on the desk is chosen: with nothing chosen the desk is what its number drew, an entry on the Props card for each
-##   thing on it and the rest offered on the Dex ([DeskProps]); another number keeps them (control: that number's own desk is
-##   another) and is the desk's alone, the letter said the same at either (control: the hand seeded by the number otherwise); a
-##   thing added from the Dex and one taken off by its × are kept in the block, carried by the document and round trip through the
-##   frontmatter (an empty desk too; unknown things are dropped). Its light is no row of the Format card's: a `mood` in the block
-##   is dropped, the Environment card's. The index cards' text box shows with the cards ticked and hides without them (control),
-##   is kept in the block and carried to the desk.
+##   thing on it after the desk itself ([DeskMake]) and the rest offered on the Dex ([DeskProps]); another number keeps them
+##   (control: that number's own desk is another) and is the desk's alone, the letter said the same at either (control: the hand
+##   seeded by the number otherwise); a thing added from the Dex and one taken off by its × are kept in the block, carried by the
+##   document and round trip through the frontmatter (an empty desk too; unknown things are dropped). Its light is no row of the
+##   Format card's: a `mood` in the block is dropped, the Environment card's. The index cards' text box shows with the cards
+##   ticked and hides without them (control), is kept in the block and carried to the desk.
 ## - the desk's candles are its light's: with the Environment's light candlelight, the desk lists the candles that light draws on
 ##   it, on the Props card and among what throws light for the Environment card (control: in the number's own light, none).
 ## - the steps the note's other cards add (the YouTube card's tags): the rows hand the reading how it goes out, so the Pipeline
@@ -212,11 +212,14 @@ func _desk() -> void:
 	card.apply({"seed": 42})
 	var drawn := DeskLook.kinds(DeskLook.of(42))
 	var props: PropSection = _rows(card).call("props")
-	var listed: Array = props.rows().map(func(r: Dictionary) -> String: return String(r["key"]))
+	# (the desk itself first, which stays; then each thing on it)
+	var things: Array = props.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) != DeskProps.DESK)
+	var listed: Array = things.map(func(r: Dictionary) -> String: return String(r["key"]))
 	var offered: Array = props.offers().map(func(o: Dictionary) -> String: return String(o["key"]))
 	var rest := DeskLook.THINGS.keys().filter(func(k: String) -> bool: return not k in drawn)
 	_check(_rows(card).call("desk_things") == drawn and not card.capture().has("things") and listed == drawn and offered == rest
-		and props.rows().all(func(r: Dictionary) -> bool: return r.has("remove_tip")) and not props.adds().is_empty(),
+		and things.all(func(r: Dictionary) -> bool: return r.has("remove_tip")) and not props.adds().is_empty()
+		and String((props.rows()[0] as Dictionary)["key"]) == DeskProps.DESK,
 		"with nothing chosen the desk is what its number drew, an entry each on the Props card, its × taking it off, the rest offered on the Dex (%s)" % ", ".join(drawn))
 	# another number, whose own desk is not this one's
 	var other := 43

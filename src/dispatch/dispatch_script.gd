@@ -263,7 +263,7 @@ static func makes_of(dispatch: Dictionary) -> Dictionary:
 	for role in things:
 		if PropMakes.valid_for(String(role), things[role]) and not (things[role] as Dictionary).is_empty():
 			out[String(role)] = (things[role] as Dictionary).duplicate(true)
-	var parts := {"desk": DispatchDesk.FIELDS, "roots": Roots.FIELDS, "phones": DispatchSet.PHONE_FIELDS,
+	var parts := {"desk": DeskMake.FIELDS, "roots": Roots.FIELDS, "phones": DispatchSet.PHONE_FIELDS,
 		"terminal_screen": DispatchSet.TERMINAL_FIELDS, "radar_screen": DispatchSet.RADAR_FIELDS,
 			"receiver_glow": DispatchSet.RECEIVER_FIELDS,
 		"feed_screen": DispatchSet.FEED_FIELDS}

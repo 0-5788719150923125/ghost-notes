@@ -218,7 +218,7 @@ func model_of(key: String) -> Dictionary:
 		return {"node": grown["node"], "box": grown["size"], "size": PropStudio.size_text(grown["size"])}
 	if key == "part:desk" and _rows != null:
 		var spec := _rows.part("desk")
-		var made: Dictionary = await desk_away(DispatchDesk.values_of(spec), _part_seed(spec))
+		var made: Dictionary = await desk_away(DeskMake.values_of(spec), _part_seed(spec))
 		if made.is_empty():
 			return {}
 		return {"node": made["node"], "box": made["size"], "size": PropStudio.size_text(made["size"])}
@@ -296,7 +296,7 @@ func _notification(what: int) -> void:
 ## The desk's and the roots' entries, as the block keeps them.
 func _part_rows() -> Array:
 	var desk := _rows.part("desk")
-	var dv := DispatchDesk.values_of(desk)
+	var dv := DeskMake.values_of(desk)
 	var dseed := _part_seed(desk)
 	var h := part_hash(dv, dseed)
 	var desk_verbs: Array = [{"key": "choose", "label": "Choose…", "opens": true,
@@ -312,10 +312,10 @@ func _part_rows() -> Array:
 	if not roots.is_empty():
 		root_verbs.append({"key": "own", "label": "Desk's own", "tip": "Back to the roots the desk's number grows."})
 	return [
-		{"key": "part:desk", "name": "The desk", "line": DispatchDesk.line_of(dv), "group": "desk",
+		{"key": "part:desk", "name": "The desk", "line": DeskMake.line_of(dv), "group": "desk",
 			"tip": "The desk everything stands on: its wood, its top, its pad and what holds it up.",
 			"picture": library.pictures.of_made(h, func() -> Dictionary: return await desk_away(dv, dseed)),
-			"verbs": desk_verbs, "fields": Roll.shown_for(DispatchDesk.FIELDS, desk), "values": _set_of(desk),
+			"verbs": desk_verbs, "fields": Roll.shown_for(DeskMake.FIELDS, desk), "values": _set_of(desk),
 			"remove_off": "The desk stays: everything stands on it."},
 		{"key": "part:roots", "name": "The roots", "line": Roots.line_of(rv), "group": "desk",
 			"tip": "The roots crawling down from the hollow's ceiling, beside the desk and across it.",
@@ -349,13 +349,7 @@ static func part_hash(v: Dictionary, seed: int) -> String:
 
 ## The desk of [param v] drawn from [param seed] built alone on a worker ([method DispatchDesk.made]): `{node, size}`.
 static func desk_away(v: Dictionary, seed: int) -> Dictionary:
-	var out := [{}]
-	var task := WorkerThreadPool.add_task(func() -> void: out[0] = DispatchDesk.made(v, seed), false, "a desk pictured")
-	var tree := Engine.get_main_loop() as SceneTree
-	while not WorkerThreadPool.is_task_completed(task):
-		await tree.process_frame
-	WorkerThreadPool.wait_for_task_completion(task)
-	return out[0]
+	return await DeskMake.away(func() -> Dictionary: return DispatchDesk.made(v, seed))
 
 
 ## The roots of a desk of [param grow] ([method roots_away]), grown once for as long as nothing changes them: a copy each time
@@ -416,7 +410,7 @@ static func _roots_made(labels: PackedStringArray, seed: int, wants: Dictionary,
 	node.add_child(grown)
 	var desk: Dictionary = makes.get("desk", {})
 	var own := typeof(desk.get("seed")) in [TYPE_INT, TYPE_FLOAT]
-	node.add_child(DispatchDesk.build(DispatchDesk.values_of(desk), int(desk["seed"]) if own else seed))
+	node.add_child(DispatchDesk.build(DeskMake.values_of(desk), int(desk["seed"]) if own else seed))
 	return {"node": node, "size": box}
 
 
@@ -466,11 +460,11 @@ class DeskDraws extends PropSection:
 		var out: Array = []
 		for sd in _seeds():
 			var spec := {} if int(sd) < 0 else {"seed": int(sd)}
-			var v := DispatchDesk.values_of(spec)
+			var v := DeskMake.values_of(spec)
 			var seed := owner._part_seed(spec)
 			var in_use := now == spec
 			out.append({"key": "desk:%d" % int(sd), "name": "The desk's own" if int(sd) < 0 else "Desk no. %d" % int(sd),
-				"line": DispatchDesk.line_of(v), "shelf": "desks", "tip": DispatchDesk.line_of(v),
+				"line": DeskMake.line_of(v), "shelf": "desks", "tip": DeskMake.line_of(v),
 				"picture": owner.library.pictures.of_made(DispatchProps.part_hash(v, seed), func() -> Dictionary: return await DispatchProps.desk_away(v, seed)),
 				"verbs": [{"key": "now", "label": "In use", "off": true, "tip": "The desk in use."}] if in_use else []})
 		return out
@@ -484,7 +478,7 @@ class DeskDraws extends PropSection:
 	func model_of(key: String) -> Dictionary:
 		var sd := int(key.substr(5)) if key.begins_with("desk:") else -1
 		var spec := {} if sd < 0 else {"seed": sd}
-		var made: Dictionary = await DispatchProps.desk_away(DispatchDesk.values_of(spec), owner._part_seed(spec))
+		var made: Dictionary = await DispatchProps.desk_away(DeskMake.values_of(spec), owner._part_seed(spec))
 		return {} if made.is_empty() else {"node": made["node"], "box": made["size"], "size": PropStudio.size_text(made["size"])}
 
 	func adds() -> Dictionary:

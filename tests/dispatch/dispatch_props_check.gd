@@ -236,13 +236,13 @@ func _format_and_card() -> void:
 			and fmt.part("desk").is_empty()
 		and not fmt.capture().has("desk") and not fmt.capture().has("roots"),
 		"the desk and the roots stand first, their properties shown, never taken off; kept as their own, the block says nothing of them")
-	_ok(DispatchDesk.values_of({})["base"] == "pedestals" and DispatchDesk.values_of({})["wood"] == "#2a1810"
+	_ok(DeskMake.values_of({})["base"] == "pedestals" and DeskMake.values_of({})["wood"] == "#2a1810"
 		and Roots.values_of({})["hanging"] == 24, "unrolled, the desk and the roots are the hollow's own")
 	_ok(sec.set_field("part:desk", "base", "legs").is_empty() and sec.act("part:desk", "roll").is_empty(),
 		"a property set, and rolled")
 	var rolled := fmt.part("desk")
-	var legs := DispatchDesk.build(DispatchDesk.values_of(rolled), 3)
-	var own_desk := DispatchDesk.build(DispatchDesk.values_of({}), 3)
+	var legs := DispatchDesk.build(DeskMake.values_of(rolled), 3)
+	var own_desk := DispatchDesk.build(DeskMake.values_of({}), 3)
 	_ok(rolled.get("base") == "legs" and rolled.has("seed") and fmt.capture()["desk"] == rolled and fmt.document()["desk"]
 		== rolled
 		and legs.find_children("Leg*", "", true, false).size() == 4

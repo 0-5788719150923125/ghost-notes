@@ -191,7 +191,8 @@ func _measure(sc: Dictionary, first: bool) -> Array:
 
 
 ## Where the left page's words end so the two pages hold about as much: just past a line near half the scene's
-## height - the end of a paragraph where one falls within a quarter of it, else the line whose foot is nearest - and only
+## height - the end of a paragraph where one leaves the pages within two lines of each other, else the line whose foot is
+## nearest - and only
 ## where what is left fits on the right page (a paragraph's end that would push a line onto a spread of its own is passed
 ## over). A scene of a few lines is never split (one line a page reads as a mistake): its words stay on the left page.
 func _split_at(lines: Array) -> float:
@@ -202,6 +203,8 @@ func _split_at(lines: Array) -> float:
 	var height := bottom - top
 	var room := _page_foot() - top
 	var half := height * 0.5
+	# (a paragraph's end is taken over the nearest line only within a line's height of half: two lines between the pages)
+	var line_h := height / float(lines.size())
 	var best := -1
 	var best_para := -1
 	for i in lines.size() - 1:
@@ -213,7 +216,7 @@ func _split_at(lines: Array) -> float:
 			best = i
 		# a paragraph ends where the next line starts after a gap
 		var ends := float((lines[i + 1] as Array)[0]) > foot + 1.0
-		if ends and off <= height * 0.25 and (best_para < 0
+		if ends and off <= line_h and (best_para < 0
 				or off < absf(float((lines[best_para] as Array)[1]) - top - half)):
 			best_para = i
 	var at := best_para if best_para >= 0 else best

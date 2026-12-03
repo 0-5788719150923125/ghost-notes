@@ -19,7 +19,7 @@ extends Node
 ## definition says (`--opens 0` lies it open): the notebook's cover is seen so. `--citations inline|footnotes|off`, `--marks
 ## numbers|letters` and `--references hidden|printed` set the pages' rows as a note does (the document's `parts`), as do `--make
 ## <prop.json>` (that prop kept in a library of the probe's own, tests/world/probe_make.gd, plays the book and the desk's books)
-## and `--things a,b` (what is on a pop-up book's desk).
+## and `--things a,b` (what is on a pop-up book's desk) and `--top made=stone,wood=#7f8a92` (the desk itself, [DeskMake]).
 ##
 ## `--audit 1` (a book a pen writes: the notebook) renders nothing: every line's pen against its voice ([method PenPace.audit])
 ## - how far behind and ahead of the words, its quickest pace, how often its pace jumps, how long it crawls - for voices of
@@ -67,6 +67,7 @@ var _moment_names := {}  # show time -> its name
 var _cites := {}        # what the note sets of how the pages print its citations: {citations, citation_marks, references}
 var _make := ""         # a .prop.json kept in the probe's own library, playing the book and the desk's books
 var _things: Variant = null  # what is on the desk (a pop-up book's), as the Props card ticks it
+var _top := {}          # the desk itself as the Props card sets it ([DeskMake])
 
 const ProbeMake := preload("res://tests/world/probe_make.gd")
 
@@ -107,6 +108,7 @@ func _run() -> void:
 			"--references": _cites["references"] = args[i + 1]
 			"--make": _make = args[i + 1]
 			"--things": _things = Array(String(args[i + 1]).split(",", false))
+			"--top": _top = ProbeMake.fields_of(args[i + 1])
 			"--times":
 				_times = []
 				for s in String(args[i + 1]).split(","):
@@ -186,12 +188,14 @@ func _run() -> void:
 	var choice := ProbeMake.keep(_make) if not _make.is_empty() else {}
 	if not choice.is_empty():
 		parts["bound_book"] = {"makes": {String(format.part_by("bound_book").setting("role")): choice}}
-	if format.part_by("desk_look") != null and (not choice.is_empty() or _things is Array):
+	if format.part_by("desk_look") != null and (not choice.is_empty() or _things is Array or not _top.is_empty()):
 		parts["desk_look"] = {}
 		if not choice.is_empty():
 			parts["desk_look"]["makes"] = {"books": choice}
 		if _things is Array:
 			parts["desk_look"]["things"] = _things
+		if not _top.is_empty():
+			parts["desk_look"]["top"] = _top
 	if not parts.is_empty():
 		subs.document["parts"] = parts
 	if not _design.is_empty():
