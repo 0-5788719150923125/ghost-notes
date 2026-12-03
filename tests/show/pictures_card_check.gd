@@ -24,6 +24,11 @@ extends SceneTree
 ## letter's pictures and not its sketch, and its Pipeline section is listed; under the full frame the card
 ## and its section are put away (control); under a novel both are back, the sketch with them.
 ##
+## A pop-up book's paper engineer makes pictures beyond the note's words: the design kept beside the note lists its cover and
+## each spread's layers among the format's pictures, and names the file the card watches to list them again (control: with
+## no note, only the words' own); the Pipeline lists them only in their maker's section, never the Pictures section (control:
+## a picture not marked as made is a row of it). A spread's brief is never a picture.
+##
 ## What a show's agents painted is shown ([MadePictures], [method EpisodeFeed.made_pictures]): under the
 ## full frame, which shows no pictures of the note's, the card stands while the episode has a picture its
 ## agents made, a thumbnail of it listed; with none made it is put away again (control).
@@ -71,6 +76,7 @@ func _run() -> void:
 	Illustrations.use_for_test({}, true)
 	_which()
 	_comes_with()
+	_design_pictures()
 	await _one_card()
 	await _clip_rows()
 	await _flip_row()
@@ -478,6 +484,48 @@ static func _lists(node: Node) -> int:
 static func _prompts(rows: Array) -> Array:
 	return rows.map(func(r: Dictionary) -> String: return String(r["prompt"]))
 
+
+func _design_pictures() -> void:
+	var uploads := load("res://src/reading/note_upload.gd") as GDScript   # by path: it names the show, up by now
+	var was: String = uploads.get("root")
+	uploads.set("root", "user://pictures_card_check_design")
+	var note := "user://pictures_card_check_design/the-paper-town.md"
+	var file := PopupDesign.path_of(note)
+	DirAccess.make_dir_recursive_absolute(file.get_base_dir())
+	var f := FileAccess.open(file, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"cover": {"picture": "a single carved feather"},
+		"spreads": [{"pieces": [{"picture": "a stone bridge"}]}]}))
+	f.close()
+	var words := ("<!-- image (cover): a feather as the script asks it -->\n\nThe bridge. <!-- spread: a harbor wall at dusk, "
+		+ "gulls over it --> <!-- popup: a lighthouse -->")
+	var keys: Array = Format.pictures_of("popup", words, note).map(func(im: Dictionary) -> String: return String(im["key"]))
+	var plain: Array = Format.pictures_of("popup", words).map(func(im: Dictionary) -> String: return String(im["key"]))
+	_ok(plain.size() == 2 and Manuscript.images(words).size() == 3,
+		"a spread's brief is no picture, the pop-up's and the cover's are (control: the marks name all three): %s" % str(plain))
+	var script_cover := String((Format.pictures_of("popup", words)[0] as Dictionary)["key"])
+	_ok(not keys.has(script_cover) and plain.has(script_cover),
+		"the design's own cover stands in for the script's, listed once (control: with no design, the script's): %s" % str(keys))
+	var cover := PopupDesign.cover_key(PopupDesign.cover_of(JSON.parse_string(FileAccess.get_file_as_string(file))))
+	_ok(keys.size() >= plain.size() + 1 and keys.has(cover) and not plain.has(cover)
+		and Format.pictures_file("popup", note) == file and Format.pictures_file("popup", "").is_empty(),
+		"a pop-up's engineer's cover and layers are its pictures, from the file the card watches (control: no note, the words' own): %s / %s"
+			% [str(keys), str(plain)])
+	# ...on the card, but on the Pipeline only in their maker's section: the Pictures section lists the words' own
+	var panel = load("res://src/format/illustration_panel.gd").new()
+	var listed: Array = Format.pictures_of("popup", words, note)
+	panel.set_pictures(listed)
+	var rows: Array = panel._step_rows().map(func(r: PipelineRow) -> String: return r.key)
+	panel.set_pictures(listed.map(func(im: Dictionary) -> Dictionary: return im.duplicate()).map(func(im: Dictionary) -> Dictionary:
+		im.erase("made")
+		return im))
+	var unmarked: Array = panel._step_rows().map(func(r: PipelineRow) -> String: return r.key)
+	_ok(not rows.has(cover) and plain.all(func(k: String) -> bool: return rows.has(k) or k == script_cover) and unmarked.has(cover),
+		"what the engineer made is no row of the Pictures section, whose own pictures are (control: unmarked, it is): %s"
+			% str(rows))
+	panel.free()
+	DirAccess.remove_absolute(file)
+	DirAccess.remove_absolute(file.get_base_dir())
+	uploads.set("root", was)
 
 func _ok(cond: bool, what: String) -> void:
 	print(("  ok    " if cond else "  FAIL  ") + what)

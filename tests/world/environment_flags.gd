@@ -1,6 +1,7 @@
 extends RefCounted
 
-## Not a test. The Environment's block ([Surroundings]) from a look probe's command line: `--light K` (a preset, or `own`),
+## Not a test. The Environment's block ([Surroundings]) from a look probe's command line: `--light K` (a preset, `own`, or `none`:
+## its light taken away),
 ## `--bright X`, `--shafts k=v,...` (light shafts, each `k` one of their fields - `--shafts count=3,width=0.4,inner=2`; `--shafts
 ## -` every field drawn by its number; given again, another set of shafts), `--fog k=v,...` (a fog, the same way: `--fog
 ## height=30,settle=0.9,wind=0.2`), `--air a,b` and `--heard a,b` (kinds, each as its number draws it). A probe hands it each flag
@@ -20,6 +21,10 @@ static func take(block: Dictionary, flag: String, value: String) -> void:
 		block["elements"] = []
 	var els: Array = block["elements"]
 	match flag:
+		"--light" when value == "none":
+			# its light taken away: the block placed with no light in it, so nothing lights the scene but what burns or shines
+			block["placed"] = true
+			block["elements"] = els.filter(func(e: Dictionary) -> bool: return String(e["kind"]) != "light")
 		"--light", "--bright":
 			var light := {}
 			for e in els:

@@ -24,7 +24,12 @@ extends SceneTree
 ## width, to a landscape frame up its height, all of it inside either way ([method PageShot.fit]); and it is on the left page,
 ## then the right from as far ahead of its first word as the camera looks, then the whole spread from its time before the leaf
 ## lifts until the next spread lies still and has been seen whole, a scene too short to come close for seen whole
-## ([method BookFramingPart.page_wanted]). Shown on the mounted book by tests/format/popup_camera_check.gd.
+## ([method BookFramingPart.page_wanted]); a scene standing taller than its height eases the pitch, never under the least
+## ([method BookFramingPart.eased]), a panel's top edge is cut to the page it stands over ([method BookFramingPart.cut_to]); the
+## close look drifts steadily across a spread's reading, held (drift 0) only steps onto the right page, a firm one keeps most of
+## the way for the crossing, it follows the reading down its page ([PageDrift]), and is moved so no bare desk stands beside the
+## book, centered where the book is narrower than the frame ([method PageDrift.compose]).
+## Shown on the mounted book by tests/format/popup_camera_check.gd.
 ##
 ## Controls that must fail: a cover drawn over its whole board meets its title's and author's bands, a novel's layout of the same
 ## chapter sets words above the pop-up's band, feet square to the spine
@@ -71,6 +76,7 @@ Leavitt, P. A., Covarrubias, R., Perez, Y. A., & Fryberg, S. A. (2015). "Frozen 
 
 
 func _init() -> void:
+	_proportions()
 	_layout()
 	_crease()
 	_footprints()
@@ -295,14 +301,16 @@ func _rests() -> void:
 	_ok(not body.contains("Leavitt") and not body.contains("References"), "the sources or a citation are read aloud")
 
 
-## The cover opens smoothly from its start, and closes never before the last word and shut a while before the end.
+## The cover opens smoothly from its start, and closes never before the last word, shut as the outro hold begins.
 func _timing() -> void:
 	_ok(PopupPart.opened_at(9.0, 10.0, 4.0) == 0.0 and PopupPart.opened_at(14.5, 10.0, 4.0) == 1.0
 		and absf(PopupPart.opened_at(12.0, 10.0, 4.0) - 0.5) < 1e-6, "the cover does not open over its time")
 	var length := 240.0
-	_ok(is_equal_approx(PopupPart.close_start(length, 220.0), length - PopupPart.SHUT_HOLD - PopupPart.CLOSING),
-		"a long outro does not close a while before the end")
-	_ok(PopupPart.close_start(length, 236.0) >= 236.0, "the cover closes before the last word has been said")
+	_ok(is_equal_approx(PopupPart.close_start(length, 220.0, 9.0), length - 9.0 - PopupPart.CLOSING),
+		"a long outro is not held with the cover shut")
+	_ok(PopupPart.close_start(length, 236.0, 9.0) >= 236.0, "the cover closes before the last word has been said")
+	_ok(is_equal_approx(PopupWalk.OPEN_REST, PopupPart.OPENING + PopupPart.OPEN_DONE),
+		"the voice does not rest past the intro exactly as long as the cover takes to open and settle")
 	_ok(PopupPart.TURN_EARLY < PopupWalk.TURN_REST and PopupPart.TURN_EARLY > BookKit.TURN_TIME,
 		"the leaf does not turn inside the voice's rest for it")
 
@@ -345,13 +353,15 @@ func _engineer() -> void:
 			and listed.contains("(floor): \"cobblestones\""),
 		"the engineer is not told every scene's words, brief and pictures: %s" % listed.left(500))
 	var v := PopupPart.V
-	var said := tools._stand(DOC, {"scene": 2, "back": {"picture": "a river and hills", "aspect": 2.4},
-		"pieces": [v.merged({"picture": "a stone bridge", "z": -0.1, "height": 5.0}),
-			v.merged({"picture": "a heron", "z": 0.12, "height": 0.2})]})
+	var said := tools._stand(DOC, {"scene": 2, "back": {"picture": "a river and hills", "aspect": 2.4}, "scale": 0.25,
+		"sizes": {"Bridge": 40.0, "bird": 1.0},
+		"pieces": [v.merged({"picture": "a stone bridge", "z": -0.1, "kind": "bridge"}),
+			v.merged({"picture": "a heron", "z": 0.12, "kind": "bird"})]})
 	var placed: Array = painted.map(func(im: Dictionary) -> String: return String(im["placement"]))
 	_ok(painted.size() == 3 and placed == ["spread", "popup", "popup"] and String(said.get("text", "")).contains("being painted")
-		and String(said.get("text", "")).contains("made smaller"),
-		"standing new layers does not paint each as what it is, or say a layer was made smaller: %s %s"
+		and String(said.get("text", "")).contains("whole spread made") and is_equal_approx(PopupDesign.size_of(tools.design,
+			{"kind": "bridge"}), 40.0) and tools.scenes_text(DOC).contains("\"bridge\":40"),
+		"standing new layers does not paint each as what it is, keep the book's sizes, or say the spread was made smaller: %s %s"
 			% [str(placed), str(said)])
 	var pics := PopupDesign.pictures_of(tools.design)
 	_ok(pics.size() == 3 and PopupDesign.layered(PopupDesign.scene_of(tools.design, 2))
@@ -359,7 +369,7 @@ func _engineer() -> void:
 		and String(pics[1]["key"]) == PopupDesign.key_of("piece", "a stone bridge"),
 			"the design's layers are not its own pictures: %s" % str(pics))
 	painted.clear()
-	tools._stand(DOC, {"scene": 2, "pieces": [v.merged({"picture": "a stone bridge", "z": -0.1, "height": 0.3})]})
+	tools._stand(DOC, {"scene": 2, "pieces": [v.merged({"picture": "a stone bridge", "z": -0.1, "kind": "bridge"})]})
 	_ok(painted.is_empty(), "a picture already asked for is painted again: %s" % str(painted))
 	var over := []
 	for k in PopupDesign.MOST + 1:
@@ -383,6 +393,53 @@ func _engineer() -> void:
 	_ok(Rules.missing.is_empty() and not sys.contains("{{") and not ask.contains("{{") and ask.contains("Brief: a bridge")
 		and sys.contains("carved prints"),
 		"the engineer's prompt does not render whole: %s" % str(Rules.missing))
+
+
+## Things keep their true sizes to each other ([method PopupPart.stood_heights], [method PopupDesign.asked_height]): on a spread
+## of people, a house and a dog, two people at one depth stand the same height - one of them a wide row whose picture would not
+## stand whole at its size, so the whole spread shrinks with it - a dog never outstands a person nor a person a house there, and a
+## person farther back stands smaller. The control, which must fail: each cut-out made smaller on its own to fit, as the book
+## once stood them, leaves the wide row shorter than the other person. A design written before sizes keeps its shape
+## ([method PopupDesign.migrated]): each cut-out stands as tall as it did, and the migration changes nothing a second time.
+func _proportions() -> void:
+	var design := {"sizes": {"person": 1.8, "house": 6.0, "dog": 0.6}}
+	var entry := {"scale": 0.3}
+	var words_z := (PopupLayout.TEXT_TOP - 0.5) * BookKit.PAGE_H - 0.02
+	var pieces: Array = [PopupPart.V.merged({"kind": "person", "z": -0.2, "x": -0.5}),
+		PopupPart.V.merged({"kind": "person", "z": -0.2, "x": 0.4}),
+		PopupPart.V.merged({"kind": "house", "z": -0.2, "x": 0.0}),
+		PopupPart.V.merged({"kind": "dog", "z": -0.2, "x": 0.7}),
+		PopupPart.V.merged({"kind": "person", "z": -0.55, "x": -0.3})]
+	var aspects := PackedFloat32Array([0.4, 3.2, 1.2, 1.5, 0.4])
+	var asks := PackedFloat32Array()
+	for pc in pieces:
+		asks.append(PopupDesign.asked_height(design, entry, pc))
+	var h := PopupPart.stood_heights(pieces, asks, aspects, words_z)
+	_ok(absf(h[0] - h[1]) < 1e-5 and h[3] < h[0] and h[0] < h[2] and h[4] < h[0] and h[1] < asks[1],
+		"cut-outs do not keep their true sizes to each other (people %.3f and %.3f, a house %.3f, a dog %.3f, a person farther %.3f)"
+			% [h[0], h[1], h[2], h[3], h[4]])
+	# the control: each made smaller on its own, the wide row of people shorter than the other person
+	var alone := []
+	for i in pieces.size():
+		alone.append(float(PopupPart.footprint((pieces[i] as Dictionary).merged({"height": asks[i]}), aspects[i],
+			words_z)["height"]))
+	_ok(float(alone[1]) < float(alone[0]) - 0.01,
+		"control: each cut-out shrunk on its own keeps two people alike, so the check holds nothing (%s)" % str(alone))
+	# a design of heights read as one of sizes stands as it stood
+	var old := {"spreads": [{"pieces": [PopupPart.V.merged({"picture": "a man", "z": -0.3, "height": 0.44}),
+		PopupPart.V.merged({"picture": "a jar", "z": 0.1, "height": 9.0})]}]}
+	var now := PopupDesign.migrated(old)
+	var e: Dictionary = now["spreads"][0]
+	var stood_then: Array = []
+	var stood_now: Array = []
+	for i in 2:
+		stood_then.append(float(PopupPart.footprint(old["spreads"][0]["pieces"][i], PopupDesign.SHAPE, words_z)["height"]))
+		stood_now.append(PopupDesign.asked_height(now, e, e["pieces"][i]))
+	_ok(absf(float(stood_then[0]) - float(stood_now[0])) < 1e-3 and absf(float(stood_then[1]) - float(stood_now[1])) < 1e-3
+		and not (e["pieces"][0] as Dictionary).has("height") and old["spreads"][0]["pieces"][0].has("height")
+		and PopupDesign.migrated(now) == now,
+		"a design of heights does not keep its shape read as one of sizes, or is changed in place: %s, %s" % [str(stood_then),
+			str(stood_now)])
 
 
 ## The painted cover composed ([method BoundBookPart.cover_plan]): for every shape of picture, subject, size and place asked, and
@@ -572,6 +629,40 @@ func _reading_camera() -> void:
 		"the reading camera comes close while the leaf turns")
 	_ok(at.call(11.0, 15.0) == -1, "a scene too short to come close for is not seen whole")
 	_ok(at.call(29.9, 30.0, 0.0) == 1, "control: a camera given no time to pull out is not close as the leaf lifts")
+	# a tall scene eases the pitch: none at or under its height, 30 degrees a unit past it, never under the least
+	var eased := [BookFramingPart.eased(50.0, 0.5, 0.5, 30.0, 32.0), BookFramingPart.eased(50.0, 0.8, 0.5, 30.0, 32.0),
+		BookFramingPart.eased(50.0, 1.5, 0.5, 30.0, 32.0), BookFramingPart.eased(28.0, 1.5, 0.5, 30.0, 32.0)]
+	_ok(is_equal_approx(eased[0], 50.0) and is_equal_approx(eased[1], 41.0) and is_equal_approx(eased[2], 32.0)
+		and is_equal_approx(eased[3], 28.0), "a tall scene does not ease the pitch as far as it stands past its height: %s"
+			% str(eased))
+	# a panel's top edge over the spine is cut at it for each page's look; one over the other page gives none
+	var cut := PackedVector3Array()
+	BookFramingPart.cut_to(Vector3(-0.4, 0.9, -0.6), Vector3(0.6, 0.9, -0.5), -1.0, 0.0, cut)
+	var none := PackedVector3Array()
+	BookFramingPart.cut_to(Vector3(0.2, 0.9, -0.6), Vector3(0.6, 0.9, -0.5), -1.0, 0.0, none)
+	_ok(cut.size() == 2 and cut[0].is_equal_approx(Vector3(-0.4, 0.9, -0.6)) and cut[1].is_equal_approx(Vector3(0.0, 0.9, -0.56))
+		and none.is_empty(), "a panel's top edge is not cut to the page it stands over: %s, %s" % [str(cut), str(none)])
+	# the drift across a spread read from 10 s to 40 s, its right page from 25 s: a steady drift, or the step onto the right page
+	var drift := [PageDrift.across_at(5.0, 10.0, 40.0, 25.0, 0.0, 1.0), PageDrift.across_at(20.0, 10.0, 40.0, 25.0, 0.0, 1.0),
+		PageDrift.across_at(30.0, 10.0, 40.0, 25.0, 0.0, 1.0), PageDrift.across_at(45.0, 10.0, 40.0, 25.0, 0.0, 1.0)]
+	_ok(drift[0] == 0.0 and drift[1] > 0.1 and drift[1] < drift[2] and drift[2] < 1.0 and drift[3] == 1.0,
+		"the close look does not drift steadily across the spread's reading: %s" % str(drift))
+	_ok(PageDrift.across_at(20.0, 10.0, 40.0, 25.0, 0.0, 0.0) == 0.0 and PageDrift.across_at(26.0, 10.0, 40.0, 25.0, 0.0, 0.0)
+		== 1.0
+		and PageDrift.across_at(20.0, 10.0, 40.0, INF, 0.0, 1.0) == 0.0,
+		"held (no drift), the close look does not keep the left page until the right's first word, or drifts to a right page with no words")
+	_ok(absf(PageDrift.across_at(20.0, 10.0, 40.0, 25.0, 0.9, 1.0) - 0.1 * drift[1]) < 1e-5,
+		"a firm drift does not keep all but its share for the crossing")
+	_ok(PageDrift.down_at(15.0, 10.0, 30.0, 1.0) == 0.25 and PageDrift.down_at(15.0, 10.0, 30.0, 0.0) == 1.0,
+		"the close look does not follow the reading down its page, or follows it while held")
+	# a look narrower than the book is moved so no desk shows beside it; one wider than the book is centered on it
+	var near := BookKit.View.new(3.0, 50.0, Vector3(-0.6, 0.0, 0.0))
+	PageDrift.compose(near, Cameras.lens(20.0, 16.0 / 9.0), -1.0, 1.0, Vector2(-1.0, 0.3), 0.78, 0.95)
+	var far := BookKit.View.new(9.0, 50.0, Vector3(-0.6, 0.0, 0.0))
+	PageDrift.compose(far, Cameras.lens(20.0, 16.0 / 9.0), -1.0, 1.0, Vector2(-1.0, 0.3), 0.78, 0.95)
+	_ok(near.aim.x > -0.6 and near.aim.x < 0.0 and absf(far.aim.x) < 0.02,
+		"a look is not moved to keep bare desk from beside the book (%.3f), or a wide one not centered on it (%.3f)"
+			% [near.aim.x, far.aim.x])
 
 
 ## The most of a frame (0 middle, 1 its edge), across and up, that [param pts] reach seen by the look [param f] from

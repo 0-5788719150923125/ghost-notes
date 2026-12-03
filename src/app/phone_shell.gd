@@ -19,6 +19,9 @@ class_name PhoneShell
 ## The note is written in its card, the desktop's [NoteEditor] filling the screen: title and words in place,
 ## written as they are typed on a quiet period - the frontmatter kept byte for byte, the file renamed with
 ## its title ([method NoteStore.retitle]).
+##
+## The keyboard types as a notes app's does, sentences capitalized ([method SystemKeyboard.type_like_notes]),
+## asked again after every focus change and every tap, either of which may show the keyboard anew.
 
 ## Everything on the list is this much bigger than on a desktop: a phone's canvas is 1080 wide and held
 ## closer, and a finger is wider than a pointer.
@@ -56,6 +59,19 @@ func _ready() -> void:
 	_build_list(stack)
 	_build_editor(stack)
 	show_list()
+	get_viewport().gui_focus_changed.connect(func(c: Control) -> void:
+		if c is LineEdit or c is TextEdit:
+			SystemKeyboard.type_like_notes.call_deferred())
+
+
+## A tap in a field that has focus may show the keyboard again, its type reset: asked again once it has.
+func _input(e: InputEvent) -> void:
+	var mb := e as InputEventMouseButton
+	if mb == null or mb.pressed or mb.button_index != MOUSE_BUTTON_LEFT:
+		return
+	var f := get_viewport().gui_get_focus_owner()
+	if f is LineEdit or f is TextEdit:
+		SystemKeyboard.type_like_notes.call_deferred()
 
 
 ## Android's back goes from a note to the list; on the list it leaves the app ([method leave]).

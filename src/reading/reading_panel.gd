@@ -181,8 +181,9 @@ var workspace := "reading":
 		_mode = Components.script_mode(key)
 
 ## Where the reading is heard ([ReadingBed]): no place, unless a component hands one (a table show hands the
-## episode's table).
+## episode's table), and a Sound's song laid over it ([SongUnder]).
 var bed: ReadingBed = ReadingBed.new()
+var _song_card: SoundCard = null   # the note's Sound, whose song is laid under the reading ([SongUnder])
 
 ## What each card adds to the document a format is drawn from, beside the format's ([member publish]): a card's block key ->
 ## `() -> Dictionary`, merged in ([method book_document]) - the Environment card's `environment`. A card hands its own; none
@@ -383,6 +384,9 @@ func _build_panel() -> void:
 		# the rest are the note's: the Voice ([VoiceCard], the cast this panel reads), the Format, the
 		# Look, the bookends...
 	_note_cards(false)
+		# ...a Sound's song laid under the reading, over whichever bed the cards handed ([SongUnder])
+	if _song_card != null:
+		bed = SongUnder.new(_song_card, bed)
 		# ...the storyboard, kept in the note's folder and opened from beside Play: a reading shown in a Format
 	if workspace == "reading" and not note_path.is_empty() and _voiced().has("format"):
 		_add_story()
@@ -423,7 +427,8 @@ func _note_cards(producers: bool) -> void:
 	var have := _voiced()
 	var with := {"reading": true, "workspace": self, "cast": _cast, "blocks": _blocks, "reshape": _reshape,
 		"provides": Components.provided(have), "path": note_path, "folder": NoteUpload.folder_of(note_path),
-		"brought": Components.brought_by(_note_words()), "show_sounds": func() -> Array: return sound_sections}
+		"brought": Components.brought_by(_note_words()), "show_sounds": func() -> Array: return sound_sections,
+		"song_of": NoteSong.of_title}
 	var fmt: Variant = _blocks.get("format")
 	var rows: Array = []
 	for key in have:
@@ -443,6 +448,8 @@ func _note_cards(producers: bool) -> void:
 	var built := NoteCards.build(_panel, have, with)
 	for key in built:
 		_add_block(built[key])
+		if built[key] is SoundCard:
+			_song_card = built[key]
 
 
 ## Which of a note's component cards this workspace shows, of [constant NoteCards.KEYS]: its row's

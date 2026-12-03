@@ -286,7 +286,7 @@ func _dress() -> void:
 	_lamp.look_at_from_position(_lamp.position, Vector3(0.02, 0.0, 0.02), Vector3.UP)
 	_fill.light_color = look["fill"]
 	_env.ambient_light_color = AMBIENT
-	_env.ambient_light_energy = AMBIENT_ENERGY
+	_env.ambient_light_energy = 0.0 if DeskLook.unlit(look) else AMBIENT_ENERGY
 	_dress_environment()
 	# the top, the pad the page is written on and the things round it: the desk's set ([SetPart], its generator [DeskLook]),
 	# stood off the app's thread; lit as it lands
@@ -310,12 +310,12 @@ func set_look(chosen: Dictionary, desk: int, pens := 0) -> void:
 	_dress()
 
 
-## The desk's set has stood ([SetPart]): the room's light and the candles that burn on it ([DeskLight]), the old flat fill only
-## where the look writes no room, each candle at its share, and what casts a candle's shadow cut fine enough for its paraboloids
-## ([ShadowCasters], [method Flame.shadow]).
+## The desk's set has stood ([SetPart]): the room's light and the candles that burn on it ([DeskLight]), the flat fill only where
+## the look's light writes no room (never where the Environment has no light), each candle at its share, and what casts a candle's
+## shadow cut fine enough for its paraboloids ([ShadowCasters], [method Flame.shadow]).
 func set_stood(stood: Dictionary) -> void:
 	_light.build(look, (stood.get("generated", {}) as Dictionary).get("lit", []), _seed)
-	_fill.visible = not _light.lights_room()
+	_fill.visible = not _light.lights_room() and not DeskLook.unlit(look)
 	_shine_lamp()
 	ShadowCasters.cut_under(_root3)
 

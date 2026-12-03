@@ -137,7 +137,7 @@ func desk_ensure_doc() -> void:
 	if not dk._doc_key.is_empty() and not dk.doc_changed(dk._subs):
 		return
 	var d: Dictionary = dk._subs.document
-	dk.set_environment(Surroundings.sanitize(d.get("environment")))
+	dk.set_environment(Surroundings.sanitize(Format.environment_of(format, d)))
 	var src := String(d.get("source", ""))
 	var letter: Dictionary = d.get("letter", {}) if d.get("letter") is Dictionary else {}
 	var start: PackedStringArray = d.get("start_words", PackedStringArray()) \

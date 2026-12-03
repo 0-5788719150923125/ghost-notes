@@ -25,13 +25,14 @@ class_name PopupPart
 ## for any other shape nothing ever passes through a page, and every crease of a spread leans together, so the pieces
 ## fold as a stack.
 ##
-## THE VOICE WAITS FOR THE BOOK ([PopupWalk] rests it): after the title, while the cover opens and the first scene stands
-## up, and at each scene, while the camera pulls out to the spread, the leaf turns ([method book_turn_lead]) and the next scene
-## stands. The camera is the book's reading camera ([BookFramingPart], `close_on: page`): close on the page read, fitted to the
-## frame (portrait as well as landscape), wide on the spread about each turn. It opens on the closed book
-## seen from above, its painted cover (`<!-- image (cover): -->`, or the design's own, composed by the book: [method
-## BoundBookPart.draw_cover]) held while the title is read; after the sources (what
-## follows the unread line) the cover shuts again, the camera rises back over it, and only then does the picture fade.
+## THE VOICE WAITS FOR THE BOOK ([PopupWalk] rests it): after the title, while the cover opens and the first scene stands up, and
+## at each scene, while the camera pulls out to the spread, the leaf turns ([method book_turn_lead]) and the next scene stands.
+## The camera is the book's reading camera ([BookFramingPart], `close_on: page`): close on the page read, fitted to the frame
+## (portrait as well as landscape) with all that stands on it ([method book_standing]), wide on the spread about each turn. It
+## opens on the closed book, its painted cover (`<!-- image (cover): -->`, or the design's own, composed by the book: [method
+## BoundBookPart.draw_cover]) held through the intro hold while the camera sweeps in ([method book_opens_at]); after the last
+## words (and the sources, where there is time) the cover shuts again, held shut through the outro hold, the camera rising back
+## over it, and only then does the picture fade.
 
 ## The book it stands in, found by its questions, never its classes: its pages typeset (`the_pages`), the book bound
 ## (`the_bound_book`) and the page drawn (`the_page`).
@@ -58,9 +59,10 @@ var _drawn: Object = null
 const BOOK_M := 0.19
 ## The angle each crease's feet make with the spine, degrees ([method crease]).
 const FOLD := 72.0
-## The most panels one piece may have, and the most pieces two spreads in shot stand (each spread its scenery and three).
+## The most panels one piece may have, and the most pieces two spreads in shot stand (each spread its scenery and as many
+## cut-outs as a design stands, [constant PopupDesign.MOST]): a leaf turning shows the spread it leaves and the one it opens.
 const MOST_PANELS := 11
-const POOL := 12
+const POOL := 2 * (1 + PopupDesign.MOST)
 ## Where a spread's cut-outs stand when the note's design says nothing, by how many it has: `[z of the ridge, most
 ## height, most width of a panel]` each, farthest back first, each a V with its ridge toward the reader ([constant V]).
 const SLOTS := {
@@ -82,20 +84,16 @@ const SHUT_Z := 0.74
 const CARD := Color(0.92, 0.9, 0.85)
 ## How long after the last word the leaf turns to the sources, seconds.
 const BACK_AFTER := 1.4
-## The cover opens over this long, done this long before the story's first word ([PopupWalk] rests the voice for it);
-## before the words are known, this long after the intro.
-## Seconds the closed cover is held before it opens.
-const COVER_HOLD := 3.0
+## The closed cover is held through the intro hold ([method ShowFeed.lead]); then it opens over [constant OPENING], done
+## [constant OPEN_DONE] before the story's first word ([PopupWalk] rests the voice for both after the intro).
 const OPENING := 4.2
 const OPEN_DONE := 0.8
-const OPEN_UNTIMED := 1.4
 ## The leaf starts to turn this long before the next scene's first word: early in the voice's rest for it
 ## ([constant PopupWalk.TURN_REST]).
 const TURN_EARLY := 2.8
-## The cover closes over this long, never before the last word has been said, and is then held shut this long before
-## the show ends, the last of it fading out.
+## The cover closes over this long after the last word has been said, shut by the outro hold ([method ShowFeed.tail]) and held
+## shut through it, the last of it fading out.
 const CLOSING := 4.5
-const SHUT_HOLD := 3.8
 const END_FADE := 2.4
 ## A turn to the sources is not begun with less than this long left to see them before the cover closes.
 const SOURCES_LEAST := 2.5
@@ -154,6 +152,11 @@ var _meshes := {}                # panel u's -> ArrayMesh
 var _shader: Shader
 var _blank: Texture2D            # a piece not yet painted: a plain card
 var _shown := ""
+## What stands on each spread lying open ([method book_standing]), by spread, as the layout and the pictures were when made.
+var _standing := {}
+var _standing_layout: Object = null
+var _standing_pics := -1
+var _warmed := -1                # the spread whose next one's pictures are being read ahead
 
 
 # --- mount ---------------------------------------------------------------------------
@@ -202,6 +205,22 @@ static func _blank_card() -> Texture2D:
 	return ImageTexture.create_from_image(img)
 
 
+## The note's pictures with what its paper engineer made, for the Pictures card ([method Format.pictures_of]): the words' own
+## [param pictures], then its cover and every spread's layers ([method PopupDesign.pictures_of]) from the design kept beside the
+## note [param note]. A cover of the design's own stands in for the script's, which the book no longer shows.
+static func pictures_of_note(note: String, pictures: Array) -> Array:
+	var design := PopupDesign.load_of(note)
+	var own_cover := not PopupDesign.cover_key(PopupDesign.cover_of(design)).is_empty()
+	var out: Array = pictures.filter(func(im: Dictionary) -> bool:
+		return not (own_cover and String(im.get("placement", "")) == Illustrations.COVER))
+	return out + PopupDesign.pictures_of(design)
+
+
+## Where those pictures are kept: the design file beside note [param note] ([method PopupDesign.path_of]).
+static func pictures_file(note: String) -> String:
+	return PopupDesign.path_of(note)
+
+
 ## What this format shows as pictures, for the Pictures card ([method Format.pictures_of]): every picture of the read
 ## part - the scenery asked for as a backdrop ([constant Illustrations.SPREAD]), a floor and the cover as themselves, a
 ## pop-up as a pop-up.
@@ -210,7 +229,7 @@ static func pictures_in(body: String) -> Array:
 	for im in Manuscript.images(Manuscript.read_part(body)):
 		var d: Dictionary = (im as Dictionary).duplicate()
 		var placed := String(d.get("placement", ""))
-		if placed == "brief":
+		if placed == "brief" or bool(d.get("brief", false)):
 			continue                 # a spread's brief is its engineer's to make, in layers painted of their own
 		if not bool(d.get("popup", false)) and not bool(d.get("sketch", false)) \
 				and placed != Illustrations.COVER and placed != Illustrations.FLOOR:
@@ -304,11 +323,12 @@ func _pieces_of(s: int) -> Array:
 		back_key = String((lay.backs[s] as Dictionary)["key"])
 	if not back_key.is_empty() and not bool(back_piece.get("hidden", false)):
 		var piece: Dictionary = SCENERY.merged(back_piece, true)
-		var tex = typeset._texture_for(back_key)
+		var tex = typeset._texture_for(back_key, false)
 		var want := maxf(float(piece.get("aspect", SCENERY["aspect"])), 0.3)
 		var uv := Rect2(0.0, 0.0, 1.0, 1.0)
-		if tex != null:
-			var ta := float(tex.get_width()) / float(maxi(tex.get_height(), 1))
+		var tsz: Vector2 = typeset._image_size(back_key)
+		if tsz.x > 0.0:
+			var ta := tsz.x / maxf(tsz.y, 1.0)
 			if ta > want:
 				uv = Rect2((1.0 - want / ta) * 0.5, 0.0, want / ta, 1.0)
 			else:
@@ -327,17 +347,52 @@ func _pieces_of(s: int) -> Array:
 		for i in (lay.pieces[s] as Array).size():
 			list.append({"key": String(((lay.pieces[s] as Array)[i] as Dictionary)["key"]),
 				"piece": designed[i] if i < designed.size() and designed[i] is Dictionary else {}})
+	# each cut-out as tall as what it shows at its depth, the spread shrunk together where one would not stand in the page
+	var keys := PackedStringArray()
+	var stand: Array = []
+	var asks := PackedFloat32Array()
+	var aspects := PackedFloat32Array()
 	for i in list.size():
 		var key := String((list[i] as Dictionary)["key"])
-		var tex = typeset._texture_for(key)
-		var aspect := float(tex.get_width()) / float(maxi(tex.get_height(), 1)) if tex != null else 0.8
+		var isz: Vector2 = typeset._image_size(key)
+		var aspect := isz.x / maxf(isz.y, 1.0) if isz.x > 0.0 else PopupDesign.SHAPE
 		var piece: Dictionary = (list[i] as Dictionary)["piece"]
 		if bool(piece.get("hidden", false)):
 			continue
-		if not piece.has("z") or not piece.has("height"):
+		var ask := PopupDesign.asked_height(_design, asked, piece) if layered and piece.has("z") else -1.0
+		if ask > 0.0:
+			piece = V.merged(piece, true).merged({"height": ask}, true)
+		elif not piece.has("z") or not piece.has("height"):
 			piece = V.merged(slot(i, list.size(), aspect)).merged(piece, true)
-		out.append(footprint(piece, aspect, words_z).merged({"key": key, "tex": tex if tex != null else _blank,
+		keys.append(key)
+		stand.append(piece)
+		asks.append(ask)
+		aspects.append(aspect)
+	var heights := stood_heights(stand, asks, aspects, words_z)
+	for i in stand.size():
+		var piece: Dictionary = stand[i]
+		if heights[i] > 0.0:
+			piece["height"] = heights[i]
+		var tex = typeset._texture_for(keys[i], false)
+		out.append(footprint(piece, aspects[i], words_z).merged({"key": keys[i], "tex": tex if tex != null else _blank,
 			"uv": Rect2(0.0, 0.0, 1.0, 1.0), "whole": false}))
+	return out
+
+
+## How tall each of a spread's cut-outs [param pieces] stands where it asks a height of its own size ([param asks], -1 for none;
+## [param aspects] their pictures' shapes): all of them as asked, shrunk together - by the most any one must shrink to stand
+## inside the page, off the words below [param words_z] and fold flat ([method footprint]) - so their sizes keep to each other.
+## -1 where one asks none. Pure.
+static func stood_heights(pieces: Array, asks: PackedFloat32Array, aspects: PackedFloat32Array, words_z: float) \
+		-> PackedFloat32Array:
+	var fit := 1.0
+	for i in pieces.size():
+		if asks[i] > 0.0:
+			var asked: Dictionary = (pieces[i] as Dictionary).merged({"height": asks[i]}, true)
+			fit = minf(fit, float(footprint(asked, aspects[i], words_z)["height"]) / asks[i])
+	var out := PackedFloat32Array()
+	for a in asks:
+		out.append(a * fit if a > 0.0 else -1.0)
 	return out
 
 
@@ -401,7 +456,8 @@ func _unmade_brief(page: int) -> String:
 ## A page redraws when its designed floor's picture changes or lands, or its spread is made.
 func book_page_state(page: int) -> String:
 	var key := _floor_key(page)
-	return "%s|%d|%s" % [key, 0 if key.is_empty() or typeset._texture_for(key) == null else 1, _unmade_brief(page).left(12)]
+	return "%s|%d|%s" \
+		% [key, 0 if key.is_empty() or typeset._texture_for(key, false) == null else 1, _unmade_brief(page).left(12)]
 
 
 func book_place_leaves() -> void:
@@ -449,6 +505,10 @@ func _place_pieces() -> void:
 	var views := [[bound._spread, left, left_at, leaf if turning else flat, leaf_at if turning else flat_at]]
 	if turning:
 		views.append([bound._turn_to, leaf, leaf_at, flat, flat_at])
+	if bound._spread != _warmed:
+		# the next scene's pictures read ahead, so it stands painted as the leaf opens it
+		_warmed = bound._spread
+		_pieces_of(bound._spread + 1)
 	var shown: Array = []
 	var used := 0
 	for view in views:
@@ -517,12 +577,53 @@ static func _panel_mesh(u: PackedFloat32Array) -> ArrayMesh:
 	return am
 
 
+## What stands on spread [param s] lying open, for its reading camera ([BookKit.Standing]): the top edge of each panel of every
+## piece of its scene, the scenery's included, at the height it stands, and how far its desk reaches. Made again only as the
+## design, the layout, the desk or a picture changes (a picture's shape sets its piece's width and height), never a frame.
+func book_standing(s: int) -> BookKit.Standing:
+	var lay: Object = typeset._layout
+	if lay != _standing_layout or typeset._textures.size() != _standing_pics:
+		_standing.clear()
+		_standing_layout = lay
+	var held: Variant = _standing.get(s)
+	if held is BookKit.Standing:
+		return held
+	var st := BookKit.Standing.new()
+	for pc in _pieces_of(s):
+		var h := float(pc["height"])
+		var feet: PackedVector2Array = pc["feet"]
+		for i in feet.size() - 1:
+			st.edges.append(Vector3(feet[i].x, h, feet[i].y))
+			st.edges.append(Vector3(feet[i + 1].x, h, feet[i + 1].y))
+		st.tallest = maxf(st.tallest, h)
+	st.desk_reach = _desk_reach()
+	_standing[s] = st
+	# (a picture first loaded for it counts: what it stands by now)
+	_standing_pics = typeset._textures.size()
+	return st
+
+
+## How far behind the spine the desk's top reaches (the book's units), less its eased edge: INF until the desk is dressed.
+func _desk_reach() -> float:
+	if _desk.look.is_empty():
+		return INF
+	var top: Dictionary = _desk.look["top"] if _desk.look.get("top") is Dictionary else Tables.DEFAULT_TOP
+	var size: Array = top.get("size", Tables.DEFAULT_TOP["size"])
+	return (float(size[1]) * 0.005 + Tables.ORIGIN.y - DESK_EDGE) / BOOK_M
+
+
+## How much of the desk's back edge is not flat top (meters): its easing, and a hair.
+const DESK_EDGE := 0.02
+
+
 # --- the desk ---------------------------------------------------------------------------
 
 func advance(_features, _delta: float, _bookend: float) -> void:
 	if _desk.look.is_empty():
 		# (a desk of its own until a document says otherwise)
 		_dress_desk({}, Surroundings.sanitize({}), "")
+		if not _desk.look.is_empty():
+			_standing.clear()        # what stands is told how far its desk reaches
 	_desk.light.tick(maxf(format.feed.show_time(), 0.0))
 
 
@@ -533,7 +634,11 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	if not _desk.look.is_empty() and not (changed.has("popup") or changed.has("format") or changed.has("environment")
 			or changed.has("title") or changed.has("parts")):
 		return
-	_design = doc.get("popup", {}) if doc.get("popup") is Dictionary else {}
+	# (a design written before sizes is read as one of them, [method PopupDesign.migrated])
+	_design = PopupDesign.migrated(doc["popup"]) if doc.get("popup") is Dictionary else {}
+	# every layer the design stands read on a worker now, before its spread is shown
+	typeset.warm(PopupDesign.pictures_of(_design).map(func(im: Dictionary) -> String: return String(im["key"])))
+	_standing.clear()
 	var cover := PopupDesign.cover_of(_design)
 	bound.fit_cover(float(cover.get("scale", 1.0)), Vector2(float(cover.get("x", 0.0)), float(cover.get("y", 0.0))),
 		PopupDesign.cover_key(cover))
@@ -542,7 +647,7 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	var lk = format.part_by("desk_look")
 	if lk != null:
 		rows = lk.rows_over(rows)
-	_dress_desk(rows, Surroundings.sanitize(doc.get("environment")), String(doc.get("title", "")))
+	_dress_desk(rows, Surroundings.sanitize(Format.environment_of(format, doc)), String(doc.get("title", "")))
 
 
 ## The desk's number: the rows' (`seed`), else the note's own, from its title ([method DeskDress.number]).
@@ -583,7 +688,9 @@ func _wide_camera() -> Transform3D:
 	return Transform3D(Basis.IDENTITY, at).looking_at(aim, Vector3.UP)
 
 
-func release() -> void:
+## The desk's candles burn as long as the book is in the world: a show stopped and played again keeps the same desk, and nothing
+## dresses it again while nothing about it changed.
+func _exit_tree() -> void:
 	_desk.light.release()
 
 
@@ -595,14 +702,18 @@ func book_open_now() -> float:
 	return _opening() * (1.0 - _closing())
 
 
-## How far the cover has opened: over [constant OPENING], done [constant OPEN_DONE] before the story's first word (as the
-## take times it); the title is never read.
+## How far the cover has opened: over [constant OPENING] from [method book_opens_at]; the title is never read.
 func _opening() -> float:
-	var start = format.feed.lead() + OPEN_UNTIMED
-	var lay := typeset._layout as PopupLayout
-	if lay != null and typeset._subs != null and is_instance_valid(typeset._subs) and typeset._lay_t0.has(0):
-		start = float(typeset._lay_t0[0]) + _sub_offset() - OPEN_DONE - OPENING
-	return opened_at(format.feed.show_time(), start, OPENING)
+	return opened_at(format.feed.show_time(), book_opens_at(), OPENING)
+
+
+## When the closed cover starts to open (show time): [constant OPEN_DONE] and [constant OPENING] before the story's first word as
+## the take times it, which the walk rests until the intro hold is over; before the words are known, as the intro hold ends. What
+## the camera's entrance sweeps across.
+func book_opens_at() -> float:
+	if typeset._subs != null and is_instance_valid(typeset._subs) and typeset._lay_t0.has(0):
+		return float(typeset._lay_t0[0]) + _sub_offset() - OPEN_DONE - OPENING
+	return format.feed.lead()
 
 
 ## How far the cover has closed again (0 until the end): over [constant CLOSING] from [method _close_start].
@@ -612,13 +723,12 @@ func _closing() -> float:
 	return opened_at(format.feed.show_time(), _close_start(), CLOSING)
 
 
-## When the cover starts to close: [constant SHUT_HOLD] and [constant CLOSING] before the end, never before the
-## last word has been said. Show time.
+## When the cover starts to close: shut by the outro hold, never before the last word has been said. Show time.
 func _close_start() -> float:
 	var done := -INF
 	if typeset._subs != null and is_instance_valid(typeset._subs) and not (typeset._subs.words as Array).is_empty():
 		done = float((typeset._subs.words.back() as Dictionary).get("t1", 0.0)) + _sub_offset()
-	return close_start(format.feed.show_length(), done)
+	return close_start(format.feed.show_length(), done, format.feed.tail())
 
 
 ## The words' clock against the show's: what to add to a word's time to have it in show time.
@@ -631,9 +741,14 @@ static func opened_at(t: float, start: float, over: float) -> float:
 	return smoothstep(0.0, 1.0, clampf((t - start) / maxf(over, 0.01), 0.0, 1.0))
 
 
-## When the cover of a show [param length] long starts to close, the last word ending at [param done]. Pure.
-static func close_start(length: float, done: float) -> float:
-	return maxf(length - SHUT_HOLD - CLOSING, done + 0.6)
+## When the cover of a show [param length] long starts to close, the last word ending at [param done]: shut as its last
+## [param outro] seconds begin, held shut through them, and never before the last word. Pure.
+static func close_start(length: float, done: float, outro: float) -> float:
+	return maxf(length - outro - CLOSING, done + CLOSE_AFTER)
+
+
+## How long after the last word the cover may start to close (s).
+const CLOSE_AFTER := 0.6
 
 
 ## Lit until the cover is shut and held, then out over the last [constant END_FADE] seconds (the Director's fade
@@ -692,7 +807,7 @@ func book_draw_image(ci: CanvasItem, im: Dictionary) -> void:
 		return
 	var rect: Rect2 = im["rect"]
 	var span := int(im["span"])
-	var tex = typeset._texture_for(String(im["key"]))
+	var tex = typeset._texture_for(String(im["key"]), false)
 	if tex == null:
 		ci.draw_rect(rect, Color(drawn._ink, 0.03))
 		return

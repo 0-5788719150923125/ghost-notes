@@ -105,12 +105,10 @@ func after_advance(delta: float) -> void:
 	var dist := lerpf(s.wide_dist, lerpf(s.wide_dist, s.close_dist, near), s.k) \
 		* (1.0 + f.breathe * sin(w * BREATH_RATE + BREATH_PHASE) * moves)
 	var pitch := lerpf(s.wide_pitch, s.close_pitch, s.k)
-	var yaw := (_hash01(s.page, 41) - 0.5) * 2.0 * f.turn * s.setup \
-		+ sin(w * WANDER_RATE.x + float(_seed % 97)) * f.wander * moves + s.turn
-	var roll := (_hash01(s.page, 53) - 0.5) * 2.0 * f.roll * s.setup \
-		+ sin(w * WANDER_RATE.y + WANDER_PHASE.x) * f.wander_roll * moves
-	var tilt := (_hash01(s.page, 67) - 0.5) * 2.0 * f.tilt * s.setup \
-		+ sin(w * WANDER_RATE.z + WANDER_PHASE.y) * f.wander_tilt * moves
+	var own := setup_of(s.page) * s.setup
+	var yaw := own.x + sin(w * WANDER_RATE.x + float(_seed % 97)) * f.wander * moves + s.turn
+	var roll := own.y + sin(w * WANDER_RATE.y + WANDER_PHASE.x) * f.wander_roll * moves
+	var tilt := own.z + sin(w * WANDER_RATE.z + WANDER_PHASE.y) * f.wander_tilt * moves
 	_follow.configure(format.camera_follow())
 	var to := [aim, dist, pitch, yaw, roll, tilt]
 	if _snap or absf(s.now - _last_now) > CUT:
@@ -138,13 +136,9 @@ func _place(eye: Camera3D, heading: float) -> void:
 
 
 ## Where the eye stands looking at [param aim] from [param dist] away, [param pitch] degrees over the page and [param tilt] more,
-## turned [param yaw] degrees round it: the tilt paid for in distance - nearer as the page foreshortens, so it keeps its size in
-## the frame.
+## turned [param yaw] degrees round it ([method PageShot.eye_at], where a fit holds a page from every eye the sway may put it).
 static func eye_at(aim: Vector3, dist: float, pitch: float, tilt: float, yaw: float) -> Vector3:
-	var p := deg_to_rad(pitch + tilt)
-	var d := dist * sin(p) / maxf(sin(deg_to_rad(pitch)), 0.05)
-	var y := deg_to_rad(yaw)
-	return aim + Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p)) * d
+	return PageShot.eye_at(aim, dist, pitch, tilt, yaw)
 
 
 ## Where it aims now, in the world: what a pen pointed at the lens is held over.
@@ -162,6 +156,21 @@ func distance() -> float:
 func lead() -> float:
 	_ensure_feel()
 	return _feel.lead
+
+
+## Page [param page]'s own set-up, hashed from the session and the page (degrees): its turn, roll and tilt.
+func setup_of(page: int) -> Vector3:
+	_ensure_feel()
+	return Vector3((_hash01(page, 41) - 0.5) * 2.0 * _feel.turn, (_hash01(page, 53) - 0.5) * 2.0 * _feel.roll,
+		(_hash01(page, 67) - 0.5) * 2.0 * _feel.tilt)
+
+
+## How far its wander may take it off a page's set-up at Camera dial [param sev]: its turn, roll and tilt (degrees) and how much
+## nearer its breath brings it (a share of its distance). What a framing leaves room for ([method PageShot.fit]).
+func wander_reach(sev: float) -> Vector4:
+	_ensure_feel()
+	var moves := lerpf(1.0, clampf(sev, ShowFeed.CAMERA_MIN, ShowFeed.CAMERA_MAX), _feel.dial)
+	return Vector4(_feel.wander, _feel.wander_roll, _feel.wander_tilt, _feel.breathe) * moves
 
 
 ## For a probe's line.

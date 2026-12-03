@@ -58,7 +58,10 @@ static func _watch(note: String) -> void:
 	AgentTools.close(String(r["url"]))
 	r["job"] = ""
 	r["error"] = "" if bool(res.get("ok", false)) else String(res.get("error", "the agent gave no answer"))
-	r["line"] = String(res.get("text", "")).strip_edges().left(240) if r["error"] == "" else ""
+	var said := String(res.get("text", "")).strip_edges()
+	r["line"] = said.left(240) if r["error"] == "" else ""
+	# the whole answer to the log, where it can be copied: the row shows the start of it
+	StatusLog.say("pop-up engineer", r["error"] if r["error"] != "" else said)
 
 
 static func busy(note: String) -> bool:

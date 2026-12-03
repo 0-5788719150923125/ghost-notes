@@ -21,6 +21,8 @@ static func for_note(ctx: Dictionary) -> PopupRows:
 	card._panel = ctx.get("workspace") as ReadingPanel
 	card._desk = DeskRows.new(card._own_seed, "", ctx.get("parts_rows") as PartRows)
 	card._desk.seen_root = TableEpisode.root
+	# its light sets the candles the Props card lists, as it sets the desk's
+	card._desk.environment = func() -> Variant: return card._panel.block_now("environment") if card._panel != null and is_instance_valid(card._panel) else {}
 	card._desk.changed.connect(card._touch)
 	card._desk.redress.connect(card._redress_live)
 	if card._panel != null:

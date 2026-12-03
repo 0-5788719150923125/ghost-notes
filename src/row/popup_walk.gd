@@ -3,13 +3,15 @@ class_name PopupWalk
 
 ## PopupWalk - what the voice reads of a pop-up book ([PopupPart]): the note's words up to its unread line, its citations out (as
 ## [TextWalk] reads any note), never its title or author (they are the cover's), with the book's rests in them - one before the
-## first word while the cover is held, opens and the first scene stands up ([constant OPEN_REST]), and one at each later scene
+## first word while the cover opens and the first scene stands up ([constant OPEN_REST], past the intro hold the cover is held
+## through), and one at each later scene
 ## while the camera pulls out to the whole spread, the leaf turns and the next scene stands ([constant TURN_REST]). A scene opens
 ## as the layout opens one ([method PopupLayout.scenes_of]): at a picture mark that follows words. A [TextWalk] the format's rows
 ## hand the reading ([PopupRows]).
 
-## Seconds the voice rests before its first word (the cover held, opened, settled), and at each later scene.
-const OPEN_REST := PopupPart.COVER_HOLD + PopupPart.OPENING + PopupPart.OPEN_DONE
+## Seconds the voice rests before its first word, past the intro hold the closed cover is held through (the cover opened and
+## settled: [constant PopupPart.OPENING], [constant PopupPart.OPEN_DONE]), and at each later scene.
+const OPEN_REST := PopupPart.OPENING + PopupPart.OPEN_DONE
 const TURN_REST := 4.4
 
 

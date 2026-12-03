@@ -25,7 +25,7 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 - **Environment and camera** (environment.md) - the author's eye and ear on each element; on the Dispatch desk's long looks, a
   Sway at the table and the dice camera cut in.
 - **Props, surfaces and the library** (library.md) - many props in one role at once; the setting's home; face programs; a first
-  real Refine; whole materials and painted tiles.
+  real Refine; whole materials and painted tiles; books standing on a shelf, their spines' words.
 - **The note and its cards** (notes.md, refine.md, editing.md, storyboard.md) - the Pipeline and Pictures cards judged in the app
   (Stop and Generate on the title bar, where a long Generate scrolls, Flip, a first real Refine); the reading and Masking
   in the note's own panel; a song and a voice on one note; a show with no sound; a scene's look as data; keyframed property lanes;

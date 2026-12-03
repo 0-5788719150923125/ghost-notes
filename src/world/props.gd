@@ -424,7 +424,7 @@ static func describe(working := false) -> String:
 	lines.append("")
 	lines.append("COPIES: a part's `copies` repeats it - \"copies\": {\"ring\": {\"count\": 5, \"radius\": 4}} round the vertical axis (`arc` less than 360 makes it an arc, from `start` degrees: 0 the thing's right, 90 its front, 270 its back), {\"line\": {\"count\": 3, \"step\": [x, y, z]}}, {\"scatter\": {\"count\": 9, \"radius\": 6}} strewn within `radius` of where it stands, never touching - on the open cloth a handful too crowded for it spreads wider, but never past the wall of what it lies in, where copies that find no room are left out (stones set out on the cloth; leaves floating on a jar's water, inside the jar's wall), or {\"heap\": {\"count\": 12, \"radius\": 3}} piled up, each resting on the ones under it (stones heaped in a dish or a shell, a pile of coins) - a thing's heaps all settle together as one pile, so seeds of three sizes are three heaped parts, never passing through each other, %d lumps in all at most - with `jitter` 0-1 so the copies differ a little (in size too, by up to a sixth); a part makes at most %d copies; or {\"mirror\": {\"axis\": \"x\"}} (or `mirror` true on the part itself): the part and its mirror image across the middle of what it is in - x left and right, z front and back - so a pair of scrolls, handles, arms or feet is drawn once, its right side, and the left is made. A copied part's `material` can be a LIST of names, which its copies take in turn: a handful of stones of five kinds, books in three bindings. A copied candle's wax lights a flame on every copy." % [HEAP_MOST, MAX_COPIES])
 	lines.append("")
-	lines.append("GROUPS: a part can be a GROUP instead of a shape - {\"parts\": [...], \"at\", \"turn\", \"copies\"} - whose own parts are placed in its space as a thing's are in the thing's; repeat the group and all of it repeats. A candelabra's arm, its cup and its taper are one group copied round in a ring; a group can hold groups, %d deep. A list of materials on a part inside a copied group goes to the group's copies in turn. Every part in every group counts toward the %d a thing may have." % [MAX_DEPTH, MAX_PARTS])
+	lines.append("GROUPS: a part can be a GROUP instead of a shape - {\"parts\": [...], \"at\", \"turn\", \"scale\", \"copies\"} - whose own parts are placed in its space as a thing's are in the thing's, sized whole by its `scale` (1 as written); repeat the group and all of it repeats. A candelabra's arm, its cup and its taper are one group copied round in a ring; a group can hold groups, %d deep. A list of materials on a part inside a copied group goes to the group's copies in turn. Every part in every group counts toward the %d a thing may have." % [MAX_DEPTH, MAX_PARTS])
 	lines.append("")
 	lines.append("WARP: any part, whatever its shape, can be reshaped whole by its `warp` - {\"scale\" [x, y, z] (stretched or squashed: an oval dish is a turned bowl with scale [1, 1, 0.7]), \"taper\" -1 to 0.95 (narrower toward its top; below 0, wider), \"twist\" (degrees it turns about its upright middle from bottom to top), \"lean\" [x, z] (its top moved that many centimeters, its base kept), \"bend\" (degrees: it bows along its height until its top has turned that far, toward \"bend_to\" - 0 its right, 90 its front, 180 its left, 270 its back), \"wobble\" 0-1 (the unevenness of a thing made by hand - a hand-thrown pot, a gnarled root, a misshapen fruit; 0.1-0.3 is plenty), \"spout\" {\"toward\" degrees (0 its right, 90 its front, 180 its left, 270 its back), \"out\" centimeters, \"width\" degrees round the rim (60 a beaker's, 90 a jug's), \"depth\" centimeters down the wall it reaches, \"rise\" centimeters it lifts at the lip} - the rim pulled out at one side into a POURING LIP, the wall under it coming with it, so the vessel stays one piece: a beaker's, a jug's, a measuring cup's, a pitcher's, a gravy boat's lip. Never build a spout's lip as a separate part laid on the rim}, applied in that order. A bend is a banana's curve, a candle slumped in the heat, a horn's sweep; a whole bent rod with kinks in it is a tube's path.")
 	lines.append("")
@@ -540,7 +540,7 @@ static func _sanitize_thing(t: Dictionary, mats: Dictionary, pal: Array) -> Dict
 	return out
 
 
-## A list of parts made safe, a group's own parts with it ({"parts": [...]} placed, turned and repeated as one), [constant
+## A list of parts made safe, a group's own parts with it ({"parts": [...]} placed, turned, sized and repeated as one), [constant
 ## MAX_DEPTH] groups deep at most - a group past that is dropped, with everything in it. [param budget] is how many shaped parts
 ## the thing has left ([constant MAX_PARTS] in all), spent as they are kept. A group left with no part is dropped.
 static func _sanitize_parts(raw: Variant, mats: Dictionary, pal: Array, depth: int, budget: Array) -> Array:
@@ -558,6 +558,10 @@ static func _sanitize_parts(raw: Variant, mats: Dictionary, pal: Array, depth: i
 			if not kids.is_empty():
 				var group := {"parts": kids, "at": _vec3(d.get("at"), Vector3.ZERO, MAX_SIZE), "turn": _turn(d.get("turn")),
 					"wick": false, "copies": _copies_of(d), "move": {} if _burns(kids) else Rides.sanitize_move(d.get("move"))}
+				# ...sized whole about its own origin (a desk's books, each its own size: [BookMake])
+				var k := _num(d.get("scale"), 1.0, 0.05, 10.0)
+				if not is_equal_approx(k, 1.0):
+					group["scale"] = k
 				# What it does at the table ([Motions]): never a lit one's (its flame stands where it was lit)
 				var gw := {} if _burns(kids) else Motions.sanitize_work(d)
 				if not gw.is_empty():
@@ -2216,6 +2220,8 @@ static func _placements(part: Dictionary, rng: RandomNumberGenerator, geos: Arra
 	settled := {}) -> Array:
 	var turn: Vector3 = part.get("turn", Vector3.ZERO)
 	var own := Transform3D(Basis.from_euler(Vector3(deg_to_rad(turn.x), deg_to_rad(turn.y), deg_to_rad(turn.z))), Vector3.ZERO)
+	if part.get("scale") is float:
+		own.basis = own.basis.scaled(Vector3.ONE * float(part["scale"]))
 	var at: Vector3 = (part.get("at", Vector3.ZERO) as Vector3) * 0.01
 	var c: Dictionary = part.get("copies", {})
 	var out: Array = []

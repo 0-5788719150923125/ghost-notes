@@ -65,7 +65,7 @@ Each preset (`Surroundings.LIGHTS`) a light element chooses: how often a desk's 
 | `daylight` Daylight | 2 | Day: the sun falls through a window across the work, the bars' shadows over it, the sky filling the room. |
 | `dusk` Dusk | 1.5 | Evening: a low gold sun through the window, long shadows, and the lamp on. |
 | `moonlight` Moonlight | 0 | Night with every lamp off: the moon through a window, white and cold, bright enough to see by. |
-| `darkness` No light | 0 | Nearly dark: no lamp, no candle, only the faint light of the room - the work's own glow, if it has any. |
+| `darkness` No light | 0 | Dark: no lamp, no candle, no light in the room - only what burns or shines there of its own. |
 
 ### Looks of light shafts (3)
 

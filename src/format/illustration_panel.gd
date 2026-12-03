@@ -425,7 +425,7 @@ func _ask(im: Dictionary) -> void:
 
 
 func _generate_all() -> void:
-	for im in _images:
+	for im in _stepped():
 		if not _paintable(im):
 			continue              # a real page is captured, never painted
 		if Illustrations.status(String(im["key"])) in ["queued", "running"]:
@@ -612,8 +612,14 @@ func _generate_missing() -> void:
 
 ## The pictures that can be painted and have none (or failed). A page is captured, never painted: its own Capture.
 func _owed() -> Array:
-	return _images.filter(func(im: Dictionary) -> bool:
+	return _stepped().filter(func(im: Dictionary) -> bool:
 		return _paintable(im) and Illustrations.status(String(im["key"])) in ["missing", "error"])
+
+
+## The pictures the Pipeline's Pictures section lists: all but what a format part makes and lists in a section of its own
+## (`made`, [method Format.pictures_of]: a pop-up book's layers, its engineer's), shown here all the same.
+func _stepped() -> Array:
+	return _images.filter(func(im: Dictionary) -> bool: return not bool(im.get("made", false)))
 
 
 ## Whether [param im] is painted: a page is captured instead (a clip is painted as a loop, or imported).
@@ -700,7 +706,10 @@ func _step_rows() -> Array:
 		return out
 	var ro := Illustrations.read_only()
 	var painting := _painting()
-	var painted := _images.filter(_paintable).size()
+	var stepped := _stepped()
+	if stepped.is_empty():
+		return out
+	var painted := stepped.filter(_paintable).size()
 	if painted > 1:
 		var all := PipelineRow.new("all", "All pictures")
 		all.state = "none"
@@ -710,7 +719,7 @@ func _step_rows() -> Array:
 			+ "earlier versions.") % painted
 		all.redo = _generate_all
 		out.append(all)
-	for im in _images:
+	for im in stepped:
 		var key := String(im["key"])
 		var r := PipelineRow.new(key, String(im["prompt"]))
 		r.tip = String(im["prompt"])

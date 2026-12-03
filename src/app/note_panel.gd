@@ -107,7 +107,7 @@ func _ready() -> void:
 	_cards = NoteCards.build(_panel, _attached,
 		{"blocks": _blocks, "reshape": _reshape, "path": path, "brought": Components.brought_by(words),
 		"folder": NoteUpload.folder_of(path) if not path.is_empty() else "", "video": _attached.has("format"),
-		"begin_stream": begin_stream, "end_stream": end_stream, "live": live,
+		"begin_stream": begin_stream, "end_stream": end_stream, "live": live, "song_of": NoteSong.of_title,
 		"intro_tip": "Seconds held before the song starts, the picture fading up through them and up a few seconds before it.",
 		"outro_tip": "Seconds held after the song ends, picture and sound fading out together."})
 	#...the timeline open, as a list ([TimelineList]): a card shown only while a timeline editor is open

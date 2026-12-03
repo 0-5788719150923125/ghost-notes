@@ -12,16 +12,17 @@ class_name BoundBookPart
 ## over the spine with a curl.
 ##
 ## THE BOOK IS A PROP IN A ROLE ([PropMakes], its `role`: `bound_book` a clothbound book, `composition_book` a composition book's
-## marbled boards and taped spine), its make chosen on the note's Props card ([BookProps], kept in its `makes`; else the set's
-## `makes`, else the role's own) and played where it has the parts and faces the role needs; another chosen while the note plays
-## is built on a worker and stood in place of the one before. It is built lying open and stood in the book's frame by [method
-## place]: its `back board` a case half wide, its top where the blocks stand, its left edge the spine. What lies left of the spine
-## hangs off one pivot there, folded over the right half while the book is closed. Its `block left` and `block right` are the page
-## blocks, each made a block of the book's own size that the surface thickens on the read side as the chapter goes by ([method
-## _place_leaves_own]). The role's own make's boards and faces, where they are cloth, take the session's cloth ([method
-## BookKit.roll]). THE COVER'S WORDS ARE ON THE MAKE'S FACES: the title on its `title` face and the author on its `author`, each
-## as large as fits its face up to the cover's own size. A make with a `label` part has them written in the cover's font (a
-## hand's, where one answers `book_cover_font`) in black ink; one without has them in gilt.
+## marbled boards and taped spine; the same make a desk's books lie closed as, [BookMake]), its make chosen on the note's Props
+## card ([BookProps], kept in its `makes`; else the set's `makes`, else the role's own) and played where it has the parts and
+## faces the role needs; another chosen while the note plays is built on a worker and stood in place of the one before. It is
+## built lying open and stood in the book's frame by [method place]: its `back board` a case half wide, its top where the blocks
+## stand, its left edge the spine. What lies left of the spine hangs off one pivot there, folded over the right half while the
+## book is closed. Its `block left` and `block right` are the page blocks, each made a block of the book's own size that the
+## surface thickens on the read side as the chapter goes by ([method _place_leaves_own]). The role's own make's boards and faces,
+## where they are cloth, take the session's cloth ([method BookKit.roll]). THE COVER'S WORDS ARE ON THE MAKE'S FACES: the title on
+## its `title` face and the author on its `author`, each as large as fits its face up to the cover's own size. A make with a
+## `label` part has them written in the cover's font (a hand's, where one answers `book_cover_font`) in black ink; one without has
+## them in gilt.
 ##
 ## A cover painted for the chapter (`<!-- image (cover): -->`, [member BookLayout.cover], or a format's own, [method fit_cover])
 ## is laid on the front board in place of the gilt on cloth, composed by [method draw_cover] - never painted over: the title and
@@ -558,7 +559,8 @@ static func place(b: Dictionary) -> Dictionary:
 		if (xf * (mi as MeshInstance3D).get_aabb()).get_center().x < 0.0:
 			fold.append([mi, xf])
 	var boards: Array = []
-	for k in ["front board", "back board"]:
+	# (and its spine, where it has one: hidden while it lies open, it is the same cloth - [BookMake])
+	for k in ["front board", "back board", "spine"]:
 		if named.has(k):
 			boards.append_array((named[k] as Node).find_children("*", "MeshInstance3D", true, false))
 	# (its faces too: one of the boards' cloth takes the session's cloth with them)

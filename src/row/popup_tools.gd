@@ -18,15 +18,17 @@ const VIEWS := ["front", "above", "side"]
 const WAIT_MOST := 300
 ## A layer as `stand` is given it.
 const LAYER := {"type": "object", "properties": {
-	"picture": {"type": "string"}, "z": {"type": "number"}, "x": {"type": "number"}, "height": {"type": "number"},
+	"picture": {"type": "string"}, "z": {"type": "number"}, "x": {"type": "number"}, "kind": {"type": "string"},
+	"size": {"type": "number"}, "height": {"type": "number"},
 	"folds": {"type": "array", "items": {"type": "number"}}, "turns": {"type": "array", "items": {"type": "number"}},
 	"at": {"type": "integer"}, "aspect": {"type": "number"}, "hidden": {"type": "boolean"}}}
 
 const TOOLS := {
 	"scenes": {"label": "Scenes", "blurb": "Every scene: its words, the script's brief for its spread, and its layers as they stand (each one's picture, whether it is painted, and its shape, width over height).",
 		"writes": "nothing", "by": "_scenes_said"},
-	"stand": {"label": "Stand", "blurb": "Set scene `scene`'s layers: `back` its scenery, `floor` a floor printed flat under everything ({\"picture\": ...} only), `pieces` its cut-outs farthest back first, at most {most}. Each layer's `picture` is what is painted for it; a picture not painted yet is painted now (a minute or two each). A layer left out is kept as it was; an empty `pieces` list stands none. Answers with how each layer stands.",
-		"args": {"scene": {"type": "integer"}, "back": LAYER, "floor": LAYER, "pieces": {"type": "array", "items": LAYER}},
+	"stand": {"label": "Stand", "blurb": "Set scene `scene`'s layers: `back` its scenery, `floor` a floor printed flat under everything ({\"picture\": ...} only), `pieces` its cut-outs farthest back first, at most {most}. Each layer's `picture` is what is painted for it; a picture not painted yet is painted now (a minute or two each). A cut-out's `kind` names what it shows, its real height named once for the book in `sizes` (kind to meters), or its own `size` in meters; `scale` is how tall a meter stands at the spine's depth on this scene's spread. A layer left out is kept as it was; an empty `pieces` list stands none; `sizes` adds to or changes the book's. Answers with how each layer stands.",
+		"args": {"scene": {"type": "integer"}, "back": LAYER, "floor": LAYER, "pieces": {"type": "array", "items": LAYER},
+			"scale": {"type": "number"}, "sizes": {"type": "object", "additionalProperties": {"type": "number"}}},
 		"required": ["scene"], "writes": "note", "by": "_stand_now"},
 	"wait": {"label": "Wait", "blurb": "Wait until scene `scene`'s pictures are painted, or `seconds` (at most {wait_most}) pass; says what landed and what failed.",
 		"args": {"scene": {"type": "integer"}, "seconds": {"type": "number"}}, "required": ["scene"], "writes": "nothing",
@@ -200,6 +202,10 @@ func _look_cover(words: String) -> Dictionary:
 ## Every scene of [param words] as the engineer is told it: its words, its brief and its layers as they stand.
 func scenes_text(words: String) -> String:
 	var out := PackedStringArray()
+	var sizes: Variant = design.get("sizes")
+	out.append("The book's sizes (each kind's real height, meters): %s"
+		% (JSON.stringify(sizes) if sizes is Dictionary and not (sizes as Dictionary).is_empty() else "none named yet"))
+	out.append("")
 	for sc in _scenes(words):
 		var d: Dictionary = sc
 		var n := int(d["index"])
@@ -210,6 +216,7 @@ func scenes_text(words: String) -> String:
 		for m in d["marks"]:
 			out.append("The script's own picture (%s): \"%s\"" % [String(m["role"]), String(m["prompt"])])
 		var entry := PopupDesign.scene_of(design, n)
+		out.append("A meter stands %.3f tall at the spine's depth on this spread." % PopupDesign.scale_of(entry))
 		if not PopupDesign.layered(entry):
 			out.append("Layers: none yet.")
 		else:
@@ -305,6 +312,14 @@ func _stand(words: String, args: Dictionary) -> Dictionary:
 	for role in ["back", "floor"]:
 		if args.get(role) is Dictionary:
 			entry[role] = args[role]
+	if (args.get("scale") is float or args.get("scale") is int) and float(args["scale"]) > 0.0:
+		entry["scale"] = float(args["scale"])
+	if args.get("sizes") is Dictionary:
+		var sizes: Dictionary = design.get("sizes", {}) if design.get("sizes") is Dictionary else {}
+		for k in args["sizes"]:
+			if (args["sizes"][k] is float or args["sizes"][k] is int) and float(args["sizes"][k]) > 0.0:
+				sizes[String(k).strip_edges().to_lower()] = float(args["sizes"][k])
+		design["sizes"] = sizes
 	if args.get("pieces") is Array:
 		var pieces: Array = (args["pieces"] as Array).filter(func(p: Variant) -> bool: return p is Dictionary)
 		if pieces.size() > PopupDesign.MOST:
@@ -316,6 +331,7 @@ func _stand(words: String, args: Dictionary) -> Dictionary:
 	var asked := 0
 	var said := PackedStringArray()
 	var words_z := (PopupLayout.TEXT_TOP - 0.5) * BookKit.PAGE_H - 0.02
+	var heights := _heights(n, words_z)
 	for l in _layers(n):
 		var key := String(l["key"])
 		var st := String(state.call(key)) if state.is_valid() else "missing"
@@ -333,20 +349,60 @@ func _stand(words: String, args: Dictionary) -> Dictionary:
 		var p: Dictionary = l["piece"]
 		var aspect := maxf(float(p.get("aspect", PopupPart.SCENERY["aspect"])), 0.3) if String(l["role"]) == "back" \
 			else (shape if shape > 0.0 else 0.8)
-		said.append("Layer %s: %s"
-			% [String(l["layer"]), _stood(p, aspect, words_z, shape <= 0.0 and String(l["role"]) != "back")])
+		said.append("Layer %s: %s" % [String(l["layer"]), _stood(p, aspect, words_z, shape <= 0.0 and String(l["role"]) != "back",
+			float(heights.get(String(l["layer"]), -1.0)), entry)])
 	var head := "Scene %d stands so (kept)" % n
 	if asked > 0:
 		head += "; %d new picture%s being painted - wait, then look" % [asked, "" if asked == 1 else "s"]
 	return {"text": "%s:\n%s" % [head, "\n".join(said)]}
 
 
-## How piece [param p] stands for a picture [param shape] wide for each of its tall, in words.
-func _stood(p: Dictionary, shape: float, words_z: float, guessed: bool) -> String:
+## How tall each cut-out of scene [param n] stands, by its layer's name ([method PopupPart.stood_heights]): its size at the
+## spread's scale and its depth, the spread shrunk together where one would not stand in the page.
+func _heights(n: int, words_z: float) -> Dictionary:
+	var entry := PopupDesign.scene_of(design, n)
+	var names: Array = []
+	var pieces: Array = []
+	var asks := PackedFloat32Array()
+	var aspects := PackedFloat32Array()
+	for l in _layers(n):
+		if String(l["role"]) != "piece" or bool((l["piece"] as Dictionary).get("hidden", false)):
+			continue
+		var shape := _shape_of(String(l["key"]))
+		names.append(String(l["layer"]))
+		pieces.append(l["piece"])
+		asks.append(PopupDesign.asked_height(design, entry, l["piece"]) if (l["piece"] as Dictionary).has("z") else -1.0)
+		aspects.append(shape if shape > 0.0 else PopupDesign.SHAPE)
+	var stood := PopupPart.stood_heights(pieces, asks, aspects, words_z)
+	var out := {}
+	for i in names.size():
+		out[names[i]] = stood[i]
+	return out
+
+
+## How piece [param p] of spread [param entry] stands for a picture [param shape] wide for each of its tall, in words: a cut-out
+## at [param stood] tall (its size at the spread's scale and depth, -1 for none), the scenery at its own height.
+func _stood(p: Dictionary, shape: float, words_z: float, guessed: bool, stood: float, entry: Dictionary) -> String:
 	if bool(p.get("hidden", false)):
 		return "lying flat, unseen"
+	var size := PopupDesign.size_of(design, p)
+	if stood > 0.0:
+		var q := p.merged({"height": stood}, true)
+		var fp := PopupPart.footprint(q, shape, words_z)
+		var feet := PackedStringArray()
+		for f in (fp["feet"] as PackedVector2Array):
+			feet.append("(%.2f, %.2f)" % [f.x, f.y])
+		var full := PopupDesign.asked_height(design, entry, p)
+		var line := "%s %.2f m tall at depth %.2f stands %.2f tall, its creases' feet at %s" % [String(p.get("kind", "a thing")),
+			size, float(p.get("z", 0.0)), stood, ", ".join(feet)]
+		if guessed:
+			line += " (its painting's shape guessed until it is painted)"
+		if stood < full - 0.005:
+			line += " - the whole spread made %.0f%% smaller so its widest cut-out stays inside the page, off the words and folds flat" \
+				% (100.0 * (1.0 - stood / full))
+		return line
 	if not p.has("z") or not p.has("height"):
-		return "where the book puts it (give z and height to place it)"
+		return "where the book puts it (give z, and a kind or size, to place it)"
 	var fp := PopupPart.footprint(p, shape, words_z)
 	var h := float(fp["height"])
 	var asked := float(p.get("height", 0.4))

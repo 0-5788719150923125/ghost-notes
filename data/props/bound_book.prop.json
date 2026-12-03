@@ -1,5 +1,5 @@
 {
-	"line": "A clothbound book lying open: its case in two boards meeting at the spine, a block of pages on each, each board's block growing or shrinking as the leaves are turned; its title and author on the outside of its front board.",
+	"line": "A clothbound book lying open: its case in two boards meeting at the spine, a block of pages on each, each board's block growing or shrinking as the leaves are turned; its title and author on the outside of its front board, and its spine a cloth strip between the boards' edges, stood across their back when it lies closed.",
 	"materials": {
 		"book cloth": {
 			"bumps": 0.2,
@@ -55,6 +55,22 @@
 				"size": [
 					20.14,
 					0.57,
+					30.4
+				]
+			},
+			{
+				"at": [
+					0.0,
+					0.035,
+					0.0
+				],
+				"material": "book cloth",
+				"name": "spine",
+				"round": 0.08,
+				"shape": "box",
+				"size": [
+					0.3,
+					0.5,
 					30.4
 				]
 			},

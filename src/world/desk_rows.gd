@@ -22,11 +22,16 @@ signal redress
 
 ## The desk's number when the rows give none (0): the note's own for a letter, the episode's up now at a table show.
 var own_seed: Callable
+## The note's Environment block (`() -> Variant`), its owner's to hand: its light is the desk's mood, which sets what candles
+## burn on it ([method DeskLook.picks_of]); none, the number draws the mood.
+var environment := Callable()
 ## Where the shows stand whose things the desk's Choose… offers as seen ([member LibraryProps.seen_root]): its owner's to hand.
 var seen_root := ""
 var _parts: PartRows = null      # the Format card's generic rows the desk's are on, null for none
 var _knobs := KNOBS.duplicate(true)
 var _props: DeskProps = null     # what is on it, as the Props card shows it ([method props])
+var _drawn_key := ""             # the number and mood [member _drawn_kinds] was drawn for
+var _drawn_kinds: Array = []
 
 
 ## Rows whose number 0 is [param own] (a Callable returning the desk's number), kept on [param parts] (the generic rows; null:
@@ -43,7 +48,7 @@ func _init(own: Callable = Callable(), _own_said := "", parts: PartRows = null) 
 			if field in ["seed", "card_text"] and not (_get_knob("things") is Array):
 				var before := int(was) if field == "seed" and was != null and int(was) > 0 else (desk_seed() if field != "seed"
 					else maxi(1, int(own_seed.call())))
-				_parts.put(PART, "things", DeskLook.kinds(DeskLook.of(before)))
+				_parts.put(PART, "things", _drawn(before))
 			changed.emit()
 			redress.emit())
 
@@ -112,7 +117,33 @@ func desk_things() -> Array:
 	var v: Variant = _get_knob("things")
 	if v is Array:
 		return (v as Array).duplicate()
-	return DeskLook.kinds(DeskLook.of(desk_seed()))
+	return _drawn(desk_seed())
+
+
+## What desk number [param n] draws on the desk as the desk itself draws it: in the Environment's light, whose mood sets the
+## candles. Worked out once for each number and mood.
+func _drawn(n: int) -> Array:
+	var picks := DeskLook.picks_of({}, environment.call() if environment.is_valid() else {})
+	var key := "%d|%s" % [n, String(picks.get("mood", ""))]
+	if key != _drawn_key:
+		_drawn_key = key
+		_drawn_kinds = DeskLook.kinds(DeskLook.of(n, picks))
+	return _drawn_kinds.duplicate()
+
+
+## Whether the desk's lamp is on in the light its number and the Environment give it ([method DeskLook.of]'s `lamp` share): the
+## lamp listed among what throws light only then.
+func lamp_on() -> bool:
+	var picks := DeskLook.picks_of({}, environment.call() if environment.is_valid() else {})
+	var key := "%d|%s" % [desk_seed(), String(picks.get("mood", ""))]
+	if key != _lamp_key:
+		_lamp_key = key
+		_lamp_on = float((DeskLook.of(desk_seed(), picks)["lamp"] as Dictionary).get("share", 0.0)) > 0.0
+	return _lamp_on
+
+
+var _lamp_key := ""
+var _lamp_on := false
 
 
 ## What is written on the index cards, "" for nothing.
@@ -191,6 +222,8 @@ func set_make(kind: String, choice: Dictionary) -> void:
 	else:
 		makes.erase(kind)
 	_put_knob("makes", makes)
+	# (the same prop playing another role on the note - its open book - follows the version used)
+	PropMakes.follow(_parts, String(choice.get("kept", "")))
 
 
 ## A thing's name on the Props card: its label without its article, capitalized ("a cup of pencils": "Cup of pencils").

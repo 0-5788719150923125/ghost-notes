@@ -20,6 +20,7 @@ var seed := 1
 var _lamp: SpotLight3D
 var _fill: DirectionalLight3D
 var _key := ""
+var _ambient := -1.0              # the world's ambient as its definition set it, shown only while the room is lit
 
 
 ## A desk lit by [param lamp] and [param fill], the part's own lights (or once they stand, [method lit_by]).
@@ -78,17 +79,22 @@ func dress(format: Format, rows: Dictionary, env: Dictionary, desk: int) -> void
 	_lamp.position = lamp["at"]
 	_lamp.look_at_from_position(_lamp.position, Vector3(0.0, LegalPad.DESK_Y, 0.0), Vector3.UP)
 	_fill.light_color = look["fill"]
+	# the room's own light is the Environment's: none there, none here
+	if _ambient < 0.0 and format.world_env != null:
+		_ambient = format.world_env.ambient_light_energy
+	if format.world_env != null:
+		format.world_env.ambient_light_energy = 0.0 if DeskLook.unlit(look) else _ambient
 	shine()
 	format.asked("dress", [environment])
 	format.asked("generate", [{"look": look, "seed": seed, "face": LegalPad.DESK_Y}])
 
 
 ## The desk's set has stood ([param on], [SetPart]) under [param root]: the room's light and the candles that burn on it, the flat
-## fill only where the look writes no room, each at its share, and what casts a candle's shadow cut fine enough for its
-## paraboloids ([ShadowCasters]).
+## fill only where the look's light writes no room (never where the Environment has no light), each at its share, and what casts
+## a candle's shadow cut fine enough for its paraboloids ([ShadowCasters]).
 func stood(on: Dictionary, root: Node3D) -> void:
 	light.build(look, (on.get("generated", {}) as Dictionary).get("lit", []), seed)
-	_fill.visible = not light.lights_room()
+	_fill.visible = not light.lights_room() and not DeskLook.unlit(look)
 	shine()
 	ShadowCasters.cut_under(root)
 

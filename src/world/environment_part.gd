@@ -61,6 +61,8 @@ const FIELDS := {
 		"blurb": "Its haze's color, `[r, g, b]` (none: as the fog has it)."},
 	"reads_document": {"label": "Reads the document", "type": "bool", "default": true,
 		"blurb": "Whether it reads the note's environment off the document itself; a format that hands it in says [method dress]."},
+	"start": {"label": "Starting entries", "type": "list", "default": [],
+		"blurb": "The Environment entries a note shown in it starts with, placed in its block once ([method Surroundings.placed]): the light it opens in, which the note can change or take away (none, and nothing lights the scene but what burns or shines in it)."},
 }
 
 var _rig: EnvironmentRig = null
@@ -92,7 +94,10 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 		var v := LiveDocument.version(_subs)
 		if v < 0 or v != _seen:
 			_seen = v
-			apply(_subs.get("document"))
+			var doc: Variant = _subs.get("document")
+			if doc is Dictionary:
+				doc = (doc as Dictionary).merged({"environment": placed(doc.get("environment"))}, true)
+			apply(doc)
 	elif not bool(setting("reads_document")) and _seen == -2 and _handed != null:
 		apply({"environment": _handed})
 		_seen = 0
@@ -200,6 +205,12 @@ func apply(doc: Variant) -> void:
 	_rig.air_seed = int(given["air_seed"]) if given.has("air_seed") \
 		else hash([format.feed.session_seed(), String(setting("air_salt"))])
 	_rig.apply(d.get("environment"), given.get("elements", []) if given.get("elements") is Array else [])
+
+
+## The document's Environment block [param raw] with its definition's starting entries placed in it (`start`, [method
+## Surroundings.placed]).
+func placed(raw: Variant) -> Dictionary:
+	return Surroundings.placed(raw, setting("start"))
 
 
 ## Dressed again at the next frame: what a format whose look changed says.

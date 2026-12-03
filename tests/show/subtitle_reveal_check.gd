@@ -32,6 +32,7 @@ extends Node
 ##     word set as a karaoke line is, a long one shrunk to the line's area. Two-sided: within the hang the word still shows; a
 ##     word wider than the area is set smaller.
 ##   - Every reveal draws: the overlay draws a line in each without an error.
+##   - None shows no subtitles: the overlay is put away (a reader reading from the page). Two-sided: karaoke shows it.
 ##
 ##   tests/run_boot_probe.sh tests/show/subtitle_reveal_check.gd 60
 
@@ -202,6 +203,17 @@ func _choice() -> void:
 	_ok(Director.subtitle_reveal == "glitch", "the Director did not take the glitch reveal")
 	Director.set_subtitle_reveal("word")
 	_ok(Director.subtitle_reveal == "word", "the Director did not take the word reveal")
+	Director.set_subtitle_reveal("none")
+	_ok(Director.subtitle_reveal == "none", "the Director did not take no subtitles")
+	var sub := Subtitles.new()
+	sub.words = [{"text": "one", "t0": 0.0, "t1": 1.0, "sentence": 0}]
+	add_child(sub)
+	sub._process(0.1)
+	var hidden: bool = not sub._overlay.visible
+	sub.reveal = "karaoke"
+	sub._process(0.1)
+	_ok(hidden and sub._overlay.visible, "no subtitles shows no overlay (control: karaoke shows it)")
+	sub.queue_free()
 	Director.set_subtitle_reveal("sparkle")
 	_ok(Director.subtitle_reveal == "karaoke", "an unknown reveal was kept")
 	var card := LookCard.new()

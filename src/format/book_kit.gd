@@ -166,6 +166,16 @@ class FrameRead:
 		return page == p and rect == r and shot == s and contain == whole
 
 
+## What stands on a spread lying open (`book_standing`, a pop-up book's scene): the top edge of each panel of everything standing
+## on it, in pairs ([member edges]: x across from the spine, y up off the page, z toward the reader; the book's units), the
+## highest of them ([member tallest]) and how far behind the spine the desk under the book reaches before the room past it
+## ([member desk_reach]; INF where it is not known). Made where the scene or the desk changes, never a frame.
+class Standing:
+	var edges := PackedVector3Array()
+	var tallest := 0.0
+	var desk_reach := INF
+
+
 ## A book camera's view of the spread (`book_wide_view`, `book_local_view`, `book_cover_view`): how far the eye stands (the
 ## book's units), how steeply it looks down (degrees) and where it aims (the book's units, from the spread's middle).
 class View:

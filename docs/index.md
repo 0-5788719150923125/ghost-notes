@@ -63,6 +63,7 @@ Plain data in and out, at the bottom because it needs nothing: the YAML-subset p
 - [`data_path.gd`](../src/core/data_path.gd) **DataPath** - edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path
 - [`files.gd`](../src/core/files.gd) **Files** - THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all
 - [`front_matter.gd`](../src/core/front_matter.gd) **FrontMatter** - YAML frontmatter on a Markdown document, read and (carefully) written
+- [`image_header.gd`](../src/core/image_header.gd) **ImageHeader** - a picture file's size read from its header alone, never decoding it
 - [`macros.gd`](../src/core/macros.gd) **macros** - the names a line of a note may carry (`%title%`, `%episode%`, `%author%`, `%book%`, `%seed%`, and the dates `%date%`, `%tonight%`, `%days since 2019-11-20%`, `%nights since 2019-11-20%`), a row each ...
 - [`manuscript.gd`](../src/core/manuscript.gd) **Manuscript** - what a chapter file says about itself, beyond the words to be read
 - [`registry.gd`](../src/core/registry.gd) **Registry** - reading any of ghost's registries, which are one shape
@@ -87,6 +88,7 @@ The machine under Ghost Notes: the one owner of its settings file, the earliest 
 - [`provisioner.gd`](../src/platform/provisioner.gd) **provisioner** - installs, updates and reports on everything ghost fetches for itself
 - [`settings.gd`](../src/platform/settings.gd) **settings** - the one owner of `user://ghost.cfg` (autoload)
 - [`subprocess.gd`](../src/platform/subprocess.gd) **Subprocess** - every external program ghost starts, in one place, with one promise
+- [`system_keyboard.gd`](../src/platform/system_keyboard.gd) **SystemKeyboard** - what a phone's on-screen keyboard covers, and how it is asked to type
 - [`ui_scale.gd`](../src/platform/ui_scale.gd) **UiScale** - how large the interface is drawn on a person's screen
 - [`workers.gd`](../src/platform/workers.gd) **Workers** - A WORKER IS NEVER WAITED FOR AS ITS OWNER IS FREED: a task its owner lets go of is handed here instead (`release`) and waited for at a safe moment
 
@@ -101,6 +103,7 @@ From a song file to the typed per-frame `AudioFeatures` every scene consumes - l
 - [`echo.gd`](../src/audio/echo.gd) **Echo** - content re-localization
 - [`harmonic_signature.gd`](../src/audio/harmonic_signature.gd) **HarmonicSignature** - a perceptual, loudness-invariant descriptor of the recent audio, plus a cosine-LSH (SimHash) seed derived from it, so the same music reconstructs the same visuals even when re-encoded, cut apart or ...
 - [`heard_wave.gd`](../src/audio/heard_wave.gd) **HeardWave** - the heard audio's waveform (`AudioFeatures.wave`), for what draws a sound as it is (a scope)
+- [`song_bed.gd`](../src/audio/song_bed.gd) **SongBed** - a song laid under a voice
 - [`sound_bed.gd`](../src/audio/sound_bed.gd) **SoundBed** - a sound laid under a voice
 - [`sound_measure.gd`](../src/audio/sound_measure.gd) **SoundMeasure** - what a stretch of sound is like, as numbers an agent reads instead of listening (`EnvironmentSoundTools`)
 - [`sound_test.gd`](../src/audio/sound_test.gd) **SoundTest** - a sound heard alone while a person tunes it, as a voice's Test is
@@ -439,6 +442,7 @@ The panels a voice runs in: the reading (script, cast, voice, stream, export), t
 - [`delivery_tools.gd`](../src/reading/delivery_tools.gd) **DeliveryTools** - what a designer tuning a delivery can do while it works on it with the author (`DeliveryDesign`, `WriterChat`)
 - [`format_walk.gd`](../src/reading/format_walk.gd) **FormatWalk** - a note read in a format whose parts rest the voice for their own work
 - [`head_marks.gd`](../src/reading/head_marks.gd) **HeadMarks** - the speaker's head as a script and a take have it
+- [`note_song.gd`](../src/reading/note_song.gd) **NoteSong** - another note's song, found by the note's title
 - [`note_upload.gd`](../src/reading/note_upload.gd) **NoteUpload** - a note read as it is written is its own episode
 - [`reader_browser.gd`](../src/reading/reader_browser.gd) **ReaderBrowser** - the Voice card's Lab...: the voice on screen worked on in one place, Test at its top
 - [`reading_audition.gd`](../src/reading/reading_audition.gd) **ReadingAudition** - one voice heard on its own (the Voice card's Test)
@@ -450,6 +454,7 @@ The panels a voice runs in: the reading (script, cast, voice, stream, export), t
 - [`reading_publish.gd`](../src/reading/reading_publish.gd) **ReadingPublish** - how a reading goes out
 - [`reading_stream.gd`](../src/reading/reading_stream.gd) **ReadingStream** - the reading on the stream
 - [`reading_timeline.gd`](../src/reading/reading_timeline.gd) **ReadingTimeline** - a note's words as a timeline
+- [`song_under.gd`](../src/reading/song_under.gd) **SongUnder** - a Sound card's song laid under a reading (`SoundCard.under_voice`
 - [`take_cache.gd`](../src/reading/take_cache.gd) **TakeCache** - every sentence the voice has said, kept by what it said and how
 - [`text_walk.gd`](../src/reading/text_walk.gd) **TextWalk** - what a reading reads of its note
 - [`voice_card.gd`](../src/reading/voice_card.gd) **VoiceCard** - the Voice
@@ -486,6 +491,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`boil.gd`](../src/world/boil.gd) **Boil** - a liquid's bubbles, one stream seen and heard
 - [`book_framing.gd`](../src/world/book_framing.gd) **BookFramingPart** - what of a book its page camera frames (`PageCameraPart`, answering its `page_shot`
 - [`book_hand_part.gd`](../src/world/book_hand_part.gd) **BookHandPart** - a book written in a hand
+- [`book_make.gd`](../src/world/book_make.gd) **BookMake** - a book as a prop
 - [`book_page.gd`](../src/world/book_page.gd) **BookPagePart** - a book's page drawn
 - [`book_pages.gd`](../src/world/book_pages.gd) **BookPagesPart** - a reading's pages typeset from its document, and the voice followed across them
 - [`book_props.gd`](../src/world/book_props.gd) **BookProps** - the bound book on a note's Props card (`PropsCard`)
@@ -590,6 +596,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`ornaments.gd`](../src/world/ornaments.gd) **Ornaments** - a surface written by an agent
 - [`oscilloscope.gd`](../src/world/oscilloscope.gd) **Oscilloscope** - what a receiver's oscilloscope draws (`ReceiverPart`)
 - [`page_camera.gd`](../src/world/page_camera.gd) **PageCameraPart** - the camera that looks at a page someone is reading or writing
+- [`page_drift.gd`](../src/world/page_drift.gd) **PageDrift** - a reading camera's floating move over one spread (`BookFramingPart` `close_on
 - [`page_part.gd`](../src/world/page_part.gd) **PagePart** - a page a pen writes on by itself as the voice reads
 - [`paint_layers.gd`](../src/world/paint_layers.gd) **PaintLayers** - repaints a picture of the finished surface with the table's own paints and tools
 - [`pair_surface.gd`](../src/world/pair_surface.gd) **PairSurface** - the pair's layer (`HandLayer.SURFACES` `pair`)

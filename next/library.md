@@ -2,13 +2,17 @@
 
 **Status.** Built: the library (`user://library/`) holds kept props, voices, sounds, deliveries, environment elements, ornaments
 and textures. It is browsed in the Dex and searched by the set dresser. The Props card, roles any make can play, props refined into
-versions and agent-written surfaces are built too. Awaiting the author's verdict on a first real Refine, the names, the 3D view, the
+versions and agent-written surfaces are built too, and a book is one make, read open or lying closed in a desk's stack
+(`BookMake`). Awaiting the author's verdict on a first real Refine, the names, the 3D view, the
 Dex, kept voices by ear, and where the setting goes.
 
 ## Next
 - Many props in one role at once. An author makes several pens, each a prop playing "pen", and a scene sets out more than one of
   them. Today a role is one slot with one make (a desk's pencils repeat the same prop), and a kept prop reaches a desk only as a
   desk thing's make.
+- Books standing on a shelf. A book's make lies open or closed (`BookMake`); a format that asks for a shelf would stand it closed
+  and upright, a row of them, its spine's words on a `spine` face as the cover's are on `title`. A desk's stack is one make in
+  several cloths: a stack of different kept books waits on many props in one role.
 - Face programs. The terminal, radar, scope, phone screens and clock cards are 2D programs drawn by `DispatchScreens`. Made a
   registry any face can name (`shows: terminal`), they would let a kept terminal set on a table run.
 - A table show that feeds its things, such as a television at the table showing a picture.

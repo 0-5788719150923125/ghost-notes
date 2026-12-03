@@ -24,6 +24,8 @@ extends SceneTree
 ##   frontmatter (an empty desk too; unknown things are dropped). Its light is no row of the Format card's: a `mood` in the block
 ##   is dropped, the Environment card's. The index cards' text box shows with the cards ticked and hides without them (control),
 ##   is kept in the block and carried to the desk.
+## - the desk's candles are its light's: with the Environment's light candlelight, the desk lists the candles that light draws on
+##   it, on the Props card and among what throws light for the Environment card (control: in the number's own light, none).
 ## - the steps the note's other cards add (the YouTube card's tags): the rows hand the reading how it goes out, so the Pipeline
 ##   card lists them under the Ink in the YouTube section only while the box is ticked (control: clear, no row). Generate makes it
 ##   once the sketches are drawn, here refused read-only and said on its row; a job landed gives ✓ and replaces the note's tags;
@@ -201,6 +203,7 @@ func _rows(card: Object) -> Object:
 
 ## What is on the desk, chosen on the rows: what the number drew until anything on the desk changes, then kept.
 func _desk() -> void:
+	_candles()
 	print("-- what is on the desk, chosen")
 	var script: GDScript = load("res://src/row/letter_rows.gd")
 	var card: Control = script.call("for_note", {})
@@ -271,6 +274,25 @@ func _desk() -> void:
 	for c in [card, again, none, odd, reread]:
 		(c as Node).free()
 
+
+func _candles() -> void:
+	print("-- the candles the desk's light sets on it")
+	var lit_kinds := DeskLook.THINGS.keys().filter(func(k: String) -> bool:
+		return bool((DeskLook.THINGS[k] as Dictionary).get("lit", false)))
+	var n := 1
+	while n < 200 and DeskLook.kinds(DeskLook.of(n)).any(func(k: String) -> bool: return k in lit_kinds):
+		n += 1
+	var rows := DeskRows.new(func() -> int: return n)
+	var own := rows.desk_things()
+	rows.environment = func() -> Variant: return {"elements": [{"kind": "light", "preset": "candlelight"}]}
+	var lit_now := rows.desk_things().filter(func(k: String) -> bool: return k in lit_kinds)
+	var named: Array = rows.props().lit().map(func(l: Dictionary) -> String: return String(l["key"]))
+	_check(not lit_now.is_empty() and lit_now.all(func(k: String) -> bool: return named.has(k))
+		and lit_now == DeskLook.kinds(DeskLook.of(n, {"mood": "candlelight"})).filter(func(k: String) -> bool:
+			return k in lit_kinds)
+		and not own.any(func(k: String) -> bool: return k in lit_kinds),
+		"in candlelight the desk lists its candles, on the Props card and as lit (control: its own light, none): %s / %s"
+			% [str(lit_now), str(own)])
 
 func _steps() -> void:
 	print("-- the steps the note's other cards add")

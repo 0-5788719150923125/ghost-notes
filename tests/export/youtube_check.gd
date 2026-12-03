@@ -1523,10 +1523,18 @@ func _thumbnails() -> bool:
 	var mt: Dictionary = card.meta({"tags": []}, titled)
 	_ok(is_equal_approx(float(mt.get("thumbnail_at", -1.0)), Openings.title_moment(9.0)) and not mt.has("thumbnail_why"),
 		"Title screen: a frame of a take that opened on its title, at its moment (%.1f s)" % float(mt.get("thumbnail_at", -1.0)))
+	var shown := RefCounted.new()
+	root.get_node("Director").pin_format("full", shown)
 	var mb: Dictionary = card.meta({"tags": []}, bare)
 	_ok(not mb.has("thumbnail_at") and String(mb.get("thumbnail_why", "")).contains("does not open on its title"),
 		"the control: a take that opened on nothing has no title screen, and the upload says so (%s)"
 			% mb.get("thumbnail_why", ""))
+	root.get_node("Director").pin_format("popup", shown)
+	var mp: Dictionary = card.meta({"tags": []}, bare)
+	_ok(is_equal_approx(float(mp.get("thumbnail_at", -1.0)), 9.0 + Format.title_at("popup")) and not mp.has("thumbnail_why"),
+		"a pop-up book's title screen is its closed cover, its title and author on it (%.1f s)"
+			% float(mp.get("thumbnail_at", -1.0)))
+	root.get_node("Director").unpin_format(shown)
 	# painted, asked of the episode's folder
 	card._select(card._thumbnail, "painted")
 	var step = card.episode_steps()[1]

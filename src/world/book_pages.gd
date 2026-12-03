@@ -44,6 +44,14 @@ var _rev := -1                   # Illustrations.revision it was built against
 var _retype := false             # the note set how its citations are printed: typeset again
 var _fallback_n := -1            # word count a caption-only layout was built from
 var _textures := {}              # path -> Texture2D
+## Pictures read on a worker ([method _texture_for] with `wait` false, [method warm]): path -> `{box, task}`, the task writing
+## its decoded image (mipmaps made) into its box; each lands as a texture where it is next asked for, a few a frame.
+var _loading := {}
+var _sizes := {}                 # path -> its picture's size as its header says it ([method _image_size])
+var _landed_frame := -1
+var _landed_n := 0
+## How many decoded pictures become textures in one frame (each an upload to the graphics card).
+const LAND_PER_FRAME := 3
 
 var _map: Array = []             # subtitle word index -> layout word index (or -1)
 var _match := WordMatch.new()         # where the voice's words are matched to on the page (its cursor, a split word's rest)
@@ -116,6 +124,15 @@ func release() -> void:
 	super.release()
 	_subs = null
 	_reset_map()
+	for path in _loading:
+		Workers.release(int((_loading[path] as Dictionary)["task"]))
+	_loading = {}
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for path in _loading:
+			Workers.release(int((_loading[path] as Dictionary)["task"]))
 
 
 ## The page prints the words, so the karaoke overlay must not print them again (pages laid out by a part beside it print none).
@@ -252,19 +269,55 @@ static func _words_to_source(words: Array) -> String:
 
 func _image_size(key: String) -> Vector2:
 	# a sketch is laid out at the size of its ink, which is what is drawn
-	var t := _sketch_texture_for(key) if String(Illustrations.entry(key).get("placement", "")) == "sketch" \
-		else _texture_for(key)
+	if String(Illustrations.entry(key).get("placement", "")) == "sketch":
+		var st := _sketch_texture_for(key)
+		return Vector2(st.get_size()) if st != null else Vector2.ZERO
+	# ...a picture at its file's own size, read from its header: the layout never waits for every picture to be decoded
+	var path := Illustrations.path_for(key) if not key.is_empty() else ""
+	if path.is_empty():
+		return Vector2.ZERO
+	if _textures.get(path) != null:
+		return Vector2((_textures[path] as Texture2D).get_size())
+	if _sizes.has(path):
+		return _sizes[path]
+	var size := ImageHeader.size_of(path)
+	if size != Vector2i.ZERO:
+		warm([key])
+		_sizes[path] = Vector2(size)
+		return _sizes[path]
+	var t := _texture_for(key)
 	return Vector2(t.get_size()) if t != null else Vector2.ZERO
 
 
-func _texture_for(key: String) -> Texture2D:
+## Picture [param key]'s texture, null for none. With [param wait] false it is never read here: a picture not yet read is
+## started on a worker and null comes back until it has landed (what is drawn each frame asks so, and draws it once it is
+## there); with it true one not read yet is read now, one on its way waited for.
+func _texture_for(key: String, wait := true) -> Texture2D:
 	if key.is_empty():
 		return null
 	var path := Illustrations.path_for(key)
 	if path.is_empty():
 		return null
+	if not wait:
+		_land_some()
 	if _textures.has(path):
 		return _textures[path]
+	if _loading.has(path):
+		var l: Dictionary = _loading[path]
+		var done := WorkerThreadPool.is_task_completed(int(l["task"]))
+		if not wait and (not done or not _may_land()):
+			return null
+		if done:
+			WorkerThreadPool.wait_for_task_completion(int(l["task"]))
+			_loading.erase(path)
+			var got: Variant = (l["box"] as Dictionary).get("img")
+			_textures[path] = ImageTexture.create_from_image(got) if got is Image else null
+			return _textures[path]
+		# ...one asked for now whose read is still queued behind others is read here, never waited for (the queue may be long);
+		# its worker's read is let go when it lands
+	elif not wait:
+		_read_away(path)
+		return null
 	var img := Image.load_from_file(path)
 	if img == null or img.is_empty():
 		_textures[path] = null
@@ -273,6 +326,57 @@ func _texture_for(key: String) -> Texture2D:
 	var tex := ImageTexture.create_from_image(img)
 	_textures[path] = tex
 	return tex
+
+
+## Pictures [param keys] started on a worker where they are not read yet, so they are there before they are shown.
+func warm(keys: Array) -> void:
+	for k in keys:
+		var path := Illustrations.path_for(String(k)) if not String(k).is_empty() else ""
+		if not path.is_empty() and not _textures.has(path):
+			_read_away(path)
+
+
+func _read_away(path: String) -> void:
+	if _loading.has(path):
+		return
+	var box := {}
+	var task := WorkerThreadPool.add_task(func() -> void:
+		var img := Image.load_from_file(path)
+		if img != null and not img.is_empty():
+			img.generate_mipmaps()
+			box["img"] = img, false, "a book's picture")
+	_loading[path] = {"box": box, "task": task}
+
+
+## Pictures read away and done become textures, a few a frame, whether or not they are asked for yet: a decoded picture is
+## never held waiting for its spread.
+func _land_some() -> void:
+	if _loading.is_empty() or Engine.get_process_frames() == _landed_frame and _landed_n >= LAND_PER_FRAME:
+		return
+	for path in _loading.keys():
+		var l: Dictionary = _loading[path]
+		if not WorkerThreadPool.is_task_completed(int(l["task"])):
+			continue
+		if _textures.has(path):
+			WorkerThreadPool.wait_for_task_completion(int(l["task"]))
+			_loading.erase(path)           # read here meanwhile: the worker's copy is let go
+			continue
+		if not _may_land():
+			return
+		WorkerThreadPool.wait_for_task_completion(int(l["task"]))
+		_loading.erase(path)
+		var got: Variant = (l["box"] as Dictionary).get("img")
+		_textures[path] = ImageTexture.create_from_image(got) if got is Image else null
+
+
+## Whether another decoded picture may become a texture this frame ([constant LAND_PER_FRAME]).
+func _may_land() -> bool:
+	var f := Engine.get_process_frames()
+	if f != _landed_frame:
+		_landed_frame = f
+		_landed_n = 0
+	_landed_n += 1
+	return _landed_n <= LAND_PER_FRAME
 
 
 ## [param key]'s picture as ink: white taken out, what is left drawn in the page's ink. A sketch is generated black on white

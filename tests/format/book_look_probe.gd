@@ -13,10 +13,13 @@ extends Node
 ## transparency) for every `<!-- popup: -->`, `--cover <png>` for the cover's picture. The words are timed from what the voice
 ## reads ([method TextWalk.spoken]; the format's walk, [FormatWalk] - the pop-up book's [PopupWalk] - for the session it plays:
 ## the rests it gives the voice in it): no sources, no citations. `--length S` gives the show a length (bookends included) and
-## `--intro S` its intro, as a take would: the format then sees its end coming (a pop-up book closes its cover before it).
-## `--design <popup.json>` stands a pop-up book's spreads as that design says. `--opens 1` starts the book closed and opens it
-## whatever its definition says (`--opens 0` lies it open): the notebook's cover is seen so. `--citations inline|footnotes|off`,
-## `--marks numbers|letters` and `--references hidden|printed` set the pages' rows as a note does (the document's `parts`).
+## `--intro S` its intro and `--outro S` its outro, as a take would: the format then sees its end coming (a pop-up book closes its
+## cover before it). `--design <popup.json>` stands a pop-up book's spreads as that design says (its layers' pictures stood in by
+## `--image`, `--popup` and `--cover` as the script's are). `--opens 1` starts the book closed and opens it whatever its
+## definition says (`--opens 0` lies it open): the notebook's cover is seen so. `--citations inline|footnotes|off`, `--marks
+## numbers|letters` and `--references hidden|printed` set the pages' rows as a note does (the document's `parts`), as do `--make
+## <prop.json>` (that prop kept in a library of the probe's own, tests/world/probe_make.gd, plays the book and the desk's books)
+## and `--things a,b` (what is on a pop-up book's desk).
 ##
 ## `--audit 1` (a book a pen writes: the notebook) renders nothing: every line's pen against its voice ([method PenPace.audit])
 ## - how far behind and ahead of the words, its quickest pace, how often its pace jumps, how long it crawls - for voices of
@@ -51,6 +54,7 @@ var _popup := ""        # a PNG to stand in for every pop-up
 var _cover := ""        # a PNG to stand in for the cover's picture
 var _length := 0.0      # the show's length, 0 for none known
 var _intro := 2.0       # seconds before the first word
+var _outro := 6.0       # seconds held after the last word, with a length
 var _design := ""       # a pop-up book's design (popup.json) to stand its spreads by
 var _audit := false     # every line's pen against its voice, nothing rendered
 var _session := {}      # the session the words are read in, as a reading's walk is handed it: {seed, hand}
@@ -61,6 +65,10 @@ var _track := false     # the eye followed over every frame, its numbers and aud
 var _moments := false   # the first turn's moments photographed, each by its name
 var _moment_names := {}  # show time -> its name
 var _cites := {}        # what the note sets of how the pages print its citations: {citations, citation_marks, references}
+var _make := ""         # a .prop.json kept in the probe's own library, playing the book and the desk's books
+var _things: Variant = null  # what is on the desk (a pop-up book's), as the Props card ticks it
+
+const ProbeMake := preload("res://tests/world/probe_make.gd")
 
 
 func _ready() -> void:
@@ -83,6 +91,7 @@ func _run() -> void:
 			"--cover": _cover = args[i + 1]
 			"--length": _length = float(args[i + 1])
 			"--intro": _intro = float(args[i + 1])
+			"--outro": _outro = float(args[i + 1])
 			"--design": _design = args[i + 1]
 			"--format": _format = args[i + 1]
 			"--turns": _turns = int(args[i + 1])
@@ -96,6 +105,8 @@ func _run() -> void:
 			"--citations": _cites["citations"] = args[i + 1]
 			"--marks": _cites["citation_marks"] = args[i + 1]
 			"--references": _cites["references"] = args[i + 1]
+			"--make": _make = args[i + 1]
+			"--things": _things = Array(String(args[i + 1]).split(",", false))
 			"--times":
 				_times = []
 				for s in String(args[i + 1]).split(","):
@@ -113,6 +124,13 @@ func _run() -> void:
 				f = _cover
 			if not f.is_empty():
 				idx[String(im["key"])] = {"versions": [{"file": f, "sig": ""}], "current": 0}
+		# a design's own layers stood in for the same way: its scenery and floor as pictures, its cut-outs as pop-ups
+		var design: Variant = JSON.parse_string(FileAccess.get_file_as_string(_design)) if not _design.is_empty() else null
+		for pic in PopupDesign.pictures_of(design if design is Dictionary else {}):
+			var layer := String((pic as Dictionary)["layer"])
+			var f := _cover if layer == "cover" else (_popup if layer.begins_with("piece") else _image)
+			if not f.is_empty():
+				idx[String(pic["key"])] = {"versions": [{"file": f, "sig": ""}], "current": 0}
 		Illustrations.use_for_test({"index": idx}, true)
 	if _audit:
 		var plain := ShowFeed.new()
@@ -142,6 +160,7 @@ func _run() -> void:
 		var pf := ProbeFeed.new()
 		pf.length = _length
 		pf.intro_hold = _intro
+		pf.outro_hold = _outro
 		pf.camera = Director.camera
 		format.feed = pf
 
@@ -156,8 +175,25 @@ func _run() -> void:
 			if voices[who] is Dictionary and not String(voices[who].get("ink", "")).is_empty():
 				inks[who] = String(voices[who]["ink"])
 	subs.document = {"source": body, "inks": inks}
+	# the note's Environment, as its card hands it to the reading
+	var env: Variant = (FrontMatter.read_block(body).data as Dictionary).get("environment")
+	if env is Dictionary:
+		subs.document["environment"] = env
+	var parts := {}
 	if not _cites.is_empty():
-		subs.document["parts"] = {"book_pages": _cites}
+		parts["book_pages"] = _cites
+	# the note's choices on its Format card: the make kept for its book (and its desk's books), what is on its desk
+	var choice := ProbeMake.keep(_make) if not _make.is_empty() else {}
+	if not choice.is_empty():
+		parts["bound_book"] = {"makes": {String(format.part_by("bound_book").setting("role")): choice}}
+	if format.part_by("desk_look") != null and (not choice.is_empty() or _things is Array):
+		parts["desk_look"] = {}
+		if not choice.is_empty():
+			parts["desk_look"]["makes"] = {"books": choice}
+		if _things is Array:
+			parts["desk_look"]["things"] = _things
+	if not parts.is_empty():
+		subs.document["parts"] = parts
 	if not _design.is_empty():
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(_design))
 		if d is Dictionary:
@@ -253,6 +289,7 @@ func _run() -> void:
 	stage.queue_free()
 	for _i in 3:
 		await get_tree().process_frame
+	ProbeMake.release()
 	get_tree().quit(1 if _flat > 0 else 0)
 
 
@@ -266,9 +303,11 @@ var _was_turning := false
 func _timeline(body: String) -> Array:
 	var walk: TextWalk = PopupWalk.new() if _format == "popup" \
 		else FormatWalk.new(_format, func() -> Dictionary: return _session)
-	var title := FrontMatter.field_of(body, "title")
-	var said := String(walk.spoken(body, title)["body"])
-	# each word in reading order, a rest (a hesitation's seconds, as the walk wrote it) added before the word it opens
+	var spoken: Dictionary = walk.spoken(body, FrontMatter.field_of(body, "title"))
+	var said := String(spoken["body"])
+	# the title as the walk has it read (a pop-up book's never: it is the cover's), then each word in reading order, a rest (a
+	# hesitation's seconds, as the walk wrote it) added before the word it opens
+	var title := String(spoken.get("title", ""))
 	var text := (title + " . " if not title.is_empty() else "") + Manuscript.strip_frontmatter(said)
 	var rest := RegEx.create_from_string("<!--\\s*hesitation\\s*:\\s*([0-9.]+)\\s*-->")
 	text = rest.sub(text, " @rest:$1 ", true)

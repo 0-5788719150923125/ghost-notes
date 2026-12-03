@@ -24,6 +24,11 @@ extends SceneTree
 ##   A mounted desk takes its brightness as its exposure, its share of the lamp, shafts of light and what drifts in the air, its
 ##   motes spread over the desk as its wide framing sees it; a lamp at 0 is dark; and with no environment it is as it was (the
 ##   control).
+## - EVERY LIGHT IS AN ENTRY ([method Surroundings.placed]): a format's starting entries are placed in a block once, never twice,
+##   and one taken away stays away. A desk whose Environment has had its light taken away is dark - not one light shining under
+##   its stage, no ambient - and the control, the same desk with its light kept, is lit. Each entry shown changes the desk as its
+##   dial moves: the light's brightness its exposure, the lamp's share its lamp (listed among what throws light only where its
+##   light has it on), a candle's share its candle.
 ## - THE DESK'S THINGS ARE ITS SET'S ([SetPart], its generator [DeskLook]): a mounted desk stands each thing its look draws as a
 ##   rig by its role, and the pad its page is written on (`legal_pad`, [PagePart]'s role), under the set's root, and its candles
 ##   burn from what that set hands back. Stood off the app's thread, the
@@ -330,9 +335,92 @@ func _environment() -> void:
 	m.set_environment(Surroundings.sanitize({}))
 	_check(m._lamp.visible and is_equal_approx(m._lamp.light_energy, lamp) and is_equal_approx(m._env.tonemap_exposure, base),
 		"the control: with no environment the desk is as it was")
+	# every light an entry: placed once; with the light taken away the desk is dark
+	var start := [{"kind": "light", "preset": "own"}]
+	var first := Surroundings.placed({}, start)
+	var taken := Surroundings.placed({"placed": true, "elements": []}, start)
+	var kept := Surroundings.placed({"elements": [{"kind": "light", "preset": "candlelight"}]}, start)
+	_check((first["elements"] as Array).size() == 1 and bool(first["placed"]) and (taken["elements"] as Array).is_empty()
+		and (kept["elements"] as Array).size() == 1 and String(kept["elements"][0]["preset"]) == "candlelight"
+		and Surroundings.placed(first, start) == first,
+		"a format's starting entries are not placed once, or come back once taken away: %s %s %s" % [first, taken, kept])
+	_lit_as(m, {"placed": true, "elements": []}, seed)
+	var dark := _shining(vp)
+	_check(dark.is_empty() and m._env.ambient_light_energy == 0.0 and DeskLook.unlit(m.look),
+		"a desk with its light taken away is not dark: %s shine, ambient %.2f" % [str(dark), m._env.ambient_light_energy])
+	_lit_as(m, Surroundings.placed({}, start), seed)
+	_check(not _shining(vp).is_empty() and m._env.ambient_light_energy > 0.0,
+		"the control: a desk with its light kept is dark too, so the check holds nothing")
+	# each entry's dial changes the desk
+	_lit_as(m, {"placed": true, "elements": [{"kind": "light", "preset": "lamplight"}]}, seed)
+	var lit_lamp := m._lamp.light_energy
+	m.set_environment(Surroundings.sanitize({"placed": true, "elements": [{"kind": "light", "preset": "lamplight"}],
+		"lights": {"lamp": 0.3}}))
+	var dim_lamp := m._lamp.light_energy
+	m.set_environment(Surroundings.sanitize({"placed": true, "elements": [{"kind": "light", "preset": "lamplight",
+		"brightness": 0.5}]}))
+	var dim_light := m._env.tonemap_exposure
+	_check(m._lamp.visible and dim_lamp < lit_lamp * 0.5 and dim_light < base * 0.75,
+		"an entry's dial does not change the desk: the lamp %.2f then %.2f, the light's exposure %.2f of %.2f" % [lit_lamp,
+			dim_lamp, dim_light, base])
+	var rows := DeskRows.new()
+	rows.own_seed = func() -> int: return seed
+	rows.environment = func() -> Variant: return {"placed": true, "elements": [{"kind": "light", "preset": "candlelight"}]}
+	var off_listed := rows.lamp_on()
+	rows.environment = func() -> Variant: return {"placed": true, "elements": [{"kind": "light", "preset": "lamplight"}]}
+	_check(not off_listed and rows.lamp_on(),
+		"the lamp is listed among what throws light where its light has it off, or not where on")
+	rows.free()
+	var lit_seed := _candlelit()
+	var candle_env := {"placed": true, "elements": [{"kind": "light", "preset": "candlelight"}]}
+	_lit_as(m, candle_env, lit_seed)
+	var full := _candle_light(m)
+	var kinds_lit: Array = []
+	for t in m.look["things"]:
+		if bool((DeskLook.THINGS.get(String(t["kind"]), {}) as Dictionary).get("lit", false)):
+			kinds_lit.append(String(t["kind"]))
+	var shares := {}
+	for k in kinds_lit:
+		shares[k] = 0.4
+	m.set_environment(Surroundings.sanitize(candle_env.merged({"lights": shares})))
+	var dim := _candle_light(m)
+	_check(not full.is_empty() and dim.size() == full.size() and dim[0] < full[0] * 0.6,
+		"a candle's share does not change its candle: %s then %s" % [str(full), str(dim)])
 	vp.remove_child(m.format)
 	m.format.free()
 	vp.queue_free()
+
+
+## Desk [param m] in Environment block [param env] on desk number [param seed], as a letter sets it: the block taken, the look
+## drawn again from its light, its set stood and lit.
+static func _lit_as(m: DeskPart, env: Dictionary, seed: int) -> void:
+	m.set_environment(Surroundings.sanitize(env))
+	m.set_look(DeskLook.picks_of({}, m.environment), seed)
+	m.set_stood(m.format.world_set)
+
+
+## How strongly each of desk [param m]'s candles throws its light at one moment, shares and flicker taken.
+static func _candle_light(m: DeskPart) -> PackedFloat32Array:
+	m._light.tick(1.0)
+	var out := PackedFloat32Array()
+	for c in m._light._candles:
+		out.append((c as SetLight.Candle).light.light_energy)
+	return out
+
+
+## Every light shining under [param under]: its name, where it is shown and gives any light.
+static func _shining(under: Node) -> Array:
+	var out: Array = []
+	for n in under.find_children("*", "Light3D", true, false):
+		var l := n as Light3D
+		var gone := false
+		var up: Node = l
+		while up != null and not gone:
+			gone = up.is_queued_for_deletion()
+			up = up.get_parent()
+		if not gone and l.is_visible_in_tree() and l.light_energy > 0.001:
+			out.append("%s %s %.2f" % [l.get_class(), l.name, l.light_energy])
+	return out
 
 
 ## A feed that says who holds the show ([method ShowFeed.wait_for]).

@@ -12,6 +12,10 @@ extends Node
 ## - A kept make that fits is chosen from the card and kept in the block with its version; a version that lacks the cover's faces
 ##   keeps the old choice and says what it lacks; the Dex offers the role's own and the kept make that fits, never the one with no
 ##   faces (the control); "Its own" puts the role's own back and the block keeps nothing.
+## - One book make plays both roles ([BookMake]): a kept book is offered for the pop-up's open book and its desk's closed books,
+##   never the faceless one (control: a mug is offered any make); chosen for both, both wear it; a refine through the open book
+##   brings the desk's choice to its version, and both wear the refine (control: a desk on rows of its own keeps the version it
+##   was chosen at); the desk's books are built from it, and its own wear none of it (control).
 ## - The playing book takes the choice as the note sets it: the kept make stands in place of its own, the cover's words on its
 ##   faces - its title face moved, the title moves with it (control: the role's own again puts the title back where it was).
 
@@ -47,6 +51,7 @@ func _run() -> void:
 	_offered()
 	_card()
 	_chosen()
+	_one_make()
 	await _played()
 	Library.root = was_library
 	Library.discard = Callable()
@@ -119,6 +124,95 @@ func _chosen() -> void:
 		"Its own puts the role's own back, and the block keeps nothing (%s)" % str(rows.capture()))
 	sec.settle()
 	rows.free()
+
+
+## One book make plays the pop-up's open book and its desk's closed books, and a refine through one reaches both.
+func _one_make() -> void:
+	var rows := PartRows.for_note({"format": "popup"})
+	var sec := BookProps.for_note({"format": "popup", "parts_rows": rows})
+	var desk := DeskRows.new(func() -> int: return 7, "", rows)
+	var alone := DeskRows.new(func() -> int: return 7)
+	var own := PropMakes.own_of("bound_book")
+	var thing: Dictionary = (own["thing"] as Dictionary).duplicate(true)
+	thing["name"] = "green book"
+	_ok(ThingLibrary.keep(thing, _cloth(own["materials"], "#1d7a3a"), "a green book").is_empty(), "the green book is kept")
+	var name := String(ThingLibrary.read("green book").get("name", ""))
+	var keys := func(shelf: PropSection) -> Array:
+		return (shelf.offers() if shelf != null else []).map(func(o: Dictionary) -> String: return String(o["key"]))
+	var for_books: Array = keys.call(desk.props().choices("books"))
+	var for_book: Array = keys.call(sec.choices("role:bound_book"))
+	var for_mug: Array = keys.call(desk.props().choices("mug"))
+	_ok(PropMakes.fits("bound_book", thing) and PropMakes.fits("books", thing) and for_books.has("kept:" + name)
+		and for_book.has("kept:" + name) and not for_books.has("kept:faceless book"),
+		"one make plays both roles: the Dex offers the green book for the open book and the desk's books, never the faceless one (%s)"
+			% str(for_books))
+	_ok(for_mug.has("kept:faceless book"), "control: a desk thing that is no book is offered any make (%s)" % str(for_mug))
+	desk.set_thing("books", true)
+	_ok(sec.choose("bound_book", {"kept": name}).is_empty() and desk.choose("books", {"kept": name}).is_empty(),
+		"the green book is chosen for the open book and the desk's books")
+	_ok(_open_cloth(sec) == "#1d7a3a" and _desk_cloth(desk) == "#1d7a3a",
+		"the open book and the desk's top book are the green book (%s, %s)" % [_open_cloth(sec), _desk_cloth(desk)])
+	alone.set_thing("books", true)
+	alone.set_make("books", {"kept": name})
+	var vi := ThingLibrary.add_version(name, thing, _cloth(own["materials"], "#7a1d1d"), "a red cloth", "the gate")
+	ThingLibrary.use_version(name, vi)
+	var told := sec.refined("role:bound_book", name)
+	var v := String(ThingLibrary.read(name).get("hash", ""))
+	_ok(told.is_empty() and String(sec.make_of().get("v", "")) == v
+		and String((desk.desk_makes().get("books", {}) as Dictionary).get("v", "")) == v,
+		"a refine through the open book is the version the desk's books are chosen at too (%s)" % str(desk.desk_makes()))
+	_ok(_open_cloth(sec) == "#7a1d1d" and _desk_cloth(desk) == "#7a1d1d",
+		"the refine reaches both: the open book and the desk's books in its red cloth (%s, %s)" % [_open_cloth(sec),
+			_desk_cloth(desk)])
+	_ok(String((alone.desk_makes().get("books", {}) as Dictionary).get("v", "")) != v,
+		"control: a desk on rows of its own keeps the version it was chosen at")
+	var look := DeskLook.of(7, desk.picks())
+	var got := DeskLook.generate({"look": look, "seed": 7}, {})
+	var cloth := 0
+	for t in got["things"]:
+		if String((t as Dictionary)["key"]) == "books":
+			for mi in ((t as Dictionary)["made"]["node"] as Node).find_children("*", "MeshInstance3D", true, false):
+				cloth += 1 if String((mi as Node).get_meta("material", "")) == "book cloth" else 0
+	_ok(cloth > 0, "the desk's books are built from the green book's make (%d meshes of its cloth)" % cloth)
+	(got["root"] as Node).free()
+	desk.choose("books", {})
+	_ok(_desk_cloth(desk).is_empty(), "control: the desk's own books wear none of the green book's cloth")
+	desk.props().settle()
+	sec.settle()
+	alone.free()
+	desk.free()
+	rows.free()
+
+
+## [param mats] (a book's materials) with its cloth [param color].
+func _cloth(mats: Dictionary, color: String) -> Dictionary:
+	var out := mats.duplicate(true)
+	out["book cloth"] = (out["book cloth"] as Dictionary).merged({"color": color}, true)
+	return out
+
+
+## The open book's cloth as [param sec] chooses its make.
+func _open_cloth(sec: BookProps) -> String:
+	var sp := PropMakes.spec("bound_book", sec.make_of(), 1)
+	return String(((sp.get("materials", {}) as Dictionary).get("book cloth", {}) as Dictionary).get("color", ""))
+
+
+## The cloth of the desk's books worn as the make has it (the top book's), "" where none wears it, as [param desk] draws them.
+func _desk_cloth(desk: DeskRows) -> String:
+	for t in DeskLook.of(7, desk.picks())["things"]:
+		if String((t as Dictionary)["kind"]) == "books":
+			var m: Dictionary = (t as Dictionary)["materials"]
+			if _uses((t as Dictionary)["thing"], "book cloth") and m.has("book cloth"):
+				return "#" + Color.html(String((m["book cloth"] as Dictionary)["color"])).to_html(false)
+	return ""
+
+
+## Whether a part of [param thing] or its groups is of material [param m].
+func _uses(thing: Dictionary, m: String) -> bool:
+	for p in thing.get("parts", []):
+		if String((p as Dictionary).get("material", "")) == m or ((p as Dictionary).get("parts") is Array and _uses(p, m)):
+			return true
+	return false
 
 
 ## The playing book stands the make the note chooses, its cover's words on the make's faces.

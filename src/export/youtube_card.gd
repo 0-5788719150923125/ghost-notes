@@ -751,9 +751,10 @@ func thumbnail_of(take: String, folder: String) -> Dictionary:
 	match thumbnail():
 		"title":
 			var o := Openings.of_take(take, {"opening": Director.opening_shown(), "intro": Director.intro_hold})
-			if not Openings.titled(String(o["opening"])):
+			var at := _title_at(String(o["opening"]), float(o["intro"]))
+			if at < 0.0:
 				return {"thumbnail_why": "the video does not open on its title (Opening, on the Intro & outro card)"}
-			return {"thumbnail_at": Openings.title_moment(float(o["intro"]))}
+			return {"thumbnail_at": at}
 		"painted":
 			if folder.is_empty():
 				return {"thumbnail_why": "nothing on this note makes an episode to paint one for"}
@@ -1009,13 +1010,14 @@ func _refresh_thumbnail() -> void:
 	var t := ""
 	match th:
 		"title":
-			var moment := Openings.title_moment(Director.intro_hold)
-			if Openings.titled(Director.opening_shown()) and not String(screen["path"]).is_empty():
+			var moment := _title_moment()
+			var titled := moment >= 0.0
+			if titled and not String(screen["path"]).is_empty():
 				t = ("A frame of the title screen, %.1f s in, goes up as the thumbnail - shown here as the stage had it on the "
 					+ "last Play from the top, %s.") % [moment, _caught_when(int(screen["at"]))]
-			elif Openings.titled(Director.opening_shown()) and _episode_folder().is_empty():
+			elif titled and _episode_folder().is_empty():
 				t = "A frame of the title screen, %.1f s in, goes up as the thumbnail." % moment
-			elif Openings.titled(Director.opening_shown()):
+			elif titled:
 				t = ("A frame of the title screen, %.1f s in, goes up as the thumbnail. Play the note from the top and it shows "
 					+ "here as the stage has it then.") % moment
 			elif Format.uses(Director.resolved_format(), "opening"):
@@ -1239,12 +1241,21 @@ func _episode_folder() -> String:
 ## When the title screen stands whole, seconds into the take ([method Openings.title_moment]); below zero while the note
 ## does not open on its title.
 func _title_moment() -> float:
-	return Openings.title_moment(Director.intro_hold) if Openings.titled(Director.opening_shown()) else -1.0
+	return _title_at(Director.opening_shown(), Director.intro_hold)
+
+
+## Where a show's title screen stands whole, seconds into its take, -1 for none: an opening that titles it ([Openings]), else
+## where its format shows its title of its own (a pop-up book's closed cover, [method Format.title_at]), past the intro.
+static func _title_at(opening: String, intro: float) -> float:
+	if Openings.titled(opening):
+		return Openings.title_moment(intro)
+	var own := Format.title_at(Director.resolved_format())
+	return intro + own if own >= 0.0 else -1.0
 
 
 ## The title screen caught for the episode, while the Thumbnail is Title screen and the note opens on its title; "" otherwise.
 func _title_shown() -> String:
-	if thumbnail() != "title" or not Openings.titled(Director.opening_shown()):
+	if thumbnail() != "title" or _title_moment() < 0.0:
 		return ""
 	return String(_title_screen.shown_in(_episode_folder())["path"])
 

@@ -44,7 +44,11 @@ class Fit:
 ## [param fill] of it on the side that binds, the rest centered: its aim and distance. [param half] is the lens's spread
 ## (tangents across and up, [method Cameras.lens]), so a portrait frame fits the points' width and a landscape one their
 ## height wherever that binds. Perspective is measured, not assumed: the nearer edge of a page looks larger than its far one.
-static func fit(pts: PackedVector3Array, pitch: float, half: Vector2, fill: float) -> Fit:
+## [param lo] and [param hi] are how far the camera may be turned, rolled and tilted off the look (degrees, the least and the
+## most of each: its set-up and wander) and [param breath] how much nearer it may drift (a share of its distance): the points
+## are held from every corner of that, as the page camera places its eye ([method eye_at]).
+static func fit(pts: PackedVector3Array, pitch: float, half: Vector2, fill: float, lo := Vector3.ZERO, hi := Vector3.ZERO,
+		breath := 0.0) -> Fit:
 	var out := Fit.new()
 	if pts.is_empty():
 		return out
@@ -52,32 +56,59 @@ static func fit(pts: PackedVector3Array, pitch: float, half: Vector2, fill: floa
 	var back := Vector3(0.0, sin(p), cos(p))
 	var right := Vector3.RIGHT
 	var up := back.cross(right)
-	var lo := pts[0]
-	var hi := pts[0]
+	var least := pts[0]
+	var most := pts[0]
 	for q in pts:
-		lo = lo.min(q)
-		hi = hi.max(q)
-	out.aim = (lo + hi) * 0.5
-	out.dist = maxf((hi - lo).length() / maxf(2.0 * minf(half.x, half.y) * fill, 1e-4), 1e-3)
+		least = least.min(q)
+		most = most.max(q)
+	out.aim = (least + most) * 0.5
+	out.dist = maxf((most - least).length() / maxf(2.0 * minf(half.x, half.y) * fill, 1e-4), 1e-3)
+	# the looks it is held from (turn, tilt): each corner of the sway, each seen at both ends of its roll
+	var looks := PackedVector2Array([Vector2(lo.x, lo.z)])
+	if lo.x != hi.x or lo.z != hi.z:
+		looks.append_array([Vector2(lo.x, hi.z), Vector2(hi.x, lo.z), Vector2(hi.x, hi.z)])
+	var rolls := PackedVector2Array([Vector2(cos(deg_to_rad(lo.y)), sin(deg_to_rad(lo.y)))])
+	if lo.y != hi.y:
+		rolls.append(Vector2(cos(deg_to_rad(hi.y)), sin(deg_to_rad(hi.y))))
 	for _i in FIT_STEPS:
-		var eye := out.aim + back * out.dist
 		var a := Vector2(INF, INF)
 		var b := Vector2(-INF, -INF)
-		for q in pts:
-			var r := q - eye
-			var z := maxf(-r.dot(back), 1e-4)
-			var s := Vector2(r.dot(right) / (z * half.x), r.dot(up) / (z * half.y))
-			a = a.min(s)
-			b = b.max(s)
+		for lk in looks:
+			var eye := eye_at(out.aim, out.dist * (1.0 - breath), pitch, lk.y, lk.x)
+			var fwd := (out.aim - eye).normalized()
+			var across := fwd.cross(Vector3.UP).normalized()
+			var rise := across.cross(fwd)
+			for q in pts:
+				var r := q - eye
+				var z := maxf(r.dot(fwd), 1e-4)
+				var t := Vector2(r.dot(across), r.dot(rise)) / z
+				for c in rolls:
+					var s := Vector2(t.x * c.x - t.y * c.y, t.x * c.y + t.y * c.x) / half
+					a = a.min(s)
+					b = b.max(s)
 		var mid := (a + b) * 0.5
 		var ext := (b - a) * 0.5
+		var k := maxf(ext.x, ext.y) / maxf(fill, 1e-3)
 		out.aim += right * mid.x * half.x * out.dist + up * mid.y * half.y * out.dist
-		out.dist *= maxf(ext.x, ext.y) / maxf(fill, 1e-3)
+		out.dist *= k
+		if absf(k - 1.0) < FIT_HAIR and absf(mid.x) + absf(mid.y) < FIT_HAIR:
+			break
 	return out
 
 
-## How many times [method fit] measures and corrects: it settles to a hair well within these.
+## Where an eye stands looking at [param aim] from [param dist] away, [param pitch] degrees over the page and [param tilt] more,
+## turned [param yaw] degrees round it: the tilt paid for in distance - nearer as the page foreshortens, so it keeps its size in
+## the frame.
+static func eye_at(aim: Vector3, dist: float, pitch: float, tilt: float, yaw: float) -> Vector3:
+	var p := deg_to_rad(pitch + tilt)
+	var d := dist * sin(p) / maxf(sin(deg_to_rad(pitch)), 0.05)
+	var y := deg_to_rad(yaw)
+	return aim + Vector3(sin(y) * cos(p), sin(p), cos(y) * cos(p)) * d
+
+
+## How many times [method fit] measures and corrects at most, and the hair it stops within: it settles well within these.
 const FIT_STEPS := 40
+const FIT_HAIR := 1e-4
 
 
 ## How much of the way from the wide look to the close one a camera moving by [Cameras] row [param sort] comes at Camera dial

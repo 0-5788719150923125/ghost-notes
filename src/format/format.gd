@@ -79,6 +79,8 @@ class_name Format
 ##           continuation, so docs.py reads it whole
 ## Where the formats are kept: one definition each, `KEY.json` (next/formats_as_data.md).
 const DIR := "res://data/formats"
+## A part's step this long or longer on the app's thread (ms) is said in the log ([method _slow]).
+const SLOW_MS := 250
 
 ## THE CODE A FORMAT NOT YET MADE OF PARTS STILL HAS, by its key (laid into its row as the definitions are read): its `script`,
 ## the script it is built from with its parts under it, and `card`, its own rows on the Format card. Kept here so a definition
@@ -118,6 +120,12 @@ static func _read_all() -> Dictionary:
 		row.merge(SCRIPTED.get(String(e[1]), {}), true)
 		out[String(e[1])] = row
 	return out
+
+
+## Where a show in [param key]'s format shows its title whole without an opening that titles it, seconds past its intro hold:
+## its definition's `title_at` (the pop-up book's closed cover, its title and author on it), or -1 for none.
+static func title_at(key: String) -> float:
+	return float(Registry.field(REGISTRY, key, "title_at", -1.0)) if REGISTRY.has(key) else -1.0
 
 
 ## Does [param key]'s format take any settings? (A row's `bare`.)
@@ -203,11 +211,32 @@ static func follow_of(key: String) -> Dictionary:
 ## `url`) - asked of its script's static `pictures_in(body)` where it has one (else a part's) (a letter's sketches are
 ## drawn by its pen, a tablet's pages are captured, a dispatch desk shows each on a screen), else every
 ## image mark; each picture once, at its first mark. [] for a format that shows none (no "illustrations" in its `uses`).
-static func pictures_of(key: String, body: String) -> Array:
+static func pictures_of(key: String, body: String, note := "") -> Array:
 	if not uses(key, "illustrations"):
 		return []
 	var own := _pictures_script(key)
-	return _once((own.call("pictures_in", body) as Array) if own != null else Manuscript.images(body))
+	var out: Array = (own.call("pictures_in", body) as Array) if own != null else Manuscript.images(body)
+	# ...and what a part makes for the note beyond its words (a pop-up book's layers and cover, its engineer's design), which
+	# may stand in for some of the words' own (a cover of its own over the script's)
+	var made := _script_with(key, "pictures_of_note")
+	if made != null and not note.is_empty():
+		var own_keys := {}
+		for im in out:
+			own_keys[String((im as Dictionary).get("key", ""))] = true
+		var all: Array = []
+		for im in (made.call("pictures_of_note", note, out) as Array):
+			# (each the part made listed on the Pipeline by its maker's own section, never the Pictures section again)
+			all.append(im if own_keys.has(String((im as Dictionary).get("key", "")))
+				else (im as Dictionary).merged({"made": true}))
+		out = all
+	return _once(out)
+
+
+## The file what [param key]'s format makes for note [param note] beyond its words is kept in (a pop-up book's design), for a
+## card to watch ([FileWatch]) and list its pictures again when it changes; "" for none.
+static func pictures_file(key: String, note: String) -> String:
+	var made := _script_with(key, "pictures_file")
+	return String(made.call("pictures_file", note)) if made != null and not note.is_empty() else ""
 
 
 ## [param pictures], each picture once, where it is first shown: a picture shown twice is one picture to make.
@@ -228,8 +257,14 @@ static func _once(pictures: Array) -> Array:
 static var _pictures_scripts := {}
 
 static func _pictures_script(key: String) -> GDScript:
-	if _pictures_scripts.has(key):
-		return _pictures_scripts[key]
+	return _script_with(key, "pictures_in")
+
+
+## The format's script, else the first of its parts, with a static method [param method] (null where none has it), found once.
+static func _script_with(key: String, method: String) -> GDScript:
+	var at := key + "/" + method
+	if _pictures_scripts.has(at):
+		return _pictures_scripts[at]
 	var own: GDScript = null
 	var path := String(Registry.field(REGISTRY, key, "script", ""))
 	var scripts: Array = [load(path) as GDScript] if not path.is_empty() else []
@@ -242,9 +277,9 @@ static func _pictures_script(key: String) -> GDScript:
 		if own != null or script == null:
 			continue
 		for m in (script as GDScript).get_script_method_list():
-			if String((m as Dictionary)["name"]) == "pictures_in":
+			if String((m as Dictionary)["name"]) == method:
 				own = script
-	_pictures_scripts[key] = own
+	_pictures_scripts[at] = own
 	return own
 
 
@@ -288,6 +323,24 @@ static func make(key: String) -> Format:
 	v.key = key
 	v._assembled = true
 	return v
+
+
+## Document [param doc]'s Environment block as format [param f] shows it: its definition's starting entries placed in it once
+## (its `environment` part's `start`, [method Surroundings.placed]); the block as it is where the format has no such part.
+static func environment_of(f: Format, doc: Dictionary) -> Variant:
+	var p = f.part_by("environment") if f != null else null
+	return p.placed(doc.get("environment")) if p != null and p.has_method("placed") else doc.get("environment")
+
+
+## The Environment entries a note shown in format [param key] starts with: its definition's `environment` part's `start` ([]
+## for none).
+static func environment_start(key: String) -> Array:
+	var row: Dictionary = REGISTRY.get(key, {})
+	for e in row.get("parts", []):
+		if e is Dictionary and String((e as Dictionary).get("part", "")) == "environment":
+			var st: Variant = ((e as Dictionary).get("settings", {}) as Dictionary).get("start")
+			return st if st is Array else []
+	return []
 
 
 ## The definition kept at [param path] (`{parts: [{part, settings}]}`), {} where there is none or it is not one (reported).
@@ -494,7 +547,9 @@ func _take_document() -> void:
 	if changed.has("parts") or changed.has("format") or _note_parts.is_empty():
 		take_note(_note_of(doc))
 	for p in parts:
+		var t0 := Time.get_ticks_usec()
 		p.took_document(doc, changed)
+		_slow("took_document", p, t0)
 
 
 ## What document [param doc] sets of this format's parts: its `parts`, and - where they say nothing of a row - what an older note
@@ -562,7 +617,9 @@ func mount(st: SubViewport) -> void:
 	stage = st
 	st.add_child(self)
 	for p in parts:
+		var t0 := Time.get_ticks_usec()
 		p.mount(st)
+		_slow("mount", p, t0)
 
 
 ## A format built from its script alone (a test's `LetterPart.new()`) takes the parts its definition names as it is mounted: the
@@ -658,14 +715,22 @@ func bind_captions(subs) -> bool:
 ## Per-frame, after the Director has advanced the schedule. [param features] is the
 ## live [AudioFeatures]; [param bookend] is the whole-show fade, 1 except at the ends.
 func advance(features, delta: float, bookend: float) -> void:
+	var t_all := Time.get_ticks_usec()
 	_hand_words()
+	_slow("hand_words", self, t_all)
 	_take_document()
 	for p in parts:
+		var t0 := Time.get_ticks_usec()
 		p.before_advance(features, delta, bookend)
+		_slow("before_advance", p, t0)
 	for p in parts:
+		var t0 := Time.get_ticks_usec()
 		p.advance(features, delta, bookend)
+		_slow("advance", p, t0)
 	for p in parts:
+		var t0 := Time.get_ticks_usec()
 		p.after_advance(delta)
+		_slow("after_advance", p, t0)
 	if poses_parts:
 		part_pose(now())
 
@@ -803,6 +868,8 @@ const QUESTIONS := {
 		"blurb": "Where a book's leaf is as the part that plans its turns has it (a pen writing its leaves), a `BookKit.LeafTurn`: its `spread`, and its `to` and `k` while it turns; none, the book turns it as the reading reaches the next spread."},
 	"book_open_now": {"label": "Book open now", "optional": true,
 		"blurb": "A book's open now, asked of the part beside it (a pop-up book's, a hand's, clipped photos'); the book's own where none answers."},
+	"book_opens_at": {"label": "Opens at", "args": 0, "optional": true,
+		"blurb": "When a closed book starts to open (show seconds): what its camera's entrance sweeps across; none where the book opens as its own timing says."},
 	"book_page_pad": {"label": "Book page pad", "optional": true,
 		"blurb": "A book's page pad, asked of the part beside it (a pop-up book's, a hand's, clipped photos'); the book's own where none answers."},
 	"book_page_pad_bottom": {"label": "Book page pad bottom", "optional": true,
@@ -821,6 +888,8 @@ const QUESTIONS := {
 		"blurb": "A book's set cover, asked of the part beside it (a pop-up book's, a hand's, clipped photos'); the book's own where none answers."},
 	"book_spread_bare": {"label": "Bare spread", "args": 0, "optional": true,
 		"blurb": "Whether the open spread has nothing standing on it (a pop-up book's sources): its camera looks from above."},
+	"book_standing": {"label": "Standing", "args": 1, "optional": true,
+		"blurb": "What stands on a spread lying open, a `BookKit.Standing` (each panel's top edge, the tallest): a pop-up book's scene, which its reading camera keeps in frame; none where nothing stands on a page."},
 	"book_spread_wanted": {"label": "Book spread wanted", "optional": true,
 		"blurb": "A book's spread wanted, asked of the part beside it (a pop-up book's, a hand's, clipped photos'); the book's own where none answers."},
 	"book_turn_due": {"label": "Turn due", "args": 0, "optional": true,
@@ -1257,3 +1326,13 @@ var _doc_holder := 0
 func release() -> void:
 	for p in parts:
 		p.release()
+
+
+## A part's step on the app's thread that took [constant SLOW_MS] or longer since [param t0] (usec), said in the log by the part
+## and the step: what a long frame of the stage was spent on, as the stage governor says only how long it was.
+func _slow(what: String, who: Object, t0: int) -> void:
+	var ms := (Time.get_ticks_usec() - t0) / 1000
+	if ms >= SLOW_MS:
+		print("ghost: slow frame - %s %s took %d ms"
+			% [(who.get_script() as Script).resource_path.get_file().get_basename(), what,
+			ms])

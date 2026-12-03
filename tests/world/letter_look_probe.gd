@@ -14,7 +14,8 @@ extends Node
 ## of `--times`; `--page 1` also writes the flat pad texture beside each frame. `--words W` reads at W seconds a word (0.32 by
 ## default). `--things` is what the Props card chose for the desk; `--light`, `--bright`, `--shafts`, `--air` and `--heard` the
 ## Environment card's (tests/world/environment_flags.gd; no light: the seed's); `--card` what is written on its index cards (`\n`
-## a new line). It asserts only that a frame is not uniform.
+## a new line). `--make <prop.json>` keeps that prop in a library of the probe's own and plays the desk's books by it
+## (tests/world/probe_make.gd). It asserts only that a frame is not uniform.
 
 const W := 1280
 const H := 720
@@ -37,7 +38,9 @@ var _things: Variant = null
 var _environment := {}             # the Environment card's block ([Surroundings]): --light, --bright, --shafts, --air, --heard
 
 const EnvFlags := preload("res://tests/world/environment_flags.gd")
+const ProbeMake := preload("res://tests/world/probe_make.gd")
 var _card := ""
+var _make := ""                    # a .prop.json kept in the probe's own library and played by the desk's books
 
 
 func _ready() -> void:
@@ -61,6 +64,7 @@ func _run() -> void:
 			"--page": _page = args[i + 1] == "1"
 			"--words": _word = float(args[i + 1])
 			"--things": _things = Array(String(args[i + 1]).split(",", false))
+			"--make": _make = args[i + 1]
 			"--light", "--bright", "--shafts", "--fog", "--air", "--heard": EnvFlags.take(_environment, args[i], args[i + 1])
 			"--card": _card = String(args[i + 1]).c_unescape()
 			"--times":
@@ -83,6 +87,10 @@ func _run() -> void:
 		"ink": ink if ink is Dictionary else {}, "pictures": pictures}
 	if _things is Array:
 		letter["things"] = _things
+	if not _make.is_empty():
+		var choice := ProbeMake.keep(_make)
+		if not choice.is_empty():
+			letter["makes"] = {"books": choice}
 	if not _card.is_empty():
 		letter["card_text"] = _card
 	var records := LetterScript.records_of(letter["ink"])
@@ -171,6 +179,7 @@ func _run() -> void:
 	stage.queue_free()
 	for _i in 3:
 		await get_tree().process_frame
+	ProbeMake.release()
 	get_tree().quit(1 if _flat > 0 else 0)
 
 

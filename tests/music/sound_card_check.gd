@@ -57,6 +57,14 @@ extends Node
 ##   control, every take there, is never waited for, and the song is made on to its end, nothing capping how far ahead. A roll
 ##   reaches the stream once the dials settle, and while the song streams its unmade mix is on demand, left out of the Pipeline's
 ##   tally (an export makes it).
+## - ANOTHER NOTE'S SONG ([NoteSong]): a note's song is the file it plays, and a note playing another's is followed to it (the
+##   control, a song never made, none). Beside a voice, a file or another note's song is laid under the reading ([method
+##   SoundCard.under_voice], [SongUnder]) - a song composed here is not offered - from Start at (1:30 or 90 seconds; the control,
+##   a word, refused), once or looped, at its level, never the note's clock; its Level heard as it is moved while the reading
+##   plays (the bed not made again; an export's take joined again), and shown as it was set, its value beside it, when the note
+##   opens again; the reading's bed is the song over the place it
+##   had. The controls: a note not there lays nothing and the card says why; with nothing else timing the note, the other note's
+##   song is its song.
 ## - Where the music environment is installed, the music host streams a short song: the first sound is heard once its
 ##   preroll is made, a roll is taken while it plays, a seek starts it again there, Stop ends it.
 
@@ -82,6 +90,7 @@ func _ready() -> void:
 	_typed(note, folder)
 	_timeline(note, folder)
 	await _stream(note, folder)
+	_another(note, folder)
 	DirAccess.remove_absolute(note)
 	if _fails == 0:
 		print("sound_card_check: ALL OK")
@@ -482,6 +491,87 @@ func _export(note: String, folder: String) -> void:
 	for f in [mix, mix.get_basename() + ".json"]:
 		DirAccess.remove_absolute(f)
 	c.queue_free()
+
+
+## Another note's song ([NoteSong], the source `note`), and a song laid under a reading ([method SoundCard.under_voice],
+## [SongUnder]) - see the header.
+func _another(note: String, folder: String) -> void:
+	var root := ProjectSettings.globalize_path(ROOT)
+	var wav := root.path_join("other.wav")
+	_wav(wav, 2.0)
+	var tune := root.path_join("tune.md")
+	var relay := root.path_join("relay.md")
+	var was_root := NoteStore.root
+	NoteStore.root = ROOT
+	var f := FileAccess.open(tune, FileAccess.WRITE)
+	f.store_string("---\ntitle: Sound Card Check Tune\nghost:\n  sound:\n    source: file\n    path: %s\n---\n" % wav)
+	f.close()
+	f = FileAccess.open(relay, FileAccess.WRITE)
+	f.store_string("---\ntitle: Sound Card Check Relay\nghost:\n  sound:\n    source: note\n    note: sound card check tune\n---\n")
+	f.close()
+	_ok(NoteSong.song_of(tune) == wav and NoteSong.song_of(relay) == wav and NoteSong.song_of(note).is_empty(),
+		"another note's song is the file it plays, and a note playing another's is followed to it - the control, a song never made, none")
+	var stub := func(title: String) -> Dictionary:
+		return {"path": wav, "why": ""} if title == "Lone Tune" else {"path": "", "why": "There is no note titled %s." % title}
+	var block := {"voice": {}, "sound": {"source": "note", "note": "Lone Tune"}}
+	var c := SoundCard.for_note({"blocks": block, "path": note, "folder": folder, "song_of": stub})
+	add_child(c)
+	var offered := {}
+	for i in c._source.item_count:
+		offered[String(c._source.get_item_metadata(i))] = not c._source.is_item_disabled(i)
+	_ok(bool(offered["note"]) and bool(offered["file"]) and not bool(offered["composed"]) and bool(offered["none"])
+		and String(c._source.get_item_metadata(c._source.selected)) == "note" and c._note_box.visible and c._under_box.visible,
+		"beside a voice a file or another note's song can be laid under the reading, a song composed here cannot (%s)" % offered)
+	var under := c.under_voice()
+	_ok(String(under.get("path", "")) == wav and float(under.get("start", -1.0)) == 0.0 and not bool(under.get("loop", true))
+		and float(under.get("level", 0.0)) == SoundCard.UNDER_LEVEL and c.playable().is_empty(),
+		"another note's song is laid under the reading, from the start, once, at its level - and is not the note's clock")
+	c._take_start("1:30")
+	var key := String(c.under_voice()["key"])
+	c._take_start("soon")
+	_ok(float(c.capture().get("start", 0.0)) == 90.0 and c._start_at.text == "1:30" and float(c.under_voice()["start"]) == 90.0,
+		"Start at reads 1:30 as 90 seconds - the control, a word, is refused and changes nothing (%s)" % c._start_at.text)
+	c._take_start("12.5")
+	_ok(float(c.capture().get("start", 0.0)) == 12.5 and c._start_at.text == "0:12.5", "...and seconds as seconds (%s)"
+		% c._start_at.text)
+	c._take_start("1:30")
+	c._loop.button_pressed = true
+	_ok(bool(c.capture().get("loop", false)) and bool(c.under_voice()["loop"]) and String(c.under_voice()["key"]) != key
+		and c._loop.text.begins_with("✓"), "Loop keeps it going, and the bed laid under the reading changes with it")
+	var live_key := String(SongUnder.new(c, ReadingBed.new()).of()["key"])
+	var take_key := String(SongUnder.new(c, ReadingBed.new()).of(true)["key"])
+	c._under_level.value = -20.0
+	_ok(String(SongUnder.new(c, ReadingBed.new()).of()["key"]) == live_key
+		and String(SongUnder.new(c, ReadingBed.new()).of(true)["key"]) != take_key and c.under_level() == -20.0,
+		"Level is heard as it is moved while the reading plays (the bed is not made again); an export's take is joined again")
+	var laid := SongUnder.new(c, ReadingBed.new())
+	var place := laid.of()
+	var made: SoundBed = (place["make"] as Callable).call(48000, 0.0) if place.has("make") else null
+	_ok(made is SongBed and made.active() and String(place["key"]).contains(wav),
+		"the reading's bed is the song laid over the place it had")
+	var kept := SoundCard.for_note({"blocks": {"voice": {}, "sound": {"source": "note", "note": "Lone Tune", "level": -24.0}},
+		"path": note, "folder": folder, "song_of": stub})
+	add_child(kept)
+	_ok(kept._under_level.value == -24.0 and kept._under_level_said.text == "-24 dB",
+		"a Level set is shown as it was set when the note opens again, its value beside it (%s)" % kept._under_level_said.text)
+	kept._under_level.value = kept._under_level.min_value
+	_ok(kept._under_level_said.text == "Off" and SongBed.gain_of(kept.under_level()) == 0.0 and SongBed.gain_of(-59.0) > 0.0,
+		"Level all the way down is off: the song mixed at nothing (the control, a step above, is heard)")
+	kept.queue_free()
+	c.apply({"source": "note", "note": "Nowhere"})
+	c._other_at = -INF
+	_ok(c.under_voice().is_empty() and SongUnder.new(c, ReadingBed.new()).of().is_empty()
+		and c._note_info.text.contains("no note titled"), "the control: a note not there lays nothing, and the card says why (%s)"
+		% c._note_info.text)
+	c.queue_free()
+	var alone := SoundCard.for_note({"blocks": {"sound": {"source": "note", "note": "Lone Tune"}}, "path": note,
+		"folder": folder, "song_of": stub})
+	_ok(alone.under_voice().is_empty() and alone.playable() == wav and not alone._under_box.visible,
+		"with nothing else timing the note, another note's song is its song - nothing laid under, no Start at")
+	alone.free()
+	NoteStore.root = was_root
+	for p in [wav, tune, relay]:
+		DirAccess.remove_absolute(p)
 
 
 ## A WAV of silence [param seconds] long, as render.py writes a mix (16-bit stereo at 44.1 kHz).

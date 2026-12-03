@@ -31,10 +31,12 @@ func offers() -> Array:
 	return out
 
 
-## A desk's thing is said, kept, to be what the desk's row says it is.
+## A desk's thing is said, kept, to be what the desk's row says it is - a stack's, what its one make is ([BookMake]).
 func keep_line(key: String) -> String:
-	return String((DeskLook.THINGS[key.substr(5)] as Dictionary)["blurb"]) if key.begins_with("desk:") \
-		and DeskLook.THINGS.has(key.substr(5)) else ""
+	if not key.begins_with("desk:") or not DeskLook.THINGS.has(key.substr(5)):
+		return ""
+	var row: Dictionary = DeskLook.THINGS[key.substr(5)]
+	return String(PropMakes.own_of(key.substr(5)).get("line", row["blurb"])) if row.has("stack") else String(row["blurb"])
 
 
 func prop_of(key: String) -> Dictionary:

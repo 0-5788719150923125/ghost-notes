@@ -1,6 +1,7 @@
 # Music
 
-**Status.** Built: the Sound card - a file, a composed song that sings the note's words, or sound effects alone - with a
+**Status.** Built: the Sound card - a file, a composed song that sings the note's words, another note's song, or sound
+effects alone; beside a voice, a file or another note's song laid under the reading from a moment, once or looped - with a
 reference song read for its patterns, the song streamed as it is made, and sound effects written as synth patches by a
 designer agent. The first song, ERROR ME FOUND, and the first sound effects wait for the author's ear.
 
@@ -24,9 +25,11 @@ designer agent. The first song, ERROR ME FOUND, and the first sound effects wait
 - MIDI and stem export.
 - The section being rolled, looped and heard at once.
 - The stream's held intro and fade (it starts at once).
-- Under a reading: the composed Sound as a bed through `SoundBed`, its chords changing in the rests and a section turning at
-  a paragraph, in the reader's key. The Ambience pad then leaves `VoiceFX` for the bank.
-- A Sound linked from another note.
+- Under a reading: a song composed on the note itself as its bed (today a song under a reading is composed in a note of its
+  own), its chords changing in the rests and a section turning at a paragraph, in the reader's key. The Ambience pad then
+  leaves `VoiceFX` for the bank.
+- A song under a reading ducked a little under speech, as the Environment's place is, and faded out over its last seconds
+  where the video ends before it.
 - Sound effects: the jet written as a patch and judged against the desk's `jet` recipe (a `doppler` on `Synth`), that one dropped if the
   patch is as good; formats beside the Dispatch desk taking the `sound:` mark.
 - Research, not a plan: a sound fitted as a few hundred Gabor atoms (the audio kin of Gaussian splats), a compact, editable
@@ -39,6 +42,8 @@ designer agent. The first song, ERROR ME FOUND, and the first sound effects wait
 - A song published with another's tune is a cover and needs its license.
 
 ## Open
+- The wooden flute (Lone Flute) under Cut It Out's reading, by ear: its level under the voice, where it starts, looped or
+  once.
 - ERROR ME FOUND by ear (press Play: it streams): whether the voice holds its melody and the melody is the song's, the Tune
   dial, the parts, a roll heard while it plays, and the scenes on Auto moving with it.
 - Whether the synthesized instruments are the right first set.

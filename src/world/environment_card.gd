@@ -80,8 +80,12 @@ func capture() -> Dictionary:
 	return _spec.duplicate(true)
 
 
+## The block shown, its format's starting entries placed in it once ([method Format.environment_start], [method
+## Surroundings.placed]): the light a note opens in, listed to change or take away.
 func apply(block: Dictionary) -> void:
-	_spec = Surroundings.sanitize(block)
+	var shown := String((_panel.block_now("format") as Dictionary).get("use", "")) if _panel != null \
+		and is_instance_valid(_panel) and _panel.block_now("format") is Dictionary else ""
+	_spec = Surroundings.sanitize(Surroundings.placed(block, Format.environment_start(shown)) if not shown.is_empty() else block)
 	_level.set_value_no_signal(Surroundings.level_of(_spec))
 	_level.value_changed.emit(_level.value)
 	list.refresh(true)

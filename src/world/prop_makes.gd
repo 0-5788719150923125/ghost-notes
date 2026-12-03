@@ -15,11 +15,23 @@ class_name PropMakes
 ## scene keeps the choice in its note. A prop refined is chosen again through [method choose_kept], the one operation every
 ## scene's Props card uses: the version used checked against the role, read once.
 
+## What a book's make has, written lying open ([BookMake]): its boards and blocks boxes, its cover's faces on its front board. A
+## `spine` part (a strip between the boards' edges, hidden while it lies open) is stood across its back when it lies closed.
+const BOOK_NEEDS := {"part front board": "the front cover, a box lying open flat left of the spine (-x), its outside down",
+	"part back board": "the back cover, a box lying flat right of the spine (+x), the spine its left edge",
+	"part block left": "the block of pages read, a box lying on the front board", "part block right":
+		"the block of pages still to read, a box lying on the back board",
+	"face title": "where the book's title is set: on the outside of the front board, facing down (-y) and reading toward its far edge (-z), as wide as the title may run",
+	"face author": "where its author is set: on the outside of the front board below the title, facing down (-y) and reading toward its far edge (-z)"}
+
 ## The roles: `own` the prop it is shipped as, or `designed` (none: each make an agent's); `find` the words the Dex is first
 ## filtered by when one is chosen; `tall` its height (cm, least and most) - a make outside it is scaled into it, so what the scene
 ## does with it still fits; `faces` what the scene shows on it, by name; `feeds` what the scene feeds it, by name, its parts
 ## following each as their `runs` say ([Motions] `follow`); `needs` what else the scene works on a make, each `face NAME`, `part
 ## NAME` or `point NAME` -> what it is (a designer is told it, [RoleDesign]).
+##
+## A BOOK IS ONE MAKE: the open book (`bound_book`) and a desk's closed books (`books`) need the same parts ([constant
+## BOOK_NEEDS]), so whatever plays one plays the other - written open, laid closed by [BookMake].
 const ROLES := {
 	"mug": {"label": "The mug", "blurb": "A mug drunk from: lifted to the mouth and set down again in its ring of old coffee.",
 		"own": "res://data/props/mug.prop.json", "find": "mug", "tall": [7.0, 13.0], "faces": [], "feeds": {}},
@@ -40,15 +52,9 @@ const ROLES := {
 		"own": "res://data/props/pen.prop.json", "find": "pen", "tall": [0.5, 3.0], "faces": [], "feeds": {},
 		"needs": {"point tip": "the nib's point, where the ink goes down", "point grip": "where the fingers hold it"}},
 	"bound_book": {"label": "The bound book",
-		"blurb": "A clothbound book lying open, its leaves turned as it is read: the cover's cloth one color a session, its title in gilt.",
+		"blurb": "A clothbound book lying open, its leaves turned as it is read: the cover's cloth one color a session, its title in gilt. The same make lies closed among a desk's books.",
 		"own": "res://data/props/bound_book.prop.json", "find": "book", "tall": [0.5, 8.0], "faces": ["title", "author"],
-		"feeds": {},
-		"needs": {"part front board": "the front cover, lying open flat left of the spine (-x), its outside down",
-			"part back board": "the back cover, lying flat right of the spine (+x), the spine its left edge",
-			"part block left": "the block of pages read, lying on the front board", "part block right":
-				"the block of pages still to read, lying on the back board",
-			"face title": "where the book's title is set: on the outside of the front board, facing down (-y) and reading toward its far edge (-z), as wide as the title may run",
-			"face author": "where its author is set: on the outside of the front board below the title, facing down (-y) and reading toward its far edge (-z)"}},
+		"feeds": {}, "needs": BOOK_NEEDS},
 	"composition_book": {"label": "The composition book",
 		"blurb": "A composition book lying open, written in as it is read: marbled boards, its spine taped, its name on a paper label.",
 		"own": "res://data/props/composition_book.prop.json", "find": "notebook", "tall": [0.5, 8.0],
@@ -61,8 +67,10 @@ const ROLES := {
 			"face author": "where its author is written: on the label below the name, facing down (-y) and reading toward its far edge (-z)"}},
 	"eraser": {"label": "The eraser", "blurb": "A block eraser, its edges worn round.",
 		"own": "res://data/props/eraser.prop.json", "find": "eraser", "tall": [0.6, 4.0], "faces": [], "feeds": {}},
-	"books": {"label": "The books", "blurb": "One to three hardbacks lying in a stack, each a little askew.",
-		"own": "res://data/props/books.prop.json", "find": "book", "tall": [2.0, 20.0], "faces": [], "feeds": {}},
+	"books": {"label": "The books",
+		"blurb": "One to three books lying closed in a stack, each a little askew: a book's make, the open book's too, each its own size, cloth and title.",
+		"own": "res://data/props/bound_book.prop.json", "find": "book", "tall": [0.5, 8.0], "faces": ["title", "author"],
+		"feeds": {}, "needs": BOOK_NEEDS},
 	"clips": {"label": "The paper clips", "blurb": "A few bent-wire clips lying loose.",
 		"own": "res://data/props/clips.prop.json", "find": "clip", "tall": [0.1, 2.0], "faces": [], "feeds": {}},
 	"cards": {"label": "The index cards", "blurb": "A stack of index cards or a pad of sticky notes.",
@@ -420,6 +428,28 @@ static func choose_kept(role: String, name: String, current: Dictionary) -> Dict
 			return {"choice": current, "changed": false, "why": "the version used lacks %s" % ", ".join(lacks)}
 	var choice := {"kept": name, "v": String(e.get("hash", "")) if not e.is_empty() else ""}
 	return {"choice": choice, "changed": choice != current, "why": ""}
+
+
+## Every choice among [param rows]' `makes` (the Format card's, [PartRows]: each part's `{role or kind: choice}`) that names the
+## prop kept as [param name] brought to the version used now ([method chosen]): a prop chosen or refined for one role is the same
+## prop in every other it plays (an open book and a desk's books), each standing again with it.
+static func follow(rows: PartRows, name: String) -> void:
+	if rows == null or name.is_empty():
+		return
+	var parts: Dictionary = rows.capture().get("parts", {})
+	for part in parts:
+		var makes: Variant = (parts[part] as Dictionary).get("makes") if parts[part] is Dictionary else null
+		if not (makes is Dictionary):
+			continue
+		var next: Dictionary = (makes as Dictionary).duplicate(true)
+		var now := chosen({"kept": name})
+		var moved := false
+		for k in next:
+			if next[k] is Dictionary and String((next[k] as Dictionary).get("kept", "")) == name and next[k] != now:
+				next[k] = now
+				moved = true
+		if moved:
+			rows.put(String(part), "makes", next)
 
 
 ## Whether [param choice] is one a role can be handed: none (its own), a kept prop by name, or taken off.

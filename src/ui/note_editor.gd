@@ -6,7 +6,8 @@ class_name NoteEditor
 ##
 ## The card grows with the words: as tall as they are, from a few lines up to the screen's height, and
 ## past that its words scroll ([method _fit]). On a phone it is the whole screen ([member whole]), its
-## bar at the top where the keyboard never covers it.
+## bar at the top where the keyboard never covers it; while the keyboard is up the card ends at the keyboard's
+## top and the caret is kept in view, and it fills the screen again once the keyboard goes ([SystemKeyboard]).
 ##
 ## Who opens it: on the desktop, New and a note with nothing attached ([NotesList]) - a note that is more
 ## than its words opens on its own panel, where the Body card shows its first lines and Edit; the card's
@@ -45,6 +46,8 @@ var body: TouchText
 var actions: HBoxContainer
 ## The note's color ([method NoteTile.color_of]).
 var color := Card.PAPER
+## A test's keyboard: how much of the screen's bottom it covers; -1 reads the system's.
+var keyboard_for_test := -1.0
 
 var _scrim: ColorRect
 var _card: PanelContainer
@@ -57,6 +60,7 @@ var _lead := ""                 # the blank lines between the frontmatter and th
 var _dirty_ms := -1             # when the typing stopped, -1 when nothing waits
 var _title_dirty := false
 var _fresh := false
+var _keyboard := 0.0            # how much of the screen's bottom the keyboard covers, as last fitted
 
 
 func _init(p_scale := 1.0, p_whole := false) -> void:
@@ -76,6 +80,11 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _dirty_ms >= 0 and Time.get_ticks_msec() - _dirty_ms >= SAVE_MS:
 		save()
+	if whole and visible:
+		var kb := keyboard_for_test if keyboard_for_test >= 0.0 else SystemKeyboard.cover(get_viewport())
+		if not is_equal_approx(kb, _keyboard):
+			_keyboard = kb
+			_fit()
 
 
 func _input(e: InputEvent) -> void:
@@ -243,14 +252,21 @@ func drop() -> void:
 
 
 ## The card grows with its words: as many lines as they wrap to, at least [constant LEAST_LINES], and never past
-## the screen - there the words scroll inside it. On a phone it fills the screen.
+## the screen - there the words scroll inside it. On a phone it fills the screen above the keyboard, the caret
+## brought back into view when the keyboard takes room from it.
 func _fit() -> void:
 	if size.x <= 0.0:
 		return
 	var margin := roundf(16 * s)
 	if whole:
+		var above := size.y
+		if _keyboard > 0.0:
+			var top := get_viewport_rect().size.y - _keyboard - get_global_rect().position.y
+			above = clampf(top, _card.get_combined_minimum_size().y, size.y)
 		_card.position = Vector2.ZERO
-		_card.size = size
+		_card.size = Vector2(size.x, above)
+		if _keyboard > 0.0 and body.has_focus():
+			body.adjust_viewport_to_caret.call_deferred()
 		return
 	var w := minf(WIDE * s, size.x - 2.0 * margin)
 	var room := size.y - TOP * s - margin

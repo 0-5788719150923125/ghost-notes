@@ -25,6 +25,8 @@ signal noted(msg: String)
 
 var _list: IllustrationPanel
 var _body := ""
+var _workspace: Object = null   # the panel it is on, for its note's path: what a format makes for the note beyond its words
+var _watched := ""               # the file those pictures are kept in, watched ([FileWatch])
 var _followed := false         # the list has followed [member _body] as it stands
 var _format := ""
 var _look_t := 0.0
@@ -35,8 +37,10 @@ var _made_t := 0.0
 const MADE_EVERY := 1.0
 
 
-static func for_note(_ctx: Dictionary) -> PicturesCard:
-	return PicturesCard.new()
+static func for_note(ctx: Dictionary) -> PicturesCard:
+	var card := PicturesCard.new()
+	card._workspace = ctx.get("workspace")
+	return card
 
 
 func _init() -> void:
@@ -115,7 +119,8 @@ func _follow(again: bool) -> void:
 	_format = med
 	var listed := Format.uses(med, "illustrations")
 	_list.visible = listed
-	_list.set_pictures(Format.pictures_of(med, _body) if listed else [])
+	_list.set_pictures(Format.pictures_of(med, _body, _note()) if listed else [])
+	_watch_made(Format.pictures_file(med, _note()) if listed else "")
 	_followed = true
 	_stand()
 
@@ -143,3 +148,20 @@ func _own_card() -> Control:
 		at = at.get_parent()
 	_card = at as Control
 	return _card
+
+
+## The note's path as its panel has it, "" for none (a card built by hand in a test).
+func _note() -> String:
+	return String(_workspace.get("note_path")) if _workspace != null and is_instance_valid(_workspace) else ""
+
+
+## Watch [param path], the file what the format makes for the note is kept in, listing the pictures again when it changes
+## (a pop-up's engineer adding layers as it works); "" watches nothing.
+func _watch_made(path: String) -> void:
+	if path == _watched:
+		return
+	if not _watched.is_empty():
+		FileWatch.unwatch(_watched, self)
+	_watched = path
+	if not path.is_empty():
+		FileWatch.watch(path, self, func(_p: String) -> void: _follow(true))

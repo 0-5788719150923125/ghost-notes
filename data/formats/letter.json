@@ -100,7 +100,13 @@
 				"fog_length": 4.0,
 				"around": false,
 				"air_salt": "desk air",
-				"reads_document": false
+				"reads_document": false,
+				"start": [
+					{
+						"kind": "light",
+						"preset": "own"
+					}
+				]
 			}
 		},
 		{

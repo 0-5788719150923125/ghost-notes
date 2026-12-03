@@ -326,7 +326,7 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	var lk = format.part_by("desk_look")
 	if lk != null:
 		rows = lk.rows_over(rows)
-	_dress_desk(rows, Surroundings.sanitize(doc.get("environment")), String(doc.get("title", "")))
+	_dress_desk(rows, Surroundings.sanitize(Format.environment_of(format, doc)), String(doc.get("title", "")))
 
 
 ## What the desk hands its EnvironmentPart ([DeskDress]): the wide view over the device as it is now.
@@ -352,8 +352,12 @@ func begin_session() -> void:
 
 func release() -> void:
 	_subs = null
-	_desk.light.release()
 	_reset_reading()
+
+
+## The desk's candles burn as long as the tablet is in the world: a show stopped and played again keeps the same desk.
+func _exit_tree() -> void:
+	_desk.light.release()
 
 
 func _reset_reading() -> void:

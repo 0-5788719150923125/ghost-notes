@@ -131,8 +131,8 @@ const LIGHTS := {
 		"weight": 0.0, "lamp": 0.0, "candles": [0, 0], "leads": false, "ambient": "#28324a", "ambient_energy": 0.9, "key": "moon",
 		"key_color": "#e4ebff", "key_strength": 1.3, "fog": "#232a38"},
 	"darkness": {"label": "No light",
-		"blurb": "Nearly dark: no lamp, no candle, only the faint light of the room - the work's own glow, if it has any.",
-		"weight": 0.0, "lamp": 0.0, "candles": [0, 0], "leads": false, "ambient": "#15171c", "ambient_energy": 0.4, "key": "",
+		"blurb": "Dark: no lamp, no candle, no light in the room - only what burns or shines there of its own.",
+		"weight": 0.0, "lamp": 0.0, "candles": [0, 0], "leads": false, "ambient": "#15171c", "ambient_energy": 0.0, "key": "",
 		"key_color": "#7d8aa6", "key_strength": 0.3, "fog": "#101216"},
 }
 ## Looks of light shafts the Dex offers beside the kind as it rolls: each with some of its properties set ([constant
@@ -449,6 +449,9 @@ const PICTURE_BLOCK := 4
 static func sanitize(raw: Variant) -> Dictionary:
 	var d: Dictionary = raw if raw is Dictionary else {}
 	var out := {"elements": [], "lights": _shares(d.get("lights"), LIGHT_SHARE), "heard": _shares(d.get("heard"), HEARD_SHARE)}
+	# (whether a format's starting entries were placed in it, [method placed])
+	if bool(d.get("placed", false)):
+		out["placed"] = true
 	# (its Level only where it is set: a block never given one is written as it was)
 	var lv: Variant = d.get("level")
 	if (lv is float or lv is int) and absf(float(lv)) > 0.001:
@@ -668,6 +671,27 @@ static func in_use(spec: Dictionary, group := "") -> Array:
 		if group.is_empty() or String((KINDS[String(el["kind"])] as Dictionary)["group"]) == group:
 			out.append(el)
 	return out
+
+
+## The block [param raw] with a format's starting entries [param start] placed in it, once: a block not yet `placed` gains each
+## entry whose kind it has none of, and is marked placed; after that what its `elements` hold is all that is round the scene - an
+## entry taken away stays away. Pure.
+static func placed(raw: Variant, start: Array) -> Dictionary:
+	var d: Dictionary = (raw as Dictionary).duplicate(true) if raw is Dictionary else {}
+	if bool(d.get("placed", false)):
+		return d
+	var els: Array = d.get("elements", []) if d.get("elements") is Array else []
+	var have := {}
+	for e in els:
+		if e is Dictionary:
+			have[String((e as Dictionary).get("kind", ""))] = true
+	var add: Array = []
+	for e in start:
+		if e is Dictionary and not have.has(String((e as Dictionary).get("kind", ""))):
+			add.append((e as Dictionary).duplicate(true))
+	d["elements"] = add + els
+	d["placed"] = true
+	return d
 
 
 ## The light element in use, or {} where the scene keeps its own.

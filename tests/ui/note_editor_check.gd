@@ -8,6 +8,9 @@ extends Node
 ##   frontmatter; a new note's title box is empty.
 ## - The card grows with its words: many lines make it taller than a few (control), and never taller than the screen,
 ##   where the words scroll inside it. On a phone ([member NoteEditor.whole]) it fills its rect.
+## - Above the keyboard on a phone ([member NoteEditor.keyboard_for_test]): with the keyboard up the card ends at its top
+##   and the caret on the last line is scrolled into view (control: with no keyboard the card reaches the bottom), and
+##   once the keyboard goes the card fills the screen again.
 ## - Written as it is typed: on the quiet period the words reach the file, the frontmatter kept byte for byte, and
 ##   the title renames a file named after it ([signal NoteEditor.moved]). Closed, a new note left empty is gone and
 ##   one with words stays; Escape and a click beside the card close it.
@@ -101,6 +104,30 @@ func _run() -> void:
 	phone.open(worded)
 	await _frames(3)
 	_ok(phone._card.size.is_equal_approx(phone.size), "it fills the phone's screen (%s)" % str(phone._card.size))
+
+	print("-- above the keyboard")
+	phone.body.text = "A line of the note.\n".repeat(120)
+	phone.body.text_changed.emit()
+	phone.body.take_focus()
+	var last := phone.body.get_line_count() - 1
+	phone.body.set_caret_line(last)
+	await _frames(3)
+	_ok(phone._card.get_global_rect().end.y >= phone.get_global_rect().end.y - 0.5,
+		"THE CONTROL: with no keyboard the card reaches the bottom (%.0f)" % phone._card.get_global_rect().end.y)
+	var kb := 800.0
+	phone.keyboard_for_test = kb
+	await _frames(4)
+	var kb_top := phone.get_viewport_rect().size.y - kb
+	var end := phone._card.get_global_rect().end.y
+	_ok(end <= kb_top + 0.5 and end > kb_top - 40.0,
+		"with the keyboard up the card ends at its top (%.0f, keyboard at %.0f)" % [end, kb_top])
+	var caret_y := phone.body.get_global_rect().position.y + phone.body.get_caret_draw_pos().y
+	_ok(phone.body.get_caret_draw_pos().y > 0.0 and caret_y <= kb_top + 0.5,
+		"the caret on the last line is in view above it (%.0f)" % caret_y)
+	phone.keyboard_for_test = 0.0
+	await _frames(3)
+	_ok(phone._card.size.is_equal_approx(phone.size), "the keyboard gone, it fills the screen again (%s)" % str(phone._card.size))
+	_ok(is_zero_approx(SystemKeyboard.cover(get_viewport())), "a desktop has no keyboard covering anything")
 	phone.queue_free()
 
 	NoteStore.root = keep

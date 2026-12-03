@@ -8,7 +8,8 @@ class_name DeskLook
 ## the relief raked by the lamp), a mat may lie under the pad ([constant Tables.FABRICS]), and each thing on the desk is its
 ## role's prop, shipped in data/props ([PropMakes], [method _shipped]) and built as the card table's are ([Props]); a prop kept
 ## in the library may play it instead (`makes`). Every value is drawn from a range, each kind of choice from its own hash of the
-## seed ([method _rng]), so adding a choice never moves the others.
+## seed ([method _rng]), so adding a choice never moves the others. The books are a book's make, the open book's too, laid
+## closed in a stack ([method stacked], [BookMake]): each its own size, thickness, cloth and title, drawn from the seed.
 ##
 ## What is on the desk and its light may be chosen: handed `picks` ([method of]: the things, the mat among them, and the
 ## mood), the seed only places them, so ticking another moves nothing about how the rest look. A desk handed none draws them all.
@@ -33,7 +34,9 @@ class_name DeskLook
 ## often it is chosen among the things lying about - none for a candle, which its desk's mood sets down ([constant
 ## Surroundings.LIGHTS]), and none for what is only ever chosen ([method of]'s `picks`); `lit`: it burns; `layer`: it lies under
 ## the pad, not on the desk ([method _desk]); `face`: the material of what must be seen of it, kept in the frame before the rest
-## ([method _pack]; a dog tag's bone, its chain may hang past the edge).
+## ([method _pack]; a dog tag's bone, its chain may hang past the edge); `stack`: how many of its make lie closed in a stack,
+## least and most - a book's make ([method stacked]); `reads`: its front faces the writer, half a turn either way ([method
+## _read_way]).
 const THINGS := {
 	"mug": {"label": "a mug", "blurb": "A glazed mug, often with coffee or tea in it, its handle any way round.", "tall": true,
 		"weight": 3.0},
@@ -41,8 +44,9 @@ const THINGS := {
 		"tall": false, "weight": 3.0},
 	"pencil_cup": {"label": "a cup of pencils", "blurb": "A cup holding a few pencils, leaning.", "tall": true, "weight": 1.5},
 	"eraser": {"label": "an eraser", "blurb": "A block eraser, its edges worn round.", "tall": false, "weight": 2.0},
-	"books": {"label": "books", "blurb": "One to three hardbacks lying in a stack, each a little askew.", "tall": false,
-		"weight": 2.5},
+	"books": {"label": "books",
+		"blurb": "One to three books lying closed in a stack, each a little askew: the book's make, each its own size, cloth and title.",
+		"tall": false, "weight": 2.5, "stack": [1, 3], "reads": true},
 	"clips": {"label": "paper clips", "blurb": "A few bent-wire clips lying loose.", "tall": false, "weight": 1.5},
 	"cards": {"label": "index cards", "blurb": "A stack of index cards or a pad of sticky notes.", "tall": false, "weight": 1.5},
 	"ruler": {"label": "a ruler", "blurb": "A straight ruler of wood or steel.", "tall": false, "weight": 1.0},
@@ -58,6 +62,19 @@ const THINGS := {
 	"mat": {"label": "a desk mat", "blurb": "A mat of felt, wool, linen or cotton under the pad, now and then with a border.",
 		"tall": false, "weight": 0.0, "layer": true},
 }
+## A stack of books ([method stacked]): each book's depth (centimeters, its boards'), how much thicker or thinner its pages are
+## than its make's, how far it is turned off the one under it (degrees, either way) and moved across it (centimeters), and its
+## cloth: a hue (0-1) with its weight, then the saturation and value it is drawn in.
+const BOOK_LONG := Vector2(19.0, 26.0)
+const BOOK_PAGES := Vector2(0.7, 2.4)
+const BOOK_ASKEW := 6.0
+const BOOK_SHIFT := 0.6
+## The most a stack stands, a share of a tall thing's height ([constant TALL_H]): its pages are thinned to keep under it, so it
+## lies among the flat things, as one book does.
+const BOOK_LOW := 0.9
+const BOOK_HUES := [[0.0, 3.0], [0.36, 1.5], [0.62, 2.0], [0.07, 1.5], [0.11, 0.8], [0.8, 0.5]]
+const BOOK_SAT := Vector2(0.3, 0.7)
+const BOOK_VALUE := Vector2(0.14, 0.42)
 ## Where the desk's light comes from ([constant Lights.FROM]'s degrees: 270 the writer's left): the left, as for a right
 ## hand, whose shadow then falls away from the line.
 const FROM_LEFT := Vector2(215.0, 305.0)
@@ -358,8 +375,10 @@ static func of(seed: int, picks := {}, told := {}) -> Dictionary:
 		r.randf_range(pen_at.x, pen_at.y)),
 		"turn": deg_to_rad(r.randf_range(pen_turn.x, pen_turn.y))}
 	r = _rng(seed, "lamp")
-	out["lamp"] = {"color": _kelvin(r.randf_range(2700.0, 4300.0)), "energy": r.randf_range(1.3, 1.7),
-		"at": Vector3(r.randf_range(-0.7, -0.42), r.randf_range(0.82, 1.1), r.randf_range(-0.42, -0.08))}
+	var lamp_color := _kelvin(r.randf_range(2700.0, 4300.0))
+	var lamp_energy := r.randf_range(1.3, 1.7)
+	var lamp_at := Vector3(r.randf_range(-0.62, -0.4), r.randf_range(0.55, 0.72), r.randf_range(-0.36, -0.06))
+	out["lamp"] = {"color": lamp_color, "energy": lamp_energy * lamp_lift(lamp_at), "at": lamp_at}
 	out["fill"] = Color.from_hsv(r.randf_range(0.55, 0.65), r.randf_range(0.1, 0.25), r.randf_range(0.8, 0.95))
 	r = _rng(seed, "mood")
 	var weights: Array = []
@@ -381,23 +400,31 @@ static func of(seed: int, picks := {}, told := {}) -> Dictionary:
 		out["picked"] = true
 	else:
 		out["things"] = _candles(seed, mood) + _things(seed, cfg)
-	out["things"] = _played(out["things"], picks.get("makes", {}) if picks.get("makes") is Dictionary else {})
+	out["things"] = _played(out["things"], picks.get("makes", {}) if picks.get("makes") is Dictionary else {}, seed)
 	return out
 
 
 ## [param things] (a desk's, [method of]) each played by the prop [param makes] keeps for its kind (`{kind: {kept: name}}`, a desk
 ## thing refined - [method DeskRows.set_make]): its parts and materials the kept one's, its kind, writing and engraving its own -
-## the words laid out on the card it is now ([method _card_of]). A name the library lacks is the desk's own.
-static func _played(things: Array, makes: Dictionary) -> Array:
+## the words laid out on the card it is now ([method _card_of]); a stack's books ([method stacked]) the kept make laid closed on
+## the desk of [param seed]. A name the library lacks, or a make that cannot play the role ([method PropMakes.fits]), is the
+## desk's own.
+static func _played(things: Array, makes: Dictionary, seed: int) -> Array:
 	if makes.is_empty():
 		return things
 	var out: Array = []
 	for t in things:
 		var entry: Dictionary = t
-		var m: Variant = makes.get(String(entry.get("kind", "")))
+		var kind := String(entry.get("kind", ""))
+		var m: Variant = makes.get(kind)
 		var e := ThingLibrary.read(String((m as Dictionary).get("kept", ""))) if m is Dictionary else {}
+		if not e.is_empty() and PropMakes.ROLES.has(kind) and not PropMakes.fits(kind, e["thing"]):
+			e = {}
 		if not e.is_empty():
-			var safe := Props.sanitize({"things": [e["thing"]], "materials": e["materials"]}, ["#888888"])
+			var spec := {"things": [e["thing"]], "materials": e["materials"]}
+			if (THINGS.get(kind, {}) as Dictionary).has("stack"):
+				spec = stacked(kind, e["thing"], e["materials"], seed, true)
+			var safe := Props.sanitize(spec, ["#888888"])
 			if not (safe["things"] as Array).is_empty():
 				entry = entry.duplicate()
 				entry["thing"] = (safe["things"] as Array)[0]
@@ -434,6 +461,10 @@ static func picks_of(letter: Dictionary, environment: Variant = {}) -> Dictionar
 	var light := Surroundings.preset_of(environment)
 	if Surroundings.LIGHTS.has(light):
 		out["mood"] = light
+	elif environment is Dictionary and bool((environment as Dictionary).get("placed", false)) \
+			and Surroundings.light_element(Surroundings.sanitize(environment)).is_empty():
+		# (lights placed and none of them the room's: no light, only what burns or shines on the desk)
+		out["mood"] = "darkness"
 	var card := String(letter.get("card_text", "")).strip_edges()
 	if not card.is_empty():
 		out["card_text"] = card
@@ -457,6 +488,26 @@ static func kinds(look: Dictionary) -> Array:
 		if have.has(k):
 			out.append(k)
 	return out
+
+
+## How much stronger a desk lamp standing at [param at] shines than one of [constant LAMP_LIT]'s reach would, to light the page's
+## middle as brightly: a light falls off with its distance and the slant it strikes at, and a desk lamp stands low, beside the
+## work, so what stands on the desk throws its shadow out across it. Pure.
+static func lamp_lift(at: Vector3) -> float:
+	var to := at - Vector3(0.0, LegalPad.DESK_Y, 0.0)
+	var d := maxf(to.length(), 0.05)
+	return LAMP_LIT * d / maxf(to.y / d, 0.05)
+
+
+## What a desk lamp's light reaches the page's middle with at its own energy (the slant it strikes at over its distance), as a
+## lamp a meter up and a little aside has it.
+const LAMP_LIT := 0.77
+
+
+## Whether desk look [param look] has no light of the room's (the Environment's light taken away): no lamp, no sky, no ambient -
+## only what burns or shines on the desk.
+static func unlit(look: Dictionary) -> bool:
+	return String(look.get("mood", "")) == "darkness"
 
 
 ## The room's light for a desk of [param mood], as the set dresser writes a table's ([Lights]): the sky's fill and what
@@ -505,8 +556,7 @@ static func _light(seed: int, mood: String, cfg: Dictionary) -> Dictionary:
 					"softness": r.randf_range(0.3, 0.5)}
 			out["through"] = [window]
 		"darkness":
-			night_sky["strength"] = r.randf_range(0.03, 0.06)
-			out["sky"] = night_sky
+			pass
 		"candlelight":
 			night_sky["strength"] = r.randf_range(0.05, 0.14)
 			out["sky"] = night_sky
@@ -613,7 +663,8 @@ static func _things(seed: int, cfg: Dictionary) -> Array:
 		if had.has(kind) and kind not in ["pencil", "clips"]:
 			continue
 		had[kind] = true
-		var spec := _shipped(kind, -1)
+		# (a stack's books drawn from the desk's number; nothing else here is: a dog tag's name is a chosen desk's)
+		var spec := _shipped(kind, seed if (THINGS[kind] as Dictionary).has("stack") else -1)
 		var safe := Props.sanitize(spec, ["#888888"])
 		if (safe["things"] as Array).is_empty():
 			continue
@@ -660,11 +711,14 @@ static func spec_of(kind: String, seed: int) -> Dictionary:
 
 ## Thing [param kind]'s own make: its role's prop shipped in data/props ([constant PropMakes.ROLES] `own`), `{things, materials}`
 ## - with the index cards' [param written] words on them (`writing`) and a dog tag's name, drawn from the desk's [param seed],
-## engraved where its prop says (`engraving`, [method tag_name]; never a name kept in the prop).
+## engraved where its prop says (`engraving`, [method tag_name]; never a name kept in the prop). A stack's make is laid closed
+## in it ([method stacked]).
 static func _shipped(kind: String, seed: int, written := "") -> Dictionary:
 	var o := PropMakes.own_of(kind)
 	if o.is_empty():
 		return {"things": [], "materials": {}}
+	if (THINGS.get(kind, {}) as Dictionary).has("stack"):
+		return stacked(kind, o["thing"], o["materials"], seed, false)
 	var out := {"things": [o["thing"]], "materials": o["materials"]}
 	var card: Variant = _card_of(o["thing"])
 	if kind == "cards" and not written.is_empty() and card is Vector3:
@@ -678,6 +732,48 @@ static func _shipped(kind: String, seed: int, written := "") -> Dictionary:
 				"cap": float(e["cap"]),
 				"wide": float(e["wide"])}
 	return out
+
+
+## Book make [param thing] with its [param materials] (as written) laid closed as thing [param kind]'s stack on the desk of [param
+## seed] ([BookMake]): `{things, materials}`, the stack one thing. How many lie in it is the kind's `stack`, each book drawn on a
+## generator of its own - its depth, its pages' thickness, its cloth, its title and author made up ([method
+## BrowserChrome.made_up]) and how askew it lies on the one under it - the biggest at the bottom. A [param kept] make is worn as
+## kept on the top book, the books under it in cloths of their own. A make that is no book lies as it is.
+static func stacked(kind: String, thing: Dictionary, materials: Dictionary, seed: int, kept: bool) -> Dictionary:
+	var most: Array = (THINGS.get(kind, {}) as Dictionary).get("stack", [1, 1])
+	var r := _rng(seed, "book stack")
+	var books: Array = []
+	for i in r.randi_range(int(most[0]), int(most[1])):
+		var hue := float(_pick(r, BOOK_HUES)) + r.randf_range(-0.025, 0.025)
+		var title := BrowserChrome.made_up(r)
+		if r.randf() < 0.35:
+			title += " " + BrowserChrome.made_up(r)
+		books.append({"long": r.randf_range(BOOK_LONG.x, BOOK_LONG.y), "pages": r.randf_range(BOOK_PAGES.x, BOOK_PAGES.y),
+			"cloth": Color.from_hsv(fposmod(hue, 1.0), r.randf_range(BOOK_SAT.x, BOOK_SAT.y),
+				r.randf_range(BOOK_VALUE.x, BOOK_VALUE.y)),
+			"title": title, "author": BrowserChrome.made_up(r), "turn": r.randf_range(-BOOK_ASKEW, BOOK_ASKEW),
+			"shift": Vector2(r.randf_range(-BOOK_SHIFT, BOOK_SHIFT), r.randf_range(-BOOK_SHIFT, BOOK_SHIFT))})
+	books.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["long"]) > float(b["long"]))
+	# ...its pages thinned where the stack would stand as high as a tall thing ([constant BOOK_LOW]): it lies where flat things do
+	var hb := BookMake.high(thing)
+	var deep := BookMake.depth(thing)
+	if deep > 0.0:
+		var boards := 0.0
+		var blocks := 0.0
+		for b in books:
+			boards += float(b["long"]) / deep * hb.x
+			blocks += float(b["long"]) / deep * hb.y * float(b["pages"])
+		var low := TALL_H * 100.0 * BOOK_LOW
+		if boards + blocks > low and blocks > 0.0:
+			var f := maxf(0.3, (low - boards) / blocks)
+			for b in books:
+				b["pages"] = float(b["pages"]) * f
+	if kept and not books.is_empty():
+		(books[books.size() - 1] as Dictionary).erase("cloth")
+	var got := BookMake.stack(thing, materials, books)
+	if got.is_empty():
+		return {"things": [thing], "materials": materials}
+	return {"things": [got["thing"]], "materials": got["materials"]}
 
 
 ## The card words are written on in [param thing] (as written or made safe): its first part's box, centimeters, about its
@@ -918,6 +1014,7 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 		var along: Dictionary = Layout.recipe(String(c["layout"]))["lie_along"]
 		if String(t["kind"]) in (along["kinds"] as Array) and absf(at.x) < float(along["within"]):
 			node.rotation.y = PI * 0.5 + _rng(seed, "turn %d" % i).randf_range(-float(along["sway"]), float(along["sway"]))
+		node.rotation.y = _read_way(String(t["kind"]), node.rotation.y)
 		root.add_child(node)
 		things.append({"key": String(t["kind"]), "role": String(t["kind"]), "made": made})
 		if not (made["wicks"] as Array).is_empty():
@@ -973,7 +1070,8 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, mat: R
 		var half := Vector2(size.size.x, size.size.z) * 0.5
 		var mid := Vector2(size.position.x, size.position.z) + half
 		var at: Vector2 = got["at"]
-		var th := float(got["turn"])
+		# (its footprint the same rectangle turned half round: what reads may face the writer)
+		var th := _read_way(kind, float(got["turn"]))
 		var node: Node3D = made["node"]
 		node.set_meta("kind", kind)
 		node.set_meta("foot", got["bare"])
@@ -988,6 +1086,12 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, mat: R
 		things_out.append({"key": kind, "role": kind, "made": made})
 		if not (made["wicks"] as Array).is_empty():
 			lit.append({"node": node, "wicks": made["wicks"], "glows": made["glows"], "meshes": made["meshes"]})
+
+
+## Thing [param kind] turned [param th] (radians about the upright), or half a turn more where it `reads` ([constant THINGS]) and
+## its front would face away from the writer: a stack's titles read from the writer's seat.
+static func _read_way(kind: String, th: float) -> float:
+	return th + PI if bool((THINGS.get(kind, {}) as Dictionary).get("reads", false)) and cos(th) < 0.0 else th
 
 
 ## Whether candle [param k] of the desk of [param seed] stands beside the pad's right ([constant CANDLE_RIGHT]) or its left

@@ -35,6 +35,7 @@ const REVEALS := {
 	"glitch": "the words appear as they are spoken, a few scrambled glyphs running just ahead of the voice - reaching on, falling back, reaching again",
 	"credits": "every line rolling slowly up the whole frame as a film's end credits do, the line being said near the middle, lit as it is spoken",
 	"word": "one word at a time where a line goes, on its dark plate, each shown as it is spoken",
+	"none": "no subtitles: the words are not shown (a reader reading from the page itself)",
 }
 ## The word reveal ([constant REVEALS] `word`): only the word being said ([method word_at]), where a line of the karaoke goes and
 ## as it is set - its type, its dark plate, its shadow ([method text_area]) - shrunk only where a word is wider than the line's
@@ -549,10 +550,12 @@ func _process(delta: float) -> void:
 	# the sea runs on through a hidden line, as the eye does, so a line shown again is not calm
 	sea.hear((song.get("current") as AudioFeatures).bands if song != null else Spectrum.current.bands, now)
 	sea.emit(now, _eye_letter())
-	if overlay_hidden:
+	if overlay_hidden or reveal_now() == "none":
 		if _overlay.visible:
 			_overlay.visible = false
 		return
+	if not _overlay.visible:
+		_overlay.visible = true
 	_overlay.queue_redraw()
 
 

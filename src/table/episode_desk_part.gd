@@ -93,7 +93,7 @@ func desk_ensure_doc() -> void:
 	if not dk._doc_key.is_empty() and not dk.doc_changed(dk._subs):
 		return
 	var d: Dictionary = dk._subs.document
-	dk.set_environment(Surroundings.sanitize(d.get("environment")))
+	dk.set_environment(Surroundings.sanitize(Format.environment_of(format, d)))
 	var pay: Dictionary = d.get("table", {}) if d.get("table") is Dictionary else {}
 	var src := String(d.get("source", ""))
 	var rows: Dictionary = d.get("format", {}) if d.get("format") is Dictionary else {}

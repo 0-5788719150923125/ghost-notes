@@ -83,6 +83,7 @@ func choose(role: String, choice: Dictionary) -> String:
 	if _rows == null:
 		return "the Format card keeps no choice for this book"
 	_rows.put(PART, "makes", {} if choice.is_empty() else {role: PropMakes.chosen(choice)})
+	PropMakes.follow(_rows, String(choice.get("kept", "")))
 	return ""
 
 
