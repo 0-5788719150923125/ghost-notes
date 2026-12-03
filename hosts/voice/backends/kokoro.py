@@ -73,6 +73,10 @@ model makes after them (`_before_ids`, `_cut_before`). The sentence is told its 
 what they change is how it comes in - its first words' pitch and level, softer than the start of a call - never its
 pace. Where the model reads on into the sentence (after a word or two it does not rest), it is read without them.
 
+Two ears (a request's `double`, the Voice card's Double; twin.py): the take is read twice and written as one stereo file,
+the second reading told the first's plan call by call (`_ran` keeps every call's plan by what it was fed) in a style nudged
+a hair, so the two differ in pitch and color and never in time. A graph unpatched reads single.
+
 Not here: `noise_scale` and `noise_w` (the Tone's `noise` columns do nothing on these voices), F0 as an input save the request's
 `inflect` (inflection.py, through the sung graph; the arc and the Tone resample), Kokoro's own dwell at a mark (the pause figures
 are Piper's measurements), the vowel probe.
@@ -88,6 +92,7 @@ import os
 import re
 import sys
 import urllib.request
+from collections import OrderedDict
 from pathlib import Path
 from typing import Any
 
@@ -138,6 +143,8 @@ GAP_BACK = 0.015
 # is wrong both ways (a 50 ms "oo" rounds back to two frames, "stays," held 1.6 times is drawn out). A floor
 # lengthens the short vowel alone and leaves a long one as planned.
 HOLD_LEAST = 0.09
+# graph calls whose plans are kept for a second ear (`_ran`): a long reading's sentences make a few calls each
+SEEN_KEPT = 8192
 # A script's delivery on Kokoro's plan (inflection.py `delivered`): a clipped word's last sound times CLIP_SCALE; a drawn
 # word's extra frames DRAWN_VOWEL on its last vowel and the rest shared by the sounds after it that can be held.
 CLIP_SCALE = 0.6
@@ -156,7 +163,7 @@ PAD_ID = 0
 # How this backend reads a request, said on every voice's row (`voices`): a row keys the takes kept in its voice
 # (TakeCache), so raising it has every sentence kept before said again. Raised when the same request comes out
 # another take.
-READS = 12
+READS = 14
 
 LICENSE = (
     "Apache-2.0 (hexgrad/Kokoro-82M). Its training data includes synthetic audio from closed "
@@ -416,6 +423,8 @@ class KokoroBackend(PiperBackend):
                 # A request's `inflect` (inflection.py: a question rises, a leaned-on word is accented): said of the
                 # backend, so a reading sends it to these voices alone and keys no other voice's takes by it.
                 "inflect": True,
+                # A request's `double` (twin.py): the take read for both ears, said of the backend for the reason above.
+                "double": True,
             }
         )
         return d
@@ -461,6 +470,8 @@ class KokoroBackend(PiperBackend):
         self._paths: dict = {}  # id(a graph) -> its file
         self._plans: dict = {}  # id(a graph) -> the graph that makes its plan alone (`_planner`)
         self._sung: dict = {}  # (checkpoint, moving) -> (its graph that sings, its curve planner), or None (`_sung_graphs`)
+        self._seen: OrderedDict = OrderedDict()  # a graph call's key (twin.feeds_key) -> its plan, the latest SEEN_KEPT (`_ran`)
+        self._twin = None  # while a request's second ear is read: the style offset it is read in (`_twice`)
 
     # -- storage -----------------------------------------------------------
 
@@ -878,7 +889,72 @@ class KokoroBackend(PiperBackend):
             if lanes_run is not None:
                 run = lanes_run
                 cfg = {**cfg, "kokoro": {**cfg["kokoro"], "lanes": True}}
-        return self._synth_tokens(list(tokens), voice, out_path, self._leveled(voice, params, cfg, sess), cfg, run)
+        leveled = self._leveled(voice, params, cfg, sess)
+        amount = float(params.get("double", 0.0) or 0.0)
+        takes = {i.name for i in sess.get_overridable_initializers()}
+        if amount <= 0.0 or REST_FLOOR_INPUT not in takes or DUR_SCALE_INPUT not in takes:
+            return self._synth_tokens(list(tokens), voice, out_path, leveled, cfg, run)
+        return self._twice(list(tokens), voice, out_path, leveled, cfg, run, amount)
+
+    def _twice(self, tokens: list, voice: str, out_path: str, params: dict, cfg: dict, run, amount: float) -> dict:
+        """The take read twice and written as one stereo file, each reading SHARE in its own ear (twin.py): the first
+        as the request would be read alone (its sentences kept as the plain take's are), the second on the first's plan
+        in a style nudged by `amount`, its phase held to the first's. Where the two cannot be laid on one clock the first is the
+        take, alone."""
+        import numpy as np
+
+        import twin
+
+        plain = {k: v for k, v in params.items() if k != "double"}
+        got = self._synth_tokens(tokens, voice, out_path, plain, cfg, run)
+        other = out_path + ".twin.wav"
+        self._twin = twin.nudge(amount)
+        try:
+            # a key of its own, so the second reading's sentences are never the first's kept ones (`_rendered_key`)
+            got_b = self._synth_tokens(tokens, voice, other, {**plain, "twin": [round(amount, 4), twin.SEED]}, cfg, run)
+        finally:
+            self._twin = None
+        try:
+            sr = int(got["sample_rate"])
+            a = twin.read_mono(out_path)
+            b = twin.read_mono(other)
+            laid = twin.lay(a, b, got.get("tokens", []), got_b.get("tokens", []), sr)
+            if laid is None:
+                print("ghost/voice: the second ear drifted from the first - this take is single", file=sys.stderr)
+                return got
+            laid = twin.held(a, laid)
+            left, right = twin.ears(a.astype(np.float64), laid.astype(np.float64))
+            twin.write_stereo(out_path, left, right, sr)
+        finally:
+            Path(other).unlink(missing_ok=True)
+        return {**got, "channels": 2}
+
+    def _ran(self, session, feeds: dict, audio: bool = False):
+        """`session` run on `feeds` - every graph call of a reading comes here. Its plan is kept by what was fed
+        (`twin.feeds_key`); while a second ear is read (`_twice`) a planner is answered with the plan kept and a reading
+        call is read in the nudged style told the kept frames outright, so the second reading keeps the first's time.
+        `audio`: a call that makes the take (its plan is its second output); else a planner (all it gives is plan)."""
+        import numpy as np
+
+        import twin
+
+        key = twin.feeds_key(session, feeds) + (":take" if audio else ":plan")  # a graph may be its own planner
+        if self._twin is None:
+            out = session.run(None, feeds)
+            self._seen[key] = np.asarray(out[1]).reshape(-1).copy() if audio else [np.asarray(o).copy() for o in out]
+            self._seen.move_to_end(key)
+            while len(self._seen) > SEEN_KEPT:
+                self._seen.popitem(last=False)
+            return out
+        seen = self._seen.get(key)
+        if not audio:
+            return seen if seen is not None else session.run(None, twin.nudged(feeds, self._twin))
+        fed = twin.nudged(feeds, self._twin)
+        takes = {i.name for i in session.get_inputs()} | {i.name for i in session.get_overridable_initializers()}
+        if seen is not None and DUR_SCALE_INPUT in takes and REST_FLOOR_INPUT in takes:
+            fed[DUR_SCALE_INPUT] = np.zeros(seen.size, dtype=np.float32)
+            fed[REST_FLOOR_INPUT] = seen.astype(np.float32)
+        return session.run(None, fed)
 
     # -- singing -----------------------------------------------------------
 
@@ -1346,7 +1422,7 @@ class KokoroBackend(PiperBackend):
             holds no whispered word or its plan does not fit."""
             if not any(owner[k] in hushed for k in range(a, b)):
                 return None
-            plan = np.asarray(self._planner(sess).run(None, feeds)[-1]).reshape(-1)
+            plan = np.asarray(self._ran(self._planner(sess), feeds)[-1]).reshape(-1)
             front = (len(lead) + 1) if lead else 0
             back = (len(more) + 1) if more else 0
             owners = [-1] * (1 + front) + owner[a:b] + [-1] * (back + 1)
@@ -1384,7 +1460,7 @@ class KokoroBackend(PiperBackend):
             no pitch."""
             import inflection
 
-            plan = np.asarray(self._planner(sess).run(None, feeds)[-1]).reshape(-1)
+            plan = np.asarray(self._ran(self._planner(sess), feeds)[-1]).reshape(-1)
             front = (len(lead) + 1) if lead else 0
             back = (len(more) + 1) if more else 0
             owners = [-1] * (1 + front) + owner[a:b] + [-1] * (back + 1)
@@ -1399,15 +1475,15 @@ class KokoroBackend(PiperBackend):
             f0 = energy = None
             marks = inflect
             if contours is not None and (lanes or any(m.flatten > 0.0 or m.voice or m.range != 1.0 for m in inflect.values())):
-                got = contours.run(None, feeds)
+                got = self._ran(contours, feeds)
                 names = [o.name for o in contours.get_outputs()]
                 f0, energy = got[names.index("f0_planned")], got[names.index("n_planned")]
                 if lanes:
                     # a lane is the voice's quality alone: its own pull on each word's pitch taken back out, against the
                     # plan read without it
                     bare_feeds = feeds_of(a, b, more, told, lead, bare=True)
-                    bare_plan = np.asarray(self._planner(sess).run(None, bare_feeds)[-1]).reshape(-1)
-                    bare_got = contours.run(None, bare_feeds)
+                    bare_plan = np.asarray(self._ran(self._planner(sess), bare_feeds)[-1]).reshape(-1)
+                    bare_got = self._ran(contours, bare_feeds)
                     bare_f0 = bare_got[[o.name for o in contours.get_outputs()].index("f0_planned")]
                     on = _token_pitch(owners, plan, f0)
                     off = _token_pitch(owners, bare_plan, bare_f0)
@@ -1443,7 +1519,7 @@ class KokoroBackend(PiperBackend):
             sung = inflected(a, b, more, told, lead, feeds) if pitched is not None and pitches else None
             if pitched is not None and hushed:
                 sung = unvoiced(a, b, more, lead, feeds, sung if sung is not None else feeds) or sung
-            out = pitched.run(None, sung) if sung is not None else sess.run(None, feeds)
+            out = self._ran(pitched, sung, audio=True) if sung is not None else self._ran(sess, feeds, audio=True)
             planned = np.asarray(out[1]).reshape(-1).astype(np.float64)
             # an unpatched graph hands back the plan before its Round and Clip: done here as there
             return (np.asarray(out[0]).reshape(-1).astype(np.float32),
@@ -1471,14 +1547,14 @@ class KokoroBackend(PiperBackend):
             """ids[a:b] planned alone as the call stands now, each state planned once."""
             key = (a, b, tuple(scale[a:b]), tuple(floor[a:b]), fed_scale, fed_floor)
             if key not in plans:
-                plans[key] = np.asarray(self._planner(sess).run(None, feeds_of(a, b, []))[-1]).reshape(-1)
+                plans[key] = np.asarray(self._ran(self._planner(sess), feeds_of(a, b, []))[-1]).reshape(-1)
             return plans[key]
 
         pieces = _pieces(ids, units, unit_of)
         for a, b in pieces:
             # the pace never squashes a vowel: each floored at its frames at speed 1.0, up to VOWEL_LEAST
             if speed > 1.0 and told_plan and any(vowel[a:b]):
-                at_one = np.asarray(self._planner(sess).run(None, feeds_of(a, b, [], pace=1.0))[-1]).reshape(-1)
+                at_one = np.asarray(self._ran(self._planner(sess), feeds_of(a, b, [], pace=1.0))[-1]).reshape(-1)
                 for k in range(a, b):
                     if vowel[k]:
                         floor[k] = max(floor[k], min(float(VOWEL_LEAST), float(at_one[1 + k - a])))
@@ -1500,7 +1576,7 @@ class KokoroBackend(PiperBackend):
             # without it (a breathier reader is a slower one too)
             if lanes and told_plan and DUR_SCALE_INPUT in takes:
                 with_ = plan_of(a, b)
-                without = np.asarray(self._planner(sess).run(None, feeds_of(a, b, [], bare=True))[-1]).reshape(-1)
+                without = np.asarray(self._ran(self._planner(sess), feeds_of(a, b, [], bare=True))[-1]).reshape(-1)
                 if with_.size == without.size:
                     totals: dict = {}
                     for k in range(a, b):
@@ -1579,7 +1655,7 @@ class KokoroBackend(PiperBackend):
                 own = [float(alone[k]) for k in range(last)]  # its plan alone up to it
             if more:
                 # the sentence's plan made alone and followed, and the call told what it keeps of them (`_told`)
-                followed = np.asarray(planner.run(None, feeds_of(a, b, more))[-1]).reshape(-1)
+                followed = np.asarray(self._ran(planner, feeds_of(a, b, more))[-1]).reshape(-1)
                 # ...and where a mark follows (a pad first): its rest is the sentence's own
                 marked = [False, *[k + 1 < b and ids[k + 1] in marks for k in range(a, b)]]
                 told = _told(alone, followed, last, marked)

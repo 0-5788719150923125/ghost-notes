@@ -917,7 +917,7 @@ func _shadows() -> bool:
 	var all_pts := PackedVector2Array()
 	for o in outlines:
 		all_pts.append_array(o)
-	_ok(Geometry2D.is_point_in_polygon(between, Geometry2D.convex_hull(all_pts)),
+	_ok(Geo.has_point(Geometry2D.convex_hull(all_pts), between),
 		"control: one outline round both does not take in the sun between them")
 	# swung
 	var sw := Lights.swing_of(1.0, 0.5, 4242)

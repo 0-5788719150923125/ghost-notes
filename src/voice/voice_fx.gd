@@ -364,6 +364,13 @@ var seat := 0.0
 ## The voices over this one, for the buffer about to be run ([method ReadingJoin.side_between]): left and right, already where
 ## they sit. Taken once.
 var side := PackedVector2Array()
+## The ears' difference of a take read for both (the Voice card's Double, [method ReadingJoin.spread_between]), for the
+## buffer about to be run: added to the left and taken from the right of the direct voice, through the direct voice's own
+## distance, presence and muffle, and placed where the direct voice is (a lean, a seat, the head's ears) by the same gains,
+## so each ear keeps its share of each reading and is only turned up or down - never into the room, which hears the middle
+## alone. Not through a phone or a radio (one
+## speaker). Taken once; empty is one take in both ears.
+var spread := PackedFloat32Array()
 
 var _echo := PackedFloat32Array()
 var _echo_i := 0
@@ -442,6 +449,9 @@ var _near_dg := 1.0                     # the distance, on the direct voice
 var _near_bg := 1.0                     # ...and its low band, on top of that
 var _near_lp := 0.0                     # the direct voice's low band
 var _muf_lp := 0.0                      # the direct voice under the muffle's corner, for a mouth turned away
+var _sp_lp := 0.0                       # the spread's own presence, low band and muffle, as the direct voice's above
+var _sp_near := 0.0
+var _sp_muf := 0.0
 # Heard through a phone: the two biquads' coefficients (b0 b1 b2 a1 a2 each, resolved when [member heard] changes) and
 # their states (x1 x2 y1 y2 each), the soft clip and the level.
 var _hd_for := "?"
@@ -535,6 +545,9 @@ func setup(sr: int) -> void:
 	_near_dg = 1.0
 	_near_bg = 1.0
 	_near_lp = 0.0
+	_sp_lp = 0.0
+	_sp_near = 0.0
+	_sp_muf = 0.0
 	room.setup(sr)
 
 
@@ -679,6 +692,8 @@ func _run(buf: PackedFloat32Array, stereo: bool) -> Array:
 	var has_place := not placed.is_empty()
 	var mouths := ears_at
 	ears_at = PackedVector3Array()
+	var wide := spread
+	spread = PackedFloat32Array()
 	var has_ears := stereo and not mouths.is_empty()
 	# each ear's gain, delay (frames), head-shadow alpha and how far behind, at each point of the lane ([method _ear_point])
 	var ear_pts: Array = []
@@ -707,6 +722,7 @@ func _run(buf: PackedFloat32Array, stereo: bool) -> Array:
 	var res_step := PackedFloat32Array()
 	res_step.resize(TONES)
 	var heard_on := _resolve_heard()
+	var has_wide := stereo and not wide.is_empty() and not heard_on
 	for i in n:
 		# --- the head's place, where it is handed: eased between its points, it is where the voice is ---
 		if has_place:
@@ -873,8 +889,24 @@ func _run(buf: PackedFloat32Array, stereo: bool) -> Array:
 				direct = dulled
 
 		buf[i] = clampf(wet + (sv.x + sv.y) * 0.5 * (1.0 - SIDE_ROOM), -1.0, 1.0)
+		# --- the spread: the direct voice's path, on the ears' difference ---
+		var sp := 0.0
+		if has_wide and i < wide.size():
+			sp = wide[i] * (_near_vg if near_on else 1.0) * direct_g
+			if presence < 0.995:
+				_sp_lp += pres_a * (sp - _sp_lp)
+				sp = _sp_lp * maxf(presence, 0.05)
+			if near_on:
+				_sp_near += near_lp_a * (sp - _sp_near)
+				sp = sp * _near_dg + _sp_near * _near_dg * (_near_bg - 1.0)
+			if has_place:
+				_sp_muf += muf_a * (sp - _sp_muf)
+				if pl.z > 0.0:
+					sp = lerpf(sp, _sp_muf, pl.z * MUFFLE_DEPTH) * (1.0 - MUFFLE_LEVEL * pl.z)
 		# (what a microphone receives of the voice: the direct voice alone, as each ear has it below - no echo, room or bed)
 		var mic := Vector2(direct, direct)
+		# each ear's gain on the direct voice, where it is placed: the spread is panned with it, the pair as one voice
+		var pan_g := Vector2.ONE
 
 		# --- the head at the capsule: the direct voice heard by each ear from where the mouth is ---
 		if has_ears:
@@ -889,6 +921,7 @@ func _run(buf: PackedFloat32Array, stereo: bool) -> Array:
 			for e in 2:
 				var o := e * 3
 				var gain := lerpf(pa[o], pb[o], fe)
+				pan_g[e] = gain
 				var delay := lerpf(pa[o + 1], pb[o + 1], fe)
 				var alpha := lerpf(pa[o + 2], pb[o + 2], fe)
 				# read the line [delay] frames back, between two frames
@@ -924,9 +957,13 @@ func _run(buf: PackedFloat32Array, stereo: bool) -> Array:
 				var reach := 1.0 if has_place else (lerpf(LEAN_REACH_HOME, 1.0, c) if c >= 0.0 \
 					else lerpf(LEAN_REACH_HOME, LEAN_REACH_BACK, -c))
 				var g := lean_gains(clampf(seat + p * reach, -1.0, 1.0), PLACE_SHARE if has_place else LEAN_SHARE)
+				pan_g = g
 				mic = direct * g
 				out[i] = Vector2(clampf(wet + direct * (g.x - 1.0) + sv.x * (1.0 - SIDE_ROOM), -1.0, 1.0),
 					clampf(wet + direct * (g.y - 1.0) + sv.y * (1.0 - SIDE_ROOM), -1.0, 1.0))
+		if sp != 0.0:
+			out[i] = Vector2(clampf(out[i].x + sp * pan_g.x, -1.0, 1.0), clampf(out[i].y - sp * pan_g.y, -1.0, 1.0))
+			mic += Vector2(sp * pan_g.x, -sp * pan_g.y)
 		if metering:
 			_meter_peak = Vector2(maxf(_meter_peak.x, absf(mic.x)), maxf(_meter_peak.y, absf(mic.y)))
 			_meter_n += 1

@@ -289,11 +289,13 @@ func _landed(i: int, wav: String, result: Dictionary, key: String) -> void:
 		Delivery.apply_fx(_fx, panel._cast.cfg_of(voice))
 	# Decode off the main thread: a per-sample GDScript loop over several hundred thousand samples for a long
 	# sentence. A pure function of the file, so a worker can do it; the join below waits for it.
-	var box := [PackedFloat32Array()]
+	var box := [PackedFloat32Array(), PackedFloat32Array()]
 	_tasks[i] = {"box": box, "task": WorkerThreadPool.add_task(func() -> void:
 		if not key.is_empty():
 			TakeCache.put(key, wav, result)
-		box[0] = Splice.decode_wav(wav))}
+		var got := Splice.decode_take(wav)
+		box[0] = got[0]
+		box[1] = got[1])}
 	_join_parts()
 
 
@@ -343,11 +345,12 @@ func _join_parts() -> void:
 		WorkerThreadPool.wait_for_task_completion(int(t["task"]))
 		_tasks.erase(_next)
 		var part: PackedFloat32Array = (t["box"] as Array)[0]
+		var wide: PackedFloat32Array = (t["box"] as Array)[1]
 		var got: Dictionary = _parts.get(_next, {})
 		_parts.erase(_next)
 		_forget(String(got.get("wav", "")))
 		if not part.is_empty():
-			_dry.append_array(_join.add(chunks, _next, part, got.get("spans", []), s, panel._cast.turn_scale()))
+			_dry.append_array(_join.add(chunks, _next, part, got.get("spans", []), s, panel._cast.turn_scale(), [], wide))
 		_next += 1
 		if _next >= chunks.size():
 			_dry.append_array(_join.pad(_sr))
@@ -383,6 +386,7 @@ func _pump_fx() -> void:
 	_dry = _dry.slice(n)
 	# ...the voices over this line, as the reading and the export have them ([ReadingJoin])
 	var over := _join.side_between(_dry_at, _dry_at + n, panel._cast.pan_of)
+	var wide := _join.spread_between(_dry_at, _dry_at + n)
 	_dry_at += n
 	var fx := _fx
 	var cfg := panel._cast.cfg_of(voice)
@@ -392,6 +396,7 @@ func _pump_fx() -> void:
 		if not near.is_empty():
 			Delivery.near_to(fx, near)
 		fx.side = over
+		fx.spread = wide
 		box[0] = fx.process_stereo(piece))}
 	_start_playback()
 

@@ -2404,7 +2404,7 @@ static func _cables_in_things(ds: DispatchSet, paths: Array, spare: float) -> bo
 						< float(pd["lo"]) \
 							or (pd["outline"] as PackedVector2Array).size() < 3:
 						continue
-					if Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), pd["outline"]):
+					if Geo.has_point(pd["outline"], Vector2(p.x, p.z)):
 						return true
 	return false
 
@@ -2485,7 +2485,7 @@ static func _plugged_side(ds: DispatchSet, end: Vector3) -> Dictionary:
 					out = Vector2(b.y - a.y, a.x - b.x).normalized()
 					if out.dot((a + b) * 0.5 - mid) < 0.0:
 						out = -out
-			var key := Vector2(0.0 if Geometry2D.is_point_in_polygon(at, hull) else 1.0, best)
+			var key := Vector2(0.0 if Geo.has_point(hull, at) else 1.0, best)
 			if key.x < found_key.x or (key.x == found_key.x and key.y < found_key.y):
 				found_key = key
 				found = {"k": String(k), "out": out, "mid": mid, "hull": hull}
@@ -2503,7 +2503,7 @@ static func _front_end(ds: DispatchSet, side: Dictionary, end: Vector3) -> Vecto
 	var front := Vector2(z.x, z.z).normalized()
 	var hull: PackedVector2Array = side["hull"]
 	var at: Vector2 = side["mid"]
-	while Geometry2D.is_point_in_polygon(at + front * 0.001, hull):
+	while Geo.has_point(hull, at + front * 0.001):
 		at += front * 0.001
 	return Vector3(at.x, end.y, at.y)
 

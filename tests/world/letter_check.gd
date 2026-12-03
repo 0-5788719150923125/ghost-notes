@@ -1591,10 +1591,10 @@ func _chosen_desk() -> void:
 				var p := Vector2((c as Node3D).position.x, (c as Node3D).position.z)
 				if chosen:
 					all += 1
-					seen += int(Geometry2D.is_point_in_polygon(p, PackedVector2Array(DeskLook.SEEN)))
+					seen += int(Geo.has_point(PackedVector2Array(DeskLook.SEEN), p))
 				else:
 					ctl_all += 1
-					ctl_seen += int(Geometry2D.is_point_in_polygon(p, PackedVector2Array(DeskLook.SEEN)))
+					ctl_seen += int(Geo.has_point(PackedVector2Array(DeskLook.SEEN), p))
 			(dressed["node"] as Node).free()
 	_check(all >= 40 and float(seen) >= 0.75 * float(all) and float(ctl_seen) < 0.4 * float(ctl_all),
 		"what lies flat and was chosen lies where the wide framing sees it (%d of %d) - the control, the same things drawn by the seed, %d of %d"
@@ -1626,7 +1626,7 @@ func _packed() -> void:
 					for q in plate["points"]:
 						var w := (c as Node3D).transform \
 							* (((plate["at"] as Vector3) + Vector3((q as Vector2).x, 0.0, (q as Vector2).y)) * 0.01)
-						bone_in = bone_in and Geometry2D.is_point_in_polygon(Vector2(w.x, w.z), seen)
+						bone_in = bone_in and Geo.has_point(seen, Vector2(w.x, w.z))
 				whole += int(bone_in)
 		(dressed["node"] as Node).free()
 		# The control: placed as it had been, a circle round it anywhere in the frame beside the pad, the tea lights in
@@ -1651,7 +1651,7 @@ func _packed() -> void:
 			if not (c as Node).has_meta("kind"):
 				continue
 			var kind := String(c.get_meta("kind"))
-			var inside := Geometry2D.is_point_in_polygon(Vector2((c as Node3D).position.x, (c as Node3D).position.z), seen)
+			var inside := Geo.has_point(seen, Vector2((c as Node3D).position.x, (c as Node3D).position.z))
 			if bool((DeskLook.THINGS[kind] as Dictionary).get("lit", false)):
 				lit_all += 1
 				lit_in += int(inside)
@@ -1691,7 +1691,7 @@ func _packed() -> void:
 					< LegalPad.H * 0.5)
 			for pen in pens:
 				for k in 11:
-					on_pen += int(Geometry2D.is_point_in_polygon((pen[0] as Vector2).lerp(pen[1], float(k) / 10.0), foot))
+					on_pen += int(Geo.has_point(foot, (pen[0] as Vector2).lerp(pen[1], float(k) / 10.0)))
 		(dressed["node"] as Node).free()
 	var sided := true
 	for kind in things:
@@ -1786,8 +1786,8 @@ func _dog_tag() -> void:
 	for q in other["points"]:
 		left.append(q as Vector2)
 	var outline: PackedVector2Array = Geometry2D.merge_polygons(right, left)[0]
-	var through := (Geometry2D.is_point_in_polygon(hole, outline) and not Geometry2D.is_point_in_polygon(hole, right)
-		and not Geometry2D.is_point_in_polygon(hole, left))
+	var through := (Geo.has_point(outline, hole) and not Geo.has_point(right, hole)
+		and not Geo.has_point(left, hole))
 	shaped += int(mirrored and tubes <= 1 and (other["at"] as Vector3).is_equal_approx(plate_at) and point.y < INF
 		and absf(point.y - knobs) < 0.12 and point.y < waist - 0.15 and opening > PI * 0.075 * 0.075 * 1.5
 		and absf(hole.x) < 1e-3 and hole.y > apex.y and hole.y < waist and through
@@ -1814,7 +1814,7 @@ func _dog_tag() -> void:
 	var over := 0
 	for q in line:
 		var at := Vector2(q.x, q.z) * 100.0
-		over += int((Geometry2D.is_point_in_polygon(at, right) or Geometry2D.is_point_in_polygon(at, left))
+		over += int((Geo.has_point(right, at) or Geo.has_point(left, at))
 			and at.distance_to(hole) > TAG_THROUGH)
 	off_bone += int(over == 0)
 	# the control: the same chain moved so its middle lies over the bone's middle
@@ -1825,7 +1825,7 @@ func _dog_tag() -> void:
 	var by := middle - Vector2(half.x, half.z) * 100.0
 	for q in line:
 		var at := Vector2(q.x, q.z) * 100.0 + by
-		ctl_over += int((Geometry2D.is_point_in_polygon(at, right) or Geometry2D.is_point_in_polygon(at, left))
+		ctl_over += int((Geo.has_point(right, at) or Geo.has_point(left, at))
 			and at.distance_to(hole) > TAG_THROUGH)
 	_check(shaped == n,
 		"one flat bone on every tag, its halves each other's mirror and no rim round it, a V cast with it at the middle of its long edge, its point as far out as the knobs, two struts open between them down to the bar - half again the round hole's size at least - the chain a chain of links through it (%d of %d)"

@@ -11,20 +11,39 @@ class_name RoleDesign
 ## [PropViewer]) - or, where a prop of that name is in the library already, added to it as a version and used, so one name stays
 ## one prop. Another make ([param was] given) is told the one it replaces and asked for another kind of it. It runs to its end
 ## whoever lets go of it; [member running] says what each is doing.
+##
+## A THING OF A PERSON'S OWN WORDS is designed the same way ([method thing_row]): it plays no role, so the scene works nothing on
+## it - what it is, where it stands and how tall are all the designer is told.
 
 ## How many times an agent is asked for one make.
 const TRIES := 2
-## What each design under way is doing, by the key it was started with: `{line}`.
+## What each design under way is doing, by the key it was started with: `{line, job}` (its agent's job, "" before it starts).
 static var running := {}
 
 
+## What a designer is told of a thing that plays no role, in a role's row's place: [param words] what it is, [param where] what
+## the scene is and does with it, [param tall] how tall it stands (cm, least and most).
+static func thing_row(words: String, where: String, tall: Array) -> Dictionary:
+	return {"label": words.strip_edges(), "blurb": where, "tall": tall, "faces": [], "needs": {}}
+
+
+## The design running under [param key] given up: nothing comes of it.
+static func stop(key: String) -> void:
+	var job := String((running.get(key, {}) as Dictionary).get("job", ""))
+	if not job.is_empty():
+		AgentJobs.cancel(job)
+
+
 ## What the designer of role [param role] is told: `{system, prompt}` - for [param show], beside [param others] (the scene's other
-## things, `{name, line}`), replacing [param was] (`{name, line}`, or {}), the last answer having lacked [param lacks].
+## things, `{name, line}`), replacing [param was] (`{name, line}`, or {}), the last answer having lacked [param lacks]; [param
+## thing] a thing of a person's own words in the role's place ([method thing_row]).
 static func prompt(role: String, show: String, others: Array = [], was: Dictionary = {},
-	lacks := PackedStringArray()) -> Dictionary:
-	var row: Dictionary = PropMakes.ROLES.get(role, {})
+	lacks := PackedStringArray(), thing := {}) -> Dictionary:
+	var row: Dictionary = thing if not thing.is_empty() else PropMakes.ROLES.get(role, {})
 	var tall: Array = row.get("tall", [10.0, 100.0])
-	var vars := {"role": String(row.get("label", role)), "blurb": String(row.get("blurb", "")), "needs": needs_text(role),
+	var needs := needs_text(role) if thing.is_empty() else ""
+	var vars := {"role": String(row.get("label", role)), "blurb": String(row.get("blurb", "")), "needs": needs,
+		"has_needs": not needs.is_empty(),
 		"tall_lo": _cm(float(tall[0])), "tall_hi": _cm(float(tall[1])), "show": show, "others": others,
 			"has_others": not others.is_empty(),
 		"another": not was.is_empty(), "was_name": String(was.get("name", "")), "was_line": String(was.get("line", "")),
@@ -48,19 +67,19 @@ static func needs_text(role: String) -> String:
 
 
 ## Role [param role]'s make designed for [param show] by the agent [param pick] (`{agent, model, effort}`, [AgentPick]) and held
-## in the library: `{name}` (what it is kept or held as), or `{error}`. [param key] names it in [member running]; [param others]
-## and [param was] as [method prompt] takes them.
+## in the library: `{name}` (what it is kept or held as), or `{error}`. [param key] names it in [member running]; [param others],
+## [param was] and [param thing] as [method prompt] takes them.
 static func design(key: String, role: String, show: String, pick: Dictionary, others: Array = [],
-	was: Dictionary = {}) -> Dictionary:
+	was: Dictionary = {}, thing := {}) -> Dictionary:
 	if running.has(key):
 		return {"error": "it is being designed already"}
 	if not Library.writable():
 		return {"error": "this session is read-only"}
-	running[key] = {"line": "designing it"}
+	running[key] = {"line": "designing it", "job": ""}
 	var lacks := PackedStringArray()
 	var out := {}
 	for attempt in TRIES:
-		var p := prompt(role, show, others, was, lacks)
+		var p := prompt(role, show, others, was, lacks, thing)
 		var dir := ProjectSettings.globalize_path(Library.root.path_join("jobs").path_join("design_%d_%d"
 			% [int(Time.get_unix_time_from_system()), randi() % 100000]))
 		var job := AgentJobs.submit({"kind": "text", "backend": String(pick.get("agent", "claude")), "tier": "best", "dir": dir,
@@ -74,7 +93,7 @@ static func design(key: String, role: String, show: String, pick: Dictionary, ot
 			var st := AgentJobs.state(job)
 			if st != "queued" and st != "running":
 				break
-			running[key] = {"line": AgentJobs.activity(job)}
+			running[key] = {"line": AgentJobs.activity(job), "job": job}
 			await PropStudio.tree().process_frame
 		var res := AgentJobs.result(job)
 		AgentJobs.forget(job)
@@ -82,10 +101,10 @@ static func design(key: String, role: String, show: String, pick: Dictionary, ot
 			out = {"error": String(res.get("error", "")) if not String(res.get("error", "")).is_empty()
 				else "the agent gave no answer"}
 			break
-		var got := answer(role, String(res.get("text", "")))
+		var got := answer(role, String(res.get("text", "")), thing)
 		if got.has("lacks") and attempt + 1 < TRIES:
 			lacks = got["lacks"]
-			running[key] = {"line": "asked again: it lacked %s" % ", ".join(lacks)}
+			running[key] = {"line": "asked again: it lacked %s" % ", ".join(lacks), "job": ""}
 			continue
 		if got.has("lacks"):
 			out = {"error": "the design lacks %s" % ", ".join(got["lacks"])}
@@ -94,15 +113,17 @@ static func design(key: String, role: String, show: String, pick: Dictionary, ot
 			out = got
 			break
 		out = held(got, by_of(pick), "designed as %s"
-			% String((PropMakes.ROLES.get(role, {}) as Dictionary).get("label", role)).to_lower())
+			% String((thing if not thing.is_empty() else PropMakes.ROLES.get(role, {}) as Dictionary).get("label",
+				role)).to_lower())
 		break
 	running.erase(key)
 	return out
 
 
 ## The agent's answer [param text] read as a make of role [param role]: `{name, line, thing, materials}`, `{lacks}` (what the
-## scene works that it has not) or `{error}`. Pure.
-static func answer(role: String, text: String) -> Dictionary:
+## scene works that it has not) or `{error}`; a thing of a person's own words ([param free], [method thing_row]) lacks nothing.
+## Pure.
+static func answer(role: String, text: String, free := {}) -> Dictionary:
 	var got: Variant = TextGen.extract_json(text)
 	if not (got is Dictionary):
 		return {"error": "the agent's answer is not a prop"}
@@ -116,14 +137,15 @@ static func answer(role: String, text: String) -> Dictionary:
 	var safe := Props.sanitize({"things": [thing.merged({"name": "x"})], "materials": mats}, ["#888888"])
 	if (safe["things"] as Array).is_empty():
 		return {"error": "the agent's answer builds nothing"}
-	var lacks := PropMakes.missing(role, thing, true)
+	var row: Dictionary = free if not free.is_empty() else PropMakes.ROLES.get(role, {})
+	var lacks := PropMakes.missing(role, thing, true) if free.is_empty() else PackedStringArray()
 	var has_faces := PropMakes.faces_of(thing["parts"])
-	for f in (PropMakes.ROLES.get(role, {}) as Dictionary).get("faces", []):
+	for f in row.get("faces", []):
 		if not has_faces.has(String(f)) and not lacks.has("face " + String(f)):
 			lacks.append("face " + String(f))
 	if not lacks.is_empty():
 		return {"lacks": lacks}
-	var label := String((PropMakes.ROLES.get(role, {}) as Dictionary).get("label", role)).to_lower()
+	var label := String(row.get("label", role)).to_lower()
 	var name := String(d.get("name", "")).strip_edges() if d.get("name") is String else ""
 	return {"name": name if not name.is_empty() else label, "line": String(d.get("line", "")).strip_edges()
 		if d.get("line") is String else "",

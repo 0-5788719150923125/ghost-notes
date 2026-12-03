@@ -17,6 +17,8 @@ extends SceneTree
 ##   (the host's `rested`), so a hesitation is its own length;
 ## - the fade starts at the first fading chunk; ending the take where it runs out drops what was joined past it and
 ##   every word that starts there, or, when the text ran out first, says how much silence fills it out.
+## - a take read for both ears: its spread is joined beside the line, at the frames its take lands on, cut where the
+##   take is cut and silent through the hesitation spliced in; a take in one ear has none (the control).
 ##
 ## Controls: a chunk read with a different Turn rests differently, a word before the hesitation does not move, a
 ## voice that rested the whole hesitation is cut nowhere, and a word inside the take survives its end.
@@ -44,6 +46,7 @@ func _run() -> void:
 	_check_words()
 	_check_rested()
 	_check_fade()
+	_check_spread()
 	for f in _fails:
 		printerr("FAIL: ", f)
 	print("reading_join_check: %s" % ("ALL OK" if _fails.is_empty() else "%d FAILED" % _fails.size()))
@@ -165,6 +168,35 @@ func _check_fade() -> void:
 	var short: RefCounted = _join_script.new(SR)
 	short.add([_chunk(0, "A", 0.0, {}, true)], 0, _take(), _spans(), _slot, 1.0)
 	_ok(short.end_at(short.fade_end(2.0)) == 400 - 2000, "a fade longer than the text says nothing of the silence it needs")
+
+
+func _check_spread() -> void:
+	var chunks := [_chunk(0, "A"), _chunk(1, "A", 0.08), _chunk(2, "A")]
+	var j: RefCounted = _join_script.new(SR, [], 0)
+	var wide := PackedFloat32Array()
+	wide.resize(400)
+	wide.fill(0.05)
+	var line := PackedFloat32Array()
+	line.append_array(j.add(chunks, 0, _take(), _spans(), _slot, 1.0, [], wide))
+	var second_at: int = j.frames
+	var got: PackedFloat32Array = j.add(chunks, 1, _take(), _spans(), _slot, 1.0, [], wide)
+	line.append_array(got)
+	var at: int = int(j.chunk_at[1])
+	var spread: PackedFloat32Array = j.spread_between(0, j.frames)
+	_ok(spread.size() == j.frames, "the spread reaches over the whole take (%d of %d)" % [spread.size(), j.frames])
+	_ok(absf(spread[10] - 0.05) < 1e-6 and absf(spread[at + 10] - 0.05) < 1e-6,
+		"each take's spread is on the frames its take lands on")
+	_ok(absf(spread[at - 1]) < 1e-9 and at > second_at, "the seam before the second take has no spread")
+	var quiet := 0
+	for f in range(at, j.frames):
+		if absf(spread[f]) < 1e-9:
+			quiet += 1
+	_ok(quiet >= int(0.07 * SR), "the hesitation spliced into the take is silent in the spread too (%d frames)" % quiet)
+	_ok(j.frames - at == got.size() - (at - second_at), "the spread is as long as its spliced take")
+	# control: a take in one ear joins no spread
+	var k: RefCounted = _join_script.new(SR, [], 0)
+	k.add(chunks, 0, _take(), _spans(), _slot, 1.0)
+	_ok((k.spread_between(0, k.frames) as PackedFloat32Array).is_empty(), "control: a take in one ear has a spread")
 
 
 func _ok(cond: bool, msg: String) -> void:

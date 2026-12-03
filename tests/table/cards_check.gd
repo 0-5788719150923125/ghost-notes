@@ -1551,7 +1551,7 @@ func _perched(lumps: Array) -> int:
 				across = across or (a >= b * Props.FLAT and Vector2(d.x, d.z).length() <= A * 0.5)
 		if across:
 			continue
-		if under.size() < 3 or not Geometry2D.is_point_in_polygon(Vector2(p.x, p.z), Geometry2D.convex_hull(under)):
+		if under.size() < 3 or not Geo.has_point(Geometry2D.convex_hull(under), Vector2(p.x, p.z)):
 			n += 1
 	return n
 

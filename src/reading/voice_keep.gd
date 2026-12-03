@@ -343,19 +343,23 @@ static func _render(chunks: Array, parts: Array, cfg: Dictionary, sr: int, turn:
 		var p: Dictionary = parts[i]
 		if p.is_empty():
 			continue
-		var said := Splice.decode_wav(String(p["wav"]))
+		var take := Splice.decode_take(String(p["wav"]))
+		var said: PackedFloat32Array = take[0]
 		if said.is_empty():
 			continue
 		var out: Dictionary = p["out"]
-		pcm.append_array(join.add(chunks, i, said, out.get("tokens", []), cfg, turn, out.get("phones", [])))
+		pcm.append_array(join.add(chunks, i, said, out.get("tokens", []), cfg, turn, out.get("phones", []), take[1]))
 	if pcm.is_empty():
 		return false
 	pcm.append_array(join.pad(int(SAMPLE_TAIL * float(sr))))
+	# a voice read for both ears (Double) is sampled in both: the middle plus the spread on the left, less it on the right
+	var wide := join.spread_between(0, pcm.size())
 	var frames := PackedVector2Array()
 	frames.resize(pcm.size())
 	for i in pcm.size():
-		frames[i] = Vector2(pcm[i], pcm[i])
-	return not Splice.write_wav(path, frames, 1, sr).is_empty()
+		var d := wide[i] if i < wide.size() else 0.0
+		frames[i] = Vector2(pcm[i] + d, pcm[i] - d)
+	return not Splice.write_wav(path, frames, 1 if wide.is_empty() else 2, sr).is_empty()
 
 
 ## The worker done: the host's files let go, and the shelf told a sample was written.

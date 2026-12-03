@@ -716,6 +716,7 @@ func bind_captions(subs) -> bool:
 ## live [AudioFeatures]; [param bookend] is the whole-show fade, 1 except at the ends.
 func advance(features, delta: float, bookend: float) -> void:
 	var t_all := Time.get_ticks_usec()
+	_eye_own()
 	_hand_words()
 	_slow("hand_words", self, t_all)
 	_take_document()
@@ -733,6 +734,7 @@ func advance(features, delta: float, bookend: float) -> void:
 		_slow("after_advance", p, t0)
 	if poses_parts:
 		part_pose(now())
+	_eye_looked(delta)
 
 
 ## Whether the format poses its parts each frame once they have advanced ([method part_pose]); a script that poses them in a
@@ -962,8 +964,8 @@ const QUESTIONS := {
 		"blurb": "The picture a device shows live (a note played inside another)."},
 	"live_view": {"label": "Live view", "args": 0, "optional": true,
 		"blurb": "The live view's picture, for a screen that shows it."},
-	"look_by": {"label": "Look by", "args": 3, "optional": true,
-		"blurb": "The free look's turn, tilt and reach handed to the format's eye."},
+	"look_reach": {"label": "Look reach", "args": 0, "optional": true,
+		"blurb": "How far ahead of the eye what it looks at is (m): what a paused show looked over turns about ([method look_over])."},
 	"measure_set": {"label": "Measure set", "optional": true,
 		"blurb": "What a part works out of where the set's things stand, on the worker that stood it ([method SetPart.stand])."},
 	"minutes_at": {"label": "Minutes at", "args": 1, "optional": true,
@@ -1277,20 +1279,54 @@ func held_words() -> WordsHeld:
 var _no_words := WordsHeld.new()
 
 
-## Whether a part turns the eye as a person looks a paused show over (it answers `look_by`).
+var _look := FreeLook.new()                 # the eye as a person looking the paused show over turned it
+var _look_reach := FreeLook.PIVOT           # how far ahead of the eye it turns about (m)
+var _look_own := Transform3D()              # the show's own eye under the look, and the eye shown: one no part has posed
+var _look_shown := Transform3D()            # since is given back its own before the parts advance
+var _looked := false
+var _filming := not Engine.get_write_movie_path().is_empty()
+
+
+## Whether the show's eye can be looked over while it is paused ([StageLook]): any format seen through a camera of the world
+## ([member world_camera]). Never in a render: what is exported is the show's own eye.
 func can_look() -> bool:
-	for p in parts:
-		if p.has_method("look_by"):
-			return true
-	return false
+	return not _filming and world_camera != null and is_instance_valid(world_camera)
 
 
-## The eye turned [param yaw] and tipped [param pitch] radians, drawn to [param reach] times as far ([method can_look]): every
-## part that turns it ([StageLook], [method Director.look_by]).
+## The eye turned [param yaw] and tipped [param pitch] radians, drawn to [param reach] times as far ([method can_look],
+## [method Director.look_by]): about what it looks at, as far ahead as the part that flies it says (`look_reach`), held while the
+## show is paused and eased back once it plays ([FreeLook]). ONE LOOK FOR EVERY FORMAT: the parts pose the show's own eye and
+## never know of it.
 func look_over(yaw: float, pitch: float, reach := 1.0) -> void:
-	for p in parts:
-		if p.has_method("look_by"):
-			p.call("look_by", yaw, pitch, reach)
+	if not can_look():
+		return
+	if not _look.active():
+		_look_reach = maxf(float(asked("look_reach", [], FreeLook.PIVOT)), 0.05)
+	_look.look_by(yaw, pitch, reach)
+
+
+## Whether the eye is looked over now ([method look_over]).
+func looked_over() -> bool:
+	return _look.active()
+
+
+# The show's own eye given back before the parts advance, where none has posed it since the look was laid on it: a part that
+# reads the eye (a follow, a thing aimed at the lens) reads the show's.
+func _eye_own() -> void:
+	if _looked and world_camera != null and is_instance_valid(world_camera) \
+		and world_camera.transform.is_equal_approx(_look_shown):
+		world_camera.transform = _look_own
+	_looked = false
+
+
+# The look laid on the eye the parts posed, once they all have ([method look_over]).
+func _eye_looked(delta: float) -> void:
+	if not _look.active() or world_camera == null or not is_instance_valid(world_camera):
+		return
+	_look_own = world_camera.transform
+	_look_shown = _look.eye(_look_own, delta, feed != null and feed.paused(), _look_reach)
+	world_camera.transform = _look_shown
+	_looked = true
 
 
 ## The stage changed size (a window resize, or the export's fixed render size being
@@ -1326,6 +1362,7 @@ var _doc_holder := 0
 
 ## Session teardown (the Director detached). Release anything held.
 func release() -> void:
+	_look.reset()
 	for p in parts:
 		p.release()
 

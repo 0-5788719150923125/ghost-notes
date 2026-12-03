@@ -218,7 +218,7 @@ func _read(img: Image, region: PackedVector2Array) -> Dictionary:
 	var n := 0
 	for y in range(1, img.get_height() - 1):
 		for x in range(1, img.get_width() - 1):
-			if not Geometry2D.is_point_in_polygon(Vector2(x, y), region):
+			if not Geo.has_point(region, Vector2(x, y)):
 				continue
 			var l := img.get_pixel(x, y).get_luminance()
 			total += l

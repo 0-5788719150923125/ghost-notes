@@ -88,6 +88,7 @@ var _seek_k := -1                        # a seek waiting for the bar to settle
 
 # The window: what is asked of the host and what has come back
 var _ready_takes: Array = []   # [{pcm, index, spans, phones}] synthesized and decoded, awaiting the push
+var _wide := {}                # chunk index -> the spread of its take, where it was read for both ears (Splice.decode_take)
 var _landing: Array = []       # takes a worker is decoding: [{box, task, index, spans, phones, epoch}] ([method _land])
 var _left: Array = []          # workers on takes no longer wanted, waited for as they finish
 var _next_to_request := 0
@@ -322,6 +323,7 @@ func _reset_playback() -> void:
 	take_path = ""
 	take_done = false
 	_ready_takes = []
+	_wide = {}
 	_let_go()
 	_epoch += 1                 # its takes are files of its own: the one being made for the last writes elsewhere
 	_next_to_request = 0
@@ -484,6 +486,7 @@ func repace() -> void:
 		return
 	_epoch += 1                     # in-flight replies from the old pace are now stale
 	_ready_takes.clear()
+	_wide.clear()
 	_let_go()
 	_next_to_request = _next_to_play
 	_estimate()
@@ -841,11 +844,13 @@ func failed() -> void:
 ## sample) and, under a [param key], kept with the host's [param reply] ([method TakeCache.put], which lists the cache).
 ## [method _landed] takes it from there.
 func _land(wav: String, idx: int, spans: Array, phones: Array, key := "", reply := {}) -> void:
-	var box := [PackedFloat32Array()]
+	var box := [PackedFloat32Array(), PackedFloat32Array()]
 	var read := func() -> void:
 		if not key.is_empty():
 			TakeCache.put(key, wav, reply)
-		box[0] = Splice.decode_wav(wav)
+		var got := Splice.decode_take(wav)
+		box[0] = got[0]
+		box[1] = got[1]
 	_landing.append({"box": box, "index": idx, "spans": spans, "phones": phones, "epoch": _epoch,
 		"task": WorkerThreadPool.add_task(read, true, "a reading's take")})
 
@@ -869,6 +874,8 @@ func _landed() -> void:
 		if int(l["epoch"]) != _epoch:
 			continue
 		_ready_takes.append({"pcm": (l["box"] as Array)[0], "index": l["index"], "spans": l["spans"], "phones": l["phones"]})
+		if not ((l["box"] as Array)[1] as PackedFloat32Array).is_empty():
+			_wide[int(l["index"])] = (l["box"] as Array)[1]
 		any = true
 	if any:
 		_drain_ready()
@@ -911,7 +918,8 @@ func _drain_ready() -> void:
 		var before := _join.frames
 		_pending.append_array(_join.add(chunks, idx, pcm, take.get("spans", []), panel._cast.cfg_of(who),
 			panel._cast.turn_scale(),
-			take.get("phones", [])))
+			take.get("phones", []), _wide.get(idx, PackedFloat32Array())))
+		_wide.erase(idx)
 				# ...and the reading ends where the fade does: the rest of this chunk, and every chunk after it, is never heard
 		var end := _join.fade_end(_fade_len)
 		if end >= 0 and _join.frames >= end:
@@ -1055,6 +1063,7 @@ func _pump_fx() -> void:
 		return
 	var chain := fx
 	chain.side = _join.side_between(_through, _through + n, panel._cast.pan_of)
+	chain.spread = _join.spread_between(_through, _through + n)
 	# the voice where the head has it, performed on the words joined so far (a word is joined before its frames come)
 	if not _head_body.is_empty():
 		if _join.words.size() != _head_words:

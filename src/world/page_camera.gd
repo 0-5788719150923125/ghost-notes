@@ -152,6 +152,11 @@ func distance() -> float:
 	return _dist
 
 
+## How far ahead of the eye what it looks at is (m): what a paused show looked over turns about ([method Format.look_over]).
+func look_reach() -> float:
+	return _dist
+
+
 ## How far ahead of what is read or written it looks (seconds, its `lead`): its springs make every move late, so a framing looks
 ## for what comes that long from now.
 func lead() -> float:

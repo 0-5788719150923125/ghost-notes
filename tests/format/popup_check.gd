@@ -259,8 +259,8 @@ func _gutter() -> void:
 		under = under and v.y <= curve + 1e-5 and v.y >= BoundBookPart.FLOOR_Y - 1e-5
 		span = Vector2(minf(span.x, v.x), maxf(span.y, v.x))
 		ends[snappedf(v.z, 0.001)] = true
-	# the paper rolls into the binding as a quarter circle: from the spine's height to the page's over CURL_INTO, coming in flat at
-	# its outer end (control: the old fall off, steepest at the spine and still falling past the roll's reach)
+	# the paper rolls into the binding as a quarter circle: from the spine's height to the page's over CURL_INTO, coming in flat
+	# at its outer end (control: the old fall off, steepest at the spine and still falling past the roll's reach)
 	var c := BoundBookPart.CURL_INTO
 	var depth := base - BoundBookPart.SPINE_Y
 	var roll_end := BoundBookPart.leaf_rise(c, base) - BoundBookPart.leaf_rise(c * 0.9, base)

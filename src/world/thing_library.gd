@@ -156,6 +156,21 @@ static func held(name: String) -> Dictionary:
 	return e if e is Dictionary else {}
 
 
+## Which of its versions the prop kept as [param name] is played as now, as a word that changes when it is refined or another
+## version is used ("" where it is not kept): what a scene standing it compares, read as [method held] reads.
+static func stamp(name: String) -> String:
+	var e := held(name)
+	if e.is_empty():
+		return ""
+	var vs: Variant = e.get("versions")
+	if not (vs is Array) or (vs as Array).is_empty():
+		return "kept"
+	var at: Variant = e.get("at")
+	var n := (vs as Array).size()
+	var i := clampi(int(at), 0, n - 1) if (at is float or at is int) else n - 1
+	return "%d of %d %s" % [i, n, String((vs[i] as Dictionary).get("hash", "")) if vs[i] is Dictionary else ""]
+
+
 ## The prop that was once called [param name] and has been renamed since, {} for none.
 static func known_as(name: String) -> Dictionary:
 	var slug := Manuscript.slug(name)
@@ -584,9 +599,17 @@ static func sanitized(d: Dictionary) -> Dictionary:
 	return entry_of(thing, mats, String(d.get("line", "")).left(LINE_MOST) if d.get("line") is String else "")
 
 
-## [param v] as plain data, bounded: maps and lists cut short, texts cut, numbers finite, anything else dropped (null).
+## How deep what is kept of a thing may nest: a part in the deepest group a thing may have ([constant Props.MAX_DEPTH]: the
+## thing, then a list and a group for each), and what a part itself nests (a loft's `sections` of sizes, a `copies` of a
+## `line` of a `step`, a `move`). A VALUE CUT FOR ITS DEPTH LEAVES ITS MAP EMPTY, which builds as that map's defaults - a line
+## of rivets left `{}` is three of them two centimeters apart - so the bound is past anything a part can say.
+const DEEP := 2 * (Props.MAX_DEPTH + 1) + 8
+
+
+## [param v] as plain data, bounded: maps and lists cut short, texts cut, numbers finite, anything else - or anything nested
+## past [constant DEEP] - dropped (null).
 static func _bounded(v: Variant, depth: int) -> Variant:
-	if depth > 10:
+	if depth > DEEP:
 		return null
 	match typeof(v):
 		TYPE_DICTIONARY:

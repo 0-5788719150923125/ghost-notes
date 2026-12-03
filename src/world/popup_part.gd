@@ -277,10 +277,11 @@ static func crease(left: Vector3, right: Vector3, fold_deg := FOLD) -> Vector3:
 	return (c if c.dot(up) >= 0.0 else -c).normalized()
 
 
-## A piece standing on an open spread, as [param piece] says (`z`, `x`, `height`, `folds`, `turns`, `at`) for a picture
+## A piece standing on an open spread, as [param piece] says (`z`, `x`, `height`, `folds`, `turns`, `turn`, `at`) for a picture
 ## [param aspect] wide for each of its tall: `{feet, u, height}` - each crease's foot (x across, z toward the reader; page
 ## units), each crease's place across the picture, and the height it stands at: the one asked, or less where it would
-## not otherwise stand inside the page, off the words below [param words_z], and fold flat inside the page.
+## not otherwise stand inside the page, off the words below [param words_z], and fold flat inside the page - but for one a hand
+## sized ([method sized_by_hand]), held only to where its feet stand: on the page, off the words.
 static func footprint(piece: Dictionary, aspect: float, words_z: float) -> Dictionary:
 	var folds: Array = (piece.get("folds", []) as Array).slice(0, MOST_PANELS - 1)
 	var u := PackedFloat32Array([0.0])
@@ -294,16 +295,20 @@ static func footprint(piece: Dictionary, aspect: float, words_z: float) -> Dicti
 	var shape := PackedVector2Array()
 	shape.resize(n + 1)
 	shape[at] = Vector2.ZERO
+	# (its folds turned as one where a hand set it so: [constant PopupDesign.HAND] `turn`)
+	var turned := float(piece.get("turn", 0.0))
 	for i in range(at, n):
-		var th := deg_to_rad(float(turns[i]) if i < turns.size() else 0.0)
+		var th := deg_to_rad((float(turns[i]) if i < turns.size() else 0.0) + turned)
 		shape[i + 1] = shape[i] + Vector2(cos(th), -sin(th)) * (u[i + 1] - u[i]) * aspect
 	for i in range(at - 1, -1, -1):
-		var th := deg_to_rad(float(turns[i]) if i < turns.size() else 0.0)
+		var th := deg_to_rad((float(turns[i]) if i < turns.size() else 0.0) + turned)
 		shape[i] = shape[i + 1] - Vector2(cos(th), -sin(th)) * (u[i + 1] - u[i]) * aspect
 	var origin := Vector2(float(piece.get("x", 0.0)), float(piece.get("z", 0.0)))
 	var h := maxf(float(piece.get("height", 0.4)), 0.02)
 	var s := sin(deg_to_rad(FOLD))
 	var k := cos(deg_to_rad(FOLD))
+	# (sized by a hand, it stands as tall as its feet have page for: how it folds away is the hand's to judge)
+	var folds_in := not sized_by_hand(piece)
 	for p in shape:
 		# standing: within reach, back of the words; folded (the crease lies in the page, falling forward and out): inside
 		if absf(p.x) > 1e-5:
@@ -312,8 +317,9 @@ static func footprint(piece: Dictionary, aspect: float, words_z: float) -> Dicti
 			h = minf(h, (origin.y - BACK_Z) / -p.y)
 		elif p.y > 1e-5:
 			h = minf(h, (words_z - origin.y) / p.y)
-		h = minf(h, (SHUT_X - absf(origin.x)) / (absf(p.x) + k))
-		h = minf(h, (SHUT_Z - origin.y) / (p.y + s) if p.y + s > 1e-5 else h)
+		if folds_in:
+			h = minf(h, (SHUT_X - absf(origin.x)) / (absf(p.x) + k))
+			h = minf(h, (SHUT_Z - origin.y) / (p.y + s) if p.y + s > 1e-5 else h)
 	h = maxf(h, 0.02)
 	var feet := PackedVector2Array()
 	for p in shape:
@@ -386,7 +392,7 @@ func _pieces_of(s: int) -> Array:
 			piece = V.merged(slot(i, list.size(), aspect)).merged(piece, true)
 		keys.append(key)
 		stand.append(piece)
-		asks.append(ask)
+		asks.append(shared_ask(piece, ask))
 		aspects.append(aspect)
 	var heights := stood_heights(stand, asks, aspects, words_z)
 	for i in stand.size():
@@ -397,6 +403,19 @@ func _pieces_of(s: int) -> Array:
 		out.append(footprint(piece, aspects[i], words_z).merged({"key": keys[i], "tex": tex if tex != null else _blank,
 			"uv": Rect2(0.0, 0.0, 1.0, 1.0), "whole": false}))
 	return out
+
+
+## Whether a person set how large [param piece] is (its `hand`'s `size`, a scenery's `height`: [constant PopupDesign.HAND]).
+static func sized_by_hand(piece: Dictionary) -> bool:
+	var hand: Variant = piece.get("hand")
+	return hand is Dictionary and ((hand as Dictionary).has("size") or (hand as Dictionary).has("height"))
+
+
+## What cut-out [param piece], asking to stand [param ask] tall, asks of the spread's shared fit ([method stood_heights]): its
+## ask, or -1 where a person placed or sized it by hand ([constant PopupDesign.HAND]) - it then stands by itself, held to its
+## own place ([method footprint]), and never shrinks the rest. Pure.
+static func shared_ask(piece: Dictionary, ask: float) -> float:
+	return -1.0 if piece.get("hand") is Dictionary else ask
 
 
 ## How tall each of a spread's cut-outs [param pieces] stands where it asks a height of its own size ([param asks], -1 for none;
@@ -428,15 +447,17 @@ static func slot(i: int, n: int, aspect: float) -> Dictionary:
 	return {"z": lerpf(-0.24, 0.15, k), "height": minf(lerpf(0.44, 0.24, k), 2.0 * w / maxf(aspect, 0.1))}
 
 
-## A designed floor under the scene on page [param pg]'s spread, printed across its band before its words; else the book's
-## paper.
+## A designed floor under the scene on page [param pg]'s spread, printed across its band before its words, and the book's paper
+## over it: the paper's shade toward the spine lies on the floor as on the white page beside it, so the floor's foot fades into
+## the same paper all the way into the gutter.
 func book_draw_paper(ci: CanvasItem, pg: Dictionary) -> void:
-	drawn._draw_paper_own(ci, pg)
 	var page := _page_of(pg)
 	var band := Rect2(0.0, 0.0, PopupLayout.PAGE.x, PopupLayout.PAGE.y * PopupLayout.TEXT_TOP - PopupLayout.ART_GAP)
 	var key := _floor_key(page)
 	if not key.is_empty():
-		drawn._draw_image(ci, {"rect": band, "key": key, "prompt": "", "span": int(pg["side"])})
+		drawn._draw_image(ci, {"rect": band, "key": key, "prompt": "", "span": int(pg["side"]), "place": _floor_place(page)})
+	drawn._draw_paper_own(ci, pg)
+	if not key.is_empty():
 		return
 	# a spread its engineer has not made yet: its brief, faint, across the band of its left page
 	var brief := _unmade_brief(page)
@@ -463,6 +484,20 @@ func _floor_key(page: int) -> String:
 	return PopupDesign.key_of("floor", String(floor["picture"]))
 
 
+## Which part of the designed floor's picture page [param page]'s spread shows: how far across and down what its size leaves
+## over (-1 to 1 each), and how large it is printed (1 covers the pages) - [constant PopupDesign.HAND] `floor`.
+func _floor_place(page: int) -> Vector3:
+	var lay := typeset._layout as PopupLayout
+	if lay == null or page < 0:
+		return Vector3(0.0, 0.0, 1.0)
+	var s := page / 2
+	var floor: Variant = PopupDesign.scene_of(_design, int(lay.scene_of[s]) if s < lay.scene_of.size() else -1).get("floor")
+	if not (floor is Dictionary):
+		return Vector3(0.0, 0.0, 1.0)
+	return Vector3(clampf(float(floor.get("x", 0.0)), -1.0, 1.0), clampf(float(floor.get("z", 0.0)), -1.0, 1.0),
+		clampf(float(floor.get("size", 1.0)), 1.0, 3.0))
+
+
 ## The script's brief for page [param page]'s spread while the design makes nothing of it, "" otherwise.
 func _unmade_brief(page: int) -> String:
 	var lay := typeset._layout as PopupLayout
@@ -473,11 +508,11 @@ func _unmade_brief(page: int) -> String:
 	return "" if PopupDesign.layered(PopupDesign.scene_of(_design, scene)) else String(lay.briefs[s])
 
 
-## A page redraws when its designed floor's picture changes or lands, or its spread is made.
+## A page redraws when its designed floor's picture changes, lands or is placed anew, or its spread is made.
 func book_page_state(page: int) -> String:
 	var key := _floor_key(page)
-	return "%s|%d|%s" \
-		% [key, 0 if key.is_empty() or typeset._texture_for(key, false) == null else 1, _unmade_brief(page).left(12)]
+	return "%s|%d|%s|%s" % [key, 0 if key.is_empty() or typeset._texture_for(key, false) == null else 1,
+		_unmade_brief(page).left(12), "" if key.is_empty() else str(_floor_place(page))]
 
 
 func book_place_leaves() -> void:
@@ -654,8 +689,9 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	if not _desk.look.is_empty() and not (changed.has("popup") or changed.has("format") or changed.has("environment")
 			or changed.has("title") or changed.has("parts")):
 		return
-	# (a design written before sizes is read as one of them, [method PopupDesign.migrated])
-	_design = PopupDesign.migrated(doc["popup"]) if doc.get("popup") is Dictionary else {}
+	# (a design written before sizes is read as one of them, [method PopupDesign.migrated]; what a person set of a layer by hand
+	# laid over it, [method PopupDesign.by_hand])
+	_design = PopupDesign.by_hand(PopupDesign.migrated(doc["popup"])) if doc.get("popup") is Dictionary else {}
 	# every layer the design stands read on a worker now, before its spread is shown
 	typeset.warm(PopupDesign.pictures_of(_design).map(func(im: Dictionary) -> String: return String(im["key"])))
 	_standing.clear()
@@ -822,8 +858,9 @@ func book_spread_wanted(want: int) -> int:
 	return lay.back_from
 
 
-## A floor printed across the spread under its pieces: the picture covers both pages' band, cropped evenly, each page
-## drawing its half; it fades into the paper above the words. Any other picture is the book's.
+## A floor printed across the spread under its pieces: the picture covers both pages' band, cropped evenly - or to the part
+## its `place` says ([method _floor_place]), never short of the band - each page drawing its half; it fades into the paper
+## above the words. Any other picture is the book's.
 func book_draw_image(ci: CanvasItem, im: Dictionary) -> void:
 	if not im.has("span"):
 		drawn._draw_image_own(ci, im)
@@ -843,6 +880,9 @@ func book_draw_image(ci: CanvasItem, im: Dictionary) -> void:
 	else:
 		var h := ts.x / want
 		src = Rect2(0.0, (ts.y - h) * 0.5, ts.x, h)
+	var place: Vector3 = im.get("place", Vector3(0.0, 0.0, 1.0))
+	var part := src.size / maxf(place.z, 1.0)
+	src = Rect2((ts - part) * 0.5 + (ts - part) * 0.5 * Vector2(place.x, place.y), part)
 	var half := Rect2(src.position.x + src.size.x * 0.5 * float(span), src.position.y, src.size.x * 0.5, src.size.y)
 	ci.draw_texture_rect_region(tex, rect, half)
 	# its foot fading into the paper above the words: one gradient, each strip's corners colored where the eased fade is there, so

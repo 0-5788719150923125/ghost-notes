@@ -8,7 +8,7 @@ class_name Splice
 ## Pure: functions of the samples, the spans the aligner returned and the sample rate. The live window
 ## and the export both call them, so the two cannot disagree about a splice (next/structure.md).
 
-## Splice the hesitations into one chunk's audio, after its resample. Returns `{pcm, cuts}`, where
+## Splice the hesitations into one chunk's audio, after its resample. Returns `{pcm, cuts, spread}`, where
 ## `cuts` is `[{t, add}]` in the model's time (the clock the aligner's spans are on) - [method shifted]
 ## moves a word timing by every cut before it.
 ##
@@ -26,16 +26,20 @@ class_name Splice
 ## sounding vowel is a click). Mirrors piper `_edge_ramp`: HOLD_FADE in silence, up to a HOLD_RELEASE
 ## out of the word and a HOLD_ATTACK into the next, log-spaced between HOLD_QUIET and HOLD_LOUD of the
 ## chunk's peak.
+##
+## A take read for both ears ([method decode_take]) splices its [param spread] with the same cuts and ramps, the take's own
+## (a hum's fill is the take's alone: both ears hear it the same).
 const HOLD_FADE := 0.002
 const HOLD_RELEASE := 0.030
 const HOLD_ATTACK := 0.012
 const HOLD_QUIET := 0.02
 const HOLD_LOUD := 0.16
 
-static func chunk(pcm: PackedFloat32Array, holds: Array, spans: Array, ratio: float, sr: int) -> Dictionary:
+static func chunk(pcm: PackedFloat32Array, holds: Array, spans: Array, ratio: float, sr: int,
+		spread := PackedFloat32Array()) -> Dictionary:
 	var cuts: Array = []
 	if holds.is_empty():
-		return {"pcm": pcm, "cuts": cuts}
+		return {"pcm": pcm, "cuts": cuts, "spread": spread}
 	var by_index := {}
 	for sp in spans:
 		by_index[int((sp as Dictionary).get("index", -1))] = sp
@@ -81,6 +85,8 @@ static func chunk(pcm: PackedFloat32Array, holds: Array, spans: Array, ratio: fl
 			cuts.append({"t": t, "add": add})
 	cuts.sort_custom(func(a, b): return float(a["t"]) < float(b["t"]))
 	var out := PackedFloat32Array()
+	var wide := spread.size() == pcm.size() and not spread.is_empty()
+	var out_s := PackedFloat32Array()
 	var from := 0
 	var peak := 0.0
 	for v in pcm:
@@ -100,19 +106,27 @@ static func chunk(pcm: PackedFloat32Array, holds: Array, spans: Array, ratio: fl
 			n_out = _edge_ramp(_edge_level(pcm, at, true, sr), peak, HOLD_RELEASE, sr)
 		piece = _ramped(piece, 0 if after_fill else n_in, n_out)
 		out.append_array(piece)
+		if wide:
+			out_s.append_array(_ramped(spread.slice(from, at), 0 if after_fill else n_in, n_out))
 		if fill != null:
 			out.append_array(fill as PackedFloat32Array)
 		else:
 			var gap := PackedFloat32Array()
 			gap.resize(int(float(c["add"]) * float(sr)))
 			out.append_array(gap)
+		if wide:
+			var none := PackedFloat32Array()
+			none.resize(out.size() - out_s.size())
+			out_s.append_array(none)
 		# A fill that resumes elsewhere ended in its own fade, so what follows fades in as after any
 		# rest; one that rejoins at `at` is phase-aligned and must not.
 		after_fill = fill != null and not c.has("resume")
 		from = clampi(int(c.get("resume", at)), at, pcm.size())
 		n_in = _edge_ramp(_edge_level(pcm, from, false, sr), peak, HOLD_ATTACK, sr)
 	out.append_array(_ramped(pcm.slice(from), 0 if after_fill else n_in, 0))
-	return {"pcm": out, "cuts": cuts}
+	if wide:
+		out_s.append_array(_ramped(spread.slice(from), 0 if after_fill else n_in, 0))
+	return {"pcm": out, "cuts": cuts, "spread": out_s}
 
 
 ## RMS of the 5 ms on one side of sample [param at].
@@ -382,27 +396,45 @@ static func shifted(t: float, cuts: Array, ratio: float, is_start: bool) -> floa
 	return t / ratio + add
 
 
-## PCM16 mono, as written by the voice host. The 44-byte canonical header is
-## ours, so this does not need to be a general WAV parser.
+## PCM16, as written by the voice host: one channel, or two for a take read for both ears (the Voice card's Double,
+## hosts/voice/twin.py) - read as their middle. The 44-byte canonical header is ours, so this does not need to be a
+## general WAV parser.
 static func read_wav(path: String) -> PackedFloat32Array:
 	return decode_wav(path)
 
 
 ## The same, static, for a worker thread (the audition decodes off the main thread).
 static func decode_wav(path: String) -> PackedFloat32Array:
+	return decode_take(path)[0]
+
+
+## A take as `[middle, spread]`: a mono take is its samples and no spread; a take read for both ears is its two
+## channels' mean and half their difference, so the middle plus the spread is the left and the middle less it the
+## right ([member VoiceFX.spread]).
+static func decode_take(path: String) -> Array:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
-		return PackedFloat32Array()
+		return [PackedFloat32Array(), PackedFloat32Array()]
 	var bytes := f.get_buffer(f.get_length())
 	f.close()
 	if bytes.size() <= 44:
-		return PackedFloat32Array()
-	var n := (bytes.size() - 44) / 2
+		return [PackedFloat32Array(), PackedFloat32Array()]
+	var channels := clampi(bytes.decode_u16(22), 1, 2)
+	var n := (bytes.size() - 44) / (2 * channels)
 	var out := PackedFloat32Array()
 	out.resize(n)
+	if channels == 1:
+		for i in n:
+			out[i] = float(bytes.decode_s16(44 + i * 2)) / 32768.0
+		return [out, PackedFloat32Array()]
+	var side := PackedFloat32Array()
+	side.resize(n)
 	for i in n:
-		out[i] = float(bytes.decode_s16(44 + i * 2)) / 32768.0
-	return out
+		var l := float(bytes.decode_s16(44 + i * 4)) / 32768.0
+		var r := float(bytes.decode_s16(46 + i * 4)) / 32768.0
+		out[i] = (l + r) * 0.5
+		side[i] = (l - r) * 0.5
+	return [out, side]
 
 
 ## PCM16 WAV, kept whole ([Files]): the exporter's render process may open the file while it is being written. One channel writes

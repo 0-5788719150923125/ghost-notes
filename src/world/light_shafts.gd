@@ -3,7 +3,9 @@ class_name LightShafts
 
 ## LightShafts - shafts of light through haze ([Surroundings]' `shafts`), as sunlight through a window, a crack or leaves is: each
 ## falling from its element's way (the scene's own light turned as its Direction and Steepness say), a beam strayed from it by as
-## much as its Spread, the shafts of one beam parallel; a column as wide as the gap it came through all its length - never a cone
+## much as its Spread, the shafts of one beam parallel, the beams landing over what the scene works on - or over as much more of
+## the room as its Area says, round a middle moved by its Across and Depth ([method spread_of]); a column as wide as the gap it
+## came through all its length - never a cone
 ## - its edge blurring a little the further it falls (the sun's own width), running down to whatever it lands on and lighting a
 ## patch there its own size. Shafts come in beams: a broad one with narrower shafts inside it, all drawn added, so the light is
 ## about twice as bright where they cross. Each is worked out for each pixel from where the line of sight passes its axis
@@ -20,7 +22,8 @@ class_name LightShafts
 ## a pure function of show time ([method tick]): the dust drifting in them and their shimmer.
 
 const SHADER := preload("res://shaders/light_shaft.gdshader")
-## A beam's width at the Width dial's ends, a share of how far the shafts reach (the host's scale: a desk's, a hollow's).
+## A beam's width at the Width dial's 0 and 1, a share of how far the shafts reach (the host's scale: a desk's, a hollow's); past
+## 1 it goes on as steeply.
 const WIDTH := Vector2(0.006, 0.08)
 ## An inner shaft's width, a share of its beam's.
 const INNER := Vector2(0.18, 0.5)
@@ -28,7 +31,7 @@ const INNER := Vector2(0.18, 0.5)
 ## may be (shares of the reach).
 const VARIETY_MOST := 8.0
 const BEAM_LEAST := 0.0008
-const BEAM_MOST := 0.12
+const BEAM_MOST := 0.5
 ## How bright a shaft is through its middle at strength 1 (seen against the dark), and how many times brighter it makes what it
 ## lands on at strength 1.
 const GLOW := 0.25
@@ -81,7 +84,8 @@ static func build(elements: Array, color: Color, toward: Vector3, over: Array, r
 		var count := int(v["count"])
 		var inner := int(v["inner"])
 		var variety := float(v["variety"])
-		var lands := _lands(count, over, r)
+		var lands := spread_of(_lands(count, over, r), over, float(v.get("area", 1.0)),
+			Vector2(float(v.get("x", 0.0)), float(v.get("z", 0.0))) * reach)
 		for i in count:
 			if root.get_child_count() >= MOST:
 				break
@@ -194,6 +198,23 @@ static func _lands(count: int, over: Array, r: RandomNumberGenerator) -> Array:
 		var along_x := box.size.x >= box.size.z
 		out.append(Vector3(lerpf(box.position.x, box.end.x, u if along_x else w), box.end.y,
 			lerpf(box.position.z, box.end.z, w if along_x else u)))
+	return out
+
+
+## Where the beams land ([param lands], [method _lands]) as an element's Area, Across and Depth say: [param area] times as far
+## from the middle of what they fall onto ([param over]), that middle moved [param by] (x, z; m) - each at the height it landed
+## at, running on past it where the ground there is lower ([constant SINK]).
+static func spread_of(lands: Array, over: Array, area: float, by: Vector2) -> Array:
+	if over.is_empty() or (is_equal_approx(area, 1.0) and by.is_zero_approx()):
+		return lands
+	var whole: AABB = over[0]
+	for b in over:
+		whole = whole.merge(b)
+	var mid := whole.get_center()
+	var out: Array = []
+	for l in lands:
+		var p: Vector3 = l
+		out.append(Vector3(mid.x + (p.x - mid.x) * area + by.x, p.y, mid.z + (p.z - mid.z) * area + by.y))
 	return out
 
 

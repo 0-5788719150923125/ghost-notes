@@ -2154,7 +2154,7 @@ TRAINED = "trained"
 # How this backend reads a request, said on every voice's row (`voices`): a row keys the takes kept in its voice
 # (TakeCache), so raising it has every sentence kept before said again. Raised when the same request comes out
 # another take - and kokoro.py's READS with it when the change is in what the two share (the splice, a rest's cut).
-READS = 5
+READS = 6
 
 
 @register
@@ -2569,9 +2569,10 @@ class PiperBackend(Backend):
         A token may be more than one eSpeak word (`_espeak_word` turns an internal hyphen into a boundary),
         so the pieces are taken by count and rejoined with the space the hyphen asked for.
 
-        A rest the caller splices in ends a phrase (`REST_AFTER_FLOOR`): the sentence is read in pieces
-        broken after each word that has one, so that word is read as the end of what is said ("to" before a
-        hesitation is tuː, not tə).
+        A rest the caller splices in ends a phrase (`REST_AFTER_FLOOR`), and so does a mark a word ends on (the
+        words reach eSpeak without their marks): the sentence is read in pieces broken after each such word, so
+        it is read as the end of what is said ("to" before a hesitation is tuː, not tə; "it," before "anyway"
+        ends on its t, never the flap of "it anyway", which a voice draws out into the comma's rest).
         """
         spoken: list[str] = []
         counts: dict[int, tuple[int, int]] = {}
@@ -2586,7 +2587,7 @@ class PiperBackend(Backend):
                 continue
             counts[i] = (len(spoken), len(parts))
             spoken.extend(parts)
-            if _rest_after(t) > 0.0:
+            if _rest_after(t) > 0.0 or str(t.get("punct", "")).strip():
                 ends.append(len(spoken))
         if not spoken:
             return {}

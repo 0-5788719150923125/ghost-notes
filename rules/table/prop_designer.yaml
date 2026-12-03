@@ -4,7 +4,7 @@
 # What it makes is kept in the library and may stand in any show: its name is generic.
 #
 # The code gives: {{role}} (what the part is called), {{blurb}} (what the scene does with it), {{needs}} (what the scene works on it, a
-# line each), {{tall_lo}} and {{tall_hi}} (how tall it stands, cm), {{show}} (the show it stands in), `others` (the scene's other
+# line each, with `has_needs`: a thing of a person's own words plays no role and has none), {{tall_lo}} and {{tall_hi}} (how tall it stands, cm), {{show}} (the show it stands in), `others` (the scene's other
 # things already designed, {name, line}), `another` with {{was_name}} and {{was_line}} (the make it replaces), `wrong` with {{lacks}}
 # (what the last answer lacked), and what the thing language takes: {{props}}, {{max_parts}}, `ornaments`, `textures`.
 system: >-
@@ -21,9 +21,12 @@ prompt:
   - when: has_others
     say: ""
   # what the scene works on any make: its faces, named parts and points, each by its exact name
-  - "WHAT THE SCENE WORKS ON IT - each named exactly so, or the scene cannot work it:"
-  - insert: needs
-  - ""
+  - when: has_needs
+    say: "WHAT THE SCENE WORKS ON IT - each named exactly so, or the scene cannot work it:"
+  - when: has_needs
+    insert: needs
+  - when: has_needs
+    say: ""
   - >-
     A POINT is written on any part as `points`: {"name": [x, y, z]}, in centimeters in the thing's own space (as `at` is, not the
     part's), whatever part or group it is written on. A PART is named by its `name`. A FACE is a part of `shape` face with its `name`. FUR is a part's `fur`: {"length"

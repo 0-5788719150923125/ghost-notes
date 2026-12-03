@@ -89,7 +89,7 @@ func thing_at(m: Vector2) -> String:
 	var things: Array = data.get("things", [])
 	for i in range(things.size() - 1, -1, -1):
 		var t: Dictionary = things[i]
-		if t.get("foot") is PackedVector2Array and Geometry2D.is_point_in_polygon(m, t["foot"]):
+		if t.get("foot") is PackedVector2Array and Geo.has_point(t["foot"], m):
 			return String(t.get("name", ""))
 	return ""
 

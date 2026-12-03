@@ -81,6 +81,31 @@ static func fracture(base: PackedVector2Array, count: int, impact: Vector2, jitt
 # round them.
 
 
+## Whether [param p] is inside [param poly] or on its edge (within [constant ON_EDGE]), by the even-odd count of the edges a
+## line straight across from it crosses, any winding, a closing point repeating the first or not. Used in place of
+## `Geometry2D.is_point_in_polygon`, which counts its crossings along a ray to a far corner and miscounts where the ray passes
+## through a vertex - easily, on an outline rounded by many tiny edges.
+static func has_point(poly: PackedVector2Array, p: Vector2) -> bool:
+	var n := poly.size()
+	if n < 3:
+		return false
+	var inside := false
+	var j := n - 1
+	for i in n:
+		var a := poly[i]
+		var b := poly[j]
+		if Geometry2D.get_closest_point_to_segment(p, a, b).distance_squared_to(p) <= ON_EDGE * ON_EDGE:
+			return true
+		if (a.y > p.y) != (b.y > p.y) and p.x < a.x + (b.x - a.x) * (p.y - a.y) / (b.y - a.y):
+			inside = not inside
+		j = i
+	return inside
+
+
+## How near an edge a point counts as on it, for [method has_point].
+const ON_EDGE := 1e-6
+
+
 ## [param poly]'s bounding rectangle.
 static func bounds(poly: PackedVector2Array) -> Rect2:
 	var lo := Vector2(INF, INF)

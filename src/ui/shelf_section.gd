@@ -111,6 +111,23 @@ func add(_key: String) -> String:
 	return "nothing here takes it"
 
 
+## What the Dex's "New…" has an agent design where it was opened from: `{label, tip, hint}` (the button's words and its tip, and
+## what the words asked for are), {} where nothing is designed.
+func designs() -> Dictionary:
+	return {}
+
+
+## A thing designed from [param words] by the agent [param pick] (`{agent, model, effort}`), [param told] hearing what it is
+## doing a line at a time, and taken where the Dex was opened from. Awaited: "" done, else why not.
+func design(_words: String, _pick: Dictionary, _told: Callable) -> String:
+	return "nothing here is designed"
+
+
+## The design under way given up.
+func stop_design() -> void:
+	pass
+
+
 ## The file an entry is handed on in: `{ext, label}` (".prop.json", "Props"), {} where none can be.
 func file_kind() -> Dictionary:
 	return {}

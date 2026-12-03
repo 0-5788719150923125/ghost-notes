@@ -18,6 +18,14 @@ class_name DeskRows
 ## definition tells the desk ([member told]) - and, once the set has stood, what it stood ([method DeskLook.stood_of]: nothing
 ## under an open book).
 const KNOBS := {"seed": 0, "card_text": ""}
+## What the desk's code holds beside its number ([method code]): everything the Props card sets, each a row of [DeskLookPart].
+const CODE_KEYS := ["things", "makes", "turns", "places", "sizes", "top"]
+## The words a code writes as a byte ([BlockCode]): THEY ONLY GROW - append, never reorder or remove one.
+const CODE_WORDS := ["seed", "things", "makes", "turns", "places", "sizes", "top", "kept", "v",
+	"mug", "pencil", "pencil_cup", "eraser", "books", "clips", "cards", "ruler", "cactus", "taper", "pillar", "tealights", "lamp",
+	"dog_tag", "mat", "made", "wood", "stone", "none"]
+## The most a rolled desk's number is.
+const ROLL_MOST := 99999
 ## The part whose rows these are ([DeskLookPart]).
 const PART := "desk_look"
 ## A row was changed by hand: the note is touched.
@@ -40,6 +48,7 @@ var _knobs := KNOBS.duplicate(true)
 var _props: DeskProps = null     # what is on it, as the Props card shows it ([method props])
 var _drawn_key := ""             # the number and mood [member _drawn_kinds] was drawn for
 var _drawn_kinds: Array = []
+var _applying := false           # a code is being read in: the number it sets holds nothing of the desk before
 
 
 ## Rows whose number 0 is [param own] (a Callable returning the desk's number), kept on [param parts] (the generic rows; null:
@@ -53,7 +62,7 @@ func _init(own: Callable = Callable(), _own_said := "", parts: PartRows = null) 
 				return
 			# (the first change of anything on the desk keeps what the number before it drew: the number moves it, never
 			# chooses it)
-			if field in ["seed", "card_text"] and not (_get_knob("things") is Array):
+			if field in ["seed", "card_text"] and not _applying and not (_get_knob("things") is Array):
 				var before := int(was) if field == "seed" and was != null and int(was) > 0 else (desk_seed() if field != "seed"
 					else maxi(1, int(own_seed.call())))
 				_parts.put(PART, "things", _drawn(before))
@@ -95,11 +104,7 @@ func apply(cfg: Dictionary) -> void:
 		if cfg.has(k):
 			_knobs[k] = int(cfg[k]) if k == "seed" else String(cfg[k])
 	if cfg.get("things") is Array:
-		var kinds: Array = []
-		for k in DeskLook.THINGS:
-			if k in (cfg["things"] as Array):
-				kinds.append(k)
-		_knobs["things"] = kinds
+		_knobs["things"] = _ordered(cfg["things"])
 	var makes := DeskLook.makes_of(cfg)
 	if not makes.is_empty():
 		_knobs["makes"] = makes
@@ -143,12 +148,18 @@ func _drawn(n: int) -> Array:
 ## look drawn from the rows as the scene draws it ([method DeskLook.picks_of] in the Environment's light, [member told]), and
 ## once its set has stood, what stood ([method DeskLook.stood_of]). Drawn again only when the rows or the light change.
 func on_desk() -> Array:
-	var rows := {"makes": desk_makes(), "card_text": card_text(), "top": desk_spec()}
+	var rows := {"makes": desk_makes(), "card_text": card_text(), "top": desk_spec(), "places": thing_places(),
+		"sizes": thing_sizes()}
 	if _get_knob("things") is Array:
 		rows["things"] = _get_knob("things")
 	var p := DeskLook.picks_of(rows, environment.call() if environment.is_valid() else {}, desk_seed(), told)
 	var key := str([desk_seed(), p, told])
 	if key != _on_key:
+		# (a kept prop refined, or another of its versions used, with nothing else changed: a playing desk is dressed again)
+		var as_kept: Dictionary = p.get("kept_as", {})
+		if not _on_key.is_empty() and as_kept != _on_kept and as_kept.keys() == _on_kept.keys():
+			redress.emit.call_deferred()
+		_on_kept = as_kept
 		_on_key = key
 		_on_look = DeskLook.of(desk_seed(), p, told)
 	return DeskLook.stood_of(_on_look, desk_seed())
@@ -156,6 +167,7 @@ func on_desk() -> Array:
 
 var _on_key := ""
 var _on_look := {}
+var _on_kept := {}
 
 
 ## The desk's own light set out as the Environment's entries ([method DeskLook.lights_of]) for block [param block]: what the
@@ -185,6 +197,10 @@ func picks() -> Dictionary:
 		out["top"] = desk_spec()
 	if not thing_turns().is_empty():
 		out["turns"] = thing_turns()
+	if not thing_places().is_empty():
+		out["places"] = thing_places()
+	if not thing_sizes().is_empty():
+		out["sizes"] = thing_sizes()
 	return out
 
 
@@ -206,8 +222,201 @@ func set_turn(kind: String, degrees: Variant) -> void:
 	if degrees == null:
 		t.erase(kind)
 	else:
-		t[kind] = fposmod(float(degrees), 360.0)
+		t[kind] = _kept_as(fposmod(float(degrees), 360.0), 2)
 	_put_knob("turns", t if not t.is_empty() else null)
+
+
+## Where each thing on the desk lies where the note set it ([DeskLookPart]'s `places`): `{kind: [x, z]}`, or `[x, z, x0, z0]`
+## with where it was held before a hand moved it (an axis is the hand's where it differs) - and how large, `{kind: times}`
+## (`sizes`).
+func thing_places() -> Dictionary:
+	var v: Variant = _get_knob("places")
+	return (v as Dictionary).duplicate(true) if v is Dictionary else {}
+
+
+func thing_sizes() -> Dictionary:
+	var v: Variant = _get_knob("sizes")
+	return (v as Dictionary).duplicate() if v is Dictionary else {}
+
+
+## Thing [param kind] set down with its middle at [param at] (meters from the pad's middle; null: where the desk's packer
+## lays it, round the rest), both ways by hand ([method set_thing_axis]).
+func set_thing_place(kind: String, at: Variant) -> void:
+	if at is Vector2:
+		set_thing_axis(kind, 0, (at as Vector2).x)
+		set_thing_axis(kind, 1, (at as Vector2).y)
+		return
+	var p := thing_places()
+	p.erase(kind)
+	_put_knob("places", p if not p.is_empty() else null)
+
+
+## Thing [param kind] set [param value] meters from the pad's middle across ([param axis] 0) or in depth (1), held to where
+## things may lie ([method DeskLook.reach_in]) and standing there whatever is beside or under it; null: that way back where it
+## was held, the other way kept. THE FIRST THING PLACED BY HAND HOLDS EVERY THING WHERE IT STANDS, turned as it is ([method
+## DeskLook.placed_of]): the packer lays a desk out as one, so a thing moved would move the rest; held, only what the hand
+## moves moves ([method roll] lays out again what no hand moved).
+func set_thing_axis(kind: String, axis: int, value: Variant) -> void:
+	var p := thing_places()
+	var by_hand := value is float or value is int
+	if not by_hand and not p.has(kind):
+		return
+	var t := thing_turns()
+	var turned := false
+	on_desk()
+	var stood := DeskLook.placed_of(_on_look, desk_seed())
+	for k in stood:
+		var row := DeskLook.row_of(String(k))
+		if row.is_empty() or bool(row.get("aims", false)) or bool(row.get("layer", false)):
+			continue
+		var s: Vector3 = stood[k]
+		if not p.has(k):
+			p[k] = [_kept_as(s.x, 4), _kept_as(s.y, 4), _kept_as(s.x, 4), _kept_as(s.y, 4)]
+		if not t.has(k):
+			t[k] = _kept_as(fposmod(rad_to_deg(s.z), 360.0), 2)
+			turned = true
+	var reach := DeskLook.reach_in(_on_look)
+	var e: Array = (p[kind] as Array).duplicate() if p.get(kind) is Array and (p[kind] as Array).size() >= 2 else []
+	if e.is_empty():
+		# (a thing the set has not stood: held at the middle of where things may lie)
+		var mid := reach.get_center()
+		e = [_kept_as(mid.x, 4), _kept_as(mid.y, 4), _kept_as(mid.x, 4), _kept_as(mid.y, 4)]
+	if e.size() < 4:
+		# (a place with nothing said of where it was held: where the desk lays the thing left to it)
+		var own: Variant = _laid_free(kind) if not by_hand else null
+		if not by_hand and own == null:
+			set_thing_place(kind, null)
+			return
+		e = [e[0], e[1], own.x, own.y] if own is Vector2 else [e[0], e[1], e[0], e[1]]
+	var lo := reach.position.x if axis == 0 else reach.position.y
+	var hi := reach.end.x if axis == 0 else reach.end.y
+	e[axis] = _kept_as(clampf(float(value), lo, hi), 4) if by_hand else e[axis + 2]
+	p[kind] = e
+	if turned:
+		_put_knob("turns", t)
+	_put_knob("places", p)
+
+
+## Which ways thing [param kind] lies by hand (x: across, y: depth; 1 where it does): a place that says where it was held is
+## the hand's where it differs, one that does not is the hand's both ways.
+func placed_by_hand(kind: String) -> Vector2i:
+	var e: Variant = thing_places().get(kind)
+	if not (e is Array) or (e as Array).size() < 2:
+		return Vector2i.ZERO
+	if (e as Array).size() < 4:
+		return Vector2i.ONE
+	return Vector2i(int(not is_equal_approx(float(e[0]), float(e[2]))), int(not is_equal_approx(float(e[1]), float(e[3]))))
+
+
+# Where the desk lays [param kind] with nothing said of its place (the rest as they are), null where it stands none.
+func _laid_free(kind: String) -> Variant:
+	var places := thing_places()
+	places.erase(kind)
+	var rows := {"makes": desk_makes(), "card_text": card_text(), "top": desk_spec(), "places": places, "sizes": thing_sizes()}
+	if _get_knob("things") is Array:
+		rows["things"] = _get_knob("things")
+	var look := DeskLook.of(desk_seed(),
+		DeskLook.picks_of(rows, environment.call() if environment.is_valid() else {}, desk_seed(),
+		told), told)
+	DeskLook.stood_of(look, desk_seed())
+	var at: Variant = DeskLook.placed_of(look, desk_seed()).get(kind)
+	return Vector2(_kept_as((at as Vector3).x, 4), _kept_as((at as Vector3).y, 4)) if at is Vector3 else null
+
+
+## Thing [param kind] made [param times] its own size (null: its own), within [constant DeskLook.SIZED].
+func set_thing_size(kind: String, times: Variant) -> void:
+	var s := thing_sizes()
+	if times is float or times is int:
+		s[kind] = _kept_as(clampf(float(times), DeskLook.SIZED.x, DeskLook.SIZED.y), 2)
+	else:
+		s.erase(kind)
+	_put_knob("sizes", s if not s.is_empty() else null)
+
+
+## [param v] as a row keeps it: to [param places] decimals, the number its written digits read back as - so the desk's code
+## ([method code]) read back sets the very same value.
+static func _kept_as(v: float, places: int) -> float:
+	return String.num(v, places).to_float()
+
+
+## Where each thing on the desk stands now, by kind (x, z; meters from the pad's middle): where the note set it, else where
+## the scene's set stood it ([method DeskLook.placed_of]; nothing before it has stood).
+func placed_now() -> Dictionary:
+	on_desk()
+	var out := {}
+	var stood := DeskLook.placed_of(_on_look, desk_seed())
+	for k in stood:
+		out[k] = Vector2((stood[k] as Vector3).x, (stood[k] as Vector3).y)
+	var set := thing_places()
+	for k in set:
+		if set[k] is Array and (set[k] as Array).size() >= 2:
+			out[k] = Vector2(float(set[k][0]), float(set[k][1]))
+	return out
+
+
+## Where things may be set on this desk by hand ([method DeskLook.reach_in]).
+func reach() -> Rect2:
+	on_desk()
+	return DeskLook.reach_in(_on_look)
+
+
+## THE DESK AS ONE CODE ([BlockCode]: reversible, never a hash): its number and everything the Props card set of it - what is
+## on it, what plays each thing, how each is turned, placed and sized, and the desk itself. A value set by hand changes the
+## code, and the code read back ([method set_code]) sets the same desk. What nothing set is not in it: the number draws it.
+func code() -> String:
+	var out := {"seed": desk_seed()}
+	for k in CODE_KEYS:
+		var v: Variant = _get_knob(k)
+		if v is Array or (v is Dictionary and not (v as Dictionary).is_empty()):
+			out[k] = v
+	return BlockCode.encode(out, CODE_WORDS)
+
+
+## The desk set as [param code] says ([method code]): its number and every setting the code holds, what it does not hold
+## back to what the number draws. "" done, else what is wrong with the code - and nothing is changed.
+func set_code(code: String) -> String:
+	var read := BlockCode.decode(code, CODE_WORDS)
+	if not String(read["why"]).is_empty():
+		return String(read["why"])
+	var d: Variant = read["value"]
+	if not (d is Dictionary) or not ((d as Dictionary).get("seed") is int) or int(d["seed"]) < 1:
+		return "not a desk's code"
+	for k in CODE_KEYS:
+		if (d as Dictionary).has(k) and not ((d[k] is Array) if k == "things" else (d[k] is Dictionary)):
+			return "not a desk's code (its %s are not written as a desk's)" % k
+	_applying = true
+	for k in CODE_KEYS:
+		var v: Variant = (d as Dictionary).get(k)
+		if k == "things" and v is Array:
+			v = _ordered(v)
+		elif k == "makes" and v is Dictionary:
+			v = DeskLook.makes_of({"makes": v})
+		_put_knob(k, null if v == null or (v is Dictionary and (v as Dictionary).is_empty()) else v)
+	_put_knob("seed", int(d["seed"]))
+	_applying = false
+	return ""
+
+
+## Another desk: a new number, which draws again everything nothing set - what is on the desk kept, each thing's turn, place,
+## size and make as set, and the desk's own properties as set. A thing only held where it stood ([method set_thing_axis]) is
+## laid out again; one a hand moved stays.
+func roll() -> void:
+	var p := thing_places()
+	for k in p.keys():
+		if placed_by_hand(String(k)) == Vector2i.ZERO:
+			p.erase(k)
+	if p.size() != thing_places().size():
+		_put_knob("places", p if not p.is_empty() else null)
+	var was := desk_seed()
+	var n := was
+	while n == was:
+		n = 1 + Roll.fresh(ROLL_MOST)
+	# (a top rolled alone follows the desk's number again)
+	var spec := desk_spec()
+	if spec.has("seed"):
+		spec.erase("seed")
+		set_desk(spec)
+	set_seed(n)
 
 
 ## The desk itself set as [param spec] ([method desk_spec]; {} back to the desk's own).
@@ -233,17 +442,29 @@ func props() -> DeskProps:
 	return _props
 
 
-## Thing [param kind] ([constant DeskLook.THINGS]) put on the desk or taken off it.
+## Thing [param kind] ([constant DeskLook.THINGS], or a prop kept in the library, [constant DeskLook.KEPT]) put on the desk or
+## taken off it.
 func set_thing(kind: String, on: bool) -> void:
-	if not DeskLook.THINGS.has(kind):
+	if DeskLook.row_of(kind).is_empty():
 		return
 	_hold()
-	var had: Array = desk_things()
-	var kinds: Array = []
+	var had: Array = desk_things().filter(func(k: Variant) -> bool: return String(k) != kind)
+	if on:
+		had.append(kind)
+	_put_knob("things", _ordered(had))
+
+
+## [param kinds] as a desk keeps them: each thing it knows once ([method DeskLook.row_of]), its own in [constant
+## DeskLook.THINGS]' order, then the props kept in the library ([constant DeskLook.KEPT]) in the order they were set out.
+static func _ordered(kinds: Array) -> Array:
+	var out: Array = []
 	for k in DeskLook.THINGS:
-		if (k == kind and on) or (k != kind and k in had):
-			kinds.append(k)
-	_put_knob("things", kinds)
+		if k in kinds:
+			out.append(k)
+	for k in kinds:
+		if not DeskLook.THINGS.has(String(k)) and not DeskLook.row_of(String(k)).is_empty() and not out.has(String(k)):
+			out.append(String(k))
+	return out
 
 
 ## Thing [param kind] played by [param choice] as the Dex's Choose… hands it ([MakeShelf]): "" done, else why not. A thing is

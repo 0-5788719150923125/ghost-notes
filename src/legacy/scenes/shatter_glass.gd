@@ -218,7 +218,7 @@ func _shard_at(p: Vector2) -> int:
 		var hy: float = s.home.y
 		for v: Vector2 in s.poly:
 			poly.append(Vector2(hx + v.x, hy + v.y))
-		if Geometry2D.is_point_in_polygon(p, poly):
+		if Geo.has_point(poly, p):
 			return i
 	return -1
 

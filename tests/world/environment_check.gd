@@ -19,11 +19,12 @@ extends SceneTree
 ##   plays a sound element alone and follows what is changed on it, stopped when pressed again (the control: a light has none).
 ## - Shafts: columns, never cones (the control: a cone is told apart), parallel to the light's way unless spread (the control:
 ##   spread, ways of their own within it, a beam's shafts parallel), turned and tipped as Direction and Steepness say, up to
-##   thirty beams, as wide as Width says (the control: wider asked, wider drawn), Variety 0 all alike, above it some much fatter,
-##   below some much skinnier, each running from its reach up to past where it lands, its mesh wide enough for its blur; its edge
-##   blurring the further below its gap (the control: at the gap, past its edge is dark); its patch drawn, no light; narrower
-##   shafts inside their beam, about doubling the light where they cross; landing apart inside the boxes, shared out round the
-##   viewer; at most MOST; the dust and the shimmer by show time.
+##   thirty beams, as wide as Width says (the control: wider asked, wider drawn) and on past a window's width, Variety 0 all
+##   alike, above it some much fatter, below some much skinnier, each running from its reach up to past where it lands, its mesh
+##   wide enough for its blur; its edge blurring the further below its gap (the control: at the gap, past its edge is dark); its
+##   patch drawn, no light; narrower shafts inside their beam, about doubling the light where they cross; landing apart inside the
+##   boxes, shared out round the viewer - over more of the room as Area says, round a middle Across and Depth move; at most MOST;
+##   the dust and the shimmer by show time.
 ## - Colored beams: from fixtures high over the scene, opening by their spread, some still and some sweeping, each keeping a color
 ##   of its palette for its hold, some strobing; built with the shafts, each element's level its own ([method _beams]).
 ## - Fog: a fog that says nothing past a bank's is the bank as it was (its profile line for line, no new key kept); low lying
@@ -363,6 +364,37 @@ func _shafts() -> void:
 	_ok(float(mean.call(r2)) > 2.0 * float(mean.call(r)), "the control: wider asked, wider drawn (%.3f, %.3f m)"
 		% [float(mean.call(r2)), float(mean.call(r))])
 	r2.free()
+	var window := LightShafts.beam_radius(1.0, 0.0, 0.0, reach)
+	_ok(LightShafts.beam_radius(10.0, 0.0, 0.0, reach) > 6.0 * window and float(Surroundings.SHAFT_FIELDS["width"]["max"])
+		>= 10.0,
+		"past a window's width the beams go on widening (Width 10: %.2f m, a window's %.2f m)"
+			% [LightShafts.beam_radius(10.0, 0.0, 0.0, reach), window])
+	# where they land: Area spreads them from the middle of what they fall onto, Across and Depth move that middle
+	var land_of := func(c: Node) -> Vector3:
+		var sh := c as MeshInstance3D
+		return sh.position + sh.transform.basis.y.normalized() * (sh.mesh as CylinderMesh).height * 0.5 - toward * reach
+	var mid := over.get_center()
+	var far_v := v.duplicate()
+	far_v["area"] = 3.0
+	var moved_v := v.duplicate()
+	moved_v["x"] = 0.5
+	moved_v["z"] = -0.25
+	var far_r := LightShafts.build([far_v], Color.WHITE, toward, [over], reach)
+	var moved_r := LightShafts.build([moved_v], Color.WHITE, toward, [over], reach)
+	var spread := far_r.get_child_count() == lands.size() and moved_r.get_child_count() == lands.size()
+	var shifted := spread
+	var past := false
+	for i in lands.size():
+		var was: Vector3 = lands[i]
+		var f: Vector3 = land_of.call(far_r.get_child(i))
+		var m: Vector3 = land_of.call(moved_r.get_child(i))
+		spread = spread and f.distance_to(Vector3(mid.x + (was.x - mid.x) * 3.0, was.y, mid.z + (was.z - mid.z) * 3.0)) < 1e-3
+		shifted = shifted and m.distance_to(was + Vector3(0.5 * reach, 0.0, -0.25 * reach)) < 1e-3
+		past = past or f.x < over.position.x or f.x > over.end.x or f.z < over.position.z or f.z > over.end.z
+	_ok(spread and past, "Area 3, the beams land three times as far from the middle of what they fall onto, past its edges")
+	_ok(shifted, "Across and Depth move where they all land, by shares of how far they fall (the control: unset, inside the box)")
+	far_r.free()
+	moved_r.free()
 	# their way: turned and steepened from the scene's own, each beam strayed by the Spread, a beam's shafts parallel
 	var flat := Vector2(toward.x, toward.z)
 	var turned := LightShafts.way_of(toward, 90.0, 0.0)

@@ -594,11 +594,19 @@ func _draw_paper_own(ci: CanvasItem, pg: Dictionary) -> void:
 			first = false
 			y += float(ruled["rule"])
 		ci.draw_line(Vector2(float(ruled["margin"]), 0.0), Vector2(float(ruled["margin"]), size.y), MARGIN_COL, 2.2, true)
+	# (one gradient from the spine out, so no step of it shows)
 	var spine_x := size.x if int(pg["side"]) == 0 else 0.0
-	for k in 12:
-		var w := 90.0 * (1.0 - float(k) / 12.0)
-		var x := spine_x - w if spine_x > 0.0 else 0.0
-		ci.draw_rect(Rect2(x, 0.0, w, size.y), Color(0.25, 0.18, 0.1, 0.02))
+	var out_x := spine_x - GUTTER_SHADE_WIDE if spine_x > 0.0 else GUTTER_SHADE_WIDE
+	var deep := Color(GUTTER_SHADE, GUTTER_SHADE_DEEP)
+	var none := Color(GUTTER_SHADE, 0.0)
+	ci.draw_polygon(PackedVector2Array([Vector2(spine_x, 0.0), Vector2(out_x, 0.0), Vector2(out_x, size.y),
+		Vector2(spine_x, size.y)]), PackedColorArray([deep, none, none, deep]))
+
+
+## The paper's shade toward the spine: its tone, how deep it lies at the spine and how far out it reaches (page pixels).
+const GUTTER_SHADE := Color(0.25, 0.18, 0.1)
+const GUTTER_SHADE_DEEP := 0.215
+const GUTTER_SHADE_WIDE := 90.0
 
 
 ## (asked of the part that answers `book_page_state`, else the page's own, [method _page_state_own])

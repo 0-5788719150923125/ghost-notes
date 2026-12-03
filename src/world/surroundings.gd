@@ -267,15 +267,16 @@ const BEAM_FIELDS := {
 		"type": "float", "min": -180.0, "max": 180.0, "step": 1.0, "default": 0.0, "roll": [-40.0, 40.0]},
 }
 ## What light shafts can be told: how many beams, how wide (a share of what the scene allows: a pencil's width to a window's,
-## [constant LightShafts.WIDTH]), how many narrower shafts inside each, which way they come from and how steeply (turned from the
+## [constant LightShafts.WIDTH]), how many narrower shafts inside each, how wide a stretch they land over and where its middle
+## is ([method LightShafts.spread_of]), which way they come from and how steeply (turned from the
 ## scene's own light), how far each beam's way strays from the rest, how strong, how much they differ, how much they shimmer,
 ## their color.
 const SHAFT_FIELDS := {
 	"count": {"label": "Beams", "blurb": "How many beams fall.", "type": "int", "min": 1, "max": 30, "step": 1, "default": 4,
 		"roll": [3, 14]},
-	"width": {"label": "Width", "blurb": "How wide each beam is, from a pencil's width to a window's.", "type": "float",
-		"min": 0.0, "max": 1.0,
-		"step": 0.01, "default": 0.3, "roll": [0.1, 0.55]},
+	"width": {"label": "Width",
+		"blurb": "How wide each beam is: 0 a pencil's width, 1 a window's, and on past it to a whole wall of light.",
+		"type": "float", "min": 0.0, "max": 12.0, "step": 0.01, "default": 0.3, "roll": [0.1, 0.55]},
 	"inner": {"label": "Inner shafts",
 		"blurb": "How many narrower shafts fall inside each beam, twice as bright where they cross it.", "type": "int",
 		"min": 0, "max": 3, "step": 1, "default": 1, "roll": [0, 2]},
@@ -285,6 +286,15 @@ const SHAFT_FIELDS := {
 	"steep": {"label": "Steepness",
 		"blurb": "How steeply they fall, over the scene's own light: below 0 lower, as a sun near setting (degrees).",
 		"type": "float", "min": -40.0, "max": 30.0, "step": 1.0, "default": 0.0, "roll": [-20.0, 12.0]},
+	"area": {"label": "Area",
+		"blurb": "How wide a stretch the beams land over: 1 what the scene works on (a desk's top), more out across the room, less gathered to its middle.",
+		"type": "float", "min": 0.1, "max": 12.0, "step": 0.05, "default": 1.0},
+	"x": {"label": "Across",
+		"blurb": "Where the middle of the beams lands, left or right of the scene's own (a share of how far they fall).",
+		"type": "float", "min": -2.0, "max": 2.0, "step": 0.01, "default": 0.0},
+	"z": {"label": "Depth",
+		"blurb": "Where the middle of the beams lands, farther or nearer than the scene's own (a share of how far they fall).",
+		"type": "float", "min": -2.0, "max": 2.0, "step": 0.01, "default": 0.0},
 	"spread": {"label": "Spread", "blurb": "How far each beam's way strays from the others' (degrees): 0 all parallel, as through one window; more, as through leaves.",
 		"type": "float", "min": 0.0, "max": 25.0, "step": 0.5, "default": 0.0, "roll": [0.0, 9.0]},
 	"strength": {"label": "Strength", "blurb": "How strongly they light the haze, and the patches where they land.",

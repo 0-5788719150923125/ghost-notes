@@ -1656,6 +1656,42 @@ def test_a_rest_after_ends_its_phrase():
 
 
 @check
+def test_a_mark_ends_its_phrase():
+    """eSpeak reads a word before a mark as the end of a phrase: the words reach it without their marks, so the
+    sentence goes in pieces broken after the marked word. On the real one "it," before "anyway" ends on its t, never
+    the flap of "it anyway" (a voice draws a flap out into the comma's rest); the same words without the comma are one
+    piece and flap (control). The real half is skipped without eSpeak."""
+    from backends.piper import WORD_BREAK, PiperBackend
+
+    comma = [_tok("told", "", []), _tok("it", ",", []), _tok("anyway", ".", [])]
+    plain = [{**t, "punct": ""} for t in comma[:2]] + [comma[2]]
+    seen: list = []
+    orig = PiperBackend._espeak
+
+    def fake(cls, words, voice="en-us"):
+        seen.append(list(words))
+        return [" ".join("x" for _ in w.split(WORD_BREAK)) for w in words]
+
+    PiperBackend._espeak = classmethod(fake)
+    try:
+        PiperBackend()._in_sentence(comma, [0, 1, 2], "en-us")
+        PiperBackend()._in_sentence(plain, [0, 1, 2], "en-us")
+    finally:
+        PiperBackend._espeak = orig
+    b = " %s " % WORD_BREAK
+    eq(seen, [["told" + b + "it", "anyway"], ["told" + b + "it" + b + "anyway"]],
+       "two phrases broken after the comma's word; one without it")
+    try:
+        marked = PiperBackend()._in_sentence(comma, [1], "en-us")
+        ran = PiperBackend()._in_sentence(plain, [1], "en-us")
+    except Exception as exc:  # noqa: BLE001
+        print("    -- eSpeak is not here (%s); skipping the real reading" % exc)
+        return
+    ok(marked.get(1, "").endswith("t"), "'it,' ends on its t (%s)" % marked.get(1))
+    ok(ran.get(1, "").endswith("ɾ"), "control: running on into 'anyway' it flaps (%s)" % ran.get(1))
+
+
+@check
 def test_a_rest_after_says_what_the_model_rested():
     """The held word's row says how much of the rest the model already rendered (`rested`) -
     where no mark rests there; after a comma the rest is the text's own and nothing is said,

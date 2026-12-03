@@ -25,6 +25,7 @@ var previewed := false
 ## The frame the set is dressed for, width over height.
 var dressed := ShotReach.ASPECT
 
+var _reach := FreeLook.PIVOT         # how far the eye stands from the middle of what is seen
 var _free := false                   # the eye let go of for a free look ([method free_look])
 var _free_yaw := 0.0
 var _free_pitch := 0.0
@@ -54,6 +55,7 @@ func lens() -> Vector2:
 ## has it in (its `shot_at(t, base)` and `fov_at(t)`; null: none) - and, let go of, turned about [param pivot].
 func tick(t: float, base: Transform3D, pivot: Vector3, shots: Object) -> void:
 	var cam := format.world_camera
+	_reach = base.origin.distance_to(pivot)
 	var feed := format.feed
 	cam.keep_aspect = Cameras.keep(aspect())
 	var give: Vector3 = format.asked("ride_give", [t], Vector3.ZERO)
@@ -68,6 +70,12 @@ func tick(t: float, base: Transform3D, pivot: Vector3, shots: Object) -> void:
 		cam.fov = float(shots.call("fov_at", t))
 	if _free:
 		cam.transform = free_eye(cam.transform, pivot, _free_yaw, _free_pitch, _free_reach)
+
+
+## How far ahead of the eye the middle of what is seen is (m): what a paused show looked over turns about ([method
+## Format.look_over]).
+func look_reach() -> float:
+	return _reach
 
 
 ## A free look (next/editing.md step 7): the eye let go of, for a person looking the set over - turned about the middle and drawn

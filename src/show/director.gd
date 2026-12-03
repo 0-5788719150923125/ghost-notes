@@ -668,20 +668,17 @@ func shown_format() -> Format:
 	return _format if _format != null and is_instance_valid(_format) else null
 
 
-## Whether the format showing the note can be looked over while the show is paused ([StageLook], [method paused]): it answers
-## `look_by`, or a part of it does ([method Format.can_look]).
+## Whether the format showing the note can be looked over while the show is paused ([StageLook], [method paused]): one seen
+## through a camera of the world ([method Format.can_look]).
 func can_look() -> bool:
-	return _format != null and is_instance_valid(_format) and (_format.answerer("look_by") != null or _format.can_look())
+	return _format != null and is_instance_valid(_format) and _format.can_look()
 
 
 ## The show's eye turned [param yaw] and tipped [param pitch] radians, drawn to [param reach] times as far, as a person looks the
 ## paused show over ([StageLook]): handed to the format, which eases back once the show plays ([FreeLook]).
 func look_by(yaw: float, pitch: float, reach := 1.0) -> void:
 	if can_look():
-		if _format.answerer("look_by") != null:
-			_format.asked("look_by", [yaw, pitch, reach])
-		else:
-			_format.look_over(yaw, pitch, reach)
+		_format.look_over(yaw, pitch, reach)
 
 
 ## What is at [param at] on the frame (window pixels), as what shows it says (its own `pick`: a table names its

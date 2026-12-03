@@ -20,6 +20,10 @@ class_name ReadingJoin
 ## for the side voices of the frames it is about to hand the chain, placed in the ears where each sits
 ## ([method VoiceFX.lean_gains]); the chain mixes them past its lean ([member VoiceFX.side]). A live window must
 ## hold a turn until whatever overlaps it has been made ([method ReadingStream._drain_ready]).
+##
+## A take read for both ears (the Voice card's Double; [method Splice.decode_take]) is joined as its middle, the line, with
+## its spread kept beside it ([member spread]) where the take starts; whoever runs the chain asks [method spread_between] for
+## the frames it hands over ([member VoiceFX.spread]).
 
 ## How long after the line's last start a table's turn together comes in (seconds), each by its own.
 const TOGETHER_LEAST := 0.05
@@ -50,6 +54,8 @@ var fade_at := -1
 var label := "chunk"
 ## The voices over the line, in order: `{at, pcm, speaker}`, `at` in frames of the take.
 var side: Array = []
+## The ears' difference of the takes read for both, in order: `{at, pcm}`, `at` in frames of the take.
+var spread: Array = []
 
 # A chunk is in: the next rests a seam before it, and the opening voice's mark is written. Not `marks.is_empty()`:
 # whoever plays the take consumes the list, so mid-reading it is empty again and a handover would be dialed at 0.
@@ -62,6 +68,7 @@ var _last_end := 0
 var _last_said := 0        # ...and where its last word ends: a take's own silence after it is no talk to come in over
 var _group_at := 0         # where the last on the line began: what a table's turns together come in after
 var _side_read := 0        # the first of [member side] still wanted by what asks in order
+var _spread_read := 0      # ...and of [member spread]
 
 
 ## A take at [param sample_rate] whose words go into [param into], opening on [param lead] frames of silence the
@@ -76,14 +83,14 @@ func _init(sample_rate := 22050, into: Array = [], lead := 0) -> void:
 ## Join chunk [param idx] of [param chunks], whose take is [param pcm] with the spans the host timed
 ## it by ([param spans]), in a voice of settings [param s] at the Turn dial [param turn]: the audio to
 ## append - the seam's rest before it (none before the first chunk joined) and the take with its
-## hesitations and hums spliced in ([method Splice.chunk]).
+## hesitations and hums spliced in ([method Splice.chunk]). A take read for both ears hands its [param wide] spread too.
 func add(chunks: Array, idx: int, pcm: PackedFloat32Array, spans: Array, s: Dictionary, turn: float,
-		said: Array = []) -> PackedFloat32Array:
+		said: Array = [], wide := PackedFloat32Array()) -> PackedFloat32Array:
 	var ch: Dictionary = chunks[idx]
 	var who := String(ch.get("speaker", ""))
 	# The tone is already in it: the host played the take back at the preset's ratio and every time it returned
 	# is in the take's own seconds (`play_ratio`), so there is no ratio to apply.
-	var spliced := Splice.chunk(pcm, ch.get("holds", []), spans, 1.0, sr)
+	var spliced := Splice.chunk(pcm, ch.get("holds", []), spans, 1.0, sr, wide)
 	var take: PackedFloat32Array = spliced["pcm"]
 	if _opened and overlaps(ch):
 		return _add_over(ch, idx, who, spliced, spans, said)
@@ -127,6 +134,7 @@ func add(chunks: Array, idx: int, pcm: PackedFloat32Array, spans: Array, s: Dict
 	if fade_at < 0 and bool(ch.get("fade", false)):
 		fade_at = frames
 	out.append_array(take)
+	_keep_spread(frames, spliced)
 	_last_at = frames
 	_group_at = frames
 	_last_said = _said_end(frames, take.size(), t0)
@@ -182,6 +190,7 @@ func _add_over(ch: Dictionary, idx: int, who: String, spliced: Dictionary, spans
 		var heard := _last_at + int(OVER_HEARD * float(_last_said - _last_at))
 		at = maxi(heard, _last_said - int(float(ch.get("over", 0.0)) * float(sr)))
 	side.append({"at": at, "pcm": take, "speaker": who})
+	_keep_spread(at, spliced)
 	var t0 := float(at) / float(sr)
 	for w in ReadingPlan.words_for(ch, spans, "%s %d" % [label, idx]):
 		var d: Dictionary = w
@@ -231,6 +240,36 @@ func side_between(a: int, b: int, seat_of: Callable) -> PackedVector2Array:
 	return out
 
 
+func _keep_spread(at: int, spliced: Dictionary) -> void:
+	var s: PackedFloat32Array = spliced.get("spread", PackedFloat32Array())
+	if not s.is_empty():
+		spread.append({"at": at, "pcm": s})
+
+
+## The ears' difference from frame [param a] to [param b] ([member spread]): empty where no take read for both ears is
+## there. Asked in order, as a take goes out.
+func spread_between(a: int, b: int) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	if spread.is_empty() or b <= a:
+		return out
+	while _spread_read < spread.size() and int((spread[_spread_read] as Dictionary)["at"]) \
+		+ ((spread[_spread_read] as Dictionary)["pcm"] as PackedFloat32Array).size() <= a:
+		_spread_read += 1
+	for i in range(_spread_read, spread.size()):
+		var v: Dictionary = spread[i]
+		var at := int(v["at"])
+		if at >= b:
+			continue
+		var pcm: PackedFloat32Array = v["pcm"]
+		if at + pcm.size() <= a:
+			continue
+		if out.is_empty():
+			out.resize(b - a)
+		for f in range(maxi(a, at), mini(b, at + pcm.size())):
+			out[f - a] += pcm[f - at]
+	return out
+
+
 ## The frame where an outro mark's fade of [param fade] seconds ends - -1 until a fading chunk is in.
 func fade_end(fade: float) -> int:
 	return -1 if fade_at < 0 else fade_at + int(fade * float(sr))
@@ -246,6 +285,9 @@ func end_at(end: int) -> int:
 	for i in range(side.size() - 1, -1, -1):
 		if int((side[i] as Dictionary)["at"]) >= end:
 			side.remove_at(i)
+	for i in range(spread.size() - 1, -1, -1):
+		if int((spread[i] as Dictionary)["at"]) >= end:
+			spread.remove_at(i)
 	for i in range(words.size() - 1, -1, -1):
 		if float((words[i] as Dictionary).get("t0", 0.0)) >= cut:
 			words.remove_at(i)

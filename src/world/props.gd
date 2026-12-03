@@ -2032,7 +2032,7 @@ static func _blocks(leaves: Array, floor_y: float) -> Array:
 static func _blocked(p: Vector2, r: float, blocks: Array) -> bool:
 	for hull in blocks:
 		var poly: PackedVector2Array = hull
-		if Geometry2D.is_point_in_polygon(p, poly):
+		if Geo.has_point(poly, p):
 			return true
 		for i in poly.size():
 			if p.distance_to(Geometry2D.get_closest_point_to_segment(p, poly[i], poly[(i + 1) % poly.size()])) < r + 0.001:

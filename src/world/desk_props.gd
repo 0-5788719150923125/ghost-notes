@@ -4,8 +4,15 @@ class_name DeskProps
 ## DeskProps - a desk on the Props card ([PropsCard]): the desk itself ([DeskMake], the Dispatch desk's too: its top's
 ## properties set here or rolled, kept in the rows' `top`, [method DeskRows.set_desk]), then an entry for each thing the scene
 ## builds on it ([method DeskRows.on_desk] - the mat among them - never a list worked out apart from it), pictured as it is on
-## this desk ([method DeskLook.of]), its × taking it off; "+ Add a prop" opens the Dex on the desk's things
-## not on it, each pictured as its role's own prop ([method DeskLook.spec_of]), Use setting it out. What is on it is the rows' own
+## this desk ([method DeskLook.of]), its × taking it off, its entry opened to turn, place and size it by hand.
+## A thing placed stands where it was put, Across and Depth each set and unset on its own; a library prop the set leaves off
+## (no room, or under the open book) keeps its entry, which says so. THE DESK'S OWN
+## ENTRY HOLDS ITS CODE ([method DeskRows.code]: the desk's number and everything set here, reversible) and Roll, which draws
+## again only what nothing set; "+ Add a prop" opens the Dex on the desk's things
+## not on it, each pictured as its role's own prop ([method DeskLook.spec_of]), and on every prop kept in the library ([constant
+## DeskLook.KEPT]: it stands on the desk as itself, placed by the desk's packer like any thing), Use setting it out; "New prop…"
+## there has an agent design one from a few words ([DexWindow], [method LibraryVersions.design]), kept in the library and set
+## out. What is on it is the rows' own
 ## ([method DeskRows.set_thing]): until one changes, the desk's number chooses what is on it, and the first change keeps it.
 ## Handed to the panel by the format the rows are on ([LetterRows], [EpisodeDeskRows]).
 ##
@@ -20,7 +27,8 @@ const GROUPS := [{"key": "the_desk", "label": "The desk",
 	{"key": "desk", "label": "On the desk",
 	"tip": "What is on this desk. Until one is taken off or added the desk's number chooses them; the first change keeps them. Open one's picture to turn it in 3D and refine it."}]
 const SHELVES := [{"key": "desk_things", "label": "A desk's things",
-	"tip": "What a desk can hold and this one does not, each as the desk's number draws it."}]
+	"tip": "What a desk can hold and this one does not, each as the desk's number draws it."},
+	{"key": "kept", "label": "Your library", "tip": "Every prop kept in your library: Use stands it on this desk as it is."}]
 
 ## The desk itself's row ([DeskMake]).
 const DESK := "part:desk"
@@ -28,6 +36,20 @@ const DESK := "part:desk"
 ## DeskRows.set_turn]); unset, the desk's number lays it.
 const TURN := {"turn": {"label": "Turn", "type": "float", "min": 0.0, "max": 355.0, "step": 5.0, "default": 0.0,
 	"blurb": "How it is turned about the upright, in degrees: 0 its front toward the writer. Unset, it lies as the desk's number lays it."}}
+## ...and where it lies and how large it is, kept in the rows' `places` and `sizes` ([method DeskRows.set_thing_place], [method
+## DeskRows.set_thing_size]); unset, the desk's packer places it and it is its own size. Their ranges are the desk's ([method
+## _thing_fields]).
+const PLACE := {
+	"x": {"label": "Across", "type": "float", "step": 0.005, "default": 0.0,
+		"blurb": "Where its middle lies across the desk, in meters from the pad's middle: - left, + right. Set, it stays there and the rest pack round it."},
+	"z": {"label": "Depth", "type": "float", "step": 0.005, "default": 0.0,
+		"blurb": "Where its middle lies from the pad's middle, in meters: - away from the writer, + toward them."},
+	"size": {"label": "Size", "type": "float", "step": 0.05, "default": 1.0, "blurb": "How large it is, times its own size."}}
+## What the entry of a thing placed by hand, or of a library prop set out, says while the set leaves it off the desk.
+const AWAY := "Not on the desk now: it found no room, or would lie under the open book. Set its place to bring it back."
+## The desk's code on the desk's own entry ([method DeskRows.code]).
+const CODE := {"code": {"label": "Code", "type": "text",
+	"blurb": "This desk as one code: its number and everything set here - what is on it, each thing's turn, place, size and make, and the desk itself. It changes with every change; paste one to bring that desk back."}}
 
 var desk: DeskRows
 ## Where kept props and their versions are, and every picture.
@@ -46,7 +68,16 @@ func groups() -> Array:
 func rows() -> Array:
 	var out: Array = [_desk_row()]
 	var on := desk.on_desk()
+	# A LIBRARY PROP SET OUT KEEPS ITS ENTRY WHERE THE SET LEFT IT OFF (under the open book, its `clear`, or with no room), as
+	# would a thing placed by hand: it is placed from here
+	var away := {}
+	var placed := desk.thing_places()
+	for k in desk.desk_things():
+		if (placed.has(k) or _kept(String(k))) and not (k in on):
+			on.append(k)
+			away[String(k)] = true
 	var makes := desk.desk_makes()
+	var now := desk.placed_now()
 	for k in DeskLook.THINGS:
 		if not String(k) in on:
 			continue
@@ -60,25 +91,38 @@ func rows() -> Array:
 		var line := library.pictures.size_of(h)
 		if bool(row.get("lit", false)):
 			line = "it burns" if line.is_empty() else line + " - it burns"
+		if away.has(String(k)):
+			line = AWAY
 		var verbs: Array = []
 		if PropMakes.ROLES.has(k):
 			verbs.append({"key": "choose", "label": "Choose…", "opens": true,
 				"tip": "Pick another to play this thing, from your library or the desk's own."})
 		if makes.has(k):
 			verbs.append({"key": "own", "label": "Desk's own", "tip": "Back to the desk's own."})
-		var turns := desk.thing_turns()
 		out.append({"key": String(k), "name": String(p.get("name", DeskRows.thing_name(String(row["label"])))), "line": line,
-			"tip": String(row["blurb"]), "fields": TURN, "values": {"turn": turns[k]} if turns.has(k) else {},
+			"tip": String(row["blurb"]), "fields": _thing_fields(String(k), now), "values": _thing_values(String(k)),
 			"group": "desk", "picture": library.pictures.of(h, shown[1], shown[2]) if not h.is_empty() else null,
 				"verbs": verbs,
 			"remove_tip": "Take it off the desk. \"+ Add a prop\" sets it out again."})
+	for k in on:
+		var key := String(k)
+		if not _kept(key):
+			continue
+		var p := library.prop_of(key)
+		var h := String(p.get("hash", ""))
+		out.append({"key": key, "name": String(p.get("name", key.substr(DeskLook.KEPT.length()))),
+			"line": AWAY if away.has(key) else (library.pictures.size_of(h) if not p.is_empty() else "no longer in your library"),
+			"tip": "A prop from your library, standing on the desk as it was kept. Open its picture to turn it in 3D and refine it.",
+			"fields": _thing_fields(key, now), "values": _thing_values(key), "group": "desk",
+			"picture": library.pictures.of(h, p["thing"], p["materials"]) if not p.is_empty() else null, "verbs": [],
+			"remove_tip": "Take it off the desk. It stays in your library."})
 	return out
 
 
 func remove(key: String) -> String:
 	if key == DESK:
 		return "the desk stays: everything stands on it"
-	if not DeskLook.THINGS.has(key):
+	if DeskLook.row_of(key).is_empty():
 		return "a desk sets out no such thing"
 	desk.set_thing(key, false)
 	return ""
@@ -88,7 +132,8 @@ func shelves() -> Array:
 	return SHELVES
 
 
-## The desk's things not on it, each as the desk's number draws it.
+## The desk's things not on it, each as the desk's number draws it, then every prop kept in the library, one on the desk
+## saying so.
 func offers() -> Array:
 	var out: Array = []
 	var on := desk.on_desk()
@@ -102,7 +147,24 @@ func offers() -> Array:
 			"line": library.pictures.size_of(h), "shelf": "desk_things",
 				"tip": String((DeskLook.THINGS[k] as Dictionary)["blurb"]),
 			"picture": library.pictures.image(h) if not h.is_empty() else null})
+	# ...and the whole library, a prop already on the desk saying so
+	var set_out := desk.desk_things()
+	for o in library.offers():
+		var offer: Dictionary = o
+		if String(offer["shelf"]) != "kept":
+			continue
+		offer = offer.duplicate()
+		offer.erase("verbs")
+		offer.erase("named")
+		if String(offer["key"]) in set_out:
+			offer["line"] = "On this desk. " + String(offer.get("line", ""))
+		out.append(offer)
 	return out
+
+
+## Whether [param key] is a prop kept in the library standing on a desk as itself ([constant DeskLook.KEPT]).
+static func _kept(key: String) -> bool:
+	return bool(DeskLook.row_of(key).get("kept", false))
 
 
 func adds() -> Dictionary:
@@ -110,14 +172,72 @@ func adds() -> Dictionary:
 
 
 func add(key: String) -> String:
-	if not DeskLook.THINGS.has(key):
+	if DeskLook.row_of(key).is_empty():
 		return "a desk sets out no such thing"
+	if _kept(key) and library.prop_of(key).is_empty():
+		return "that prop is gone from your library"
+	if _kept(key) and key in desk.desk_things():
+		return "it is on the desk already"
 	desk.set_thing(key, true)
 	return ""
 
 
+## What a designer is told of the scene a new prop stands in, what the desk does with it, and how tall it may stand (cm).
+const DESIGN_SHOW := "A writing desk seen close, by a lamp's or a candle's light: a pad or a book lies open at its middle, and the things of a desk lie round it."
+const DESIGN_BLURB := "a thing standing or lying on the desk beside the work, as its owner describes it; nothing moves it and nothing is shown on it"
+const DESIGN_TALL := [1.0, 40.0]
+
+
+func designs() -> Dictionary:
+	return {"label": "New prop…",
+		"tip": "Describe a prop: an agent designs it, it is kept in your library and set out on this desk.",
+		"hint": "What it is, what it is made of, how large."}
+
+
+## A prop designed from [param words] ([method RoleDesign.design], a thing of a person's own words), kept in the library and set
+## out on the desk beside what is on it.
+func design(words: String, pick: Dictionary, told: Callable) -> String:
+	var key := _design_key()
+	if RoleDesign.running.has(key):
+		return "one is being designed already"
+	var others: Array = []
+	for k in desk.on_desk():
+		var row := DeskLook.row_of(String(k))
+		if not row.is_empty() and not bool(row.get("kept", false)):
+			others.append({"name": String(row["label"]), "line": String(row["blurb"])})
+	var box := {}
+	var run := func() -> void:
+		box["got"] = await RoleDesign.design(key, words.strip_edges(), DESIGN_SHOW, pick, others, {},
+			RoleDesign.thing_row(words, DESIGN_BLURB, DESIGN_TALL))
+	run.call()
+	while not box.has("got"):
+		if told.is_valid() and RoleDesign.running.has(key):
+			told.call(String((RoleDesign.running[key] as Dictionary).get("line", "")))
+		await PropStudio.tree().process_frame
+	var got: Dictionary = box["got"]
+	if not got.has("name"):
+		return String(got.get("error", "it could not be designed"))
+	var name := String(got["name"])
+	var e := ThingLibrary.read(name)
+	if not e.is_empty() and bool(e.get("draft", false)):
+		var err := ThingLibrary.mark_kept(name, String(e.get("line", "")))
+		if not err.is_empty():
+			return err
+	library.refresh()
+	return add(DeskLook.KEPT + name)
+
+
+func stop_design() -> void:
+	RoleDesign.stop(_design_key())
+
+
+## The key this desk's design runs under ([member RoleDesign.running]).
+func _design_key() -> String:
+	return "desk thing %d" % get_instance_id()
+
+
 func set_on(key: String, on: bool) -> String:
-	if not DeskLook.THINGS.has(key):
+	if DeskLook.row_of(key).is_empty():
 		return "a desk sets out no such thing"
 	desk.set_thing(key, on)
 	return ""
@@ -127,12 +247,7 @@ func act(key: String, verb: String) -> String:
 	if key == DESK:
 		match verb:
 			"roll":
-				var spec := desk.desk_spec()
-				var was := int(spec.get("seed", -1))
-				spec["seed"] = Roll.fresh()
-				while int(spec["seed"]) == was:
-					spec["seed"] = Roll.fresh()
-				desk.set_desk(spec)
+				desk.roll()
 				return ""
 			"own":
 				desk.set_desk({})
@@ -153,6 +268,8 @@ func choices(key: String) -> PropSection:
 
 
 func prop_of(key: String) -> Dictionary:
+	if _kept(key):
+		return library.prop_of(key)
 	if not DeskLook.THINGS.has(key):
 		return {}
 	var kept := String((desk.desk_makes().get(key, {}) as Dictionary).get("kept", ""))
@@ -232,9 +349,19 @@ func _mat_row() -> Dictionary:
 
 ## A property of the desk itself set ([DeskMake]; null: back to the desk's own for it), kept in the rows' `top`.
 func set_field(key: String, field: String, value: Variant) -> String:
-	if field == "turn" and DeskLook.THINGS.has(key) and key != "mat":
+	if field == "turn" and not DeskLook.row_of(key).is_empty() and key != "mat":
 		desk.set_turn(key, value)
 		return ""
+	if _thing_fields(key, {}).has(field):
+		if field == "size":
+			desk.set_thing_size(key, value)
+		else:
+			# (each way its own: one unset goes back where the thing was held, the other kept)
+			desk.set_thing_axis(key, 0 if field == "x" else 1, value)
+		return ""
+	if key == DESK and field == "code":
+		return "" if value == null or String(value).strip_edges().is_empty() or String(value).strip_edges() == desk.code() \
+			else desk.set_code(String(value))
 	if key != DESK or not DeskMake.TOP.has(field):
 		return "nothing here is tuned"
 	var spec := desk.desk_spec()
@@ -246,22 +373,67 @@ func set_field(key: String, field: String, value: Variant) -> String:
 	return ""
 
 
-## The desk itself as its row: its top pictured as it is built alone ([method DeskMake.made]), its properties ([constant
-## DeskMake.TOP]) each what the desk's number drew until set, Roll and Desk's own.
+## What a person tunes on thing [param key]'s entry: its turn, and - a thing the packer places (never the lamp, which stands
+## where its light hangs, nor the mat) - where it lies and how large, each unset field saying what it is now ([param now]:
+## where each thing stands, [method DeskRows.placed_now]).
+func _thing_fields(key: String, now: Dictionary) -> Dictionary:
+	var row := DeskLook.row_of(key)
+	if row.is_empty() or bool(row.get("layer", false)):
+		return {}
+	if bool(row.get("aims", false)):
+		return TURN
+	var out: Dictionary = TURN.merged(PLACE.duplicate(true))
+	var reach := desk.reach()
+	var at: Vector2 = now.get(key, Vector2.ZERO)
+	out["x"].merge({"min": snappedf(reach.position.x, 0.005), "max": snappedf(reach.end.x, 0.005),
+		"default": snappedf(at.x, 0.005)},
+		true)
+	out["z"].merge({"min": snappedf(reach.position.y, 0.005), "max": snappedf(reach.end.y, 0.005),
+		"default": snappedf(at.y, 0.005)},
+		true)
+	out["size"].merge({"min": DeskLook.SIZED.x, "max": DeskLook.SIZED.y}, true)
+	return out
+
+
+## What the note set of thing [param key]: its turn, its place (`x`, `z`: each where a hand moved it, [method
+## DeskRows.placed_by_hand]) and its size, each where set.
+func _thing_values(key: String) -> Dictionary:
+	var out := {}
+	var turns := desk.thing_turns()
+	if turns.has(key):
+		out["turn"] = turns[key]
+	var place: Variant = desk.thing_places().get(key)
+	var hand := desk.placed_by_hand(key)
+	if hand.x == 1:
+		out["x"] = float(place[0])
+	if hand.y == 1:
+		out["z"] = float(place[1])
+	var sizes := desk.thing_sizes()
+	if sizes.has(key):
+		out["size"] = sizes[key]
+	return out
+
+
+## The desk itself as its row: its top pictured as it is built alone ([method DeskMake.made]), its code ([method
+## DeskRows.code]: the whole desk, reversible), its properties ([constant DeskMake.TOP]) each what the desk's number drew until
+## set, Roll (another number: everything nothing set drawn again) and Desk's own.
 func _desk_row() -> Dictionary:
 	var spec := desk.desk_spec()
 	var v := _desk_values()
 	var size := DeskLook.desk_size(desk.desk_seed())
-	var verbs: Array = [{"key": "roll", "label": "Roll", "tip": "Another desk: every property you have not set drawn again."}]
+	var verbs: Array = [{"key": "roll", "label": "Roll",
+		"tip": "Another desk, by a new number: everything you have not set drawn again - the top, where each thing lies and how it looks. What is on the desk stays."}]
 	if not spec.is_empty():
 		verbs.append({"key": "own", "label": "Desk's own", "tip": "Back to the desk its number draws, every property and all."})
 	var set := spec.duplicate()
 	set.erase("seed")
+	set["code"] = desk.code()
 	return {"key": DESK, "name": "The desk", "line": DeskMake.top_line(v), "group": "the_desk",
 		"tip": "The desk everything stands on: what its top is made of, its color, boards and edge, a pattern inlaid in it.",
 		"picture": library.pictures.of_made(DeskMake.hash_of(v, size),
 			func() -> Dictionary: return await DeskMake.away(func() -> Dictionary: return DeskMake.made(v, size))),
-		"verbs": verbs, "fields": DeskMake.shown_for(spec, DeskLook.desk_own(desk.desk_seed()), DeskMake.TOP), "values": set,
+		"verbs": verbs, "values": set,
+		"fields": CODE.merged(DeskMake.shown_for(spec, DeskLook.desk_own(desk.desk_seed()), DeskMake.TOP)),
 		"remove_off": "The desk stays: everything stands on it."}
 
 
@@ -278,7 +450,19 @@ func lit() -> Array:
 		var row: Dictionary = DeskLook.THINGS.get(String(k), {})
 		if bool(row.get("lit", false)) or bool(row.get("shines", false)):
 			out.append({"key": String(k), "name": DeskRows.thing_name(String((DeskLook.THINGS[k] as Dictionary)["label"]))})
+		elif _kept(String(k)) and _has_wick((library.prop_of(String(k)).get("thing", {}) as Dictionary).get("parts", [])):
+			out.append({"key": String(k), "name": String(k).substr(DeskLook.KEPT.length())})
 	return out
+
+
+## Whether one of [param parts] (as written), or a part in it, carries a wick.
+static func _has_wick(parts: Variant) -> bool:
+	if not (parts is Array):
+		return false
+	for p in parts:
+		if p is Dictionary and (bool((p as Dictionary).get("wick", false)) or _has_wick((p as Dictionary).get("parts"))):
+			return true
+	return false
 
 
 func versions_of() -> PropVersions:

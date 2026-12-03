@@ -6,7 +6,8 @@ class_name PopupRows
 ## in the note's `format:` block and carried to the book in the reading's document (`format`), beside the note's pop-up
 ## design ([PopupDesign], `popup`). It hands the reading the walk that rests the voice for the book ([PopupWalk]), and the
 ## note's Pipeline card the paper engineer's rows ([PopupEngineer]): the spreads made in layers from the script's briefs, ⟳
-## making them again, and a row for each layer's picture, painted on Generate where it is missing.
+## making them again, and a row for each layer's picture, painted on Generate where it is missing; and the Props card each
+## layer as an entry under its scene ([Pieces]), where a person moves, sizes and turns it by hand ([constant PopupDesign.HAND]).
 ##
 ## A number of 0 is the note's own desk ([method PopupPart.desk_seed]). Changed while the book plays, the desk is dressed
 ## again at once.
@@ -34,6 +35,7 @@ static func for_note(ctx: Dictionary) -> PopupRows:
 	if card._panel != null:
 		card._panel.walk = PopupWalk.new()
 		card._panel.prop_sections.append(card._desk.props())
+		card._panel.prop_sections.append(Pieces.new(card))
 		card._panel.document_parts["popup"] = func() -> Dictionary:
 			return {"format": card._desk.capture(), "popup": PopupDesign.load_of(card._panel.note_path)}
 	card._section = Section.new(card)
@@ -160,6 +162,97 @@ class Section extends PipelineSection:
 
 	func missing() -> bool:
 		return not card._stood() or not card._unpainted().is_empty()
+
+
+## The note's design as its file has it, read once for each time the file changes ([method Files.held]): shared, never changed.
+func _design_held() -> Dictionary:
+	var path := PopupDesign.path_of(_note())
+	var d: Variant = Files.held(path, PopupDesign.read_file) if not path.is_empty() else {}
+	return d if d is Dictionary else {}
+
+
+## Field [param field] of layer [param layer] of scene [param scene] set by hand ([method PopupDesign.set_by_hand]), kept in
+## the note's design and handed to the book where it plays. "" done, else why not.
+func _set_layer(scene: int, layer: String, field: String, value: Variant) -> String:
+	# (the design as written: what is read into it at each load is never kept)
+	var design := PopupDesign.written(PopupDesign.path_of(_note()))
+	var words := String(PopupDesign.layer_of(design, scene, layer).get("picture", "")).strip_edges()
+	var role := PopupDesign.role_of(layer)
+	var got := PopupDesign.set_by_hand(design, scene, layer, field, value,
+		PopupDesign.shape_of(PopupDesign.key_of(role, words)) if role == "piece" and not words.is_empty() else PopupDesign.SHAPE)
+	if got.has("error"):
+		return String(got["error"])
+	var err := PopupDesign.save(_note(), got["design"])
+	if not err.is_empty():
+		return err
+	if _panel != null and is_instance_valid(_panel):
+		_panel.publish_live_block("popup", PopupDesign.migrated(got["design"]))
+		_panel.touch()
+	# (set, and held smaller than asked: the card says why)
+	return String(got.get("held", ""))
+
+
+## The paper pieces of each spread, on the Props card ([PropSection]): an entry for each layer of the design under its scene,
+## named by what it is, pictured by its painting and said by its words, its fields where it stands, how large and how its
+## folds are turned
+## ([method PopupDesign.hand_fields]), each change kept in the note's design ([method PopupRows._set_layer]).
+class Pieces extends PropSection:
+	var card: PopupRows
+	var _from: Variant = null   # the design the rows were last made from, as held
+	var _rows: Array = []
+	var _files := {}            # row key -> its painting's file
+	var _thumbs := StickerThumbs.new()
+
+	func _init(c: PopupRows) -> void:
+		card = c
+
+	func turns() -> bool:
+		return false
+
+	func file_kind() -> Dictionary:
+		return {}
+
+	func groups() -> Array:
+		var out: Array = []
+		var seen := {}
+		for r in rows():
+			var g := String(r["group"])
+			if not seen.has(g):
+				seen[g] = true
+				out.append({"key": g, "label": "Scene %d's paper" % (int(g.get_slice(":", 1)) + 1),
+					"tip": "The layers of this scene's spread: its scenery, its floor and its cut-outs. Open one to move, size and turn it by hand."})
+		return out
+
+	func rows() -> Array:
+		var design := card._design_held()
+		if _from is Dictionary and is_same(_from, design):
+			# (each painting small, as it is read or painted again: [StickerThumbs])
+			for r in _rows:
+				r["picture"] = _thumbs.of(String(_files.get(String(r["key"]), "")))
+			return _rows
+		_from = design
+		_rows = []
+		_files = {}
+		for l in PopupDesign.layers_of(design):
+			var d: Dictionary = l
+			var role := String(d["role"])
+			var fields := PopupDesign.hand_fields(role)
+			var hand: Variant = PopupDesign.layer_of(design, int(d["scene"]), String(d["layer"])).get("hand")
+			for f in fields:
+				fields[f]["default"] = PopupDesign.hand_now(design, int(d["scene"]), String(d["layer"]), String(f))
+			var key := "%d:%s" % [int(d["scene"]), String(d["layer"])]
+			_files[key] = Illustrations.path_for(String(d["key"]))
+			_rows.append({"key": key, "picture": _thumbs.of(String(_files[key])),
+				"remove_off": "A spread's paper is its engineer's: the Pipeline card's ⟳ makes the spread again.",
+				"name": {"back": "Scenery", "floor": "Floor"}.get(role, "Cut-out %d"
+					% (int(String(d["layer"]).get_slice(" ", 1)) + 1)),
+				"line": String(d["words"]).left(120), "tip": String(d["words"]), "group": "scene:%d" % int(d["scene"]),
+				"fields": fields, "values": (hand as Dictionary).duplicate() if hand is Dictionary else {}, "verbs": []})
+		return _rows
+
+	func set_field(key: String, field: String, value: Variant) -> String:
+		_from = null
+		return card._set_layer(int(key.get_slice(":", 0)), key.get_slice(":", 1), field, value)
 
 
 func capture() -> Dictionary:

@@ -2,8 +2,8 @@ extends Node
 class_name StageLook
 
 ## StageLook - the stage looked over while the show is paused: a left-drag on the picture turns the show's eye about what it looks
-## at, the wheel draws it in or out, handed to whatever format shows the note ([method Director.look_by]; one that can be looked
-## over answers `look_by`, as a format with a [HeadPart] does with its [FreeLook]). A click that does not drag is left to whoever
+## at, the wheel draws it in or out, handed to whatever format shows the note ([method Director.look_by]): every format seen
+## through a camera of the world ([method Format.look_over], its [FreeLook]). A click that does not drag is left to whoever
 ## picks on the stage. Once the show plays, the format eases its eye back.
 
 ## How far a press must move before it is a drag (px), and how far a pixel of drag turns the eye (radians).

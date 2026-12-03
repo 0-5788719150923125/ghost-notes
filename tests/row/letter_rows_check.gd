@@ -215,7 +215,9 @@ func _desk() -> void:
 	# (the desk itself first, which stays; then each thing on it)
 	var things: Array = props.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) != DeskProps.DESK)
 	var listed: Array = things.map(func(r: Dictionary) -> String: return String(r["key"]))
-	var offered: Array = props.offers().map(func(o: Dictionary) -> String: return String(o["key"]))
+	# (the desk's own things: the library's props are offered beside them, on a shelf of their own)
+	var offered: Array = props.offers().filter(func(o: Dictionary) -> bool: return String(o["shelf"]) == "desk_things") \
+		.map(func(o: Dictionary) -> String: return String(o["key"]))
 	var rest := DeskLook.THINGS.keys().filter(func(k: String) -> bool: return not k in drawn)
 	_check(_rows(card).call("desk_things") == drawn and not card.capture().has("things") and listed == drawn and offered == rest
 		and things.all(func(r: Dictionary) -> bool: return r.has("remove_tip")) and not props.adds().is_empty()

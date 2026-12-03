@@ -46,6 +46,9 @@ func _build() -> void:
 		var label := String(row.get("label", field))
 		var tip := String(row.get("blurb", ""))
 		var defined: Variant = (r as Dictionary)["defined"]
+		# (a row another card sets - its `set_on` - is kept here and drawn there)
+		if row.has("set_on"):
+			continue
 		match String(row.get("type", "")):
 			"num":
 				var lo := float((row["range"] as Array)[0])

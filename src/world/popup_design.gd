@@ -25,7 +25,15 @@ class_name PopupDesign
 ##             "folds": [0.5],                      where the picture is creased, as fractions across it
 ##             "turns": [-18, 18],                  each panel turned from facing the reader (degrees; + its right end back)
 ##             "at": 1,                             which crease (0 the left edge, folds.size() + 1 the right) is on the spine
-##             "aspect": 2.4}                       the scenery's shape (width / height), its picture cropped to it
+##             "aspect": 2.4,                       the scenery's shape (width / height), its picture cropped to it
+##             "hand": {"x": 0.2, "turn": 10}}      what a person set of it by hand, laid over the rest ([constant HAND])
+##
+## A LAYER IS MOVED AND SIZED BY HAND ([constant HAND], [method set_by_hand]): where it stands, how large and how its folds are
+## turned as a whole (`turn`, degrees added to every panel's), kept in its `hand` beside what the engineer wrote - unset, the
+## engineer's holds again - and stood by the book as the two laid together ([method by_hand]). A value is clamped as it is set so
+## the piece still rests on its page: its foot inside the page and off the words, and standing at least [constant LEAST_TALL].
+## A piece set by hand stands by itself ([method PopupPart.shared_ask]): it never shrinks the spread's others.
+## A floor is printed, so its place is which part of its picture the pages show.
 ##
 ## A CUT-OUT STANDS AS TALL AS WHAT IT SHOWS ([method asked_height]): its real height (its `size`, else its `kind`'s in `sizes`)
 ## times its spread's `scale`, smaller the farther back it stands ([method depth_of]) as a stage set's figures are; the book
@@ -47,6 +55,39 @@ const SCALE := 0.25
 const DEPTH_FALL := 0.4
 ## A cut-out's picture shape where its painting's is not known (width over height).
 const SHAPE := 0.8
+## The least a piece moved or sized by hand stands (page units), and the room kept between its crease and the edge of where a
+## piece may stand.
+const LEAST_TALL := 0.06
+const HAND_EDGE := 0.04
+## What a person sets of a layer by hand, by its role: each a field of the Props card's entry ([SchemaForm]'s shape), its range
+## what [method hand_fields] gives the page's.
+const HAND := {
+	"piece": {
+		"x": {"label": "Across", "type": "float", "step": 0.01,
+			"blurb": "Where its crease stands across the spread, in page widths from the spine: - left, + right."},
+		"z": {"label": "Depth", "type": "float", "step": 0.01,
+			"blurb": "Where its crease stands from the spine's middle, in page widths: - toward the head of the book, + toward the reader."},
+		"size": {"label": "Size", "type": "float", "min": 0.02, "max": 12.0, "step": 0.05,
+			"blurb": "How tall what it shows really is, in meters: the spread's scale stands it. As large as its feet have page for, off the words: nearer the spine it has more room. Sized by hand it may stand taller than folds flat inside the shut book."},
+		"turn": {"label": "Turn", "type": "float", "min": -45.0, "max": 45.0, "step": 1.0,
+			"blurb": "Its folds turned as one, in degrees: + its right end back."}},
+	"back": {
+		"x": {"label": "Across", "type": "float", "step": 0.01,
+			"blurb": "Where the scenery's crease stands across the spread, in page widths from the spine."},
+		"z": {"label": "Depth", "type": "float", "step": 0.01,
+			"blurb": "Where the scenery stands from the spine's middle, in page widths: - toward the head of the book."},
+		"height": {"label": "Height", "type": "float", "min": 0.12, "max": 1.2, "step": 0.01,
+			"blurb": "How tall the scenery stands at most, in page widths. Held to what stands inside the page."},
+		"turn": {"label": "Turn", "type": "float", "min": -30.0, "max": 30.0, "step": 1.0,
+			"blurb": "Its folds turned as one, in degrees: + its right end back."}},
+	"floor": {
+		"x": {"label": "Across", "type": "float", "min": -1.0, "max": 1.0, "step": 0.02,
+			"blurb": "Which part of the picture the pages show, across: -1 its left, 1 its right, of what its size leaves."},
+		"z": {"label": "Depth", "type": "float", "min": -1.0, "max": 1.0, "step": 0.02,
+			"blurb": "Which part of the picture the pages show, up and down: -1 its top, 1 its bottom, of what is left over."},
+		"size": {"label": "Size", "type": "float", "min": 1.0, "max": 3.0, "step": 0.02,
+			"blurb": "How large the picture is printed: 1 covers the pages, more prints it larger."}},
+}
 
 
 ## Where note [param note]'s design is kept ("" for a note with no file).
@@ -66,11 +107,21 @@ static func folder_of(note: String) -> String:
 ## Note [param note]'s design, {} where it has none (or none that reads).
 ## A design read as one of sizes ([method migrated]).
 static func load_of(note: String) -> Dictionary:
-	var p := path_of(note)
-	if p.is_empty() or not FileAccess.file_exists(p):
+	return read_file(path_of(note))
+
+
+## The design in the file at [param path], read as [method load_of] reads it; {} for none.
+static func read_file(path: String) -> Dictionary:
+	return migrated(written(path))
+
+
+## The design in the file at [param path] as it is written, nothing read into it; {} for none. What a hand sets is written
+## into this ([method set_by_hand]): a size [method migrated] works out stays worked out anew from the pictures at each read.
+static func written(path: String) -> Dictionary:
+	if path.is_empty() or not FileAccess.file_exists(path):
 		return {}
-	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
-	return migrated(v) if v is Dictionary else {}
+	var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	return v if v is Dictionary else {}
 
 
 ## How much larger a thing stands at depth [param z] (page units, + toward the reader) than at the spine's: smaller farther
@@ -150,6 +201,216 @@ static func shape_of(key: String) -> float:
 		return SHAPE
 	var size := ImageHeader.size_of(path)
 	return float(size.x) / float(size.y) if size.x > 0 and size.y > 0 else SHAPE
+
+
+## The depth the words begin at on a spread (page units from the spine's middle): a piece stands back of it.
+static func words_z() -> float:
+	return (PopupLayout.TEXT_TOP - 0.5) * BookKit.PAGE_H - 0.02
+
+
+## The role of layer [param layer] ("back", "floor", "piece N"): its key in [constant HAND].
+static func role_of(layer: String) -> String:
+	return layer if layer in ["back", "floor"] else "piece"
+
+
+## What a person sets of a layer of role [param role], each field with the range the page gives it ([constant HAND]).
+static func hand_fields(role: String) -> Dictionary:
+	var out: Dictionary = (HAND.get(role, {}) as Dictionary).duplicate(true)
+	if role == "floor":
+		return out
+	var reach := PopupPart.REACH_X - HAND_EDGE
+	out["x"]["min"] = -reach if role == "piece" else -0.5
+	out["x"]["max"] = reach if role == "piece" else 0.5
+	out["z"]["min"] = PopupPart.BACK_Z + HAND_EDGE
+	out["z"]["max"] = snappedf(words_z() - HAND_EDGE, 0.01) if role == "piece" else 0.0
+	return out
+
+
+## Layer [param layer] ("back", "floor", "piece N") of scene [param scene] in [param design] as written, {} for none.
+static func layer_of(design: Dictionary, scene: int, layer: String) -> Dictionary:
+	var entry := scene_of(design, scene)
+	if layer in ["back", "floor"]:
+		return entry[layer] if entry.get(layer) is Dictionary else {}
+	var i := int(layer.get_slice(" ", 1)) if layer.begins_with("piece ") and layer.get_slice(" ", 1).is_valid_int() else -1
+	var pieces: Array = entry.get("pieces", []) if entry.get("pieces") is Array else []
+	return pieces[i] if i >= 0 and i < pieces.size() and pieces[i] is Dictionary else {}
+
+
+## Layer [param layer] as the book stands it: what a person set by hand laid over what was written ([constant HAND]).
+static func stood(layer: Dictionary) -> Dictionary:
+	return layer.merged(layer["hand"], true) if layer.get("hand") is Dictionary else layer
+
+
+## [param design] with every layer as the book stands it ([method stood]); itself where nothing is set by hand.
+static func by_hand(design: Dictionary) -> Dictionary:
+	var spreads: Variant = design.get("spreads")
+	if not (spreads is Array):
+		return design
+	var any := false
+	for entry in spreads:
+		if not (entry is Dictionary):
+			continue
+		for role in ["back", "floor"]:
+			any = any or (entry.get(role) is Dictionary and (entry[role] as Dictionary).get("hand") is Dictionary)
+		for p in (entry.get("pieces", []) if entry.get("pieces") is Array else []):
+			any = any or (p is Dictionary and (p as Dictionary).get("hand") is Dictionary)
+	if not any:
+		return design
+	var out := design.duplicate(true)
+	for entry in out["spreads"]:
+		if not (entry is Dictionary):
+			continue
+		for role in ["back", "floor"]:
+			if entry.get(role) is Dictionary:
+				entry[role] = stood(entry[role])
+		if entry.get("pieces") is Array:
+			for i in (entry["pieces"] as Array).size():
+				if entry["pieces"][i] is Dictionary:
+					entry["pieces"][i] = stood(entry["pieces"][i])
+	return out
+
+
+## Every layer of [param design] a person can move by hand, in order: `[{scene, layer, role, words, key}]` - a made scene's
+## scenery, floor and cut-outs, each with the words it is painted from and its picture's key.
+static func layers_of(design: Dictionary) -> Array:
+	var out: Array = []
+	var spreads: Array = design.get("spreads", []) if design.get("spreads") is Array else []
+	for n in spreads.size():
+		var entry: Dictionary = spreads[n] if spreads[n] is Dictionary else {}
+		if not layered(entry):
+			continue
+		var names: Array = ["back", "floor"]
+		for i in mini((entry.get("pieces", []) as Array).size() if entry.get("pieces") is Array else 0, MOST):
+			names.append("piece %d" % i)
+		for name in names:
+			var words := String(layer_of(design, n, String(name)).get("picture", "")).strip_edges()
+			if not words.is_empty():
+				var role := role_of(String(name))
+				out.append({"scene": n, "layer": name, "role": role, "words": words, "key": key_of(role, words)})
+	return out
+
+
+## What field [param field] of layer [param layer] of scene [param scene] is now, as the book stands it: its hand-set value,
+## else what was written, else what the book takes where nothing says.
+static func hand_now(design: Dictionary, scene: int, layer: String, field: String) -> float:
+	var l := stood(layer_of(design, scene, layer))
+	var role := role_of(layer)
+	if field == "size" and role == "piece":
+		return maxf(size_of(design, l), 0.0)
+	var v: Variant = l.get(field)
+	if v is float or v is int:
+		return float(v)
+	if role == "back" and PopupPart.SCENERY.has(field):
+		return float(PopupPart.SCENERY[field])
+	return 1.0 if field == "size" else 0.0
+
+
+## [param design] with field [param field] of layer [param layer] of scene [param scene] set by hand to [param value] (null:
+## unset, what was written holding again), clamped so the piece still rests on its page ([constant HAND]) - its picture
+## [param shape] wide for each of its tall: `{design}` (a copy; [param design] is left as it is; with `held`, why it stands
+## smaller than asked) or `{error}`. Pure.
+static func set_by_hand(design: Dictionary, scene: int, layer: String, field: String, value: Variant,
+		shape := SHAPE) -> Dictionary:
+	var role := role_of(layer)
+	var fields := hand_fields(role)
+	if layer_of(design, scene, layer).is_empty():
+		return {"error": "the design has no such layer"}
+	if not fields.has(field):
+		return {"error": "a %s has no %s to set" % [{"piece": "cut-out", "back": "scenery"}.get(role, role), field]}
+	var out := design.duplicate(true)
+	var l := layer_of(out, scene, layer)
+	var hand: Dictionary = l["hand"] if l.get("hand") is Dictionary else {}
+	if value == null:
+		hand.erase(field)
+	else:
+		if not (value is float or value is int):
+			return {"error": "%s is a number" % String(fields[field]["label"]).to_lower()}
+		var was := hand_now(design, scene, layer, field)
+		var asked := clampf(float(value), float(fields[field]["min"]), float(fields[field]["max"]))
+		hand[field] = asked
+		l["hand"] = hand
+		if role != "floor":
+			hand[field] = _resting(out, scene, role, l, field, was, shape)
+		hand[field] = snappedf(float(hand[field]), 0.0001)
+		# (held smaller than asked: said, with the way it has more room - and where it could not grow at all, nothing is set)
+		if field in ["size", "height"] and float(hand[field]) < asked - 0.001:
+			var why := _held_why(role, l, shape)
+			if float(hand[field]) <= was + 0.001:
+				return {"error": why}
+			return {"design": out, "held": why}
+	if hand.is_empty():
+		l.erase("hand")
+	else:
+		l["hand"] = hand
+	return {"design": out}
+
+
+## The value of field [param field] in layer [param l]'s `hand` (scene [param scene] of [param design]) held to where the piece
+## of role [param role] rests on its page: a size or a height to what stands at its place, no less than [constant LEAST_TALL];
+## a place or a turn brought back toward [param was] until the piece stands that tall there.
+static func _resting(design: Dictionary, scene: int, role: String, l: Dictionary, field: String, was: float,
+		shape: float) -> float:
+	var hand: Dictionary = l["hand"]
+	var entry := scene_of(design, scene)
+	var room := func() -> float: return room_of(role, l, shape)
+	if field == "height":
+		return clampf(float(hand[field]), minf(LEAST_TALL, room.call()), room.call())
+	if field == "size":
+		var per := scale_of(entry) * depth_of(float(stood(l).get("z", 0.0)))
+		return clampf(float(hand[field]), minf(LEAST_TALL, room.call()) / per, maxf(room.call(), LEAST_TALL) / per)
+	if room.call() >= LEAST_TALL:
+		return float(hand[field])
+	# pushed where it cannot stand: the nearest to what was asked where it can, found between that and where it was
+	var asked := float(hand[field])
+	hand[field] = was
+	if room.call() < LEAST_TALL:
+		return asked
+	var lo := was
+	var hi := asked
+	for i in 14:
+		var mid := (lo + hi) * 0.5
+		hand[field] = mid
+		if room.call() >= LEAST_TALL:
+			lo = mid
+		else:
+			hi = mid
+	return lo
+
+
+## How tall a hand can stand the piece of role [param role] layer [param l] is, at most, where it is ([method stood]; laid over
+## with [param more]), by itself: the scenery at its own shape, a cut-out at its picture's [param shape] ([method
+## PopupPart.footprint]: its feet inside the page and off the words - taller than what folds flat inside the page, which holds
+## only what the engineer sized).
+static func room_of(role: String, l: Dictionary, shape: float, more := {}) -> float:
+	var whole: Dictionary = (PopupPart.SCENERY if role == "back" else PopupPart.V).merged(stood(l), true).merged(more, true)
+	# (the room a hand has: [method PopupPart.sized_by_hand])
+	whole["hand"] = {"size": 1.0}
+	return float(PopupPart.footprint(whole.merged({"height": 100.0}, true),
+		maxf(float(whole["aspect"]), 0.3) if role == "back" else shape, words_z())["height"])
+
+
+# Why a piece stands smaller than asked, and the way it has more room: tried a step nearer the spine, farther back and nearer
+# the reader.
+static func _held_why(role: String, l: Dictionary, shape: float) -> String:
+	var at := stood(l)
+	var x := float(at.get("x", 0.0))
+	var z := float(at.get("z", 0.0))
+	var here := room_of(role, l, shape)
+	var best := ""
+	var most := here * 1.02
+	for way in [["Across nearer 0 (toward the spine)", {"x": x - signf(x) * minf(absf(x), HAND_STEP)}],
+			["a lower Depth (farther back)", {"z": z - HAND_STEP}], ["a higher Depth (nearer the reader)", {"z": z + HAND_STEP}]]:
+		var r := room_of(role, l, shape, way[1])
+		if r > most:
+			most = r
+			best = String(way[0])
+	return "It is as large as it can stand here with its feet on the page and off the words. " \
+		+ ("It has more room with %s." % best
+		if not best.is_empty() else "Turn it, or move it, for more room.")
+
+
+## How far a piece is tried moved to find where it has more room (page units).
+const HAND_STEP := 0.08
 
 
 ## [param design] kept as note [param note]'s. "" done, else why not. Never from a process that may not write the author's things.

@@ -68,6 +68,7 @@ var _fx_echo: HSlider
 var _dynamics: HSlider
 var _arc: HSlider
 var _effort: HSlider
+var _double: HSlider             # Double: the take read for both ears, a hair apart ([method doubles])
 var _fx_res: HSlider
 var _fx_room: HSlider
 var _fx_presence: HSlider
@@ -93,6 +94,7 @@ var _blend := ""
 var _blending := {}              # the backends whose readers blend, as the host said ([method offer_blends])
 var _leading := {}               # the backends that read a sentence's words before ([method offer_before])
 var _inflecting := {}            # the backends that inflect words from the text ([method offer_inflect])
+var _doubling := {}              # the backends that read a take for both ears ([method offer_double])
 ## Ghost Notes' own voice as the tab on screen has it ([FormantVoice], the row's `formant:`): bred in the Lab's
 ## fishing game, read where the tab's voice is the formant one.
 var _formant := {}
@@ -461,6 +463,12 @@ func _build_sound(box: VBoxContainer) -> void:
 		+ "one and a half, and 1 is four. The whole travel is usable now: the shift holds the "
 		+ "reader's own formants, so the register moves without the speaker changing SIZE, and "
 		+ "the ceiling is set by what a speaker would actually do rather than by the DSP.", true)
+	_double = _fx_slider(box, "Double", 0.0,
+		"The voice read twice, once for each ear: the second reading keeps the first's timing exactly and is nudged a hair "
+		+ "in pitch and color, each heard mostly in its own ear (70/30). Low is one voice made wider; at the top it is two "
+		+ "takes of the same reader, double-tracked. A phone's single speaker hears the two averaged. 0 is one take in both "
+		+ "ears; anything above makes each sentence twice. On the voices that can (Kokoro's).", true)
+	_double.get_parent().visible = false
 		# Pause: how long the reading rests on punctuation, as a multiple of the host's default rests (roughly a tenth
 		# of a second on a comma, a quarter on a colon, a third at a sentence end). VITS runs straight through a comma
 		# and a colon, so the host splices the silence in around the mark.
@@ -1272,7 +1280,7 @@ func capture_slot() -> void:
 		"voice": _selected_voice_id(), "speaker": _speaker, "blend": _blend, "formant": _formant.duplicate(true),
 		"tone": _tone.selected, "pace": _rate.value, "pause": _pause.value, "pause_sentence": _pause_sentence.value,
 		"pause_paragraph": _pause_paragraph.value,
-		"dynamics": _dynamics.value, "arc": _arc.value, "effort": _effort.value,
+		"dynamics": _dynamics.value, "arc": _arc.value, "effort": _effort.value, "double": _double.value,
 		"echo": _fx_echo.value, "room": _fx_room.value, "resonance": _fx_res.value,
 		"presence": _fx_presence.value, "ambience": _fx_pad.value, "lean": _fx_lean.value,
 		"near": _fx_near.value, "seat": _fx_seat.value,
@@ -1302,6 +1310,7 @@ func _apply_slot(i: int) -> void:
 	_dynamics.value = float(s["dynamics"])
 	_arc.value = float(s["arc"])
 	_effort.value = float(s["effort"])
+	_double.value = float(s.get("double", 0.0))
 	_fx_echo.value = float(s["echo"])
 	_fx_room.value = float(s["room"])
 	_fx_res.value = float(s["resonance"])
@@ -1720,6 +1729,27 @@ func offer_inflect(backend: String) -> void:
 	_inflecting[backend] = true
 
 
+## The host says backend [param backend] reads a take for both ears (a request's `double`, hosts/voice/twin.py): its voices
+## show Double, and only they are asked it.
+func offer_double(backend: String) -> void:
+	_doubling[backend] = true
+	_show_double()
+
+
+## Whether voice [param id] can be read for both ears ([method offer_double]).
+func doubles(id: String) -> bool:
+	for v in voice_meta:
+		if String((v as Dictionary).get("id", "")) == id:
+			return _doubling.has(String((v as Dictionary).get("backend", "")))
+	return false
+
+
+## Double shown on a voice that can be read for both ears, hidden elsewhere.
+func _show_double() -> void:
+	if _double != null:
+		_double.get_parent().visible = doubles(_selected_voice_id())
+
+
 ## Whether voice [param id] is asked to inflect ([method offer_inflect]).
 func inflects(id: String) -> bool:
 	for v in voice_meta:
@@ -1778,6 +1808,7 @@ func _show_voice_license() -> void:
 	for dial in [_dynamics, _effort, _arc]:
 		if dial != null:
 			(dial as Control).get_parent().visible = String(v.get("id", "")) != FormantVoice.ID
+	_show_double()
 	_many = n > 1
 	_speaker_top = n - 1 if n > 1 else 100000      # a voice of one keeps the number as it is
 	_speaker = clampi(_speaker, 0, _speaker_top)

@@ -335,7 +335,7 @@ func _run_clear(a: Vector3, b: Vector3, near: Array) -> bool:
 		if at.y < _far + _edge_keep or at.y > _near - _edge_keep or absf(at.x) > _w * 0.5 - _edge_keep:
 			return false
 		for one in near:
-			if (one[0] as Rect2).has_point(at) and Geometry2D.is_point_in_polygon(at, one[1]):
+			if (one[0] as Rect2).has_point(at) and Geo.has_point(one[1], at):
 				return false
 	return true
 
@@ -388,7 +388,7 @@ func _grid() -> AStarGrid2D:
 				var c1 := _cell_of(bb.end)
 				for row in range(maxi(c0.y, 0), mini(c1.y, rows - 1) + 1):
 					for col in range(maxi(c0.x, 0), mini(c1.x, cols - 1) + 1):
-						if Geometry2D.is_point_in_polygon(_at_cell(Vector2i(col, row)), outline):
+						if Geo.has_point(outline, _at_cell(Vector2i(col, row))):
 							g.set_point_solid(Vector2i(col, row), true)
 	return g
 

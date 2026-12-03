@@ -64,6 +64,8 @@ const SLOT_DEFAULTS := {
 	# Ghost Notes' own voice as the Lab's fishing game bred it (FormantVoice.kept), read where `voice` is formant
 	"formant": {},
 	"dynamics": 0.5, "arc": 0.4, "effort": 0.35,
+	# the take read for both ears, a hair apart (hosts/voice/twin.py): asked only above 0, of a voice that can
+	"double": 0.0,
 	"echo": 0.0, "room": 0.0, "resonance": 0.0, "presence": 1.0, "ambience": 0.0,
 	"lean": 0.0, "near": 0.0, "seat": 0.0,
 	# how this voice sings, where a composed Sound casts it (Composer, singing.py): a held note's vibrato (semitones deep,
@@ -1249,6 +1251,9 @@ func _request_args(s: Dictionary, ch: Dictionary) -> Dictionary:
 	# a question rises, a leaned-on word is accented (hosts/voice/inflection.py), to a voice that inflects
 	if _cast.inflects(_cast.voice_id_of(s)):
 		a["inflect"] = true
+	# read for both ears (hosts/voice/twin.py), asked only above 0 so every take kept in one ear keeps its key
+	if float(s.get("double", 0.0)) > 0.0 and _cast.doubles(_cast.voice_id_of(s)):
+		a["double"] = snappedf(float(s["double"]), 0.01)
 	if _cast.voice_id_of(s) == FormantVoice.ID:
 		a["formant"] = (s["formant"] as Dictionary).duplicate(true)
 	return a
@@ -1409,6 +1414,8 @@ func _on_synthesized(id: int, result: Dictionary) -> void:
 				_cast.offer_before(String(name))
 			if bool((caps[name] as Dictionary).get("inflect", false)):
 				_cast.offer_inflect(String(name))
+			if bool((caps[name] as Dictionary).get("double", false)):
+				_cast.offer_double(String(name))
 		return
 	if result.has("voices"):
 		_cast.fill_voices(result["voices"])
@@ -1827,10 +1834,12 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 		if String(got.get("wav", "")).is_empty():
 			continue
 		var out: Dictionary = got["out"]
-		var part := Splice.read_wav(String(got["wav"]))
+		var take := Splice.decode_take(String(got["wav"]))
+		var part: PackedFloat32Array = take[0]
 		if part.is_empty():
 			continue
-		pcm.append_array(join.add(chunks, i, part, out.get("tokens", []), got["s"], float(job["turn"]), out.get("phones", [])))
+		pcm.append_array(join.add(chunks, i, part, out.get("tokens", []), got["s"], float(job["turn"]), out.get("phones", []),
+			take[1]))
 	if join.frames <= head:
 		return
 	var spoken := float(join.frames - head) / float(sr)
@@ -1882,7 +1891,8 @@ static func _join_take(job: Dictionary, box: Dictionary) -> void:
 		if b > a:
 			# ...the voices over this line, each where it sits ([ReadingJoin])
 			fx.side = join.side_between(a, b, pan_of)
-			leans = leans or not fx.side.is_empty()
+			fx.spread = join.spread_between(a, b)
+			leans = leans or not fx.side.is_empty() or not fx.spread.is_empty()
 			fx.place = HeadMarks.lane(head_plan, a, b, int(job["sr"]))
 			fx.ears_at = HeadMarks.mouths(head_plan, a, b, int(job["sr"]))
 			wet.append_array(fx.process_stereo(pcm.slice(a, b)))

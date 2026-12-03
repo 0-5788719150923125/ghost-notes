@@ -3,13 +3,12 @@ class_name HeadPart
 
 ## HeadPart - the world's eye as a person's head, performed over the words (next/studio.md; next/formats_as_data.md), a part any
 ## format with a world and a set names: the show's own phrases ([HeadBank], the document's `head`) and the phrases its script
-## calls ([HeadMarks]) made into one plan ([method head_of], [HeadPlan]) round the set's listener (its `geo`), a move's
-## look at the lens or the flip screen aimed where they stand; each frame the world's eye ([member Format.world_camera]) put where
-## the plan has the eyes, aimed where the Camera card's row `camera` rests them (its Tilt and Pan) and turned as a person looking
-## a paused show over turns it ([FreeLook], [method look_by]; never in a render). How gently it is performed is that row's (Reach,
-## Turns, Pace, [method HeadPlan.feel_of]), its home the chair wherever the note places the role it performs `around`. With no
-## phrases the eye sits where the world part stands it. The plan is the format's [method Format.eye_plan] (the hands keep what
-## they hold clear of it), and each part answering `eye_moved()` is told when it changes.
+## calls ([HeadMarks]) made into one plan ([method head_of], [HeadPlan]) round the set's listener (its `geo`), a move's look at
+## the lens or the flip screen aimed where they stand; each frame the world's eye ([member Format.world_camera]) put where the
+## plan has the eyes, aimed where the Camera card's row `camera` rests them (its Tilt and Pan). How gently it is performed is that
+## row's (Reach, Turns, Pace, [method HeadPlan.feel_of]), its home the chair wherever the note places the role it performs
+## `around`. With no phrases the eye sits where the world part stands it. The plan is the format's [method Format.eye_plan] (the
+## hands keep what they hold clear of it), and each part answering `eye_moved()` is told when it changes.
 ##
 ## Test: tests/studio/studio_script_check.gd (the head performed on the studio's words).
 
@@ -26,8 +25,6 @@ var _head_feel := {}                    # the Reach, Turns and Pace it was perfo
 var _feel_now := {}
 var _cams_seen: Variant = null
 var _aim_now := Vector2.ZERO
-var _look := FreeLook.new()
-var _rendering := not Engine.get_write_movie_path().is_empty()
 var _subs: Object = null
 var _words: Array = []
 var _placed_n := -1
@@ -48,13 +45,6 @@ func eye_plan() -> Dictionary:
 	return _head
 
 
-## The eye turned [param yaw] and tipped [param pitch] radians about what it looks at, drawn to [param reach] times as far, while
-## the show is paused ([StageLook], [method Format.look_over]); it eases back once the show plays ([FreeLook]). Never in a render.
-func look_by(yaw: float, pitch: float, reach := 1.0) -> void:
-	if not _rendering:
-		_look.look_by(yaw, pitch, reach)
-
-
 func bind_captions(subs) -> bool:
 	_subs = subs
 	_doc_version = -2
@@ -72,7 +62,7 @@ func take_words(words: Array, again: bool) -> void:
 	_place(words)
 
 
-func advance(_features, delta: float, _bookend: float) -> void:
+func advance(_features, _delta: float, _bookend: float) -> void:
 	_read_document()
 	# the head performed again on a set stood anew (its looks aimed where its things now are), and where the Camera card's Reach,
 	# Turns or Pace changed
@@ -101,8 +91,7 @@ func advance(_features, delta: float, _bookend: float) -> void:
 	var aim := _aim()
 	if not aim.is_zero_approx():
 		eye.basis = Basis(Vector3.UP, -deg_to_rad(aim.y)) * eye.basis * Basis(Vector3.RIGHT, deg_to_rad(aim.x))
-	# ...and as a person looking the paused show over turned it ([FreeLook]): held while paused, eased back once it plays
-	cam.transform = _look.eye(eye, delta, format.feed != null and format.feed.paused() and not _rendering)
+	cam.transform = eye
 
 
 ## Whether the format's set is another than the one the head was last performed round.

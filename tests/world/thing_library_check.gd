@@ -18,7 +18,8 @@ extends SceneTree
 ##   control, the same material, is not renamed. [method ThingLibrary.given] writes kept props as fixed things with no `at`.
 ## - A file from anywhere is bounded ([method ThingLibrary.sanitized]): 60,000 parts become at most [constant Props.MAX_PARTS], a
 ##   NaN size a number, a path where a material goes no file read, a key a prop does not keep dropped; a file with nothing
-##   buildable is refused. Export and import round-trip a prop.
+##   buildable is refused; a part in the deepest group a thing may have keeps its copies and its sections whole (control: a map
+##   nested past any part's depth is still cut short). Export and import round-trip a prop.
 ## - Search finds a prop by its name, line, shapes and materials (a plural finds the singular); the control, words it shares none
 ##   of, finds nothing.
 
@@ -197,6 +198,32 @@ func _bounded() -> void:
 	_ok(not nan.is_empty() and finite, "a NaN or infinite size is made a number (%s)" % str(p.get("size")))
 	_ok(ThingLibrary.sanitized({"thing": {"name": "nothing", "parts": [{"shape": "teleporter"}]}}).is_empty(),
 		"nothing buildable is refused")
+	# a part in the deepest group a thing may have keeps all it says: its line of copies and its loft's sections whole
+	var deep_part := {"shape": "ball", "size": [0.3, 0.3, 0.15], "material": "tin", "name": "rivet",
+		"copies": {"line": {"count": 2, "step": [0.0, 2.4, 0.0]}}}
+	var deep_loft := {"shape": "loft", "outline": "circle", "material": "tin", "path": [[0, 1, 0], [0, 5, 0]],
+		"sections": [{"at": 0.0, "size": [1.0, 0.8]}, {"at": 1.0, "size": [1.2, 0.9]}]}
+	var nest: Array = [deep_part, deep_loft]
+	for i in Props.MAX_DEPTH:
+		nest = [{"at": [0, 0, 0], "parts": nest}]
+	var deep := ThingLibrary.sanitized({"thing": {"name": "a hilt", "parts": nest}, "materials": {"tin": {"kind": "metal"}}})
+	var inner: Array = (deep.get("thing", {}) as Dictionary).get("parts", [])
+	for i in Props.MAX_DEPTH:
+		inner = (inner[0] as Dictionary).get("parts", []) if not inner.is_empty() else []
+	var line: Dictionary = (((inner[0] as Dictionary).get("copies", {}) as Dictionary).get("line", {}) as Dictionary) \
+		if inner.size() == 2 else {}
+	var sections: Array = (inner[1] as Dictionary).get("sections", []) if inner.size() == 2 else []
+	_ok(int(line.get("count", 0)) == 2 and line.get("step") == [0.0, 2.4, 0.0] and sections.size() == 2
+		and (sections[1] as Dictionary).get("size") == [1.2, 0.9],
+		"a part %d groups deep keeps its line of copies and its sections whole (%s)" % [Props.MAX_DEPTH, str(line)])
+	var abyss: Variant = 1.0
+	for i in ThingLibrary.DEEP + 4:
+		abyss = {"in": abyss}
+	var cut := ThingLibrary.sanitized({"thing": {"name": "a pit",
+		"parts": [{"shape": "box", "size": [1, 1, 1], "ornament": abyss}]}})
+	var kept := JSON.stringify(cut).count("\"in\"")
+	_ok(not cut.is_empty() and kept > 0 and kept < ThingLibrary.DEEP,
+		"control: a map nested past any part's depth is still cut short (%d of %d levels kept)" % [kept, ThingLibrary.DEEP + 4])
 	var out := ProjectSettings.globalize_path(ROOT).path_join("cup" + ThingLibrary.EXPORT)
 	_ok(ThingLibrary.export_to("Pewter Cup", out).is_empty() and FileAccess.file_exists(out), "a prop is exported to a file")
 	ThingLibrary.remove("Pewter Cup")

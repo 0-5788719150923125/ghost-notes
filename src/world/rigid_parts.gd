@@ -214,7 +214,7 @@ func supported(bi: int) -> bool:
 	var mid := Vector2(c.x, c.z)
 	var hull := Geometry2D.convex_hull(feet)
 	if hull.size() >= 4:
-		if Geometry2D.is_point_in_polygon(mid, hull):
+		if Geo.has_point(hull, mid):
 			return true
 	# ...or near enough the points or the line they make
 	var least := INF

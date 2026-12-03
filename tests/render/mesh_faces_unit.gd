@@ -7,6 +7,8 @@ extends "res://tests/unit_case.gd"
 ##
 ## - A box and an indexed mesh give the triangles `get_faces` gives, point for point (control: the index left unread gives
 ##   another list); no mesh gives none.
+## - A mesh whose points lie off the weld's grid gives `get_faces`' snapped points, point for point (control: its points as they
+##   are differ).
 
 var _fails := 0
 
@@ -35,5 +37,13 @@ func _initialize() -> void:
 	_ok(MeshFaces.of(box) == box.get_faces() and ours == indexed.get_faces() and raw != ours,
 		"the triangles read off the arrays are not get_faces' (control: the bare vertices are another list)")
 	_ok(MeshFaces.of(null).is_empty(), "no mesh has no triangles")
+	var off := SurfaceTool.new()
+	off.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in [Vector3(0.0123456, 0.0, -0.0076543), Vector3(0.2101987, 0.0000449, 0.0), Vector3(-0.0000551, 0.1789012, 0.0333333)]:
+		off.add_vertex(p)
+	var off_mesh := off.commit()
+	var off_raw: PackedVector3Array = off_mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	_ok(MeshFaces.of(off_mesh) == off_mesh.get_faces() and off_raw != off_mesh.get_faces(),
+		"points off the weld's grid are not snapped as get_faces snaps them (control: as they are, they differ)")
 	print("mesh_faces_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)

@@ -118,10 +118,13 @@ A property set stays; one left unset is drawn from the element's own number insi
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
 | `count` Beams | How many beams fall. | `int` | 1 to 30 | 3 to 14 |
-| `width` Width | How wide each beam is, from a pencil's width to a window's. | `float` | 0 to 1 | 0.1 to 0.55 |
+| `width` Width | How wide each beam is: 0 a pencil's width, 1 a window's, and on past it to a whole wall of light. | `float` | 0 to 12 | 0.1 to 0.55 |
 | `inner` Inner shafts | How many narrower shafts fall inside each beam, twice as bright where they cross it. | `int` | 0 to 3 | 0 to 2 |
 | `turn` Direction | Which way they come from, turned round from the scene's own light (degrees). | `float` | -180 to 180 | -60 to 60 |
 | `steep` Steepness | How steeply they fall, over the scene's own light: below 0 lower, as a sun near setting (degrees). | `float` | -40 to 30 | -20 to 12 |
+| `area` Area | How wide a stretch the beams land over: 1 what the scene works on (a desk's top), more out across the room, less gathered to its middle. | `float` | 0.1 to 12 | never: its default until set |
+| `x` Across | Where the middle of the beams lands, left or right of the scene's own (a share of how far they fall). | `float` | -2 to 2 | never: its default until set |
+| `z` Depth | Where the middle of the beams lands, farther or nearer than the scene's own (a share of how far they fall). | `float` | -2 to 2 | never: its default until set |
 | `spread` Spread | How far each beam's way strays from the others' (degrees): 0 all parallel, as through one window; more, as through leaves. | `float` | 0 to 25 | 0 to 9 |
 | `strength` Strength | How strongly they light the haze, and the patches where they land. | `float` | 0 to 1 | 0.3 to 0.7 |
 | `variety` Variety | How the beams' widths stray from the Width: 0 all alike; above 0 some much fatter, below 0 some much skinnier; and how much they differ in brightness. | `float` | -1 to 1 | -0.6 to 0.6 |

@@ -126,9 +126,11 @@ static func settle(path: PackedVector3Array, pinned: Array, radius: float, stiff
 			_push_out(p, held, touched, grid, radius, floor, k == ITERATIONS - 1, before)
 		for i in n:
 			resting[i] = touched[i]
-	# what it rests on pushed out of a last few times, nothing pulling it back in
+	# what it rests on pushed out of a last few times, nothing pulling it back in - the solids last, alone: a link pushed out of
+	# a capsule pressed against a thing would otherwise end in the thing
 	for _k in SETTLE_PASSES:
 		_push_out(p, held, touched, grid, radius, floor, true)
+	_push_out(p, held, touched, grid, radius, floor, false)
 	return p
 
 
@@ -361,7 +363,7 @@ static func _entered(a: Vector3, b: Vector3, sd: Dictionary) -> Vector3:
 static func _inside(q: Vector3, sd: Dictionary) -> bool:
 	if not (sd["box"] as AABB).has_point(q):
 		return false
-	return not sd.has("outline") or Geometry2D.is_point_in_polygon(Vector2(q.x, q.z), sd["outline"])
+	return not sd.has("outline") or Geo.has_point(sd["outline"], Vector2(q.x, q.z))
 
 
 ## [param q] put out of solid [param sd] where it is inside: by its nearest side that leaves it in none of [param near] (a box's

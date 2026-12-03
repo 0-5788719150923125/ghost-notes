@@ -7,11 +7,13 @@ class_name DexWindow
 ## the environment", whose section adds what is picked: Use). Its shelves are listed down its left side under the kind of thing
 ## each holds (Props, Voices, Environment: [method ShelfSection.category]), each with how many it has. Each tile shows an entry's
 ## picture, its name (renamed in place where it can be), its line and its verbs - Use, Hear for a voice, Export… to hand it on in
-## a file, and what its section offers besides; Import… takes such a file in. A filter by words narrows the shelf, opened with the
-## words a section asks for ([method ShelfSection.find]). Pictures are asked for in view and near it first ([method
-## ShelfSection.want_pictures]), every other on the shelf behind them ([method ShelfSection.prepare_pictures]), and each is shown
-## as it arrives; a click on a prop's opens it whole, in 3D ([PropViewer]). It opens centered in the room beside the side panel,
-## never under it ([method Shell.center_beside]). Escape or the window's close hides it.
+## a file, and what its section offers besides; Import… takes such a file in, and "New…" (where the section designs, [method
+## ShelfSection.designs]) docks a few words' room into the window ([PropRefine], [RefineDock]): an agent designs what they ask. A
+## filter by words narrows the shelf, opened with the words a section asks for ([method ShelfSection.find]). Pictures are asked
+## for in view and near it first ([method ShelfSection.want_pictures]), every other on the shelf behind them ([method
+## ShelfSection.prepare_pictures]), and each is shown as it arrives; a click on a prop's opens it whole, in 3D ([PropViewer]). It
+## opens centered in the room beside the side panel, never under it ([method Shell.center_beside]). Escape or the window's close
+## hides it.
 
 ## Its size, at most, against the room beside the panel.
 const MOST := Vector2(0.86, 0.86)
@@ -35,6 +37,8 @@ var _tab := ""                     # "<section index>:<shelf key>"
 var _filter: LineEdit
 var _side: VBoxContainer           # the shelves, under their categories
 var _import: Button
+var _new: Button                   # "New…": the toggle of what the section has an agent design
+var _design: PropRefine = null     # ...its words and its agent, docked into this window
 var _scroll: ScrollContainer
 var _grid: HFlowContainer
 var _status: Label
@@ -91,6 +95,11 @@ func _init() -> void:
 			return
 		_pick_file(FileDialog.FILE_MODE_OPEN_FILE, "", sec.file_kind(), func(path: String) -> void: _answer(sec.import_from(path), true)))
 	top.add_child(_import)
+	_new = Button.new()
+	_new.focus_mode = Control.FOCUS_NONE
+	_new.visible = false
+	_new.pressed.connect(_toggle_design)
+	top.add_child(_new)
 	var body := HBoxContainer.new()
 	body.add_theme_constant_override("separation", 10)
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -264,6 +273,12 @@ func _fill() -> void:
 	_import.visible = not kind.is_empty()
 	_import.tooltip_text = "Take %s someone handed you (a %s file) into your library, read as a made one is." % [
 		String(kind.get("label", "an entry")).to_lower(), String(kind.get("ext", ""))] if not kind.is_empty() else ""
+	var designs := sec.designs() if sec != null else {}
+	_new.visible = not designs.is_empty()
+	_new.text = String(designs.get("label", "New…"))
+	_new.tooltip_text = String(designs.get("tip", ""))
+	if designs.is_empty() and _design != null and RefineDock.is_open(_design):
+		_design.fold()
 	var offers := _offers()
 	_count = offers.size()
 	_version = _versions()
@@ -420,6 +435,36 @@ func hear(path: String) -> void:
 	_player.stream = stream
 	_player.play()
 	_playing = path
+
+
+## "New…" pressed: the words for what the section designs docked into the window, or folded away.
+func _toggle_design() -> void:
+	if _design == null:
+		_design = PropRefine.new("new")
+		_design.asked.connect(_design_asked)
+		_design.stopped.connect(func() -> void:
+			var sec := _section()
+			if sec != null:
+				sec.stop_design())
+	_design.toggle_for("", self, _new)
+
+
+## The section shown has an agent design what [param words] ask for ([method ShelfSection.design]), what it is doing said in
+## the dock until it is done; the shelf then shows what came of it.
+func _design_asked(words: String, pick: Dictionary) -> void:
+	var sec := _section()
+	if sec == null or _design == null:
+		return
+	_design.working(true)
+	_design.say("Designing it")
+	var err: String = await sec.design(words, pick, func(line: String) -> void:
+		if is_instance_valid(_design):
+			_design.say(line))
+	if not is_instance_valid(self) or not is_instance_valid(_design):
+		return
+	_design.working(false)
+	_design.say(err if not err.is_empty() else "Designed, kept in your library and set out.")
+	_answer(err, true)
 
 
 ## What a press answered, said here and to whoever opened it; a change to the shelf shown again ([param again]).

@@ -671,7 +671,7 @@ func _rest_trouble(placed: PackedVector2Array, pts: PackedVector2Array, lit: boo
 		return {"why": _why("flame"), "base": 0.0}
 	var over: PackedVector2Array = sup["outline"]
 	for q in pts:
-		if not Geometry2D.is_point_in_polygon(q, over):
+		if not Geo.has_point(over, q):
 			return {"why": _why("off") % name, "base": 0.0}
 	var bb := Geo.bounds(placed)
 	for r in keep_out:

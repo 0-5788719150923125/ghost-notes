@@ -331,7 +331,7 @@ func _resting() -> void:
 								pts.append(p - mid)
 								hs.append(rj.x + Vector2(rj.y, rj.z).dot(p - mj) + lift)
 					for c in 4:
-						if Geometry2D.is_point_in_polygon(corners[c], cj):
+						if Geo.has_point(cj, corners[c]):
 							covered[c] = true
 				var lowest_gap := INF
 				var highest := -INF

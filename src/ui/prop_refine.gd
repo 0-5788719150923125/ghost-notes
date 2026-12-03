@@ -10,7 +10,8 @@ class_name PropRefine
 ##
 ## The same window refines a picture ([IllustrationPanel]'s Refine…), built with `PropRefine.new("picture", painter)`: its agent
 ## a painter, its words a picture's ([constant WORDS]), and what is made a new version of the picture; and a table show's table
-## (`PropRefine.new("table")`, [TableRefine]), whose agent rewrites its top and cloths.
+## (`PropRefine.new("table")`, [TableRefine]), whose agent rewrites its top and cloths; and the Dex's "New prop…" asks for a
+## prop that is not yet (`PropRefine.new("new")`, [DexWindow]): what to make, and who designs it.
 
 ## What to change, and who changes it (`{agent, model, effort}`).
 signal asked(direction: String, pick: Dictionary)
@@ -19,8 +20,12 @@ signal stopped
 
 
 ## What the window says for each kind of thing it refines: the line over the words, the words' placeholder, who refines it, and
-## the Refine button's tip.
+## the Refine button's tip - and, where it is not a refine, its `title` and its button's `verb`.
 const WORDS := {
+	"new": {"title": "New prop", "verb": "Design",
+		"say": "What to make. The agent designs it as a prop of parts and materials; it is kept in your library and set out here.",
+		"hint": "What it is, what it is made of, how large.", "who": "Who designs the prop.",
+		"go": "Have the agent design it. It is kept in your library and set out where this was opened from."},
 	"prop": {"say": "What to change. The agent changes only what you ask; every other part, size and color stays as it is.",
 		"hint": "Which part is wrong, and how it should be instead.", "who": "Who refines the prop.",
 		"go": "Have the agent make a new version from the one shown. It is added beside the others; the one shown when you close the view is the prop."},
@@ -34,7 +39,7 @@ const WORDS := {
 
 ## The kind of job the agent picked last is kept for between sessions ([method AgentPick.last_for]): a prop's refiner, a
 ## picture's.
-const PICKED := {"prop": "refine_prop", "picture": "refine_picture", "table": "refine_prop"}
+const PICKED := {"prop": "refine_prop", "picture": "refine_picture", "table": "refine_prop", "new": "refine_prop"}
 
 var _what := "prop"
 var _head: Label                  # what it refines, over the words
@@ -63,7 +68,7 @@ func _init(what := "prop", start := {}) -> void:
 	col.add_theme_constant_override("separation", 8)
 	pad.add_child(col)
 	_head = Label.new()
-	_head.text = "Refine"
+	_head.text = String(words.get("title", "Refine"))
 	_head.add_theme_font_size_override("font_size", 14)
 	_head.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	col.add_child(_head)
@@ -105,12 +110,12 @@ func _init(what := "prop", start := {}) -> void:
 	row.add_child(room)
 	_stop = Button.new()
 	_stop.text = "Stop"
-	_stop.tooltip_text = "Give this refining up: nothing is added."
+	_stop.tooltip_text = "Give this up: nothing is added."
 	_stop.visible = false
 	_stop.pressed.connect(func() -> void: stopped.emit())
 	row.add_child(_stop)
 	_go = Button.new()
-	_go.text = "Refine"
+	_go.text = String(words.get("verb", "Refine"))
 	_go.tooltip_text = String(words["go"])
 	_go.pressed.connect(_ask)
 	row.add_child(_go)
@@ -119,7 +124,8 @@ func _init(what := "prop", start := {}) -> void:
 ## Opened for the thing called [param name], docked where [param from] is (the window it is shown in, or the card the Refine
 ## button is on: [method RefineDock.host_of]), whatever it was.
 func open_for(name: String, from: Node) -> void:
-	_head.text = "Refine - %s" % name
+	var called := String((WORDS[_what] as Dictionary).get("title", "Refine"))
+	_head.text = called if name.is_empty() else "%s - %s" % [called, name]
 	RefineDock.open(RefineDock.host_of(from), self)
 	_pick.mark_available()
 	_text.grab_focus()
@@ -174,7 +180,7 @@ func _ask() -> void:
 	if _working:
 		return
 	if _text.text.strip_edges().is_empty():
-		say("Say what to change first.")
+		say("Say what to %s first." % ("make" if _what == "new" else "change"))
 		return
 	_remember()
 	asked.emit(_text.text.strip_edges(), _pick.choice())

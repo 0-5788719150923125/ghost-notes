@@ -1391,7 +1391,7 @@ static func _box_outline(b: AABB, s: Vector3, from: Variant, floor_y: float) -> 
 ## Whether [param p] (x, z) lies in any of [param outlines] ([method caster_outlines]).
 static func in_outlines(outlines: Array, p: Vector2) -> bool:
 	for o in outlines:
-		if (o as PackedVector2Array).size() >= 3 and Geometry2D.is_point_in_polygon(p, o):
+		if (o as PackedVector2Array).size() >= 3 and Geo.has_point(o, p):
 			return true
 	return false
 

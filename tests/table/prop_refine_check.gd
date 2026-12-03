@@ -517,6 +517,9 @@ func _scenes() -> void:
 	var pictured := 0
 	var offered := 0
 	for r in all_sec.rows():
+		# (the desk itself is no prop: its top is the card's own fields, [DeskMake])
+		if String(r["key"]) == DeskProps.DESK:
+			continue
 		var p: Dictionary = all_sec.prop_of(String(r["key"]))
 		offered += 1
 		pictured += int(not p.is_empty()

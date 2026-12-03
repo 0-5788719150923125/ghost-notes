@@ -1108,7 +1108,7 @@ static func _tip_axis(touching: PackedVector3Array, c: Vector3) -> Array:
 	for p in touching:
 		pts2.append(flat.call(p))
 	var hull := Geometry2D.convex_hull(pts2)
-	if hull.size() >= 4 and Geometry2D.is_point_in_polygon(cf, hull):
+	if hull.size() >= 4 and Geo.has_point(hull, cf):
 		return []
 	var best := -1
 	var least := INF
