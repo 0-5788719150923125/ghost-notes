@@ -102,7 +102,7 @@ func _run() -> void:
 		strip.append(ref)
 	for s in _arg(args, "at", "600").split(",", false):
 		var t := String(s).to_float()
-		tp.tick(t, func(_ch: String) -> Array: return [])
+		tp.tick(t, {})
 		for _i in 3:
 			await get_tree().process_frame
 		var got := vp.get_texture().get_image()

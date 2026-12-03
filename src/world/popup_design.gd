@@ -24,7 +24,7 @@ class_name PopupDesign
 ## `<!-- popup: -->` its cut-outs).
 
 ## The most cut-outs a designed spread stands (beside its scenery and floor).
-const MOST := 5
+const MOST := 10
 const FILE := "popup.json"
 
 

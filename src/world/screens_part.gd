@@ -22,26 +22,67 @@ const FIELDS := {
 ## What screen [param key] shows at [param t]: `{shown, since}` - `shown` a picture's key (`clip:KEY` for a moving one), `live`,
 ## or "" for nothing; `since` how long it has shown it (negative: how long since it went dark; INF: never anything).
 func shown_at(key: String, t: float) -> Dictionary:
-	var plan := format.act_plan() if format != null else {}
-	var acts: Array = plan.get("acts", [])
-	var t0s: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
+	_shown(key, t)
+	return {"shown": _on_shown, "since": _on_since}
+
+
+## [method shown_at] into [member _on_shown] and [member _on_since], the acts as a frame reads them ([method _index]).
+func _shown(key: String, t: float) -> void:
+	var plan := format.held_plan() if format != null else Format.ActPlan.new()
+	if _acts_changed(plan.acts):
+		_index(plan.acts)
+	var t0s := plan.t0
 	var shown := ""
 	var since := INF
-	for i in acts.size():
-		var a: Dictionary = acts[i]
-		if t0s[i] > t or t0s[i] == INF or String(a.get("screen", "")) != key:
+	for i in _ix_n:
+		if t0s[i] > t or t0s[i] == INF or _ix_screen[i] != key:
 			continue
-		match String(a["kind"]):
-			"picture":
-				shown = ("clip:" if a.has("clip") else "") + String(a["key"])
+		match _ix_kind[i]:
+			Act.PICTURE:
+				shown = _ix_shown[i]
 				since = t - t0s[i]
-			"live":
+			Act.LIVE:
 				shown = "live"
 				since = t - t0s[i]
-			"off":
+			Act.OFF:
 				shown = ""
 				since = -(t - t0s[i])
-	return {"shown": shown, "since": since}
+	_on_shown = shown
+	_on_since = since
+
+
+## The acts as a frame reads them ([method _index]): each one's kind, its screen, and what a picture shows (`clip:KEY` for a
+## moving one).
+enum Act { OTHER, PICTURE, LIVE, OFF }
+var _ix_of = null
+var _ix_n := 0
+var _ix_kind := PackedByteArray()
+var _ix_screen := PackedStringArray()
+var _ix_shown := PackedStringArray()
+var _on_shown := ""
+var _on_since := INF
+
+
+func _acts_changed(acts: Array) -> bool:
+	return not is_same(acts, _ix_of) or acts.size() != _ix_n
+
+
+func _index(acts: Array) -> void:
+	_ix_of = acts
+	_ix_n = acts.size()
+	_ix_kind.resize(_ix_n)
+	_ix_screen.resize(_ix_n)
+	_ix_shown.resize(_ix_n)
+	for i in _ix_n:
+		var a: Dictionary = acts[i]
+		var kind := Act.OTHER
+		match String(a["kind"]):
+			"picture": kind = Act.PICTURE
+			"live": kind = Act.LIVE
+			"off": kind = Act.OFF
+		_ix_kind[i] = kind
+		_ix_screen[i] = String(a.get("screen", ""))
+		_ix_shown[i] = ("clip:" if a.has("clip") else "") + String(a["key"]) if kind == Act.PICTURE else ""
 
 
 ## The eye on a screen as a picture lands on it or it goes dark (unless `unwatched`, or a screen of `unseen`).
@@ -179,9 +220,9 @@ func pose(t: float) -> Dictionary:
 		if bool(format.asked("show_on", [key, m, t], false)):
 			out[key] = {"glow": 0.35 * float(format.asked("film_power", [key], 0.0))}
 			continue
-		var on_it := shown_at(key, t)
-		var shown := String(on_it["shown"])
-		var since := float(on_it["since"])
+		_shown(key, t)
+		var shown := _on_shown
+		var since := _on_since
 		var power := 1.0
 		var tex: Texture2D = null
 		var snowing := false
@@ -239,7 +280,8 @@ func look_key(a: Dictionary) -> String:
 # --- the clips' frames ([method take_clips]) ------------------------------------------------------------------------------------
 
 var _clips := {}                      # a clip's key -> its frames ([method Illustrations.clip_frame])
-var _clip_tex := {}                   # ...and the frame it shows: {i, tex}
+var _clip_tex := {}                   # ...and as a frame reads it ([Clip]), taken from these
+var _clips_seen = null
 
 
 ## The clips the document names ([param clips]: key -> its frames), none shown yet.
@@ -250,23 +292,51 @@ func take_clips(clips: Dictionary) -> void:
 
 ## Clip [param key]'s frame [param secs] into it, looping ([method Illustrations.clip_frame]); null until it is imported.
 func clip_frame(key: String, secs: float) -> Texture2D:
-	var clip: Dictionary = _clips.get(key, {})
-	if clip.is_empty() or int(clip.get("frames", 0)) <= 0:
+	var clip: Clip = _clip_of(key)
+	if clip == null or clip.frames <= 0:
 		return null
-	var i := posmod(int(floor(maxf(secs, 0.0) * float(clip.get("fps", 12)))), int(clip["frames"]))
-	var cur: Dictionary = _clip_tex.get(key, {})
-	if int(cur.get("i", -1)) == i:
-		return cur["tex"]
-	var img := Image.load_from_file(Illustrations.clip_frame(clip, i))
+	var i := posmod(int(floor(maxf(secs, 0.0) * clip.fps)), clip.frames)
+	if clip.i == i:
+		return clip.tex
+	var img := Image.load_from_file(Illustrations.clip_frame(clip.row, i))
 	if img == null or img.is_empty():
-		return cur.get("tex")
-	var tex: ImageTexture = cur.get("tex")
+		return clip.tex
+	var tex := clip.tex
 	if tex != null and Vector2i(tex.get_size()) == img.get_size():
 		tex.update(img)
 	else:
 		tex = ImageTexture.create_from_image(img)
-	_clip_tex[key] = {"i": i, "tex": tex}
+	clip.i = i
+	clip.tex = tex
 	return tex
+
+
+## A clip as a frame reads it: its row ([method Illustrations.clip_frame]'s), how many frames and how fast, and the frame it shows
+## (-1 none yet).
+class Clip:
+	var row := {}
+	var frames := 0
+	var fps := 12.0
+	var i := -1
+	var tex: ImageTexture = null
+
+
+## Clip [param key] ([Clip]), taken the first time it is asked; null where the document names none.
+func _clip_of(key: String) -> Clip:
+	if not is_same(_clips, _clips_seen):
+		_clips_seen = _clips
+		_clip_tex = {}
+	if _clip_tex.has(key):
+		return _clip_tex[key]
+	var row: Dictionary = _clips.get(key, {})
+	var clip: Clip = null
+	if not row.is_empty():
+		clip = Clip.new()
+		clip.row = row
+		clip.frames = int(row.get("frames", 0))
+		clip.fps = float(row.get("fps", 12))
+	_clip_tex[key] = clip
+	return clip
 
 
 ## A moving picture: group 1 its screen and what it is told ([method ScriptWalk.pinned]), 2 the clip's file name, 3 its words.

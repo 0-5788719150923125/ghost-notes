@@ -1,15 +1,15 @@
 extends TextWalk
 class_name PopupWalk
 
-## PopupWalk - what the voice reads of a pop-up book ([PopupPart]): the note's words up to its unread line, its citations
-## out (as [TextWalk] reads any note), with the book's rests in them - one after the title while the cover opens and the first
-## scene stands up ([constant OPEN_REST]), and one at each later scene while the leaf turns and the next scene stands
-## ([constant TURN_REST]). A scene opens as the layout opens one ([method PopupLayout.scenes_of]): at a picture mark that
-## follows words. A [TextWalk] the format's rows hand the reading ([PopupRows]).
+## PopupWalk - what the voice reads of a pop-up book ([PopupPart]): the note's words up to its unread line, its citations out (as
+## [TextWalk] reads any note), with the book's rests in them - one after the title while the cover opens and the first scene
+## stands up ([constant OPEN_REST]), and one at each later scene while the camera pulls out to the whole spread, the leaf turns
+## and the next scene stands ([constant TURN_REST]). A scene opens as the layout opens one ([method PopupLayout.scenes_of]): at a
+## picture mark that follows words. A [TextWalk] the format's rows hand the reading ([PopupRows]).
 
 ## Seconds the voice rests after the title, and at each later scene.
 const OPEN_REST := 5.4
-const TURN_REST := 3.4
+const TURN_REST := 4.4
 
 
 func spoken(text: String, title: String) -> Dictionary:

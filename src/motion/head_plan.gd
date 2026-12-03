@@ -373,9 +373,30 @@ static func bounded(p: Vector3) -> Vector3:
 	return q if d >= NEAREST else (q.normalized() if d > 1e-5 else Vector3.BACK) * NEAREST
 
 
-## The head at time [param t] of [param plan]: `{mouth, eyes, look, up, turn, tilt, roll}` - the mouth's and the eyes' places
-## (listener frame, m), the way the eyes look and the head's up (unit vectors), its turn, tip and lean (degrees).
+## The head at time [param t] of [param plan]: `{mouth, eyes, look, up, facing, turn, tilt, roll}` - the mouth's and the eyes'
+## places (listener frame, m), the way the eyes look, the head's up and the way it faces (unit vectors), its turn, tip and lean
+## (degrees).
 static func pose_at(plan: Dictionary, t: float) -> Dictionary:
+	return posed(plan, t).as_dict()
+
+
+## The head at a moment ([method pose_at]), typed.
+class Pose:
+	var mouth := Vector3.ZERO
+	var eyes := Vector3.ZERO
+	var look := Vector3.ZERO
+	var up := Vector3.ZERO
+	var facing := Vector3.ZERO
+	var turn := 0.0
+	var tilt := 0.0
+	var roll := 0.0
+
+	func as_dict() -> Dictionary:
+		return {"mouth": mouth, "eyes": eyes, "look": look, "up": up, "facing": facing, "turn": turn, "tilt": tilt, "roll": roll}
+
+
+## [method pose_at] typed ([Pose]).
+static func posed(plan: Dictionary, t: float) -> Pose:
 	var keys: Array = plan.get("keys", [])
 	var seed := int(plan.get("seed", 1))
 	if keys.is_empty():
@@ -414,7 +435,7 @@ static func pose_at(plan: Dictionary, t: float) -> Dictionary:
 ## faces).
 static func _posed(mouth_in: Vector3, turn_in: float, tilt_in: float, roll_in: float, look_from: String, look_to: String,
 	k: float,
-		seed: int, t: float, plan: Dictionary) -> Dictionary:
+		seed: int, t: float, plan: Dictionary) -> Pose:
 	var feel: Dictionary = plan.get("feel", FEEL)
 	var sway := clampf(float(feel.get("sway", 1.0)), 0.0, 3.0)
 	var spin := clampf(float(feel.get("turns", 1.0)), 0.0, 2.0) * sway
@@ -439,9 +460,16 @@ static func _posed(mouth_in: Vector3, turn_in: float, tilt_in: float, roll_in: f
 		else ahead
 	var to := _wavered(((targets[look_to] as Vector3) - eyes).normalized(), waver) if targets.get(look_to) is Vector3 else ahead
 	look = from.slerp(to, clampf(k, 0.0, 1.0)) if from.dot(to) > -0.999 else to
-	return {"mouth": mouth, "eyes": eyes, "look": look.normalized(), "up": up.normalized(),
-		"facing": (head * Vector3.FORWARD).normalized(),
-		"turn": turn, "tilt": tilt, "roll": roll}
+	var p := Pose.new()
+	p.mouth = mouth
+	p.eyes = eyes
+	p.look = look.normalized()
+	p.up = up.normalized()
+	p.facing = (head * Vector3.FORWARD).normalized()
+	p.turn = turn
+	p.tilt = tilt
+	p.roll = roll
+	return p
 
 
 ## The way [param dir] (a unit vector) turned by [param waver] in its own frame.
@@ -455,13 +483,13 @@ static func _wavered(dir: Vector3, waver: Basis) -> Vector3:
 ## from the mouth's angle round it), `y` its nearness (-1 backed off to 1 fully in, home 0) and `z` how muffled it is (0 the mouth
 ## facing the microphone, 1 turned away).
 static func lane_at(plan: Dictionary, t: float) -> Vector3:
-	var pose := pose_at(plan, t)
-	var m: Vector3 = pose["mouth"]
+	var pose := posed(plan, t)
+	var m := pose.mouth
 	var pan := clampf(m.x / maxf(m.length(), 1e-4), -1.0, 1.0)
 	var d := maxf(m.length(), NEAREST)
 	var home := HOME.length()
 	var near := log(home / d) / log(home / 0.15) if d < home else -log(d / home) / log(0.8 / home)
-	var off := rad_to_deg((pose["facing"] as Vector3).angle_to(-m.normalized()))
+	var off := rad_to_deg(pose.facing.angle_to(-m.normalized()))
 	var muffle := pow(clampf((off - MUFFLE_FROM) / (MUFFLE_FULL - MUFFLE_FROM), 0.0, 1.0), 1.2)
 	return Vector3(pan, clampf(near, -1.0, 1.0), muffle)
 
@@ -485,7 +513,7 @@ static func measure(phrase: Dictionary, tries := 3) -> Dictionary:
 		var t := 0.0
 		while t <= end:
 			var l := lane_at(plan, t)
-			var m: Vector3 = pose_at(plan, t)["mouth"]
+			var m := posed(plan, t).mouth
 			samples.append(m)
 			out["pan_lo"] = minf(float(out["pan_lo"]), l.x)
 			out["pan_hi"] = maxf(float(out["pan_hi"]), l.x)

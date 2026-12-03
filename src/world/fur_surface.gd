@@ -4,7 +4,7 @@ class_name FurSurface
 ## FurSurface - the windscreen's layer ([constant HandLayer.SURFACES] `ball`): a soft round thing stroked and pressed, a verb's
 ## law laid over its fur ([method on]; [method cup], [method tap], the brush's sweep, [method brush]) round its own middle
 ## (`fur_c`) as big as it is measured (`fur_r`, `fur_len`), and, each frame in the work's, its fur pressed where the fingertips
-## touch it ([method work_tick], [method press]). The laying is a worker's: pure on the act and the set's `geo`.
+## touch it ([method work_tick]). The laying is a worker's: pure on the act and the set's `geo`.
 ##
 ## Test: tests/studio/studio_script_check.gd.
 
@@ -125,15 +125,90 @@ func work_tick(t: float, solver: bool) -> void:
 	var by := hands_work
 	if solver or by == null or by.set_of().is_empty():
 		return
-	var stood := by.set_of()
-	var rigs: Dictionary = stood["rigs"]
-	var geo: Dictionary = stood["geo"]
-	var lis: Transform3D = geo["listener"]
-	var things: Dictionary = hands_of(geo).get("things", {})
-	for k in things:
-		var row: Dictionary = things[k]
-		if String(row.get("kind", "")) == "ball" and rigs.has(String(row.get("rig", ""))):
-			press(rigs[String(row["rig"])], by.hold_at(t)["touches"], lis, geo.get("fur_c", lis.origin))
+	var view := by.set_view()
+	if not is_same(view, _view_seen):
+		_take_view(view)
+	if _balls.is_empty():
+		return
+	by.hold_at(t)
+	var n := _fingers_of(by)
+	for rig in _balls:
+		(rig as PropRig).press_fur(_tv, _pv, n)
+
+
+## The set as the windscreens are pressed on it ([method _take_view]): each windscreen's rig, the listener and the windscreen's
+## own middle; each hand's track as last taken (its places, depths and sweeps); the fingertips as last laid out.
+var _view_seen: HandsWork.SetView = null
+var _balls: Array = []
+var _lis := Transform3D()
+var _middle := Vector3.ZERO
+var _tracks_seen: Array = [null, null]
+var _track_at: Array = [null, null]
+var _track_depth: Array = [null, null]
+var _track_push: Array = [null, null]
+var _tv := PackedVector4Array()
+var _pv := PackedVector3Array()
+
+
+func _take_view(view: HandsWork.SetView) -> void:
+	_view_seen = view
+	_balls = []
+	var lis: Transform3D = view.geo["listener"]
+	_lis = lis
+	_middle = view.geo.get("fur_c", lis.origin)
+	for k in view.things:
+		var row: Dictionary = view.things[k]
+		if String(row.get("kind", "")) == "ball" and view.rigs.has(String(row.get("rig", ""))):
+			_balls.append(view.rigs[String(row["rig"])])
+
+
+## Hand [param slot]'s track ([param tc]: `{at, depth, push}`) taken.
+func _take_track(slot: int, tc: Dictionary) -> void:
+	_tracks_seen[slot] = tc
+	_track_at[slot] = tc["at"]
+	_track_depth[slot] = tc["depth"]
+	_track_push[slot] = tc["push"]
+
+
+## Each hand on the windscreen as [param by] last held it ([member HandsWork.touch_track]) as the fingertips that press it: three
+## across the stroke, each with where it was a moment ago pressing less ([constant TRAIL]), so the fur is combed along the stroke
+## and springs back behind it, spread round the windscreen's own middle. Laid out in [member _tv] (each one's place and depth) and
+## [member _pv] (its sweep), padded to [constant Props.TOUCH_MOST]: how many press.
+func _fingers_of(by: HandsWork) -> int:
+	_tv.clear()
+	_pv.clear()
+	for slot in 2:
+		var tc: Variant = by.touch_track[slot]
+		if tc == null:
+			continue
+		if not is_same(tc, _tracks_seen[slot]):
+			_take_track(slot, tc)
+		var u := by.touch_u[slot]
+		var fade := by.touch_fade[slot]
+		for tr in TRAIL:
+			var uu := u - float(tr[0])
+			if uu < 0.0:
+				continue
+			var p := Gesture.at3(_track_at[slot], uu)
+			var dep := Gesture.at(_track_depth[slot], uu) * float(tr[1]) * fade
+			if dep <= 0.0:
+				continue
+			var push := Gesture.at3(_track_push[slot], uu)
+			var nrm := (p - _middle).normalized()
+			var across := push.cross(nrm)
+			if across.length() < 1e-5:
+				across = _lis.basis.y.cross(nrm)
+			across = across.normalized()
+			for f in [-1.0, 0.0, 1.0]:
+				if _tv.size() >= Props.TOUCH_MOST:
+					break
+				var at: Vector3 = p + across * f * FINGER
+				_tv.append(Vector4(at.x, at.y, at.z, dep * (1.0 if f == 0.0 else 0.85)))
+				_pv.append(push)
+	var n := _tv.size()
+	_tv.resize(Props.TOUCH_MOST)
+	_pv.resize(Props.TOUCH_MOST)
+	return n
 
 
 ## Where on the windscreen a hand is (world): [param v] from its middle (the listener's frame, m) - the windscreen's own middle
@@ -142,39 +217,3 @@ static func at(geo: Dictionary, v: Vector3) -> Vector3:
 	var lis: Transform3D = geo["listener"]
 	return (geo["fur_c"] as Vector3) + lis.basis * v if geo.get("fur_c") is Vector3 else lis * v
 
-
-## The windscreen of rig [param rig] pressed where the fingertips touch it: [param touches] each hand on it (`{track, u, fade}`,
-## or null), [param lis] the listener, [param middle] the windscreen's own middle ([method fingers]).
-static func press(rig: PropRig, touches: Array, lis: Transform3D, middle: Vector3) -> void:
-	rig.touch_all(fingers(touches, lis, middle))
-
-
-## Each hand on the windscreen ([param hands]: per hand `{track, u, fade}` or null) as the fingertips that press it: three across
-## the stroke, each with where it was a moment ago pressing less ([constant TRAIL]), so the fur is combed along the stroke and
-## springs back behind it. [param lis] is the listener; [param middle] the windscreen's own middle, what the fingertips spread
-## round.
-static func fingers(hands: Array, lis: Transform3D, middle: Vector3) -> Array:
-	var out: Array = []
-	for h in hands:
-		if h == null:
-			continue
-		var tc: Dictionary = (h as Dictionary)["track"]
-		var u := float(h["u"])
-		var fade := float(h["fade"])
-		for tr in TRAIL:
-			var uu := u - float(tr[0])
-			if uu < 0.0:
-				continue
-			var p := Gesture.at3(tc["at"], uu)
-			var dep := Gesture.at(tc["depth"], uu) * float(tr[1]) * fade
-			if dep <= 0.0:
-				continue
-			var push := Gesture.at3(tc["push"], uu)
-			var nrm := (p - middle).normalized()
-			var across := push.cross(nrm)
-			if across.length() < 1e-5:
-				across = lis.basis.y.cross(nrm)
-			across = across.normalized()
-			for f in [-1.0, 0.0, 1.0]:
-				out.append({"at": p + across * f * FINGER, "depth": dep * (1.0 if f == 0.0 else 0.85), "push": push})
-	return out

@@ -158,6 +158,7 @@ func hold_at(t: float) -> Dictionary:
 	_held = {"posed": {}, "touches": [null, null], "shake": {}, "brushing": -1}
 	_holding = {}
 	_brushing = -1
+	touch_track = [null, null]
 	if _stood.is_empty():
 		return _held
 	var set := _set
@@ -184,6 +185,9 @@ func hold_at(t: float) -> Dictionary:
 		for tc in a.touches:
 			if slot < 2:
 				touches[slot] = {"track": tc, "u": minf(held_u, a.secs), "fade": 1.0 - lifted}
+				touch_track[slot] = tc
+				touch_u[slot] = minf(held_u, a.secs)
+				touch_fade[slot] = 1.0 - lifted
 			slot += 1
 		for j in a.shake_keys.size():
 			var k: Variant = a.shake_keys[j]
@@ -209,6 +213,13 @@ func hold_at(t: float) -> Dictionary:
 	_holding = posed
 	_brushing = brushing
 	return _held
+
+
+## Each hand on the windscreen as [method hold_at] last had it (its `touches`), typed: its track (`{at, depth, push}`, null for
+## none), how far into it and how much of its press is left.
+var touch_track: Array = [null, null]
+var touch_u := PackedFloat64Array([0.0, 0.0])
+var touch_fade := PackedFloat64Array([0.0, 0.0])
 
 
 ## The act holding the brush at show time [param t] (-1 none, [method hold_at]).

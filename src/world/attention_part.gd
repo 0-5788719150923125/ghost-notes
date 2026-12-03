@@ -97,14 +97,13 @@ func tick(delta: float, t: float) -> void:
 	var cam := format.world_camera
 	if cam == null or home.is_empty():
 		return
-	var want := at(t)
-	var aim: Vector3 = want["aim"]
-	var eye: Vector3 = want["eye"]
-	var fov := float(want["fov"])
-	var key := String(setting("camera"))
-	if not key.is_empty():
+	var w := _at(t)
+	var aim := _lk_aim[w] if w >= 0 else _home_aim
+	var eye := _lk_eye[w] if w >= 0 else _home_eye
+	var fov := _lk_fov[w] if w >= 0 else _home_fov
+	if not _camera.is_empty():
 		aim += Cameras.sway_at(t,
-			Cameras.entry_of(Cameras.sanitize(format.feed.cameras if format.feed != null else [], true, format.key), key))
+			Cameras.entry_of(Cameras.sanitize(format.feed.cameras if format.feed != null else [], true, format.key), _camera))
 	follow()
 	if _snap:
 		_follow.snap([aim, eye, fov])
@@ -123,25 +122,95 @@ func eye_spot(t: float) -> Dictionary:
 
 
 func at(t: float) -> Dictionary:
-	var best := {}
+	var w := _at(t)
+	return (looks[w] as Dictionary)["spot"] if w >= 0 else home
+
+
+## [method at] as the look's place in [member looks] (-1 the whole view), the looks as a frame reads them ([method _index]).
+func _at(t: float) -> int:
+	if not is_same(settings, _settings_seen):
+		_take_settings()
+	if _looks_changed():
+		_index()
+	var best := -1
 	var last_end := -INF
-	var last := {}
-	var linger := float(setting("home_after"))
-	for e in looks:
-		var d: Dictionary = e
-		if float(d["t0"]) > t:
+	var last := -1
+	var linger := _home_after
+	for k in _lk_t0.size():
+		if _lk_t0[k] > t:
 			break
-		if t < float(d["t1"]):
-			best = d["spot"]
-		elif float(d["t1"]) > last_end:
-			last_end = float(d["t1"])
-			last = d["spot"]
-			linger = float(d.get("linger", setting("home_after")))
-	if not best.is_empty():
+		if t < _lk_t1[k]:
+			best = k
+		elif _lk_t1[k] > last_end:
+			last_end = _lk_t1[k]
+			last = k
+			linger = _lk_linger[k] if not is_nan(_lk_linger[k]) else _home_after
+	if best >= 0 and _lk_spot[best]:
 		return best
-	if not last.is_empty() and t - last_end < linger:
+	if last >= 0 and _lk_spot[last] and t - last_end < linger:
 		return last
-	return home
+	return -1
+
+
+## The looks as a frame reads them ([method _index]): when each holds, how long it lingers (NAN for `home_after`), whether it has
+## a spot, and its spot's aim, eye and lens; the whole view's too. Its settings `camera` and `home_after`, taken where they are
+## another.
+var _looks_of = null
+var _looks_n := -1
+var _home_of = null
+var _lk_t0 := PackedFloat64Array()
+var _lk_t1 := PackedFloat64Array()
+var _lk_linger := PackedFloat64Array()
+var _lk_spot := PackedByteArray()
+var _lk_aim := PackedVector3Array()
+var _lk_eye := PackedVector3Array()
+var _lk_fov := PackedFloat64Array()
+var _home_aim := Vector3.ZERO
+var _home_eye := Vector3.ZERO
+var _home_fov := 0.0
+var _settings_seen = null
+var _camera := ""
+var _home_after := 0.0
+
+
+func _looks_changed() -> bool:
+	return not is_same(looks, _looks_of) or looks.size() != _looks_n or not is_same(home, _home_of)
+
+
+func _index() -> void:
+	_looks_of = looks
+	_looks_n = looks.size()
+	_home_of = home
+	_lk_t0.resize(_looks_n)
+	_lk_t1.resize(_looks_n)
+	_lk_linger.resize(_looks_n)
+	_lk_spot.resize(_looks_n)
+	_lk_aim.resize(_looks_n)
+	_lk_eye.resize(_looks_n)
+	_lk_fov.resize(_looks_n)
+	for k in _looks_n:
+		var d: Dictionary = looks[k]
+		var spot: Dictionary = d["spot"]
+		_lk_t0[k] = float(d["t0"])
+		_lk_t1[k] = float(d["t1"])
+		_lk_linger[k] = float(d["linger"]) if d.has("linger") else NAN
+		_lk_spot[k] = 0 if spot.is_empty() else 1
+		_lk_aim[k] = spot.get("aim", Vector3.ZERO)
+		_lk_eye[k] = spot.get("eye", Vector3.ZERO)
+		_lk_fov[k] = float(spot.get("fov", 0.0))
+	_home_aim = home.get("aim", Vector3.ZERO)
+	_home_eye = home.get("eye", Vector3.ZERO)
+	_home_fov = float(home.get("fov", 0.0))
+
+
+func _take_settings() -> void:
+	_settings_seen = settings
+	_camera = String(setting("camera"))
+	_home_after = float(setting("home_after"))
+
+
+func settings_changed() -> void:
+	_settings_seen = null
 
 
 ## [param attn]'s looks settled so what is turned to is seen (above), in order, the whole view [param whole] (where none is given,

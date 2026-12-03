@@ -740,6 +740,8 @@ _What of a book its page camera frames: wide on the spread, closing in on the li
 
 BookFramingPart - what of a book its page camera frames (`PageCameraPart`, answering its `page_shot`; its pages and bound book before it in its definition, `the_pages`, `the_bound_book`): a wide look at the spread most of the time, closing in on the lines being read as the reading gets under way and pulling back before the leaf turns, as a pure function of the reading position, so a render frames what the live reading framed. A book a pen writes is framed on the line the pen writes (`book_writing_at`), looked for as far ahead as the camera looks (`PageCameraPart.lead`); a pop-up book's bare spread is seen from its own wide look (`book_spread_bare`). It frames after the book has turned and laid out, through the book's own eye; the page camera moves it.
 
+A book framed by its pages (`close_on: page`, the pop-up book's) is a reading camera: close on the page being read - the left page from its first words, the right from as far ahead of its first word as the camera looks - and wide on the whole spread before each turn (from the camera row's `out_before` before the leaf lifts, timed by the next spread's first word and the book's turn lead, or by the last word read where nothing follows), held while the leaf turns and until the row's `in_after` after it lies still, then close on the new left page. Every look is fitted to the frame it is shown in (`PageShot.fit`, the lens on the frame's short side, `Cameras.keep`): close, the page and what stands on it (`rise`) at the row's `page_fill` - across a portrait frame's width, up a landscape frame's height, some of the facing page beside it - and wide, the closed cover and the bare spread, the whole of it at its `spread_fill`.
+
 A book of frames (the part that answers `book_reading_at`: the frame read, `FramedScenesPart`) is framed by its camera's row of `Cameras` (the comic's `panels`): each cut a shot of the frame read, fitted to it - near enough that it fills between the row's `open` and `close` of the frame's height, all of it in shot where it must be seen whole - from an angle that walks a little each shot (its `swing`), through the row's `lens`; wide on the spread while the leaf turns.
 
 Test: tests/format/comic_camera_check.gd (a book of frames), tests/format/book_look_probe.gd (pictures).
@@ -753,9 +755,13 @@ Test: tests/format/comic_camera_check.gd (a book of frames), tests/format/book_l
 | `arc_in` Closing in | `0.12` | The share of a spread's words the camera spends closing in on the text. |
 | `arc_out` Pulling back | `0.12` | The share of a spread's words it spends pulling back to wide before the turn. |
 | `wide_aim` Wide aim | `[0.0, 0.0, 0.06]` | Where the wide view aims (the book's units, from the spread's middle). |
-| `bare_view` Bare spread | `{}` | The wide view of a spread with nothing standing on it (the book's `book_spread_bare`), `{dist, pitch, aim: [x, y, z]}` (none: as any spread). |
+| `bare_view` Bare spread | `{}` | The wide view of a spread with nothing standing on it (the book's `book_spread_bare`), `{dist, pitch, aim: [x, y, z]}` (none: as any spread; `close_on: page`, from its pitch, fitted to the frame). |
 | `local_aim` Close aim | `{'across': 0.9, 'up': 0.0, 'lines': [-0.45, 0.5], 'mid': 0.0, 'scale': 1.0, 'add': 0.05}` | Where the close view aims: `across` the share of the page out from the spine, `up` off the paper, and along the page `add + scale * (the line read, kept within `lines`, - mid)`. |
-| `cover_view` Cover shot | `{}` | A shot of the closed cover eased from as it opens, `{dist, pitch, aim: [x, y, z]}` (none: the spread framed half as wide on the closed half). |
+| `cover_view` Cover shot | `{}` | A shot of the closed cover eased from as it opens, `{dist, pitch, aim: [x, y, z]}` (none: the spread framed half as wide on the closed half; `close_on: page`, from its pitch, fitted to the frame). |
+| `close_on` Close on | `line` | What the close view frames: `line`, the line read; `page`, the page read, every view fitted to the frame and wide on the spread before each turn. |
+| `tall_pitch` Wide pitch, tall | `0.0` | How steeply the wide view looks down in a frame taller than it is wide (degrees; 0: as `wide_pitch`), so the spread fitted to its width stands on the desk rather than under the room past it (`close_on: page`). |
+| `rise` Rise | `0.0` | How high what stands on a page reaches (the book's units), kept in a view fitted to the frame (`close_on: page`). |
+| `rise_at` Rise at | `0.0` | Where on the page that height stands, toward the reader (the book's z, from the page's middle). |
 
 Named by: `comic`, `book`, `popup`, `notebook`.
 
@@ -846,7 +852,7 @@ Its pages are boards, so a leaf turns flat (the bound book's `boards`). What sta
 
 A piece folds flat as its spread closes - with the cover as the book opens, and as a leaf turns, the old scene folding onto the rising leaf as the new one rises from under it: every crease leans as a V-fold's does (`crease`: square to both feet, each at `FOLD` to the spine), while each foot of the piece rides its own page. Exact for a V; for any other shape nothing ever passes through a page, and every crease of a spread leans together, so the pieces fold as a stack.
 
-THE VOICE WAITS FOR THE BOOK (`PopupWalk` rests it): after the title, while the cover opens and the first scene stands up, and at each scene, while the leaf turns (`book_turn_lead`) and the next scene stands. It opens on the closed book seen from above, its painted cover (`<!-- image (cover): -->`) held while the title is read; after the sources (what follows the unread line) the cover shuts again, the camera rises back over it, and only then does the picture fade.
+THE VOICE WAITS FOR THE BOOK (`PopupWalk` rests it): after the title, while the cover opens and the first scene stands up, and at each scene, while the camera pulls out to the spread, the leaf turns (`book_turn_lead`) and the next scene stands. The camera is the book's reading camera (`BookFramingPart`, `close_on: page`): close on the page read, fitted to the frame (portrait as well as landscape), wide on the spread about each turn. It opens on the closed book seen from above, its painted cover (`<!-- image (cover): -->`) held while the title is read; after the sources (what follows the unread line) the cover shuts again, the camera rises back over it, and only then does the picture fade.
 
 Named by: `popup`.
 

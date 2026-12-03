@@ -106,16 +106,125 @@ func moves() -> Array:
 	return _moves
 
 
+## The acts and the words as they stand now; the acts indexed again where they are another list ([method _index]).
 func _p() -> void:
-	var plan := format.act_plan() if format != null else {}
-	_acts = plan.get("acts", [])
-	_t0 = plan.get("t0", PackedFloat32Array())
-	_sp = plan.get("sp", PackedFloat32Array())
-	_chars = plan.get("chars", {})
-	var w := format.words_followed() if format != null else {}
-	var f: ReadingFollower = w.get("follower")
+	var plan := format.held_plan() if format != null else Format.ActPlan.new()
+	_acts = plan.acts
+	_t0 = plan.t0
+	_sp = plan.sp
+	_chars = plan.chars
+	if _acts_changed():
+		_index()
+	var w := format.held_words() if format != null else Format.WordsHeld.new()
+	var f := w.follower
 	_said0 = f.said0 if f != null else PackedFloat32Array()
 	_said1 = f.said1 if f != null else PackedFloat32Array()
+
+
+## The acts as a frame reads them ([method _index]): each one's kind, its phone, its length; a text's words; a reply's text; the
+## word after a typed act (a reply's, a post's: [method sent_at]); a fade's clock (-1 for none) and how long it takes.
+enum Act { OTHER, RING, TEXT, REPLY, FADE }
+var _ix_of = null                         # the acts indexed, and how many there were
+var _ix_n := -1
+var _ix_kind := PackedByteArray()
+var _ix_label := PackedStringArray()
+var _ix_len := PackedFloat64Array()
+var _ix_words := PackedStringArray()
+var _ix_text := PackedStringArray()
+var _ix_to := PackedInt32Array()
+var _ix_clock := PackedInt32Array()
+var _ix_secs := PackedFloat64Array()
+
+
+func _acts_changed() -> bool:
+	return not is_same(_acts, _ix_of) or _acts.size() != _ix_n
+
+
+func _index() -> void:
+	_ix_of = _acts
+	_ix_n = _acts.size()
+	_ix_kind.resize(_ix_n)
+	_ix_label.resize(_ix_n)
+	_ix_len.resize(_ix_n)
+	_ix_words.resize(_ix_n)
+	_ix_text.resize(_ix_n)
+	_ix_to.resize(_ix_n)
+	_ix_clock.resize(_ix_n)
+	_ix_secs.resize(_ix_n)
+	for i in _ix_n:
+		var a: Dictionary = _acts[i]
+		var kind := Act.OTHER
+		match String(a["kind"]):
+			"ring": kind = Act.RING
+			"text": kind = Act.TEXT
+			"reply": kind = Act.REPLY
+			"fade": kind = Act.FADE
+		_ix_kind[i] = kind
+		_ix_label[i] = String(a.get("label", ""))
+		_ix_len[i] = float(a.get("len", 0.0))
+		_ix_words[i] = String(a.get("words", "")) if kind == Act.TEXT else ""
+		_ix_text[i] = String(a.get("text", "")) if kind == Act.REPLY else ""
+		_ix_to[i] = int(a.get("to", 0))
+		_ix_clock[i] = int(a.get("clock", -1)) if kind == Act.FADE else -1
+		_ix_secs[i] = float(a.get("secs", 0.0)) if kind == Act.FADE and _ix_clock[i] >= 0 else 0.0
+
+
+## A move as a frame reads it ([method build]): its phone, from and to where, when and how long, its action's speed; a dial's
+## `until` and when it is dialed; when its call began, and since when a phone held up has been read.
+class _Move:
+	var label := ""
+	var from := ""
+	var to := ""
+	var t0 := 0.0
+	var dur := 0.0
+	var sp := 1.0
+	var how := ""
+	var until := -INF
+	var dialed := 0.0
+	var has_dialed := false
+	var began := 0.0
+	var has_began := false
+	var since := 0.0
+
+
+var _mv: Array = []                     # the moves as a frame reads them ([_Move]), in order
+
+
+func _take_moves() -> void:
+	_mv = []
+	for m in _moves:
+		var d: Dictionary = m
+		var mv := _Move.new()
+		mv.label = String(d["label"])
+		mv.from = String(d["from"])
+		mv.to = String(d["to"])
+		mv.t0 = float(d["t0"])
+		mv.dur = float(d["dur"])
+		mv.sp = float(d.get("sp", 1.0))
+		mv.how = String(d.get("how", ""))
+		mv.until = float(d.get("until", -INF))
+		mv.has_dialed = d.has("dialed")
+		mv.dialed = float(d.get("dialed", 0.0))
+		mv.has_began = d.has("began")
+		mv.began = float(d.get("began", 0.0))
+		mv.since = float(d.get("since", d["t0"]))
+		_mv.append(mv)
+
+
+## What a phone's screens show at a moment ([method screens_at]), typed: its lid, whether a hand has it, and each lit screen (0
+## inner, 1 outer), what it shows and its rank in the pool of lit faces: the phone in hand 0, those on the desk 1, one ringing or
+## texting 2.
+class _Screens:
+	var open := 0.0
+	var held := false
+	var which := PackedByteArray()
+	var states: Array = []
+	var ranks := PackedByteArray()
+
+	func lit(on: int, st: Dictionary, rank: int) -> void:
+		which.append(on)
+		states.append(st)
+		ranks.append(rank)
 
 
 func _word_t0(si: int) -> float:
@@ -149,43 +258,53 @@ func phone_at(label: String, t: float) -> String:
 ## dialing, on a call (`calling` while it rings out), reading a thread or on hold on the desk; its outer one ringing or showing a
 ## text, while it is in its row.
 func screens_at(label: String, t: float) -> Dictionary:
+	var sc := _screens(label, t)
+	var out: Array = []
+	for j in sc.which.size():
+		out.append(["inner" if sc.which[j] == 0 else "outer", sc.states[j]])
+	return {"open": sc.open, "held": sc.held, "screens": out}
+
+
+## [method screens_at] typed ([_Screens]).
+func _screens(label: String, t: float) -> _Screens:
 	_p()
+	var sc := _Screens.new()
 	var place := "row"
-	var mv := {}
-	for m in _moves:
-		if String((m as Dictionary)["label"]) == label and float(m["t0"]) <= t:
+	var mv: _Move = null
+	for m: _Move in _mv:
+		if m.label == label and m.t0 <= t:
 			mv = m
 	var open := 0.0
-	var out: Array = []
-	if not mv.is_empty():
-		var u := clampf((t - float(mv["t0"])) / maxf(float(mv["dur"]), 0.01), 0.0, 1.0)
-		place = String(mv["to"]) if u >= 1.0 else "moving"
-		var to_open := 0.0 if String(mv["to"]) == "row" else 1.0
-		var from_open := 0.0 if String(mv["from"]) == "row" else 1.0
+	if mv != null:
+		var u := clampf((t - mv.t0) / maxf(mv.dur, 0.01), 0.0, 1.0)
+		place = mv.to if u >= 1.0 else "moving"
+		var to_open := 0.0 if mv.to == "row" else 1.0
+		var from_open := 0.0 if mv.from == "row" else 1.0
 		var ou := clampf(u * 2.2, 0.0, 1.0) if to_open > from_open else clampf(u * 2.5, 0.0, 1.0)
 		open = lerpf(from_open, to_open, Hands.smooth(ou))
-		var dialing := String(mv.get("how", "")) == "dial" and t < float(mv.get("until", -INF))
-		if dialing and t < float(mv.get("dialed", -INF)) + SEND_AT / _sp_of(mv):
-			var pressed := t >= float(mv.get("dialed", INF)) + SPEED_PRESS / _sp_of(mv)
-			out.append(["inner", {"mode": "dial", "label": label, "digits": "1" if pressed else ""}])
-		elif place == "ear" or (place == "moving" and String(mv["to"]) == "ear") or dialing:
-			out.append(["inner", {"mode": "calling" if dialing else "call", "label": label, "secs": call_secs(label, t)}])
-		elif place == "read" or (place == "moving" and (String(mv["to"]) == "read" or String(mv["from"]) == "read")):
-			out.append(["inner", reading(label, t)])
-		elif place == "desk" or (place == "moving" and String(mv["to"]) == "desk"):
-			out.append(["inner", {"mode": "hold", "label": label, "secs": call_secs(label, t)}])
+		var dialing := mv.how == "dial" and t < mv.until
+		if dialing and t < (mv.dialed if mv.has_dialed else -INF) + SEND_AT / mv.sp:
+			var pressed := t >= (mv.dialed if mv.has_dialed else INF) + SPEED_PRESS / mv.sp
+			sc.lit(0, {"mode": "dial", "label": label, "digits": "1" if pressed else ""}, 0)
+		elif place == "ear" or (place == "moving" and mv.to == "ear") or dialing:
+			sc.lit(0, {"mode": "calling" if dialing else "call", "label": label, "secs": call_secs(label, t)}, 0)
+		elif place == "read" or (place == "moving" and (mv.to == "read" or mv.from == "read")):
+			sc.lit(0, reading(label, t), 0)
+		elif place == "desk" or (place == "moving" and mv.to == "desk"):
+			sc.lit(0, {"mode": "hold", "label": label, "secs": call_secs(label, t)}, 1)
 	# ringing: rattling in the row, its little screen saying who; a text: its little screen with the words
 	for k in _acts.size():
-		var a: Dictionary = _acts[k]
-		if String(a.get("label", "")) != label or _t0[k] > t or _t0[k] == INF:
+		if _ix_label[k] != label or _t0[k] > t or _t0[k] == INF:
 			continue
-		var kind := String(a["kind"])
-		var e := _t0[k] + float(a["len"]) / _sp[k]
-		if kind == "ring" and t < e and place == "row":
-			out.append(["outer", {"mode": "ring", "label": label}])
-		elif kind == "text" and t < _t0[k] + TEXT_CHIME + READ_LIFT and place == "row":
-			out.append(["outer", {"mode": "text", "label": label, "words": String(a["words"])}])
-	return {"open": open, "held": place in ["ear", "read", "moving"], "screens": out}
+		var kind := _ix_kind[k]
+		var e := _t0[k] + _ix_len[k] / _sp[k]
+		if kind == Act.RING and t < e and place == "row":
+			sc.lit(1, {"mode": "ring", "label": label}, 2)
+		elif kind == Act.TEXT and t < _t0[k] + TEXT_CHIME + READ_LIFT and place == "row":
+			sc.lit(1, {"mode": "text", "label": label, "words": _ix_words[k]}, 2)
+	sc.open = open
+	sc.held = place in ["ear", "read", "moving"]
+	return sc
 
 
 ## The phones' moves from the calls, hang-ups, rings and texts: `{label, from, to, t0, dur, slot, sp, how}` - from and to "row",
@@ -294,6 +413,7 @@ func build() -> void:
 				(mv["then"] as Dictionary)["t0"] = float((mv["then"] as Dictionary)["t0"]) + late
 		free[String(mv["label"])] = float(mv["t0"]) + float(mv["dur"])
 	_moves.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t0"]) < float(y["t0"]))
+	_take_moves()
 
 
 ## A phone held up to be read [param mv] goes home at its `down` (not while what it waits for is unheard).
@@ -337,7 +457,7 @@ func read_until(i: int) -> float:
 func sent_at(k: int) -> float:
 	_p()
 	var times: PackedFloat32Array = _chars.get(k, PackedFloat32Array())
-	var said := _word_t1(int((_acts[k] as Dictionary)["to"]) - 1)
+	var said := _word_t1(_ix_to[k] - 1)
 	if times.is_empty() or times[times.size() - 1] == INF or said == INF:
 		return INF
 	return maxf(times[times.size() - 1], said) + PhonesPart.REPLY_SEND / _sp[k]
@@ -360,14 +480,13 @@ func _night_at(t: float) -> float:
 	var night := 0.0
 	var prev := -1.0
 	for i in _acts.size():
-		var a: Dictionary = _acts[i]
-		if String(a["kind"]) != "fade" or int(a.get("clock", -1)) < 0 or _t0[i] == INF:
+		if _ix_kind[i] != Act.FADE or _ix_clock[i] < 0 or _t0[i] == INF:
 			continue
-		var mins := float(int(a["clock"]))
+		var mins := float(_ix_clock[i])
 		while prev >= 0.0 and mins < prev:
 			mins += 24.0 * 60.0
 		prev = mins
-		var turn := _on_reading(i, _t0[i] + float(a["secs"]) / _sp[i])
+		var turn := _on_reading(i, _t0[i] + _ix_secs[i] / _sp[i])
 		if first.x == INF:
 			first = Vector2(turn, mins * 60.0)
 		if _on_reading(i, _t0[i]) > t:
@@ -386,15 +505,14 @@ func call_began(label: String, t: float) -> float:
 	_p()
 	var began := t
 	var latest := -INF
-	for m in _moves:
-		var mv: Dictionary = m
-		var at := float(mv["t0"])
-		if String(mv["label"]) != label or at > t or at < latest:
+	for mv: _Move in _mv:
+		var at := mv.t0
+		if mv.label != label or at > t or at < latest:
 			continue
-		if String(mv["from"]) == "row" and String(mv["to"]) in ["ear", "read"]:
-			began = float(mv.get("began", at))
+		if mv.from == "row" and mv.to in ["ear", "read"]:
+			began = mv.began if mv.has_began else at
 			latest = at
-		elif String(mv["to"]) == "row":
+		elif mv.to == "row":
 			began = t
 			latest = at
 	return began
@@ -411,26 +529,24 @@ func _sp_of(mv: Dictionary) -> float:
 func reading(label: String, t: float) -> Dictionary:
 	_p()
 	var since := -INF
-	for m in _moves:
-		var d: Dictionary = m
-		if String(d["label"]) == label and String(d["to"]) == "read" and float(d["t0"]) <= t + 0.001:
-			since = float(d.get("since", d["t0"]))
+	for mv: _Move in _mv:
+		if mv.label == label and mv.to == "read" and mv.t0 <= t + 0.001:
+			since = mv.since
 	var thread: Array = []
 	for k in _acts.size():
-		var a: Dictionary = _acts[k]
-		if String(a.get("label", "")) != label or _t0[k] == INF or _t0[k] > t:
+		if _ix_label[k] != label or _t0[k] == INF or _t0[k] > t:
 			continue
-		match String(a["kind"]):
-			"text":
+		match _ix_kind[k]:
+			Act.TEXT:
 				if _t0[k] + PhonesPart.TEXT_CHIME >= since - 0.01:
-					thread.append(["in", String(a["words"]), true])
-			"reply":
+					thread.append(["in", _ix_words[k], true])
+			Act.REPLY:
 				if not thread.is_empty():
 					var times: PackedFloat32Array = _chars.get(k, PackedFloat32Array())
 					var n := 0
 					while n < times.size() and times[n] <= t:
 						n += 1
-					thread.append(["out", String(a["text"]).substr(0, n), t >= sent_at(k) - 0.15])
+					thread.append(["out", _ix_text[k].substr(0, n), t >= sent_at(k) - 0.15])
 	if thread.size() > 4:
 		thread = thread.slice(thread.size() - 4)
 	return {"mode": "read", "label": label, "thread": thread}
@@ -992,6 +1108,11 @@ static func mark_reply(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: Stri
 var _phones: Array = []         # each phone as the set made it: {label, node, rig, inner, outer, home}
 var _glass := {}                # a phone's screen ("inner 0", "outer 0") -> its glass
 var _held := {}                 # a phone's label -> whether a hand holds it, as last posed
+var _ph_label := PackedStringArray()   # each phone's label, its rig, and its screens' glass (inner, outer: null for none)
+var _ph_rig: Array = []
+var _ph_glass: Array = []
+var _lit: Array = [[], [], [], []]     # a pose's lit screens by their rank ([_Screens]): each [phone, screen, state]
+var _used := PackedByteArray()
 
 
 ## The phones the set made (its generator's `phones`), each screen's glass bound as its make's face says ([Glass]).
@@ -1005,51 +1126,54 @@ func stood(on: Dictionary) -> void:
 	_ways = {}
 	_glass = {}
 	_held = {}
+	_ph_label = PackedStringArray()
+	_ph_rig = []
+	_ph_glass = []
 	for i in _phones.size():
 		var ph: Dictionary = _phones[i]
+		_ph_label.append(String(ph["label"]))
+		_ph_rig.append(ph["rig"])
 		for which in ["inner", "outer"]:
+			var m: ShaderMaterial = null
 			if ph[which] != null:
-				var m := Glass.material(null, Color(1, 1, 1), Glass.of_face((ph["rig"] as PropRig).face_part(which)))
+				m = Glass.material(null, Color(1, 1, 1), Glass.of_face((ph["rig"] as PropRig).face_part(which)))
 				(ph[which] as MeshInstance3D).material_override = m
 				_glass["%s %d" % [which, i]] = m
+			_ph_glass.append(m)
+	_used.resize(_ph_glass.size())
 
 
 ## Each phone at [param t]: its lid and what its screens show - its little screen lit by a ring or a text (where it is, the
 ## work's). The pool of lit faces goes first to the phone in hand, then those on the desk, then one ringing or texting.
 func pose(t: float) -> void:
-	var lit: Array = []                   # [phone index, which screen, state]
-	for i in _phones.size():
-		var ph: Dictionary = _phones[i]
-		var label := String(ph["label"])
-		var st := screens_at(label, t)
-		for sc in st["screens"]:
-			lit.append([i, String((sc as Array)[0]), (sc as Array)[1]])
-		(ph["rig"] as PropRig).pose(t, {"open": float(st["open"])})
-		_held[label] = bool(st["held"])
-	var used := {}
+	for r in _lit:
+		(r as Array).clear()
+	for i in _ph_label.size():
+		var label := _ph_label[i]
+		var st := _screens(label, t)
+		for j in st.which.size():
+			(_lit[st.ranks[j]] as Array).append([i, st.which[j], st.states[j]])
+		(_ph_rig[i] as PropRig).pose(t, {"open": st.open})
+		_held[label] = st.held
+	_used.fill(0)
 	var k := 0
-	lit.sort_custom(func(x: Array, y: Array) -> bool: return _rank(String(x[2]["mode"])) < _rank(String(y[2]["mode"])))
-	for l in lit:
-		if k >= FACES:
-			break
-		show_face(k, l[2])
-		var m: ShaderMaterial = _glass["%s %d" % [String(l[1]), int(l[0])]]
-		m.set_shader_parameter("has_face", true)
-		m.set_shader_parameter("face", face_texture(k))
-		m.set_shader_parameter("power", 1.0)
-		used["%s %d" % [String(l[1]), int(l[0])]] = true
-		k += 1
-	for i in _phones.size():
-		for which in ["inner", "outer"]:
-			var name := "%s %d" % [which, i]
-			if not used.has(name):
-				var m: ShaderMaterial = _glass[name]
-				m.set_shader_parameter("has_face", false)
-				m.set_shader_parameter("power", 0.0)
-
-
-static func _rank(mode: String) -> int:
-	return {"call": 0, "calling": 0, "dial": 0, "read": 0, "hold": 1, "ring": 2, "text": 2}.get(mode, 3)
+	for r in _lit:
+		for l in r:
+			if k >= FACES:
+				break
+			var gi := int(l[0]) * 2 + int(l[1])
+			show_face(k, l[2])
+			var m: ShaderMaterial = _ph_glass[gi]
+			m.set_shader_parameter("has_face", true)
+			m.set_shader_parameter("face", face_texture(k))
+			m.set_shader_parameter("power", 1.0)
+			_used[gi] = 1
+			k += 1
+	for gi in _ph_glass.size():
+		if _used[gi] == 0:
+			var m: ShaderMaterial = _ph_glass[gi]
+			m.set_shader_parameter("has_face", false)
+			m.set_shader_parameter("power", 0.0)
 
 
 ## The phones as the show audit samples them ([method SetPart.audit_things], [RigSamples]): `phone LABEL` -> its node, its kind

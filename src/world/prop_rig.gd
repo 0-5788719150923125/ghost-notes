@@ -15,16 +15,52 @@ var node: Node3D
 var built: Dictionary
 ## Whether a hand holds it now, as its scene's pose last said (what the show audit asks of it, [RigSamples]).
 var held := false
-var _works: Array = []           # each {name, node, w, kind, mats, lights}
+var _works: Array = []           # each part as a pose reads it ([_Work])
 var _faces := {}                 # a face's name -> its record ([method Props.build]'s `faces`)
 var _lights: Array = []          # each {name, node, energy}
-var _now := {}                   # "<work index>:<channel>" -> its value as last posed
+var _channels := PackedStringArray(CHANNELS)   # every channel a part has, the built-in ones first, then each `state` a law names
 var _light_scale := 1.0          # how strongly its lights throw their light, over what its parts say ([method set_light_scale])
 # how much of its power it has: its lights and its glowing parts at that share ([method set_power])
 var _power := 1.0
 var _glows := {}                 # a glowing material no part works -> its glow as built, found the first time the power changes
 var _furs: Array = []            # every fur's strands' material ([method Props._fur]), what a touch is told
 var _touched: Array = []         # each slot's touch as [method touch] was last told it
+var _order := PackedInt32Array() # a pose's channels in the order its laws first drive them, and their values
+var _vals := PackedFloat64Array()
+
+## The channels a part's laws drive, by index: a joint's angle and offset, then the states it shows ([method _apply]).
+const CHANNELS := ["angle", "offset", "glow", "shown", "light", "fill", "grow"]
+enum { ANGLE, OFFSET, GLOW, SHOWN, LIGHT, FILL, GROW }
+enum Joint { NONE, HINGE, SLIDE }
+
+
+## A working part as a pose reads it, made once from its record: its node, materials and lights, its joint, its laws (each one's
+## channel), each channel at rest and as last posed.
+class _Work:
+	var name := ""
+	var node: Node3D
+	var w: Dictionary
+	var kind := ""
+	var joint := Joint.NONE
+	var axis := Vector3.ZERO
+	var pivot := Vector3.ZERO
+	var ranged := false
+	var span := Vector2.ZERO
+	var base := Vector3.ZERO
+	var mats: Array = []
+	var lights: Array = []        # each its [_Light]
+	var rest := Transform3D.IDENTITY
+	var runs: Array = []
+	var law_ch := PackedInt32Array()
+	var at_rest := PackedFloat64Array()
+	var now := PackedFloat64Array()
+	var posed := PackedByteArray()
+
+
+## A light as a pose reads it.
+class _Light:
+	var node: Light3D
+	var energy := 0.0
 
 
 ## The rig of thing [param b], as [method Props.build] (or [method PropMakes.made]) handed it back.
@@ -35,32 +71,62 @@ func _init(b: Dictionary) -> void:
 	var lit_by := {}
 	for wv in (b.get("works", []) if b.get("works") is Array else []):
 		var wd: Dictionary = wv
-		var wn: Node3D = wd["node"]
-		var w: Dictionary = wd["work"]
-		var mats: Array = []
-		for mi in wn.find_children("*", "MeshInstance3D", true, false):
+		var wk := _Work.new()
+		wk.node = wd["node"]
+		wk.w = wd["work"]
+		wk.name = String(wk.w.get("name", ""))
+		wk.kind = String((wk.w.get("joint", {}) as Dictionary).get("kind", ""))
+		for mi in wk.node.find_children("*", "MeshInstance3D", true, false):
 			var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
 			if mat != null:
-				mats.append(mat)
-		var mine: Array = []
+				wk.mats.append(mat)
 		for l in _lights:
-			if wn.is_ancestor_of((l as Dictionary)["node"]):
-				mine.append(l)
+			if wk.node.is_ancestor_of((l as Dictionary)["node"]):
+				var lt := _Light.new()
+				lt.node = (l as Dictionary)["node"]
+				lt.energy = float((l as Dictionary)["energy"])
+				wk.lights.append(lt)
 				lit_by[l] = true
-		_works.append({"name": String(w.get("name", "")), "node": wn, "w": w,
-			"kind": String((w.get("joint", {}) as Dictionary).get("kind", "")),
-			"mats": mats, "lights": mine, "rest": _in_holder(wn)})
+		wk.rest = _in_holder(wk.node)
+		var jt: Dictionary = wk.w.get("joint", {}) if wk.w.get("joint") is Dictionary else {}
+		match wk.kind:
+			"hinge":
+				wk.joint = Joint.HINGE
+				wk.axis = jt["axis"]
+				wk.pivot = jt["pivot"]
+			"slide":
+				wk.joint = Joint.SLIDE
+				wk.axis = jt["axis"]
+		wk.ranged = jt.get("range") is Vector2
+		wk.span = jt["range"] if wk.ranged else Vector2.ZERO
+		wk.base = wk.w.get("base", Vector3.ZERO)
+		wk.runs = wk.w.get("runs", [])
+		for law in wk.runs:
+			var ch := _channel(wk, law as Dictionary)
+			if not ch.is_empty() and not _channels.has(ch):
+				_channels.append(ch)
+		_works.append(wk)
+	for wk: _Work in _works:
+		for law in wk.runs:
+			var ch := _channel(wk, law as Dictionary)
+			wk.law_ch.append(_channels.find(ch) if not ch.is_empty() else -1)
+		wk.at_rest.resize(_channels.size())
+		wk.now.resize(_channels.size())
+		wk.posed.resize(_channels.size())
+		for ci in _channels.size():
+			wk.at_rest[ci] = _rest_of(wk, _channels[ci])
 	for f in (b.get("faces", []) if b.get("faces") is Array else []):
 		var nm := String((f as Dictionary).get("name", ""))
 		if not nm.is_empty() and not _faces.has(nm):
 			_faces[nm] = f
 	# as it starts: each part's own state, and every light that answers to no part lit as written
 	for wi in _works.size():
-		var start: Dictionary = ((_works[wi] as Dictionary)["w"] as Dictionary).get("start", {}) \
-			if ((_works[wi] as Dictionary)["w"] as Dictionary).get("start") is Dictionary else {}
-		for ch in ["glow", "shown", "light"]:
-			if start.has(ch) or (ch == "light" and not ((_works[wi] as Dictionary)["lights"] as Array).is_empty()):
-				_apply(wi, ch, float(start.get(ch, 1.0)))
+		var wk: _Work = _works[wi]
+		var start: Dictionary = wk.w.get("start", {}) if wk.w.get("start") is Dictionary else {}
+		for ci in [GLOW, SHOWN, LIGHT]:
+			var ch: String = CHANNELS[ci]
+			if start.has(ch) or (ci == LIGHT and not wk.lights.is_empty()):
+				_apply(wi, ci, float(start.get(ch, 1.0)))
 	for l in _lights:
 		if not lit_by.has(l):
 			((l as Dictionary)["node"] as Light3D).visible = true
@@ -74,18 +140,25 @@ func _init(b: Dictionary) -> void:
 ## open a lid is): each part's `runs` worked out in turn, each from what the last made of it, as a table's are.
 func pose(T: float, feeds := {}) -> void:
 	for wi in _works.size():
-		var runs: Array = ((_works[wi] as Dictionary)["w"] as Dictionary).get("runs", [])
-		if runs.is_empty():
+		var wk: _Work = _works[wi]
+		if wk.runs.is_empty():
 			continue
-		var by := {}
-		for law in runs:
-			var ch := _channel(wi, law as Dictionary)
-			if ch.is_empty():
+		_order.clear()
+		_vals.clear()
+		for li in wk.runs.size():
+			var ci := wk.law_ch[li]
+			if ci < 0:
 				continue
-			var was := float(by.get(ch, _rest(wi, ch)))
-			by[ch] = WorkLaws.scalar(law, was, T, 1.0, T, feeds)
-		for ch in by:
-			_apply(wi, String(ch), float(by[ch]))
+			var at := _order.find(ci)
+			var was := _vals[at] if at >= 0 else wk.at_rest[ci]
+			var v := WorkLaws.scalar(wk.runs[li], was, T, 1.0, T, feeds)
+			if at >= 0:
+				_vals[at] = v
+			else:
+				_order.append(ci)
+				_vals.append(v)
+		for k in _order.size():
+			_apply(wi, _order[k], _vals[k])
 
 
 ## Every light of this make throwing [param k] of what its parts say (a scene's own tuning of it, the Environment card's): kept
@@ -94,12 +167,13 @@ func set_light_scale(k: float) -> void:
 	_light_scale = maxf(k, 0.0)
 	var under := {}
 	for wi in _works.size():
-		for l in (_works[wi] as Dictionary)["lights"]:
-			under[l] = true
-		if not ((_works[wi] as Dictionary)["lights"] as Array).is_empty():
-			_apply(wi, "light", float(_now.get("%d:light" % wi, _rest(wi, "light"))))
+		var wk: _Work = _works[wi]
+		for lt: _Light in wk.lights:
+			under[lt.node] = true
+		if not wk.lights.is_empty():
+			_apply(wi, LIGHT, wk.now[LIGHT] if wk.posed[LIGHT] else wk.at_rest[LIGHT])
 	for l in _lights:
-		if not under.has(l):
+		if not under.has((l as Dictionary)["node"]):
 			var ln: Light3D = (l as Dictionary)["node"]
 			ln.light_energy = float((l as Dictionary)["energy"]) * _light_scale * _power
 			ln.visible = _light_scale * _power > 0.001
@@ -114,8 +188,8 @@ func set_power(k: float) -> void:
 		return
 	if _glows.is_empty():
 		var worked := {}
-		for wk in _works:
-			for m in (wk as Dictionary)["mats"]:
+		for wk: _Work in _works:
+			for m in wk.mats:
 				worked[m] = true
 		for mi in node.find_children("*", "MeshInstance3D", true, false):
 			var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
@@ -128,8 +202,9 @@ func set_power(k: float) -> void:
 	for mat in _glows:
 		(mat as ShaderMaterial).set_shader_parameter("glow", float(_glows[mat]) * k)
 	for wi in _works.size():
-		if _now.has("%d:glow" % wi):
-			_apply(wi, "glow", float(_now["%d:glow" % wi]))
+		var wk: _Work = _works[wi]
+		if wk.posed[GLOW]:
+			_apply(wi, GLOW, wk.now[GLOW])
 	set_light_scale(_light_scale)
 
 
@@ -164,6 +239,12 @@ func touch_all(points: Array) -> void:
 	var n := tv.size()
 	tv.resize(Props.TOUCH_MOST)
 	pv.resize(Props.TOUCH_MOST)
+	press_fur(tv, pv, n)
+
+
+## Every fur pressed by the first [param n] of [param tv] (each touch's world point, and how deep in meters) swept by [param pv]
+## (world, m), both [constant Props.TOUCH_MOST] long: [method touch_all] as its caller laid it out.
+func press_fur(tv: PackedVector4Array, pv: PackedVector3Array, n: int) -> void:
 	for m in _furs:
 		(m as ShaderMaterial).set_shader_parameter("touches", tv)
 		(m as ShaderMaterial).set_shader_parameter("pushes", pv)
@@ -223,7 +304,7 @@ func say(name: String, text: String) -> void:
 ## The working part [param name]'s node (what its joint turns, a whole group's); null where there is none.
 func part(name: String) -> Node3D:
 	var wi := _named(name)
-	return (_works[wi] as Dictionary)["node"] if wi >= 0 else null
+	return (_works[wi] as _Work).node if wi >= 0 else null
 
 
 ## Light [param name]'s node (the part it is at named so); null where there is none.
@@ -245,18 +326,19 @@ func value(name: String, ch: String) -> float:
 	var wi := _named(name)
 	if wi < 0:
 		return NAN
-	return float(_now.get("%d:%s" % [wi, ch], _rest(wi, ch)))
+	var wk: _Work = _works[wi]
+	var ci := _channels.find(ch)
+	return wk.now[ci] if ci >= 0 and wk.posed[ci] else _rest_of(wk, ch)
 
 
 ## Point [param name] of any working part (its `points`), where it is now in the thing's node (meters); null where there is none.
 ## Read in its part's node's frame, as the table's work reads it ([CardsWork]) and the shipped makes are written (a part standing
 ## off the origin carries its points with it); a make written in the thing's own space is read by [method point_in_thing].
 func point(name: String) -> Variant:
-	for wk in _works:
-		var pts: Dictionary = ((wk as Dictionary)["w"] as Dictionary).get("points", {})
+	for wk: _Work in _works:
+		var pts: Dictionary = wk.w.get("points", {})
 		if pts.has(name):
-			var wn: Node3D = (wk as Dictionary)["node"]
-			return _in_node(wn) * (pts[name] as Vector3)
+			return _in_node(wk.node) * (pts[name] as Vector3)
 	return null
 
 
@@ -265,12 +347,10 @@ func point(name: String) -> Variant:
 ## it moves as its part has moved since. Where it is now in the thing's node (meters); null where there is none. What an agent
 ## designs for a role is read so ([RoleDesign]).
 func point_in_thing(name: String) -> Variant:
-	for wk in _works:
-		var pts: Dictionary = ((wk as Dictionary)["w"] as Dictionary).get("points", {})
+	for wk: _Work in _works:
+		var pts: Dictionary = wk.w.get("points", {})
 		if pts.has(name):
-			var wn: Node3D = (wk as Dictionary)["node"]
-			var rest: Transform3D = (wk as Dictionary).get("rest", Transform3D.IDENTITY)
-			return _in_node(wn) * (rest.affine_inverse() * (pts[name] as Vector3))
+			return _in_node(wk.node) * (wk.rest.affine_inverse() * (pts[name] as Vector3))
 	return null
 
 
@@ -328,16 +408,16 @@ func _found(dup: Node, n: Node) -> Node:
 
 func _named(name: String) -> int:
 	for wi in _works.size():
-		if String((_works[wi] as Dictionary)["name"]) == name:
+		if (_works[wi] as _Work).name == name:
 			return wi
 	return -1
 
 
-## What law [param law] drives on part [param wi]: a state it names, else its joint's angle or offset.
-func _channel(wi: int, law: Dictionary) -> String:
+## What law [param law] drives on part [param wk]: a state it names, else its joint's angle or offset.
+func _channel(wk: _Work, law: Dictionary) -> String:
 	if law.has("state"):
 		return String(law["state"])
-	match String((_works[wi] as Dictionary)["kind"]):
+	match wk.kind:
 		"hinge":
 			return "angle"
 		"slide":
@@ -345,66 +425,59 @@ func _channel(wi: int, law: Dictionary) -> String:
 	return ""
 
 
-## Channel [param ch] of part [param wi] with nothing acting on it: as its `start` says, else as built.
-func _rest(wi: int, ch: String) -> float:
-	var start: Dictionary = ((_works[wi] as Dictionary)["w"] as Dictionary).get("start", {}) \
-		if ((_works[wi] as Dictionary)["w"] as Dictionary).get("start") is Dictionary else {}
+## Channel [param ch] of part [param wk] with nothing acting on it: as its `start` says, else as built.
+func _rest_of(wk: _Work, ch: String) -> float:
+	var start: Dictionary = wk.w.get("start", {}) if wk.w.get("start") is Dictionary else {}
 	if start.has(ch) and (start[ch] is float or start[ch] is int):
 		return float(start[ch])
 	return 0.0 if ch in ["angle", "offset", "glow"] else 1.0
 
 
-## Channel [param ch] of part [param wi] at [param v], shown.
-func _apply(wi: int, ch: String, v: float) -> void:
-	var wk: Dictionary = _works[wi]
-	_now["%d:%s" % [wi, ch]] = v
-	var wn: Node3D = wk["node"]
-	match ch:
-		"angle", "offset", "fill", "grow":
-			wn.transform = _joint(wi) * _scale(wi)
-		"glow":
-			for m in wk["mats"]:
+## Channel [param ci] of part [param wi] at [param v], shown.
+func _apply(wi: int, ci: int, v: float) -> void:
+	var wk: _Work = _works[wi]
+	wk.now[ci] = v
+	wk.posed[ci] = 1
+	match ci:
+		ANGLE, OFFSET, FILL, GROW:
+			wk.node.transform = _joint(wk) * _scale(wk)
+		GLOW:
+			for m in wk.mats:
 				(m as ShaderMaterial).set_shader_parameter("glow", v * _power)
-		"shown":
-			wn.visible = v > 0.5
-		"light":
-			for l in wk["lights"]:
-				var ln: Light3D = (l as Dictionary)["node"]
-				ln.light_energy = float((l as Dictionary)["energy"]) * maxf(v, 0.0) * _light_scale * _power
-				ln.visible = v * _light_scale * _power > 0.001
+		SHOWN:
+			wk.node.visible = v > 0.5
+		LIGHT:
+			for lt: _Light in wk.lights:
+				lt.node.light_energy = lt.energy * maxf(v, 0.0) * _light_scale * _power
+				lt.node.visible = v * _light_scale * _power > 0.001
 
 
-## Part [param wi]'s joint as it is posed now ([method Motions]: a hinge turned about its pivot, a slide moved along its axis,
+## Part [param wk]'s joint as it is posed now ([method Motions]: a hinge turned about its pivot, a slide moved along its axis,
 ## each held to its range): where its node stands in the node it hangs in.
-func _joint(wi: int) -> Transform3D:
-	var wk: Dictionary = _works[wi]
-	var jt: Dictionary = (wk["w"] as Dictionary).get("joint", {}) if (wk["w"] as Dictionary).get("joint") is Dictionary else {}
-	var rg: Variant = jt.get("range")
-	match String(wk["kind"]):
-		"hinge":
-			var a := float(_now.get("%d:angle" % wi, 0.0))
-			if rg is Vector2:
-				a = clampf(a, (rg as Vector2).x, (rg as Vector2).y)
-			var b := Basis(jt["axis"] as Vector3, deg_to_rad(a))
-			var pv: Vector3 = jt["pivot"]
-			return Transform3D(b, pv - b * pv)
-		"slide":
-			var o := float(_now.get("%d:offset" % wi, 0.0))
-			if rg is Vector2:
-				o = clampf(o, (rg as Vector2).x, (rg as Vector2).y)
-			return Transform3D(Basis.IDENTITY, (jt["axis"] as Vector3) * o * 0.01)
+func _joint(wk: _Work) -> Transform3D:
+	match wk.joint:
+		Joint.HINGE:
+			var a := wk.now[ANGLE] if wk.posed[ANGLE] else 0.0
+			if wk.ranged:
+				a = clampf(a, wk.span.x, wk.span.y)
+			var b := Basis(wk.axis, deg_to_rad(a))
+			return Transform3D(b, wk.pivot - b * wk.pivot)
+		Joint.SLIDE:
+			var o := wk.now[OFFSET] if wk.posed[OFFSET] else 0.0
+			if wk.ranged:
+				o = clampf(o, wk.span.x, wk.span.y)
+			return Transform3D(Basis.IDENTITY, wk.axis * o * 0.01)
 	return Transform3D.IDENTITY
 
 
-## Part [param wi] as full and as big as it is posed (about the middle of its base, as a table's are).
-func _scale(wi: int) -> Transform3D:
-	var fill := float(_now.get("%d:fill" % wi, 1.0))
-	var grow := float(_now.get("%d:grow" % wi, 1.0))
+## Part [param wk] as full and as big as it is posed (about the middle of its base, as a table's are).
+func _scale(wk: _Work) -> Transform3D:
+	var fill := wk.now[FILL] if wk.posed[FILL] else 1.0
+	var grow := wk.now[GROW] if wk.posed[GROW] else 1.0
 	if is_equal_approx(fill, 1.0) and is_equal_approx(grow, 1.0):
 		return Transform3D.IDENTITY
-	var base: Vector3 = ((_works[wi] as Dictionary)["w"] as Dictionary).get("base", Vector3.ZERO)
 	var k := maxf(grow, 0.0005)
-	return Transform3D(Basis.from_scale(Vector3(k, k * maxf(fill, 0.0005), k)), base) * Transform3D(Basis.IDENTITY, -base)
+	return Transform3D(Basis.from_scale(Vector3(k, k * maxf(fill, 0.0005), k)), wk.base) * Transform3D(Basis.IDENTITY, -wk.base)
 
 
 ## Where [param n] stands in the thing's node ([member node]), through every node between. Where [param n] is under the thing's

@@ -15,7 +15,7 @@ class_name SdrWaterfall
 ##
 ## A row is a pure function of its moment and what it is handed ([method row_at]). The waterfall keeps the rows it has made
 ## ([method tick]), and the bands each row heard a voice through; where the show jumps (a scrub, a reading begun mid-way, its
-## first frame) the rows before are made again on a worker ([method _refill]), a voice heard there before with them, so the
+## first frame) the rows before are made again on a worker ([method _seek_refill]), a voice heard there before with them, so the
 ## screen is always full. With the grid down its rows are dark. Levels are display decibels, [constant DB_LOW] the screen's
 ## black and [constant DB_HIGH] its top.
 
@@ -80,10 +80,50 @@ var trace := PackedFloat32Array() # the spectrum's line: the newest rows eased i
 var _lut := PackedByteArray()     # the palette, 256 colors RGBA8
 var _line: Image                  # one row's colors, laid into the ring
 var _heard := {}                  # a row made while the receiver's voice spoke -> the bands it was read off
-var _task := -1                   # the waterfall being made again on a worker ([method _refill]), and what it hands back
+var _task := -1                   # the waterfall being made again on a worker ([method _seek_refill]), and what it hands back
 var _box := {}
 var _next := {}                   # a refill asked for while one runs: started once that one is in, which is then stale
-static var _cols := {}            # what each column keeps from row to row ([method _columns])
+var _open_seen = null             # what the receiver is open on, as last handed, and as a row reads it ([Stretches])
+var _open_n := -1
+var _open := Stretches.new()
+# what each column keeps from row to row ([method _columns])
+static var _if_g := PackedFloat32Array()
+static var _voice_w := PackedFloat32Array()
+static var _at_band := PackedFloat32Array()
+static var _speckle := PackedFloat32Array()
+
+
+## What the receiver is open on as a row reads it, taken once from its stretches (`{t, t1, storm, seed, under, words}`, [method
+## ReceiverPart.stretches]): each one's start and end, its record (what the receiver's sound reads), its storm and seed, and its
+## voice's turns and words (`[from, to]` pairs, seconds into it).
+class Stretches:
+	var t := PackedFloat64Array()
+	var t1 := PackedFloat64Array()
+	var o: Array = []
+	var storm := PackedStringArray()
+	var seed := PackedInt32Array()
+	var under: Array = []
+	var words: Array = []
+
+	static func of(open: Array) -> Stretches:
+		var st := Stretches.new()
+		for s in open:
+			var d: Dictionary = s
+			st.t.append(float(d["t"]))
+			st.t1.append(float(d["t1"]))
+			st.o.append(d)
+			st.storm.append(String(d.get("storm", "")))
+			st.seed.append(int(d.get("seed", 0)))
+			st.under.append(SdrWaterfall._spans(d.get("under", [])))
+			st.words.append(SdrWaterfall._spans(d.get("words", [])))
+		return st
+
+	## The first stretch open at [param at] (-1 for none).
+	func at(when: float) -> int:
+		for k in t.size():
+			if t[k] <= when and when < t1[k]:
+				return k
+		return -1
 
 
 func _init() -> void:
@@ -104,15 +144,19 @@ func tick(t: float, open: Array, bands: PackedFloat32Array, power: float) -> boo
 	var now := int(floor(t * ROW_RATE))
 	if now == head:
 		return changed
+	if not is_same(open, _open_seen) or open.size() != _open_n:
+		_open_seen = open
+		_open_n = open.size()
+		_open = Stretches.of(open)
 	var jumped := head < 0 or now < head or now - head > MOST_A_FRAME
 	if jumped:
-		_refill(now - 1, open, power > 0.5)
+		_seek_refill(now - 1, open, power > 0.5)
 		head = now - 1
 	for r in range(head + 1, now + 1):
 		var at := float(r) / ROW_RATE
-		if not bands.is_empty() and heard_at(at, open) > 0.0:
+		if not bands.is_empty() and _heard_on(_open, at) > 0.0:
 			_keep(r, bands)
-		var row := row_at(at, open, bands, power > 0.5)
+		var row := rows_at(at, _open, bands, power > 0.5)
 		_lay(r, row)
 		for c in COLS:
 			trace[c] = row[c] if jumped else lerpf(trace[c], row[c], TRACE_EASE)
@@ -148,34 +192,36 @@ static func row_y(r: int) -> int:
 ## [method freq_of]. [param open]: the receiver's stretches (`{t, t1, storm, seed, under, words}`); [param bands]: the heard
 ## audio's (empty for none); dark where not [param powered].
 static func row_at(t: float, open: Array, bands: PackedFloat32Array, powered: bool) -> PackedFloat32Array:
+	return rows_at(t, Stretches.of(open), bands, powered)
+
+
+## [method row_at] on the stretches as a row reads them ([Stretches]).
+static func rows_at(t: float, open: Stretches, bands: PackedFloat32Array, powered: bool) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	out.resize(COLS)
 	if not powered:
 		return out
-	var o := {}
-	for s in open:
-		if float(s["t"]) <= t and t < float(s["t1"]):
-			o = s
-			break
-	var u := t - float(o.get("t", 0.0))
-	var lv := ReceiverSound.receiver_level(o, u) if not o.is_empty() else 0.0
-	var storm := String(o.get("storm", ""))
-	var hiss := ReceiverSound.HISS_OPEN * lv * 0.6 + ReceiverSound.HISS if not o.is_empty() else ReceiverSound.HISS
+	var k := open.at(t)
+	var u := t - (open.t[k] if k >= 0 else 0.0)
+	var lv := ReceiverSound.receiver_level(open.o[k], u) if k >= 0 else 0.0
+	var storm := open.storm[k] if k >= 0 else ""
+	var hiss := ReceiverSound.HISS_OPEN * lv * 0.6 + ReceiverSound.HISS if k >= 0 else ReceiverSound.HISS
 	var p_rx := hiss * hiss
 	if storm == "surf":
 		p_rx += pow(SURF_RMS * lv, 2.0)
-	elif not o.is_empty():
-		var pop := pop_in(o, u, 1.0 / ROW_RATE, lv)
+	elif k >= 0:
+		var pop := _pop(open.seed[k], u, 1.0 / ROW_RATE, lv)
 		p_rx += pop * pop * ReceiverSound.POP_LEN / (2.0 * POP_FRAME)
 	var rx_db := log(maxf(p_rx, 1e-20)) * E_DB + CAL
-	var gate := voice_gate(o, u) if not bands.is_empty() else 0.0
-	var key := carrier_key(o, u)
+	var none := PackedFloat64Array()
+	var gate := _gate(open.words[k] if k >= 0 else none, u) if not bands.is_empty() else 0.0
+	var key := _key(open.under[k] if k >= 0 else none, u)
 	var row := int(round(t * ROW_RATE))
-	var cols := _columns()
-	var ifg: PackedFloat32Array = cols["if"]
-	var heard: PackedFloat32Array = cols["voice"]
-	var at_band: PackedFloat32Array = cols["band"]
-	var spk: PackedFloat32Array = cols["speckle"]
+	_columns()
+	var ifg := _if_g
+	var heard := _voice_w
+	var at_band := _at_band
+	var spk := _speckle
 	var whole := bands.size() == AudioFeatures.BAND_COUNT
 	var mid := COLS / 2
 	for c in COLS:
@@ -204,10 +250,12 @@ static func row_at(t: float, open: Array, bands: PackedFloat32Array, powered: bo
 
 ## How much of the heard audio is the receiver's voice at show time [param t] ([method voice_gate]; 0 with none on it).
 static func heard_at(t: float, open: Array) -> float:
-	for s in open:
-		if float(s["t"]) <= t and t < float(s["t1"]):
-			return voice_gate(s, t - float(s["t"]))
-	return 0.0
+	return _heard_on(Stretches.of(open), t)
+
+
+static func _heard_on(open: Stretches, t: float) -> float:
+	var k := open.at(t)
+	return _gate(open.words[k], t - open.t[k]) if k >= 0 else 0.0
 
 
 ## Column [param c]'s frequency, off the carrier (Hz): the middle column 0, the edges half of [constant SPAN] either side.
@@ -227,7 +275,10 @@ static func if_gain(f: float) -> float:
 ## The loudest pop the receiver's sound ([ReceiverSound]) plays in the [param span] seconds from [param u] into stretch [param o]
 ## at its level [param lv] (full scale; 0 for none) - its own slots and draws, so what is seen is what is heard.
 static func pop_in(o: Dictionary, u: float, span: float, lv: float) -> float:
-	var seed := int(o.get("seed", 0))
+	return _pop(int(o.get("seed", 0)), u, span, lv)
+
+
+static func _pop(seed: int, u: float, span: float, lv: float) -> float:
 	var p := ReceiverSound.POP_RATE * ReceiverSound.POP_SLOT * lv
 	var most := 0.0
 	for slot in range(int(floor(u / ReceiverSound.POP_SLOT)), int(floor((u + span) / ReceiverSound.POP_SLOT))):
@@ -239,10 +290,14 @@ static func pop_in(o: Dictionary, u: float, span: float, lv: float) -> float:
 ## How much of the heard audio is the receiver's voice [param u] seconds into stretch [param o] (0-1): 1 round each of its
 ## words ([constant VOICE_IN] before, [constant VOICE_OUT] after), eased, nothing between them or with no voice on it.
 static func voice_gate(o: Dictionary, u: float) -> float:
+	return _gate(_spans(o.get("words", [])), u)
+
+
+static func _gate(words: PackedFloat64Array, u: float) -> float:
 	var g := 0.0
-	for w in o.get("words", []):
-		var a := float((w as Array)[0]) - VOICE_IN
-		var b := float((w as Array)[1]) + VOICE_OUT
+	for j in range(0, words.size(), 2):
+		var a := words[j] - VOICE_IN
+		var b := words[j + 1] + VOICE_OUT
 		if u > a - VOICE_IN and u < b + VOICE_OUT:
 			g = maxf(g, clampf((u - a) / VOICE_IN + 1.0, 0.0, 1.0) * clampf((b - u) / VOICE_OUT + 1.0, 0.0, 1.0))
 	return smoothstep(0.0, 1.0, g)
@@ -251,12 +306,25 @@ static func voice_gate(o: Dictionary, u: float) -> float:
 ## How far up the station's carrier is [param u] seconds into stretch [param o] (0-1): through each of its voice's turns
 ## (`under`), eased over [constant CARRIER_EASE] at each end.
 static func carrier_key(o: Dictionary, u: float) -> float:
+	return _key(_spans(o.get("under", [])), u)
+
+
+static func _key(under: PackedFloat64Array, u: float) -> float:
 	var k := 0.0
-	for s in o.get("under", []):
-		var a := float((s as Array)[0])
-		var b := float((s as Array)[1])
+	for j in range(0, under.size(), 2):
+		var a := under[j]
+		var b := under[j + 1]
 		k = maxf(k, clampf((u - a) / CARRIER_EASE, 0.0, 1.0) * clampf((b - u) / CARRIER_EASE, 0.0, 1.0))
 	return smoothstep(0.0, 1.0, k)
+
+
+## Spans `[[from, to], ...]` as one packed list, each pair in turn.
+static func _spans(spans: Array) -> PackedFloat64Array:
+	var out := PackedFloat64Array()
+	for s in spans:
+		out.append(float((s as Array)[0]))
+		out.append(float((s as Array)[1]))
+	return out
 
 
 ## [param bands] ([constant AudioFeatures.BAND_COUNT] log-spaced, [constant AudioFeatures.FREQ_MIN] to [constant
@@ -295,9 +363,9 @@ static func palette() -> PackedByteArray:
 ## shows (eased in from [constant VOICE_LOW], out to [constant VOICE_HIGH]), where it reads them (a band's index and its
 ## share of the next); and a noise's power in a cell as an FFT reads it, in dB about its mean (an exponential draw), for a
 ## cell's number of [constant SPECKLE].
-static func _columns() -> Dictionary:
-	if not _cols.is_empty():
-		return _cols
+static func _columns() -> void:
+	if not _speckle.is_empty():
+		return
 	var ifg := PackedFloat32Array()
 	var heard := PackedFloat32Array()
 	var at_band := PackedFloat32Array()
@@ -311,13 +379,16 @@ static func _columns() -> Dictionary:
 	var spk := PackedFloat32Array()
 	for k in SPECKLE:
 		spk.append(log(-log((float(k) + 0.5) / float(SPECKLE))) * E_DB)
-	_cols = {"if": ifg, "voice": heard, "band": at_band, "speckle": spk}
-	return _cols
+	_if_g = ifg
+	_voice_w = heard
+	_at_band = at_band
+	_speckle = spk
 
 
 ## The whole waterfall up to row [param to] made again on a worker ([method _made]), from what the receiver is open on
-## ([param open]) and the bands kept for its rows; asked while one runs, it waits for that one, which is then stale.
-func _refill(to: int, open: Array, powered: bool) -> void:
+## ([param open]) and the bands kept for its rows, where the show jumps; asked while one runs, it waits for that one, which is
+## then stale.
+func _seek_refill(to: int, open: Array, powered: bool) -> void:
 	var heard := {}
 	for r in range(to - ROWS + 1, to + 1):
 		if _heard.has(r):
@@ -332,15 +403,18 @@ func _refill(to: int, open: Array, powered: bool) -> void:
 func _start(job: Dictionary) -> void:
 	var box := {"to": int(job["to"])}
 	var lut := _lut
+	var open := Stretches.of(job["open"])
 	_box = box
 	_task = WorkerThreadPool.add_task(func() -> void:
-		box["image"] = _made(int(job["to"]), job["open"], job["heard"], bool(job["powered"]), lut), false, "the SDR's waterfall")
+		box["image"] = _made(int(job["to"]), open, job["heard"], bool(job["powered"]), lut), false, "the SDR's waterfall")
 
 
 ## The refill in, where it is done (or waited for, [param wait]): laid under the rows made here since it was asked for,
 ## unless a newer one waits, which is started. True where the waterfall changed.
 func _land(wait := false) -> bool:
-	if _task < 0 or not (wait or WorkerThreadPool.is_task_completed(_task)):
+	if _task < 0:
+		return false
+	if not wait and not WorkerThreadPool.is_task_completed(_task):
 		return false
 	WorkerThreadPool.wait_for_task_completion(_task)
 	_task = -1
@@ -361,12 +435,12 @@ func _land(wait := false) -> bool:
 
 ## The waterfall's [constant ROWS] rows up to row [param to], each in its place round the ring, in [param lut]'s colors: a
 ## worker's, touching nothing but what it is handed.
-static func _made(to: int, open: Array, heard: Dictionary, powered: bool, lut: PackedByteArray) -> Image:
+static func _made(to: int, open: Stretches, heard: Dictionary, powered: bool, lut: PackedByteArray) -> Image:
 	var px := PackedByteArray()
 	px.resize(COLS * ROWS * 4)
 	var none := PackedFloat32Array()
 	for r in range(to - ROWS + 1, to + 1):
-		var levels := row_at(float(r) / ROW_RATE, open, heard.get(r, none), powered)
+		var levels := rows_at(float(r) / ROW_RATE, open, heard.get(r, none), powered)
 		var base := row_y(r) * COLS * 4
 		for c in COLS:
 			var k := int(levels[c] * 255.0) * 4

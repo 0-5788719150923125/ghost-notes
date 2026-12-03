@@ -26,7 +26,9 @@ class_name PopupPart
 ## fold as a stack.
 ##
 ## THE VOICE WAITS FOR THE BOOK ([PopupWalk] rests it): after the title, while the cover opens and the first scene stands
-## up, and at each scene, while the leaf turns ([method book_turn_lead]) and the next scene stands. It opens on the closed book
+## up, and at each scene, while the camera pulls out to the spread, the leaf turns ([method book_turn_lead]) and the next scene
+## stands. The camera is the book's reading camera ([BookFramingPart], `close_on: page`): close on the page read, fitted to the
+## frame (portrait as well as landscape), wide on the spread about each turn. It opens on the closed book
 ## seen from above, its painted cover (`<!-- image (cover): -->`) held while the title is read; after the sources (what
 ## follows the unread line) the cover shuts again, the camera rises back over it, and only then does the picture fade.
 

@@ -1023,13 +1023,13 @@ func _held() -> bool:
 		"THE CONTROL: as it is held, never taking the face's shape, the sponge stands only %.1f mm in the face"
 		% (blended.z * 1000.0))
 	var kept: Dictionary = tp.skins[0]["held"]
-	tp.skins[0]["held"] = {}
+	tp.keep_held(0, {})
 	# (...and nothing keeping the drawn pose out of the face either, which would hold it clear on its own - [method
 	# WorkPaint._kept_out])
 	tp.keep_out = false
 	var unheld: Vector3 = deepest.call("blend", 4)
 	tp.keep_out = true
-	tp.skins[0]["held"] = kept
+	tp.keep_held(0, kept)
 	_ok(unheld.z > 0.008, "THE CONTROL: blended flat with nothing held clear, the sponge stands only %.1f mm in the face"
 		% (unheld.z * 1000.0))
 	# what a press touches is what it paints: the stipple's first press shows no more than about what its corner touches, pressed

@@ -12,14 +12,21 @@ extends SceneTree
 ## front facing the reader, and any piece at any height asked kept inside the page, off the words and folding flat inside the
 ## page. The voice rests where each scene opens, longest after the title. A spread's brief is its own and never painted. The paper
 ## engineer is told every scene's words, brief and pictures; the layers it stands are each their own picture, painted as what they
-## are (once), told when made smaller, at most five; a layer is refined only once painted; five cut-outs stand back to front; its
-## prompt renders whole. The cover opens over its time and closes never before the last word, shut a while before the end. Nothing
-## on the desk lies under the open book: its set's `clear` (data/formats/ popup.json, [method DeskLook.generate]) covers the
-## book's own footprint ([constant PopupPart.BOOK_M]) with room round it, and a desk dressed with it lays nothing there - the
-## control, the same desk with nothing cleared, does.
+## are (once), told when made smaller, at most [constant PopupDesign.MOST]; a layer is refined only once painted; five cut-outs
+## stand back to front; its prompt renders whole. The cover opens over its time and closes never before the last word, shut a
+## while before the end. Nothing on the desk lies under the open book: its set's `clear` (data/formats/ popup.json, [method
+## DeskLook.generate]) covers the book's own footprint ([constant PopupPart.BOOK_M]) with room round it, and a desk dressed with
+## it lays nothing there - the control, the same desk with nothing cleared, does.
 ##
-## Controls that must fail: a novel's layout of the same chapter sets words above the pop-up's band, and feet square to
-## the spine never rise.
+## The reading camera ([BookFramingPart] `close_on: page`): a page's look fitted to a portrait frame holds the page across its
+## width, to a landscape frame up its height, all of it inside either way ([method PageShot.fit]); and it is on the left page,
+## then the right from as far ahead of its first word as the camera looks, then the whole spread from its time before the leaf
+## lifts until the next spread lies still and has been seen whole, a scene too short to come close for seen whole
+## ([method BookFramingPart.page_wanted]). Shown on the mounted book by tests/format/popup_camera_check.gd.
+##
+## Controls that must fail: a novel's layout of the same chapter sets words above the pop-up's band, feet square to the spine
+## never rise, a page's portrait look seen in a landscape frame loses the page's top and foot, and a camera given no time to pull
+## out is still close as the leaf lifts.
 ##
 ## Run: godot --headless --path . --script tests/format/popup_check.gd
 
@@ -69,6 +76,7 @@ func _init() -> void:
 	_guide()
 	_engineer()
 	_clear()
+	_reading_camera()
 	if fails == 0:
 		print("popup_check: ALL OK (%d checks)" % checks)
 	else:
@@ -340,10 +348,10 @@ func _engineer() -> void:
 	painted.clear()
 	tools._stand(DOC, {"scene": 2, "pieces": [v.merged({"picture": "a stone bridge", "z": -0.1, "height": 0.3})]})
 	_ok(painted.is_empty(), "a picture already asked for is painted again: %s" % str(painted))
-	var six := []
-	for k in 6:
-		six.append({"picture": "a stone %d" % k})
-	_ok(tools._stand(DOC, {"scene": 2, "pieces": six}).has("error"), "a spread stands more cut-outs than it may")
+	var over := []
+	for k in PopupDesign.MOST + 1:
+		over.append({"picture": "a stone %d" % k})
+	_ok(tools._stand(DOC, {"scene": 2, "pieces": over}).has("error"), "a spread stands more cut-outs than it may")
 	_ok(tools._stand(DOC, {"scene": 9}).has("error"), "a scene that is not there is stood")
 	_ok(tools._refine(DOC, {"scene": 2, "layer": "0", "ask": "seen straight on"}).has("error"),
 		"a layer not painted yet is refined")
@@ -362,3 +370,45 @@ func _engineer() -> void:
 	_ok(Rules.missing.is_empty() and not sys.contains("{{") and not ask.contains("{{") and ask.contains("Brief: a bridge")
 		and sys.contains("carved prints"),
 		"the engineer's prompt does not render whole: %s" % str(Rules.missing))
+
+
+## A page fitted to each frame binds on the side it should and lies inside; the camera's page over a spread's reading and turn.
+func _reading_camera() -> void:
+	var z := BookKit.PAGE_H * 0.5
+	var page := PackedVector3Array([Vector3(-1.0, 0.0, -z), Vector3(0.0, 0.0, -z), Vector3(-1.0, 0.0, z), Vector3(0.0, 0.0, z),
+		Vector3(-1.0, 0.5, -0.4), Vector3(0.0, 0.5, -0.4)])
+	var tall := Cameras.lens(20.0, 9.0 / 16.0)
+	var wide := Cameras.lens(20.0, 16.0 / 9.0)
+	var in_tall := _seen_as(page, PageShot.fit(page, 50.0, tall, 0.94), 50.0, tall)
+	var in_wide := _seen_as(page, PageShot.fit(page, 50.0, wide, 0.94), 50.0, wide)
+	_ok(absf(in_tall.x - 0.94) < 0.01 and in_tall.y <= 0.95, "a page in a portrait frame does not fill its width (%s)" % in_tall)
+	_ok(absf(in_wide.y - 0.94) < 0.01 and in_wide.x <= 0.95, "a page in a landscape frame does not fill its height (%s)"
+		% in_wide)
+	var crossed := _seen_as(page, PageShot.fit(page, 50.0, tall, 0.94), 50.0, wide)
+	_ok(crossed.y > 1.0, "control: a page's portrait look holds it in a landscape frame too, so the fit holds nothing (%s)"
+		% crossed)
+	# a spread read from 10 s, its right page from 20 s, its leaf lifting at 30 s; looking 1 s ahead, out 3 s before the lift
+	var at := func(now: float, lift := 30.0, out := 3.0) -> int:
+		return BookFramingPart.page_wanted(now, 10.0, 20.0, lift, 9.0, 1.0, out)
+	_ok(at.call(8.5) == -1 and at.call(15.0) == 0 and at.call(19.5) == 1 and at.call(26.9) == 1 and at.call(27.1) == -1
+		and at.call(30.8) == -1, "the reading camera is not on the spread, then the left page, the right and the spread again: %s"
+			% [[at.call(8.5), at.call(15.0), at.call(19.5), at.call(26.9), at.call(27.1), at.call(30.8)]])
+	_ok(BookFramingPart.page_wanted(15.0, 10.0, 20.0, 30.0, INF, 1.0, 3.0) == -1,
+		"the reading camera comes close while the leaf turns")
+	_ok(at.call(11.0, 15.0) == -1, "a scene too short to come close for is not seen whole")
+	_ok(at.call(29.9, 30.0, 0.0) == 1, "control: a camera given no time to pull out is not close as the leaf lifts")
+
+
+## The most of a frame (0 middle, 1 its edge), across and up, that [param pts] reach seen by the look [param f] from
+## [param pitch] degrees through a lens of [param half].
+static func _seen_as(pts: PackedVector3Array, f: PageShot.Fit, pitch: float, half: Vector2) -> Vector2:
+	var p := deg_to_rad(pitch)
+	var back := Vector3(0.0, sin(p), cos(p))
+	var up := back.cross(Vector3.RIGHT)
+	var eye := f.aim + back * f.dist
+	var most := Vector2.ZERO
+	for q in pts:
+		var r := q - eye
+		var d := -r.dot(back)
+		most = most.max(Vector2(absf(r.x / (d * half.x)), absf(r.dot(up) / (d * half.y))))
+	return most

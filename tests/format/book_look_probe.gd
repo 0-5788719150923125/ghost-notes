@@ -22,10 +22,18 @@ extends Node
 ## 0.35, 0.45 and 0.55 s a word, each with every word's time known and handed live a sentence at a time (a second ahead, and as
 ## it begins), as the desk's audit reads its own (tests/table/episode_desk_look_probe.gd).
 ##
+## `--frame portrait` (or `standard`) shows it in that frame and `--short N` sets its short side in pixels (720): the stage is the
+## frame's shape, and the book's camera fits what it frames to it. `--track 1` follows the eye over every frame stepped and says
+## the framing's changes as they come (what the framing answers `book_framing_line`), then the camera's numbers - its holds, its
+## moves a minute, its quickest aim, turn, push and eye - and the show audit ([ShowAudit]) of the desk's things against the eye
+## ([RigSamples]) and of the eye's own motion, taken as a thing in view. `--moments 1` photographs the first turn's moments by
+## name (`_1_left` to `_8_close`: the left page read, the pan, the right page, the pull out, the spread before the leaf lifts, mid
+## turn, the push in, the new left page).
+##
 ## It asserts only that a frame is not uniform.
 
-const W := 1280
-const H := 720
+var W := 1280
+var H := 720
 const DT := 1.0 / 30.0
 
 var _out := "user://book"
@@ -46,6 +54,11 @@ var _design := ""       # a pop-up book's design (popup.json) to stand its sprea
 var _audit := false     # every line's pen against its voice, nothing rendered
 var _session := {}      # the session the words are read in, as a reading's walk is handed it: {seed, hand}
 var _opens := ""        # "1" or "0": whether the bound book starts closed, over its definition's `opens`
+var _frame := "landscape"
+var _short := 720
+var _track := false     # the eye followed over every frame, its numbers and audits said at the end
+var _moments := false   # the first turn's moments photographed, each by its name
+var _moment_names := {}  # show time -> its name
 
 
 func _ready() -> void:
@@ -74,6 +87,10 @@ func _run() -> void:
 			"--settle": _settle = int(args[i + 1])
 			"--audit": _audit = args[i + 1] == "1"
 			"--opens": _opens = args[i + 1]
+			"--frame": _frame = args[i + 1]
+			"--short": _short = int(args[i + 1])
+			"--track": _track = args[i + 1] == "1"
+			"--moments": _moments = args[i + 1] == "1"
 			"--times":
 				_times = []
 				for s in String(args[i + 1]).split(","):
@@ -99,6 +116,10 @@ func _run() -> void:
 		_audit_all(body)
 		get_tree().quit(0)
 		return
+	var fs := Vector2(Format.FRAME_SIZES.get(_frame, Format.FRAME_SIZES["landscape"]))
+	var size := (fs * float(_short) / minf(fs.x, fs.y)).round()
+	W = int(size.x)
+	H = int(size.y)
 	var stage := SubViewport.new()
 	stage.size = Vector2i(W, H)
 	stage.own_world_3d = true
@@ -144,6 +165,11 @@ func _run() -> void:
 
 	var t := 0.0
 	Spectrum.virtual_clock = 0.0
+	if _moments:
+		Spectrum.current.time = 0.0
+		subs._process(0.0)
+		format.advance(Spectrum.current, 0.0, 1.0)
+		_add_moments(format)
 	_times.sort()
 	for want in _times:
 		while t < float(want):
@@ -154,6 +180,8 @@ func _run() -> void:
 			format.advance(Spectrum.current, DT, 1.0)
 			await get_tree().process_frame
 			var bk := format.part(BoundBookPart) as BoundBookPart
+			if _track:
+				_follow(format, bk, t)
 			# The end of a turn, frame by frame: the last frames of the leaf and the first after it lies down.
 			if _settle > 0 and bk._turn_t >= BookKit.TURN_TIME - 3.0 * DT:
 				await get_tree().process_frame
@@ -182,6 +210,13 @@ func _run() -> void:
 		await get_tree().process_frame
 		var img := stage.get_texture().get_image()
 		var path := "%s_t%04d.png" % [_out, int(want)]
+		if _moment_names.has(want):
+			path = "%s_%s.png" % [_out, _moment_names[want]]
+		if img == null:
+			# the dummy renderer (no GHOST_PROBE_GPU): nothing to photograph, the eye followed all the same
+			print("book_look_probe: t=%.1f %s (no picture headless)"
+				% [want, (format.part(BoundBookPart) as BoundBookPart).debug_line()])
+			continue
 		img.save_png(path)
 		var st := _spread(img)
 		if st < 0.02:
@@ -202,6 +237,8 @@ func _run() -> void:
 		var pimg := (bv._vps[0] as SubViewport).get_texture().get_image()
 		pimg.save_png("%s_page%02d.png" % [_out, int(p)])
 		bv._slot_state[0] = ""
+	if _track:
+		_say_track()
 	print("book_look_probe: done, %d flat" % _flat)
 	Spectrum.virtual_clock = -1.0
 	Director.hold(false)
@@ -393,3 +430,118 @@ func _audit_run(body: String, words: Array, live: float) -> Array:
 	subs.queue_free()
 	stage.queue_free()
 	return out
+
+
+# --- the eye followed -----------------------------------------------------------------------------------------------------
+
+## The eye moves when its aim goes faster than this share of a page's width a second, it turns faster than this (degrees a
+## second) or it comes nearer or goes farther faster than this share of its distance a second; a hold is still at least
+## [constant TRACK_HOLD] seconds.
+const TRACK_AIM := 0.03
+const TRACK_TURN := 0.4
+const TRACK_PUSH := 0.02
+const TRACK_HOLD := 0.5
+
+var _samples := RigSamples.new()
+var _audit_things := ShowAudit.new()
+var _audit_eye := ShowAudit.new()
+var _track_last := {}
+var _track_rows: Array = []       # [t, aim (pages/s), turn (deg/s), push (share/s), eye (m/s)]
+var _framing_said := ""
+
+
+## One frame of the eye at show time [param t]: its speeds since the last, the audits fed, the framing's change said.
+func _follow(format: Format, bk: BoundBookPart, t: float) -> void:
+	var cam: Camera3D = bk._cam
+	var pc = format.part_by("page_camera")
+	if cam == null or pc == null:
+		return
+	var xf := cam.global_transform
+	var aim: Vector3 = pc.camera_aim()
+	var dist: float = pc.distance()
+	var page_m: float = bk._book.scale.x
+	if not _track_last.is_empty():
+		var dt := t - float(_track_last["t"])
+		if dt > 0.0:
+			var was: Vector3 = _track_last["fwd"]
+			_track_rows.append([t, aim.distance_to(_track_last["aim"]) / page_m / dt,
+				rad_to_deg(was.angle_to(-xf.basis.z)) / dt,
+				absf(log(maxf(dist, 1e-6) / maxf(float(_track_last["dist"]), 1e-6))) / dt,
+				xf.origin.distance_to(_track_last["eye"]) / dt])
+	_track_last = {"t": t, "aim": aim, "dist": dist, "fwd": -xf.basis.z, "eye": xf.origin}
+	var f := _samples.frame(format, t)
+	if not f.is_empty():
+		_audit_things.add(f)
+	_audit_eye.add({"t": t, "things": {"eye": {"kind": "eye", "xf": xf, "box": AABB(Vector3.ONE * -0.01, Vector3.ONE * 0.02),
+		"held": false, "shown": true}}})
+	var framing = format.part_by("book_framing")
+	var line := String(framing.call("framing_line")) if framing != null and framing.has_method("framing_line") else ""
+	if line != _framing_said:
+		_framing_said = line
+		print("book_look_probe: framing at t=%.2f %s (%s)" % [t, line, bk.debug_line()])
+
+
+## The first turn's moments added to the times photographed, each named: the left page read, the reading crossing to the right
+## page and half through it, the pull out before the leaf lifts and the spread just before it does, the leaf half over, the push
+## in after it lies down and the new left page read - from the words' times and the book's turn lead.
+func _add_moments(format: Format) -> void:
+	var tp = format.answerer("the_pages")
+	var bk := format.part(BoundBookPart) as BoundBookPart
+	var lay: BookLayout = tp._layout
+	if lay == null or lay.pages.size() < 4:
+		return
+	var p0: Array = (lay.pages[0] as Dictionary)["words"]
+	var p1: Array = (lay.pages[1] as Dictionary)["words"]
+	var n: Array = (lay.pages[2] as Dictionary)["words"]
+	if n.is_empty():
+		n = (lay.pages[3] as Dictionary)["words"]
+	if p0.is_empty() or p1.is_empty() or n.is_empty():
+		return
+	var said: Dictionary = tp._lay_t0
+	var lift := float(said.get(int(n[0]), 0.0)) - float(bk._turn_lead())
+	var land := lift + BookKit.TURN_TIME
+	var at := {"1_left": float(said.get(int(p0[p0.size() / 2]), 0.0)), "2_pan": float(said.get(int(p1[0]), 0.0)) - 0.2,
+		"3_right": float(said.get(int(p1[p1.size() / 2]), 0.0)), "4_out": lift - 2.0, "5_spread": lift - 0.1,
+		"6_turn": lift + 0.8, "7_in": land + 1.4, "8_close": land + 4.5}
+	for k in at:
+		var v := snappedf(float(at[k]), DT)
+		_times.append(v)
+		_moment_names[v] = k
+		print("book_look_probe: moment %s at t=%.2f" % [k, v])
+
+
+## The camera's numbers over the frames followed, and both audits.
+func _say_track() -> void:
+	var holds := 0
+	var moves := 0
+	var still_for := TRACK_HOLD
+	var moving := false
+	var held_s := 0.0
+	var top := [0.0, 0.0, 0.0, 0.0]
+	var top_t := [0.0, 0.0, 0.0, 0.0]
+	var span := 0.0
+	for r in _track_rows:
+		span += DT
+		for k in 4:
+			if float(r[k + 1]) > float(top[k]):
+				top[k] = float(r[k + 1])
+				top_t[k] = float(r[0])
+		if float(r[1]) > TRACK_AIM or float(r[2]) > TRACK_TURN or float(r[3]) > TRACK_PUSH:
+			if not moving and still_for >= TRACK_HOLD:
+				moves += 1
+			moving = true
+			still_for = 0.0
+		else:
+			still_for += DT
+			if moving and still_for >= TRACK_HOLD:
+				moving = false
+				holds += 1
+			if not moving:
+				held_s += DT
+	print("book_look_probe: camera - %s %dx%d over %.0f s: %d holds (held %.0f%% of the time), %.1f moves a minute"
+		% [_frame, W, H, span, holds, 100.0 * held_s / maxf(span, 1e-6), float(moves) * 60.0 / maxf(span, 1e-6)])
+	print("book_look_probe: camera - quickest: aim %.2f pages/s (t=%.1f), turn %.1f deg/s (t=%.1f), push %.0f%%/s (t=%.1f), eye %.3f m/s (t=%.1f)"
+		% [top[0], top_t[0], top[1], top_t[1], float(top[2]) * 100.0, top_t[2], top[3], top_t[3]])
+	print("book_look_probe: audit of the desk's things against the eye (%d frames):\n%s" % [_audit_things.frame_count(),
+		_audit_things.report()])
+	print("book_look_probe: audit of the eye's own motion (%d frames):\n%s" % [_audit_eye.frame_count(), _audit_eye.report()])

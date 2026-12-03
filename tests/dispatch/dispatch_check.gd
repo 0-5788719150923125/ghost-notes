@@ -807,10 +807,13 @@ func _gain_bell_lamp(md: DispatchPart, actions: Array, t0: PackedFloat32Array, h
 	var seated = chair.size() == 1 and ((chair[0] as Dictionary)["at"] as Vector2).distance_to(md.radar().vec2("chair_at")) \
 		<= float(md.radar().setting("clutter_jitter")) * 1.5 \
 		and not (chair[0] as Dictionary).has("label") and md.radar().vec2("chair_at").length() < 0.1
+	# (each act edited here placed again, as the radar reads the acts once they are placed: [method RadarPart.planned])
 	var gain_up: Dictionary = md._actions[up]
 	gain_up["to"] = 8
+	md.radar().planned()
 	var at_eight = md.radar().clutter_at(md.radar().step_at(up, 8) + float(md.radar().setting("sweep")) * 1.05)
 	gain_up["to"] = 9
+	md.radar().planned()
 	var unseated = at_eight.filter(func(c: Dictionary) -> bool: return c.has("chair")).is_empty() and at_eight.size() == md.radar().clutter_n(8)
 	_ok(seated and unseated, "at nine the scope paints one more, unnamed, on the desk at its middle; at eight it does not (the control: %d blips at eight)" % at_eight.size())
 	var lowered = md.radar().step_at(down, 3)

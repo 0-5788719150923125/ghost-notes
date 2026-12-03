@@ -149,11 +149,25 @@ static func bow(a: Vector3, b: Vector3, lin: float, seed: int) -> Vector3:
 ## meters) at [param lin], the move taking [param seconds]: the turn its hand's acceleration swings it by - its top
 ## toward the way the hand speeds it, as a thing hanging from a grip swings back - none at rest.
 static func lean(where: Callable, lin: float, seconds: float) -> Basis:
-	var dl := 0.01
-	var x := clampf(lin, dl, 1.0 - dl)
+	var x := lean_x(lin)
+	return lean_of(where.call(x + LEAN_DL), where.call(x), where.call(x - LEAN_DL), lin, seconds)
+
+
+## How far apart [method lean] samples its way (a share of the move).
+const LEAN_DL := 0.01
+
+
+## Where [method lean] samples its way at [param lin]: at this, and [constant LEAN_DL] either side of it.
+static func lean_x(lin: float) -> float:
+	return clampf(lin, LEAN_DL, 1.0 - LEAN_DL)
+
+
+## [method lean] from its way's places [param ahead], [param at] and [param behind], at [method lean_x] and [constant LEAN_DL]
+## either side of it.
+static func lean_of(ahead: Vector3, at: Vector3, behind: Vector3, lin: float, seconds: float) -> Basis:
+	var dl := LEAN_DL
 	var dt := dl * maxf(seconds, 0.05)
-	var acc: Vector3 = ((where.call(x + dl) as Vector3) - 2.0 * (where.call(x) as Vector3) + (where.call(x - dl) as Vector3)) \
-		/ (dt * dt)
+	var acc: Vector3 = (ahead - 2.0 * at + behind) / (dt * dt)
 	# at its very ends the move is at rest: no lag, so it stands where it was set
 	acc *= smoothstep(0.0, 0.06, lin) * smoothstep(0.0, 0.06, 1.0 - lin)
 	var flat := Vector3(acc.x, 0.0, acc.z)

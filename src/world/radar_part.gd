@@ -191,7 +191,129 @@ func build(now: float, overhead: Array = []) -> void:
 	_t0 = plan.get("t0", PackedFloat32Array())
 	_sp = plan.get("sp", PackedFloat32Array())
 	_overhead = overhead
+	_index()
 	_build_track(now)
+	_take_legs()
+
+
+## The acts, the legs and what crosses overhead as a frame reads them ([method build]): each act's kind, its length, a gain's
+## steps and its reach and turn; each leg's act, place, ends and times; each crossing's times.
+enum Act { OTHER, PLANE, GAIN }
+var _ix_kind := PackedByteArray()
+var _ix_len := PackedFloat64Array()
+var _ix_from := PackedInt32Array()
+var _ix_to := PackedInt32Array()
+var _ix_reach := PackedFloat64Array()
+var _ix_turn := PackedFloat64Array()
+var _lg_i := PackedInt32Array()
+var _lg_place := PackedStringArray()
+var _lg_from := PackedVector2Array()
+var _lg_to := PackedVector2Array()
+var _lg_t0 := PackedFloat64Array()
+var _lg_t1 := PackedFloat64Array()
+var _ov_t0 := PackedFloat64Array()
+var _ov_t1 := PackedFloat64Array()
+var _ov_closest := PackedFloat64Array()
+
+
+func _index() -> void:
+	var n := _acts.size()
+	_ix_kind.resize(n)
+	_ix_len.resize(n)
+	_ix_from.resize(n)
+	_ix_to.resize(n)
+	_ix_reach.resize(n)
+	_ix_turn.resize(n)
+	for i in n:
+		var a: Dictionary = _acts[i]
+		var kind := Act.OTHER
+		match String(a["kind"]):
+			"plane": kind = Act.PLANE
+			"gain": kind = Act.GAIN
+		_ix_kind[i] = kind
+		_ix_len[i] = float(a.get("len", 0.0))
+		_ix_from[i] = int(a["from"]) if kind == Act.GAIN else 0
+		_ix_to[i] = int(a["to"]) if kind == Act.GAIN else 0
+		_ix_reach[i] = float(a.get("reach", 0.0)) if kind == Act.GAIN else 0.0
+		_ix_turn[i] = float(a.get("turn", 0.0)) if kind == Act.GAIN else 0.0
+	_ov_t0.clear()
+	_ov_t1.clear()
+	_ov_closest.clear()
+	for o in _overhead:
+		_ov_t0.append(float((o as Dictionary)["t0"]))
+		_ov_t1.append(float((o as Dictionary)["t1"]))
+		_ov_closest.append(float((o as Dictionary)["closest"]))
+
+
+func _take_legs() -> void:
+	var n := _legs.size()
+	_lg_i.resize(n)
+	_lg_place.resize(n)
+	_lg_from.resize(n)
+	_lg_to.resize(n)
+	_lg_t0.resize(n)
+	_lg_t1.resize(n)
+	for k in n:
+		var l: Dictionary = _legs[k]
+		_lg_i[k] = int(l["i"])
+		_lg_place[k] = String(l["place"])
+		_lg_from[k] = l["from"]
+		_lg_to[k] = l["to"]
+		_lg_t0[k] = float(l["t0"])
+		_lg_t1[k] = float(l["t1"])
+
+
+## Its settings as a frame reads them, taken again where the settings are another (`sweep` to `chair_at`, [constant FIELDS]).
+var _settings_seen = null
+var _sweep := 0.0
+var _trail := 0
+var _jitter := 0.0
+var _plane_pass := 0.0
+var _plane_every := 0.0
+var _plane_off := 0.0
+var _plane_in := 0.0
+var _chair_gain := 0
+var _gain_rest := 0
+var _gain_rest_at := 0.0
+var _gain_most := 0
+var _clutter_most := 0
+var _clutter_curve := 0.0
+var _clutter_moving := 0
+var _clutter_drift := 0.0
+var _clutter_fade := 0.0
+var _clutter_jitter := 0.0
+var _chair_at := Vector2.ZERO
+
+
+func _settings() -> void:
+	if not is_same(settings, _settings_seen):
+		_take_settings()
+
+
+func _take_settings() -> void:
+	_settings_seen = settings
+	_sweep = float(setting("sweep"))
+	_trail = int(setting("trail"))
+	_jitter = float(setting("paint_jitter"))
+	_plane_pass = float(setting("plane_pass"))
+	_plane_every = float(setting("plane_every"))
+	_plane_off = float(setting("plane_off"))
+	_plane_in = float(setting("plane_in"))
+	_chair_gain = int(setting("chair_gain"))
+	_gain_rest = int(setting("gain_rest"))
+	_gain_rest_at = float(setting("gain_rest"))
+	_gain_most = int(setting("gain_most"))
+	_clutter_most = int(setting("clutter_most"))
+	_clutter_curve = float(setting("clutter_curve"))
+	_clutter_moving = int(setting("clutter_moving"))
+	_clutter_drift = float(setting("clutter_drift"))
+	_clutter_fade = float(setting("clutter_fade"))
+	_clutter_jitter = float(setting("clutter_jitter"))
+	_chair_at = vec2("chair_at")
+
+
+func settings_changed() -> void:
+	_settings_seen = null
 
 
 ## The target's track: each ping's place a spot laid out from the acts alone ([method track_of]), and a leg to it under the voice
@@ -244,17 +366,16 @@ func legs() -> Array:
 ## found him.
 func target_at(t: float) -> Vector2:
 	var at := Vector2(INF, INF)
-	for leg in _legs:
-		var l: Dictionary = leg
-		var t0 := float(l["t0"])
-		var t1 := float(l["t1"])
+	for k in _lg_t0.size():
+		var t0 := _lg_t0[k]
+		var t1 := _lg_t1[k]
 		if t0 > t:
 			break
 		if t >= t1:
-			at = l["to"]
+			at = _lg_to[k]
 			continue
 		var u := clampf((t - t0) / maxf(t1 - t0, 0.001), 0.0, 1.0)
-		return (l["from"] as Vector2).lerp(l["to"], u * u * (3.0 - 2.0 * u))
+		return _lg_from[k].lerp(_lg_to[k], u * u * (3.0 - 2.0 * u))
 	return at
 
 
@@ -278,7 +399,8 @@ func passes(t0: float, t1: float) -> PackedFloat32Array:
 
 ## The sweep's angle at [param t] (radians, the scope's top -PI/2).
 func sweep_at(t: float) -> float:
-	return fposmod(t / float(setting("sweep")), 1.0) * TAU - PI * 0.5
+	_settings()
+	return fposmod(t / _sweep, 1.0) * TAU - PI * 0.5
 
 
 ## The radar at [param t]: the sweep's clock and angle (`t`, `sweep`); the target as the sweep paints him (where he was as it last
@@ -286,14 +408,15 @@ func sweep_at(t: float) -> float:
 ## ring (`blip`, `ping`, `trail`); the aircraft drifting across it and what crosses overhead while it is heard (`planes`); the
 ## range rings; with the gain past its rest, the clutter round him ([method clutter_at]).
 func radar_at(t: float) -> Dictionary:
-	var sweep_secs := float(setting("sweep"))
-	var trail_n := int(setting("trail"))
-	var jitter := float(setting("paint_jitter"))
+	_settings()
+	var sweep_secs := _sweep
+	var trail_n := _trail
+	var jitter := _jitter
 	var called: Array = []
 	for i in _acts.size():
 		if _t0[i] > t or _t0[i] == INF:
 			continue
-		if String((_acts[i] as Dictionary)["kind"]) == "plane":
+		if _ix_kind[i] == Act.PLANE:
 			var mark := plane_of(i, t)
 			if not mark.is_empty():
 				called.append(mark)
@@ -314,21 +437,21 @@ func radar_at(t: float) -> Dictionary:
 			var n := int(floor(tk / sweep_secs))
 			pk += Vector2(_unit(_seed + 43, n) - 0.5, _unit(_seed + 47, n) - 0.5) * 2.0 * jitter
 			paints.append(pk)
-		var came: Dictionary = {}
-		for leg in _legs:
-			if float((leg as Dictionary)["t1"]) <= t:
-				came = leg
-		if not paints.is_empty() and not came.is_empty():
-			st["blip"] = {"at": paints[0], "label": String(came["place"]).to_upper(), "since": t - float(came["t1"])}
-			st["ping"] = t - float(came["t1"])
-			st["ping_len"] = float((_acts[int(came["i"])] as Dictionary).get("len", 0.0))
+		var came := -1
+		for k in _lg_t1.size():
+			if _lg_t1[k] <= t:
+				came = k
+		if not paints.is_empty() and came >= 0:
+			st["blip"] = {"at": paints[0], "label": _lg_place[came].to_upper(), "since": t - _lg_t1[came]}
+			st["ping"] = t - _lg_t1[came]
+			st["ping_len"] = _ix_len[_lg_i[came]]
 			var trail: Array = []
 			for k in range(1, paints.size()):
 				trail.append({"at": paints[k], "age": float(k), "fade": 1.0 - float(k) / float(trail_n + 1)})
 			st["trail"] = trail
 	var planes: Array = []
-	var pass_secs := float(setting("plane_pass"))
-	var every := float(setting("plane_every"))
+	var pass_secs := _plane_pass
+	var every := _plane_every
 	var k0 := int(floor((t - pass_secs) / every))
 	for k in range(maxi(k0, 0), int(floor(t / every)) + 1):
 		var start := float(k) * every + _unit(_seed + 31, k) * every * 0.5
@@ -339,11 +462,10 @@ func radar_at(t: float) -> Dictionary:
 		var off := (_unit(_seed + 41, k) - 0.5) * 1.2
 		var d := Vector2.from_angle(ang)
 		planes.append({"at": d * lerpf(-1.05, 1.05, u) + d.orthogonal() * off, "heading": ang})
-	for o in _overhead:
-		var ov: Dictionary = o
-		if t >= float(ov["t0"]) and t < float(ov["t1"]):
+	for k in _ov_t0.size():
+		if t >= _ov_t0[k] and t < _ov_t1[k]:
 			# overhead as it is heard nearest; on past the glass's edge while its tail is heard
-			var u := (t - float(ov["t0"])) / (2.0 * float(ov["closest"]))
+			var u := (t - _ov_t0[k]) / (2.0 * _ov_closest[k])
 			planes.append({"at": Vector2(lerpf(-1.0, 1.0, u), 0.06), "heading": 0.0})
 	planes.append_array(called)
 	st["planes"] = planes
@@ -351,22 +473,23 @@ func radar_at(t: float) -> Dictionary:
 	var clutter := clutter_at(t)
 	if not clutter.is_empty():
 		st["clutter"] = clutter
-	st["t"] = snappedf(t, 1.0 / 30.0)
-	st["sweep"] = sweep_at(float(st["t"]))
+	var shown := snappedf(t, 1.0 / 30.0)
+	st["t"] = shown
+	st["sweep"] = sweep_at(shown)
 	return st
 
 
 ## The gain knob at [param t]: where it stands (`gain_rest` when the show begins), turned steadily from step to step while a
 ## `gain` act turns it.
 func gain_at(t: float) -> float:
-	var level := float(setting("gain_rest"))
+	_settings()
+	var level := _gain_rest_at
 	for i in _acts.size():
-		var a: Dictionary = _acts[i]
-		if String(a["kind"]) != "gain" or _t0[i] > t or _t0[i] == INF:
+		if _ix_kind[i] != Act.GAIN or _t0[i] > t or _t0[i] == INF:
 			continue
-		var start := _t0[i] + float(a.get("reach", 0.0)) / _sp[i]
-		var turn := float(a.get("turn", 0.0)) / _sp[i]
-		level = lerpf(float(a["from"]), float(a["to"]), clampf((t - start) / maxf(turn, 0.001), 0.0, 1.0))
+		var start := _t0[i] + _ix_reach[i] / _sp[i]
+		var turn := _ix_turn[i] / _sp[i]
+		level = lerpf(float(_ix_from[i]), float(_ix_to[i]), clampf((t - start) / maxf(turn, 0.001), 0.0, 1.0))
 	return level
 
 
@@ -377,21 +500,21 @@ func feeds(t: float) -> Dictionary:
 
 ## When gain act [param i] turns the knob onto step [param d]: its click.
 func step_at(i: int, d: int) -> float:
-	var a: Dictionary = _acts[i]
-	var from := int(a["from"])
-	var to := int(a["to"])
-	var start := _t0[i] + float(a.get("reach", 0.0)) / _sp[i]
+	var from := _ix_from[i]
+	var to := _ix_to[i]
+	var start := _t0[i] + _ix_reach[i] / _sp[i]
 	if to == from:
 		return start
-	return start + float(a.get("turn", 0.0)) / _sp[i] * float(d - from) / float(to - from)
+	return start + _ix_turn[i] / _sp[i] * float(d - from) / float(to - from)
 
 
 ## How many clutter blips the scope paints with its gain at [param level]: none at its rest or under, all `clutter_most` at its
 ## most.
 func clutter_n(level: int) -> int:
-	var rest := int(setting("gain_rest"))
-	var u := clampf(float(level - rest) / float(maxi(int(setting("gain_most")) - rest, 1)), 0.0, 1.0)
-	return roundi(float(int(setting("clutter_most"))) * pow(u, float(setting("clutter_curve"))))
+	_settings()
+	var rest := _gain_rest
+	var u := clampf(float(level - rest) / float(maxi(_gain_most - rest, 1)), 0.0, 1.0)
+	return roundi(float(_clutter_most) * pow(u, _clutter_curve))
 
 
 ## Where the clutter stands round him on desk number [param seed]: offsets on the scope, nearest him first (the rooms of one
@@ -416,13 +539,14 @@ func clutter_of(seed: int) -> Array:
 ## Where act [param i]'s aircraft (a `plane` act) is at [param t], `{at, heading}` as the ones passing now and then: on a line
 ## across the glass drawn from the seed, on its edge `plane_in` after the act, at the pace they cross; {} once it is gone.
 func plane_of(i: int, t: float) -> Dictionary:
-	var off_most := float(setting("plane_off"))
+	_settings()
+	var off_most := _plane_off
 	var ang := _unit(_seed + 43, i) * TAU
 	var off := (_unit(_seed + 47, i) * 2.0 - 1.0) * off_most
 	var d := Vector2.from_angle(ang)
 	# along its line, the glass's edge is where its distance from the middle comes to 1
 	var edge := -sqrt(1.0 - off * off)
-	var u := (edge + 1.05) / 2.1 + (t - _t0[i] - float(setting("plane_in"))) / float(setting("plane_pass"))
+	var u := (edge + 1.05) / 2.1 + (t - _t0[i] - _plane_in) / _plane_pass
 	if u > 1.0:
 		return {}
 	return {"at": d * lerpf(-1.05, 1.05, u) + d.orthogonal() * off, "heading": ang}
@@ -434,18 +558,18 @@ func plane_of(i: int, t: float) -> Dictionary:
 ## reaches fades over a sweep or two and is never painted again.
 func clutter_at(t: float) -> Array:
 	const CHAIR := -1                    # the chair's key among the blips
-	var chair_gain := int(setting("chair_gain"))
+	_settings()
+	var chair_gain := _chair_gain
 	var on := {}                         # a blip -> when the knob reached it
 	var off := {}                        # ...and when it no longer did
 	var mid := Vector2.ZERO
 	var n := 0
 	var seated := false                  # the chair painted at the knob's last step
 	for i in _acts.size():
-		var a: Dictionary = _acts[i]
-		if String(a["kind"]) != "gain" or _t0[i] > t or _t0[i] == INF:
+		if _ix_kind[i] != Act.GAIN or _t0[i] > t or _t0[i] == INF:
 			continue
-		var from := int(a["from"])
-		var to := int(a["to"])
+		var from := _ix_from[i]
+		var to := _ix_to[i]
 		if n == 0 and clutter_n(to) > 0:
 			var here := target_at(_t0[i])
 			mid = here if here.x < INF else Vector2.ZERO
@@ -470,14 +594,14 @@ func clutter_at(t: float) -> Array:
 				else:
 					off[CHAIR] = at
 	var out: Array = []
-	var sweep_secs := float(setting("sweep"))
+	var sweep_secs := _sweep
 	var sweep := sweep_at(t)
-	var most := int(setting("clutter_most"))
-	var moving := int(setting("clutter_moving"))
-	var drift := float(setting("clutter_drift"))
-	var fade_secs := float(setting("clutter_fade"))
-	var jitter := float(setting("clutter_jitter"))
-	var chair_at := vec2("chair_at")
+	var most := _clutter_most
+	var moving := _clutter_moving
+	var drift := _clutter_drift
+	var fade_secs := _clutter_fade
+	var jitter := _clutter_jitter
+	var chair_at := _chair_at
 	for key in on:
 		var k := int(key)
 		var fade := 1.0 - clampf((t - float(off[k])) / fade_secs, 0.0, 1.0) if off.has(k) else 1.0

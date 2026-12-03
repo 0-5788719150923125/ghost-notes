@@ -51,19 +51,33 @@ func texture() -> Texture2D:
 ## lines so far, the line printing as far as the head has gone (every other line printed going back), how far into feeding the
 ## next line (0-1), and where the head is across (-0.5 to 0.5).
 func state_at(t: float) -> Dictionary:
-	var plan := format.act_plan() if format != null else {}
-	var acts: Array = plan.get("acts", [])
-	var t0: PackedFloat32Array = plan.get("t0", PackedFloat32Array())
-	var sp: PackedFloat32Array = plan.get("sp", PackedFloat32Array())
+	var st := _state_of(t)
+	return {"lines": st.lines, "partial": st.partial, "feed": st.feed, "head": st.head}
+
+
+## The printer at a moment ([method state_at]), typed.
+class State:
 	var lines := PackedStringArray()
 	var partial := ""
 	var feed := 0.0
 	var head := 0.0
-	for i in acts.size():
-		var a: Dictionary = acts[i]
-		if String(a["kind"]) != "print" or t0[i] > t or t0[i] == INF:
+
+
+## [method state_at] typed ([State]), the acts as a frame reads them ([method _index]).
+func _state_of(t: float) -> State:
+	var plan := format.held_plan() if format != null else Format.ActPlan.new()
+	if _acts_changed(plan.acts):
+		_index(plan.acts)
+	var t0 := plan.t0
+	var sp := plan.sp
+	var lines := PackedStringArray()
+	var partial := ""
+	var feed := 0.0
+	var head := 0.0
+	for i in _ix_n:
+		if not _ix_print[i] or t0[i] > t or t0[i] == INF:
 			continue
-		var pl: PackedStringArray = a["lines"]
+		var pl: PackedStringArray = _ix_lines[i]
 		var u := (t - t0[i]) * sp[i] - LEAD
 		var past := u - float(pl.size()) * LINE
 		if past >= 0.0:
@@ -86,14 +100,50 @@ func state_at(t: float) -> Dictionary:
 				partial = " ".repeat(line.length() - partial.length()) + partial
 			head = (across if k % 2 == 0 else 1.0 - across) - 0.5
 			feed = clampf((w - ACROSS) / (1.0 - ACROSS), 0.0, 1.0)
-	return {"lines": lines, "partial": partial, "feed": snappedf(feed, 0.05), "head": head}
+	var st := State.new()
+	st.lines = lines
+	st.partial = partial
+	st.feed = snappedf(feed, 0.05)
+	st.head = head
+	return st
+
+
+## The acts as a frame reads them: whether each prints, and its lines.
+var _ix_of = null
+var _ix_n := 0
+var _ix_print := PackedByteArray()
+var _ix_lines: Array = []
+
+
+func _acts_changed(acts: Array) -> bool:
+	return not is_same(acts, _ix_of) or acts.size() != _ix_n
+
+
+func _index(acts: Array) -> void:
+	_ix_of = acts
+	_ix_n = acts.size()
+	_ix_print.resize(_ix_n)
+	_ix_lines.resize(_ix_n)
+	for i in _ix_n:
+		var a: Dictionary = acts[i]
+		var printing := String(a["kind"]) == "print"
+		_ix_print[i] = 1 if printing else 0
+		_ix_lines[i] = a["lines"] if printing else PackedStringArray()
 
 
 ## The paper drawn as [param st] ([method state_at]) has it, [param fed] lines of it come out of the slot, only when that changed.
 func show(st: Dictionary, fed: float) -> void:
+	var s := State.new()
+	s.lines = st["lines"]
+	s.partial = st["partial"]
+	s.feed = st["feed"]
+	_show(s, fed)
+
+
+func _show(st: State, fed: float) -> void:
 	if _face == null:
 		return
-	var now := {"lines": st["lines"], "partial": st["partial"], "feed": st["feed"], "fed": fed}
+	var now := {"lines": st.lines, "partial": st.partial, "feed": st.feed, "fed": fed}
 	if now == _face.state:
 		return
 	_face.state = now
@@ -228,7 +278,7 @@ static func mark_print(c: ScriptWalk, _blk: Dictionary, _verb: String, _arg: Str
 var _feed_paper := Callable()   # the set's paper fed out (m) -> how far it is out ([method stood])
 var _sheet := Vector2.ZERO      # a sheet's size (m)
 var _st_t := NAN                # the state last asked, and when
-var _st := {}
+var _st: State = null
 
 
 ## The paper the set made: fed out by its `feed_paper`, its printed side dressed in this part's picture by its `wear_print`.
@@ -244,16 +294,16 @@ func stood(on: Dictionary) -> void:
 		wear.call(pm)
 
 
-func _state(t: float) -> Dictionary:
+func _state(t: float) -> State:
 	if t != _st_t:
 		_st_t = t
-		_st = state_at(t)
+		_st = _state_of(t)
 	return _st
 
 
 ## What the printer's head feeds its rig at [param t] (`printer`: `head`).
 func feeds(t: float) -> Dictionary:
-	return {String(setting("role")): {"head": float(_state(t)["head"])}} if _feed_paper.is_valid() else {}
+	return {String(setting("role")): {"head": _state(t).head}} if _feed_paper.is_valid() else {}
 
 
 ## The paper at [param t]: fed out as far as it is printed, the picture drawn as far as it is out.
@@ -262,8 +312,8 @@ func pose(t: float) -> void:
 		return
 	var st := _state(t)
 	var line := _sheet.y / float(PAPER_FOLD)
-	var fed := float(_feed_paper.call((float((st["lines"] as PackedStringArray).size()) + float(st["feed"])) * line))
-	show(st, fed / line)
+	var fed := float(_feed_paper.call((float(st.lines.size()) + st.feed) * line))
+	_show(st, fed / line)
 
 ## What act [param a] turns the eye to (a spot's key), "" for one not its own: the printer, for what it prints.
 func look_key(a: Dictionary) -> String:

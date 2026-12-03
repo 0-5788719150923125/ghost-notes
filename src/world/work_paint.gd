@@ -28,10 +28,11 @@ class_name WorkPaint
 const CANVAS_PX := Skins.PX_MM
 
 
-## A tool ([member tools]) as a frame reads it ([method _tick_tool]): its hairs' and sponges' materials, typed - made once the
-## tool is.
+## A tool ([member tools]) as a frame reads it ([method _tick_tool]): its hairs' and sponges' materials, its kind, its hairs, how
+## it was built and the ways it is held ([ContactView]), typed - made once the tool is. Of no tool (`{}`), `none`.
 class ToolView:
 	var tool: Dictionary = {}
+	var none := false
 	var node: Node3D = null
 	var tufts: Array[ShaderMaterial] = []
 	var sponges: Array[ShaderMaterial] = []
@@ -40,10 +41,61 @@ class ToolView:
 	var bends := 1.0
 	var is_sponge := false
 	var center: Variant = null
+	var kind := ""
+	var flat := false
+	var mm := 20.0
+	var hair_len := 0.01                # its hairs' length as built (`len`)
+	var has_hair := false
+	var hair_root := Vector3.ZERO
+	var hair_axis := Vector3.ZERO
+	var x0 := Transform3D.IDENTITY
+	var has_across := false
+	var across := Vector3.ZERO
+	var box := AABB()
+	var points := PackedVector3Array()
+	var contact_name := ""
+	var contact_or_tip := ""            # its own way, "tip" where it names none ([method WorkPaint._contact_for])
+	var ch := ""                        # its channel, and whether it was built in place ([method WorkPaint.tool_of])
+	var has_x0 := false
+	var has_face := false               # whether it is held by its face too
+	var mm_or_6 := 6.0                  # its width (millimeters), 6 where it has none ([method WorkPaint._reach_of])
+	var contacts := {}                  # name -> [ContactView]
+	var own: ContactView = null         # the way it is held where a name is none of its ways ([method WorkPaint._contact])
 
 	static func of(tool: Dictionary) -> ToolView:
 		var out := ToolView.new()
 		out.tool = tool
+		var cs: Dictionary = tool.get("contacts", {})
+		for nm in cs:
+			out.contacts[nm] = ContactView.of(cs[nm])
+		out.contact_name = String(tool.get("contact", ""))
+		out.contact_or_tip = String(tool.get("contact", "tip"))
+		out.mm_or_6 = float(tool.get("mm", 6.0))
+		out.own = out.contacts[out.contact_name] if out.contacts.has(out.contact_name) \
+			else ContactView.of({"tip": tool.get("tip", Vector3.ZERO), "grip": tool.get("grip", Vector3.UP), "give": 0.0,
+				"bend": 0.0,
+			"reach": 0.01})
+		out.kind = String(tool.get("kind", ""))
+		out.flat = bool(tool.get("flat", false))
+		out.mm = float(tool.get("mm", 20.0))
+		out.hair_len = float(tool.get("len", 0.01))
+		out.has_hair = tool.has("hair_root")
+		out.hair_root = tool.get("hair_root", Vector3.ZERO)
+		out.hair_axis = tool.get("hair_axis", Vector3.ZERO)
+		out.x0 = tool.get("x0", Transform3D.IDENTITY)
+		out.has_x0 = tool.has("x0")
+		out.has_face = out.contacts.has("face")
+		out.ch = String(tool.get("ch", ""))
+		out.has_across = tool.has("across")
+		out.across = tool.get("across", Vector3.ZERO)
+		out.box = tool.get("box", AABB())
+		out.points = tool.get("points", PackedVector3Array())
+		out.bends = float(tool.get("bends", 1.0))
+		out.is_sponge = out.kind == "sponge"
+		out.center = tool.get("center")
+		if tool.is_empty():
+			out.none = true
+			return out
 		out.node = tool["node"]
 		for tf in tool["tufts"]:
 			out.tufts.append((tf as Dictionary)["mat"])
@@ -51,10 +103,103 @@ class ToolView:
 			out.sponges.append((sp as Dictionary)["mat"])
 			out.sponge_meshes.append((sp as Dictionary).get("mesh"))
 		out.len = float(tool["len"]) if not out.tufts.is_empty() else 0.0
-		out.bends = float(tool.get("bends", 1.0))
-		out.is_sponge = String(tool.get("kind", "")) == "sponge"
-		out.center = tool.get("center")
 		return out
+
+	## The way it is held named [param name], or its own ([method WorkPaint._contact]).
+	func contact(name: String) -> ContactView:
+		return contacts[name] if contacts.has(name) else own
+
+
+## A way a tool is held ([member ToolView.contacts], [method tool_of]'s `contacts`) as a frame reads it: where its tip and grip
+## are (its node's space), how far it gives, bends and reaches, how far it leans.
+class ContactView:
+	var tip := Vector3.ZERO
+	var grip := Vector3.UP
+	var has_tip := false
+	var give := 0.0
+	var reach := 0.01
+	var lean := 0.0
+
+	static func of(c: Dictionary) -> ContactView:
+		var out := ContactView.new()
+		out.has_tip = c.get("tip") != null
+		out.tip = c.get("tip", Vector3.ZERO)
+		out.grip = c.get("grip", Vector3.UP)
+		out.give = float(c.get("give", 0.0))
+		out.reach = float(c.get("reach", 0.01))
+		out.lean = float(c.get("lean", 0.0))
+		return out
+
+
+## A skin's holder ([method WorkPaint.holder_world]) as a frame reads it: its thing, and where it stood (the table's space).
+class HolderView:
+	var ti := -1
+	var rest := Transform3D.IDENTITY
+
+
+## A program ([method Skins.program]) of a phase of a [PlanView] as a frame reads it: its keys, its pot, how its tool is held and
+## the key its holds are kept by, and those holds ([HeldKeys]) as last read.
+class ProgView:
+	var prog: Dictionary = {}
+	var keys: Array = []
+	var pot := ""
+	var contact := ""
+	var key := ""
+	var kept: Variant = null
+	var kp: HeldKeys = null
+
+	## Whether the holds kept for it are others than last read.
+	func kept_changed(k: Dictionary) -> bool:
+		return not is_same(kept, k)
+
+	func keep_kept(k: Dictionary) -> void:
+		kept = k
+		kp = HeldKeys.of(k)
+
+
+## How a tool is held clear at each key of a program ([method WorkPaint._held_keys]), typed: its axis and stand-off, its way,
+## its lift between keys and the way each stroke goes.
+class HeldKeys:
+	var held := PackedVector4Array()
+	var ways := PackedByteArray()
+	var arcs := PackedFloat32Array()
+	var dirs := PackedVector2Array()
+
+	static func of(kept: Dictionary) -> HeldKeys:
+		var out := HeldKeys.new()
+		out.held = kept.get("held", PackedVector4Array())
+		out.ways = kept.get("ways", PackedByteArray())
+		out.arcs = kept.get("arcs", PackedFloat32Array())
+		out.dirs = kept.get("dirs", PackedVector2Array())
+		return out
+
+
+## What stands over a skin ([method _obstacles]) as a frame reads it: its grid of heights and the skin's place into its part's.
+class ObstacleView:
+	var at := Vector2.ZERO
+	var n := Vector2i.ZERO
+	var z := PackedFloat32Array()
+	var cell := CLEAR_CELL
+	var to_part := Transform3D.IDENTITY
+
+
+## A sponge laid over a pot's mouth ([method _drape_at]): prop_common.gdshaderinc's `drape_*` and `flat_*`.
+class DrapeView:
+	var on := Vector4.ZERO
+	var at := Vector4.ZERO
+	var by := Vector4.ZERO
+	var flat_on := Vector4.ZERO
+	var flat_by := Vector3.ZERO
+	var flat_at := Vector3.ZERO
+
+
+## How a pad or a sponge is pressed onto a skin ([method _press_of]): where its way of holding it meets the skin and the way up
+## from it toward the hand (the front's space), that way in its node's space, and how far its face sags.
+class PressHold:
+	var tip := Vector3.ZERO
+	var up := Vector3.ZERO
+	var up_own := Vector3.ZERO
+	var sag := 0.0
 
 
 ## A channel's paint entries as a frame reads them ([method _tick_tool]): when each runs, its track and its skin, made once a
@@ -68,6 +213,8 @@ class PaintEntries:
 	var tracks: Array = []
 	var skins := PackedInt64Array()
 	var views: Array = []             # each entry's [PlanView], or null until a frame reads it
+	var plans: Array = []             # each entry's plan ([method WorkPaint._plan_in]), or null until a frame reads it...
+	var plan_d := PackedFloat64Array()   # ...and the length it was made for
 
 	static func of(list: Array) -> PaintEntries:
 		var out := PaintEntries.new()
@@ -84,6 +231,8 @@ class PaintEntries:
 			out.tracks.append(tr)
 			out.skins.append(int(tr.get("_skin", -1)))
 			out.views.append(null)
+			out.plans.append(null)
+			out.plan_d.append(0.0)
 		return out
 
 
@@ -99,6 +248,9 @@ class PlanView:
 	var a := PackedFloat64Array()
 	var b := PackedFloat64Array()
 	var kinds := PackedStringArray()
+	var ph_from := PackedStringArray()  # each phase's paint taken from, its paint and its side ([method WorkPaint._trip_hold])
+	var ph_paint := PackedStringArray()
+	var ph_side := PackedStringArray()
 	var trips := PackedByteArray()      # 1 where the phase is a trip ([constant TRIPS])
 	var has_prog := PackedByteArray()
 	var progs: Array = []               # each phase's program, or null
@@ -108,6 +260,45 @@ class PlanView:
 	var tip := Vector3.ZERO
 	var seed := 0
 	var keep := false
+	# its tool ([member tool]) and no tool or its own ([member tool_end]) as a frame reads them
+	var tv: ToolView = null
+	var tv_end: ToolView = null
+	var prog_views: Array = []          # each phase's program as a frame reads it ([ProgView]), or null
+	var from_name := ""                 # what its track takes its paint from, and its skin's kept holds as last read
+	var held_gen := -1
+	var held: Dictionary = {}
+	var has_home := false               # where its act puts its tool back ([method WorkPaint._home_of]), from where it began
+	var home_from := Transform3D.IDENTITY
+	var home := Transform3D.IDENTITY
+
+	## Whether where its act puts its tool back is to be found again: never found, or found from where else it began.
+	func home_changed(from: Transform3D) -> bool:
+		return not has_home or home_from != from
+
+	func keep_home(from: Transform3D, at: Transform3D) -> void:
+		home_from = from
+		home = at
+		has_home = true
+
+	## Whether its skin's kept holds were made anew since last read ([member WorkPaint._held_gen]).
+	func held_changed(gen: int) -> bool:
+		return held_gen != gen
+
+	func keep_held(gen: int, h: Dictionary) -> void:
+		held_gen = gen
+		held = h
+
+
+## Where a paint entry holds its tool ([method WorkPaint._hold_in]): its plan as a frame reads it, the tool, when its act runs and
+## for how long, where the tool begins, was built and is put back.
+class HoldAt:
+	var pv: PlanView = null
+	var tv: ToolView = null
+	var t0 := 0.0
+	var d := 0.0
+	var from: Variant = null
+	var x0 := Transform3D.IDENTITY
+	var home := Transform3D.IDENTITY
 
 
 ## A skin's surface as a frame reads it ([method at_mm]): its grid of points and normals a [constant SURFACE_STEP] apart, which
@@ -123,6 +314,7 @@ class SurfaceView:
 	var box := AABB()
 	var xform := Transform3D.IDENTITY
 	var holder: Node3D = null
+	var frame := Vector2.ZERO
 
 
 ## What stands over a skin as a pad or a sponge presses onto it ([method _press_field]): where its grid of heights begins (the
@@ -484,6 +676,11 @@ var _tool_views := {}         # channel -> its tool as a frame reads it ([ToolVi
 var _surf_views: Array[SurfaceView] = []   # each skin's surface as a frame reads it ([method _surface_view])
 var _press_views: Array[PressView] = []    # ...and what stands over it, pressed onto ([method _press_view])
 var _paint_ents := {}         # channel -> its paint entries as a frame reads them ([PaintEntries], [method _paint_entries])
+var _obstacle_views: Array[ObstacleView] = []   # what stands over each skin as a frame reads it ([method _obstacle_view])
+var _no_tool: ToolView = ToolView.of({})        # no tool, as a frame reads it ([method _tv_of])
+var _no_kept := {}            # no holds kept ([method _surface_hold_pv])
+var _held_gen := 0            # counts the times a skin's kept holds were made anew ([member PlanView.held])
+var _holder_views: Array[HolderView] = []       # each skin's holder as a frame reads it ([method _holder_view])
 # counts the times the tools or what the tracks keep were made anew: a [PlanView] of another is stale
 var _plan_gen := 0
 var _last_view: PlanView = null   # the plan last read through [method _held_at]
@@ -560,7 +757,7 @@ func work_clear() -> void:
 
 ## Each frame: what it lays as the acts run.
 func work_tick_after(t: float) -> void:
-	tick(t, func(ch: String) -> Array: return work._chan.get(ch, []))
+	tick(t, work._chan)
 
 
 ## The painter stays the work's across sets.
@@ -649,6 +846,8 @@ func clear() -> void:
 	skins = []
 	_surf_views = []
 	_press_views = []
+	_obstacle_views = []
+	_holder_views = []
 	tools = {}
 	_plan_gen += 1
 	_clear_memo = {}
@@ -681,6 +880,14 @@ func take(ti: int, b: Dictionary) -> void:
 		sd["clear"] = {}
 		sd["held"] = {}
 		skins.append(sd)
+		_held_gen += 1
+
+
+## Skin [param si]'s holds kept clear ([method _held_keys]) made [param held]: every plan view reads them anew ([member
+## _held_gen]).
+func keep_held(si: int, held: Dictionary) -> void:
+	(skins[si] as Dictionary)["held"] = held
+	_held_gen += 1
 
 
 ## The skin a thing's name (and its part's, if it gives one) names, or -1.
@@ -773,6 +980,7 @@ func prepare() -> void:
 	for si in skins.size():
 		(skins[si] as Dictionary)["_rest"] = work._world_of((skins[si] as Dictionary)["holder"])
 		_canvas(si)
+	_holder_views = []
 	# ...what stands where the tools go, for their ways over it
 	_map_tops()
 	# ...what the painter at the table laid, played as it wrote it ([method _from_hosts]) - and what the picture wants, laid by
@@ -854,7 +1062,7 @@ func _hold_all() -> void:
 					continue
 				(fresh[si] as Dictionary)[key] = was[key] if was.has(key) else _held_keys(si, prog, tool, contact)
 	for si in skins.size():
-		(skins[si] as Dictionary)["held"] = fresh[si]
+		keep_held(si, fresh[si])
 
 
 static func _held_key(prog: Dictionary, ch: String, contact: String) -> String:
@@ -928,6 +1136,11 @@ func _top_at(p: Vector3, reach: float) -> float:
 ## How far round its tip tool [param tool] ([method tool_of]) is as wide (meters, level).
 static func _reach_of(tool: Dictionary) -> float:
 	return float(tool.get("mm", 6.0)) * 0.0005 + TOPS_BESIDE
+
+
+## [method _reach_of] of tool view [param tv].
+static func _reach_of_v(tv: ToolView) -> float:
+	return tv.mm_or_6 * 0.0005 + TOPS_BESIDE
 
 
 ## How high a way from [param pa] to [param pb] must lift (meters, at its highest; [param seed] its hand's) for a tool [param
@@ -1395,7 +1608,7 @@ func _touched(si: int, tool: Dictionary, h: Array, bend := Vector3.ZERO, splay :
 		var pf := _press_field(sd)
 		# (looked at closer under what stands highest round it read every 2 mm, and as far over it as a ridge between those
 		# stands)
-		var reach := TOUCH_BAND + float(ps["sag"]) + CLEAR_CELL
+		var reach := TOUCH_BAND + ps.sag + CLEAR_CELL
 		var low := _press_touches()
 		for idx in qs.size():
 			var q := qs[idx]
@@ -1461,18 +1674,18 @@ func _touch_width(tool: Dictionary, contact: String) -> float:
 	# (...drawn as it takes the shape of what it is pressed onto - [method press_lands] - in the flat's own front: across, along,
 	# out)
 	var nn: PackedVector3Array = tool.get("touch_n", PackedVector3Array())
-	var ps := _press_of(tool, hold, Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP).inverse(), Vector3.ZERO) * x) \
-		if nn.size() == pts.size() and bool(tool.get("flat", false)) else {}
+	var ps: PressHold = _press_of(tool, hold, Transform3D(Basis(Vector3.RIGHT, Vector3.FORWARD, Vector3.UP).inverse(),
+		Vector3.ZERO) * x) if nn.size() == pts.size() and bool(tool.get("flat", false)) else null
 	var cells := {}
 	var qs := x * pts
-	var low := _press_touches() if not ps.is_empty() else TOUCH_BAND
+	var low := _press_touches() if ps != null else TOUCH_BAND
 	for i in qs.size():
 		var q := qs[i]
 		var hh := q.y
-		if not ps.is_empty():
+		if ps != null:
 			var qf := Vector3(q.x, -q.z, q.y)
-			hh = press_lands(q.y, maxf((qf - (ps["tip"] as Vector3)).dot(ps["up"] as Vector3), 0.0),
-				smoothstep(-0.2, 0.2, nn[i].normalized().dot(ps["up_own"] as Vector3)), float(ps["sag"]))
+			hh = press_lands(q.y, maxf((qf - ps.tip).dot(ps.up), 0.0), smoothstep(-0.2, 0.2, nn[i].normalized().dot(ps.up_own)),
+				ps.sag)
 		if hh <= low:
 			cells[Vector2i(floori(q.x / TOUCH_EVERY), floori(q.z / TOUCH_EVERY))] = true
 	var mm2 := float(cells.size()) * pow(TOUCH_EVERY * 1000.0, 2.0)
@@ -1871,6 +2084,7 @@ func _cover_gaps() -> void:
 					if not held.has(key):
 						held[key] = _held_keys(si, prog, tool, contact)
 						sd["held"] = held
+						_held_gen += 1
 					var left := _gaps_left(si, prog, t, tool, cov, rect, mm, inside)
 					made["touches"] = left["touches"]
 					last_look = left
@@ -1958,6 +2172,7 @@ func _brush_gaps(si: int, tr: Dictionary, tool: Dictionary, id: String, lay: Dic
 		if not held.has(key):
 			held[key] = _held_keys(si, prog, tool, contact)
 			sd["held"] = held
+			_held_gen += 1
 		var touches := _stroke_touches(si, prog, tr, tool, manner)
 		made["touches"] = touches
 		var left := _gaps_in(touches, cov, rect, BRUSH_PX, mm, float(tool["len"]) * 1000.0, inside)
@@ -2117,6 +2332,7 @@ func _keep_inside(si: int, tr: Dictionary, tool: Dictionary, made: Dictionary, e
 		if not held.has(key):
 			held[key] = _held_keys(si, prog, tool, contact)
 			sd["held"] = held
+			_held_gen += 1
 		var bad := PackedVector2Array()
 		for tc in _stroke_touches(si, prog, tr, tool, manner):
 			if (tc as Dictionary).has("aim") and _spills(tc["pts"], rect, allowed) >= SPILL_LEAST:
@@ -2585,7 +2801,12 @@ func _blend_touches() -> void:
 ## skin's part's depth, not its normal; the least bend either way that brings it onto the face is looked for in growing steps and
 ## then halved ([constant TIP_STEP]).
 func _bend_to_surface(si: int, tool: Dictionary, h: Array, bend: Vector3) -> Vector3:
-	if h.size() < 8 or (h[7] as Vector3).length_squared() < 0.5 or not tool.has("hair_root"):
+	return _bend_to_surface_v(si, _tv_of(tool), h, bend)
+
+
+## [method _bend_to_surface] of tool view [param tv].
+func _bend_to_surface_v(si: int, tv: ToolView, h: Array, bend: Vector3) -> Vector3:
+	if h.size() < 8 or (h[7] as Vector3).length_squared() < 0.5 or not tv.has_hair:
 		return bend
 	var axis: Vector3 = (h[1] as Vector3).normalized()
 	var n: Vector3 = (h[7] as Vector3).normalized()
@@ -2593,18 +2814,15 @@ func _bend_to_surface(si: int, tool: Dictionary, h: Array, bend: Vector3) -> Vec
 	if m.length() < 0.05:
 		return bend
 	m = m.normalized()
-	var g := _obstacles(skins[si])
-	var to_part: Transform3D = g["to_part"] * _node_at(h, tool, tool["x0"])
-	var to_node := _node_at(h, tool, tool["x0"]).basis.inverse()
+	var g := _obstacle_view(si)
+	var held := _node_at_v(h, tv, tv.x0)
+	var to_part: Transform3D = g.to_part * held
+	var to_node := held.basis.inverse()
 	# (...a stiff tip - a cotton swab's bud - as little as its hairs bend: [constant Bristles.KINDS]' `bends`)
-	var most := float(tool.get("len", 0.01)) * 0.6 * float(tool.get("bends", 1.0))
+	var most := tv.hair_len * 0.6 * tv.bends
 	var kept := bend - m * bend.dot(m)
-	# how far over the face the tip is, bent toward m this far (meters; NAN off the face)
-	var over := func(t: float) -> float:
-		var tip := to_part * _bent_tip(tool, to_node * (kept + m * t))
-		var face := _front_z(g, tip)
-		return NAN if face == -INF else tip.z - face
-	var o0: float = over.call(0.0)
+	# how far over the face the tip is, bent toward m this far (meters; NAN off the face - [method _over_face])
+	var o0 := _over_face(g, to_part, to_node, tv, kept, m, 0.0)
 	if is_nan(o0):
 		return bend
 	# ...standing off it, not bent toward it: only the drag aside is kept
@@ -2612,7 +2830,7 @@ func _bend_to_surface(si: int, tool: Dictionary, h: Array, bend: Vector3) -> Vec
 		return kept
 	# ...no further than TIP_REACH times what would bring it there over a flat face (the part's depth it goes for each meter of
 	# bend): a brush held near upright, pressed into the crease between two lips, would otherwise slide its tip up the lower one
-	var mp := (g["to_part"] as Transform3D).basis * m
+	var mp := g.to_part.basis * m
 	most = minf(most, TIP_REACH * absf(o0) / maxf(mp.z, 0.2 * mp.length()))
 	# ...away from the face where it is in it: the first step past the face, then halved - and none past it within reach, the bend
 	# of those that came nearest
@@ -2624,7 +2842,7 @@ func _bend_to_surface(si: int, tool: Dictionary, h: Array, bend: Vector3) -> Vec
 	var step := TIP_STEP
 	while step <= most * 2.0:
 		var t := minf(step, most)
-		var o: float = over.call(way * t)
+		var o := _over_face(g, to_part, to_node, tv, kept, m, way * t)
 		if is_nan(o):
 			break
 		if (o >= 0.0) == (o0 < 0.0):
@@ -2641,12 +2859,40 @@ func _bend_to_surface(si: int, tool: Dictionary, h: Array, bend: Vector3) -> Vec
 		return kept + m * way * nearest
 	for _halve in TIP_HALVES:
 		var mid := (lo + hi) * 0.5
-		var o: float = over.call(way * mid)
+		var o := _over_face(g, to_part, to_node, tv, kept, m, way * mid)
 		if not is_nan(o) and (o >= 0.0) == (o0 < 0.0):
 			hi = mid
 		else:
 			lo = mid
 	return kept + m * way * hi
+
+
+## How far over the face of [param g] a brush's tip is, its hairs bent [param kept] and [param t] further along [param m] (the
+## table's space; its node's place into the part's [param to_part], the table's into its node's [param to_node]): meters, NAN off
+## the face ([method _bend_to_surface]).
+static func _over_face(g: ObstacleView, to_part: Transform3D, to_node: Basis, tv: ToolView, kept: Vector3, m: Vector3,
+		t: float) -> float:
+	var tip := to_part * _bent_tip_at(tv.hair_root, tv.hair_axis, tv.hair_len, to_node * (kept + m * t))
+	var face := _front_z_at(g.at, g.n, g.z, g.cell, tip)
+	return NAN if face == -INF else tip.z - face
+
+
+## What stands over skin [param si] as a frame reads it ([ObstacleView], [method _obstacles]), made once a skin.
+func _obstacle_view(si: int) -> ObstacleView:
+	if _obstacle_views.size() != skins.size():
+		_obstacle_views.resize(skins.size())
+	var got: ObstacleView = _obstacle_views[si]
+	if got != null:
+		return got
+	var g := _obstacles(skins[si])
+	var v := ObstacleView.new()
+	v.at = g["at"]
+	v.n = g["n"]
+	v.z = g["z"]
+	v.cell = float(g.get("cell", CLEAR_CELL))
+	v.to_part = g["to_part"]
+	_obstacle_views[si] = v
+	return v
 
 
 ## A brush's hairs held [param h] on a level surface - its paint in a pot, the water cup's floor, the towel - whose height is the
@@ -2657,13 +2903,18 @@ func _bend_to_surface(si: int, tool: Dictionary, h: Array, bend: Vector3) -> Vec
 ## is drawn, where [param drawn] says (its node in the table's space, as the solver carries it), else as the hold has it: a tool
 ## held short of its hand by what is under it would otherwise curl its hairs in the water over the floor.
 func _lay_on_plane(tool: Dictionary, h: Array, bend: Vector3, drawn: Variant = null, goes := Vector3.ZERO) -> Array:
-	if h.size() < 8 or (h[7] as Vector3).length_squared() < 0.5 or not tool.has("hair_root") or is_nan(float(h[6])):
+	return _lay_on_plane_v(_tv_of(tool), h, bend, drawn, goes)
+
+
+## [method _lay_on_plane] of tool view [param tv].
+func _lay_on_plane_v(tv: ToolView, h: Array, bend: Vector3, drawn: Variant = null, goes := Vector3.ZERO) -> Array:
+	if h.size() < 8 or (h[7] as Vector3).length_squared() < 0.5 or not tv.has_hair or is_nan(float(h[6])):
 		return [bend, Vector2.ZERO]
-	var x: Transform3D = drawn if drawn is Transform3D else _node_at(h, tool, tool["x0"])
+	var x: Transform3D = drawn if drawn is Transform3D else _node_at_v(h, tv, tv.x0)
 	var n: Vector3 = (h[7] as Vector3).normalized()
-	var d := (x.basis * (tool["hair_axis"] as Vector3)).normalized()
-	var root := x * (tool["hair_root"] as Vector3)
-	var hl := float(tool["len"])
+	var d := (x.basis * tv.hair_axis).normalized()
+	var root := x * tv.hair_root
+	var hl := tv.hair_len
 	# (away from the handle's lean along the surface, the way its hairs lean - held straight down onto it, the way its node's own
 	# x goes)
 	var m := d - n * d.dot(n)
@@ -2691,7 +2942,7 @@ func _lay_on_plane(tool: Dictionary, h: Array, bend: Vector3, drawn: Variant = n
 	var lay := Bristles.laid_leaning(((root - Vector3(root.x, float(h[6]), root.z)).dot(n) - LAY_CLEAR) / reach,
 		atan2(-across, into), hl)
 	# (...a cotton tip, wound tight on its stick, only bends, a little - [constant Bristles.KINDS]' `bends`)
-	var bends := float(tool.get("bends", 1.0))
+	var bends := tv.bends
 	if bends < 1.0:
 		lay = Vector2(0.0, minf(lay.y, Bristles.arc_angle(0.6 * bends)))
 	if lay.y <= 0.0:
@@ -2703,9 +2954,12 @@ func _lay_on_plane(tool: Dictionary, h: Array, bend: Vector3, drawn: Variant = n
 ## long as the hairs, from their root - or, laid on a surface ([param lay], [method _lay_on_plane]), as [method Bristles.laid_at]
 ## lays them, bowed the way [param bend] goes.
 static func _bent_tip(tool: Dictionary, bend: Vector3, lay := Vector2.ZERO) -> Vector3:
-	var root: Vector3 = tool["hair_root"]
-	var ax: Vector3 = tool["hair_axis"]
-	var hl := maxf(float(tool["len"]), 1e-4)
+	return _bent_tip_at(tool["hair_root"], tool["hair_axis"], float(tool["len"]), bend, lay)
+
+
+## [method _bent_tip] of hairs from [param root] along [param ax], [param len] long.
+static func _bent_tip_at(root: Vector3, ax: Vector3, len: float, bend: Vector3, lay := Vector2.ZERO) -> Vector3:
+	var hl := maxf(len, 1e-4)
 	var aside := bend - ax * bend.dot(ax)
 	var side := aside.length()
 	if lay.y > 1e-4 and side > 1e-9:
@@ -2723,10 +2977,11 @@ static func _bent_tip(tool: Dictionary, bend: Vector3, lay := Vector2.ZERO) -> V
 ## read between too, not as high as the wall stands as [method _touched] reads it: a tip put onto the steep underside of a lip
 ## would otherwise read as lifted onto the lip.
 static func _front_z(g: Dictionary, q: Vector3) -> float:
-	var at: Vector2 = g["at"]
-	var n: Vector2i = g["n"]
-	var Z: PackedFloat32Array = g["z"]
-	var cell := float(g.get("cell", CLEAR_CELL))
+	return _front_z_at(g["at"], g["n"], g["z"], float(g.get("cell", CLEAR_CELL)), q)
+
+
+## [method _front_z] of a grid of heights [param Z], [param n] cells across and up from [param at], [param cell] apart.
+static func _front_z_at(at: Vector2, n: Vector2i, Z: PackedFloat32Array, cell: float, q: Vector3) -> float:
 	var fx := (q.x - at.x) / cell
 	var fy := (q.y - at.y) / cell
 	if fx < 0.0 or fy < 0.0 or fx > float(n.x - 1) or fy > float(n.y - 1):
@@ -2813,6 +3068,16 @@ func _stroke_touches(si: int, prog: Dictionary, tr: Dictionary, tool: Dictionary
 	return touches
 
 
+## Tool [param tool] as a frame reads it ([ToolView]): its channel's own view ([method _tool_view]), else made; of none, none.
+func _tv_of(tool: Dictionary) -> ToolView:
+	if tool.is_empty():
+		return _no_tool
+	for ch in tools:
+		if is_same(tools[ch], tool):
+			return _tool_view(ch, tool)
+	return ToolView.of(tool)
+
+
 ## The way tool [param tool] is held named [param name] ([method tool_of]'s `contacts`), or its own way.
 static func _contact(tool: Dictionary, name: String) -> Dictionary:
 	var cs: Dictionary = tool.get("contacts", {})
@@ -2826,6 +3091,17 @@ static func _contact(tool: Dictionary, name: String) -> Dictionary:
 ## How tool [param tool] is held for what [param manner] lays, or for trip [param trip] (load, rinse, dry, pick): a sponge flat
 ## for the manners that spread and onto a towel, by its corner for every other ([constant Skins.FLAT_MANNERS]), and into its paint
 ## by its end's corner, along its length ([method tool_of]'s `end`).
+static func _contact_for_v(tv: ToolView, manner: String, trip := "") -> String:
+	if tv.kind != "sponge":
+		if tv.kind == "brush" and trip.is_empty() and manner in Skins.FLAT_MANNERS:
+			return "belly"
+		return tv.contact_or_tip
+	if not trip.is_empty():
+		return "face" if trip == "dry" else "end"
+	return "face" if manner in Skins.FLAT_MANNERS else "corner"
+
+
+## [method _contact_for_v] of tool [param tool].
 static func _contact_for(tool: Dictionary, manner: String, trip := "") -> String:
 	if String(tool.get("kind", "")) != "sponge":
 		# ...a brush laying a fill or blending by the side of its hairs, held low ([constant HELD_LOW]) - its tip's own contact
@@ -3037,17 +3313,32 @@ func _surface_view(si: int) -> SurfaceView:
 	v.box = sd["box"]
 	v.xform = sd["xform"]
 	v.holder = sd["holder"]
+	v.frame = sd["frame"]
 	_surf_views[si] = v
 	return v
 
 
 ## Skin [param si]'s holder where it is at show time [param T], in the table's space.
 func holder_world(si: int, T: float) -> Transform3D:
+	var hv := _holder_view(si)
+	return work._thing_world(hv.ti, T) * work._world_rest_thing(hv.ti).affine_inverse() * hv.rest
+
+
+## Skin [param si]'s holder as a frame reads it ([HolderView]): made once a skin, again once each holder is found anew.
+func _holder_view(si: int) -> HolderView:
+	if _holder_views.size() != skins.size():
+		_holder_views.resize(skins.size())
+	var got: HolderView = _holder_views[si]
+	if got != null:
+		return got
 	var sd: Dictionary = skins[si]
-	var ti := int(sd["ti"])
 	if not sd.has("_rest"):
 		sd["_rest"] = work._world_of(sd["holder"])
-	return work._thing_world(ti, T) * work._world_rest_thing(ti).affine_inverse() * (sd["_rest"] as Transform3D)
+	var v := HolderView.new()
+	v.ti = int(sd["ti"])
+	v.rest = sd["_rest"]
+	_holder_views[si] = v
+	return v
 
 
 # --- the canvas ---------------------------------------------------------------------------------------
@@ -3832,19 +4123,19 @@ func _held_in(pv: PlanView, tau: float, T: float, from: Transform3D, x0: Transfo
 		"fetch", "back", "still":
 			# From where it rests to its first place, and back - as a carry goes, the tip arcing, the tool turning on its way
 			var a := from
-			var b := _node_at(_end_in(pv, T, 0), tool, x0)
+			var b := _node_at_v(_end_in(pv, T, 0), pv.tv, x0)
 			if kind != "fetch":
 				if kind == "still":
 					# (held where it is, kept in hand for the act straight after - else back where it rests)
-					return _node_at(_end_in(pv, T, i - 1), tool, x0) if pv.keep and i > 0 else home
-				a = _node_at(_end_in(pv, T, i - 1), tool, x0)
+					return _node_at_v(_end_in(pv, T, i - 1), pv.tv, x0) if pv.keep and i > 0 else home
+				a = _node_at_v(_end_in(pv, T, i - 1), pv.tv, x0)
 				b = home
 			var tip_l := pv.tip
 			var pa := a * tip_l
 			var pb := b * tip_l
 			var lin := Hands.timing(s)
 			var p := Hands.carried(pa, pb, Vector3.ZERO, Vector3.ZERO,
-				maxf(FETCH_LIFT, _lift_over(pa, pb, seed, _reach_of(tool))), s, seed)
+				maxf(FETCH_LIFT, _lift_over(pa, pb, seed, _reach_of_v(pv.tv))), s, seed)
 			var rb := Basis(Quaternion(a.basis.orthonormalized()).slerp(Quaternion(b.basis.orthonormalized()), lin))
 			var basis := rb.scaled(a.basis.get_scale())
 			return Transform3D(basis, p - basis * tip_l)
@@ -3852,16 +4143,15 @@ func _held_in(pv: PlanView, tau: float, T: float, from: Transform3D, x0: Transfo
 			# To its paint, the water or the towel, from wherever it last was, and there - it leaves in what comes next
 			# (...a flat brush leaned across its broadside as it comes rolled from there - [method _laid_hold])
 			var came := _end_in(pv, T, i - 1)
-			return _trip(came, _trip_hold(pv.phases[i], T, pv.tr, came), s, seed + i * 7919, kind, tool, pv.b[i] - pv.a[i])
+			return _trip(came, _trip_hold_in(pv, i, T, came), s, seed + i * 7919, kind, tool, pv.b[i] - pv.a[i])
 		"move":
-			return _between(_end_in(pv, T, i - 1), _hold_of(_surface_hold(si, pv.progs[i], 0.0, T, pv.tr), tool), s, seed,
-				tool)
+			return _between_v(_end_in(pv, T, i - 1), _hold_of_v(_surface_hold_pv(pv, i, 0.0, T), pv.tv), s, seed, pv.tv)
 		"rest":
-			var h := _hold_of(_surface_hold(si, pv.progs[i], pv.naturals[i], T, pv.tr), tool)
+			var h := _hold_of_v(_surface_hold_pv(pv, i, pv.naturals[i], T), pv.tv)
 			h[0] = (h[0] as Vector3) + (Hands.drift(T, seed, 1.0)[0] as Vector3)
 			return h
 		"el":
-			return _surface_hold(si, pv.progs[i], s * pv.naturals[i], T, pv.tr)
+			return _surface_hold_pv(pv, i, s * pv.naturals[i], T)
 	return from
 
 
@@ -3880,6 +4170,9 @@ func _plan_view(plan: Dictionary, tr: Dictionary) -> PlanView:
 		pv.a.append(float(pd["a"]))
 		pv.b.append(float(pd["b"]))
 		pv.kinds.append(kind)
+		pv.ph_from.append(String(pd.get("from", "")))
+		pv.ph_paint.append(String(pd.get("paint", "")))
+		pv.ph_side.append(String(pd.get("side", "")))
 		pv.trips.append(1 if kind in TRIPS else 0)
 		pv.has_prog.append(1 if pd.has("prog") else 0)
 		var prog: Variant = pd.get("prog")
@@ -3891,6 +4184,21 @@ func _plan_view(plan: Dictionary, tr: Dictionary) -> PlanView:
 		pv.tool_end = _tool_or_none(tr)
 	pv.seed = int(tr.get("_hand", 0))
 	pv.keep = bool(tr.get("_keep", false))
+	pv.tv = _tv_of(pv.tool)
+	pv.tv_end = _tv_of(pv.tool_end)
+	pv.from_name = String(tr.get("from", ""))
+	var tv_hold := _tv_of(_tool_or_none(tr))
+	for prog in pv.progs:
+		if not (prog is Dictionary):
+			pv.prog_views.append(null)
+			continue
+		var pg := ProgView.new()
+		pg.prog = prog
+		pg.keys = (prog as Dictionary)["keys"]
+		pg.pot = String((prog as Dictionary).get("pot", ""))
+		pg.contact = _contact_for_v(tv_hold, String((prog as Dictionary).get("manner", ""))) if not tv_hold.none else ""
+		pg.key = _held_key(prog, String(tr.get("_ch", "")), pg.contact)
+		pv.prog_views.append(pg)
 	return pv
 
 
@@ -3910,27 +4218,32 @@ func _end_in(pv: PlanView, T: float, i: int) -> Array:
 	if i <= 0:
 		for k in range(1, pv.n):
 			if pv.trips[k] == 1:
-				return _lifted(_trip_hold(pv.phases[k], T, pv.tr))
+				return _lifted(_trip_hold_in(pv, k, T))
 			if pv.has_prog[k] == 1:
-				return _hold_of(_surface_hold(pv.si, pv.progs[k], 0.0, T, pv.tr), tool)
+				return _hold_of_v(_surface_hold_pv(pv, k, 0.0, T), pv.tv_end)
 		return [Vector3.ZERO, Vector3.UP, 0.0, false]
 	var j := mini(i, pv.n - 1)
 	if pv.trips[j] == 1:
 		# (...rolled as the tool was where it came from, as the trip itself kept it - a flat brush never turned back at its end)
 		var came := _end_in(pv, T, i - 1)
-		return _lifted(_trip_hold(pv.phases[j], T, pv.tr, came), came, tool)
+		return _lifted(_trip_hold_in(pv, j, T, came), came, tool)
 	if pv.kinds[j] == "move":
-		return _hold_of(_surface_hold(pv.si, pv.progs[j], 0.0, T, pv.tr), tool)
+		return _hold_of_v(_surface_hold_pv(pv, j, 0.0, T), pv.tv_end)
 	if pv.has_prog[j] == 1:
-		return _hold_of(_surface_hold(pv.si, pv.progs[j], pv.naturals[j], T, pv.tr), tool)
+		return _hold_of_v(_surface_hold_pv(pv, j, pv.naturals[j], T), pv.tv_end)
 	return _end_in(pv, T, i - 1)
 
 
 ## The node's place for a hold [param h] ([tip, axis], held its way) - turned from where it rests as [method pose] turns it.
 func _node_at(h: Array, tool: Dictionary, x0: Transform3D) -> Transform3D:
-	var c := _contact(tool, _contact_of(h))
-	var tip_l: Vector3 = c["tip"]
-	var grip_l: Vector3 = c["grip"]
+	return _node_at_v(h, _tv_of(tool), x0)
+
+
+## [method _node_at] of tool view [param tv].
+static func _node_at_v(h: Array, tv: ToolView, x0: Transform3D) -> Transform3D:
+	var c := tv.contact(_contact_of(h))
+	var tip_l := c.tip
+	var grip_l := c.grip
 	var v0 := (x0.basis * (grip_l - tip_l)).normalized()
 	var A: Vector3 = (h[1] as Vector3).normalized()
 	var r := Basis(Quaternion(v0, A)) if v0.dot(A) > -0.999 else Basis(Vector3.RIGHT, PI)
@@ -3938,14 +4251,14 @@ func _node_at(h: Array, tool: Dictionary, x0: Transform3D) -> Transform3D:
 	# whichever way round it was at the key before, its way kept in sign along the program ([method _dirs_of]). Chosen against how
 	# it would be held with no turn (its rest turned onto the handle's lean), the choice would flip as that lean swings from
 	# stroke to stroke and roll the flat over half a turn between two keys.
-	if tool.has("across") and h.size() > 8 and (h[8] as Vector3).length_squared() > 0.5:
+	if tv.has_across and h.size() > 8 and (h[8] as Vector3).length_squared() > 0.5:
 		var goes: Vector3 = h[8]
 		var n_s: Vector3 = h[7]
 		var want: Vector3 = n_s.cross(goes) if _contact_of(h) == "belly" else goes
 		want -= A * want.dot(A)
 		if want.length_squared() > 1e-8:
 			want = want.normalized()
-			var u0 := x0.basis * (tool["across"] as Vector3)
+			var u0 := x0.basis * tv.across
 			u0 = (u0 - v0 * u0.dot(v0)).normalized()
 			var from := Basis(v0, u0, v0.cross(u0))
 			var to := Basis(A, want, A.cross(want))
@@ -3963,16 +4276,36 @@ static func _hold_of(v: Variant, tool: Dictionary) -> Array:
 		TRIP_LIFT, ""]
 
 
+## [method _hold_of] of tool view [param tv].
+static func _hold_of_v(v: Variant, tv: ToolView) -> Array:
+	if v is Array:
+		return v
+	var x: Transform3D = v
+	var c := tv.contact("")
+	return [x * c.tip, (x.basis * (c.grip - c.tip)).normalized(), 0.0, false, TRIP_LIFT, ""]
+
+
 ## Paint track [param tr]'s tool, or none (a puff of powder placed with no tool).
 func _tool_or_none(tr: Dictionary) -> Dictionary:
 	var ch := String(tr.get("_ch", ""))
 	return {} if ch.is_empty() else tool_of(ch, tr)
 
 
+## [method _way] of tool view [param tv].
+static func _way_v(tv: ToolView, h: Array) -> String:
+	var n := _contact_of(h)
+	return n if not n.is_empty() else tv.contact_name
+
+
 ## The way hold [param h] holds tool [param tool], named: its own, or the tool's.
 static func _way(tool: Dictionary, h: Array) -> String:
 	var n := _contact_of(h)
 	return n if not n.is_empty() else String(tool.get("contact", ""))
+
+
+## [method _trip_hold] of phase [param i] of plan view [param pv].
+func _trip_hold_in(pv: PlanView, i: int, T: float, near: Array = []) -> Array:
+	return _pot_hold(pv.kinds[i], pv.ph_from[i], pv.ph_paint[i], T, pv.tr, pv.ph_side[i], near)
 
 
 ## The hold over trip [param ph]'s pot, cup or towel - a load on the side its element's first dab is pressed with - coming from
@@ -4016,11 +4349,12 @@ func _lifted(h: Array, near: Array = [], tool: Dictionary = {}) -> Array:
 ## as long as [method _skin_hold] makes one where it is shorter (6 none, 7 no normal); a Transform3D, or a hold [param near] gives
 ## no way to, as it was.
 func _way_from(h: Variant, near: Array, tool: Dictionary = {}) -> Variant:
+	var tv := _tv_of(tool)
 	if not (h is Array) or near.size() <= 8 or not (near[8] is Vector3) or (near[8] as Vector3).length_squared() < 0.5:
 		return h
 	var way: Vector3 = near[8]
-	if tool.has("across") and tool.has("x0") and (h as Array).size() > 1:
-		var across := (_node_at(near, tool, tool["x0"]).basis * (tool["across"] as Vector3)).normalized()
+	if tv.has_across and tv.has_x0 and (h as Array).size() > 1:
+		var across := (_node_at_v(near, tv, tv.x0).basis * tv.across).normalized()
 		var an := (near[1] as Vector3).normalized()
 		var ah := ((h as Array)[1] as Vector3).normalized()
 		way = Basis(Quaternion(an, ah)) * across if an.dot(ah) > -0.999 else across
@@ -4058,8 +4392,37 @@ func _surface_hold(si: int, prog: Dictionary, tau: float, T: float, tr: Dictiona
 	var keys: Array = prog["keys"]
 	if keys.is_empty():
 		return [Vector3.ZERO, Vector3.UP, 0.0, true]
-	var tool := _tool_or_none(tr)
-	var contact := _contact_for(tool, String(prog.get("manner", ""))) if not tool.is_empty() else ""
+	var tv := _tv_of(_tool_or_none(tr))
+	var contact := _contact_for_v(tv, String(prog.get("manner", ""))) if not tv.none else ""
+	# How it is held at each key, clear of the surface ([method _held_keys]; none found, as a hand holds it)
+	var kept: Dictionary = making if not making.is_empty() \
+		else ((skins[si] as Dictionary).get("held", {}) as Dictionary).get(_held_key(prog, String(tr.get("_ch", "")), contact),
+		{})
+	return _surface_hold_at(si, keys, contact, HeldKeys.of(kept), tau, T, tv, tr, String(tr.get("from", "")),
+		String(prog.get("pot", "")), int(tr.get("_hand", 0)), prog)
+
+
+## Phase [param i] of plan view [param pv] at [param tau] (seconds, a hand's own pace) into its program ([method
+## _surface_hold]), at show time [param T].
+func _surface_hold_pv(pv: PlanView, i: int, tau: float, T: float) -> Variant:
+	var pg: ProgView = pv.prog_views[i]
+	if pg.keys.is_empty():
+		return [Vector3.ZERO, Vector3.UP, 0.0, true]
+	if pv.held_changed(_held_gen):
+		pv.keep_held(_held_gen, (skins[pv.si] as Dictionary).get("held", {}))
+	var kept: Dictionary = pv.held.get(pg.key, _no_kept)
+	if pg.kept_changed(kept):
+		pg.keep_kept(kept)
+	return _surface_hold_at(pv.si, pg.keys, pg.contact, pg.kp, tau, T, pv.tv_end, pv.tr, pv.from_name, pg.pot, pv.seed,
+		pg.prog)
+
+
+## [method _surface_hold] of program [param prog]'s [param keys], held [param contact], kept clear as [param kp] says, by tool
+## view [param tv] of track [param tr] (whose paint is from [param from_name], its program's pot [param pot], its hand [param
+## seed]).
+func _surface_hold_at(si: int, keys: Array, contact: String, kp: HeldKeys, tau: float, T: float, tv: ToolView, tr: Dictionary,
+		from_name: String, pot_name: String, seed: int, prog: Dictionary) -> Variant:
+	var tool := tv.tool
 	# the key it is past (they are in order of time)
 	var lo := 0
 	var hi := keys.size() - 1
@@ -4077,17 +4440,13 @@ func _surface_hold(si: int, prog: Dictionary, tau: float, T: float, tr: Dictiona
 	var s := clampf((tau - float(a[0])) / span, 0.0, 1.0) if span > 1e-5 else 1.0
 	var at_a := int(a[5])
 	var at_b := int(b[5])
-	# How it is held at each key, clear of the surface ([method _held_keys]; none found, as a hand holds it)
-	var kept: Dictionary = making if not making.is_empty() \
-		else ((skins[si] as Dictionary).get("held", {}) as Dictionary).get(_held_key(prog, String(tr.get("_ch", "")), contact),
-		{})
-	var held: PackedVector4Array = kept.get("held", PackedVector4Array())
-	var ways: PackedByteArray = kept.get("ways", PackedByteArray())
+	var held := kp.held
+	var ways := kp.ways
 	var ha := held[k] if k < held.size() else Vector4.ZERO
 	var hb := held[kb] if kb < held.size() else Vector4.ZERO
 	var ca: String = WAYS[ways[k]] if k < ways.size() and ways[k] > 0 else contact
 	var cb: String = WAYS[ways[kb]] if kb < ways.size() and ways[kb] > 0 else contact
-	var arcs: PackedFloat32Array = kept.get("arcs", PackedFloat32Array())
+	var arcs := kp.arcs
 	var arc := arcs[k] if k < arcs.size() and kb > k else 0.0
 	if at_a == 3 or at_b == 3:
 		# Aimed from a hand's length off (a spray): over what it sprays and up from it, pointed at it
@@ -4096,42 +4455,42 @@ func _surface_hold(si: int, prog: Dictionary, tau: float, T: float, tr: Dictiona
 	if at_a in [1, 2] and at_b in [1, 2]:
 		# A trip inside the element: to its paint (1) or its stones' dish (2), and back to where it goes on
 		# (...each end the way its stroke goes, so a flat brush leaves and comes back rolled as it was - [method _node_at])
-		var trip_dirs: PackedVector2Array = kept.get("dirs", PackedVector2Array())
-		var near := _skin_hold(si, Vector2(float(a[1]), float(a[2])), float(a[3]), 0.0, T, tool, ca, ha, ha, 0.0,
+		var trip_dirs := kp.dirs
+		var near := _skin_hold_v(si, Vector2(float(a[1]), float(a[2])), float(a[3]), 0.0, T, tv, ca, ha, ha, 0.0,
 			trip_dirs[k] if k < trip_dirs.size() else Vector2.ZERO)
-		var next := _skin_hold(si, Vector2(float(b[1]), float(b[2])), float(b[3]), 0.0, T, tool, cb, hb, hb, 0.0,
+		var next := _skin_hold_v(si, Vector2(float(b[1]), float(b[2])), float(b[3]), 0.0, T, tv, cb, hb, hb, 0.0,
 			trip_dirs[kb] if kb < trip_dirs.size() else Vector2.ZERO)
 		# ...to the paint it was loaded from: a track naming no `from` goes to the spot kept for none, not to the pot it began
 		# from
-		var pot := _pot_hold("load" if at_a == 1 else "pick", String(tr.get("from", "")), String(prog.get("pot", "")) if at_a == 1
-			else "", T, tr, _side_after(prog, k), near)
+		var trip_kind := "load" if at_a == 1 else "pick"
+		var pot := _pot_hold(trip_kind, from_name, pot_name if at_a == 1 else "", T, tr, _side_after(prog, k), near)
 		# (...its way back to the work as large a share of the trip as its length needs - its program's trip is the painter's,
 		# three and a half seconds wherever the pot stands - and its way out told how long it has, [method _trip])
 		var trip_s := maxf(float(b[0]) - float(a[0]), 0.1)
 		var back := clampf((pot[0] as Vector3).distance_to(next[0] as Vector3) / (TRIP_PACE * trip_s), 0.3, 0.5)
 		var there := 1.0 - back
 		if s < there:
-			return _trip(near, pot, s / there, int(tr.get("_hand", 0)) + k * 7919, "load", tool, trip_s * there)
-		return _between(_lifted(pot, near, tool), next, (s - there) / back, int(tr.get("_hand", 0)), tool)
+			return _trip(near, pot, s / there, seed + k * 7919, "load", tool, trip_s * there)
+		return _between_v(_lifted(pot, near, tool), next, (s - there) / back, seed, tv)
 	# down and up are eased as a hand eases them; along a stroke it goes steadily
 	var e := Hands.smooth(s) if float(a[4]) != float(b[4]) or float(a[3]) != float(b[3]) else s
 	var xy := Vector2(float(a[1]), float(a[2])).lerp(Vector2(float(b[1]), float(b[2])), e if float(a[4]) != float(b[4]) else s)
 	var lift := lerpf(float(a[3]), float(b[3]), e) + arc * 1000.0 * sin(PI * s)
 	var press := lerpf(float(a[4]), float(b[4]), e)
 	# ...going the way the stroke goes there ([method _held_keys]' `dirs`), for a flat brush turned to it ([method _node_at])
-	var dirs: PackedVector2Array = kept.get("dirs", PackedVector2Array())
+	var dirs := kp.dirs
 	var dir := Vector2.ZERO
 	if k < dirs.size() and kb < dirs.size():
 		# (...never snapped over halfway between two keys: the ways are kept in sign along the program, a quarter turn apart at
 		# most)
 		dir = dirs[k].lerp(dirs[kb], s)
 	if ca == cb:
-		return _skin_hold(si, xy, lift, press, T, tool, ca, ha, hb, e, dir)
+		return _skin_hold_v(si, xy, lift, press, T, tv, ca, ha, hb, e, dir)
 	# ...turned in the hand between two keys held two ways (its face, then its corner): from the one to the other where it is,
 	# eased off the surface as it turns
-	var x0: Transform3D = tool["x0"]
-	var na := _node_at(_skin_hold(si, xy, lift, 0.0, T, tool, ca, ha, ha, 0.0), tool, x0)
-	var nb := _node_at(_skin_hold(si, xy, lift, 0.0, T, tool, cb, hb, hb, 0.0), tool, x0)
+	var x0 := tv.x0
+	var na := _node_at_v(_skin_hold_v(si, xy, lift, 0.0, T, tv, ca, ha, ha, 0.0), tv, x0)
+	var nb := _node_at_v(_skin_hold_v(si, xy, lift, 0.0, T, tv, cb, hb, hb, 0.0), tv, x0)
 	var w := Hands.smooth(s)
 	var turned := Basis(Quaternion(na.basis.orthonormalized()).slerp(Quaternion(nb.basis.orthonormalized()),
 		w)).scaled(na.basis.get_scale())
@@ -4144,6 +4503,12 @@ func _surface_hold(si: int, prog: Dictionary, tau: float, T: float, tr: Dictiona
 ## are pressed in along the surface; a sponge is pushed in along the way it points, and gives back to the surface ([method
 ## _tick_tool]).
 func _skin_hold(si: int, xy: Vector2, lift: float, press: float, T: float, tool: Dictionary, contact: String, ha := Vector4.ZERO,
+		hb := Vector4.ZERO, e := 0.0, dir := Vector2.ZERO) -> Array:
+	return _skin_hold_v(si, xy, lift, press, T, _tv_of(tool), contact, ha, hb, e, dir)
+
+
+## [method _skin_hold] of tool view [param tv].
+func _skin_hold_v(si: int, xy: Vector2, lift: float, press: float, T: float, tv: ToolView, contact: String, ha := Vector4.ZERO,
 		hb := Vector4.ZERO, e := 0.0, dir := Vector2.ZERO) -> Array:
 	var on := at_mm(si, xy)
 	var hw := holder_world(si, T)
@@ -4158,15 +4523,15 @@ func _skin_hold(si: int, xy: Vector2, lift: float, press: float, T: float, tool:
 		axis_l = ca.slerp(cb, e) if both and ca.dot(cb) > -0.99 else ca
 		off = lerpf(ha.w, hb.w if both else ha.w, e)
 	else:
-		axis_l = _held_axis(si, xy, on[1], tool, contact)
+		axis_l = _held_axis_v(si, xy, on[1], tv, contact)
 	var axis := (hw.basis * axis_l).normalized()
-	var give := float(_contact(tool, contact).get("give", 0.0)) * press if not tool.is_empty() else 0.0
-	var into := n * give if String(tool.get("kind", "")) != "sponge" else axis * give
+	var give := tv.contact(contact).give * press if not tv.none else 0.0
+	var into := n * give if tv.kind != "sponge" else axis * give
 	# (...and the way the surface faces there, after the floor a trip's hold has - [method _tick_tool] folds a brush's hairs along
 	# it - and the way the stroke goes along it, the table's space: [param dir] millimeters across and down the skin's front)
 	var goes := Vector3.ZERO
 	if dir.length_squared() > 1e-6:
-		var xf: Transform3D = (skins[si] as Dictionary)["xform"]
+		var xf := _surface_view(si).xform
 		var g := hw.basis * (xf.basis * Vector3(dir.x, -dir.y, 0.0))
 		g -= n * g.dot(n)
 		goes = g.normalized() if g.length_squared() > 1e-10 else Vector3.ZERO
@@ -4178,17 +4543,22 @@ func _skin_hold(si: int, xy: Vector2, lift: float, press: float, T: float, tool:
 ## the surface [param pull] (millimeters across and down the skin's front, unit), leaning the way it goes ([constant HELD_PULL]);
 ## a sponge's corner nearer upright ([constant CORNER_HELD]); a face flat on it.
 func _held_axis(si: int, xy: Vector2, n: Vector3, tool: Dictionary, contact: String, pull := Vector2.ZERO) -> Vector3:
+	return _held_axis_v(si, xy, n, _tv_of(tool), contact, pull)
+
+
+## [method _held_axis] of tool view [param tv].
+func _held_axis_v(si: int, xy: Vector2, n: Vector3, tv: ToolView, contact: String, pull := Vector2.ZERO) -> Vector3:
 	if contact == "face":
 		# ...flat on what is under all of it, never on the one point it is over (under a nose, the surface faces down)
-		var r := float(tool.get("mm", 20.0)) * 0.6
+		var r := tv.mm * 0.6
 		var sum := n.normalized()
 		for k in 12:
 			var ph := TAU * float(k) / 12.0
 			sum += _normal_mm(si, xy + Vector2(cos(ph), sin(ph)) * r * (0.5 if k % 2 == 0 else 1.0))
 		return sum.normalized()
-	var sd: Dictionary = skins[si]
-	var frame: Vector2 = sd["frame"]
-	var xf: Transform3D = sd["xform"]
+	var sv := _surface_view(si)
+	var frame := sv.frame
+	var xf := sv.xform
 	var right := (xf.basis * Vector3.RIGHT).normalized()
 	var up := (xf.basis * Vector3.UP).normalized()
 	var side := clampf((xy.x - frame.x * 0.5) / maxf(frame.x * HELD_SIDE_EDGE, 1e-3), -1.0, 1.0)
@@ -4196,9 +4566,9 @@ func _held_axis(si: int, xy: Vector2, n: Vector3, tool: Dictionary, contact: Str
 		return (n * CORNER_HELD.x + up * CORNER_HELD.y + right * side * CORNER_HELD.z).normalized()
 	if TILTS.has(contact):
 		# (...tipped a little, its hand leaning as little: that share of a corner's lean)
-		var lean := float(_contact(tool, contact).get("lean", 0.0))
+		var lean := tv.contact(contact).lean
 		return (n * CORNER_HELD.x + (up * CORNER_HELD.y + right * side * CORNER_HELD.z) * lean).normalized()
-	if pull.length_squared() > 0.5 and String(tool.get("kind", "")) == "brush":
+	if pull.length_squared() > 0.5 and tv.kind == "brush":
 		var nn := n.normalized()
 		var goes := xf.basis * Vector3(pull.x, -pull.y, 0.0)
 		goes -= nn * goes.dot(nn)
@@ -4767,7 +5137,7 @@ func _spray_hold(si: int, xy: Vector2, off: float, press: float, T: float) -> Ar
 	var hw := holder_world(si, T)
 	var p: Vector3 = hw * (on[0] as Vector3)
 	var n: Vector3 = (hw.basis * (on[1] as Vector3)).normalized()
-	var xf: Transform3D = (skins[si] as Dictionary)["xform"]
+	var xf := _surface_view(si).xform
 	var up := (hw.basis * (xf.basis * Vector3.UP)).normalized()
 	var right := (hw.basis * (xf.basis * Vector3.RIGHT)).normalized()
 	var away := (n * SPRAY_FROM.x + right * SPRAY_FROM.y + up * SPRAY_FROM.z).normalized()
@@ -4782,11 +5152,12 @@ func _pot_hold(kind: String, from: String, paint: String, T: float, tr: Dictiona
 	var name := String(tr.get(kind, "")) if kind in ["rinse", "dry"] else from
 	var p := _source_of(kind, name, paint, T)
 	var tool := _tool_or_none(tr)
-	var contact := _contact_for(tool, "", kind) if not tool.is_empty() else ""
+	var tv := _tv_of(tool)
+	var contact := _contact_for_v(tv, "", kind) if not tv.none else ""
 	# ...loaded on the side it dabs with: its face pressed onto the paint for the face's prints, a corner tapped for a corner's
-	if kind == "load" and not side.is_empty() and (tool.get("contacts", {}) as Dictionary).has(side):
+	if kind == "load" and not side.is_empty() and tv.contacts.has(side):
 		# (...a face tipped onto its corner presses its face beside the corner: loaded by its face)
-		contact = "face" if TILTS.has(side) and (tool.get("contacts", {}) as Dictionary).has("face") else side
+		contact = "face" if TILTS.has(side) and tv.has_face else side
 	var axis := Vector3.UP if contact == "face" else (Vector3.UP * 0.9 + Vector3.BACK * 0.35).normalized()
 	# ...coming in over its rim: a cup's water lies well under it ([constant RIM_CLEAR])
 	if name.is_empty() and kind == "load" and not paint.is_empty():
@@ -4807,19 +5178,19 @@ func _pot_hold(kind: String, from: String, paint: String, T: float, tr: Dictiona
 			return laid
 	# ...and its body inside the mouth as it is drawn, never through the wall - pressed flat on its paint, a load ([method
 	# _flat_lift])
-	var floor_y := p.y - 0.001 if kind == "load" and not tool.is_empty() and _pressed_into(tool, contact) > 0.0 \
-		and String(tool.get("kind", "")) != "brush" else NAN
+	var floor_y := p.y - 0.001 if kind == "load" and not tv.none and _pressed_into_v(tv, contact) > 0.0 \
+		and tv.kind != "brush" else NAN
 	# ...or, a face too broad for the mouth, laid over it flat: resting on the rim either side, its middle pushed down into the
 	# paint as it is pressed ([constant DRAPE_CLEAR], [method _drape_on]) - its hold's last, the mouth (`Vector4(x, rim, z, how
 	# wide inside its wall)`)
 	if kind == "load" and contact == "face" and not is_nan(floor_y) and not mouth.is_empty() \
-		and _wider_than(tool, contact, float(mouth["r"]) - POT_WALL):
+		and _wider_than_v(tv, contact, float(mouth["r"]) - POT_WALL):
 		var at: Vector3 = mouth["at"]
 		return [Vector3(p.x, at.y + DRAPE_CLEAR, p.z), Vector3.UP, 1.0, false, TRIP_LIFT, contact, floor_y, Vector3.ZERO,
 			Vector3.ZERO,
 			Vector4(p.x, at.y, p.z, float(mouth["r"]) - POT_WALL)]
 	var lifted := 0.0
-	if not tool.is_empty() and not mouth.is_empty() and kind != "dry":
+	if not tv.none and not mouth.is_empty() and kind != "dry":
 		var cl := _pot_clear(name, tool, contact, p, axis, mouth, floor_y)
 		axis = cl["axis"]
 		p += (cl["off"] as Vector3) + Vector3.UP * float(cl["lift"])
@@ -4828,7 +5199,7 @@ func _pot_hold(kind: String, from: String, paint: String, T: float, tr: Dictiona
 	# ...a brush on its paint or the towel, pressed onto it and kept on it ([method _lay_on_plane]): how high the surface is under
 	# it - the paint's own, under where it goes in, not its pot's box - and which way it faces; none where it had to be lifted
 	# clear of the pot's wall, which pressing it down would go through
-	if String(tool.get("kind", "")) == "brush" and kind in ["load", "dry"] and lifted <= 0.0:
+	if tv.kind == "brush" and kind in ["load", "dry"] and lifted <= 0.0:
 		var level := p.y if kind == "dry" \
 			else (work._surface_under(name, p, T) if not name.is_empty() and not name.contains(".") else NAN)
 		if not is_nan(level):
@@ -4846,15 +5217,16 @@ func _pot_hold(kind: String, from: String, paint: String, T: float, tr: Dictiona
 ## broadside, so its flat lies on the surface.
 func _laid_hold(kind: String, name: String, tool: Dictionary, contact: String, p: Vector3, rise: float, mouth: Dictionary,
 	T: float, near: Array = []) -> Array:
-	if String(tool.get("kind", "")) != "brush" or not tool.has("hair_root") or float(tool.get("bends", 1.0)) < 0.5:
+	var tv := _tv_of(tool)
+	if tv.kind != "brush" or not tv.has_hair or tv.bends < 0.5:
 		return []
 	var level := p.y if kind == "dry" \
 		else (work._surface_under(name, p, T) if not name.is_empty() and not name.contains(".") else NAN)
 	if is_nan(level):
 		return []
-	var rolled := tool.has("across") and near.size() > 8 and near[8] is Vector3 and (near[8] as Vector3).length_squared() > 0.5
+	var rolled := tv.has_across and near.size() > 8 and near[8] is Vector3 and (near[8] as Vector3).length_squared() > 0.5
 	# (found once for each pot and each way a flat brush comes rolled)
-	var key := "laid|%s|%s|%s|%s|%.5f|%.5f|%.5f|%.5f|%s" % [kind, name, tool.get("ch", ""), contact, p.x, p.y, p.z, level,
+	var key := "laid|%s|%s|%s|%s|%.5f|%.5f|%.5f|%.5f|%s" % [kind, name, tv.ch, contact, p.x, p.y, p.z, level,
 		(str(near[1]) + str(near[8]) + _contact_of(near)) if rolled else ""]
 	if _pots.has(key):
 		return (_pots[key] as Array).duplicate()
@@ -4864,9 +5236,9 @@ func _laid_hold(kind: String, name: String, tool: Dictionary, contact: String, p
 	var across0 := Vector3.ZERO
 	var an := Vector3.UP
 	if rolled:
-		across0 = (_node_at(near, tool, tool["x0"]).basis * (tool["across"] as Vector3)).normalized()
+		across0 = (_node_at_v(near, tv, tv.x0).basis * tv.across).normalized()
 		an = (near[1] as Vector3).normalized()
-	var hl := float(tool["len"])
+	var hl := tv.hair_len
 	var found: Array = []
 	for lean in LAY_LEANS:
 		var a := deg_to_rad(float(lean))
@@ -4886,9 +5258,9 @@ func _laid_hold(kind: String, name: String, tool: Dictionary, contact: String, p
 			var ah2 := (Vector3.UP * cos(a) + lean_h * sin(a)).normalized()
 			goes = Basis(Quaternion(an, ah2)) * across0 if an.dot(ah2) > -0.999 else across0
 		var h := [p, (Vector3.UP * cos(a) + lean_h * sin(a)).normalized(), 1.0, false, rise, contact, level, Vector3.UP, goes]
-		var x := _node_at(h, tool, tool["x0"])
-		var d := (x.basis * (tool["hair_axis"] as Vector3)).normalized()
-		var down_by := (x * (tool["hair_root"] as Vector3)).y - (level + LAY_CLEAR + Bristles.lay_over(-d.y, hl, LAY_SHARE))
+		var x := _node_at_v(h, tv, tv.x0)
+		var d := (x.basis * tv.hair_axis).normalized()
+		var down_by := (x * tv.hair_root).y - (level + LAY_CLEAR + Bristles.lay_over(-d.y, hl, LAY_SHARE))
 		h[0] = p - Vector3.UP * down_by
 		h[4] = rise + down_by
 		if mouth.is_empty() or _laid_inside(h, tool, mouth):
@@ -4902,15 +5274,16 @@ func _laid_hold(kind: String, name: String, tool: Dictionary, contact: String, p
 ## rim, and its hairs' tip laid out along its paint, inside the wall - with room to be worked round in it ([constant LOAD_SWIRL])
 ## and drawn toward its handle as it comes up, half as far again ([method _load_swirl]).
 func _laid_inside(h: Array, tool: Dictionary, mouth: Dictionary) -> bool:
-	var x := _node_at(h, tool, tool["x0"])
+	var tv := _tv_of(tool)
+	var x := _node_at_v(h, tv, tv.x0)
 	var at: Vector3 = mouth["at"]
 	var r := float(mouth["r"])
-	for s in tool.get("points", PackedVector3Array()):
+	for s in tv.points:
 		var q := x * (s as Vector3)
 		if q.y < at.y and Vector2(q.x - at.x, q.z - at.z).length() > r - CLEAR_WALL - LOAD_SWIRL * 1.5:
 			return false
-	var on := _lay_on_plane(tool, h, Vector3.ZERO)
-	var tip := x * _bent_tip(tool, x.basis.inverse() * (on[0] as Vector3), on[1] as Vector2)
+	var on := _lay_on_plane_v(tv, h, Vector3.ZERO)
+	var tip := x * _bent_tip_at(tv.hair_root, tv.hair_axis, tv.hair_len, x.basis.inverse() * (on[0] as Vector3), on[1] as Vector2)
 	return Vector2(tip.x - at.x, tip.z - at.z).length() <= r - POT_WALL - LOAD_SWIRL
 
 
@@ -4925,6 +5298,18 @@ const POT_WALL := 0.002
 
 ## Whether tool [param tool], held upright by [param contact] (its grip straight over its tip), stands further than [param r]
 ## (meters) out from the line through its tip anywhere - a face too broad for a mouth that wide.
+static func _wider_than_v(tv: ToolView, contact: String, r: float) -> bool:
+	var c := tv.contact(contact)
+	var tip_l := c.tip
+	var up := (c.grip - tip_l).normalized()
+	for q in tv.points:
+		var rel := (q as Vector3) - tip_l
+		if (rel - up * rel.dot(up)).length() > r:
+			return true
+	return false
+
+
+## [method _wider_than_v] of tool [param tool].
 static func _wider_than(tool: Dictionary, contact: String, r: float) -> bool:
 	var c := _contact(tool, contact)
 	var tip_l: Vector3 = c["tip"]
@@ -4944,20 +5329,21 @@ static func _wider_than(tool: Dictionary, contact: String, r: float) -> bool:
 ## found once ([member _pots]).
 func _pot_clear(name: String, tool: Dictionary, contact: String, p: Vector3, want: Vector3, mouth: Dictionary,
 	floor_y := NAN) -> Dictionary:
-	var key := "%s|%s|%s|%.4f" % [name, tool.get("ch", ""), contact, p.y]
+	var tv := _tv_of(tool)
+	var key := "%s|%s|%s|%.4f" % [name, tv.ch, contact, p.y]
 	if _pots.has(key):
 		return _pots[key]
 	var c := _contact(tool, contact)
 	var tip_l: Vector3 = c["tip"]
 	var grip_l: Vector3 = c["grip"]
-	var x0b: Basis = (tool["x0"] as Transform3D).basis
+	var x0b: Basis = tv.x0.basis
 	var v0 := (x0b * (grip_l - tip_l)).normalized()
 	var at: Vector3 = mouth["at"]
 	var flat := not is_nan(floor_y)
 	var r := float(mouth["r"]) - (POT_WALL if flat else CLEAR_WALL)
-	var pts: PackedVector3Array = tool.get("points", PackedVector3Array())
+	var pts: PackedVector3Array = tv.points
 	# (as far into its paint as it is ever pushed, [method _trip])
-	var give := _pressed_into(tool, contact)
+	var give := _pressed_into_v(tv, contact)
 	# how far past the wall it stands, and how far under the rim what is past it is
 	var past := func(ax: Vector3, off: Vector3, stop: float) -> Vector2:
 		var B := (Basis(Quaternion(v0, ax)) if v0.dot(ax) > -0.999 else Basis(Vector3.RIGHT, PI)) * x0b
@@ -5041,12 +5427,21 @@ static func press_lands(fs: float, zf: float, back: float, sag: float) -> float:
 ## (where its way of holding it meets the skin and the way up from it toward the hand, the front's space), `up_own` (that way, its
 ## node's) and `sag` (how far a pad's face sags into a hollow, pressed as it is - [constant PRESS_SAG] of what it gives). [method
 ## press_lands], [method _press_on].
-static func _press_of(tool: Dictionary, h: Array, m: Transform3D) -> Dictionary:
-	var c := _contact(tool, _contact_of(h))
-	var tip_l: Vector3 = c["tip"]
-	var up_own := ((c["grip"] as Vector3) - tip_l).normalized()
-	var sag := float(c.get("give", 0.0)) * float(h[2]) * PRESS_SAG if bool(tool.get("flat", false)) else 0.0
-	return {"tip": m * tip_l, "up": (m.basis * up_own).normalized(), "up_own": up_own, "sag": sag}
+func _press_of(tool: Dictionary, h: Array, m: Transform3D) -> PressHold:
+	return _press_of_v(_tv_of(tool), h, m)
+
+
+## [method _press_of] of tool view [param tv].
+static func _press_of_v(tv: ToolView, h: Array, m: Transform3D) -> PressHold:
+	var c := tv.contact(_contact_of(h))
+	var tip_l := c.tip
+	var up_own := (c.grip - tip_l).normalized()
+	var out := PressHold.new()
+	out.sag = c.give * float(h[2]) * PRESS_SAG if tv.flat else 0.0
+	out.tip = m * tip_l
+	out.up = (m.basis * up_own).normalized()
+	out.up_own = up_own
+	return out
 
 
 ## How low a pressed bit that touches is drawn ([method press_lands]): as low as a bit standing [constant TOUCH_BAND] over the
@@ -5059,14 +5454,14 @@ static func _press_touches() -> float:
 ## node's space), pressed as [param ps] says ([method _press_of]) onto what stands over the skin ([method _obstacles] [param g]):
 ## `Vector4(x, y, z, how high over the skin)` - as high over the skin there as [method press_lands] says, along its depth; its
 ## height NAN off the skin. prop_common.gdshaderinc, the same arithmetic.
-static func _press_point(g: Dictionary, ps: Dictionary, q: Vector3, n_own: Vector3) -> Vector4:
+static func _press_point(g: Dictionary, ps: PressHold, q: Vector3, n_own: Vector3) -> Vector4:
 	var zs := _front_z(g, q)
 	if zs == -INF:
 		return Vector4(q.x, q.y, q.z, NAN)
 	var fs := q.z - zs
-	var zf := maxf((q - (ps["tip"] as Vector3)).dot(ps["up"] as Vector3), 0.0)
-	var back := smoothstep(-0.2, 0.2, n_own.normalized().dot(ps["up_own"] as Vector3))
-	var hh := press_lands(fs, zf, back, float(ps["sag"]))
+	var zf := maxf((q - ps.tip).dot(ps.up), 0.0)
+	var back := smoothstep(-0.2, 0.2, n_own.normalized().dot(ps.up_own))
+	var hh := press_lands(fs, zf, back, ps.sag)
 	if absf(hh - fs) <= 1e-6:
 		return Vector4(q.x, q.y, q.z, fs)
 	return Vector4(q.x, q.y, zs + hh, hh)
@@ -5138,11 +5533,12 @@ static func _trip_len(kind: String, tool: Dictionary) -> float:
 ## and held there as it turns ([method _pressed_into]); a sponge rinsed and dried as a hand does it ([method _sponge_trip]). It
 ## ends lifted over the place. A hold, or - turned in the hand on the way - its node's place.
 func _trip(near: Array, pot: Array, s: float, seed: int, kind: String, tool: Dictionary, secs := 0.0) -> Variant:
-	if String(tool.get("kind", "")) == "sponge" and kind in ["rinse", "dry"]:
+	var tv := _tv_of(tool)
+	if tv.kind == "sponge" and kind in ["rinse", "dry"]:
 		return _sponge_trip(near, pot, s, seed, kind, tool)
-	if String(tool.get("kind", "")) == "brush" and _says_way(pot) and not is_nan(float(pot[6])):
+	if tv.kind == "brush" and _says_way(pot) and not is_nan(float(pot[6])):
 		return _brush_laid(near, pot, s, seed, kind, tool, secs)
-	if String(tool.get("kind", "")) == "brush" and kind == "load":
+	if tv.kind == "brush" and kind == "load":
 		return _brush_load(near, pot, s, seed, tool)
 	var go := 0.4
 	var rise := float(pot[4]) if pot.size() > 4 else TRIP_LIFT
@@ -5152,11 +5548,11 @@ func _trip(near: Array, pot: Array, s: float, seed: int, kind: String, tool: Dic
 		return _way_from(_between(near, _way_from([over, pot[1], 0.0, false, rise, _contact_of(pot)], near, tool), s / go, seed,
 			tool), near, tool)
 	var w := (s - go) / (1.0 - go)
-	var deep := _pressed_into(tool, _contact_of(pot)) if kind == "load" else 0.0
+	var deep := _pressed_into_v(tv, _contact_of(pot)) if kind == "load" else 0.0
 	# ...held down as it turns, where it takes up as much as it can
 	var dip := clampf(sin(w * PI) * LOAD_HELD, 0.0, 1.0) if deep > 0.0 else sin(w * PI)
 	# ...dabbed into it two or three times, eased between, never out of it
-	var pumped := deep > 0.0 and String(tool.get("kind", "")) != "brush"
+	var pumped := deep > 0.0 and tv.kind != "brush"
 	var pumps := 2 + absi(hash([seed, "pumps"])) % 2
 	var press := dip * lerpf(LOAD_EASE, 1.0, pow(sin(w * PI * float(pumps)), 2.0)) if pumped else dip
 	var way := Vector3.ZERO
@@ -5173,13 +5569,13 @@ func _trip(near: Array, pot: Array, s: float, seed: int, kind: String, tool: Dic
 	var draped := pot.size() > 9 and (pot[9] as Vector4).w > 0.0
 	if deep > 0.0 and not draped:
 		into = (pot[1] as Vector3).normalized() * deep * press
-	elif String(tool.get("kind", "")) == "sponge" and not draped:
-		into = (pot[1] as Vector3).normalized() * float(_contact(tool, _contact_of(pot))["give"]) * dip
+	elif tv.kind == "sponge" and not draped:
+		into = (pot[1] as Vector3).normalized() * tv.contact(_contact_of(pot)).give * dip
 	# ...a brush dried pressed onto the towel, as far as its hairs give, as a sponge is - wiped across it, they trail and fold
 	# along it ([method _lay_on_plane])
-	var on_towel := String(tool.get("kind", "")) == "brush" and kind == "dry" and pot.size() > 7 and not is_nan(float(pot[6]))
+	var on_towel := tv.kind == "brush" and kind == "dry" and pot.size() > 7 and not is_nan(float(pot[6]))
 	if on_towel:
-		into = (pot[1] as Vector3).normalized() * float(_contact(tool, _contact_of(pot))["give"]) * dip
+		into = (pot[1] as Vector3).normalized() * tv.contact(_contact_of(pot)).give * dip
 	# (and where its paint's surface is, which it is drawn pressed flat on - [method _tick_tool])
 	var out := [(pot[0] as Vector3) + Vector3.UP * (rise * (1.0 - dip)) + way - into, pot[1], press, false, rise,
 		_contact_of(pot),
@@ -5198,6 +5594,7 @@ func _trip(near: Array, pot: Array, s: float, seed: int, kind: String, tool: Dic
 ## through the paint ([method Bristles.target]), then drawn once across it as it comes up - from [param near] to [param pot] over
 ## [param s] of the way. A hold, or its node's place on the way there.
 func _brush_load(near: Array, pot: Array, s: float, seed: int, tool: Dictionary) -> Variant:
+	var tv := _tv_of(tool)
 	var go := 0.35
 	var rise := float(pot[4]) if pot.size() > 4 else TRIP_LIFT
 	var at: Vector3 = pot[0]
@@ -5214,7 +5611,7 @@ func _brush_load(near: Array, pot: Array, s: float, seed: int, tool: Dictionary)
 	# point would go into the cream straight and nothing would bend.
 	var axis_n := (pot[1] as Vector3).normalized()
 	if pot.size() > 7 and not is_nan(float(pot[6])):
-		var give := maxf(float(_contact(tool, _contact_of(pot))["give"]), BRUSH_DIP)
+		var give := maxf(tv.contact(_contact_of(pot)).give, BRUSH_DIP)
 		# (...as deep as along the handle, but straight down, so it is still swirled round the middle it went in at)
 		var low := Vector3(at.x, float(pot[6]) - give * maxf(axis_n.y, 0.5), at.z)
 		return _way_from([low.lerp(at + Vector3.UP * rise, 1.0 - down) + way, pot[1], down, false, rise, _contact_of(pot),
@@ -5274,11 +5671,12 @@ func _brush_laid(near: Array, pot: Array, s: float, seed: int, kind: String, too
 ## [method _laid_hold]): a flat brush rolled from as [method _way_from] carries it toward that way, [param k] (0-1) of the turn -
 ## turned in the hand as it goes, never all at once at the end. Anything else as [method _way_from] has it.
 func _roll_toward(h: Variant, near: Array, to: Array, k: float, tool: Dictionary) -> Variant:
+	var tv := _tv_of(tool)
 	var out: Variant = _way_from(h, near, tool)
-	if not (out is Array) or not tool.has("across") or not _says_way(to):
+	if not (out is Array) or not tv.has_across or not _says_way(to):
 		return out
 	var o: Array = (out as Array).duplicate()
-	var from_way := (_node_at(o, tool, tool["x0"]).basis * (tool["across"] as Vector3)).normalized()
+	var from_way := (_node_at_v(o, tv, tv.x0).basis * tv.across).normalized()
 	var to_way := (to[8] as Vector3).normalized()
 	while o.size() < 9:
 		o.append([TRIP_LIFT, "", NAN, Vector3.ZERO, Vector3.ZERO][o.size() - 4])
@@ -5298,6 +5696,7 @@ static func _says_way(h: Array) -> bool:
 ## held a while and on a fresh place, lifted a little between. Squeezed as hard as its hold's press says ([method _tick_tool]'s
 ## squash); it ends lifted over the place.
 func _sponge_trip(near: Array, pot: Array, s: float, seed: int, kind: String, tool: Dictionary) -> Variant:
+	var tv := _tv_of(tool)
 	var rise := float(pot[4]) if pot.size() > 4 else TRIP_LIFT
 	var contact := _contact_of(pot)
 	var at: Vector3 = pot[0]
@@ -5332,12 +5731,23 @@ func _sponge_trip(near: Array, pot: Array, s: float, seed: int, kind: String, to
 		var step := float(k) - float(BLOTS - 1) * 0.5
 		var x := step - (1.0 - Hands.smooth(clampf(u / BLOT_OVER, 0.0, 1.0))) if k > 0 else step
 		p = at + Vector3.RIGHT * x * BLOT_STEP + Vector3.UP * lift * (1.0 - held) \
-			- into_n * float(_contact(tool, contact)["give"]) * held
+			- into_n * tv.contact(contact).give * held
 	return _way_from([p, pot[1], press, false, rise, contact, NAN], near, tool)
 
 
 ## How far tool [param tool], held [param contact], is pushed into its paint to take it up (meters): a sponge its [constant
 ## LOAD_PRESS], squashed against it, a pad (a puff) [constant LOAD_PRESS_PAD], a brush's hairs [constant BRUSH_DIP].
+static func _pressed_into_v(tv: ToolView, contact: String) -> float:
+	if tv.kind == "sponge":
+		return LOAD_PRESS
+	if tv.kind == "brush":
+		return BRUSH_DIP
+	if tv.flat and tv.contact(contact).has_tip:
+		return LOAD_PRESS_PAD
+	return 0.0
+
+
+## [method _pressed_into_v] of tool [param tool].
 static func _pressed_into(tool: Dictionary, contact: String) -> float:
 	if String(tool.get("kind", "")) == "sponge":
 		return LOAD_PRESS
@@ -5352,7 +5762,8 @@ static func _pressed_into(tool: Dictionary, contact: String) -> float:
 ## (meters), as [method _between] takes it: the tip's way, up over what stands between and down again, and its handle swung from
 ## the one lean to the other. What a way is paced by.
 func _way_length(pa: Vector3, pb: Vector3, la: Vector3, lb: Vector3, tool: Dictionary) -> float:
-	var reach := _reach_of(tool) if not tool.is_empty() else TOPS_BESIDE
+	var tv := _tv_of(tool)
+	var reach := _reach_of_v(tv) if not tv.none else TOPS_BESIDE
 	var dist := pa.distance_to(pb)
 	var lift := maxf(clampf(dist * 0.25, 0.0, 0.06), _lift_over(pa, pb, 0, reach))
 	var arm := _arm_of(tool)
@@ -5365,31 +5776,37 @@ func _way_length(pa: Vector3, pb: Vector3, la: Vector3, lb: Vector3, tool: Dicti
 ## liner's 0.26 m, where the solver's own measure ([method RigidParts._span]: its middle's way and its turn times its radius) is
 ## 0.21. None without a tool.
 func _arm_of(tool: Dictionary) -> float:
-	if tool.is_empty():
+	var tv := _tv_of(tool)
+	if tv.none:
 		return 0.0
-	var c0 := _contact(tool, "")
-	return ((c0["grip"] as Vector3) - (c0["tip"] as Vector3)).length() * 2.0
+	var c0 := tv.contact("")
+	return (c0.grip - c0.tip).length() * 2.0
 
 
 ## From hold [param a] to hold [param b], as a hand goes - lifted on its way between places apart, and over what stands between.
 ## From one way of holding tool [param tool] to another (a sponge's corner out of its paint, its face onto the surface) it is
 ## turned in the hand on the way: its node's place.
 func _between(a: Array, b: Array, s: float, seed: int, tool: Dictionary) -> Variant:
-	if not tool.is_empty() and _way(tool, a) != _way(tool, b):
-		var x0: Transform3D = tool["x0"]
-		var na := _node_at(a, tool, x0)
-		var nb := _node_at(b, tool, x0)
-		var c: Vector3 = tool["center"]
+	return _between_v(a, b, s, seed, _tv_of(tool))
+
+
+## [method _between] of tool view [param tv].
+func _between_v(a: Array, b: Array, s: float, seed: int, tv: ToolView) -> Variant:
+	if not tv.none and _way_v(tv, a) != _way_v(tv, b):
+		var x0 := tv.x0
+		var na := _node_at_v(a, tv, x0)
+		var nb := _node_at_v(b, tv, x0)
+		var c: Vector3 = tv.center
 		var ca := na * c
 		var cb := nb * c
-		var lift_c := maxf(clampf(ca.distance_to(cb) * 0.25, 0.0, 0.06), _lift_over(ca, cb, seed, _reach_of(tool)))
+		var lift_c := maxf(clampf(ca.distance_to(cb) * 0.25, 0.0, 0.06), _lift_over(ca, cb, seed, _reach_of_v(tv)))
 		var q := Hands.carried(ca, cb, Vector3.ZERO, Vector3.ZERO, lift_c, s, seed)
 		var rb := Basis(Quaternion(na.basis.orthonormalized()).slerp(Quaternion(nb.basis.orthonormalized()), Hands.timing(s)))
 		var basis := rb.scaled(na.basis.get_scale())
 		return Transform3D(basis, q - basis * c)
 	var pa: Vector3 = a[0]
 	var pb: Vector3 = b[0]
-	var reach := _reach_of(tool) if not tool.is_empty() else TOPS_BESIDE
+	var reach := _reach_of_v(tv) if not tv.none else TOPS_BESIDE
 	var lift := maxf(clampf(pa.distance_to(pb) * 0.25, 0.0, 0.06), _lift_over(pa, pb, seed, reach))
 	var p := Hands.carried(pa, pb, Vector3.ZERO, Vector3.ZERO, lift, s, seed)
 	var axis := (a[1] as Vector3).slerp((b[1] as Vector3).normalized(), Hands.timing(s)) \
@@ -5515,7 +5932,7 @@ func dust(look := "dust") -> Array:
 ## be followed by another, in a render or a probe, before the first was ever drawn): what is laid shows where its tool has been,
 ## its stones where they are, each tool's hairs bent as they are pulled and pressed, its tip the color it was loaded with, a
 ## sponge given where it is pressed.
-func tick(t: float, entries_of: Callable) -> void:
+func tick(t: float, chan: Dictionary) -> void:
 	var jumped := is_nan(_drawn_t) or absf(t - _drawn_t) > 0.25
 	for s in skins:
 		var sd: Dictionary = s
@@ -5528,7 +5945,7 @@ func tick(t: float, entries_of: Callable) -> void:
 		for st in sd.get("stones", []):
 			_tick_stone(st as Dictionary, t)
 	for ch in tools:
-		_tick_tool(String(ch), t, entries_of)
+		_tick_tool(String(ch), t, chan)
 	_drawn_t = t
 
 
@@ -5562,10 +5979,10 @@ func _tick_stone(st: Dictionary, t: float) -> void:
 
 
 ## A tool's hairs, tip and give at show time [param t]: the entry of its channel that holds it now (or just let it go).
-func _tick_tool(ch: String, t: float, entries_of: Callable) -> void:
+func _tick_tool(ch: String, t: float, chan: Dictionary) -> void:
 	var tool: Dictionary = tools[ch]
 	var tv := _tool_view(ch, tool)
-	var pe := _paint_entries(ch, entries_of.call(ch))
+	var pe := _paint_entries(ch, chan.get(ch, []))
 	var e: Dictionary = {}
 	var k_on := -1
 	for k in pe.t0.size():
@@ -5599,37 +6016,40 @@ func _tick_tool(ch: String, t: float, entries_of: Callable) -> void:
 	var si := pe.skins[k_on]
 	var t0 := pe.t0[k_on]
 	var d := maxf(pe.t1[k_on] - t0, 1e-3)
-	var pv := _entry_view(pe, k_on, _plan_entry(e, tr, d), tr)
+	var pv := _entry_view(pe, k_on, _plan_in(pe, k_on, e, tr, d), tr)
 	var from: Variant = e["from"]
-	var home := _home_of(e, from)
-	var hold_at := func(tt: float) -> Array:
-		var held: Variant = _held_in(pv, clampf(tt - t0, 0.0, d), tt, from, work._rest.get(ch, Transform3D.IDENTITY), home)
-		return _hold_of(held, tool)
+	if pv.home_changed(from):
+		pv.keep_home(from, _home_of(e, from))
+	var hold := HoldAt.new()
+	hold.pv = pv
+	hold.tv = tv
+	hold.t0 = t0
+	hold.d = d
+	hold.from = from
+	hold.x0 = work._rest.get(ch, Transform3D.IDENTITY)
+	hold.home = pv.home
 	var node_w := work._world_of(tv.node)
 	if not tv.tufts.is_empty():
-		var len := tv.len
-		var target := func(tt: float) -> Array:
-			var h0: Array = hold_at.call(tt - 0.03)
-			var h1: Array = hold_at.call(tt + 0.03)
-			var v := ((h1[0] as Vector3) - (h0[0] as Vector3)) / 0.06
-			var press := (float(h0[2]) + float(h1[2])) * 0.5
-			var axis: Vector3 = ((h0[1] as Vector3) + (h1[1] as Vector3)).normalized()
-			# ...pressed, its tip goes along the surface away from where the handle leans over it ([method _skin_hold]'s normal)
-			var n: Vector3 = h1[7] if h1.size() > 7 else Vector3.ZERO
-			var ahead := -(axis - n * axis.dot(n)) if n.length_squared() > 0.5 else Vector3.ZERO
-			return Bristles.target(v, press, len, axis, ahead, tv.bends)
-		var bent: Array = Bristles.response(target, t)
+		# (...the hairs' spring followed over its last steps, [method Bristles.response])
+		var wts := Bristles.weights()
+		var bend_sum := Vector3.ZERO
+		var splay_sum := 0.0
+		for k in wts.size():
+			var got := _bristle_target(hold, t - float(k) * Bristles.SPRING_STEP)
+			bend_sum += (got[0] as Vector3) * wts[k]
+			splay_sum += float(got[1]) * wts[k]
+		var bent: Array = [bend_sum, maxf(splay_sum, 0.0)]
 		# ...bent no further than keeps its tip on the face it is pressed on ([method _bend_to_surface]) - and only while it is
 		# pressed (a lifted brush's hold still says it is over the face); on its paint, the cup's floor or the towel, laid on that
 		# as far as the brush as drawn reaches it, and straight where it does not ([method _lay_on_plane]: it either touches the
 		# bottom, so the curves make sense, or does not, and its hairs stay straight in the water)
-		var h_now := hold_at.call(t) as Array
+		var h_now := _hold_in(hold, t)
 		var lay := Vector2.ZERO
 		if bool(h_now[3]) and float(h_now[2]) > 0.0 and si >= 0:
-			bent[0] = _bend_to_surface(si, tool, h_now, bent[0] as Vector3)
+			bent[0] = _bend_to_surface_v(si, tv, h_now, bent[0] as Vector3)
 		elif not bool(h_now[3]) and float(h_now[2]) > 0.0 and h_now.size() > 7 and not is_nan(float(h_now[6])):
-			var on := _lay_on_plane(tool, h_now, bent[0] as Vector3, node_w,
-				((h_now[0] as Vector3) - ((hold_at.call(t - TRAIL_LAG) as Array)[0] as Vector3)) / TRAIL_LAG)
+			var on := _lay_on_plane_v(tv, h_now, bent[0] as Vector3, node_w,
+				((h_now[0] as Vector3) - (_hold_in(hold, t - TRAIL_LAG)[0] as Vector3)) / TRAIL_LAG)
 			lay = on[1]
 			bent[0] = on[0] if lay.y > 0.0 else Vector3.ZERO
 		var inv := node_w.basis.inverse()
@@ -5641,23 +6061,23 @@ func _tick_tool(ch: String, t: float, entries_of: Callable) -> void:
 	var rinsing := tv.is_sponge and _phase_kind_in(pv, clampf(t - t0, 0.0, d)) == "rinse"
 	for n in tv.sponges.size():
 		var mat2 := tv.sponges[n]
-		var h: Array = hold_at.call(t)
-		mat2.set_shader_parameter("squeeze", _squeeze_of(tool, float(h[2])) if rinsing else Vector4.ZERO)
-		mat2.set_shader_parameter("squeeze_reach", _squeeze_reach(tool))
+		var h := _hold_in(hold, t)
+		mat2.set_shader_parameter("squeeze", _squeeze_box(tv.box, float(h[2])) if rinsing else Vector4.ZERO)
+		mat2.set_shader_parameter("squeeze_reach", _squeeze_reach_box(tv.box))
 		# ...laid over a pot's mouth too narrow for it, bent down into it as it is pressed ([method _drape_on])
 		var drape: Vector4 = h[9] if h.size() > 9 and h[9] is Vector4 else Vector4.ZERO
 		mat2.set_shader_parameter("drape_at", Vector4.ZERO)
 		if drape.w > 0.0 and not rinsing:
-			var dr := _drape_on(node_w, drape, float(h[6]) if h.size() > 6 else NAN, float(h[2]), tool)
+			var dr := _drape_at(node_w, drape, float(h[6]) if h.size() > 6 else NAN, float(h[2]), tv.points)
 			mat2.set_shader_parameter("press_cells", Vector4.ZERO)
 			mat2.set_shader_parameter("squash", Vector4.ZERO)
 			mat2.set_shader_parameter("squash_at", tv.center)
-			mat2.set_shader_parameter("drape_on", dr["on"])
-			mat2.set_shader_parameter("drape_at", dr["at"])
-			mat2.set_shader_parameter("drape_by", dr["by"])
-			mat2.set_shader_parameter("flat_by", dr["flat_by"])
-			mat2.set_shader_parameter("flat_on", dr["flat_on"])
-			mat2.set_shader_parameter("flat_at", dr["flat_at"])
+			mat2.set_shader_parameter("drape_on", dr.on)
+			mat2.set_shader_parameter("drape_at", dr.at)
+			mat2.set_shader_parameter("drape_by", dr.by)
+			mat2.set_shader_parameter("flat_by", dr.flat_by)
+			mat2.set_shader_parameter("flat_on", dr.flat_on)
+			mat2.set_shader_parameter("flat_at", dr.flat_at)
 			continue
 		if rinsing:
 			mat2.set_shader_parameter("press_cells", Vector4.ZERO)
@@ -5678,14 +6098,14 @@ func _tick_tool(ch: String, t: float, entries_of: Callable) -> void:
 		var dir_m := (node_w.basis.inverse() * into).normalized()
 		# ...giving back to the surface what it was pushed into it ([method _skin_hold]): squashed from its middle that much at
 		# its tip
-		var way := _contact(tool, _contact_of(h))
+		var way := tv.contact(_contact_of(h))
 		# ...in its paint (a trip's hold, off the surface) pushed in deeper ([method _trip])
-		var pushed := _pressed_into(tool, _contact_of(h)) if not bool(h[3]) else float(way["give"])
-		var give := pushed * float(h[2]) / float(way["reach"])
+		var pushed := _pressed_into_v(tv, _contact_of(h)) if not bool(h[3]) else way.give
+		var give := pushed * float(h[2]) / way.reach
 		# ...pressed into its paint, drawn flat on its surface ([method _flat_lift]) - in its own space, as far as the deepest of
 		# it went
 		var floor_y := float(h[6]) if h.size() > 6 else NAN
-		var flat := _flat_on(node_w, floor_y, tool) if not is_nan(floor_y) else []
+		var flat := _flat_on_pts(node_w, floor_y, tv.points) if not is_nan(floor_y) else []
 		mat2.set_shader_parameter("squash", Vector4(dir_m.x, dir_m.y, dir_m.z, minf(give, 0.5)) if flat.is_empty()
 			else Vector4.ZERO)
 		mat2.set_shader_parameter("squash_at", tv.center)
@@ -5693,6 +6113,38 @@ func _tick_tool(ch: String, t: float, entries_of: Callable) -> void:
 		if not flat.is_empty():
 			mat2.set_shader_parameter("flat_on", flat[0])
 			mat2.set_shader_parameter("flat_at", flat[2])
+
+
+## Where a tool is held at show time [param tt] ([method _held_in]), as a hold ([method _hold_of]) - the entry's plan, the tool,
+## when its act runs and where it begins, was built and is put back, as [HoldAt] has them.
+func _hold_in(at: HoldAt, tt: float) -> Array:
+	return _hold_of_v(_held_in(at.pv, clampf(tt - at.t0, 0.0, at.d), tt, at.from, at.x0, at.home), at.tv)
+
+
+## What a brush's hairs are pulled toward at show time [param tt] ([method Bristles.target]): the way its tip goes and how hard
+## it is pressed then, held as [param at] holds it.
+func _bristle_target(at: HoldAt, tt: float) -> Array:
+	var h0 := _hold_in(at, tt - 0.03)
+	var h1 := _hold_in(at, tt + 0.03)
+	var v := ((h1[0] as Vector3) - (h0[0] as Vector3)) / 0.06
+	var press := (float(h0[2]) + float(h1[2])) * 0.5
+	var axis: Vector3 = ((h0[1] as Vector3) + (h1[1] as Vector3)).normalized()
+	# ...pressed, its tip goes along the surface away from where the handle leans over it ([method _skin_hold]'s normal)
+	var n: Vector3 = h1[7] if h1.size() > 7 else Vector3.ZERO
+	var ahead := -(axis - n * axis.dot(n)) if n.length_squared() > 0.5 else Vector3.ZERO
+	return Bristles.target(v, press, at.tv.len, axis, ahead, at.tv.bends)
+
+
+## Entry [param e] (the [param k]th of [param pe]) of track [param tr]'s plan for [param d] seconds ([method _plan_entry]), kept
+## with the entries.
+func _plan_in(pe: PaintEntries, k: int, e: Dictionary, tr: Dictionary, d: float) -> Dictionary:
+	var got: Variant = pe.plans[k]
+	if got != null and absf(pe.plan_d[k] - d) < 1e-4:
+		return got
+	var plan := _plan_entry(e, tr, d)
+	pe.plan_d[k] = float(plan["d"])
+	pe.plans[k] = plan
+	return plan
 
 
 ## Tool [param tool] of channel [param ch] as a frame reads it, made again when the tool is another.
@@ -5877,7 +6329,11 @@ static func _phase_kind_in(pv: PlanView, tau: float) -> String:
 ## - that much of [constant SQUEEZE_MOST] thinner, prop_common.gdshaderinc's `squeeze`. Squeezed on its wider edge, never
 ## lengthwise.
 static func _squeeze_of(tool: Dictionary, press: float) -> Vector4:
-	var box: AABB = tool.get("box", AABB())
+	return _squeeze_box(tool.get("box", AABB()), press)
+
+
+## [method _squeeze_of] of a sponge whose box is [param box].
+static func _squeeze_box(box: AABB, press: float) -> Vector4:
 	var k := 0 if box.size.x <= box.size.y and box.size.x <= box.size.z else (1 if box.size.y <= box.size.z else 2)
 	var across := Vector3.ZERO
 	across[k] = 1.0
@@ -5887,7 +6343,11 @@ static func _squeeze_of(tool: Dictionary, press: float) -> Vector4:
 ## ...and where a finger and thumb pinch it: how far from its middle the press reaches (its own space), a share of half its
 ## narrower broad side (prop_common.gdshaderinc's `squeeze_reach`).
 static func _squeeze_reach(tool: Dictionary) -> float:
-	var box: AABB = tool.get("box", AABB())
+	return _squeeze_reach_box(tool.get("box", AABB()))
+
+
+## [method _squeeze_reach] of a sponge whose box is [param box].
+static func _squeeze_reach_box(box: AABB) -> float:
 	var k := 0 if box.size.x <= box.size.y and box.size.x <= box.size.z else (1 if box.size.y <= box.size.z else 2)
 	var broad := INF
 	for i in 3:
@@ -5952,16 +6412,16 @@ func _press_on(mat: ShaderMaterial, si: int, tv: ToolView, h: Array, mesh: Node3
 	var to_front := (work._world_of(sv.holder) * sv.xform).affine_inverse()
 	var m_world := work._world_of(mesh)
 	var node_to_front := to_front * work._world_of(tv.node)
-	var ps := _press_of(tv.tool, h, node_to_front)
+	var ps := _press_of_v(tv, h, node_to_front)
 	var to_mesh := m_world.affine_inverse() * work._world_of(tv.node)
 	var at := g.at
 	mat.set_shader_parameter("press_z", g.tex)
-	mat.set_shader_parameter("press_cells", Vector4(at.x, at.y, PRESS_CELL, float(ps["sag"])))
+	mat.set_shader_parameter("press_cells", Vector4(at.x, at.y, PRESS_CELL, ps.sag))
 	mat.set_shader_parameter("press_in", to_front * m_world)
 	mat.set_shader_parameter("press_out", (to_front * m_world).affine_inverse())
-	mat.set_shader_parameter("press_tip", ps["tip"])
-	mat.set_shader_parameter("press_up", ps["up"])
-	mat.set_shader_parameter("press_up_own", (to_mesh.basis * (ps["up_own"] as Vector3)).normalized())
+	mat.set_shader_parameter("press_tip", ps.tip)
+	mat.set_shader_parameter("press_up", ps.up)
+	mat.set_shader_parameter("press_up_own", (to_mesh.basis * ps.up_own).normalized())
 
 
 ## Where vertex [param v] (facing [param n], its mesh's own space) of a pad or a sponge is drawn as its material [param mat] has
@@ -5974,8 +6434,11 @@ func pressed_drawn(mat: ShaderMaterial, si: int, v: Vector3, n: Vector3) -> Vect
 	var as_xf := func(x: Variant) -> Transform3D: return x if x is Transform3D else Transform3D(x as Projection)
 	var p_in: Transform3D = as_xf.call(mat.get_shader_parameter("press_in"))
 	var p_out: Transform3D = as_xf.call(mat.get_shader_parameter("press_out"))
-	var ps := {"tip": mat.get_shader_parameter("press_tip"), "up": mat.get_shader_parameter("press_up"),
-		"up_own": (mat.get_shader_parameter("press_up_own") as Vector3).normalized(), "sag": (cells as Vector4).w}
+	var ps := PressHold.new()
+	ps.tip = mat.get_shader_parameter("press_tip")
+	ps.up = mat.get_shader_parameter("press_up")
+	ps.up_own = (mat.get_shader_parameter("press_up_own") as Vector3).normalized()
+	ps.sag = (cells as Vector4).w
 	var lands := _press_point(_press_field(skins[si]), ps, p_in * v, n)
 	return v if is_nan(lands.w) else p_out * Vector3(lands.x, lands.y, lands.z)
 
@@ -5985,6 +6448,11 @@ func pressed_drawn(mat: ShaderMaterial, si: int, v: Vector3, n: Vector3) -> Vect
 ## went past it, the band over it that gives, how far it spreads - [constant FLAT_BAND], [constant FLAT_SPREAD]), the deepest of
 ## it]` - empty when none of it is past the surface. prop_common.gdshaderinc's `flat_on`, `flat_by` and `flat_at`.
 static func _flat_on(node_w: Transform3D, floor_y: float, tool: Dictionary) -> Array:
+	return _flat_on_pts(node_w, floor_y, tool.get("points", PackedVector3Array()))
+
+
+## [method _flat_on] of a tool's own surface [param pts] (its node's space).
+static func _flat_on_pts(node_w: Transform3D, floor_y: float, pts: PackedVector3Array) -> Array:
 	# a point's height over it is its node's `row` (the world's up, in the node's space) - scaled as the node is
 	var row := Vector3(node_w.basis.x.y, node_w.basis.y.y, node_w.basis.z.y)
 	var k := row.length()
@@ -5994,7 +6462,6 @@ static func _flat_on(node_w: Transform3D, floor_y: float, tool: Dictionary) -> A
 	var w := (floor_y - node_w.origin.y) / k
 	var deep := 0.0
 	var at := Vector3.ZERO
-	var pts: PackedVector3Array = tool.get("points", PackedVector3Array())
 	for q in pts:
 		var d := w - n.dot(q)
 		if d > deep:
@@ -6012,12 +6479,18 @@ static func _flat_on(node_w: Transform3D, floor_y: float, tool: Dictionary) -> A
 ## prop_common.gdshaderinc's `drape_*` - and the paint's surface its middle is drawn flat on (`flat_on`, `flat_by`, `flat_at`, as
 ## [method _flat_on]'s).
 static func _drape_on(node_w: Transform3D, drape: Vector4, floor_y: float, press: float, tool: Dictionary) -> Dictionary:
+	var dv := _drape_at(node_w, drape, floor_y, press, tool.get("points", PackedVector3Array()))
+	return {"on": dv.on, "at": dv.at, "by": dv.by, "flat_on": dv.flat_on, "flat_by": dv.flat_by, "flat_at": dv.flat_at}
+
+
+## [method _drape_on] of a tool's own surface [param pts] (its node's space), typed.
+static func _drape_at(node_w: Transform3D, drape: Vector4, floor_y: float, press: float, pts: PackedVector3Array) -> DrapeView:
 	var row := Vector3(node_w.basis.x.y, node_w.basis.y.y, node_w.basis.z.y)
 	var k := maxf(row.length(), 1e-6)
 	var n := row / k
 	var lo := INF
 	var hi := -INF
-	for q in tool.get("points", PackedVector3Array()) as PackedVector3Array:
+	for q in pts:
 		lo = minf(lo, n.dot(q))
 		hi = maxf(hi, n.dot(q))
 	if lo == INF:
@@ -6028,11 +6501,14 @@ static func _drape_on(node_w: Transform3D, drape: Vector4, floor_y: float, press
 	var down := (drape.y + DRAPE_CLEAR - surface + DRAPE_INTO) * clampf(press, 0.0, 1.0)
 	var past := maxf(down - (drape.y + DRAPE_CLEAR - surface), 0.0)
 	var face_mid := mid + n * (lo - n.dot(mid))
-	var out := {"on": Vector4(n.x, n.y, n.z, lo), "at": Vector4(mid.x, mid.y, mid.z, drape.w / k),
-		"by": Vector4(down / k, DRAPE_DENT * clampf(press, 0.0, 1.0) / k, maxf(hi - lo, 1e-4), DRAPE_FINGER),
-		"flat_on": Vector4(n.x, n.y, n.z, (surface - node_w.origin.y) / k), "flat_by": Vector3.ZERO, "flat_at": face_mid}
+	var out := DrapeView.new()
+	out.on = Vector4(n.x, n.y, n.z, lo)
+	out.at = Vector4(mid.x, mid.y, mid.z, drape.w / k)
+	out.by = Vector4(down / k, DRAPE_DENT * clampf(press, 0.0, 1.0) / k, maxf(hi - lo, 1e-4), DRAPE_FINGER)
+	out.flat_on = Vector4(n.x, n.y, n.z, (surface - node_w.origin.y) / k)
+	out.flat_at = face_mid
 	if past > 0.0 and not is_nan(floor_y):
-		out["flat_by"] = Vector3(past / k, FLAT_BAND / k, FLAT_SPREAD)
+		out.flat_by = Vector3(past / k, FLAT_BAND / k, FLAT_SPREAD)
 	return out
 
 
