@@ -100,8 +100,19 @@ vec2 profile(float s) {
 	return p + n * h;
 }
 
+// how far this point of the leaf is from the spine (page widths), for the gutter's shade
+varying float from_spine;
+// the gutter's shade: its tone, how deep it lies at the spine (a share of the way from the print to it), and how far from the spine
+// it reaches (page widths) - the light falling off into the binding
+const vec3 GUTTER_TONE = vec3(0.30, 0.22, 0.15);
+const float GUTTER_DEEP = 0.55;
+// how far from the spine the paper rolls into the binding (page widths)
+const float CURL_INTO = 0.12;
+const float GUTTER_REACH = 0.07;
+
 void vertex() {
 	float s = (side > 0.0 ? UV.x : 1.0 - UV.x) * (1.0 + ext);
+	from_spine = s;
 	vec2 p = profile(s);
 	vec2 q = profile(s + 0.01);
 	vec2 t = normalize(q - p);
@@ -111,7 +122,10 @@ void vertex() {
 	// a turning leaf that has swung over is flipped, and a world-x overlap put its landed
 	// text 0.012 to the side of the flat page that takes over from it - the text jumped as
 	// every turn finished.
-	float rise = mix(spine_y, base_y, 1.0 - exp(-s * 9.0));
+	// the paper rolling into the binding: met nearly upright at the spine, out to flat over CURL_INTO, as a quarter circle -
+	// never a sharp V at the seam ([method leaf_rise] is this, line for line)
+	float g = clamp(s / CURL_INTO, 0.0, 1.0);
+	float rise = mix(spine_y, base_y, sqrt(1.0 - (1.0 - g) * (1.0 - g)));
 	VERTEX = vec3((p.x - 0.006 * cos(angle)) * side, p.y - 0.006 * sin(angle) + rise, z);
 	vec3 tan3 = vec3(t.x * side, t.y, 0.0);
 	vec3 nrm = normalize(cross(vec3(0.0, 0.0, 1.0), tan3));
@@ -142,7 +156,9 @@ void fragment() {
 	} else {
 		col = tap(back, vec2(1.0 - UV.x, UV.y));
 	}
-	ALBEDO = col.rgb;
+	// the gutter's shade a tone of its own over whatever is printed, the same down the whole spine: never the print darkened, its
+	// pictures and the paper beside them still apart under it
+	ALBEDO = mix(col.rgb, GUTTER_TONE, (1.0 - smoothstep(0.0, GUTTER_REACH, from_spine)) * GUTTER_DEEP);
 	// The margin is empty except where something hangs off the page - a clip.
 	ALPHA = col.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
@@ -832,8 +848,21 @@ func fill_gutter() -> void:
 	var look := _block_look()
 	_gutter_l.mesh = gutter_mesh(-1.0, inner_l, _stack_depth.x)
 	_gutter_r.mesh = gutter_mesh(1.0, inner_r, _stack_depth.z)
-	_gutter_l.material_override = look
-	_gutter_r.material_override = look
+	# (its head and tail in the blocks' page edges; its top keeps the gutter's dark)
+	for g in [_gutter_l, _gutter_r]:
+		if (g as MeshInstance3D).mesh != null:
+			((g as MeshInstance3D).mesh as ArrayMesh).surface_set_material(0, look)
+
+
+## How high a leaf resting at [param base] stands [param s] (page widths) from the spine: rolled into the binding from the spine's
+## height as a quarter circle over [constant CURL_INTO], flat past it - [constant LEAF_SHADER]'s rise, line for line.
+static func leaf_rise(s: float, base: float) -> float:
+	var g := clampf(s / CURL_INTO, 0.0, 1.0)
+	return lerpf(SPINE_Y, base, sqrt(1.0 - (1.0 - g) * (1.0 - g)))
+
+
+## How far from the spine a leaf rolls into the binding (page widths): [constant LEAF_SHADER]'s `CURL_INTO`.
+const CURL_INTO := 0.12
 
 
 var _gutter_l: MeshInstance3D = null
@@ -841,6 +870,10 @@ var _gutter_r: MeshInstance3D = null
 var _gutter_key := ""
 ## How far under the leaves the gutter's block stops (the book's units), so the two never fight for one surface.
 const GUTTER_UNDER := 0.002
+## How much further under the leaves the gutter block's top keeps (the book's units), clear of where they pass over it.
+const GUTTER_TOP_UNDER := 0.004
+## The gutter's dark tone: [constant LEAF_SHADER]'s `GUTTER_TONE`.
+const GUTTER_TONE := Color(0.30, 0.22, 0.15)
 ## How many steps the gutter's block takes across, following the leaves' curve.
 const GUTTER_STEPS := 10
 
@@ -857,10 +890,9 @@ static func gutter_mesh(side: float, reach: float, base: float) -> ArrayMesh:
 	var tops := PackedVector2Array()
 	for i in GUTTER_STEPS + 1:
 		var sx := reach * float(i) / float(GUTTER_STEPS)
-		var y := lerpf(SPINE_Y, base, 1.0 - exp(-sx * 9.0)) - GUTTER_UNDER
+		var y := leaf_rise(sx, base) - GUTTER_UNDER
 		tops.append(Vector2(side * sx, maxf(y, FLOOR_Y + 0.0005)))
-	# its head and tail: the profile down to the boards (no top: the leaves are its top, and a surface of its own just under them
-	# shows through where their dip is not quite this curve)
+	# its head and tail: the profile down to the boards
 	for z in [-half_z, half_z]:
 		for i in GUTTER_STEPS:
 			var a := tops[i]
@@ -868,7 +900,31 @@ static func gutter_mesh(side: float, reach: float, base: float) -> ArrayMesh:
 			_quad(st, Vector3(a.x, FLOOR_Y, z), Vector3(b.x, FLOOR_Y, z), Vector3(b.x, b.y, z), Vector3(a.x, a.y, z),
 				Vector3(0.0, 0.0, signf(z)))
 	st.generate_normals()
-	return st.commit()
+	var mesh := st.commit()
+	# ...and its top, further under the leaves and in the gutter's own dark: where a crack opens between them at the spine (a leaf
+	# lifting to turn) it is the gutter's shadow that shows, never the boards' cloth
+	var top := SurfaceTool.new()
+	top.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in GUTTER_STEPS:
+		var a := tops[i] - Vector2(0.0, GUTTER_TOP_UNDER)
+		var b := tops[i + 1] - Vector2(0.0, GUTTER_TOP_UNDER)
+		_quad(top, Vector3(a.x, a.y, -half_z), Vector3(b.x, b.y, -half_z), Vector3(b.x, b.y, half_z), Vector3(a.x, a.y, half_z),
+			Vector3.UP)
+	top.generate_normals()
+	top.commit(mesh)
+	mesh.surface_set_material(1, _gutter_dark())
+	return mesh
+
+
+static var _gutter_dark_mat: StandardMaterial3D = null
+
+## The gutter's own dark, as the leaves' shade reaches it at the spine ([constant LEAF_SHADER]'s `GUTTER_TONE`), made once.
+static func _gutter_dark() -> StandardMaterial3D:
+	if _gutter_dark_mat == null:
+		_gutter_dark_mat = StandardMaterial3D.new()
+		_gutter_dark_mat.albedo_color = GUTTER_TONE
+		_gutter_dark_mat.roughness = 1.0
+	return _gutter_dark_mat
 
 
 ## A quad [param a] [param b] [param c] [param d] into [param st], wound to face [param toward] (Godot's front faces wind
@@ -914,7 +970,8 @@ func _join_boards() -> void:
 	_spine_join.mesh = c
 	_spine_join.rotation = Vector3(PI * 0.5, 0.0, 0.0)
 	_spine_join.scale = Vector3(SPINE_WIDE, 1.0, 1.0)
-	_spine_join.position = Vector3(0.0, box.position.y + box.size.y * 0.5, box.get_center().z)
+	# (its top a hair under the boards' own: never standing proud into the gutter, where the leaves dip between the blocks)
+	_spine_join.position = Vector3(0.0, box.end.y - thick * SPINE_ROUND - SPINE_UNDER, box.get_center().z)
 	_spine_join.material_override = (_boards[0] as MeshInstance3D).material_override
 
 
@@ -923,6 +980,8 @@ var _spine_join: MeshInstance3D = null
 ## the joint (a share of its round).
 const SPINE_ROUND := 0.62
 const SPINE_WIDE := 1.4
+## How far under the boards' top the open book's spine keeps (the book's units).
+const SPINE_UNDER := 0.0015
 
 
 ## The look of the make's page blocks (their page edges), for the gutter's block to wear the same.

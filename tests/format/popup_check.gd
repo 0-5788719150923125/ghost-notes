@@ -255,10 +255,26 @@ func _gutter() -> void:
 	var span := Vector2(INF, -INF)
 	var ends := {}
 	for v in (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array) if m != null else PackedVector3Array():
-		var curve := lerpf(BoundBookPart.SPINE_Y, base, 1.0 - exp(-v.x * 9.0))
+		var curve := BoundBookPart.leaf_rise(v.x, base)
 		under = under and v.y <= curve + 1e-5 and v.y >= BoundBookPart.FLOOR_Y - 1e-5
 		span = Vector2(minf(span.x, v.x), maxf(span.y, v.x))
 		ends[snappedf(v.z, 0.001)] = true
+	# the paper rolls into the binding as a quarter circle: from the spine's height to the page's over CURL_INTO, coming in flat at
+	# its outer end (control: the old fall off, steepest at the spine and still falling past the roll's reach)
+	var c := BoundBookPart.CURL_INTO
+	var depth := base - BoundBookPart.SPINE_Y
+	var roll_end := BoundBookPart.leaf_rise(c, base) - BoundBookPart.leaf_rise(c * 0.9, base)
+	var old_end := (1.0 - exp(-c * 9.0)) - (1.0 - exp(-c * 0.9 * 9.0))
+	_ok(is_equal_approx(BoundBookPart.leaf_rise(0.0, base), BoundBookPart.SPINE_Y)
+		and is_equal_approx(BoundBookPart.leaf_rise(c, base), base) and roll_end < 0.2 * depth
+		and exp(-c * 9.0) > 0.1,
+		"the paper does not roll into the binding as a quarter circle, flat at its reach (%.4f of %.4f), or the control holds nothing (%.3f left to fall)"
+			% [roll_end, depth, exp(-c * 9.0)])
+	var top_under := m != null and m.get_surface_count() == 2
+	if top_under:
+		for v in (m.surface_get_arrays(1)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			top_under = top_under and v.y <= BoundBookPart.leaf_rise(absf(v.x), base) - BoundBookPart.GUTTER_TOP_UNDER + 1e-5
+	_ok(top_under, "the gutter's dark top does not lie under the leaves by its margin, where a crack between them would show it")
 	_ok(m != null and under and absf(span.x) < 1e-5 and absf(span.y - 0.32) < 1e-5 and ends.size() == 2
 		and BoundBookPart.gutter_mesh(1.0, 0.0, base) == null,
 		"the gutter is not filled under the leaves' dip from the spine to the block, or something is built with no gap (%s, %s)"

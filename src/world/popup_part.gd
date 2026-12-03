@@ -87,6 +87,10 @@ const BACK_AFTER := 1.4
 ## The closed cover is held through the intro hold ([method ShowFeed.lead]); then it opens over [constant OPENING], done
 ## [constant OPEN_DONE] before the story's first word ([PopupWalk] rests the voice for both after the intro).
 const OPENING := 4.2
+## How far up a floor printed across a spread fades into the paper above the words (page pixels), and in how many strips its one
+## gradient is drawn.
+const FLOOR_FADE := 90.0
+const FLOOR_FADE_STRIPS := 12
 ## How far before a part-way reading's first frame its book counts as opened (seconds): every opening and entrance long done.
 const OPENED_LONG_AGO := 1000.0
 const OPEN_DONE := 0.8
@@ -112,9 +116,13 @@ uniform vec3 page_r;
 uniform vec3 org_l;
 uniform vec3 org_r;
 uniform vec3 crease;
+// how far behind a page a piece may stand before it is cut away (the book's units): its foot sits on the page, a hair either side
+const float BEHIND = 0.004;
 uniform float height = 0.4;
 uniform float whole = 0.0;
 uniform vec3 card : source_color = vec3(0.92, 0.9, 0.85);
+// where this vertex is in the book's own space, for the fragment to keep to the pages' side
+varying vec3 book_pos;
 
 vec3 base_of(int i) {
 	vec3 f = foot[i];
@@ -128,9 +136,17 @@ void vertex() {
 	int j = int(UV2.y + 0.5);
 	VERTEX = base_of(i) + (1.0 - UV.y) * height * crease;
 	NORMAL = normalize(cross(base_of(max(i, j)) - base_of(min(i, j)), crease));
+	book_pos = VERTEX;
 }
 
 void fragment() {
+	// a piece stands in the wedge between the two pages it stands on - both lying flat, or one the leaf turning: what of it falls
+	// behind either page (into the book under the paper, through the turning leaf) is never seen
+	vec3 up_l = normalize(cross(page_l, vec3(0.0, 0.0, 1.0)));
+	vec3 up_r = normalize(cross(vec3(0.0, 0.0, 1.0), page_r));
+	if (dot(book_pos - org_l, up_l) < -BEHIND || dot(book_pos - org_r, up_r) < -BEHIND) {
+		discard;
+	}
 	vec4 c = texture(tex, mix(uv_rect.xy, uv_rect.zw, UV));
 	bool front = dot(NORMAL, VIEW) > 0.0;
 	if (!front) {
@@ -829,10 +845,17 @@ func book_draw_image(ci: CanvasItem, im: Dictionary) -> void:
 		src = Rect2(0.0, (ts.y - h) * 0.5, ts.x, h)
 	var half := Rect2(src.position.x + src.size.x * 0.5 * float(span), src.position.y, src.size.x * 0.5, src.size.y)
 	ci.draw_texture_rect_region(tex, rect, half)
-	var fade := 90.0
-	for i in 18:
-		var y := rect.end.y - fade + fade * float(i) / 18.0
-		ci.draw_rect(Rect2(rect.position.x, y, rect.size.x, fade / 18.0 + 1.0), Color(drawn._paper, float(i + 1) / 18.0))
+	# its foot fading into the paper above the words: one gradient, each strip's corners colored where the eased fade is there, so
+	# the paper comes up smoothly with no bands to show
+	for i in FLOOR_FADE_STRIPS:
+		var a := float(i) / float(FLOOR_FADE_STRIPS)
+		var b := float(i + 1) / float(FLOOR_FADE_STRIPS)
+		var ya := rect.end.y - FLOOR_FADE + FLOOR_FADE * a
+		var yb := rect.end.y - FLOOR_FADE + FLOOR_FADE * b
+		var ca := Color(drawn._paper, smoothstep(0.0, 1.0, a))
+		var cb := Color(drawn._paper, smoothstep(0.0, 1.0, b))
+		ci.draw_polygon(PackedVector2Array([Vector2(rect.position.x, ya), Vector2(rect.end.x, ya), Vector2(rect.end.x, yb),
+			Vector2(rect.position.x, yb)]), PackedColorArray([ca, ca, cb, cb]))
 
 
 func book_debug_more() -> String:

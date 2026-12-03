@@ -145,8 +145,8 @@ func _scrubbed_open(format: Format, subs: Subtitles) -> void:
 			% [scrubbed, top])
 
 
-## The cut-outs, given a new shape as each spread stands, cast their own shadows: after the desk has stood and its casters were cut
-## ([ShadowCasters]), no piece of the pool has a twin cut once from an old shape, and each still casts (control: a mesh not
+## The cut-outs, given a new shape as each spread stands, cast their own shadows: after the desk has stood and its casters were
+## cut ([ShadowCasters]), no piece of the pool has a twin cut once from an old shape, and each still casts (control: a mesh not
 ## marked so is given a twin and stops casting itself).
 func _own_shadows(format: Format) -> void:
 	var pp := format.part_by("popup") as PopupPart
