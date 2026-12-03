@@ -429,8 +429,8 @@ func _check_outside_removal_stays() -> void:
 
 ## The picture travels with the document: the Format card's format, Look filters and the Director's dials. Set here, saved,
 ## changed, and read back by the next Play. Only what the format uses is kept (control: a notebook cuts no scenes, so
-## no scene hold is written). The camera is the Camera card's: its severity and follow come back through its block, and a note
-## without one keeps neither in its Format's (the control).
+## no scene hold is written). The camera is the Camera card's, which stands with the Format: its severity and follow are kept
+## in its own block and come back through it, never in the Format's.
 func _check_the_picture_travels() -> void:
 	var was := {"format": Director.format, "filters": Director.filters.duplicate(),
 		"pacing": Director.pacing, "camera": Director.camera, "hand": Director.hand}
@@ -444,7 +444,11 @@ func _check_the_picture_travels() -> void:
 	var raw := FileAccess.get_file_as_string(_path)
 	_ok(raw.contains("format:") and raw.contains("use: notebook"), "the format was not written into the frontmatter")
 	_ok(not raw.contains("scene_hold"), "a notebook's block keeps a scene hold it does not use")
-	_ok(not raw.contains("camera:"), "the control: a note with no Camera card keeps no camera in its Format's block")
+	var blocks: Dictionary = FrontMatter.read_block(raw).data
+	var fmt: Dictionary = blocks.get("format", {}) if blocks.get("format") is Dictionary else {}
+	_ok(not fmt.has("camera") and not fmt.has("follow") and blocks.get("camera") is Dictionary,
+		"the camera is kept in the Camera card's own block, which stands with the Format, never in the Format's (%s)"
+			% str(blocks.keys()))
 	var cam := CameraCard.new()
 	Director.set_camera_follow({"long": 3.0})
 	var cam_block := cam.capture()
