@@ -147,10 +147,12 @@ func _layout() -> void:
 	_ok(printed_first == 0, "the scenery is printed flat on the page")
 	_ok(floor_spans == [0, 1], "the floor does not lie across both pages: %s" % str(floor_spans))
 	_ok(String(lay.cover.get("prompt", "")) == "a paper town on a hill", "the cover is not the book's cover: %s" % str(lay.cover))
-	var titled := ((lay.pages[0] as Dictionary)["labels"] as Array).any(func(l: Dictionary) -> bool:
-		return String(l.get("text", "")) == "The Paper Town")
-	_ok(titled and lay.words.size() > 1 and String(lay.words[0]["text"]) == "The" and String(lay.words[1]["text"]) == "first"
-		and int(lay.words[0]["page"]) == 0, "the title is not printed unread over the story's first words: %s"
+	var titled := false
+	for pg in lay.pages:
+		for l in (pg as Dictionary)["labels"]:
+			titled = titled or String((l as Dictionary).get("text", "")).contains("Paper Town")
+	_ok(not titled and lay.words.size() > 1 and String(lay.words[0]["text"]) == "The" and String(lay.words[1]["text"]) == "first"
+		and int(lay.words[0]["page"]) == 0, "the title is printed on a spread, or comes before the story's first words: %s"
 			% str(lay.words.slice(0, 3)))
 	var top := BookLayout.PAGE.y * PopupLayout.TEXT_TOP
 	var lines := [{}, {}]

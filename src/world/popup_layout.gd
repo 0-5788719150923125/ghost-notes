@@ -8,7 +8,7 @@ class_name PopupLayout
 ## picture (`<!-- image: -->`) stands behind them as the scenery ([member backs]), a floor (`<!-- image (floor): -->`,
 ## seen from above) is printed across the top of both pages under them, and its words are set below, split over
 ## the two pages at the line nearest half their height. Words that outrun a spread go on to one with nothing standing.
-## The chapter title heads the first spread's words. What follows the unread line ([method Manuscript.unread_part]) is
+## The title is the cover's alone: no spread prints it. What follows the unread line ([method Manuscript.unread_part]) is
 ## set smaller on spreads of its own at the back ([member back_from]): never read, so never followed. A citation footnoted
 ## ([member BookLayout.citations]) has its note at the foot of the page its mark is on, under the words band.
 ##
@@ -145,18 +145,9 @@ func _spread_open() -> int:
 	return pages.size() / 2 - 1
 
 
-## The scene's words (and the title, on the first) as set from where the column stands.
+## The scene's words as set from where the column stands.
 func _set_text(sc: Dictionary, first: bool) -> void:
 	var no_indent := true
-	if first and not title.is_empty():
-		var f := face(0)
-		var c := column(_p)
-		var fs := POPUP_TITLE_FS
-		while fs > 30 and f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > c.y - c.x:
-			fs -= 2
-		# A label, not words: the title is the cover's and is never read, so the story's first words are the first said.
-		_label_centered(title, fs, 1.0)
-		_y += _lh(body_fs) * 0.35
 	for b in sc["text"]:
 		_speaker = String(b.get("speaker", ""))
 		match String(b["kind"]):
