@@ -13,10 +13,12 @@ extends SceneTree
 ## page. The voice rests where each scene opens, longest after the title. A spread's brief is its own and never painted. The paper
 ## engineer is told every scene's words, brief and pictures; the layers it stands are each their own picture, painted as what they
 ## are (once), told when made smaller, at most [constant PopupDesign.MOST]; a layer is refined only once painted; five cut-outs
-## stand back to front; its prompt renders whole. The cover opens over its time and closes never before the last word, shut a
-## while before the end. Nothing on the desk lies under the open book: its set's `clear` (data/formats/ popup.json, [method
-## DeskLook.generate]) covers the book's own footprint ([constant PopupPart.BOOK_M]) with room round it, and a desk dressed with
-## it lays nothing there - the control, the same desk with nothing cleared, does.
+## stand back to front; its prompt renders whole. The cover is composed, its picture whole between the title's band and the
+## author's and never meeting them ([method _cover]); the engineer looks at it, sets its picture's size and place, has it painted
+## again or anew, and is told to begin with it ([method _cover_tools]). The cover opens over its time and closes never before the
+## last word, shut a while before the end. Nothing on the desk lies under the open book: its set's `clear` (data/formats/
+## popup.json, [method DeskLook.generate]) covers the book's own footprint ([constant PopupPart.BOOK_M]) with room round it, and a
+## desk dressed with it lays nothing there - the control, the same desk with nothing cleared, does.
 ##
 ## The reading camera ([BookFramingPart] `close_on: page`): a page's look fitted to a portrait frame holds the page across its
 ## width, to a landscape frame up its height, all of it inside either way ([method PageShot.fit]); and it is on the left page,
@@ -24,7 +26,8 @@ extends SceneTree
 ## lifts until the next spread lies still and has been seen whole, a scene too short to come close for seen whole
 ## ([method BookFramingPart.page_wanted]). Shown on the mounted book by tests/format/popup_camera_check.gd.
 ##
-## Controls that must fail: a novel's layout of the same chapter sets words above the pop-up's band, feet square to the spine
+## Controls that must fail: a cover drawn over its whole board meets its title's and author's bands, a novel's layout of the same
+## chapter sets words above the pop-up's band, feet square to the spine
 ## never rise, a page's portrait look seen in a landscape frame loses the page's top and foot, and a camera given no time to pull
 ## out is still close as the leaf lifts.
 ##
@@ -75,6 +78,8 @@ func _init() -> void:
 	_timing()
 	_guide()
 	_engineer()
+	_cover()
+	_cover_tools()
 	_clear()
 	_reading_camera()
 	if fails == 0:
@@ -312,7 +317,9 @@ func _guide() -> void:
 		"the pop-up book does not ask for its scenery, floor, cover and pop-ups, or paints a brief: %s" % str(placements))
 	_ok(Illustrations.placement_guide(Illustrations.SPREAD).contains("middle third"), "the scenery is not kept off its fold")
 	_ok(Illustrations.placement_guide(Illustrations.FLOOR).contains("ABOVE"), "a floor is not asked for from above")
-	_ok(Illustrations.placement_guide(Illustrations.COVER).contains("TOP FIFTH"), "a cover is not kept clear for its title")
+	var cg := Illustrations.placement_guide(Illustrations.COVER)
+	_ok(cg.contains("PLAIN") and cg.contains("space all round") and cg.contains("whole"),
+		"a cover is not asked for as one subject with space round it on a plain ground, to sit whole between its title and author")
 	var g := Illustrations.placement_guide(Illustrations.POPUP)
 	_ok(g.contains("MAGENTA") and g.contains("cut") and g.contains("EYE LEVEL"),
 		"a pop-up is not asked for at eye level on a flat magenta ground")
@@ -369,13 +376,175 @@ func _engineer() -> void:
 		< float(PopupPart.slot(0, 5, 1.0)["height"]),
 		"five cut-outs do not stand back to front, the nearest smallest")
 	Rules.clear()
-	var vars := {"title": "The Paper Town", "scenes": tools.scenes_text(DOC), "most": PopupDesign.MOST, "fold": 72,
-		"words_z": "0.16", "style": "carved prints"}
+	var vars := {"title": "The Paper Town", "scenes": tools.scenes_text(DOC), "cover": tools.cover_text(DOC),
+		"most": PopupDesign.MOST, "fold": 72, "words_z": "0.16", "style": "carved prints"}
 	var sys := Rules.say("popup/engineer.system", vars)
 	var ask := Rules.say("popup/engineer.prompt", vars)
 	_ok(Rules.missing.is_empty() and not sys.contains("{{") and not ask.contains("{{") and ask.contains("Brief: a bridge")
 		and sys.contains("carved prints"),
 		"the engineer's prompt does not render whole: %s" % str(Rules.missing))
+
+
+## The painted cover composed ([method BoundBookPart.cover_plan]): for every shape of picture, subject, size and place asked, and
+## bands and margins either side of the book's own, the picture is drawn whole (its shape kept) inside its room and never meets
+## the title's band or the author's; a subject painted to its edges takes at most its share of the room, and a small subject on
+## a plain ground lets its picture fill the room. Its type lies inside its bands ([method BoundBookPart.cover_type]). A picture
+## is read for its ground ([BoundBookPart.CoverPicture]): a tall subject on a plain ground is plain, its subject found narrower
+## than the picture; a scene painted to its edges is not plain. The control: the cover drawn over its whole board, as a picture
+## under the type, meets both bands.
+func _cover() -> void:
+	var size := BoundBookPart.COVER_PX
+	var fields := {}
+	for k in ["cover_title", "cover_author", "cover_margin", "cover_most"]:
+		fields[k] = float(FormatPart.default_of("bound_book", k))
+	_ok(float(fields["cover_title"]) > 0.1 and float(fields["cover_author"]) > 0.05 and float(fields["cover_most"]) < 1.0,
+		"the cover's settings are not rows of the bound book: %s" % str(fields))
+	var whole := BoundBookPart.CoverPicture.new()
+	var small := BoundBookPart.CoverPicture.new()
+	small.plain = true
+	small.subject = Rect2(0.3, 0.25, 0.4, 0.5)
+	var bad := PackedStringArray()
+	var cases := 0
+	for shape in [Vector2(1024, 1536), Vector2(1536, 1024), Vector2(1024, 1024), Vector2(400, 2000), Vector2(2400, 300)]:
+		for seen in [whole, small]:
+			for scale in [1.0, 0.6, 0.1, 3.0]:
+				for shift in [Vector2.ZERO, Vector2(-1, -1), Vector2(1, 1), Vector2(5, -5)]:
+					for bands in [[float(fields["cover_title"]), float(fields["cover_author"])], [0.3, 0.15], [0.15, 0.08]]:
+						for margin in [float(fields["cover_margin"]), 0.02, 0.12]:
+							var p := BoundBookPart.cover_plan(size, shape, seen, bands[0], bands[1], margin,
+								float(fields["cover_most"]), scale, shift)
+							cases += 1
+							var why := _cover_wrong(p, shape)
+							if not why.is_empty() and bad.size() < 4:
+								bad.append("%s %s at %s: %s" % [str(shape), str(scale), str(shift), why])
+	_ok(bad.is_empty(), "a cover's picture leaves its room or meets the type (%d cases): %s" % [cases, "; ".join(bad)])
+	var most := float(fields["cover_most"])
+	var tall := BoundBookPart.cover_plan(size, Vector2(1024, 1536), whole, float(fields["cover_title"]),
+		float(fields["cover_author"]), float(fields["cover_margin"]), most, 1.0, Vector2.ZERO)
+	_ok(tall.picture.size.y <= tall.room.size.y * most + 0.5 and tall.picture.size.y >= tall.room.size.y * most - 0.5
+		and absf(tall.picture.get_center().x - size.x * 0.5) < 0.5,
+		"a tall subject painted to its edges does not stand centered at its share of the room: %s in %s"
+			% [tall.picture, tall.room])
+	var free := BoundBookPart.cover_plan(size, Vector2(1024, 1536), small, float(fields["cover_title"]),
+		float(fields["cover_author"]), float(fields["cover_margin"]), most, 1.0, Vector2.ZERO)
+	_ok(absf(free.picture.size.y - free.room.size.y) < 0.5, "a small subject on a plain ground does not fill its room: %s in %s"
+		% [free.picture, free.room])
+	# the control: today's draw - the picture over the whole board, cropped to it - meets both bands
+	var under := BoundBookPart.CoverPlan.new()
+	under.title = tall.title
+	under.author = tall.author
+	under.room = tall.room
+	under.picture = Rect2(Vector2.ZERO, size)
+	_ok(_cover_wrong(under, size).contains("title") and _cover_wrong(under, size).contains("author"),
+		"control: a picture over the whole cover is not found under its type, so the check holds nothing")
+	# its type inside its bands, a long title with a subtitle and a short one
+	var face := SystemFont.new()
+	face.font_names = PackedStringArray(BookLayout.SERIFS)
+	face.font_weight = 700
+	for words in [["The Lost Shield", "", "A. Writer"], ["A Very Long Title For A Book Of Paper", "and its subtitle, also long",
+			"Somebody With A Long Name Indeed"]]:
+		var p := BoundBookPart.cover_plan(size, Vector2(1024, 1536), whole, float(fields["cover_title"]),
+			float(fields["cover_author"]), float(fields["cover_margin"]), most, 1.0, Vector2.ZERO)
+		BoundBookPart.cover_type(face, words[0], words[1], words[2], p)
+		var lines := [[p.title_y, p.title_fs, p.title, words[0]], [p.author_y, p.author_fs, p.author, words[2]]]
+		if not String(words[1]).is_empty():
+			lines.append([p.sub_y, p.sub_fs, p.title, words[1]])
+		for l in lines:
+			var fs := int(l[1])
+			var band: Rect2 = l[2]
+			var top := float(l[0]) - face.get_ascent(fs)
+			var foot := float(l[0]) + face.get_descent(fs)
+			var wide := face.get_string_size(String(l[3]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			_ok(fs > 0 and top >= band.position.y - 0.5 and foot <= band.end.y + 0.5 and wide <= size.x,
+				"the cover's \"%s\" (%d px) lies outside its band: %.0f to %.0f in %s" % [l[3], fs, top, foot, band])
+	# a picture read for its ground
+	var feather := Image.create(256, 384, false, Image.FORMAT_RGB8)
+	feather.fill(Color(0.92, 0.88, 0.8))
+	feather.fill_rect(Rect2i(110, 8, 36, 368), Color(0.25, 0.3, 0.45))
+	var got := BoundBookPart.CoverPicture.of(feather)
+	_ok(got.plain and absf(got.ground.r - 0.92) < 0.02 and got.subject.size.x < 0.3 and got.subject.size.y > 0.9,
+		"a tall subject on a plain ground is not read so: plain %s, ground %s, subject %s" % [got.plain, got.ground, got.subject])
+	var scene := Image.create(256, 384, false, Image.FORMAT_RGB8)
+	for y in 384:
+		scene.fill_rect(Rect2i(0, y, 256, 1), Color(0.2, 0.3 + 0.5 * float(y) / 384.0, 0.7 - 0.5 * float(y) / 384.0))
+	scene.fill_rect(Rect2i(0, 250, 128, 134), Color(0.2, 0.45, 0.2))
+	_ok(not BoundBookPart.CoverPicture.of(scene).plain, "a scene painted to its edges is read as a plain ground")
+
+
+## What is wrong with cover plan [param p] for a picture [param shape]: "" where nothing is.
+static func _cover_wrong(p: BoundBookPart.CoverPlan, shape: Vector2) -> String:
+	var out := PackedStringArray()
+	var pic := p.picture
+	if pic.size.x <= 0.0 or pic.size.y <= 0.0:
+		out.append("not drawn")
+	elif absf(pic.size.x / pic.size.y - shape.x / shape.y) > 0.01 * shape.x / shape.y:
+		out.append("not whole (its shape changed)")
+	if pic.intersects(p.title):
+		out.append("meets the title's band")
+	if pic.intersects(p.author):
+		out.append("meets the author's band")
+	if not p.room.grow(0.5).encloses(pic):
+		out.append("leaves its room")
+	return ", ".join(out)
+
+
+## The engineer's cover: told its title, author and picture; `cover` sets the picture's size and place in its room (kept to
+## them, said when asked past them), asks a new picture painted as a cover, repaints it only once painted; the design keeps it
+## and lists its picture; `look_cover` and `cover` are its tools; its rules render whole and begin its rounds with the cover.
+func _cover_tools() -> void:
+	var tools := PopupTools.new()
+	tools.body = func() -> String: return DOC
+	var painted := []
+	var states := {}
+	tools.paint = func(im: Dictionary) -> String:
+		painted.append(im)
+		states[String(im["key"])] = "queued"
+		return ""
+	tools.state = func(key: String) -> String: return String(states.get(key, "missing"))
+	var redone := []
+	tools.redo = func(im: Dictionary, ask: String) -> String:
+		redone.append([String(im["key"]), ask])
+		return ""
+	var told := tools.cover_text(DOC)
+	_ok(told.contains("Title: none") and told.contains("\"a paper town on a hill\"") and told.contains("the script's")
+		and told.contains("1.00 of the largest"), "the engineer is not told the cover as it stands: %s" % told)
+	var said := tools._cover(DOC, {"scale": 0.05, "x": 0.5, "y": -2.0})
+	var c := PopupDesign.cover_of(tools.design)
+	_ok(is_equal_approx(float(c["scale"]), BoundBookPart.COVER_LEAST) and is_equal_approx(float(c["x"]), 0.5)
+		and is_equal_approx(float(c["y"]), -1.0) and String(said.get("text", "")).contains("kept to it")
+		and String(said.get("text", "")).contains("x 0.50"),
+		"the cover's picture is not kept to its room, or the engineer not told: %s %s" % [str(c), str(said)])
+	_ok(painted.is_empty(), "setting the cover's place paints a picture")
+	_ok(tools._cover(DOC, {"ask": "warmer"}).has("error"), "a cover not painted yet is painted again")
+	tools._cover(DOC, {"picture": "one quill on a plain ground"})
+	var ck := PopupDesign.cover_key(PopupDesign.cover_of(tools.design))
+	_ok(painted.size() == 1 and String(painted[0]["placement"]) == Illustrations.COVER and String(painted[0]["key"]) == ck
+		and tools.cover_text(DOC).contains("the cover's own")
+			and is_equal_approx(float(PopupDesign.cover_of(tools.design)["scale"]),
+			BoundBookPart.COVER_LEAST),
+		"a new cover picture is not painted as a cover, or the place set before is lost: %s" % str(painted))
+	var pics := PopupDesign.pictures_of(tools.design)
+	_ok(not pics.is_empty() and String(pics[0]["layer"]) == "cover" and String(pics[0]["key"]) == ck,
+		"the design does not list the cover's own picture: %s" % str(pics))
+	states[ck] = "ready"
+	var r := tools._cover(DOC, {"ask": "the quill smaller in its picture"})
+	_ok(not r.has("error") and redone.size() == 1 and String(redone[0][0]) == ck,
+		"a painted cover is not painted again with its ask: %s" % str(r))
+	var names: Array = tools.list_tools().map(func(d: Dictionary) -> String: return String(d["name"]))
+	_ok(names.has("look_cover") and names.has("cover") and names.has("look"),
+		"the engineer has no tools for the cover: %s" % str(names))
+	var cover_row: Dictionary = tools.list_tools().filter(func(d: Dictionary) -> bool: return d["name"] == "cover")[0]
+	_ok(String(cover_row["description"]).contains("%s to 1" % str(BoundBookPart.COVER_LEAST)),
+		"the cover tool does not say how small its picture may be: %s" % String(cover_row["description"]))
+	Rules.clear()
+	var vars := {"title": "The Paper Town", "scenes": tools.scenes_text(DOC), "cover": tools.cover_text(DOC),
+		"most": PopupDesign.MOST, "fold": 72, "words_z": "0.16", "style": "carved prints"}
+	var sys := Rules.say("popup/engineer.system", vars)
+	var ask := Rules.say("popup/engineer.prompt", vars)
+	_ok(Rules.missing.is_empty() and not ask.contains("{{") and ask.contains("one quill on a plain ground")
+		and sys.contains("THE COVER") and sys.contains("`look_cover`") and sys.contains("not touching the type")
+		and sys.find("Begin with the cover") < sys.find("Then the scenes"),
+		"the engineer is not told what a good cover is, or to begin with it: %s" % str(Rules.missing))
 
 
 ## A page fitted to each frame binds on the side it should and lies inside; the camera's page over a spread's reading and turn.

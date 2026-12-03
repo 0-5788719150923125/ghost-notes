@@ -734,7 +734,7 @@ What a format's parts show on its cards, keyed by the format: its things to choo
 - [`letter_rows.gd`](../src/row/letter_rows.gd) **LetterRows** - the Letter's own rows on the Format card
 - [`popup_engineer.gd`](../src/row/popup_engineer.gd) **PopupEngineer** - a pop-up book's paper engineer at work (`PopupTools`
 - [`popup_rows.gd`](../src/row/popup_rows.gd) **PopupRows** - the pop-up book's own rows on the Format card
-- [`popup_studio.gd`](../src/row/popup_studio.gd) **PopupStudio** - a pop-up book's spread photographed for whoever designs it (`PopupTools`)
+- [`popup_studio.gd`](../src/row/popup_studio.gd) **PopupStudio** - a pop-up book photographed for whoever designs it (`PopupTools`)
 - [`popup_tools.gd`](../src/row/popup_tools.gd) **PopupTools** - what the paper engineer (`PopupEngineer`) can do while it makes a pop-up book's spreads in layers
 - [`popup_walk.gd`](../src/row/popup_walk.gd) **PopupWalk** - what the voice reads of a pop-up book (`PopupPart`)
 - [`set_scene.gd`](../src/row/set_scene.gd) **SetScene** - the studio as an agent placing one of its things sees it (`WorldProps`, a refine that may place a thing)

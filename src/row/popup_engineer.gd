@@ -1,10 +1,10 @@
 extends RefCounted
 class_name PopupEngineer
 
-## PopupEngineer - a pop-up book's paper engineer at work ([PopupTools]; rules/popup/engineer.yaml): an agent that makes each
-## scene's spread in layers of its own from the script's brief, has each layer's picture painted, looks at every spread as the
-## show sees it, and refines it in rounds. One at a time a note; it runs to its end whoever lets go of it, and what it made is
-## kept at each change ([PopupDesign]).
+## PopupEngineer - a pop-up book's paper engineer at work ([PopupTools]; rules/popup/engineer.yaml): an agent that sets the cover
+## right first, then makes each scene's spread in layers of its own from the script's brief, has each layer's picture painted,
+## looks at the cover and every spread as the show sees them, and refines them in rounds. One at a time a note; it runs to its end
+## whoever lets go of it, and what it made is kept at each change ([PopupDesign]).
 
 ## Who designs: the text agent and its tier.
 const AGENT := "claude"
@@ -28,6 +28,7 @@ static func start(note: String, tools: PopupTools) -> String:
 	elif look is Dictionary:
 		style = String((look as Dictionary).get("style", ""))
 	var vars := {"title": FrontMatter.field_of(words, "title"), "scenes": tools.scenes_text(words), "most": PopupDesign.MOST,
+		"cover": tools.cover_text(words),
 		"style": style.replace("\"", "'") if not style.is_empty() else "the book's own",
 		"fold": int(PopupPart.FOLD), "words_z": "%.2f" % ((PopupLayout.TEXT_TOP - 0.5) * BookKit.PAGE_H - 0.02)}
 	var url := AgentTools.open(dir, tools)

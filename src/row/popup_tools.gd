@@ -4,9 +4,10 @@ class_name PopupTools
 ## PopupTools - what the paper engineer ([PopupEngineer]) can do while it makes a pop-up book's spreads in layers: read each
 ## scene (its words and the script's brief for its spread), stand a scene's layers - each a picture of its own words, painted
 ## as a cut-out, as scenery or as a floor ([PopupDesign]) - wait while new paintings land, look at the spread as the show sees it
-## and from above and the side ([PopupStudio]), and refine one layer's painting with only what it asks changed. The design is
-## kept at each change and handed to a playing book at once. The script's words are never touched. Served as tools
-## ([AgentTools]).
+## and from above and the side ([PopupStudio]), and refine one layer's painting with only what it asks changed. The cover
+## likewise: looked at closed as the show opens on it, its picture sized and placed in its room between the title and the author
+## ([method BoundBookPart.cover_plan]), refined or given a painting of its own in place of the script's. The design is kept at
+## each change and handed to a playing book at once. The script's words are never touched. Served as tools ([AgentTools]).
 
 ## The studio that photographs a spread, by path: loaded when a look is asked for (it draws through the app's own stage, which
 ## a bare test has none of).
@@ -36,6 +37,11 @@ const TOOLS := {
 	"refine": {"label": "Refine", "blurb": "Paint one layer of scene `scene` again with only `ask` changed (its composition kept): `layer` is \"back\", \"floor\" or the number of its cut-out (0 the farthest back). Its place in the design stays.",
 		"args": {"scene": {"type": "integer"}, "layer": {"type": "string"}, "ask": {"type": "string"}},
 		"required": ["scene", "layer", "ask"], "writes": "note", "by": "_refine_now"},
+	"look_cover": {"label": "Look at the cover", "blurb": "Render the book closed, its cover as the show sees it before the book opens: the title in its band at the top, the author in its band at the foot, and the picture in the room between them.",
+		"writes": "nothing", "by": "_look_cover_now"},
+	"cover": {"label": "Cover", "blurb": "Set the cover's picture, and say how the cover stands. `scale` ({least} to 1) is the picture's size as a share of the largest it may stand in its room between the title and the author; `x` and `y` (-1 to 1) move it across what the room leaves round it, -1 to the room's left or top edge, 1 to its right or bottom, 0 centered. `picture` says a new painting for the cover in place of the script's (a minute or two); `ask` paints the cover's picture again with only that changed. What is left out is kept.",
+		"args": {"scale": {"type": "number"}, "x": {"type": "number"}, "y": {"type": "number"}, "picture": {"type": "string"},
+			"ask": {"type": "string"}}, "writes": "note", "by": "_cover_now"},
 }
 
 ## The note's path: its design is kept in its folder.
@@ -56,12 +62,13 @@ var _shapes := {}                # picture key -> width / height of its painting
 
 
 func instructions() -> String:
-	return ("scenes says every scene's words, brief and layers; stand sets a scene's layers and has new pictures painted; wait "
-		+ "lets them land; look renders the spread; refine repaints one layer with only what you ask changed. Look after every change.")
+	return ("look_cover renders the closed book's cover and cover sets its picture; scenes says every scene's words, brief and "
+		+ "layers; stand sets a scene's layers and has new pictures painted; wait lets them land; look renders the spread; refine "
+		+ "repaints one layer with only what you ask changed. Look after every change.")
 
 
 func _words() -> Dictionary:
-	return {"most": PopupDesign.MOST, "wait_most": WAIT_MOST}
+	return {"most": PopupDesign.MOST, "wait_most": WAIT_MOST, "least": BoundBookPart.COVER_LEAST}
 
 
 func _refuse(_name: String) -> Dictionary:
@@ -97,6 +104,97 @@ func _look_now(args: Dictionary) -> Dictionary:
 
 func _refine_now(args: Dictionary) -> Dictionary:
 	return _refine(_note_words(), args)
+
+
+func _look_cover_now() -> Dictionary:
+	return await _look_cover(_note_words())
+
+
+func _cover_now(args: Dictionary) -> Dictionary:
+	return _cover(_note_words(), args)
+
+
+## The cover of [param words] as the engineer is told it: its title and author, its picture's words and whether it is painted,
+## and where the picture sits in its room.
+func cover_text(words: String) -> String:
+	var out := PackedStringArray()
+	var title := FrontMatter.field_of(words, "book")
+	var by := FrontMatter.field_of(words, "author")
+	out.append("Title: %s" % (title if not title.is_empty() else "none"))
+	out.append("Author: %s" % (by if not by.is_empty() else "none"))
+	var pic := _cover_picture(words)
+	if pic.is_empty():
+		out.append("Picture: none - the cover is plain cloth with its title in gilt.")
+	else:
+		out.append("Picture: \"%s\" (%s; %s)" % [String(pic["prompt"]), _painted_said(String(pic["key"])),
+			"the cover's own" if bool(pic["own"]) else "the script's"])
+	var c := PopupDesign.cover_of(design)
+	out.append("Its place: %.2f of the largest it may stand, x %.2f, y %.2f" % [float(c.get("scale", 1.0)),
+		float(c.get("x", 0.0)), float(c.get("y", 0.0))])
+	return "\n".join(out)
+
+
+## The cover's picture: the design's own, else the script's (`<!-- image (cover): -->`) - `{key, prompt, placement, own}`, {}
+## for none.
+func _cover_picture(words: String) -> Dictionary:
+	var c := PopupDesign.cover_of(design)
+	var key := PopupDesign.cover_key(c)
+	if not key.is_empty():
+		return {"key": key, "prompt": String(c["picture"]).strip_edges(), "placement": Illustrations.COVER, "own": true}
+	for b in Manuscript.blocks(Manuscript.read_part(words)):
+		if String((b as Dictionary).get("placement", "")) == Illustrations.COVER:
+			return {"key": String(b["key"]), "prompt": String(b["prompt"]), "placement": Illustrations.COVER, "own": false}
+	return {}
+
+
+func _cover(words: String, args: Dictionary) -> Dictionary:
+	var c := PopupDesign.cover_of(design).duplicate()
+	var said := PackedStringArray()
+	for k in ["scale", "x", "y"]:
+		if not args.has(k):
+			continue
+		var lo := BoundBookPart.COVER_LEAST if k == "scale" else -1.0
+		var v := float(args[k])
+		if v < lo - 1e-6 or v > 1.0 + 1e-6:
+			said.append("%s %.2f is outside %.2f to 1: kept to it." % [k, v, lo])
+		c[k] = clampf(v, lo, 1.0)
+	var asked := String(args.get("picture", "")).strip_edges()
+	if not asked.is_empty():
+		c["picture"] = asked
+	design["cover"] = c
+	_keep()
+	var pic := _cover_picture(words)
+	if not asked.is_empty():
+		var st := String(state.call(String(pic["key"]))) if state.is_valid() else "missing"
+		if st == "missing" or st == "error":
+			var why := String(paint.call({"key": pic["key"], "prompt": pic["prompt"], "placement": pic["placement"]})) \
+				if paint.is_valid() else "nothing paints here"
+			said.append("Its new picture is being painted - wait, then look at the cover." if why.is_empty()
+				else "Its picture was not asked for: %s" % why)
+	var ask := String(args.get("ask", "")).strip_edges()
+	if not ask.is_empty():
+		if pic.is_empty():
+			return {"error": "The cover has no picture to paint again: give it one with `picture`."}
+		if String(state.call(String(pic["key"]))) != "ready":
+			return {"error": "The cover's picture is not painted yet: wait for it first."}
+		var why := String(redo.call({"key": pic["key"], "prompt": pic["prompt"], "placement": pic["placement"]}, ask)) \
+			if redo.is_valid() else "nothing paints here"
+		if not why.is_empty():
+			return {"error": why}
+		said.append("Its picture is being painted again with that changed - look at the cover once it lands.")
+	said.insert(0, "The cover stands so (kept):\n%s" % cover_text(words))
+	return {"text": "\n".join(said)}
+
+
+func _look_cover(words: String) -> Dictionary:
+	if DisplayServer.get_name() == "headless":
+		return {"text": "This session can take no pictures."}
+	var doc: Dictionary = (document.call() as Dictionary).duplicate() if document.is_valid() else {}
+	doc["source"] = words
+	doc["title"] = FrontMatter.field_of(words, "title")
+	doc["popup"] = design
+	var images: Array = await (load(STUDIO) as GDScript).call("look_cover", doc)
+	return {"text": "The cover, closed, as the show opens on it.", "images": images}
 
 
 ## Every scene of [param words] as the engineer is told it: its words, its brief and its layers as they stand.

@@ -11,7 +11,8 @@ extends "res://tests/unit_case.gd"
 ## - Every prompt renders whole: the producer, the designer, the set dresser (with tools and without), the prop refiner, the table
 ##   refiner, a reader's
 ##   intro, card and close, every picture, what Grok is told beside them, and an episode's YouTube tags and
-##   painted thumbnail, over a fixture plan, leave nothing unfilled ([member Rules.missing] empty, no `{{`
+##   painted thumbnail, the pop-up book's paper engineer (told its cover and to begin with it), over a fixture plan, leave
+##   nothing unfilled ([member Rules.missing] empty, no `{{`
 ##   left); control: a part asked for a name nobody gives is said.
 ## - The rules are every show's: no word of any rules file, a flag's name included, names a kind of card
 ##   (tarot, its arcana, its suits), a kind of work (alchemy, a potion, baking, a jigsaw), a game or a kind of
@@ -395,6 +396,19 @@ func _prompts() -> bool:
 		texts.append(WriterChat.system_of(dd.about(), tools, "voice/delivery") + "\n"
 			+ WriterChat.first_message(dd.about(), DeliveryDesign.text_of(DeliveryBank.spec_of_name("excited")), "livelier", "",
 				"", "voice/delivery"))
+	# the pop-up book's paper engineer (rules/popup/engineer.yaml): told its cover and scenes as its tools say them, what a good
+	# cover is, and to begin its rounds with it
+	var pop := PopupTools.new()
+	pop.state = func(_key: String) -> String: return "missing"
+	var pop_doc := "---\ntitle: A Book\nbook: A Book\nauthor: Someone\n---\n\n<!-- image (cover): a lantern -->\n\n" \
+		+ "<!-- spread: a field at dusk -->\n\nThe words of a scene.\n"
+	var pop_vars := {"title": "A Book", "scenes": pop.scenes_text(pop_doc), "cover": pop.cover_text(pop_doc),
+		"most": PopupDesign.MOST, "fold": 72, "words_z": "0.16", "style": "ink and wash"}
+	var pop_told := Rules.say("popup/engineer.system", pop_vars) + "\n" + Rules.say("popup/engineer.prompt", pop_vars)
+	texts.append(pop_told)
+	_ok(pop_told.contains("Title: A Book") and pop_told.contains("Author: Someone") and pop_told.contains("\"a lantern\"")
+		and pop_told.contains("THE COVER") and pop_told.contains("`look_cover`") and pop_told.contains("Begin with the cover"),
+		"the paper engineer is not told its cover, what a good one is, or to begin with it")
 	_ok(Rules.missing.is_empty(), "rendering every prompt left these unfilled: %s" % str(Rules.missing.slice(0, 6)))
 	for t in texts:
 		_ok(_kinds_named(t).is_empty(), "a prompt over a fixture naming no kind of card names one: %s"

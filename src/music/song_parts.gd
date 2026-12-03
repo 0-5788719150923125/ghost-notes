@@ -13,9 +13,10 @@ class_name SongParts
 ## roll favors the rows that share one with the drums' pattern - so a song drawn hangs together, and pinning the beat
 ## steers the rest. A drum pattern also names its `tempo` range (what a roll draws the tempo in), its feel (`swing`,
 ## where the song's eighths fall, or `straight`; `swing16`, its own sixteenths' lilt), how hard its kick pumps the pad
-## and bass (`duck`) and whether its hats roll (`rolls`). A pattern that is `snappy` plays its instrument with a quick
-## attack and release. A progression names the `modes` it is written for (none: any), a `quality` every chord takes,
-## `sevenths`, and `bars` a chord where its rhythm is fixed.
+## and bass (`duck`), whether its hats roll (`rolls`) and whether it plays its steps alone, no fill, crash, ghost note
+## or roll (`plain`). A pattern that is `snappy` plays its instrument with a quick attack and release. A progression
+## names the `modes` it is written for (none: any), a `quality` every chord takes, `sevenths`, and `bars` a chord where
+## its rhythm is fixed.
 
 ## A SONG HAS UP TO VOICES_MOST VOICES, each a part of its own (`vocal`, `vocal_2`...: [method voice_keys]): each sings
 ## the song's one tune or a harmony to it ([constant SINGS]) in the sections of the words it is given - [method
@@ -135,6 +136,10 @@ const PATTERNS := {
 		"blurb": "Country's train: the snare in sixteenths, accented on two and four, the kick on one and three.",
 		"steps": {"kick": "X.......X.......", "snare": "ooxoXoxoooxoXoxo", "hat": "....x.......x..."},
 		"styles": ["folk"], "tempo": [104, 144], "straight": true},
+	"heartbeat": {"label": "Heartbeat", "part": "drums",
+		"blurb": "A hand drum's heartbeat: a strong stroke and a soft one close behind it, twice a bar, and nothing else.",
+		"steps": {"frame": "Xo......Xo......"}, "styles": ["ambient", "folk"], "tempo": [56, 72], "straight": true,
+		"plain": true},
 	"reference": {"label": "From the reference", "part": "",
 		"blurb": "Taken from the song imported: its drum pattern, its bass, its melody.",
 		"steps": {}},
@@ -202,6 +207,9 @@ const PATTERNS := {
 	"held": {"label": "Held chords", "part": "pad",
 		"blurb": "Each chord held for as long as it lasts, its voices moving as little as they can.", "steps": {},
 		"styles": ["ballad", "pop", "rock", "folk", "blues", "jazz"]},
+	"open_drone": {"label": "Drone", "part": "pad",
+		"blurb": "The key's root and the fifth above it, each held a breath long and breathed again, never both at once.",
+		"steps": {}, "styles": ["ambient", "folk"]},
 	"gated": {"label": "Gated", "part": "pad", "blurb": "The chord chopped into sixteenths in a pattern: trance's gate.",
 		"steps": {},
 		"styles": ["edm"], "snappy": true},
@@ -241,6 +249,9 @@ const PATTERNS := {
 	"arp_lead": {"label": "Arpeggiator", "part": "lead",
 		"blurb": "The chord's notes in sixteenths, up two octaves and over: trance and synth-pop.", "steps": {},
 		"styles": ["edm", "pop"], "snappy": true},
+	"flute_song": {"label": "Flute song", "part": "lead",
+		"blurb": "Breath-long phrases out of time: a long note swelling into vibrato, grace notes flicked, cascaded and trilled around it, a fall where the breath ends, a rest between; each phrase lower than the last, home at the end.",
+		"steps": {}, "styles": ["ambient", "folk"]},
 	# bells
 	"sparse": {"label": "Sparse", "part": "bells", "blurb": "A chord tone now and then, left to ring.", "steps": {}},
 	# vocal
@@ -266,7 +277,7 @@ const PROGRESSIONS := {
 	"andalusian": {"label": "i-VII-VI-V", "degrees": [0, 6, 5, 4], "blurb": "Flamenco's descent.", "modes": ["minor"],
 		"styles": ["latin", "rock"]},
 	"pedal": {"label": "One chord", "degrees": [0], "blurb": "The tonic alone: a drone, a vamp, a trance.",
-		"styles": ["edm", "funk"]},
+		"styles": ["edm", "funk", "ambient"]},
 	"rock": {"label": "I-IV-V-IV", "degrees": [0, 3, 4, 3], "blurb": "Three chords and the truth: rock and roll, country, punk.",
 		"modes": ["major", "mixolydian"], "styles": ["rock", "folk", "blues"]},
 	"mixolydian": {"label": "I-bVII-IV-I", "degrees": [0, 6, 3, 0],

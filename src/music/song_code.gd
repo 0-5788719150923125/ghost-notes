@@ -61,6 +61,8 @@ const WORDS := [
 	"clav", "brass", "strings", "flute", "crunch_guitar", "metal_guitar", "acoustic_guitar", "glock",
 	# the voices
 	"sings", "sections", "vocal_2", "vocal_3", "vocal_4", "intro", "outro",
+	# a wooden flute's song
+	"heartbeat", "open_drone", "flute_song", "frame_drum", "wooden_flute", "drone_flute",
 ]
 
 

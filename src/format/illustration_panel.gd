@@ -38,6 +38,7 @@ var _refs_none: Label              # what stands in for the references while the
 var _style: TextField
 var _style_kind := "image"        # which of Illustrations.STYLE_KINDS the box is editing
 var _kind_pick: OptionButton
+var _kind_label: Label          # names the row only while its picker shows ([method _show_kinds])
 var _self_ref: CheckBox
 var _pick: AgentPick
 ## What it hands the note's pipeline card ([method pipeline]).
@@ -71,11 +72,10 @@ func _ready() -> void:
 	srow.add_theme_constant_override("separation", 8)
 	add_child(srow)
 	_kind_row = srow
-	var sl := Label.new()
-	sl.text = "Style"
-	sl.add_theme_font_size_override("font_size", 12)
-	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	srow.add_child(sl)
+	_kind_label = Label.new()
+	_kind_label.add_theme_font_size_override("font_size", 12)
+	_kind_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	srow.add_child(_kind_label)
 	_kind_pick = OptionButton.new()
 	_kind_pick.focus_mode = Control.FOCUS_NONE
 	for k in Illustrations.STYLE_KINDS:
@@ -267,6 +267,8 @@ func _show_kinds() -> void:
 		return Illustrations.kind_of(String(im.get("placement", ""))) == "sketch")
 	var set := not Illustrations.style("sketch").is_empty() or not Illustrations.references("sketch").is_empty()
 	_kind_pick.visible = any or set or _style_kind == "sketch"
+	# the style box below is labeled already: the row says what its picker chooses, and nothing when it is hidden
+	_kind_label.text = "Style for" if _kind_pick.visible else ""
 
 
 ## One picture's entry ([EntryCard]): its thumbnail (a click opens it full size), what it shows and its status, and a × that

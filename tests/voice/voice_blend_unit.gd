@@ -140,6 +140,16 @@ func _initialize() -> void:
 	var steady := VoiceBlend.reshaped("steady", [[80, 20], [20, 80]])
 	_ok(absf(float(steady["weights"][0][0]) - 0.5) < 1e-3 and absf(float(steady["weights"][0][4]) - 0.5) < 1e-3,
 		"Steady: a moving mix held at its mean")
+	var equal := VoiceBlend.reshaped("equal", [[70], [20], [10]])
+	var flat := true
+	for r in 3:
+		for k in VoiceBlend.POINTS:
+			flat = flat and absf(float(equal["weights"][r][k]) - 1.0 / 3.0) < 2e-3
+	var held := VoiceBlend.reshaped("steady", [[70], [20], [10]])
+	_ok(flat and str(equal["breath"]) == str([0, 0, 0, 0, 0]) and str(equal["push"]) == str([0, 0, 0, 0, 0])
+		and absf(float(held["weights"][0][0]) - 0.7) < 1e-3,
+		"Equal: every reader a third, flat, no breath or push (the control: Steady keeps 70 in a hundred): %s"
+			% str(equal["weights"]))
 	var edge := VoiceBlend.reshaped("settle", [[5], [95]])
 	_ok(float(edge["weights"][1][4]) <= 0.95 + 1e-6 and float(edge["weights"][0][4]) >= 0.05 - 1e-6,
 		"never under 5 in a hundred")

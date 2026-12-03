@@ -567,10 +567,12 @@ static func placement_guide(placement: String) -> String:
 			+ "vertical middle, so keep a face off that center line. Leave a clear margin of magenta all round. "
 			+ "LANDSCAPE, 3:2 (1536x1024) for a wide subject, or SQUARE (1024x1024).")
 	if placement == COVER:
-		return ("the FRONT COVER painting of a picture book, PORTRAIT, 2:3 (1024x1536), edge to edge: one strong, simple, "
-			+ "inviting image that says what the book is about, painted with care as a cover is. The book's title is set over "
-			+ "its TOP FIFTH and the author's name over its BOTTOM TENTH afterwards, so keep those two bands calm and open - "
-			+ "sky, a plain wall, ground - with nothing important in them. No title, lettering or text of any kind.")
+		return ("the FRONT COVER painting of a picture book, PORTRAIT, 2:3 (1024x1536): one strong, simple, inviting subject "
+			+ "that says what the book is about, painted with care as a cover is, standing whole in the middle of the picture "
+			+ "with a clear margin of space all round it, on a PLAIN, EVEN ground of one calm color that runs out to every "
+			+ "edge - no scenery reaching the edges, no frame, border or vignette, nothing cut by an edge. The picture is set "
+			+ "whole on the cover between the book's title above it and the author's name below it, its ground carried out to "
+			+ "the cover's edges. No title, lettering or text of any kind.")
 	if placement == SPREAD:
 		return ("the SCENERY of a pop-up book's spread: a painted backdrop that stands up at the back of the open book, "
 			+ "behind the cut-outs, as a theater's painted flat does, LANDSCAPE, 3:2 (1536x1024). The scene's far setting "
@@ -595,7 +597,7 @@ static func placement_guide(placement: String) -> String:
 const POPUP := "popup"
 ## A picture a pop-up book prints across a spread behind its pop-ups ([method PopupPart.pictures_in]).
 const SPREAD := "spread"
-## A book's front cover (`<!-- image (cover): -->`, [BookLayout.cover]): its title and author are set over it.
+## A book's front cover (`<!-- image (cover): -->`, [BookLayout.cover]): set whole between its title and its author.
 const COVER := "cover"
 ## A pop-up spread's floor (`<!-- image (floor): -->`), printed under its pop-ups and seen from above.
 const FLOOR := "floor"

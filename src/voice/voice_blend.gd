@@ -70,9 +70,11 @@ const NOISES := {
 }
 
 ## Ways to move a voice across each paragraph, the lanes filled in to start from: `mix` moves the last reader's share
-## by points out of a hundred around the shares as they stand (the others giving way in proportion), `breath` and
-## `push` are the lanes' points.
+## by points out of a hundred around the shares as they stand (the others giving way in proportion), or around equal
+## shares where `equal` says so; `breath` and `push` are the lanes' points.
 const SHAPES := {
+	"equal": {"label": "Equal", "blurb": "Every voice an equal share, all the way through, no breath or push: flat lines.",
+		"equal": true, "mix": [0, 0, 0, 0, 0], "breath": [0, 0, 0, 0, 0], "push": [0, 0, 0, 0, 0]},
 	"steady": {"label": "Steady", "blurb": "The same all the way through: the mix as it stands, no breath or push.",
 		"mix": [0, 0, 0, 0, 0], "breath": [0, 0, 0, 0, 0], "push": [0, 0, 0, 0, 0]},
 	"settle": {"label": "Settle",
@@ -330,15 +332,19 @@ static func wanders(spec: String) -> bool:
 
 ## Shape [param key] of [constant SHAPES] laid over readers weighted [param weights] (one array of points a reader):
 ## `{weights, breath, push}`, each [constant POINTS] points - the shares as they stand on average, the last reader's
-## moved by the shape's `mix` and the others giving way in proportion, never under 5 in a hundred.
+## (or equal shares, where the shape says `equal`) moved by the shape's `mix` and the others giving way in proportion,
+## never under 5 in a hundred.
 static func reshaped(key: String, weights: Array) -> Dictionary:
 	var n := weights.size()
 	var base := PackedFloat32Array()
 	base.resize(n)
-	for k in POINTS:
-		var s := shares_at(weights, float(k) / float(POINTS - 1))
-		for r in n:
-			base[r] += s[r] / float(POINTS)
+	if bool(Registry.field(SHAPES, key, "equal", false)):
+		base.fill(1.0 / float(maxi(n, 1)))
+	else:
+		for k in POINTS:
+			var s := shares_at(weights, float(k) / float(POINTS - 1))
+			for r in n:
+				base[r] += s[r] / float(POINTS)
 	var moved: Array = Registry.field(SHAPES, key, "mix", [0, 0, 0, 0, 0])
 	var out: Array = []
 	for r in n:

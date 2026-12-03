@@ -8,13 +8,18 @@ The methods:
 
 - `kit` - drums from first principles, the 808's and 909's recipes: a kick is a sine falling fast in pitch with a click,
   a snare two tones and a band of noise, a clap noise bursts a few milliseconds apart, a hat six square waves at
-  unrelated pitches through a high band-pass, a tom a pitched fall, a cymbal noise and metal held longer.
+  unrelated pitches through a high band-pass, a tom a pitched fall, a cymbal noise and metal held longer; a hand drum
+  (`frame`, `frame_rim`) a round skin's modes struck soft, a rattle a cloud of seeds.
 - `subtractive` - detuned oscillators through a resonant low-pass with its own envelope: pads, leads, basses, strings.
 - `fm` - a sine moving another sine's phase (Chowning's FM): electric pianos, bells, basses.
 - `pluck` - Karplus-Strong strings: guitar, harp, a picked bass; with drive and a speaker's tone, an electric guitar.
 - `modal` - struck things, as decaying modes: bells, marimba, glass.
 - `organ` - drawbars, a sine a harmonic.
 - `vox` - a buzz through a vowel's formants: a wordless choir.
+- `wind` - a flute voiced by a block or a fipple, a breath at a time: a near-pure tone led by its odd harmonics, breath
+  noise around it, a chiff where the tongue starts it. A note marked `slur` is the fingers alone - the pitch moves in
+  `fingers` seconds (a note's own `glide` where it names one: a hole shaded open) with no new attack; a breath goes on
+  across notes that touch, and ends in a fall where its last note was held. Held notes swell into breath vibrato.
 
 A note's sound runs past its length by its release, and each part's notes are summed where they fall.
 """
@@ -139,6 +144,43 @@ def _shaker(p: dict, vel: float, rng) -> np.ndarray:
     return dsp.butter(dsp.noise(n, rng), "highpass", 6000.0) * env * vel * 0.5
 
 
+# A round skin's modes over its lowest (a circular membrane's), and how fast each dies beside it.
+SKIN_MODES = (1.0, 1.594, 2.136, 2.296, 2.653, 2.918, 3.156)
+SKIN_DECAYS = (1.0, 0.55, 0.4, 0.35, 0.28, 0.22, 0.18)
+
+
+def _frame(p: dict, vel: float, rng, rim: bool) -> np.ndarray:
+    """A frame drum struck with a soft beater: its skin's modes, the lowest bent down a little as the skin settles; near
+    the rim (`rim`) the low modes barely sound and the stroke is short."""
+    tau = _p(p, "decay", 0.55) * (0.35 if rim else 1.0)
+    n = int(tau * 5 * RATE)
+    t = dsp.seconds(n)
+    f0 = _p(p, "pitch", 72.0)
+    bend = 1.0 + 0.06 * vel * np.exp(-t / 0.05)
+    out = np.zeros(n)
+    for i, (r, d) in enumerate(zip(SKIN_MODES, SKIN_DECAYS)):
+        lvl = (0.25 if i == 0 else 1.0 / (1.0 + 0.3 * i)) if rim else 1.0 / (1.0 + 0.9 * i)
+        ph, _ = dsp.phase(f0 * r * bend, n, start=rng.uniform(0, 1))
+        out += lvl * np.sin(2 * np.pi * ph) * dsp.decay(n, tau * d, attack=0.002)
+    soft = _p(p, "soft", 0.6)  # how soft the beater is: the thump's top end
+    thump = dsp.butter(dsp.noise(n, rng), "lowpass", 900.0 + 4000.0 * (1.0 - soft) + (2500.0 if rim else 0.0))
+    out += 0.35 * thump * dsp.decay(n, 0.012)
+    return out * vel * (0.5 if rim else 0.9)
+
+
+def _rattle(p: dict, vel: float, rng) -> np.ndarray:
+    """A gourd of seeds shaken once: a cloud of tiny clicks, thickest just after the shake."""
+    n = int(0.4 * RATE)
+    grains = np.zeros(n)
+    tau = _p(p, "decay", 0.09)
+    times = rng.exponential(tau, int(60 * vel) + 10)
+    for at in (times * RATE).astype(int):
+        if at < n:
+            grains[at] += rng.uniform(0.3, 1.0) * rng.choice((-1.0, 1.0))
+    seeds = dsp.butter(grains, "bandpass", (2500.0, 9000.0), 2)
+    return seeds * vel * 0.8
+
+
 # Each hit: (its sound, where it stands left to right, its level).
 def _hit(name: str, params: dict, vel: float, rng) -> tuple[np.ndarray, float]:
     p = params.get(name, {}) if isinstance(params.get(name), dict) else {}
@@ -166,6 +208,10 @@ def _hit(name: str, params: dict, vel: float, rng) -> tuple[np.ndarray, float]:
         return _rim(p, vel, rng), 0.1
     if name == "shaker":
         return _shaker(p, vel, rng), 0.5
+    if name in ("frame", "frame_rim"):
+        return _frame(params.get("frame", {}), vel, rng, name == "frame_rim"), 0.0
+    if name == "rattle":
+        return _rattle(p, vel, rng), 0.35
     return np.zeros(1), 0.0
 
 
@@ -396,8 +442,144 @@ def vox(part: dict, n: int, rng) -> np.ndarray:
     return dsp.chorus(dsp.pan(out * 0.8, 0.0), 6.0, 0.4, 0.7)
 
 
+# --- wind -------------------------------------------------------------------------------------------
+
+# A gap shorter than this (seconds) between two notes of a line is no new breath.
+BREATH_GAP = 0.08
+# A note held at least this long (seconds) swells into vibrato, and ends its breath in a fall.
+HELD = 0.5
+
+
+def _lines(notes: list) -> list:
+    """Notes split into lines one breath plays at a time: each note to the first line whose last note has ended."""
+    lines: list = []
+    for nt in sorted(notes, key=lambda x: float(x["t"])):
+        t = float(nt["t"])
+        for line in lines:
+            last = line[-1]
+            if float(last["t"]) + float(last.get("len", 0.25)) <= t + 1e-3:
+                line.append(nt)
+                break
+        else:
+            lines.append([nt])
+    return lines
+
+
+def _breaths(line: list) -> list:
+    """A line's notes grouped into breaths: one goes on while each note starts as the one before it ends."""
+    out: list = []
+    for nt in line:
+        if out:
+            last = out[-1][-1]
+            if float(nt["t"]) - float(last["t"]) - float(last.get("len", 0.25)) < BREATH_GAP:
+                out[-1].append(nt)
+                continue
+        out.append([nt])
+    return out
+
+
+def _breath(notes: list, p: dict, rng) -> tuple[int, np.ndarray]:
+    """One breath's sound, mono, and the sample it starts at."""
+    attack = float(p.get("attack", 0.05))
+    release = float(p.get("release", 0.25))
+    fingers = float(p.get("fingers", 0.012))
+    t0 = float(notes[0]["t"])
+    end = float(notes[-1]["t"]) + float(notes[-1].get("len", 0.25))
+    m = int((end - t0 + release * 4.0) * RATE)
+    gate = int((end - t0) * RATE)
+    t = dsp.seconds(m)
+    midi = np.zeros(m)
+    press = np.zeros(m)  # breath pressure, 0-1
+    vib = np.zeros(m)  # how far into its vibrato each sample is, 0-1
+    onsets = []  # samples where the tongue starts a note
+    prev = None
+    for i, nt in enumerate(notes):
+        a = int((float(nt["t"]) - t0) * RATE)
+        b = int((float(notes[i + 1]["t"]) - t0) * RATE) if i + 1 < len(notes) else m
+        a, b = max(0, min(a, m)), max(0, min(b, m))
+        if b <= a:
+            continue
+        k = np.arange(b - a)
+        target = float(nt["midi"])
+        if prev is None:
+            midi[a:b] = target
+        else:
+            glide = float(nt.get("glide", fingers))
+            midi[a:b] = target + (prev - target) * np.exp(-k / max(glide * RATE / 3.0, 1.0))
+        prev = target
+        length = float(nt.get("len", 0.25))
+        press[a:b] = float(nt.get("vel", 0.8))
+        if length >= HELD:  # a held note swells a little, then eases
+            x = np.clip(k / (length * RATE), 0.0, 1.0)
+            press[a:b] *= 0.9 + 0.12 * np.sin(np.pi * np.minimum(x * 1.3, 1.0))
+            vib[a:b] = np.clip((k / RATE - 0.3) / 0.45, 0.0, 1.0)
+        if i == 0 or not nt.get("slur"):
+            onsets.append(a)
+        elif a > 0:  # a finger lifting or landing: a breath of a dip
+            press[a:min(b, a + int(0.018 * RATE))] *= 0.88
+    # the breath's own shape: in at its attack, out over its release
+    env = np.ones(m)
+    ka = max(int(attack * RATE), 1)
+    env[:ka] = np.linspace(0.0, 1.0, ka) ** 0.6
+    if gate < m:
+        env[gate:] = np.exp(-np.arange(m - gate) / max(release * RATE, 1.0))
+        press[gate:] = press[gate - 1] if gate > 0 else 0.8
+    for o in onsets[1:]:  # the tongue stops the air a moment
+        d = min(int(0.03 * RATE), m - o)
+        env[o:o + d] *= 1.0 - 0.65 * np.sin(np.linspace(0.0, np.pi, d))
+    # a held last note falls as the breath runs out
+    last = notes[-1]
+    fall = float(p.get("fall", 0.0))
+    if fall > 0.0 and float(last.get("len", 0.25)) >= HELD and gate < m:
+        span = int(0.28 * RATE)
+        a = max(gate - span // 2, 0)
+        x = np.clip((np.arange(m - a)) / span, 0.0, 1.5)
+        midi[a:] -= fall * x * x
+    # breath vibrato: the pressure pulses, the pitch follows a little
+    rate_hz = float(p.get("vibrato_rate", 5.0)) * (1.0 + 0.04 * float(rng.standard_normal()))
+    lfo = np.sin(2 * np.pi * rate_hz * t + rng.uniform(0, 6.28))
+    wander = dsp.butter(dsp.noise(m, rng), "lowpass", 2.5) * 6.0
+    midi = midi + float(p.get("vibrato", 0.15)) * vib * lfo + 0.05 * wander
+    pr = press * (1.0 + float(p.get("pulse", 0.25)) * vib * lfo) * (1.0 + 0.03 * wander)
+    ph, _ = dsp.phase(dsp.midi_hz(midi), m, start=rng.uniform(0, 1))
+    # the tone: harmonics brighter as the breath presses
+    tone = np.zeros(m)
+    for h, amp in enumerate(p.get("harmonics", [1.0, 0.1, 0.2, 0.04, 0.06])):
+        if float(amp) > 0.0:
+            tone += float(amp) * np.clip(pr, 0.0, 1.5) ** (0.6 * h) * np.sin(2 * np.pi * (h + 1) * ph)
+    # the chiff: the octave speaking first and a puff of noise where the tongue starts a note
+    chiff = float(p.get("chiff", 0.4))
+    puff = np.zeros(m)
+    for o in onsets:
+        d = min(int(0.06 * RATE), m - o)
+        k = np.arange(d) / RATE
+        tone[o:o + d] += chiff * 0.6 * np.exp(-k / 0.025) * np.sin(2 * np.pi * 2.0 * ph[o:o + d])
+        puff[o:o + d] += chiff * np.exp(-k / 0.018)
+    # breath: a band of noise around the first two harmonics, and the hiss of the air at the edge
+    air = dsp.noise(m, rng, "pink")
+    band = dsp.butter(air, "lowpass", 140.0) * 6.0
+    band2 = dsp.butter(dsp.noise(m, rng), "lowpass", 220.0) * 3.0
+    hiss = dsp.butter(dsp.noise(m, rng), "bandpass", (1800.0, 7000.0))
+    breath = float(p.get("breath", 0.2))
+    noise = breath * (band * np.sin(2 * np.pi * ph) + 0.5 * band2 * np.sin(4 * np.pi * ph) + 0.35 * hiss)
+    noise += 0.5 * puff * hiss
+    out = (tone + noise * (0.7 + 0.5 * np.clip(pr, 0.0, 1.5))) * env * np.clip(pr, 0.0, 1.5)
+    return int(round(t0 * RATE)), out
+
+
+def wind(part: dict, n: int, rng) -> np.ndarray:
+    """A breath at a time on each line the notes make (a drone and its tune are two lines)."""
+    p = part.get("instrument", {})
+    out = np.zeros(n)
+    for line in _lines(part.get("notes", [])):
+        for notes in _breaths(line):
+            at, sound = _breath(notes, p, rng)
+            _place(out, at, sound)
+    return dsp.pan(out * 0.3, 0.0)
+
+
 METHODS = {"kit": kit, "subtractive": subtractive, "fm": fm, "pluck": pluck, "modal": modal_part, "organ": organ,
-           "vox": vox}
+           "vox": vox, "wind": wind}
 
 
 def render(part: dict, n: int, rng) -> np.ndarray:

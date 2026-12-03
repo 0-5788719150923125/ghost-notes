@@ -23,8 +23,11 @@ class_name BoundBookPart
 ## as large as fits its face up to the cover's own size. A make with a `label` part has them written in the cover's font (a
 ## hand's, where one answers `book_cover_font`) in black ink; one without has them in gilt.
 ##
-## A cover painted for the chapter (`<!-- image (cover): -->`, [member BookLayout.cover]) is laid on the front board, its
-## title, subtitle and author set over it by [method draw_cover] - never painted - in place of the gilt on cloth.
+## A cover painted for the chapter (`<!-- image (cover): -->`, [member BookLayout.cover], or a format's own, [method fit_cover])
+## is laid on the front board in place of the gilt on cloth, composed by [method draw_cover] - never painted over: the title and
+## subtitle in a band across the top, the author in one across the foot, and the picture whole in the room between them ([method
+## cover_plan], the `cover_*` settings). A picture on a plain ground lends the cover its ground and may fill the room; its
+## subject, or a picture painted to its edges, is kept to `cover_most` of the room.
 ##
 ## A book in another hand (one written in a hand, a pop-up book) answers its `book_*` questions (the world built, the leaves
 ## placed, the opening, the turn). A book a pen writes in has its leaf turned where the pen's plan turns it (`book_leaf_turn`, a
@@ -44,6 +47,14 @@ const FIELDS := {
 		"blurb": "The prop that plays the book's role, `{role: its make}` - chosen on the Props card ([BookProps]); the role left out is played by its own."},
 	"opens": {"label": "Opens", "type": "bool", "default": true,
 		"blurb": "Whether the book starts closed, its cover seen, and opens to the first spread: off, it lies open from the start."},
+	"cover_title": {"label": "Cover title band", "type": "num", "default": 0.22,
+		"blurb": "The share of a painted cover's height kept across its top for the title and subtitle: the picture never enters it."},
+	"cover_author": {"label": "Cover author band", "type": "num", "default": 0.11,
+		"blurb": "The share of a painted cover's height kept across its foot for the author: the picture never enters it."},
+	"cover_margin": {"label": "Cover picture margin", "type": "num", "default": 0.06,
+		"blurb": "The space kept round a painted cover's picture inside the room between the bands, a share of the cover's width."},
+	"cover_most": {"label": "Cover subject most", "type": "num", "default": 0.84,
+		"blurb": "The largest share of its room, each way, a cover's subject takes: a picture on a plain ground may fill the room where its subject stays inside this; one painted to its edges is its own subject."},
 }
 
 
@@ -892,19 +903,46 @@ func _bind(leaf: MeshInstance3D, page: int, back_page: int, y: float) -> void:
 ## The painted cover's size on the board (world, a hair inside the board so its cloth edge shows) and in pixels.
 const COVER_SIZE := Vector2(1.03, BookKit.PAGE_H + 0.07)
 const COVER_PX := Vector2(1100, 1100.0 * (BookKit.PAGE_H + 0.07) / 1.03)
-## The set type: cream, outlined and shadowed in a dark brown so it reads over any painting.
+## The set type over a dark ground: cream, outlined and shadowed in a dark brown so it reads; over a light ground, that brown.
 const COVER_TYPE := Color(0.99, 0.95, 0.85)
 const COVER_EDGE := Color(0.14, 0.09, 0.05, 0.92)
+## The board round a picture painted to its edges.
+const COVER_BOARD := Color(0.2, 0.12, 0.08)
+## The rule inset from the cover's edge, and the type kept this far inside the cover's top and foot (pixels).
+const COVER_RULE := 36.0
+const COVER_PAD := 52.0
+## The least a format may shrink the cover's picture to, a share of the largest it may stand.
+const COVER_LEAST := 0.3
 
-## Draw the cover again when its painting, title, subtitle or author changed; show it in place of the gilt while there
-## is a painting, and the gilt on cloth while there is none.
+## The cover's picture as a format sets it in its room ([method fit_cover]): its size, a share of the largest it may stand, and
+## where it sits in what the room leaves round it, -1 to 1 each way (0 centered).
+var cover_scale := 1.0
+var cover_shift := Vector2.ZERO
+## A picture a format asks for in place of the script's cover ("" the script's, [member BookLayout.cover]).
+var cover_key := ""
+var _cover_seen: CoverPicture = null
+
+
+## The cover's picture set in its room: at [param scale] of the largest it may stand, moved by [param shift] (-1 to 1 each way)
+## across what the room leaves round it; [param key] a picture of the format's in place of the script's ("" the script's).
+func fit_cover(scale: float, shift: Vector2, key: String) -> void:
+	cover_scale = clampf(scale, COVER_LEAST, 1.0)
+	cover_shift = shift.clamp(-Vector2.ONE, Vector2.ONE)
+	cover_key = key
+	_cover_drawn = ""
+
+
+## Draw the cover again when its painting, title, subtitle, author or fit changed; show it in place of the gilt while there
+## is a painting, and the gilt on cloth while there is none. A new painting is read once for its ground ([CoverPicture]).
 func _refresh_cover() -> void:
-	var key := String((typeset._layout as BookLayout).cover.get("key", ""))
+	var key := cover_key if not cover_key.is_empty() else String((typeset._layout as BookLayout).cover.get("key", ""))
 	var tex: Texture2D = typeset._texture_for(key) if not key.is_empty() else null
 	var state := "%s|%s|%s|%s|%d" % [key, _cover_title, _cover_sub, _cover_by, tex.get_instance_id() if tex != null else 0]
 	if state == _cover_drawn:
 		return
 	_cover_drawn = state
+	if tex != _cover_tex or _cover_seen == null:
+		_cover_seen = CoverPicture.of(tex.get_image() if tex != null else null)
 	_cover_tex = tex
 	_cover_plate.visible = tex != null
 	_cover_label.visible = tex == null
@@ -914,66 +952,185 @@ func _refresh_cover() -> void:
 		_cover_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 
-## The cover: the painting edge to edge (cropped evenly to the board), a breath of shade behind the type, a thin rule
-## inset from the edge, the title large across the top (shrunk to fit), the subtitle under it and the author at the foot.
+## The cover composed ([method cover_plan]): its ground the picture's where that is plain, else the board; the picture whole in
+## its room (a thin frame round one painted to its edges); a thin rule inset from the edge; the title large in its band across
+## the top with the subtitle under it, and the author in the band at the foot, each as large as fits its band.
 func draw_cover(ci: CanvasItem) -> void:
 	var size := COVER_PX
-	ci.draw_rect(Rect2(Vector2.ZERO, size), Color(0.2, 0.12, 0.08))
+	var seen := _cover_seen if _cover_seen != null else CoverPicture.new()
+	var ground := seen.ground if seen.plain else COVER_BOARD
+	ci.draw_rect(Rect2(Vector2.ZERO, size), ground)
 	if _cover_tex == null:
 		return
-	var ts := Vector2(_cover_tex.get_size())
-	var want := size.x / size.y
-	var src := Rect2(Vector2.ZERO, ts)
-	if ts.x / ts.y > want:
-		src = Rect2((ts.x - ts.y * want) * 0.5, 0.0, ts.y * want, ts.y)
-	else:
-		src = Rect2(0.0, (ts.y - ts.x / want) * 0.5, ts.x, ts.x / want)
-	ci.draw_texture_rect_region(_cover_tex, Rect2(Vector2.ZERO, size), src)
-	_shade(ci, 0.0, size.y * 0.32, 0.34)
-	_shade(ci, size.y, size.y - size.y * 0.16, 0.3)
-	ci.draw_rect(Rect2(Vector2(36.0, 36.0), size - Vector2(72.0, 72.0)), Color(COVER_TYPE, 0.75), false, 3.0)
+	var plan := cover_plan(size, Vector2(_cover_tex.get_size()), seen, float(setting("cover_title")),
+		float(setting("cover_author")), float(setting("cover_margin")), float(setting("cover_most")), cover_scale, cover_shift)
+	ci.draw_texture_rect(_cover_tex, plan.picture, false)
+	var light := ground.get_luminance() > 0.5
+	var ink := Color(COVER_EDGE, 1.0) if light else COVER_TYPE
+	if not seen.plain:
+		ci.draw_rect(plan.picture.grow(3.0), Color(ink, 0.6), false, 2.0)
+	ci.draw_rect(Rect2(Vector2(COVER_RULE, COVER_RULE), size - Vector2(COVER_RULE, COVER_RULE) * 2.0), Color(ink, 0.75), false,
+		3.0)
 	if _cover_face == null:
 		var f := SystemFont.new()
 		f.font_names = PackedStringArray(BookLayout.SERIFS)
 		f.font_weight = 700
 		_cover_face = f
-	var room := size.x * 0.84
-	var fs := 190
-	while fs > 60 and _cover_face.get_string_size(_cover_title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > room:
-		fs -= 4
-	var y := size.y * 0.06 + float(fs) * 0.95
-	_set_type(ci, _cover_title, y, fs, _cover_face)
+	cover_type(_cover_face, _cover_title, _cover_sub, _cover_by, plan)
+	if not _cover_title.is_empty():
+		_set_type(ci, _cover_title, plan.title_y, plan.title_fs, _cover_face, light)
 	if not _cover_sub.is_empty():
-		var sfs := 50
-		while sfs > 26 and _cover_face.get_string_size(_cover_sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x > room:
-			sfs -= 2
-		_set_type(ci, _cover_sub, y + float(fs) * 0.42 + float(sfs), sfs, _cover_face)
+		_set_type(ci, _cover_sub, plan.sub_y, plan.sub_fs, _cover_face, light)
 	if not _cover_by.is_empty():
-		_set_type(ci, _cover_by, size.y * 0.93, 60, _cover_face)
+		_set_type(ci, _cover_by, plan.author_y, plan.author_fs, _cover_face, light)
 
 
-## A shade over the cover's whole width from [param from] (darkest, [param most]) to [param to] (clear), eased: a few
-## stacked gradients, so it falls off softly and never bands.
-func _shade(ci: CanvasItem, from: float, to: float, most: float) -> void:
+## Where a painted cover [param size] (its pixels) lays its parts: the title's band across its top ([param title] of its
+## height), the author's across its foot ([param author]), the room between them inside [param margin] (a share of its width)
+## and the picture [param shape] (its pixels) in that room whole - as large as fits, its subject ([param seen]) taking at most
+## [param most] of the room each way, at [param scale] of that, moved by [param shift] across what the room leaves round it.
+## Pure, for a test.
+static func cover_plan(size: Vector2, shape: Vector2, seen: CoverPicture, title: float, author: float, margin: float,
+		most: float, scale: float, shift: Vector2) -> CoverPlan:
+	var p := CoverPlan.new()
+	p.title = Rect2(0.0, 0.0, size.x, size.y * title)
+	p.author = Rect2(0.0, size.y * (1.0 - author), size.x, size.y * author)
+	var m := size.x * margin
+	p.room = Rect2(m, p.title.end.y + m, size.x - 2.0 * m, p.author.position.y - p.title.end.y - 2.0 * m)
+	if shape.x <= 0.0 or shape.y <= 0.0 or p.room.size.x <= 0.0 or p.room.size.y <= 0.0:
+		p.picture = Rect2(p.room.get_center(), Vector2.ZERO)
+		return p
+	var sub := seen.subject.size if seen != null else Vector2.ONE
+	var k := minf(p.room.size.x / shape.x, p.room.size.y / shape.y)
+	k = minf(k, minf(most * p.room.size.x / maxf(sub.x * shape.x, 1.0), most * p.room.size.y / maxf(sub.y * shape.y, 1.0)))
+	k *= clampf(scale, COVER_LEAST, 1.0)
+	var drawn := shape * k
+	var free := p.room.size - drawn
+	p.picture = Rect2(p.room.position + free * 0.5 * (Vector2.ONE + shift.clamp(-Vector2.ONE, Vector2.ONE)), drawn)
+	return p
+
+
+## The cover's type fitted into [param plan]'s bands in face [param f]: the title as large as fits its band's width and, with
+## the subtitle under it, its height, the pair centered in it; the author likewise in its band. Pure, for a test.
+static func cover_type(f: Font, title: String, sub: String, by: String, plan: CoverPlan) -> void:
+	var wide := plan.title.size.x * 0.84
+	var top := Rect2(plan.title.position + Vector2(0.0, COVER_PAD), plan.title.size - Vector2(0.0, COVER_PAD))
+	var foot := Rect2(plan.author.position, plan.author.size - Vector2(0.0, COVER_PAD))
+	var fs := 190
+	var sfs := 0
+	while fs > 40:
+		sfs = clampi(fs / 3, 22, 50) if not sub.is_empty() else 0
+		var tall := f.get_height(fs) + (f.get_height(sfs) * 1.1 if sfs > 0 else 0.0)
+		if f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= wide and tall <= top.size.y \
+				and (sfs == 0 or f.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x <= wide):
+			break
+		fs -= 4
+	var stack := f.get_height(fs) + (f.get_height(sfs) * 1.1 if sfs > 0 else 0.0)
+	plan.title_fs = fs
+	plan.title_y = top.position.y + (top.size.y - stack) * 0.5 + f.get_ascent(fs)
+	plan.sub_fs = sfs
+	plan.sub_y = plan.title_y + f.get_descent(fs) + f.get_height(sfs) * 0.1 + f.get_ascent(sfs) if sfs > 0 else plan.title_y
+	var afs := 60
+	while afs > 20 and (f.get_string_size(by, HORIZONTAL_ALIGNMENT_LEFT, -1, afs).x > wide or f.get_height(afs) > foot.size.y):
+		afs -= 2
+	plan.author_fs = afs
+	plan.author_y = foot.position.y + (foot.size.y - f.get_height(afs)) * 0.5 + f.get_ascent(afs)
+
+
+## One line of the cover's type centered at baseline [param y]: over a dark ground a soft shadow, a dark outline and the cream
+## face; over a [param light] one, the dark face alone.
+func _set_type(ci: CanvasItem, text: String, y: float, fs: int, f: Font, light: bool) -> void:
 	var w := COVER_PX.x
-	for i in 6:
-		var a := float(i) / 6.0
-		var b := float(i + 1) / 6.0
-		var ya := lerpf(from, to, a)
-		var yb := lerpf(from, to, b)
-		var ca := Color(0.0, 0.0, 0.0, most * (1.0 - a) * (1.0 - a))
-		var cb := Color(0.0, 0.0, 0.0, most * (1.0 - b) * (1.0 - b))
-		ci.draw_polygon(PackedVector2Array([Vector2(0.0, ya), Vector2(w, ya), Vector2(w, yb), Vector2(0.0, yb)]),
-			PackedColorArray([ca, ca, cb, cb]))
-
-
-## One line of the cover's type centered at baseline [param y]: a soft shadow, a dark outline, the cream face.
-func _set_type(ci: CanvasItem, text: String, y: float, fs: int, f: Font) -> void:
-	var w := COVER_PX.x
+	if light:
+		ci.draw_string(f, Vector2(0.0, y), text, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(COVER_EDGE, 1.0))
+		return
 	var o := maxi(4, fs / 11)
 	ci.draw_string(f, Vector2(0.0, y) + Vector2(o, o) * 0.8, text, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(0.0, 0.0, 0.0, 0.45))
 	ci.draw_string_outline(f, Vector2(0.0, y), text, HORIZONTAL_ALIGNMENT_CENTER, w, fs, o, COVER_EDGE)
 	ci.draw_string(f, Vector2(0.0, y), text, HORIZONTAL_ALIGNMENT_CENTER, w, fs, COVER_TYPE)
+
+
+## Where a painted cover's parts lie, in its pixels ([method cover_plan]), and its type ([method cover_type]).
+class CoverPlan:
+	extends RefCounted
+	var title := Rect2()             # the title's band, across the top
+	var author := Rect2()            # the author's band, across the foot
+	var room := Rect2()              # between them, inside the margin: the picture's
+	var picture := Rect2()           # the picture drawn, whole
+	var title_fs := 0                # each line's size and baseline
+	var title_y := 0.0
+	var sub_fs := 0
+	var sub_y := 0.0
+	var author_fs := 0
+	var author_y := 0.0
+
+
+## What a cover's picture is, read once from its pixels shrunk: whether it is painted on a plain ground (its edge nearly one
+## color), that ground, and where its subject lies (a share of the picture each way; the whole of it where the ground is not
+## plain).
+class CoverPicture:
+	extends RefCounted
+	## The picture is read this many pixels across; a pixel this near the ground (its largest channel's difference) is ground,
+	## and the ground is plain where this share of the edge is.
+	const SIDE := 48
+	const NEAR := 0.1
+	const EVEN := 0.8
+	var plain := false
+	var ground := Color(0.0, 0.0, 0.0, 0.0)
+	var subject := Rect2(0.0, 0.0, 1.0, 1.0)
+
+	static func of(img: Image) -> CoverPicture:
+		var got := CoverPicture.new()
+		if img == null or img.is_empty() or img.get_width() < 2 or img.get_height() < 2:
+			return got
+		var small := img.duplicate() as Image
+		if small.is_compressed():
+			small.decompress()
+		small.clear_mipmaps()
+		small.convert(Image.FORMAT_RGB8)
+		var w := SIDE
+		var h := maxi(2, roundi(float(SIDE) * float(img.get_height()) / float(img.get_width())))
+		small.resize(w, h, Image.INTERPOLATE_BILINEAR)
+		var edge: Array[Color] = []
+		for x in w:
+			edge.append(small.get_pixel(x, 0))
+			edge.append(small.get_pixel(x, h - 1))
+		for y in range(1, h - 1):
+			edge.append(small.get_pixel(0, y))
+			edge.append(small.get_pixel(w - 1, y))
+		var rs := PackedFloat32Array()
+		var gs := PackedFloat32Array()
+		var bs := PackedFloat32Array()
+		for c in edge:
+			rs.append(c.r)
+			gs.append(c.g)
+			bs.append(c.b)
+		rs.sort()
+		gs.sort()
+		bs.sort()
+		var mid := edge.size() / 2
+		var g := Color(rs[mid], gs[mid], bs[mid])
+		var near := 0
+		for c in edge:
+			if _apart(c, g) <= NEAR:
+				near += 1
+		if float(near) < EVEN * float(edge.size()):
+			return got
+		got.plain = true
+		got.ground = g
+		var lo := Vector2i(w, h)
+		var hi := Vector2i(-1, -1)
+		for y in h:
+			for x in w:
+				if _apart(small.get_pixel(x, y), g) > NEAR:
+					lo = Vector2i(mini(lo.x, x), mini(lo.y, y))
+					hi = Vector2i(maxi(hi.x, x), maxi(hi.y, y))
+		if hi.x >= lo.x:
+			got.subject = Rect2(float(lo.x) / w, float(lo.y) / h, float(hi.x - lo.x + 1) / w, float(hi.y - lo.y + 1) / h)
+		return got
+
+	static func _apart(a: Color, b: Color) -> float:
+		return maxf(absf(a.r - b.r), maxf(absf(a.g - b.g), absf(a.b - b.b)))
 
 
 # --- the label ------------------------------------------------------------

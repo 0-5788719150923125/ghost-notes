@@ -222,9 +222,10 @@ func apply(block: Dictionary) -> void:
 		elif c is HSlider:
 			var line := c.get_parent()
 			Card.put_slider(c as HSlider, line.get_child(line.get_child_count() - 1) as Label, float(v))
+		elif c is OptionButton:
+			# before Button: an OptionButton is one, and a choice is no flag
+			(c as OptionButton).select(maxi(0, (((r as Dictionary)["row"] as Dictionary).get("options", []) as Array).find(v)))
 		elif c is Button:
 			Card.put_toggle(c as Button, bool(v))
-		elif c is OptionButton:
-			(c as OptionButton).select(maxi(0, (((r as Dictionary)["row"] as Dictionary).get("options", []) as Array).find(v)))
 	if moved and _panel != null and _panel.has_method("touch"):
 		_panel.call_deferred("touch")

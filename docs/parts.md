@@ -705,7 +705,7 @@ Real 3D: the stage SubViewport has a world of its own, the definition's `WorldPa
 
 THE BOOK IS A PROP IN A ROLE (`PropMakes`, its `role`: `bound_book` a clothbound book, `composition_book` a composition book's marbled boards and taped spine), its make chosen on the note's Props card (`BookProps`, kept in its `makes`; else the set's `makes`, else the role's own) and played where it has the parts and faces the role needs; another chosen while the note plays is built on a worker and stood in place of the one before. It is built lying open and stood in the book's frame by `place`: its `back board` a case half wide, its top where the blocks stand, its left edge the spine. What lies left of the spine hangs off one pivot there, folded over the right half while the book is closed. Its `block left` and `block right` are the page blocks, each made a block of the book's own size that the surface thickens on the read side as the chapter goes by (`_place_leaves_own`). The role's own make's boards and faces, where they are cloth, take the session's cloth (`BookKit.roll`). THE COVER'S WORDS ARE ON THE MAKE'S FACES: the title on its `title` face and the author on its `author`, each as large as fits its face up to the cover's own size. A make with a `label` part has them written in the cover's font (a hand's, where one answers `book_cover_font`) in black ink; one without has them in gilt.
 
-A cover painted for the chapter (`<!-- image (cover): -->`, `BookLayout.cover`) is laid on the front board, its title, subtitle and author set over it by `draw_cover` - never painted - in place of the gilt on cloth.
+A cover painted for the chapter (`<!-- image (cover): -->`, `BookLayout.cover`, or a format's own, `fit_cover`) is laid on the front board in place of the gilt on cloth, composed by `draw_cover` - never painted over: the title and subtitle in a band across the top, the author in one across the foot, and the picture whole in the room between them (`cover_plan`, the `cover_*` settings). A picture on a plain ground lends the cover its ground and may fill the room; its subject, or a picture painted to its edges, is kept to `cover_most` of the room.
 
 A book in another hand (one written in a hand, a pop-up book) answers its `book_*` questions (the world built, the leaves placed, the opening, the turn). A book a pen writes in has its leaf turned where the pen's plan turns it (`book_leaf_turn`, a pure function of show time), and tells how high a resting leaf lies (`leaf_height`) for the pen to write on it. How it is seen is its framing's (`BookFramingPart`) and its page camera's (`PageCameraPart`).
 
@@ -717,6 +717,10 @@ Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/
 | `role` Its make | `bound_book` | The role whose make the book is: `bound_book` a clothbound book with a gilt title, `composition_book` a composition book's marbled boards, its spine taped, its name written on its paper label. |
 | `makes` Played by | `{}` | The prop that plays the book's role, `{role: its make}` - chosen on the Props card (`BookProps`); the role left out is played by its own. |
 | `opens` Opens | on | Whether the book starts closed, its cover seen, and opens to the first spread: off, it lies open from the start. |
+| `cover_title` Cover title band | `0.22` | The share of a painted cover's height kept across its top for the title and subtitle: the picture never enters it. |
+| `cover_author` Cover author band | `0.11` | The share of a painted cover's height kept across its foot for the author: the picture never enters it. |
+| `cover_margin` Cover picture margin | `0.06` | The space kept round a painted cover's picture inside the room between the bands, a share of the cover's width. |
+| `cover_most` Cover subject most | `0.84` | The largest share of its room, each way, a cover's subject takes: a picture on a plain ground may fill the room where its subject stays inside this; one painted to its edges is its own subject. |
 
 Named by: `comic`, `book`, `popup`, `notebook`.
 
@@ -862,7 +866,7 @@ Its pages are boards, so a leaf turns flat (the bound book's `boards`). What sta
 
 A piece folds flat as its spread closes - with the cover as the book opens, and as a leaf turns, the old scene folding onto the rising leaf as the new one rises from under it: every crease leans as a V-fold's does (`crease`: square to both feet, each at `FOLD` to the spine), while each foot of the piece rides its own page. Exact for a V; for any other shape nothing ever passes through a page, and every crease of a spread leans together, so the pieces fold as a stack.
 
-THE VOICE WAITS FOR THE BOOK (`PopupWalk` rests it): after the title, while the cover opens and the first scene stands up, and at each scene, while the camera pulls out to the spread, the leaf turns (`book_turn_lead`) and the next scene stands. The camera is the book's reading camera (`BookFramingPart`, `close_on: page`): close on the page read, fitted to the frame (portrait as well as landscape), wide on the spread about each turn. It opens on the closed book seen from above, its painted cover (`<!-- image (cover): -->`) held while the title is read; after the sources (what follows the unread line) the cover shuts again, the camera rises back over it, and only then does the picture fade.
+THE VOICE WAITS FOR THE BOOK (`PopupWalk` rests it): after the title, while the cover opens and the first scene stands up, and at each scene, while the camera pulls out to the spread, the leaf turns (`book_turn_lead`) and the next scene stands. The camera is the book's reading camera (`BookFramingPart`, `close_on: page`): close on the page read, fitted to the frame (portrait as well as landscape), wide on the spread about each turn. It opens on the closed book seen from above, its painted cover (`<!-- image (cover): -->`, or the design's own, composed by the book: `BoundBookPart.draw_cover`) held while the title is read; after the sources (what follows the unread line) the cover shuts again, the camera rises back over it, and only then does the picture fade.
 
 Named by: `popup`.
 
@@ -1140,7 +1144,7 @@ Test: tests/world/environment_rig_check.gd (every format that dresses an environ
 | `air_salt` Air's word | `air` | The word every draw of its air is salted with, with the session's seed. |
 | `shares` Shares | `{}` | A role another stands for in the light's shares (`{"block_a": "block"}`). |
 | `near_more` More near | `1.0` | How many more motes round the work than an element's own count. |
-| `exposure` Exposure | `1.0` | The exposure the light's brightness multiplies. |
+| `exposure` Exposure | `1.0` | The exposure the light's brightness multiplies, a definition's to set; a note brightens its picture on the Look card. |
 | `fog_density` Haze | `0.0` | Its own volumetric haze where no fog is chosen (0: none). |
 | `fog_albedo` Haze color | unset | Its haze's color, `[r, g, b]` (none: as the fog has it). |
 | `reads_document` Reads the document | on | Whether it reads the note's environment off the document itself; a format that hands it in says `dress`. |

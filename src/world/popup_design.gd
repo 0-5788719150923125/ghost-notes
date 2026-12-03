@@ -6,7 +6,10 @@ class_name PopupDesign
 ## engineer ([PopupEngineer]), who makes each scene from the script's brief for it (`<!-- spread: -->`) in layers of its own:
 ## each layer is a picture of its own words (painted as [method pictures_of] says) standing as a piece of card does.
 ##
-##     {"spreads": [                                one a scene, in order
+##     {"cover": {"picture": "...",                 the cover's own painting, in place of the script's (`<!-- image (cover): -->`)
+##                "scale": 0.8,                     its size, a share of the largest it may stand between the title and author
+##                "x": 0.0, "y": 0.0},              where it sits in what its room leaves round it, -1 to 1 each way (0 centered)
+##      "spreads": [                                one a scene, in order
 ##         {"back": LAYER,                          the scenery, standing whole behind everything (a theater's flat)
 ##          "floor": {"picture": "..."},            printed flat on both pages under the pieces, seen from above
 ##          "pieces": [LAYER, ...]}]}               cut-outs, farthest back first (at most [constant MOST])
@@ -20,7 +23,8 @@ class_name PopupDesign
 ##             "at": 1,                             which crease (0 the left edge, folds.size() + 1 the right) is on the spine
 ##             "aspect": 2.4}                       the scenery's shape (width / height), its picture cropped to it
 ##
-## A scene the design says nothing of stands what the script's own picture marks say, if any (`<!-- image: -->` its scenery,
+## The cover is composed by the book ([method BoundBookPart.fit_cover], [method BoundBookPart.cover_plan]). A scene the design
+## says nothing of stands what the script's own picture marks say, if any (`<!-- image: -->` its scenery,
 ## `<!-- popup: -->` its cut-outs).
 
 ## The most cut-outs a designed spread stands (beside its scenery and floor).
@@ -87,21 +91,40 @@ static func layered(entry: Dictionary) -> bool:
 	return false
 
 
-## A layer's picture, as the library keys it: [param role] "back", "floor" or "piece", painted from [param words].
+## A layer's picture, as the library keys it: [param role] "back", "floor", "piece" or "cover", painted from [param words].
 static func key_of(role: String, words: String) -> String:
-	return Manuscript.image_key({"back": "scenery: ", "floor": "floor: "}.get(role, "popup: ") + words.strip_edges())
+	return Manuscript.image_key({"back": "scenery: ", "floor": "floor: ", "cover": "cover: "}.get(role, "popup: ")
+		+ words.strip_edges())
 
 
 ## What a layer of [param role] is painted as ([method Illustrations.placement_guide]).
 static func placement_of(role: String) -> String:
-	return {"back": Illustrations.SPREAD, "floor": Illustrations.FLOOR}.get(role, Illustrations.POPUP)
+	return {"back": Illustrations.SPREAD, "floor": Illustrations.FLOOR, "cover": Illustrations.COVER}.get(role,
+		Illustrations.POPUP)
+
+
+## The cover's entry in [param design], {} for none.
+static func cover_of(design: Dictionary) -> Dictionary:
+	return design["cover"] if design.get("cover") is Dictionary else {}
+
+
+## The key of the cover's own picture in cover entry [param cover], "" where it keeps the script's.
+static func cover_key(cover: Dictionary) -> String:
+	var words := String(cover.get("picture", "")).strip_edges()
+	return "" if words.is_empty() else key_of("cover", words)
 
 
 ## Every picture [param design]'s layers are painted from: `[{key, prompt, placement, scene, layer}]` (`layer` "back",
-## "floor" or "piece N"), each picture once.
+## "floor" or "piece N"; the cover's own first, its scene -1 and its layer "cover"), each picture once.
 static func pictures_of(design: Dictionary) -> Array:
 	var out: Array = []
 	var seen := {}
+	var cover := cover_of(design)
+	var ck := cover_key(cover)
+	if not ck.is_empty():
+		seen[ck] = true
+		out.append({"key": ck, "prompt": String(cover["picture"]).strip_edges(), "placement": Illustrations.COVER, "scene": -1,
+			"layer": "cover"})
 	var spreads: Array = design.get("spreads", []) if design.get("spreads") is Array else []
 	for n in spreads.size():
 		var entry: Dictionary = spreads[n] if spreads[n] is Dictionary else {}

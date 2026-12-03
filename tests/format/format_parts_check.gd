@@ -70,7 +70,7 @@ func _run() -> void:
 		"a note sets a row its part marks `note` over the definition's, the part told once (%s); another row is refused (the control: %s); none set, the definition's again"
 			% [set_by_note, refused])
 	var rows := Format.note_rows("dispatch").map(func(r: Dictionary) -> String: return "%s.%s" % [r["part"], r["field"]])
-	_ok(rows.has("attention.look_least") and rows.has("environment.exposure") and not rows.has("attention.away_least"),
+	_ok(rows.has("attention.look_least") and not rows.has("environment.exposure") and not rows.has("attention.away_least"),
 		"what a note may set of a format's parts is the rows they mark (%s)" % str(rows))
 	var card := PartRows.for_note({"format": "dispatch"})
 	card.apply({"parts": {"attention": {"look_least": 6.0}}})

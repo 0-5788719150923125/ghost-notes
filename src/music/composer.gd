@@ -89,6 +89,28 @@ const DUCK := 0.3
 ## voice can carry.
 const TEMPO_FREE := [68, 160]
 const TEMPO_OVER_FORM := [0.75, 1.35]
+## The flute song ([method _flute_song]): where its root sits (MIDI, F#4: a mid flute), the highest step of the five a
+## phrase dwells on (the octave; a grace note goes one above), a grace note's and a trill's note (seconds), the chance a
+## long note has a finger lifted once, how long a slide takes, the rest between phrases (seconds) and how many times
+## longer it is after a phrase that comes home, the least time a phrase is begun in, and the time a walk home is left
+## where the flute stops.
+const FLUTE_ROOT := 66
+const FLUTE_TOP := 5
+const FLUTE_GRACE := 0.055
+const FLUTE_TRILL := 0.07
+const FLUTE_MORDENT := 0.35
+const FLUTE_SLIDE := 0.18
+const FLUTE_REST := [1.4, 3.2]
+const FLUTE_HOME_REST := 1.8
+const FLUTE_HOME := 10.0
+const FLUTE_LEAST := 5.0
+## The modes a part plays its minor five in (the flute's song, the lead's riff).
+const MINOR_MODES := ["minor", "dorian", "phrygian", "harmonic_minor", "minor_pentatonic"]
+## The drone ([method _open_drone]): where its root sits (MIDI), how many bars a breath holds, and the breath between
+## (seconds).
+const DRONE_ROOT := 54
+const DRONE_BREATH := 2
+const DRONE_GAP := 0.4
 ## The modes a key is drawn in.
 const MODES := ["major", "minor", "dorian", "mixolydian", "lydian"]
 ## The chance a roll swings, and how far: where an eighth's second half falls, 0.5 straight.
@@ -781,6 +803,8 @@ static func _part_notes(part: String, pattern: String, rng: RandomNumberGenerato
 					return _riff(rng, ctx)
 				"arp_lead":
 					return _arp_lead(ctx)
+				"flute_song":
+					return _flute_song(rng, ctx)
 			return _lead(rng, ctx)
 		"bells":
 			return _bells(rng, ctx)
@@ -792,8 +816,9 @@ static func _drums(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary)
 	var ref: Dictionary = ctx["ref"]
 	var own := SongParts.drum_steps(pattern if pattern != "reference" else "backbeat")
 	var swing := float(Registry.field(SongParts.PATTERNS, pattern, "swing16", 0.5))
-	var rolls := bool(Registry.field(SongParts.PATTERNS, pattern, "rolls", false))
-	var ghost := 0.25
+	var plain := bool(Registry.field(SongParts.PATTERNS, pattern, "plain", false))
+	var rolls := bool(Registry.field(SongParts.PATTERNS, pattern, "rolls", false)) and not plain
+	var ghost := 0.0 if plain else 0.25
 	var playing := _playing("drums", ctx)
 	for si in playing.size():
 		var s: Dictionary = playing[si]
@@ -802,7 +827,7 @@ static func _drums(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary)
 			var steps := own
 			if pattern == "reference":
 				steps = _ref_drums(ref, b, own)
-			var last := b == int(s["bar"]) + int(s["bars"]) - 1 and int(s["bars"]) >= 4
+			var last := b == int(s["bar"]) + int(s["bars"]) - 1 and int(s["bars"]) >= 4 and not plain
 			# a hat roll through the second half of one beat, now and then, where the pattern rolls
 			var roll_at := rng.randi_range(0, 3) if rolls and energy >= 0.6 and rng.randf() < 0.4 else -1
 			for hit in steps:
@@ -831,7 +856,7 @@ static func _drums(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary)
 					if k % 2 == 0 or rng.randf() < 0.5:
 						out.append(_hit(toms[k - 8], b, k, 0.7 + 0.3 * (k - 8) / 8.0, swing, rng))
 		# a crash where a section with energy begins
-		if energy >= 0.8 or (si > 0 and energy >= 0.6):
+		if not plain and (energy >= 0.8 or (si > 0 and energy >= 0.6)):
 			out.append({"t": float(s["bar"]) * METER, "hit": "crash", "vel": 0.8})
 	return out
 
@@ -1066,6 +1091,8 @@ static func _pad(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary) -
 	var prev: Array = []
 	# gated: the chord on the sixteenths of an even spread drawn from the seed, where the section has the energy
 	var gate := MusicTheory.euclid([5, 7, 9, 11][rng.randi_range(0, 3)], 16, rng.randi_range(0, 3)) if pattern == "gated" else []
+	if pattern == "open_drone":
+		return _open_drone(rng, ctx)
 	for s in _playing("pad", ctx):
 		if not gate.is_empty() and float(Registry.field(SongParts.SECTIONS, String(s["kind"]), "energy", 0.7)) >= 0.5:
 			for step in range(int(s["bars"]) * 16):
@@ -1086,6 +1113,27 @@ static func _pad(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary) -
 				out.append({"t": float(beat), "len": maxf(until - beat - 0.05, 0.5), "midi": int(m), "vel": 0.55 + rng.randf()
 					* 0.1})
 			beat = maxi(until, beat + 1)
+	return out
+
+
+## THE DRONE: the key's root near DRONE_ROOT and the fifth above it, each held DRONE_BREATH bars and breathed again a moment,
+## the fifth a bar behind the root so the two never breathe together.
+static func _open_drone(rng: RandomNumberGenerator, ctx: Dictionary) -> Array:
+	var out: Array = []
+	var root := MusicTheory.nearest(int((ctx["key"] as Dictionary)["tonic"]), DRONE_ROOT)
+	var breath := DRONE_BREATH * METER
+	var gap := DRONE_GAP / float(ctx["beat"])
+	for s in _playing("pad", ctx):
+		var b0 := float(int(s["bar"]) * METER)
+		var b1 := b0 + int(s["bars"]) * METER
+		for voice in [[0, 0.0], [7, float(METER)]]:
+			var at := b0 + float(voice[1])
+			while at < b1 - 1.0:
+				var held := minf(breath, b1 - at) - gap
+				if held > 1.0:
+					out.append({"t": at, "len": held, "midi": root + int(voice[0]),
+						"vel": (0.62 if int(voice[0]) == 0 else 0.5) + rng.randf() * 0.06})
+				at += breath
 	return out
 
 
@@ -1201,7 +1249,7 @@ static func _riff(rng: RandomNumberGenerator, ctx: Dictionary) -> Array:
 	var out: Array = []
 	var reg: Array = SongParts.PARTS["lead"]["register"]
 	var key: Dictionary = ctx["key"]
-	var minor := String(key["scale"]) in ["minor", "dorian", "phrygian", "harmonic_minor", "minor_pentatonic"]
+	var minor := String(key["scale"]) in MINOR_MODES
 	var five: Array = [0, 3, 5, 7, 10] if minor else [0, 2, 4, 7, 9]
 	var hits := MusicTheory.euclid([5, 6, 7][rng.randi_range(0, 2)], 16, rng.randi_range(0, 2))
 	var line: Array = []  # a step of the five a sixteenth, -99 for none
@@ -1228,6 +1276,173 @@ static func _riff(rng: RandomNumberGenerator, ctx: Dictionary) -> Array:
 				out.append({"t": bar * METER + i / 4.0, "len": minf((nxt - i) / 4.0 - 0.05, 0.75),
 					"midi": home + shift + int(five[posmod(st, 5)]) + 12 * floori(st / 5.0), "vel": 0.8 if i % 4 == 0 else 0.68})
 	return out
+
+
+## THE FLUTE SONG: phrases a breath long, out of time, on the key's five notes (its minor pentatonic where the key is
+## minor, its major one where it is not) from the root near FLUTE_ROOT up past the octave, as the plains flute is tuned.
+## A phrase is a call (a cascade of grace notes down onto a long note, trilled now and then, a flick onto the note below), a
+## walk (steps down, each flicked from above or tongued twice) or a rise (a slide up onto a trilled note, a cascade back
+## down). THE PHRASES RUN ACROSS THE SECTIONS the flute plays in one after another, out of time with them: a phrase begun
+## in a new section opens its arc - every other one with the song's own call, drawn once so it comes back - and each
+## phrase of an arc sits lower than the last; a section's last phrase walks home, to the fifth or the root in turn, and
+## a longer rest follows (FLUTE_HOME_REST). Where the flute stops, its last phrase leaves time for the walk home
+## (FLUTE_HOME), to the root held long in the song's last section, its last note cut at the end rather than left out.
+## Every note but a phrase's first and a repeated one is slurred (`slur`: the fingers alone); a slide names its `glide`.
+static func _flute_song(rng: RandomNumberGenerator, ctx: Dictionary) -> Array:
+	var out: Array = []
+	var beat_s := float(ctx["beat"])
+	var key: Dictionary = ctx["key"]
+	var five: Array = [0, 3, 5, 7, 10] if String(key["scale"]) in MINOR_MODES else [0, 2, 4, 7, 9]
+	var root := MusicTheory.nearest(int(key["tonic"]), FLUTE_ROOT)
+	var theme := _flute_call(rng, FLUTE_TOP)
+	var playing := _playing("lead", ctx)
+	# the sections one after another, as spans: [first section, last section]
+	var spans: Array = []
+	for si in playing.size():
+		if not spans.is_empty() and _bar_end(playing[spans.back()[1]]) == int(playing[si]["bar"]):
+			spans.back()[1] = si
+		else:
+			spans.append([si, si])
+	for span in spans:
+		var end := float(_bar_end(playing[span[1]]) * METER)
+		var at := float(int(playing[span[0]]["bar"]) * METER) + rng.randf_range(0.3, 1.5) / beat_s
+		var arc := -1
+		var phrase := 0
+		var high := FLUTE_TOP
+		while (end - at) * beat_s >= FLUTE_LEAST:
+			var si := int(span[0])
+			while si < int(span[1]) and at >= float(_bar_end(playing[si]) * METER):
+				si += 1
+			if si != arc:
+				arc = si
+				phrase = 0
+				high = FLUTE_TOP - (si % 2)
+			var peak := clampi(high - phrase + rng.randi_range(-1, 0), 3, FLUTE_TOP)
+			var made: Array
+			if phrase == 0 and si % 2 == 0:
+				made = theme.map(func(n: Array) -> Array: return n.duplicate())
+			elif phrase == 0:
+				made = _flute_call(rng, high)
+			else:
+				var kind := rng.randf()
+				made = _flute_walk(rng, peak, maxi(peak - rng.randi_range(2, 3), 1), false) if kind < 0.5 \
+					else (_flute_call(rng, peak) if kind < 0.85 else _flute_rise(rng, peak))
+			var stops := si == int(span[1]) and phrase > 0 \
+				and (end - at) * beat_s - _fl_secs(made) - float(FLUTE_REST[1]) < FLUTE_HOME
+			var home := phrase > 0 and (stops or (_bar_end(playing[si]) * METER - at) * beat_s - _fl_secs(made) < FLUTE_LEAST)
+			if home:
+				var to := 0 if si == playing.size() - 1 or si % 2 == 1 else 3
+				made = _flute_walk(rng, maxi(peak, to + 2), to, stops and si == playing.size() - 1)
+			var t := at
+			var prev := -99
+			for i in made.size():
+				var n: Array = made[i]
+				var d := float(n[0]) / beat_s
+				if t + d > end:
+					if i < made.size() - 1 or (end - t) * beat_s < 1.0:
+						break
+					d = end - t
+				var note := {"t": t, "len": d, "midi": root + 12 * floori(int(n[1]) / 5.0) + int(five[posmod(int(n[1]), 5)]),
+					"vel": float(n[2]), "slur": i > 0 and int(n[1]) != prev and not bool(n[3])}
+				if float(n[4]) > 0.0:
+					note["glide"] = float(n[4])
+				out.append(note)
+				prev = int(n[1])
+				t += d
+			if stops:
+				break
+			var rest := rng.randf_range(float(FLUTE_REST[0]), float(FLUTE_REST[1])) * (FLUTE_HOME_REST if home else 1.0)
+			at = t + rest / beat_s
+			phrase += 1
+	return out
+
+
+## The bar section [param s] ends at.
+static func _bar_end(s: Dictionary) -> int:
+	return int(s["bar"]) + int(s["bars"])
+
+
+## How long flute phrase [param made] lasts (seconds).
+static func _fl_secs(made: Array) -> float:
+	var out := 0.0
+	for n in made:
+		out += float(n[0])
+	return out
+
+
+## A flute phrase's notes are [seconds, step of the five (0 the root), velocity, tongued, glide seconds].
+static func _fl(secs: float, step: int, vel := 0.8, tongued := false, glide := 0.0) -> Array:
+	return [secs, step, vel, tongued, glide]
+
+
+## Grace notes down from [param from] to just above [param onto], each FLUTE_GRACE long.
+static func _fl_cascade(made: Array, from: int, onto: int, rng: RandomNumberGenerator) -> void:
+	for st in range(from, onto, -1):
+		made.append(_fl(FLUTE_GRACE * rng.randf_range(0.85, 1.25), st, 0.7))
+
+
+## Step [param step] held [param secs]: trilled with the step above through its middle where [param trill], else now and
+## then (FLUTE_MORDENT) a finger lifted off and back once partway.
+static func _fl_hold(made: Array, step: int, secs: float, trill: bool, rng: RandomNumberGenerator, glide := 0.0) -> void:
+	var lift := not trill and secs >= 1.6 and rng.randf() < FLUTE_MORDENT
+	if not trill and not lift:
+		made.append(_fl(secs, step, 0.85, false, glide))
+		return
+	var first := secs * rng.randf_range(0.3, 0.5)
+	made.append(_fl(first, step, 0.85, false, glide))
+	var flicks := rng.randi_range(4, 8) if trill else 1
+	for i in flicks:
+		made.append(_fl(FLUTE_TRILL, step + 1, 0.78))
+		if i < flicks - 1:
+			made.append(_fl(FLUTE_TRILL, step, 0.78))
+	made.append(_fl(maxf(secs - first - (flicks * 2 - 1) * FLUTE_TRILL, 0.4), step, 0.82))
+
+
+## A call: a cascade onto [param peak] held long, a flick onto the step below held, now and then one more below.
+static func _flute_call(rng: RandomNumberGenerator, peak: int) -> Array:
+	var made: Array = []
+	_fl_cascade(made, mini(peak + rng.randi_range(2, 3), FLUTE_TOP + 1), peak, rng)
+	_fl_hold(made, peak, rng.randf_range(2.2, 3.8), rng.randf() < 0.3, rng)
+	made.append(_fl(FLUTE_GRACE, peak + 1, 0.72))
+	_fl_hold(made, peak - 1, rng.randf_range(1.2, 2.0), false, rng)
+	if rng.randf() < 0.4:
+		_fl_hold(made, peak - 2, rng.randf_range(1.0, 1.8), false, rng, FLUTE_SLIDE)
+	return made
+
+
+## A walk from [param peak] down to [param to], a note a step (now and then two), each left by a flick up off the note
+## before or tongued twice; its last note held long - longest where it comes [param home].
+static func _flute_walk(rng: RandomNumberGenerator, peak: int, to: int, home: bool) -> Array:
+	var made: Array = []
+	made.append(_fl(rng.randf_range(0.6, 1.0), peak, 0.85))
+	var at := peak
+	while at > to:
+		var was := at
+		at = maxi(at - (2 if rng.randf() < 0.2 and at - 2 >= to else 1), to)
+		var r := rng.randf()
+		if r < 0.6:
+			made.append(_fl(FLUTE_GRACE, was + 1, 0.7))
+		if at == to:
+			break
+		var secs := rng.randf_range(0.5, 1.2)
+		if r > 0.85:
+			made.append(_fl(secs * 0.4, at, 0.8))
+			made.append(_fl(secs * 0.6, at, 0.75, true))
+		else:
+			made.append(_fl(secs, at, 0.8))
+	var last := rng.randf_range(4.5, 6.5) if home and to == 0 else rng.randf_range(2.2, 3.6)
+	_fl_hold(made, to, last, not home and rng.randf() < 0.25, rng)
+	return made
+
+
+## A rise: from two steps under [param peak] a slide up onto it, held and trilled, then a cascade back down.
+static func _flute_rise(rng: RandomNumberGenerator, peak: int) -> Array:
+	var made: Array = []
+	made.append(_fl(rng.randf_range(0.6, 1.0), peak - 2, 0.8))
+	_fl_hold(made, peak, rng.randf_range(1.8, 3.0), true, rng, FLUTE_SLIDE)
+	_fl_cascade(made, mini(peak + 1, FLUTE_TOP + 1), peak - 2, rng)
+	_fl_hold(made, peak - 2, rng.randf_range(1.6, 2.8), false, rng)
+	return made
 
 
 ## THE ARPEGGIATOR: each chord's notes on the sixteenths, up through two octaves and back.

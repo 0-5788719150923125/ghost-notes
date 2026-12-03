@@ -319,11 +319,11 @@ Source: [src/table/diorama_tools.gd](../src/table/diorama_tools.gd)
 
 ## The paper engineer's
 
-What the paper engineer (`PopupEngineer`) can do while it makes a pop-up book's spreads in layers: read each scene (its words and the script's brief for its spread), stand a scene's layers - each a picture of its own words, painted as a cut-out, as scenery or as a floor (`PopupDesign`) - wait while new paintings land, look at the spread as the show sees it and from above and the side (`PopupStudio`), and refine one layer's painting with only what it asks changed. The design is kept at each change and handed to a playing book at once. The script's words are never touched. Served as tools (`AgentTools`).
+What the paper engineer (`PopupEngineer`) can do while it makes a pop-up book's spreads in layers: read each scene (its words and the script's brief for its spread), stand a scene's layers - each a picture of its own words, painted as a cut-out, as scenery or as a floor (`PopupDesign`) - wait while new paintings land, look at the spread as the show sees it and from above and the side (`PopupStudio`), and refine one layer's painting with only what it asks changed. The cover likewise: looked at closed as the show opens on it, its picture sized and placed in its room between the title and the author (`BoundBookPart.cover_plan`), refined or given a painting of its own in place of the script's. The design is kept at each change and handed to a playing book at once. The script's words are never touched. Served as tools (`AgentTools`).
 
 Source: [src/row/popup_tools.gd](../src/row/popup_tools.gd)
 
-`PopupTools.TOOLS` in [src/row/popup_tools.gd](../src/row/popup_tools.gd), 5 rows.
+`PopupTools.TOOLS` in [src/row/popup_tools.gd](../src/row/popup_tools.gd), 7 rows.
 
 | Tool | Name | Offered as | Only when | What it changes |
 | --- | --- | --- | --- | --- |
@@ -332,6 +332,8 @@ Source: [src/row/popup_tools.gd](../src/row/popup_tools.gd)
 | `wait` | Wait |  |  | nothing |
 | `look` | Look |  |  | nothing |
 | `refine` | Refine |  |  | note |
+| `look_cover` | Look at the cover |  |  | nothing |
+| `cover` | Cover |  |  | note |
 
 ## The rigger's
 

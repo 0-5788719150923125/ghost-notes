@@ -29,7 +29,8 @@ class_name PopupPart
 ## up, and at each scene, while the camera pulls out to the spread, the leaf turns ([method book_turn_lead]) and the next scene
 ## stands. The camera is the book's reading camera ([BookFramingPart], `close_on: page`): close on the page read, fitted to the
 ## frame (portrait as well as landscape), wide on the spread about each turn. It opens on the closed book
-## seen from above, its painted cover (`<!-- image (cover): -->`) held while the title is read; after the sources (what
+## seen from above, its painted cover (`<!-- image (cover): -->`, or the design's own, composed by the book: [method
+## BoundBookPart.draw_cover]) held while the title is read; after the sources (what
 ## follows the unread line) the cover shuts again, the camera rises back over it, and only then does the picture fade.
 
 ## The book it stands in, found by its questions, never its classes: its pages typeset (`the_pages`), the book bound
@@ -525,13 +526,17 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 	_desk.light.tick(maxf(format.feed.show_time(), 0.0))
 
 
-## What the document says of the book and its desk, taken as it changes ([method FormatPart.took_document]): the note's design,
-## the Format card's desk rows, the Environment card's block and the title the desk's number falls back on.
+## What the document says of the book and its desk, taken as it changes ([method FormatPart.took_document]): the note's design
+## (its cover's picture set in the book's, [method BoundBookPart.fit_cover]), the Format card's desk rows, the Environment card's
+## block and the title the desk's number falls back on.
 func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	if not _desk.look.is_empty() and not (changed.has("popup") or changed.has("format") or changed.has("environment")
 			or changed.has("title") or changed.has("parts")):
 		return
 	_design = doc.get("popup", {}) if doc.get("popup") is Dictionary else {}
+	var cover := PopupDesign.cover_of(_design)
+	bound.fit_cover(float(cover.get("scale", 1.0)), Vector2(float(cover.get("x", 0.0)), float(cover.get("y", 0.0))),
+		PopupDesign.cover_key(cover))
 	var rows: Dictionary = doc.get("format", {}) if doc.get("format") is Dictionary else {}
 	# (the desk's own rows over it, [DeskLookPart])
 	var lk = format.part_by("desk_look")
