@@ -88,31 +88,43 @@ func _note_words() -> String:
 	return String(body.call()) if body.is_valid() else ""
 
 
+## What the engineer is doing now, in a few words, as its last tool call says it ("" before any): the line its Pipeline row
+## shows while it works ([method PopupEngineer.line]).
+var doing := ""
+
+
 func _scenes_said() -> Dictionary:
+	doing = "reading the scenes"
 	return {"text": scenes_text(_note_words())}
 
 
 func _stand_now(args: Dictionary) -> Dictionary:
+	doing = "scene %d: placing its layers" % (int(args.get("scene", 0)) + 1)
 	return _stand(_note_words(), args)
 
 
 func _wait_now(args: Dictionary) -> Dictionary:
+	doing = "scene %d: waiting for its paintings" % (int(args.get("scene", 0)) + 1)
 	return await _wait(_note_words(), args)
 
 
 func _look_now(args: Dictionary) -> Dictionary:
+	doing = "scene %d: looking at the spread" % (int(args.get("scene", 0)) + 1)
 	return await _look(_note_words(), args)
 
 
 func _refine_now(args: Dictionary) -> Dictionary:
+	doing = "scene %d: repainting a layer" % (int(args.get("scene", 0)) + 1)
 	return _refine(_note_words(), args)
 
 
 func _look_cover_now() -> Dictionary:
+	doing = "the cover: looking"
 	return await _look_cover(_note_words())
 
 
 func _cover_now(args: Dictionary) -> Dictionary:
+	doing = "the cover: setting it"
 	return _cover(_note_words(), args)
 
 

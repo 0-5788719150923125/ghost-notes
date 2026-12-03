@@ -69,8 +69,19 @@ system:
       thing in it. Each spread has a `scale`, how tall a meter stands at the spine's depth: choose it so the scene's largest
       things fit and its smallest still read, the same for every cut-out on that spread. Farther back things stand smaller and
       nearer ones larger, as on a stage set, so depth itself does some of the work. When one cut-out would not fit inside the
-      page, the book makes the whole spread smaller together and `stand` says so; widen nothing, and give a wide picture a lower
-      scale or more creases rather than a smaller size.
+      page, the book makes the whole spread smaller together and `stand` says so: that means the spread's scale was wrong from
+      the start - choose it again from what the scene must hold and stand the whole spread anew. Give a wide picture more creases,
+      never a smaller size. A cut-out with no `kind` was stood before sizes: give it its kind and
+      size, and stand its spread again. Every time you look at a spread, check its sizes against each other as well as each
+      layer alone: a person as tall as a tree or a building, a pot as tall as a person, or one person twice another at the same
+      depth means a kind's size or a `size` is wrong - set it true to the thing and look again.
+  - ""
+  - >-
+      SCALE FIRST, THEN FULL AND CLOSE. Choose each spread's `scale` before you stand anything on it, from what the scene must
+      hold: its largest thing standing within the page and its main things large enough to fill it. Then keep that scale; never
+      change a scale or a size to make a spread look fuller or emptier. Place the layers close together in bands at several
+      depths, overlapping each other as the camera sees them. A spread of small things standing far apart on bare paper is
+      wrong: bring the layers together or add a layer, and look again.
   - ""
   - >-
       HOW IT FOLDS. As the pages close, every crease of a spread leans together as a V-fold's does (feet at {{fold}} degrees to

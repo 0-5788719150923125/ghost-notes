@@ -87,6 +87,8 @@ const BACK_AFTER := 1.4
 ## The closed cover is held through the intro hold ([method ShowFeed.lead]); then it opens over [constant OPENING], done
 ## [constant OPEN_DONE] before the story's first word ([PopupWalk] rests the voice for both after the intro).
 const OPENING := 4.2
+## How far before a part-way reading's first frame its book counts as opened (seconds): every opening and entrance long done.
+const OPENED_LONG_AGO := 1000.0
 const OPEN_DONE := 0.8
 ## The leaf starts to turn this long before the next scene's first word: early in the voice's rest for it
 ## ([constant PopupWalk.TURN_REST]).
@@ -175,6 +177,8 @@ func mount(st: SubViewport) -> void:
 		m.material_override = mat
 		m.custom_aabb = AABB(Vector3(-1.6, -0.5, -1.3), Vector3(3.2, 2.2, 2.6))
 		m.visible = false
+		# (given a new shape as each spread stands: it casts its own shadow, never a twin cut once from a shape it no longer has)
+		m.set_meta("shadow_own", true)
 		bound._book.add_child(m)
 		_pool.append(m)
 	_blank = _blank_card()
@@ -709,8 +713,11 @@ func _opening() -> float:
 
 ## When the closed cover starts to open (show time): [constant OPEN_DONE] and [constant OPENING] before the story's first word as
 ## the take times it, which the walk rests until the intro hold is over; before the words are known, as the intro hold ends. What
-## the camera's entrance sweeps across.
+## the camera's entrance sweeps across. A reading begun part way (a scrub) finds the book open where the story is: long before
+## its first frame, the cover and the entrance both behind it.
 func book_opens_at() -> float:
+	if typeset.started_part_way():
+		return -OPENED_LONG_AGO
 	if typeset._subs != null and is_instance_valid(typeset._subs) and typeset._lay_t0.has(0):
 		return float(typeset._lay_t0[0]) + _sub_offset() - OPEN_DONE - OPENING
 	return format.feed.lead()

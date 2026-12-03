@@ -932,6 +932,8 @@ const QUESTIONS := {
 		"blurb": "Where each act ends, as the placing part placed them (s)."},
 	"environment_levels": {"label": "Environment levels", "args": 1, "optional": true,
 		"blurb": "Each element's share of itself at a moment, from a format whose own lights flicker."},
+	"environment_room": {"label": "Environment lights the room", "args": 0, "optional": true,
+		"blurb": "Whether the note's Environment lights the room itself (its sky, sun or lamps out of the shot): a part's own room light stands down."},
 	"environment_tune": {"label": "Environment tune", "optional": true,
 		"blurb": "A format's own lights tuned by the Environment block (a lamp, candles: [member EnvironmentRig.tune_own])."},
 	"episode_report": {"label": "Episode report", "args": 0, "optional": true,

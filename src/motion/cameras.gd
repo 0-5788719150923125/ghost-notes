@@ -232,7 +232,7 @@ const REGISTRY := {
 				"blurb": "How much of the frame the page read and what stands on it fill, close, turned as far as its set-up, wander and breath ever take it: across a portrait frame's width, up a landscape frame's height."},
 			"spread_fill": {"label": "Spread fills", "type": "float", "min": 0.4, "max": 1.0, "step": 0.01, "default": 0.94,
 				"blurb": "How much of the frame the whole spread and what stands on it, or the closed cover, fill in the wide look, on the side that holds it, turned as far as its set-up, wander and breath ever take it."},
-			"out_before": {"label": "Out before (s)", "type": "float", "min": 0.5, "max": 10.0, "step": 0.1, "default": 3.4,
+			"out_before": {"label": "Out before (s)", "type": "float", "min": 0.5, "max": 10.0, "step": 0.1, "default": 8.0,
 				"blurb": "How long before the leaf lifts it starts pulling out to the whole spread: long enough for the spread to be seen settled first."},
 			"in_after": {"label": "In after (s)", "type": "float", "min": 0.0, "max": 5.0, "step": 0.1, "default": 0.4,
 				"blurb": "How long the spread is held after the leaf lies down (or the cover lies open) before it pushes in on the new left page."},

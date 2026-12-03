@@ -20,6 +20,8 @@ const FIELDS := {
 		"blurb": "What is on the desk, a key each of the desk's things, as ticked on the Props card (none: what the desk's number draws)."},
 	"makes": {"was": "makes", "label": "Played by", "type": "map", "default": {}, "note": true,
 		"blurb": "The kept props that play the desk's things, `{kind: {kept: name}}` (a desk thing refined on the Props card)."},
+	"turns": {"label": "Turned", "type": "map", "default": {}, "note": true,
+		"blurb": "How each thing on the desk is turned where the note set it on the Props card, `{kind: degrees}` about the upright (0 its front to the writer) - the rest turned as the desk's number lays them."},
 	"top": {"label": "The desk", "type": "map", "default": {}, "note": true,
 		"blurb": "What the note set of the desk itself on the Props card ([DeskMake]): its top's make, color, grain, boards, edge, inlay and relief, `{field: value}` with its `seed` where it was rolled - the rest the desk's number draws."},
 }

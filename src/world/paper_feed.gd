@@ -116,7 +116,7 @@ static func _side_outlines(n: Node3D, xf: Transform3D, slot: Vector3, size: Vect
 		var side := PackedVector2Array()
 		var lo := INF
 		var hi := -INF
-		for q in xf * mi.mesh.get_faces():
+		for q in xf * MeshFaces.of(mi.mesh):
 			lo = minf(lo, q.x)
 			hi = maxf(hi, q.x)
 			side.append(Vector2(slot.z - q.z, q.y - slot.y))

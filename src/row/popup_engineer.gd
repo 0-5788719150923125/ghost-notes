@@ -39,7 +39,7 @@ static func start(note: String, tools: PopupTools) -> String:
 	if job.is_empty():
 		AgentTools.close(url)
 		return "this session cannot start agents"
-	running[note] = {"job": job, "url": url, "line": "starting", "error": ""}
+	running[note] = {"job": job, "url": url, "line": "starting", "error": "", "tools": tools}
 	_watch(note)
 	return ""
 
@@ -51,7 +51,9 @@ static func _watch(note: String) -> void:
 		var st := AgentJobs.state(String(r["job"]))
 		if st != "queued" and st != "running":
 			break
-		r["line"] = AgentJobs.activity(String(r["job"]))
+		# what its tools say it is doing (a scene placed, waited on, looked at), else the job's own activity
+		var doing := String((r["tools"] as PopupTools).doing) if r.get("tools") is PopupTools else ""
+		r["line"] = doing if not doing.is_empty() else AgentJobs.activity(String(r["job"]))
 		await tree.process_frame
 	var res := AgentJobs.result(String(r["job"]))
 	AgentJobs.forget(String(r["job"]))

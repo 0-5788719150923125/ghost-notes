@@ -5,25 +5,29 @@ extends SceneTree
 ## (data/formats/, a format made of parts), is mounted headless, and through each one's rig, as its format set it up:
 ##
 ## - every kind of element ([constant Surroundings.KINDS]) shows once added: what it dresses differs from the block without it,
-##   and its group's part has it (a light the exposure its brightness says, the rest of the light shafts or beams in the rays, a
-##   fog the scene's volumetric fog and a fog volume in the air, motes the air's motes, a sound what is heard); and its first
-##   property set away from what its number draws shows too;
+##   and its group's part has it (a light the exposure its brightness says; a room light the room's light - a sky its fill at its
+##   strength and the world's ambient its, a sun the sun, a lamp out of the shot a lamp of its own; the rest of the light shafts
+##   or beams in the rays; a fog the scene's volumetric fog and a fog volume in the air, motes the air's motes, a sound what is
+##   heard); and its first property set away from what its number draws shows too;
 ## - that change re-dresses only the parts its group feeds, an element of every other group standing as it was; the same block
 ##   again re-dresses nothing;
 ## - each lit prop the format shines at its share;
-## - release leaves nothing dressed, and the next apply dresses it all again;
-## - the format reads the note's environment from its document into its rig (the control: a document with none dresses none).
+## - release leaves nothing dressed (the room's light taken down, the world's ambient its own again), and the next apply
+##   dresses it all again;
+## - the format reads the note's environment from its document into its rig, its definition's starting entries placed in it once
+##   ([method Format.environment_of]; the control: a document with none of its own dresses no shafts and no fog).
 ##
 ## Controls that must fail: a rig whose apply skips fog (a fog leaves the volumetric fog off); a rig that builds rays only where
-## shafts are (colored beams alone show nothing); a format whose document has no environment.
+## shafts are (colored beams alone show nothing); a rig whose apply skips the room's light (a sky, a sun or a lamp out of the
+## shot lights nothing); a format whose document has no environment.
 ##
 ##   godot --headless --path . --script tests/world/environment_rig_check.gd
 
 ## What each group of elements ([constant Surroundings.GROUPS]) feeds of a rig: a change to one of its elements re-dresses these
 ## parts alone.
-const GROUP_PARTS := {"light": ["light", "own", "rays"], "air": ["fog", "air"], "sound": ["sound"]}
+const GROUP_PARTS := {"light": ["light", "room", "own", "rays"], "air": ["fog", "air"], "sound": ["sound"]}
 ## Every part a rig dresses.
-const PARTS := ["light", "own", "lit", "rays", "fog", "air", "sound"]
+const PARTS := ["light", "room", "own", "lit", "rays", "fog", "air", "sound"]
 ## The number every element tried here is drawn with.
 const SEED := 4242
 
@@ -46,7 +50,13 @@ class SkipsFog extends EnvironmentRig:
 		pass
 
 
-## A rig that builds rays only where shafts are, as a host once did: colored beams alone are a kind it does not dress.
+## A rig whose apply never builds the room's light: the control a room light must catch.
+class SkipsRoom extends EnvironmentRig:
+	func _dress_room(_light: Dictionary) -> void:
+		pass
+
+
+## A rig that builds rays only where shafts are: colored beams alone are a kind it does not dress.
 class OnlyShafts extends EnvironmentRig:
 	func _dress_rays() -> void:
 		if rays != null:
@@ -94,9 +104,11 @@ func _run() -> void:
 		if desk_like == null and is_zero_approx(rig.fog_density):
 			desk_like = _copy(rig, SkipsFog.new(Environment.new(), Node3D.new()))
 			var only := _copy(rig, OnlyShafts.new(Environment.new(), Node3D.new()))
-			_controls(desk_like, only)
+			var dark := _copy(rig, SkipsRoom.new(Environment.new(), Node3D.new()))
+			_controls(desk_like, only, dark)
 			desk_like.root.free()
 			only.root.free()
+			dark.root.free()
 		_unmount(h)
 	_ok(desk_like != null, "a format with no haze of its own lends its inputs to the controls")
 
@@ -161,13 +173,19 @@ func _document(f: Dictionary, h: Dictionary) -> void:
 		{"kind": "shafts", "seed": SEED, "count": 3, "inner": 0}]}
 	doc.document = {"source": "", "title": "Fixture", "environment": block}
 	_read(h, doc)
-	_ok(rig.spec == Surroundings.sanitize(block) and rig.rays != null and rig.rays.root.get_child_count() == 3 and rig.air != null
-		and not rig.air.fogs.is_empty() and rig.env.volumetric_fog_enabled,
+	# (the block as the format shows it: its definition's starting entries placed in it once, [method Format.environment_of])
+	var shown := func() -> Array: return Surroundings.sanitize(Format.environment_of(m, doc.document))["elements"]
+	_ok(rig.spec["elements"] == shown.call() and rig.rays != null
+		and rig.rays.root.get_child_count() == 3 and rig.air != null and not rig.air.fogs.is_empty()
+			and rig.env.volumetric_fog_enabled,
 		"%s reads the note's environment into its rig: three shafts and a fog" % f["key"])
 	doc.document = {"source": "", "title": "Fixture"}
 	_read(h, doc)
-	_ok((rig.spec["elements"] as Array).is_empty() and rig.rays == null and rig.air == null,
-		"CONTROL: %s's document with no environment dresses none" % f["key"])
+	var shafts := 0 if rig.rays == null else rig.rays.root.get_child_count()
+	_ok(rig.spec["elements"] == shown.call() and shafts == 0
+		and (rig.air == null or rig.air.fogs.is_empty()),
+		"CONTROL: %s's document with no environment of its own dresses no shafts and no fog, only its format's starting entries"
+			% f["key"])
 	if not h.has("part"):
 		m.set("_subs", null)
 
@@ -249,8 +267,8 @@ func _field(kind: String) -> Dictionary:
 
 
 ## Why [param kind] in [member EnvironmentRig.spec] does not show in its group's part ("" where it does): the light at its
-## brightness in the exposure; any other light in the rays; a fog in the volumetric fog and a fog volume; motes in the air's
-## motes; a sound in what is heard.
+## brightness in the exposure; a room light in the room's light ([method _room_shows]); any other light in the rays; a fog in the
+## volumetric fog and a fog volume; motes in the air's motes; a sound in what is heard.
 func _shows(rig: EnvironmentRig, kind: String) -> String:
 	var row: Dictionary = Surroundings.KINDS[kind]
 	var all: Array = rig.spec["elements"]
@@ -267,6 +285,8 @@ func _shows(rig: EnvironmentRig, kind: String) -> String:
 				var want := rig.exposure * Surroundings.brightness(rig.spec)
 				return "" if is_equal_approx(float(rig.env.get_meta(Tonemaps.BASE_META, -1.0)), want) \
 					else "the exposure is not its brightness"
+			if kind in Surroundings.ROOM_KINDS:
+				return _room_shows(rig, kind, all[at])
 			if rig.rays == null or not (rig.rays.root.get_meta("levels", {}) as Dictionary).has(at):
 				return "no rays for it"
 		"air":
@@ -290,14 +310,39 @@ func _shows(rig: EnvironmentRig, kind: String) -> String:
 	return ""
 
 
-## What [param rig] has dressed, in words: the exposure and the volumetric fog, the rays and the air (every node, its transform,
-## its material's settings and its instances), each lit prop's scale and what is heard.
+## Why room light [param el] of [param kind] does not show in [param rig]'s room's light ("" where it does): a sky its fill at its
+## strength, the world's ambient as that fill gives it; a sun the sun; a lamp out of the shot a lamp for each one in use.
+func _room_shows(rig: EnvironmentRig, kind: String, el: Dictionary) -> String:
+	var room = rig.room
+	if room == null:
+		return "no room light"
+	var v := Surroundings.values_of(el)
+	match kind:
+		"sky":
+			if not is_equal_approx(float((room.light["sky"] as Dictionary)["strength"]), float(v["strength"])):
+				return "the room's fill is not its strength"
+			if rig.env != null and not is_equal_approx(rig.env.ambient_light_energy, room.sky_energy * (1.0 - room.sky_top)):
+				return "the world's ambient is not the room's fill"
+		"sun":
+			if room.sun == null:
+				return "no sun"
+		"room_lamp":
+			if room.lamps.size() != Surroundings.in_use(rig.spec, "light").filter(func(e: Dictionary) -> bool:
+					return String(e["kind"]) == "room_lamp").size():
+				return "no lamp for it"
+	return ""
+
+
+## What [param rig] has dressed, in words: the exposure, the world's ambient and the volumetric fog, the room's light, the rays
+## and the air (every node, its transform, a light's color and strength, its material's settings and its instances), each lit
+## prop's scale and what is heard.
 func _seen(rig: EnvironmentRig) -> String:
 	var out := PackedStringArray()
 	var e := rig.env
-	out.append("exposure %s fog %s %s %s %s"
-		% [e.get_meta(Tonemaps.BASE_META, -1.0), e.volumetric_fog_enabled, e.volumetric_fog_density,
-		e.volumetric_fog_albedo, e.volumetric_fog_length])
+	out.append("exposure %s ambient %s %s fog %s %s %s %s"
+		% [e.get_meta(Tonemaps.BASE_META, -1.0), e.ambient_light_color, e.ambient_light_energy, e.volumetric_fog_enabled,
+		e.volumetric_fog_density, e.volumetric_fog_albedo, e.volumetric_fog_length])
+	out.append("room " + (_nodes(rig.room.root) if rig.room != null else "-"))
 	out.append("rays " + (_nodes(rig.rays.root) if rig.rays != null else "-"))
 	out.append("air " + (_nodes(rig.air.root) if rig.air != null else "-"))
 	for k in rig._lit:
@@ -308,6 +353,8 @@ func _seen(rig: EnvironmentRig) -> String:
 
 func _nodes(n: Node) -> String:
 	var line := "%s %s" % [n.get_class(), (n as Node3D).transform if n is Node3D else ""]
+	if n is Light3D:
+		line += " %s %s" % [(n as Light3D).light_color, (n as Light3D).light_energy]
 	if n is GeometryInstance3D and (n as GeometryInstance3D).material_override is ShaderMaterial:
 		line += _params((n as GeometryInstance3D).material_override as ShaderMaterial)
 	if n is FogVolume and (n as FogVolume).material is ShaderMaterial:
@@ -360,18 +407,24 @@ func _lit(host: String, rig: EnvironmentRig) -> void:
 	rig.apply({})
 
 
-## Release leaves nothing dressed, and the next apply dresses every part again.
+## Release leaves nothing dressed (the world's ambient its own again), and the next apply dresses every part again.
 func _release(host: String, rig: EnvironmentRig) -> void:
 	var block := {"elements": [{"kind": "shafts", "seed": SEED}, {"kind": "beams", "seed": SEED}, {"kind": "fog", "seed": SEED},
-		{"kind": "dust", "seed": SEED}]}
+		{"kind": "dust", "seed": SEED}, {"kind": "sky", "seed": SEED, "strength": 0.9}]}
+	rig.apply({})
+	var own_ambient := rig.env.ambient_light_energy if rig.env != null else 0.0
 	rig.apply(block)
 	var rays_root := rig.rays.root if rig.rays != null else null
 	var air_root := rig.air.root if rig.air != null else null
+	var room_root: Node = rig.room.root if rig.room != null else null
 	rig.release()
-	_ok(rays_root != null and air_root != null and rig.rays == null and rig.air == null and rays_root.is_queued_for_deletion()
-		and air_root.is_queued_for_deletion(), "%s: release leaves nothing dressed" % host)
+	_ok(rays_root != null and air_root != null and room_root != null and rig.rays == null and rig.air == null
+		and rig.room == null and rays_root.is_queued_for_deletion() and air_root.is_queued_for_deletion()
+		and room_root.is_queued_for_deletion()
+			and (rig.env == null or is_equal_approx(rig.env.ambient_light_energy, own_ambient)),
+		"%s: release leaves nothing dressed, its own ambient again" % host)
 	var done := rig.apply(block)
-	_ok(PARTS.all(func(p: String) -> bool: return done.has(p)) and rig.rays != null and rig.air != null,
+	_ok(PARTS.all(func(p: String) -> bool: return done.has(p)) and rig.rays != null and rig.air != null and rig.room != null,
 		"%s: the next apply dresses it all again (%s)" % [host, done.keys()])
 	rig.apply({})
 
@@ -383,13 +436,13 @@ func _copy(from: EnvironmentRig, to: EnvironmentRig) -> EnvironmentRig:
 	for p in from.get_property_list():
 		var n := String((p as Dictionary)["name"])
 		if int((p as Dictionary)["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and not n.begins_with("_") \
-				and not n in ["env", "root", "spec", "rays", "air", "tune_own"]:
+				and not n in ["env", "root", "spec", "rays", "air", "room", "tune_own"]:
 			to.set(n, from.get(n))
 	root.add_child(to.root)
 	return to
 
 
-func _controls(skips_fog: EnvironmentRig, only_shafts: EnvironmentRig) -> void:
+func _controls(skips_fog: EnvironmentRig, only_shafts: EnvironmentRig, skips_room: EnvironmentRig) -> void:
 	print("-- the controls")
 	for kind in Surroundings.KINDS:
 		var fx: Dictionary = (Surroundings.KINDS[kind] as Dictionary).get("effect", {})
@@ -402,5 +455,10 @@ func _controls(skips_fog: EnvironmentRig, only_shafts: EnvironmentRig) -> void:
 	_ok(not why.is_empty(), "CONTROL: a rig that builds rays only for shafts fails colored beams alone (%s)" % why)
 	only_shafts.apply({"elements": [{"kind": "beams", "seed": SEED}, {"kind": "shafts", "seed": SEED}]})
 	_ok(_shows(only_shafts, "beams").is_empty(), "...and with shafts beside them, it shows them")
+	for kind in Surroundings.ROOM_KINDS:
+		skips_room.apply({"elements": [{"kind": kind, "seed": SEED}]})
+		var dark := _shows(skips_room, String(kind))
+		_ok(not dark.is_empty(), "CONTROL: a rig that skips the room's light fails %s (%s)" % [kind, dark])
 	skips_fog.release()
 	only_shafts.release()
+	skips_room.release()

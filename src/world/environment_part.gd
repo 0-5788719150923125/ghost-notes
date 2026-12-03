@@ -15,10 +15,12 @@ class_name EnvironmentPart
 ## through its window to the light, [method EnvironmentRig.toward_window], `rays_from` where it has none) or `toward` (the way to
 ## its own shafts' light) with `reach` (how far they fall), `own_key` and `own_fog` (its own colors over the preset's), `camera`
 ## and `fov` (where its air is laid out for), `regions` (its own places for the air, in place of this part's boxes), `stage` (what
-## the air is laid out in beside them, [member EnvironmentRig.stage_more]) and `air_seed` (what varies the air, in place of the
-## session's) - and its own lights the block tunes by answering `environment_tune()` ([member
-## EnvironmentRig.tune_own]: a lamp, candles). One whose look changed says [method redress]. One whose own lights flicker hands
-## each frame's levels by answering `environment_levels(t)`.
+## the air is laid out in beside them, [member EnvironmentRig.stage_more]), `air_seed` (what varies the air, in place of the
+## session's), `room_stage`, `window` and `room_hot` (where the room's light is laid out, what its sun falls through and the
+## palest thing it falls on: [member EnvironmentRig.room_stage]) - and its own lights the block tunes by answering
+## `environment_tune()` ([member EnvironmentRig.tune_own]: a lamp, candles). One whose look changed says [method redress]. One
+## whose own lights flicker hands each frame's levels by answering `environment_levels(t)`. A part with a room light of its own
+## asks `environment_room` whether the Environment lights the room instead ([method environment_room]).
 ##
 ## Applied as the reading's document changes ([LiveDocument], counted here, never compared), ticked each frame, let go as the
 ## format leaves (a session's end only forgets the document, so the next one dresses it again with its own seed).
@@ -74,6 +76,12 @@ var _shone: Dictionary = {}
 ## The rig that dresses it, once the format's world stands (null before): for a test to look through.
 func rig() -> EnvironmentRig:
 	return _rig
+
+
+## Whether the note's Environment lights the room itself ([method EnvironmentRig.lights_room]): a part's own room light stands
+## down while it does.
+func environment_room() -> bool:
+	return _rig != null and _rig.lights_room()
 
 
 func begin_session() -> void:
@@ -202,6 +210,12 @@ func apply(doc: Variant) -> void:
 		_rig.regions = given["regions"]
 	if given.get("stage") is Dictionary:
 		_rig.stage_more = given["stage"]
+	if given.get("room_stage") is Dictionary:
+		_rig.room_stage = given["room_stage"]
+	if given.get("window") is Dictionary:
+		_rig.window = given["window"]
+	if given.has("room_hot"):
+		_rig.room_hot = float(given["room_hot"])
 	_rig.air_seed = int(given["air_seed"]) if given.has("air_seed") \
 		else hash([format.feed.session_seed(), String(setting("air_salt"))])
 	_rig.apply(d.get("environment"), given.get("elements", []) if given.get("elements") is Array else [])

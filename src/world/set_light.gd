@@ -79,6 +79,9 @@ var paper_lum := 0.0
 
 ## The wind the light plans ([method build]): the owner's air blows by it too.
 var wind := {}
+## Whether the note's Environment lights the room itself ([method EnvironmentRig.lights_room]): the set's own rig stands down,
+## hidden and unticked, while it does.
+var given_room := false
 
 var _flame_n := 0                     # flames lit so far, each with its own flicker
 var _glows: Array = []              # [{light, base, energy, flicker}] - candles in the room, out of shot
@@ -293,10 +296,12 @@ func _hot_lum() -> float:
 	return maxf(hot, paper_lum * 0.85)
 
 
-## The light at show time [param t].
+## The light at show time [param t]: the set's own rig, unless the Environment lights the room ([member given_room]).
 func tick(t: float) -> void:
 	if _rig != null:
-		_rig.tick(t)
+		_rig.root.visible = not given_room
+		if not given_room:
+			_rig.tick(t)
 
 
 ## What leads the light, in words: a candle (by its thing's name), the sun or a lamp of the table's own

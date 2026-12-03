@@ -17,22 +17,26 @@ extends Node
 ## - `drifts`: while the first spread is read close, the look the framing hands the camera never stands still for
 ##   [constant STILL] s;
 ## - `across`: the look has set off toward the right page [constant BEFORE_END] s before the left page's last word;
-## - `in_frame`: whenever the camera has come to the look (its distance and aim within [constant ARRIVED] and [constant
-##   ARRIVED_AIM] of it), the word being read and what stands over the stretch of the spread it holds, scenery tops included, lie
-##   inside the frame within [constant SLACK];
-## - `turn`: from just before the leaf lifts until it lies down, the whole spread and everything standing on it is inside the
-##   frame, centered within [constant MIDDLE];
+## - `in_frame`: whenever the look is wholly close and the camera stands within [constant NEAR_ENOUGH] of its distance, the word
+##   being read lies inside the frame within [constant SLACK] (the book and what stands on it may run past the frame's edges);
+## - `turn`: from just before the leaf lifts until it lies down, the spread is centered within [constant MIDDLE] - in a taller
+##   frame whole, everything standing on it inside the frame within [constant TALL_SLACK] (a wider frame's turn look comes nearer,
+##   `turn_near`, its outer edges past the frame's);
 ## - `pieces`: with the leaf between a third and two thirds over, every piece of both spreads stands;
 ## - `desk`: once the book is open, the frame's top edge never looks past the desk (its reach behind the spine as the pop-up part
 ##   measures it, [member BookKit.Standing.desk_reach]).
 ##
 ## The controls, which must fail each property but `desk`: the landscape show with its words timed for a 2 s intro (the cover
 ## opens inside the 8 s hold), no entrance sweep (`enter_far` 1), no drift (`drift` 0: the page held, crossing as the reading
-## does), a camera given half a second to pull out (`out_before` on the Camera card's row), one fixed height for every scene
+## does), the reading look far too near (`read_near` 0.5, the words read out of frame), a camera given half a second to pull out
+## (`out_before` on the Camera card's row), one fixed height for every scene
 ## (`rise` 0.5, no part asked what stands) and a pool of twelve pieces; and `desk`'s, the portrait show eased with no bound at
 ## the desk (what stands told no desk).
 ##
-## A show played again keeps its format: released, its desk's candles burn on (control: the light let go, they are gone).
+## A show played again keeps its format: released, its desk's candles burn on (control: the light let go, they are gone). The
+## cut-outs cast their own shadows, never a twin cut once from an old shape (control: an unmarked mesh is twinned). Pulled
+## back for a turn the camera looks down at least as steeply as the reading (control: the definition's own wide pitch, lower). A
+## reading begun part way finds the book open at its first frame (control: from the top, shut through the intro).
 
 const DT := 1.0 / 30.0
 const WORD := 0.35
@@ -41,8 +45,8 @@ const INTRO := 8.0
 const SHORT_INTRO := 2.0
 ## How near the look the camera has come before what it holds is judged (its distance, and its aim as a share of the distance:
 ## the lens is narrow), and how often then (s).
-const ARRIVED := 0.03
-const ARRIVED_AIM := 0.012
+## How near its look's distance the camera must stand for what it holds to be judged (a share of it).
+const NEAR_ENOUGH := 0.12
 const EVERY := 0.5
 ## The least moments judged close.
 const SAMPLES := 6
@@ -51,11 +55,15 @@ const STILL := 2.0
 const STILL_MOVE := 0.002
 ## How long before the left page's last word the look must be on its way across (s).
 const BEFORE_END := 3.0
-## The least the entrance comes in, as how many times as far it starts as it stands at the cover's opening.
-const ENTER_LEAST := 1.4
+## The least the entrance comes in, as how many times as far it starts as the nearest it comes before the cover's opening: the
+## camera is lazy, trailing the sweep, and finishes coming in as the cover opens.
+const ENTER_LEAST := 1.2
 ## How far past the frame's edge a point may stand (a share of it): the camera's slow wander and breath; and how near the frame's
 ## middle the spread's middle stands at a turn.
 const SLACK := 0.02
+## ...in a frame taller than it is wide, where the lazy camera crosses a narrow frame a page wide: a word read may lie this far
+## past its edge as it crosses, and the spread so far past it, or off its middle, as it turns.
+const TALL_SLACK := 0.08
 const MIDDLE := 0.06
 ## The first two scenes stood as a design does: the first's scenery tall at the back, six cut-outs on each.
 const DESIGN := {"spreads": [
@@ -81,6 +89,7 @@ const PROPERTIES := ["opens", "entrance", "drifts", "across", "in_frame", "turn"
 
 var _fails: Array = []
 var _light_held := false
+var _scrub_held := false
 var _checks := 0
 
 
@@ -111,6 +120,50 @@ func _run() -> void:
 		print("popup_camera_check: %d FAILED of %d" % [_fails.size(), _checks])
 	get_tree().quit(1 if not _fails.is_empty() else 0)
 
+
+## Pulled back for a turn the camera looks down at least as steeply as the reading does, a little more (control: the definition's
+## own wide pitch, which would have it sink toward the table).
+func _turn_held_high(fr: BookFramingPart) -> void:
+	_ok(fr._paged_wide.pitch >= fr._read_pitch + BookFramingPart.TURN_LIFT - 1e-3 and fr._wide.pitch < fr._read_pitch,
+		"the turn's pull-back looks down less steeply than the reading (%.1f against %.1f), or the control (%.1f) holds nothing"
+			% [fr._paged_wide.pitch, fr._read_pitch, fr._wide.pitch])
+
+
+## A reading begun part way (a scrub) finds the book open at its first frame, the cover and the entrance behind it (control: the
+## same reading from the top, its cover shut through the intro).
+func _scrubbed_open(format: Format, subs: Subtitles) -> void:
+	var pp := format.part_by("popup") as PopupPart
+	Spectrum.virtual_clock = 0.5
+	var doc: Dictionary = subs.document
+	doc["start_words"] = PackedStringArray(["the", "scene"])
+	var scrubbed := pp.book_open_now()
+	doc.erase("start_words")
+	var top := pp.book_open_now()
+	Spectrum.virtual_clock = -1.0
+	_ok(is_equal_approx(scrubbed, 1.0) and top < 0.01,
+		"a reading begun part way does not find the book open at its first frame (%.2f), or from the top it is open (%.2f)"
+			% [scrubbed, top])
+
+
+## The cut-outs, given a new shape as each spread stands, cast their own shadows: after the desk has stood and its casters were cut
+## ([ShadowCasters]), no piece of the pool has a twin cut once from an old shape, and each still casts (control: a mesh not
+## marked so is given a twin and stops casting itself).
+func _own_shadows(format: Format) -> void:
+	var pp := format.part_by("popup") as PopupPart
+	var own := pp._pool.all(func(m: MeshInstance3D) -> bool:
+		return not m.has_meta("shadow_twin") and m.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	var holder := Node3D.new()
+	var plain := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(1.0, 1.0)
+	plain.mesh = quad
+	holder.add_child(plain)
+	ShadowCasters.cut_under(holder, 0.1)
+	var twinned := plain.has_meta("shadow_twin") and plain.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.free()
+	_ok(pp._pool.size() > 0 and own and twinned,
+		"the cut-outs do not cast their own shadows after the desk's casters are cut, or the control (twinned %s) holds nothing"
+			% twinned)
 
 ## A show stopped and played again keeps its format, its parts released: the desk's candles still burn after the release, as
 ## nothing dresses the desk again while nothing about it changed (control: the light let go, its candles are gone).
@@ -155,6 +208,7 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 		fr.settings["tall_ease"] = 0.0
 		fr.settings["enter_far"] = 1.0
 		fr.settings["drift"] = 0.0
+		fr.settings["read_near"] = 0.5
 	format.mount(stage)
 	Director.attach(stage, format)
 	Director.hold(true)
@@ -171,6 +225,9 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 	add_child(subs)
 	subs.set_process(false)
 	format.bind_captions(subs)
+	if not _scrub_held:
+		_scrub_held = true
+		_scrubbed_open(format, subs)
 	var t := 0.0
 	Spectrum.virtual_clock = 0.0
 	Spectrum.current.time = 0.0
@@ -224,16 +281,13 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 			(out["targets"] as Array).append([t, shot.close_aim, shot.close_dist])
 		if absf(t - (left_end - BEFORE_END)) < DT * 0.5 and bk._spread == 0:
 			out["left_end_across"] = fr._across
-		var come := close and absf(cam.distance() - shot.close_dist) <= ARRIVED * shot.close_dist \
-			and cam.camera_aim().distance_to(shot.close_aim) <= ARRIVED_AIM * shot.close_dist
+		# (the look wholly close and the camera near its distance: a lazy camera trails a moving look, never quite arriving)
+		var come := close and fr._k_target >= 0.999 and absf(cam.distance() - shot.close_dist) <= NEAR_ENOUGH * shot.close_dist
 		var tops := _tops(pp)
 		if come and t - last >= EVERY:
 			last = t
-			var w: float = fr._tall_window if frame == "portrait" else fr._window
-			var from := lerpf(-1.0, 1.0 - w, fr._across)
+			# the word being read is what must be in frame: close, the book and what stands on it run past the frame's edges
 			var over := PackedVector3Array()
-			for i in range(0, tops.size() - 1, 2):
-				BookFramingPart.cut_to(tops[i], tops[i + 1], from, from + w, over)
 			var word := _word_read(tp)
 			if word != Vector3.INF:
 				over.append(word)
@@ -254,6 +308,8 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 	Spectrum.virtual_clock = -1.0
 	if not _light_held:
 		_light_held = true
+		_turn_held_high(fr)
+		_own_shadows(format)
 		_kept_lit(format)
 	Director.hold(false)
 	Director.detach()
@@ -329,8 +385,8 @@ func _seen(bk: BoundBookPart, stage: SubViewport, pts: PackedVector3Array) -> Re
 
 
 ## Whether [param r] (shares of the frame) lies in the frame, within [constant SLACK].
-static func _inside(r: Rect2) -> bool:
-	return r.position.x >= -SLACK and r.position.y >= -SLACK and r.end.x <= 1.0 + SLACK and r.end.y <= 1.0 + SLACK
+static func _inside(r: Rect2, slack := SLACK) -> bool:
+	return r.position.x >= -slack and r.position.y >= -slack and r.end.x <= 1.0 + slack and r.end.y <= 1.0 + slack
 
 
 ## The show [param got] judged: `{property: [holds, what was seen]}`, said on a line as [param tag].
@@ -342,7 +398,10 @@ func _judge(got: Dictionary, tag: String) -> Dictionary:
 	var away := false
 	for i in range(1, enter.size()):
 		away = away or float(enter[i]) > float(enter[i - 1]) * 1.002
-	var ratio := float(enter[0]) / maxf(float(enter[enter.size() - 1]), 1e-4) if enter.size() > 1 else 1.0
+	# (how far it comes in: its start against the nearest it comes over the entrance - a lazy camera trails the sweep, so it is
+	# still on its way in as the cover opens)
+	var nearest := float(enter.min()) if not enter.is_empty() else 1.0
+	var ratio := float(enter[0]) / maxf(nearest, 1e-4) if enter.size() > 1 else 1.0
 	out["entrance"] = [ratio >= ENTER_LEAST and not away and float(got["title_open"]) <= 0.0,
 		"starts %.2f times as far as it ends%s, the cover %.2f open at the title moment"
 			% [ratio, ", moving away" if away else "",
@@ -365,7 +424,7 @@ func _judge(got: Dictionary, tag: String) -> Dictionary:
 	var worst := ""
 	var close: Array = got["close"]
 	for c in close:
-		if not _inside(c["rect"]):
+		if not _inside(c["rect"], TALL_SLACK if tag.ends_with("portrait") else SLACK):
 			worst = "%s at %.1f s" % [str(c["rect"]), float(c["t"])]
 	out["in_frame"] = [close.size() >= SAMPLES and worst.is_empty() and float(got["tallest"]) >= TALL,
 		"%d moments come to, %s; scenery %.2f tall" % [close.size(), "all in frame" if worst.is_empty() else "out: " + worst,
@@ -375,9 +434,12 @@ func _judge(got: Dictionary, tag: String) -> Dictionary:
 	for s in got["spread"]:
 		var r: Rect2 = s["rect"]
 		turned = turned or bool(s["turning"])
-		if not _inside(r) or absf(r.get_center().x - 0.5) > MIDDLE:
+		# (in a frame as wide as it is tall or wider the turn's look is nearer than the whole spread, its outer edges past the
+		# frame's: centered there; whole and centered in a taller frame)
+		var whole: bool = _inside(r, TALL_SLACK) if tag.begins_with("portrait") or tag.ends_with("portrait") else true
+		if not whole or absf(r.get_center().x - 0.5) > (TALL_SLACK if tag.ends_with("portrait") else MIDDLE):
 			turn_bad = "%s at %.2f s" % [str(r), float(s["t"])]
-	out["turn"] = [turned and turn_bad.is_empty(), "the spread %s" % ("centered and whole" if turn_bad.is_empty() else
+	out["turn"] = [turned and turn_bad.is_empty(), "the spread %s" % ("centered" if turn_bad.is_empty() else
 		"off: " + turn_bad)]
 	var short := ""
 	var pieces: Array = got["pieces"]

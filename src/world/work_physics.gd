@@ -1492,7 +1492,7 @@ func _make_loose(parts: Dictionary) -> void:
 				for mesh in (sd as Dictionary)["meshes"]:
 					var node := mesh as MeshInstance3D
 					var xf := work._world_of(node)
-					for q in node.mesh.get_faces():
+					for q in MeshFaces.of(node.mesh):
 						var p := xf * q
 						var key := Vector3i((p * 1000000.0).round())
 						if not indices.has(key):

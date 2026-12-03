@@ -221,6 +221,10 @@ var _head_placed := false
 ## table.
 var environment := func() -> PropSection: return null
 
+## The note's Environment block with the scene's own light set out as entries, its show's to hand (`(block) -> Dictionary`; a
+## desk's rows hand the light its number draws, [method DeskRows.lights_of]): what the Environment card lists. None, as it is.
+var own_lights := Callable()
+
 ## The author changed the script by hand (never a document arriving): for a component that keeps count of what
 ## an edit changes (a table show's brief changes the next episode, not this one).
 signal source_edited

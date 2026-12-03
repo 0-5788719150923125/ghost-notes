@@ -27,8 +27,9 @@ extends SceneTree
 ## ([method BookFramingPart.page_wanted]); a scene standing taller than its height eases the pitch, never under the least
 ## ([method BookFramingPart.eased]), a panel's top edge is cut to the page it stands over ([method BookFramingPart.cut_to]); the
 ## close look drifts steadily across a spread's reading, held (drift 0) only steps onto the right page, a firm one keeps most of
-## the way for the crossing, it follows the reading down its page ([PageDrift]), and is moved so no bare desk stands beside the
-## book, centered where the book is narrower than the frame ([method PageDrift.compose]).
+## the way for the crossing ([PageDrift]).
+## The page block is closed at the spine under the leaves' dip, its ends under their curve (control: no gap, nothing built). A
+## scene too long for its spread is set smaller and kept on it, never spilling onto a bare spread.
 ## Shown on the mounted book by tests/format/popup_camera_check.gd.
 ##
 ## Controls that must fail: a cover drawn over its whole board meets its title's and author's bands, a novel's layout of the same
@@ -192,6 +193,8 @@ func _layout() -> void:
 		% [nl, nr])
 	_ok(short_pages.keys() == [4], "a scene of two lines is split over its pages: %s" % str(short_pages.keys()))
 	_split_balance()
+	_gutter()
+	_long_scene()
 	_ok(back_words > 10, "the sources are not set at the back")
 	# a paragraph's end near the middle is passed over where what follows it would not fit on the right page
 	var lorem := "lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt labore dolore magna aliqua".split(" ")
@@ -240,6 +243,59 @@ func _split_balance() -> void:
 	_ok(absi(int(far[0]) - int(far[1])) <= 2 and int(near[0]) == 5,
 		"a paragraph's end far from half is passed over for balance (%s), one a line from it taken (control: %s)"
 			% [str(far), str(near)])
+
+
+## The page block is filled in to the spine under the leaves' dip into the gutter: every point of its top lies under the leaves'
+## own curve and over the boards, it reaches from the spine to the block it meets, and its head and tail are closed (control: no
+## gap to fill, nothing built).
+func _gutter() -> void:
+	var base := BoundBookPart.FLOOR_Y + 0.03
+	var m := BoundBookPart.gutter_mesh(1.0, 0.32, base)
+	var under := true
+	var span := Vector2(INF, -INF)
+	var ends := {}
+	for v in (m.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array) if m != null else PackedVector3Array():
+		var curve := lerpf(BoundBookPart.SPINE_Y, base, 1.0 - exp(-v.x * 9.0))
+		under = under and v.y <= curve + 1e-5 and v.y >= BoundBookPart.FLOOR_Y - 1e-5
+		span = Vector2(minf(span.x, v.x), maxf(span.y, v.x))
+		ends[snappedf(v.z, 0.001)] = true
+	_ok(m != null and under and absf(span.x) < 1e-5 and absf(span.y - 0.32) < 1e-5 and ends.size() == 2
+		and BoundBookPart.gutter_mesh(1.0, 0.0, base) == null,
+		"the gutter is not filled under the leaves' dip from the spine to the block, or something is built with no gap (%s, %s)"
+			% [str(span), str(ends.keys())])
+
+
+## A scene whose words would outrun its spread at the book's size is set smaller and kept on its own spread, never spilling onto
+## a spread with nothing standing (its words set below the book's size, as only words that would outrun their spread are).
+func _long_scene() -> void:
+	var long := ""
+	for i in 15:
+		long += "The long scene goes on and on with words enough to run past one spread. "
+	var doc := "<!-- popup: a lighthouse -->\n\nA short first scene.\n\n<!-- popup: a fishing boat -->\n\n%s" % long
+	var lay := PopupLayout.new()
+	lay.build(doc, func(_k: String) -> Vector2: return Vector2.ZERO)
+	var fs := {}
+	var last_spread := -1
+	for w in lay.words:
+		last_spread = maxi(last_spread, int(w["page"]) / 2)
+		fs[int(w["fs"])] = true
+	_ok(lay.spreads() == 2 and last_spread == 1 and fs.keys().any(func(f: int) -> bool: return f < PopupLayout.POPUP_FS)
+		and fs.keys().all(func(f: int) -> bool: return f >= PopupLayout.POPUP_FS_LEAST),
+		"a long scene spills past its own spread or is not set smaller (%d spreads, sizes %s)" % [lay.spreads(), str(fs.keys())])
+	# ...and with its citations footnoted, whose notes take the pages' foot that one measured column never shows
+	var cited := ""
+	for i in 11:
+		cited += "The long scene goes on and on with words enough to run past one spread (Plutarch, %d). " % (1900 + i)
+	var noted := PopupLayout.new()
+	noted.citations = {"citations": "footnotes", "citation_marks": "numbers", "references": "hidden"}
+	noted.build("<!-- popup: a lighthouse -->\n\nA short first scene.\n\n<!-- popup: a fishing boat -->\n\n%s" % cited,
+		func(_k: String) -> Vector2: return Vector2.ZERO)
+	var noted_last := -1
+	for w in noted.words:
+		noted_last = maxi(noted_last, int(w["page"]) / 2)
+	_ok(noted.spreads() == 2 and noted_last == 1,
+		"a long scene with footnotes spills past its own spread (%d spreads, its words to spread %d)" % [noted.spreads(),
+			noted_last])
 
 func _crease() -> void:
 	var left := Vector3(-1.0, 0.0, 0.0)
@@ -663,27 +719,46 @@ func _reading_camera() -> void:
 	BookFramingPart.cut_to(Vector3(0.2, 0.9, -0.6), Vector3(0.6, 0.9, -0.5), -1.0, 0.0, none)
 	_ok(cut.size() == 2 and cut[0].is_equal_approx(Vector3(-0.4, 0.9, -0.6)) and cut[1].is_equal_approx(Vector3(0.0, 0.9, -0.56))
 		and none.is_empty(), "a panel's top edge is not cut to the page it stands over: %s, %s" % [str(cut), str(none)])
-	# the drift across a spread read from 10 s to 40 s, its right page from 25 s: a steady drift, or the step onto the right page
-	var drift := [PageDrift.across_at(5.0, 10.0, 40.0, 25.0, 0.0, 1.0), PageDrift.across_at(20.0, 10.0, 40.0, 25.0, 0.0, 1.0),
-		PageDrift.across_at(30.0, 10.0, 40.0, 25.0, 0.0, 1.0), PageDrift.across_at(45.0, 10.0, 40.0, 25.0, 0.0, 1.0)]
-	_ok(drift[0] == 0.0 and drift[1] > 0.1 and drift[1] < drift[2] and drift[2] < 1.0 and drift[3] == 1.0,
-		"the close look does not drift steadily across the spread's reading: %s" % str(drift))
-	_ok(PageDrift.across_at(20.0, 10.0, 40.0, 25.0, 0.0, 0.0) == 0.0 and PageDrift.across_at(26.0, 10.0, 40.0, 25.0, 0.0, 0.0)
-		== 1.0
-		and PageDrift.across_at(20.0, 10.0, 40.0, INF, 0.0, 1.0) == 0.0,
+	# the drift across a spread of words 10 to 40, its right page from word 25: from a share of the way across before its first
+	# word, steadily to the right end at its last - counted in words, whatever the voice has timed yet
+	var drift := [PageDrift.across_words(5, 10, 40, 25, 0.0, 1.0), PageDrift.across_words(20, 10, 40, 25, 0.0, 1.0),
+		PageDrift.across_words(30, 10, 40, 25, 0.0, 1.0), PageDrift.across_words(45, 10, 40, 25, 0.0, 1.0)]
+	_ok(is_equal_approx(drift[0], PageDrift.ENTER) and PageDrift.ENTER > 0.0 and drift[1] > drift[0] and drift[1] < drift[2]
+		and drift[2] < 1.0 and drift[3] == 1.0,
+		"the close look does not start a share across and drift steadily through the spread's words: %s" % str(drift))
+	# one constant speed between its short eases (control: a smoothstep's speed swings from slow ends to a quick middle)
+	var speeds := []
+	var smooth := []
+	for i in 5:
+		var a := 0.2 + 0.12 * i
+		speeds.append(PageDrift.steady(a + 0.06) - PageDrift.steady(a))
+		smooth.append(smoothstep(0.0, 1.0, a + 0.06) - smoothstep(0.0, 1.0, a))
+	_ok(speeds.max() - speeds.min() < 1e-4 and smooth.max() - smooth.min() > 0.01 and is_equal_approx(PageDrift.steady(1.0), 1.0)
+		and PageDrift.steady(0.0) == 0.0,
+		"the drift does not pan at one speed between its eases (%s), or the control (%s) holds nothing"
+			% [str(speeds), str(smooth)])
+	_ok(PageDrift.across_words(20, 10, 40, 25, 0.0, 0.0) == 0.0 and PageDrift.across_words(26, 10, 40, 25, 0.0, 0.0) == 1.0
+		and PageDrift.across_words(20, 10, 40, -1, 0.0, 1.0) == 0.0,
 		"held (no drift), the close look does not keep the left page until the right's first word, or drifts to a right page with no words")
-	_ok(absf(PageDrift.across_at(20.0, 10.0, 40.0, 25.0, 0.9, 1.0) - 0.1 * drift[1]) < 1e-5,
+	_ok(absf(PageDrift.across_words(20, 10, 40, 25, 0.9, 1.0) - 0.1 * drift[1]) < 1e-5,
 		"a firm drift does not keep all but its share for the crossing")
-	_ok(PageDrift.down_at(15.0, 10.0, 30.0, 1.0) == 0.25 and PageDrift.down_at(15.0, 10.0, 30.0, 0.0) == 1.0,
-		"the close look does not follow the reading down its page, or follows it while held")
-	# a look narrower than the book is moved so no desk shows beside it; one wider than the book is centered on it
-	var near := BookKit.View.new(3.0, 50.0, Vector3(-0.6, 0.0, 0.0))
-	PageDrift.compose(near, Cameras.lens(20.0, 16.0 / 9.0), -1.0, 1.0, Vector2(-1.0, 0.3), 0.78, 0.95)
-	var far := BookKit.View.new(9.0, 50.0, Vector3(-0.6, 0.0, 0.0))
-	PageDrift.compose(far, Cameras.lens(20.0, 16.0 / 9.0), -1.0, 1.0, Vector2(-1.0, 0.3), 0.78, 0.95)
-	_ok(near.aim.x > -0.6 and near.aim.x < 0.0 and absf(far.aim.x) < 0.02,
-		"a look is not moved to keep bare desk from beside the book (%.3f), or a wide one not centered on it (%.3f)"
-			% [near.aim.x, far.aim.x])
+	# about a turn the look eases out, holds wide and eases in, with no corner where they meet: the spread read from 5 s, out from
+	# 20 s to the leaf lifting at 28 s, still again by 32 s (control: the step the reading camera once took, all at once)
+	var ks := []
+	var jump := 0.0
+	var t := 0.0
+	while t < 40.0:
+		var a := BookFramingPart.page_k(t, 5.0, 28.0, 32.0 if t >= 30.0 else -INF, 1.2, 8.0)
+		var b := BookFramingPart.page_k(t + 0.05, 5.0, 28.0, 32.0 if t + 0.05 >= 30.0 else -INF, 1.2, 8.0)
+		jump = maxf(jump, absf(b - a))
+		ks.append(a)
+		t += 0.05
+	var step_jump := absf(float(BookFramingPart.page_wanted(19.99, 5.0, 15.0, 28.0, -INF, 1.2, 8.0) >= 0)
+		- float(BookFramingPart.page_wanted(20.01, 5.0, 15.0, 28.0, -INF, 1.2, 8.0) >= 0))
+	_ok(jump < 0.05 and is_equal_approx(float(ks[int(10.0 / 0.05)]), 1.0) and float(ks[int(29.0 / 0.05)]) == 0.0
+		and step_jump == 1.0,
+		"the look does not ease out and in about a turn without a jump (%.3f a frame), or the control (%.0f) holds nothing"
+			% [jump, step_jump])
 
 
 ## The most of a frame (0 middle, 1 its edge), across and up, that [param pts] reach seen by the look [param f] from

@@ -148,7 +148,7 @@ func desk_ensure_doc() -> void:
 	if key == dk._doc_key:
 		# the desk, what is on it and its light, chosen while it plays ([LetterRows]): the desk dressed again, the letter
 		# as it is; nothing it writes, and nothing the voice says, depends on them
-		var picks := DeskLook.picks_of(letter, dk.environment)
+		var picks := DeskLook.picks_of(letter, dk.environment, _desk_of(letter), DeskLook.told_by(format))
 		if picks != dk.picks or _desk_of(letter) != pg._seed:
 			_set_desk(picks, _desk_of(letter))
 		return
@@ -196,7 +196,7 @@ func load_letter(source: String, letter: Dictionary, start := PackedStringArray(
 				sp["back"] = PenPlan.RESUME_LEAD
 			images.append(sp)
 	gs.take(lens, LetterScript.pens_of(source))
-	_set_desk(DeskLook.picks_of(letter, dk.environment), _desk_of(letter))
+	_set_desk(DeskLook.picks_of(letter, dk.environment, _desk_of(letter), DeskLook.told_by(format)), _desk_of(letter))
 	pics.take(images, _hand)
 	for p in parsed["ignored"]:
 		push_warning("ghost: letter - %s is in a paragraph the pen writes or draws through, and is not made" % p)

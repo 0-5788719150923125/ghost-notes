@@ -154,13 +154,16 @@ func _init() -> void:
 	var bp: String = I.build_prompt("x", "inline", "", 3, "/t.png", 2)
 	_check(bp.contains("the first 3 attached images") and bp.contains("the last 2 attached images"),
 		"references and the chain together are not told apart by their place in the attachments")
-	# One at a time for a self-referenced kind; a kind with its own references runs in parallel.
-	I._queue = [{"key": "c1", "placement": "inline"}, {"key": "c2", "placement": "inline"},
-		{"key": "s0", "placement": "sketch"}]
+	# A self-referenced kind one at a time until CHAIN_SEED of it are made for the rest to see, then side by side; a kind with
+	# its own references runs in parallel.
+	I._queue = [{"key": "c1", "placement": "inline"}, {"key": "s0", "placement": "sketch"}]
 	I._jobs = {"c0": {"placement": "inline"}}
-	_check(I._next_startable() == 2, "a chained picture started beside one of its own kind")
+	_check(I._next_startable() == 1, "a chained picture with fewer than %d of its kind made started beside one" % I.CHAIN_SEED)
+	I._queue = [{"key": "c2", "placement": "inline"}, {"key": "s0", "placement": "sketch"}]
+	_check(I._next_startable() == 0, "a chained picture with %d of its kind made to see waited (control)" % I.CHAIN_SEED)
+	I._queue = [{"key": "c1", "placement": "inline"}, {"key": "s0", "placement": "sketch"}]
 	I.add_references([pics[3]], "image")
-	_check(I._next_startable() == 2, "static references switched the chain off - they ride together")
+	_check(I._next_startable() == 1, "static references switched the chain off - they ride together")
 	I.set_self_reference(false, "image")
 	_check(I._next_startable() == 0, "a kind with self-reference off is held back")
 	_check(I.references("image") == [I.references("image")[0]] and I.references("image").size() == 1,

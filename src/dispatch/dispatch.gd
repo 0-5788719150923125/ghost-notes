@@ -358,8 +358,8 @@ func environment_tune() -> void:
 
 ## The hollow's own lights as the Environment tunes them: with no light chosen its own (its ambient, the fill, the shaft through
 ## the crack, the lamp); a light chosen, its preset's colors and shares of them ([constant Surroundings.LIGHTS]) - candles out of
-## the shot where it burns candles and no lamp; the crack gone where shafts are chosen; and the receiver as loud as the
-## Environment says.
+## the shot where it burns candles and no lamp; the crack gone where shafts are chosen; its ambient the room's light's where the
+## Environment lights the room ([method EnvironmentRig.lights_room]); and the receiver as loud as the Environment says.
 func _tune_own() -> void:
 	var rig := _env_rig()
 	if rig == null:
@@ -367,8 +367,9 @@ func _tune_own() -> void:
 	var own := rig.own()
 	var row := rig.row()
 	var key := Color.html(String(row["key_color"]))
-	_env.ambient_light_color = AMBIENT if own else Color.html(String(row["ambient"]))
-	_env.ambient_light_energy = AMBIENT_ENERGY * (1.0 if own else float(row["ambient_energy"]))
+	if not rig.lights_room():
+		_env.ambient_light_color = AMBIENT if own else Color.html(String(row["ambient"]))
+		_env.ambient_light_energy = AMBIENT_ENERGY * (1.0 if own else float(row["ambient_energy"]))
 	_fill.light_color = FILL_COLOR if own else FILL_COLOR.lerp(key, 0.5)
 	_fill.light_energy = FILL_ENERGY * (1.0 if own else float(row["ambient_energy"]))
 	_lamp_share = rig.lamp_share(1.0 if own else float(row["lamp"]))

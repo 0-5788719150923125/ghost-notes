@@ -26,6 +26,9 @@ extends Node
 ## 0.35, 0.45 and 0.55 s a word, each with every word's time known and handed live a sentence at a time (a second ahead, and as
 ## it begins), as the desk's audit reads its own (tests/table/episode_desk_look_probe.gd).
 ##
+## `--eye x,y,z` and `--look x,y,z` photograph from a fixed point at another (meters from the book's middle) in place of the
+## show's camera: the book's spine, its head and tail seen up close.
+##
 ## `--frame portrait` (or `standard`) shows it in that frame and `--short N` sets its short side in pixels (720): the stage is the
 ## frame's shape, and the book's camera fits what it frames to it. `--track 1` follows the eye over every frame stepped and says
 ## the framing's changes as they come (what the framing answers `book_framing_line`), then the camera's numbers - its holds, its
@@ -68,6 +71,8 @@ var _cites := {}        # what the note sets of how the pages print its citation
 var _make := ""         # a .prop.json kept in the probe's own library, playing the book and the desk's books
 var _things: Variant = null  # what is on the desk (a pop-up book's), as the Props card ticks it
 var _top := {}          # the desk itself as the Props card sets it ([DeskMake])
+var _eye := Vector3.INF      # `--eye x,y,z`: photograph from here instead (meters from the book's middle)
+var _look := Vector3.ZERO    # `--look x,y,z`: ...looking at this
 
 const ProbeMake := preload("res://tests/world/probe_make.gd")
 
@@ -109,6 +114,8 @@ func _run() -> void:
 			"--make": _make = args[i + 1]
 			"--things": _things = Array(String(args[i + 1]).split(",", false))
 			"--top": _top = ProbeMake.fields_of(args[i + 1])
+			"--eye": _eye = _vec3(args[i + 1])
+			"--look": _look = _vec3(args[i + 1])
 			"--times":
 				_times = []
 				for s in String(args[i + 1]).split(","):
@@ -254,6 +261,11 @@ func _run() -> void:
 				ti.save_png("%s_turn_t%04d.png" % [_out, int(t)])
 				print("book_look_probe: mid-turn at t=%.1f %s" % [t, bk.debug_line()])
 				_turns -= 1
+		if _eye != Vector3.INF:
+			# a fixed look at the book from where `--eye` says, at `--look` (meters from the book's middle), not the show's own
+			var bkc := format.part(BoundBookPart) as BoundBookPart
+			var at: Vector3 = bkc._book.global_position
+			bkc._cam.global_transform = Transform3D(Basis.IDENTITY, at + _eye).looking_at(at + _look, Vector3.UP)
 		await get_tree().process_frame
 		var img := stage.get_texture().get_image()
 		var path := "%s_t%04d.png" % [_out, int(want)]
@@ -595,3 +607,8 @@ func _say_track() -> void:
 	print("book_look_probe: audit of the desk's things against the eye (%d frames):\n%s" % [_audit_things.frame_count(),
 		_audit_things.report()])
 	print("book_look_probe: audit of the eye's own motion (%d frames):\n%s" % [_audit_eye.frame_count(), _audit_eye.report()])
+
+
+static func _vec3(text: String) -> Vector3:
+	var p := text.split(",")
+	return Vector3(float(p[0]), float(p[1]), float(p[2])) if p.size() == 3 else Vector3.ZERO

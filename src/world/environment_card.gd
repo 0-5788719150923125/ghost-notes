@@ -81,11 +81,16 @@ func capture() -> Dictionary:
 
 
 ## The block shown, its format's starting entries placed in it once ([method Format.environment_start], [method
-## Surroundings.placed]): the light a note opens in, listed to change or take away.
+## Surroundings.placed]) and the scene's own light set out as entries ([member ReadingPanel.own_lights]): the lights a note opens
+## in, listed to change or take away.
 func apply(block: Dictionary) -> void:
 	var shown := String((_panel.block_now("format") as Dictionary).get("use", "")) if _panel != null \
 		and is_instance_valid(_panel) and _panel.block_now("format") is Dictionary else ""
-	_spec = Surroundings.sanitize(Surroundings.placed(block, Format.environment_start(shown)) if not shown.is_empty() else block)
+	var placed := Surroundings.placed(block, Format.environment_start(shown)) if not shown.is_empty() else block
+	# (the scene's own light set out as the entries it is made of, where its show says what they are)
+	if _panel != null and is_instance_valid(_panel) and _panel.own_lights.is_valid():
+		placed = _panel.own_lights.call(placed)
+	_spec = Surroundings.sanitize(placed)
 	_level.set_value_no_signal(Surroundings.level_of(_spec))
 	_level.value_changed.emit(_level.value)
 	list.refresh(true)

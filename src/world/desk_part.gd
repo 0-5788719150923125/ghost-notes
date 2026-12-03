@@ -207,20 +207,35 @@ func _env_rig() -> EnvironmentRig:
 
 
 ## What the desk's look hands its EnvironmentPart ([method EnvironmentPart._inputs]): the desk's top the air and the shafts are
-## over, its mood's light, the way through its window to the light, the wide framing its air is laid out for and its lens - none
-## of the look's before it has one.
+## over, its mood's light, the way through its window to the light, the wide framing its air is laid out for and its lens, and
+## where the room's light is laid out, the window its sun falls through and the page it is fitted to - none of the look's before
+## it has one.
 func environment_inputs(_doc: Dictionary = {}) -> Dictionary:
 	var out := {"offset": Vector3(0.0, LegalPad.DESK_Y, 0.0), "ready": not look.is_empty(), "fov": VFOV}
 	if not look.is_empty():
 		out["own_preset"] = String(look.get("mood", "lamplight"))
 		out["sun"] = (look.get("light", {}) as Dictionary).get("sun")
 		out["camera"] = _wide_camera()
+		out["room_stage"] = _light.room_stage()
+		out["window"] = DeskLook.window_of(_seed, DeskLook.told_by(format))
+		out["room_hot"] = DeskLight.paper_lum(look)
 	return out
 
 
-## The desk's own lights as the environment tunes them ([member EnvironmentRig.tune_own]): the lamp and each kind of candle.
+## The desk's own lights as the environment tunes them ([member EnvironmentRig.tune_own]): the lamp, each kind of candle, and the
+## room's ambient where the Environment does not light the room.
 func environment_tune() -> void:
 	_shine_lamp()
+	_ambient_now()
+
+
+## The room's own ambient while the Environment does not light the room ([method EnvironmentRig.lights_room]): none where the
+## look has no room light.
+func _ambient_now() -> void:
+	if _env == null or bool(format.asked("environment_room", [], false)):
+		return
+	_env.ambient_light_color = AMBIENT
+	_env.ambient_light_energy = 0.0 if DeskLook.unlit(look) else AMBIENT_ENERGY
 
 
 ## The document's environment ([param env], made safe): the desk lit and dressed again as it says where it changed. Its light
@@ -285,8 +300,7 @@ func _dress() -> void:
 	_lamp.position = lamp["at"]
 	_lamp.look_at_from_position(_lamp.position, Vector3(0.02, 0.0, 0.02), Vector3.UP)
 	_fill.light_color = look["fill"]
-	_env.ambient_light_color = AMBIENT
-	_env.ambient_light_energy = 0.0 if DeskLook.unlit(look) else AMBIENT_ENERGY
+	_ambient_now()
 	_dress_environment()
 	# the top, the pad the page is written on and the things round it: the desk's set ([SetPart], its generator [DeskLook]),
 	# stood off the app's thread; lit as it lands
@@ -300,6 +314,14 @@ func _dress() -> void:
 ## [param pens] lying by the pad where it names more than none ([method DeskLook.pen_rest]), dressed again where they changed. A
 ## letter and an episode each set their desk here.
 func set_look(chosen: Dictionary, desk: int, pens := 0) -> void:
+	# the room's light alone changed (an Environment entry's dial): the desk relit as it stands, never stood again
+	if desk == _seed and not look.is_empty() and DeskLook.room_alone(chosen, picks) \
+			and (pens <= 0 or pens == int(look.get("pens", 1))):
+		picks = chosen
+		look["light"] = Lights.sanitize(chosen["room"])
+		look["given"] = bool(chosen.get("given", false))
+		_relight(format.world_set)
+		return
 	if chosen != picks or (pens > 0 and pens != int(look.get("pens", 1))):
 		_dressed = -1
 	picks = chosen
@@ -314,10 +336,17 @@ func set_look(chosen: Dictionary, desk: int, pens := 0) -> void:
 ## the look's light writes no room (never where the Environment has no light), each candle at its share, and what casts a candle's
 ## shadow cut fine enough for its paraboloids ([ShadowCasters], [method Flame.shadow]).
 func set_stood(stood: Dictionary) -> void:
+	_relight(stood)
+	ShadowCasters.cut_under(_root3)
+
+
+## The desk lit as its look's light says, over the set [param stood] as it stands: the room's light and the candles that burn on
+## it, the room's ambient only while it has a light, the flat fill where that light writes no room.
+func _relight(stood: Dictionary) -> void:
+	_ambient_now()
 	_light.build(look, (stood.get("generated", {}) as Dictionary).get("lit", []), _seed)
 	_fill.visible = not _light.lights_room() and not DeskLook.unlit(look)
 	_shine_lamp()
-	ShadowCasters.cut_under(_root3)
 
 
 
@@ -473,7 +502,7 @@ func _take_doc_own() -> void:
 ## index they are about. Public for a test, which hands it one by hand.
 func load_lesson(source: String, desk: Dictionary, start := PackedStringArray(), near := -1) -> void:
 	_seed = int(desk.get("seed", _seed))
-	look = DeskLook.of(_seed, DeskLook.picks_of({}, environment), DeskLook.told_by(format))
+	look = DeskLook.of(_seed, DeskLook.picks_of({}, environment, _seed, DeskLook.told_by(format)), DeskLook.told_by(format))
 	_dress()
 	var typeset: Dictionary = desk.get("ink", {}) if desk.get("ink") is Dictionary else {}
 	var records := {}

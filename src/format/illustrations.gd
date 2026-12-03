@@ -39,9 +39,11 @@ class_name Illustrations
 ## Pictures under `<key>/vNNN.png`, reference copies under `refs/`, job dirs under `jobs/`.
 const DIR := "user://illustrations"
 const SECTION := "illustrations"
-## How many pictures may be painting at once: each mostly waits on the network, but more than a couple
-## is a burst against the author's quota.
-const MAX_JOBS := 2
+## How many pictures may be painting at once: each mostly waits on the network ([constant AgentJobs.LIMITS] holds the burst).
+const MAX_JOBS := 6
+## How many pictures of a self-referencing kind are painted one at a time, each seeing the ones before, before the rest of that
+## kind paint side by side, each seeing those (the first sets the look, the next confirms it).
+const CHAIN_SEED := 2
 ## A job that runs this long is abandoned. Measured ~60 s each.
 const JOB_TIMEOUT_S := 600
 const IMAGE_EXTS := ["png", "jpg", "jpeg", "webp"]
@@ -901,12 +903,13 @@ static func _advance_jobs() -> void:
 		_land(String(key), job)
 
 
-## The first queued request that may start now. A self-referencing kind runs one at a time, in the
-## order asked: two painting together could not reference each other.
+## The first queued request that may start now. A self-referencing kind runs one at a time, in the order asked, until it has
+## [constant CHAIN_SEED] pictures made for the rest to see ([method chain_refs]): two painting together could not reference
+## each other, but once the look is set every later picture can paint beside the others, each seeing what is made.
 static func _next_startable() -> int:
 	for i in _queue.size():
 		var kind := kind_of(String((_queue[i] as Dictionary)["placement"]))
-		if not self_reference(kind):
+		if not self_reference(kind) or chain_refs(String((_queue[i] as Dictionary)["key"])).size() >= CHAIN_SEED:
 			return i
 		var busy_kind := false
 		for j in _jobs.values():

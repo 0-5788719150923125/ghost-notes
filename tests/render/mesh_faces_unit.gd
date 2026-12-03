@@ -1,0 +1,39 @@
+extends "res://tests/unit_case.gd"
+
+## mesh_faces_unit - a mesh's triangles read off its surfaces' arrays ([MeshFaces]), never through the `TriangleMesh` that
+## `Mesh.get_faces` builds and keeps in the mesh.
+##
+##   a unit of tests/render/render_units_check.gd (`-- --only=mesh_faces_unit`)
+##
+## - A box and an indexed mesh give the triangles `get_faces` gives, point for point (control: the index left unread gives
+##   another list); no mesh gives none.
+
+var _fails := 0
+
+
+func _ok(cond: bool, what: String) -> void:
+	if cond:
+		print("  ok   ", what)
+	else:
+		_fails += 1
+		print("  FAIL ", what)
+
+
+func _initialize() -> void:
+	print("mesh_faces_unit")
+	var box := BoxMesh.new()
+	box.size = Vector3(1.0, 2.0, 3.0)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in [Vector3.ZERO, Vector3.RIGHT, Vector3.UP, Vector3(1, 1, 0)]:
+		st.add_vertex(p)
+	for i in [0, 1, 2, 2, 1, 3]:
+		st.add_index(i)
+	var indexed := st.commit()
+	var raw: PackedVector3Array = indexed.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var ours := MeshFaces.of(indexed)
+	_ok(MeshFaces.of(box) == box.get_faces() and ours == indexed.get_faces() and raw != ours,
+		"the triangles read off the arrays are not get_faces' (control: the bare vertices are another list)")
+	_ok(MeshFaces.of(null).is_empty(), "no mesh has no triangles")
+	print("mesh_faces_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
+	quit(1 if _fails > 0 else 0)

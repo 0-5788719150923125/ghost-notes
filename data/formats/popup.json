@@ -16,8 +16,8 @@
 		"reading"
 	],
 	"follow": {
-		"settle": 0.8,
-		"ease_in": 0.35
+		"settle": 2.2,
+		"ease_in": 1.4
 	},
 	"parts": [
 		{
@@ -156,6 +156,11 @@
 					]
 				},
 				"wide_pitch": 34.0,
+				"window": 1.0,
+				"tall_firm": 0.5,
+				"read_near": 0.88,
+				"turn_near": 0.75,
+				"enter_end": 0.0,
 				"bare_view": {
 					"dist": 5.0,
 					"pitch": 62.0,
@@ -171,7 +176,7 @@
 			"part": "page_camera",
 			"settings": {
 				"camera": "popup",
-				"lead": 1.2
+				"lead": 2.5
 			}
 		}
 	]

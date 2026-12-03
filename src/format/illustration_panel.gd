@@ -33,6 +33,10 @@ var _images: Array = []            # the pictures the note's words call for ([Ma
 var _list: VBoxContainer
 var _kind_row: HBoxContainer       # the style kind picker's row: shown once the note has a sketch to paint
 var _all: Button                   # Generate all: every picture with none yet
+var _delete_all: Button            # Delete all: every picture listed, every version, pressed twice
+var _delete_armed := 0             # when Delete all was pressed once (msec), 0 unarmed
+## How long Delete all waits for its second press (msec).
+const DELETE_ARMED_MS := 4000
 var _refs: HFlowContainer
 var _refs_none: Label              # what stands in for the references while there are none
 var _style: TextField
@@ -146,11 +150,19 @@ func _ready() -> void:
 	# Its own row: a wrapping label given a sliver wraps every character.
 	add_child(_status)
 
-	# Generate all, here and on the Pipeline card's heading ([Section]): one function behind both.
+	# Generate all, here and on the Pipeline card's heading ([Section]): one function behind both; beside it Delete all
+	var all_row := HBoxContainer.new()
+	all_row.add_theme_constant_override("separation", 6)
+	add_child(all_row)
 	_all = Button.new()
 	_all.focus_mode = Control.FOCUS_NONE
+	_all.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_all.pressed.connect(_generate_missing)
-	add_child(_all)
+	all_row.add_child(_all)
+	_delete_all = Button.new()
+	_delete_all.focus_mode = Control.FOCUS_NONE
+	_delete_all.pressed.connect(_delete_all_pressed)
+	all_row.add_child(_delete_all)
 
 	_list = VBoxContainer.new()
 	_list.add_theme_constant_override("separation", 4)
@@ -204,6 +216,9 @@ func set_script_text(body: String) -> void:
 func _process(_delta: float) -> void:
 	Illustrations.pump()
 	_refresh()
+	if _delete_armed > 0 and Time.get_ticks_msec() - _delete_armed > DELETE_ARMED_MS:
+		_delete_armed = 0              # the second press never came: Delete all asks again
+		_show_all()
 	_follow_refine()
 
 
@@ -245,8 +260,42 @@ func _refresh() -> void:
 	_show_kinds()
 
 
+## Delete all: every version of every picture listed, files and all, so the note's pictures can be painted afresh. The first
+## press asks; a second within [constant DELETE_ARMED_MS] deletes.
+func _delete_all_pressed() -> void:
+	var now := Time.get_ticks_msec()
+	if _delete_armed == 0 or now - _delete_armed > DELETE_ARMED_MS:
+		_delete_armed = now
+		_show_all()
+		return
+	_delete_armed = 0
+	var gone := 0
+	for im in _images:
+		var key := String((im as Dictionary)["key"])
+		while not Illustrations.versions(key).is_empty() and Illustrations.delete_version(key, 0):
+			gone += 1
+	_thumbs.clear()
+	_seen = ""
+	_status.text = "Deleted %d picture%s." % [gone, "" if gone == 1 else "s"]
+	_show_all()
+
+
+## The pictures listed that have a painting, for Delete all.
+func _painted_listed() -> int:
+	return _images.filter(func(im: Dictionary) -> bool:
+		return not Illustrations.versions(String(im["key"])).is_empty()).size()
+
+
 ## Generate all says how many it would paint, and is grayed with nothing to paint.
 func _show_all() -> void:
+	var made := _painted_listed()
+	var armed := _delete_armed > 0 and Time.get_ticks_msec() - _delete_armed <= DELETE_ARMED_MS
+	_delete_all.visible = _images.filter(_paintable).size() > 0
+	_delete_all.text = "Delete all %d?" % made if armed else "Delete all"
+	_delete_all.disabled = made == 0 or Illustrations.read_only()
+	_delete_all.tooltip_text = ("Delete every picture listed here - %d with paintings, every version of each, the files too - so "
+		% made + "they can all be painted afresh. Press twice: the first press asks.") if made > 0 \
+		else "Nothing listed here is painted, so there is nothing to delete."
 	var owed := _owed().size()
 	var painted := _images.filter(_paintable).size()
 	_all.visible = painted > 0

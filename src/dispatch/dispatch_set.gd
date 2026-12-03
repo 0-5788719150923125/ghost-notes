@@ -1587,7 +1587,7 @@ func held_clear(body: AABB, xf: Transform3D, gap: float) -> bool:
 func _solid_of(n: Node3D, xf: Transform3D) -> void:
 	var mi := n as MeshInstance3D
 	if mi != null and mi.mesh != null and mi.visible:
-		var f := xf * mi.mesh.get_faces()
+		var f := xf * MeshFaces.of(mi.mesh)
 		for t in range(0, f.size() - 2, 3):
 			var c := [f[t], f[t + 1], f[t + 2]]
 			if maxf(c[0].y, maxf(c[1].y, c[2].y)) < DESK_Y:

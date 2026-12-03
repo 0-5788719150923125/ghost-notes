@@ -438,6 +438,15 @@ func _extend_map() -> void:
 				_lay_t0[got] = float((words[i] as Dictionary).get("t0", 0.0))
 
 
+## Whether the reading began part way (a scrub, a play from a sentence): its document names the words it starts at, which a
+## reading from the top never does ([method ReadingStream.start_words]).
+func started_part_way() -> bool:
+	if _subs == null or not is_instance_valid(_subs) or not (_subs.document is Dictionary):
+		return false
+	var sw: Variant = (_subs.document as Dictionary).get("start_words", PackedStringArray())
+	return sw is PackedStringArray and not (sw as PackedStringArray).is_empty()
+
+
 ## Where the reading is: `{sub, layout, frac, next, sentence, alpha}`, or empty before any.
 func _reading() -> Dictionary:
 	if _subs == null or not is_instance_valid(_subs) or _map.is_empty():

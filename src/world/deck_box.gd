@@ -174,7 +174,7 @@ static func inside_of(b: Dictionary) -> AABB:
 			if n is Node3D:
 				xf = (n as Node3D).transform * xf
 			n = n.get_parent()
-		faces.append_array(xf * mi.mesh.get_faces())
+		faces.append_array(xf * MeshFaces.of(mi.mesh))
 	if faces.is_empty() or not size.has_volume():
 		return AABB()
 	var tm := TriangleMesh.new()

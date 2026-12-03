@@ -65,7 +65,7 @@ static func cut_under(root: Node, most := MOST) -> void:
 static func cut(mesh: Mesh, most := MOST) -> Mesh:
 	if mesh == null:
 		return mesh
-	var f := mesh.get_faces()
+	var f := MeshFaces.of(mesh)
 	var m2 := most * most
 	var longer := false
 	for i in range(0, f.size() - 2, 3):

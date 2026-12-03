@@ -174,6 +174,9 @@ func _build(note: String) -> void:
 	_desk.told = DeskLook.told_for(KEY)
 	# its light sets the candles the Props card lists, as it sets the desk's
 	_desk.environment = func() -> Variant: return _panel.block_now("environment") if _panel != null and is_instance_valid(_panel) else {}
+	# the desk's own light set out as the Environment's entries, the light its number draws
+	if _panel != null:
+		_panel.own_lights = func(block: Variant) -> Dictionary: return _desk.lights_of(block)
 	_desk.changed.connect(_touch)
 	_desk.redress.connect(_redress_live)
 	_step = SketchStep.make(note, SKETCHER, Registry.label(Format.REGISTRY, KEY),

@@ -8,7 +8,9 @@ extends "res://tests/unit_case.gd"
 ## - the Dispatch desk's own top is the one it has always had ([method DeskMake.top_of] against its table as it was written);
 ## - a property set plays on a desk format: its top made of stone in a color of its own, an inlay laid in it, and nothing else on
 ##   the desk moved (control: the desk's own is wood);
-## - the mat taken off is gone from the desk's layers (control: on, it lies there);
+## - the mat taken off is gone from the desk's layers (control: on, it lies there); it is pictured as the desk lays it, on a piece
+##   of the desk (control: the piece bare has no mat);
+## - a thing turned on its entry stands so in the scene (control: unset, it lies as the number lays it);
 ## - what the scene builds is what is listed ([method DeskLook.stood_of]): before its set stands the look's things, after it what
 ##   stood - nothing under an open book - the mat with them (control: the things the open book's stretch would have held are
 ##   listed before it stands).
@@ -24,6 +26,7 @@ func _init() -> void:
 	_set_one()
 	_mat()
 	_listed()
+	_turned()
 	print("desk_make_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
 
@@ -86,7 +89,40 @@ func _mat() -> void:
 	_ok((off["layers"] as Array).is_empty() and not ("mat" in DeskLook.kinds(off)),
 		"the mat taken off lies nowhere on the desk")
 	_ok((on["layers"] as Array).size() == 1 and "mat" in DeskLook.kinds(on), "control: put on, the mat lies under the pad")
+	# ...and it can be pictured on its own: the mat the desk lays, lying on a piece of the desk (control: that piece bare)
+	var layer := DeskLook.mat_layer(seed)
+	var v := DeskMake.values_of({}, DeskLook.desk_own(seed))
+	var with := DeskMake.mat_made(v, layer)
+	var meshes := func(n: Node) -> int: return n.find_children("*", "MeshInstance3D", true, false).size()
+	var t := DeskMake.top_of(v, Vector2(float(layer["size"][0]) + 8.0, float(layer["size"][1]) + 8.0), "none")
+	var plain := Tables.build(Tables.sanitize(t["top"], [], t["materials"], []), 1)
+	_ok(layer == (on["layers"] as Array)[0] and int(meshes.call(with["node"])) > int(meshes.call(plain["node"])),
+		"the mat is pictured as the desk lays it, on a piece of the desk (control: the piece bare has no mat): %d / %d meshes"
+			% [int(meshes.call(with["node"])), int(meshes.call(plain["node"]))])
+	(with["node"] as Node).free()
+	(plain["node"] as Node).free()
 
+
+
+## A thing turned on its entry stands turned so in the scene: set on the rows, carried by the picks into the look, and laid by the
+## desk at that turn (control: unset, the desk's number lays it otherwise).
+func _turned() -> void:
+	var seed := 3128
+	var rows := DeskRows.new(func() -> int: return seed)
+	rows.set_turn("mug", 90.0)
+	var turned := DeskLook.dress(DeskLook.of(seed, DeskLook.picks_of(rows.picks())), seed, LegalPad.DESK_Y)
+	var plain := DeskLook.dress(DeskLook.of(seed, DeskLook.picks_of({"things": rows.desk_things()})), seed, LegalPad.DESK_Y)
+	var mug_of := func(d: Dictionary) -> float:
+		for t in d["things"]:
+			if String((t as Dictionary)["key"]) == "mug":
+				return fposmod(((t as Dictionary)["made"]["node"] as Node3D).rotation.y, TAU)
+		return -1.0
+	var a: float = mug_of.call(turned)
+	var b: float = mug_of.call(plain)
+	_ok(rows.thing_turns() == {"mug": 90.0} and absf(a - deg_to_rad(90.0)) < 1e-4 and b >= 0.0 and absf(b - a) > 1e-3,
+		"a mug turned 90 degrees on its entry stands so (%.3f rad), or unset lies there too (%.3f)" % [a, b])
+	(turned["node"] as Node).free()
+	(plain["node"] as Node).free()
 
 ## What is listed: the look's things before the set stands, what stood after.
 func _listed() -> void:

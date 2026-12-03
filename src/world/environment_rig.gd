@@ -4,19 +4,25 @@ class_name EnvironmentRig
 ## EnvironmentRig - what is round a scene, dressed into it and kept there (next/environment.md; [Surroundings]): the whole life of
 ## the Environment card's elements in a host. How bright the scene is, its shafts and colored beams ([method Surroundings.rays]),
 ## its volumetric fog ([method Surroundings.fog_for]), what drifts in its air ([method Surroundings.effects_of], [Effects]), each
-## lit prop's share of its light and the host's own lights and sounds the block tunes - applied, ticked and released here, never
-## by the host calling the pieces, so a new kind of element reaches every host at once.
+## lit prop's share of its light, the room's own light ([method Surroundings.room_of]: its sky's fill, a sun or the moon, lamps
+## out of the shot, a [Lights] rig) and the host's own lights and sounds the block tunes - applied, ticked and released here,
+## never by the host calling the pieces, so a new kind of element reaches every host at once.
 ##
 ## A host hands it its inputs once (the members below: its [Environment] and the node to build under, the air's regions and
 ## camera, the shafts' geometry, its exposure, its own fog and light), then [method apply] with the block whenever it may have
 ## changed, [method tick] each frame and [method release] as it leaves. [method apply] dresses only the parts whose inputs
-## changed, found once a call: the light (the exposure), the host's own (`tune_own`), the lit props' shares, the shafts, the fog,
-## the air, and what is heard ([method sound], for a host that plays it: the reading's bed plays a note's).
+## changed, found once a call: the light (the exposure), the room's light, the host's own (`tune_own`), the lit props' shares,
+## the shafts, the fog, the air, and what is heard ([method sound], for a host that plays it: the reading's bed plays a note's).
 ##
 ## A host's own light where the block chooses none is its own: [member own_preset] the row it is nearest to, [member own_key] and
 ## [member own_fog] colors of its own over that row's, [member fog_albedo] its fog's, and [member tune_own] the host's lamp,
 ## candles, a crack's shaft or a receiver, read through [method row], [method own], [method lamp_share], [method share_of] and
 ## [method heard_of].
+##
+## THE ROOM'S LIGHT IS THE BLOCK'S WHERE IT HAS ANY ENTRY OF IT, in every host: its sky the world's ambient while it stands (the
+## host's own given back as it goes), laid out on the host's [member room_stage] (else its camera and its air's `near`), its sun
+## through the host's [member window]; a host with a room light of its own stands it down while [method lights_room] (a desk's,
+## [DeskLight]; a set's, [SetLight]).
 
 ## The host's world: the environment it is seen through, and the node shafts and air are built under.
 var env: Environment
@@ -42,6 +48,12 @@ var onto: Array = []
 var reach := 1.0
 ## The exposure the light's brightness multiplies.
 var exposure := 1.0
+## Where the room's light is laid out ([method Lights.build]'s stage, data alone: `camera`, `fov`, `aspect`, `middle`, `bounds`,
+## `seen`), {} for the camera above and the air's `near`; what its sun falls through (a [Lights] `through` entry, {} the open
+## sky); and the lightness (linear) of the palest thing it falls on, which it is fitted to ([method Lights.Rig.fit]).
+var room_stage := {}
+var window := {}
+var room_hot := 0.8
 ## The host's own volumetric fog: its density (0: none, so on only where fog lies), how far from the lens it is worked out (m; 0
 ## leaves the host's own), and its albedo where the block chooses no light (null: as [method Surroundings.fog_for] has it).
 var fog_density := 0.0
@@ -58,15 +70,18 @@ var tune_own := Callable()
 
 ## The block as last applied, made safe, its handed-in elements with it.
 var spec := Surroundings.sanitize({})
-## What is dressed: the shafts and beams (null for none) and the air (null for none).
+## What is dressed: the shafts and beams (null for none), the air (null for none) and the room's light (a [Lights] rig, null for
+## none).
 var rays: Effects.Air = null
 var air: Effects.Air = null
+var room = null
 
 var _given: Variant = null              # the block, the elements and the inputs as last handed to apply
 var _preset := ""                       # the light preset [member spec] chooses, "" for the host's own
 var _sigs := {}                         # each part -> what it was dressed from
 var _lit := {}                          # the props shining at their share: name -> PropRig
 var _role_of := Callable()              # ...a prop's name -> the role its share is kept under
+var _ambient: Array = []                # the world's ambient as the host had it, while the room's light stands
 
 
 func _init(host_env: Environment = null, host_root: Node3D = null) -> void:
@@ -91,13 +106,14 @@ func apply(block: Variant, extra: Array = []) -> Dictionary:
 	_preset = Surroundings.preset_of(spec)
 	var done := {}
 	var sigs := _signatures()
-	for part in ["light", "own", "lit", "rays", "fog", "air", "sound"]:
+	for part in ["light", "room", "own", "lit", "rays", "fog", "air", "sound"]:
 		if _sigs.has(part) and _sigs[part] == sigs[part]:
 			continue
 		_sigs[part] = sigs[part]
 		done[part] = true
 		match part:
 			"light": _dress_light()
+			"room": _dress_room(sigs["room"][0])
 			"own": _dress_own()
 			"lit": _dress_lit()
 			"rays": _dress_rays()
@@ -121,6 +137,8 @@ func tick(t: float, levels := {}) -> void:
 		air.tick(t)
 	if rays != null:
 		rays.tick(t, levels)
+	if room != null:
+		room.tick(t)
 
 
 ## Everything dressed taken down; the next [method apply] dresses it all again.
@@ -131,6 +149,7 @@ func release() -> void:
 	if air != null:
 		air.release()
 	air = null
+	_unroom()
 	_given = null
 	_preset = ""
 	_sigs = {}
@@ -139,6 +158,11 @@ func release() -> void:
 
 
 # --- what a host reads ---------------------------------------------------------------------------------------------------
+
+## Whether the block lights the room itself ([member room]): a host's own room light stands down.
+func lights_room() -> bool:
+	return room != null
+
 
 ## Whether the block chooses no light: the host's own.
 func own() -> bool:
@@ -193,8 +217,7 @@ static func toward_window(sun: Variant, fallback: Vector2) -> Vector3:
 
 func _inputs() -> Array:
 	return [env, root, regions, near_more, camera, fov, aspect, around, air_seed, stage_more, toward, onto, reach, exposure,
-		fog_density, fog_length,
-		fog_albedo, own_preset, own_key, own_fog]
+		room_stage, window, room_hot, fog_density, fog_length, fog_albedo, own_preset, own_key, own_fog]
 
 
 ## What each part is dressed from, worked out once a call.
@@ -204,9 +227,12 @@ func _signatures() -> Dictionary:
 	for el in Surroundings.in_use(spec, "light"):
 		if String((el as Dictionary)["kind"]) in ["shafts", "beams"]:
 			ways.append([all.find(el), el])
+	var lit_room := Surroundings.room_of(spec, window)
 	return {
 		"light": [exposure * Surroundings.brightness(spec)],
-		"own": [Surroundings.light_element(spec), Surroundings.has_shafts(spec), spec["lights"], spec["heard"], own_preset],
+		"room": [lit_room, _room_stage_data(), room_hot, air_seed] if not lit_room.is_empty() else [{}],
+		"own": [Surroundings.light_element(spec), Surroundings.has_shafts(spec), spec["lights"], spec["heard"], own_preset,
+			lit_room.is_empty()],
 		"lit": [spec["lights"]],
 		"rays": [ways, _key_color(), toward, onto, reach] if not ways.is_empty() else [],
 		"fog": [Surroundings.hazy(spec), _row("lamplight")["fog"], own() and fog_albedo is Color, fog_density, fog_length,
@@ -257,6 +283,8 @@ func _dress_fog() -> void:
 	if env == null:
 		return
 	Surroundings.fog_for(env, spec, fog_density)
+	if room != null:
+		room.set_fog(Surroundings.hazy(spec))
 	if own() and fog_albedo is Color:
 		env.volumetric_fog_albedo = fog_albedo
 	if fog_length > 0.0:
@@ -274,3 +302,57 @@ func _dress_air() -> void:
 	stage.merge(stage_more, true)
 	air = Effects.build(fx, stage, air_seed)
 	root.add_child(air.root)
+
+
+## The room's light [param light] ([method Surroundings.room_of]) built, or none: the world's ambient its sky's while it stands,
+## the host's own given back once it goes.
+func _dress_room(light: Dictionary) -> void:
+	if room != null:
+		room.release()
+	room = null
+	if light.is_empty() or root == null:
+		_unroom()
+		return
+	if _ambient.is_empty() and env != null:
+		_ambient = [env.ambient_light_source, env.ambient_light_color, env.ambient_light_energy]
+	room = Lights.build(Lights.sanitize(light), _room_stage(), hash([air_seed, "room"]))
+	root.add_child(room.root)
+	room.fit(room_hot)
+	room.set_fog(Surroundings.hazy(spec))
+
+
+## The room's light taken down, the host's own ambient given back.
+func _unroom() -> void:
+	if room != null:
+		room.release()
+	room = null
+	if not _ambient.is_empty() and env != null:
+		env.ambient_light_source = _ambient[0]
+		env.ambient_light_color = _ambient[1]
+		env.ambient_light_energy = _ambient[2]
+	_ambient = []
+
+
+## Where the room's light is laid out, as data: [member room_stage] over the camera above and the middle of the air's `near`.
+func _room_stage_data() -> Dictionary:
+	var near: Variant = regions.get("near")
+	var middle := Vector3.ZERO
+	var bounds := AABB(Vector3(-1.0, 0.0, -1.0), Vector3(2.0, 0.4, 2.0))
+	if near is AABB:
+		var c := (near as AABB).get_center()
+		middle = Vector3(c.x, (near as AABB).position.y, c.z)
+		bounds = near
+	var out := {"camera": camera, "fov": fov, "aspect": aspect, "middle": middle, "bounds": bounds,
+		"seen": PackedVector3Array()}
+	out.merge(room_stage, true)
+	return out
+
+
+## [method _room_stage_data] with the world it lights: [method Lights.build]'s stage.
+func _room_stage() -> Dictionary:
+	var out := _room_stage_data()
+	var cam: Transform3D = out["camera"]
+	var lens := float(out["fov"])
+	out.merge({"env": env, "room": null, "in_shot": func(at: Vector3) -> bool: return Cameras.in_shot(cam, lens, at),
+		"wind": {}})
+	return out

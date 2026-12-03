@@ -27,6 +27,15 @@ const KINDS := {
 	"light": {"label": "Light",
 		"blurb": "The light the scene is in - lamplight, candlelight, daylight, dusk, moonlight or none - and how bright.",
 		"group": "light", "one": true},
+	"sky": {"label": "The room's fill",
+		"blurb": "The light filling the room from its sky and its walls - a dim blue at night, pale by day - its color and how strong; with none the room fills with nothing.",
+		"group": "light", "one": true},
+	"sun": {"label": "Sun or moon",
+		"blurb": "The sun or the moon falling through the room's window across the work, the window's bars in its light, clouds and birds passing it.",
+		"group": "light", "one": true},
+	"room_lamp": {"label": "A light in the room",
+		"blurb": "A light out of the shot - a screen, a street lamp, a fire, candles, a lantern - from a side of the room.",
+		"group": "light", "one": false},
 	"shafts": {"label": "Light shafts", "blurb": "Shafts of light through the haze - through a window, a crack, the leaves: each a column as wide as the gap it came through, landing in a bright patch its own size.",
 		"group": "light", "one": false},
 	"beams": {"label": "Colored beams", "blurb": "Beams of colored light from fixtures hung high over the scene, as a stage's or a club's: some hold still and some sweep, each keeps a color a while and moves on to another, some strobe.",
@@ -159,6 +168,44 @@ const LIGHT_FIELDS := {
 	"lamp": {"label": "Lamp", "blurb": "Whether the lamp at the work is on: as the light has it (moonlight, daylight and candlelight put it out), or switched on or off whatever the light.",
 		"type": "enum", "options": ["light", "on", "off"], "labels": {"light": "As the light has it", "on": "On", "off": "Off"},
 			"default": "light"},
+}
+## What a room's fill can be told ([method room_of], [Lights]' `sky`): its color, how strong, and how much of it falls
+## from above rather than all round.
+const SKY_FIELDS := {
+	"color": {"label": "Color", "blurb": "The color of the light filling the room.", "type": "color", "default": "#8f9bb0"},
+	"strength": {"label": "Strength", "blurb": "How strongly it fills the room: 0 dark.", "type": "float", "min": 0.0, "max": 1.0,
+		"step": 0.01, "default": 0.3, "roll": [0.08, 0.5]},
+	"shadows": {"label": "From above", "blurb": "How much of it falls from above, shadowing what is under things: 0 all round.",
+		"type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "default": 0.0, "roll": [0.0, 0.6]},
+}
+## What a sun or moon through the window can be told ([Lights]' `sun`, through the scene's window where it has one): which it is,
+## where it comes from (degrees round) and how high, how strong, its color (unset, its own), how soft its shadows, how much cloud
+## passes over it and what birds fly past.
+const SUN_FIELDS := {
+	"look": {"label": "Sun or moon", "blurb": "Whether it is the sun or the moon.", "type": "enum", "options": ["sun", "moon"],
+		"labels": {"sun": "The sun", "moon": "The moon"}, "default": "sun"},
+	"from": {"label": "From", "blurb": "Where round the room it comes from (degrees).", "type": "float", "min": 0.0, "max": 360.0,
+		"step": 1.0, "default": 270.0, "roll": [200.0, 340.0]},
+	"height": {"label": "Height", "blurb": "How high it stands (degrees above the horizon).", "type": "float", "min": 5.0,
+		"max": 85.0, "step": 1.0, "default": 40.0, "roll": [12.0, 55.0]},
+	"strength": {"label": "Strength", "blurb": "How strongly it falls on the work: 0 dark.", "type": "float", "min": 0.0,
+		"max": 1.0, "step": 0.01, "default": 0.8, "roll": [0.5, 0.9]},
+	"color": {"label": "Color", "blurb": "Its color; unset, the sun's or the moon's own.", "type": "color", "default": ""},
+	"softness": {"label": "Softness", "blurb": "How soft the edges of its shadows are.", "type": "float", "min": 0.0, "max": 1.0,
+		"step": 0.01, "default": 0.2, "roll": [0.1, 0.35]},
+	"clouds": {"label": "Clouds", "blurb": "How much cloud passes over it: 0 a clear sky.", "type": "float", "min": 0.0,
+		"max": 1.0, "step": 0.05, "default": 0.0, "roll": [0.0, 0.4]},
+	"birds": {"label": "Birds", "blurb": "Birds whose shadows cross it now and then, or none.", "type": "enum",
+		"options": ["none", "pigeon", "crow", "gull", "swallow"], "default": "none"},
+}
+## What a light in the room can be told ([Lights]' `lamps`): what it is, where round the room it is, and how strong.
+const ROOM_LAMP_FIELDS := {
+	"look": {"label": "What it is", "blurb": "What the light is.", "type": "enum",
+		"options": ["screen", "street lamp", "candles", "fire", "lantern"], "default": "street lamp"},
+	"from": {"label": "From", "blurb": "Where round the room it is (degrees).", "type": "float", "min": 0.0, "max": 360.0,
+		"step": 1.0, "default": 180.0, "roll": [0.0, 360.0]},
+	"strength": {"label": "Strength", "blurb": "How strongly it lights the room: 0 dark.", "type": "float", "min": 0.0,
+		"max": 1.0, "step": 0.01, "default": 0.5, "roll": [0.3, 0.7]},
 }
 ## Looks of colored beams the Dex offers beside the kind as it rolls ([constant BEAM_FIELDS]).
 const BEAM_LOOKS := {
@@ -452,6 +499,9 @@ static func sanitize(raw: Variant) -> Dictionary:
 	# (whether a format's starting entries were placed in it, [method placed])
 	if bool(d.get("placed", false)):
 		out["placed"] = true
+	# (whether a desk's own light was set out as entries in it, [method DeskLook.lights_of])
+	if bool(d.get("rooms", false)):
+		out["rooms"] = true
 	# (its Level only where it is set: a block never given one is written as it was)
 	var lv: Variant = d.get("level")
 	if (lv is float or lv is int) and absf(float(lv)) > 0.001:
@@ -549,6 +599,12 @@ static func fields_of(kind: String, color := "") -> Dictionary:
 			labels[k] = Registry.label(LIGHTS, k)
 		(out["preset"] as Dictionary)["labels"] = labels
 		return out
+	if kind == "sky":
+		return SKY_FIELDS.duplicate(true)
+	if kind == "sun":
+		return SUN_FIELDS.duplicate(true)
+	if kind == "room_lamp":
+		return ROOM_LAMP_FIELDS.duplicate(true)
 	if kind == "shafts":
 		var out := SHAFT_FIELDS.duplicate(true)
 		(out["color"] as Dictionary)["default"] = color
@@ -700,6 +756,49 @@ static func light_element(spec: Dictionary) -> Dictionary:
 		if String((el as Dictionary)["kind"]) == "light":
 			return el
 	return {}
+
+
+## The kinds of element that light the room itself ([method room_of]).
+const ROOM_KINDS := ["sky", "sun", "room_lamp"]
+
+
+## The room's light the block [param spec] (made safe) gives, as [Lights]' spec: the sky's fill from its `sky` entry, the sun or
+## the moon from its `sun` (through [param window], a [Lights] `through` entry: the scene's window, {} the open sky; clouds and
+## birds passing as it says), each lamp out of the shot from a `room_lamp`; with no sky the room fills with nothing, and with no
+## such entry it gives none ({}: the scene's own). Pure.
+static func room_of(spec: Dictionary, window := {}) -> Dictionary:
+	var out := {}
+	var any := false
+	var sky := {"strength": 0.0}
+	var lamps: Array = []
+	for el in in_use(spec, "light"):
+		var kind := String((el as Dictionary)["kind"])
+		if not kind in ROOM_KINDS:
+			continue
+		any = true
+		var v := values_of(el)
+		match kind:
+			"sky":
+				sky = {"color": v["color"], "strength": v["strength"], "shadows": v["shadows"]}
+			"sun":
+				out["sun"] = {"look": v["look"], "from": v["from"], "height": v["height"], "strength": v["strength"],
+					"softness": v["softness"]}
+				if not String(v["color"]).is_empty():
+					out["sun"]["color"] = v["color"]
+				if not window.is_empty():
+					out["through"] = [window.duplicate(true)]
+				if float(v["clouds"]) > 0.001:
+					out["clouds"] = {"cover": v["clouds"], "size": 0.5, "speed": 0.35}
+				if String(v["birds"]) != "none":
+					out["birds"] = {"look": v["birds"], "every": 80.0}
+			"room_lamp":
+				lamps.append({"name": "the room's light", "look": v["look"], "from": v["from"], "strength": v["strength"]})
+	if not any:
+		return {}
+	out["sky"] = sky
+	if not lamps.is_empty():
+		out["lamps"] = lamps
+	return out
 
 
 ## The light preset the block [param spec] chooses (made safe here, so a document's own will do), "" where it chooses none (the
@@ -1057,6 +1156,8 @@ static func picture(el: Dictionary, spec: Dictionary, size := PICTURE) -> Image:
 		"light":
 			if kind == "light":
 				_sky(img, v)
+			elif kind in ["sky", "sun", "room_lamp"]:
+				_room_light(img, kind, v)
 			elif kind == "beams":
 				_fixtures(img, v, r)
 			else:
@@ -1099,6 +1200,42 @@ static func _sky(img: Image, v: Dictionary) -> void:
 		var k := float(y) / float(h - 1)
 		var c := sky.lerp(room, smoothstep(0.0, 0.8, k))
 		img.fill_rect(Rect2i(0, y, img.get_width(), 1), Color(c.r * b, c.g * b, c.b * b).clamp())
+
+
+## A room light's picture ([constant SKY_FIELDS], [constant SUN_FIELDS], [constant ROOM_LAMP_FIELDS]): the room's fill its color
+## over the whole of it at its strength; a sun or moon its disc high where it stands, its light falling below; a light in the room
+## a warm glow low at the side it comes from.
+static func _room_light(img: Image, kind: String, v: Dictionary) -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	match kind:
+		"sky":
+			var c := Color.html(String(v["color"])) if Color.html_is_valid(String(v["color"])) else Color(0.56, 0.6, 0.69)
+			var k := clampf(float(v["strength"]) * 2.0, 0.0, 1.0)
+			img.fill(Color(c.r * k, c.g * k, c.b * k))
+		"sun":
+			var moon := String(v["look"]) == "moon"
+			var c := Color.html(String(v["color"])) if Color.html_is_valid(String(v["color"])) \
+				else (Color(0.8, 0.85, 1.0) if moon else Color(1.0, 0.94, 0.8))
+			var k := clampf(float(v["strength"]), 0.0, 1.0)
+			var cx := int(fposmod(float(v["from"]), 360.0) / 360.0 * float(w))
+			var cy := int((1.0 - float(v["height"]) / 90.0) * float(h) * 0.7)
+			var rad := maxi(3, h / 6)
+			for y in h:
+				for x in w:
+					var d := Vector2(x - cx, y - cy).length()
+					var f := 1.0 if d < rad else k * 0.35 * exp(-(d - rad) / float(h)) * (1.0 if y > cy else 0.4)
+					var was := img.get_pixel(x, y)
+					img.set_pixel(x, y, (was + c * f * (k if d < rad else 1.0)).clamp())
+		"room_lamp":
+			var c := Color(1.0, 0.7, 0.4) if String(v["look"]) in ["candles", "fire", "lantern"] else Color(0.75, 0.82, 1.0)
+			var k := clampf(float(v["strength"]), 0.0, 1.0)
+			var cx := int(fposmod(float(v["from"]), 360.0) / 360.0 * float(w))
+			for y in h:
+				for x in w:
+					var d := Vector2(x - cx, y - h * 0.75).length() / float(h)
+					var was := img.get_pixel(x, y)
+					img.set_pixel(x, y, (was + c * k * exp(-d * 2.5)).clamp())
 
 
 ## Shafts' picture: each beam a band down the picture, a narrower band inside it adding to it, a patch where it lands.

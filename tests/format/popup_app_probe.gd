@@ -6,21 +6,25 @@ extends Node
 ## pictures are read from the library, never written. For looking; nothing is held.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/format/popup_app_probe.gd 300 --note=<note.md> [--design=<popup.json>]
-##       [--play=S] [--again=S] [--with=<note.md>]
+##       [--play=S] [--again=S] [--with=<note.md>] [--seek=S]
 ##
-## `--with` copies another note beside it, with its folder (a song the pop-up's Sound lays under the reading). `--play` is how
-## long the first play runs (wall seconds), `--again` the play after the stop. A frame of the app's thread over [constant LONG_MS]
-## is printed as it ends; each second the show's clock, its pause and its waits.
+## `--seek` then scrubs the playing reading to that show time and watches it as long as `--again`. `--with` copies another note
+## beside it, with its folder (a song the pop-up's Sound lays under the reading). `--play` is how long the first play runs (wall
+## seconds), `--again` the play after the stop. A frame of the app's thread over [constant LONG_MS] is printed as it ends; each
+## second the show's clock, its pause and its waits.
 
 const ROOT := "user://popup_app_probe"
 ## A frame this long or longer (ms) is said.
 const LONG_MS := 150
+## Past this much of the machine's memory (MB) the probe stops itself: a runaway is said, never left to take the machine.
+const MOST_MB := 6000
 
 var _note := ""
 var _design := ""
 var _play := 12.0
 var _again := 20.0
 var _with := ""
+var _seek := -1.0
 var _last_us := 0
 
 
@@ -49,6 +53,8 @@ func _run() -> void:
 			_again = float(s.trim_prefix("--again="))
 		elif s.begins_with("--with="):
 			_with = s.trim_prefix("--with=")
+		elif s.begins_with("--seek="):
+			_seek = float(s.trim_prefix("--seek="))
 	NoteStore.root = ROOT + "/notes"
 	NoteUpload.root = ROOT + "/folders"
 	get_tree().root.size = Vector2i(1280, 720)
@@ -91,6 +97,10 @@ func _run() -> void:
 	for i in 30:
 		await get_tree().process_frame
 	await _played("play again", _again)
+	if _seek >= 0.0:
+		print("popup_app_probe: seek to %.1f s" % _seek)
+		Spectrum.seek(_seek)
+		await _watched("after the seek", _again)
 	Spectrum.transport_stop()
 	for i in 10:
 		await get_tree().process_frame
@@ -101,6 +111,11 @@ func _run() -> void:
 func _played(what: String, secs: float) -> void:
 	print("popup_app_probe: %s" % what)
 	Spectrum.transport_play()
+	await _watched(what, secs)
+
+
+## [param secs] wall seconds watched: the clock, its pause, its waits and the memory each second.
+func _watched(what: String, secs: float) -> void:
 	var t0 := Time.get_ticks_msec()
 	var said := 0
 	while Time.get_ticks_msec() - t0 < int(secs * 1000.0):
@@ -108,8 +123,14 @@ func _played(what: String, secs: float) -> void:
 		var s := (Time.get_ticks_msec() - t0) / 1000
 		if s > said:
 			said = s
-			print("popup_app_probe:   %s +%d s: show %.2f s, playing %s, paused %s, waiting %s"
-				% [what, s, Spectrum.current.time, Spectrum.transport_playing(), Spectrum.paused, Spectrum.waiting()])
+			var mem := _rss_mb()
+			print("popup_app_probe:   %s +%d s: show %.2f s, playing %s, paused %s, waiting %s, memory %d MB (Godot's own %d MB)"
+				% [what, s, Spectrum.current.time, Spectrum.transport_playing(), Spectrum.paused, Spectrum.waiting(), mem,
+					OS.get_static_memory_usage() / 1048576])
+			if mem > MOST_MB:
+				print("popup_app_probe: STOPPED - the process holds %d MB" % mem)
+				get_tree().quit(1)
+				return
 	# the window as it stands at the end of the play, and how bright the stage is
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
@@ -132,3 +153,11 @@ func _copy_dir(from: String, to: String) -> void:
 		DirAccess.copy_absolute(from.path_join(f), to.path_join(f))
 	for d in DirAccess.get_directories_at(from):
 		_copy_dir(from.path_join(d), to.path_join(d))
+
+
+## The process's resident memory (MB), read from the kernel.
+func _rss_mb() -> int:
+	for line in FileAccess.get_file_as_string("/proc/self/status").split("\n"):
+		if line.begins_with("VmRSS:"):
+			return int(line.split(":")[1].strip_edges().split(" ")[0]) / 1024
+	return 0

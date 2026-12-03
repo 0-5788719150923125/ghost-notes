@@ -20,7 +20,11 @@ var seed := 1
 var _lamp: SpotLight3D
 var _fill: DirectionalLight3D
 var _key := ""
-var _ambient := -1.0              # the world's ambient as its definition set it, shown only while the room is lit
+var _ambient := -1.0
+var _picks := {}                  # what the look was drawn with, and what burns on the set it stands on
+var _lit: Array = []              # what burns on the set the look stands on
+var _format: Format = null        # the format last dressed, and what its definition tells the desk
+var _told := {}
 
 
 ## A desk lit by [param lamp] and [param fill], the part's own lights (or once they stand, [method lit_by]).
@@ -63,15 +67,27 @@ static func number(rows: Dictionary, title: String, salt: String) -> int:
 ## candles and room light again only where its number or what was chosen for it changed; what is round it where the Environment
 ## changed.
 func dress(format: Format, rows: Dictionary, env: Dictionary, desk: int) -> void:
-	var picks := DeskLook.picks_of(rows, env)
-	var key := str([desk, picks])
+	_format = format
+	_told = DeskLook.told_by(format)
+	var picks := DeskLook.picks_of(rows, env, desk, _told)
+	var bare := picks.duplicate()
+	bare.erase("room")
+	bare.erase("given")
+	var key := str([desk, bare])
 	if key == _key and env == environment:
 		return
 	environment = env
 	if key == _key:
+		# the room's light alone changed (an Environment entry's dial): the desk relit as it stands, never stood again
+		if DeskLook.room_alone(picks, _picks):
+			_picks = picks
+			look["light"] = Lights.sanitize(picks["room"])
+			look["given"] = bool(picks.get("given", false))
+			_relight(format)
 		format.asked("dress", [environment])
 		return
 	_key = key
+	_picks = picks
 	seed = desk
 	look = DeskLook.of(seed, picks, DeskLook.told_by(format))
 	var lamp: Dictionary = look["lamp"]
@@ -79,11 +95,7 @@ func dress(format: Format, rows: Dictionary, env: Dictionary, desk: int) -> void
 	_lamp.position = lamp["at"]
 	_lamp.look_at_from_position(_lamp.position, Vector3(0.0, LegalPad.DESK_Y, 0.0), Vector3.UP)
 	_fill.light_color = look["fill"]
-	# the room's own light is the Environment's: none there, none here
-	if _ambient < 0.0 and format.world_env != null:
-		_ambient = format.world_env.ambient_light_energy
-	if format.world_env != null:
-		format.world_env.ambient_light_energy = 0.0 if DeskLook.unlit(look) else _ambient
+	_ambient_as(format)
 	shine()
 	format.asked("dress", [environment])
 	format.asked("generate", [{"look": look, "seed": seed, "face": LegalPad.DESK_Y}])
@@ -93,23 +105,51 @@ func dress(format: Format, rows: Dictionary, env: Dictionary, desk: int) -> void
 ## fill only where the look's light writes no room (never where the Environment has no light), each at its share, and what casts
 ## a candle's shadow cut fine enough for its paraboloids ([ShadowCasters]).
 func stood(on: Dictionary, root: Node3D) -> void:
-	light.build(look, (on.get("generated", {}) as Dictionary).get("lit", []), seed)
+	_lit = (on.get("generated", {}) as Dictionary).get("lit", [])
+	light.build(look, _lit, seed)
 	_fill.visible = not light.lights_room() and not DeskLook.unlit(look)
 	shine()
 	ShadowCasters.cut_under(root)
 
 
-## The lamp at its share of the desk's mood and of the Environment's tuning of it, and each kind of candle at its share.
+## The desk of format [param format] lit again as its look's light says, over its set as it stands.
+func _relight(format: Format) -> void:
+	_ambient_as(format)
+	light.build(look, _lit, seed)
+	_fill.visible = not light.lights_room() and not DeskLook.unlit(look)
+	shine()
+
+
+## The room's own ambient in format [param format]'s world (as its definition set it) while the Environment does not light the
+## room ([method EnvironmentRig.lights_room]): none where the look has no room light.
+func _ambient_as(format: Format) -> void:
+	if format.world_env == null:
+		return
+	if _ambient < 0.0:
+		_ambient = format.world_env.ambient_light_energy
+	if bool(format.asked("environment_room", [], false)):
+		return
+	format.world_env.ambient_light_energy = 0.0 if DeskLook.unlit(look) else _ambient
+
+
+## The lamp at its share of the desk's mood and of the Environment's tuning of it, each kind of candle at its share, and the
+## room's own ambient where the Environment does not light the room.
 func shine() -> void:
 	DeskKit.shine_lamp(_lamp, light, look, environment)
+	if _format != null:
+		_ambient_as(_format)
 
 
-## What the desk hands its EnvironmentPart: its top, its mood's light, the way through its window, and the wide view
-## [param camera] with its lens [param fov] as they are now.
+## What the desk hands its EnvironmentPart: its top, its mood's light, the way through its window, the wide view [param camera]
+## with its lens [param fov] as they are now, and where the room's light is laid out, the window its sun falls through and the
+## page it is fitted to.
 func environment_inputs(camera: Transform3D, fov: float) -> Dictionary:
 	var out := {"offset": Vector3(0.0, LegalPad.DESK_Y, 0.0), "ready": not look.is_empty(), "fov": fov}
 	if not look.is_empty():
 		out["own_preset"] = String(look.get("mood", "lamplight"))
 		out["sun"] = (look.get("light", {}) as Dictionary).get("sun")
 		out["camera"] = camera
+		out["room_stage"] = light.room_stage()
+		out["window"] = DeskLook.window_of(seed, _told)
+		out["room_hot"] = DeskLight.paper_lum(look)
 	return out

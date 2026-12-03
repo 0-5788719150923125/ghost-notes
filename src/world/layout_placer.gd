@@ -711,7 +711,7 @@ static func faces_of(root: Node3D, xf: Transform3D, meshes: Array) -> PackedVect
 				local = (n as Node3D).transform * local
 			n = n.get_parent()
 		var to := xf * local
-		var tri := mi.mesh.get_faces()
+		var tri := MeshFaces.of(mi.mesh)
 		for i in range(0, tri.size() - 2, 3):
 			var a := to * tri[i]
 			var b := to * tri[i + 1]

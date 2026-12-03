@@ -29,6 +29,9 @@ extends SceneTree
 ## no note, only the words' own); the Pipeline lists them only in their maker's section, never the Pictures section (control:
 ## a picture not marked as made is a row of it). A spread's brief is never a picture.
 ##
+## Delete all, beside Generate all: the first press asks (control: everything still painted), the second deletes every version
+## of every picture listed, files and all.
+##
 ## What a show's agents painted is shown ([MadePictures], [method EpisodeFeed.made_pictures]): under the
 ## full frame, which shows no pictures of the note's, the card stands while the episode has a picture its
 ## agents made, a thumbnail of it listed; with none made it is put away again (control).
@@ -80,6 +83,7 @@ func _run() -> void:
 	await _one_card()
 	await _clip_rows()
 	await _flip_row()
+	await _delete_all()
 	await _clip_decode()
 	_fresh_look()
 	Illustrations.use_for_test()
@@ -526,6 +530,38 @@ func _design_pictures() -> void:
 	DirAccess.remove_absolute(file)
 	DirAccess.remove_absolute(file.get_base_dir())
 	uploads.set("root", was)
+
+
+## Delete all, beside Generate all: one press only asks (control: every picture still painted), the second deletes every version
+## of every picture listed, files and all.
+func _delete_all() -> void:
+	Illustrations.use_for_test({}, false)
+	var ims: Array = []
+	for words in ["A harbor at dawn.", "A storm at sea."]:
+		ims.append({"kind": "image", "prompt": words, "placement": "inline", "key": Manuscript.image_key(words)})
+	var src := ProjectSettings.globalize_path("user://pictures_card_delete_check.png")
+	Image.create(8, 4, false, Image.FORMAT_RGB8).save_png(src)
+	for im in ims:
+		Illustrations.import_file(im, src)
+	Illustrations.import_file(ims[0], src)
+	var files: Array = []
+	for im in ims:
+		for v in Illustrations.versions(String(im["key"])):
+			files.append(ProjectSettings.globalize_path(String((v as Dictionary)["file"])))
+	var panel = load("res://src/format/illustration_panel.gd").new()
+	root.add_child(panel)
+	panel.set_pictures(ims)
+	panel._delete_all.pressed.emit()
+	var asked: bool = Illustrations.versions(String(ims[0]["key"])).size() == 2 and panel._delete_all.text.contains("?")
+	panel._delete_all.pressed.emit()
+	var gone: bool = ims.all(func(im: Dictionary) -> bool: return Illustrations.versions(String(im["key"])).is_empty()) \
+		and files.all(func(f: String) -> bool: return not FileAccess.file_exists(f))
+	_ok(files.size() == 3 and asked and gone,
+		"Delete all deletes every version of every picture listed on its second press, the first only asking (control: %d files, asked %s, gone %s)"
+			% [files.size(), asked, gone])
+	DirAccess.remove_absolute(src)
+	panel.queue_free()
+	await process_frame
 
 func _ok(cond: bool, what: String) -> void:
 	print(("  ok    " if cond else "  FAIL  ") + what)

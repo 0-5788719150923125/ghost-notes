@@ -155,6 +155,27 @@ static func made(v: Dictionary, size: Vector2, layers: Array = []) -> Dictionary
 	return {"node": node, "size": AABB(Vector3(-half.x, 0.0, -half.y), Vector3(half.x * 2.0, Tables.HIGH + 0.06, half.y * 2.0))}
 
 
+## The desk mat [param layer] (a layer of the desk's top, [method DeskLook.mat_layer]) lying on a piece of the desk of [param v]
+## a little larger than it, for its picture and its 3D view, out of any tree: `{node, size}`.
+static func mat_made(v: Dictionary, layer: Dictionary) -> Dictionary:
+	var size := Vector2(float(layer["size"][0]), float(layer["size"][1])) + Vector2(8.0, 8.0)
+	var t := top_of(v, size, "none")
+	(t["top"] as Dictionary)["thickness"] = minf(float((t["top"] as Dictionary)["thickness"]), 2.0)
+	var lay := layer.duplicate(true)
+	lay["at"] = [0.0, 0.0]
+	lay["turn"] = 0.0
+	var built := Tables.build(Tables.sanitize(t["top"], [lay], t["materials"], []), 1)
+	var node := Node3D.new()
+	node.add_child(built["node"])
+	var half := size * 0.005
+	return {"node": node, "size": AABB(Vector3(-half.x, Tables.HIGH - 0.03, -half.y), Vector3(half.x * 2.0, 0.04, half.y * 2.0))}
+
+
+## What the mat [param layer] on a desk of [param v] is, as a short hash: its picture's name.
+static func mat_hash(v: Dictionary, layer: Dictionary) -> String:
+	return ("mat " + JSON.stringify([v, layer], "", true)).sha256_text().left(16)
+
+
 ## A desk built by [param make] (`() -> {node, size}`, [method made]) on a worker, waited for frame by frame: its picture's and
 ## its 3D view's.
 static func away(make: Callable) -> Dictionary:

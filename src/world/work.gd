@@ -1952,7 +1952,7 @@ func _mesh_of(ti: int) -> TriangleMesh:
 		if loose.any(func(n: Node3D) -> bool: return n == mi or n.is_ancestor_of(mi)):
 			continue
 		var xf := to_rest * _world_of(mi)
-		var fs := mi.mesh.get_faces()
+		var fs := MeshFaces.of(mi.mesh)
 		for q in fs:
 			faces.append(xf * q)
 		# ...and whose each face is: the part it hangs in nearest, or the thing's own (-1) - what a press on one part meets
@@ -2005,7 +2005,7 @@ func _part_mesh_of(wi: int) -> TriangleMesh:
 		if mi == null or mi.mesh == null or _is_soft(mi):
 			continue
 		var xf := to_rest * _world_of(mi)
-		for q in mi.mesh.get_faces():
+		for q in MeshFaces.of(mi.mesh):
 			faces.append(xf * q)
 	if not faces.is_empty():
 		wk["mesh"] = _ray_mesh(faces)
@@ -4691,7 +4691,7 @@ func check(name: String) -> Dictionary:
 			if under_mover or not mi.visible or _is_soft(mi):
 				continue
 			var xf := _world_of(mi)
-			for q in mi.mesh.get_faces():
+			for q in MeshFaces.of(mi.mesh):
 				tf.append(xf * q)
 		by_thing.append(tf)
 		faces.append_array(tf)
@@ -4726,7 +4726,7 @@ func check(name: String) -> Dictionary:
 			var m := mi as MeshInstance3D
 			if m.mesh == null:
 				continue
-			var f := m.mesh.get_faces()
+			var f := MeshFaces.of(m.mesh)
 			var step := maxi(1, f.size() * share / CHECK_POINTS)
 			for i in range(0, f.size(), step):
 				pts.append(f[i])

@@ -1279,7 +1279,7 @@ func tool_of(ch: String, tr: Dictionary) -> Dictionary:
 		box = b if first else box.merge(b)
 		first = false
 		if mi.mesh != null:
-			var own := to_node * mi.mesh.get_faces()
+			var own := to_node * MeshFaces.of(mi.mesh)
 			faces.append_array(own)
 			if mat != null and mat.has_meta("tuft"):
 				hair_box = b if hair_faces.is_empty() else hair_box.merge(b)
@@ -3128,7 +3128,7 @@ func _surface_of(sd: Dictionary) -> Dictionary:
 	for m in sd["meshes"]:
 		var mi := m as MeshInstance3D
 		if mi.mesh != null:
-			faces.append_array(mi.mesh.get_faces())
+			faces.append_array(MeshFaces.of(mi.mesh))
 	var frame: Vector2 = sd["frame"]
 	var nx := int(ceil(frame.x / SURFACE_STEP)) + 1
 	var ny := int(ceil(frame.y / SURFACE_STEP)) + 1
@@ -4603,7 +4603,7 @@ func _obstacles(sd: Dictionary) -> Dictionary:
 		if mi.mesh == null:
 			continue
 		var xf := to_part * work._world_of(mi)
-		for v in mi.mesh.get_faces():
+		for v in MeshFaces.of(mi.mesh):
 			faces.append(xf * v)
 	var box: AABB = sd["box"]
 	var at := Vector2(box.position.x, box.position.y) - Vector2.ONE * CLEAR_BEYOND
@@ -6371,7 +6371,7 @@ func _press_field(sd: Dictionary) -> Dictionary:
 		if mi.mesh == null:
 			continue
 		var xf := to_part * work._world_of(mi)
-		for v in mi.mesh.get_faces():
+		for v in MeshFaces.of(mi.mesh):
 			faces.append(xf * v)
 	var box: AABB = sd["box"]
 	var at := Vector2(box.position.x, box.position.y) - Vector2.ONE * PRESS_BEYOND

@@ -7,7 +7,8 @@ class_name PopupLayout
 ## (`<!-- popup: -->`) stand on that spread ([member pieces], farthest back first, at most [constant MOST_PIECES]), its
 ## picture (`<!-- image: -->`) stands behind them as the scenery ([member backs]), a floor (`<!-- image (floor): -->`,
 ## seen from above) is printed across the top of both pages under them, and its words are set below, split over
-## the two pages at the line nearest half their height. Words that outrun a spread go on to one with nothing standing.
+## the two pages at the line nearest half their height - set smaller, down to [constant POPUP_FS_LEAST], where at the book's
+## size they would outrun their two pages; only words that outrun even that go on to a spread with nothing standing.
 ## The title is the cover's alone: no spread prints it. What follows the unread line ([method Manuscript.unread_part]) is
 ## set smaller on spreads of its own at the back ([member back_from]): never read, so never followed. A citation footnoted
 ## ([member BookLayout.citations]) has its note at the foot of the page its mark is on, under the words band.
@@ -18,6 +19,9 @@ class_name PopupLayout
 const TEXT_TOP := 0.62
 ## The words' size on a scene's pages, the title's, and the back matter's.
 const POPUP_FS := 38
+## The least a scene's words are set at, stepped down by FS_STEP, where at the book's size they would outrun their spread.
+const POPUP_FS_LEAST := 28
+const FS_STEP := 2
 const POPUP_TITLE_FS := 58
 const BACK_FS := 23
 ## A printed picture ends this far above the words.
@@ -122,10 +126,65 @@ func _scene(sc: Dictionary, first: bool, index: int) -> void:
 			(pages[s * 2 + side]["images"] as Array).append({"rect": Rect2(0.0, 0.0, PAGE.x, h),
 				"key": String(b.get("key", "")), "prompt": String(b.get("prompt", "")), "full": false, "span": side,
 				"sketch": bool(b.get("sketch", false))})
-	# Measured on one endless column, then set again split at the line nearest half its height.
-	var split := _split_at(_measure(sc, first))
-	_limit = split
-	_set_text(sc, first)
+	# Measured on one endless column, then set again split at the line nearest half its height - smaller, a step at a time to
+	# [constant POPUP_FS_LEAST], where its words would outrun its two pages: a scene's words stay on its own spread
+	var lines := _measure(sc, first)
+	while not _fits_spread(lines) and body_fs > POPUP_FS_LEAST:
+		body_fs = maxi(body_fs - FS_STEP, POPUP_FS_LEAST)
+		lines = _measure(sc, first)
+	# ...and set for real: where it spills all the same (its footnotes take their room at the pages' foot, which one endless
+	# column never shows), set again a step smaller, from what stood before it
+	var before := _held(s)
+	while true:
+		_limit = _split_at(lines)
+		_set_text(sc, first)
+		if pages.size() == int(before["pages"]) or body_fs <= POPUP_FS_LEAST:
+			break
+		_back_to(before, s)
+		body_fs = maxi(body_fs - FS_STEP, POPUP_FS_LEAST)
+		lines = _measure(sc, first)
+	body_fs = POPUP_FS
+
+
+## What a scene's setting changes, held before it is set on spread [param s]: so a scene that spills can be set again.
+func _held(s: int) -> Dictionary:
+	return {"pages": pages.size(), "words": words.size(), "spreads": pieces.size(), "p": _p, "y": _y,
+		"floats": _floats.duplicate(), "foot": _foot.duplicate(true), "band_end": _band_end.duplicate(),
+		"notes_over": _notes_over.duplicate(),
+		"page_words": [(pages[s * 2]["words"] as Array).size(), (pages[s * 2 + 1]["words"] as Array).size()],
+		"page_labels": [(pages[s * 2]["labels"] as Array).size(), (pages[s * 2 + 1]["labels"] as Array).size()]}
+
+
+## Everything a scene's setting changed put back as [param held] (from [method _held] on spread [param s]).
+func _back_to(held: Dictionary, s: int) -> void:
+	pages.resize(int(held["pages"]))
+	words.resize(int(held["words"]))
+	for i in 2:
+		var pg: Dictionary = pages[s * 2 + i]
+		pg["words"] = (pg["words"] as Array).slice(0, int(held["page_words"][i]))
+		pg["labels"] = (pg["labels"] as Array).slice(0, int(held["page_labels"][i]))
+	var n := int(held["spreads"])
+	pieces.resize(n)
+	backs.resize(n)
+	scene_of.resize(n)
+	briefs.resize(n)
+	_p = int(held["p"])
+	_y = float(held["y"])
+	_floats = (held["floats"] as Array).duplicate()
+	_foot = (held["foot"] as Dictionary).duplicate(true)
+	_band_end = (held["band_end"] as Dictionary).duplicate()
+	_notes_over = (held["notes_over"] as Dictionary).duplicate()
+
+
+## Whether a scene's [param lines] (as [method _measure] gives them, `[top, foot]` each) fit the two pages of its spread: their
+## height within twice the room from where they start to the page's foot, a line's worth spared for where the split falls.
+func _fits_spread(lines: Array) -> bool:
+	if lines.is_empty():
+		return true
+	var top := float((lines[0] as Array)[0])
+	var tall := float((lines[lines.size() - 1] as Array)[1]) - top
+	var line := float((lines[0] as Array)[1]) - top
+	return tall + line <= 2.0 * (_page_foot() - top)
 
 
 ## Open the next spread at its left page, its right page made beside it; the words start at the top of the text.

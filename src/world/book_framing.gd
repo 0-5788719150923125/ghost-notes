@@ -80,6 +80,10 @@ const FIELDS := {
 		"blurb": "How wide a stretch of the spread each end of the close look's drift holds in a frame taller than it is wide (page widths)."},
 	"below": {"label": "Below", "type": "num", "default": 0.22,
 		"blurb": "How much of the page below the line read the close look keeps in frame (the book's units: a page is 1.5 deep)."},
+	"turn_near": {"label": "Turn near", "type": "num", "default": 1.0,
+		"blurb": "How near the look pulled back for a turn comes, as a share of the distance that holds the whole spread (1: whole; less, nearer, its outer edges past the frame's; in a frame as wide as it is tall or wider; `close_on: page`)."},
+	"read_near": {"label": "Reading near", "type": "num", "default": 1.0,
+		"blurb": "How near the reading look comes, as a share of the distance that holds a page and what stands over it whole (1: whole; less, nearer, the book running past the frame's edges as it pans; `close_on: page`)."},
 	"drift": {"label": "Drift", "type": "num", "default": 1.0,
 		"blurb": "How much the close look floats with the reading, across the spread and down its words (0: it holds the page read whole, crossing as the reading crosses to the right page)."},
 	"firm": {"label": "Firm", "type": "num", "default": 0.0,
@@ -208,6 +212,8 @@ var _window := 1.3
 var _tall_window := 1.0
 var _below := 0.22
 var _drift_share := 1.0
+var _read_near := 1.0
+var _turn_near := 1.0
 var _firm := 0.0
 var _tall_firm := 0.9
 var _enter_far := 2.0
@@ -235,6 +241,7 @@ var _page_last := PackedInt32Array()
 ## The page the reading camera is on (-1 the whole spread, 0 left, 1 right), when the open spread came to lie still (the words'
 ## clock; INF while a leaf turns or the cover is shut) and the clock last framed at.
 var _want := -1
+var _k_target := 0.0                # how close the reading look is, eased ([method page_k])
 var _still_at := INF
 var _last_now := -INF
 
@@ -387,6 +394,8 @@ func _take_views() -> void:
 	_tall_window = clampf(float(setting("tall_window")), 0.5, 2.0)
 	_below = float(setting("below"))
 	_drift_share = clampf(float(setting("drift")), 0.0, 1.0)
+	_read_near = clampf(float(setting("read_near")), 0.5, 1.0)
+	_turn_near = clampf(float(setting("turn_near")), 0.5, 1.0)
 	_firm = clampf(float(setting("firm")), 0.0, 1.0)
 	_tall_firm = clampf(float(setting("tall_firm")), 0.0, 1.0)
 	_enter_far = maxf(float(setting("enter_far")), 1.0)
@@ -438,7 +447,7 @@ func _frame(delta: float) -> void:
 		close_aim = c.aim
 		close_dist = c.dist
 		close_pitch = c.pitch
-		k = 1.0 if _want >= 0 else 0.0
+		k = _k_target
 	else:
 		# Where the reading is on the spread: its page and its line, in the book's units.
 		var page_x := 0.0
@@ -491,14 +500,15 @@ func _frame(delta: float) -> void:
 
 ## The closed cover's shot [param cover] as the entrance has come to it at show time [param t]: from the first look, far and
 ## high over the dressed desk, eased in to the cover's own through its hold, arriving [member _enter_end] after the book starts
-## to open (`book_opens_at`); the cover's own where nothing says when it opens.
+## to open (`book_opens_at`); the cover's own where nothing says when it opens or it opened before the first frame.
 func _entering(cover: BookKit.View, t: float) -> BookKit.View:
 	if not _opens_asked:
 		_opens_asked = true
 		_opens_by = format.answerer("book_opens_at") if format != null else null
-	if _opens_by == null:
-		return cover
-	var e := smoothstep(0.0, 1.0, clampf(t / maxf(float(_opens_by.book_opens_at()) + _enter_end, 0.5), 0.0, 1.0))
+	var arrives := float(_opens_by.book_opens_at()) + _enter_end if _opens_by != null else 0.0
+	if arrives <= 0.0:
+		return cover                 # nothing says when it opens, or it opened before the show's first frame (a scrub)
+	var e := smoothstep(0.0, 1.0, clampf(t / maxf(arrives, 0.5), 0.0, 1.0))
 	_shot_enter.aim = _paged_enter.aim.lerp(cover.aim, e)
 	_shot_enter.dist = lerpf(_paged_enter.dist, cover.dist, e)
 	_shot_enter.pitch = lerpf(_paged_enter.pitch, cover.pitch, e)
@@ -573,14 +583,19 @@ func _take_fits(aspect: float, fov: float, on: BookKit.Standing, next: BookKit.S
 	var room := on.desk_reach if on != null and on.desk_reach < INF else _room_from
 	_take_drift(aspect, half, on, tall, lo, hi, breath, room)
 	var spread := _region(-1.0 - BOARD, 1.0 + BOARD, [on, next])
-	var pitch := _on_desk(spread, _tall_pitch if aspect < 1.0 and _tall_pitch > 0.0 else _wide.pitch, both, half,
-		_spread_fill, lo, hi, breath, room)
+	# (pulled back for a turn the camera rises a little, never sinking toward the table below the reading's look)
+	var pitch := maxf(_on_desk(spread, _tall_pitch if aspect < 1.0 and _tall_pitch > 0.0 else _wide.pitch, both, half,
+		_spread_fill, lo, hi, breath, room), _read_pitch + TURN_LIFT)
 	var wide := PageShot.fit(spread, pitch, half, _spread_fill, lo, hi, breath)
-	_paged_wide = BookKit.View.new(wide.dist, pitch, wide.aim)
+	# (pulled back for a turn nearer than the whole spread where the frame is as wide as it is tall or wider: its outer edges may
+	# run past the frame's, the turn and the pages beside the spine in it)
+	var turn_near := _turn_near if aspect >= 1.0 else 1.0
+	_paged_wide = BookKit.View.new(wide.dist * turn_near, pitch, wide.aim)
 	_paged_bare = null
 	# (a bare spread's look only where nothing stands: `book_spread_bare` asks the same)
 	if _bare != null and (on == null or on.edges.is_empty()):
-		var bare_pitch := _on_desk(spread, _bare.pitch, both, half, _spread_fill, lo, hi, breath, room)
+		var bare_pitch := maxf(_on_desk(spread, _bare.pitch, both, half, _spread_fill, lo, hi, breath, room),
+			_read_pitch + TURN_LIFT)
 		var bare := PageShot.fit(spread, bare_pitch, half, _spread_fill, lo, hi, breath)
 		_paged_bare = BookKit.View.new(bare.dist, bare_pitch, bare.aim)
 	_paged_cover = null
@@ -594,9 +609,8 @@ func _take_fits(aspect: float, fov: float, on: BookKit.Standing, next: BookKit.S
 ## The drift's four looks over the open spread ([PageDrift]), fitted to a frame [param aspect] wide through [param half], [param
 ## on] what stands on the spread [param tall] high, swayed [param lo] to [param hi] and [param breath] nearer, the desk reaching
 ## [param room]: each end's stretch of the spread (`window`, `tall_window`) with what stands over it, down to the line read plus
-## `below` - its page's first line, then its foot - at one pitch for all four (the largest's, kept off the room past the desk),
-## each moved across, in a frame as wide as it is tall or wider, so no bare desk stands beside the book where it can fill the
-## frame's side (a taller frame holds its page as fitted, its margins kept for the sway).
+## `below` - its page's first line, then its foot - at one pitch for all four (the largest's, kept off the room past the desk)
+## and one distance (the nearer end's first look's): the foot's looks the first's moved down the page, never farther off.
 func _take_drift(aspect: float, half: Vector2, on: BookKit.Standing, tall: float, lo: Vector3, hi: Vector3, breath: float,
 		room: float) -> void:
 	var lay: BookLayout = typeset._layout
@@ -615,18 +629,31 @@ func _take_drift(aspect: float, half: Vector2, on: BookKit.Standing, tall: float
 		var end: Vector2 = ends[i / 2]
 		regions.append(_region(end.x, end.y, [on], float(feet[i])))
 	var pitch := _on_desk(regions[1], _close.pitch, tall, half, _page_fill, lo, hi, breath, room)
+	_read_pitch = pitch
 	_drift.looks.clear()
 	for i in 4:
 		var f := PageShot.fit(regions[i], pitch, half, _page_fill, lo, hi, breath)
-		var v := BookKit.View.new(f.dist, pitch, f.aim)
-		if aspect >= 1.0:
-			PageDrift.compose(v, half, -1.0 - BOARD, 1.0 + BOARD, ends[i / 2], deep, COMPOSE_EDGE)
-		_drift.looks.append(v)
+		_drift.looks.append(BookKit.View.new(f.dist, pitch, f.aim))
+	# one distance for the whole reading of the spread, its nearer end's: the camera pans across and down the page as it is read,
+	# never pulling back as the reading goes down a page nor closing in again at the next page's top; what is past the frame's
+	# edges is let go (the book overflows it where it is near)
+	# (nearer still where the frame is as wide as it is tall or wider; a taller frame's page already fills it)
+	var d := maxf(_drift.looks[0].dist, _drift.looks[2].dist) * (_read_near if aspect >= 1.0 else 1.0)
+	for i in 4:
+		var v: BookKit.View = _drift.looks[i]
+		if i % 2 == 1:
+			v.aim = Vector3(_drift.looks[i - 1].aim.x, _drift.looks[i - 1].aim.y, v.aim.z)
+		v.dist = d
 
 
-## How far toward the frame's edge (a share of its half width) the book's side is drawn where the book can fill it: short of it,
-## for the sway.
-const COMPOSE_EDGE := 0.95
+## How much more steeply the spread is looked down on, pulled back for a turn, than the reading's look ([member _read_pitch])
+## (degrees): the camera rises a little as it pulls back, never sinking toward the table.
+const TURN_LIFT := 4.0
+## How far down a page the reading's look holds, between its first lines' look (0) and its foot's (1): one height for the whole
+## spread, so the camera pans across it without rising and falling with the line read.
+const DOWN_HELD := 0.5
+## The pitch the reading's looks share ([method _take_drift]), what a turn's pull-back never looks lower than.
+var _read_pitch := 0.0
 
 
 ## Where layout word [param li]'s line lies down its page (the book's z), within [param deep]; the foot for none.
@@ -817,19 +844,38 @@ func _page_now(opened: float) -> int:
 			lift = float(typeset._lay_t[last])
 	var left_t0 := _said_from(_first_of(2 * s))
 	var right_t0 := _said_from(_first_of(2 * s + 1))
-	# the drift: across from the spread's first word to where its reading ends (its last word, or the pull out before the turn),
-	# and down with the line the camera looks for
-	var ends_at := lift - _out_before
-	var final := maxi(_last_of(2 * s), _last_of(2 * s + 1))
-	if final >= 0 and typeset._lay_t.has(final):
-		ends_at = minf(ends_at, float(typeset._lay_t[final]))
-	_across = PageDrift.across_at(now + lead, minf(left_t0, right_t0), ends_at, right_t0, _firm_now, _drift_share)
-	var li := _camera_word(lead)
-	_down = 1.0
-	var pg := 2 * s + 1 if _first_of(2 * s + 1) >= 0 and li >= _first_of(2 * s + 1) else 2 * s
-	if li >= 0 and li >= _first_of(pg) and li <= _last_of(pg):
-		_down = PageDrift.down_at(float(li), float(_first_of(pg)), float(_last_of(pg)), _drift_share)
-	return page_wanted(now, left_t0, right_t0, lift, _still_at + _in_after, lead, _out_before)
+	# the drift counted in the spread's words, the camera's word as far ahead as it looks: every spread pans alike, its later
+	# words' times unknown to a streaming voice or not
+	var last_w := maxi(_last_of(2 * s), _last_of(2 * s + 1))
+	_across = PageDrift.across_words(_camera_word(lead), _first_of(2 * s), last_w, _first_of(2 * s + 1), _firm_now, _drift_share)
+	# held at the page's middle, never following the line read down it: the spread is read in one pan across, with no climb
+	# back to the top as the reading reaches the right page
+	_down = DOWN_HELD
+	var want := page_wanted(now, left_t0, right_t0, lift, _still_at + _in_after, lead, _out_before)
+	_k_target = page_k(now, minf(left_t0, right_t0), lift, _still_at + _in_after, lead, _out_before)
+	return want
+
+
+## How close the reading camera's look is at [param now] (the words' clock; 0 the whole spread, 1 close), as [method page_wanted]
+## chooses but eased: in from the spread lying still and seen whole ([param in_at]) over [constant IN_EASE], out over the first
+## [constant OUT_SHARE] of the [param out_before] before the leaf lifts ([param lift]), held wide through the turn - each a
+## smoothstep, its speed none at either end, so pulling out, the turn and closing in again join without a corner for the camera's
+## springs to round. A spread that would be seen close less than [constant CLOSE_LEAST] (from its first word [param first], [param
+## lead] early) stays wide. INF for a time not known. Pure.
+static func page_k(now: float, first: float, lift: float, in_at: float, lead: float, out_before: float) -> float:
+	var out := lift - out_before
+	if out - maxf(in_at, first - lead) < CLOSE_LEAST:
+		return 0.0
+	var k_in := smoothstep(in_at, in_at + IN_EASE, now) if in_at > -INF else 1.0
+	var k_out := smoothstep(out, out + out_before * OUT_SHARE, now) if lift < INF else 0.0
+	return k_in * (1.0 - k_out)
+
+
+## How long the look takes to close in on a spread once it lies still (s), eased.
+const IN_EASE := 3.0
+## How much of the time before the leaf lifts the look takes to ease out to the whole spread: wide well before the turn, the
+## lazy camera on its way out with it.
+const OUT_SHARE := 0.3
 
 
 ## Page [param pg]'s first word (a layout index), -1 for none.

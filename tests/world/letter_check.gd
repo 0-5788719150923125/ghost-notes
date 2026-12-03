@@ -1855,7 +1855,7 @@ func _dog_tag() -> void:
 	for desk in [NAMED_DESK, unnamed_seed]:
 		var dressed := DeskLook.dress(DeskLook.of(desk, {"things": ["dog_tag"], "mood": "lamplight"}), desk, LegalPad.DESK_Y)
 		for c in (dressed["node"] as Node).get_children():
-			var label := (c as Node).get_node_or_null("engraving") as Label3D
+			var label := (c as Node).get_node_or_null("engraving") as LateLabel
 			if desk == NAMED_DESK and label != null:
 				engraved = label.text
 			elif desk != NAMED_DESK and (c as Node).has_meta("kind"):
@@ -1982,7 +1982,7 @@ func _card_writing() -> void:
 			sticky += int(size.x < 8.0)
 			var card := c as Node3D
 			var on := card.get_node_or_null("card writing") as Node3D
-			var label := on.get_node_or_null("writing") as Label3D if on != null else null
+			var label := on.get_node_or_null("writing") as LateLabel if on != null else null
 			if label == null or label.text != CARD:
 				continue
 			written += 1
@@ -2022,10 +2022,10 @@ func _card_writing() -> void:
 	var l := DeskLook.of(NAMED_DESK, {"things": ["cards"], "mood": "lamplight", "card_text": many, "hand": "kalam"})
 	var size: Vector3 = ((l["things"][0]["thing"] as Dictionary)["parts"] as Array)[0]["size"]
 	var dressed := DeskLook.dress(l, NAMED_DESK, LegalPad.DESK_Y)
-	var label: Label3D = null
+	var label: LateLabel = null
 	for c in (dressed["node"] as Node).get_children():
 		if label == null:
-			label = (c as Node).get_node_or_null("card writing/writing") as Label3D
+			label = (c as Node).get_node_or_null("card writing/writing") as LateLabel
 	var closer := -1.0
 	var tall := INF
 	var ctl_tall := 0.0
@@ -2080,7 +2080,7 @@ func _redressed() -> void:
 	m.dk.writing_lay_out()
 	var wrote := ""
 	for c in m.dk._desk.get_children():
-		var w := (c as Node).get_node_or_null("card writing/writing") as Label3D
+		var w := (c as Node).get_node_or_null("card writing/writing") as LateLabel
 		if w != null:
 			wrote = w.text
 	redressed = redressed and wrote == "Back soon." and is_same(m.pg._actions, actions)

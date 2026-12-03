@@ -18,8 +18,9 @@ class_name BoundBookPart
 ## built lying open and stood in the book's frame by [method place]: its `back board` a case half wide, its top where the blocks
 ## stand, its left edge the spine. What lies left of the spine hangs off one pivot there, folded over the right half while the
 ## book is closed. Its `block left` and `block right` are the page blocks, each made a block of the book's own size that the
-## surface thickens on the read side as the chapter goes by ([method _place_leaves_own]). The role's own make's boards and faces,
-## where they are cloth, take the session's cloth ([method BookKit.roll]). THE COVER'S WORDS ARE ON THE MAKE'S FACES: the title on
+## surface thickens on the read side as the chapter goes by ([method _place_leaves_own]). THE BOOK WEARS ITS MAKE AS WRITTEN,
+## as the Props card pictures it: its cloth is the make's, changed by choosing or refining the book there, never by the session.
+## THE COVER'S WORDS ARE ON THE MAKE'S FACES: the title on
 ## its `title` face and the author on its `author`, each as large as fits its face up to the cover's own size. A make with a
 ## `label` part has them written in the cover's font (a hand's, where one answers `book_cover_font`) in black ink; one without has
 ## them in gilt.
@@ -171,7 +172,6 @@ var _hung: Array = []            # what it hung under the pivot and the stacks: 
 var _stood := ""                 # the role and the choice it stands for
 var _make_task := -1             # another make being built on a worker, -1 for none
 var _make_box := {}              # ...what it built: `{b, geo}`
-var _cloth := Color(0, 0, 0, 0)  # the session's cloth its boards were dressed in, none before a session
 var _pivot: Node3D               # hinges the whole left half of the book at the spine
 var _cover_label: Label3D        # the book's name, on the outside of the front cover
 var _cover_author: Label3D       # ...and its author, smaller, at the foot of the cover
@@ -453,8 +453,6 @@ func _land_make() -> void:
 	_own = _choice(String(setting("role"))).is_empty()
 	var front := _hang_make(_make_box["b"], _make_box["geo"])
 	_make_box = {}
-	if _own and _cloth.a > 0.0:
-		_dress_cloth(_cloth)
 	_cover_label.modulate = Color(0.88, 0.74, 0.44)
 	_cover_author.modulate = Color(0.88, 0.74, 0.44, 0.85)
 	_cover_label.font = _cover_font()
@@ -563,7 +561,7 @@ static func place(b: Dictionary) -> Dictionary:
 	for k in ["front board", "back board", "spine"]:
 		if named.has(k):
 			boards.append_array((named[k] as Node).find_children("*", "MeshInstance3D", true, false))
-	# (its faces too: one of the boards' cloth takes the session's cloth with them)
+	# (its faces too)
 	for f in b.get("faces", []):
 		if (f as Dictionary).get("node") is MeshInstance3D:
 			boards.append((f as Dictionary)["node"])
@@ -644,24 +642,11 @@ func _leaf(side: float) -> MeshInstance3D:
 
 func begin_session() -> void:
 	super.begin_session()
-	if _own:
-		_cloth = BookKit.roll(format.feed.session_seed())["cloth"]
-		_dress_cloth(_cloth)
 	# the gilt title in a color that belongs to the cloth: lighter, warmer, never white
 	_cover_label.modulate = Color(0.88, 0.74, 0.44)
 	if _labeled():
 		_dress_label()
 	_reset_turn()
-
-
-## The make's boards, where they are cloth, in cloth [param cl].
-func _dress_cloth(cl: Color) -> void:
-	var fabric := int((Props.MATERIALS["fabric"] as Dictionary)["code"])
-	for mi in _boards:
-		var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
-		if mat != null and int(mat.get_shader_parameter("kind")) == fabric:
-			mat.set_shader_parameter("color", cl)
-			mat.set_shader_parameter("color2", cl.darkened(0.3))
 
 
 func release() -> void:
@@ -818,6 +803,137 @@ func _place_leaves() -> void:
 		by.call("book_place_leaves")
 	else:
 		_place_leaves_own()
+	fill_gutter()
+
+
+## The page block closed at the spine on each side: from the spine to where that side's block begins (held back from it, where the
+## leaves dip into the gutter), its head and tail page edges in the blocks' own look, each its profile from the leaves' curve a
+## hair under them down to the boards - so the book's ends show a block bound at its spine, never a hollow under the paper. Built
+## again only where a block or its leaf moved (a spread's thickness).
+func fill_gutter() -> void:
+	if _stack_l == null or _stack_r == null:
+		return
+	var inner_l := absf(_stack_l.position.x) - absf(_stack_l.scale.x) * BLOCK.x * 0.5
+	var inner_r := absf(_stack_r.position.x) - absf(_stack_r.scale.x) * BLOCK.x * 0.5
+	var key := "%.4f|%.4f|%.4f|%.4f" % [inner_l, inner_r, _stack_depth.x, _stack_depth.z]
+	if key == _gutter_key:
+		return
+	_gutter_key = key
+	if _gutter_l == null:
+		_gutter_l = MeshInstance3D.new()
+		_gutter_l.name = "Gutter left"
+		_gutter_l.set_meta("shadow_own", true)       # (built again as the spreads go by: it casts itself)
+		_pivot.add_child(_gutter_l)
+		_gutter_r = MeshInstance3D.new()
+		_gutter_r.name = "Gutter right"
+		_gutter_r.set_meta("shadow_own", true)
+		_book.add_child(_gutter_r)
+	_join_boards()
+	var look := _block_look()
+	_gutter_l.mesh = gutter_mesh(-1.0, inner_l, _stack_depth.x)
+	_gutter_r.mesh = gutter_mesh(1.0, inner_r, _stack_depth.z)
+	_gutter_l.material_override = look
+	_gutter_r.material_override = look
+
+
+var _gutter_l: MeshInstance3D = null
+var _gutter_r: MeshInstance3D = null
+var _gutter_key := ""
+## How far under the leaves the gutter's block stops (the book's units), so the two never fight for one surface.
+const GUTTER_UNDER := 0.002
+## How many steps the gutter's block takes across, following the leaves' curve.
+const GUTTER_STEPS := 10
+
+
+## The gutter's block on side [param side] (-1 left, 1 right) from the spine out to [param reach] across, under a leaf resting
+## at [param base]: its head and tail, each the profile from the leaves' curve ([constant LEAF_SHADER]'s rise) a hair under them
+## down to [constant FLOOR_Y], at either end of the page's depth. Null where there is no gap to fill. Pure.
+static func gutter_mesh(side: float, reach: float, base: float) -> ArrayMesh:
+	if reach <= 1e-4:
+		return null
+	var half_z := BLOCK.z * 0.5
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var tops := PackedVector2Array()
+	for i in GUTTER_STEPS + 1:
+		var sx := reach * float(i) / float(GUTTER_STEPS)
+		var y := lerpf(SPINE_Y, base, 1.0 - exp(-sx * 9.0)) - GUTTER_UNDER
+		tops.append(Vector2(side * sx, maxf(y, FLOOR_Y + 0.0005)))
+	# its head and tail: the profile down to the boards (no top: the leaves are its top, and a surface of its own just under them
+	# shows through where their dip is not quite this curve)
+	for z in [-half_z, half_z]:
+		for i in GUTTER_STEPS:
+			var a := tops[i]
+			var b := tops[i + 1]
+			_quad(st, Vector3(a.x, FLOOR_Y, z), Vector3(b.x, FLOOR_Y, z), Vector3(b.x, b.y, z), Vector3(a.x, a.y, z),
+				Vector3(0.0, 0.0, signf(z)))
+	st.generate_normals()
+	return st.commit()
+
+
+## A quad [param a] [param b] [param c] [param d] into [param st], wound to face [param toward] (Godot's front faces wind
+## clockwise as seen).
+static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, toward: Vector3) -> void:
+	var ccw := (b - a).cross(c - a).dot(toward) > 0.0
+	var pts := [a, c, b, a, d, c] if ccw else [a, b, c, a, c, d]
+	for p in pts:
+		st.set_uv(Vector2((p as Vector3).x, (p as Vector3).z))
+		st.add_vertex(p)
+
+
+## The open book's spine: a rounded strip of the boards' own cloth along the joint where they meet (x 0), as long as they are and
+## a little thicker, so the two boards read as one case bound at its spine, never two loose boards side by side. Sized from the
+## boards as they stand; the make's own spine stands in for it while the book is shut.
+func _join_boards() -> void:
+	if _boards.is_empty():
+		return
+	var box := AABB()
+	var first := true
+	for mi in _boards:
+		var m := mi as MeshInstance3D
+		# (the boards that lie still alone: the folding half's stand over them while the book is shut)
+		if m == null or m.mesh == null or not m.is_inside_tree() or not _book.is_inside_tree() or _pivot.is_ancestor_of(m):
+			continue
+		var b: AABB = (_book.global_transform.affine_inverse() * m.global_transform) * m.mesh.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	if first:
+		return
+	if _spine_join == null:
+		_spine_join = MeshInstance3D.new()
+		_spine_join.name = "Spine joined"
+		_spine_join.set_meta("shadow_own", true)
+		_book.add_child(_spine_join)
+	var thick := maxf(minf(box.size.y, 0.06), 0.004)
+	var c := CylinderMesh.new()
+	c.top_radius = thick * SPINE_ROUND
+	c.bottom_radius = thick * SPINE_ROUND
+	c.height = box.size.z
+	c.radial_segments = 16
+	c.rings = 1
+	_spine_join.mesh = c
+	_spine_join.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+	_spine_join.scale = Vector3(SPINE_WIDE, 1.0, 1.0)
+	_spine_join.position = Vector3(0.0, box.position.y + box.size.y * 0.5, box.get_center().z)
+	_spine_join.material_override = (_boards[0] as MeshInstance3D).material_override
+
+
+var _spine_join: MeshInstance3D = null
+## How round the open book's spine stands over its boards (its radius as a share of their thickness), and how wide it is across
+## the joint (a share of its round).
+const SPINE_ROUND := 0.62
+const SPINE_WIDE := 1.4
+
+
+## The look of the make's page blocks (their page edges), for the gutter's block to wear the same.
+func _block_look() -> Material:
+	for n in _stack_l.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		if mi.material_override != null:
+			return mi.material_override
+		if mi.mesh != null and mi.mesh.get_surface_count() > 0 and mi.mesh.surface_get_material(0) != null:
+			return mi.mesh.surface_get_material(0)
+	return null
 
 
 func _place_leaves_own() -> void:

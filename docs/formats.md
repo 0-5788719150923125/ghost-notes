@@ -148,7 +148,7 @@ Each format's own (its row's `follow`), which the card's rows stand at until set
 | --- | --- |
 | `comic` | `settle` 1.3 |
 | `book` | `settle` 1.6 |
-| `popup` | `settle` 0.8, `ease_in` 0.35 |
+| `popup` | `settle` 2.2, `ease_in` 1.4 |
 | `notebook` | `settle` 1.6 |
 | `tablet` | `settle` 2.1 |
 | `letter` | `settle` 2.1 |

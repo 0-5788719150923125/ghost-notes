@@ -27,13 +27,16 @@ Every light preset is a row of numbers each host reads as it can: a desk its lam
 
 Source: [src/world/surroundings.gd](../src/world/surroundings.gd)
 
-### Kinds (20)
+### Kinds (23)
 
 Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and whether a scene has at most one.
 
 | Kind | Shelf | One | What it is |
 | --- | --- | --- | --- |
 | `light` Light | `light` | yes | The light the scene is in - lamplight, candlelight, daylight, dusk, moonlight or none - and how bright. |
+| `sky` The room's fill | `light` | yes | The light filling the room from its sky and its walls - a dim blue at night, pale by day - its color and how strong; with none the room fills with nothing. |
+| `sun` Sun or moon | `light` | yes | The sun or the moon falling through the room's window across the work, the window's bars in its light, clouds and birds passing it. |
+| `room_lamp` A light in the room | `light` |  | A light out of the shot - a screen, a street lamp, a fire, candles, a lantern - from a side of the room. |
 | `shafts` Light shafts | `light` |  | Shafts of light through the haze - through a window, a crack, the leaves: each a column as wide as the gap it came through, landing in a bright patch its own size. |
 | `beams` Colored beams | `light` |  | Beams of colored light from fixtures hung high over the scene, as a stage's or a club's: some hold still and some sweep, each keeps a color a while and moves on to another, some strobe. |
 | `haze` Haze | `air` |  | A bank of haze far off, out of focus behind the work: the room's depth, and what light shafts fall through. |

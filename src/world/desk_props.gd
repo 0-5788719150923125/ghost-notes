@@ -24,6 +24,10 @@ const SHELVES := [{"key": "desk_things", "label": "A desk's things",
 
 ## The desk itself's row ([DeskMake]).
 const DESK := "part:desk"
+## What each thing on the desk can be told on its entry: its turn about the upright, kept in the rows' `turns` ([method
+## DeskRows.set_turn]); unset, the desk's number lays it.
+const TURN := {"turn": {"label": "Turn", "type": "float", "min": 0.0, "max": 355.0, "step": 5.0, "default": 0.0,
+	"blurb": "How it is turned about the upright, in degrees: 0 its front toward the writer. Unset, it lies as the desk's number lays it."}}
 
 var desk: DeskRows
 ## Where kept props and their versions are, and every picture.
@@ -47,6 +51,9 @@ func rows() -> Array:
 		if not String(k) in on:
 			continue
 		var row: Dictionary = DeskLook.THINGS[k]
+		if String(k) == "mat":
+			out.append(_mat_row())
+			continue
 		var p := prop_of(String(k))
 		var shown := _shown(String(k), p)
 		var h := String(shown[0])
@@ -59,8 +66,9 @@ func rows() -> Array:
 				"tip": "Pick another to play this thing, from your library or the desk's own."})
 		if makes.has(k):
 			verbs.append({"key": "own", "label": "Desk's own", "tip": "Back to the desk's own."})
+		var turns := desk.thing_turns()
 		out.append({"key": String(k), "name": String(p.get("name", DeskRows.thing_name(String(row["label"])))), "line": line,
-			"tip": String(row["blurb"]),
+			"tip": String(row["blurb"]), "fields": TURN, "values": {"turn": turns[k]} if turns.has(k) else {},
 			"group": "desk", "picture": library.pictures.of(h, shown[1], shown[2]) if not h.is_empty() else null,
 				"verbs": verbs,
 			"remove_tip": "Take it off the desk. \"+ Add a prop\" sets it out again."})
@@ -191,6 +199,13 @@ func _shown(key: String, p: Dictionary) -> Array:
 
 
 func model_of(key: String) -> Dictionary:
+	if key == "mat":
+		var v := _desk_values()
+		var layer := DeskLook.mat_layer(desk.desk_seed())
+		if layer.is_empty():
+			return {}
+		var m: Dictionary = await DeskMake.away(func() -> Dictionary: return DeskMake.mat_made(v, layer))
+		return {} if m.is_empty() else {"node": m["node"], "box": m["size"], "size": PropStudio.size_text(m["size"])}
 	if key == DESK:
 		var v := _desk_values()
 		var size := DeskLook.desk_size(desk.desk_seed())
@@ -202,8 +217,24 @@ func model_of(key: String) -> Dictionary:
 	return await PropStudio.model(p["thing"], p["materials"], String(p["hash"]))
 
 
+## The desk mat as its row: no prop of a role but a layer of the desk's top, pictured as it lies on a piece of the desk ([method
+## DeskMake.mat_made]), its × taking it off.
+func _mat_row() -> Dictionary:
+	var row: Dictionary = DeskLook.THINGS["mat"]
+	var layer := DeskLook.mat_layer(desk.desk_seed())
+	var v := _desk_values()
+	var size := "" if layer.is_empty() else "%d x %d cm" % [roundi(float(layer["size"][0])), roundi(float(layer["size"][1]))]
+	return {"key": "mat", "name": DeskRows.thing_name(String(row["label"])), "line": size, "tip": String(row["blurb"]),
+		"group": "desk", "picture": null if layer.is_empty() else library.pictures.of_made(DeskMake.mat_hash(v, layer),
+			func() -> Dictionary: return await DeskMake.away(func() -> Dictionary: return DeskMake.mat_made(v, layer))),
+		"verbs": [], "remove_tip": "Take it off the desk. \"+ Add a prop\" sets it out again."}
+
+
 ## A property of the desk itself set ([DeskMake]; null: back to the desk's own for it), kept in the rows' `top`.
 func set_field(key: String, field: String, value: Variant) -> String:
+	if field == "turn" and DeskLook.THINGS.has(key) and key != "mat":
+		desk.set_turn(key, value)
+		return ""
 	if key != DESK or not DeskMake.TOP.has(field):
 		return "nothing here is tuned"
 	var spec := desk.desk_spec()
@@ -239,12 +270,13 @@ func _desk_values() -> Dictionary:
 	return DeskMake.values_of(desk.desk_spec(), DeskLook.desk_own(desk.desk_seed()))
 
 
-## What on the desk throws light: its lamp where its light has it on, and each kind of candle on it ([DeskPart] reads their
-## shares).
+## What on the desk throws light: each thing on it that burns or shines (its lamp, each kind of candle), by its role - only what
+## stands there ([EnvironmentPart] shines each at its share).
 func lit() -> Array:
-	var out: Array = [{"key": "lamp", "name": "The desk lamp"}] if desk.lamp_on() else []
+	var out: Array = []
 	for k in desk.desk_things():
-		if bool((DeskLook.THINGS.get(String(k), {}) as Dictionary).get("lit", false)):
+		var row: Dictionary = DeskLook.THINGS.get(String(k), {})
+		if bool(row.get("lit", false)) or bool(row.get("shines", false)):
 			out.append({"key": String(k), "name": DeskRows.thing_name(String((DeskLook.THINGS[k] as Dictionary)["label"]))})
 	return out
 

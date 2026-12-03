@@ -131,7 +131,7 @@ func desk_things() -> Array:
 ## What desk number [param n] draws on the desk as the desk itself draws it: in the Environment's light, whose mood sets the
 ## candles. Worked out once for each number and mood.
 func _drawn(n: int) -> Array:
-	var picks := DeskLook.picks_of({}, environment.call() if environment.is_valid() else {})
+	var picks := DeskLook.picks_of({}, environment.call() if environment.is_valid() else {}, n, told)
 	var key := "%d|%s|%s" % [n, String(picks.get("mood", "")), str(told)]
 	if key != _drawn_key:
 		_drawn_key = key
@@ -146,7 +146,7 @@ func on_desk() -> Array:
 	var rows := {"makes": desk_makes(), "card_text": card_text(), "top": desk_spec()}
 	if _get_knob("things") is Array:
 		rows["things"] = _get_knob("things")
-	var p := DeskLook.picks_of(rows, environment.call() if environment.is_valid() else {})
+	var p := DeskLook.picks_of(rows, environment.call() if environment.is_valid() else {}, desk_seed(), told)
 	var key := str([desk_seed(), p, told])
 	if key != _on_key:
 		_on_key = key
@@ -158,19 +158,10 @@ var _on_key := ""
 var _on_look := {}
 
 
-## Whether the desk's lamp is on in the light its number and the Environment give it ([method DeskLook.of]'s `lamp` share): the
-## lamp listed among what throws light only then.
-func lamp_on() -> bool:
-	var picks := DeskLook.picks_of({}, environment.call() if environment.is_valid() else {})
-	var key := "%d|%s" % [desk_seed(), String(picks.get("mood", ""))]
-	if key != _lamp_key:
-		_lamp_key = key
-		_lamp_on = float((DeskLook.of(desk_seed(), picks)["lamp"] as Dictionary).get("share", 0.0)) > 0.0
-	return _lamp_on
-
-
-var _lamp_key := ""
-var _lamp_on := false
+## The desk's own light set out as the Environment's entries ([method DeskLook.lights_of]) for block [param block]: what the
+## Environment card lists for a desk whose light is the scene's own.
+func lights_of(block: Variant) -> Dictionary:
+	return DeskLook.lights_of(block, desk_seed())
 
 
 ## What is written on the index cards, "" for nothing.
@@ -192,6 +183,8 @@ func picks() -> Dictionary:
 	var out := {"desk": desk_seed(), "things": desk_things(), "card_text": card_text(), "makes": desk_makes()}
 	if not desk_spec().is_empty():
 		out["top"] = desk_spec()
+	if not thing_turns().is_empty():
+		out["turns"] = thing_turns()
 	return out
 
 
@@ -199,6 +192,22 @@ func picks() -> Dictionary:
 func desk_spec() -> Dictionary:
 	var v: Variant = _get_knob("top")
 	return (v as Dictionary).duplicate(true) if v is Dictionary else {}
+
+
+## How each thing on the desk is turned where the note set it, `{kind: degrees}` ([DeskLookPart]'s `turns`).
+func thing_turns() -> Dictionary:
+	var v: Variant = _get_knob("turns")
+	return (v as Dictionary).duplicate() if v is Dictionary else {}
+
+
+## Thing [param kind] turned [param degrees] about the upright (null: as the desk's number lays it).
+func set_turn(kind: String, degrees: Variant) -> void:
+	var t := thing_turns()
+	if degrees == null:
+		t.erase(kind)
+	else:
+		t[kind] = fposmod(float(degrees), 360.0)
+	_put_knob("turns", t if not t.is_empty() else null)
 
 
 ## The desk itself set as [param spec] ([method desk_spec]; {} back to the desk's own).

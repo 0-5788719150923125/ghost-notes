@@ -1804,7 +1804,7 @@ static func _rest_free(inner: Node3D, meshes: Array, works: Array, ground: float
 		var mi := m as MeshInstance3D
 		if mi != null and mi.mesh != null:
 			var x := _in_space(mi, inner)
-			all.append({"mi": mi, "x": x, "back": x.affine_inverse(), "tm": Work._ray_mesh(mi.mesh.get_faces()), "box": x
+			all.append({"mi": mi, "x": x, "back": x.affine_inverse(), "tm": Work._ray_mesh(MeshFaces.of(mi.mesh)), "box": x
 				* mi.mesh.get_aabb()})
 	for wd in free:
 		var wn: Node3D = (wd as Dictionary)["node"]
@@ -1850,7 +1850,7 @@ static func _rest_free(inner: Node3D, meshes: Array, works: Array, ground: float
 static func _rest_looks(mesh: Mesh) -> PackedVector3Array:
 	var seen := {}
 	var pts := PackedVector3Array()
-	for q in mesh.get_faces():
+	for q in MeshFaces.of(mesh):
 		var key := Vector3i((q * 100000.0).round())
 		if not seen.has(key):
 			seen[key] = true
@@ -5720,42 +5720,44 @@ static func face_outline(p: Dictionary) -> PackedVector2Array:
 	return out
 
 
-## Words on a face: a Label3D lying on face [param part] as it stands at [param xf] (meters, in the node it hangs in), fitted to
-## it ([method fit_words]). Godot's own, built off the tree as any part is.
-static func face_words(part: Dictionary, xf: Transform3D) -> Label3D:
-	var label := Label3D.new()
-	label.name = "words"
+## Words on a face: a [LateLabel] lying on face [param part] as it stands at [param xf] (meters, in the node it hangs in), fitted
+## to it ([method fit_words]) - its [Label3D] made as it enters the tree, since a thing is built off the tree on a worker.
+static func face_words(part: Dictionary, xf: Transform3D) -> LateLabel:
+	var words := LateLabel.new()
+	words.name = "words"
 	var path := String(FACE_HANDS.get(String(part.get("hand", "print")), ""))
-	label.font = load(path) as Font if not path.is_empty() and ResourceLoader.exists(path) else ThemeDB.fallback_font
-	label.font_size = WORDS_PX
-	label.outline_size = 0
-	label.modulate = Color.html(String(part.get("ink", "#141414")))
+	words.put("font", load(path) as Font if not path.is_empty() and ResourceLoader.exists(path) else ThemeDB.fallback_font)
+	words.put("font_size", WORDS_PX)
+	words.put("outline_size", 0)
+	var ink := Color.html(String(part.get("ink", "#141414")))
+	words.put("modulate", ink)
 	# a marker's stroke is broad: drawn round in its own ink
 	if String(part.get("hand", "")) == "marker":
-		label.outline_size = 10
-		label.outline_modulate = label.modulate
-	label.shaded = true
-	label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
-	label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	label.transform = xf * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, WORDS_LIFT))
-	fit_words(label, String(part.get("text", "")), (part["size"] as Vector2) * 0.01)
-	return label
+		words.put("outline_size", 10)
+		words.put("outline_modulate", ink)
+	words.put("shaded", true)
+	words.put("alpha_cut", Label3D.ALPHA_CUT_DISCARD)
+	words.put("texture_filter", BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC)
+	words.put("horizontal_alignment", HORIZONTAL_ALIGNMENT_CENTER)
+	words.put("vertical_alignment", VERTICAL_ALIGNMENT_CENTER)
+	words.put("cast_shadow", GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	words.transform = xf * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, WORDS_LIFT))
+	fit_words(words, String(part.get("text", "")), (part["size"] as Vector2) * 0.01)
+	return words
 
 
-## [param label] saying [param text], as large as fits inside [param size] (meters) with a margin round it, every line whole - its
-## outline (a marker's broad stroke) counted in.
-static func fit_words(label: Label3D, text: String, size: Vector2) -> void:
-	label.text = text
+## [param words] (a face's [LateLabel]) set to [param text], as large as fits [param size] (meters) with a margin.
+static func fit_words(words: LateLabel, text: String, size: Vector2) -> void:
+	words.put("text", text)
+	var font := words.font
+	var outline := float(words.settings.get("outline_size", 0))
 	var widest := 1.0
 	var lines := text.split("\n")
 	for line in lines:
-		widest = maxf(widest, label.font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, WORDS_PX).x)
-	widest += 2.0 * float(label.outline_size)
-	var tall := maxf(label.font.get_height(WORDS_PX) * float(lines.size()) + 2.0 * float(label.outline_size), 1.0)
-	label.pixel_size = minf(size.x * 0.86 / widest, size.y * 0.78 / tall)
+		widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, WORDS_PX).x)
+	widest += 2.0 * outline
+	var tall := maxf(font.get_height(WORDS_PX) * float(lines.size()) + 2.0 * outline, 1.0)
+	words.put("pixel_size", minf(size.x * 0.86 / widest, size.y * 0.78 / tall))
 
 
 # --- footprints ------------------------------------------------------------------------------

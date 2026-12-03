@@ -107,8 +107,8 @@ func _run() -> void:
 	var box: AABB = b["size"]
 	_ok(absf(mid.x - box.get_center().x) < 1e-3 and fx.basis.z.normalized().dot(Vector3.BACK) > 0.999,
 		"its middle and facing as written: %s, %s" % [str(fx.origin), str(fx.basis.z)])
-	var words: Label3D = ((b["faces"] as Array)[0] as Dictionary).get("words")
-	_ok(words != null and words.text == "GOOD" and words.pixel_size > 0.0, "its words are a Label3D on it")
+	var words: LateLabel = ((b["faces"] as Array)[0] as Dictionary).get("words")
+	_ok(words != null and words.text == "GOOD" and words.pixel_size > 0.0, "its words are a label on it")
 	var size_was := words.pixel_size if words != null else 0.0
 	rig.say("screen", "A LONGER LINE OF WORDS")
 	_ok(words != null and words.text == "A LONGER LINE OF WORDS" and words.pixel_size < size_was,
@@ -162,7 +162,7 @@ func _run() -> void:
 		and not is_equal_approx(rig.part("needle").transform.basis.get_euler().z,
 			twin.part("needle").transform.basis.get_euler().z),
 		"a copy posed moves its own needle, never the one it was copied from")
-	_ok(((rig.built["faces"] as Array)[0]["words"] as Label3D).text == "A LONGER LINE OF WORDS" and twin_mat != own_mat
+	_ok(((rig.built["faces"] as Array)[0]["words"] as LateLabel).text == "A LONGER LINE OF WORDS" and twin_mat != own_mat
 		and own_mat.get_shader_parameter("color") != Color.RED and twin.light("bulb") != rig.light("bulb"),
 		"its words, materials and lights are its own")
 	rig.pose(0.0, {"level": 1.0})

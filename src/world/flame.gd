@@ -46,8 +46,10 @@ void fragment() {
 """
 
 
-## A mesh close enough to a flame that its own shadow would be a false dark ring. Props keeps each part in a separate
-## mesh, while its shared parent holds the final scale.
+## A mesh close enough to a flame that its own shadow would be a false dark ring: beside a wick, reaching up to within
+## [constant NEAR_BELOW] of it, and no wider than [constant NEAR_WIDE] (the wax, its tin). What spreads wider or lies lower - a
+## saucer under several tea lights, a candlestick's foot - stands in its flames' light. Props keeps each part in a separate mesh,
+## while its shared parent holds the final scale.
 static func near_wick(mesh: MeshInstance3D, wicks: Array) -> bool:
 	var bounds := mesh.get_aabb()
 	var parent := mesh.get_parent() as Node3D
@@ -57,9 +59,16 @@ static func near_wick(mesh: MeshInstance3D, wicks: Array) -> bool:
 		var p := wick as Vector3
 		var dx := maxf(absf(center.x - p.x) - half.x, 0.0)
 		var dz := maxf(absf(center.z - p.z) - half.z, 0.0)
-		if Vector2(dx, dz).length() < 0.018:
+		if Vector2(dx, dz).length() < 0.018 and center.y + half.y >= p.y - NEAR_BELOW and maxf(half.x, half.z) <= NEAR_WIDE * 0.5:
 			return true
 	return false
+
+
+## How far below a wick a mesh's top may stop and still be its candle's own (meters): the wax and its tin's rim reach about it,
+## a saucer or a stand's foot stops lower.
+const NEAR_BELOW := 0.006
+## How wide a candle's own part may be (meters across): a pillar's wax is narrower, a saucer of tea lights wider.
+const NEAR_WIDE := 0.1
 
 
 ## A flame's nodes at [param at], the top of a wick: `[wick, flame]`, the wick on its candle's layer [param own], the

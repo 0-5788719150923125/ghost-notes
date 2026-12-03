@@ -111,7 +111,8 @@ func after_advance(delta: float) -> void:
 	var tilt := own.z + sin(w * WANDER_RATE.z + WANDER_PHASE.y) * f.wander_tilt * moves
 	_follow.configure(format.camera_follow())
 	var to := [aim, dist, pitch, yaw, roll, tilt]
-	if _snap or absf(s.now - _last_now) > CUT:
+	# (and held on its look until the show's clock starts: the first frames come before the framing is laid out)
+	if _snap or absf(s.now - _last_now) > CUT or s.now <= 0.0:
 		_snap = false
 		_follow.snap(to)
 	_last_now = s.now

@@ -1,12 +1,13 @@
 extends RefCounted
 class_name DeskLight
 
-## DeskLight - the desk's light beyond its lamp: the room's, a [Lights] rig built from the light the desk's look writes
-## ([method DeskLook.of]'s `light`: the sky's fill, the sun or moon through a window, lamps out of the shot), fitted to the
-## palest thing it falls on (the page); and the candles burning on the desk, each flame a [Flame] (as the card table's: a
-## quad on its wick, flickering in its own time) with one light throwing shadows soft by a filter, never by its size
-## ([method Flame.shadow]). Where the desk's mood says the candles light the page ([constant DeskLook.MOODS]
-## `leads`), the one that lights it most is the key; any other burns as a fill.
+## DeskLight - the desk's light beyond its lamp: the room's where the Environment gives it none of its own, a [Lights] rig built
+## from the light the desk's look draws ([method DeskLook.of]'s `light`: the sky's fill, the sun or moon through a window, lamps
+## out of the shot), fitted to the palest thing it falls on (the page) - where its entries give it (`given`), the format's
+## [EnvironmentRig] lights the room, laid out on [method room_stage]; and the candles burning on the desk, each flame a [Flame]
+## (as the card table's: a quad on its wick, flickering in its own time) with one light throwing shadows soft by a filter, never
+## by its size ([method Flame.shadow]). Where the desk's mood says the candles light the page ([constant DeskLook.MOODS] `leads`),
+## the one that lights it most is the key; any other burns as a fill.
 ##
 ## A candle is held to what the paper can take where its light falls hardest ([constant PAGE_HEAT], as the table's rule
 ## for its cloth, [constant SetLight.HEAT]), so no page burns out.
@@ -39,6 +40,7 @@ const GLOW_THRESHOLD := 1.6
 ## share.
 var shares := {}
 var _rig = null                       # the room's light (Lights.Rig), or null
+var _given := false                   # the room lit by the Environment's entries ([EnvironmentRig]), never here
 var _candles: Array = []              # [SetLight.Candle], each with its kind and its flames' [SetLight.CandleFlame]
 var _root: Node3D = null
 var _noise := FastNoiseLite.new()
@@ -55,7 +57,8 @@ func build(look: Dictionary, lit: Array, seed: int) -> void:
 	format._root3.add_child(_root)
 	var paper := paper_lum(look)
 	var light: Dictionary = look.get("light", {}) if look.get("light") is Dictionary else {}
-	if not light.is_empty():
+	_given = bool(look.get("given", false)) and not light.is_empty()
+	if not light.is_empty() and not _given:
 		_rig = Lights.build(light, _stage(), hash([seed, "desk light"]))
 		format._root3.add_child(_rig.root)
 		_rig.fit(paper)
@@ -143,9 +146,9 @@ func tick(t: float) -> void:
 		cd.light.light_energy = cd.energy * bright / n * float(shares.get(cd.kind, 1.0))
 
 
-## Whether the room's light or a candle is up; the desk's own flat fill stands down for them.
+## Whether the room is lit (here, or by the Environment's entries); the desk's own flat fill stands down for it.
 func lights_room() -> bool:
-	return _rig != null
+	return _rig != null or _given
 
 
 ## How many candles burn.
@@ -168,6 +171,7 @@ func release() -> void:
 	if _rig != null:
 		_rig.release()
 		_rig = null
+	_given = false
 	if _root != null and is_instance_valid(_root):
 		_root.queue_free()
 	_root = null
@@ -217,9 +221,20 @@ static func page_field(at: Vector3) -> Vector2:
 	return Vector2(sum / float(n), most)
 
 
-## Where the light stands ([method Lights.build]): the desk's widest framing (so a lamp out of the shot is out of every
-## shot), the page's middle on the desk's top, the desk and what stands on it, the environment; no room picture.
+## Where the light stands ([method Lights.build]): [method room_stage], the environment; no room picture.
 func _stage() -> Dictionary:
+	var out := room_stage()
+	var cam: Transform3D = out["camera"]
+	var fov: float = out["fov"]
+	out.merge({"env": format._env, "room": null, "in_shot": func(at: Vector3) -> bool: return Cameras.in_shot(cam, fov, at),
+		"wind": {}})
+	return out
+
+
+## Where the room's light stands, as data ([method Lights.build]'s stage, [member EnvironmentRig.room_stage]): the desk's widest
+## framing (so a lamp out of the shot is out of every shot), the page's middle on the desk's top, the desk and what stands on it,
+## and the desk the camera sees.
+func room_stage() -> Dictionary:
 	var middle := Vector3(0.0, LegalPad.DESK_Y, 0.0)
 	var p := deg_to_rad(float(widest["pitch"]))
 	var eye := middle + Vector3(0.0, sin(p), cos(p)) * float(widest["dist"])
@@ -233,8 +248,7 @@ func _stage() -> Dictionary:
 				reach.position.y + (gy + 0.5) * reach.size.y / 12.0)
 			if Cameras.in_shot(cam, fov, q):
 				seen.append(q)
-	var in_shot := func(at: Vector3) -> bool: return Cameras.in_shot(cam, fov, at)
 	return {"camera": cam, "fov": fov, "aspect": 16.0 / 9.0, "middle": middle,
 		"bounds": AABB(Vector3(reach.position.x, LegalPad.DESK_Y - 0.04, reach.position.y),
 			Vector3(reach.size.x, 0.4, reach.size.y)),
-		"seen": seen, "env": format._env, "room": null, "in_shot": in_shot, "wind": {}}
+		"seen": seen}

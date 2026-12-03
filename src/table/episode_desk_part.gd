@@ -109,8 +109,9 @@ func desk_ensure_doc() -> void:
 	_watch_files(dir)
 	if key == dk._doc_key:
 		# the desk's rows, chosen while it plays: the desk dressed again, the episode as it is
-		if DeskLook.picks_of(rows, dk.environment) != dk.picks or _desk_of(rows) != pg._seed:
-			dk.set_look(DeskLook.picks_of(rows, dk.environment), _desk_of(rows))
+		if DeskLook.picks_of(rows, dk.environment, _desk_of(rows), DeskLook.told_by(format)) != dk.picks or _desk_of(rows) \
+			!= pg._seed:
+			dk.set_look(DeskLook.picks_of(rows, dk.environment, _desk_of(rows), DeskLook.told_by(format)), _desk_of(rows))
 		return
 	dk._doc_key = key
 	load_episode(pay, src, rows, start, int(d.get("start_index", -1)))
@@ -121,7 +122,7 @@ func desk_ensure_doc() -> void:
 ## near] the index they are about. Public for a test, which hands it one by hand.
 func load_episode(pay: Dictionary, src: String, rows := {}, start := PackedStringArray(), near := -1) -> void:
 	_hand = int(pay.get("seed", 1))
-	dk.set_look(DeskLook.picks_of(rows, dk.environment), _desk_of(rows))
+	dk.set_look(DeskLook.picks_of(rows, dk.environment, _desk_of(rows), DeskLook.told_by(format)), _desk_of(rows))
 	var dir := String(pay.get("dir", ""))
 	var plan: Dictionary = pay.get("plan", {}) if pay.get("plan") is Dictionary else {}
 	var parsed := CardReading.parse(src)

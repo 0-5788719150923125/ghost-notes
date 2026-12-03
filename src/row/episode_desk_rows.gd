@@ -27,6 +27,9 @@ static func for_note(ctx: Dictionary) -> EpisodeDeskRows:
 	card._desk.told = DeskLook.told_for(FORMAT_KEY)
 	# its light sets the candles the Props card lists, as it sets the desk's
 	card._desk.environment = func() -> Variant: return card._panel.block_now("environment") if card._panel != null and is_instance_valid(card._panel) else {}
+	# the desk's own light set out as the Environment's entries, the light its number draws
+	if card._panel != null:
+		card._panel.own_lights = func(block: Variant) -> Dictionary: return card._desk.lights_of(block)
 	card._desk.changed.connect(card._touch)
 	card._desk.redress.connect(card._redress_live)
 	# what is on the desk, on the Props card ([DeskProps])
