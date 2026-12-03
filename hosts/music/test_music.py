@@ -26,7 +26,11 @@ Held:
   `follows`) begins where what came before it would have gone on - the control, not faded in, jumps; a take gone from
   the disk is left out and the song made without it, a take there heard; with a chorus, each take goes to the voice it
   names (one of no voice to the lead) and a chorus voice placed to one side is heard there - the control, the lead's,
-  in the middle.
+  in the middle;
+- a wind (a flute) made in windows is its breaths made whole, sample for sample, a breath held across a join one breath -
+  the control, windows that hold only the notes begun before their end and say nothing of where they start, differ.
+- one flute plays one note: a breath begun while the last one's tail still rings ends it - the control, each breath made
+  alone, rings under the next; a breath swells in from soft - the control, one started at full pressure, does not.
 """
 
 import json
@@ -262,9 +266,63 @@ def main() -> int:
         ok(vamp < 0.5 and bare_vamp > 3.0,
            "a bar played again begins where what came before goes on: %.2f of a step off; the control, not faded in, %.1f steps" % (
                vamp, bare_vamp))
+        print("-- a wind across the joins")
+        import instruments
+        import render
+        flute = {"key": "lead", "fx": {}, "instrument": {"method": "wind", "harmonics": [1.0, 0.1, 0.24], "breath": 0.22,
+                 "chiff": 0.5, "vibrato": 0.16, "pulse": 0.3, "fall": 1.0, "falls": 0.5, "release": 0.5},
+                 "notes": [{"t": 0.5, "len": 0.06, "midi": 81}, {"t": 0.56, "len": 3.4, "midi": 78, "slur": True},
+                           {"t": 3.96, "len": 0.06, "midi": 80, "slur": True}, {"t": 4.02, "len": 3.3, "midi": 76, "slur": True},
+                           {"t": 10.0, "len": 4.5, "midi": 66}]}
+        breathed = dict(spec, out=str(work / "s_wind"), parts=[flute], vocals=[])
+        span = 16.0
+        whole_wind = instruments.render(flute, int(span * 44100), render.rng_of(int(breathed.get("seed", 0)), "lead"))
+        def wind_windows(own: bool) -> np.ndarray:
+            song = stream.Song(breathed)
+            out = np.zeros_like(whole_wind)
+            t0 = 0.0
+            while t0 < span - 1e-9:
+                t1 = min(t0 + 1.7, span)
+                w0 = max(0.0, t0 - stream.PRE)
+                n = int(round((t1 - w0) * 44100))
+                if own:
+                    x = song._make(flute, w0, n)
+                else:  # the control: the notes the window holds, made without saying where the window starts
+                    held = [{**nt, "t": nt["t"] - w0} for nt in flute["notes"] if nt["t"] < t1]
+                    x = instruments.render({**flute, "notes": held}, n, render.rng_of(int(breathed.get("seed", 0)), "lead"))
+                a, skip = int(round(t0 * 44100)), int(round((t0 - w0) * 44100))
+                b = int(round(t1 * 44100))
+                out[:, a:b] = x[:, skip:skip + b - a]
+                t0 = t1
+            return out
+        off = float(np.abs(wind_windows(True) - whole_wind).max() / np.abs(whole_wind).max())
+        bare_off = float(np.abs(wind_windows(False) - whole_wind).max() / np.abs(whole_wind).max())
+        ok(off < 1e-6, "a flute's breaths made in windows are the breaths made whole: %.2g of the peak apart" % off)
+        ok(bare_off > 0.05, "the control, windows cut at their end and not saying where they start, differ: %.2f" % bare_off)
+        # one flute, one note: a breath begun half a second after another, a fifth away, leaves nothing of the first
+        pair = {**flute, "instrument": {**flute["instrument"], "release": 0.6, "falls": 0.0},
+                "notes": [{"t": 0.2, "len": 2.0, "midi": 69}, {"t": 2.7, "len": 2.0, "midi": 76}]}
+        def at_pitch(x: np.ndarray, midi: float, a: float, b: float) -> float:
+            seg = x[int(a * 44100):int(b * 44100)]
+            f = 440.0 * 2.0 ** ((midi - 69) / 12.0)
+            t = np.arange(len(seg)) / 44100.0
+            return float(np.abs(np.sum(seg * np.exp(-2j * np.pi * f * t))) / len(seg))
+        played = instruments.render(pair, int(5.0 * 44100), render.rng_of(3, "lead")).mean(axis=0)
+        apart = sum(instruments.render({**pair, "notes": [nt]}, int(5.0 * 44100), render.rng_of(3, "lead")).mean(axis=0)
+                    for nt in pair["notes"])  # the control: each breath alone, its tail left to ring
+        left = at_pitch(played, 69, 2.75, 3.1) / at_pitch(played, 76, 2.75, 3.1)
+        rung = at_pitch(apart, 69, 2.75, 3.1) / at_pitch(apart, 76, 2.75, 3.1)
+        ok(left < 0.01, "a new breath ends the last one's tail: the first note's pitch at %.4f of the second's" % left)
+        ok(rung > 0.05, "...the control, each breath made alone, still rings under the next: %.3f" % rung)
+        # a breath swells in from soft
+        def rise(soft: float) -> float:
+            x = instruments.render({**pair, "instrument": {**pair["instrument"], "soft": soft, "swell": 0.45},
+                                    "notes": pair["notes"][:1]}, int(2.5 * 44100), render.rng_of(3, "lead")).mean(axis=0)
+            return at_pitch(x, 69, 0.36, 0.42) / at_pitch(x, 69, 0.9, 1.0)
+        ok(rise(0.3) < 0.75, "a breath starts soft and swells: %.2f of its full tone just after it starts" % rise(0.3))
+        ok(rise(1.0) > 0.85, "...the control, a breath started at full pressure: %.2f" % rise(1.0))
         print("-- the vocoder")
         import dsp
-        import instruments
         rng = np.random.default_rng(1)
         n = 44100
         voice = instruments.vox({"instrument": {"vowel": "a", "vibrato": 0.0, "amp": {"a": 0.01, "d": 0.1, "s": 1.0, "r": 0.05}},

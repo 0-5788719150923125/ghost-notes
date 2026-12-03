@@ -16,7 +16,8 @@ class_name SongParts
 ## and bass (`duck`), whether its hats roll (`rolls`) and whether it plays its steps alone, no fill, crash, ghost note
 ## or roll (`plain`). A pattern that is `snappy` plays its instrument with a quick attack and release. A progression
 ## names the `modes` it is written for (none: any), a `quality` every chord takes, `sevenths`, and `bars` a chord where
-## its rhythm is fixed.
+## its rhythm is fixed. A flute's song names its manner: the highest step it dwells on (`top`), how long it holds
+## (`hold`), how often it ornaments (`flicks`) and whether each phrase has its echo (`echo`) - [method Composer._flute_song].
 
 ## A SONG HAS UP TO VOICES_MOST VOICES, each a part of its own (`vocal`, `vocal_2`...: [method voice_keys]): each sings
 ## the song's one tune or a harmony to it ([constant SINGS]) in the sections of the words it is given - [method
@@ -252,6 +253,12 @@ const PATTERNS := {
 	"flute_song": {"label": "Flute song", "part": "lead",
 		"blurb": "Breath-long phrases out of time: a long note swelling into vibrato, grace notes flicked, cascaded and trilled around it, a fall where the breath ends, a rest between; each phrase lower than the last, home at the end.",
 		"steps": {}, "styles": ["ambient", "folk"]},
+	"flute_echo": {"label": "Echo song", "part": "lead",
+		"blurb": "The flute song with each phrase answered by its own echo, softer and as often as not a step lower, as if from across a canyon.",
+		"steps": {}, "styles": ["ambient", "folk"], "echo": true, "hold": 0.8},
+	"flute_lament": {"label": "Lament", "part": "lead",
+		"blurb": "The flute song kept low, under the octave: longer notes, slides between them where the others flick, few grace notes.",
+		"steps": {}, "styles": ["ambient", "folk"], "top": 3, "hold": 1.4, "flicks": 0.3},
 	# bells
 	"sparse": {"label": "Sparse", "part": "bells", "blurb": "A chord tone now and then, left to ring.", "steps": {}},
 	# vocal

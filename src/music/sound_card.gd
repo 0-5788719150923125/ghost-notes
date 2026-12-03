@@ -8,7 +8,8 @@ class_name SoundCard
 ##
 ## Composed, the card is choices, not a DAW: a REFERENCE (a song file the importer reads for its grid, key, chords, form, drums
 ## and melody - never its sound), the tempo and key (the reference's, or drawn), and its PARTS as entries ([EntryCard]): each its
-## pattern and instrument (rows of [SongParts] and [Instruments]), its level, muted or not, and a Roll that draws the part again.
+## pattern and instrument (rows of [SongParts] and [Instruments]), its level, muted or not, a Roll that draws the part again and
+## Roll notes, that draws only its notes (its pattern and sound kept).
 ## The Voice entry sings the note's words ([Lyrics]): its melody (the reference's, composed for the words, or recited), its singer
 ## (a Kokoro reader, or a voice kept in the library) and how tuned it is (0 a singer's glides and vibrato, 1 every note a hard
 ## step). THE SONG'S CODE is every setting at once ([SongCode]): it changes as anything on the card does, and a code entered there
@@ -677,7 +678,16 @@ func _part_entry(k: String, cfg: Dictionary) -> EntryCard:
 			("what it sings, the sections it sings in, its singer and how they sing" if voice else "its pattern and its sound")),
 		func() -> void: roll_part(k))
 	roll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	o.add_child(roll)
+	if voice:
+		o.add_child(roll)
+	else:
+		var rolls := HBoxContainer.new()
+		rolls.add_child(roll)
+		var notes := _button("Roll notes", "New notes for this part, its pattern and sound kept as they are (what Auto drew kept as set): a new tune in the same style.",
+			func() -> void: roll_notes(k))
+		notes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rolls.add_child(notes)
+		o.add_child(rolls)
 	_drawn_dial(o, "Level", -24.0, 6.0, 0.5, cfg.get("level"), float(_sounded(k).get("level", row["level"])),
 		"How loud this part is in the mix, in decibels.", func(v: float) -> void: _set_part(k, "level", v, false))
 	var mute := CheckBox.new()
@@ -923,6 +933,21 @@ func roll_part(k: String) -> void:
 	var parts := _parts()
 	var cfg: Dictionary = parts.get(k, {}) if parts.get(k, {}) is Dictionary else {}
 	parts[k] = Composer.part_rolled(cfg, SongCode.fresh(int(cfg.get("seed", 1))))
+	_block["parts"] = parts
+	_changed()
+
+
+## Part [param k]'s notes drawn again: a number of its own, its pattern and sound kept - what Auto drew of them set as it
+## is - and every other setting of it kept.
+func roll_notes(k: String) -> void:
+	_remember()
+	var parts := _parts()
+	var cfg: Dictionary = (parts.get(k, {}) as Dictionary).duplicate(true) if parts.get(k, {}) is Dictionary else {}
+	var chose := _chosen(k, cfg)
+	cfg["pattern"] = String(chose["pattern"])
+	cfg["instrument"] = String(chose["instrument"])
+	cfg["seed"] = SongCode.fresh(int(cfg.get("seed", 1)))
+	parts[k] = cfg
 	_block["parts"] = parts
 	_changed()
 

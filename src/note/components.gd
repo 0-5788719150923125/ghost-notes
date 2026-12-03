@@ -134,7 +134,7 @@ const REGISTRY := {
 	# that flies one, each row at the format's own until set; where and when it looks stays the format's
 	"camera": {"label": "Camera", "family": &"camera",
 		"blurb": "How the camera turns to what it looks at, in every format that flies one: how it eases in and settles, how much quicker a long look runs, and the fastest it turns.",
-		"needs": ["places"], "provides": [], "requires": [], "slots": [], "workspace": "",
+		"needs": ["places"], "provides": [], "requires": [], "comes_with": ["format", "table"], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "camera", "card": "camera",
 		"script": "res://src/show/camera_card.gd"},
 	# What is round the scene the note is shown in (next/environment.md): its light, shafts through its haze, what drifts in its

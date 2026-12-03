@@ -11,7 +11,8 @@ SongStream asks). The same score render.py makes whole, in windows of a few seco
   windows join at one level.
 
 A window is what the whole would be over it, near enough to judge a roll by: a part's noise, its oscillators' phases and
-its kit's variants are drawn afresh each window, and the limiter's memory is the window's own. So a window is made
+its kit's variants are drawn afresh each window (a wind's breaths excepted: each is drawn from its own number, so a
+long note held across a join is one note), and the limiter's memory is the window's own. So a window is made
 XFADE seconds past its end, and the window asked next from there fades in from that tail: a chord held across the join
 is two takes of it, never a step between them.
 """
@@ -136,13 +137,14 @@ class Song:
     def _make(self, part: dict, w0: float, n: int) -> np.ndarray:
         t1 = w0 + n / RATE
         notes = []
+        after, ahead = instruments.reach(part)  # a release, a struck note's ring, a breath begun before or going on past
         for nt in part.get("notes", []):
             start = float(nt["t"])
-            end = start + float(nt.get("len", 0.0)) + 6.0  # a note's release, a struck note's ring
-            if start < t1 and end > w0:
+            end = start + float(nt.get("len", 0.0)) + after
+            if start - ahead < t1 and end > w0:
                 notes.append({**nt, "t": start - w0})
         rng = render.rng_of(self.seed, str(part["key"]))
-        x = instruments.render({**part, "notes": notes}, n, rng)
+        x = instruments.render({**part, "notes": notes, "from": w0}, n, rng)
         return render.effects(x, part.get("fx", {}) or {}, self.beat, rng)
 
     def _part_gain(self, p: dict) -> float:

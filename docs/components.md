@@ -92,7 +92,7 @@ By family - the color a component's card, chip and marks are drawn in.
 ### Camera
 
 - **Camera** (`camera`) - How the camera turns to what it looks at, in every format that flies one: how it eases in and settles, how much quicker a long look runs, and the fastest it turns.
-  - needs places; asks for `forward_plus`; kept in `camera:`
+  - needs places; comes with Format, Table; asks for `forward_plus`; kept in `camera:`
 
 ### Environment
 

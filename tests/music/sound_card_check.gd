@@ -10,13 +10,14 @@ extends Node
 ## - What it keeps is what it shows: `capture` hands back the block it was given, a part's pattern set is written into
 ##   `parts`, and `apply` of another block shows it (Source, Key).
 ## - Its parts are entries: one a part, the voice's among them; a part taken off is gone from the block.
-## - ITS CODE IS EVERY SETTING ([SongCode]): the Code row shows it and it changes as a dial moves; ROLL DRAWS EVERY
-##   SETTING (the key and tempo set drawn again, the parts and what is muted kept) and the dials it drew show dimmed,
-##   their value the score's - the control, a dial set, lit; a part's Roll draws that part alone (its pattern gone, its
-##   mute kept), and a code entered brings its settings back, the source kept - the control, a bad code, is refused
-##   and changes nothing; Back walks to the song before each. THE FIELD NEVER HOLDS A STALE CODE: focused, a roll still
-##   writes it there and letting it go changes nothing; typed into, it is entered when let go (a bad one refused); a
-##   press outside lets it go - the control, a press on it, keeps it. A part shows a Roll and no number.
+## - ITS CODE IS EVERY SETTING ([SongCode]): the Code row shows it and it changes as a dial moves; ROLL DRAWS EVERY SETTING (the
+##   key and tempo set drawn again, the parts and what is muted kept) and the dials it drew show dimmed, their value the score's -
+##   the control, a dial set, lit; a part's Roll draws that part alone (its pattern gone, its mute kept) and its Roll notes only
+##   its notes (its pattern and sound kept as Auto drew them, a new number - the control, its Roll, leaves the pattern to the
+##   roll), and a code entered brings its settings back, the source kept - the control, a bad code, is refused and changes
+##   nothing; Back walks to the song before each. THE FIELD NEVER HOLDS A STALE CODE: focused, a roll still writes it there and
+##   letting it go changes nothing; typed into, it is entered when let go (a bad one refused); a press outside lets it go - the
+##   control, a press on it, keeps it. A part shows a Roll and no number.
 ## - EVERY PART IS USED IN THE SECTIONS IT IS GIVEN: an instrument's entry has a toggle a section of the song, its intro
 ##   and outro too; letting one go sets the sections it plays in.
 ## - A SONG HAS UP TO FOUR VOICES, each an entry: the first has its Melody, Tune and Vocoder but no Vibrato of its own
@@ -253,6 +254,18 @@ func _code(note: String, folder: String) -> void:
 	c.back()
 	_ok(stepped == part_code and c._code.text == song_code and not c._back.disabled,
 		"Back walks to the song before the code entered, then before the part's roll")
+	var drew: Dictionary = c._chosen("bass", c.capture()["parts"]["bass"])
+	var bass_seed := int((c.capture()["parts"]["bass"] as Dictionary).get("seed", 1))
+	c.roll_notes("bass")
+	var noted: Dictionary = c.capture()["parts"]["bass"]
+	_ok(String(noted.get("pattern", "")) == String(drew["pattern"]) and String(noted.get("instrument", ""))
+		== String(drew["instrument"])
+		and int(noted.get("seed", 1)) != bass_seed and bool(noted.get("mute", false)),
+		"Roll notes draws a part's notes alone: its pattern and sound kept as Auto drew them (%s, %s), a new number, its mute kept"
+			% [String(drew["pattern"]), String(drew["instrument"])])
+	c.roll_part("bass")
+	_ok(not (c.capture()["parts"]["bass"] as Dictionary).has("pattern"),
+		"...the control: its Roll leaves the pattern for the roll to draw")
 	c._code.grab_focus()
 	var held := JSON.stringify(c.capture())
 	c.roll_song()

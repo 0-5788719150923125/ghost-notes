@@ -55,7 +55,7 @@ import instruments  # noqa: E402
 from dsp import RATE  # noqa: E402
 
 # Raised when a stem made from the same spec would come out different: every kept stem is made again.
-STEMS = 1
+STEMS = 2
 # What a part's stem does not depend on: the mix sets them.
 MIX_FIELDS = ("level", "pan", "mute")
 # Seconds before its beat a vocoder's note begins, for the consonants sung before the beat.

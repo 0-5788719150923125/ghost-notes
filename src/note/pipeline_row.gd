@@ -29,7 +29,13 @@ var label := ""
 ## The group it stands in (a card's rows, the table's), "" for none. Rows of one group stay together under its name.
 var group := ""
 ## A key of [constant STATES].
-var state := "missing"
+var state := "missing":
+	set(v):
+		# a state none of [constant STATES] names is an error, never a dot drawn for it
+		if not STATES.has(v):
+			push_error("PipelineRow: no state called '%s' (%s)" % [v, key])
+			v = "missing"
+		state = v
 ## What it says of itself beside its name.
 var said := ""
 ## It says all of that, wrapped, not clipped: what is being done comes first and whole.
@@ -71,6 +77,19 @@ func _init(p_key := "", p_label := "", p_group := "") -> void:
 	key = p_key
 	label = p_label
 	group = p_group
+
+
+## A picture's status as the picture library says it (`ready`, `error`, `queued`, `running`, `missing`) as a row's state:
+## made (or stale, where [param stale]), failed, or as it is.
+static func from_picture(status: String, stale := false) -> String:
+	match status:
+		"ready":
+			return "stale" if stale else "made"
+		"error":
+			return "failed"
+		"queued", "running":
+			return status
+	return "missing"
 
 
 ## The glyph of [param of_state].

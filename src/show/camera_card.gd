@@ -9,6 +9,8 @@ class_name CameraCard
 ## "camera"), its Severity ([member ShowFeed.camera]): how far, how often and how fast those shots move.
 ##
 ## A format that flies no camera of its own (the table: its cameras are its list) shows no rows: nothing here would move it.
+## It comes with the format and the table (the `camera` row's `comes_with`), standing while the format in use has a camera to
+## steer - follow rows, shots of its own or sorts of camera: never attached by itself, no ×; its block goes with the note.
 ##
 ## Like the Look it is the Director's ([method Director.set_camera_follow]), so a reading and an export render follow it alike,
 ## and a playing show takes a change on its next frame. Its block in a document is `camera:`, only what is set (`severity` among
@@ -32,6 +34,7 @@ var _said: Label
 var _head: Label
 var _form: SchemaForm
 var _list: VBoxContainer
+var _card: Control = null      # the card it stands on, hidden while the format has no camera to steer
 var _add: MenuButton
 var _open := {}
 
@@ -110,6 +113,32 @@ func refresh() -> void:
 		rows[k] = row
 	_form.show_fields(rows, values)
 	_draw_cameras()
+	_stand(not own.is_empty() or shots or not Cameras.of(fmt).is_empty())
+
+
+## The card stood or put away by whether the format in use has a camera to steer.
+func _stand(flies: bool) -> void:
+	var card := _own_card()
+	if card == null or card.visible == flies:
+		return
+	card.visible = flies
+	# ...and its chip, at once: the chips only look once a frame
+	var at := card.get_parent()
+	while at != null and not (at is SidePanel):
+		at = at.get_parent()
+	if at != null and (at as SidePanel).card_row != null:
+		(at as SidePanel).card_row.follow()
+
+
+## The card it stands on (a [Card] holds it in its body), found once it has one.
+func _own_card() -> Control:
+	if _card != null and is_instance_valid(_card):
+		return _card
+	var at := get_parent()
+	while at != null and not (at is Card):
+		at = at.get_parent()
+	_card = at as Control
+	return _card
 
 
 # --- the cameras -------------------------------------------------------------------------------------------------------

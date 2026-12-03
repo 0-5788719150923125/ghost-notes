@@ -230,10 +230,10 @@ func _sign_in() -> bool:
 		% got.get("error", ""))
 	_ok(_turned_away == [404, 400], "a favicon and a stale tab are turned away while the wait goes on (%s)" % str(_turned_away))
 	_ok(await _page_read() == 200, "the browser is told the sign-in worked")
-	_ok(_saw.get("scope") == YouTube.SCOPE + " " + YouTube.READ_SCOPE and _saw.get("code_challenge_method") == "S256"
+	_ok(_saw.get("scope") == " ".join(YouTube.ALL) and _saw.get("code_challenge_method") == "S256"
 		and _saw.get("access_type") == "offline" and _saw.get("prompt") == "select_account consent"
 		and str(_saw.get("redirect_uri", "")).begins_with("http://127.0.0.1:"),
-		"the consent URL asks for uploads and the channel's name only, with PKCE, offline, the account chooser shown, at a loopback redirect")
+		"the consent URL asks for uploads, playlists and the channel's name at once, with PKCE, offline, the account chooser shown, at a loopback redirect")
 	_ok(_fake.exchanged == 1 and _fake.named == 1,
 		"the code was traded once - for the right client, redirect and verifier - and the channel asked")
 	_ok(YouTube.signed_in("UC-arc") and YouTube.channels().map(func(c: Dictionary) -> String: return c["name"]) == ["@the-arc"]
@@ -374,17 +374,20 @@ func _until(cond: Callable, ms := 5000) -> bool:
 func _playlists() -> bool:
 	_mode = "accept"
 	_fake.account = "UC-arc"
+	# the control: a person who granted only uploads and the channel's name on the consent page
+	_fake.grant_only = " ".join([YouTube.SCOPE, YouTube.READ_SCOPE])
 	var signed: Dictionary = await _yt.sign_in()
-	_ok(not signed.has("error") and YouTube.granted(YouTube.SCOPE, "UC-arc") and YouTube.granted(YouTube.READ_SCOPE, "UC-arc")
+	_ok(not signed.has("error") and YouTube.granted(YouTube.SCOPE, "UC-arc")
 		and not YouTube.granted(YouTube.PLAYLIST_SCOPE, "UC-arc"),
-		"a sign-in for uploads keeps what Google granted: uploads and the channel's name (%s)" % signed.get("error", ""))
+		"a sign-in keeps what Google granted, though it asked for all (%s)" % signed.get("error", ""))
 	var asked := _fake.listed
 	var got: Dictionary = await _yt.playlists("UC-arc")
 	_ok(got.has("scope") and _fake.listed == asked, "it is not asked for playlists - nothing is sent (%s)" % got.get("error", ""))
-	signed = await _yt.sign_in([YouTube.SCOPE, YouTube.PLAYLIST_SCOPE])
-	_ok(not signed.has("error") and _saw.get("scope") == " ".join([YouTube.SCOPE, YouTube.PLAYLIST_SCOPE, YouTube.READ_SCOPE])
-		and YouTube.granted(YouTube.PLAYLIST_SCOPE, "UC-arc"), "a sign-in for both asks for both, and keeps both (%s)"
-			% _saw.get("scope"))
+	_fake.grant_only = ""
+	signed = await _yt.sign_in()
+	_ok(not signed.has("error") and _saw.get("scope") == " ".join(YouTube.ALL)
+		and YouTube.granted(YouTube.PLAYLIST_SCOPE, "UC-arc") and YouTube.granted(YouTube.READ_SCOPE, "UC-arc"),
+		"one sign-in granted all keeps all of it (%s)" % _saw.get("scope"))
 	got = await _yt.playlists("UC-arc")
 	var titles: Array = (got.get("playlists", []) as Array).map(func(p: Dictionary) -> String: return p["title"])
 	_ok(titles == ["Readings", "Shorts", "Drafts"] and _fake.listed - asked == 2,
@@ -783,11 +786,12 @@ func _card_sign_in() -> bool:
 		"trying again signs in and ticks the box")
 
 	# the playlist: ↻ signs in again, asking to see them, then loads them
-	_ok(not YouTube.granted(YouTube.PLAYLIST_SCOPE, "UC-arc"), "the control: the sign-in may only upload")
-	card.load_playlists()
-	_ok(await _until(func() -> bool: return card._playlist.item_count == 4), "↻ signs in again for the playlists' scope and loads them")
 	_ok(YouTube.granted(YouTube.PLAYLIST_SCOPE, "UC-arc") and str(_saw.get("scope", "")).contains(YouTube.PLAYLIST_SCOPE),
-		"the second sign-in asked for the playlists")
+		"the one sign-in asked for the playlists too")
+	var swapped := _fake.exchanged
+	card.load_playlists()
+	_ok(await _until(func() -> bool: return card._playlist.item_count == 4) and _fake.exchanged == swapped,
+		"↻ loads the playlists with no second sign-in")
 	card._playlist.select(2)
 	card._on_playlist(2)
 	_ok(card.capture()["playlist"] == "PL-2" and card.capture()["playlist_title"] == "Shorts", "a playlist picked is the block's")
@@ -796,10 +800,12 @@ func _card_sign_in() -> bool:
 		== [YouTube.SCOPE, YouTube.PLAYLIST_SCOPE],
 		"and the upload asks for it, with the scope it needs, on the note's channel")
 
-	# "+": another channel, which becomes the note's
+	# "+": another channel, which becomes the note's - its person granting uploads and its name alone, for the control below
 	_fake.account = "UC-ink"
+	_fake.grant_only = " ".join([YouTube.SCOPE, YouTube.READ_SCOPE])
 	card._on_add()
 	_ok(await _until(func() -> bool: return card.capture()["channel"] == "UC-ink"), "+ signs in to another channel, and it becomes the note's")
+	_fake.grant_only = ""
 	_ok(card.capture()["channel_name"] == "@the-ink" and card.capture()["playlist"] == ""
 		and card.meta({"tags": []}).get("channel") == "UC-ink",
 		"named by its handle; the playlist, the other channel's, is cleared, and uploads go to it")
@@ -926,6 +932,7 @@ class FakeGoogle extends Node:
 	var thumbs := {}           # video id -> the image bytes set as its thumbnail
 	var thumb_forbidden := false
 	var asked := ""            # the scopes the last consent URL asked for: what a sign-in is granted
+	var grant_only := ""       # what the person grants instead, "" for all they were asked (an unticked box on the consent page)
 	var account := "UC-arc"    # the channel the person picks on the next consent page
 	var others := {}           # another project's clients: id -> secret
 	var testers := {}          # client id -> the accounts its project lets in: anyone, when it is not named
@@ -1067,7 +1074,7 @@ class FakeGoogle extends Node:
 						or YouTube.challenge(str(f.get("code_verifier", ""))) != challenge:
 					return _json(400, {"error": "invalid_grant", "error_description": "Bad Request"})
 				exchanged += 1
-				var granted := asked if not asked.is_empty() else YouTube.SCOPE
+				var granted := grant_only if not grant_only.is_empty() else (asked if not asked.is_empty() else YouTube.SCOPE)
 				var rt := "rt-" + account
 				_refresh[rt] = {"account": account, "scope": granted, "client": f.get("client_id")}
 				return _json(200, {"access_token": _issue(_refresh[rt]), "expires_in": 3599, "refresh_token": rt,

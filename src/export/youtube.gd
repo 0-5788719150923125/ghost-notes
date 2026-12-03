@@ -9,10 +9,10 @@ extends Node
 ## project's).
 ##
 ## Signing in is Google's installed-app flow ([method sign_in]): the system browser opens the consent page, Google redirects
-## to a one-shot listener on 127.0.0.1 with a code, and the code is traded for tokens with its PKCE verifier. The upload scope
-## and the channel's name ([constant READ_SCOPE]) are asked for until a playlist is wanted, which takes the wider [constant
-## PLAYLIST_SCOPE] by a sign-in of its own ([method granted]). The refresh token is kept owner read/write only with the scopes
-## granted; it lapses after 7 days while the Cloud project is in "Testing".
+## to a one-shot listener on 127.0.0.1 with a code, and the code is traded for tokens with its PKCE verifier. Every sign-in
+## asks for all it may need at once ([constant ALL]: uploads, playlists, the channel's name), so no later step signs in again;
+## one whose person granted less is asked again for what it lacks ([method granted]). The refresh token is kept owner
+## read/write only with the scopes granted; it lapses after 7 days while the Cloud project is in "Testing".
 ##
 ## A sign-in is a channel, kept under the channel it landed on (`channels/<id>.json`), named by its handle else its title,
 ## with a copy of the client it signed in with. A lapsed sign-in keeps its channel and client, to sign in again.
@@ -31,6 +31,8 @@ const SCOPE := "https://www.googleapis.com/auth/youtube.upload"
 const PLAYLIST_SCOPE := "https://www.googleapis.com/auth/youtube"
 ## What naming a sign-in's channel takes (`channels.list`, mine): the upload scope may not read it.
 const READ_SCOPE := "https://www.googleapis.com/auth/youtube.readonly"
+## What every sign-in asks for: an upload, its playlist and the channel's name, all at once.
+const ALL := [SCOPE, PLAYLIST_SCOPE, READ_SCOPE]
 const ROOT := "user://youtube"
 ## The folder under [constant ROOT] each channel's sign-in is kept in.
 const CHANNELS := "channels"
@@ -478,8 +480,8 @@ static func query_of(path: String) -> Dictionary:
 	return OAuth.query_of(path)
 
 
-## Sign in through the browser, asking for [param scopes] (the upload's alone unless a playlist is wanted) and the channel's
-## name, and keep the sign-in under the channel it landed on, whichever the person chose: `{channel: {id, handle, title}}`
+## Sign in through the browser, asking for everything a sign-in may need ([constant ALL]) and any [param scopes] beyond it,
+## and keep the sign-in under the channel it landed on, whichever the person chose: `{channel: {id, handle, title}}`
 ## once signed in, else `{error}`. The client is [method client_for]'s, for the pick [param key] and the channel [param id]
 ## meant. The browser is waited for up to [constant SIGN_IN_TIMEOUT]; [method stop_sign_in] ends the wait.
 ##
@@ -489,9 +491,10 @@ func sign_in(scopes: Array = [SCOPE], key := "", id := "") -> Dictionary:
 	var c := client_for(key, id)
 	if c.has("error"):
 		return {"error": String(c["error"])}
-	var ask: Array = scopes.duplicate()
-	if not ask.has(READ_SCOPE):
-		ask.append(READ_SCOPE)
+	var ask: Array = ALL.duplicate()
+	for sc in scopes:
+		if not ask.has(sc):
+			ask.append(sc)
 	_wait += 1
 	var mine := _wait
 	var tcp := TCPServer.new()

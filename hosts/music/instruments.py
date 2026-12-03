@@ -19,7 +19,12 @@ The methods:
 - `wind` - a flute voiced by a block or a fipple, a breath at a time: a near-pure tone led by its odd harmonics, breath
   noise around it, a chiff where the tongue starts it. A note marked `slur` is the fingers alone - the pitch moves in
   `fingers` seconds (a note's own `glide` where it names one: a hole shaded open) with no new attack; a breath goes on
-  across notes that touch, and ends in a fall where its last note was held. Held notes swell into breath vibrato.
+  across notes that touch, starting soft (`soft`, a share of its pressure) and swelling in over `swell` seconds, and eases
+  out over its last note, now and then (`falls`) sagging in pitch as it dies; a new breath on a line ends the last one's
+  tail, as one flute plays one note. Held
+  notes swell into breath vibrato. Each breath is drawn from its own number (the part's and where it starts in the
+  song), so a breath made in a stream's window is the breath made whole - the part names where its buffer starts in
+  the song as `from`, and is handed every note of a breath that touches it ([reach]).
 
 A note's sound runs past its length by its release, and each part's notes are summed where they fall.
 """
@@ -446,8 +451,33 @@ def vox(part: dict, n: int, rng) -> np.ndarray:
 
 # A gap shorter than this (seconds) between two notes of a line is no new breath.
 BREATH_GAP = 0.08
-# A note held at least this long (seconds) swells into vibrato, and ends its breath in a fall.
+# A note held at least this long (seconds) swells into vibrato.
 HELD = 0.5
+# A breath's last note eases to this share of its pressure over its last EASE seconds (at most EASE_SHARE of it).
+EASED = 0.38
+EASE = 1.4
+EASE_SHARE = 0.5
+# A breath's tail runs this many of its release times past its last note (about -52 dB), its last TAPER seconds faded
+# to silence.
+TAIL = 6.0
+TAPER = 0.15
+# A note the tongue starts inside a breath dips to this share of its pressure and swells back over TONGUE_SWELL seconds.
+TONGUED = 0.75
+TONGUE_SWELL = 0.12
+# Seconds a breath's tail takes to stop where the next breath on its line begins.
+CUT = 0.04
+# Seconds a fall takes, from where the breath lets go.
+FALL = 0.45
+# How far a note of a method reaches, in seconds: [past its end, before its start] - what is made over a stretch needs
+# every note reaching into it (a wind's whole breath, either way); the rest REACH_DEFAULT (a release, a struck note's
+# ring, and nothing ahead).
+REACH = {"wind": (16.0, 16.0)}
+REACH_DEFAULT = (6.0, 0.0)
+
+
+def reach(part: dict) -> tuple:
+    """How far a note of `part` reaches, in seconds: (past its end, before its start)."""
+    return REACH.get(str(part.get("instrument", {}).get("method", "")), REACH_DEFAULT)
 
 
 def _lines(notes: list) -> list:
@@ -485,7 +515,7 @@ def _breath(notes: list, p: dict, rng) -> tuple[int, np.ndarray]:
     fingers = float(p.get("fingers", 0.012))
     t0 = float(notes[0]["t"])
     end = float(notes[-1]["t"]) + float(notes[-1].get("len", 0.25))
-    m = int((end - t0 + release * 4.0) * RATE)
+    m = int((end - t0 + release * TAIL) * RATE)
     gate = int((end - t0) * RATE)
     t = dsp.seconds(m)
     midi = np.zeros(m)
@@ -517,24 +547,37 @@ def _breath(notes: list, p: dict, rng) -> tuple[int, np.ndarray]:
             onsets.append(a)
         elif a > 0:  # a finger lifting or landing: a breath of a dip
             press[a:min(b, a + int(0.018 * RATE))] *= 0.88
+    # the breath swells in from soft, and a note the tongue starts inside it a little
+    sw = min(int(float(p.get("swell", 0.4)) * RATE), m)
+    if sw > 0:
+        soft = float(p.get("soft", 0.35))
+        x = np.linspace(0.0, 1.0, sw)
+        press[:sw] *= soft + (1.0 - soft) * x * x * (3.0 - 2.0 * x)
+    for o in onsets[1:]:
+        d = min(int(TONGUE_SWELL * RATE), m - o)
+        x = np.linspace(0.0, 1.0, d)
+        press[o:o + d] *= TONGUED + (1.0 - TONGUED) * x * x * (3.0 - 2.0 * x)
+    # the last note eases out: the breath letting go, never a cliff
+    la = int((float(notes[-1]["t"]) - t0) * RATE)
+    ease = min(int(EASE * RATE), int((gate - la) * EASE_SHARE))
+    if ease > 0:
+        x = np.linspace(0.0, 1.0, ease)
+        press[gate - ease:gate] *= 1.0 - (1.0 - EASED) * x * x * (3.0 - 2.0 * x)
     # the breath's own shape: in at its attack, out over its release
     env = np.ones(m)
     ka = max(int(attack * RATE), 1)
-    env[:ka] = np.linspace(0.0, 1.0, ka) ** 0.6
+    env[:ka] = np.sin(np.linspace(0.0, np.pi / 2.0, ka)) ** 2
     if gate < m:
         env[gate:] = np.exp(-np.arange(m - gate) / max(release * RATE, 1.0))
         press[gate:] = press[gate - 1] if gate > 0 else 0.8
     for o in onsets[1:]:  # the tongue stops the air a moment
         d = min(int(0.03 * RATE), m - o)
         env[o:o + d] *= 1.0 - 0.65 * np.sin(np.linspace(0.0, np.pi, d))
-    # a held last note falls as the breath runs out
-    last = notes[-1]
+    # now and then a held last note sags in pitch as the breath dies
     fall = float(p.get("fall", 0.0))
-    if fall > 0.0 and float(last.get("len", 0.25)) >= HELD and gate < m:
-        span = int(0.28 * RATE)
-        a = max(gate - span // 2, 0)
-        x = np.clip((np.arange(m - a)) / span, 0.0, 1.5)
-        midi[a:] -= fall * x * x
+    if fall > 0.0 and float(notes[-1].get("len", 0.25)) >= HELD and gate < m and rng.uniform() < float(p.get("falls", 1.0)):
+        x = np.clip(np.arange(m - gate) / (FALL * RATE), 0.0, 1.5)
+        midi[gate:] -= fall * x * x
     # breath vibrato: the pressure pulses, the pitch follows a little
     rate_hz = float(p.get("vibrato_rate", 5.0)) * (1.0 + 0.04 * float(rng.standard_normal()))
     lfo = np.sin(2 * np.pi * rate_hz * t + rng.uniform(0, 6.28))
@@ -553,8 +596,9 @@ def _breath(notes: list, p: dict, rng) -> tuple[int, np.ndarray]:
     for o in onsets:
         d = min(int(0.06 * RATE), m - o)
         k = np.arange(d) / RATE
-        tone[o:o + d] += chiff * 0.6 * np.exp(-k / 0.025) * np.sin(2 * np.pi * 2.0 * ph[o:o + d])
-        puff[o:o + d] += chiff * np.exp(-k / 0.018)
+        hard = chiff * float(press[o])  # a soft breath starts with a soft puff
+        tone[o:o + d] += hard * 0.6 * np.exp(-k / 0.025) * np.sin(2 * np.pi * 2.0 * ph[o:o + d])
+        puff[o:o + d] += hard * np.exp(-k / 0.018)
     # breath: a band of noise around the first two harmonics, and the hiss of the air at the edge
     air = dsp.noise(m, rng, "pink")
     band = dsp.butter(air, "lowpass", 140.0) * 6.0
@@ -564,16 +608,29 @@ def _breath(notes: list, p: dict, rng) -> tuple[int, np.ndarray]:
     noise = breath * (band * np.sin(2 * np.pi * ph) + 0.5 * band2 * np.sin(4 * np.pi * ph) + 0.35 * hiss)
     noise += 0.5 * puff * hiss
     out = (tone + noise * (0.7 + 0.5 * np.clip(pr, 0.0, 1.5))) * env * np.clip(pr, 0.0, 1.5)
+    k = min(int(TAPER * RATE), m)  # the tail taken to silence, never cut
+    out[m - k:] *= np.linspace(1.0, 0.0, k)
     return int(round(t0 * RATE)), out
 
 
 def wind(part: dict, n: int, rng) -> np.ndarray:
-    """A breath at a time on each line the notes make (a drone and its tune are two lines)."""
+    """A breath at a time on each line the notes make (a drone and its tune are two lines), each drawn from its own
+    number: the part's and the millisecond of the song it starts at."""
     p = part.get("instrument", {})
+    base = int(rng.integers(0, 2 ** 62))
+    origin = float(part.get("from", 0.0))
     out = np.zeros(n)
     for line in _lines(part.get("notes", [])):
-        for notes in _breaths(line):
-            at, sound = _breath(notes, p, rng)
+        breaths = _breaths(line)
+        for i, notes in enumerate(breaths):
+            own = np.random.default_rng([base, max(int(round((origin + float(notes[0]["t"])) * 1000.0)), 0)])
+            at, sound = _breath(notes, p, own)
+            if i + 1 < len(breaths):  # the next breath ends this one's tail
+                stop = int(round(float(breaths[i + 1][0]["t"]) * RATE)) - at
+                if 0 < stop < sound.shape[-1]:
+                    k = min(int(CUT * RATE), stop)
+                    sound[stop - k:stop] *= np.cos(np.linspace(0.0, np.pi / 2.0, k)) ** 2
+                    sound[stop:] = 0.0
             _place(out, at, sound)
     return dsp.pan(out * 0.3, 0.0)
 

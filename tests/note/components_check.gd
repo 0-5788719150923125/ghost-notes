@@ -260,6 +260,9 @@ func _detach() -> void:
 		_ok(add.all(func(b: String) -> bool: return mine.has(b)), "%s: detaching removes what attaching wrote (%s)" % [k, str(mine)])
 		_ok(Components.detach_blocker(k, ["text", k]).is_empty(), "%s: alone on a note, it can be detached" % k)
 	_ok(Components.blocks_of("format").has("illustrations"), "a Format takes the illustrations that only come with it")
+	_ok(Components.with_parts(["text", "format"]).has("camera") and Components.with_parts(["text", "table"]).has("camera")
+		and not Components.with_parts(["text", "look"]).has("camera"),
+		"a Format and a table stand the Camera that only comes with them (control: a Look stands none)")
 	_ok(not Components.REGISTRY.has("letter") and not Components.REGISTRY.has("dispatch")
 		and not Components.REGISTRY.has("picture"),
 		"the Letter and the Dispatch desk are the Format card's formats, and the Picture is the Format: no component of their own")

@@ -94,9 +94,9 @@ func _step_rows() -> Array:
 	var row := PipelineRow.new("popup:design", "The spreads made in layers")
 	var note := _note()
 	row.state = "running" if PopupEngineer.busy(note) \
-		else ("error" if PopupEngineer.failed(note) else ("ready" if _stood() else "missing"))
+		else ("failed" if PopupEngineer.failed(note) else ("made" if _stood() else "missing"))
 	row.said = PopupEngineer.line(note) if not PopupEngineer.line(note).is_empty() \
-		else ("every spread made" if row.state == "ready" else "")
+		else ("every spread made" if row.state == "made" else "")
 	row.wraps = true
 	row.again = "Have the paper engineer make every spread again from the script's briefs, in layers it paints, looks at and refines."
 	row.asks = "The layers it made are kept in the library, but the spreads are made again."
@@ -108,7 +108,7 @@ func _step_rows() -> Array:
 		var r := PipelineRow.new("popup:" + String(d["key"]), "Scene %d, %s" % [int(d["scene"]) + 1, String(d["layer"])],
 			"Layers")
 		var st := Illustrations.status(String(d["key"]))
-		r.state = st if st in ["missing", "queued", "running", "ready", "error"] else "missing"
+		r.state = PipelineRow.from_picture(st, Illustrations.is_stale(String(d["key"])))
 		r.said = Illustrations.activity(String(d["key"])) if st in ["queued", "running"] else String(d["prompt"]).left(90)
 		r.tip = String(d["prompt"])
 		r.again = "Paint this layer again from its words."
