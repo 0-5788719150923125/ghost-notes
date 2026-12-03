@@ -31,6 +31,7 @@ STICKER  {"src": the painting, "out": where the sticker goes (a .png), "dir": wh
   as KEY_NEAR is ground. In the band along the drawing's edge (KEY_BAND px) a pixel is the drawing nearest it laid over the ground, as
   much of it as its color goes from the ground's toward the drawing's - a stroke's soft edge - its color taken back out of the ground's.
   Past that band a pixel is drawing however near the ground's color it is. Specks the painter left (pieces smaller than SPECK of the largest) go; the rest is cropped to.
+  What is clear, and an edge pixel less than KEY_SURE drawing, is the color of the drawing nearest it: a smaller copy has no ground in it.
 
 BUILD  {"dir", "bones": [{name, parent, head: [x, y], tail: [x, y], role?, side?}], "jaw"?: {outline: [[x, y], ...], hinge: [x, y],
         parent?, cavity?: "#rrggbb", open?: degrees, drop?: px}, "eyes"?: [{name?, center, radius: r | [rx, ry], lid?: "#rrggbb"}],
@@ -99,6 +100,8 @@ PALETTE = [(230, 25, 75), (60, 180, 75), (255, 205, 25), (0, 130, 200), (245, 13
 KEY_NEAR = 70.0
 KEY_FAR = 160.0
 KEY_BAND = 3
+## How much of an edge pixel must be drawing for its color to be its own; less, and it takes the color of the drawing nearest.
+KEY_SURE = 0.5
 GROUND_EDGE = 0.25
 ## How vivid a ground must be to be keyed: its saturation, and its brightest channel (0-255).
 GROUND_VIVID = 0.6
@@ -270,6 +273,12 @@ def sticker(spec):
     col = rgb.copy()
     soft = (a > 0.02) & (a < 1.0)
     col[soft] = np.clip((col[soft] - ground * (1.0 - a[soft, None])) / a[soft, None], 0, 255)
+    # what is clear, or nearly, is the color of the drawing nearest it: nothing that averages the sticker's pixels - a smaller
+    # copy of it, a filter over it - finds the ground there
+    sure = a >= KEY_SURE
+    if sure.any():
+        _, (sy, sx) = ndi.distance_transform_edt(~sure, return_indices=True)
+        col = np.where(sure[..., None], col, col[sy, sx])
     ys, xs = np.nonzero(a > 0.02)
     x0, y0 = max(0, xs.min() - STICKER_PAD), max(0, ys.min() - STICKER_PAD)
     x1, y1 = min(w, xs.max() + STICKER_PAD + 1), min(h, ys.max() + STICKER_PAD + 1)

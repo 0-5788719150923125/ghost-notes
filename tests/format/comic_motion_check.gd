@@ -6,7 +6,7 @@ extends Node
 ##   tests/run_boot_probe.sh tests/format/comic_motion_check.gd 400 --seed 2491232026
 ##
 ## The seed is pinned (check.sh passes it from the line above): with no audio every run would roll a different show and the
-## numbers could not be compared across builds.
+## numbers could not be compared across builds. The show's clock runs as the frames are driven ([method _clock]).
 ##
 ## comic_camera_check measures the shots and comic_look_probe single frames; what lives between frames shows up as screen
 ## displacement of the points:
@@ -145,6 +145,7 @@ func _attached_run(stage: SubViewport) -> Array:
 		Director._elapsed += dt
 		if i > 0 and i % REATTACH_CUT == 0:
 			Director._begin_transition()
+		_clock(float(i + 1) * dt)
 		v.advance(Spectrum.current, dt, 0.0)
 		out.append(_line(lay))
 	return out
@@ -250,6 +251,7 @@ func _drive(sev: float) -> void:
 			arrived = false
 			still = 0
 			shot_at = float(i) * dt
+		_clock(float(i + 1) * dt)
 		v.advance(Spectrum.current, dt, 0.0)
 		var q := _grid()
 		if q.size() == prev.size() and q.size() > 0:
@@ -319,16 +321,28 @@ func _report(sev: float, moves: Array, areas: Array) -> void:
 	print("      teleports %d   held %.0f%%   zoom reversals %d (%d without a hold between)"
 		% [jumps, 100.0 * float(held) / float(moves.size()), flips, unheld])
 	if jumps > 0:
-		_fails.append("camera %.2f: the picture jumped %d time(s) - a channel of the camera is not followed" % [sev, jumps])
+		_fails.append("camera %.2f: the picture jumped %d time(s) - a channel of the camera is not followed (at %s s)"
+			% [sev, jumps, ", ".join(_teleport_frames(moves).map(func(i: int) -> String: return "%.2f" % (float(i) / FPS)))])
+
+
+## The show's clock at [param t]: a show that plays has a clock that runs, and the book's camera holds on its look while it
+## stands at 0 ([PageCameraPart]).
+func _clock(t: float) -> void:
+	Spectrum.current.time = t
 
 
 ## Single loud frames between quiet ones in [param moves].
 func _teleports(moves: Array) -> int:
-	var n := 0
+	return _teleport_frames(moves).size()
+
+
+## The frames of [param moves] that are single loud ones between quiet ones.
+func _teleport_frames(moves: Array) -> Array:
+	var out: Array = []
 	for i in range(1, moves.size() - 1):
 		if float(moves[i]) >= TELEPORT and float(moves[i - 1]) <= TELEPORT_QUIET and float(moves[i + 1]) <= TELEPORT_QUIET:
-			n += 1
-	return n
+			out.append(i)
+	return out
 
 
 ## Points nailed to the open book (both pages, the book's own units), seen by its eye, in shares of the frame's short side;

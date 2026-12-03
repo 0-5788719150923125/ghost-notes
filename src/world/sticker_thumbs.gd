@@ -2,8 +2,8 @@ extends RefCounted
 class_name StickerThumbs
 
 ## StickerThumbs - small pictures of a sticker book's drawings and sets for a card's rows and the Dex's tiles ([StickerShelf], a
-## game episode's Props card): each file read and made small on a worker, once for each time it is written, and held. Null until
-## it is read.
+## game episode's Props card): each file read and made small on a worker (a cut-out's ground kept out of its edge, [PictureMips]),
+## once for each time it is written, and held. Null until it is read.
 
 ## The longest side of a picture made small (pixels).
 const SIDE := 256
@@ -48,9 +48,7 @@ func settle() -> void:
 func _read(path: String, key: String) -> void:
 	var img := Image.load_from_file(path)
 	if img != null and not img.is_empty():
-		var k := float(SIDE) / float(maxi(img.get_width(), img.get_height()))
-		if k < 1.0:
-			img.resize(maxi(1, roundi(img.get_width() * k)), maxi(1, roundi(img.get_height() * k)), Image.INTERPOLATE_LANCZOS)
+		PictureMips.small(img, SIDE)
 	_lock.lock()
 	_held[key] = img
 	_lock.unlock()

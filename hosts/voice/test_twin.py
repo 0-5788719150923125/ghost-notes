@@ -114,7 +114,8 @@ def the_phase_held():
     tone = (0.3 * np.sin(2 * np.pi * 150 * t)).astype(np.float32)
     kept = twin.held(tone, near)
     mid = slice(SR // 4, a.size - SR // 4)
-    ok(_alike(kept[mid], near[mid]) > 0.99, f"a take a little apart comes back nearly as it was ({_alike(kept[mid], near[mid]):.4f})")
+    ok(_alike(kept[mid], near[mid]) > 0.99,
+        f"a take a little apart comes back nearly as it was ({_alike(kept[mid], near[mid]):.4f})")
 
 
 @check

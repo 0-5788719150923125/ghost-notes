@@ -22,9 +22,10 @@ extends Node
 ##   patch's play is one the synthesizer knows, made ahead by a set it reads; the system prompt names every source and field.
 ## - A WAV is read into frames as written (16-bit stereo): left and right apart, at their levels; the control, not a WAV, none.
 ## - The heard numbers are told in words: an abrupt end says so, a fade says how long.
-## - The Sound card: beside a Voice it plays no song (its Source none, the song's sources grayed saying why) and holds the sound
-##   effects; alone, composed (the control). Its part lists one entry a sound mark, and the Pipeline a row a sound - missing,
-##   then made once its file is there. Generate's tip names the sound effects where there is no song.
+## - The Sound card: beside a Voice it plays no song (its Source none, what is composed here grayed saying why, a file's or a
+##   note's song left to lie under the reading) and holds the sound effects; alone, composed (the control). Its part lists one
+##   entry a sound mark, and the Pipeline a row a sound - missing, then made once its file is there. Generate's tip names the
+##   sound effects where there is no song.
 ## - Kept: a sound kept is on the library's shelf with its patch and its sound, offered on the Dex's Sounds shelf, and "Use it"
 ##   hands its name to the sound it was opened from; removed, it is gone.
 
@@ -251,12 +252,15 @@ func _card() -> void:
 	var beside := SoundCard.for_note({"blocks": {"sound": {"source": "composed"}, "voice": {}}, "path": note, "folder": folder})
 	add_child(beside)
 	var grayed := true
+	var why := ""
 	for i in beside._source.item_count:
 		var k := String(beside._source.get_item_metadata(i))
-		grayed = grayed and (beside._source.is_item_disabled(i) == (k != "none"))
+		if k == "composed":
+			why = beside._source.get_item_tooltip(i)
+		grayed = grayed and (beside._source.is_item_disabled(i) == (k != "none" and not SoundCard.UNDER_SOURCES.has(k)))
 	_ok(beside.source() == "none" and beside.playable().is_empty() and not beside._composed() and grayed
-		and beside._source.get_item_tooltip(0).contains("Voice"),
-		"beside a Voice the card plays no song: its Source none, the song's sources grayed saying why")
+		and why.contains("Voice"),
+		"beside a Voice the card plays no song: its Source none, what is composed here grayed saying why, what lies under a reading left")
 	var alone := SoundCard.for_note({"blocks": {"sound": {"source": "composed"}}, "path": note, "folder": folder})
 	add_child(alone)
 	_ok(alone.source() == "composed", "the control: alone, it is composed")

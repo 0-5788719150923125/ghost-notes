@@ -7,7 +7,7 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone. [next/structure.md](../next/structure.md) is why the stack is in this order and what is being done about the rest.
 
-Between scripts today: 1161 references inside a folder, 2159 down the stack, 0 up it.
+Between scripts today: 1161 references inside a folder, 2161 down the stack, 0 up it.
 
 ## The stack, top first
 
@@ -37,7 +37,7 @@ Between scripts today: 1161 references inside a folder, 2159 down the stack, 0 u
 | `legacy/geometry/` | Generative form (legacy) | 10 | `geometry`, `motion`, `render` |
 | `geometry/` | Generative form | 4 | `motion` |
 | `motion/` | Motion & simulation | 27 | `render`, `audio`, `platform`, `core` |
-| `render/` | Drawing | 17 | `core` |
+| `render/` | Drawing | 18 | `core` |
 | `audio/` | Audio & analysis | 15 | `platform`, `core` |
 | `platform/` | The machine | 16 | `core` |
 | `core/` | The core | 13 | nothing |
@@ -66,7 +66,7 @@ From a song file to the typed per-frame `AudioFeatures` every scene consumes - l
 
 How things get drawn and how a heavy scene stays interactive: thousands of shapes in one draw call, geometry built off the main thread, the lens, planes and meshes of the software 3D path, color, and how soft a light's shadow is.
 
-[`colors`](../src/render/colors.gd), [`fonts`](../src/render/fonts.gd), [`frame_forge`](../src/render/frame_forge.gd), [`graphics`](../src/render/graphics.gd), [`late_label`](../src/render/late_label.gd), [`lens3d`](../src/render/lens3d.gd), [`mesh3d`](../src/render/mesh3d.gd), [`mesh_faces`](../src/render/mesh_faces.gd), [`palette`](../src/render/palette.gd), [`plane3d`](../src/render/plane3d.gd), [`scheme`](../src/render/scheme.gd), [`shadow_casters`](../src/render/shadow_casters.gd), [`shadow_filter`](../src/render/shadow_filter.gd), [`stage_governor`](../src/render/stage_governor.gd), [`studio_look`](../src/render/studio_look.gd), [`tonemaps`](../src/render/tonemaps.gd), [`tri_batch`](../src/render/tri_batch.gd)
+[`colors`](../src/render/colors.gd), [`fonts`](../src/render/fonts.gd), [`frame_forge`](../src/render/frame_forge.gd), [`graphics`](../src/render/graphics.gd), [`late_label`](../src/render/late_label.gd), [`lens3d`](../src/render/lens3d.gd), [`mesh3d`](../src/render/mesh3d.gd), [`mesh_faces`](../src/render/mesh_faces.gd), [`palette`](../src/render/palette.gd), [`picture_mips`](../src/render/picture_mips.gd), [`plane3d`](../src/render/plane3d.gd), [`scheme`](../src/render/scheme.gd), [`shadow_casters`](../src/render/shadow_casters.gd), [`shadow_filter`](../src/render/shadow_filter.gd), [`stage_governor`](../src/render/stage_governor.gd), [`studio_look`](../src/render/studio_look.gd), [`tonemaps`](../src/render/tonemaps.gd), [`tri_batch`](../src/render/tri_batch.gd)
 
 ### `motion/` - Motion & simulation
 

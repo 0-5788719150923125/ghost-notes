@@ -125,6 +125,7 @@ How things get drawn and how a heavy scene stays interactive: thousands of shape
 - [`mesh3d.gd`](../src/render/mesh3d.gd) **Mesh3D** - a tiny software 3D mesh for the 2D canvas
 - [`mesh_faces.gd`](../src/render/mesh_faces.gd) **MeshFaces** - a mesh's triangles read straight off its surfaces' arrays
 - [`palette.gd`](../src/render/palette.gd) **Palette** - a color ramp sampled by a scalar (0..1)
+- [`picture_mips.gd`](../src/render/picture_mips.gd) **PictureMips** - a cut-out picture made smaller without its ground
 - [`plane3d.gd`](../src/render/plane3d.gd) **Plane3D** - a flat quad genuinely placed in 3D space, projected through a `Lens3D`
 - [`scheme.gd`](../src/render/scheme.gd) **Scheme** - a scene's color identity, drawn from a named mood
 - [`shadow_casters.gd`](../src/render/shadow_casters.gd) **ShadowCasters** - what casts a candle's shadow, cut fine enough to be drawn in a paraboloid

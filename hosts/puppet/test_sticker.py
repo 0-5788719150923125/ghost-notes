@@ -11,6 +11,8 @@ ring), a pink patch inside the figure, a speck of ink off on its own:
   1. THE GROUND GOES: every corner and the magenta inside the ring is clear. CONTROL: the figure's middle and its outline are opaque.
   2. WHAT IS INSIDE THE DRAWING STAYS, HOWEVER NEAR THE GROUND'S COLOR: the pink patch deep inside is opaque.
   3. A SOFT EDGE IS THE DRAWING'S COLOR: a pixel of the edge where ink fades into magenta keeps no magenta in it.
+     WHAT IS CLEAR IS THE DRAWING'S COLOR TOO, so a smaller copy of the sticker has no ground in its edge. CONTROL: the painting
+     there is the ground.
   4. SPECKS GO: the stray dot of ink far from the figure is clear, and the sticker is cropped to the figure.
   5. A PAINTING WITH NO FLAT GROUND IS REFUSED, and so is one on paper (keyed, the paper's own brown in the figure would be holes),
      each said in words. CONTROL: the flat magenta one is cut.
@@ -79,6 +81,13 @@ def run():
     e = at(261, 300)
     check(0 < e[3] < 255 and abs(int(e[0]) - INK[0]) < 40 and abs(int(e[2]) - INK[2]) < 40,
           "a soft edge is the ink's color, not magenta: %s" % list(e))
+    # 3b
+    clear = s[a == 0][:, :3]
+    pink = (np.minimum(clear[:, 0], clear[:, 2]) - clear[:, 1] > 100).mean()
+    painted = np.asarray(painting().convert("RGB")).astype(int)[y0:y0 + s.shape[0], x0:x0 + s.shape[1]][a == 0]
+    was = (np.minimum(painted[:, 0], painted[:, 2]) - painted[:, 1] > 100).mean()
+    check(pink == 0.0 and was > 0.9,
+        "what is clear keeps none of the ground (%.2f of it; CONTROL: the painting there, %.2f)" % (pink, was))
     # 4
     check(x0 > 40 and s.shape[0] < 470 and s.shape[1] < 240,
         "the speck went and the sticker is cropped to the figure: %s at %s" % (s.shape, got["crop"]))

@@ -289,9 +289,10 @@ func _image_size(key: String) -> Vector2:
 	return Vector2(t.get_size()) if t != null else Vector2.ZERO
 
 
-## Picture [param key]'s texture, null for none. With [param wait] false it is never read here: a picture not yet read is
-## started on a worker and null comes back until it has landed (what is drawn each frame asks so, and draws it once it is
-## there); with it true one not read yet is read now, one on its way waited for.
+## Picture [param key]'s texture, null for none, a cut-out's ground kept out of every size of it ([PictureMips]). With [param
+## wait] false it is never read here: a picture not yet read is started on a worker and null comes back until it has landed (what
+## is drawn each frame asks so, and draws it once it is there); with it true one not read yet is read now, one on its way waited
+## for.
 func _texture_for(key: String, wait := true) -> Texture2D:
 	if key.is_empty():
 		return null
@@ -322,7 +323,7 @@ func _texture_for(key: String, wait := true) -> Texture2D:
 	if img == null or img.is_empty():
 		_textures[path] = null
 		return null
-	img.generate_mipmaps()
+	PictureMips.make(img)
 	var tex := ImageTexture.create_from_image(img)
 	_textures[path] = tex
 	return tex
@@ -343,7 +344,7 @@ func _read_away(path: String) -> void:
 	var task := WorkerThreadPool.add_task(func() -> void:
 		var img := Image.load_from_file(path)
 		if img != null and not img.is_empty():
-			img.generate_mipmaps()
+			PictureMips.make(img)
 			box["img"] = img, false, "a book's picture")
 	_loading[path] = {"box": box, "task": task}
 
