@@ -2,18 +2,19 @@ extends TextWalk
 class_name PopupWalk
 
 ## PopupWalk - what the voice reads of a pop-up book ([PopupPart]): the note's words up to its unread line, its citations out (as
-## [TextWalk] reads any note), with the book's rests in them - one after the title while the cover opens and the first scene
-## stands up ([constant OPEN_REST]), and one at each later scene while the camera pulls out to the whole spread, the leaf turns
-## and the next scene stands ([constant TURN_REST]). A scene opens as the layout opens one ([method PopupLayout.scenes_of]): at a
-## picture mark that follows words. A [TextWalk] the format's rows hand the reading ([PopupRows]).
+## [TextWalk] reads any note), never its title or author (they are the cover's), with the book's rests in them - one before the
+## first word while the cover is held, opens and the first scene stands up ([constant OPEN_REST]), and one at each later scene
+## while the camera pulls out to the whole spread, the leaf turns and the next scene stands ([constant TURN_REST]). A scene opens
+## as the layout opens one ([method PopupLayout.scenes_of]): at a picture mark that follows words. A [TextWalk] the format's rows
+## hand the reading ([PopupRows]).
 
-## Seconds the voice rests after the title, and at each later scene.
-const OPEN_REST := 5.4
+## Seconds the voice rests before its first word (the cover held, opened, settled), and at each later scene.
+const OPEN_REST := PopupPart.COVER_HOLD + PopupPart.OPENING + PopupPart.OPEN_DONE
 const TURN_REST := 4.4
 
 
 func spoken(text: String, title: String) -> Dictionary:
-	return {"body": rested(Manuscript.without_citations(Manuscript.read_part(text))), "title": title}
+	return {"body": rested(Manuscript.without_citations(Manuscript.read_part(text))), "title": ""}
 
 
 ## [param text] with a rest before the first word of each scene: [constant OPEN_REST] at the first, [constant TURN_REST] at

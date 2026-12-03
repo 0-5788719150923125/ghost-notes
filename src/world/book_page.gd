@@ -435,6 +435,10 @@ func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 		var lf := lay.face(int(l["emph"]))
 		var ha := int(l.get("halign", HORIZONTAL_ALIGNMENT_CENTER))
 		var lcol := Color(_ink, float(l.get("tone", 1.0)))
+		if l.has("rule"):
+			# a short rule, over a page's footnotes
+			ci.draw_line(l["pos"], (l["pos"] as Vector2) + Vector2(float(l["rule"]), 0.0), lcol, 1.6, true)
+			continue
 		ci.draw_string(lf, l["pos"], String(l["text"]), ha, float(l["align_w"]), int(l["fs"]), lcol)
 		if bool(l.get("underline", false)):
 			var tw := lf.get_string_size(String(l["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, int(l["fs"])).x

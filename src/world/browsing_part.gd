@@ -21,6 +21,9 @@ class_name BrowsingPart
 ## device turns beneath it, re-laid out for the new shape at the half-way point. The camera's distances are for a screen
 ## [constant SCREEN] tall, scaled to the face it reads.
 ##
+## How the note's citations are shown is its to set (`citations`, `citation_marks`, `references`: [Citations]): the pages are
+## parsed from the words so printed, and footnoted, each page sets its notes after its writing ([WebPage]).
+##
 ## Test: tests/format/tablet_camera_check.gd, tests/format/tablet_unit.gd (the grammar and the page).
 
 const FIELDS := {
@@ -30,6 +33,14 @@ const FIELDS := {
 		"blurb": "Which face of its thing its screen is (its make's `face`: its size and its rounded corners)."},
 	"glow": {"label": "Glow", "type": "num", "default": 1.15,
 		"blurb": "How bright its screen shines by itself, lit (the Dispatch desk's tablet, in a darker room, is 0.6)."},
+	"citations": {"label": "Citations", "type": "choice", "options": ["inline", "footnotes", "off"], "default": "inline",
+		"note": true,
+		"blurb": "How a source cited in parentheses, (Author, 2015), is shown on a page: `inline` as written, `footnotes` a small mark where it stood and its reference after the page's writing, `off` taken out. Never read aloud."},
+	"citation_marks": {"label": "Footnote marks", "type": "choice", "options": ["numbers", "letters"], "default": "numbers",
+		"note": true,
+		"blurb": "What a footnote is marked with, counted afresh on each page: `numbers` 1, 2, 3 or `letters` a, b, c."},
+	"references": {"label": "References", "type": "choice", "options": ["hidden", "printed"], "default": "hidden", "note": true,
+		"blurb": "With footnotes, the references section at the end of the note (found by its shape): `hidden`, its footnotes carrying it, or `printed` as written."},
 }
 
 # What it reads of the format it is a part of ([Format]): asked of it, never held.
@@ -136,6 +147,7 @@ var _subs = null
 var _doc: Dictionary = {}
 var _source := ""
 var _title := ""
+var _retype := false             # the note set how its citations are shown: laid out again
 var _rev := -1
 var _textures := {}
 ## The screen browsed ([ScreenBrowsing]): its pages, the hand's steps replayed and drawn.
@@ -435,9 +447,20 @@ func advance(_features, delta: float, bookend: float) -> void:
 
 # --- the document ----------------------------------------------------------------------
 
+## How the note's citations are shown, as its rows say ([Citations]).
+func citations_how() -> Dictionary:
+	return {"citations": String(setting("citations")), "marks": String(setting("citation_marks")),
+		"references": String(setting("references"))}
+
+
+func settings_changed() -> void:
+	super.settings_changed()
+	_retype = true
+
+
 func _ensure_doc() -> void:
 	if not _doc.is_empty() and _rev == Illustrations.revision and _subs != null and is_instance_valid(_subs) \
-		and not doc_changed(_subs):
+		and not doc_changed(_subs) and not _retype:
 		return
 	var src := ""
 	var title := ""
@@ -447,16 +470,23 @@ func _ensure_doc() -> void:
 		title = String(d.get("title", ""))
 		if title.is_empty():
 			title = FrontMatter.field_of(src, "title")
-	if src == _source and title == _title and _rev == Illustrations.revision and not _doc.is_empty():
+	if src == _source and title == _title and _rev == Illustrations.revision and not _doc.is_empty() and not _retype:
 		return
 	if src.is_empty() and not _doc.is_empty():
 		return
+	_retype = false
 	_source = src
 	_title = title
 	if _rev != Illustrations.revision:
 		_textures = {}
 	_rev = Illustrations.revision
-	_doc = WebScript.parse(src, String(key))
+	# its citations shown as the note says ([Citations]): the pages laid out from the words so printed, each note's words by its
+	# mark
+	var how := citations_how()
+	var cited := Citations.printed(src, how)
+	_doc = WebScript.parse(String(cited["text"]), String(key))
+	_doc["citations"] = cited["notes"]
+	_doc["citation_marks"] = how["marks"]
 	_hold_doc()
 	_start_si = -1
 	if _subs != null and is_instance_valid(_subs):

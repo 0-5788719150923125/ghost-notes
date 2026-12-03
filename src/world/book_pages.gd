@@ -14,6 +14,10 @@ class_name BookPagesPart
 ## Pages a part beside it lays out itself (the part that answers `book_layout`: a page of frames, [FramedScenesPart]) are
 ## that part's, never typeset: they print no words, so the karaoke line stays.
 ##
+## How the note's citations are printed is the note's to set (`citations`, `citation_marks`, `references`: [Citations]), handed
+## to the layout ([member BookLayout.citations]) and typeset again when the note changes them. The voice reads none of them in
+## any mode ([TextWalk]).
+##
 ## Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/format/popup_check.gd,
 ## tests/format/comic_motion_check.gd; its pixels tests/format/book_look_probe.gd, tests/format/comic_look_probe.gd.
 
@@ -21,6 +25,14 @@ class_name BookPagesPart
 const FIELDS := {
 	"layout": {"label": "Layout", "type": "text", "default": "print",
 		"blurb": "How the document is typeset: `print` a novel's type, `hand` handwriting on ruled paper, `popup` a pop-up book's scenes."},
+	"citations": {"label": "Citations", "type": "choice", "options": ["inline", "footnotes", "off"], "default": "inline",
+		"note": true,
+		"blurb": "How a source cited in parentheses, (Author, 2015), is printed: `inline` as written, `footnotes` a small mark where it stood and its reference at the foot of the page, `off` taken out. Never read aloud. A page written by hand takes footnotes as off."},
+	"citation_marks": {"label": "Footnote marks", "type": "choice", "options": ["numbers", "letters"], "default": "numbers",
+		"note": true,
+		"blurb": "What a footnote is marked with, counted afresh on each page: `numbers` 1, 2, 3 or `letters` a, b, c."},
+	"references": {"label": "References", "type": "choice", "options": ["hidden", "printed"], "default": "hidden", "note": true,
+		"blurb": "With footnotes, the references section at the end of the note (found by its shape): `hidden`, its footnotes carrying it, or `printed` as written."},
 }
 
 var _subs = null                 # the Subtitles node: words, clock and the eased cursor
@@ -29,6 +41,7 @@ var _reflowed := false           # the last typeset was of the same text (a pict
 var _source := ""                # what the layout was built from
 var _title := ""                 # ...and the chapter title it was built with
 var _rev := -1                   # Illustrations.revision it was built against
+var _retype := false             # the note set how its citations are printed: typeset again
 var _fallback_n := -1            # word count a caption-only layout was built from
 var _textures := {}              # path -> Texture2D
 
@@ -80,6 +93,17 @@ func _answer(q: String) -> Object:
 var _answers := {}
 
 
+## How the note's citations are printed, as its rows say: [member BookLayout.citations].
+func citations_how() -> Dictionary:
+	return {"citations": String(setting("citations")), "marks": String(setting("citation_marks")),
+		"references": String(setting("references"))}
+
+
+func settings_changed() -> void:
+	super.settings_changed()
+	_retype = true
+
+
 func begin_session() -> void:
 	super.begin_session()
 	_reset_map()
@@ -128,7 +152,7 @@ func _reset_map() -> void:
 ## (Re)typeset when the document, the pictures or (with no document) the words change.
 func _ensure_layout() -> void:
 	if _layout != null and _fallback_n < 0 and _rev == Illustrations.revision and _subs != null and is_instance_valid(_subs) \
-			and not format.doc_changed(_subs):
+			and not format.doc_changed(_subs) and not _retype:
 		return
 	var src := ""
 	var title := ""
@@ -160,8 +184,9 @@ func _ensure_layout() -> void:
 			_fallback_n = words.size()
 		else:
 			src = _source
-	if _layout != null and src == _source and title == _title and _rev == Illustrations.revision:
+	if _layout != null and src == _source and title == _title and _rev == Illustrations.revision and not _retype:
 		return
+	_retype = false
 	_reflowed = _layout != null and src == _source
 	if _rev != Illustrations.revision:
 		_textures = {}              # a reroll is a new file; let the old pictures go
@@ -203,6 +228,7 @@ func _make_layout() -> BookLayout:
 		_:
 			push_error("BookPagesPart: \"%s\" is no typeset layout (print, hand, popup)" % name)
 			lay = BookLayout.new()
+	lay.citations = citations_how()
 	var by := _answer("book_typeset_in")
 	if by != null:
 		by.call("book_typeset_in", lay)

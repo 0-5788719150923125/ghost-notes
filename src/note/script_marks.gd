@@ -359,7 +359,7 @@ const REGISTRY := {
 	"unread": {
 		"label": "Printed, not read",
 		"group": "timing",
-		"blurb": "A line of its own: everything after it is printed and never read - a paper's references, a book's credits. A page sets it as back matter; a source cited in parentheses, (Author, 2015), is printed and never read wherever it sits.",
+		"blurb": "A line of its own: everything after it is printed and never read - a paper's references, a book's credits. A page sets it as back matter; a source cited in parentheses, (Author, 2015), is never read wherever it sits, and printed as the Format card's Citations says (as written, a footnote, or not at all).",
 		"before": "<!-- unread -->", "fill": "", "after": "", "line": "own",
 		"modes": ["generative"],
 		"pattern": "<!--\\s*unread\\s*-->",

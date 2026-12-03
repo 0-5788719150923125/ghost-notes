@@ -58,6 +58,7 @@ One folder under `src/` a group, bottom first: a script names scripts in its own
 Plain data in and out, at the bottom because it needs nothing: the YAML-subset parser, a document's frontmatter (re-read, one key edited, verified), pure edits of nested data, reading any registry's rows (`Registry`), what an agent is told (`rules/`), and a script read into cues, hesitations and pictures.
 
 - [`block_code.gd`](../src/core/block_code.gd) **BlockCode** - a block of settings (maps, lists, text, whole numbers, decimals, switches, null
+- [`citations.gd`](../src/core/citations.gd) **Citations** - a note's sources as a page prints them, found by their shape and never by a list of words
 - [`clock.gd`](../src/core/clock.gd) **Clock** - how the app tells the time
 - [`data_path.gd`](../src/core/data_path.gd) **DataPath** - edits of nested data (Dictionaries and Arrays) as pure functions, addressed by a path
 - [`files.gd`](../src/core/files.gd) **Files** - THE ONE PLACE A FILE IS WRITTEN. What is kept on the disk is written whole or not at all

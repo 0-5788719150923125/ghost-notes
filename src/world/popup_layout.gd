@@ -9,7 +9,8 @@ class_name PopupLayout
 ## seen from above) is printed across the top of both pages under them, and its words are set below, split over
 ## the two pages at the line nearest half their height. Words that outrun a spread go on to one with nothing standing.
 ## The chapter title heads the first spread's words. What follows the unread line ([method Manuscript.unread_part]) is
-## set smaller on spreads of its own at the back ([member back_from]): never read, so never followed.
+## set smaller on spreads of its own at the back ([member back_from]): never read, so never followed. A citation footnoted
+## ([member BookLayout.citations]) has its note at the foot of the page its mark is on, under the words band.
 ##
 ## Page space is the book's ([constant BookLayout.PAGE]); a spread is pages 2s and 2s + 1.
 
@@ -36,8 +37,6 @@ var scene_of: Array = []
 var briefs: Array = []
 ## The first spread of back matter (what follows the unread line), or -1 for none.
 var back_from := -1
-## How many of the first words are the title's: the story's own words begin after them.
-var title_words := 0
 
 var _limit := 0.0            # where the line being set must end: the split, or the page's foot
 var _text_top := 0.0
@@ -45,6 +44,7 @@ var _back := false
 
 
 func build(source: String, image_size: Callable, title_override := "") -> void:
+	source = _cited(source)
 	_images_at = image_size
 	_hes_re = RegEx.new()
 	_hes_re.compile(Manuscript.HESITATION)
@@ -59,7 +59,6 @@ func build(source: String, image_size: Callable, title_override := "") -> void:
 	body_fs = POPUP_FS
 	title = title_override if not title_override.is_empty() else _title_of(source)
 	var scenes := scenes_of(_take_cover(Manuscript.blocks(Manuscript.read_part(source))))
-	title_words = tokens(title).size() if not title.is_empty() else 0
 	if scenes.is_empty():
 		scenes = [{"art": [], "pops": [], "brief": [], "text": []}]
 	for i in scenes.size():
@@ -67,6 +66,7 @@ func build(source: String, image_size: Callable, title_override := "") -> void:
 	var back := Manuscript.blocks(Manuscript.unread_part(source))
 	if not back.is_empty():
 		_back_matter(back)
+	_set_notes()
 	_finish()
 
 
@@ -154,8 +154,8 @@ func _set_text(sc: Dictionary, first: bool) -> void:
 		var fs := POPUP_TITLE_FS
 		while fs > 30 and f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > c.y - c.x:
 			fs -= 2
-		# Words, not a label: the title is read first, and the highlight follows it.
-		_set_line_words(title, fs, 0, true)
+		# A label, not words: the title is the cover's and is never read, so the story's first words are the first said.
+		_label_centered(title, fs, 1.0)
 		_y += _lh(body_fs) * 0.35
 	for b in sc["text"]:
 		_speaker = String(b.get("speaker", ""))
@@ -180,6 +180,7 @@ func _measure(sc: Dictionary, first: bool) -> Array:
 	var pw0 := (pg["words"] as Array).size()
 	var pl0 := (pg["labels"] as Array).size()
 	var y0 := _y
+	var foot0 := _foot.duplicate(true)
 	_limit = INF
 	_set_text(sc, first)
 	var lines: Array = []
@@ -192,6 +193,7 @@ func _measure(sc: Dictionary, first: bool) -> Array:
 	words.resize(w0)
 	pg["words"] = (pg["words"] as Array).slice(0, pw0)
 	pg["labels"] = (pg["labels"] as Array).slice(0, pl0)
+	_foot = foot0
 	_y = y0
 	_p = pages.size() - 2
 	return lines
@@ -304,6 +306,10 @@ func _bottom() -> float:
 
 func _page_foot() -> float:
 	return PAGE.y - MARGIN_BOTTOM * 0.7
+
+
+func _notes_foot() -> float:
+	return _page_foot()
 
 
 ## Sources are set ragged: an address justified opens rivers.

@@ -13,6 +13,12 @@ class_name BookLayout
 ## foot, inline pictures as half-page bands, full-page pictures on a page of their own while the
 ## text flows past.
 ##
+## A note's citations are printed as [member citations] asks ([method Citations.printed]): as written, taken out, or each a small
+## mark raised after the word it followed, its note set small at the foot of that page's text under a short rule ([method
+## _set_notes]). The marks are numbered afresh on each page, a source cited twice on one page keeping its first mark; a line whose
+## notes would not fit above the page's foot goes to the next page with them. A mark is never a word: the highlight and the
+## spoken words never see it.
+##
 ## Page space is pixels on a [constant PAGE]-sized sheet, y down. Page i is the left page of
 ## spread i/2 when i is even and the right one when odd, so the inner (spine) margin faces the
 ## other page.
@@ -37,6 +43,14 @@ const SQUEEZE := 0.2
 const TITLE_FS := 60
 const TITLE_SINK := 300.0
 const FOLIO_FS := 22
+## A footnote's mark and its words, as shares of the body size; its line pitch over its size; the room over the notes, under their
+## rule, in note lines; the rule's length as a share of the column; and the most lines one note takes (cut with an ellipsis).
+const MARK_SHARE := 0.56
+const NOTE_SHARE := 0.54
+const NOTE_LEADING := 1.3
+const NOTE_GAP := 1.1
+const NOTE_RULE := 0.22
+const NOTE_LINES := 2
 ## An image with no picture yet is typeset at this aspect (width / height).
 const DEFAULT_ASPECT := 4.0 / 3.0
 
@@ -59,11 +73,20 @@ var cover := {}
 var body_fs := BODY_FS
 ## Whose voice reads the block being set; every word records it (a hand inks by it).
 var _speaker := ""
+## How the note's citations are printed: `{citations, marks, references}` ([Citations]), set by the part that typesets
+## ([BookPagesPart]); empty, as written.
+var citations := {}
+## Each footnote's words, by the index of the mark its citation left in the text ([method Citations.printed]).
+var notes := PackedStringArray()
+## Per page, the notes set at its foot: `{page: [{text, lines, label}]}`.
+var _foot := {}
 
 var _faces := {}
 var _p := -1                 # the page being filled
 var _y := 0.0
 var _floats: Array = []      # Rect2 on the current page that text must avoid
+var _band_end := {}          # page -> where its foot band ends: its notes go under it
+var _notes_over := {}        # page -> where its notes end over its foot band
 var _pending_full: Array = []
 var _pending_float: Array = []
 var _images_at := Callable()
@@ -108,6 +131,7 @@ func norm(s: String) -> String:
 ## [param title_override] is the chapter title when [param source] has no frontmatter of its
 ## own - which is how a document arrives from the Generative panel in sync mode.
 func build(source: String, image_size: Callable, title_override := "") -> void:
+	source = _cited(source)
 	_images_at = image_size
 	_hes_re = RegEx.new()
 	_hes_re.compile(Manuscript.HESITATION)
@@ -151,7 +175,7 @@ func build(source: String, image_size: Callable, title_override := "") -> void:
 					# A picture that opens a scene comes first, as a section break does: when little of the page is
 					# left, the page ends here and the picture takes the next; otherwise the text runs on and the
 					# picture follows at the next page turn.
-					if _y > _top() + 1.0 and _bottom() - _y < (_bottom() - _top()) * 0.45:
+					if _y > _top() + 1.0 and _floor() - _y < (_floor() - _top()) * 0.45:
 						_open_page()
 				else:
 					_float(b)
@@ -160,7 +184,7 @@ func build(source: String, image_size: Callable, title_override := "") -> void:
 				var text := String(b["text"])
 				if Manuscript.is_scene_line(text):
 					# Kept with what follows: a scene line alone at the foot of a page would open a scene on the next.
-					if _y + _lh(body_fs) * 4.2 > _bottom():
+					if _y + _lh(body_fs) * 4.2 > _floor():
 						_open_page()
 					# One blank line above and below; the next paragraph adds its own PARA_GAP.
 					_space(PARA_GAP)
@@ -175,6 +199,7 @@ func build(source: String, image_size: Callable, title_override := "") -> void:
 		_image_page(_pending_full.pop_front())
 	if pages.size() % 2 == 1:
 		_blank_page()
+	_set_notes()
 	_finish()
 
 
@@ -317,7 +342,7 @@ func _title_block() -> void:
 ## A section break: the ornament under the chapter title with one blank line either side (the
 ## next paragraph adds its own). Never alone at the foot of a page: it goes to the next one.
 func _rule() -> void:
-	if _y + _lh(body_fs) * 3.0 > _bottom():
+	if _y + _lh(body_fs) * 3.0 > _floor():
 		_open_page()
 	_space(PARA_GAP)
 	_label_centered("~", body_fs, 0.55)
@@ -339,14 +364,14 @@ func _keep_with_next(h: float) -> void:
 	var y := _y + h + lh * PARA_GAP
 	for _k in 2:
 		var span := _span_at(y, y + lh)
-		if y + lh > _bottom() or span.y - span.x < float(body_fs) * 5.0:
+		if y + lh > _floor() or span.y - span.x < float(body_fs) * 5.0:
 			_open_page()
 			return
 		y += lh
 
 
 func _label_centered(text: String, fs: int, tone := 0.8) -> void:
-	if _y + _lh(fs) > _bottom():
+	if _y + _lh(fs) > _floor():
 		_open_page()
 	var c := column(_p)
 	_y += _lh(fs)
@@ -363,7 +388,7 @@ const BAND_GAP := 34.0
 func _float(b: Dictionary) -> void:
 	var c := column(_p)
 	var w := c.y - c.x
-	var h := (_bottom() - _top()) * BAND_H
+	var h := (_floor() - _top()) * BAND_H
 	if not _floats.is_empty():
 		_pending_float.append(b)
 		return
@@ -371,12 +396,18 @@ func _float(b: Dictionary) -> void:
 	var top := _top()
 	if at_top:
 		_y = _top() + h + BAND_GAP
-	elif _bottom() - h - BAND_GAP - _y >= _lh(body_fs) * 2.0:
-		top = _bottom() - h
+	elif _floor() - h - BAND_GAP - _y >= _lh(body_fs) * 2.0:
+		top = _floor() - h
 	else:
 		_pending_float.append(b)
 		return
 	var rect := Rect2(c.x, top, w, h)
+	if not at_top:
+		# notes the page has already go under the band; a page with none sets its notes over it
+		if (_foot.get(_p, []) as Array).is_empty():
+			_notes_over[_p] = rect.position.y - BAND_GAP * 0.5
+		else:
+			_band_end[_p] = rect.end.y
 	(pages[_p]["images"] as Array).append({"rect": rect, "key": String(b.get("key", "")),
 		"prompt": String(b.get("prompt", "")), "full": false, "sketch": bool(b.get("sketch", false))})
 	# The band keeps text off itself and its gutter; text above a foot band flows to the next page.
@@ -394,6 +425,11 @@ func tokens(text: String) -> Array:
 	var state := 0
 	for raw in text.split(" ", false):
 		var tok := String(raw)
+		var cites := PackedInt32Array()
+		if not notes.is_empty():
+			cites = Citations.marks_in(tok)
+			if not cites.is_empty():
+				tok = Citations.unmarked(tok)
 		var clean := ""
 		var em := -1
 		var n := tok.length()
@@ -416,8 +452,16 @@ func tokens(text: String) -> Array:
 			clean += ch
 			i += 1
 		if clean.is_empty():
+			# a mark standing alone rides on the word before it
+			if not cites.is_empty() and not out.is_empty():
+				var was: PackedInt32Array = (out.back() as Dictionary).get("cites", PackedInt32Array())
+				was.append_array(cites)
+				(out.back() as Dictionary)["cites"] = was
 			continue
-		out.append({"text": clean, "emph": maxi(em, 0)})
+		var t := {"text": clean, "emph": maxi(em, 0)}
+		if not cites.is_empty():
+			t["cites"] = cites
+		out.append(t)
 	return out
 
 
@@ -440,15 +484,18 @@ func _paragraph(text: String, indent: bool, scene: bool) -> void:
 	var sp := measure(" ", 0, fs)
 	var widths := PackedFloat64Array()
 	var gaps := PackedFloat64Array()
+	var marked := PackedFloat64Array()       # the room each word's footnote mark takes after it
 	for t in toks:
-		widths.append(measure(String(t["text"]), int(t["emph"]), fs))
+		var mw := _mark_room((t["cites"] as PackedInt32Array).size()) if (t as Dictionary).has("cites") else 0.0
+		widths.append(measure(String(t["text"]), int(t["emph"]), fs) + mw)
+		marked.append(mw)
 		gaps.append(sp)
 	var i := 0
 	var first := true
 	# A lead-IN set in the margin beside the first line (a hand's timestamp), read first.
 	var lead := _margin_lead(toks)
 	while i < toks.size():
-		if _y + lh > _bottom():
+		if _y + lh > _floor():
 			_open_page()
 		var span := _span_at(_y, _y + lh)
 		if lead > 0:
@@ -463,6 +510,11 @@ func _paragraph(text: String, indent: bool, scene: bool) -> void:
 			continue
 		# A word that fits once the line's spaces tighten a little goes on this line.
 		var j := LineBreak.fit(widths, gaps, i, toks.size(), avail, SQUEEZE)
+		# a line whose notes would not fit above the foot goes to the next page with them
+		var adds := _notes_new(toks, i, j)
+		if not adds.is_empty() and _y > _top() + 1.0 and _y + lh > _floor(adds):
+			_open_page()
+			continue
 		var used := LineBreak.span(widths, gaps, i, j)
 		var last := j >= toks.size()
 		var gap := sp
@@ -482,12 +534,14 @@ func _paragraph(text: String, indent: bool, scene: bool) -> void:
 			var w := widths[k]
 			var em := int(t["emph"]) | (1 if scene else 0)
 			if scene and em != int(t["emph"]):
-				w = measure(String(t["text"]), em, fs)
+				w = measure(String(t["text"]), em, fs) + marked[k]
 			var off := _ink_offset(words.size(), _y, x - x0)
 			words.append({"page": _p, "text": String(t["text"]), "norm": norm(String(t["text"])),
 				"emph": em, "fs": fs, "base": Vector2(x, base_y) + off, "speaker": _speaker,
-				"rect": Rect2(x + off.x, _y + lh * 0.08 + off.y, w, lh * 0.86)})
+				"rect": Rect2(x + off.x, _y + lh * 0.08 + off.y, w - marked[k], lh * 0.86)})
 			(pages[_p]["words"] as Array).append(words.size() - 1)
+			if t.has("cites"):
+				_mark(t["cites"], Vector2(x + w - marked[k], base_y) + off, fs)
 			x += w + gap
 		_y += lh
 		i = j
@@ -506,11 +560,12 @@ func _set_line_words(text: String, fs: int, emph: int, center: bool, extra := {}
 	var widths := PackedFloat64Array()
 	var gaps := PackedFloat64Array()
 	for t in toks:
-		widths.append(measure(String(t["text"]), emph | int(t["emph"]), fs))
+		widths.append(measure(String(t["text"]), emph | int(t["emph"]), fs)
+			+ (_mark_room((t["cites"] as PackedInt32Array).size()) if (t as Dictionary).has("cites") else 0.0))
 		gaps.append(sp)
 	var i := 0
 	while i < toks.size():
-		if _y + lh > _bottom():
+		if _y + lh > _floor():
 			_open_page()
 		var c := column(_p)
 		var j := LineBreak.fit(widths, gaps, i, toks.size(), c.y - c.x)
@@ -529,9 +584,196 @@ func _set_line_words(text: String, fs: int, emph: int, center: bool, extra := {}
 			wd.merge(extra)
 			words.append(wd)
 			(pages[_p]["words"] as Array).append(words.size() - 1)
+			if t.has("cites"):
+				var mw := _mark_room((t["cites"] as PackedInt32Array).size())
+				wd["rect"] = Rect2((wd["rect"] as Rect2).position, (wd["rect"] as Rect2).size - Vector2(mw, 0.0))
+				_mark(t["cites"], Vector2(x + w - mw, base_y) + off, fs)
 			x += w + sp
 		_y += lh
 		i = j
+
+
+# --- citations ------------------------------------------------------------------
+
+## How this layout prints the note's citations: [member citations] (a layout that cannot set a footnote answers otherwise).
+func citations_how() -> Dictionary:
+	return citations
+
+
+## [param source] with its citations as this layout prints them ([method Citations.printed]), its footnotes' words kept in
+## [member notes].
+func _cited(source: String) -> String:
+	_foot = {}
+	_band_end = {}
+	_notes_over = {}
+	var got := Citations.printed(source, citations_how())
+	notes = got["notes"]
+	return String(got["text"])
+
+
+## Where a line on the page being set must end: [method _bottom], above the notes the page has so far and [param adds] ([method
+## _notes_new]); the top where they would not fit under the page's foot band.
+func _floor(adds: Array = []) -> float:
+	var b := _bottom()
+	if is_inf(b) or (adds.is_empty() and not _foot.has(_p)):
+		return b
+	var all: Array = (_foot.get(_p, []) as Array) + adds
+	var top := _notes_end(_p) - _notes_h(all)
+	if _band_end.has(_p) and top < float(_band_end[_p]):
+		return _top()
+	return minf(b, top)
+
+
+## The notes words [param from] to [param to] of [param toks] bring to the page being set: `[{text, lines}]`, each once.
+func _notes_new(toks: Array, from: int, to: int) -> Array:
+	var out: Array = []
+	if notes.is_empty():
+		return out
+	var have: Array = _foot.get(_p, [])
+	for k in range(from, to):
+		for c in ((toks[k] as Dictionary).get("cites", PackedInt32Array()) as PackedInt32Array):
+			if c < 0 or c >= notes.size() or _has_note(have, notes[c]) or _has_note(out, notes[c]):
+				continue
+			out.append({"text": notes[c], "lines": _note_lines(notes[c]), "body": body_fs})
+	return out
+
+
+static func _has_note(list: Array, text: String) -> bool:
+	for e in list:
+		if String((e as Dictionary)["text"]) == text:
+			return true
+	return false
+
+
+## The marks of [param cites] set raised after a word whose end is at [param at] (on its baseline): a note the page has not set
+## yet takes the page's next mark ([method Citations.label_of]), one it has keeps its own.
+func _mark(cites: PackedInt32Array, at: Vector2, _fs: int) -> void:
+	var list: Array = _foot.get(_p, [])
+	var said := PackedStringArray()
+	for c in cites:
+		if c < 0 or c >= notes.size():
+			continue
+		var label := ""
+		for e in list:
+			if String((e as Dictionary)["text"]) == notes[c]:
+				label = String(e["label"])
+		if label.is_empty():
+			label = Citations.label_of(list.size() + 1, String(citations.get("marks", "numbers")))
+			list.append({"text": notes[c], "lines": _note_lines(notes[c]), "label": label, "body": body_fs})
+		if not said.has(label):
+			said.append(label)
+	_foot[_p] = list
+	if said.is_empty():
+		return
+	(pages[_p]["labels"] as Array).append({"text": ",".join(said), "pos": at + Vector2(float(body_fs) * 0.03,
+		-float(body_fs) * 0.36), "fs": _mark_fs(), "emph": 0, "align_w": -1.0, "halign": HORIZONTAL_ALIGNMENT_LEFT,
+		"tone": 0.9, "cite": true})
+
+
+## Each page's notes at the foot of its text under a short rule, a line a label: its mark raised, its words hung after it - in
+## sizes of the body they were set beside.
+func _set_notes() -> void:
+	for p in _foot:
+		var list: Array = _foot[p]
+		if list.is_empty():
+			continue
+		var body := int((list[0] as Dictionary).get("body", body_fs))
+		var nfs := _note_fs(body)
+		var lh := _note_lh(body)
+		var hang := _note_hang(body)
+		var c := column(int(p))
+		var y := _notes_end(int(p)) - _notes_h(list)
+		var labels: Array = pages[int(p)]["labels"]
+		labels.append({"text": "", "rule": (c.y - c.x) * NOTE_RULE, "pos": Vector2(c.x, y + lh * NOTE_GAP * 0.4), "fs": nfs,
+			"emph": 0, "align_w": -1.0, "halign": HORIZONTAL_ALIGNMENT_LEFT, "tone": 0.45, "cite": true, "foot": true})
+		y += lh * NOTE_GAP
+		for e in list:
+			var first := true
+			for line in ((e as Dictionary)["lines"] as PackedStringArray):
+				var base := y + lh * 0.76
+				if first:
+					labels.append({"text": String(e["label"]), "pos": Vector2(c.x, base - float(nfs) * 0.3), "fs": _mark_fs(body),
+						"emph": 0, "align_w": -1.0, "halign": HORIZONTAL_ALIGNMENT_LEFT, "tone": 0.82, "cite": true, "foot": true,
+						"mark": true})
+					first = false
+				labels.append({"text": line, "pos": Vector2(c.x + hang, base), "fs": nfs, "emph": 0, "align_w": -1.0,
+					"halign": HORIZONTAL_ALIGNMENT_LEFT, "tone": 0.82, "cite": true, "foot": true})
+				y += lh
+
+
+## How tall the notes [param list] stand at a page's foot: their lines and the room over them.
+func _notes_h(list: Array) -> float:
+	if list.is_empty():
+		return 0.0
+	var n := 0
+	for e in list:
+		n += ((e as Dictionary)["lines"] as PackedStringArray).size()
+	return _note_lh(int((list[0] as Dictionary).get("body", body_fs))) * (NOTE_GAP + float(n))
+
+
+## Where a page's notes end: the foot of its text.
+func _notes_foot() -> float:
+	return PAGE.y - MARGIN_BOTTOM
+
+
+## Where page [param p]'s notes end: over its foot band where it had none when the band was set, else [method _notes_foot].
+func _notes_end(p: int) -> float:
+	return float(_notes_over[p]) if _notes_over.has(p) else _notes_foot()
+
+
+## A footnote's mark, its words and their line pitch beside a body of size [param body] (0: the body being set).
+func _mark_fs(body := 0) -> int:
+	return maxi(10, int(round(float(body if body > 0 else body_fs) * MARK_SHARE)))
+
+
+func _note_fs(body := 0) -> int:
+	return maxi(10, int(round(float(body if body > 0 else body_fs) * NOTE_SHARE)))
+
+
+func _note_lh(body := 0) -> float:
+	return float(_note_fs(body)) * NOTE_LEADING
+
+
+## The room [param n] footnote marks take after their word, parted by commas.
+func _mark_room(n := 1) -> float:
+	return measure("8,".repeat(maxi(n, 1) - 1) + "8", 0, _mark_fs()) + float(body_fs) * 0.05
+
+
+## How far a note's words hang in from its mark.
+func _note_hang(body := 0) -> float:
+	return measure("00", 0, _mark_fs(body)) + float(_note_fs(body)) * 0.35
+
+
+## Note [param text] in lines the column's width less the hang, at most [constant NOTE_LINES].
+func _note_lines(text: String) -> PackedStringArray:
+	var c := column(maxi(_p, 0))
+	var fs := _note_fs()
+	return wrapped(text, func(s: String) -> float: return measure(s, 0, fs), c.y - c.x - _note_hang(), NOTE_LINES)
+
+
+## [param text] broken into lines at most [param width] wide by [param measure_by] (`(text) -> px`), at most [param most] of
+## them, the last cut short with an ellipsis where the words run on ([LineBreak]: a word wider than a line stands alone).
+static func wrapped(text: String, measure_by: Callable, width: float, most: int) -> PackedStringArray:
+	var ws := text.split(" ", false)
+	var widths := PackedFloat64Array()
+	var gaps := PackedFloat64Array()
+	var sp := float(measure_by.call(" "))
+	for w in ws:
+		widths.append(float(measure_by.call(w)))
+		gaps.append(sp)
+	var out := PackedStringArray()
+	var i := 0
+	for j in LineBreak.ends(widths, gaps, 0, ws.size(), width):
+		out.append(" ".join(ws.slice(i, j)))
+		i = j
+	if out.size() > most:
+		var last := out[most - 1]
+		while not last.is_empty() and float(measure_by.call(last + "…")) > width:
+			var cut := last.rfind(" ")
+			last = last.substr(0, cut) if cut > 0 else ""
+		out.resize(most)
+		out[most - 1] = last.rstrip(" ,;:.") + "…"
+	return out
 
 
 # --- hooks a layout in another hand overrides ------------------------------------------

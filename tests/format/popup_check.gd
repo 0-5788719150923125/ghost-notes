@@ -147,9 +147,11 @@ func _layout() -> void:
 	_ok(printed_first == 0, "the scenery is printed flat on the page")
 	_ok(floor_spans == [0, 1], "the floor does not lie across both pages: %s" % str(floor_spans))
 	_ok(String(lay.cover.get("prompt", "")) == "a paper town on a hill", "the cover is not the book's cover: %s" % str(lay.cover))
-	_ok(lay.title_words == 3, "the title's words are not counted before the story's (%d)" % lay.title_words)
-	_ok(not lay.words.is_empty() and String(lay.words[0]["text"]) == "The" and int(lay.words[0]["page"]) == 0,
-		"the title is not the first spread's first words")
+	var titled := ((lay.pages[0] as Dictionary)["labels"] as Array).any(func(l: Dictionary) -> bool:
+		return String(l.get("text", "")) == "The Paper Town")
+	_ok(titled and lay.words.size() > 1 and String(lay.words[0]["text"]) == "The" and String(lay.words[1]["text"]) == "first"
+		and int(lay.words[0]["page"]) == 0, "the title is not printed unread over the story's first words: %s"
+			% str(lay.words.slice(0, 3)))
 	var top := BookLayout.PAGE.y * PopupLayout.TEXT_TOP
 	var lines := [{}, {}]
 	var above := 0
@@ -273,14 +275,16 @@ func _footprints() -> void:
 
 
 func _rests() -> void:
-	var body := String(PopupWalk.new().spoken(DOC, "The Paper Town")["body"])
+	var said := PopupWalk.new().spoken(DOC, "The Paper Town")
+	var body := String(said["body"])
+	_ok(String(said["title"]).is_empty() and not body.begins_with("The Paper Town"), "the book's title is read aloud")
 	var rx := RegEx.create_from_string("<!--\\s*hesitation:\\s*([0-9.]+)\\s*-->\\s*(\\S+)")
 	var got: Array = []
 	for m in rx.search_all(body):
 		got.append([float(m.get_string(1)), m.get_string(2)])
 	_ok(got.size() == 3 and got[0][1] == "The" and is_equal_approx(float(got[0][0]), PopupWalk.OPEN_REST)
 		and is_equal_approx(float(got[1][0]), PopupWalk.TURN_REST) and is_equal_approx(float(got[2][0]), PopupWalk.TURN_REST),
-		"the voice does not rest where each scene opens, longest after the title: %s" % str(got))
+		"the voice does not rest where each scene opens, longest before the first word: %s" % str(got))
 	_ok(not body.contains("Leavitt") and not body.contains("References"), "the sources or a citation are read aloud")
 
 

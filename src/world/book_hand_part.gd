@@ -480,7 +480,8 @@ const STOP := "[.?!…][\"'’”)\\]*_]*$"
 ## hesitations before the words they come before - where the format's pen writes its pages in a hand (a `page` part and the
 ## `hand` layout), else as it is. [param doc] is the session it is read in: `seed`, `hand` (the author's choice, or "random" for
 ## the seed's draw, [method hand_for]), and the note's words the pages are typeset from (`source`, else [param body]) with its
-## `title`. The pages and the pen's lines are laid out as the format lays them for that session.
+## `title`, and what the note sets of the format's parts (`parts`: how its citations are printed). The pages and the pen's lines
+## are laid out as the format lays them for that session.
 static func voiced(key: String, body: String, doc: Dictionary = {}) -> String:
 	var written := false
 	for p in (Format.REGISTRY.get(key, {}) as Dictionary).get("parts", []):
@@ -493,6 +494,10 @@ static func voiced(key: String, body: String, doc: Dictionary = {}) -> String:
 	var title := String(doc.get("title", ""))
 	var lay := HandLayout.new()
 	set_up(lay, hand, seed, true)
+	var parts: Dictionary = doc.get("parts", {}) if doc.get("parts") is Dictionary else {}
+	var told: Dictionary = parts.get("book_pages", {}) if parts.get("book_pages") is Dictionary else {}
+	lay.citations = {"citations": String(told.get("citations", Format.part_settings(key, "book_pages").get("citations",
+		FormatPart.default_of("book_pages", "citations"))))}
 	# (a sketch's size is where the writing goes on; a photo is clipped over it, whatever its size)
 	var sketches := {}
 	for im in Manuscript.images(src):

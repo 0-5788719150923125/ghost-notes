@@ -43,7 +43,8 @@ class_name WebScript
 ## cell's detail, set smaller (a forum board's description under its name).
 ##
 ## Nothing is read off the screen: no title is announced, text before the first url is not spoken, and
-## a page's own opening title (its first `#` heading) is shown and skipped.
+## a page's own opening title (its first `#` heading) is shown and skipped. A source cited in parentheses, (Author, 2015), is
+## shown and never read; footnoted ([Citations], the browsing part's rows), its mark rides on the word before it (`cites`).
 ##
 ## A reader skims: wherever the reading passes over something it does not read (a skipped tail or
 ## paragraph, a picture, placeholder stories) the hand gets a skim - a beat of stillness, then a slow
@@ -114,6 +115,9 @@ const QUOTE := "^\\s*>\\s?(.*)$"
 ## A line break inside a line (`<br>`), and the token it leaves among the words: the word after it carries `brk`.
 const BREAK := "(?i)\\s*<br\\s*/?>\\s*"
 const BREAK_MARK := "\uE0F6"
+## Round a citation's words among a paragraph's ([constant Manuscript.CITATION]): what they fence is shown, never spoken.
+const CITE_OPEN := "\uE0F8"
+const CITE_CLOSE := "\uE0F9"
 ## A table: lines that start with a pipe. With the `|---|---|` rule as its second line the first row is
 ## a header, shown and not read. The body is read row by row, cell by cell, each cell a sentence; a
 ## `<!-- skip -->` in a cell keeps the rest of that cell off the voice.
@@ -665,9 +669,9 @@ class _Walk:
 				say.append(hashes + text)
 				say.append("")
 				page["read"] = true
-			# words after the skip count toward the next skim
+			# words after the skip count toward the next skim (a citation's are passed over, not skimmed)
 			for wi in (b["words"] as PackedInt32Array):
-				if not bool((words[wi] as Dictionary)["spoken"]):
+				if not bool((words[wi] as Dictionary)["spoken"]) and not (words[wi] as Dictionary).has("cited"):
 					_skim_words += 1
 			if not skim.is_empty():
 				for wi in (b["words"] as PackedInt32Array):
@@ -707,6 +711,8 @@ class _Walk:
 		text = WebScript._rx(WebScript.NOTIFY).sub(text, " " + WebScript.NOTE_MARK + " ", true)
 		text = _strip_other_notes(text)
 		text = WebScript._rx(WebScript.BREAK).sub(text, " " + WebScript.BREAK_MARK + " ", true)
+		text = WebScript._rx(Manuscript.CITATION).sub(text, " " + WebScript.CITE_OPEN + "$0" + WebScript.CITE_CLOSE, true)
+		var citing := false
 		var brk := false
 		var segs: Array = []
 		var at := 0
@@ -738,6 +744,21 @@ class _Walk:
 						n["after"] = spoken.size()
 						notes.append(n)
 					continue
+				# a citation's words are shown and not spoken; a footnote's mark rides on the word before it
+				var cite_ends := t.contains(WebScript.CITE_CLOSE)
+				if t.contains(WebScript.CITE_OPEN):
+					citing = true
+				t = t.replace(WebScript.CITE_OPEN, "").replace(WebScript.CITE_CLOSE, "")
+				var cites := Citations.marks_in(t)
+				if not cites.is_empty():
+					t = Citations.unmarked(t)
+					if t.is_empty() and not out.is_empty():
+						var was: PackedInt32Array = (words[out[out.size() - 1]] as Dictionary).get("cites", PackedInt32Array())
+						was.append_array(cites)
+						words[out[out.size() - 1]]["cites"] = was
+				var unsaid := citing
+				if cite_ends:
+					citing = false
 				if t.is_empty():
 					continue
 				# emphasis: a run of `*`/`_` opening a word turns a level on, closing one off
@@ -760,7 +781,11 @@ class _Walk:
 					continue
 				var wi := words.size()
 				words.append({"text": t, "norm": WordMatch.norm(t), "link": link,
-					"emph": lvl, "spoken": not skipping, "page": _cur, "block": block})
+					"emph": lvl, "spoken": not skipping and not unsaid, "page": _cur, "block": block})
+				if not cites.is_empty():
+					words[wi]["cites"] = cites
+				if unsaid:
+					words[wi]["cited"] = true
 				if glue:
 					words[wi]["glue"] = true
 					glue = false
@@ -771,7 +796,7 @@ class _Walk:
 				if out.is_empty():
 					words[wi]["lead"] = true
 				out.append(wi)
-				if not skipping:
+				if not skipping and not unsaid:
 					spoken.append(wi)
 				if not link.is_empty() and first and _cur >= 0:
 					var links: Dictionary = (pages[_cur] as Dictionary)["links"]
@@ -835,6 +860,7 @@ class _Walk:
 			return ""
 		var m := WebScript._rx(WebScript.SKIP).search(raw)
 		var t := raw.substr(0, m.get_start()) if m != null else raw
+		t = Citations.unmarked(Manuscript.without_citations(t))
 		t = WebScript._rx(WebScript.LINK).sub(t, "$1", true)
 		t = WebScript._rx("([^.!?:;\\s])" + WebScript.BREAK).sub(t, "$1. ", true)
 		t = WebScript._rx(WebScript.BREAK).sub(t, " ", true)

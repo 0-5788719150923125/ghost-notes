@@ -613,7 +613,7 @@ WebScript - a chapter written as somebody browsing the web: the grammar a defini
 
 How a page is reached is inferred. The first url opens the browser from the home screen on a blank tab and is typed into it; a url linked from the page on screen (`[word](url)`) is scrolled to and tapped; any other url is typed into the address bar (the address of the page already up replaces it: nothing is added to go back to). A page grows a search box when a search is made on it; a search with no page up, or in a blank tab, is typed into the address bar. A heading with no text under it gets squiggles for a body, and every page is padded with placeholder stories so there is something to scroll past (`WebPage.placeholders`). `<br>` in a line breaks it; in a table cell, what follows it is the cell's detail, set smaller (a forum board's description under its name).
 
-Nothing is read off the screen: no title is announced, text before the first url is not spoken, and a page's own opening title (its first `#` heading) is shown and skipped.
+Nothing is read off the screen: no title is announced, text before the first url is not spoken, and a page's own opening title (its first `#` heading) is shown and skipped. A source cited in parentheses, (Author, 2015), is shown and never read; footnoted (`Citations`, the browsing part's rows), its mark rides on the word before it (`cites`).
 
 A reader skims: wherever the reading passes over something it does not read (a skipped tail or paragraph, a picture, placeholder stories) the hand gets a skim - a beat of stillness, then a slow drag down the page, stopping on each picture, to the next words read. The voice rests for it like any other action. A skip mark set mid-sentence takes effect at the end of that sentence.
 
@@ -635,6 +635,8 @@ The voice reads what is on the page; the hand acts in the rests the voice leaves
 
 The device never moves; the camera does. Turning to landscape swings the camera a quarter turn round it (a heading the shot hands the camera, no spring's), and the screen's content counter-rotates against the same curve so it stays upright while the device turns beneath it, re-laid out for the new shape at the half-way point. The camera's distances are for a screen `SCREEN` tall, scaled to the face it reads.
 
+How the note's citations are shown is its to set (`citations`, `citation_marks`, `references`: `Citations`): the pages are parsed from the words so printed, and footnoted, each page sets its notes after its writing (`WebPage`).
+
 Test: tests/format/tablet_camera_check.gd, tests/format/tablet_unit.gd (the grammar and the page).
 
 | Setting | Default | What it does |
@@ -642,6 +644,9 @@ Test: tests/format/tablet_camera_check.gd, tests/format/tablet_unit.gd (the gram
 | `role` Role | `tablet` | What the device's thing plays in the set: the thing whose face is the screen. |
 | `face` Face | `screen` | Which face of its thing its screen is (its make's `face`: its size and its rounded corners). |
 | `glow` Glow | `1.15` | How bright its screen shines by itself, lit (the Dispatch desk's tablet, in a darker room, is 0.6). |
+| `citations` Citations | `inline` | How a source cited in parentheses, (Author, 2015), is shown on a page: `inline` as written, `footnotes` a small mark where it stood and its reference after the page's writing, `off` taken out. Never read aloud. |
+| `citation_marks` Footnote marks | `numbers` | What a footnote is marked with, counted afresh on each page: `numbers` 1, 2, 3 or `letters` a, b, c. |
+| `references` References | `hidden` | With footnotes, the references section at the end of the note (found by its shape): `hidden`, its footnotes carrying it, or `printed` as written. |
 
 Named by: `tablet`.
 
@@ -675,11 +680,16 @@ The chapter is typeset once per change into real pages by the layout its row nam
 
 Pages a part beside it lays out itself (the part that answers `book_layout`: a page of frames, `FramedScenesPart`) are that part's, never typeset: they print no words, so the karaoke line stays.
 
+How the note's citations are printed is the note's to set (`citations`, `citation_marks`, `references`: `Citations`), handed to the layout (`BookLayout.citations`) and typeset again when the note changes them. The voice reads none of them in any mode (`TextWalk`).
+
 Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/format/popup_check.gd, tests/format/comic_motion_check.gd; its pixels tests/format/book_look_probe.gd, tests/format/comic_look_probe.gd.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `layout` Layout | `print` | How the document is typeset: `print` a novel's type, `hand` handwriting on ruled paper, `popup` a pop-up book's scenes. |
+| `citations` Citations | `inline` | How a source cited in parentheses, (Author, 2015), is printed: `inline` as written, `footnotes` a small mark where it stood and its reference at the foot of the page, `off` taken out. Never read aloud. A page written by hand takes footnotes as off. |
+| `citation_marks` Footnote marks | `numbers` | What a footnote is marked with, counted afresh on each page: `numbers` 1, 2, 3 or `letters` a, b, c. |
+| `references` References | `hidden` | With footnotes, the references section at the end of the note (found by its shape): `hidden`, its footnotes carrying it, or `printed` as written. |
 
 Named by: `comic`, `book`, `popup`, `notebook`.
 

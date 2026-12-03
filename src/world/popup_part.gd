@@ -83,6 +83,8 @@ const CARD := Color(0.92, 0.9, 0.85)
 const BACK_AFTER := 1.4
 ## The cover opens over this long, done this long before the story's first word ([PopupWalk] rests the voice for it);
 ## before the words are known, this long after the intro.
+## Seconds the closed cover is held before it opens.
+const COVER_HOLD := 3.0
 const OPENING := 4.2
 const OPEN_DONE := 0.8
 const OPEN_UNTIMED := 1.4
@@ -582,18 +584,19 @@ func release() -> void:
 
 # --- the opening and the close ---------------------------------------------------------------
 
-## Open (1) or shut (0): the cover opening while the voice rests after the title, and shutting again at the end.
+## Open (1) or shut (0): the cover held, then opening while the voice rests before its first word, and shutting again at
+## the end.
 func book_open_now() -> float:
 	return _opening() * (1.0 - _closing())
 
 
-## How far the cover has opened: over [constant OPENING], done [constant OPEN_DONE] before the first word after the title
-## (as the take times it).
+## How far the cover has opened: over [constant OPENING], done [constant OPEN_DONE] before the story's first word (as the
+## take times it); the title is never read.
 func _opening() -> float:
 	var start = format.feed.lead() + OPEN_UNTIMED
 	var lay := typeset._layout as PopupLayout
-	if lay != null and typeset._subs != null and is_instance_valid(typeset._subs) and typeset._lay_t0.has(lay.title_words):
-		start = float(typeset._lay_t0[lay.title_words]) + _sub_offset() - OPEN_DONE - OPENING
+	if lay != null and typeset._subs != null and is_instance_valid(typeset._subs) and typeset._lay_t0.has(0):
+		start = float(typeset._lay_t0[0]) + _sub_offset() - OPEN_DONE - OPENING
 	return opened_at(format.feed.show_time(), start, OPENING)
 
 

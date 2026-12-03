@@ -29,6 +29,10 @@ class_name WebPage
 ## looks the same wherever the chapter visits it. Two kinds are recognized from what the chapter does
 ## with them: a page searched from that has little else on it is a search engine's home (a centered
 ## logo and a box), and a page reached by a search is its results.
+##
+## A citation footnoted ([Citations]: the document's `citations`, each note's words by its mark's index, and `citation_marks`) is
+## a small mark raised after the word it followed, numbered afresh on each page, a source cited twice on one page keeping its
+## first mark; the page's notes are set small under a short rule after its last written block ([method _footnotes]).
 
 const BODY := 30
 const SIZES := {1: 52, 2: 40, 3: 34}
@@ -120,6 +124,11 @@ var _y := 0.0
 var _line: Array = []         # word items waiting for their line to be finished
 var _line_h := 0.0
 var _center := false
+## A footnote's mark and its words (px), and the most lines a note takes.
+const MARK_FS := 18
+const NOTE_FS := 22
+const NOTE_LINES := 2
+var _notes: Array = []        # this page's footnotes in the order their marks were set: {text, label}
 var _post := {}               # the forum post being set ([method _post_begin]), {} outside one
 
 static var _faces := {}
@@ -180,6 +189,7 @@ func build(doc: Dictionary, pi: int, w: float, min_h: float, view := 0.0) -> voi
 	sound_rect = Rect2()
 	word_rect = {}
 	block_rect = {}
+	_notes = []
 	var page: Dictionary = doc["pages"][pi]
 	serif = _f("serif") < 0.35 and not bool(page["results"])
 	_serif_fam = absi(_h("serif face")) % SERIF_FAMILIES.size()
@@ -262,6 +272,7 @@ func build(doc: Dictionary, pi: int, w: float, min_h: float, view := 0.0) -> voi
 				_y += 24.0
 	if not _post.is_empty():
 		_post_end()
+	_footnotes()
 	if not boxed:
 		_search_box("")
 	if bool(page.get("reply", false)):
@@ -624,8 +635,13 @@ func _text(b: Dictionary, level: int, emph: int, col := Color(0, 0, 0, 0), cente
 		# are all clickable by convention).
 		var link := not String(w["link"]).is_empty() and level == 0
 		var c := col if col.a > 0.0 else (accent if link else ink)
-		run.append({"kind": "word", "wi": wi, "w": ww, "fs": fs, "lvl": lvl, "col": c, "link": link})
-		widths.append(ww)
+		var item := {"kind": "word", "wi": wi, "w": ww, "fs": fs, "lvl": lvl, "col": c, "link": link}
+		var mw := 0.0
+		if w.has("cites"):
+			item["mark"] = _mark_of(w["cites"])
+			mw = _face(false, 0).get_string_size(String(item["mark"]), HORIZONTAL_ALIGNMENT_LEFT, -1, MARK_FS).x + 3.0
+		run.append(item)
+		widths.append(ww + mw)
 		gaps.append(0.0 if bool(w.get("glue", false)) else sp_before)      # glued: no space before it, as written
 		sp_before = f.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	_set_run(run, widths, gaps, lh)
@@ -666,8 +682,61 @@ func _end_line() -> void:
 		d["rect"] = r
 		word_rect[int(d["wi"])] = r
 		items.append(d)
+		if d.has("mark") and not String(d["mark"]).is_empty():
+			var at := Vector2(x + float(d["w"]) + 2.0, _y + fs * 1.08 - fs * 0.42)
+			items.append({"kind": "label", "text": String(d["mark"]), "pos": at, "fs": MARK_FS, "col": Color(ink, 0.85),
+				"rect": Rect2(at - Vector2(0.0, MARK_FS), Vector2(MARK_FS * 2.0, MARK_FS * 1.3))})
 	_y += _line_h
 	_line = []
+
+
+# --- footnotes ---------------------------------------------------------------------------
+
+## The marks a word citing notes [param cites] carries: a note this page has not marked yet takes its next mark ([method
+## Citations.label_of]), one it has keeps its own.
+func _mark_of(cites: PackedInt32Array) -> String:
+	var texts: PackedStringArray = script_doc.get("citations", PackedStringArray())
+	var said := PackedStringArray()
+	for c in cites:
+		if c < 0 or c >= texts.size():
+			continue
+		var label := ""
+		for n in _notes:
+			if String((n as Dictionary)["text"]) == texts[c]:
+				label = String(n["label"])
+		if label.is_empty():
+			label = Citations.label_of(_notes.size() + 1, String(script_doc.get("citation_marks", "numbers")))
+			_notes.append({"text": texts[c], "label": label})
+		if not said.has(label):
+			said.append(label)
+	return ",".join(said)
+
+
+## This page's notes, small under a short rule after what it wrote: each its mark and its words hung after it.
+func _footnotes() -> void:
+	if _notes.is_empty():
+		return
+	_y += BODY * 0.6
+	items.append({"kind": "rule", "rect": Rect2(_x0, _y, _col * 0.22, 2.0)})
+	_y += NOTE_FS * 0.9
+	var f := _face(false, 0)
+	var hang := f.get_string_size("00", HORIZONTAL_ALIGNMENT_LEFT, -1, MARK_FS).x + 8.0
+	var lh := NOTE_FS * 1.32
+	for n in _notes:
+		var first := true
+		for line in BookLayout.wrapped(String((n as Dictionary)["text"]),
+				func(t: String) -> float: return f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, NOTE_FS).x, _col - hang, NOTE_LINES):
+			var base := _y + NOTE_FS * 1.02
+			if first:
+				var at := Vector2(_x0, base - NOTE_FS * 0.36)
+				items.append({"kind": "label", "text": String(n["label"]), "pos": at, "fs": MARK_FS, "col": ink.lerp(bg, 0.25),
+					"rect": Rect2(at - Vector2(0.0, MARK_FS), Vector2(hang, MARK_FS * 1.3))})
+				first = false
+			items.append({"kind": "label", "text": line, "pos": Vector2(_x0 + hang, base), "fs": NOTE_FS,
+				"col": ink.lerp(bg, 0.25),
+				"rect": Rect2(_x0 + hang, _y, _col - hang, lh)})
+			_y += lh
+	_y += BODY * 0.4
 
 
 # --- the furniture ---------------------------------------------------------------------

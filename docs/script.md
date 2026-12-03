@@ -37,7 +37,7 @@ Source: [src/note/script_marks.gd](../src/note/script_marks.gd)
 | Log-entry time | `21:40` | `generative` | A time opening a paragraph is read as its heading, with a hesitation after it. The Notebook sets it in the margin. |  |
 | Thinking hum | `Hmm.` | `generative` | Hm, Hmm, Mmm as a sentence of their own are held to most of a second, settling and falling in pitch, instead of read as a clipped syllable. |  |
 | Outro starts here | `<!-- outro -->` | `generative` | The end begins at this point: the reading carries on but fades out - voice and picture together, over the Outro setting - and whatever text is left is cut. Own line or mid-sentence; the first one counts. |  |
-| Printed, not read | `<!-- unread -->` | `generative` | A line of its own: everything after it is printed and never read - a paper's references, a book's credits. A page sets it as back matter; a source cited in parentheses, (Author, 2015), is printed and never read wherever it sits. |  |
+| Printed, not read | `<!-- unread -->` | `generative` | A line of its own: everything after it is printed and never read - a paper's references, a book's credits. A page sets it as back matter; a source cited in parentheses, (Author, 2015), is never read wherever it sits, and printed as the Format card's Citations says (as written, a footnote, or not at all). |  |
 
 **Pictures.**
 

@@ -16,6 +16,7 @@ class_name HandLayout
 ##     top), at an angle; the text runs on underneath, heard and not seen. Pictures that follow one another with no writing
 ##     between share one clip, fanned. Each knows the words it hides (`cover`), so a part can lift it while they are read.
 ##   - A sketch is drawn into the writing: rows are left for it and it is ink on the paper.
+##   - A citation the note footnotes is taken out of the writing instead ([method citations_how]).
 ##
 ## Where a pen writes the pages, the words are measured as its hand writes them ([member advance_of], the strokes' advances and
 ## the hand's size, never a face's), and [method written] hands each line, heading, margin time and mark, and each sketch, to the
@@ -130,6 +131,15 @@ static func hand_face(key: String, level: int) -> Font:
 
 func face(level: int) -> Font:
 	return hand_face(hand, level)
+
+
+## A hand writes every word and has no type to raise a footnote's mark in: footnotes fall back to `off` - the citations out of
+## the writing, as the voice reads it, and the references section written as it stands, so the sources are still on the page.
+func citations_how() -> Dictionary:
+	var how := citations.duplicate()
+	if String(how.get("citations", "")) == "footnotes":
+		how["citations"] = "off"
+	return how
 
 
 ## How wide [param text] is written: as the hand's strokes advance where a pen writes ([member advance_of]), else its face's.

@@ -15,7 +15,8 @@ extends Node
 ## the rests it gives the voice in it): no sources, no citations. `--length S` gives the show a length (bookends included) and
 ## `--intro S` its intro, as a take would: the format then sees its end coming (a pop-up book closes its cover before it).
 ## `--design <popup.json>` stands a pop-up book's spreads as that design says. `--opens 1` starts the book closed and opens it
-## whatever its definition says (`--opens 0` lies it open): the notebook's cover is seen so.
+## whatever its definition says (`--opens 0` lies it open): the notebook's cover is seen so. `--citations inline|footnotes|off`,
+## `--marks numbers|letters` and `--references hidden|printed` set the pages' rows as a note does (the document's `parts`).
 ##
 ## `--audit 1` (a book a pen writes: the notebook) renders nothing: every line's pen against its voice ([method PenPace.audit])
 ## - how far behind and ahead of the words, its quickest pace, how often its pace jumps, how long it crawls - for voices of
@@ -59,6 +60,7 @@ var _short := 720
 var _track := false     # the eye followed over every frame, its numbers and audits said at the end
 var _moments := false   # the first turn's moments photographed, each by its name
 var _moment_names := {}  # show time -> its name
+var _cites := {}        # what the note sets of how the pages print its citations: {citations, citation_marks, references}
 
 
 func _ready() -> void:
@@ -91,6 +93,9 @@ func _run() -> void:
 			"--short": _short = int(args[i + 1])
 			"--track": _track = args[i + 1] == "1"
 			"--moments": _moments = args[i + 1] == "1"
+			"--citations": _cites["citations"] = args[i + 1]
+			"--marks": _cites["citation_marks"] = args[i + 1]
+			"--references": _cites["references"] = args[i + 1]
 			"--times":
 				_times = []
 				for s in String(args[i + 1]).split(","):
@@ -151,6 +156,8 @@ func _run() -> void:
 			if voices[who] is Dictionary and not String(voices[who].get("ink", "")).is_empty():
 				inks[who] = String(voices[who]["ink"])
 	subs.document = {"source": body, "inks": inks}
+	if not _cites.is_empty():
+		subs.document["parts"] = {"book_pages": _cites}
 	if not _design.is_empty():
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(_design))
 		if d is Dictionary:
