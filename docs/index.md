@@ -215,6 +215,7 @@ A show written down, as data: the storyboard's spec and its field tables, and th
 - [`actions.gd`](../src/stage/actions.gd) **Actions** - the verb registry for data-driven scenes (see scenes/stage.gd)
 - [`cartoon_fx.gd`](../src/stage/cartoon_fx.gd) **CartoonFx** - the marks a cartoon draws over its puppets
 - [`cast.gd`](../src/stage/cast.gd) **Cast** - the actor registry for data-driven scenes (see scenes/stage.gd)
+- [`coverage.gd`](../src/stage/coverage.gd) **Coverage** - whom a scene's camera is on at each moment, as a television cartoon covers talk
 - [`puppet_body.gd`](../src/stage/puppet_body.gd) **PuppetBody** - a rigged drawing alive on the stage
 - [`puppet_rig.gd`](../src/stage/puppet_rig.gd) **PuppetRig** - a drawing made a puppet, as the stage's puppet reads it
 - [`puppet_sheet.gd`](../src/stage/puppet_sheet.gd) **PuppetSheet** - the drawings a puppet is made of, as a cartoon's model sheet is
@@ -325,8 +326,10 @@ Text to narrated audio in two paths: ghost's own formant synthesizer (no models,
 - [`phonemes.gd`](../src/voice/phonemes.gd) **Phonemes** - the phoneme inventory and the text-to-phoneme expansion
 - [`phrasing.gd`](../src/voice/phrasing.gd) **Phrasing** - sentence-level prominence, derived from the text
 - [`room_fx.gd`](../src/voice/room_fx.gd) **RoomFX** - the room, decided once and rendered by two engines
+- [`speech.gd`](../src/voice/speech.gd) **Speech** - who is speaking at a moment, and how far their mouth is open, for a drawn character's mouth
 - [`splice.gd`](../src/voice/splice.gd) **Splice** - the cuts a reading makes in a voice's take once the model has rendered it
 - [`text_norm.gd`](../src/voice/text_norm.gd) **TextNorm** - turn written English into speakable words, before anything else
+- [`visemes.gd`](../src/voice/visemes.gd) **Visemes** - the mouth shapes a voice's sounds are seen as
 - [`voice.gd`](../src/voice/voice.gd) **Voice** - the source-filter speech synthesizer
 - [`voice_blend.gd`](../src/voice/voice_blend.gd) **VoiceBlend** - a new voice made of a multi-speaker voice's own readers, and shaped, written as one line
 - [`voice_field.gd`](../src/voice/voice_field.gd) **VoiceField** - the belt as a field of interfering sources
@@ -788,7 +791,6 @@ An actor played from their own footage: the library of actors, each built from t
 - [`likeness_face.gd`](../src/likeness/likeness_face.gd) **LikenessFace** - a set's rig and library, and the still a Likeness is drawn on
 - [`likeness_plan.gd`](../src/likeness/likeness_plan.gd) **LikenessPlan** - how the actor moves at each moment, on their still
 - [`splat_head.gd`](../src/likeness/splat_head.gd) **SplatHead** - an actor as 3D Gaussian splats bound to their own face and body
-- [`visemes.gd`](../src/likeness/visemes.gd) **Visemes** - the mouth shapes a voice's sounds are seen as
 - [`voice_training_card.gd`](../src/likeness/voice_training_card.gd) **VoiceTrainingCard** - the Voice training component's card
 
 ### `masking/` - Masking

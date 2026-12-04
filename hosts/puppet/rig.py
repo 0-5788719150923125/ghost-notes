@@ -24,7 +24,7 @@ ALIGN  {"dir": the drawing's folder (its cut.png), "base": the folder of the dra
   middle on theirs - so it shares the base's coordinates, and a skeleton placed on the base fits it; `by: width` matches widths
   instead (a bed whose sleeper sits up in it keeps its size). The cut as painted is kept as `cut_raw.png`.
 
-STICKER  {"src": the painting, "out": where the sticker goes (a .png), "dir": where done.json goes}
+STICKER  {"src": the painting, "out": where the sticker goes (a .png), "dir": where done.json goes, "base"?: its base's sticker}
   The ground is the commonest color round the painting's edge, flat (a sticker book's drawings are painted on flat magenta) - at least
   GROUND_EDGE of the edge, for a close drawing runs off the bottom and both sides and leaves the ground only above - and VIVID (a
   painting on paper is refused: its paper is the drawing's own color, and keyed it would punch holes in it). A pixel as near it
@@ -32,6 +32,13 @@ STICKER  {"src": the painting, "out": where the sticker goes (a .png), "dir": wh
   much of it as its color goes from the ground's toward the drawing's - a stroke's soft edge - its color taken back out of the ground's.
   Past that band a pixel is drawing however near the ground's color it is. Specks the painter left (pieces smaller than SPECK of the largest) go; the rest is cropped to.
   What is clear, and an edge pixel less than KEY_SURE drawing, is the color of the drawing nearest it: a smaller copy has no ground in it.
+  With a `base` (the sticker of the drawing this one is, with one thing changed - a mouth opened), only what changed is kept:
+  the sticker is laid on the base's canvas (its height and its feet's middle on the base's, then the shift and scale that bring
+  its head nearest the base's), and what changed in TONE in the top HEAD_SHARE of the figure laid on the base, its edge
+  feathered - so the two are laid in turn without the drawing moving. Tone is told from a line that only moved by a blur
+  (TONE_BLUR of the figure's height): a line moved leaves dark on one side and light on the other, which cancel, where a mouth
+  opened leaves dark that does not, however small the mouth; a place is kept where its change somewhere reaches TONE_SURE.
+  A painting changed in more than CHANGE_MOST of the figure is refused, and so is one with no change in tone.
 
 BUILD  {"dir", "bones": [{name, parent, head: [x, y], tail: [x, y], role?, side?}], "jaw"?: {outline: [[x, y], ...], hinge: [x, y],
         parent?, cavity?: "#rrggbb", open?: degrees, drop?: px}, "eyes"?: [{name?, center, radius: r | [rx, ry], lid?: "#rrggbb"}],
@@ -110,6 +117,22 @@ STICKER_LEAST = 0.005
 SPECK = 0.01
 STICKER_PAD = 8
 STICKER_SIDE = 2048
+## A drawing laid on its base: the share of the figure's height from its top where the change is looked for; how far (px, as a
+## share of the figure's height) and by what scales its head is moved to meet the base's (searched first on copies MEET_SIDE px
+## tall); the blur a line that only moved cancels in, how far a pixel's color must move (RGB distance, the ground counted black)
+## once blurred to have changed, and how far somewhere in a changed place for it to be kept - an outline's edge a pixel off
+## barely passes the first, a mouth opened is far past the second; the most of the figure the change may cover; how far round it
+## the patch reaches and how soft its edge is (the last three shares of the figure's height).
+HEAD_SHARE = 0.5
+MEET_REACH = 0.02
+MEET_SIDE = 400
+MEET_SCALES = (0.97, 0.985, 1.0, 1.015, 1.03)
+TONE_BLUR = 0.003
+TONE = 20.0
+TONE_SURE = 60.0
+CHANGE_MOST = 0.04
+PATCH_GROW = 0.003
+PATCH_SOFT = 0.0015
 
 
 def main(argv):
@@ -285,9 +308,121 @@ def sticker(spec):
     rgba = np.dstack([col, a * 255.0]).astype(np.uint8)[y0:y1, x0:x1]
     out = Path(spec["out"])
     out.parent.mkdir(parents=True, exist_ok=True)
+    res = {"out": str(out), "size": [int(x1 - x0), int(y1 - y0)], "crop": [int(x0), int(y0)], "ground": [int(c) for c in ground],
+           "share": round(share, 4)}
+    if spec.get("base"):
+        base = Path(spec["base"]).expanduser()
+        if not base.exists():
+            raise SpecError("the drawing it was painted from is not cut yet (%s)" % base)
+        rgba, laid = laid_on(np.asarray(Image.open(base).convert("RGBA")), rgba)
+        res.update(laid)
+        res["size"] = [int(rgba.shape[1]), int(rgba.shape[0])]
     Image.fromarray(rgba).save(out)
-    return {"out": str(out), "size": [int(x1 - x0), int(y1 - y0)], "crop": [int(x0), int(y0)], "ground": [int(c) for c in ground],
-            "share": round(share, 4)}
+    return res
+
+
+def laid_on(base, new):
+    """What changed between [new] and the [base] it was painted from, laid on the base: (rgba the base's size, what was found)."""
+    bh, bw = base.shape[:2]
+    bb = _bbox(base[..., 3] > 128)
+    vb = _bbox(new[..., 3] > 128)
+    tall = float(bb[3] - bb[1])
+    k = tall / max(1.0, float(vb[3] - vb[1]))
+    top = bb[1]
+    head = (slice(max(0, top - 4), min(bh, int(top + HEAD_SHARE * tall))), slice(max(0, bb[0] - 4), min(bw, bb[2] + 5)))
+    reach = max(2, int(round(MEET_REACH * tall)))
+    bf = base.astype(np.float32)
+    # ...the shift and scale that bring its head nearest the base's: found on copies about MEET_SIDE tall, then at full size
+    f = max(1, int(tall // MEET_SIDE))
+    small = _small(base, f)
+    small_head = (slice(head[0].start // f, head[0].stop // f), slice(head[1].start // f, head[1].stop // f))
+    best = None
+    for s in MEET_SCALES:
+        laid = _small(_placed(new, k * s, vb, bb, (bw, bh)).astype(np.uint8), f)
+        for dx, dy in _offsets(max(1, reach // f), 1):
+            e = _head_error(small, laid, small_head, dx, dy)
+            if best is None or e < best[0]:
+                best = (e, s, dx * f, dy * f)
+    _, s, dx0, dy0 = best
+    laid = _placed(new, k * s, vb, bb, (bw, bh))
+    best = None
+    for dx, dy in _offsets(f, 1):
+        e = _head_error(bf, laid, head, dx0 + dx, dy0 + dy)
+        if best is None or e < best[0]:
+            best = (e, s, dx0 + dx, dy0 + dy)
+    _, s, dx, dy = best
+    moved = _shifted(laid, dx, dy).astype(np.float32)
+    # ...what changed in tone in the head: each color over the ground counted black, so a pixel drawn in one and clear in the
+    # other has changed too, blurred so that a line that only moved cancels out
+    zone = np.zeros((bh, bw), bool)
+    zone[head] = True
+    d = (moved[..., :3] * moved[..., 3:] - bf[..., :3] * bf[..., 3:]) / 255.0 * zone[..., None]
+    low = np.stack([ndi.gaussian_filter(d[..., c], TONE_BLUR * tall) for c in range(3)], axis=-1)
+    mag = np.linalg.norm(low, axis=2) * zone
+    lab, n = ndi.label(mag > TONE, structure=np.ones((3, 3)))
+    peaks = np.asarray(ndi.maximum(mag, lab, range(1, n + 1)) if n else [])
+    changed = np.isin(lab, 1 + np.nonzero(peaks >= TONE_SURE)[0]) & (lab > 0)
+    if not changed.any():
+        raise SpecError("nothing changed in the drawing's head: it is the drawing it was painted from")
+    share = float(changed.sum()) / max(float((base[..., 3] > 128).sum()), 1.0)
+    if share > CHANGE_MOST:
+        raise SpecError("the drawing changed in more than one small place (%.1f%% of it): it is not its base with one thing "
+                        "changed" % (share * 100.0))
+    ys, xs = np.nonzero(changed)
+    grown = ndi.binary_dilation(changed, structure=np.ones((3, 3)), iterations=max(1, int(round(PATCH_GROW * tall))))
+    m = np.clip(ndi.gaussian_filter(grown.astype(np.float32), max(0.7, PATCH_SOFT * tall)), 0.0, 1.0) * zone
+    out = bf * (1.0 - m[..., None]) + moved * m[..., None]
+    return np.clip(out + 0.5, 0, 255).astype(np.uint8), {
+        "laid": {"scale": round(k * s, 4), "shift": [int(dx), int(dy)],
+                 "patch": [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())], "changed": round(share, 5)}}
+
+
+def _placed(new, k, vb, bb, size):
+    """[new] scaled by [k] onto a canvas of [size], its feet's middle on the base box [bb]'s: a float array."""
+    nh, nw = new.shape[:2]
+    img = Image.fromarray(new).resize((max(1, round(nw * k)), max(1, round(nh * k))), Image.LANCZOS)
+    ox = round((bb[0] + bb[2]) / 2.0 - (vb[0] + vb[2]) / 2.0 * k)
+    oy = round(bb[3] - vb[3] * k)
+    canvas = Image.new("RGBA", size, (0, 0, 0, 0))
+    canvas.paste(img, (ox, oy), img)
+    return np.asarray(canvas).astype(np.float32)
+
+
+def _small(a, f):
+    """[a] (uint8 RGBA) [f] times smaller: a float array."""
+    if f <= 1:
+        return a.astype(np.float32)
+    h, w = a.shape[:2]
+    return np.asarray(Image.fromarray(a).resize((max(1, w // f), max(1, h // f)), Image.BOX)).astype(np.float32)
+
+
+def _offsets(reach, step):
+    return [(dx, dy) for dy in range(-reach, reach + 1, step) for dx in range(-reach, reach + 1, step)]
+
+
+def _shifted(a, dx, dy):
+    """[a] moved [dx] right and [dy] down, what comes in clear."""
+    out = np.zeros_like(a)
+    h, w = a.shape[:2]
+    ys, yd = (slice(0, h - dy), slice(dy, h)) if dy >= 0 else (slice(-dy, h), slice(0, h + dy))
+    xs, xd = (slice(0, w - dx), slice(dx, w)) if dx >= 0 else (slice(-dx, w), slice(0, w + dx))
+    out[yd, xd] = a[ys, xs]
+    return out
+
+
+def _head_error(base, laid, head, dx, dy):
+    """How far [laid], moved by [dx], [dy], is from [base] over the [head]'s rows and columns: a mean, every other pixel."""
+    ys, xs = head
+    h, w = laid.shape[:2]
+    y0, y1 = max(ys.start, dy, 0), min(ys.stop, h + dy, h)
+    x0, x1 = max(xs.start, dx, 0), min(xs.stop, w + dx, w)
+    if y1 - y0 < 4 or x1 - x0 < 4:
+        return float("inf")
+    b = base[y0:y1:2, x0:x1:2]
+    v = laid[y0 - dy:y1 - dy:2, x0 - dx:x1 - dx:2]
+    ab = b[..., 3:4] / 255.0
+    av = v[..., 3:4] / 255.0
+    return float(np.abs(b[..., :3] * ab - v[..., :3] * av).mean() + np.abs(ab - av).mean() * 255.0)
 
 
 def _largest(mask):

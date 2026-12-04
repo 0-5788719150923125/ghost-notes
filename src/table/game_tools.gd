@@ -113,7 +113,7 @@ const TOOLS := {
 	"state": {"label": "State", "blurb": "Everything as it stands: every sheet, the map, where each figure is.",
 		"writes": "nothing",
 		"by": "_state"},
-	"picture": {"label": "Picture", "blurb": "A picture of tonight's story, shown full frame: a SET (the place, painted once, empty) seen from one of its ANGLES, with its CAST in POSES - a still action shot, as a comic book or a manga tells a story, and the next picture CUTS to it. It stays until the next picture, or until you go back to the table (`board`, or `watch` on a roll or a move). Each character keeps their looks and only their pose changes, so tell the story by what each one is in the middle of doing, one moment at a time, caught at its strongest - and show whoever is talking. Cover a scene from its set's angles as a film does: open on the wide, cut to the reverse and the side as people talk and act, put the close angle behind a close shot, come back to the wide when someone arrives or leaves. Someone or something is drawn from `looks` the first time; after that, by name alone. `close` brings the camera in on one of the cast: with a close pose (face...), their face fills the frame.\n\nANGLES:\n{angles}\n\nPOSES:\n{poses}\n\nEFFECTS (`fx`), sparingly, for a beat that earns one:\n{effects}",
+	"picture": {"label": "Picture", "blurb": "A picture of tonight's story, shown full frame: a SET (the place, painted once, empty) seen from one of its ANGLES, with its CAST standing in it - a scene, as a television cartoon shows one. It stays until the next picture, or until you go back to the table (`board`, or `watch` on a roll or a move). While it is up the talk is covered by itself: the camera goes close on whoever in the cast is speaking, their mouth moving with their words, and back to the whole scene. So a new picture only when the scene changes: they go somewhere else, someone arrives or leaves, someone does something worth seeing (their pose), or `close` brings the camera onto a thing that matters or onto someone at the moment that is theirs - a person you play, close, moves their mouth with your words. Each character keeps their looks and only their pose changes; most of the time it is `stand`. Someone or something is drawn from `looks` the first time; after that, by name alone. Open a scene on its wide angle and keep to it; another angle is for when the scene moves to another part of its set.\n\nANGLES:\n{angles}\n\nPOSES:\n{poses}\n\nEFFECTS (`fx`), only for the moment that turns the night:\n{effects}",
 		"args": {
 			"set": {"type": "string",
 				"description": "the place this picture is in, by its name: the same name is the same painted place"},
@@ -131,7 +131,7 @@ const TOOLS := {
 				"height": {"type": "number", "description": "with looks: how tall they stand, or the thing is, in centimeters"},
 				"facing": {"type": "string", "enum": ["left", "right"]},
 				"depth": {"type": "string", "enum": GameLedger.DEPTHS}}}},
-			"close": {"type": "string", "description": "who or what in the cast the camera is close on: give a character a close pose (face...) for a close shot of their face"},
+			"close": {"type": "string", "description": "who or what in the cast the camera is close on: a thing that matters, or someone at the moment that is theirs"},
 			"fx": {"type": "array", "items": {"type": "string"}, "description": "effects marking this moment, from the list"},
 			"name": {"type": "string", "description": "this moment, in a few words"}},
 		"required": ["set", "cast"], "writes": "scene", "by": "_picture"},

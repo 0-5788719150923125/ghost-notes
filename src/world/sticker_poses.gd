@@ -11,15 +11,25 @@ class_name StickerPoses
 ## its body is, whatever size the painter drew it), and `faces` ("side": turned to the right of the page, mirrored to face left;
 ## "front": never mirrored). A pose the game master says in its own words is painted from those words, standing height, turned.
 ##
+## A row may be `same`: the model drawn again with one thing changed and nothing else (its mouth open, [constant SPEAK]) - painted
+## for every character, cut, and only what changed kept on the model ([method TableProducer], `rig.py sticker`'s `base`), so the
+## two are laid in turn without the drawing moving; never offered to the game master ([method told]).
+##
 ## An effect row: `label`, `blurb`, and `lasts` (seconds from the page's first moment; 0 for the whole page).
 ##
 ## An ANGLE row: one view of a set, `label`, `blurb` (what the game master is told) and `ask` (what the painter is told of it,
 ## beside the set's first painting, which is its `wide`). A scene is covered from its set's angles as a film covers one.
 
+## The pose a character talks in ([StickerBook]): their model with only its mouth open.
+const SPEAK := "speak"
+
 const POSES := {
 	"stand": {"label": "Standing", "close": false, "tall": 1.0, "faces": "side",
 		"ask": "standing at ease, whole, head to foot, turned a little toward the RIGHT side of the page, arms relaxed, whatever it always carries held as it carries it",
 		"blurb": "at ease: the pose for just being there"},
+	"speak": {"label": "Speaking", "close": false, "tall": 1.0, "faces": "side", "same": true,
+		"ask": "EXACTLY the attached drawing, line for line - the same pose, the same size and the same place on the page, every line and color where it was - with only its mouth open, mid-word, as a mouth is open on a vowel",
+		"blurb": "the model with its mouth open, drawn for every character for its talk"},
 	"talk": {"label": "Talking", "close": false, "tall": 1.0, "faces": "side",
 		"ask": "talking, mouth open mid-word, one hand out in a gesture, whole, head to foot, turned a little toward the RIGHT side of the page",
 		"blurb": "saying something, a hand out"},
@@ -193,10 +203,18 @@ static func label(key: String) -> String:
 	return Registry.label(POSES, key) if POSES.has(key) else key.trim_prefix("own:")
 
 
-## Every pose as the game master is told it: "key: what it is", one a line.
+## Whether pose [param key] is its model with one thing changed ([constant SPEAK]): painted as the model again, and only what
+## changed kept.
+static func same(key: String) -> bool:
+	return bool(Registry.field(POSES, key, "same", false)) if POSES.has(key) else false
+
+
+## Every pose as the game master is told it: "key: what it is", one a line - all but those it never asks for ([method same]).
 static func told() -> String:
 	var out := PackedStringArray()
 	for k in POSES:
+		if same(k):
+			continue
 		out.append("%s: %s" % [k, Registry.blurb(POSES, k)])
 	return "\n".join(out)
 

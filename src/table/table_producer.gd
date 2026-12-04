@@ -749,7 +749,8 @@ func _painted_fits(step: String) -> bool:
 
 
 ## The painting of sticker step [param step] cut off its flat ground into the step's own file, by the puppet host (`rig.py
-## sticker`): the drawing with what is round it clear, its soft edge kept, cropped to it.
+## sticker`): the drawing with what is round it clear, its soft edge kept, cropped to it - or, for a pose that is its model with
+## one thing changed ([method StickerPoses.same]), the model's sticker with only what changed laid on it.
 func _start_cut(step: String) -> void:
 	_waiting.erase(step)
 	if not Provision.ensure("puppet_venv"):
@@ -767,8 +768,13 @@ func _start_cut(step: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	DirAccess.remove_absolute(dir.path_join("done.json"))
 	var spec_path := dir.path_join("spec.json")
-	var err := Files.write_text(spec_path,
-		JSON.stringify({"src": episode.painted_of(step), "out": episode.file_of(step) + ".part.png", "dir": dir}))
+	var spec := {"src": episode.painted_of(step), "out": episode.file_of(step) + ".part.png", "dir": dir}
+	# ...a pose that is its model with one thing changed: only what changed kept, on the model's own sticker
+	if step.begins_with("image:pose:") and StickerPoses.same(String(episode.picture_entry(step).get("pose", ""))):
+		var m := episode.model_of_pose(step)
+		if m > 0 and episode.has("image:model:%d" % m):
+			spec["base"] = episode.file_of("image:model:%d" % m)
+	var err := Files.write_text(spec_path, JSON.stringify(spec))
 	if not err.is_empty():
 		_errors[step] = err
 		return

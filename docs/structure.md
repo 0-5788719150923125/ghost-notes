@@ -7,7 +7,7 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone. [next/structure.md](../next/structure.md) is why the stack is in this order and what is being done about the rest.
 
-Between scripts today: 1186 references inside a folder, 2173 down the stack, 0 up it.
+Between scripts today: 1186 references inside a folder, 2179 down the stack, 0 up it.
 
 ## The stack, top first
 
@@ -15,7 +15,7 @@ Between scripts today: 1186 references inside a folder, 2173 down the stack, 0 u
 | --- | --- | --- | --- |
 | `app/` | The shell | 14 | `reading`, `export`, `music`, `timeline`, `show`, `format`, `ui`, `note`, `agent`, `stage`, `render`, `audio`, `platform`, `core` |
 | `masking/` | Masking | 14 | `timeline`, `voice`, `ui`, `note`, `platform`, `core` |
-| `likeness/` | Likeness | 16 | `world`, `reading`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `scene`, `platform`, `core` |
+| `likeness/` | Likeness | 15 | `world`, `reading`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `scene`, `platform`, `core` |
 | `dispatch/` | Dispatch desk | 9 | `table`, `world`, `reading`, `export`, `music`, `timeline`, `show`, `format`, `ui`, `note`, `stage`, `scene`, `geometry`, `motion`, `render`, `audio`, `platform`, `core` |
 | `row/` | Parts' rows | 12 | `table`, `world`, `reading`, `music`, `show`, `format`, `ui`, `note`, `agent`, `scene`, `motion`, `render`, `platform`, `core` |
 | `table/` | The table's show | 32 | `world`, `cartoon`, `reading`, `export`, `timeline`, `show`, `format`, `voice`, `ui`, `note`, `agent`, `scene`, `geometry`, `motion`, `render`, `audio`, `platform`, `core` |
@@ -27,12 +27,12 @@ Between scripts today: 1186 references inside a folder, 2173 down the stack, 0 u
 | `timeline/` | The storyboard's editor | 10 | `show`, `format`, `ui`, `note`, `legacy/scenes`, `stage`, `scene`, `audio`, `platform`, `core` |
 | `show/` | The show | 14 | `format`, `ui`, `note`, `legacy/scenes`, `stage`, `scene`, `motion`, `render`, `audio`, `platform`, `core` |
 | `format/` | Formats | 15 | `voice`, `ui`, `note`, `agent`, `scene`, `motion`, `platform`, `core` |
-| `voice/` | Synthesis (voice) | 23 | `ui`, `audio`, `platform`, `core` |
+| `voice/` | Synthesis (voice) | 25 | `ui`, `audio`, `platform`, `core` |
 | `ui/` | The panel kit | 42 | `note`, `agent`, `render`, `platform`, `core` |
 | `note/` | Notes | 16 | `agent`, `platform`, `core` |
 | `agent/` | Agents | 11 | `platform`, `core` |
 | `legacy/scenes/` | Scenes (legacy) | 59 | `stage`, `scene`, `legacy/geometry`, `geometry`, `motion`, `render`, `audio` |
-| `stage/` | Storyboards & stage | 9 | `scene`, `legacy/geometry`, `render`, `audio`, `platform`, `core` |
+| `stage/` | Storyboards & stage | 10 | `scene`, `legacy/geometry`, `render`, `audio`, `platform`, `core` |
 | `scene/` | Scene substrate | 11 | `legacy/geometry`, `motion`, `render`, `audio`, `core` |
 | `legacy/geometry/` | Generative form (legacy) | 10 | `geometry`, `motion`, `render` |
 | `geometry/` | Generative form | 4 | `motion` |
@@ -96,7 +96,7 @@ What every scene is built on: the `GhostScene` base and its 3D sibling, the came
 
 A show written down, as data: the storyboard's spec and its field tables, and the Cast/Actions/Track stack that renders a described scene. [stage.md](stage.md) is the data spec: how one is written, its fields and the actor/verb registries.
 
-[`actions`](../src/stage/actions.gd), [`cartoon_fx`](../src/stage/cartoon_fx.gd), [`cast`](../src/stage/cast.gd), [`puppet_body`](../src/stage/puppet_body.gd), [`puppet_rig`](../src/stage/puppet_rig.gd), [`puppet_sheet`](../src/stage/puppet_sheet.gd), [`stage_keys`](../src/stage/stage_keys.gd), [`storyboard`](../src/stage/storyboard.gd), [`track`](../src/stage/track.gd)
+[`actions`](../src/stage/actions.gd), [`cartoon_fx`](../src/stage/cartoon_fx.gd), [`cast`](../src/stage/cast.gd), [`coverage`](../src/stage/coverage.gd), [`puppet_body`](../src/stage/puppet_body.gd), [`puppet_rig`](../src/stage/puppet_rig.gd), [`puppet_sheet`](../src/stage/puppet_sheet.gd), [`stage_keys`](../src/stage/stage_keys.gd), [`storyboard`](../src/stage/storyboard.gd), [`track`](../src/stage/track.gd)
 
 ### `legacy/scenes/` - Scenes (legacy)
 
@@ -124,7 +124,7 @@ What every note's panel is built from, and what it asks of the window it is in: 
 
 Text to narrated audio in two paths: ghost's own formant synthesizer (no models, no weights, fully inspectable, and the only path that can sing), made in-process, and local neural voices run by a subprocess host - both answered alike to the reading. Shared between them: the text front end and its normalization, the room and the buffer effects. Design: next/voice.md.
 
-[`delivery`](../src/voice/delivery.gd), [`delivery_bank`](../src/voice/delivery_bank.gd), [`delivery_library`](../src/voice/delivery_library.gd), [`delivery_shelf`](../src/voice/delivery_shelf.gd), [`delivery_versions`](../src/voice/delivery_versions.gd), [`formant_singing`](../src/voice/formant_singing.gd), [`formant_voice`](../src/voice/formant_voice.gd), [`library_voices`](../src/voice/library_voices.gd), [`phonemes`](../src/voice/phonemes.gd), [`phrasing`](../src/voice/phrasing.gd), [`room_fx`](../src/voice/room_fx.gd), [`splice`](../src/voice/splice.gd), [`text_norm`](../src/voice/text_norm.gd), [`voice`](../src/voice/voice.gd), [`voice_blend`](../src/voice/voice_blend.gd), [`voice_field`](../src/voice/voice_field.gd), [`voice_fx`](../src/voice/voice_fx.gd), [`voice_host`](../src/voice/voice_host.gd), [`voice_library`](../src/voice/voice_library.gd), [`voice_party`](../src/voice/voice_party.gd), [`voice_readers`](../src/voice/voice_readers.gd), [`voice_sampler`](../src/voice/voice_sampler.gd), [`voice_stream`](../src/voice/voice_stream.gd)
+[`delivery`](../src/voice/delivery.gd), [`delivery_bank`](../src/voice/delivery_bank.gd), [`delivery_library`](../src/voice/delivery_library.gd), [`delivery_shelf`](../src/voice/delivery_shelf.gd), [`delivery_versions`](../src/voice/delivery_versions.gd), [`formant_singing`](../src/voice/formant_singing.gd), [`formant_voice`](../src/voice/formant_voice.gd), [`library_voices`](../src/voice/library_voices.gd), [`phonemes`](../src/voice/phonemes.gd), [`phrasing`](../src/voice/phrasing.gd), [`room_fx`](../src/voice/room_fx.gd), [`speech`](../src/voice/speech.gd), [`splice`](../src/voice/splice.gd), [`text_norm`](../src/voice/text_norm.gd), [`visemes`](../src/voice/visemes.gd), [`voice`](../src/voice/voice.gd), [`voice_blend`](../src/voice/voice_blend.gd), [`voice_field`](../src/voice/voice_field.gd), [`voice_fx`](../src/voice/voice_fx.gd), [`voice_host`](../src/voice/voice_host.gd), [`voice_library`](../src/voice/voice_library.gd), [`voice_party`](../src/voice/voice_party.gd), [`voice_readers`](../src/voice/voice_readers.gd), [`voice_sampler`](../src/voice/voice_sampler.gd), [`voice_stream`](../src/voice/voice_stream.gd)
 
 ### `format/` - Formats
 
@@ -196,7 +196,7 @@ A note played at a desk late at night in a hollow under the ground, seen from th
 
 An actor played from their own footage: the library of actors, each built from their videos (a folder, or links fetched) - surveyed, grouped into sets by camera and look, the agent that audits them, a still of each set and a model of them from every video (their head's motion, their blinks, their mouths for each sound, their voice) - the card that makes one and puts them on a note's stage, and the format that plays them reading it: the still, its head turned and its mouth and eyes drawn from their own, through one mesh over the frame; and a voice alone, taught their speech from their recordings by the Voice training card. Design: next/likeness.md.
 
-[`actor_builder`](../src/likeness/actor_builder.gd), [`actor_card`](../src/likeness/actor_card.gd), [`actor_folder`](../src/likeness/actor_folder.gd), [`actor_pick`](../src/likeness/actor_pick.gd), [`actor_pipeline`](../src/likeness/actor_pipeline.gd), [`actor_prompts`](../src/likeness/actor_prompts.gd), [`actor_source_list`](../src/likeness/actor_source_list.gd), [`actor_sources`](../src/likeness/actor_sources.gd), [`actor_steps`](../src/likeness/actor_steps.gd), [`actors`](../src/likeness/actors.gd), [`likeness`](../src/likeness/likeness.gd), [`likeness_face`](../src/likeness/likeness_face.gd), [`likeness_plan`](../src/likeness/likeness_plan.gd), [`splat_head`](../src/likeness/splat_head.gd), [`visemes`](../src/likeness/visemes.gd), [`voice_training_card`](../src/likeness/voice_training_card.gd)
+[`actor_builder`](../src/likeness/actor_builder.gd), [`actor_card`](../src/likeness/actor_card.gd), [`actor_folder`](../src/likeness/actor_folder.gd), [`actor_pick`](../src/likeness/actor_pick.gd), [`actor_pipeline`](../src/likeness/actor_pipeline.gd), [`actor_prompts`](../src/likeness/actor_prompts.gd), [`actor_source_list`](../src/likeness/actor_source_list.gd), [`actor_sources`](../src/likeness/actor_sources.gd), [`actor_steps`](../src/likeness/actor_steps.gd), [`actors`](../src/likeness/actors.gd), [`likeness`](../src/likeness/likeness.gd), [`likeness_face`](../src/likeness/likeness_face.gd), [`likeness_plan`](../src/likeness/likeness_plan.gd), [`splat_head`](../src/likeness/splat_head.gd), [`voice_training_card`](../src/likeness/voice_training_card.gd)
 
 ### `masking/` - Masking
 

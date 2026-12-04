@@ -5,6 +5,8 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 
 ## By part
 
+- **A small core** (small_core.md) - the audit of cards, settings and things; next, one form on `data/types.json`, then things
+  with facets in one store, every card a view of them, one library and one toolset, with line budgets that only shrink.
 - **Formats as data** (formats_as_data.md, formats_matrix.md) - done; now things as data: the place sound's algorithms as
   primitives, the hands' sounds and music on the same recipes, inflection's rules as rows, the table's waits and pen, Dispatch's
   devices by recipe.
@@ -14,7 +16,7 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 - **Table** (cards.md, table_work.md, table_physics.md) - verbs that find their own geometry; one model of where a thing is; card
   state over show time; a portrait episode judged on a phone.
 - **What is built** (assembly.md) - the first real model judged.
-- **A game at the table** (tabletop.md) - the first episode painted as a sticker book, judged by ear and eye.
+- **A game at the table** (tabletop.md) - an episode made on the cartoon's rules (scenes covered, mouths with the voices), judged by ear and eye.
 - **What is painted** (painted_surface.md) - the author's eye; work longer than its reading; the decorator naming operations.
 - **The desk, the Letter and a lesson** (desk.md, letter.md) - a lesson watched; a real agent's sketches, voice and export; the set
   dresser's desk.

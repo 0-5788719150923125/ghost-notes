@@ -843,7 +843,7 @@ static func sticker_image(look: Dictionary, kind: String, entry: Dictionary, tar
 	vars.merge({"name": String(of.get("name", "")), "looks": String(of.get("looks", "")),
 		"height": str(roundi(float(of.get("height", 170.0)))),
 		"art": String(look.get("art", "")), "own_hand": bool(look.get("own_hand", false)), "pose": StickerPoses.ask(pose),
-		"close": StickerPoses.close(pose), "has_model": model}, true)
+		"close": StickerPoses.close(pose), "same": StickerPoses.same(pose), "has_model": model}, true)
 	return Rules.say("table/painter.game_%s" % kind, vars)
 
 

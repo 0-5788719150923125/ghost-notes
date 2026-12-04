@@ -737,6 +737,9 @@ func advance(_features, delta: float, _bookend: float) -> void:
 		_now = _subs.now() + _follow.offset
 		spine().take_words(_subs.words, false)
 		_now = _subs.now() + _follow.offset
+		# ...and to a game's pictures, whose mouths and cuts follow who says what ([method WorkGame.hear])
+		if _tw.game != null:
+			_tw.game.hear(_subs.words, _subs.phones, _follow.offset)
 	_pose(_now)
 	_tick_camera(_now)
 	_tick_ride(_now)

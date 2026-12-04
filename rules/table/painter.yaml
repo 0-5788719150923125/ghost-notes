@@ -360,11 +360,12 @@ game_page:
 
 # A STICKER BOOK'S PICTURES (next/tabletop.md): a game told in sticker pages paints each SET once, empty, and each CHARACTER once
 # as a model, then each of its POSES from that model, and each THING once - all but a set on a flat magenta ground, which the code cuts
-# away (hosts/puppet/rig.py `sticker`), so each drawing is laid over any set as a cel is over its background, and the pictures read as a manga's action shots. The
+# away (hosts/puppet/rig.py `sticker`), so each drawing is laid over any set as a cel is over its background. The
 # code shows the set behind every page there and moves its camera across it, so a set is a wide view with room to stand in. The
 # hand is the show's ({{art}}); the magenta is no part of it. TablePrompts.sticker_image fills these in: {{name}}, {{looks}},
 # {{height}} for a character or thing, {{pose}} for a pose (what the painter is told of it, StickerPoses), {{close}} for a close
-# pose, {{has_model}} where a model is attached.
+# pose, {{same}} for a pose that is the model with one thing changed (only what changed is kept, laid on the model), {{has_model}}
+# where a model is attached.
 game_set:
   - include: head
   - ""
@@ -386,8 +387,9 @@ game_model:
       make this show: {{art}}
   - >-
       ONE character, whole, from the top of its head to its feet, standing at ease, turned a little toward the RIGHT side of the page,
-      arms relaxed, whatever it always carries held as it carries it; big in the frame, its head near the top and its feet near the
-      bottom. Every picture of this character is drawn from this one, so it is clear and complete: its face, build, clothes and colors.
+      arms relaxed, whatever it always carries held as it carries it, its face calm and its mouth closed; big in the frame, its head
+      near the top and its feet near the bottom. Every picture of this character is drawn from this one, so it is clear and complete:
+      its face, build, clothes and colors.
   - >-
       ON A FLAT MAGENTA GROUND: everything round the character is one flat, even, pure bright magenta (#FF00FF), edge to edge, like a
       chroma-key screen - no paper texture, no shadow, no floor, no ground line, no other thing. The character itself is drawn exactly in the hand
@@ -400,19 +402,22 @@ game_pose:
   - >-
       THE PICTURE: the same character as the attached image - {{name}}: {{looks}} - drawn again in one pose: {{pose}}. Drawn by the
       people who make this show: {{art}}
-  - when: has_model
+  - when: same
+    say: >-
+      THE ATTACHED IMAGE is this character's model drawing, and this picture is THAT DRAWING, unchanged but for one thing: the same
+      pose, the same size and the same place on the page, every line, color and shape exactly where it is. Only the one thing named
+      above changes; everything else is a copy.
+  - when: [has_model, "!same"]
     say: >-
       THE ATTACHED IMAGE is this character's model drawing: draw EXACTLY this character - the same face, build, proportions, hair,
       clothes, colors and things it carries, in the same hand - changed in its pose alone. Never copy the model's pose.
-  - when: "!close"
+  - when: ["!close", "!same"]
     say: >-
-      Whole, from the top of its head to its feet, at the same size on the page as the model, its feet near the bottom; the pose caught
-      at its strongest moment, the whole body thrown into it, readable at a glance as a silhouette, pushed as far as a manga's action
-      shot pushes it.
+      Whole, from the top of its head to its feet, at the same size on the page as the model, its feet near the bottom; the pose plain
+      and clear, as a person really does it, readable at a glance as a silhouette, its face calm or showing a little of what it feels.
   - when: close
     say: >-
-      CLOSE: its head and shoulders fill the page, the face big and clear, the expression pushed hard, as a manga's reaction shot is,
-      readable at a glance.
+      CLOSE: its head and shoulders fill the page, the face big and clear, the expression plain, readable at a glance.
   - >-
       ON A FLAT MAGENTA GROUND: everything round the character is one flat, even, pure bright magenta (#FF00FF), edge to edge, like a
       chroma-key screen - no paper texture, no shadow, no floor, no ground line, no other thing, nothing else in the picture. The character itself

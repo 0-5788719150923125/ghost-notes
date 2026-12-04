@@ -380,7 +380,9 @@ func _steps() -> void:
 ## A sticker book (next/tabletop.md): `picture` takes a set and its cast in poses, refused in words where something new has no
 ## looks; the session lists each set, character, pose and thing as a step of its own, a pose made from its character's model (a
 ## model painted again leaves its poses stale, control: a set painted again leaves them fresh), and no whole page or figure's
-## picture; every sticker prompt renders whole, on its flat ground, and a pose says its model goes with it.
+## picture; every sticker prompt renders whole, on its flat ground, and a pose says its model goes with it. The speaking drawing
+## (StickerPoses.SPEAK) is the model again with its mouth alone changed, never offered to the game master; control: any other
+## pose is drawn anew from the model.
 func _stickers() -> void:
 	var t := _tools("4")
 	var tool: Dictionary = {}
@@ -441,6 +443,12 @@ func _stickers() -> void:
 		{"name": "Bea", "looks": "a tall woman"}, "face_shock", true)
 	_check(pose.contains("a tall woman") and pose.contains("CLOSE") and pose.contains("model drawing")
 		and not pose.contains("{{"), "a pose is told its model goes with it, and a close one is close")
+	var speak := TablePrompts.sticker_image(look, "pose", {"who": "Bea", "pose": StickerPoses.SPEAK}, "/tmp/x.png",
+		{"name": "Bea", "looks": "a tall woman"}, StickerPoses.SPEAK, true)
+	_check(speak.contains("unchanged but for one thing") and not speak.contains("Never copy the model's pose")
+		and pose.contains("Never copy the model's pose"),
+		"the speaking drawing is its model again, its mouth alone changed; control: another pose is drawn anew")
+	_check(not String(tool.get("description", "")).contains(StickerPoses.SPEAK + ":"), "the game master is never offered it")
 	_check(Rules.missing.is_empty(), "every name was given: %s" % str(Rules.missing))
 	_reuse()
 

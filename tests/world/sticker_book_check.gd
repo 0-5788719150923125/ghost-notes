@@ -7,7 +7,8 @@ extends SceneTree
 ##   alone (control: the same page with the looks left out is refused, and nothing happened); the camera is close on one of the
 ##   cast or nobody; a crowd is refused; a pose said in words is kept as words, a row's by its key; only effects that are rows are
 ##   kept.
-## - THE GATHER: each set, character, pose (but standing, which the model is) and thing listed once, a character's looks its
+## - THE GATHER: each set, character, pose (but standing, which the model is) and thing listed once, and each character's speaking
+##   drawing ([constant StickerPoses.SPEAK]) as they are first drawn, a character's looks its
 ##   figure's where its picture gave none; a page says its set and its cast by name. Control: a painted page (looks alone) gathers
 ##   as it did.
 ## - THE LAYOUT: one character stands to one side of the middle facing into the frame; two face each other, the left one facing
@@ -21,6 +22,11 @@ extends SceneTree
 ## - ANGLES AND CUTS: a page stands on its angle of its set (control: an angle never painted stands on the wide); a page cuts to
 ##   its framing whatever came before, and its cast stands still - only a page told `glide` moves from the framing before it; a
 ##   close shot of a creature wider than it is tall frames all of it.
+## - THE TALK: a book that hears who says what ([Speech]) covers a scene's talk - close on a player as they say a line, back to
+##   the whole page for the game master's - and a player standing at ease is drawn talking while their mouth is open, the model
+##   while it is shut; someone the game master plays keeps their mouth shut in the whole page as the game master talks, and moves
+##   it on a page close on them. Control: a book that hears nothing lays every page as it was laid out, every mouth shut. The
+##   game master is never offered the speaking drawing.
 ## - THE OPENING: no page comes up before the table has been seen from its head; several placed before then are one page, the
 ##   latest; a page placed after it comes up at its own moment; the opening's camera holds over every other until then.
 ##
@@ -57,6 +63,7 @@ func _run() -> void:
 	_layout()
 	_angles()
 	_library()
+	_talk()
 	_opening()
 	OS.execute("rm", ["-rf", ProjectSettings.globalize_path(ROOT)])
 	print("sticker_book_check: ", "ok" if fails == 0 else "%d failed" % fails)
@@ -123,7 +130,8 @@ func _gather() -> void:
 	_check(String(milo["looks"]) == "a short man in a hat", "a character's looks its figure's where its picture gave none")
 	_check(is_equal_approx(float(((b["cast"] as Array)[1] as Dictionary)["height"]), 180.0), "a height kept")
 	var poses: Array = (b["poses"] as Array).map(func(q: Dictionary) -> String: return "%s/%s" % [q["who"], q["pose"]])
-	_check(poses == ["Bea/point", "Milo/shock", "Milo/face_shock", "Bea/cheer"], "each pose once, standing none: %s" % str(poses))
+	_check(poses == ["Milo/speak", "Bea/speak", "Bea/point", "Milo/shock", "Milo/face_shock", "Bea/cheer"],
+		"each pose once, standing none, each character's speaking drawing as they are first drawn: %s" % str(poses))
 	_check((b["things"] as Array).size() == 1 and float((b["things"][0] as Dictionary)["height"]) == 30.0, "each thing once")
 	var pages: Array = b["pages"]
 	_check(pages.size() == 6 and String((pages[0] as Dictionary)["set"]) == "The Yard"
@@ -157,6 +165,65 @@ func _book(aspect: float, extra := []) -> StickerBook:
 	var book := StickerBook.new(b, dir, aspect)
 	book.build()
 	return book
+
+
+## THE TALK ([Speech], [Coverage]): Dell runs the game, Bea plays, Milo is Dell's to voice.
+func _talk() -> void:
+	var scene := {"id": 901, "kind": "picture", "name": "", "set": "The Yard",
+		"cast": [{"who": "Milo", "pose": "stand"}, {"who": "Bea", "pose": "stand"}], "fx": []}
+	var close := {"id": 902, "kind": "picture", "name": "", "set": "The Yard", "cast": [{"who": "Milo", "pose": "stand"}],
+		"close": "Milo", "fx": []}
+	var book := _book(16.0 / 9.0, [scene, close])
+	# ...the six pages of the night, then these two
+	var at := 6
+	var l := book.layout(at)
+	var bea := {}
+	var milo := {}
+	for d in l.get("members", []):
+		if String(d["key"]) == "who:bea":
+			bea = d
+		if String(d["key"]) == "who:milo":
+			milo = d
+	_check(not bea.is_empty() and bool(bea["own"]) and String(bea["voice"]) == "bea" and not String(bea["speak"]).is_empty(),
+		"a player standing at ease talks, in their own voice")
+	_check(not milo.is_empty() and not bool(milo["own"]) and String(milo["voice"]) == "dell",
+		"someone the game master plays is the game master's to voice")
+	if bea.is_empty() or milo.is_empty():
+		return
+	var words: Array = []
+	var phones: Array = []
+	for w in [["Bea", 20.0, 22.5], ["Dell", 24.0, 26.0]]:
+		words.append({"text": "aa", "t0": w[1], "t1": w[2], "speaker": w[0]})
+		var t: float = w[1]
+		while t < float(w[2]) - 0.01:
+			phones.append({"p": "a", "t0": t, "t1": t + 0.25})
+			t += 0.25
+	var speech := Speech.new()
+	speech.take(words, phones)
+	var deaf := StickerBook.new(book.book, book.dir, book.aspect)
+	deaf.build()
+	deaf.pose_at(21.0, at, 17.0, -1, 0.0, 30.0)
+	var laid_frame := deaf._new.transform
+	_check(deaf._on == "" and (deaf._new._members["who:bea"] as Sprite2D).texture == deaf.sticker(String(bea["sticker"]))["tex"],
+		"control: a book that hears nothing lays the page as laid out, every mouth shut")
+	book.speech = speech
+	book.pose_at(18.0, at, 17.0, -1, 0.0, 30.0)
+	_check(book._on == "", "the scene opens on the whole page")
+	var bea_s: Sprite2D = book._new._members["who:bea"]
+	_check(bea_s.texture == book.sticker(String(bea["sticker"]))["tex"], "before her line, Bea is her model, mouth shut")
+	book.pose_at(21.0, at, 17.0, -1, 0.0, 30.0)
+	_check(book._on == "who:bea", "as Bea says a line, the camera is close on her (%s)" % book._on)
+	_check(not book._new.transform.is_equal_approx(laid_frame), "close is another framing than the page's")
+	_check(bea_s.texture == book.sticker(String(bea["speak"]))["tex"], "and she is drawn talking while her mouth is open")
+	book.pose_at(25.0, at, 17.0, -1, 0.0, 30.0)
+	var milo_s: Sprite2D = book._new._members["who:milo"]
+	_check(book._on == "", "the game master's line goes back to the whole page")
+	_check(milo_s.texture == book.sticker(String(milo["sticker"]))["tex"],
+		"there, Milo's mouth stays shut as the game master talks")
+	book.pose_at(25.0, at + 1, 23.5, -1, 0.0, 30.0)
+	_check(book._on == "who:milo" and milo_s.texture == book.sticker(String(milo["speak"]))["tex"],
+		"on a page close on Milo, his mouth moves with the game master's words")
+	_check(not StickerPoses.told().contains(StickerPoses.SPEAK + ":"), "the game master is never offered the speaking drawing")
 
 
 func _inside(f: Rect2, wide: float) -> bool:

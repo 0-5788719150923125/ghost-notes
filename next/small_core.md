@@ -1,0 +1,434 @@
+# A small core
+
+**Status.** Formats are data, and the frame's string reads are down to 93 functions (`HOT_PATH`). What remains is the layer
+above the formats: the cards, the settings and the things they set. That layer is where most bespoke code still grows. One
+object is set from two cards and stored in two places. Every kind of thing has its own library, shelf, versions and refine.
+A slider's range, step and default are written by hand in fourteen dialects. This note is the audit of that layer, with
+numbers, and a plan to collapse it into a small core: **things**, the **facets** they carry, the **types** their properties
+inherit from, and **cards that are views** of them. The aim is fewer lines, typed, fast, and a core small enough for a person
+to read without an agent.
+
+## The aim
+
+- **Fewer lines.** Every step deletes the code it replaces, and `docs.py` holds a line budget per folder that only shrinks
+  (as `BOOT` and `HOT_PATH` do now).
+- **One implementation per behavior.** A fix lands in one place and reaches every card, format and agent that uses it.
+  When the same thing is built twice, a fix reaches one copy and misses the other. That is why many problems take more
+  than one attempt today.
+- **Typed.** A misspelled property is a compile error or a load error that names it. It is never a silent default.
+- **Fast.** Values are resolved once into typed fields. A frame reads fields and never keys. A card hears a change instead
+  of polling for one.
+- **Readable.** The core is under 5,000 lines with a one-page map (`docs/core.md`, generated from its headers). Everything
+  else is data, a facet's one implementation, or a named primitive (physics, paint, DSP, mesh building).
+- **Made by agents.** Anything a person can set on a card, an agent can set through the same operation. Anything kept in the
+  Dex is data an agent can write.
+
+## What the audit found
+
+Measured across `src/`: 321,353 lines of GDScript in 698 files (233k code, 53k comments, 35k blank), plus 134,559 lines of tests.
+
+### 1. One object, several stores
+
+- **A prop's light.** A candle's light is written in its prop description (`light.strength`). The Environment card lists the
+  candle again as a "share" row. `EnvironmentSection.rows` builds that row from each section's `lit()`, with an inline
+  `float 0..1 step 0.05` field, and stores the value in the environment block's `lights` map by the prop's name, with flicker
+  in `flicker`. The show multiplies the two. That is two editors and two stores for one light, joined by a name string.
+- **A pop-up layer.** One layer of the pop-up design has three row builders and three keys. The Props card builds it as
+  `PopupRows.Pieces` (key `scene:layer`). The Pictures card builds it as an illustration (its picture key). The Pipeline card
+  builds it as a step of the paper engineer. Each list keeps its own thumbnails and its own idea of when the layer changed.
+- **Every picture** is a row on the Pictures card (`IllustrationPanel`) and again on the Pipeline card, each built by
+  different code (14 cards answer `pipeline()`, through 9 `PipelineSection` subclasses).
+- **A voice.** A reading's speakers are picked and shaped on the Voice card (`ReadingCast`, 1,866 lines). A song's singers are
+  picked and shaped on the Sound card's voice entries (`SoundCard`, 1,736 lines). Each has its own level dial, so a feature
+  added to one (more tracks, a room, an effect) does not reach the other.
+
+### 2. Fourteen ways to declare a setting
+
+| Where | How a number is declared | What draws it |
+|---|---|---|
+| A part's `FIELDS` | `type: num`, `range`, `step` optional | `PartRows` (step defaults to a hundredth of the range) |
+| A layer's and a scene's `FIELDS` | `type: num`, `range` | the storyboard |
+| `Surroundings.KINDS` | `type: float`, `min`, `max`, `step`, `roll` | `SchemaForm` through `EnvironmentSection` |
+| `Cameras` | `type: float`, `min`, `max`, `step` | `CameraCard` |
+| `Tonemaps.ADJUSTMENTS` | `min`, `max`, `step` | `LookCard`'s own `HSlider` |
+| `Director` constants | `PACING_MIN`, `INTRO_MAX`, ... | `Card.slider_row`, step a literal at the call |
+| `Storyboard.ENTRY`, `Actions.ARGS`, `Cast.PARAMS` | `float`/`int`, `min`, `max` | `SchemaForm` |
+| `DeskMake.FIELDS`, `PopupDesign.hand_fields` | `float`, `min`/`max` set in code | `SchemaForm` through a Props entry |
+| `DeliveryBank` | `lo`, `hi` | `DeliveryLab`'s own `HSlider` |
+| `SongParts`, `Instruments`, `Composer` | per row | `SoundCard`'s own rows |
+| `ReadingCast` | literals in code | six hand-built `HSlider`s |
+| `ActorSteps`, voice training | `step` | a `SpinBox` built in the card |
+| `MaskSession.EFFECT_CONTROLS` | lists by index | `MaskEditor`'s own sliders |
+| Environment share rows | inline `float 0..1 step 0.05` | `SchemaForm` |
+
+- About 780 numeric setting rows. 287 write their own `step`, and 118 of those write `0.05`. 85 restate `0..1`. 86 are in
+  degrees and 81 in seconds, each with its own bounds.
+- 291 `num` rows have no range at all, so they cannot be drawn as a slider. That is one reason some cards build their own.
+- Nothing inherits. Changing "every fraction steps by 0.01" means editing about a hundred rows in about thirty files.
+- The type names drift: `num` and `float`, `choice` and `enum`, `text` and `string`, `bool` and `boolean`.
+- 25 sliders and number boxes are built by hand in 13 files. There are three shared builders, and each one behaves
+  differently. `SchemaForm` shows an unset value dimmed at its default and writes once a drag ends. `Card.slider_row` does
+  neither. `PartRows` guesses a step.
+
+### 3. Every kind of thing has its own stack
+
+| Kind | Library | Shelf | Versions | Refine | Card section |
+|---|---|---|---|---|---|
+| Props | `ThingLibrary`, `LibraryProps` | `MakeShelf` | `LibraryVersions`, `PropVersions` | `PropRefine`, `RoleDesign` | 8 `PropSection`s |
+| Ornaments, textures | `OrnamentLibrary` | `OrnamentShelf` | - | `OrnamentDesign` | - |
+| Stickers | `StickerLibrary` | `StickerShelf` | - | - | - |
+| Voices | `VoiceLibrary`, `LibraryVoices` | - | `VoiceKeep` | - | `ReadingCast` |
+| Deliveries | `DeliveryLibrary` | `DeliveryShelf` | `DeliveryVersions` | `DeliveryDesign` | `DeliverySection` |
+| Environment | `EnvironmentLibrary` | - | `ElementVersions` | `EnvironmentSoundDesign` | `EnvironmentSection` |
+| Sounds | `SoundLibrary` | `SoundShelf`, `SingerShelf` | - | `SoundDesign` | `SoundCard` |
+
+These are 5,800 lines of libraries, shelves, versions and designers, plus 3,600 lines of card sections. All of them do the
+same five things for a different kind: list, keep, version, refine, show. A feature built in one (Roll, a Test toggle, Keep, a
+version picker, "seen as built before it is kept") has to be built again in each of the others.
+
+### 4. Cards are code, not views
+
+- About 16k lines of card, section and row scripts. The largest cards each hold a whole subsystem: `EpisodeCard` (2,715
+  lines: the episode's document, its pipeline steps, an inspector, the upload fields), `SoundCard` (1,736) and `YoutubeCard`
+  (1,555).
+- The Format card's own rows that `PartRows` has not yet replaced: `WorldRows`, `DeskRows`, `DispatchRows`, `PopupRows`,
+  `LetterRows`, `CardsRows`, `EpisodeDeskRows`, `BookHandRows` (2,491 lines).
+- Each card writes its own `capture` and `apply` (26 and 33 of them). Each has its own way of telling the show: 13 callers of
+  `publish_live`, 28 of `touch()`. It reaches its panel through an untyped context bag of 37 keys, its `workspace` called by
+  duck typing.
+- Cards may not name each other, and there is no shared store that announces a change, so cards poll. 36 UI scripts run
+  `_process`. The Pictures card checks the format four times a second, and the Pipeline card asks every section for its rows
+  four times a second while something is being made.
+
+### 5. Strings where types belong
+
+- 24,000 reads of `d["key"]`, 12,000 of `d.get("key")`, 5,300 `as Dictionary` casts.
+- 1,970 functions return a `Dictionary`, 1,110 return an untyped `Array`, 4 return a typed array. 1,935 parameters and
+  returns are `Variant`. There are 1,700 dynamic calls (`has_method`, `call("...")`).
+- GDScript's own checks are off. `project.godot` sets none of `untyped_declaration`, `unsafe_property_access`,
+  `unsafe_method_access`, `unsafe_call_argument` or `unsafe_cast`.
+- The format question bus has 117 questions. 80 of them are asked from one place and answered by one script, so each is a
+  typed method call routed through a string.
+- A card entry is a dictionary of about fifteen optional keys (`key`, `name`, `line`, `group`, `picture`, `on`, `on_tip`,
+  `remove_tip`, `remove_off`, `verbs`, `fields`, `values`, `open`, `tip`, ...).
+- In each of these, a misspelled name compiles. Most of `docs.py`'s 4,459 lines of checks exist to win back what typed data
+  would give for free.
+
+### 6. Generic by folder, specific by content
+
+`world/` holds 137k lines in 221 files. By subject: the act engine and its members about 27k, light, air and the place's
+sound about 18k, Dispatch's devices about 14k, cards about 13k, book, page and pop-up about 12k, desk, letter and pen about
+11k, props and library about 11k, physics about 9k, paint about 8k. Formats as data moved the *composition* into data, but
+each of the 57 parts is still a bespoke script (radar 1,187 lines, phones 1,343, browsing 1,240), and about 50 of them
+declare their own `FIELDS`. A new format still needs new parts, and a new device needs a new script.
+
+### 7. Sound is five systems
+
+Voice takes (`ReadingStream`, `VoiceStream`), the song (`SongStream`, `Composer`), sound effects (`SoundEffects`), the place's
+sound (`BlockVoices`, `Synth`, `SynthPlace`) and what a show makes (`MadeSounds`, `ContactSounds`, `WorkSounds`). 13 scripts
+make their own `AudioStreamPlayer`, and 5 make their own generator. Each has its own level and its own entry, so there is no
+one mixer where every heard thing is a track.
+
+### 8. Rules standing in for structure
+
+`CLAUDE.md` carries about forty rules by part, and `docs.py` runs fourteen checks. Many rules restate a structure that would
+hold itself: one owner for each thing, cards never naming each other, "everything that throws light is on its list", "one
+dial says how loud", "a sound's kind is `sort`, never `kind`", "every camera on the Camera card", "a report is a class, fixed
+everywhere it shows". An agent reads all of them before every change. That is part of why gathering context costs so much.
+
+### 9. Agents and people use different interfaces
+
+20 toolsets, 6,952 lines, 86 tools, each written for one role (the set dresser's 10 tools take 1,906 lines). A card and a
+tool reach the same data through different code. That is why `framework.md` still lists tool-and-card parity as a check to
+write.
+
+### 10. Performance
+
+The frame is in good shape and improving: `HOT_PATH` lists 93 functions with 196 reads by name, most of them `world/`'s. What
+remains is mostly structural: the polling cards, five sound paths, values read by key, and how much code a launch compiles
+(the notes list's budget is 65,000 lines).
+
+### What is already right, and is built on
+
+`Registry` rows (a `label` and a `blurb`). `SchemaForm`'s behavior (unset shown dimmed, one edit per drag, log scale).
+`EntryCard` (one look for an entry). `ShelfSection`, `PropSection` and `EnvironmentSection` (already one list base, the
+Environment card already a Props card). `Format.take_note` (a note stores only what differs from the definition). `KeptSteps`
+(history). `StepRows` and `StepGraph` (steps as data). `AgentToolset` (tools as rows that say what they write). `docs.py`'s
+gates. The plan below generalizes these. It does not start over.
+
+## The model
+
+Six words: **type**, **property**, **facet**, **kind**, **thing**, **view**. One store holds the values.
+
+### Type: where defaults, ranges and steps live
+
+`data/types.json` is a small tree. Each type names its parent and writes only what differs:
+
+```json
+{
+  "number":   {"step": 0.01, "default": 0.0},
+  "fraction": {"is": "number", "min": 0.0, "max": 1.0, "default": 1.0},
+  "share":    {"is": "fraction", "max": 2.0},
+  "seconds":  {"is": "number", "min": 0.0, "max": 60.0, "step": 0.1, "suffix": "s"},
+  "degrees":  {"is": "number", "min": -180.0, "max": 180.0, "step": 1.0, "suffix": "°"},
+  "meters":   {"is": "number", "min": 0.0, "max": 10.0, "suffix": "m"},
+  "level":    {"is": "number", "min": -60.0, "max": 12.0, "step": 0.5, "suffix": "dB"},
+  "count":    {"is": "number", "min": 0, "max": 100, "step": 1},
+  "seed":     {"is": "count", "max": 2147483647},
+  "toggle":   {"default": false},
+  "choice":   {},
+  "color":    {"default": "#ffffff"},
+  "text":     {"default": ""}
+}
+```
+
+Change `fraction`'s step once and every fraction slider in the app moves by it. Raise `seconds`' max once and every duration
+can reach it. One property that needs more writes only its own `max`. A changed default reaches new notes only: a note keeps
+the defaults it was made with until a person updates it ("What a note stores", point 5). The types are read once at launch, and an unknown type
+is an error that names the property.
+
+**Kept types.** An agent or a person can declare a type of their own, for a feature the app does not ship. It is kept in the
+library (`user://library/types/`, a shelf on the Dex) and resolved in the same tree as the shipped ones:
+
+- A kept type takes a new name. It may extend a shipped type (`"is": "fraction"`) but never redefine one, so a machine
+  never quietly changes what a shipped type means to every note.
+- It is versioned like any kept thing, so a note that uses it names the version it was made with.
+- A kept thing, kind or facet that names a kept type carries that type with it when it is exported, so it resolves on
+  another machine.
+
+### Property and facet: the one implementation
+
+A **facet** is a named bundle of properties with exactly one implementation in code. `data/facets/light.json`:
+
+```json
+{
+  "label": "Light",
+  "blurb": "Throws light into the scene.",
+  "properties": {
+    "color":    {"type": "color", "default": "#ffd9a8"},
+    "strength": {"type": "share"},
+    "flicker":  {"type": "fraction", "label": "Flicker"},
+    "shadow":   {"type": "toggle", "default": true}
+  }
+}
+```
+
+`LightFacet` in code turns those values into a light, wherever the light is: a candle on a desk, a lamp at the table, a screen
+in Dispatch, the Environment's daylight. Facets to start with: `placed` (role, where, turn, size), `make` (the prop's
+description), `light`, `heard` (level, pan, mute, room, tracks), `air`, `picture` (words, style, painter, file), `voice`
+(speaker, delivery, room), `made` (the steps that make it, on `StepRows`), and `kept` (its name and versions in the library).
+
+### Kind and thing: what a note holds
+
+A **kind** says which facets a kind of thing has, and its own defaults. `data/kinds/taper.json`:
+
+```json
+{"label": "Taper", "facets": {"placed": {}, "make": {"prop": "taper"}, "light": {"strength": 0.8}, "kept": {}}}
+```
+
+A **thing** is one of them in a note, storing only what differs from its kind:
+
+```json
+{"id": "taper_1", "kind": "taper", "set": {"light": {"strength": 0.6}}}
+```
+
+The note itself is a thing too. Its facets are its text, bookends, look, camera and upload. Agents write kinds, and the Dex
+keeps them.
+
+### View: every card
+
+A **card** is a view, declared in `data/cards/`, drawn by the one `Card`:
+
+```json
+{"title": "Environment", "family": "environment",
+ "shows": [{"facet": "light"}, {"facet": "air"}, {"facet": "heard", "only": ["level"]}],
+ "adds": ["light", "air", "heard"], "verbs": ["roll", "keep", "refine", "test"]}
+```
+
+```json
+{"title": "Props", "family": "format",
+ "shows": [{"facet": "placed"}, {"facet": "make"}, {"facet": "light", "only": ["strength"]}],
+ "verbs": ["choose", "refine", "keep"]}
+```
+
+`taper_1`'s strength shows on both cards. It is one value: a change on either card is seen on the other and in the show at
+once. The overlaps from part 1 become intended:
+
+- **Props**: things with `placed`.
+- **Environment**: things with `light`, `air` or `heard`.
+- **Pictures**: things with `picture`. A pop-up layer, a mark in the words, a made picture and a book's cover are all here.
+- **Pipeline**: things with `made`. Their status and ⟳ come from the steps, and Generate walks them all.
+- **Voice, Sound and Environment**: three views of the one `heard` facet, kept as separate cards for clarity. Voice shows
+  the speakers, Sound the songs and sound effects, Environment the place's sounds (beside its light and air). All three are
+  tracks on one mixer underneath, so more tracks, a room or an effect added to `heard` reaches every one of them, whichever
+  card it is set on. A reading's speakers and a song's singers are the same kind of thing (`voice`).
+- **The Sound card is a list, not a picker.** Each song is an entry of its own kind: a song from a file, a composed song,
+  another note's song. "+ Add" offers those kinds, as the Environment's "+ Add" opens the Dex. "None" is an empty list. Which
+  sound times the note is worked out from what is attached, as a component's clock is now, never chosen from a mode list.
+- **Bookends, Look, Camera, Upload**: one facet each of the note.
+
+What is not a list of things stays a named panel that a view may hold, and there are few of them: the Body's text editor,
+the timeline and Masking's editor.
+
+A verb belongs to a facet, not a card. Roll, Keep, Refine, Test and a version picker work on every thing that has the facet.
+A facet can also be looked at on its own (Test for `heard`, the 3D view for `make`, a swatch for `picture`), so judging one
+change does not need a whole show played or exported.
+
+### The store: one owner, change by signal
+
+```gdscript
+class_name Things
+signal changed(thing: Thing, facet: StringName, property: StringName)
+func value(thing: Thing, facet: StringName, property: StringName) -> Variant
+func set_value(thing: Thing, facet: StringName, property: StringName, value: Variant) -> String   # "" done, else why not
+func of_view(view: View) -> Array[Thing]
+```
+
+`set_value` checks the value against its property, writes it and announces it. Cards and the playing show listen. This
+replaces `publish_live`, `document_parts`, the shares maps, each card's `capture`/`apply` and the polling. History and undo are
+the store's (as `KeptSteps` keeps steps). Agents call the same `set_value`.
+
+### The library: one of each
+
+A kept thing is a thing saved under `user://library/<kind>/`. Versions, refine, the shelf and Keep are each written once,
+over any kind. A designer is shown the thing's resolved properties and values and answers with new values (or, for `make`,
+a new description), and it sees the result before it is kept, as a prop's refine does now. This replaces the stacks in part 3.
+
+### What a note stores: small, readable, exact
+
+Across the author's notes, the `ghost:` blocks are 2,162 lines over 4,853 lines of words. Three things make them that big:
+
+- **Defaults written out.** 16% of those lines hold a zero, an empty string, `false` or `{}`, and more hold a nonzero
+  default.
+- **One thing split across parallel maps.** A kept candle on a desk is written in six places, each keyed by its name:
+  `things`, `turns`, `places`, `sizes`, `environment.lights`, `environment.flicker`. Props no longer in `things` still keep
+  entries in the other five.
+- **The same settings copied into every note.** 17 of the upload block's 27 fields hold one value in every note that has
+  them (the channel, the playlist, TikTok's switches). The picture style and its long prompts are copied in the same way.
+
+What a note keeps, so that it stays small, stays readable, and replays exactly:
+
+1. **Only what differs, one entry per thing.** A thing writes only the values that differ from its kind and its types, as
+   they stood in the defaults version the note names (point 5).
+   The candle is one entry, `{kind, set: {placed: {...}, light: {...}}}`. Set aside, it is a flag on that entry, not
+   values left in five maps.
+2. **A reference by content hash for whatever is big or shared.** A kept voice, an upload profile, a picture style: the
+   note writes the kept thing's name and the hash of its version (`kept: a mug, v: f661b9742965fc4c`, as kept makes are
+   written now). The library holds the content, and a version never changes once kept, so the reference replays exactly
+   and is one line long.
+3. **A code for copying, never for storing.** Every card has Copy code and Paste code (`BlockCode`, as the song code and the
+   desk code are now): its settings as one line, back to the same settings on any note. A code holds every value, so it is
+   shorter in letters but not in what it holds, and nobody can read it, edit it by hand, diff it or merge it. The note stays
+   readable, by people and by agents.
+4. **A seed for what is drawn, plus what was set by hand.** Where a roll draws values, the thing writes its seed and only
+   the values a person set (the Environment's elements and the desk do this now). The draw replays exactly because its
+   bounds come from the note's defaults version (point 5).
+5. **Defaults pinned by version.** A changed default never changes a note made before it. Every time the shipped types,
+   facets or kinds change, `docs.py` writes the defaults they resolve to as a snapshot named by its hash
+   (`data/defaults/<hash>.json`). Snapshots are only ever added, never edited or removed, as the song code's word list only
+   grows. A note names the snapshot it was made with in one line (`defaults: <hash>`), and a new note takes the current one.
+   A note opened later reads its own snapshot, so its values, and the bounds its seeds draw within, are exactly what they
+   were. Update to current defaults is something a person asks for on the note: it lists every value that would change, and
+   only then rewrites the note's line. A snapshot a build does not have is an error that names it, never a fallback to the
+   current defaults.
+   - **Pinned:** whatever changes the show - a default, a kind's own default, a roll's bounds.
+   - **Not pinned:** whatever changes only the control - its step, label, suffix and blurb. These follow the current data,
+     so a better step reaches every note at once. A value outside a later range is shown with the slider widened to reach
+     it, and never clamped.
+   - A kept type is pinned the same way, by the version the note names (point 2).
+   - Pinning holds the data, not the code. A changed facet or roll algorithm is held as it is now: salts are never
+     renamed, word lists only grow, and a scene's file is never renamed.
+
+The note's things stay in its front matter, so a note is still one file a person can read.
+
+### Agent tools: the card's operations
+
+One toolset over the store: `kinds`, `things(view)`, `describe(thing)`, `set(thing, facet, property, value)`, `add(kind)`,
+`remove`, `keep`, `version`. An agent and a person change things through the same code, so they cannot drift apart. A role's
+own toolset keeps only true algorithms (a paint stroke, a physics solve, a look at the scene).
+
+## Type safety
+
+- Data is checked once, where it enters: at launch, an agent's write, a person's edit. An unknown property, a wrong type or a
+  value out of range is an error that names it.
+- A facet's code reads typed fields. `docs.py` generates one small class per facet from its JSON (`LightValues` with `var
+  strength: float`, ...), filled once from the resolved values, and `--check` fails a stale one. A misspelled property is then
+  a compile error, and the frame reads a field instead of a key.
+- A typed `Entry` replaces the entry dictionary. A typed `CardContext` replaces the 37-key bag. Lists of things are
+  `Array[Thing]`.
+- Godot's type warnings are turned on as errors (`untyped_declaration`, `unsafe_property_access`, `unsafe_method_access`,
+  `unsafe_call_argument`), for the core first and then for each folder as it moves onto the core.
+- A format question with one asker and one answerer becomes a typed call on an interface the part implements. The bus keeps
+  only the questions several parts answer (`framework.md`'s "data earns its keep").
+
+## Performance
+
+- Values are resolved into typed fields once, and a facet updates only the property that changed. That finishes `HOT_PATH`
+  for everything on the core.
+- Change signals replace the cards' polling.
+- One mixer for every heard thing: fewer players, one bus graph, one place to measure.
+- Fewer scripts, so less to compile at launch.
+- A cost budget per facet on `tests/work_clock.gd` (`framework.md` already wants one per part).
+
+## What stays code
+
+Algorithms stay code: physics, paint, the mesh builder, voice synthesis and DSP, the act engine, the reading pipeline,
+shaders. They are primitives that the data chooses and sets, never contains. A facet is the bridge: its properties are data,
+and its behavior is one implementation. Data is never a programming language. A facet, kind or property earns its row when
+more than one thing reads it or an agent writes it.
+
+## The order
+
+Each step leaves a working app, deletes what it replaces and records the lines gone. The line counts are estimates.
+
+1. **Types and one form.** `data/types.json`, the resolver and one property form, `SchemaForm`'s behavior made the only one.
+   Every dialect in part 2 says `type:` and keeps only its overrides. `Card.slider_row`, `PartRows`' controls and the 25
+   hand-built sliders go. `docs.py` fails an `HSlider.new()` or `SpinBox.new()` outside the form, and a row repeating its
+   type's value. A step, max or default is then changed in one file. This is the smallest step, and it pays off at once.
+2. **The store and the first facets**, where things overlap today: `light` (Props and Environment), `picture` (Pictures,
+   Pipeline and the pop-up's Props entries) and `placed`. A one-time rewrite of each note moves it to one entry per thing:
+   the desk's `things`, `turns`, `places` and `sizes` and the environment block's `lights`, `heard` and `flicker` maps become
+   values on each thing, and defaults written out are dropped. Each note is stamped with the first defaults snapshot,
+   which matches what the code does today, so every note plays as it did before the rewrite. The share rows go.
+3. **Cards as views.** `data/cards/`, the one `Card`, a typed `Entry`, Copy code and Paste code on every view. Environment,
+   Props, Pictures, Camera and Look move first, since they are lists already. Then Pipeline as the `made` view (on
+   `StepRows`). Then the Format card's own rows (2,491 lines) as parts' facets. Target: the 16k lines of cards, sections and
+   rows down to about 5k.
+4. **One library.** One Library, Versions, Refine and Shelf over every kind, kept types among them. An upload profile and a
+   picture style become kept things that notes reference by version, instead of copies in every note. Target: 9,400 lines
+   down to about 2k.
+5. **One toolset** over the store. The role toolsets shrink to their algorithms. Target: 7k lines down to about 3k.
+6. **Sound and voice on `heard` and `voice`.** One mixer under the Voice, Sound and Environment cards, which stay separate
+   views. The Sound card's source picker becomes a list of songs. This is the biggest move of the layer, so it comes after
+   the core has proved itself on lists.
+7. **Typed questions and warnings.** The 80 single-asker questions become typed calls, and warnings go on folder by folder.
+8. **`legacy/`** (22k lines) goes as its scenes become data. `world/`'s subject code (cards, desk, book, Dispatch's devices,
+   about 50k) shrinks as their things become kinds: a device becomes a prop with a face program and facets, not a part script.
+
+## Measures
+
+The numbers this work moves, as they are now. `docs.py` can report each one and hold it to only shrink.
+
+| Measure | Now |
+|---|---|
+| GDScript in `src/` | 321,353 lines, 698 files |
+| Card, section and row scripts | about 16,000 lines |
+| Libraries, shelves, versions and designers, by kind | 5,800 lines, plus 3,600 in card sections |
+| Ways to declare a setting | 14 |
+| Numeric rows writing their own step | 287 (118 of them `0.05`) |
+| `num` rows with no range | 291 |
+| Sliders and number boxes built by hand | 25, in 13 files |
+| UI scripts with `_process` | 36 |
+| Reads by string key | about 36,000 |
+| Functions returning `Dictionary` / untyped `Array` / typed `Array` | 1,970 / 1,110 / 4 |
+| Format questions, and those with one asker and one answerer | 117, 80 |
+| Agent toolsets | 20 files, 6,952 lines, 86 tools |
+| Frame functions reading by name (`HOT_PATH`) | 93, 196 reads |
+| `legacy/` | 22,333 lines |
+| `ghost:` front matter across the author's notes | 2,162 lines, over 4,853 lines of words |
+
+## Open
+
+- Typed values by generated classes (compile-time checks) or by slot tables (no generated files).
+- What a view shows at once and what waits behind its entry's opening, card by card.
+- Which rules in `CLAUDE.md` go once the core holds them by structure.

@@ -162,17 +162,21 @@ model_board:
 
 pictures:
   - >-
-      THE STORY IS TOLD OVER PICTURES, in action shots, as a comic book or a manga tells it. `picture` puts one in front of the viewer, full frame, and it STAYS until the
-      next: the words are said over it. A picture is a SET - a place, painted once, empty - with its CAST stuck on it, each character in a
-      POSE, left to right as you list them. The same place again costs nothing, and that is the point: a scene stays on its set while the
-      camera moves across it and the people in it change what they are doing, so the viewer always knows where they are and who is who.
-      A new set only when the story goes somewhere else.
+      THE STORY IS TOLD OVER PICTURES, as a plain television cartoon tells it. `picture` puts one in front of the viewer, full frame, and it STAYS
+      until the next: the words are said over it. A picture is a SET - a place, painted once, empty - with its CAST standing in it, left to right
+      as you list them. A picture is a SCENE: where they are and who is there, everyone present standing in it. The show covers the talk over it
+      by itself - the camera goes close on whoever is speaking, their mouth moving with their words, and back to the whole scene - so you never
+      make a picture to show who is talking, nor to show a face.
   - >-
-      ONE MOMENT A PICTURE, AT ITS STRONGEST: who is there and what each is in the middle of doing, said by their poses, never a whole action in one picture. Tell a beat
-      as a few pictures in a row on one set - each the next moment, as a manga cuts from panel to panel - and bring the camera close (`close`) for a reaction or
-      for a thing that matters; a close pose fills the frame with a face. Keep a picture to the two or three who matter in it. Tell the
-      table's own talk this way too: even banter has a picture of what it is about in the game's world. An effect (`fx`) marks a beat that
-      earns one, and most pictures have none.
+      A NEW PICTURE ONLY WHEN THE SCENE CHANGES: they go somewhere else (a new set), someone arrives or leaves, or someone DOES something worth
+      seeing - lifts it, falls, hands it over, draws a sword. Then the next picture is the same set with that one person in the middle of doing
+      it, and once it is done, the scene again. A scene needs two to four pictures, and a whole stretch of talk over one picture is right.
+      `close` brings the camera onto a thing that matters, or onto someone at the moment that is theirs (a reaction to news, the thing they
+      just broke).
+  - >-
+      PEOPLE STAND AS PEOPLE DO. `stand` is the pose for being there, and it is most of them: a pose is what someone is doing, never how they feel or
+      how they would look on a poster. Nobody strikes a pose. Keep the cast to who is really there. An effect (`fx`) is for the one moment of
+      the night that turns everything, and most nights have none.
   - >-
       THE FIRST TIME someone or something is drawn tonight, give its `looks` (what it looks like, plainly, for the painter) and `height`; after
       that, its name alone, and it is drawn the same in every picture. A set's `looks` is the place itself, empty: who is in it is the cast.
@@ -180,17 +184,16 @@ pictures:
       never the table or the people at it.
   - >-
       THE TABLE IS SEEN FOR THE DICE: every throw takes the view back from the pictures to the table to watch it land (`watch` false for a
-      small one), and `board` or `watch` on a move takes it back for anything else worth watching there. The next picture takes the view again.
-      SHOW WHOEVER IS TALKING: when someone speaks in the game's world - a player's character, or a person you play - the picture is of them,
-      and when someone new speaks, the next picture brings them in.
+      small one), and `board` or `watch` on a move takes it back for anything else worth watching there. The next picture takes the view again,
+      so after the dice, put the scene back up.
   - when: paced
     say: >-
-      TONIGHT'S PACE: a picture is held about {{picture_seconds}} seconds at most, so a new one comes every line or two - most of them the same
-      set again, a pose changed or the camera close on someone. Many pictures, each one plain moment, never one held over a whole exchange.
+      TONIGHT'S PACE: a picture may be held about {{picture_seconds}} seconds at most; past that, put the same scene up again or move on.
   # A portrait show (TikTok, next/cards.md): shown on a phone, where a wide view of many is small and lost.
   - when: tall
     say: >-
-      TONIGHT'S PICTURES ARE TALL, shown on a phone held upright: keep a picture to one or two of the cast, and bring the camera close often.
+      TONIGHT'S PICTURES ARE TALL, shown on a phone held upright: the camera moves across a scene and goes close on whoever talks by itself,
+      so stand everyone who is there in it.
 
 spoken: >-
   EVERY WORD YOU `say` IS SPOKEN ALOUD BY A VOICE, word for word: no stage directions, no sound effects, no emoji, and no laughing written out, which no voice does well. A reaction is

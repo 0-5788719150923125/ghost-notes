@@ -182,6 +182,7 @@ var _shot_cache: Shot = null
 var _opened := INF             # when the show opened (its `begin`), seconds of show time
 var _push := OPENING_PUSH      # how far in the opening pushes ([method _opening_push]), as the cameras were last planned
 var _book: StickerBook = null  # the night's book as a sticker book, where its pages are stuck on sets ([StickerBook])
+var _speech := Speech.new()     # who says what when, from the words heard ([method hear]): what the book's pages cover and mouth
 var _sheet: MeshInstance3D = null
 var _sheet_mat: StandardMaterial3D = null
 # what a frame poses, typed, built beside the rows above as they are made: the maps, the figures' lives, the pictures held up, the
@@ -850,6 +851,14 @@ func _read_record() -> void:
 
 
 # --- posing ---------------------------------------------------------------------------------------------------------------------
+
+## The words heard so far, `[{text, t0, t1, speaker}]`, and their phones, `[{p, t0, t1}]`, on a clock [param offset] behind the
+## show's: who says what when, for the book's pages ([StickerBook]). Only what is new is read ([method Speech.take]).
+func hear(words: Array, phones: Array, offset := 0.0) -> void:
+	_speech.take(words, phones)
+	if _book != null:
+		_book.heard_offset = offset
+
 
 func tick(t: float) -> void:
 	if root == null:
@@ -1556,6 +1565,7 @@ func _stand_pages() -> void:
 func _stand_book() -> void:
 	_book = StickerBook.new(game, dir, _aspect() if work != null else 16.0 / 9.0)
 	_book.build()
+	_book.speech = _speech
 	root.add_child(_book.viewport)
 	var quad := QuadMesh.new()
 	quad.size = Vector2.ONE
@@ -1715,7 +1725,8 @@ func _tick_book(t: float) -> void:
 	var show := 1.0 if back_to_back else Hands.smooth(clampf((t - now.at) / PAGE_FADE, 0.0, 1.0))
 	show *= 1.0 - Hands.smooth(clampf((t - now.going) / PAGE_FADE, 0.0, 1.0))
 	_book.show(true)
-	_book.pose_at(t, now.pic - 1, now.at, before.pic - 1 if back_to_back else -1, before.at if before != null else 0.0)
+	_book.pose_at(t, now.pic - 1, now.at, before.pic - 1 if back_to_back else -1, before.at if before != null else 0.0,
+		now.going if is_finite(now.going) else INF)
 	_sheet.visible = true
 	_sheet_mat.albedo_color = Color(1, 1, 1, show)
 	var k := tan(deg_to_rad(fov_at(t) * 0.5)) / tan(deg_to_rad(_fov * 0.5))

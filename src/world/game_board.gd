@@ -201,6 +201,9 @@ static func _stuck(d: Dictionary, book: Dictionary, looks_of: Dictionary) -> Dic
 				looks = String(looks_of.get(nm.to_lower(), ""))
 			list.append({"name": nm, "looks": looks,
 				"height": float(m.get("height", GameLedger.THING_DEFAULT if thing else GameLedger.HEIGHT_DEFAULT))})
+			# ...and a character, the drawing they talk in ([constant StickerPoses.SPEAK])
+			if not thing:
+				(book["poses"] as Array).append({"who": nm, "pose": StickerPoses.SPEAK})
 		m.erase("looks")
 		m.erase("height")
 		if not thing:

@@ -15,6 +15,12 @@ class_name StickerBook
 ## on the set was). A wide page frames everyone in it; a close one frames who or what it is close on - and a character in a close
 ## pose (a face) is its head and shoulders over the frame's bottom, the set behind them.
 ##
+## A PAGE WITH NOBODY CLOSE IS A SCENE, AND ITS TALK IS COVERED ([Coverage]): the camera goes close on whoever of its cast says a
+## line, and back to the whole page, as the words heard say ([member speech]). Each character's mouth opens and shuts with the
+## words of the voice that is theirs ([method drawing_of]): a player's own, and the game master's for everyone else, whose mouth
+## moves only while the camera is close on them. The open mouth is a drawing of its own, the model with its mouth open
+## ([constant StickerPoses.SPEAK]), so a character standing at ease talks; in any other pose its mouth is as it was drawn.
+##
 ## Drawn in a viewport of its own ([member viewport]) the size of the show's frame, whose picture [WorkGame] lays over the table
 ## as a painted page is laid. Built on the worker that builds the table ([method build]): its pictures read there, its nodes made
 ## off the tree, every page laid out once.
@@ -77,6 +83,11 @@ var book := {}
 var dir := ""
 var aspect := 16.0 / 9.0
 var viewport: SubViewport
+## Who says what when, from the words heard ([WorkGame] hands it): what a scene's camera covers and every mouth follows. Null
+## leaves every page as laid out and every mouth shut.
+var speech: Speech = null
+## How far the show's clock runs ahead of the words' own (s): a reading started again partway in.
+var heard_offset := 0.0
 
 var _backdrops := {}             # "K" (a set, 0 up, from its first angle) or "K:angle" -> {tex, size: Vector2, aspect}
 var _stickers := {}              # "model:K", "pose:K", "thing:K" -> {tex, used: Rect2, size: Vector2}
@@ -87,12 +98,24 @@ var _face: Sprite2D              # a close page's face, in the frame's pixels
 var _front: _Front
 var _tint: CanvasModulate
 var _flash: ColorRect
+var _gm := ""                    # the voice of the one running the game ([method Speech.key_of]): everyone not at the table
+var _players := {}               # the voices of the others at the table, each their own character's
+var _cover := {}                 # page (0 up) -> its coverage ([method _shot_of]), made again as its times or the lines change
+var _on := ""                    # the member the frame is close on now, whose mouth a voice not their own moves
 
 
 func _init(game: Dictionary, folder: String, frame_aspect: float) -> void:
 	book = game
 	dir = folder
 	aspect = maxf(frame_aspect, 0.1)
+	# ...as gathered (a PackedStringArray) or read back from its file (an Array)
+	var people = game.get("people", [])
+	if people is Array or people is PackedStringArray:
+		for k in people.size():
+			if k == 0:
+				_gm = Speech.key_of(String(people[k]))
+			else:
+				_players[Speech.key_of(String(people[k]))] = true
 
 
 ## Whether [param game] tells its story in sticker pages.
@@ -258,8 +281,15 @@ func _lay_out(p: Dictionary, before: Dictionary) -> Dictionary:
 				facing = "right" if float(j) <= mid_i else "left"
 		(out["members"] as Array).append({"key": m["key"], "sticker": m["sticker"], "rect": rect, "stand": float(m["stand"])
 			* back,
-			"flip": facing == "left" and bool(m["turned"]), "face": bool(m["face"]), "thing": bool(m["thing"])})
+			"flip": facing == "left" and bool(m["turned"]), "face": bool(m["face"]), "thing": bool(m["thing"]),
+			"speak": m["speak"], "voice": m["voice"], "own": m["own"]})
 	out["frame"] = _frame_of(out, wide)
+	# ...and close on each of its people, for the talk covered over it: `[frame, subject]` by member
+	var closes := {}
+	for d in out["members"]:
+		if not bool((d as Dictionary)["thing"]) and not bool((d as Dictionary)["face"]):
+			closes[String((d as Dictionary)["key"])] = _frame_on(d, wide)
+	out["closes"] = closes
 	return out
 
 
@@ -282,10 +312,26 @@ func _member(c: Dictionary) -> Dictionary:
 	var stand := PERSON * float(entry.get("height", PERSON_CM)) / PERSON_CM * depth
 	var h := stand * (1.0 if thing else StickerPoses.tall(pose))
 	var face := not thing and StickerPoses.close(pose)
+	var own := not thing and _players.has(Speech.key_of(name))
 	return {"key": ("thing:" if thing else "who:") + name.to_lower(), "sticker": sticker, "h": h, "w": h * used.size.x
 		/ maxf(used.size.y, 1.0),
 		"stand": stand, "depth": depth, "turned": not thing and StickerPoses.turned(pose), "face": face, "thing": thing,
-		"facing": String(c.get("facing", ""))}
+		"facing": String(c.get("facing", "")),
+		"speak": _speak_sticker(name, pose, sticker), "voice": "" if thing else (Speech.key_of(name) if own else _gm), "own": own}
+
+
+## The sticker [param name] talks in, standing in [param pose] as [param sticker]: their model with its mouth open ([constant
+## StickerPoses.SPEAK]) where they stand at ease and it is drawn, else "" (the mouth stays as it was drawn).
+func _speak_sticker(name: String, pose: String, sticker: String) -> String:
+	if pose != "stand" or not sticker.begins_with("model:"):
+		return ""
+	var poses: Array = book.get("poses", [])
+	for q in poses.size():
+		var d: Dictionary = poses[q]
+		if String(d.get("who", "")).to_lower() == name.to_lower() and String(d.get("pose", "")) == StickerPoses.SPEAK \
+			and _stickers.has("pose:%d" % (q + 1)):
+			return "pose:%d" % (q + 1)
+	return ""
 
 
 ## The sticker of [param name]'s [param pose] (character [param i], 0 up): its own drawing, else its model where the pose is not
@@ -314,46 +360,59 @@ func _frame_of(l: Dictionary, wide: float) -> Rect2:
 		if String((m as Dictionary)["key"]).get_slice(":", 1) == close and not close.is_empty():
 			on = m
 	if not on.is_empty():
-		var r: Rect2 = on["rect"]
-		var stand := float(on["stand"])
 		if bool(on["face"]):
-			# ...the set behind a face, framed where they stand; the face itself laid over the frame ([method _pose_face])
-			var hh := minf(stand * CLOSE_BEHIND, tallest)
-			frame = Rect2(r.get_center().x - hh * aspect * 0.5, r.end.y - stand - hh * 0.1, hh * aspect, hh)
 			l["face"] = String(on["key"])
-			subject = Vector2(r.get_center().x, r.end.y - stand * 0.85)
-		elif bool(on["thing"]) or r.size.x > r.size.y * CLOSE_WIDE:
-			# ...a thing, or a creature wider than it is tall, framed whole: its head may be at either end
-			var hh := clampf(r.size.y * CLOSE_THING, 0.08, tallest)
-			hh = maxf(hh, r.size.x * CLOSE_THING / aspect)
-			frame = Rect2(r.get_center().x - hh * aspect * 0.5, r.get_center().y - hh * 0.5, hh * aspect, hh)
-			subject = r.get_center()
-		else:
-			var hh := minf(stand * CLOSE_BODY, tallest)
-			frame = Rect2(r.get_center().x - hh * aspect * 0.5, r.position.y - hh * 0.08, hh * aspect, hh)
-			subject = Vector2(r.get_center().x, r.position.y + stand * 0.12)
+		var got := _frame_on(on, wide)
+		frame = got[0]
+		subject = got[1]
+		l["subject"] = subject
+		return frame
+	var box := Rect2()
+	var any := false
+	for m in members:
+		var r: Rect2 = (m as Dictionary)["rect"]
+		# ...what is seen of them: never below the set's bottom
+		var seen := Rect2(r.position, Vector2(r.size.x, minf(r.end.y, 1.0) - r.position.y))
+		box = seen if not any else box.merge(seen)
+		any = true
+	if not any:
+		var hh := tallest
+		frame = Rect2(float(l["center"]) - hh * aspect * 0.5, 1.0 - hh, hh * aspect, hh)
 	else:
-		var box := Rect2()
-		var any := false
-		for m in members:
-			var r: Rect2 = (m as Dictionary)["rect"]
-			# ...what is seen of them: never below the set's bottom
-			var seen := Rect2(r.position, Vector2(r.size.x, minf(r.end.y, 1.0) - r.position.y))
-			box = seen if not any else box.merge(seen)
-			any = true
-		if not any:
-			var hh := tallest
-			frame = Rect2(float(l["center"]) - hh * aspect * 0.5, 1.0 - hh, hh * aspect, hh)
-		else:
-			var grown := Rect2(box.position.x - box.size.x * SIDE_ROOM, box.position.y - box.size.y * HEAD_ROOM,
-				box.size.x * (1.0 + 2.0 * SIDE_ROOM), box.size.y * (1.0 + HEAD_ROOM + FOOT_ROOM))
-			var hh := clampf(maxf(grown.size.y, grown.size.x / aspect), minf(FRAME_LEAST, tallest), tallest)
-			var c := grown.get_center()
-			frame = Rect2(c.x - hh * aspect * 0.5, c.y - hh * 0.5, hh * aspect, hh)
-			var first: Rect2 = (members[0] as Dictionary)["rect"]
-			subject = Vector2(first.get_center().x, first.position.y + first.size.y * 0.15)
+		var grown := Rect2(box.position.x - box.size.x * SIDE_ROOM, box.position.y - box.size.y * HEAD_ROOM,
+			box.size.x * (1.0 + 2.0 * SIDE_ROOM), box.size.y * (1.0 + HEAD_ROOM + FOOT_ROOM))
+		var hh := clampf(maxf(grown.size.y, grown.size.x / aspect), minf(FRAME_LEAST, tallest), tallest)
+		var c := grown.get_center()
+		frame = Rect2(c.x - hh * aspect * 0.5, c.y - hh * 0.5, hh * aspect, hh)
+		var first: Rect2 = (members[0] as Dictionary)["rect"]
+		subject = Vector2(first.get_center().x, first.position.y + first.size.y * 0.15)
 	l["subject"] = subject
 	return _inside(frame, wide)
+
+
+## The frame close on member [param on] of a laid-out page (set units) on a set [param wide] wide, and what in it the camera is
+## pushed toward: `[frame, subject]`. A face's frame is the set behind it, the face laid over it ([method _pose_face]).
+func _frame_on(on: Dictionary, wide: float) -> Array:
+	var tallest := minf(1.0, wide / aspect)
+	var r: Rect2 = on["rect"]
+	var stand := float(on["stand"])
+	var frame := Rect2()
+	var subject := r.get_center()
+	if bool(on["face"]):
+		# ...the set behind a face, framed where they stand
+		var hh := minf(stand * CLOSE_BEHIND, tallest)
+		frame = Rect2(r.get_center().x - hh * aspect * 0.5, r.end.y - stand - hh * 0.1, hh * aspect, hh)
+		subject = Vector2(r.get_center().x, r.end.y - stand * 0.85)
+	elif bool(on["thing"]) or r.size.x > r.size.y * CLOSE_WIDE:
+		# ...a thing, or a creature wider than it is tall, framed whole: its head may be at either end
+		var hh := clampf(r.size.y * CLOSE_THING, 0.08, tallest)
+		hh = maxf(hh, r.size.x * CLOSE_THING / aspect)
+		frame = Rect2(r.get_center().x - hh * aspect * 0.5, r.get_center().y - hh * 0.5, hh * aspect, hh)
+	else:
+		var hh := minf(stand * CLOSE_BODY, tallest)
+		frame = Rect2(r.get_center().x - hh * aspect * 0.5, r.position.y - hh * 0.08, hh * aspect, hh)
+		subject = Vector2(r.get_center().x, r.position.y + stand * 0.12)
+	return [_inside(frame, wide), subject]
 
 
 ## [param f] moved (and made no bigger than the set allows) so it lies wholly on a set [param wide] wide.
@@ -386,9 +445,10 @@ func layout(i: int) -> Dictionary:
 
 # --- the page at a moment -------------------------------------------------------------------------------------------------------
 
-## The book at show time [param t]: page [param i] (0 up) up since [param at], come straight after page [param p] (-1 where the
-## book came up from the table) which was up since [param p_at]. Every node is set from these alone.
-func pose_at(t: float, i: int, at: float, p: int, p_at: float) -> void:
+## The book at show time [param t]: page [param i] (0 up) up since [param at] and going at [param going] (INF where it is not
+## known yet), come straight after page [param p] (-1 where the book came up from the table) which was up since [param p_at].
+## Every node is set from these and the words heard ([member speech]) alone.
+func pose_at(t: float, i: int, at: float, p: int, p_at: float, going := INF) -> void:
 	var l := layout(i)
 	if l.is_empty() or viewport == null:
 		return
@@ -396,9 +456,16 @@ func pose_at(t: float, i: int, at: float, p: int, p_at: float) -> void:
 	var since := t - at
 	var fx: Array = l["fx"]
 	var prev := layout(p)
+	var shot := _shot_of(i, l, at, going, t)
 	var frame := pushed(l, since)
+	_on = _close_key(l)
+	if not String(shot[0]).is_empty():
+		# ...close on whoever of the scene is talking, cut to and pushed in slowly from the cut
+		var close: Array = (l["closes"] as Dictionary)[String(shot[0])]
+		frame = _push(close[0], close[1], fx.has("still"), t - float(shot[1]))
+		_on = String(shot[0])
 	# ...a cut, unless the page glides to its framing across the backdrop the page before stood on
-	if fx.has("glide") and not prev.is_empty() and String(prev["backdrop"]) == String(l["backdrop"]) and since < GLIDE:
+	elif fx.has("glide") and not prev.is_empty() and String(prev["backdrop"]) == String(l["backdrop"]) and since < GLIDE:
 		frame = _lerp_rect(pushed(prev, at - p_at), frame, Hands.smooth(since / GLIDE))
 	_new.lay(self, l, frame, px, since, t)
 	_pose_face(l, frame, px)
@@ -407,13 +474,64 @@ func pose_at(t: float, i: int, at: float, p: int, p_at: float) -> void:
 
 ## Page layout [param l]'s frame [param since] seconds after it came up: pushed in toward its subject, unless it is held still.
 func pushed(l: Dictionary, since: float) -> Rect2:
-	var f: Rect2 = l["frame"]
-	if (l["fx"] as Array).has("still"):
+	return _push(l["frame"], l["subject"], (l["fx"] as Array).has("still"), since)
+
+
+## Frame [param f] [param since] seconds after it was cut to, pushed in toward [param s] - unless [param still].
+static func _push(f: Rect2, s: Vector2, still: bool, since: float) -> Rect2:
+	if still:
 		return f
 	var u := PUSH * (1.0 - exp(-maxf(since, 0.0) / PUSH_TAKES * 2.0))
-	var s: Vector2 = l["subject"]
 	var toward := Vector2(clampf(s.x, f.position.x, f.end.x), clampf(s.y, f.position.y, f.end.y))
 	return Rect2(f.position + (toward - f.position) * u, f.size * (1.0 - u))
+
+
+## Whom page [param i] (laid out as [param l], up from [param at] to [param going]) is close on at show time [param t] as its talk
+## is covered ([Coverage]): `[member key, since]`, "" for the page as laid out - always so for a page close on someone already,
+## and with no words heard. Its shots are made again only when the page's times or the lines heard change.
+func _shot_of(i: int, l: Dictionary, at: float, going: float, t: float) -> Array:
+	if speech == null or not String(l["close"]).is_empty() or (l["closes"] as Dictionary).is_empty():
+		return ["", at]
+	var lines := speech.lines()
+	var off := heard_offset
+	var c: Dictionary = _cover.get(i, {})
+	if c.is_empty() or float(c["at"]) != at or float(c["going"]) != going or int(c["n"]) != lines.size() \
+			or float(c["off"]) != off:
+		var shown := PackedStringArray()
+		var key_of := {}
+		for d in l["members"]:
+			var m: Dictionary = d
+			if bool(m["own"]) and (l["closes"] as Dictionary).has(String(m["key"])):
+				shown.append(String(m["voice"]))
+				key_of[String(m["voice"])] = String(m["key"])
+		# ...on the words' own clock
+		c = {"at": at, "going": going, "n": lines.size(), "off": off, "key_of": key_of,
+			"shots": Coverage.shots(shown, lines, at - off, going - off)}
+		_cover[i] = c
+	var shots: Array = c["shots"]
+	var s: Dictionary = shots[Coverage.at(shots, t - off)]
+	return [String((c["key_of"] as Dictionary).get(String(s["on"]), "")), float(s["at"]) + off]
+
+
+## The member page layout [param l] is close on as it was laid out, "" for none.
+static func _close_key(l: Dictionary) -> String:
+	var close := String(l["close"]).to_lower()
+	if close.is_empty():
+		return ""
+	for d in l["members"]:
+		if String((d as Dictionary)["key"]).get_slice(":", 1) == close:
+			return String((d as Dictionary)["key"])
+	return ""
+
+
+## The sticker member [param d] of a laid-out page is drawn in at show time [param t]: its talking drawing while the voice that
+## is theirs has its mouth open ([member speech]) - a player's own, whenever they talk; the game master's, only while the frame
+## is close on them - else its own.
+func drawing_of(d: Dictionary, t: float) -> String:
+	var talks := String(d["speak"])
+	if talks.is_empty() or speech == null or (not bool(d["own"]) and _on != String(d["key"])):
+		return String(d["sticker"])
+	return talks if speech.open(String(d["voice"]), t - heard_offset) else String(d["sticker"])
 
 
 ## The face over the frame, where a page is close on a character in a close pose.
@@ -531,7 +649,7 @@ class _Layer extends Node2D:
 				if float((o as Dictionary)["stand"]) > float(d["stand"]):
 					taller += 1
 			s.z_index = 1 + int((d["rect"] as Rect2).end.y * 100.0) * 8 + taller
-			_place(s, b.sticker(String(d["sticker"])), d["rect"], bool(d["flip"]))
+			_place(s, b.sticker(b.drawing_of(d, t)), d["rect"], bool(d["flip"]))
 		for key in _members:
 			if not seen.has(key):
 				(_members[key] as Sprite2D).visible = false
