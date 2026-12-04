@@ -135,9 +135,11 @@ uniform float height = 0.4;
 uniform float whole = 0.0;
 uniform vec3 card : source_color = vec3(0.92, 0.9, 0.85);
 // how much of the light on one side of the card comes through to the other ([constant THROUGH], [PaperLight])
-uniform float through = 0.3;
+uniform float through = 0.0;
 const float SHEEN = 0.1;
 varying float seen_back;
+// (nothing printed here keeps its hue from the light, [PaperLight])
+varying float own_hue;
 // where this vertex is in the book's own space, for the fragment to keep to the pages' side, and where the eye is in it
 varying vec3 book_pos;
 varying vec3 book_eye;
@@ -180,16 +182,17 @@ void fragment() {
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = 0.88;
 	SPECULAR = SHEEN;
-	// card is thin: a side turned from the lamp takes what falls on its other side, by the angle it falls at
+	// what comes through the card from its other side ([constant THROUGH]: none), by the angle it falls at
 	BACKLIGHT = ALBEDO * through;
 	seen_back = 1.0;
+	own_hue = 0.0;
 }
 """ + PaperLight.GLSL
 
-## How much of the light on one side of a piece's card comes through to the other ([constant PIECE_SHADER]'s `through`): less
-## than a sheet of paper passes ([constant LegalPad.THROUGH]), and enough that a piece seen edge-on from its dark side is a card,
-## never a black line across the page behind it.
-const THROUGH := 0.3
+## How much of the light on one side of a piece's card comes through to the other ([constant PIECE_SHADER]'s `through`): none.
+## CARD IS OPAQUE: what passes carries every shadow that falls on the printed side, sharp, onto the blank back - a picture of
+## the scene on a face turned from it. A side turned from every lamp is lit by the room alone (the Environment's fill).
+const THROUGH := 0.0
 
 ## The desk the book lies on, dressed from the note's rows ([DeskDress]): its look, the Environment it is lit by, its light.
 var _desk := DeskDress.new()
@@ -211,7 +214,7 @@ var _warmed := -1                # the spread whose next one's pictures are bein
 # --- mount ---------------------------------------------------------------------------
 
 func mount(st: SubViewport) -> void:
-	# Boards, not paper: a page lies flat to the spine, and passes the light its pieces' card does.
+	# Boards, not paper: a page lies flat to the spine, and passes no more light than its pieces' card does.
 	for leaf in [bound._leaf_l, bound._leaf_r, bound._leaf_t]:
 		((leaf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("lift", 0.0)
 		((leaf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("through", THROUGH)

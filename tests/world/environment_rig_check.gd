@@ -25,9 +25,9 @@ extends SceneTree
 
 ## What each group of elements ([constant Surroundings.GROUPS]) feeds of a rig: a change to one of its elements re-dresses these
 ## parts alone.
-const GROUP_PARTS := {"light": ["light", "room", "own", "rays"], "air": ["fog", "air"], "sound": ["sound"]}
+const GROUP_PARTS := {"light": ["light", "room", "own", "rays"], "air": ["fog", "air"], "sound": ["sound", "wind"]}
 ## Every part a rig dresses.
-const PARTS := ["light", "room", "own", "lit", "rays", "fog", "air", "sound"]
+const PARTS := ["light", "room", "own", "wind", "lit", "rays", "fog", "air", "sound"]
 ## The number every element tried here is drawn with.
 const SEED := 4242
 

@@ -118,6 +118,43 @@ prompt:
       {"name": "...", "line": "...", "thing": ..., "materials": ...}: a few plain words for what it is, written as its name is
       (never a person's, a character's or a place's - it may stand in any scene), and `line` a sentence saying what it is now.
       Otherwise leave both out, and it keeps its own.
+# LOOKED AT AS BUILT, before it is kept (LibraryVersions.shown: a refine's version, and a prop first designed, RoleDesign): the
+# designer sees what its words built - pictures of
+# it and what was measured of it, {{adrift}} with `has_adrift` (each part that touches nothing, Props.adrift) - and writes again
+# what the builder read another way than it meant. {{spec}} is the prop as it answered it.
+made:
+  - "THE PROP, \"{{name}}\", as you wrote it for what was asked:"
+  - ""
+  - "<direction>"
+  - "{{direction}}"
+  - "</direction>"
+  - ""
+  - "<prop>"
+  - "{{spec}}"
+  - "</prop>"
+  - ""
+  - when: pictured
+    say: >-
+      The pictures show it AS BUILT from what you wrote, on a ground ruled in centimeters, a brighter line every five: from a
+      little above its front, from its right side, and from above.
+  - when: has_adrift
+    say: "Measured as built, by each part's whole extent:"
+  - when: has_adrift
+    say: "{{adrift}}"
+  - ""
+  - >-
+      Hold what was built against what you meant. A part standing apart from what it belongs to, a ring or a row of copies
+      lying off the form it should follow, a part hanging in the air or sunk out of sight, one passing through another, a
+      proportion that came out other than meant: each is the builder reading a part's writing another way than you meant it.
+      Find in the language below how that part is read - where its `at` puts it, what its copies go round, which way it
+      faces - and write it so it is built where it belongs.
+  - ""
+  - include: "table/set_dresser.thing_language"
+  - ""
+  - >-
+      If it is built as you meant, answer {} and nothing else. If not, answer the whole prop put right, changed and unchanged
+      parts alike - {"thing": {"parts": [...]}, "materials": {...}} - changing only what was not built as meant, and nothing
+      outside the JSON.
 # ASKED AGAIN, ONCE IT WAS PLACED: the scene looked at again, the place put right if it is not - never the prop changed here
 again:
   - "THE PROP, \"{{name}}\", was placed as the author asked:"

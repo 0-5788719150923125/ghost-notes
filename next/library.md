@@ -13,7 +13,9 @@ prop plays it, any shape, its working surface its part named `top` (`DeskMake.su
 drawn top was, the mat laid on it, the top's outline its surface's so the packer, a hand's place and the mat keep to it
 (`DeskLook._stand_desk`, `_on_surface`, `reach_in`). The desk's Choose… offers every kept prop with a `top`, and "New desk…" has an
 agent design one from a few words (`MakeShelf.show`, `RoleDesign.role_row`: told and held to the role's needs); opened in 3D it is
-refined into versions like any prop. Awaiting the author's verdict on a first real Refine, the names, the
+refined into versions like any prop. A refiner sees what its answer built before the version is kept - pictures of it and each
+part that touches nothing (`Props.adrift`) - and puts right once what the builder read another way than it meant
+(`LibraryVersions._looked_at`). Awaiting the author's verdict on a first real Refine, the names, the
 3D view, the Dex, kept voices by ear, and where the setting goes.
 
 ## Next
@@ -51,7 +53,9 @@ refined into versions like any prop. Awaiting the author's verdict on a first re
   top, its legs out of the shot.
 - Where the setting goes (what a scene stands on and how it is lit). The options are a Setting group on the Props card, shelves
   of desks and lights on the Dex, or both: the note's choice on the card, the ones worth keeping on the Dex.
-- A first real Refine: of a prop, the terminal, the radar and a phone.
+- A first real Refine: of a prop, the terminal, the radar and a phone - and whether the look at what it built catches what a
+  person would (a second agent call each refine), or the designer wants the pictures as a tool it calls as it works.
+- A prop first designed ("+ Add a prop", a role's "New…") seen as built before it is kept, as a refine is.
 - The names: Props, Dex, Used; face, feed, follow.
 - Kept voices by ear. The first Keep on the real voice host makes its first real sample.
 - The desk's things as the prop shader draws them under the desk's lamp.

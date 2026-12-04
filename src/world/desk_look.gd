@@ -1322,7 +1322,8 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 		root.add_child(node)
 		things.append({"key": String(t["kind"]), "role": String(t["kind"]), "made": made})
 		if not (made["wicks"] as Array).is_empty():
-			lit.append({"node": node, "wicks": made["wicks"], "glows": made["glows"], "meshes": made["meshes"]})
+			lit.append({"node": node, "wicks": made["wicks"], "flames": made.get("flames", []), "glows": made["glows"],
+				"meshes": made["meshes"]})
 	return {"node": root, "lit": lit, "things": things}
 
 
@@ -1384,6 +1385,11 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, mat: R
 	var sizes: Dictionary = look["sizes"] if look.get("sizes") is Dictionary else {}
 	var made_all: Array = []
 	var items: Array = []
+	# (nothing is laid under a book open on the desk, where it would be taken off, [method generate]: things lie round it, and
+	# one set down never sends another under it)
+	var under: Array = []
+	if c.get("clear") is Vector2:
+		under.append(Layout.box(-(c["clear"] as Vector2), c["clear"]))
 	for i in things.size():
 		var t: Dictionary = things[i]
 		var made := Props.build(t["thing"], t["materials"], hash([seed, "desk thing", String(t["kind"])]))
@@ -1402,7 +1408,7 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, mat: R
 		var burns := bool(row.get("lit", false)) or (kept and not (made["wicks"] as Array).is_empty())
 		var tall := bool(row["tall"]) or (kept and foot.size.y >= float(c["tall_h"]))
 		items.append({"size": foot, "rng": _rng(seed, "pack " + String(t["kind"])),
-			"class": "lit" if burns else ("tall" if tall else "flat"),
+			"class": "lit" if burns else ("tall" if tall else "flat"), "show": kept, "avoid": under,
 			"face": Layout.face_of(t["thing"], String(row.get("face", "")))})
 	# what is in the way: the pens lying by the pad (corners, with half the gap)
 	var placed: Array = []
@@ -1471,7 +1477,8 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, mat: R
 		root.add_child(node)
 		things_out.append({"key": kind, "role": kind, "made": made})
 		if not (made["wicks"] as Array).is_empty():
-			lit.append({"node": node, "wicks": made["wicks"], "glows": made["glows"], "meshes": made["meshes"]})
+			lit.append({"node": node, "wicks": made["wicks"], "flames": made.get("flames", []), "glows": made["glows"],
+				"meshes": made["meshes"]})
 
 
 ## Where on the desk a lamp of look [param look] stands: back from where its light hangs (the look's `lamp` `at`, the place its

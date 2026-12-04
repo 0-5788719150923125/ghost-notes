@@ -7,7 +7,10 @@ class_name BookPagePart
 ##
 ## Each visible page is a SubViewport drawn by [BookPagePart.PageCanvas], redrawn only when what is printed or lit on it changes.
 ## Four page targets cover the worst case, a turn (old left, old right, new left and new right all in shot). The words are lit as
-## a trail: each letter in its own hue the moment it is said, cooling back to ink ([constant BookKit.TRAIL_TAU]).
+## a trail: each letter in its own hue the moment it is said, cooling back to ink ([constant BookKit.TRAIL_TAU]). THE LIT WORDS
+## ARE SEEN IN ANY LIGHT: beside each page target is one of its lit letters alone ([method draw_glow], [BookPagePart.GlowCanvas]),
+## by which a leaf keeps their hue under a colored light ([PaperLight]'s `own_hue`) and lets them shine of their own in shadow
+## (`glow`).
 ##
 ## Its paper is rolled each session, cream (a novel's), or white (`paper`); its ink a warm near-black rolled with it, or a pen's
 ## ink by name (`ink`). Pages a pen writes (the part that answers `page_ink`, `page_written` and `page_sketches`: a writing page
@@ -30,6 +33,8 @@ const FIELDS := {
 		"blurb": "The ink words are set in where a voice names none: empty for a warm near-black rolled per session, else a pen's ink by name (`black`, `blue`)."},
 	"scale": {"label": "Sharpness", "type": "num", "default": 1.0,
 		"blurb": "A page target's pixels for each of the page's own: 1 for type seen whole; more where the camera comes close to what is drawn on it (a page of frames)."},
+	"glow": {"label": "Lit words' glow", "type": "num", "default": 0.2, "note": true, "range": [0.0, 1.0], "step": 0.02,
+		"blurb": "How much the words shine of their own as they are said, so they are read where shadow lies on the page: 0 colored ink alone, as dark as its page."},
 }
 ## A ruled page's rules and its margin line.
 const RULE_COL := Color(0.50, 0.66, 0.86, 0.78)
@@ -42,6 +47,12 @@ var _seed_hue := 0.0             # where the sentence rainbow starts, per sessio
 
 var _vps: Array = []             # 4 page SubViewports
 var _canvases: Array = []
+## Beside each page target, its lit letters alone ([method draw_glow]; none where a pen writes the pages), what each shows, and
+## how much they shine (`glow`).
+var _glows: Array = []
+var _glow_canvases: Array = []
+var _slot_glow := ["?", "?", "?", "?"]
+var _glow := 0.2
 var _slot_page := [-1, -1, -1, -1]
 var _slot_state := ["", "", "", ""]
 var _laid: Object = null         # the layout the page targets were last given pages of
@@ -125,6 +136,24 @@ func mount(st: SubViewport) -> void:
 		vp.add_child(c)
 		_vps.append(vp)
 		_canvases.append(c)
+		if _pen == null:
+			var gv := SubViewport.new()
+			gv.size = vp.size
+			gv.transparent_bg = true
+			gv.disable_3d = true
+			gv.render_target_update_mode = SubViewport.UPDATE_ONCE
+			add_child(gv)
+			var gc := GlowCanvas.new()
+			gc.book = self
+			gc.scale = Vector2(k, k)
+			gv.add_child(gc)
+			_glows.append(gv)
+			_glow_canvases.append(gc)
+	_glow = float(setting("glow"))
+
+
+func settings_changed() -> void:
+	_glow = float(setting("glow"))
 
 
 ## A page target's writing, under its pictures: its paper ([PaperCanvas]), the pen's ink over it ([InkPicture.PageLayer]) and the
@@ -174,6 +203,7 @@ func advance(_features, delta: float, bookend: float) -> void:
 func _redraw_all() -> void:
 	for i in 4:
 		_slot_state[i] = ""
+		_slot_glow[i] = "?"
 		_slot_dry[i] = -2
 		_slot_wet[i] = []
 
@@ -186,6 +216,7 @@ func _take_layout() -> void:
 	for i in 4:
 		_slot_page[i] = -1
 		_slot_state[i] = ""
+		_slot_glow[i] = "?"
 		_slot_dry[i] = -2
 		_slot_wet[i] = []
 
@@ -205,7 +236,15 @@ func _page_tex(page: int) -> Texture2D:
 			s = 0
 		_slot_page[s] = page
 		_slot_state[s] = ""
+		_slot_glow[s] = "?"
 	return (_vps[s] as SubViewport).get_texture()
+
+
+## The lit letters of [param page] alone, beside its page target ([method _page_tex], asked first): none where a pen writes the
+## pages.
+func _glow_tex(page: int) -> Texture2D:
+	var s := _slot_page.find(page)
+	return (_glows[s] as SubViewport).get_texture() if s >= 0 and s < _glows.size() else null
 
 
 ## (asked of the part that answers `book_refresh_pages`, else the page's own, [method _refresh_pages_own])
@@ -230,14 +269,26 @@ func _refresh_pages_own() -> void:
 		var page := int(_slot_page[i])
 		var c: PageCanvas = _canvases[i]
 		var hl := _highlight_for(page, r)
-		var state := "%d|%s|%s" % [page, str(hl), _page_state(page)]
+		# the page sits inside the margin: past its outer edge (left, on a left-hand page) and
+		# its top
+		var at := Vector2(_page_pad() if page % 2 == 0 else 0.0, _page_pad_top()) * _scale
+		var shown := str(hl)
+		# (a word lit: more than how far the page is read)
+		var lit := "%d|%s" % [page, shown] if hl.size() > 1 else ""
+		if lit != _slot_glow[i]:
+			_slot_glow[i] = lit
+			var g: GlowCanvas = _glow_canvases[i]
+			g.page = page
+			g.position = at
+			g.hl = hl
+			g.queue_redraw()
+			(_glows[i] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
+		var state := "%d|%s|%s" % [page, shown, _page_state(page)]
 		if state == _slot_state[i]:
 			continue
 		_slot_state[i] = state
 		c.page = page
-		# the page sits inside the margin: past its outer edge (left, on a left-hand page) and
-		# its top
-		c.position = Vector2(_page_pad() if page % 2 == 0 else 0.0, _page_pad_top()) * _scale
+		c.position = at
 		c.hl = hl
 		c.queue_redraw()
 		(_vps[i] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -364,6 +415,75 @@ func _highlight_for(page: int, r: Dictionary) -> Dictionary:
 		"frac": snappedf(float(r["frac"]), 0.02), "alpha": snappedf(float(r["alpha"]), 0.02)}
 
 
+## How dark a lit letter's ink is printed (its color's value): a colored ink on the paper, and the same hue at full value where it
+## is drawn alone ([method draw_glow]).
+const LIT_INK := 0.55
+
+
+## How lit letter [param k] of a word's [param n] is, 0 to 1: a word already said ([param said]) cooling since the voice passed
+## each letter (the word said from [param t0] to [param t1], now [param now]), the word being said lit up to the eased cursor
+## [param frac], freshest at the front.
+static func _letter_lit(k: int, n: int, said: bool, now: float, frac: float, t0: float, t1: float) -> float:
+	var at := (float(k) + 0.5) / float(maxi(n, 1))
+	if said:
+		return exp(-maxf(now - lerpf(t0, t1, at), 0.0) / BookKit.TRAIL_TAU)
+	if at <= frac:
+		return exp(-maxf((frac - at) * maxf(t1 - t0, 0.05), 0.0) / BookKit.TRAIL_TAU)
+	return 0.0
+
+
+## The color letter [param k] of word [param i] is lit in at [param now], at [param value]: its voice's hue stepping along the
+## text, its saturation the subtitles' wave (two slow incommensurate ripples).
+func _lit_color(i: int, k: int, now: float, value: float) -> Color:
+	var char0: PackedInt32Array = typeset._char0
+	var voice_of: PackedInt32Array = typeset._voice_of
+	var at := char0[i] + k if i < char0.size() else k
+	var hue := Scheme.voice_hue(_seed_hue + float(at) * BookKit.HUE_STEP, voice_of[i] if i < voice_of.size() else 0)
+	var wave := 0.5 + 0.35 * sin(float(at) * 0.21 - now * 0.9) + 0.15 * sin(float(at) * 0.36 + now * 0.45)
+	return Color.from_hsv(hue, lerpf(0.45, 0.9, clampf(wave, 0.0, 1.0)), value)
+
+
+## Glyph [param gl] of word [param i] (set at [param base], size [param fs], on [param page]) drawn in [param col]. Every word is
+## drawn this one way, lit or not: its own shaped glyphs, each at its own shaped position - two drawing paths would snap glyphs
+## to the pixel grid differently and move letters by a pixel as the highlight arrived.
+func _draw_glyph(ci: CanvasItem, gl: Dictionary, fs: int, i: int, base: Vector2, page: int, col: Color) -> void:
+	var gp := base + (gl["pos"] as Vector2)
+	var xf := _glyph_xform(i, int(gl["start"]), gp, page)
+	if xf == Transform2D.IDENTITY:
+		_ts.font_draw_glyph(gl["rid"], ci.get_canvas_item(), fs, gp, int(gl["index"]), col)
+	else:
+		ci.draw_set_transform_matrix(xf)
+		_ts.font_draw_glyph(gl["rid"], ci.get_canvas_item(), fs, Vector2.ZERO, int(gl["index"]), col)
+		ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## The letters lit on page [param page] under [param hl], alone on nothing: each where the page prints it, in its hue at full
+## value, as opaque as it is lit - what a leaf keeps the hue of and lets shine ([constant BoundBookPart.LEAF_SHADER]).
+func draw_glow(ci: CanvasItem, page: int, hl: Dictionary) -> void:
+	var lay: BookLayout = typeset._layout
+	var li := int(hl.get("word", -1))
+	var alpha := float(hl.get("alpha", 0.0))
+	if lay == null or page < 0 or page >= lay.pages.size() or li < 0 or alpha <= 0.0:
+		return
+	var lay_t: Dictionary = typeset._lay_t
+	var lay_t0: Dictionary = typeset._lay_t0
+	var now := float(hl.get("now", 0.0))
+	var frac := float(hl.get("frac", 0.0))
+	for wi in lay.pages[page]["words"]:
+		var i := int(wi)
+		if i > li or (i < li and now - float(lay_t.get(i, -1e9)) > BookKit.TRAIL_TAU * 4.0):
+			continue
+		var w: Dictionary = lay.words[i]
+		var text := String(w["text"])
+		var fs := int(w["fs"])
+		var t0 := float(lay_t0.get(i, now))
+		var t1 := float(lay_t.get(i, now))
+		for gl in _glyphs(lay.face(int(w["emph"])), text, fs):
+			var g := _letter_lit(int(gl["start"]), text.length(), i < li, now, frac, t0, t1)
+			if g > 0.01:
+				_draw_glyph(ci, gl, fs, i, w["base"], int(w["page"]), Color(_lit_color(i, int(gl["start"]), now, 1.0), g * alpha))
+
+
 ## (asked of the part that answers `book_draw_page`, else the page's own, [method draw_page_own])
 func draw_page(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 	var by := _answer("book_draw_page")
@@ -390,8 +510,6 @@ func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 		return
 	var lay_t: Dictionary = typeset._lay_t
 	var lay_t0: Dictionary = typeset._lay_t0
-	var char0: PackedInt32Array = typeset._char0
-	var voice_of: PackedInt32Array = typeset._voice_of
 	var pg: Dictionary = lay.pages[page]
 	_draw_paper(ci, pg)
 	var alpha := float(hl.get("alpha", 0.0))
@@ -423,30 +541,10 @@ func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 			var k := int(gl["start"])
 			var col := ink
 			if lit:
-				var at := (float(k) + 0.5) / float(maxi(n, 1))
-				var g := 0.0
-				if i < li:
-					g = exp(-maxf(now - lerpf(t0, t1, at), 0.0) / BookKit.TRAIL_TAU)
-				elif at <= frac:
-					# the word being said: lit up to the eased cursor, freshest at the front
-					g = exp(-maxf((frac - at) * maxf(t1 - t0, 0.05), 0.0) / BookKit.TRAIL_TAU)
+				var g := _letter_lit(k, n, i < li, now, frac, t0, t1)
 				if g > 0.01:
-					var ci_i := char0[i] + k if i < char0.size() else k
-					var hue := Scheme.voice_hue(_seed_hue + float(ci_i) * BookKit.HUE_STEP, voice_of[i] if i < voice_of.size()
-						else 0)
-					# the subtitles' saturation wave: two slow incommensurate ripples along the text
-					var sw := 0.5 + 0.35 * sin(float(ci_i) * 0.21 - now * 0.9) \
-						+ 0.15 * sin(float(ci_i) * 0.36 + now * 0.45)
-					var sat := lerpf(0.45, 0.9, clampf(sw, 0.0, 1.0))
-					col = ink.lerp(Color.from_hsv(hue, sat, 0.55), g * alpha)
-			var gp := base + (gl["pos"] as Vector2)
-			var xf := _glyph_xform(i, k, gp, int(w["page"]))
-			if xf == Transform2D.IDENTITY:
-				_ts.font_draw_glyph(gl["rid"], ci.get_canvas_item(), fs, gp, int(gl["index"]), col)
-			else:
-				ci.draw_set_transform_matrix(xf)
-				_ts.font_draw_glyph(gl["rid"], ci.get_canvas_item(), fs, Vector2.ZERO, int(gl["index"]), col)
-				ci.draw_set_transform_matrix(Transform2D.IDENTITY)
+					col = ink.lerp(_lit_color(i, k, now, LIT_INK), g * alpha)
+			_draw_glyph(ci, gl, fs, i, base, int(w["page"]), col)
 		_decorate_word(ci, i, w, ink)
 	for lb in pg["labels"]:
 		var l: Dictionary = lb
@@ -740,3 +838,15 @@ class PageCanvas:
 	func _draw() -> void:
 		if book != null:
 			book.draw_page(self, page, hl)
+
+
+## A page's lit letters alone ([method BookPagePart.draw_glow]).
+class GlowCanvas:
+	extends Node2D
+	var book = null
+	var page := -1
+	var hl := {}
+
+	func _draw() -> void:
+		if book != null:
+			book.draw_glow(self, page, hl)

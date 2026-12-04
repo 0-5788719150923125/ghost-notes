@@ -6,8 +6,8 @@ extends "res://tests/unit_case.gd"
 ## - what was picked is what lies on it, each once, the mat under the pad (control: nothing picked, the seed draws its own);
 ## - a desk lit by candles and given none has a taper set down, since its page would have no light of its own (control: the same
 ##   picks by daylight have none);
-## - dressed, the set's `clear` takes away what stands in the rect it names (control: dressed without it, the same desk keeps
-##   what stands there);
+## - dressed, things lie round the rect the set's `clear` names, none in it and none lost (control: dressed without it, the same
+##   desk has things standing there);
 ## - its numbers are what its definition tells it ([constant DeskLook.FIELDS]): told five things, a drawn desk has more than told
 ##   none; told every chosen thing leans right, they stand to the pad's right, and told none does, to its left (control: told
 ##   nothing, the desk is the one its number draws); told its `layout`, it is placed by that recipe of data/layouts/ (control:
@@ -34,8 +34,9 @@ func _init() -> void:
 	var near := _near(whole["things"], Vector2(0.3, 0.3))
 	var cleared := DeskLook.generate({"look": day, "seed": 5}, {"clear": [0.3, 0.3]})
 	_ok(near > 0 and _near(cleared["things"], Vector2(0.3, 0.3)) == 0
-		and (cleared["things"] as Array).size() == (whole["things"] as Array).size() - near,
-		"the set's clear takes away the %d standing in its rect, the rest kept (control: dressed without it, they stand)" % near)
+		and (cleared["things"] as Array).size() == (whole["things"] as Array).size(),
+		"round the set's clear nothing stands in its rect and nothing is lost (%d of %d; control: dressed without it, %d stand there)"
+			% [(cleared["things"] as Array).size(), (whole["things"] as Array).size(), near])
 	(whole["root"] as Node).free()
 	(cleared["root"] as Node).free()
 	var many := DeskLook.of(5, {}, {"fills": [[5, 1.0]]})

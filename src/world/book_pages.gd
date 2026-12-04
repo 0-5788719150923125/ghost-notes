@@ -33,6 +33,8 @@ const FIELDS := {
 		"blurb": "What a footnote is marked with, counted afresh on each page: `numbers` 1, 2, 3 or `letters` a, b, c."},
 	"references": {"label": "References", "type": "choice", "options": ["hidden", "printed"], "default": "hidden", "note": true,
 		"blurb": "With footnotes, the references section at the end of the note (found by its shape): `hidden`, its footnotes carrying it, or `printed` as written."},
+	"lead": {"label": "Lit words lead", "type": "num", "default": 0.3, "note": true, "range": [0.0, 1.0], "step": 0.05,
+		"blurb": "How far ahead of the voice the words light on the page (seconds). The eye that lights them is eased and trails the voice by about 0.2: at that a word lights as it is said, past it a little before."},
 }
 
 var _subs = null                 # the Subtitles node: words, clock and the eased cursor
@@ -111,6 +113,13 @@ func citations_how() -> Dictionary:
 func settings_changed() -> void:
 	super.settings_changed()
 	_retype = true
+	_lead(float(setting("lead")))
+
+
+## The eye that lights the words reads [param secs] ahead of the voice ([member Subtitles.lead]), where what was bound has one.
+func _lead(secs: float) -> void:
+	if _subs != null and is_instance_valid(_subs) and "lead" in _subs:
+		_subs.lead = secs
 
 
 func begin_session() -> void:
@@ -123,6 +132,7 @@ func begin_session() -> void:
 ## The session is over: the book let go.
 func release() -> void:
 	super.release()
+	_lead(0.0)
 	_subs = null
 	_reset_map()
 	for path in _loading:
@@ -142,6 +152,7 @@ func bind_captions(subs) -> bool:
 	if laid_by != null:
 		return false
 	_subs = subs
+	_lead(float(setting("lead")))
 	_source = ""
 	_fallback_n = -1
 	format.doc_forget()

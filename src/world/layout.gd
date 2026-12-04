@@ -164,11 +164,21 @@ static func _in_zone(p: Vector2, z: Array) -> bool:
 
 # --- pack -------------------------------------------------------------------------------------------------------------
 
-## Things packed by the recipe's `pack` row [param rule]. [param items]: each `{size, class, face, rng, lean}` - `size` the
+## The step of a search of the whole reach for a place ([method pack], meters).
+const SWEEP := 0.015
+
+
+## Things packed by the recipe's `pack` row [param rule]. [param items]: each `{size, class, face, rng, lean, show}` - `size` the
 ## box it fills (an AABB about its own origin), `class` a key of the row's `classes` (one that is `rise`'s `from` and as high as
-## its `at` is its `to`), `face` what of it must be seen (a Rect2 in its own space; empty: all of it), `rng` its own generator.
+## its `at` is its `to`), `face` what of it must be seen (a Rect2 in its own space; empty: all of it), `rng` its own generator,
+## `show` whether it is set where it is seen whatever its class (one that stands round a band is kept in the frame too), `avoid`
+## what it alone keeps off (polygons, x z).
 ## [param placed]: the footprints down already (polygons, x z). [param first_right]: whether the first thing that stands round
 ## a band (`toward`) takes its right band; each after it takes the other side from the last.
+##
+## A thing is tried in places drawn by its own generator; where none is clear - or none wholly in the frame, for one that is
+## shown - THE WHOLE REACH IS SEARCHED, a step of [constant SWEEP] at a time, lying each way: a thing is left off only where no
+## place on the whole top is clear of the rest.
 ##
 ## Back in packing order: each `{i, at, turn, foot, bare}` - its index in [param items], its middle (x, z), its turn (radians
 ## about up), its footprint with half the gap round it and without - or `{i}` where no place was clear.
@@ -238,6 +248,45 @@ static func pack(rule: Dictionary, items: Array, ctx: Dictionary, placed: Array,
 			zones_key = String(way["keep_out"])
 		var zones := keep_out(sets, zones_key, ctx)
 		var snug: Dictionary = cls.get("snug", {})
+		var show := bool(it.get("show", false))
+		var avoid: Array = it.get("avoid", [])
+		# a place tried: {} where it is not clear, else what it scores and how much of the thing is out of the frame
+		var tried := func(at: Vector2, th: float) -> Dictionary:
+			var foot := PackedVector2Array()
+			var bare := PackedVector2Array()
+			for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+				foot.append(at + turned((half + Vector2.ONE * gap * 0.5) * (corner as Vector2), th))
+				bare.append(at + turned(half * (corner as Vector2), th))
+			for f in zones:
+				if overlap(bare, f):
+					return {}
+			for f in avoid:
+				if overlap(bare, f):
+					return {}
+			for f in taken:
+				if overlap(foot, f):
+					return {}
+			var score := r.randf() * jitter
+			var outside := 0.0
+			if not toward.is_empty():
+				score += at.distance_to(band.get_center())
+			if toward.is_empty() or show:
+				# out of the frame at all costs a step, and then by how much: wholly in it wherever there is room
+				outside = 1.0 - area(Geometry2D.intersect_polygons(bare, seen)) / maxf(area([bare]), 1e-8)
+				if shown.size.x > 0.0:
+					# a face kept in the frame first, the rest of it after
+					var seen_face := PackedVector2Array()
+					for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+						seen_face.append(at + turned(shown.get_center() - mid + shown.size * 0.5 * (corner as Vector2), th))
+					var rest := outside
+					outside = 1.0 - area(Geometry2D.intersect_polygons(seen_face, seen)) / maxf(area([seen_face]), 1e-8)
+					score += out_cost * rest_share * rest
+				if toward.is_empty():
+					score += gap_to(bare, near) + out_cost * outside + (edge_cost if outside > edge_from else 0.0) \
+						+ (side_cost if (at.x > 0.0) != leans_right else 0.0)
+				else:
+					score += out_cost * outside + (edge_cost if outside > edge_from else 0.0)
+			return {"score": score, "at": at, "turn": th, "foot": foot, "bare": bare, "outside": outside}
 		var best := {}
 		for _try in tries:
 			# turned: a long thing mostly along the anchor's side, either end first; any other half the time square to it, and
@@ -266,39 +315,20 @@ static func pack(rule: Dictionary, items: Array, ctx: Dictionary, placed: Array,
 					at.x = value(snug["left"], ctx) - reach.x - snug_off - pow(r.randf(), 2.0) * snug_spread
 			if at.y < back or not reach_all.has_point(at):
 				continue
-			var foot := PackedVector2Array()
-			var bare := PackedVector2Array()
-			for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-				foot.append(at + turned((half + Vector2.ONE * gap * 0.5) * (corner as Vector2), th))
-				bare.append(at + turned(half * (corner as Vector2), th))
-			var clear := true
-			for f in zones:
-				if overlap(bare, f):
-					clear = false
-					break
-			for f in taken:
-				if clear and overlap(foot, f):
-					clear = false
-			if not clear:
-				continue
-			var score := r.randf() * jitter
-			if not toward.is_empty():
-				score += at.distance_to(band.get_center())
-			else:
-				# out of the frame at all costs a step, and then by how much: wholly in it wherever there is room
-				var outside := 1.0 - area(Geometry2D.intersect_polygons(bare, seen)) / maxf(area([bare]), 1e-8)
-				if shown.size.x > 0.0:
-					# a face kept in the frame first, the rest of it after
-					var seen_face := PackedVector2Array()
-					for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
-						seen_face.append(at + turned(shown.get_center() - mid + shown.size * 0.5 * (corner as Vector2), th))
-					var rest := outside
-					outside = 1.0 - area(Geometry2D.intersect_polygons(seen_face, seen)) / maxf(area([seen_face]), 1e-8)
-					score += out_cost * rest_share * rest
-				score += gap_to(bare, near) + out_cost * outside + (edge_cost if outside > edge_from else 0.0) \
-					+ (side_cost if (at.x > 0.0) != leans_right else 0.0)
-			if best.is_empty() or score < float(best["score"]):
-				best = {"score": score, "at": at, "turn": th, "foot": foot, "bare": bare}
+			var got: Dictionary = tried.call(at, th)
+			if not got.is_empty() and (best.is_empty() or float(got["score"]) < float(best["score"])):
+				best = got
+		if best.is_empty() or (show and float(best["outside"]) > 0.0):
+			var z := maxf(reach_all.position.y, back)
+			while z <= reach_all.end.y:
+				var x := reach_all.position.x
+				while x <= reach_all.end.x:
+					for th in [0.0, PI * 0.5]:
+						var got: Dictionary = tried.call(Vector2(x, z), th)
+						if not got.is_empty() and (best.is_empty() or float(got["score"]) < float(best["score"])):
+							best = got
+					x += SWEEP
+				z += SWEEP
 		if best.is_empty():
 			results.append({"i": i})
 			continue

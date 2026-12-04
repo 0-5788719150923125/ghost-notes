@@ -48,7 +48,7 @@ Each kind of element (`Surroundings.KINDS`): the Dex's shelf it stands on, and w
 | `embers` Embers | `air` |  | Sparks rising from somewhere below, flickering, winking out. |
 | `snow` Snow | `air` |  | Flakes falling slowly, drifting as they fall - snow, ash, pollen. |
 | `rain` Rain | `sound` | yes | Rain falling outside, or on what is over the scene. |
-| `wind` Wind | `sound` | yes | A wind outside, moaning round the eaves in a gust. |
+| `wind` Wind | `sound` | yes | A wind, gentle or hard, steady or gusting: heard round the scene, and as much of it as gets in leaning the flames that burn there, their light and shadows moving with them. |
 | `fire` Fire | `sound` | yes | A fire burning nearby, crackling - a hearth, a stove. |
 | `insects` Insects | `sound` | yes | Crickets in the grass, chirp after chirp, or cicadas swelling in the trees. |
 | `stream` Stream | `sound` | yes | Running water - a brook, a fountain, a gutter after rain. |
@@ -193,7 +193,7 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
 | `count` How many | How many of them there are: a few, to a cloud of them. | `int` | 1 to 600 | never: its default until set |
-| `size` Size | How big each is (mm). | `float` |  | never: its default until set |
+| `size` Size | How big each is (mm): 0 too small to see. | `float` |  | never: its default until set |
 | `glow` Glow | How brightly each glows. | `float` | 0 to 1 | never: its default until set |
 | `speed` Speed | How fast they wander. | `float` | 0 to 1 | never: its default until set |
 | `color` Color | Their color. | `color` |  | never: its default until set |
@@ -209,8 +209,11 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `level` Level | How loud the wind is. | `float` | 0 to 1 | 0.4 to 0.75 |
 | `through` Through | What it blows through. | `enum` |  | `eaves`, `trees`, `open` |
+| `strength` Strength | How hard it blows: 0.2 a breath, 0.5 a breeze, 1 a strong wind. | `float` | 0 to 1 | 0.2 to 0.5 |
+| `gusts` Gusts | How gusty it is: 0 a steady wind, 1 every gust far over the breeze. | `float` | 0 to 1 | 0.3 to 0.7 |
+| `lulls` Lulls | How far it dies away between its gusts: 0 a constant wind, 1 falling to nothing before the next gust swells. | `float` | 0 to 1 | 0.3 to 0.6 |
+| `draft` Draft | How much of it gets in where a flame burns, leaning it and moving its light and its shadows: 0 a wind only heard, 1 the open air. | `float` | 0 to 1 | 0.25 to 0.6 |
 
 ### Heard: `fire` (`SOUND_FIELDS`)
 
@@ -259,7 +262,6 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `level` Level | How loud the ride is. | `float` | 0 to 1 | 0.4 to 0.75 |
 
 ### Every sound (`VOLUME_FIELD`, `TONE_FIELD`)
 
@@ -267,7 +269,7 @@ Beside its own properties, every sound has these: never drawn, as it is made unt
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `volume` Volume | How loud it is, over how it is made (dB): 0 as it is, below quieter, above louder. | `float` | -30 to 30 | never: its default until set |
+| `volume` Level | How loud it is, over how it is made (dB): 0 as it is, below quieter, above louder. | `float` | -30 to 30 | never: its default until set |
 | `tone` Tone | How dark or bright it is, over how it is made: below 0 duller and deeper, above 0 brighter and thinner. | `float` | -1 to 1 | never: its default until set |
 
 ### A sound's own words (`HEARD_WORDS`)

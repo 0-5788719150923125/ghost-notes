@@ -595,7 +595,7 @@ func _check_places() -> void:
 		"control: its own place alone moves it alone; a thing the scene has not is refused (%s)" % str(stranger))
 	Rules.missing.clear()
 	var scene := {"now": {"y": 2.0}, "fields": SetPlaces.PLACE_FIELDS, "role": "camera", "roles": fake["roles"],
-		"needs": RoleDesign.needs_text("camera")}
+		"needs": RoleDesign.needs_text("camera"), "place": fake["place"]}
 	var first := LibraryVersions.prompt("a camera", "", {"parts": []}, {}, "set it on the tripod", false, scene,
 		{"report": "THE STUDIO, measured.", "views": []})
 	var again := LibraryVersions.prompt("a camera", "", {"parts": []}, {}, "set it on the tripod", false, scene,

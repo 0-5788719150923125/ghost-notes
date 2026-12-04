@@ -7,7 +7,8 @@ class_name LibraryVersions
 ## - its versions' home, kept only when a person keeps it.
 ## Refining hands the version shown to an agent - the writer a person picks ([AgentPick]) - with three pictures of it as built
 ## ([method PropStudio.views]) and the author's direction, as rules/table/prop_refiner.yaml tells it; what it answers is added as
-## a new version ([method land]), never used until a person chooses it - with the name and line it gives where the change made it
+## a new version ([method land]) once the agent has seen it as built and put right what was not built as it meant ([method
+## _looked_at]), never used until a person chooses it - with the name and line it gives where the change made it
 ## something else, which the prop takes when that version is used ([method ThingLibrary.use_version]). One refining a prop at a
 ## time, any number of props at once, each running to its end whoever lets go of it ([method start_refine], [PropRefining]); one
 ## given up adds nothing.
@@ -228,8 +229,13 @@ func refine(name: String, from: int, direction: String, pick: Dictionary, told: 
 				(out["moved"] as Dictionary).merge(fixed["moved"], true)
 				if fixed.has("place"):
 					out["placed"] = fixed["place"]
-	# a changed prop, where it answered one: a new version - and, where its scene works something on it that the version lacks,
-	# put right once, told what
+	# a changed prop, where it answered one, is looked at as built before it is kept, and put right once where it was not built
+	# as meant
+	if not thing_in(text).is_empty() and not bool(scene.get("fixing", false)):
+		text = await _looked_at(name, e, v["thing"], text, direction, spec, told, scene)
+		if text.is_empty():
+			return {"error": "stopped"} if not out.has("moved") else out
+	# ...then a new version - and, where its scene works something on it that the version lacks, put right once, told what
 	if not (thing_in(text)).is_empty():
 		var landed := land(name, text, direction, by_of(pick), v["thing"], from)
 		if landed.has("error") and out.has("moved"):
@@ -252,6 +258,119 @@ func refine(name: String, from: int, direction: String, pick: Dictionary, told: 
 		out = {"error": "the agent's answer is neither a prop nor a place"}
 	library.refresh()
 	return out
+
+
+## The prop the agent answered ([param text]) built, pictured and measured, and the agent asked once whether that is what it
+## meant (rules/table/prop_refiner.yaml `made`): the answer put right where it gives one, else [param text] as it was, and ""
+## where it was stopped. A designer
+## that never sees what its words built keeps what the builder read another way - a ring of copies lying off the form it
+## should follow.
+func _looked_at(name: String, e: Dictionary, was: Dictionary, text: String, direction: String, spec: Dictionary, told: Callable,
+	scene: Dictionary) -> String:
+	var a := answered(text, was)
+	if a.has("error"):
+		return text
+	if told.is_valid():
+		told.call("looking at what it made")
+	# (held as its own while it is looked at: stopped here, it is given up)
+	_jobs[name] = ""
+	var show := await shown(name, String(e.get("line", "")), a["thing"], a["materials"], direction,
+		String(spec["dir"]).path_join("made"), scene["views"] if scene.get("views") is Callable else Callable())
+	if not _jobs.has(name):
+		return ""
+	_jobs.erase(name)
+	if show.is_empty():
+		return text
+	var job := AgentJobs.submit(spec.merged(show, true))
+	if job.is_empty():
+		return text
+	_jobs[name] = job
+	while true:
+		var st := AgentJobs.state(job)
+		if st != "queued" and st != "running":
+			break
+		if told.is_valid():
+			told.call(AgentJobs.activity(job))
+		await PropStudio.tree().process_frame
+	var res := AgentJobs.result(job)
+	AgentJobs.forget(job)
+	_jobs.erase(_jobs.find_key(job) if _jobs.find_key(job) != null else name)
+	if String(res.get("error", "")) == "cancelled":
+		return ""
+	return put_right(text, String(res.get("text", "")) if bool(res.get("ok", false)) else "")
+
+
+## What an agent is shown of the prop it answered ([param thing] of [param materials], called [param name], written as
+## [param direction] asked), built: `{system, prompt, images, dir}` for its job - pictures of it in [param dir] (taken by
+## [param views] where its scene dresses it, else [method PropStudio.views]) and what was measured of it ([method
+## PropStudio.adrift]) - or {} where it builds nothing or there is nothing to show. For every designer of a prop: a refine
+## ([method _looked_at]) and a first design ([RoleDesign]).
+static func shown(name: String, line: String, thing: Dictionary, materials: Dictionary, direction: String, dir: String,
+	views := Callable()) -> Dictionary:
+	var t := thing.duplicate(true)
+	t["name"] = name
+	var made := ThingLibrary.sanitized({"name": name, "thing": t, "materials": materials, "line": line})
+	if made.is_empty():
+		return {}
+	var pics: Array = await views.call(made["thing"], made["materials"], String(made["hash"]), dir) if views.is_valid() \
+		else await PropStudio.views(made["thing"], made["materials"], String(made["hash"]), dir)
+	var adrift := await PropStudio.adrift(made["thing"], made["materials"], String(made["hash"]))
+	if pics.is_empty() and adrift.is_empty():
+		return {}
+	var p := made_prompt(name, made["thing"], made["materials"], direction, not pics.is_empty(), adrift)
+	return {"system": String(p["system"]), "prompt": String(p["prompt"]), "dir": dir, "images": _labeled(pics, {})}
+
+
+## What an agent is asked of the prop it answered, built ([method shown]): `{system, prompt}`. [param pictured]: pictures
+## of it as built come with it; [param adrift] what was measured of it ([method Props.adrift]).
+static func made_prompt(name: String, thing: Dictionary, materials: Dictionary, direction: String, pictured: bool,
+	adrift: PackedStringArray) -> Dictionary:
+	var t := thing.duplicate(true)
+	t.erase("name")
+	var working := Props.played(thing.get("parts", []) if thing.get("parts") is Array else [])
+	var vars := {"name": name, "spec": JSON.stringify({"thing": t, "materials": materials}, "  "),
+		"direction": direction.strip_edges(), "props": Props.describe(working), "max_parts": Props.MAX_PARTS, "cardless": true,
+		"tools": false, "pictured": pictured, "working": working, "ornaments": OrnamentLibrary.listing(),
+		"textures": OrnamentLibrary.listing(OrnamentLibrary.TEXTURE), "has_adrift": not adrift.is_empty(),
+		"adrift": "\n".join(PackedStringArray(Array(adrift).map(func(l: String) -> String: return "- " + l)))}
+	return {"system": Rules.say("table/prop_refiner.system", vars), "prompt": Rules.say("table/prop_refiner.made", vars)}
+
+
+## The answer kept once the agent has looked at what [param first] built: [param again] where it gives a prop (what it put
+## right, with the name and line the first gave where it leaves them out), else [param first] - it was built as meant, or the
+## agent gave no answer.
+static func put_right(first: String, again: String) -> String:
+	var fixed: Variant = TextGen.extract_json(again)
+	if thing_in(again).is_empty() or not (fixed is Dictionary):
+		return first
+	var d: Dictionary = fixed if (fixed as Dictionary).get("thing") is Dictionary else {"thing": fixed}
+	var was: Variant = TextGen.extract_json(first)
+	if was is Dictionary and (was as Dictionary).get("thing") is Dictionary:
+		for k in ["name", "line", "place", "places"]:
+			if (was as Dictionary).has(k) and not d.has(k):
+				d[k] = (was as Dictionary)[k]
+		if not (d.get("materials") is Dictionary) and (was as Dictionary).get("materials") is Dictionary:
+			d["materials"] = (was as Dictionary)["materials"]
+	return JSON.stringify(d)
+
+
+## The prop an agent's answer [param text] gives: `{thing, materials, name, line}` - its thing with the scale of [param was]
+## (the version refined) kept where it leaves it out, and the name and line it gives - or `{error}` where it is no prop.
+static func answered(text: String, was: Dictionary = {}) -> Dictionary:
+	var got: Variant = TextGen.extract_json(text)
+	if not (got is Dictionary):
+		return {"error": "the agent's answer is not a prop"}
+	var d: Dictionary = got
+	var thing: Dictionary = d["thing"] if d.get("thing") is Dictionary else d
+	if not (thing.get("parts") is Array):
+		return {"error": "the agent's answer has no parts"}
+	thing = thing.duplicate(true)
+	thing.erase("materials")
+	if was.has("scale") and not thing.has("scale"):
+		thing["scale"] = was["scale"]
+	return {"thing": thing, "materials": d["materials"] if d.get("materials") is Dictionary else {},
+		"name": String(d["name"]).strip_edges() if d.get("thing") is Dictionary and d.get("name") is String else "",
+		"line": String(d["line"]).strip_edges() if d.get("line") is String else ""}
 
 
 ## The pictures a refine is shown, each labeled: the prop's own (from the front, the side, above) and the scene's ([param seen]
@@ -380,22 +499,12 @@ static func prompt(name: String, line: String, thing: Dictionary, materials: Dic
 ## `line` it gives kept on the version: `{index, name}` (what the version is called), or `{error}` where it is no prop or builds
 ## nothing.
 static func land(name: String, text: String, direction: String, by: String, was: Dictionary = {}, from := -1) -> Dictionary:
-	var got: Variant = TextGen.extract_json(text)
-	if not (got is Dictionary):
-		return {"error": "the agent's answer is not a prop"}
-	var d: Dictionary = got
-	var thing: Dictionary = d["thing"] if d.get("thing") is Dictionary else d
-	if not (thing.get("parts") is Array):
-		return {"error": "the agent's answer has no parts"}
-	thing = thing.duplicate(true)
-	thing.erase("materials")
-	if was.has("scale") and not thing.has("scale"):
-		thing["scale"] = was["scale"]
-	var mats: Dictionary = d["materials"] if d.get("materials") is Dictionary else {}
-	var called := String(d["name"]).strip_edges() if d.get("thing") is Dictionary and d.get("name") is String else ""
-	var said := String(d["line"]).strip_edges() if d.get("line") is String else ""
+	var a := answered(text, was)
+	if a.has("error"):
+		return a
 	var why: Array = []
-	var i := ThingLibrary.add_version(name, thing, mats, direction, by, why, from, called, said)
+	var i := ThingLibrary.add_version(name, a["thing"], a["materials"], direction, by, why, from, String(a["name"]),
+		String(a["line"]))
 	if i < 0:
 		return {"error": "; ".join(PackedStringArray(why))}
 	var e := ThingLibrary.read(name)

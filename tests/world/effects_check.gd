@@ -23,6 +23,8 @@ extends SceneTree
 ## - Nothing flies through what stands: a mote over the table or a thing on it stays above its top - a lit one by LIT_CLEAR, where
 ##   its light at full glow burns no spot that blooms - and the floor lifting it over a thing never makes it jump. Two-sided: with
 ##   nothing under them motes go into the table.
+## - Dust round the camera (`where` "around"): a box held before the lens, AROUND_MORE motes for each asked, on the GPU whatever
+##   blows, the wind's run handed by its draft (control: no draft, none handed); a look that does more than drift is left out.
 ## - Built: a fog volume per fog, a sprite per mote, no more lights than the cap. Motes that only drift (dust) are posed on the
 ##   GPU, as many as MAX_ADRIFT and outside the all-motes cap, at their homes with their ways of wandering; the control, dust on
 ##   visits, is posed on the CPU and held to MAX_MOTES.
@@ -163,6 +165,56 @@ func _motes() -> bool:
 		"dust on visits asking for more than the CPU affords has the rest drifting on the GPU (%d)"
 			% (((more["layer"] as Dictionary)["mm"] as MultiMesh).instance_count if not more.is_empty() else 0))
 	still.release()
+	# dust round the camera: a box held before the lens, filled wherever the camera goes - on the GPU whatever blows, AROUND_MORE
+	# motes for each asked, the wind's run handed by its draft; the controls: no draft and none is handed, and a look that
+	# does more than drift keeps to a place of the scene
+	var round_fx := _clean([{"kind": "motes", "look": "dust", "where": "around", "count": 100, "draft": 0.5},
+		{"kind": "motes", "look": "dust", "where": "around", "count": 100},
+		{"kind": "motes", "look": "pixie", "where": "around", "count": 3}])
+	_ok(round_fx.size() == 2 and String(round_fx[0]["where"]) == Effects.AROUND
+		and is_equal_approx(float(round_fx[0]["draft"]), 0.5)
+		and is_zero_approx(float(round_fx[1]["draft"])),
+		"dust is written round the camera, with its draft; a pixie with no place of the scene is left out (%d kept)"
+			% round_fx.size())
+	var blowing := stage.duplicate()
+	blowing["draft"] = {"wind": Winds.plan({"from": 90.0, "strength": 0.6, "gusts": 0.5, "every": 20.0}, 3), "share": 1.0}
+	var round := Effects.build(round_fx, blowing, 5)
+	var carried: Dictionary = round.motes[0]
+	var rmat: ShaderMaterial = (carried["layer"] as Dictionary)["mat"]
+	var smat: ShaderMaterial = ((round.motes[1] as Dictionary)["layer"] as Dictionary)["mat"]
+	round.tick(30.0)
+	var held: Vector3 = rmat.get_shader_parameter("around")
+	_ok(bool(carried["drifting"]) and ((carried["layer"] as Dictionary)["mm"] as MultiMesh).instance_count
+		== 100 * Effects.AROUND_MORE and held.z >= Effects.AROUND_FAR.x and held.z <= Effects.AROUND_FAR.y and held.x > held.y,
+		"dust round the camera drifts on the GPU in a wind, %d motes in a box %s before the lens"
+			% [((carried["layer"] as Dictionary)["mm"] as MultiMesh).instance_count, str(held)])
+	var run: Variant = rmat.get_shader_parameter("air_carried")
+	_ok(run is Vector3 and (run as Vector3).length() > 0.02, "the wind has carried it by its draft: %s" % str(run))
+	# it rides the room's air: a gust speeds it up over a second or two, never at once, and it is still going after the gust
+	# is over - the control: the gust's own air is at rest by then. Never still before one: the breeze carries it.
+	var wind: Dictionary = (blowing["draft"] as Dictionary)["wind"]
+	var starts: PackedFloat32Array = wind["starts"]
+	var gi := 1
+	while gi + 2 < starts.size() and (starts[gi + 1] - starts[gi] < Winds.LONGEST + 2.0 or starts[gi] - starts[gi - 1] < 12.0):
+		gi += 1
+	var g0 := float(starts[gi])
+	var speed := func(t: float) -> float:
+		round.tick(t)
+		var was: Vector3 = rmat.get_shader_parameter("air_carried")
+		round.tick(t + 0.1)
+		return ((rmat.get_shader_parameter("air_carried") as Vector3) - was).length() / 0.1
+	var before: float = speed.call(g0 - 0.2)
+	var at_once: float = speed.call(g0 + 0.05)
+	var risen: float = speed.call(g0 + 2.0)
+	var over := g0 + Winds.LONGEST + 1.0
+	var after: float = speed.call(over)
+	_ok(before > 0.0005 and risen > before * 1.5 and at_once - before < (risen - before) * 0.25,
+		"a gust speeds it up, never at once: %.4f m/s before, %.4f as it begins, %.4f two seconds in" % [before, at_once, risen])
+	_ok(after > risen * 0.3 and Winds.carried_by_gusts(wind, over + 0.1).is_equal_approx(Winds.carried_by_gusts(wind, over)),
+		"a second after the gust is over it still goes %.4f m/s - the control: the gust's own air is at rest" % after)
+	var none: Variant = smat.get_shader_parameter("air_carried")
+	_ok(none == null or (none as Vector3).is_zero_approx(), "control: dust with no draft is carried nowhere (%s)" % str(none))
+	round.release()
 	var darting := Effects.build(_clean([{"kind": "motes", "look": "pixie", "where": "over the cloth", "count": 300,
 		"away": 0.4}]), stage, 5)
 	_ok(darting.motes.size() == 1,

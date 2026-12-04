@@ -5,7 +5,8 @@ class_name RoleDesign
 ## agent is told what the role is and what the scene does with it, what the scene works on any make of it (`faces`, `needs`), how
 ## tall it stands, the show it stands in and the scene's other things already designed, as rules/table/prop_designer.yaml says; it
 ## answers a prop as the library writes one ([ThingLibrary]). An answer that lacks what the scene works is told what it lacks and
-## asked once more ([constant TRIES]).
+## asked once more ([constant TRIES]); one that builds is shown to it as built - pictures, and each part that touches nothing -
+## and put right once where it was not built as it meant ([method LibraryVersions.shown]).
 ##
 ## What it makes is held in the library as a draft under the name the agent gives (a person's Keep in its 3D view keeps it,
 ## [PropViewer]) - or, where a prop of that name is in the library already, added to it as a version and used, so one name stays
@@ -128,6 +129,34 @@ static func design(key: String, role: String, show: String, pick: Dictionary, ot
 		if got.has("error"):
 			out = got
 			break
+		# looked at as built before it is held, and put right once where it was not built as meant ([method
+		# LibraryVersions.shown]): what it then answers is held to the role as the first was
+		var asked := String((thing if not thing.is_empty() else PropMakes.ROLES.get(role, {}) as Dictionary).get("label", role))
+		running[key] = {"line": "looking at what it made", "job": ""}
+		var look := await LibraryVersions.shown(String(got["name"]), String(got["line"]), got["thing"], got["materials"], asked,
+			dir.path_join("made"))
+		if not running.has(key):
+			return {"error": "stopped"}
+		if not look.is_empty():
+			var again := AgentJobs.submit({"kind": "text", "backend": String(pick.get("agent", "claude")), "tier": "best",
+				"label": "prop design", "model": String(pick.get("model", "")),
+					"effort": String(pick.get("effort", ""))}.merged(look))
+			while not again.is_empty():
+				var st2 := AgentJobs.state(again)
+				if st2 != "queued" and st2 != "running":
+					break
+				running[key] = {"line": AgentJobs.activity(again), "job": again}
+				await PropStudio.tree().process_frame
+			if not again.is_empty():
+				var res2 := AgentJobs.result(again)
+				AgentJobs.forget(again)
+				if String(res2.get("error", "")) == "cancelled":
+					out = {"error": "cancelled"}
+					break
+				var fixed := answer(role, LibraryVersions.put_right(String(res.get("text", "")),
+					String(res2.get("text", "")) if bool(res2.get("ok", false)) else ""), thing)
+				if not fixed.has("lacks") and not fixed.has("error"):
+					got = fixed
 		out = held(got, by_of(pick), "designed as %s"
 			% String((thing if not thing.is_empty() else PropMakes.ROLES.get(role, {}) as Dictionary).get("label",
 				role)).to_lower())

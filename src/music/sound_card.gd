@@ -362,6 +362,21 @@ func under_voice() -> Dictionary:
 		"key": "%s@%d|%.3f|%s" % [path, FileAccess.get_modified_time(path), start, loop]}
 
 
+## Why an export may not be made yet for the song under a reading, "" where nothing holds it back: another note's song, or a
+## file, chosen to lay under the reading and not there (a mix being made, a note or file gone) - a take joined then would have
+## no song under it.
+func under_blocked() -> String:
+	if _clock_by.is_empty() or not UNDER_SOURCES.has(chosen_source()) or not under_voice().is_empty():
+		return ""
+	if chosen_source() == "note":
+		var other := other_song()
+		if String(other["title"]).strip_edges().is_empty():
+			return ""
+		return "the song laid under the reading is not there - %s" % String(other["why"]).trim_suffix(".")
+	var path := String(_block.get("path", ""))
+	return "" if path.is_empty() else "the song laid under the reading, %s, is not there" % path.get_file()
+
+
 ## The level of the song under a reading, in dB over its own: the Level dial's.
 func under_level() -> float:
 	return clampf(float(_block.get("level", UNDER_LEVEL)), UNDER_LEVELS.x, UNDER_LEVELS.y)
@@ -1700,6 +1715,9 @@ class _SoundSection extends PipelineSection:
 
 	func busy() -> bool:
 		return (card._bake != null and card._bake.busy()) or (card._effects != null and card._effects.busy())
+
+	func export_blocked() -> String:
+		return card.under_blocked()
 
 	func missing() -> bool:
 		if card._effects != null and card._effects.missing():

@@ -47,6 +47,13 @@ const CR := 64
 ## How far a place ebbs below its typical gust or wave, at most (dB): at the bottom of the dial and the top. A wind or a sea is
 ## never silent between its gusts and its breakers.
 const FLOOR_DB := Vector2(-6.0, -11.0)
+## A wind's lulls, 0-1 (its `lulls`): how far it dies away between its gusts. At [constant LULLS] it ebbs to the floor above, as a
+## wind told nothing; toward 0 it is a constant wind (its floor up to [constant LULL_DB]'s first, its loudness following its
+## speed less, by [constant LULL_STEEP]'s first), toward 1 it falls to nothing before the next gust swells (the floor down to
+## the second, its loudness following its speed that many times more steeply).
+const LULLS := 0.25
+const LULL_DB := Vector2(8.0, -40.0)
+const LULL_STEEP := Vector2(0.4, 4.0)
 ## The wind heard holds (seconds): it rises toward a gust this fast and lets go of it this slowly, so a gust is held near its
 ## height and the air falls back only part way before the next (the plan's own gusts ([Winds]) rise and fall in a few seconds,
 ## right for a leaf but abrupt heard).
@@ -175,7 +182,7 @@ static func describe() -> String:
 	var lines := PackedStringArray()
 	lines.append("THE SOUND (`sound`): {\"why\", \"wind\", \"water\", \"rain\", \"fire\", \"stream\", \"insects\", \"creatures\"} - what the place sounds like behind the reader's voice, every part optional. Leave `sound` out, or a part of it, for a quiet room: the reader alone, as every earlier table was.")
 	lines.append("- why: a few words - where this is, heard.")
-	lines.append("- wind: {\"through\", \"level\" 0-1, \"from\"} - %s. through:" % String(LAYERS["wind"]))
+	lines.append("- wind: {\"through\", \"level\" 0-1, \"lulls\" 0-1 (0 a constant wind, 1 dying away to nothing between its gusts), \"from\"} - %s. through:" % String(LAYERS["wind"]))
 	for k in THROUGH:
 		lines.append("  - %s: %s" % [k, String(THROUGH[k])])
 	lines.append("  level: how loud it is beside the rest (0.7 when left out). A table whose light has a wind is heard only if `wind` is here: give it whenever the wind moving the table should be heard. WHERE IT IS HEARD: out in the open the wind is louder on the side it blows from, and the balance moves as a gust veers - nothing to write. Within walls it is heard where it gets in: give \"from\" for that opening (an open window on the reader's right is \"right\"), and it stays there. With NO wind in the light - the table in still air - a wind given here is one outside, felt by nothing on the table: give it \"strength\" 0-1, \"gusts\" 0-1 and \"every\" (seconds) as the light's wind takes them (a storm beyond the shutters, a gale round a lighthouse).")
@@ -221,6 +228,9 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 		var wd: Dictionary = w
 		var wind := {"through": _kind(wd.get("through"), THROUGH, "open", "the wind's `through`", notes),
 			"level": Props._num(wd.get("level"), 0.7, 0.0, 1.0)}
+		# how far it dies away between its gusts, where it says
+		if wd.get("lulls") != null:
+			wind["lulls"] = Props._num(wd.get("lulls"), LULLS, 0.0, 1.0)
 		# heard from an opening, fixed there; left out, it leans with the wind itself
 		if wd.get("from") != null:
 			wind["from"] = Lights._from(wd.get("from"), 90.0, "the wind's opening", notes)
@@ -587,6 +597,17 @@ func active() -> bool:
 ## A part's tone [param tone] ([constant TONE]) as the ratio its frequencies are moved by: 1 at 0, exactly.
 static func tone_ratio(tone: float) -> float:
 	return pow(2.0, clampf(tone, TONE.x, TONE.y) * TONE_OCTAVES)
+
+
+## A wind's lulls [param l] (0-1, [constant LULLS]) as (how many times more steeply its loudness follows its speed, what its
+## floor is multiplied by): (1, 1) at [constant LULLS].
+static func lull(l: float) -> Vector2:
+	l = clampf(l, 0.0, 1.0)
+	if l <= LULLS:
+		var k := l / LULLS
+		return Vector2(lerpf(LULL_STEEP.x, 1.0, k), db_to_linear(lerpf(LULL_DB.x, 0.0, k)))
+	var u := (l - LULLS) / (1.0 - LULLS)
+	return Vector2(lerpf(1.0, LULL_STEEP.y, u), db_to_linear(lerpf(0.0, LULL_DB.y, u)))
 
 
 ## The dial's level at [param d], 0-1, in dB over the layers' own ([constant LEVEL_DB]).

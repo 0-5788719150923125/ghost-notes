@@ -9,15 +9,19 @@ extends SceneTree
 ##   candle with no room in its band goes past it), most beside the pad's left or past the pen's stretch on its right
 ##   ([constant DeskLook.CANDLE_BAND], [constant DeskLook.CANDLE_RIGHT]). About half are on the right, and every desk of two
 ##   or more is lit from both; the control, the left's band alone, holds under two thirds of them.
-## - A candle burns: a candlelight desk, dressed and lit off the stage, has a flame on every wick and one light a candle,
-##   its shadow filtered and never sized ([ShadowFilter]); the key is the candle that lights the page most, and burns
-##   brighter than the fills.
+## - A candle burns: a candlelight desk, dressed and lit off the stage, has a flame on every wick and a light to a flame (at most
+##   three a candle), its shadow filtered and never sized ([ShadowFilter]); the key is the candle that lights the page most, and
+##   burns brighter than the fills.
+## - A candle's light moves with its flame ([method Flame.strayed], [method Flame.lit]): over a minute it strays millimeters from
+##   where it stands and flickers, so its shadows move; at a flicker of 0 it is steady and still (the control), at 2 about twice
+##   as far. In the Environment's wind the flames lean and their light moves with them - the wind that is heard, gust for gust
+##   ([method Surroundings.heard]), a gentle one less than a strong one; with no draft it is only heard (the control).
 ## - No page burns out: every candle lights the page, where it falls hardest, no hotter than [constant
 ##   DeskLight.PAGE_HEAT]; the control, a key at full strength beside the pad, goes past it.
 ## - The tea lights' prop never stands one in another: every two tins apart and every tin on its saucer's floor; the
 ##   control, each tin moved halfway to the middle, meets another.
-## - A flame faces the camera: looked down on, its quad faces the lens; the control, the table's upright quad, faces it at
-##   under a quarter.
+## - A flame stands in the world: its body is upright on its wick and the same wherever the lens is (moved, nothing of it
+##   changes).
 ## - The stage is every 3D world's: a mounted desk sets [constant WorldStage.STAGE] on its stage (the big shadow atlas and
 ##   debanding) and gives it back as it leaves; the control, the stage's own atlas, is not the table's.
 ## - The Environment's ([Surroundings]): moonlight and no light are never drawn by a desk's number, and chosen each is as it says.
@@ -213,15 +217,19 @@ func _candles() -> void:
 		var l := (c as SetLight.Candle).light
 		filtered = filtered and l.shadow_enabled and l.light_size == 0.0 \
 			and is_equal_approx(l.shadow_normal_bias, ShadowFilter.normal_bias(l, Lights.SHADOW_TEXELS))
-	_check(seed >= 0 and lit.size() >= 2 and flames == wicks and light.candles() == lit.size() and filtered,
-		"desk %d: %d candles, a flame on each of %d wicks and a light each, their shadows filtered, never sized"
-			% [seed, lit.size(), wicks])
+	var lights := 0
+	for t in lit:
+		lights += clampi(((t as Dictionary)["wicks"] as Array).size(), 1, DeskLight.LIGHTS_MOST)
+	_check(seed >= 0 and lit.size() >= 2 and flames == wicks and light.candles() == lit.size() and filtered
+		and light.lights() == lights,
+		"desk %d: %d candles, a flame on each of %d wicks and a light to a flame (%d, at most %d to a candle), their shadows filtered, never sized"
+			% [seed, lit.size(), wicks, light.lights(), DeskLight.LIGHTS_MOST])
 	# the key: the candle that lights the page most, brighter than the fills
 	var e := light.energies()
 	var key := -1
 	var best := -1.0
-	for i in light._candles.size():
-		var f := DeskLight.page_field((light._candles[i] as SetLight.Candle).light.position).x
+	for i in light.candles():
+		var f := DeskLight.page_field(light.middle(i)).x
 		if f > best:
 			best = f
 			key = i
@@ -233,28 +241,105 @@ func _candles() -> void:
 	# no page burns out
 	var paper := DeskLight.paper_lum(look)
 	var hottest := 0.0
-	for i in light._candles.size():
-		var at := (light._candles[i] as SetLight.Candle).light.position
+	for i in light.candles():
+		var at := light.middle(i)
 		hottest = maxf(hottest, e[i] * paper * DeskLight.page_field(at).y)
 	var ctl := DeskLight.KEY_ENERGY * paper * DeskLight.page_field(Vector3(-0.13, 0.15, 0.0)).y
 	_check(hottest <= DeskLight.PAGE_HEAT + 1e-3 and ctl > DeskLight.PAGE_HEAT,
 		"no candle lights the page past %.2f where it falls hardest (at most %.2f; the control, a key at full strength beside the pad, %.2f)"
 		% [DeskLight.PAGE_HEAT, hottest, ctl])
-	# a flame faces the camera
-	light.tick(3.0)
-	var cz := m._cam.basis.z
-	var facing := INF
-	for c in light._candles:
-		for f in (c as SetLight.Candle).flames:
-			facing = minf(facing, ((f as SetLight.CandleFlame).mesh.transform.basis.z.normalized()).dot(cz))
-	var across := (m._cam.basis.x * Vector3(1, 0, 1)).normalized()
-	var upright := across.cross(Vector3.UP).dot(cz)
-	_check(facing > 0.99 and absf(upright) < 0.25,
-		"looked down on, a flame faces the lens (%.3f), where the table's upright quad faces it at %.2f (the control)"
-			% [facing, absf(upright)])
+	# a flame stands in the world, wherever it is looked at from
+	var stood := func() -> Array:
+		light.tick(3.0)
+		var out: Array = []
+		for c in light._candles:
+			for f in (c as SetLight.Candle).flames:
+				out.append((f as SetLight.CandleFlame).mesh.transform)
+		return out
+	var from_here: Array = stood.call()
+	var upright := true
+	for xf in from_here:
+		upright = upright and (xf as Transform3D).basis.y.normalized().dot(Vector3.UP) > 0.9999
+	var was := m._cam.transform
+	m._cam.transform = Transform3D(Basis(Vector3.UP, 1.9) * Basis(Vector3.RIGHT, -0.4), Vector3(0.6, 0.3, -0.5))
+	var from_there: Array = stood.call()
+	m._cam.transform = was
+	_check(upright and from_here == from_there and not from_here.is_empty(),
+		"a flame stands upright in the world, the same wherever the lens is (%d flames)" % from_here.size())
+	_flickers(light)
 	light.release()
 	m._root3.free()
 	m.format.free()
+
+
+## A minute of [param light]'s candles, four looks a second: [the farthest a candle's light strays from where it stands (m), the
+## widest a candle's brightness swings (a share of its own), the farthest a flame's tip leans (flame heights)].
+func _minute(light: DeskLight) -> Array:
+	var far := 0.0
+	var swing := 0.0
+	var lean := 0.0
+	var lo := {}
+	var hi := {}
+	for i in 240:
+		light.tick(float(i) * 0.25)
+		for c in light._candles:
+			var cd: SetLight.Candle = c
+			far = maxf(far, cd.light.position.distance_to(cd.light_base))
+			var e := cd.light.light_energy / maxf(cd.energy, 1e-6)
+			lo[cd] = minf(float(lo.get(cd, INF)), e)
+			hi[cd] = maxf(float(hi.get(cd, -INF)), e)
+			for f in cd.flames:
+				var fm := (f as SetLight.CandleFlame).mesh.material_override as ShaderMaterial
+				lean = maxf(lean, absf(float(fm.get_shader_parameter("bend"))) / Flame.H)
+	for cd in lo:
+		swing = maxf(swing, float(hi[cd]) - float(lo[cd]))
+	return [far, swing, lean]
+
+
+## A candle's light flickers and strays with its flame, as much as its kind's flicker says, and the Environment's wind leans its
+## flames and moves its light with them, as much of it as its Draft lets in.
+func _flickers(light: DeskLight) -> void:
+	var made := _minute(light)
+	_check(float(made[0]) > 0.002 and float(made[0]) < 0.03 and float(made[1]) > 0.02,
+		"over a minute a candle's light strays with its flame (%.1f mm) and flickers (%.2f of itself)"
+			% [float(made[0]) * 1000.0, float(made[1])])
+	var all := {}
+	for c in light._candles:
+		all[(c as SetLight.Candle).kind] = 0.0
+	light.flickers = all
+	var steady := _minute(light)
+	_check(float(steady[0]) < 1e-6 and float(steady[1]) < 1e-6,
+		"control: at a flicker of 0 its light is steady and still (%.2f mm, %.3f)"
+			% [float(steady[0]) * 1000.0, float(steady[1])])
+	for k in all:
+		all[k] = 2.0
+	var wild := _minute(light)
+	_check(float(wild[0]) > 1.9 * float(made[0]) and float(wild[1]) > 1.5 * float(made[1]),
+		"at a flicker of 2 it strays and flickers about twice as far (%.1f mm, %.2f)" % [float(wild[0]) * 1000.0, float(wild[1])])
+	light.flickers = {}
+	# the Environment's wind: heard, and as much of it as gets in on the flames
+	var wind := {"kind": "wind", "seed": 5, "strength": 0.8, "gusts": 0.8, "draft": 1.0}
+	var env := Surroundings.sanitize({"elements": [wind]})
+	light.blow(env)
+	var heard: Dictionary = Surroundings.heard(env)["wind"]
+	_check(Winds.blows(light.wind) and is_equal_approx(light.draft, 1.0) and light.wind["starts"] == heard["starts"]
+		and (heard["starts"] as PackedFloat32Array).size() > 3, "the wind on the flames is the wind that is heard, gust for gust")
+	var blown := _minute(light)
+	_check(float(blown[2]) > 0.5 and float(blown[0]) > 1.5 * float(made[0]) and float(made[2]) < 0.1,
+		"in a strong wind a flame's tip leans (%.2f of its height; %.2f in still air) and its light moves with it (%.1f mm)"
+			% [float(blown[2]), float(made[2]), float(blown[0]) * 1000.0])
+	wind["strength"] = 0.2
+	wind["gusts"] = 0.2
+	wind["draft"] = 0.4
+	light.blow(Surroundings.sanitize({"elements": [wind]}))
+	var gentle := _minute(light)
+	_check(float(gentle[2]) > 0.02 and float(gentle[2]) < 0.6 * float(blown[2]),
+		"a gentle wind leans it less (%.2f of its height)" % float(gentle[2]))
+	wind["draft"] = 0.0
+	light.blow(Surroundings.sanitize({"elements": [wind]}))
+	_check(not Winds.blows(light.wind) and str(_minute(light)) == str(made),
+		"control: a wind with no draft is only heard - the flames burn as in still air")
+	light.blow(Surroundings.sanitize({}))
 
 
 ## The tea lights' prop: no two stand in each other, every tin on its saucer's floor.

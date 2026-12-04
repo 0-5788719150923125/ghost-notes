@@ -14,7 +14,7 @@ extends "res://tests/unit_case.gd"
 ## - Set aside, an element is the table's `environment_aside` and nothing plays it; used again it plays again and the list goes.
 ## - An element from the Dex stands at a table where its kind does: fireflies beyond the table as many as their kind, a fog beyond
 ##   the table with all it is told, rain heard on what it falls on.
-## - Every sound has a Volume: +12 dB is about four times as loud (control: 0 dB is as made); its line says what it is like and
+## - Every sound has a Level: +12 dB is about four times as loud (control: 0 dB is as made); its line says what it is like and
 ##   how far off, never its size as a loudness. Each of a creature's bodies calls at its rate (control: one body calls a third as
 ##   often).
 ## - A table's element kept and used on any note: a creature keeps its calls (the control: one with no words of its own chirps);
@@ -144,6 +144,10 @@ func _air() -> void:
 	var as_made := _fx(back).filter(func(f: Dictionary) -> bool: return String(f.get("look", "")) == "dust")
 	_ok(int((as_made[0] as Dictionary)["count"]) == 40, "the control: untouched, as many as made")
 	var dial: Dictionary = Surroundings.fields_of("dust")["count"]
+	var dust_fields := Surroundings.fields_of("dust")
+	_ok(dust_fields.has("draft") and not Surroundings.fields_of("pixies").has("draft")
+		and is_zero_approx(float(dust_fields["size"]["min"])),
+		"dust, round the camera, has a Draft (pixies, in a place of the scene, none) and a Size down to nothing")
 	_ok(bool(dial.get("log", false)) and int(dial["max"]) == Effects.MAX_ADRIFT
 		and int(Surroundings.fields_of("pixies")["count"]["max"]) == Effects.MAX_MOTES,
 		"How many reaches as many as the kind can lay - hundreds of dust, a few dozen pixies - on a dial that steps by ratio")
@@ -211,8 +215,8 @@ func _portable() -> void:
 		"the control: a creature with no words of its own chirps")
 	var dust: Dictionary = els.filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "dust")[0]
 	var fx := Surroundings.effects_of({"elements": [dust]}, Color.BLACK)
-	_ok(fx.size() == 1 and String((fx[0] as Dictionary)["where"]) == "near",
-		"motes at a place a desk has not got stand where their kind does (%s)" % str(fx))
+	_ok(fx.size() == 1 and String((fx[0] as Dictionary)["where"]) == Effects.AROUND,
+		"motes at a place a desk has not got stand where their kind does, dust round the camera (%s)" % str(fx))
 	var a := cat.duplicate(true)
 	a.erase("near")
 	var b := a.duplicate(true)
@@ -253,7 +257,7 @@ func _volume() -> void:
 	_ok(line.contains("trickle") and line.contains("far off") and line.contains("+6 dB") and not line.contains("%"),
 		"a sound's line says what it is like and how far off, never its size as a loudness: %s" % line)
 	_ok(Surroundings.fields_of("creature").has("volume") and Surroundings.fields_of("wind").has("volume"),
-		"every sound has a Volume")
+		"every sound has a Level")
 	var bird: Dictionary = Soundscape.sanitize({"creatures": [{"size": 0.2, "calls": ["chirp"], "count": 3, "rate": 12.0,
 		"awake": [1, 1]}]})["creatures"][0]
 	var lone := (bird as Dictionary).duplicate(true)

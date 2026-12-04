@@ -11,8 +11,9 @@ class_name EnvironmentRig
 ## A host hands it its inputs once (the members below: its [Environment] and the node to build under, the air's regions and
 ## camera, the shafts' geometry, its exposure, its own fog and light), then [method apply] with the block whenever it may have
 ## changed, [method tick] each frame and [method release] as it leaves. [method apply] dresses only the parts whose inputs
-## changed, found once a call: the light (the exposure), the room's light, the host's own (`tune_own`), the lit props' shares,
-## the shafts, the fog, the air, and what is heard ([method sound], for a host that plays it: the reading's bed plays a note's).
+## changed, found once a call: the light (the exposure), the room's light, the host's own (`tune_own`), the wind on its flames
+## (its own again), the lit props' shares, the shafts, the fog, the air, and what is heard ([method sound], for a host that plays
+## it: the reading's bed plays a note's).
 ##
 ## A host's own light where the block chooses none is its own: [member own_preset] the row it is nearest to, [member own_key] and
 ## [member own_fog] colors of its own over that row's, [member fog_albedo] its fog's, and [member tune_own] the host's lamp,
@@ -106,7 +107,7 @@ func apply(block: Variant, extra: Array = []) -> Dictionary:
 	_preset = Surroundings.preset_of(spec)
 	var done := {}
 	var sigs := _signatures()
-	for part in ["light", "room", "own", "lit", "rays", "fog", "air", "sound"]:
+	for part in ["light", "room", "own", "wind", "lit", "rays", "fog", "air", "sound"]:
 		if _sigs.has(part) and _sigs[part] == sigs[part]:
 			continue
 		_sigs[part] = sigs[part]
@@ -115,6 +116,11 @@ func apply(block: Variant, extra: Array = []) -> Dictionary:
 			"light": _dress_light()
 			"room": _dress_room(sigs["room"][0])
 			"own": _dress_own()
+			"wind":
+				if not done.has("own"):
+					_dress_own()
+				if air != null:
+					air.take_draft(_air_draft())
 			"lit": _dress_lit()
 			"rays": _dress_rays()
 			"fog": _dress_fog()
@@ -228,17 +234,19 @@ func _signatures() -> Dictionary:
 		if String((el as Dictionary)["kind"]) in ["shafts", "beams"]:
 			ways.append([all.find(el), el])
 	var lit_room := Surroundings.room_of(spec, window)
+	var sound := Surroundings.sound_of(spec)
 	return {
 		"light": [exposure * Surroundings.brightness(spec)],
 		"room": [lit_room, _room_stage_data(), room_hot, air_seed] if not lit_room.is_empty() else [{}],
 		"own": [Surroundings.light_element(spec), Surroundings.has_shafts(spec), spec["lights"], spec["heard"], own_preset,
-			lit_room.is_empty()],
+			lit_room.is_empty(), spec.get("flicker", {})],
+		"wind": [Surroundings.draft_of(spec), Surroundings.wind_words(sound), (sound.get("wind", {}) as Dictionary).get("lulls")],
 		"lit": [spec["lights"]],
 		"rays": [ways, _key_color(), toward, onto, reach] if not ways.is_empty() else [],
 		"fog": [Surroundings.hazy(spec), _row("lamplight")["fog"], own() and fog_albedo is Color, fog_density, fog_length,
 			fog_albedo],
 		"air": [_effects(), regions, camera, fov, aspect, around, air_seed, stage_more],
-		"sound": [Surroundings.sound_of(spec)],
+		"sound": [sound],
 	}
 
 
@@ -299,9 +307,21 @@ func _dress_air() -> void:
 	if fx.is_empty() or root == null:
 		return
 	var stage := {"regions": regions, "camera": camera, "fov": fov, "aspect": aspect, "around": around}
+	stage["draft"] = _air_draft()
 	stage.merge(stage_more, true)
 	air = Effects.build(fx, stage, air_seed)
 	root.add_child(air.root)
+
+
+## The Environment's wind, as much of it as gets in: what carries the air's motes by their draft where the host has no wind
+## ([method Effects.Air.take_draft]) - as steady between its gusts as it is heard to be (its Lulls). {} with no draft.
+func _air_draft() -> Dictionary:
+	var share := Surroundings.draft_of(spec)
+	if share <= 0.0:
+		return {}
+	var blown: Dictionary = Surroundings.sound_of(spec).get("wind", {})
+	return {"wind": Surroundings.heard(spec)["wind"], "share": share,
+		"steady": 1.0 - clampf(float(blown.get("lulls", Soundscape.LULLS)), 0.0, 1.0)}
 
 
 ## The room's light [param light] ([method Surroundings.room_of]) built, or none: the world's ambient its sky's while it stands,

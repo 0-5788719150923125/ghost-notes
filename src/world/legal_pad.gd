@@ -116,6 +116,8 @@ uniform float through = 0.45;
 const float SHEEN = 0.12;
 // 1 where the sheet's back is seen: only there does light() count the light through it by the side it falls on
 varying float seen_back;
+// (nothing printed here keeps its hue from the light, [PaperLight])
+varying float own_hue;
 
 // A small box filter over the pixel's footprint (the book's, BoundBookPart.LEAF_SHADER): a page's target
 // has no mipmaps, and its thin rules minified without them broke into dashes in a wide shot.
@@ -143,6 +145,7 @@ void fragment() {
 		BACKLIGHT *= mix(1.0, kept, 0.6);
 	}
 	seen_back = FRONT_FACING ? 0.0 : 1.0;
+	own_hue = 0.0;
 	ROUGHNESS = 0.92;
 	SPECULAR = SHEEN;
 }

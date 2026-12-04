@@ -25,6 +25,10 @@ const MAX_COPIES := 96
 const MAX_DEPTH := 3
 const MAX_INSTANCES := 192
 const MAX_WICKS := 6
+## How tall a flame burns where its part does not say (centimeters, a candle's: [constant Flame.H]), and the tallest one may
+## (a part's `flame`).
+const FLAME_CM := 3.0
+const FLAME_MOST := 60.0
 ## The most lumps a thing's heaps lay together: they settle as one pile ([method _strewn]'s `settled`), and settling grows fast
 ## with how many there are.
 const HEAP_MOST := 96
@@ -422,7 +426,7 @@ static func describe(working := false) -> String:
 	lines.append("")
 	lines.append("LOOSE: a part written `loose`: true is not fixed to its thing - it lies where it is drawn, in a dish, a bowl, a jar or on the cloth, and when what holds it tips it slides, rolls and tumbles out under gravity, falls into what is below, sinks in a liquid (or floats, if it is light), and a pestle pressed into it and moved over it breaks it to pieces and to powder (metal, glass, wood and cloth never break). A loose part can also be picked up by the work like a free one, and falls from where it is let go. What lies in or on something to be poured out, tipped out or taken out is loose: crystals and stones in a dish, seeds in a pod, a coin in a bowl, a sprig on a plate. A heap's or a scatter's copies are loose unless written `loose`: false (a part that must stay put, a knob, a rivet, is never loose). For loose stuff poured in quantity - sand, salt, snow, powder - use the `grains` shape instead.")
 	lines.append("")
-	lines.append("COPIES: a part's `copies` repeats it - \"copies\": {\"ring\": {\"count\": 5, \"radius\": 4}} round the vertical axis (`arc` less than 360 makes it an arc, from `start` degrees: 0 the thing's right, 90 its front, 270 its back), {\"line\": {\"count\": 3, \"step\": [x, y, z]}}, {\"scatter\": {\"count\": 9, \"radius\": 6}} strewn within `radius` of where it stands, never touching - on the open cloth a handful too crowded for it spreads wider, but never past the wall of what it lies in, where copies that find no room are left out (stones set out on the cloth; leaves floating on a jar's water, inside the jar's wall), or {\"heap\": {\"count\": 12, \"radius\": 3}} piled up, each resting on the ones under it (stones heaped in a dish or a shell, a pile of coins) - a thing's heaps all settle together as one pile, so seeds of three sizes are three heaped parts, never passing through each other, %d lumps in all at most - with `jitter` 0-1 so the copies differ a little (in size too, by up to a sixth); a part makes at most %d copies; or {\"mirror\": {\"axis\": \"x\"}} (or `mirror` true on the part itself): the part and its mirror image across the middle of what it is in - x left and right, z front and back - so a pair of scrolls, handles, arms or feet is drawn once, its right side, and the left is made. A copied part's `material` can be a LIST of names, which its copies take in turn: a handful of stones of five kinds, books in three bindings. A copied candle's wax lights a flame on every copy." % [HEAP_MOST, MAX_COPIES])
+	lines.append("COPIES: a part's `copies` repeats it - \"copies\": {\"ring\": {\"count\": 5, \"radius\": 4}} round the vertical axis through the part's `at`, which is the ring's MIDDLE: every copy stands `radius` out from it, none at it, so a row of beads round a vessel is written at the vessel's axis and never where its first bead goes (`arc` less than 360 makes it an arc, from `start` degrees: 0 the thing's right, 90 its front, 270 its back), {\"line\": {\"count\": 3, \"step\": [x, y, z]}} from its `at`, where the first stands, {\"scatter\": {\"count\": 9, \"radius\": 6}} strewn within `radius` of where it stands, never touching - on the open cloth a handful too crowded for it spreads wider, but never past the wall of what it lies in, where copies that find no room are left out (stones set out on the cloth; leaves floating on a jar's water, inside the jar's wall), or {\"heap\": {\"count\": 12, \"radius\": 3}} piled up, each resting on the ones under it (stones heaped in a dish or a shell, a pile of coins) - a thing's heaps all settle together as one pile, so seeds of three sizes are three heaped parts, never passing through each other, %d lumps in all at most - with `jitter` 0-1 so the copies differ a little (in size too, by up to a sixth); a part makes at most %d copies; or {\"mirror\": {\"axis\": \"x\"}} (or `mirror` true on the part itself): the part and its mirror image across the middle of what it is in - x left and right, z front and back - so a pair of scrolls, handles, arms or feet is drawn once, its right side, and the left is made. A copied part's `material` can be a LIST of names, which its copies take in turn: a handful of stones of five kinds, books in three bindings. A copied candle's wax lights a flame on every copy." % [HEAP_MOST, MAX_COPIES])
 	lines.append("")
 	lines.append("GROUPS: a part can be a GROUP instead of a shape - {\"parts\": [...], \"at\", \"turn\", \"scale\", \"copies\"} - whose own parts are placed in its space as a thing's are in the thing's, sized whole by its `scale` (1 as written); repeat the group and all of it repeats. A candelabra's arm, its cup and its taper are one group copied round in a ring; a group can hold groups, %d deep. A list of materials on a part inside a copied group goes to the group's copies in turn. Every part in every group counts toward the %d a thing may have." % [MAX_DEPTH, MAX_PARTS])
 	lines.append("")
@@ -432,7 +436,7 @@ static func describe(working := false) -> String:
 	lines.append("")
 	lines.append("DRAPED: a strand laid `drape` is laid across the TABLE ITSELF, not in a thing's own space: its `path` is in the table's centimeters, from the middle of the reading (as a layer's `at`), x to the reader's right and z toward the reader. Where the path runs past the top's edge the strand rolls over the edge and hangs straight down as far as it ran past - a path ending 30 cm past the right edge hangs 30 cm down the side, to the floor at most. It is its thing's only part, its thing's `place` is not used, and it keeps clear of the middle of the cloth, where the deck and the cards go: along the back, round a corner, across one side and over an edge. The camera sees the far edge and a little of the sides; what hangs over the near edge is under the lens.")
 	lines.append("")
-	lines.append("FLAMES: a thing's flames burn as ONE light, however many it has - a candelabra's tapers, a pillar's three wicks, a dish of tea lights - up to %d on one thing." % MAX_FLAMES)
+	lines.append("FLAMES: whatever burns is the part that burns written with `wick` or `wicks`, of any material - a candle's wax, an oil lamp's spout, a torch's wrapped head, a log, a bowl of coals - and each flame stands on its top, a candle's flame %d cm tall unless the part says `flame`: how tall it burns in centimeters, up to %d, as wide as it is tall (an oil lamp's 2, a torch's 12 to 25, a brazier's or a fire's 30 and more). A thing all on fire is its burning part with several `wicks` over its top and a tall `flame`: the tongues of one fire. A thing's flames light the room together, the taller the brighter, however many it has - a candelabra's tapers, a pillar's three wicks, a dish of tea lights - up to %d on one thing." % [int(FLAME_CM), int(FLAME_MOST), MAX_FLAMES])
 	lines.append("")
 	lines.append(Rides.describe_moves())
 	lines.append("")
@@ -595,6 +599,9 @@ static func _sanitize_part(p: Dictionary, mats: Dictionary, pal: Array) -> Dicti
 	out["wick"] = wicks > 0
 	out["wicks"] = wicks
 	out["wick_spots"] = spots
+	# ...and how tall each burns, where it says: a candle's flame otherwise
+	if wicks > 0 and (p.get("flame") is float or p.get("flame") is int):
+		out["flame"] = _num(p["flame"], FLAME_CM, 1.0, FLAME_MOST)
 	# The material: a name under `materials` or one written inline - or a list of them, which the part's copies take in turn
 	var names: Array = []
 	for m in ((p["material"] as Array).slice(0, MAX_COPIES) if p.get("material") is Array else [p.get("material", "")]):
@@ -883,6 +890,57 @@ static func played(parts: Array) -> bool:
 	return false
 
 
+## How near two parts' boxes count as meeting, and how near a thing's foot a part rests on what the thing stands on (meters).
+const ADRIFT_GAP := 0.002
+
+
+## The parts of a thing built ([method build]) that stand adrift, in words for whoever designs it: a part, or some of its copies,
+## whose box meets no other part's and rests on nothing under the thing. A box is a part's whole extent, so one adrift inside a
+## hollow part is not told (a picture tells it); what is strewn, heaped or lies loose is where it is meant. Nothing of the tree.
+static func adrift(built: Dictionary) -> PackedStringArray:
+	var groups: Array = []
+	var low := INF
+	for sd in built.get("solids", []):
+		var xf: Transform3D = sd["xform"]
+		var n: Variant = sd["holder"]
+		while n is Node3D:
+			xf = (n as Node3D).transform * xf
+			n = (n as Node3D).get_parent()
+		var box: AABB = xf * (sd["box"] as AABB)
+		low = minf(low, box.position.y)
+		if groups.is_empty() or not is_same((groups[-1] as Dictionary)["part"], sd["part"]):
+			groups.append({"part": sd["part"], "boxes": []})
+		((groups[-1] as Dictionary)["boxes"] as Array).append(box)
+	var out := PackedStringArray()
+	for gi in groups.size():
+		var part: Dictionary = (groups[gi] as Dictionary)["part"]
+		if (part.get("work", {}) as Dictionary).has("loose") \
+			or String((part.get("copies", {}) as Dictionary).get("kind", "")) in ["scatter", "heap"]:
+			continue
+		var boxes: Array = (groups[gi] as Dictionary)["boxes"]
+		var apart := 0
+		for b in boxes:
+			var box := (b as AABB).grow(ADRIFT_GAP)
+			var meets := box.position.y <= low + ADRIFT_GAP
+			for gj in groups.size():
+				if meets:
+					break
+				if gj != gi:
+					for o in ((groups[gj] as Dictionary)["boxes"] as Array):
+						if box.intersects(o):
+							meets = true
+							break
+			if not meets:
+				apart += 1
+		if apart == 0:
+			continue
+		var nm := String((part.get("work", {}) as Dictionary).get("name", ""))
+		var what := "\"%s\"" % nm if not nm.is_empty() else "a %s with no name" % String(part.get("shape", "part"))
+		out.append("%s touches no other part and stands on nothing" % what if boxes.size() == 1
+			else "%s: %d of its %d copies touch no other part and stand on nothing" % [what, apart, boxes.size()])
+	return out
+
+
 ## Whether any of [param parts] (as written), or any part in their groups, throws light of its own (a part's `light`).
 static func has_light(parts: Array) -> bool:
 	for q in parts:
@@ -891,6 +949,29 @@ static func has_light(parts: Array) -> bool:
 			or ((q as Dictionary).get("parts") is Array and has_light(q["parts"]))):
 			return true
 	return false
+
+
+## The flames a part or a thing [param p] asks for as written, every copy of it: a `wick`, or `wicks` (how many, or where each
+## stands), on it or on any part in its groups.
+static func flames_written(p: Dictionary) -> int:
+	var n := 0
+	if p.get("parts") is Array:
+		for q in p["parts"]:
+			if q is Dictionary:
+				n += flames_written(q as Dictionary)
+	elif p.get("wicks") is Array:
+		n = (p["wicks"] as Array).size()
+	elif p.get("wicks") is float or p.get("wicks") is int:
+		n = int(p["wicks"])
+	elif p.get("wick") == true:
+		n = 1
+	var c: Variant = p.get("copies", {})
+	var count := 1
+	if c is Dictionary:
+		for kind in c:
+			if (c as Dictionary)[kind] is Dictionary:
+				count = maxi(1, int(((c as Dictionary)[kind] as Dictionary).get("count", 1)))
+	return n * count
 
 
 ## Whether any of [param parts] (made safe), or any part in their groups, has a flame.
@@ -1247,7 +1328,8 @@ const SHELTER := Vector2(0.05, 0.1)
 
 ## A thing, built: `node` (its meshes, in meters: base on y = 0, centered over what it stands on, front toward +z), `size` (its
 ## bounds), `foot` (the convex outline of where it meets the cloth, up to [constant FOOT_H], x by z), `outline` (its whole outline
-## seen from above), `wicks` (where its flames are lit), `glows` (each wick's wax material, whose `flame` the table sets as the
+## seen from above), `wicks` (where its flames are lit, in its node's own space: a node made larger carries them), `flames` (how
+## tall each burns, in candle flames: a part's `flame`), `glows` (each wick's wax material, whose `flame` the table sets as the
 ## flame flickers), `meshes` (every MeshInstance3D in it), `movers` (what moves with the ride and the wind, [method _holder]),
 ## `sized` (how much it was made smaller), and what a scene plays ([PropRig]): `faces` (`{name, node, xform, part, words}` - a
 ## face's node stands at its middle, facing +z, its size in its `size` meta) and `lights` (`{name, node, energy}`). [param
@@ -1258,6 +1340,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 	var inner := Node3D.new()
 	var all := PackedVector3Array()
 	var wicks: Array = []
+	var flames: Array = []     # how tall each wick's flame burns, in candle flames ([constant FLAME_CM])
 	var glows: Array = []
 	var meshes: Array = []
 	# Every part, its groups opened: its geometry and every place it stands - its groups' repeats and its own together - and no
@@ -1419,6 +1502,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 					for xf in mine:
 						for w in g.wicks:
 							wicks.append((xf as Transform3D) * w)
+							flames.append(float(part.get("flame", FLAME_CM)) / FLAME_CM * (xf as Transform3D).basis.get_scale().y)
 							glows.append(mat)
 		# A surface to paint ([WorkPaint]): its first copy, where it stands in the node it hangs in, and its own extent
 		if part.get("skin") == true and not held_meshes.is_empty():
@@ -1459,7 +1543,8 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 	root.add_child(inner)
 	if all.is_empty():
 		return {"node": root, "size": AABB(), "foot": PackedVector2Array(), "outline": PackedVector2Array(),
-			"wicks": [], "glows": [], "meshes": [], "movers": [], "works": works, "solids": solids, "grains": grains,
+			"wicks": [], "flames": [], "glows": [], "meshes": [], "movers": [], "works": works, "solids": solids,
+				"grains": grains,
 				"inner": inner, "skins": skins,
 			"faces": faces, "lights": lights, "triangles": 0, "over": over}
 	var box := AABB(all[0], Vector3.ZERO)
@@ -1476,12 +1561,13 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 		placed.append((p + shift) * k)
 	for i in wicks.size():
 		wicks[i] = ((wicks[i] as Vector3) + shift) * k
+		flames[i] = float(flames[i]) * k
 	var size := AABB((box.position + shift) * k, box.size * k)
 	if merge and wicks.is_empty():
 		_merge_plain(meshes, solids)
 	return {"node": root, "size": size, "foot": _foot(placed, FOOT_H), "outline": _hull(placed, INF),
-		"wicks": wicks, "glows": glows, "meshes": meshes, "movers": movers, "works": works, "sized": k, "solids": solids,
-			"grains": grains,
+		"wicks": wicks, "flames": flames, "glows": glows, "meshes": meshes, "movers": movers, "works": works, "sized": k,
+			"solids": solids, "grains": grains,
 		"inner": inner, "skins": skins, "faces": faces, "lights": lights, "triangles": MAX_TRIANGLES - tris_left, "over": over}
 
 

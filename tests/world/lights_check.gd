@@ -19,6 +19,9 @@ extends SceneTree
 ##   flock flies together.
 ## - Lamps stand out of the shot (one asked for in it is moved up out of it, one outside stays), each flickering its own way as a
 ##   function of the time; a lamp moved out of the shot mirrors nothing (control: one where it was written keeps its glint).
+##   A lamp out beside the table is a different light at every strength, what faces it nearest taking no more than LAMP_HEAT
+##   (control: held as one straight over the table, every strength is the same light), and its flicker moves it up and down by
+##   no more than JITTER_RISE of its height (control: the flicker asks more).
 ## - An electric light is steady: a lamp, tubes and a sign never dim unless written `failing`. A failing one, over an hour: a few
 ##   bad spells about as often as asked, dim under a tenth of the time; sags bunched three and more, never darker than a brown-out
 ##   but for a rare moment all but out; a bulb's light falling no faster than its filament cools (control: the voltage drops at
@@ -409,6 +412,47 @@ func _lamps() -> bool:
 		"control: a lamp where it was written keeps its glint (%.3f)"
 			% ((lit[1] as Dictionary)["light"] as Light3D).light_specular)
 	both.root.free()
+	# a lamp out beside the table: every strength a different light, none past what the table takes
+	var hot := 0.8
+	var stage := {"middle": middle, "bounds": _bounds(), "seen": _seen(), "env": Environment.new(), "room": null,
+		"in_shot": Callable()}
+	var fitted: Array = []
+	var under: Array = []
+	var near := 0.0
+	for st in [0.1, 0.5, 1.0]:
+		var fire := Lights.build(Lights.sanitize({"lamps": [{"name": "fire", "look": "fire", "from": "right",
+			"strength": st}]}), stage, 7)
+		fire.fit(hot)
+		var d: Dictionary = fire.lamps[0]
+		near = Lights.lamp_near(d["base"], stage)
+		fitted.append(float(d["energy"]))
+		under.append(minf(float(d["asked"]), Lights.LAMP_HEAT * absf((d["base"] as Vector3).y - middle.y) / hot))
+		fire.release()
+	_ok(fitted[0] < fitted[1] * 0.3 and fitted[1] < fitted[2] * 0.6, "a fire's strength 0.1, 0.5, 1 gives %.2f, %.2f, %.2f"
+		% fitted)
+	_ok(is_equal_approx(under[0], under[1]) and is_equal_approx(under[1], under[2]),
+		"control: held as a lamp straight over the table, the three differ (%.2f, %.2f, %.2f)" % under)
+	_ok(fitted[2] * hot / near <= Lights.LAMP_HEAT + 1e-4, "at full strength what faces it nearest takes %.2f"
+		% (fitted[2] * hot / near))
+	_ok(is_equal_approx(Lights.lamp_near(middle + Vector3(0.2, 0.85, 0.1), stage), 0.85),
+		"a lamp over the table is as far from it as it is high (%.2f)"
+			% Lights.lamp_near(middle + Vector3(0.2, 0.85, 0.1), stage))
+	_ok(is_equal_approx(Lights.lamp_fitted(0.6, 0.5, 2.0), 0.6), "a lamp within what the table takes is not what it asks")
+	# a low lamp's flicker stirs its shadows: never up or down by more than its share of how high it stands
+	var low := Lights.build(Lights.sanitize({"lamps": [{"name": "fire", "look": "fire", "from": "right", "height": 15}]}), stage,
+		7)
+	var ld: Dictionary = low.lamps[0]
+	var rise := float(ld["rise"])
+	var most := 0.0
+	var own := 0.0
+	for i in 600:
+		var t := float(i) * 0.37
+		low.tick(t)
+		most = maxf(most, absf((ld["light"] as Light3D).position.y - (ld["base"] as Vector3).y))
+		own = maxf(own, absf((Lights.flicker("fire", ld["fk"], t)["jitter"] as Vector3).y))
+	_ok(most <= rise + 1e-5 and most > 0.0, "a fire 0.15 m over the table rises and falls %.4f m, past %.4f" % [most, rise])
+	_ok(own > rise * 2.0, "control: its flicker asks no more than that (%.4f of %.4f)" % [own, rise])
+	low.release()
 	# each its own way
 	var hk := Lights.flicker_of(Lights.sanitize({"lamps": [{"look": "headlights", "every": 30}]})["lamps"][0], 7)
 	var passing := 0

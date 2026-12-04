@@ -2,8 +2,9 @@ extends RefCounted
 class_name Flame
 
 ## Flame - a candle's flame, for any host that burns one (a set's [SetLight], a desk's [DeskLight]): its
-## wick and quad, how it flickers and gutters in its own time, the shadow its light throws, and the render layer that keeps
-## a candle out of its own shadows. Pure and static: a host keeps the nodes and the clock.
+## wick and quad (or its body, where it is looked down on: [constant SOLID]), how it flickers and gutters in its own time, how
+## its light flickers and strays with it, the shadow its light throws, and the render layer that keeps a candle out of its own
+## shadows. Pure and static: a host keeps the nodes and the clock.
 ##
 ## Test: tests/world/table_light_check.gd, tests/world/desk_light_check.gd, tests/world/table_shadow_check.gd.
 
@@ -18,6 +19,10 @@ const QUAD := 0.03
 ## sprite; and how far its tip licks from side to side, in flame heights, in still air and fanned to a full draft.
 const BEND := 0.6
 const LICK := Vector2(0.04, 0.16)
+## How far a flame's light strays with it, so its shadows move as it burns: meters to the side for each unit it leans, and up
+## for each share it burns taller. Wide enough that a shadow is seen to move: a light that strays less only crawls the stairs of
+## its shadow map along every thin thing's shadow.
+const STRAY := Vector2(0.012, 0.03)
 ## How a flame is drawn: a quad that burns and licks, bent by its lean (`bend`, `lick`, `phase`).
 const SHADER := """
 shader_type spatial;
@@ -46,6 +51,40 @@ void fragment() {
 """
 
 
+## The render layer of a burning thing's parts close under its flames ([method under]): lit as any thing is, and left out of
+## every flame's shadows.
+const UNDER := 1 << 10
+## The most a part's shadow may be thrown from its own flame, times its size: a part in the upper half of the light's height
+## is thrown wider, a ring round the whole thing that a flame, as tall as the part is wide, washes out.
+const THROWN_MOST := 2.0
+
+
+## Whether [param mesh] of a burning thing stands close under its flames ([param wicks], and how tall each burns, [param
+## sizes] in candle flames): its top under every flame's light and within the height where that light would throw its shadow
+## at more than [constant THROWN_MOST] times its size - a torch's head and the cords round it, a candlestick's cup and drip
+## pan. What rises beside or over a flame (a lantern's walls, a cage, a shade) or lies low under it (a foot, a saucer) throws
+## its shadow as any thing does. Measured as [method near_wick] measures.
+static func under(mesh: MeshInstance3D, wicks: Array, sizes: Array) -> bool:
+	var bounds := mesh.get_aabb()
+	var parent := mesh.get_parent() as Node3D
+	var top := (parent.transform * bounds.get_center()).y + bounds.size.y * absf(parent.scale.y) * 0.5
+	var close := false
+	for i in wicks.size():
+		var light := (wicks[i] as Vector3).y + QUAD * (float(sizes[i]) if i < sizes.size() else 1.0)
+		if top >= light:
+			return false
+		close = close or top > light * (1.0 - 1.0 / THROWN_MOST)
+	return close
+
+
+## How much brighter a flame [param size] candle flames tall makes its light, and how much farther that light reaches.
+const BRIGHTEST := 4.0
+
+
+static func bright_of(size: float) -> float:
+	return clampf(size, 0.5, BRIGHTEST)
+
+
 ## A mesh close enough to a flame that its own shadow would be a false dark ring: beside a wick, reaching up to within
 ## [constant NEAR_BELOW] of it, and no wider than [constant NEAR_WIDE] (the wax, its tin). What spreads wider or lies lower - a
 ## saucer under several tea lights, a candlestick's foot - stands in its flames' light. Props keeps each part in a separate mesh,
@@ -71,10 +110,73 @@ const NEAR_BELOW := 0.006
 const NEAR_WIDE := 0.1
 
 
+## A flame that stands in the world, seen truly from any side and from above: a body of revolution ([method body]) drawn as a
+## glow as deep as it is looked through - both its faces added, each as it turns to the eye. It leans along its own x (`bend`,
+## `lick`, `phase` as [constant SHADER]'s): its host turns it the way it leans, never toward a camera.
+const SOLID := """
+shader_type spatial;
+render_mode unshaded, cull_disabled, blend_add;
+uniform vec3 color = vec3(1.0, 0.65, 0.3);
+uniform float energy = 4.0;
+uniform float bend = 0.0;
+uniform float lick = 0.0;
+uniform float phase = 0.0;
+varying float up;
+void vertex() {
+	up = clamp(VERTEX.y / 0.03 + 0.5, 0.0, 1.0);
+	VERTEX.x += (bend + lick * sin(phase - up * 4.5)) * up * up;
+}
+void fragment() {
+	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
+	float body = facing * sqrt(facing);
+	float core = body * body * smoothstep(0.02, 0.3, up) * (1.0 - smoothstep(0.5, 0.95, up));
+	vec3 col = mix(color, vec3(1.0, 0.97, 0.88), core);
+	ALBEDO = col * energy * body;
+	ALPHA = body * 0.6;
+}
+"""
+## The body's widest radius (meters), a third of the way up it, and how finely it is cut (round, and up).
+const BODY_R := 0.0055
+const BODY_CUT := Vector2i(14, 12)
+
+static var _body: ArrayMesh = null
+static var _body_lock := Mutex.new()
+
+
+## A flame's body ([constant SOLID]): a drop [constant QUAD] tall about its own middle, round at its foot and drawn to a point,
+## its normals its surface's. Made once and shared.
+static func body() -> ArrayMesh:
+	_body_lock.lock()
+	if _body == null:
+		var radius := func(h: float) -> float: return BODY_R * pow(h, 0.6) * pow(1.0 - h, 1.2) / 0.318
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in BODY_CUT.y + 1:
+			var h := float(i) / float(BODY_CUT.y)
+			var r: float = radius.call(h)
+			var slope: float = (radius.call(minf(h + 0.01, 1.0)) - radius.call(maxf(h - 0.01, 0.0))) / (0.02 * QUAD)
+			var n := Vector2(1.0, -slope).normalized()
+			for j in BODY_CUT.x + 1:
+				var a := TAU * float(j) / float(BODY_CUT.x)
+				st.set_normal(Vector3(cos(a) * n.x, n.y, sin(a) * n.x))
+				st.add_vertex(Vector3(cos(a) * r, (h - 0.5) * QUAD, sin(a) * r))
+		var ring := BODY_CUT.x + 1
+		for i in BODY_CUT.y:
+			for j in BODY_CUT.x:
+				var k := i * ring + j
+				for q in [k, k + ring, k + 1, k + 1, k + ring, k + ring + 1]:
+					st.add_index(q)
+		_body = st.commit()
+	var out := _body
+	_body_lock.unlock()
+	return out
+
+
 ## A flame's nodes at [param at], the top of a wick: `[wick, flame]`, the wick on its candle's layer [param own], the
-## flame a quad of [constant SHADER] standing on it - for any host to add where it keeps its things
-## (the table's and the desk's).
-static func nodes(at: Vector3, own: int) -> Array:
+## flame a quad of [constant SHADER] standing on it - or, [param solid], a body of [constant SOLID] - for any host to add where
+## it keeps its things (the table's and the desk's). [param size]: how tall it burns, in candle flames - its host draws it so
+## each frame.
+static func nodes(at: Vector3, own: int, solid := false, size := 1.0) -> Array:
 	var wick := MeshInstance3D.new()
 	var wm := CylinderMesh.new()
 	wm.top_radius = 0.0006
@@ -90,16 +192,21 @@ static func nodes(at: Vector3, own: int) -> Array:
 	wick.position = at + Vector3(0.0, 0.0035, 0.0)
 	wick.layers = own
 	var flame := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.size = Vector2(0.012, QUAD)
-	q.subdivide_depth = 8
-	flame.mesh = q
+	if solid:
+		flame.mesh = body()
+		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		var q := QuadMesh.new()
+		q.size = Vector2(0.012, QUAD)
+		q.subdivide_depth = 8
+		flame.mesh = q
 	var fm := ShaderMaterial.new()
 	var sh := Shader.new()
-	sh.code = SHADER
+	sh.code = SOLID if solid else SHADER
 	fm.shader = sh
 	flame.material_override = fm
-	flame.position = at + Vector3(0, 0.016, 0)
+	flame.position = at + Vector3(0.0, QUAD * 0.5 * size + 0.001, 0.0)
+	flame.scale = Vector3.ONE * size
 	return [wick, flame]
 
 
@@ -118,16 +225,18 @@ static func shadow(light: OmniLight3D) -> void:
 	light.shadow_enabled = true
 
 
-## A lit thing's one light, warm, just over [param at] (the middle of its flames): it lights everything but its own thing (render
-## layer [param own]) and throws shadows from all of it ([method shadow]) - a flame lighting its own holder blows it out.
-static func light(at: Vector3, own: int) -> OmniLight3D:
+## A light of a lit thing, warm, just over [param at] (a flame, or the middle of several, [param size] candle flames tall: the
+## taller, the higher it stands and the farther it reaches): it lights everything but its own wax (render layer [param own]: a
+## flame lighting its own holder blows it out) and throws shadows from everything but that and what stands close under a
+## flame ([constant UNDER], [method shadow]).
+static func light(at: Vector3, own: int, size := 1.0) -> OmniLight3D:
 	var l := OmniLight3D.new()
 	l.light_color = Color(1.0, 0.7, 0.4)
-	l.omni_range = 1.4
-	l.shadow_caster_mask = 0xFFFFFFFF & ~own & ~Lights.SCREEN_MASK
+	l.omni_range = 1.4 * sqrt(bright_of(size))
+	l.shadow_caster_mask = 0xFFFFFFFF & ~own & ~UNDER & ~Lights.SCREEN_MASK
 	l.light_cull_mask = 0xFFFFFFFF & ~own
 	shadow(l)
-	l.position = at + Vector3(0.0, 0.016, 0.0)
+	l.position = at + Vector3(0.0, QUAD * 0.5 * size + 0.001, 0.0)
 	return l
 
 
@@ -167,3 +276,37 @@ static func burn(noise: FastNoiseLite, fk: Dictionary, t: float, drafts := true)
 	return Vector3(1.0 + calm * (0.65 * slow + 0.35 * fast) + env * strength * (gust - 0.35),
 		1.0 + calm * 2.5 * slow + env * strength * 1.4 * gust,
 		noise.get_noise_2d(t * 1.3 * r, s + 7.0) * 0.4 + env * gust * 1.6)
+
+
+## How bright a flame burning as [param fl] ([method burn]) makes its light, at a flicker of [param k]: steady at 0, as the flame
+## at 1, wilder past it.
+static func lit(fl: Vector3, k: float) -> float:
+	return maxf(1.0 + (fl.x - 1.0) * k, 0.0)
+
+
+## How far the light of a flame burning as [param fl] ([method burn]) has strayed from where it stands (meters, [constant
+## STRAY]), at a flicker of [param k]: up as the flame burns taller, and to the side as it leans, each flame to a side of its own
+## ([param fk], [method flicker]) so no two shadows move as one - farther for a taller flame ([param size], candle flames).
+static func strayed(fk: Dictionary, fl: Vector3, k: float, size := 1.0) -> Vector3:
+	var a := float(fk["seed"])
+	return Vector3(cos(a) * fl.z * STRAY.x, (fl.y - 1.0) * STRAY.y, sin(a) * fl.z * STRAY.x) * k * sqrt(size)
+
+
+## How a flame leaning along [param axis] (a unit vector, up in still air) is drawn on a quad whose right is [param across] (a
+## unit vector, level): (the share of the quad's width its tip bends, for its shader; the angle the whole quad tips in its own
+## plane; its length as that view sees it).
+static func leaned(axis: Vector3, across: Vector3) -> Vector3:
+	var shown := Vector2(axis.dot(across), axis.y)
+	var rest := shown.x / maxf(absf(shown.y), 1e-3)
+	var bend := clampf(rest * BEND, -0.5, 0.5)
+	return Vector3(bend, -atan(rest - bend), shown.length())
+
+
+## A flame's quad ([param fm], [constant SHADER]) bent [param bend] meters at its tip and licking at show time [param t]: a ripple
+## climbing it at the flame's own tempo ([param rate], [param seed], on its host's [param noise]), wider the harder a draft
+## ([param draft], m/s) fans it.
+static func lick(fm: ShaderMaterial, noise: FastNoiseLite, rate: float, seed: float, t: float, bend: float, draft: float) -> void:
+	var wide := lerpf(LICK.x, LICK.y, clampf(draft / sqrt(9.81 * H), 0.0, 1.0))
+	fm.set_shader_parameter("bend", bend)
+	fm.set_shader_parameter("lick", QUAD * wide * clampf(0.8 + 0.7 * noise.get_noise_2d(t * 2.1 * rate, seed + 143.0), 0.2, 1.5))
+	fm.set_shader_parameter("phase", TAU * 3.2 * rate * t + 2.5 * noise.get_noise_2d(t * 0.9 * rate, seed + 211.0))

@@ -290,6 +290,9 @@ static func word_shown(text: String) -> String:
 		s = s.trim_suffix(q)
 	return s if not s.is_empty() else text.strip_edges()
 var _cursor := 0.0                  # the narrator's eye: global word progress, eased
+## How far ahead of the voice the eye reads (seconds): 0 with it. The eye is eased and so trails the voice by about a fifth of a
+## second; a format that lights its own printed words by it sets this to light each as it is said.
+var lead := 0.0
 var _hue_sm := 0.6
 ## The water the line's color moves on: the eye raises its waves ([method _process]), the draw reads them.
 var sea := SubtitleSea.new()
@@ -539,7 +542,7 @@ func _process(delta: float) -> void:
 		presence = 0.0
 	# The cursor keeps tracking while the line is hidden: it is eased over seconds, so freezing it would
 	# leave it stale and racing to catch up on screen.
-	var target := _target(now)
+	var target := _target(now + lead)
 	var gap := target - _cursor
 	if absf(gap) > 3.0:
 		_cursor = target             # a loop seam or a restart: snap, don't chase

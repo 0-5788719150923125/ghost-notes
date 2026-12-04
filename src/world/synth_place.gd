@@ -384,7 +384,8 @@ func _make_rush(st: Dictionary, r: Dictionary, w: Dictionary) -> void:
 	for p in peaks:
 		mean += p
 	mean = mean / float(peaks.size()) * float(r["gust_mean"]) if not peaks.is_empty() else 0.0
-	st.merge({"level": float(w["level"]), "at": w.get("from"),
+	var lull := Soundscape.lull(float(w.get("lulls", Soundscape.LULLS)))
+	st.merge({"level": float(w["level"]), "at": w.get("from"), "steep": lull.x, "floor": lull.y,
 		"ref": maxf(float(r["least_ref"]), (float(_wind["breeze"]) + mean) / Winds.FULL), "low": _band_of(r["low"])})
 	var shares: Array = r["eddies"]
 	for i in shares.size():
@@ -438,7 +439,9 @@ func _rush(st: Dictionary, r: Dictionary, dt: float) -> void:
 	# the agent's level, gently: 0.3 is quieter than the rest, not a tenth as loud
 	var lvl := pow(float(st["level"]), float(r["loud"][0])) * float(r["loud"][1])
 	var w := _speed
-	var c := _contrast
+	# (how far it dies away between its gusts: its lulls steepen what a speed makes of loudness and sink the floor under it)
+	var c := _contrast * float(st["steep"])
+	var floor := _floor * float(st["floor"])
 	var ref := float(st["ref"])
 	var rel := w / ref
 	var top := float(r["fastest"])
@@ -448,7 +451,7 @@ func _rush(st: Dictionary, r: Dictionary, dt: float) -> void:
 	var at: Variant = st.get("at")
 	var lean := float(r["lean"])
 	var ears := _ears(float(at), float(r["width"])) if at != null else _pan(lean * _side)
-	var rg := lvl * float(r["rush"]) * size * _ebb(rel, float(r["rush_ebb"]) * c, _floor)
+	var rg := lvl * float(r["rush"]) * size * _ebb(rel, float(r["rush_ebb"]) * c, floor)
 	# the wind's cutoff: brighter as it blows harder, darker through walls and in a passage
 	var curve := _pair(r["curve"])
 	rg *= float(r["thin"])
@@ -481,7 +484,7 @@ func _rush(st: Dictionary, r: Dictionary, dt: float) -> void:
 		ed.gr = eg * pe.y
 	# The rumble: under the rush, and up only in a real gust
 	low.fc = float(r["low_hz"][0]) + float(r["low_hz"][1]) * minf(w, top)
-	var lg := lvl * float(r["rumble"]) * size * _ebb(rel, float(r["rumble_ebb"]) * c, _floor * float(r["rumble_floor"]))
+	var lg := lvl * float(r["rumble"]) * size * _ebb(rel, float(r["rumble_ebb"]) * c, floor * float(r["rumble_floor"]))
 	low.gl = lg * ears.x
 	low.gr = lg * ears.y
 	match String(r["over"]):
@@ -509,7 +512,8 @@ func _leaves(st: Dictionary, r: Dictionary, lvl: float, size: float, ears: Vecto
 	var lrel := _lag / float(st["ref"])
 	leaves.fc = float(r["hz"][0]) + float(r["hz"][1]) * lw
 	var depth := clampf(0.8 - 0.35 * lrel, 0.2, 0.8)
-	var base := lvl * float(r["leaves"]) * size * _ebb(lrel, float(r["leaves_ebb"]) * _contrast, _floor)
+	var base := lvl * float(r["leaves"]) * size * _ebb(lrel, float(r["leaves_ebb"]) * _contrast * float(st["steep"]),
+		_floor * float(st["floor"]))
 	# leaves are all round: they lean with the wind, but less
 	var le := _pan(float(r["leaves_lean"]) * _side) if st.get("at") == null else ears
 	leaves.gl = base * (1.0 - depth + depth * fl.x) * le.x

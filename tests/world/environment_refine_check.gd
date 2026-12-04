@@ -192,16 +192,17 @@ func _landing() -> void:
 	var el := Surroundings.element({"kind": "wind", "seed": 21, "through": "trees"})
 	var text := EnvironmentSoundDesign.text_of(el)
 	var d: Variant = JSON.parse_string(text)
-	_ok(d is Dictionary and String(d["through"]) == "trees" and (d as Dictionary).has("level") and (d as Dictionary).has("tone")
+	_ok(d is Dictionary and String(d["through"]) == "trees" and (d as Dictionary).has("strength")
+		and (d as Dictionary).has("tone")
 		and (d as Dictionary).has("volume"), "the text is every property as it is now (%s)" % text)
 	(d as Dictionary)["tone"] = -0.4
 	var got := EnvironmentSoundDesign.landed(el, el, JSON.stringify(d))
 	var made: Dictionary = got.get("element", {})
-	_ok(is_equal_approx(float(made.get("tone", 0.0)), -0.4) and not made.has("level") and String(made.get("through", ""))
+	_ok(is_equal_approx(float(made.get("tone", 0.0)), -0.4) and not made.has("strength") and String(made.get("through", ""))
 		== "trees",
 		"a property changed lands; one left alone stays drawn by its number (%s)" % str(made))
-	(d as Dictionary)["level"] = float(d["level"]) + 0.2
-	_ok(EnvironmentSoundDesign.landed(el, el, JSON.stringify(d))["element"].has("level"), "the control: one changed is set")
+	(d as Dictionary)["strength"] = float(d["strength"]) + 0.2
+	_ok(EnvironmentSoundDesign.landed(el, el, JSON.stringify(d))["element"].has("strength"), "the control: one changed is set")
 	var hand := el.duplicate(true)
 	hand["volume"] = -6.0
 	var meanwhile: Dictionary = EnvironmentSoundDesign.landed(el, hand, JSON.stringify(d))["element"]

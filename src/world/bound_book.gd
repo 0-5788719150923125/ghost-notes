@@ -87,6 +87,12 @@ uniform float ext_bot = 0.0;
 uniform float through = 0.45;
 const float SHEEN = 0.12;
 varying float seen_back;
+// The letters lit as they are said, alone (the page's own picture of them: each side's, laid as its page is): they keep their
+// hue whatever color the light is ([PaperLight]'s own_hue) and shine of their own by `glow`, read where shadow lies on the page
+uniform sampler2D front_glow : hint_default_transparent, filter_linear, repeat_disable;
+uniform sampler2D back_glow : hint_default_transparent, filter_linear, repeat_disable;
+uniform float glow = 0.2;
+varying float own_hue;
 // The leaf turning over this one while one turns: which side of it this leaf lies on (-1 behind it, the page it rose from; 1
 // before its face, the page it lands on; 0 while none turns, and on the turning leaf itself) and its (angle, curl, lift, base_y).
 // Where the two roll into the binding together this leaf is never seen through it ([method _place_leaves_own]).
@@ -193,12 +199,19 @@ void fragment() {
 	bool up = FRONT_FACING;
 	if (side < 0.0) up = !up;
 	vec4 col;
+	vec4 lit;
 	if (up || has_back < 0.5) {
 		col = tap(front, UV);
+		lit = tap(front_glow, UV);
 	} else {
 		col = tap(back, vec2(1.0 - UV.x, UV.y));
+		lit = tap(back_glow, vec2(1.0 - UV.x, UV.y));
 	}
 	ALBEDO = col.rgb;
+	// (the letters' picture holds their color times how lit they are, as the screen keeps it). A letter cooling stops shining
+	// before it loses its color: half lit it is colored ink, never a letter as pale as its paper
+	own_hue = lit.a;
+	EMISSION = pow(lit.rgb / max(lit.a, 1e-4), vec3(2.2)) * lit.a * lit.a * glow;
 	// The margin is empty except where something hangs off the page - a clip.
 	ALPHA = col.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
@@ -1352,9 +1365,12 @@ func _bind(leaf: MeshInstance3D, page: int, back_page: int, y: float) -> void:
 	var mat := leaf.material_override as ShaderMaterial
 	mat.set_shader_parameter("base_y", y)
 	mat.set_shader_parameter("front", drawn._page_tex(page))
+	mat.set_shader_parameter("front_glow", drawn._glow_tex(page))
+	mat.set_shader_parameter("glow", drawn._glow)
 	mat.set_shader_parameter("has_back", 1.0 if back_page >= 0 else 0.0)
 	if back_page >= 0:
 		mat.set_shader_parameter("back", drawn._page_tex(back_page))
+		mat.set_shader_parameter("back_glow", drawn._glow_tex(back_page))
 
 
 # --- the painted cover ------------------------------------------------------------------

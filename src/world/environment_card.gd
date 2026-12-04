@@ -228,12 +228,7 @@ func _keep_testing() -> void:
 ## wind planned for it as a table with no wind of its own plans one (its own, or a breath: [method Soundscape.of_table]), its seed
 ## the sound's own, and `key` the sound as one value to tell a change by.
 static func heard(spec: Dictionary) -> Dictionary:
-	var sound := Surroundings.sound_of(spec)
-	var key := JSON.stringify(sound)
-	var made := Soundscape.of_table({"sound": sound}, hash(key))
-	made["seed"] = hash(key)
-	made["key"] = key
-	return made
+	return Surroundings.heard(spec)
 
 
 ## What [method heard] gave, made into sound at [param rate] from show time [param t0].
@@ -289,11 +284,14 @@ func set_field(i: int, field: String, value: Variant) -> String:
 	return _changed()
 
 
-## The share of thing [param name] in [param field] (`lights` or `heard`) set to [param value], or unset (null): as it is made.
+## The share of thing [param name] in [param field] (`lights`, `heard` or `flicker`) set to [param value], or unset (null): as it
+## is made.
 func set_share(field: String, name: String, value: Variant) -> String:
 	if value == null:
-		(_spec[field] as Dictionary).erase(name)
+		(_spec.get(field, {}) as Dictionary).erase(name)
 	else:
+		if not _spec.has(field):
+			_spec[field] = {}
 		(_spec[field] as Dictionary)[name] = value
 	_spec = Surroundings.sanitize(_spec)
 	return _changed()

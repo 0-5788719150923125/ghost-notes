@@ -25,26 +25,6 @@ const SHELF := "pictures"
 const VIEW := Vector2i(768, 576)
 const VIEWS := [["front", Vector3(0.0, 0.55, 1.0)], ["side", Vector3(1.0, 0.35, 0.0)], ["above", Vector3(0.0, 1.0, 0.0)]]
 
-## A candle's flame, as the table draws one ([constant Flame.SHADER]), turned to face whichever side the studio shoots
-## from.
-const FLAME_SHADER := """
-shader_type spatial;
-render_mode unshaded, cull_disabled, blend_add, depth_draw_never;
-uniform vec3 color = vec3(1.0, 0.65, 0.3);
-uniform float energy = 4.0;
-void vertex() {
-	MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
-}
-void fragment() {
-	vec2 p = UV - vec2(0.5, 0.62);
-	p.x *= 2.2;
-	float body = 1.0 - smoothstep(0.0, 0.42, length(vec2(p.x, p.y * (p.y < 0.0 ? 0.55 : 1.0))));
-	float core = 1.0 - smoothstep(0.0, 0.16, length(vec2(p.x * 1.4, p.y + 0.12)));
-	ALBEDO = mix(color, vec3(1.0, 0.97, 0.88), core) * energy * body;
-	ALPHA = body;
-}
-"""
-
 var _vp: SubViewport = null
 var _cam: Camera3D
 var _label: Label
@@ -128,21 +108,29 @@ static func lit(b: Dictionary) -> Node3D:
 		if g is ShaderMaterial:
 			(g as ShaderMaterial).set_shader_parameter("flame", 1.0)
 	var mid := Vector3.ZERO
-	for w in flames:
+	var sizes: Array = b.get("flames", [])
+	var tall := 0.0
+	for i in flames.size():
+		var w: Vector3 = flames[i]
+		# (as tall as its part says, [method Props.build]'s `flames`)
+		var size := float(sizes[i]) if i < sizes.size() else 1.0
+		# (a body standing in the world, as its scene burns it: [constant Flame.SOLID])
 		var q := MeshInstance3D.new()
-		var qm := QuadMesh.new()
-		qm.size = Vector2(0.012, 0.03)
-		q.mesh = qm
+		q.mesh = Flame.body()
+		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		q.material_override = _flame()
-		q.position = (w as Vector3) + Vector3(0.0, 0.016, 0.0)
+		q.scale = Vector3.ONE * size
+		q.position = w + Vector3(0.0, Flame.QUAD * 0.5 * size + 0.001, 0.0)
 		out.add_child(q)
-		mid += w as Vector3
+		mid += w
+		tall += size
 	if not flames.is_empty():
+		tall /= float(flames.size())
 		var light := OmniLight3D.new()
 		light.light_color = Color(1.0, 0.7, 0.4)
-		light.omni_range = 0.5
-		light.light_energy = 0.25 * float(flames.size())
-		light.position = mid / float(flames.size()) + Vector3(0.0, 0.02, 0.0)
+		light.omni_range = 0.5 * sqrt(Flame.bright_of(tall))
+		light.light_energy = 0.25 * float(flames.size()) * Flame.bright_of(tall)
+		light.position = mid / float(flames.size()) + Vector3(0.0, 0.02 * tall, 0.0)
 		out.add_child(light)
 	return out
 
@@ -158,7 +146,7 @@ static func _flame() -> ShaderMaterial:
 	if _flame_mat == null:
 		var m := ShaderMaterial.new()
 		m.shader = Shader.new()
-		m.shader.code = FLAME_SHADER
+		m.shader.code = Flame.SOLID
 		_flame_mat = m
 	return _flame_mat
 
@@ -281,8 +269,10 @@ static func _built(thing: Dictionary, materials: Dictionary, h: String) -> Dicti
 		return {}
 	var t: Dictionary = (safe["things"] as Array)[0]
 	var built := [{}]
+	var adrift := [PackedStringArray()]
 	var task := WorkerThreadPool.add_task(func() -> void:
-		built[0] = Props.build(t, safe["materials"], hash(h)))
+		built[0] = Props.build(t, safe["materials"], hash(h))
+		adrift[0] = Props.adrift(built[0]))
 	_build_tasks[task] = true
 	# (waited for already, and forgotten, where [method settle] took it: a task waited for is gone and may not be asked after)
 	while _build_tasks.has(task) and not WorkerThreadPool.is_task_completed(task):
@@ -290,7 +280,18 @@ static func _built(thing: Dictionary, materials: Dictionary, h: String) -> Dicti
 	if _build_tasks.has(task):
 		WorkerThreadPool.wait_for_task_completion(task)
 		_build_tasks.erase(task)
-	return {"built": built[0], "scale": float(t.get("scale", 1.0))}
+	return {"built": built[0], "scale": float(t.get("scale", 1.0)), "adrift": adrift[0]}
+
+
+## Thing [param thing] of [param materials] built as its picture is (seeded by [param h]) and measured: each part that touches
+## nothing, in words ([method Props.adrift]). With no renderer too.
+static func adrift(thing: Dictionary, materials: Dictionary, h: String) -> PackedStringArray:
+	var got := await _built(thing, materials, h)
+	if got.is_empty():
+		return PackedStringArray()
+	if (got["built"] as Dictionary).get("node") is Node3D:
+		((got["built"] as Dictionary)["node"] as Node3D).free()
+	return got["adrift"]
 
 
 ## The thing being built to be pictured waited for, if one is: before the process quits (a worker still running as it does

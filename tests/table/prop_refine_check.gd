@@ -9,7 +9,9 @@ extends Node
 ##   its parts and hash are the prop's; it is found kept by the hash of any version; it is handed on as the version used alone. An
 ##   entry never refined is one version, itself. The control: a revision that builds nothing adds none.
 ## - The agent's answer becomes a version: the prop as `{thing, materials}` or bare parts, the refined version's scale kept where
-##   it leaves it out; the controls: an answer that is no prop, or has no parts, adds nothing. Refining waits for words, and a
+##   it leaves it out; the controls: an answer that is no prop, or has no parts, adds nothing. Looked at as built
+##   ([method LibraryVersions.put_right]), what the agent puts right is the answer kept under the name it first gave (the
+##   controls: built as meant, or no answer, the first is kept), told what touches nothing. Refining waits for words, and a
 ##   session that may not write refines nothing.
 ## - In the 3D view: a seen prop refined is held as a draft, never kept - the library lists nothing new, the seen one says nothing
 ##   kept, an agent's search finds nothing, and the view offers Keep - and the version made is shown, 2 of 2, not yet used; Keep
@@ -173,6 +175,21 @@ func _land() -> void:
 	_ok(LibraryVersions.land("cup", "I could not do that.", "x", "codex").has("error")
 		and LibraryVersions.land("cup", "{\"materials\": {}}", "x", "codex").has("error")
 		and ThingLibrary.versions("cup").size() == 4, "the controls: an answer that is no prop, or has no parts, adds nothing")
+	# looked at as built: what the agent puts right is the answer kept, with the name the first gave
+	var named := "{\"name\": \"a tall cup\", \"line\": \"A cup, taller.\", \"thing\": {\"parts\": []}, \"materials\": {}}"
+	var right: Variant = JSON.parse_string(LibraryVersions.put_right(named, TALLER))
+	_ok(right is Dictionary and String(right.get("name", "")) == "a tall cup"
+		and float(right["thing"]["parts"][0]["profile"][2][1]) == 12.0 and right["materials"].has("clay"),
+		"what the agent puts right once it has seen its version built is the answer kept, under the name it first gave")
+	_ok(LibraryVersions.put_right(TALLER, "{}") == TALLER and LibraryVersions.put_right(TALLER, "It is as I meant.") == TALLER
+		and LibraryVersions.put_right(TALLER, "") == TALLER,
+		"the controls: built as meant, or no answer, the first answer is kept as it was")
+	var asked_of := LibraryVersions.made_prompt("cup", CUP, CLAY, "taller", false,
+		PackedStringArray(["\"rim\" touches no other part"]))
+	_ok(String(asked_of["prompt"]).contains("- \"rim\" touches no other part")
+		and String(asked_of["prompt"]).contains("\"profile\"")
+		and not String(asked_of["prompt"]).contains("The pictures show it"),
+		"shown what it made, the agent is told what touches nothing and the prop as it answered it (no pictures, none promised)")
 	var lib := LibraryProps.seeing(TableEpisode.root)
 	var pv := lib.versions_of()
 	var empty: Dictionary = await pv.refine("cup", 0, "  ", {}, Callable())

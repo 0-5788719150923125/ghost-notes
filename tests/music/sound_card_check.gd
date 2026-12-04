@@ -63,8 +63,8 @@ extends Node
 ##   a word, refused), once or looped, at its level, never the note's clock; its Level heard as it is moved while the reading
 ##   plays (the bed not made again; an export's take joined again), and shown as it was set, its value beside it, when the note
 ##   opens again; the reading's bed is the song over the place it
-##   had. The controls: a note not there lays nothing and the card says why; with nothing else timing the note, the other note's
-##   song is its song.
+##   had. The controls: a note not there lays nothing, the card says why and an export is held back until it is there (one
+##   there holds none back); with nothing else timing the note, the other note's song is its song.
 ## - Where the music environment is installed, the music host streams a short song: the first sound is heard once its
 ##   preroll is made, a roll is taken while it plays, a seek starts it again there, Stop ends it.
 
@@ -526,6 +526,8 @@ func _another(note: String, folder: String) -> void:
 	_ok(String(under.get("path", "")) == wav and float(under.get("start", -1.0)) == 0.0 and not bool(under.get("loop", true))
 		and float(under.get("level", 0.0)) == SoundCard.UNDER_LEVEL and c.playable().is_empty(),
 		"another note's song is laid under the reading, from the start, once, at its level - and is not the note's clock")
+	_ok(c.under_blocked().is_empty() and c.pipeline().export_blocked().is_empty(),
+		"a song laid under the reading that is there holds no export back")
 	c._take_start("1:30")
 	var key := String(c.under_voice()["key"])
 	c._take_start("soon")
@@ -563,6 +565,9 @@ func _another(note: String, folder: String) -> void:
 	_ok(c.under_voice().is_empty() and SongUnder.new(c, ReadingBed.new()).of().is_empty()
 		and c._note_info.text.contains("no note titled"), "the control: a note not there lays nothing, and the card says why (%s)"
 		% c._note_info.text)
+	_ok(c.pipeline().export_blocked().contains("no note titled"),
+		"...and an export is held back until it is there, never joined with no song under it (%s)"
+			% c.pipeline().export_blocked())
 	c.queue_free()
 	var alone := SoundCard.for_note({"blocks": {"sound": {"source": "note", "note": "Lone Tune"}}, "path": note,
 		"folder": folder, "song_of": stub})

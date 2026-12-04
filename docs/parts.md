@@ -694,6 +694,7 @@ Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/
 | `citations` Citations | `inline` | How a source cited in parentheses, (Author, 2015), is printed: `inline` as written, `footnotes` a small mark where it stood and its reference at the foot of the page, `off` taken out. Never read aloud. A page written by hand takes footnotes as off. |
 | `citation_marks` Footnote marks | `numbers` | What a footnote is marked with, counted afresh on each page: `numbers` 1, 2, 3 or `letters` a, b, c. |
 | `references` References | `hidden` | With footnotes, the references section at the end of the note (found by its shape): `hidden`, its footnotes carrying it, or `printed` as written. |
+| `lead` Lit words lead | `0.3` | How far ahead of the voice the words light on the page (seconds). The eye that lights them is eased and trails the voice by about 0.2: at that a word lights as it is said, past it a little before. |
 
 Named by: `comic`, `book`, `popup`, `notebook`.
 
@@ -736,7 +737,7 @@ _A book's page drawn: its paper and ink, the words set and lit as they are said,
 
 BookPagePart - a book's page drawn: its paper and its ink, the words set as they were typeset and lit as they are said, its pictures and sketches: a part of every book's definition, after its pages (`BookPagesPart`, `the_pages`) and the bound book (`BoundBookPart`, `the_bound_book`), whose leaves show its page targets.
 
-Each visible page is a SubViewport drawn by `BookPagePart.PageCanvas`, redrawn only when what is printed or lit on it changes. Four page targets cover the worst case, a turn (old left, old right, new left and new right all in shot). The words are lit as a trail: each letter in its own hue the moment it is said, cooling back to ink (`BookKit.TRAIL_TAU`).
+Each visible page is a SubViewport drawn by `BookPagePart.PageCanvas`, redrawn only when what is printed or lit on it changes. Four page targets cover the worst case, a turn (old left, old right, new left and new right all in shot). The words are lit as a trail: each letter in its own hue the moment it is said, cooling back to ink (`BookKit.TRAIL_TAU`). THE LIT WORDS ARE SEEN IN ANY LIGHT: beside each page target is one of its lit letters alone (`draw_glow`, `BookPagePart.GlowCanvas`), by which a leaf keeps their hue under a colored light (`PaperLight`'s `own_hue`) and lets them shine of their own in shadow (`glow`).
 
 Its paper is rolled each session, cream (a novel's), or white (`paper`); its ink a warm near-black rolled with it, or a pen's ink by name (`ink`). Pages a pen writes (the part that answers `page_ink`, `page_written` and `page_sketches`: a writing page on the book's leaves, `PagePart`) show its ink in place of the words, each target in layers - its paper, drawn as its page comes; over it the pen's ink, a picture drawn once on a worker and shown as far as the pen has got (`InkPicture.PageLayer`, the one way ink becomes visible); a sketch laid as the nib sweeps it; and over them the pictures and what hangs on them - so a frame draws no ink, and the target is rendered again only when what it shows changed. A layout that writes on rules (`BookLayout.ruling`) has them drawn on its paper, with the red margin line. A book in another hand (one written in a hand, a pop-up book) answers its `book_*` questions of how a page is drawn (its paper, a word's ink and place, a picture, what is laid over it, the margin round its target).
 
@@ -747,6 +748,7 @@ Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/
 | `paper` Paper | `cream` | The paper: `cream` a novel's, `white` with the faintest warmth (a ruled pad's), each rolled per session. |
 | `ink` Ink | `` | The ink words are set in where a voice names none: empty for a warm near-black rolled per session, else a pen's ink by name (`black`, `blue`). |
 | `scale` Sharpness | `1.0` | A page target's pixels for each of the page's own: 1 for type seen whole; more where the camera comes close to what is drawn on it (a page of frames). |
+| `glow` Lit words' glow | `0.2` | How much the words shine of their own as they are said, so they are read where shadow lies on the page: 0 colored ink alone, as dark as its page. |
 
 Named by: `comic`, `book`, `popup`, `notebook`.
 

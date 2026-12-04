@@ -235,6 +235,15 @@ func _prompts() -> bool:
 		"the prop refiner is told the ornaments kept in the library")
 	_ok(texts.back().contains("\"knapped flint\": the scallops of a struck flint") and texts.back().contains("`mottle`")
 		and texts.back().contains("chipped:"), "...and the textures kept, the surface's fields and the built-in textures")
+	# ...shown what it made, as built, before the version is kept
+	var made_vars := refine_vars.merged({"has_adrift": true, "adrift": "- \"bead row\": 9 of its 16 copies touch no other part"})
+	texts.append(Rules.say("table/prop_refiner.made", made_vars))
+	_ok(texts.back().contains("AS BUILT") and texts.back().contains("9 of its 16 copies") and texts.back().contains("answer {}")
+		and texts.back().contains("which is the ring's MIDDLE"),
+		"the prop refiner is shown what it made, told what touches nothing and where a ring's middle is, and may leave it")
+	_ok(not Rules.say("table/prop_refiner.made",
+		refine_vars.merged({"has_adrift": false, "adrift": ""})).contains("Measured as built"),
+		"control: with nothing adrift, nothing is said to be measured")
 	# the table refined (table/table_refiner.yaml), the set dresser's table vocabulary with it
 	var tref := TableRefine.prompt({"top": {"shape": "rect"}, "materials": {"the oak": {}}}, plan, "a darker top", true)
 	texts.append(String(tref["system"]) + "\n" + String(tref["prompt"]))

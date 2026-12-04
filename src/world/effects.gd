@@ -146,6 +146,22 @@ const MAX_EFFECTS := 12
 const MAX_ADRIFT := 600
 ## A mote's home where the camera turns round the scene (stage `around`): never nearer the lens than this (m).
 const AROUND_CLEAR := 0.45
+## Where motes that only drift may be besides a place of the scene (`where`): the air round the camera, a box held before the
+## lens that they fill wherever it goes (`effect_sprite.gdshaderinc`'s `around`). The box reaches [constant AROUND_REACH] of the
+## way from the camera to the scene's near air (within [constant AROUND_FAR], m), from [constant AROUND_NEAR] before the lens,
+## [constant AROUND_WIDE] of the picture's width across; it holds [constant AROUND_MORE] motes for each one asked, most of them
+## beside the picture. THEIR DRAFT IS HOW MUCH THEY RIDE THE ROOM'S AIR: at a `draft` of 1 a gust carries them [constant
+## DRAFT_GUST] of its own run, given as a room's air moves ([method Winds.stirred]: picking up, then a long while dying away,
+## never a start or a stop), over the breeze's [constant DRAFT_STEADY] of its (less of it where the wind is heard to die
+## between gusts, the stage's `draft.steady`).
+const AROUND := "around"
+const AROUND_REACH := 0.75
+const AROUND_FAR := Vector2(0.6, 2.0)
+const AROUND_NEAR := 0.12
+const AROUND_WIDE := 1.1
+const AROUND_MORE := 3
+const DRAFT_GUST := 0.6
+const DRAFT_STEADY := 0.1
 const MAX_FOG := 3
 const MAX_MOTES := 40
 const MAX_MOTES_ALL := 96
@@ -208,6 +224,7 @@ static func describe(regions: Dictionary, moments: Dictionary) -> String:
 	lines.append("WHERE an effect is (`where`, for fog and motes):")
 	for r in regions:
 		lines.append("- \"%s\": %s" % [r, String(regions[r])])
+	lines.append("- \"%s\": the air round the camera itself, as full wherever it looks - motes that only drift (dust), with a \"draft\" 0-1: how much a wind carries them" % AROUND)
 	lines.append("")
 	lines.append("FOG: {\"name\", \"kind\": \"fog\", \"where\", \"color\", \"density\" 0-1 (a whisper of haze to a thick bank), \"rolls\" 0-1 (how much it billows and turns over), \"drift\" -1..1 (its slow drift in still air, left to right - in the light's wind it rolls along with that instead), \"height\" (centimeters it reaches above its floor), \"grain\" (centimeters: the size of its swirls), \"glow\" 0-1 (light of its own, for fog that should show without a light in it)}.")
 	lines.append("")
@@ -278,11 +295,17 @@ static func sanitize(raw: Variant, palette: Array, regions: Array, moments: Arra
 			"motes":
 				var look := String(d.get("look", "")).strip_edges().to_lower()
 				var where := _pick(d.get("where", ""), regions)
-				if not MOTES.has(look) or where.is_empty():
+				if not MOTES.has(look):
 					continue
 				var base: Dictionary = MOTES[look]
 				var lit := Props._flag(d.get("light"), bool(base["light"])) and String(base["shape"]) != "speck"
 				var adrift := drifts(base, lit)
+				# round the camera: motes that only drift
+				if adrift and d.get("where") is String and String(d["where"]).strip_edges().to_lower() == AROUND:
+					where = AROUND
+					fx["draft"] = Props._num(d.get("draft"), 0.0, 0.0, 1.0)
+				if where.is_empty():
+					continue
 				var n := int(Props._num(d.get("count"), 8.0, 1.0, float(MAX_ADRIFT if adrift else MAX_MOTES)))
 				if not adrift:
 					n = mini(n, MAX_MOTES_ALL - motes)
@@ -294,8 +317,8 @@ static func sanitize(raw: Variant, palette: Array, regions: Array, moments: Arra
 				fx["where"] = where
 				fx["count"] = n
 				fx["colors"] = _colors(d.get("colors", d.get("color")), [String(base["color"])])
-				fx["size"] = Props._num(d.get("size"), float(base["size"]), (base["sizes"] as Vector2).x,
-					(base["sizes"] as Vector2).y)
+				# (down to nothing: a look's `sizes` are what reads as that look, an agent's guide, never a floor)
+				fx["size"] = Props._num(d.get("size"), float(base["size"]), 0.0, (base["sizes"] as Vector2).y)
 				fx["glow"] = Props._num(d.get("glow"), 0.5, 0.0, 1.0)
 				fx["speed"] = Props._num(d.get("speed"), 0.5, 0.0, 1.0)
 				fx["away"] = Props._num(d.get("away"), 0.3, 0.0, 0.9)
@@ -444,6 +467,12 @@ static func build(effects: Array, stage: Dictionary, seed: int) -> Air:
 	air.stage = stage
 	var wind: Dictionary = stage.get("wind", {}) if stage.get("wind") is Dictionary else {}
 	air.wind = wind if Winds.blows(wind) else {}
+	# the wind that reaches what has a draft: the scene's own, else as much of the Environment's as gets in (`draft`)
+	if not air.wind.is_empty():
+		air.draft_wind = air.wind
+		air.draft_share = 1.0
+	else:
+		air.take_draft(stage.get("draft", {}) if stage.get("draft") is Dictionary else {})
 	var lights := 0
 	var shafts: Array = []
 	var beams: Array = []
@@ -653,8 +682,12 @@ static func _motes(fx: Dictionary, stage: Dictionary, salt: int, root: Node3D, l
 	var box: AABB = _info(stage, String(fx["where"]))["motes"]
 	var stage_wind: Dictionary = stage.get("wind", {}) if stage.get("wind") is Dictionary else {}
 	# posed on the GPU where it only drifts: no light, no visits, no wind to ride; otherwise on the CPU, as many as it can afford
-	var adrift := drift or (drifts(look, bool(fx["light"])) and float(fx.get("away", 0.0)) <= 0.0 and not Winds.blows(stage_wind))
+	var around := String(fx["where"]) == AROUND
+	var adrift := drift or around \
+		or (drifts(look, bool(fx["light"])) and float(fx.get("away", 0.0)) <= 0.0 and not Winds.blows(stage_wind))
 	var n := int(fx["count"]) if adrift else mini(int(fx["count"]), MAX_MOTES)
+	if around:
+		n = mini(n * AROUND_MORE, MAX_ADRIFT)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = salt
 	var speck := String(look["shape"]) == "speck"
@@ -679,12 +712,21 @@ static func _motes(fx: Dictionary, stage: Dictionary, salt: int, root: Node3D, l
 	var lights: Array = []
 	var cam: Transform3D = stage.get("camera", Transform3D.IDENTITY)
 	var lens := _lens(stage)
+	# round the camera: the box before the lens, as the camera sees it (half its width, half its height, how far it reaches)
+	var held := Vector3.ZERO
+	if around:
+		var far := clampf(cam.origin.distance_to(_region(stage, "near").get_center()) * AROUND_REACH, AROUND_FAR.x, AROUND_FAR.y)
+		held = Vector3(far * lens.x * AROUND_WIDE, far * lens.y * AROUND_WIDE, far)
+		mat.set_shader_parameter("around", held)
+		mat.set_shader_parameter("around_near", AROUND_NEAR)
 	for i in n:
-		var home := _in_view(box, stage, rng)
+		# (round the camera, a home is a place in the box: across, up, and before the lens)
+		var home := Vector3(rng.randf_range(-held.x, held.x), rng.randf_range(-held.y, held.y),
+			-rng.randf_range(AROUND_NEAR, held.z)) if around else _in_view(box, stage, rng)
 		# A mote wanders across a share of the picture round a home in it - measured on screen at its own
 		# depth, across and up as the camera sees, with a little depth - so a mote past the table stays
 		# in the strip of room the camera sees there, and one near the lens does not fill it
-		var depth := maxf(-(cam.affine_inverse() * home).z, 0.1)
+		var depth := -home.z if around else maxf(-(cam.affine_inverse() * home).z, 0.1)
 		var frame_h := 2.0 * depth * lens.y
 		# built here and handed over whole: appended through the dictionary, a packed array grows a copy
 		var w := PackedFloat32Array()
@@ -753,6 +795,7 @@ static func _motes(fx: Dictionary, stage: Dictionary, salt: int, root: Node3D, l
 	var floor_y := minf(_air_floor(stage), box.position.y)
 	var wind: Dictionary = stage.get("wind", {}) if stage.get("wind") is Dictionary else {}
 	return {"fx": fx, "look": look, "box": box, "each": each, "layer": layer, "lights": lights, "drifting": adrift,
+		"draft": float(fx.get("draft", 0.0)) if around else 0.0,
 		"glow": float(fx["glow"]), "away": float(fx["away"]), "under": stage.get("occluders", []),
 		"clear": LIT_CLEAR if bool(fx["light"]) else CLEAR, "floor": floor_y,
 		"wind": wind if Winds.blows(wind) else {}, "felt": {}}
@@ -1297,9 +1340,24 @@ class Air:
 	var bursts: Array = []
 	var drifts: Array = []              # what the wind carries ([Drifts])
 	var wind := {}                      # the light's wind ([method Winds.plan]) when it wrote one, else {}: still air
+	var draft_wind := {}                # the wind that carries what has a draft ([method Effects.build]), and how much gets in
+	var draft_share := 0.0
+	var draft_steady := 1.0             # ...and how much of its breeze blows between gusts
+
+
+	## The wind that gets in from outside the scene, [param draft] `{wind, share, steady}` ({} none), from now on: an air with
+	## no wind of its own takes it as it changes, standing as built.
+	func take_draft(draft: Dictionary) -> void:
+		if not wind.is_empty():
+			return
+		var blows: bool = draft.get("wind") is Dictionary and Winds.blows(draft["wind"])
+		draft_wind = draft["wind"] if blows else {}
+		draft_share = clampf(float(draft.get("share", 0.0)), 0.0, 1.0) if blows else 0.0
+		draft_steady = clampf(float(draft.get("steady", 1.0)), 0.0, 1.0)
 	var _fog_views: Array = []          # [AirFog] of [member fogs], as [method tick] reads them
 	var _burst_mats: Array[ShaderMaterial] = []
 	var _mote_views = null              # [AirMotes] of [member motes], or null: made with the others on the first tick
+	var _drafts := false                # whether a wind carries any of them by its draft
 
 	func has_fog() -> bool:
 		return not fogs.is_empty()
@@ -1356,10 +1414,17 @@ class Air:
 			bm.set_shader_parameter("air_vel", vel)
 		for d in drifts:
 			Drifts.tick(d, t)
+		var drafted := Vector3.ZERO
+		if _drafts:
+			var went := Winds.carried_by_breeze(draft_wind, t) * Effects.DRAFT_STEADY * draft_steady \
+				+ Winds.stirred(draft_wind, t) * Effects.DRAFT_GUST
+			drafted = Vector3(went.x, 0.0, went.y) * draft_share
 		for pv in _mote_views:
 			var pop: AirMotes = pv
 			if pop.drifting:
 				pop.mat.set_shader_parameter("show_time", t)
+				if pop.draft > 0.0 and _drafts:
+					pop.mat.set_shader_parameter("air_carried", drafted * pop.draft)
 				continue
 			var mm := pop.mm
 			var each := pop.each
@@ -1403,8 +1468,11 @@ class Air:
 		for b in bursts:
 			_burst_mats.append(((b as Dictionary)["layer"] as Dictionary)["mat"])
 		var out: Array = []
+		_drafts = false
 		for p in motes:
 			out.append(AirMotes.of(p))
+			_drafts = _drafts or (float((p as Dictionary).get("draft", 0.0)) > 0.0 and not draft_wind.is_empty()
+				and draft_share > 0.0)
 		_mote_views = out
 
 	func release() -> void:
@@ -1435,6 +1503,7 @@ class AirMotes:
 	var felt: Dictionary = {}
 	var lit: Dictionary = {}           # a mote's index -> its light
 	var glow := 0.0
+	var draft := 0.0                   # round the camera: how much a wind carries it
 
 	static func of(p: Dictionary) -> AirMotes:
 		var out := AirMotes.new()
@@ -1442,6 +1511,7 @@ class AirMotes:
 		var layer: Dictionary = p["layer"]
 		out.pop = p
 		out.drifting = bool(p.get("drifting", false))
+		out.draft = float(p.get("draft", 0.0))
 		out.mat = layer["mat"]
 		out.mm = layer["mm"]
 		out.each = p["each"]

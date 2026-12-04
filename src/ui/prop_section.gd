@@ -139,8 +139,9 @@ func refined(_key: String, _name: String) -> String:
 	return ""
 
 
-## The things it sets down that throw light, each tuned on the Environment card: `[{key, name}]` - `key` the name the scene reads
-## its share by ([method Surroundings.share_of]). None by default.
+## The things it sets down that throw light, each tuned on the Environment card: `[{key, name, burns}]` - `key` the name the scene
+## reads its share by ([method Surroundings.share_of]), `burns` where its light is a flame's, whose flicker is tuned too ([method
+## Surroundings.flicker_of]). None by default.
 func lit() -> Array:
 	return []
 

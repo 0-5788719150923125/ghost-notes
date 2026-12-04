@@ -214,12 +214,58 @@ func _from_library(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 	_ok(String(row.get("name", "")) == CANDLE and (row.get("fields", {}) as Dictionary).has("turn"),
 		"the card lists it by its name, with its turn")
 	_ok(props.lit().any(func(l: Dictionary) -> bool: return String(l["key"]) == key), "its wick is among what burns on the desk")
+	_all_that_light(rows, desk, props)
 	_ok(props.set_field(key, "turn", 40.0).is_empty() and is_equal_approx(float(desk.thing_turns().get(key, 0.0)), 40.0),
 		"its turn is set on the card")
 	_ok(not props.add(DeskLook.KEPT + "nothing kept").is_empty(), "control: a prop the library does not have is refused")
 	_ok(props.remove(key).is_empty() and not (key in _built(rows, desk))
 		and not String(props.offers().filter(func(o: Dictionary) -> bool: return String(o["key"]) == key)[0]["line"])
 			.begins_with("On this desk"), "its × takes it off the desk, and the shelf offers it as any other")
+
+
+## EVERYTHING THAT THROWS LIGHT IS ON THE ENVIRONMENT'S LIST, however its prop writes it: a flame as `wick`, as a number of
+## `wicks`, as where each of its `wicks` stands, in a group, or a part's own `light` - each set on the desk is listed, what burns
+## said to burn, and the scene burns exactly the ones listed as burning. The control: a prop with neither is not listed.
+func _all_that_light(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
+	var jar := [[0, 0], [4.0, 0, 0.3], [4.0, 6.0, 0.4], [0, 6.0]]
+	var made := {
+		"a test jar of three wicks": [{"shape": "lathe", "material": "wax", "wicks": 3, "profile": jar}],
+		"a test jar of placed wicks": [{"shape": "lathe", "material": "wax", "wicks": [[-1.5, 0.0], [1.5, 0.0]], "profile": jar}],
+		"a test candle in a group": [{"parts": [{"shape": "lathe", "material": "wax", "wick": true, "profile": jar}]}],
+		"a test glow": [{"shape": "lathe", "material": "wax", "profile": jar, "light": {"strength": 0.5}}],
+		"a test stone": [{"shape": "lathe", "material": "wax", "profile": jar}]}
+	var burns := {"a test jar of three wicks": true, "a test jar of placed wicks": true, "a test candle in a group": true,
+		"a test glow": false}
+	for name in made:
+		ThingLibrary.keep({"name": name, "parts": made[name]}, {"wax": {"kind": "wax", "color": "#f5f2eb"}}, "made for a test")
+	props.library.refresh()
+	for name in made:
+		_ok(props.add(DeskLook.KEPT + String(name)).is_empty(), "%s is set on the desk" % name)
+	var listed := {}
+	for l in props.lit():
+		listed[String(l["key"])] = bool((l as Dictionary).get("burns", false))
+	for name in burns:
+		var k := DeskLook.KEPT + String(name)
+		_ok(listed.has(k) and listed[k] == burns[name], "%s is on the Environment's list of lights, %s"
+			% [name, "burning" if burns[name] else "shining"])
+	_ok(not listed.has(DeskLook.KEPT + "a test stone"), "control: a prop with no flame and no light is not listed")
+	# the scene: what it burns is what the list says burns, and every prop set out stands on the desk
+	var got := DeskLook.generate({"look": _scene_look(rows, desk), "seed": desk.desk_seed()}, desk.told)
+	var burning := {}
+	for l in got["lit"]:
+		burning[String(((l as Dictionary)["node"] as Node).get_meta("kind", ""))] = true
+	var stood: Array = (got["things"] as Array).map(func(t: Dictionary) -> String: return String(t["key"]))
+	(got["root"] as Node).free()
+	var agree := true
+	for k in listed:
+		agree = agree and (bool(listed[k]) == burning.has(k) or not String(k).begins_with(DeskLook.KEPT))
+	for k in burning:
+		agree = agree and listed.get(k, false) == true
+	_ok(agree, "the scene burns what the list says burns (%s; %s)" % [str(burning.keys()), str(listed)])
+	for name in made:
+		_ok(DeskLook.KEPT + String(name) in stood, "%s stands on the desk, set where it found room" % name)
+	for name in made:
+		props.remove(DeskLook.KEPT + String(name))
 
 
 ## How tall the scene builds thing [param key] (m), -1 where it builds none.

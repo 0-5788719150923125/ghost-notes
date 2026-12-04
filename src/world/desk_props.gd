@@ -490,27 +490,20 @@ func _desk_values() -> Dictionary:
 	return DeskMake.values_of(desk.desk_spec(), DeskLook.desk_own(desk.desk_seed()))
 
 
-## What on the desk throws light: each thing on it that burns or shines (its lamp, each kind of candle), by its role - only what
-## stands there ([EnvironmentPart] shines each at its share).
+## What on the desk throws light: each thing on it that burns or shines, by its role - what its row says ([constant
+## DeskLook.THINGS] `lit`, `shines`) and what the prop playing it is written with (a flame, [method Props.flames_written]; a
+## part's light, [method Props.has_light]) - only what stands there ([EnvironmentPart] shines each at its share).
 func lit() -> Array:
 	var out: Array = []
 	for k in desk.desk_things():
-		var row: Dictionary = DeskLook.THINGS.get(String(k), {})
-		if bool(row.get("lit", false)) or bool(row.get("shines", false)):
-			out.append({"key": String(k), "name": DeskRows.thing_name(String((DeskLook.THINGS[k] as Dictionary)["label"]))})
-		elif _kept(String(k)) and _has_wick((library.prop_of(String(k)).get("thing", {}) as Dictionary).get("parts", [])):
-			out.append({"key": String(k), "name": String(k).substr(DeskLook.KEPT.length())})
+		var key := String(k)
+		var row: Dictionary = DeskLook.THINGS.get(key, {})
+		var thing: Dictionary = prop_of(key).get("thing", {})
+		var burns := bool(row.get("lit", false)) or Props.flames_written(thing) > 0
+		if burns or bool(row.get("shines", false)) or (thing.get("parts") is Array and Props.has_light(thing["parts"])):
+			out.append({"key": key, "burns": burns, "name": key.substr(DeskLook.KEPT.length()) if _kept(key)
+				else DeskRows.thing_name(String(row["label"]))})
 	return out
-
-
-## Whether one of [param parts] (as written), or a part in it, carries a wick.
-static func _has_wick(parts: Variant) -> bool:
-	if not (parts is Array):
-		return false
-	for p in parts:
-		if p is Dictionary and (bool((p as Dictionary).get("wick", false)) or _has_wick((p as Dictionary).get("parts"))):
-			return true
-	return false
 
 
 func versions_of() -> PropVersions:

@@ -5,7 +5,9 @@
 // as dust does), worked out here: round its home (the transform's place) along its three ways of
 // wandering (the transform's columns), each two waves of its own (their speeds and phases drawn from
 // the custom data's x, its speed in y) - the waves [method Effects.mote_at] wanders a posed one by -
-// flickering as its look says. A burst's particle FLIES: born at a
+// flickering as its look says - or ROUND THE CAMERA (`around`: a box held before the lens, its home a place in that box): it
+// passes as the camera moves and comes in again at the box's other side, so the air is as full wherever the camera is, and the
+// wind carries it by its draft (`air_carried`). A burst's particle FLIES: born at a
 // time and place with a velocity (the transform's first column - nothing else is in it), pulled by
 // gravity and slowed by the air in closed form, so any time can be asked for and none is stepped to -
 // and, in a wind, CARRIED by it: slowed toward the air's own speed as it is slowed, it has gone the air's
@@ -30,6 +32,12 @@ uniform vec2 sharp = vec2(0.01, 1000.0);       // the depths the lens has sharp,
 uniform float defocus = 0.0;                   // past them, a speck's blur: a share of the frame's width per 1/m
 uniform vec3 air_carried = vec3(0.0);          // how far the wind has carried the air since show time 0, meters
 uniform vec3 air_vel = vec3(0.0);              // the wind's velocity now, m/s (none in still air)
+// drifting motes round the camera: the box before the lens they fill (half its width, half its height, how far it reaches,
+// meters; none: motes in a place of the scene), how near the lens it starts, and the largest a mote is drawn (its quad, a
+// share of the frame's height: one passing the lens is a mote, never a disc)
+uniform vec3 around = vec3(0.0);
+uniform float around_near = 0.12;
+const float AROUND_MOST = 0.016;
 
 varying vec4 tint;
 varying vec2 corner;
@@ -92,7 +100,21 @@ void vertex() {
 		fade *= COLOR.a;
 		turn = seed * 6.2831 + age * (seed - 0.5) * 6.0;
 	}
-	vec3 view = (VIEW_MATRIX * vec4(pos, 1.0)).xyz;
+	vec3 view;
+	if (drifting && around.z > 0.0) {
+		// where it is in the box, gone by as far as the camera has (and the wind): wrapped into the box, fading at its faces
+		vec3 home = MODEL_MATRIX[3].xyz;
+		vec3 lo = vec3(-around.x, -around.y, -around.z);
+		vec3 span = vec3(2.0 * around.x, 2.0 * around.y, around.z - around_near);
+		view = lo + mod(home + mat3(VIEW_MATRIX) * (pos - home + air_carried) + VIEW_MATRIX[3].xyz - lo, span);
+		float deep = -view.z;
+		fade *= (1.0 - smoothstep(0.9, 1.0, max(abs(view.x) / around.x, abs(view.y) / around.y)))
+			* smoothstep(around_near, around_near * 2.5, deep) * (1.0 - smoothstep(0.8 * around.z, around.z, deep));
+		// (the projection's own up is turned over on some renderers: its size, never its sign)
+		size = min(size, AROUND_MOST * 2.0 * deep / abs(PROJECTION_MATRIX[1][1]));
+	} else {
+		view = (VIEW_MATRIX * vec4(pos, 1.0)).xyz;
+	}
 	vec2 c = VERTEX.xy;
 	if (shape == 1 || shape == 6) {
 		// A STREAK lies along its motion as the camera sees it, longer the faster it goes - and a SPECK

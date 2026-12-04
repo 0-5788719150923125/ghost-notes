@@ -1556,7 +1556,7 @@ func _describe(names: Array) -> PackedStringArray:
 		var wrote := 0
 		for p in raw.get("parts", []) if raw.get("parts") is Array else []:
 			if p is Dictionary:
-				wrote += _flames_written(p as Dictionary)
+				wrote += Props.flames_written(p as Dictionary)
 		if wrote > flames:
 			troubles.append("%d of its flames stay unlit: a table lights at most %d things, %d flames on one"
 				% [wrote - flames, CardsLook.MAX_CANDLES, Props.MAX_FLAMES])
@@ -1693,28 +1693,6 @@ static func _material_troubles(name: String, m: Variant) -> PackedStringArray:
 	if d.has("play") and not Props.PLAYS.has(String(d["play"]).strip_edges().to_lower()):
 		out.append("\"%s\": \"%s\" is not a play of light - none" % [name, str(d["play"])])
 	return out
-
-
-## The flames a part asks for as written, every copy of it.
-static func _flames_written(p: Dictionary) -> int:
-	var n := 0
-	if p.get("parts") is Array:
-		for q in p["parts"]:
-			if q is Dictionary:
-				n += _flames_written(q as Dictionary)
-	elif p.get("wicks") is Array:
-		n = (p["wicks"] as Array).size()
-	elif p.get("wicks") is float or p.get("wicks") is int:
-		n = int(p["wicks"])
-	elif p.get("wick") == true:
-		n = 1
-	var c: Variant = p.get("copies", {})
-	var count := 1
-	if c is Dictionary:
-		for kind in c:
-			if (c as Dictionary)[kind] is Dictionary:
-				count = maxi(1, int(((c as Dictionary)[kind] as Dictionary).get("count", 1)))
-	return n * count
 
 
 static func _count_parts(parts: Variant) -> int:

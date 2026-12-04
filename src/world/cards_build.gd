@@ -168,7 +168,7 @@ func _make_probe() -> void:
 	tp._probe.box_projection = true
 	tp._probe.max_distance = 5.0
 	tp._probe.enable_shadows = true
-	tp._probe.reflection_mask = CardsPart.THING_LAYER | (Flame.LAYER * 0xF)
+	tp._probe.reflection_mask = CardsPart.THING_LAYER | Flame.UNDER | (Flame.LAYER * 0xF)
 	tp._root3.add_child(tp._probe)
 
 

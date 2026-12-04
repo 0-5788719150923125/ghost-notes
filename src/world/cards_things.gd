@@ -265,14 +265,17 @@ func dress_placed() -> void:
 		var own := (Flame.LAYER << format._lights.size()) if not wicks.is_empty() else CardsPart.THING_LAYER
 		for m in b["meshes"]:
 			var mesh := m as MeshInstance3D
-			mesh.layers = own if wicks.is_empty() or Flame.near_wick(mesh, wicks) else CardsPart.THING_LAYER
+			mesh.layers = own if wicks.is_empty() or Flame.near_wick(mesh, wicks) \
+				else (Flame.UNDER if Flame.under(mesh, wicks, b.get("flames", [])) else CardsPart.THING_LAYER)
 		var glows: Array = b.get("glows", [])
 		var first := format._lights.size()
 		if not wicks.is_empty():
 			var flames: Array = []
 			for i in wicks.size():
 				var wick: Vector3 = node.transform * (wicks[i] as Vector3)
-				var f := format._light_part.add_flame(wick, own, glows[i] if i < glows.size() else null)
+				var sizes: Array = b.get("flames", [])
+				var f := format._light_part.add_flame(wick, own, glows[i] if i < glows.size() else null,
+					(float(sizes[i]) if i < sizes.size() else 1.0) * absf(node.scale.y))
 				f["open"] = Props.open_to_air(wick, node, b["meshes"])
 				flames.append(f)
 			format._light_part.light_flames(flames, own)

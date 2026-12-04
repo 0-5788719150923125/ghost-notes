@@ -17,6 +17,12 @@ extends SceneTree
 ## - What is heard: each sound element a part of the Soundscape's sound, its properties reaching it (its Kind, `sort`, the sound's
 ##   `kind`); none, silence. An element's own keys are no property (the control: told it is crickets, an element is nothing). Test
 ##   plays a sound element alone and follows what is changed on it, stopped when pressed again (the control: a light has none).
+## - The wind is one element, heard and felt: its Strength, Gusts, Lulls and Draft are properties drawn inside their bounds, the
+##   wind heard blows as hard as it says, and no wind, one set aside or one with no draft reaches no flame (the control). Full of
+##   lulls it dies away between its gusts (the control: with none it is constant), and only what plans its gusts plans them again.
+##   ONE DIAL SAYS HOW LOUD A SOUND IS, its Level: a wind once told a level of its own is told the Level it came to, once. A
+##   burning thing's flicker is kept by its name only where one is set, and its row has a Flicker beside its light (the control: a
+##   lamp has none).
 ## - Shafts: columns, never cones (the control: a cone is told apart), parallel to the light's way unless spread (the control:
 ##   spread, ways of their own within it, a beam's shafts parallel), turned and tipped as Direction and Steepness say, up to
 ##   thirty beams, as wide as Width says (the control: wider asked, wider drawn) and on past a window's width, Variety 0 all
@@ -57,7 +63,7 @@ class Words extends Node:
 ## A Props section with a lamp on it, and a receiver that hisses.
 class Lit extends PropSection:
 	func lit() -> Array:
-		return [{"key": "lamp", "name": "The lamp"}]
+		return [{"key": "lamp", "name": "The lamp"}, {"key": "candle", "name": "A candle", "burns": true}]
 
 	func heard() -> Array:
 		return [{"key": "receiver", "name": "Receiver"}]
@@ -96,6 +102,7 @@ func _run() -> void:
 	_fields()
 	_air()
 	_sound()
+	_wind()
 	_shafts()
 	_beams()
 	_fog()
@@ -166,6 +173,81 @@ func _block() -> void:
 	_ok(Surroundings.sanitize(null) == Surroundings.KNOBS, "no block is every key's default")
 	var bare := Surroundings.element({"kind": "dust"})
 	_ok(int(bare["seed"]) == Surroundings.element({"kind": "dust"})["seed"], "an element with no number is given its kind's own")
+
+
+## The wind is one element, heard and felt: how hard it blows, how gusty and how much of it gets in where a flame burns are its
+## properties; one dial says how loud a sound is; a burning thing's flicker is the block's, kept only where one is set.
+func _wind() -> void:
+	var fields := Surroundings.fields_of("wind")
+	_ok(fields.has("strength") and fields.has("gusts") and fields.has("draft") and not fields.has("level")
+		and String((fields["volume"] as Dictionary)["label"]) == "Level" and not Surroundings.fields_of("ride").has("level"),
+		"a wind has a Strength, Gusts and a Draft, and one dial for how loud it is - its Level (%s)" % str(fields.keys()))
+	var el := Surroundings.element({"kind": "wind", "seed": 12})
+	var spec := Surroundings.sanitize({"elements": [el]})
+	var v := Surroundings.values_of(el)
+	var draft := Surroundings.draft_of(spec)
+	var roll: Array = (fields["draft"] as Dictionary)["roll"]
+	_ok(draft >= float(roll[0]) - 1e-4 and draft <= float(roll[1]) + 1e-4 and is_equal_approx(draft, float(v["draft"])),
+		"a wind's draft is drawn by its number inside its bounds (%.2f)" % draft)
+	var heard := Surroundings.heard(spec)
+	_ok(Winds.blows(heard["wind"])
+		and is_equal_approx(float((heard["sound"] as Dictionary)["wind"]["strength"]), float(v["strength"])),
+		"the wind that is heard blows as hard as the element says")
+	var hard := Surroundings.heard(Surroundings.sanitize({"elements": [el.merged({"strength": 1.0, "gusts": 1.0})]}))
+	var soft := Surroundings.heard(Surroundings.sanitize({"elements": [el.merged({"strength": 0.1, "gusts": 0.1})]}))
+	_ok(float(hard["wind"]["breeze"]) > 5.0 * float(soft["wind"]["breeze"]), "a strong wind blows harder than a gentle one")
+	_ok(is_zero_approx(Surroundings.draft_of(Surroundings.sanitize({})))
+		and is_zero_approx(Surroundings.draft_of(Surroundings.sanitize({"elements": [el.merged({"off": true})]})))
+		and is_zero_approx(Surroundings.draft_of(Surroundings.sanitize({"elements": [el.merged({"draft": 0.0})]}))),
+		"control: no wind, a wind set aside and a wind with no draft reach no flame")
+	# a wind written with a level of its own keeps how loud it was, as its Level
+	var old := Surroundings.element({"kind": "wind", "seed": 12, "level": 0.3, "volume": 2.0})
+	_ok(not old.has("level") and is_equal_approx(float(old["volume"]), snappedf(2.0 + 12.0 * log(0.5) / log(10.0), 0.1))
+		and Surroundings.element(old) == old,
+		"a wind once told a level of its own is told the Level it came to, once (%s)" % str(old.get("volume")))
+	_ok(not Surroundings.element({"kind": "wind", "seed": 12}).has("volume"), "control: one never told a level is given no Level")
+	# its lulls: how far it dies away between its gusts
+	var lroll: Array = (fields["lulls"] as Dictionary)["roll"]
+	_ok(float(v["lulls"]) >= float(lroll[0]) - 1e-4 and float(v["lulls"]) <= float(lroll[1]) + 1e-4
+		and is_equal_approx(float((heard["sound"] as Dictionary)["wind"]["lulls"]), float(v["lulls"])),
+		"a wind's lulls are drawn inside their bounds and told to what makes its sound (%.2f)" % float(v["lulls"]))
+	var none := Soundscape.lull(0.0)
+	var most := Soundscape.lull(1.0)
+	_ok(Soundscape.lull(Soundscape.LULLS).is_equal_approx(Vector2.ONE) and none.x < 1.0 and none.y > 1.0 and most.x > 1.0
+		and most.y < 0.05, "a wind told nothing ebbs as it did; fewer lulls lift its floor, more sink it (%s, %s)" % [none, most])
+	var swings := {}
+	for l in [0.0, 1.0]:
+		var made := Surroundings.heard(Surroundings.sanitize({"elements": [el.merged({"strength": 0.35, "gusts": 0.6,
+			"lulls": l})]}))
+		var bed := Soundscape.new(made["sound"], made["wind"], int(made["seed"]), 8000, 0.0, made["ride"])
+		bed.set_level(Surroundings.BED_LEVEL)
+		var secs: Array = []
+		for i in 50:
+			var sum := 0.0
+			var buf := bed.render(8000)
+			for x in buf:
+				sum += x.x * x.x + x.y * x.y
+			if i >= 5:
+				secs.append(10.0 * log(maxf(sum / float(buf.size()), 1e-14)) / log(10.0))
+		bed.finish()
+		swings[l] = float(secs.max()) - float(secs.min())
+	_ok(float(swings[1.0]) > 25.0,
+		"full of lulls, the wind dies away between its gusts and swells again (%.1f dB between its seconds)"
+		% float(swings[1.0]))
+	_ok(float(swings[0.0]) < 6.0, "control: with none it is a constant wind (%.1f dB)" % float(swings[0.0]))
+	# what plans its gusts: a wind changed in nothing else keeps them
+	var plan := func(more: Dictionary) -> PackedFloat32Array:
+		return Surroundings.heard(Surroundings.sanitize({"elements": [el.merged(more)]}))["wind"]["starts"]
+	_ok(plan.call({"lulls": 0.9, "volume": 6.0, "through": "trees"}) == plan.call({"through": "eaves"}),
+		"a wind made louder, through something else or of more lulls keeps its gusts")
+	_ok(plan.call({"strength": 0.9}) != plan.call({}), "control: one that blows harder is planned again")
+	# a burning thing's flicker
+	var block := Surroundings.sanitize({"flicker": {"candle": 9.0, "pillar": 0.5}})
+	_ok(is_equal_approx(Surroundings.flicker_of(block, "candle"), Surroundings.FLICKER_SHARE.y)
+		and is_equal_approx(Surroundings.flicker_of(block, "pillar"), 0.5)
+			and is_equal_approx(Surroundings.flicker_of(block, "lamp"), 1.0),
+		"a thing's flicker is kept by its name, held to its range, and 1 where none is set")
+	_ok(not Surroundings.sanitize({"flicker": {}}).has("flicker"), "control: a block with no flicker set is written as it was")
 
 
 func _presets() -> void:
@@ -756,6 +838,16 @@ func _card(trashed: Array) -> void:
 	_ok(is_equal_approx(Surroundings.share_of(card.capture(), "lamp"), 0.4)
 		and is_zero_approx(Surroundings.heard_of(card.capture(), "receiver")),
 		"the lamp's share and the receiver's loudness each kept alone")
+	var lamp_row: Dictionary = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == "lit:lamp")[0]
+	var candle_row: Dictionary = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == "lit:candle")[0]
+	sec.set_field("lit:candle", "flicker", 2.0)
+	_ok((candle_row["fields"] as Dictionary).has("flicker")
+		and is_equal_approx(Surroundings.flicker_of(card.capture(), "candle"), 2.0)
+		and is_equal_approx(Surroundings.share_of(card.capture(), "candle"), 1.0),
+		"a thing that burns has a Flicker beside its light, kept alone")
+	_ok(not (lamp_row["fields"] as Dictionary).has("flicker"), "control: a lamp, which does not burn, has none")
+	sec.set_field("lit:candle", "flicker", null)
+	_ok(not card.capture().has("flicker"), "unset, the block is as it was")
 	# kept
 	_ok(sec.act("el:1", "keep").is_empty(), "Keep puts it in the library")
 	var kept_row: Dictionary = sec.rows()[1]

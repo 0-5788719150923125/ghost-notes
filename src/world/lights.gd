@@ -136,8 +136,10 @@ const LAMPS := {
 		"color": "#ffb066", "strength": 0.25, "flicker": "candle", "shadows": false, "distance": 120.0, "height": 30.0},
 	"torch": {"about": "a torch on a wall or a post - bright and ragged, its light and its shadows dancing", "kind": "omni",
 		"color": "#ff9440", "strength": 0.6, "flicker": "torch", "shadows": true, "distance": 150.0, "height": 90.0},
+	# (a fire burns little cooler than a candle: colored far from a candle's, it fills every shadow a candle throws with red. It
+	# stands over what is on the table: level with it, each thing shades all behind it and the cloth takes nothing)
 	"fire": {"about": "an open fire, a hearth or a brazier - low and deep orange, pulsing slowly, crackling", "kind": "omni",
-		"color": "#ff7a30", "strength": 0.55, "flicker": "fire", "shadows": true, "distance": 170.0, "height": 15.0},
+		"color": "#ff9c50", "strength": 0.55, "flicker": "fire", "shadows": true, "distance": 170.0, "height": 40.0},
 	"lantern": {"about": "an oil lantern - warm and nearly steady", "kind": "omni", "color": "#ffbf73", "strength": 0.45,
 		"flicker": "lantern", "shadows": false, "distance": 110.0, "height": 60.0},
 	"lamp": {"about": "an electric lamp with a shade - steady and warm, its light falling across the table", "kind": "spot",
@@ -1678,6 +1680,30 @@ static func lamp_place(l: Dictionary, middle: Vector3, in_shot: Callable) -> Dic
 	return {"at": at, "moved": moved}
 
 
+## How far a lamp standing at [param at] is from where its light is strongest on [param stage]'s table: the nearest of the
+## table's top to it (straight under a lamp over the table, the near edge for one out beside it), where what faces the lamp
+## takes all of its light.
+static func lamp_near(at: Vector3, stage: Dictionary) -> float:
+	var middle: Vector3 = stage.get("middle", Vector3.ZERO)
+	var b: AABB = stage.get("bounds", AABB(middle, Vector3.ZERO))
+	return maxf(at.distance_to(Vector3(clampf(at.x, b.position.x, b.end.x), middle.y, clampf(at.z, b.position.z, b.end.z))),
+		0.15)
+
+
+## The energy of a lamp that asks [param asked] at [param strength], on a table that takes no more than [param most] of it:
+## what it asks while its full strength is within what the table takes, else its strength's share of that - so every strength
+## is a different light, never a stretch of the dial held at the cap.
+static func lamp_fitted(asked: float, strength: float, most: float) -> float:
+	if strength <= 0.0 or asked / strength <= most:
+		return asked
+	return most * strength
+
+
+## How far up and down a lamp's flicker may move it, as a share of how high it stands over the table: a shadow's length
+## changes by that share, so a low lamp's shadows stir and never sweep.
+const JITTER_RISE := 0.03
+
+
 ## How lamp [param look] burns at show time [param t]: `{bright, jitter: Vector3 (meters), tint: Color
 ## (multiplied in), sweep: float (-1..1, how far a passing light has gone; 0 at the table)}` - a function of
 ## the time and [param fk] ([method flicker_of]) alone.
@@ -2212,7 +2238,8 @@ static func build(light: Dictionary, stage: Dictionary, seed: int) -> Rig:
 				# scene that dances with the flicker).
 		node.light_specular = 0.0 if bool(place["moved"]) else clampf(LAMP_GLINT / maxf(energy, 0.01), 0.02, 0.5)
 		rig.lamps.append({"spec": l, "light": node, "base": at, "energy": energy, "asked": energy, "moved": place["moved"],
-			"fk": flicker_of(l, hash([seed, i, String(l["name"]), "lamp"])), "dist": dist, "slant": slant})
+			"fk": flicker_of(l, hash([seed, i, String(l["name"]), "lamp"])), "dist": dist, "slant": slant,
+				"rise": absf(at.y - middle.y) * JITTER_RISE})
 	# The shadows out of the shot, set up their lights' rays
 	var lamps_at := {}
 	for l in rig.lamps:
@@ -2315,7 +2342,8 @@ class Rig:
 	## Fitted to the table: [param hot] is the lightness (linear) of the palest thing the light falls on
 	## where the camera looks - the cloth's hottest stretch, the card stock. The sun and the sky are
 	## brought down together until that takes no more than [constant Lights.SUN_HEAT] of them; a lamp is
-	## held to [constant Lights.LAMP_HEAT] where its light is strongest on the table.
+	## held to [constant Lights.LAMP_HEAT] where its light is strongest on the table ([method Lights.lamp_near], [method
+	## Lights.lamp_fitted]).
 	func fit(hot: float) -> void:
 		var h := maxf(hot, 0.05)
 		var sky_asked := Lights.SKY_MAX * float((light.get("sky", {}) as Dictionary).get("strength", 0.3))
@@ -2329,10 +2357,8 @@ class Rig:
 			var d: Dictionary = l
 			if String((Lights.LAMPS[String((d["spec"] as Dictionary)["look"])] as Dictionary)["flicker"]) == "lightning":
 				continue
-			# where it is strongest on the table: under it, at the height it stands over the cloth
-			var middle: Vector3 = stage.get("middle", Vector3.ZERO)
-			var near := maxf(absf((d["base"] as Vector3).y - middle.y), 0.15)
-			d["energy"] = minf(float(d["asked"]), Lights.LAMP_HEAT * near / h)
+			d["energy"] = Lights.lamp_fitted(float(d["asked"]), float((d["spec"] as Dictionary)["strength"]),
+				Lights.LAMP_HEAT * Lights.lamp_near(d["base"], stage) / h)
 		apply_sky()
 
 	## Whether the sun or a lamp leads the light here - lighting the cards at least [constant
@@ -2417,7 +2443,9 @@ class Rig:
 			var node: Light3D = d["light"]
 			var base: Vector3 = d["base"]
 			node.light_energy = float(d["energy"]) * float(f["bright"])
-			node.position = base + (f["jitter"] as Vector3)
+			var jitter: Vector3 = f["jitter"]
+			jitter.y = clampf(jitter.y, -float(d["rise"]), float(d["rise"]))
+			node.position = base + jitter
 			# An open flame in the wind leans, and its light with it
 			var fw := Lights.flame_in_wind(String(spec["look"]), wind, t, base)
 			if not fw.is_empty():

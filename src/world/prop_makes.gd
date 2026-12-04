@@ -213,7 +213,8 @@ static func made(role: String, choice: Dictionary, seed: int) -> Dictionary:
 
 
 ## Built thing [param b] at its own scale [param own], made [param tall] tall where it is not (cm, least and most): its node,
-## size, foot, outline and wicks scaled as one.
+## size, foot and outline scaled as one. Its wicks are its node's own (whoever lights them places each through the node), so
+## the node's scale carries them and its flames with it.
 static func fitted(b: Dictionary, own: float, tall: Array) -> Dictionary:
 	if not (b.get("node") is Node3D):
 		return b
@@ -233,8 +234,6 @@ static func fitted(b: Dictionary, own: float, tall: Array) -> Dictionary:
 			for p in (b[key] as PackedVector2Array):
 				scaled.append(p * k)
 			out[key] = scaled
-	if b.get("wicks") is Array:
-		out["wicks"] = (b["wicks"] as Array).map(func(w: Variant) -> Variant: return (w as Vector3) * k if w is Vector3 else w)
 	out["sized"] = k
 	return out
 

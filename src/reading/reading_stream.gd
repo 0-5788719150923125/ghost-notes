@@ -117,6 +117,10 @@ var _dial := {}                # a dial moved while a piece was on the worker, d
 var _wet := PackedVector2Array()       # through the room, waiting for the ring to have room
 var _wet_read := 0             # cursor into _wet
 var _pushed := 0               # frames handed to the ring, for the played-time clock
+# the subtitle clock's base as held, and whether a change of it is doubted ([method Spectrum.steadied])
+var _base := 0.0
+var _base_doubted := false
+var _base_set := false
 var _ring_capacity := 0        # measured, never computed - see _drain_ready
 var _lead_in := 0.0            # the intro seeded into _pending by plan, in seconds
 var _outro_queued := false     # the outro's silence is on the stream (see the drain)
@@ -339,6 +343,7 @@ func _reset_playback() -> void:
 	_stream_open = false
 	playback = null
 	_pushed = 0
+	_base_set = false
 	_ring_capacity = 0
 	_pending = PackedFloat32Array()
 	_read = 0
@@ -1019,7 +1024,18 @@ func tick(delta: float) -> void:
 	if panel.subtitles != null and is_instance_valid(panel.subtitles) and _ring_capacity > 0:
 		var queued := _ring_capacity - int(playback.get_frames_available())
 		var played := float(maxi(0, _pushed - maxi(queued, 0))) / float(panel._sr)
-		panel.subtitles.time_base = Spectrum.current.time - played
+		# what is played is counted as the audio is mixed, a step each mix: set against the clock as last mixed, which steps
+		# with it, and held where it stands - against the clock as the frames see it the words' time would go in fits
+		var base := Spectrum.mixed_time() - played
+		if not _base_set:
+			_base = base
+			_base_set = true
+			_base_doubted = false
+		else:
+			var kept := Spectrum.steadied(_base, base, _base_doubted)
+			_base = kept[0]
+			_base_doubted = kept[1]
+		panel.subtitles.time_base = _base
 
 		# The window has to be topped up as it drains, not only on chunk arrival (which stops at the buffer bound).
 	if not chunks.is_empty() and _next_to_request < chunks.size():

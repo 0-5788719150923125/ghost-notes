@@ -159,6 +159,41 @@ var _tail_t := 0.0              # counts up through the tail
 var _tailing := false           # audio has ended; running out the tail before signaling
 var _bus_db := 0.0              # master trim we applied, so it can be put back exactly
 var _last_time := 0.0           # last published clock, held when the player stops mid-session
+var _played_at := 0.0           # where the playing player was last said to be ([method paced])
+
+
+## Where a playing player is (seconds into its stream), as even as the frames: THE PLAYER'S PLACE MOVES ONLY AS THE AUDIO IS
+## MIXED, a step each mix and none between, and a show timed by the steps alone moves in fits - what goes quickly by show
+## time shakes. [param place] is the player's own, [param since] the time since the last mix, [param was] what this last said,
+## and [param length] the stream's (0 unknown: never past it). It never goes back by less than [constant MIX_STEP], the most
+## a mix may be late by (a seek goes back further).
+const MIX_STEP := 0.15
+
+static func paced(place: float, since: float, was: float, length := 0.0) -> float:
+	var at := place + maxf(since, 0.0)
+	if length > 0.0:
+		at = minf(at, length)
+	return was if at < was and was - at < MIX_STEP else at
+
+
+## The session clock as the audio was last mixed, nothing added for the time since ([method paced]): what a count kept mix
+## by mix is set against (how much of a stream has been heard, [ReadingStream]), so the two step together and their
+## difference stands still. The clock itself where no player is playing.
+func mixed_time() -> float:
+	if _has_audio and _player != null and _player.playing and virtual_clock < 0.0 and not render_clock:
+		return _clock_offset() + _player.get_playback_position()
+	return current.time
+
+
+## A difference of two counts read one after the other ([param said]) against the one held: [param held] still where it is
+## within [constant STEADY_WITHIN] of it; a change is taken once it has been said twice running ([param doubted]: it was said
+## the time before too), so one read with a mix between its halves is passed over. `[held, doubted]`.
+const STEADY_WITHIN := 0.002
+
+static func steadied(held: float, said: float, doubted: bool) -> Array:
+	if absf(said - held) <= STEADY_WITHIN:
+		return [held, false]
+	return [said, false] if doubted else [held, true]
 
 var _has_audio := false
 var _idle_time := 0.0
@@ -981,7 +1016,10 @@ func _process(delta: float) -> void:
 			_render_t += delta
 			f.time = _clock_offset() + _render_t
 		else:
-			f.time = _clock_offset() + _player.get_playback_position()
+			_played_at = paced(_player.get_playback_position(),
+				AudioServer.get_time_since_last_mix() if Engine.get_write_movie_path().is_empty() else 0.0, _played_at,
+				_content_length())
+			f.time = _clock_offset() + _played_at
 		if _baked:
 			_fill_bands_baked(f)
 		else:

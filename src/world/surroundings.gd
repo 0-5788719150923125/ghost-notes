@@ -51,7 +51,7 @@ const KINDS := {
 			"grain": 30.0}},
 	"dust": {"label": "Dust", "blurb": "Motes of dust drifting through the light, barely there.",
 		"group": "air", "one": false,
-			"effect": {"kind": "motes", "look": "dust", "where": "near", "count": 160, "glow": 0.8, "speed": 0.3, "size": 2.2}},
+			"effect": {"kind": "motes", "look": "dust", "where": "around", "count": 160, "glow": 0.8, "speed": 0.3, "size": 2.2}},
 	"pixies": {"label": "Pixies",
 		"blurb": "Tiny bright points of colored light that dart and drift, alone or in twos and threes: magic in the air.",
 		"group": "air", "one": false,
@@ -70,7 +70,7 @@ const KINDS := {
 			"effect": {"kind": "motes", "look": "snow", "where": "room", "count": 22, "glow": 0.4, "speed": 0.35}},
 	"rain": {"label": "Rain", "blurb": "Rain falling outside, or on what is over the scene.", "group": "sound", "one": true,
 		"part": "rain", "spec": {"on": "window", "strength": 0.45}},
-	"wind": {"label": "Wind", "blurb": "A wind outside, moaning round the eaves in a gust.", "group": "sound", "one": true,
+	"wind": {"label": "Wind", "blurb": "A wind, gentle or hard, steady or gusting: heard round the scene, and as much of it as gets in leaning the flames that burn there, their light and shadows moving with them.", "group": "sound", "one": true,
 		"part": "wind", "spec": {"through": "eaves", "level": 0.6}},
 	"fire": {"label": "Fire", "blurb": "A fire burning nearby, crackling - a hearth, a stove.", "group": "sound", "one": true,
 		"part": "fire", "spec": {"size": 0.45, "distance": 0.5}},
@@ -96,7 +96,8 @@ const KINDS := {
 ## `own` is a host's as written: a property it does not set is its host's own default, never drawn ([method values_of]), so Roll
 ## leaves it as it is.
 const OWN := {
-	"wind": ["from", "strength", "gusts", "every"],
+	"wind": ["from", "strength", "gusts", "every", "level"],
+	"ride": ["level"],
 	"sea": ["from"],
 	"fire": ["from"],
 	"stream": ["from"],
@@ -312,11 +313,14 @@ const MOTE_FIELDS := {
 	"count": {"label": "How many", "blurb": "How many of them there are: a few, to a cloud of them.", "type": "int", "min": 1,
 		"max": 600,
 		"step": 1, "default": 16, "log": true},
-	"size": {"label": "Size", "blurb": "How big each is (mm).", "type": "float", "step": 0.1},
+	"size": {"label": "Size", "blurb": "How big each is (mm): 0 too small to see.", "type": "float", "step": 0.02},
 	"glow": {"label": "Glow", "blurb": "How brightly each glows.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05},
 	"speed": {"label": "Speed", "blurb": "How fast they wander.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05},
 	"color": {"label": "Color", "blurb": "Their color.", "type": "color"},
 }
+## ...and motes in the air round the camera ([constant Effects.AROUND]), which a wind carries.
+const DRAFT_FIELD := {"label": "Draft", "blurb": "How much they ride the room's air: picking up as a gust comes in and a long while slowing after it, rarely still. 0 still air, whatever blows.", "type": "float",
+	"min": 0.0, "max": 1.0, "step": 0.05, "default": 0.3, "roll": [0.1, 0.5]}
 ## What haze can be told: how thick, how much it rolls, which way and how fast it drifts.
 const HAZE_FIELDS := {
 	"density": {"label": "Density", "blurb": "How thick the haze is.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
@@ -411,9 +415,17 @@ const SOUND_FIELDS := {
 	"rain": {"strength": {"label": "Strength", "blurb": "How hard it rains.", "type": "float", "min": 0.0, "max": 1.0,
 		"step": 0.05, "roll": [0.3, 0.6]},
 		"on": {"label": "On", "blurb": "What it falls on.", "type": "enum", "roll": ["window", "roof", "leaves"]}},
-	"wind": {"level": {"label": "Level", "blurb": "How loud the wind is.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
-		"roll": [0.4, 0.75]},
-		"through": {"label": "Through", "blurb": "What it blows through.", "type": "enum", "roll": ["eaves", "trees", "open"]}},
+	"wind": {"through": {"label": "Through", "blurb": "What it blows through.", "type": "enum",
+		"roll": ["eaves", "trees", "open"]},
+		"strength": {"label": "Strength", "blurb": "How hard it blows: 0.2 a breath, 0.5 a breeze, 1 a strong wind.",
+			"type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "roll": [0.2, 0.5]},
+		"gusts": {"label": "Gusts", "blurb": "How gusty it is: 0 a steady wind, 1 every gust far over the breeze.",
+			"type": "float",
+			"min": 0.0, "max": 1.0, "step": 0.05, "roll": [0.3, 0.7]},
+		"lulls": {"label": "Lulls", "blurb": "How far it dies away between its gusts: 0 a constant wind, 1 falling to nothing before the next gust swells.",
+			"type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "roll": [0.3, 0.6]},
+		"draft": {"label": "Draft", "blurb": "How much of it gets in where a flame burns, leaning it and moving its light and its shadows: 0 a wind only heard, 1 the open air.",
+			"type": "float", "min": 0.0, "max": 1.0, "step": 0.05, "roll": [0.25, 0.6]}},
 	"fire": {"size": {"label": "Size", "blurb": "How big the fire is.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
 		"roll": [0.3, 0.6]},
 		"distance": {"label": "Distance", "blurb": "How far off it burns.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
@@ -456,11 +468,14 @@ const SOUND_FIELDS := {
 		"near": {"label": "Near", "blurb": "How close: far off, quieter and duller, to close by.", "type": "float", "min": 0.0,
 			"max": 1.0,
 			"step": 0.05, "default": 0.5, "roll": [0.3, 0.7]}},
-	"ride": {"level": {"label": "Level", "blurb": "How loud the ride is.", "type": "float", "min": 0.0, "max": 1.0, "step": 0.05,
-		"default": 0.6, "roll": [0.4, 0.75]}},
+	"ride": {},
 }
+## ONE DIAL SAYS HOW LOUD A SOUND IS, its Level ([constant VOLUME_FIELD]): a kind whose part has a loudness word of its own
+## (`level`, 0-1; the kind -> how its loudness follows it, a power) keeps that word as its host wrote it ([constant OWN]), and an
+## element once told one as a property is told the Level it came to ([method element]).
+const OWN_LEVEL := {"wind": 0.6, "ride": 1.0}
 ## How loud a sound is over how it is made (dB), every sound's: never drawn, 0 until set ([constant Soundscape.VOLUME]).
-const VOLUME_FIELD := {"label": "Volume",
+const VOLUME_FIELD := {"label": "Level",
 	"blurb": "How loud it is, over how it is made (dB): 0 as it is, below quieter, above louder.",
 	"type": "float", "min": -30.0, "max": 30.0, "step": 1.0, "default": 0.0}
 ## How dark or bright a sound is over how it is made, every sound's: every filter, ring and resonance of it moved down or up
@@ -488,6 +503,9 @@ const OWN_KEYS := ["kind", "seed", "name", "off", "own"]
 ## How strongly a thing throws its light, and how loud it is, over how it is made.
 const LIGHT_SHARE := Vector2(0.0, 3.0)
 const HEARD_SHARE := Vector2(0.0, 2.0)
+## How much a burning thing's light and shadows flicker and stray with its flame, over how it burns (the block's `flicker`, by
+## the thing's name; kept only where one is set).
+const FLICKER_SHARE := Vector2(0.0, 3.0)
 ## How loud what is heard is under the voice ([Soundscape]'s bed level).
 const BED_LEVEL := 0.5
 ## The Environment's own Level over everything heard round the scene, least and most (dB).
@@ -512,6 +530,10 @@ static func sanitize(raw: Variant) -> Dictionary:
 	# (whether a desk's own light was set out as entries in it, [method DeskLook.lights_of])
 	if bool(d.get("rooms", false)):
 		out["rooms"] = true
+	# (a burning thing's flicker only where one is set: a block never given one is written as it was)
+	var flickers := _shares(d.get("flicker"), FLICKER_SHARE)
+	if not flickers.is_empty():
+		out["flicker"] = flickers
 	# (its Level only where it is set: a block never given one is written as it was)
 	var lv: Variant = d.get("level")
 	if (lv is float or lv is int) and absf(float(lv)) > 0.001:
@@ -547,6 +569,13 @@ static func element(raw: Variant) -> Dictionary:
 		out["off"] = true
 	if d.get("own") is Dictionary:
 		out["own"] = _own(kind, d["own"])
+	# a sound once told a level of its own beside its Level is told the Level it came to
+	if OWN_LEVEL.has(kind) and typeof(d.get("level")) in [TYPE_INT, TYPE_FLOAT]:
+		var base := float(((KINDS[kind] as Dictionary)["spec"] as Dictionary)["level"])
+		var more := 20.0 * float(OWN_LEVEL[kind]) * log(clampf(float(d["level"]), 0.03, 1.0) / base) / log(10.0)
+		d = d.duplicate()
+		d["volume"] = snappedf((float(d["volume"]) if typeof(d.get("volume")) in [TYPE_INT, TYPE_FLOAT] else 0.0) + more, 0.1)
+		d.erase("level")
 	# drifting motes once told an amount (a share of their kind's count, or their host's) are told the count it came to
 	var fields := fields_of(kind)
 	if fields.has("count") and not d.has("count") and typeof(d.get("amount")) in [TYPE_INT, TYPE_FLOAT]:
@@ -650,12 +679,14 @@ static func fields_of(kind: String, color := "") -> Dictionary:
 			"roll": [maxi(1, roundi(many * 0.7)), mini(most, roundi(many * 1.5))]}, true)
 		var sizes: Vector2 = base["sizes"]
 		var size := float(fx.get("size", base["size"]))
-		out["size"].merge({"min": sizes.x, "max": sizes.y, "default": size,
+		out["size"].merge({"min": 0.0, "max": sizes.y, "default": size,
 			"roll": [maxf(sizes.x, size * 0.75), minf(sizes.y, size * 1.35)]})
 		for k in ["glow", "speed"]:
 			var v := float(fx[k])
 			out[k].merge({"default": v, "roll": [maxf(0.0, v - 0.15), minf(1.0, v + 0.15)]})
 		out["color"]["default"] = String(base["color"])
+		if String(fx.get("where", "")) == Effects.AROUND:
+			out["draft"] = DRAFT_FIELD.duplicate()
 		return out
 	if row.has("part"):
 		var part := String(row["part"])
@@ -839,6 +870,45 @@ static func share_of(spec: Dictionary, name: String) -> float:
 	return float((spec.get("lights", {}) as Dictionary).get(name, 1.0))
 
 
+## How much the light and shadows of the burning thing a scene calls [param name] flicker and stray with its flame (the block's
+## `flicker`, [method Flame.strayed]): 1 where the block says nothing.
+static func flicker_of(spec: Dictionary, name: String) -> float:
+	return float((spec.get("flicker", {}) as Dictionary).get(name, 1.0))
+
+
+## How much of [param spec]'s wind gets in where the scene's flames burn (its wind element's Draft): 0 with no wind in use.
+static func draft_of(spec: Dictionary) -> float:
+	for e in in_use(spec, "sound"):
+		if String((e as Dictionary)["kind"]) == "wind":
+			var v := set_of(e) if (e as Dictionary).has("own") else values_of(e)
+			return clampf(float(v.get("draft", 0.0)), 0.0, 1.0) if typeof(v.get("draft", 0.0)) in [TYPE_INT, TYPE_FLOAT] else 0.0
+	return 0.0
+
+
+## What plans the wind of [param sound] ([method sound_of]): how hard it blows, how gusty, how often and where from - [] with no
+## wind. A wind changed in nothing else (how loud, how bright, what it blows through) keeps its gusts.
+static func wind_words(sound: Dictionary) -> Array:
+	if not (sound.get("wind") is Dictionary):
+		return []
+	var w: Dictionary = sound["wind"]
+	return [w.get("strength"), w.get("gusts"), w.get("every"), w.get("from")]
+
+
+## What the elements of [param spec] in use are heard as round a note's scene: `{sound, wind, ride, seed, key}` - the sound, a
+## wind planned for it as a table with no wind of its own plans one (its own, or a breath: [method Soundscape.of_table]) on what
+## plans it alone ([method wind_words]), its seed the sound's own, and `key` the sound as one value to tell a change by. The wind
+## heard is the wind that blows on the scene's flames ([method draft_of]): a gust is heard as it leans them.
+static func heard(spec: Dictionary) -> Dictionary:
+	var sound := sound_of(spec)
+	var key := JSON.stringify(sound)
+	var made := Soundscape.of_table({"sound": sound}, hash(key))
+	if sound.has("wind"):
+		made["wind"] = Soundscape.of_table({"sound": {"wind": sound["wind"]}}, hash(wind_words(sound)))["wind"]
+	made["seed"] = hash(key)
+	made["key"] = key
+	return made
+
+
 ## How loud everything heard round the scene is over how it is made (dB, the block's `level`): 0 where it says nothing.
 static func level_of(spec: Dictionary) -> float:
 	return float(spec.get("level", 0.0))
@@ -911,7 +981,7 @@ static func effects_of(spec: Dictionary, fog: Color, near := 1.0, places: Array 
 		for k in own:
 			if k != "where" and k != "name":
 				fx[k] = own[k]
-		if String(own.get("where", "")) in ["far", "near", "room"] or String(own.get("where", "")) in places:
+		if String(own.get("where", "")) in ["far", "near", "room", Effects.AROUND] or String(own.get("where", "")) in places:
 			fx["where"] = String(own["where"])
 		fx["name"] = "%s %d" % [String(el["kind"]), int(el["seed"])]
 		if String(fx["kind"]) == "motes":
@@ -921,6 +991,8 @@ static func effects_of(spec: Dictionary, fog: Color, near := 1.0, places: Array 
 			fx["speed"] = v["speed"]
 			fx["colors"] = own_colors(own, String(v["color"]))
 			fx["away"] = float(own.get("away", 0.0))
+			if v.has("draft"):
+				fx["draft"] = v["draft"]
 		elif String(el["kind"]) == "fog":
 			for k in ["density", "rolls", "height", "grain", "settle", "patches", "patch", "chaos", "wind", "turn", "gusts",
 				"stretch",
@@ -1109,7 +1181,8 @@ static func _heard_line(kind: String, v: Dictionary) -> String:
 		"wind":
 			parts.append("through the %s" % String(v.get("through", "")) if String(v.get("through", "")) != "open"
 				else "in the open")
-			parts.append(how.call(float(v.get("level", 0.5)), ["faint", "soft", "steady", "strong"]))
+			if typeof(v.get("strength")) in [TYPE_INT, TYPE_FLOAT] and float(v["strength"]) > 0.0:
+				parts.append(how.call(float(v["strength"]), ["a breath", "a light breeze", "a breeze", "a strong wind"]))
 		"rain":
 			parts.append("on the %s" % String(v.get("on", "")))
 			parts.append(how.call(float(v.get("strength", 0.5)), ["a few drops", "light", "steady", "a downpour"]))
@@ -1126,8 +1199,6 @@ static func _heard_line(kind: String, v: Dictionary) -> String:
 		"insects":
 			parts.append(String(v.get("sort", "")))
 			parts.append(how.call(float(v.get("amount", 0.25)), ["a lone one", "a few", "many", "a field of them"]))
-		"ride":
-			parts.append(how.call(float(v.get("level", 0.6)), ["faint", "soft", "steady", "loud"]))
 	var turned := _turned(v)
 	if not turned.is_empty():
 		parts.append(turned)

@@ -80,9 +80,12 @@ func _run() -> void:
 	var key_of := func(name: String) -> String:
 		var r: Array = sec.rows().filter(func(x: Dictionary) -> bool: return String(x["name"]) == name)
 		return String(r[0]["key"]) if not r.is_empty() else ""
-	_ok(is_equal_approx(_wind_level(ep), 0.5), "the control: before, the wind's level is the set dresser's")
-	_ok(sec.set_field(key_of.call("Wind"), "level", 0.8).is_empty(), "the wind's level is set")
-	_ok(is_equal_approx(_wind_level(ep), 0.8), "the table hears it (%s)" % str(_wind_level(ep)))
+	_ok(is_equal_approx(_wind_level(ep), 0.5) and not (_sound(ep)["wind"] as Dictionary).has("volume"),
+		"the control: before, the wind is as loud as the set dresser wrote it")
+	_ok(sec.set_field(key_of.call("Wind"), "volume", 6.0).is_empty(), "the wind's Level is set")
+	_ok(is_equal_approx(float((_sound(ep)["wind"] as Dictionary).get("volume", 0.0)), 6.0)
+		and is_equal_approx(_wind_level(ep), 0.5),
+		"the table hears it, the set dresser's own word for it kept (%s)" % str(_sound(ep)["wind"]))
 	_ok(ep.kept("table"), "the table is a hand's version, kept")
 	_ok(_effects(ep).any(func(f: Dictionary) -> bool: return String(f["kind"]) == "burst"), "the burst stays")
 

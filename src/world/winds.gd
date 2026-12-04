@@ -33,6 +33,11 @@ const RISE := Vector2(0.6, 1.5)
 const FALL := Vector2(1.5, 4.0)
 ## The longest a gust lasts: a time this long after one starts, it is over.
 const LONGEST := 5.5
+## A room's air stirred by a gust ([method stirred]): how long it takes to pick up, and to die away (seconds); a gust
+## [constant STIRRED_OUT] past has given all its run.
+const STIR_RISE := 1.0
+const STIR_SETTLE := 6.0
+const STIRRED_OUT := 48.0
 ## The breeze's slow swells: how fast (radians a second) and how much of it each is.
 const SWELLS := [Vector2(0.11, 0.3), Vector2(0.27, 0.2)]
 ## How far a gust turns off the wind's own way (radians, either side).
@@ -328,14 +333,39 @@ static func gust_at(p: Dictionary, t: float) -> float:
 ## breeze's run, every gust over, and the parts of those blowing. [method carried_between] is the
 ## difference of two.
 static func carried(p: Dictionary, t: float) -> Vector2:
+	return carried_by_breeze(p, t) + carried_by_gusts(p, t)
+
+
+## The breeze's share of [method carried]: its run by [param t], swelling a little and never still.
+static func carried_by_breeze(p: Dictionary, t: float) -> Vector2:
 	var ph: PackedFloat32Array = p["phases"]
 	var run := t
 	for i in SWELLS.size():
 		var sw: Vector2 = SWELLS[i]
 		run -= sw.y / sw.x * (cos(sw.x * t + ph[i]) - cos(ph[i]))
-	var out: Vector2 = (p["dir"] as Vector2) * float(p["breeze"]) * run
+	return (p["dir"] as Vector2) * float(p["breeze"]) * run
+
+
+## How far the gusts have carried the air of a room by [param t] (meters in the table's xz): THE AIR INDOORS IS SLOW TO START
+## AND SLOWER TO SETTLE. Each gust's whole run is given from where it began, picking up over [constant STIR_RISE] and dying
+## away over [constant STIR_SETTLE], so what rides it speeds up and slows down and, one gust's air still moving as the next
+## comes, is rarely at rest. Pure and in closed form, as [method carried] is.
+static func stirred(p: Dictionary, t: float) -> Vector2:
+	var starts: PackedFloat32Array = p["starts"]
+	var sums: PackedVector2Array = p["sums"]
+	var first := starts.bsearch(t - STIRRED_OUT)
+	var out := sums[first]
+	for i in range(first, starts.bsearch(t)):
+		var u := t - starts[i]
+		out += (sums[i + 1] - sums[i]) * (1.0 - (STIR_SETTLE * exp(-u / STIR_SETTLE) - STIR_RISE * exp(-u / STIR_RISE))
+			/ (STIR_SETTLE - STIR_RISE))
+	return out
+
+
+## The gusts' share of [method carried]: how far they alone have carried a thing by [param t] - nothing between them.
+static func carried_by_gusts(p: Dictionary, t: float) -> Vector2:
 	var span := _blowing(p, t)
-	out += (p["sums"] as PackedVector2Array)[span.x]
+	var out: Vector2 = (p["sums"] as PackedVector2Array)[span.x]
 	var peaks: PackedFloat32Array = p["peaks"]
 	var dirs: PackedVector2Array = p["dirs"]
 	for i in range(span.x, span.y):

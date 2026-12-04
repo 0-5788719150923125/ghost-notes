@@ -9,6 +9,10 @@ extends "res://tests/unit_case.gd"
 ##   out only what stands (control: the same draws with no keep-out land in it).
 ## - A pack ([method Layout.pack]) sets each thing clear of its class's keep-out boxes and of every thing set before it, flat
 ##   things before tall ones, the same from the same generators (control: packed with no keep-out, something lies in it).
+## - A pack searches the whole reach before it leaves a thing off: on a top full but for one hole no drawn place finds, the thing
+##   is set in the hole (control: a thing too large for the hole is left off). A thing that is shown is set wholly in the frame
+##   where its drawn places were not, and never on what it alone keeps off (controls: not shown, it lies out of the frame;
+##   with nothing kept off, it lies there).
 ## - Rows ([method Layout.row_at], [method Layout.row_home]) run across mirrored, each thing set down within its jitter and turn
 ##   (controls: unmirrored it lies elsewhere; a wider jitter lands past it); a fan's square thing faces its point ([method
 ##   Layout.fan_at]; control: the one before it does not).
@@ -24,6 +28,7 @@ func _init() -> void:
 	_terms()
 	_scatter()
 	_pack()
+	_search()
 	_rows()
 	_misfit()
 	print("layout_unit: %s (%d failures)" % ["ALL OK" if _fails == 0 else "FAILED", _fails])
@@ -135,6 +140,49 @@ func _pack() -> void:
 			if g.has("at") and Layout.overlap(g["bare"], flat_zone):
 				in_zone += 1
 	_ok(in_zone > 0, "control: packed with no keep-out, something lies in the stretch")
+
+
+## One thing [param size] (x, z) packed by [param rule] among [param placed], as [param more] adds to it.
+func _one(rule: Dictionary, size: Vector2, placed: Array, more := {}) -> Dictionary:
+	var r := RandomNumberGenerator.new()
+	r.seed = 5
+	var it := {"size": AABB(Vector3(-size.x * 0.5, 0.0, -size.y * 0.5), Vector3(size.x, 0.02, size.y)), "class": "flat", "rng": r}
+	it.merge(more)
+	return Layout.pack(rule, [it], {}, placed, true)[0]
+
+
+func _search() -> void:
+	# a top full but for one hole 8 cm square in a corner, and three places drawn
+	var rule := _pack_rule(false)
+	rule["tries"] = 3
+	var hole := Rect2(0.5, 0.3, 0.08, 0.08)
+	var full: Array = [Layout.box(Vector2(-0.7, -0.5), Vector2(0.5, 0.5)), Layout.box(Vector2(0.5, -0.5), Vector2(0.7, 0.3)),
+		Layout.box(Vector2(0.58, 0.3), Vector2(0.7, 0.5)), Layout.box(Vector2(0.5, 0.38), Vector2(0.58, 0.5))]
+	var got := _one(rule, Vector2(0.04, 0.04), full)
+	_ok(got.has("at") and hole.has_point(got["at"]), "on a top full but for one hole, a thing is set in the hole (%s)"
+		% str(got.get("at")))
+	_ok(not _one(rule, Vector2(0.09, 0.09), full).has("at"), "control: a thing too large for the hole is left off")
+	# a frame a tenth of the reach, far from where things lie snug
+	var seen_rule := _pack_rule(false)
+	seen_rule["tries"] = 3
+	seen_rule["seen"] = [[0.3, 0.1], [0.6, 0.1], [0.6, 0.4], [0.3, 0.4]]
+	var frame := Rect2(0.3, 0.1, 0.3, 0.3)
+	var inside := func(g: Dictionary) -> bool:
+		for q in (g["bare"] as PackedVector2Array):
+			if not frame.grow(1e-4).has_point(q):
+				return false
+		return true
+	var shown := _one(seen_rule, Vector2(0.06, 0.06), [], {"show": true})
+	var plain := _one(seen_rule, Vector2(0.06, 0.06), [])
+	_ok(shown.has("at") and inside.call(shown), "a thing that is shown is set wholly in the frame (%s)" % str(shown.get("at")))
+	_ok(plain.has("at") and not inside.call(plain), "control: not shown, it lies where its drawn places put it, out of the frame")
+	var off := Layout.box(Vector2(0.3, 0.1), Vector2(0.5, 0.4))
+	var kept := _one(seen_rule, Vector2(0.06, 0.06), [], {"show": true, "avoid": [off]})
+	_ok(kept.has("at") and inside.call(kept) and not Layout.overlap(kept["bare"], off),
+		"a thing is never set on what it alone keeps off (%s)" % str(kept.get("at")))
+	seen_rule["seen"] = [[0.3, 0.1], [0.5, 0.1], [0.5, 0.4], [0.3, 0.4]]
+	_ok(Layout.overlap(_one(seen_rule, Vector2(0.06, 0.06), [], {"show": true})["bare"], off),
+		"control: with nothing kept off, it lies there")
 
 
 func _rows() -> void:

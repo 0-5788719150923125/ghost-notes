@@ -98,8 +98,17 @@ func rows() -> Array:
 			"fields": Surroundings.shown_of(el, key_color), "values": set})
 	for t in card.things("lit"):
 		var name := String((t as Dictionary)["key"])
-		out.append(_share_row("lit:" + name, String((t as Dictionary)["name"]), "Its light",
-			"How strongly it throws its light: 1 as it is made, 0 dark.", Surroundings.LIGHT_SHARE, spec["lights"], name))
+		var row := _share_row("lit:" + name, String((t as Dictionary)["name"]), "Its light",
+			"How strongly it throws its light: 1 as it is made, 0 dark.", Surroundings.LIGHT_SHARE, spec["lights"], name)
+		if bool((t as Dictionary).get("burns", false)):
+			var flickers: Dictionary = spec.get("flicker", {})
+			(row["fields"] as Dictionary)["flicker"] = {"label": "Flicker",
+				"blurb": "How much its light and its shadows flicker and move with its flame: 1 as it burns, 0 a steady light.",
+				"type": "float", "min": Surroundings.FLICKER_SHARE.x, "max": Surroundings.FLICKER_SHARE.y, "step": 0.05,
+				"default": 1.0}
+			if flickers.has(name):
+				(row["values"] as Dictionary)["flicker"] = flickers[name]
+		out.append(row)
 	for t in card.things("heard"):
 		var name := String((t as Dictionary)["key"])
 		out.append(_share_row("heard:" + name, String((t as Dictionary)["name"]), "How loud",
@@ -134,7 +143,7 @@ func set_field(key: String, field: String, value: Variant) -> String:
 	if i >= 0:
 		return card.set_field(i, field, value)
 	if key.begins_with("lit:"):
-		return card.set_share("lights", key.substr(4), value)
+		return card.set_share("flicker" if field == "flicker" else "lights", key.substr(4), value)
 	if key.begins_with("heard:"):
 		return card.set_share("heard", key.substr(6), value)
 	return "nothing here is tuned"
