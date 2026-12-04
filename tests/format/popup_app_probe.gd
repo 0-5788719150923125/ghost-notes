@@ -6,12 +6,14 @@ extends Node
 ## pictures are read from the library, never written. For looking; nothing is held.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/format/popup_app_probe.gd 300 --note=<note.md> [--design=<popup.json>]
-##       [--play=S] [--again=S] [--with=<note.md>] [--seek=S]
+##       [--play=S] [--again=S] [--with=<note.md>] [--seek=S] [--marks]
 ##
 ## `--seek` then scrubs the playing reading to that show time and watches it as long as `--again`. `--with` copies another note
 ## beside it, with its folder (a song the pop-up's Sound lays under the reading). `--play` is how long the first play runs (wall
-## seconds), `--again` the play after the stop. A frame of the app's thread over [constant LONG_MS] is printed as it ends; each
-## second the show's clock, its pause and its waits.
+## seconds), `--again` the play after the stop. A frame of the app's thread over [constant LONG_MS] is printed as it ends, with
+## how far the show's clock moved over it (sound heard while nothing was drawn), what held the show and where its time went; what
+## holds it is said as it changes; each second the show's clock, its pause and its waits. `--marks` names the subtree of the app a
+## long frame was spent in (a [Mark] after every node, nine levels down), and a look at each Props section is timed.
 
 const ROOT := "user://popup_app_probe"
 ## A frame this long or longer (ms) is said.
@@ -26,17 +28,85 @@ var _again := 20.0
 var _with := ""
 var _seek := -1.0
 var _last_us := 0
+var _last_show := 0.0
+## When the frame under way began, its autoloads had run, the app under this node had, and it was handed to the renderer
+## (ticks, microseconds), and the same of the frame before.
+var _at := [0, 0, 0, 0]
+var _was := [0, 0, 0, 0]
+
+
+## Stamps when the node before it and all under that have run (`--marks`): the gap to the stamp before is that subtree's cost.
+class Mark extends Node:
+	var of := ""
+	var at := 0
+
+	func _process(_delta: float) -> void:
+		at = Time.get_ticks_usec()
+
+
+var _marks: Array = []
+
+
+## A mark after every child of [param node], and so on down [param deep] levels: each named by its path and its script.
+func _mark(node: Node, label: String, deep := 0) -> void:
+	for c in node.get_children():
+		if c is Mark:
+			continue
+		var sc: Script = c.get_script()
+		var name := "%s/%s%s" % [label, c.name, " (%s)" % sc.resource_path.get_file() if sc != null else ""]
+		if deep > 0:
+			_mark(c, name, deep - 1)
+		var m := Mark.new()
+		m.of = name
+		node.add_child(m, false, Node.INTERNAL_MODE_DISABLED)
+		node.move_child(m, c.get_index() + 1)
+		_marks.append(m)
+
+
+## Where the frame before spent its time, by the marks: each subtree that took 20 ms or more.
+func _say_marks() -> void:
+	var by_at := _marks.filter(func(m: Variant) -> bool: return is_instance_valid(m) and (m as Mark).is_inside_tree())
+	by_at.sort_custom(func(a: Mark, b: Mark) -> bool: return a.at < b.at)
+	var before: int = _was[1]
+	for m in by_at:
+		if (m as Mark).at < before:
+			continue
+		if (m as Mark).at - before >= 20000:
+			print("popup_app_probe:       %s %d ms" % [(m as Mark).of, ((m as Mark).at - before) / 1000])
+		before = (m as Mark).at
+
+
+## Stamps when the app's nodes have all run: the last child of this node.
+class After extends Node:
+	var at: Array
+
+	func _process(_delta: float) -> void:
+		at[2] = Time.get_ticks_usec()
+var _last_held := "[]"
 
 
 func _ready() -> void:
+	get_tree().process_frame.connect(func() -> void:
+		_was = _at.duplicate()
+		_at[0] = Time.get_ticks_usec())
+	RenderingServer.frame_pre_draw.connect(func() -> void: _at[3] = Time.get_ticks_usec())
 	_run.call_deferred()
 
 
 func _process(_delta: float) -> void:
 	var now := Time.get_ticks_usec()
+	var held := str(Spectrum._waits.keys())
 	if _last_us > 0 and now - _last_us >= LONG_MS * 1000:
-		print("popup_app_probe: LONG FRAME %d ms at show %.2f s (paused %s, waiting %s)"
-			% [(now - _last_us) / 1000, Spectrum.current.time, Spectrum.paused, Spectrum.waiting()])
+		print("popup_app_probe: LONG FRAME %d ms at show %.2f s, which it moved %.2f s over (paused %s, held for %s)"
+			% [(now - _last_us) / 1000, Spectrum.current.time, Spectrum.current.time - _last_show, Spectrum.paused, held])
+		print("popup_app_probe:     of it: the autoloads %d ms, the app's nodes %d, to the renderer %d, drawn and waited %d"
+			% [(_was[1] - _was[0]) / 1000, (_was[2] - _was[1]) / 1000, (_was[3] - _was[2]) / 1000, (_at[0] - _was[3]) / 1000])
+		_say_marks()
+	_at[1] = now
+	if held != _last_held:
+		print("popup_app_probe:   at show %.2f s held for %s" % [Spectrum.current.time, held])
+	_last_held = held
+	_last_show = Spectrum.current.time
 	_last_us = now
 
 
@@ -79,6 +149,9 @@ func _run() -> void:
 			ProjectSettings.globalize_path("user://readings")), NoteUpload.folder_of(other))
 	var main_node: Node = preload("res://scenes/main.tscn").instantiate()
 	add_child(main_node)
+	var after := After.new()
+	after.at = _at
+	add_child(after)
 	for i in 30:
 		await get_tree().process_frame
 	main_node._list._open(note)
@@ -91,6 +164,19 @@ func _run() -> void:
 	for sec in secs:
 		print("popup_app_probe:   %s lists %s" % [(sec.get_script() as Script).resource_path.get_file(),
 			str((sec.call("rows") as Array).map(func(r: Dictionary) -> String: return String(r["key"])))])
+	# what a look at each section costs this thread: as it stands, and after the note's words are said to have changed
+	for sec in secs:
+		var t := Time.get_ticks_usec()
+		sec.call("rows")
+		var plain := Time.get_ticks_usec() - t
+		if sec.has_method("words_changed"):
+			sec.call("words_changed")
+		t = Time.get_ticks_usec()
+		sec.call("rows")
+		print("popup_app_probe:   %s looked at in %d ms; its words changed, %d ms" % [(sec.get_script() as
+			Script).resource_path.get_file(), plain / 1000, (Time.get_ticks_usec() - t) / 1000])
+	if OS.get_cmdline_user_args().has("--marks"):
+		_mark(main_node, "main", 9)
 	await _played("first play", _play)
 	print("popup_app_probe: stop")
 	Spectrum.transport_stop()

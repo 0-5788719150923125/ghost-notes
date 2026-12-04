@@ -182,7 +182,7 @@ RULES: dict = {
         "label": "Question",
         "blurb": "A sentence ending in a question mark rises on its last word, unless it asks with a wh-word in front.",
         # a low rise, gentle: past four semitones, or the whole of it on the stressed vowel, a question sounds astonished
-        "fields": {"rise": 3.5, "dip": 0.5, "on_vowel": 0.6, "flatten": 0.8, "slow": 1.0, "stretch": 1.0, "wh": 0.0,
+        "fields": {"rise": 2.0, "dip": 0.5, "on_vowel": 0.6, "flatten": 0.8, "slow": 1.0, "stretch": 1.0, "wh": 0.0,
                    "voice": 1.0},
         "fn": question,
     },
@@ -352,14 +352,18 @@ def shape_at(keys: list, u: float) -> float:
 
 
 def curve(marks: dict, owners: list, frames: list, sounds: list, stress: dict | None = None, planned=None,
-          lead: int = 0):
+          lead: int = 0, own: bool = True):
     """The pitch multiplier for one call, two steps a frame: `owners` the token each id is of (-1 a pad or what is not
     the sentence's), `frames` each id's planned frames, `sounds` whether each id is heard, `stress` {token: (first id,
     last id) of its stressed vowel}, `planned` the model's pitch a step (Hz; None: nothing is flattened), `lead` the
     steps a sound is heard before its plan says (Kokoro voices a sound about 50 ms early, while the pitch it is fed is
-    heard where it is fed): the shapes are laid that much earlier, the flattening where the plan has it. 1 everywhere
-    no mark moves the pitch; None where nothing is marked to."""
+    heard where it is fed): the shapes are laid that much earlier, the flattening where the plan has it. `own` False: the
+    shapes alone, the model's pitch neither flattened nor ranged (what a pitch told outright is moved by, `voiced`). 1
+    everywhere no mark moves the pitch; None where nothing is marked to."""
     import numpy as np
+
+    if not own:
+        planned = None
 
     if not any(m.shapes() or m.level != 0.0 or m.tremor > 0.0
                or ((m.flatten > 0.0 or m.range != 1.0) and planned is not None) for m in marks.values()):
@@ -475,10 +479,13 @@ def _flattened(f0, u, onset: float, amount: float):
     return np.interp(np.arange(f0.size), voiced, st)
 
 
-def voiced(marks: dict, owners: list, frames: list, vowels, stress: dict | None, planned, keep, lead: int = 0):
+def voiced(marks: dict, owners: list, frames: list, vowels, stress: dict | None, planned, keep, lead: int = 0,
+           shaped=None):
     """The pitch a step (Hz) to feed in place of `planned` times `keep`, where a mark that `voice`s finds its word's
     vowels from its stressed one on planned unvoiced: those steps (laid `lead` early, as the shapes are) at the base
-    pitch times `keep`, the base the word's voiced pitch before its stressed vowel or the last voiced before the word;
+    pitch times `shaped` (`curve(..., own=False)`; `keep` where None) - never the flattening, which lifts the model's
+    falling pitch and would lift the base a second time - the base the word's voiced pitch before its stressed vowel or
+    the last voiced before the word;
     the joins eased (singing.seam_pitch). `vowels` the ids that are vowels. (the pitch, the steps voiced, the steps of
     the stressed vowel among them - what `lifted` makes loud: a vowel after it keeps its planned energy, so a word's
     tail that dies away still does), or None where nothing is voiced."""
@@ -492,6 +499,7 @@ def voiced(marks: dict, owners: list, frames: list, vowels, stress: dict | None,
     steps = len(keep)
     f0 = f0[:steps] if f0.size >= steps else np.pad(f0, (0, steps - f0.size))
     keep = np.asarray(keep, dtype=np.float64)
+    fill = keep if shaped is None else np.asarray(shaped, dtype=np.float64)
     starts = np.concatenate(([0.0], np.cumsum(np.asarray(frames, dtype=np.float64))))
     out = f0 * keep
     told = np.zeros(steps, dtype=bool)
@@ -521,7 +529,7 @@ def voiced(marks: dict, owners: list, frames: list, vowels, stress: dict | None,
                 if f0[j] < VOICED:
                     told[j_heard] = True
                     loud[j_heard] = k <= last
-                    out[j_heard] = base * keep[j_heard]
+                    out[j_heard] = base * fill[j_heard]
     if not told.any():
         return None
     return singing.seam_pitch(out, told, f0).astype(np.float32), told, loud

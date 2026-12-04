@@ -856,7 +856,8 @@ func _check_nothing_written_before_the_document_is_read() -> void:
 	_ok(FileAccess.get_file_as_string(path) == before,
 		"a source asked for its words before it took the document's settings wrote its panel's defaults over them")
 	_ok(is_equal_approx(float((cards["voice"] as Dictionary).get("turn", 0.0)), 2.5),
-		"asked for its words, the source did not take the document's settings (turn %s)" % str((cards["voice"] as Dictionary).get("turn")))
+		"asked for its words, the source did not take the document's settings (turn %s)"
+			% str((cards["voice"] as Dictionary).get("turn")))
 	# control: taken, a dial moved is written by the same read
 	(cards["voice"] as Dictionary)["turn"] = 3.25
 	d.pull()

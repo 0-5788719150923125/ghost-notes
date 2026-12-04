@@ -341,8 +341,8 @@ func busy(name: String) -> bool:
 ## What refining [param name] (said by [param line]) asks: its version written as [param thing] and [param materials], changed as
 ## [param direction] says, with pictures of it where [param pictured] - and, standing in [param scene] ([method
 ## PropSection.scene_of]), the scene as [param seen] has it (`report`, `views`), the refiner free to place it there and to move
-## the scene's other things with it where the scene places things (its `place`), told what the scene lays on it (its `wears`)
-## and what it works on it (its `needs`); asked again once [param placed] (every thing placed, by its name), whether they stand right:
+## the scene's other things with it where the scene places things (its `place`), told what the scene lays on it (its `wears`) and
+## what it works on it (its `needs`); asked again once [param placed] (every thing placed, by its name), whether they stand right:
 ## `{system, prompt}`. A prop a scene works (a face, a light, a part that follows what it is fed: [method Props.played]) is told
 ## the parts a scene plays, and to keep them (`working`).
 static func prompt(name: String, line: String, thing: Dictionary, materials: Dictionary, direction: String, pictured: bool,

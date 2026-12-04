@@ -352,6 +352,9 @@ const FUR_SHADER := "res://shaders/prop_fur.gdshader"
 ## How much a face's light glints on what is glossy (Godot's own is 0.5): a lit screen is a pane, whose glint would be a broad
 ## soft one, never a point's.
 const FACE_GLINT := 0.15
+## The nearest a lettering face's panel is drawn from (meters): farther than any eye stands, so it is never drawn ([method
+## bare_lettering]).
+const UNSEEN := 1.0e9
 ## A part's light ([method _sanitize_light]): its kinds, and the most it reaches (centimeters - past the thing, as light does).
 const LIGHT_KINDS := ["spot", "point"]
 const LIGHT_REACH := 600.0
@@ -1299,6 +1302,7 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 	var faces: Array = []
 	var lights: Array = []
 	var rank := -1           # each part with geometry in turn, for how far its faces are pushed out ([constant NUDGE])
+	var surfaces := _surfaces(leaves)
 	for leaf in leaves:
 		var part: Dictionary = leaf["part"]
 		var geos: Array = leaf["geos"]
@@ -1430,11 +1434,13 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 		var first := _holder(ch0[0] if not ch0.is_empty() else [], inner, movers, mover_at, seed, works)
 		if String(part.get("shape", "")) == "face" and not (held_meshes.get(first.get_instance_id(), []) as Array).is_empty():
 			var fmi: MeshInstance3D = (held_meshes[first.get_instance_id()] as Array)[0]
-			var rec := {"name": work_name, "node": fmi, "xform": Transform3D.IDENTITY, "part": part}
+			var rec := {"name": work_name, "node": fmi, "xform": Transform3D.IDENTITY, "part": part,
+				"lettering": _lettering(part, names, surfaces)}
 			if part.has("text") or part.has("foil"):
 				var label := face_words(part, Transform3D.IDENTITY, materials, hash([seed, work_name, "foil"]))
 				fmi.add_child(label)
 				rec["words"] = label
+				bare_lettering(rec)
 			faces.append(rec)
 		# ...and its light, at its first copy: dark until a rig lights it
 		if part.get("light") is Dictionary:
@@ -5721,6 +5727,47 @@ static func face_words(part: Dictionary, xf: Transform3D, materials := {}, salt 
 		var size: Vector2 = part["size"]
 		foil = material(materials[part["foil"]], {}, size.x, size.y, salt)
 	return FaceWords.of(part, xf, foil)
+
+
+## A face of the material a part beside it is of, neither lit nor glass, is LETTERING ON THAT SURFACE (a title on a book's
+## cloth): once it has words its panel is drawn by no camera and the words stand on the surface itself ([method
+## bare_lettering]). Its panel, the same material with its mottle and texture laid in a frame and seed of its own, would show
+## as a pale box round the words.
+static func _lettering(part: Dictionary, names: Array, surfaces: Dictionary) -> bool:
+	if float(part.get("lit", 0.0)) > 0.0 or (part.get("glass") is Dictionary and not (part["glass"] as Dictionary).is_empty()) \
+			or part.get("light") is Dictionary:
+		return false
+	return not names.is_empty() and surfaces.has(String(names[0]))
+
+
+## The materials [param leaves]' parts other than faces are of.
+static func _surfaces(leaves: Array) -> Dictionary:
+	var out := {}
+	for leaf in leaves:
+		var part: Dictionary = leaf["part"]
+		if String(part.get("shape", "")) == "face" or (leaf.get("xforms", []) as Array).is_empty() or leaf.has("grains"):
+			continue
+		var names: Array = part.get("materials", []) if part.get("materials") is Array else []
+		if names.is_empty():
+			names = [String(part.get("material", "painted"))]
+		for nm in names:
+			out[String(nm)] = true
+		for e in leaf.get("geos", []):
+			if not String((e as Dictionary).get("material", "")).is_empty():
+				out[String((e as Dictionary)["material"])] = true
+	return out
+
+
+## Face record [param rec] ([method build]'s `faces`) with words, where it is lettering ([method _lettering]): its panel
+## hidden by a visibility range no eye is ever inside of - its node, frame and words stay as they are, and a scene setting every
+## mesh's layers or visibility leaves it hidden.
+static func bare_lettering(rec: Dictionary) -> void:
+	if not bool(rec.get("lettering", false)) or not (rec.get("node") is GeometryInstance3D):
+		return
+	var gi: GeometryInstance3D = rec["node"]
+	gi.visibility_range_begin = UNSEEN
+	gi.visibility_range_end = 0.0
+	gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 # --- footprints ------------------------------------------------------------------------------

@@ -138,6 +138,18 @@ var paused := false
 ## and the bookends stop as for a pause; the transport still says playing; a pause and a wait are each
 ## let go on their own. who -> true.
 var _waits := {}
+## A SHOW NEVER GOES ON INTO A STALL: as a session begins and as the last wait is let go, show time stays held, as for a wait
+## of the clock's own ([constant DRAWN]), until the app's thread has begun [constant STEADY] frames in a row no more than
+## [constant LONG_FRAME] seconds apart. What a show draws for the first time can hold one frame for seconds, and the sound
+## already made would play on through it. Counted in frames, [constant STEADY_MOST] at the most: a machine that draws every
+## frame slowly still plays.
+const DRAWN := "the picture"
+const STEADY := 3
+const LONG_FRAME := 0.2
+const STEADY_MOST := 20
+var _steady := 0                # frames in a row begun in time since the hold was taken
+var _steady_seen := 0           # frames in all since
+var _frame_at := 0              # when the frame before began (ticks, microseconds)
 ## How far ahead each part that makes its picture ahead is ready ([method set_ready]): who -> seconds past now.
 var _ready_of := {}
 
@@ -226,8 +238,10 @@ func begin(path := "") -> void:
 		_tail_t = 0.0
 		_tailing = false
 		_held = lead_in > 0.001 and not bookend_baked
+		_await_drawn()
 		if not _held:
 			_player.play()
+			_player.stream_paused = not _waits.is_empty()
 
 
 ## A nested song ([member nested]): [param stream] (the song, its file at [param path]) heard through [param frames] (its
@@ -367,7 +381,9 @@ func begin_stream(fp: int, sr: int) -> AudioStreamGeneratorPlayback:
 	#N / sr and timing maps cannot drift.
 	_player.play()
 	#...held where the session is paused: a reading sought to while paused begins its new stream paused (ReadingStream.seek_now)
-	_player.stream_paused = paused
+	#- and until its picture is drawn ([constant DRAWN])
+	_await_drawn()
+	_player.stream_paused = paused or not _waits.is_empty()
 	return _player.get_stream_playback()
 
 
@@ -489,8 +505,32 @@ func set_waiting(who: String, on: bool) -> void:
 		_waits[who] = true
 	else:
 		_waits.erase(who)
+		if _waits.is_empty() and who != DRAWN:
+			_await_drawn()
 	if _player != null:
 		_player.stream_paused = paused or not _waits.is_empty()
+
+
+## Show time held until the picture is drawn at pace ([constant DRAWN]). Never in a render or on a clock set from outside,
+## whose frames are not the wall clock's.
+func _await_drawn() -> void:
+	if render_clock or virtual_clock >= 0.0 or nested or not _has_audio:
+		return
+	_waits[DRAWN] = true
+	_steady = 0
+	_steady_seen = 0
+
+
+## A frame begun [param apart] seconds after the one before, while the show is held for its picture: let go once
+## [constant STEADY] in a row came in time and nothing else holds it.
+func _tick_drawn(apart: float) -> void:
+	if _waits.size() > 1:
+		_steady = 0
+		return
+	_steady = _steady + 1 if apart <= LONG_FRAME else 0
+	_steady_seen += 1
+	if _steady >= STEADY or _steady_seen >= STEADY_MOST:
+		set_waiting(DRAWN, false)
 
 
 ## Whether show time is held for something that is catching up ([method set_waiting]).
@@ -901,6 +941,10 @@ func _process(delta: float) -> void:
 				_tap_pos = (_tap_pos + 1) % _tap_ring.size()
 			_tap_filled = mini(_tap_filled + got.size(), _tap_ring.size())
 	_heard.drain()
+	var began := Time.get_ticks_usec()
+	if _waits.has(DRAWN):
+		_tick_drawn(float(began - _frame_at) * 1e-6)
+	_frame_at = began
 
 	var f := AudioFeatures.new()
 

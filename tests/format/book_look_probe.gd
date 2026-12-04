@@ -249,7 +249,7 @@ func _run() -> void:
 			if _track:
 				_follow(format, bk, t)
 			# The end of a turn, frame by frame: the last frames of the leaf and the first after it lies down.
-			if _settle > 0 and bk._turn_t >= BookKit.TURN_TIME - 3.0 * DT:
+			if _settle > 0 and bk._turn_t >= bk._turn_len - 3.0 * DT:
 				await get_tree().process_frame
 				stage.get_texture().get_image().save_png("%s_end_%02d.png" % [_out, _settle_i])
 				_settle_i += 1
@@ -574,7 +574,7 @@ func _add_moments(format: Format) -> void:
 		return
 	var said: Dictionary = tp._lay_t0
 	var lift := float(said.get(int(n[0]), 0.0)) - float(bk._turn_lead())
-	var land := lift + BookKit.TURN_TIME
+	var land := lift + float(bk.turn_secs(0))
 	var at := {"1_left": float(said.get(int(p0[p0.size() / 2]), 0.0)), "2_pan": float(said.get(int(p1[0]), 0.0)) - 0.2,
 		"3_right": float(said.get(int(p1[p1.size() / 2]), 0.0)), "4_out": lift - 2.0, "5_spread": lift - 0.1,
 		"6_turn": lift + 0.8, "7_in": land + 1.4, "8_close": land + 4.5}

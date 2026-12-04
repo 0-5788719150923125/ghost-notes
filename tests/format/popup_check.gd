@@ -493,8 +493,39 @@ func _timing() -> void:
 		"the show's sound does not go out over its last seconds (control: with no outro hold it is whole)")
 	_ok(is_equal_approx(PopupWalk.OPEN_REST, PopupPart.OPENING + PopupPart.OPEN_DONE),
 		"the voice does not rest past the intro exactly as long as the cover takes to open and settle")
-	_ok(PopupPart.TURN_EARLY < PopupWalk.TURN_REST and PopupPart.TURN_EARLY > BookKit.TURN_TIME,
-		"the leaf does not turn inside the voice's rest for it")
+	_turns()
+
+
+## A leaf's turn is the book's own: as long as its rows say, each turn straying its share of that either way by the session's
+## seed - the same in the same session, some quicker than others - and the pop-up's longest fits in the voice's rest for it with
+## the camera's pull-out before and the scene stood after (control: a book told no straying turns every leaf alike).
+func _turns() -> void:
+	var rows := {}
+	for p in (JSON.parse_string(FileAccess.get_file_as_string("res://data/formats/popup.json")) as Dictionary)["parts"]:
+		if String((p as Dictionary).get("part", "")) == "bound_book":
+			rows = (p as Dictionary).get("settings", {})
+	var secs := float(rows.get("turn_secs", 0.0))
+	var varies := float(rows.get("turn_varies", 0.0))
+	_ok(secs > BookKit.TURN_TIME * 1.3 and varies > 0.1, "a pop-up's leaves turn as a novel's do: %.2f s, straying %.2f"
+		% [secs, varies])
+	var least := INF
+	var most := 0.0
+	for spread in 40:
+		var t := BoundBookPart.turn_secs_of(secs, varies, 7, spread)
+		least = minf(least, t)
+		most = maxf(most, t)
+	_ok(least >= secs * (1.0 - varies) - 1e-4 and most <= secs * (1.0 + varies) + 1e-4 and most - least > secs * varies,
+		"a book's turns do not stray within their share, some quicker than others: %.2f to %.2f s" % [least, most])
+	_ok(is_equal_approx(BoundBookPart.turn_secs_of(secs, varies, 7, 3), BoundBookPart.turn_secs_of(secs, varies, 7, 3))
+		and not is_equal_approx(BoundBookPart.turn_secs_of(secs, varies, 7, 3), BoundBookPart.turn_secs_of(secs, varies, 8, 3)),
+		"a leaf does not turn the same in the same session, or turns the same in every session")
+	_ok(is_equal_approx(BoundBookPart.turn_secs_of(secs, 0.0, 7, 3), secs)
+		and is_equal_approx(BoundBookPart.turn_secs_of(secs, 0.0, 7, 4), secs), "control: told no straying, a book's turns stray")
+	_ok(secs * (1.0 + varies) + PopupPart.TURN_SETTLED <= PopupPart.TURN_EARLY + 1e-4
+		and PopupPart.TURN_EARLY + PopupPart.TURN_OUT <= PopupWalk.TURN_REST + 1e-4,
+		"the longest leaf does not turn inside the voice's rest for it, the camera out before and the scene stood after: %.2f s"
+			% [secs * (1.0 + varies)] + " and %.2f in %.2f of %.2f" % [PopupPart.TURN_SETTLED, PopupPart.TURN_EARLY,
+				PopupWalk.TURN_REST])
 
 
 func _guide() -> void:
@@ -625,12 +656,12 @@ func _proportions() -> void:
 
 
 ## The painted cover's plate ([method BoundBookPart.cover_room], [method BoundBookPart.cover_plan]): on a board lettered with a
-## title above and an author below, the plate is a square between them inside the margin, never under either; on a make with a `cover`
-## face it is that face; where the lettering leaves it no room it is the whole board inside the margin. For every shape of
+## title above and an author below, the plate is a square between them inside the margin, never under either; on a make with a
+## `cover` face it is that face; where the lettering leaves it no room it is the whole board inside the margin. For every shape of
 ## picture, subject, size and place asked the picture is drawn whole (its shape kept) on its plate; a subject on a plain ground
 ## takes at most its share of the plate, and a picture painted to its edges fills it one way. A picture is read for its ground
-## ([BoundBookPart.CoverPicture]): a tall subject on a plain ground is plain, its subject found narrower than the picture; a
-## scene painted to its edges is not plain. The control: a plate over the whole board lies under the title and the author.
+## ([BoundBookPart.CoverPicture]): a tall subject on a plain ground is plain, its subject found narrower than the picture; a scene
+## painted to its edges is not plain. The control: a plate over the whole board lies under the title and the author.
 func _cover() -> void:
 	var fields := {}
 	for k in ["cover_margin", "cover_most"]:
@@ -649,9 +680,11 @@ func _cover() -> void:
 	var half := (room["size"] as Vector2).y * 0.5
 	_ok(at + half <= 0.35 - margin + 1e-5 and at - half >= -0.525 + margin - 1e-5 and half > 0.2
 		and absf((room["size"] as Vector2).x - (room["size"] as Vector2).y) < 1e-5,
-		"a cover's plate is not a square between its title and its author: %.3f to %.3f, %s" % [at - half, at + half, room["size"]])
+		"a cover's plate is not a square between its title and its author: %.3f to %.3f, %s"
+			% [at - half, at + half, room["size"]])
 	# ...never a band wider than it is tall, however little the lettering leaves it
-	var low: Dictionary = BoundBookPart.cover_room(board, wide, {"title": on.call(0.3, 0.5), "author": on.call(-0.5, 0.2)}, margin)
+	var low: Dictionary = BoundBookPart.cover_room(board, wide, {"title": on.call(0.3, 0.5), "author": on.call(-0.5, 0.2)},
+		margin)
 	_ok((low["size"] as Vector2).x <= (low["size"] as Vector2).y + 1e-5 and (low["size"] as Vector2).y < 0.45,
 		"a low room between a title and an author is a band wider than it is tall: %s" % str(low["size"]))
 	# the control: over the whole board it lies under both

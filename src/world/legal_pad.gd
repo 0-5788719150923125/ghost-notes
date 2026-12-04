@@ -96,8 +96,8 @@ const TINT := Color(0.93, 0.92, 0.88)
 ##
 ## Only the light on its other side: Godot's own BACKLIGHT adds `(1/PI - diffuse) * BACKLIGHT` whichever side a light is on
 ## (scene_forward_lights_inc.glsl), which would show the writing on a sheet's face through its back (the first line and a
-## half lie face down on the binding). On its back a sheet therefore passes only what falls on its face ([constant
-## SHEET_SHADER]'s light()). Its face is lit exactly as Godot lights it, that term and all.
+## half lie face down on the binding). On its back a sheet therefore passes only what falls on its face ([PaperLight], the
+## light() of [constant SHEET_SHADER]). Its face is lit exactly as Godot lights it, that term and all.
 const THROUGH := 0.45
 
 const SHEET_SHADER := """
@@ -146,36 +146,7 @@ void fragment() {
 	ROUGHNESS = 0.92;
 	SPECULAR = SHEEN;
 }
-
-float schlick(float u) {
-	float m = 1.0 - u;
-	float m2 = m * m;
-	return m2 * m2 * m;
-}
-
-// GODOT'S OWN LIGHT (4.7's light_compute: Burley's diffuse, Schlick-GGX's specular, its backlight term on the face) -
-// but on the back, the light through the sheet is only what falls on its face, as much as falls there
-void light() {
-	float ndl = dot(NORMAL, LIGHT);
-	float cl = max(ndl, 0.0);
-	float nv = max(dot(NORMAL, VIEW), 1e-4);
-	vec3 h = normalize(VIEW + LIGHT);
-	float lh = clamp(dot(LIGHT, h), 0.0, 1.0);
-	float fd90 = 2.0 * lh * lh * ROUGHNESS - 0.5;
-	float brdf = (1.0 / PI) * (1.0 + fd90 * schlick(nv)) * (1.0 + fd90 * schlick(cl)) * cl;
-	DIFFUSE_LIGHT += LIGHT_COLOR * brdf * ATTENUATION;
-	float passed = seen_back > 0.5 ? max(-ndl, 0.0) / PI : 1.0 / PI - brdf;
-	DIFFUSE_LIGHT += LIGHT_COLOR * passed * BACKLIGHT * ATTENUATION;
-	float a = ROUGHNESS * ROUGHNESS;
-	float nh = clamp(dot(NORMAL, h), 0.0, 1.0);
-	float k = a / (1.0 - nh * nh + nh * a * nh * a);
-	float d = k * k / PI;
-	float g = clamp(0.5 / mix(2.0 * cl * nv, cl + nv, a), 0.0, 1.0);
-	float f0 = 0.16 * SHEEN * SHEEN;
-	float f = f0 + (clamp(f0 * 50.0 * 0.33 * 3.0, 0.0, 1.0) - f0) * schlick(lh);
-	SPECULAR_LIGHT += vec3(cl * d * f * g) * LIGHT_COLOR * ATTENUATION * SPECULAR_AMOUNT;
-}
-"""
+""" + PaperLight.GLSL
 
 ## The episode's seed: how much rounder each page's loop is than the last.
 var seed := 1

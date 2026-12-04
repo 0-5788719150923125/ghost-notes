@@ -94,9 +94,12 @@ const FLOOR_FADE_STRIPS := 12
 ## How far before a part-way reading's first frame its book counts as opened (seconds): every opening and entrance long done.
 const OPENED_LONG_AGO := 1000.0
 const OPEN_DONE := 0.8
-## The leaf starts to turn this long before the next scene's first word: early in the voice's rest for it
-## ([constant PopupWalk.TURN_REST]).
-const TURN_EARLY := 2.8
+## The leaf starts to turn this long before the next scene's first word, [constant TURN_OUT] into the voice's rest for it
+## ([constant PopupWalk.TURN_REST]) - the camera pulling out to the spread meanwhile - and its longest turn has landed, the scene
+## stood, [constant TURN_SETTLED] before that word; a quicker leaf leaves its scene standing longer before it.
+const TURN_EARLY := 4.2
+const TURN_OUT := 1.6
+const TURN_SETTLED := 1.2
 ## The book is closed in the outro hold ([method ShowFeed.tail]), over its back ([method book_shut_back]): from the hold's start,
 ## never before the last word has been said, over as long as this where the hold has room and never less than [constant
 ## CLOSING_LEAST]; shut a moment ([constant SHUT_HOLD]) before the last [constant END_FADE] of the show, which fades out.
@@ -131,6 +134,10 @@ const float SHORT = 0.0005;
 uniform float height = 0.4;
 uniform float whole = 0.0;
 uniform vec3 card : source_color = vec3(0.92, 0.9, 0.85);
+// how much of the light on one side of the card comes through to the other ([constant THROUGH], [PaperLight])
+uniform float through = 0.3;
+const float SHEEN = 0.1;
+varying float seen_back;
 // where this vertex is in the book's own space, for the fragment to keep to the pages' side, and where the eye is in it
 varying vec3 book_pos;
 varying vec3 book_eye;
@@ -172,9 +179,17 @@ void fragment() {
 	ALPHA = whole > 0.5 ? 1.0 : c.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = 0.88;
-	SPECULAR = 0.1;
+	SPECULAR = SHEEN;
+	// card is thin: a side turned from the lamp takes what falls on its other side, by the angle it falls at
+	BACKLIGHT = ALBEDO * through;
+	seen_back = 1.0;
 }
-"""
+""" + PaperLight.GLSL
+
+## How much of the light on one side of a piece's card comes through to the other ([constant PIECE_SHADER]'s `through`): less
+## than a sheet of paper passes ([constant LegalPad.THROUGH]), and enough that a piece seen edge-on from its dark side is a card,
+## never a black line across the page behind it.
+const THROUGH := 0.3
 
 ## The desk the book lies on, dressed from the note's rows ([DeskDress]): its look, the Environment it is lit by, its light.
 var _desk := DeskDress.new()
@@ -196,9 +211,10 @@ var _warmed := -1                # the spread whose next one's pictures are bein
 # --- mount ---------------------------------------------------------------------------
 
 func mount(st: SubViewport) -> void:
-	# Boards, not paper: a page lies flat to the spine.
+	# Boards, not paper: a page lies flat to the spine, and passes the light its pieces' card does.
 	for leaf in [bound._leaf_l, bound._leaf_r, bound._leaf_t]:
 		((leaf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("lift", 0.0)
+		((leaf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("through", THROUGH)
 	_shader = Shader.new()
 	_shader.code = PIECE_SHADER
 	for i in POOL:
@@ -206,6 +222,7 @@ func mount(st: SubViewport) -> void:
 		var mat := ShaderMaterial.new()
 		mat.shader = _shader
 		mat.set_shader_parameter("card", CARD)
+		mat.set_shader_parameter("through", THROUGH)
 		m.material_override = mat
 		m.custom_aabb = AABB(Vector3(-1.6, -0.5, -1.3), Vector3(3.2, 2.2, 2.6))
 		m.visible = false
@@ -890,7 +907,8 @@ func book_spread_wanted(want: int) -> int:
 		return bound._spread
 	if want < lay.back_from - 1 or typeset._subs == null or not is_instance_valid(typeset._subs):
 		return want
-	if format.feed.show_length() > 0.0 and _close_start() - format.feed.show_time() < BookKit.TURN_TIME + SOURCES_LEAST:
+	if format.feed.show_length() > 0.0 and _close_start() - format.feed.show_time() < bound.turn_secs(bound._spread) \
+		+ SOURCES_LEAST:
 		return want
 	var last := -1
 	for li in typeset._lay_t:

@@ -12,7 +12,7 @@ class_name PopupWalk
 ## Seconds the voice rests before its first word, past the intro hold the closed cover is held through (the cover opened and
 ## settled: [constant PopupPart.OPENING], [constant PopupPart.OPEN_DONE]), and at each later scene.
 const OPEN_REST := PopupPart.OPENING + PopupPart.OPEN_DONE
-const TURN_REST := 4.4
+const TURN_REST := 5.8
 
 
 func spoken(text: String, title: String) -> Dictionary:

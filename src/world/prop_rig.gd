@@ -294,6 +294,7 @@ func say(name: String, text: String) -> FaceWords:
 	if not f.has("words"):
 		f["words"] = Props.face_words(f["part"], f["xform"])
 		(f["node"] as Node).add_child(f["words"])
+		Props.bare_lettering(f)
 	(f["words"] as FaceWords).say(text)
 	return f["words"]
 

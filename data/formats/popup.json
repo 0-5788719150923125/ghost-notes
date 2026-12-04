@@ -128,7 +128,9 @@
 		{
 			"part": "bound_book",
 			"settings": {
-				"boards": true
+				"boards": true,
+				"turn_secs": 2.4,
+				"turn_varies": 0.25
 			}
 		},
 		{

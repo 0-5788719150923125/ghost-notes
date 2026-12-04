@@ -307,7 +307,7 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 	var opens_at: float = pp.book_opens_at()
 	var title_at := INTRO + Format.title_at("popup")
 	var last := -INF
-	var spread_to := lift + BookKit.TURN_TIME + 0.2
+	var spread_to := lift + float(bk.turn_secs(0)) + 0.2
 	while t < spread_to:
 		t += DT
 		Spectrum.virtual_clock = t

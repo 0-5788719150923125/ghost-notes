@@ -163,7 +163,7 @@ PAD_ID = 0
 # How this backend reads a request, said on every voice's row (`voices`): a row keys the takes kept in its voice
 # (TakeCache), so raising it has every sentence kept before said again. Raised when the same request comes out
 # another take.
-READS = 18
+READS = 20
 
 LICENSE = (
     "Apache-2.0 (hexgrad/Kokoro-82M). Its training data includes synthetic audio from closed "
@@ -1519,7 +1519,9 @@ class KokoroBackend(PiperBackend):
                 return None
             # a vowel the plan whispers, voiced where a mark asks (`voice`): the pitch told outright
             vowels = {1 + front + k - a for k in range(a, b) if vowel[k]}
-            got = inflection.voiced(marks, owners, plan.tolist(), vowels, stress, f0, keep, lead=lead_steps)
+            shaped = inflection.curve(marks, owners, plan.tolist(), sounds, stress, f0, lead=lead_steps, own=False)
+            got = inflection.voiced(marks, owners, plan.tolist(), vowels, stress, f0, keep, lead=lead_steps,
+                                    shaped=np.ones_like(keep) if shaped is None else shaped)
             if got is not None:
                 pitch, _told, loud = got
                 return {**feeds, "f0_keep": np.zeros(1, np.float32), "f0_set": pitch.reshape(1, -1),

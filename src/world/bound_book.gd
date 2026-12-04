@@ -50,6 +50,10 @@ const FIELDS := {
 		"blurb": "The prop that plays the book's role, `{role: its make}` - chosen on the Props card ([BookProps]); the role left out is played by its own."},
 	"opens": {"label": "Opens", "type": "bool", "default": true,
 		"blurb": "Whether the book starts closed, its cover seen, and opens to the first spread: off, it lies open from the start."},
+	"turn_secs": {"label": "Leaf turn", "type": "num", "default": 1.6,
+		"blurb": "Seconds a leaf takes to turn."},
+	"turn_varies": {"label": "Leaf turn varies", "type": "num", "default": 0.0,
+		"blurb": "How far a turn's length strays from that, a share of it either way: each turn has its own, drawn from the session's seed, so some leaves go over quicker than others."},
 	"cover_margin": {"label": "Cover picture margin", "type": "num", "default": 0.06,
 		"blurb": "The space kept round a painted cover's plate where the book's make has no `cover` face: between it and the board's edges, the title and the author, a share of the cover's width."},
 	"cover_most": {"label": "Cover subject most", "type": "num", "default": 0.84,
@@ -79,6 +83,10 @@ uniform float ext = 0.0;
 // ...and past its top (far) and bottom (near) edges, in page widths.
 uniform float ext_top = 0.0;
 uniform float ext_bot = 0.0;
+// how much of the light on one side of a leaf comes through to the other ([constant LEAF_THROUGH], [PaperLight])
+uniform float through = 0.45;
+const float SHEEN = 0.12;
+varying float seen_back;
 // The leaf turning over this one while one turns: which side of it this leaf lies on (-1 behind it, the page it rose from; 1
 // before its face, the page it lands on; 0 while none turns, and on the turning leaf itself) and its (angle, curl, lift, base_y).
 // Where the two roll into the binding together this leaf is never seen through it ([method _place_leaves_own]).
@@ -170,11 +178,15 @@ vec4 tap(sampler2D tex, vec2 uv) {
 void fragment() {
 	if (turning_side != 0.0) {
 		// both leaves leave the spine upright, and the turning one starts a hair past it along its own way: down in the binding
-		// this leaf's paper would stand through it, the page under a rising leaf seen along the gutter
+		// this leaf's paper would stand through it, the page under a rising leaf seen along the gutter. Cut only where the
+		// turning leaf has paper to cover the cut (from its start out): short of it a leaf lying level with the spine is as near
+		// the turning leaf's plane as the cut is deep, and would be cut wide open with nothing over it
 		vec2 way = vec2(cos(turning_leaf.x), sin(turning_leaf.x));
 		vec2 at = book_at - vec2(0.0, turning_leaf.w);
-		if (dot(at, way) < CURL_INTO && turning_side * off_leaf(at, way, vec2(-way.y, way.x),
-				vec2(0.0, spine_y - turning_leaf.w), turning_leaf.y, turning_leaf.z) < NEAR) {
+		vec2 dip = vec2(0.0, spine_y - turning_leaf.w);
+		float along = dot(at, way);
+		if (along > dot(dip, way) - PAST_SPINE && along < CURL_INTO && turning_side * off_leaf(at, way,
+				vec2(-way.y, way.x), dip, turning_leaf.y, turning_leaf.z) < NEAR) {
 			discard;
 		}
 	}
@@ -191,9 +203,12 @@ void fragment() {
 	ALPHA = col.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	ROUGHNESS = 0.92;
-	SPECULAR = 0.12;
+	SPECULAR = SHEEN;
+	// paper is thin: a leaf's side turned from the lamp takes what falls on its other side, by the angle it falls at
+	BACKLIGHT = ALBEDO * through;
+	seen_back = 1.0;
 }
-"""
+""" + PaperLight.GLSL
 
 var _root3: Node3D
 var _book: Node3D                # the book itself (desk, case, pages): a format that sets it on another desk scales it
@@ -239,6 +254,11 @@ var _cover_tex: Texture2D
 
 var _spread := 0                 # the spread lying open
 var _turn_t := -1.0              # >= 0 while a leaf is turning
+var _turn_len := BookKit.TURN_TIME   # how long the turn under way takes
+var _turn_secs := BookKit.TURN_TIME  # the book's `turn_secs` and `turn_varies`, and the seed each turn's own length is drawn from
+var _turn_varies := 0.0
+var _turn_seed := 0
+var _turn_of := [-1, 0.0]        # the spread a turn's length was last worked out for, and that length
 var _turn_to := 0
 var _laid: Object = null         # the layout the spread was last kept to
 
@@ -754,6 +774,9 @@ const LEAF_CUTS := Vector3i(18, 40, 30)
 ## How far behind the leaf turning over it a resting leaf is cut away already (page widths): [constant LEAF_SHADER]'s `NEAR`. A
 ## leaf's sheet strays from its roll by less ([method leaf_mesh]).
 const LEAF_NEAR := 0.0004
+## How much of the light on one side of a leaf comes through to the other ([constant LEAF_SHADER]'s `through`), as a legal pad's
+## sheet passes it ([constant LegalPad.THROUGH]): a leaf standing mid-turn, its seen side away from the lamp, is dim paper.
+const LEAF_THROUGH := 0.45
 
 
 ## A leaf's sheet for [constant LEAF_SHADER] to bend: a grid whose points say only where they are across and along the leaf (UV),
@@ -801,6 +824,7 @@ func _leaf(side: float) -> MeshInstance3D:
 	var mat := ShaderMaterial.new()
 	mat.shader = sh
 	mat.set_shader_parameter("side", side)
+	mat.set_shader_parameter("through", LEAF_THROUGH)
 	mat.set_shader_parameter("page_h", BookKit.PAGE_H)
 	# the page target's margin, in page widths: what hangs off a page shows past the leaf's edge
 	mat.set_shader_parameter("ext", drawn._page_pad() / BookLayout.PAGE.x)
@@ -815,6 +839,10 @@ func _leaf(side: float) -> MeshInstance3D:
 
 func begin_session() -> void:
 	super.begin_session()
+	_turn_secs = float(setting("turn_secs"))
+	_turn_varies = float(setting("turn_varies"))
+	_turn_seed = format.feed.session_seed() if format != null and format.feed != null else 0
+	_turn_of = [-1, 0.0]
 	_reset_turn()
 
 
@@ -832,6 +860,22 @@ func bind_captions(subs) -> bool:
 func _reset_turn() -> void:
 	_spread = 0
 	_turn_t = -1.0
+
+
+## How long the leaf leaving [param spread] takes to turn (seconds): the book's own, where a part plans no turns.
+func turn_secs(spread: int) -> float:
+	if int(_turn_of[0]) != spread:
+		_turn_of = [spread, turn_secs_of(_turn_secs, _turn_varies, _turn_seed, spread)]
+	return float(_turn_of[1])
+
+
+## A turn of [param secs] that strays [param varies] of it either way, as the leaf leaving [param spread] takes it in session
+## [param seed]: a pure function, so a render turns each leaf as the live show did, and a scrub finds it turning the same.
+static func turn_secs_of(secs: float, varies: float, seed: int, spread: int) -> float:
+	if varies <= 0.0:
+		return secs
+	var u := float(hash([seed, "leaf turn", spread]) & 0xFFFF) / 65535.0
+	return secs * (1.0 + clampf(varies, 0.0, 0.9) * (2.0 * u - 1.0))
 
 
 func owns_bookend() -> bool:
@@ -882,12 +926,13 @@ func _tick_turn(delta: float) -> void:
 		var last := maxi(0, (typeset._layout as BookLayout).spreads() - 1)
 		_spread = clampi(planned.spread, 0, last)
 		var k := planned.k
-		_turn_t = k * BookKit.TURN_TIME if k >= 0.0 and planned.to == _spread + 1 and _spread < last else -1.0
+		_turn_len = BookKit.TURN_TIME
+		_turn_t = k * _turn_len if k >= 0.0 and planned.to == _spread + 1 and _spread < last else -1.0
 		_turn_to = _spread + 1
 		return
 	if _turn_t >= 0.0:
 		_turn_t += delta
-		if _turn_t >= BookKit.TURN_TIME:
+		if _turn_t >= _turn_len:
 			_turn_t = -1.0
 			_spread = _turn_to
 		return
@@ -909,6 +954,7 @@ func _tick_turn(delta: float) -> void:
 		if not _turn_ready():
 			return                   # something on the open spread must settle first
 		_turn_to = want
+		_turn_len = turn_secs(_spread)
 		_turn_t = 0.0
 	else:
 		_spread = clampi(want, 0, maxi(0, (typeset._layout as BookLayout).spreads() - 1))
@@ -958,7 +1004,7 @@ func _set_cover_own(title: String, author: String) -> void:
 func _turn_k() -> float:
 	if _turn_t < 0.0:
 		return 0.0
-	return smoothstep(0.0, 1.0, _turn_t / BookKit.TURN_TIME)
+	return smoothstep(0.0, 1.0, _turn_t / _turn_len)
 
 
 ## (asked of the part that answers `book_place_leaves`, else the book's own, [method _place_leaves_own])

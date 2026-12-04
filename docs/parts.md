@@ -721,6 +721,8 @@ Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/
 | `role` Its make | `bound_book` | The role whose make the book is: `bound_book` a clothbound book with a gilt title, `composition_book` a composition book's marbled boards, its spine taped, its name written on its paper label. |
 | `makes` Played by | `{}` | The prop that plays the book's role, `{role: its make}` - chosen on the Props card (`BookProps`); the role left out is played by its own. |
 | `opens` Opens | on | Whether the book starts closed, its cover seen, and opens to the first spread: off, it lies open from the start. |
+| `turn_secs` Leaf turn | `1.6` | Seconds a leaf takes to turn. |
+| `turn_varies` Leaf turn varies | `0.0` | How far a turn's length strays from that, a share of it either way: each turn has its own, drawn from the session's seed, so some leaves go over quicker than others. |
 | `cover_margin` Cover picture margin | `0.06` | The space kept round a painted cover's plate where the book's make has no `cover` face: between it and the board's edges, the title and the author, a share of the cover's width. |
 | `cover_most` Cover subject most | `0.84` | The largest share of its plate, each way, the subject of a cover's picture on a plain ground takes: the ground fills the plate round it. A picture painted to its edges fills the plate as far as its shape lets it. |
 

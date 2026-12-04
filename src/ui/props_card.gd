@@ -31,6 +31,8 @@ var _seen := 0
 var _textures := {}           # Image instance id -> its ImageTexture, so a picture is uploaded once
 var _open := {}               # "<section id>:<row key>" -> true: an entry opened
 var _entries := {}            # "<section id>:<row key>" -> its EntryCard, as last drawn
+var _built := {}              # "<section id>:<row key>" -> what its entry was built from ([method _row_sign])
+var _laid := 0                # how many entries the last layout built
 var _refining := {}           # "<section id>:<row key>" -> [its line, what its refining says]: said again in place each look
 var _looks := {}              # a section's instance id -> {drawn: [it, groups, rows, adds], sign, said}: as last looked at
 
@@ -122,7 +124,7 @@ func _show(secs: Array, force: bool) -> void:
 	var h := hash(signs)
 	if h != _seen or force:
 		_seen = h
-		_lay_out(drawn)
+		_lay_out(drawn, force)
 	for id in _refining:
 		var e: EntryCard = _entries.get(id)
 		if e != null and is_instance_valid(e):
@@ -166,12 +168,23 @@ static func _signature(groups: Array, rows: Array, adds: Dictionary) -> int:
 	return hash(parts)
 
 
-func _lay_out(drawn: Array) -> void:
-	for c in _box.get_children():
-		_box.remove_child(c)
-		c.queue_free()
+## One row as a value to tell a change in it by: its fields, and which picture it shows.
+static func _row_sign(r: Dictionary) -> int:
+	var row := r.duplicate()
+	var pic: Variant = row.get("picture")
+	row["picture"] = (pic as Image).get_instance_id() if pic is Image else 0
+	return hash(row)
+
+
+## The card laid out as [param drawn] has it. AN ENTRY IS BUILT ONLY WHERE ITS ROW CHANGED: a row as it was keeps the entry it
+## had, in its place, and a card of a hundred rows is never built whole for one of them ([param anew]: every entry built again,
+## after a press whose answer the rows may not show).
+func _lay_out(drawn: Array, anew := false) -> void:
+	var want: Array = []
+	var entries := {}
+	var built := {}
 	var live := {}
-	_entries.clear()
+	_laid = 0
 	for d in drawn:
 		var sec: PropSection = d[0]
 		var rows: Array = d[2]
@@ -186,9 +199,19 @@ func _lay_out(drawn: Array) -> void:
 			head.mouse_filter = Control.MOUSE_FILTER_PASS
 			head.add_theme_font_size_override("font_size", 12)
 			head.modulate = Color(1, 1, 1, 0.75)
-			_box.add_child(head)
+			want.append(head)
 			for r in mine:
-				_box.add_child(_row(sec, r, live))
+				var id := "%d:%s" % [sec.get_instance_id(), String((r as Dictionary)["key"])]
+				var sign := _row_sign(r)
+				var e: EntryCard = _entries.get(id)
+				if anew or e == null or not is_instance_valid(e) or _built.get(id) != sign or entries.has(id):
+					e = _row(sec, r, live)
+					_laid += 1
+				else:
+					_texture((r as Dictionary).get("picture"), live)
+				entries[id] = e
+				built[id] = sign
+				want.append(e)
 		var adds: Dictionary = d[3]
 		if not adds.is_empty():
 			var add := Button.new()
@@ -196,19 +219,32 @@ func _lay_out(drawn: Array) -> void:
 			add.tooltip_text = String(adds.get("tip", ""))
 			add.focus_mode = Control.FOCUS_NONE
 			add.pressed.connect(open_shelf.bind(sec))
-			_box.add_child(add)
+			want.append(add)
+	var stays := {}
+	for n in want:
+		stays[(n as Node).get_instance_id()] = true
+	for c in _box.get_children():
+		if not stays.has(c.get_instance_id()):
+			_box.remove_child(c)
+			c.queue_free()
+	for i in want.size():
+		var n: Node = want[i]
+		if n.get_parent() != _box:
+			_box.add_child(n)
+		_box.move_child(n, i)
+	_entries = entries
+	_built = built
 	_textures = live
 
 
 ## One prop's entry ([EntryCard]): its picture, name and line and its × - and, opened, its tick, its verbs and its properties. A
 ## row that is always open (`open`) has no ×; one with nothing to do never opens.
-func _row(sec: PropSection, r: Dictionary, live: Dictionary) -> Control:
+func _row(sec: PropSection, r: Dictionary, live: Dictionary) -> EntryCard:
 	var key := String(r["key"])
 	var id := "%d:%s" % [sec.get_instance_id(), key]
 	var e := EntryCard.new(String(r.get("name", key)), String(r.get("line", "")), String(r.get("tip", r.get("name", key))))
 	# (its line always three lines tall: what it says - an agent refining it, most of all - never moves the buttons under it)
 	e.hold_lines(LINE_LINES)
-	_entries[id] = e
 	if r.has("picture"):
 		var pic := TextureRect.new()
 		pic.custom_minimum_size = PICTURE

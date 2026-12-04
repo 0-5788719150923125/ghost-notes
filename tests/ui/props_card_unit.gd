@@ -7,6 +7,8 @@ extends "res://tests/unit_case.gd"
 ## - one section looked at asks nothing of the others: what they answered is held;
 ## - a row changed is laid out once its section is looked at; the control: until then the card stands as it did, and a look
 ##   that finds nothing changed lays nothing out;
+## - an entry is built only where its row changed: a row as it was keeps the entry it had, in its place; the control: a row
+##   changed is built again, and a press (which draws the card again regardless) builds every one;
 ## - a picture is told by whether it is there, never by which picture it is;
 ## - a section gone is let go of.
 ##
@@ -59,6 +61,25 @@ func _init() -> void:
 	card._look(b)
 	card._show(secs, false)
 	_ok(card._seen != stood and card._entries.size() == 4, "looked at, its new row is laid out (%d rows)" % card._entries.size())
+	# an entry is built only where its row changed
+	_ok(card._laid == 1, "one row added builds %d entries" % card._laid)
+	var cup: EntryCard = card._entries["%d:cup" % a.get_instance_id()]
+	var lamp: EntryCard = card._entries["%d:lamp" % b.get_instance_id()]
+	a.names = ["cup", "quill"]
+	card._look(a)
+	card._show(secs, false)
+	var order := card._box.get_children().filter(func(c: Node) -> bool: return c is EntryCard)
+	_ok(card._laid == 1 and card._entries["%d:cup" % a.get_instance_id()] == cup
+		and card._entries["%d:lamp" % b.get_instance_id()] == lamp and is_instance_valid(cup) and cup.get_parent() == card._box,
+		"a row changed builds the other rows' entries again (%d built)" % card._laid)
+	_ok(order.size() == 4 and order[0] == cup and order[1] == card._entries["%d:quill" % a.get_instance_id()]
+		and order[2] == lamp, "the entries kept and the one built are out of their rows' order")
+	card.refresh(true)
+	_ok(card._laid == 4 and card._entries["%d:cup" % a.get_instance_id()] != cup,
+		"control: drawn again regardless, an entry is kept (%d built)" % card._laid)
+	a.names = ["cup", "pen"]
+	card._look(a)
+	card._show(secs, false)
 	# a picture: whether it is there
 	stood = card._seen
 	b.shows = Image.create(2, 2, false, Image.FORMAT_RGB8)

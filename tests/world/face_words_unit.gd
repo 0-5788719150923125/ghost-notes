@@ -11,7 +11,9 @@ extends "res://tests/unit_case.gd"
 ## - printed words are a label in the face's ink with its edge; a foil's are letters cut from its material, standing off the
 ##   face, the label under them showing only an edge (control: with no edge asked, a foil has no label);
 ## - a thing built with lettered faces carries their words, a foil's material built from the thing's own; said other words, a
-##   face lays them again; a copy keeps its words, its lettering and its foil, and says its own.
+##   face lays them again; a copy keeps its words, its lettering and its foil, and says its own;
+## - a lettered face of the material a part beside it is of is lettering on that surface: its panel is never drawn, whether its
+##   words were written or said (control: a face of its own material, and a lit one, keep their panels; one not yet lettered too).
 ##
 ##   a unit of tests/world/world_units_check.gd (`-- --only=face_words_unit`)
 
@@ -33,6 +35,7 @@ func _init() -> void:
 	_laid()
 	_nodes()
 	_built()
+	_lettering()
 	print("face_words_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
 	quit(1 if _fails > 0 else 0)
 
@@ -174,5 +177,38 @@ func _built() -> void:
 		and ((title.get_node("foil") as MeshInstance3D).mesh as TextMesh).text == "Cut It Out" and twin_title.get_child_count()
 			== 1,
 		"a copy keeps its lettering and its foil, and says its own words")
+	(twin.node as Node).free()
+	(b["node"] as Node).free()
+
+
+func _lettering() -> void:
+	var safe := Props.sanitize({"things": [{"name": "a book", "parts": [
+		{"shape": "box", "size": [20.0, 1.0, 30.0], "material": "cloth"},
+		{"shape": "face", "name": "title", "size": [16.0, 6.0], "at": [0.0, 1.0, -5.0], "turn": [-90.0, 0.0, 0.0],
+			"material": "cloth", "text": "Title"},
+		{"shape": "face", "name": "author", "size": [16.0, 2.0], "at": [0.0, 1.0, 10.0], "turn": [-90.0, 0.0, 0.0],
+			"material": "cloth"},
+		{"shape": "face", "name": "label", "size": [8.0, 3.0], "at": [0.0, 1.0, 3.0], "turn": [-90.0, 0.0, 0.0],
+			"material": "paper", "text": "Label"},
+		{"shape": "face", "name": "lamp", "size": [4.0, 2.0], "at": [0.0, 1.0, 6.0], "turn": [-90.0, 0.0, 0.0],
+			"material": "cloth", "lit": 0.5, "text": "On"},
+		{"shape": "face", "name": "blank", "size": [4.0, 2.0], "at": [5.0, 1.0, 6.0], "turn": [-90.0, 0.0, 0.0],
+			"material": "cloth"}]}],
+		"materials": {"cloth": {"kind": "fabric", "color": "#6a2620", "mottle": 0.6},
+			"paper": {"kind": "paper", "color": "#f0e8d8"}}},
+		["#888888"])
+	var b := Props.build((safe["things"] as Array)[0], safe["materials"], 7)
+	var rig := PropRig.new(b)
+	rig.say("author", "A. Writer")
+	var bare := func(n: String) -> bool:
+		var f := rig.face(n)
+		return f != null and f.visibility_range_begin >= Props.UNSEEN \
+			and f.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_ok(bare.call("title") and bare.call("author"),
+		"a face of the cloth it lies on draws no panel, its words written or said")
+	_ok(not bare.call("label") and not bare.call("lamp") and not bare.call("blank"),
+		"a face of its own material, a lit one and one not yet lettered keep their panels (control)")
+	var twin := rig.copy()
+	_ok(twin.face("title").visibility_range_begin >= Props.UNSEEN, "a copy's lettering draws no panel either")
 	(twin.node as Node).free()
 	(b["node"] as Node).free()

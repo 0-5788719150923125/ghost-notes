@@ -18,9 +18,9 @@ Held, each with the case that must not change:
   7. flattening takes a planned fall out of the word (and leaves an unflattened word's alone), never reads what follows
      the word in the call or a step on the edge of voicing, moves no step past FLATTEN_MOST, and the curve has no step a
      decoder would click on;
-  8. a word whose vowels the plan whispers is voiced where a mark asks (at its base pitch times the curve, from its
-     stressed vowel on, louder to the call's voiced energy), and a voiced word or a mark that does not voice is left
-     to the plan;
+  8. a word whose vowels the plan whispers is voiced where a mark asks (at its base pitch times the curve's shapes, from
+     its stressed vowel on, never the flattening of a fall before it - CONTROL: times the whole curve it overshoots;
+     louder to the call's voiced energy), and a voiced word or a mark that does not voice is left to the plan;
   9. the script overrides word by word: "none" unmarks (a question, a leaned-on word), "rise" gives the last word of
      each run a question's rise (a wh-question, a run mid-sentence), by the question rule's fields.
 """
@@ -193,6 +193,18 @@ def voicing() -> None:
     quiet = {k: Mark(pitch=m.pitch, voice=False) for k, m in q.items()}
     check(inflection.voiced(quiet, OWNERS, FRAMES, vowels, STRESS, whisper, keep) is None,
           "a mark that does not voice leaves it whispered")
+    fall = f0.copy()
+    fall[a:step_of(6)] = np.linspace(200.0, 120.0, step_of(6) - a)
+    fall[step_of(6):] = 0.0  # its stressed vowel falls, then is whispered
+    qf = inflection.plan(words("see it?"), {"question": {}})
+    keep_f = inflection.curve(qf, OWNERS, FRAMES, SOUNDS, STRESS, fall)
+    shaped = inflection.curve(qf, OWNERS, FRAMES, SOUNDS, STRESS, fall, own=False)
+    ceiling = 200.0 * 2.0 ** ((inflection.RULES["question"]["fields"]["rise"] + 0.3) / 12.0)
+    tail = slice(step_of(6), step_of(7))
+    told_s = inflection.voiced(qf, OWNERS, FRAMES, vowels, STRESS, fall, keep_f, shaped=shaped)[0][tail].max()
+    told_k = inflection.voiced(qf, OWNERS, FRAMES, vowels, STRESS, fall, keep_f)[0][tail].max()
+    check(told_s <= ceiling, f"a fall flattened before it: the voiced tail at the base times the rise ({told_s:.0f} Hz)")
+    check(told_k > ceiling, f"CONTROL: times the whole curve, the flattening lifts the tail again ({told_k:.0f} Hz)")
     energy = np.where(whisper > 0, 1.0, -2.0)
     _p, told2, loud2 = inflection.voiced(q, OWNERS, FRAMES, vowels, {1: (5, 5)}, whisper, keep)
     six = step_of(6)

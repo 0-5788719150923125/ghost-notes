@@ -15,6 +15,10 @@ extends Node
 ## stands still in the intro and the music, the transport still plays and says it is catching up, and a
 ## pause taken while it waits outlasts the wait (the control: the wait over, the clock runs).
 ##
+## A show never goes on into a stall ([constant Spectrum.DRAWN]): a stream begun is held, its player with it, until frames in
+## a row have come in time - a long one starts the count again, another wait stops it, and the last wait let go takes the hold
+## again - and never for more frames than its most (the controls: frames in time let it go; a render is never held).
+##
 ## Space plays and pauses through the transport, even with a button focused.
 ##
 ## What is buffered ([method Spectrum.ready_ahead]): the least of what the conductor has made ahead (a
@@ -42,6 +46,7 @@ func _run() -> void:
 	await _song()
 	await _reading()
 	_buffered()
+	_drawn()
 	Spectrum.stop()
 	Spectrum.lead_in = 0.0
 	Spectrum.tail = 0.0
@@ -53,6 +58,48 @@ func _run() -> void:
 	for f in _fails:
 		print("   ", f)
 	get_tree().quit(1)
+
+
+## A show held until its picture is drawn at pace: the frames handed to the clock one by one, never the machine's own.
+func _drawn() -> void:
+	var quick := Spectrum.LONG_FRAME * 0.1
+	var slow := Spectrum.LONG_FRAME * 5.0
+	Spectrum.stop()
+	Spectrum.begin_stream(7, 24000)
+	_ok(Spectrum.waiting() and Spectrum._player.stream_paused and Spectrum.transport_playing(),
+		"a stream begun plays before its picture is drawn")
+	for i in Spectrum.STEADY - 1:
+		Spectrum._tick_drawn(quick)
+	_ok(Spectrum.waiting(), "a stream goes on before %d frames have come in time" % Spectrum.STEADY)
+	# a long frame: the count from the top
+	Spectrum._tick_drawn(slow)
+	for i in Spectrum.STEADY - 1:
+		Spectrum._tick_drawn(quick)
+	_ok(Spectrum.waiting(), "a long frame among them does not start the count again")
+	Spectrum._tick_drawn(quick)
+	_ok(not Spectrum.waiting() and not Spectrum._player.stream_paused, "control: frames in time do not let the show go on")
+	# another wait holds it, and let go, the hold is taken again
+	Spectrum.set_waiting("check", true)
+	Spectrum.set_waiting("check", false)
+	_ok(Spectrum.waiting() and Spectrum._player.stream_paused, "the last wait let go, the show goes on before a frame is drawn")
+	Spectrum.set_waiting("check", true)
+	for i in Spectrum.STEADY + 1:
+		Spectrum._tick_drawn(quick)
+	Spectrum.set_waiting("check", false)
+	_ok(Spectrum.waiting(), "frames drawn while a part still waits count toward the picture's")
+	# every frame long: held for its most, never for good
+	for i in Spectrum.STEADY_MOST - 1:
+		Spectrum._tick_drawn(slow)
+	_ok(Spectrum.waiting(), "frames all long let the show go before its most")
+	Spectrum._tick_drawn(slow)
+	_ok(not Spectrum.waiting(), "a machine whose every frame is long never plays")
+	# control: a render's frames are not the wall clock's
+	Spectrum.stop()
+	Spectrum.render_clock = true
+	Spectrum.begin_stream(7, 24000)
+	_ok(not Spectrum.waiting(), "control: a render is held for its picture")
+	Spectrum.render_clock = false
+	Spectrum.stop()
 
 
 ## What is buffered: the least of the parts' and the conductor's, nothing when none says, a part's taken off by a negative figure.
