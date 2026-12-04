@@ -18,6 +18,13 @@ extends Node
 ##   was chosen at); the desk's books are built from it, and its own wear none of it (control).
 ## - The playing book takes the choice as the note sets it: the kept make stands in place of its own, the cover's words on its
 ##   faces - its title face moved, the title moves with it (control: the role's own again puts the title back where it was).
+## - The book on the Props card is the note's book, nothing playing: its cover is read from the note as the show reads it - the
+##   title, the author and the picture placed on the cover - and held until the words change (control: the note changed and
+##   the section not told keeps what it read); built to be turned, and any version of it, it says the note's title and wears
+##   the picture on a plate (controls: the make to be refined keeps its stand-in, and a section with no note shows it as
+##   written, no plate). A refine of it is told what the show lays on it - the note's words, and that the plate is the make's
+##   `cover` face - what the show works on it, and how its pictures are taken dressed; it places nothing (control: a section
+##   with no note tells nothing of a cover).
 
 const ROOT := "user://book_props_check"
 
@@ -26,6 +33,16 @@ const ROOT := "user://book_props_check"
 class FakePanel extends RefCounted:
 	var prop_sections: Array = []
 	var document_parts := {}
+
+
+## The note's panel as a section asks it: the words its show would read, asked without a write.
+class BookNote extends RefCounted:
+	var doc := {}
+	var asked := 0
+
+	func book_words() -> Dictionary:
+		asked += 1
+		return doc
 
 
 var _fails := 0
@@ -53,6 +70,7 @@ func _run() -> void:
 	_chosen()
 	_one_make()
 	await _played()
+	await _shown_book()
 	Library.root = was_library
 	Library.discard = Callable()
 	_clean(ProjectSettings.globalize_path(ROOT))
@@ -227,7 +245,17 @@ func _played() -> void:
 	f.mount(stage)
 	f.begin_session()
 	var bb: Object = f.answerer("the_bound_book")
-	var own_at: Vector3 = (bb.get("_cover_label") as Label3D).transform.origin
+	var title_at := func() -> Vector3:
+		return (((bb.get("_faces") as Dictionary)["title"] as Dictionary)["xf"] as Transform3D).origin
+	var titled := func() -> FaceWords:
+		for c in ((((bb.get("_faces") as Dictionary)["title"] as Dictionary)["node"]) as Node).get_children():
+			if c is FaceWords:
+				return c
+		return null
+	var own_at: Vector3 = title_at.call()
+	var own_words: FaceWords = titled.call()
+	_ok(own_words != null and own_words.text == String(bb.get("_cover_title")) and own_words.foil != null,
+		"the book's title is not said on its make's title face, in that face's foil")
 	var own := PropMakes.own_of("bound_book")
 	var moved: Dictionary = (own["thing"] as Dictionary).duplicate(true)
 	moved["name"] = "book titled low"
@@ -239,19 +267,90 @@ func _played() -> void:
 	var was_make: Node = bb.get("_make")
 	f.take_note({"bound_book": {"makes": {"bound_book": choice}}})
 	bb.call("_land_make")
-	var at: Vector3 = (bb.get("_cover_label") as Label3D).transform.origin
-	var faces: Dictionary = bb.get("_faces")
-	var face_at: Vector3 = ((faces.get("title", {}) as Dictionary).get("xf", Transform3D.IDENTITY) as Transform3D).origin
-	_ok(bb.get("_make") != was_make and absf(at.z - face_at.z) < 1e-4 and at.z - own_at.z > 0.3,
+	var at: Vector3 = title_at.call()
+	_ok(bb.get("_make") != was_make and titled.call() != null and titled.call() != own_words and at.z - own_at.z > 0.3,
 		"the kept make stands in place of its own, its title on its own title face (%s, the own's at %s)" % [at, own_at])
 	f.take_note({})
 	bb.call("_land_make")
-	var back: Vector3 = (bb.get("_cover_label") as Label3D).transform.origin
+	var back: Vector3 = title_at.call()
 	_ok(back.distance_to(own_at) < 1e-4, "control: the role's own again puts the title back (%s, was %s)" % [back, own_at])
 	await get_tree().process_frame
 	f.free()
 	stage.free()
 	feed.free()
+
+
+## The book on the Props card is the note's book, playing or not.
+func _shown_book() -> void:
+	var src := "<!-- image (cover): a feather -->\n\nOnce there was a book.\n"
+	var key := ""
+	for im in Format.pictures_of("book", src):
+		if String((im as Dictionary).get("placement", "")) == Illustrations.COVER:
+			key = String(im["key"])
+	var png := ProjectSettings.globalize_path(ROOT).path_join("cover.png")
+	var img := Image.create(200, 300, false, Image.FORMAT_RGB8)
+	img.fill(Color(0.2, 0.4, 0.7))
+	Files.save_image(img, png)
+	Illustrations.use_for_test({"index": {key: {"prompt": "a feather", "placement": "cover",
+		"versions": [{"file": png, "sig": "", "at": 0}], "current": 0}}}, true)
+	var panel := BookNote.new()
+	panel.doc = {"source": src, "book": "The Feather Book", "author": "A. Writer"}
+	var sec := BookProps.for_note({"format": "book", "workspace": panel, "path": ""})
+	var role := "role:" + BookProps.role_of("book")
+	var c := sec.cover()
+	_ok(not key.is_empty() and c.get("title") == "The Feather Book" and c.get("author") == "A. Writer" and c.get("subtitle") == ""
+		and c.get("file") == png, "the cover is read from the note: its title, its author and its picture (%s)" % str(c))
+	sec.cover()
+	panel.doc = {"source": src, "book": "Another Book", "author": "A. Writer"}
+	_ok(panel.asked == 1 and sec.cover().get("title") == "The Feather Book",
+		"control: the note changed and the section not told, it keeps what it read (asked %d)" % panel.asked)
+	sec.words_changed()
+	_ok(sec.cover().get("title") == "Another Book", "told the words changed, it reads the cover again")
+	var got: Dictionary = await sec.model_of(role)
+	var seen := _worn(got.get("node"))
+	_ok("Another Book" in (seen["words"] as Array) and "A. Writer" in (seen["words"] as Array) and int(seen["plates"]) == 1
+		and not ("Title" in (seen["words"] as Array)),
+		"built to be turned, it says the note's title and author and wears the picture (%s)" % str(seen))
+	var written := sec.prop_of(role)
+	var stand_in := ((written["thing"] as Dictionary)["parts"] as Array).filter(func(p: Dictionary) -> bool:
+		return String(p.get("name", "")) == "title")
+	_ok(String((stand_in[0] as Dictionary).get("text", "")) == "Title", "control: the make to be refined keeps its stand-in")
+	var version: Dictionary = await sec.shown_as(role).call(written["thing"], written["materials"], "v")
+	var worn := _worn(version.get("node"))
+	_ok("Another Book" in (worn["words"] as Array) and int(worn["plates"]) == 1, "a version of it is shown the same (%s)"
+		% str(worn))
+	var bare := BookProps.for_note({"format": "book"})
+	var plain: Dictionary = await bare.model_of(role)
+	var as_written := _worn(plain.get("node"))
+	_ok(bare.cover().is_empty() and "Title" in (as_written["words"] as Array) and int(as_written["plates"]) == 0
+		and not bare.shown_as("no such row").is_valid(),
+		"control: a section with no note shows the make as written, no plate (%s)" % str(as_written))
+	var scene := sec.scene_of(role)
+	var told := String(scene.get("wears", ""))
+	_ok(told.contains("Another Book") and told.contains("`cover`") and told.contains("PLATE") and scene.get("views") is Callable
+		and not String(scene.get("needs", "")).is_empty() and scene.get("lacks") is Callable and not scene.has("place"),
+		"a refine of the book is told what the show lays on it and shown it dressed, and places nothing (%s)" % told.left(120))
+	_ok(String(bare.scene_of(role).get("wears", "x")).is_empty() and sec.scene_of("no such row").is_empty(),
+		"control: a section with no note tells a refine nothing of a cover")
+	for g in [got, version, plain]:
+		if g.get("node") is Node:
+			(g["node"] as Node).free()
+	sec.settle()
+	bare.settle()
+
+
+## What built book [param node] wears: `{words, plates}` - what its faces say, and how many cover plates show on it.
+func _worn(node: Variant) -> Dictionary:
+	var out := {"words": [], "plates": 0}
+	var todo: Array = [node] if node is Node else []
+	while not todo.is_empty():
+		var n: Node = todo.pop_back()
+		if n is FaceWords:
+			(out["words"] as Array).append((n as FaceWords).text)
+		elif n is CoverPlate and (n as CoverPlate).visible:
+			out["plates"] = int(out["plates"]) + 1
+		todo.append_array(n.get_children())
+	return out
 
 
 func _clean(dir: String) -> void:

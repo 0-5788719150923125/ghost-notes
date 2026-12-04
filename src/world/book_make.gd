@@ -10,16 +10,16 @@ class_name BookMake
 ## ([Props]), and a make refined or kept is laid closed the same way.
 ##
 ## A stack ([method stack]) is closed copies of one make, one prop: each book a pair of groups (what stays and what folds), sized
-## whole ([Props] a group's `scale`), its blocks as thick as its pages, its cloth (the make's fabrics) and its words its own, set
-## a little askew on the one under it. A make whose boards and blocks are not boxes at its top level is no book and lays none.
+## whole ([Props] a group's `scale`), its blocks as thick as its pages, its cloth (the make's fabrics) and its words its own -
+## said on its `title` and `author` faces in each face's own lettering ([FaceWords]) - set a little askew on the one under it. A
+## make whose boards and blocks are not boxes at its top level is no book and lays none.
 ##
 ## Test: tests/world/book_make_unit.gd.
 
 ## The parts a book is measured by, each a box at the make's top level.
 const PARTS := ["front board", "back board", "block left", "block right"]
-## The words on a cloth cover: gilt. A make with a `label` part has them written on it in black ink, by hand.
-const GILT := "#e0bd70"
-const LABEL_INK := "#1c1c1c"
+## The faces a book's words are said on.
+const WORDS := ["title", "subtitle", "author"]
 
 
 ## Whether [param thing] (as written) is a book that lies closed: its boards and blocks named, boxes at its top level.
@@ -45,7 +45,6 @@ static func stack(thing: Dictionary, materials: Dictionary, books: Array) -> Dic
 	if m.is_empty() or books.is_empty():
 		return {}
 	var n := mini(books.size(), maxi(1, Props.MAX_PARTS / maxi(1, _count(parts))))
-	var labeled := _has_named(parts, "label")
 	var out: Array = []
 	var mats := materials.duplicate(true)
 	var y := 0.0
@@ -65,7 +64,7 @@ static func stack(thing: Dictionary, materials: Dictionary, books: Array) -> Dic
 		var words := {"title": String(b.get("title", "")), "author": String(b.get("author", ""))}
 		for list in [c["back"], c["front"]]:
 			for p in list:
-				_dress(p, renamed, words, labeled)
+				_dress(p, renamed, words)
 		var k := maxf(0.05, float(b.get("long", m["depth"]))) / float(m["depth"])
 		var shift: Vector2 = b.get("shift", Vector2.ZERO) if b.get("shift") is Vector2 else Vector2.ZERO
 		var base := Transform3D(Basis(Vector3.UP, deg_to_rad(float(b.get("turn", 0.0)))), Vector3(shift.x, y, shift.y)) \
@@ -76,6 +75,27 @@ static func stack(thing: Dictionary, materials: Dictionary, books: Array) -> Dic
 				out.append(_group(half[0], half[1], k))
 		y += float(c["high"]) * k
 	return {"thing": {"name": String(thing.get("name", "a book")), "parts": out}, "materials": mats}
+
+
+## Book make [param thing] (as written) saying [param words] (`{title, subtitle, author}`) on its faces for them ([constant
+## WORDS]) in place of what they are written with - nothing, on one given none: a copy, as written.
+static func worded(thing: Dictionary, words: Dictionary) -> Dictionary:
+	var out := thing.duplicate(true)
+	_word(out.get("parts", []) if out.get("parts") is Array else [], words)
+	return out
+
+
+static func _word(parts: Array, words: Dictionary) -> void:
+	for p in parts:
+		if not (p is Dictionary):
+			continue
+		var d: Dictionary = p
+		if d.get("parts") is Array:
+			_word(d["parts"], words)
+		elif String(d.get("shape", "")) == "face" and String(d.get("name", "")) in WORDS:
+			d.erase("text")
+			if not String(words.get(String(d["name"]), "")).is_empty():
+				d["text"] = String(words[String(d["name"])])
 
 
 ## How high book make [param thing] (as written) lies closed, centimeters at its own size: `[boards, blocks]` - what its boards
@@ -151,23 +171,24 @@ static func _closed(parts: Array, m: Dictionary, pages: float) -> Dictionary:
 
 
 ## Part [param p] (or a group, and all in it) as one book of a stack has it: its materials [param renamed] (`{make's: the
-## book's}`), its `title` and `author` faces carrying [param words] (in black ink by hand where the make is [param labeled], else
-## gilt), and no name - nothing in a stack is worked.
-static func _dress(p: Dictionary, renamed: Dictionary, words: Dictionary, labeled: bool) -> void:
+## book's}`), its faces for words ([constant WORDS]) saying [param words] in their own lettering - nothing, where it has none
+## for them - and no name: nothing in a stack is worked.
+static func _dress(p: Dictionary, renamed: Dictionary, words: Dictionary) -> void:
 	var nm := String(p.get("name", ""))
-	if String(p.get("shape", "")) == "face" and words.has(nm) and not String(words[nm]).is_empty():
-		p["text"] = String(words[nm])
-		p["ink"] = LABEL_INK if labeled else GILT
-		p["hand"] = "marker" if labeled else "print"
+	if String(p.get("shape", "")) == "face" and nm in WORDS:
+		p.erase("text")
+		if not String(words.get(nm, "")).is_empty():
+			p["text"] = String(words[nm])
 	p.erase("name")
-	if p.get("material") is String and renamed.has(String(p["material"])):
-		p["material"] = renamed[String(p["material"])]
-	elif p.get("material") is Array:
+	for k in ["material", "foil"]:
+		if p.get(k) is String and renamed.has(String(p[k])):
+			p[k] = renamed[String(p[k])]
+	if p.get("material") is Array:
 		p["material"] = (p["material"] as Array).map(func(x: Variant) -> Variant:
 			return renamed.get(String(x), x) if x is String else x)
 	for q in (p["parts"] if p.get("parts") is Array else []):
 		if q is Dictionary:
-			_dress(q, renamed, words, labeled)
+			_dress(q, renamed, words)
 
 
 ## [param parts] gathered in one group placed by [param xf] (centimeters: a turn, then [param k] its size, then where it stands).
@@ -184,15 +205,6 @@ static func _count(parts: Array) -> int:
 		if p is Dictionary:
 			n += _count((p as Dictionary)["parts"]) if (p as Dictionary).get("parts") is Array else 1
 	return n
-
-
-## Whether one of [param parts] (or in their groups) is named [param nm].
-static func _has_named(parts: Array, nm: String) -> bool:
-	for p in parts:
-		if p is Dictionary and (String((p as Dictionary).get("name", "")) == nm
-				or ((p as Dictionary).get("parts") is Array and _has_named((p as Dictionary)["parts"], nm))):
-			return true
-	return false
 
 
 ## [param v] as written (`[x, y, z]`) or made safe (a Vector3); zero for anything else.

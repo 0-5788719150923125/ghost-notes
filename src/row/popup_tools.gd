@@ -39,7 +39,7 @@ const TOOLS := {
 	"refine": {"label": "Refine", "blurb": "Paint one layer of scene `scene` again with only `ask` changed (its composition kept): `layer` is \"back\", \"floor\" or the number of its cut-out (0 the farthest back). Its place in the design stays.",
 		"args": {"scene": {"type": "integer"}, "layer": {"type": "string"}, "ask": {"type": "string"}},
 		"required": ["scene", "layer", "ask"], "writes": "note", "by": "_refine_now"},
-	"look_cover": {"label": "Look at the cover", "blurb": "Render the book closed, its cover as the show sees it before the book opens: the title in its band at the top, the author in its band at the foot, and the picture in the room between them.",
+	"look_cover": {"label": "Look at the cover", "blurb": "Render the book closed, its cover as the show sees it before the book opens: the title and the author lettered on the book's own cover, and the picture on its plate between them.",
 		"writes": "nothing", "by": "_look_cover_now"},
 	"cover": {"label": "Cover", "blurb": "Set the cover's picture, and say how the cover stands. `scale` ({least} to 1) is the picture's size as a share of the largest it may stand in its room between the title and the author; `x` and `y` (-1 to 1) move it across what the room leaves round it, -1 to the room's left or top edge, 1 to its right or bottom, 0 centered. `picture` says a new painting for the cover in place of the script's (a minute or two); `ask` paints the cover's picture again with only that changed. What is left out is kept.",
 		"args": {"scale": {"type": "number"}, "x": {"type": "number"}, "y": {"type": "number"}, "picture": {"type": "string"},

@@ -127,11 +127,15 @@ def test_final_rimes():
         ("j", 2), ("ˈ", 2), ("u", 2), ("ː", 2), (";", 2), (" ", 2),  # you; : stress, vowel, length
         ("h", 3), ("m", 3), ("m", 3), (" ", 3),  # hmm: no vowel, its last sound
     ]
-    eq(sorted(_final_rimes(syms, {0})), [0, 1, 2, 3], "'end': the stressed vowel and its coda")
+    eq(sorted(_final_rimes(syms, {0})), [0, 1, 2], "'end': the stressed vowel and its n, never its d")
     eq(sorted(_final_rimes(syms, {1})), [10], "'never': its last syllable, not its stress")
     eq(sorted(_final_rimes(syms, {2})), [13, 14, 15], "'you': stress mark, vowel, length mark")
     eq(sorted(_final_rimes(syms, {3})), [20], "'hmm': the last sound")
     eq(_final_rimes(syms, set()), set(), "a source not asked for is never touched")
+    out = [("ˈ", 0), ("a", 0), ("ʊ", 0), ("t", 0), (".", 0)]
+    eq(sorted(_final_rimes(out, {0})), [0, 1, 2], "'out': its vowel, never its stop")
+    told = [("t", 0), ("ˈ", 0), ("o", 0), ("ʊ", 0), ("l", 0), ("d", 0)]
+    eq(sorted(_final_rimes(told, {0})), [1, 2, 3, 4], "'told': the l held, the d not")
 
 
 # -- 2. the weight -----------------------------------------------------------------
@@ -177,13 +181,15 @@ def test_hold_scales_the_final_rime_only():
     ok(fed["scale"] is not None, "a word before a comma feeds the duration scale")
     scaled = {i for i, m in enumerate(fed["scale"]) if m != 1.0}
     got = {fed["ids"][i] for i in scaled} - {PAD}
-    eq(got, _ids_of(pmap, "ˈ", "ɛ", "n", "d"), "the ids scaled are 'end''s final rime")
+    eq(got, _ids_of(pmap, "ˈ", "ɛ", "n"), "the ids scaled are 'end''s final rime, its d not held")
     ok(
         all(abs(float(fed["scale"][i]) - (1.0 + TRAIL_STRETCH)) < 1e-6 for i in scaled),
         "by 1 + TRAIL_STRETCH",
     )
     comma = fed["ids"].index(pmap.get(",")[0])
-    ok(comma not in scaled and comma - 1 in scaled, "the blank after the rime is, the mark is not")
+    n_at = fed["ids"].index(_ids_of(pmap, "n").pop())
+    ok(n_at + 1 in scaled and comma - 1 not in scaled and comma not in scaled,
+       "the blank after the n is held; the blank after the d, and the mark, are not")
     # the controls: trail off, and a sentence with no mid-sentence mark
     _res, sess, _pmap, _pcm = _render(toks, {**PAUSED, "trail": 0.0})
     eq(sess.fed[0]["scale"], None, "trail 0 feeds no scale")

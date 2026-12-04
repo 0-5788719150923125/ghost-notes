@@ -20,6 +20,12 @@ static func entries() -> Array:
 	return Files.entries(dir(), read_file)
 
 
+## [method entries] as held: listed once, the same Array until an element's file is made, removed or changes ([method
+## Files.entries_held]). SHARED: read, never changed.
+static func entries_held() -> Array:
+	return Files.entries_held(dir(), read_file)
+
+
 ## The element kept as [param name]: `{name, element}`, {} for none.
 static func read(name: String) -> Dictionary:
 	return read_file(dir().path_join(Manuscript.slug(name) + ".json"))

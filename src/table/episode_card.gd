@@ -2138,7 +2138,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		var wheel := event as InputEventMouseButton
 		if wheel != null and wheel.pressed and wheel.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] \
-				and Director.frame_rect.has_point(wheel.position):
+				and StageLook.on_stage(get_viewport(), wheel.position):
 			eye.look_by(0.0, 0.0, 0.9 if wheel.button_index == MOUSE_BUTTON_WHEEL_UP else 1.1)
 			get_viewport().set_input_as_handled()
 			return

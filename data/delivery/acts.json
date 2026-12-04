@@ -5,7 +5,7 @@
 		"rise": {"label": "Rise", "told": "a question's rise",
 			"blurb": "A question's rise by the word's end, whatever the sentence is (H-H%).",
 			"kind": "contour", "aka": ["rising end", "question"],
-			"contour": [[0.0, 0.0], ["stress<", -0.7], ["stress>", 6.0], [1.0, 6.0]], "rule": "question"},
+			"contour": [[0.0, 0.0], ["stress<", -0.5], ["stress>", 2.1], [1.0, 3.5]], "rule": "question"},
 		"low rise": {"label": "Low rise", "told": "low, rising at the end: tentative",
 			"blurb": "Low, then a rise at the very end: a polite or tentative question (L* H-H%).",
 			"kind": "contour", "aka": ["tentative"],

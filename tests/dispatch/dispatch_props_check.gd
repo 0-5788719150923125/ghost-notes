@@ -531,8 +531,8 @@ func _working() -> void:
 		"fed, the radar's knob turns to its printed nine (%f) and the lamp goes dark" % knob)
 	s.pose(0.0, {"lamp": {"lit": 1.0}})
 	_ok(s.lamp.visible and s.lamp.light_energy > 1.0, "the lamp lit again, at its own strength (%f)" % s.lamp.light_energy)
-	_ok(s.phones.size() == 2 and (s.phones[1]["rig"] as PropRig).face("tape").get_child(0) is LateLabel
-		and ((s.phones[1]["rig"] as PropRig).face("tape").get_child(0) as LateLabel).text == "VAN",
+	_ok(s.phones.size() == 2 and (s.phones[1]["rig"] as PropRig).face("tape").get_child(0) is FaceWords
+		and ((s.phones[1]["rig"] as PropRig).face("tape").get_child(0) as FaceWords).text == "VAN",
 			"each phone's tape says its name")
 	node.free()
 	tn.free()

@@ -2,8 +2,8 @@
 
 **Status.** Built: Kokoro reads (its packs the speakers), blends and moves between readers, inflects from the text, sings,
 and is taught a person's voice on the Voice training card; Piper stays for an actor's own voice. Double reads a Kokoro take
-twice, the second on the first's plan in a style nudged a hair and its phase held near the first's, each mostly in its
-own ear (hosts/voice/twin.py). The author's ear is still awaited on most of it (Open).
+twice, the second on the first's plan in a style nudged a hair, its phase held near the first's and its difference to
+the dial's width, each mostly in its own ear (hosts/voice/twin.py). The author's ear is still awaited on most of it (Open).
 
 ## Next
 - Varied sentence ends. Every male pack and Emma end each sentence on one falling curve, often in creak. A rule in

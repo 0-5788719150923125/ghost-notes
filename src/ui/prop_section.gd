@@ -100,6 +100,13 @@ func made_once(key: String, make: Callable) -> Array:
 	return _props_once[key]
 
 
+## How any version of prop [param _key] is built to be turned as its scene has it - `(thing, materials, hash) -> model`, a
+## coroutine ([method model_of]'s shape) - where the scene dresses it (a book's own title and painted cover); an empty Callable
+## where a version is shown as written.
+func shown_as(_key: String) -> Callable:
+	return Callable()
+
+
 ## Where its props keep their versions and are refined ([PropVersions]), null where they have none.
 func versions_of() -> PropVersions:
 	return null
@@ -150,7 +157,10 @@ func heard() -> Array:
 ## `needs` what the scene works on it (a text) and `lacks` (`(thing) -> PackedStringArray`) what a version of it lacks of that,
 ## `place` (`(place: Dictionary) -> String`, "" done) puts it there and `place_role` (`(role, place) -> String`) another of them -
 ## neither a version of a prop - and `look` (`(dir: String) -> {report, views}`, awaited) the scene as it stands: a report in
-## numbers and the paths of pictures. {} where the prop stands in no scene a refine can place it in.
+## numbers and the paths of pictures. A scene that dresses the prop says so too, placing or not: `wears` (a text: what it lays
+## on the prop that the prop does not write, and which of its parts decide it) and `views` (`(thing, materials, hash, dir) ->
+## Array`, awaited: the prop's own pictures taken dressed, [method PropStudio.views]'s shape). {} where the prop stands in no
+## scene.
 func scene_of(_key: String) -> Dictionary:
 	return {}
 

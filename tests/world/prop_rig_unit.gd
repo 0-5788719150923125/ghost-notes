@@ -67,7 +67,7 @@ func _run() -> void:
 	var bad := Props.sanitize({"things": [{"name": "x",
 		"parts": [{"shape": "face", "size": [5, 5], "hand": "gothic", "outline": "star"}]}]}, [])
 	var bf: Dictionary = (((bad["things"] as Array)[0] as Dictionary)["parts"] as Array)[0]
-	_ok(String(bf["hand"]) == "print" and String(bf["outline"]) == "rect", "a hand or outline it does not know is its own")
+	_ok(not bf.has("hand") and String(bf["outline"]) == "rect", "a hand it does not know is dropped, an outline its own")
 	_ok((parts[4] as Dictionary).get("light") is Dictionary and String(((parts[4] as Dictionary)["light"] as Dictionary)["kind"])
 		== "spot",
 		"a light is kept on its part")
@@ -107,11 +107,12 @@ func _run() -> void:
 	var box: AABB = b["size"]
 	_ok(absf(mid.x - box.get_center().x) < 1e-3 and fx.basis.z.normalized().dot(Vector3.BACK) > 0.999,
 		"its middle and facing as written: %s, %s" % [str(fx.origin), str(fx.basis.z)])
-	var words: LateLabel = ((b["faces"] as Array)[0] as Dictionary).get("words")
-	_ok(words != null and words.text == "GOOD" and words.pixel_size > 0.0, "its words are a label on it")
-	var size_was := words.pixel_size if words != null else 0.0
-	rig.say("screen", "A LONGER LINE OF WORDS")
-	_ok(words != null and words.text == "A LONGER LINE OF WORDS" and words.pixel_size < size_was,
+	var words: FaceWords = ((b["faces"] as Array)[0] as Dictionary).get("words")
+	_ok(words != null and words.text == "GOOD" and float(words.laid_now()["pixel"]) > 0.0, "its words are lettered on it")
+	var size_was := float(words.laid_now()["pixel"]) if words != null else 0.0
+	_ok(rig.say("screen", "A LONGER LINE OF WORDS") == words and rig.say("scope", "X") == null,
+		"said, a face hands back its words; one the make lacks none")
+	_ok(words != null and words.text == "A LONGER LINE OF WORDS" and float(words.laid_now()["pixel"]) < size_was,
 		"words handed replace its own, fitted smaller")
 
 	_ok(rig.light("bulb") != null and rig.light("bulb").visible, "a rig lights its lights")
@@ -162,7 +163,7 @@ func _run() -> void:
 		and not is_equal_approx(rig.part("needle").transform.basis.get_euler().z,
 			twin.part("needle").transform.basis.get_euler().z),
 		"a copy posed moves its own needle, never the one it was copied from")
-	_ok(((rig.built["faces"] as Array)[0]["words"] as LateLabel).text == "A LONGER LINE OF WORDS" and twin_mat != own_mat
+	_ok(((rig.built["faces"] as Array)[0]["words"] as FaceWords).text == "A LONGER LINE OF WORDS" and twin_mat != own_mat
 		and own_mat.get_shader_parameter("color") != Color.RED and twin.light("bulb") != rig.light("bulb"),
 		"its words, materials and lights are its own")
 	rig.pose(0.0, {"level": 1.0})

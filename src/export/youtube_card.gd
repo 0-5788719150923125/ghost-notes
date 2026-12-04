@@ -1075,6 +1075,9 @@ func _choose_thumb(step: int) -> void:
 	var err := _thumb.choose(feed, _thumb.chosen(feed) + step)
 	if not err.is_empty():
 		noted.emit("The thumbnail could not be chosen: %s." % err)
+	# (what was said of the version shown before is not said of this one)
+	if _refine_feed == null:
+		_say_refine("")
 	_refresh_thumbnail()
 
 
@@ -1170,7 +1173,7 @@ func open_refine() -> void:
 	var feed := _thumb_feed()
 	if feed == null or _thumb.versions(feed).is_empty() or not is_inside_tree():
 		return
-	if _refine == null:
+	if _refine == null or not is_instance_valid(_refine):
 		_refine = PropRefine.new("picture", _thumb_painter.choice())
 		add_child(_refine)
 		_refine.asked.connect(_refine_asked)
@@ -1180,7 +1183,7 @@ func open_refine() -> void:
 			_thumb.stop(_refine_feed)
 			_refine_feed = null
 			_refine.working(false)
-			_refine.say("Stopped: nothing was added."))
+			_say_refine("Stopped: nothing was added."))
 	if not _thumb_window_open():
 		open_thumbnail()
 	var v: Dictionary = _thumb.versions(feed)[_thumb.chosen(feed)]
@@ -1208,28 +1211,44 @@ func _refine_asked(direction: String, pick: Dictionary) -> void:
 	_refine_from = at
 	_refine_n = _thumb.versions(feed).size()
 	_refine.working(true)
-	_refine.say("Starting…")
+	_say_refine("Starting…")
+	# asked, the words fold away as a prop's do: the painter is followed under the picture, and Refine… opens them again, Stop
+	# and all
+	_refine.set_direction("")
+	_refine.fold()
+	RefineDock.show_on(_thumb_refine, _refine)
+	_fill_thumb_window()
 
 
-## While a thumbnail is refined, its painter's line in the window; once it ends, what came of it, the new version shown.
+## While a thumbnail is refined, its painter's line under the picture shown whole and in its Refine, open or folded; once it
+## ends, what came of it, the new version shown.
 func _follow_refine() -> void:
-	if _refine_feed == null or _refine == null:
+	if _refine_feed == null:
 		return
 	var feed := _refine_feed
 	if _thumb.busy(feed):
-		_refine.say("Painter: %s…" % _thumb.said(feed).trim_prefix("painter ").strip_edges())
+		_say_refine("A painter is refining it: %s…" % _thumb.said(feed).trim_prefix("painter ").strip_edges())
 		return
 	_refine_feed = null
-	_refine.working(false)
+	if _refine != null and is_instance_valid(_refine):
+		_refine.working(false)
 	var n := _thumb.versions(feed).size()
 	if n > _refine_n:
-		_refine.say("Made version %d from version %d. It is shown now and goes up; ‹ previous steps back to the one before."
+		_say_refine("Made version %d from version %d. It is shown now and goes up; ‹ previous steps back to the one before."
 			% [n, _refine_from + 1])
 		_thumb_seen = []
 		_refresh_thumbnail()
 	else:
 		var why := _thumb.lost(feed)
-		_refine.say("Not refined: %s." % (why if not why.is_empty() else "the painter made nothing"))
+		_say_refine("Not refined: %s." % (why if not why.is_empty() else "the painter made nothing"))
+
+
+## [param line] said of the thumbnail's refining: under the picture shown whole ([method PictureWindow.say]) and in its Refine.
+func _say_refine(line: String) -> void:
+	if _refine != null and is_instance_valid(_refine):
+		_refine.say(line)
+	if _thumb_window != null and is_instance_valid(_thumb_window):
+		_thumb_window.say(line)
 
 
 ## The episode's folder, absolute - where its title screen is kept - whatever the Thumbnail is; "" with no episode.

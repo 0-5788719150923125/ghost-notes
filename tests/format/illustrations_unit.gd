@@ -13,6 +13,9 @@ extends "res://tests/unit_case.gd"
 ## reference is the file shown (the mirrored copy where flipped), its prompt holds the words and the description whole, a
 ## painter picked is used this once, and what lands is a new version carrying the words and the look it was made under, its
 ## description unchanged; a clip, a page, nothing painted, empty words and a read-only session are refused (controls).
+## A pop-up is refined on its ground: its reference is its painting as painted, kept beside the cut, and its painter is told
+## the ground (control: a page's picture is told of none); with no painting kept, the cut laid on the ground with a margin,
+## nothing of it clear (control: the cut's own middle is the drawing).
 ##
 ## A flip is a post-process ([method Illustrations.set_flipped]): the picture served is a mirrored copy written away
 ## from the app's thread, served only once it is whole; what was made is byte for byte as it was (control: its left is
@@ -278,6 +281,51 @@ func _init() -> void:
 	_check(I.refine_request({"key": k1, "prompt": desc, "url": "x.example"}, ask).has("error"), "a page is not refined")
 	_check(I.refine_request({"key": "nope", "prompt": desc}, ask).has("error"), "nothing painted is not refined")
 	_check(I.refine_request({"key": k1, "prompt": desc}, "  ").has("error"), "empty words are not a refine")
+
+	print("-- refining a pop-up")
+	# a cut-out: clear round a red square, its painting on the ground kept beside it
+	var cut := Image.create_empty(40, 60, false, Image.FORMAT_RGBA8)
+	cut.fill(Color(0, 0, 0, 0))
+	cut.fill_rect(Rect2i(10, 10, 20, 40), Color(1, 0, 0, 1))
+	var cut_file := dir.path_join("pop_v001.png")
+	cut.save_png(cut_file)
+	var painted_file := dir.path_join("pop_v001.painted.png")
+	img.save_png(painted_file)
+	var kp := "0123456789abcdef"
+	I._put_entry(kp, {"prompt": "a red post", "placement": "popup", "current": 0,
+		"versions": [{"file": cut_file, "sig": I.current_signature()}]})
+	var pop := {"key": kp, "prompt": "a red post", "placement": "popup"}
+	var pq: Dictionary = I.refine_request(pop, ask)
+	if pq.has("error") and String(pq["error"]).ends_with("not installed"):
+		print("  (no painter is installed here: the pop-up's requests are built by hand)")
+		pq = {"key": kp, "prompt": "a red post", "placement": "popup", "refine": ask, "from": painted_file, "sig": "s"}
+	_check(not pq.has("error") and String(pq["from"]) == painted_file and not pq.has("lay"),
+		"a pop-up is refined from its painting on its ground, not the cut shown: %s" % str(pq.get("from", pq)))
+	var pj: Dictionary = I.job_of(pq)
+	_check(pj["refs"] == [painted_file] and String(pj["prompt"]).contains("#FF00FF") and not askp.contains("#FF00FF"),
+		"...and its painter is told the ground it stands on (control: a page's picture is told of none)")
+	# with no painting kept, the cut is laid on the ground for the painter
+	DirAccess.remove_absolute(painted_file)
+	var lq: Dictionary = I.refine_request(pop, ask)
+	if lq.has("error") and String(lq["error"]).ends_with("not installed"):
+		lq = {"key": kp, "prompt": "a red post", "placement": "popup", "refine": ask, "from": cut_file, "sig": "s", "lay": true}
+	_check(not lq.has("error") and bool(lq.get("lay", false)) and String(lq["from"]) == cut_file,
+		"a cut-out with no painting kept is laid on its ground: %s" % str(lq))
+	var lj: Dictionary = I.job_of(lq)
+	var laid := Image.new()
+	var laid_file := String((lj["refs"] as Array)[0])
+	_check(laid_file != cut_file and laid.load(laid_file) == OK, "the cut laid on its ground is not there (%s)" % laid_file)
+	if not laid.is_empty():
+		var mid := laid.get_pixel(laid.get_width() / 2, laid.get_height() / 2)
+		var corner := laid.get_pixel(1, 1)
+		var beside := laid.get_pixel(laid.get_width() / 2 - 14, laid.get_height() / 2)
+		_check(laid.get_width() > cut.get_width() + 8 and laid.get_height() > cut.get_height() + 8
+			and laid.detect_alpha() == Image.ALPHA_NONE,
+			"the ground leaves no margin round the cut, or the picture laid is still clear: %s" % str(laid.get_size()))
+		_check(corner.is_equal_approx(I.GROUND) and beside.is_equal_approx(I.GROUND) and mid.is_equal_approx(Color(1, 0, 0)),
+			"what was clear is the ground and what was drawn is the drawing (control: the cut's middle is red): %s %s %s"
+				% [corner, beside, mid])
+	I._remove_tree(String(lj["dir"]))
 
 	print("-- output resolution")
 	var home := dir.path_join("codex_home")

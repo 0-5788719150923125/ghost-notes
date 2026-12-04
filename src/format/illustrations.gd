@@ -794,7 +794,9 @@ static func refine(image: Dictionary, direction: String, pick := {}) -> String:
 	return ""
 
 
-## What [method refine] queues for [param image]: the request, its `from` the file shown now; or `{error}`, why not.
+## What [method refine] queues for [param image]: the request, its `from` the file shown now; or `{error}`, why not. A
+## pop-up's is its painting as it was painted, on the ground it is cut off ([constant GROUND]); one shown mirrored, or with no
+## painting kept (an imported one), says `lay`: the picture shown is laid on that ground for the painter ([method _laid]).
 static func refine_request(image: Dictionary, direction: String, pick := {}) -> Dictionary:
 	if read_only():
 		return {"error": "this session is read-only (a render or a probe) - nothing is refined here"}
@@ -816,6 +818,13 @@ static func refine_request(image: Dictionary, direction: String, pick := {}) -> 
 	var req := request_of(image)
 	req["refine"] = direction.strip_edges()
 	req["from"] = ProjectSettings.globalize_path(_shown(v))
+	if String(req["placement"]) == POPUP:
+		# a cut-out is refined on its ground, so what comes back is cut as the first was
+		var painted := String(v["file"]).get_basename() + ".painted.png"
+		if String(v["file"]) == _shown(v) and FileAccess.file_exists(painted):
+			req["from"] = ProjectSettings.globalize_path(painted)
+		else:
+			req["lay"] = true
 	req["sig"] = String(v.get("sig", ""))
 	if v.has("imported"):
 		req["imported"] = v["imported"]
@@ -826,6 +835,26 @@ static func refine_request(image: Dictionary, direction: String, pick := {}) -> 
 
 ## What a refine is told ([Rules], rules/agents/picture_refine.yaml).
 const REFINE_RULES := "agents/picture_refine.prompt"
+## The flat ground a pop-up is painted on and cut off ([method placement_guide]), and the margin of it left round a cut-out
+## laid on it again ([method _laid]), a share of its longer side.
+const GROUND := Color(1.0, 0.0, 1.0)
+const GROUND_MARGIN := 0.15
+
+
+## The cut-out at [param from] laid on the flat ground with a margin of it all round, kept at [param to] (absolute paths): what
+## a painter refining it is shown, where its painting on the ground is not the picture shown. [param to], or [param from]
+## where it could not be laid.
+static func _laid(from: String, to: String) -> String:
+	var cut := Image.new()
+	if cut.load(from) != OK or cut.is_empty():
+		return from
+	cut.convert(Image.FORMAT_RGBA8)
+	var m := roundi(float(maxi(cut.get_width(), cut.get_height())) * GROUND_MARGIN)
+	var on := Image.create_empty(cut.get_width() + 2 * m, cut.get_height() + 2 * m, false, Image.FORMAT_RGBA8)
+	on.fill(GROUND)
+	on.blend_rect(cut, Rect2i(Vector2i.ZERO, cut.get_size()), Vector2i(m, m))
+	on.convert(Image.FORMAT_RGB8)
+	return to if Files.save_image(on, to).is_empty() else from
 
 
 ## What painting [param image] asks the painter for: `{key, prompt, placement}` - a clip painted as a loop, one sheet of
@@ -978,11 +1007,12 @@ static func job_of(req: Dictionary) -> Dictionary:
 		"gen": ImageGen.make(agent),
 	}
 	if req.has("refine"):
-		job["refs"] = [String(req["from"])]
+		job["refs"] = [_laid(String(req["from"]), dir.path_join("from.png")) if bool(req.get("lay", false))
+			else String(req["from"])]
 		job["sig"] = String(req["sig"])
 		job["refine"] = String(req["refine"])
 		job["prompt"] = Rules.say(REFINE_RULES, {"target": target, "description": String(req["prompt"]),
-			"direction": String(req["refine"]), "sketch": kind == "sketch"})
+			"direction": String(req["refine"]), "sketch": kind == "sketch", "popup": String(req["placement"]) == POPUP})
 		if req.has("imported"):
 			job["imported"] = req["imported"]
 		return job
@@ -1022,7 +1052,8 @@ static func _land(key: String, job: Dictionary) -> void:
 		rec["refined"] = String(job["refine"])
 	if job.has("imported"):
 		rec["imported"] = job["imported"]
-	if String(job["placement"]) == POPUP and not job.has("imported"):
+	# (an imported pop-up is kept as it came; refined, it was painted on the ground as any other is)
+	if String(job["placement"]) == POPUP and (not job.has("imported") or job.has("refine")):
 		var why := _start_cut(key, img, rec, job)
 		if not why.is_empty():
 			_errors[key] = why

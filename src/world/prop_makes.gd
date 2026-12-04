@@ -24,12 +24,22 @@ const BOOK_NEEDS := {"part front board": "the front cover, a box lying open flat
 		"the block of pages still to read, a box lying on the back board",
 	"face title": "where the book's title is set: on the outside of the front board, facing down (-y) and reading toward its far edge (-z), as wide as the title may run",
 	"face author": "where its author is set: on the outside of the front board below the title, facing down (-y) and reading toward its far edge (-z)"}
+## What a book's designer may make of its cover ([constant ROLES] `design`).
+const BOOK_DESIGN := "THE COVER IS YOURS TO DESIGN. The book writes its own title and author on those faces, in each face's LETTERING: choose a typeface that suits the book, how large it stands on its face (`fill`, `lines`), its ink or a `foil` (gilt stamping in a polished metal of the thing's, blind embossing in the cover's own material, `raised`), a `rim`. Each face's `text` is a stand-in that shows the lettering (Title, Author). Optional faces, placed the same way: `subtitle`, a smaller line under the title; `cover`, where a painted cover's picture is laid on a plate exactly the face's size (any size on the board - a small panel, a square, the whole board); with no `cover` face the plate is a square between the title and the author. The boards may be any material - cloth, leather, paper over board - with an ornament, a texture, and thin parts laid on their outside: rules, corner pieces, bands across the spine."
+## A book's cover words on a kept make whose faces say nothing of their lettering ([constant ROLES] `lettering`): gilt on its
+## cloth, or a marker's on a label.
+const GILT_WORDS := {"title": {"text": "Title", "hand": "garamond", "weight": 600, "lines": 2, "ink": "#e0bd70"},
+	"author": {"text": "Author", "hand": "garamond", "fill": 0.6, "ink": "#e0bd70"}}
+const LABEL_WORDS := {"title": {"text": "Title", "hand": "marker", "ink": "#1c1c1c"},
+	"author": {"text": "Author", "hand": "marker", "ink": "#1c1c1c"}}
 
 ## The roles: `own` the prop it is shipped as, or `designed` (none: each make an agent's); `find` the words the Dex is first
 ## filtered by when one is chosen; `tall` its height (cm, least and most) - a make outside it is scaled into it, so what the scene
 ## does with it still fits; `faces` what the scene shows on it, by name; `feeds` what the scene feeds it, by name, its parts
 ## following each as their `runs` say ([Motions] `follow`); `needs` what else the scene works on a make, each `face NAME`, `part
-## NAME` or `point NAME` -> what it is (a designer is told it, [RoleDesign]).
+## NAME` or `point NAME` -> what it is (a designer is told it, [RoleDesign]); `design` what of it is the designer's to make, told
+## beside them; `lettering` how the scene's words are set on a kept make's face that says nothing of its own, by the face's name
+## ([method spec]).
 ##
 ## A BOOK IS ONE MAKE: the open book (`bound_book`) and a desk's closed books (`books`) need the same parts ([constant
 ## BOOK_NEEDS]), so whatever plays one plays the other - written open, laid closed by [BookMake].
@@ -59,11 +69,11 @@ const ROLES := {
 	"bound_book": {"label": "The bound book",
 		"blurb": "A clothbound book lying open, its leaves turned as it is read: the cover's cloth one color a session, its title in gilt. The same make lies closed among a desk's books.",
 		"own": "res://data/props/bound_book.prop.json", "find": "book", "tall": [0.5, 8.0], "faces": ["title", "author"],
-		"feeds": {}, "needs": BOOK_NEEDS},
+		"lettering": GILT_WORDS, "design": BOOK_DESIGN, "feeds": {}, "needs": BOOK_NEEDS},
 	"composition_book": {"label": "The composition book",
 		"blurb": "A composition book lying open, written in as it is read: marbled boards, its spine taped, its name on a paper label.",
 		"own": "res://data/props/composition_book.prop.json", "find": "notebook", "tall": [0.5, 8.0],
-		"faces": ["title", "author"], "feeds": {},
+		"faces": ["title", "author"], "lettering": LABEL_WORDS, "design": BOOK_DESIGN, "feeds": {},
 		"needs": {"part front board": "the front cover, lying open flat left of the spine (-x), its outside down",
 			"part back board": "the back cover, lying flat right of the spine (+x), the spine its left edge",
 			"part block left": "the block of pages written, lying on the front board", "part block right":
@@ -75,7 +85,7 @@ const ROLES := {
 	"books": {"label": "The books",
 		"blurb": "One to three books lying closed in a stack, each a little askew: a book's make, the open book's too, each its own size, cloth and title.",
 		"own": "res://data/props/bound_book.prop.json", "find": "book", "tall": [0.5, 8.0], "faces": ["title", "author"],
-		"feeds": {}, "needs": BOOK_NEEDS},
+		"lettering": GILT_WORDS, "design": BOOK_DESIGN, "feeds": {}, "needs": BOOK_NEEDS},
 	"clips": {"label": "The paper clips", "blurb": "A few bent-wire clips lying loose.",
 		"own": "res://data/props/clips.prop.json", "find": "clip", "tall": [0.1, 2.0], "faces": [], "feeds": {}},
 	"cards": {"label": "The index cards", "blurb": "A stack of index cards or a pad of sticky notes.",
@@ -239,13 +249,36 @@ static func spec(role: String, choice: Dictionary, seed: int) -> Dictionary:
 		if e.is_empty():
 			e = ThingLibrary.read(String(choice["kept"]))
 		if not e.is_empty() and fits(role, e["thing"]):
-			return {"thing": (e["thing"] as Dictionary).duplicate(true),
-				"materials": (e["materials"] as Dictionary).duplicate(true)}
+			return {"thing": lettered(role, e["thing"]), "materials": (e["materials"] as Dictionary).duplicate(true)}
 	if row.has("own"):
 		var o := own_of(role)
 		return {"thing": o["thing"], "materials": o["materials"]} if not o.is_empty() else {}
 	return {}
 
+
+
+## Kept make [param thing] as [param role] plays it: a copy, each face the role letters (its row's `lettering`) that says nothing
+## of its own lettering given the role's.
+static func lettered(role: String, thing: Dictionary) -> Dictionary:
+	var out := thing.duplicate(true)
+	var row: Dictionary = ROLES.get(role, {})
+	if row.get("lettering") is Dictionary and out.get("parts") is Array:
+		_letter(out["parts"], row["lettering"])
+	return out
+
+
+## Each face among [param parts] (and their groups) that a role letters ([param lettering], by the face's name) and that says
+## nothing of its own lettering - no hand, ink nor foil - given the role's, in place.
+static func _letter(parts: Array, lettering: Dictionary) -> void:
+	for p in parts:
+		if not (p is Dictionary):
+			continue
+		var d: Dictionary = p
+		if d.get("parts") is Array:
+			_letter(d["parts"], lettering)
+		elif String(d.get("shape", "")) == "face" and lettering.has(String(d.get("name", ""))) \
+				and not (d.has("hand") or d.has("ink") or d.has("foil")):
+			d.merge(lettering[String(d["name"])] as Dictionary)
 
 
 ## [param sp] (`{thing, materials}`, as [method spec] answers) as its picture is asked for: `[hash, thing, materials]`, its hash

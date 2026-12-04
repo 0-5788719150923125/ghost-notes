@@ -6,6 +6,7 @@ read again on the first's own plan, its style nudged a hair, so the two differ i
     feeds_key(session, feeds)        -> what a graph call is, its style aside: the key a reading's plan is kept under
     lay(a, b, rows_a, rows_b, sr)    -> `b` on `a`'s clock (each word where `a` has it), None where they drifted apart
     held(a, b)                       -> `b` with its phase kept within PHASE_MOST of `a`'s, each frequency, its level its own
+    kept_to(a, b, amount, sr)        -> `b` no further from `a`, moment by moment, than the dial allows (WIDTH_MOST)
     ears(a, b)                       -> (left, right): each take SHARE in its own ear and the rest in the other
 
 THE PLAN IS THE FIRST READING'S: the Kokoro backend keeps every call's plan by `feeds_key` (`KokoroBackend._ran`), and
@@ -23,6 +24,10 @@ THE PHASE IS HELD TO THE FIRST'S: the decoder makes its own phase, and a nudge c
 down against the first (correlation -0.8 over a syllable) - mixed 70/30, that is one quiet voice out of phase with itself, heard
 as the two swapping sides. `held` keeps each frequency of the second within PHASE_MOST of the first, so the two can differ in
 level and color and only a little in phase, and never cancel.
+
+THE DIAL IS THE WIDTH: how far the decoder carries one nudge depends on the line (the same 0.05 leaves one sentence 0.997
+alike and another 0.8), so `kept_to` holds the second reading's difference from the first, frame by frame, to WIDTH_MOST
+of the first times the dial: Double 0.05 is nearly one voice on every line, and no stretch of any line flares wider.
 
 MONO IS THE MEAN: left plus right is both takes equally, so a phone's speaker hears the two averaged.
 """
@@ -42,6 +47,12 @@ LANE_MOST = 0.0048
 SEED = 2
 # radians: the most the second reading's phase strays from the first's at any frequency (the middle never dips past 0.7 dB)
 PHASE_MOST = 0.785
+# the most the second reading differs from the first, as a share of the first's level, at Double 1 (its square root of
+# twice the 0.1 one minus their correlation comes to there); the dial scales it straight
+WIDTH_MOST = 0.45
+# s: the frames `kept_to` measures the difference over, and how far its gain is eased either way
+WIDTH_FRAME = 0.02
+WIDTH_EASE = 0.06
 # samples: the window and hop `held` compares the two readings in
 HELD_WINDOW = 1024
 HELD_HOP = 256
@@ -172,6 +183,32 @@ def held(a, b, most: float = PHASE_MOST, n: int = HELD_WINDOW, hop: int = HELD_H
     # bounds frame to frame) comes back on the first's own phase, and the largest stray is at a quarter turn
     apart = most * np.sin(np.angle(fb * np.conj(fa)))
     return _unframe(np.abs(fb) * np.exp(1j * (np.angle(fa) + apart)), a.size, n, hop).astype(np.float32)
+
+
+def kept_to(a, b, amount: float, sr: int):
+    """`b` (as long as `a`) moved toward `a` wherever it differs by more than WIDTH_MOST x `amount` of `a`'s level, frame by
+    frame (WIDTH_FRAME), the gain eased over WIDTH_EASE so it never steps; where it is within that, `b` as it was."""
+    import numpy as np
+
+    a = np.asarray(a, dtype=np.float64)
+    diff = np.asarray(b, dtype=np.float64) - a
+    n = max(1, int(round(WIDTH_FRAME * sr)))
+    frames = int(np.ceil(a.size / n))
+    pad = frames * n - a.size
+    level_a = np.sqrt(np.mean(np.pad(a, (0, pad)).reshape(frames, n) ** 2, axis=1))
+    level_d = np.sqrt(np.mean(np.pad(diff, (0, pad)).reshape(frames, n) ** 2, axis=1))
+    # a frame of near silence is held to the take's own level, so a quiet stretch is not left free to differ
+    floor = 0.05 * float(np.sqrt(np.mean(a * a))) if a.size else 0.0
+    allowed = WIDTH_MOST * max(0.0, float(amount)) * np.maximum(level_a, floor)
+    gain = np.minimum(1.0, allowed / np.maximum(level_d, 1e-12))
+    k = max(1, int(round(WIDTH_EASE / WIDTH_FRAME)))
+    if k > 1 and frames > 1:
+        # eased by the frames around, the least of them winning, so a flare is held from just before it
+        gain = np.array([gain[max(0, i - k) : i + k + 1].min() for i in range(frames)])
+        gain = np.convolve(np.pad(gain, (k, k), mode="edge"), np.ones(2 * k + 1) / (2 * k + 1), mode="valid")
+    at = (np.arange(frames) + 0.5) * n
+    per = np.interp(np.arange(a.size), at, gain)
+    return (a + diff * per).astype(np.float32)
 
 
 def ears(a, b):

@@ -313,6 +313,8 @@ TRAIL_JOIN = 0.002
 # The voice falls no further than its hiss: the fade's depth is the vowel's level over the hiss's, no
 # more than TRAIL_DB, so it never dips the vowel under the sound it runs into.
 _HISSES = frozenset("szʃʒfθ")
+# the sounds made by a closure and its release: a pre-boundary hold never draws one out
+_STOPS = frozenset("ptkbdgɾʔ")
 # What a rest's cut must not split: the frication a word ends on or the next opens on (`_between`).
 _FRICATIVES = _HISSES | frozenset("vðh")
 # ...each a word's only where it touches the word: a hiss with this much silence between it and the word is the
@@ -411,7 +413,8 @@ def _nuclei(symbols: list) -> set:
 def _final_rimes(symbols: list, want) -> set:
     """Positions in `symbols` of the FINAL RIME of each source in `want`: its last vowel run (with
     the stress mark right before it and the length mark after) and the consonants that follow it,
-    up to the mark and the space that end the word. What a pre-boundary lengthening stretches.
+    up to the mark and the space that end the word. What a pre-boundary lengthening stretches - never a stop: held,
+    a stop is a long closure and a late burst, the word spat out ("out" held 400 ms on its t).
 
     A word with no vowel at all ("hmm") is held on its last sound.
     """
@@ -432,7 +435,7 @@ def _final_rimes(symbols: list, want) -> set:
             first -= 1
         if first > 0 and items[first - 1][1] == _STRESS:
             first -= 1
-        out.update(j for j, _ in items[first:])
+        out.update(j for j, sym in items[first:] if sym not in _STOPS)
     return out
 
 
@@ -1708,9 +1711,11 @@ def _between(audio, lo: int, hi: int, sr: int, peak: float, ends: bool, opens: b
     one with silence between it and the window's end the next word's. The plan's word end can lie far
     from its last sound (a held word's extra frames are silence, inside its last sound), and the next
     word's breath or burst after a rest is hiss too: taken for this word's, the cut would go after it, a
-    piece of the next word left before the rest. One run both words touch is the two run together, and
-    the window stays as it is. A hiss the window opens inside began earlier: it is walked back to its
-    start, no further than TRAIL_EARLY, and the cut goes there.
+    piece of the next word left before the rest. One run both words touch is the two run together ("does,
+    for": the z fading into the f the next word leans in on), and the cut goes at that run's quietest place,
+    where one hiss gives way to the other: outside it is only the inside of a word, and a faint stretch of
+    the f past the run would take the cut and leave the f's start before the rest. A hiss the window opens
+    inside began earlier: it is walked back to its start, no further than TRAIL_EARLY, and the cut goes there.
     """
     if not (ends or opens) or hi - lo <= 1 or peak <= 0.0:
         return lo, hi
@@ -1721,7 +1726,15 @@ def _between(audio, lo: int, hi: int, sr: int, peak: float, ends: bool, opens: b
     mine = ends and not _apart(audio, lo, runs[0][0], sr, quiet)
     theirs = opens and not _apart(audio, runs[-1][1], hi, sr, quiet)
     if mine and theirs and len(runs) < 2:
-        return lo, hi
+        # its lowest point, a frame in from either end: a run's edge frame is half outside it
+        import numpy as np
+
+        a, b = runs[0]
+        edge = max(1, int(round(LEAD_FRAME * sr)))
+        if b - a > 2 * edge:
+            a, b = a + edge, b - edge
+        at = a + int(np.argmin(_level(audio, a, b, sr)))
+        return at, at
     a, b = lo, hi
     if mine:
         a = runs[0][1]
@@ -1986,6 +1999,9 @@ def _silent_span(audio, at: int, thresh: float, sr: int, reach: float = 0.5) -> 
     Walked outward from the point rather than measured between token spans (a span is the aligner's opinion,
     this is about the waveform). Bounded at `reach` seconds each way, half a second by default: past that a
     silence is the end of the utterance, not a dwell. `(at, at)`, an empty span, if `at` is not in silence.
+    Silence is the cut's own (`_level` under `thresh`): a soft fricative is under it by |x| alone, and counted as
+    rest already taken it would shorten the rest put in beside it. The level's smoothing is given back at a
+    silence's edges where the samples are still under `thresh`, so a silence beside a word measures as long.
     """
     import numpy as np
 
@@ -1994,7 +2010,10 @@ def _silent_span(audio, at: int, thresh: float, sr: int, reach: float = 0.5) -> 
     span = int(reach * sr)
     lo = max(0, at - span)
     hi = min(audio.size, at + span)
-    a = np.abs(audio[lo:hi])
+    still = _level(audio, lo, hi, sr) <= thresh
+    w = max(1, int(round(SPLICE_ENV_MS * sr / 1000.0)))
+    near = np.convolve(still.astype(np.float64), np.ones(w + 1), mode="same") > 0.5
+    a = np.where(near & (np.abs(audio[lo:hi]) <= thresh), 0.0, np.inf)
     if a.size == 0:
         return at, at
     i = min(max(at - lo, 0), a.size - 1)
@@ -2154,7 +2173,7 @@ TRAINED = "trained"
 # How this backend reads a request, said on every voice's row (`voices`): a row keys the takes kept in its voice
 # (TakeCache), so raising it has every sentence kept before said again. Raised when the same request comes out
 # another take - and kokoro.py's READS with it when the change is in what the two share (the splice, a rest's cut).
-READS = 6
+READS = 8
 
 
 @register

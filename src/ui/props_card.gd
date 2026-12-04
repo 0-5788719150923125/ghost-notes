@@ -6,8 +6,8 @@ class_name PropsCard
 ## and "+ Add a prop", which opens the Dex on the section's shelves ([DexWindow]). A click on an entry opens it: its Used tick,
 ## its verbs and its properties ([PropSection]'s `fields`, [SchemaForm]), each change handed to its section. A click on a picture
 ## opens the prop whole, in 3D, to be turned ([PropViewer]). Shown only while some section has a row or something to add. Looked
-## at again every second (what a section has follows what is shown and made), and drawn again only when that changed. The
-## Environment card's list is one of these.
+## at again every second (what a section has follows what is shown and made), a section a frame, and drawn again only when that
+## changed. The Environment card's list is one of these.
 ##
 ## A PROP AN AGENT IS REFINING SAYS SO ON ITS ROW ([PropRefining]): what the agent is doing, said again in place each look, then
 ## that a new version is ready, or why not, until its 3D view has shown it - so the progress of every prop refined at once is read
@@ -32,6 +32,7 @@ var _textures := {}           # Image instance id -> its ImageTexture, so a pict
 var _open := {}               # "<section id>:<row key>" -> true: an entry opened
 var _entries := {}            # "<section id>:<row key>" -> its EntryCard, as last drawn
 var _refining := {}           # "<section id>:<row key>" -> [its line, what its refining says]: said again in place each look
+var _looks := {}              # a section's instance id -> {drawn: [it, groups, rows, adds], sign, said}: as last looked at
 
 
 func _init(sections: Callable) -> void:
@@ -52,9 +53,18 @@ func _ready() -> void:
 	refresh()
 
 
+## A section looked at each frame, every section once in [constant POLL] frames: a card's look is never all of its sections'
+## work in one frame.
 func _process(_delta: float) -> void:
-	if Engine.get_process_frames() % POLL == 0:
-		refresh()
+	var at := Engine.get_process_frames() % POLL
+	if at >= maxi(_looks.size(), 1):
+		return
+	var secs := sections()
+	if at < secs.size():
+		_look(secs[at])
+		_show(secs, false)
+	elif at == 0:
+		_show(secs, false)
 
 
 ## The sections handed now.
@@ -66,23 +76,50 @@ func sections() -> Array:
 	return out
 
 
-## What is offered, looked at again: the card shown with rows and hidden without, the rows drawn again where they changed
-## ([param force]: drawn again regardless).
+## What is offered, looked at again, every section now: the card shown with rows and hidden without, the rows drawn again where
+## they changed ([param force]: drawn again regardless).
 func refresh(force := false) -> void:
+	var secs := sections()
+	for sec in secs:
+		_look(sec)
+	_show(secs, force)
+
+
+## Section [param sec] looked at: its groups, its rows (each with how its prop's refining stands) and what it adds, held with
+## what tells a change in them ([member _looks]).
+func _look(sec: PropSection) -> void:
+	var said := {}
+	var rows: Array = sec.rows()
+	if PropRefining.any():
+		rows = rows.map(func(r: Dictionary) -> Dictionary: return _with_refining(sec, r, said))
+	var groups := sec.groups()
+	var adds := sec.adds()
+	_looks[sec.get_instance_id()] = {"drawn": [sec, groups, rows, adds], "sign": _signature(groups, rows, adds), "said": said}
+
+
+## The card as its sections [param secs] were last looked at (one not looked at yet, now): shown with rows and hidden without,
+## laid out again where anything changed or [param force] says, and what each prop being refined says, said in place.
+func _show(secs: Array, force: bool) -> void:
 	var drawn: Array = []
+	var signs: Array = []
 	var any := false
+	var held := {}
 	_refining.clear()
-	for sec in sections():
-		var rows: Array = (sec as PropSection).rows()
-		if PropRefining.any():
-			rows = rows.map(func(r: Dictionary) -> Dictionary: return _with_refining(sec, r))
-		var adds: Dictionary = (sec as PropSection).adds()
-		any = any or not rows.is_empty() or not adds.is_empty()
-		drawn.append([sec, (sec as PropSection).groups(), rows, adds])
+	for sec in secs:
+		var id: int = (sec as PropSection).get_instance_id()
+		if not _looks.has(id):
+			_look(sec)
+		var l: Dictionary = _looks[id]
+		held[id] = l
+		drawn.append(l["drawn"])
+		signs.append(l["sign"])
+		_refining.merge(l["said"])
+		any = any or not ((l["drawn"] as Array)[2] as Array).is_empty() or not ((l["drawn"] as Array)[3] as Dictionary).is_empty()
+	_looks = held
 	var card := _card()
 	if card != null:
 		card.visible = any
-	var h := hash(_signature(drawn))
+	var h := hash(signs)
 	if h != _seen or force:
 		_seen = h
 		_lay_out(drawn)
@@ -95,8 +132,9 @@ func refresh(force := false) -> void:
 
 
 ## Row [param r] of [param sec] with how its prop's refining stands (`refining`: working, ready or failed, which draws it again as
-## it changes), what that says kept to be said in place ([member _refining]); the row as it is where nothing refines its prop.
-func _with_refining(sec: PropSection, r: Dictionary) -> Dictionary:
+## it changes), what that says put in [param said_of] to be said in place (the card's own where none is handed, [member
+## _refining]); the row as it is where nothing refines its prop.
+func _with_refining(sec: PropSection, r: Dictionary, said_of: Dictionary = _refining) -> Dictionary:
 	var pv := sec.versions_of()
 	var name := String(r["refining_as"]) if r.get("refining_as") is String \
 		else (pv.name_of(sec.prop_of(String(r.get("key", "")))) if pv != null else "")
@@ -113,21 +151,19 @@ func _with_refining(sec: PropSection, r: Dictionary) -> Dictionary:
 			said = "a new version is ready: open it to see"
 		_:
 			said = "not refined: %s" % String(w["error"])
-	_refining["%d:%s" % [sec.get_instance_id(), String(r.get("key", ""))]] = [String(r.get("line", "")), said]
+	said_of["%d:%s" % [sec.get_instance_id(), String(r.get("key", ""))]] = [String(r.get("line", "")), said]
 	return out
 
 
-## What is drawn, as one value to tell a change by: every row's fields, a picture by whether it is there.
-static func _signature(drawn: Array) -> String:
-	var parts: Array = []
-	for d in drawn:
-		parts.append(JSON.stringify(d[1]))
-		for r in (d[2] as Array):
-			var row: Dictionary = (r as Dictionary).duplicate()
-			row["picture"] = row.get("picture") != null
-			parts.append(JSON.stringify(row))
-		parts.append(JSON.stringify(d[3]))
-	return "|".join(PackedStringArray(parts))
+## A section's [param groups], [param rows] and what it [param adds] as one value to tell a change by: every row's fields hashed
+## (never written out: a card of a hundred rows is looked at every second), a picture by whether it is there.
+static func _signature(groups: Array, rows: Array, adds: Dictionary) -> int:
+	var parts: Array = [hash(groups), hash(adds)]
+	for r in rows:
+		var row: Dictionary = (r as Dictionary).duplicate()
+		row["picture"] = row.get("picture") != null
+		parts.append(hash(row))
+	return hash(parts)
 
 
 func _lay_out(drawn: Array) -> void:

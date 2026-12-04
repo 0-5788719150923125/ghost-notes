@@ -45,9 +45,9 @@ func of(h: String, thing: Dictionary, mats: Dictionary) -> Variant:
 
 
 ## The picture of a prop built by code ([param maker]: `() -> {node, size}`, a coroutine where it builds on a worker, [method
-## PropStudio.picture_made]), kept by [param h],
-## as [method of] answers for a spec.
-func of_made(h: String, maker: Callable) -> Variant:
+## PropStudio.picture_made]), kept by [param h] where [param keep] (false for one that shows what changes as a note is typed,
+## taken again each session), as [method of] answers for a spec.
+func of_made(h: String, maker: Callable, keep := true) -> Variant:
 	if h.is_empty():
 		return null
 	if _images.has(h):
@@ -56,7 +56,7 @@ func of_made(h: String, maker: Callable) -> Variant:
 		_read(h)
 	elif not _queue.any(func(q: Array) -> bool: return String(q[0]) == h):
 		_ready = _ready.filter(func(q: Array) -> bool: return String(q[0]) != h)
-		_queue.append([h, maker, null])
+		_queue.append([h, maker, keep])
 		_pump()
 	return null
 
@@ -184,7 +184,7 @@ func _pump() -> void:
 			# (a maker may build on a worker and come back when it is done)
 			var made: Dictionary = await (q[1] as Callable).call()
 			if not made.is_empty():
-				got = await PropStudio.picture_made(made, String(q[0]), Library.writable())
+				got = await PropStudio.picture_made(made, String(q[0]), Library.writable() and q[2] != false)
 		else:
 			got = await take.call(q[1], q[2], String(q[0]), Library.writable())
 		if got.is_empty():

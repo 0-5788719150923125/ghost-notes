@@ -161,6 +161,7 @@ func _build_own(ctx: Dictionary) -> void:
 func _hand_props(ctx: Dictionary) -> void:
 	var panel: Object = ctx.get("workspace")
 	var sections: Variant = panel.get("prop_sections") if panel != null else null
+	_handed.clear()
 	if not (sections is Array):
 		return
 	for p in (Format.REGISTRY.get(String(ctx["format"]), {}) as Dictionary).get("parts", []):
@@ -171,11 +172,22 @@ func _hand_props(ctx: Dictionary) -> void:
 		var sec: Variant = script.call("for_note", ctx) if script != null else null
 		if sec is PropSection:
 			(sections as Array).append(sec)
+			_handed.append(sec)
+
+
+## The note's words, whenever the reading reads them: each section handed to the Props card that shows them is told
+## (`words_changed`: a book's cover says the note's title).
+func set_script_text(_body: String) -> void:
+	for sec in _handed:
+		if (sec as Object).has_method("words_changed"):
+			(sec as Object).call("words_changed")
 
 
 ## What the note may set of its format's parts ([PartRows]), null where they mark nothing, and the format it was built for.
 var _parts: PartRows = null
 var _parts_of := ""
+## The sections handed to the note's Props card.
+var _handed: Array = []
 
 
 ## Whether format [param key] has other rows than the ones built: its own rows' script, or what a note may set of its parts.

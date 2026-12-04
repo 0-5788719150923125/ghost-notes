@@ -661,6 +661,11 @@ func prefetch(seconds := 1.5) -> void:
 		_task = WorkerThreadPool.add_task(func() -> void: box["out"] = synth.render_ahead(n), false, "soundscape")
 
 
+func ahead() -> int:
+	_collect(false)
+	return _ol.size() - _oat
+
+
 ## Wait for the worker, if one is running - before what it made is wanted whole.
 func finish() -> void:
 	_collect(true)

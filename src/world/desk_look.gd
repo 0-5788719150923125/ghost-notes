@@ -1171,8 +1171,8 @@ static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 		if n is Node3D and (n as Node3D).has_meta("at"):
 			at[String((t as Dictionary)["key"])] = (n as Node3D).get_meta("at")
 	_stood_lock.lock()
-	_stood[_stood_key(look, int(inputs.get("seed", 1)))] = stood
-	_stood_at[_stood_key(look, int(inputs.get("seed", 1)))] = at
+	_stood[stood_key(look, int(inputs.get("seed", 1)))] = stood
+	_stood_at[stood_key(look, int(inputs.get("seed", 1)))] = at
 	_stood_lock.unlock()
 	var pad: Variant = inputs.get("pad")
 	if pad is Dictionary and PropMakes.ROLES.has(String((pad as Dictionary).get("role", ""))):
@@ -1186,7 +1186,7 @@ static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 	return {"root": dressed["node"], "things": dressed["things"], "lit": dressed["lit"]}
 
 
-static var _stood := {}          # a look's key ([method _stood_key]) -> the things its set stood, by kind
+static var _stood := {}          # a look's key ([method stood_key]) -> the things its set stood, by kind
 static var _stood_at := {}       # ...and where each stood: kind -> its middle and its turn (x, z, radians; the pad's frame)
 static var _stood_lock := Mutex.new()
 ## How large a hand may make a thing on a desk, times its own size ([DeskLookPart] `sizes`).
@@ -1195,10 +1195,11 @@ const SIZED := Vector2(0.4, 2.5)
 
 ## Where each thing of [param look]'s desk (drawn for desk [param seed]) stood once its set has stood, by kind: its middle and
 ## its turn about the upright (x, z, radians; meters, the pad's frame) - what a thing's place on the Props card starts from,
-## and what every thing is held at once one is placed by hand ([method DeskRows.set_thing_place]). {} before.
-static func placed_of(look: Dictionary, seed: int) -> Dictionary:
+## and what every thing is held at once one is placed by hand ([method DeskRows.set_thing_place]). {} before. [param key] is the
+## look's key where its asker holds it ([method stood_key]).
+static func placed_of(look: Dictionary, seed: int, key := "") -> Dictionary:
 	_stood_lock.lock()
-	var got: Variant = _stood_at.get(_stood_key(look, seed))
+	var got: Variant = _stood_at.get(key if not key.is_empty() else stood_key(look, seed))
 	_stood_lock.unlock()
 	return (got as Dictionary).duplicate() if got is Dictionary else {}
 
@@ -1221,10 +1222,10 @@ const HAND_EDGE := 0.03
 ## What the desk of [param look] (drawn for desk [param seed], [method of]) has on it as the scene builds it, by [constant
 ## THINGS] key in its order, the mat among them where one lies: once its set has stood ([method generate]) what stood - nothing
 ## left under an open book (its `clear`), nothing with no room - and before, what the look draws ([method kinds]). What a Props
-## card lists of a desk ([DeskRows]).
-static func stood_of(look: Dictionary, seed: int) -> Array:
+## card lists of a desk ([DeskRows]). [param key] is the look's key where its asker holds it ([method stood_key]).
+static func stood_of(look: Dictionary, seed: int, key := "") -> Array:
 	_stood_lock.lock()
-	var got: Variant = _stood.get(_stood_key(look, seed))
+	var got: Variant = _stood.get(key if not key.is_empty() else stood_key(look, seed))
 	_stood_lock.unlock()
 	var all := kinds(look)
 	if not (got is Array):
@@ -1232,8 +1233,10 @@ static func stood_of(look: Dictionary, seed: int) -> Array:
 	return all.filter(func(k: String) -> bool: return k in (got as Array) or bool(row_of(k).get("layer", false)))
 
 
-## [param look]'s key for what its set stood: its number, what it was told, and each thing by kind and make.
-static func _stood_key(look: Dictionary, seed: int) -> String:
+## [param look]'s key for what its set stood: its number, what it was told, and each thing by kind and make. It reads every
+## thing's whole make: what asks of one look again and again works it out once and hands it back ([method stood_of], [method
+## placed_of]).
+static func stood_key(look: Dictionary, seed: int) -> String:
 	var things: Array = (look.get("things", []) as Array).map(func(t: Dictionary) -> String:
 		return "%s:%d" % [String(t["kind"]), hash(str(t.get("thing", {})))])
 	return str([seed, look.get("told", {}), things])

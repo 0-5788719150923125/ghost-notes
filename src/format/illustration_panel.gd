@@ -493,6 +493,8 @@ func _open_preview(im: Dictionary) -> void:
 	if _preview == null or not is_instance_valid(_preview):
 		_preview = PictureWindow.new()
 		add_child(_preview)
+	_preview_key = key
+	_preview.say(_refine_said if key == _refine_said_of else "")
 	var at := Illustrations.current_index(key)
 	var extras: Array = []
 	if at >= 0:
@@ -571,10 +573,11 @@ func _open_refine(im: Dictionary) -> void:
 		_refine.stopped.connect(func() -> void:
 			if _refining.is_empty():
 				return
+			var stopped := _refining
 			Illustrations.stop([_refining])
 			_refining = ""
 			_refine.working(false)
-			_refine.say("Stopped: nothing was added.")
+			_say_refine(stopped, "Stopped: nothing was added.")
 			_seen = "")
 	var key := String(im["key"])
 	if String(_refine_im.get("key", "")) != key and _refining.is_empty():
@@ -599,32 +602,55 @@ func _refine_asked(direction: String, pick: Dictionary) -> void:
 	_refine_at = at
 	_refine_n = Illustrations.versions(key).size()
 	_refine.working(true)
-	_refine.say("Starting…")
+	_say_refine(key, "Starting…")
+	# asked, the words fold away as a prop's do: the painter is followed under the picture, and Refine… opens them again, Stop
+	# and all
+	_refine.set_direction("")
+	_refine.fold()
+	if _preview != null and is_instance_valid(_preview) and _preview.visible and _preview_key == key:
+		_open_preview(_refine_im)
 	_seen = ""
 
 
-## While a picture is refined, its painter's line in the window; once it ends, what came of it, and the new version shown in the
-## preview where that picture is open.
+## While a picture is refined, its painter's line under the picture shown whole and in its Refine, open or folded; once it
+## ends, what came of it, and the new version shown in the preview where that picture is open.
 func _follow_refine() -> void:
-	if _refining.is_empty() or _refine == null or not is_instance_valid(_refine):
+	if _refining.is_empty():
 		return
 	var key := _refining
 	if Illustrations.status(key) in ["queued", "running"]:
 		var doing := Illustrations.activity(key)
-		_refine.say((doing.capitalize() if doing == "waiting its turn" else "Painter: " + doing) + "…" if not doing.is_empty()
-			else "Working…")
+		_say_refine(key, (doing.capitalize() if doing == "waiting its turn" else "A painter is refining it: " + doing) + "…"
+			if not doing.is_empty() else "Working…")
 		return
 	_refining = ""
-	_refine.working(false)
+	if _refine != null and is_instance_valid(_refine):
+		_refine.working(false)
 	var n := Illustrations.versions(key).size()
 	if n > _refine_n:
-		_refine.say("Made version %d from version %d. It is shown now; ‹ previous steps back to the one before."
+		_say_refine(key, "Made version %d from version %d. It is shown now; ‹ previous steps back to the one before."
 			% [n, _refine_at + 1])
-		if _preview != null and is_instance_valid(_preview) and _preview.visible and String(_refine_im.get("key", "")) == key:
+		if _preview != null and is_instance_valid(_preview) and _preview.visible and _preview_key == key:
 			_open_preview(_refine_im)
 	else:
 		var why := Illustrations.error_of(key)
-		_refine.say("Not refined: %s." % (why if not why.is_empty() else "the painter made nothing"))
+		_say_refine(key, "Not refined: %s." % (why if not why.is_empty() else "the painter made nothing"))
+
+
+## [param line] said of picture [param key]'s refining: in its Refine, and under the picture where it is the one shown whole
+## ([method PictureWindow.say]) - kept, so the window opened on it again says it still.
+func _say_refine(key: String, line: String) -> void:
+	_refine_said = line
+	_refine_said_of = key
+	if _refine != null and is_instance_valid(_refine):
+		_refine.say(line)
+	if _preview != null and is_instance_valid(_preview) and _preview_key == key:
+		_preview.say(line)
+
+
+var _preview_key := ""           # the picture the preview shows
+var _refine_said := ""           # the last line said of a refining, and the picture it was said of
+var _refine_said_of := ""
 
 
 ## [param words] cut to a title's length.

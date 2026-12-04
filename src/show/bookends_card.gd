@@ -9,6 +9,8 @@ class_name BookendsCard
 ## picture does during them is the presentation's, so [method _init] takes the two tooltips (the
 ## defaults are a written chapter's).
 ##
+## Focus is how long the picture takes to come into focus as it fades up ([member ShowFeed.focus_in]), in any format.
+##
 ## The opening is picked here too: what the picture does through the intro ([Openings]: none, out of
 ## focus, the show's name over it), the Director's beside the holds ([method Director.set_opening]).
 ## Shown only while the format in use draws an opening ([method Format.uses] "opening").
@@ -21,11 +23,15 @@ const INTRO_TIP := ("Seconds of held opening before the narration starts, so the
 	+ "through it. On the tablet the hand waits for it too: the screen wakes when it ends. "
 	+ "Applies to the next reading or render, not the take already playing. Under about "
 	+ "4s the bed is still swelling when the voice arrives; 0 turns the intro off.")
+const FOCUS_TIP := ("Seconds the picture takes to come into focus as it fades up, from the first frame: it opens thrown "
+	+ "far out of focus and clears as a camera finds its focus. Taken out of the intro, never more of it than there is. "
+	+ "0 opens sharp.")
 const OUTRO_TIP := ("Seconds held after the last word, fading picture and sound out together. The "
 	+ "ambience bed takes about 7s to decay, so a shorter outro will cut its tail off. "
 	+ "0 ends the video on the final syllable.")
 
 var _intro: HSlider
+var _focus: HSlider
 var _outro: HSlider
 var _opening: OptionButton
 var _opening_row: HBoxContainer
@@ -41,6 +47,8 @@ func _init(intro_tip := INTRO_TIP, outro_tip := OUTRO_TIP) -> void:
 	add_theme_constant_override("separation", 8)
 	_intro = Card.slider_row(self, "Intro", Director.INTRO_MIN, Director.INTRO_MAX, 0.5,
 		Director.intro_hold, intro_tip, func(v: float) -> void: Director.set_intro_hold(v))
+	_focus = Card.slider_row(self, "Focus", 0.0, Director.FOCUS_MAX, 0.5,
+		Director.focus_in, FOCUS_TIP, func(v: float) -> void: Director.set_focus_in(v))
 	_outro = Card.slider_row(self, "Outro", Director.OUTRO_MIN, Director.OUTRO_MAX, 0.5,
 		Director.outro_hold, outro_tip, func(v: float) -> void: Director.set_outro_hold(v))
 	_opening_row = HBoxContainer.new()
@@ -90,14 +98,14 @@ func _show_opening() -> void:
 ## The block for a document.
 func capture() -> Dictionary:
 	return {"intro": snappedf(Director.intro_hold, 0.01), "outro": snappedf(Director.outro_hold, 0.01),
-		"opening": Director.opening}
+		"focus": snappedf(Director.focus_in, 0.01), "opening": Director.opening}
 
 
 ## ...and back, through the sliders, so the card shows the holds and the Director saves them. A hold
 ## the block does not name is left as it is, and so is the opening (none, as a note opens: [method
 ## Director.reset_show]).
 func apply(block: Dictionary) -> void:
-	for pair in [["intro", _intro], ["outro", _outro]]:
+	for pair in [["intro", _intro], ["outro", _outro], ["focus", _focus]]:
 		var sl: HSlider = pair[1]
 		if block.has(String(pair[0])):
 			sl.value = clampf(float(block[String(pair[0])]), sl.min_value, sl.max_value)

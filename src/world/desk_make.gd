@@ -151,15 +151,11 @@ static func own_of(top: Dictionary, mat: Dictionary) -> Dictionary:
 		"thick": float(top.get("thickness", 4.5)), "inlay": "none", "inlay_color": "#c8a874", "relief": "natural"}
 
 
-## The desk's top of [param v] [param size] cm built alone, for its picture and its 3D view, out of any tree: `{node, size}`.
+## The desk's top of [param v] [param size] cm built alone on four legs, for its picture and its 3D view, out of any tree:
+## `{node, size}`, standing on the floor ([method TableProp.made]).
 static func made(v: Dictionary, size: Vector2, layers: Array = []) -> Dictionary:
 	var t := top_of(v, size, "legs")
-	var spec := Tables.sanitize(t["top"], layers, t["materials"], [])
-	var built := Tables.build(spec, 1)
-	var node := Node3D.new()
-	node.add_child(built["node"])
-	var half := size * 0.005
-	return {"node": node, "size": AABB(Vector3(-half.x, 0.0, -half.y), Vector3(half.x * 2.0, Tables.HIGH + 0.06, half.y * 2.0))}
+	return TableProp.made(Tables.sanitize(t["top"], layers, t["materials"], []), 1)
 
 
 ## The desk mat [param layer] (a layer of the desk's top, [method DeskLook.mat_layer]) lying on a piece of the desk of [param v]
@@ -171,11 +167,7 @@ static func mat_made(v: Dictionary, layer: Dictionary) -> Dictionary:
 	var lay := layer.duplicate(true)
 	lay["at"] = [0.0, 0.0]
 	lay["turn"] = 0.0
-	var built := Tables.build(Tables.sanitize(t["top"], [lay], t["materials"], []), 1)
-	var node := Node3D.new()
-	node.add_child(built["node"])
-	var half := size * 0.005
-	return {"node": node, "size": AABB(Vector3(-half.x, Tables.HIGH - 0.03, -half.y), Vector3(half.x * 2.0, 0.04, half.y * 2.0))}
+	return TableProp.made(Tables.sanitize(t["top"], [lay], t["materials"], []), 1)
 
 
 ## Where a desk make built as [param b] ([method Props.build]'s answer, fitted or not) has its working surface, its part named
@@ -232,7 +224,7 @@ static func surface_for(choice: Dictionary) -> Dictionary:
 
 ## What the mat [param layer] on a desk of [param v] is, as a short hash: its picture's name.
 static func mat_hash(v: Dictionary, layer: Dictionary) -> String:
-	return ("mat " + JSON.stringify([v, layer], "", true)).sha256_text().left(16)
+	return ("mat lying " + JSON.stringify([v, layer], "", true)).sha256_text().left(16)
 
 
 ## A desk built by [param make] (`() -> {node, size}`, [method made]) on a worker, waited for frame by frame: its picture's and
@@ -249,7 +241,7 @@ static func away(make: Callable) -> Dictionary:
 
 ## What a desk of [param v] at [param size] is, as a short hash: its picture's name.
 static func hash_of(v: Dictionary, size: Vector2) -> String:
-	return ("desk " + JSON.stringify([v, size.x, size.y], "", true)).sha256_text().left(16)
+	return ("desk standing " + JSON.stringify([v, size.x, size.y], "", true)).sha256_text().left(16)
 
 
 ## What the top of [param v] is, in a line.

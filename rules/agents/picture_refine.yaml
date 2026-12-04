@@ -6,7 +6,8 @@
 # thing the ask does not touch stay as they are in the picture attached, so two versions differ only where they were asked to.
 #
 # The code gives: {{target}} (where the painter saves it), {{description}} (the words the picture was made from), {{direction}}
-# (the author's ask, as written), and the flag `sketch` (a hand-drawn sketch: words may be written where its words ask).
+# (the author's ask, as written), and the flags `sketch` (a hand-drawn sketch: words may be written where its words ask) and
+# `popup` (a pop-up book's cut-out: the attached picture stands on the flat magenta ground it is cut off afterwards).
 prompt:
   - "Use your built-in image generation tool to make exactly ONE image, then save it as a PNG at this exact path: {{target}}"
   - "Do not create or modify any other file. Reply with the saved path only."
@@ -33,6 +34,13 @@ prompt:
       drawing style and its texture, and every person and thing the ask does not name, in the same place and pose. Where people
       are in it, each has the anatomy a person has - two hands, a left and a right, with five fingers each - unless the
       description says otherwise. Keep the attached picture's size and shape.
+  - when: popup
+    say: >-
+      The attached picture is one subject for a pop-up book on a perfectly flat, even, vivid magenta ground (#FF00FF), which is
+      cut away afterwards along the subject's outline. The picture you make has that same ground: flat magenta filling all the
+      rest of it to every edge, with no scenery, floor, cast shadow, gradient or texture on it, a clear margin of it all round
+      the whole subject, and no magenta, pink or purple anywhere in the subject itself. Nothing of the subject is cropped by an
+      edge: where the change makes it taller or wider, draw the whole subject smaller inside the picture.
   - when: sketch
     say: "No borders, no frames, no watermark, no signature; words only where the description asks for them."
   - when: "!sketch"

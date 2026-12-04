@@ -128,6 +128,14 @@ func prefetch(seconds := 1.5) -> void:
 		_task = WorkerThreadPool.add_task(func() -> void: box["out"] = SongBed.made(job), false, "song bed")
 
 
+func ahead() -> int:
+	var own := 1 << 30
+	if not _info.is_empty():
+		_collect(false)
+		own = _ol.size() - _oat
+	return mini(own, _inner.ahead()) if _inner != null else own
+
+
 func finish() -> void:
 	if _inner != null:
 		_inner.finish()

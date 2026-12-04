@@ -7,9 +7,13 @@ extends Node
 ##
 ## - The card lists the desk itself and then every thing the set stood on the desk, the mat among them, and nothing it did not
 ##   (control: the card drawn for the desk of an untitled note - the number the pop-up's card once read - lists another desk).
+##   Its rows hold their look's key for what stood ([method DeskLook.stood_key]) and find by it what the look finds (control: by
+##   another look's key, nothing).
 ## - The mat's × takes it off: the desk the scene then draws has no mat (control: before, it had).
 ## - A property of the desk set on the card plays on the desk format: its top made of stone in that color, its picture's prop
 ##   the same desk (control: Desk's own puts the drawn wood back).
+## - The desk's Choose… shows the desk's own as the card does: pictured by the same name, built by the scene, and turned in 3D
+##   (controls: a shelf not told how the scene builds it pictures nothing; the mug's own is pictured as the prop it is).
 ## - "+ Add a prop" offers every prop kept in the library, and Use stands one on the desk as itself: kept in the note's rows,
 ##   built by the scene among the desk's own, on the card with its turn, lit where it has a wick, off again by its × (controls:
 ##   on the desk, the shelf says so and will not set it out twice; a prop the library does not have is refused).
@@ -67,6 +71,7 @@ func _run() -> void:
 	_coded(rows, desk, props)
 	_mat(rows, desk, props)
 	_refined(rows, desk, props)
+	await _own_shown(desk, props)
 	var untitled := DeskRows.new(func() -> int: return PopupPart.desk_seed({}, ""), "")
 	untitled.told = desk.told
 	_ok(untitled.on_desk() != desk.on_desk(),
@@ -117,6 +122,16 @@ func _listed(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 	var keys := _listed_keys(props)
 	_ok(keys == want and "mat" in keys and String((props.rows()[0] as Dictionary)["key"]) == DeskProps.DESK,
 		"the card lists the desk itself, then what the set stood, the mat among them (%s; built %s)" % [str(keys), str(built)])
+	# the look's key for what stood is worked out with the look, and what it finds is what the look itself finds
+	var listed := desk.on_desk()
+	_ok(not desk._on_stood.is_empty() and desk._on_stood == DeskLook.stood_key(desk._on_look, desk.desk_seed())
+		and listed == DeskLook.stood_of(desk._on_look, desk.desk_seed())
+		and not DeskLook.placed_of(desk._on_look, desk.desk_seed(), desk._on_stood).is_empty()
+		and DeskLook.placed_of(desk._on_look, desk.desk_seed(), desk._on_stood) == DeskLook.placed_of(desk._on_look,
+			desk.desk_seed()),
+		"the desk's rows hold their look's key for what stood, and find by it what the look finds")
+	_ok(DeskLook.placed_of(desk._on_look, desk.desk_seed(), "no such look").is_empty(),
+		"control: by another look's key, nothing stood")
 
 
 func _mat(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
@@ -140,6 +155,29 @@ func _refined(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 	_ok(props.act(DeskProps.DESK, "own").is_empty()
 		and String(((_scene_look(rows, desk)["materials"] as Dictionary)[DeskMake.MATERIAL] as Dictionary)["kind"]) == "wood",
 		"control: Desk's own puts the drawn wood back")
+
+
+func _own_shown(desk: DeskRows, props: DeskProps) -> void:
+	var shelf := props.choices(DeskProps.DESK) as MakeShelf
+	var own: Array = shelf.offers().filter(func(o: Dictionary) -> bool: return String(o["key"]) == "own")
+	var asked := shelf.pictured(["own"])
+	var name := DeskMake.hash_of(DeskMake.values_of(desk.desk_spec(), DeskLook.desk_own(desk.desk_seed())),
+		DeskLook.desk_size(desk.desk_seed()))
+	_ok(own.size() == 1 and asked.size() == 1 and String(asked[0][0]) == name and asked[0][1] is Callable
+		and String((own[0] as Dictionary)["line"]) == String((props.rows()[0] as Dictionary)["line"]),
+		"the desk's Choose… pictures the desk's own as the card does, built by the scene (%s)" % str(asked.map(
+			func(a: Array) -> String: return String(a[0]))))
+	var got: Dictionary = await shelf.model_of("own")
+	_ok(got.get("node") is Node3D and (got.get("box", AABB()) as AABB).size.x > 0.5,
+		"and it is built whole to be turned in 3D (%s)" % got.get("size", ""))
+	if got.get("node") is Node:
+		(got["node"] as Node).free()
+	var bare := MakeShelf.of(DeskMake.ROLE, desk.desk_seed(), props.library, desk,
+		func() -> Dictionary: return desk.desk_makes().get(DeskMake.ROLE, {}) as Dictionary)
+	_ok(bare.pictured(["own"]).is_empty() and (await bare.model_of("own")).is_empty(),
+		"control: a shelf not told how the scene builds the desk pictures nothing of it")
+	var mug := props.choices("mug").pictured(["own"])
+	_ok(mug.size() == 1 and mug[0][1] is Dictionary, "control: the mug's own is pictured as the prop it is")
 
 
 ## The things the scene builds from the note's rows, by key.

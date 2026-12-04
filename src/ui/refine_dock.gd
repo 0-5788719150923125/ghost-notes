@@ -116,6 +116,18 @@ static func open(host: Node, panel: Control) -> void:
 	panel.show()
 
 
+## [param content], new in [param win] (a window that fills itself again), kept clear of a refine standing open in it: moved in
+## from the right as the content it replaces was.
+static func keep_clear(win: Window, content: Control) -> void:
+	if content.has_meta(SHIFT):
+		return
+	for c in win.get_children():
+		if c != content and c is Control and (c as Control).visible and (c as Control).has_meta(WAS):
+			content.offset_right -= WIDTH
+			content.set_meta(SHIFT, WIDTH)
+			return
+
+
 ## [param panel] folded away: hidden, and its host narrowed back to what it was.
 static func close(panel: Control) -> void:
 	if panel == null or not is_instance_valid(panel):

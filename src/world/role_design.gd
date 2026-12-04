@@ -76,6 +76,9 @@ static func needs_of(row: Dictionary) -> String:
 	for k in (row.get("needs", {}) as Dictionary):
 		needs.append("- a %s named \"%s\": %s"
 			% [String(k).get_slice(" ", 0), String(k).get_slice(" ", 1), String(row["needs"][k])])
+	# ...and what of it is the designer's to make (`design`)
+	if not String(row.get("design", "")).is_empty():
+		needs.append(String(row["design"]))
 	return "\n".join(needs)
 
 

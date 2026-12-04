@@ -30,6 +30,13 @@ func prefetch(_seconds := 1.5) -> void:
 	pass
 
 
+## How many frames [method mix] takes now with nothing left to render or to wait for: what a worker has made ahead ([method
+## prefetch]). A reading heard as it is made hands it no more than this while it has sound in hand, so the app's thread renders
+## none of the bed.
+func ahead() -> int:
+	return 1 << 30
+
+
 ## Wait for the worker, if one is running - before this is let go.
 func finish() -> void:
 	pass

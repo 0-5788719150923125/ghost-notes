@@ -85,6 +85,14 @@ const INTRO_DEFAULT := 5.0
 const OUTRO_DEFAULT := 6.0
 var intro_hold := INTRO_DEFAULT
 var outro_hold := OUTRO_DEFAULT
+## Seconds the picture takes to come into focus from the show's first frame, as it fades up: the first of the intro hold, never
+## more of it than there is ([method Openings.focus_sigma]). 0: sharp from the first frame. Set through [method
+## Director.set_focus_in]; persisted as `[director] focus`.
+var focus_in := 0.0
+## Whether the show up began part way through (a scrub, a play from a sentence): its opening is behind it, and nothing of an
+## opening is drawn over it. Said by what starts a show, at each start: a stream begun again where it was sought to says so
+## ([ReadingStream], [SongStream]); a file sought within plays its own clock and never is.
+var part_way := false
 ## What the picture does through the intro, for a format that draws an opening: a key of [constant Openings.ROWS]
 ## (none, the picture out of focus, or the show's name over it). Set through [method Director.set_opening];
 ## persisted as `[director] opening`.
@@ -118,8 +126,8 @@ func show_time() -> float:
 	return 0.0
 
 
-## How long the show is on that same clock, bookends included; 0 while nobody knows (a stream
-## still being made, a live show).
+## How long the show is on that same clock, bookends included; 0 while nobody knows (a stream until its last sound is
+## made, a live show).
 func show_length() -> float:
 	return 0.0
 

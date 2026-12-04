@@ -305,8 +305,11 @@ static func settle() -> void:
 ## Thing [param thing] built of [param materials] photographed from three sides for an agent to look at ([constant VIEWS]: from a
 ## little above its front, its right side and above, each [constant VIEW]), written into [param dir] as `prop_<side>.png`: their
 ## paths, [] where no picture can be taken. Seeded by [param h] as its picture is; one studio, one picture at a time. Played as
-## its scene plays it at rest ([PropRig]: its lights lit), as a prop's card picture never is.
-static func views(thing: Dictionary, materials: Dictionary, h: String, dir: String) -> Array:
+## its scene plays it at rest ([PropRig]: its lights lit), as a prop's card picture never is, and wearing what [param dress]
+## lays on it as built (`(built) -> void`: a book's painted cover). [param under]: one picture in their place, `prop_under.png` -
+## the thing turned over about its depth (what read toward its far edge still does) and seen from above, for a thing whose
+## scene shows its underside (an open book's cover).
+static func views(thing: Dictionary, materials: Dictionary, h: String, dir: String, dress := Callable(), under := false) -> Array:
 	if not can_see():
 		return []
 	while _busy:
@@ -318,6 +321,14 @@ static func views(thing: Dictionary, materials: Dictionary, h: String, dir: Stri
 		if _shared == null:
 			_shared = PropStudio.new()
 		var k := float(got["scale"])
+		if dress.is_valid():
+			dress.call(got["built"])
+		if under:
+			var lies: AABB = bounds_of(got["built"])
+			var node: Node3D = got["built"]["node"]
+			node.transform = Transform3D(Basis(Vector3.BACK, PI), Vector3(0.0, 2.0 * lies.position.y + lies.size.y, 0.0)) \
+				* node.transform
+			got["built"]["size"] = AABB(Vector3(-lies.position.x - lies.size.x, lies.position.y, lies.position.z), lies.size)
 		var box: AABB = _shared.hold_built(got["built"])
 		# as its scene plays it at rest: its lights lit, its parts as they start - an agent changing a light sees what it changed
 		PropRig.new(got["built"])
@@ -325,9 +336,11 @@ static func views(thing: Dictionary, materials: Dictionary, h: String, dir: Stri
 		box = AABB(box.position * k, box.size * k)
 		DirAccess.make_dir_recursive_absolute(dir)
 		for v in VIEWS:
+			if under and String(v[0]) != "above":
+				continue
 			var img: Image = await _shared.shot(box, v[1] as Vector3, VIEW, "")
 			if img != null:
-				var path := dir.path_join("prop_%s.png" % String(v[0]))
+				var path := dir.path_join("prop_under.png" if under else "prop_%s.png" % String(v[0]))
 				Files.save_image(img, path)
 				out.append(path)
 		_shared.clear()
@@ -339,12 +352,15 @@ static func views(thing: Dictionary, materials: Dictionary, h: String, dir: Stri
 ## with its flames and its lights lit ([PropRig], as its scene plays it at rest), at its own scale, out of any tree; its bounds
 ## there; its size as [method size_text] says it. {} where nothing can be built. Built on a worker, seeded by [param h] as its
 ## picture is.
-static func model(thing: Dictionary, materials: Dictionary, h: String) -> Dictionary:
+static func model(thing: Dictionary, materials: Dictionary, h: String, dress := Callable()) -> Dictionary:
 	var got := await _built(thing, materials, h)
 	if got.is_empty() or not ((got["built"] as Dictionary).get("node") is Node3D):
 		return {}
 	var b: Dictionary = got["built"]
 	var k := float(got["scale"])
+	# (what its scene lays on it, where it is shown as the scene has it: a book's painted cover)
+	if dress.is_valid():
+		dress.call(b)
 	var node := lit(b)
 	PropRig.new(b)
 	node.scale = Vector3(k, k, k)

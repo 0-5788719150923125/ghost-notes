@@ -1,0 +1,346 @@
+extends Node3D
+class_name FaceWords
+
+## FaceWords - the words on a prop's face ([constant Props.SHAPES] `face`): a book's title on its cover, a jar's label, a sign.
+## Set in one of [constant HANDS] (a typeface each, or any family the machine has), as large as fits the face ([method laid]:
+## broken over as many lines as makes them largest, up to the face's `lines`, inside its `fill`), printed in its `ink` with an
+## `rim` round each letter - or, with a `foil`, cut from one of the thing's own materials and standing `raised` off the face,
+## as gilt and blind stamping are. What a prop is written with is all there is to its lettering: a scene only hands it words
+## ([method say], [method PropRig.say]).
+##
+## Built off the tree on a worker (a thing is), so it keeps what it was told and makes its nodes as it enters the tree, on the
+## app's thread - a [Label3D] set on a worker queues its layout onto the app's thread and the engine crashes ([LateLabel]).
+##
+## Test: tests/world/face_words_unit.gd.
+
+## The hands words are set in, by the key a face names (`hand`): `font` its file ("" the engine's own), or `system` the
+## families asked of the machine, the first it has; `varies` where the file carries every weight (`weight` picks one); `stroke`
+## the edge its own ink draws round it, unasked (a marker's broad line).
+const HANDS := {
+	"print": {"label": "Print", "blurb": "plain sans capitals and lowercase, as a label is printed", "font": ""},
+	"marker": {"label": "Marker", "blurb": "a felt pen's round hand, broad", "font": "res://fonts/hands/PatrickHand-Regular.ttf",
+		"stroke": 10.0},
+	"type": {"label": "Typewriter", "blurb": "a typewriter's bold slab letters, every one as wide as the next",
+		"font": "res://fonts/cards/CourierPrime-Bold.ttf"},
+	"serif": {"label": "Serif", "blurb": "a book's text face, the machine's own",
+		"system": ["EB Garamond", "Libre Baskerville", "Georgia", "Noto Serif", "Liberation Serif", "DejaVu Serif", "serif"]},
+	"sans": {"label": "Sans", "blurb": "a clean modern sans, the machine's own",
+		"system": ["Inter", "Helvetica Neue", "Noto Sans", "Liberation Sans", "DejaVu Sans", "sans-serif"]},
+	"garamond": {"label": "Garamond", "blurb": "an old-style book serif, graceful, at any weight",
+		"font": "res://fonts/cards/EBGaramond-Variable.ttf", "varies": true},
+	"garamond_italic": {"label": "Garamond italic", "blurb": "its italic: a flowing, bookish slant",
+		"font": "res://fonts/cards/EBGaramond-Italic-Variable.ttf", "varies": true},
+	"roman": {"label": "Roman capitals",
+		"blurb": "inscriptional capitals as cut in stone, stately - capitals only, at any weight",
+		"font": "res://fonts/cards/Cinzel-Variable.ttf", "varies": true},
+	"fell": {"label": "Fell", "blurb": "a seventeenth-century letterpress roman, worn and uneven",
+		"font": "res://fonts/cards/IMFellEnglish-Regular.ttf"},
+	"fell_italic": {"label": "Fell italic", "blurb": "its italic, lively and antique",
+		"font": "res://fonts/cards/IMFellEnglish-Italic.ttf"},
+	"deco": {"label": "Deco", "blurb": "a 1920s display face, tall with thick-and-hairline strokes",
+		"font": "res://fonts/cards/Limelight-Regular.ttf"},
+	"block": {"label": "Block", "blurb": "heavy signage capitals, wide and blunt",
+		"font": "res://fonts/cards/Bungee-Regular.ttf"},
+	"uncial": {"label": "Uncial", "blurb": "rounded insular letters, as in an old manuscript",
+		"font": "res://fonts/cards/UncialAntiqua-Regular.ttf"},
+	"blackletter": {"label": "Blackletter", "blurb": "broken gothic script, dense and angular",
+		"font": "res://fonts/cards/UnifrakturMaguntia-Book.ttf"},
+	"script": {"label": "Script", "blurb": "quick joined handwriting in pen, at any weight",
+		"font": "res://fonts/hands/Caveat-Variable.ttf", "varies": true},
+	"brush": {"label": "Brush", "blurb": "an informal hand written with a soft tip",
+		"font": "res://fonts/hands/Kalam-Regular.ttf"},
+	"system": {"label": "A font of the machine's",
+		"blurb": "any family installed, named in `family` (a serif where it is missing)",
+		"system": []},
+}
+## What a face may say of how its words are set, each `[default, least, most]`: `weight` (100 hairline to 900 black; 0 the hand's
+## own), `spacing` between letters (hundredths of a letter's height, 0 as designed), `fill` (the share of the face's width the
+## words may take, its height in proportion), `lines` (the most lines they are broken over), `rim_width` (the outline round each
+## letter, hundredths of a letter's height) and `raised` (how far a foil stands off the face, cm).
+const NUMBERS := {"weight": [0.0, 0.0, 900.0], "spacing": [0.0, -8.0, 60.0], "fill": [0.86, 0.15, 1.0], "lines": [1.0, 1.0, 4.0],
+	"rim_width": [6.0, 1.0, 24.0], "raised": [0.02, 0.0, 0.3]}
+## Pixels a letter is drawn at before it is fitted to its face, how far off the face printed words stand (meters), the share of
+## the face's height the words may take where they take all of `fill` of its width, and a line's height in letters' heights.
+const PX := 64
+const LIFT := 0.0003
+const TALL := 0.9
+## The least a foil is thick (meters): a leaf of metal laid on, catching the light at its edge.
+const LEAF := 0.00006
+## How finely a foil's letters are cut (the engine's curve step, pixels): finer costs triangles.
+const CUT := 1.5
+
+## What a face says of its lettering beside [constant NUMBERS]: read by [method sanitize], told by [method told].
+const WORDS := ["text", "hand", "family", "caps", "ink", "rim", "foil"]
+
+## The face's part as written: its `size` (cm) and how its words are set. Kept through a copy of its thing ([method
+## PropRig.copy]), as its words and its foil are.
+@export_storage var part := {}
+## The words it says now.
+@export_storage var text := ""
+## The material its letters are cut from, null for printed words.
+@export_storage var foil: Material = null
+## A font its scene hands it in place of its hand's (a book written by hand has its name in that hand); null for its own.
+@export_storage var handed: Font = null
+## How far off the face its words stand (meters): more where its scene lays something between them (a book's painted plate).
+@export_storage var lift := LIFT
+
+var _label: Label3D = null       # printed words, and the edge under a foil
+var _type: MeshInstance3D = null # a foil's letters
+var _font: Font = null
+
+
+## The words of face [param part] as it stands at [param xf] (meters, in the node it hangs in), its letters cut from
+## [param foil] where the face names one of the thing's materials (built by its owner, [method Props.material]).
+static func of(face_part: Dictionary, xf: Transform3D, foil_material: Material = null) -> FaceWords:
+	var w := FaceWords.new()
+	w.name = "words"
+	w.part = face_part
+	w.foil = foil_material
+	w.text = String(face_part.get("text", ""))
+	w.transform = xf
+	return w
+
+
+## Other words in its place, fitted again.
+func say(words: String) -> void:
+	text = words
+	if _label != null or _type != null:
+		_lay()
+
+
+## Set in [param f] in place of its hand's font (null: its own again).
+func hand_font(f: Font) -> void:
+	if f == handed:
+		return
+	handed = f
+	_font = null
+	if _label != null:
+		_label.font = font()
+	if _type != null:
+		(_type.mesh as TextMesh).font = font()
+	if _label != null or _type != null:
+		_lay()
+
+
+## Standing [param off] the face (meters).
+func stand_off(off: float) -> void:
+	lift = off
+	_stand()
+
+
+func _enter_tree() -> void:
+	# (a copy of a thing brings its nodes with it: found again, the letters' mesh its own)
+	if _label == null and _type == null:
+		_label = get_node_or_null("print") as Label3D
+		_type = get_node_or_null("foil") as MeshInstance3D
+		if _type != null:
+			_type.mesh = _type.mesh.duplicate()
+	if _label == null and _type == null:
+		_make()
+	_lay()
+
+
+## The face's size (meters).
+func room() -> Vector2:
+	return (part["size"] as Vector2) * 0.01 if part.get("size") is Vector2 else Vector2(0.1, 0.05)
+
+
+## The font its words are set in: the one handed it, else its hand's ([method font_of]), made once.
+func font() -> Font:
+	if _font == null:
+		_font = handed if handed != null else font_of(part)
+	return _font
+
+
+## The words as they are laid on the face now ([method laid]): `{text, pixel}`.
+func laid_now() -> Dictionary:
+	var edge := edge_px(part)
+	return laid(_cased(text), font(), room(), float(part.get("fill", NUMBERS["fill"][0])), int(part.get("lines", 1)), edge)
+
+
+## The font face [param style] names: its hand's file or the machine's family, at its `weight`, its letters `spacing` apart.
+static func font_of(style: Dictionary) -> Font:
+	var hand: Dictionary = HANDS.get(String(style.get("hand", "print")), HANDS["print"])
+	var weight := int(style.get("weight", 0))
+	var base: Font = null
+	if hand.has("system"):
+		var sys := SystemFont.new()
+		var names := PackedStringArray()
+		if not String(style.get("family", "")).is_empty():
+			names.append(String(style["family"]))
+		names.append_array(PackedStringArray(hand["system"] if not (hand["system"] as Array).is_empty()
+			else HANDS["serif"]["system"]))
+		sys.font_names = names
+		if weight > 0:
+			sys.font_weight = weight
+		base = sys
+	else:
+		var path := String(hand.get("font", ""))
+		base = load(path) as Font if not path.is_empty() and ResourceLoader.exists(path) else ThemeDB.fallback_font
+	var spacing := float(style.get("spacing", 0.0))
+	var varied := weight > 0 and not hand.has("system")
+	if not varied and is_zero_approx(spacing):
+		return base
+	var fv := FontVariation.new()
+	fv.base_font = base
+	if varied:
+		if bool(hand.get("varies", false)):
+			fv.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): weight}
+		elif weight >= 600:
+			fv.variation_embolden = clampf(float(weight - 400) / 500.0, 0.0, 1.0)
+	fv.spacing_glyph = roundi(spacing * 0.01 * float(PX))
+	return fv
+
+
+## The edge drawn round each letter of face [param style]'s words (pixels at [constant PX]): what it asks (`rim`), else its
+## hand's own stroke, else none.
+static func edge_px(style: Dictionary) -> float:
+	if style.has("rim"):
+		return float(style.get("rim_width", NUMBERS["rim_width"][0])) * 0.01 * float(PX)
+	return float((HANDS.get(String(style.get("hand", "print")), {}) as Dictionary).get("stroke", 0.0))
+
+
+## [param words] laid on a face [param size] (meters) in [param f]: broken over the number of lines, up to [param lines], that
+## sets them largest (words written with a line break keep theirs), inside [param fill] of its width and that share of
+## [constant TALL] of its height, an [param edge] (pixels) round each letter counted. `{text, pixel}`: the words with their
+## breaks, and a pixel's size (meters) at [constant PX]. Pure.
+static func laid(words: String, f: Font, size: Vector2, fill: float, lines: int, edge := 0.0) -> Dictionary:
+	var best := {"text": words, "pixel": 0.0}
+	var written := words.contains("\n")
+	var bits := words.split(" ", false)
+	for n in range(1, (1 if written else clampi(lines, 1, maxi(bits.size(), 1))) + 1):
+		var broken := words if written or n == 1 else _broken(bits, n, f)
+		var rows := broken.split("\n")
+		var widest := 1.0
+		for row in rows:
+			widest = maxf(widest, f.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x)
+		widest += 2.0 * edge
+		var tall := maxf(f.get_height(PX) * float(rows.size()) + 2.0 * edge, 1.0)
+		var pixel := minf(size.x * fill / widest, size.y * fill * TALL / tall)
+		if pixel > float(best["pixel"]) * 1.02:
+			best = {"text": broken, "pixel": pixel}
+	return best
+
+
+## [param bits] (words) over [param n] lines as even as they go: each line filled to the mean width before the next begins.
+static func _broken(bits: PackedStringArray, n: int, f: Font) -> String:
+	var widths := PackedFloat32Array()
+	var whole := 0.0
+	var gap := f.get_string_size(" ", HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x
+	for b in bits:
+		widths.append(f.get_string_size(b, HORIZONTAL_ALIGNMENT_LEFT, -1, PX).x)
+		whole += widths[widths.size() - 1] + gap
+	var rows := PackedStringArray()
+	var row := PackedStringArray()
+	var run := 0.0
+	var done := 0.0
+	for i in bits.size():
+		var w := widths[i] + gap
+		var left := n - rows.size()
+		# (a line is closed once it has its share of what is left - never the last, which takes the rest)
+		if not row.is_empty() and left > 1 and run + w * 0.5 > (whole - done) / float(left):
+			rows.append(" ".join(row))
+			done += run
+			row = PackedStringArray()
+			run = 0.0
+		row.append(bits[i])
+		run += w
+	rows.append(" ".join(row))
+	return "\n".join(rows)
+
+
+func _cased(words: String) -> String:
+	return words.to_upper() if bool(part.get("caps", false)) else words
+
+
+## Its nodes, made on the app's thread: printed words a [Label3D] in the face's ink; a foil's letters a [TextMesh] of its
+## material, with a [Label3D] under them showing only its edge where the face asks one.
+func _make() -> void:
+	var edge := edge_px(part)
+	if foil == null or edge > 0.0:
+		_label = Label3D.new()
+		_label.name = "print"
+		_label.font = font()
+		_label.font_size = PX
+		_label.shaded = true
+		_label.double_sided = false
+		_label.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+		_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var ink := Color.html(String(part.get("ink", "#141414")))
+		_label.modulate = ink if foil == null else Color(ink, 0.0)
+		_label.outline_size = roundi(edge)
+		_label.outline_modulate = Color.html(String(part["rim"])) if part.has("rim") else ink
+		add_child(_label)
+	if foil != null:
+		_type = MeshInstance3D.new()
+		_type.name = "foil"
+		var tm := TextMesh.new()
+		tm.font = font()
+		tm.font_size = PX
+		tm.curve_step = CUT
+		tm.depth = maxf(float(part.get("raised", NUMBERS["raised"][0])) * 0.01, LEAF)
+		tm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		tm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		tm.material = foil
+		_type.mesh = tm
+		_type.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_type)
+	_stand()
+
+
+## Its nodes as far off the face as it stands: a foil's letters resting on the face, the edge under them.
+func _stand() -> void:
+	if _label != null:
+		_label.position = Vector3(0.0, 0.0, lift)
+	if _type != null:
+		_type.position = Vector3(0.0, 0.0, lift + LIFT + (_type.mesh as TextMesh).depth * 0.5)
+
+
+## The words it says set on its nodes, laid and fitted ([method laid]).
+func _lay() -> void:
+	var l := laid_now()
+	if _label != null:
+		_label.text = String(l["text"])
+		_label.pixel_size = float(l["pixel"])
+	if _type != null:
+		var tm: TextMesh = _type.mesh
+		tm.text = String(l["text"])
+		tm.pixel_size = float(l["pixel"])
+		_type.visible = not text.is_empty()
+
+
+## A face's lettering as [param p] (as written) says it, made safe into [param out]: only what it says, a `foil` only where it
+## names one of the thing's [param mats].
+static func sanitize(p: Dictionary, out: Dictionary, mats: Dictionary) -> void:
+	var words := Props._text(p.get("text", ""), 200) if p.get("text") is String else ""
+	if not words.is_empty():
+		out["text"] = words
+	var hand := String(p["hand"]).strip_edges().to_lower() if p.get("hand") is String else ""
+	if HANDS.has(hand):
+		out["hand"] = hand
+	if p.get("family") is String and not String(p["family"]).strip_edges().is_empty():
+		out["family"] = Props._text(p["family"], 60)
+	if p.has("caps"):
+		out["caps"] = Props._flag(p["caps"])
+	for k in ["ink", "rim"]:
+		if p.get(k) is String and not String(p[k]).strip_edges().is_empty():
+			out[k] = Props._color(p[k], "#141414")
+	for k in NUMBERS:
+		if p.has(k):
+			var n: Array = NUMBERS[k]
+			out[k] = Props._num(p[k], float(n[0]), float(n[1]), float(n[2]))
+	var of_mat := String(p["foil"]).strip_edges() if p.get("foil") is String else ""
+	if mats.has(of_mat) and not of_mat.is_empty():
+		out["foil"] = of_mat
+
+
+## A face's lettering as an agent is told it: every field, and every hand by its key.
+static func told() -> String:
+	var hands := PackedStringArray()
+	for k in HANDS:
+		hands.append("%s (%s)" % [k, Registry.blurb(HANDS, k)])
+	return "LETTERING, how a face's `text` is set - the words as large as fit the face, broken over lines where that sets them larger: `hand` the typeface, one of %s. `family` with hand system: the family's name. `weight` 100-900 (400 regular, 700 bold; where the hand takes any weight, else 600 and over thickens it). `spacing` between letters, hundredths of a letter's height (0 as designed; 8-20 is the wide tracking of an engraved title). `caps` true sets it all in capitals. `fill` 0.15-1: the share of the face's width the words may take (0.86 unless said) - a small title in a wide margin is a low fill. `lines`: the most lines they may be broken over (1 unless said; up to 4). `ink` their color, #rrggbb. `rim` a second color drawn round each letter (a gold title with a dark edge, a dark one with a pale halo) and `rim_width` its width, hundredths of a letter's height (6 unless said). `foil`: the name of one of the thing's own materials to CUT THE LETTERS FROM in place of ink - a gold or silver for gilt stamping (a `metal` mirrors its room and goes dark in a dim one; a polished `painted` gold reads in any light), the cover's own leather or cloth for blind embossing - standing `raised` centimeters off the face (0.02 a stamped foil, 0.05-0.15 embossed), lit and shadowed as the thing is." \
+		% ", ".join(hands)

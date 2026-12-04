@@ -79,6 +79,7 @@ func rows() -> Array:
 			away[String(k)] = true
 	var makes := desk.desk_makes()
 	var now := desk.placed_now()
+	var reach := desk.reach()
 	for k in DeskLook.THINGS:
 		if not String(k) in on:
 			continue
@@ -101,7 +102,7 @@ func rows() -> Array:
 		if makes.has(k):
 			verbs.append({"key": "own", "label": "Desk's own", "tip": "Back to the desk's own."})
 		out.append({"key": String(k), "name": String(p.get("name", DeskRows.thing_name(String(row["label"])))), "line": line,
-			"tip": String(row["blurb"]), "fields": _thing_fields(String(k), now), "values": _thing_values(String(k)),
+			"tip": String(row["blurb"]), "fields": _thing_fields(String(k), now, reach), "values": _thing_values(String(k)),
 			"group": "desk", "picture": library.pictures.of(h, shown[1], shown[2]) if not h.is_empty() else null,
 				"verbs": verbs,
 			"remove_tip": "Take it off the desk. \"+ Add a prop\" sets it out again."})
@@ -114,7 +115,7 @@ func rows() -> Array:
 		out.append({"key": key, "name": String(p.get("name", key.substr(DeskLook.KEPT.length()))),
 			"line": AWAY if away.has(key) else (library.pictures.size_of(h) if not p.is_empty() else "no longer in your library"),
 			"tip": "A prop from your library, standing on the desk as it was kept. Open its picture to turn it in 3D and refine it.",
-			"fields": _thing_fields(key, now), "values": _thing_values(key), "group": "desk",
+			"fields": _thing_fields(key, now, reach), "values": _thing_values(key), "group": "desk",
 			"picture": library.pictures.of(h, p["thing"], p["materials"]) if not p.is_empty() else null, "verbs": [],
 			"remove_tip": "Take it off the desk. It stays in your library."})
 	return out
@@ -272,6 +273,7 @@ func choices(key: String) -> PropSection:
 		# (a desk of a person's words may be designed: the designer told where it stands)
 		if shelf != null:
 			shelf.show = DESIGN_DESK
+			shelf.own_made = _desk_built()
 		return shelf
 	if not DeskLook.THINGS.has(key) or not PropMakes.ROLES.has(key):
 		return null
@@ -340,9 +342,7 @@ func model_of(key: String) -> Dictionary:
 		var k := _desk_kept()
 		return await PropStudio.model(k["thing"], k["materials"], String(k["hash"]))
 	if key == DESK:
-		var v := _desk_values()
-		var size := DeskLook.desk_size(desk.desk_seed())
-		var made: Dictionary = await DeskMake.away(func() -> Dictionary: return DeskMake.made(v, size))
+		var made: Dictionary = await (_desk_built()["maker"] as Callable).call()
 		return {} if made.is_empty() else {"node": made["node"], "box": made["size"], "size": PropStudio.size_text(made["size"])}
 	var p := prop_of(key)
 	if p.is_empty():
@@ -368,7 +368,7 @@ func set_field(key: String, field: String, value: Variant) -> String:
 	if field == "turn" and not DeskLook.row_of(key).is_empty() and key != "mat":
 		desk.set_turn(key, value)
 		return ""
-	if _thing_fields(key, {}).has(field):
+	if _thing_fields(key, {}, Rect2()).has(field):
 		if field == "size":
 			desk.set_thing_size(key, value)
 		else:
@@ -391,15 +391,14 @@ func set_field(key: String, field: String, value: Variant) -> String:
 
 ## What a person tunes on thing [param key]'s entry: its turn, and - a thing the packer places (never the lamp, which stands
 ## where its light hangs, nor the mat) - where it lies and how large, each unset field saying what it is now ([param now]:
-## where each thing stands, [method DeskRows.placed_now]).
-func _thing_fields(key: String, now: Dictionary) -> Dictionary:
+## where each thing stands, [method DeskRows.placed_now]; [param reach]: where a hand may set one, [method DeskRows.reach]).
+func _thing_fields(key: String, now: Dictionary, reach: Rect2) -> Dictionary:
 	var row := DeskLook.row_of(key)
 	if row.is_empty() or bool(row.get("layer", false)):
 		return {}
 	if bool(row.get("aims", false)):
 		return TURN
 	var out: Dictionary = TURN.merged(PLACE.duplicate(true))
-	var reach := desk.reach()
 	var at: Vector2 = now.get(key, Vector2.ZERO)
 	out["x"].merge({"min": snappedf(reach.position.x, 0.005), "max": snappedf(reach.end.x, 0.005),
 		"default": snappedf(at.x, 0.005)},
@@ -436,7 +435,7 @@ func _thing_values(key: String) -> Dictionary:
 func _desk_row() -> Dictionary:
 	var spec := desk.desk_spec()
 	var v := _desk_values()
-	var size := DeskLook.desk_size(desk.desk_seed())
+	var built := _desk_built()
 	var kept := _desk_kept()
 	var verbs: Array = [{"key": "roll", "label": "Roll",
 		"tip": "Another desk, by a new number: everything you have not set drawn again - the top, where each thing lies and how it looks. What is on the desk stays."},
@@ -456,11 +455,19 @@ func _desk_row() -> Dictionary:
 				"remove_off": "The desk stays: everything stands on it."}
 	return {"key": DESK, "name": "The desk", "line": DeskMake.top_line(v), "group": "the_desk",
 		"tip": "The desk everything stands on: what its top is made of, its color, boards and edge, a pattern inlaid in it.",
-		"picture": library.pictures.of_made(DeskMake.hash_of(v, size),
-			func() -> Dictionary: return await DeskMake.away(func() -> Dictionary: return DeskMake.made(v, size))),
+		"picture": library.pictures.of_made(String(built["hash"]), built["maker"]),
 		"verbs": verbs, "values": set,
 		"fields": CODE.merged(DeskMake.shown_for(spec, DeskLook.desk_own(desk.desk_seed()), DeskMake.TOP)),
 		"remove_off": "The desk stays: everything stands on it."}
+
+
+## The desk's own as it is built alone, for its picture and its 3D view ([member MakeShelf.own_made]'s shape): its top as the
+## note set it over what its number drew.
+func _desk_built() -> Dictionary:
+	var v := _desk_values()
+	var size := DeskLook.desk_size(desk.desk_seed())
+	return {"hash": DeskMake.hash_of(v, size), "line": DeskMake.top_line(v),
+		"maker": func() -> Dictionary: return await DeskMake.away(func() -> Dictionary: return DeskMake.made(v, size))}
 
 
 ## The prop kept in the library playing the desk ([constant DeskMake.ROLE]) as [method prop_of] answers one, {} for the desk's

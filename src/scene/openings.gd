@@ -31,6 +31,11 @@ const DEFAULT := "none"
 ## long before the first sound ([method Director._bookend_fade]).
 const SETTLE := 3.0
 const TITLE_LEAST := 3.5
+## A picture coming into focus as it fades up ([member ShowFeed.focus_in]): thrown this far out of focus at the show's first
+## frame (a Gaussian's sigma, a share of the frame's height) - nothing to be made out but vague colors.
+const FOCUS_WIDE := 0.15
+## Where a focus pull eased through its log ends ([method soft]): half a pixel at 1080.
+const SHARP := 0.0005
 
 
 ## [param key] if it is a way of opening, else [constant DEFAULT].
@@ -46,6 +51,22 @@ static func blurred(key: String) -> bool:
 ## Is the show's name up through [param key]'s intro?
 static func titled(key: String) -> bool:
 	return bool(Registry.field(ROWS, known(key), "title", false))
+
+
+## A blur's sigma [param k] of the way (0-1) from [param wide] to sharp, eased through its log, as a lens finds its focus: 0
+## once there.
+static func soft(k: float, wide: float) -> float:
+	return wide * pow(SHARP / wide, clampf(k, 0.0, 1.0)) if k < 1.0 else 0.0
+
+
+## How far out of focus the picture is [param t] seconds into a show that takes [param over] seconds from its first frame to
+## come into focus: a blur's sigma (a share of the frame's height), closing as a lens's blur circle does while its focus is
+## pulled at one speed - evenly, eased at each end - so it is sharp only as the time runs out. 0 from then on, and where it takes
+## none. Pure.
+static func focus_sigma(t: float, over: float) -> float:
+	if over <= 0.0 or t >= over:
+		return 0.0
+	return FOCUS_WIDE * (1.0 - smoothstep(0.0, 1.0, maxf(t, 0.0) / over))
 
 
 ## How long before the show opens at [param opening] (seconds into it) the intro is over ([constant SETTLE]): as long

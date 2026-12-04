@@ -111,6 +111,7 @@ var _body := ""                  # the body as last read from or written to _pat
 var _dialog: Window = null       # the one dialog open at a time (file or confirmation)
 var _syncing := false            # a programmatic write to the box must not mark it edited
 var _imported := ""              # the document whose settings the panel took last ([method _import])
+var _took := false               # the document's own settings were taken in: NO SETTING IS WRITTEN BEFORE THEY ARE
 # The file as last read for its fields ([method _field_source]): what it was (its path, when it was written), its bytes
 # and text, and each field found in it.
 var _field_at: Array = []
@@ -389,9 +390,11 @@ func _write_body(force: bool) -> bool:
 
 
 ## Write the panel's settings now if they differ from what was last written - the autosave's
-## own write, without its quiet period. Refused where the autosave is (a render, a probe).
+## own write, without its quiet period. Refused where the autosave is (a render, a probe), and until the document's own
+## settings were taken in ([method _import]): a panel asked for its words while its note is still opening holds its cards'
+## defaults, and a document that would not parse is left as its author wrote it.
 func _flush() -> void:
-	if not capture.is_valid() or (Settings.is_read_only() and not _autosave_for_test):
+	if not capture.is_valid() or not _took or (Settings.is_read_only() and not _autosave_for_test):
 		return
 	var snap := _snapshot()
 	if snap.is_empty() or snap == _saved:
@@ -469,7 +472,7 @@ func _process(_delta: float) -> void:
 	_poll_body(now)
 	var snap := _snapshot()
 	_take_stock(snap)
-	if not capture.is_valid():
+	if not capture.is_valid() or not _took:
 		return
 	if snap != _seen:
 		_seen = snap
@@ -795,6 +798,7 @@ func _import(raw: String, quiet := false) -> void:
 	# mismatch the instant a document is opened and writes it straight back.
 	_seen = _snapshot()
 	_saved = _seen
+	_took = true
 	_settled_ms = Time.get_ticks_msec()
 
 

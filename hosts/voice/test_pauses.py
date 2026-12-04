@@ -576,7 +576,8 @@ def test_a_rest_is_never_cut_in_a_hiss():
 def test_a_rest_goes_between_the_words_hisses():
     """Where a vowel runs straight into the next word's fricative, and the fricative's tail is quieter than
     where they meet ("a five"), the quietest place is inside the hiss: `_between` ends the search where the
-    next word's hiss begins, starts it where this word's ends, and leaves a hiss two words share alone."""
+    next word's hiss begins, starts it where this word's ends, and cuts a hiss two words share at its quietest place
+    (control: the whole window searched, the cut goes in the faint end of the second word's hiss)."""
     import numpy as np
     from backends.piper import SPLICE_QUIET, _between, _trough
 
@@ -614,9 +615,13 @@ def test_a_rest_goes_between_the_words_hisses():
              + word(0.300, 0.45)).astype(np.float32)
     at = cut(audio, 0.090, 0.320, True, True)
     ok(0.180 <= at <= 0.210, "between two hisses, the cut is in the gap (%.4f s)" % at)
-    audio = (word(0.0, 0.100) + hiss(0.095, 0.300, 0.03, 0.03) + word(0.300, 0.45)).astype(np.float32)
-    lo, hi = int(0.090 * SR), int(0.320 * SR)
-    eq(_between(audio, lo, hi, SR, peak, True, True), (lo, hi), "one hiss two words share leaves the window as it is")
+    # "does, for": the z fades to a dip at 0.180 as the f comes in, one run; the f's last stretch faint, the vowel after
+    audio = (word(0.0, 0.100) + hiss(0.095, 0.180, 0.03, 0.006) + hiss(0.180, 0.265, 0.006, 0.03)
+             + hiss(0.265, 0.300, 0.0015, 0.0015) + word(0.300, 0.45)).astype(np.float32)
+    plain = _trough(audio, int(0.090 * SR), int(0.310 * SR), SR, quiet) / SR
+    ok(plain > 0.26, "control: the whole window searched, the cut is in the f's faint end (%.4f s)" % plain)
+    at = cut(audio, 0.090, 0.310, True, True)
+    ok(0.160 <= at <= 0.200, "one hiss two words share is cut where one gives way to the other (%.4f s)" % at)
 
 
 @check

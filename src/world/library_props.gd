@@ -24,6 +24,7 @@ var pictures := PropPictures.new()
 ## whoever makes this - the table show's episodes ([TableEpisode]); none, nothing is seen.
 var seen_root := ""
 var _library: Array = []          # ThingLibrary.entries(), as last read
+var _library_from: Variant = null # the held listing it was read from ([method ThingLibrary.entries_held])
 var _library_t := -INF
 var _kept_by := {}                # what kept_by_hash and held_by_hash answer, worked out once a read
 var _held_by := {}
@@ -177,11 +178,16 @@ func refresh() -> void:
 	_library_t = -INF
 
 
-## The props kept, as last read (again once [constant LIBRARY_FRESH] has passed).
+## The props kept, as last read: looked at again once [constant LIBRARY_FRESH] has passed, and read again only where a prop's
+## file has changed since ([method ThingLibrary.entries_held]).
 func entries() -> Array:
 	if Time.get_ticks_msec() * 0.001 - _library_t > LIBRARY_FRESH:
-		_library = ThingLibrary.entries()
 		_library_t = Time.get_ticks_msec() * 0.001
+		var held := ThingLibrary.entries_held()
+		if _library_from != null and is_same(held, _library_from):
+			return _library
+		_library_from = held
+		_library = held.duplicate(true)
 		_kept_by = {}
 		_held_by = {}
 		for e in _library:

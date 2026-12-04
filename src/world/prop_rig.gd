@@ -285,20 +285,17 @@ func face_xf(name: String) -> Transform3D:
 	return _in_node(f["node"]) * (f["xform"] as Transform3D)
 
 
-## Face [param name] saying [param text] where it has words of its own ([constant Props.SHAPES] `face`'s `text`) - or made to, in
-## its hand and ink, where it has none.
-func say(name: String, text: String) -> void:
+## Face [param name] saying [param text] in its own lettering ([FaceWords]) in place of the words it was written with - or made
+## to, printed in its hand and ink, where it was written with none. Hands back its words (null where it has no such face).
+func say(name: String, text: String) -> FaceWords:
 	if not _faces.has(name):
-		return
+		return null
 	var f: Dictionary = _faces[name]
-	var part: Dictionary = f["part"]
 	if not f.has("words"):
-		var p := part.duplicate()
-		p["text"] = text
-		f["words"] = Props.face_words(p, f["xform"])
+		f["words"] = Props.face_words(f["part"], f["xform"])
 		(f["node"] as Node).add_child(f["words"])
-		return
-	Props.fit_words(f["words"], text, (part["size"] as Vector2) * 0.01)
+	(f["words"] as FaceWords).say(text)
+	return f["words"]
 
 
 ## The working part [param name]'s node (what its joint turns, a whole group's); null where there is none.

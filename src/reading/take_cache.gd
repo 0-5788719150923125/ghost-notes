@@ -29,6 +29,11 @@ static func key_of(voice: String, meta: Dictionary, args: Dictionary) -> String:
 	return ctx.finish().hex_encode()
 
 
+## Where [param key]'s audio is kept (absolute), whether or not it is.
+static func wav_of(key: String) -> String:
+	return ProjectSettings.globalize_path(root).path_join(key) + ".wav"
+
+
 ## What is kept under [param key]: `{wav (absolute), out (the host's reply as it came, its `wav` this file)}`, {} for nothing.
 static func find(key: String) -> Dictionary:
 	var base := ProjectSettings.globalize_path(root).path_join(key)

@@ -19,7 +19,8 @@ extends Node
 ## - a dial moved while a piece is on the worker waits for it: the chain is untouched until the piece is back;
 ## - Stop with a piece on the worker leaves no worker in the chain and nothing of the reading behind;
 ## - a take lands on a worker: asked to land, nothing is decoded in the call; landed, it is the file's samples in the
-##   queue, and kept under its key ([TakeCache], moved aside);
+##   queue, and kept under its key ([TakeCache], moved aside); the last sentence joined, the show is told how long it is
+##   ([member Spectrum.stream_length]; control: none before it lands);
 ## - a long script's plan is a worker's ([method ReadingPanel.plan_ahead]): Play plans nothing in the call and asks
 ##   the host for nothing, Play again changes nothing, and when the plan lands Play carries on - the plan is the one
 ##   [method ReadingPlan.make] makes here, and the host is asked for the window's first sentences;
@@ -268,7 +269,9 @@ func _check_a_take_lands_on_a_worker() -> void:
 	_ok(s.chunks.size() == 1, "one sentence planned (%d)" % s.chunks.size())
 	var lead := s._pending.size()
 	_ed._sr = RATE
+	Spectrum.stream_length = 0.0
 	s._land(wav, 0, [], [], "stream-chain-check", {"sample_rate": RATE, "wav": wav})
+	_ok(Spectrum.stream_length == 0.0, "control: a reading whose last sentence is not made yet has told the show a length")
 	_ok(s._landing.size() == 1 and s._ready_takes.is_empty() and s._pending.size() == lead,
 		"asked to land, nothing is decoded in the call")
 	var waited := 0
@@ -283,6 +286,11 @@ func _check_a_take_lands_on_a_worker() -> void:
 		== decoded,
 		"...and the queue holds the file's samples (%d)" % decoded.size())
 	_ok(not TakeCache.find("stream-chain-check").is_empty(), "...kept under its key by the worker")
+	# its last sentence joined and its outro on the stream, the show is told how long it is
+	_ok(s._end_at >= at + decoded.size()
+		and is_equal_approx(Spectrum.stream_length, Spectrum.stream_origin() + float(s._end_at) / float(RATE)),
+		"the show is not told its length once the reading's end is made: %.2f s, the stream ending at frame %d"
+			% [Spectrum.stream_length, s._end_at])
 	TakeCache.root = cache_was
 	s._reset_playback()
 	for f in DirAccess.get_files_at(dir.path_join("cache")):

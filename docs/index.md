@@ -120,6 +120,7 @@ How things get drawn and how a heavy scene stays interactive: thousands of shape
 - [`fonts.gd`](../src/render/fonts.gd) **Fonts** - the type faces the app sets words in, by key (OFL fonts, `fonts/cards/`)
 - [`frame_forge.gd`](../src/render/frame_forge.gd) **FrameForge** - scene geometry built off the main thread, so a heavy scene frame never blocks the UI
 - [`graphics.gd`](../src/render/graphics.gd) **Graphics** - how finely the stage is drawn, live and in an export
+- [`intro_blur.gd`](../src/render/intro_blur.gd) **IntroBlur** - a picture thrown out of focus
 - [`late_label.gd`](../src/render/late_label.gd) **LateLabel** - words laid on a thing, made where the app's thread may not touch a `Label3D`
 - [`lens3d.gd`](../src/render/lens3d.gd) **Lens3D** - a positionable perspective camera for the unified 3D path
 - [`mesh3d.gd`](../src/render/mesh3d.gd) **Mesh3D** - a tiny software 3D mesh for the 2D canvas
@@ -523,6 +524,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`clipped_photos_part.gd`](../src/world/clipped_photos_part.gd) **ClippedPhotosPart** - photos paper-clipped to a book's pages, lifted off while the words under them are read
 - [`clock_part.gd`](../src/world/clock_part.gd) **ClockPart** - a flip clock over show time
 - [`contact_sounds.gd`](../src/world/contact_sounds.gd) **ContactSounds** - what hands do heard
+- [`cover_plate.gd`](../src/world/cover_plate.gd) **CoverPlate** - a painted cover's plate on a book's board
 - [`deck_box.gd`](../src/world/deck_box.gd) **DeckBox** - the box the deck is kept in, when an episode has one
 - [`deck_shuffle.gd`](../src/world/deck_shuffle.gd) **DeckShuffle** - every move the deck makes between readings, and where each of its cards is during one
 - [`desk_dress.gd`](../src/world/desk_dress.gd) **DeskDress** - a desk dressed round what a format shows on it (a pop-up book open on it, a tablet lying on it)
@@ -552,6 +554,7 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`environment_sound_tools.gd`](../src/world/environment_sound_tools.gd) **EnvironmentSoundTools** - what a designer refining a sound round a scene can do while it works on it with the author (`EnvironmentSoundDesign`, `WriterChat`)
 - [`episode_pace.gd`](../src/world/episode_pace.gd) **EpisodePace** - an episode's pen at the desk (`DeskPace`), and under a book's pen as it is read (`ReadPace`)
 - [`face_form.gd`](../src/world/face_form.gd) **FaceForm** - a mask
+- [`face_words.gd`](../src/world/face_words.gd) **FaceWords** - the words on a prop's face (`Props.SHAPES` `face`)
 - [`film_lengths.gd`](../src/world/film_lengths.gd) **FilmLengths** - how long each film a note plays runs, from what it was handed
 - [`film_panel.gd`](../src/world/film_panel.gd) **FilmPanel** - a frame of real footage on a page that frames scenes (`FramedScenesPart`), cast among the scenes
 - [`films_part.gd`](../src/world/films_part.gd) **FilmsPart** - what a world's screens play over show time
@@ -574,10 +577,10 @@ What any format's 3D world is made of (next/formats_as_data.md): the things in i
 - [`head_part.gd`](../src/world/head_part.gd) **HeadPart** - the world's eye as a person's head, performed over the words, a part any format with a world and a set names
 - [`ink.gd`](../src/world/ink.gd) **Ink** - a formula written by hand, as a function of time
 - [`ink_picture.gd`](../src/world/ink_picture.gd) **InkPicture** - THE ONE WAY INK BECOMES VISIBLE. A page's ink is drawn once, off the app's thread and off the tree, into a picture that says of each point how much ink is on it, which of the page's writes put it ...
-- [`intro_blur.gd`](../src/world/intro_blur.gd) **IntroBlur** - the intro's blur
 - [`lamp_part.gd`](../src/world/lamp_part.gd) **LampPart** - a lamp switched on and off over show time
 - [`layout.gd`](../src/world/layout.gd) **Layout** - things laid out on a surface by a recipe
 - [`layout_placer.gd`](../src/world/layout_placer.gd) **LayoutPlacer** - things stood one by one on a surface by a recipe's `place` row (`Layout`)
+- [`leaf_line.gd`](../src/world/leaf_line.gd) **LeafLine** - a leaf's paper as a book's leaf shader bends it (`BoundBookPart.LEAF_SHADER`), for every shader that has to keep to one side of a leaf
 - [`legal_pad.gd`](../src/world/legal_pad.gd) **LegalPad** - the surface a pen writes on (`PagePart`) over a pad's pages
 - [`letter_pace.gd`](../src/world/letter_pace.gd) **LetterPace** - a letter's pen (`DeskPace`)
 - [`letter_part.gd`](../src/world/letter_part.gd) **LetterPart** - somebody writing a letter at a desk, reading it aloud as the pen puts it down

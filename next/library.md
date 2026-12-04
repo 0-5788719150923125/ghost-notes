@@ -2,7 +2,11 @@
 
 **Status.** Built: the library (`user://library/`) holds kept props, voices, sounds, deliveries, environment elements, ornaments
 and textures. It is browsed in the Dex and searched by the set dresser. The Props card, roles any make can play, props refined into
-versions and agent-written surfaces are built too; a book is one make, read open or lying closed in a desk's stack (`BookMake`);
+versions and agent-written surfaces are built too; a book is one make, read open or lying closed in a desk's stack (`BookMake`),
+its cover the make's own: a face's words are lettered as the face says (`FaceWords`: a typeface, a size on the face, an ink and
+a rim, or letters cut from one of the thing's materials and raised - gilt, blind embossing), a book says its title and author
+on them, and a painted cover is a plate on its `cover` face (`CoverPlate`), the book's Props entry and its every version shown
+with the note's own title, author and cover picture (`BookProps`);
 and the desk itself is one prop for every desk, the Dispatch desk's and each desk format's (`DeskMake`): its top's properties
 set or rolled on the Props card, the mat a thing of its own. The desk is a role too (`PropMakes` `desk`): at a desk format a kept
 prop plays it, any shape, its working surface its part named `top` (`DeskMake.surface_of`) - stood with that surface where the
@@ -19,6 +23,9 @@ refined into versions like any prop. Awaiting the author's verdict on a first re
 - Books standing on a shelf. A book's make lies open or closed (`BookMake`); a format that asks for a shelf would stand it closed
   and upright, a row of them, its spine's words on a `spine` face as the cover's are on `title`. A desk's stack is one make in
   several cloths: a stack of different kept books waits on many props in one role.
+- Lettering a painter makes. A face's words are type (`FaceWords`); a face that says how its lettering is painted would have
+  the Pictures library paint the scene's words in that style on a plain ground, cut the ground away and show the picture on the
+  face, the type standing until it lands. To judge: whether an image model spells a title reliably enough to show unread.
 - Face programs. The terminal, radar, scope, phone screens and clock cards are 2D programs drawn by `DispatchScreens`. Made a
   registry any face can name (`shows: terminal`), they would let a kept terminal set on a table run.
 - A table show that feeds its things, such as a television at the table showing a picture.

@@ -489,6 +489,7 @@ func _open_note_panel(path: String) -> void:
 func _begin_song(path: String, show: Dictionary) -> void:
 	Spectrum.lead_in = Director.intro_hold
 	Spectrum.tail = Director.outro_hold
+	Director.part_way = false      # a file plays its own clock: sought within, never begun again
 	Spectrum.begin(path)
 	if not Spectrum.has_audio():
 		return
@@ -554,6 +555,7 @@ func _begin_session(audio_path := "") -> void:
 	#file got loaded.
 	Spectrum.lead_in = Director.intro_hold
 	Spectrum.tail = Director.outro_hold
+	Director.part_way = false      # a file plays its own clock: sought within, never begun again
 	Spectrum.begin(audio_path)
 	Director.attach(_stage_host(), _format)
 	_attach_subtitles()
@@ -1107,6 +1109,7 @@ func _begin_generative_take(path: String) -> bool:
 	Spectrum.stop()
 	Spectrum.lead_in = Director.intro_hold
 	Spectrum.tail = Director.outro_hold
+	Director.part_way = false      # a file plays its own clock: sought within, never begun again
 	Spectrum.begin(path)
 	if not Spectrum.has_audio() or Spectrum.audio_path() != path:
 		Spectrum.stop()

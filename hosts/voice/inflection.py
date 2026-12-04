@@ -181,7 +181,8 @@ RULES: dict = {
     "question": {
         "label": "Question",
         "blurb": "A sentence ending in a question mark rises on its last word, unless it asks with a wh-word in front.",
-        "fields": {"rise": 6.0, "dip": 0.7, "on_vowel": 1.0, "flatten": 0.8, "slow": 1.0, "stretch": 1.0, "wh": 0.0,
+        # a low rise, gentle: past four semitones, or the whole of it on the stressed vowel, a question sounds astonished
+        "fields": {"rise": 3.5, "dip": 0.5, "on_vowel": 0.6, "flatten": 0.8, "slow": 1.0, "stretch": 1.0, "wh": 0.0,
                    "voice": 1.0},
         "fn": question,
     },

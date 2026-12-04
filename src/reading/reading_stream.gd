@@ -22,6 +22,8 @@ class_name ReadingStream
 var panel: ReadingPanel
 
 const LOOKAHEAD := 2           # chunks in flight; 1 would stall at every seam
+## Seconds of sound the ring must have to play before a push waits for the bed's worker rather than render the bed itself.
+const BED_IN_HAND := 0.25
 # ...and a bound on how much finished audio may sit ahead of the playhead. LOOKAHEAD throttles concurrency, not
 # depth: without this the whole chapter is decoded and queued within a minute, and a tone or pace change has
 # nothing left to affect. It must comfortably exceed the generator's own ring (131071 frames, 5.94 s at 22050),
@@ -301,6 +303,7 @@ func plan(body: String) -> void:
 			_voices.append(who)
 	_fade_len = float(made["fade"])
 	_start_chunk = 0
+	Director.part_way = false
 	_seek_k = -1
 	_chunk_t = ReadingPlan.timeline(chunks)
 	_real = PackedFloat32Array()
@@ -420,6 +423,7 @@ func speak_from(k: int) -> void:
 func _start_at(k: int) -> int:
 	k = clampi(k, 0, maxi(0, chunks.size() - 1))
 	_start_chunk = k
+	Director.part_way = k > 0
 	if k > 0:
 		_pending = PackedFloat32Array()
 		_read = 0
@@ -712,15 +716,14 @@ func _pump() -> void:
 		var s := panel._cast.cfg_of(String((chunks[idx] as Dictionary).get("speaker", "")))
 		var args: Dictionary = panel._request_args(s, chunks[idx])
 		var key: String = panel.take_key(s, args)
-				# A sentence said before ([TakeCache]) lands as the host's reply would - no host asked
+				# A sentence said before ([TakeCache]) lands as the host's reply would - no host asked - read by the worker where
+				# it is kept: nothing of it is copied on this thread
 		var kept := TakeCache.find(key)
 		if not kept.is_empty():
-			var copy := TakeCache.copy_out(key, ReadingPanel.TAKE_DIR + "/chunk_%d_%d.wav" % [idx, _epoch])
-			if not copy.is_empty():
-				var out: Dictionary = kept["out"]
-				panel._sr = int(out.get("sample_rate", panel._sr))
-				_land(copy, idx, out.get("tokens", []), out.get("phones", []))
-				continue
+			var out: Dictionary = kept["out"]
+			panel._sr = int(out.get("sample_rate", panel._sr))
+			_land(TakeCache.wav_of(key), idx, out.get("tokens", []), out.get("phones", []))
+			continue
 		_in_flight += 1
 		var id := panel._host.request("", panel._cast.voice_id_of(s),
 			ReadingPanel.TAKE_DIR + "/chunk_%d_%d.wav" % [idx, _epoch], args, null)
@@ -944,6 +947,10 @@ func _drain_ready() -> void:
 			_bar_outro = float(outro) / float(panel._sr)
 			# the show's sound goes out over the last of the hold ([method ShowFeed.end_gain]); an outro mark's fade is its own
 			_end_at = _join.frames if end < 0 else -1
+			# ...and the show learns how long it is: what a format does in its outro hold (a book shut, the picture gone
+			# out) it does live as its render does
+			if _end_at >= 0:
+				Spectrum.stream_length = Spectrum.stream_origin() + float(_end_at) / float(panel._sr)
 			_rebar()
 		panel._set_status("Chunk %d of %d - %.0fs of audio ready."
 			% [_next_to_play, chunks.size(), float(_join.frames) / float(panel._sr)])
@@ -1021,9 +1028,13 @@ func tick(delta: float) -> void:
 	_pump_fx()
 	var n := mini(int(playback.get_frames_available()), _wet.size() - _wet_read)
 		# the place is rendered ahead on a worker ([method Soundscape.prefetch]); a frame takes at most half a second of
-		# it, so filling the ring at the start is spread over frames
+		# it, so filling the ring at the start is spread over frames - and, while the ring has [constant BED_IN_HAND] seconds
+		# to play, no more than is rendered ([method SoundBed.ahead]): this thread never renders the bed or waits for it
 	if _env != null:
 		n = mini(n, panel._sr / 2)
+		var in_hand := _ring_capacity - int(playback.get_frames_available())
+		if _ring_capacity > 0 and float(in_hand) > BED_IN_HAND * float(panel._sr):
+			n = mini(n, _env.ahead())
 	if n <= 0:
 		return
 	var buf := _wet.slice(_wet_read, _wet_read + n)

@@ -163,7 +163,7 @@ PAD_ID = 0
 # How this backend reads a request, said on every voice's row (`voices`): a row keys the takes kept in its voice
 # (TakeCache), so raising it has every sentence kept before said again. Raised when the same request comes out
 # another take.
-READS = 14
+READS = 18
 
 LICENSE = (
     "Apache-2.0 (hexgrad/Kokoro-82M). Its training data includes synthetic audio from closed "
@@ -337,7 +337,9 @@ def kokoro_symbols(symbols: list, british: bool) -> list:
     """eSpeak's (symbol, source) pairs as Kokoro's: [(symbol, source, positions)], `positions` the
     places in `symbols` it was written from - one unit, which may be two of Kokoro's symbols (ɚ is
     əɹ) or two of eSpeak's (eɪ is A), and none for what is dropped. A syllabic consonant is a small
-    schwa before it, misaki's ᵊ. A pair is merged only inside one source: a diphthong is one word's."""
+    schwa before it, misaki's ᵊ. A pair is merged only inside one source: a diphthong is one word's. A flap that ends
+    its word is a t: Kokoro draws a word's last flap out, and the vowel before it ("it" in "cut it out" twice as long
+    as said with a t, "it," held into the comma), where a flap inside a word ("butter") it says at its length."""
     table = _BRITISH if british else _AMERICAN
     longest = max(len(k) for k in table)
     out: list = []
@@ -364,12 +366,25 @@ def kokoro_symbols(symbols: list, british: bool) -> list:
                 took, written = size, table[key]
                 break
         else:
-            written = table.get(sym, sym)
+            written = "t" if sym == "ɾ" and _ends_word(symbols, j) else table.get(sym, sym)
         at = tuple(range(j, j + took))
         for ch in written:
             out.append((ch, src, at))
         j += took
     return out
+
+
+def _ends_word(symbols: list, j: int) -> bool:
+    """Whether symbol `j` is its word's last sound: nothing said after it in its source."""
+    src = symbols[j][1]
+    for sym, other in symbols[j + 1 :]:
+        if other != src:
+            return True
+        if sym == " " or sym in _MARK_SYMBOLS:
+            return True
+        if sym not in (_STRESS, "ˌ", "ː"):
+            return False
+    return True
 
 
 def _one(sym: str, table: dict) -> str:
@@ -899,8 +914,8 @@ class KokoroBackend(PiperBackend):
     def _twice(self, tokens: list, voice: str, out_path: str, params: dict, cfg: dict, run, amount: float) -> dict:
         """The take read twice and written as one stereo file, each reading SHARE in its own ear (twin.py): the first
         as the request would be read alone (its sentences kept as the plain take's are), the second on the first's plan
-        in a style nudged by `amount`, its phase held to the first's. Where the two cannot be laid on one clock the first is the
-        take, alone."""
+        in a style nudged by `amount`, its phase held to the first's and its difference to the dial's width. Where the
+        two cannot be laid on one clock the first is the take, alone."""
         import numpy as np
 
         import twin
@@ -922,7 +937,7 @@ class KokoroBackend(PiperBackend):
             if laid is None:
                 print("ghost/voice: the second ear drifted from the first - this take is single", file=sys.stderr)
                 return got
-            laid = twin.held(a, laid)
+            laid = twin.kept_to(a, twin.held(a, laid), amount, sr)
             left, right = twin.ears(a.astype(np.float64), laid.astype(np.float64))
             twin.write_stereo(out_path, left, right, sr)
         finally:

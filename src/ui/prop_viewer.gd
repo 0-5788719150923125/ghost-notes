@@ -328,7 +328,7 @@ func show_version(i: int) -> void:
 	_show_versions()
 	_waiting.text = "Building it…"
 	_waiting.visible = true
-	var got: Dictionary = await _pv.model(_kept, i)
+	var got: Dictionary = await _pv.model(_kept, i, (_sec as PropSection).shown_as(_key) if _sec is PropSection else Callable())
 	if mine != _asked or not is_instance_valid(self):
 		if got.get("node") is Node:
 			(got["node"] as Node).queue_free()

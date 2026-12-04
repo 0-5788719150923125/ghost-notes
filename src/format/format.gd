@@ -260,6 +260,14 @@ static func _pictures_script(key: String) -> GDScript:
 	return _script_with(key, "pictures_in")
 
 
+## A question about a note that nothing is playing, asked of format [param key]: its script's static [param method], else the
+## first of its parts with one, called with [param args]; [param dflt] where none answers (how a pop-up fits its cover's picture,
+## `cover_fit_of_note`).
+static func of_note(key: String, method: String, args: Array, dflt: Variant = null) -> Variant:
+	var s := _script_with(key, method)
+	return s.callv(method, args) if s != null else dflt
+
+
 ## The format's script, else the first of its parts, with a static method [param method] (null where none has it), found once.
 static func _script_with(key: String, method: String) -> GDScript:
 	var at := key + "/" + method

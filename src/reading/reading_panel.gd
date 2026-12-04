@@ -926,6 +926,17 @@ func _reading_body() -> String:
 	return Macros.dated(walk.body(_doc.pull()))
 
 
+## What the note's book is read from as it stands - its words as the box shows them, and its `title`, `book`, `subtitle` and
+## `author` - with NOTHING READ ANEW, FLUSHED OR APPLIED ([method DocSource.shown]): what a card asks as it refreshes.
+## [method book_document] is the show's own, and writes what waits before it reads.
+func book_words() -> Dictionary:
+	var src := Macros.dated(walk.body(_doc.shown())) if _doc != null else ""
+	var out := {"source": src}
+	for key in ["title", "book", "subtitle", "author"]:
+		out[key] = _doc_field(src, key)
+	return out
+
+
 ## What the voice reads of [param body] and the title it announces first: `{body, title}`. A tablet chapter is
 ## read off the screen and nothing else.
 func _reading_of(body: String) -> Dictionary:
@@ -1066,7 +1077,8 @@ func book_document(body := "") -> Dictionary:
 		if not v.is_empty():
 			inks[who] = v
 	var d := publish.book({"source": src, "title": _doc_field(src, "title"), "book": _doc_field(src, "book"),
-		"author": _doc_field(src, "author"), "byline": _byline_of(src), "inks": inks, "night": Macros.written(Macros.tonight()),
+		"subtitle": _doc_field(src, "subtitle"), "author": _doc_field(src, "author"), "byline": _byline_of(src), "inks": inks,
+		"night": Macros.written(Macros.tonight()),
 			"start_words": _stream.start_words(),
 		"start_index": _stream.start_index(), "start_time": _stream.start_time()}, body)
 	# the head's phrases, where the show performs one ([HeadBank]): a format whose camera is the head moves by them

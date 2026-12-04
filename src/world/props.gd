@@ -71,7 +71,7 @@ const SHAPES := {
 	"tuft": "A BRUSH'S HAIRS: a bundle of fine hairs rising from y = 0 (where they leave the ferrule) to their tips, which bend as the brush is pulled and pressed and spring back as it lifts. `kind` round (a soft point), liner (long and fine), flat (a chisel edge, wide across x), fan (spread wide), dome (full and rounded - a blending or powder brush) or bud (a cotton swab's tip: short, dense and rounded, barely bending - it lays no paint, it lifts a small or faint spill of fresh paint); `length` (centimeters out of the ferrule), `width` (across, at the ferrule), `thick` (a flat or fan's thinness), `hairs` (6-140). Build a brush as a group: a `tube` handle, a short `lathe` or `loft` ferrule, and the tuft standing out of it - give the group a free `joint` and `points` {\"tip\": the tuft's end, \"grip\": the handle's} so it can be picked up and painted with. A cotton swab is a thin `tube` stick with a bud tuft at its end, built the same way.",
 	"grains": "LOOSE STUFF, poured and never one piece: sand, salt, sugar, snow, ash, flour, seeds, peppercorns, ground herbs, tea, powder, gravel, beads. Drawn where it lies, `at` inside the vessel that holds it - it fills that vessel's inside from the bottom up to `fill` (0-1 of the way to its rim), capped at 240 grains without enlarging them - or on the cloth or a dish, where it lies in a little heap of `amount` grains (up to 240). `grain`: one grain's size in centimeters (0.1 sugar or flour, drawn as small clumps, to 1 a pea or a bead); its material is its look, and how it behaves - heavy or light, whether it dissolves. An empty receiving vessel needs no grains part: what is poured into it arrives from the source. It is REAL: tipped, its vessel spills it from the mouth and it falls, runs and heaps where it lands, and in a liquid it sinks, floats or dissolves.",
 	"extrude": "an outline raised straight up: trays, tiles, plaques, tablets, boxes, dishes and candles of any plan - a star, a hexagon, a heart. `outline` (polygon with `sides` 3-12, star with `sides` points, circle, rect, heart, lens (pointed at both ends, as a leaf or an eye is) or drop (round behind, pointed in front) - or `points` [[x, z], ...] for any outline, which may go in and out), `size` [width, depth], `height`; optional `taper` 0-0.9 (narrower at the top), `bevel` (centimeters cut off the top edge), `wall` (centimeters: hollow, as a tray or a dish is, its floor as thick as its wall). A wax extrude takes `wick` or `wicks` as a turned candle does.",
-	"face": "A FACE THAT SHOWS SOMETHING: a flat panel, upright, facing the thing's front (+z), placed by its middle - the glass of a screen, a dial's card, a meter's scale, a label, a sticker. `size` [width, height]; `outline` rect, round (a disc or an ellipse - a round scope) or rounded (`round` its corners' radius); `turn` [-90, 0, 0] lays it face up. What it shows is the scene's, handed by the part's `name` (a terminal's `screen`, a radar's `scope`); with nothing handed it is its material - a dark glass, a white card. `lit` 0-1: how much it shines by itself (a screen, a lit dial) rather than by the room's light. `glass`, how a screen shows its picture: `curve` 0-0.3 (a tube's bulge), `lines` 0-1 (scanlines) and `line_count`, `bloom` 0-2 (a phosphor's glow round what is lit), `mono` 0-1 (black and white), `snow` 0-1, `brightness`. `text`: words printed or written on it, as large as fit (`hand` print, marker or type; `ink` their color) - a scene may hand it other words by its name.",
+	"face": "A FACE THAT SHOWS SOMETHING: a flat panel, upright, facing the thing's front (+z), placed by its middle - the glass of a screen, a dial's card, a meter's scale, a label, a sticker. `size` [width, height]; `outline` rect, round (a disc or an ellipse - a round scope) or rounded (`round` its corners' radius); `turn` [-90, 0, 0] lays it face up. What it shows is the scene's, handed by the part's `name` (a terminal's `screen`, a radar's `scope`); with nothing handed it is its material - a dark glass, a white card. `lit` 0-1: how much it shines by itself (a screen, a lit dial) rather than by the room's light. `glass`, how a screen shows its picture: `curve` 0-0.3 (a tube's bulge), `lines` 0-1 (scanlines) and `line_count`, `bloom` 0-2 (a phosphor's glow round what is lit), `mono` 0-1 (black and white), `snow` 0-1, `brightness`. `text`: words printed or written on it, set as LETTERING says - a scene may hand it other words by its name, set the same way.",
 }
 
 ## The strands: what a strand can be, and the width it is when none is given (centimeters).
@@ -335,10 +335,9 @@ const TOUCH_MOST := 24
 ## nothing - but the words written on it ([constant FACE_WORDS]).
 const SCENE_SHAPES := ["face"]
 ## A face as a table's agents are told it: a label of words lying on a thing.
-const FACE_WORDS := "WORDS ON A THING, as a flat label: a book's title on its cover or its spine, a bottle's or a jar's label, a tag, a sign, a page's heading, a box's name. `size` [width, height], standing upright facing the thing's front (+z), placed by its middle - `turn` it to lie on the surface it goes on ([-90, 0, 0] face up, on a closed book's cover; [0, 90, 0] facing the thing's right, along a spine) and set it a hair (0.02 cm) proud of that surface, its size within that face; `outline` rect, round or rounded (`round` its corners). `text` the words, as large as fit (`hand` print, marker or type; `ink` their color, #rrggbb; a line break with \\n). Its own material is the ground under the words - a paper label, the cover's own leather or cloth so the words seem printed on it. Keep the words few: a title, a name, a word or two."
-## A face's outlines; how a screen's glass shows the picture it is handed (each number's range: [constant SHAPES] `face`); the
-## hands its printed words may be in, a font each ("" is Godot's own, plain capitals); how large its words are drawn (pixels a
-## letter, before they are fitted to it) and how far off its face they stand (meters).
+const FACE_WORDS := "WORDS ON A THING, as a flat label: a book's title on its cover or its spine, a bottle's or a jar's label, a tag, a sign, a page's heading, a box's name. `size` [width, height], standing upright facing the thing's front (+z), placed by its middle - `turn` it to lie on the surface it goes on ([-90, 0, 0] face up, on a closed book's cover; [0, 90, 0] facing the thing's right, along a spine) and set it a hair (0.02 cm) proud of that surface, its size within that face; `outline` rect, round or rounded (`round` its corners). `text` the words (a line break with \\n), set as LETTERING says: a typeface, a weight, a size on the face, an ink and an edge - or letters cut from a material, as gilt and embossing are. Its own material is the ground under the words - a paper label, the cover's own leather or cloth so the words seem printed on it. Keep the words few: a title, a name, a word or two."
+## A face's outlines; how a screen's glass shows the picture it is handed (each number's range: [constant SHAPES] `face`). Its
+## words are a [FaceWords].
 const FACE_OUTLINES := ["rect", "round", "rounded"]
 const GLASS := {"curve": Vector2(0.0, 0.3), "lines": Vector2(0.0, 1.0), "line_count": Vector2(60.0, 600.0),
 	"bloom": Vector2(0.0, 2.0),
@@ -350,10 +349,6 @@ const GLASS := {"curve": Vector2(0.0, 0.3), "lines": Vector2(0.0, 1.0), "line_co
 const FUR := {"length": Vector2(0.2, 6.0), "density": Vector2(2.0, 40.0), "curl": Vector2(0.0, 1.0), "droop": Vector2(0.0, 1.0)}
 const FUR_DEFAULTS := {"length": 1.8, "density": 9.0, "curl": 0.3, "droop": 0.25}
 const FUR_SHADER := "res://shaders/prop_fur.gdshader"
-const FACE_HANDS := {"print": "", "marker": "res://fonts/hands/PatrickHand-Regular.ttf",
-	"type": "res://fonts/cards/CourierPrime-Bold.ttf"}
-const WORDS_PX := 64
-const WORDS_LIFT := 0.0003
 ## How much a face's light glints on what is glossy (Godot's own is 0.5): a lit screen is a pane, whose glint would be a broad
 ## soft one, never a point's.
 const FACE_GLINT := 0.15
@@ -402,6 +397,8 @@ static func describe(working := false) -> String:
 			continue
 		lines.append("- %s: %s" % [k, SHAPES[k]])
 	lines.append("")
+	lines.append(FaceWords.told())
+	lines.append("")
 	lines.append("MATERIALS: name each one used under `materials`, then give a part its name. A material is {\"kind\", \"color\", \"color2\", \"polish\", \"wear\", \"pattern\", \"clarity\", \"grain\", \"play\", \"rings\", \"texture\", \"bumps\", \"texture_size\", \"mottle\", \"density\", \"dissolves\"} - all but kind and color optional, numbers 0-1 except grain (centimeters), texture_size (centimeters), density (grams a cubic centimeter: below 1 a loose thing of it floats on a liquid - the kind's own when left out) and dissolves (seconds a grain of it takes to dissolve or melt in a liquid - snow 2, sugar 6, salt 10; 0 never). `polish` is how smooth and shiny it is: 0 dull and matte, with no gloss at all (raw stone, chalk, bone, unfinished wood, bare clay), 1 a mirror's gloss - each kind's own when left out. Kinds:")
 	for k in MATERIALS:
 		lines.append("- %s: %s" % [k, String((MATERIALS[k] as Dictionary)["about"])])
@@ -448,7 +445,7 @@ static func describe(working := false) -> String:
 static func describe_working() -> String:
 	var lines := PackedStringArray()
 	lines.append("PARTS A SCENE PLAYS. A scene works this prop through its NAMED parts, never by their shapes: it shows pictures on its faces, lights its lights and feeds numbers its parts follow. Keep every `name`, every face, every light and every `runs` as written unless the author asks to change one; a part renamed or left out is a part the scene can no longer work.")
-	lines.append("- A FACE (`shape` face) is where the scene shows something - a screen's picture, a dial, a label's words. Keep its `name`; its `size` may change, and its picture fills whatever size it is.")
+	lines.append("- A FACE (`shape` face) is where the scene shows something - a screen's picture, a dial, a label's words. Keep its `name`; its `size` may change, and its picture fills whatever size it is. Where the scene writes its own words on a face (a book's title and author), the face's `text` is a stand-in that shows how they will look: the scene's words replace it, set in the face's own LETTERING, which is yours to design.")
 	lines.append("- `light` on a part: {\"kind\": %s, \"color\", \"strength\" (0-8), \"reach\" (centimeters), \"angle\" (a spot's cone, degrees), \"aim\" [x, y, z] (the way a spot points, in the part's own space; left out, down), \"at\" [x, y, z] (where it is in the part, centimeters), \"falloff\" (0.2-4), \"shadows\" true, \"soft\" (0-30: how soft its shadows' edges are), \"shade\" (0-1: how dark its shadows are)} - a lamp's bulb, the glow a screen throws on what is in front of it. It is dark until the scene lights it." % " or ".join(PackedStringArray(LIGHT_KINDS)))
 	lines.append("- " + Motions.describe_follow())
 	return "\n".join(lines)
@@ -788,12 +785,7 @@ static func _sanitize_part(p: Dictionary, mats: Dictionary, pal: Array) -> Dicti
 				if gd.has(k):
 					glass[k] = _num(gd[k], 0.0, (GLASS[k] as Vector2).x, (GLASS[k] as Vector2).y)
 			out["glass"] = glass
-			var words := _text(p.get("text", ""), 200) if p.get("text") is String else ""
-			if not words.is_empty():
-				out["text"] = words
-			var hand := word(p.get("hand"), "print").strip_edges().to_lower() if p.get("hand") is String else "print"
-			out["hand"] = hand if FACE_HANDS.has(hand) else "print"
-			out["ink"] = _color(p.get("ink", ""), "#141414")
+			FaceWords.sanitize(p, out, mats)
 		"bloom":
 			out["petals"] = int(_num(p.get("petals"), 8.0, 3.0, 24.0))
 			out["layers"] = int(_num(p.get("layers"), 2.0, 1.0, 4.0))
@@ -1439,8 +1431,8 @@ static func build(thing: Dictionary, materials: Dictionary, seed: int, keep := f
 		if String(part.get("shape", "")) == "face" and not (held_meshes.get(first.get_instance_id(), []) as Array).is_empty():
 			var fmi: MeshInstance3D = (held_meshes[first.get_instance_id()] as Array)[0]
 			var rec := {"name": work_name, "node": fmi, "xform": Transform3D.IDENTITY, "part": part}
-			if part.has("text"):
-				var label := face_words(part, Transform3D.IDENTITY)
+			if part.has("text") or part.has("foil"):
+				var label := face_words(part, Transform3D.IDENTITY, materials, hash([seed, work_name, "foil"]))
 				fmi.add_child(label)
 				rec["words"] = label
 			faces.append(rec)
@@ -5720,44 +5712,15 @@ static func face_outline(p: Dictionary) -> PackedVector2Array:
 	return out
 
 
-## Words on a face: a [LateLabel] lying on face [param part] as it stands at [param xf] (meters, in the node it hangs in), fitted
-## to it ([method fit_words]) - its [Label3D] made as it enters the tree, since a thing is built off the tree on a worker.
-static func face_words(part: Dictionary, xf: Transform3D) -> LateLabel:
-	var words := LateLabel.new()
-	words.name = "words"
-	var path := String(FACE_HANDS.get(String(part.get("hand", "print")), ""))
-	words.put("font", load(path) as Font if not path.is_empty() and ResourceLoader.exists(path) else ThemeDB.fallback_font)
-	words.put("font_size", WORDS_PX)
-	words.put("outline_size", 0)
-	var ink := Color.html(String(part.get("ink", "#141414")))
-	words.put("modulate", ink)
-	# a marker's stroke is broad: drawn round in its own ink
-	if String(part.get("hand", "")) == "marker":
-		words.put("outline_size", 10)
-		words.put("outline_modulate", ink)
-	words.put("shaded", true)
-	words.put("alpha_cut", Label3D.ALPHA_CUT_DISCARD)
-	words.put("texture_filter", BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC)
-	words.put("horizontal_alignment", HORIZONTAL_ALIGNMENT_CENTER)
-	words.put("vertical_alignment", VERTICAL_ALIGNMENT_CENTER)
-	words.put("cast_shadow", GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
-	words.transform = xf * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, WORDS_LIFT))
-	fit_words(words, String(part.get("text", "")), (part["size"] as Vector2) * 0.01)
-	return words
-
-
-## [param words] (a face's [LateLabel]) set to [param text], as large as fits [param size] (meters) with a margin.
-static func fit_words(words: LateLabel, text: String, size: Vector2) -> void:
-	words.put("text", text)
-	var font := words.font
-	var outline := float(words.settings.get("outline_size", 0))
-	var widest := 1.0
-	var lines := text.split("\n")
-	for line in lines:
-		widest = maxf(widest, font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, WORDS_PX).x)
-	widest += 2.0 * outline
-	var tall := maxf(font.get_height(WORDS_PX) * float(lines.size()) + 2.0 * outline, 1.0)
-	words.put("pixel_size", minf(size.x * 0.86 / widest, size.y * 0.78 / tall))
+## Words on a face: a [FaceWords] lying on face [param part] as it stands at [param xf] (meters, in the node it hangs in), its
+## letters cut from the one of [param materials] the face names as its `foil` - its nodes made as it enters the tree, since a
+## thing is built off the tree on a worker.
+static func face_words(part: Dictionary, xf: Transform3D, materials := {}, salt := 0) -> FaceWords:
+	var foil: Material = null
+	if materials.get(part.get("foil", "")) is Dictionary:
+		var size: Vector2 = part["size"]
+		foil = material(materials[part["foil"]], {}, size.x, size.y, salt)
+	return FaceWords.of(part, xf, foil)
 
 
 # --- footprints ------------------------------------------------------------------------------

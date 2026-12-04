@@ -5,9 +5,9 @@ class_name ShowOpening
 ## of it for the desk ([DeskPart]). A format hands it its own moment of opening and its voice; this says what the frame does.
 ##
 ##   The intro: the channel's name ([TitleCard]) over the whole frame thrown far out of focus - a Gaussian [constant
-##   TitleCard.BLUR] of the frame's height wide ([IntroBlur], [constant INTRO_SHADER]) - up by 1.4 s, with nothing to be made out
+##   TitleCard.BLUR] of the frame's height wide ([IntroBlur]) - up by 1.4 s, with nothing to be made out
 ##   under it but colors. The focus pull as the show opens (the deck's shuffle, the box's opening, the pen's first word): the wide
-##   blur lifts over the first [constant INTRO_LIFT] of the pull, eased through its log down to [constant INTRO_SHARP] (half a
+##   blur lifts over the first [constant INTRO_LIFT] of the pull, eased through its log down to [constant Openings.SHARP] (half a
 ##   pixel at 1080), and is taken off; the lens's own near-to-far pull carries on from there; the name goes as the pull starts.
 ##   The outro: black a beat after the voice's last word, exactly as the outro's silence runs out.
 ##
@@ -23,9 +23,7 @@ class_name ShowOpening
 const FOCUS_PULL := Vector2(1.4, 1.6)
 const FOCUS_BLUR := 0.16
 ## The intro's blur ([IntroBlur]) and how it lifts.
-const INTRO_SHADER := preload("res://shaders/table_intro.gdshader")
 const INTRO_LIFT := 0.5
-const INTRO_SHARP := 0.0005
 
 
 ## How a reading opens: [param style] ([constant Openings.ROWS]) from the top, "none" where it started part way ([param midway]) -
@@ -63,8 +61,7 @@ static func pull(style: String, t: float, opening: float, placed: bool) -> float
 ## for a format whose depth is flat) - 0 the intro, 1 sharp (both off).
 static func lens(p: float, blur: IntroBlur, attrs: CameraAttributesPractical) -> void:
 	var k := smoothstep(0.0, 1.0, clampf(p / INTRO_LIFT, 0.0, 1.0))
-	var wide := TitleCard.BLUR
-	blur.set_sigma(wide * pow(INTRO_SHARP / wide, k) if k < 1.0 else 0.0)
+	blur.set_sigma(Openings.soft(k, TitleCard.BLUR))
 	if attrs == null:
 		return
 	if p >= 1.0:

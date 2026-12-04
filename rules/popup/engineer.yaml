@@ -8,8 +8,8 @@
 #
 # IT LOOKS AT WHAT IT MADE and refines it: every change is rendered as the show sees it (and from above and the side); the painter
 # never sees the book, so the engineer judges each picture where it stands and has it painted again where it is wrong. The cover
-# first: the book composes it (title and author bands, the picture whole between them), the engineer sizes and places its picture
-# and has it painted again until it reads.
+# first: the book letters its own title and author (its prop's faces) and lays the picture on a plate between them, the engineer
+# sizes and places its picture and has it painted again until it reads.
 #
 # The code gives: {{title}}, {{cover}} (the cover's title, author, picture and its place, as the `cover` tool says them), {{style}} (the book's art style, which every picture is painted in), {{words_z}} (how near the reader
 # anything may stand), {{fold}} (the angle every crease's feet make with the spine), {{most}} (the most cut-outs a spread stands),
@@ -41,7 +41,9 @@ system:
       EACH LAYER'S PICTURE is written as what is painted, nothing else. A cut-out is one subject, or one group, drawn whole and
       standing, seen straight on at eye level, on a level base; it is painted on a flat ground and cut out along its outline.
       The scenery is a wide backdrop seen straight on at eye level, its ground line low and its middle third open, standing
-      whole. A floor is the scene's ground seen from directly above. Every picture is painted in the book's style:
+      whole. A floor is the scene's ground seen from directly above; where a spread sets two places side by side, its
+      floor is each place's own ground, the left one's at left and the right one's at right, meeting in the middle. Every
+      picture is painted in the book's style:
       "{{style}}" - do not restate the style; say what the picture shows. Say a thing that recurs in the same words each time,
       and it is the same painting. Every new picture costs a painting (a minute or two, and the author's quota): refine a
       picture that is nearly right rather than replacing it.
@@ -97,10 +99,10 @@ system:
       unfolded paper model. A zigzag - alternating turns - for a row. Any other creasing that suits a picture.
   - ""
   - >-
-      THE COVER. The book is first seen closed, on its cover: the title in a band across the top, the author in a band across
-      the foot, and one picture in the room between them, set whole, never under the type. A good cover has the title and the
-      author clear and readable; the picture whole within its room, not touching the type; and its subject at a size that
-      reads - large enough to be seen at once, not filling its room from edge to edge. With `cover` you set the picture's size
+      THE COVER. The book is first seen closed, on its cover: the title and the author lettered on the book itself, as its own
+      design sets them, and one picture on a plate between them, set whole, never under the lettering. The lettering is the
+      book's and not yours to change. A good cover has the picture whole on its plate; and its subject at a size that
+      reads - large enough to be seen at once, not filling its plate from edge to edge. With `cover` you set the picture's size
       in its room and where it sits, have it painted again with only what is wrong changed, or say a new picture for it. A
       cover picture is one subject with plain space round it on a plain, even ground, so it sits in its room without being cut.
   - ""

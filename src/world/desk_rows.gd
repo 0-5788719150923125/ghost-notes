@@ -162,12 +162,14 @@ func on_desk() -> Array:
 		_on_kept = as_kept
 		_on_key = key
 		_on_look = DeskLook.of(desk_seed(), p, told)
-	return DeskLook.stood_of(_on_look, desk_seed())
+		_on_stood = DeskLook.stood_key(_on_look, desk_seed())
+	return DeskLook.stood_of(_on_look, desk_seed(), _on_stood)
 
 
 var _on_key := ""
 var _on_look := {}
 var _on_kept := {}
+var _on_stood := ""              # the look's key for what its set stood ([method DeskLook.stood_key]), worked out with the look
 
 
 ## The desk's own light set out as the Environment's entries ([method DeskLook.lights_of]) for block [param block]: what the
@@ -264,7 +266,7 @@ func set_thing_axis(kind: String, axis: int, value: Variant) -> void:
 	var t := thing_turns()
 	var turned := false
 	on_desk()
-	var stood := DeskLook.placed_of(_on_look, desk_seed())
+	var stood := DeskLook.placed_of(_on_look, desk_seed(), _on_stood)
 	for k in stood:
 		var row := DeskLook.row_of(String(k))
 		if row.is_empty() or bool(row.get("aims", false)) or bool(row.get("layer", false)):
@@ -344,7 +346,7 @@ static func _kept_as(v: float, places: int) -> float:
 func placed_now() -> Dictionary:
 	on_desk()
 	var out := {}
-	var stood := DeskLook.placed_of(_on_look, desk_seed())
+	var stood := DeskLook.placed_of(_on_look, desk_seed(), _on_stood)
 	for k in stood:
 		out[k] = Vector2((stood[k] as Vector3).x, (stood[k] as Vector3).y)
 	var set := thing_places()

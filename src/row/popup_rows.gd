@@ -37,7 +37,7 @@ static func for_note(ctx: Dictionary) -> PopupRows:
 		card._panel.prop_sections.append(card._desk.props())
 		card._panel.prop_sections.append(Pieces.new(card))
 		card._panel.document_parts["popup"] = func() -> Dictionary:
-			return {"format": card._desk.capture(), "popup": PopupDesign.load_of(card._panel.note_path)}
+			return {"format": card._desk.capture(), "popup": PopupDesign.held_of(card._panel.note_path)}
 	card._section = Section.new(card)
 	return card
 
@@ -70,14 +70,44 @@ func _tools() -> PopupTools:
 
 
 ## The design's layers' pictures, each painted or not ([method PopupDesign.pictures_of]).
+## Listed once for each design read ([method _design_held]): SHARED, never changed.
 func _layer_pictures() -> Array:
-	return PopupDesign.pictures_of(PopupDesign.load_of(_note()))
+	var design := _design_held()
+	if not _same_read(_pictures_from, design):
+		_pictures_from = design
+		_pictures = PopupDesign.pictures_of(design)
+	return _pictures
+
+
+var _pictures_from: Variant = null     # the design [member _pictures] lists
+var _pictures: Array = []
 
 
 ## Whether every scene is made: in layers where it has a brief to make them from, as its own marks say where it has none.
+## Worked out once for each design read and each change of the words.
 func _stood() -> bool:
-	var design := PopupDesign.load_of(_note())
-	var scenes := PopupLayout.scenes_of(Manuscript.blocks(Manuscript.read_part(_words())).filter(func(b: Dictionary) -> bool:
+	var design := _design_held()
+	var words := _words()
+	if _same_read(_stood_from, design) and words == _stood_words:
+		return _stood_is
+	_stood_from = design
+	_stood_words = words
+	_stood_is = _stood_of(design, words)
+	return _stood_is
+
+
+var _stood_from: Variant = null        # the design and the words [member _stood_is] was worked out from
+var _stood_words := ""
+var _stood_is := false
+
+
+## Whether [param design] is the read [param from] was (a note with no design reads as a new empty one each time).
+static func _same_read(from: Variant, design: Dictionary) -> bool:
+	return from is Dictionary and (is_same(from, design) or ((from as Dictionary).is_empty() and design.is_empty()))
+
+
+static func _stood_of(design: Dictionary, words: String) -> bool:
+	var scenes := PopupLayout.scenes_of(Manuscript.blocks(Manuscript.read_part(words)).filter(func(b: Dictionary) -> bool:
 		return String(b.get("placement", "")) != "cover"))
 	if scenes.is_empty():
 		return false
@@ -166,9 +196,7 @@ class Section extends PipelineSection:
 
 ## The note's design as its file has it, read once for each time the file changes ([method Files.held]): shared, never changed.
 func _design_held() -> Dictionary:
-	var path := PopupDesign.path_of(_note())
-	var d: Variant = Files.held(path, PopupDesign.read_file) if not path.is_empty() else {}
-	return d if d is Dictionary else {}
+	return PopupDesign.held_of(_note())
 
 
 ## Field [param field] of layer [param layer] of scene [param scene] set by hand ([method PopupDesign.set_by_hand]), kept in
@@ -200,6 +228,7 @@ class Pieces extends PropSection:
 	var card: PopupRows
 	var _from: Variant = null   # the design the rows were last made from, as held
 	var _rows: Array = []
+	var _groups: Array = []     # ...and their groups, a scene each
 	var _files := {}            # row key -> its painting's file
 	var _thumbs := StickerThumbs.new()
 
@@ -213,15 +242,9 @@ class Pieces extends PropSection:
 		return {}
 
 	func groups() -> Array:
-		var out: Array = []
-		var seen := {}
-		for r in rows():
-			var g := String(r["group"])
-			if not seen.has(g):
-				seen[g] = true
-				out.append({"key": g, "label": "Scene %d's paper" % (int(g.get_slice(":", 1)) + 1),
-					"tip": "The layers of this scene's spread: its scenery, its floor and its cut-outs. Open one to move, size and turn it by hand."})
-		return out
+		if not (_from is Dictionary and is_same(_from, card._design_held())):
+			rows()
+		return _groups
 
 	func rows() -> Array:
 		var design := card._design_held()
@@ -248,6 +271,14 @@ class Pieces extends PropSection:
 					% (int(String(d["layer"]).get_slice(" ", 1)) + 1)),
 				"line": String(d["words"]).left(120), "tip": String(d["words"]), "group": "scene:%d" % int(d["scene"]),
 				"fields": fields, "values": (hand as Dictionary).duplicate() if hand is Dictionary else {}, "verbs": []})
+		_groups = []
+		var seen := {}
+		for r in _rows:
+			var g := String(r["group"])
+			if not seen.has(g):
+				seen[g] = true
+				_groups.append({"key": g, "label": "Scene %d's paper" % (int(g.get_slice(":", 1)) + 1),
+					"tip": "The layers of this scene's spread: its scenery, its floor and its cut-outs. Open one to move, size and turn it by hand."})
 		return _rows
 
 	func set_field(key: String, field: String, value: Variant) -> String:

@@ -10,16 +10,18 @@ extends Node
 ## Director) pins the session's draws, and the probe steps the overlay's eased cursor by its own clock, so the same arguments
 ## write the same pictures run to run. `--format notebook` drives the notebook instead (`--format popup` the pop-up book);
 ## `--sketch <png>` stands in for every `<!-- sketch: -->` as `--image` does for pictures, and `--popup <png>` (a cut-out on
-## transparency) for every `<!-- popup: -->`, `--cover <png>` for the cover's picture. The words are timed from what the voice
-## reads ([method TextWalk.spoken]; the format's walk, [FormatWalk] - the pop-up book's [PopupWalk] - for the session it plays:
-## the rests it gives the voice in it): no sources, no citations. `--length S` gives the show a length (bookends included) and
-## `--intro S` its intro and `--outro S` its outro, as a take would: the format then sees its end coming (a pop-up book closes its
-## cover before it). `--design <popup.json>` stands a pop-up book's spreads as that design says (its layers' pictures stood in by
-## `--image`, `--popup` and `--cover` as the script's are). `--opens 1` starts the book closed and opens it whatever its
-## definition says (`--opens 0` lies it open): the notebook's cover is seen so. `--citations inline|footnotes|off`, `--marks
-## numbers|letters` and `--references hidden|printed` set the pages' rows as a note does (the document's `parts`), as do `--make
-## <prop.json>` (that prop kept in a library of the probe's own, tests/world/probe_make.gd, plays the book and the desk's books)
-## and `--things a,b` (what is on a pop-up book's desk) and `--top made=stone,wood=#7f8a92` (the desk itself, [DeskMake]).
+## transparency) for every `<!-- popup: -->`, `--cover <png>` for the cover's picture; `--image a.png,b.png` (and `--popup`) hands
+## several out in turn, a design's layers by spread, so a turn's two spreads are told apart. The words are timed from what the
+## voice reads ([method TextWalk.spoken]; the format's walk, [FormatWalk] - the pop-up book's [PopupWalk] - for the session it
+## plays: the rests it gives the voice in it): no sources, no citations. `--length S` gives the show a length (bookends included)
+## and `--intro S` its intro and `--outro S` its outro, as a take would: the format then sees its end coming (a pop-up book closes
+## its cover before it); `--focus S` has the picture come into focus over its first S seconds, as the Director draws it. `--design
+## <popup.json>` stands a pop-up book's spreads as that design says (its layers' pictures stood in by `--image`, `--popup` and
+## `--cover` as the script's are). `--opens 1` starts the book closed and opens it whatever its definition says (`--opens 0` lies
+## it open): the notebook's cover is seen so. `--citations inline|footnotes|off`, `--marks numbers|letters` and `--references
+## hidden|printed` set the pages' rows as a note does (the document's `parts`), as do `--make <prop.json>` (that prop kept in a
+## library of the probe's own, tests/world/probe_make.gd, plays the book and the desk's books) and `--things a,b` (what is on a
+## pop-up book's desk) and `--top made=stone,wood=#7f8a92` (the desk itself, [DeskMake]).
 ##
 ## `--audit 1` (a book a pen writes: the notebook) renders nothing: every line's pen against its voice ([method PenPace.audit])
 ## - how far behind and ahead of the words, its quickest pace, how often its pace jumps, how long it crawls - for voices of
@@ -57,6 +59,7 @@ var _popup := ""        # a PNG to stand in for every pop-up
 var _cover := ""        # a PNG to stand in for the cover's picture
 var _length := 0.0      # the show's length, 0 for none known
 var _intro := 2.0       # seconds before the first word
+var _focus := 0.0       # seconds the picture takes to come into focus
 var _outro := 6.0       # seconds held after the last word, with a length
 var _design := ""       # a pop-up book's design (popup.json) to stand its spreads by
 var _audit := false     # every line's pen against its voice, nothing rendered
@@ -97,6 +100,7 @@ func _run() -> void:
 			"--cover": _cover = args[i + 1]
 			"--length": _length = float(args[i + 1])
 			"--intro": _intro = float(args[i + 1])
+			"--focus": _focus = float(args[i + 1])
 			"--outro": _outro = float(args[i + 1])
 			"--design": _design = args[i + 1]
 			"--format": _format = args[i + 1]
@@ -127,8 +131,11 @@ func _run() -> void:
 	var body := FileAccess.get_file_as_string(_doc)
 	if not _image.is_empty() or not _sketch.is_empty() or not _popup.is_empty() or not _cover.is_empty():
 		var idx := {}
+		var nth := 0
 		for im in Manuscript.images(body):
-			var f := _sketch if bool(im.get("sketch", false)) else (_popup if bool(im.get("popup", false)) else _image)
+			var f := _sketch if bool(im.get("sketch", false)) \
+				else _one_of(_popup if bool(im.get("popup", false)) else _image, nth)
+			nth += 1
 			if String(im.get("placement", "")) == "cover" and not _cover.is_empty():
 				f = _cover
 			if not f.is_empty():
@@ -137,7 +144,7 @@ func _run() -> void:
 		var design: Variant = JSON.parse_string(FileAccess.get_file_as_string(_design)) if not _design.is_empty() else null
 		for pic in PopupDesign.pictures_of(design if design is Dictionary else {}):
 			var layer := String((pic as Dictionary)["layer"])
-			var f := _cover if layer == "cover" else (_popup if layer.begins_with("piece") else _image)
+			var f := _cover if layer == "cover" else _one_of(_popup if layer.begins_with("piece") else _image, int(pic["scene"]))
 			if not f.is_empty():
 				idx[String(pic["key"])] = {"versions": [{"file": f, "sig": ""}], "current": 0}
 		Illustrations.use_for_test({"index": idx}, true)
@@ -165,6 +172,10 @@ func _run() -> void:
 	format.mount(stage)
 	Director.attach(stage, format)
 	Director.hold(true)
+	# (the picture's focus as asked here, never the settings': over this run's intro)
+	Director.focus_in = _focus
+	if _focus > 0.0:
+		Director.intro_hold = _intro
 	if _length > 0.0:
 		var pf := ProbeFeed.new()
 		pf.length = _length
@@ -232,6 +243,7 @@ func _run() -> void:
 			Spectrum.current.time = t
 			subs._process(DT)
 			format.advance(Spectrum.current, DT, 1.0)
+			Director._tick_focus()
 			await get_tree().process_frame
 			var bk := format.part(BoundBookPart) as BoundBookPart
 			if _track:
@@ -268,7 +280,8 @@ func _run() -> void:
 			bkc._cam.global_transform = Transform3D(Basis.IDENTITY, at + _eye).looking_at(at + _look, Vector3.UP)
 		await get_tree().process_frame
 		var img := stage.get_texture().get_image()
-		var path := "%s_t%04d.png" % [_out, int(want)]
+		var path := "%s_t%04d.png" % [_out, int(want)] if is_equal_approx(float(want), roundf(want)) else "%s_t%06.1f.png" \
+			% [_out, want]
 		if _moment_names.has(want):
 			path = "%s_%s.png" % [_out, _moment_names[want]]
 		if img == null:
@@ -607,6 +620,13 @@ func _say_track() -> void:
 	print("book_look_probe: audit of the desk's things against the eye (%d frames):\n%s" % [_audit_things.frame_count(),
 		_audit_things.report()])
 	print("book_look_probe: audit of the eye's own motion (%d frames):\n%s" % [_audit_eye.frame_count(), _audit_eye.report()])
+
+
+## The stand-in [param files] names for picture [param n]: the one file, or of several (comma-separated) each in turn - a
+## design's by spread, so the two spreads of a turn are told apart. "" for none.
+static func _one_of(files: String, n: int) -> String:
+	var all := files.split(",", false)
+	return "" if all.is_empty() else String(all[posmod(n, all.size())])
 
 
 static func _vec3(text: String) -> Vector3:

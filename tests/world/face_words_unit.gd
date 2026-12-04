@@ -1,0 +1,178 @@
+extends "res://tests/unit_case.gd"
+
+## face_words_unit - the words on a prop's face ([FaceWords]), with no tree:
+##
+## - every hand ([constant FaceWords.HANDS]) has a label, a blurb and a font that loads, and an agent is told each by its key;
+## - a face's lettering is made safe as written: only what it says is kept, numbers inside their ranges, a foil only where it
+##   names one of the thing's materials (control: one that names none is dropped), an unknown hand dropped;
+## - words are laid as large as fit: a long title allowed three lines is broken and stands larger than on one (control: allowed
+##   one line it is not broken), a lower `fill` sets it smaller, and what is laid lies inside the face;
+## - a weight, a spacing or a family makes a font of its own (control: a hand with none is its file's font);
+## - printed words are a label in the face's ink with its edge; a foil's are letters cut from its material, standing off the
+##   face, the label under them showing only an edge (control: with no edge asked, a foil has no label);
+## - a thing built with lettered faces carries their words, a foil's material built from the thing's own; said other words, a
+##   face lays them again; a copy keeps its words, its lettering and its foil, and says its own.
+##
+##   a unit of tests/world/world_units_check.gd (`-- --only=face_words_unit`)
+
+var _fails := 0
+
+
+func _ok(cond: bool, what: String) -> void:
+	if cond:
+		print("  ok   ", what)
+	else:
+		_fails += 1
+		print("  FAIL ", what)
+
+
+func _init() -> void:
+	print("face_words_unit")
+	_hands()
+	_safe()
+	_laid()
+	_nodes()
+	_built()
+	print("face_words_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
+	quit(1 if _fails > 0 else 0)
+
+
+func _hands() -> void:
+	var told := FaceWords.told()
+	var bad := PackedStringArray()
+	for k in FaceWords.HANDS:
+		var row: Dictionary = FaceWords.HANDS[k]
+		var path := String(row.get("font", ""))
+		if Registry.label(FaceWords.HANDS, k).is_empty() or Registry.blurb(FaceWords.HANDS, k).is_empty() \
+				or (not path.is_empty() and not ResourceLoader.exists(path)) or FaceWords.font_of({"hand": k}) == null \
+				or not told.contains("%s (" % k):
+			bad.append(String(k))
+	_ok(bad.is_empty() and FaceWords.HANDS.size() >= 12, "every hand has a label, a blurb, a font and is told (%s)"
+		% ", ".join(bad))
+	for k in FaceWords.NUMBERS:
+		_ok(told.contains("`%s`" % k), "an agent is told `%s`" % k)
+	for k in FaceWords.WORDS:
+		_ok(told.contains("`%s`" % k), "an agent is told `%s`" % k)
+	var plain := FaceWords.font_of({"hand": "fell"})
+	_ok(not (plain is FontVariation) and FaceWords.font_of({"hand": "garamond", "weight": 700}) is FontVariation
+		and FaceWords.font_of({"hand": "fell", "spacing": 12.0}) is FontVariation
+		and FaceWords.font_of({"hand": "system", "family": "Georgia"}) is SystemFont
+		and (FaceWords.font_of({"hand": "system", "family": "Georgia"}) as SystemFont).font_names[0] == "Georgia",
+		"a weight, a spacing or a family makes a font of its own (control: a hand alone is its file's)")
+
+
+func _safe() -> void:
+	var out := {}
+	FaceWords.sanitize({"text": "A Title", "hand": "Roman", "weight": 5000, "spacing": -90, "caps": true, "fill": 0.01,
+		"lines": 9, "ink": "#d8b25a", "rim": "#201008", "rim_width": 100, "foil": "gilt", "raised": 4.0, "family": "  "},
+		out, {"gilt": {}})
+	_ok(out["text"] == "A Title" and out["hand"] == "roman" and is_equal_approx(out["weight"], 900.0)
+		and is_equal_approx(out["spacing"], -8.0) and out["caps"] == true and is_equal_approx(out["fill"], 0.15)
+		and is_equal_approx(out["lines"], 4.0) and out["ink"] == "#d8b25a" and out["rim"] == "#201008"
+		and is_equal_approx(out["rim_width"], 24.0) and out["foil"] == "gilt" and is_equal_approx(out["raised"], 0.3)
+		and not out.has("family"), "lettering is kept as written, inside its ranges: %s" % str(out))
+	var bare := {}
+	FaceWords.sanitize({"hand": "comic", "foil": "gilt", "ink": ""}, bare, {"brass": {}})
+	_ok(bare.is_empty(), "control: an unknown hand, a foil the thing has no material for and an empty ink are dropped (%s)"
+		% str(bare))
+
+
+func _laid() -> void:
+	var f := FaceWords.font_of({"hand": "garamond"})
+	var face := Vector2(0.16, 0.064)
+	var title := "The Slow Regard Of Silent Paper Things"
+	var one := FaceWords.laid(title, f, face, 0.86, 1)
+	var three := FaceWords.laid(title, f, face, 0.86, 3)
+	_ok(not String(one["text"]).contains("\n") and String(three["text"]).contains("\n")
+		and float(three["pixel"]) > float(one["pixel"]) * 1.3 and String(three["text"]).replace("\n", " ") == title,
+		"a long title allowed three lines is broken and stands larger (%.5f, one line %.5f): %s"
+			% [three["pixel"], one["pixel"], String(three["text"]).replace("\n", " / ")])
+	var bad := PackedStringArray()
+	for words in [title, "Ox", "A\nWritten\nBreak", "Supercalifragilistic"]:
+		for lines in [1, 2, 4]:
+			for fill in [0.3, 0.86, 1.0]:
+				var l := FaceWords.laid(words, f, face, fill, lines, 4.0)
+				var rows := String(l["text"]).split("\n")
+				var wide := 0.0
+				for row in rows:
+					wide = maxf(wide, f.get_string_size(row, HORIZONTAL_ALIGNMENT_LEFT, -1, FaceWords.PX).x)
+				if (wide + 8.0) * float(l["pixel"]) > face.x * fill + 1e-6 \
+						or f.get_height(FaceWords.PX) * rows.size() * float(l["pixel"]) > face.y + 1e-6 or float(l["pixel"]) \
+							<= 0.0:
+					bad.append("%s on %d at %.2f" % [words, lines, fill])
+	_ok(bad.is_empty(), "what is laid lies inside its face (%s)" % ", ".join(bad))
+	_ok(float(FaceWords.laid("Ox", f, face, 0.4, 1)["pixel"]) < float(FaceWords.laid("Ox", f, face, 0.86, 1)["pixel"]),
+		"a lower fill sets the words smaller")
+	_ok(String(FaceWords.laid("A\nWritten\nBreak", f, face, 0.86, 1)["text"]) == "A\nWritten\nBreak",
+		"words written with a break keep theirs")
+
+
+func _nodes() -> void:
+	var part := {"size": Vector2(16.0, 6.0), "hand": "roman", "ink": "#d8b25a", "rim": "#201008", "caps": true}
+	var printed := FaceWords.of(part.merged({"text": "Ox"}), Transform3D.IDENTITY)
+	var before := printed.get_child_count()
+	printed._enter_tree()
+	var label := printed.get_node_or_null("print") as Label3D
+	_ok(before == 0 and label != null and label.text == "OX" and label.modulate.is_equal_approx(Color.html("#d8b25a"))
+		and label.outline_size > 0 and label.outline_modulate.is_equal_approx(Color.html("#201008"))
+		and printed.get_node_or_null("foil") == null,
+		"printed words are a label in the face's ink with its edge, set in capitals (control: none before the tree)")
+	var size_was := label.pixel_size
+	printed.say("A Much Longer Line")
+	_ok(label.text == "A MUCH LONGER LINE" and label.pixel_size < size_was, "said other words, it lays them again, smaller")
+	printed.free()
+	var metal := StandardMaterial3D.new()
+	var foil := FaceWords.of({"size": Vector2(16.0, 6.0), "hand": "roman", "text": "Ox", "raised": 0.05},
+		Transform3D.IDENTITY, metal)
+	foil._enter_tree()
+	var type := foil.get_node_or_null("foil") as MeshInstance3D
+	_ok(type != null and (type.mesh as TextMesh).text == "Ox" and (type.mesh as TextMesh).material == metal
+		and is_equal_approx((type.mesh as TextMesh).depth, 0.0005) and type.position.z > 0.0
+		and foil.get_node_or_null("print") == null,
+		"a foil's letters are cut from its material and stand off the face (control: with no edge asked, no label)")
+	foil.free()
+	var edged := FaceWords.of({"size": Vector2(16.0, 6.0), "text": "Ox", "rim": "#201008"}, Transform3D.IDENTITY, metal)
+	edged._enter_tree()
+	var under := edged.get_node_or_null("print") as Label3D
+	_ok(under != null and is_zero_approx(under.modulate.a) and under.outline_size > 0
+		and under.position.z < (edged.get_node("foil") as Node3D).position.z,
+		"a foil with an edge has it drawn under its letters, the label's own face clear")
+	edged.stand_off(0.002)
+	_ok(is_equal_approx(under.position.z, 0.002), "stood farther off its face, its nodes go with it")
+	edged.free()
+
+
+func _built() -> void:
+	var safe := Props.sanitize({"things": [{"name": "a sign", "parts": [
+		{"shape": "box", "size": [20.0, 1.0, 12.0], "material": "board"},
+		{"shape": "face", "name": "title", "size": [16.0, 6.0], "at": [0.0, 1.0, 0.0], "turn": [-90.0, 0.0, 0.0],
+			"material": "board", "text": "Title", "hand": "roman", "foil": "gilt", "raised": 0.03},
+		{"shape": "face", "name": "author", "size": [16.0, 2.0], "at": [0.0, 1.0, 4.0], "turn": [-90.0, 0.0, 0.0],
+			"material": "board", "foil": "no such metal", "ink": "#101010"}]}],
+		"materials": {"board": {"kind": "leather", "color": "#40201a"}, "gilt": {"kind": "metal", "color": "#d8b25a"}}},
+		["#888888"])
+	var thing: Dictionary = (safe["things"] as Array)[0]
+	var faces := (thing["parts"] as Array).filter(func(p: Dictionary) -> bool: return String(p["shape"]) == "face")
+	_ok(String(faces[0]["foil"]) == "gilt" and not (faces[1] as Dictionary).has("foil")
+		and not (faces[1] as Dictionary).has("hand")
+		and ThingLibrary.materials_used(thing).has("gilt"),
+		"a thing keeps its faces' lettering and the material its letters are cut from (control: a foil of no material is dropped)")
+	var b := Props.build(thing, safe["materials"], 7)
+	var rig := PropRig.new(b)
+	var title := rig.say("title", "Cut It Out")
+	var author := rig.say("author", "A. Writer")
+	_ok(title != null and title.foil is ShaderMaterial and title.text == "Cut It Out" and author != null and author.foil == null
+		and author.get_parent() == rig.face("author"),
+		"built, a lettered face carries its words, a foil's material the thing's own; a face written with none is made to say")
+	title._enter_tree()
+	var twin := rig.copy()
+	var twin_title := twin.say("title", "Another")
+	twin_title._enter_tree()
+	_ok(twin_title != title and twin_title.foil == title.foil and String(twin_title.part.get("hand", "")) == "roman"
+		and (twin_title.get_node("foil") as MeshInstance3D).mesh != (title.get_node("foil") as MeshInstance3D).mesh
+		and ((twin_title.get_node("foil") as MeshInstance3D).mesh as TextMesh).text == "Another"
+		and ((title.get_node("foil") as MeshInstance3D).mesh as TextMesh).text == "Cut It Out" and twin_title.get_child_count()
+			== 1,
+		"a copy keeps its lettering and its foil, and says its own words")
+	(twin.node as Node).free()
+	(b["node"] as Node).free()

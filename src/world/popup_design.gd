@@ -115,6 +115,15 @@ static func read_file(path: String) -> Dictionary:
 	return migrated(written(path))
 
 
+## Note [param note]'s design as [method load_of] reads it, read once for each time its file changes ([method Files.held]):
+## SHARED, never changed. What a card or a pipeline row asks at each refresh: a read is the file parsed and every cut-out's
+## painting asked its shape ([method migrated]).
+static func held_of(note: String) -> Dictionary:
+	var path := path_of(note)
+	var d: Variant = Files.held(path, read_file) if not path.is_empty() else {}
+	return d if d is Dictionary else {}
+
+
 ## The design in the file at [param path] as it is written, nothing read into it; {} for none. What a hand sets is written
 ## into this ([method set_by_hand]): a size [method migrated] works out stays worked out anew from the pictures at each read.
 static func written(path: String) -> Dictionary:

@@ -29,7 +29,7 @@ var _seen := -2
 
 func mount(_st: SubViewport) -> void:
 	# (over everything else the format draws, whenever it adds it: the blur reads the picture as it ends, the name over that)
-	_blur = IntroBlur.new(ShowOpening.INTRO_SHADER)
+	_blur = IntroBlur.new()
 	_blur.z_index = 1
 	format.add_child(_blur)
 	_title = TitleCard.new()

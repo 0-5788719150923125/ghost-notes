@@ -23,6 +23,9 @@ extends Node
 ##   nothing.
 ##   The file's fields are held until the file changes ([method DocSource.field]): written elsewhere twice in a second,
 ##   each is seen; the control, a write its time does not show is not seen until the file is compared again.
+##   Nothing of a panel is written before the document's own settings were taken in: a source asked for its words while
+##   its note is still opening (its cards at their defaults) leaves the file byte for byte and takes the document's; the
+##   control, the same read once they are taken writes the dial moved since.
 ## Needs a real boot: the panel's sliders are Director-backed and [Settings] is an autoload.
 ##   tests/run_boot_probe.sh tests/note/doc_sync_check.gd 120
 
@@ -102,6 +105,7 @@ func _ready() -> void:
 	_check_fields()
 	await _check_save_to()
 	await _check_unattended_processes_never_autosave()
+	_check_nothing_written_before_the_document_is_read()
 
 	_ed._cast._cast_timer.stop()
 	_ed._cast._cast_timer.queue_free()
@@ -827,6 +831,39 @@ func _check_unattended_processes_never_autosave() -> void:
 	_ok(mark.writes == writes and mark.state() == "pending" and not mark.flashing(),
 		"the mark ticked for a change that never reached the file (%s, %d writes)"
 			% [mark.state(), mark.writes - writes])
+
+
+## A source asked for its words before it took its document's settings (a card refreshed as its note opens) writes none of
+## its panel's: the cards are at their defaults then.
+func _check_nothing_written_before_the_document_is_read() -> void:
+	var path := DIR + "/opening.md"
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(HEAD + BODY_A)
+	f.close()
+	var before := FileAccess.get_file_as_string(path)
+	var d := DocSource.new()
+	d.setup(SECTION, PackedStringArray(["voice"]))
+	d._path = path
+	d._sync = true
+	d.allow_autosave_for_test()
+	# the panel's cards as they are built: nothing of the document in them yet
+	var cards := {"voice": {"turn": 1.0, "voices": {}}}
+	d.capture = func() -> Dictionary: return cards.duplicate(true)
+	d.apply = func(blocks: Dictionary) -> void:
+		for k in blocks:
+			cards[k] = (blocks[k] as Dictionary).duplicate(true)
+	d.pull()
+	_ok(FileAccess.get_file_as_string(path) == before,
+		"a source asked for its words before it took the document's settings wrote its panel's defaults over them")
+	_ok(is_equal_approx(float((cards["voice"] as Dictionary).get("turn", 0.0)), 2.5),
+		"asked for its words, the source did not take the document's settings (turn %s)" % str((cards["voice"] as Dictionary).get("turn")))
+	# control: taken, a dial moved is written by the same read
+	(cards["voice"] as Dictionary)["turn"] = 3.25
+	d.pull()
+	_ok(FileAccess.get_file_as_string(path).contains("turn: 3.25"),
+		"control: once the document's settings are taken, a dial moved is not written by the next read")
+	d.free()
+	DirAccess.remove_absolute(path)
 
 
 func _wait(ms: int) -> void:

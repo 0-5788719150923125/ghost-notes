@@ -184,14 +184,9 @@ func _ensure_layout() -> void:
 		title = String(doc.get("title", ""))
 		if title.is_empty():
 			title = FrontMatter.field_of(src, "title")
-		var bk := String(doc.get("book", ""))
-		var au := String(doc.get("author", ""))
-		var sub := String(doc.get("subtitle", ""))
-		if sub.is_empty():
-			sub = FrontMatter.field_of(src, "subtitle")
-		bound._cover_sub = sub
-		bound._set_cover(bk if not bk.is_empty() else FrontMatter.field_of(src, "book"),
-			au if not au.is_empty() else FrontMatter.field_of(src, "author"))
+		var said: Dictionary = bound.cover_words(doc)
+		bound._cover_sub = String(said["subtitle"])
+		bound._set_cover(String(said["title"]), String(said["author"]))
 	if src.is_empty() and not words.is_empty():
 		# No manuscript, only words: a take without a book block (an older sidecar, the fishing voice).
 		# Print what is spoken, a paragraph every few sentences, and reset as it grows (a live take only

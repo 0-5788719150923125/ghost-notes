@@ -8,6 +8,9 @@ class_name MakeShelf
 ##
 ## A scene that says the show the role stands in ([member show]) offers a new make too: described in a few words, designed by an
 ## agent for the role ([method RoleDesign.role_row]: told and held to what the scene works on it), kept in the library and used.
+##
+## A role with no prop of its own (the desk, drawn from its properties) is the scene's to build: the scene says how ([member
+## own_made]), and its own is pictured and turned as built.
 
 const SHELVES := [
 	{"key": "drawn", "label": "Its own", "tip": "The part's own make: the one the scene comes with."},
@@ -24,6 +27,9 @@ var library: LibraryProps
 ## The show the role stands in, as a designer is told it: where it is said, a new make may be designed for the role
 ## ([method designs]).
 var show := ""
+## The role's own make where the scene builds it rather than a prop: `{hash, maker, line}` - `maker` `() -> {node, size}`, awaited
+## ([method PropPictures.of_made]), `hash` its picture's name, `line` what it is in a few words. {} where its own is a prop.
+var own_made := {}
 var _seed: int
 var _chosen: Callable            # (choice: Dictionary) -> String: "" done, else why not
 var _current: Callable           # () -> Dictionary: the choice as it stands
@@ -69,10 +75,11 @@ func offers() -> Array:
 	var out: Array = []
 	var tip := String((PropMakes.ROLES.get(role, {}) as Dictionary).get("blurb", ""))
 	for k in _draw_keys():
-		var d := _draw(String(k))
+		var built := _built(String(k))
+		var h := built if not built.is_empty() else String(_draw(String(k))[0])
 		out.append({"key": k, "name": PropMakes.name_of(role, choice_of(String(k))),
-			"line": library.pictures.size_of(String(d[0])),
-			"shelf": "drawn", "tip": tip, "picture": library.pictures.image(String(d[0])), "verbs": _now(now == k)})
+			"line": String(own_made.get("line", "")) if not built.is_empty() else library.pictures.size_of(h),
+			"shelf": "drawn", "tip": tip, "picture": library.pictures.image(h), "verbs": _now(now == k)})
 	var held := library.held_by_hash()
 	for o in library.offers():
 		var od: Dictionary = o
@@ -168,10 +175,27 @@ func prop_of(key: String) -> Dictionary:
 
 
 func model_of(key: String) -> Dictionary:
+	if not _built(key).is_empty():
+		var made: Dictionary = await (own_made["maker"] as Callable).call()
+		return {} if made.is_empty() else {"node": made["node"], "box": made["size"], "size": PropStudio.size_text(made["size"])}
 	var p := prop_of(key)
 	if p.is_empty():
 		return {}
 	return await PropStudio.model(p["thing"], p["materials"], String(p["hash"]))
+
+
+func pictured(keys: Array) -> Array:
+	var out := super(keys)
+	for k in keys:
+		var h := _built(String(k))
+		if not h.is_empty():
+			out.append([h, own_made["maker"], null])
+	return out
+
+
+func picture(key: String) -> Variant:
+	var h := _built(key)
+	return library.pictures.image(h) if not h.is_empty() else super(key)
 
 
 func versions_of() -> PropVersions:
@@ -200,6 +224,12 @@ func _draw_keys() -> Array:
 	# (a role whose makes are all designed has no own to offer)
 	return [] if bool((PropMakes.ROLES.get(role, {}) as Dictionary).get("designed", false)) \
 		and PropMakes.own_of(role).is_empty() else ["own"]
+
+
+## The name offer [param key]'s picture goes by where the scene builds it ([member own_made]): "" for a prop's, pictured by what
+## it is written as.
+func _built(key: String) -> String:
+	return String(own_made.get("hash", "")) if key == "own" and String(_draw(key)[0]).is_empty() else ""
 
 
 ## Draw [param key] as written, worked out once: `[hash, thing, materials]`.

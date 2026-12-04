@@ -186,6 +186,8 @@
 					-0.03,
 					-4.75
 				],
+				"hand": "marker",
+				"ink": "#1c1c1c",
 				"material": "label paper",
 				"name": "title",
 				"shape": "face",
@@ -193,6 +195,7 @@
 					10.26,
 					2.6
 				],
+				"text": "Title",
 				"turn": [
 					90.0,
 					180.0,
@@ -205,6 +208,8 @@
 					-0.03,
 					-1.9
 				],
+				"hand": "marker",
+				"ink": "#1c1c1c",
 				"material": "label paper",
 				"name": "author",
 				"shape": "face",
@@ -212,6 +217,7 @@
 					10.26,
 					2.0
 				],
+				"text": "Author",
 				"turn": [
 					90.0,
 					180.0,

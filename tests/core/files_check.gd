@@ -8,7 +8,8 @@ extends SceneTree
 ##   new text stands whole.
 ## - JSON kept indented reads back as it went; its size is its bytes.
 ## - A folder of kept entries lists each `.json` with its `file`, sorted by name whatever the case, leaving out what is not JSON
-##   and an entry its reader cannot read.
+##   and an entry its reader cannot read. Held ([method Files.entries_held]), it is listed once - the same entries at every ask -
+##   and again once a file of it is written. Control: listed and not held, it is read at every ask.
 ## - Bytes, a file written through a callback, a picture (PNG or JPEG as its name says), a sound, a config and a copy are each
 ##   kept whole, no part left; two writes to one path never share a part.
 ## - A write whose fill or check says why leaves what stood untouched, and no part: a text read back unlike itself is refused.
@@ -57,6 +58,20 @@ func _initialize() -> void:
 	var names: Array = listed.map(func(e: Dictionary) -> String: return String(e["name"]))
 	_ok(names == ["alpha", "Zed"], "a folder lists its readable JSON entries by name, case aside (%s)" % [names])
 	_ok(listed.all(func(e: Dictionary) -> bool: return String(e["file"]).begins_with(root)), "each listed entry has its file")
+	# held: a folder nothing writes (the shipped props) is listed once, the same Array at every ask
+	var shipped := ProjectSettings.globalize_path("res://data/props")
+	var once := Files.entries_held(shipped, read)
+	_ok(not once.is_empty() and is_same(once, Files.entries_held(shipped, read)),
+		"a folder held is listed once: the same entries at the next ask (%d)" % once.size())
+	_ok(not is_same(Files.entries(shipped, read), Files.entries(shipped, read)),
+		"control: a folder listed, not held, is read again at every ask")
+	# ...and a folder written is listed again, with what was written
+	var before := Files.entries_held(root, read)
+	Files.write_json(root.path_join("three.json"), {"name": "mid"})
+	var after := Files.entries_held(root, read)
+	_ok(before.size() == 2 and after.map(func(e: Dictionary) -> String: return String(e["name"])) == ["alpha", "mid", "Zed"],
+		"a folder held is listed again once a file of it is written (%d, then %d)" % [before.size(), after.size()])
+	DirAccess.remove_absolute(root.path_join("three.json"))
 
 	# every kind of file, kept whole
 	var b := root.path_join("bytes.bin")

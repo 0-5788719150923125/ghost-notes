@@ -27,7 +27,8 @@ extends SceneTree
 ## A pop-up book's paper engineer makes pictures beyond the note's words: the design kept beside the note lists its cover and
 ## each spread's layers among the format's pictures, and names the file the card watches to list them again (control: with
 ## no note, only the words' own); the Pipeline lists them only in their maker's section, never the Pictures section (control:
-## a picture not marked as made is a row of it). A spread's brief is never a picture.
+## a picture not marked as made is a row of it). A spread's brief is never a picture. The design a card asks of at each refresh
+## ([method PopupDesign.held_of]) is the file's, and one written again is held at the next ask (control: the one held before).
 ##
 ## Delete all, beside Generate all: the first press asks (control: everything still painted), the second deletes every version
 ## of every picture listed, files and all.
@@ -526,6 +527,14 @@ func _design_pictures() -> void:
 	_ok(not rows.has(cover) and plain.all(func(k: String) -> bool: return rows.has(k) or k == script_cover) and unmarked.has(cover),
 		"what the engineer made is no row of the Pictures section, whose own pictures are (control: unmarked, it is): %s"
 			% str(rows))
+	# what a card's refresh asks of is the design as the file has it, and a design written is the one held at the next ask
+	var held := PopupDesign.held_of(note)
+	_ok(not held.is_empty() and str(held) == str(PopupDesign.load_of(note)), "the design held is not the file's: %s" % str(held))
+	var more: Dictionary = PopupDesign.written(file).duplicate(true)
+	(more["spreads"] as Array).append({"pieces": [{"picture": "a ferry"}]})
+	_ok(Files.write_text(file, JSON.stringify(more)).is_empty(), "the design could not be written again")
+	_ok((PopupDesign.held_of(note)["spreads"] as Array).size() == 2 and (held["spreads"] as Array).size() == 1,
+		"a design written again is not the one held at the next ask (control: the one held before has one spread)")
 	panel.free()
 	DirAccess.remove_absolute(file)
 	DirAccess.remove_absolute(file.get_base_dir())

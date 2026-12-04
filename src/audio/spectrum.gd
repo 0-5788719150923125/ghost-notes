@@ -339,6 +339,10 @@ const LIVE_TAP := false
 const TAP_SECONDS := 120.0            # rolling window: the LAST two minutes
 
 var _streaming := false
+## A stream's whole length on the session clock, its holds included, once whoever conducts it knows where it ends (a reading's
+## last sentence made, its outro on the stream): 0 until then. The show's to be told ([method ShowFeed.show_length]), so a
+## format closes in its outro hold live as it does rendered; never [method song_length], which is a file's.
+var stream_length := 0.0
 
 
 ## Begin a streamed session: no file - the caller pushes PCM into the returned generator playback as it
@@ -357,6 +361,7 @@ func begin_stream(fp: int, sr: int) -> AudioStreamGeneratorPlayback:
 	song_hash = fp
 	_loaded_path = ""
 	_streaming = true
+	stream_length = 0.0
 	_has_audio = true
 	#play() first, then the caller pushes its prebuffer in the same frame, so pushed sample N plays at
 	#N / sr and timing maps cannot drift.
@@ -658,6 +663,7 @@ func stop() -> void:
 	_last_time = 0.0
 	_override_path = ""
 	_streaming = false
+	stream_length = 0.0
 	song_hash = 0
 	current = AudioFeatures.new()
 	#Put the master back where it was: the bookend trims a global bus, so a session that ended mid-fade

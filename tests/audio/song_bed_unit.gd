@@ -8,6 +8,8 @@ extends "res://tests/unit_case.gd"
 ##   second - the control, with nothing to ask, the level it was made with stays;
 ## - entered part way through, it fades in from nothing, then plays the file's own samples;
 ## - the samples are the same however a caller slices its calls, a worker rendering ahead or not;
+## - it says how much of it is rendered ahead ([method SoundBed.ahead]): none before a worker has made any - the control - then
+##   what was made, less what a mix has taken;
 ## - it is mixed over the bed it is laid on, and hands that bed the reading's level and gain.
 ##
 ## Run: a unit of tests/audio/audio_units_check.gd (`-- --only=song_bed_unit`)
@@ -107,6 +109,18 @@ func _init() -> void:
 	for i in sliced.size():
 		diff = maxf(diff, (sliced[i] - straight[i]).abs().x + (sliced[i] - straight[i]).abs().y)
 	_ok(diff == 0.0, "the samples are the same however the calls are sliced, a worker rendering ahead (%.6f)" % diff)
+	# what a worker has made ahead is what a mix takes with nothing left to render
+	var led: SongBed = Bed.new(wav, START, true, 0.0, SR)
+	_ok(led.ahead() == 0, "control: a bed nothing has rendered has nothing ahead (%d)" % led.ahead())
+	led.prefetch(0.5)
+	led.finish()
+	var made_ahead := led.ahead()
+	var some := PackedVector2Array()
+	some.resize(1000)
+	led.mix(some)
+	_ok(made_ahead >= int(0.5 * SR) and led.ahead() == made_ahead - 1000 and SoundBed.new().ahead() > SR * 3600,
+		"rendered ahead, it says how much a mix takes without rendering (%d, %d after a thousand); a bed with nothing to render, any"
+			% [made_ahead, led.ahead()])
 	# over the bed it is laid on
 	var flat := Flat.new()
 	var over: SongBed = Bed.new(wav, START, false, 0.0, SR, 0.0, flat)

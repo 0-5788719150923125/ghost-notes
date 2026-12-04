@@ -3,15 +3,15 @@ class_name PopupLayout
 
 ## PopupLayout - a chapter set as a pop-up book, one scene a spread, for [PopupPart].
 ##
-## A scene opens at a picture mark that follows words (the chapter's first marks open the first): its pop-ups
-## (`<!-- popup: -->`) stand on that spread ([member pieces], farthest back first, at most [constant MOST_PIECES]), its
-## picture (`<!-- image: -->`) stands behind them as the scenery ([member backs]), a floor (`<!-- image (floor): -->`,
-## seen from above) is printed across the top of both pages under them, and its words are set below, split over
-## the two pages at the line nearest half their height - set smaller, down to [constant POPUP_FS_LEAST], where at the book's
-## size they would outrun their two pages; only words that outrun even that go on to a spread with nothing standing.
-## The title is the cover's alone: no spread prints it. What follows the unread line ([method Manuscript.unread_part]) is
-## set smaller on spreads of its own at the back ([member back_from]): never read, so never followed. A citation footnoted
-## ([member BookLayout.citations]) has its note at the foot of the page its mark is on, under the words band.
+## A scene opens at a picture mark that follows words (the chapter's first marks open the first): its pop-ups (`<!-- popup: -->`)
+## stand on that spread ([member pieces], farthest back first, at most [constant MOST_PIECES]), its picture (`<!-- image: -->`)
+## stands behind them as the scenery ([member backs]), a floor (`<!-- image (floor): -->`, seen from above) is printed across the
+## top of both pages under them, and its words are set below, split over the two pages at the line nearest half their height (a
+## few lines, only between their paragraphs) - set smaller, down to [constant POPUP_FS_LEAST], where at the book's size they would
+## outrun their two pages; only words that outrun even that go on to a spread with nothing standing. The title is the cover's
+## alone: no spread prints it. What follows the unread line ([method Manuscript.unread_part]) is set smaller on spreads of its own
+## at the back ([member back_from]): never read, so never followed. A citation footnoted ([member BookLayout.citations]) has its
+## note at the foot of the page its mark is on, under the words band.
 ##
 ## Page space is the book's ([constant BookLayout.PAGE]); a spread is pages 2s and 2s + 1.
 
@@ -28,8 +28,10 @@ const BACK_FS := 23
 const ART_GAP := 46.0
 ## Pop-ups one spread stands: more would not fold flat inside it.
 const MOST_PIECES := 3
-## A scene of at most this many lines keeps them all on its left page.
+## A scene of at most this many lines is split only between its paragraphs: one paragraph stays whole on its left page.
 const SPLIT_LEAST := 5
+## A line this much taller than the scene's last is a heading: a short scene is never split under one.
+const HEAD_TALLER := 1.15
 
 ## Per spread, what stands on it: `[{key, prompt}]`, farthest back first; [] for a spread with none.
 var pieces: Array = []
@@ -251,14 +253,17 @@ func _measure(sc: Dictionary, first: bool) -> Array:
 
 ## Where the left page's words end so the two pages hold about as much: just past a line near half the scene's
 ## height - the end of a paragraph where one leaves the pages within two lines of each other, else the line whose foot is
-## nearest - and only
-## where what is left fits on the right page (a paragraph's end that would push a line onto a spread of its own is passed
-## over). A scene of a few lines is never split (one line a page reads as a mistake): its words stay on the left page.
+## nearest - and only where what is left fits on the right page (a paragraph's end that would push a line onto a spread of its
+## own is passed over). A scene of a few lines ([constant SPLIT_LEAST]) is split only between paragraphs, at the end nearest
+## half, so each page holds whole ones (a line or two cut from a paragraph reads as a mistake); of one paragraph, its words
+## stay on the left page.
 func _split_at(lines: Array) -> float:
-	if lines.size() <= SPLIT_LEAST:
+	if lines.size() < 2:
 		return _page_foot()
+	var few := lines.size() <= SPLIT_LEAST
 	var top := float((lines[0] as Array)[0])
-	var bottom := float((lines[lines.size() - 1] as Array)[1])
+	var last: Array = lines[lines.size() - 1]
+	var bottom := float(last[1])
 	var height := bottom - top
 	var room := _page_foot() - top
 	var half := height * 0.5
@@ -275,10 +280,12 @@ func _split_at(lines: Array) -> float:
 			best = i
 		# a paragraph ends where the next line starts after a gap
 		var ends := float((lines[i + 1] as Array)[0]) > foot + 1.0
-		if ends and off <= line_h and (best_para < 0
-				or off < absf(float((lines[best_para] as Array)[1]) - top - half)):
+		var near := off <= line_h
+		if few:
+			near = foot - float((lines[i] as Array)[0]) <= (float(last[1]) - float(last[0])) * HEAD_TALLER
+		if ends and near and (best_para < 0 or off < absf(float((lines[best_para] as Array)[1]) - top - half)):
 			best_para = i
-	var at := best_para if best_para >= 0 else best
+	var at := best_para if best_para >= 0 or few else best
 	if at < 0:
 		return _page_foot()
 	return minf(float((lines[at] as Array)[1]) + 0.5, _page_foot())

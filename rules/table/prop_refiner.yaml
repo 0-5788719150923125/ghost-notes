@@ -9,7 +9,7 @@
 #
 # The code gives: {{name}} (the prop's name), {{line}} (what it is, maybe empty), {{spec}} (the prop as written: its parts and
 # materials as JSON), {{direction}} (as the author wrote it), `in_scene` with {{scene_report}}, `scene_pictured`, {{place_now}} and
-# {{place_fields}} and `has_needs` with {{scene_needs}} (the scene it stands in, and what it works on the prop, where a refine may place it there: measured, pictured, where it is placed now and what a
+# {{place_fields}} (a scene that places things), `has_wears` with {{scene_wears}} (what its scene lays on it, shown in its pictures) and `has_needs` with {{scene_needs}} (the scene it stands in, and what it works on the prop, where a refine may place it there: measured, pictured, where it is placed now and what a
 # place is written as), {{place_roles}} (the scene's things it may move too, by name, each where it is placed now), `again` with
 # {{placed}} (asked again once placed: every thing placed, by name), {{props}}, {{max_parts}} (the prop language, with the parts a scene
 # plays where the prop has any), `ornaments` and `textures` (the ornaments and textures kept in the library, {name, words}), and the flags `pictured` (pictures of it as built come with the prompt) and `working` (a scene
@@ -29,6 +29,11 @@ prompt:
       The pictures show it as it is built now, on a ground ruled in centimeters, a brighter line every five: from a little above
       its front, from its right side, and from above.
   - when: pictured
+    say: ""
+  # what its scene lays on it that it does not write itself: the refiner is told it and sees it, or it changes the wrong part
+  - when: has_wears
+    say: "{{scene_wears}}"
+  - when: has_wears
     say: ""
   - "WHAT TO CHANGE, as the author asks:"
   - ""
@@ -86,9 +91,9 @@ prompt:
   - when: in_scene
     say: "{{place_roles}}"
   # what the scene works on this prop, whatever make or version plays it: a version that loses one is a prop the scene cannot work
-  - when: [in_scene, has_needs]
+  - when: has_needs
     say: "WHAT THE SCENE WORKS ON IT - every version keeps each, named exactly so, or the scene cannot work it:"
-  - when: [in_scene, has_needs]
+  - when: has_needs
     say: "{{scene_needs}}"
   - when: in_scene
     say: "The place's fields:"

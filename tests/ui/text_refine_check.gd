@@ -16,6 +16,8 @@ extends SceneTree
 ##   own content keeping its width at the left and the refine standing at its right, as tall as it; the Refine button is a toggle,
 ##   pressed while it is open, and pressed again it folds away and the window narrows back to what it was (control: folded, the
 ##   content has its whole width back). On a window too wide to widen, it widens to the screen and moves onto it.
+## - A window that fills itself again ([PictureWindow]) keeps a refine docked into it: what it shows is replaced and stands clear
+##   of the refine, which stays open (control: what it showed before is freed); folded, the new content has the window back.
 ## - The Body's editor has Refine… before Done, and its writer is told what the words are for and the marks its palette offers:
 ##   a show's brief and its own marks (control: a reading's words are a script, with a speaker cue among its marks). A card
 ##   built again (the panel rebuilt mid-turn) takes up the conversation live for its words (control: one with none reads nothing).
@@ -39,7 +41,7 @@ func _run() -> void:
 	await process_frame
 	TextRefine.root = ROOT
 	_wipe(ProjectSettings.globalize_path(ROOT))
-	for check in [_splice, _reads, _window, _beside, _body]:
+	for check in [_splice, _reads, _window, _beside, _refilled, _body]:
 		var done: Variant = await (check as Callable).call()
 		_ok(done == true, "%s stopped part way (a script error - see above)" % (check as Callable).get_method())
 	for i in 3:
@@ -176,6 +178,38 @@ func _beside() -> bool:
 	w.fold()
 	w.queue_free()
 	host.queue_free()
+	return true
+
+
+## A window that fills itself again keeps the refine docked into it.
+func _refilled() -> bool:
+	var win := PictureWindow.new()
+	root.add_child(win)
+	win.fill("A picture", "", "its words", 0, 1)
+	win.popup(Rect2i(40, 40, 700, 500))
+	var dock := Control.new()
+	RefineDock.open(win, dock)
+	await process_frame
+	var shown: Control = win._held
+	_ok(RefineDock.is_open(dock) and is_equal_approx(shown.offset_right, -float(RefineDock.WIDTH)),
+		"a refine docks into a picture's window, the picture moved clear of it (%.0f)" % shown.offset_right)
+	win.say("a painter is at work")
+	win.fill("A picture", "", "its words, another version", 0, 2)
+	await process_frame
+	_ok(is_instance_valid(dock) and not dock.is_queued_for_deletion() and RefineDock.is_open(dock) and dock.get_parent() == win,
+		"filled again, the window keeps the refine docked into it, open")
+	_ok(not is_instance_valid(shown) or shown.is_queued_for_deletion(), "control: what it showed before is freed")
+	var now: Control = win._held
+	_ok(now != shown and is_equal_approx(now.offset_right, -float(RefineDock.WIDTH)),
+		"what it shows now stands clear of the refine (%.0f)" % now.offset_right)
+	_ok(String(win._said.text) == "a painter is at work", "what was said of the picture is said still (%s)" % win._said.text)
+	RefineDock.close(dock)
+	_ok(not RefineDock.is_open(dock) and is_equal_approx(now.offset_right, 0.0),
+		"folded, the picture has the window back (%.0f)" % now.offset_right)
+	RefineDock.open(win, dock)
+	_ok(RefineDock.is_open(dock) and is_equal_approx(now.offset_right, -float(RefineDock.WIDTH)), "and it opens again")
+	RefineDock.close(dock)
+	win.queue_free()
 	return true
 
 

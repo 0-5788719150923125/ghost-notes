@@ -186,6 +186,17 @@ func _land() -> void:
 	_ok(String(p["prompt"]).contains("taller") and String(p["prompt"]).contains("\"lathe\"")
 		and String(p["prompt"]).contains("PARTS")
 		and not String(p["prompt"]).contains("{{"), "the agent is told the prop, the change asked and the prop language")
+	# a scene that dresses the prop and places nothing: told what it lays on it and works on it, never how to place it
+	var worn := LibraryVersions.prompt("cup", "a clay cup", CUP, CLAY, "taller", true,
+		{"wears": "THE SHOW LAYS A SAUCER UNDER IT.", "needs": "- a part named \"rim\""})
+	_ok(String(worn["prompt"]).contains("THE SHOW LAYS A SAUCER UNDER IT.") and String(worn["prompt"]).contains("a part named \"rim\"")
+		and not String(worn["prompt"]).contains("PLACE it") and not String(worn["prompt"]).contains("{{"),
+		"a scene that dresses a prop tells its refine what it lays on it and works on it, and nothing of placing")
+	_ok(not String(p["prompt"]).contains("SAUCER") and not String(p["prompt"]).contains("WHAT THE SCENE WORKS ON IT"),
+		"control: a prop in no scene is told of none")
+	var placed := LibraryVersions.prompt("cup", "a clay cup", CUP, CLAY, "taller", true,
+		{"place": func(_pl: Dictionary) -> String: return "", "role": "cup", "roles": [], "fields": {}, "now": {}})
+	_ok(String(placed["prompt"]).contains("PLACE it"), "control: a scene that places things still says how")
 
 
 ## A refinement that makes it something else names its version, and the prop takes the name when that version is used.

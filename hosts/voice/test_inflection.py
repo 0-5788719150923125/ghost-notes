@@ -77,7 +77,8 @@ def wh() -> None:
         check(bool(inflection.plan(tagged(line), True)), f"...and this one rises: {line}")
     check(bool(inflection.plan(words("where did you put them?"), True)), "an untagged sentence rises")
     some = inflection.plan(tagged(falls[0]), {"question": {"wh": 0.5}})
-    check(bool(some) and some[4].pitch[-1][1] == 3.0, "a wh-question rises `wh` of the rise where set")
+    check(bool(some) and some[4].pitch[-1][1] == 0.5 * inflection.RULES["question"]["fields"]["rise"],
+          "a wh-question rises `wh` of the rise where set")
 
 
 def rules() -> None:
@@ -131,8 +132,10 @@ def curves() -> None:
     st = 12.0 * np.log2(c)
     check(np.allclose(st[:step_of(1)], 0.0, atol=1e-6), "1 outside the marked word")
     v0, v1 = step_of(5), step_of(7)
-    check(st[v1] - st[v0] > 3.0, f"the rise is on the stressed vowel ({st[v0]:+.1f} to {st[v1]:+.1f} st)")
-    check(st[-1] > 5.5, "...and holds into the rest after")
+    qf = inflection.RULES["question"]["fields"]
+    on_vowel = qf["rise"] * qf["on_vowel"] + qf["dip"]
+    check(st[v1] - st[v0] > 0.8 * on_vowel, f"the rise is on the stressed vowel ({st[v0]:+.1f} to {st[v1]:+.1f} st)")
+    check(st[-1] > qf["rise"] - 0.5, "...and holds into the rest after")
     check(st[step_of(4) + 1] < 1.0, "...not before the vowel")
     e = {1: Mark(pitch=[("stress<", 0.0), ("stress", 3.0), (1.0, -1.0)])}
     st = 12.0 * np.log2(inflection.curve(e, OWNERS, FRAMES, SOUNDS, STRESS))
@@ -184,7 +187,8 @@ def voicing() -> None:
     pitch, told, loud = got
     v = step_of(7)  # ids 5-6 the vowels; 7 a consonant, left whispered
     check(bool(told[a:v].all()) and not told[:a].any() and not told[v:].any(), "...on its vowels from the stressed one on")
-    check(pitch[v - 1] > 200.0 * 2.0 ** (4.0 / 12.0), f"...at the base times the rise ({pitch[v - 1]:.0f} Hz)")
+    by_vowel = inflection.RULES["question"]["fields"]["rise"] * inflection.RULES["question"]["fields"]["on_vowel"]
+    check(pitch[v - 1] > 200.0 * 2.0 ** ((by_vowel - 0.5) / 12.0), f"...at the base times the rise ({pitch[v - 1]:.0f} Hz)")
     check(inflection.voiced(q, OWNERS, FRAMES, vowels, STRESS, f0, keep) is None, "a voiced word is left to the plan")
     quiet = {k: Mark(pitch=m.pitch, voice=False) for k, m in q.items()}
     check(inflection.voiced(quiet, OWNERS, FRAMES, vowels, STRESS, whisper, keep) is None,
@@ -214,7 +218,8 @@ def script() -> None:
     check(inflection.plan(wh, True) == {}, "a wh-question falls (the control)")
     wh[4]["acts"] = [["rise", 1.0]]
     up = inflection.plan(wh, True)
-    check(list(up) == [4] and up[4].shapes()[0][-1][1] == 6.0, "...and rises on its last word where the script says rise")
+    rise = inflection.RULES["question"]["fields"]["rise"]
+    check(list(up) == [4] and up[4].shapes()[0][-1][1] == rise, "...and rises on its last word where the script says rise")
     run = words("he went home and slept.")
     run[2]["acts"] = [["rise", 1.0]]
     check(list(inflection.plan(run, True)) == [2], "a rise run rises on its own last word, mid-sentence")

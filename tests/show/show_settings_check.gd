@@ -7,6 +7,11 @@ extends Node
 ##     instead, the changed values come back, not the written ones.
 ##   - Every key written is a key read: each value written is one the load takes (none left at its default for want of a read).
 ##   - A file that cannot be read is said and the shared settings used, never a show of defaults in silence.
+##   - The picture comes into focus over the first seconds asked ([method Director.set_focus_in]): the stage is thrown out of
+##     focus inside them and the blur is off after, never past the intro hold, and never over a show begun part way (a scrub).
+##     Two-sided: asked for none, it is never blurred; from the top again, it is.
+##   - A live reading's length is the show's once its end is made ([member Spectrum.stream_length]), and its picture goes out
+##     over the outro hold. Two-sided: while the stream is being made it has none, and nothing goes out.
 ##   - A note starts from nothing: [method Director.reset_show] puts the subtitle style back to karaoke, as it does the look and
 ##     the camera. Two-sided: the style was taken before the reset.
 ##
@@ -35,6 +40,7 @@ func _apply(values: Dictionary) -> void:
 	Director.set_hand(String(values["hand"]))
 	Director.set_intro_hold(float(values["intro"]))
 	Director.set_outro_hold(float(values["outro"]))
+	Director.set_focus_in(float(values["focus"]))
 	Director.set_opening(String(values["opening"]))
 	Director.set_format(String(values["format"]))
 	Director.set_frame(String(values["frame"]))
@@ -51,7 +57,8 @@ func _run() -> void:
 	Director.reset_show()
 	var plain := Director.show_values().duplicate(true)
 	var handed := {"pacing": 1.6, "flourish": 0.4, "camera": 1.3, "camera_follow": {"settle": 2.7, "top_speed": 60.0},
-		"cameras": [{"sort": "behind"}], "hand": "caveat", "intro": 12.0, "outro": 9.0, "opening": "title", "format": "dispatch",
+		"cameras": [{"sort": "behind"}], "hand": "caveat", "intro": 12.0, "outro": 9.0, "focus": 3.5, "opening": "title",
+			"format": "dispatch",
 		"frame": "portrait", "filters": {"noir": 0.2, "vignette": 0.3}, "subtitle_reveal": "word", "tonemap": "agx",
 		"tonemap_adjust": {"agx": {"exposure": 0.75, "contrast": 0.95, "saturation": 0.9}}}
 	_apply(handed)
@@ -87,10 +94,78 @@ func _run() -> void:
 	_ok(Director.subtitle_reveal == "karaoke", "a note opened after one with the word reveal keeps it (%s)"
 		% Director.subtitle_reveal)
 	_unreadable()
+	_focus()
+	_live_length()
 	_apply(was)
 	DirAccess.remove_absolute(path)
 	print("show_settings_check: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	get_tree().quit(1 if _fails > 0 else 0)
+
+
+## The picture comes into focus over the first of the intro: the Director throws its stage out of focus while it does and takes
+## the blur off after.
+func _focus() -> void:
+	var stage := Node2D.new()
+	add_child(stage)
+	var was_host: Node = Director._host
+	var was_t := Spectrum.current.time
+	Director._host = stage
+	Director.set_intro_hold(6.0)
+	var blurs := func() -> Array: return stage.get_children().filter(func(c: Node) -> bool: return c is IntroBlur and (c as
+		IntroBlur).visible)
+	Spectrum.current.time = 1.0
+	Director._tick_focus()
+	_ok((blurs.call() as Array).is_empty(), "control: a show that takes no time to come into focus is thrown out of it")
+	Director.set_focus_in(3.0)
+	Director._tick_focus()
+	_ok((blurs.call() as Array).size() == 1, "a second into three of focus, the stage is not out of focus")
+	# a show begun part way (a scrub: its clock starts again) has its opening behind it
+	Director.part_way = true
+	Director._tick_focus()
+	_ok((blurs.call() as Array).is_empty(), "a show begun part way opens out of focus")
+	Director.part_way = false
+	Director._tick_focus()
+	_ok((blurs.call() as Array).size() == 1, "control: from the top again, a second in, the stage is not out of focus")
+	Spectrum.current.time = 3.2
+	Director._tick_focus()
+	_ok((blurs.call() as Array).is_empty(), "past its three seconds the stage is still out of focus")
+	# never more of the intro than there is
+	Director.set_intro_hold(1.0)
+	Spectrum.current.time = 1.5
+	Director._tick_focus()
+	_ok((blurs.call() as Array).is_empty(), "the focus runs past a one-second intro")
+	Spectrum.current.time = 0.5
+	Director._tick_focus()
+	_ok((blurs.call() as Array).size() == 1, "control: inside that intro the stage is out of focus")
+	Director.set_focus_in(0.0)
+	Director._tick_focus()
+	if Director._focus != null and is_instance_valid(Director._focus):
+		Director._focus.free()
+	Director._focus = null
+	Director._host = was_host
+	Spectrum.current.time = was_t
+	stage.free()
+
+
+## A live reading's length is the show's once its end is made: none while the stream is being made, then the stream's, and the
+## picture goes out over the outro hold as a render's does.
+func _live_length() -> void:
+	Spectrum.begin_stream(1, 24000)
+	Director.set_outro_hold(8.0)
+	Spectrum.current.time = 36.0
+	_ok(Director.show_length() == 0.0 and is_equal_approx(Director._bookend_fade(), 1.0),
+		"control: a stream still being made has a length (%.1f) or is going out (%.2f)"
+			% [Director.show_length(), Director._bookend_fade()])
+	Spectrum.stream_length = 40.0
+	_ok(is_equal_approx(Director.show_length(), 40.0), "a stream whose end is made is not the show's length: %.1f"
+		% Director.show_length())
+	_ok(is_equal_approx(Director._bookend_fade(), 0.5), "half way through its outro hold the picture is not half out: %.2f"
+		% Director._bookend_fade())
+	Spectrum.current.time = 30.0
+	_ok(is_equal_approx(Director._bookend_fade(), 1.0), "before its outro hold the picture is going out: %.2f"
+		% Director._bookend_fade())
+	Spectrum.stop()
+	_ok(Spectrum.stream_length == 0.0 and Director.show_length() == 0.0, "a stream ended leaves its length to the next show")
 
 
 ## A path handed that cannot be read: the load says so (one script error, counted in the header) and falls back.

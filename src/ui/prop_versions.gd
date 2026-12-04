@@ -52,8 +52,9 @@ func used(_name: String) -> int:
 	return -1
 
 
-## Version [param i] of [param name] built whole, to be turned ([method PropSection.model_of]'s shape); waits for it.
-func model(_name: String, _i: int) -> Dictionary:
+## Version [param i] of [param name] built whole, to be turned ([method PropSection.model_of]'s shape) - by [param _shown]
+## where its scene dresses it ([method PropSection.shown_as]); waits for it.
+func model(_name: String, _i: int, _shown := Callable()) -> Dictionary:
 	return {}
 
 

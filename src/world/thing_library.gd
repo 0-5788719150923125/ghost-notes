@@ -116,6 +116,12 @@ static func entries() -> Array:
 	return Files.entries(dir(), _copy_held)
 
 
+## [method entries] as held: listed once, the same Array until a prop's file is made, removed or changes ([method
+## Files.entries_held]). SHARED: read, never changed.
+static func entries_held() -> Array:
+	return Files.entries_held(dir(), _copy_held)
+
+
 ## The entry at [param path] as [method read_file] reads it, read once for each time the file changes ([method Files.held]): a
 ## copy, the caller's own.
 static func _copy_held(path: String) -> Dictionary:
@@ -544,8 +550,12 @@ static func _words(text: String) -> Dictionary:
 	return out
 
 
+## What a part names a material by beside `material`: a cluster's or a geode's rock, a vine's leaves, a face's letters.
+const OTHER_MATERIALS := ["base", "leaves", "foil"]
+
+
 ## The materials [param part] (a thing, or one of its parts) and every part inside it name: its `material` (one, or a list its
-## copies take in turn), a cluster's or a geode's rock (`base`) and a vine's `leaves`.
+## copies take in turn), a cluster's or a geode's rock (`base`), a vine's `leaves` and a face's `foil`.
 static func materials_used(part: Dictionary) -> Array:
 	var out: Array = []
 	var named: Array = []
@@ -553,7 +563,7 @@ static func materials_used(part: Dictionary) -> Array:
 		named.append(part["material"])
 	elif part.get("material") is Array:
 		named.append_array(part["material"])
-	for k in ["base", "leaves"]:
+	for k in OTHER_MATERIALS:
 		if part.get(k) is String:
 			named.append(part[k])
 	for m in named:
@@ -574,7 +584,7 @@ static func _rename_materials(part: Dictionary, to: Dictionary) -> void:
 	elif part.get("material") is Array:
 		part["material"] = (part["material"] as Array).map(func(m: Variant) -> Variant:
 			return to.get(String(m).strip_edges(), m) if m is String else m)
-	for k in ["base", "leaves"]:
+	for k in OTHER_MATERIALS:
 		if part.get(k) is String and to.has(String(part[k]).strip_edges()):
 			part[k] = to[String(part[k]).strip_edges()]
 	for p in (part.get("parts", []) if part.get("parts") is Array else []):

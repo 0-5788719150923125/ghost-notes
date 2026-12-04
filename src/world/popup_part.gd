@@ -29,8 +29,8 @@ class_name PopupPart
 ## at each scene, while the camera pulls out to the spread, the leaf turns ([method book_turn_lead]) and the next scene stands.
 ## The camera is the book's reading camera ([BookFramingPart], `close_on: page`): close on the page read, fitted to the frame
 ## (portrait as well as landscape) with all that stands on it ([method book_standing]), wide on the spread about each turn. It
-## opens on the closed book, its painted cover (`<!-- image (cover): -->`, or the design's own, composed by the book: [method
-## BoundBookPart.draw_cover]) held through the intro hold while the camera sweeps in ([method book_opens_at]); after the last
+## opens on the closed book, its painted cover (`<!-- image (cover): -->`, or the design's own, a plate on the
+## book's cover: [CoverPlate]) held through the intro hold while the camera sweeps in ([method book_opens_at]); after the last
 ## words (and the sources, where there is time) the cover shuts again, held shut through the outro hold, the camera rising back
 ## over it, and only then does the picture fade.
 
@@ -110,6 +110,7 @@ const SOURCES_LEAST := 2.5
 const PIECE_SHADER := """
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
+""" + LeafLine.GLSL + """
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 uv_rect = vec4(0.0, 0.0, 1.0, 1.0);
 // each crease's foot: (its distance from the spine along its page, its depth z, which page: -1 left, 1 right)
@@ -118,14 +119,21 @@ uniform vec3 page_l;
 uniform vec3 page_r;
 uniform vec3 org_l;
 uniform vec3 org_r;
+// how far each page's paper comes down at the spine, rolling into the binding, from where its flat would meet it
+uniform vec3 dip_l;
+uniform vec3 dip_r;
 uniform vec3 crease;
-// how far behind a page a piece may stand before it is cut away (the book's units): its foot sits on the page, a hair either side
+// how far behind a page a piece may stand before it is cut away (the book's units): its foot sits on the page, a hair either
+// side - seen from the page's own side, where the paper hides the rest. Seen from the page's other side (through the turning
+// leaf) it is cut a hair short of the paper, or what lies folded along the leaf shows on its far face.
 const float BEHIND = 0.004;
+const float SHORT = 0.0005;
 uniform float height = 0.4;
 uniform float whole = 0.0;
 uniform vec3 card : source_color = vec3(0.92, 0.9, 0.85);
-// where this vertex is in the book's own space, for the fragment to keep to the pages' side
+// where this vertex is in the book's own space, for the fragment to keep to the pages' side, and where the eye is in it
 varying vec3 book_pos;
+varying vec3 book_eye;
 
 vec3 base_of(int i) {
 	vec3 f = foot[i];
@@ -140,14 +148,19 @@ void vertex() {
 	VERTEX = base_of(i) + (1.0 - UV.y) * height * crease;
 	NORMAL = normalize(cross(base_of(max(i, j)) - base_of(min(i, j)), crease));
 	book_pos = VERTEX;
+	book_eye = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 }
 
 void fragment() {
 	// a piece stands in the wedge between the two pages it stands on - both lying flat, or one the leaf turning: what of it falls
-	// behind either page (into the book under the paper, through the turning leaf) is never seen
+	// behind either page (into the book under the paper, through the turning leaf) is never seen. Each page is its paper as it
+	// lies, rolled into the binding at the spine (a board: nothing bent, so the side asked of it may be its back).
 	vec3 up_l = normalize(cross(page_l, vec3(0.0, 0.0, 1.0)));
 	vec3 up_r = normalize(cross(vec3(0.0, 0.0, 1.0), page_r));
-	if (dot(book_pos - org_l, up_l) < -BEHIND || dot(book_pos - org_r, up_r) < -BEHIND) {
+	float least_l = dot(book_eye - org_l, up_l) > 0.0 ? -BEHIND : SHORT;
+	float least_r = dot(book_eye - org_r, up_r) > 0.0 ? -BEHIND : SHORT;
+	if (off_leaf((book_pos - org_l).xy, page_l.xy, up_l.xy, dip_l.xy, 0.0, 0.0) < least_l
+			|| off_leaf((book_pos - org_r).xy, page_r.xy, up_r.xy, dip_r.xy, 0.0, 0.0) < least_r) {
 		discard;
 	}
 	vec4 c = texture(tex, mix(uv_rect.xy, uv_rect.zw, UV));
@@ -232,11 +245,18 @@ static func _blank_card() -> Texture2D:
 ## [param pictures], then its cover and every spread's layers ([method PopupDesign.pictures_of]) from the design kept beside the
 ## note [param note]. A cover of the design's own stands in for the script's, which the book no longer shows.
 static func pictures_of_note(note: String, pictures: Array) -> Array:
-	var design := PopupDesign.load_of(note)
+	var design := PopupDesign.held_of(note)
 	var own_cover := not PopupDesign.cover_key(PopupDesign.cover_of(design)).is_empty()
 	var out: Array = pictures.filter(func(im: Dictionary) -> bool:
 		return not (own_cover and String(im.get("placement", "")) == Illustrations.COVER))
 	return out + PopupDesign.pictures_of(design)
+
+
+## How note [param note]'s design fits its cover's picture on the book ([method Format.of_note]): `{scale, shift}`, as the
+## playing book is told ([method BoundBookPart.fit_cover]).
+static func cover_fit_of_note(note: String) -> Dictionary:
+	var cover := PopupDesign.cover_of(PopupDesign.held_of(note))
+	return {"scale": float(cover.get("scale", 1.0)), "shift": Vector2(float(cover.get("x", 0.0)), float(cover.get("y", 0.0)))}
 
 
 ## Where those pictures are kept: the design file beside note [param note] ([method PopupDesign.path_of]).
@@ -560,9 +580,16 @@ func _place_pieces() -> void:
 	var leaf_at := Vector3(0.0, lerpf(yr, yl, k) + 0.003, 0.0)
 	var flat := Vector3(1.0, 0.0, 0.0)
 	var flat_at := Vector3(0.0, yr, 0.0)
-	var views := [[bound._spread, left, left_at, leaf if turning else flat, leaf_at if turning else flat_at]]
+	# (each page's paper comes down to the spine's height there, as the book's leaves roll into the binding: the left with its
+	# half)
+	var spine: float = bound.spine_height()
+	var left_dip = piv.basis * Vector3(0.0, spine - yl, 0.0)
+	var leaf_dip := Vector3(0.0, spine - leaf_at.y, 0.0)
+	var flat_dip := Vector3(0.0, spine - yr, 0.0)
+	var views := [[bound._spread, left, left_at, leaf if turning else flat, leaf_at if turning else flat_at,
+		left_dip, leaf_dip if turning else flat_dip]]
 	if turning:
-		views.append([bound._turn_to, leaf, leaf_at, flat, flat_at])
+		views.append([bound._turn_to, leaf, leaf_at, flat, flat_at, leaf_dip, flat_dip])
 	if bound._spread != _warmed:
 		# the next scene's pictures read ahead, so it stands painted as the leaf opens it
 		_warmed = bound._spread
@@ -604,6 +631,8 @@ func _stand(m: MeshInstance3D, pc: Dictionary, c: Vector3, view: Array) -> void:
 	mat.set_shader_parameter("org_l", view[2])
 	mat.set_shader_parameter("page_r", (view[3] as Vector3).normalized())
 	mat.set_shader_parameter("org_r", view[4])
+	mat.set_shader_parameter("dip_l", view[5])
+	mat.set_shader_parameter("dip_r", view[6])
 	mat.set_shader_parameter("crease", c)
 	mat.set_shader_parameter("height", pc["height"])
 	mat.set_shader_parameter("whole", 1.0 if bool(pc["whole"]) else 0.0)

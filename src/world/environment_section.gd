@@ -400,7 +400,7 @@ func rename(key: String, name: String) -> String:
 func _kept_entries() -> Array:
 	var now := Time.get_ticks_msec() / 1000.0
 	if now - _kept_t > LIBRARY_FRESH:
-		_kept = EnvironmentLibrary.entries()
+		_kept = EnvironmentLibrary.entries_held()
 		_kept_t = now
 	return _kept
 

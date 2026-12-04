@@ -265,8 +265,10 @@ func _check_scrub() -> void:
 	var sw: PackedStringArray = _ed._stream.start_words()
 	_ok(sw.size() >= 4 and sw[0] == "sentence" and sw[2] == "5", "the media are told where it starts: %s" % str(sw))
 	_ok(_ed.book_document(text)["start_words"] == sw, "...through the document they read")
+	_ok(Director.part_way, "...and the show is said to begin part way: nothing of its opening is drawn over it")
 	_ed._stream.plan(text)
 	_ok(_ed._stream.start_words().is_empty(), "Play from the top hands them nothing")
+	_ok(not Director.part_way, "...and the show begins at its top again")
 	# The tablet must find every sentence a scrub can land on from the words the panel hands it, including
 	# links followed by punctuation (set as letterless words); one miss restarts the screen from the top.
 	var tab := "<!-- url: a.test -->\n\n# Site\n\nOur host is [Dionysus](a.test/d), the god of wine. " \

@@ -12,6 +12,8 @@ No voice model is loaded: a stand-in graph makes a buzz from its plan and its st
   as it came, its words miss the first's); one past DRIFT_MOST is refused; a word missing from one is refused.
   THE PHASE HELD - a second take upside down against the first is turned to within PHASE_MOST of it, every stretch (CONTROL:
   as it came it is the first negated), its level kept; one a little apart comes back nearly as it was.
+  THE DIAL IS THE WIDTH - a second take far from the first is brought to WIDTH_MOST x the dial of it, every stretch (CONTROL:
+  as it came it is many times that); one already within it comes back as it was; a flare in one stretch is held there only.
   THE NUDGE - nothing at Double 0, the same draw every time, larger as the dial goes up and squared (a half is a quarter
   of the whole).
   THE KEY - a call's key is its feeds without the style: two calls in different styles are one key (CONTROL: a feed
@@ -116,6 +118,30 @@ def the_phase_held():
     mid = slice(SR // 4, a.size - SR // 4)
     ok(_alike(kept[mid], near[mid]) > 0.99,
         f"a take a little apart comes back nearly as it was ({_alike(kept[mid], near[mid]):.4f})")
+
+
+@check
+def the_dial_is_the_width():
+    a, rows = _words([0.3, 0.7, 1.1])
+    rng = np.random.default_rng(5)
+    far = (a + 0.6 * np.abs(a).max() * rng.standard_normal(a.size) * (a != 0)).astype(np.float32)
+
+    def apart(x, y, r) -> float:
+        i, j = int((r["t0"] + 0.03) * SR), int((r["t1"] - 0.03) * SR)
+        return float(np.sqrt(np.mean((y[i:j] - x[i:j]) ** 2)) / np.sqrt(np.mean(x[i:j] ** 2)))
+
+    ok(min(apart(a, far, r) for r in rows) > 0.6, "CONTROL: the second take as it came is far from the first")
+    for amount in (0.05, 0.5):
+        got = twin.kept_to(a, far, amount, SR)
+        worst = max(apart(a, got, r) for r in rows)
+        ok(worst <= twin.WIDTH_MOST * amount * 1.1, f"at Double {amount} every word is within the dial's width ({worst:.3f})")
+    near = (a * 1.002).astype(np.float32)
+    ok(np.allclose(twin.kept_to(a, near, 0.5, SR), near, atol=1e-6), "one already within it comes back as it was")
+    flare = a.copy()
+    i, j = int(0.72 * SR), int(0.88 * SR)
+    flare[i:j] += 0.5 * rng.standard_normal(j - i).astype(np.float32) * 0.3
+    got = twin.kept_to(a, flare, 0.5, SR)
+    ok(np.allclose(got[: int(0.5 * SR)], flare[: int(0.5 * SR)], atol=1e-6), "a flare in one word is held there only")
 
 
 @check

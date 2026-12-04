@@ -255,6 +255,38 @@ static func entries(dir: String, read: Callable) -> Array:
 	return out
 
 
+## [method entries] of [param dir], listed once and held until a `.json` file of the folder is made, removed or changes (each
+## file's modified time, size and writes, as [method held] tells a change): THE SAME ARRAY WHILE NOTHING HAS, which is how its
+## asker tells there is nothing to work out again. What is held is SHARED: an asker that would change it duplicates it first.
+static func entries_held(dir: String, read: Callable) -> Array:
+	if not DirAccess.dir_exists_absolute(dir):
+		return []
+	var now := Time.get_unix_time_from_system()
+	var stamp := PackedStringArray()
+	var fresh := false
+	_held_lock.lock()
+	for fn in DirAccess.get_files_at(dir):
+		if String(fn).ends_with(".json"):
+			var full := dir.path_join(fn)
+			var mt := FileAccess.get_modified_time(full)
+			fresh = fresh or now - float(mt) <= HELD_FRESH_S
+			stamp.append("%s|%d|%d|%d" % [fn, mt, FileAccess.get_size(full),
+				int(_writes.get(ProjectSettings.globalize_path(full), 0))])
+	var key := "%s|%d|%s" % [dir, read.get_object_id(), read.get_method()]
+	var c: Array = _held_dirs.get(key, [])
+	_held_lock.unlock()
+	if c.size() == 2 and not fresh and (c[0] as PackedStringArray) == stamp:
+		return c[1]
+	var out := entries(dir, read)
+	_held_lock.lock()
+	_held_dirs[key] = [stamp, out]
+	_held_lock.unlock()
+	return out
+
+
+static var _held_dirs := {}      # "folder|reader" -> [each file's stamp, its entries]
+
+
 ## [param path] made absolute, its folder made where it is missing.
 static func _made_room(path: String) -> String:
 	var full := ProjectSettings.globalize_path(path)

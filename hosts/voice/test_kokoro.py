@@ -248,6 +248,8 @@ def test_american_symbols():
     eq(said("dʒˈʌmp tʃˈɪp"), "ʤˈʌmp ʧˈɪp", "the affricates are one symbol each")
     eq(said("hɜː"), "hɜɹ", "the NURSE vowel takes its r")
     eq(said("bˈɔɪ"), "bˈY", "ɔɪ is Y")
+    eq(said("ɪɾ ˈaʊt"), "ɪt ˈWt", "a flap that ends its word is a t")
+    eq(said("kˈʌɾ ɪɾ."), "kˈʌt ɪt.", "...before a word or a mark")
     pair = kokoro_symbols([("ɔ", 0), ("ɪ", 1)], False)
     eq([s for s, _, _ in pair], ["ɔ", "ɪ"], "two words' symbols are never merged into one")
 

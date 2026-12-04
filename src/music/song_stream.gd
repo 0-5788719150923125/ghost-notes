@@ -371,6 +371,7 @@ func _begin(from: float) -> void:
 		return
 	Spectrum.lead_in = 0.0
 	Spectrum.tail = 0.0
+	Director.part_way = from > 0.0
 	var got: Dictionary = begin_stream.call(SongBake.seed_of(_score), RATE, SongBake.words_of(_score))
 	_playback = got.get("playback") as AudioStreamGeneratorPlayback
 	_subtitles = got.get("subtitles")

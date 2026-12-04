@@ -87,11 +87,13 @@ func used(name: String) -> int:
 	return ThingLibrary.used_of(ThingLibrary.read(name))
 
 
-func model(name: String, i: int) -> Dictionary:
+func model(name: String, i: int, shown := Callable()) -> Dictionary:
 	var vs := ThingLibrary.versions(name)
 	if i < 0 or i >= vs.size():
 		return {}
 	var v: Dictionary = vs[i]
+	if shown.is_valid():
+		return await shown.call(v["thing"], v["materials"], String(v["hash"]))
 	return await PropStudio.model(v["thing"], v["materials"], String(v["hash"]))
 
 
@@ -155,10 +157,12 @@ func refine(name: String, from: int, direction: String, pick: Dictionary, told: 
 		% [int(Time.get_unix_time_from_system()), randi() % 100000]))
 	if told.is_valid():
 		told.call("looking at it from three sides")
-	var pics: Array = await PropStudio.views(v["thing"], v["materials"], String(v["hash"]), dir)
+	# (as its scene dresses it, where it does: a book saying its note's title, wearing its painted cover)
+	var pics: Array = await (scene["views"] as Callable).call(v["thing"], v["materials"], String(v["hash"]), dir) \
+		if scene.get("views") is Callable else await PropStudio.views(v["thing"], v["materials"], String(v["hash"]), dir)
 	# ...and the scene it stands in, where it may be placed there: measured and pictured
 	var seen := {}
-	if not scene.is_empty() and (scene.get("look") as Callable).is_valid():
+	if scene.get("look") is Callable and (scene["look"] as Callable).is_valid():
 		if told.is_valid():
 			told.call("looking at the scene it stands in")
 		seen = await (scene["look"] as Callable).call(dir)
@@ -193,7 +197,7 @@ func refine(name: String, from: int, direction: String, pick: Dictionary, told: 
 	var out := {}
 	# places, where it answered any: the prop - and whatever else in its scene it moved - put there, no version; then looked at
 	# again and put right once
-	var applied := apply_places(text, scene) if not scene.is_empty() else {}
+	var applied := apply_places(text, scene) if scene.get("place") is Callable else {}
 	if applied.has("error"):
 		return {"error": String(applied["error"])}
 	if not (applied.get("moved", {}) as Dictionary).is_empty():
@@ -254,7 +258,7 @@ func refine(name: String, from: int, direction: String, pick: Dictionary, told: 
 ## `views`: from the viewer's eye, the side of the thing, above it).
 static func _labeled(pics: Array, seen: Dictionary) -> Array:
 	var said := {"prop_front": "The prop, from a little above its front:", "prop_side": "The prop, from its right side:",
-		"prop_above": "The prop, from above:",
+		"prop_above": "The prop, from above:", "prop_under": "The prop turned over, from above - its underside:",
 		"scene_eye": "The scene, from the viewer's eye (what the show records):",
 			"scene_side": "The scene, from the right of the prop:",
 		"scene_above": "The scene, from above the prop:",
@@ -337,7 +341,8 @@ func busy(name: String) -> bool:
 ## What refining [param name] (said by [param line]) asks: its version written as [param thing] and [param materials], changed as
 ## [param direction] says, with pictures of it where [param pictured] - and, standing in [param scene] ([method
 ## PropSection.scene_of]), the scene as [param seen] has it (`report`, `views`), the refiner free to place it there and to move
-## the scene's other things with it; asked again once [param placed] (every thing placed, by its name), whether they stand right:
+## the scene's other things with it where the scene places things (its `place`), told what the scene lays on it (its `wears`)
+## and what it works on it (its `needs`); asked again once [param placed] (every thing placed, by its name), whether they stand right:
 ## `{system, prompt}`. A prop a scene works (a face, a light, a part that follows what it is fed: [method Props.played]) is told
 ## the parts a scene plays, and to keep them (`working`).
 static func prompt(name: String, line: String, thing: Dictionary, materials: Dictionary, direction: String, pictured: bool,
@@ -355,7 +360,8 @@ static func prompt(name: String, line: String, thing: Dictionary, materials: Dic
 		"props": Props.describe(working), "max_parts": Props.MAX_PARTS, "cardless": true, "tools": false, "pictured": pictured,
 		"working": working, "ornaments": OrnamentLibrary.listing(),
 		"textures": OrnamentLibrary.listing(OrnamentLibrary.TEXTURE),
-		"in_scene": not scene.is_empty(), "scene_report": String(seen.get("report", "")),
+		"in_scene": scene.get("place") is Callable, "scene_report": String(seen.get("report", "")),
+		"scene_wears": String(scene.get("wears", "")), "has_wears": not String(scene.get("wears", "")).is_empty(),
 			"scene_pictured": not (seen.get("views", []) as Array).is_empty(),
 		"place_now": JSON.stringify(scene.get("now", {})), "place_fields": "\n".join(fields), "again": not placed.is_empty(),
 		"placed": JSON.stringify(placed), "scene_needs": String(scene.get("needs", "")),

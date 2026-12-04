@@ -241,6 +241,8 @@ const INTRO_MIN := 0.0
 const INTRO_MAX := 60.0
 const OUTRO_MIN := 0.0
 const OUTRO_MAX := 60.0
+## The most a picture takes to come into focus ([member ShowFeed.focus_in]), in seconds.
+const FOCUS_MAX := 15.0
 
 
 # The Director is an autoload, so this runs before attach() builds the first scene: the first hold of
@@ -297,6 +299,8 @@ func reset_show() -> void:
 	set_hand("kalam")
 	set_intro_hold(INTRO_DEFAULT)
 	set_outro_hold(OUTRO_DEFAULT)
+	set_focus_in(0.0)
+	part_way = false
 	set_opening(Openings.DEFAULT)
 	for k in filters.keys():
 		set_filter(String(k), 0.0)
@@ -324,6 +328,16 @@ func set_outro_hold(v: float) -> void:
 	if is_equal_approx(s, outro_hold):
 		return
 	outro_hold = s
+	_save_pacing()
+
+
+## How long the picture takes to come into focus from the show's first frame ([member ShowFeed.focus_in]), in seconds; 0 opens
+## sharp. A playing show takes it at once.
+func set_focus_in(v: float) -> void:
+	var s := clampf(v, 0.0, FOCUS_MAX)
+	if is_equal_approx(s, focus_in):
+		return
+	focus_in = s
 	_save_pacing()
 
 
@@ -605,6 +619,7 @@ func _load_pacing(given: ConfigFile = null) -> void:
 	hand = h if (h == "random" or HandLayout.HANDS.has(h)) else "kalam"
 	intro_hold = clampf(float(read.call("intro", intro_hold)), INTRO_MIN, INTRO_MAX)
 	outro_hold = clampf(float(read.call("outro", outro_hold)), OUTRO_MIN, OUTRO_MAX)
+	focus_in = clampf(float(read.call("focus", focus_in)), 0.0, FOCUS_MAX)
 	opening = Openings.known(String(read.call("opening", opening)))
 	var v := String(read.call("format", "full"))
 	format = v if Format.pickable().has(v) else "full"
@@ -643,7 +658,8 @@ static func show_file(path: String) -> ConfigFile:
 ## Every show setting as it stands, by the key it is kept under: what `[director]` keeps and what an export render is handed.
 func show_values() -> Dictionary:
 	return {"pacing": pacing, "flourish": flourish, "camera": camera, "camera_follow": camera_follow, "cameras": cameras,
-		"hand": hand, "intro": intro_hold, "outro": outro_hold, "opening": opening, "format": format, "frame": frame,
+		"hand": hand, "intro": intro_hold, "outro": outro_hold, "focus": focus_in, "opening": opening, "format": format,
+			"frame": frame,
 		"filters": filters, "subtitle_reveal": subtitle_reveal, "tonemap": tonemap, "tonemap_adjust": tonemap_adjust}
 
 
@@ -795,7 +811,10 @@ func show_time() -> float:
 
 
 func show_length() -> float:
-	return _song().song_length()
+	var s := _song()
+	var known := s.song_length()
+	# (a stream's, once its end is made: [member Spectrum.stream_length])
+	return known if known > 0.0 or not s.is_streaming() else s.stream_length
 
 
 func lead() -> float:
@@ -878,6 +897,9 @@ func detach() -> void:
 		_current.queue_free()
 	_current = null
 	_next = null
+	if _focus != null and is_instance_valid(_focus):
+		_focus.queue_free()
+	_focus = null
 	_host = null
 	# The format is owned by main (mounted on main's stage, outliving a reading's restarts); detach drops the reference and tells
 	# it to release what it held for this session.
@@ -1189,9 +1211,13 @@ func _bookend_fade() -> float:
 	if is_manual() and not _storyboard_bookend:
 		return live_fade                              # a written show told to be there from its first frame to its last
 	var slen := _song().song_length()
-	if slen <= 0.0:
-		return live_fade                              # idle / no song: no bookend
 	var t := _song().current.time
+	if slen <= 0.0:
+		# a stream whose end is made goes out over its outro hold, as its render does; else idle / no song: no bookend
+		var live := show_length()
+		if live <= 0.0 or t > live + 0.5:
+			return live_fade
+		return minf(clampf((live - t) / maxf(0.5, tail() if tail() > 0.001 else _bookend_time), 0.0, 1.0), live_fade)
 	# Past the end is not black: a stream's length is an estimate while its playback position runs on, so
 	# an overrun means the length is stale, not that the show is over.
 	if t > slen + 0.5:
@@ -1205,6 +1231,30 @@ func _bookend_fade() -> float:
 	var a_in := clampf(t / fade_in, 0.0, 1.0)           # 0 at the very start -> 1 after fade_in
 	var a_out := clampf((slen - t) / fade_out, 0.0, 1.0)  # 1 -> 0 over the final fade_out seconds
 	return minf(minf(a_in, a_out), live_fade)
+
+
+## The picture coming into focus as the show fades up ([member focus_in], [method Openings.focus_sigma]): the whole stage thrown
+## out of focus over whatever format draws it, under a title a format sets over its own opening, cleared within the intro hold
+## and then not drawn. A pure function of show time, so a live reading and an export open alike; nothing before a show has a
+## clock, and nothing over a show begun part way ([member part_way]: a scrub's clock starts again at 0).
+func _tick_focus() -> void:
+	var t := _song().current.time
+	var sigma := 0.0
+	if focus_in > 0.0 and not nested and not part_way and (t > 0.0 or _song().song_length() > 0.0):
+		sigma = Openings.focus_sigma(t, minf(focus_in, lead()))
+	if _focus == null or not is_instance_valid(_focus):
+		if sigma <= 0.0 or _host == null:
+			return
+		_focus = IntroBlur.new()
+		_focus.z_index = 1
+	if _focus.get_parent() != _host and _host != null:
+		if _focus.get_parent() != null:
+			_focus.get_parent().remove_child(_focus)
+		_host.add_child(_focus)
+	_focus.set_sigma(sigma)
+
+
+var _focus: IntroBlur = null
 
 
 # Fixed simulation timestep. The sim advances in chunks of this size, decoupled from the drawn frame,
@@ -1257,6 +1307,7 @@ func _process(delta: float) -> void:
 	if _format != null and is_instance_valid(_format):
 		# the capped animation step: the format's camera is picture, not schedule
 		_format.advance(_song().current, anim, _bookend_fade())
+	_tick_focus()
 
 
 # The schedule, advanced by the real music-clock step: the hold clock, transition progress and alphas,

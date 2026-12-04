@@ -82,12 +82,12 @@ func _init() -> void:
 
 ## Role [param role]'s make as [param g] places it: a `title` and an `author` face, each folding with the front board, facing down
 ## off its outside and reading toward its far edge, where the cover's words are set - on the clothbound book's board, the title
-## 0.22 above its middle and the author 0.56 below; on the composition book's label, 0.05 above its middle and 0.1 below.
+## 0.505 above its middle and the author 0.647 below; on the composition book's label, 0.05 above its middle and 0.1 below.
 func _faces(role: String, g: Dictionary, folded: Dictionary, fb: AABB, label: AABB) -> void:
 	var faces: Dictionary = g.get("faces", {})
 	var on := label if label.has_volume() else fb
 	var mid := on.get_center()
-	var offs := {"title": -0.05, "author": 0.1} if label.has_volume() else {"title": -0.22, "author": 0.56}
+	var offs := {"title": -0.05, "author": 0.1} if label.has_volume() else {"title": -0.505, "author": 0.647}
 	for nm in ["title", "author"]:
 		var f: Dictionary = faces.get(nm, {})
 		var xf: Transform3D = f.get("xf", Transform3D.IDENTITY)

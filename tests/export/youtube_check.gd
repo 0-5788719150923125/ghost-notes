@@ -1854,6 +1854,28 @@ func _title_preview() -> bool:
 
 ## Refine on a painted thumbnail: what the painter is handed and told, and what lands. [param feed]'s episode in [param dir]
 ## holds two versions, the second chosen; it is left so.
+## What is docked into the thumbnail's window is not the window's to drop: drawn again (as it is whenever the thumbnail's state
+## moves), the window replaces what it shows and keeps the rest; what the painter does is said under the picture, drawn again or
+## not, with no Refine open.
+func _refine_docked(card: Variant) -> void:
+	card._fill_thumb_window()
+	var win: Window = card._thumb_window
+	var dock := Control.new()
+	win.add_child(dock)
+	var shown: Control = win._held
+	card._say_refine("A painter is refining it: laying the sky…")
+	card._fill_thumb_window()
+	_ok(is_instance_valid(dock) and not dock.is_queued_for_deletion() and dock.get_parent() == win,
+		"the window drawn again keeps what is docked into it")
+	_ok(shown.is_queued_for_deletion() and win._held != shown, "control: what the window itself showed is replaced")
+	_ok(String(win._said.text).contains("laying the sky"),
+		"what the painter does is said under the picture, drawn again and with no Refine open (%s)" % win._said.text)
+	card._say_refine("")
+	_ok(String(win._said.text).is_empty(), "control: said nothing, the line is empty")
+	win.remove_child(dock)
+	dock.free()
+
+
 func _refined(step: Variant, card: Variant, feed: Variant, dir: String, img: Image) -> void:
 	var Thumb: GDScript = load("res://src/export/youtube_thumbnail.gd")
 	var pick: Dictionary = card._thumb_painter.choice()
@@ -1895,6 +1917,7 @@ func _refined(step: Variant, card: Variant, feed: Variant, dir: String, img: Ima
 	var buttons: Array = card._thumb_window.find_children("*", "Button", true, false).map(func(b: Button) -> String: return b.text)
 	_ok(said.contains("Refined from version 2: Make the tower red.") and buttons.has("Refine…") and card._thumb_refine.visible,
 		"the window says what it was refined from, and Refine… is there and under the card's thumbnail (%s)" % said)
+	_refine_docked(card)
 	# a refine that fails: tried again as itself, then said apart, the step as it was
 	AgentJobs._ended["image-youtube-check-refine-x"] = {"ok": false, "error": "the painter fell over"}
 	step._tries[dir] = 2

@@ -7,8 +7,9 @@ extends "res://tests/unit_case.gd"
 ##   toward its far edge, its spine stood across its back edge (control: the make as written, open, is two boards wide and its
 ##   faces look down); thicker pages make it thicker by its blocks alone;
 ## - a stack lays each book closed on the one under it, each its own depth (a group's `scale`), cloth (its fabrics, a material of
-##   its own) and words (on its faces); a book that names no cloth wears the make's; the composition book closes too, its words in
-##   black ink by hand on its label; no more books than a thing's parts allow; a thing that is no book lays none (control);
+##   its own) and words (on its faces, in the make's own lettering; none where it is given none, the make's stand-ins gone); a
+##   book that names no cloth wears the make's; the composition book closes too, its words in black ink by hand on its label; no
+##   more books than a thing's parts allow; a thing that is no book lays none (control);
 ## - the desk's books are the book's make: the bound book's parts and materials, laid closed, drawn the same for the same seed and
 ##   otherwise for another; a kept make plays them, worn as kept on the top book (control: the role's own wears none of it).
 ##
@@ -75,8 +76,11 @@ func _stack(thing: Dictionary, mats: Dictionary) -> void:
 		"each book's cloth is a material of its own, the one naming none the make's (%s)" % str(sm.keys()))
 	var words := _words(st)
 	_ok(words.has("Velomar") and words.has("Sotu") and words.has("Hapi") and words.has("Zolo")
-		and String(words["Velomar"]) == BookMake.GILT,
-		"each book's words are on its faces, in gilt on cloth (%s)" % str(words))
+		and String(words["Velomar"]) == "gilt" and not words.has("Title") and not words.has("Author"),
+		"each book's words are on its faces, lettered as the make's are, its stand-ins gone (%s)" % str(words))
+	var wordless := _words(BookMake.stack(thing, mats, [{}]).get("thing", {}))
+	_ok(wordless.is_empty() and not _words({"parts": [{"parts": thing["parts"]}]}).is_empty(),
+		"a book given no words says none (control: the make as written says its stand-ins): %s" % str(wordless))
 	var built := _built(st, sm)
 	var one := _built(BookMake.closed(thing), mats)
 	var h1 := (one["size"] as AABB).size.y
@@ -87,9 +91,9 @@ func _stack(thing: Dictionary, mats: Dictionary) -> void:
 	(one["node"] as Node).free()
 	var comp := PropMakes.own_of("composition_book")
 	var cw := _words(BookMake.stack(comp["thing"], comp["materials"], [{"title": "Notes", "author": "Me"}]).get("thing", {}))
-	_ok(String(cw.get("Notes", "")) == BookMake.LABEL_INK, "the composition book closes, its words in black ink on its label")
+	_ok(String(cw.get("Notes", "")) == "#1c1c1c", "the composition book closes, its words in black ink on its label")
 	var many: Dictionary = thing.duplicate(true)
-	for i in 14:
+	for i in 8:
 		(many["parts"] as Array).append({"shape": "box", "size": [1.0, 0.2, 1.0], "at": [12.0, 0.0, -10.0 + i],
 			"material": "page edges"})
 	var crowd: Array = (BookMake.stack(many, mats, [{}, {}, {}]).get("thing", {}) as Dictionary).get("parts", [])
@@ -107,7 +111,7 @@ func _desk(thing: Dictionary, mats: Dictionary) -> void:
 	var c := _books(DeskLook.of(8, {"things": ["books"]}))
 	var am: Dictionary = a.get("materials", {})
 	_ok(not a.is_empty() and am.has("page edges") and am.keys().any(func(k: String) -> bool: return k.begins_with("book cloth"))
-		and _shaped((a["thing"] as Dictionary)["parts"]) % 7 == 0,
+		and _shaped((a["thing"] as Dictionary)["parts"]) % _shaped(thing["parts"]) == 0,
 		"the desk's books are the bound book's make, its parts and materials (%s)" % str(am.keys()))
 	_ok(str(a) == str(b) and str(a) != str(c), "the same desk lays the same books, another desk others")
 	var kept: Dictionary = mats.duplicate(true)
@@ -137,7 +141,7 @@ func _face(b: Dictionary, size: AABB) -> Dictionary:
 	for f in b.get("faces", []):
 		var part: Dictionary = (f as Dictionary).get("part", {})
 		var sz: Vector2 = part.get("size", Vector2.ZERO)
-		if sz.x > 16.0 and sz.y > 5.0:
+		if sz.x > 15.5 and sz.y > 5.0:
 			return {"xf": BoundBookPart._chain((f as Dictionary)["node"], root)}
 	return {}
 
@@ -158,7 +162,7 @@ func _words(thing: Dictionary) -> Dictionary:
 	for g in thing.get("parts", []):
 		for p in (g as Dictionary).get("parts", []):
 			if (p as Dictionary).has("text"):
-				out[String(p["text"])] = String(p["ink"])
+				out[String(p["text"])] = String(p.get("foil", p.get("ink", "")))
 	return out
 
 

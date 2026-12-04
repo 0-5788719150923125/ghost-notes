@@ -1,5 +1,5 @@
 {
-	"line": "A clothbound book lying open: its case in two boards meeting at the spine, a block of pages on each, each board's block growing or shrinking as the leaves are turned; its title and author on the outside of its front board, and its spine a cloth strip between the boards' edges, stood across their back when it lies closed.",
+	"line": "A clothbound book lying open: its case in two boards meeting at the spine, a block of pages on each, each board's block growing or shrinking as the leaves are turned; on the outside of its front board a gilt rule round the edge, its title stamped in gilt capitals near the head with a subtitle under it, a panel for a painted cover below them, and its author at the foot; its spine a cloth strip between the boards' edges, stood across their back when it lies closed.",
 	"materials": {
 		"book cloth": {
 			"bumps": 0.2,
@@ -10,6 +10,12 @@
 			"polish": 0.15,
 			"texture": "grit",
 			"texture_size": 0.05
+		},
+		"gilt": {
+			"color": "#d8b25a",
+			"color2": "#8c6a26",
+			"kind": "painted",
+			"polish": 0.8
 		},
 		"page edges": {
 			"bumps": 0.15,
@@ -110,14 +116,73 @@
 				"at": [
 					-10.07,
 					0.0,
-					-4.18
+					-9.6
 				],
+				"fill": 0.84,
+				"foil": "gilt",
+				"hand": "roman",
+				"ink": "#d8b25a",
+				"lines": 3,
 				"material": "book cloth",
 				"name": "title",
+				"raised": 0.02,
 				"shape": "face",
 				"size": [
-					17.0,
-					6.0
+					16.0,
+					6.4
+				],
+				"spacing": 6.0,
+				"text": "Title",
+				"turn": [
+					90.0,
+					180.0,
+					0.0
+				],
+				"weight": 600
+			},
+			{
+				"at": [
+					-10.07,
+					0.0,
+					12.3
+				],
+				"caps": true,
+				"fill": 0.7,
+				"foil": "gilt",
+				"hand": "garamond",
+				"ink": "#d8b25a",
+				"material": "book cloth",
+				"name": "author",
+				"raised": 0.015,
+				"shape": "face",
+				"size": [
+					16.0,
+					2.0
+				],
+				"spacing": 10.0,
+				"text": "Author",
+				"turn": [
+					90.0,
+					180.0,
+					0.0
+				],
+				"weight": 500
+			},
+			{
+				"at": [
+					-10.07,
+					0.0,
+					-5.5
+				],
+				"fill": 0.9,
+				"hand": "garamond_italic",
+				"ink": "#d8b25a",
+				"material": "book cloth",
+				"name": "subtitle",
+				"shape": "face",
+				"size": [
+					15.0,
+					1.5
 				],
 				"turn": [
 					90.0,
@@ -128,15 +193,71 @@
 			{
 				"at": [
 					-10.07,
+					-0.012,
+					-14.2
+				],
+				"material": "gilt",
+				"shape": "box",
+				"size": [
+					18.14,
+					0.012,
+					0.12
+				]
+			},
+			{
+				"at": [
+					-10.07,
+					-0.012,
+					14.2
+				],
+				"material": "gilt",
+				"shape": "box",
+				"size": [
+					18.14,
+					0.012,
+					0.12
+				]
+			},
+			{
+				"at": [
+					-19.14,
+					-0.012,
+					0.0
+				],
+				"material": "gilt",
+				"shape": "box",
+				"size": [
+					0.12,
+					0.012,
+					28.4
+				]
+			},
+			{
+				"at": [
+					-1.0,
+					-0.012,
+					0.0
+				],
+				"material": "gilt",
+				"shape": "box",
+				"size": [
+					0.12,
+					0.012,
+					28.4
+				]
+			},
+			{
+				"at": [
+					-10.07,
 					0.0,
-					10.64
+					3.3
 				],
 				"material": "book cloth",
-				"name": "author",
+				"name": "cover",
 				"shape": "face",
 				"size": [
-					17.0,
-					3.0
+					15.4,
+					14.6
 				],
 				"turn": [
 					90.0,

@@ -13,8 +13,8 @@ extends SceneTree
 ## page. The voice rests where each scene opens, longest after the title. A spread's brief is its own and never painted. The paper
 ## engineer is told every scene's words, brief and pictures; the layers it stands are each their own picture, painted as what they
 ## are (once), told when made smaller, at most [constant PopupDesign.MOST]; a layer is refined only once painted; five cut-outs
-## stand back to front; its prompt renders whole. The cover is composed, its picture whole between the title's band and the
-## author's and never meeting them ([method _cover]); the engineer looks at it, sets its picture's size and place, has it painted
+## stand back to front; its prompt renders whole. The cover's picture is a plate between the book's own title and author, whole
+## on it ([method _cover]); the engineer looks at it, sets its picture's size and place, has it painted
 ## again or anew, and is told to begin with it ([method _cover_tools]). The cover opens over its time and closes never before the
 ## last word, shut a while before the end. Nothing on the desk lies under the open book: its set's `clear` (data/formats/
 ## popup.json, [method DeskLook.generate]) covers the book's own footprint ([constant PopupPart.BOOK_M]) with room round it, and a
@@ -29,10 +29,11 @@ extends SceneTree
 ## close look drifts steadily across a spread's reading, held (drift 0) only steps onto the right page, a firm one keeps most of
 ## the way for the crossing ([PageDrift]).
 ## The page block is closed at the spine under the leaves' dip, its ends under their curve (control: no gap, nothing built). A
+## leaf's sheet is cut fine enough at the spine to keep to its roll (control: the same cuts laid evenly stray further). A
 ## scene too long for its spread is set smaller and kept on it, never spilling onto a bare spread.
 ## Shown on the mounted book by tests/format/popup_camera_check.gd.
 ##
-## Controls that must fail: a cover drawn over its whole board meets its title's and author's bands, a novel's layout of the same
+## Controls that must fail: a cover's plate over its whole board lies under its title, a novel's layout of the same
 ## chapter sets words above the pop-up's band, feet square to the spine
 ## never rise, a page's portrait look seen in a landscape frame loses the page's top and foot, and a camera given no time to pull
 ## out is still close as the leaf lifts.
@@ -80,6 +81,7 @@ func _init() -> void:
 	_proportions()
 	_layout()
 	_crease()
+	_leaf_cut()
 	_footprints()
 	_rests()
 	_timing()
@@ -228,6 +230,8 @@ func _layout() -> void:
 ## However the words fall into lines (another machine's fonts break them elsewhere): nine lines with a paragraph ending after the
 ## seventh split within two lines of each other, the paragraph passed over; the control, a paragraph ending after the fifth (a
 ## line from half), is where the split falls.
+## A few lines are split only between their paragraphs (control: one paragraph stays whole on the left page), never under a
+## heading.
 func _split_balance() -> void:
 	var at := func(para_after: int) -> Array:
 		var lines: Array = []
@@ -243,6 +247,24 @@ func _split_balance() -> void:
 	_ok(absi(int(far[0]) - int(far[1])) <= 2 and int(near[0]) == 5,
 		"a paragraph's end far from half is passed over for balance (%s), one a line from it taken (control: %s)"
 			% [str(far), str(near)])
+	# a few lines: split only between paragraphs, each page holding whole ones; one paragraph stays on the left
+	var few := func(lines_n: int, para_after: int, head := false) -> Array:
+		var lines: Array = []
+		var y := 100.0
+		for i in lines_n:
+			var h := 34.0 if head and i == 0 else 20.0
+			lines.append([y, y + h])
+			y += h + (12.0 if i == para_after else 0.0)       # set solid, as the book's lines are
+		var split: float = PopupLayout.new()._split_at(lines)
+		var left := lines.filter(func(l: Array) -> bool: return float(l[1]) <= split).size()
+		return [left, lines.size() - left]
+	var two: Array = few.call(5, 2)
+	var one: Array = few.call(5, -1)
+	_ok(two == [3, 2] and one == [5, 0],
+		"five lines in two paragraphs do not take a page each (%s; control: one paragraph stays on the left, %s)"
+			% [str(two), str(one)])
+	var headed: Array = few.call(4, 0, true)
+	_ok(headed == [4, 0], "a short scene is split under its heading, left alone on its page: %s" % str(headed))
 
 
 ## The page block is filled in to the spine under the leaves' dip into the gutter: every point of its top lies under the leaves'
@@ -279,6 +301,55 @@ func _gutter() -> void:
 		and BoundBookPart.gutter_mesh(1.0, 0.0, base) == null,
 		"the gutter is not filled under the leaves' dip from the spine to the block, or something is built with no gap (%s, %s)"
 			% [str(span), str(ends.keys())])
+
+
+## A leaf's sheet keeps to its roll into the binding ([method BoundBookPart.leaf_mesh]): cut as it is, no stretch of it strays
+## from the roll's curve by as much as a resting leaf is cut away behind the one turning over it ([constant
+## BoundBookPart.LEAF_NEAR]), over a thin stack and a thick one - so two leaves leaving the spine together never show through each
+## other. The control, the same count of cuts laid evenly, strays further.
+func _leaf_cut() -> void:
+	var cuts := PackedFloat32Array()
+	for uv in (BoundBookPart.leaf_mesh(1.0, 0.0).surface_get_arrays(0)[Mesh.ARRAY_TEX_UV] as PackedVector2Array):
+		if uv.x <= BoundBookPart.CURL_INTO + 1e-6 and (cuts.is_empty() or uv.x > cuts[cuts.size() - 1] + 1e-7):
+			cuts.append(uv.x)
+	var even := PackedFloat32Array()
+	for i in cuts.size():
+		even.append(BoundBookPart.CURL_INTO * float(i) / float(cuts.size() - 1))
+	var worst := 0.0
+	var control := 0.0
+	for tall in [BoundBookPart.STACK_LEAST * 0.5, BoundBookPart.STACK_GROWS * 0.5, BoundBookPart.STACK_GROWS]:
+		worst = maxf(worst, _strays(cuts, tall))
+		control = maxf(control, _strays(even, tall))
+	_ok(cuts.size() > 8 and worst < BoundBookPart.LEAF_NEAR * 0.5 and control > BoundBookPart.LEAF_NEAR,
+		"a leaf's sheet strays from its roll into the binding (%.5f of %.5f allowed over %d cuts), or the control holds nothing (%.5f)"
+			% [worst, BoundBookPart.LEAF_NEAR * 0.5, cuts.size(), control])
+
+
+## How far a sheet cut at [param cuts] (page widths from the spine) strays from the roll into the binding of a leaf whose block
+## stands [param tall] over the spine: the most any point of the roll - a quarter ellipse measured by the paper's own length, as
+## [constant BoundBookPart.LEAF_SHADER] lays it - lies off the straight stretch between the two cuts round it.
+static func _strays(cuts: PackedFloat32Array, tall: float) -> float:
+	var reach := BoundBookPart.CURL_INTO
+	var steps := 4000
+	var pts := PackedVector2Array()
+	var run := PackedFloat32Array([0.0])
+	for i in steps + 1:
+		var u := float(i) / float(steps) * PI * 0.5
+		pts.append(Vector2(reach * (1.0 - cos(u)), tall * sin(u)))
+		if i > 0:
+			run.append(run[i - 1] + pts[i].distance_to(pts[i - 1]))
+	var at := func(s: float) -> Vector2:
+		var goal := s / reach * run[steps]
+		var i := clampi(run.bsearch(goal) - 1, 0, steps - 1)
+		return pts[i].lerp(pts[i + 1], clampf((goal - run[i]) / maxf(run[i + 1] - run[i], 1e-9), 0.0, 1.0))
+	var worst := 0.0
+	for c in cuts.size() - 1:
+		var a: Vector2 = at.call(cuts[c])
+		var b: Vector2 = at.call(cuts[c + 1])
+		for k in range(1, 12):
+			var p: Vector2 = at.call(lerpf(cuts[c], cuts[c + 1], float(k) / 12.0))
+			worst = maxf(worst, absf((b - a).cross(p - a)) / maxf(a.distance_to(b), 1e-9))
+	return worst
 
 
 ## A scene whose words would outrun its spread at the book's size is set smaller and kept on its own spread, never spilling onto
@@ -553,78 +624,83 @@ func _proportions() -> void:
 			str(stood_now)])
 
 
-## The painted cover composed ([method BoundBookPart.cover_plan]): for every shape of picture, subject, size and place asked, and
-## bands and margins either side of the book's own, the picture is drawn whole (its shape kept) inside its room and never meets
-## the title's band or the author's; a subject painted to its edges takes at most its share of the room, and a small subject on
-## a plain ground lets its picture fill the room. Its type lies inside its bands ([method BoundBookPart.cover_type]). A picture
-## is read for its ground ([BoundBookPart.CoverPicture]): a tall subject on a plain ground is plain, its subject found narrower
-## than the picture; a scene painted to its edges is not plain. The control: the cover drawn over its whole board, as a picture
-## under the type, meets both bands.
+## The painted cover's plate ([method BoundBookPart.cover_room], [method BoundBookPart.cover_plan]): on a board lettered with a
+## title above and an author below, the plate is a square between them inside the margin, never under either; on a make with a `cover`
+## face it is that face; where the lettering leaves it no room it is the whole board inside the margin. For every shape of
+## picture, subject, size and place asked the picture is drawn whole (its shape kept) on its plate; a subject on a plain ground
+## takes at most its share of the plate, and a picture painted to its edges fills it one way. A picture is read for its ground
+## ([BoundBookPart.CoverPicture]): a tall subject on a plain ground is plain, its subject found narrower than the picture; a
+## scene painted to its edges is not plain. The control: a plate over the whole board lies under the title and the author.
 func _cover() -> void:
-	var size := BoundBookPart.COVER_PX
 	var fields := {}
-	for k in ["cover_title", "cover_author", "cover_margin", "cover_most"]:
+	for k in ["cover_margin", "cover_most"]:
 		fields[k] = float(FormatPart.default_of("bound_book", k))
-	_ok(float(fields["cover_title"]) > 0.1 and float(fields["cover_author"]) > 0.05 and float(fields["cover_most"]) < 1.0,
+	_ok(float(fields["cover_margin"]) > 0.0 and float(fields["cover_most"]) < 1.0,
 		"the cover's settings are not rows of the bound book: %s" % str(fields))
+	# the plate's room on a board 1 wide and 1.5 tall, lettered above and below
+	var board := Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0)), Vector3(-0.5, 0.2, 0.0))
+	var wide := Vector2(1.0, 1.5)
+	var on := func(y: float, tall: float) -> Dictionary:
+		return {"xf": board * Transform3D(Basis.IDENTITY, Vector3(0.0, y, 0.0)), "size": Vector2(0.8, tall)}
+	var faces := {"title": on.call(0.5, 0.3), "author": on.call(-0.6, 0.15)}
+	var margin := float(fields["cover_margin"])
+	var room: Dictionary = BoundBookPart.cover_room(board, wide, faces, margin)
+	var at := (board.affine_inverse() * (room["xf"] as Transform3D).origin).y
+	var half := (room["size"] as Vector2).y * 0.5
+	_ok(at + half <= 0.35 - margin + 1e-5 and at - half >= -0.525 + margin - 1e-5 and half > 0.2
+		and absf((room["size"] as Vector2).x - (room["size"] as Vector2).y) < 1e-5,
+		"a cover's plate is not a square between its title and its author: %.3f to %.3f, %s" % [at - half, at + half, room["size"]])
+	# ...never a band wider than it is tall, however little the lettering leaves it
+	var low: Dictionary = BoundBookPart.cover_room(board, wide, {"title": on.call(0.3, 0.5), "author": on.call(-0.5, 0.2)}, margin)
+	_ok((low["size"] as Vector2).x <= (low["size"] as Vector2).y + 1e-5 and (low["size"] as Vector2).y < 0.45,
+		"a low room between a title and an author is a band wider than it is tall: %s" % str(low["size"]))
+	# the control: over the whole board it lies under both
+	var whole_board: Dictionary = BoundBookPart.cover_room(board, wide, {}, 0.0)
+	_ok(absf((whole_board["size"] as Vector2).y - 1.5) < 1e-5 and (whole_board["size"] as Vector2).y * 0.5 > 0.35,
+		"control: a plate over the whole board does not reach under the title, so the check holds nothing")
+	faces["cover"] = {"xf": board * Transform3D(Basis.IDENTITY, Vector3(0.1, -0.1, 0.0)), "size": Vector2(0.4, 0.4)}
+	var own: Dictionary = BoundBookPart.cover_room(board, wide, faces, margin)
+	_ok((own["size"] as Vector2).is_equal_approx(Vector2(0.4, 0.4))
+		and (own["xf"] as Transform3D).origin.is_equal_approx(board * Vector3(0.1, -0.1, 0.0)),
+		"a make with a cover face does not show its picture there: %s" % str(own))
+	var crowded: Dictionary = BoundBookPart.cover_room(board, wide, {"title": on.call(0.2, 0.9), "author": on.call(-0.4, 0.6)},
+		margin)
+	_ok(absf((crowded["size"] as Vector2).y - (1.5 - 2.0 * margin)) < 1e-5,
+		"lettering that leaves a plate no room does not leave it the board: %s" % str(crowded["size"]))
+	# the picture on its plate
 	var whole := BoundBookPart.CoverPicture.new()
 	var small := BoundBookPart.CoverPicture.new()
 	small.plain = true
 	small.subject = Rect2(0.3, 0.25, 0.4, 0.5)
+	var most := float(fields["cover_most"])
 	var bad := PackedStringArray()
 	var cases := 0
-	for shape in [Vector2(1024, 1536), Vector2(1536, 1024), Vector2(1024, 1024), Vector2(400, 2000), Vector2(2400, 300)]:
-		for seen in [whole, small]:
-			for scale in [1.0, 0.6, 0.1, 3.0]:
-				for shift in [Vector2.ZERO, Vector2(-1, -1), Vector2(1, 1), Vector2(5, -5)]:
-					for bands in [[float(fields["cover_title"]), float(fields["cover_author"])], [0.3, 0.15], [0.15, 0.08]]:
-						for margin in [float(fields["cover_margin"]), 0.02, 0.12]:
-							var p := BoundBookPart.cover_plan(size, shape, seen, bands[0], bands[1], margin,
-								float(fields["cover_most"]), scale, shift)
-							cases += 1
-							var why := _cover_wrong(p, shape)
-							if not why.is_empty() and bad.size() < 4:
-								bad.append("%s %s at %s: %s" % [str(shape), str(scale), str(shift), why])
-	_ok(bad.is_empty(), "a cover's picture leaves its room or meets the type (%d cases): %s" % [cases, "; ".join(bad)])
-	var most := float(fields["cover_most"])
-	var tall := BoundBookPart.cover_plan(size, Vector2(1024, 1536), whole, float(fields["cover_title"]),
-		float(fields["cover_author"]), float(fields["cover_margin"]), most, 1.0, Vector2.ZERO)
-	_ok(tall.picture.size.y <= tall.room.size.y * most + 0.5 and tall.picture.size.y >= tall.room.size.y * most - 0.5
-		and absf(tall.picture.get_center().x - size.x * 0.5) < 0.5,
-		"a tall subject painted to its edges does not stand centered at its share of the room: %s in %s"
-			% [tall.picture, tall.room])
-	var free := BoundBookPart.cover_plan(size, Vector2(1024, 1536), small, float(fields["cover_title"]),
-		float(fields["cover_author"]), float(fields["cover_margin"]), most, 1.0, Vector2.ZERO)
-	_ok(absf(free.picture.size.y - free.room.size.y) < 0.5, "a small subject on a plain ground does not fill its room: %s in %s"
-		% [free.picture, free.room])
-	# the control: today's draw - the picture over the whole board, cropped to it - meets both bands
+	for size in [Vector2(1100, 1500), Vector2(1100, 700), Vector2(1100, 1100)]:
+		for shape in [Vector2(1024, 1536), Vector2(1536, 1024), Vector2(1024, 1024), Vector2(400, 2000), Vector2(2400, 300)]:
+			for seen in [whole, small]:
+				for scale in [1.0, 0.6, 0.1, 3.0]:
+					for shift in [Vector2.ZERO, Vector2(-1, -1), Vector2(1, 1), Vector2(5, -5)]:
+						var p := BoundBookPart.cover_plan(size, shape, seen, most, scale, shift)
+						cases += 1
+						var why := _cover_wrong(p, shape)
+						if not why.is_empty() and bad.size() < 4:
+							bad.append("%s %s at %s: %s" % [str(shape), str(scale), str(shift), why])
+	_ok(bad.is_empty(), "a cover's picture leaves its plate or loses its shape (%d cases): %s" % [cases, "; ".join(bad)])
+	var plate := Vector2(1100, 1500)
+	var tall := BoundBookPart.cover_plan(plate, Vector2(1024, 1536), whole, most, 1.0, Vector2.ZERO)
+	_ok(absf(tall.picture.size.x - plate.x) < 0.5 or absf(tall.picture.size.y - plate.y) < 0.5,
+		"a picture painted to its edges does not fill its plate one way: %s on %s" % [tall.picture, plate])
+	var free := BoundBookPart.cover_plan(plate, Vector2(1024, 1536), small, most, 1.0, Vector2.ZERO)
+	var subject := free.picture.size * small.subject.size
+	_ok(subject.x <= plate.x * most + 0.5 and subject.y <= plate.y * most + 0.5
+		and absf(free.picture.get_center().x - plate.x * 0.5) < 0.5,
+		"a subject on a plain ground does not stand centered inside its share of the plate: %s on %s" % [free.picture, plate])
+	# the control: a picture stretched over its plate is found to have lost its shape
 	var under := BoundBookPart.CoverPlan.new()
-	under.title = tall.title
-	under.author = tall.author
-	under.room = tall.room
-	under.picture = Rect2(Vector2.ZERO, size)
-	_ok(_cover_wrong(under, size).contains("title") and _cover_wrong(under, size).contains("author"),
-		"control: a picture over the whole cover is not found under its type, so the check holds nothing")
-	# its type inside its bands, a long title with a subtitle and a short one
-	var face := SystemFont.new()
-	face.font_names = PackedStringArray(BookLayout.SERIFS)
-	face.font_weight = 700
-	for words in [["The Lost Shield", "", "A. Writer"], ["A Very Long Title For A Book Of Paper", "and its subtitle, also long",
-			"Somebody With A Long Name Indeed"]]:
-		var p := BoundBookPart.cover_plan(size, Vector2(1024, 1536), whole, float(fields["cover_title"]),
-			float(fields["cover_author"]), float(fields["cover_margin"]), most, 1.0, Vector2.ZERO)
-		BoundBookPart.cover_type(face, words[0], words[1], words[2], p)
-		var lines := [[p.title_y, p.title_fs, p.title, words[0]], [p.author_y, p.author_fs, p.author, words[2]]]
-		if not String(words[1]).is_empty():
-			lines.append([p.sub_y, p.sub_fs, p.title, words[1]])
-		for l in lines:
-			var fs := int(l[1])
-			var band: Rect2 = l[2]
-			var top := float(l[0]) - face.get_ascent(fs)
-			var foot := float(l[0]) + face.get_descent(fs)
-			var wide := face.get_string_size(String(l[3]), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-			_ok(fs > 0 and top >= band.position.y - 0.5 and foot <= band.end.y + 0.5 and wide <= size.x,
-				"the cover's \"%s\" (%d px) lies outside its band: %.0f to %.0f in %s" % [l[3], fs, top, foot, band])
+	under.room = Rect2(Vector2.ZERO, plate)
+	under.picture = Rect2(Vector2.ZERO, plate)
+	_ok(_cover_wrong(under, Vector2(2400, 300)).contains("not whole"),
+		"control: a picture stretched over its plate is not found, so the check holds nothing")
 	# a picture read for its ground
 	var feather := Image.create(256, 384, false, Image.FORMAT_RGB8)
 	feather.fill(Color(0.92, 0.88, 0.8))
@@ -647,12 +723,8 @@ static func _cover_wrong(p: BoundBookPart.CoverPlan, shape: Vector2) -> String:
 		out.append("not drawn")
 	elif absf(pic.size.x / pic.size.y - shape.x / shape.y) > 0.01 * shape.x / shape.y:
 		out.append("not whole (its shape changed)")
-	if pic.intersects(p.title):
-		out.append("meets the title's band")
-	if pic.intersects(p.author):
-		out.append("meets the author's band")
 	if not p.room.grow(0.5).encloses(pic):
-		out.append("leaves its room")
+		out.append("leaves its plate")
 	return ", ".join(out)
 
 
@@ -710,7 +782,7 @@ func _cover_tools() -> void:
 	var sys := Rules.say("popup/engineer.system", vars)
 	var ask := Rules.say("popup/engineer.prompt", vars)
 	_ok(Rules.missing.is_empty() and not ask.contains("{{") and ask.contains("one quill on a plain ground")
-		and sys.contains("THE COVER") and sys.contains("`look_cover`") and sys.contains("not touching the type")
+		and sys.contains("THE COVER") and sys.contains("`look_cover`") and sys.contains("never under the lettering")
 		and sys.find("Begin with the cover") < sys.find("Then the scenes"),
 		"the engineer is not told what a good cover is, or to begin with it: %s" % str(Rules.missing))
 

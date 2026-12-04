@@ -7,6 +7,13 @@ class_name PictureWindow
 ## on a desktop. A click on a picture opens it on the Pictures card ([IllustrationPanel]), on an episode's
 ## made pictures ([MadePictures]) and on the Upload card's thumbnail ([YouTubeCard]). Escape or the
 ## window's close hides it.
+##
+## A Refine docks into it ([RefineDock]) and is not its own: filled again, it replaces only what it shows, clear of a refine
+## standing open. What a painter refining the picture is doing is said under its words ([method say]), the refine open or not.
+
+var _held: Control = null        # what it shows, replaced whole as it is filled
+var _said: Label = null          # the line under the picture's words
+var _status := ""
 
 
 func _init() -> void:
@@ -28,7 +35,9 @@ func fill(heading: String, path: String, words: String, at: int, count: int, not
 	title = heading
 	var bg := PanelContainer.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_held = bg
 	add_child(bg)
+	RefineDock.keep_clear(self, bg)
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", 8)
 	bg.add_child(col)
@@ -45,6 +54,13 @@ func fill(heading: String, path: String, words: String, at: int, count: int, not
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.add_theme_font_size_override("font_size", 12)
 	col.add_child(desc)
+	# (always a line, so what is said coming and going never resizes the picture)
+	_said = Label.new()
+	_said.text = _status
+	_said.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_said.add_theme_font_size_override("font_size", 12)
+	_said.modulate = Color(1, 1, 1, 0.75)
+	col.add_child(_said)
 	var bar := HBoxContainer.new()
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	bar.add_theme_constant_override("separation", 8)
@@ -79,11 +95,21 @@ static func show_in_folder(path: String) -> void:
 		push_warning("ghost: could not open a file manager at " + full)
 
 
-## Holds nothing - at once, so what looks in it next finds only what is there.
+## What is said of the picture under its words - what a painter refining it is doing, what came of it - kept as the window is
+## filled again, until said again; "" says nothing.
+func say(text: String) -> void:
+	_status = text
+	if _said != null and is_instance_valid(_said):
+		_said.text = text
+
+
+## Holds nothing of its own - at once, so what looks in it next finds only what is there. A refine docked into it stays.
 func clear() -> void:
-	for c in get_children():
-		remove_child(c)
-		c.queue_free()
+	if _held != null and is_instance_valid(_held):
+		remove_child(_held)
+		_held.queue_free()
+	_held = null
+	_said = null
 
 
 ## Opens it over [param host]'s view, most of its size.

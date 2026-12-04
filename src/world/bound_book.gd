@@ -22,16 +22,15 @@ class_name BoundBookPart
 ## its title along it, flat under the gutter while it lies open, each board that half its width out from the spine. Its `block
 ## left` and `block right` are the page blocks, each made a block of the book's own size that the surface thickens on the read
 ## side as the chapter goes by ([method _place_leaves_own]). THE BOOK WEARS ITS MAKE AS WRITTEN, as the Props card pictures it:
-## its cloth is the make's, changed by choosing or refining the book there, never by the session. THE COVER'S WORDS ARE ON THE
-## MAKE'S FACES: the title on its `title` face and the author on its `author`, each as large as fits its face up to the cover's
-## own size. A make with a `label` part has them written in the cover's font (a hand's, where one answers `book_cover_font`) in
-## black ink; one without has them in gilt.
+## its cloth is the make's, changed by choosing or refining the book there, never by the session. THE COVER IS THE MAKE'S: the
+## title is said on its `title` face, the author on its `author` and the subtitle on its `subtitle` where it has one ([method
+## _say_cover], [method PropRig.say]), each in that face's own lettering ([FaceWords]: its typeface, size, ink, rim or foil) -
+## in a hand's font where a part answers `book_cover_font` - and the title along the spine as its face letters it.
 ##
 ## A cover painted for the chapter (`<!-- image (cover): -->`, [member BookLayout.cover], or a format's own, [method fit_cover])
-## is laid on the front board in place of the gilt on cloth, composed by [method draw_cover] - never painted over: the title and
-## subtitle in a band across the top, the author in one across the foot, and the picture whole in the room between them ([method
-## cover_plan], the `cover_*` settings). A picture on a plain ground lends the cover its ground and may fill the room; its
-## subject, or a picture painted to its edges, is kept to `cover_most` of the room.
+## is a plate on the front board, under the words: on the make's `cover` face where it has one, else on the board between its
+## title and its author inside `cover_margin` ([method cover_room]). The picture stands whole on it ([method cover_plan]): one on
+## a plain ground lends the plate its ground, its subject kept to `cover_most` of it; one painted to its edges is the plate.
 ##
 ## A book in another hand (one written in a hand, a pop-up book) answers its `book_*` questions (the world built, the leaves
 ## placed, the opening, the turn). A book a pen writes in has its leaf turned where the pen's plan turns it (`book_leaf_turn`, a
@@ -51,20 +50,17 @@ const FIELDS := {
 		"blurb": "The prop that plays the book's role, `{role: its make}` - chosen on the Props card ([BookProps]); the role left out is played by its own."},
 	"opens": {"label": "Opens", "type": "bool", "default": true,
 		"blurb": "Whether the book starts closed, its cover seen, and opens to the first spread: off, it lies open from the start."},
-	"cover_title": {"label": "Cover title band", "type": "num", "default": 0.22,
-		"blurb": "The share of a painted cover's height kept across its top for the title and subtitle: the picture never enters it."},
-	"cover_author": {"label": "Cover author band", "type": "num", "default": 0.11,
-		"blurb": "The share of a painted cover's height kept across its foot for the author: the picture never enters it."},
 	"cover_margin": {"label": "Cover picture margin", "type": "num", "default": 0.06,
-		"blurb": "The space kept round a painted cover's picture inside the room between the bands, a share of the cover's width."},
+		"blurb": "The space kept round a painted cover's plate where the book's make has no `cover` face: between it and the board's edges, the title and the author, a share of the cover's width."},
 	"cover_most": {"label": "Cover subject most", "type": "num", "default": 0.84,
-		"blurb": "The largest share of its room, each way, a cover's subject takes: a picture on a plain ground may fill the room where its subject stays inside this; one painted to its edges is its own subject."},
+		"blurb": "The largest share of its plate, each way, the subject of a cover's picture on a plain ground takes: the ground fills the plate round it. A picture painted to its edges fills the plate as far as its shape lets it."},
 }
 
 
 const LEAF_SHADER := """
 shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
+""" + LeafLine.GLSL + """
 uniform sampler2D front : source_color, filter_linear, repeat_disable;
 uniform sampler2D back : source_color, filter_linear, repeat_disable;
 uniform float side = 1.0;
@@ -83,27 +79,25 @@ uniform float ext = 0.0;
 // ...and past its top (far) and bottom (near) edges, in page widths.
 uniform float ext_top = 0.0;
 uniform float ext_bot = 0.0;
+// The leaf turning over this one while one turns: which side of it this leaf lies on (-1 behind it, the page it rose from; 1
+// before its face, the page it lands on; 0 while none turns, and on the turning leaf itself) and its (angle, curl, lift, base_y).
+// Where the two roll into the binding together this leaf is never seen through it ([method _place_leaves_own]).
+uniform float turning_side = 0.0;
+uniform vec4 turning_leaf = vec4(0.0);
+// how far behind the turning leaf this one is cut away already (page widths, [constant LEAF_NEAR]): more than a leaf's sheet
+// strays from its curve, so nothing of it is left standing through the other's sheet
+const float NEAR = 0.0004;
+// where this point of the leaf is in the book, (across, up)
+varying vec2 book_at;
 
 // The leaf's center line, arc length s from the spine, as (across, up): it leaves the spine
 // at `angle` and bends by `curl` along its width, then the gutter swell is added along its
 // own normal so a resting page still rises out of the spine.
 vec2 profile(float s) {
-	float th0 = angle;
-	vec2 p;
-	if (abs(curl) < 1e-4) {
-		p = vec2(s * cos(th0), s * sin(th0));
-	} else {
-		float th = th0 - curl * s;
-		p = vec2((sin(th0) - sin(th)) / curl, (cos(th) - cos(th0)) / curl);
-	}
-	float th_s = th0 - curl * s;
-	vec2 n = vec2(-sin(th_s), cos(th_s));
-	float h = lift * (1.0 - exp(-s * 7.0)) - lift * 0.3 * s;
-	return p + n * h;
+	vec2 l = leaf_line(s, curl, lift);
+	return vec2(l.x * cos(angle) - l.y * sin(angle), l.x * sin(angle) + l.y * cos(angle));
 }
 
-// how far from the spine the paper rolls into the binding (page widths)
-const float CURL_INTO = 0.12;
 // how many steps the roll's length is measured in
 const int ROLL_STEPS = 16;
 
@@ -141,7 +135,7 @@ vec2 leaf_at(float s) {
 	float g = s < CURL_INTO ? roll_at(s) : 1.0;
 	vec2 p = profile(s < CURL_INTO ? g * CURL_INTO : s);
 	float rise = mix(spine_y, base_y, sqrt(1.0 - (1.0 - g) * (1.0 - g)));
-	return vec2(p.x - 0.006 * cos(angle), p.y - 0.006 * sin(angle) + rise);
+	return vec2(p.x - PAST_SPINE * cos(angle), p.y - PAST_SPINE * sin(angle) + rise);
 }
 
 void vertex() {
@@ -152,6 +146,7 @@ void vertex() {
 	vec2 t = normalize(leaf_at(s + 0.004) - p);
 	float z = mix(-(page_h * 0.5 + ext_top), page_h * 0.5 + ext_bot, UV.y);
 	VERTEX = vec3(p.x * side, p.y, z);
+	book_at = VERTEX.xy;
 	vec3 tan3 = vec3(t.x * side, t.y, 0.0);
 	vec3 nrm = normalize(cross(vec3(0.0, 0.0, 1.0), tan3));
 	if (side < 0.0) nrm = -nrm;
@@ -173,6 +168,16 @@ vec4 tap(sampler2D tex, vec2 uv) {
 }
 
 void fragment() {
+	if (turning_side != 0.0) {
+		// both leaves leave the spine upright, and the turning one starts a hair past it along its own way: down in the binding
+		// this leaf's paper would stand through it, the page under a rising leaf seen along the gutter
+		vec2 way = vec2(cos(turning_leaf.x), sin(turning_leaf.x));
+		vec2 at = book_at - vec2(0.0, turning_leaf.w);
+		if (dot(at, way) < CURL_INTO && turning_side * off_leaf(at, way, vec2(-way.y, way.x),
+				vec2(0.0, spine_y - turning_leaf.w), turning_leaf.y, turning_leaf.z) < NEAR) {
+			discard;
+		}
+	}
 	bool up = FRONT_FACING;
 	if (side < 0.0) up = !up;
 	vec4 col;
@@ -214,22 +219,23 @@ var _make_box := {}              # ...what it built: `{b, geo}`
 var _pivot: Node3D               # hinges the whole left half of the book at the spine
 var _case_l: Node3D              # ...its front board and the cover's words under it, out from the spine as the case opens
 var _spine: Node3D               # the case's spine panel, hinged to both boards ([method _place_case])
-var _spine_label: Label3D        # ...the title along it
+var _spine_words: FaceWords      # ...the title along it, lettered as the make's `title` face is
+var _spine_from: PropRig         # ...made for this make
 var _case := {}                  # the panel as built ([method case_spine]): `{node, xf, long, thick, deep}`
 var _case_thick := 0.03          # ...its thickness and half its length, and whether the leaves are bare paper (no boards), as
 var _case_half := 0.04           # a frame reads them ([method _place_case], [method _place_leaves_own])
 var _bare_leaves := false
 var _make_at := Vector3.ZERO     # where the make stands with the book shut: its back board's edge at the spine
-var _cover_label: Label3D        # the book's name, on the outside of the front cover
-var _cover_author: Label3D       # ...and its author, smaller, at the foot of the cover
-var _cover_plate: MeshInstance3D # a painted cover on the front board, under the pivot (hidden without one)
-var _cover_vp: SubViewport       # ...drawn here, once a painting, title or author changes
+var _rig: PropRig                # the make's working parts: its faces say the cover's words
+var _make_k := 1.0               # ...and how many of the book's units one of its meters is
+var _cover_plate: CoverPlate     # a painted cover's plate on the front board, under the pivot (hidden without one)
+var _cover_room := Vector2.ZERO  # ...and its size (the book's units)
+var _cover_most := 1.0           # ...and the most of it a subject on a plain ground takes (`cover_most`)
 var _cover_title := ""
 var _cover_by := ""
 var _cover_sub := ""             # the note's `subtitle`, set small under the title
 var _cover_drawn := ""           # what the cover was last drawn from
 var _cover_tex: Texture2D
-var _cover_face: Font
 
 var _spread := 0                 # the spread lying open
 var _turn_t := -1.0              # >= 0 while a leaf is turning
@@ -275,16 +281,6 @@ var _answers := {}
 func mount(st: SubViewport) -> void:
 	super.mount(st)
 	_build_world()
-	_cover_vp = SubViewport.new()
-	_cover_vp.size = Vector2i(COVER_PX)
-	_cover_vp.transparent_bg = false
-	_cover_vp.disable_3d = true
-	_cover_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-	add_child(_cover_vp)
-	var cc := CoverCanvas.new()
-	cc.book = self
-	_cover_vp.add_child(cc)
-	(_cover_plate.material_override as StandardMaterial3D).albedo_texture = _cover_vp.get_texture()
 
 
 ## (asked of the part that answers `book_build_world`, else the book's own, [method _build_world_own])
@@ -355,44 +351,8 @@ func _build_world_own() -> void:
 	_stack_r = Node3D.new()
 	_book.add_child(_stack_r)
 	var front := _stand_make()
-	# The cover's words lie on the cover's underside, facing down, reading toward the far edge, so when the pivot folds the
-	# half over (a half turn about the spine) they face up and read the right way: the title, and the author much smaller.
-	_cover_label = Label3D.new()
-	var cf := _cover_font()
-	_cover_label.font = cf
-	_cover_label.pixel_size = 0.0016
-	_cover_label.modulate = Color(0.88, 0.74, 0.44)
-	_cover_label.outline_size = 0
-	_cover_label.double_sided = false
-	_cover_label.shaded = true
-	_case_l.add_child(_cover_label)
-	_cover_author = Label3D.new()
-	_cover_author.font = cf
-	_cover_author.pixel_size = 0.0016
-	_cover_author.modulate = Color(0.88, 0.74, 0.44, 0.85)
-	_cover_author.outline_size = 0
-	_cover_author.double_sided = false
-	_cover_author.shaded = true
-	_case_l.add_child(_cover_author)
-	# ...and the title along the spine, read from the head to the foot with the book lying shut
-	_spine_label = Label3D.new()
-	_spine_label.font = cf
-	_spine_label.pixel_size = SPINE_PX
-	_spine_label.modulate = Color(0.88, 0.74, 0.44)
-	_spine_label.outline_size = 0
-	_spine_label.double_sided = false
-	_spine_label.shaded = true
-	_spine.add_child(_spine_label)
-	# A painted cover: a plate on the board's underside, turned over with it (a half turn about z, so it reads the
-	# right way round once the pivot folds the half over).
-	_cover_plate = MeshInstance3D.new()
-	var plm := PlaneMesh.new()
-	plm.size = COVER_SIZE
-	_cover_plate.mesh = plm
-	var plmat := StandardMaterial3D.new()
-	plmat.roughness = 0.62
-	plmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
-	_cover_plate.material_override = plmat
+	# A painted cover: a plate on the board's underside, where the make shows its picture ([method _place_cover]).
+	_cover_plate = CoverPlate.new()
 	_cover_plate.visible = false
 	_case_l.add_child(_cover_plate)
 	_place_cover(front)
@@ -509,11 +469,14 @@ func _hang_make(b: Dictionary, geo: Dictionary) -> AABB:
 	_faces = {}
 	_boards = []
 	_label_box = AABB()
+	_rig = null
 	if geo.is_empty():
 		if b.get("node") is Node:
 			(b["node"] as Node).free()
 		return AABB(Vector3(-CASE_W, FLOOR_Y - 0.03, -0.8), Vector3(CASE_W, 0.03, 1.6))
 	_make = b["node"]
+	_rig = PropRig.new(b)
+	_make_k = (geo["frame"] as Transform3D).basis.x.length()
 	_make.transform = geo["frame"]
 	_make_at = _make.position
 	_book.add_child(_make)
@@ -586,12 +549,6 @@ func _land_make() -> void:
 	_stand_case(_make_box.get("case", {}))
 	var front := _hang_make(_make_box["b"], _make_box["geo"])
 	_make_box = {}
-	_cover_label.modulate = Color(0.88, 0.74, 0.44)
-	_cover_author.modulate = Color(0.88, 0.74, 0.44, 0.85)
-	_cover_label.font = _cover_font()
-	_cover_author.font = _cover_label.font
-	if _labeled():
-		_dress_label()
 	_place_cover(front)
 	settings_changed()
 
@@ -602,46 +559,86 @@ func _exit_tree() -> void:
 	_make_task = -1
 
 
-## The cover's words where the make's faces are (`title`, `author`), lifted a hair off them - on [param front] (where its front
-## board lies) where it has no such face - and the painted cover's plate on that board.
+## The painted cover's plate ([CoverPlate]) laid where the make shows its picture ([method cover_room]) on [param front] (where
+## its front board lies), and the cover's words said.
 func _place_cover(front: AABB) -> void:
+	var room := cover_room(board_of(front), Vector2(front.size.x, front.size.z), _faces, float(setting("cover_margin")))
+	_cover_room = room["size"]
+	_cover_most = float(setting("cover_most"))
+	_cover_plate.transform = (room["xf"] as Transform3D) * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, PLATE_LIFT))
+	_cover_drawn = ""
+	_say_cover()
+
+
+## The outside of a front board lying open at [param front], as its reader sees it shut: x across it (toward -x), y up it
+## (toward its far edge) and z out of it (downward), from its middle.
+static func board_of(front: AABB) -> Transform3D:
 	var mid := front.get_center()
-	var under := front.position.y
-	var lift := 0.0007 if _labeled() else 0.0015
-	var down := Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0))
-	_cover_label.transform = _on_face("title", lift, Transform3D(down, Vector3(mid.x, under - lift, mid.z - 0.22)))
-	_cover_author.transform = _on_face("author", lift, Transform3D(down, Vector3(mid.x, under - lift, mid.z + 0.56)))
-	_cover_plate.transform = Transform3D(Basis(Vector3(0.0, 0.0, 1.0), PI), Vector3(mid.x, under - 0.0011, mid.z))
-	_fit_cover()
+	return Transform3D(Basis(Vector3(-1, 0, 0), Vector3(0, 0, -1), Vector3(0, -1, 0)), Vector3(mid.x, front.position.y, mid.z))
 
 
-## Where words set on the make's face [param name] lie (the book's frame): its middle, square to it, [param lift] out of it;
-## [param otherwise] where it has no such face.
-func _on_face(name: String, lift: float, otherwise: Transform3D) -> Transform3D:
-	if not _faces.has(name):
-		return otherwise
-	var xf: Transform3D = (_faces[name] as Dictionary)["xf"]
-	return Transform3D(xf.basis.orthonormalized(), xf.origin) * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, lift))
+## The words on the cover of the book that document [param doc] is read from: `{title, subtitle, author}` - its `book`, its
+## `subtitle` and its `author`, each from the source's frontmatter where the document carries none beside its text. What the
+## playing book says ([BookPagesPart]) and what shows the book elsewhere ([BookProps]).
+static func cover_words(doc: Dictionary) -> Dictionary:
+	var src := String(doc.get("source", ""))
+	var out := {}
+	for pair in [["title", "book"], ["subtitle", "subtitle"], ["author", "author"]]:
+		var v := String(doc.get(pair[1], ""))
+		out[pair[0]] = v if not v.is_empty() else FrontMatter.field_of(src, pair[1])
+	return out
 
 
-## The cover's words each as large as fits its face, up to the cover's own sizes: the title 80 (64 on a label), the author 40.
-func _fit_cover() -> void:
-	if _cover_label == null:
-		return
-	_cover_label.font_size = _fitted(_cover_label, _cover_title, 64 if _labeled() else 80, "title")
-	_cover_author.font_size = _fitted(_cover_author, _cover_by, 40, "author")
+## How far off its face a cover's word stands on a make [param k] of the book's units to its meter: clear of a plate.
+static func words_off(k: float) -> float:
+	return maxf(FaceWords.LIFT, (PLATE_LIFT + PLATE_GAP * 2.0) / maxf(k, 1e-4))
+
+
+## Where a painted cover's plate lies on a front board [param size] (across, tall) whose outside stands at [param board] (x across
+## it as it is read, y up it, z out of it): on the make's `cover` face where [param faces] ([method place]) has one; else the
+## board inside [param margin] (a share of its width), kept below what is lettered on its upper half and above what is lettered
+## on its lower (`title`, `subtitle`, `author`) - the whole board inside the margin where they leave it less than [constant
+## ROOM_LEAST] of its height - and never wider than it is tall: a square between a title and an author, any other shape the
+## make's own `cover` face. `{xf, size}`: the plate's middle, square to the board, and its size. Pure, for a test.
+static func cover_room(board: Transform3D, size: Vector2, faces: Dictionary, margin: float) -> Dictionary:
+	if faces.has("cover"):
+		var cf: Dictionary = faces["cover"]
+		var cx: Transform3D = cf["xf"]
+		return {"xf": Transform3D(cx.basis.orthonormalized(), cx.origin), "size": cf["size"]}
+	var m := size.x * margin
+	var top := size.y * 0.5
+	var foot := -size.y * 0.5
+	var inv := board.affine_inverse()
+	for k in ["title", "subtitle", "author"]:
+		if not faces.has(k):
+			continue
+		var at := (inv * ((faces[k] as Dictionary)["xf"] as Transform3D).origin).y
+		var half := ((faces[k] as Dictionary)["size"] as Vector2).y * 0.5
+		if at > 0.0:
+			top = minf(top, at - half)
+		else:
+			foot = maxf(foot, at + half)
+	if top - foot - 2.0 * m < size.y * ROOM_LEAST:
+		top = size.y * 0.5
+		foot = -size.y * 0.5
+	var tall := top - foot - 2.0 * m
+	return {"xf": board * Transform3D(Basis.IDENTITY, Vector3(0.0, (top + foot) * 0.5, 0.0)),
+		"size": Vector2(minf(size.x - 2.0 * m, tall), tall)}
+
+
+## The cover's words said on the make's faces - the title on `title`, the subtitle on `subtitle`, the author on `author` - each
+## in its face's own lettering ([FaceWords]), in the hand a part answers `book_cover_font` with where one does, standing clear
+## of a painted plate; and the title along the spine.
+func _say_cover() -> void:
+	if _rig != null:
+		var by := _answer("book_cover_font")
+		var hand: Font = by.call("book_cover_font") if by != null else null
+		for said in [["title", _cover_title], ["subtitle", _cover_sub], ["author", _cover_by]]:
+			var w := _rig.say(String(said[0]), String(said[1]))
+			if w != null:
+				w.hand_font(hand)
+				w.stand_off(words_off(_make_k))
 	_fit_spine()
-
-
-## The size [param text] is set at on face [param face] in [param label]'s font: [param most], or less where it would outrun the
-## face (24 at least); [param most] where the make has no such face.
-func _fitted(label: Label3D, text: String, most: int, face: String) -> int:
-	if not _faces.has(face) or label.font == null or text.is_empty():
-		return most
-	var room: Vector2 = (_faces[face] as Dictionary)["size"]
-	var w := label.font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, most).x * label.pixel_size
-	var tall := label.font.get_height(most) * label.pixel_size
-	return int(clampf(float(most) * minf(room.x / maxf(w, 0.001), room.y / maxf(tall, 0.001)), 24.0, float(most)))
 
 
 ## [param n] taken from where it hangs and hung under [param parent] at [param xf].
@@ -754,16 +751,21 @@ static func _under(n: Node, nodes: Dictionary, top: Node) -> bool:
 
 ## How many strips a leaf's sheet is cut into across its roll into the binding, across the rest of it, and along it.
 const LEAF_CUTS := Vector3i(18, 40, 30)
+## How far behind the leaf turning over it a resting leaf is cut away already (page widths): [constant LEAF_SHADER]'s `NEAR`. A
+## leaf's sheet strays from its roll by less ([method leaf_mesh]).
+const LEAF_NEAR := 0.0004
 
 
 ## A leaf's sheet for [constant LEAF_SHADER] to bend: a grid whose points say only where they are across and along the leaf (UV),
-## cut fine across the roll into the binding - on the spine's side, [param side] (1 a right leaf, -1 a left) - where the paper
-## turns most. [param ext] is the page target's margin past the leaf's edge (page widths). Pure.
+## cut fine across the roll into the binding - on the spine's side, [param side] (1 a right leaf, -1 a left) - and finest at the
+## spine itself, where the paper turns in a bend a few thousandths of a page across: cut evenly there, the sheets of two leaves
+## leaving the spine together stray from their curves by more than lies between them. [param ext] is the page target's margin
+## past the leaf's edge (page widths). Pure.
 static func leaf_mesh(side: float, ext: float) -> ArrayMesh:
 	var roll := CURL_INTO / (1.0 + ext)
 	var us := PackedFloat32Array()
 	for i in LEAF_CUTS.x:
-		us.append(roll * float(i) / float(LEAF_CUTS.x))
+		us.append(roll * pow(float(i) / float(LEAF_CUTS.x), 2.0))
 	for i in LEAF_CUTS.y + 1:
 		us.append(lerpf(roll, 1.0, float(i) / float(LEAF_CUTS.y)))
 	var v := PackedVector3Array()
@@ -813,10 +815,6 @@ func _leaf(side: float) -> MeshInstance3D:
 
 func begin_session() -> void:
 	super.begin_session()
-	# the gilt title in a color that belongs to the cloth: lighter, warmer, never white
-	_cover_label.modulate = Color(0.88, 0.74, 0.44)
-	if _labeled():
-		_dress_label()
 	_reset_turn()
 
 
@@ -954,11 +952,7 @@ func _set_cover(title: String, author: String) -> void:
 func _set_cover_own(title: String, author: String) -> void:
 	_cover_title = title
 	_cover_by = author
-	if _cover_label != null and _cover_label.text != title:
-		_cover_label.text = title
-	if _cover_author != null and _cover_author.text != author:
-		_cover_author.text = author
-	_fit_cover()
+	_say_cover()
 
 
 func _turn_k() -> float:
@@ -1093,9 +1087,7 @@ static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector
 
 ## How round the spine panel's long edges are (a share of half its thickness): the cloth rounding each joint as the case bends.
 const SPINE_ROUND := 0.96
-## A world unit for each pixel of the spine's title, the largest it is set and the share of the spine's width and length it takes.
-const SPINE_PX := 0.0004
-const SPINE_TYPE := 110
+## The share of the spine's length and of its width its title takes.
 const SPINE_ROOM := Vector2(0.72, 0.8)
 ## How far apart the two leaves lie with the book shut, each from where they would meet (the book's units).
 const CLOSED_AIR := 0.006
@@ -1125,25 +1117,36 @@ func _stand_case(made: Dictionary) -> void:
 	_fit_spine()
 
 
-## The title along the spine, on its outside, as large as fits its width and its length; none on a make whose name is written on
-## a label.
+## The title along the spine, on its outside, read from the head to the foot with the book lying shut: lettered as the make's
+## `title` face is ([FaceWords]), as large as fits the panel's width and its length; none on a make whose name is written on a
+## label.
 func _fit_spine() -> void:
-	if _spine_label == null:
+	if _spine == null:
 		return
-	_spine_label.visible = not _case.is_empty() and not _labeled() and not _cover_title.is_empty()
-	if not _spine_label.visible:
+	if _spine_from != _rig and _spine_words != null:
+		_spine_words.queue_free()
+		_spine_words = null
+	_spine_from = _rig
+	var title: FaceWords = _rig.say("title", _cover_title) if _rig != null else null
+	if _case.is_empty() or _labeled() or _cover_title.is_empty() or title == null:
+		if _spine_words != null:
+			_spine_words.visible = false
 		return
-	_spine_label.font = _cover_label.font
-	_spine_label.text = _cover_title
-	var thick := float(_case["thick"])
-	var room := Vector2(float(_case["deep"]) * SPINE_ROOM.x, (float(_case["long"]) - thick) * SPINE_ROOM.y)
-	var w := _spine_label.font.get_string_size(_cover_title, HORIZONTAL_ALIGNMENT_LEFT, -1, SPINE_TYPE).x * SPINE_PX
-	var tall := _spine_label.font.get_height(SPINE_TYPE) * SPINE_PX
-	_spine_label.font_size = int(clampf(float(SPINE_TYPE) * minf(room.x / maxf(w, 0.001), room.y / maxf(tall, 0.001)), 8.0,
-		float(SPINE_TYPE)))
-	# (the panel lying flat: its outside down, its words running from the head to the foot)
-	_spine_label.transform = Transform3D(Basis(Vector3(0.0, 0.0, 1.0), Vector3(-1.0, 0.0, 0.0), Vector3(0.0, -1.0, 0.0)),
-		Vector3(0.0, -thick * 0.5 - 0.0012, float((_case["xf"] as Transform3D).origin.z)))
+	if _spine_words == null:
+		var thick := float(_case["thick"])
+		var part := title.part.duplicate()
+		# (a part's size is centimeters of its thing; the panel is in the book's own units)
+		part["size"] = Vector2(float(_case["deep"]) * SPINE_ROOM.x, (float(_case["long"]) - thick) * SPINE_ROOM.y) * 100.0
+		part["fill"] = 1.0
+		part["lines"] = 1
+		# (the panel lying flat: its outside down, its words running from the head to the foot)
+		_spine_words = FaceWords.of(part, Transform3D(Basis(Vector3(0.0, 0.0, 1.0), Vector3(-1.0, 0.0, 0.0),
+			Vector3(0.0, -1.0, 0.0)), Vector3(0.0, -thick * 0.5 - 0.0009, float((_case["xf"] as Transform3D).origin.z))),
+				title.foil)
+		_spine.add_child(_spine_words)
+	_spine_words.visible = true
+	_spine_words.hand_font(title.handed)
+	_spine_words.say(_cover_title)
 
 
 ## The case as the book is [param open] (0 shut, 1 lying open), a chain of three stiff pieces hinged along the middle of their
@@ -1240,6 +1243,7 @@ func _place_leaves_own() -> void:
 	_bind(_leaf_l, left_page, -1, yl)
 	_bind(_leaf_r, right_page, -1, yr)
 	_leaf_t.visible = turning
+	var over := Vector4.ZERO
 	if turning:
 		var k := _turn_k()
 		var a := PI * k
@@ -1248,7 +1252,17 @@ func _place_leaves_own() -> void:
 		var bend := _leaf_bend(a)
 		mat.set_shader_parameter("curl", bend.x)
 		mat.set_shader_parameter("lift", bend.y)
-		_bind(_leaf_t, _spread * 2 + 1, _turn_to * 2, lerpf(yr, yl, k) + 0.003)
+		var base := lerpf(yr, yl, k) + 0.003
+		_bind(_leaf_t, _spread * 2 + 1, _turn_to * 2, base)
+		over = Vector4(a, bend.x, bend.y, base)
+	# A resting leaf keeps to its own side of the one turning over it, down in the binding where their papers would cross: the
+	# page it rose from behind it, the page it lands on before its face (the left one while the book lies open, its half
+	# unturned).
+	for side in [[_leaf_l, 1.0], [_leaf_r, -1.0]]:
+		var mat := (side[0] as MeshInstance3D).material_override as ShaderMaterial
+		var lies: bool = turning and (side[0] != _leaf_l or _pivot.transform.is_equal_approx(Transform3D.IDENTITY))
+		mat.set_shader_parameter("turning_side", float(side[1]) if lies else 0.0)
+		mat.set_shader_parameter("turning_leaf", over)
 	# The opening: the left half folded over the right with the case ([method _place_case]), paper leaves lying flat between the
 	# boards while it is shut and swelling off their blocks as it opens.
 	var op := _open_now()
@@ -1275,6 +1289,11 @@ func desk_height() -> float:
 	return DESK_Y
 
 
+## How high the spine lies, where every leaf's paper comes down to meet it (the book's units).
+func spine_height() -> float:
+	return SPINE_Y
+
+
 ## The pages each leaf shows this frame: the open spread's, and while a leaf turns the spread it turns to.
 func _needed_pages() -> Array:
 	var out := [_spread * 2, _spread * 2 + 1]
@@ -1294,17 +1313,11 @@ func _bind(leaf: MeshInstance3D, page: int, back_page: int, y: float) -> void:
 
 # --- the painted cover ------------------------------------------------------------------
 
-## The painted cover's size on the board (world, a hair inside the board so its cloth edge shows) and in pixels.
-const COVER_SIZE := Vector2(1.03, BookKit.PAGE_H + 0.07)
-const COVER_PX := Vector2(1100, 1100.0 * (BookKit.PAGE_H + 0.07) / 1.03)
-## The set type over a dark ground: cream, outlined and shadowed in a dark brown so it reads; over a light ground, that brown.
-const COVER_TYPE := Color(0.99, 0.95, 0.85)
-const COVER_EDGE := Color(0.14, 0.09, 0.05, 0.92)
-## The board round a picture painted to its edges.
-const COVER_BOARD := Color(0.2, 0.12, 0.08)
-## The rule inset from the cover's edge, and the type kept this far inside the cover's top and foot (pixels).
-const COVER_RULE := 36.0
-const COVER_PAD := 52.0
+## How far off the board a painted cover's plate lies and its picture off its ground (the book's units), and the least of the
+## board's height a plate between the cover's words may be.
+const PLATE_LIFT := 0.0011
+const PLATE_GAP := 0.0003
+const ROOM_LEAST := 0.2
 ## The least a format may shrink the cover's picture to, a share of the largest it may stand.
 const COVER_LEAST := 0.3
 
@@ -1326,137 +1339,47 @@ func fit_cover(scale: float, shift: Vector2, key: String) -> void:
 	_cover_drawn = ""
 
 
-## Draw the cover again when its painting, title, subtitle, author or fit changed; show it in place of the gilt while there
-## is a painting, and the gilt on cloth while there is none. A new painting is read once for its ground ([CoverPicture]).
+## The plate laid again when its painting, its shape or its fit changed, shown while there is a painting ([method
+## CoverPlate.lay]). A new painting is read once for its ground ([CoverPicture]).
 func _refresh_cover() -> void:
 	var key := cover_key if not cover_key.is_empty() else String((typeset._layout as BookLayout).cover.get("key", ""))
 	var tex: Texture2D = typeset._texture_for(key) if not key.is_empty() else null
-	var state := "%s|%s|%s|%s|%d" % [key, _cover_title, _cover_sub, _cover_by, tex.get_instance_id() if tex != null else 0]
+	var state := "%s|%s|%d" % [key, _cover_room, tex.get_instance_id() if tex != null else 0]
 	if state == _cover_drawn:
 		return
 	_cover_drawn = state
 	if tex != _cover_tex or _cover_seen == null:
 		_cover_seen = CoverPicture.of(tex.get_image() if tex != null else null)
 	_cover_tex = tex
-	_cover_plate.visible = tex != null
-	_cover_label.visible = tex == null
-	_cover_author.visible = tex == null
-	if tex != null:
-		(_cover_vp.get_child(0) as CanvasItem).queue_redraw()
-		_cover_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	_cover_plate.lay(_cover_room, tex, _cover_seen, _cover_most, cover_scale, cover_shift, PLATE_GAP)
 
 
-## The cover composed ([method cover_plan]): its ground the picture's where that is plain, else the board; the picture whole in
-## its room (a thin frame round one painted to its edges); a thin rule inset from the edge; the title large in its band across
-## the top with the subtitle under it, and the author in the band at the foot, each as large as fits its band.
-func draw_cover(ci: CanvasItem) -> void:
-	var size := COVER_PX
-	var seen := _cover_seen if _cover_seen != null else CoverPicture.new()
-	var ground := seen.ground if seen.plain else COVER_BOARD
-	ci.draw_rect(Rect2(Vector2.ZERO, size), ground)
-	if _cover_tex == null:
-		return
-	var plan := cover_plan(size, Vector2(_cover_tex.get_size()), seen, float(setting("cover_title")),
-		float(setting("cover_author")), float(setting("cover_margin")), float(setting("cover_most")), cover_scale, cover_shift)
-	ci.draw_texture_rect(_cover_tex, plan.picture, false)
-	var light := ground.get_luminance() > 0.5
-	var ink := Color(COVER_EDGE, 1.0) if light else COVER_TYPE
-	if not seen.plain:
-		ci.draw_rect(plan.picture.grow(3.0), Color(ink, 0.6), false, 2.0)
-	ci.draw_rect(Rect2(Vector2(COVER_RULE, COVER_RULE), size - Vector2(COVER_RULE, COVER_RULE) * 2.0), Color(ink, 0.75), false,
-		3.0)
-	if _cover_face == null:
-		var f := SystemFont.new()
-		f.font_names = PackedStringArray(BookLayout.SERIFS)
-		f.font_weight = 700
-		_cover_face = f
-	cover_type(_cover_face, _cover_title, _cover_sub, _cover_by, plan)
-	if not _cover_title.is_empty():
-		_set_type(ci, _cover_title, plan.title_y, plan.title_fs, _cover_face, light)
-	if not _cover_sub.is_empty():
-		_set_type(ci, _cover_sub, plan.sub_y, plan.sub_fs, _cover_face, light)
-	if not _cover_by.is_empty():
-		_set_type(ci, _cover_by, plan.author_y, plan.author_fs, _cover_face, light)
-
-
-## Where a painted cover [param size] (its pixels) lays its parts: the title's band across its top ([param title] of its
-## height), the author's across its foot ([param author]), the room between them inside [param margin] (a share of its width)
-## and the picture [param shape] (its pixels) in that room whole - as large as fits, its subject ([param seen]) taking at most
-## [param most] of the room each way, at [param scale] of that, moved by [param shift] across what the room leaves round it.
-## Pure, for a test.
-static func cover_plan(size: Vector2, shape: Vector2, seen: CoverPicture, title: float, author: float, margin: float,
-		most: float, scale: float, shift: Vector2) -> CoverPlan:
+## Where a painted cover's picture [param shape] (its pixels) stands on its plate [param size] (pixels): whole, as large as fits
+## - the subject of one on a plain ground ([param seen]) taking at most [param most] of the plate each way - at [param scale] of
+## that, moved by [param shift] across what the plate leaves round it. Pure, for a test.
+static func cover_plan(size: Vector2, shape: Vector2, seen: CoverPicture, most: float, scale: float,
+		shift: Vector2) -> CoverPlan:
 	var p := CoverPlan.new()
-	p.title = Rect2(0.0, 0.0, size.x, size.y * title)
-	p.author = Rect2(0.0, size.y * (1.0 - author), size.x, size.y * author)
-	var m := size.x * margin
-	p.room = Rect2(m, p.title.end.y + m, size.x - 2.0 * m, p.author.position.y - p.title.end.y - 2.0 * m)
-	if shape.x <= 0.0 or shape.y <= 0.0 or p.room.size.x <= 0.0 or p.room.size.y <= 0.0:
+	p.room = Rect2(Vector2.ZERO, size)
+	if shape.x <= 0.0 or shape.y <= 0.0 or size.x <= 0.0 or size.y <= 0.0:
 		p.picture = Rect2(p.room.get_center(), Vector2.ZERO)
 		return p
-	var sub := seen.subject.size if seen != null else Vector2.ONE
-	var k := minf(p.room.size.x / shape.x, p.room.size.y / shape.y)
-	k = minf(k, minf(most * p.room.size.x / maxf(sub.x * shape.x, 1.0), most * p.room.size.y / maxf(sub.y * shape.y, 1.0)))
+	var k := minf(size.x / shape.x, size.y / shape.y)
+	if seen != null and seen.plain:
+		var sub := seen.subject.size
+		k = minf(k, minf(most * size.x / maxf(sub.x * shape.x, 1.0), most * size.y / maxf(sub.y * shape.y, 1.0)))
 	k *= clampf(scale, COVER_LEAST, 1.0)
 	var drawn := shape * k
-	var free := p.room.size - drawn
-	p.picture = Rect2(p.room.position + free * 0.5 * (Vector2.ONE + shift.clamp(-Vector2.ONE, Vector2.ONE)), drawn)
+	var free := size - drawn
+	p.picture = Rect2(free * 0.5 * (Vector2.ONE + shift.clamp(-Vector2.ONE, Vector2.ONE)), drawn)
 	return p
 
 
-## The cover's type fitted into [param plan]'s bands in face [param f]: the title as large as fits its band's width and, with
-## the subtitle under it, its height, the pair centered in it; the author likewise in its band. Pure, for a test.
-static func cover_type(f: Font, title: String, sub: String, by: String, plan: CoverPlan) -> void:
-	var wide := plan.title.size.x * 0.84
-	var top := Rect2(plan.title.position + Vector2(0.0, COVER_PAD), plan.title.size - Vector2(0.0, COVER_PAD))
-	var foot := Rect2(plan.author.position, plan.author.size - Vector2(0.0, COVER_PAD))
-	var fs := 190
-	var sfs := 0
-	while fs > 40:
-		sfs = clampi(fs / 3, 22, 50) if not sub.is_empty() else 0
-		var tall := f.get_height(fs) + (f.get_height(sfs) * 1.1 if sfs > 0 else 0.0)
-		if f.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x <= wide and tall <= top.size.y \
-				and (sfs == 0 or f.get_string_size(sub, HORIZONTAL_ALIGNMENT_LEFT, -1, sfs).x <= wide):
-			break
-		fs -= 4
-	var stack := f.get_height(fs) + (f.get_height(sfs) * 1.1 if sfs > 0 else 0.0)
-	plan.title_fs = fs
-	plan.title_y = top.position.y + (top.size.y - stack) * 0.5 + f.get_ascent(fs)
-	plan.sub_fs = sfs
-	plan.sub_y = plan.title_y + f.get_descent(fs) + f.get_height(sfs) * 0.1 + f.get_ascent(sfs) if sfs > 0 else plan.title_y
-	var afs := 60
-	while afs > 20 and (f.get_string_size(by, HORIZONTAL_ALIGNMENT_LEFT, -1, afs).x > wide or f.get_height(afs) > foot.size.y):
-		afs -= 2
-	plan.author_fs = afs
-	plan.author_y = foot.position.y + (foot.size.y - f.get_height(afs)) * 0.5 + f.get_ascent(afs)
-
-
-## One line of the cover's type centered at baseline [param y]: over a dark ground a soft shadow, a dark outline and the cream
-## face; over a [param light] one, the dark face alone.
-func _set_type(ci: CanvasItem, text: String, y: float, fs: int, f: Font, light: bool) -> void:
-	var w := COVER_PX.x
-	if light:
-		ci.draw_string(f, Vector2(0.0, y), text, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(COVER_EDGE, 1.0))
-		return
-	var o := maxi(4, fs / 11)
-	ci.draw_string(f, Vector2(0.0, y) + Vector2(o, o) * 0.8, text, HORIZONTAL_ALIGNMENT_CENTER, w, fs, Color(0.0, 0.0, 0.0, 0.45))
-	ci.draw_string_outline(f, Vector2(0.0, y), text, HORIZONTAL_ALIGNMENT_CENTER, w, fs, o, COVER_EDGE)
-	ci.draw_string(f, Vector2(0.0, y), text, HORIZONTAL_ALIGNMENT_CENTER, w, fs, COVER_TYPE)
-
-
-## Where a painted cover's parts lie, in its pixels ([method cover_plan]), and its type ([method cover_type]).
+## Where a painted cover's picture lies on its plate, in the plate's pixels ([method cover_plan]).
 class CoverPlan:
 	extends RefCounted
-	var title := Rect2()             # the title's band, across the top
-	var author := Rect2()            # the author's band, across the foot
-	var room := Rect2()              # between them, inside the margin: the picture's
+	var room := Rect2()              # the plate
 	var picture := Rect2()           # the picture drawn, whole
-	var title_fs := 0                # each line's size and baseline
-	var title_y := 0.0
-	var sub_fs := 0
-	var sub_y := 0.0
-	var author_fs := 0
-	var author_y := 0.0
 
 
 ## What a cover's picture is, read once from its pixels shrunk: whether it is painted on a plain ground (its edge nearly one
@@ -1534,31 +1457,7 @@ func _labeled() -> bool:
 	return _label_box.has_volume()
 
 
-## The label's words in the cover's font, in black ink.
-func _dress_label() -> void:
-	var hf := _cover_font()
-	_cover_label.font = hf
-	_cover_author.font = hf
-	var ink: Color = HandLayout.INKS["black"]
-	_cover_label.modulate = ink
-	_cover_author.modulate = Color(ink, 0.9)
-	_fit_cover()
-
-
 # --- hooks for a book in another hand ----------------------------------------------
-
-## (asked of the part that answers `book_cover_font`, else the book's own, [method _cover_font_own])
-func _cover_font() -> Font:
-	var by := _answer("book_cover_font")
-	return by.call("book_cover_font") if by != null else _cover_font_own()
-
-
-## The face on the cover.
-func _cover_font_own() -> Font:
-	var cf := SystemFont.new()
-	cf.font_names = PackedStringArray(BookLayout.SERIFS)
-	return cf
-
 
 ## (asked of the part that answers `book_leaf_bend`, else the book's own, [method _leaf_bend_own])
 func _leaf_bend(a: float) -> Vector2:
@@ -1636,13 +1535,3 @@ func debug_line_own() -> String:
 	var r: Dictionary = typeset._reading()
 	return "spread %d/%d turn %.2f arc %.2f reading %s" % [_spread, lay.spreads(),
 		_turn_k(), float(format.asked("book_arc", [], 0.0)), str(r)]
-
-
-## The painted cover's drawing surface: the bound book draws it.
-class CoverCanvas:
-	extends Node2D
-	var book = null
-
-	func _draw() -> void:
-		if book != null:
-			book.draw_cover(self)

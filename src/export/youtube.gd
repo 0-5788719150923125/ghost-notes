@@ -1420,12 +1420,24 @@ static func _path(name: String) -> String:
 	return ProjectSettings.globalize_path(root.path_join(name))
 
 
+## The text of the file at [param path], "" where there is none - read once and held until the file changes ([method
+## Files.held]): the Upload card asks of these files twice a second.
 static func _read(path: String) -> String:
-	return FileAccess.get_file_as_string(path) if not path.is_empty() and FileAccess.file_exists(path) else ""
+	return String(Files.held(path, _text_of)) if not path.is_empty() else ""
 
 
+## ...and what it holds as JSON, {} where that is no object: the caller's own copy of what is held.
 static func _read_json(path: String) -> Dictionary:
-	var raw := _read(path)
+	var d: Variant = Files.held(path, _json_of) if not path.is_empty() else {}
+	return (d as Dictionary).duplicate(true) if d is Dictionary else {}
+
+
+static func _text_of(path: String) -> String:
+	return FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+
+
+static func _json_of(path: String) -> Dictionary:
+	var raw := _text_of(path)
 	var j := JSON.new()
 	return j.data if not raw.is_empty() and j.parse(raw) == OK and j.data is Dictionary else {}
 
