@@ -12,7 +12,8 @@ class_name SceneRoster
 ## behavior (`_scene_key`), so renaming a file or moving an entry's behavior re-rolls every
 ## seeded show that drew it.
 ##
-## A row names its scene BY PATH, loaded when the scene is built ([method script_at]): a preload here
+## A row names its scene BY PATH - its script, or its declaration (`data/scenes/`, [method GhostScene.declared]) - built
+## by name ([method make]): a preload here
 ## compiles every scene and all it uses wherever the Director is, at every launch and in every test.
 
 ## Each entry pairs a scene script (`path`) with a motion behavior (see GhostScene). A scene may appear
@@ -44,22 +45,22 @@ const SCENES := [
 	{"path": "res://src/legacy/scenes/clockwork.gd", "behavior": "static"},
 	{"path": "res://src/legacy/scenes/clockwork.gd", "behavior": "drift"},
 	# Weather & atmosphere - composed from the shared Layer registry (see src/scene/layer.gd).
-	{"path": "res://src/legacy/scenes/snowfall.gd", "behavior": "drift"},
+	{"path": "res://data/scenes/snowfall.json", "behavior": "drift"},
 	{"path": "res://src/legacy/scenes/snowflakes.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/rainfall.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/clouds.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/clouds.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/fog_volume.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/fire.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/underwater.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/fireflies.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/starfield.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/starfield.gd", "behavior": "static"},
-	{"path": "res://src/legacy/scenes/aurora.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/fog_bank.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/petals.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/bubbles.gd", "behavior": "drift"},
-	{"path": "res://src/legacy/scenes/motes.gd", "behavior": "drift"},
+	{"path": "res://data/scenes/rainfall.json", "behavior": "drift"},
+	{"path": "res://data/scenes/clouds.json", "behavior": "drift"},
+	{"path": "res://data/scenes/clouds.json", "behavior": "static"},
+	{"path": "res://data/scenes/fog_volume.json", "behavior": "drift"},
+	{"path": "res://data/scenes/fire.json", "behavior": "drift"},
+	{"path": "res://data/scenes/underwater.json", "behavior": "drift"},
+	{"path": "res://data/scenes/fireflies.json", "behavior": "drift"},
+	{"path": "res://data/scenes/starfield.json", "behavior": "drift"},
+	{"path": "res://data/scenes/starfield.json", "behavior": "static"},
+	{"path": "res://data/scenes/aurora.json", "behavior": "drift"},
+	{"path": "res://data/scenes/fog_bank.json", "behavior": "drift"},
+	{"path": "res://data/scenes/petals.json", "behavior": "drift"},
+	{"path": "res://data/scenes/bubbles.json", "behavior": "drift"},
+	{"path": "res://data/scenes/motes.json", "behavior": "drift"},
 	# Vapors - the field half of the atmosphere (see scenes/vapors.gd): a fragment program with a hard front and fiber, on both
 	# behaviors.
 	{"path": "res://src/legacy/scenes/vapors.gd", "behavior": "drift"},
@@ -104,26 +105,35 @@ const SCENES := [
 ## The LAYER transition phases two scenes asynchronously: the incoming fades in over the
 ## outgoing, then the outgoing fades out, a slow overlap rather than a dip to black. Used only
 ## when the incoming scene is one of these atmospheric field scenes (they read well washed over
-## another look). During the overlap the two are pushed to opposite regions so they compose.
+## another look), or a soft-edged full-frame field with no silhouette to collide with. During the overlap the two are pushed to
+## opposite regions so they compose. By scene name.
 const ATMOSPHERIC := [
-	"res://src/legacy/scenes/starfield.gd", "res://src/legacy/scenes/aurora.gd",
-	"res://src/legacy/scenes/fog_bank.gd", "res://src/legacy/scenes/fog_lights.gd",
-	"res://src/legacy/scenes/fireflies.gd", "res://src/legacy/scenes/snowfall.gd",
-	"res://src/legacy/scenes/rainfall.gd", "res://src/legacy/scenes/motes.gd",
-	"res://src/legacy/scenes/bubbles.gd", "res://src/legacy/scenes/petals.gd",
-	"res://src/legacy/scenes/embers.gd", "res://src/legacy/scenes/clouds.gd",
-	"res://src/legacy/scenes/underwater.gd", "res://src/legacy/scenes/fire.gd",
-	"res://src/legacy/scenes/vapors.gd",
-	"res://src/legacy/scenes/clouds.gd", "res://src/legacy/scenes/fog_volume.gd",
-	# The soft-edged bright scenes: full-frame fields with no silhouette to collide with, so a
-	# dissolve suits them. Hard-edged scenes (a printed sheet, a flat pattern) want the clean dip.
-	"res://src/legacy/scenes/tidepool.gd", "res://src/legacy/scenes/murmuration.gd",
+	"starfield", "aurora", "fog_bank", "fog_lights", "fireflies", "snowfall", "rainfall", "motes", "bubbles", "petals",
+	"embers", "clouds", "underwater", "fire", "vapors", "fog_volume", "tidepool", "murmuration"
 ]
 
 
-## The script of entry [param i], compiled the first time a scene of it is asked for.
-static func script_at(i: int) -> Script:
-	return load(String(SCENES[i]["path"])) as Script
+## The file of the scene named [param name]: its script, else its declaration ([constant GhostScene.DECLARED]); "" for
+## neither.
+static func path_of(name: String) -> String:
+	var script := "res://src/legacy/scenes/%s.gd" % name
+	if ResourceLoader.exists(script):
+		return script
+	var declared := "%s/%s.json" % [GhostScene.DECLARED, name]
+	return declared if FileAccess.file_exists(declared) else ""
+
+
+## A new scene named [param name], its [member GhostScene.scene_name] that name: its script's, compiled the first time it is
+## asked for, or a GhostScene playing its declaration ([method GhostScene.declared]); null for neither.
+static func make(name: String) -> GhostScene:
+	var path := path_of(name)
+	if path.ends_with(".json"):
+		return GhostScene.declared(name)
+	if path.is_empty():
+		return null
+	var scene := (load(path) as Script).new() as GhostScene
+	scene.scene_name = name
+	return scene
 
 
 ## The name of entry [param i]'s scene: its file's name, the pick key.
@@ -131,8 +141,7 @@ static func name_at(i: int) -> String:
 	return String(SCENES[i]["path"]).get_file().get_basename()
 
 
-## The script of the scene named [param name] (its file's name) - the rotation's, or any scene file a
-## storyboard may name, as the Director loads it - or null.
+## The script of the coded scene named [param name] (its file's name), or null (a declared scene has none).
 static func script_of(name: String) -> Script:
 	var path := "res://src/legacy/scenes/%s.gd" % name
 	return load(path) as Script if ResourceLoader.exists(path) else null
@@ -143,11 +152,13 @@ static func script_of(name: String) -> Script:
 ## leaving it to the seed, or, for a rolled number, a number or narrower range with its own range
 ## shown while unset. Shown under a storyboard entry, written into its `set`.
 static func fields_of(name: String) -> Dictionary:
+	var d := GhostScene.declaration_named(name)
 	var script := script_of(name)
-	if script == null:
+	if d.is_empty() and script == null:
 		return {}
+	var table := func(t: String) -> Array: return GhostScene.table_in(d, t) if not d.is_empty() else GhostScene.table_of(script, t)
 	var out := {}
-	var fields := GhostScene.fields_of(script)
+	var fields := GhostScene.fields_in(d) if not d.is_empty() else GhostScene.fields_of(script)
 	for key in fields:
 		var row: Dictionary = fields[key]
 		if String(row.get("type", "")) == "num":
@@ -156,9 +167,9 @@ static func fields_of(name: String) -> Dictionary:
 				"blurb": String(row["blurb"]) + " A number or a narrower range (lo..hi); unset, the seed draws one from %s..%s."
 					% [str(r[0]), str(r[1])]}
 			continue
-		var names := GhostScene.table_of(script, String(row.get("names", "")))
+		var names: Array = table.call(String(row.get("names", "")))
 		var shown: Array = [""]
-		for o in GhostScene.options_of(script, String(key)):
+		for o in table.call(String(row.get("options", ""))):
 			var said := str(names[int(o)]) if not names.is_empty() else str(o)
 			if not shown.has(said):
 				shown.append(said)

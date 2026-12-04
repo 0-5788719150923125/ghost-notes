@@ -39,7 +39,7 @@ func _run() -> void:
 		var path := String(e["path"])
 		by_script[path] = true
 		for sv in SEEDS:
-			await _run_one(path, load(path), String(e.get("behavior", "drift")), int(sv))
+			await _run_one(path, String(e.get("behavior", "drift")), int(sv))
 	print("scene_smoke: %d distinct scripts, %d instantiations, %d rendered frames"
 		% [by_script.size(), _checked, _drawn])
 	if _fails.is_empty():
@@ -57,12 +57,12 @@ func _run() -> void:
 	get_tree().quit(1 if not _fails.is_empty() else 0)
 
 
-func _run_one(path: String, script: Script, behavior: String, sv: int) -> void:
+func _run_one(path: String, behavior: String, sv: int) -> void:
 	_checked += 1
 	var short := path.get_file().get_basename()
-	var sc = script.new()
+	var sc := SceneRoster.make(short)
 	if sc == null:
-		_fails.append("%s: script.new() returned null" % short)
+		_fails.append("%s: SceneRoster.make returned null" % short)
 		return
 	# Parented before init: a scene may reach for the viewport size in build_params (framing = "field"
 	# sizes off it) and an orphan reports zero.

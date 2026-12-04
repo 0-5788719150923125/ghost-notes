@@ -199,8 +199,8 @@ func _check_opening_a_document() -> void:
 	# The voice came with it: two readers, each with its own settings.
 	_ok(_ed._cast._slots.size() == 2,
 		"the document's cast of 2 arrived as %d tab(s)" % _ed._cast._slots.size())
-	_ok(is_equal_approx(_ed._cast._turn.value, 2.5),
-		"the document's Turn did not reach the panel (%f)" % _ed._cast._turn.value)
+	_ok(is_equal_approx(_ed._cast.turn_scale(), 2.5),
+		"the document's Turn did not reach the panel (%f)" % _ed._cast.turn_scale())
 	_ok(String(_ed._cast.slot_cfg(0).get("voice", "")) == "en_US-libritts-high"
 			and int(_ed._cast.slot_cfg(0).get("speaker", -1)) == 4
 			and is_equal_approx(float(_ed._cast.slot_cfg(0).get("pace", 0.0)), 0.8),
@@ -263,8 +263,8 @@ func _check_clear() -> void:
 ## And back out again: the dial moved here is the one the document must carry next time.
 func _check_saving_the_voice() -> void:
 	var before := FileAccess.get_file_as_string(_path)
-	_ed._cast._turn.value = 4.0
-	_ed._cast._rate.value = 1.45
+	_ed._cast._cast_form.edit("turn", 4.0)
+	_ed._cast._slot_write("pace", 1.45)
 	_ok(_doc.save(), "saving the voice into the document failed")
 
 	var after := FileAccess.get_file_as_string(_path)
@@ -275,7 +275,7 @@ func _check_saving_the_voice() -> void:
 	_ok(after.ends_with(BODY_A), "saving the voice changed the chapter")
 
 	# Read it back the way a fresh session would: through the panel, from the file.
-	_ed._cast._turn.value = 1.0
+	_ed._cast._cast_form.edit("turn", 1.0)
 	_ed._cast._slots = [ReadingPanel.SLOT_DEFAULTS.duplicate()]
 	_ed._cast._names = PackedStringArray(["Narrator"])
 	_ed._cast._stash = {}
@@ -283,8 +283,8 @@ func _check_saving_the_voice() -> void:
 	_ed._cast._rebuild_tabs()
 	_doc.reload()
 	_ok(_ed._cast._slots.size() == 2, "the saved cast came back as %d tab(s)" % _ed._cast._slots.size())
-	_ok(is_equal_approx(_ed._cast._turn.value, 4.0),
-		"the saved Turn came back as %f" % _ed._cast._turn.value)
+	_ok(is_equal_approx(_ed._cast.turn_scale(), 4.0),
+		"the saved Turn came back as %f" % _ed._cast.turn_scale())
 	_ok(is_equal_approx(float(_ed._cast.slot_cfg(0).get("pace", 0.0)), 1.45),
 		"the dial moved before saving did not survive the document: %s" % str(_ed._cast.slot_cfg(0)))
 
@@ -298,7 +298,7 @@ func _check_autosave() -> void:
 	await _wait(400)
 	var before := FileAccess.get_file_as_string(_path)
 
-	_ed._cast._turn.value = 3.75
+	_ed._cast._cast_form.edit("turn", 3.75)
 	await _wait(int(DocSource.AUTOSAVE_MS) + 900)
 	var after := FileAccess.get_file_as_string(_path)
 	_ok(after != before, "moving a dial never reached the document - autosave did nothing")
@@ -327,13 +327,13 @@ func _check_autosave_waits_for_quiet() -> void:
 	var gap: int = int(DocSource.POLL_MS) + 150
 	var bursts: int = 5
 	for i in bursts:
-		_ed._cast._turn.value = 1.0 + 0.3 * float(i)
+		_ed._cast._cast_form.edit("turn", 1.0 + 0.3 * float(i))
 		await _wait(gap)
 	_ok(FileAccess.get_file_as_string(_path) == before,
 		"the document was written during %d adjustments %d ms apart - there is no quiet "
 		% [bursts, gap] + "period, only a poll")
 	# ...and it lands once the nudging stops, on the last value rather than an interim one.
-	_ed._cast._turn.value = 2.25
+	_ed._cast._cast_form.edit("turn", 2.25)
 	await _wait(int(DocSource.AUTOSAVE_MS) + 900)
 	var settled := FileAccess.get_file_as_string(_path)
 	_ok(settled != before, "the adjustments never landed once they stopped")
@@ -351,7 +351,7 @@ func _check_speak_takes_the_voice() -> void:
 	_ok(is_equal_approx(float(_ed._cast.slot_cfg(0).get("pace", 0.0)), 0.65),
 		"a Play did not take the voice edited in the file: %s" % str(_ed._cast.slot_cfg(0)))
 	_ed._cast._select_tab(0)
-	_ed._cast._rate.value = 1.2
+	_ed._cast._slot_write("pace", 1.2)
 	_doc.pull()
 	_ok(is_equal_approx(float(_ed._cast.slot_cfg(0).get("pace", 0.0)), 1.2),
 		"a Play put the file's older pace over the dial just moved: %s" % str(_ed._cast.slot_cfg(0)))
@@ -373,7 +373,7 @@ func _check_outside_edit_survives() -> void:
 	if m == null:
 		return
 	_write(raw.substr(0, m.get_start()) + "pace: 0.7" + raw.substr(m.get_end()))
-	_ed._cast._turn.value = 1.9            # something else, moved in the panel
+	_ed._cast._cast_form.edit("turn", 1.9)            # something else, moved in the panel
 	await _wait(int(DocSource.AUTOSAVE_MS) + 900)
 	var after := FileAccess.get_file_as_string(_path)
 	_ok(after.contains("pace: 0.7"), "the autosave put the panel's old pace back over an edit made in the file")
@@ -402,8 +402,8 @@ func _check_outside_removal_stays() -> void:
 	var now := FileAccess.get_file_as_string(_path)
 	_write(now.replace("      Old Name:\n", "      New Name:\n"))
 	# ...and a dial of a voice on screen moved in the panel: a change inside the voices, the case that looks at each of them
-	_ed._cast._pause.value = _ed._cast._pause.value + _ed._cast._pause.step * 3.0
-	_ed._cast._turn.value = 2.2
+	_ed._cast._slot_write("pause", float(_ed._cast.slot_cfg(_ed._cast.slot)["pause"]) + 0.15)
+	_ed._cast._cast_form.edit("turn", 2.2)
 	await _wait(int(DocSource.AUTOSAVE_MS) + 900)
 	var after := FileAccess.get_file_as_string(_path)
 	_ok(after.contains("New Name:") and not after.contains("Old Name:"),
@@ -467,9 +467,7 @@ func _check_the_picture_travels() -> void:
 		"the camera did not come back from the Camera card's block (%s)" % str(cam_block))
 	cam.free()
 	Director.set_camera_follow({})
-	# as a note opened from nothing builds the card: the dial and its number both at the registry's default
-	var row: Dictionary = (_ed._block_cards["look"] as LookCard)._filter_rows["static"]
-	Card.put_slider(row["slider"], row["readout"], float(Registry.field(Filters.REGISTRY, "static", "default", 0.5)))
+	var look: SchemaForm = (_ed._block_cards["look"] as LookCard)._form
 	_doc.allow_autosave_for_test()
 	_doc._saved = _doc._snapshot()
 	_doc._autosave_for_test = false
@@ -478,12 +476,13 @@ func _check_the_picture_travels() -> void:
 	_ok(is_equal_approx(Director.filter_amount("static"), 0.3), "the Look did not come back from the document")
 	_ok(Director.hand == "patrick", "the handwriting did not come back from the document (%s)" % Director.hand)
 	var pic: FormatCard = _ed._block_cards.get("format")
-	_ok(pic._hand_pick.get_item_text(pic._hand_pick.selected) == "Patrick",
+	var hand_pick: OptionButton = (pic._forms["handwriting"] as SchemaForm).find_children("*", "OptionButton", true, false)[0]
+	_ok(hand_pick.get_item_text(hand_pick.selected) == "Patrick",
 		"the panel does not show the document's handwriting")
-	_ok((row["box"] as CheckBox).button_pressed, "the panel does not show the document's filter")
-	_ok(is_equal_approx((row["slider"] as HSlider).value, 0.3), "the dial does not show the document's filter amount")
-	_ok((row["readout"] as Label).text == "0.30",
-		"the number beside the dial says %s, not the document's 0.30" % (row["readout"] as Label).text)
+	var dial: HSlider = (look._row_of["static"] as Node).find_children("*", "HSlider", true, false)[0]
+	var box: SpinBox = (look._row_of["static"] as Node).find_children("*", "SpinBox", true, false)[0]
+	_ok(is_equal_approx(dial.value, 0.3), "the dial does not show the document's filter amount (%.2f)" % dial.value)
+	_ok(is_equal_approx(box.value, 0.3), "the number beside the dial says %.2f, not the document's 0.30" % box.value)
 	# put the Director back as it was
 	Director.set_format(String(was["format"]))
 	for k in Filters.REGISTRY:
@@ -821,7 +820,7 @@ func _check_unattended_processes_never_autosave() -> void:
 	_ok(Settings.is_read_only(),
 		"the control is wrong - this probe is not read-only, so it says nothing about a render")
 	var before := FileAccess.get_file_as_string(_path)
-	_ed._cast._turn.value = 5.5
+	_ed._cast._cast_form.edit("turn", 5.5)
 	_ed._text.insert_text_at_caret("Typed by nobody.")
 	var mark: SaveMark = _ed._writer.save_mark
 	var writes := mark.writes

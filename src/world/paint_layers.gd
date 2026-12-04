@@ -118,7 +118,6 @@ const BUILT_SLOTS := 8
 ## The picture an operation paints toward: each point the color most of a window this share of its tool's width round it is
 ## nearest; a liner's is its own point (a hairline under half a liner's window would be no part of its picture).
 const WINDOW := 1.0
-const LINE_WINDOW := 0.5
 ## A stroke traced in steps of this share of its width, no longer than this (millimeters); a dab's places this share of its width
 ## apart.
 const STEP := 0.45
@@ -472,20 +471,6 @@ func lay(op: Dictionary) -> Dictionary:
 	return {"program": prog, "coverage": drawn["coverage"], "when": drawn["when"], "built": drawn["built"],
 		"built_when": drawn["built_when"],
 		"tint": drawn.get("tint"), "marks": marks.size(), "laid": marks, "kind": kind, "traced": op.get("_traced", {})}
-
-
-## A foundation laid by another hand (the table's own stipple, its corner's touches - WorkPaint._from_picture): [param paint],
-## whole, over every point of the surface.
-func lay_whole(paint: Color) -> void:
-	var ps := Vector3(paint.r, paint.g, paint.b)
-	var q := _shown(ps, 1.0)
-	var l := lab(q.x, q.y, q.z)
-	for k in w * h:
-		if face[k] != 0:
-			pre[k] = ps
-			alp[k] = 1.0
-			lin[k] = q
-			labs[k] = l
 
 
 ## How much laying [param paint] (at most [param most]) with a tool [param r] across would put right over [param region] (empty:

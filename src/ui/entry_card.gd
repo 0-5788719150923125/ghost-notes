@@ -4,7 +4,8 @@ class_name EntryCard
 ## EntryCard - one entry in a card's list (a prop on the Props card, an element on the Environment card, a picture on the Pictures
 ## card), one look for every such list: a small card of its own inside the card it is on, framed in that card's color, its
 ## picture, its name and a line, and a × in its top-right corner as the card's own has. The × takes the entry away, pressed twice
-## (the first arms it, [constant ARMED] seconds), or stands grayed saying why it cannot. A click on the entry opens it to show
+## (the first arms it, [constant ARMED] seconds), or stands grayed saying why it cannot. One kept from episode to episode has a
+## padlock beside it ([method set_lock]). A click on the entry opens it to show
 ## what can be done with it ([member options]), and again closes it; one with nothing to show never opens, and a [member fixed]
 ## one is always open. Opened by a click, it is brought into view whole ([method Card.reveal_part]).
 ##
@@ -35,6 +36,7 @@ var open := false:
 var _head: HBoxContainer
 var _words: VBoxContainer
 var _x: Button
+var _lock: Button = null
 var _act := Callable()
 var _word := "Remove?"
 var _hover := false
@@ -127,6 +129,28 @@ func set_remove(act: Callable, tip: String, off := "", word := "Remove?") -> voi
 	_x.disabled = not off.is_empty() or not act.is_valid()
 	_x.tooltip_text = off if not off.is_empty() else tip
 	_disarm()
+
+
+## Its padlock, before its ×: closed where [param on] (kept), open where not; pressed, it calls [param act]; [param tip] on hover.
+func set_lock(on: bool, act: Callable, tip: String) -> void:
+	if _lock == null:
+		_lock = Button.new()
+		_lock.flat = true
+		_lock.focus_mode = Control.FOCUS_NONE
+		_lock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		var snug := StyleBoxEmpty.new()
+		snug.content_margin_left = 4
+		snug.content_margin_right = 4
+		snug.content_margin_top = 4
+		for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+			_lock.add_theme_stylebox_override(st, snug)
+		_head.add_child(_lock)
+		_head.move_child(_lock, _x.get_index())
+	_lock.icon = Icons.padlock(on)
+	_lock.tooltip_text = tip
+	for c in _lock.pressed.get_connections():
+		_lock.pressed.disconnect(c["callable"])
+	_lock.pressed.connect(act)
 
 
 ## Whether its × is armed: pressed once, waiting for the second.

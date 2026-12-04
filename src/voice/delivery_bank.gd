@@ -821,12 +821,6 @@ static func outer(inner: Dictionary) -> Dictionary:
 	return out
 
 
-## The pause multiplier a token carries (`x.pauses`), 1 where it has none.
-static func pauses_of(tok: Dictionary) -> float:
-	var x: Variant = tok.get("x")
-	return float((x as Dictionary).get("pauses", 1.0)) if x is Dictionary else 1.0
-
-
 ## The rest of kind [param kind] ([constant RESTS]) after token [param tok], [param base] seconds as the voice's dial makes it:
 ## the seconds its delivery gives that kind (`<kind>_s`), else [param base] times its `pauses` and its own multiplier for the
 ## kind.

@@ -318,7 +318,15 @@ func _check_the_old_arrangement_overflows() -> void:
 func _rows_in(body: Control) -> int:
 	var n := 0
 	for r in body.get_children():
-		n += r.get_child_count() if (r is LookCard or r is FormatCard or r is BookendsCard or r is VoiceCard) else 1
+		n += _rows_of(r) if (r is LookCard or r is FormatCard or r is BookendsCard or r is VoiceCard) else 1
+	return n
+
+
+## A card's rows, each row of a form on it counted ([SchemaForm]).
+func _rows_of(card: Node) -> int:
+	var n := 0
+	for c in card.get_children():
+		n += c.get_child_count() if c is SchemaForm else 1
 	return n
 
 

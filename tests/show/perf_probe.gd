@@ -129,9 +129,8 @@ func _cut() -> void:
 			_live = handed
 		return
 	var entry: Dictionary = SceneRoster.SCENES[randi() % SceneRoster.SCENES.size()]
-	var sc: GhostScene = load(String(entry["path"])).new()
+	var sc := SceneRoster.make(String(entry["path"]).get_file().get_basename())
 	sc.init_with_seed(randi(), String(entry["behavior"]))
-	sc.scene_name = String(entry["path"]).get_file().get_basename()
 	var prev: GhostScene = _live
 	_format.host_for(sc).add_child(sc)
 	_live = sc
@@ -147,11 +146,10 @@ func _catalog_run() -> void:
 	_format.mount(stage)
 	for i in SceneRoster.SCENES.size():
 		var entry: Dictionary = SceneRoster.SCENES[i]
-		var script: Resource = SceneRoster.script_at(i)
 		var name := SceneRoster.name_at(i)
 		if not _only.is_empty() and not name.contains(_only):
 			continue
-		var sc: GhostScene = script.new()
+		var sc := SceneRoster.make(name)
 		sc.init_with_seed(1000 + i, String(entry["behavior"]))
 		sc.scene_name = name
 		_format.host_for(sc).add_child(sc)

@@ -57,7 +57,6 @@ const RATTLE_HARD := 0.28
 ## rest), how long it eases in, holds on after, and eases out. How far from the camera's own place it comes is the dice camera's
 ## own (its `reach`, [constant Cameras.REGISTRY]).
 const SHOT_DICE := 4
-const SHOT_FAR := 0.56
 const SHOT_LEADS := 0.55
 const SHOT_IN := 1.5
 const SHOT_HOLDS := 1.6
@@ -847,7 +846,6 @@ func _read_record() -> void:
 			rv.dice[k].keys = nd["keys"]
 	var times := _times
 	schedule_again(times)
-
 
 
 # --- posing ---------------------------------------------------------------------------------------------------------------------

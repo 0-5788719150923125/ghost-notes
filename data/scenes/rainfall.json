@@ -1,0 +1,79 @@
+{
+	"label": "Rainfall",
+	"blurb": "Slanting rain over a brooding sky, fog rolling through it: density and slant ride the audio, so a loud passage is a downpour.",
+	"framing": "field",
+	"view": {"move": 0.02, "zoom": 0.03},
+	"fields": {
+		"storm": {"label": "Storm", "type": "choice", "options": "storms",
+			"blurb": "What kind of rain falls: mist, drizzle, steady rain, a downpour, or rain in a lit street at night."},
+		"fisheye": {"label": "Flare fisheye", "type": "fraction", "range": [0.1, 0.28],
+			"blurb": "How strongly the lamp's flare and its chain of discs bow outward, when a lamp shows."}
+	},
+	"tables": {
+		"storms": {
+			"blurb": "A storm is an intensity and a light. Count, fall speed, slant and streak width belong together (a downpour is not a drizzle with more drops), and so does what the water catches: sunless mist is gray, a lit street is sodium and neon. `streak` is which end of the scheme the drops take: 0 the base water, 2 the accent light; `density` the floor and gain of how hard it rains with the music.",
+			"rows": {
+				"mist": {"moods": ["glacier", "ash", "bone", "abyss", "teal", "violet", "dawn", "verdant"],
+					"count": [55, 95], "fall": [0.5, 0.8], "slant": [0.05, 0.18], "width": [0.9, 1.1],
+					"fog_a": [0.08, 0.12], "fog_n": [6, 10], "val": [0.16, 0.26], "sat": [0.4, 0.7],
+					"density": [0.20, 0.55], "veil": 0.50, "flare": 0.08, "streak": 0},
+				"drizzle": {"moods": ["ash", "glacier", "abyss", "bone", "teal", "violet", "verdant", "dawn"],
+					"count": [70, 110], "fall": [0.8, 1.1], "slant": [0.08, 0.24], "width": [1.0, 1.2],
+					"fog_a": [0.05, 0.075], "fog_n": [5, 9], "val": [0.14, 0.24], "sat": [0.35, 0.65],
+					"density": [0.28, 0.70], "veil": 0.42, "flare": 0.12, "streak": 0},
+				"steady": {"moods": ["abyss", "ash", "glacier", "teal", "violet", "bone", "verdant", "brass"],
+					"count": [120, 180], "fall": [1.05, 1.4], "slant": [0.12, 0.32], "width": [1.2, 1.45],
+					"fog_a": [0.04, 0.06], "fog_n": [5, 8], "val": [0.13, 0.22], "sat": [0.4, 0.75],
+					"density": [0.45, 0.85], "veil": 0.48, "flare": 0.15, "streak": 0},
+				"downpour": {"moods": ["abyss", "ash", "violet", "glacier", "teal", "brass", "bone", "ember"],
+					"count": [200, 300], "fall": [1.35, 1.75], "slant": [0.2, 0.45], "width": [1.5, 1.8],
+					"fog_a": [0.03, 0.05], "fog_n": [4, 7], "val": [0.10, 0.18], "sat": [0.45, 0.8],
+					"density": [0.68, 0.95], "veil": 0.62, "flare": 0.20, "streak": 0},
+				"lit": {"moods": ["sodium", "ember", "magenta", "brass", "violet", "toxic", "rose", "teal", "dawn"],
+					"count": [150, 260], "fall": [1.1, 1.6], "slant": [0.15, 0.40], "width": [1.2, 1.8],
+					"fog_a": [0.03, 0.06], "fog_n": [4, 8], "val": [0.10, 0.18], "sat": [0.7, 1.0],
+					"density": [0.50, 0.90], "veil": 0.40, "flare": 0.85, "streak": 2}
+			}
+		}
+	},
+	"steps": [
+		{"let": "storm", "field": "storm"},
+		{"let": "scheme", "scheme": {"of": "storm.moods"}},
+		{"let": "count", "roll": {"of": "storm.count"}, "type": "count"},
+		{"let": "width", "roll": {"of": "storm.width"}},
+		{"layer": "bed", "set": {
+			"hue": {"of": "scheme.hue"},
+			"sat": {"roll": {"of": "storm.sat"}, "times": {"of": "scheme.sat"}, "min": 0.03, "max": 1.0},
+			"val": {"roll": {"of": "storm.val"}},
+			"pools": {"roll": [1, 4], "type": "count"}
+		}},
+		{"layer": "fog", "set": {
+			"hue": {"vary": 1},
+			"sat": {"of": "scheme.sat", "times": 0.35, "min": 0.02, "max": 0.5},
+			"alpha": {"roll": {"of": "storm.fog_a"}},
+			"count": {"roll": {"of": "storm.fog_n"}, "type": "count"}
+		}},
+		{"layer": "rain", "blurb": "Water has no color of its own: the storm names the end of the scheme its streaks use.",
+			"set": {
+				"hue": {"hue_at": [{"of": "storm.streak"}, 3]},
+				"sat": {"of": "scheme.sat", "times": {"if": {"of": "storm.streak"}, "then": 0.7, "else": 0.3}, "min": 0.05, "max": 0.8},
+				"count": {"of": "count"},
+				"fall": {"roll": {"of": "storm.fall"}},
+				"slant": {"roll": {"of": "storm.slant"}},
+				"width": {"of": "width"},
+				"density_floor": {"of": "storm.density.0"},
+				"density_gain": {"of": "storm.density.1"}
+			}},
+		{"layer": "veil", "blurb": "Drifting gray sheets of rain that thicken on loud passages and soften the view, denser in heavier rain.",
+			"set": {
+				"hue": {"of": "scheme.hue"},
+				"sat": {"of": "scheme.sat", "times": 0.25, "min": 0.02, "max": 0.35},
+				"val": 0.78, "floor": 0.10, "gain": 0.8,
+				"max": {"of": "storm.veil", "times": {"of": "width", "times": 0.2, "plus": 0.8}, "min": 0.15, "max": 0.7}
+			}},
+		{"layer": "flare", "chance": {"of": "storm.flare"}, "blurb": "The lamp itself, in front of the weather.",
+			"set": {"hue": {"of": "scheme.accent"}, "fisheye": {"field": "fisheye"}}}
+	],
+	"params": {"hue": {"of": "scheme.hue"}, "mood": {"of": "scheme.name"}, "storm": {"of": "storm.name"},
+		"count": {"of": "count"}, "width": {"of": "width"}}
+}

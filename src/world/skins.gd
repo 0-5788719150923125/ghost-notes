@@ -130,7 +130,6 @@ const RELOAD := 3.4
 const RELOAD_LINE := 110.0
 const RELOAD_SWEEP := 260.0
 const RELOAD_DABS := 16
-const RELOAD_PATS := 12
 const RELOAD_DOTS := 14
 ## ...a stipple's and a pat's load by the face it covers (square millimeters - a sponge's 16 presses a disc 24 mm across, a puff's
 ## 12 of 45): a tool that presses lays what of it touches (WorkPaint._touch_width), and a corner touching less presses more times

@@ -101,25 +101,26 @@ static func clean_spec(fields: Dictionary, raw: Variant) -> Dictionary:
 
 
 ## Field [param row] (named [param key]) as the number [param seed] draws it inside its `roll`, or its `default` where it has
-## none.
+## none. A number's `roll` is `[least, most]` or `[least, most, grid]`: drawn on its grid, else on the row's own `step` - never a
+## step its type gives, so a type's step changed moves how a slider steps and never what a seed draws.
 static func drawn(row: Dictionary, key: String, seed: int) -> Variant:
 	var roll: Variant = row.get("roll")
 	if roll == null:
 		return row.get("default")
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([seed, key])
-	match String(row.get("type", "")):
-		"int":
-			if roll is Array and (roll as Array).size() == 2:
-				return r.randi_range(int(roll[0]), int(roll[1]))
-		"float":
-			if roll is Array and (roll as Array).size() == 2:
+	var f := Types.resolve(row)
+	match String(f.get("control", "")):
+		"number", "seed":
+			if roll is Array and (roll as Array).size() >= 2:
+				if bool(f.get("whole", false)):
+					return r.randi_range(int(roll[0]), int(roll[1]))
 				var v := r.randf_range(float(roll[0]), float(roll[1]))
-				return snappedf(v, float(row.get("step", 0.01)))
-		"enum", "color":
+				return snappedf(v, float(roll[2]) if (roll as Array).size() > 2 else float(row.get("step", 0.01)))
+		"choice", "color":
 			if roll is Array and not (roll as Array).is_empty():
 				return (roll as Array)[r.randi() % (roll as Array).size()]
-		"bool":
+		"toggle":
 			return r.randf() < float(roll)
 	return row.get("default")
 
@@ -143,20 +144,20 @@ static func clean(fields: Dictionary, raw: Dictionary) -> Dictionary:
 	for k in raw:
 		if not fields.has(k):
 			continue
-		var row: Dictionary = fields[k]
+		var row := Types.resolve(fields[k] as Dictionary)
 		var v: Variant = raw[k]
-		match String(row.get("type", "")):
-			"int", "float":
+		match String(row.get("control", "")):
+			"number", "seed":
 				if typeof(v) in [TYPE_INT, TYPE_FLOAT]:
 					var f := clampf(float(v), float(row.get("min", -INF)), float(row.get("max", INF)))
-					out[k] = int(roundf(f)) if String(row["type"]) == "int" else f
-			"enum":
+					out[k] = int(roundf(f)) if bool(row.get("whole", false)) else f
+			"choice":
 				if v is String and String(v) in (row.get("options", []) as Array):
 					out[k] = String(v)
 			"color":
 				if v is String and Color.html_is_valid(String(v)):
 					out[k] = "#" + Color.html(String(v)).to_html(false)
-			"bool":
+			"toggle":
 				if v is bool:
 					out[k] = v
 	return out

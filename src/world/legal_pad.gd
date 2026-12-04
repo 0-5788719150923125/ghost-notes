@@ -473,19 +473,14 @@ func lifted(q: Vector2, beta: float) -> Vector2:
 ## How far the pad's head is lifted [param u] of the way through a turn (radians): up as the page comes over, held while its
 ## end goes under, and down again before the pen comes back ([constant PenPlan.PARK_BACK]).
 static func tilt(u: float) -> float:
-	var up := _ease(clampf((u - RAISE.x) / (RAISE.y - RAISE.x), 0.0, 1.0))
-	var down := _ease(clampf((u - RAISE.z) / (RAISE_DOWN - RAISE.z), 0.0, 1.0))
+	var up := Ease.smooth((u - RAISE.x) / (RAISE.y - RAISE.x))
+	var down := Ease.smooth((u - RAISE.z) / (RAISE_DOWN - RAISE.z))
 	return RAISE_MOST * up * (1.0 - down)
-
-
-static func _ease(x: float) -> float:
-	return x * x * (3.0 - 2.0 * x)
 
 
 ## How far over a turn [param u] of the way through its time has the sheet gone: eased in and out.
 static func turn_progress(u: float) -> float:
-	var x := clampf(u, 0.0, 1.0)
-	return x * x * (3.0 - 2.0 * x)
+	return Ease.smooth(u)
 
 
 ## Page [param j]'s place among the loops, 0 the innermost drawn, with [param over] pages over and the next [param e] of the
@@ -520,7 +515,7 @@ func under_of(r: float) -> float:
 ## the rest straight under the pad.
 func curve(u: float, loop: float, root: float, under: float, beta := 0.0) -> PackedVector2Array:
 	var top := _top
-	var a := _ease(clampf(u / FLIP, 0.0, 1.0))
+	var a := Ease.smooth(u / FLIP)
 	var phi := PI * a
 	var peel := PEEL * _len * pow(1.0 - a, 1.4)
 	var r := loop + (ROLL - loop) * pow(1.0 - a, 1.6)
@@ -531,7 +526,7 @@ func curve(u: float, loop: float, root: float, under: float, beta := 0.0) -> Pac
 	var back := _back - BEHIND
 	var turn_at := bend + (top - back)
 	var free := maxf(_len - turn_at, 0.001)
-	var phi2 := PI * _ease(clampf((u - WRAP.x) / (WRAP.y - WRAP.x), 0.0, 1.0))
+	var phi2 := PI * Ease.smooth((u - WRAP.x) / (WRAP.y - WRAP.x))
 	var tight := (root + 2.0 * loop - under) * 0.5
 	var rho := minf(free / maxf(phi2, 1e-3), 0.6)
 	if u > WRAP.y:

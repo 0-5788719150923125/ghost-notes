@@ -74,7 +74,7 @@ func at(now: float) -> Dictionary:
 			return waiting(last, i, now) if last >= 0 else rest
 		if now < start:
 			var wait := waiting(last, i, now) if last >= 0 else rest
-			var u := smooth(clampf(1.0 - (start - now) / reach(last, i), 0.0, 1.0))
+			var u := Ease.smooth(1.0 - (start - now) / reach(last, i))
 			return approach(wait, src.call("way_point", i, true), float(src.call("way_down", i)), u)
 		var end := float(src.call("way_end", i))
 		if now < end:
@@ -94,7 +94,7 @@ func at(now: float) -> Dictionary:
 func waiting(last: int, next: int, now: float) -> Dictionary:
 	var end := float(src.call("way_end", last))
 	var from: Vector2 = src.call("way_point", last, false)
-	var s := smooth(clampf((now - end) / rest_ease, 0.0, 1.0))
+	var s := Ease.smooth((now - end) / rest_ease)
 	var at_rest := settling(from, src.call("way_rest_near", from), float(src.call("way_down", last)), rest_lift, s)
 	var p: Vector2 = at_rest["p"]
 	var lift := float(at_rest["lift"])
@@ -103,8 +103,8 @@ func waiting(last: int, next: int, now: float) -> Dictionary:
 		var v := (now - end - (0.0 if turning else park_after)) / park_ease
 		# right first, off the written lines (and out from under a sheet about to turn), then up the page's edge
 		var cleared := park_clear / park_ease
-		p = Vector2(lerpf(p.x, park.x, smooth(clampf(v / cleared, 0.0, 1.0))),
-			lerpf(p.y, park.y, smooth(clampf((v - cleared * 0.75) / (1.0 - cleared * 0.75), 0.0, 1.0))))
+		p = Vector2(lerpf(p.x, park.x, Ease.smooth(v / cleared)),
+			lerpf(p.y, park.y, Ease.smooth((v - cleared * 0.75) / (1.0 - cleared * 0.75))))
 	var still := settled(last, next, now)
 	return {"p": p, "lift": lerpf(lift, settled_lift, still), "still": still}
 
@@ -119,7 +119,7 @@ func settled(last: int, next: int, now: float) -> float:
 		go = float(src.call("way_start", next)) - reach(last, next)
 	if go - end < settle_wait:
 		return 0.0
-	return smooth(clampf((now - end - settle_after) / settle_ease, 0.0, 1.0)) * smooth(clampf((go - now) / settle_rise, 0.0, 1.0))
+	return Ease.smooth((now - end - settle_after) / settle_ease) * Ease.smooth((go - now) / settle_rise)
 
 
 ## How long the nib takes to reach thing [param next] after thing [param last] (-1: none came): its way from where it waits, at
@@ -152,6 +152,6 @@ static func settling(from: Vector2, near: Vector2, down: float, lift: float, s: 
 	return {"p": from.lerp(near, s), "lift": lerpf(down, lift, s)}
 
 
-## A smooth step, 0 to 1.
+## A smooth step, 0 to 1 ([method Ease.smooth]).
 static func smooth(u: float) -> float:
-	return u * u * (3.0 - 2.0 * u)
+	return Ease.smooth(u)

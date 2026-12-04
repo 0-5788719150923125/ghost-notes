@@ -7,7 +7,8 @@ class_name WorldProps
 ## ([MakeShelf]: every prop kept or seen with what the studio works on it); its picture opens it in 3D, where it is refined into
 ## versions the studio follows ([method refined]) and kept - or placed: a refine is handed the studio it stands in ([method
 ## scene_of], [SetScene]) and may move, turn and size it there, which is no version. Its entry's fields move, turn and size it by
-## hand ([constant SetPlaces.PLACE_FIELDS]). The choice and the place are the note's, in its Format block (`makes`, `places`).
+## hand ([constant SetPlaces.PLACE_FIELDS]). The choice and the place are the episode's own ([EpisodeOwn]), and each thing's lock
+## says whether the next episode keeps it (locked) or Generate designs another for it (unlocked).
 
 
 ## Where kept and seen props, and every picture, come from.
@@ -47,6 +48,8 @@ func rows() -> Array:
 		var as_kept := String(kept.get(h, ""))
 		if not as_kept.is_empty():
 			line.append("in your library as %s" % as_kept)
+		if _rows.to_replace(String(role)):
+			line.append("unlocked from episode #%s: Generate designs another" % _rows.carried_from())
 		out.append({"key": "role:" + String(role), "name": PropMakes.name_of(String(role), choice) if not h.is_empty()
 			else String(row["label"]),
 			"line": " - ".join(line), "tip": String(row["blurb"]), "group": _rows._key,
@@ -55,7 +58,20 @@ func rows() -> Array:
 			"fields": SetPlaces.PLACE_FIELDS, "values": _rows.place_of(String(role)),
 			"remove_off": "%s works it: Choose… another to play it, or design another on the Pipeline card."
 				% _rows.place_title()})
+		# (its lock, where each episode keeps its own things)
+		if _rows.keeps_own():
+			var on := _rows.locked(String(role))
+			out[-1]["locked"] = on
+			out[-1]["lock_tip"] = PropSection.lock_tip(on, _rows.to_replace(String(role)), "designs another")
 	return out
+
+
+## Row [param key]'s thing locked ([param on]: the next episode keeps it) or unlocked. "" done, else why not.
+func set_locked(key: String, on: bool) -> String:
+	var role := _role_of(key)
+	if role.is_empty() or _rows == null:
+		return "nothing here takes that"
+	return _rows.set_locked(role, on)
 
 
 ## A thing's buttons: Choose… another make, and - where it is moved - put back where the studio stands it.

@@ -7,6 +7,8 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 
 - **A small core** (small_core.md) - the audit of cards, settings and things; next, one form on `data/types.json`, then things
   with facets in one store, every card a view of them, one library and one toolset, with line budgets that only shrink.
+- **Legacy scenes as data** (legacy_as_data.md) - the layer compositions declared, each played by `GhostScene` from its JSON;
+  next, vapors on a setting read each frame, the Director finding a declared scene without its file, then the timelines on the cartoon's keys.
 - **Formats as data** (formats_as_data.md, formats_matrix.md) - done; now things as data: the place sound's algorithms as
   primitives, the hands' sounds and music on the same recipes, inflection's rules as rows, the table's waits and pen, Dispatch's
   devices by recipe.

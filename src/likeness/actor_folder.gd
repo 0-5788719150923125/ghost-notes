@@ -566,16 +566,6 @@ func summary_of(step: String, scope: String) -> String:
 	return String(stamp_of(step, scope).get("summary", ""))
 
 
-## Every scope of [param step] made (stale included): a step over each video reads "5/8".
-func made_count(step: String) -> Vector2i:
-	var all := scopes_of(step)
-	var n := 0
-	for sc in all:
-		if state_of(step, String(sc)) != "missing":
-			n += 1
-	return Vector2i(n, all.size())
-
-
 ## Can set [param set_id] (the chosen one by default) be played by [param renderer] - every step it reads,
 ## made (stale or not)?
 func playable(set_id := "", renderer := "2d") -> bool:

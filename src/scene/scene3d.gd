@@ -31,12 +31,6 @@ func _init() -> void:
 	render_kind = "scene3d"
 
 
-## Drop all bodies and planes (call before repopulating a frame's world).
-func clear_world() -> void:
-	bodies.clear()
-	planes.clear()
-
-
 ## Stage a solid body for this frame.
 func add_body(mesh: Mesh3D, basis: Basis, pos: Vector3, scale: float, hue: float,
 		sat := 0.5, edge := 0, alpha := 1.0, glow := 0.0, explode := 0.0) -> void:

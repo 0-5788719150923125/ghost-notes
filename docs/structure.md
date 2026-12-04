@@ -7,7 +7,7 @@
 
 Written from `FOLDERS` and `UPWARD` in [docs.py](../docs.py), which holds the code to both at every `python docs.py --check`: a new reference that points up fails, and so does a listed one that is gone. [next/structure.md](../next/structure.md) is why the stack is in this order and what is being done about the rest.
 
-Between scripts today: 1186 references inside a folder, 2179 down the stack, 0 up it.
+Between scripts today: 1197 references inside a folder, 2182 down the stack, 0 up it.
 
 ## The stack, top first
 
@@ -29,18 +29,18 @@ Between scripts today: 1186 references inside a folder, 2179 down the stack, 0 u
 | `format/` | Formats | 15 | `voice`, `ui`, `note`, `agent`, `scene`, `motion`, `platform`, `core` |
 | `voice/` | Synthesis (voice) | 25 | `ui`, `audio`, `platform`, `core` |
 | `ui/` | The panel kit | 42 | `note`, `agent`, `render`, `platform`, `core` |
-| `note/` | Notes | 16 | `agent`, `platform`, `core` |
+| `note/` | Notes | 17 | `agent`, `platform`, `core` |
 | `agent/` | Agents | 11 | `platform`, `core` |
-| `legacy/scenes/` | Scenes (legacy) | 59 | `stage`, `scene`, `legacy/geometry`, `geometry`, `motion`, `render`, `audio` |
-| `stage/` | Storyboards & stage | 10 | `scene`, `legacy/geometry`, `render`, `audio`, `platform`, `core` |
-| `scene/` | Scene substrate | 11 | `legacy/geometry`, `motion`, `render`, `audio`, `core` |
+| `legacy/scenes/` | Scenes (legacy) | 46 | `stage`, `scene`, `legacy/geometry`, `geometry`, `motion`, `render`, `audio` |
+| `stage/` | Storyboards & stage | 10 | `scene`, `legacy/geometry`, `motion`, `render`, `audio`, `platform`, `core` |
+| `scene/` | Scene substrate | 12 | `legacy/geometry`, `motion`, `render`, `audio`, `core` |
 | `legacy/geometry/` | Generative form (legacy) | 10 | `geometry`, `motion`, `render` |
 | `geometry/` | Generative form | 4 | `motion` |
-| `motion/` | Motion & simulation | 27 | `render`, `audio`, `platform`, `core` |
+| `motion/` | Motion & simulation | 30 | `render`, `audio`, `platform`, `core` |
 | `render/` | Drawing | 19 | `core` |
 | `audio/` | Audio & analysis | 15 | `platform`, `core` |
 | `platform/` | The machine | 16 | `core` |
-| `core/` | The core | 13 | nothing |
+| `core/` | The core | 14 | nothing |
 
 ## The folders, bottom first
 
@@ -48,7 +48,7 @@ Between scripts today: 1186 references inside a folder, 2179 down the stack, 0 u
 
 Plain data in and out, at the bottom because it needs nothing: the YAML-subset parser, a document's frontmatter (re-read, one key edited, verified), pure edits of nested data, reading any registry's rows (`Registry`), what an agent is told (`rules/`), and a script read into cues, hesitations and pictures.
 
-[`block_code`](../src/core/block_code.gd), [`citations`](../src/core/citations.gd), [`clock`](../src/core/clock.gd), [`data_path`](../src/core/data_path.gd), [`files`](../src/core/files.gd), [`front_matter`](../src/core/front_matter.gd), [`image_header`](../src/core/image_header.gd), [`macros`](../src/core/macros.gd), [`manuscript`](../src/core/manuscript.gd), [`registry`](../src/core/registry.gd), [`roll`](../src/core/roll.gd), [`rules`](../src/core/rules.gd), [`yaml`](../src/core/yaml.gd)
+[`block_code`](../src/core/block_code.gd), [`citations`](../src/core/citations.gd), [`clock`](../src/core/clock.gd), [`data_path`](../src/core/data_path.gd), [`files`](../src/core/files.gd), [`front_matter`](../src/core/front_matter.gd), [`image_header`](../src/core/image_header.gd), [`macros`](../src/core/macros.gd), [`manuscript`](../src/core/manuscript.gd), [`registry`](../src/core/registry.gd), [`roll`](../src/core/roll.gd), [`rules`](../src/core/rules.gd), [`types`](../src/core/types.gd), [`yaml`](../src/core/yaml.gd)
 
 ### `platform/` - The machine
 
@@ -72,7 +72,7 @@ How things get drawn and how a heavy scene stays interactive: thousands of shape
 
 How things move: seeded oscillators, sparse response gating, the nonlinear kit and flow fields, the forces particles compose by key (`Primitives`), the fixed-rate tick, and running systems whose STATE is the picture - a granular automaton, a flock with a spatial hash, a plate's standing waves, a water surface.
 
-[`activation`](../src/motion/activation.gd), [`boids`](../src/motion/boids.gd), [`camera_follow`](../src/motion/camera_follow.gd), [`cameras`](../src/motion/cameras.gd), [`flow`](../src/motion/flow.gd), [`formula`](../src/motion/formula.gd), [`free_look`](../src/motion/free_look.gd), [`gesture`](../src/motion/gesture.gd), [`grains`](../src/motion/grains.gd), [`hands`](../src/motion/hands.gd), [`head_bank`](../src/motion/head_bank.gd), [`head_plan`](../src/motion/head_plan.gd), [`keep_out`](../src/motion/keep_out.gd), [`mod_bank`](../src/motion/mod_bank.gd), [`nonlinear`](../src/motion/nonlinear.gd), [`page_shot`](../src/motion/page_shot.gd), [`particle`](../src/motion/particle.gd), [`particle_system`](../src/motion/particle_system.gd), [`plate_field`](../src/motion/plate_field.gd), [`primitives`](../src/motion/primitives.gd), [`rig_samples`](../src/motion/rig_samples.gd), [`show_audit`](../src/motion/show_audit.gd), [`sim_clock`](../src/motion/sim_clock.gd), [`swarm`](../src/motion/swarm.gd), [`thing_track`](../src/motion/thing_track.gd), [`verb_laws`](../src/motion/verb_laws.gd), [`wave_field`](../src/motion/wave_field.gd)
+[`activation`](../src/motion/activation.gd), [`boids`](../src/motion/boids.gd), [`camera_follow`](../src/motion/camera_follow.gd), [`cameras`](../src/motion/cameras.gd), [`channel`](../src/motion/channel.gd), [`ease`](../src/motion/ease.gd), [`flow`](../src/motion/flow.gd), [`formula`](../src/motion/formula.gd), [`free_look`](../src/motion/free_look.gd), [`gesture`](../src/motion/gesture.gd), [`grains`](../src/motion/grains.gd), [`hands`](../src/motion/hands.gd), [`head_bank`](../src/motion/head_bank.gd), [`head_plan`](../src/motion/head_plan.gd), [`keep_out`](../src/motion/keep_out.gd), [`mod_bank`](../src/motion/mod_bank.gd), [`nonlinear`](../src/motion/nonlinear.gd), [`page_shot`](../src/motion/page_shot.gd), [`particle`](../src/motion/particle.gd), [`particle_system`](../src/motion/particle_system.gd), [`plate_field`](../src/motion/plate_field.gd), [`primitives`](../src/motion/primitives.gd), [`rig_samples`](../src/motion/rig_samples.gd), [`show_audit`](../src/motion/show_audit.gd), [`show_value`](../src/motion/show_value.gd), [`sim_clock`](../src/motion/sim_clock.gd), [`swarm`](../src/motion/swarm.gd), [`thing_track`](../src/motion/thing_track.gd), [`verb_laws`](../src/motion/verb_laws.gd), [`wave_field`](../src/motion/wave_field.gd)
 
 ### `geometry/` - Generative form
 
@@ -90,7 +90,7 @@ The early scenes' own generators, kept until replaced by geometric parts styled 
 
 What every scene is built on: the `GhostScene` base and its 3D sibling, the camera, framing pools, lighting, the visual layers scenes compose by key (`Layer`), and `ShowFeed` - what the show hands the parts it mounts.
 
-[`ghost_scene`](../src/scene/ghost_scene.gd), [`layer`](../src/scene/layer.gd), [`lighting`](../src/scene/lighting.gd), [`live_document`](../src/scene/live_document.gd), [`openings`](../src/scene/openings.gd), [`scene3d`](../src/scene/scene3d.gd), [`scene_view`](../src/scene/scene_view.gd), [`shots`](../src/scene/shots.gd), [`show_feed`](../src/scene/show_feed.gd), [`timeline`](../src/scene/timeline.gd), [`view_ready`](../src/scene/view_ready.gd)
+[`ghost_scene`](../src/scene/ghost_scene.gd), [`layer`](../src/scene/layer.gd), [`lighting`](../src/scene/lighting.gd), [`live_document`](../src/scene/live_document.gd), [`openings`](../src/scene/openings.gd), [`scene3d`](../src/scene/scene3d.gd), [`scene_play`](../src/scene/scene_play.gd), [`scene_view`](../src/scene/scene_view.gd), [`shots`](../src/scene/shots.gd), [`show_feed`](../src/scene/show_feed.gd), [`timeline`](../src/scene/timeline.gd), [`view_ready`](../src/scene/view_ready.gd)
 
 ### `stage/` - Storyboards & stage
 
@@ -112,7 +112,7 @@ Every piece of writing and painting ghost asks an AI for: who writes (TextGen) a
 
 The note as a file: where notes live, a document kept in step with its file, the registry of what a note can carry (`Components`), the registry of the marks a script may carry (`ScriptMarks`), and where a note's cards meet without naming each other: what each hands the note's one list of what is made for it (`PipelineSection`, `PipelineRow`), the episode one card makes (`EpisodeFeed`) and the steps the others make from it (`EpisodeStep`, `EpisodeSteps`).
 
-[`components`](../src/note/components.gd), [`direction`](../src/note/direction.gd), [`doc_source`](../src/note/doc_source.gd), [`episode`](../src/note/episode.gd), [`episode_feed`](../src/note/episode_feed.gd), [`episode_step`](../src/note/episode_step.gd), [`episode_steps`](../src/note/episode_steps.gd), [`kept_steps`](../src/note/kept_steps.gd), [`note_history`](../src/note/note_history.gd), [`note_store`](../src/note/note_store.gd), [`pipeline_row`](../src/note/pipeline_row.gd), [`pipeline_section`](../src/note/pipeline_section.gd), [`save_mark`](../src/note/save_mark.gd), [`script_marks`](../src/note/script_marks.gd), [`show_producer`](../src/note/show_producer.gd), [`step_rows`](../src/note/step_rows.gd)
+[`components`](../src/note/components.gd), [`direction`](../src/note/direction.gd), [`doc_source`](../src/note/doc_source.gd), [`episode`](../src/note/episode.gd), [`episode_feed`](../src/note/episode_feed.gd), [`episode_own`](../src/note/episode_own.gd), [`episode_step`](../src/note/episode_step.gd), [`episode_steps`](../src/note/episode_steps.gd), [`kept_steps`](../src/note/kept_steps.gd), [`note_history`](../src/note/note_history.gd), [`note_store`](../src/note/note_store.gd), [`pipeline_row`](../src/note/pipeline_row.gd), [`pipeline_section`](../src/note/pipeline_section.gd), [`save_mark`](../src/note/save_mark.gd), [`script_marks`](../src/note/script_marks.gd), [`show_producer`](../src/note/show_producer.gd), [`step_rows`](../src/note/step_rows.gd)
 
 ### `ui/` - The panel kit
 
@@ -220,5 +220,5 @@ Godot compiles a script with every script it names by class or preload, wherever
 
 | launch | builds | scripts | lines | budget |
 | --- | --- | --- | --- | --- |
-| the phone shell | `app/main`, `app/phone_shell` | 96 | 37,716 | 40,000 |
-| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 148 | 60,897 | 65,000 |
+| the phone shell | `app/main`, `app/phone_shell` | 97 | 37,933 | 40,000 |
+| the desktop's notes list | `app/main`, `app/chrome`, `app/notes_list`, `app/showcase`, `app/auto_docs` | 149 | 61,227 | 65,000 |

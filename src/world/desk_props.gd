@@ -95,6 +95,11 @@ func rows() -> Array:
 			line = "it burns" if line.is_empty() else line + " - it burns"
 		if away.has(String(k)):
 			line = AWAY
+		# (a thing a role plays is the episode's own, locked to keep it: [EpisodeOwn])
+		var own := desk.parts() if PropMakes.ROLES.has(k) and desk.parts() != null and desk.parts().keeps_own() else null
+		if own != null and own.to_replace(String(k)):
+			line = ("%s - " % line if not line.is_empty() else "") \
+				+ "unlocked from episode #%s: Generate designs another" % own.carried_from()
 		var verbs: Array = []
 		if PropMakes.ROLES.has(k):
 			verbs.append({"key": "choose", "label": "Choose…", "opens": true,
@@ -106,6 +111,9 @@ func rows() -> Array:
 			"group": "desk", "picture": library.pictures.of(h, shown[1], shown[2]) if not h.is_empty() else null,
 				"verbs": verbs,
 			"remove_tip": "Take it off the desk. \"+ Add a prop\" sets it out again."})
+		if own != null:
+			out[-1]["locked"] = own.locked(String(k))
+			out[-1]["lock_tip"] = PropSection.lock_tip(own.locked(String(k)), own.to_replace(String(k)), "designs another")
 	for k in on:
 		var key := String(k)
 		if not _kept(key):
@@ -238,6 +246,12 @@ func stop_design() -> void:
 ## The key this desk's design runs under ([member RoleDesign.running]).
 func _design_key() -> String:
 	return "desk thing %d" % get_instance_id()
+
+
+func set_locked(key: String, on: bool) -> String:
+	if not DeskLook.THINGS.has(key) or not PropMakes.ROLES.has(key) or desk.parts() == null:
+		return "nothing here takes that"
+	return desk.parts().set_locked(key, on)
 
 
 func set_on(key: String, on: bool) -> String:

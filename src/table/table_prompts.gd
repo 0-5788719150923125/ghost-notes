@@ -75,11 +75,6 @@ const FILLS := [
 	{"things": Vector2i(32, 48), "share": 0.15},
 ]
 
-## What the producer is told about the show's own deck: its cards by name (their meanings reach a
-## writer only as each is drawn).
-static func deck_line(deck: Array) -> String:
-	return Rules.say("table/producer.own_deck", _deck_vars(deck))
-
 
 static func _deck_vars(deck: Array) -> Dictionary:
 	var names := PackedStringArray()
@@ -103,14 +98,6 @@ static func box_range(n: int) -> Array:
 	return [lo, maxi(lo, int(BOX[1]))]
 
 
-## How an episode's cards are staged, for the producer: where they come from, where their text is, which
-## way up they come, and how each position's card comes and lies - the registries' own words
-## ([constant CardActions.SOURCES], [constant CardsLook.TEXTS], [constant CardsLook.REVERSALS],
-## [constant CardPositions.COMES]).
-static func staging_rule() -> String:
-	return Rules.say("table/producer.staging", _staging_vars())
-
-
 static func _staging_vars() -> Dictionary:
 	var sources: Array = []
 	for k in CardActions.SOURCES:
@@ -125,14 +112,6 @@ static func _staging_vars() -> Dictionary:
 	for k in CardsLook.REVERSALS:
 		reversals.append({"key": k, "about": String((CardsLook.REVERSALS[k] as Dictionary)["about"])})
 	return {"sources": sources, "texts": texts, "reversals": reversals}
-
-
-## The printed card, for the producer: what a deck's printer chooses beyond its painting - the frame's
-## rules, the window's shape, the corners, an ornament round the edge, the booklet's page - each registry's
-## own words ([constant CardsLook.FRAMES], [constant CardsLook.WINDOWS], [constant CardsLook.CORNERS],
-## [constant CardsLook.ORNAMENTS], [constant CardsLook.PAGES]).
-static func printed_card_rule() -> String:
-	return Rules.say("table/producer.printed_card", _printed_vars())
 
 
 static func _printed_vars() -> Dictionary:
@@ -888,13 +867,6 @@ static func table_size(seed: int) -> Vector2i:
 	return Vector2i(8, 12)
 
 
-## The box the cards are kept in, for the set dresser of an episode whose cards come out of one: one of
-## its things, marked `holds_cards`, open, big enough to file the cards upright in, stood at its written
-## center or where the deck would be ([method DeckBox.build]).
-static func box_rule() -> String:
-	return Rules.say("table/set_dresser.box", _box_size())
-
-
 ## The box's largest, in centimeters ([method CardsLook.box_most], for [param look]'s cards), as the rules say it.
 static func _box_size(shoebox := false, contents := "file", look := {}) -> Dictionary:
 	var most := CardsLook.box_most(look, shoebox) * 100.0
@@ -1535,11 +1507,6 @@ static func _s(v: Variant) -> String:
 
 
 # --- the painter -----------------------------------------------------------------------------
-
-## Every picture's prompt opens the same way: the painter is an agent, told in words to make one
-## image and put it at an exact path (see [ImageGen.Codex]).
-static func _paint_head(target: String) -> String:
-	return Rules.say("table/painter.head", {"target": target})
 
 
 ## What every picture of a look is told of it: the deck, its painting style, its palette and its places.

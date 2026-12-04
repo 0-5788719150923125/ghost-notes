@@ -110,25 +110,25 @@ A property set stays; one left unset is drawn from the element's own number insi
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
 | `preset` Light | The light the scene is in; its own, as the scene lights itself. | `enum` | `own`, `lamplight`, `candlelight`, `daylight`, `dusk`, `moonlight`, `darkness` | `lamplight`, `candlelight`, `daylight`, `dusk`, `moonlight` |
-| `brightness` Brightness | How bright the whole scene is, over its light's own: 1 as the light is. | `float` | 0.25 to 2.5 | 0.85 to 1.25 |
+| `brightness` Brightness | How bright the whole scene is, over its light's own: 1 as the light is. | `number` | 0.25 to 2.5 | 0.85 to 1.25, on a grid of 0.05 |
 | `lamp` Lamp | Whether the lamp at the work is on: as the light has it (moonlight, daylight and candlelight put it out), or switched on or off whatever the light. | `enum` | `light`, `on`, `off` | never: its default until set |
 
 ### Light shafts (`SHAFT_FIELDS`)
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `count` Beams | How many beams fall. | `int` | 1 to 30 | 3 to 14 |
-| `width` Width | How wide each beam is: 0 a pencil's width, 1 a window's, and on past it to a whole wall of light. | `float` | 0 to 12 | 0.1 to 0.55 |
-| `inner` Inner shafts | How many narrower shafts fall inside each beam, twice as bright where they cross it. | `int` | 0 to 3 | 0 to 2 |
-| `turn` Direction | Which way they come from, turned round from the scene's own light (degrees). | `float` | -180 to 180 | -60 to 60 |
-| `steep` Steepness | How steeply they fall, over the scene's own light: below 0 lower, as a sun near setting (degrees). | `float` | -40 to 30 | -20 to 12 |
-| `area` Area | How wide a stretch the beams land over: 1 what the scene works on (a desk's top), more out across the room, less gathered to its middle. | `float` | 0.1 to 12 | never: its default until set |
-| `x` Across | Where the middle of the beams lands, left or right of the scene's own (a share of how far they fall). | `float` | -2 to 2 | never: its default until set |
-| `z` Depth | Where the middle of the beams lands, farther or nearer than the scene's own (a share of how far they fall). | `float` | -2 to 2 | never: its default until set |
-| `spread` Spread | How far each beam's way strays from the others' (degrees): 0 all parallel, as through one window; more, as through leaves. | `float` | 0 to 25 | 0 to 9 |
-| `strength` Strength | How strongly they light the haze, and the patches where they land. | `float` | 0 to 1 | 0.3 to 0.7 |
-| `variety` Variety | How the beams' widths stray from the Width: 0 all alike; above 0 some much fatter, below 0 some much skinnier; and how much they differ in brightness. | `float` | -1 to 1 | -0.6 to 0.6 |
-| `flicker` Flicker | How much they shimmer, as light through moving leaves does. | `float` | 0 to 1 | 0 to 0.3 |
+| `count` Beams | How many beams fall. | `whole` | 1 to 30 | 3 to 14 |
+| `width` Width | How wide each beam is: 0 a pencil's width, 1 a window's, and on past it to a whole wall of light. | `number` | 0 to 12 | 0.1 to 0.55 |
+| `inner` Inner shafts | How many narrower shafts fall inside each beam, twice as bright where they cross it. | `whole` | 0 to 3 | 0 to 2 |
+| `turn` Direction | Which way they come from, turned round from the scene's own light (degrees). | `angle` | -180 to 180 | -60 to 60, on a grid of 1 |
+| `steep` Steepness | How steeply they fall, over the scene's own light: below 0 lower, as a sun near setting (degrees). | `number` | -40 to 30 | -20 to 12, on a grid of 1 |
+| `area` Area | How wide a stretch the beams land over: 1 what the scene works on (a desk's top), more out across the room, less gathered to its middle. | `number` | 0.1 to 12 | never: its default until set |
+| `x` Across | Where the middle of the beams lands, left or right of the scene's own (a share of how far they fall). | `number` | -2 to 2 | never: its default until set |
+| `z` Depth | Where the middle of the beams lands, farther or nearer than the scene's own (a share of how far they fall). | `number` | -2 to 2 | never: its default until set |
+| `spread` Spread | How far each beam's way strays from the others' (degrees): 0 all parallel, as through one window; more, as through leaves. | `number` | 0 to 25 | 0 to 9, on a grid of 0.5 |
+| `strength` Strength | How strongly they light the haze, and the patches where they land. | `fraction` | 0 to 1 | 0.3 to 0.7, on a grid of 0.05 |
+| `variety` Variety | How the beams' widths stray from the Width: 0 all alike; above 0 some much fatter, below 0 some much skinnier; and how much they differ in brightness. | `signed` | -1 to 1 | -0.6 to 0.6, on a grid of 0.05 |
+| `flicker` Flicker | How much they shimmer, as light through moving leaves does. | `fraction` | 0 to 1 | 0 to 0.3, on a grid of 0.05 |
 | `color` Color | Their color; unset, the light's own. | `color` |  | never: its default until set |
 
 ### Colored beams (`BEAM_FIELDS`)
@@ -137,29 +137,29 @@ Its Colors' choices are the beams' palettes (`StageBeams.PALETTES`).
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `count` Beams | How many beams there are. | `int` | 1 to 24 | 5 to 14 |
-| `width` Width | How wide each beam is at its lens, from a laser's to a floodlight's. | `float` | 0 to 1 | 0.15 to 0.5 |
-| `spread` Spread | How much each beam opens as it goes (degrees): 0 a column, more a cone. | `float` | 0 to 15 | 1.5 to 7 |
+| `count` Beams | How many beams there are. | `whole` | 1 to 24 | 5 to 14 |
+| `width` Width | How wide each beam is at its lens, from a laser's to a floodlight's. | `fraction` | 0 to 1 | 0.15 to 0.5 |
+| `spread` Spread | How much each beam opens as it goes (degrees): 0 a column, more a cone. | `number` | 0 to 15 | 1.5 to 7, on a grid of 0.5 |
 | `palette` Colors | The colors the beams draw from. | `enum` | `club`, `rainbow`, `warm`, `cool`, `ice`, `one` | `club`, `rainbow`, `warm`, `cool` |
 | `color` Color | One color for every beam; unset, the palette's. | `color` |  | never: its default until set |
-| `moving` Moving | How many of the beams sweep: 0 all hold still, 1 all move. | `float` | 0 to 1 | 0.35 to 0.85 |
-| `sweep` Sweep | How far a moving beam swings (degrees). | `float` | 0 to 70 | 14 to 45 |
-| `speed` Speed | How fast the moving beams swing: a slow sway to a quick sweep. | `float` | 0 to 1 | 0.2 to 0.6 |
-| `hold` Hold | How long a beam keeps a color before it changes (seconds). | `float` | 0.2 to 20 | 1.2 to 5 |
-| `variety` Variety | How much the beams' holds differ: 0 all change together; 1 some keep theirs four times as long, some change four times as often. | `float` | 0 to 1 | 0.3 to 0.9 |
-| `blend` Blend | How a color gives way to the next: 0 at once, 1 eased over the whole hold. | `float` | 0 to 1 | 0 to 0.4 |
-| `strobe` Strobe | How many of the beams strobe, in bursts. | `float` | 0 to 1 | 0 to 0.3 |
-| `rate` Strobe rate | How many times a second a strobing beam flashes. | `float` | 1 to 15 | 3 to 8 |
-| `strength` Strength | How strongly they light the haze, and the patches where they land. | `float` | 0 to 1 | 0.45 to 0.8 |
-| `turn` Direction | Where round the scene their fixtures hang, turned from where its own light comes from (degrees). | `float` | -180 to 180 | -40 to 40 |
+| `moving` Moving | How many of the beams sweep: 0 all hold still, 1 all move. | `fraction` | 0 to 1 | 0.35 to 0.85, on a grid of 0.05 |
+| `sweep` Sweep | How far a moving beam swings (degrees). | `number` | 0 to 70 | 14 to 45, on a grid of 1 |
+| `speed` Speed | How fast the moving beams swing: a slow sway to a quick sweep. | `fraction` | 0 to 1 | 0.2 to 0.6, on a grid of 0.05 |
+| `hold` Hold | How long a beam keeps a color before it changes (seconds). | `number` | 0.2 to 20 | 1.2 to 5, on a grid of 0.1 |
+| `variety` Variety | How much the beams' holds differ: 0 all change together; 1 some keep theirs four times as long, some change four times as often. | `fraction` | 0 to 1 | 0.3 to 0.9, on a grid of 0.05 |
+| `blend` Blend | How a color gives way to the next: 0 at once, 1 eased over the whole hold. | `fraction` | 0 to 1 | 0 to 0.4, on a grid of 0.05 |
+| `strobe` Strobe | How many of the beams strobe, in bursts. | `fraction` | 0 to 1 | 0 to 0.3, on a grid of 0.05 |
+| `rate` Strobe rate | How many times a second a strobing beam flashes. | `number` | 1 to 15 | 3 to 8, on a grid of 0.5 |
+| `strength` Strength | How strongly they light the haze, and the patches where they land. | `fraction` | 0 to 1 | 0.45 to 0.8, on a grid of 0.05 |
+| `turn` Direction | Where round the scene their fixtures hang, turned from where its own light comes from (degrees). | `angle` | -180 to 180 | -40 to 40, on a grid of 1 |
 
 ### Haze (`HAZE_FIELDS`)
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `density` Density | How thick the haze is. | `float` | 0 to 1 | 0.3 to 0.6 |
-| `rolls` Rolls | How much it rolls and billows. | `float` | 0 to 1 | 0.2 to 0.6 |
-| `drift` Drift | Which way it drifts, and how fast. | `float` | -1 to 1 | -0.3 to 0.3 |
+| `density` Density | How thick the haze is. | `fraction` | 0 to 1 | 0.3 to 0.6, on a grid of 0.05 |
+| `rolls` Rolls | How much it rolls and billows. | `fraction` | 0 to 1 | 0.2 to 0.6, on a grid of 0.05 |
+| `drift` Drift | Which way it drifts, and how fast. | `signed` | -1 to 1 | -0.3 to 0.3, on a grid of 0.05 |
 
 ### Fog (`FOG_FIELDS`)
 
@@ -167,23 +167,23 @@ Its Activation's choices are the fog's curves (`Effects.FOG_SHAPES`).
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `density` Density | How thick it is: a whisper of mist to fog nothing is seen through. | `float` | 0 to 1 | 0.35 to 0.7 |
-| `height` Height | How high it reaches above the ground (cm). | `float` | 5 to 300 | 20 to 90 |
-| `settle` Low lying | How it lies: 0 as thick at its top as on the ground, filling all it reaches; 1 thick on the ground and thinning fast above it. | `float` | 0 to 1 | 0.55 to 0.95 |
-| `patches` Patches | 0 one even sheet; toward 1 patches of fog with clear air between them. | `float` | 0 to 1 | 0 to 0.6 |
-| `patch` Patch size | How big each patch is (m). | `float` | 0.2 to 8 | 0.8 to 3 |
-| `grain` Swirls | How big its swirls and billows are (cm). | `float` | 3 to 200 | 15 to 60 |
+| `density` Density | How thick it is: a whisper of mist to fog nothing is seen through. | `fraction` | 0 to 1 | 0.35 to 0.7, on a grid of 0.05 |
+| `height` Height | How high it reaches above the ground (cm). | `number` | 5 to 300 | 20 to 90, on a grid of 5 |
+| `settle` Low lying | How it lies: 0 as thick at its top as on the ground, filling all it reaches; 1 thick on the ground and thinning fast above it. | `fraction` | 0 to 1 | 0.55 to 0.95, on a grid of 0.05 |
+| `patches` Patches | 0 one even sheet; toward 1 patches of fog with clear air between them. | `fraction` | 0 to 1 | 0 to 0.6, on a grid of 0.05 |
+| `patch` Patch size | How big each patch is (m). | `number` | 0.2 to 8 | 0.8 to 3, on a grid of 0.1 |
+| `grain` Swirls | How big its swirls and billows are (cm). | `number` | 3 to 200 | 15 to 60, on a grid of 1 |
 | `activation` Activation | The curve that turns its swirls into fog and clear air: smooth, billows with gaps, thin wisps, sharp-edged clumps, or folds like poured smoke. | `enum` |  | `smooth`, `billows`, `wisps` |
-| `chaos` Chaos | How irregular it all is: 0 even - its sway and gusts regular, its swirls as drawn; 1 wild - swings and gusts of every length, swirls folded into themselves, thick and thin from place to place. | `float` | 0 to 1 | 0.1 to 0.45 |
-| `rolls` Rolls | How much it rolls and turns over as it goes. | `float` | 0 to 1 | 0.15 to 0.6 |
-| `wind` Wind | How fast a wind carries it: 0 still air, 1 a stiff breeze. | `float` | 0 to 1 | 0.05 to 0.35 |
-| `turn` Wind direction | Which way it blows (degrees): 0 left to right as the scene is first seen, 90 toward the viewer, -90 away, 180 right to left. | `float` | -180 to 180 | -60 to 60 |
-| `gusts` Gusts | How much the wind comes and goes: 0 steady; 1 from a lull to gusts twice as strong. | `float` | 0 to 1 | 0.1 to 0.5 |
-| `stretch` Streaks | How far its swirls are drawn out along the wind: 0 round, 1 long streaks. | `float` | 0 to 1 | 0.1 to 0.6 |
-| `sway` Sway | How far it swings back and forth along the wind's way, in slow waves passing through it. | `float` | 0 to 1 | 0 to 0.4 |
-| `pace` Sway pace | How long one swing takes (seconds); it breathes a little slower. | `float` | 2 to 60 | 9 to 22 |
-| `breathe` Breathe | How much it rises and sinks, thinning as it rises and thickening as it sinks. | `float` | 0 to 1 | 0 to 0.35 |
-| `glow` Glow | Light of its own, so it shows where no light falls on it. | `float` | 0 to 1 | 0 to 0.2 |
+| `chaos` Chaos | How irregular it all is: 0 even - its sway and gusts regular, its swirls as drawn; 1 wild - swings and gusts of every length, swirls folded into themselves, thick and thin from place to place. | `fraction` | 0 to 1 | 0.1 to 0.45, on a grid of 0.05 |
+| `rolls` Rolls | How much it rolls and turns over as it goes. | `fraction` | 0 to 1 | 0.15 to 0.6, on a grid of 0.05 |
+| `wind` Wind | How fast a wind carries it: 0 still air, 1 a stiff breeze. | `fraction` | 0 to 1 | 0.05 to 0.35, on a grid of 0.05 |
+| `turn` Wind direction | Which way it blows (degrees): 0 left to right as the scene is first seen, 90 toward the viewer, -90 away, 180 right to left. | `angle` | -180 to 180 | -60 to 60, on a grid of 5 |
+| `gusts` Gusts | How much the wind comes and goes: 0 steady; 1 from a lull to gusts twice as strong. | `fraction` | 0 to 1 | 0.1 to 0.5, on a grid of 0.05 |
+| `stretch` Streaks | How far its swirls are drawn out along the wind: 0 round, 1 long streaks. | `fraction` | 0 to 1 | 0.1 to 0.6, on a grid of 0.05 |
+| `sway` Sway | How far it swings back and forth along the wind's way, in slow waves passing through it. | `fraction` | 0 to 1 | 0 to 0.4, on a grid of 0.05 |
+| `pace` Sway pace | How long one swing takes (seconds); it breathes a little slower. | `number` | 2 to 60 | 9 to 22, on a grid of 0.5 |
+| `breathe` Breathe | How much it rises and sinks, thinning as it rises and thickening as it sinks. | `fraction` | 0 to 1 | 0 to 0.35, on a grid of 0.05 |
+| `glow` Glow | Light of its own, so it shows where no light falls on it. | `fraction` | 0 to 1 | 0 to 0.2, on a grid of 0.05 |
 | `color` Color | Its color; unset, the light's fog. | `color` |  | never: its default until set |
 
 ### What drifts (`MOTE_FIELDS`)
@@ -192,17 +192,17 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `count` How many | How many of them there are: a few, to a cloud of them. | `int` | 1 to 600 | never: its default until set |
-| `size` Size | How big each is (mm): 0 too small to see. | `float` |  | never: its default until set |
-| `glow` Glow | How brightly each glows. | `float` | 0 to 1 | never: its default until set |
-| `speed` Speed | How fast they wander. | `float` | 0 to 1 | never: its default until set |
+| `count` How many | How many of them there are: a few, to a cloud of them. | `whole` | 1 to 600 | never: its default until set |
+| `size` Size | How big each is (mm): 0 too small to see. | `number` |  | never: its default until set |
+| `glow` Glow | How brightly each glows. | `fraction` | 0 to 1 | never: its default until set |
+| `speed` Speed | How fast they wander. | `fraction` | 0 to 1 | never: its default until set |
 | `color` Color | Their color. | `color` |  | never: its default until set |
 
 ### Heard: `rain` (`SOUND_FIELDS`)
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `strength` Strength | How hard it rains. | `float` | 0 to 1 | 0.3 to 0.6 |
+| `strength` Strength | How hard it rains. | `fraction` | 0 to 1 | 0.3 to 0.6, on a grid of 0.05 |
 | `on` On | What it falls on. | `enum` |  | `window`, `roof`, `leaves` |
 
 ### Heard: `wind` (`SOUND_FIELDS`)
@@ -210,53 +210,53 @@ Size, glow, speed and color default to each kind's own (the table's `Effects.MOT
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
 | `through` Through | What it blows through. | `enum` |  | `eaves`, `trees`, `open` |
-| `strength` Strength | How hard it blows: 0.2 a breath, 0.5 a breeze, 1 a strong wind. | `float` | 0 to 1 | 0.2 to 0.5 |
-| `gusts` Gusts | How gusty it is: 0 a steady wind, 1 every gust far over the breeze. | `float` | 0 to 1 | 0.3 to 0.7 |
-| `lulls` Lulls | How far it dies away between its gusts: 0 a constant wind, 1 falling to nothing before the next gust swells. | `float` | 0 to 1 | 0.3 to 0.6 |
-| `draft` Draft | How much of it gets in where a flame burns, leaning it and moving its light and its shadows: 0 a wind only heard, 1 the open air. | `float` | 0 to 1 | 0.25 to 0.6 |
+| `strength` Strength | How hard it blows: 0.2 a breath, 0.5 a breeze, 1 a strong wind. | `fraction` | 0 to 1 | 0.2 to 0.5, on a grid of 0.05 |
+| `gusts` Gusts | How gusty it is: 0 a steady wind, 1 every gust far over the breeze. | `fraction` | 0 to 1 | 0.3 to 0.7, on a grid of 0.05 |
+| `lulls` Lulls | How far it dies away between its gusts: 0 a constant wind, 1 falling to nothing before the next gust swells. | `fraction` | 0 to 1 | 0.3 to 0.6, on a grid of 0.05 |
+| `draft` Draft | How much of it gets in where a flame burns, leaning it and moving its light and its shadows: 0 a wind only heard, 1 the open air. | `fraction` | 0 to 1 | 0.25 to 0.6, on a grid of 0.05 |
 
 ### Heard: `fire` (`SOUND_FIELDS`)
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `size` Size | How big the fire is. | `float` | 0 to 1 | 0.3 to 0.6 |
-| `distance` Distance | How far off it burns. | `float` | 0 to 1 | 0.3 to 0.7 |
+| `size` Size | How big the fire is. | `fraction` | 0 to 1 | 0.3 to 0.6, on a grid of 0.05 |
+| `distance` Distance | How far off it burns. | `fraction` | 0 to 1 | 0.3 to 0.7, on a grid of 0.05 |
 
 ### Heard: `insects` (`SOUND_FIELDS`)
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `strength` Strength | How loud they are. | `float` | 0 to 1 | 0.25 to 0.55 |
+| `strength` Strength | How loud they are. | `fraction` | 0 to 1 | 0.25 to 0.55, on a grid of 0.05 |
 | `sort` Kind | Which insects sing. | `enum` |  | `crickets`, `cicadas` |
-| `amount` How many | A lone cricket to a whole field of them; a few cicadas to a chorus. | `float` | 0 to 1 | 0.1 to 0.5 |
-| `pitch` Pitch | How high they sing. | `float` | 0 to 1 | 0.3 to 0.7 |
-| `pace` Pace | How quickly each chirps, or the chorus swells and fades. | `float` | 0 to 1 | 0.3 to 0.7 |
+| `amount` How many | A lone cricket to a whole field of them; a few cicadas to a chorus. | `fraction` | 0 to 1 | 0.1 to 0.5, on a grid of 0.05 |
+| `pitch` Pitch | How high they sing. | `fraction` | 0 to 1 | 0.3 to 0.7, on a grid of 0.05 |
+| `pace` Pace | How quickly each chirps, or the chorus swells and fades. | `fraction` | 0 to 1 | 0.3 to 0.7, on a grid of 0.05 |
 
 ### Heard: `stream` (`SOUND_FIELDS`)
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `size` Size | How much water runs. | `float` | 0 to 1 | 0.25 to 0.5 |
-| `distance` Distance | How far off it runs. | `float` | 0 to 1 | 0.4 to 0.8 |
+| `size` Size | How much water runs. | `fraction` | 0 to 1 | 0.25 to 0.5, on a grid of 0.05 |
+| `distance` Distance | How far off it runs. | `fraction` | 0 to 1 | 0.4 to 0.8, on a grid of 0.05 |
 
 ### Heard: `water` (`SOUND_FIELDS`)
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `size` Size | How big the waves are. | `float` | 0 to 1 | 0.25 to 0.5 |
-| `distance` Distance | How far off the water is. | `float` | 0 to 1 | 0.4 to 0.8 |
+| `size` Size | How big the waves are. | `fraction` | 0 to 1 | 0.25 to 0.5, on a grid of 0.05 |
+| `distance` Distance | How far off the water is. | `fraction` | 0 to 1 | 0.4 to 0.8, on a grid of 0.05 |
 | `sort` Kind | What the water is. | `enum` |  | `shore`, `dock` |
 
 ### Heard: `creatures` (`SOUND_FIELDS`)
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `size` Size | From small, quick and high to large, slow and deep. | `float` | 0 to 1 | 0.1 to 0.7 |
-| `breath` Breath | From a clear voice to a breathy one. | `float` | 0 to 1 | 0.2 to 0.7 |
-| `count` How many | How many of them there are, each a voice of its own. | `int` | 1 to `Soundscape.MAX_BODIES` | 1 to 3 |
-| `rate` Calls | About how many calls a minute when lively, fewer when drowsy. | `float` | 0.2 to 40 | 2 to 10 |
-| `side` Side | Where they are: the far left to the far right. | `float` | -1 to 1 | -0.7 to 0.7 |
-| `near` Near | How close: far off, quieter and duller, to close by. | `float` | 0 to 1 | 0.3 to 0.7 |
+| `size` Size | From small, quick and high to large, slow and deep. | `fraction` | 0 to 1 | 0.1 to 0.7, on a grid of 0.05 |
+| `breath` Breath | From a clear voice to a breathy one. | `fraction` | 0 to 1 | 0.2 to 0.7, on a grid of 0.05 |
+| `count` How many | How many of them there are, each a voice of its own. | `whole` | 1 to `Soundscape.MAX_BODIES` | 1 to 3 |
+| `rate` Calls | About how many calls a minute when lively, fewer when drowsy. | `number` | 0.2 to 40 | 2 to 10, on a grid of 0.2 |
+| `side` Side | Where they are: the far left to the far right. | `signed` | -1 to 1 | -0.7 to 0.7, on a grid of 0.05 |
+| `near` Near | How close: far off, quieter and duller, to close by. | `fraction` | 0 to 1 | 0.3 to 0.7, on a grid of 0.05 |
 
 ### Heard: `ride` (`SOUND_FIELDS`)
 
@@ -269,8 +269,8 @@ Beside its own properties, every sound has these: never drawn, as it is made unt
 
 | Property | What it is | Type | Bounds | Rolled in |
 | --- | --- | --- | --- | --- |
-| `volume` Level | How loud it is, over how it is made (dB): 0 as it is, below quieter, above louder. | `float` | -30 to 30 | never: its default until set |
-| `tone` Tone | How dark or bright it is, over how it is made: below 0 duller and deeper, above 0 brighter and thinner. | `float` | -1 to 1 | never: its default until set |
+| `volume` Level | How loud it is, over how it is made (dB): 0 as it is, below quieter, above louder. | `number` | -30 to 30 | never: its default until set |
+| `tone` Tone | How dark or bright it is, over how it is made: below 0 duller and deeper, above 0 brighter and thinner. | `signed` | -1 to 1 | never: its default until set |
 
 ### A sound's own words (`HEARD_WORDS`)
 

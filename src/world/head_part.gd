@@ -31,7 +31,7 @@ var _placed_n := -1
 var _doc_version := -2
 var _source := ""
 var _bank: Array = []
-var _block: Dictionary = {}
+var _block: Dictionary = {}            # what the note and its episode set, as the document last had it: `{format, parts}`
 var _stood: Dictionary = {}
 var _lis := Transform3D()               # the set's listener, what the head is performed round
 var _world_seen = null                  # the world part's settings the eye's own place was taken from, and that place
@@ -140,7 +140,7 @@ func _take_document(v: int) -> void:
 	var d: Dictionary = _subs.get("document") if _subs.get("document") is Dictionary else {}
 	var src := String(d.get("source", ""))
 	var bank: Array = d["head"] if d.get("head") is Array else []
-	var block: Dictionary = d["format"] if d.get("format") is Dictionary else {}
+	var block := {"format": d.get("format", {}), "parts": d.get("parts", {})}
 	_feel_now = {}
 	if src == _source and bank == _bank and block == _block:
 		return
@@ -183,7 +183,10 @@ func _cams_changed(cams: Array) -> bool:
 
 func _take_feel(cams: Array) -> void:
 	_cams_seen = cams.duplicate(true)
-	var places := SetPlaces.places_of(_block, SetPlaces.place_names(Format.part_settings(format.key, "set")))
+	# (where things stand as the set has them: the note's and its episode's places laid over the definition's)
+	var set_part := format.part_by("set")
+	var places := SetPlaces.places_of({"places": set_part.setting("places")} if set_part != null else {},
+		SetPlaces.place_names(Format.part_settings(format.key, "set")))
 	_feel_now = HeadPlan.feel_of(cams, places.get(String(setting("around")), {}))
 	var e := Cameras.entry_of(Cameras.sanitize(cams, true, format.key), String(setting("camera")))
 	_aim_now = Vector2(Cameras.value(e, "tilt"), Cameras.value(e, "pan"))

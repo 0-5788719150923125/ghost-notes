@@ -193,7 +193,6 @@ const JUMP_RIFFLE := 2.4
 const JUMP_FLY := Vector2(1.15, 2.25)
 const JUMP_RISE := 4.3
 ## A card dealt (CardActions.DEAL): off its source and turned over, then down into its place.
-const DEAL_TURN := 0.9
 const DEAL_END := 1.9
 ## A waterfall (CardActions.FAN): each card leaves a beat behind the one before (CardActions.FAN_EACH) and slides out
 ## to its place, turning face up as it goes.

@@ -68,7 +68,3 @@ func unit(name: String) -> float:
 	return value(name) * 0.5 + 0.5
 
 
-## An organic value pulled toward the audio - drifts on its own, but louder
-## passages bias it positive. Good for "breathe harder when the track swells."
-func audio_value(name: String, audio_mix: float = 0.5) -> float:
-	return lerpf(value(name), _audio * 2.0 - 1.0, clampf(audio_mix, 0.0, 1.0))

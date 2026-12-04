@@ -497,6 +497,14 @@ func set_make(kind: String, choice: Dictionary) -> void:
 	_put_knob("makes", makes)
 	# (the same prop playing another role on the note - its open book - follows the version used)
 	PropMakes.follow(_parts, String(choice.get("kept", "")))
+	if _parts != null:
+		_parts.made_anew(kind)
+
+
+## The Format card's generic rows the desk's are on - what each episode keeps of its own and its locks ([EpisodeOwn]) - null for
+## none.
+func parts() -> PartRows:
+	return _parts
 
 
 ## Whether [param kind] is a role on this desk a kept prop may play: one of its things that is a role, or the desk itself.

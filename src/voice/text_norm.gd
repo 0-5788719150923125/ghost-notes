@@ -38,7 +38,6 @@ const FOLD := {
 # [method normalize_marked] keeps them, and it has one caller.
 const EMPH_ITALIC := "\uE001"
 const EMPH_BOLD := "\uE002"
-const EMPH_MARKS := EMPH_ITALIC + EMPH_BOLD
 ## A hesitation: a longer rest the author asked for (`<!-- hesitation -->`). The Generative panel welds
 ## one to the word it follows (or leads, when nothing comes before it), and it rides the pipeline as the
 ## emphasis sentinels do: [Phonemes.parse] peels it into `hold` / `hold_before` on the word, and the
@@ -342,7 +341,6 @@ static func _blank_line_between(text: String, a: int, b: int) -> bool:
 		elif c != " " and c != "\t" and c != "\r":
 			seen = 0
 	return false
-
 
 
 ## Every `${...}` in `text`, as [{at, end, name, has_default, value, broken}].

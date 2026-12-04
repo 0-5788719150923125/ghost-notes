@@ -384,10 +384,3 @@ func bones_of(role: String, side := "") -> PackedStringArray:
 	return out
 
 
-## The children of bone [param name], in order.
-func children_of(name: String) -> PackedStringArray:
-	var out := PackedStringArray()
-	for b in data.get("bones", []):
-		if String((b as Dictionary)["parent"]) == name:
-			out.append(String((b as Dictionary)["name"]))
-	return out

@@ -1,0 +1,46 @@
+{
+	"label": "Fog volume",
+	"blurb": "3D fog: a low, wide bank of soft gaussian puffs receding into depth, lit from the sunward edge, with stars above it or 2D sheets rolling through it.",
+	"framing": "field",
+	"view": {"move": 0.010, "zoom": 0.015},
+	"fields": {
+		"air": {"label": "Air", "type": "choice", "options": "airs",
+			"blurb": "The air the haze hangs in: thin and nearly clear with the sky showing through, tinted, or a starless layered soup."},
+		"stars": {"label": "Stars", "type": "count", "range": [50, 140],
+			"blurb": "How many stars show above the haze, when the air is clear enough for them."}
+	},
+	"tables": {
+		"airs": {
+			"blurb": "The air the haze hangs in: a thin one is nearly clear and shows the sky; a soup is tinted, layered and starless. `tint` is the chance the volume takes the mood's hue rather than neutral gray.",
+			"rows": {
+				"thin": {"tint": 0.45, "sheets": 0, "stars": 0.65, "val": [0.08, 0.15]},
+				"tinted": {"tint": 1.00, "sheets": 1, "stars": 0.30, "val": [0.09, 0.17]},
+				"soup": {"tint": 0.90, "sheets": 2, "stars": 0.00, "val": [0.05, 0.11]}
+			}
+		}
+	},
+	"steps": [
+		{"let": "scheme", "scheme": "any",
+			"blurb": "Haze is the color of whatever lights it (sodium lamps, a green swamp, a cold dawn), so no mood is off the table."},
+		{"let": "air", "field": "air"},
+		{"layer": "bed", "set": {
+			"hue": {"of": "scheme.hue"},
+			"sat": {"roll": [0.4, 0.8], "times": {"of": "scheme.sat"}, "min": 0.03, "max": 1.0},
+			"val": {"roll": {"of": "air.val"}},
+			"pools": {"roll": [2, 5], "type": "count"}
+		}},
+		{"layer": "stars", "chance": {"of": "air.stars"},
+			"set": {"z": "back", "count": {"field": "stars"}, "hue": {"of": "scheme.accent"}}},
+		{"layer": "volumetric", "blurb": "A tinted haze, or else neutral gray fog.",
+			"set": {"mode": "fog", "hue": {"if": {"chance": {"of": "air.tint"}}, "then": {"vary": 1}}}},
+		{"layer": "fog", "repeat": {"of": "air.sheets"},
+			"blurb": "2D sheets rolling through the volume: the flat drift reads as nearer air moving past the depth behind it.",
+			"set": {
+				"hue": {"hue_at": [{"of": "index", "plus": 1}, {"of": "air.sheets", "plus": 1}]},
+				"sat": {"roll": [0.15, 0.45], "times": {"of": "scheme.sat"}, "min": 0.02, "max": 0.6},
+				"alpha": {"roll": [0.025, 0.055]},
+				"count": {"roll": [4, 8], "type": "count"}
+			}}
+	],
+	"params": {"hue": {"of": "scheme.hue"}, "mood": {"of": "scheme.name"}, "air": {"of": "air.name"}}
+}

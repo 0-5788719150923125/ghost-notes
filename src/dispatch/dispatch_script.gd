@@ -149,17 +149,9 @@ class_name DispatchScript
 ## is marked `phone`; one whose phone lies open on the desk, `desk`; a voice with no phone of its own open, `far`. Worked
 ## out here from the calls.
 
-## What makes a note a dispatch script: nothing is rewritten for any other.
-const IS_DISPATCH := "(?m)^\\s*(?:<!--\\s*(?:call|ring|ping)\\s*:|```\\s*terminal\\s*$)"
-
 
 ## A sound with no row of its own: a rest this long, and nothing heard.
 const SOUND_BARE := 3.0
-
-
-## Does [param body] use the desk's marks at all?
-static func is_dispatch(body: String) -> bool:
-	return ScriptWalk.rx(IS_DISPATCH).search(Manuscript.strip_frontmatter(body)) != null
 
 
 ## [param body] as the voice should read it (see the class note).

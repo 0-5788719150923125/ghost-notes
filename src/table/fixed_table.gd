@@ -12,6 +12,9 @@ class_name FixedTable
 ##
 ## A fixed thing written with no `at` is placed by the set dresser ([method placed_by_dresser]): it starts built as written, and
 ## the table it hands in keeps where it put it.
+##
+## WHAT A NEW EPISODE CARRIES LOCKED STANDS FIXED TOO ([method carried], [EpisodeOwn]): each thing locked on the table of the
+## episode it was begun from, where it stood; one unlocked is the set dresser's to set again or leave off.
 
 ## The heading the block is under (a Markdown heading of any level).
 const HEADING := "^(#{1,6})\\s+(?i:the fixed table|fixed things)\\s*$"
@@ -67,6 +70,53 @@ static func strip(body: String) -> String:
 		", and the table's light and sound" if fixed.has("light") or fixed.has("sound") else ""]
 	text = rx.sub(text, said)
 	return String(sec["before"]) + String(sec["head"]) + "\n" + text + String(sec["after"])
+
+
+## [param fixed] (the brief's) with what the episode in folder [param dir] carries locked from the one it was begun from
+## ([EpisodeOwn]): each thing on that episode's table a hand did not unlock, as and where it stood, and the materials it wears -
+## a thing of the same name the brief fixes staying the brief's. [param fixed] as it is for an episode begun from none.
+static func carried(fixed: Dictionary, dir: String) -> Dictionary:
+	var own := EpisodeOwn.read(dir)
+	var from := String(own.get("from", ""))
+	if dir.is_empty() or from.is_empty():
+		return fixed
+	var before: Variant = TableEpisode.at_dir(dir.get_base_dir().path_join(from)).read_json("table")
+	if not (before is Dictionary) or not ((before as Dictionary).get("things") is Array):
+		return fixed
+	var theirs: Dictionary = (before as Dictionary).get("materials", {}) \
+		if (before as Dictionary).get("materials") is Dictionary \
+		else {}
+	var out := fixed.duplicate(true)
+	var things: Array = out.get("things", []) if out.get("things") is Array else []
+	var mats: Dictionary = out.get("materials", {}) if out.get("materials") is Dictionary else {}
+	var mine := names(fixed)
+	for t in (before as Dictionary)["things"]:
+		var name := String((t as Dictionary).get("name", "")).strip_edges() if t is Dictionary else ""
+		if name.is_empty() or mine.has(name.to_lower()) or not EpisodeOwn.locked(own, name):
+			continue
+		things.append((t as Dictionary).duplicate(true))
+		for m in _materials_of(t):
+			if theirs.has(m) and not mats.has(m):
+				mats[m] = theirs[m]
+	if things.is_empty():
+		return fixed
+	out["things"] = things
+	out["materials"] = mats
+	return out
+
+
+## The materials [param v] (a thing, or any of its parts) names, by key.
+static func _materials_of(v: Variant) -> Array:
+	var out: Array = []
+	if v is Dictionary:
+		if (v as Dictionary).get("material") is String:
+			out.append(String((v as Dictionary)["material"]))
+		for k in v:
+			out.append_array(_materials_of((v as Dictionary)[k]))
+	elif v is Array:
+		for e in v:
+			out.append_array(_materials_of(e))
+	return out
 
 
 ## The names of the things [param fixed] stands, lower-cased.

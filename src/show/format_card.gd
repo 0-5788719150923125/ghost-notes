@@ -33,16 +33,26 @@ class_name FormatCard
 ## The block this card keeps under a document's `ghost:` key.
 const KEY := "format"
 
+## The shared rows the Director keeps (the frame's picker aside), each shown where the format `uses` its tag: the scenes' hold
+## and flourishes, the handwriting (its options the hands, [method _hand_keys]) and how often a film is cut in.
+const ROWS := {
+	"scene_hold": {"type": "times", "label": "Scene hold", "uses": "scenes",
+		"blurb": "How long each visual scene stays on screen before the show cuts to the next. 1 is the default; 2 roughly doubles it. The music still decides where in the range each scene lands, so the variety is kept - the whole range just moves. Nothing to do with the speaking voice."},
+	"flourishes": {"type": "times", "label": "Flourishes", "min": 0.0, "uses": "scenes",
+		"blurb": "How often the show breaks its rhythm - a burst of two or three quick cuts, or a run of beat-synced punches on the current scene. 0 turns them off entirely, 1 is the default. Set this to 0 first if the cutting feels busy: it separates 'too often' from 'too fast'."},
+	"hand": {"type": "choice", "label": "Handwriting", "default": "kalam", "uses": "handwriting",
+		"blurb": "The hand the words are written in, each stroke drawn by the pen. Random draws one: per session in the Notebook, which changes whenever the audio does; from the note's own number in a Letter, so it is written the same way every time. A named hand stays put, and travels with the note. In a Letter, where the lines and pages break follows it, so the voice's rests do too."},
+	"film_frequency": {"type": "fraction", "label": "How often", "default": 0.5, "uses": "films",
+		"blurb": "How often a comic page gives one of its panels to footage. This is per PAGE, not per panel, because only one panel may hold footage at a time - at 1 every page has one, at 0 none ever do. With no clips imported it does nothing.\n\nIt is NOT competing with the scene types: a film is not one more entry drawn against the seventy-odd others, it is a separate decision made when the page turns. Measured, a page averages 3.3 panels, so 0.5 is film on about half the pages and one panel in seven; 1 is every page and one panel in three, which is the ceiling one-at-a-time allows."},
+}
+
 ## A line for the panel's status ("Format: Comic book - takes effect on the next reading.").
 signal noted(msg: String)
 
 var _format_pick: OptionButton
 var _frame_pick: OptionButton
-var _hand_pick: OptionButton
-var _scene_hold: HSlider
-var _flourish: HSlider
+var _forms := {}            # a shared row's tag -> the form drawing its rows ([constant ROWS])
 var _film_list: VBoxContainer
-var _film_freq: HSlider
 var _film_status: Label
 var _film_cutting := -1     # windows being cut last frame, so the status line only changes on change
 var _film_dialog: FileDialog = null
@@ -102,22 +112,8 @@ func _init(ctx := {"reading": true}) -> void:
 	_frame_pick = _frame_option()
 	_setting_rows.append(_frame_pick.get_parent())
 	_build_films()
-	_scene_hold = Card.slider_row(self, "Scene hold", Director.PACING_MIN, Director.PACING_MAX, 0.05,
-		Director.pacing,
-		"How long each visual scene stays on screen before the show cuts to the next. 1 is the "
-		+ "default; 2 roughly doubles it. The music still decides where in the range each scene "
-		+ "lands, so the variety is kept - the whole range just moves. Nothing to do with the "
-		+ "speaking voice.",
-		func(v: float) -> void: Director.set_pacing(v))
-	_tag("scenes", _scene_hold.get_parent())
-	_flourish = Card.slider_row(self, "Flourishes", Director.FLOURISH_MIN, Director.FLOURISH_MAX, 0.05,
-		Director.flourish,
-		"How often the show breaks its rhythm - a burst of two or three quick cuts, or a run of "
-		+ "beat-synced punches on the current scene. 0 turns them off entirely, 1 is the default. "
-		+ "Set this to 0 first if the cutting feels busy: it separates 'too often' from 'too fast'.",
-		func(v: float) -> void: Director.set_flourish(v))
-	_tag("scenes", _flourish.get_parent())
-	_hand_pick = _hand_option()
+	for tag in ["scenes", "handwriting"]:
+		_shared_form(tag, self)
 	_build_own(ctx)
 	sync_format()
 	Director.format_changed.connect(sync_format)
@@ -218,6 +214,7 @@ func sync_format() -> void:
 	var bare := not Format.takes_settings(key) or not _held.is_empty()
 	for row in _setting_rows:
 		(row as Control).visible = not bare
+	_refresh_forms()
 	Format.show_rows(_format_rows, key)
 	if bare:
 		for tag in _format_rows:
@@ -249,9 +246,10 @@ func _shown() -> String:
 ## A format that takes no settings was picked: the dials go back to their defaults, so what it shows is
 ## the same for every note (Auto's definition, `bare`).
 func _to_defaults() -> void:
-	_scene_hold.value = 1.0
-	_flourish.value = 1.0
+	Director.set_pacing(1.0)
+	Director.set_flourish(1.0)
 	Director.set_frame("landscape")
+	_refresh_forms()
 
 
 ## The block for a document: the format, and only what it uses - its shared rows' values and its own rows' block. A
@@ -325,13 +323,10 @@ func apply(block: Dictionary) -> void:
 	if Format.FRAME_SIZES.has(String(block.get("frame", ""))):
 		Director.set_frame(String(block["frame"]))
 		_sync_frames()
-	if block.has("hand"):
-		Director.set_hand(String(block["hand"]))
-		_hand_pick.select(maxi(0, _hand_keys().find(Director.hand)))
-	for pair in [["scene_hold", _scene_hold], ["flourishes", _flourish], ["film_frequency", _film_freq]]:
-		var sl: HSlider = pair[1]
-		if block.has(String(pair[0])):
-			sl.value = clampf(float(block[String(pair[0])]), sl.min_value, sl.max_value)
+	for k in ["hand", "scene_hold", "flourishes", "film_frequency"]:
+		if block.has(k):
+			_write(k, block[k])
+	_refresh_forms()
 	if _parts != null and fmt == _parts_of:
 		_parts.apply(block)
 	if _own != null and _card_of(fmt) == _own_card:
@@ -471,32 +466,58 @@ func _sync_frames() -> void:
 	_frame_pick.tooltip_text = tip
 
 
-## The handwriting, the Notebook's and the Letter's (the Letter is written in the Notebook's hands,
-## [Handwriting]): a named hand, or Random.
-func _hand_option() -> OptionButton:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	add_child(row)
-	var l := Label.new()
-	l.text = "Handwriting"
-	l.custom_minimum_size = Vector2(72, 0)
-	l.add_theme_font_size_override("font_size", 12)
-	row.add_child(l)
-	var opt := OptionButton.new()
-	opt.focus_mode = Control.FOCUS_NONE
-	opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	opt.tooltip_text = "The hand the words are written in, each stroke drawn by the pen. Random draws one: per " \
-		+ "session in the Notebook, which changes whenever the audio does; from the note's own number in a Letter, so " \
-		+ "it is written the same way every time. A named hand stays put, and travels with the note. In a Letter, " \
-		+ "where the lines and pages break follows it, so the voice's rests do too."
+## The shared rows tagged [param tag] ([constant ROWS] `uses`), a form on [param box] shown where the format uses the tag.
+func _shared_form(tag: String, box: Control) -> void:
+	var rows := {}
+	for k in ROWS:
+		if String(ROWS[k]["uses"]) == tag:
+			rows[k] = ROWS[k]
+	if rows.has("hand"):
+		rows["hand"] = (rows["hand"] as Dictionary).merged({"options": _hand_keys(), "labels": _hand_labels()})
+	var form := SchemaForm.bound(rows, _read, _write)
+	box.add_child(form)
+	_tag(tag, form)
+	_forms[tag] = form
+
+
+## A shared row's value, as the Director (or the film library) holds it.
+func _read(k: String) -> Variant:
+	match k:
+		"scene_hold":
+			return Director.pacing
+		"flourishes":
+			return Director.flourish
+		"hand":
+			return Director.hand
+		"film_frequency":
+			return Films.frequency()
+	return null
+
+
+## ...and set: the Director (or the film library) takes it and saves it.
+func _write(k: String, v: Variant) -> void:
+	match k:
+		"scene_hold":
+			Director.set_pacing(float(v))
+		"flourishes":
+			Director.set_flourish(float(v))
+		"hand":
+			Director.set_hand(String(v))
+		"film_frequency":
+			Films.set_frequency(float(v))
+
+
+func _refresh_forms() -> void:
+	for tag in _forms:
+		(_forms[tag] as SchemaForm).refresh()
+
+
+## The hands' names as the picker says them ("Random" for a hand drawn at random).
+func _hand_labels() -> Dictionary:
+	var out := {}
 	for k in _hand_keys():
-		opt.add_item("Random" if k == "random" else String(k).capitalize())
-	opt.select(maxi(0, _hand_keys().find(Director.hand)))
-	opt.item_selected.connect(func(i: int) -> void:
-		Director.set_hand(String(_hand_keys()[i])))
-	row.add_child(opt)
-	_tag("handwriting", row)
-	return opt
+		out[k] = "Random" if k == "random" else String(k).capitalize()
+	return out
 
 
 func _hand_keys() -> Array:
@@ -556,17 +577,7 @@ func _build_films() -> void:
 	_film_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	row.add_child(_film_status)
 
-	_film_freq = Card.slider_row(box, "How often", Films.FREQ_MIN, Films.FREQ_MAX, 0.05,
-		Films.frequency(),
-		"How often a comic page gives one of its panels to footage. This is per PAGE, not per "
-		+ "panel, because only one panel may hold footage at a time - at 1 every page has one, "
-		+ "at 0 none ever do. With no clips imported it does nothing.\n\n"
-		+ "It is NOT competing with the scene types: a film is not one more entry drawn against "
-		+ "the seventy-odd others, it is a separate decision made when the page turns. Measured, "
-		+ "a page averages 3.3 panels, so 0.5 is film on about half the pages and one panel in "
-		+ "seven; 1 is every page and one panel in three, which is the ceiling one-at-a-time "
-		+ "allows.",
-		func(v: float) -> void: Films.set_frequency(v))
+	_shared_form("films", box)
 	_refresh_films()
 
 

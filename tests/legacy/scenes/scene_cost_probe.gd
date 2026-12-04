@@ -85,14 +85,13 @@ func _run() -> void:
 	var done := 0
 	for e in SceneRoster.SCENES:
 		var path := String(e["path"])
-		var script: Script = load(path)
 		if seen.has(path):
 			continue
 		seen[path] = true
 		if done >= most:
 			break
 		done += 1
-		var sc = script.new()
+		var sc := SceneRoster.make(path.get_file().get_basename())
 		add_child(sc)
 		var t_build := _main_ns()
 		sc.init_with_seed(7, String(e.get("behavior", "drift")))

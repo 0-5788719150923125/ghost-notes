@@ -1,7 +1,8 @@
 extends Node
 
 ## scene_fields_check - what a scene can be told ([method GhostScene.choice], [method GhostScene.number],
-## [method GhostScene.fields_of]; next/structure.md). Every scene with settings, each setting in turn:
+## [method GhostScene.fields_of]; next/structure.md). Every scene with settings, each setting in turn, a scene written
+## as data on its declaration's rows (`data/scenes/`) as a coded one on its `FIELDS`:
 ##
 ##   tests/run_boot_probe.sh tests/legacy/scenes/scene_fields_check.gd 600
 ##
@@ -39,18 +40,18 @@ func _ok(cond: bool, what: String) -> void:
 
 
 func _run() -> void:
-	var scripts: Array = []
+	var scripts: Array = []             # each scene by name
 	var behaviors := {}
 	for i in SceneRoster.SCENES.size():
-		var s := SceneRoster.script_at(i)
+		var s := SceneRoster.name_at(i)
 		if not scripts.has(s):
 			scripts.append(s)
 			behaviors[s] = String(SceneRoster.SCENES[i]["behavior"])
 	# ...and every scene file a storyboard may name that has settings, in the rotation or not
 	for f in DirAccess.get_files_at("res://src/legacy/scenes"):
 		if f.ends_with(".gd"):
-			var s := SceneRoster.script_of(f.get_basename())
-			if s != null and not scripts.has(s) and not GhostScene.fields_of(s).is_empty():
+			var s := f.get_basename()
+			if SceneRoster.script_of(s) != null and not scripts.has(s) and not _fields(s).is_empty():
 				scripts.append(s)
 				behaviors[s] = "drift"
 	var whole := 0
@@ -64,11 +65,13 @@ func _run() -> void:
 	var held := 0
 	var loose: PackedStringArray = []
 	var first_num: Array = []
+	var declared := 0
 	for s in scripts:
-		var fields := GhostScene.fields_of(s)
-		var name := String(s.resource_path).get_file().get_basename()
+		var fields := _fields(s)
+		var name := String(s)
 		for key in fields:
 			settings += 1
+			declared += 0 if GhostScene.declaration_named(s).is_empty() else 1
 			var row: Dictionary = fields[key]
 			if String(row.get("type", "")) == "num":
 				var n := _number_setting(s, behaviors[s], String(key), row)
@@ -88,8 +91,8 @@ func _run() -> void:
 				if first_num.is_empty():
 					first_num = [name, String(key), row["range"]]
 				continue
-			var options := GhostScene.options_of(s, String(key))
-			var names := GhostScene.table_of(s, String(row.get("names", "")))
+			var options := _table(s, String(row.get("options", "")))
+			var names := _table(s, String(row.get("names", "")))
 			var ok_row := not String(row.get("label", "")).is_empty() and not String(row.get("blurb", "")).is_empty() \
 				and String(row.get("type", "")) == "choice" and not options.is_empty() and row.get("default") == null
 			if row.has("names"):
@@ -107,7 +110,8 @@ func _run() -> void:
 				not_taken.append("%s.%s" % [name, key])
 			if not r["still"]:
 				moved.append("%s.%s" % [name, key])
-	print("every setting of every scene (%d)" % settings)
+	print("every setting of every scene (%d, %d of them declared)" % [settings, declared])
+	_ok(declared > 0, "the scenes written as data are among them (%d settings)" % declared)
 	_ok(settings > 40 and whole == settings, "its rows are whole (%d of %d; %s)" % [whole, settings, ", ".join(broken)])
 	_ok(taken == whole, "told an option the seed would not draw, the scene takes it (%d of %d; not: %s)"
 		% [taken, whole, ", ".join(not_taken)])
@@ -125,7 +129,7 @@ func _run() -> void:
 	var fractal := SceneRoster.fields_of("fractal_zoom")
 	_ok(fractal.has("family") and (fractal["family"]["options"] as Array).has("julia"),
 		"an option that is an index shows its name (%s)" % str(fractal.get("family", {}).get("options", [])))
-	var told_julia := _build(SceneRoster.script_of("fractal_zoom"), "drift", {"family": "julia"})
+	var told_julia := _build("fractal_zoom", "drift", {"family": "julia"})
 	_ok(int(told_julia.chosen.get("family", -1)) == 1, "...and is told by it (julia: %s)" % str(told_julia.chosen.get("family")))
 	told_julia.free()
 	if not first_num.is_empty():
@@ -154,7 +158,7 @@ func _run() -> void:
 
 ## Setting [param key] of [param script] told: `taken` - an option the seed does not draw is what the
 ## scene came out as, and the scene differs; `still` - the option it draws, told, leaves it the same.
-func _told(script: Script, behavior: String, key: String, options: Array) -> Dictionary:
+func _told(script: Variant, behavior: String, key: String, options: Array) -> Dictionary:
 	var plain := _build(script, behavior, {})
 	var drawn: Variant = plain.chosen.get(key)
 	var base := _dump(plain)
@@ -180,7 +184,7 @@ func _told(script: Script, behavior: String, key: String, options: Array) -> Dic
 ## range farther from the seed's draw, it comes out as that end and the scene differs; `still` - on
 ## each, told its whole range, the scene is the seed's; `held` - on each, told its upper half it lands in
 ## it, told past its top it stops there. A number no build draws is none of these.
-func _number_setting(script: Script, behavior: String, key: String, row: Dictionary) -> Dictionary:
+func _number_setting(script: Variant, behavior: String, key: String, row: Dictionary) -> Dictionary:
 	var out := {"whole": false, "taken": false, "still": true, "held": true}
 	var r: Variant = row.get("range")
 	out["whole"] = not String(row.get("label", "")).is_empty() and not String(row.get("blurb", "")).is_empty() \
@@ -228,12 +232,25 @@ func _number_setting(script: Script, behavior: String, key: String, row: Diction
 	return out
 
 
-func _build(script: Script, behavior: String, set: Dictionary, seed := SEED) -> GhostScene:
-	var sc: GhostScene = script.new()
+## A scene built from [param script]: a scene's name ([method SceneRoster.make]), or a made-up script.
+func _build(script: Variant, behavior: String, set: Dictionary, seed := SEED) -> GhostScene:
+	var sc: GhostScene = SceneRoster.make(script) if script is String else (script as Script).new()
 	if not set.is_empty():
 		sc.spec = {"set": set}
 	sc.init_with_seed(seed, behavior)
 	return sc
+
+
+## What scene [param s] (a name) can be told: its declaration's rows, else its script's.
+func _fields(s: String) -> Dictionary:
+	var d := GhostScene.declaration_named(s)
+	return GhostScene.fields_in(d) if not d.is_empty() else GhostScene.fields_of(SceneRoster.script_of(s))
+
+
+## Scene [param s]'s table [param t] as a list: its declaration's, else its script's.
+func _table(s: String, t: String) -> Array:
+	var d := GhostScene.declaration_named(s)
+	return GhostScene.table_in(d, t) if not d.is_empty() else GhostScene.table_of(SceneRoster.script_of(s), t)
 
 
 ## A scene's state as text: what it rolled and every plain member, and [constant DEPTH] deep into the

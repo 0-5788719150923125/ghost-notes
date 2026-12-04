@@ -38,6 +38,10 @@ const GAP := 0.05
 ## the narrower of two neighbors, and only then does it step back.
 const ROW_MOST := 0.86
 const OVERLAP := 0.3
+## A cast of [constant RANKS_FROM] people or more whose depths the page leaves unsaid stands in two ranks, a group rather than a
+## line: every second one a step behind, at this depth.
+const BACK_RANK := 0.86
+const RANKS_FROM := 3
 ## Where on the set each `where` is, as a share of its width.
 const WHERE_AT := {"left": 0.25, "middle": 0.5, "right": 0.75}
 ## A wide page's frame: the tightest it frames (set heights), and the room it leaves above the heads, at the sides and below the
@@ -235,19 +239,31 @@ func _lay_out(p: Dictionary, before: Dictionary) -> Dictionary:
 	var most_w := minf(wide, aspect)
 	var raw: Array = p.get("cast", []) if p.get("cast") is Array else []
 	var members: Array = []
+	var people := 0
 	for c in raw:
-		var m := _member(c as Dictionary)
+		if not (c as Dictionary).has("thing"):
+			people += 1
+	var unsaid := 0
+	for c in raw:
+		var d: Dictionary = c
+		var depth := 1.0
+		if people >= RANKS_FROM and not d.has("thing") and String(d.get("depth", "")).is_empty():
+			depth = BACK_RANK if unsaid % 2 == 1 else 1.0
+			unsaid += 1
+		var m := _member(d, depth)
 		if not m.is_empty():
+			m["behind"] = depth == BACK_RANK
 			members.append(m)
-	# ...the row at the middle depth: where it is too wide for any frame its people stand closer, overlapping, and only then does
-	# it step back as a whole
+	# ...the front row at the middle depth: where it is too wide for any frame its people stand closer, overlapping, and only then
+	# does it step back as a whole; the back rank stands between them
+	var front: Array = members.filter(func(m: Dictionary) -> bool: return not bool(m["behind"]))
 	var row_w := 0.0
 	var tight := 0.0
-	for j in members.size():
-		row_w += float(members[j]["w"])
+	for j in front.size():
+		row_w += float(front[j]["w"])
 		if j > 0:
-			tight += OVERLAP * minf(float(members[j]["w"]), float(members[j - 1]["w"]))
-	var gaps := float(maxi(members.size() - 1, 0))
+			tight += OVERLAP * minf(float(front[j]["w"]), float(front[j - 1]["w"]))
+	var gaps := float(maxi(front.size() - 1, 0))
 	var room := ROW_MOST * most_w
 	var gap := GAP
 	if row_w + GAP * gaps > room and gaps > 0.0:
@@ -264,15 +280,37 @@ func _lay_out(p: Dictionary, before: Dictionary) -> Dictionary:
 	center = clampf(center, minf(row_w * 0.5, wide * 0.5), maxf(wide - row_w * 0.5, wide * 0.5))
 	out["center"] = center
 	var x := center - row_w * 0.5
+	var rects: Array = []
+	rects.resize(members.size())
+	for j in members.size():
+		var m: Dictionary = members[j]
+		var h := float(m["h"]) * back
+		var w := float(m["w"]) * back
+		var feet := HORIZON + (FEET - HORIZON) * back * float(m["depth"])
+		if not bool(m["behind"]):
+			rects[j] = Rect2(x, feet - h, w, h)
+			x += w + gap * back
+	for j in members.size():
+		var m: Dictionary = members[j]
+		if not bool(m["behind"]):
+			continue
+		var h := float(m["h"]) * back
+		var w := float(m["w"]) * back
+		var feet := HORIZON + (FEET - HORIZON) * back * float(m["depth"])
+		var left: Variant = rects[j - 1] if j > 0 else null
+		var right: Variant = rects[j + 1] if j + 1 < members.size() and rects[j + 1] != null else null
+		var mid := center
+		if left != null and right != null:
+			mid = ((left as Rect2).get_center().x + (right as Rect2).get_center().x) * 0.5
+		elif left != null:
+			mid = (left as Rect2).end.x
+		elif right != null:
+			mid = (right as Rect2).position.x
+		rects[j] = Rect2(mid - w * 0.5, feet - h, w, h)
 	var mid_i := (float(members.size()) - 1.0) * 0.5
 	for j in members.size():
 		var m: Dictionary = members[j]
-		var s := back * float(m["depth"])
-		var feet := HORIZON + (FEET - HORIZON) * s
-		var h := float(m["h"]) * back
-		var w := float(m["w"]) * back
-		var rect := Rect2(x, feet - h, w, h)
-		x += w + gap * back
+		var rect: Rect2 = rects[j]
 		var facing := String(m.get("facing", ""))
 		if facing.is_empty():
 			if members.size() == 1:
@@ -294,8 +332,9 @@ func _lay_out(p: Dictionary, before: Dictionary) -> Dictionary:
 
 
 ## One of a page's cast made ready to lay: `{key, sticker, w, h (its drawing, set units, at the middle depth), stand (its standing
-## height), depth, turned, face, thing, facing}`, {} where it has no drawing.
-func _member(c: Dictionary) -> Dictionary:
+## height), depth, turned, face, thing, facing}`, {} where it has no drawing; [param unsaid_depth] its depth where the page says
+## none.
+func _member(c: Dictionary, unsaid_depth := 1.0) -> Dictionary:
 	var thing := c.has("thing")
 	var name := String(c.get("thing" if thing else "who", ""))
 	var list_key := "things" if thing else "cast"
@@ -308,7 +347,7 @@ func _member(c: Dictionary) -> Dictionary:
 	if not _stickers.has(sticker):
 		return {}
 	var used: Rect2 = (_stickers[sticker] as Dictionary)["used"]
-	var depth := NEAR if String(c.get("depth", "")) == "near" else (FAR if String(c.get("depth", "")) == "far" else 1.0)
+	var depth := NEAR if String(c.get("depth", "")) == "near" else (FAR if String(c.get("depth", "")) == "far" else unsaid_depth)
 	var stand := PERSON * float(entry.get("height", PERSON_CM)) / PERSON_CM * depth
 	var h := stand * (1.0 if thing else StickerPoses.tall(pose))
 	var face := not thing and StickerPoses.close(pose)

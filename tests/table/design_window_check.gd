@@ -28,8 +28,8 @@ func _initialize() -> void:
 	w.open_on(doc, ["intro", "1", "2", "close"], root)
 	_ok(w.apply().is_empty() and DataPath.same(got[0], doc), "the control: applied with no change, the design is the one given")
 	w.open_on(doc, ["intro", "1", "2", "close"], root)
-	(w._rows[1]["beat"] as OptionButton).select(2)
-	(w._rows[1]["seconds"] as SpinBox).value = 12.5
+	(w._forms[1] as SchemaForm).edit("beat", "2")
+	(w._forms[1] as SchemaForm).edit("seconds", 12.5)
 	w._press(0, 0, "✕")
 	w._press(0, 1, "↑")
 	var d := w.design()

@@ -678,47 +678,8 @@ static func _poly_extent(p: PackedVector2Array) -> float:
 const _F32_AREA_EPS := 1.0e-6
 
 
-## Is this triangle/quad safe to hand to the rasterizer? Finite, big enough to survive float32 at its own coordinate scale (see
-## above), and not a sliver that is collinear at its own length.
-static func _poly_ok(p: PackedVector2Array) -> bool:
-	var c := 0.0
-	for v in p:
-		if not (is_finite(v.x) and is_finite(v.y)):
-			return false
-		c = maxf(c, maxf(absf(v.x), absf(v.y)))
-	var area := _quad_area(p)
-	if not is_finite(area) or area <= maxf(0.04, c * c * _F32_AREA_EPS):
-		return false
-	var ext := _poly_extent(p)
-	return ext > 0.001 and area > ext * 0.0005
-
-
 static func _lit(c: Color, k: float) -> Color:
 	return Color(c.r * k, c.g * k, c.b * k, c.a)
-
-
-## Draw a 4-point quad as its two Gouraud (per-vertex-colored) triangles, split on the 0-2 diagonal (a projected quad can fold
-## into a bowtie a single polygon cannot triangulate); degenerate ones are skipped. If `uvs` + `tex` are given, the vertex colors
-## are modulated by a tiling detail texture (world-space UVs): sub-vertex surface grain.
-static func draw_quad(ci: CanvasItem, poly: PackedVector2Array, cols: PackedColorArray,
-		uvs := PackedVector2Array(), tex: Texture2D = null) -> void:
-	if poly.size() < 4:
-		return
-	var textured := tex != null and uvs.size() >= 4 and cols.size() >= 4
-	var t1 := PackedVector2Array([poly[0], poly[1], poly[2]])
-	if _poly_ok(t1):
-		if textured:
-			ci.draw_polygon(t1, PackedColorArray([cols[0], cols[1], cols[2]]),
-				PackedVector2Array([uvs[0], uvs[1], uvs[2]]), tex)
-		else:
-			ci.draw_polygon(t1, PackedColorArray([cols[0], cols[1], cols[2]]))
-	var t2 := PackedVector2Array([poly[0], poly[2], poly[3]])
-	if _poly_ok(t2):
-		if textured:
-			ci.draw_polygon(t2, PackedColorArray([cols[0], cols[2], cols[3]]),
-				PackedVector2Array([uvs[0], uvs[2], uvs[3]]), tex)
-		else:
-			ci.draw_polygon(t2, PackedColorArray([cols[0], cols[2], cols[3]]))
 
 
 # A tiling grayscale detail texture (built once): fbm value-noise crossed with a ridged streak. Tiled finely via world-space UVs,

@@ -74,11 +74,6 @@ func wavelength_of(i: int) -> float:
 	return TAU / _k[i]
 
 
-func set_amp(i: int, a: float) -> void:
-	if i >= 0 and i < _n:
-		_amp[i] = maxf(0.0, a)
-
-
 ## Set every amplitude at once - the per-frame audio hand-off, a packed array so it can cross a thread boundary in a
 ## snapshot without being duplicated.
 func set_amps(a: PackedFloat32Array) -> void:

@@ -462,7 +462,7 @@ func _placed(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
 
 
 func _coded(rows: PartRows, desk: DeskRows, props: DeskProps) -> void:
-	_ok(not rows._controls.has("desk_look.seed") and rows._controls.has("desk_look.card_text"),
+	_ok(not rows.drawn("desk_look", "seed") and rows.drawn("desk_look", "card_text"),
 		"the Format card draws no control for the desk's number (control: it draws the cards' words')")
 	var plain := desk.code()
 	props.set_field("mug", "turn", 35.0)

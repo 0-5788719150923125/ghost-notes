@@ -1,0 +1,11 @@
+{
+	"things": [
+		{"name": "the brass lamp", "at": [10.0, 5.0], "turn": 30.0, "parts": [{"shape": "box", "size": [4.0, 9.0, 4.0], "material": "brass"}]},
+		{"name": "the clay cup", "at": [-8.0, 2.0], "parts": [{"shape": "box", "size": [3.0, 4.0, 3.0], "material": "clay"}]}
+	],
+	"materials": {
+		"brass": {"color": "#b08d57"},
+		"clay": {"color": "#a0522d"},
+		"felt": {"color": "#2e4b3a"}
+	}
+}

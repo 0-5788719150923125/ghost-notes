@@ -73,6 +73,9 @@ class_name Format
 ##   own_work optional (with own_set): its reader writes the work among its words, as the format's marks - no puppeteer blocks it
 ##           and no table is set for it (the format sets out its own things), and each passage's reader is told its planned work
 ##           to write ([method TableEpisode.own_work]).
+##   episode_own optional: the settings of its parts (`"part.field"`, each a row its part marks `note`) that each episode keeps of
+##           its own rather than its note ([EpisodeOwn], [PartRows]): the studio's things - which make plays each, where it
+##           stands.
 ##   bare    optional: it takes no settings - the Format card shows nothing under the picker and picking
 ##           it resets the Director's dials to their defaults (Auto's definition).
 ##   blurb   one line, for the picker's tooltip and docs/media.md - one string literal, not a `+`
@@ -432,6 +435,17 @@ static func part_settings(key: String, part_key: String) -> Dictionary:
 		if p is Dictionary and String((p as Dictionary).get("part", "")) == part_key:
 			return (p as Dictionary).get("settings", {})
 	return {}
+
+
+## Whether format [param key] shows a table show's episodes (it `needs` one): each keeps its own things ([EpisodeOwn]).
+static func makes_episodes(key: String) -> bool:
+	return (Registry.field(REGISTRY, key, "needs", []) as Array).has("episode") if REGISTRY.has(key) else false
+
+
+## The settings of format [param key]'s parts each episode keeps of its own ([constant REGISTRY] `episode_own`): `"part.field"`.
+static func episode_own(key: String) -> Array:
+	var v: Variant = Registry.field(REGISTRY, key, "episode_own", [])
+	return (v as Array).duplicate() if v is Array else []
 
 
 ## This format's part keyed [param key] in its definition (its row in [constant FormatPart.PARTS]), null where it has none: how

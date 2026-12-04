@@ -1249,7 +1249,7 @@ func _panel_fields() -> bool:
 	_ok(edits.find("byline") == edits.find("title") + 1, "the byline is the card's field right under Title (%s)" % str(edits))
 	var marks: GDScript = load("res://src/note/script_marks.gd")
 	_ok(card.shows_field("byline") and card._mode == "table" and marks.for_mode(card._mode).has("speaker")
-		and card._wording("window", "") == "Brief" and ed._cast._hesitate.get_parent().visible,
+		and card._wording("window", "") == "Brief" and ed._cast._cast_form._row_of["hesitate"].visible,
 		"it is shown on a table's Script card, which offers a brief's marks and calls it a Brief - and the Voice card its Hesitate row")
 	_ok(ed.section() == "cards" and marks.for_mode(ed.section()).is_empty()
 		and String((card.WORDING.get(ed.section(), {}) as Dictionary).get("window", "")).is_empty()

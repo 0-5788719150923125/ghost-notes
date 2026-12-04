@@ -1,0 +1,144 @@
+# Legacy scenes as data
+
+**Status.** Group A is data but vapors. A declared scene is its declaration alone, `data/scenes/<pick key>.json`, with no script:
+the roster names it by that path, `SceneRoster.make` builds it as a plain `GhostScene` playing it through `ScenePlay`
+(`src/scene/scene_play.gd`), and its `choice` and `number` read the declaration's fields; `ShowValue`
+(`src/motion/show_value.gd`) is the one property model a frame reads. 13 scenes are declared. Each draws what its coded form drew: against that code over 80 seeds, both behaviors, told and untold, built and
+after 45 frames, every layer's settings and state are the same and every row of every table is reached (a declaration with one
+draw moved differs on every seed), and 78 frames at 320x180 are byte-identical. `scene_fields_check` holds a declared scene's
+settings as a coded one's, and docs/scenes.md shows its settings and layers from the declaration. Lines: the 13 scene files
+gone (-1,076), `GhostScene` about +110, the player and the property model +552, the declarations 765 lines of JSON.
+
+## The survey
+
+44 scenes extend `GhostScene` (12,922 lines). Seven groups, by how alike they are. "Moved by" is what changes a frame.
+
+**A. Layer compositions** (14 scenes, 1,280 lines; all but vapors declared). A seeded composition of [Layer](../docs/layers.md)s: a `Scheme` mood, a
+regime table's row (a choice or a plain pick), rolls and fields, then `add_layer` in order. A frame is `tick`, `drift_view`,
+`update_layers`; the motion is the layers' own (energy, beat, bands, their clocks).
+
+| Scene | Lines | Layers |
+|---|---|---|
+| motes | 63 | bed, fog, dust |
+| fireflies | 64 | bed, fog, dust, fireflies |
+| fog_bank | 67 | bed, fog x1-4 |
+| fog_volume | 67 | bed, stars, volumetric, fog |
+| bubbles | 75 | bed, surface, kelp, dust, bubbles |
+| aurora | 76 | bed, stars, aurora x1-2 |
+| fire | 76 | bed, fire, fog |
+| underwater | 80 | bed, surface, rays, kelp, bubbles, dust |
+| clouds | 85 | bed, stars, volumetric, fog |
+| starfield | 105 | bed, fog, cosmos, volumetric, stars, planet, flare |
+| petals | 113 | bed, dust, petals x1-2, veil |
+| rainfall | 115 | bed, fog, rain, veil, flare |
+| snowfall | 127 | bed, volumetric, snow, veil |
+| vapors | 167 | bed, stars, vapor, dust; the music's tonal hue eased into the vapor each frame |
+
+**B. Elements mapped from the spectrum** (9 scenes, 1,537 lines). N seeded elements laid out (a ring, a grid, rows, a stack,
+concentric), each element's height, scale, hue, spin or brightness a function of a band by its index, energy, beat and show
+time, drawn as a simple shape.
+
+| Scene | Lines | Draws | Moved by | Builds on |
+|---|---|---|---|---|
+| spectrum_ring | 199 | bars round a ring | each band, energy, beat, a seeded spin | EyeBody, Activation, Lighting |
+| harmonic_lattice | 179 | a grid of cells | band by column, a bass-pushed wave, chroma hue | Activation, Lighting, wobble |
+| voxel_blocks | 169 | iso cube stacks | band per column | Activation |
+| cityscape | 170 | rows of rectangles, windows | band per building, beat | rain, snow, stars layers |
+| fog_lights | 154 | glowing orbs under fog blobs | a slice of the spectrum each, energy | ModBank |
+| strata | 169 | stacked waveform sheets | bands plus a traveling sine, parallax | TriBatch, ModBank |
+| gaussian_landscape | 173 | ridgelines of gaussian bumps | band per bump, a scrolling fog line | snow, stars layers |
+| bloom | 153 | superformula rosettes | beat, energy, treble through a curve | Nonlinear |
+| orbits | 171 | harmonograph curves | bass and mid per axis, chroma hue | - |
+
+**C. Particles with their own motion** (2 scenes, 251 lines): embers (144: sparks on a `ParticleSystem`, wind, a spring home, a
+twinkle phase, a beat lighting a subset) and snowflakes (107: crystal plates tumbling per band on a `FlowField`).
+
+**D. Growth on `Filament`** (3 scenes, 980 lines): filaments (424: lightning, neural, thread lives on a curl-noise field),
+rooted_growth (385: roots grow, hold, retire and regrow on staggered cycles, the beat surging the front), furry (171: tufts
+leaned toward light spots and away from dark ones).
+
+**E. The-point bodies on a timeline** (3 scenes, 417 lines): prism (58), prism_split (144: tension on energy until the bond snaps),
+two_prisms (215: six phases over `phase_span`, morph in and out). Their 3D kin (eye, two_eyes, eye_prism, prism_swarm) extend
+`Scene3D` and are not in this survey.
+
+**F. Mechanisms and fixed structures** (4 scenes, 1,564 lines): clockwork (580: meshing gear trains, an escapement on the beat),
+projection (235: a tumbling point cloud binned to a density map), rocks (268: `Mesh3D` stones, a oneshot crumble), wallpaper
+(481: a motif under a symmetry group, not in the rotation).
+
+**G. Simulations and programs** (9 scenes, 6,893 lines): chladni (645, plate and grains), cloth (1,071), contour_map (1,227),
+falling_sand (522), murmuration (816, boids), tidepool (988, a wave field), metropolis (282), glyphs (838, a script written
+stroke by stroke), fractal_zoom (504, a shader). Each runs a state of its own, mostly on a worker.
+
+## The declaration
+
+A declaration is a row (`label`, `blurb`) with `framing`, `fields` (what an entry may tell it: a number with a type and a range,
+or a choice among a table), `tables` (each `{blurb, rows}`), `steps` in order, `view` (the camera's drift) and `params`. A step
+is a `let` (a value with a name) or a `layer` (a key, its `set`, and `when`, `chance`, `repeat`). From `motes.json`:
+
+```json
+{"let": "air", "pick": "airs"},
+{"layer": "dust", "set": {
+	"hue": {"vary": 0.6},
+	"count": {"roll": {"of": "air.count"}, "type": "count"},
+	"shaft_x": {"field": "beam"}}}
+```
+
+Every draw happens where it is written, in the order written, so a scene ported this way keeps its seed's show. An unknown name
+(a layer, a layer's setting, a let, a table, a field, a mood, a signal) is an error that names it. The grammar is the header of
+`src/scene/scene_play.gd`.
+
+## One property model
+
+A property's value has one of four sources, and the player reads it by one call, `ShowValue.at(now)`, whatever the source:
+
+- **A constant** - and what a build works out once, which becomes one: a seeded `roll` (whole by its type), a `field` an entry
+  may tell, a `pick` of a table's row, a `chance`, a `scheme` and its `vary` and `hue_at`, `of` a let, `if`.
+- **A signal** - an audio feature, one band, or show time, through a mapping (`times`, `over`, `plus`, `wrap`, `min`, `max`);
+  `smooth` eases it, `sum` makes it a phase. A loop is a signal: show time with a `period`.
+- **A Channel of keys** - authored, holds and jumps as written (`src/motion/channel.gd`, untouched). Told to `repeat`, the value
+  reads the channel at show time taken round; the keys know nothing of loops.
+
+The legacy scenes are continuous, looping, signal-driven motion; the cartoon is keys, holds and poses timed to dialogue. Both are
+the same property with a different source, so the cartoon can later play through the same player.
+
+What each group needs:
+
+| Group | Sources |
+|---|---|
+| A | constants and build draws only (the layers move themselves); vapors one signal into a layer each frame |
+| B | signals per element (a band by the element's index, energy, beat eased, a phase summed, the scene's organic `mod`) |
+| C | signals, and motion integrated by a particle primitive |
+| D | build draws, a beat signal, and each root's grow, hold and retire as a Channel told to repeat |
+| E | Channels on the scene's span: phases, holds and a snap - the cartoon's model, battle-tested here |
+| F, G | build draws and signals into a primitive's settings; the algorithm stays code |
+
+## What the player covers, and what each group needs
+
+| Group | The player | New primitive | Lines removed (est.) |
+|---|---|---|---|
+| A | 13 of 14 declared | vapors: a layer's member set each frame from a value, and the tonal center as a signal | done but vapors |
+| B | no | an elements layer: a layout, a shape (bar, rectangle, iso cube, glow, a curve from a formula), each property a `ShowValue` per element; `mod`, `wobble` and chroma hue as signals | ~950 |
+| C | no | a particles layer on `ParticleSystem` and `FlowField` | ~130 |
+| D | no | a filament layer (`Filament` moves down from `legacy/geometry`) | ~650 |
+| E | no | keys on the scene's span, a key that fires once, morph rows | ~270 |
+| F | no | none: they keep their algorithm and lose their tables and glue | ~250 |
+| G | no | none, as F | ~700 |
+
+About 3,900 of the 12,922 lines go, beside the player's ~650.
+
+## Next
+
+1. Vapors: a layer step's `live` settings, each a `ShowValue` the player sets on the layer every frame, and the tonal center
+   (`GhostScene.chroma_hue`) as a signal eased as a vector, its hue and strength read back (an eased angle flips half a turn).
+2. Group E with the cartoon: the first keys both read.
+3. Group B on an elements layer.
+
+## For the author
+
+- Whether the value grammar stays small enough to read (`of`, `roll`, `field`, `pick`, `chance`, `scheme`, `vary`, `hue_at`, `if`,
+  `is` and the mapping) or reads as a language ("data is never a programming language").
+- A `when` holds on any number but zero, so underwater's dust comes with any silt (its code asked for more than 0.01; its table
+  has none between).
+- Whether a port keeps the coded scene's exact draws, as now, or may re-roll once for a cleaner order.
+- A session's first declared scene builds about 40 ms slower (the player compiled, the declaration read), on a cut.
+- The 3D scenes (14, 5,460 lines) are a survey of their own.

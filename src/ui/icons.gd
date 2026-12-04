@@ -73,3 +73,51 @@ static func button(key: String, px: int, tip := "") -> Button:
 	var side := px + roundi(px * 0.66)
 	b.custom_minimum_size = Vector2(side, side)
 	return b
+
+
+## A padlock, closed or open (a glyph the theme's fonts lack is a font search at every layout -
+## Boot.lend_symbol_fonts): 14 by 12 pixels, its edges smoothed (each pixel covered as far as the shape
+## reaches into it). Closed, its shackle stands over the body; open, it is swung to the left, hooked in
+## by its right leg alone.
+static func padlock(closed: bool) -> ImageTexture:
+	var key := "closed" if closed else "open"
+	if _locks.has(key):
+		return _locks[key]
+	var img := Image.create(LOCK_SIZE.x, LOCK_SIZE.y, false, Image.FORMAT_RGBA8)
+	for y in LOCK_SIZE.y:
+		for x in LOCK_SIZE.x:
+			var a := clampf(0.5 - lock_distance(Vector2(x + 0.5, y + 0.5), closed), 0.0, 1.0)
+			img.set_pixel(x, y, Color(1, 1, 1, 0.88 * a))
+	_locks[key] = ImageTexture.create_from_image(img)
+	return _locks[key]
+
+
+const LOCK_SIZE := Vector2i(14, 12)
+
+
+## How far [param p] (pixels of the icon) lies outside the padlock, negative inside: its body a rounded box with a keyhole, its
+## shackle an arch of stroke 1.4 px - over the body when [param closed], swung to its left when not.
+static func lock_distance(p: Vector2, closed: bool) -> float:
+	var c := Vector2(9.0, 8.6)                    # the body: 8 by 6, its corners rounded
+	var half := Vector2(4.0, 3.0)
+	var q := (p - c).abs() - (half - Vector2(1.2, 1.2))
+	var body := Vector2(maxf(q.x, 0.0), maxf(q.y, 0.0)).length() + minf(maxf(q.x, q.y), 0.0) - 1.2
+	body = maxf(body, -(p.distance_to(Vector2(9.0, 8.3)) - 1.0))       # ...less its keyhole
+	var w := 0.7                                   # half the shackle's stroke
+	var r := 2.4
+	var ac := Vector2(9.0, 3.4) if closed else Vector2(4.2, 2.9)      # the arch's middle: over the body, or swung left
+	var arch := absf(p.distance_to(ac) - r) - w if p.y <= ac.y else INF
+	var right_end := 6.0                          # each leg down into the body - the open one's left leg hangs free
+	var left_end := 6.0 if closed else ac.y + 1.4
+	var right := _to_segment(p, ac + Vector2(r, 0.0), Vector2(ac.x + r, right_end)) - w
+	var left := _to_segment(p, ac - Vector2(r, 0.0), Vector2(ac.x - r, left_end)) - w
+	return minf(body, minf(arch, minf(right, left)))
+
+
+static func _to_segment(p: Vector2, a: Vector2, b: Vector2) -> float:
+	var ab := b - a
+	var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 1e-6), 0.0, 1.0)
+	return p.distance_to(a + ab * t)
+
+
+static var _locks := {}

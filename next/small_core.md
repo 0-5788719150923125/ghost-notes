@@ -162,30 +162,29 @@ Six words: **type**, **property**, **facet**, **kind**, **thing**, **view**. One
 
 ### Type: where defaults, ranges and steps live
 
-`data/types.json` is a small tree. Each type names its parent and writes only what differs:
+`data/types.json` is a small tree (`Types`, `src/core/types.gd`; docs.py reads it the same way, `scripts/autodoc/types.py`).
+Each type names its parent in `is` and writes only what differs: its `control`, `min`, `max`, `step`, `suffix`, `whole`, and
+`between`, how a value goes from one key to the next (`smooth`, `arc` the short way round, `step`, `mix` for colors).
 
 ```json
-{
-  "number":   {"step": 0.01, "default": 0.0},
-  "fraction": {"is": "number", "min": 0.0, "max": 1.0, "default": 1.0},
-  "share":    {"is": "fraction", "max": 2.0},
-  "seconds":  {"is": "number", "min": 0.0, "max": 60.0, "step": 0.1, "suffix": "s"},
-  "degrees":  {"is": "number", "min": -180.0, "max": 180.0, "step": 1.0, "suffix": "°"},
-  "meters":   {"is": "number", "min": 0.0, "max": 10.0, "suffix": "m"},
-  "level":    {"is": "number", "min": -60.0, "max": 12.0, "step": 0.5, "suffix": "dB"},
-  "count":    {"is": "number", "min": 0, "max": 100, "step": 1},
-  "seed":     {"is": "count", "max": 2147483647},
-  "toggle":   {"default": false},
-  "choice":   {},
-  "color":    {"default": "#ffffff"},
-  "text":     {"default": ""}
-}
+"fraction": {"is": "number", "min": 0.0, "max": 1.0},
+"angle":    {"is": "degrees", "min": -180.0, "max": 180.0},
+"level":    {"is": "number", "min": -60.0, "max": 12.0, "step": 0.5, "suffix": " dB"}
 ```
 
-Change `fraction`'s step once and every fraction slider in the app moves by it. Raise `seconds`' max once and every duration
-can reach it. One property that needs more writes only its own `max`. A changed default reaches new notes only: a note keeps
-the defaults it was made with until a person updates it ("What a note stores", point 5). The types are read once at launch, and an unknown type
-is an error that names the property.
+A row names a type and writes only what is its own: `{"type": "fraction", "default": 0.5, "roll": [0.3, 0.7]}`. Change
+`fraction`'s step once and every fraction slider in the app moves by it. Raise `seconds`' max once and every duration can
+reach it. One property that needs more writes only its own `max`. The types are read once, and an unknown type is an error
+that names it.
+
+- **A row's default is its own.** Where a row writes none, the value is unset (drawn by its roll, or left alone), as it
+  always was; a type's default is only where the form starts an unset slider. Types reach a note's values once defaults are
+  pinned ("What a note stores", point 5); until then nothing a type says changes what a note plays.
+- **A roll's grid is its own.** A rolled number snaps to `roll`'s third number, else the row's own `step`, never its type's:
+  a step changed on a type moves how a slider steps and never what a seed draws. A row whose old step differed from its
+  type's keeps it as that grid.
+- **A sweep is proved by draws.** Moving a table onto types compares every seeded draw, clean and own value against a
+  snapshot taken before (the Environment's 60 tables: none differ).
 
 **Kept types.** An agent or a person can declare a type of their own, for a feature the app does not ship. It is kept in the
 library (`user://library/types/`, a shelf on the Dex) and resolved in the same tree as the shipped ones:
@@ -382,6 +381,7 @@ more than one thing reads it or an agent writes it.
 Each step leaves a working app, deletes what it replaces and records the lines gone. The line counts are estimates.
 
 1. **Types and one form.** `data/types.json`, the resolver and one property form, `SchemaForm`'s behavior made the only one.
+   Done: the types, `Roll` and `Registry.field` reading them, docs.py resolving them, the Environment's rows on them.
    Every dialect in part 2 says `type:` and keeps only its overrides. `Card.slider_row`, `PartRows`' controls and the 25
    hand-built sliders go. `docs.py` fails an `HSlider.new()` or `SpinBox.new()` outside the form, and a row repeating its
    type's value. A step, max or default is then changed in one file. This is the smallest step, and it pays off at once.
@@ -396,7 +396,8 @@ Each step leaves a working app, deletes what it replaces and records the lines g
    rows down to about 5k.
 4. **One library.** One Library, Versions, Refine and Shelf over every kind, kept types among them. An upload profile and a
    picture style become kept things that notes reference by version, instead of copies in every note. Target: 9,400 lines
-   down to about 2k.
+   down to about 2k. First: `DeliveryVersions` and `ElementVersions` are one keeper written twice, differing only in the key
+   a version's value is stored under, how two values are told apart and the words for one made by hand.
 5. **One toolset** over the store. The role toolsets shrink to their algorithms. Target: 7k lines down to about 3k.
 6. **Sound and voice on `heard` and `voice`.** One mixer under the Voice, Sound and Environment cards, which stay separate
    views. The Sound card's source picker becomes a list of songs. This is the biggest move of the layer, so it comes after
@@ -404,6 +405,23 @@ Each step leaves a working app, deletes what it replaces and records the lines g
 7. **Typed questions and warnings.** The 80 single-asker questions become typed calls, and warnings go on folder by folder.
 8. **`legacy/`** (22k lines) goes as its scenes become data. `world/`'s subject code (cards, desk, book, Dispatch's devices,
    about 50k) shrinks as their things become kinds: a device becomes a prop with a face program and facets, not a part script.
+
+## Motion: values over time
+
+A thing's motion is its properties' values over time, the same for a camera, a hand, a page and a cartoon's limb. `Ease`
+(`src/motion/ease.gd`) is the one library of curves, named rows; `Channel` (`src/motion/channel.gd`) is one property's keys
+`{t, v, ease}`, read at any time, moving between keys as the property's type says (`between`). An edit from the timeline
+and an edit from an agent are the same edit: a key.
+
+Next, on it:
+
+- **A cartoon is channels.** A character is a set of drawings and a rig; a scene is keys on its parts (a pose a step
+  channel that swaps drawings, a limb's turn an `arc` channel, a mouth a step channel from `Speech`). The 37 hand-written
+  motion verbs become key generators that write keys, never motion code of their own.
+- **One character system** for stickers and puppets: the sticker book's drawings per pose and the cartoon's skeleton rig are
+  one character with drawings and bones.
+- **The first test is small:** one rigged character in a twenty-second exchange, judged by eye before anything grows.
+- **The timeline shows the keys** (`TimelineView`): a dope sheet over the channels, the same rows an agent writes.
 
 ## Measures
 

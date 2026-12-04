@@ -7,10 +7,6 @@ class_name Nonlinear
 ## saturation. A tiny stateless library so every scene shapes its drive the same way. Pass a curve name and an input;
 ## `k` sets the steepness.
 
-## The available curve names (for seeded random pick / docs).
-const CURVES := ["linear", "sigmoid", "tanh", "softplus", "gauss",
-	"smoothstep", "spike", "swish", "relu", "sine"]
-
 
 ## A nonlinear response curve. `x` is the input (curves assume roughly -1..1 or
 ## 0..1 depending on use), `k` the steepness / sharpness. Unknown name = identity.

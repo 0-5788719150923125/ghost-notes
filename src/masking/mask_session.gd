@@ -949,14 +949,6 @@ static func from_vector(v: PackedFloat32Array) -> Dictionary:
 	return m
 
 
-## The whole timeline as a matrix (one row per marker, columns = VECTOR_FIELDS).
-func to_matrix() -> Array:
-	var rows := []
-	for m in markers:
-		rows.append(to_vector(m))
-	return rows
-
-
 func to_dict() -> Dictionary:
 	return {
 		"source_path": source_path, "video_path": video_path, "audio_path": audio_path,

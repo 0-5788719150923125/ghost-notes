@@ -236,12 +236,12 @@ func _changes() -> void:
 	_apply(older["voices"] as Dictionary)
 	_ok(_sig() == now, "a note opened with an older copy of a changed kept voice is not said in the change")
 	var h := String(VoiceLibrary.read("Ada")["hash"])
-	_c._fx_echo.value = 0.6
+	_dial("echo", 0.6)
 	_ok(_c.keep._edited_ms == 0, "control: a room dial moved is waiting to tell the library")
 	_ok(_c.keep.flush().is_empty() and String(VoiceLibrary.read("Ada")["hash"]) == h,
 		"control: a room dial moved changed the kept voice")
 	_ok(is_equal_approx(float(_c.cfg_of(NARRATOR)["echo"]), 0.6), "the room dial did not reach the tab")
-	_c._dynamics.value = 0.7
+	_dial("dynamics", 0.7)
 	_ok(_c.keep._edited_ms > 0, "a dial of who speaks moved is not waiting to tell the library")
 	_ok(_c.keep.flush().is_empty() and String(VoiceLibrary.read("Ada")["hash"]) != h
 		and is_equal_approx(float(VoiceLibrary.read("Ada")["voice"]["dynamics"]), 0.7),
@@ -250,7 +250,7 @@ func _changes() -> void:
 	_ok(is_equal_approx(float(_c.cfg_of("Ann")["dynamics"]), 0.7),
 		"a kept voice changed on one tab did not reach another tab reading it")
 	_ok(_own("Cy") == cy, "control: a kept voice changed on one tab reached a tab of its own")
-	_c._effort.value = 0.8
+	_dial("effort", 0.8)
 	_c._select_tab(_c._names.find("Ann"))
 	_ok(is_equal_approx(float(VoiceLibrary.read("Ada")["voice"]["effort"]), 0.8),
 		"a dial moved and the tab changed before the hand rested was lost")
@@ -363,3 +363,10 @@ func _rmrf(path: String) -> void:
 	for f in DirAccess.get_files_at(path):
 		DirAccess.remove_absolute(path.path_join(f))
 	DirAccess.remove_absolute(path)
+
+
+## The tab's row [param k] moved to [param v] as a hand moves it, in whichever of the cast's forms has it.
+func _dial(k: String, v: float) -> void:
+	for f in _c._slot_forms:
+		if (f as SchemaForm).rows.has(k):
+			(f as SchemaForm).edit(k, v)

@@ -266,13 +266,6 @@ func at(x: int, y: int) -> int:
 	return int(_cells[y * w + x])
 
 
-func set_cell(x: int, y: int, m: int) -> void:
-	if x < 0 or y < 0 or x >= w or y >= h:
-		return
-	_cells[y * w + x] = m
-	_touch(y)
-
-
 ## Fill an inclusive rectangle, clamped to the grid. The chamber is built out of these.
 func fill_rect(x0: int, y0: int, x1: int, y1: int, m: int) -> void:
 	var ax := maxi(0, mini(x0, x1))

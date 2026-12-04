@@ -69,6 +69,7 @@ Plain data in and out, at the bottom because it needs nothing: the YAML-subset p
 - [`registry.gd`](../src/core/registry.gd) **Registry** - reading any of ghost's registries, which are one shape
 - [`roll.gd`](../src/core/roll.gd) **Roll** - a thing's properties as a person tunes them
 - [`rules.gd`](../src/core/rules.gd) **Rules** - what the agents are told, kept as text a person reads
+- [`types.gd`](../src/core/types.gd) **Types** - what a setting is, by inheritance
 - [`yaml.gd`](../src/core/yaml.gd) **MiniYaml** - an in-house parser for the YAML subset storyboards are written in
 
 ### `platform/` - The machine
@@ -144,6 +145,8 @@ How things move: seeded oscillators, sparse response gating, the nonlinear kit a
 - [`boids.gd`](../src/motion/boids.gd) **Boids** - a flock that decides together, over packed arrays and a uniform grid hash
 - [`camera_follow.gd`](../src/motion/camera_follow.gd) **CameraFollow** - how a flown camera follows what it is turned to
 - [`cameras.gd`](../src/motion/cameras.gd) **Cameras** - the cameras a show sees through, as a list (the Camera card's Cameras, `CameraCard`)
+- [`channel.gd`](../src/motion/channel.gd) **Channel** - a property's value over show time
+- [`ease.gd`](../src/motion/ease.gd) **Ease** - how a move's progress goes from 0 to 1 over its time
 - [`flow.gd`](../src/motion/flow.gd) **Flow2D** - a divergence-free curl-noise vector field
 - [`formula.gd`](../src/motion/formula.gd) **Formula** - a number an agent writes as arithmetic
 - [`free_look.gd`](../src/motion/free_look.gd) **FreeLook** - a person looking a paused show over
@@ -162,6 +165,7 @@ How things move: seeded oscillators, sparse response gating, the nonlinear kit a
 - [`primitives.gd`](../src/motion/primitives.gd) **Primitives** - the registry of reusable physical forces
 - [`rig_samples.gd`](../src/motion/rig_samples.gd) **RigSamples** - a mounted format's things as the show audit reads them (`ShowAudit`)
 - [`show_audit.gd`](../src/motion/show_audit.gd) **ShowAudit** - what must always hold of the things a show moves, checked over its frames
+- [`show_value.gd`](../src/motion/show_value.gd) **ShowValue** - one property's value as the show plays, whatever its source
 - [`sim_clock.gd`](../src/motion/sim_clock.gd) **SimClock** - a fixed-rate tick accumulator for scenes that run a SIMULATION
 - [`swarm.gd`](../src/motion/swarm.gd) **Swarm** - a scalar field over a grid that evolves by *local* rules
 - [`thing_track.gd`](../src/motion/thing_track.gd) **ThingTrack** - a thing's pose over a stretch of show time, sampled once off the app's thread and read with a lookup
@@ -202,6 +206,7 @@ What every scene is built on: the `GhostScene` base and its 3D sibling, the came
 - [`live_document.gd`](../src/scene/live_document.gd) **LiveDocument** - how a card hands a playing show what changed
 - [`openings.gd`](../src/scene/openings.gd) **Openings** - what the picture does while the intro holds, for a format that draws an opening of its own (its `Format.REGISTRY` row `uses` "opening": the card table's, the desk's, the letter's
 - [`scene3d.gd`](../src/scene/scene3d.gd) **Scene3D** - the unified 3D rendering path (the convergence target)
+- [`scene_play.gd`](../src/scene/scene_play.gd) **ScenePlay** - the one player of a scene written as data
 - [`scene_view.gd`](../src/scene/scene_view.gd) **SceneView** - the camera every scene draws through
 - [`shots.gd`](../src/scene/shots.gd) **Shots** - the registry of camera framings (composition + slow moves)
 - [`show_feed.gd`](../src/scene/show_feed.gd) **ShowFeed** - what the show hands the parts it mounts
@@ -252,6 +257,7 @@ The note as a file: where notes live, a document kept in step with its file, the
 - [`doc_source.gd`](../src/note/doc_source.gd) **DocSource** - where a reading's words come from
 - [`episode.gd`](../src/note/episode.gd) **Episode** - one episode of a show made in steps, as it lies on disk
 - [`episode_feed.gd`](../src/note/episode_feed.gd) **EpisodeFeed** - one episode a card makes, as the steps the note's other cards add to it read it (`EpisodeStep`)
+- [`episode_own.gd`](../src/note/episode_own.gd) **EpisodeOwn** - what an episode keeps of its own of its note's settings, in its folder (`FILE`)
 - [`episode_step.gd`](../src/note/episode_step.gd) **EpisodeStep** - a thing one card makes from the episode another card makes
 - [`episode_steps.gd`](../src/note/episode_steps.gd) **EpisodeSteps** - the steps one card makes from the episode another card makes (`EpisodeStep`, `EpisodeFeed`), as a section of the note's Pipeline card (`PipelineSection`)
 - [`kept_steps.gd`](../src/note/kept_steps.gd) **KeptSteps** - an episode's steps, kept, never deleted, for every show that makes episodes a step at a time (`Episode`)

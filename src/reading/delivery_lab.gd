@@ -390,24 +390,14 @@ func _act_row(act: String, degree: float, own: Array) -> Control:
 	box.set_meta("act", act)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
-	var l := _label(Registry.label(DeliveryBank.ACTS, act), 12)
-	l.custom_minimum_size = Vector2(72, 0)
-	l.tooltip_text = Registry.blurb(DeliveryBank.ACTS, act)
-	l.mouse_filter = Control.MOUSE_FILTER_STOP
-	row.add_child(l)
-	var deg := HSlider.new()
-	deg.min_value = 0.0
-	deg.max_value = 2.0
-	deg.step = 0.05
-	deg.value = degree
+	box.set_meta("degree", degree)
+	var deg := SchemaForm.bound({"degree": {"type": "share", "label": Registry.label(DeliveryBank.ACTS, act),
+		"blurb": Registry.blurb(DeliveryBank.ACTS, act) + " Its degree: 1 as a good reader gives it, 2 an actor's size."}},
+		func(_k: String) -> Variant: return box.get_meta("degree"), func(_k: String, v: Variant) -> void:
+			box.set_meta("degree", v)
+			_edited())
 	deg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	deg.tooltip_text = "Its degree: 1 as a good reader gives it, 2 an actor's size."
-	deg.set_meta("degree", true)
-	var shown := _label("%.2f" % degree, 11)
-	deg.value_changed.connect(func(v: float) -> void: shown.text = "%.2f" % v)
-	deg.drag_ended.connect(func(_c: bool) -> void: _edited())
 	row.add_child(deg)
-	row.add_child(shown)
 	row.add_child(_button("×", "Take this act off.", func() -> void:
 		_acts_box.remove_child(box)
 		box.queue_free()
@@ -493,10 +483,9 @@ func spec_now() -> Dictionary:
 		if c.is_queued_for_deletion():
 			continue
 		var act := String(c.get_meta("act"))
-		for n in c.find_children("*", "", true, false):
-			if n is HSlider and n.has_meta("degree"):
-				acts[act] = snappedf((n as HSlider).value, 0.01)
-			elif n is CurveEdit and n.has_meta("contour"):
+		acts[act] = snappedf(float(c.get_meta("degree")), 0.01)
+		for n in c.find_children("*", "CurveEdit", true, false):
+			if n.has_meta("contour"):
 				var pts: Array = (n as CurveEdit).points
 				if DeliveryVersions.what({"c": pts}) != DeliveryVersions.what({"c": DeliveryBank.contour_of(act)}):
 					contours[act] = pts.duplicate(true)

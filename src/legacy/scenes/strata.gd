@@ -155,17 +155,6 @@ func band_points(i: int) -> PackedVector2Array:
 	return out
 
 
-## The same band as one closed polygon (the shape the engine's triangulator can refuse), kept so
-## the test can demonstrate it. Nothing draws this.
-func band_polygon(i: int) -> PackedVector2Array:
-	var tops := band_points(i)
-	var foot := size.y * OVER * 0.5
-	var out := tops.duplicate()
-	out.append(Vector2(tops[tops.size() - 1].x, foot))
-	out.append(Vector2(tops[0].x, foot))
-	return out
-
-
 ## The crest law, in [-1, 1], as a function of position along the plane (`s` is in whole cycles).
 ## Only the shape of the edge differs.
 func _shape(profile: String, s: float, steps: int) -> float:

@@ -18,6 +18,10 @@ class_name EpisodeProps
 ##
 ## An entry's × takes the thing off the table for good, from either list, as a hand's version too.
 ##
+## EACH THING ON THE TABLE HAS A PADLOCK ([EpisodeOwn]): locked, the next episode's table has it standing where it stood ([method
+## FixedTable.carried]); unlocked, its set dresser sets the table without it. A new episode not yet set lists the things of the
+## one it was begun from, each locked or not, until Generate sets its table.
+##
 ## A game's model ([GameDiorama]) adds two lists, each kept from its 3D view, so what was modeled for one night can be kept in the
 ## library and found again on the next:
 ##
@@ -68,6 +72,8 @@ var _hashes := {}                 # a thing's name -> its hash ([method ThingLib
 var _models_key := ""
 var _models := {}                 # "place" / "figure" -> name -> {thing, materials, hash}, the board and the figures as last read
 var _thumbs := StickerThumbs.new()
+var _carried_key := ""            # the episode and the one it was begun from, as last read
+var _carried := {}                # ...that one's table
 
 
 func _init(c: EpisodeCard) -> void:
@@ -108,6 +114,8 @@ func rows() -> Array:
 				"tip": String(thing.get("why", name)), "group": "table" if list == "things" else "aside",
 				"picture": pics.of(h, thing, mats), "on": list == "things", "on_tip": ON_TIP, "verbs": verbs,
 				"remove_tip": "Take it off this episode's table for good: the table is then yours, as unticking it makes it."})
+			if list == "things" and _keeps_own():
+				_lock(out[-1], name, false)
 	var models := _read_models()
 	for kind in ["place", "figure"]:
 		var by: Dictionary = models.get(kind, {})
@@ -122,7 +130,58 @@ func rows() -> Array:
 				"verbs": [], "remove_off": "Model it again from its row on the Episode card."})
 	out.append_array(_sticker_rows())
 	out.append_array(_ornament_rows(t))
+	if t.is_empty():
+		out.append_array(_carried_rows())
 	return out
+
+
+## Whether the open episode keeps its own things: its table is set by a set dresser (not a format's own, [method
+## TableEpisode.own_set]).
+func _keeps_own() -> bool:
+	return card._episode != null and not card._episode.own_set()
+
+
+## [param row] given its padlock: thing [param name] locked or not in the open episode, [param carried] one standing on the
+## table of the episode it was begun from.
+func _lock(row: Dictionary, name: String, carried: bool) -> void:
+	var own := EpisodeOwn.read(card._episode.dir)
+	var on := EpisodeOwn.locked(own, name)
+	row["locked"] = on
+	row["lock_tip"] = PropSection.lock_tip(on, carried, "sets the table without it")
+
+
+## The things on the table of the episode the open one was begun from, while its own is not set: each where Generate sets it, or
+## leaves it off where it is unlocked.
+func _carried_rows() -> Array:
+	if not _keeps_own():
+		return []
+	var from := String(EpisodeOwn.read(card._episode.dir).get("from", ""))
+	var key := "%s|%s" % [card._episode.dir, from]
+	if key != _carried_key:
+		_carried_key = key
+		var raw: Variant = TableEpisode.at_dir(card._episode.dir.get_base_dir().path_join(from)).read_json("table") \
+			if not from.is_empty() else null
+		_carried = raw if raw is Dictionary else {}
+	var mats: Dictionary = _carried.get("materials", {}) if _carried.get("materials") is Dictionary else {}
+	var out: Array = []
+	for th in (_carried.get("things", []) if _carried.get("things") is Array else []):
+		var name := String((th as Dictionary).get("name", "")) if th is Dictionary else ""
+		if name.is_empty():
+			continue
+		var on := EpisodeOwn.locked(EpisodeOwn.read(card._episode.dir), name)
+		out.append({"key": "carried:" + name, "name": name, "group": "table", "tip": String((th as Dictionary).get("why", name)),
+			"line": ("on episode #%s's table: Generate sets it on this one, where it stood" if on
+				else "on episode #%s's table, unlocked: Generate sets this one's without it") % from,
+			"picture": library.pictures.of(ThingLibrary.hash_of(th, mats), th, mats), "verbs": [],
+			"remove_off": "Unlock it to leave it off this episode's table."})
+		_lock(out[-1], name, true)
+	return out
+
+
+func set_locked(key: String, on: bool) -> String:
+	if not _keeps_own() or not (key.begins_with("thing:") or key.begins_with("carried:")):
+		return "nothing here takes that"
+	return EpisodeOwn.set_lock(card._episode.dir, key.substr(key.find(":") + 1), on)
 
 
 ## The kept ornaments the table's things wear by name, and the kept textures its materials wear, once each.

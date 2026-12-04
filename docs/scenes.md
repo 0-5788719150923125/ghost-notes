@@ -3,9 +3,11 @@
 
 The visualizer scenes in the rotation, each from its own doc comment.
 
-58 scenes under `src/legacy/scenes/`, one class per file, each documented by its own leading doc comment (reproduced here). A scene is a seeded **definition** (`build_params(rng)`) modulated by audio (`update`) and drawn through a view; registration in `SceneRoster.SCENES` pairs it with one or more **behaviors** (`static` / `drift` / `fluid`).
+58 scenes: under `src/legacy/scenes/`, one class per file, each documented by its own leading doc comment (reproduced here), and under `data/scenes/`, a declaration each. A scene is a seeded **definition** (`build_params(rng)`) modulated by audio (`update`) and drawn through a view; registration in `SceneRoster.SCENES` pairs it with one or more **behaviors** (`static` / `drift` / `fluid`).
 
 Legend per entry: render kind, registered behaviors, lifecycle. `morph in/out` are the typed geometries a scene can continuously hand over across a cut; `layers` are the [Layer](layers.md) components it composes.
+
+A scene **written as data** is declared in `data/scenes/<its name>.json` and played by `ScenePlay`: its file is only its name, the pick key, and its description (its settings, tables and layers are the declaration's; the grammar is `src/scene/scene_play.gd`'s header).
 
 ## Adding a scene
 
@@ -400,9 +402,9 @@ Weather & atmosphere - composed from the shared Layer registry (see src/scene/la
 
 ### `aurora` (canvas, drift)
 
-Aurora - slow curtains of light over a starlit night.
+Aurora.
 
-Wavy ribbons drift and undulate, each tied to a band of the spectrum so the curtains brighten and ripple with the music, hung over a faint starfield and a dark bed (`bed` + `stars` + `aurora`), as broad drapes, fine ribbons or a doubled curtain.
+Slow curtains of light over a starlit night, each ribbon tied to a band of the spectrum: broad drapes, fine ribbons or a doubled curtain.
 
 layers: `aurora`, `bed`, `stars`
 
@@ -415,13 +417,13 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `stars` Stars | `60` to `220` | How many stars fill the night sky behind the curtains. |
 | `back_ribbons` Back ribbons | `2` to `3` | How many ribbons hang in the second curtain behind, when the curtain is doubled. |
 
-Source: [src/legacy/scenes/aurora.gd](../src/legacy/scenes/aurora.gd) (extends `GhostScene`)
+Declared in [data/scenes/aurora.json](../data/scenes/aurora.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `bubbles` (canvas, drift)
 
-Bubbles - an underwater drift of rising bubbles in colored depths.
+Bubbles.
 
-Bubbles wobble upward with rim highlights, fine particles hang in the water, and a bed with slow color pools suggests light filtering down. The water's color comes from a `Scheme` and its character from a column below. `bed` (+ `surface`) + `kelp` + `dust` + `bubbles`.
+An underwater drift of rising bubbles in colored depths, fine particles hanging in the water and light filtering down.
 
 layers: `bed`, `bubbles`, `dust`, `kelp`, `surface`
 
@@ -434,13 +436,13 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `beam` Beam position | `-0.3` to `0.3` | Where the beam of light through the suspended particles falls across the frame. |
 | `drift` Particle drift | `0.002` to `0.008` | How fast the suspended particles drift sideways through the water. |
 
-Source: [src/legacy/scenes/bubbles.gd](../src/legacy/scenes/bubbles.gd) (extends `GhostScene`)
+Declared in [data/scenes/bubbles.json](../data/scenes/bubbles.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `clouds` (canvas, drift, static)
 
-Clouds - 3D cloud masses drifting across the sky, lit by the sun.
+Clouds.
 
-A colored sky bed, sometimes stars behind, sometimes haze in front, and a `Volumetric` cloudscape: soft gaussian puffs placed in 3D, self-shadowed (bright sunlit tops, darker undersides) and billowing over time. The seed picks a weather first, which decides both the moods the sky may be drawn from and what else is in the frame. `bed` + `stars?` + `volumetric` + `haze?`.
+3D cloud masses drifting across the sky, lit by the sun, on a weather the seed picks first: it decides the sky's moods and what else is in the frame.
 
 layers: `bed`, `fog`, `stars`, `volumetric`
 
@@ -454,15 +456,13 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `haze` Haze | `0.02` to `0.05` | How thick the haze drifting in front of the clouds is, when there is haze. |
 | `haze_banks` Haze banks | `3` to `7` | How many soft banks of haze roll in front of the clouds, when there is haze. |
 
-Source: [src/legacy/scenes/clouds.gd](../src/legacy/scenes/clouds.gd) (extends `GhostScene`)
+Declared in [data/scenes/clouds.json](../data/scenes/clouds.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `fire` (canvas, drift)
 
-Fire - a living flame attuned to the harmonics.
+Fire.
 
-One GPU temperature field (see `Layer.Fire` / shaders/flame.gdshader): heat sources along the bed, each listening to its own harmonic band (bass at the center, treble at the rim), raise columns that rising turbulence carves into licks. CPU sparks crackle out of whichever region is roaring, and smoke sometimes hazes the top. Quiet passages sit as embers; powerful ones send columns up the frame.
-
-The flame's colors are the shader's (the temperature of its fuel), so the seed varies the hearth around it: the ambient, how wide it is laid, and how much smoke it throws.
+A living flame attuned to the harmonics, on a hearth the seed picks: the wash behind it, how wide it is laid and how much it smokes.
 
 layers: `bed`, `fire`, `fog`
 
@@ -473,13 +473,13 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `hearth` Hearth | `forge`, `bonfire`, `night` | Where the fire is found: a forge, a bonfire, or a fire on a cold night, which sets the wash behind the flame, how widely the flames are laid and how heavily it smokes. |
 | `sparks` Sparks | `50` to `160` | How many sparks the fire can throw into the air at once. |
 
-Source: [src/legacy/scenes/fire.gd](../src/legacy/scenes/fire.gd) (extends `GhostScene`)
+Declared in [data/scenes/fire.json](../data/scenes/fire.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `fireflies` (canvas, drift)
 
-Fireflies - a dusk meadow sparkling with wandering lights.
+Fireflies.
 
-Motes drift along a curl-noise breeze and blink on their own phase; a beat lights the subset whose threshold it crosses, so the field twinkles in ripples. The night comes from a `Scheme` and the lights from its accent. `bed` + `fog` + `dust` + `fireflies`.
+A dusk meadow sparkling with wandering lights that blink on their own phase, a beat lighting the ones whose threshold it crosses.
 
 layers: `bed`, `dust`, `fireflies`, `fog`
 
@@ -491,13 +491,13 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `haze_banks` Haze banks | `4` to `8` | How many soft banks of haze drift over the dusk. |
 | `motes` Motes | `40` to `110` | How many faint motes float in the air, when there are any. |
 
-Source: [src/legacy/scenes/fireflies.gd](../src/legacy/scenes/fireflies.gd) (extends `GhostScene`)
+Declared in [data/scenes/fireflies.json](../data/scenes/fireflies.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `fog_bank` (canvas, drift)
 
-Fog bank - rolling colored fog, light glowing from within.
+Fog bank.
 
-A rich color bed with slow pools breathing on the spectrum, under several fog layers of different tint and speed rolling over it, so the color bleeds up through the cloud. The bank lurches on the beat and coasts down (velocity + decay). `bed` + stacked `fog` layers.
+Rolling colored fog, light glowing from within: a rich color bed with slow pools breathing on the spectrum, under fog sheets of different tint and speed, so the color bleeds up through the cloud. The bank lurches on the beat and coasts down.
 
 layers: `bed`, `fog`
 
@@ -508,11 +508,13 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `bank` Bank | `thin`, `rolling`, `deep` | How heavy the fog bank is: a thin veil, a rolling bank, or a deep one that buries the color in sheets. |
 | `pools` Color pools | `3` to `7` | How many soft pools of color breathe under the fog. |
 
-Source: [src/legacy/scenes/fog_bank.gd](../src/legacy/scenes/fog_bank.gd) (extends `GhostScene`)
+Declared in [data/scenes/fog_bank.json](../data/scenes/fog_bank.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `fog_volume` (canvas, drift)
 
-Fog volume - 3D fog: a low, wide bank of soft gaussian puffs receding into depth, lit volumetrically (a brighter sunward edge fading into a dim core) and slowly drifting. `bed` + `volumetric` (fog mode), and depending on the air the seed draws: stars above it, or 2D sheets rolling through it.
+Fog volume.
+
+3D fog: a low, wide bank of soft gaussian puffs receding into depth, lit from the sunward edge, with stars above it or 2D sheets rolling through it.
 
 layers: `bed`, `fog`, `stars`, `volumetric`
 
@@ -523,13 +525,13 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `air` Air | `thin`, `tinted`, `soup` | The air the haze hangs in: thin and nearly clear with the sky showing through, tinted, or a starless layered soup. |
 | `stars` Stars | `50` to `140` | How many stars show above the haze, when the air is clear enough for them. |
 
-Source: [src/legacy/scenes/fog_volume.gd](../src/legacy/scenes/fog_volume.gd) (extends `GhostScene`)
+Declared in [data/scenes/fog_volume.json](../data/scenes/fog_volume.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `motes` (canvas, drift)
 
-Motes - dust adrift in a shaft of light.
+Motes.
 
-The quietest scene: light cuts the frame and countless fine motes hang and turn in it on a slow curl-noise current, brightening as they cross the beam. The light's color is a `Scheme` and the room's shadow is that scheme's accent. `bed` + `fog` + a `dust` layer.
+Dust adrift in a shaft of light: light cuts the frame and fine motes hang and turn in it on a slow curl-noise current, brightening as they cross the beam. The light's color is a Scheme and the room's shadow is its accent.
 
 layers: `bed`, `dust`, `fog`
 
@@ -541,13 +543,13 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `haze_banks` Haze banks | `3` to `8` | How many soft banks of haze drift through the room. |
 | `beam` Beam position | `-0.35` to `0.35` | Where the beam of light falls across the frame, from left to right. |
 
-Source: [src/legacy/scenes/motes.gd](../src/legacy/scenes/motes.gd) (extends `GhostScene`)
+Declared in [data/scenes/motes.json](../data/scenes/motes.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `petals` (canvas, drift)
 
-Petals - blossom, leaves or ash drifting down on a soft breeze.
+Petals.
 
-Flat petals tumble (in-plane spin and flutter) as they fall on a curl-noise breeze, with fine dust hanging in the light. The seed picks the fall - cherry blossom, autumn leaves, spring green, or ash over burnt ground - which decides the palette, the count in the air, how heavily they drop, whether a sunbeam reaches in and whether a second tree sheds alongside. Layers: `bed` + `dust` + `petals` (+ a second `petals`, + `veil`).
+Blossom, leaves or ash drifting down on a soft breeze: flat petals tumble as they fall, with fine dust hanging in the light.
 
 layers: `bed`, `dust`, `petals`, `veil`
 
@@ -560,13 +562,13 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `drift` Mote drift | `0.004` to `0.014` | How fast the floating motes drift sideways. |
 | `smoke` Smoke | `0.25` to `0.45` | How thick the rolling smoke gets at its heaviest, when there is smoke. |
 
-Source: [src/legacy/scenes/petals.gd](../src/legacy/scenes/petals.gd) (extends `GhostScene`)
+Declared in [data/scenes/petals.json](../data/scenes/petals.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `rainfall` (canvas, drift)
 
-Rainfall - slanting rain over a brooding sky, fog rolling through it.
+Rainfall.
 
-Fast streaks fall at a wind-blown slant whose angle sways with the bass; a low color bed and drifting fog give weather and depth. Density and slant ride the audio, so a loud passage is a downpour. The seed picks the storm first - hanging mist, drizzle, steady rain, downpour, or rain in a lit street at night - which decides the palette and density. Layers: `bed` + `fog` + `rain` + `veil` (+ `flare`).
+Slanting rain over a brooding sky, fog rolling through it: density and slant ride the audio, so a loud passage is a downpour.
 
 layers: `bed`, `flare`, `fog`, `rain`, `veil`
 
@@ -577,13 +579,13 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `storm` Storm | `mist`, `drizzle`, `steady`, `downpour`, `lit` | What kind of rain falls: mist, drizzle, steady rain, a downpour, or rain in a lit street at night. |
 | `fisheye` Flare fisheye | `0.1` to `0.28` | How strongly the lamp's flare and its chain of discs bow outward, when a lamp shows. |
 
-Source: [src/legacy/scenes/rainfall.gd](../src/legacy/scenes/rainfall.gd) (extends `GhostScene`)
+Declared in [data/scenes/rainfall.json](../data/scenes/rainfall.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `snowfall` (canvas, drift)
 
-Snowfall - a quiet field of falling snow over a soft color bed.
+Snowfall.
 
-The atmospheric weather scene (distinct from `snowflakes`, the hero crystal field): flakes drift down and gust sideways with the treble over a gradient that breathes with the music. The seed picks the kind of snow first - fine powder, fat lazy flurry, driven blizzard, still hard frost - which decides flake count, size, fall speed and how many crisp into six-fold dendrites. Layers: `bed` + `snow` (+ `volumetric` fog, + `veil`) from the `Layer` registry.
+A quiet field of falling snow over a soft color bed: flakes drift down and gust sideways with the treble, as powder, a flurry, a blizzard or a hoar frost.
 
 layers: `bed`, `snow`, `veil`, `volumetric`
 
@@ -594,7 +596,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `snow` Snow | `powder`, `flurry`, `blizzard`, `hoar` | What kind of snow falls: fine powder, a flurry of fat slow flakes, a blizzard, or a sparse hoar frost of real crystals. |
 | `whiteout` Whiteout | `0.35` to `0.55` | How close a blizzard's veil comes to a whiteout at its thickest, when there is one. |
 
-Source: [src/legacy/scenes/snowfall.gd](../src/legacy/scenes/snowfall.gd) (extends `GhostScene`)
+Declared in [data/scenes/snowfall.json](../data/scenes/snowfall.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `snowflakes` (canvas, drift)
 
@@ -614,9 +616,9 @@ Source: [src/legacy/scenes/snowflakes.gd](../src/legacy/scenes/snowflakes.gd) (e
 
 ### `starfield` (canvas, drift, static)
 
-Starfield - a deep night sky, twinkling, with the occasional shooting star.
+Starfield.
 
-A parallax field of stars over a near-black nebula bed and a wisp of colored fog; brighter stars glow, and every so often a meteor streaks across (more often on a beat). The seed picks where in the galaxy the sky is looked at from, which decides crowding, dust and company as one choice. Layers: `bed` + `fog` + `stars` (+ `cosmos` / `volumetric` / `planet` / `flare`).
+A deep night sky, twinkling, with the occasional shooting star, seen from a part of the galaxy the seed picks: crowding, dust and company as one choice.
 
 layers: `bed`, `cosmos`, `flare`, `fog`, `planet`, `stars`, `volumetric`
 
@@ -627,13 +629,13 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `sky` Sky | `core`, `deep`, `nebula`, `orbit` | Which part of space the sky shows: the crowded dusty core, an empty deep field, the inside of a nebula, or an orbit close over a world. |
 | `fisheye` Flare fisheye | `0.12` to `0.3` | How strongly the lens flare and its chain of discs bow outward, when there is a flare. |
 
-Source: [src/legacy/scenes/starfield.gd](../src/legacy/scenes/starfield.gd) (extends `GhostScene`)
+Declared in [data/scenes/starfield.json](../data/scenes/starfield.json), played by `ScenePlay` on a plain `GhostScene`
 
 ### `underwater` (canvas, drift)
 
-Underwater - looking up through flowing water: shafts of light from the surface, bubbles rising, a deep blue-green wash. The submerged corner of the weather catalog.
+Underwater.
 
-A blue-green bed, swaying god-`Rays` from the surface above, and `Bubbles` drifting up through them. The light shafts brighten with the music; the whole frame drifts gently.
+Looking up through flowing water: shafts of light from the surface, bubbles rising, a deep wash in the water's own color.
 
 layers: `bed`, `bubbles`, `dust`, `kelp`, `rays`, `surface`
 
@@ -644,7 +646,7 @@ An entry can tell it, under `set` (unset, the seed draws one; a number may be to
 | `caustics` Caustics | `7` to `11` | How many wavy bands of light from the surface shimmer across the water. |
 | `sun` Sun position | `-0.4` to `0.4` | Where the distant sun glows across the top of the water, from left to right. |
 
-Source: [src/legacy/scenes/underwater.gd](../src/legacy/scenes/underwater.gd) (extends `GhostScene`)
+Declared in [data/scenes/underwater.json](../data/scenes/underwater.json), played by `ScenePlay` on a plain `GhostScene`
 
 ## Behaviors
 

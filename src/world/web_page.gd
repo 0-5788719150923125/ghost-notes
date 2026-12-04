@@ -430,7 +430,7 @@ func _draw_chat(ci: CanvasItem, r: Rect2, chat: Dictionary, now: float) -> void:
 		return
 	var newest: Dictionary = ms[0]
 	var h0 := float(_chat_lines(newest).size()) * CHAT_LINE + CHAT_GAP
-	var y := r.end.y + h0 * (1.0 - _ease_out((now - float(newest["at"])) / CHAT_IN))
+	var y := r.end.y + h0 * (1.0 - Ease.out_quad((now - float(newest["at"])) / CHAT_IN))
 	var f := _face(false, 0)
 	var fb := _face(false, 2)
 	for m in ms:
@@ -510,7 +510,7 @@ func _draw_paid(ci: CanvasItem, r: Rect2, cover: Rect2, chat: Dictionary, now: f
 	var step := PAID_H + PAID_GAP
 	var come := 1.0
 	if bool((cards[0] as Dictionary).get("mine", false)):
-		come = _ease_out((now - float((cards[0] as Dictionary)["at"])) / PAID_IN)
+		come = Ease.out_quad((now - float((cards[0] as Dictionary)["at"])) / PAID_IN)
 	for k in mini(cards.size(), PAID_SLOTS + 1):
 		var c: Dictionary = cards[k]
 		var y := r.position.y + step * (float(k) - (1.0 - come))
@@ -571,11 +571,6 @@ static func _fit(text: String, f: Font, fs: int, w: float) -> String:
 	while t.length() > 1 and f.get_string_size(t + "…", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > w:
 		t = t.substr(0, t.length() - 1)
 	return t.strip_edges() + "…"
-
-
-static func _ease_out(u: float) -> float:
-	var x := clampf(u, 0.0, 1.0)
-	return 1.0 - (1.0 - x) * (1.0 - x)
 
 
 static func _written(blocks: Array) -> int:

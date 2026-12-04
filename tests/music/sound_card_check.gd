@@ -227,9 +227,10 @@ func _code(note: String, folder: String) -> void:
 	var block := {"source": "composed", "seed": 4, "key": "D dorian", "parts": {"drums": {"seed": 2}, "bass": {}, "vocal": {}}}
 	var c := _card({"sound": block}, note, folder)
 	_ok(c._code.text == SongCode.of(block), "its Code row shows the song's code: %s" % c._code.text)
-	c._tempo.value = 120.0
+	c._roll_form.edit("tempo", 120.0)
+	c._roll_form.refresh()
 	_ok(c._code.text == SongCode.of(c.capture()) and c._code.text != SongCode.of(block), "...which changes as a dial moves")
-	_ok(c._tempo.get_parent().modulate.a == 1.0, "...the tempo set shows lit")
+	_ok(_lit(c._roll_form, "tempo"), "...the tempo set shows lit")
 	c._set_part("bass", "mute", true)
 	c._set_part("bass", "pattern", "walking")
 	var kept := c._code.text
@@ -241,8 +242,8 @@ func _code(note: String, folder: String) -> void:
 		and JSON.stringify(after["parts"]["bass"]) == JSON.stringify({"mute": true}) and (after["parts"] as Dictionary).size()
 			== 3,
 		"...every setting drawn again (the key and tempo set gone, the bass's pattern), the parts and the bass's mute kept")
-	_ok(c._tempo.get_parent().modulate.a < 1.0 and int(c._tempo.value) == int(roundf(float(c.score()["tempo"]))),
-		"...the tempo it drew shows dimmed: %d BPM" % int(c._tempo.value))
+	_ok(not _lit(c._roll_form, "tempo") and int(c._roll_form.value("tempo")) == int(roundf(float(c.score()["tempo"]))),
+		"...the tempo it drew shows dimmed: %d BPM" % int(c._roll_form.value("tempo")))
 	var song_code := c._code.text
 	c.roll_part("bass")
 	var rolled: Dictionary = c.capture()["parts"]
@@ -542,7 +543,7 @@ func _another(note: String, folder: String) -> void:
 		and c._loop.text.begins_with("✓"), "Loop keeps it going, and the bed laid under the reading changes with it")
 	var live_key := String(SongUnder.new(c, ReadingBed.new()).of()["key"])
 	var take_key := String(SongUnder.new(c, ReadingBed.new()).of(true)["key"])
-	c._under_level.value = -20.0
+	c._under_form.edit("level", -20.0)
 	_ok(String(SongUnder.new(c, ReadingBed.new()).of()["key"]) == live_key
 		and String(SongUnder.new(c, ReadingBed.new()).of(true)["key"]) != take_key and c.under_level() == -20.0,
 		"Level is heard as it is moved while the reading plays (the bed is not made again); an export's take is joined again")
@@ -554,10 +555,10 @@ func _another(note: String, folder: String) -> void:
 	var kept := SoundCard.for_note({"blocks": {"voice": {}, "sound": {"source": "note", "note": "Lone Tune", "level": -24.0}},
 		"path": note, "folder": folder, "song_of": stub})
 	add_child(kept)
-	_ok(kept._under_level.value == -24.0 and kept._under_level_said.text == "-24 dB",
-		"a Level set is shown as it was set when the note opens again, its value beside it (%s)" % kept._under_level_said.text)
-	kept._under_level.value = kept._under_level.min_value
-	_ok(kept._under_level_said.text == "Off" and SongBed.gain_of(kept.under_level()) == 0.0 and SongBed.gain_of(-59.0) > 0.0,
+	_ok(kept._under_form.value("level") == -24.0 and _lit(kept._under_form, "level"),
+		"a Level set is shown as it was set when the note opens again (%s)" % str(kept._under_form.value("level")))
+	kept._under_form.edit("level", SongBed.SILENT)
+	_ok(SongBed.gain_of(kept.under_level()) == 0.0 and SongBed.gain_of(-59.0) > 0.0,
 		"Level all the way down is off: the song mixed at nothing (the control, a step above, is heard)")
 	kept.queue_free()
 	c.apply({"source": "note", "note": "Nowhere"})
@@ -626,7 +627,7 @@ func _placed(note: String, folder: String) -> void:
 	c._changed()
 	at = _section_bars(c.score())
 	_ok(int(at.get("Chorus", -1)) == 18, "pinned, it is where it was put (%s)" % str(at))
-	_ok(c._likeness.get_parent().visible and c._roll_info.text.contains("From the reference: tempo, key, form, chords"),
+	_ok(c._roll_form._row_of["likeness"].visible and c._roll_info.text.contains("From the reference: tempo, key, form, chords"),
 		"with a reference its Likeness shows, and the card says what the roll kept: %s" % c._roll_info.text.replace("\n", " / "))
 	c._block["likeness"] = 0.0
 	c._changed()
@@ -652,7 +653,7 @@ func _timeline(note: String, folder: String) -> void:
 	var c := _card({"sound": {"source": "composed", "tempo": 100.0, "key": "C major",
 		"parts": {"drums": {}, "bass": {}, "vocal": {"pattern": "composed"}}}}, note, folder)
 	var score := c.score()
-	_ok(not c._likeness.get_parent().visible, "the control: with no reference, no Likeness")
+	_ok(not c._roll_form._row_of["likeness"].visible, "the control: with no reference, no Likeness")
 	var tl := SoundTimeline.of(score)
 	_ok(Timeline.check(tl).is_empty(), "the score on the Timeline has no problems: %s" % ", ".join(Timeline.check(tl)))
 	_ok((tl["groups"] as Array).size() == (score["sections"] as Array).size(), "a group a section")
@@ -869,6 +870,11 @@ func _until(cond: Callable, seconds: float) -> bool:
 			return true
 		await get_tree().process_frame
 	return bool(cond.call())
+
+
+## A form's row [param k] shows a value set (lit), not its default (dimmed).
+func _lit(f: SchemaForm, k: String) -> bool:
+	return (f._row_of[k] as Control).get_child(1).modulate.a == 1.0
 
 
 func _ok(cond: bool, what: String) -> void:

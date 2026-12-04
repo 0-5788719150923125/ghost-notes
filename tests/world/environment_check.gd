@@ -278,13 +278,13 @@ func _fields() -> void:
 		if fields.is_empty():
 			bad.append("%s has no fields" % kind)
 		for k in fields:
-			var f: Dictionary = fields[k]
+			var f := Types.resolve(fields[k] as Dictionary)
 			if String(f.get("label", "")).is_empty() or String(f.get("blurb", "")).is_empty() or not f.has("type") \
-				or not f.has("default"):
+				or not (fields[k] as Dictionary).has("default"):
 				bad.append("%s.%s is no whole row" % [kind, k])
 			var roll: Variant = f.get("roll")
-			match String(f["type"]):
-				"int", "float":
+			match String(f["type"]) if String(f["control"]) != "number" else "number":
+				"number":
 					if roll is Array \
 						and (float(roll[0]) < float(f["min"]) or float(roll[1]) > float(f["max"]) or float(roll[0])
 						> float(roll[1])):

@@ -54,18 +54,16 @@ const ROUND_WANDER := 0.0012
 const GRAVITY := 9.81
 
 
-## Minimum jerk over 0..1 (Flash and Hogan): 10x^3 - 15x^4 + 6x^5 - at rest at both ends, its acceleration rising and
-## falling without a step.
+## Minimum jerk over 0..1 ([method Ease.smoother]).
 static func smooth(x: float) -> float:
-	var u := clampf(x, 0.0, 1.0)
-	return u * u * u * (u * (u * 6.0 - 15.0) + 10.0)
+	return Ease.smoother(x)
 
 
 ## A move's progress at [param lin] of its time: minimum jerk through time warped by [param skew] (its speed's peak
 ## early, the placing slow).
 static func timing(lin: float, skew := SKEW) -> float:
 	var x := clampf(lin, 0.0, 1.0)
-	return smooth(x + skew * x * (1.0 - x))
+	return Ease.smoother(x + skew * x * (1.0 - x))
 
 
 ## A lift's height at [param lin] of the move, as a share of the most it rises: zero at both ends and level there,
@@ -249,11 +247,11 @@ static func slopes(at: PackedFloat32Array, v: PackedVector3Array, m0 := Vector3.
 
 
 ## From [param a] to [param b] over 0..1 ([param s]), leaving with slope [param ma] and arriving with [param mb] (each
-## per the whole stretch): a cubic through both - and, both at rest, minimum jerk ([method smooth]), as a single move is.
+## per the whole stretch): a cubic through both - and, both at rest, minimum jerk ([method Ease.smoother]), as a single move is.
 static func hermite(a: Vector3, b: Vector3, ma: Vector3, mb: Vector3, s: float) -> Vector3:
 	var u := clampf(s, 0.0, 1.0)
 	if ma == Vector3.ZERO and mb == Vector3.ZERO:
-		return a.lerp(b, smooth(u))
+		return a.lerp(b, Ease.smoother(u))
 	var u2 := u * u
 	var u3 := u2 * u
 	return a * (2.0 * u3 - 3.0 * u2 + 1.0) + ma * (u3 - 2.0 * u2 + u) + b * (3.0 * u2 - 2.0 * u3) + mb * (u3 - u2)
@@ -273,14 +271,17 @@ static func through(at: PackedFloat32Array, v: PackedVector3Array, m: PackedVect
 	return v[v.size() - 1]
 
 
-## [param x] through [param kind]'s ease: "both", "in", "out" or "none".
+## [param x] through [param kind]'s ease: "both" minimum jerk, "in" and "out" cubic, "none" linear ([Ease]); any other name
+## is reported and eased as "both".
 static func ease_by(x: float, kind: String) -> float:
-	var u := clampf(x, 0.0, 1.0)
 	match kind:
+		"both":
+			return Ease.smoother(x)
 		"in":
-			return u * u * u
+			return Ease.in_cubic(x)
 		"out":
-			return 1.0 - pow(1.0 - u, 3.0)
+			return Ease.out_cubic(x)
 		"none":
-			return u
-	return smooth(u)
+			return Ease.linear(x)
+	Ease.report(kind, "a hand's ease (both, in, out, none)")
+	return Ease.smoother(x)

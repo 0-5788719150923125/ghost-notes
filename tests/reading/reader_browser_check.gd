@@ -116,8 +116,13 @@ func _run() -> void:
 	cast._open_lab()
 	var b := cast._lab
 	var wide := b._popup.size.x
-	_ok(b._sound.is_ancestor_of(cast._tone) and b._sound.is_ancestor_of(cast._rate_row)
-		and b._sound.is_ancestor_of(cast._fx_pad) and not b._sound.is_ancestor_of(cast._test)
+	var row_of := func(k: String) -> Control:
+		for f in cast._slot_forms:
+			if (f as SchemaForm).rows.has(k):
+				return (f as SchemaForm)._row_of[k]
+		return null
+	_ok(b._sound.is_ancestor_of(row_of.call("tone")) and b._sound.is_ancestor_of(row_of.call("pace"))
+		and b._sound.is_ancestor_of(row_of.call("ambience")) and not b._sound.is_ancestor_of(cast._test)
 		and b._popup.is_inside_tree() and not ("_speaker_row" in cast) and cast._speaker is int,
 		"the Lab holds the voice's own rows, in the tree with the card, and the card has no reader number")
 	_ok(not (b._popup is Popup) and b._popup.visible and b._popup.title.begins_with("Lab - "),
@@ -183,20 +188,20 @@ func _run() -> void:
 	_ok(range(want.size()).all(func(k: int) -> bool: return is_equal_approx(float(shown[k]), float(want[k]))),
 		"...and the lanes on screen are its: %s" % str(shown))
 	b._noise_picked(2)
-	_ok(cast.blend_now().ends_with("; noise wander 0.3") and b._noise_amount.visible, "noise picked: %s" % cast.blend_now())
+	_ok(cast.blend_now().ends_with("; noise wander 0.3") and b._noise_form._row_of["amount"].visible,
+		"noise picked: %s" % cast.blend_now())
 	var placed := _chunk()
 	placed["plan_p"] = 3
 	_ok(int(_ed._request_args(cast.slot_cfg(0), placed).get("plan_p", -1)) == 3, "a wandering noise's request says its paragraph")
-	# out of the tree a Range does not emit value_changed: the step a click makes, said as the spin box says it
-	b._noise_seed.set_value_no_signal(7)
-	b._noise_seed.value_changed.emit(7.0)
-	_ok(cast.blend_now().ends_with("; noise wander 0.3 7") and b._seed_box.visible and b._noise_seed.prefix.is_empty(),
+	b._noise_form.edit("seed", 7)
+	_ok(cast.blend_now().ends_with("; noise wander 0.3 7") and b._noise_form._row_of["seed"].visible,
 		"a seed set: %s" % cast.blend_now())
 	b._noise_picked(1)
 	_ok(not _ed._request_args(cast.slot_cfg(0), placed).has("plan_p"), "CONTROL: noise that does not wander sends no paragraph")
 	b._noise_picked(0)
 	b.apply_shape("steady")
-	_ok(cast.blend_now() == "mix: af_heart 59, bf_emma 41" and not b._noise_amount.visible and not b._seed_box.visible,
+	_ok(cast.blend_now() == "mix: af_heart 59, bf_emma 41" and not b._noise_form._row_of["amount"].visible
+		and not b._noise_form._row_of["seed"].visible,
 		"no noise, and Steady holds the mix at its mean with no lanes: %s" % cast.blend_now())
 
 	# the playhead: where the test being heard stands across its paragraph, and the shape following it
@@ -310,11 +315,9 @@ func _run() -> void:
 		and cast.blend_now() == kept, "opened again, the blend is ticked as it was: %s" % kept)
 
 	# a row of the voice's own, moved in the Lab, reaches the tab and keeps the blend
-	cast._tone.select(2)
-	cast._tone.item_selected.emit(2)
+	cast._slot_write("tone", Delivery.TONE_PRESETS.keys()[2])
 	_ok(int(cast.slot_cfg(0)["tone"]) == 2 and cast.blend_now() == kept, "a Tone picked in the Lab is the tab's")
-	cast._tone.select(0)
-	cast._tone.item_selected.emit(0)
+	cast._slot_write("tone", Delivery.TONE_PRESETS.keys()[0])
 
 	# a voice whose readers do not blend
 	cast.voice_pick.select(1)
@@ -341,10 +344,10 @@ func _run() -> void:
 		% [b._popup.size.x, wide])
 	_ok(_beside(b), "...centered in the room beside the panel, not where the wider Lab stood (at %d, %d px wide)"
 		% [b._popup.position.x, b._popup.size.x])
-	cast._fx_echo.value = 0.4
+	cast._slot_write("echo", 0.4)
 	_ok(is_equal_approx(float(cast.slot_cfg(0)["echo"]), 0.4) and int(cast.slot_cfg(0)["speaker"]) == 1,
 		"CONTROL: a row moved with no reader list keeps the reader")
-	cast._fx_echo.value = 0.0
+	cast._slot_write("echo", 0.0)
 
 	# readers nobody described: picked by number
 	cast.voice_pick.select(3)
@@ -362,7 +365,7 @@ func _run() -> void:
 	cast._voice_picked()
 	cast._open_lab()
 	_ok(game.visible and not b._readers.visible and not b._shape_box.visible and b._note.visible
-		and not cast._dynamics.get_parent().visible and cast._tone.get_parent().visible and not game.casting(),
+		and not row_of.call("dynamics").visible and row_of.call("tone").visible and not game.casting(),
 		"on the formant voice the Lab is its fishing game, still water, and the paragraph dials it does not take are hidden")
 	_ok(_beside(b), "...centered in the room beside the panel (at %d, %d px wide)" % [b._popup.position.x, b._popup.size.x])
 	_ok(game._passage() == Manuscript.unspoken(_ed._test_passage()).strip_edges() and not game._passage().is_empty(),
@@ -386,7 +389,7 @@ func _run() -> void:
 	_ok(game._lineage == held and not game.casting(), "opened again, the voice on the line is the tab's")
 	cast.voice_pick.select(0)
 	cast._voice_picked()
-	_ok(not _ed._request_args(cast.slot_cfg(0), _chunk()).has("formant") and cast._dynamics.get_parent().visible,
+	_ok(not _ed._request_args(cast.slot_cfg(0), _chunk()).has("formant") and row_of.call("dynamics").visible,
 		"CONTROL: a tab on another voice sends no formant voice, and has its paragraph dials")
 	cast._open_lab()
 	_ok(not game.visible, "CONTROL: ...and its Lab shows no game")

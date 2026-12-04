@@ -141,7 +141,6 @@ func book_underline(ci: CanvasItem, at: Vector2, width: float, col: Color, salt:
 	ci.draw_polyline(pts, col, 2.0, true)
 
 
-
 # --- the hand ---------------------------------------------------------------------
 
 ## How the writing wanders off the line, as a smooth field over the page rather than a jitter per word:
@@ -166,11 +165,6 @@ var _draw_page := -1
 func book_draw_page(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 	_draw_page = page
 	drawn.draw_page_own(ci, page, hl)
-
-
-## Smooth 1D value noise in 0..1 at [param t], lattice seeded by [param salt].
-func _vnoise(t: float, salt: int) -> float:
-	return noise_at(drawn._seed, t, salt)
 
 
 ## ...of the hand seeded [param seed].

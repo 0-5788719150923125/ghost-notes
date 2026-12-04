@@ -25,26 +25,22 @@ class_name Roots
 ## (over their own), how much they wander, how often they split, and how fast the ones on the desk grow to their full length.
 ## Their defaults are the hollow's own; Growth is never rolled.
 const FIELDS := {
-	"hanging": {"label": "Hanging", "blurb": "How many systems of roots hang from the ceiling.", "type": "int", "min": 0,
-		"max": 48, "step": 1,
-		"default": 24, "roll": [12, 36]},
-	"on_desk": {"label": "On the desk", "blurb": "How many crawl across the desk toward the chair.", "type": "int", "min": 0,
+	"hanging": {"label": "Hanging", "blurb": "How many systems of roots hang from the ceiling.", "type": "whole", "min": 0,
+		"max": 48, "default": 24, "roll": [12, 36]},
+	"on_desk": {"label": "On the desk", "blurb": "How many crawl across the desk toward the chair.", "type": "whole", "min": 0,
 		"max": 8,
-		"step": 1, "default": 4, "roll": [2, 6]},
-	"beside": {"label": "Beside", "blurb": "How many stand beside the desk on each side.", "type": "int", "min": 0, "max": 16,
-		"step": 1,
+		"default": 4, "roll": [2, 6]},
+	"beside": {"label": "Beside", "blurb": "How many stand beside the desk on each side.", "type": "whole", "min": 0, "max": 16,
 		"default": 8, "roll": [4, 12]},
-	"thick": {"label": "Thickness", "blurb": "How thick they are, over the hollow's own.", "type": "float", "min": 0.4,
+	"thick": {"label": "Thickness", "blurb": "How thick they are, over the hollow's own.", "type": "number", "min": 0.4,
 		"max": 2.0,
-		"step": 0.05, "default": 1.0, "roll": [0.7, 1.35]},
-	"wander": {"label": "Wander", "blurb": "How much they wander as they come down.", "type": "float", "min": 0.05, "max": 0.9,
-		"step": 0.01,
+		"default": 1.0, "roll": [0.7, 1.35, 0.05]},
+	"wander": {"label": "Wander", "blurb": "How much they wander as they come down.", "type": "number", "min": 0.05, "max": 0.9,
 		"default": 0.42, "roll": [0.26, 0.6]},
-	"split": {"label": "Splits", "blurb": "How often they split into thinner roots.", "type": "float", "min": 0.0, "max": 0.15,
-		"step": 0.005,
-		"default": 0.05, "roll": [0.025, 0.085]},
+	"split": {"label": "Splits", "blurb": "How often they split into thinner roots.", "type": "number", "min": 0.0, "max": 0.15,
+		"default": 0.05, "roll": [0.025, 0.085, 0.005]},
 	"growth": {"label": "Growth", "blurb": "How fast the roots on the desk reach their full length: 1 there from the start, 0 never past where they begin, faster the higher between.",
-		"type": "float", "min": 0.0, "max": 1.0, "step": 0.01, "default": 1.0},
+		"type": "fraction", "default": 1.0},
 }
 ## How many roots run along under each end.
 const UNDER := 1

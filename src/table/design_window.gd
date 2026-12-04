@@ -3,19 +3,27 @@ class_name DesignWindow
 
 ## DesignWindow - a painted design's elements as rows (next/editing.md step 4): reorder, move to a beat, re-time, remove.
 ##
-## Each element of each design (`skin.json`, [Skins]) is a row: its id, the layer it lays, the tool and how, the pot, then what
-## may change - the beat it is laid in, the seconds it may take, its place among the rest (up, down), and remove. Apply hands the
-## design back to whoever opened it ([member take]), who writes it as a hand's version and makes the work again from it; the
-## elements' own programs (the host's) are untouched - only which run, when and for how long.
+## Each element of each design (`skin.json`, [Skins]) is a line - its id, the layer it lays, the tool and how, the pot, its place
+## among the rest (up, down) and remove - over what may change of it, drawn by the one form: the beat it is laid in and the
+## seconds it may take, written into its plan as they are moved. Apply hands the design back to whoever opened it ([member take]),
+## who writes it as a hand's version and makes the work again from it; the elements' own programs (the host's) are untouched -
+## only which run, when and for how long.
+
+## What may change of an element, kept in its `plan` (its beat's options are the beats it may be laid in).
+const ROWS := {
+	"beat": {"type": "choice", "label": "Beat", "blurb": "The beat it is laid in."},
+	"seconds": {"type": "seconds", "label": "Seconds", "min": 0.5, "max": 600.0, "default": 10.0,
+		"blurb": "The seconds it may take."},
+}
 
 ## (doc: Dictionary) -> String: the design written, "" when it was, else why not.
 var take: Callable = Callable()
 
 var _doc := {}
 var _beats: Array = []
-var _grid: GridContainer
+var _list: VBoxContainer
 var _said: Label
-var _rows: Array = []          # per row: {g, e, beat: OptionButton, seconds: SpinBox, gone}
+var _forms: Array = []         # each element's form, in order
 
 
 func _init() -> void:
@@ -43,11 +51,10 @@ func _init() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	col.add_child(scroll)
-	_grid = GridContainer.new()
-	_grid.columns = 9
-	_grid.add_theme_constant_override("h_separation", 8)
-	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_grid)
+	_list = VBoxContainer.new()
+	_list.add_theme_constant_override("separation", 4)
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(_list)
 	var foot := HBoxContainer.new()
 	foot.alignment = BoxContainer.ALIGNMENT_END
 	col.add_child(foot)
@@ -74,42 +81,23 @@ func open_on(doc: Dictionary, beats: Array, over: Node) -> void:
 
 
 func _build() -> void:
-	for c in _grid.get_children():
-		_grid.remove_child(c)
+	for c in _list.get_children():
+		_list.remove_child(c)
 		c.queue_free()
-	_rows = []
-	for h in ["Element", "Layer", "Tool", "Pot", "Beat", "Seconds", "", "", ""]:
-		var l := Label.new()
-		l.text = h
-		l.modulate = Color(1, 1, 1, 0.6)
-		_grid.add_child(l)
+	_forms = []
 	var designs: Array = _doc.get("designs", []) if _doc.get("designs") is Array else []
 	for gi in designs.size():
 		var els: Array = (designs[gi] as Dictionary).get("elements", []) if designs[gi] is Dictionary else []
 		for ei in els.size():
 			var e: Dictionary = els[ei] if els[ei] is Dictionary else {}
 			var plan: Dictionary = e.get("plan", {}) if e.get("plan") is Dictionary else {}
-			for text in [String(e.get("id", "")), String(e.get("stage", "")), "%s, %s"
-				% [String(plan.get("part", "")), String(plan.get("how", ""))],
-					String(plan.get("pot", ""))]:
-				var l := Label.new()
-				l.text = text
-				l.clip_text = true
-				l.custom_minimum_size.x = 90
-				_grid.add_child(l)
-			var beat := OptionButton.new()
-			for b in _beats:
-				beat.add_item(String(b))
-			beat.select(maxi(_beats.find(str(plan.get("beat", ""))), 0))
-			_grid.add_child(beat)
-			var secs := SpinBox.new()
-			secs.min_value = 0.5
-			secs.max_value = 600.0
-			secs.step = 0.5
-			secs.value = float(plan.get("seconds", 10.0))
-			_grid.add_child(secs)
-			var row := {"g": gi, "e": ei, "beat": beat, "seconds": secs}
-			_rows.append(row)
+			var head := HBoxContainer.new()
+			var l := Label.new()
+			l.text = "%s  ·  %s  ·  %s, %s  ·  %s" % [String(e.get("id", "")), String(e.get("stage", "")),
+				String(plan.get("part", "")), String(plan.get("how", "")), String(plan.get("pot", ""))]
+			l.clip_text = true
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			head.add_child(l)
 			for glyph in ["↑", "↓", "✕"]:
 				var b := Button.new()
 				b.text = glyph
@@ -117,24 +105,17 @@ func _build() -> void:
 				b.tooltip_text = {"↑": "Laid before the one above it", "↓": "Laid after the one below it",
 					"✕": "Not laid at all"}[glyph]
 				b.pressed.connect(_press.bind(gi, ei, glyph))
-				_grid.add_child(b)
-
-
-## The rows' values taken into the design ([member _doc]), as they stand.
-func _gather() -> void:
-	for r in _rows:
-		var e: Dictionary = ((_doc["designs"] as Array)[int(r["g"])] as Dictionary)["elements"][int(r["e"])]
-		if not (e.get("plan") is Dictionary):
-			continue
-		var plan: Dictionary = e["plan"]
-		var b := (r["beat"] as OptionButton).selected
-		if b >= 0 and b < _beats.size():
-			plan["beat"] = String(_beats[b])
-		plan["seconds"] = (r["seconds"] as SpinBox).value
+				head.add_child(b)
+			_list.add_child(head)
+			if e.get("plan") is Dictionary:
+				var form := SchemaForm.bound(ROWS.merged({"beat": (ROWS["beat"] as Dictionary).merged({"options": _beats})},
+					true),
+					func(k: String) -> Variant: return plan.get(k), func(k: String, v: Variant) -> void: plan[k] = v)
+				_list.add_child(form)
+				_forms.append(form)
 
 
 func _press(gi: int, ei: int, glyph: String) -> void:
-	_gather()
 	var els: Array = ((_doc["designs"] as Array)[gi] as Dictionary)["elements"]
 	match glyph:
 		"✕":
@@ -154,7 +135,6 @@ func _press(gi: int, ei: int, glyph: String) -> void:
 
 ## Apply: the design as the rows say, handed over; written, the window closes - refused, it stays, saying why.
 func apply() -> String:
-	_gather()
 	var err: String = take.call(_doc.duplicate(true)) if take.is_valid() else "nothing here can take it"
 	if err.is_empty():
 		hide()
@@ -166,5 +146,4 @@ func apply() -> String:
 
 ## The design as it stands in the rows (for a test).
 func design() -> Dictionary:
-	_gather()
 	return _doc.duplicate(true)

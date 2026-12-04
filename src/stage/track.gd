@@ -43,7 +43,7 @@ func _init(data: Dictionary, rng: RandomNumberGenerator) -> void:
 		span.t1 = maxf(span.t0, float(sd.get("to", span.t0)))
 		span.cue = String(sd.get("on", ""))
 		span.by = float(sd.get("by", CUE_BACKSTOP))
-		span.ease = String(sd.get("ease", "smooth"))
+		span.ease = ease_of(String(sd.get("ease", "smooth")))
 		span.sustain = bool(sd.get("sustain", false))
 		var child := RandomNumberGenerator.new()
 		child.seed = rng.randi()
@@ -84,7 +84,7 @@ func advance(t: float, span_h: float, stage, f: AudioFeatures, dt: float) -> voi
 			sp.entered = true
 			sp.action.begin(stage, actors)
 		var k := 1.0 if dur <= 0.0001 else clampf((t - start) / dur, 0.0, 1.0)
-		sp.action.apply(stage, actors, _eased(k, sp.ease), f, dt)
+		sp.action.apply(stage, actors, Ease.by(sp.ease, k), f, dt)
 		if k >= 1.0 and not sp.sustain:
 			sp.action.finish(stage, actors)
 			sp.done = true
@@ -121,18 +121,27 @@ func _resolve(sp: Span, stage) -> Array:
 	return out
 
 
+## [param k] (0..1 of a span's window) shaped by the span's `ease` [param ease].
 func _eased(k: float, ease: String) -> float:
+	return Ease.by(ease_of(ease), k)
+
+
+## The [Ease] kind a span's `ease` names: "in" and "out" quadratic, "spike" up and back down; any other name is reported and
+## eased as "smooth".
+static func ease_of(ease: String) -> int:
 	match ease:
 		"linear":
-			return k
+			return Ease.Kind.LINEAR
+		"smooth":
+			return Ease.Kind.SMOOTH
 		"in":
-			return k * k
+			return Ease.Kind.IN_QUAD
 		"out":
-			return 1.0 - (1.0 - k) * (1.0 - k)
+			return Ease.Kind.OUT_QUAD
 		"spike":
-			return sin(PI * k)                            # up and back down
-		_:
-			return smoothstep(0.0, 1.0, k)
+			return Ease.Kind.SPIKE
+	Ease.report(ease, "a span's ease (linear, smooth, in, out, spike)")
+	return Ease.Kind.SMOOTH
 
 
 class Span extends RefCounted:
@@ -140,7 +149,7 @@ class Span extends RefCounted:
 	var t1 := 0.0
 	var cue := ""                # "" | beat | movement | lull
 	var by := 1.5                # cue backstop (nominal seconds after arming)
-	var ease := "smooth"
+	var ease: int = Ease.Kind.SMOOTH   # the Ease kind its window fraction is shaped by
 	var sustain := false         # keep applying at k = 1 forever instead of finishing
 	var action: Actions.Action
 	var targets: Array = []      # ids; empty = all

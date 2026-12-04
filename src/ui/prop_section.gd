@@ -11,9 +11,10 @@ class_name PropSection
 ## `verbs` the buttons it has, each `{key, label, tip}` with `pressed` (a toggle's state) and `off` (grayed, `tip` saying why)
 ## where they apply, done by [method act] - or with `opens`, which opens the Dex on what may take the row's place ([method
 ## choices]), or with `choices` (`[{key, label}]`, `chosen` the key picked now), a picker whose pick is done by [method act] as
-## `<verb>:<choice>`. Rows are shown under their group ([method groups]). A row's prop whole, to be looked at in 3D, is [method
-## prop_of] and [method model_of]; a section whose props do not turn ([method ShelfSection.turns]) opens nothing, and a row with
-## no `picture` key shows none.
+## `<verb>:<choice>`. A row may carry `locked` (whether the next episode keeps it; `lock_tip` its padlock's words on hover),
+## pressed by [method set_locked]. Rows are shown under their group ([method groups]). A row's prop whole, to be looked at in 3D,
+## is [method prop_of] and [method model_of]; a section whose props do not turn ([method ShelfSection.turns]) opens nothing, and a
+## row with no `picture` key shows none.
 ##
 ## A row may carry the properties a person can tune on it ([Roll]): `fields` (key -> a field row, [SchemaForm]'s shape, each unset
 ## field's `default` what it is now) and `values` (what is set), shown once its entry is opened - or always, with `open`, which
@@ -59,6 +60,21 @@ func set_on(_key: String, _on: bool) -> String:
 ## Row [param key] taken off: its × pressed ([EntryCard]). "" done, else why not.
 func remove(_key: String) -> String:
 	return "nothing here takes it off"
+
+
+## Row [param key] locked ([param on]: the next episode keeps it) or unlocked: its padlock pressed. "" done, else why not.
+func set_locked(_key: String, _on: bool) -> String:
+	return "nothing here is kept from one episode to the next"
+
+
+## What a row's padlock says: [param on] locked; else [param replacing], carried unlocked from the episode before; where a new
+## episode [param anew] in place of a thing unlocked ("designs another").
+static func lock_tip(on: bool, replacing: bool, anew: String) -> String:
+	if on:
+		return "Locked: the next episode keeps this. Press to unlock it, and a new episode %s." % anew
+	if replacing:
+		return "Unlocked: Generate %s for this episode. Press to lock it and keep this one." % anew
+	return "Unlocked: a new episode %s. Press to lock it and keep it." % anew
 
 
 ## Property [param field] of row [param key] set to [param value] (null: unset, back to what it would be). "" done, else why not.

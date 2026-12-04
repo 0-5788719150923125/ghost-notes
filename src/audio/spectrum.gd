@@ -885,10 +885,6 @@ func harmonic_signature_fast() -> PackedFloat32Array:
 func harmonic_bucket(bits := 10) -> int:
 	return _sig.bucket(bits) if _sig != null else 0
 
-## The full content seed from the live harmonics.
-func harmonic_seed() -> int:
-	return _sig.seed() if _sig != null else 0
-
 
 ## A live harmonic-derived seed bias, meant to be XOR-mixed into any seed expression: it biases the
 ## existing seed (session identity, scene index, history stay) so the harmonics steer the sampled

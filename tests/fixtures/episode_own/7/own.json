@@ -1,0 +1,8 @@
+{
+	"rows": {
+		"set.makes": {
+			"camera": {"kept": "box camera"}
+		}
+	},
+	"unlocked": ["camera"]
+}

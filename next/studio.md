@@ -1,8 +1,10 @@
 # Studio
 
 **Status.** Built: one of Table's formats, data alone (`data/formats/studio.json`), with things its agents design, hand acts heard
-from their own motion, fur, the flip screen and the performed head. Table's agents have not yet made an episode end to end. Awaiting
-the author's ear and eye on the first episode, the things its agents design, the head's moves and the fur's color.
+from their own motion, fur, the flip screen and the performed head. Each episode keeps its own things, as every table show's
+does (`EpisodeOwn`): Generate designs another of each thing unlocked on the Props card. Table's agents have not yet made an episode
+end to end. Awaiting the author's ear and eye on the
+first episode, the things its agents design, the head's moves and the fur's color.
 
 ## Next
 - The hush when the head comes close. The near plan stands aside for the head, and its hush goes with it.

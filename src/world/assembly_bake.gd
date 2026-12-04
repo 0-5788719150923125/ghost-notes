@@ -100,7 +100,6 @@ const IN_THE_WAY_OVER := 0.008
 const HAND_REACH := 0.085
 ## How far over a floor a hand goes at its lowest (meters): room for a plate under it.
 const HAND_OVER_FLOOR := 0.008
-const PIECE_REACH := 0.016
 
 var req := {}
 var world: AssemblyWorld

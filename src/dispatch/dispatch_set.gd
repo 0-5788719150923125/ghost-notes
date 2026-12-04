@@ -130,7 +130,7 @@ const RECEIVER_FIELDS := {
 const FEED_FIELDS := {
 	"static": {"label": "Static",
 		"blurb": "How much snow shows over the monitor's picture: 0 a clean picture, 1 nothing but snow.",
-		"type": "float", "min": 0.0, "max": 1.0, "step": 0.01, "default": 0.12, "roll": [0.04, 0.2]},
+		"type": "fraction", "default": 0.12, "roll": [0.04, 0.2]},
 }
 ## The material a terminal make's lamps wear (its power light, its case's light), which take the hue of its text.
 const TERMINAL_LAMP := "green light"

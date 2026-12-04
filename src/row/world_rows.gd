@@ -21,6 +21,9 @@ class_name WorldRows
 ##
 ## What the acts are made on - where the microphone is, its windscreen, the camera - is the format's own set ([SetPart],
 ## [HandsPart]) as its makes are, stood on a worker for this card again whenever a make changes.
+##
+## EACH EPISODE KEEPS ITS OWN THINGS (the studio's `episode_own`, [EpisodeOwn]): a new episode begins with the things of the one
+## before, and each one unlocked on the Props card is designed anew by Generate (another kind of it), the rest kept.
 
 ## Its keys in the Format card's block: each act made again, its own number (as text) -> its take; each thing's make, its role ->
 ## its choice ([PropMakes]); and where each thing is moved from where the studio stands it, its role -> its place ([constant
@@ -72,6 +75,11 @@ static func for_note(ctx: Dictionary) -> WorldRows:
 	# (what the note keeps of the studio is the Format card's generic rows': the set's makes and places, the hands' takes, words
 	# and levels)
 	card._parts_rows = ctx.get("parts_rows") as PartRows
+	if card._parts_rows != null:
+		# (each episode's things its own: read again as another episode comes up)
+		card._parts_rows.episode_taken.connect(func() -> void:
+			card._design_errors.clear()
+			card.apply({}))
 	card._panel = ctx.get("workspace") as ReadingPanel
 	card._folder = String(ctx.get("folder", ""))
 	card._maker.reads = false
@@ -259,7 +267,7 @@ func apply(cfg_in: Dictionary) -> void:
 	# (a place the note's file says otherwise than this card held, said in the log: what a re-read changed)
 	for role in SetPart.roles_of(_key):
 		if not was.is_empty() and JSON.stringify(was.get(role, {})) != JSON.stringify(_places_read.get(role, {})):
-			print("ghost: %s: " % _key + "%s placed %s, read from the note (it was %s)"
+			print("ghost: %s: " % _key + "%s placed %s, read again (it was %s)"
 				% [role, JSON.stringify(_places_read.get(role, {})),
 				JSON.stringify(was.get(role, {}))])
 	_knobs["marks"] = HandsPart.marks_of(cfg)
@@ -285,6 +293,8 @@ func choose(role: String, choice: Dictionary) -> String:
 	else:
 		_knobs["makes"][role] = PropMakes.chosen(choice)
 	_design_errors.erase(role)
+	if _parts_rows != null:
+		_parts_rows.made_anew(role)
 	_restand = true
 	if _panel != null:
 		_panel.touch()
@@ -380,6 +390,32 @@ func undo_place(role: String) -> String:
 	# (the undo is no change to be undone itself)
 	(_place_undo[role] as Array).pop_back()
 	return err
+
+
+## Whether each episode keeps its own things here (an episode is up): only then does a thing have a lock.
+func keeps_own() -> bool:
+	return _parts_rows != null and _parts_rows.keeps_own()
+
+
+## Whether the next episode keeps role [param role]'s make ([EpisodeOwn]).
+func locked(role: String) -> bool:
+	return _parts_rows == null or _parts_rows.locked(role)
+
+
+## Role [param role]'s make locked ([param on]: the next episode keeps it) or unlocked (a new episode designs another). "" done,
+## else why not.
+func set_locked(role: String, on: bool) -> String:
+	return _parts_rows.set_locked(role, on) if _parts_rows != null else "no episode keeps its own things here"
+
+
+## Whether role [param role]'s make came from the episode before, unlocked: Generate designs another for this one.
+func to_replace(role: String) -> bool:
+	return _parts_rows != null and _parts_rows.to_replace(role) and designed(role)
+
+
+## The episode this one was begun from (its number), "" for none.
+func carried_from() -> String:
+	return _parts_rows.carried_from() if _parts_rows != null else ""
 
 
 ## Whether role [param role] has a make that can play it now.
@@ -704,6 +740,7 @@ class Section extends PipelineSection:
 			r.key = "thing:" + rl
 			r.group = "Things"
 			var made := card.designed(rl)
+			var replace := card.to_replace(rl)
 			r.label = PropMakes.name_of(rl, card.make_of(rl)) if made else String((PropMakes.ROLES[rl] as Dictionary)["label"])
 			var running: Dictionary = RoleDesign.running.get(card._design_key(rl), {})
 			if not running.is_empty():
@@ -712,6 +749,10 @@ class Section extends PipelineSection:
 			elif card._design_errors.has(rl):
 				r.state = "failed"
 				r.said = String(card._design_errors[rl])
+			elif replace:
+				r.state = "missing"
+				r.said = "from episode #%s, unlocked: Generate designs another for this episode (lock it on the Props card to keep it)" \
+					% card.carried_from()
 			else:
 				r.state = "made" if made else "missing"
 				r.said = String((PropMakes.ROLES[rl] as Dictionary)["blurb"]) if not made \
@@ -726,7 +767,7 @@ class Section extends PipelineSection:
 	func line() -> String:
 		var things := 0
 		for role in SetPart.roles_of(card._key):
-			if card.designed(String(role)):
+			if card.designed(String(role)) and not card.to_replace(String(role)):
 				things += 1
 		var made := 0
 		for i in card._keys.size():
@@ -744,14 +785,15 @@ class Section extends PipelineSection:
 		# the things first: the sounds are made on the set as they stand
 		var wanting := false
 		for role in SetPart.roles_of(card._key):
-			if not card.designed(String(role)) and not RoleDesign.running.has(card._design_key(String(role))):
+			var replace := card.to_replace(String(role))
+			if (replace or not card.designed(String(role))) and not RoleDesign.running.has(card._design_key(String(role))):
 				wanting = true
-				card.design(String(role))
+				card.design(String(role), replace)
 		if not wanting:
 			card._maker.ask_missing()
 
 	func make_tip() -> String:
-		return "Design %s's things and the head's phrases not designed yet, each by an agent; then make the sounds not made, each from its act's motion." % card.place()
+		return "Design %s's things and the head's phrases not designed yet, and another of each thing unlocked from the episode before, each by an agent; then make the sounds not made, each from its act's motion." % card.place()
 
 	func busy() -> bool:
 		if HeadDesign.running.has(card._head_key) or card.planning():
@@ -774,7 +816,7 @@ class Section extends PipelineSection:
 		if not card.head_designed():
 			return true
 		for role in SetPart.roles_of(card._key):
-			if not card.designed(String(role)):
+			if not card.designed(String(role)) or card.to_replace(String(role)):
 				return true
 		for i in card._keys.size():
 			if card.state_of_act(i) != "made":

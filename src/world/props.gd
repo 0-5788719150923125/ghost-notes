@@ -2737,12 +2737,6 @@ static func _wall_pockets(a: float, b: float, inside: float, rim: float, mids: P
 	return out
 
 
-## Whether one lump can touch lumps [param i] and [param j] at once.
-static func _both(i: int, j: int, mids: PackedVector3Array, reach: PackedFloat32Array, tall: PackedFloat32Array) -> bool:
-	var d := mids[i] - mids[j]
-	return Vector2(d.x, d.z).length() < reach[i] + reach[j] and absf(d.y) < tall[i] + tall[j]
-
-
 ## Where a lump touching lumps [param c] comes to rest (half sizes summed: [param A] across, [param B] up) - three of them, or two
 ## and a vessel's wall [param wall] meters out from the heap's middle - above them: Newton's method from above, then the contact
 ## forces solved for (a lump's pushing straight off its surface, the wall's straight back in) and every one required to carry a

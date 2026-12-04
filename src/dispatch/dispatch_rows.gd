@@ -43,12 +43,11 @@ signal noted(text: String)
 
 var _knobs := KNOBS.duplicate(true)
 var _panel: ReadingPanel = null
-var _syncing := false
 var _row_t := 0.0
 var _seen := ""
 var _typing := ""                # the words as last looked at, and how long they have rested
 var _rested := 0.0
-var _seed_box: SpinBox
+var _seed_form: SchemaForm       # the desk's number, where no generic rows keep it
 var _parts_rows: PartRows = null  # the Format card's generic rows the desk's number is kept on, null for none
 var _about: Label
 var _wants := {}                 # what the script last read asks the desk to build only for it ([method wants])
@@ -321,33 +320,12 @@ func _build() -> void:
 
 ## The desk's number on a row of its own, for rows built with no generic rows to keep it on (a test).
 func _build_seed() -> void:
-	var srow := HBoxContainer.new()
-	srow.add_theme_constant_override("separation", 6)
-	add_child(srow)
-	var sl := Label.new()
-	sl.text = "Seed"
-	sl.custom_minimum_size.x = 64.0
-	sl.add_theme_font_size_override("font_size", 12)
-	srow.add_child(sl)
-	_seed_box = SpinBox.new()
-	_seed_box.min_value = 0
-	_seed_box.max_value = 99999
-	_seed_box.step = 1
-	_seed_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_seed_box.tooltip_text = ("Which desk, by number: how the roots grow, how the phones lie in their rows, the aircraft "
-		+ "on the radar - never what the script does. 0 is the note's own desk, the same every time. Seen at once while the "
-		+ "show plays, paused or not.")
-	_seed_box.value_changed.connect(func(v: float) -> void:
-		if not _syncing:
-			_knobs["seed"] = int(v)
+	_seed_form = SchemaForm.bound({"seed": DispatchPart.FIELDS["seed"]}, func(k: String) -> Variant: return _knobs[k],
+		func(k: String, v: Variant) -> void:
+			_knobs[k] = int(v)
 			_touch()
 			_redress_live())
-	srow.add_child(_seed_box)
-	var again := Button.new()
-	again.text = "Roll"
-	again.tooltip_text = "Another desk, drawn at random: the roots grown anew, the phones laid again."
-	again.pressed.connect(func() -> void: _seed_box.value = randi_range(1, 99999))
-	srow.add_child(again)
+	add_child(_seed_form)
 
 
 ## What the script asks of the desk: its phones, its voices through them, and anything it gets wrong - read with its dates filled
@@ -407,11 +385,8 @@ var _read_box: Array = [{}]
 
 
 func _show_knobs() -> void:
-	if _seed_box == null:
-		return
-	_syncing = true
-	_seed_box.value = int(_knobs["seed"])
-	_syncing = false
+	if _seed_form != null:
+		_seed_form.refresh()
 
 
 func _touch() -> void:

@@ -1165,16 +1165,6 @@ func _make_creatures(r: Dictionary, cs: Array) -> void:
 			"next_k": floori((_t0 - Soundscape.LONGEST_CALL) / Soundscape.CREATURE_WINDOW), "queue": []})
 
 
-## The creatures' own dice: an xorshift of their own, so a creature added to a place moves no draw of the rest.
-func _cr_rand() -> float:
-	var x := _crng
-	x ^= (x << 13) & 0xFFFFFFFF
-	x ^= x >> 17
-	x ^= (x << 5) & 0xFFFFFFFF
-	_crng = x
-	return float(x) / 4294967296.0
-
-
 ## The creatures over the block: every window of their plan that has begun planned ([method _calls_in]), and every call that
 ## begins before the block ends started where it begins - joined part way when it began before the soundscape did - while there is
 ## room for it.

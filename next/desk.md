@@ -3,7 +3,9 @@
 **Status.** Built: one pen (`Pen`), one ink (`Ink`) and one hand (`Handwriting`) for the desk and the table, and a table show's
 episode played at the desk (`EpisodeDesk`, the pen kept with the voice by `PenPace`). A lesson is a table show: the brief
 `~/repos/rift/animations/theorem-grooving.md`, made for the desk, on the table's primitives for work a computer checks and
-math on a page. Its first episode at the desk awaits the author's eye.
+math on a page. Each episode keeps its own desk, as every table show's does (`EpisodeOwn`): a new one begins with the one before,
+its number with it, and Generate designs another make of each thing unlocked on the Props card. Its first episode at the desk awaits
+the author's eye.
 
 ## Next
 - The desk family onto parts (next/formats_as_data.md, step 4): marks as `write`, `point` and `taps` laws with a progress

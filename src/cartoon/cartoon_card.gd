@@ -16,6 +16,11 @@ signal made(what: String)
 const KEY := "cartoon"
 ## The drawings a character may come from.
 const PICTURES := ["*.png", "*.jpg", "*.jpeg", "*.webp"]
+## How long it runs, kept in the block's `seconds`.
+const ROWS := {
+	"seconds": {"type": "whole", "label": "Seconds", "min": 10, "max": 300, "step": 5, "default": CartoonProducer.SECONDS,
+		"blurb": "About how long the director makes it."},
+}
 
 var _workspace: Object = null
 var _note_path := ""
@@ -27,7 +32,7 @@ var _walking := false
 var _cast_box: VBoxContainer
 var _sets_box: VBoxContainer
 var _place: LineEdit
-var _seconds: SpinBox
+var _seconds: SchemaForm
 var _status: Label
 var _dialog: FileDialog = null
 var _section := Section.new()
@@ -72,21 +77,10 @@ func _init() -> void:
 	add_set.pressed.connect(_add_set)
 	row.add_child(add_set)
 	add_child(row)
-	var len_row := HBoxContainer.new()
-	var len_label := Label.new()
-	len_label.text = "Seconds"
-	len_label.tooltip_text = "About how long the director makes it."
-	len_row.add_child(len_label)
-	_seconds = SpinBox.new()
-	_seconds.min_value = 10
-	_seconds.max_value = 300
-	_seconds.step = 5
-	_seconds.value = CartoonProducer.SECONDS
-	_seconds.value_changed.connect(func(v: float) -> void:
-		_block["seconds"] = int(v)
+	_seconds = SchemaForm.bound(ROWS, func(k: String) -> Variant: return _block.get(k), func(k: String, v: Variant) -> void:
+		_block[k] = int(v)
 		_touch())
-	len_row.add_child(_seconds)
-	add_child(len_row)
+	add_child(_seconds)
 	_status = Label.new()
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_status.add_theme_font_size_override("font_size", 12)
@@ -110,7 +104,7 @@ func apply(block: Dictionary) -> void:
 	_block = block.duplicate(true)
 	if not _block.has("silent"):
 		_block["silent"] = true
-	_seconds.set_value_no_signal(float(_block.get("seconds", CartoonProducer.SECONDS)))
+	_seconds.refresh()
 	producer().block = _block
 	# a cartoon starts on its first frame and ends on its last (it may loop, or play on a screen): no holds unless a Bookends card
 	# asks

@@ -1,0 +1,66 @@
+extends "res://tests/unit_case.gd"
+
+## episode_own_unit - what an episode keeps of its own and what a new one carries from it ([EpisodeOwn]).
+##
+##   a unit of tests/note/note_units_check.gd (`-- --only=episode_own_unit`)
+##
+## A thing is locked until it is unlocked, and locking it again keeps it. A new episode begun from another carries its settings
+## and its locks, says which it was begun from, and has made nothing anew; carrying changes nothing of the episode before. A
+## carried thing that is unlocked is to be replaced; the controls: a locked one, the same thing in an episode begun from none, and
+## one made anew since are not.
+##
+## A session that may not write the author's things (this one) keeps an episode's own in memory, read back as written, and a lock
+## set by folder is read there; nothing reaches the folder. An episode is unmade while its folder is missing or holds its own
+## alone (tests/fixtures/episode_own/7), and made once anything else is there (shows/1, the control); taken away, an unmade one's
+## own is gone.
+
+var _fails := 0
+
+
+func _init() -> void:
+	_run()
+
+
+func _ok(cond: bool, what: String) -> void:
+	print(("  ok    " if cond else "  FAIL  ") + what)
+	if not cond:
+		_fails += 1
+
+
+func _run() -> void:
+	var first := {"rows": {"set.makes": {"camera": {"kept": "mirrorless camera"}, "block": {"kept": "hardwood block"}}}}
+	_ok(EpisodeOwn.locked(first, "camera") and EpisodeOwn.locked({}, "camera"), "a thing is locked until it is unlocked")
+	var opened := EpisodeOwn.with_lock(first, "block", false)
+	_ok(not EpisodeOwn.locked(opened, "block") and EpisodeOwn.locked(opened, "camera") and EpisodeOwn.locked(first, "block"),
+		"unlocking one thing leaves the others locked, and the episode it was read from as it was")
+	_ok(EpisodeOwn.locked(EpisodeOwn.with_lock(opened, "block", true), "block")
+		and (EpisodeOwn.with_lock(EpisodeOwn.with_lock(opened, "block", false), "block", false)["unlocked"] as Array).size() == 1,
+		"locked again it is kept, and unlocked twice it is listed once")
+	var next := EpisodeOwn.carry(opened, "396498")
+	_ok(next["rows"] == opened["rows"] and not EpisodeOwn.locked(next, "block") and EpisodeOwn.locked(next, "camera")
+		and String(next["from"]) == "396498" and (next["anew"] as Array).is_empty(),
+		"a new episode carries the settings and the locks of the one it was begun from (%s)" % [next])
+	(next["rows"] as Dictionary)["set.makes"]["camera"] = {"kept": "other camera"}
+	_ok(String(opened["rows"]["set.makes"]["camera"]["kept"]) == "mirrorless camera",
+		"what the new episode changes is its own: the episode before stands as it was")
+	_ok(EpisodeOwn.to_replace(next, "block"), "a carried thing that is unlocked is to be replaced")
+	_ok(not EpisodeOwn.to_replace(next, "camera"), "control: a carried thing that is locked is kept")
+	_ok(not EpisodeOwn.to_replace(opened, "block"), "control: an unlocked thing of an episode begun from none is its own")
+	var made := EpisodeOwn.made_anew(next, "block")
+	_ok(not EpisodeOwn.to_replace(made, "block") and EpisodeOwn.to_replace(next, "block")
+		and (EpisodeOwn.made_anew(made, "block")["anew"] as Array).size() == 1,
+		"control: one made anew since is the episode's own (and made anew twice it is listed once)")
+	var at := "res://tests/fixtures/episode_own/shows/2"
+	EpisodeOwn.write(at, next)
+	_ok(EpisodeOwn.read(at) == next and EpisodeOwn.set_lock(at, "camera", false).is_empty()
+		and not EpisodeOwn.locked(EpisodeOwn.read(at), "camera") and not FileAccess.file_exists(at.path_join(EpisodeOwn.FILE)),
+		"a session that may not write keeps an episode's own in memory, a lock set by folder read there, nothing written")
+	_ok(EpisodeOwn.unmade(at) and EpisodeOwn.unmade("res://tests/fixtures/episode_own/7")
+		and not EpisodeOwn.unmade("res://tests/fixtures/episode_own/shows/1"),
+		"an episode is unmade while its folder is missing or holds its own alone; control: one with anything else is made")
+	EpisodeOwn.drop(at)
+	EpisodeOwn.drop("res://tests/fixtures/episode_own/shows/1")
+	_ok(EpisodeOwn.read(at).is_empty() and FileAccess.file_exists("res://tests/fixtures/episode_own/shows/1/plan.json"),
+		"an unmade episode taken away has no own; control: a made one is never taken away")
+	print("episode_own_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
+	quit(0 if _fails == 0 else 1)

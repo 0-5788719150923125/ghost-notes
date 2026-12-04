@@ -20,9 +20,16 @@ static func blurb(registry: Dictionary, key: String) -> String:
 	return String(row(registry, key).get("blurb", ""))
 
 
-## Field [param field] of [param key]'s row, or [param fallback] when the row or the field is missing.
+## Field [param field] of [param key]'s row, or [param fallback] when the row or the field is missing. A setting's row that
+## names a type ([Types]) and leaves out how the type draws it (its `min`, `max`, `step`, `suffix`, ...) reads the type's; its
+## `default` is always its own (a row with none is unset).
 static func field(registry: Dictionary, key: String, field_name: String, fallback: Variant = null) -> Variant:
-	return row(registry, key).get(field_name, fallback)
+	var r := row(registry, key)
+	if r.has(field_name):
+		return r[field_name]
+	if r.has("type") and field_name != "default" and field_name in Types.INHERITED and Types.known(String(r["type"])):
+		return Types.of(String(r["type"])).get(field_name, fallback)
+	return fallback
 
 
 ## [param key]'s row, or an empty one.

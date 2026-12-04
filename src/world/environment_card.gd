@@ -24,6 +24,12 @@ class_name EnvironmentCard
 
 ## The block this card keeps under a document's `ghost:` key.
 const KEY := "environment"
+## Its Level over everything heard round the scene (dB), kept in the block. The sound is part of the voice's take, so a change
+## makes the take again.
+const ROWS := {
+	"level": {"type": "level", "label": "Level", "min": Surroundings.LEVEL_LEAST, "max": Surroundings.LEVEL_MOST,
+		"blurb": "How loud everything heard round the scene is, in decibels: 0 as made, -6 about half, +6 about twice. It is laid into the voice's take, so a change makes the take again (the voice itself is not said again)."},
+}
 
 ## The list's rows, and the list drawing them.
 var section: EnvironmentSection
@@ -36,9 +42,8 @@ var note_path := ""
 ## What a Test plays, and the element it plays (-1 none).
 var tester := SoundTest.new()
 var _test_i := -1
-## Its Level over everything heard round the scene, shown while anything is ([method _hears]), looked at again each second.
-var _level_row: HBoxContainer
-var _level: HSlider
+## Its Level ([constant ROWS]), shown while anything is heard round the scene ([method _hears]), looked at again each second.
+var _level: SchemaForm
 var _since := 1.0
 
 
@@ -60,8 +65,10 @@ static func for_note(ctx: Dictionary) -> EnvironmentCard:
 
 func _init() -> void:
 	add_theme_constant_override("separation", 8)
-	_level_row = _make_level_row()
-	add_child(_level_row)
+	_level = SchemaForm.bound(ROWS, func(_k: String) -> Variant: return Surroundings.level_of(_spec), func(_k: String,
+		v: Variant) -> void: _set_level(float(v)))
+	_level.visible = false
+	add_child(_level)
 	section = EnvironmentSection.new(self)
 	list = PropsCard.new(sections)
 	add_child(list)
@@ -91,48 +98,11 @@ func apply(block: Dictionary) -> void:
 	if _panel != null and is_instance_valid(_panel) and _panel.own_lights.is_valid():
 		placed = _panel.own_lights.call(placed)
 	_spec = Surroundings.sanitize(placed)
-	_level.set_value_no_signal(Surroundings.level_of(_spec))
-	_level.value_changed.emit(_level.value)
+	_level.refresh()
 	list.refresh(true)
 
 
 # --- its Level ---------------------------------------------------------------------------------------------------------
-
-## The Level row: everything heard round the scene turned up or down (dB), kept in the block. The sound is part of the voice's
-## take, so a change makes the take again.
-func _make_level_row() -> HBoxContainer:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	var l := Label.new()
-	l.text = "Level"
-	l.custom_minimum_size = Vector2(56, 0)
-	l.add_theme_font_size_override("font_size", 12)
-	row.add_child(l)
-	_level = HSlider.new()
-	_level.min_value = Surroundings.LEVEL_LEAST
-	_level.max_value = Surroundings.LEVEL_MOST
-	_level.step = 0.5
-	# (written once a drag ends - each change makes the take again - so never by the wheel in passing)
-	_level.scrollable = false
-	_level.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_level.tooltip_text = ("How loud everything heard round the scene is, in decibels: 0 as made, -6 about half, +6 about twice. It "
-		+ "is laid into the voice's take, so a change makes the take again (the voice itself is not said again).")
-	row.add_child(_level)
-	var r := Label.new()
-	r.custom_minimum_size = Vector2(56, 0)
-	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	r.add_theme_font_size_override("font_size", 12)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_child(r)
-	var shown := func(v: float) -> void: r.text = ("+%.1f dB" if v > 0.0 else "%.1f dB") % v
-	shown.call(0.0)
-	_level.value_changed.connect(shown)
-	_level.drag_ended.connect(func(changed: bool) -> void:
-		if changed:
-			_set_level(_level.value))
-	row.visible = false
-	return row
-
 
 ## Everything heard round the scene [param db] louder from now: kept in the block.
 func _set_level(db: float) -> void:
@@ -153,7 +123,7 @@ func _process(delta: float) -> void:
 	if _since < 1.0:
 		return
 	_since = 0.0
-	_level_row.visible = _hears()
+	_level.visible = _hears()
 
 
 # --- what the list does ------------------------------------------------------------------------------------------------

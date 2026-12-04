@@ -48,10 +48,3 @@ func settled(thresh := 0.02) -> bool:
 	return true
 
 
-## The particle's local polygon transformed into pixel space, for draw_*.
-func world_poly(p: Particle, u: float) -> PackedVector2Array:
-	var c := p.pos() * u
-	var out := PackedVector2Array()
-	for v in p.poly:
-		out.append(c + (Vector2(v) * p.scale).rotated(p.ang) * u)
-	return out

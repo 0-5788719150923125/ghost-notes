@@ -168,52 +168,6 @@ func color() -> Color:
 	return family_color(family)
 
 
-## A labeled dial, as every card's are: the name, the slider and its readout on one row of
-## [param box]. [param apply] takes each new value.
-static func slider_row(box: Container, label: String, lo: float, hi: float, step: float,
-		initial: float, tip: String, apply: Callable) -> HSlider:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	box.add_child(row)
-	var l := Label.new()
-	l.text = label
-	l.custom_minimum_size = Vector2(72, 0)
-	l.add_theme_font_size_override("font_size", 12)
-	row.add_child(l)
-	var sl := HSlider.new()
-	sl.min_value = lo
-	sl.max_value = hi
-	sl.step = step
-	sl.value = clampf(initial, lo, hi)
-	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sl.tooltip_text = tip
-	sl.value_changed.connect(apply)
-	row.add_child(sl)
-	readout(row, sl)
-	return sl
-
-
-## A dial's value beside it on [param row], kept current as it moves.
-static func readout(row: HBoxContainer, sl: HSlider, suffix := "") -> Label:
-	var v := Label.new()
-	v.custom_minimum_size = Vector2(42, 0)
-	v.add_theme_font_size_override("font_size", 12)
-	v.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.tooltip_text = sl.tooltip_text
-	v.text = ("%.2f" % sl.value) + suffix
-	sl.value_changed.connect(func(nv: float) -> void:
-		v.text = ("%.2f" % nv) + suffix)
-	row.add_child(v)
-	return v
-
-
-## Set a dial and its readout without telling anyone: a value arriving, not a hand moving it.
-static func put_slider(sl: HSlider, label: Label, v: float, suffix := "") -> void:
-	sl.set_value_no_signal(v)
-	label.text = ("%.2f" % v) + suffix
-
-
 ## A toggle's words' size ([method toggle_look]).
 const TOGGLE_FONT := 11
 

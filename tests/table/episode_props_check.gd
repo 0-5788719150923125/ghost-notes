@@ -9,6 +9,9 @@ extends Node
 ##   and the table stood from it stands it no more - the control, before, it does; ticked again it stands again. The card draws a
 ##   row for each.
 ## - An entry's × takes a thing off the table for good, from Used or Set aside (the control: one not there cannot be).
+## - Each thing on the table has a padlock, locked until unlocked, kept in the episode's own ([EpisodeOwn]); the table itself has
+##   none (control). A new episode not yet set lists the things of the one it was begun from, each locked or not, and the locked
+##   one stands fixed on its table ([method FixedTable.carried]); an episode with its own table lists nothing carried (control).
 ## - The table itself and its cloth are rows under The table ([TableProp]): the table's line says its size, its rows stand at what
 ##   it is, and it offers Refine…; a property set is written into `table.json` as a hand's version, the things on it kept, its row
 ##   then saying it is yours and offering Set dresser's, and unset it goes back to the set dresser's; a cloth's property is
@@ -96,6 +99,24 @@ func _run() -> void:
 	_ok(sec.set_on("aside:cup", true).is_empty() and _stands(ep, "cup")
 		and not (ep.read_json("table") as Dictionary).has("aside"),
 		"ticked again, it stands again and the aside list goes")
+
+	# Each thing's padlock, and what a new episode carries
+	var locks := _locks(sec, "thing:")
+	_ok(locks == {"cup": true, "candle": true}, "each thing on the table has its padlock, locked until unlocked (%s)" % [locks])
+	_ok(sec.set_locked("thing:cup", false).is_empty() and not EpisodeOwn.locked(EpisodeOwn.read(ep.dir), "cup")
+		and _locks(sec, "thing:") == {"cup": false, "candle": true}, "unlocked, the episode keeps it so and its row says it")
+	_ok(not sec.set_locked("furniture:top", false).is_empty(), "control: the table itself has no padlock")
+	var next := TableEpisode.open("props", 3)
+	EpisodeOwn.write(next.dir, EpisodeOwn.carry(EpisodeOwn.read(ep.dir), ep.dir.get_file()))
+	show._episode = next
+	var carried := _locks(sec, "carried:")
+	_ok(carried == {"cup": false, "candle": true},
+		"a new episode not yet set lists the things of the one before, each locked or not (%s)" % [carried])
+	_ok(FixedTable.names(FixedTable.carried({}, next.dir)) == ["candle"],
+		"...and the locked one stands fixed on its table, the unlocked one left to its set dresser")
+	show._episode = ep
+	_ok(_locks(sec, "carried:").is_empty(), "control: an episode with its own table lists nothing carried")
+	sec.set_locked("thing:cup", true)
 
 	# The table itself
 	await _furniture(sec, ep)
@@ -391,3 +412,12 @@ func _clean(path: String) -> void:
 	for f in DirAccess.get_files_at(path):
 		DirAccess.remove_absolute(path.path_join(f))
 	DirAccess.remove_absolute(path)
+
+
+## The padlocks of [param sec]'s rows whose keys begin [param prefix]: name -> locked (each with words on hover).
+func _locks(sec: EpisodeProps, prefix: String) -> Dictionary:
+	var out := {}
+	for r in sec.rows():
+		if String(r["key"]).begins_with(prefix) and not String(r.get("lock_tip", "")).is_empty():
+			out[String(r["name"])] = r.get("locked")
+	return out

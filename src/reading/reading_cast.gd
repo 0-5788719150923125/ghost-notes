@@ -54,34 +54,87 @@ const HESITATE_MAX := 6.0
 ## The reading's Level, least and most (dB).
 const LEVEL_LEAST := -18.0
 const LEVEL_MOST := 18.0
+## The rows above the tabs, which belong to no one voice: the extra rest at a handover (the silence between two voices, spliced in
+## as the chunks are joined, so it takes effect at the next one), the reading's level (one take carries every voice, played louder
+## or softer as it is heard) and the hesitations (a `<!-- hesitation -->` belongs to a moment in the text: the toggle switches
+## every marker, the length is a bare one's).
+const CAST_ROWS := {
+	"turn": {"type": "times", "label": "Turn", "min": 0.0, "max": Delivery.MAX_TURN_SCALE,
+		"blurb": "EXTRA rest when the script CHANGES SPEAKER, on top of the ordinary rest between sentences. 1 is a little over half a second - enough to hear one reader stop and another begin; 0 hands over on the same beat as any other sentence, which reads as one person changing their mind rather than as two people. The whole rest is capped at four seconds however far this is pushed. It applies to every tab, because the pause belongs to the boundary and not to either voice, and it takes effect at the next handover - nothing has to be generated again."},
+	"level": {"type": "level", "label": "Level", "min": LEVEL_LEAST, "max": LEVEL_MOST,
+		"blurb": "How loud the reading is, in decibels, against everything that plays beside it - the show's own sounds, a room, a song. 0 is as it was made; +6 about twice as loud, -6 about half. It is heard at once and in the export, and nothing is made again. Presence is distance, not loudness: this is the loudness."},
+	"hesitate_on": {"type": "toggle", "label": "Hesitate", "default": true,
+		"blurb": "Honor the script's <!-- hesitation --> markers: a longer rest at exactly that point, mid-sentence or between paragraphs, for dramatic effect. Off reads straight through them as if they were not there."},
+	"hesitate": {"type": "seconds", "label": "Hesitation", "min": 0.2, "max": HESITATE_MAX, "default": HESITATE_DEFAULT,
+		"blurb": "How long a bare <!-- hesitation --> rests, in seconds, on top of whatever pause the text already has there. A marker that names its own length - <!-- hesitation: 2.5 --> - keeps it whatever this says. Takes effect from the next chunk; nothing already made is regenerated, because the rest's length is spliced in rather than asked of the voice."},
+}
+## The voice's own rows, in the Lab, each a key of a tab's settings (its default [constant ReadingPanel.SLOT_DEFAULTS]'s): the
+## tone, the pace and the delivery dials, the pauses, the room, and how it sings. `heard` says how a change reaches the reading:
+## `live` at once ([method ReadingStream.live_fx]), `again` from the next chunk (one re-plan a gesture, as a pace change takes).
+## `voice` marks a dial of who speaks and how (a kept voice's, [method voice_edited]), never of the room.
+const SLOT_ROWS := {
+	"tone": {"type": "choice", "label": "Tone", "heard": "tone", "voice": true,
+		"blurb": "The reading's overall manner: pace, pitch, how much the model varies itself, how evenly it divides the words, and whether it is whispered or muffled - all of it the VOICE, and none of it the dials below, which stay yours. The pitch shift moves the formants with it, so the reader reads as a different SIZE - which is what makes Spooky larger and lower, Excited smaller and higher. A kokoro voice takes the pace, pitch, whisper and muffle; it has no variation to set, so that part does nothing there. Regenerates the un-played chunks."},
+	"pace": {"type": "times", "label": "Pace", "min": 0.4, "max": 1.6, "heard": "again", "voice": true,
+		"blurb": "Speaking rate. Takes effect from the next chunk - already-generated audio keeps its pace. Shown where the voice can change its pace."},
+	"dynamics": {"type": "fraction", "label": "Dynamics", "heard": "live", "voice": true,
+		"blurb": "How much the READING's timing follows its own structure: a sentence at the end of a paragraph is drawn out, a short one after a long one lands harder, a question runs a little quicker. 0 reads every sentence at the same rate. At the top a closing sentence runs about a third longer than an opening one, which is deliberately more than any reader would do - if a chapter seems to be getting slower and slower as it goes, this is the dial, not Arc."},
+	"effort": {"type": "fraction", "label": "Effort", "heard": "live", "voice": true,
+		"blurb": "Vocal effort across a paragraph - which is not the same as volume. A louder voice has a brighter source spectrum, not just a higher level, so this moves the two together: opening a paragraph with a little more push and easing off toward the end. Level alone reads as the reader standing further away; the brightness is what makes it read as them easing off instead. 0 is off, 1 is about 6dB and a firm tilt top to bottom."},
+	"arc": {"type": "fraction", "label": "Arc", "heard": "live", "voice": true,
+		"blurb": "Pitch shape ACROSS a paragraph, in semitones. A speaker opens a new paragraph in a higher register and settles as it goes, then resets on the next - it is what makes a paragraph land rather than just stop. 0 is off, 0.15 is half a semitone top to bottom, 0.4 is one and a half, and 1 is four. The whole travel is usable now: the shift holds the reader's own formants, so the register moves without the speaker changing SIZE, and the ceiling is set by what a speaker would actually do rather than by the DSP."},
+	"double": {"type": "fraction", "label": "Double", "heard": "live", "voice": true,
+		"blurb": "The voice read twice, once for each ear: the second reading keeps the first's timing exactly and is nudged a hair in pitch and color, each heard mostly in its own ear (70/30). Low is one voice made wider; at the top it is two takes of the same reader, double-tracked. A phone's single speaker hears the two averaged. 0 is one take in both ears; anything above makes each sentence twice. On the voices that can (Kokoro's)."},
+	"pause": {"type": "times", "label": "Commas", "min": 0.0, "max": Delivery.MAX_PAUSE_SCALE, "heard": "again", "voice": true,
+		"section": "Pause",
+		"blurb": "How long to rest at a comma, a semicolon or a colon. It scales the WHOLE rest, the model's own included, so the rest keeps its share of the reading at every setting. 1 is the natural rest; 0 runs straight through; 10 is five times natural. A quicker Tone rests proportionally less at the same setting, so a fast reading wants a higher number here than a slow one. Takes effect from the next chunk; already-generated audio keeps its pauses."},
+	"pause_sentence": {"type": "times", "label": "Sentences", "min": 0.0, "max": Delivery.MAX_PAUSE_SCALE, "heard": "again",
+		"voice": true,
+		"blurb": "How long to rest at the end of a sentence - a full stop, a question or an exclamation. It scales the WHOLE rest, the model's own included, so the rest keeps its share of the reading at every setting. 1 is the natural rest; 0 runs straight through; 10 is five times natural. Takes effect from the next chunk; already-generated audio keeps its pauses."},
+	"pause_paragraph": {"type": "times", "label": "Paragraphs", "min": 0.0, "max": Delivery.MAX_PAUSE_SCALE, "heard": "again",
+		"voice": true,
+		"blurb": "How long to rest at the end of a paragraph, where the text leaves a blank line. It scales the WHOLE rest, the model's own included, so the rest keeps its share of the reading at every setting. 1 is the natural rest; 0 runs straight through; 10 is five times natural. Takes effect from the next chunk; already-generated audio keeps its pauses."},
+	"echo": {"type": "fraction", "label": "Echo", "heard": "live", "section": "Space",
+		"blurb": "The room the voice is in. Low settings are a small close room - the repeat is short enough to fuse with the voice rather than be heard as a separate sound. It opens out into a distinct slapback with a long tail as you raise it, so this changes the SIZE of the space, not just how loud it is."},
+	"room": {"type": "fraction", "label": "Room", "heard": "live",
+		"blurb": "The size of the space around the reader. Where Echo is a repeat you can hear arrive, this is the diffuse tail behind it - no countable events, just the room answering. Low is a small studio whose tail is gone before the next word; the top is a hall that rings for seconds. Resonance sets its color, exactly as it does in Masking: dark and swallowed at 0, bright and ringing at 1. It is baked into the exported take, so what you hear here is what renders."},
+	"resonance": {"type": "fraction", "label": "Resonance", "heard": "live",
+		"blurb": "Sympathetic tones tuned to the reader's own pitch, ringing when the voice rings and dying when it stops - the room answering, rather than a chord played over the top. It follows the speaking register, so it moves with the voice instead of fighting it."},
+	"presence": {"type": "fraction", "label": "Presence", "heard": "live",
+		"blurb": "How close the reader is. 1 is right here; lower moves them away, dulling the high end first the way air does and only then dropping the level. Distance is a filter before it is a volume, which is why this is not a master gain."},
+	"lean": {"type": "fraction", "label": "Lean", "heard": "live",
+		"blurb": "The reader leaning toward one side of a microphone in the middle and back, the way an ASMR recording moves between your ears. Only the voice moves; the room and the bed stay put. 0 is still. Low settings rest at center and lean now and then, holding a side for a while; higher, the rests and holds get shorter and the reader crosses straight to the other side more often, until at 1 it is a slow, constant sway. The far ear always keeps at least 30% of the voice. It is in the exported take as well."},
+	"near": {"type": "fraction", "label": "Near", "heard": "live",
+		"blurb": "The reader coming in close to the microphone, or backing off, a sentence at a time. Closer, the voice gains warmth and the room falls away; backed off, the reverse. Often the reader drops their voice to come in, softer and quieter, so closer is not always louder. 0 is still. Low settings make occasional, subtle moves; higher settings move farther and more often, with shorter rests, until at 1 the reader is always moving in or out. With Lean up too, an approach often goes toward one side, and a lean reaches furthest up close. The softer voice is chosen when a sentence is made, so a move takes effect from the sentences not yet made."},
+	"seat": {"type": "angle", "label": "Seat", "heard": "live",
+		"blurb": "Where this voice sits, in degrees round the table: 0 at the far side, 90 at its right, -90 at its left, 180 at your elbow. It says which ear the voice is heard in, and, in a game played at a table, where its dice come from. The room stays where it is."},
+	"ambience": {"type": "fraction", "label": "Ambience", "heard": "live",
+		"blurb": "A sustained ambient bed underneath, in the reader's own key - long tones that keep sounding through the pauses, rather than reverb of the voice. It ducks under speech and swells in the gaps, and it is what plays alone through the Intro hold. Any setting plays the bed at full level; the dial is SEVERITY - how often a low bass swell answers the reader's pitch moving. Low is the bed alone; higher, the bass comes more often."},
+	"vibrato": {"type": "fraction", "label": "Vibrato", "heard": "live", "voice": true, "section": "Singing",
+		"blurb": "How far a held note's pitch sways, in semitones, once it has held a while - when this voice sings a song's part."},
+	"vibrato_rate": {"type": "hertz", "label": "Rate", "heard": "live", "voice": true,
+		"blurb": "How fast the vibrato sways, in sways a second."},
+	"drift": {"type": "number", "label": "Drift", "heard": "live", "voice": true,
+		"blurb": "The slow wander under every sung note, in semitones: a person, never a machine, holding a pitch."},
+}
+## The ink, on the card: which pen this voice writes in where the format writes by hand (the Notebook). Not a sound, so changing
+## it restarts nothing; it reaches the page at the next Play.
+const INK_ROWS := {
+	"ink": {"type": "choice", "label": "Ink", "default": "black",
+		"blurb": "The pen this voice writes in, in the Notebook: a color per speaker tells the voices apart on the page without naming them. Black unless set. Saved on the voice as `ink:` - a hex color written there works too."},
+}
 var voice_pick: OptionButton
 var _test: Button
-var _rate: HSlider
-var _rate_row: HBoxContainer
-var _pause: HSlider               # the Pause at commas, semicolons and colons
-var _pause_sentence: HSlider      # ...at a sentence's end
-var _pause_paragraph: HSlider     # ...at a paragraph's end
+## The rows above the tabs ([constant CAST_ROWS]), as the voice block keeps them.
+var _cast := {"turn": 1.0, "level": 0.0, "hesitate": HESITATE_DEFAULT, "hesitate_on": true}
+var _cast_form: SchemaForm
+## The tab on screen's rows, by section of the Lab ([constant SLOT_ROWS]), and its ink on the card ([constant INK_ROWS]).
+var _slot_forms: Array = []
 var voice_meta: Array = []
 var _want_voice := ""          # remembered selection, applied once voices load
 var _made_voice := ""          # a voice made while the note is open, the reader's once the list has it
-var _fx_echo: HSlider
-var _dynamics: HSlider
-var _arc: HSlider
-var _effort: HSlider
-var _double: HSlider             # Double: the take read for both ears, a hair apart ([method doubles])
-var _fx_res: HSlider
-var _fx_room: HSlider
-var _fx_presence: HSlider
-var _fx_lean: HSlider
-var _fx_seat: HSlider
-var _sing_vibrato: HSlider     # how the voice sings, where a composed Sound casts it
-var _sing_rate: HSlider
-var _sing_drift: HSlider
 var _sing_id := -1             # the Lab's sung phrase being made
 var _sing_player: AudioStreamPlayer
-var _fx_near: HSlider
-var _fx_pad: HSlider
-var _tone: OptionButton
 ## The reader on screen, by its number in its voice (`speaker:`): picked in the Lab.
 var _speaker := 0
 var _speaker_top := 100000       # the voice's last reader, once the host has listed it
@@ -98,10 +151,6 @@ var _doubling := {}              # the backends that read a take for both ears (
 ## Ghost Notes' own voice as the tab on screen has it ([FormantVoice], the row's `formant:`): bred in the Lab's
 ## fishing game, read where the tab's voice is the formant one.
 var _formant := {}
-var _turn: HSlider
-var _level: HSlider              # the reading's level (dB) against what plays beside it, heard at once ([method level_db])
-var _hesitate: HSlider
-var _hesitate_on: CheckBox
 var _tabs: VBoxContainer      # one row per speaker the script names
 var _cast_head: Label
 var _rename: Button
@@ -114,11 +163,6 @@ var slot := 0                 # which tab the controls are currently showing
 var _cast_timer: Timer         # re-derives the tabs once typing pauses
 var _syncing := false          # writing controls from a slot must not re-plan
 var _repace_timer: Timer       # one re-plan per slider gesture, not one per pixel
-
-## The ink: which pen this voice writes in, where the format writes by hand (the Notebook).
-## Not a sound, so changing it restarts nothing; it reaches the page at the next Play.
-var _ink_pick: OptionButton
-var _ink_raw := ""               # the slot's ink as stored, kept when it is a hex the list lacks
 
 ## The kept voice the tab on screen reads by name (its row's `kept:`), "" for a voice of its own.
 var _kept_name := ""
@@ -147,120 +191,15 @@ func _init(owner: ReadingPanel) -> void:
 
 
 func build_cast(box: VBoxContainer) -> void:
-		# The handover rest, above the tabs because it belongs to no tab: it is the silence between two of them. It
-		# needs no re-synthesis (the gap is spliced in as the chunks are joined), so it takes effect at the next handover.
-	var turow := HBoxContainer.new()
-	turow.add_theme_constant_override("separation", 8)
-	box.add_child(turow)
-	var tul := Label.new()
-	tul.text = "Turn"
-	tul.custom_minimum_size = Vector2(72, 0)
-	tul.add_theme_font_size_override("font_size", 12)
-	turow.add_child(tul)
-	_turn = HSlider.new()
-	_turn.min_value = 0.0
-	_turn.max_value = Delivery.MAX_TURN_SCALE
-	_turn.step = 0.05
-	_turn.value = 1.0
-	_turn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_turn.tooltip_text = ("EXTRA rest when the script CHANGES SPEAKER, shown in seconds beside it, on top of "
-		+ "the ordinary rest between sentences. 1 is a little over half a second - enough to "
-		+ "hear one reader stop and another begin; 0 hands over on the same beat as any other "
-		+ "sentence, which reads as one person changing their mind rather than as two people. "
-		+ "The whole rest is capped at four seconds however far this is pushed. It applies to "
-		+ "every tab, because the pause belongs to the boundary and not to either voice, and it "
-		+ "takes effect at the next handover - nothing has to be generated again.")
-	_turn.value_changed.connect(func(_v: float) -> void:
-		if _syncing:
-			return
+	_cast_form = SchemaForm.bound(CAST_ROWS, func(k: String) -> Variant: return _cast[k], func(k: String, v: Variant) -> void:
+		_cast[k] = v
 		panel.touch())
-	turow.add_child(_turn)
-		# The readout is in seconds, not the dial's multiplier: what matters is how long the gap is.
-	var tur := Label.new()
-	tur.custom_minimum_size = Vector2(42, 0)
-	tur.add_theme_font_size_override("font_size", 12)
-	tur.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	tur.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var show_turn := func(v: float) -> void:
-		tur.text = "+%.1fs" % (Delivery.TURN_GAP * v)
-	show_turn.call(_turn.value)
-	_turn.value_changed.connect(show_turn)
-	turow.add_child(tur)
-
-		# The reading's level, above the tabs: one take carries every voice, so it is the take's, played louder or softer as it is
-		# heard. Nothing is made again.
-	var lvrow := HBoxContainer.new()
-	lvrow.add_theme_constant_override("separation", 8)
-	box.add_child(lvrow)
-	var lvl := Label.new()
-	lvl.text = "Level"
-	lvl.custom_minimum_size = Vector2(72, 0)
-	lvl.add_theme_font_size_override("font_size", 12)
-	lvrow.add_child(lvl)
-	_level = HSlider.new()
-	_level.min_value = LEVEL_LEAST
-	_level.max_value = LEVEL_MOST
-	_level.step = 0.5
-	_level.value = 0.0
-	_level.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_level.tooltip_text = ("How loud the reading is, in decibels, against everything that plays beside it - the show's own "
-		+ "sounds, a room, a song. 0 is as it was made; +6 about twice as loud, -6 about half. It is heard at once and in the "
-		+ "export, and nothing is made again. Presence is distance, not loudness: this is the loudness.")
-	_level.value_changed.connect(func(_v: float) -> void:
-		if _syncing:
-			return
-		panel.touch())
-	lvrow.add_child(_level)
-	var lvr := Label.new()
-	lvr.custom_minimum_size = Vector2(42, 0)
-	lvr.add_theme_font_size_override("font_size", 12)
-	lvr.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	lvr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var show_level := func(v: float) -> void:
-		lvr.text = ("+%.1f dB" if v > 0.0 else "%.1f dB") % v
-	show_level.call(_level.value)
-	_level.value_changed.connect(show_level)
-	lvrow.add_child(lvr)
-
-		# Hesitations are global, like Turn: a `<!-- hesitation -->` belongs to a moment in the text, not to a voice. The
-		# checkbox switches every marker off at once; the dial is the length of a bare marker, and a marker that names
-		# its own length keeps it.
-	var hrow := HBoxContainer.new()
-	hrow.add_theme_constant_override("separation", 8)
-	box.add_child(hrow)
-	_hesitate_on = CheckBox.new()
-	_hesitate_on.text = "Hesitate"
-	_hesitate_on.button_pressed = true
-	_hesitate_on.custom_minimum_size = Vector2(72, 0)
-	_hesitate_on.add_theme_font_size_override("font_size", 12)
-	_hesitate_on.tooltip_text = ("Honor the script's <!-- hesitation --> markers: a longer rest "
-		+ "at exactly that point, mid-sentence or between paragraphs, for dramatic effect. Off "
-		+ "reads straight through them as if they were not there.")
-	hrow.add_child(_hesitate_on)
-	_hesitate = HSlider.new()
-	_hesitate.min_value = 0.2
-	_hesitate.max_value = HESITATE_MAX
-	_hesitate.step = 0.05
-	_hesitate.value = HESITATE_DEFAULT
-	_hesitate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_hesitate.tooltip_text = ("How long a bare <!-- hesitation --> rests, in seconds, on top of "
-		+ "whatever pause the text already has there. A marker that names its own length - "
-		+ "<!-- hesitation: 2.5 --> - keeps it whatever this says. Takes effect from the next "
-		+ "chunk; nothing already made is regenerated, because the rest's length is spliced "
-		+ "in rather than asked of the voice.")
-	hrow.add_child(_hesitate)
-	Card.readout(hrow, _hesitate, "s")
-	var on_hesitate := func(_v: Variant) -> void:
-		if _syncing:
-			return
-		_hesitate.editable = _hesitate_on.button_pressed
-		panel.touch()
-	_hesitate.value_changed.connect(on_hesitate)
-	_hesitate_on.toggled.connect(on_hesitate)
+	box.add_child(_cast_form)
 		# Shown where the script can carry the mark, by its Script card's mode (never its settings section: a table's is
 		# "cards", which offers nothing): a panel whose palette has no hesitation mark keeps the values in the voice
 		# block and shows no row.
-	hrow.visible = ScriptMarks.for_mode(panel.script_mode()).has("hesitation")
+	for k in ["hesitate_on", "hesitate"]:
+		_cast_form.show_row(k, ScriptMarks.for_mode(panel.script_mode()).has("hesitation"))
 
 		# The tabs: one per name the script cues, derived rather than managed (see the note on the speaker cues above).
 		# Everything below this row belongs to the selected tab; the Play button beside the voice picker does not, it
@@ -376,226 +315,104 @@ func build_voice(box: VBoxContainer) -> void:
 	_build_ink_row(box)
 
 
-## The voice's own rows, in the Lab's column [param box]: the tone, the pace and pauses, the delivery dials, and
-## under Space where the voice is (the room, its distance, its side, the bed under it).
+## The voice's own rows, in the Lab's column [param box] ([constant SLOT_ROWS]): a form a section, each under its heading (Sing
+## beside Singing's), the pace and Double hidden until the voice can take them ([method show_pace], [method _show_double]).
 func _build_sound(box: VBoxContainer) -> void:
-	var trow := HBoxContainer.new()
-	trow.add_theme_constant_override("separation", 8)
-	box.add_child(trow)
-	var tl := Label.new()
-	tl.text = "Tone"
-	tl.custom_minimum_size = Vector2(72, 0)
-	tl.add_theme_font_size_override("font_size", 12)
-	trow.add_child(tl)
-	_tone = OptionButton.new()
-	_tone.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_tone.tooltip_text = "The reading's overall manner: pace, pitch, how much the model varies itself, how evenly it divides the words, and whether it is whispered or muffled - all of it the VOICE, and none of it the dials below, which stay yours. The pitch shift moves the formants with it, so the reader reads as a different SIZE - which is what makes Spooky larger and lower, Excited smaller and higher. A kokoro voice takes the pace, pitch, whisper and muffle; it has no variation to set, so that part does nothing there. Regenerates the un-played chunks."
-	for k in Delivery.TONE_PRESETS:
-		_tone.add_item(String(k))
-	_tone.item_selected.connect(func(_i: int) -> void:
-		if _syncing:
-			return
-		capture_slot()
-		voice_edited()
-				# a tone changes the model's own parameters, so un-played chunks are regenerated, as a pace change does
-		if panel._stream.has_reading():
-			panel._stream.repace()
-		panel.touch())
-	trow.add_child(_tone)
-
-		# Shown only if the backend reports duration_control: the surface is built from capabilities().
-	_rate_row = HBoxContainer.new()
-	_rate_row.add_theme_constant_override("separation", 8)
-	_rate_row.visible = false
-	box.add_child(_rate_row)
-	var rl := Label.new()
-	rl.text = "Pace"
-	rl.custom_minimum_size = Vector2(72, 0)
-	rl.add_theme_font_size_override("font_size", 12)
-	_rate_row.add_child(rl)
-	_rate = HSlider.new()
-		# VITS length_scale is stable well past 0.7, and an audiobook read often wants slower than "slightly slow".
-	_rate.min_value = 0.4
-	_rate.max_value = 1.6
-	_rate.step = 0.05
-	_rate.value = 1.0
-	_rate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_rate.tooltip_text = "Speaking rate. Takes effect from the next chunk - already-generated audio keeps its pace."
-	_rate.value_changed.connect(func(_v: float) -> void:
-		if _syncing:
-			return
-		voice_edited()
-		_repace_timer.start())
-	_rate_row.add_child(_rate)
-	Card.readout(_rate_row, _rate, "x")
-
-		# Debounced: a slider drag emits a value per pixel, and each change throws away work in flight.
+	var rows := {}
+	for k in SLOT_ROWS:
+		var row: Dictionary = (SLOT_ROWS[k] as Dictionary).merged({"default": ReadingPanel.SLOT_DEFAULTS[k]})
+		if row.has("section"):
+			_slot_form(box, rows)
+			rows = {}
+			box.add_child(_section_head(String(row["section"])))
+		if k == "tone":
+			row.merge({"options": Delivery.TONE_PRESETS.keys(), "default": Delivery.TONE_PRESETS.keys()[0]}, true)
+		if VoiceLibrary.SINGING.has(k):
+			row["range"] = VoiceLibrary.SINGING[k]
+		rows[k] = row
+	_slot_form(box, rows)
+	for k in ["pace", "double"]:
+		_show_slot_row(k, false)
+		# Debounced: each change throws away work in flight.
 	_repace_timer = Timer.new()
 	_repace_timer.wait_time = 0.3
 	_repace_timer.one_shot = true
 	_repace_timer.timeout.connect(func() -> void:
-				# Capture first: _repace re-requests from the slot store, not from the controls.
 		capture_slot()
 		panel._stream.repace()
 		panel._persist())
 	panel.add_child(_repace_timer)
 
-		# Ambience: the formant voice's own effects, over any PCM (VoiceFX). Off by default.
-		# Delivery, not effect: the discourse layer Piper cannot supply (it never sees the paragraph, so every sentence
-		# starts from the same register at the same rate). See piper._discourse_plan for the rules.
-	_dynamics = _fx_slider(box, "Dynamics", 0.5,
-		"How much the READING's timing follows its own structure: a sentence at the end of a "
-		+ "paragraph is drawn out, a short one after a long one lands harder, a question runs a "
-		+ "little quicker. 0 reads every sentence at the same rate. At the top a closing sentence "
-		+ "runs about a third longer than an opening one, which is deliberately more than any "
-		+ "reader would do - if a chapter seems to be getting slower and slower as it goes, this "
-		+ "is the dial, not Arc.", true)
-	_effort = _fx_slider(box, "Effort", 0.35,
-		"Vocal effort across a paragraph - which is not the same as volume. A louder voice has a "
-		+ "brighter source spectrum, not just a higher level, so this moves the two together: "
-		+ "opening a paragraph with a little more push and easing off toward the end. Level "
-		+ "alone reads as the reader standing further away; the brightness is what makes it read "
-		+ "as them easing off instead. 0 is off, 1 is about 6dB and a firm tilt top to bottom.", true)
-	_arc = _fx_slider(box, "Arc", 0.4,
-		"Pitch shape ACROSS a paragraph, in semitones. A speaker opens a new paragraph in a higher "
-		+ "register and settles as it goes, then resets on the next - it is what makes a paragraph "
-		+ "land rather than just stop. 0 is off, 0.15 is half a semitone top to bottom, 0.4 is "
-		+ "one and a half, and 1 is four. The whole travel is usable now: the shift holds the "
-		+ "reader's own formants, so the register moves without the speaker changing SIZE, and "
-		+ "the ceiling is set by what a speaker would actually do rather than by the DSP.", true)
-	_double = _fx_slider(box, "Double", 0.0,
-		"The voice read twice, once for each ear: the second reading keeps the first's timing exactly and is nudged a hair "
-		+ "in pitch and color, each heard mostly in its own ear (70/30). Low is one voice made wider; at the top it is two "
-		+ "takes of the same reader, double-tracked. A phone's single speaker hears the two averaged. 0 is one take in both "
-		+ "ears; anything above makes each sentence twice. On the voices that can (Kokoro's).", true)
-	_double.get_parent().visible = false
-		# Pause: how long the reading rests on punctuation, as a multiple of the host's default rests (roughly a tenth
-		# of a second on a comma, a quarter on a colon, a third at a sentence end). VITS runs straight through a comma
-		# and a colon, so the host splices the silence in around the mark.
-		#
-		# Always visible, unlike Pace (no duration_control needed). Not a live buffer effect like Echo/Ambience: it
-		# changes what gets synthesized, so it takes the debounced re-plan path (`_repace_timer`), as a pace change does.
-	var how := (" It scales the WHOLE rest, the model's own included, so the rest keeps its share of the reading at every setting. "
-		+ "1 is the natural rest; 0 runs straight through; 10 is five times natural. A quicker Tone rests proportionally less at the "
-		+ "same setting, so a fast reading wants a higher number here than a slow one. Takes effect from the next chunk; "
-		+ "already-generated audio keeps its pauses.")
-	box.add_child(ReaderBrowser._heading("Pause"))
-	_pause = _pause_row(box, "Commas", "How long to rest at a comma, a semicolon or a colon." + how)
-	_pause_sentence = _pause_row(box, "Sentences",
-		"How long to rest at the end of a sentence - a full stop, a question or an exclamation." + how)
-	_pause_paragraph = _pause_row(box, "Paragraphs",
-		"How long to rest at the end of a paragraph, where the text leaves a blank line." + how)
-	box.add_child(ReaderBrowser._heading("Space"))
-	_fx_echo = _fx_slider(box, "Echo", 0.0,
-		"The room the voice is in. Low settings are a small close room - the repeat is short enough "
-		+ "to fuse with the voice rather than be heard as a separate sound. It opens out into a "
-		+ "distinct slapback with a long tail as you raise it, so this changes the SIZE of the "
-		+ "space, not just how loud it is.")
-		# The room, the same one Masking has (see [RoomFX], which owns the dial and leaves each mode only its engine).
-		# Separate from Echo above: Echo is discrete repeats, this is the diffuse tail behind them; most rooms are both.
-	_fx_room = _fx_slider(box, "Room", 0.0,
-		"The size of the space around the reader. Where Echo is a repeat you can hear arrive, "
-		+ "this is the diffuse tail behind it - no countable events, just the room answering. "
-		+ "Low is a small studio whose tail is gone before the next word; the top is a hall that "
-		+ "rings for seconds. Resonance sets its color, exactly as it does in Masking: dark and "
-		+ "swallowed at 0, bright and ringing at 1. It is baked into the exported take, so what "
-		+ "you hear here is what renders.")
-	_fx_res = _fx_slider(box, "Resonance", 0.0,
-		"Sympathetic tones tuned to the reader's own pitch, ringing when the voice rings and dying "
-		+ "when it stops - the room answering, rather than a chord played over the top. It follows "
-		+ "the speaking register, so it moves with the voice instead of fighting it.")
-	_fx_presence = _fx_slider(box, "Presence", 1.0,
-		"How close the reader is. 1 is right here; lower moves them away, dulling the high end "
-		+ "first the way air does and only then dropping the level. Distance is a filter before it "
-		+ "is a volume, which is why this is not a master gain.")
-	_fx_lean = _fx_slider(box, "Lean", 0.0,
-		"The reader leaning toward one side of a microphone in the middle and back, the way an "
-		+ "ASMR recording moves between your ears. Only the voice moves; the room and the bed stay "
-		+ "put. 0 is still. Low settings rest at center and lean now and then, holding a side for "
-		+ "a while; higher, the rests and holds get shorter and the reader crosses straight to the "
-		+ "other side more often, until at 1 it is a slow, constant sway. The far ear always keeps "
-		+ "at least 30% of the voice. It is in the exported take as well.")
-	_fx_near = _fx_slider(box, "Near", 0.0,
-		"The reader coming in close to the microphone, or backing off, a sentence at a time. Closer, "
-		+ "the voice gains warmth and the room falls away; backed off, the reverse. Often the reader "
-		+ "drops their voice to come in, softer and quieter, so closer is not always louder. "
-		+ "0 is still. Low settings make occasional, subtle moves; higher settings move farther "
-		+ "and more often, with shorter rests, until at 1 the reader is always moving in or out. "
-		+ "With Lean up too, an approach often goes toward one side, and a lean reaches furthest "
-		+ "up close. The softer voice is chosen when a sentence is made, so a move takes effect "
-		+ "from the sentences not yet made.")
-	_fx_seat = _fx_slider(box, "Seat", 0.0,
-		"Where this voice sits, in degrees round the table: 0 at the far side, 90 at its right, -90 at its left, 180 at your elbow. It "
-		+ "says which ear the voice is heard in, and, in a game played at a table, where its dice come from. The room stays where it is.")
-	_fx_seat.min_value = -180.0
-	_fx_seat.max_value = 180.0
-	_fx_seat.step = 5.0
-	_fx_pad = _fx_slider(box, "Ambience", 0.0,
-		"A sustained ambient bed underneath, in the reader's own key - long tones that keep "
-		+ "sounding through the pauses, rather than reverb of the voice. It ducks under speech and "
-		+ "swells in the gaps, and it is what plays alone through the Intro hold. Any setting plays "
-		+ "the bed at full level; the dial is SEVERITY - how often a low bass swell answers the "
-		+ "reader's pitch moving. Low is the bed alone; higher, the bass comes more often.")
-	_build_singing(box)
 
-
-## A Pause row in [param box] called [param label] (0 runs straight through, 10 five times natural): a change is the voice's,
-## heard from the next chunk (the debounced re-plan, as a pace change is).
-func _pause_row(box: VBoxContainer, label: String, tip: String) -> HSlider:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	box.add_child(row)
-	var l := Label.new()
-	l.text = label
-	l.custom_minimum_size = Vector2(72, 0)
-	l.add_theme_font_size_override("font_size", 12)
-	l.tooltip_text = tip
-	l.mouse_filter = Control.MOUSE_FILTER_STOP
-	row.add_child(l)
-	var sl := HSlider.new()
-	sl.min_value = 0.0
-	sl.max_value = Delivery.MAX_PAUSE_SCALE
-	sl.step = 0.05
-	sl.value = 1.0
-	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sl.tooltip_text = tip
-	sl.value_changed.connect(func(_v: float) -> void:
-		if _syncing:
-			return
-		voice_edited()
-		_repace_timer.start())
-	row.add_child(sl)
-	Card.readout(row, sl, "x")
-	return sl
-
-
-## The Lab's Singing rows: how this voice sings where a composed Sound casts it (kept with it, [constant
-## VoiceLibrary.SINGING]), and Sing, a short phrase sung in it as the Sound would - its Tone a change of size, the notes
-## held.
-func _build_singing(box: VBoxContainer) -> void:
+## A section's heading in the Lab: Singing's with Sing beside it, a short phrase sung in the voice as a composed Sound casting it
+## would - its Tone a change of size, the notes held.
+func _section_head(title: String) -> Control:
+	if title != "Singing":
+		return ReaderBrowser._heading(title)
 	var head := HBoxContainer.new()
-	box.add_child(head)
-	var title := ReaderBrowser._heading("Singing")
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(title)
+	var l := ReaderBrowser._heading(title)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(l)
 	var sing := Button.new()
 	sing.text = "Sing"
 	sing.focus_mode = Control.FOCUS_NONE
 	sing.tooltip_text = "This voice sings a short phrase as a composed Sound casting it would: its Tone moves its size and leaves the notes where they are, with the vibrato and drift below. A Kokoro voice sings; the others cannot."
 	sing.pressed.connect(sing_test)
 	head.add_child(sing)
-	_sing_vibrato = _fx_slider(box, "Vibrato", float(VoiceLibrary.DEFAULTS["vibrato"]),
-		"How far a held note's pitch sways, in semitones, once it has held a while - when this voice sings a song's part.", true)
-	_sing_rate = _fx_slider(box, "Rate", float(VoiceLibrary.DEFAULTS["vibrato_rate"]),
-		"How fast the vibrato sways, in sways a second.", true)
-	_sing_drift = _fx_slider(box, "Drift", float(VoiceLibrary.DEFAULTS["drift"]),
-		"The slow wander under every sung note, in semitones: a person, never a machine, holding a pitch.", true)
-	for pair in [[_sing_vibrato, "vibrato"], [_sing_rate, "vibrato_rate"], [_sing_drift, "drift"]]:
-		var sl: HSlider = pair[0]
-		var span: Array = VoiceLibrary.SINGING[pair[1]]
-		sl.min_value = float(span[0])
-		sl.max_value = float(span[1])
-		sl.step = 0.05 if String(pair[1]) == "vibrato_rate" else 0.01
+	return head
+
+
+## A form of the tab on screen's rows [param rows] on [param box].
+func _slot_form(box: Container, rows: Dictionary) -> SchemaForm:
+	var form := SchemaForm.bound(rows, _slot_read, _slot_write)
+	box.add_child(form)
+	_slot_forms.append(form)
+	return form
+
+
+## Row [param k] of the tab on screen shown ([param on]) or hidden, in whichever form has it.
+func _show_slot_row(k: String, on: bool) -> void:
+	for f in _slot_forms:
+		if (f as SchemaForm).rows.has(k):
+			(f as SchemaForm).show_row(k, on)
+
+
+## A row of the tab on screen as its settings hold it: the tone by its name, the ink a name of [constant HandLayout.INKS]
+## ("black" for none) or the hex it is written as.
+func _slot_read(k: String) -> Variant:
+	var v: Variant = slot_cfg(slot)[k]
+	if k == "tone":
+		return Delivery.TONE_PRESETS.keys()[clampi(int(v), 0, Delivery.TONE_PRESETS.size() - 1)]
+	if k == "ink":
+		var named := String(v).strip_edges().to_lower()
+		return "black" if named.is_empty() else (named if HandLayout.INKS.has(named) else String(v))
+	return v
+
+
+## ...and moved by a hand: kept on the tab, and the reading told as the row's `heard` says (the ink restarts nothing).
+func _slot_write(k: String, v: Variant) -> void:
+	if slot < 0 or slot >= _slots.size():
+		return
+	capture_slot()
+	var row: Dictionary = SLOT_ROWS.get(k, {})
+	if k == "tone":
+		_slots[slot][k] = maxi(0, Delivery.TONE_PRESETS.keys().find(v))
+	elif k == "ink":
+		_slots[slot][k] = "" if String(v) == "black" else String(v)
+	else:
+		_slots[slot][k] = v
+	if bool(row.get("voice", k == "ink")):
+		voice_edited()
+	match String(row.get("heard", "")):
+		"again":
+			_repace_timer.start()
+		"live":
+			panel._stream.live_fx()
+			panel.touch()
+		"tone":
+			if panel._stream.has_reading():
+				panel._stream.repace()
+			panel.touch()
 
 
 ## The voice on screen sings a short phrase - a climb and a held note - near where it sits, as a composed Sound casting
@@ -653,66 +470,13 @@ func _speaker_names() -> Array:
 
 
 func _build_ink_row(box: VBoxContainer) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	box.add_child(row)
-	var l := Label.new()
-	l.text = "Ink"
-	l.custom_minimum_size = Vector2(72, 0)
-	l.add_theme_font_size_override("font_size", 12)
-	row.add_child(l)
-	_ink_pick = OptionButton.new()
-	_ink_pick.focus_mode = Control.FOCUS_NONE
-	_ink_pick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var labels := {}
 	for k in HandLayout.INKS:
-		_ink_pick.add_item(String(k).capitalize())
-	_ink_pick.tooltip_text = ("The pen this voice writes in, in the Notebook: a color per speaker "
-		+ "tells the voices apart on the page without naming them. Black unless set. Saved on "
-		+ "the voice as `ink:` - a hex color written there works too.")
-	_ink_pick.item_selected.connect(func(i: int) -> void:
-		if _syncing:
-			return
-		_ink_raw = "" if i == 0 else String(HandLayout.INKS.keys()[i])
-		capture_slot()
-		voice_edited())
-	row.add_child(_ink_pick)
+		labels[k] = String(k).capitalize()
+	var ink := _slot_form(box, {"ink": (INK_ROWS["ink"] as Dictionary).merged({"options": HandLayout.INKS.keys(),
+		"labels": labels})})
 		# Only where the format inks a voice's words (the Notebook's `ink`); a Letter is written in its pens' inks.
-	(panel._format_rows.get_or_add("ink", []) as Array).append(row)
-
-
-## A voice/delivery slider. Every slider in this panel carries a `tip`. [param voice]: a dial of who speaks and how (a
-## kept voice's, [method voice_edited]), never of the room.
-func _fx_slider(box: VBoxContainer, name: String, initial: float, tip := "", voice := false) -> HSlider:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
-	row.tooltip_text = tip          # the gap between the label and the slider
-	box.add_child(row)
-	var l := Label.new()
-	l.text = name
-	l.custom_minimum_size = Vector2(72, 0)
-	l.add_theme_font_size_override("font_size", 12)
-		# A Label ignores the mouse by default, so pointing at the name would otherwise show nothing.
-	l.mouse_filter = Control.MOUSE_FILTER_STOP
-	l.tooltip_text = tip
-	row.add_child(l)
-	var sl := HSlider.new()
-	sl.tooltip_text = tip
-	sl.min_value = 0.0
-	sl.max_value = 1.0
-	sl.step = 0.01
-	sl.value = initial
-	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sl.value_changed.connect(func(_v: float) -> void:
-		if _syncing:
-			return
-		capture_slot()
-		if voice:
-			voice_edited()
-		panel._stream.live_fx()
-		panel.touch())
-	row.add_child(sl)
-	Card.readout(row, sl)
-	return sl
+	(panel._format_rows.get_or_add("ink", []) as Array).append(ink)
 
 
 ## The script is being typed: the tabs follow it once the typing pauses.
@@ -739,8 +503,7 @@ func press_test() -> void:
 
 ## A backend that can change its pace was found: the Pace row is shown.
 func show_pace() -> void:
-	if _rate_row != null:
-		_rate_row.visible = true
+	_show_slot_row("pace", true)
 
 
 # --- where the voices are made ----------------------------------------------------------------------
@@ -816,10 +579,10 @@ func deliveries_changed() -> void:
 ## is on screen is not the document's.
 func capture() -> Dictionary:
 	capture_slot()
-	var out := {"turn": _turn.value, "voices": cast_dict(),
-		"hesitate": _hesitate.value, "hesitate_on": _hesitate_on.button_pressed}
-	if absf(_level.value) > 0.001:
-		out["level"] = _level.value
+	var out := {"turn": float(_cast["turn"]), "voices": cast_dict(),
+		"hesitate": float(_cast["hesitate"]), "hesitate_on": bool(_cast["hesitate_on"])}
+	if absf(float(_cast["level"])) > 0.001:
+		out["level"] = float(_cast["level"])
 	if not deliveries.is_empty():
 		out["deliveries"] = deliveries.duplicate(true)
 	return out
@@ -849,14 +612,8 @@ func apply(cfg: Dictionary) -> void:
 	_order = PackedStringArray(cast.keys())
 	_names = PackedStringArray()
 	_slots = []
-	_syncing = true
-	_turn.value = clampf(float(cfg.get("turn", _turn.value)), 0.0, Delivery.MAX_TURN_SCALE)
-	_level.value = clampf(float(cfg.get("level", 0.0)), LEVEL_LEAST, LEVEL_MOST)
-	_hesitate.value = clampf(float(cfg.get("hesitate", _hesitate.value)),
-		_hesitate.min_value, HESITATE_MAX)
-	_hesitate_on.button_pressed = bool(cfg.get("hesitate_on", _hesitate_on.button_pressed))
-	_hesitate.editable = _hesitate_on.button_pressed
-	_syncing = false
+	_take_cast(cfg.get("turn", _cast["turn"]), cfg.get("level", 0.0), cfg.get("hesitate", _cast["hesitate"]),
+		cfg.get("hesitate_on", _cast["hesitate_on"]))
 	refresh(panel._cast_text())
 		# The room, once, exactly as [method _load_persisted] does it: the chain is stateful and a tab switch alone does
 		# not re-dial it.
@@ -873,13 +630,13 @@ func persist() -> void:
 		# what it held when last switched away from.
 	capture_slot()
 	Settings.write(panel.section(), "cast", cast_dict())
-	Settings.write(panel.section(), "turn", _turn.value)
-	Settings.write(panel.section(), "level", _level.value)
+	Settings.write(panel.section(), "turn", float(_cast["turn"]))
+	Settings.write(panel.section(), "level", float(_cast["level"]))
 		# A new key, not "tab" (an int index): Settings' no-op guard compares the stored value with the new one, and
 		# an int against a String is a script error.
 	Settings.write(panel.section(), "tab_name", tab_name())
-	Settings.write(panel.section(), "hesitate", _hesitate.value)
-	Settings.write(panel.section(), "hesitate_on", _hesitate_on.button_pressed)
+	Settings.write(panel.section(), "hesitate", float(_cast["hesitate"]))
+	Settings.write(panel.section(), "hesitate_on", bool(_cast["hesitate_on"]))
 
 
 ## ...and read back: the rows, the cast (from an older build's numbered tabs, or its single voice,
@@ -891,26 +648,15 @@ func persist() -> void:
 ## from the Dex. What is stored here is the memory of a panel opened on no note (the command line, a test).
 func load_stored() -> void:
 	if not panel.note_path.is_empty():
-		_syncing = true
-		_turn.value = 1.0
-		_hesitate.value = HESITATE_DEFAULT
-		_hesitate_on.button_pressed = true
-		_hesitate.editable = true
-		_syncing = false
+		_take_cast(1.0, _cast["level"], HESITATE_DEFAULT, true)
 		_stash = {Manuscript.NARRATOR: _merge({})}
 		_order = PackedStringArray(_stash.keys())
 		_names = PackedStringArray()
 		_slots = []
 		refresh("", "")
 		return
-	_syncing = true
-	_turn.value = clampf(float(Settings.read(panel.section(), "turn", 1.0)), 0.0, Delivery.MAX_TURN_SCALE)
-	_level.value = clampf(float(Settings.read(panel.section(), "level", 0.0)), LEVEL_LEAST, LEVEL_MOST)
-	_hesitate.value = clampf(float(Settings.read(panel.section(), "hesitate", HESITATE_DEFAULT)),
-		_hesitate.min_value, HESITATE_MAX)
-	_hesitate_on.button_pressed = bool(Settings.read(panel.section(), "hesitate_on", true))
-	_hesitate.editable = _hesitate_on.button_pressed
-	_syncing = false
+	_take_cast(Settings.read(panel.section(), "turn", 1.0), Settings.read(panel.section(), "level", 0.0),
+		Settings.read(panel.section(), "hesitate", HESITATE_DEFAULT), Settings.read(panel.section(), "hesitate_on", true))
 	var cast: Variant = Settings.read(panel.section(), "cast", {})
 	if cast is Dictionary and not (cast as Dictionary).is_empty():
 		_stash = _merge_cast(cast as Dictionary)
@@ -937,6 +683,14 @@ func load_stored() -> void:
 	_slots = []
 	# From the stored draft first, so the tabs exist before the box is bound below.
 	refresh(str(Settings.read(panel.section(), "text", "")), str(tab) if tab is String else "")
+
+
+## The rows above the tabs ([constant CAST_ROWS]) as a block or the stored panel has them, each held to its range, and shown.
+func _take_cast(turn: Variant, level: Variant, hesitate: Variant, hesitate_on: Variant) -> void:
+	_cast = {"turn": clampf(float(turn), 0.0, Delivery.MAX_TURN_SCALE), "level": clampf(float(level), LEVEL_LEAST, LEVEL_MOST),
+		"hesitate": clampf(float(hesitate), 0.2, HESITATE_MAX), "hesitate_on": bool(hesitate_on)}
+	if _cast_form != null:
+		_cast_form.refresh()
 
 
 # --- the cast: voices, plural and named -----------------------------------------------------------
@@ -1008,7 +762,7 @@ func _cast_from_rows(rows: Array, body := "") -> Dictionary:
 func refresh(body: String, want := "") -> void:
 	# The cards that follow the text (the book's pictures) follow it on the same beat.
 	panel._script_text_changed(body)
-	if _rate != null:
+	if not _slot_forms.is_empty():
 		capture_slot()
 		if keep != null:
 			keep.settle()
@@ -1258,7 +1012,7 @@ func follow_library() -> void:
 		_select_pick()
 	if not any:
 		return
-	if shown and _rate != null:
+	if shown and not _slot_forms.is_empty():
 		_apply_slot(slot)
 		panel._stream.dial(slot_cfg(slot))
 	if panel._stream.has_reading():
@@ -1272,23 +1026,17 @@ func follow_library() -> void:
 	panel.touch()
 
 
-## The controls -> the selected slot.
+## What the tab on screen holds outside its rows (its voice, its reader, its blend and bred voice, the kept voice it reads) ->
+## its slot; its rows write their own ([method _slot_write]).
 func capture_slot() -> void:
-	if slot < 0 or slot >= _slots.size() or _rate == null:
+	if slot < 0 or slot >= _slots.size() or _slot_forms.is_empty():
 		return
-	_slots[slot] = {
-		"voice": _selected_voice_id(), "speaker": _speaker, "blend": _blend, "formant": _formant.duplicate(true),
-		"tone": _tone.selected, "pace": _rate.value, "pause": _pause.value, "pause_sentence": _pause_sentence.value,
-		"pause_paragraph": _pause_paragraph.value,
-		"dynamics": _dynamics.value, "arc": _arc.value, "effort": _effort.value, "double": _double.value,
-		"echo": _fx_echo.value, "room": _fx_room.value, "resonance": _fx_res.value,
-		"presence": _fx_presence.value, "ambience": _fx_pad.value, "lean": _fx_lean.value,
-		"near": _fx_near.value, "seat": _fx_seat.value,
-		"ink": _ink_value(),
-		"vibrato": _sing_vibrato.value, "vibrato_rate": _sing_rate.value, "drift": _sing_drift.value,
-	}
-	if not _kept_name.is_empty():
-		_slots[slot]["kept"] = _kept_name
+	var s: Dictionary = _slots[slot]
+	s.merge({"voice": _selected_voice_id(), "speaker": _speaker, "blend": _blend, "formant": _formant.duplicate(true)}, true)
+	if _kept_name.is_empty():
+		s.erase("kept")
+	else:
+		s["kept"] = _kept_name
 	_refresh_tab_labels()
 
 
@@ -1302,27 +1050,8 @@ func _apply_slot(i: int) -> void:
 	_blend = String(s["blend"])
 	_formant = (s["formant"] as Dictionary).duplicate(true)
 	_select_pick()
-	_tone.select(clampi(int(s["tone"]), 0, Delivery.TONE_PRESETS.size() - 1))
-	_rate.value = float(s["pace"])
-	_pause.value = float(s["pause"])
-	_pause_sentence.value = float(s["pause_sentence"])
-	_pause_paragraph.value = float(s["pause_paragraph"])
-	_dynamics.value = float(s["dynamics"])
-	_arc.value = float(s["arc"])
-	_effort.value = float(s["effort"])
-	_double.value = float(s.get("double", 0.0))
-	_fx_echo.value = float(s["echo"])
-	_fx_room.value = float(s["room"])
-	_fx_res.value = float(s["resonance"])
-	_fx_presence.value = float(s["presence"])
-	_fx_pad.value = float(s["ambience"])
-	_fx_lean.value = float(s["lean"])
-	_fx_near.value = float(s["near"])
-	_fx_seat.value = float(s.get("seat", 0.0))
-	_sing_vibrato.value = float(s["vibrato"])
-	_sing_rate.value = float(s["vibrato_rate"])
-	_sing_drift.value = float(s["drift"])
-	_show_ink(String(s["ink"]))
+	for f in _slot_forms:
+		(f as SchemaForm).refresh()
 		# After the voice, because it sets how many readers there are (a speaker id only means something against its model).
 	_show_voice_license()
 	_speaker = clampi(int(s["speaker"]), 0, _speaker_top)
@@ -1432,21 +1161,6 @@ func _selected_voice_id() -> String:
 	if i < 0 or i >= voice_meta.size():
 		return _want_voice
 	return String(voice_meta[i].get("id", ""))
-
-
-func _ink_value() -> String:
-	return _ink_raw
-
-
-func _show_ink(v: String) -> void:
-	_ink_raw = v
-	if _ink_pick == null:
-		return
-	var k := v.strip_edges().to_lower()
-	var i := HandLayout.INKS.keys().find("black" if k.is_empty() else k)
-	_ink_pick.select(i)            # -1 (nothing shown) for a hex: it is kept, not replaced
-	_ink_pick.tooltip_text = _ink_pick.tooltip_text.get_slice("\n\nNow: ", 0) \
-		+ ("\n\nNow: " + v if i < 0 and not v.is_empty() else "")
 
 
 # --- the voices the host has: the picker, the readers, the license --------------------------------
@@ -1746,8 +1460,7 @@ func doubles(id: String) -> bool:
 
 ## Double shown on a voice that can be read for both ears, hidden elsewhere.
 func _show_double() -> void:
-	if _double != null:
-		_double.get_parent().visible = doubles(_selected_voice_id())
+	_show_slot_row("double", doubles(_selected_voice_id()))
 
 
 ## Whether voice [param id] is asked to inflect ([method offer_inflect]).
@@ -1805,9 +1518,8 @@ func _show_voice_license() -> void:
 		return
 	var n := int(v.get("speakers", 1))
 		# the formant voice keeps its own prosody: the host's paragraph dials are not its
-	for dial in [_dynamics, _effort, _arc]:
-		if dial != null:
-			(dial as Control).get_parent().visible = String(v.get("id", "")) != FormantVoice.ID
+	for k in ["dynamics", "effort", "arc"]:
+		_show_slot_row(k, String(v.get("id", "")) != FormantVoice.ID)
 	_show_double()
 	_many = n > 1
 	_speaker_top = n - 1 if n > 1 else 100000      # a voice of one keeps the number as it is
@@ -1851,16 +1563,15 @@ func blend_of(s: Dictionary) -> String:
 
 ## The Turn dial: the extra rest at a handover, as a multiple of [constant Delivery.TURN_GAP].
 func turn_scale() -> float:
-	return _turn.value if _turn != null else 1.0
+	return float(_cast["turn"])
 
 
 ## The Hesitate row as it stands, for the plan ([method ReadingPlan.make]): whether a hesitation
 ## rests at all, and how long a bare one rests.
 func hesitation() -> Dictionary:
-	return {"hesitate": _hesitate_on == null or _hesitate_on.button_pressed,
-		"bare": _hesitate.value if _hesitate != null else HESITATE_DEFAULT}
+	return {"hesitate": bool(_cast["hesitate_on"]), "bare": float(_cast["hesitate"])}
 
 
 ## How loud the reading is heard (dB): its Level, 0 as it was made.
 func level_db() -> float:
-	return _level.value if _level != null else 0.0
+	return float(_cast["level"])

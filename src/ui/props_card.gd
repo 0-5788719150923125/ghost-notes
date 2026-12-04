@@ -237,8 +237,8 @@ func _lay_out(drawn: Array, anew := false) -> void:
 	_textures = live
 
 
-## One prop's entry ([EntryCard]): its picture, name and line and its × - and, opened, its tick, its verbs and its properties. A
-## row that is always open (`open`) has no ×; one with nothing to do never opens.
+## One prop's entry ([EntryCard]): its picture, name and line, its padlock where it has one (`locked`) and its × - and, opened,
+## its tick, its verbs and its properties. A row that is always open (`open`) has no ×; one with nothing to do never opens.
 func _row(sec: PropSection, r: Dictionary, live: Dictionary) -> EntryCard:
 	var key := String(r["key"])
 	var id := "%d:%s" % [sec.get_instance_id(), key]
@@ -257,6 +257,9 @@ func _row(sec: PropSection, r: Dictionary, live: Dictionary) -> EntryCard:
 		if sec.turns():
 			look_on_click(pic, sec, key, String(r.get("name", key)))
 		e.set_picture(pic)
+	if r.get("locked") is bool:
+		var on := bool(r["locked"])
+		e.set_lock(on, func() -> void: _said(sec.set_locked(key, not on)), String(r.get("lock_tip", "")))
 	var always := bool(r.get("open", false))
 	if not always:
 		if r.has("remove_tip"):

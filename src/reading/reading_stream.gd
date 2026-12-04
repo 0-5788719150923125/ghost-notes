@@ -502,8 +502,8 @@ func repace() -> void:
 	_next_to_request = _next_to_play
 	_estimate()
 	panel._set_status("%s at pace %.2fx, pause %.2fx - regenerating from chunk %d…"
-		% [panel._cast.tab_name(), panel._cast._rate.value, clampf(panel._cast._pause.value, 0.0, Delivery.MAX_PAUSE_SCALE),
-			_next_to_play + 1])
+		% [panel._cast.tab_name(), float(panel._cast.slot_cfg(panel._cast.slot)["pace"]),
+			Delivery.pause_scale_of(panel._cast.slot_cfg(panel._cast.slot)), _next_to_play + 1])
 	_pump()
 
 

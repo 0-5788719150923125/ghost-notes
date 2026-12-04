@@ -59,6 +59,27 @@ const DRAWN_ALPHA := 0.55
 ## ([constant SongBed.SILENT]).
 const UNDER_LEVEL := -12.0
 const UNDER_LEVELS := Vector2(SongBed.SILENT, 6.0)
+## The Level of a song under a reading, kept in the block's `level`.
+const UNDER_ROWS := {
+	"level": {"type": "level", "label": "Level", "min": SongBed.SILENT, "max": 6.0, "default": UNDER_LEVEL,
+		"blurb": "How loud the song is under the voice, in dB over the song's own loudness, all the way down to off: heard while the reading plays (a few seconds on, as the voice ahead is already laid)."},
+}
+## A part's Muted, kept in its `mute`.
+const MUTE_ROWS := {"mute": {"type": "toggle", "label": "Muted", "blurb": "Silent in the mix, kept in the song."}}
+## The dials a roll draws and a hand may set, each drawn by a form at what the roll drew, dimmed, until it is moved ([method
+## _drawn_dial]): the song's Likeness and Tempo, a part's Level, a voice's Tune and Vocoder. Reset, it is drawn again.
+const DIALS := {
+	"likeness": {"type": "fraction", "label": "Likeness",
+		"blurb": "How much of the reference a roll keeps: each thing it has - its tempo, key, form, chords, drums, bass line and tune - kept with this chance, each drawn again at every roll. At 1 the reference's own song in a new band; at 0 everything drawn afresh, only the words the same. Dimmed, the roll drew it; moved, it is set."},
+	"tempo": {"type": "number", "label": "Tempo", "min": 0.0, "max": 200.0, "step": 1.0, "suffix": " BPM", "unset": 0.0,
+		"blurb": "Beats a minute. Dimmed, the roll drew it (in the range the drums' pattern is played at, or the reference's, as often as Likeness says); moved, it is set; at 0, drawn again."},
+	"level": {"type": "level", "label": "Level", "min": -24.0, "max": 6.0,
+		"blurb": "How loud this part is in the mix, in decibels. Dimmed, the roll drew it; moved, it is set."},
+	"tune": {"type": "fraction", "label": "Tune",
+		"blurb": "How tuned the voice is: at 0 a singer's own glides into each note, its vibrato and drift; at 1 every note a hard step, the tuned sound of a vocoder or a pitch corrector. Dimmed, the roll drew it; moved, it is set."},
+	"vocoder": {"type": "fraction", "label": "Vocoder",
+		"blurb": "How much of the voice is heard through a vocoder: a synth playing the melody's own notes, given the voice's words. At 1 the robot alone, every note exactly in tune; at 0 the voice as it sings. Dimmed, the roll drew it; moved, it is set."},
+}
 ## The sources a song under a reading can come from: a file, or another note's.
 const UNDER_SOURCES := ["file", "note"]
 ## How often another note's song is asked after while it is not there (s).
@@ -101,8 +122,7 @@ var _file_info: Label
 var _composed_box: VBoxContainer
 var _ref_name: Label
 var _ref_info: Label
-var _tempo: HSlider
-var _likeness: HSlider          # how much of the reference a roll keeps (shown with a reference)
+var _roll_form: SchemaForm      # the song's Likeness (shown with a reference) and Tempo, at what the roll drew where unset
 var _roll_info: Label           # what this roll drew
 var _key: OptionButton
 var _code: LineEdit             # the song's settings as one code
@@ -137,8 +157,7 @@ var _note_info: Label
 var _under_box: VBoxContainer   # a song under a reading: when it starts, whether it loops, its level
 var _start_at: LineEdit
 var _loop: Button
-var _under_level: HSlider
-var _under_level_said: Label    # its value beside it
+var _under_form: SchemaForm     # its Level ([constant UNDER_ROWS])
 
 
 ## This card for a note's panel ([method NoteCards.make]): `blocks` the note's, `path` its file, `folder` its own folder
@@ -501,13 +520,7 @@ func _show_under() -> void:
 	if not _start_at.has_focus():
 		_start_at.text = _time_text(float(_block.get("start", 0.0)))
 	Card.put_toggle(_loop, bool(_block.get("loop", false)))
-	_under_level.set_value_no_signal(under_level())
-	_under_level_said.text = _level_text(under_level())
-
-
-## A level [param db] as its readout says it: "Off" at the bottom.
-static func _level_text(db: float) -> String:
-	return "Off" if db <= UNDER_LEVELS.x else "%.0f dB" % db
+	_under_form.refresh()
 
 
 ## A time typed into Start at, taken: written where it reads as one, else the time it had shown again.
@@ -624,26 +637,11 @@ func _build() -> void:
 			_block.erase("loop")
 		_changed(false))
 	ur.add_child(_loop)
-	var lr := _row("Level", _under_box)
-	_under_level = HSlider.new()
-	_under_level.min_value = UNDER_LEVELS.x
-	_under_level.max_value = UNDER_LEVELS.y
-	_under_level.step = 1.0
-	_under_level.value = UNDER_LEVEL
-	_under_level.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_under_level.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_under_level.tooltip_text = "How loud the song is under the voice, in dB over the song's own loudness, all the way down to off: heard as it is moved while the reading plays (a few seconds on, as the voice ahead is already laid)."
-	_under_level.value_changed.connect(func(v: float) -> void:
-		_block["level"] = v
-		_under_level_said.text = _level_text(v)
-		_changed(false))
-	lr.add_child(_under_level)
-	_under_level_said = Label.new()
-	_under_level_said.custom_minimum_size = Vector2(56, 0)
-	_under_level_said.add_theme_font_size_override("font_size", 12)
-	_under_level_said.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_under_level_said.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lr.add_child(_under_level_said)
+	_under_form = SchemaForm.bound(UNDER_ROWS, func(_k: String) -> Variant: return _block.get("level"), func(_k: String,
+		v: Variant) -> void:
+			_block["level"] = v
+			_changed(false))
+	_under_box.add_child(_under_form)
 
 	_composed_box = VBoxContainer.new()
 	_composed_box.add_theme_constant_override("separation", 6)
@@ -670,20 +668,16 @@ func _build() -> void:
 		_changed()))
 	_ref_info = _small("")
 	_composed_box.add_child(_ref_info)
-	_likeness = Card.slider_row(_composed_box, "Likeness", 0.0, 1.0, 0.05, 0.5,
-		"How much of the reference a roll keeps: each thing it has - its tempo, key, form, chords, drums, bass line and tune - kept with this chance, each drawn again at every roll. At 1 the reference's own song in a new band; at 0 everything drawn afresh, only the words the same. Dimmed, the roll drew it; moved, it is set.",
-		func(v: float) -> void:
-			_block["likeness"] = v
-			_likeness.get_parent().modulate = Color.WHITE
-			_changed(false))
-	_tempo = Card.slider_row(_composed_box, "Tempo", 0.0, 200.0, 1.0, 0.0,
-		"Beats a minute. Dimmed, the roll drew it (in the range the drums' pattern is played at, or the reference's, as often as Likeness says); moved, it is set; at 0, drawn again.", func(v: float) -> void:
-			if v <= 0.0:
-				_block.erase("tempo")
+	_roll_form = SchemaForm.bound({"likeness": (DIALS["likeness"] as Dictionary).merged({"unset": null}),
+		"tempo": DIALS["tempo"]}, func(k: String) -> Variant:
+			return _block.get(k) if _number(_block.get(k)) and (k == "likeness" or float(_block[k]) > 0.0) else null,
+		func(k: String, v: Variant) -> void:
+			if v == null or k == "tempo" and float(v) <= 0.0:
+				_block.erase(k)
 			else:
-				_block["tempo"] = v
-			_tempo.get_parent().modulate = Color(1, 1, 1, DRAWN_ALPHA) if v <= 0.0 else Color.WHITE
+				_block[k] = v
 			_changed(false))
+	_composed_box.add_child(_roll_form)
 	var kr := _row("Key", _composed_box)
 	_key = OptionButton.new()
 	_key.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -820,13 +814,11 @@ func _refresh() -> void:
 			String((ref.get("key", {}) as Dictionary).get("name", "")), int(ref.get("bars", 0)),
 			(ref.get("chords", []) as Array).size(), (ref.get("voice", {}) as Dictionary).size()]
 	var sc := score()
-	var like: Variant = _block.get("likeness")
-	_show_dial(_likeness, float(like) if _number(like) else float((sc.get("roll", {}) as Dictionary).get("likeness", 0.5)),
-		not _number(like))
-	_likeness.get_parent().visible = not ref_path.is_empty()
+	_roll_form.rows["likeness"]["default"] = float((sc.get("roll", {}) as Dictionary).get("likeness", 0.5))
+	_roll_form.rows["tempo"]["default"] = float(sc.get("tempo", 0.0))
+	_roll_form.refresh()
+	_roll_form.show_row("likeness", not ref_path.is_empty())
 	_roll_info.text = _roll_line()
-	var tempo := float(_block.get("tempo", 0.0)) if _number(_block.get("tempo")) else 0.0
-	_show_dial(_tempo, tempo if tempo > 0.0 else float(sc.get("tempo", 0.0)), tempo <= 0.0)
 	_show_back()
 	var key := String(_block.get("key", ""))
 	for i in _key.item_count:
@@ -973,16 +965,12 @@ func _part_entry(k: String, cfg: Dictionary) -> EntryCard:
 		notes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rolls.add_child(notes)
 		o.add_child(rolls)
-	_drawn_dial(o, "Level", -24.0, 6.0, 0.5, cfg.get("level"), float(_sounded(k).get("level", row["level"])),
-		"How loud this part is in the mix, in decibels.", func(v: float) -> void: _set_part(k, "level", v, false))
-	var mute := CheckBox.new()
-	mute.text = "Muted"
-	mute.button_pressed = bool(cfg.get("mute", false))
-	mute.tooltip_text = "Silent in the mix, kept in the song."
-	mute.toggled.connect(func(on: bool) -> void:
-		_set_part(k, "mute", on, false)
-		e.line_label.text = _entry_line(k, _parts().get(k, {}) as Dictionary))
-	o.add_child(mute)
+	_drawn_dial(o, "level", cfg.get("level"), float(_sounded(k).get("level", row["level"])),
+		func(v: Variant) -> void: _set_part(k, "level", v, false))
+	o.add_child(SchemaForm.bound(MUTE_ROWS, func(f: String) -> Variant: return (_parts().get(k, {}) as Dictionary).get(f),
+		func(f: String, on: Variant) -> void:
+			_set_part(k, f, bool(on), false)
+			e.line_label.text = _entry_line(k, _parts().get(k, {}) as Dictionary)))
 	return e
 
 
@@ -1127,12 +1115,10 @@ func _voice_rows(o: VBoxContainer, k: String, cfg: Dictionary) -> void:
 	sr.add_child(_button("Choose…", "Choose who sings from the voices kept in your library, heard on the Dex: a Kokoro voice or the formant voice, kept from any note's Voice card.",
 		func() -> void: _choose_singer(k)))
 	var style: Dictionary = sung.get("style", Composer.STYLE)
-	_drawn_dial(o, "Tune", 0.0, 1.0, 0.05, cfg.get("tune"), float(style.get("tune", Composer.STYLE["tune"])),
-		"How tuned the voice is: at 0 a singer's own glides into each note, its vibrato and drift; at 1 every note a hard step, the tuned sound of a vocoder or a pitch corrector.",
-		func(v: float) -> void: _set_part(k, "tune", v, false))
-	_drawn_dial(o, "Vocoder", 0.0, 1.0, 0.05, cfg.get("vocoder"), float(sung.get("vocoder", 0.0)),
-		"How much of the voice is heard through a vocoder: a synth playing the melody's own notes, given the voice's words. At 1 the robot alone, every note exactly in tune; at 0 the voice as it sings.",
-		func(v: float) -> void: _set_part(k, "vocoder", v, false))
+	_drawn_dial(o, "tune", cfg.get("tune"), float(style.get("tune", Composer.STYLE["tune"])),
+		func(v: Variant) -> void: _set_part(k, "tune", v, false))
+	_drawn_dial(o, "vocoder", cfg.get("vocoder"), float(sung.get("vocoder", 0.0)),
+		func(v: Variant) -> void: _set_part(k, "vocoder", v, false))
 
 
 ## Who sings voice [param k] ([param cfg] its settings): the one set, or the one this roll drew.
@@ -1186,7 +1172,8 @@ func _choose_singer(k: String) -> void:
 func _set_part(k: String, field: String, value: Variant, rebuild := true) -> void:
 	var parts := _parts()
 	var cfg: Dictionary = parts.get(k, {}) if parts.get(k, {}) is Dictionary else {}
-	if (value is String and (value as String).is_empty()) or (value is Dictionary and (value as Dictionary).is_empty()):
+	if value == null or (value is String and (value as String).is_empty()) \
+			or (value is Dictionary and (value as Dictionary).is_empty()):
 		cfg.erase(field)
 	else:
 		cfg[field] = value
@@ -1300,24 +1287,14 @@ func _input(event: InputEvent) -> void:
 		_code.release_focus()
 
 
-## Dial [param sl] showing [param v], its readout with it: dimmed where the roll drew it ([param drawn]).
-static func _show_dial(sl: HSlider, v: float, drawn: bool) -> void:
-	var row := sl.get_parent() as Control
-	sl.set_value_no_signal(v)
-	var i := sl.get_index() + 1
-	if i < row.get_child_count() and row.get_child(i) is Label:
-		(row.get_child(i) as Label).text = "%.2f" % v
-	row.modulate = Color(1, 1, 1, DRAWN_ALPHA) if drawn else Color.WHITE
-
-
-## A dial on [param box] for a setting [param set] (null where unset), showing [param drawn] dimmed where it is unset;
-## moved by hand, it is set and lit.
-func _drawn_dial(box: Container, label: String, lo: float, hi: float, step: float, set: Variant, drawn: float, tip: String,
-		apply: Callable) -> HSlider:
-	var sl := Card.slider_row(box, label, lo, hi, step, drawn, tip + " Dimmed, the roll drew it; moved, it is set.", apply)
-	_show_dial(sl, float(set) if _number(set) else drawn, not _number(set))
-	sl.value_changed.connect(func(_v: float) -> void: (sl.get_parent() as Control).modulate = Color.WHITE)
-	return sl
+## Dial [param key] of [constant DIALS] on [param box]: [param set] where a hand set it (null where unset), else, dimmed, what the
+## roll drew ([param drawn]). Moved, [param apply] takes its value; reset, null (drawn again).
+func _drawn_dial(box: Container, key: String, set: Variant, drawn: float, apply: Callable) -> void:
+	var held := [set if _number(set) else null]
+	box.add_child(SchemaForm.bound({key: (DIALS[key] as Dictionary).merged({"default": drawn, "unset": null})},
+		func(_k: String) -> Variant: return held[0], func(_k: String, v: Variant) -> void:
+			held[0] = v
+			apply.call(v)))
 
 
 ## What the score made of part [param k] ([member score]): its part, or the voice.

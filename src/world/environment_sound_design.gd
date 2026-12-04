@@ -242,15 +242,16 @@ static func _same(a: Variant, b: Variant) -> bool:
 
 ## Property [param k] of kind [param kind] (its row [param f]) as the designer is told what it takes: a choice's options and what
 ## each sounds like, a number's bounds.
-static func range_of(kind: String, k: String, f: Dictionary) -> String:
-	if String(f.get("type", "")) == "enum":
+static func range_of(kind: String, k: String, row: Dictionary) -> String:
+	var f := Types.resolve(row)
+	if String(f.get("control", "")) == "choice":
 		var about := Surroundings.heard_choices(kind, k)
 		var opts := PackedStringArray()
 		for o in (f.get("options", []) as Array):
 			opts.append("\"%s\"%s" % [String(o), (" (%s)" % String(about[o])) if about.has(o) else ""])
 		return "one of " + ", ".join(opts)
 	if f.has("min") and f.has("max"):
-		return "%s to %s" % [_num(f["min"]), _num(f["max"])] + (", a whole number" if String(f.get("type", "")) == "int" else "")
+		return "%s to %s" % [_num(f["min"]), _num(f["max"])] + (", a whole number" if bool(f.get("whole", false)) else "")
 	return ""
 
 

@@ -17,6 +17,13 @@ const LEVEL_MOST := 12.0
 const MUFFLE_FROM := 9000.0
 const MUFFLE_TO := 450.0
 const TEST_BUS := &"MadeSoundsTest"
+## A sound's Level and Muffle ([method _levels_row]), the `%s` in each blurb what they change.
+const LEVEL_ROWS := {
+	"db": {"type": "level", "label": "Level", "min": LEVEL_LEAST, "max": LEVEL_MOST,
+		"blurb": "How loud %s is heard, in decibels: 0 as made, -6 about half, +6 about twice. Heard at once and in the export; nothing is made again."},
+	"muffle": {"type": "fraction", "label": "Muffle",
+		"blurb": "How muffled %s is, as if heard through cloth: 0 as made, 1 thick and dark. Heard at once; nothing is made again."},
+}
 
 var _sources := Callable()      # () -> Array of ShowSounds
 var _stamp := "-"               # what is listed, by key and line: rebuilt only when that changes
@@ -143,8 +150,8 @@ func _build(groups: Array) -> void:
 			_list.add_child(e)
 
 
-## The Level and Muffle of sound [param key] of [param src] (`""`: all of them), titled [param title] ("" for none): two sliders,
-## each heard at once and kept by the show; [param what] says what they change.
+## The Level and Muffle of sound [param key] of [param src] (`""`: all of them), titled [param title] ("" for none), each heard at
+## once and kept by the show; [param what] says what they change.
 func _levels_row(src: ShowSounds, key: String, title: String, what: String) -> Control:
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 2)
@@ -153,51 +160,17 @@ func _levels_row(src: ShowSounds, key: String, title: String, what: String) -> C
 		t.text = title
 		t.add_theme_font_size_override("font_size", 12)
 		box.add_child(t)
-	var now := src.level_of(key)
-	var level := _slider(box, "Level", LEVEL_LEAST, LEVEL_MOST, 0.5, float(now.get("db", 0.0)),
-		"How loud %s is heard, in decibels: 0 as made, -6 about half, +6 about twice. Heard at once and in the export; nothing is made again." % what,
-		func(v: float) -> String: return ("+%.1f dB" if v > 0.0 else "%.1f dB") % v)
-	var muffle := _slider(box, "Muffle", 0.0, 1.0, 0.05, float(now.get("muffle", 0.0)),
-		"How muffled %s is, as if heard through cloth: 0 as made, 1 thick and dark. Heard at once; nothing is made again." % what,
-		func(v: float) -> String: return "%d%%" % roundi(v * 100.0))
-	var write := func(_v: float) -> void:
-		src.set_level(key, level.value, muffle.value)
-		if _playing == key or (key.is_empty() and not _playing.is_empty()):
-			_tone_test(_playing)
-	level.value_changed.connect(write)
-	muffle.value_changed.connect(write)
+	var rows := LEVEL_ROWS.duplicate(true)
+	for k in rows:
+		rows[k]["blurb"] = String(rows[k]["blurb"]) % what
+	box.add_child(SchemaForm.bound(rows, func(k: String) -> Variant: return float(src.level_of(key).get(k, 0.0)),
+		func(k: String, v: Variant) -> void:
+			var now := {"db": float(src.level_of(key).get("db", 0.0)), "muffle": float(src.level_of(key).get("muffle", 0.0))}
+			now[k] = float(v)
+			src.set_level(key, now["db"], now["muffle"])
+			if _playing == key or (key.is_empty() and not _playing.is_empty()):
+				_tone_test(_playing)))
 	return box
-
-
-## A labeled slider in [param box], its value shown by [param shown].
-func _slider(box: Control, label: String, lo: float, hi: float, step: float, value: float, tip: String,
-	shown: Callable) -> HSlider:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	var l := Label.new()
-	l.text = label
-	l.custom_minimum_size = Vector2(56, 0)
-	l.add_theme_font_size_override("font_size", 12)
-	row.add_child(l)
-	var sl := HSlider.new()
-	sl.min_value = lo
-	sl.max_value = hi
-	sl.step = step
-	sl.value = value
-	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sl.tooltip_text = tip
-	sl.focus_mode = Control.FOCUS_NONE
-	row.add_child(sl)
-	var r := Label.new()
-	r.custom_minimum_size = Vector2(56, 0)
-	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	r.add_theme_font_size_override("font_size", 12)
-	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	r.text = String(shown.call(value))
-	sl.value_changed.connect(func(v: float) -> void: r.text = String(shown.call(v)))
-	row.add_child(r)
-	box.add_child(row)
-	return sl
 
 
 ## The Test player heard as sound [param key] is: its level and every sound's, through its muffle and every sound's (the Test's

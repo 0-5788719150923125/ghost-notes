@@ -14,6 +14,13 @@ class_name SoundEffectsPart
 ## Something to say on the card's line.
 signal noted(msg: String)
 
+## A sound's Level over as it was made, kept with it ([method SoundEffects.set_level]): never made again. Shown only, never moved,
+## while the sound has no version.
+const LEVEL_ROWS := {
+	"level": {"type": "level", "label": "Level", "min": SoundEffects.LEVEL_RANGE.x, "max": SoundEffects.LEVEL_RANGE.y,
+		"blurb": "How loud the sound is played, in dB over as it was made: 0 as made, down to quieten it, up to bring it forward. Nothing is made again."},
+}
+
 ## The designer picked changed: `func(choice: Dictionary)`, kept in the card's block.
 var chosen: Callable
 ## The note's title, for what the designer is told.
@@ -200,30 +207,13 @@ func _fill(e: EntryCard, key: String, words: String) -> void:
 				_design(key, words).make(i)
 			_draw_list())
 		row2.add_child(pick)
-	var lr := HBoxContainer.new()
-	lr.add_theme_constant_override("separation", 6)
-	o.add_child(lr)
-	var ll := Label.new()
-	ll.text = "Level"
-	ll.custom_minimum_size = Vector2(72, 0)
-	ll.add_theme_font_size_override("font_size", 12)
-	ll.tooltip_text = "How loud the sound is played, in dB over as it was made: 0 as made, down to quieten it, up to bring it forward. Nothing is made again."
-	ll.mouse_filter = Control.MOUSE_FILTER_STOP
-	lr.add_child(ll)
-	var sl := HSlider.new()
-	sl.min_value = SoundEffects.LEVEL_RANGE.x
-	sl.max_value = SoundEffects.LEVEL_RANGE.y
-	sl.step = 0.5
-	sl.value = SoundEffects.level_of(key)
-	sl.tooltip_text = ll.tooltip_text
-	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sl.editable = not SoundEffects.versions(key).is_empty()
-	lr.add_child(sl)
-	Card.readout(lr, sl, " dB")
-	sl.value_changed.connect(func(db: float) -> void:
-		SoundEffects.set_level(key, db)
-		if _playing == key:
-			_player.volume_db = db)
+	var level := SchemaForm.bound(LEVEL_ROWS, func(_k: String) -> Variant: return SoundEffects.level_of(key), func(_k: String,
+		db: Variant) -> void:
+			SoundEffects.set_level(key, float(db))
+			if _playing == key:
+				_player.volume_db = float(db))
+	level.read_only = SoundEffects.versions(key).is_empty()
+	o.add_child(level)
 	var keep := _button("Keep", "Keep this sound in your library, to use on any note (the Dex's Sounds shelf).", func() -> void: _keep(key, words))
 	keep.disabled = wav.is_empty()
 	row2.add_child(keep)

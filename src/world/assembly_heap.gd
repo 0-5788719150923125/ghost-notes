@@ -304,22 +304,6 @@ func where(id: int) -> Vector2:
 	return (me as Dictionary)["at"] if me != null else Vector2.INF
 
 
-## The pieces on top near [param at] (within [param within] meters), nearest first, at most [param most]: what a hand going in
-## there meets first, each with nothing on it.
-func on_top_near(at: Vector2, within: float, most: int) -> Array:
-	var found: Array = []
-	for id in _of:
-		var p: Vector2 = (_of[id] as Dictionary)["at"]
-		var dist := p.distance_to(at)
-		if dist <= within and on_it(int(id)).is_empty():
-			found.append([dist, int(id)])
-	found.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
-	var out: Array = []
-	for f in found.slice(0, most):
-		out.append(int((f as Array)[1]))
-	return out
-
-
 ## Every piece lying here.
 func ids() -> Array:
 	return _of.keys()

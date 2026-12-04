@@ -303,12 +303,6 @@ static func _gate(words: PackedFloat64Array, u: float) -> float:
 	return smoothstep(0.0, 1.0, g)
 
 
-## How far up the station's carrier is [param u] seconds into stretch [param o] (0-1): through each of its voice's turns
-## (`under`), eased over [constant CARRIER_EASE] at each end.
-static func carrier_key(o: Dictionary, u: float) -> float:
-	return _key(_spans(o.get("under", [])), u)
-
-
 static func _key(under: PackedFloat64Array, u: float) -> float:
 	var k := 0.0
 	for j in range(0, under.size(), 2):

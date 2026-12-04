@@ -38,7 +38,7 @@ var _name: LineEdit
 var _sources: ActorSourceList
 var _steps: ActorPipeline
 var _read_btn: Button
-var _lessons: SpinBox
+var _lessons: SchemaForm
 ## The reading this card is on (it brings a Voice, so there is one): its status line says what the card says, and
 ## the voice made is read in it. Without one (a test) the card only builds, and `noted` says.
 var _panel: ReadingPanel = null
@@ -128,7 +128,7 @@ func _show_voice() -> void:
 		return
 	_syncing = true
 	_name.text = _voice.name()
-	_lessons.set_value_no_signal(float(_voice.settings()["kokoro_steps"]))
+	_lessons.refresh()
 	_syncing = false
 
 
@@ -252,27 +252,11 @@ func _build() -> void:
 			_voice_made(ActorBuilder.voice_id(_voice)))
 	grow.add_child(_read_btn)
 
-	var row: Dictionary = ActorSteps.SETTINGS["kokoro_steps"]
-	var r := HBoxContainer.new()
-	_body.add_child(r)
-	var l := Label.new()
-	l.text = String(row["label"])
-	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.add_theme_font_size_override("font_size", 12)
-	l.tooltip_text = String(row["blurb"])
-	l.mouse_filter = Control.MOUSE_FILTER_STOP
-	r.add_child(l)
-	_lessons = SpinBox.new()
-	_lessons.min_value = float(row["min"])
-	_lessons.max_value = float(row["max"])
-	_lessons.step = float(row["step"])
-	_lessons.value = float(row["default"])
-	_lessons.tooltip_text = String(row["blurb"])
-	_lessons.value_changed.connect(func(v: float) -> void:
-		if _syncing or _voice == null:
-			return
-		(_voice.data["settings"] as Dictionary)["kokoro_steps"] = v
-		_voice.save())
-	r.add_child(_lessons)
+	_lessons = SchemaForm.bound({"kokoro_steps": ActorSteps.SETTINGS["kokoro_steps"]}, func(k: String) -> Variant:
+		return _voice.settings()[k] if _voice != null else null, func(k: String, v: Variant) -> void:
+			if _voice != null:
+				(_voice.data["settings"] as Dictionary)[k] = float(v)
+				_voice.save())
+	_body.add_child(_lessons)
 	_body.visible = false
 	_fill_pick()

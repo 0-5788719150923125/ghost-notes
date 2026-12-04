@@ -77,9 +77,6 @@ func curve(name: String, k := 1.0) -> Field:
 	_curve = name
 	_curve_k = k
 	return self
-func gradient_dir(d: Vector2) -> Field:
-	_grad = d
-	return self
 func warp(by: Field, amount: float) -> Field:
 	_warp = by
 	_warp_amt = amount

@@ -5363,18 +5363,6 @@ static func _wider_than_v(tv: ToolView, contact: String, r: float) -> bool:
 	return false
 
 
-## [method _wider_than_v] of tool [param tool].
-static func _wider_than(tool: Dictionary, contact: String, r: float) -> bool:
-	var c := _contact(tool, contact)
-	var tip_l: Vector3 = c["tip"]
-	var up := ((c["grip"] as Vector3) - tip_l).normalized()
-	for q in tool.get("points", PackedVector3Array()) as PackedVector3Array:
-		var rel := (q as Vector3) - tip_l
-		if (rel - up * rel.dot(up)).length() > r:
-			return true
-	return false
-
-
 ## How tool [param tool] is held in a pot, held [param contact] with its tip at [param p] and pushed in its [method
 ## _pressed_into]: of every part of it under the rim of [param mouth] as it is drawn (what would go under the paint's surface
 ## [param floor_y] (none: NAN) pressed flat on it, [method _flat_lift]) none past its wall ([constant CLEAR_WALL]). The way

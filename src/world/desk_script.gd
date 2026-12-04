@@ -431,20 +431,6 @@ static func runtime(body: String, lengths: Dictionary = {}, sizes: Dictionary = 
 	return t
 
 
-## What the pen would write in silence: each pad line in [param body] with no dictation on the line after it - the voice
-## waits while it is written, so a lesson with any goes back once.
-static func undictated(body: String) -> PackedStringArray:
-	var out := PackedStringArray()
-	var blocks := _blocks(body)
-	for bi in blocks.size():
-		var blk: Dictionary = blocks[bi]
-		if not (_verb(blk) in PenPlan.WRITES) or String(blk["arg"]).is_empty():
-			continue
-		if bi + 1 >= blocks.size() or not bool((blocks[bi + 1] as Dictionary).get("joined", false)):
-			out.append(String(blk["arg"]).substr(0, 120))
-	return out
-
-
 ## Where the voice would say the letter a as the word "a": each paragraph that reads aloud a formula (or a drawing's label)
 ## with the letter a in its math and says a bare "a" with no `[a]` in it; and each line of speech with a bare "a" right
 ## before a stop or a comma, which an article never is ("with a, b irrational"). `[a]` is the letter's name.

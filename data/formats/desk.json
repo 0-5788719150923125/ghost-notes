@@ -14,6 +14,15 @@
 		"episode"
 	],
 	"own_set": true,
+	"episode_own": [
+		"desk_look.seed",
+		"desk_look.things",
+		"desk_look.makes",
+		"desk_look.turns",
+		"desk_look.places",
+		"desk_look.sizes",
+		"desk_look.top"
+	],
 	"follow": {
 		"settle": 1.6
 	},

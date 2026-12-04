@@ -137,7 +137,7 @@ func _form() -> void:
 	_ok(SchemaForm.parse_vec3("0, 0, 4") == [0, 0, 4] and SchemaForm.parse_vec3("0, 1..2, 4") == [0, [1, 2], 4]
 		and SchemaForm.parse_vec3("0, 0") == null, "three components, each a number or a range")
 	_ok(SchemaForm.vec3_text([0, [1, 2], 4.0]) == "0, 1..2, 4", "...written back the same way")
-	_ok(String(SchemaForm.infer("x", true)["type"]) == "bool" and String(SchemaForm.infer("x", [1, 2])["type"]) == "num"
+	_ok(String(SchemaForm.infer("x", true)["type"]) == "bool" and String(SchemaForm.infer("x", [1, 2])["type"]) == "sampled"
 		and String(SchemaForm.infer("x", [0, 0, 4])["type"]) == "vec3" and String(SchemaForm.infer("x", {"a": 1})["type"])
 			== "data",
 		"a value no table describes still gets a row, by what it is")

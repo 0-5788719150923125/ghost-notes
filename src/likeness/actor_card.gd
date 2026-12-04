@@ -59,8 +59,7 @@ var _pics_loading: Array = []
 var _pics_found := {}
 var _writer: AgentPick
 var _advanced: VBoxContainer
-var _setting_boxes := {}
-var _setting_rows := {}
+var _settings: SchemaForm      # the steps' settings ([constant ActorSteps.SETTINGS]), each shown where its renderer is in use
 var _renderer: OptionButton
 var _library_head: Label
 var _body: VBoxContainer       # everything below the picker: hidden with no actor
@@ -159,8 +158,8 @@ func _show_renderer() -> void:
 		_renderer.select(ActorSteps.RENDERERS.keys().find(r))
 		_syncing = false
 	_steps.show_only(func(step: String) -> bool: return ActorSteps.serves(step, r) and ActorSteps.of_kind(step, "actor"))
-	for k in _setting_rows:
-		(_setting_rows[k] as Control).visible = ActorSteps.setting_serves(String(k), r)
+	for k in ActorSteps.SETTINGS if _settings != null else {}:
+		_settings.show_row(k, ActorSteps.setting_serves(String(k), r))
 	if _library_head != null:
 		_library_head.visible = r == "2d"
 		_library.visible = r == "2d"
@@ -275,9 +274,7 @@ func _show_actor() -> void:
 		return
 	_syncing = true
 	_name.text = _actor.name()
-	var s := _actor.settings()
-	for k in _setting_boxes:
-		(_setting_boxes[k] as SpinBox).set_value_no_signal(float(s[k]))
+	_settings.refresh()
 	_syncing = false
 
 
@@ -736,32 +733,12 @@ func _build() -> void:
 	fold.pressed.connect(func() -> void:
 		_advanced.visible = not _advanced.visible
 		fold.text = "Advanced ▾" if _advanced.visible else "Advanced ▸")
-	for k in ActorSteps.SETTINGS:
-		var row: Dictionary = ActorSteps.SETTINGS[k]
-		var r := HBoxContainer.new()
-		_advanced.add_child(r)
-		var l := Label.new()
-		l.text = String(row["label"])
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.add_theme_font_size_override("font_size", 12)
-		l.tooltip_text = String(row["blurb"])
-		l.mouse_filter = Control.MOUSE_FILTER_STOP
-		r.add_child(l)
-		var sb := SpinBox.new()
-		sb.min_value = float(row["min"])
-		sb.max_value = float(row["max"])
-		sb.step = float(row["step"])
-		sb.value = float(row["default"])
-		sb.tooltip_text = String(row["blurb"])
-		var key := String(k)
-		sb.value_changed.connect(func(v: float) -> void:
-			if _syncing or _actor == null:
-				return
-			(_actor.data["settings"] as Dictionary)[key] = v
-			_actor.save())
-		r.add_child(sb)
-		_setting_boxes[k] = sb
-		_setting_rows[k] = r
+	_settings = SchemaForm.bound(ActorSteps.SETTINGS, func(k: String) -> Variant:
+		return _actor.settings()[k] if _actor != null else null, func(k: String, v: Variant) -> void:
+			if _actor != null:
+				(_actor.data["settings"] as Dictionary)[k] = float(v)
+				_actor.save())
+	_advanced.add_child(_settings)
 	_body.visible = false
 	_fill_pick()
 	_show_renderer()

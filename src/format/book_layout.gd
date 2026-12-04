@@ -42,7 +42,6 @@ const MAX_STRETCH := 2.6
 const SQUEEZE := 0.2
 const TITLE_FS := 60
 const TITLE_SINK := 300.0
-const FOLIO_FS := 22
 ## A footnote's mark and its words, as shares of the body size; its line pitch over its size; the room over the notes, under their
 ## rule, in note lines; the rule's length as a share of the column; and the most lines one note takes (cut with an ellipsis).
 const MARK_SHARE := 0.56

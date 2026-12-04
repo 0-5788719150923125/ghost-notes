@@ -254,12 +254,12 @@ func _field(kind: String) -> Dictionary:
 	var fields := Surroundings.fields_of(kind)
 	var drawn := Surroundings.values_of(Surroundings.element({"kind": kind, "seed": SEED}))
 	for n in fields:
-		var r: Dictionary = fields[n]
-		if not (String(r.get("type", "")) in ["float", "int"] and r.has("min") and r.has("max")):
+		var r := Types.resolve(fields[n] as Dictionary)
+		if not (String(r.get("control", "")) == "number" and r.has("min") and r.has("max")):
 			continue
 		for u in [0.37, 0.63, 0.9]:
 			var v: Variant = lerpf(float(r["min"]), float(r["max"]), u)
-			if String(r["type"]) == "int":
+			if bool(r.get("whole", false)):
 				v = roundi(float(v))
 			if not is_equal_approx(float(v), float(drawn.get(n, -INF))):
 				return {"name": n, "value": v}

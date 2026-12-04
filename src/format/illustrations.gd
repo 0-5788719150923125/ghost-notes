@@ -348,13 +348,6 @@ static func ref_prompt(which: String, kind := "image") -> String:
 	return v if not v.is_empty() else String(REF_PROMPT_DEFAULTS[which][kind])
 
 
-static func set_ref_prompt(which: String, text: String, kind := "image") -> void:
-	var all := _all_prompts(which)
-	# the default, written back, is stored as "the default" - so it keeps following it
-	all[kind] = "" if text.strip_edges() == String(REF_PROMPT_DEFAULTS[which][kind]) else text
-	_write("ref_prompts_" + which, all)
-
-
 static func _all_prompts(which: String) -> Dictionary:
 	var raw: Variant = _read("ref_prompts_" + which, {})
 	return (raw as Dictionary).duplicate() if raw is Dictionary else {}

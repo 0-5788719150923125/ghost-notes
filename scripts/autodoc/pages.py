@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Tuple, Optional
 
+from autodoc import types
 from autodoc.render import summary
 from autodoc.base import ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_of, script_paths, warn
 from autodoc.maps import BOOT, CAPABILITY_WHERE, CLI_FLAGS, FOLDERS, GODOT_FLAGS, MACHINES, PLATFORMS, TOP_LEVEL, UPWARD
@@ -20,28 +21,62 @@ from autodoc.kit import Block, entry, field_table, link, page, schema_table, tab
 # ---------------------------------------------------------------------------
 
 SCENE_BASES = {"GhostScene", "Scene3D"}
+# Where a scene written as data is declared, by its name (GhostScene.DECLARED): the declaration alone is the scene.
+DECLARED_DIR = ROOT / "data" / "scenes"
+
+
+def declaration_of(name: str) -> Dict[str, Any]:
+    """The declaration of the scene [name] (`data/scenes/<name>.json`), {} for a coded scene."""
+    path = DECLARED_DIR / f"{name}.json"
+    if not path.exists():
+        return {}
+    try:
+        got = json.loads(path.read_text())
+    except ValueError as e:
+        warn(f"{path.relative_to(ROOT)} does not parse: {e}")
+        return {}
+    return got if isinstance(got, dict) else {}
+
+
+def declared_options(decl: Dict[str, Any], name: str) -> List[Any]:
+    """A declaration's table [name] as the options an entry may tell it: a map's names, a list's plain items."""
+    t = decl.get("tables", {}).get(name)
+    rows = t.get("rows") if isinstance(t, dict) else None
+    if isinstance(rows, dict):
+        return list(rows)
+    return [o for o in rows if type(o) in (str, int, float)] if isinstance(rows, list) else []
 
 
 class Scene:
-    def __init__(self, script: Script) -> None:
-        t = script.text
+    """A scene: a script that extends a scene base, or a declaration with no script ([script] None)."""
+
+    def __init__(self, script: Optional[Script], name: str = "") -> None:
+        t = script.text if script else ""
         self.script = script
         self.behaviors: List[str] = []
         self.group = ""
+        self.declaration = declaration_of(name) if name else {}
         kind = re.search(r'render_kind\s*=\s*"(\w+)"', t)
-        self.render_kind = kind.group(1) if kind else ("scene3d" if script.extends == "Scene3D" else "canvas")
+        self.render_kind = kind.group(1) if kind else ("scene3d" if script and script.extends == "Scene3D" else "canvas")
         self.oneshot = 'lifecycle = "oneshot"' in t
         self.morph_in = _first(t, r'morph_in\s*=\s*"(\w+)"')
         self.morph_out = _first(t, r'morph_out\s*=\s*"(\w+)"')
-        self.layers = sorted(set(re.findall(r'add_layer\(\s*"(\w+)"', t)))
+        steps = self.declaration.get("steps", [])
+        self.layers = sorted(set(re.findall(r'add_layer\(\s*"(\w+)"', t))
+                             | {str(st["layer"]) for st in steps if isinstance(st, dict) and "layer" in st})
 
 
 def collect_scenes() -> Tuple[Dict[str, Scene], List[str]]:
     """All scenes on disk, annotated with their Director registration: (name -> Scene, the roster's
     group headings in order). A scene is a script that extends a scene base; the roster beside them
     is a registry, not one. Its groups are the comments over its entries."""
-    scenes = {p.stem: Scene(s) for p in sorted(SCENES_DIR.glob("*.gd"))
+    scenes = {p.stem: Scene(s, p.stem) for p in sorted(SCENES_DIR.glob("*.gd"))
               for s in [script_at(p)] if s.extends in SCENE_BASES}
+    for p in sorted(DECLARED_DIR.glob("*.json")):
+        if p.stem in scenes:
+            warn(f"src/legacy/scenes/{p.stem}.gd stands in for data/scenes/{p.stem}.json: a declared scene has no file")
+        else:
+            scenes[p.stem] = Scene(None, p.stem)
     roster = const_source((SCENES_DIR / "roster.gd").read_text(), "SCENES")
     if not roster:
         warn("could not parse SceneRoster.SCENES")
@@ -52,12 +87,12 @@ def collect_scenes() -> Tuple[Dict[str, Scene], List[str]]:
         if s.startswith("#"):
             group = s.lstrip("# ").strip()
             continue
-        m = re.search(r'"path":\s*"res://src/legacy/scenes/(\w+)\.gd".*?"behavior":\s*"(\w+)"', s)
+        m = re.search(r'"path":\s*"res://(?:src/legacy/scenes/(\w+)\.gd|data/scenes/(\w+)\.json)".*?"behavior":\s*"(\w+)"', s)
         if not m:
             continue
-        name, behavior = m.groups()
+        name, behavior = m.group(1) or m.group(2), m.group(3)
         if name not in scenes:
-            warn(f"SceneRoster.SCENES registers scenes/{name}.gd which does not exist")
+            warn(f"SceneRoster.SCENES registers {name}, which has no scene file or declaration")
             continue
         scenes[name].behaviors.append(behavior)
         scenes[name].group = group
@@ -94,18 +129,23 @@ def scene_entry(name: str, info: Scene) -> List[Block]:
         [f"morph out: `{info.morph_out}`"] if info.morph_out else []) + (
         ["layers: " + ", ".join(f"`{k}`" for k in info.layers)] if info.layers else [])
     told: List[Block] = []
-    fields = const(s.text, "FIELDS", {})
+    decl = info.declaration
+    fields = decl.get("fields", {}) if decl else const(s.text, "FIELDS", {}) if s else {}
+
+    def listed(table_: str) -> List[Any]:
+        return declared_options(decl, table_) if decl else options(s.text, table_)
+
     if fields:
         # What an entry can tell it (GhostScene.choice, number): its settings, each the seed's until told
         rows = []
         for k, row in fields.items():
-            if row.get("type") == "num":
+            if row.get("type") != "choice":
                 lo, hi = (row.get("range") or [None, None])[:2]
                 said = f"`{lo}` to `{hi}`"
             else:
-                names = options(s.text, str(row.get("names", ""))) if row.get("names") else []
+                names = listed(str(row.get("names", ""))) if row.get("names") else []
                 shown: List[str] = []
-                for o in options(s.text, str(row.get("options", ""))):
+                for o in listed(str(row.get("options", ""))):
                     o = str(names[o]) if names and type(o) is int and o < len(names) else str(o)
                     if o not in shown:
                         shown.append(o)
@@ -113,15 +153,17 @@ def scene_entry(name: str, info: Scene) -> List[Block]:
             rows.append([f"`{k}` {row.get('label', '')}", said, md(str(row.get("blurb", "")))])
         told = ["An entry can tell it, under `set` (unset, the seed draws one; a number may be told as a "
                 "narrower range, `[lo, hi]`):", table(["Setting", "Options", "What it sets"], rows)]
-    return entry(f"`{name}` ({flags})", None, full_doc(s.doc), " · ".join(facts), *told,
-                 f"Source: {link(s.rel)} (extends `{s.extends}`)", level=3,
-                 missing=f"scenes/{name}.gd has no doc comment")
+    source = (f"Source: {link(s.rel)} (extends `{s.extends}`)" if s else
+              f"Declared in {link(f'data/scenes/{name}.json')}, played by `ScenePlay` on a plain `GhostScene`")
+    doc = full_doc(s.doc) if s else f"{decl.get('label', name)}."
+    return entry(f"`{name}` ({flags})", None, doc, md(str(decl.get("blurb", ""))) if decl else None,
+                 " · ".join(facts), *told, source, level=3, missing=f"scenes/{name}.gd has no doc comment")
 
 
 def scenes_source(scenes: Dict[str, Scene], groups: List[str]) -> List[Block]:
     blocks: List[Block] = [
-        f"{len(scenes)} scenes under `src/legacy/scenes/`, one class per file, "
-        "each documented by its own leading doc comment (reproduced here). "
+        f"{len(scenes)} scenes: under `src/legacy/scenes/`, one class per file, "
+        "each documented by its own leading doc comment (reproduced here), and under `data/scenes/`, a declaration each. "
         "A scene is a seeded **definition** (`build_params(rng)`) modulated "
         "by audio (`update`) and drawn through a view; registration in "
         "`SceneRoster.SCENES` pairs it with one or more **behaviors** "
@@ -130,6 +172,9 @@ def scenes_source(scenes: Dict[str, Scene], groups: List[str]) -> List[Block]:
         "`morph in/out` are the typed geometries a scene can continuously "
         "hand over across a cut; `layers` are the [Layer](layers.md) "
         "components it composes.",
+        "A scene **written as data** is declared in `data/scenes/<its name>.json` and played by `ScenePlay`: "
+        "its file is only its name, the pick key, and its description (its settings, tables and layers are the "
+        "declaration's; the grammar is `src/scene/scene_play.gd`'s header).",
         "## Adding a scene",
         ADD_A_SCENE.rstrip(),
     ]
@@ -350,16 +395,16 @@ def surroundings_source(card: Script, sur: Script) -> List[Block]:
 
     def roll(f: Dict[str, Any]) -> str:
         r = f.get("roll")
-        if isinstance(r, list) and len(r) == 2 and all(type(x) in (int, float) for x in r):
-            return f"{r[0]:g} to {r[1]:g}"
+        if isinstance(r, list) and len(r) in (2, 3) and all(type(x) in (int, float) for x in r):
+            return f"{r[0]:g} to {r[1]:g}" + (f", on a grid of {r[2]:g}" if len(r) == 3 else "")
         if isinstance(r, list):
             return ", ".join(f"`{o}`" for o in r)
         return "never: its default until set"
 
     def fields_table(fields: Dict[str, Any]) -> List[str]:
         return table(["Property", "What it is", "Type", "Bounds", "Rolled in"],
-                     ([f"`{k}` {text(f, 'label')}", md(text(f, "blurb")), f"`{text(f, 'type')}`", bounds(f), roll(f)]
-                      for k, f in fields.items() if isinstance(f, dict)))
+                     ([f"`{k}` {text(f, 'label')}", md(text(f, "blurb")), f"`{text(f, 'type')}`", bounds(types.resolve(f)),
+                       roll(f)] for k, f in fields.items() if isinstance(f, dict)))
 
     sounds = sur.const("SOUND_FIELDS", {})
     blocks: List[Block] = [

@@ -85,10 +85,10 @@ func _ready() -> void:
 	# what a take is said from
 	var sig := _ed.take_sig(BODY)
 	_ok(sig.length() == 64 and sig == _ed.take_sig(BODY), "the same words in the same voices: the same take")
-	var pace := _ed._cast._rate.value
-	_ed._cast._rate.value = pace + 0.2
+	var pace := float(_ed._cast.slot_cfg(_ed._cast.slot)["pace"])
+	_ed._cast._slot_write("pace", pace + 0.2)
 	var paced := _ed.take_sig(BODY)
-	_ed._cast._rate.value = pace
+	_ed._cast._slot_write("pace", pace)
 	_ok(_ed.take_sig(BODY + " Seven.") != sig and paced != sig and _ed.take_sig(BODY) == sig,
 		"the controls: another word, another pace - each another take")
 
@@ -106,9 +106,9 @@ func _ready() -> void:
 	side.close()
 	feed.path = wav
 	_ok(_ed.kept_take(BODY) == wav, "said from these words in these voices, the episode's take is the reading's")
-	_ed._cast._rate.value = pace + 0.2
+	_ed._cast._slot_write("pace", pace + 0.2)
 	var changed := _ed.kept_take(BODY)
-	_ed._cast._rate.value = pace
+	_ed._cast._slot_write("pace", pace)
 	feed.path = ""
 	var none := _ed.kept_take(BODY)
 	feed.path = wav
@@ -136,10 +136,10 @@ func _ready() -> void:
 	_ok(_begun == 2 and _ed._stream.live(), "and Play plays it again from the top")
 	_ed._stream.stop()
 	_ok(_ended == 1 and not _ed.take_playing() and not _ed._stream.has_reading(), "Stop ends it")
-	_ed._cast._rate.value = pace + 0.2
+	_ed._cast._slot_write("pace", pace + 0.2)
 	_ed._stream.play()
 	_ok(_begun == 2 and not _ed.take_playing(), "the control: a voice changed, Play plays no take")
-	_ed._cast._rate.value = pace
+	_ed._cast._slot_write("pace", pace)
 
 	# an export: a copy, nothing said again
 	var out: String = await _ed.export_take()

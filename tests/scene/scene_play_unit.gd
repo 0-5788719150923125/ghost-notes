@@ -1,0 +1,247 @@
+extends "res://tests/unit_case.gd"
+
+## scene_play_unit - a scene written as data ([code]src/scene/scene_play.gd[/code], played by [GhostScene]). No renderer,
+## no tree.
+##
+##   a unit of tests/scene/scene_units_check.gd (`-- --only=scene_play_unit`)
+##
+## - A declaration draws what its coded twin draws, in the order written: the same layers told the same settings, the same
+##   state, the same params, on every seed. Control: the same declaration with one draw moved is not its twin.
+## - What an entry tells it is taken (a choice by name, a number: the scene's own `choice` and `number` on the
+##   declaration's rows), and telling the drawn values moves nothing.
+## - An unknown name is an error that names it (a layer, a layer's setting, a let, a table, a mood), and a value that moves
+##   has no place in a layer's settings. Control: the fixture's own error is empty.
+## - Every declaration in data/scenes/ is its scene alone (no scene file of its name stands in for it), builds clean on every
+##   seed, reaches each option of its choices, and the roster's inspector rows show its settings.
+
+const SEEDS := 24
+
+## A small declaration with every source a build reads.
+const FIXTURE := {
+	"label": "Fixture", "blurb": "A unit's scene.", "framing": "field",
+	"view": {"move": 0.01, "zoom": {"signal": "energy", "times": 0.1}},
+	"fields": {
+		"kind": {"label": "Kind", "type": "choice", "options": "kinds", "blurb": "Which kind."},
+		"n": {"label": "Pools", "type": "count", "range": [2, 6], "blurb": "How many pools."},
+	},
+	"tables": {"kinds": {"blurb": "Two kinds.",
+		"rows": {"a": {"r": [0.1, 0.2], "lit": true}, "b": {"r": [0.5, 0.6], "lit": false}}}},
+	"steps": [
+		{"let": "scheme", "scheme": ["teal", "ash"]},
+		{"let": "kind", "field": "kind"},
+		{"layer": "bed", "set": {
+			"hue": {"of": "scheme.accent"},
+			"sat": {"roll": [0.4, 0.8], "times": {"of": "scheme.sat"}, "min": 0.05, "max": 1.0},
+			"val": {"roll": [{"of": "kind.r.0"}, {"of": "kind.r.1"}]},
+			"pools": {"field": "n"}}},
+		{"let": "k", "roll": [1, 3], "type": "count"},
+		{"layer": "fog", "repeat": {"of": "k"}, "set": {
+			"hue": {"hue_at": [{"of": "index", "plus": 1}, {"of": "k", "plus": 1}]},
+			"alpha": {"roll": [0.02, 0.04]},
+			"count": {"roll": [3, 5], "type": "count"},
+			"swirl": {"chance": 0.5}}},
+		{"layer": "dust", "when": {"of": "kind.lit"}, "chance": 0.5, "set": {"hue": {"vary": 0.5}, "count": 12}},
+	],
+	"params": {"mood": {"of": "scheme.name"}, "kind": {"of": "kind.name"}, "k": {"of": "k"},
+		"light": {"if": {"of": "kind.lit"}, "then": "lit", "else": "dark"}, "first": {"of": "kind.name", "is": "a"}},
+}
+
+var _fails := 0
+var _stub: GDScript
+
+
+func _ok(cond: bool, what: String) -> void:
+	if cond:
+		print("  ok   ", what)
+	else:
+		_fails += 1
+		print("  FAIL ", what)
+
+
+func _initialize() -> void:
+	_stub = GDScript.new()
+	_stub.source_code = "extends GhostScene\n"
+	_stub.reload()
+	_twin()
+	_told()
+	_errors()
+	_declarations()
+	print("scene_play_unit: %s" % ("ALL OK" if _fails == 0 else "%d FAILED" % _fails))
+	quit(0 if _fails == 0 else 1)
+
+
+# ---------------------------------------------------------------------------
+# A declaration and its coded twin
+# ---------------------------------------------------------------------------
+
+func _twin() -> void:
+	var same := 0
+	var kinds := {}
+	for seed in SEEDS:
+		var made := _declared(FIXTURE, seed)
+		var want := _coded(seed)
+		if _text(made[0]) == _text(want[0]) and made[1] == want[1]:
+			same += 1
+		kinds[String((made[0] as Dictionary).get("kind", ""))] = true
+	_ok(same == SEEDS, "a declaration draws what its coded twin draws, on %d of %d seeds" % [same, SEEDS])
+	_ok(kinds.size() == 2, "the seeds reach both kinds")
+	var moved: Dictionary = FIXTURE.duplicate(true)
+	var steps: Array = moved["steps"]
+	var k: Variant = steps[3]
+	steps.remove_at(3)
+	steps.insert(2, k)                     # the roll before the bed instead of after it
+	var differ := 0
+	for seed in SEEDS:
+		if _declared(moved, seed)[1] != _coded(seed)[1]:
+			differ += 1
+	_ok(differ > SEEDS / 2, "control: one draw moved earlier is not its twin (%d of %d seeds differ)" % [differ, SEEDS])
+
+
+## The fixture as a scene built from [param seed]: [params, its layers' settings and state].
+func _declared(decl: Dictionary, seed: int, told := {}) -> Array:
+	var s: GhostScene = _stub.new()
+	s.declaration = decl
+	if not told.is_empty():
+		s.spec = {"set": told}
+	s.init_with_seed(seed)
+	var out := [s.params, _layers(s.layers), (s.get("_play") as ScenePlay).error, s.chosen.duplicate()]
+	s.free()
+	return out
+
+
+## The fixture written as a coded scene draws it: [params, its layers' settings and state].
+func _coded(seed: int) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	var layers: Array = []
+	var sch := Scheme.among(["teal", "ash"], rng)
+	var kind: String = ["a", "b"][rng.randi() % 2]
+	var r: Array = [0.1, 0.2] if kind == "a" else [0.5, 0.6]
+	layers.append(Layer.make("bed", rng, {"hue": sch.accent, "sat": clampf(sch.sat * rng.randf_range(0.4, 0.8), 0.05, 1.0),
+		"val": rng.randf_range(r[0], r[1]), "pools": rng.randi_range(2, 6)}))
+	var k := rng.randi_range(1, 3)
+	for i in k:
+		layers.append(Layer.make("fog", rng, {"hue": sch.hue_at(i + 1, k + 1), "alpha": rng.randf_range(0.02, 0.04),
+			"count": rng.randi_range(3, 5), "swirl": rng.randf() < 0.5}))
+	if kind == "a" and rng.randf() < 0.5:
+		layers.append(Layer.make("dust", rng, {"hue": sch.vary(rng, 0.5), "count": 12}))
+	return [{"mood": sch.name, "kind": kind, "k": k, "light": "lit" if kind == "a" else "dark", "first": kind == "a"},
+		_layers(layers)]
+
+
+func _layers(layers: Array) -> String:
+	var out := PackedStringArray()
+	for l in layers:
+		var layer: Layer.Base = l
+		out.append("cfg %s" % _text(layer.cfg))
+		for prop in layer.get_property_list():
+			if int(prop["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE and prop["name"] != "cfg":
+				out.append("  %s=%s" % [prop["name"], _text(layer.get(prop["name"]))])
+	return "\n".join(out)
+
+
+## A value as text, a number by its exact bits whatever its sort.
+func _text(v: Variant) -> String:
+	if v is RandomNumberGenerator:
+		return "rng@%d" % (v as RandomNumberGenerator).state
+	if v is int or v is float:
+		return var_to_str(float(v))
+	if v is Dictionary:
+		var parts := PackedStringArray()
+		for key in v:
+			parts.append("%s:%s" % [key, _text(v[key])])
+		return "{%s}" % ", ".join(parts)
+	if v is Array:
+		var items := PackedStringArray()
+		for x in v:
+			items.append(_text(x))
+		return "[%s]" % ", ".join(items)
+	if v is Object:
+		return "<%s>" % (v as Object).get_class()
+	return var_to_str(v)
+
+
+# ---------------------------------------------------------------------------
+# What an entry tells it
+# ---------------------------------------------------------------------------
+
+func _told() -> void:
+	var taken := 0
+	var still := 0
+	for seed in 8:
+		var plain := _declared(FIXTURE, seed)
+		var other := "b" if String((plain[0] as Dictionary)["kind"]) == "a" else "a"
+		var told := _declared(FIXTURE, seed, {"kind": other, "n": 5})
+		if String((told[0] as Dictionary)["kind"]) == other and (told[3] as Dictionary).get("n") == 5 \
+				and String((told[3] as Dictionary).get("kind")) == other:
+			taken += 1
+		var drawn := _declared(FIXTURE, seed, {"kind": (plain[3] as Dictionary)["kind"], "n": [2, 6]})
+		if drawn[1] == plain[1] and _text(drawn[0]) == _text(plain[0]):
+			still += 1
+	_ok(taken == 8, "a choice told by name and a number told are taken (%d of 8)" % taken)
+	_ok(still == 8, "telling the drawn choice and a number's whole range moves nothing (%d of 8)" % still)
+
+
+# ---------------------------------------------------------------------------
+# Names
+# ---------------------------------------------------------------------------
+
+func _errors() -> void:
+	_ok(String(_declared(FIXTURE, 1)[2]).is_empty(), "control: the fixture builds with no error")
+	var cases := {
+		"no layer named 'smog'": {"layer": "smog"},
+		"has no setting 'glow'": {"layer": "fog", "set": {"glow": 1.0}},
+		"no value named 'nothing'": {"layer": "fog", "set": {"hue": {"of": "nothing"}}},
+		"no table named 'airs'": {"let": "air", "pick": "airs"},
+		"no mood named 'plaid'": {"let": "scheme", "scheme": ["plaid"]},
+		"read each frame": {"layer": "fog", "set": {"alpha": {"signal": "energy"}}},
+	}
+	for why in cases:
+		var bad: Dictionary = FIXTURE.duplicate(true)
+		(bad["steps"] as Array).append(cases[why])
+		var err := String(_declared(bad, 1)[2])
+		_ok(err.contains(why), "an error names it: %s" % why)
+
+
+# ---------------------------------------------------------------------------
+# The declarations shipped
+# ---------------------------------------------------------------------------
+
+func _declarations() -> void:
+	var names: Array = []
+	for f in DirAccess.get_files_at(GhostScene.DECLARED):
+		if f.ends_with(".json"):
+			names.append(f.get_basename())
+	_ok(not names.is_empty(), "data/scenes/ holds declarations")
+	for name in names:
+		_ok(SceneRoster.path_of(name).ends_with(".json"), "%s: no scene file of its name stands in for it" % name)
+		var errors := 0
+		var chosen := {}
+		for seed in SEEDS:
+			var s := SceneRoster.make(name)
+			s.init_with_seed(seed * 7919 + 1)
+			if not (s.get("_play") as ScenePlay).error.is_empty():
+				errors += 1
+			if s.layers.is_empty():
+				errors += 1
+			for key in s.chosen:
+				if not chosen.has(key):
+					chosen[key] = {}
+				chosen[key][str(s.chosen[key])] = true
+			s.free()
+		_ok(errors == 0, "%s builds clean with layers on %d seeds" % [name, SEEDS])
+		var rows := SceneRoster.fields_of(name)
+		var d := GhostScene.declaration_named(name)
+		var fields := GhostScene.fields_in(d)
+		_ok(rows.size() == fields.size() and not rows.is_empty(),
+			"%s: the inspector shows its %d settings" % [name, rows.size()])
+		for key in fields:
+			var row: Dictionary = fields[key]
+			if String(row["type"]) == "choice":
+				var options := GhostScene.table_in(d, String(row.get("options", "")))
+				var reached := (chosen.get(key, {}) as Dictionary).size()
+				_ok(reached == options.size(), "%s: the seeds reach every %s (%d of %d)" % [name, key, reached, options.size()])
+				_ok((rows[key]["options"] as Array).front() == "", "%s: %s's row leaves it to the seed first" % [name, key])
+			else:
+				_ok(String(rows[key]["type"]) == "num" and rows[key]["default"] == row["range"],
+					"%s: %s's row shows its range %s" % [name, key, str(row["range"])])

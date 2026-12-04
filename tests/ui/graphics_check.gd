@@ -108,6 +108,10 @@ func _defaults() -> void:
 
 func _tiers() -> void:
 	print("-- the tier reaches the stage")
+	# From the live column's defaults, whatever the author chose: set here in memory, as a probe's Settings never reach the disk,
+	# and theirs put back at the end ([method _restore])
+	for key in Graphics.SETTINGS:
+		Settings.write(Graphics.SECTION, Graphics.key_of(String(key), "live"), Graphics.default_of(String(key), "live"))
 	var st := SubViewport.new()
 	st.size = Vector2i(2880, 1620)
 	add_child(st)

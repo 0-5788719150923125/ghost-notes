@@ -722,7 +722,8 @@ func _show_title() -> String:
 func _spec() -> Dictionary:
 	var body := Manuscript.strip_frontmatter(_doc.pull())
 	return {"title": _show_title(), "byline": _show_byline(), "names": _names_of(null), "uploads_as": _uploads_as(),
-		"brief": TablePrompts.brief(body), "deck": CardDeck.of(body), "fixed": FixedTable.parse(body),
+		"brief": TablePrompts.brief(body), "deck": CardDeck.of(body),
+			"fixed": FixedTable.carried(FixedTable.parse(body), _laid_dir()),
 			"hand": TablePrompts.hand_of(body),
 		"chooses": CardDeck.chooses(body), "voices": reading.cast_names(), "seats": reading.cast_seats(),
 			"said_word": reading.reader_said_word(),
@@ -1072,6 +1073,13 @@ func _new_episode() -> void:
 	_open_episode()
 
 
+## The folder of the episode up now where a set dresser lays its table (what it carries locked stands fixed there, [method
+## FixedTable.carried]); "" for none, or one whose format sets its own (the desk, the studio: what they carry is on the Format
+## card's rows).
+func _laid_dir() -> String:
+	return _episode.dir if _episode != null and not _episode.own_set() else ""
+
+
 ## A new episode begun by hand ([method TableEpisode.begin_by_hand]): a fresh seed, written at once, nothing asked of an agent.
 func new_by_hand() -> void:
 	if Settings.is_read_only():
@@ -1080,7 +1088,7 @@ func new_by_hand() -> void:
 	_new_episode()
 	if _episode == null:
 		return
-	var err := _episode.begin_by_hand(1, FixedTable.parse(_text.text) if _text != null else {})
+	var err := _episode.begin_by_hand(1, FixedTable.carried(FixedTable.parse(_text.text) if _text != null else {}, _laid_dir()))
 	_set_status(("Could not begin it: " + err) if not err.is_empty()
 		else "Episode #%d is yours: write each part with its ✎ on the Pipeline card." % _episode.seed)
 	_mark_stale()

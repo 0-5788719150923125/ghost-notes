@@ -1,0 +1,78 @@
+{
+	"label": "Snowfall",
+	"blurb": "A quiet field of falling snow over a soft color bed: flakes drift down and gust sideways with the treble, as powder, a flurry, a blizzard or a hoar frost.",
+	"framing": "field",
+	"view": {"move": 0.02, "zoom": 0.03},
+	"fields": {
+		"snow": {"label": "Snow", "type": "choice", "options": "snows",
+			"blurb": "What kind of snow falls: fine powder, a flurry of fat slow flakes, a blizzard, or a sparse hoar frost of real crystals."},
+		"whiteout": {"label": "Whiteout", "type": "fraction", "range": [0.35, 0.55],
+			"blurb": "How close a blizzard's veil comes to a whiteout at its thickest, when there is one."}
+	},
+	"tables": {
+		"snows": {
+			"blurb": "Snow is a weather before it is a color: flake size, count and fall speed are one choice; `fog` and `veil` are chances, `val` the bed. `habits` is the crystal morphology the weather produces, as weights over Crystal.HABITS: habit follows temperature and complexity follows supersaturation (the Nakaya diagram). `density` is the floor and gain of the audio-driven flake count: a blizzard is loud at its quietest, a hoar frost barely moves.",
+			"rows": {
+				"powder": {"moods": ["glacier", "bone", "ash", "abyss", "teal", "violet", "dawn", "rose"],
+					"count": [260, 380], "size": [0.0035, 0.005], "fall": [0.06, 0.10],
+					"crystal": [0.10, 0.25], "fog": 0.70, "veil": 0.0, "val": [0.20, 0.30],
+					"habits": {"column": 0.45, "needle": 0.30, "plate": 0.25},
+					"complexity": [0.0, 0.2], "rime": [0.0, 0.1], "density": [0.30, 0.75]},
+				"flurry": {"moods": ["glacier", "sodium", "dawn", "rose", "violet", "bone", "teal", "abyss"],
+					"count": [55, 110], "size": [0.012, 0.020], "fall": [0.045, 0.08],
+					"crystal": [0.55, 0.85], "fog": 0.45, "veil": 0.0, "val": [0.22, 0.34],
+					"habits": {"stellar": 0.45, "sectored": 0.30, "fern": 0.15, "capped": 0.10},
+					"complexity": [0.5, 0.8], "rime": [0.1, 0.35], "density": [0.35, 0.70]},
+				"blizzard": {"moods": ["ash", "glacier", "abyss", "bone", "teal", "violet", "sodium", "brass"],
+					"count": [340, 480], "size": [0.005, 0.008], "fall": [0.20, 0.34],
+					"crystal": [0.15, 0.35], "fog": 0.90, "veil": 0.95, "val": [0.12, 0.22],
+					"habits": {"plate": 0.35, "column": 0.30, "bullet": 0.20, "stellar": 0.15},
+					"complexity": [0.0, 0.25], "rime": [0.5, 1.0], "density": [0.62, 0.95]},
+				"hoar": {"moods": ["glacier", "teal", "bone", "violet", "abyss", "magenta", "ash", "dawn"],
+					"count": [150, 240], "size": [0.009, 0.014], "fall": [0.03, 0.06],
+					"crystal": [0.80, 1.0], "fog": 0.35, "veil": 0.0, "val": [0.24, 0.36],
+					"habits": {"fern": 0.40, "stellar": 0.35, "sectored": 0.25},
+					"complexity": [0.75, 1.0], "rime": [0.0, 0.05], "density": [0.55, 0.45]}
+			}
+		}
+	},
+	"steps": [
+		{"let": "snow", "field": "snow"},
+		{"let": "scheme", "scheme": {"of": "snow.moods"}},
+		{"layer": "bed", "set": {
+			"hue": {"of": "scheme.hue"},
+			"sat": {"roll": [0.5, 0.9], "times": {"of": "scheme.sat"}, "min": 0.05, "max": 1.0},
+			"val": {"roll": {"of": "snow.val"}},
+			"pools": {"roll": [2, 4], "type": "count"}
+		}},
+		{"layer": "volumetric", "chance": {"of": "snow.fog"}, "blurb": "Volumetric fog rolling low under the snow, behind the flakes.",
+			"set": {"mode": "fog", "hue": {"vary": 1}}},
+		{"let": "count", "roll": {"of": "snow.count"}, "type": "count"},
+		{"let": "crystal", "roll": {"of": "snow.crystal"}},
+		{"layer": "snow", "blurb": "Snow is near-white whatever lights it, so the mood only tints it faintly. The crystal bank is enough distinct geometries that counting flakes runs out of patience before shapes, scaled to the field.",
+			"set": {
+				"hue": {"hue_at": [1, 3]},
+				"sat": {"of": "scheme.sat", "times": 0.18, "min": 0.02, "max": 0.35},
+				"count": {"of": "count"},
+				"size": {"roll": {"of": "snow.size"}},
+				"fall": {"roll": {"of": "snow.fall"}},
+				"crystal_frac": {"of": "crystal"},
+				"bank": {"of": "count", "over": 12, "plus": 8, "min": 10, "max": 32, "type": "count"},
+				"habits": {"of": "snow.habits"},
+				"complexity": {"roll": {"of": "snow.complexity"}},
+				"rime": {"roll": {"of": "snow.rime"}},
+				"density_floor": {"of": "snow.density.0"},
+				"density_gain": {"of": "snow.density.1"}
+			}},
+		{"layer": "veil", "chance": {"of": "snow.veil"},
+			"blurb": "A blizzard needs more obscuring than the snow's own squalls: a veil in front, swelling on loud passages, closes the view to a whiteout.",
+			"set": {
+				"hue": {"of": "scheme.hue"},
+				"sat": {"of": "scheme.sat", "times": 0.12, "min": 0.01, "max": 0.2},
+				"val": 1.0, "floor": 0.08, "gain": 0.9,
+				"max": {"field": "whiteout"}
+			}}
+	],
+	"params": {"hue": {"of": "scheme.hue"}, "mood": {"of": "scheme.name"}, "snow": {"of": "snow.name"},
+		"count": {"of": "count"}, "crystal": {"of": "crystal"}}
+}

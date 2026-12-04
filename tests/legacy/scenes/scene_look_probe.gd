@@ -65,8 +65,7 @@ func _parse_args() -> void:
 
 
 func _shoot(sv: int) -> void:
-	var path := "res://src/legacy/scenes/%s.gd" % _scene
-	if not ResourceLoader.exists(path):
+	if SceneRoster.path_of(_scene).is_empty():
 		print("scene_look_probe: no such scene '%s'" % _scene)
 		return
 	var vp := SubViewport.new()
@@ -76,7 +75,7 @@ func _shoot(sv: int) -> void:
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(vp)
 	var t0 := Time.get_ticks_usec()
-	var sc = load(path).new()
+	var sc := SceneRoster.make(_scene)
 	vp.add_child(sc)                       # parented BEFORE init: it sizes off the viewport
 	sc.init_with_seed(sv, _behavior)
 	print("--- %s seed %d (built in %d ms): %s ---"

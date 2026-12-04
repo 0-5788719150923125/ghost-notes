@@ -138,12 +138,6 @@ static func _rx(pattern: String) -> RegEx:
 	return Manuscript._rx(pattern)
 
 
-## Is [param body] a letter? Every text can be one - a letter is prose - so this is only whether it has
-## words to write.
-static func is_letter(body: String) -> bool:
-	return not Manuscript.unspoken(Manuscript.strip_frontmatter(body)).strip_edges().is_empty()
-
-
 ## The id a part of a sketch carries in its SVG, from the words a point says it with ("the figure on
 ## the bed" -> "the-figure-on-the-bed").
 static func part_id(words: String) -> String:

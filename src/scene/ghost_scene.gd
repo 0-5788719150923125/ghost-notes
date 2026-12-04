@@ -13,6 +13,9 @@ class_name GhostScene
 ##   update(features, delta)           # set state + view, then queue_redraw()
 ##   _draw()                           # begin_draw(); draw shapes around (0,0)
 ##
+## A SCENE WRITTEN AS DATA has no script: its declaration, `data/scenes/<name>.json` (the name its pick key), is played by the
+## one player ([constant PLAYER]) on a plain GhostScene ([method declared]).
+##
 ## Coordinates in _draw are centered: (0,0) is the screen middle. Call
 ## [method begin_draw] first and the view's zoom/tilt/pan/roll apply to
 ## everything you draw.
@@ -27,6 +30,14 @@ const BEHAVIORS := {
 	"drift": {"view": 1.0, "element": 0.0, "speed": 1.0},
 	"fluid": {"view": 0.3, "element": 1.0, "speed": 1.0},
 }
+
+## Where a scene written as data is declared, each `<name>.json` by its name.
+const DECLARED := "res://data/scenes"
+## The player of a declared scene ([ScenePlay]), by path: named here, it would compile wherever a scene is named.
+const PLAYER := "res://src/scene/scene_play.gd"
+
+static var _declarations := {}          # a scene file's name -> its declaration, {} for a coded scene
+static var _declaring := Mutex.new()
 
 ## Render kind - how a scene is drawn, separate from what it draws and how it moves. A scene declares one in build_params:
 ##   "canvas"    - flat 2D canvas drawing (draw_* in centered screen space). Legacy.
@@ -52,6 +63,10 @@ var spec: Dictionary = {}
 ## What each setting an entry may tell came out as, told or drawn ([method choice]): the scene's own
 ## account of its choices, for the feedback console and a test.
 var chosen := {}
+## The declaration this scene plays, found by its file's name ([method declaration_of]) unless one is handed before
+## [method init_with_seed]; {} for a coded scene. Its `fields` are what an entry may tell it ([method choice]).
+var declaration := {}
+var _play: RefCounted                   # a declared scene's player
 
 ## Identity stamped by the [Director] at creation, for telemetry / feedback capture
 ## (the feedback console writes these so a critique can be tied back to its scene).
@@ -149,13 +164,18 @@ func init_with_seed(seed_value: int, behavior_name := "drift") -> void:
 	behavior = BEHAVIORS.get(behavior_name, BEHAVIORS["drift"])
 	mod = ModBank.new(seed_value ^ 0x5bd1e995)
 	view = SceneView.new()
+	if declaration.is_empty():
+		declaration = declaration_of(get_script())
 	params = build_params(rng)
 	seed_view(rng)
 
 
-## Override: roll the typed definition. Same seed -> same scene.
-func build_params(_rng: RandomNumberGenerator) -> Dictionary:
-	return {}
+## Override: roll the typed definition. Same seed -> same scene. A declared scene's is its declaration, built.
+func build_params(rng: RandomNumberGenerator) -> Dictionary:
+	if declaration.is_empty():
+		return {}
+	_play = (load(PLAYER) as GDScript).new()
+	return _play.build(self, rng)
 
 
 # --- what a scene can be told ---------------------------------------------------------------------
@@ -165,12 +185,13 @@ func build_params(_rng: RandomNumberGenerator) -> Dictionary:
 ## telling one setting moves no draw made before or beside it; only a told setting that changes how much is drawn
 ## after it (a kind with rolls of its own, a count that sizes a loop) moves what follows.
 func choice(key: String, rng: RandomNumberGenerator) -> Variant:
-	var options := options_of(get_script(), key)
-	assert(not options.is_empty(), "%s: no options for the setting '%s'" % [get_script().resource_path, key])
+	var row: Dictionary = _fields().get(key, {})
+	var options := _listed(String(row.get("options", "")))
+	assert(not options.is_empty(), "%s: no options for the setting '%s'" % [_named(), key])
 	var drawn: Variant = options[rng.randi() % options.size()]
 	var said: Variant = told(key)
 	# an option that is an index is told by the name its row's `names` gives it, or by itself
-	var names := table_of(get_script(), String((fields_of(get_script()).get(key, {}) as Dictionary).get("names", "")))
+	var names := _listed(String(row.get("names", "")))
 	if said != null and names.has(said):
 		said = names.find(said)
 	if said != null:
@@ -187,8 +208,8 @@ func choice(key: String, rng: RandomNumberGenerator) -> Variant:
 ## or a narrower `[lo, hi]`, that number, or the same draw carried into that range. What is told is held to the
 ## scene's own range. The die is thrown either way, as in [method choice].
 func number(key: String, rng: RandomNumberGenerator) -> Variant:
-	var r: Array = (fields_of(get_script()).get(key, {}) as Dictionary).get("range", [])
-	assert(r.size() == 2, "%s: no range for the setting '%s'" % [get_script().resource_path, key])
+	var r: Array = (_fields().get(key, {}) as Dictionary).get("range", [])
+	assert(r.size() == 2, "%s: no range for the setting '%s'" % [_named(), key])
 	var whole := typeof(r[0]) == TYPE_INT and typeof(r[1]) == TYPE_INT
 	var drawn: Variant = rng.randi_range(r[0], r[1]) if whole else rng.randf_range(r[0], r[1])
 	var said: Variant = told(key)
@@ -235,8 +256,11 @@ func told(key: String) -> Variant:
 ## repeats weight the seed's pick), `names` (for options that are indices, the table of their names, which an entry may
 ## tell instead), `range` (a number's `[lo, hi]`, what the seed draws from - [method number]), `default` (null: drawn
 ## from the seed), `blurb`. What the storyboard's inspector builds its rows from ([method SceneRoster.fields_of]) and
-## docs/scenes.md shows; docs.py holds each row to the code that reads it.
+## docs/scenes.md shows; docs.py holds each row to the code that reads it. A declared scene's are its declaration's.
 static func fields_of(script: Script) -> Dictionary:
+	var d := declaration_of(script)
+	if not d.is_empty():
+		return fields_in(d)
 	var chain: Array = []
 	var s := script
 	while s != null:
@@ -250,14 +274,12 @@ static func fields_of(script: Script) -> Dictionary:
 	return out
 
 
-## The options of [param script]'s setting [param key], in the order the seed draws from them.
-static func options_of(script: Script, key: String) -> Array:
-	return table_of(script, String((fields_of(script).get(key, {}) as Dictionary).get("options", "")))
-
-
 ## [param script]'s own table [param name] (or an ancestor's) as a list: a Dictionary's keys, an
 ## Array itself; empty when there is none.
 static func table_of(script: Script, name: String) -> Array:
+	var d := declaration_of(script)
+	if not d.is_empty():
+		return table_in(d, name)
 	var s := script
 	while s != null and not name.is_empty():
 		var t: Variant = s.get_script_constant_map().get(name)
@@ -269,14 +291,96 @@ static func table_of(script: Script, name: String) -> Array:
 	return []
 
 
+## The declaration of [param script]'s scene, `<DECLARED>/<its file's name>.json`, read once and held: {} for a coded scene.
+static func declaration_of(script: Script) -> Dictionary:
+	return declaration_named(script.resource_path.get_file().get_basename() if script != null else "")
+
+
+## A new scene playing the declaration named [param name] (`<DECLARED>/<name>.json`), its [member scene_name] that name; null
+## where there is none.
+static func declared(name: String) -> GhostScene:
+	var d := declaration_named(name)
+	if d.is_empty():
+		return null
+	var scene := GhostScene.new()
+	scene.declaration = d
+	scene.scene_name = name
+	return scene
+
+
+## The declaration named [param name], read once and held: {} where there is none.
+static func declaration_named(name: String) -> Dictionary:
+	if name.is_empty():
+		return {}
+	_declaring.lock()
+	if not _declarations.has(name):
+		var path := "%s/%s.json" % [DECLARED, name]
+		var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else {}
+		if not got is Dictionary:
+			push_error("ghost: GhostScene - %s is not a declaration" % path)
+			got = {}
+		_declarations[name] = got
+	var out: Dictionary = _declarations[name]
+	_declaring.unlock()
+	return out
+
+
+## The settings of declaration [param d] as [method fields_of] rows: a choice's as it writes it, a number's `type` "num"
+## with its `range` whole where its [Types] type is.
+static func fields_in(d: Dictionary) -> Dictionary:
+	var out := {}
+	var fields: Dictionary = d.get("fields", {})
+	for key in fields:
+		var row: Dictionary = (fields[key] as Dictionary).duplicate()
+		var r: Variant = row.get("range")
+		if String(row.get("type", "")) != "choice":
+			var type := String(row.get("type", "number"))
+			var whole := Types.known(type) and bool(Types.of(type).get("whole", false))
+			row["type"] = "num"
+			if r is Array and (r as Array).size() == 2:
+				row["range"] = [int(r[0]), int(r[1])] if whole else [float(r[0]), float(r[1])]
+		row["default"] = null
+		out[key] = row
+	return out
+
+
+## Declaration [param d]'s table [param name] as a list ([method table_of]): a map's names, a list's rows; empty for none.
+static func table_in(d: Dictionary, name: String) -> Array:
+	var t: Variant = (d.get("tables", {}) as Dictionary).get(name)
+	var rows: Variant = (t as Dictionary).get("rows") if t is Dictionary else null
+	if rows is Dictionary:
+		return (rows as Dictionary).keys()
+	return rows if rows is Array else []
+
+
+## This scene's name for a message: its [member scene_name], else its script's file.
+func _named() -> String:
+	return scene_name if not scene_name.is_empty() else String(get_script().resource_path).get_file().get_basename()
+
+
+func _fields() -> Dictionary:
+	return fields_in(declaration) if not declaration.is_empty() else fields_of(get_script())
+
+
+func _listed(table: String) -> Array:
+	return table_in(declaration, table) if not declaration.is_empty() else table_of(get_script(), table)
+
+
 ## Override (optional): seed per-scene view ranges or initial state.
 func seed_view(_rng: RandomNumberGenerator) -> void:
 	pass
 
 
-## Override: read [param f], update state and [member view], then queue_redraw().
-func update(_f: AudioFeatures, _delta: float) -> void:
-	pass
+## Override: read [param f], update state and [member view], then queue_redraw(). A declared scene's is played.
+func update(f: AudioFeatures, delta: float) -> void:
+	if _play != null:
+		_play.update(self, f, delta)
+
+
+## Override: [method begin_draw], then draw around (0,0). A declared scene's layers are drawn.
+func _draw() -> void:
+	if _play != null:
+		_play.draw(self)
 
 
 ## Override (oneshot scenes only): true once the scene's sequence has finished

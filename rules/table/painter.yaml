@@ -386,10 +386,12 @@ game_model:
       THE PICTURE: the MODEL DRAWING of a character in a story - {{name}}: {{looks}} (about {{height}} cm tall). Drawn by the people who
       make this show: {{art}}
   - >-
-      ONE character, whole, from the top of its head to its feet, standing at ease, turned a little toward the RIGHT side of the page,
-      arms relaxed, whatever it always carries held as it carries it, its face calm and its mouth closed; big in the frame, its head
-      near the top and its feet near the bottom. Every picture of this character is drawn from this one, so it is clear and complete:
-      its face, build, clothes and colors.
+      ONE character, whole, from the top of its head to its feet, standing as this person stands, turned a little toward the RIGHT side
+      of the page, whatever it always carries held as it carries it, its mouth closed and its face in the expression it wears most;
+      big in the frame, its head near the top and its feet near the bottom. A DESIGNED cartoon character, not a generic figure: a
+      silhouette nobody else in the show has, shapes and proportions pushed to say who it is (its build, its posture, its one or two
+      features a person would draw first), and only the detail that reads at a glance. Every picture of this character is drawn from
+      this one, so it is clear and complete: its face, build, clothes and colors.
   - >-
       ON A FLAT MAGENTA GROUND: everything round the character is one flat, even, pure bright magenta (#FF00FF), edge to edge, like a
       chroma-key screen - no paper texture, no shadow, no floor, no ground line, no other thing. The character itself is drawn exactly in the hand
@@ -413,8 +415,9 @@ game_pose:
       clothes, colors and things it carries, in the same hand - changed in its pose alone. Never copy the model's pose.
   - when: ["!close", "!same"]
     say: >-
-      Whole, from the top of its head to its feet, at the same size on the page as the model, its feet near the bottom; the pose plain
-      and clear, as a person really does it, readable at a glance as a silhouette, its face calm or showing a little of what it feels.
+      Whole, from the top of its head to its feet, at the same size on the page as the model, its feet near the bottom; ACTED, as a
+      cartoon's key pose is drawn: one clear line of action through the body, its weight on a foot, the feeling pushed far enough to read
+      from across a room, readable at a glance as a silhouette, its face showing what it feels.
   - when: close
     say: >-
       CLOSE: its head and shoulders fill the page, the face big and clear, the expression plain, readable at a glance.

@@ -157,11 +157,6 @@ static func missing_roles(needs: Array) -> Array:
 	return needs.filter(func(r: String) -> bool: return installed_agents(r).is_empty())
 
 
-## "an AI painter", "an AI writer and painter".
-static func role_phrase(roles: Array) -> String:
-	return "an AI " + join_words(roles, "and")
-
-
 ## A gated component's tooltip. With nothing [param missing], which installed agents fill each role in
 ## [param needs]. Otherwise: what is not installed; for each unfilled role, every agent its registry supports; the
 ## agents that would fill all of them alone (a key names the same CLI in every registry); and what to do about

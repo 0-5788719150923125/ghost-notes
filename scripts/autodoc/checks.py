@@ -10,6 +10,7 @@ from fnmatch import fnmatch
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Tuple
 
+from autodoc import types
 from autodoc.base import LEGACY, ROOT, SCENES_DIR, SCRIPTS, control, folder_of, script_paths, stack_folders, warn
 from autodoc.maps import BOOT, FOLDERS, FRAME_HOOKS, HANDED, HOT_PATH, UPWARD
 from autodoc.gd import autoloads, code_of, const, find, format_definitions, format_parts, pairs, script_at, text
@@ -339,7 +340,7 @@ def _field_problems(bodies: Dict[str, str], registry: Dict[str, str], base: str)
                 out.append(f"{cls} reads `{k}` and its {name} has no row for it")
                 continue
             row = fields[k]
-            if kind != "get" and row.get("type") != kind:
+            if kind != "get" and types.control(row.get("type")) != types.control(kind):
                 out.append(f"{cls}.{name} `{k}` is a {row.get('type')}, and the code reads a {kind}")
             want = row.get("default")
             try:
@@ -354,42 +355,70 @@ def _field_problems(bodies: Dict[str, str], registry: Dict[str, str], base: str)
     return out
 
 
-def _scene_field_problems(text_: str, name: str) -> List[str]:
+def _declared_reads(v: Any, into: set) -> set:
+    """Every setting a declaration's values read (`{"field": k}`), anywhere in [v]."""
+    if isinstance(v, dict):
+        if isinstance(v.get("field"), str):
+            into.add(v["field"])
+        for x in v.values():
+            _declared_reads(x, into)
+    elif isinstance(v, list):
+        for x in v:
+            _declared_reads(x, into)
+    return into
+
+
+def _scene_field_problems(text_: str, name: str, declaration: Optional[Dict[str, Any]] = None) -> List[str]:
     """What is wrong between a scene's FIELDS and the settings it takes from an entry
     ([method GhostScene.choice] and [method GhostScene.number], steps 27 and 28): a setting chosen or numbered
     with no row of its type, a row nothing reads, a choice whose `options` (or `names`) names no table
     of the scene, a number whose `range` is not two numbers low to high, and a default (a setting is
-    the seed's until it is told). Pure, so its control runs on a made-up scene."""
+    the seed's until it is told). A scene written as data is held on its [declaration] instead: its `fields`
+    against the `{"field": k}` its steps and params read, a number's `type` a [Types] name, its tables its own.
+    Pure, so its control runs on a made-up scene."""
     out = []
-    code = code_of(text_)
-    reads = {"choice": set(re.findall(r'\bchoice\("(\w+)"', code)),
-             "num": set(re.findall(r'(?<![\w.])number\("(\w+)"', code))}
-    fields = const(text_, "FIELDS", {})
-    tables = set(re.findall(r"^const (\w+)\b", text_, re.M))
+    where = "FIELDS"
+    if declaration is not None:
+        where = "declaration's fields"
+        fields = {k: dict(row, type="choice" if row.get("type") == "choice" else "num") if isinstance(row, dict) else {}
+                  for k, row in declaration.get("fields", {}).items()}
+        read = _declared_reads([declaration.get("steps", []), declaration.get("params", {})], set())
+        reads = {"choice": {k for k in read if fields.get(k, {}).get("type") == "choice"},
+                 "num": {k for k in read if fields.get(k, {}).get("type") != "choice"}}
+        tables = set(declaration.get("tables", {}))
+        for k, row in declaration.get("fields", {}).items():
+            if isinstance(row, dict) and row.get("type") != "choice" and not types.known(row.get("type")):
+                out.append(f"{name}'s declaration's fields `{k}` is a {row.get('type')!r}: a number's type is a Types name")
+    else:
+        code = code_of(text_)
+        reads = {"choice": set(re.findall(r'\bchoice\("(\w+)"', code)),
+                 "num": set(re.findall(r'(?<![\w.])number\("(\w+)"', code))}
+        fields = const(text_, "FIELDS", {})
+        tables = set(re.findall(r"^const (\w+)\b", text_, re.M))
     for kind, verb in (("choice", "chooses"), ("num", "numbers")):
         for k in sorted(reads[kind]):
             if k not in fields:
-                out.append(f"{name} {verb} `{k}` and its FIELDS has no row for it")
+                out.append(f"{name} {verb} `{k}` and its {where} has no row for it")
             elif fields[k].get("type") != kind:
-                out.append(f"{name}.FIELDS `{k}` is a {fields[k].get('type')}, and the code reads a {kind}")
+                out.append(f"{name}'s {where} `{k}` is a {fields[k].get('type')}, and the code reads a {kind}")
     for k, row in fields.items():
         kind = row.get("type")
         if kind not in reads:
-            out.append(f"{name}.FIELDS `{k}` is a {kind!r}: a scene's setting is a choice or a num")
+            out.append(f"{name}'s {where} `{k}` is a {kind!r}: a scene's setting is a choice or a num")
             continue
         if k not in reads[kind]:
-            out.append(f"{name}.FIELDS has `{k}`, which its code never reads")
+            out.append(f"{name}'s {where} has `{k}`, which its code never reads")
         if kind == "choice":
             for part in ("options", "names"):
                 v = row.get(part)
                 if (part == "options" or v is not None) and (not isinstance(v, str) or v not in tables):
-                    out.append(f"{name}.FIELDS `{k}`: its {part} name `{v}`, which is no table of the scene")
+                    out.append(f"{name}'s {where} `{k}`: its {part} name `{v}`, which is no table of the scene")
         else:
             r = row.get("range")
             if not (isinstance(r, list) and len(r) == 2 and all(type(x) in (int, float) for x in r) and r[0] < r[1]):
-                out.append(f"{name}.FIELDS `{k}`: its range {r!r} is not two numbers, low to high")
+                out.append(f"{name}'s {where} `{k}`: its range {r!r} is not two numbers, low to high")
         if row.get("default") is not None:
-            out.append(f"{name}.FIELDS `{k}` defaults to {row.get('default')!r} - a setting is the seed's until told")
+            out.append(f"{name}'s {where} `{k}` defaults to {row.get('default')!r} - a setting is the seed's until told")
     return out
 
 
@@ -453,15 +482,26 @@ def check_fields() -> None:
                '"blurb": "x"}}\nconst KINDS := ["a"]\nfunc build_params(rng):\n\tvar k = choice("kind", rng)\n')
     scene_c = ('const FIELDS := {"size": {"label": "Size", "type": "num", "range": [2.0, 1.0], "default": null, '
                '"blurb": "x"}}\nfunc build_params(rng):\n\tvar s = number("size", rng)\n\tvar r = number("rim", rng)\n')
+    scene_d = {"fields": {"kind": {"label": "Kind", "type": "choice", "options": "sorts", "blurb": "x"},
+                          "size": {"label": "Size", "type": "fathoms", "range": [1, 2], "blurb": "x"}},
+               "tables": {"kinds": {"rows": {"a": {}}}}, "steps": [{"let": "k", "field": "kind"}, {"let": "r", "field": "rim"}]}
     control("check_fields' scenes", [len(_scene_field_problems(t, n)) for t, n in
-                                     ((scene_a, "a"), (scene_b, "b"), (scene_c, "c"))] == [1, 1, 2])
+                                     ((scene_a, "a"), (scene_b, "b"), (scene_c, "c"))] == [1, 1, 2]
+            and len(_scene_field_problems("", "d", scene_d)) == 4)
     for stem, base in (("layer", "Base"), ("primitives", "Force")):
         s = find(stem)
         for problem in _field_problems({k: c.body for k, c in s.classes.items()}, s.const("REGISTRY", {}), base):
             warn(f"{s.rel}: {problem}")
+    declared = ROOT / "data" / "scenes"
     for path in sorted(SCENES_DIR.glob("*.gd")):
-        for problem in _scene_field_problems(script_at(path).text, path.stem):
-            warn(f"{path.relative_to(ROOT)}: {problem}")
+        decl = declared / f"{path.stem}.json"
+        held = json.loads(decl.read_text()) if decl.exists() else None
+        for problem in _scene_field_problems(script_at(path).text, path.stem, held):
+            warn(f"{(decl if held is not None else path).relative_to(ROOT)}: {problem}")
+    for decl in sorted(declared.glob("*.json")):
+        if not (SCENES_DIR / f"{decl.stem}.gd").exists():
+            for problem in _scene_field_problems("", decl.stem, json.loads(decl.read_text())):
+                warn(f"{decl.relative_to(ROOT)}: {problem}")
     planted_sorts = {"a": {"held": True, "fields": {"x": {}}}, "b": {"fields": {"sway": {}, "sway_speed": {}}},
                      "c": {"held": True, "fields": {"sway": {}, "sway_speed": {}}}, "d": {"fields": {"sway": {}}}}
     planted_code = 'var a := Cameras.value(e["k"], "x")\nvar b := Cameras.value(e, "y")\nvar c := Cameras.value(e, k)\n'
@@ -493,11 +533,11 @@ def _note_row_problems(rows: Dict[str, Any]) -> List[str]:
         if not isinstance(row, dict) or row.get("note") is not True:
             continue
         kind = row.get("type")
-        rng = row.get("range")
-        if kind == "num":
-            if not (isinstance(rng, list) and len(rng) == 2 and all(isinstance(x, (int, float)) for x in rng)
-                    and rng[0] < rng[1]):
-                out.append(f"`{key}` is marked `note` but has no `range` low to high for its slider")
+        drawn = types.resolve(row)
+        rng = [drawn.get("min"), drawn.get("max")]
+        if types.control(kind) == "number":
+            if not (all(isinstance(x, (int, float)) for x in rng) and rng[0] < rng[1]):
+                out.append(f"`{key}` is marked `note` but has no bounds low to high for its slider (its `range` or its type's)")
         elif kind == "choice":
             if not (isinstance(row.get("options"), list) and row["options"]):
                 out.append(f"`{key}` is marked `note` but names no `options` for its picker")

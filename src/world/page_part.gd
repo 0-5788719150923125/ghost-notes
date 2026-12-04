@@ -926,10 +926,6 @@ func page_rest_near(p: Vector2) -> Vector2:
 	return Vector2(clampf(r.x, room.position.x, room.end.x), clampf(r.y, room.position.y, room.end.y))
 
 
-static func _ease(u: float) -> float:
-	return u * u * (3.0 - 2.0 * u)
-
-
 ## A point of the page (px) [param lift] meters above it: in the world on a pad; on a book, in its surface's frame in meters,
 ## which [method BookSurface.to_world] places ([method _place_pen_own]).
 func _world(p: Vector2, lift: float) -> Vector3:
@@ -1002,10 +998,10 @@ func _lift(base: Transform3D, k: int, u: float) -> Transform3D:
 	if u <= 0.0:
 		return lying
 	var turned := Basis(lying.basis.get_rotation_quaternion().slerp(base.basis.get_rotation_quaternion(),
-		_ease(clampf((u - 0.05) / PICK_TURN, 0.0, 1.0))))
+		Ease.smooth((u - 0.05) / PICK_TURN)))
 	var grip := (lying.origin + lying.basis.y * PICK_GRIP).lerp(base.origin + base.basis.y * PICK_GRIP,
-		_ease(clampf((u - PICK_CARRY) / (1.0 - PICK_CARRY), 0.0, 1.0)))
-	grip.y += PICK_ARC * _ease(clampf(u / 0.4, 0.0, 1.0)) * (1.0 - _ease(clampf((u - 0.55) / 0.45, 0.0, 1.0)))
+		Ease.smooth((u - PICK_CARRY) / (1.0 - PICK_CARRY)))
+	grip.y += PICK_ARC * Ease.smooth(u / 0.4) * (1.0 - Ease.smooth((u - 0.55) / 0.45))
 	return Transform3D(turned, grip - turned.y * PICK_GRIP)
 
 

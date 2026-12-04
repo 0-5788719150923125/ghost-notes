@@ -26,7 +26,10 @@ class_name SchemaForm
 ## written as the drag ends, and unset, it stands at the default, dimmed, and sets the value only once
 ## moved. `color` is a picker, written `#rrggbb` once it closes; `ref` a choice among the names the context lists under
 ## the field's `of` (an actor, a thing, a point), "" unsetting it. An `enum`'s `labels` name its options where they say more than
-## the key.
+## the key, and its `tips` say each on hover.
+##
+## A card's settings are a bound form ([method bound]): a const of rows, each naming a type in `data/types.json` and writing only
+## its own overrides, read and written through its owner's two callables, so a card holds no control of its own.
 
 ## A row was moved: the field's key and its new value; null unsets the key.
 signal edited(key: String, value: Variant)
@@ -34,11 +37,93 @@ signal edited(key: String, value: Variant)
 const LABEL_W := 92.0
 const DIM := Color(1, 1, 1, 0.45)
 
-## Rows are shown, never changed (a storyboard read from a file).
-var read_only := false
+## Rows are shown, never changed (a storyboard read from a file; a sound not yet made): a bound form drawn again so.
+var read_only := false:
+	set(on):
+		read_only = on
+		_shown = null
+		refresh()
+## A bound form's rows (key -> row, [method bound]): its owner may change one (a default a roll drew) and [method refresh].
+var rows := {}
 
 var _building := false
 var _boxes: Array = []           # each number box's text, for the keys let go of on a click elsewhere ([method _input])
+var _read := Callable()          # a bound form's owner's values: (key) -> value, null for unset
+var _context := {}
+var _shown: Variant = null       # [rows, values] as last drawn: drawn again only where one changed
+var _hidden := {}                # the keys whose rows are hidden ([method show_row])
+var _row_of := {}                # key -> its row
+
+
+## A form that reads and writes for its owner: each of [param p_rows] (key -> row) shows what [param read] (`(key) -> Variant`)
+## holds, unset (dimmed at its default) where that is null or the row's unset value; a row moved hands [param write] (`(key,
+## value)`) its value, and its reset the unset value. A row's unset value is its default, or its `unset` where the owner holds
+## another for it (a filter off is 0, its dial dimmed where it lands once moved). [method refresh] shows what the owner holds now.
+static func bound(p_rows: Dictionary, read: Callable, write: Callable, context := {}) -> SchemaForm:
+	var form := SchemaForm.new()
+	form.rows = p_rows.duplicate(true)
+	form._read = read
+	form._context = context
+	form.edited.connect(func(key: String, value: Variant) -> void:
+		write.call(key, value if value != null else form.unset_of(key))
+		# drawn again once the control that was moved is done with its own signal
+		form.refresh.call_deferred())
+	form.refresh()
+	return form
+
+
+## A bound form shows what its owner holds now: drawn again only where a value or a row changed.
+func refresh() -> void:
+	if not _read.is_valid():
+		return
+	var values := {}
+	for key in rows:
+		var v: Variant = _read.call(key)
+		if v != null and not _same(v, unset_of(String(key))):
+			values[key] = v
+	var now := [rows, values]
+	if now == _shown:
+		return
+	_shown = now.duplicate(true)
+	show_fields(rows, values, _context)
+
+
+## What row [param key] of a bound form stands at: what its owner holds, else the row's default.
+func value(key: String) -> Variant:
+	var v: Variant = _read.call(key) if _read.is_valid() else null
+	return v if v != null and not _same(v, unset_of(key)) else default_of(key)
+
+
+## Row [param key] moved to [param v] as a hand moves it ([signal edited]; null unsets it).
+func edit(key: String, v: Variant) -> void:
+	_emit(key, v)
+
+
+## Row [param key] shown ([param on]) or hidden, as it is drawn again too.
+func show_row(key: String, on: bool) -> void:
+	if on:
+		_hidden.erase(key)
+	else:
+		_hidden[key] = true
+	if is_instance_valid(_row_of.get(key)):
+		(_row_of[key] as Control).visible = on
+
+
+## Row [param key]'s default, its type's where it writes none.
+func default_of(key: String) -> Variant:
+	return Types.resolve(normalize(rows.get(key, {}) as Dictionary)).get("default")
+
+
+## What row [param key]'s owner holds while it is unset ([method bound]).
+func unset_of(key: String) -> Variant:
+	var row: Dictionary = rows.get(key, {})
+	return row["unset"] if row.has("unset") else default_of(key)
+
+
+static func _same(a: Variant, b: Variant) -> bool:
+	if _is_num(a) and _is_num(b):
+		return is_equal_approx(float(a), float(b))
+	return typeof(a) == typeof(b) and a == b
 
 
 func _init() -> void:
@@ -54,6 +139,7 @@ func show_fields(schema: Dictionary, values: Dictionary, context := {}) -> void:
 		remove_child(c)
 		c.queue_free()
 	_boxes = []
+	_row_of = {}
 	for key in schema:
 		_add_row(String(key), schema[key] as Dictionary, values, context)
 	if bool(context.get("extra", false)):
@@ -81,6 +167,7 @@ static func normalize(row: Dictionary) -> Dictionary:
 		"choice":
 			out["type"] = "enum" if row.get("options") is Array else "text"
 		"num":
+			out["type"] = "sampled"
 			if row.get("range") is Array and row.get("default") == null:
 				out["default"] = row["range"]
 		"":
@@ -106,11 +193,11 @@ static func infer(key: String, value: Variant) -> Dictionary:
 		TYPE_BOOL:
 			row["type"] = "bool"
 		TYPE_INT, TYPE_FLOAT:
-			row["type"] = "num"
+			row["type"] = "sampled"
 		TYPE_STRING, TYPE_STRING_NAME:
 			row["type"] = "text"
 		_:
-			row["type"] = "vec3" if is_vec3(value) else ("num" if is_range(value) else "data")
+			row["type"] = "vec3" if is_vec3(value) else ("sampled" if is_range(value) else "data")
 	return row
 
 
@@ -202,9 +289,11 @@ static func _trim(f: float) -> String:
 
 
 func _add_row(key: String, raw: Dictionary, values: Dictionary, context: Dictionary) -> void:
-	var field := normalize(raw)
+	var field := Types.resolve(normalize(raw))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 6)
+	row.visible = not _hidden.has(key)
+	_row_of[key] = row
 	add_child(row)
 	var label := Label.new()
 	label.text = String(field.get("label", key))
@@ -221,7 +310,7 @@ func _add_row(key: String, raw: Dictionary, values: Dictionary, context: Diction
 	control.tooltip_text = String(field.get("blurb", ""))
 	if not has:
 		# a color dimmed by fading would show the picker's checkerboard through it: darkened instead
-		control.modulate = DIM if String(field.get("type", "")) != "color" else Color(0.6, 0.6, 0.6)
+		control.modulate = DIM if String(field.get("control", "")) != "color" else Color(0.6, 0.6, 0.6)
 	row.add_child(control)
 	var reset := Button.new()
 	reset.text = "↺"
@@ -235,22 +324,22 @@ func _add_row(key: String, raw: Dictionary, values: Dictionary, context: Diction
 
 
 func _control(key: String, field: Dictionary, value: Variant, has: bool, context: Dictionary) -> Control:
-	match String(field.get("type", "data")):
-		"bool":
+	match String(field.get("control", "data")):
+		"toggle":
 			var box := CheckBox.new()
 			box.button_pressed = bool(value) if value != null else false
 			box.disabled = read_only
 			box.focus_mode = Control.FOCUS_NONE
 			box.toggled.connect(func(on: bool) -> void: _emit(key, on))
 			return box
-		"enum":
+		"choice":
 			return _choice(key, field.get("options", []) as Array, String(value) if value != null else "",
-				field.get("labels", {}) as Dictionary)
+				field.get("labels", {}) as Dictionary, field.get("tips", {}) as Dictionary)
 		"scene":
 			return _choice(key, context.get("scenes", []) as Array, String(value) if value != null else "")
 		"actor":
 			return _choice(key, [""] + (context.get("actors", []) as Array), String(value) if value != null else "")
-		"float", "int":
+		"number":
 			# (a slider for one number: a range sampled once, `[lo, hi]`, or a value from a def stays the line it was)
 			if field.has("min") and field.has("max") and (value == null or typeof(value) in [TYPE_INT, TYPE_FLOAT]) \
 					and typeof(field.get("default", field["min"])) in [TYPE_INT, TYPE_FLOAT]:
@@ -259,8 +348,10 @@ func _control(key: String, field: Dictionary, value: Variant, has: bool, context
 				func(t: String) -> Variant:
 					if not t.strip_edges().is_valid_float():
 						return null
-					return int(t.strip_edges()) if String(field["type"]) == "int" else float(t))
-		"num":
+					return int(t.strip_edges()) if bool(field.get("whole", false)) else float(t))
+		"seed":
+			return _seed(key, field, value, has)
+		"sampled":
 			return _line(key, num_text(value) if has else "", num_text(field.get("default")), parse_num)
 		"vec3":
 			return _line(key, vec3_text(value) if has else "", vec3_text(field.get("default")), parse_vec3)
@@ -296,7 +387,7 @@ func _control(key: String, field: Dictionary, value: Variant, has: bool, context
 ## A bounded number: a slider and its box, as one. The box writes what is typed; the slider writes once,
 ## as its drag ends (or at once for a click or a key). Unset, both stand at the default, dimmed.
 func _slider(key: String, field: Dictionary, value: Variant, has: bool) -> Control:
-	var whole := String(field["type"]) == "int"
+	var whole := bool(field.get("whole", false))
 	var row := HBoxContainer.new()
 	var slide := HSlider.new()
 	var spin := SpinBox.new()
@@ -305,6 +396,7 @@ func _slider(key: String, field: Dictionary, value: Variant, has: bool) -> Contr
 		(r as Range).max_value = float(field["max"])
 		(r as Range).step = float(field.get("step", 1.0 if whole else 0.01))
 		(r as Range).set_value_no_signal(float(value if has and value != null else field.get("default", field["min"])))
+	spin.suffix = String(field.get("suffix", "")).strip_edges()
 	# a field told `log` steps by ratio, not by amount: a few and hundreds both a short drag apart (its least above 0)
 	if bool(field.get("log", false)) and float(field.get("min", 0.0)) > 0.0:
 		slide.exp_edit = true
@@ -341,6 +433,32 @@ func _slider(key: String, field: Dictionary, value: Variant, has: bool) -> Contr
 	return row
 
 
+## A seed: its number, typed, and Roll beside it drawing another ([Roll]).
+func _seed(key: String, field: Dictionary, value: Variant, has: bool) -> Control:
+	var row := HBoxContainer.new()
+	var spin := SpinBox.new()
+	spin.min_value = float(field.get("min", 0))
+	spin.max_value = float(field.get("max", 99999))
+	spin.step = 1
+	spin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spin.editable = not read_only
+	spin.set_value_no_signal(float(value if has and value != null else field.get("default", 0)))
+	spin.get_line_edit().text_submitted.connect(func(_t: String) -> void: spin.get_line_edit().release_focus())
+	_boxes.append(spin.get_line_edit())
+	spin.value_changed.connect(func(v: float) -> void: _emit.call_deferred(key, int(v)))
+	row.add_child(spin)
+	var again := Button.new()
+	again.text = "Roll"
+	again.disabled = read_only
+	again.focus_mode = Control.FOCUS_NONE
+	# (its tooltip the row's `roll_tip`, or a `roll` written as words)
+	again.tooltip_text = String(field.get("roll_tip", field["roll"] if field.get("roll") is String
+		else "Another, drawn at random."))
+	again.pressed.connect(func() -> void: spin.value = randi_range(int(spin.min_value) + 1, int(spin.max_value)))
+	row.add_child(again)
+	return row
+
+
 ## A click anywhere but in the number box that has the keys lets them go (what was typed in it is taken), as a desktop field does.
 func _input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
@@ -358,8 +476,9 @@ func _emit(key: String, value: Variant) -> void:
 		edited.emit(key, value)
 
 
-## One of [param options], each read as [param labels] names it where it does; "" among them reads "(unset)" and unsets the key.
-func _choice(key: String, options: Array, current: String, labels := {}) -> OptionButton:
+## One of [param options], each read as [param labels] names it where it does and said on hover as [param tips] does; "" among
+## them reads "(unset)" and unsets the key.
+func _choice(key: String, options: Array, current: String, labels := {}, tips := {}) -> OptionButton:
 	var pick := OptionButton.new()
 	# sized by the row, not by its longest item (see SidePanel._check_width)
 	pick.fit_to_longest_item = false
@@ -372,6 +491,7 @@ func _choice(key: String, options: Array, current: String, labels := {}) -> Opti
 	for o in opts:
 		pick.add_item(String(labels.get(o, String(o).replace("_", " "))) if not String(o).is_empty() else "(unset)")
 		pick.set_item_metadata(pick.item_count - 1, String(o))
+		pick.set_item_tooltip(pick.item_count - 1, String(tips.get(o, "")))
 		if String(o) == current:
 			pick.select(pick.item_count - 1)
 	pick.item_selected.connect(func(i: int) -> void:

@@ -252,7 +252,6 @@ var _clown_settle := 0.35
 var _clown_hollow := 0.0
 
 ## The landmark indices this effect uses, by name: MediaPipe's pose order is not guessable.
-const PT_NOSE := 0
 const PT_EYE_L := 2
 const PT_EYE_R := 5
 const PT_EAR_L := 7
@@ -474,7 +473,6 @@ const YT_ENV := "ytdlp_venv"
 
 ## The bus the clip's sound runs through, with the timeline's effects on it ([MaskAudioFx]).
 const MASK_BUS := "MaskFX"
-const FT_NOSE_BRIDGE := 168
 var _stencil_vp: SubViewport
 
 
@@ -1111,8 +1109,6 @@ func _on_modal_open() -> void:
 func _on_modal_close() -> void:
 	_modal_depth = maxi(0, _modal_depth - 1)
 	_cursor_idle_t = 0.0
-
-
 
 
 # --- the composition: the video's layers, and the meta mirror -------------------------------------

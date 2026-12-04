@@ -22,7 +22,6 @@ const POPUP_FS := 38
 ## The least a scene's words are set at, stepped down by FS_STEP, where at the book's size they would outrun their spread.
 const POPUP_FS_LEAST := 28
 const FS_STEP := 2
-const POPUP_TITLE_FS := 58
 const BACK_FS := 23
 ## A printed picture ends this far above the words.
 const ART_GAP := 46.0
@@ -45,7 +44,6 @@ var briefs: Array = []
 var back_from := -1
 
 var _limit := 0.0            # where the line being set must end: the split, or the page's foot
-var _text_top := 0.0
 var _back := false
 
 

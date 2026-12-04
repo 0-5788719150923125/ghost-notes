@@ -174,7 +174,7 @@ func _cut(format: Format) -> void:
 			_live = handed
 		return
 	var entry: Dictionary = SceneRoster.SCENES[randi() % SceneRoster.SCENES.size()]
-	var sc: GhostScene = load(String(entry["path"])).new()
+	var sc := SceneRoster.make(String(entry["path"]).get_file().get_basename())
 	# The Director's order: init_with_seed first, add_child second (see Director._make_scene); reversed, Node2D
 	# draws the node once uninitialized.
 	sc.init_with_seed(randi(), String(entry["behavior"]))

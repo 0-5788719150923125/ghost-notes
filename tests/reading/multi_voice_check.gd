@@ -476,7 +476,7 @@ func _check_tabs() -> void:
 	_ed._cast._rebuild_tabs()
 	_ok(_ed._cast._tabs.get_child_count() == 1, "a fresh panel is one tab")
 
-	_ed._cast._arc.value = 0.20                      # something to recognize the narrator by
+	_ed._cast._slot_write("arc", 0.20)                      # something to recognize the narrator by
 	_ed._cast.refresh("Opening.\n\n<!-- speaker: Emily White -->\n\nHis.\n\n"
 		+ "<!-- speaker: Judge -->\n\nOverruled.")
 	_ok(_ed._cast._names == PackedStringArray(["Narrator", "Emily White", "Judge"]),
@@ -484,20 +484,22 @@ func _check_tabs() -> void:
 	_ok(_ed._cast._tabs.get_child_count() == 3, "one button per name, got %d" % _ed._cast._tabs.get_child_count())
 	_ok(String((_ed._cast._tabs.get_child(1) as Button).text).begins_with("Emily White"),
 		"the tab is not labeled with the name")
-	_ok(_ed._cast.slot == 0 and absf(_ed._cast._arc.value - 0.20) < 0.001,
+	_ok(_ed._cast.slot == 0 and absf(float(_ed._cast.slot_cfg(_ed._cast.slot)["arc"]) - 0.20) < 0.001,
 		"the voice on screen moved when names were added")
 
 	_ed._cast._on_tab_selected(1)
-	_ok(absf(_ed._cast._arc.value - 0.20) < 0.001, "a new name did not start as a copy of the first voice")
-	_ed._cast._arc.value = 0.90                      # ...and Emily by
+	_ok(absf(float(_ed._cast.slot_cfg(_ed._cast.slot)["arc"]) - 0.20) < 0.001,
+		"a new name did not start as a copy of the first voice")
+	_ed._cast._slot_write("arc", 0.90)                      # ...and Emily by
 	_ed._cast.pick(5, "")                            # the reader, as the Lab picks it
 
 	_ed._cast._on_tab_selected(0)
-	_ok(absf(_ed._cast._arc.value - 0.20) < 0.001,
-		"the narrator came back holding %.2f, which is Emily's" % _ed._cast._arc.value)
+	_ok(absf(float(_ed._cast.slot_cfg(_ed._cast.slot)["arc"]) - 0.20) < 0.001,
+		"the narrator came back holding %.2f, which is Emily's" % float(_ed._cast.slot_cfg(_ed._cast.slot)["arc"]))
 	_ok(_ed._cast.speaker_now() == 0, "the narrator came back holding Emily's reader")
 	_ed._cast._on_tab_selected(1)
-	_ok(absf(_ed._cast._arc.value - 0.90) < 0.001, "Emily came back holding %.2f" % _ed._cast._arc.value)
+	_ok(absf(float(_ed._cast.slot_cfg(_ed._cast.slot)["arc"]) - 0.90) < 0.001, "Emily came back holding %.2f"
+		% float(_ed._cast.slot_cfg(_ed._cast.slot)["arc"]))
 	_ok(_ed._cast.speaker_now() == 5, "Emily came back holding reader %d" % _ed._cast.speaker_now())
 
 	# switching tabs must not repace the reading
@@ -672,7 +674,7 @@ func _check_turn_rest() -> void:
 	_slots(2)
 	var chunks: Array = [{"speaker": "A"}, {"speaker": "A"}, {"speaker": "B"}, {"speaker": "B"}]
 	var s: Dictionary = _ed._cast.slot_cfg(0)
-	_ed._cast._turn.value = 1.0
+	_ed._cast._cast_form.edit("turn", 1.0)
 	var within := _ed._gap_before(chunks, 1, s)
 	var across := _ed._gap_before(chunks, 2, s)
 	_ok(across > within + 0.4,
@@ -681,14 +683,14 @@ func _check_turn_rest() -> void:
 	_ok(_ed._gap_before(chunks, 0, s) == within, "the first chunk was given a seam")
 
 	# 0 hands over on the same beat as any other sentence...
-	_ed._cast._turn.value = 0.0
+	_ed._cast._cast_form.edit("turn", 0.0)
 	_ok(_ed._gap_before(chunks, 2, s) == within, "Turn 0 still lengthened the handover")
 	# ...and the whole rest is capped however far it is pushed
-	_ed._cast._turn.value = Delivery.MAX_TURN_SCALE
+	_ed._cast._cast_form.edit("turn", Delivery.MAX_TURN_SCALE)
 	_ok(_ed._gap_before(chunks, 2, s) <= Delivery.TURN_CEILING + 0.001,
 		"the handover ran past the ceiling: %.2fs" % _ed._gap_before(chunks, 2, s))
 	_ok(_ed._gap_before(chunks, 2, s) > across, "the top of the dial is no longer than the middle")
-	_ed._cast._turn.value = 1.0
+	_ed._cast._cast_form.edit("turn", 1.0)
 
 
 ## A card reading in two voices: the script from [method CardReading.speakable] splits at the familiar's
@@ -888,8 +890,8 @@ func _check_subtitles_show_the_source() -> void:
 ## word boundary (mid-sentence included), keeping a named length, and removed when the feature is off.
 func _check_hesitations() -> void:
 	_slots(2)
-	_ed._cast._hesitate_on.button_pressed = true
-	_ed._cast._hesitate.value = 1.5
+	_ed._cast._cast_form.edit("hesitate_on", true)
+	_ed._cast._cast_form.edit("hesitate", 1.5)
 	var chunks: Array = _ed._build_chunks(
 		"She comes all the way around, <!-- hesitation --> and stops on me.\n\n"
 		+ "<!-- speaker: Voice 2 -->\n\n<!-- hesitation: 2.5 -->\n\nHis.")
@@ -923,7 +925,7 @@ func _check_hesitations() -> void:
 				"the sentinel reached a subtitle card")
 
 	# OFF means no rests at all, and still nothing spoken
-	_ed._cast._hesitate_on.button_pressed = false
+	_ed._cast._cast_form.edit("hesitate_on", false)
 	var off: Array = _ed._build_chunks("Around, <!-- hesitation --> and stops.")
 	var any := 0
 	var off_said := ""
@@ -933,7 +935,7 @@ func _check_hesitations() -> void:
 			off_said += String((t as Dictionary)["text"]) + " "
 	_ok(any == 0, "Hesitate off still rested")
 	_ok(not off_said.to_lower().contains("hesitation"), "Hesitate off spoke the marker: %s" % off_said)
-	_ed._cast._hesitate_on.button_pressed = true
+	_ed._cast._cast_form.edit("hesitate_on", true)
 
 	# a hesitation between two paragraphs rests after the first one's last word
 	var para: Array = _ed._build_chunks("I will show up.\n\n<!-- hesitation -->\n\nI am here.")
@@ -1130,9 +1132,9 @@ func _check_hum_is_smooth() -> void:
 ## hesitation is not doubled; Hesitate off removes the automatic ones.
 func _check_timestamp_pauses() -> void:
 	var body := "21:40 The subject has moved.\n\nWe met at 12:30 today.\n\n09:40 <!-- hesitation: 2 --> Arrived early.\n\n7:15 pm Dinner, alone."
-	var was: bool = _ed._cast._hesitate_on.button_pressed
-	_ed._cast._hesitate_on.button_pressed = true
-	var bare: float = _ed._cast._hesitate.value
+	var was: bool = bool(_ed._cast.hesitation()["hesitate"])
+	_ed._cast._cast_form.edit("hesitate_on", true)
+	var bare: float = float(_ed._cast.hesitation()["bare"])
 	var kept: Array = _ed._split_speakers(body)
 	var holds: Array = _rests(kept)
 	_ok(holds.size() == 3, "%d rests for three paragraph-opening times (one authored): %s" % [holds.size(), holds])
@@ -1153,9 +1155,9 @@ func _check_timestamp_pauses() -> void:
 		for w in (c as Dictionary)["words"]:
 			said += String((w as Dictionary)["text"]) + " "
 	_ok(not said.contains("#"), "a heading marker was spoken: %s" % said)
-	_ed._cast._hesitate_on.button_pressed = false
+	_ed._cast._cast_form.edit("hesitate_on", false)
 	_ok(_rests(_ed._split_speakers(body)).is_empty(), "Hesitate off kept the automatic rests")
-	_ed._cast._hesitate_on.button_pressed = was
+	_ed._cast._cast_form.edit("hesitate_on", was)
 
 
 ## A voice's ink survives the panel capturing the slot (a key the controls do not carry is erased on

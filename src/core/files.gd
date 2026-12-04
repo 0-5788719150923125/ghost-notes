@@ -57,6 +57,14 @@ static func held(path: String, read: Callable) -> Variant:
 	return v
 
 
+## Whether this process may write the author's things: where the Settings autoload runs, it is no read-only session (a render, a
+## test probe); a process without it (a script run on its own) may not.
+static func authors_writable() -> bool:
+	var tree := Engine.get_main_loop() as SceneTree
+	var s: Node = tree.root.get_node_or_null("Settings") if tree != null and tree.root != null else null
+	return s != null and not bool(s.call("is_read_only"))
+
+
 ## The file at [param full] (absolute) is being written: what is held of it is read again ([method held]).
 static func _wrote(full: String) -> void:
 	_held_lock.lock()

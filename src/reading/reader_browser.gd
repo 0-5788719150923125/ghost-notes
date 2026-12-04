@@ -53,10 +53,7 @@ var _which: OptionButton
 var _find: LineEdit
 var _shape: VoiceShape
 var _shape_box: VBoxContainer
-var _noise_kind: OptionButton
-var _noise_amount: HSlider
-var _noise_seed: SpinBox
-var _seed_box: HBoxContainer   # "Seed" and its number, shown with the noise
+var _noise_form: SchemaForm    # the noise's rows ([constant NOISE_ROWS]), its amount and seed shown with a noise
 var _summary: Label
 var _all: Array = []           # every reader of the voice: [{i, reader, g, d}]
 var _blends := false           # whether this voice's readers blend
@@ -68,6 +65,16 @@ var _accent_key := ""
 
 ## Room kept between the Lab and the panel beside it.
 const BESIDE := 16.0
+## The noise drawn over a blend ([constant VoiceBlend.NOISES]): its kind, how far it takes the voice, and which draw - the same
+## seed is the same voice or path again.
+const NOISE_ROWS := {
+	"kind": {"type": "choice", "label": "Noise", "default": "none",
+		"blurb": "Noise drawn over the blend: another voice near this one (Fixed), or a path among them across each paragraph (Wander)."},
+	"amount": {"type": "fraction", "label": "Amount", "min": 0.05, "default": 0.3,
+		"blurb": "How far the noise takes the voice: at the top, most of the way to another reader."},
+	"seed": {"type": "seed", "label": "Seed", "max": 9999,
+		"blurb": "Which draw of the noise: each number is another voice near this one (Fixed) or another path among them (Wander), and the same number is always the same one."},
+}
 
 
 func _init(owner: ReadingCast) -> void:
@@ -186,52 +193,19 @@ func build(host: Node) -> VBoxContainer:
 	# the playhead: where the test being heard is across its paragraph
 	_shape.follow = func() -> float: return cast.panel._audition.place_now()
 	_shape_box.add_child(_shape)
-	var noise := HBoxContainer.new()
-	noise.add_theme_constant_override("separation", 6)
-	_shape_box.add_child(noise)
-	_noise_kind = OptionButton.new()
-	_noise_kind.focus_mode = Control.FOCUS_NONE
-	_noise_kind.add_item("No noise")
-	_noise_kind.set_item_tooltip(0, "The voice as it is shaped above, nothing drawn at random.")
+	var kind: Dictionary = (NOISE_ROWS["kind"] as Dictionary).merged({"options": ["none"] + VoiceBlend.NOISES.keys(),
+		"labels": {"none": "No noise"}, "tips": {"none": "The voice as it is shaped above, nothing drawn at random."}})
 	for k in VoiceBlend.NOISES:
-		_noise_kind.add_item("Noise: " + Registry.label(VoiceBlend.NOISES, k))
-		_noise_kind.set_item_tooltip(_noise_kind.item_count - 1, Registry.blurb(VoiceBlend.NOISES, k))
-	_noise_kind.item_selected.connect(_noise_picked)
-	noise.add_child(_noise_kind)
-	_noise_amount = HSlider.new()
-	_noise_amount.min_value = 0.05
-	_noise_amount.max_value = 1.0
-	_noise_amount.step = 0.05
-	_noise_amount.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_noise_amount.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_noise_amount.tooltip_text = "How far the noise takes the voice: at the top, most of the way to another reader."
-	_noise_amount.drag_ended.connect(func(changed: bool) -> void:
-		if changed:
-			_noise["amount"] = _noise_amount.value
+		kind["labels"][k] = "Noise: " + Registry.label(VoiceBlend.NOISES, k)
+		kind["tips"][k] = Registry.blurb(VoiceBlend.NOISES, k)
+	_noise_form = SchemaForm.bound(NOISE_ROWS.merged({"kind": kind}, true), func(k: String) -> Variant:
+		return _noise.get(k, "none" if k == "kind" else null), func(k: String, v: Variant) -> void:
+			if k == "kind":
+				_noise_picked(0 if v == "none" else VoiceBlend.NOISES.keys().find(v) + 1)
+				return
+			_noise[k] = int(v) if k == "seed" else v
 			_hand_back())
-	noise.add_child(_noise_amount)
-	# the draw is a number, shown and stepped: the same seed is the same voice or path again
-	_seed_box = HBoxContainer.new()
-	_seed_box.add_theme_constant_override("separation", 4)
-	noise.add_child(_seed_box)
-	var seed_label := Label.new()
-	seed_label.text = "Seed"
-	_seed_box.add_child(seed_label)
-	_noise_seed = SpinBox.new()
-	_noise_seed.min_value = 0
-	_noise_seed.max_value = 9999
-	_noise_seed.step = 1
-	_noise_seed.custom_minimum_size = Vector2(84, 0)
-	_noise_seed.tooltip_text = ("Which draw of the noise: each number is another voice near this one (Fixed) or another "
-		+ "path among them (Wander), and the same number is always the same one.")
-	_noise_seed.value_changed.connect(func(v: float) -> void:
-		_noise["seed"] = int(v)
-		_hand_back())
-	_seed_box.add_child(_noise_seed)
-	# typed into, the number lets go on Enter or a click anywhere else: nothing else in the pane takes the focus
-	var typed := _noise_seed.get_line_edit()
-	typed.text_submitted.connect(func(_t: String) -> void: typed.release_focus())
-	_popup.window_input.connect(_let_go)
+	_shape_box.add_child(_noise_form)
 
 	_sound = VBoxContainer.new()
 	_sound.custom_minimum_size = Vector2(330, 0)
@@ -533,12 +507,9 @@ func _show_shape() -> void:
 	for v in _on:
 		who.append(String((v as Dictionary)["reader"]))
 	_shape.set_shape(who, _curves(), _lanes)
-	var kind := String(_noise.get("kind", ""))
-	_noise_kind.select(0 if kind.is_empty() else VoiceBlend.NOISES.keys().find(kind) + 1)
-	_noise_amount.value = float(_noise.get("amount", 0.3))
-	_noise_seed.set_value_no_signal(float(_noise.get("seed", 0)))
-	_noise_amount.visible = not kind.is_empty()
-	_seed_box.visible = not kind.is_empty()
+	_noise_form.refresh()
+	for k in ["amount", "seed"]:
+		_noise_form.show_row(k, _noise.has("kind"))
 
 
 ## A tick or a part changed.
@@ -609,18 +580,6 @@ func _method_picked(i: int) -> void:
 			(_on[k] as Dictionary)["part"] = "sound" if k == 0 else "delivery"
 	_fill()
 	_hand_back()
-
-
-## A press anywhere but the Seed number lets go of the number (its text taken, as Enter takes it). The popup's own
-## input, so its position is the popup's, as its controls' rects are.
-func _let_go(event: InputEvent) -> void:
-	var press := event as InputEventMouseButton
-	if press == null or not press.pressed or _noise_seed == null or not is_instance_valid(_noise_seed):
-		return
-	var typed := _noise_seed.get_line_edit()
-	if typed.has_focus() and not _noise_seed.get_global_rect().has_point(press.position):
-		_noise_seed.apply()
-		typed.release_focus()
 
 
 ## A drag let go in the shape: its shares and lanes taken.

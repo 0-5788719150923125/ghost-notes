@@ -280,7 +280,6 @@ func set_pacing(v: float) -> void:
 	_save_pacing()
 
 
-
 ## A note starts from nothing: the format, the frame, the look and the holds go back to their
 ## defaults as a note opens, and the note's own blocks then set what it asks for (a note that names
 ## none must not inherit the last note's). Each goes through its setter, so the signals fire and the
@@ -931,11 +930,6 @@ func detach() -> void:
 ## True when the Director is walking an authored storyboard (manual mode).
 func is_manual() -> bool:
 	return not _storyboard_seq.is_empty()
-
-
-## Name of the active storyboard, or "" in auto mode.
-func storyboard_name() -> String:
-	return _storyboard_name
 
 
 ## The loadable name/path the active storyboard was loaded from (may differ from its display name).
@@ -1817,7 +1811,7 @@ func _begin_transition() -> void:
 	if burst_cut:
 		_style = Style.CUT            # a burst is a run of hard jump cuts
 	# A LAYER overlap only reads well when the incoming is an atmospheric wash; otherwise fall back to a dip.
-	if _style == Style.LAYER and not SceneRoster.ATMOSPHERIC.has(nxt.get_script().resource_path):
+	if _style == Style.LAYER and not SceneRoster.ATMOSPHERIC.has(nxt.scene_name):
 		_style = Style.DIP
 	if _style == Style.CUT:
 		_scene_host(nxt).add_child(nxt)   # instant swap, no blend
@@ -1954,16 +1948,9 @@ const NOVELTY_SPAN := 5.0
 const NOVELTY_EXP := 1.0
 
 
-# Selection weight for one catalog entry: 0 for the entry on screen (never an immediate repeat), tiny
-# for another behavior of the same scene, otherwise a mild preference for kinds not seen lately.
-# Novelty is bounded (the age clamp): unbounded, a never-shown kind outweighed a recent one 6,300 to 1
-# and the order became a rotation through the whole catalog (first repeat at cut 50 of 52 kinds, against
-# ~9 for a random draw; tests/legacy/scenes/scene_mix_check.gd).
-func _novelty_weight(i: int) -> float:
-	return _novelty(i, _index, _kind_last, _swaps)
-
-
-# ...as a function of the state it reads (see [method _pick]).
+# Selection weight for one catalog entry, from the state it reads (see [method _pick]): 0 for the entry on screen (never an
+# immediate repeat), tiny for another behavior of the same scene, otherwise a mild preference for kinds not seen lately,
+# bounded by the age clamp (tests/legacy/scenes/scene_mix_check.gd).
 func _novelty(i: int, index: int, kind_last: Dictionary, swaps: int) -> float:
 	if i == index:
 		return 0.0
@@ -1988,7 +1975,7 @@ func _next_entry() -> Dictionary:
 		# reproduces exactly. The live Spectrum.seed_bias() is not folded in (not frame-reproducible).
 		var seed := _session_seed ^ _scene_key(_index) ^ (_swaps * 0x85EBCA77) \
 			^ (_pick_salt * 0x165667B1)
-		return {"script": SceneRoster.script_at(_index), "behavior": e.behavior, "seed": seed,
+		return {"name": SceneRoster.name_at(_index), "behavior": e.behavior, "seed": seed,
 			"shot": "", "exit_spec": {}, "transition": "", "sensitivity": sensitivity}   # "" -> auto STYLE_BAG
 	# Manual: walk the sequence (wrap when looping; past the end of a non-looping board, cycle the tail
 	# entries if there are any, else hold on the last entry).
@@ -2011,10 +1998,9 @@ func _next_entry() -> Dictionary:
 		_cursor_t = float(_sched_starts[i])          # a sequence entry claims its scheduled start;
 	_step += 1                                       # the tail free-runs from wherever it began
 	var nm := String(item.get("scene", ""))
-	var path := "res://src/legacy/scenes/%s.gd" % nm
-	var script: Resource = load(path) if ResourceLoader.exists(path) else SceneRoster.script_at(0)
-	if not ResourceLoader.exists(path):
+	if SceneRoster.path_of(nm).is_empty():
 		push_warning("ghost: storyboard scene '%s' not found, substituting" % nm)
+		nm = SceneRoster.name_at(0)
 	# The seed is keyed to the entry's position, never to how many times it was visited: the same
 	# section of the schedule rebuilds the same scene when the audio brings the show back to it (an echo
 	# re-localization, a `loop: true` wrap). (i + 1) is the value of a first pass.
@@ -2023,7 +2009,7 @@ func _next_entry() -> Dictionary:
 	# Sensitivity resolves per entry: the entry's own value, else the storyboard's, else the export.
 	var sb_sens: float = _storyboard_sensitivity if _storyboard_sensitivity > 0.0 else sensitivity
 	var sens: float = float(item.get("sensitivity", sb_sens))
-	return {"script": script, "behavior": String(item.get("behavior", "drift")),
+	return {"name": nm, "behavior": String(item.get("behavior", "drift")),
 		"seed": seed2, "shot": String(item.get("shot", "")), "exit_spec": _parse_exit(item),
 		"transition": String(item.get("transition", "")), "sensitivity": sens,
 		"spec": item}   # the raw entry rides along: a data-driven scene (stage) reads it in build_params
@@ -2082,13 +2068,11 @@ var _quiet_mint := false
 
 func _make_scene() -> GhostScene:
 	var entry := _next_entry()
-	var script: Resource = entry["script"]
-	var scene: GhostScene = script.new()
+	var scene := SceneRoster.make(String(entry["name"]))
 	scene.feed = self
 	var seed: int = int(entry["seed"])
 	scene.spec = entry.get("spec", {})           # BEFORE init_with_seed: build_params reads it
 	scene.init_with_seed(seed, String(entry["behavior"]))
-	scene.scene_name = String(script.resource_path).get_file().get_basename()
 	# Telemetry only: the live harmonic bucket at the cut, not folded into the scene seed ([HarmonicSignature]). Stamped with the
 	# song position, so a finished render's cut list can answer "what was on screen at 8:23?".
 	var _t := maxf(_song().current.time, 0.0)

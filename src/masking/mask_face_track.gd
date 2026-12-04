@@ -183,74 +183,6 @@ static func _hull_step(pts: PackedVector2Array, asp: float) -> float:
 	return lo * 0.35 + hi * 0.28
 
 
-## Offset a convex hull outward by `d` along its own normals (negative = inward), in aspect space so the band is the
-## same width at the top as at the side. An offset adds the same distance in every direction, so a thin eye hull
-## (0.141 along its major axis, 0.0169 across) fills out where scaling would stretch it into spikes. The unit is the
-## minor radius (the mean radius is dominated by the long axis and inflates the patch into a blob); the miter is
-## clamped tightly because the exact miter at a lens's corner runs away toward infinity.
-static func _offset_hull(pts: PackedVector2Array, d: float, asp: float) -> PackedVector2Array:
-	var m := pts.size()
-	if m < 3 or absf(d) < 1e-6:
-		return pts
-	var a := Vector2(asp, 1.0)
-	var area := 0.0
-	for i in m:
-		var q0: Vector2 = pts[i] * a
-		var q1: Vector2 = pts[(i + 1) % m] * a
-		area += q0.x * q1.y - q1.x * q0.y
-	var w := 1.0 if area > 0.0 else -1.0
-	var out := PackedVector2Array()
-	for i in m:
-		var p_prev: Vector2 = pts[(i - 1 + m) % m] * a
-		var p: Vector2 = pts[i] * a
-		var p_next: Vector2 = pts[(i + 1) % m] * a
-		var e0 := (p - p_prev).normalized()
-		var e1 := (p_next - p).normalized()
-		if e0.length() < 0.5 or e1.length() < 0.5:
-			out.append(pts[i])
-			continue
-		var bis := Vector2(e0.y, -e0.x) * w + Vector2(e1.y, -e1.x) * w
-		if bis.length() < 1e-5:
-			out.append(pts[i])
-			continue
-		bis = bis.normalized()
-		out.append((p + bis * (d / maxf(bis.dot(Vector2(e1.y, -e1.x) * w), 0.62))) / a)
-	return out
-
-
-## Squeeze a hull against a line instead of cutting it on one: vertices compress smoothly as they approach `lim` and
-## asymptote to it, so the line is pressure rather than a wall (a hard clamp lands vertices exactly on the line and
-## draws a straight edge). The response is `x / (1 + x)`: saturating, monotone, slope 1 at the knee so it joins the
-## untouched part without a crease. The vertex count is preserved, which _ring_quads requires: it pairs the outer
-## and inner hulls by index and draws nothing if their sizes differ.
-static func _press_hull(pts: PackedVector2Array, origin: Vector2, n: Vector2,
-		lim: float, knee: float, asp: float) -> PackedVector2Array:
-	if knee <= 1e-6:
-		return pts
-	var a := Vector2(asp, 1.0)
-	var start := lim - knee
-	var out := PackedVector2Array()
-	for p in pts:
-		var q: Vector2 = p * a
-		var d := (q - origin).dot(n)
-		if d <= start:
-			out.append(p)
-			continue
-		var x := (d - start) / knee
-		out.append((q + n * (start + knee * (x / (1.0 + x)) - d)) / a)
-	return out
-
-
-## How far a hull reaches along `n` from `origin`.
-static func _hull_extent(pts: PackedVector2Array, origin: Vector2, n: Vector2,
-		asp: float) -> float:
-	var a := Vector2(asp, 1.0)
-	var m := -1e9
-	for p in pts:
-		m = maxf(m, (p * a - origin).dot(n))
-	return m
-
-
 ## Push the inner hull away from the outer wherever the two are closer than `min_d`, so the ring has a real width
 ## everywhere, including at the corners where two concentric scaled copies of a pointed hull always meet. Vertex for
 ## vertex (the count is preserved, see _ring_quads), and untouched where the gap is already wide enough, so Hollow
@@ -275,34 +207,6 @@ static func _open_band(outer: PackedVector2Array, inner: PackedVector2Array,
 		# Toward the hull's own center if the two points coincide (a corner where scaling collapsed the gap).
 		var dir := v.normalized() if v.length() > 1e-6 else (c - qo).normalized()
 		out.append((qo + dir * min_d) / a)
-	return out
-
-
-## Grow a hull, but never past a line: each vertex is allowed only the growth that keeps it on the near side of the
-## half-plane `dot(p * asp - origin, n) <= lim`, so the hull swells freely except in the bounded direction, where it
-## flattens against the line. Capping per vertex rather than capping k for the whole hull keeps the outer corner
-## full size. The vertex count is preserved (see _ring_quads). The clearance must account for Smudge, which rubs the
-## edges outward (see the caller).
-static func _grow_hull_bounded(pts: PackedVector2Array, k: float, origin: Vector2,
-		n: Vector2, lim: float, asp: float) -> PackedVector2Array:
-	if pts.is_empty():
-		return pts
-	var a := Vector2(asp, 1.0)
-	var c := Vector2.ZERO
-	for p in pts:
-		c += p
-	c /= float(pts.size())
-	# How far the centroid already sits from the line; if it is past it, growth is not allowed to make it worse.
-	var head := (c * a - origin).dot(n) - lim
-	var out := PackedVector2Array()
-	for p in pts:
-		var b := ((p - c) * a).dot(n)
-		var kp := k
-		if b > 1e-6:
-			# Floored at 1.0: the measured contour is never clipped. Growth may be limited, never the outline it starts
-			# from (below the floor the cap would eat the eye itself).
-			kp = clampf(-head / b, 1.0, k)
-		out.append(c + (p - c) * kp)
 	return out
 
 

@@ -662,10 +662,6 @@ func _submit(chapter := "", ending := false, how := "") -> Dictionary:
 	return {"text": "Handed in. Your work is done."}
 
 
-func _rolled_any() -> bool:
-	return _rolls() > 0
-
-
 ## How many throws this stretch has made.
 func _rolls() -> int:
 	var n := 0

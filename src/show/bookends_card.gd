@@ -23,18 +23,20 @@ const INTRO_TIP := ("Seconds of held opening before the narration starts, so the
 	+ "through it. On the tablet the hand waits for it too: the screen wakes when it ends. "
 	+ "Applies to the next reading or render, not the take already playing. Under about "
 	+ "4s the bed is still swelling when the voice arrives; 0 turns the intro off.")
-const FOCUS_TIP := ("Seconds the picture takes to come into focus as it fades up, from the first frame: it opens thrown "
-	+ "far out of focus and clears as a camera finds its focus. Taken out of the intro, never more of it than there is. "
-	+ "0 opens sharp.")
 const OUTRO_TIP := ("Seconds held after the last word, fading picture and sound out together. The "
 	+ "ambience bed takes about 7s to decay, so a shorter outro will cut its tail off. "
 	+ "0 ends the video on the final syllable.")
+## The holds and the opening, the Director's; the intro's and the outro's words are the workspace's ([method for_note]).
+const ROWS := {
+	"intro": {"type": "seconds", "label": "Intro", "default": 5.0, "blurb": ""},
+	"focus": {"type": "seconds", "label": "Focus", "max": 15.0,
+		"blurb": "Seconds the picture takes to come into focus as it fades up, from the first frame: it opens thrown far out of focus and clears as a camera finds its focus. Taken out of the intro, never more of it than there is. 0 opens sharp."},
+	"outro": {"type": "seconds", "label": "Outro", "default": 6.0, "blurb": ""},
+	"opening": {"type": "choice", "label": "Opening", "default": "none",
+		"blurb": "What the picture does through the intro, before the show begins."},
+}
 
-var _intro: HSlider
-var _focus: HSlider
-var _outro: HSlider
-var _opening: OptionButton
-var _opening_row: HBoxContainer
+var _form: SchemaForm
 
 
 ## This card for a note's panel, from what the panel says of itself ([method NoteCards.make]):
@@ -44,33 +46,31 @@ static func for_note(ctx: Dictionary) -> BookendsCard:
 
 
 func _init(intro_tip := INTRO_TIP, outro_tip := OUTRO_TIP) -> void:
-	add_theme_constant_override("separation", 8)
-	_intro = Card.slider_row(self, "Intro", Director.INTRO_MIN, Director.INTRO_MAX, 0.5,
-		Director.intro_hold, intro_tip, func(v: float) -> void: Director.set_intro_hold(v))
-	_focus = Card.slider_row(self, "Focus", 0.0, Director.FOCUS_MAX, 0.5,
-		Director.focus_in, FOCUS_TIP, func(v: float) -> void: Director.set_focus_in(v))
-	_outro = Card.slider_row(self, "Outro", Director.OUTRO_MIN, Director.OUTRO_MAX, 0.5,
-		Director.outro_hold, outro_tip, func(v: float) -> void: Director.set_outro_hold(v))
-	_opening_row = HBoxContainer.new()
-	_opening_row.add_theme_constant_override("separation", 8)
-	add_child(_opening_row)
-	var l := Label.new()
-	l.text = "Opening"
-	l.custom_minimum_size = Vector2(72, 0)
-	l.add_theme_font_size_override("font_size", 12)
-	_opening_row.add_child(l)
-	_opening = OptionButton.new()
-	_opening.fit_to_longest_item = false
-	_opening.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var tips := PackedStringArray(["What the picture does through the intro, before the show begins."])
+	var rows := ROWS.duplicate(true)
+	rows["intro"]["blurb"] = intro_tip
+	rows["outro"]["blurb"] = outro_tip
+	rows["opening"].merge({"options": Openings.ROWS.keys(), "labels": {}, "tips": {}})
 	for k in Openings.ROWS:
-		_opening.add_item(Registry.label(Openings.ROWS, k))
-		_opening.set_item_metadata(_opening.item_count - 1, k)
-		tips.append("%s: %s" % [Registry.label(Openings.ROWS, k), Registry.blurb(Openings.ROWS, k)])
-	_opening.tooltip_text = "\n\n".join(tips)
-	_opening.item_selected.connect(func(i: int) -> void: Director.set_opening(String(_opening.get_item_metadata(i))))
-	_opening_row.add_child(_opening)
+		rows["opening"]["labels"][k] = Registry.label(Openings.ROWS, k)
+		rows["opening"]["tips"][k] = Registry.blurb(Openings.ROWS, k)
+	_form = SchemaForm.bound(rows, func(k: String) -> Variant:
+		return {"intro": Director.intro_hold, "focus": Director.focus_in, "outro": Director.outro_hold,
+			"opening": Director.opening}[k], _write)
+	add_child(_form)
 	_show_opening()
+
+
+## A row moved: the Director takes it and saves it.
+func _write(k: String, v: Variant) -> void:
+	match k:
+		"intro":
+			Director.set_intro_hold(float(v))
+		"focus":
+			Director.set_focus_in(float(v))
+		"outro":
+			Director.set_outro_hold(float(v))
+		"opening":
+			Director.set_opening(String(v))
 
 
 func _enter_tree() -> void:
@@ -87,12 +87,10 @@ func _exit_tree() -> void:
 		Director.format_changed.disconnect(_show_opening)
 
 
-## The opening picked, and its row shown only while the format in use draws one.
+## The rows as the Director has them, the opening's shown only while the format in use draws one.
 func _show_opening() -> void:
-	for i in _opening.item_count:
-		if String(_opening.get_item_metadata(i)) == Director.opening:
-			_opening.select(i)
-	_opening_row.visible = Format.uses(Director.resolved_format(), "opening")
+	_form.refresh()
+	_form.show_row("opening", Format.uses(Director.resolved_format(), "opening"))
 
 
 ## The block for a document.
@@ -101,14 +99,10 @@ func capture() -> Dictionary:
 		"focus": snappedf(Director.focus_in, 0.01), "opening": Director.opening}
 
 
-## ...and back, through the sliders, so the card shows the holds and the Director saves them. A hold
-## the block does not name is left as it is, and so is the opening (none, as a note opens: [method
-## Director.reset_show]).
+## ...and back, so the card shows the holds and the Director saves them. A hold the block does not name is left as it is, and so
+## is the opening (none, as a note opens: [method Director.reset_show]).
 func apply(block: Dictionary) -> void:
-	for pair in [["intro", _intro], ["outro", _outro], ["focus", _focus]]:
-		var sl: HSlider = pair[1]
-		if block.has(String(pair[0])):
-			sl.value = clampf(float(block[String(pair[0])]), sl.min_value, sl.max_value)
-	if block.has("opening"):
-		Director.set_opening(String(block["opening"]))
+	for k in ["intro", "outro", "focus", "opening"]:
+		if block.has(k):
+			_write(k, block[k])
 	_show_opening()

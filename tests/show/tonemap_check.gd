@@ -125,23 +125,22 @@ func _card() -> void:
 	card.apply(back)
 	_ok(Director.tonemap == "aces" and is_equal_approx(float(Director.tonemap_adjustments()["exposure"]), -0.5),
 		"it round-trips through a note's block")
-	_ok(card._tonemap.selected == Tonemaps.REGISTRY.keys().find("aces")
-		and is_equal_approx((card._adjust_rows["exposure"]["slider"] as HSlider).value, -0.5),
+	var pick: OptionButton = (card._form._row_of["tonemap"] as Node).find_children("*", "OptionButton", true, false)[0]
+	var dial: HSlider = (card._form._row_of["exposure"] as Node).find_children("*", "HSlider", true, false)[0]
+	_ok(String(pick.get_item_metadata(pick.selected)) == "aces" and is_equal_approx(dial.value, -0.5),
 		"and the card shows it: ACES, its dial at -0.5")
 	Director.reset_show()
 	card.apply({"filters": {}})
 	_ok(Director.tonemap == "filmic", "a block that names no tonemapper leaves Filmic")
-	var i := Tonemaps.REGISTRY.keys().find("agx")
-	card._tonemap.select(i)
-	card._tonemap.item_selected.emit(i)
+	card._form.edit("tonemap", "agx")
 	_ok(Director.tonemap == "agx", "picking AgX on the card sets the Director")
-	(card._adjust_rows["saturation"]["slider"] as HSlider).value = 0.8
+	card._form.edit("saturation", 0.8)
 	_ok(is_equal_approx(float(Director.tonemap_adjustments()["saturation"]), 0.8), "a dial moved is AgX's adjustment")
 	_ok(card._filter_summary.text.begins_with("AgX"), "the summary leads with AgX (%s)" % card._filter_summary.text)
-	card._tonemap.select(0)
-	card._tonemap.item_selected.emit(0)
-	_ok(is_equal_approx((card._adjust_rows["saturation"]["slider"] as HSlider).value, 1.0),
-		"Filmic's dials show its own, neutral")
+	card._form.edit("tonemap", String(Tonemaps.REGISTRY.keys()[0]))
+	card._form.refresh()
+	var sat: HSlider = (card._form._row_of["saturation"] as Node).find_children("*", "HSlider", true, false)[0]
+	_ok(is_equal_approx(sat.value, 1.0), "Filmic's dials show its own, neutral")
 	_ok(not card._filter_summary.text.begins_with("Filmic") and not card._filter_summary.text.begins_with("AgX"),
 		"and at Filmic it names no tonemapper (%s)" % card._filter_summary.text)
 	card.queue_free()

@@ -159,6 +159,7 @@ func _book(aspect: float, extra := []) -> StickerBook:
 		img.save_png(dir.path_join("set_%d.png" % (i + 1)))
 	_sticker("model_1.png", 400, 600, 160, 560)
 	_sticker("model_2.png", 400, 600, 150, 580)
+	_sticker("model_3.png", 400, 600, 155, 570)
 	for i in (b["poses"] as Array).size():
 		_sticker("pose_%d.png" % (i + 1), 400, 600, 220, 520)
 	_sticker("thing_1.png", 300, 300, 200, 160)
@@ -290,8 +291,36 @@ func _layout() -> void:
 		row = r if i == 0 else row.merge(r)
 	_check(row.size.x <= ft.size.x * 1.001, "a row too wide for a portrait frame steps back to fit: %.3f, %.3f"
 		% [row.size.x, ft.size.x])
+	# three people the page gives no depth stand in two ranks, the middle one a step behind and between the others (control: told
+	# their depths, they stand in one line)
+	var three := func(depth: String) -> Array:
+		var cast: Array = []
+		for who in ["Milo", "Cook", "Bea"]:
+			var c := {"who": who, "pose": "stand"}
+			if who == "Cook":
+				c["looks"] = "a stout cook"
+			if not depth.is_empty():
+				c["depth"] = depth
+			cast.append(c)
+		return cast
+	var ranked := _book(16.0 / 9.0, [{"id": 903, "kind": "picture", "name": "", "set": "The Yard", "cast": three.call(""),
+		"fx": []}, {"id": 904, "kind": "picture", "name": "", "set": "The Yard", "cast": three.call("far"), "fx": []}])
+	var r3: Array = ranked.layout(6)["members"]
+	var c3: Array = ranked.layout(7)["members"]
+	if r3.size() == 3 and c3.size() == 3:
+		var a: Rect2 = r3[0]["rect"]
+		var b: Rect2 = r3[1]["rect"]
+		var c: Rect2 = r3[2]["rect"]
+		_check(b.end.y < a.end.y and b.end.y < c.end.y and b.get_center().x > a.get_center().x
+			and b.get_center().x < c.get_center().x,
+				"three with no depth said stand in two ranks, the middle one behind and between")
+		_check(is_equal_approx((c3[0]["rect"] as Rect2).end.y, (c3[1]["rect"] as Rect2).end.y),
+			"control: three told their depth stand in one line")
+	else:
+		_check(false, "three on the ranked pages: %d, %d" % [r3.size(), c3.size()])
 	book.viewport.free()
 	tall.viewport.free()
+	ranked.viewport.free()
 
 
 ## A set seen from its angles, a page that glides, and a creature framed whole.
