@@ -415,10 +415,11 @@ run_test() {  # run_test <name> <log>; returns the raw exit code
 	esac
 }
 
-## The test's own words: did it print a passing verdict, and no failure?
+## The test's own words: did it print a passing verdict, and no failure? Only the test's own lines count: another part's
+## (`ghost/voice: FAILED at deps` where a runner has no voice) is no verdict of the test's.
 said_pass() {
 	local g="$1" log="$2"
-	grep -qE "^$g: (ALL OK|PASS)" "$log" && ! grep -qE "^$g: .*FAIL|FAILED" "$log"
+	grep -qE "^$g: (ALL OK|PASS)" "$log" && ! grep -qE "^$g: .*FAIL" "$log"
 }
 
 say "${#tests[@]} test(s)$([ "$gpu" -eq 1 ] && echo ', GPU included')"

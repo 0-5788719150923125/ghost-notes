@@ -6,14 +6,16 @@ extends Node
 ## pictures are read from the library, never written. For looking; nothing is held.
 ##
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/format/popup_app_probe.gd 300 --note=<note.md> [--design=<popup.json>]
-##       [--play=S] [--again=S] [--with=<note.md>] [--seek=S] [--marks]
+##       [--play=S] [--again=S] [--with=<note.md>] [--seek=S] [--marks] [--shadows=<folder>]
 ##
 ## `--seek` then scrubs the playing reading to that show time and watches it as long as `--again`. `--with` copies another note
 ## beside it, with its folder (a song the pop-up's Sound lays under the reading). `--play` is how long the first play runs (wall
 ## seconds), `--again` the play after the stop. A frame of the app's thread over [constant LONG_MS] is printed as it ends, with
 ## how far the show's clock moved over it (sound heard while nothing was drawn), what held the show and where its time went; what
 ## holds it is said as it changes; each second the show's clock, its pause and its waits. `--marks` names the subtree of the app a
-## long frame was spent in (a [Mark] after every node, nine levels down), and a look at each Props section is timed.
+## long frame was spent in (a [Mark] after every node, nine levels down), and a look at each Props section is timed. `--shadows`
+## (after `--seek`) holds the show there and photographs its stage by each shadow-casting light alone and with each standing
+## piece taken away ([method _lit]).
 
 const ROOT := "user://popup_app_probe"
 ## A frame this long or longer (ms) is said.
@@ -27,6 +29,7 @@ var _play := 12.0
 var _again := 20.0
 var _with := ""
 var _seek := -1.0
+var _shadows := ""
 var _last_us := 0
 var _last_show := 0.0
 ## When the frame under way began, its autoloads had run, the app under this node had, and it was handed to the renderer
@@ -125,6 +128,8 @@ func _run() -> void:
 			_with = s.trim_prefix("--with=")
 		elif s.begins_with("--seek="):
 			_seek = float(s.trim_prefix("--seek="))
+		elif s.begins_with("--shadows="):
+			_shadows = s.trim_prefix("--shadows=")
 	NoteStore.root = ROOT + "/notes"
 	NoteUpload.root = ROOT + "/folders"
 	get_tree().root.size = Vector2i(1280, 720)
@@ -187,6 +192,8 @@ func _run() -> void:
 		print("popup_app_probe: seek to %.1f s" % _seek)
 		Spectrum.seek(_seek)
 		await _watched("after the seek", _again)
+	if not _shadows.is_empty():
+		await _lit(main_node)
 	Spectrum.transport_stop()
 	for i in 10:
 		await get_tree().process_frame
@@ -230,6 +237,60 @@ func _watched(what: String, secs: float) -> void:
 		print("popup_app_probe: %s ends at show %.2f s, the stage's mean light %.3f -> %s" % [what, Spectrum.current.time,
 			sum / 400.0, file])
 
+
+
+## The show held where it is and its stage photographed into `--shadows`' folder: as it is lit, by each light that casts a
+## shadow alone, and with each piece standing on the spread taken away in turn (as lit, and by each of those lights alone) - what
+## each light's shadow of each piece is, told apart. Every light and every piece standing is listed first.
+func _lit(main_node: Node) -> void:
+	Spectrum.transport_pause()
+	for i in 20:
+		await get_tree().process_frame
+	Director.hold(true)
+	main_node.process_mode = Node.PROCESS_MODE_DISABLED
+	var stage: SubViewport = main_node.get("_stage")
+	stage.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	DirAccess.make_dir_recursive_absolute(_shadows)
+	var lights: Array = stage.find_children("*", "Light3D", true, false).filter(func(l: Light3D) -> bool:
+		return l.is_visible_in_tree() and l.light_energy > 0.0)
+	for i in lights.size():
+		var l: Light3D = lights[i]
+		print("popup_app_probe: light %d %s at %s toward %s, energy %.2f, color %s, shadow %s, range %s, size %s, under %s" % [i,
+			l.get_class(), str(l.global_position), str(-l.global_basis.z), l.light_energy, str(l.light_color), l.shadow_enabled,
+			str(l.get("omni_range") if l is OmniLight3D else l.get("spot_range")), str(l.light_size), str(l.get_parent().name)])
+	var pp := (Director._format as Format).part(PopupPart) as PopupPart
+	var pieces: Array = pp._pool.filter(func(m: MeshInstance3D) -> bool: return m.visible)
+	for i in pieces.size():
+		var mat := (pieces[i] as MeshInstance3D).material_override as ShaderMaterial
+		var tex: Texture2D = mat.get_shader_parameter("tex")
+		print("popup_app_probe: piece %d %s, height %s, crease %s, casts %d" % [i, tex.resource_path.get_file() if tex != null
+			else "", str(mat.get_shader_parameter("height")), str(mat.get_shader_parameter("crease")),
+			(pieces[i] as MeshInstance3D).cast_shadow])
+	var cam := stage.get_camera_3d()
+	print("popup_app_probe: the eye at %s, fov %.1f, show %.2f s" % [str(cam.global_position), cam.fov, Spectrum.current.time])
+	var casting: Array = lights.filter(func(l: Light3D) -> bool: return l.shadow_enabled)
+	var looks := [["lit", lights]]
+	for l in casting:
+		looks.append(["light%d" % lights.find(l), [l]])
+	for look in looks:
+		for l in lights:
+			(l as Light3D).visible = (look[1] as Array).has(l)
+		await _photo(stage, "%s" % look[0])
+		for i in pieces.size():
+			(pieces[i] as MeshInstance3D).visible = false
+			await _photo(stage, "%s_less%d" % [look[0], i])
+			(pieces[i] as MeshInstance3D).visible = true
+	for l in lights:
+		(l as Light3D).visible = true
+
+
+func _photo(stage: SubViewport, name: String) -> void:
+	for i in 4:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := stage.get_texture().get_image()
+	img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_LANCZOS)
+	img.save_png(_shadows.path_join(name + ".png"))
 
 
 ## The folder [param from] copied whole to [param to].
