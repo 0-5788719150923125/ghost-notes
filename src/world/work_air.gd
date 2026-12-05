@@ -34,7 +34,7 @@ const STEAM_COOL_RISE := 0.55
 const STEAM_COOL_LIFE := 0.6
 const STEAM_COOL_SIZE := 0.7
 var _plumes: Array = []       # [Plume]
-var _air = null               # the w.acts' cue bursts (Effects.Air), or null
+var _air: Effects.Air = null               # the w.acts' cue bursts (Effects.Air), or null
 var _cues: Array = []         # [{act, at, every, where, name}]
 var _paint_bursts: Array = [] # what the painting throws: "dust" (a powder's puffs), "mist" (a spray's) - [WorkPaint]
 var _huffs: Array = []        # the creatures' huffs, heard and seen ([method Soundscape.seen_calls])
@@ -96,7 +96,7 @@ func work_planned() -> void:
 
 
 func work_tick_after(t: float) -> void:
-	for p in _plumes:
+	for p: Variant in _plumes:
 		_tick_plume(p, t)
 	if _air != null:
 		_air.tick(t)
@@ -141,7 +141,7 @@ func _build_cues() -> void:
 	# The bursts an act's cues throw
 	var fxs: Array = []
 	var moments: Array = []
-	for a in w.acts:
+	for a: Variant in w.acts:
 		for ci in (a["cues"] as Array).size():
 			var c: Dictionary = (a["cues"] as Array)[ci]
 			var nm := "cue %d" % _cues.size()
@@ -238,7 +238,7 @@ func _plume(wi: int, e: Dictionary) -> Plume:
 	out.salt = salt
 	out.phase = w._hash01(0, 1, salt)
 	out.across = maxf(box_w.size.x, box_w.size.z)
-	for k in w._works_of_thing_with(wi):
+	for k: Variant in w._works_of_thing_with(wi):
 		out.boils.append("w%d:boil" % int(k))
 	out.emit = "w%d:emit" % wi
 	out.point = w._point_local(wi, at) if not at.is_empty() else Vector3(box_w.get_center().x, box_w.end.y, box_w.get_center().z)
@@ -313,15 +313,15 @@ func plan_cues() -> void:
 	if _air == null:
 		return
 	var moments := {}
-	for c in _cues:
+	for c: Variant in _cues:
 		moments[String(c["name"])] = []
 	var paint := _paint()
 	if paint != null:
-		for look in ["dust", "mist"]:
+		for look: Variant in ["dust", "mist"]:
 			if not _paint_bursts.has(look):
 				continue
 			var puffs: Array = []
-			for dd in paint.dust(look):
+			for dd: Variant in paint.dust(look):
 				puffs.append({"t": float(dd["t"]), "dur": 0.12 if look == "dust" else 0.3, "from": "point", "card": -1,
 					"path": [[float(dd["t"]), Transform3D(dd["basis"] as Basis, dd["p"] as Vector3)]]})
 			moments["paint " + look] = puffs
@@ -330,16 +330,16 @@ func plan_cues() -> void:
 		var ground: Variant = w.ground_box()
 		var bounds: AABB = ground if ground is AABB else GROUND
 		var huffs: Array = []
-		for h in _huffs:
+		for h: Variant in _huffs:
 			var hd: Dictionary = h
 			var p := Vector3(bounds.get_center().x + float(hd["side"]) * bounds.size.x * 0.4, 0.03,
 				bounds.position.z - lerpf(HUFF_BEHIND.y, HUFF_BEHIND.x, float(hd["near"])))
 			huffs.append({"t": float(hd["t"]), "dur": 0.25, "from": "point", "card": -1,
 				"path": [[float(hd["t"]), Transform3D(Basis.IDENTITY, p)]]})
 		moments["huffs"] = huffs
-	for r in w.runs:
+	for r: Variant in w.runs:
 		var a: Dictionary = w.acts[int(r["i"])]
-		for c in _cues:
+		for c: Variant in _cues:
 			if String(c["act"]) != String(a["name"]):
 				continue
 			var cue: Dictionary = c["cue"]
@@ -354,7 +354,7 @@ func plan_cues() -> void:
 					tt += step
 			else:
 				at.append(lerpf(t0, t1, float(cue["at"])))
-			for tt in at:
+			for tt: Variant in at:
 				var p := w.place_of(cue["where"], Vector3.ZERO, tt)
 				(moments[String(c["name"])] as Array).append({"t": tt, "dur": 0.15, "from": "point", "card": -1,
 					"path": [[tt, Transform3D(Basis.IDENTITY, p)]]})

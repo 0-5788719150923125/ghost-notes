@@ -49,7 +49,7 @@ func list_tools() -> Array:
 		out.append_array(beside.call("list_tools"))
 	var words := _words()
 	var rows := rows_of()
-	for key in rows:
+	for key: Variant in rows:
 		if _offered(rows[key]):
 			out.append(AgentToolset.descriptor(String(key), rows[key], words))
 	return out
@@ -83,7 +83,7 @@ func answer(name: String, args: Dictionary) -> Dictionary:
 ## [method _no_tool].
 func run(name: String, args: Dictionary) -> Variant:
 	var rows := rows_of()
-	for key in rows:
+	for key: Variant in rows:
 		var row: Dictionary = rows[key]
 		if String(row.get("tool", key)) == name and _offered(row):
 			var by := String(row["by"])
@@ -121,18 +121,18 @@ static func filled(v: Variant, words: Dictionary) -> Variant:
 			return s
 		if s.begins_with("{") and s.ends_with("}") and words.has(s.substr(1, s.length() - 2)):
 			var w: Variant = words[s.substr(1, s.length() - 2)]
-			return w.duplicate(true) if w is Array or w is Dictionary else w
-		for k in words:
+			return (w as Array).duplicate(true) if w is Array else ((w as Dictionary).duplicate(true) if w is Dictionary else w)
+		for k: Variant in words:
 			s = s.replace("{%s}" % k, str(words[k]))
 		return s
 	if v is Dictionary:
 		var out := {}
-		for k in v:
+		for k: Variant in v:
 			out[k] = AgentToolset.filled(v[k], words)
 		return out
 	if v is Array:
 		var out: Array = []
-		for x in v:
+		for x: Variant in v:
 			out.append(AgentToolset.filled(x, words))
 		return out
 	return v
@@ -180,7 +180,7 @@ func _answered() -> void:
 func _no_tool(name: String) -> Dictionary:
 	var names := PackedStringArray()
 	var rows := rows_of()
-	for key in rows:
+	for key: Variant in rows:
 		if _offered(rows[key]):
 			names.append(String((rows[key] as Dictionary).get("tool", key)))
 	if names.is_empty():

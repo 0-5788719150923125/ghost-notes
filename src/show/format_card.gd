@@ -112,7 +112,7 @@ func _init(ctx := {"reading": true}) -> void:
 	_frame_pick = _frame_option()
 	_setting_rows.append(_frame_pick.get_parent())
 	_build_films()
-	for tag in ["scenes", "handwriting"]:
+	for tag: Variant in ["scenes", "handwriting"]:
 		_shared_form(tag, self)
 	_build_own(ctx)
 	sync_format()
@@ -160,7 +160,7 @@ func _hand_props(ctx: Dictionary) -> void:
 	_handed.clear()
 	if not (sections is Array):
 		return
-	for p in (Format.REGISTRY.get(String(ctx["format"]), {}) as Dictionary).get("parts", []):
+	for p: Variant in (Format.REGISTRY.get(String(ctx["format"]), {}) as Dictionary).get("parts", []):
 		var row: Dictionary = FormatPart.PARTS.get(String((p as Dictionary).get("part", "")), {}) if p is Dictionary else {}
 		if not row.has("props"):
 			continue
@@ -174,7 +174,7 @@ func _hand_props(ctx: Dictionary) -> void:
 ## The note's words, whenever the reading reads them: each section handed to the Props card that shows them is told
 ## (`words_changed`: a book's cover says the note's title).
 func set_script_text(_body: String) -> void:
-	for sec in _handed:
+	for sec: Variant in _handed:
 		if (sec as Object).has_method("words_changed"):
 			(sec as Object).call("words_changed")
 
@@ -198,7 +198,7 @@ static func _card_of(key: String) -> String:
 		return own
 	# (a format made of parts: the rows the first of them with rows brings, [constant FormatPart.PARTS] `card` - never a generated
 	# set's: what stands is its generator's, made from what its format hands it, never designed thing by thing)
-	for p in (Format.REGISTRY[key] as Dictionary).get("parts", []):
+	for p: Variant in (Format.REGISTRY[key] as Dictionary).get("parts", []):
 		var row: Dictionary = FormatPart.PARTS.get(String((p as Dictionary).get("part", "")), {}) if p is Dictionary else {}
 		var told: Variant = (p as Dictionary).get("settings", {}) if p is Dictionary else {}
 		if row.has("card") and not (told is Dictionary and (told as Dictionary).has("generator")):
@@ -212,13 +212,13 @@ static func _card_of(key: String) -> String:
 func sync_format() -> void:
 	var key := _fmt if _episodic else Director.resolved_format()
 	var bare := not Format.takes_settings(key) or not _held.is_empty()
-	for row in _setting_rows:
+	for row: Variant in _setting_rows:
 		(row as Control).visible = not bare
 	_refresh_forms()
 	Format.show_rows(_format_rows, key)
 	if bare:
-		for tag in _format_rows:
-			for row in _format_rows[tag] as Array:
+		for tag: Variant in _format_rows:
+			for row: Variant in _format_rows[tag] as Array:
 				if is_instance_valid(row):
 					(row as Control).visible = false
 	if _parts != null and is_instance_valid(_parts):
@@ -323,7 +323,7 @@ func apply(block: Dictionary) -> void:
 	if Format.FRAME_SIZES.has(String(block.get("frame", ""))):
 		Director.set_frame(String(block["frame"]))
 		_sync_frames()
-	for k in ["hand", "scene_hold", "flourishes", "film_frequency"]:
+	for k: Variant in ["hand", "scene_hold", "flourishes", "film_frequency"]:
 		if block.has(k):
 			_write(k, block[k])
 	_refresh_forms()
@@ -375,7 +375,7 @@ func _format_option() -> OptionButton:
 	var keys: Array = _keys
 	var tip := ("What the show is drawn ON, as opposed to what drives it." + (" Takes effect on the "
 		+ "next reading, not the one already playing." if _reading else "") + "\n")
-	for k in keys:
+	for k: Variant in keys:
 		opt.add_item(Registry.label(Format.REGISTRY, k))
 		var why := Capabilities.impossible_any(Registry.field(Format.REGISTRY, k, "capabilities", []) as Array)
 		opt.set_item_disabled(opt.item_count - 1, not why.is_empty())
@@ -439,7 +439,7 @@ func _frame_option() -> OptionButton:
 	opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	opt.fit_to_longest_item = false      # the panel's width is fixed; the platforms are in the tooltip
 	opt.clip_text = true
-	for k in Format.FRAME_SIZES:
+	for k: Variant in Format.FRAME_SIZES:
 		opt.add_item(String(Format.FRAME_LABELS[k]))
 	opt.item_selected.connect(func(i: int) -> void:
 		Director.set_frame(String(Format.FRAME_SIZES.keys()[i])))
@@ -469,7 +469,7 @@ func _sync_frames() -> void:
 ## The shared rows tagged [param tag] ([constant ROWS] `uses`), a form on [param box] shown where the format uses the tag.
 func _shared_form(tag: String, box: Control) -> void:
 	var rows := {}
-	for k in ROWS:
+	for k: Variant in ROWS:
 		if String(ROWS[k]["uses"]) == tag:
 			rows[k] = ROWS[k]
 	if rows.has("hand"):
@@ -508,14 +508,14 @@ func _write(k: String, v: Variant) -> void:
 
 
 func _refresh_forms() -> void:
-	for tag in _forms:
+	for tag: Variant in _forms:
 		(_forms[tag] as SchemaForm).refresh()
 
 
 ## The hands' names as the picker says them ("Random" for a hand drawn at random).
 func _hand_labels() -> Dictionary:
 	var out := {}
-	for k in _hand_keys():
+	for k: Variant in _hand_keys():
 		out[k] = "Random" if k == "random" else String(k).capitalize()
 	return out
 
@@ -636,7 +636,7 @@ func _open_film_dialog() -> void:
 		_film_dialog.current_dir = downloads
 	_film_dialog.size = Vector2i(820, 560)
 	_film_dialog.file_selected.connect(_start_film_import)
-	_film_dialog.file_selected.connect(func(_p): _close_film_dialog())
+	_film_dialog.file_selected.connect(func(_p: Variant) -> void: _close_film_dialog())
 	_film_dialog.canceled.connect(_close_film_dialog)
 	add_child(_film_dialog)
 	_film_dialog.popup_centered()
@@ -667,7 +667,7 @@ func _pump_films() -> void:
 	if _film_status == null or not is_instance_valid(_film_status):
 		return
 	var cutting := 0
-	for c in Films.clips():
+	for c: Variant in Films.clips():
 		if Films.busy(c):
 			cutting += 1
 	if cutting != _film_cutting:

@@ -60,7 +60,7 @@ func owns_bookend() -> bool:
 	return true
 
 
-func bind_captions(subs) -> bool:
+func bind_captions(subs: Variant) -> bool:
 	_subs = subs
 	_seen = -2
 	if _title != null:
@@ -79,7 +79,7 @@ func on_stage_resized(_size: Vector2) -> void:
 		_title.queue_redraw()
 
 
-func advance(_features, _delta: float, _bookend: float) -> void:
+func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	if _title == null:
 		return
 	_read_document()
@@ -98,7 +98,7 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 ## The show's time as the words are placed on it: the reading's clock (the feed's [param t] where none is bound), on the clock of
 ## the reading the words were placed for ([member ReadingFollower.offset], a reading started again part way in it).
 func show_now(t: float) -> float:
-	var now := float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") else t
+	var now := heard_now(_subs, t)
 	var follower := format.held_words().follower
 	return now + (follower.offset if follower != null else 0.0)
 

@@ -109,7 +109,7 @@ func _state_of(t: float) -> State:
 
 
 ## The acts as a frame reads them: whether each prints, and its lines.
-var _ix_of = null
+var _ix_of: Variant = null
 var _ix_n := 0
 var _ix_print := PackedByteArray()
 var _ix_lines: Array = []
@@ -163,7 +163,7 @@ func _draw_paper(c: CanvasItem, st: Dictionary) -> void:
 	var hole := fold / 22.0
 	var y := size.y - fposmod(fed, hole)
 	while y > 8.0:
-		for x in [16.0, size.x - 16.0]:
+		for x: Variant in [16.0, size.x - 16.0]:
 			c.draw_circle(Vector2(x, y), 5.5, Color(0.18, 0.17, 0.15))
 		y -= hole
 	c.draw_line(Vector2(32, 0), Vector2(32, size.y), Color(0.75, 0.74, 0.7), 1.0)
@@ -260,13 +260,13 @@ static func printed_lines(text: String) -> PackedStringArray:
 ## The `print` mark ([ScriptWalk]).
 static func mark_print(c: ScriptWalk, _blk: Dictionary, _verb: String, _arg: String, at: int) -> void:
 	var text := PackedStringArray()
-	for k in c.of("terminal").typed:
+	for k: Variant in c.of("terminal").get(&"typed"):
 		var a: Dictionary = c.actions[int(k)]
 		if not bool(a.get("struck", false)):
 			text.append(String(a["text"]))
-	c.of("terminal").typed = []
+	c.of("terminal").set(&"typed", [])
 	if text.is_empty():
-		text.append(plain("\n".join(TerminalProgram.up(c.of("terminal").glass).get("body", PackedStringArray()))))
+		text.append(plain("\n".join(TerminalProgram.up(c.of("terminal").get(&"glass")).get("body", PackedStringArray()))))
 	var lines := printed_lines("\n\n".join(text))
 	var secs := clampf(PrinterPart.LEAD + PrinterPart.LINE * float(lines.size()) + PrinterPart.FEED,
 		PRINT_LEAST, PRINT_MOST)

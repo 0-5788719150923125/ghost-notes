@@ -146,7 +146,7 @@ func _p() -> void:
 ## its tab and how many pages are behind it, whether places are marked on it for what is said; a reply's page, text and words.
 enum Act { OTHER, TABLET, PAGE, POST, LIVE }
 enum How { OTHER, TAP, AGAIN, BACK, TAB, TYPE, SEARCH }
-var _ix_of = null                         # the acts indexed, and how many there were
+var _ix_of: Variant = null                         # the acts indexed, and how many there were
 var _ix_n := -1
 var _ix_kind := PackedByteArray()
 var _ix_up := PackedByteArray()
@@ -162,8 +162,8 @@ var _ix_said := PackedByteArray()
 var _ix_from := PackedInt32Array()
 var _ix_to := PackedInt32Array()
 var _times_held := {}                     # a page act -> when it does each thing ([PageTimes])
-var _steps_held = null                    # the acts as the browsing engine's steps ([method _steps])
-var _role = null                          # the `role` setting, held until the settings change
+var _steps_held: Variant = null                    # the acts as the browsing engine's steps ([method _steps])
+var _role: Variant = null                          # the `role` setting, held until the settings change
 
 
 func _acts_changed() -> bool:
@@ -288,7 +288,7 @@ func _page_on(pi: int) -> PageOn:
 		var all: Array = _doc["words"]
 		var keys := tp.word_rect.keys()
 		keys.sort()
-		for wi in keys:
+		for wi: Variant in keys:
 			var w: Dictionary = all[int(wi)]
 			var r: Rect2 = tp.word_rect[wi]
 			words.append([String(w["norm"]), r.position.y, int(wi)])
@@ -396,7 +396,7 @@ func _page_scroll(i: int, t: float) -> float:
 	var start := maxf(_times(i).shown, _tablet_seen(i)) + look / _sp[i]
 	var marks: Array = _follow_of(i, view, most).marks if t > start else []
 	if not marks.is_empty() or _ix_said[i] == 1:
-		for m in marks:
+		for m: Variant in marks:
 			var at := maxf(float((m as Array)[0]), start)
 			if at > t:
 				break
@@ -568,7 +568,7 @@ func _follow_of(i: int, view: float, most: float) -> Follow:
 	var places: Array = a.get("said", []) if pg.page != null else []
 	for si in range(int(a["after"]), mini(end, spoken.size())):
 		var typed := false
-		for k in posts:
+		for k: Variant in posts:
 			var post: Dictionary = _acts[k]
 			if si == int(post["from"]) and pg.page != null:
 				if _t0[k] == INF:
@@ -641,7 +641,7 @@ func _follow_of(i: int, view: float, most: float) -> Follow:
 	if not places.is_empty():
 		var from := int(a["after"])
 		var said := spoken.slice(from, maxi(mini(end, spoken.size()), from))
-		for p in places:
+		for p: Variant in places:
 			var at := WordMatch.find_run(said, (p as Dictionary)["words"])
 			if at >= 0 and _word_t0(from + at) < INF:
 				marks.append([_word_t0(from + at), _said_place(pg, int(p["before"]), view, most)])
@@ -737,7 +737,7 @@ func _page_lit(i: int, t: float) -> Dictionary:
 	var times := {}
 	var cur := -1
 	var frac := 0.0
-	for pair in _follow_of(i, view, 1.0e9).lit:
+	for pair: Variant in _follow_of(i, view, 1.0e9).lit:
 		var wi := int((pair as Array)[0])
 		var si := int((pair as Array)[1])
 		var t0 := _word_t0(si)
@@ -809,7 +809,7 @@ func _make_steps() -> Array:
 			Act.PAGE:
 				_page_step(step, i, before)
 				before = i
-				for so in _sound_steps(i):
+				for so: Variant in _sound_steps(i):
 					(so as Dictionary)["n"] = out.size()
 					out.append(so)
 			Act.POST:
@@ -875,7 +875,7 @@ func _sound_steps(i: int) -> Array:
 	var from := _t0[i]
 	var to := _page_end(i)
 	var out: Array = []
-	for run in _heard:
+	for run: Variant in _heard:
 		var r: Dictionary = run
 		if String(r["band"]) != "tablet":
 			continue
@@ -964,7 +964,7 @@ func sounds() -> Array:
 					"at": at})
 			"page":
 				var st := page_times(i)
-				for k in st["keys"]:
+				for k: Variant in st["keys"]:
 					out.append({"t": float(k), "what": "pad", "at": near})
 				if float(st["tap"]) < INF:
 					out.append({"t": float(st["tap"]), "what": "pad", "at": near})
@@ -1076,7 +1076,7 @@ func shown_words() -> Dictionary:
 		var a: Dictionary = _acts[i]
 		if String(a["kind"]) != "page" or int(a["page"]) < 0:
 			continue
-		for pair in page_follow(i, view, 1.0e9)["lit"]:
+		for pair: Variant in page_follow(i, view, 1.0e9)["lit"]:
 			out[int((pair as Array)[1])] = true
 	return out
 
@@ -1397,7 +1397,7 @@ static func browsing(all: Array) -> Dictionary:
 	var src := PackedStringArray()
 	var made: Array = []                  # the block behind each mark written, in order
 	var up := false
-	for b in all:
+	for b: Variant in all:
 		var blk: Dictionary = b
 		match String(blk["kind"]):
 			"mark":
@@ -1429,7 +1429,7 @@ static func browsing(all: Array) -> Dictionary:
 				src.append("")
 				made.append(blk)
 	var doc := WebScript.parse("\n".join(src))
-	for a in doc["actions"]:
+	for a: Variant in doc["actions"]:
 		var act: Dictionary = a
 		var m := int(act.get("mark", -1))
 		if m >= 0 and m < made.size() and String(act["kind"]) != "open":
@@ -1459,7 +1459,7 @@ static func walked(c: ScriptWalk) -> void:
 	var m := c.of("tablet") as Marks
 	if m.tablet_up:
 		c.warnings.append("tablet: still up at the end (<!-- /tablet --> puts it down)")
-	for pg in m.tablet.get("pages", []):
+	for pg: Variant in m.tablet.get("pages", []):
 		if m.posted.has(WebScript.url_key(String((pg as Dictionary)["url"]))):
 			(pg as Dictionary)["reply"] = true
 
@@ -1495,7 +1495,7 @@ func work_places() -> Dictionary:
 static func wants(parsed: Dictionary, block: Dictionary) -> Dictionary:
 	if block.has("tablet"):
 		return {"tablet": true}
-	for a in parsed.get("actions", []):
+	for a: Variant in parsed.get("actions", []):
 		if String((a as Dictionary)["kind"]) in ["tablet", "page"]:
 			return {"tablet": true}
 	return {}

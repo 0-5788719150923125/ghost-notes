@@ -72,7 +72,7 @@ var _pitch := 38.0                # the episode's camera, looking down (degrees)
 var _studio: PropStudio = null   # each thing alone ([method things], [method thing])
 
 var _table: SubViewport = null
-var _format = null               # the table's part (a CardsPart, made from its definition by key)
+var _format: CardsPart = null             # the table's part (a CardsPart, made from its definition by key)
 var _doc: Doc
 var _releases := 0               # how many times it was given back ([method release]): a table built across one is dropped
 var _reworking := -1             # the worker binding the table standing to other acts ([method _stand]), -1 when none
@@ -135,7 +135,7 @@ func things(spec: Dictionary, names: Array = [], numbers: Dictionary = {}) -> Im
 	if not can_see():
 		return null
 	var list: Array = []
-	for t in spec.get("things", []):
+	for t: Variant in spec.get("things", []):
 		if names.is_empty() or names.has(String((t as Dictionary).get("name", ""))):
 			list.append(t)
 	if list.is_empty():
@@ -164,7 +164,7 @@ func thing(spec: Dictionary, name: String) -> Image:
 	if not can_see():
 		return null
 	var t := {}
-	for x in spec.get("things", []):
+	for x: Variant in spec.get("things", []):
 		if String((x as Dictionary).get("name", "")) == name:
 			t = x
 			break
@@ -225,7 +225,7 @@ func table(raw: Dictionary, numbers: Dictionary = {}) -> Dictionary:
 		tags = Tags.new()
 		var cam: Transform3D = _format._plan.cam_base
 		var fov: float = (_format._cam as Camera3D).fov
-		for th in _format._things_part.on_table:
+		for th: Variant in _format._things_part.on_table:
 			var box: AABB = (th as Dictionary)["box"]
 			var top: Variant = Cameras.project(cam, fov, Vector3(box.get_center().x, box.end.y, box.get_center().z))
 			var n: Variant = numbers.get(String((th as Dictionary)["name"]))
@@ -245,7 +245,7 @@ class Tags:
 
 	func _draw() -> void:
 		var font := ThemeDB.fallback_font
-		for m in marks:
+		for m: Variant in marks:
 			var at: Vector2 = (m as Dictionary)["at"]
 			var text := String((m as Dictionary)["text"])
 			var w := font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
@@ -265,9 +265,9 @@ func watch(raw: Dictionary, name: String) -> Dictionary:
 	var err: String = await _stand(raw)
 	if not err.is_empty():
 		return {"error": err}
-	var air = _format._air
+	var air := _format._air
 	var fx := {}
-	for e in (CardsLook.sanitize_table(raw,
+	for e: Variant in (CardsLook.sanitize_table(raw,
 		CardsLook.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {}))["effects"] as Array):
 		if String((e as Dictionary).get("name", "")) == name:
 			fx = e
@@ -306,8 +306,8 @@ func watch_light(raw: Dictionary, name: String) -> Dictionary:
 	var err: String = await _stand(raw)
 	if not err.is_empty():
 		return {"error": err}
-	var m = _format
-	var rig = m._light_part._rig
+	var m := _format
+	var rig := m._light_part._rig
 	if rig == null:
 		return {"error": "the table has no light of its own"}
 	var plan := _light_moment(rig, name)
@@ -346,7 +346,7 @@ static func _strongest_gust(wind: Dictionary, t0: float, t1: float) -> Vector3:
 
 
 ## When to photograph [param name] of [param rig]'s light: `{times: [four seconds], what}`, or `{error}`.
-func _light_moment(rig, name: String) -> Dictionary:
+func _light_moment(rig: Lights.Rig, name: String) -> Dictionary:
 	var low := name.to_lower()
 	if low == "wind":
 		var g := _strongest_gust(rig.wind, AIR_AT, AIR_AT + 300.0)
@@ -381,14 +381,14 @@ func _light_moment(rig, name: String) -> Dictionary:
 		return {"error": "no cloud crosses the sun in the first twenty minutes - give the clouds more cover"}
 	if low == "birds":
 		var flights: Array = rig.flights
-		for c in flights:
+		for c: Variant in flights:
 			var tc := float((c as Dictionary)["t"])
 			var over: Array = []
 			var tt := tc - 2.0
 			var until := tc + (float((c as Dictionary)["dur"]) + 2.0 if String((c as Dictionary)["path"]) == "circle" else 2.0)
 			var middle: Vector3 = rig.stage.get("middle", Vector3.ZERO)
 			while tt < until:
-				for b in Lights.birds_at(flights, rig.bird_look, tt):
+				for b: Variant in Lights.birds_at(flights, rig.bird_look, tt):
 					var at: Vector2 = (b as Dictionary)["at"]
 					# over the table where the sun reaches it: a shadow inside a shade is not seen
 					if absf(at.x) < 0.55 and at.y > -0.55 and at.y < 0.35 \
@@ -402,14 +402,14 @@ func _light_moment(rig, name: String) -> Dictionary:
 				return {"times": [a, lerpf(a, z, 0.33), lerpf(a, z, 0.66), z],
 					"what": "A bird's shadow crossing the table, %.1f s in - over it for %.2f s." % [a, z - a]}
 		return {"error": "no bird's shadow crosses the table in the reading"}
-	for g in rig.screens:
+	for g: Variant in rig.screens:
 		var sc: Dictionary = ((g as Dictionary)["g"] as Dictionary)["screen"]
 		if String(sc["name"]) == name:
 			if not bool((g as Dictionary)["moves"]):
 				return {"error": "\"%s\" does not move: set shows it" % name}
 			return {"times": [AIR_AT, AIR_AT + 1.5, AIR_AT + 3.0, AIR_AT + 4.5],
 				"what": "\"%s\" stirring, a second and a half apart." % name}
-	for c in rig.casters:
+	for c: Variant in rig.casters:
 		var cs: Dictionary = (c as Dictionary)["spec"]
 		if String(cs["name"]) != name:
 			continue
@@ -424,7 +424,7 @@ func _light_moment(rig, name: String) -> Dictionary:
 				return {"times": [AIR_AT, AIR_AT + 0.25, AIR_AT + 0.5, AIR_AT + 0.75],
 					"what": "\"%s\" rippling, a quarter of a second apart." % name}
 		return {"error": "\"%s\" does not move: set shows its shadow" % name}
-	for l in rig.lamps:
+	for l: Variant in rig.lamps:
 		var spec: Dictionary = (l as Dictionary)["spec"]
 		if String(spec["name"]) != name:
 			continue
@@ -487,7 +487,7 @@ func overhead(raw: Dictionary) -> Dictionary:
 	if not err.is_empty():
 		return {"error": err}
 	_pose_spread()
-	var m = _format
+	var m := _format
 	var bounds: AABB = (m._furniture as Dictionary).get("bounds", AABB(Vector3(-0.95, 0.0, -0.4), Vector3(1.9, 0.05, 0.85)))
 	var mid := bounds.get_center()
 	var cam := Camera3D.new()
@@ -526,7 +526,7 @@ func blueprint(raw: Dictionary, numbers: Dictionary) -> Dictionary:
 	# is worked where it stands can be set beside it ([method CardsPlan.work_spot])
 	if not TablePrompts.work_lines(plan).is_empty():
 		var feet: Array = []
-		for th in data["things"]:
+		for th: Variant in data["things"]:
 			if (th as Dictionary).get("rect") is Rect2 and ((th as Dictionary)["rect"] as Rect2).has_area():
 				feet.append((th as Dictionary)["rect"])
 		var spot: Vector3 = _format._plan.work_spot(_format._top_o, feet)
@@ -551,7 +551,7 @@ func blueprint(raw: Dictionary, numbers: Dictionary) -> Dictionary:
 
 
 ## The stretch of the table the episode's camera sees, as a thin line laid on it.
-func _frame_on_table(m) -> MeshInstance3D:
+func _frame_on_table(m: Variant) -> MeshInstance3D:
 	var pts := TableBlueprint.seen(m._plan.cam_base, (m._cam as Camera3D).fov)
 	pts.append(pts[0])
 	var im := ImmediateMesh.new()
@@ -578,7 +578,7 @@ func opening(raw: Dictionary) -> Dictionary:
 	var err: String = await _stand(raw)
 	if not err.is_empty():
 		return {"error": err}
-	var m = _format
+	var m := _format
 	m._pose(OPENING_AT)
 	m._tick_camera(0.0)
 	m._light_part.tick_props(OPENING_AT)
@@ -611,7 +611,7 @@ func opening(raw: Dictionary) -> Dictionary:
 ## each line's capitals - the lowest of them.
 static func title_contrast(frame: Image, ink: Color, lay: Dictionary, face: Font) -> float:
 	var worst := INF
-	for l in lay.get("lines", []):
+	for l: Variant in lay.get("lines", []):
 		var d: Dictionary = l
 		if bool(d["italic"]):
 			continue
@@ -659,7 +659,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 		var table := _table
 		var parent := table.get_parent()
 		var at := table.get_index()
-		var m = _format
+		var m := _format
 		m._away = true
 		parent.remove_child(table)
 		var releases := _releases
@@ -693,7 +693,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 		cards.append({"key": "card %d" % (i + 1), "name": "", "numeral": "", "reversed": false, "jumper": false,
 			"position": {}, "booklet": {}, "art": ""})
 	var images := {}
-	for k in ["back", "surface", "backdrop"]:
+	for k: Variant in ["back", "surface", "backdrop"]:
 		if FileAccess.file_exists(_dir.path_join(k + ".png")):
 			images[k] = _dir.path_join(k + ".png")
 	var doc := Doc.new()
@@ -705,7 +705,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	vp.size = SHEET
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var made := Format.make(MEDIUM)
-	var m = made.part_by("cards") if made != null else null
+	var m := made.part_by("cards") as CardsPart if made != null else null
 	if m == null:
 		vp.free()
 		return "the table format could not be loaded"
@@ -746,7 +746,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	_format = m
 	_doc = doc
 	# ...and what is round it: its fog and motes, the Environment's from the table's own elements ([EnvironmentPart])
-	var env: Variant = m.format.part_by("environment")
+	var env := m.format.part_by("environment") as EnvironmentPart
 	if env != null:
 		env.dress(null)
 	# ...the table it stands, so the next acts on it need not stand it again - a table only set keeps none
@@ -758,7 +758,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 ## motes, [EnvironmentPart]).
 func _air_at(t: float) -> void:
 	_format._tick_air(t)
-	var env: Variant = _format.format.part_by("environment")
+	var env := _format.format.part_by("environment") as EnvironmentPart
 	if env != null and env.rig() != null:
 		env.rig().tick(t, {})
 
@@ -767,7 +767,7 @@ func _air_at(t: float) -> void:
 ## its emitter is through it (`moments`, as [method CardsPart._air_moments] gives them) and how the
 ## card in it moves (`card`: `[[t, Transform3D], ...]`, empty for none).
 func _staged(on: String) -> Dictionary:
-	var m = _format
+	var m := _format
 	var consts := (m.get_script() as Script).get_script_constant_map()
 	var t0 := AIR_AT
 	var card: Array = []
@@ -815,7 +815,7 @@ func _staged(on: String) -> Dictionary:
 ## at its side - or, for a shuffle or a jumper, the deck in the middle - and the moment's card where
 ## the moment has it.
 func _pose_moment(on: String, moment: Dictionary, t: float) -> void:
-	var m = _format
+	var m := _format
 	_pose_spread()
 	if on == "shuffle" or on == "jumper":
 		m._cur_base = m._plan.mid
@@ -837,7 +837,7 @@ func work(raw: Dictionary, acts: Variant) -> Dictionary:
 	var err: String = await _stand(raw, acts)
 	if not err.is_empty():
 		return {"error": err}
-	var w = _format._work
+	var w := _format._work
 	return {"parts": w.parts_report(), "notes": Array(w.notes), "acts": (w.acts as Array).map(func(a: Dictionary) -> String: return String(a["name"]))}
 
 
@@ -850,12 +850,12 @@ func work_checks(raw: Dictionary, acts: Variant, names: Array) -> Dictionary:
 	if not err.is_empty():
 		return {"error": err}
 	var c1 := Time.get_ticks_msec()
-	var w = _format._work
+	var w := _format._work
 	if not names.is_empty() and not await _bake(WorkPhysics.checks_reach(w.rehearsed(), names)):
 		return {"error": "the work's tools were closed while it was baked"}
 	var c2 := Time.get_ticks_msec()
 	var texts := {}
-	for nm in names:
+	for nm: Variant in names:
 		texts[String(nm)] = String((w.check(String(nm)) as Dictionary)["text"])
 		# ...the app drawing between one act's check and the next's
 		await _tree().process_frame
@@ -871,7 +871,7 @@ func work_watch(raw: Dictionary, acts: Variant, name: String, n := 6) -> Diction
 	var err: String = await _stand(raw, acts)
 	if not err.is_empty():
 		return {"error": err}
-	var m = _format
+	var m := _format
 	var times: Dictionary = m._work.rehearsed()
 	if not times.has(name):
 		return {"error": "no act called \"%s\" was kept%s"
@@ -911,7 +911,7 @@ func model_views(raw: Dictionary, acts: Variant, name: String) -> Dictionary:
 	var err: String = await _stand(raw, acts)
 	if not err.is_empty():
 		return {"error": err}
-	var m = _format
+	var m := _format
 	var times: Dictionary = m._work.rehearsed()
 	if not times.has(name):
 		return {"error": "no act called \"%s\" was kept" % name}
@@ -949,7 +949,7 @@ func model_views(raw: Dictionary, acts: Variant, name: String) -> Dictionary:
 ## thread drawing on while it waits: false when it was given up ([method halt]) or the preview given back. What is
 ## asked of the table after finds it baked.
 func _bake(t: float) -> bool:
-	var ph = _format._tw.physics if _format != null and _format._work != null else null
+	var ph: Variant = _format._tw.physics if _format != null and _format._work != null else null
 	if ph == null or _halted:
 		return not _halted
 	var releases := _releases
@@ -964,7 +964,7 @@ func _bake(t: float) -> bool:
 ## may still be being painted while the table is set).
 func _sync_pictures() -> void:
 	DirAccess.make_dir_recursive_absolute(_dir)
-	for f in PICTURES:
+	for f: Variant in PICTURES:
 		var src := episode.dir.path_join(String(f))
 		var dst := _dir.path_join(String(f))
 		if FileAccess.file_exists(src):
@@ -978,7 +978,7 @@ func _sync_pictures() -> void:
 ## its side; the flames burning; its light at [param light_at] - or, unless told, as it mostly is (the sun
 ## out, no bird crossing); the channel's title off.
 func _pose_spread(light_at := -1.0) -> void:
-	var m = _format
+	var m := _format
 	var card_t := float((m.get_script() as Script).get_script_constant_map().get("CARD_T", 0.0007))
 	m._cur_base = m._plan.deck_base
 	for i in (m._deck as Array).size():
@@ -1004,24 +1004,24 @@ func _lens(pull: float) -> void:
 ## A moment at or after [param t] when the table's light is as it mostly is: the sun out, no bird
 ## crossing - [param t] itself for a table with no light of its own.
 func _quiet(t: float) -> float:
-	var rig = _format._light_part._rig if _format != null else null
+	var rig := _format._light_part._rig if _format != null else null
 	return rig.quiet_near(t) if rig != null else t
 
 
 ## What the format made of [param spec] (the table made safe): where each thing stood, what found no
 ## room, which light leads.
 func _placed(spec: Dictionary) -> Dictionary:
-	var m = _format
+	var m := _format
 	var stood: Array = []
 	var used := {}
 	var left_off: Array = []
 	var left_why := {}
 	var by_light := {}
-	for u in m._things_part.unstood:
+	for u: Variant in m._things_part.unstood:
 		left_why[String((u as Dictionary)["name"])] = String((u as Dictionary)["why"])
 	var cam: Transform3D = m._plan.cam_base
 	var fov: float = (m._cam as Camera3D).fov
-	for t in spec.get("things", []):
+	for t: Variant in spec.get("things", []):
 		var name := String((t as Dictionary).get("name", ""))
 		var found := -1
 		for i in (m._things_part.on_table as Array).size():
@@ -1060,7 +1060,7 @@ func _placed(spec: Dictionary) -> Dictionary:
 					not (th.get("lights", []) as Array).is_empty(), m._root3, cam, fov)
 			entry["hands"] = bb.intersects((m._things_part as CardsThings).workspace())
 		stood.append(entry)
-		for li in th.get("lights", []):
+		for li: Variant in th.get("lights", []):
 			by_light[int(li)] = name
 	var key: String = m._light_part.lead_name(by_light)
 	var held: Array = []
@@ -1074,10 +1074,10 @@ func _placed(spec: Dictionary) -> Dictionary:
 	# ...and each free part or loose thing built into what is round it, laid out of it or left through it ([method
 	# WorkPhysics.lay_loose])
 	var laid: Array = []
-	var w = m._work
-	var ph = m._tw.physics if m._tw != null else null
+	var w := m._work
+	var ph: Variant = m._tw.physics if m._tw != null else null
 	if w != null and ph != null:
-		for l in ph.laid:
+		for l: Variant in ph.laid:
 			var wi := int((l as Dictionary).get("wi", -1))
 			if wi < 0 or wi >= (w.works as Array).size():
 				continue

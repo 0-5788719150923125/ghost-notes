@@ -5,11 +5,11 @@ class_name DeskPart
 ## while the voice reads aloud what it writes (next/desk.md): the base a Letter is written at ([LetterPart]). No row of [constant
 ## Format.REGISTRY] names it.
 ##
-## Draws from the reading's document (`_subs.document`): `source` (the words with the pen's marks, [DeskScript]), `desk`
-## (every formula as TeX laid it out, `ink`, and the hand's `seed`), `title` and `byline`, laid out on the page when the page asks
-## (`writing_lay_out`; a letter or an episode beside it lays out its own, `desk_ensure_doc`). Opens and closes as the card table
-## does ([ShowOpening]): the name over the desk far out of focus while the intro holds, focus pulled at the first word, black a
-## beat after the last.
+## Draws from the reading's document (its [member state]'s `subs`, [DeskState]): `source` (the words with the pen's marks,
+## [DeskScript]), `desk` (every formula as TeX laid it out, `ink`, and the hand's `seed`), `title` and `byline`, laid out on the
+## page when the page asks (`writing_lay_out`; a letter or an episode beside it lays out its own, `desk_ensure_doc`). Opens and
+## closes as the card table does ([ShowOpening]): the name over the desk far out of focus while the intro holds, focus pulled at
+## the first word, black a beat after the last.
 ##
 ## The pen writes what the voice says, as it says it: when each action is done, against the words, is its pen part's plan
 ## ([PenPart]), and the page shows it - the ink at the plan's moment, the pen picked up and set down, the pages turned. The desk
@@ -69,7 +69,7 @@ var world_set: Dictionary:
 		format.world_set = x
 
 
-var key:
+var key: String:
 	get:
 		return format.key
 	set(x):
@@ -120,31 +120,44 @@ const AMBIENT_ENERGY := 0.35
 const TURN_BACK := 3.0
 const TURN_AIM := 0.36
 
-var _subs = null
-var _doc_key := ""
-## The page the desk's camera frames ([PagePart], the format's `page`): what it has laid out, and the moment it is at.
-var pg: Object:
+## What the parts beside it lay their page out from ([DeskState]): the reading, the document last laid out, what is round the
+## desk and what was chosen for it; the reading as this part's own name too (a test's).
+var state := DeskState.new()
+var _subs: Object:
+	get: return state.subs
+	set(x): state.subs = x
+## The page the desk's camera frames ([PagePart], the format's `page`), and what it shares ([PageState]): what it has laid out,
+## and the moment it is at.
+var pg: FormatPart:
 	get:
 		if (_pg == null or not is_instance_valid(_pg)) and format != null:
 			_pg = format.part_by("page")
 		return _pg
-var _pg: Object = null
+
+var _pg: FormatPart = null
+var page_st: PageState
+## The pen's plan ([PenState]) and the spine's words ([SpineState]), each taken once.
+var pen_st: PenState
+var spine_st: SpineState
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+func took_parts() -> void:
+	page_st = PageState.of(format)
+	pen_st = PenState.of(format)
+	spine_st = SpineState.of(format)
+
 ## The hand's seed and the desk's look ([method DeskLook.of]: its colors and what is on it, from the episode's seed): the page's,
 ## which it is drawn in.
 var _seed: int:
-	get:
-		return pg._seed
-	set(x):
-		pg._seed = x
+	get: return page_st.seed
+	set(x): page_st.seed = x
 var look: Dictionary:
-	get:
-		return pg.look
-	set(x):
-		pg.look = x
+	get: return page_st.look
+	set(x): page_st.look = x
 ## The moment the reading is at, as the page has it.
 var _now: float:
-	get:
-		return pg._now
+	get: return page_st.now
 
 var _root3: Node3D
 var _cam: Camera3D
@@ -156,10 +169,9 @@ var _desk: Node3D:
 	get: return world_set["root"] if is_instance_valid(world_set.get("root")) else null
 ## The desk's light beyond its lamp: the room's and the candles' ([DeskLight]).
 var _light := DeskLight.new()
-## What is round the desk, as the document's Environment chooses it ([Surroundings], made safe; [method set_environment]): how
-## bright, how strongly its lamp and each kind of candle shine, shafts of light through the haze, what drifts in the air. Its
-## light preset is the desk's mood ([method DeskLook.picks_of]).
-var environment := Surroundings.sanitize({})
+## What is round the desk is its state's `environment`, as the document's Environment chooses it ([Surroundings], made safe;
+## [method set_environment]): how bright, how strongly its lamp and each kind of candle shine, shafts of light through the haze,
+## what drifts in the air. Its light preset is the desk's mood ([method DeskLook.picks_of]).
 ## What the Environment dresses round the desk is its definition's [EnvironmentPart] (its exposure, the lamp's and candles'
 ## shares, shafts of light, fog and what drifts in the air): its shafts and air as a test reads them.
 var _rays: Node3D:
@@ -169,8 +181,6 @@ var _air: Effects.Air:
 var _lamp: SpotLight3D
 var _fill: DirectionalLight3D
 var _dressed := -1                 # the seed the desk was last dressed for
-## What was chosen for the desk as it was last dressed ([method set_look]).
-var picks := {}
 ## What its page camera frames ([method page_shot]), framed each frame ([method _frame_page]).
 var _shot := PageShot.new()
 var _framed := false
@@ -202,8 +212,8 @@ func mount(st: SubViewport) -> void:
 
 ## The rig its EnvironmentPart dresses with (null before the desk's world stands, or for a desk built with no definition).
 func _env_rig() -> EnvironmentRig:
-	var p = format.part_by("environment")
-	return p.rig() if p != null else null
+	var p := format.part_by("environment")
+	return p.call(&"rig") if p != null else null
 
 
 ## What the desk's look hands its EnvironmentPart ([method EnvironmentPart._inputs]): the desk's top the air and the shafts are
@@ -241,27 +251,25 @@ func _ambient_now() -> void:
 ## The document's environment ([param env], made safe): the desk lit and dressed again as it says where it changed. Its light
 ## preset reaches the desk as its mood, through the picks ([method DeskLook.picks_of]).
 func set_environment(env: Dictionary) -> void:
-	if env == environment:
+	if env == state.environment:
 		return
-	environment = env
+	state.environment = env
 	_dress_environment()
 
 
 ## The lamp at its share of the desk's mood and of the environment's tuning of it (`lamp`), and each kind of candle at its share.
 func _shine_lamp() -> void:
-	DeskKit.shine_lamp(_lamp, _light, look, environment)
+	DeskKit.shine_lamp(_lamp, _light, look, state.environment)
 
 
-## What is round the desk as [member environment] says ([EnvironmentRig]): its motes spread over the desk as the wide framing sees
-## it, never over wherever the camera happens to be (on first dressing it is placed nowhere yet, and every mote would be put in
-## the middle of its region).
+## What is round the desk as its state's `environment` says ([EnvironmentRig]): its motes spread over the desk as the wide framing
+## sees it, never over wherever the camera happens to be (on first dressing it is placed nowhere yet, and every mote would be put
+## in the middle of its region).
 func _dress_environment() -> void:
-	var p = format.part_by("environment")
+	var p := format.part_by("environment")
 	if p != null:
-		p.dress(environment)
+		p.call(&"dress", state.environment)
 
-
-## The desk's world is its definition's [WorldPart] (data/formats/): the root, the environment and the eye; its lamp and fill
 
 ## The desk's world is its definition's [WorldPart] (data/formats/): the root, the environment and the eye; its lamp and fill
 ## stand in it here, beside the page's pad and pen ([PagePart]).
@@ -293,7 +301,7 @@ func _dress() -> void:
 	if _root3 == null or _dressed == _seed:
 		return
 	_dressed = _seed
-	pg.take_look()
+	pg.call(&"take_look")
 	var lamp: Dictionary = look["lamp"]
 	_lamp.light_color = lamp["color"]
 	_shine_lamp()
@@ -304,9 +312,9 @@ func _dress() -> void:
 	_dress_environment()
 	# the top, the pad the page is written on and the things round it: the desk's set ([SetPart], its generator [DeskLook]),
 	# stood off the app's thread; lit as it lands
-	var sp = format.part_by("set")
+	var sp := format.part_by("set")
 	if sp != null:
-		sp.generate({"look": look, "seed": _seed, "face": LegalPad.DESK_Y, "pad": pg.pad()})
+		sp.call(&"generate", {"look": look, "seed": _seed, "face": LegalPad.DESK_Y, "pad": pg.call(&"pad")})
 	_tint_title()
 
 
@@ -315,16 +323,16 @@ func _dress() -> void:
 ## letter and an episode each set their desk here.
 func set_look(chosen: Dictionary, desk: int, pens := 0) -> void:
 	# the room's light alone changed (an Environment entry's dial): the desk relit as it stands, never stood again
-	if desk == _seed and not look.is_empty() and DeskLook.room_alone(chosen, picks) \
+	if desk == _seed and not look.is_empty() and DeskLook.room_alone(chosen, state.picks) \
 			and (pens <= 0 or pens == int(look.get("pens", 1))):
-		picks = chosen
+		state.picks = chosen
 		look["light"] = Lights.sanitize(chosen["room"])
 		look["given"] = bool(chosen.get("given", false))
 		_relight(format.world_set)
 		return
-	if chosen != picks or (pens > 0 and pens != int(look.get("pens", 1))):
+	if chosen != state.picks or (pens > 0 and pens != int(look.get("pens", 1))):
 		_dressed = -1
-	picks = chosen
+	state.picks = chosen
 	_seed = desk
 	look = DeskLook.of(_seed, chosen, DeskLook.told_by(format))
 	if pens > 0:
@@ -349,22 +357,21 @@ func _relight(stood: Dictionary) -> void:
 	_shine_lamp()
 
 
-
 func settings_changed() -> void:
 	_frames_taken = false
 
 
 func release() -> void:
 	_subs = null
-	_doc_key = ""
+	state.doc_key = ""
 
 
 # --- the Format contract --------------------------------------------------------------------
 
 ## The words stay the overlay's to show: the document is read for the page ([method writing_lay_out]).
-func bind_captions(subs) -> bool:
+func bind_captions(subs: Variant) -> bool:
 	_subs = subs
-	_doc_key = ""
+	state.doc_key = ""
 	return false
 
 
@@ -387,7 +394,7 @@ func _end_fade() -> float:
 
 ## The close: 1 until the lesson is over, then down to black over the outro ([method ShowOpening.end_fade]).
 func _end_fade_own() -> float:
-	return ShowOpening.end_fade(_now, spine().follower, spine().spoken_n, feed.tail())
+	return ShowOpening.end_fade(_now, spine_st.follower, spine_st.spoken_n, feed.tail())
 
 
 ## The lesson opens a settle before its first word, which the pen's first dictation is ([method Openings.settle]: the
@@ -399,14 +406,14 @@ func opening_held_at() -> float:
 
 ## The name in the pad's own ink ([member look], [OpeningPart]).
 func _tint_title() -> void:
-	var op = format.part_by("opening")
-	if op != null and op.title() != null and look.has("ink"):
-		op.title().ink = look["ink"]
+	var op := format.part_by("opening")
+	if op != null and op.call(&"title") != null and look.has("ink"):
+		op.call(&"title").ink = look["ink"]
 
 
 ## The spine that follows the words ([SpinePart]): its definition's, or, for a desk made bare (a test's), one stood up as its
 ## [method definition] has it.
-func spine():
+func spine() -> FormatPart:
 	if _spine == null or not is_instance_valid(_spine):
 		_spine = format.part_by("spine")
 	return _spine
@@ -447,7 +454,7 @@ func the_desk() -> Object:
 
 
 ## The pen part ([PenPart]): when the pen does each thing, against the words - the plan this desk shows.
-func pen():
+func pen() -> FormatPart:
 	if _pen_part == null or not is_instance_valid(_pen_part):
 		_pen_part = format.part_by("pen")
 	return _pen_part
@@ -461,11 +468,11 @@ var _pen_part: FormatPart = null
 func _opening() -> float:
 	if not _frame_answers_taken:
 		_take_frame_answers()
-	return _opening_by.desk_opening() if _opening_by != null else _opening_own()
+	return _opening_by.call(&"desk_opening") if _opening_by != null else _opening_own()
 
 
 func _opening_own() -> float:
-	var t: float = pen()._word_t0(0)
+	var t := spine_st.word_t0(0)
 	return t - Openings.settle(t) if t < INF else INF
 
 
@@ -473,17 +480,17 @@ func _opening_own() -> float:
 ## pen is picked up once it has had it.
 func camera_lead() -> float:
 	var cam := _camera()
-	return float(cam.lead()) if cam != null else 0.0
+	return float(cam.call(&"lead")) if cam != null else 0.0
 
 
 ## Its page camera (the format's `page_camera`, reached by its key).
-func _camera() -> Object:
+func _camera() -> FormatPart:
 	if (_cam_part == null or not is_instance_valid(_cam_part)) and format != null:
 		_cam_part = format.part_by("page_camera")
 	return _cam_part
 
 
-var _cam_part: Object = null
+var _cam_part: FormatPart = null
 
 
 # --- the document ------------------------------------------------------------------------------
@@ -501,18 +508,18 @@ func writing_lay_out() -> void:
 func _take_doc_own() -> void:
 	if _subs == null or not is_instance_valid(_subs):
 		return
-	if not _doc_key.is_empty() and not doc_changed(_subs):
+	if not state.doc_key.is_empty() and not doc_changed(_subs):
 		return
-	var d: Dictionary = _subs.document
+	var d: Dictionary = _subs.get(&"document")
 	var src := String(d.get("source", ""))
 	var desk: Dictionary = d.get("desk", {}) if d.get("desk") is Dictionary else {}
 	var start: PackedStringArray = d.get("start_words", PackedStringArray()) \
 		if d.get("start_words") is PackedStringArray else PackedStringArray()
 	var key := "%d|%s|%d|%s" % [src.hash(), String(desk.get("dir", "")), int(desk.get("seed", 0)),
 		" ".join(start)]
-	if key == _doc_key:
+	if key == state.doc_key:
 		return
-	_doc_key = key
+	state.doc_key = key
 	load_lesson(src, desk, start, int(d.get("start_index", -1)))
 
 
@@ -521,24 +528,25 @@ func _take_doc_own() -> void:
 ## index they are about. Public for a test, which hands it one by hand.
 func load_lesson(source: String, desk: Dictionary, start := PackedStringArray(), near := -1) -> void:
 	_seed = int(desk.get("seed", _seed))
-	look = DeskLook.of(_seed, DeskLook.picks_of({}, environment, _seed, DeskLook.told_by(format)), DeskLook.told_by(format))
+	var told := DeskLook.told_by(format)
+	look = DeskLook.of(_seed, DeskLook.picks_of({}, state.environment, _seed, told), told)
 	_dress()
 	var typeset: Dictionary = desk.get("ink", {}) if desk.get("ink") is Dictionary else {}
 	var records := {}
-	for r in typeset.get("items", []):
+	for r: Variant in typeset.get("items", []):
 		if r is Dictionary and bool((r as Dictionary).get("ok", false)):
 			records[String((r as Dictionary)["id"])] = r
 	var outlines: Dictionary = typeset.get("fonts", {}) if typeset.get("fonts") is Dictionary else {}
-	pg._strokes = {}
+	page_st.strokes = {}
 	var lengths := {}
-	for id in records:
+	for id: Variant in records:
 		var got := Ink.strokes_of(records[id], _seed, outlines)
 		var sched := Ink.schedule(got["strokes"], _seed)
-		pg._strokes[id] = sched
+		page_st.strokes[id] = sched
 		lengths[id] = float(sched["length"])
-	pg._records = records
+	page_st.records = records
 	var parsed: Dictionary = DeskScript.parse(source, lengths, records)
-	pg._actions = parsed["actions"]
+	page_st.actions = parsed["actions"]
 	_begin(parsed["spoken"], start, near, func() -> PackedFloat32Array: return DeskScript.word_starts(parsed))
 
 
@@ -548,12 +556,12 @@ func load_lesson(source: String, desk: Dictionary, start := PackedStringArray(),
 ## nothing. A lesson, a letter and an episode each lay out their actions and begin here.
 func _begin(spoken: PackedStringArray, start: PackedStringArray, near: int, est_of: Callable) -> void:
 	var from := WordMatch.find_run(spoken, start, near) if not start.is_empty() else -1
-	spine().follow_words(spoken, PackedByteArray(), from, est_of.call() if from > 0 else PackedFloat32Array(), 0.0, false,
-		not start.is_empty())
-	pg.begin()
+	spine().call(&"follow_words", spoken, PackedByteArray(), from, est_of.call() if from > 0 else PackedFloat32Array(), 0.0,
+		false, not start.is_empty())
+	pg.call(&"begin")
 	var cam := _camera()
 	if cam != null:
-		cam.snap()
+		cam.call(&"snap")
 
 
 # --- the camera -------------------------------------------------------------------------------
@@ -562,7 +570,7 @@ func _begin(spoken: PackedStringArray, start: PackedStringArray, near: int, est_
 func _framing() -> PageShot.Framing:
 	if not _frame_answers_taken:
 		_take_frame_answers()
-	return _framing_by.desk_framing() if _framing_by != null else _framing_own()
+	return _framing_by.call(&"desk_framing") if _framing_by != null else _framing_own()
 
 
 ## The framing's target at [member _now]: how close (0 wide, 1 local) and where on the page. Wide until
@@ -576,33 +584,30 @@ func _framing_own() -> PageShot.Framing:
 	var lead := camera_lead()
 	# close once the lesson has opened and the pen is picked up for its first stroke (the springs given their lead); wide
 	# through talk before it
-	if opening < INF and _now > opening - 1.0 and _now > pg._pick_up().x - lead:
+	var ps := page_st
+	var plan := pen_st
+	if opening < INF and _now > opening - 1.0 and _now > ps.pick_up(plan).x - lead:
 		k = 1.0
 	var ahead := _now + lead
-	var page: int = pg._pages().x
+	var page := ps.pages(plan).x
 	# the page's actions and the next's - an earlier page's frame nothing and turned long ago
-	var near: Array = pg._page_actions(page) + pg._page_actions(page + 1)
-	var starts: PackedFloat64Array = pen().plan_start
-	var turns: PackedFloat64Array = pen().plan_turn_at
-	var pages: PackedInt32Array = pg._action_page
-	var on_point: PackedByteArray = pg._action_on_point
-	var on_line: PackedByteArray = pg._action_on_line
-	for i in near:
-		var ta := turns[i]
+	var near: Array = ps.page_actions(page) + ps.page_actions(page + 1)
+	for i: int in near:
+		var ta := plan.turn_at[i]
 		if ta < INF and _now > ta - TURN_BACK and _now < ta + PenPlan.TURN + 0.3:
 			k = 0.0         # a turn, though what it turns for begins further ahead
 			turn = true
-		if starts[i] == INF or starts[i] > ahead:
+		if plan.start[i] == INF or plan.start[i] > ahead:
 			break
-		if on_point[i]:
+		if ps.action_on_point[i]:
 			# a point is framed on what it points at
-			var b: Rect2 = pg.target_box(pg._actions[i])
-			if b.size.x >= 0.0 and pages[i] == page:
+			var b := ps.target_box(ps.actions[i])
+			if b.size.x >= 0.0 and ps.action_page[i] == page:
 				line = b.get_center()
 			continue
-		if pages[i] == page and on_line[i]:
+		if ps.action_page[i] == page and ps.action_on_line[i]:
 			# a drawing is framed on its middle; a line of writing, on its baseline
-			line = pg._action_line[i]
+			line = ps.action_line[i]
 	if _ended():
 		k = 0.0
 	var f := PageShot.Framing.new()
@@ -612,18 +617,16 @@ func _framing_own() -> PageShot.Framing:
 	return f
 
 
-
 ## (asked of the part that answers `desk_ended`, else the desk's own, [method _ended_own])
 func _ended() -> bool:
 	if not _frame_answers_taken:
 		_take_frame_answers()
-	return _ended_by.desk_ended() if _ended_by != null else _ended_own()
+	return _ended_by.call(&"desk_ended") if _ended_by != null else _ended_own()
 
 
 ## Is the lesson over at [member _now] - its last word said?
 func _ended_own() -> bool:
-	var known = spine().follower.known_last()
-	return spine().spoken_n > 0 and known >= spine().spoken_n - 1 and _now > spine().follower.st1[known]
+	return spine_st.said_all(_now)
 
 
 ## The page framed for its camera: wide on the whole pad, its binding too, with the desk round it - and as a page turns, its
@@ -636,14 +639,14 @@ func _frame_page() -> void:
 	var line := f.line
 	_shot.eye = _cam
 	_shot.k = f.k
-	_shot.wide_aim = pg._world(Vector2(PW * 0.5, PH * (TURN_AIM if f.turn else 0.45)), 0.0)
-	_shot.close_aim = pg._world(Vector2(clampf(line.x, PW * 0.35, PW * 0.65),
+	_shot.wide_aim = page_st.world(Vector2(PW * 0.5, PH * (TURN_AIM if f.turn else 0.45)), 0.0)
+	_shot.close_aim = page_st.world(Vector2(clampf(line.x, PW * 0.35, PW * 0.65),
 		clampf(line.y + 60.0, PH * f.top, PH * 0.72)), 0.0)
 	_shot.wide_dist = _wide_far
 	_shot.wide_pitch = _wide_pitch
 	_shot.close_dist = _close_far
 	_shot.close_pitch = _close_pitch
-	_shot.page = pg._pages().x
+	_shot.page = page_st.pages(pen_st).x
 	_shot.now = _now
 	_shot.wander_at = _wander_time()
 	_shot.pace = _camera_pace()
@@ -673,7 +676,7 @@ func _wide_frame() -> Dictionary:
 
 ## Where the camera stands in its wide framing, unturned: over the whole pad, as [method _frame_page] frames it.
 func _wide_camera() -> Transform3D:
-	var aim: Vector3 = pg._world(Vector2(PW * 0.5, PH * 0.45), 0.0)
+	var aim := page_st.world(Vector2(PW * 0.5, PH * 0.45), 0.0)
 	var wide := _wide_frame()
 	var p := deg_to_rad(float(wide["pitch"]))
 	var eye := aim + Vector3(0.0, sin(p), cos(p)) * float(wide["dist"])
@@ -689,7 +692,7 @@ func _local_frame() -> Dictionary:
 func _wander_time() -> float:
 	if not _frame_answers_taken:
 		_take_frame_answers()
-	return _wander_by.desk_wander_time() if _wander_by != null else _wander_time_own()
+	return _wander_by.call(&"desk_wander_time") if _wander_by != null else _wander_time_own()
 
 
 ## The time the camera's slow wander is read at: now.
@@ -701,7 +704,7 @@ func _wander_time_own() -> float:
 func _camera_pace() -> float:
 	if not _frame_answers_taken:
 		_take_frame_answers()
-	return _pace_by.desk_camera_pace() if _pace_by != null else _camera_pace_own()
+	return _pace_by.call(&"desk_camera_pace") if _pace_by != null else _camera_pace_own()
 
 
 ## What the camera's follow makes of this moment ([method CameraFollow.step]: under 1 quicker): the desk's is its own pace.

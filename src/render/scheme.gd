@@ -64,7 +64,7 @@ static func pick(rng: RandomNumberGenerator) -> Scheme:
 ## Pick from a named subset, for scenes where only some moods make sense. Falls back to the full set if none match.
 static func among(names: Array, rng: RandomNumberGenerator) -> Scheme:
 	var valid: Array = []
-	for n in names:
+	for n: Variant in names:
 		if MOODS.has(String(n)):
 			valid.append(String(n))
 	if valid.is_empty():

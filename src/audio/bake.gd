@@ -169,7 +169,7 @@ static func save_cache(path: String, frames: Array, band_count: int) -> void:
 		f.store_32(CACHE_MAGIC)
 		f.store_32(band_count)
 		f.store_32(frames.size())
-		for fr in frames:
+		for fr: PackedFloat32Array in frames:
 			f.store_buffer((fr as PackedFloat32Array).to_byte_array())
 		return "")
 

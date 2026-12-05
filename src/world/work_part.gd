@@ -89,16 +89,16 @@ func stood(on: Dictionary) -> void:
 	# (what each part brings to the work: the members that pose its own laws, [WorkMember])
 	for p in format.parts:
 		if p != self and p.has_method("work_members"):
-			for m in p.call("work_members"):
+			for m: Variant in p.call("work_members"):
 				work.join(m)
 	things = {}
 	for p in format.parts:
 		if p != self and p.has_method("work_things"):
-			for th in p.call("work_things"):
+			for th: Variant in p.call("work_things"):
 				_take(String((th as Dictionary)["name"]), (th as Dictionary)["rig"], (th as Dictionary)["node"])
 	var nodes: Dictionary = made.get("work_nodes", {})
 	var rigs: Dictionary = on.get("rigs", {})
-	for role in setting("things"):
+	for role: Variant in setting("things"):
 		var rig: Variant = rigs.get(String(role))
 		if rig is PropRig:
 			var node: Variant = nodes.get(String(role), (rig as PropRig).node)
@@ -130,7 +130,7 @@ func looked() -> void:
 		return
 	var acts: Array = []
 	var out: Array = []
-	for x in format.part_work(func(name: String) -> int: return int(things.get(name, -1))):
+	for x: Variant in format.part_work(func(name: String) -> int: return int(things.get(name, -1))):
 		var t0 := float(x["t0"])
 		var t1 := float(x["t1"])
 		if t0 == INF or not (t1 > t0):
@@ -181,7 +181,7 @@ func rebind_written(raw: Variant, beats: int) -> void:
 ## now] (`place` of that part).
 func place_written(sched: Array, parse: Dictionary, said0: PackedFloat32Array, said1: PackedFloat32Array,
 		est: PackedFloat32Array, now: float) -> void:
-	format.part_by("beats").place(work, sched, parse, said0, said1, est, now)
+	(format.part_by("beats")).call(&"place", work, sched, parse, said0, said1, est, now)
 
 
 ## ...and played at show time [param t] at the point in its frame the format asks it ([method Work.tick]).

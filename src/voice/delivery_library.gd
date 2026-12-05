@@ -10,6 +10,10 @@ class_name DeliveryLibrary
 
 const SHELF := "deliveries"
 
+## The versions of a delivery a note tunes, each kept in the folder of its Lab beside the note ([KeptVersions]): its spec as it
+## was then ([method DeliveryBank.spec_of]). The one used is the delivery as the note says it while the note's list says it is
+## tuned ([DeliverySection]).
+static var versions := KeptVersions.new("spec", "by hand")
 ## Moves whenever the shelf is written: the Dex and every note's list read it again.
 static var version := 0
 static var _held: Array = []
@@ -49,7 +53,7 @@ static func entries() -> Array:
 ## The delivery kept as [param name], {} for none.
 static func find(name: String) -> Dictionary:
 	var n := clean_name(name)
-	for e in entries():
+	for e: Variant in entries():
 		if String((e as Dictionary)["name"]) == n:
 			return e
 	return {}
@@ -58,7 +62,7 @@ static func find(name: String) -> Dictionary:
 ## Every delivery kept, as a note's tuning reads it ([method DeliveryBank.defs_for]): `{name: spec}`.
 static func tuned() -> Dictionary:
 	var out := {}
-	for e in entries():
+	for e: Variant in entries():
 		out[String((e as Dictionary)["name"])] = (e as Dictionary)["spec"]
 	return out
 
@@ -66,7 +70,7 @@ static func tuned() -> Dictionary:
 ## What each delivery kept under a name of its own is, for what an agent is told ([method DeliveryBank.listed]): `{name: about}`.
 static func about() -> Dictionary:
 	var out := {}
-	for e in entries():
+	for e: Variant in entries():
 		var n := String((e as Dictionary)["name"])
 		if not DeliveryBank.is_named(n):
 			out[n] = String((e as Dictionary).get("about", ""))

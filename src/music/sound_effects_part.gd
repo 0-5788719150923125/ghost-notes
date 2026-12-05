@@ -28,7 +28,7 @@ var title := ""
 
 var _marks: Array = []           # [{key, words}] in the order first written
 var _designs := {}               # key -> SoundDesign
-var _open := {}                  # keys of the entries open
+var _open := {}                  # key -> whether its entry is open
 var _entries := {}               # key -> EntryCard
 var _list: VBoxContainer
 var _pick: AgentPick
@@ -81,7 +81,7 @@ func refresh(words: String) -> void:
 	if JSON.stringify(marks) == JSON.stringify(_marks):
 		return
 	_marks = marks
-	for m in _marks:
+	for m: Variant in _marks:
 		_design(String((m as Dictionary)["key"]), String((m as Dictionary)["words"]))
 	_draw_list()
 
@@ -100,7 +100,7 @@ func _design(key: String, words: String) -> SoundDesign:
 
 
 func _process(_delta: float) -> void:
-	for k in _designs:
+	for k: Variant in _designs:
 		(_designs[k] as SoundDesign).poll()
 
 
@@ -112,18 +112,12 @@ func _draw_list() -> void:
 	_entries = {}
 	_shown = {}
 	_empty.visible = _marks.is_empty()
-	for m in _marks:
+	for m: Variant in _marks:
 		var key := String((m as Dictionary)["key"])
 		var words := String((m as Dictionary)["words"])
-		var e := EntryCard.new(words.left(64) + ("…" if words.length() > 64 else ""), line_of(key), words)
-		e.set_remove(Callable(), "",
-			"A sound is here because a sound mark in the script asks for it: take the mark out to take it away.")
-		e.open = _open.has(key)
-		e.toggled.connect(func(o: bool) -> void:
-			if o:
-				_open[key] = true
-			else:
-				_open.erase(key))
+		var en := Entry.new(key, words.left(64) + ("…" if words.length() > 64 else ""), line_of(key), words)
+		en.remove_off = "A sound is here because a sound mark in the script asks for it: take the mark out to take it away."
+		var e := EntryCard.of(en, _open)
 		_fill(e, key, words)
 		_list.add_child(e)
 		_entries[key] = e
@@ -284,7 +278,7 @@ func _button(text: String, tip: String, act: Callable) -> Button:
 ## A row for each sound ([PipelineRow]): made, missing, or being made; its ⟳ asks the designer for it again.
 func rows() -> Array:
 	var out: Array = []
-	for m in _marks:
+	for m: Variant in _marks:
 		var key := String((m as Dictionary)["key"])
 		var words := String((m as Dictionary)["words"])
 		var d := _design(key, words)
@@ -299,7 +293,7 @@ func rows() -> Array:
 
 ## Whether a sound is not made yet.
 func missing() -> bool:
-	for m in _marks:
+	for m: Variant in _marks:
 		if SoundEffects.versions(String((m as Dictionary)["key"])).is_empty():
 			return true
 	return false
@@ -307,7 +301,7 @@ func missing() -> bool:
 
 ## Whether a sound is being made.
 func busy() -> bool:
-	for k in _designs:
+	for k: Variant in _designs:
 		if (_designs[k] as SoundDesign).busy():
 			return true
 	return false
@@ -315,7 +309,7 @@ func busy() -> bool:
 
 ## Every sound not yet made asked of the designer.
 func make_missing() -> void:
-	for m in _marks:
+	for m: Variant in _marks:
 		var key := String((m as Dictionary)["key"])
 		if SoundEffects.versions(key).is_empty() and not _design(key, String(m["words"])).busy():
 			_generate(key, String((m as Dictionary)["words"]))
@@ -323,7 +317,7 @@ func make_missing() -> void:
 
 ## Every sound being made stopped.
 func stop() -> void:
-	for k in _designs:
+	for k: Variant in _designs:
 		(_designs[k] as SoundDesign).chat.stop()
 
 

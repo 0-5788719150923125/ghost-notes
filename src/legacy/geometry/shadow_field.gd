@@ -78,7 +78,7 @@ func add_box(base: Vector3, up: Vector3, bx: Vector3, bz: Vector3, w: float, h: 
 	var maxly := -1e20
 	var maxld := -1e20
 	var minld := 1e20
-	for c in corners:
+	for c: Vector3 in corners:
 		var lx: float = c.dot(_lr)
 		var ly: float = c.dot(_lu)
 		var ld: float = c.dot(_l)

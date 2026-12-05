@@ -71,7 +71,7 @@ static func from(start_sheets: Dictionary, past: Array = [], board := {}) -> Gam
 	g.sheets = start_sheets.duplicate(true)
 	if not board.is_empty():
 		g.maps.append(board.duplicate(true))
-	for e in past:
+	for e: Variant in past:
 		if e is Dictionary:
 			g.apply(e)
 	return g
@@ -114,7 +114,7 @@ func apply(e: Dictionary) -> void:
 				var where := String(e["set"])
 				if not sets.has(where.to_lower()):
 					sets[where.to_lower()] = {"name": where, "looks": String(e.get("set_looks", ""))}
-				for c in e.get("cast", []) if e.get("cast") is Array else []:
+				for c: Variant in e.get("cast", []) if e.get("cast") is Array else []:
 					var m: Dictionary = c
 					var nm := String(m.get("who", m.get("thing", "")))
 					if not drawn.has(nm.to_lower()):
@@ -198,7 +198,7 @@ static func _needs_words(cmp: String, target: int) -> String:
 ## The one numbered die that counted in [param got], `(its value, its sides)`; `(0, 0)` when more than one counted, or none.
 static func _one_kept(got: Dictionary) -> Vector2i:
 	var found := Vector2i.ZERO
-	for g in got["groups"]:
+	for g: Variant in got["groups"]:
 		var d: Dictionary = g
 		if not (d["labels"] as PackedStringArray).is_empty():
 			return Vector2i.ZERO
@@ -326,7 +326,7 @@ func picture(name: String, looks: String, shows: Array = []) -> Dictionary:
 	if name.is_empty() or looks.is_empty():
 		return {"ok": false, "words": "a picture needs a name and what it shows"}
 	var named: Array = []
-	for v in shows:
+	for v: Variant in shows:
 		if not String(v).strip_edges().is_empty() and named.size() < 6:
 			named.append(String(v).strip_edges())
 	var e := {"id": next_id(), "kind": "picture", "name": name, "looks": looks, "shows": named}
@@ -365,7 +365,7 @@ func page(p: Dictionary) -> Dictionary:
 	var cast: Array = []
 	var said := PackedStringArray()
 	var fresh := PackedStringArray()
-	for c in raw:
+	for c: Variant in raw:
 		if not (c is Dictionary):
 			return {"ok": false, "words": "each of the cast is {who, pose} or {thing}. Nothing was shown."}
 		var d: Dictionary = c
@@ -412,11 +412,11 @@ func page(p: Dictionary) -> Dictionary:
 	if part in WHERE:
 		e["where"] = part
 	if not close.is_empty():
-		for m in cast:
+		for m: Variant in cast:
 			if String((m as Dictionary).get("who", (m as Dictionary).get("thing", ""))).to_lower() == close.to_lower():
 				e["close"] = String((m as Dictionary).get("who", (m as Dictionary).get("thing", "")))
 	apply(e)
-	var words := "the picture is up: %s%s%s" % [where, (" (" + StickerPoses.ANGLES[angle]["label"].to_lower() + ")") if angle != "wide" else "", (", with " + ", ".join(cast.map(func(m: Dictionary) -> String: return String(m.get("who", m.get("thing", ""))) + (" (" + StickerPoses.label(String(m["pose"])) + ")" if m.has("pose") else "")))) if not cast.is_empty() else ", empty"]
+	var words := "the picture is up: %s%s%s" % [where, (" (" + String(StickerPoses.ANGLES[angle]["label"]).to_lower() + ")") if angle != "wide" else "", (", with " + ", ".join(cast.map(func(m: Dictionary) -> String: return String(m.get("who", m.get("thing", ""))) + (" (" + StickerPoses.label(String(m["pose"])) + ")" if m.has("pose") else "")))) if not cast.is_empty() else ", empty"]
 	if new_set:
 		words += "; a new set, painted from your words"
 	if not fresh.is_empty():
@@ -426,7 +426,7 @@ func page(p: Dictionary) -> Dictionary:
 
 ## What figure [param name] was set on the board looking like, "" for none.
 func _figure_looks(name: String) -> String:
-	for f in figures:
+	for f: Variant in figures:
 		if String(f).to_lower() == name.to_lower():
 			return String((figures[f] as Dictionary).get("looks", ""))
 	return ""
@@ -434,7 +434,7 @@ func _figure_looks(name: String) -> String:
 
 static func _names(d: Dictionary) -> String:
 	var out := PackedStringArray()
-	for k in d:
+	for k: Variant in d:
 		out.append(String((d[k] as Dictionary).get("name", k)))
 	return ", ".join(out) if not out.is_empty() else "none"
 
@@ -477,10 +477,10 @@ func distance(a: Array, b: Array) -> float:
 func describe() -> String:
 	var out := PackedStringArray()
 	out.append("SHEETS")
-	for who in sheets:
+	for who: Variant in sheets:
 		var fields := PackedStringArray()
 		var s: Dictionary = sheets[who]
-		for k in s:
+		for k: Variant in s:
 			fields.append("%s: %s" % [k, _plain(s[k])])
 		out.append("- %s: %s" % [who, "; ".join(fields)])
 	if maps.is_empty():
@@ -489,7 +489,7 @@ func describe() -> String:
 		var m: Dictionary = maps.back()
 		out.append("THE MAP: %s, %s x %s %ss, (0, 0) at its far left and x to the right, y toward the viewer"
 			% [String(m["name"]), str((m["size"] as Array)[0]), str((m["size"] as Array)[1]), String(m["unit"])])
-		for name in figures:
+		for name: Variant in figures:
 			var f: Dictionary = figures[name]
 			out.append("- %s at %s%s%s"
 				% [name, _at(f["at"]), " (down)" if bool(f["down"]) else "", " (%s's)" % String(f["owner"])
@@ -521,7 +521,7 @@ func _clean_at(at: Array) -> Array:
 
 func _standing_at(at: Array, but := "") -> String:
 	var found := PackedStringArray()
-	for name in figures:
+	for name: Variant in figures:
 		if String(name) == but:
 			continue
 		if distance((figures[name] as Dictionary)["at"], at) < 0.5:

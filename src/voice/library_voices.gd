@@ -31,7 +31,7 @@ func file_kind() -> Dictionary:
 
 func offers() -> Array:
 	var out: Array = []
-	for e in _read():
+	for e: Variant in _read():
 		var ed: Dictionary = e
 		var name := String(ed["name"])
 		var voice: Dictionary = ed["voice"]

@@ -36,11 +36,11 @@ const ENSEMBLE_W := 0.45
 ## lineage derivation.
 static func seed_vector(traits: Dictionary, lineage: Array, genome: Dictionary = {}) -> PackedFloat32Array:
 	var v := PackedFloat32Array()
-	for key in Voice.TRAIT_KEYS:
+	for key: Variant in Voice.TRAIT_KEYS:
 		v.append(float(traits.get(key, 0.0)))
 	var g: Dictionary = genome if not genome.is_empty() \
 		else Voice.ProsodyWalk._lineage_genome(lineage)
-	for key in Voice.ProsodyWalk.PRIOR:
+	for key: Variant in Voice.ProsodyWalk.PRIOR:
 		var prior: float = float(Voice.ProsodyWalk.PRIOR[key])
 		# normalize by the gene's own spread, not its prior's magnitude (which would weight genes
 		# inversely to how big their numbers are). G_BOUNDS is the range the gene is sampled and
@@ -62,7 +62,7 @@ static func member_genome(e: Dictionary) -> Dictionary:
 		if g.has_all(Voice.ProsodyWalk.PRIOR.keys()):
 			return g
 		var full := g.duplicate()
-		for key in Voice.ProsodyWalk.PRIOR:
+		for key: Variant in Voice.ProsodyWalk.PRIOR:
 			if not full.has(key):
 				full[key] = Voice.ProsodyWalk.PRIOR[key]
 		return full
@@ -71,7 +71,7 @@ static func member_genome(e: Dictionary) -> Dictionary:
 
 ## What a seed has earned: its reward, and the time it has been held.
 static func seed_value(e: Dictionary) -> float:
-	return 20.0 * float(e.m.get("r", 0.0)) + e.m.s / 30.0
+	return 20.0 * float((e["m"] as Dictionary).get("r", 0.0)) + e.m.s / 30.0
 
 
 ## How much the belt accepts one member: its value per play against the belt's.
@@ -79,7 +79,7 @@ static func acceptance(e: Dictionary, belt: Array) -> float:
 	var own: float = seed_value(e) / maxf(1.0, float(e.m.acts))
 	var total := 0.0
 	var plays := 0
-	for other in belt:
+	for other: Variant in belt:
 		total += seed_value(other)
 		plays += int(other.m.acts)
 	var mean := total / maxf(1.0, float(plays))
@@ -95,11 +95,11 @@ static func background_traits(belt: Array) -> Dictionary:
 	if belt.is_empty():
 		return t
 	var total := 0.0
-	for e in belt:
+	for e: Variant in belt:
 		total += 0.1 + acceptance(e, belt)
-	for key in Voice.TRAIT_KEYS:
+	for key: Variant in Voice.TRAIT_KEYS:
 		var v := 0.0
-		for e in belt:
+		for e: Variant in belt:
 			v += float((e.traits as Dictionary).get(key, 0.0)) * (0.1 + acceptance(e, belt))
 		t[key] = v / maxf(total, 0.001)
 	return t
@@ -113,7 +113,7 @@ static func party_vector(belt: Array) -> PackedFloat32Array:
 	if belt.is_empty():
 		return v
 	var total := 0.0
-	for e in belt:
+	for e: Variant in belt:
 		var w := 0.1 + acceptance(e, belt)
 		total += w
 		var sv := seed_vector(e.traits, e.lineage)
@@ -129,8 +129,8 @@ static func party_vector(belt: Array) -> PackedFloat32Array:
 ## power against the creature's runs.
 static func reel_power(belt: Array) -> float:
 	var knowledge := 0.0
-	for e in belt:
-		knowledge += e.m.s + 20.0 * float(e.m.get("r", 0.0))
+	for e: Dictionary in belt:
+		knowledge += e.m.s + 20.0 * float((e["m"] as Dictionary).get("r", 0.0))
 	return clampf(0.9 + knowledge / 600.0, 0.9, 2.2)
 
 
@@ -147,16 +147,16 @@ static func candidate_difficulty(cand: Dictionary, belt: Array) -> float:
 	var cg: Dictionary = genome if not genome.is_empty() \
 		else Voice.ProsodyWalk._lineage_genome(cand.lineage)
 	var best := 1.0
-	for e in belt:
+	for e: Variant in belt:
 		var dt := 0.0
-		for key in Voice.TRAIT_KEYS:
+		for key: Variant in Voice.TRAIT_KEYS:
 			var dv: float = float(traits.get(key, 0.0)) \
 				- float((e.traits as Dictionary).get(key, 0.0))
 			dt += dv * dv
 		dt = sqrt(dt / Voice.TRAIT_KEYS.size()) / 0.9
 		var eg: Dictionary = member_genome(e)
 		var dg := 0.0
-		for key in Voice.ProsodyWalk.PRIOR:
+		for key: Variant in Voice.ProsodyWalk.PRIOR:
 			var prior: float = float(Voice.ProsodyWalk.PRIOR[key])
 			dg += absf(float(cg.get(key, prior)) - float(eg.get(key, prior))) \
 				/ maxf(absf(prior), 0.001)
@@ -181,7 +181,7 @@ static func relative_fit(traits: Dictionary, lineage: Array, genome: Dictionary,
 		return 0.6
 	var party := party_vector(belt)
 	var sims: Array = [cosine(seed_vector(traits, lineage, genome), party)]
-	for e in belt:
+	for e: Variant in belt:
 		sims.append(cosine(seed_vector(e.traits, e.lineage, member_genome(e)), party))
 	var norm := relative_norm(sims)
 	return norm[0]
@@ -230,15 +230,15 @@ static func cosine(a: PackedFloat32Array, b: PackedFloat32Array) -> float:
 static func relative_norm(values: Array) -> Array:
 	var lo := 1e9
 	var hi := -1e9
-	for v in values:
+	for v: Variant in values:
 		lo = minf(lo, float(v))
 		hi = maxf(hi, float(v))
 	var out: Array = []
 	if hi - lo < 0.05:
-		for _v in values:
+		for _v: Variant in values:
 			out.append(0.6)
 		return out
-	for v in values:
+	for v: Variant in values:
 		out.append((float(v) - lo) / (hi - lo))
 	return out
 
@@ -255,7 +255,7 @@ static func field_sources(belt: Array) -> Array:
 		return []
 	var vecs: Array = []
 	var reach: Array = []
-	for e in belt:
+	for e: Variant in belt:
 		var g: Dictionary = member_genome(e)
 		vecs.append(seed_vector(e.traits, e.lineage, g))
 		reach.append(maxf(float(g.get("ring", 0.6)) * (1.0 - float(g.get("damp", 0.35))), 0.02))
@@ -331,11 +331,11 @@ static func temper_traits(t: Dictionary, drift: float, belt: Array, field: Dicti
 	# plain centroid.
 	var center := background_traits(belt)
 	var bias := field_bias(field.vec)
-	for key in bias:
+	for key: Variant in bias:
 		center[key] = clampf(float(center.get(key, 0.0)) + float(bias[key]), -1.0, 1.0)
 	var radius := TEMPER_RADIUS * (1.0 + 0.8 * drift)
 	var dist := 0.0
-	for key in Voice.TRAIT_KEYS:
+	for key: Variant in Voice.TRAIT_KEYS:
 		var dv := float(t.get(key, 0.0)) - float(center.get(key, 0.0))
 		dist += dv * dv
 	dist = sqrt(dist / Voice.TRAIT_KEYS.size())
@@ -343,7 +343,7 @@ static func temper_traits(t: Dictionary, drift: float, belt: Array, field: Dicti
 		return t
 	var scale := radius / dist
 	var out := {}
-	for key in Voice.TRAIT_KEYS:
+	for key: Variant in Voice.TRAIT_KEYS:
 		var c := float(center.get(key, 0.0))
 		out[key] = clampf(c + (float(t.get(key, 0.0)) - c) * scale, -1.0, 1.0)
 	return out
@@ -375,14 +375,14 @@ static func ensemble_traits(dominant: Dictionary, rng: RandomNumberGenerator, be
 	var contributions: Array = []
 	var base: Dictionary = (dominant.traits as Dictionary)
 	var out := {}
-	for key in Voice.TRAIT_KEYS:
+	for key: Variant in Voice.TRAIT_KEYS:
 		out[key] = float(base.get(key, 0.0))
 	if belt.size() < 2:
 		return {"traits": out, "contributions": contributions}
 	var energy: float = clampf(float(field.energy), 0.0, 1.0)
 	var reach: float = clampf(0.25 + 0.55 * energy, 0.0, 0.9)
 	var pool: Array = []
-	for e in belt:
+	for e: Variant in belt:
 		if e.lineage != dominant.lineage:
 			pool.append(e)
 	var order := RandomNumberGenerator.new()
@@ -393,7 +393,7 @@ static func ensemble_traits(dominant: Dictionary, rng: RandomNumberGenerator, be
 		pool[i] = pool[j]
 		pool[j] = swap
 	var taken := 0
-	for e in pool:
+	for e: Variant in pool:
 		if taken >= ENSEMBLE_MAX or rng.randf() > reach:
 			break
 		taken += 1
@@ -402,7 +402,7 @@ static func ensemble_traits(dominant: Dictionary, rng: RandomNumberGenerator, be
 		var w: float = rng.randf_range(-ENSEMBLE_W, ENSEMBLE_W) \
 			* clampf(0.35 + acceptance(e, belt), 0.0, 1.6)
 		contributions.append({"traits": (e.traits as Dictionary).duplicate(), "w": w})
-		for key in Voice.TRAIT_KEYS:
+		for key: Variant in Voice.TRAIT_KEYS:
 			var m: float = float((e.traits as Dictionary).get(key, 0.0))
 			out[key] = clampf(float(out[key]) + w * (m - float(out[key])), -1.0, 1.0)
 	return {"traits": out, "contributions": contributions}
@@ -418,7 +418,7 @@ static func sustain_bank(traits: Dictionary, contributions: Array) -> Array:
 	var bank: Array = []
 	var own := Voice.Spec.sustain_cycle(traits)
 	bank.append([own[0], own[1], 1.0])
-	for c in contributions:
+	for c: Variant in contributions:
 		var cyc := Voice.Spec.sustain_cycle(c.traits)
 		bank.append([cyc[0], cyc[1], float(c.w)])
 	return bank

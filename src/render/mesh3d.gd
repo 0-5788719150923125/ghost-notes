@@ -337,9 +337,9 @@ func draw_shaded(ci: CanvasItem, basis: Basis, center: Vector2, scale: float,
 			z += rv[idx].z
 		depth[fi] = z / float(f.size())
 	var order := range(faces.size())
-	order.sort_custom(func(a, b): return depth[a] < depth[b])   # far first
+	order.sort_custom(func(a: int, b: int) -> bool: return depth[a] < depth[b])   # far first
 
-	for fi in order:
+	for fi: int in order:
 		var f: PackedInt32Array = faces[fi]
 		var v0: Vector3 = rv[f[0]]
 		var v1: Vector3 = rv[f[1]]
@@ -485,15 +485,15 @@ func draw_revealed(ci: CanvasItem, basis: Basis, center: Vector2, scale: float,
 
 	# Pass 1: the wireframe lattice (every front face's edges), drawn first so the coat
 	# can cover it where present and the holes reveal it where absent.
-	for fr in fronts:
-		var e: PackedVector2Array = (fr.poly as PackedVector2Array).duplicate()
-		e.append(fr.poly[0])
+	for fr: Dictionary in fronts:
+		var e: PackedVector2Array = (fr["poly"] as PackedVector2Array).duplicate()
+		e.append(e[0])
 		ci.draw_polyline(e, wire_col, 1.0, true)
 
 	# Pass 2: the alpha-masked coat, far to near, so nearer coat correctly occludes.
-	fronts.sort_custom(func(a, b): return a.z < b.z)
-	for fr in fronts:
-		ci.draw_colored_polygon(fr.poly, fr.col, fr.uvs, reveal_tex)
+	fronts.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["z"]) < float(b["z"]))
+	for fr: Dictionary in fronts:
+		ci.draw_colored_polygon(fr["poly"], fr["col"], fr["uvs"], reveal_tex)
 
 
 ## Draw the mesh as a body in a [Lens3D] world: rotate by `basis`, scale, place at `pos` (world units), then
@@ -521,12 +521,12 @@ func draw_through(ci: CanvasItem, lens: Lens3D, u_px: float, basis: Basis, pos: 
 			z += lens.depth(wv[idx])
 		depth[fi] = z / float(f.size())
 	var order := range(faces.size())
-	order.sort_custom(func(a, b): return depth[a] > depth[b])   # far first
+	order.sort_custom(func(a: int, b: int) -> bool: return depth[a] > depth[b])   # far first
 
 	# Smooth (Gouraud) path: per-vertex normals -> per-vertex color interpolated
 	# across each triangle, so a sphere reads smooth, not faceted. Back-face culled.
 	if smooth and vertex_normals.size() == verts.size():
-		for fi in order:
+		for fi: int in order:
 			var f: PackedInt32Array = faces[fi]
 			var a0: Vector3 = wv[f[0]]
 			var a1: Vector3 = wv[f[1]]
@@ -555,7 +555,7 @@ func draw_through(ci: CanvasItem, lens: Lens3D, u_px: float, basis: Basis, pos: 
 		_tb.flush(ci)
 		return
 
-	for fi in order:
+	for fi: int in order:
 		var f: PackedInt32Array = faces[fi]
 		var v0: Vector3 = wv[f[0]]
 		var v1: Vector3 = wv[f[1]]

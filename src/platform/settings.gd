@@ -100,9 +100,10 @@ func read(section: String, key: String, dflt: Variant) -> Variant:
 ## settings ([method Director.write_show_settings]), handed to it rather than read from this file.
 static func save_apart(path: String, section: String, values: Dictionary) -> Error:
 	var cfg := ConfigFile.new()
-	for key in values:
+	for key: Variant in values:
 		var v: Variant = values[key]
-		cfg.set_value(section, key, v.duplicate(true) if (v is Dictionary or v is Array) else v)
+		cfg.set_value(section, key, (v as Dictionary).duplicate(true) if v is Dictionary
+			else ((v as Array).duplicate(true) if v is Array else v))
 	return OK if Files.save_config(cfg, path).is_empty() else ERR_FILE_CANT_WRITE
 
 

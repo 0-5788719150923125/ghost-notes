@@ -85,13 +85,13 @@ const FIELDS := {
 		"blurb": "The city's plan: branching dendritic arms, a loose sprawl, thin ribbons, or separate towns."},
 	"skyline": {"label": "Skyline", "type": "choice", "options": "SKYLINES", "default": null,
 		"blurb": "How building heights are spread over the plots: mostly low with rare spires, an even mid-rise mass, stepped, or slabs."},
-	"plots": {"label": "Plots", "type": "num", "range": [26, 34], "default": null,
+	"plots": {"label": "Plots", "type": "whole", "range": [26, 34], "default": null,
 		"blurb": "How many plots each side of the city grid has; fewer makes bigger blocks on a smaller town."},
-	"distance": {"label": "Camera distance", "type": "num", "range": [6.5, 8.5], "default": null,
+	"distance": {"label": "Camera distance", "type": "number", "range": [6.5, 8.5], "default": null,
 		"blurb": "How far from the city the camera orbits."},
-	"pitch": {"label": "Camera pitch", "type": "num", "range": [0.34, 0.55], "default": null,
+	"pitch": {"label": "Camera pitch", "type": "number", "range": [0.34, 0.55], "default": null,
 		"blurb": "How steeply the camera looks down on the city."},
-	"sun_height": {"label": "Sun height", "type": "num", "range": [0.34, 0.52], "default": null,
+	"sun_height": {"label": "Sun height", "type": "number", "range": [0.34, 0.52], "default": null,
 		"blurb": "How high the sun stands; a low sun casts long shadows."},
 }
 
@@ -225,7 +225,7 @@ func update(f: AudioFeatures, delta: float) -> void:
 	var burst: float = 1.0 + 3.5 * exp(-_life * 0.7)
 	# Nonlinear growth drive: beats lunge development outward through a spike curve.
 	var drive := (1.0 + 1.1 * Nonlinear.apply("spike", clampf(0.7 * f.energy + f.beat, 0.0, 1.0), 2.0)) * (0.7 + 0.3 * burst)
-	for core in _cores:
+	for core: Variant in _cores:
 		_dev.inject(core.x, core.y, 1.0)          # keep the origin cores alive
 	_dev.step(drive, delta, 0.015)
 	# The city matures over the scene: effective thresholds drop, so the arms thicken a little but
@@ -376,11 +376,11 @@ class CityJob:
 		# One merged list: terrain quads and building faces, depth-sorted together so the land
 		# occludes the buried bases.
 		var faces: Array = terrain.collect_surface(lens, u, lit, life, shadow)
-		for b in blds:
+		for b: Variant in blds:
 			_block_faces(faces, shadow, b.base, b.up, b.bx, b.bz, b.w, b.h, b.hue, b.lit, float(b.ext))
 		faces = TriBatch.painter_sort(faces)
 		var tb := TriBatch.new()
-		for fc in faces:
+		for fc: Dictionary in faces:
 			if fc.has("uvs"):
 				tb.mark_run(true, tex_rid)
 				tb.quad_textured(fc.poly, fc.cols, fc.uvs)
@@ -398,12 +398,12 @@ class CityJob:
 			base - bx * w - bz * w, base + bx * w - bz * w, base + bx * w + bz * w, base - bx * w + bz * w,
 			top - bx * w - bz * w, top + bx * w - bz * w, top + bx * w + bz * w, top - bx * w + bz * w]
 		var pr: Array = []
-		for cwld in corners:
+		for cwld: Variant in corners:
 			var pj := lens.project(cwld)
 			pr.append(Vector3(pj.x * u, pj.y * u, pj.z))
 		var quads := [[4, 5, 6, 7, up],                     # top
 			[0, 1, 5, 4, -bz], [1, 2, 6, 5, bx], [2, 3, 7, 6, bz], [3, 0, 4, 7, -bx]]
-		for q in quads:
+		for q: Variant in quads:
 			var i0: int = q[0]
 			var i1: int = q[1]
 			var i2: int = q[2]
@@ -424,7 +424,7 @@ class CityJob:
 				continue
 			var shade := 0.34 + 0.72 * clampf(fn.dot(terrain.light_dir()), 0.0, 1.0)
 			var cols := PackedColorArray()
-			for idx in [i0, i1, i2, i3]:
+			for idx: Variant in [i0, i1, i2, i3]:
 				var sf: float = shadow.factor(corners[idx], ext + 0.06)
 				# Saturation and brightness carry the mood (an ash city is gray concrete, a violet
 				# one glows); the lighting maths is untouched.

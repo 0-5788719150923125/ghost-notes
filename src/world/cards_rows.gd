@@ -66,7 +66,7 @@ static func law_fields(law: String) -> Dictionary:
 	if not Motions.LAWS.has(law):
 		return out
 	var made := Motions.sanitize_law({"law": law, "thing": "thing"}, PackedStringArray())
-	for f in (Motions.LAWS[law] as Dictionary).get("fields", []):
+	for f: Variant in (Motions.LAWS[law] as Dictionary).get("fields", []):
 		var key := String((f as Array)[0])
 		var told: Variant = made.get(key)
 		if told is Vector2:

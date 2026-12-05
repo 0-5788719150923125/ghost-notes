@@ -39,37 +39,37 @@ const FORM_SHAPES := ["tetra", "ring", "line"]
 const FLIP := Basis(Vector3(1, 0, 0), Vector3(0, -1, 0), Vector3(0, 0, 1))
 
 ## What each verb can be told, as data: its `args` in a storyboard's span, the rows an editor builds for it
-## ([SchemaForm]), beside the ones every span has ([constant Storyboard.SPAN]). A `num` takes a number or a
+## ([SchemaForm]), beside the ones every span has ([constant Storyboard.SPAN]). A `sampled` takes a number or a
 ## sampled `[lo, hi]` range; a default of null is the verb's own draw. A verb with no row takes no args.
 const ARGS := {
 	"look": {
 		"tiers": {"label": "Depths", "type": "data", "default": null,
 			"blurb": "Where the gaze rests, as a list of tiers: each a chance `p`, a distance `dist` and how long it dwells there, `dwell`."},
-		"lateral": {"label": "Sideways", "type": "num", "default": null,
+		"lateral": {"label": "Sideways", "type": "sampled", "default": null,
 			"blurb": "How far a fixation strays to the side."},
-		"stray": {"label": "Stray", "type": "num", "default": 0.0,
+		"stray": {"label": "Stray", "type": "sampled", "default": 0.0,
 			"blurb": "The chance that one eye wanders off the shared focus for a fixation."},
 	},
 	"blink": {
-		"duration": {"label": "Seconds", "type": "num", "default": 0.32,
+		"duration": {"label": "Seconds", "type": "sampled", "default": 0.32,
 			"blurb": "How long the lids take to close and open again."},
 	},
 	"arrive": {
 		"from": {"label": "From", "type": "vec3", "default": null,
 			"blurb": "Where it flies in from. Unset, from off the frame."},
-		"wobble": {"label": "Swing", "type": "num", "default": null,
+		"wobble": {"label": "Swing", "type": "sampled", "default": null,
 			"blurb": "How far past its place it swings as it lands. Unset, as far as the speed it came in with carries it."},
-		"upright": {"label": "Rights in", "type": "num", "default": 3.0,
+		"upright": {"label": "Rights in", "type": "sampled", "default": 3.0,
 			"blurb": "Seconds it takes, once landed, to turn gently from the way it flew in to upright, while whatever comes next goes on. 0 keeps it pointing the way it came."},
 	},
 	"sprout": {
-		"side": {"label": "Side", "type": "num", "default": null,
+		"side": {"label": "Side", "type": "sampled", "default": null,
 			"blurb": "Which side of its place the stem grows on: -1 left, 1 right. Unset, by the seed."},
 	},
 	"split": {
 		"into": {"label": "Into", "type": "actor", "default": null,
 			"blurb": "The hidden actor that becomes the newborn."},
-		"hue": {"label": "Its hue", "type": "num", "default": null,
+		"hue": {"label": "Its hue", "type": "sampled", "default": null,
 			"blurb": "The color the newborn warms to as it pulls away. Unset, its parent's."},
 		"slots": {"label": "Places", "type": "data", "default": null,
 			"blurb": "Where the two come to rest, as two places: `[[x, y, z], [x, y, z]]`."},
@@ -84,101 +84,102 @@ const ARGS := {
 	},
 	"lock": {
 		"to": {"label": "To", "type": "actor", "default": null, "blurb": "The prism whose turning it locks onto."},
-		"snap": {"label": "Snap", "type": "num", "default": 0.05,
+		"snap": {"label": "Snap", "type": "sampled", "default": 0.05,
 			"blurb": "How quickly it snaps into step, as a share of the window."},
 	},
 	"sway": {
-		"amp": {"label": "Reach", "type": "num", "default": null,
+		"amp": {"label": "Reach", "type": "sampled", "default": null,
 			"blurb": "How far it drifts from its place. Unset, a little, by the seed."},
 	},
 	"counterflow": {
-		"lane": {"label": "Lane", "type": "num", "default": null, "blurb": "How far apart the two highways run."},
-		"speed": {"label": "Speed", "type": "num", "default": null, "blurb": "How fast they cruise."},
-		"loop_k": {"label": "Loop at", "type": "num", "default": null,
+		"lane": {"label": "Lane", "type": "sampled", "default": null, "blurb": "How far apart the two highways run."},
+		"speed": {"label": "Speed", "type": "sampled", "default": null, "blurb": "How fast they cruise."},
+		"loop_k": {"label": "Loop at", "type": "sampled", "default": null,
 			"blurb": "How far through the window each pulls its closing loop, from 0 to 1."},
 	},
 	"specialize": {
-		"size": {"label": "Size", "type": "num", "default": 1.0, "blurb": "How many times its size it grows or shrinks to."},
-		"tempo": {"label": "Tempo", "type": "num", "default": 1.0, "blurb": "How many times its own speed it runs at."},
+		"size": {"label": "Size", "type": "sampled", "default": 1.0, "blurb": "How many times its size it grows or shrinks to."},
+		"tempo": {"label": "Tempo", "type": "sampled", "default": 1.0, "blurb": "How many times its own speed it runs at."},
 		"pulse": {"label": "Pulse", "type": "data", "default": null,
 			"blurb": "A breathing of its size it keeps afterward: `{\"amp\": 0.06, \"rate\": 6.5}`."},
 	},
 	"form": {
-		"shape": {"label": "Shape", "type": "enum", "options": FORM_SHAPES, "default": "tetra",
+		"shape": {"label": "Shape", "type": "choice", "options": FORM_SHAPES, "default": "tetra",
 			"blurb": "What they make: a tetrahedron (its corners, then its edge midpoints, finer as more join, never a member where it has no node), a ring, or a line abreast. The first actor named takes the first place."},
-		"size": {"label": "Size", "type": "num", "default": 1.2,
+		"size": {"label": "Size", "type": "sampled", "default": 1.2,
 			"blurb": "How far apart its outermost places are, corner to corner."},
-		"fit": {"label": "Fit", "type": "bool", "default": true,
+		"fit": {"label": "Fit", "type": "toggle", "default": true,
 			"blurb": "Size the members to their spacing, so their corners meet and together they read as one large shape."},
 		"center": {"label": "Center", "type": "vec3", "default": null,
 			"blurb": "Where the shape stands. Unset, where its members are now, on average."},
-		"tilt": {"label": "Lean", "type": "num", "default": 18.0,
+		"tilt": {"label": "Lean", "type": "sampled", "default": 18.0,
 			"blurb": "How far it leans back from the camera, in degrees, so its depth shows."},
-		"turn": {"label": "Turns", "type": "num", "default": 5.0,
+		"turn": {"label": "Turns", "type": "sampled", "default": 5.0,
 			"blurb": "How fast the whole turns about its upright once formed, in turns a minute."},
-		"stagger": {"label": "Stagger", "type": "num", "default": 0.1,
+		"stagger": {"label": "Stagger", "type": "sampled", "default": 0.1,
 			"blurb": "How much later each member sets off than the one before, as a share of the window."},
 	},
 	"leave": {
 		"to": {"label": "Toward", "type": "vec3", "default": null,
 			"blurb": "Which way it goes, right, up and toward the camera. Toward the camera it grows and leaves the frame's edge, never coming near the lens; away it shrinks and fades out. Unset, away from the others on the stage, by the seed."},
-		"force": {"label": "Force", "type": "num", "default": 0.5,
+		"force": {"label": "Force", "type": "sampled", "default": 0.5,
 			"blurb": "How hard it goes, from 0 to 1: low winds up slowly and eases away, high snaps back and throws, rolling fast and shedding shards."},
 	},
 	"fly": {
-		"speed": {"label": "Speed", "type": "num", "default": 1.0, "blurb": "How fast the swarm flies its track."},
-		"follow": {"label": "Camera", "type": "num", "default": 0.72,
+		"speed": {"label": "Speed", "type": "sampled", "default": 1.0, "blurb": "How fast the swarm flies its track."},
+		"follow": {"label": "Camera", "type": "sampled", "default": 0.72,
 			"blurb": "How closely the camera keeps up: 1 holds the swarm still in frame, less lets it pull away."},
 	},
 	"set": {
-		"param": {"label": "What", "type": "enum", "options": PARAM_NAMES, "default": "scale", "blurb": "What is set."},
-		"value": {"label": "To", "type": "num", "default": 0.0, "blurb": "Its new value, at once."},
+		"param": {"label": "What", "type": "choice", "options": PARAM_NAMES, "default": "scale", "blurb": "What is set."},
+		"value": {"label": "To", "type": "sampled", "default": 0.0, "blurb": "Its new value, at once."},
 	},
 	"ramp": {
-		"param": {"label": "What", "type": "enum", "options": PARAM_NAMES, "default": "scale", "blurb": "What is eased."},
-		"from": {"label": "From", "type": "num", "default": null, "blurb": "Where it starts. Unset, from where it is."},
-		"to": {"label": "To", "type": "num", "default": 0.0, "blurb": "Where it ends up, across the window."},
+		"param": {"label": "What", "type": "choice", "options": PARAM_NAMES, "default": "scale", "blurb": "What is eased."},
+		"from": {"label": "From", "type": "sampled", "default": null, "blurb": "Where it starts. Unset, from where it is."},
+		"to": {"label": "To", "type": "sampled", "default": 0.0, "blurb": "Where it ends up, across the window."},
 	},
 	"pulse": {
-		"amp": {"label": "Depth", "type": "num", "default": 0.1, "blurb": "How much its size breathes."},
-		"rate": {"label": "Rate", "type": "num", "default": 1.2, "blurb": "How many breaths a second."},
-		"latch": {"label": "Keeps on", "type": "bool", "default": true,
+		"amp": {"label": "Depth", "type": "sampled", "default": 0.1, "blurb": "How much its size breathes."},
+		"rate": {"label": "Rate", "type": "sampled", "default": 1.2, "blurb": "How many breaths a second."},
+		"latch": {"label": "Keeps on", "type": "toggle", "default": true,
 			"blurb": "The breathing carries on after the window closes."},
 	},
 	"flash": {
-		"hue": {"label": "Hue", "type": "num", "default": null, "blurb": "The flash's color. Unset, the actor's own."},
+		"hue": {"label": "Hue", "type": "sampled", "default": null, "blurb": "The flash's color. Unset, the actor's own."},
 	},
 	"move": {
 		"to": {"label": "To", "type": "vec3", "default": null,
 			"blurb": "Where it goes: right, up and toward the camera. Unset, where `by` takes it."},
 		"by": {"label": "By", "type": "vec3", "default": null,
 			"blurb": "How far it goes from where it is, when `to` is not given: every actor named goes as far."},
-		"gait": {"label": "Gait", "type": "enum", "options": GAITS, "default": "walk",
+		"gait": {"label": "Gait", "type": "choice", "options": GAITS, "default": "walk",
 			"blurb": "How it goes: walking, running, tiptoeing, hopping, floating off the ground, or sliding with its feet still."},
-		"turn": {"label": "Turns", "type": "bool", "default": true, "blurb": "It turns to face the way it goes first."},
-		"arc": {"label": "Arc", "type": "num", "default": 0.0,
+		"turn": {"label": "Turns", "type": "toggle", "default": true, "blurb": "It turns to face the way it goes first."},
+		"arc": {"label": "Arc", "type": "sampled", "default": 0.0,
 			"blurb": "How high its path bows up on the way (stage units; below 0 dips): a leap, a swoop."},
-		"weave": {"label": "Weave", "type": "num", "default": 0.0,
+		"weave": {"label": "Weave", "type": "sampled", "default": 0.0,
 			"blurb": "How many times it bobs up and down along the way, each a fifth of its height: a ghost's flight, a flutter."},
 	},
 	"emerge": {
 		"from": {"label": "From", "type": "actor", "default": null,
 			"blurb": "Who it comes out of: it starts small and faint at their middle and grows, rises and comes clear."},
-		"rise": {"label": "Rises", "type": "num", "default": 0.6, "blurb": "How far it rises out of them, in its own heights."},
+		"rise": {"label": "Rises", "type": "sampled", "default": 0.6,
+			"blurb": "How far it rises out of them, in its own heights."},
 	},
 	"change": {
 		"picture": {"label": "Picture", "type": "text", "default": "",
 			"blurb": "The painted set a backdrop shows from now on (the same place changed: a door open, a light on)."},
 	},
 	"pose": {
-		"pose": {"label": "Pose", "type": "enum", "options": POSE_NAMES, "default": "rest",
+		"pose": {"label": "Pose", "type": "choice", "options": POSE_NAMES, "default": "rest",
 			"blurb": "The pose it takes and holds: one every rig has, or one of its own rig's by name. `rest` is as it is drawn; `point` points the arm nearer `toward` at it."},
 		"angles": {"label": "Angles", "type": "data", "default": null,
 			"blurb": "Bones turned by name, in degrees about each one's joint (clockwise on the screen), over the pose: `{\"arm_l\": -40}`."},
 		"toward": {"label": "Toward", "type": "actor", "default": null, "blurb": "The actor `point` points at."},
 	},
 	"talk": {
-		"loud": {"label": "How hard", "type": "num", "default": 1.0,
+		"loud": {"label": "How hard", "type": "sampled", "default": 1.0,
 			"blurb": "How wide and fast its mouth goes, from a mumble at 0.3 to a shout at 1. Silent: only the mouth and the nods are seen."},
 	},
 	"face": {
@@ -186,35 +187,35 @@ const ARGS := {
 			"blurb": "Which way it turns: left or right (in profile, where it has a profile drawn), toward an actor by name, or front (to us) or back (away)."},
 	},
 	"feel": {
-		"mood": {"label": "Mood", "type": "enum", "options": PuppetSheet.MOODS, "default": "",
+		"mood": {"label": "Mood", "type": "choice", "options": PuppetSheet.MOODS, "default": "",
 			"blurb": "The mood it shows from now on, where its model sheet has that drawing: scared, angry, laughing, or none."},
 	},
 	"strike": {
 		"at": {"label": "At", "type": "actor", "default": null, "blurb": "Who is struck."},
-		"force": {"label": "Force", "type": "num", "default": 0.7,
+		"force": {"label": "Force", "type": "sampled", "default": 0.7,
 			"blurb": "How hard, from a tap at 0.2 to a blow that spins them at 1."},
-		"mark": {"label": "Mark", "type": "enum", "options": ["pow", "stars", ""], "default": "pow",
+		"mark": {"label": "Mark", "type": "choice", "options": ["pow", "stars", ""], "default": "pow",
 			"blurb": "What is drawn where it lands: a star burst, dizzy stars round their head, or nothing."},
 	},
 	"hit": {
 		"from": {"label": "From", "type": "text", "default": "",
 			"blurb": "Where the blow comes from: an actor's name, left or right."},
-		"force": {"label": "Force", "type": "num", "default": 0.6, "blurb": "How hard, 0 to 1."},
-		"mark": {"label": "Mark", "type": "enum", "options": ["pow", "stars", ""], "default": "",
+		"force": {"label": "Force", "type": "sampled", "default": 0.6, "blurb": "How hard, 0 to 1."},
+		"mark": {"label": "Mark", "type": "choice", "options": ["pow", "stars", ""], "default": "",
 			"blurb": "What is drawn on them: a star burst, dizzy stars round their head, or nothing."},
 	},
 	"hop": {
-		"height": {"label": "Height", "type": "num", "default": 0.35, "blurb": "How high, in shares of its own height."},
+		"height": {"label": "Height", "type": "sampled", "default": 0.35, "blurb": "How high, in shares of its own height."},
 		"to": {"label": "To", "type": "vec3", "default": null,
 			"blurb": "Where it lands. Unset, where it stood (or where `by` takes it)."},
 		"by": {"label": "By", "type": "vec3", "default": null, "blurb": "How far it hops from where it is."},
 	},
 	"shake": {
-		"amount": {"label": "How hard", "type": "num", "default": 0.6,
+		"amount": {"label": "How hard", "type": "sampled", "default": 0.6,
 			"blurb": "How hard it shakes, 0 to 1: fear, rage, a chill."},
 	},
 	"fx": {
-		"kind": {"label": "Mark", "type": "enum", "options": FX_KINDS, "default": "alarm",
+		"kind": {"label": "Mark", "type": "choice", "options": FX_KINDS, "default": "alarm",
 			"blurb": "A star burst, dizzy stars, dust, sweat flying, an alarm over the head, or speed lines."},
 		"bone": {"label": "At", "type": "text", "default": "",
 			"blurb": "The bone it is drawn at (its tip). Unset, the top of the head."},
@@ -243,7 +244,7 @@ static func apex_of(pb: PrismBody) -> Vector3:
 
 ## What the stage holds every actor to each frame, after the bodies have advanced: its place in a formation
 ## ([method Form.hold]) and a righting under way ([method right]).
-static func hold(a, dt: float) -> void:
+static func hold(a: Cast.Actor, dt: float) -> void:
 	Form.hold(a, dt)
 	_hold_upright(a, dt)
 
@@ -252,7 +253,7 @@ static func hold(a, dt: float) -> void:
 ## eased in and out, by the least turn, then a second more in which its own slow turning eases back in before the
 ## stage lets it go. It lives in `state.upright`, so it carries across a cut and a clone takes a copy; a verb that
 ## sets the prism's pose itself takes over ([method let_go]).
-static func right(a, secs: float) -> void:
+static func right(a: Cast.Actor, secs: float) -> void:
 	if not (a.body is PrismBody) or secs <= 0.0:
 		return
 	var from := Quaternion(Basis.from_euler((a.body as PrismBody).rot))
@@ -263,7 +264,7 @@ static func right(a, secs: float) -> void:
 
 
 ## A righting given up: what a verb that sets the prism's pose itself calls first.
-static func let_go(a) -> void:
+static func let_go(a: Cast.Actor) -> void:
 	a.state.erase("upright")
 
 
@@ -271,7 +272,7 @@ static func let_go(a) -> void:
 const OWN_TURN_S := 1.0
 
 
-static func _hold_upright(a, dt: float) -> void:
+static func _hold_upright(a: Cast.Actor, dt: float) -> void:
 	var up: Variant = a.state.get("upright")
 	if not (up is Dictionary) or not (a.body is PrismBody):
 		return
@@ -313,7 +314,7 @@ static func make(key: String, args: Dictionary, rng: RandomNumberGenerator) -> A
 	if not REGISTRY.has(key):
 		push_warning("ghost: unknown action '%s' (have: %s)" % [key, ", ".join(REGISTRY.keys())])
 		return null
-	var a: Action = REGISTRY[key].new()
+	var a: Action = (REGISTRY[key] as GDScript).new()
 	a.args = args
 	a.rng = rng
 	return a
@@ -331,13 +332,13 @@ class Action extends RefCounted:
 	var to_id := ""                   # ...the actor it goes to, where `to` names one
 	var rng: RandomNumberGenerator
 
-	func begin(_stage, _actors: Array) -> void:
+	func begin(_stage: StageActs, _actors: Array) -> void:
 		pass
 
-	func apply(_stage, _actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
+	func apply(_stage: StageActs, _actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
 		pass
 
-	func finish(_stage, _actors: Array) -> void:
+	func finish(_stage: StageActs, _actors: Array) -> void:
 		pass
 
 	# Sample an arg once (a [lo, hi] range collapses to one draw). Call from begin() and store: repeated
@@ -354,13 +355,13 @@ class Action extends RefCounted:
 class Look extends Action:
 	var _sampler: Cast.FocusSampler
 
-	func begin(_stage, _actors: Array) -> void:
+	func begin(_stage: StageActs, _actors: Array) -> void:
 		_sampler = Cast.FocusSampler.new(args, rng)
 
-	func apply(_stage, actors: Array, _k: float, _f: AudioFeatures, dt: float) -> void:
+	func apply(_stage: StageActs, actors: Array, _k: float, _f: AudioFeatures, dt: float) -> void:
 		_sampler.advance(dt, actors.size())
 		for i in actors.size():
-			var a = actors[i]
+			var a: Cast.Actor = actors[i]
 			a.focus = _sampler.focus
 			a.focus_age = 0.0
 			if _sampler.stray_of == i:
@@ -371,9 +372,9 @@ class Look extends Action:
 
 ## blink - close and reopen the eyelids once. args: duration (s).
 class Blink extends Action:
-	func apply(_stage, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
+	func apply(_stage: StageActs, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
 		var dur := num("duration", 0.32)
-		for a in actors:
+		for a: Cast.Actor in actors:
 			if a.body is EyeBody:
 				(a.body as EyeBody).blink(dur)
 			elif a.body is PuppetBody:
@@ -401,8 +402,8 @@ class Arrive extends Action:
 	var _roll_rate := 2.0
 	var _righted := false             # the righting latched
 
-	func begin(_stage, actors: Array) -> void:
-		var a = actors[0]
+	func begin(_stage: StageActs, actors: Array) -> void:
+		var a: Cast.Actor = actors[0]
 		_slot = a.pos
 		if args.has("from"):
 			_origin = Cast._vec3(args["from"], a.home)
@@ -422,8 +423,8 @@ class Arrive extends Action:
 		Actions.let_go(a)
 		a.fade = 1.0
 
-	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, dt: float) -> void:
-		var a = actors[0]
+	func apply(_stage: StageActs, actors: Array, k: float, _f: AudioFeatures, dt: float) -> void:
+		var a: Cast.Actor = actors[0]
 		var landed := 0.0                 # the drill roll slows to a stop as it lands
 		if k < APPROACH:
 			var p := k / APPROACH
@@ -439,13 +440,13 @@ class Arrive extends Action:
 		if k >= 0.98:
 			_right(a)
 
-	func finish(_stage, actors: Array) -> void:
-		var a = actors[0]
+	func finish(_stage: StageActs, actors: Array) -> void:
+		var a: Cast.Actor = actors[0]
 		a.pos = _slot
 		a.home = _slot
 		_right(a)
 
-	func _right(a) -> void:
+	func _right(a: Cast.Actor) -> void:
 		if _righted:
 			return
 		_righted = true
@@ -479,8 +480,8 @@ class Sprout extends Action:
 	var _detached := false
 	var _t := 0.0
 
-	func begin(_stage, actors: Array) -> void:
-		var a = actors[0]
+	func begin(_stage: StageActs, actors: Array) -> void:
+		var a: Cast.Actor = actors[0]
 		_slot = a.pos
 		_R = a.scale
 		var side := signf(num("side", -1.0 if rng.randf() < 0.5 else 1.0))
@@ -503,8 +504,8 @@ class Sprout extends Action:
 		if a.body is EyeBody:
 			(a.body as EyeBody).droop = 1.1
 
-	func apply(stage, actors: Array, k: float, _f: AudioFeatures, dt: float) -> void:
-		var a = actors[0]
+	func apply(stage: StageActs, actors: Array, k: float, _f: AudioFeatures, dt: float) -> void:
+		var a: Cast.Actor = actors[0]
 		_t += dt
 		var kg := clampf(k / _grow_k, 0.0, 1.0)                                 # growth
 		var kf := clampf((k - _grow_k) / (_fruit_k - _grow_k), 0.0, 1.0)        # fruiting
@@ -529,7 +530,7 @@ class Sprout extends Action:
 			grown = 1.0 - smoothstep(0.0, 1.0, minf(kd * 1.6, 1.0))
 		# The shed petals flutter down from wherever the tip was when they let go.
 		var pets: Array = []
-		for p in _petals:
+		for p: Variant in _petals:
 			var sp := float(p.spawn)
 			if k < sp:
 				continue
@@ -564,8 +565,8 @@ class Sprout extends Action:
 		a.focus = a.pos + Vector3(0, 0, 9.0)
 		a.focus_age = 0.0
 
-	func finish(_stage, actors: Array) -> void:
-		var a = actors[0]
+	func finish(_stage: StageActs, actors: Array) -> void:
+		var a: Cast.Actor = actors[0]
 		a.vine = null
 		a.pos = _slot
 		a.home = _slot
@@ -616,9 +617,9 @@ class Split extends Action:
 	var _snap_at := 0.0               # seconds in when it tore
 	var _at_snap := 0.72
 
-	func begin(stage, actors: Array) -> void:
-		var src = actors[0]
-		var into = stage.actor(into_id)
+	func begin(stage: StageActs, actors: Array) -> void:
+		var src: Cast.Actor = actors[0]
+		var into := stage.actor(into_id)
 		_clone = src.body is PrismBody and into != null and into.body is PrismBody
 		if _clone:
 			_begin_clone(src, into)
@@ -649,12 +650,12 @@ class Split extends Action:
 			into.scale = 0.0
 			into.fade = 0.0
 
-	func apply(stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+	func apply(stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		if _clone:
 			_apply_clone(stage, actors, k, _dt)
 			return
-		var src = actors[0]
-		var into = stage.actor(into_id)
+		var src: Cast.Actor = actors[0]
+		var into := stage.actor(into_id)
 		if into == null or _slots.size() < 2:
 			return
 		var s0: Vector3 = Cast._vec3(_slots[0], src.home)
@@ -702,7 +703,7 @@ class Split extends Action:
 			into.focus_age = 0.0
 		# The membrane, for the actor's draw pass. `waist` starves through the pull.
 		src.state["mit"] = {"to": into_id, "seed": _seed,
-			"waist": 1.0 - kp, "snap": -1.0 if not _snapped else float(src.state["mit"].get("snap", -1.0)) + _dt}
+			"waist": 1.0 - kp, "snap": -1.0 if not _snapped else float((src.state["mit"] as Dictionary).get("snap", -1.0)) + _dt}
 		if k >= _snap_k and not _snapped:
 			_snapped = true
 			src.state["mit"]["snap"] = 0.0
@@ -718,9 +719,9 @@ class Split extends Action:
 		if _snapped and into.body is EyeBody:
 			(into.body as EyeBody).iris_fade = smoothstep(0.0, 1.0, clampf((ks - 0.25) / 0.6, 0.0, 1.0))
 
-	func finish(stage, actors: Array) -> void:
-		var src = actors[0]
-		var into = stage.actor(into_id)
+	func finish(stage: StageActs, actors: Array) -> void:
+		var src: Cast.Actor = actors[0]
+		var into := stage.actor(into_id)
 		src.state.erase("mit")
 		src.tremble = 0.0
 		if _clone:
@@ -751,7 +752,7 @@ class Split extends Action:
 				(into.body as EyeBody).iris_fade = 1.0
 
 
-	func _begin_clone(src, into) -> void:
+	func _begin_clone(src: Cast.Actor, into: Cast.Actor) -> void:
 		_slots = args.get("slots", [])
 		_hue0 = src.hue
 		_hue1 = num("hue", src.hue)
@@ -775,9 +776,9 @@ class Split extends Action:
 		if src.state.get("upright") is Dictionary:
 			into.state["upright"] = (src.state["upright"] as Dictionary).duplicate(true)   # the pair right as one
 
-	func _apply_clone(stage, actors: Array, k: float, dt: float) -> void:
-		var src = actors[0]
-		var into = stage.actor(into_id)
+	func _apply_clone(stage: StageActs, actors: Array, k: float, dt: float) -> void:
+		var src: Cast.Actor = actors[0]
+		var into := stage.actor(into_id)
 		if into == null or _slots.size() < 2:
 			return
 		_clock += dt
@@ -863,8 +864,8 @@ class Crystallize extends Action:
 	var _base_hue := 0.3
 	var _flashed := false
 
-	func begin(stage, actors: Array) -> void:
-		var src = actors[0]
+	func begin(stage: StageActs, actors: Array) -> void:
+		var src: Cast.Actor = actors[0]
 		_facet_k = rng.randf_range(0.34, 0.44)
 		_fall_k = rng.randf_range(0.76, 0.84)
 		_seed = rng.randi()
@@ -874,13 +875,13 @@ class Crystallize extends Action:
 		_stare = src.pos + Vector3(rng.randf_range(-0.4, 0.4), rng.randf_range(-0.25, 0.25), 7.0)
 		if src.body is EyeBody:
 			_base_hue = (src.body as EyeBody).hue
-		var into = stage.actor(into_id)
+		var into := stage.actor(into_id)
 		if into != null:
 			into.fade = 0.0
 
-	func apply(stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
-		var src = actors[0]
-		var into = stage.actor(into_id)
+	func apply(stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+		var src: Cast.Actor = actors[0]
+		var into := stage.actor(into_id)
 		if into == null:
 			return
 		var kf := clampf((k - _facet_k) / maxf(0.05, _fall_k - _facet_k), 0.0, 1.0)  # faceting
@@ -907,15 +908,15 @@ class Crystallize extends Action:
 			stage.flash(into, icy)
 			stage.spatter(src.pos, rng.randi_range(4, 7), rng, icy)
 
-	func finish(stage, actors: Array) -> void:
-		var src = actors[0]
+	func finish(stage: StageActs, actors: Array) -> void:
+		var src: Cast.Actor = actors[0]
 		src.fade = 0.0
 		src.scale = _base_scale
 		src.crys = null
 		if src.body is EyeBody:
 			(src.body as EyeBody).iris_fade = 1.0
 			(src.body as EyeBody).dilate_bias = 0.0
-		var into = stage.actor(into_id)
+		var into := stage.actor(into_id)
 		if into != null:
 			into.fade = 1.0
 			into.drive_gain = 1.0
@@ -924,9 +925,9 @@ class Crystallize extends Action:
 ## tremble - the riser: the eye vibrates harder as k rises, light building around it (drawn in
 ## [Cast.EyeActor]). Latches at its final level; the burst that replaces the eye ends it.
 class Tremble extends Action:
-	func apply(_stage, actors: Array, k: float, f: AudioFeatures, _dt: float) -> void:
+	func apply(_stage: StageActs, actors: Array, k: float, f: AudioFeatures, _dt: float) -> void:
 		var drive := clampf(f.energy * 0.85 + f.beat * 0.6, 0.0, 1.0)
-		for a in actors:
+		for a: Cast.Actor in actors:
 			a.tremble = clampf(k * (0.55 + 0.6 * drive), 0.0, 1.0)
 
 
@@ -934,11 +935,11 @@ class Tremble extends Action:
 ## another actor (the eye it erupts from). Usually a point span gated on a beat:
 ## `{at: 0, on: beat, by: 0.8, action: burst, ...}`.
 class Burst extends Action:
-	func apply(stage, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
-		for a in actors:
+	func apply(stage: StageActs, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
+		for a: Cast.Actor in actors:
 			a.fade = 1.0
 			stage.flash(a, Color(1.0, 0.5, 0.4))
-		var rep = stage.actor(String(args.get("replaces", "")))
+		var rep := stage.actor(String(args.get("replaces", "")))
 		if rep != null:
 			rep.fade = 0.0
 			rep.tremble = 0.0
@@ -951,15 +952,15 @@ class Lock extends Action:
 	var _snapped := false
 	var _snap_k := 0.05
 
-	func begin(_stage, _actors: Array) -> void:
+	func begin(_stage: StageActs, _actors: Array) -> void:
 		_snap_k = num("snap", 0.05)
 
-	func apply(stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+	func apply(stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		if k < _snap_k and not _snapped:
 			return
-		for a in actors:
+		for a: Cast.Actor in actors:
 			if not _snapped:
-				var to = stage.actor(to_id)
+				var to := stage.actor(to_id)
 				if to != null:
 					stage.tie(a, to)
 			a.state["lock_to"] = to_id
@@ -969,15 +970,15 @@ class Lock extends Action:
 
 ## desync - break a phase-lock: the target resumes its own rotation.
 class Desync extends Action:
-	func apply(_stage, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
-		for a in actors:
+	func apply(_stage: StageActs, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
+		for a: Cast.Actor in actors:
 			a.state.erase("lock_to")
 
 
 ## hold_still - damp the target's own spin toward rest (it keeps breathing). Latches.
 class HoldStill extends Action:
-	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
-		for a in actors:
+	func apply(_stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+		for a: Cast.Actor in actors:
 			a.still = k
 
 
@@ -988,18 +989,18 @@ class Sway extends Action:
 	var _t := 0.0
 	var _ph: Array = []               # per-target {px, py, fx, fy, amp}
 
-	func begin(_stage, actors: Array) -> void:
+	func begin(_stage: StageActs, actors: Array) -> void:
 		for i in actors.size():
 			_ph.append({"px": rng.randf() * TAU, "py": rng.randf() * TAU,
 				"fx": rng.randf_range(0.55, 0.95), "fy": rng.randf_range(0.6, 1.0),
 				"amp": num("amp", rng.randf_range(0.07, 0.10))})
 
-	func apply(_stage, actors: Array, k: float, f: AudioFeatures, dt: float) -> void:
+	func apply(_stage: StageActs, actors: Array, k: float, f: AudioFeatures, dt: float) -> void:
 		_t += dt
 		var drive := clampf(f.energy * 0.85 + f.beat * 0.6, 0.0, 1.0)
 		var follow := 1.0 - exp(-3.0 * dt)
 		for i in actors.size():
-			var a = actors[i]
+			var a: Cast.Actor = actors[i]
 			var p: Dictionary = _ph[i]
 			var w := Vector2(sin(_t * float(p.fx) + float(p.px)), cos(_t * float(p.fy) + float(p.py))) \
 				* (float(p.amp) * k * (0.5 + drive))
@@ -1023,26 +1024,26 @@ class Counterflow extends Action:
 	var _trav: Array = []             # accumulated cruise distance per target
 	var _loop_at: Array = []          # position where each target left its lane
 
-	func begin(_stage, actors: Array) -> void:
+	func begin(_stage: StageActs, actors: Array) -> void:
 		_lane = num("lane", rng.randf_range(0.14, 0.22))
 		_speed = num("speed", rng.randf_range(0.28, 0.40))
 		_loop_k = num("loop_k", rng.randf_range(0.66, 0.74))
 		_loop_r = rng.randf_range(0.19, 0.26)
 		_roll = rng.randf_range(2.2, 3.4)
 		for i in actors.size():
-			var a = actors[i]
+			var a: Cast.Actor = actors[i]
 			_from.append(a.pos)
 			_trav.append(0.0)
 			_loop_at.append(Vector3.ZERO)
 			# Travel TOWARD the other side of the frame, so the two pass each other.
 			_dir.append(-signf(a.pos.x) if absf(a.pos.x) > 0.01 else (1.0 if i == 0 else -1.0))
 
-	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, dt: float) -> void:
+	func apply(_stage: StageActs, actors: Array, k: float, _f: AudioFeatures, dt: float) -> void:
 	# The current: the pair start adrift and the flow builds slowly, easing them onto their lanes and
 	# up to cruise.
 		var current := smoothstep(0.0, 0.38, k)
 		for i in actors.size():
-			var a = actors[i]
+			var a: Cast.Actor = actors[i]
 			var d := float(_dir[i])
 			var up := 1.0 if i == 0 else -1.0          # which side its lane and loop live on
 			var lane_y := _lane * up
@@ -1084,19 +1085,19 @@ class Specialize extends Action:
 	var _pulse_amp := 0.1             # ...its depth at the span's end
 	var _pulse_rate := 1.2
 
-	func begin(_stage, actors: Array) -> void:
+	func begin(_stage: StageActs, actors: Array) -> void:
 		_size = num("size", 1.0)
 		_tempo = num("tempo", 1.0)
 		var pulse: Dictionary = args.get("pulse", {}) if typeof(args.get("pulse")) == TYPE_DICTIONARY else {}
 		_pulses = not pulse.is_empty()
 		_pulse_amp = float(pulse.get("amp", 0.1))
 		_pulse_rate = float(pulse.get("rate", 1.2))
-		for a in actors:
+		for a: Cast.Actor in actors:
 			_base.append(a.scale)
 
-	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+	func apply(_stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		for i in actors.size():
-			var a = actors[i]
+			var a: Cast.Actor = actors[i]
 			a.scale = lerpf(float(_base[i]), float(_base[i]) * _size, k)
 			a.time_scale = lerpf(1.0, _tempo, k)
 			if _pulses:
@@ -1138,7 +1139,7 @@ class Form extends Action:
 		while level * (level + 1) * (level + 2) / 6 < n:
 			level += 1
 		var corners: Array = []
-		for v in PrismBody.VERTS:
+		for v: Variant in PrismBody.VERTS:
 			corners.append(Actions.FLIP * (v as Vector3) - Vector3(0.0, -0.25, 0.0))
 		var steps := level - 1
 		var found: Array = []
@@ -1155,7 +1156,7 @@ class Form extends Action:
 					found.append({"p": p, "rank": maxi(1, w.filter(func(x: int) -> bool: return x > 0).size())})
 		var points: Array = []
 		for rank in range(1, 5):
-			for f in found:
+			for f: Variant in found:
 				if int(f["rank"]) == rank and points.size() < n:
 					points.append(f["p"])
 		return {"points": points, "spacing": 1.0 / float(maxi(1, steps))}
@@ -1174,7 +1175,7 @@ class Form extends Action:
 					var x := 0.0 if n < 2 else (float(i) / float(n - 1) - 0.5)
 					out.append(Vector3(x * size, 0.0, 0.0))
 			_:
-				for p in lattice(n)["points"]:
+				for p: Variant in lattice(n)["points"]:
 					out.append((p as Vector3) * size)
 		return out
 
@@ -1204,7 +1205,7 @@ class Form extends Action:
 	## A member of a formation put where it holds it, turned to its heading and, while it gathers, grown or shrunk
 	## to its fitted size; the shape's turning advanced by [param dt]. What the stage calls for every actor each
 	## frame, after the bodies have advanced.
-	static func hold(a, dt: float) -> void:
+	static func hold(a: Cast.Actor, dt: float) -> void:
 		var fm: Variant = a.state.get("form")
 		if not (fm is Dictionary):
 			return
@@ -1223,7 +1224,7 @@ class Form extends Action:
 			var q: Quaternion = heading if e >= 1.0 else (d["from_q"] as Quaternion).slerp(heading, e)
 			(a.body as PrismBody).rot = Basis(q).get_euler()
 
-	func begin(_stage, actors: Array) -> void:
+	func begin(_stage: StageActs, actors: Array) -> void:
 		var n := actors.size()
 		if n == 0:
 			return
@@ -1236,20 +1237,20 @@ class Form extends Action:
 		_turn = num("turn", 5.0) * TAU / 60.0
 		var stagger := num("stagger", 0.1)
 		var center := Vector3.ZERO
-		for a in actors:
+		for a: Cast.Actor in actors:
 			center += a.pos
 		center /= float(n)
 		if args.get("center") != null:
 			center = Storyboard.sample_vec3(args["center"], rng, center)
 		# a formation carried on keeps its angle and rate, so the turning never jumps
 		var angle := 0.0
-		for a in actors:
+		for a: Cast.Actor in actors:
 			if a.state.get("form") is Dictionary:
 				angle = float(a.state["form"]["angle"])
 				_rate0 = float(a.state["form"]["rate"])
 				break
 		for i in n:
-			var a = actors[i]
+			var a: Cast.Actor = actors[i]
 			var from: Vector3 = held_pos(a.state["form"]) if a.state.get("form") is Dictionary else a.pos
 			var from_q := Quaternion(Basis.from_euler((a.body as PrismBody).rot)) if a.body is PrismBody else Quaternion()
 			var fm := {"center": center, "offset": places[i], "tilt": tilt, "angle": angle, "rate": _rate0,
@@ -1265,12 +1266,12 @@ class Form extends Action:
 			_docked.append(settled)
 			_starts.append(minf(float(i) * stagger, GATHER - 0.3))
 
-	func apply(stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+	func apply(stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		var rate := lerpf(_rate0, _turn, smoothstep(0.15, 0.85, k))
 		# each the same, so they lock in one by one
 		var travel := maxf(0.3, GATHER - float(_starts.max() if not _starts.is_empty() else 0.0))
 		for i in actors.size():
-			var a = actors[i]
+			var a: Cast.Actor = actors[i]
 			var fm: Variant = a.state.get("form")
 			if not (fm is Dictionary):
 				continue                # it left
@@ -1284,8 +1285,8 @@ class Form extends Action:
 			fm["e"] = e
 			fm["rate"] = rate
 
-	func finish(_stage, actors: Array) -> void:
-		for a in actors:
+	func finish(_stage: StageActs, actors: Array) -> void:
+		for a: Cast.Actor in actors:
 			if a.state.get("form") is Dictionary:
 				a.state["form"]["e"] = 1.0
 				a.state["form"]["rate"] = _turn
@@ -1328,7 +1329,7 @@ class Leave extends Action:
 	## How [param a] would leave along [param dir]: `out`, the first distance at which its whole body is past the
 	## frame's edge (-1 for none within reach), and `near`, whether it would come nearer the lens than
 	## [constant NEAREST] before then.
-	func _exit(a, dir: Vector3) -> Dictionary:
+	func _exit(a: Cast.Actor, dir: Vector3) -> Dictionary:
 		var d := 0.25
 		while d < 12.0:
 			var pj := _lens.project(a.pos + dir * d)
@@ -1345,22 +1346,22 @@ class Leave extends Action:
 		return Vector3(dir.dot(_lens._r), dir.dot(_lens._u), -dir.dot(_lens._f))
 
 	## Whether [param a]'s whole body is past the frame's edge, or too near the lens to be seen.
-	func _gone(a) -> bool:
+	func _gone(a: Cast.Actor) -> bool:
 		var pj := _lens.project(a.pos)
 		if pj.z < NEAREST:
 			return true
 		var r: float = a.scale * _lens._focal / maxf(0.1, pj.z) * 1.2
 		return absf(pj.x) - r > _half.x or absf(pj.y) - r > _half.y
 
-	func begin(stage, actors: Array) -> void:
+	func begin(stage: StageActs, actors: Array) -> void:
 		_force = clampf(num("force", 0.5), 0.0, 1.0)
 		_wind = lerpf(0.24, 0.12, _force)
 		_power = lerpf(2.4, 1.5, _force)
 		_roll_rate = lerpf(1.5, 10.0, _force) * (1.0 if rng.randf() < 0.5 else -1.0)
 		_lens = stage.lens
 		_lens.prepare()
-		_half = stage.view_half() if stage.has_method("view_half") else Vector2(0.9, 0.5)
-		for a in actors:
+		_half = stage.view_half()
+		for a: Cast.Actor in actors:
 			a.state.erase("form")
 			Actions.let_go(a)
 			var dir := Vector3.ZERO
@@ -1370,7 +1371,7 @@ class Leave extends Action:
 				# away from the others still shown, the way a burst throws its pieces
 				var mid := Vector3.ZERO
 				var others := 0
-				for o in stage.actors():
+				for o: Cast.Actor in stage.actors():
 					if o != a and o.fade > 0.05 and not actors.has(o):
 						mid += o.pos
 						others += 1
@@ -1412,12 +1413,12 @@ class Leave extends Action:
 			_out.append(false)
 			_from_q.append(Quaternion(Basis.from_euler((a.body as PrismBody).rot)) if a.body is PrismBody else Quaternion())
 
-	func apply(stage, actors: Array, k: float, _f: AudioFeatures, dt: float) -> void:
+	func apply(stage: StageActs, actors: Array, k: float, _f: AudioFeatures, dt: float) -> void:
 		var turned := smoothstep(0.0, 1.0, k / (_wind * 1.3))
 		_roll += _roll_rate * dt * turned
 		var launch := k >= _wind
 		for i in actors.size():
-			var a = actors[i]
+			var a: Cast.Actor = actors[i]
 			var b := float(_back[i])
 			var s: float
 			if not launch:
@@ -1442,9 +1443,9 @@ class Leave extends Action:
 				a.fade = float(_fade0[i]) * (1.0 - smoothstep(1.0 - FADE_TAIL, 1.0, k))
 		_launched = _launched or launch
 
-	func finish(_stage, actors: Array) -> void:
+	func finish(_stage: StageActs, actors: Array) -> void:
 		for i in actors.size():
-			var a = actors[i]
+			var a: Cast.Actor = actors[i]
 			a.pos = _to[i]
 			a.home = a.pos
 			a.fade = 0.0
@@ -1454,8 +1455,8 @@ class Leave extends Action:
 ## gather - the swarm's members ease in one at a time and form up (k plays the
 ## staggered joins through; see [Cast.SwarmActor]).
 class Gather extends Action:
-	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
-		for a in actors:
+	func apply(_stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+		for a: Cast.Actor in actors:
 			a.gather = k
 
 
@@ -1466,14 +1467,14 @@ class Fly extends Action:
 	var _speed := 1.0
 	var _follow := 0.72
 
-	func begin(stage, _actors: Array) -> void:
+	func begin(stage: StageActs, _actors: Array) -> void:
 		_base_z = stage.lens.eye.z
 		_speed = num("speed", 1.0)
 		_follow = num("follow", 0.72)
 
-	func apply(stage, actors: Array, k: float, f: AudioFeatures, dt: float) -> void:
+	func apply(stage: StageActs, actors: Array, k: float, f: AudioFeatures, dt: float) -> void:
 		var drive := clampf(f.energy * 0.8 + f.beat * 0.6, 0.0, 1.0)
-		for a in actors:
+		for a: Cast.Actor in actors:
 			var travel: float = a.travel + dt * k * (1.2 + 0.8 * drive) * _speed
 			a.travel = travel
 			stage.lens.eye.z = _base_z + travel * _follow
@@ -1483,24 +1484,24 @@ class Fly extends Action:
 ## helix_split - the single track opens into a double helix: the spread widens and
 ## the counter-winding red strand fades in (see [Cast.SwarmActor]).
 class HelixSplit extends Action:
-	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
-		for a in actors:
+	func apply(_stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+		for a: Cast.Actor in actors:
 			a.split_k = k
 
 
 ## lane_jump - the swarm banks to its side and leaps across to the other strand,
 ## then holds there (k rides the bank's arc through the crossing).
 class LaneJump extends Action:
-	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
-		for a in actors:
+	func apply(_stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+		for a: Cast.Actor in actors:
 			a.lane = k
 
 
 ## set - set one actor parameter instantly. args: param, value.
 class SetParam extends Action:
-	func apply(_stage, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
+	func apply(_stage: StageActs, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
 		var v := num("value", 0.0)
-		for a in actors:
+		for a: Cast.Actor in actors:
 			a.set_param(param_name, v)
 
 
@@ -1509,14 +1510,14 @@ class Ramp extends Action:
 	var _from: Array = []
 	var _to := 0.0
 
-	func begin(_stage, actors: Array) -> void:
+	func begin(_stage: StageActs, actors: Array) -> void:
 		_to = num("to", 0.0)
-		for a in actors:
+		for a: Cast.Actor in actors:
 			_from.append(num("from", a.get_param(param_name)))
 
-	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+	func apply(_stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		for i in actors.size():
-			actors[i].set_param(param_name, lerpf(float(_from[i]), _to, k))
+			(actors[i] as Cast.Actor).set_param(param_name, lerpf(float(_from[i]), _to, k))
 
 
 ## pulse - a scale breathing on the target while the span runs ({amp, rate});
@@ -1525,45 +1526,45 @@ class Pulse extends Action:
 	var _amp := 0.1
 	var _rate := 1.2
 
-	func begin(_stage, _actors: Array) -> void:
+	func begin(_stage: StageActs, _actors: Array) -> void:
 		_amp = num("amp", 0.1)
 		_rate = num("rate", 1.2)
 
-	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
-		for a in actors:
+	func apply(_stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+		for a: Cast.Actor in actors:
 			a.pulsing = true
 			a.pulse_amp = _amp * k
 			a.pulse_rate = _rate
 
-	func finish(_stage, actors: Array) -> void:
+	func finish(_stage: StageActs, actors: Array) -> void:
 		if not bool(args.get("latch", true)):
-			for a in actors:
+			for a: Cast.Actor in actors:
 				a.pulsing = false
 
 
 ## flash - a bright burst overlay on the target (a stinger accent).
 class Flash extends Action:
-	func apply(stage, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
+	func apply(stage: StageActs, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
 		var h := num("hue", -1.0)
 		var col := Color(1, 1, 1) if h < 0.0 else Color.from_hsv(h, 0.45, 1.0)
-		for a in actors:
+		for a: Cast.Actor in actors:
 			stage.flash(a, col)
 
 
 # --- a puppet's verbs (next/cartoon.md): each steers its [PuppetBody] -------------------------------------------------------
 
 ## The puppet's body of [param a], or null for an actor that is no puppet (or whose rig is not read yet).
-static func puppet(a) -> PuppetBody:
+static func puppet(a: Cast.Actor) -> PuppetBody:
 	return a.body as PuppetBody if a != null and a.body is PuppetBody else null
 
 
 ## Where [param a] would be heading to reach [param x]: 1 right, -1 left, 0 there.
-static func _toward(a, x: float) -> float:
+static func _toward(a: Cast.Actor, x: float) -> float:
 	return 0.0 if absf(x - a.pos.x) < 0.01 else signf(x - a.pos.x)
 
 
 ## [param a] turned to look [param way] across the screen (1 right, -1 left).
-static func turn_puppet(a, way: float) -> void:
+static func turn_puppet(a: Cast.Actor, way: float) -> void:
 	var pb := puppet(a)
 	if pb == null or way == 0.0:
 		return
@@ -1572,7 +1573,7 @@ static func turn_puppet(a, way: float) -> void:
 
 
 ## Where a mark goes on [param a]: the tip of [param bone], or the top of its head.
-static func mark_point(a, bone := "") -> Vector2:
+static func mark_point(a: Cast.Actor, bone := "") -> Vector2:
 	var pb := puppet(a)
 	if pb == null or pb.node == null or not is_instance_valid(pb.node):
 		return Vector2.ZERO
@@ -1580,7 +1581,7 @@ static func mark_point(a, bone := "") -> Vector2:
 
 
 ## How tall [param a] is drawn now (px of the stage).
-static func drawn_height(a) -> float:
+static func drawn_height(a: Cast.Actor) -> float:
 	var pb := puppet(a)
 	if pb == null or pb.node == null or not is_instance_valid(pb.node):
 		return 100.0
@@ -1594,9 +1595,9 @@ class Move extends Action:
 	var _from := {}
 	var _to := {}
 
-	func begin(stage, actors: Array) -> void:
+	func begin(stage: StageActs, actors: Array) -> void:
 		var gait := String(args.get("gait", "walk"))
-		for a in actors:
+		for a: Cast.Actor in actors:
 			_from[a] = a.pos
 			_to[a] = Storyboard.sample_vec3(args.get("to"), rng, a.pos
 				+ Storyboard.sample_vec3(args.get("by"), rng, Vector3.ZERO))
@@ -1607,21 +1608,21 @@ class Move extends Action:
 			if bool(args.get("turn", true)):
 				Actions.turn_puppet(a, Actions._toward(a, (_to[a] as Vector3).x))
 			if gait == "run" and pb.node != null:
-				CartoonFx.of(stage).add("dust", pb.node.position, Actions.drawn_height(a) * 0.5, null, "",
+				CartoonFx.of(stage.scene).add("dust", pb.node.position, Actions.drawn_height(a) * 0.5, null, "",
 					Vector2(signf((_to[a] as Vector3).x - a.pos.x), 0))
 
-	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+	func apply(_stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		var arc := num("arc", 0.0)
 		var weave := num("weave", 0.0)
-		for a in actors:
+		for a: Cast.Actor in actors:
 			if _from.has(a):
 				a.pos = (_from[a] as Vector3).lerp(_to[a], k)
 				# a bowed path and a bob along it, both nothing at its ends
 				a.pos.y += arc * 4.0 * k * (1.0 - k) + 0.2 * a.scale * sin(k * PI * 2.0 * weave) * sin(k * PI) * signf(weave)
 				a.home = a.pos
 
-	func finish(_stage, actors: Array) -> void:
-		for a in actors:
+	func finish(_stage: StageActs, actors: Array) -> void:
+		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if pb != null:
 				pb.gait = ""
@@ -1635,15 +1636,15 @@ class Pose extends Action:
 	var _from := {}
 	var _to := {}
 
-	func begin(stage, actors: Array) -> void:
-		for a in actors:
+	func begin(stage: StageActs, actors: Array) -> void:
+		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if pb == null:
 				continue
 			var name := String(args.get("pose", "rest"))
 			var to := {}
 			if name == "point":
-				var other = stage.actor(String(args.get("toward", "")))
+				var other := stage.actor(String(args.get("toward", "")))
 				var side := pb.arm_toward(a.pos.x, other.pos.x if other != null else a.pos.x + 1.0)
 				var way := Actions._toward(a, other.pos.x if other != null else a.pos.x + 1.0)
 				var screen := 0.0 if way >= 0.0 else 180.0
@@ -1652,7 +1653,7 @@ class Pose extends Action:
 				to = pb.pose_angles(name)
 			var extra: Variant = args.get("angles")
 			if extra is Dictionary:
-				for b in extra:
+				for b: Variant in extra:
 					to[String(b)] = float(Storyboard.sample(extra[b], rng))
 			var from := pb.pose.duplicate()
 			from["_sq"] = pb.squash_hold
@@ -1661,11 +1662,11 @@ class Pose extends Action:
 			_from[a] = from
 			_to[a] = to
 
-	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+	func apply(_stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		# on a puppet with a model sheet, a pose it has a drawing for shows that drawing once the limbs are more than half way
 		# there (the body swaps it in when they have bent most of the way); a spiked pose's drawing goes as the pose comes back
 		var shown := String(PuppetBody.POSE_DRAWINGS.get(String(args.get("pose", "rest")), "")) if k > 0.5 else ""
-		for a in actors:
+		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if pb == null or not _from.has(a):
 				continue
@@ -1673,10 +1674,10 @@ class Pose extends Action:
 			var f: Dictionary = _from[a]
 			var t: Dictionary = _to[a]
 			var keys := f.keys()
-			for b in t:
+			for b: Variant in t:
 				if not keys.has(b):
 					keys.append(b)
-			for b in keys:
+			for b: Variant in keys:
 				var v := lerpf(float(f.get(b, 1.0 if b == "_sq" else 0.0)), float(t.get(b, 1.0 if b == "_sq" else 0.0)), k)
 				if b == "_sq":
 					pb.squash_hold = v
@@ -1687,15 +1688,15 @@ class Pose extends Action:
 ## talk - a puppet talks for the window: its jaw chatters in syllables and words and its head nods, though nothing is heard.
 ## args: loud (0.3 a mumble, 1 a shout).
 class Talk extends Action:
-	func apply(_stage, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
+	func apply(_stage: StageActs, actors: Array, _k: float, _f: AudioFeatures, _dt: float) -> void:
 		var loud := clampf(num("loud", 1.0), 0.0, 1.5)
-		for a in actors:
+		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if pb != null:
 				pb.talking = loud
 
-	func finish(_stage, actors: Array) -> void:
-		for a in actors:
+	func finish(_stage: StageActs, actors: Array) -> void:
+		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if pb != null:
 				pb.talking = 0.0
@@ -1704,9 +1705,9 @@ class Talk extends Action:
 ## face - a puppet turns: left or right (to its profile where its model sheet has one, else its drawing mirrored), toward another
 ## actor, to us (front) or away (back). It holds that view until turned again; going across always shows its profile. args: to.
 class Face extends Action:
-	func begin(stage, actors: Array) -> void:
+	func begin(stage: StageActs, actors: Array) -> void:
 		var to := String(args.get("to", ""))
-		for a in actors:
+		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if to in ["front", "back"]:
 				if pb != null:
@@ -1719,7 +1720,7 @@ class Face extends Action:
 				"right":
 					way = 1.0
 				_:
-					var other = stage.actor(to)
+					var other := stage.actor(to)
 					if other != null:
 						way = Actions._toward(a, other.pos.x)
 			Actions.turn_puppet(a, way)
@@ -1730,9 +1731,9 @@ class Face extends Action:
 ## feel - a puppet's mood from now on: its model sheet's drawing of it (scared, angry, laughing), or none. A point in time. args:
 ## mood.
 class Feel extends Action:
-	func begin(_stage, actors: Array) -> void:
+	func begin(_stage: StageActs, actors: Array) -> void:
 		var m := String(args.get("mood", ""))
-		for a in actors:
+		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if pb != null:
 				pb.mood = m if PuppetSheet.MOODS.has(m) else ""
@@ -1744,17 +1745,17 @@ class Emerge extends Action:
 	var _h := {}
 	var _start := {}
 
-	func begin(stage, actors: Array) -> void:
-		var src = stage.actor(String(args.get("from", "")))
-		for a in actors:
+	func begin(stage: StageActs, actors: Array) -> void:
+		var src := stage.actor(String(args.get("from", "")))
+		for a: Cast.Actor in actors:
 			_h[a] = a.scale
 			var mid: Vector3 = (src.pos + Vector3(0, src.scale * 0.45, 0.04)) if src != null else a.pos \
 				+ Vector3(0, a.scale * 0.5, 0)
 			_start[a] = mid
 
-	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+	func apply(_stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		var rise := num("rise", 0.6)
-		for a in actors:
+		for a: Cast.Actor in actors:
 			if not _h.has(a):
 				continue
 			var h: float = _h[a]
@@ -1765,8 +1766,8 @@ class Emerge extends Action:
 			a.pos = (_start[a] as Vector3) + Vector3(0, -a.scale * 0.5 + h * rise * smoothstep(0.2, 1.0, k), 0)
 			a.home = a.pos
 
-	func finish(_stage, actors: Array) -> void:
-		for a in actors:
+	func finish(_stage: StageActs, actors: Array) -> void:
+		for a: Cast.Actor in actors:
 			if _h.has(a):
 				a.scale = _h[a]
 				a.fade = 1.0
@@ -1775,9 +1776,9 @@ class Emerge extends Action:
 ## change - a backdrop shows another painted set from now on: the same place changed (a door opened, a light switched on). A point
 ## in time. args: picture.
 class Change extends Action:
-	func begin(_stage, actors: Array) -> void:
+	func begin(_stage: StageActs, actors: Array) -> void:
 		var pic := String(args.get("picture", ""))
-		for a in actors:
+		for a: Cast.Actor in actors:
 			if a is Cast.BackdropActor and not pic.is_empty():
 				(a as Cast.BackdropActor).picture = pic
 
@@ -1792,9 +1793,9 @@ class Strike extends Action:
 	var _home := {}
 	var _landed := false
 
-	func begin(stage, actors: Array) -> void:
-		var victim = stage.actor(String(args.get("at", "")))
-		for a in actors:
+	func begin(stage: StageActs, actors: Array) -> void:
+		var victim := stage.actor(String(args.get("at", "")))
+		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if pb == null:
 				continue
@@ -1814,9 +1815,9 @@ class Strike extends Action:
 			_swing[a] = pb.pose_angles("rest", swing, side)
 			_home[a] = a.pos
 
-	func apply(stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
-		var victim = stage.actor(String(args.get("at", "")))
-		for a in actors:
+	func apply(stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+		var victim := stage.actor(String(args.get("at", "")))
+		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if pb == null or not _from.has(a):
 				continue
@@ -1839,7 +1840,7 @@ class Strike extends Action:
 				pose = Actions._mix(s, f, smoothstep(0.0, 1.0, q))
 				lunge = 1.0 - smoothstep(0.0, 1.0, q)
 				pb.squash_hold = lerpf(1.08, 1.0, q)
-			for b in pose:
+			for b: Variant in pose:
 				pb.pose[b] = pose[b]
 			pb.snap = 2.8 if k < 0.65 else 1.0
 			var vx: float = victim.pos.x if victim != null else a.pos.x
@@ -1850,8 +1851,8 @@ class Strike extends Action:
 				Actions.land_blow(stage, victim, Vector2(signf(victim.pos.x - a.pos.x), 0.1), force,
 					String(args.get("mark", "pow")))
 
-	func finish(_stage, actors: Array) -> void:
-		for a in actors:
+	func finish(_stage: StageActs, actors: Array) -> void:
+		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if pb != null and _home.has(a):
 				a.pos = _home[a]
@@ -1863,10 +1864,10 @@ class Strike extends Action:
 ## hit - a puppet is hit, from another actor's side or from the left or right: it recoils, spins, squashes and its eyes pop, with
 ## a star burst or dizzy stars if asked. A point in time (`at`). args: from, force, mark.
 class Hit extends Action:
-	func begin(stage, actors: Array) -> void:
+	func begin(stage: StageActs, actors: Array) -> void:
 		var from := String(args.get("from", ""))
 		var force := clampf(num("force", 0.6), 0.0, 1.5)
-		for a in actors:
+		for a: Cast.Actor in actors:
 			var way := 1.0
 			match from:
 				"left":
@@ -1874,7 +1875,7 @@ class Hit extends Action:
 				"right":
 					way = -1.0
 				_:
-					var other = stage.actor(from)
+					var other := stage.actor(from)
 					if other != null:
 						way = signf(a.pos.x - other.pos.x) if absf(a.pos.x - other.pos.x) > 0.01 else 1.0
 			Actions.land_blow(stage, a, Vector2(way, 0.1), force, String(args.get("mark", "")))
@@ -1887,16 +1888,16 @@ class Hop extends Action:
 	var _to := {}
 	var _landed := {}
 
-	func begin(_stage, actors: Array) -> void:
-		for a in actors:
+	func begin(_stage: StageActs, actors: Array) -> void:
+		for a: Cast.Actor in actors:
 			_from[a] = a.pos
 			_to[a] = Storyboard.sample_vec3(args.get("to"), rng, a.pos
 				+ Storyboard.sample_vec3(args.get("by"), rng, Vector3.ZERO))
 			Actions.turn_puppet(a, Actions._toward(a, (_to[a] as Vector3).x))
 
-	func apply(stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+	func apply(stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		var hh := num("height", 0.35)
-		for a in actors:
+		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if pb == null or not _from.has(a):
 				continue
@@ -1916,10 +1917,10 @@ class Hop extends Action:
 					pb.squash_hold = 1.0
 					pb.kick(-0.9)
 					if pb.node != null:
-						CartoonFx.of(stage).add("dust", pb.node.position, Actions.drawn_height(a) * 0.45)
+						CartoonFx.of(stage.scene).add("dust", pb.node.position, Actions.drawn_height(a) * 0.45)
 
-	func finish(_stage, actors: Array) -> void:
-		for a in actors:
+	func finish(_stage: StageActs, actors: Array) -> void:
+		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if pb != null:
 				pb.lift = 0.0
@@ -1928,44 +1929,44 @@ class Hop extends Action:
 
 ## shake - a puppet shakes for the window: fear, rage, a chill. args: amount.
 class Shake extends Action:
-	func apply(_stage, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
+	func apply(_stage: StageActs, actors: Array, k: float, _f: AudioFeatures, _dt: float) -> void:
 		var amt := clampf(num("amount", 0.6), 0.0, 1.0)
-		for a in actors:
+		for a: Cast.Actor in actors:
 			a.shake = amt * minf(1.0, minf(k, 1.0 - k) * 8.0 + 0.2)
 
-	func finish(_stage, actors: Array) -> void:
-		for a in actors:
+	func finish(_stage: StageActs, actors: Array) -> void:
+		for a: Cast.Actor in actors:
 			a.shake = 0.0
 
 
 ## fx - a mark drawn on a puppet: a star burst, dizzy stars round its head, dust at its feet, sweat flying, an alarm over its
 ## head, or speed lines - each lasts a moment. A point in time. args: kind, bone (where; the top of its head unset).
 class Fx extends Action:
-	func begin(stage, actors: Array) -> void:
+	func begin(stage: StageActs, actors: Array) -> void:
 		var kind := String(args.get("kind", "alarm"))
 		var bone := String(args.get("bone", ""))
-		for a in actors:
+		for a: Cast.Actor in actors:
 			var pb := Actions.puppet(a)
 			if pb == null or pb.node == null:
 				continue
 			var h := Actions.drawn_height(a)
 			match kind:
 				"dust":
-					CartoonFx.of(stage).add(kind, pb.node.position, h * 0.5)
+					CartoonFx.of(stage.scene).add(kind, pb.node.position, h * 0.5)
 				"lines":
-					CartoonFx.of(stage).add(kind, pb.node.position - Vector2(0, h * 0.5), h * 0.6, pb, bone,
+					CartoonFx.of(stage.scene).add(kind, pb.node.position - Vector2(0, h * 0.5), h * 0.6, pb, bone,
 						Vector2(Actions.turn_way(a), 0))
 				_:
-					CartoonFx.of(stage).add(kind, Actions.mark_point(a, bone), h * 0.45, pb, bone)
+					CartoonFx.of(stage.scene).add(kind, Actions.mark_point(a, bone), h * 0.45, pb, bone)
 
 
 ## [param a]'s way across the screen as it is drawn now (1 right, -1 left; 1 for an actor that is no puppet).
-static func turn_way(a) -> float:
-	return float(a.call("looks")) if a != null and a.has_method("looks") else 1.0
+static func turn_way(a: Cast.Actor) -> float:
+	return (a as Cast.PuppetActor).looks() if a is Cast.PuppetActor else 1.0
 
 
 ## A blow landing on [param victim] from screen direction [param dir], [param force] hard, with [param mark] drawn there.
-static func land_blow(stage, victim, dir: Vector2, force: float, mark: String) -> void:
+static func land_blow(stage: StageActs, victim: Cast.Actor, dir: Vector2, force: float, mark: String) -> void:
 	var pb := Actions.puppet(victim)
 	if pb == null:
 		return
@@ -1974,19 +1975,19 @@ static func land_blow(stage, victim, dir: Vector2, force: float, mark: String) -
 	var h := Actions.drawn_height(victim)
 	match mark:
 		"pow":
-			CartoonFx.of(stage).add("pow", Actions.mark_point(victim, "") + Vector2(-dir.x * h * 0.12, h * 0.1), h * 0.32)
+			CartoonFx.of(stage.scene).add("pow", Actions.mark_point(victim, "") + Vector2(-dir.x * h * 0.12, h * 0.1), h * 0.32)
 		"stars":
-			CartoonFx.of(stage).add("pow", Actions.mark_point(victim, "") + Vector2(-dir.x * h * 0.12, h * 0.1), h * 0.26)
-			CartoonFx.of(stage).add("stars", Actions.mark_point(victim, ""), h * 0.5, pb)
+			CartoonFx.of(stage.scene).add("pow", Actions.mark_point(victim, "") + Vector2(-dir.x * h * 0.12, h * 0.1), h * 0.26)
+			CartoonFx.of(stage.scene).add("stars", Actions.mark_point(victim, ""), h * 0.5, pb)
 
 
 ## Two poses mixed: [param a] toward [param b] by [param k], every bone either names.
 static func _mix(a: Dictionary, b: Dictionary, k: float) -> Dictionary:
 	var out := {}
-	for n in a:
+	for n: Variant in a:
 		if String(n) != "_sq":
 			out[n] = lerpf(float(a[n]), float(b.get(n, 0.0)), k)
-	for n in b:
+	for n: Variant in b:
 		if String(n) != "_sq" and not out.has(n):
 			out[n] = lerpf(float(a.get(n, 0.0)), float(b[n]), k)
 	return out

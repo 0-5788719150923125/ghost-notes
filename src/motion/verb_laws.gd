@@ -172,7 +172,7 @@ static func compiled(law: String) -> Array:
 		push_error("VerbLaws: \"%s\" is no law" % law)
 		return out
 	var names := PackedStringArray(NAMES)
-	for term in (LAWS[law] as Dictionary)["terms"]:
+	for term: Variant in (LAWS[law] as Dictionary)["terms"]:
 		var made: Dictionary = Formula.compile(String(term[1]), names)
 		if not bool(made["ok"]):
 			push_error("VerbLaws: %s's %s does not read: %s" % [law, String(term[0]), String(made["error"])])
@@ -211,7 +211,7 @@ static func strokes(seed: int, secs: float, o := {}) -> Dictionary:
 	on.resize(m)
 	for i in m:
 		vars["t"] = minf(float(i) / RATE, secs)
-		for term in code:
+		for term: Variant in code:
 			vars[String(term[0])] = Formula.run(term[1], vars)
 		u[i] = float(vars.get("u", 0.0))
 		w[i] = float(vars.get("w", 0.0))
@@ -333,16 +333,17 @@ static func vocabulary(hands: Dictionary) -> String:
 	var takes: Dictionary = hands.get("takes", {})
 	var things: Dictionary = hands.get("things", {})
 	out.append("Verbs (what the hands do), each with what it can be done to - the first its own when no thing is named:")
-	for v in VERBS:
+	for v: Variant in VERBS:
 		if takes.has(v):
 			out.append("- %s (%s): %s" % [v, ", ".join(PackedStringArray(takes[v])), String(VERBS[v]["blurb"])])
 	out.append("Things:")
-	for k in things:
+	for k: Variant in things:
 		out.append("- %s: %s" % [k, String(things[k]["blurb"])])
-	for group in [["Sides round the microphone", SIDES], ["Paces", PACES], ["Pressures", PRESSES], ["Patterns", PATTERNS]]:
+	for group: Variant in [["Sides round the microphone", SIDES], ["Paces", PACES], ["Pressures", PRESSES],
+		["Patterns", PATTERNS]]:
 		out.append("%s:" % String(group[0]))
 		var rows: Dictionary = group[1]
-		for k in rows:
+		for k: Variant in rows:
 			out.append("- %s: %s" % [k, String(rows[k]["blurb"])])
 	out.append("Tools: %s (the verb's own when none is named)." % ", ".join(PackedStringArray(TOOLS.keys())))
 	out.append("Hands: %s - which hand does it (else the one on the side it works, else a free one; %s take both)."
@@ -357,7 +358,7 @@ static func key_in(rows: Dictionary, word: String) -> String:
 	var w := word.strip_edges().to_lower()
 	if rows.has(w):
 		return w
-	for k in rows:
+	for k: Variant in rows:
 		if ((rows[k] as Dictionary).get("also", []) as Array).has(w):
 			return k
 	return ""
@@ -371,7 +372,7 @@ static func stroke_opts(act: Dictionary, verb: String) -> Dictionary:
 	var press := float(own["press"])
 	var pace_k := 1.0
 	var to_k := 1.0
-	for p in act.get("paces", []):
+	for p: Variant in act.get("paces", []):
 		var row: Dictionary = PACES.get(String(p), {})
 		pace_k *= float(row.get("pace", 1.0))
 		to_k *= float(row.get("to", 1.0))

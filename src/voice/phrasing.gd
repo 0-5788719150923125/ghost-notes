@@ -32,7 +32,7 @@ const P_CLASH := 0.75              # multiplier for the earlier of two accents
 ## returns it.
 static func annotate(sentences: Array) -> void:
 	var recent: Array = []                 # content words seen lately, newest last
-	for words in sentences:
+	for words: Variant in sentences:
 		# 1 + 2: base level, then the nuclear accent of each phrase. A phrase
 		# ends at a comma, at the sentence end, or at the last word.
 		var phrase_start := 0
@@ -46,7 +46,7 @@ static func annotate(sentences: Array) -> void:
 				_mark_phrase(words, phrase_start, i)
 				phrase_start = i + 1
 		# 3: demote what was already said
-		for w in words:
+		for w: Dictionary in words:
 			if float(w.get("prominence", 0.0)) <= P_FUNCTION:
 				continue
 			var key := String(w.get("text", ""))

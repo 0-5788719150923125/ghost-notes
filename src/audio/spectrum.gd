@@ -594,7 +594,7 @@ func ready_ahead() -> float:
 		if a >= 0.0:
 			said = true
 			least = a
-	for k in _ready_of:
+	for k: Variant in _ready_of:
 		said = true
 		least = minf(least, float(_ready_of[k]))
 	return least if said else -1.0
@@ -775,10 +775,10 @@ func _adopt_baked_bookend() -> void:
 	var side := _loaded_path.get_basename() + ".json"
 	if not FileAccess.file_exists(side):
 		return
-	var parsed = JSON.parse_string(FileAccess.get_file_as_string(side))
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(side))
 	if typeof(parsed) != TYPE_DICTIONARY:
 		return
-	var bk = (parsed as Dictionary).get("bookend")
+	var bk: Variant = (parsed as Dictionary).get("bookend")
 	if typeof(bk) != TYPE_DICTIONARY:
 		return
 	lead_in = maxf(0.0, float((bk as Dictionary).get("in", 0.0)))

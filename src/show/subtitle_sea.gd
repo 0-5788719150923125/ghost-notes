@@ -95,7 +95,7 @@ func _init() -> void:
 	var ratio := Spectrum.FREQ_MAX / Spectrum.FREQ_MIN
 	var n := Spectrum.BAND_COUNT
 	var i := 0
-	for key in HARMONICS:
+	for key: Variant in HARMONICS:
 		var row: Dictionary = HARMONICS[key]
 		var band: Array = row["band"]
 		var lo := floori(float(n) * log(float(band[0]) / Spectrum.FREQ_MIN) / log(ratio))

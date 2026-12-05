@@ -34,7 +34,7 @@ var _bank: Array = []
 var _block: Dictionary = {}            # what the note and its episode set, as the document last had it: `{format, parts}`
 var _stood: Dictionary = {}
 var _lis := Transform3D()               # the set's listener, what the head is performed round
-var _world_seen = null                  # the world part's settings the eye's own place was taken from, and that place
+var _world_seen: Variant = null                  # the world part's settings the eye's own place was taken from, and that place
 var _w_has := false
 var _w_eye := Vector3.ZERO
 var _w_look := Vector3.ZERO
@@ -45,7 +45,7 @@ func eye_plan() -> Dictionary:
 	return _head
 
 
-func bind_captions(subs) -> bool:
+func bind_captions(subs: Variant) -> bool:
 	_subs = subs
 	_doc_version = -2
 	return false
@@ -62,7 +62,7 @@ func take_words(words: Array, again: bool) -> void:
 	_place(words)
 
 
-func advance(_features, _delta: float, _bookend: float) -> void:
+func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	_read_document()
 	# the head performed again on a set stood anew (its looks aimed where its things now are), and where the Camera card's Reach,
 	# Turns or Pace changed
@@ -121,8 +121,7 @@ func _take_world(world: Dictionary) -> void:
 
 ## The reading's clock this frame.
 func _now() -> float:
-	return float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") \
-		else maxf(format.feed.show_time(), 0.0)
+	return heard_now(_subs, maxf(format.feed.show_time(), 0.0))
 
 
 ## The document taken in where it changed ([LiveDocument], counted): the script (the phrases it calls), the show's own phrases and

@@ -89,11 +89,11 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 ## inverse-distance weighted so the nearest source dominates a tuft's lean.
 func _bias_dir(root: Vector2) -> float:
 	var acc := Vector2.ZERO
-	for b in _bright:
+	for b: Variant in _bright:
 		var d: Vector2 = (b.pos as Vector2) - root
 		var len: float = maxf(0.05, d.length())
 		acc += d / len * (1.0 / len)
-	for d2 in _dark:
+	for d2: Variant in _dark:
 		var d: Vector2 = root - (d2.pos as Vector2)
 		var len: float = maxf(0.05, d.length())
 		acc += d / len * (1.0 / len)
@@ -111,15 +111,15 @@ func update(f: AudioFeatures, delta: float) -> void:
 	_sway_gain = lerpf(_sway_gain, f.energy, 1.0 - exp(-2.0 * delta))
 
 	var bands := [f.bass, f.low_mid, f.mid, f.high]
-	for b in _bright:
+	for b: Variant in _bright:
 		b.pos = (b.pos as Vector2).rotated(delta * 0.035 * (0.4 + float(bands[b.band])))
-	for d in _dark:
+	for d: Variant in _dark:
 		d.pos = (d.pos as Vector2).rotated(-delta * 0.028 * (0.4 + float(bands[d.band])))
 
 	# EMA the lean toward the current bias; attack a little faster than release, so a beat-driven lurch
 	# reads promptly and the fur settles back unhurried.
 	var k := 1.0 - exp(-(1.6 if f.beat > 0.3 else 0.8) * delta)
-	for tf in _tufts:
+	for tf: Variant in _tufts:
 		var target := _bias_dir(tf.root)
 		tf.lean_ema = lerp_angle(float(tf.lean_ema), target, k)
 		if float(tf.grown) < 1.0:
@@ -131,7 +131,7 @@ func _draw() -> void:
 	begin_draw()
 	var u := unit()
 	_draw_hotspots(u)
-	for tf in _tufts:
+	for tf: Variant in _tufts:
 		var fil: Filament = tf.fil
 		if fil == null:
 			continue
@@ -146,12 +146,12 @@ func _draw() -> void:
 
 ## Soft glows for the attractor/repulsor points themselves, so the lean reads as caused by something on screen.
 func _draw_hotspots(u: float) -> void:
-	for b in _bright:
+	for b: Variant in _bright:
 		var pulse := 0.55 + 0.45 * sin(_life * 0.6 + float(b.phase))
 		# The light is the scheme's accent, in the same palette as the fur.
 		var c := Color.from_hsv(_accent, clampf(_sat * 0.45, 0.0, 1.0), 1.0, 0.10 * pulse)
 		Layer.puff(self, (b.pos as Vector2) * u, float(b.r) * u * 1.4, c)
-	for d in _dark:
+	for d: Variant in _dark:
 		var pulse := 0.55 + 0.45 * sin(_life * 0.5 + float(d.phase) + 1.7)
 		var c := Color.from_hsv(_comp_hue, clampf(_sat + 0.15, 0.0, 1.0), 0.22, 0.16 * pulse)
 		Layer.puff(self, (d.pos as Vector2) * u, float(d.r) * u * 1.3, c)

@@ -72,7 +72,8 @@ func _signed_pull(cursor: Vector2) -> float:
 
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
+		and (event as InputEventMouseButton).pressed:
 		_pulling = true
 		_anchor = global_position + size * 0.5
 		_pull_axis = _ambient_dir   # freeze the horizon for this whole drag
@@ -89,7 +90,8 @@ func _input(event: InputEvent) -> void:
 			set_v.call(_v_from_pull(maxf(_signed_pull(get_global_mouse_position()), 0.0)))
 		queue_redraw()
 		get_viewport().set_input_as_handled()
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and not event.pressed:
+	elif event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
+		and not (event as InputEventMouseButton).pressed:
 		_pulling = false
 		if set_v.is_valid():
 			var pv := _v_from_pull(maxf(_signed_pull(get_global_mouse_position()), 0.0))

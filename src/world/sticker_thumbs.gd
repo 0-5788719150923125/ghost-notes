@@ -32,7 +32,7 @@ func of(path: String) -> Variant:
 
 ## The readings that are done, waited for (at once: they are done) and let go.
 func _reap() -> void:
-	for id in _tasks.duplicate():
+	for id: Variant in _tasks.duplicate():
 		if WorkerThreadPool.is_task_completed(int(id)):
 			WorkerThreadPool.wait_for_task_completion(int(id))
 			_tasks.erase(id)
@@ -40,7 +40,7 @@ func _reap() -> void:
 
 ## Every reading under way waited for: before what it reads goes, or the process ends.
 func settle() -> void:
-	for id in _tasks:
+	for id: Variant in _tasks:
 		WorkerThreadPool.wait_for_task_completion(int(id))
 	_tasks.clear()
 

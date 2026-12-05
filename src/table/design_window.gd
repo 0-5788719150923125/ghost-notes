@@ -36,7 +36,7 @@ func _init() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
+	for side: Variant in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 10)
 	bg.add_child(margin)
 	var col := VBoxContainer.new()
@@ -98,7 +98,7 @@ func _build() -> void:
 			l.clip_text = true
 			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			head.add_child(l)
-			for glyph in ["↑", "↓", "✕"]:
+			for glyph: Variant in ["↑", "↓", "✕"]:
 				var b := Button.new()
 				b.text = glyph
 				b.flat = true

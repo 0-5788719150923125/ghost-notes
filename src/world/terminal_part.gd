@@ -91,7 +91,7 @@ func forget() -> void:
 ## The acts as a frame reads them ([method _index]): what each puts on the glass, typed, made again when the acts are another
 ## list or a longer one.
 enum Act { NONE, SESSION, TYPE, STRIKE, SLEEP }
-var _ix_of = null                         # the acts indexed, and how many there were
+var _ix_of: Variant = null                         # the acts indexed, and how many there were
 var _ix_n := -1
 var _ix_kind := PackedByteArray()
 var _ix_glass: Array[Dictionary] = []
@@ -218,7 +218,7 @@ func sounds() -> Array:
 		var sp := sps[i]
 		match String(a["kind"]):
 			"session":
-				for o in a["ops"]:
+				for o: Variant in a["ops"]:
 					var op: Dictionary = o
 					match String(op["op"]):
 						"wake":
@@ -237,12 +237,12 @@ func sounds() -> Array:
 							for c in times.size():
 								out.append({"t": t + times[c] / sp, "what": "key" if text[c] != " " else "space", "at": at})
 						"set":
-							for k in op["back"]:
+							for k: Variant in op["back"]:
 								out.append({"t": t + float(k) / sp, "what": "key", "at": at})
-							for k in op["keys"]:
+							for k: Variant in op["keys"]:
 								out.append({"t": t + float(k) / sp, "what": "key", "at": at})
 						"select":
-							for k in op["presses"]:
+							for k: Variant in op["presses"]:
 								out.append({"t": t + float(k) / sp, "what": "key", "at": at})
 							if float(op["enter"]) >= 0.0:
 								out.append({"t": t + float(op["enter"]) / sp, "what": "enter", "at": at})
@@ -277,7 +277,7 @@ func redactions(lines: PackedStringArray) -> Array:
 		var drawn := TerminalProgram.unredacted(String(lines[k]))
 		var text := String(drawn["text"])
 		var mid := MARGIN.y + LINE * float(k) - float(FONT) * 0.32
-		for sp in drawn["spans"]:
+		for sp: Variant in drawn["spans"]:
 			var run: Vector2i = sp
 			var x0 := MARGIN.x + _advance(text.substr(0, run.x))
 			var x1 := MARGIN.x + _advance(text.substr(0, run.y))
@@ -330,7 +330,7 @@ func _draw(c: CanvasItem, st: Dictionary) -> void:
 		var x1 := MARGIN.x + _advance(text.substr(0, span.y)) + 4.0
 		c.draw_rect(Rect2(x0, y - LINE * 0.74, x1 - x0, LINE * 0.98), _ink)
 		var parts := [[0, span.x, _ink], [span.x, span.y, _dark], [span.y, text.length(), _ink]]
-		for part in parts:
+		for part: Variant in parts:
 			var a: int = part[0]
 			var b: int = part[1]
 			if b <= a:
@@ -448,7 +448,7 @@ func bell_at(i: int) -> float:
 	var b: Dictionary = acts[k]
 	match String(b["kind"]):
 		"session":
-			for o in b["ops"]:
+			for o: Variant in b["ops"]:
 				if String((o as Dictionary)["op"]) != "wake":
 					return t0s[k] + float(o["t"]) / sps[k]
 			return t0s[k]
@@ -583,7 +583,7 @@ func shown_words() -> Dictionary:
 	if not is_same(acts, _shown_of):
 		_shown_of = acts
 		_shown = {}
-		for a in acts:
+		for a: Variant in acts:
 			if String((a as Dictionary)["kind"]) == "type":
 				for k in ((a as Dictionary)["spans"] as Array).size():
 					_shown[_span_word(a, k)] = true
@@ -693,7 +693,7 @@ static func said_keys(lines: PackedStringArray, all: Array, bi: int, width: int)
 	var shown := "\n".join(typed)
 	var spans := ScriptWalk.typed_spans(shown)
 	var tokens := PackedStringArray()
-	for sp in spans:
+	for sp: Variant in spans:
 		tokens.append(WordMatch.norm(shown.substr(int(sp["c0"]), int(sp["c1"]) - int(sp["c0"])).strip_edges()))
 	var words := ScriptWalk.words_of(String((all[j] as Dictionary)["text"]))
 	var q := j + 1
@@ -707,7 +707,7 @@ static func said_keys(lines: PackedStringArray, all: Array, bi: int, width: int)
 		return {}
 	var out: Array = []
 	var c0 := 0
-	for pr in pairs:
+	for pr: Variant in pairs:
 		var c1 := int((spans[(pr as Vector2i).x] as Dictionary)["c1"])
 		out.append({"c0": c0, "c1": c1, "word": (pr as Vector2i).y})
 		c0 = c1
@@ -754,7 +754,7 @@ static func on_run(c: ScriptWalk, blk: Dictionary, bi: int) -> void:
 		var shown := String(keys["text"])
 		var from := c.spoken.size()
 		var kspans: Array = keys["spans"]
-		for sp in kspans:
+		for sp: Variant in kspans:
 			(sp as Dictionary)["word"] = from + int((sp as Dictionary)["word"])
 		var lead_c := int((kspans[mini(TerminalProgram.AHEAD_WORDS, kspans.size()) - 1] as Dictionary)["c1"])
 		var lead := TerminalProgram.TYPE_LEAD + TerminalProgram.KEY_EACH * float(lead_c)
@@ -780,7 +780,7 @@ static func on_crash(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
 	var crashed := {"kind": "session", "ops": run["ops"], "glass": m.glass}
 	if heard == ScriptWalk.RECEIVER:
 		# the receiver opens under the words, the camera kept on the glass
-		crashed.merge({"heard": ScriptWalk.RECEIVER, "storm": c.of("receiver").storm, "from": c.spoken.size(),
+		crashed.merge({"heard": ScriptWalk.RECEIVER, "storm": c.of("receiver").get(&"storm"), "from": c.spoken.size(),
 			"to": c.spoken.size() + words.size()})
 	c.act(c.spoken.size(), crashed, float(run["rest"]), float(run["len"]))
 	m.glass = run["glass"]
@@ -824,7 +824,7 @@ static func on_type(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
 		"theirs": theirs}
 	if heard == ScriptWalk.RECEIVER:
 		typed_as["heard"] = ScriptWalk.RECEIVER
-		typed_as["storm"] = c.of("receiver").storm
+		typed_as["storm"] = c.of("receiver").get(&"storm")
 	var chose := TerminalProgram.choice_row(m.glass, shown) >= 0
 	m.glass = _typed_theirs(m.glass, shown) if theirs else TerminalProgram.typed(m.glass, shown, shown.length())
 	var i := c.act(from, typed_as, ahead, ahead)
@@ -884,7 +884,7 @@ func stood(on: Dictionary) -> void:
 	_curve = float(Glass.of_face((rig as Object).call("face_part", "screen") if rig is Object else {}).get("curve", 0.0))
 
 
-var _screen = null                       # the `screen` setting, held until the settings change
+var _screen: Variant = null                       # the `screen` setting, held until the settings change
 
 
 func settings_changed() -> void:
@@ -919,7 +919,7 @@ func pose(t: float) -> Dictionary:
 func took(parsed: Dictionary, seed: int, fresh: bool) -> void:
 	var term: Dictionary = parsed.get("terminal", TerminalProgram.config_of(""))
 	configure(term)
-	for a in parsed.get("actions", []) if fresh else []:
+	for a: Variant in parsed.get("actions", []) if fresh else []:
 		var act: Dictionary = a
 		match String(act["kind"]):
 			"session":
@@ -951,7 +951,7 @@ func censored(t: float) -> Array:
 			var whole: PackedStringArray = terminal_at(t, true)["lines"]
 			if whole.size() == lines.size() and whole[0] == lines[0]:
 				runs = redactions(whole)
-	for r in runs:
+	for r: Variant in runs:
 		(r as Dictionary)["glass"] = _screen_mesh
 		(r as Dictionary)["curve"] = _curve
 	return runs
@@ -965,7 +965,7 @@ const FENCES := {"terminal": "fence_terminal"}
 ## leaves as a line read as the script reads one ([param classify]).
 static func fence_terminal(lines: PackedStringArray, classify: Callable) -> Array:
 	var out: Array = []
-	for item in TerminalProgram.split("\n".join(lines)):
+	for item: Variant in TerminalProgram.split("\n".join(lines)):
 		var it: Dictionary = item
 		if String(it["kind"]) == "line":
 			var b: Dictionary = classify.call(String(it["text"]))

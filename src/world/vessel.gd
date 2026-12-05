@@ -70,7 +70,7 @@ static func of(f: ShapeField) -> Vessel:
 func _measure_lathe() -> bool:
 	var prof := field.prof
 	top_y = -INF
-	for q in prof:
+	for q: Variant in prof:
 		top_y = maxf(top_y, (q as Vector2).y)
 	floor_y = (prof[prof.size() - 1] as Vector2).y
 	if top_y - floor_y < 0.003:
@@ -178,7 +178,7 @@ func _rim() -> void:
 	if field.kind == "lathe":
 		var r_in := radius_at(top_y - 0.0005)
 		var r_out := 0.0
-		for q in field.prof:
+		for q: Variant in field.prof:
 			if (q as Vector2).y > top_y - 0.002:
 				r_out = maxf(r_out, (q as Vector2).x)
 		r_out = maxf(r_out, r_in)
@@ -389,7 +389,7 @@ func part_spec() -> Dictionary:
 		return {"shape": "lathe", "profile": prof, "rounds": PackedFloat32Array(), "smooth": false, "sides": 0, "lobes": 0,
 			"lobe_depth": 0.0, "twist": 0.0, "drips": 0.0}
 	var pts: Array = []
-	for q in field.prof:
+	for q: Variant in field.prof:
 		var inner := field.mid2 + ((q as Vector2) - field.mid2) * field.k_in
 		pts.append(inner * 100.0)
 	return {"shape": "extrude", "outline": "polygon", "points": pts, "size": Vector2.ONE, "height": (top_y - floor_y) * 100.0,

@@ -52,15 +52,15 @@ func render_world() -> void:
 	lens.prepare()
 	var u := unit()
 	var items := []
-	for b in bodies:
+	for b: Variant in bodies:
 		items.append({"d": lens.depth(b.pos), "plane": null, "body": b})
-	for pl in planes:
+	for pl: Variant in planes:
 		items.append({"d": lens.depth(pl.center), "plane": pl, "body": null})
-	items.sort_custom(func(a, c): return a.d > c.d)   # far first
-	for it in items:
-		if it.plane != null:
-			it.plane.draw_through(self, lens, u)
+	items.sort_custom(func(a: Variant, c: Variant) -> Variant: return a.d > c.d)   # far first
+	for it: Dictionary in items:
+		if it["plane"] != null:
+			(it["plane"] as Plane3D).draw_through(self, lens, u)
 		else:
-			var b = it.body
-			b.mesh.draw_through(self, lens, u, b.basis, b.pos, b.scale,
+			var b: Dictionary = it["body"]
+			(b["mesh"] as Mesh3D).draw_through(self, lens, u, b.basis, b.pos, b.scale,
 				b.hue, b.sat, b.edge, b.alpha, b.glow, b.explode)

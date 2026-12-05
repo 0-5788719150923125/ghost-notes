@@ -163,7 +163,7 @@ static func describe() -> String:
 	var lines := PackedStringArray()
 	lines.append("THE TOP (`top`): {\"shape\", \"size\", \"corner\", \"sides\", \"scallops\", \"thickness\", \"edge\", \"material\", \"boards\", \"tiles\", \"pattern\", \"inlay\", \"relief\", \"base\", \"why\"} - centimeters.")
 	lines.append("- shape:")
-	for k in SHAPES:
+	for k: Variant in SHAPES:
 		lines.append("  - %s: %s" % [k, SHAPES[k]])
 	lines.append("  `scallops` 12-48 cuts a round, oval or polygonal rim into that many scallops - a piecrust table.")
 	lines.append("- size: %d to %d cm across, %d to %d deep. The cards need a stretch about %d x %d cm in the middle: a top too small to hold it is made larger, its proportions kept (a round table comes out at least %d cm across)." % [
@@ -172,13 +172,13 @@ static func describe() -> String:
 		roundi(_least_round() * 100.0)])
 	lines.append("- thickness: %d to %d cm. edge, the profile it is cut to (what the camera sees of the table's side):"
 		% [int(THICK.x), int(THICK.y)])
-	for k in EDGES:
+	for k: Variant in EDGES:
 		lines.append("  - %s: %s" % [k, EDGES[k]])
 	lines.append("- material: the name of one of `materials` (wood, stone, metal, ceramic, leather, fabric for a baize, or painted lacquer - its color, color2, polish, wear, pattern and grain as for a thing), a material written out the same way ({\"kind\", \"color\", ...}), or \"painting\": the painting itself is the top, as boards or a slab it shows.")
 	lines.append("- boards: {\"width\", \"turn\"} - the top made of boards that wide, running side to side (turn 0) or front to back (90), their ends staggered and their seams cut in. tiles: {\"size\", \"grout\": \"#rrggbb\"} - laid in square tiles.")
 	lines.append("- pattern: inlaid in the top - marquetry, parquetry, a painted chessboard - as a layer's pattern is (below), taking the material's own grain. inlay: {\"width\", \"inset\", \"color\"} - a band of another wood, stone or metal along the edge, `inset` in from it.")
 	lines.append("- base, what holds it up (a round or many-sided top a pedestal unless it says, any other legs):")
-	for k in BASES:
+	for k: Variant in BASES:
 		lines.append("  - %s: %s" % [k, BASES[k]])
 	lines.append("")
 	lines.append("THE LAYERS (`layers`, from the bottom up, at most %d - or none: a bare top): each {\"name\", \"what\", \"outline\", \"size\", \"sides\", \"drop\", \"at\", \"turn\", \"fabric\", \"pattern\", \"border\", \"fringe\", \"relief\", \"sheen\"}." % MAX_LAYERS)
@@ -190,15 +190,15 @@ static func describe() -> String:
 	lines.append("- UNDER THE CARDS: a layer the cards are read on covers the whole stretch they need, about %d x %d cm in the middle - laid as a diamond, a square needs sides of about %d cm to cover it. A smaller mat, square or doily lies off to a side or under a thing, never in the middle, where the cards would spill off its edges." % [
 		hold.x, hold.y, roundi((hold.x + hold.y) * 0.5 * sqrt(2.0))])
 	lines.append("- fabric:")
-	for k in FABRICS:
+	for k: Variant in FABRICS:
 		lines.append("  - %s: %s" % [k, String((FABRICS[k] as Dictionary)["about"])])
 	lines.append("- pattern: {\"kind\", \"colors\": [\"#rrggbb\", ... up to 6], \"scale\" (cm), \"turn\" (degrees), \"count\"}:")
-	for k in PATTERNS:
+	for k: Variant in PATTERNS:
 		lines.append("  - %s: %s" % [k, String((PATTERNS[k] as Dictionary)["about"])])
 	lines.append("- border: {\"width\", \"inset\", \"color\"} - a band along its hem. fringe: cm of tassels on its two ends (left and right before it is turned; a rect only). sheen 0-1: velvet's or silk's light.")
 	lines.append("")
 	lines.append("RELIEF - the depth of a surface, which the low light rakes. The top and every layer take `relief`: {\"kind\", \"depth\" (mm, up to %d), \"scale\" (cm), \"invert\"}:" % int(RELIEF_MOST))
-	for k in RELIEFS:
+	for k: Variant in RELIEFS:
 		lines.append("- %s: %s" % [k, String((RELIEFS[k] as Dictionary)["about"])])
 	lines.append("The relief lies below the surface: the cards and the things rest on its highest points. A millimeter reads plainly in this light; a quilt or a carving takes 2 to 4.")
 	return "\n".join(lines)
@@ -207,7 +207,7 @@ static func describe() -> String:
 ## The least diameter a round top holds the cards at (meters).
 static func _least_round() -> float:
 	var r := 0.0
-	for c in [HOLDS.position, Vector2(HOLDS.end.x, HOLDS.position.y), HOLDS.end, Vector2(HOLDS.position.x, HOLDS.end.y)]:
+	for c: Variant in [HOLDS.position, Vector2(HOLDS.end.x, HOLDS.position.y), HOLDS.end, Vector2(HOLDS.position.x, HOLDS.end.y)]:
 		r = maxf(r, ((c as Vector2) - TOP_AT).length())
 	return (r + EDGE) * 2.0
 
@@ -228,7 +228,7 @@ static func sanitize(top: Variant, layers: Variant, materials: Dictionary, palet
 	if layers == null:
 		ls = default_layers()
 	elif layers is Array:
-		for l in layers:
+		for l: Variant in layers:
 			if not (l is Dictionary):
 				notes.append("a layer that was not an object {name, outline, ...} was left out")
 				continue
@@ -356,7 +356,7 @@ static func _sanitize_pattern(p: Variant, pal: Array, fallback: String) -> Dicti
 	if not PATTERNS.has(kind):
 		kind = fallback if PATTERNS.has(fallback) else "plain"
 	var colors: Array = []
-	for c in (d.get("colors", []) if d.get("colors") is Array else []):
+	for c: Variant in (d.get("colors", []) if d.get("colors") is Array else []):
 		if Props._is_color(c) and colors.size() < 6:
 			colors.append(String(c).strip_edges())
 	if colors.is_empty() and d.get("color") is String and Props._is_color(d["color"]):
@@ -486,7 +486,7 @@ static func inside(top: Dictionary, p: Vector2, margin := 0.0) -> bool:
 ## Whether every corner of where the cards go ([constant HOLDS]) lies [constant EDGE] inside [param top].
 static func holds_cards(top: Dictionary) -> bool:
 	var o := top_outline(top)
-	for c in [HOLDS.position, Vector2(HOLDS.end.x, HOLDS.position.y), HOLDS.end, Vector2(HOLDS.position.x, HOLDS.end.y)]:
+	for c: Variant in [HOLDS.position, Vector2(HOLDS.end.x, HOLDS.position.y), HOLDS.end, Vector2(HOLDS.position.x, HOLDS.end.y)]:
 		if sdf(o, ORIGIN + (c as Vector2)) > -EDGE:
 			return false
 	return true
@@ -512,8 +512,8 @@ static func edge_points(o: Dictionary, rays := RAYS) -> PackedVector2Array:
 	match String(o["shape"]):
 		"rect":
 			var r := minf(float(o["corner"]), minf(h.x, h.y))
-			for sx in [-1.0, 1.0]:
-				for sz in [-1.0, 1.0]:
+			for sx: Variant in [-1.0, 1.0]:
+				for sz: Variant in [-1.0, 1.0]:
 					var c := Vector2(sx * (h.x - r), sz * (h.y - r))
 					for k in 5:
 						var a := atan2(sz, sx) + (float(k) - 2.0) * 0.2
@@ -526,7 +526,7 @@ static func edge_points(o: Dictionary, rays := RAYS) -> PackedVector2Array:
 	angles.sort()
 	var out := PackedVector2Array()
 	var reach := (h.length() + float(o.get("grow", 0.0))) * 1.5 + 0.01
-	for a in angles:
+	for a: Variant in angles:
 		var dir := Vector2(cos(float(a)), sin(float(a)))
 		var lo := 0.0
 		var hi := reach
@@ -657,24 +657,24 @@ static func _base(top: Dictionary, o: Dictionary, th: float, seed: int) -> Node3
 			var rect := String(o["shape"]) == "rect"
 			var inset := LEG_IN + (float(o["corner"]) * 0.3 if rect else 0.0)
 			var corners: Array = []
-			for sx in [-1.0, 1.0]:
-				for sz in [-1.0, 1.0]:
+			for sx: Variant in [-1.0, 1.0]:
+				for sz: Variant in [-1.0, 1.0]:
 					if rect:
 						corners.append(Vector2(sx * (half.x - inset), sz * (half.y - inset)))
 					else:
 						# ...on a round or many-sided top, at its diagonals, as far in from the rim
 						corners.append(Vector2(sx * (half.x - inset) * 0.7071, sz * (half.y - inset) * 0.7071))
-			for p in corners:
+			for p: Variant in corners:
 				var leg := BoxMesh.new()
 				leg.size = Vector3(LEG, down, LEG)
 				add.call(leg, Vector3((p as Vector2).x, -th - down * 0.5, (p as Vector2).y))
 			if rect:
 				var span := Vector2(half.x - inset, half.y - inset) * 2.0
-				for sz in [-1.0, 1.0]:
+				for sz: Variant in [-1.0, 1.0]:
 					var apron := BoxMesh.new()
 					apron.size = Vector3(span.x, APRON, 0.02)
 					add.call(apron, Vector3(0.0, -th - APRON * 0.5, sz * (half.y - inset + LEG * 0.5 - 0.01)))
-				for sx in [-1.0, 1.0]:
+				for sx: Variant in [-1.0, 1.0]:
 					var apron := BoxMesh.new()
 					apron.size = Vector3(0.02, APRON, span.y)
 					add.call(apron, Vector3(sx * (half.x - inset + LEG * 0.5 - 0.01), -th - APRON * 0.5, 0.0))
@@ -693,11 +693,11 @@ static func _base(top: Dictionary, o: Dictionary, th: float, seed: int) -> Node3
 			add.call(foot, Vector3(0.0, -HIGH + 0.02, 0.0))
 		"trestle":
 			var x := maxf(half.x - TRESTLE_IN, half.x * 0.3)
-			for sx in [-1.0, 1.0]:
+			for sx: Variant in [-1.0, 1.0]:
 				var post := BoxMesh.new()
 				post.size = Vector3(TRESTLE, down - 0.12, TRESTLE * 1.6)
 				add.call(post, Vector3(sx * x, -th - 0.06 - (down - 0.12) * 0.5, 0.0))
-				for y in [-th - 0.03, -HIGH + 0.03]:
+				for y: Variant in [-th - 0.03, -HIGH + 0.03]:
 					var bar := BoxMesh.new()
 					bar.size = Vector3(TRESTLE, 0.06, half.y * (1.7 if y < -0.3 else 1.4))
 					add.call(bar, Vector3(sx * x, y, 0.0))
@@ -713,7 +713,7 @@ static func _base(top: Dictionary, o: Dictionary, th: float, seed: int) -> Node3
 ## height_fit]) - the depth under the painting, shifted by [param shift] (UV) onto it - or null: the
 ## painting's own detail stands in.
 static func apply_painting(built: Dictionary, tex: Texture2D, height: Texture2D = null, shift := Vector2.ZERO) -> void:
-	for p in built.get("painted", []):
+	for p: Variant in built.get("painted", []):
 		var mat: ShaderMaterial = (p as Dictionary)["mat"]
 		mat.set_shader_parameter("painting", tex)
 		mat.set_shader_parameter("has_painting", 1.0 if tex != null else 0.0)
@@ -766,7 +766,7 @@ static func wants_height(spec: Dictionary) -> bool:
 	if String(top.get("material", "")) == "painting" \
 		and String((top.get("relief", {}) as Dictionary).get("kind", "")) in ["natural", "painting"]:
 		return true
-	for l in spec.get("layers", []):
+	for l: Variant in spec.get("layers", []):
 		var d: Dictionary = l
 		if String((d.get("pattern", {}) as Dictionary).get("kind", "")) == "painting" \
 				and String((d.get("relief", {}) as Dictionary).get("kind", "")) in ["natural", "painting"]:
@@ -967,7 +967,7 @@ static func _top_mesh(o: Dictionary, edge: String, th: float) -> ArrayMesh:
 	# The edge, ring under ring down the profile
 	var rings: Array = []
 	var norms: Array = []
-	for t in _PROFILE_T:
+	for t: Variant in _PROFILE_T:
 		var inset := profile_inset(edge, float(t), th)
 		var slope := (profile_inset(edge, minf(float(t) + 0.01, 1.0), th) - profile_inset(edge, maxf(float(t) - 0.01, 0.0), th)) \
 			/ maxf((minf(float(t) + 0.01, 1.0) - maxf(float(t) - 0.01, 0.0)) * th, 1e-6)
@@ -1012,7 +1012,7 @@ static func _mitered(o: Dictionary, pts: PackedVector2Array) -> Dictionary:
 		var b := raw[(i + 1) % n]
 		if n >= 4 and a.dot(b) < MITER_TURN and absf(raw[i].dot(a)) < 0.99 and absf(raw[i].dot(b)) < 0.99:
 			var miter := (a + b) / maxf(1.0 + a.dot(b), 0.05)
-			for side in [a, b]:
+			for side: Variant in [a, b]:
 				out_p.append(pts[i])
 				out_n.append(side)
 				out_o.append(miter)
@@ -1078,7 +1078,8 @@ static func _layer_mesh(l: Dictionary, lo: Dictionary, top_o: Dictionary, bend: 
 	# triangulation slows to seconds on them
 	var jit := RandomNumberGenerator.new()
 	jit.seed = hash([seed, index, "rim"])
-	for s in [-bend - 0.01, -bend, -bend + rr * 0.3, -bend + rr * 0.6, -bend + rr * 0.9, -bend + rr * 1.25, -bend + rr * 1.6,
+	for s: Variant in [-bend - 0.01, -bend, -bend + rr * 0.3, -bend + rr * 0.6, -bend + rr * 0.9, -bend + rr * 1.25, -bend + rr
+		* 1.6,
 			-bend + rr * 2.2, -bend + rr * 3.2, -bend + rr * 5.0]:
 		var last := Vector2(INF, INF)
 		for k in rim.size():
@@ -1099,7 +1100,7 @@ static func _layer_mesh(l: Dictionary, lo: Dictionary, top_o: Dictionary, bend: 
 	var fringe := float(l.get("fringe", 0.0)) * 0.01
 	if fringe > 0.0 and String(l.get("outline", "rect")) == "rect":
 		var h: Vector2 = lo["half"]
-		for side in [-1.0, 1.0]:
+		for side: Variant in [-1.0, 1.0]:
 			var base := flat.size()
 			var cols := maxi(2, ceili(fringe / 0.01) + 1)
 			var rows := maxi(2, ceili(h.y * 2.0 / LAYER_STEP) + 1)
@@ -1271,7 +1272,7 @@ static func surface_lum(spec: Dictionary, painting: Image, rect: Rect2, grid: Ve
 	var o := top_outline(top)
 	var layers: Array = spec.get("layers", [])
 	var outlines: Array = []
-	for l in layers:
+	for l: Variant in layers:
 		outlines.append(layer_outline(l, top))
 	var out := PackedFloat32Array()
 	var cell := rect.size / Vector2(grid)
@@ -1316,7 +1317,7 @@ static func _lum_of(pattern: Dictionary, painting: Image, l: Vector2, half: Vect
 	if String(pattern.get("kind", "plain")) == "plain":
 		return _lin(Color.html(String(cols[0])))
 	var s := 0.0
-	for c in cols:
+	for c: Variant in cols:
 		s += _lin(Color.html(String(c)))
 	return s / float(cols.size())
 
@@ -1361,7 +1362,7 @@ static func summary(spec: Dictionary) -> String:
 	parts.append("%s %s top of %s, %s, %s edge%s"
 		% ["an" if shape.substr(0, 1) in ["a", "e", "i", "o", "u"] else "a", shape, made, dims, String(top.get("edge", "eased")),
 		(" - " + ", ".join(extra)) if not extra.is_empty() else ""])
-	for l in spec.get("layers", []):
+	for l: Variant in spec.get("layers", []):
 		var d: Dictionary = l
 		var pat := String((d.get("pattern", {}) as Dictionary).get("kind", "plain"))
 		var turn := float(d.get("turn", 0.0))

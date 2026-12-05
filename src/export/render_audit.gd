@@ -74,7 +74,7 @@ func _write() -> void:
 		return
 	var answers := _format != null and is_instance_valid(_format) and RigSamples.answers(_format)
 	var found: Array = []
-	for f in _audit.findings():
+	for f: Variant in _audit.findings():
 		var d: Dictionary = (f as Dictionary).duplicate()
 		d["things"] = Array(d.get("things", []))
 		found.append(d)
@@ -103,7 +103,7 @@ static func lines(found: Dictionary) -> PackedStringArray:
 	var by: Array = (found.get("findings", []) as Array).duplicate() if bool(found.get("audited", false)) else []
 	by.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return _share(a) > _share(b))
 	var out := PackedStringArray()
-	for f in by:
+	for f: Variant in by:
 		var rule := String(f["rule"])
 		out.append("%s: %s at %s (%s)" % [Registry.label(ShowAudit.RULES, rule), ", ".join(PackedStringArray(f["things"])),
 			Clock.text(float(f["at"])), ShowAudit.amount(rule, float(f["worst"]))])
@@ -127,7 +127,7 @@ static func line(found: Dictionary) -> String:
 static func _share(f: Dictionary) -> float:
 	var row: Dictionary = ShowAudit.RULES.get(String(f["rule"]), {})
 	var allow := 0.0
-	for k in ["allow", "clear", "most", "fast", "jump", "longest", "match"]:
+	for k: Variant in ["allow", "clear", "most", "fast", "jump", "longest", "match"]:
 		if row.has(k):
 			allow = float(row[k])
 			break

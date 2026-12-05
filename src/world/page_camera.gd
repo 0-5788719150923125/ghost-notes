@@ -91,7 +91,7 @@ func after_advance(delta: float) -> void:
 		_owner = format.answerer("page_shot") if format != null else null
 		if _owner == null:
 			return
-	var s: PageShot = _owner.page_shot()
+	var s: PageShot = _owner.call(&"page_shot")
 	if s == null or s.eye == null:
 		return
 	_ensure_feel()

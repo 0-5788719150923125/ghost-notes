@@ -126,14 +126,14 @@ static func kept_out(group: Array, volumes: Array) -> PackedVector3Array:
 	var first: ThingTrack = group[0]
 	var n := first.size()
 	var poses: Array = []
-	for g in group:
+	for g: Variant in group:
 		var at: Array = []
 		for i in n:
 			at.append((g as ThingTrack).pose(i))
 		poses.append(at)
 	var push := PackedVector3Array()
 	push.resize(n)
-	for v in volumes:
+	for v: Variant in volumes:
 		var vol: Dictionary = v
 		var so_far := push.duplicate()
 		var need := func(i: int, p: Vector3) -> Vector3:
@@ -163,7 +163,7 @@ static func kept_out(group: Array, volumes: Array) -> PackedVector3Array:
 			push[i] += add[i]
 	if not KeepOut.moves(push):
 		return push
-	for g in group:
+	for g: Variant in group:
 		var gt: ThingTrack = g
 		gt.push = push
 		for i in n:

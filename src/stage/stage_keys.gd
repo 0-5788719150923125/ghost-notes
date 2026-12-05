@@ -84,7 +84,7 @@ static func key_name(k: Dictionary) -> String:
 
 ## When [param field] (of [param actor]) first begins to move, INF for never: before it, a verb rules it.
 static func first_start(keys: Array, field: String, actor := "") -> float:
-	for k in keys:
+	for k: Variant in keys:
 		if String((k as Dictionary)["field"]) == field and String((k as Dictionary).get("actor", "")) == actor:
 			return start_of(k)
 	return INF
@@ -94,7 +94,7 @@ static func first_start(keys: Array, field: String, actor := "") -> float:
 ## and [param keys] (made safe).
 static func value_at(base: Variant, keys: Array, field: String, t: float, actor := "") -> Variant:
 	var v: Variant = base
-	for k in keys:
+	for k: Variant in keys:
 		var kd: Dictionary = k
 		if String(kd["field"]) != field or String(kd.get("actor", "")) != actor:
 			continue

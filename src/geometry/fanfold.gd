@@ -224,7 +224,7 @@ static func arrays(shape: Dictionary, width: float, per_meter: float) -> Array:
 						+ (3.0 * u2 - 2.0 * u) * m1
 					far = lerpf(along[i], along[i + 1], u)
 				way = way.normalized() if way.length_squared() > 1.0e-12 else Vector2(0, 1)
-				for side in [-1.0, 1.0]:
+				for side: float in [-1.0, 1.0]:
 					verts.append(Vector3(hw * float(side), p.y, -p.x))
 					normals.append(Vector3(0.0, way.x, way.y))
 					uvs.append(Vector2(0.5 + 0.5 * float(side), 1.0 - far * per_meter))
@@ -295,14 +295,14 @@ class Sheet extends RefCounted:
 		var out := 0.0
 		for k in 60:
 			var q := exit * (float(k) * 0.001)
-			for poly in raw:
+			for poly: Variant in raw:
 				if _depth(_solid(poly, false), q) > 0.0:
 					out = float(k + 1) * 0.001
 		start = exit * out
 		var heap: Vector2 = scene["heap"]
 		near = heap.x - start.x
 		top_y = heap.y - start.y
-		for poly in raw:
+		for poly: Variant in raw:
 			var moved := PackedVector2Array()
 			for q in (poly as PackedVector2Array):
 				moved.append(q - start)
@@ -316,7 +316,7 @@ class Sheet extends RefCounted:
 		# edge
 		var high := 0.06
 		var out_to := near
-		for sd in solids:
+		for sd: Dictionary in solids:
 			if not bool(sd["heap"]):
 				for q in (sd["points"] as PackedVector2Array):
 					if q.x > -0.02 and q.y > top_y + 0.05:
@@ -471,7 +471,7 @@ class Sheet extends RefCounted:
 		var n := p.size()
 		for i in range(2, n - 1):
 			var q := p[i]
-			for sd in solids:
+			for sd: Dictionary in solids:
 				var box: Rect2 = sd["box"]
 				if not box.has_point(q):
 					continue
@@ -499,7 +499,7 @@ class Sheet extends RefCounted:
 			var lo := p[i].min(p[i + 1])
 			var hi := p[i].max(p[i + 1])
 			var span := Rect2(lo, hi - lo)
-			for sd in solids:
+			for sd: Dictionary in solids:
 				if bool(sd["heap"]) or not (sd["box"] as Rect2).intersects(span, true):
 					continue
 				var moves := _link_out(sd, p[i], p[i + 1], prev[i], prev[i + 1])
@@ -577,7 +577,7 @@ class Sheet extends RefCounted:
 			var down := smax - pmin
 			# (a side of the solid pushes only outward; across the link, either way)
 			var sides := [1.0] if k < normals.size() else [1.0, -1.0]
-			for sg in sides:
+			for sg: float in sides:
 				var over := up if sg > 0.0 else down
 				if over < least:
 					least = over

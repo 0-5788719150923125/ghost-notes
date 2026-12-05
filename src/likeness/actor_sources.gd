@@ -90,7 +90,7 @@ static func same_title(a: String, b: String, exact := false) -> bool:
 ## Add the folder [param folder] to [param actor]: a source, and a row per video in it - ticked, unless
 ## [param ticked] says otherwise of a title. Returns how many videos are new.
 static func add_folder(actor: ActorFolder, folder: String) -> int:
-	for s in actor.data["sources"]:
+	for s: Variant in actor.data["sources"]:
 		if String((s as Dictionary).get("kind", "")) == "folder" and String((s as Dictionary).get("path", "")) == folder:
 			return rescan(actor)
 	(actor.data["sources"] as Array).append({"kind": "folder", "path": folder})
@@ -100,7 +100,7 @@ static func add_folder(actor: ActorFolder, folder: String) -> int:
 ## Add the file [param path] to [param actor]: a source of its own, and its row (ticked). Returns how many videos are
 ## new - none when it is listed already, or in one of their folders.
 static func add_file(actor: ActorFolder, path: String) -> int:
-	for s in actor.data["sources"]:
+	for s: Variant in actor.data["sources"]:
 		if String((s as Dictionary).get("kind", "")) == "file" and String((s as Dictionary).get("path", "")) == path:
 			return rescan(actor)
 	(actor.data["sources"] as Array).append({"kind": "file", "path": path})
@@ -115,7 +115,7 @@ static func rescan(actor: ActorFolder) -> int:
 	var vids: Dictionary = actor.data["videos"]
 	# the files a row already names (a moved one's id is no longer its path's)
 	var named := {}
-	for vid in vids:
+	for vid: Variant in vids:
 		named[String((vids[vid] as Dictionary).get("path", ""))] = true
 	for si in (actor.data["sources"] as Array).size():
 		var s: Dictionary = actor.data["sources"][si]
@@ -125,7 +125,7 @@ static func rescan(actor: ActorFolder) -> int:
 				found = scan(String(s.get("path", "")), actor.exts())
 			"file":
 				found = scan_file(String(s.get("path", "")))
-		for v in found:
+		for v: Variant in found:
 			var vid := ActorFolder.vid_of_file(String(v["path"]), int(v["size"]))
 			if vids.has(vid) or named.has(String(v["path"])):
 				continue
@@ -146,7 +146,7 @@ static func rescan(actor: ActorFolder) -> int:
 ## The folder video whose file is gone and which a file at [param path] is, moved: one of the same name, ""
 ## for none.
 static func _moved_here(vids: Dictionary, path: String) -> String:
-	for vid in vids:
+	for vid: Variant in vids:
 		var row: Dictionary = vids[vid]
 		var was := String(row.get("path", ""))
 		if String(vid).begins_with("f-") and was.get_file() == path.get_file() and not FileAccess.file_exists(was):
@@ -200,7 +200,7 @@ static func fetch_args(url: String, footage: String, captions_only: bool, deno: 
 static func _runtime(deno: String) -> PackedStringArray:
 	if not deno.is_empty() and FileAccess.file_exists(deno):
 		return PackedStringArray(["--js-runtimes", "deno:" + deno])
-	for rt in ["deno", "node"]:
+	for rt: Variant in ["deno", "node"]:
 		var b := Deps.resolve(rt)
 		if not b.is_empty():
 			return PackedStringArray(["--js-runtimes", rt + ":" + b])
@@ -220,7 +220,7 @@ static func entries_of(listing: Variant) -> Array:
 				"duration": float(d.get("duration", 0.0) if d.get("duration") != null else 0.0),
 				"url": String(d.get("webpage_url", d.get("url", "")))})
 		return out
-	for e in d["entries"]:
+	for e: Variant in d["entries"]:
 		if not (e is Dictionary):
 			continue
 		# a channel is tabs of playlists: its videos are inside them
@@ -238,7 +238,7 @@ static func entries_of(listing: Variant) -> Array:
 			"duration": float(dur) if dur != null else 0.0, "url": url})
 	var seen := {}
 	var unique: Array = []
-	for e in out:
+	for e: Variant in out:
 		if not seen.has(e["id"]):
 			seen[e["id"]] = true
 			unique.append(e)
@@ -258,11 +258,11 @@ static func land_listing(actor: ActorFolder, source: int, entries: Array) -> Dic
 	if bool(s.get("captions_only", false)):
 		# exact titles first, then near ones for the videos still without a match: each video takes one
 		var taken := {}
-		for exact in [true, false]:
-			for e in entries:
+		for exact: Variant in [true, false]:
+			for e: Variant in entries:
 				if taken.has(String(e["id"])):
 					continue
-				for vid in vids:
+				for vid: Variant in vids:
 					var v: Dictionary = vids[vid]
 					if not String(v.get("url", "")).is_empty() or taken.has("v:" + String(vid)):
 						continue
@@ -275,7 +275,7 @@ static func land_listing(actor: ActorFolder, source: int, entries: Array) -> Dic
 						break
 		unmatched = entries.size() - matched
 		return {"added": 0, "matched": matched, "unmatched": unmatched}
-	for e in entries:
+	for e: Variant in entries:
 		var vid := ActorFolder.vid_of_link(String(e["id"]))
 		if vids.has(vid):
 			continue
@@ -304,7 +304,7 @@ static func fetched(footage: String, entry: String) -> Dictionary:
 		elif (ActorFolder.VIDEO_EXTS.has(rest.to_lower()) or ActorFolder.SOUND_EXTS.has(rest.to_lower())) \
 			and not f.ends_with(".part"):
 			out["video"] = footage.path_join(f)
-	for lang in SUB_PREFER:
+	for lang: Variant in SUB_PREFER:
 		if subs.has(lang):
 			out["captions"] = subs[lang]
 			break
@@ -322,12 +322,12 @@ static func words_of_json3(text: String) -> Array:
 	if not (d is Dictionary) or not ((d as Dictionary).get("events") is Array):
 		return out
 	var raw: Array = []
-	for ev in d["events"]:
+	for ev: Variant in d["events"]:
 		if not (ev is Dictionary) or not ((ev as Dictionary).get("segs") is Array):
 			continue
 		var start := float((ev as Dictionary).get("tStartMs", 0.0)) / 1000.0
 		var end := start + float((ev as Dictionary).get("dDurationMs", 0.0)) / 1000.0
-		for seg in ev["segs"]:
+		for seg: Variant in ev["segs"]:
 			var w := String((seg as Dictionary).get("utf8", "")).strip_edges()
 			if w.is_empty() or w.begins_with("["):
 				continue

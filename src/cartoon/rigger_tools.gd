@@ -80,7 +80,7 @@ func _no_tool(name: String) -> Dictionary:
 
 func _cut_off(args: Dictionary) -> Dictionary:
 	var spec := {"src": source, "dir": folder}
-	for k in ["holes", "keep", "erase"]:
+	for k: Variant in ["holes", "keep", "erase"]:
 		if args.has(k):
 			spec[k] = args[k]
 	var out: Dictionary = await _run("cut", spec, "cut_look.png")

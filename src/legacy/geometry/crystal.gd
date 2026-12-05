@@ -57,7 +57,7 @@ static func bank(rng: RandomNumberGenerator, count: int, weights: Dictionary,
 		complexity := 0.5, rime_max := 0.0) -> Array:
 	var names: Array = []
 	var total := 0.0
-	for k in HABITS:
+	for k: Variant in HABITS:
 		var wv := float(weights.get(k, 0.0))
 		if wv > 0.0:
 			names.append([k, wv])
@@ -69,7 +69,7 @@ static func bank(rng: RandomNumberGenerator, count: int, weights: Dictionary,
 	for i in maxi(1, count):
 		var pick := rng.randf() * total
 		var habit := "stellar"
-		for pair in names:
+		for pair: Variant in names:
 			pick -= float(pair[1])
 			if pick <= 0.0:
 				habit = String(pair[0])
@@ -159,7 +159,7 @@ static func _column(s: Shape, rng: RandomNumberGenerator, capped: bool) -> void:
 	var rad := rng.randf_range(0.16, 0.34)
 	var c0 := -d * half_len
 	var c1 := d * half_len
-	for k in [-1.0, 1.0]:
+	for k: Variant in [-1.0, 1.0]:
 		s.seg(c0 + n * rad * k, c1 + n * rad * k, 1.0)
 	s.seg(c0 - n * rad, c0 + n * rad, 0.9)
 	s.seg(c1 - n * rad, c1 + n * rad, 0.9)
@@ -167,7 +167,7 @@ static func _column(s: Shape, rng: RandomNumberGenerator, capped: bool) -> void:
 	s.seg(c0 + n * rad * 0.35, c1 + n * rad * 0.35, 0.45)
 	if capped:
 		var cap := rng.randf_range(0.5, 0.85)
-		for c in [c0, c1]:
+		for c: Variant in [c0, c1]:
 			var pts := PackedVector2Array()
 			for i in 6:
 				var a2 := TAU * float(i) / 6.0
@@ -185,7 +185,7 @@ static func _bullet(s: Shape, rng: RandomNumberGenerator) -> void:
 		var n := Vector2(-d.y, d.x)
 		var ln := rng.randf_range(0.45, 1.0)
 		var rad := ln * rng.randf_range(0.10, 0.22)
-		for k in [-1.0, 1.0]:
+		for k: Variant in [-1.0, 1.0]:
 			s.seg(n * rad * float(k), d * ln + n * rad * float(k) * 0.4, 0.9)
 		s.seg(d * ln - n * rad * 0.4, d * ln + n * rad * 0.4, 0.7)
 
@@ -217,11 +217,11 @@ static func _dendrite(s: Shape, rng: RandomNumberGenerator, folds: int, complexi
 		var reach := rng.randf_range(0.95, 1.0)
 		var d := Vector2(cos(ang), sin(ang))
 		s.seg(d * core, d * reach, 1.0)
-		for pair in at:
+		for pair: Variant in at:
 			var f: float = float(pair[0]) * rng.randf_range(0.96, 1.04)
 			var ln: float = float(pair[1]) * rng.randf_range(0.9, 1.12)
 			var root := d * (reach * f)
-			for sgn in [-1.0, 1.0]:
+			for sgn: Variant in [-1.0, 1.0]:
 				var ba: float = ang + float(sgn) * branch_ang
 				var bd := Vector2(cos(ba), sin(ba))
 				var tip := root + bd * ln
@@ -232,7 +232,7 @@ static func _dendrite(s: Shape, rng: RandomNumberGenerator, folds: int, complexi
 					for j in subs:
 						var sf := float(j + 1) / float(subs + 1)
 						var sroot := root + bd * (ln * sf)
-						for sg2 in [-1.0, 1.0]:
+						for sg2: Variant in [-1.0, 1.0]:
 							var sa: float = ba + float(sg2) * branch_ang
 							s.seg(sroot, sroot + Vector2(cos(sa), sin(sa)) * (ln * decay * 0.5), 0.5)
 

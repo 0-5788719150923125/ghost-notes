@@ -73,13 +73,13 @@ static func describe() -> String:
 	lines.append("A MODEL IS {\"name\": what it is in plain words, \"size\": [across, deep] studs of its plate, %d to %d, \"colors\": {a name: \"#rrggbb\", up to %d}, \"base_color\": the plate's color, \"sections\": [each {\"name\", \"about\": a short phrase, \"shapes\": [...]}, in the order they are built, up to %d]}." % [Assembly.BASE_SIZES.x, Assembly.BASE_SIZES.y, Assembly.MAX_COLORS, SECTIONS_MOST])
 	lines.append("THE GRID: a cell is one stud across and one level up. x runs left to right, z from far to near, both from 0 on the plate, and y up from 0 on the plate. A level is thin: 3 levels are a brick's height, and a stud is about as wide as 2.5 levels are tall, so a cube is about 8 cells across, 8 deep and 20 up, and a door a figure could use is 2 across and 12 up.")
 	lines.append("THE SHAPES, painted into it in the order written, each {\"shape\": its name, and its fields} (a later one over an earlier one wins):")
-	for k in SHAPES:
+	for k: Variant in SHAPES:
 		var row: Dictionary = SHAPES[k]
 		lines.append("- %s: %s." % [k, String(row["blurb"])])
-		for f in row["fields"]:
+		for f: Variant in row["fields"]:
 			lines.append("    `%s`: %s" % [String(f[0]), String(f[1])])
 	lines.append("ANY SHAPE ALSO TAKES:")
-	for f in ANY_SHAPE:
+	for f: Variant in ANY_SHAPE:
 		lines.append("    `%s`: %s" % [String(f[0]), String(f[1])])
 	lines.append("A FORMULA: numbers, x, z and y, + - * / %% ^, parentheses, and %s. noise2(a, b) is smooth noise from -1 to 1: scale what goes into it to set how broad its lumps are." % ", ".join(PackedStringArray(Formula.FUNCS.keys())))
 	lines.append("WHAT IT COMES TO: you say the shapes, and the real parts are worked out for you: the fewest that will do, each course's joints off the last's, hollow inside where nobody can see. Aim for %d to %d parts in all: about five seconds each, so that is most of an hour's work. Over %d is too many. What costs parts is edge, not size: a wide floor is a few big plates, and a rough shoreline is many small ones. A heavy color change a level at a time costs a plate each; on whole courses of 3 levels it costs nothing." % [PARTS_AIM.x, PARTS_AIM.y, PARTS_MOST])
@@ -106,7 +106,7 @@ static func make(raw: Variant) -> Dictionary:
 	var dp := clampi(int(Assembly._num(size[1], Assembly.BASE_SIZE)), Assembly.BASE_SIZES.x, Assembly.BASE_SIZES.y)
 	out["size"] = [w, dp]
 	var colors: Dictionary = {}
-	for k in (d.get("colors") if d.get("colors") is Dictionary else {}):
+	for k: Variant in (d.get("colors") if d.get("colors") is Dictionary else {}):
 		var name := String(k).strip_edges().to_lower()
 		var v: Variant = (d["colors"] as Dictionary)[k]
 		if name.is_empty() or not (v is String) or not Color.html_is_valid(String(v).strip_edges()):
@@ -126,7 +126,7 @@ static func make(raw: Variant) -> Dictionary:
 	var g := Grid.new(w, dp, TALL_MOST, colors.keys())
 	var sections: Array = out["sections"]
 	var count := 0
-	for s in (d.get("sections") if d.get("sections") is Array else []):
+	for s: Variant in (d.get("sections") if d.get("sections") is Array else []):
 		if sections.size() >= SECTIONS_MOST:
 			notes.append("more than %d sections: the rest left out" % SECTIONS_MOST)
 			break
@@ -139,7 +139,7 @@ static func make(raw: Variant) -> Dictionary:
 		var si := sections.size()
 		sections.append({"name": nm, "about": String(sd.get("about", "")).strip_edges() if sd.get("about") is String else "",
 			"parts": 0})
-		for sh in (sd.get("shapes") if sd.get("shapes") is Array else []):
+		for sh: Variant in (sd.get("shapes") if sd.get("shapes") is Array else []):
 			count += 1
 			if count > SHAPES_MOST:
 				notes.append("more than %d shapes: the rest left out" % SHAPES_MOST)
@@ -177,14 +177,14 @@ static func make(raw: Variant) -> Dictionary:
 		if not thicker and not bridged:
 			break
 	var top := 0
-	for p in parts:
+	for p: Variant in parts:
 		var q: Dictionary = p
 		top = maxi(top, int(q["l"]) + int((Assembly.KINDS[String(q["kind"])] as Dictionary)["h"]))
 		var sec: Dictionary = sections[int(q["section"])]
 		sec["parts"] = int(sec["parts"]) + 1
 	out["parts"] = parts
 	out["top"] = top
-	for f in floating:
+	for f: Variant in floating:
 		var q: Dictionary = f
 		(out["floating"] as Array).append("%s at [%d, %d, %d] of \"%s\""
 			% [Assembly.part_key(q), int(q["x"]), int(q["z"]), int(q["l"]),
@@ -199,7 +199,7 @@ static func report(m: Dictionary) -> String:
 	lines.append("\"%s\": %d parts, on a plate of %d x %d studs, %d levels tall (%.0f cm)."
 		% [String(m["name"]), parts.size(), int((m["size"] as Array)[0]), int((m["size"] as Array)[1]), int(m["top"]),
 		float(m["top"]) * Assembly.PLATE * 100.0])
-	for s in m["sections"]:
+	for s: Variant in m["sections"]:
 		lines.append("  %-24s %4d parts%s"
 			% [String((s as Dictionary)["name"]), int((s as Dictionary)["parts"]), (": " + String((s as Dictionary)["about"]))
 			if not String((s as Dictionary)["about"]).is_empty() else ""])
@@ -213,7 +213,7 @@ static func report(m: Dictionary) -> String:
 	if not (m["floating"] as Array).is_empty():
 		var some: Array = (m["floating"] as Array).slice(0, 6)
 		lines.append("%d PARTS HOLD ON TO NOTHING, no stud joining them to the plate: most often a thing standing in the air over ground lower than you thought, or parts side by side with nothing across them, for what lies beside another is not joined to it. Run it down to the ground, or lay another course across. For one: %s." % [(m["floating"] as Array).size(), ", ".join(PackedStringArray(some))])
-	for n in m["notes"]:
+	for n: Variant in m["notes"]:
 		lines.append("NOTE: " + String(n))
 	return "\n".join(lines)
 
@@ -225,10 +225,10 @@ static func plan_text(m: Dictionary) -> String:
 	var dp := int((m["size"] as Array)[1])
 	var letter := {}
 	var high := {}
-	for p in m["parts"]:
+	for p: Variant in m["parts"]:
 		var q: Dictionary = p
 		var top := int(q["l"]) + int((Assembly.KINDS[String(q["kind"])] as Dictionary)["h"])
-		for c in Assembly.cells_of(String(q["kind"]), int(q["w"]), int(q["d"]), int(q["turn"]), int(q["x"]), int(q["z"]),
+		for c: Variant in Assembly.cells_of(String(q["kind"]), int(q["w"]), int(q["d"]), int(q["turn"]), int(q["x"]), int(q["z"]),
 			int(q["l"])):
 			var at := Vector2i(int(c[0]), int(c[1]))
 			if top >= int(high.get(at, -1)):
@@ -263,7 +263,7 @@ static func _shape(g: Grid, sh: Dictionary, si: int, notes: PackedStringArray) -
 			notes.append("a %s's color \"%s\" is none of the colors (%s)" % [kind, named, ", ".join(PackedStringArray(g.names))])
 			return
 	var compiled := {}
-	for key in ["height", "if"]:
+	for key: Variant in ["height", "if"]:
 		if sh.has(key):
 			var got := Formula.compile(str(sh[key]), PackedStringArray(["x", "z", "y"]))
 			if not bool(got["ok"]):
@@ -273,8 +273,8 @@ static func _shape(g: Grid, sh: Dictionary, si: int, notes: PackedStringArray) -
 	for i in n:
 		var off := Vector3i(int(Assembly._num(by[0], 0.0)) * i, int(Assembly._num(by[2], 0.0)) * i, int(Assembly._num(by[1], 0.0))
 			* i)
-		for mx in ([false, true] if mirror == "x" or mirror == "both" else [false]):
-			for mz in ([false, true] if mirror == "z" or mirror == "both" else [false]):
+		for mx: Variant in ([false, true] if mirror == "x" or mirror == "both" else [false]):
+			for mz: Variant in ([false, true] if mirror == "z" or mirror == "both" else [false]):
 				var fx := Flip.new(g, off, mx, mz)
 				_paint(g, sh, kind, color, si, compiled, fx, notes)
 
@@ -455,7 +455,7 @@ static func _roof(g: Grid, sh: Dictionary, color: int, si: int, fx: Flip, notes:
 		var taken := 0
 		while taken < along:
 			var run := 1
-			for r in SLOPE_RUNS:
+			for r: Variant in SLOPE_RUNS:
 				if int(r) <= along - taken:
 					run = int(r)
 					break
@@ -476,7 +476,7 @@ static func _roof(g: Grid, sh: Dictionary, color: int, si: int, fx: Flip, notes:
 	for c in course + 1:
 		var lv := y + c * 3
 		for l in range(lv, lv + 3):
-			for t in [0, along - 1]:
+			for t: Variant in [0, along - 1]:
 				for u in range(c, across - c):
 					if c < course and (u == c or u == across - c - 1 or u == c + 1 or u == across - c - 2):
 						continue
@@ -503,7 +503,7 @@ static func _slope(g: Grid, across: int, deep: int, turn: int, x: int, z: int, l
 
 static func _written_part(g: Grid, sh: Dictionary, si: int, fx: Flip, notes: PackedStringArray) -> void:
 	var colors := {}
-	for n in g.names:
+	for n: Variant in g.names:
 		colors[n] = true
 	var why: Array = []
 	var part := Assembly.parse_part(sh.get("part"), colors, why)
@@ -647,10 +647,10 @@ class Grid:
 	func put(p: Dictionary) -> void:
 		var all := Assembly.cells_of(String(p["kind"]), int(p["w"]), int(p["d"]), int(p["turn"]), int(p["x"]), int(p["z"]),
 			int(p["l"]))
-		for c in all:
+		for c: Variant in all:
 			if not has(int(c[0]), int(c[1]), int(c[2])) or cells[index(int(c[0]), int(c[1]), int(c[2]))] == AssemblyModel.TAKEN:
 				return
-		for c in all:
+		for c: Variant in all:
 			cells[index(int(c[0]), int(c[1]), int(c[2]))] = AssemblyModel.TAKEN
 		fixed.append(p)
 
@@ -662,7 +662,7 @@ class Grid:
 		for y in range(h - 3, -1, -1):
 			for z in d:
 				for x in w:
-					for dd in dirs:
+					for dd: Variant in dirs:
 						var out: Vector2i = dd[0]
 						if not _edge_here(x, z, y, out):
 							continue
@@ -759,8 +759,9 @@ static func _lay(g: Grid, kept: PackedByteArray, parts: Array, bridge: Dictionar
 	owner.resize(g.cells.size())
 	owner.fill(-1)
 	var n := parts.size()
-	for p in parts:
-		for c in Assembly.cells_of(String((p as Dictionary)["kind"]), int((p as Dictionary)["w"]), int((p as Dictionary)["d"]),
+	for p: Variant in parts:
+		for c: Variant in Assembly.cells_of(String((p as Dictionary)["kind"]), int((p as Dictionary)["w"]),
+			int((p as Dictionary)["d"]),
 			int((p as Dictionary)["turn"]), int((p as Dictionary)["x"]), int((p as Dictionary)["z"]),
 			int((p as Dictionary)["l"])):
 			used[g.index(int(c[0]), int(c[1]), int(c[2]))] = 1
@@ -788,7 +789,8 @@ static func _lay(g: Grid, kept: PackedByteArray, parts: Array, bridge: Dictionar
 					if not strip.is_empty():
 						strip["section"] = int(g.of_section[from + i])
 						strip["color"] = String(g.names[g.cells[from + i] - 1])
-						for c in Assembly.cells_of("plate", int(strip["w"]), int(strip["d"]), int(strip["turn"]), int(strip["x"]),
+						for c: Variant in Assembly.cells_of("plate", int(strip["w"]), int(strip["d"]), int(strip["turn"]),
+							int(strip["x"]),
 							int(strip["z"]), y):
 							var ci := g.index(int(c[0]), int(c[1]), int(c[2]))
 							used[ci] = 1
@@ -842,9 +844,9 @@ static func _lay(g: Grid, kept: PackedByteArray, parts: Array, bridge: Dictionar
 ## The longest plate running either way from the cell [param x], [param z], or `{}`: across a joint, for what is under it or over
 ## it to hold by.
 static func _strip(g: Grid, kept: PackedByteArray, used: PackedByteArray, x: int, z: int, y: int, col: int) -> Dictionary:
-	for length in [8, 6, 4, 3, 2]:
+	for length: Variant in [8, 6, 4, 3, 2]:
 		# ...each level across the last
-		for way in ([[1, 0], [-1, 0], [0, 1], [0, -1]] if y % 2 == 0 else [[0, 1], [0, -1], [1, 0], [-1, 0]]):
+		for way: Variant in ([[1, 0], [-1, 0], [0, 1], [0, -1]] if y % 2 == 0 else [[0, 1], [0, -1], [1, 0], [-1, 0]]):
 			var along_x := int(way[0]) != 0
 			var px := x if int(way[0]) >= 0 else x - int(length) + 1
 			var pz := z if int(way[1]) >= 0 else z - int(length) + 1
@@ -861,8 +863,8 @@ static func _strip(g: Grid, kept: PackedByteArray, used: PackedByteArray, x: int
 ## whether it goes down wherever it fits]`.
 static func _sizes_largest_first() -> Array:
 	var out: Array = []
-	for family in [["plate", 1], ["brick", 3]]:
-		for s in (Assembly.KINDS[String(family[0])] as Dictionary)["sizes"]:
+	for family: Variant in [["plate", 1], ["brick", 3]]:
+		for s: Variant in (Assembly.KINDS[String(family[0])] as Dictionary)["sizes"]:
 			var a: Array = s
 			var w := int(a[0])
 			var d := int(a[1])
@@ -957,7 +959,7 @@ static func _ordered(parts: Array, w: int, d: int) -> Dictionary:
 	var at := {}
 	for i in parts.size():
 		var q: Dictionary = parts[i]
-		for c in Assembly.cells_of(String(q["kind"]), int(q["w"]), int(q["d"]), int(q["turn"]), int(q["x"]), int(q["z"]),
+		for c: Variant in Assembly.cells_of(String(q["kind"]), int(q["w"]), int(q["d"]), int(q["turn"]), int(q["x"]), int(q["z"]),
 			int(q["l"])):
 			at[Assembly._key(int(c[0]), int(c[1]), int(c[2]))] = i
 	var links: Array = []
@@ -1001,7 +1003,7 @@ static func _ordered(parts: Array, w: int, d: int) -> Dictionary:
 	while not open_set.is_empty():
 		var pick := -1
 		var key := Vector3(INF, INF, INF)
-		for i in open_set:
+		for i: Variant in open_set:
 			var q: Dictionary = parts[int(i)]
 			var here := Vector2(float(q["x"]), float(q["z"]))
 			var k := Vector3(float(q["section"]), float(q["l"]), here.distance_squared_to(last))
@@ -1013,11 +1015,11 @@ static func _ordered(parts: Array, w: int, d: int) -> Dictionary:
 		last = Vector2(float(q["x"]), float(q["z"]))
 		open_set.erase(pick)
 		left.erase(pick)
-		for other in links[pick]:
+		for other: Variant in links[pick]:
 			if left.has(other):
 				open_set[other] = true
 	var floating: Array = []
-	for i in left:
+	for i: Variant in left:
 		floating.append(parts[int(i)])
 	out.append_array(floating)
 	return {"parts": out, "floating": floating}
@@ -1046,7 +1048,7 @@ static func _solid_foot_at(q: Dictionary, x: int, z: int) -> bool:
 ## What lies over or under what hangs is to run across it: its cells marked for [method _lay]. Whether any were new.
 static func _bridged(g: Grid, floating: Array, bridge: Dictionary) -> bool:
 	var any := false
-	for f in floating:
+	for f: Variant in floating:
 		var q: Dictionary = f
 		var size := Assembly.turned_size(int(q["w"]), int(q["d"]), int(q["turn"]))
 		var above := int(q["l"]) + int((Assembly.KINDS[String(q["kind"])] as Dictionary)["h"])
@@ -1064,7 +1066,7 @@ static func _bridged(g: Grid, floating: Array, bridge: Dictionary) -> bool:
 ## under it come back down to what is under them. Whether any did: what hangs over cells nobody wrote is for its designer to say.
 static func _pillars(g: Grid, floating: Array, extra: Dictionary, reach: int) -> bool:
 	var any := false
-	for f in floating:
+	for f: Variant in floating:
 		var q: Dictionary = f
 		var size := Assembly.turned_size(int(q["w"]), int(q["d"]), int(q["turn"]))
 		var h := int((Assembly.KINDS[String(q["kind"])] as Dictionary)["h"])

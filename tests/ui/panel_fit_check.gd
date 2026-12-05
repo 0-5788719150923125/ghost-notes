@@ -318,7 +318,7 @@ func _check_the_old_arrangement_overflows() -> void:
 func _rows_in(body: Control) -> int:
 	var n := 0
 	for r in body.get_children():
-		n += _rows_of(r) if (r is LookCard or r is FormatCard or r is BookendsCard or r is VoiceCard) else 1
+		n += _rows_of(r) if (r is FormatCard or r is FacetCard or r is VoiceCard) else 1
 	return n
 
 

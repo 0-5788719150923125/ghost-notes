@@ -301,7 +301,7 @@ func reset_show() -> void:
 	set_focus_in(0.0)
 	part_way = false
 	set_opening(Openings.DEFAULT)
-	for k in filters.keys():
+	for k: Variant in filters.keys():
 		set_filter(String(k), 0.0)
 	set_subtitle_reveal("karaoke")
 	set_tonemap_all(Tonemaps.DEFAULT, {})
@@ -338,6 +338,42 @@ func set_focus_in(v: float) -> void:
 		return
 	focus_in = s
 	_save_pacing()
+
+
+## The note's facet [param facet] [param property] at [param v] ([Things], its entry [constant Things.NOTE]), as the show plays
+## it.
+func take_facet(facet: String, property: String, v: Variant) -> void:
+	if facet == "look":
+		_take_look(property, v)
+		return
+	match facet + "." + property:
+		"bookends.intro":
+			set_intro_hold(float(v))
+		"bookends.focus":
+			set_focus_in(float(v))
+		"bookends.outro":
+			set_outro_hold(float(v))
+		"bookends.opening":
+			set_opening(String(v))
+		_:
+			push_error("Director: the show plays no %s.%s" % [facet, property])
+
+
+## The note's look at [param property] (facet `look`): a filter's amount, the tonemapper, a tonemapper's own adjustment
+## (`<tonemapper>_<adjustment>`, kept for it alone) or how the subtitles reveal a line.
+func _take_look(property: String, v: Variant) -> void:
+	var tm := property.get_slice("_", 0)
+	var adj := property.trim_prefix(tm + "_")
+	if Filters.REGISTRY.has(property):
+		set_filter(property, float(v))
+	elif property == "tonemap":
+		set_tonemap(String(v))
+	elif property == "subtitles":
+		set_subtitle_reveal(String(v))
+	elif Tonemaps.REGISTRY.has(tm) and Tonemaps.ADJUSTMENTS.has(adj):
+		set_tonemap_adjust(adj, float(v), tm)
+	else:
+		push_error("Director: the show plays no look.%s" % property)
 
 
 ## How the show opens through its intro ([constant Openings.ROWS]); an unknown key is none. Like the
@@ -481,22 +517,24 @@ func set_tonemap(key: String) -> void:
 	_push_tonemap()
 
 
-## One adjustment of the tonemapper chosen now ([constant Tonemaps.ADJUSTMENTS]), kept for it alone.
-func set_tonemap_adjust(name: String, value: float) -> void:
-	if not Tonemaps.ADJUSTMENTS.has(name):
+## One adjustment of tonemapper [param key] (the one chosen now where empty, [constant Tonemaps.ADJUSTMENTS]), kept for it alone.
+func set_tonemap_adjust(name: String, value: float, key := "") -> void:
+	var tm := tonemap if key.is_empty() else key
+	if not Tonemaps.ADJUSTMENTS.has(name) or not Tonemaps.REGISTRY.has(tm):
 		return
-	var a := tonemap_adjustments()
+	var a := tonemap_adjustments(tm)
 	var v := float(Tonemaps.sanitize({name: value})[name])
 	if is_equal_approx(v, float(a[name])):
 		return
 	a[name] = v
-	# back at its preset it is forgotten: a note's block names only what someone moved
+	# back at its preset it is forgotten
 	if a == Tonemaps.sanitize({}):
-		tonemap_adjust.erase(tonemap)
+		tonemap_adjust.erase(tm)
 	else:
-		tonemap_adjust[tonemap] = a
+		tonemap_adjust[tm] = a
 	_save_pacing()
-	_push_tonemap()
+	if tm == tonemap:
+		_push_tonemap()
 
 
 ## [param key]'s adjustments (the chosen tonemapper's when empty), every one named: its own, else neutral.
@@ -504,8 +542,7 @@ func tonemap_adjustments(key := "") -> Dictionary:
 	return Tonemaps.sanitize(tonemap_adjust.get(tonemap if key.is_empty() else key, {}))
 
 
-## Every tonemapper's adjustments and the chosen [param key], as a note's block arrives ([method
-## LookCard.apply]): one push for the lot.
+## Every tonemapper's adjustments and the chosen [param key] at once (a note starting from nothing): one push for the lot.
 func set_tonemap_all(key: String, adjust: Dictionary) -> void:
 	tonemap_adjust = _tonemap_kept(adjust)
 	tonemap = Tonemaps.known(key)
@@ -517,7 +554,7 @@ func set_tonemap_all(key: String, adjust: Dictionary) -> void:
 func _tonemap_kept(adjust: Variant) -> Dictionary:
 	var out := {}
 	if adjust is Dictionary:
-		for k in adjust:
+		for k: Variant in adjust:
 			if Tonemaps.REGISTRY.has(String(k)):
 				out[String(k)] = Tonemaps.sanitize(adjust[k])
 	return out
@@ -539,8 +576,8 @@ func resolved_filters(turned := true) -> Dictionary:
 	var out: Dictionary = (over as Dictionary).duplicate() if over is Dictionary else Filters.sanitize(filters)
 	# what a part of the show turns of it now ([method turn_look]: a stage's flags), live or in a render
 	if turned:
-		for who in _turned:
-			for k in (_turned[who] as Dictionary):
+		for who: Variant in _turned:
+			for k: Variant in (_turned[who] as Dictionary):
 				out[k] = float((_turned[who] as Dictionary)[k])
 		out = Filters.sanitize(out)
 	return out
@@ -550,7 +587,7 @@ func resolved_filters(turned := true) -> Dictionary:
 func turn_look(who: String, dials: Dictionary) -> void:
 	var was: Dictionary = _turned.get(who, {})
 	var same := was.size() == dials.size()
-	for k in dials:
+	for k: Variant in dials:
 		same = same and was.has(k) and absf(float(was[k]) - float(dials[k])) < 0.002
 	if same:
 		return
@@ -674,7 +711,7 @@ func _save_pacing() -> void:
 	if nested:
 		return
 	var values := show_values()
-	for key in values:
+	for key: Variant in values:
 		Settings.write("director", key, values[key])
 
 
@@ -705,10 +742,11 @@ func pick(at: Vector2) -> Dictionary:
 	var seen := Filters.lens((at - frame_rect.position) / frame_rect.size, fisheye(), frame_rect.size.aspect())
 	# what the format shows first (a table names its things), then the scene
 	var picker: Object = _format.answerer("pick") if _format != null and is_instance_valid(_format) else null
-	for who in [picker, _current]:
-		if who == null or not is_instance_valid(who) or not who.has_method("pick") or not (who as Node).is_inside_tree():
+	for who: Variant in [picker, _current]:
+		if who == null or not is_instance_valid(who) or not (who as Object).has_method("pick") \
+			or not (who as Node).is_inside_tree():
 			continue
-		var hit: Dictionary = who.call("pick", seen * (who as Node).get_viewport().get_visible_rect().size)
+		var hit: Dictionary = (who as Object).call("pick", seen * (who as Node).get_viewport().get_visible_rect().size)
 		if not hit.is_empty():
 			return hit
 	return {}
@@ -2085,7 +2123,7 @@ func _make_scene() -> GhostScene:
 	# the auto-mode pacing bounds (see _scaled_bound).
 	_cur_sens = clampf(float(entry.get("sensitivity", 1.0)), 0.05, 20.0)
 	var ex: Dictionary = entry["exit_spec"]
-	for k in ["hold", "min", "max"]:
+	for k: Variant in ["hold", "min", "max"]:
 		if ex.has(k):
 			ex[k] = float(ex[k]) / _cur_sens
 	scene.exit_spec = ex

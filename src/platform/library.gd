@@ -18,11 +18,7 @@ static var discard: Callable = Callable()
 ## Whether this process may write the library: one moved aside ([member root], a test's own) always; the author's only from a
 ## session that may write the author's things - the Settings autoload where it runs, and never from a process without it.
 static func writable() -> bool:
-	if root != ROOT:
-		return true
-	var tree := Engine.get_main_loop() as SceneTree
-	var s: Node = tree.root.get_node_or_null("Settings") if tree != null and tree.root != null else null
-	return s != null and not bool(s.call("is_read_only"))
+	return root != ROOT or Files.authors_writable()
 
 
 ## The folder of shelf [param name], absolute.

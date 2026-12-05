@@ -69,7 +69,7 @@ static func line(text: String, values: Dictionary, now := {}) -> String:
 		var told := values.has(k) or String(Registry.field(ROWS, k, "takes", "")).is_empty()
 		gap = gap or (told and str(v.get(k, "")).strip_edges().is_empty())
 	var out := dated(text, values, now)
-	for k in v:
+	for k: Variant in v:
 		out = out.replace("%" + str(k) + "%", str(v[k]).strip_edges())
 	if not gap:
 		return out.strip_edges()
@@ -89,7 +89,7 @@ static func fill(text: String, values: Dictionary, now := {}) -> String:
 		return text
 	var v := _values(values)
 	var out := dated(text, values, now)
-	for k in v:
+	for k: Variant in v:
 		out = out.replace("%" + str(k) + "%", str(v[k]).strip_edges())
 	return out
 
@@ -100,7 +100,7 @@ static func dated(text: String, values := {}, now := {}) -> String:
 	if not text.contains("%"):
 		return text
 	var out := text
-	for k in ROWS:
+	for k: String in ROWS:
 		var takes := String(Registry.field(ROWS, k, "takes", ""))
 		if takes.is_empty():
 			continue
@@ -134,7 +134,7 @@ static func named_in(text: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	if not text.contains("%"):
 		return out
-	for k in ROWS:
+	for k: String in ROWS:
 		if _rx(pattern(String(k))).search(text) != null:
 			out.append(String(k))
 	return out
@@ -154,7 +154,7 @@ static func unfilled(text: String, values: Dictionary) -> PackedStringArray:
 ## date ..." - only those it fills ([method unfilled]).
 static func said(values: Dictionary) -> String:
 	var parts := PackedStringArray()
-	for k in ROWS:
+	for k: String in ROWS:
 		if bool(Registry.field(ROWS, k, "always", false)) or values.has(k):
 			parts.append("%s is %s" % [Registry.label(ROWS, k), Registry.blurb(ROWS, k)])
 	return "%s." % "; ".join(parts) if not parts.is_empty() else ""
@@ -257,7 +257,7 @@ static func _rx(p: String) -> RegEx:
 ## Every row's key filled empty, then [param values] over them: the dates are [method dated]'s.
 static func _values(values: Dictionary) -> Dictionary:
 	var v := {}
-	for k in ROWS:
+	for k: String in ROWS:
 		v[k] = ""
 	v.merge(values, true)
 	return v

@@ -50,7 +50,7 @@ func _init(walked: Dictionary, step_shapes := {}, own_fields: Array = [], named 
 	shapes = step_shapes
 	own = own_fields
 	makers_named = named
-	for other in rows:
+	for other: Variant in rows:
 		var lead := String((rows[other] as Dictionary).get("with", ""))
 		if not lead.is_empty():
 			(_besides.get_or_add(lead, []) as Array).append(other)
@@ -60,7 +60,7 @@ func _init(walked: Dictionary, step_shapes := {}, own_fields: Array = [], named 
 func steps_of(ep: Object) -> Array:
 	var shape := String(ep.call("step_shape")) if not shapes.is_empty() else ""
 	var out: Array = []
-	for key in rows:
+	for key: Variant in rows:
 		var row: Dictionary = rows[key]
 		if row.has("with") or not _applies(ep, row, shape):
 			continue
@@ -69,10 +69,10 @@ func steps_of(ep: Object) -> Array:
 			continue
 		var beside: Array = (_besides.get(key, []) as Array).filter(
 			func(other: String) -> bool: return _applies(ep, rows[other], shape))
-		for k in _each(ep, row):
+		for k: Variant in _each(ep, row):
 			if _keeps(ep, row, k):
 				out.append(filled(key, k))
-			for other in beside:
+			for other: Variant in beside:
 				if _keeps(ep, rows[other], k):
 					out.append(filled(other, k))
 	return out
@@ -86,12 +86,12 @@ func needs_of(ep: Object, step: String) -> Array:
 	var row: Dictionary = rows[key]
 	var k: Variant = k_of(step) if key.ends_with(":K") else null
 	var list: Array = row.get("needs", [])
-	for pair in row.get("needs_when", []):
+	for pair: Variant in row.get("needs_when", []):
 		if bool(ep.call(String(pair[0]))):
 			list = pair[1]
 			break
 	var out: Array = []
-	for item in list:
+	for item: Variant in list:
 		var text := String(item)
 		var at := text.find(" if ")
 		if at >= 0:
@@ -118,7 +118,7 @@ func every(ep: Object, key: String) -> Array:
 	var out: Array = []
 	if not row.has("each"):
 		return out
-	for k in _each(ep, row):
+	for k: Variant in _each(ep, row):
 		if _keeps(ep, row, k):
 			out.append(filled(key, k))
 	return out
@@ -169,7 +169,7 @@ static func filled(key: String, k: Variant) -> String:
 
 ## Field [param field] of [param row], or the first of its `<field>_when` pairs whose predicate holds in [param ep].
 static func _chosen(ep: Object, row: Dictionary, field: String) -> Variant:
-	for pair in row.get(field + "_when", []):
+	for pair: Variant in row.get(field + "_when", []):
 		if bool(ep.call(String(pair[0]))):
 			return pair[1]
 	return row.get(field, "")
@@ -182,17 +182,17 @@ static func _each(ep: Object, row: Dictionary) -> Array:
 func _applies(ep: Object, row: Dictionary, shape: String) -> bool:
 	if row.has("shapes") and not (row["shapes"] as Array).has(shape):
 		return false
-	for p in row.get("when", []):
+	for p: Variant in row.get("when", []):
 		if not bool(ep.call(String(p))):
 			return false
-	for p in row.get("unless", []):
+	for p: Variant in row.get("unless", []):
 		if bool(ep.call(String(p))):
 			return false
 	return true
 
 
 static func _keeps(ep: Object, row: Dictionary, k: Variant) -> bool:
-	for p in row.get("keep", []):
+	for p: Variant in row.get("keep", []):
 		if not bool(ep.call(String(p), k)):
 			return false
 	return true
@@ -213,15 +213,15 @@ func problems(episode: Object, producer: Object) -> PackedStringArray:
 	var out := PackedStringArray()
 	var seen: Array = []
 	var bys := {}
-	for key in rows:
+	for key: Variant in rows:
 		var row: Dictionary = rows[key]
 		var at := "the row '%s'" % key
 		var numbered := String(key).ends_with(":K")
 		var given := 1 if numbered else 0
-		for f in ["label", "blurb"]:
+		for f: Variant in ["label", "blurb"]:
 			if not (row.get(f) is String) or String(row[f]).is_empty():
 				out.append("%s has no %s" % [at, f])
-		for s in row.get("shapes", []):
+		for s: Variant in row.get("shapes", []):
 			if not shapes.has(String(s)):
 				out.append("%s names the shape '%s', which the walk has not" % [at, s])
 		if numbered != (row.has("each") or row.has("with")):
@@ -231,18 +231,18 @@ func problems(episode: Object, producer: Object) -> PackedStringArray:
 			var lead := String(row["with"])
 			if not seen.has(lead) or not (rows[lead] as Dictionary).has("each") or row.has("each"):
 				out.append("%s is made beside '%s', which is no earlier row made once each" % [at, lead])
-		for p in row.get("when", []) + row.get("unless", []):
+		for p: Variant in row.get("when", []) + row.get("unless", []):
 			_takes(out, episode, String(p), 0, at)
-		for p in row.get("keep", []):
+		for p: Variant in row.get("keep", []):
 			_takes(out, episode, String(p), 1, at)
 		if row.has("each"):
 			_takes(out, episode, String(row["each"]), 1 if row.has("of") else 0, at)
 		var lists: Array = [row.get("needs", [])]
-		for pair in row.get("needs_when", []):
+		for pair: Variant in row.get("needs_when", []):
 			_takes(out, episode, String(pair[0]), 0, at)
 			lists.append(pair[1])
-		for list in lists:
-			for item in list:
+		for list: Variant in lists:
+			for item: Variant in list:
 				var text := String(item)
 				var cut := text.find(" if ")
 				if cut >= 0:
@@ -257,7 +257,7 @@ func problems(episode: Object, producer: Object) -> PackedStringArray:
 				elif text.ends_with(":K") or text.ends_with(":K-1"):
 					if not numbered:
 						out.append("%s needs '%s', but has no K" % [at, text])
-		for f in row:
+		for f: Variant in row:
 			if not ["label", "blurb"].has(String(f)) and not FIELDS.has(String(f)) and not own.has(String(f)):
 				out.append("%s has the field '%s', which no reader knows" % [at, f])
 		if row.has("by"):
@@ -274,10 +274,10 @@ func problems(episode: Object, producer: Object) -> PackedStringArray:
 		if row.has("resumes") and not ResourceLoader.exists(String(row["resumes"])):
 			out.append("%s resumes with %s, which is no script" % [at, row["resumes"]])
 		var rules: Array = [row["rules"]] if row.has("rules") else []
-		for pair in row.get("rules_when", []):
+		for pair: Variant in row.get("rules_when", []):
 			_takes(out, episode, String(pair[0]), 0, at)
 			rules.append(pair[1])
-		for r in rules:
+		for r: Variant in rules:
 			if not FileAccess.file_exists("%s/%s.yaml" % [Rules.DIR, r]):
 				out.append("%s is told by rules/%s.yaml, which is not there" % [at, r])
 		var takes := String(row.get("takes", ""))
@@ -285,10 +285,10 @@ func problems(episode: Object, producer: Object) -> PackedStringArray:
 			out.append("%s takes '%s', which no maker is handed" % [at, takes])
 		if makers_named or row.has("maker"):
 			var named: Array = [row.get("maker", "")]
-			for pair in row.get("maker_when", []):
+			for pair: Variant in row.get("maker_when", []):
 				_takes(out, episode, String(pair[0]), 0, at)
 				named.append(pair[1])
-			for m in named:
+			for m: Variant in named:
 				_takes(out, producer, String(m), 0 if takes.is_empty() else 1, at)
 		seen.append(key)
 	return out

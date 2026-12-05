@@ -287,14 +287,14 @@ func _start(name: String) -> void:
 		return
 	var cfg: Dictionary = ReadingPanel.SLOT_DEFAULTS.duplicate(true)
 	var v: Dictionary = e["voice"]
-	for k in v:
+	for k: Variant in v:
 		cfg[k] = (v[k] as Dictionary).duplicate(true) if v[k] is Dictionary else v[k]
 	if not cast.listed(String(cfg["voice"])):
 		return
 	var text := sample_text()
 	var chunks: Array = ReadingPlan.cut(text, 0)["chunks"]
 	ReadingPlan.place(chunks, text)
-	for c in chunks:
+	for c: Variant in chunks:
 		(c as Dictionary)["speaker"] = String(e["name"])
 	_making = {"name": String(e["name"]), "cfg": cfg, "path": path, "chunks": chunks, "req": {}, "got": {}}
 	var panel := cast.panel
@@ -385,6 +385,6 @@ func _abandon(again: bool) -> void:
 
 
 func _forget_own() -> void:
-	for p in (_making.get("got", {}) as Dictionary).values():
+	for p: Variant in (_making.get("got", {}) as Dictionary).values():
 		if bool((p as Dictionary).get("own", false)):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(String((p as Dictionary)["wav"])))

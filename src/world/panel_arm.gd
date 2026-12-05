@@ -81,9 +81,9 @@ func place(side: float, r: RandomNumberGenerator, jitter_turn: float, sights: Ar
 	var best := INF
 	var best_xf := Transform3D()
 	var best_clamp := Vector2(side * 0.3, _far + _clamp_in)
-	for x in _xs:
-		for z in _zs:
-			for h in _hs:
+	for x: Variant in _xs:
+		for z: Variant in _zs:
+			for h: Variant in _hs:
 				var c := Vector3(side * float(x), _y + float(h), float(z))
 				var b := Basis.looking_at(c - _eye, Vector3.UP).rotated(Vector3.UP,
 					deg_to_rad(r.randf_range(-jitter_turn, jitter_turn)))
@@ -91,7 +91,7 @@ func place(side: float, r: RandomNumberGenerator, jitter_turn: float, sights: Ar
 				var head := xf * Vector3(0, 0, -panel.z * 0.5 - 0.05)
 				var clamp := best_clamp
 				var near := INF
-				for f in free:
+				for f: Variant in free:
 					var dd := (f as Vector2).distance_to(Vector2(head.x, head.z))
 					if dd < near:
 						near = dd
@@ -143,7 +143,7 @@ func meets(arm: Array) -> int:
 			var sq := PackedVector2Array([Vector2(p.x - 0.02, p.z - 0.02), Vector2(p.x + 0.02, p.z - 0.02),
 				Vector2(p.x + 0.02, p.z + 0.02),
 				Vector2(p.x - 0.02, p.z + 0.02)])
-			for o in bodies:
+			for o: Variant in bodies:
 				if (bodies[o] as AABB).grow(0.02).has_point(p) \
 					and Layout.meets(sq, p.y - 0.02, p.y + 0.02, _standing["parts"][o]):
 					n += 1
@@ -170,7 +170,7 @@ func through(arm: Array, xf: Transform3D) -> int:
 func clamp_in(clamp: Vector2) -> bool:
 	var sq := PackedVector2Array([clamp + Vector2(-0.03 - _margin, -0.04), clamp + Vector2(0.03 + _margin, -0.04),
 		clamp + Vector2(0.03 + _margin, 0.035 + _margin), clamp + Vector2(-0.03 - _margin, 0.035 + _margin)])
-	for o in _standing["bodies"]:
+	for o: Variant in _standing["bodies"]:
 		if Layout.meets(sq, _y, _y + 0.5, _standing["parts"][o]):
 			return true
 	return false
@@ -182,7 +182,7 @@ func clamp_in(clamp: Vector2) -> bool:
 func fold(xf: Transform3D, clamp: Vector2) -> Array:
 	var best: Array = []
 	var least := 1 << 30
-	for lean in _leans:
+	for lean: Variant in _leans:
 		var arm := joints(xf, clamp, float(lean))
 		if arm.is_empty():
 			return arm
@@ -219,7 +219,7 @@ func misfit(xf: Transform3D, clamp: Vector2, sights: Array, glass_eye: Callable,
 		hi = maxf(hi, w.y)
 	var grown := Geometry2D.offset_polygon(Geometry2D.convex_hull(flat), _margin)
 	var room := (block["world"] as AABB).grow(_margin)
-	for o in bodies:
+	for o: Variant in bodies:
 		if room.intersects(bodies[o]) and Layout.meets(grown[0], lo - _margin, hi + _margin, _standing["parts"][o]):
 			bad += 1000.0
 	bad += 1000.0 * (meets(arm) + through(arm, xf))
@@ -231,12 +231,12 @@ func misfit(xf: Transform3D, clamp: Vector2, sights: Array, glass_eye: Callable,
 	for i in 5:
 		for j in 3:
 			pts.append(xf * Vector3((0.2 * i - 0.4) * glass.x, (0.35 * j - 0.35) * glass.y, panel.z * 0.5 + 0.001))
-	for eye in [_eye, glass_eye.call(xf * Vector3(0, 0, panel.z * 0.5), xf.basis.z)]:
+	for eye: Variant in [_eye, glass_eye.call(xf * Vector3(0, 0, panel.z * 0.5), xf.basis.z)]:
 		var mine := Layout.sight(pts, eye, "panel", 0.0)
-		for o in bodies:
+		for o: Variant in bodies:
 			bad += Layout.hidden(_standing["blocks"][o], mine)
 	bad += 1.0 - in_frame(pts, home, _aspect)
-	for sg in sights:
+	for sg: Variant in sights:
 		bad += maxf(Layout.hidden([block], sg) - float(sg["most"]), 0.0)
 	return bad
 

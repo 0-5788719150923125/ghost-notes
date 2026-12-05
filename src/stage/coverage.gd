@@ -1,12 +1,18 @@
 extends RefCounted
 class_name Coverage
 
-## Coverage - whom a scene's camera is on at each moment, as a television cartoon covers talk (next/cartoon.md): the scene's
-## home shot as it comes up, then close on whoever says a line long enough to be seen saying it, and back to the home shot
-## for a line by someone the scene does not show (a narrator) or once the talk has stayed close for [constant CLOSE_MOST]. A
-## line too short to cut for is heard over the shot that is up, and no shot is held less than [constant HOLD]. A pure
-## function of who the scene shows, the lines said over it and when it is up, so any player of shots - a picture book's
-## pages, a cartoon's stage - covers a scene the same way.
+## Coverage - whom a scene's camera is on at each moment, as a television cartoon covers talk (next/animation_study.md): the
+## scene's home shot as it comes up, then close on whoever says a line long enough to be seen saying it; the home shot again
+## for a line by someone the scene does not show (a narrator), for a quick back-and-forth between those it shows, and once
+## the talk has stayed close for [constant CLOSE_MOST]. A line too short to cut for is heard over the shot that is up, and
+## no shot is held less than [constant HOLD].
+##
+## A CUT NEVER SITS ON THE VOICE. An answer after a pause is cut to in that pause, its speaker seen hearing the last line
+## land: half the pause ahead of its first word, within [constant BEFORE] and [constant BEFORE_MOST]. A voice on the last
+## line's heels is heard over the shot that is up, and the picture follows it by [constant AFTER].
+##
+## A pure function of who the scene shows, the lines said over it and when it is up, so any player of shots - a picture
+## book's pages, a cartoon's stage - covers a scene the same way.
 ##
 ## Test: tests/stage/coverage_unit.gd.
 
@@ -17,9 +23,18 @@ const LINE_LEAST := 1.4
 ## The least a shot is held (s).
 const HOLD := 1.6
 ## How long close shots may run one after another before the next change of speaker goes back to the home shot (s).
-const CLOSE_MOST := 14.0
-## How far ahead of a line's first word the cut to its speaker comes (s).
-const LEAD := 0.12
+const CLOSE_MOST := 10.0
+## The least pause before a line for it to be an answer, cut to before its first word (s).
+const PAUSE := 0.25
+## The least and the most a cut to an answer comes ahead of its first word (s).
+const BEFORE := 0.45
+const BEFORE_MOST := 1.0
+## How long a voice on the last line's heels is heard before the picture follows it (s).
+const AFTER := 0.35
+## A line shorter than this, with another speaker's as short just before or after it, is a quick back-and-forth (s)...
+const QUICK := 3.0
+## ...when the two are no further apart than this (s).
+const EXCHANGE := 0.6
 ## The least of a line still to come for a cut to its speaker to be worth making (s).
 const WORTH := 0.8
 
@@ -32,21 +47,25 @@ static func shots(shown: PackedStringArray, lines: Array, from: float, to: float
 	var on := ""
 	var last_at := from
 	var close_since := INF
-	for l in lines:
-		var d: Dictionary = l
+	var ended := -INF
+	for i in lines.size():
+		var d: Dictionary = lines[i]
 		var t0 := float(d["t0"])
 		var t1 := float(d["t1"])
+		var pause := t0 - ended
+		ended = maxf(ended, t1)
 		if t1 <= from + OPENS or t0 >= to:
 			continue
 		if t1 - t0 < LINE_LEAST:
 			continue
 		var who := String(d["who"])
-		var want := who if shown.has(who) else ""
+		var want := who if shown.has(who) and not _quick(shown, lines, i) else ""
 		if want == on:
 			continue
 		if not want.is_empty() and not on.is_empty() and t0 - close_since >= CLOSE_MOST:
 			want = ""
-		var at := maxf(maxf(t0 - LEAD, last_at + HOLD), from + OPENS)
+		var cue := t0 + AFTER if pause < PAUSE else t0 - clampf(pause * 0.5, BEFORE, BEFORE_MOST)
+		var at := maxf(maxf(cue, last_at + HOLD), from + OPENS)
 		if at >= to or (not want.is_empty() and t1 - at < WORTH):
 			continue
 		out.append({"at": at, "on": want})
@@ -68,3 +87,20 @@ static func at(shots: Array, t: float) -> int:
 		else:
 			break
 	return k
+
+
+# Whether line [param i] is one of a quick back-and-forth between speakers the scene shows.
+static func _quick(shown: PackedStringArray, lines: Array, i: int) -> bool:
+	var d: Dictionary = lines[i]
+	if float(d["t1"]) - float(d["t0"]) >= QUICK:
+		return false
+	for j: int in [i - 1, i + 1]:
+		if j < 0 or j >= lines.size():
+			continue
+		var e: Dictionary = lines[j]
+		var first: Dictionary = e if j < i else d
+		var then: Dictionary = d if j < i else e
+		if String(e["who"]) != String(d["who"]) and shown.has(String(e["who"])) \
+				and float(e["t1"]) - float(e["t0"]) < QUICK and float(then["t0"]) - float(first["t1"]) < EXCHANGE:
+			return true
+	return false

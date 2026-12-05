@@ -83,7 +83,7 @@ var _heard := {}                  # a row made while the receiver's voice spoke 
 var _task := -1                   # the waterfall being made again on a worker ([method _seek_refill]), and what it hands back
 var _box := {}
 var _next := {}                   # a refill asked for while one runs: started once that one is in, which is then stale
-var _open_seen = null             # what the receiver is open on, as last handed, and as a row reads it ([Stretches])
+var _open_seen: Variant = null             # what the receiver is open on, as last handed, and as a row reads it ([Stretches])
 var _open_n := -1
 var _open := Stretches.new()
 # what each column keeps from row to row ([method _columns])
@@ -107,7 +107,7 @@ class Stretches:
 
 	static func of(open: Array) -> Stretches:
 		var st := Stretches.new()
-		for s in open:
+		for s: Variant in open:
 			var d: Dictionary = s
 			st.t.append(float(d["t"]))
 			st.t1.append(float(d["t1"]))
@@ -315,7 +315,7 @@ static func _key(under: PackedFloat64Array, u: float) -> float:
 ## Spans `[[from, to], ...]` as one packed list, each pair in turn.
 static func _spans(spans: Array) -> PackedFloat64Array:
 	var out := PackedFloat64Array()
-	for s in spans:
+	for s: Variant in spans:
 		out.append(float((s as Array)[0]))
 		out.append(float((s as Array)[1]))
 	return out
@@ -450,7 +450,7 @@ static func _made(to: int, open: Stretches, heard: Dictionary, powered: bool, lu
 func _keep(r: int, bands: PackedFloat32Array) -> void:
 	_heard[r] = bands
 	if _heard.size() > HEARD_MOST:
-		for k in _heard.keys():
+		for k: Variant in _heard.keys():
 			if absi(int(k) - r) > HEARD_MOST / 2:
 				_heard.erase(k)
 

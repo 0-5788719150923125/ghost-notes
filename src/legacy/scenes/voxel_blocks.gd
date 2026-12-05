@@ -37,13 +37,13 @@ var _sch: Scheme
 const FIELDS := {
 	"scale": {"label": "Scale", "type": "choice", "options": "SCALES", "default": null,
 		"blurb": "The scale the equalizer is built at: a small plot, a terrace that overflows the frame, or a vast city with the camera down among the blocks."},
-	"terrace_still": {"label": "Terrace stillness", "type": "num", "range": [0.2, 0.65], "default": null,
+	"terrace_still": {"label": "Terrace stillness", "type": "number", "range": [0.2, 0.65], "default": null,
 		"blurb": "How many of a terrace's columns stand still as a skyline instead of moving with the music."},
-	"city_still": {"label": "City stillness", "type": "num", "range": [0.45, 0.8], "default": null,
+	"city_still": {"label": "City stillness", "type": "number", "range": [0.45, 0.8], "default": null,
 		"blurb": "How many of a city's columns stand still as a skyline instead of moving with the music."},
-	"tile": {"label": "Tile size", "type": "num", "range": [0.050, 0.095], "default": null,
+	"tile": {"label": "Tile size", "type": "number", "range": [0.050, 0.095], "default": null,
 		"blurb": "How wide each block's tile is, when the build is a small plot."},
-	"pitch": {"label": "View pitch", "type": "num", "range": [0.40, 0.66], "default": null,
+	"pitch": {"label": "View pitch", "type": "number", "range": [0.40, 0.66], "default": null,
 		"blurb": "How steeply the view looks down on the blocks."},
 }
 

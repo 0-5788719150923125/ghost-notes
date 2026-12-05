@@ -21,7 +21,7 @@ class_name LikenessPart
 ## drawn before, so a seek lands where it should and an export draws what was heard.
 
 # What it reads of the format it is a part of ([Format]): asked of it, never held.
-var key:
+var key: String:
 	get:
 		return format.key
 	set(x):
@@ -52,7 +52,7 @@ func doc_forget() -> void:
 
 const SHADER := preload("res://src/likeness/likeness_warp.gdshader")
 
-var _subs = null
+var _subs: Variant = null
 var _doc_key := ""
 var _ready_set := false
 var _why := ""
@@ -65,7 +65,7 @@ var _phones_n := -1
 var _now := 0.0
 var _tried_ms := 0                 # when a set that was not ready was last tried
 
-var _back: Node2D
+var _back: Back
 var _room: Room
 var _layer: Warp
 var _front: Room
@@ -217,7 +217,7 @@ func owns_bookend() -> bool:
 
 
 ## The words stay the overlay's to show.
-func bind_captions(subs) -> bool:
+func bind_captions(subs: Variant) -> bool:
 	_subs = subs
 	_doc_key = ""
 	doc_forget()
@@ -231,17 +231,17 @@ func on_stage_resized(sz: Vector2) -> void:
 	_back.queue_redraw()
 	var src := _face.size if _ready_set else Vector2(1920, 1080)
 	var k := minf(sz.x / src.x, sz.y / src.y)
-	for n in [_room, _layer, _splat_layer, _front]:
+	for n: Variant in [_room, _layer, _splat_layer, _front]:
 		(n as Node2D).scale = Vector2(k, k)
 		(n as Node2D).position = (sz - src * k) * 0.5
 	_note.position = Vector2(sz.x * 0.1, sz.y * 0.3)
 	_note.size = Vector2(sz.x * 0.8, sz.y * 0.4)
 
 
-func advance(_features, _delta: float, _bookend: float) -> void:
+func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	var t := maxf(feed.show_time(), 0.0)
 	_ensure_doc()
-	_now = _subs.now() if _subs != null and is_instance_valid(_subs) else t
+	_now = float((_subs as Object).call(&"now")) if _subs != null and is_instance_valid(_subs) else t
 	_note.visible = not _ready_set
 	if not _ready_set:
 		# an actor still being made is tried again every few seconds: its set may be ready now
@@ -400,7 +400,7 @@ func _load_splat(sd: String, dir: String, k: int) -> String:
 	_bone_axes = []
 	_bone_unit = PackedFloat32Array()
 	_bone_shown = PackedByteArray()
-	for bd in sp.get("bones", []):
+	for bd: Variant in sp.get("bones", []):
 		var o: Array = (bd as Dictionary)["origin"]
 		var ax: Array = (bd as Dictionary)["axes"]
 		_bone_at.append(Vector3(o[0], o[1], o[2]))
@@ -427,7 +427,7 @@ func _load_splat(sd: String, dir: String, k: int) -> String:
 	_look_faces = {}
 	_look_exprs = {}
 	var looks: Dictionary = (poses as Dictionary).get("looks", {})
-	for g in looks:
+	for g: Variant in looks:
 		var d: Array = looks[g]
 		var look := _still_scores.duplicate()
 		for j in mini(d.size(), look.size()):
@@ -479,10 +479,10 @@ static func own_mouths(splat: SplatHead, base: PackedFloat32Array, mouths: Dicti
 	var g0 := lips_parted(face)
 	var out := {"faces": {}, "exprs": {}, "pushed": {}}
 	var sounds: Dictionary = mouths.get("sounds", {})
-	for c in sounds:
+	for c: Variant in sounds:
 		var row: Dictionary = sounds[c]
 		var move := PackedFloat32Array()
-		for p in row.get("points", []):
+		for p: Variant in row.get("points", []):
 			move.append_array(PackedFloat32Array([float(p[0]), float(p[1]), float(p[2])]))
 		if move.size() != face.size():
 			continue
@@ -552,7 +552,8 @@ static func unfolded(tris: PackedInt32Array, face: PackedFloat32Array, move: Pac
 ## forehead's top, MediaPipe's 10, to the chin, 152) - as the Face rig measures their own (`gap`).
 static func lips_parted(v: PackedFloat32Array) -> float:
 	var p := func(i: int) -> Vector3: return Vector3(v[i * 3], v[i * 3 + 1], v[i * 3 + 2])
-	return (p.call(13) - p.call(14)).length() / maxf((p.call(10) - p.call(152)).length(), 1e-6)
+	return ((p.call(13) as Vector3) - (p.call(14) as Vector3)).length() \
+		/ maxf(((p.call(10) as Vector3) - (p.call(152) as Vector3)).length(), 1e-6)
 
 
 ## Each of their face's own ways of moving ([member LikenessPlan.face_basis]) as a face and an expression less the still's -
@@ -562,7 +563,7 @@ func _take_face_ways() -> void:
 	_way_exprs = []
 	if _splat == null or _renderer != "gaussian":
 		return
-	for b in _plan.face_basis:
+	for b: Variant in _plan.face_basis:
 		var s := _still_scores.duplicate()
 		for i in mini(_plan.face_names.size(), (b as PackedFloat32Array).size()):
 			var at := SplatHead.SCORES.find(_plan.face_names[i])
@@ -596,7 +597,7 @@ func _pose_splat(t: float, moved: PackedFloat32Array, moves: Array) -> void:
 	var v := _still_face.duplicate()
 	var e := _still_expr.duplicate()
 	var mix := _plan.mouth_mix(t)
-	for c in mix:
+	for c: Variant in mix:
 		var w := float(mix[c])
 		if w > 1e-3 and _class_faces.has(c):
 			_toward(v, _class_faces[c], _still_face, w)
@@ -627,7 +628,7 @@ func _pose_splat(t: float, moved: PackedFloat32Array, moves: Array) -> void:
 	_splat.pose_face(v, _still_scale, turn * _still_rot, pv + turn * (_still_shift - pv), to_crop * torso
 		* to_crop.affine_inverse())
 	var bone_moves: Array = []
-	for m in BONE_MOVES:
+	for m: Variant in BONE_MOVES:
 		bone_moves.append(to_crop * (moves[m] if m < moves.size() else Transform2D.IDENTITY) * to_crop.affine_inverse())
 	_splat.pose_bones(_bone_at, _bone_axes, _bone_unit, bone_moves, _bone_shown)
 	_splat.upload()
@@ -675,7 +676,7 @@ func _load_library() -> void:
 
 static func _decode(files: Array) -> Array:
 	var out: Array = []
-	for f in files:
+	for f: Variant in files:
 		var img := Image.load_from_file(String(f))
 		if img == null:
 			return []
@@ -723,7 +724,7 @@ func _take_voice() -> void:
 	if words.size() != _built_n:
 		_built_n = words.size()
 		_follower.extend(words)
-	var phones: Array = _subs.get("phones") if _subs.get("phones") is Array else []
+	var phones: Array = (_subs as Object).get("phones") if (_subs as Object).get("phones") is Array else []
 	if phones.size() != _phones_n:
 		_phones_n = phones.size()
 		_plan.set_voice(phones)
@@ -764,7 +765,7 @@ func _layers_of(mat: ShaderMaterial, p: String, mix: Array) -> void:
 	var layers := Vector2.ZERO
 	var weights := Vector2.ZERO
 	var k := 0
-	for e in mix:
+	for e: Variant in mix:
 		var img := int(e[0])
 		if img < 0 or k > 1:
 			continue

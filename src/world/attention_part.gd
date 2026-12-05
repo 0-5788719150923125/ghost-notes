@@ -75,7 +75,7 @@ func follow() -> CameraFollow:
 	return _follow
 
 
-func bind_captions(subs) -> bool:
+func bind_captions(subs: Variant) -> bool:
 	_subs = subs
 	return false
 
@@ -84,11 +84,10 @@ func release() -> void:
 	_subs = null
 
 
-func advance(_features, delta: float, _bookend: float) -> void:
+func advance(_features: Variant, delta: float, _bookend: float) -> void:
 	if home.is_empty() or format.world_camera == null:
 		return
-	var t := float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") \
-		else maxf(format.feed.show_time(), 0.0)
+	var t := heard_now(_subs, maxf(format.feed.show_time(), 0.0))
 	tick(delta, t)
 
 
@@ -155,9 +154,9 @@ func _at(t: float) -> int:
 ## The looks as a frame reads them ([method _index]): when each holds, how long it lingers (NAN for `home_after`), whether it has
 ## a spot, and its spot's aim, eye and lens; the whole view's too. Its settings `camera` and `home_after`, taken where they are
 ## another.
-var _looks_of = null
+var _looks_of: Variant = null
 var _looks_n := -1
-var _home_of = null
+var _home_of: Variant = null
 var _lk_t0 := PackedFloat64Array()
 var _lk_t1 := PackedFloat64Array()
 var _lk_linger := PackedFloat64Array()
@@ -168,7 +167,7 @@ var _lk_fov := PackedFloat64Array()
 var _home_aim := Vector3.ZERO
 var _home_eye := Vector3.ZERO
 var _home_fov := 0.0
-var _settings_seen = null
+var _settings_seen: Variant = null
 var _camera := ""
 var _home_after := 0.0
 

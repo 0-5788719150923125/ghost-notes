@@ -71,10 +71,10 @@ static func needs_text(role: String) -> String:
 ## What the scene works on a make of [param row] (a role's, or a thing of a person's own words that plays one), a line each.
 static func needs_of(row: Dictionary) -> String:
 	var needs := PackedStringArray()
-	for f in row.get("faces", []):
+	for f: Variant in row.get("faces", []):
 		if not (row.get("needs", {}) as Dictionary).has("face " + String(f)):
 			needs.append("- a face named \"%s\"" % String(f))
-	for k in (row.get("needs", {}) as Dictionary):
+	for k: Variant in (row.get("needs", {}) as Dictionary):
 		needs.append("- a %s named \"%s\": %s"
 			% [String(k).get_slice(" ", 0), String(k).get_slice(" ", 1), String(row["needs"][k])])
 	# ...and what of it is the designer's to make (`design`)
@@ -187,7 +187,7 @@ static func answer(role: String, text: String, free := {}) -> Dictionary:
 	var lacks := PropMakes.missing(role, thing, true) if free.is_empty() or not (free.get("needs", {}) as Dictionary).is_empty() \
 		else PackedStringArray()
 	var has_faces := PropMakes.faces_of(thing["parts"])
-	for f in row.get("faces", []):
+	for f: Variant in row.get("faces", []):
 		if not has_faces.has(String(f)) and not lacks.has("face " + String(f)):
 			lacks.append("face " + String(f))
 	if not lacks.is_empty():

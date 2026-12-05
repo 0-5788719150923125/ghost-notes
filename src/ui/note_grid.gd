@@ -75,7 +75,7 @@ func _process(delta: float) -> void:
 		refresh()
 	var at := get_global_mouse_position()
 	var view := _scroll.get_global_rect()
-	for t in _tiles:
+	for t: Variant in _tiles:
 		var tile: NoteTile = t
 		tile.set_hover(tile.visible and view.has_point(at) and tile.get_global_rect().has_point(at))
 
@@ -114,7 +114,7 @@ func _build() -> void:
 	search.clear_button_enabled = true
 	search.right_icon = Icons.texture("search", roundi(16 * s))
 	search.add_theme_font_size_override("font_size", roundi(14 * s))
-	for state in ["normal", "focus", "read_only"]:
+	for state: Variant in ["normal", "focus", "read_only"]:
 		search.add_theme_stylebox_override(state, _pill(state == "focus"))
 	search.text_changed.connect(func(_t: String) -> void: filter())
 	search.text_submitted.connect(func(_t: String) -> void:
@@ -169,11 +169,11 @@ func refresh(force := false) -> void:
 	if sig == _seen and not force:
 		return
 	_seen = sig
-	for t in _tiles:
+	for t: Variant in _tiles:
 		(t as Node).queue_free()
 	_tiles.clear()
 	var known := {}
-	for n in notes:
+	for n: Variant in notes:
 		var p := String(n["path"])
 		var m := int(n["mtime"])
 		var was: Dictionary = _known.get(p, {})
@@ -194,7 +194,7 @@ func refresh(force := false) -> void:
 func filter() -> void:
 	var terms := Array(search.text.to_lower().split(" ", false))
 	var shown := 0
-	for t in _tiles:
+	for t: Variant in _tiles:
 		var tile: NoteTile = t
 		var words := String(tile.get_meta("words", ""))
 		tile.visible = terms.all(func(w: String) -> bool: return words.contains(w))
@@ -214,7 +214,7 @@ func visible_paths() -> Array:
 
 ## The tile for [param path], or null.
 func tile_of(path: String) -> NoteTile:
-	for t in _tiles:
+	for t: Variant in _tiles:
 		if (t as NoteTile).path == path:
 			return t
 	return null
@@ -235,7 +235,7 @@ func _layout() -> void:
 	columns = cols
 	side = px
 	_grid.columns = cols
-	for t in _tiles:
+	for t: Variant in _tiles:
 		(t as NoteTile).set_side(px)
 	var w := cols * px + (cols - 1) * gap
 	_header.custom_minimum_size = Vector2(w, 0)

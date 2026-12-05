@@ -38,16 +38,16 @@ const ASIDE := "environment_aside"
 static func elements_of(table: Dictionary, seed: int, palette: Array, regions: Array, moments: Array) -> Array:
 	var out: Array = []
 	var sound := Soundscape.sanitize(table.get("sound"))
-	for part in SOUND_KINDS:
+	for part: Variant in SOUND_KINDS:
 		if part == "creatures":
 			var cs: Array = sound.get("creatures", []) if sound.get("creatures") is Array else []
 			for i in cs.size():
 				out.append(_heard("creature", cs[i], absi(hash([seed, "sound", part, i])) % 1000000))
 		elif sound.get(part) is Dictionary:
 			out.append(_heard(String(SOUND_KINDS[part]), sound[part], absi(hash([seed, "sound", part])) % 1000000))
-	for a in _air(table, seed, palette, regions, moments):
+	for a: Variant in _air(table, seed, palette, regions, moments):
 		out.append((a as Dictionary)["element"])
-	for e in (table.get(ASIDE, []) if table.get(ASIDE) is Array else []):
+	for e: Variant in (table.get(ASIDE, []) if table.get(ASIDE) is Array else []):
 		var el := Surroundings.element(e)
 		if not el.is_empty() and String((Surroundings.KINDS[String(el["kind"])] as Dictionary)["group"]) != "light":
 			el["off"] = true
@@ -65,7 +65,7 @@ static func with_elements(table: Dictionary, elements: Array, seed: int, palette
 	var air := {}
 	var air_order: Array = []
 	var aside: Array = []
-	for e in elements:
+	for e: Variant in elements:
 		var el: Dictionary = e
 		var group := String((Surroundings.KINDS.get(String(el.get("kind", "")), {}) as Dictionary).get("group", ""))
 		if el.get("off") == true:
@@ -85,7 +85,7 @@ static func with_elements(table: Dictionary, elements: Array, seed: int, palette
 	var fx: Array = []
 	var stood := _air(table, seed, palette, regions, moments)
 	var by_index := {}
-	for a in stood:
+	for a: Variant in stood:
 		by_index[int((a as Dictionary)["index"])] = int(((a as Dictionary)["element"] as Dictionary)["seed"])
 	var all := Effects.sanitize(table.get("effects", []), palette, regions, moments)
 	for i in all.size():
@@ -96,7 +96,7 @@ static func with_elements(table: Dictionary, elements: Array, seed: int, palette
 		if air.has(s):
 			fx.append(effect_of(air[s]))
 			air_order.erase(s)
-	for s in air_order:
+	for s: Variant in air_order:
 		fx.append(effect_of(air[s]))
 	t["effects"] = fx
 	if aside.is_empty():
@@ -120,13 +120,13 @@ static func effect_of(el: Dictionary) -> Dictionary:
 		fx.merge({"kind": "motes", "look": String(base["look"]), "where": _where(own, base),
 			"count": Surroundings.mote_count(el, v), "colors": Surroundings.own_colors(own, String(v["color"])),
 			"size": v["size"], "glow": v["glow"], "speed": v["speed"]})
-		for k in ["away", "light"]:
+		for k: Variant in ["away", "light"]:
 			if own.has(k):
 				fx[k] = own[k]
 		return fx
 	fx["kind"] = "fog"
 	if kind == "fog":
-		for k in ["density", "rolls", "height", "grain", "settle", "patches", "patch", "chaos", "wind", "turn", "gusts",
+		for k: Variant in ["density", "rolls", "height", "grain", "settle", "patches", "patch", "chaos", "wind", "turn", "gusts",
 			"stretch",
 				"sway", "pace", "breathe", "glow"]:
 			fx[k] = v[k]
@@ -139,7 +139,7 @@ static func effect_of(el: Dictionary) -> Dictionary:
 	# a haze: a bank, as its kind is or as the table wrote it
 	fx.merge({"where": String(own["where"]) if own.has("where") else FOG_PLACE, "density": v["density"], "rolls": v["rolls"],
 		"drift": v["drift"], "height": base.get("height", 60.0), "grain": base.get("grain", 40.0)})
-	for k in own:
+	for k: Variant in own:
 		if k != "where" and k != "name":
 			fx[k] = own[k]
 	return fx
@@ -159,7 +159,7 @@ static func _heard(kind: String, part: Dictionary, seed: int) -> Dictionary:
 	var fields := Surroundings.fields_of(kind)
 	var el := {"kind": kind, "seed": seed}
 	var own := {}
-	for k in part:
+	for k: Variant in part:
 		var field := "sort" if String(k) == "kind" else String(k)
 		if fields.has(field):
 			el[field] = part[k]
@@ -191,7 +191,7 @@ static func _air(table: Dictionary, seed: int, palette: Array, regions: Array, m
 		var el := {"kind": kind, "seed": absi(hash([seed, "air", nm, nth])) % 1000000}
 		var own := {}
 		if kind == "haze":
-			for k in ["density", "rolls", "drift"]:
+			for k: Variant in ["density", "rolls", "drift"]:
 				el[k] = fx[k]
 		else:
 			el["size"] = fx["size"]
@@ -201,7 +201,7 @@ static func _air(table: Dictionary, seed: int, palette: Array, regions: Array, m
 			var colors: Array = fx.get("colors", [])
 			if not colors.is_empty():
 				el["color"] = colors[0]
-		for k in Surroundings.own_keys(kind):
+		for k: Variant in Surroundings.own_keys(kind):
 			if fx.has(k):
 				own[k] = fx[k]
 		el["own"] = own

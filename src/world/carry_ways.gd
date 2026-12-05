@@ -110,7 +110,7 @@ static func drawn(home: Transform3D, held: Transform3D, rises: Callable, slides:
 	if rises.call(home):
 		return home
 	var toward := Vector3(held.origin.x - home.origin.x, 0.0, held.origin.z - home.origin.z).normalized()
-	for dir in [toward, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
+	for dir: Variant in [toward, Vector3.BACK, Vector3.LEFT, Vector3.RIGHT]:
 		var s := step
 		while s <= most + 0.0001:
 			var out := Transform3D(home.basis, home.origin + (dir as Vector3) * s)

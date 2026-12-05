@@ -120,15 +120,15 @@ const FIELDS := {
 		"blurb": "How hard the track turns: a gentle glide, a weave, a corkscrew that rolls, or a coaster that turns right over."},
 	"profile": {"label": "Cross-section", "type": "choice", "options": "PROFILES", "default": null,
 		"blurb": "The tube's cross-section: round, fluted, star-shaped, a duct, or ribbed."},
-	"twist": {"label": "Twist", "type": "num", "range": [-0.16, 0.16], "default": null,
+	"twist": {"label": "Twist", "type": "number", "range": [-0.16, 0.16], "default": null,
 		"blurb": "How fast the tunnel's grooves spiral past, and which way."},
-	"width": {"label": "Tunnel width", "type": "num", "range": [1.0, 1.7], "default": null,
+	"width": {"label": "Tunnel width", "type": "number", "range": [1.0, 1.7], "default": null,
 		"blurb": "How wide the tunnel is."},
-	"chambers": {"label": "Chambers", "type": "num", "range": [0.10, 0.30], "default": null,
+	"chambers": {"label": "Chambers", "type": "number", "range": [0.10, 0.30], "default": null,
 		"blurb": "How much the tunnel opens out into wider chambers along its length."},
-	"seams": {"label": "Seams", "type": "num", "range": [0, 4], "default": null,
+	"seams": {"label": "Seams", "type": "whole", "range": [0, 4], "default": null,
 		"blurb": "How many pale seams run along the tunnel wall."},
-	"speed": {"label": "Speed", "type": "num", "range": [4.0, 10.0], "default": null,
+	"speed": {"label": "Speed", "type": "number", "range": [4.0, 10.0], "default": null,
 		"blurb": "How fast the ride travels down the tunnel."},
 }
 
@@ -278,7 +278,7 @@ func _advance_track() -> void:
 	# Motes the camera has gone past come back a view-length ahead, so a fixed handful serves an
 	# endless track.
 	var span := STEP * float(AHEAD)
-	for m in _motes:
+	for m: Variant in _motes:
 		if float(m["at"]) < _s - STEP:
 			m["at"] = float(m["at"]) + span
 
@@ -380,7 +380,7 @@ func update(f: AudioFeatures, delta: float) -> void:
 	job.light_th = _light_th
 	# Copied, not handed over: `_motes` keeps being recycled by _advance_track while the worker
 	# reads, and [FrameForge]'s contract forbids a job sharing a mutable array with the sim.
-	for m in _motes:
+	for m: Variant in _motes:
 		job.m_at.append(float(m["at"]))
 		job.m_th.append(float(m["th"]))
 		job.m_rr.append(float(m["rr"]))
@@ -656,8 +656,8 @@ class TunnelJob:
 
 		# Far first: a tube mostly does not occlude itself, but a looping track brings far track
 		# back into the near field, and the sort makes that case correct.
-		faces.sort_custom(func(a, b): return float(a["d"]) > float(b["d"]))
-		for fc2 in faces:
+		faces.sort_custom(func(a: Variant, b: Variant) -> Variant: return float(a["d"]) > float(b["d"]))
+		for fc2: Variant in faces:
 			# Emitted as a fan, not a quad: the near clip can return a triangle or a pentagon.
 			var fp: PackedVector2Array = fc2["p"]
 			var fcol: PackedColorArray = fc2["c"]

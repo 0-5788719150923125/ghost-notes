@@ -23,15 +23,15 @@ var _beat_prev := 0.0
 const FIELDS := {
 	"layout": {"label": "Layout", "type": "choice", "options": "LAYOUTS", "default": null,
 		"blurb": "How the lamps are arranged: scattered orbs in the haze, a row like street lighting, a ring around you, or a pair facing off across the frame."},
-	"lamps": {"label": "Lamps", "type": "num", "range": [2, 9], "default": null,
+	"lamps": {"label": "Lamps", "type": "whole", "range": [2, 9], "default": null,
 		"blurb": "How many lamps glow in the haze, when they are scattered or set in a ring."},
-	"row_lamps": {"label": "Row lamps", "type": "num", "range": [3, 7], "default": null,
+	"row_lamps": {"label": "Row lamps", "type": "whole", "range": [3, 7], "default": null,
 		"blurb": "How many lamps stand in the row, when they are set in a row."},
-	"lamp_size": {"label": "Lamp size", "type": "num", "range": [0.10, 0.24], "default": null,
+	"lamp_size": {"label": "Lamp size", "type": "number", "range": [0.10, 0.24], "default": null,
 		"blurb": "How large each lamp is when they are set in a row or a ring."},
-	"row_height": {"label": "Row height", "type": "num", "range": [-0.20, 0.20], "default": null,
+	"row_height": {"label": "Row height", "type": "number", "range": [-0.20, 0.20], "default": null,
 		"blurb": "How high or low in the frame the row of lamps sits."},
-	"fog": {"label": "Fog", "type": "num", "range": [0.025, 0.070], "default": null,
+	"fog": {"label": "Fog", "type": "number", "range": [0.025, 0.070], "default": null,
 		"blurb": "How thick the fog over the lamps is."},
 }
 

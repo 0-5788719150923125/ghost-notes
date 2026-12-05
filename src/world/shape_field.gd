@@ -99,11 +99,11 @@ static func of(part: Dictionary, built: AABB) -> ShapeField:
 				f.height = float(part.get("height", 2.0)) * 0.01
 				var wall := float(part.get("wall", 0.0)) * 0.01
 				var mid := Vector2.ZERO
-				for q in f.prof:
+				for q: Variant in f.prof:
 					mid += q
 				mid /= float(f.prof.size())
 				var reach := 0.0
-				for q in f.prof:
+				for q: Variant in f.prof:
 					reach += (q as Vector2).distance_to(mid)
 				reach = maxf(reach / float(f.prof.size()), 0.001)
 				f.mid2 = mid
@@ -131,7 +131,7 @@ static func of(part: Dictionary, built: AABB) -> ShapeField:
 		"tube":
 			f.kind = "capsules"
 			var raw: Array = []
-			for q in (part["path"] as Array):
+			for q: Variant in (part["path"] as Array):
 				raw.append((q as Vector3) * 0.01)
 			var cv := Props._curve(raw, Props._rounds_m(part, raw.size()), bool(part.get("smooth", true)), 4)
 			var pts: Array = cv["pts"]
@@ -174,7 +174,7 @@ func _sheet_of(part: Dictionary) -> void:
 	if pts.size() >= 3:
 		var lo := Vector2(INF, INF)
 		var hi := Vector2(-INF, -INF)
-		for q in pts:
+		for q: Variant in pts:
 			var v := (q as Vector2) * 0.01
 			prof.append(v)
 			lo = lo.min(v)
@@ -226,7 +226,7 @@ func hollow() -> bool:
 	if kind != "lathe" or prof.size() < 3:
 		return false
 	var top := -INF
-	for q in prof:
+	for q: Variant in prof:
 		top = maxf(top, (q as Vector2).y)
 	return top - (prof[prof.size() - 1] as Vector2).y > 0.003
 
@@ -281,7 +281,7 @@ func prepare() -> void:
 		return
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
-	for q in prof:
+	for q: Variant in prof:
 		lo = Vector2(minf(lo.x, (q as Vector2).x), minf(lo.y, (q as Vector2).y))
 		hi = Vector2(maxf(hi.x, (q as Vector2).x), maxf(hi.y, (q as Vector2).y))
 	var ext := maxf(hi.x - lo.x, hi.y - lo.y)

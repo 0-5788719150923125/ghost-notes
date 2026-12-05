@@ -166,11 +166,11 @@ func timeline_items() -> Array:
 		var g: Dictionary = groups[gi]
 		out.append({"label": String(g["label"]), "at": float(g["start"]), "kind": "group", "group": gi})
 		var its: Array = []
-		for l in g["lanes"]:
-			for it in (l as Dictionary)["items"]:
+		for l: Variant in g["lanes"]:
+			for it: Variant in (l as Dictionary)["items"]:
 				its.append(it)
 		its.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
-		for it in its:
+		for it: Variant in its:
 			out.append({"label": String((it as Dictionary).get("label", "")), "at": float(g["start"])
 				+ float((it as Dictionary)["at"]),
 				"kind": String((it as Dictionary)["kind"]), "group": gi, "item": it})
@@ -248,8 +248,8 @@ func _rows() -> Array:
 	var defs: Variant = data.get("defs", {})
 	var rows: Array = []
 	var acc := 0.0
-	for list in [[_seq(), false], [_tail(), true]]:
-		for raw in (list[0] as Array):
+	for list: Variant in [[_seq(), false], [_tail(), true]]:
+		for raw: Variant in (list[0] as Array):
 			var e: Variant = Storyboard.expanded(raw, defs)
 			var entry: Dictionary = e if e is Dictionary else {}
 			var length := Storyboard.entry_length(entry, sens, hold)
@@ -396,7 +396,7 @@ func _resize(i: int, length: float) -> void:
 func _cast_ids(i: int) -> Array:
 	var out: Array = []
 	var cast: Variant = _resolved(_path(i)).get("cast")
-	for a in (cast as Array if cast is Array else []):
+	for a: Variant in (cast as Array if cast is Array else []):
 		if a is Dictionary:
 			out.append(String((a as Dictionary).get("id", "")))
 	return out
@@ -457,7 +457,7 @@ func add_key(field: String, at: float, actor := "") -> void:
 	elif field.begins_with("actor."):
 		# (an actor's: what its cast entry sets, else what an actor is built with)
 		var param := field.trim_prefix("actor.")
-		for c in _resolved(_path(_sel)).get("cast", []):
+		for c: Variant in _resolved(_path(_sel)).get("cast", []):
 			if c is Dictionary and String((c as Dictionary).get("id", "")) == actor \
 				and typeof((c as Dictionary).get(param)) in [TYPE_INT, TYPE_FLOAT]:
 				now = float((c as Dictionary)[param])
@@ -519,7 +519,7 @@ func _span_as(span: int, window: bool) -> void:
 func _rename_actor(entry: Array, index: int, to: String) -> void:
 	var cast: Variant = DataPath.at(data, entry + ["cast"])
 	var taken: Array = []
-	for a in (cast as Array if cast is Array else []):
+	for a: Variant in (cast as Array if cast is Array else []):
 		if a is Dictionary:
 			taken.append(String((a as Dictionary).get("id", "")))
 	if not (cast is Array) or index < 0 or index >= (cast as Array).size() or to.is_empty() or taken.has(to):
@@ -656,7 +656,7 @@ func _toolbar() -> HBoxContainer:
 	_add_scene.tooltip_text = ("Add an entry after the one picked. Stage is the scene made of data: who is "
 		+ "on it and what they do is written in the entry. Every other scene rolls its own look from its seed.")
 	var pop := _add_scene.get_popup()
-	for n in scene_names():
+	for n: Variant in scene_names():
 		pop.add_item(String(n).replace("_", " "))
 		pop.set_item_metadata(pop.item_count - 1, n)
 		if n == "stage":
@@ -812,12 +812,12 @@ func _show_all() -> void:
 	_banner.text = banner
 	_banner.visible = not banner.is_empty()
 	var total := 0.0
-	for r in rows:
+	for r: Variant in rows:
 		if not bool(r["tail"]):
 			total += float(r["length"])
 	_summary.text = "%d %s · %s%s" % [_seq().size(), "entry" if _seq().size() == 1 else "entries",
 		Clock.text(total), ("  + %d in the tail" % _tail().size()) if not _tail().is_empty() else ""]
-	for key in ["dup", "del", "left", "right"]:
+	for key: Variant in ["dup", "del", "left", "right"]:
 		(_buttons[key] as Button).disabled = read_only or _sel < 0
 	(_buttons["seed"] as Button).disabled = read_only or ghost or _seq().is_empty()
 	(_buttons["undo"] as Button).disabled = read_only or _undo.is_empty()
@@ -873,7 +873,7 @@ func _form(path: Array, schema: Dictionary, extra := false, context := {}, on_ed
 	var own: Dictionary = (raw as Dictionary).duplicate(true) if raw is Dictionary else {}
 	var resolved := _resolved(path)
 	var table := {}
-	for key in schema:
+	for key: Variant in schema:
 		var row: Dictionary = (schema[key] as Dictionary).duplicate()
 		if not own.has(key) and resolved.has(key):
 			row["default"] = resolved[key]          # a def's value: shown as what stands unless written over
@@ -882,7 +882,7 @@ func _form(path: Array, schema: Dictionary, extra := false, context := {}, on_ed
 	if defs is Dictionary and not (defs as Dictionary).is_empty() and (own.has("use") or bool(context.get("usable", false))):
 		var names: Array = [""]
 		names.append_array((defs as Dictionary).keys())
-		table["use"] = {"label": "Uses", "type": "enum", "options": names, "default": "",
+		table["use"] = {"label": "Uses", "type": "choice", "options": names, "default": "",
 			"blurb": "A named piece from this storyboard's defs that this starts from. Anything set here is written over it."}
 	elif own.has("use"):
 		table["use"] = {"label": "Uses", "type": "text", "default": "", "blurb": "A def this starts from."}
@@ -950,7 +950,7 @@ func _timing_rows(p: Array, entry: Dictionary) -> void:
 	pick.fit_to_longest_item = false
 	pick.focus_mode = Control.FOCUS_NONE
 	pick.disabled = read_only
-	for t in Storyboard.TIMINGS:
+	for t: Variant in Storyboard.TIMINGS:
 		pick.add_item(String(Storyboard.TIMINGS[t]["label"]))
 		pick.set_item_metadata(pick.item_count - 1, t)
 		pick.set_item_tooltip(pick.item_count - 1, String(Storyboard.TIMINGS[t]["blurb"]))
@@ -963,7 +963,7 @@ func _timing_rows(p: Array, entry: Dictionary) -> void:
 			String(pick.get_item_metadata(i))))))
 	_inspector.add_child(pick)
 	var table := {}
-	for k in (Storyboard.TIMINGS[timing]["keys"] as Array):
+	for k: Variant in (Storyboard.TIMINGS[timing]["keys"] as Array):
 		table[k] = Storyboard.TIMING_FIELDS[k]
 	_form(p, table)
 
@@ -990,7 +990,7 @@ func _cast_rows(p: Array, ctx: Dictionary) -> void:
 	add.flat = false
 	add.disabled = read_only
 	add.tooltip_text = "Put another actor on this stage."
-	for kind in Cast.REGISTRY:
+	for kind: Variant in Cast.REGISTRY:
 		add.get_popup().add_item(String(kind))
 	add.get_popup().index_pressed.connect(func(i: int) -> void: add_actor(add.get_popup().get_item_text(i)))
 	row.add_child(add)
@@ -1019,7 +1019,7 @@ func _cast_rows(p: Array, ctx: Dictionary) -> void:
 
 func _span_rows(p: Array, ctx: Dictionary) -> void:
 	_heading("Timeline")
-	var track := {"nominal": {"label": "Written at", "type": "float", "min": 0.5, "max": 600.0, "step": 0.5, "default": 8.0,
+	var track := {"nominal": {"label": "Written at", "type": "seconds", "min": 0.5, "max": 600.0, "step": 0.5, "default": 8.0,
 		"blurb": "The length this timeline is written at, in seconds. Its times are seconds of this, and stretch as one piece to however long the entry stays."}}
 	_form(p + ["track"], track, false, {"usable": true})
 	var add := MenuButton.new()
@@ -1027,7 +1027,7 @@ func _span_rows(p: Array, ctx: Dictionary) -> void:
 	add.flat = false
 	add.disabled = read_only
 	add.tooltip_text = "Add something that happens: a moment at the playhead, for everyone. Double-click a lane to add one there."
-	for verb in Actions.REGISTRY:
+	for verb: Variant in Actions.REGISTRY:
 		add.get_popup().add_item(String(verb).replace("_", " "))
 		add.get_popup().set_item_metadata(add.get_popup().item_count - 1, verb)
 	add.get_popup().index_pressed.connect(func(i: int) -> void:
@@ -1040,19 +1040,19 @@ func _span_rows(p: Array, ctx: Dictionary) -> void:
 	key.flat = false
 	key.disabled = read_only
 	key.tooltip_text = "Add a flag at the playhead: a camera value that changes there, eased in over a second, and holds. Drag it on the strip; write its value in Source."
-	for field in StageKeys.FIELDS:
+	for field: Variant in StageKeys.FIELDS:
 		if String(field).begins_with("actor.") or String(field) == "look":
 			continue
 		key.get_popup().add_item(String(Registry.label(StageKeys.FIELDS, String(field))))
 		key.get_popup().set_item_metadata(key.get_popup().item_count - 1, [field, ""])
 	# ...and each actor's size, hue and shown, by its name
-	for who in _cast_ids(_sel):
-		for field in StageKeys.FIELDS:
+	for who: Variant in _cast_ids(_sel):
+		for field: Variant in StageKeys.FIELDS:
 			if String(field).begins_with("actor."):
 				key.get_popup().add_item("%s: %s" % [String(who), Registry.label(StageKeys.FIELDS, String(field))])
 				key.get_popup().set_item_metadata(key.get_popup().item_count - 1, [field, String(who)])
 	# ...and the Look's every filter, by its name
-	for fil in Filters.REGISTRY:
+	for fil: Variant in Filters.REGISTRY:
 		key.get_popup().add_item("The Look: %s" % Registry.label(Filters.REGISTRY, String(fil)))
 		key.get_popup().set_item_metadata(key.get_popup().item_count - 1, ["look", String(fil)])
 	key.get_popup().index_pressed.connect(func(i: int) -> void:
@@ -1080,10 +1080,10 @@ func _span_rows(p: Array, ctx: Dictionary) -> void:
 	var times := {}
 	var secs := "Seconds into the timeline, as it is written."
 	if window:
-		times["from"] = {"label": "From", "type": "float", "min": 0.0, "max": 600.0, "step": 0.05, "default": 0.0, "blurb": secs}
-		times["to"] = {"label": "To", "type": "float", "min": 0.0, "max": 600.0, "step": 0.05, "default": 1.0, "blurb": secs}
+		times["from"] = {"label": "From", "type": "seconds", "max": 600.0, "step": 0.05, "default": 0.0, "blurb": secs}
+		times["to"] = {"label": "To", "type": "seconds", "max": 600.0, "step": 0.05, "default": 1.0, "blurb": secs}
 	else:
-		times["at"] = {"label": "At", "type": "float", "min": 0.0, "max": 600.0, "step": 0.05, "default": 0.0, "blurb": secs}
+		times["at"] = {"label": "At", "type": "seconds", "max": 600.0, "step": 0.05, "default": 0.0, "blurb": secs}
 	_form(sp, times)
 	var verb := String(span.get("action", ""))
 	var args := Actions.ARGS.get(verb, {}) as Dictionary

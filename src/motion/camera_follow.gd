@@ -18,20 +18,20 @@ class_name CameraFollow
 ## and which channel is the point it looks at, and steps it each frame with where every channel is going and where the
 ## eye is now. A channel is a float or a Vector3; the point looked at is a Vector3.
 
-## What can be set (the Camera card's rows, [CameraCard]); a format's row in [member Format.REGISTRY] (`follow`) says its
-## own, and where it says none these defaults stand.
+## What can be set (the Camera card's rows, [CameraCard]), each a row naming its [Types] type; a format's row in [member
+## Format.REGISTRY] (`follow`) says its own, and where it says none these defaults stand.
 const FIELDS := {
-	"ease_in": {"label": "Ease in (s)", "type": "float", "min": 0.0, "max": 20.0, "step": 0.05, "default": 0.0,
+	"ease_in": {"label": "Ease in (s)", "type": "seconds", "max": 20.0, "step": 0.05, "default": 0.0,
 		"blurb": "How long a move takes to get going: every turn starts slowly over about this many seconds. 0 starts at once, on the spring alone."},
-	"settle": {"label": "Settle (s)", "type": "float", "min": 0.1, "max": 30.0, "step": 0.05, "default": 1.6,
+	"settle": {"label": "Settle (s)", "type": "seconds", "min": 0.1, "max": 30.0, "step": 0.05, "default": 1.6,
 		"blurb": "How slowly it settles on what it turns to: the spring's time in seconds. A short look is mostly there in about four of these."},
-	"long": {"label": "Long looks (x)", "type": "float", "min": 0.25, "max": 8.0, "step": 0.05, "default": 2.0,
+	"long": {"label": "Long looks (x)", "type": "times", "max": 8.0, "step": 0.05, "default": 2.0,
 		"blurb": "How many times quicker a long look runs, its end included: 2 crosses the desk in about half the time. 1 takes a long look at a short one's pace; under 1, slower."},
-	"long_from": {"label": "Long from (°)", "type": "float", "min": 0.0, "max": 180.0, "step": 1.0, "default": 20.0,
+	"long_from": {"label": "Long from (°)", "type": "degrees", "max": 180.0, "default": 20.0,
 		"blurb": "A look of this many degrees or less runs at its own pace; past it, quicker and quicker."},
-	"long_full": {"label": "Fully long (°)", "type": "float", "min": 1.0, "max": 180.0, "step": 1.0, "default": 80.0,
+	"long_full": {"label": "Fully long (°)", "type": "degrees", "min": 1.0, "max": 180.0, "default": 80.0,
 		"blurb": "A look of this many degrees or more is quickened by the whole of Long looks."},
-	"top_speed": {"label": "Top speed (°/s)", "type": "float", "min": 1.0, "max": 720.0, "step": 1.0, "default": 45.0,
+	"top_speed": {"label": "Top speed (°/s)", "type": "number", "min": 1.0, "max": 720.0, "step": 1.0, "default": 45.0,
 		"blurb": "The fastest it ever turns, in degrees a second: a move that would go faster is eased under it."},
 }
 ## Steps a second the springs are worked at, at the least; more where a quick spring would need them.
@@ -81,14 +81,14 @@ func _init(slow: Array = [1.0], look := 0, stall_most := INF) -> void:
 ## a row neither names at its default.
 static func settings(own: Dictionary, chosen: Dictionary) -> Dictionary:
 	var out := {}
-	for k in FIELDS:
+	for k: Variant in FIELDS:
 		var row: Dictionary = FIELDS[k]
 		var v: Variant = chosen.get(k)
 		if not (v is float or v is int):
 			v = own.get(k)
 		if not (v is float or v is int):
 			v = row["default"]
-		out[k] = clampf(float(v), float(row["min"]), float(row["max"]))
+		out[k] = _within(String(k), float(v))
 	return out
 
 
@@ -97,12 +97,16 @@ static func sanitize(block: Variant) -> Dictionary:
 	var out := {}
 	if not (block is Dictionary):
 		return out
-	for k in FIELDS:
+	for k: Variant in FIELDS:
 		var v: Variant = (block as Dictionary).get(k)
 		if v is float or v is int:
-			var row: Dictionary = FIELDS[k]
-			out[k] = clampf(float(v), float(row["min"]), float(row["max"]))
+			out[k] = _within(String(k), float(v))
 	return out
+
+
+## [param v] held within row [param key]'s bounds, its type's where it writes none.
+static func _within(key: String, v: float) -> float:
+	return clampf(v, float(Registry.field(FIELDS, key, "min")), float(Registry.field(FIELDS, key, "max")))
 
 
 ## How far apart (degrees), seen from [param eye], looking at [param now] and at [param to] are.
@@ -145,7 +149,7 @@ func snap(values: Array) -> void:
 	_f = values.duplicate()
 	_c = values.duplicate()
 	_v = []
-	for x in values:
+	for x: Variant in values:
 		_v.append(x * 0.0)
 	_span = 0.0
 	_scale = 1.0

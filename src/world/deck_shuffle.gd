@@ -476,7 +476,7 @@ func move_at(u: float) -> Dictionary:
 		var t0 := 0.15
 		var last := ""
 		var washed := false
-		for m in moves:
+		for m: Variant in moves:
 			washed = washed or String((m as Dictionary)["kind"]) == "wash"
 		if not moves.is_empty():
 			var p: Dictionary = moves[-1]
@@ -487,14 +487,14 @@ func move_at(u: float) -> Dictionary:
 		var held_back := format._plan.wash_held and not washed
 		var total := 0.0
 		var pool: Array = []
-		for k in RUNS:
+		for k: Variant in RUNS:
 			if k == last or (k == "wash" and (washed or moves.is_empty() or held_back)):
 				continue
 			pool.append(k)
 			total += float((RUNS[k] as Dictionary)["weight"])
 		var pick := _move_rng.randf() * total
 		var kind := String(pool[0])
-		for k in pool:
+		for k: Variant in pool:
 			pick -= float((RUNS[k] as Dictionary)["weight"])
 			if pick <= 0.0:
 				kind = String(k)
@@ -520,7 +520,7 @@ func move_at(u: float) -> Dictionary:
 			t0 += float(move["dur"]) + gap
 		if moves.size() > 400:
 			break
-	for m in moves:
+	for m: Variant in moves:
 		var d: Dictionary = m
 		if u >= float(d["t0"]) and u < float(d["t0"]) + float(d["dur"]):
 			return d
@@ -769,7 +769,7 @@ static func _wash_at(plan: Dictionary, i: int, v: float) -> Vector4:
 ## The throw card [param i] is in at [param v] - from the moment it leaves its place until it is
 ## down - or empty.
 static func _flight_of(plan: Dictionary, i: int, v: float) -> Dictionary:
-	for f in (plan.get("airborne", {}) as Dictionary).get(i, []):
+	for f: Variant in (plan.get("airborne", {}) as Dictionary).get(i, []):
 		var fd: Dictionary = f
 		if v > float(fd["t0"]) and v < float(fd["t1"]):
 			return fd
@@ -833,7 +833,7 @@ func _flight_clear(plan: Dictionary, i: int, v: float, xf: Transform3D) -> float
 	# the lower face: its middle, its normal, and its outline on the cloth
 	var face := xf.origin - b.y * (CardsPart.DECK_T * 0.5) * signf(n.y)
 	var foot := PackedVector2Array()
-	for s in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+	for s: Variant in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var p: Vector3 = face + b.x * (half.x * (s as Vector2).x) + b.z * (half.z * (s as Vector2).y)
 		foot.append(Vector2(p.x, p.z))
 	var mid := Vector2(xf.origin.x, xf.origin.z)
@@ -958,7 +958,7 @@ func _wash_rest_at(plan: Dictionary, v: float, bare := false) -> Array:
 	var laid_box: Array[Rect2] = []
 	var laid_corners: Array[PackedVector2Array] = []
 	var reach2 := reach * reach
-	for i in order:
+	for i: Variant in order:
 		if _off_cloth(plan, i, v):
 			out[i] = Vector3(WASH_FLOOR, 0.0, 0.0)
 			continue
@@ -991,7 +991,7 @@ func _wash_rest_at(plan: Dictionary, v: float, bare := false) -> Array:
 		laid_box.append(box)
 		laid_corners.append(corners)
 	# ...then each, from the bottom up, on those
-	for e in laid:
+	for e: Variant in laid:
 		var i := int(e[0])
 		var corners: PackedVector2Array = e[1]
 		var mid: Vector2 = e[2]
@@ -1002,7 +1002,7 @@ func _wash_rest_at(plan: Dictionary, v: float, bare := false) -> Array:
 		for c in corners:
 			pts.append(c - mid)
 			hs.append(float(e[7]))
-		for o in e[8]:
+		for o: Variant in e[8]:
 			var u: Array = laid[int((o as Array)[0])]
 			var umid: Vector2 = u[2]
 			var ur: Vector3 = out[int(u[0])]
@@ -1014,8 +1014,8 @@ func _wash_rest_at(plan: Dictionary, v: float, bare := false) -> Array:
 				for c in 4:
 					hs[c] = maxf(hs[c], ur.x + ug.dot(corners[c] - umid) + lift)
 				continue
-			for piece in (o as Array)[1]:
-				for p in piece:
+			for piece: Variant in (o as Array)[1]:
+				for p: Variant in piece:
 					pts.append(p - mid)
 					hs.append(ur.x + ug.dot(p - umid) + lift)
 		var rest := Vector3(hs[0], 0.0, 0.0) if pts.size() == 4 and hs[0] == hs[1] and hs[1] == hs[2] and hs[2] == hs[3] \
@@ -1041,7 +1041,7 @@ func _wash_rest_at(plan: Dictionary, v: float, bare := false) -> Array:
 		feet_box.resize(n)
 		var spreads := PackedFloat32Array()
 		spreads.resize(n)
-		for i in order:
+		for i: Variant in order:
 			if _off_cloth(plan, i, v):
 				continue
 			var base: Vector3 = out[i]
@@ -1061,7 +1061,7 @@ func _wash_rest_at(plan: Dictionary, v: float, bare := false) -> Array:
 			var extra := 0.0
 			for c in foot:
 				extra = maxf(extra, low - (base.x + slope.dot(c - mid)))
-			for j in order:
+			for j: Variant in order:
 				if j == i:
 					break
 				var fj: Variant = feet[j]
@@ -1120,7 +1120,7 @@ static func _card_foot(mid: Vector2, yaw: float, slope: Vector2) -> PackedVector
 		return _card_corners(mid, yaw)
 	var b := _tipped(yaw, slope)
 	var out := PackedVector2Array()
-	for sv in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+	for sv: Variant in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var s: Vector2 = sv
 		var p := b.x * (CardsPart.CARD.x * 0.5 * s.x) + b.z * (CardsPart.CARD.y * 0.5 * s.y)
 		out.append(mid + Vector2(p.x, p.z))
@@ -1344,7 +1344,7 @@ func sweeps(ts: float, te: float, base_at: Callable, base_key: String) -> Array:
 		return []
 	var plans: Array = []
 	var key := [ts, te, base_key]
-	for m in moves:
+	for m: Variant in moves:
 		var d: Dictionary = m
 		if String(d["kind"]) != "wash" or ts + float(d["t0"]) >= te:
 			continue
@@ -1356,7 +1356,7 @@ func sweeps(ts: float, te: float, base_at: Callable, base_key: String) -> Array:
 	if str(key) == _sweep_key:
 		return _sweeps
 	var out: Array = []
-	for e in plans:
+	for e: Variant in plans:
 		var at := float((e as Array)[0])
 		var plan: Dictionary = (e as Array)[1]
 		var tracks: Array = plan["tracks"]
@@ -1581,7 +1581,7 @@ static func _push_out(a: PackedVector2Array, b: PackedVector2Array, dir: Vector2
 	var need := INF
 	var least := INF
 	var least_ax := Vector2.ZERO
-	for poly in [a, b]:
+	for poly: Variant in [a, b]:
 		var p: PackedVector2Array = poly
 		for i in p.size():
 			var e := p[(i + 1) % p.size()] - p[i]
@@ -1798,7 +1798,7 @@ func _wash_plan(seed: int, dur: float, base: Dictionary = {}, jump: Dictionary =
 	if not base.is_empty() and is_equal_approx(float((base["mix"] as Vector2).x), out_end) \
 			and mix_end <= float((base["mix"] as Vector2).y):
 		s_from = clampi(int(ceil(mix_end * WASH_HZ)), 2, ((base["tracks"] as Array)[0] as PackedVector4Array).size() - 1)
-		for f in base.get("flights", []):
+		for f: Variant in base.get("flights", []):
 			if float((f as Dictionary)["t0"]) < float(s_from) * dt:
 				flights.append(_flight_copy(f as Dictionary))
 		var t_prev := float(s_from - 1) * dt
@@ -1829,7 +1829,7 @@ func _wash_plan(seed: int, dur: float, base: Dictionary = {}, jump: Dictionary =
 					lying_on[i * n + j] = 1
 					(under[i if yi > yj else j] as Array).append(j if yi > yj else i)
 		for i in n:
-			for j in under[i]:
+			for j: Variant in under[i]:
 				(over[int(j)] as Array).append(i)
 				(above[int(j)] as Array).append(i)
 		depth.fill(-1)
@@ -1942,7 +1942,7 @@ func _wash_plan(seed: int, dur: float, base: Dictionary = {}, jump: Dictionary =
 					if int(x[0]) != int(y[0]):
 						return int(x[0]) < int(y[0])
 					return float(x[1]) < float(y[1]))
-				for o in order:
+				for o: Variant in order:
 					land_at[int(o[2])] = land_order.size()
 					land_order.append(int(o[2]))
 			var g := t - gather_t0
@@ -2015,7 +2015,7 @@ func _wash_plan(seed: int, dur: float, base: Dictionary = {}, jump: Dictionary =
 					continue
 				var hit := 0.0
 				var way := vel[i]
-				for b in blown:
+				for b: Variant in blown:
 					if int((b as Array)[1]) == i and t - float((b as Array)[0]) < 0.8 and float((b as Array)[2]) > hit:
 						hit = float((b as Array)[2])
 						way = (b as Array)[3]
@@ -2023,7 +2023,7 @@ func _wash_plan(seed: int, dur: float, base: Dictionary = {}, jump: Dictionary =
 					way = pos[i] + Vector2(0.0, 0.01)
 				picks.append([hit * 4.0 + vel[i].length() + pos[i].length(), i, way.normalized(), hit])
 			picks.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) > float(y[0]))
-			for p in picks:
+			for p: Variant in picks:
 				var i := int((p as Array)[1])
 				var fl := _eject(i, pos[i], yaw[i], (p as Array)[2], Vector2(0.15, 0.28), t, hash([seed, "jumper", i]), true,
 					pos, yaw, flights, bool(jump.get("reversed", false)))
@@ -2085,7 +2085,7 @@ func _wash_plan(seed: int, dur: float, base: Dictionary = {}, jump: Dictionary =
 			if stirred[i] == 1 or step == s_from:
 				stir.append(i)
 		var parting := {}                      # card -> the cards after it a step apart from it
-		for key in parted:
+		for key: Variant in parted:
 			if not parting.has(int(key) >> PAIR_BITS):
 				parting[int(key) >> PAIR_BITS] = []
 			(parting[int(key) >> PAIR_BITS] as Array).append(int(key) & PAIR_MASK)
@@ -2098,7 +2098,7 @@ func _wash_plan(seed: int, dur: float, base: Dictionary = {}, jump: Dictionary =
 			else:
 				js = stir.slice(stir.bsearch(i + 1))
 				if parting.has(i):
-					for j in parting[i]:
+					for j: Variant in parting[i]:
 						if not js.has(int(j)):
 							js.append(int(j))
 					js.sort()
@@ -2201,7 +2201,7 @@ func _wash_plan(seed: int, dur: float, base: Dictionary = {}, jump: Dictionary =
 		# A hard blow throws the card it strikes out of the spread, face down - the harder, the surer
 		if not blows.is_empty() and t >= out_end and t < mix_end - EJECT_ROOM and thrown < EJECT_MOST:
 			blows.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) > float(y[0]))
-			for bl in blows:
+			for bl: Variant in blows:
 				var impact := float((bl as Array)[0])
 				if impact < EJECT_SPEED or thrown >= EJECT_MOST:
 					break
@@ -2268,7 +2268,7 @@ func _wash_plan(seed: int, dur: float, base: Dictionary = {}, jump: Dictionary =
 			tr[st] = from.lerp(to, e3)
 		tracks[i] = tr
 	var airborne := {}
-	for f in flights:
+	for f: Variant in flights:
 		var c := int((f as Dictionary)["card"])
 		if not airborne.has(c):
 			airborne[c] = []
@@ -2293,7 +2293,7 @@ func _wash_plan(seed: int, dur: float, base: Dictionary = {}, jump: Dictionary =
 
 ## Whether card [param i] is in the air at [param t] in [param flights].
 static func _in_flight(flights: Array, i: int, t: float) -> bool:
-	for f in flights:
+	for f: Variant in flights:
 		var fd: Dictionary = f
 		if int(fd["card"]) == i and t > float(fd["t0"]) and t < float(fd["t1"]):
 			return true
@@ -2303,7 +2303,7 @@ static func _in_flight(flights: Array, i: int, t: float) -> bool:
 ## Whether card [param i] was thrown in the last few seconds before [param t] - a card lands and lies
 ## a moment before anything throws it again.
 static func _thrown_lately(flights: Array, i: int, t: float) -> bool:
-	for f in flights:
+	for f: Variant in flights:
 		var fd: Dictionary = f
 		if int(fd["card"]) == i and t - float(fd["t1"]) < 2.0:
 			return true
@@ -2403,10 +2403,10 @@ func _may_land(i: int, from: Vector2, to: Vector2, yaw: float, up: bool, flights
 		var sc: Variant = Cameras.project(format._plan.cam_base, format._cam.fov, Vector3(c.x, WASH_FLOOR, c.y))
 		if sc == null or not frame.has_point(sc as Vector2):
 			return false
-	for foot in format._things_part.standing:
+	for foot: Variant in format._things_part.standing:
 		if Geo.within(card, foot, LayoutPlacer.FOOT_MARGIN):
 			return false
-	for f in flights:
+	for f: Variant in flights:
 		var fd: Dictionary = f
 		if int(fd["card"]) != i and Geo.within(card, _card_corners((fd["to"] as Vector2) + off, float(fd["lie"])), 0.01):
 			return false
@@ -2428,7 +2428,7 @@ static func _layer_of(i: int, under: Array, layer: PackedInt32Array) -> int:
 	if layer[i] >= 0:
 		return layer[i]
 	var l := 0
-	for j in under[i]:
+	for j: Variant in under[i]:
 		l = maxi(l, _layer_of(int(j), under, layer) + 1)
 	layer[i] = l
 	return l
@@ -2447,7 +2447,7 @@ static func _lies_on(under: Array, depth: PackedInt32Array, a: int, b: int) -> b
 	while not todo.is_empty():
 		var c := todo[todo.size() - 1]
 		todo.resize(todo.size() - 1)
-		for d in under[c]:
+		for d: Variant in under[c]:
 			var k := int(d)
 			if k == b:
 				return true
@@ -2469,7 +2469,7 @@ static func _lay(top: int, bot: int, under: Array, above: Array, depth: PackedIn
 
 static func _deepen(c: int, d: int, above: Array, depth: PackedInt32Array) -> void:
 	depth[c] = d
-	for x in above[c]:
+	for x: Variant in above[c]:
 		if depth[int(x)] < d + 1:
 			_deepen(int(x), d + 1, above, depth)
 
@@ -2485,13 +2485,13 @@ static func _unlay(top: int, bot: int, under: Array, above: Array, depth: Packed
 
 static func _shallow(c: int, under: Array, above: Array, depth: PackedInt32Array) -> void:
 	var d := 0
-	for u in under[c]:
+	for u: Variant in under[c]:
 		d = maxi(d, depth[int(u)] + 1)
 	if d == depth[c]:
 		return
 	var was := depth[c]
 	depth[c] = d
-	for x in above[c]:
+	for x: Variant in above[c]:
 		if depth[int(x)] == was + 1:
 			_shallow(int(x), under, above, depth)
 
@@ -2590,7 +2590,7 @@ func _wash_palm(hands: Dictionary, h: int, t: float, dt: float, t_end: float, po
 		var ax := Vector2(cos(yaw[i]), -sin(yaw[i]))
 		var az := Vector2(sin(yaw[i]), cos(yaw[i]))
 		var hold := press * grip[i]
-		for q in GRIP_AT:
+		for q: Variant in GRIP_AT:
 			var o: Vector2 = q
 			var rr := ax * o.x + az * o.y
 			var d := pos[i] + rr - at
@@ -2599,7 +2599,7 @@ func _wash_palm(hands: Dictionary, h: int, t: float, dt: float, t_end: float, po
 				continue
 			var w := hold * (1.0 - smoothstep(0.75, 1.05, e))
 			# where another card lies over it, the palm presses that one instead
-			for k2 in over[i]:
+			for k2: Variant in over[i]:
 				if _card_has(pos[int(k2)], yaw[int(k2)], pos[i] + rr):
 					w *= WASH_COVERED
 					break
@@ -2707,7 +2707,7 @@ func _wash_splay(pos: PackedVector2Array, vel: PackedVector2Array, held: PackedF
 		# downhill: away from what it lies on, the deeper the more
 		var c := Vector2.ZERO
 		var w := 0.0
-		for j in under[i]:
+		for j: Variant in under[i]:
 			c += pos[int(j)] * float(depth[int(j)] + 1)
 			w += float(depth[int(j)] + 1)
 		var away := pos[i] - c / maxf(w, 1.0)

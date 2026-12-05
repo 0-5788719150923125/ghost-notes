@@ -153,15 +153,15 @@ var _pfade := 1.0
 const FIELDS := {
 	"layout": {"label": "Layout", "type": "choice", "options": "LAYOUTS", "default": null,
 		"blurb": "How the writing is laid out: a page, a column, a banner, or a spiral that stops reading as paper."},
-	"margin": {"label": "Margin", "type": "num", "range": [0.04, 0.14], "default": null,
+	"margin": {"label": "Margin", "type": "number", "range": [0.04, 0.14], "default": null,
 		"blurb": "How wide the empty margin around the writing is."},
-	"line_spacing": {"label": "Line spacing", "type": "num", "range": [1.30, 2.10], "default": null,
+	"line_spacing": {"label": "Line spacing", "type": "number", "range": [1.30, 2.10], "default": null,
 		"blurb": "How far apart the lines of writing are."},
-	"pace": {"label": "Writing pace", "type": "num", "range": [0.25, 0.80], "default": null,
+	"pace": {"label": "Writing pace", "type": "number", "range": [0.25, 0.80], "default": null,
 		"blurb": "How long the pen takes over each character, as a share of a beat."},
-	"word_pause": {"label": "Word pause", "type": "num", "range": [0.35, 0.95], "default": null,
+	"word_pause": {"label": "Word pause", "type": "number", "range": [0.35, 0.95], "default": null,
 		"blurb": "How long the pen rests between words."},
-	"prefill": {"label": "Already written", "type": "num", "range": [0.15, 0.70], "default": null,
+	"prefill": {"label": "Already written", "type": "number", "range": [0.15, 0.70], "default": null,
 		"blurb": "How much of the page is already written when the scene opens."},
 }
 
@@ -173,7 +173,7 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 	_gs = GlyphSet.new(rng)
 	# The hand's mean ink length, so a character's duration can be its own length against it (see _len_scale).
 	_mean_ink = 0.0
-	for g in _gs.glyphs:
+	for g: Variant in _gs.glyphs:
 		_mean_ink += (g as GlyphSet.Glyph).total
 	_mean_ink /= maxf(1.0, float(_gs.count()))
 	_sch = Scheme.pick(rng)
@@ -520,14 +520,14 @@ func _drop_lines() -> void:
 	var keep: Array = []
 	var cut := _top - 1.8 * _line_step
 	var lowest := _line
-	for e in _placed:
+	for e: Variant in _placed:
 		var p: Vector2 = e["p"]
 		if p.y - _scroll_to > cut:
 			keep.append(e)
 			lowest = mini(lowest, int(e["line"]))
 	_placed = keep
 	# The centering table would otherwise grow one entry per line; nothing above the page is asked for again.
-	for k in _shifts.keys():
+	for k: Variant in _shifts.keys():
 		if int(k) < lowest:
 			_shifts.erase(k)
 
@@ -545,7 +545,7 @@ func _refit() -> void:
 		return
 	var s_keep := _coil * theta_keep * theta_keep * 0.5
 	var keep: Array = []
-	for e in _placed:
+	for e: Variant in _placed:
 		if float(e["s"]) >= s_keep:
 			keep.append(e)
 	_placed = keep
@@ -705,7 +705,7 @@ func _ink(u: float) -> void:
 	# One squeeze of the ramp coordinate presses the whole hand (see GlyphSet.uv_pressure).
 	var pressed := _gs.pressure > 0.005
 	var uvt := _gs.uv_pressure(_press_lvl)
-	for e in _placed:
+	for e: Variant in _placed:
 		if not _pose(e, u):
 			prev_ok = false
 			continue

@@ -138,7 +138,7 @@ var _stall_t := 0.0      # seconds since the render last showed ANY sign of life
 var _stall_frac := -1.0  # high-water fractional progress the watchdog has seen
 var _stall_size := 0     # high-water size of the movie file being written
 var _yt: YouTube               # the sign-in and the upload
-var _tk: Node                  # TikTok's sign-in and upload (tiktok.gd)
+var _tk: TikTok                 # TikTok's sign-in and upload (tiktok.gd)
 var _tiktok_next := false      # a TikTok upload is queued for this export, to go once YouTube's is done
 var _tiktok_said := ""         # why this export's TikTok upload could not be queued
 var _tiktok_before := ""       # what the line said of the rest of the export, kept while TikTok's goes
@@ -265,7 +265,7 @@ func _notification(what: int) -> void:
 		# the video is saved and the upload waits in pending.json: nothing to stop or clear
 		print("ghost: upload interrupted - ghost is closing; resume it from a note's Upload card")
 		return
-	for pid in [_bake_pid, _render_pid, _transcode_pid]:
+	for pid: Variant in [_bake_pid, _render_pid, _transcode_pid]:
 		Subprocess.stop(int(pid))
 	_bake_pid = -1
 	_render_pid = -1
@@ -636,7 +636,7 @@ func _on_stretch() -> void:
 	if got.size() >= 3:
 		var rate := got[2].split("/")
 		var fps := float(rate[0]) / maxf(1.0, float(rate[1])) if rate.size() == 2 else float(rate[0])
-		for q in qualities_for(Director.resolved_frame()):
+		for q: Variant in qualities_for(Director.resolved_frame()):
 			if int(q.w) == int(got[0]) and int(q.h) == int(got[1]) and absf(float(q.fps) - fps) < 0.01:
 				fit = q
 	if fit.is_empty():
@@ -1040,7 +1040,7 @@ func _on_space_stop() -> void:
 		return
 	if _state != "rendering" and _state != "transcoding":
 		return
-	for pid in [_render_pid, _transcode_pid]:
+	for pid: Variant in [_render_pid, _transcode_pid]:
 		Subprocess.stop(int(pid))
 	_render_pid = -1
 	_transcode_pid = -1
@@ -1304,7 +1304,7 @@ static func forget_display() -> void:
 ## row is a problem (`broken`) with the reason (`why`). [param run]: ask now if nobody has ([method display_check], blocking);
 ## otherwise only an answer already had is written in.
 static func mark_display(rows: Array, run: bool) -> void:
-	for r in rows:
+	for r: Dictionary in rows:
 		if String(r.get("key", "")) != "xvfb" or not bool(r.get("found", false)):
 			continue
 		var d := display_check() if run else display_known()
@@ -1906,7 +1906,7 @@ static func scopes_for(meta: Dictionary) -> Array:
 # outlives every note. A card ([YouTubeCard]) calls these and reads [method youtube].
 
 ## The sign-in and the upload (youtube.gd), for a card to read its phase and progress and to list playlists through.
-func youtube() -> Node:
+func youtube() -> YouTube:
 	return _yt
 
 
@@ -1966,8 +1966,9 @@ func youtube_upload_again() -> String:
 		_song_dur = _wav_seconds(take)
 	# the sign-in settled first, as an export settles it as it starts: the queued upload goes once it has
 	if targets_of(meta).has("youtube"):
-		_check_sign_in(Callable(), scopes_for(meta), str(meta.get("channel", "")), str(meta.get("channel_name", "")),
-			str(meta.get("client", "")))
+		_check_sign_in(Callable(), scopes_for(meta), str((meta as Dictionary).get("channel", "")),
+			str((meta as Dictionary).get("channel_name", "")),
+			str((meta as Dictionary).get("client", "")))
 	_queue_upload()
 	_set_status("⏳  Sending %s up again…" % file.get_file(), Color(0.85, 0.9, 1.0))
 	return ""
@@ -1979,7 +1980,7 @@ func youtube_busy() -> bool:
 
 
 ## TikTok's sign-in and upload (tiktok.gd), for a card to sign in through and read its phase and progress.
-func tiktok() -> Node:
+func tiktok() -> TikTok:
 	return _tk
 
 
@@ -2036,7 +2037,7 @@ func _check_sign_in(then := Callable(), scopes: Array = [YouTube.SCOPE], channel
 		return
 	# A sign-in replaces the one kept, so it asks again for what that one could already do
 	var ask: Array = [YouTube.SCOPE]
-	for sc in scopes + ([YouTube.PLAYLIST_SCOPE] if YouTube.granted(YouTube.PLAYLIST_SCOPE, channel) else []):
+	for sc: Variant in scopes + ([YouTube.PLAYLIST_SCOPE] if YouTube.granted(YouTube.PLAYLIST_SCOPE, channel) else []):
 		if not ask.has(sc):
 			ask.append(sc)
 	_sign = "signing_in"

@@ -94,7 +94,7 @@ static func near_wick(mesh: MeshInstance3D, wicks: Array) -> bool:
 	var parent := mesh.get_parent() as Node3D
 	var center := parent.transform * bounds.get_center()
 	var half := bounds.size * parent.scale.abs() * 0.5
-	for wick in wicks:
+	for wick: Variant in wicks:
 		var p := wick as Vector3
 		var dx := maxf(absf(center.x - p.x) - half.x, 0.0)
 		var dz := maxf(absf(center.z - p.z) - half.z, 0.0)
@@ -164,7 +164,7 @@ static func body() -> ArrayMesh:
 		for i in BODY_CUT.y:
 			for j in BODY_CUT.x:
 				var k := i * ring + j
-				for q in [k, k + ring, k + 1, k + 1, k + ring, k + ring + 1]:
+				for q: Variant in [k, k + ring, k + 1, k + 1, k + ring, k + ring + 1]:
 					st.add_index(q)
 		_body = st.commit()
 	var out := _body

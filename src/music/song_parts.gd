@@ -380,7 +380,7 @@ static func keys_of(kind: String) -> Array:
 
 ## The next part of [param kind] a song with parts [param have] can take: its first key not there, "" when it has them all.
 static func next_key(kind: String, have: Array) -> String:
-	for k in keys_of(kind):
+	for k: Variant in keys_of(kind):
 		if not have.has(k):
 			return k
 	return ""
@@ -410,7 +410,7 @@ static func patterns_for(part: String, has_reference := false) -> Array:
 	var out: Array = []
 	if has_reference and part in ["drums", "bass", "vocal"]:
 		out.append("reference")
-	for k in PATTERNS:
+	for k: Variant in PATTERNS:
 		if String(PATTERNS[k]["part"]) == part:
 			out.append(k)
 	return out
@@ -427,7 +427,7 @@ static func progressions_for(scale: String) -> Array:
 static func drum_steps(pattern: String) -> Dictionary:
 	var out := {}
 	var steps: Dictionary = Registry.field(PATTERNS, pattern, "steps", {})
-	for hit in steps:
+	for hit: Variant in steps:
 		var row: Array = []
 		for ch in String(steps[hit]):
 			row.append({"X": 1.0, "x": 0.8, "o": 0.45}.get(ch, 0.0))

@@ -212,7 +212,7 @@ static func same(key: String) -> bool:
 ## Every pose as the game master is told it: "key: what it is", one a line - all but those it never asks for ([method same]).
 static func told() -> String:
 	var out := PackedStringArray()
-	for k in POSES:
+	for k: Variant in POSES:
 		if same(k):
 			continue
 		out.append("%s: %s" % [k, Registry.blurb(POSES, k)])
@@ -222,7 +222,7 @@ static func told() -> String:
 ## Every angle as the game master is told it.
 static func angles_told() -> String:
 	var out := PackedStringArray()
-	for k in ANGLES:
+	for k: Variant in ANGLES:
 		out.append("%s: %s" % [k, Registry.blurb(ANGLES, k)])
 	return "\n".join(out)
 
@@ -236,7 +236,7 @@ static func angle_of(said: Variant) -> String:
 ## Every effect as the game master is told it.
 static func effects_told() -> String:
 	var out := PackedStringArray()
-	for k in EFFECTS:
+	for k: Variant in EFFECTS:
 		out.append("%s: %s" % [k, Registry.blurb(EFFECTS, k)])
 	return "\n".join(out)
 
@@ -245,7 +245,7 @@ static func effects_told() -> String:
 static func effects_of(said: Variant) -> Array:
 	var out: Array = []
 	var list: Array = said if said is Array else ([said] if said is String else [])
-	for v in list:
+	for v: Variant in list:
 		var k := String(v).strip_edges().to_lower()
 		if EFFECTS.has(k) and not out.has(k):
 			out.append(k)

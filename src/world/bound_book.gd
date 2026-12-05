@@ -223,18 +223,10 @@ void fragment() {
 }
 """ + PaperLight.GLSL
 
-var _root3: Node3D
-var _book: Node3D                # the book itself (desk, case, pages): a format that sets it on another desk scales it
-var _desk_plane: MeshInstance3D  # the plain desk under it
-var _cam: Camera3D
+## What the bound book shares with the parts beside it ([OpenBook]): the spread open, the turn, the opening and the nodes it is
+## built of.
+var book := OpenBook.new()
 var _env: Environment
-var _lamp: SpotLight3D
-var _fill: DirectionalLight3D
-var _leaf_l: MeshInstance3D
-var _leaf_r: MeshInstance3D
-var _leaf_t: MeshInstance3D
-var _stack_l: Node3D             # the make's page blocks, each a block of the book's own size (BLOCK) at scale 1
-var _stack_r: Node3D
 var _make: Node3D                # the book's make, stood in the book's frame ([method place])
 var _boards: Array = []          # ...its boards' meshes: their cloth the session's where the make is the role's own
 var _own := false                # whether the make is the role's own
@@ -244,7 +236,6 @@ var _hung: Array = []            # what it hung under the pivot and the stacks: 
 var _stood := ""                 # the role and the choice it stands for
 var _make_task := -1             # another make being built on a worker, -1 for none
 var _make_box := {}              # ...what it built: `{b, geo}`
-var _pivot: Node3D               # hinges the whole left half of the book at the spine
 var _case_l: Node3D              # ...its front board and the cover's words under it, out from the spine as the case opens
 var _spine: Node3D               # the case's spine panel, hinged to both boards ([method _place_case])
 var _spine_words: FaceWords      # ...the title along it, lettered as the make's `title` face is
@@ -261,41 +252,58 @@ var _cover_room := Vector2.ZERO  # ...and its size (the book's units)
 var _cover_most := 1.0           # ...and the most of it a subject on a plain ground takes (`cover_most`)
 var _cover_title := ""
 var _cover_by := ""
-var _cover_sub := ""             # the note's `subtitle`, set small under the title
 var _cover_drawn := ""           # what the cover was last drawn from
 var _cover_tex: Texture2D
 
-var _spread := 0                 # the spread lying open
-var _turn_t := -1.0              # >= 0 while a leaf is turning
 var _turn_len := BookKit.TURN_TIME   # how long the turn under way takes
 var _turn_secs := BookKit.TURN_TIME  # the book's `turn_secs` and `turn_varies`, and the seed each turn's own length is drawn from
 var _turn_varies := 0.0
 var _turn_seed := 0
 var _turn_of := [-1, 0.0]        # the spread a turn's length was last worked out for, and that length
-var _turn_to := 0
 var _laid: Object = null         # the layout the spread was last kept to
 
+## The book's own ([member book]), by the names a probe, a test, a studio and the desk's light reach it by.
+var _book: Node3D:
+	get: return book.node
+var _root3: Node3D:
+	get: return book.root3
+var _cam: Camera3D:
+	get: return book.cam
+var _stack_r: Node3D:
+	get: return book.stack_r
+var _turn_t: float:
+	get: return book.turn_t
+var _turn_to: int:
+	get: return book.turn_to
+var _spread: int:
+	get: return book.spread
+	set(v): book.spread = v
 
-## This bound book, for a part that answers its questions and places things on its pages.
-func the_bound_book() -> Object:
-	return self
+
+## What this bound book shares, for a part that answers its questions and places things on its pages.
+func the_bound_book() -> OpenBook:
+	return book
 
 
-## The pages typeset (the part that answers `the_pages`): what is laid out and where the reading is.
-var typeset: Object:
-	get:
-		if _typeset == null and format != null:
-			_typeset = format.answerer("the_pages")
-		return _typeset
-var _typeset: Object = null
+## The pages typeset (what the part that answers `the_pages` shares): what is laid out and where the reading is.
+var pages: TypesetPages
 
-## The page drawn (the part that answers `the_page`): the page targets its leaves show.
-var drawn: Object:
+## The page drawn (the part that answers `the_page`): the margin round its page targets.
+var drawn: FormatPart:
 	get:
 		if _drawn == null and format != null:
 			_drawn = format.answerer("the_page")
 		return _drawn
-var _drawn: Object = null
+
+var _drawn: FormatPart = null
+## ...and how it draws them ([PageDrawing]): the page targets its leaves show.
+var drawing: PageDrawing
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+func took_parts() -> void:
+	pages = format.asked("the_pages")
+	drawing = format.asked("the_page")
 
 
 ## The part that answers book question [param q] (a hand's, a pop-up book's: its method of that name), null where none does
@@ -328,28 +336,28 @@ func _build_world() -> void:
 ## The book's world is its definition's [WorldPart]: the root, the environment and the eye; the book, its lamp and fill stand in
 ## it here.
 func _build_world_own() -> void:
-	_root3 = format.world_root
+	book.root3 = format.world_root
 	_env = format.world_env
-	_cam = format.world_camera
-	_book = Node3D.new()
-	_root3.add_child(_book)
+	book.cam = format.world_camera
+	book.node = Node3D.new()
+	book.root3.add_child(book.node)
 	# The lamp: one warm pool of light on the book, falling off across the desk into dark.
-	_lamp = SpotLight3D.new()
-	_lamp.light_color = Color(1.0, 0.86, 0.68)
-	_lamp.light_energy = 5.2
-	_lamp.spot_range = 12.0
-	_lamp.spot_angle = 42.0
-	_lamp.spot_angle_attenuation = 1.6
-	_lamp.shadow_enabled = true
-	_lamp.shadow_blur = ShadowFilter.blur(2.4)
-	_root3.add_child(_lamp)
-	_lamp.position = Vector3(-1.4, 3.6, 1.2)
-	_lamp.look_at_from_position(_lamp.position, Vector3(0.1, 0.0, 0.0), Vector3.UP)
-	_fill = DirectionalLight3D.new()
-	_fill.light_color = Color(0.7, 0.75, 0.9)
-	_fill.light_energy = 0.18
-	_root3.add_child(_fill)
-	_fill.rotation_degrees = Vector3(-55.0, 30.0, 0.0)
+	book.lamp = SpotLight3D.new()
+	book.lamp.light_color = Color(1.0, 0.86, 0.68)
+	book.lamp.light_energy = 5.2
+	book.lamp.spot_range = 12.0
+	book.lamp.spot_angle = 42.0
+	book.lamp.spot_angle_attenuation = 1.6
+	book.lamp.shadow_enabled = true
+	book.lamp.shadow_blur = ShadowFilter.blur(2.4)
+	book.root3.add_child(book.lamp)
+	book.lamp.position = Vector3(-1.4, 3.6, 1.2)
+	book.lamp.look_at_from_position(book.lamp.position, Vector3(0.1, 0.0, 0.0), Vector3.UP)
+	book.fill = DirectionalLight3D.new()
+	book.fill.light_color = Color(0.7, 0.75, 0.9)
+	book.fill.light_energy = 0.18
+	book.root3.add_child(book.fill)
+	book.fill.rotation_degrees = Vector3(-55.0, 30.0, 0.0)
 
 	var desk := MeshInstance3D.new()
 	var dm := PlaneMesh.new()
@@ -367,22 +375,22 @@ func _build_world_own() -> void:
 	dmat.roughness_texture = dmat.albedo_texture
 	desk.material_override = dmat
 	desk.position = Vector3(0.0, DESK_Y, 0.0)
-	_book.add_child(desk)
-	_desk_plane = desk
+	book.node.add_child(desk)
+	book.desk_plane = desk
 
 	# The book in two halves, because it opens: the left half (front cover, left-hand block and left leaf) hangs off one pivot
 	# at the spine, folded over the right half at the start of a session and swung open to the first spread (see [method
 	# _open_now]).
-	_pivot = Node3D.new()
-	_book.add_child(_pivot)
+	book.pivot = Node3D.new()
+	book.node.add_child(book.pivot)
 	_case_l = Node3D.new()
-	_pivot.add_child(_case_l)
+	book.pivot.add_child(_case_l)
 	_spine = Node3D.new()
-	_book.add_child(_spine)
-	_stack_l = Node3D.new()
-	_pivot.add_child(_stack_l)
-	_stack_r = Node3D.new()
-	_book.add_child(_stack_r)
+	book.node.add_child(_spine)
+	book.stack_l = Node3D.new()
+	book.pivot.add_child(book.stack_l)
+	book.stack_r = Node3D.new()
+	book.node.add_child(book.stack_r)
 	var front := _stand_make()
 	# A painted cover: a plate on the board's underside, where the make shows its picture ([method _place_cover]).
 	_cover_plate = CoverPlate.new()
@@ -390,17 +398,14 @@ func _build_world_own() -> void:
 	_case_l.add_child(_cover_plate)
 	_place_cover(front)
 
-	_leaf_l = _leaf(-1.0)
-	_book.remove_child(_leaf_l)
-	_pivot.add_child(_leaf_l)
-	_leaf_r = _leaf(1.0)
-	_leaf_t = _leaf(1.0)
-	_leaf_t.visible = false
+	book.leaf_l = _leaf(-1.0)
+	book.node.remove_child(book.leaf_l)
+	book.pivot.add_child(book.leaf_l)
+	book.leaf_r = _leaf(1.0)
+	book.leaf_t = _leaf(1.0)
+	book.leaf_t.visible = false
 
 
-## The page blocks as last placed: (left top, left thickness, right top, right thickness), for anything
-## that must sit at a sheet's height inside one.
-var _stack_depth := Vector4.ZERO
 ## Where the page blocks stand, and where every leaf meets the spine (the book's units).
 const FLOOR_Y := -0.043
 ## Where the desk of the book's own world lies under it (the book's units).
@@ -475,7 +480,7 @@ static func _spine_like(parts: Array) -> Dictionary:
 	var best := {}
 	var low := INF
 	var back := {}
-	for p in parts:
+	for p: Variant in parts:
 		if not (p is Dictionary) or String((p as Dictionary).get("shape", "")) != "box":
 			continue
 		var d: Dictionary = p
@@ -512,15 +517,15 @@ func _hang_make(b: Dictionary, geo: Dictionary) -> AABB:
 	_make_k = (geo["frame"] as Transform3D).basis.x.length()
 	_make.transform = geo["frame"]
 	_make_at = _make.position
-	_book.add_child(_make)
+	book.node.add_child(_make)
 	# (the make's own spine strip stands for the case's panel while it lies as a closed prop: here the panel is the spine)
 	if geo.get("spine") is Node3D:
 		(geo["spine"] as Node3D).visible = false
-	for f in geo["fold"]:
+	for f: Variant in geo["fold"]:
 		_hang(f[0], _case_l, f[1])
 		_hung.append(f[0])
-	var stacks := {"block left": _stack_l, "block right": _stack_r}
-	for k in geo["blocks"]:
+	var stacks := {"block left": book.stack_l, "block right": book.stack_r}
+	for k: Variant in geo["blocks"]:
 		_hang(geo["blocks"][k][0], stacks[k], geo["blocks"][k][1])
 		_hung.append(geo["blocks"][k][0])
 	_boards = geo["boards"]
@@ -535,7 +540,7 @@ func _choice(role: String) -> Dictionary:
 	var own: Variant = (setting("makes") as Dictionary).get(role, {}) if setting("makes") is Dictionary else {}
 	if PropMakes.valid_for(role, own) and not (own as Dictionary).is_empty():
 		return own
-	var sp = format.part_by("set") if format != null else null
+	var sp := format.part_by("set") if format != null else null
 	var makes: Variant = sp.setting("makes") if sp != null else {}
 	var c: Variant = (makes as Dictionary).get(role, {}) if makes is Dictionary else {}
 	return c if PropMakes.valid_for(role, c) else {}
@@ -544,7 +549,7 @@ func _choice(role: String) -> Dictionary:
 ## The note chose another make: built on a worker (at once while a render waits, or off the tree) and stood in place of the one
 ## before ([method _land_make]).
 func settings_changed() -> void:
-	if _book == null:
+	if book.node == null:
 		return
 	var role := String(setting("role"))
 	var choice := _choice(role)
@@ -571,7 +576,7 @@ func _land_make() -> void:
 	_make_task = -1
 	if _make_box.is_empty():
 		return
-	for n in _hung:
+	for n: Variant in _hung:
 		if is_instance_valid(n):
 			(n as Node).queue_free()
 	_hung = []
@@ -616,7 +621,7 @@ static func board_of(front: AABB) -> Transform3D:
 static func cover_words(doc: Dictionary) -> Dictionary:
 	var src := String(doc.get("source", ""))
 	var out := {}
-	for pair in [["title", "book"], ["subtitle", "subtitle"], ["author", "author"]]:
+	for pair: Variant in [["title", "book"], ["subtitle", "subtitle"], ["author", "author"]]:
 		var v := String(doc.get(pair[1], ""))
 		out[pair[0]] = v if not v.is_empty() else FrontMatter.field_of(src, pair[1])
 	return out
@@ -642,7 +647,7 @@ static func cover_room(board: Transform3D, size: Vector2, faces: Dictionary, mar
 	var top := size.y * 0.5
 	var foot := -size.y * 0.5
 	var inv := board.affine_inverse()
-	for k in ["title", "subtitle", "author"]:
+	for k: Variant in ["title", "subtitle", "author"]:
 		if not faces.has(k):
 			continue
 		var at := (inv * ((faces[k] as Dictionary)["xf"] as Transform3D).origin).y
@@ -666,7 +671,7 @@ func _say_cover() -> void:
 	if _rig != null:
 		var by := _answer("book_cover_font")
 		var hand: Font = by.call("book_cover_font") if by != null else null
-		for said in [["title", _cover_title], ["subtitle", _cover_sub], ["author", _cover_by]]:
+		for said: Variant in [["title", _cover_title], ["subtitle", book.cover_sub], ["author", _cover_by]]:
 			var w := _rig.say(String(said[0]), String(said[1]))
 			if w != null:
 				w.hand_font(hand)
@@ -695,7 +700,7 @@ static func place(b: Dictionary) -> Dictionary:
 	if root == null:
 		return {}
 	var named := {}
-	for w in b.get("works", []):
+	for w: Variant in b.get("works", []):
 		var nm := String(((w as Dictionary).get("work", {}) as Dictionary).get("name", ""))
 		if not nm.is_empty() and not named.has(nm):
 			named[nm] = w["node"]
@@ -707,7 +712,7 @@ static func place(b: Dictionary) -> Dictionary:
 		Vector3(0.0, FLOOR_Y, 0.0) - Vector3(back.position.x, back.end.y, back.get_center().z) * s)
 	var blocks := {}
 	var skip := {}
-	for k in ["block left", "block right"]:
+	for k: Variant in ["block left", "block right"]:
 		if named.has(k):
 			var n: Node3D = named[k]
 			var box := frame * _box_of(n, root)
@@ -723,17 +728,17 @@ static func place(b: Dictionary) -> Dictionary:
 			fold.append([mi, xf])
 	var boards: Array = []
 	# (and its spine, where it has one: hidden while it lies open, it is the same cloth - [BookMake])
-	for k in ["front board", "back board", "spine"]:
+	for k: Variant in ["front board", "back board", "spine"]:
 		if named.has(k):
 			boards.append_array((named[k] as Node).find_children("*", "MeshInstance3D", true, false))
 	# (its faces too)
-	for f in b.get("faces", []):
+	for f: Variant in b.get("faces", []):
 		if (f as Dictionary).get("node") is MeshInstance3D:
 			boards.append((f as Dictionary)["node"])
 	var front := frame * _box_of(named["front board"], root) if named.has("front board") \
 		else AABB(Vector3(-CASE_W, FLOOR_Y - 0.03, -0.8), Vector3(CASE_W, 0.03, 1.6))
 	var faces := {}
-	for f in b.get("faces", []):
+	for f: Variant in b.get("faces", []):
 		var fd: Dictionary = f
 		var nm := String(fd.get("name", ""))
 		var mi: Node3D = fd.get("node")
@@ -763,7 +768,7 @@ static func _box_of(n: Node, top: Node3D) -> AABB:
 	var first := true
 	var list: Array = [n] if n is MeshInstance3D else []
 	list.append_array(n.find_children("*", "MeshInstance3D", true, false))
-	for mi in list:
+	for mi: Variant in list:
 		if (mi as MeshInstance3D).mesh == null:
 			continue
 		var b := _chain(mi, top) * (mi as MeshInstance3D).get_aabb()
@@ -831,7 +836,7 @@ static func leaf_mesh(side: float, ext: float) -> ArrayMesh:
 
 func _leaf(side: float) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
-	m.mesh = leaf_mesh(side, drawn._page_pad() / BookLayout.PAGE.x)
+	m.mesh = leaf_mesh(side, drawn.call(&"_page_pad") / BookLayout.PAGE.x)
 	var sh := Shader.new()
 	sh.code = LEAF_SHADER
 	var mat := ShaderMaterial.new()
@@ -840,13 +845,13 @@ func _leaf(side: float) -> MeshInstance3D:
 	mat.set_shader_parameter("through", LEAF_THROUGH)
 	mat.set_shader_parameter("page_h", BookKit.PAGE_H)
 	# the page target's margin, in page widths: what hangs off a page shows past the leaf's edge
-	mat.set_shader_parameter("ext", drawn._page_pad() / BookLayout.PAGE.x)
-	mat.set_shader_parameter("ext_top", drawn._page_pad_top() / BookLayout.PAGE.x)
-	mat.set_shader_parameter("ext_bot", drawn._page_pad_bottom() / BookLayout.PAGE.x)
+	mat.set_shader_parameter("ext", drawn.call(&"_page_pad") / BookLayout.PAGE.x)
+	mat.set_shader_parameter("ext_top", drawn.call(&"_page_pad_top") / BookLayout.PAGE.x)
+	mat.set_shader_parameter("ext_bot", drawn.call(&"_page_pad_bottom") / BookLayout.PAGE.x)
 	m.material_override = mat
 	# The shader moves every vertex; without a generous AABB the leaf is culled mid-turn.
 	m.custom_aabb = AABB(Vector3(-1.2, -0.2, -BookKit.PAGE_H), Vector3(2.4, 1.5, BookKit.PAGE_H * 2.0))
-	_book.add_child(m)
+	book.node.add_child(m)
 	return m
 
 
@@ -864,15 +869,15 @@ func release() -> void:
 	_reset_turn()
 
 
-func bind_captions(subs) -> bool:
+func bind_captions(subs: Variant) -> bool:
 	super.bind_captions(subs)
 	_reset_turn()
 	return false
 
 
 func _reset_turn() -> void:
-	_spread = 0
-	_turn_t = -1.0
+	book.spread = 0
+	book.turn_t = -1.0
 
 
 ## How long the leaf leaving [param spread] takes to turn (seconds): the book's own, where a part plans no turns.
@@ -895,7 +900,7 @@ func owns_bookend() -> bool:
 	return true
 
 
-func advance(_features, delta: float, bookend: float) -> void:
+func advance(_features: Variant, delta: float, bookend: float) -> void:
 	super.advance(_features, delta, bookend)
 	if _make_task >= 0 and WorkerThreadPool.is_task_completed(_make_task):
 		_land_make()
@@ -908,26 +913,21 @@ func advance(_features, delta: float, bookend: float) -> void:
 		b = clampf(t / FADE_IN, 0.0, 1.0)
 	# a live reading's outro mark fades the picture with the voice
 	_env.adjustment_brightness = clampf(b * format.feed.live_fade, 0.0, 1.0)
-	var lay: BookLayout = typeset._layout
+	var lay := pages.layout
 	if lay == null:
 		return
 	if lay != _laid:
 		# typeset again: the same text keeps its spread, a new one opens at the first
 		_laid = lay
-		_spread = clampi(_spread if typeset._reflowed else 0, 0, maxi(0, lay.spreads() - 1))
+		book.spread = clampi(book.spread if pages.reflowed else 0, 0, maxi(0, lay.spreads() - 1))
+	book.open = _open_now()
 	_refresh_cover()
 	_tick_turn(delta)
+	book.turn_k = _turn_k()
 	_place_leaves()
 
 
 # --- the leaf ------------------------------------------------------------------
-
-func _spread_of_word(li: int) -> int:
-	var lay: BookLayout = typeset._layout
-	if li < 0 or li >= lay.words.size():
-		return _spread
-	return int((lay.words[li] as Dictionary)["page"]) / 2
-
 
 ## Turn when the voice is about to arrive: the spread to show is decided from the next word and its start
 ## time, so the leaf is over by the time it is spoken. A jump of more than one spread (a restart, a
@@ -936,41 +936,41 @@ func _spread_of_word(li: int) -> int:
 func _tick_turn(delta: float) -> void:
 	var planned: BookKit.LeafTurn = format.asked("book_leaf_turn", [], null) if format != null else null
 	if planned != null:
-		var last := maxi(0, (typeset._layout as BookLayout).spreads() - 1)
-		_spread = clampi(planned.spread, 0, last)
+		var last := maxi(0, pages.layout.spreads() - 1)
+		book.spread = clampi(planned.spread, 0, last)
 		var k := planned.k
 		_turn_len = BookKit.TURN_TIME
-		_turn_t = k * _turn_len if k >= 0.0 and planned.to == _spread + 1 and _spread < last else -1.0
-		_turn_to = _spread + 1
+		book.turn_t = k * _turn_len if k >= 0.0 and planned.to == book.spread + 1 and book.spread < last else -1.0
+		book.turn_to = book.spread + 1
 		return
-	if _turn_t >= 0.0:
-		_turn_t += delta
-		if _turn_t >= _turn_len:
-			_turn_t = -1.0
-			_spread = _turn_to
+	if book.turn_t >= 0.0:
+		book.turn_t += delta
+		if book.turn_t >= _turn_len:
+			book.turn_t = -1.0
+			book.spread = book.turn_to
 		return
-	var want := _spread
-	var r: Dictionary = typeset._reading()
+	var want := book.spread
+	var r := pages.reading()
 	if not r.is_empty():
-		want = _spread_of_word(int(r["layout"]))
+		want = pages.spread_of(int(r["layout"]), book.spread)
 		var ni := int(r["sub"]) + 1
-		var map: Array = typeset._map
-		if ni < map.size() and int(map[ni]) >= 0:
-			var ns := _spread_of_word(int(map[ni]))
-			var t0 := float((typeset._subs.words[ni] as Dictionary).get("t0", 0.0))
-			if ns > want and typeset._subs.now() >= t0 - _turn_lead():
+		var map := pages.map
+		if ni < map.size() and map[ni] >= 0:
+			var ns := pages.spread_of(map[ni], book.spread)
+			var t0 := float((heard_words(pages.subs)[ni] as Dictionary).get("t0", 0.0))
+			if ns > want and heard_now(pages.subs, 0.0) >= t0 - _turn_lead():
 				want = ns
 	want = _spread_wanted(want)
-	if want == _spread:
+	if want == book.spread:
 		return
-	if want == _spread + 1:
+	if want == book.spread + 1:
 		if not _turn_ready():
 			return                   # something on the open spread must settle first
-		_turn_to = want
-		_turn_len = turn_secs(_spread)
-		_turn_t = 0.0
+		book.turn_to = want
+		_turn_len = turn_secs(book.spread)
+		book.turn_t = 0.0
 	else:
-		_spread = clampi(want, 0, maxi(0, (typeset._layout as BookLayout).spreads() - 1))
+		book.spread = clampi(want, 0, maxi(0, pages.layout.spreads() - 1))
 
 
 ## The book starts closed and opens to the first spread: 0 closed, 1 open. A pure function of show time, so a render opens as the
@@ -1015,9 +1015,9 @@ func _set_cover_own(title: String, author: String) -> void:
 
 
 func _turn_k() -> float:
-	if _turn_t < 0.0:
+	if book.turn_t < 0.0:
 		return 0.0
-	return smoothstep(0.0, 1.0, _turn_t / _turn_len)
+	return smoothstep(0.0, 1.0, book.turn_t / _turn_len)
 
 
 ## (asked of the part that answers `book_place_leaves`, else the book's own, [method _place_leaves_own])
@@ -1035,11 +1035,11 @@ func _place_leaves() -> void:
 ## hair under them down to the boards - so the book's ends show a block bound at its spine, never a hollow under the paper. Built
 ## again only where a block or its leaf moved (a spread's thickness).
 func fill_gutter() -> void:
-	if _stack_l == null or _stack_r == null:
+	if book.stack_l == null or book.stack_r == null:
 		return
-	var inner_l := absf(_stack_l.position.x) - absf(_stack_l.scale.x) * BLOCK.x * 0.5
-	var inner_r := absf(_stack_r.position.x) - absf(_stack_r.scale.x) * BLOCK.x * 0.5
-	var key := "%.4f|%.4f|%.4f|%.4f" % [inner_l, inner_r, _stack_depth.x, _stack_depth.z]
+	var inner_l := absf(book.stack_l.position.x) - absf(book.stack_l.scale.x) * BLOCK.x * 0.5
+	var inner_r := absf(book.stack_r.position.x) - absf(book.stack_r.scale.x) * BLOCK.x * 0.5
+	var key := "%.4f|%.4f|%.4f|%.4f" % [inner_l, inner_r, book.stack_depth.x, book.stack_depth.z]
 	if key == _gutter_key:
 		return
 	_gutter_key = key
@@ -1047,16 +1047,16 @@ func fill_gutter() -> void:
 		_gutter_l = MeshInstance3D.new()
 		_gutter_l.name = "Gutter left"
 		_gutter_l.set_meta("shadow_own", true)       # (built again as the spreads go by: it casts itself)
-		_pivot.add_child(_gutter_l)
+		book.pivot.add_child(_gutter_l)
 		_gutter_r = MeshInstance3D.new()
 		_gutter_r.name = "Gutter right"
 		_gutter_r.set_meta("shadow_own", true)
-		_book.add_child(_gutter_r)
+		book.node.add_child(_gutter_r)
 	var look := _block_look()
-	_gutter_l.mesh = gutter_mesh(-1.0, inner_l, _stack_depth.x)
-	_gutter_r.mesh = gutter_mesh(1.0, inner_r, _stack_depth.z)
+	_gutter_l.mesh = gutter_mesh(-1.0, inner_l, book.stack_depth.x)
+	_gutter_r.mesh = gutter_mesh(1.0, inner_r, book.stack_depth.z)
 	# (its head and tail in the blocks' page edges; its top keeps the gutter's dark)
-	for g in [_gutter_l, _gutter_r]:
+	for g: Variant in [_gutter_l, _gutter_r]:
 		if (g as MeshInstance3D).mesh != null:
 			((g as MeshInstance3D).mesh as ArrayMesh).surface_set_material(0, look)
 
@@ -1100,7 +1100,7 @@ static func gutter_mesh(side: float, reach: float, base: float) -> ArrayMesh:
 		var y := leaf_rise(sx, base) - GUTTER_UNDER
 		tops.append(Vector2(side * sx, maxf(y, FLOOR_Y + 0.0005)))
 	# its head and tail: the profile down to the boards
-	for z in [-half_z, half_z]:
+	for z: Variant in [-half_z, half_z]:
 		for i in GUTTER_STEPS:
 			var a := tops[i]
 			var b := tops[i + 1]
@@ -1139,7 +1139,7 @@ static func _gutter_dark() -> StandardMaterial3D:
 static func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, toward: Vector3) -> void:
 	var ccw := (b - a).cross(c - a).dot(toward) > 0.0
 	var pts := [a, c, b, a, d, c] if ccw else [a, b, c, a, c, d]
-	for p in pts:
+	for p: Variant in pts:
 		st.set_uv(Vector2((p as Vector3).x, (p as Vector3).z))
 		st.add_vertex(p)
 
@@ -1218,7 +1218,7 @@ func _place_case(open: float) -> void:
 	var thick := _case_thick
 	var half := _case_half
 	var hinge := FLOOR_Y - thick * 0.5 + half * sin(fold)
-	_pivot.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, hinge, 0.0)) \
+	book.pivot.transform = Transform3D(Basis.IDENTITY, Vector3(0.0, hinge, 0.0)) \
 		* Transform3D(Basis(Vector3(0.0, 0.0, 1.0), -turned), Vector3.ZERO) \
 		* Transform3D(Basis.IDENTITY, Vector3(0.0, -hinge, 0.0))
 	var out := half * cos(fold)
@@ -1234,7 +1234,7 @@ func shut_back() -> bool:
 	if not _back_asked:
 		_back_asked = true
 		_back_by = format.answerer("book_shut_back") if format != null else null
-	return _back_by != null and bool(_back_by.book_shut_back())
+	return _back_by != null and bool(_back_by.call(&"book_shut_back"))
 
 
 var _back_asked := false
@@ -1255,10 +1255,10 @@ func _place_over(open: float, back: bool) -> void:
 			* Transform3D(Basis.IDENTITY, Vector3(0.0, -hinge, 0.0))
 	if now == _over:
 		return
-	_book.transform = _book.transform * _over.affine_inverse() * now
+	book.node.transform = book.node.transform * _over.affine_inverse() * now
 	_over = now
-	if _desk_plane != null and is_instance_valid(_desk_plane):
-		_desk_plane.transform = now.affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0.0, DESK_Y, 0.0))
+	if book.desk_plane != null and is_instance_valid(book.desk_plane):
+		book.desk_plane.transform = now.affine_inverse() * Transform3D(Basis.IDENTITY, Vector3(0.0, DESK_Y, 0.0))
 
 
 var _over := Transform3D()       # what the book is turned by, shut over its back ([method _place_over])
@@ -1266,7 +1266,7 @@ var _over := Transform3D()       # what the book is turned by, shut over its bac
 
 ## The look of the make's page blocks (their page edges), for the gutter's block to wear the same.
 func _block_look() -> Material:
-	for n in _stack_l.find_children("*", "MeshInstance3D", true, false):
+	for n in book.stack_l.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
 		if mi.material_override != null:
 			return mi.material_override
@@ -1276,57 +1276,57 @@ func _block_look() -> Material:
 
 
 func _place_leaves_own() -> void:
-	var n := maxi(1, (typeset._layout as BookLayout).spreads() - 1)
-	var prog := clampf(float(_spread) / float(n), 0.0, 1.0)
+	var n := maxi(1, pages.layout.spreads() - 1)
+	var prog := clampf(float(book.spread) / float(n), 0.0, 1.0)
 	# The stacks thicken on the read side as the chapter goes by.
 	var tl := STACK_LEAST + STACK_GROWS * prog
 	var tr := STACK_LEAST + STACK_GROWS * (1.0 - prog)
-	_stack_l.scale = Vector3(1.0, tl / BLOCK.y, 1.0)
-	_stack_r.scale = Vector3(1.0, tr / BLOCK.y, 1.0)
+	book.stack_l.scale = Vector3(1.0, tl / BLOCK.y, 1.0)
+	book.stack_r.scale = Vector3(1.0, tr / BLOCK.y, 1.0)
 	var floor_y := FLOOR_Y
 	# held back from the spine, where the leaves dip below the stacks' tops into the gutter (the block
 	# spans x = STACK_GAP + 0.0075 .. 0.9925 from the spine)
-	_stack_l.position = Vector3(-(BookKit.STACK_GAP + 1.0) * 0.5, floor_y + tl * 0.5, 0.0)
-	_stack_r.position = Vector3((BookKit.STACK_GAP + 1.0) * 0.5, floor_y + tr * 0.5, 0.0)
+	book.stack_l.position = Vector3(-(BookKit.STACK_GAP + 1.0) * 0.5, floor_y + tl * 0.5, 0.0)
+	book.stack_r.position = Vector3((BookKit.STACK_GAP + 1.0) * 0.5, floor_y + tr * 0.5, 0.0)
 	var yl := floor_y + tl
 	var yr := floor_y + tr
-	_stack_depth = Vector4(yl, tl, yr, tr)
+	book.stack_depth = Vector4(yl, tl, yr, tr)
 	# The gutter is shared: both leaves meet at the thin-stack height and rise to their own across the
 	# gutter, as bound pages do (else the ruled lines step across the binding).
 	var spine := SPINE_Y
-	for leaf in [_leaf_l, _leaf_r, _leaf_t]:
+	for leaf: Variant in [book.leaf_l, book.leaf_r, book.leaf_t]:
 		((leaf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("spine_y", spine)
-	var turning := _turn_t >= 0.0
-	var left_page := _spread * 2
-	var right_page := (_turn_to if turning else _spread) * 2 + 1
-	_bind(_leaf_l, left_page, -1, yl)
-	_bind(_leaf_r, right_page, -1, yr)
-	_leaf_t.visible = turning
+	var turning := book.turn_t >= 0.0
+	var left_page := book.spread * 2
+	var right_page := (book.turn_to if turning else book.spread) * 2 + 1
+	_bind(book.leaf_l, left_page, -1, yl)
+	_bind(book.leaf_r, right_page, -1, yr)
+	book.leaf_t.visible = turning
 	var over := Vector4.ZERO
 	if turning:
 		var k := _turn_k()
 		var a := PI * k
-		var mat := _leaf_t.material_override as ShaderMaterial
+		var mat := book.leaf_t.material_override as ShaderMaterial
 		mat.set_shader_parameter("angle", a)
 		var bend := _leaf_bend(a)
 		mat.set_shader_parameter("curl", bend.x)
 		mat.set_shader_parameter("lift", bend.y)
 		var base := lerpf(yr, yl, k) + 0.003
-		_bind(_leaf_t, _spread * 2 + 1, _turn_to * 2, base)
+		_bind(book.leaf_t, book.spread * 2 + 1, book.turn_to * 2, base)
 		over = Vector4(a, bend.x, bend.y, base)
 	# A resting leaf keeps to its own side of the one turning over it, down in the binding where their papers would cross: the
 	# page it rose from behind it, the page it lands on before its face (the left one while the book lies open, its half
 	# unturned).
-	for side in [[_leaf_l, 1.0], [_leaf_r, -1.0]]:
+	for side: Variant in [[book.leaf_l, 1.0], [book.leaf_r, -1.0]]:
 		var mat := (side[0] as MeshInstance3D).material_override as ShaderMaterial
-		var lies: bool = turning and (side[0] != _leaf_l or _pivot.transform.is_equal_approx(Transform3D.IDENTITY))
+		var lies: bool = turning and (side[0] != book.leaf_l or book.pivot.transform.is_equal_approx(Transform3D.IDENTITY))
 		mat.set_shader_parameter("turning_side", float(side[1]) if lies else 0.0)
 		mat.set_shader_parameter("turning_leaf", over)
 	# The opening: the left half folded over the right with the case ([method _place_case]), paper leaves lying flat between the
 	# boards while it is shut and swelling off their blocks as it opens.
-	var op := _open_now()
+	var op := book.open
 	var swell := SWELL * smoothstep(0.0, 1.0, op) if _bare_leaves else 0.0
-	for leaf in [_leaf_l, _leaf_r]:
+	for leaf: Variant in [book.leaf_l, book.leaf_r]:
 		((leaf as MeshInstance3D).material_override as ShaderMaterial).set_shader_parameter("lift", swell)
 	_place_case(op)
 	_place_over(op, shut_back())
@@ -1335,7 +1335,7 @@ func _place_leaves_own() -> void:
 ## How high a resting leaf lies [param s] page widths out from the spine (the book's units; the right leaf's where [param right],
 ## else the left's): as [constant LEAF_SHADER] bends it, out of the gutter to its page block; past its edge, as high as its edge.
 func leaf_height(s: float, right: bool) -> float:
-	var base := _stack_depth.z if right else _stack_depth.x
+	var base := book.stack_depth.z if right else book.stack_depth.x
 	var at := minf(s, 1.0)
 	# (the shader's own `lift`, a resting leaf's; the spine where both leaves meet, [method _place_leaves_own])
 	var lift := SWELL
@@ -1353,24 +1353,17 @@ func spine_height() -> float:
 	return SPINE_Y
 
 
-## The pages each leaf shows this frame: the open spread's, and while a leaf turns the spread it turns to.
-func _needed_pages() -> Array:
-	var out := [_spread * 2, _spread * 2 + 1]
-	if _turn_t >= 0.0:
-		out.append_array([_turn_to * 2, _turn_to * 2 + 1])
-	return out
-
-
 func _bind(leaf: MeshInstance3D, page: int, back_page: int, y: float) -> void:
 	var mat := leaf.material_override as ShaderMaterial
 	mat.set_shader_parameter("base_y", y)
-	mat.set_shader_parameter("front", drawn._page_tex(page))
-	mat.set_shader_parameter("front_glow", drawn._glow_tex(page))
-	mat.set_shader_parameter("glow", drawn._glow)
+	var need := book.needed_pages()
+	mat.set_shader_parameter("front", drawing.picture_of(page, need, pages.layout))
+	mat.set_shader_parameter("front_glow", drawing.lit_of(page))
+	mat.set_shader_parameter("glow", drawing.glow)
 	mat.set_shader_parameter("has_back", 1.0 if back_page >= 0 else 0.0)
 	if back_page >= 0:
-		mat.set_shader_parameter("back", drawn._page_tex(back_page))
-		mat.set_shader_parameter("back_glow", drawn._glow_tex(back_page))
+		mat.set_shader_parameter("back", drawing.picture_of(back_page, need, pages.layout))
+		mat.set_shader_parameter("back_glow", drawing.lit_of(back_page))
 
 
 # --- the painted cover ------------------------------------------------------------------
@@ -1404,8 +1397,8 @@ func fit_cover(scale: float, shift: Vector2, key: String) -> void:
 ## The plate laid again when its painting, its shape or its fit changed, shown while there is a painting ([method
 ## CoverPlate.lay]). A new painting is read once for its ground ([CoverPicture]).
 func _refresh_cover() -> void:
-	var key := cover_key if not cover_key.is_empty() else String((typeset._layout as BookLayout).cover.get("key", ""))
-	var tex: Texture2D = typeset._texture_for(key) if not key.is_empty() else null
+	var key := cover_key if not cover_key.is_empty() else String(pages.layout.cover.get("key", ""))
+	var tex: Texture2D = pages.pictures.texture_for(key) if not key.is_empty() else null
 	var state := "%s|%s|%d" % [key, _cover_room, tex.get_instance_id() if tex != null else 0]
 	if state == _cover_drawn:
 		return
@@ -1591,9 +1584,9 @@ func debug_line() -> String:
 
 
 func debug_line_own() -> String:
-	var lay: BookLayout = typeset._layout
+	var lay := pages.layout
 	if lay == null:
 		return "no layout"
-	var r: Dictionary = typeset._reading()
-	return "spread %d/%d turn %.2f arc %.2f reading %s" % [_spread, lay.spreads(),
+	var r := pages.reading()
+	return "spread %d/%d turn %.2f arc %.2f reading %s" % [book.spread, lay.spreads(),
 		_turn_k(), float(format.asked("book_arc", [], 0.0)), str(r)]

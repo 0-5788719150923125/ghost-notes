@@ -22,7 +22,6 @@ const NOTE_PANEL := "res://src/app/note_panel.gd"
 const READING_PANEL := "res://src/reading/reading_panel.gd"
 const NOTE_UPLOAD := "res://src/reading/note_upload.gd"
 const MASK_EDITOR := "res://src/masking/mask_editor.gd"
-const CARD_TABLE := "res://src/world/cards_look.gd"
 const TABLE_EPISODE := "res://src/table/table_episode.gd"
 const CARTOON_TOOL := "res://src/cartoon/cartoon_tool.gd"
 const NOTE_SKETCHES := "res://src/format/sketches.gd"
@@ -36,10 +35,10 @@ var _list: Node = null               # the notes list, while no note is open (st
 var _note_panel: Node = null         # a note with nothing attached (NotePanel)
 var _note := ""                      # the note open now, "" on the list
 var _feedback: Node = null
-var _chrome: Node = null             # shared session furniture (exporter/assistant/feedback)
+var _chrome: Shell = null            # shared session furniture (exporter/assistant/feedback)
 var _mask_editor: Node = null
 var _generative: Node = null         # the reading's panel, when a reading or a table show is up
-var _subtitles: Node = null          # karaoke overlay, present when the audio has a sidecar
+var _subtitles: Subtitles = null     # karaoke overlay, present when the audio has a sidecar
 var _status_t := 0.0     # throttle for writing render progress (export mode)
 
 # The stage: scenes render in a SubViewport shown through a TextureRect under the UI, so the governor
@@ -122,24 +121,18 @@ func _ready() -> void:
 				return
 		var paths := ["res://hosts/voice/host.py", "res://hosts/voice/requirements.txt",
 			"res://hosts/capture/capture.py", "res://hosts/face/face_track.py"]
-		for path in paths:
+		for path: Variant in paths:
 			if BundledHosts.path(path).is_empty():
 				printerr("ghost/export-smoke: missing ", path)
 				get_tree().quit(1)
 				return
-		var card_table := _script(CARD_TABLE)
-		for face in card_table.FACES:
-			if card_table.call("font", String(face)) == ThemeDB.fallback_font:
+		for face: String in Fonts.FACES.keys() + Fonts.TEXT.keys():
+			if Fonts.face(face) == ThemeDB.fallback_font:
 				printerr("ghost/export-smoke: missing card font ", face)
 				get_tree().quit(1)
 				return
-		for path in [card_table.BOOK_FACE, card_table.BOOK_ITALIC]:
-			if card_table.call("font", String(path)) == ThemeDB.fallback_font:
-				printerr("ghost/export-smoke: missing card font ", path)
-				get_tree().quit(1)
-				return
 		var feedback_probe: Node = _script(FEEDBACK).new()
-		var feedback_dir := String(feedback_probe.dir)
+		var feedback_dir := String(feedback_probe.get(&"dir"))
 		feedback_probe.free()
 		if Boot.project_dir() != OS.get_executable_path().get_base_dir() \
 				or not Boot.project_args().is_empty() \
@@ -155,7 +148,7 @@ func _ready() -> void:
 	#`--headless`; exits non-zero when something a feature needs is missing.
 	if args.has("--deps"):
 		var rows := Deps.report()
-		_script(EXPORTER).mark_display(rows, true)
+		_script(EXPORTER).call(&"mark_display", rows, true)
 		print(Deps.format_report(rows))
 		get_tree().quit(0 if Deps.verdict(rows).is_empty() else 1)
 		return
@@ -167,8 +160,8 @@ func _ready() -> void:
 	#`--episode-check <dir>`: print what is wrong with an episode as it stands, then exit; non-zero when
 	#anything is (next/editing.md).
 	if args.has("--episode-check"):
-		var said: PackedStringArray = _script(TABLE_EPISODE).call("at_dir",
-			_arg_value(args, "--episode-check")).problems()
+		var said: PackedStringArray = (_script(TABLE_EPISODE).call("at_dir", _arg_value(args, "--episode-check")) as Object) \
+			.call(&"problems")
 		for p in said:
 			print("ghost: episode - " + p)
 		print("ghost: episode - %s" % ("nothing wrong" if said.is_empty() else "%d problem(s)" % said.size()))
@@ -208,7 +201,7 @@ func _ready() -> void:
 		if args.has("--virtual-display") and display != "X11":
 			_stop_export("it was to draw on a display of its own (xvfb-run) but came up on %s" % display)
 			return
-		Spectrum.song_finished.connect(func():
+		Spectrum.song_finished.connect(func() -> void:
 			if _render_audit != null:
 				_render_audit.finish()
 			get_tree().quit())
@@ -240,10 +233,7 @@ func _ready() -> void:
 	#something docked under the show took, or gave back, part of the frame: the stage refits
 	_chrome.stage_room_changed.connect(_sync_stage_size)
 	if args.has("--showcase"):
-		var rec: Node = _script(SHOWCASE_RECORDER).new()
-		rec.main = self
-		rec.work = _arg_value(args, "--showcase")
-		add_child(rec)
+		add_child(_made(SHOWCASE_RECORDER, {"main": self, "work": _arg_value(args, "--showcase")}))
 		return
 	add_child(_script(SHOWCASE).new())
 	add_child(AutoDocs.new())
@@ -282,9 +272,24 @@ static func _script(path: String) -> GDScript:
 	return load(path) as GDScript
 
 
+## A node of the script at [param path], each of [param props] set on it: what main opens is named by path, never by class.
+static func _made(path: String, props := {}) -> Node:
+	var n: Node = _script(path).new()
+	for k: String in props:
+		n.set(k, props[k])
+	return n
+
+
+## What the mode up now hands the exporter ([member Shell.exporter]) - its take, name, upload and show - each by its field.
+func _hand_exporter(hooks: Dictionary) -> void:
+	var ex: Node = _chrome.exporter if _chrome != null and is_instance_valid(_chrome) else null
+	if ex != null:
+		for k: String in hooks:
+			ex.set(k, hooks[k])
+
+
 func _show_list() -> void:
-	var list: Node = _script(NOTES_LIST).new()
-	list.open_note = open_note
+	var list := _made(NOTES_LIST, {"open_note": open_note})
 	_list = list
 	_note = ""
 	add_child(list)
@@ -301,8 +306,8 @@ func _adopt_old_episodes() -> void:
 	if Settings.is_read_only() or not DirAccess.dir_exists_absolute(old):
 		return
 	var episodes := _script(TABLE_EPISODE)
-	var now := ProjectSettings.globalize_path(String(episodes.ROOT))
-	if String(episodes.root) != String(episodes.ROOT) or DirAccess.dir_exists_absolute(now):
+	var now := ProjectSettings.globalize_path(String(episodes.get(&"ROOT")))
+	if String(episodes.get(&"root")) != String(episodes.get(&"ROOT")) or DirAccess.dir_exists_absolute(now):
 		return
 	if DirAccess.rename_absolute(old, now) != OK:
 		push_warning("ghost: could not move the episodes from %s to %s" % [old, now])
@@ -319,7 +324,7 @@ func _adopt_old_media() -> void:
 			or bool(Settings.read(NoteStore.SECTION, "media_moved", false)):
 		return
 	var moved := 0
-	for row in NoteStore.list():
+	for row: Variant in NoteStore.list():
 		var path := String((row as Dictionary)["path"])
 		var blocks := NoteStore.blocks_of(path)
 		var now := Components.adopted_format(blocks)
@@ -347,7 +352,7 @@ func _seed_demo_note() -> void:
 	if path.is_empty():
 		return
 	Settings.write(NoteStore.SECTION, "demo_made", true)
-	print("ghost: the demo note \"%s\" is in the notes list (%s)" % [showcase.TITLE, path])
+	print("ghost: the demo note \"%s\" is in the notes list (%s)" % [showcase.get(&"TITLE"), path])
 
 
 ## Open a note: every note opens the same way. What it has attached is read off its blocks
@@ -419,7 +424,7 @@ func note_moved(from: String, to: String) -> String:
 		_chrome.set_note(_note, open_file)
 	var kept := ""
 	var may := not Settings.is_read_only()
-	for why in [_script(NOTE_SKETCHES).call("carry", from, to, may),
+	for why: Variant in [_script(NOTE_SKETCHES).call("carry", from, to, may),
 			_script(NOTE_UPLOAD).call("carry", from, to, may)]:
 		if not String(why).is_empty():
 			push_warning("ghost: " + String(why))
@@ -459,26 +464,17 @@ func start_workspace(key: String, source := "", note := "") -> void:
 
 
 func _open_note_panel(path: String) -> void:
-	var panel: Node = _script(NOTE_PANEL).new()
-	panel.path = path
-	panel.reopen = reopen_note
-	panel.note_moved = note_moved
-	panel.begin_song = _begin_song
-	panel.restage = _restage
-	panel.begin_stream = _begin_note_stream
-	panel.end_stream = _end_note_stream
-	panel.live = not _export_mode
+	var panel := _made(NOTE_PANEL, {"path": path, "reopen": reopen_note, "note_moved": note_moved, "begin_song": _begin_song,
+		"restage": _restage, "begin_stream": _begin_note_stream, "end_stream": _end_note_stream, "live": not _export_mode})
 	_note_panel = panel
 	add_child(panel)
-	# a song note's export goes up as its YouTube card says (nothing without one)
-	if _chrome.exporter != null:
-		_chrome.exporter.upload_provider = panel.upload_meta
-		_chrome.exporter.show_provider = panel.show_plan
-		_chrome.exporter.blocked_provider = Callable()
-		# a Sound's song is made for the export where no file plays (a composed one, heard live as it is made)
-		if panel.has_sound():
-			_chrome.exporter.take_provider = panel.export_song
-			_chrome.exporter.take_ready = panel.can_export_song
+	# a song note's export goes up as its YouTube card says (nothing without one); a Sound's song is made for the export
+	# where no file plays (a composed one, heard live as it is made)
+	var hooks := {"upload_provider": Callable(panel, &"upload_meta"), "show_provider": Callable(panel, &"show_plan"),
+		"blocked_provider": Callable()}
+	if panel.call(&"has_sound"):
+		hooks.merge({"take_provider": Callable(panel, &"export_song"), "take_ready": Callable(panel, &"can_export_song")})
+	_hand_exporter(hooks)
 	_feedback = _chrome.attach_feedback()
 	_entered_mode()
 
@@ -507,7 +503,7 @@ func _begin_note_stream(fp: int, sr: int, words: Array) -> Dictionary:
 	Spectrum.stop()
 	Spectrum.set_paused(held)
 	var pb: AudioStreamGeneratorPlayback = Spectrum.begin_stream(fp, sr)
-	_attach_show(_note_panel.show_plan() if _note_panel != null and is_instance_valid(_note_panel) else {"picture": false})
+	_attach_show(_note_panel.call(&"show_plan") if _note_panel != null and is_instance_valid(_note_panel) else {"picture": false})
 	if _subtitles != null and is_instance_valid(_subtitles):
 		_subtitles.queue_free()
 	var subs := preload("res://src/show/subtitles.gd").new()
@@ -576,8 +572,8 @@ func _begin_session(audio_path := "") -> void:
 func _on_song_finished() -> void:
 	#A reading's kept take ends as a reading does: over, the stage left as it is, Play from the top
 	if _generative != null and is_instance_valid(_generative) and _generative.has_method("take_playing") \
-			and _generative.take_playing():
-		_generative.take_ended()
+			and _generative.call(&"take_playing"):
+		_generative.call(&"take_ended")
 		return
 	if Director.is_manual():
 		Spectrum.replay()
@@ -600,11 +596,11 @@ func leave_mode() -> String:
 ## forever), or the mode's own say (`leave_blocker()`: Masking while it exports).
 func leave_blocker() -> String:
 	if _chrome != null and is_instance_valid(_chrome) and _chrome.exporter != null \
-			and _chrome.exporter.preparing():
+			and _chrome.exporter.call(&"preparing"):
 		return "An export is rendering this mode's take - leave once the render has started."
-	for n in [_mask_editor, _generative, _note_panel]:
-		if n != null and is_instance_valid(n) and n.has_method("leave_blocker"):
-			var w := String(n.leave_blocker())
+	for n: Variant in [_mask_editor, _generative, _note_panel]:
+		if n != null and is_instance_valid(n) and (n as Node).has_method("leave_blocker"):
+			var w := String((n as Node).call(&"leave_blocker"))
 			if not w.is_empty():
 				return w
 	return ""
@@ -628,13 +624,13 @@ func _end_session(home := true) -> void:
 	#The shell's console, whoever asked for it: Masking attaches it itself ([method
 	#Shell.attach_feedback]), so the handle kept here is not the only way one comes to be open.
 	var fb: Node = _chrome.feedback if _chrome != null and is_instance_valid(_chrome) else _feedback
-	if fb != null and is_instance_valid(fb) and fb.is_open():
-		if not fb.closed.is_connected(_end_session):
-			fb.closed.connect(_end_session.bind(home), CONNECT_ONE_SHOT)
+	if fb != null and is_instance_valid(fb) and fb.call(&"is_open"):
+		if not fb.is_connected(&"closed", _end_session):
+			fb.connect(&"closed", _end_session.bind(home), CONNECT_ONE_SHOT)
 		return
-	for n in [_list, _subtitles, _generative, _mask_editor, _note_panel]:
+	for n: Variant in [_list, _subtitles, _generative, _mask_editor, _note_panel]:
 		if n != null and is_instance_valid(n):
-			n.queue_free()
+			(n as Node).queue_free()
 	_chrome.detach_feedback()
 	_feedback = null
 	_subtitles = null
@@ -670,15 +666,8 @@ func _hide_stage() -> void:
 ## The exporter as a session with no mode has it: the take, the name and the upload it asked of
 ## the mode go with the mode. An export already rendering carries on - it is Chrome's.
 func _release_exporter() -> void:
-	if _chrome == null or not is_instance_valid(_chrome) or _chrome.exporter == null:
-		return
-	var ex: Node = _chrome.exporter
-	ex.take_provider = Callable()
-	ex.take_first = false
-	ex.take_ready = Callable()
-	ex.name_provider = Callable()
-	ex.upload_provider = Callable()
-	ex.show_provider = Callable()
+	_hand_exporter({"take_provider": Callable(), "take_first": false, "take_ready": Callable(), "name_provider": Callable(),
+		"upload_provider": Callable(), "show_provider": Callable()})
 
 
 ## The stage the Director attaches scenes to (created on first session): a SubViewport with its own 3D
@@ -721,7 +710,7 @@ func _stage_host() -> Node:
 	_sync_format()
 	#every scene gets a fresh measurement, so a light scene after a heavy one is not held at the old
 	#level while the sparse active samples forgive (~15 s)
-	Director.scene_cut.connect(func():
+	Director.scene_cut.connect(func() -> void:
 		_slow_said = false
 		if _governor.cut():
 			_stage.process_mode = Node.PROCESS_MODE_INHERIT
@@ -981,11 +970,12 @@ func _shutdown() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and _zooms(event as InputEventKey):
+	var ke := event as InputEventKey
+	if ke != null and ke.pressed and _zooms(ke):
 		get_viewport().set_input_as_handled()
 		return
-	if event is InputEventKey and event.pressed and not event.echo:
-		match event.keycode:
+	if ke != null and ke.pressed and not ke.echo:
+		match ke.keycode:
 			KEY_F1:
 				#the keys, every one (KeysWindow; a note's panel has it behind its "?"). Masking's F1 is its own,
 				#taken before it reaches here.
@@ -1034,24 +1024,15 @@ func _arg_value(args: PackedStringArray, flag: String) -> String:
 ## is written by agents (its episode is a card on the same panel) - the same stream, export and
 ## subtitles.
 func _open_reading(workspace := "reading") -> void:
-	var editor: Node = _script(READING_PANEL).new()
-	editor.workspace = workspace
-	editor.note_path = _note
-	editor.note_moved = note_moved
-	editor.reopen = reopen_note
-	editor.begin_stream = _begin_generative_stream
-	editor.end_stream = _end_generative_stream
-	editor.begin_take = _begin_generative_take
+	var editor := _made(READING_PANEL, {"workspace": workspace, "note_path": _note, "note_moved": note_moved,
+		"reopen": reopen_note, "begin_stream": _begin_generative_stream, "end_stream": _end_generative_stream,
+		"begin_take": _begin_generative_take})
 	_generative = editor
 	add_child(editor)
-	if _chrome.exporter != null:
-		_chrome.exporter.take_provider = editor.export_take
-		_chrome.exporter.take_first = true
-		_chrome.exporter.take_ready = editor.can_export_take
-		_chrome.exporter.name_provider = editor.export_name
-		_chrome.exporter.upload_provider = editor.upload_meta
-		_chrome.exporter.show_provider = editor.show_plan
-		_chrome.exporter.blocked_provider = editor.export_blocked
+	_hand_exporter({"take_provider": Callable(editor, &"export_take"), "take_first": true,
+		"take_ready": Callable(editor, &"can_export_take"), "name_provider": Callable(editor, &"export_name"),
+		"upload_provider": Callable(editor, &"upload_meta"), "show_provider": Callable(editor, &"show_plan"),
+		"blocked_provider": Callable(editor, &"export_blocked")})
 	_feedback = _chrome.attach_feedback()
 	_entered_mode()
 
@@ -1070,7 +1051,7 @@ func _end_generative_stream() -> void:
 		_subtitles.queue_free()
 	_subtitles = null
 	if _generative != null and is_instance_valid(_generative):
-		_generative.subtitles = null
+		_generative.set(&"subtitles", null)
 
 
 func _begin_generative_stream(fp: int, sr: int, words: Array) -> AudioStreamGeneratorPlayback:
@@ -1084,19 +1065,19 @@ func _begin_generative_stream(fp: int, sr: int, words: Array) -> AudioStreamGene
 	var pb: AudioStreamGeneratorPlayback = Spectrum.begin_stream(fp, sr)
 	#The reading's show is the note's: a Format attached puts the stage up, a Storyboard is what it
 	#walks - and a voice alone is heard, with its words over an empty frame
-	_attach_show(_generative.show_plan() if _generative != null and is_instance_valid(_generative)
+	_attach_show(_generative.call(&"show_plan") if _generative != null and is_instance_valid(_generative)
 		else {"picture": true})
 	if _subtitles != null and is_instance_valid(_subtitles):
 		_subtitles.queue_free()
 	var subs := preload("res://src/show/subtitles.gd").new()
 	subs.words = words          # shared by reference; the editor appends to it
 	if _generative != null and is_instance_valid(_generative) and _generative.has_method("book_document"):
-		subs.document = _generative.book_document()
+		subs.document = _generative.call(&"book_document")
 	_subtitles = subs
 	add_child(subs)
 	_bind_captions(subs)
 	if _generative != null and is_instance_valid(_generative):
-		_generative.subtitles = subs   # the editor re-bases its clock per frame
+		_generative.set(&"subtitles", subs)   # the editor re-bases its clock per frame
 	return pb
 
 
@@ -1114,11 +1095,11 @@ func _begin_generative_take(path: String) -> bool:
 	if not Spectrum.has_audio() or Spectrum.audio_path() != path:
 		Spectrum.stop()
 		return false
-	_attach_show(_generative.show_plan() if _generative != null and is_instance_valid(_generative)
+	_attach_show(_generative.call(&"show_plan") if _generative != null and is_instance_valid(_generative)
 		else {"picture": true})
 	_attach_subtitles()
 	if _generative != null and is_instance_valid(_generative):
-		_generative.subtitles = _subtitles
+		_generative.set(&"subtitles", _subtitles)
 	return true
 
 
@@ -1146,7 +1127,7 @@ func _attach_subtitles() -> void:
 ## Hand a fresh caption source to the format. One that prints the words itself (the book) answers
 ## true, and the overlay then stops drawing; its clock and cursor keep running, because that format
 ## reads them.
-func _bind_captions(subs: Node) -> void:
+func _bind_captions(subs: Subtitles) -> void:
 	subs.frame_rect = _frame_rect()      # the subtitles lay out in the frame, not the window
 	if _format != null and is_instance_valid(_format) and _format.bind_captions(subs):
 		subs.overlay_hidden = true
@@ -1155,22 +1136,19 @@ func _bind_captions(subs: Node) -> void:
 ## --mask-render <session.json>: the export relaunch. No notes list, no Director - just the clip,
 ## shader and audio, autoplaying, quitting when the audio ends (mirrors _export_mode, one layer down).
 func _begin_mask_render(session_path: String) -> void:
-	var editor: Node = _script(MASK_EDITOR).new()
-	editor.render_mode = true
+	var editor := _made(MASK_EDITOR, {"render_mode": true})
 	add_child(editor)
-	editor.open_source(session_path)
+	editor.call(&"open_source", session_path)
 
 
 ## --mask-edit [path]: the interactive editor. `path` is a session .json, a raw source video
 ## (transcoded once and cached), or empty (its panel asks for one). [param note] is the note it is,
 ## where a clip chosen in the editor is written.
 func _open_mask_editor(path: String, note := "") -> void:
-	var editor: Node = _script(MASK_EDITOR).new()
-	editor.note_path = note
-	editor.reopen = reopen_note
+	var editor := _made(MASK_EDITOR, {"note_path": note, "reopen": reopen_note})
 	_mask_editor = editor
 	add_child(editor)
-	editor.open_source(path)
+	editor.call(&"open_source", path)
 	_entered_mode()
 
 

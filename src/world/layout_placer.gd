@@ -111,18 +111,18 @@ func place(things: Array, built: Array, rng: RandomNumberGenerator) -> void:
 		(groups[key] as Array).append(i)
 	var area := func(members: Array) -> float:
 		var s := 0.0
-		for i in members:
+		for i: Variant in members:
 			var box: AABB = (built[i] as Dictionary)["size"]
 			s += box.size.x * box.size.z
 		return s
 	var order: Array = groups.keys()
 	order.sort_custom(func(a: Variant, b: Variant) -> bool: return float(area.call(groups[a])) > float(area.call(groups[b])))
-	for key in order:
+	for key: Variant in order:
 		var members: Array = groups[key]
 		members.sort_custom(func(a: int, b: int) -> bool:
 			return ((built[a] as Dictionary)["size"] as AABB).size.y > ((built[b] as Dictionary)["size"] as AABB).size.y)
 		var anchor := {}
-		for i in members:
+		for i: Variant in members:
 			var stood := stand(things[i], built[i], String(key), anchor, keep_out, rng)
 			if stood.is_empty():
 				print("%s - no room for %s" % [said, String((things[i] as Dictionary).get("name", "a thing"))])
@@ -130,7 +130,7 @@ func place(things: Array, built: Array, rng: RandomNumberGenerator) -> void:
 			elif anchor.is_empty():
 				anchor = stood
 	# ...and last what rests on or in another, each after what it rests on
-	for i in resting_order(things, int(Layout.value(_rest_row().get("stack_most", 4), names))):
+	for i: Variant in resting_order(things, int(Layout.value(_rest_row().get("stack_most", 4), names))):
 		var t: Dictionary = things[i]
 		var g := _group_of(t, i)
 		var sup := _stood(String(t["on"]))
@@ -161,7 +161,7 @@ func _rest_row() -> Dictionary:
 ## from the bottom - counted at most [param most] high.
 static func resting_order(things: Array, most: int) -> Array:
 	var by_name := {}
-	for t in things:
+	for t: Variant in things:
 		by_name[String((t as Dictionary).get("name", ""))] = t
 	var high := func(t: Dictionary) -> int:
 		var n := 0
@@ -224,9 +224,9 @@ func _habit_aim(zone: String, group: String) -> Vector2:
 ## a third of it for a thing wider than its `big`).
 func _straddle(bb: Rect2, cost: float, big: float) -> float:
 	var pts := [bb.position, bb.end, Vector2(bb.position.x, bb.end.y), Vector2(bb.end.x, bb.position.y), bb.get_center()]
-	for o in _layer_os:
+	for o: Variant in _layer_os:
 		var inside := 0
-		for q in pts:
+		for q: Variant in pts:
 			inside += 1 if Tables.sdf(o, q) < 0.0 else 0
 		if inside > 0 and inside < pts.size():
 			return cost * (1.0 / 3.0 if maxf(bb.size.x, bb.size.y) > big else 1.0)
@@ -241,7 +241,7 @@ func grounded(t: Dictionary) -> Dictionary:
 	var ground := {"sdf": func(p: Vector2) -> float: return Tables.sdf(o, p),
 		"normal": func(p: Vector2) -> Vector2: return Tables.normal(o, p),
 		"origin": _named("origin"), "drop": Tables.DROP_MOST}
-	for p in out["parts"]:
+	for p: Variant in out["parts"]:
 		(p as Dictionary)["ground"] = ground
 	return out
 
@@ -253,7 +253,7 @@ func grounded(t: Dictionary) -> Dictionary:
 func _drape(t: Dictionary, b: Dictionary, keep_out: Array, by := Vector2.ZERO) -> void:
 	var node: Node3D = b["node"]
 	var line := PackedVector2Array()
-	for m in b["meshes"]:
+	for m: Variant in b["meshes"]:
 		var arr := ((m as MeshInstance3D).mesh as ArrayMesh).surface_get_arrays(0)
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		for i in range(0, vs.size(), 7):
@@ -267,10 +267,10 @@ func _drape(t: Dictionary, b: Dictionary, keep_out: Array, by := Vector2.ZERO) -
 		if not cells.has(c):
 			cells[c] = Rect2(q, Vector2.ZERO)
 		cells[c] = (cells[c] as Rect2).expand(q)
-	for c in cells:
+	for c: Variant in cells:
 		pieces.append((cells[c] as Rect2).grow(0.004))
-	for r in pieces:
-		for k in keep_out:
+	for r: Variant in pieces:
+		for k: Variant in keep_out:
 			if (r as Rect2).intersects(k as Rect2):
 				if by != Vector2.ZERO:
 					_drape(t, b, keep_out)
@@ -280,7 +280,7 @@ func _drape(t: Dictionary, b: Dictionary, keep_out: Array, by := Vector2.ZERO) -
 				node.free()
 				return
 	var bb := Rect2()
-	for r in pieces:
+	for r: Variant in pieces:
 		bb = (r as Rect2) if bb.size == Vector2.ZERO else bb.merge(r as Rect2)
 	var flat := b.duplicate()
 	flat["foot"] = PackedVector2Array()
@@ -360,7 +360,7 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 	var spread := Layout.value(sc["jitter"], names)
 	var cam: Transform3D = _named("camera")
 	var fov := float(_named("fov"))
-	for kk in zr["sizes"]:
+	for kk: Variant in zr["sizes"]:
 		var k := Layout.value(kk, names)
 		var basis := Basis(Vector3.UP, yaw).scaled(Vector3(k, k, k))
 		var shape := PackedVector2Array()
@@ -373,9 +373,9 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 			lo = lo.min(q)
 			hi = hi.max(q)
 		var corners := PackedVector3Array()
-		for cx in [box.position.x, box.end.x]:
-			for cy in [box.position.y, box.end.y]:
-				for cz in [box.position.z, box.end.z]:
+		for cx: Variant in [box.position.x, box.end.x]:
+			for cy: Variant in [box.position.y, box.end.y]:
+				for cz: Variant in [box.position.z, box.end.z]:
 					corners.append(basis * Vector3(cx, cy, cz))
 		var best := {}
 		var best_score := -INF
@@ -399,7 +399,7 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 				# the outline itself only where the boxes meet: most spots are judged by box alone
 				var placed := PackedVector2Array()
 				var clear := true
-				for r in keep_out:
+				for r: Variant in keep_out:
 					if (r as Rect2).intersects(bb):
 						if placed.is_empty():
 							placed = Geo.moved(shape, at)
@@ -408,7 +408,7 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 							break
 				if not clear:
 					continue
-				for th in on_table:
+				for th: Variant in on_table:
 					var g := group_gap if String((th as Dictionary)["group"]) == group else gap
 					if ((th as Dictionary)["bb"] as Rect2).grow(g).intersects(bb):
 						if placed.is_empty():
@@ -433,7 +433,7 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 						continue
 					if edge_light:
 						var wick_seen := true
-						for wick in b["wicks"]:
+						for wick: Variant in b["wicks"]:
 							var flame: Variant = Cameras.project(cam, fov, basis * (wick as Vector3) + Vector3(at.x, 0.0, at.y))
 							if flame == null or (flame as Vector2).x < lit_left or (flame as Vector2).x > lit_right:
 								wick_seen = false
@@ -443,7 +443,7 @@ func stand(t: Dictionary, b: Dictionary, group: String, anchor: Dictionary, keep
 				# not in front of another in the picture: apart between groups, and within one only a
 				# little in front - a group seen one thing through another reads as a stack
 				var hidden := 0.0
-				for th in on_table:
+				for th: Variant in on_table:
 					var other: Rect2 = ((th as Dictionary)["rect"] as Rect2).intersection(shot)
 					if String((th as Dictionary)["group"]) != group:
 						if other.grow(apart).intersects(seen):
@@ -522,9 +522,9 @@ func stand_at(t: Dictionary, b: Dictionary, group: String, keep_out: Array) -> b
 ## Where box [param box], turned and sized by [param basis] and standing at [param at], is in the picture (0..1 each way).
 func _rect_at(box: AABB, basis: Basis, at: Vector3) -> Rect2:
 	var corners := PackedVector3Array()
-	for cx in [box.position.x, box.end.x]:
-		for cy in [box.position.y, box.end.y]:
-			for cz in [box.position.z, box.end.z]:
+	for cx: Variant in [box.position.x, box.end.x]:
+		for cy: Variant in [box.position.y, box.end.y]:
+			for cz: Variant in [box.position.z, box.end.z]:
 				corners.append(basis * Vector3(cx, cy, cz))
 	var cam: Transform3D = _named("camera")
 	return Cameras.screen_rect(corners, at, cam.affine_inverse(), Cameras.lens(float(_named("fov"))))
@@ -594,11 +594,11 @@ func _spot_trouble(placed: PackedVector2Array, lit: bool, at: Vector2, keep_out:
 			return _why("edge")
 	var bb := Geo.bounds(placed)
 	var own: Array = _group_strands.get(group, [])
-	for r in keep_out:
+	for r: Variant in keep_out:
 		if (r as Rect2).intersects(bb) and Geo.within(placed, Geo.of_rect(r as Rect2), 0.0) and not own.has(r):
 			return _why("kept_out")
 	var gap := _written("gap")
-	for th in on_table:
+	for th: Variant in on_table:
 		if ((th as Dictionary)["bb"] as Rect2).grow(gap).intersects(bb) \
 				and Geo.within(placed, (th as Dictionary)["outline"], gap):
 			return _why("in") % String((th as Dictionary)["name"])
@@ -674,11 +674,11 @@ func _rest_trouble(placed: PackedVector2Array, pts: PackedVector2Array, lit: boo
 		if not Geo.has_point(over, q):
 			return {"why": _why("off") % name, "base": 0.0}
 	var bb := Geo.bounds(placed)
-	for r in keep_out:
+	for r: Variant in keep_out:
 		if (r as Rect2).intersects(bb) and Geo.within(placed, Geo.of_rect(r as Rect2), 0.0):
 			return {"why": _why("over_kept_out"), "base": 0.0}
 	var gap := _written("gap")
-	for th in on_table:
+	for th: Variant in on_table:
 		if below.has(String((th as Dictionary)["name"])):
 			continue
 		if ((th as Dictionary)["bb"] as Rect2).grow(gap).intersects(bb) \
@@ -696,7 +696,7 @@ func _rest_trouble(placed: PackedVector2Array, pts: PackedVector2Array, lit: boo
 ## never one.
 static func faces_of(root: Node3D, xf: Transform3D, meshes: Array) -> PackedVector3Array:
 	var out := PackedVector3Array()
-	for m in meshes:
+	for m: Variant in meshes:
 		var mi := m as MeshInstance3D
 		if mi == null or mi.mesh == null:
 			continue

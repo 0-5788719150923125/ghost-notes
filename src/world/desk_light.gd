@@ -22,7 +22,7 @@ class_name DeskLight
 
 ## The format this is a part of: anything with the desk's world (`_root3`), its camera (`_cam`), its environment (`_env`), and
 ## its widest framing (`WIDE`: `dist` and `pitch`) and field of view (`VFOV`) the room's light is placed out of - a [DeskPart].
-var format
+var format: Variant
 ## The widest framing the light stands for (`{dist, pitch}`: a lamp out of the shot is out of every shot) and its lens (degrees,
 ## vertical): the desk's, as its owner hands them.
 var widest := {"dist": 1.45, "pitch": 74.0}
@@ -49,7 +49,7 @@ var flickers := {}
 var wind := {}
 var draft := 0.0
 var _wind_key := ""                   # what [member wind] was planned from
-var _rig = null                       # the room's light (Lights.Rig), or null
+var _rig: Lights.Rig = null                       # the room's light (Lights.Rig), or null
 var _given := false                   # the room lit by the Environment's entries ([EnvironmentRig]), never here
 # [SetLight.Candle], a light each, with its thing's kind and its flames' [SetLight.CandleFlame]
 var _candles: Array = []
@@ -66,13 +66,13 @@ func build(look: Dictionary, lit: Array, seed: int) -> void:
 	_noise.frequency = 1.0
 	_root = Node3D.new()
 	_root.name = "Candles"
-	format._root3.add_child(_root)
+	((format as Object).get(&"_root3") as Node).add_child(_root)
 	var paper := paper_lum(look)
 	var light: Dictionary = look.get("light", {}) if look.get("light") is Dictionary else {}
 	_given = bool(look.get("given", false)) and not light.is_empty()
 	if not light.is_empty() and not _given:
 		_rig = Lights.build(light, _stage(), hash([seed, "desk light"]))
-		format._root3.add_child(_rig.root)
+		((format as Object).get(&"_root3") as Node).add_child(_rig.root)
 		_rig.fit(paper)
 	var leads := bool((Surroundings.LIGHTS.get(String(look.get("mood", "lamplight")), {}) as Dictionary).get("leads", false))
 	var key := -1
@@ -85,7 +85,7 @@ func build(look: Dictionary, lit: Array, seed: int) -> void:
 		var own := Flame.LAYER << i
 		var wicks: Array = t["wicks"]
 		var sizes: Array = t.get("flames", [])
-		for m in t["meshes"]:
+		for m: Variant in t["meshes"]:
 			if Flame.near_wick(m as MeshInstance3D, wicks):
 				(m as MeshInstance3D).layers = own
 			elif Flame.under(m as MeshInstance3D, wicks, sizes):
@@ -99,7 +99,7 @@ func build(look: Dictionary, lit: Array, seed: int) -> void:
 			var size := (float(sizes[k]) if k < sizes.size() else 1.0) * absf(node.scale.y)
 			tall += size
 			var made := Flame.nodes(wick, own, true, size)
-			for n in made:
+			for n: Variant in made:
 				_root.add_child(n)
 			var flame: MeshInstance3D = made[1]
 			var glows: Array = t["glows"]
@@ -169,12 +169,12 @@ func tick(t: float) -> void:
 	if _candles.is_empty():
 		return
 	var blows := draft > 0.0 and Winds.blows(wind)
-	for c in _candles:
+	for c: Variant in _candles:
 		var cd: SetLight.Candle = c
 		var k := float(flickers.get(cd.kind, 1.0))
 		var bright := 0.0
 		var strays := Vector3.ZERO
-		for fv in cd.flames:
+		for fv: Variant in cd.flames:
 			var f: SetLight.CandleFlame = fv
 			var fl := Flame.burn(_noise, f.flicker, t, not blows)
 			var fast := _noise.get_noise_2d(t * 9.0 * f.rate, f.seed + 91.0)
@@ -238,7 +238,7 @@ func middle(i: int) -> Vector3:
 ## Each candle's energy, the key's the highest where the candles lead.
 func energies() -> PackedFloat32Array:
 	var out := PackedFloat32Array()
-	for th in _things:
+	for th: Variant in _things:
 		var e := 0.0
 		for j in (th as Vector2i).y:
 			e += (_candles[(th as Vector2i).x + j] as SetLight.Candle).energy

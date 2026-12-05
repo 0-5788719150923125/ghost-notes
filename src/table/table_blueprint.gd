@@ -63,22 +63,22 @@ func _draw() -> void:
 	draw_rect(room, UNSEEN)
 	var seen_px := _px(v, seen(cam, fov))
 	var seen_room: Array = Geometry2D.intersect_polygons(seen_px, room_poly)
-	for poly in seen_room:
+	for poly: Variant in seen_room:
 		draw_colored_polygon(poly, PAPER)
 	_grid(v)
 	# the floor past the top, where it is seen
 	var top_px := _px(v, outline(data["top"]))
-	for poly in seen_room:
+	for poly: Variant in seen_room:
 		for off in Geometry2D.clip_polygons(poly, top_px):
 			_hatch(off, 12.0, GRID10, 1.0)
 	# where the cards go: nothing stands there
-	for r in data.get("keep_out", []):
+	for r: Variant in data.get("keep_out", []):
 		var rp := Geo.of_rect(Rect2(_to_px(v, (r as Rect2).position), (r as Rect2).size * float(v["scale"])))
 		for piece in Geometry2D.intersect_polygons(rp, room_poly):
 			_hatch(piece, 7.0, FAINT, 1.0)
 			_line(piece, FAINT, 1.0, room_poly, 0.0, true)
 	var card: Vector2 = data.get("card", Vector2(0.07, 0.12))
-	for c in data.get("cards", []):
+	for c: Variant in data.get("cards", []):
 		var poly := _px(v, card_outline((c as Dictionary)["pos"], float((c as Dictionary)["yaw"]), card))
 		draw_colored_polygon(poly, PAPER)
 		_line(poly, INK, 1.5, room_poly, 0.0, true)
@@ -113,7 +113,7 @@ func _draw() -> void:
 		_line(PackedVector2Array([a, b]), TROUBLE, 1.0, room_poly, 6.0, false)
 		late.append([Vector2(a.x + 64.0, a.y - 6.0), "flames stand behind this line", TROUBLE, false])
 	# the cloths, dashed and named; the top, heavy
-	for l in data.get("layers", []):
+	for l: Variant in data.get("layers", []):
 		var lp := _px(v, outline((l as Dictionary)["o"]))
 		_line(lp, INK, 1.0, room_poly, 6.0, true)
 		var inside: Array = Geometry2D.intersect_polygons(lp, room_poly)
@@ -127,7 +127,7 @@ func _draw() -> void:
 	inset["grow"] = float(inset.get("grow", 0.0)) - Tables.THING_EDGE
 	_line(_px(v, outline(inset)), INK, 1.0, room_poly, 2.0, true)
 	# how tall a thing can be and be seen whole
-	for h in HEIGHTS:
+	for h: Variant in HEIGHTS:
 		var seg := height_line(cam, fov, float(h) * 0.01, area)
 		if seg.size() < 2:
 			continue
@@ -136,7 +136,7 @@ func _draw() -> void:
 		var left := px[0] if px[0].x < px[1].x else px[1]
 		_label(font, left + Vector2(4.0, -5.0), "%d cm" % int(h), SMALL, HEIGHT_INK, PAPER, false)
 	_things(v, font, room_poly, cam, fov)
-	for l in late:
+	for l: Variant in late:
 		_label(font, l[0], String(l[1]), SMALL, l[2], PAPER, bool(l[3]))
 	_rulers(v, font)
 	_key(font)
@@ -146,7 +146,7 @@ func _draw() -> void:
 func _things(v: Dictionary, font: Font, room_poly: PackedVector2Array, cam: Transform3D, fov: float) -> void:
 	var numbers: Dictionary = data.get("numbers", {})
 	var s := float(v["scale"])
-	for t in data.get("things", []):
+	for t: Variant in data.get("things", []):
 		var d: Dictionary = t
 		var at: Vector2 = d["at"]
 		var foot := _px(v, d["foot"])
@@ -175,7 +175,7 @@ func _things(v: Dictionary, font: Font, room_poly: PackedVector2Array, cam: Tran
 		var tall := float(d.get("height", 0.0)) > CardsLook.headroom_at(cam, fov, at) + 0.005
 		var label := "box" if bool(d.get("box", false)) else str(numbers.get(String(d["name"]), "?"))
 		_badge(font, c, label, tall, rests)
-	for u in data.get("unstood", []):
+	for u: Variant in data.get("unstood", []):
 		var w := _to_px(v, (u as Dictionary)["written"])
 		draw_line(w + Vector2(-8, -8), w + Vector2(8, 8), TROUBLE, 3.0, true)
 		draw_line(w + Vector2(-8, 8), w + Vector2(8, -8), TROUBLE, 3.0, true)
@@ -260,7 +260,7 @@ func _key(font: Font) -> void:
 	var items := [["hatch", "the cards' room: nothing stands there"], ["gray", "unseen by the camera"],
 		["height", "the tallest a thing there is seen whole (taller: its top is cut)"], ["dots", "the reader's hands"]]
 	for row in 2:
-		for it in items:
+		for it: Variant in items:
 			var kind := String(it[0])
 			var sw := Rect2(Vector2(x, y - 11.0), Vector2(22.0, 13.0))
 			match kind:
@@ -306,15 +306,15 @@ static func view(d: Dictionary, sheet := Vector2(SHEET)) -> Dictionary:
 			area = Geo.bounds(poly) if not have else area.merge(Geo.bounds(poly))
 			have = true
 	var card: Vector2 = d.get("card", Vector2(0.07, 0.12))
-	for c in d.get("cards", []):
+	for c: Variant in d.get("cards", []):
 		var r := Geo.bounds(card_outline((c as Dictionary)["pos"], float((c as Dictionary)["yaw"]), card))
 		area = r if not have else area.merge(r)
 		have = true
-	for t in d.get("things", []):
+	for t: Variant in d.get("things", []):
 		var r: Rect2 = (t as Dictionary)["bb"]
 		area = r if not have else area.merge(r)
 		have = true
-	for u in d.get("unstood", []):
+	for u: Variant in d.get("unstood", []):
 		var r := Rect2((u as Dictionary)["written"], Vector2.ZERO)
 		area = r if not have else area.merge(r)
 		have = true
@@ -372,7 +372,7 @@ static func seen(cam: Transform3D, fov: float, reach := 3.0) -> PackedVector2Arr
 	for i in 40:
 		edge.append(Vector2(-1.0, -1.0 + float(i) / 20.0))
 	var out := PackedVector2Array()
-	for e in edge:
+	for e: Variant in edge:
 		var d := (cam.basis * Vector3((e as Vector2).x * k * 16.0 / 9.0, (e as Vector2).y * k, -1.0)).normalized()
 		var q: Vector3
 		if d.y < -0.02:
@@ -405,7 +405,7 @@ static func height_line(cam: Transform3D, fov: float, h: float, area: Rect2) -> 
 ## A card of [param size] lying at [param pos] (x, z), turned by [param yaw] as the table turns one.
 static func card_outline(pos: Vector2, yaw: float, size: Vector2) -> PackedVector2Array:
 	var out := PackedVector2Array()
-	for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+	for c: Variant in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var l := Vector3((c as Vector2).x * size.x * 0.5, 0.0, (c as Vector2).y * size.y * 0.5)
 		var w := Basis(Vector3.UP, yaw) * l
 		out.append(pos + Vector2(w.x, w.z))
@@ -421,7 +421,7 @@ func _line(poly: PackedVector2Array, color: Color, width: float, clip: PackedVec
 	if closed and path.size() > 2:
 		path.append(path[0])
 	var pieces: Array = [path] if clip.is_empty() else Geometry2D.intersect_polyline_with_polygon(path, clip)
-	for piece in pieces:
+	for piece: Variant in pieces:
 		var p: PackedVector2Array = piece
 		for i in p.size() - 1:
 			if dash > 0.0:

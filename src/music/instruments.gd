@@ -237,7 +237,7 @@ const ROWS := {
 ## The rows a part [param part] may play, in order.
 static func for_part(part: String) -> Array:
 	var out: Array = []
-	for k in ROWS:
+	for k: Variant in ROWS:
 		if (ROWS[k]["parts"] as Array).has(part):
 			out.append(k)
 	return out
@@ -250,7 +250,7 @@ static func resolve(key: String, seed: int) -> Dictionary:
 	var out: Dictionary = (row["params"] as Dictionary).duplicate(true)
 	out["method"] = row["method"]
 	# each setting drawn by its own path, so a setting added to a row moves no other
-	for path in (row.get("vary", {}) as Dictionary):
+	for path: Variant in (row.get("vary", {}) as Dictionary):
 		var span: Array = row["vary"][path]
 		var keys := String(path).split(".")
 		var at: Dictionary = out

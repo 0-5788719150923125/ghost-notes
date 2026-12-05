@@ -82,7 +82,7 @@ func capture() -> Dictionary:
 
 func apply(cfg: Dictionary) -> void:
 	_knobs = KNOBS.duplicate(true)
-	for k in KNOBS:
+	for k: Variant in KNOBS:
 		if cfg.has(k):
 			_knobs[k] = String(cfg[k])
 	if not TextGen.has(String(_knobs["writer"])):
@@ -95,7 +95,7 @@ func laid_out(body: String, records: Dictionary) -> Dictionary:
 	var all := sketches.svgs(_sketches_of.call(body))
 	var ids := _ids(body, all)
 	var out := {}
-	for key in all:
+	for key: Variant in all:
 		if records.has(String(ids.get(String(all[key]), ""))):
 			out[key] = all[key]
 	return out
@@ -104,7 +104,7 @@ func laid_out(body: String, records: Dictionary) -> Dictionary:
 ## Each drawing's id in the ink, by its SVG ([param all]: key -> SVG): as the ink step's items for [param body] name it.
 func _ids(body: String, all: Dictionary) -> Dictionary:
 	var out := {}
-	for it in _items_of.call(body, all):
+	for it: Variant in _items_of.call(body, all):
 		out[String((it as Dictionary)["tex"])] = String(it["id"])
 	return out
 
@@ -119,7 +119,7 @@ func _generate() -> void:
 	var refused := sketches.refused()
 	var all := sketches.svgs(all_sketches)
 	var ids := _ids(body, all)
-	for s in all_sketches:
+	for s: Variant in all_sketches:
 		var svg := String(all.get(String((s as Dictionary)["key"]), ""))
 		var why := String(refused.get(String(ids.get(svg, "")), "")) if not svg.is_empty() else ""
 		if not why.is_empty():
@@ -183,7 +183,7 @@ func pipeline() -> PipelineSection:
 
 ## Whether Generate has a sketch to draw or a drawing to lay out.
 func _to_draw() -> bool:
-	for s in listed:
+	for s: Variant in listed:
 		if sketches.state(s) != "ready":
 			return true
 	var items: Array = _items_of.call(_seen, sketches.svgs(listed))
@@ -270,7 +270,7 @@ func _step_rows() -> Array:
 	var refused := sketches.refused()
 	var all := sketches.svgs(listed)
 	var ids := _ids(_seen, all)
-	for s in listed:
+	for s: Variant in listed:
 		var sketch: Dictionary = s
 		var key := String(sketch["key"])
 		var r := PipelineRow.new(key, String(sketch["prompt"]), "")

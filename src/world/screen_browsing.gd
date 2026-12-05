@@ -148,7 +148,7 @@ func begin(d: Dictionary) -> void:
 	_pages = {}
 	char0 = PackedInt32Array()
 	var letters := 0
-	for w in doc.get("words", []):
+	for w: Variant in doc.get("words", []):
 		char0.append(letters)
 		letters += String((w as Dictionary)["text"]).length() + 1
 
@@ -206,7 +206,7 @@ func bar_text(p: int) -> String:
 ## The tabs of [param st] by what each says.
 func titles(st: Dictionary) -> Array:
 	var out: Array = []
-	for p in st.get("tabs", []):
+	for p: Variant in st.get("tabs", []):
 		out.append(tab_title(int(p)))
 	return out
 
@@ -238,7 +238,7 @@ static func jump(moves: Array, t: float, to: float) -> Dictionary:
 ## Where [param moves] (in time order) have the page at [param t].
 static func scroll_at(moves: Array, t: float) -> float:
 	var pos := 0.0
-	for m in moves:
+	for m: Variant in moves:
 		var d: Dictionary = m
 		if float(d["t"]) > t:
 			break
@@ -282,7 +282,7 @@ func state_at(steps: Array, t: float, o: int, scroll: Callable) -> Dictionary:
 		"key": "", "key_k": 0.0, "load": -1.0, "going": -9, "posting": false, "sent": [], "sound": false, "orient": o,
 		"now": snappedf(t, frame) if frame > 0.0 else t}
 	var taps: Array = []
-	for s in steps:
+	for s: Variant in steps:
 		var step: Dictionary = s
 		if t < float(step["t0"]):
 			break
@@ -293,7 +293,7 @@ func state_at(steps: Array, t: float, o: int, scroll: Callable) -> Dictionary:
 	st["scroll"] = snappedf(float(scroll.call(pg, t)), 0.5) if pg >= 0 else 0.0
 	st["url"] = bar_text(int(st["going"])) if int(st["going"]) >= 0 else bar_text(pg)
 	st["can_back"] = int((st["behind"] as Dictionary).get(int(st["tab"]), 0)) > 0
-	for tp in taps:
+	for tp: Variant in taps:
 		_touch(st, tp, t, o, scroll)
 	_clear_keyboard(st)
 	return st
@@ -307,7 +307,7 @@ func _step(st: Dictionary, step: Dictionary, t: float, taps: Array) -> void:
 		st["on"] = maxf(float(st["on"]), smoothstep(on.x, on.y, t))
 	if step.has("lock"):
 		st["on"] = locking(t - float(step["lock"]))
-	for tp in step.get("taps", []):
+	for tp: Variant in step.get("taps", []):
 		var tap: Dictionary = tp
 		var dt := (t - float(tap["t"])) * pace
 		# a field already typed into is not tapped again

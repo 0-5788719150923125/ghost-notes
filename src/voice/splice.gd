@@ -41,11 +41,11 @@ static func chunk(pcm: PackedFloat32Array, holds: Array, spans: Array, ratio: fl
 	if holds.is_empty():
 		return {"pcm": pcm, "cuts": cuts, "spread": spread}
 	var by_index := {}
-	for sp in spans:
+	for sp: Variant in spans:
 		by_index[int((sp as Dictionary).get("index", -1))] = sp
 	var end := INF
 	var spent := {}                  # of each word's `rested`, what a rest has already taken
-	for h in holds:
+	for h: Variant in holds:
 		var k := int((h as Dictionary)["tok"])
 		var cur: Variant = by_index.get(k)
 		if (h as Dictionary).has("hum"):
@@ -62,7 +62,7 @@ static func chunk(pcm: PackedFloat32Array, holds: Array, spans: Array, ratio: fl
 			if k == 0:
 				t = 0.0
 			elif prev != null and cur != null:
-				t = float(prev.get("rest", (float(prev["t1"]) + float(cur["t0"])) * 0.5))
+				t = float((prev as Dictionary).get("rest", (float(prev["t1"]) + float(cur["t0"])) * 0.5))
 			elif cur != null:
 				t = float(cur["t0"])
 			elif prev != null:
@@ -72,18 +72,18 @@ static func chunk(pcm: PackedFloat32Array, holds: Array, spans: Array, ratio: fl
 			if nxt == null:
 				t = end              # the chunk's last word: rest after all of it
 			elif cur != null:
-				t = float(cur.get("rest", (float(cur["t1"]) + float(nxt["t0"])) * 0.5))
+				t = float((cur as Dictionary).get("rest", (float(cur["t1"]) + float(nxt["t0"])) * 0.5))
 			else:
 				t = float(nxt["t0"])
 		var add := float((h as Dictionary)["sec"])
 		if own != null:
-			var w := int(own.get("index", -1))
-			var have := clampf(float(own.get("rested", 0.0)) - float(spent.get(w, 0.0)), 0.0, add)
+			var w := int((own as Dictionary).get("index", -1))
+			var have := clampf(float((own as Dictionary).get("rested", 0.0)) - float(spent.get(w, 0.0)), 0.0, add)
 			spent[w] = float(spent.get(w, 0.0)) + have
 			add -= have
 		if add > 0.0:
 			cuts.append({"t": t, "add": add})
-	cuts.sort_custom(func(a, b): return float(a["t"]) < float(b["t"]))
+	cuts.sort_custom(func(a: Variant, b: Variant) -> Variant: return float(a["t"]) < float(b["t"]))
 	var out := PackedFloat32Array()
 	var wide := spread.size() == pcm.size() and not spread.is_empty()
 	var out_s := PackedFloat32Array()
@@ -93,7 +93,7 @@ static func chunk(pcm: PackedFloat32Array, holds: Array, spans: Array, ratio: fl
 		peak = maxf(peak, absf(v))
 	var n_in := 0                    # the ramp into the piece after the last cut
 	var after_fill := false          # the piece being cut follows a hum: no fade-in on it
-	for c in cuts:
+	for c: Dictionary in cuts:
 		var ct := float(c["t"])
 		var at := pcm.size() if is_inf(ct) else clampi(int(c.get("at",
 			int(round(ct / ratio * float(sr))))), from, pcm.size())
@@ -221,7 +221,7 @@ static func hum_cut(pcm: PackedFloat32Array, t0: float, t1: float, target: float
 	var period := 0.0
 	for pass_ in 2:
 		var score := 0.0
-		for fr in frames:
+		for fr: Variant in frames:
 			if pass_ == 0 and (float(fr[1]) > modal / 0.7 or bool(fr[4])):
 				continue
 			var sc: float = float(fr[3]) * float(fr[2]) * float(fr[2])
@@ -389,7 +389,7 @@ static func _grain_energy(pcm: PackedFloat32Array, m: int, half: int) -> float:
 ## (the rest precedes that word); an END at exactly a cut is not (the rest follows it).
 static func shifted(t: float, cuts: Array, ratio: float, is_start: bool) -> float:
 	var add := 0.0
-	for c in cuts:
+	for c: Variant in cuts:
 		var ct := float(c["t"])
 		if ct < t or (is_start and is_equal_approx(ct, t)):
 			add += float(c["add"])

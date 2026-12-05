@@ -32,7 +32,7 @@ Claude through the Claude Code CLI, as a bare writer.
 
 `--safe-mode` leaves out the author's CLAUDE.md, memory, skills, hooks, MCP servers, plugins and output styles, and `--system-prompt-file` replaces Claude Code's own agent prompt, so the model sees the two files and nothing else. `--tools ""` removes every tool. `--no-session-persistence`: nothing is resumed - unless the job keeps a `session`, started under its id (`--session-id`) and resumed by it (`--resume`); the CLI then holds the system prompt as first sent for every later turn. The message goes in as stream-json (one user message on stdin), the only input that carries pictures; the reply is the stream's `result` event (`--verbose` is required with stream-json output). `--bare` is not used: it reads only ANTHROPIC_API_KEY, never the subscription login.
 
-Runs the Claude Code CLI. Source: [src/agent/text_gen.gd:329](../src/agent/text_gen.gd#L329)
+Runs the Claude Code CLI. Source: [src/agent/text_gen.gd:283](../src/agent/text_gen.gd#L283)
 
 ### `codex` - OpenAI (Codex CLI)
 
@@ -44,7 +44,7 @@ OpenAI through the Codex CLI.
 
 Ghost's tools (`AgentTools`) are its server `ghost`, named in `-c mcp_servers.ghost.*` overrides: the bare endpoint in argv and the job's token in an environment variable set for this run alone (`bearer_token_env_var`), so no argv holds it; calls approved (`default_tools_approval_mode = "approve"`, since `codex exec` never asks); and room for a slow one (`tool_timeout_sec`).
 
-Runs the OpenAI Codex CLI. Source: [src/agent/text_gen.gd:557](../src/agent/text_gen.gd#L557)
+Runs the OpenAI Codex CLI. Source: [src/agent/text_gen.gd:511](../src/agent/text_gen.gd#L511)
 
 ### `grok` - xAI (Grok Build CLI)
 
@@ -64,7 +64,7 @@ An agent file's body is a template (`${{ ... }}` is filled in), so a system prom
 
 No session is kept: Grok keeps every run and has no switch against it, so a finished run's sessions are deleted with `sessions delete` as the job's last steps (`forget`) - unless the job keeps a `session`, started under its id (`-s`) and resumed by it (`--resume`), and left for the next turn. The painter (`ImageGen.Grok`) shares all of this.
 
-Runs the Grok Build CLI (xAI). Source: [src/agent/text_gen.gd:762](../src/agent/text_gen.gd#L762)
+Runs the Grok Build CLI (xAI). Source: [src/agent/text_gen.gd:717](../src/agent/text_gen.gd#L717)
 
 ### `bedrock` - Amazon Bedrock (AWS CLI)
 
@@ -78,7 +78,7 @@ Which models, and where to call them, is the account's own answer: `BedrockCatal
 
 Converse evens out most differences between providers; the two that remain are retried as steps: a model that takes no system prompt is sent it at the head of the message, and one whose output limit is under `MAX_TOKENS` is asked again inside it.
 
-Runs the AWS CLI. Source: [src/agent/text_gen.gd:1176](../src/agent/text_gen.gd#L1176)
+Runs the AWS CLI. Source: [src/agent/text_gen.gd:1131](../src/agent/text_gen.gd#L1131)
 
 ## Painters (3)
 
@@ -94,7 +94,7 @@ OpenAI through the Codex CLI.
 
 Reasoning effort is low unless the panel asks for another (the agent only calls one tool and copies one file). `--ephemeral`: ghost keeps the picture, and a session log holds every reference and the result as base64 (5-20 MB a picture) and is never pruned; the thread id and `generated_images` are unaffected.
 
-Runs the OpenAI Codex CLI. Source: [src/agent/image_gen.gd:92](../src/agent/image_gen.gd#L92)
+Runs the OpenAI Codex CLI. Source: [src/agent/image_gen.gd:68](../src/agent/image_gen.gd#L68)
 
 ### `grok` - xAI (Grok Build CLI)
 
@@ -106,7 +106,7 @@ Run as the writer is (`TextGen.Grok`: an agent file whose body is the system pro
 
 The effort is low unless one is chosen, as Codex's painter: the agent writes a prompt and calls one tool; the picture is the image model's.
 
-Runs the Grok Build CLI (xAI). Source: [src/agent/image_gen.gd:324](../src/agent/image_gen.gd#L324)
+Runs the Grok Build CLI (xAI). Source: [src/agent/image_gen.gd:300](../src/agent/image_gen.gd#L300)
 
 ### `bedrock` - Amazon Bedrock (AWS CLI)
 
@@ -118,7 +118,7 @@ An image model is not an agent: every painter prompt in ghost assumes one ("use 
 
 What an image model is asked is per family (`SCHEMAS`): the catalog lists every image model the account can reach and a painter offers the ones it knows how to ask. A new family is an entry there and a body in `body`. Steps, each its own process: the catalog lookup if stale (see `BedrockCatalog`), the director, the painting.
 
-Runs the AWS CLI. Source: [src/agent/image_gen.gd:492](../src/agent/image_gen.gd#L492)
+Runs the AWS CLI. Source: [src/agent/image_gen.gd:468](../src/agent/image_gen.gd#L468)
 
 ## The assistant (3)
 

@@ -68,7 +68,7 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 
 
 # A value from a [lo, hi] table band.
-func _band(b, rng: RandomNumberGenerator) -> float:
+func _band(b: Variant, rng: RandomNumberGenerator) -> float:
 	var a: Array = b
 	return rng.randf_range(float(a[0]), float(a[1]))
 

@@ -27,7 +27,7 @@ func take_movers(b: Dictionary, node: Node3D) -> void:
 	var into := node.transform.basis.orthonormalized().inverse()
 	var sized := float(b.get("sized", 1.0)) * node.transform.basis.get_scale().x
 	var inner: Node3D = node.get_child(0) if node.get_child_count() > 0 else node
-	for m in b.get("movers", []):
+	for m: Variant in b.get("movers", []):
 		if movers.size() >= Rides.MAX_MOVERS:
 			return
 		var md: Dictionary = m
@@ -44,7 +44,7 @@ func take_movers(b: Dictionary, node: Node3D) -> void:
 func tick(t: float) -> void:
 	if _plan == null or not is_same(_plan.src, ride):
 		_plan = Rides.Plan.of(ride)
-	for m in movers:
+	for m: Variant in movers:
 		var md: Dictionary = m
 		var node: Node3D = md["node"]
 		if not is_instance_valid(node):

@@ -77,12 +77,12 @@ func _run() -> void:
 	PhysicsServer3D.area_set_param(_space, PhysicsServer3D.AREA_PARAM_LINEAR_DAMP, 0.0)
 	PhysicsServer3D.area_set_param(_space, PhysicsServer3D.AREA_PARAM_ANGULAR_DAMP, 0.0)
 	_slab()
-	for s in _req.get("solids", []):
+	for s: Variant in _req.get("solids", []):
 		_surface((s as Dictionary)["faces"])
-	for h in _req.get("homes", []):
+	for h: Variant in _req.get("homes", []):
 		_home_pile(h)
 	var rolls: Dictionary = {}
-	for r in _req.get("rolls", []):
+	for r: Variant in _req.get("rolls", []):
 		rolls[int((r as Dictionary)["id"])] = await _throw(r as Dictionary)
 	var out := String(_req.get("out", ""))
 	var err := Files.write_bytes(out, var_to_bytes({"rolls": rolls}))
@@ -97,13 +97,13 @@ func _run() -> void:
 
 func _free_world() -> void:
 	_clear_figures()
-	for b in _statics:
+	for b: Variant in _statics:
 		PhysicsServer3D.free_rid(b)
 	_statics.clear()
-	for s in _shapes.values():
+	for s: Variant in _shapes.values():
 		PhysicsServer3D.free_rid(s)
 	_shapes.clear()
-	for s in _static_shapes:
+	for s: Variant in _static_shapes:
 		PhysicsServer3D.free_rid(s)
 	_static_shapes.clear()
 	PhysicsServer3D.free_rid(_space)
@@ -162,7 +162,7 @@ func _home_pile(at: Vector2) -> void:
 ## What stands on the map for this throw: a figure's base, a little taller than a coin, and the card it holds; a fallen one, only
 ## flat card. Nothing here is knocked over: it is a post in the way.
 func _figures(list: Array) -> void:
-	for f in list:
+	for f: Variant in list:
 		var d: Dictionary = f
 		var at: Vector2 = d["at"]
 		var w := float(d["w"])
@@ -182,7 +182,7 @@ func _figures(list: Array) -> void:
 
 
 func _clear_figures() -> void:
-	for pair in _extra:
+	for pair: Variant in _extra:
 		PhysicsServer3D.free_rid((pair as Array)[0])
 		PhysicsServer3D.free_rid((pair as Array)[1])
 	_extra.clear()
@@ -229,7 +229,7 @@ func _try(r: Dictionary, salt: int, attempt: int) -> Dictionary:
 	var flight := rng.randf_range(FLIGHT.x, FLIGHT.y)
 	var bodies: Array = []
 	var reach := 0.0
-	for d in list:
+	for d: Variant in list:
 		reach = maxf(reach, Dice.radius_of(int((d as Dictionary)["shape"])) * float((d as Dictionary)["size"]))
 	var cols := ceili(sqrt(float(list.size())))
 	var side := (Vector3(toward.x - hand.x, 0.0, toward.z - hand.z).normalized()).cross(Vector3.UP)

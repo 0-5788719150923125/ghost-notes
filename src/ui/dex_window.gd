@@ -64,7 +64,7 @@ func _init() -> void:
 	# a shelf hidden, however it was, takes no more of its pictures ahead of time
 	visibility_changed.connect(func() -> void:
 		if not visible:
-			for sec in _sections:
+			for sec: Variant in _sections:
 				(sec as ShelfSection).prepare_pictures([]))
 	_player = AudioStreamPlayer.new()
 	_player.finished.connect(func() -> void: _playing = "")
@@ -155,7 +155,7 @@ func open(sections: Array, told := Callable(), first := "") -> void:
 	var keys := _tab_keys()
 	if not keys.has(_tab):
 		_tab = keys[0] if not keys.is_empty() else ""
-		for k in keys:
+		for k: Variant in keys:
 			var sec: ShelfSection = _sections[int(String(k).get_slice(":", 0))]
 			var named := "%s:%s" % [sec.title(), String(k).get_slice(":", 1)]
 			if not first.is_empty() and (first == sec.title() or first == named):
@@ -164,7 +164,7 @@ func open(sections: Array, told := Callable(), first := "") -> void:
 	title = "Dex" if _sections.size() != 1 else "Dex - %s" % (_sections[0] as ShelfSection).title()
 	_status.text = ""
 	var words := ""
-	for sec in _sections:
+	for sec: Variant in _sections:
 		if not (sec as ShelfSection).find().is_empty():
 			words = (sec as ShelfSection).find()
 	_filter.text = words
@@ -203,7 +203,7 @@ func _section() -> ShelfSection:
 func _tab_keys() -> Array:
 	var out: Array = []
 	for i in _sections.size():
-		for s in (_sections[i] as ShelfSection).shelves():
+		for s: Variant in (_sections[i] as ShelfSection).shelves():
 			out.append("%d:%s" % [i, String((s as Dictionary)["key"])])
 	return out
 
@@ -211,7 +211,7 @@ func _tab_keys() -> Array:
 ## Every section's version, summed ([method ShelfSection.version]).
 func _versions() -> int:
 	var n := 0
-	for sec in _sections:
+	for sec: Variant in _sections:
 		n += (sec as ShelfSection).version()
 	return n
 
@@ -228,10 +228,10 @@ func _fill() -> void:
 		_side.remove_child(c)
 		c.queue_free()
 	var order: Array = []                  # categories, in the order their first section comes
-	for sec in _sections:
+	for sec: Variant in _sections:
 		if not order.has((sec as ShelfSection).category()):
 			order.append((sec as ShelfSection).category())
-	for cat in order:
+	for cat: Variant in order:
 		var head := Label.new()
 		head.text = String(cat)
 		head.add_theme_font_size_override("font_size", 12)
@@ -246,7 +246,7 @@ func _fill() -> void:
 			if sec.category() != String(cat):
 				continue
 			var all := sec.offers()
-			for s in sec.shelves():
+			for s: Variant in sec.shelves():
 				var sd: Dictionary = s
 				var key := "%d:%s" % [i, String(sd["key"])]
 				var n := all.filter(func(o: Dictionary) -> bool: return String(o.get("shelf", "")) == String(sd["key"])).size()
@@ -285,7 +285,7 @@ func _fill() -> void:
 	var shelf := _tab.get_slice(":", 1) if not _tab.is_empty() else ""
 	var words := _filter.text.strip_edges().to_lower().split(" ", false)
 	var shown := 0
-	for o in offers:
+	for o: Variant in offers:
 		var od: Dictionary = o
 		if String(od.get("shelf", "")) != shelf:
 			continue
@@ -299,7 +299,7 @@ func _fill() -> void:
 		none.text = "Nothing here yet." if words.is_empty() else "Nothing here shares those words."
 		none.modulate = Color(1, 1, 1, 0.6)
 		_grid.add_child(none)
-	for other in _sections:
+	for other: Variant in _sections:
 		if other != sec:
 			(other as ShelfSection).prepare_pictures([])
 	if sec != null:
@@ -387,7 +387,7 @@ func _tile(sec: ShelfSection, o: Dictionary) -> Control:
 			% String(kind.get("ext", "")), false,
 			func() -> void: _pick_file(FileDialog.FILE_MODE_SAVE_FILE, String(o.get("name", "entry")).validate_filename() + String(kind.get("ext", "")),
 				kind, func(path: String) -> void: _answer(sec.export_to(key, path), false))))
-	for v in (o.get("verbs", []) as Array):
+	for v: Variant in (o.get("verbs", []) as Array):
 		var vd: Dictionary = v
 		var vb := _button(String(vd.get("label", vd.get("key", ""))), String(vd.get("tip", "")), bool(vd.get("off", false)),
 			func() -> void: _answer(sec.act(key, String(vd["key"])), true))
@@ -505,7 +505,7 @@ func _show_pictures() -> void:
 	var near := Rect2(view.position - Vector2(0, view.size.y * NEAR.x),
 		Vector2(view.size.x, view.size.y * (1.0 + NEAR.x + NEAR.y)))
 	var want: Array = []                 # [how far, key]
-	for k in _tiles:
+	for k: Variant in _tiles:
 		var t: Dictionary = _tiles[k]
 		if bool(t["has"]):
 			continue
@@ -520,7 +520,7 @@ func _show_pictures() -> void:
 	want.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	var keys: Array = want.map(func(w: Array) -> String: return String(w[1]))
 	sec.want_pictures(keys)
-	for k in keys:
+	for k: Variant in keys:
 		var img: Variant = sec.picture(k)
 		if img is Image and not (img as Image).is_empty():
 			var t: Dictionary = _tiles[k]

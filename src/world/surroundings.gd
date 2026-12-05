@@ -511,7 +511,7 @@ static func sanitize(raw: Variant) -> Dictionary:
 	if (lv is float or lv is int) and absf(float(lv)) > 0.001:
 		out["level"] = clampf(float(lv), LEVEL_LEAST, LEVEL_MOST)
 	var seen := {}
-	for e in ((d["elements"] as Array) if d.get("elements") is Array else []):
+	for e: Variant in ((d["elements"] as Array) if d.get("elements") is Array else []):
 		var el := element(e)
 		if el.is_empty() or (out["elements"] as Array).size() >= MOST:
 			continue
@@ -564,7 +564,7 @@ static func element(raw: Variant) -> Dictionary:
 ## of them, each bounded; its host makes them safe as it reads them.
 static func _own(kind: String, raw: Dictionary) -> Dictionary:
 	var out := {}
-	for k in own_keys(kind):
+	for k: Variant in own_keys(kind):
 		var v: Variant = raw.get(k)
 		match typeof(v):
 			TYPE_INT, TYPE_FLOAT, TYPE_BOOL:
@@ -573,7 +573,7 @@ static func _own(kind: String, raw: Dictionary) -> Dictionary:
 				out[k] = String(v).left(OWN_TEXT)
 			TYPE_ARRAY:
 				var list: Array = []
-				for x in (v as Array).slice(0, OWN_LIST):
+				for x: Variant in (v as Array).slice(0, OWN_LIST):
 					if typeof(x) in [TYPE_INT, TYPE_FLOAT, TYPE_BOOL]:
 						list.append(x)
 					elif x is String:
@@ -593,7 +593,7 @@ static func own_keys(kind: String) -> Array:
 ## What element [param el] sets of its fields: the element without its kind, number, name and whether it is set aside.
 static func set_of(el: Dictionary) -> Dictionary:
 	var out := el.duplicate(true)
-	for k in OWN_KEYS:
+	for k: Variant in OWN_KEYS:
 		out.erase(k)
 	return out
 
@@ -606,7 +606,7 @@ static func fields_of(kind: String, color := "") -> Dictionary:
 	if kind == "light":
 		var out := LIGHT_FIELDS.duplicate(true)
 		var labels := {"own": "The scene's own"}
-		for k in LIGHTS:
+		for k: Variant in LIGHTS:
 			labels[k] = Registry.label(LIGHTS, k)
 		(out["preset"] as Dictionary)["labels"] = labels
 		return out
@@ -623,7 +623,7 @@ static func fields_of(kind: String, color := "") -> Dictionary:
 	if kind == "beams":
 		var out := BEAM_FIELDS.duplicate(true)
 		var labels := {}
-		for k in StageBeams.PALETTES:
+		for k: Variant in StageBeams.PALETTES:
 			labels[k] = Registry.label(StageBeams.PALETTES, k)
 		(out["palette"] as Dictionary)["labels"] = labels
 		return out
@@ -634,7 +634,7 @@ static func fields_of(kind: String, color := "") -> Dictionary:
 			var shape: Dictionary = out["activation"]
 			shape["options"] = Effects.FOG_SHAPES.keys()
 			var labels := {}
-			for k in Effects.FOG_SHAPES:
+			for k: Variant in Effects.FOG_SHAPES:
 				labels[k] = Registry.label(Effects.FOG_SHAPES, k)
 			shape["labels"] = labels
 			(out["color"] as Dictionary)["default"] = color
@@ -647,15 +647,15 @@ static func fields_of(kind: String, color := "") -> Dictionary:
 		# lights or visits is the CPU's, a few dozen)
 		var many := int(fx.get("count", 16))
 		var most := Effects.MAX_ADRIFT if Effects.drifts(base, bool(base["light"])) else Effects.MAX_MOTES
-		out["count"].merge({"default": mini(many, most), "max": most,
+		(out["count"] as Dictionary).merge({"default": mini(many, most), "max": most,
 			"roll": [maxi(1, roundi(many * 0.7)), mini(most, roundi(many * 1.5))]}, true)
 		var sizes: Vector2 = base["sizes"]
 		var size := float(fx.get("size", base["size"]))
-		out["size"].merge({"min": 0.0, "max": sizes.y, "default": size,
+		(out["size"] as Dictionary).merge({"min": 0.0, "max": sizes.y, "default": size,
 			"roll": [maxf(sizes.x, size * 0.75), minf(sizes.y, size * 1.35), 0.02]})
-		for k in ["glow", "speed"]:
+		for k: Variant in ["glow", "speed"]:
 			var v := float(fx[k])
-			out[k].merge({"default": v, "roll": [maxf(0.0, v - 0.15), minf(1.0, v + 0.15), 0.05]})
+			(out[k] as Dictionary).merge({"default": v, "roll": [maxf(0.0, v - 0.15), minf(1.0, v + 0.15), 0.05]})
 		out["color"]["default"] = String(base["color"])
 		if String(fx.get("where", "")) == Effects.AROUND:
 			out["draft"] = DRAFT_FIELD.duplicate()
@@ -666,7 +666,7 @@ static func fields_of(kind: String, color := "") -> Dictionary:
 		out["volume"] = VOLUME_FIELD.duplicate()
 		out["tone"] = TONE_FIELD.duplicate()
 		var spec: Dictionary = row["spec"]
-		for k in out:
+		for k: Variant in out:
 			var f: Dictionary = out[k]
 			var fallback: Variant = Types.resolve(f).get("min", 0.0)
 			if String(f["type"]) == "enum":
@@ -695,7 +695,7 @@ static func _heard_table(part: String, field: String) -> Dictionary:
 static func heard_choices(kind: String, field: String) -> Dictionary:
 	var out := {}
 	var table := _heard_table(String((KINDS.get(kind, {}) as Dictionary).get("part", "")), field)
-	for k in table:
+	for k: Variant in table:
 		out[k] = String((table[k] as Dictionary).get("about", "")) if table[k] is Dictionary else String(table[k])
 	return out
 
@@ -731,7 +731,7 @@ static func mote_count(el: Dictionary, v: Dictionary) -> int:
 ## The elements of [param spec] in use (none set aside), of group [param group] ("" every group).
 static func in_use(spec: Dictionary, group := "") -> Array:
 	var out: Array = []
-	for e in (spec.get("elements", []) as Array):
+	for e: Variant in (spec.get("elements", []) as Array):
 		var el: Dictionary = e
 		if el.get("off") == true:
 			continue
@@ -751,11 +751,11 @@ static func placed(raw: Variant, start: Array) -> Dictionary:
 		return d
 	var els: Array = d.get("elements", []) if d.get("elements") is Array else []
 	var have := {}
-	for e in els:
+	for e: Variant in els:
 		if e is Dictionary:
 			have[String((e as Dictionary).get("kind", ""))] = true
 	var add: Array = []
-	for e in start:
+	for e: Variant in start:
 		if e is Dictionary and not have.has(String((e as Dictionary).get("kind", ""))):
 			add.append((e as Dictionary).duplicate(true))
 	d["elements"] = add + els
@@ -765,7 +765,7 @@ static func placed(raw: Variant, start: Array) -> Dictionary:
 
 ## The light element in use, or {} where the scene keeps its own.
 static func light_element(spec: Dictionary) -> Dictionary:
-	for el in in_use(spec, "light"):
+	for el: Variant in in_use(spec, "light"):
 		if String((el as Dictionary)["kind"]) == "light":
 			return el
 	return {}
@@ -784,7 +784,7 @@ static func room_of(spec: Dictionary, window := {}) -> Dictionary:
 	var any := false
 	var sky := {"strength": 0.0}
 	var lamps: Array = []
-	for el in in_use(spec, "light"):
+	for el: Variant in in_use(spec, "light"):
 		var kind := String((el as Dictionary)["kind"])
 		if not kind in ROOM_KINDS:
 			continue
@@ -850,7 +850,7 @@ static func flicker_of(spec: Dictionary, name: String) -> float:
 
 ## How much of [param spec]'s wind gets in where the scene's flames burn (its wind element's Draft): 0 with no wind in use.
 static func draft_of(spec: Dictionary) -> float:
-	for e in in_use(spec, "sound"):
+	for e: Variant in in_use(spec, "sound"):
 		if String((e as Dictionary)["kind"]) == "wind":
 			var v := set_of(e) if (e as Dictionary).has("own") else values_of(e)
 			return clampf(float(v.get("draft", 0.0)), 0.0, 1.0) if typeof(v.get("draft", 0.0)) in [TYPE_INT, TYPE_FLOAT] else 0.0
@@ -905,7 +905,7 @@ static func has_shafts(spec: Dictionary) -> bool:
 static func rays(spec: Dictionary, color: Color, toward: Vector3, over: Array, reach: float) -> Effects.Air:
 	var items: Array = []
 	var all: Array = spec.get("elements", [])
-	for el in in_use(spec, "light"):
+	for el: Variant in in_use(spec, "light"):
 		var kind := String((el as Dictionary)["kind"])
 		if kind != "shafts" and kind != "beams":
 			continue
@@ -944,13 +944,13 @@ static func named(spec: Dictionary, name: String) -> PackedInt32Array:
 ## slant), pale where its Color is unset ([method fog_albedo]).
 static func effects_of(spec: Dictionary, fog: Color, near := 1.0, places: Array = []) -> Array:
 	var raw: Array = []
-	for e in in_use(spec, "air"):
+	for e: Variant in in_use(spec, "air"):
 		var el: Dictionary = e
 		var v := values_of(el)
-		var fx: Dictionary = (KINDS[String(el["kind"])] as Dictionary)["effect"].duplicate(true)
+		var fx: Dictionary = ((KINDS[String(el["kind"])] as Dictionary)["effect"] as Dictionary).duplicate(true)
 		# a host's own words first (a table's), then its properties over them; where it is, only where this host has that place
 		var own: Dictionary = el.get("own", {})
-		for k in own:
+		for k: Variant in own:
 			if k != "where" and k != "name":
 				fx[k] = own[k]
 		if String(own.get("where", "")) in ["far", "near", "room", Effects.AROUND] or String(own.get("where", "")) in places:
@@ -966,7 +966,8 @@ static func effects_of(spec: Dictionary, fog: Color, near := 1.0, places: Array 
 			if v.has("draft"):
 				fx["draft"] = v["draft"]
 		elif String(el["kind"]) == "fog":
-			for k in ["density", "rolls", "height", "grain", "settle", "patches", "patch", "chaos", "wind", "turn", "gusts",
+			for k: Variant in ["density", "rolls", "height", "grain", "settle", "patches", "patch", "chaos", "wind", "turn",
+				"gusts",
 				"stretch",
 					"sway", "pace", "breathe", "glow"]:
 				fx[k] = v[k]
@@ -998,13 +999,13 @@ static func own_colors(own: Dictionary, color: String) -> Array:
 ## nothing. What had to change to make it safe is said in [param notes] ([method Soundscape.sanitize]).
 static func sound_of(spec: Dictionary, notes: PackedStringArray = PackedStringArray()) -> Dictionary:
 	var raw := {}
-	for e in in_use(spec, "sound"):
+	for e: Variant in in_use(spec, "sound"):
 		var el: Dictionary = e
 		var row: Dictionary = KINDS[String(el["kind"])]
 		var part: Dictionary = (row["spec"] as Dictionary).duplicate(true)
 		part.merge(el.get("own", {}), true)
 		var v := set_of(el) if el.has("own") else values_of(el)
-		for k in v:
+		for k: Variant in v:
 			part[_heard_key(String(k))] = v[k]
 		if String(row["part"]) == "creatures":
 			if not raw.has("creatures"):
@@ -1073,17 +1074,17 @@ static func toward(from: float, height: float) -> Vector3:
 ## when it is added). The ride is never offered: it is heard only from a moving table's own plan.
 static func offers() -> Dictionary:
 	var out := {}
-	for k in LIGHTS:
+	for k: Variant in LIGHTS:
 		out["preset:" + k] = {"label": Registry.label(LIGHTS, k), "blurb": Registry.blurb(LIGHTS, k), "group": "light",
 			"element": {"kind": "light", "seed": absi(hash(k)) % 1000000, "preset": k}}
-	for k in KINDS:
+	for k: Variant in KINDS:
 		if k == "light" or k == "ride":
 			continue
 		out["kind:" + k] = {"label": Registry.label(KINDS, k), "blurb": Registry.blurb(KINDS, k),
 			"group": String((KINDS[k] as Dictionary)["group"]),
 			"element": {"kind": k, "seed": absi(hash(k)) % 1000000}}
 		var looks: Dictionary = {"shafts": SHAFT_LOOKS, "beams": BEAM_LOOKS, "fog": FOG_LOOKS}.get(k, {})
-		for look in looks:
+		for look: Variant in looks:
 			var el := {"kind": k, "seed": absi(hash(look)) % 1000000}
 			el.merge((looks[look] as Dictionary)["set"])
 			out["look:" + look] = {"label": Registry.label(looks, look), "blurb": Registry.blurb(looks, look),
@@ -1427,7 +1428,7 @@ static func _sound_shape(img: Image, kind: String, v: Dictionary, r: RandomNumbe
 static func _shares(v: Variant, range: Vector2) -> Dictionary:
 	var out := {}
 	if v is Dictionary:
-		for k in (v as Dictionary):
+		for k: Variant in (v as Dictionary):
 			var key := Props._text(k, 60)
 			if not key.is_empty() and out.size() < 32:
 				out[key] = Props._num((v as Dictionary)[k], 1.0, range.x, range.y)

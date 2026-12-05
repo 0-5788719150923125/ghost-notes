@@ -45,7 +45,7 @@ func _ready() -> void:
 	if not writer.is_empty():
 		_producer.writer["agent"] = writer
 	_producer.writer["model"] = model
-	for a in asked:
+	for a: Variant in asked:
 		var why := ""
 		match String(a[0]):
 			"make": why = _producer.make_missing()
@@ -61,21 +61,21 @@ func _ready() -> void:
 
 
 func _start_rig(name: String, again := false) -> String:
-	for c in _producer.cast():
+	for c: Variant in _producer.cast():
 		if String(c["name"]) == name:
 			return _producer.sheet(c, true) if again else _producer.make(c)
 	return "no character %s in the note's cast" % name
 
 
 func _start_paint(name: String) -> String:
-	for s in _producer.sets():
+	for s: Variant in _producer.sets():
 		if String(s["name"]) == name:
 			return _producer.paint(s)
 	return "no set %s in the note's sets" % name
 
 
 func _start_trace(name: String) -> String:
-	for s in _producer.sets():
+	for s: Variant in _producer.sets():
 		if String(s["name"]) == name:
 			return _producer.trace(s)
 	return "no set %s in the note's sets" % name
@@ -89,7 +89,7 @@ func _process(_delta: float) -> void:
 		print("cartoon_tool: %d s, working on %s" % [(Time.get_ticks_msec() - _t0) / 1000, ", ".join(_producer._work.keys())])
 	if _producer.busy():
 		return
-	for key in _producer._errors:
+	for key: Variant in _producer._errors:
 		print("cartoon_tool: %s failed - %s" % [key, _producer._errors[key]])
 	print("cartoon_tool: done in %d s; storyboard %s"
 		% [(Time.get_ticks_msec() - _t0) / 1000, "written" if _producer.boarded() else "not written"])

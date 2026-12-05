@@ -131,7 +131,7 @@ func _poll() -> void:
 		var peer := _tcp.take_connection()
 		if peer != null:
 			_conns.append({"peer": peer, "buf": PackedByteArray(), "busy": false, "t": Time.get_ticks_msec()})
-	for c in _conns.duplicate():
+	for c: Variant in _conns.duplicate():
 		var conn: Dictionary = c
 		var peer: StreamPeerTCP = conn["peer"]
 		peer.poll()
@@ -193,7 +193,7 @@ func _respond(req: Dictionary) -> Dictionary:
 	var batch: bool = j.data is Array
 	var messages: Array = j.data if batch else [j.data]
 	var replies: Array = []
-	for m in messages:
+	for m: Variant in messages:
 		if not (m is Dictionary):
 			replies.append(AgentTools.rpc_error(null, -32600, "Invalid Request"))
 			continue
@@ -251,7 +251,7 @@ func _rpc(job: Dictionary, msg: Dictionary) -> Dictionary:
 func _schema_of(job: Dictionary, toolset: Object, name: String) -> Dictionary:
 	if not job.has("schemas"):
 		var all := {}
-		for t in toolset.call("list_tools"):
+		for t: Variant in toolset.call("list_tools"):
 			if t is Dictionary and (t as Dictionary).get("inputSchema") is Dictionary:
 				all[String((t as Dictionary).get("name", ""))] = t["inputSchema"]
 		job["schemas"] = all
@@ -299,7 +299,7 @@ static func _typed(v: Variant, schema: Dictionary, at: String, box: Dictionary) 
 	if v is Dictionary and schema.get("properties") is Dictionary:
 		var props: Dictionary = schema["properties"]
 		var d := (v as Dictionary).duplicate()
-		for k in d:
+		for k: Variant in d:
 			if props.get(k) is Dictionary:
 				d[k] = _typed(d[k], props[k], ("%s.%s" % [at, k]) if not at.is_empty() else String(k), box)
 		return d
@@ -323,7 +323,7 @@ func _content(job: Dictionary, name: String, args: Dictionary, res: Dictionary) 
 		text = String(said)
 	var content: Array = [{"type": "text", "text": text}]
 	var saved := PackedStringArray()
-	for im in res.get("images", []):
+	for im: Variant in res.get("images", []):
 		if not (im is Image) or (im as Image).is_empty():
 			continue
 		var img := (im as Image).duplicate() as Image
@@ -417,7 +417,7 @@ static func http_response(status: int, body: String, headers: Dictionary = {}) -
 		405: "Method Not Allowed", 413: "Content Too Large", 431: "Request Header Fields Too Large"}
 	var bytes := body.to_utf8_buffer()
 	var lines := PackedStringArray(["HTTP/1.1 %d %s" % [status, String(reason.get(status, "Error"))]])
-	for k in headers:
+	for k: Variant in headers:
 		lines.append("%s: %s" % [String(k), String(headers[k])])
 	lines.append("Content-Length: %d" % bytes.size())
 	lines.append("Connection: close")

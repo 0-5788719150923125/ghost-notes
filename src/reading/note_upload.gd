@@ -179,7 +179,7 @@ func pictures() -> PackedStringArray:
 	if key != _pictures_of:
 		_pictures_of = key
 		_pictures = PackedStringArray()
-		for im in Format.pictures_of(med, body):
+		for im: Variant in Format.pictures_of(med, body):
 			var path := Illustrations.path_for(String((im as Dictionary)["key"]))
 			var abs := ProjectSettings.globalize_path(path) if not path.is_empty() else ""
 			if not abs.is_empty() and not _pictures.has(abs):

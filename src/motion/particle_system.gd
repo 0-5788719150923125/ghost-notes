@@ -27,22 +27,22 @@ func add_force(key: String, cfg := {}) -> void:
 
 
 func step(f: AudioFeatures, dt: float) -> void:
-	for p in particles:
+	for p: Particle in particles:
 		p.acc = Vector2.ZERO
-	for force in forces:
+	for force: Primitives.Force in forces:
 		force.accumulate(particles, f, dt)
 	if _dynamic:
-		for p in particles:
+		for p: Particle in particles:
 			p.vel += p.acc * dt
 			p.off += p.vel * dt
 			p.ang += p.angvel * dt
-	for force in forces:
+	for force: Primitives.Force in forces:
 		force.resolve(particles, f, dt)
 
 
 ## True when every particle has effectively stopped - used by oneshot scenes.
 func settled(thresh := 0.02) -> bool:
-	for p in particles:
+	for p: Particle in particles:
 		if p.vel.length() > thresh:
 			return false
 	return true

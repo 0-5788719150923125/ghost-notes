@@ -32,7 +32,7 @@ static func await_code(tcp: TCPServer, state: String, still: Callable, site: Str
 			var peer := tcp.take_connection()
 			if peer != null:
 				conns.append({"peer": peer, "buf": PackedByteArray()})
-		for c in conns.duplicate():
+		for c: Variant in conns.duplicate():
 			var conn: Dictionary = c
 			var peer: StreamPeerTCP = conn["peer"]
 			peer.poll()
@@ -92,7 +92,7 @@ static func query_of(path: String) -> Dictionary:
 ## [param fields] as `application/x-www-form-urlencoded` - also a URL's query - in their order.
 static func form(fields: Dictionary) -> String:
 	var parts := PackedStringArray()
-	for k in fields:
+	for k: Variant in fields:
 		parts.append("%s=%s" % [str(k).uri_encode(), str(fields[k]).uri_encode()])
 	return "&".join(parts)
 
@@ -107,7 +107,7 @@ static func answer(peer: StreamPeerTCP, status: int, text: String) -> void:
 
 
 static func drop(conns: Array) -> void:
-	for c in conns:
+	for c: Variant in conns:
 		((c as Dictionary)["peer"] as StreamPeerTCP).disconnect_from_host()
 	conns.clear()
 

@@ -186,8 +186,8 @@ func _measure_water() -> void:
 			for gx in res:
 				var acc := 0.0
 				var c := 0
-				for dy in [-1, 0, 1]:
-					for dx in [-1, 0, 1]:
+				for dy: Variant in [-1, 0, 1]:
+					for dx: Variant in [-1, 0, 1]:
 						var nx: int = gx + dx
 						var ny: int = gy + dy
 						if nx >= 0 and nx < res and ny >= 0 and ny < res:
@@ -248,8 +248,8 @@ func _smooth(passes: int) -> void:
 			for gx in res:
 				var s := 0.0
 				var c := 0
-				for dy in [-1, 0, 1]:
-					for dx in [-1, 0, 1]:
+				for dy: Variant in [-1, 0, 1]:
+					for dx: Variant in [-1, 0, 1]:
 						var nx: int = gx + dx
 						var ny: int = gy + dy
 						if nx >= 0 and nx < res and ny >= 0 and ny < res:
@@ -633,7 +633,7 @@ func draw_surface(ci: CanvasItem, lens: Lens3D, u: float, lit: float, shimmer: f
 	# every run but the last.
 	var tb := TriBatch.new()
 	tb.set_run(ci, true, tex.get_rid() if tex != null else RID())
-	for q in quads:
+	for q: Dictionary in quads:
 		var want: bool = q.has("uvs")
 		tb.set_run(ci, want, tex.get_rid() if (want and tex != null) else RID())
 		if want:

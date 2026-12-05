@@ -179,15 +179,15 @@ var _lidx := PackedInt32Array()
 const FIELDS := {
 	"land": {"label": "Land", "type": "choice", "options": "KINDS", "default": null,
 		"blurb": "What kind of land the map shows: rolling hills (fbm), a ridged mountain chain, dunes (billow), or a fractured plateau of scarps (cells)."},
-	"span": {"label": "Span", "type": "num", "range": [1.1, 2.6], "default": null,
+	"span": {"label": "Span", "type": "number", "range": [1.1, 2.6], "default": null,
 		"blurb": "How wide a stretch of land the map sheet shows."},
-	"levels": {"label": "Contour lines", "type": "num", "range": [8, 22], "default": null,
+	"levels": {"label": "Contour lines", "type": "whole", "range": [8, 22], "default": null,
 		"blurb": "How many contour lines are drawn across the land."},
-	"index_every": {"label": "Index spacing", "type": "num", "range": [4, 6], "default": null,
+	"index_every": {"label": "Index spacing", "type": "whole", "range": [4, 6], "default": null,
 		"blurb": "How many contour lines apart the heavier index lines fall."},
-	"hatch": {"label": "Hatch spacing", "type": "num", "range": [4.0, 12.0], "default": null,
+	"hatch": {"label": "Hatch spacing", "type": "number", "range": [4.0, 12.0], "default": null,
 		"blurb": "How far apart the hatching lines are drawn."},
-	"sea_level": {"label": "Sea level", "type": "num", "range": [0.0, 0.35], "default": null,
+	"sea_level": {"label": "Sea level", "type": "number", "range": [0.0, 0.35], "default": null,
 		"blurb": "How much of the low ground lies under the sea, when the map has water."},
 }
 
@@ -481,7 +481,7 @@ func _ensure_sites() -> void:
 				"n": Vector2(float(x) / float(nx - 1) - 0.5, float(y) / float(ny - 1) - 0.5) * 2.0 * dom,
 				"h": v,
 			})
-	found.sort_custom(func(a, b): return float(a["h"]) > float(b["h"]))
+	found.sort_custom(func(a: Variant, b: Variant) -> Variant: return float(a["h"]) > float(b["h"]))
 	var cap := mini(found.size(), 48)
 	for i in cap:
 		var e: Dictionary = found[i]
@@ -654,7 +654,7 @@ func _stamp() -> void:
 		if absf(p.x) > nl.x * 0.92 or absf(p.y) > nl.y * 0.86:
 			continue
 		var taken := false
-		for m in _marks:
+		for m: Variant in _marks:
 			var md: Dictionary = m
 			if int(md["i"]) == i:
 				taken = true
@@ -929,7 +929,7 @@ func _paperwork() -> void:
 
 	# The stations.
 	var cr := _cross_r * u
-	for m in _marks:
+	for m: Variant in _marks:
 		var md: Dictionary = m
 		var p := _site_pos(int(md["i"]))
 		var fade := clampf(float(md["age"]) / 0.45, 0.0, 1.0)
@@ -959,7 +959,7 @@ func _labels() -> void:
 	_luvs.clear()
 	var sc := _gs.em * maxf(1.0, unit())
 	var adv := sc / maxf(0.2, _gs.aspect)
-	for e in _lab:
+	for e: Variant in _lab:
 		var d: Dictionary = e
 		var p: Vector2 = d["p"]
 		var col: Color = d["col"]

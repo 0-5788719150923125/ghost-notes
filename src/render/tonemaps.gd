@@ -30,7 +30,9 @@ const REGISTRY := {
 }
 const DEFAULT := "filmic"
 
-## The adjustments, each a row: its range and what is neutral (`default`). Exposure is in stops over the preset's.
+## The adjustments, each a row: its range and what is neutral (`default`). Exposure is in stops over the preset's. The
+## `look` facet keeps each tonemapper's as `<tonemapper>_<adjustment>` with these bounds (`data/facets/look.json`;
+## tests/show/facet_card_check.gd holds them equal).
 const ADJUSTMENTS := {
 	"exposure": {"label": "Exposure", "blurb": "Brighter or darker, in stops: each one doubles or halves the light.",
 		"min": -2.0, "max": 2.0, "step": 0.05, "default": 0.0},
@@ -63,7 +65,7 @@ static func neutral(name: String) -> float:
 static func sanitize(adjust: Variant) -> Dictionary:
 	var a: Dictionary = adjust if adjust is Dictionary else {}
 	var out := {}
-	for name in ADJUSTMENTS:
+	for name: String in ADJUSTMENTS:
 		var row: Dictionary = ADJUSTMENTS[name]
 		out[name] = clampf(float(a.get(name, row["default"])), float(row["min"]), float(row["max"]))
 	return out
@@ -75,7 +77,7 @@ static func choose(key: String, adjust: Dictionary) -> void:
 	_key = known(key)
 	_adjust = sanitize(adjust)
 	var kept: Array = []
-	for w in _envs:
+	for w: Variant in _envs:
 		var env := (w as WeakRef).get_ref() as Environment
 		if env != null:
 			_dress(env)
@@ -112,7 +114,7 @@ static func chosen() -> String:
 static func dress(env: Environment, base_exposure: float) -> void:
 	env.set_meta(BASE_META, base_exposure)
 	_dress(env)
-	for w in _envs:
+	for w: Variant in _envs:
 		if (w as WeakRef).get_ref() == env:
 			return
 	_envs.append(weakref(env))

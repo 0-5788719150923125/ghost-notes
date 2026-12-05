@@ -104,7 +104,7 @@ func _init(job_dir: String, table_doc: Dictionary, plan_doc: Dictionary, referen
 	_bare = Color.html(String(skin.get("color", "#c89e80"))) if Color.html_is_valid(String(skin.get("color", ""))) \
 		else Color("#c89e80")
 	_creams = []
-	for p in _paints:
+	for p: Variant in _paints:
 		if not bool((p as Dictionary)["powder"]):
 			_creams.append((p as Dictionary)["color"])
 
@@ -116,7 +116,7 @@ func _begin() -> void:
 	if _pl != null or _creams.is_empty() or _ref == null:
 		return
 	var plain: Array = []
-	for p in _paints:
+	for p: Variant in _paints:
 		if not bool((p as Dictionary)["powder"]) and not bool((p as Dictionary)["finish"]):
 			plain.append((p as Dictionary)["color"])
 	var probe := PaintLayers.new()
@@ -195,11 +195,11 @@ func _find_tools() -> void:
 	_paints = []
 	var safe := Props.sanitize(table, [])
 	var mats: Dictionary = safe.get("materials", {})
-	for t in safe.get("things", []):
+	for t: Variant in safe.get("things", []):
 		var td: Dictionary = t
 		_tools_in(td["parts"], String(td["name"]), mats)
 		# its pots: a thing holding a cream or a powder - the paint named as its material is
-		for pd in _leaf_parts(td["parts"]):
+		for pd: Variant in _leaf_parts(td["parts"]):
 			var mn := String((pd as Dictionary).get("material", ""))
 			var m: Dictionary = mats.get(mn, {})
 			if String(m.get("kind", "")) in ["cream", "powder"] and Props._is_color(m.get("color")):
@@ -209,7 +209,7 @@ func _find_tools() -> void:
 
 
 func _tools_in(parts: Array, thing: String, mats: Dictionary) -> void:
-	for p in parts:
+	for p: Variant in parts:
 		var pd: Dictionary = p
 		var named := String((pd.get("work", {}) as Dictionary).get("name", ""))
 		if not named.is_empty():
@@ -228,7 +228,7 @@ func _tools_in(parts: Array, thing: String, mats: Dictionary) -> void:
 ## Whether part [param pd] is soft all through (a puff's velvet, a pad's cotton).
 static func _soft(pd: Dictionary, mats: Dictionary) -> bool:
 	var leaves := _leaf_parts([pd])
-	for l in leaves:
+	for l: Variant in leaves:
 		var m: Dictionary = mats.get(String((l as Dictionary).get("material", "")), {})
 		if not String(m.get("kind", "")) in ["fabric"]:
 			return false
@@ -237,7 +237,7 @@ static func _soft(pd: Dictionary, mats: Dictionary) -> bool:
 
 static func _leaf_parts(parts: Array) -> Array:
 	var out: Array = []
-	for p in parts:
+	for p: Variant in parts:
 		var pd: Dictionary = p
 		if pd.get("parts") is Array:
 			out.append_array(_leaf_parts(pd["parts"]))
@@ -252,7 +252,7 @@ func _find_beats() -> void:
 	_beats = [{"key": "intro", "name": "intro", "work": String(plan.get("work_intro", ""))}]
 	var spread: Dictionary = plan.get("spread", {}) if plan.get("spread") is Dictionary else {}
 	var k := 0
-	for pos in spread.get("positions", []):
+	for pos: Variant in spread.get("positions", []):
 		k += 1
 		var pd: Dictionary = pos if pos is Dictionary else {}
 		_beats.append({"key": str(k), "name": String(pd.get("name", "stage %d" % k)), "work": String(pd.get("work", ""))})
@@ -261,7 +261,7 @@ func _find_beats() -> void:
 
 func _beat_of(v: Variant) -> Dictionary:
 	var s := str(v).strip_edges().to_lower()
-	for b in _beats:
+	for b: Variant in _beats:
 		if s == String((b as Dictionary)["key"]) or s == String((b as Dictionary)["name"]).to_lower():
 			return b
 	return {}
@@ -269,7 +269,7 @@ func _beat_of(v: Variant) -> Dictionary:
 
 func _tool_of(v: Variant) -> Dictionary:
 	var s := str(v).strip_edges().to_lower()
-	for t in _tools:
+	for t: Variant in _tools:
 		var td: Dictionary = t
 		if s == String(td["name"]).to_lower() or s == String(td["part"]).to_lower():
 			return td
@@ -278,7 +278,7 @@ func _tool_of(v: Variant) -> Dictionary:
 
 func _paint_of(v: Variant) -> Dictionary:
 	var s := str(v).strip_edges().to_lower()
-	for p in _paints:
+	for p: Variant in _paints:
 		var pd: Dictionary = p
 		if s == String(pd["name"]).to_lower() or s == String(pd["pot"]).to_lower() or s == "#" \
 			+ (pd["color"] as Color).to_html(false):
@@ -308,7 +308,7 @@ func _paint(args: Dictionary) -> Dictionary:
 	# what it may be mixed with on the palette, mark by mark
 	var mixes: Array = []
 	var mix_of: Variant = args.get("mix", [])
-	for m in (mix_of if mix_of is Array else [mix_of]):
+	for m: Variant in (mix_of if mix_of is Array else [mix_of]):
 		if str(m).strip_edges().is_empty():
 			continue
 		var mp := _paint_of(m)
@@ -457,7 +457,7 @@ func _picture() -> Image:
 	var out := Image.create(w * 3 + gap * 2, h, false, Image.FORMAT_RGB8)
 	out.fill(Color(0.05, 0.05, 0.05))
 	var k := 0
-	for im in [ref, canvas, off]:
+	for im: Variant in [ref, canvas, off]:
 		var at := k * (w + gap)
 		out.blit_rect(im, Rect2i(0, 0, w, h), Vector2i(at, 0))
 		for gx in range(0, int(_frame.x) + 1, int(GRID)):
@@ -481,17 +481,17 @@ func _picture() -> Image:
 func _said() -> String:
 	var lines := PackedStringArray()
 	var used := 0.0
-	for o in _ops:
+	for o: Variant in _ops:
 		used += float((o as Dictionary)["took"])
 	lines.append("THE PICTURES: the painting to copy (left), the canvas as it stands (middle), and where the canvas is still off the painting (right: brighter is further off). Grid lines every 10 mm, brighter every 50; [0, 0] is the top left. The canvas is %.1f off the painting on average." % _pl.off())
 	lines.append("TIME: %.0f s of the painting's %.0f s used." % [used, BUDGET])
 	lines.append("THE BEATS and what each was planned to paint:")
-	for b in _beats:
+	for b: Variant in _beats:
 		var bd: Dictionary = b
 		var laid := _ops.filter(func(o: Dictionary) -> bool: return String(o["beat"]) == String(bd["key"]))
 		lines.append("- \"%s\" (%s): %s"
 			% [bd["key"], bd["name"], String(bd["work"]).left(400) if not String(bd["work"]).is_empty() else "-"])
-		for o in laid:
+		for o: Variant in laid:
 			var od: Dictionary = o
 			var mixed := "" if (od.get("mix", []) as Array).is_empty() else " mixed with " + ", ".join(od["mix"])
 			lines.append("    \"%s\": %s, %s%s with the %s in %s, strength %.2f - %d marks, %.0f s"
@@ -518,7 +518,7 @@ func laid() -> Dictionary:
 func designs() -> Dictionary:
 	var skin: Dictionary = skins[0]
 	var elements: Array = []
-	for o in _ops:
+	for o: Variant in _ops:
 		var od: Dictionary = o
 		var e := {"id": od["id"], "stage": String((_beat_of(od["beat"]) as Dictionary).get("name", od["beat"])),
 			"paint": od["color"],

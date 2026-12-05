@@ -67,7 +67,7 @@ static func of(key: String) -> Dictionary:
 	if told.is_empty():
 		return {}
 	var out := {}
-	for k in FIELDS:
+	for k: Variant in FIELDS:
 		out[k] = told.get(k, (FIELDS[k] as Dictionary)["default"])
 	return out
 
@@ -87,14 +87,13 @@ var _from := {}
 var _subs: Object = null
 
 
-func bind_captions(subs) -> bool:
+func bind_captions(subs: Variant) -> bool:
 	_subs = subs
 	return false
 
 
-func advance(_features, _delta: float, _bookend: float) -> void:
-	_now = float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") \
-		else maxf(format.feed.show_time(), 0.0)
+func advance(_features: Variant, _delta: float, _bookend: float) -> void:
+	_now = heard_now(_subs, maxf(format.feed.show_time(), 0.0))
 	# (a set stood anew: every act's motion made again for it)
 	if format.world_set != _made_on:
 		_made_on = format.world_set
@@ -141,7 +140,7 @@ func _exit_tree() -> void:
 
 ## (nothing made on a worker for it is left running once it goes)
 func _settle_tasks() -> void:
-	for task in [_make_task, _clear_task]:
+	for task: Variant in [_make_task, _clear_task]:
 		if int(task) >= 0:
 			WorkerThreadPool.wait_for_task_completion(int(task))
 	_make_task = -1
@@ -237,8 +236,8 @@ func work_things() -> Array:
 	var geo: Dictionary = stood.get("geo", {})
 	if rigs.is_empty() or geo.is_empty():
 		return out
-	for group in HandsWork.kept_of(geo).values():
-		for k in group:
+	for group: Variant in HandsWork.kept_of(geo).values():
+		for k: Variant in group:
 			var rig: PropRig = rigs.get(k)
 			if rig != null and rig.node != null:
 				out.append({"name": String(k), "rig": rig, "node": rig.node})
@@ -249,7 +248,7 @@ func work_things() -> Array:
 ## the work poses from the hands' acts ([HandsWork]).
 func work_acts(thing_of: Callable) -> Array:
 	var out: Array = []
-	for th in work_things():
+	for th: Variant in work_things():
 		var key := String((th as Dictionary)["name"])
 		var ti := int(thing_of.call(key))
 		if ti < 0:
@@ -321,7 +320,7 @@ var _waiting := false                   # the show held for an act's sound
 static func marks_of(block: Dictionary) -> Dictionary:
 	var out := {}
 	var m: Dictionary = block.get("marks", {}) if block.get("marks") is Dictionary else {}
-	for k in m:
+	for k: Variant in m:
 		if m[k] is String and String(k).is_valid_int() and not String(m[k]).strip_edges().is_empty():
 			out[String(k)] = String(m[k]).strip_edges()
 	return out
@@ -333,7 +332,7 @@ static func marks_of(block: Dictionary) -> Dictionary:
 static func levels_of(block: Dictionary) -> Dictionary:
 	var out := {}
 	var m: Dictionary = block.get("levels", {}) if block.get("levels") is Dictionary else {}
-	for k in m:
+	for k: Variant in m:
 		if not (m[k] is Dictionary) or not (String(k).is_valid_int() or String(k) == "all"):
 			continue
 		var d: Dictionary = m[k]
@@ -364,7 +363,7 @@ func load_script(source: String, start := PackedStringArray(), near := -1) -> vo
 	_acts = got["acts"]
 	_act_i = PackedInt32Array()
 	_act_open = PackedByteArray()
-	for a in _acts:
+	for a: Variant in _acts:
 		_act_i.append(int((a as Dictionary)["i"]))
 		_act_open.append(0 if bool((a as Dictionary)["timed"]) else 1)
 	# (what the acts are made of, worked out here once: the script, their takes and their words as changed)
@@ -537,12 +536,12 @@ func keep_clear() -> void:
 		WorkerThreadPool.wait_for_task_completion(_clear_task)
 		_clear_task = -1
 		var kept: Dictionary = {}
-		for c in _clear:
+		for c: Variant in _clear:
 			kept[String((c as Dictionary)["sig"])] = c
-		for c in _clear_box.get("done", []):
+		for c: Variant in _clear_box.get("done", []):
 			kept[String((c as Dictionary)["sig"])] = c
 		_clear = []
-		for sig in _clear_sigs:
+		for sig: Variant in _clear_sigs:
 			if kept.has(sig):
 				_clear.append(kept[sig])
 		_take_heard(_clear_box)
@@ -563,12 +562,12 @@ func _clear_again() -> void:
 	_clear_sigs = {}
 	var wanted: Array = []
 	var have := {}
-	for c in _clear:
+	for c: Variant in _clear:
 		have[String((c as Dictionary)["sig"])] = true
 	var of_act := {}
-	for sp in spans:
+	for sp: Variant in spans:
 		_clear_sigs[String(sp["sig"])] = true
-		for i in sp["is"]:
+		for i: Variant in sp["is"]:
 			of_act[int(i)] = String(sp["sig"])
 		if not have.has(String(sp["sig"])):
 			wanted.append(sp)
@@ -616,7 +615,7 @@ func _take_heard(got: Dictionary) -> void:
 		return
 	var needs: Dictionary = got.get("needs", {})
 	var fresh := {}
-	for i in heard:
+	for i: Variant in heard:
 		if int(i) >= mini(_keys.size(), _starts.size()):
 			continue
 		var w: Dictionary = heard[i]
@@ -627,8 +626,8 @@ func _take_heard(got: Dictionary) -> void:
 	# (the sounds wanted are every act's windows as they stand: a window made again under another key is no longer wanted)
 	var all: Dictionary = _specs.merged(fresh, true)
 	_specs = {}
-	for ks in _keys:
-		for k in (ks if ks != null else PackedStringArray()):
+	for ks: Variant in _keys:
+		for k: Variant in (ks if ks != null else PackedStringArray()):
 			if all.has(k):
 				_specs[k] = all[k]
 	_sounds.want(_specs)
@@ -691,7 +690,7 @@ static func reader_check(key: String, text: String, told: Dictionary = {}) -> St
 	var faults := PackedStringArray()
 	var d := ActMarks.new(of(key)).parse(text)
 	var odd := PackedStringArray()
-	for u in d["unknown"]:
+	for u: Variant in d["unknown"]:
 		odd.append("\"%s\"" % String((u as Array)[1]))
 	if _has_head(key):
 		for n in HeadMarks.unknown(text, HeadBank.read(String(told.get("show", "")))):
@@ -705,7 +704,7 @@ static func reader_check(key: String, text: String, told: Dictionary = {}) -> St
 	if not String(told.get("work", "")).strip_edges().is_empty() and asked > 0:
 		var made := 0.0
 		var lengths := ActMarks.lengths(d)
-		for a in d["acts"]:
+		for a: Variant in d["acts"]:
 			made += float(lengths.get(int((a as Dictionary)["i"]), float((a as Dictionary)["secs"])))
 		if made < float(asked) * 0.5:
 			faults.append("its marks give the hands %d seconds of sound where about %d were asked for" % [roundi(made), asked])
@@ -733,7 +732,7 @@ static func sound_seconds(key: String, told: Dictionary) -> int:
 ## The show's head phrases as the reader is told them, a line each ([HeadBank]); "" for a show with none yet.
 static func _phrases_told(show: String) -> String:
 	var out := PackedStringArray()
-	for p in HeadBank.read(show):
+	for p: Variant in HeadBank.read(show):
 		out.append("- %s: %s" % [String((p as Dictionary)["name"]), String((p as Dictionary)["line"])])
 	return "\n".join(out)
 
@@ -773,7 +772,7 @@ static func measure(rigs: Dictionary, places: Dictionary, spec: Dictionary) -> D
 	var geo := {"scales": {}, "hands": hands, "eye": Transform3D(view, eye)}
 	var lis: Dictionary = hands.get("listener", {})
 	geo["listener"] = Transform3D(view, _point(rigs, lis, spec, Vector3.ZERO))
-	for k in things:
+	for k: Variant in things:
 		var row: Dictionary = things[k]
 		match String(row.get("kind", "body")):
 			"ball":
@@ -783,7 +782,7 @@ static func measure(rigs: Dictionary, places: Dictionary, spec: Dictionary) -> D
 			_:
 				if row.has("at") and row.has("of"):
 					geo[String(row["at"])] = _point(rigs, row, spec, FormatPart.as_vec3(row.get("missing", [0.0, 0.0, 0.0])))
-	for name in hands.get("looks", {}):
+	for name: Variant in hands.get("looks", {}):
 		var look: Dictionary = hands["looks"][name]
 		var rig: PropRig = rigs.get(String(look.get("of", "")))
 		if rig != null and look.has("face"):
@@ -794,7 +793,7 @@ static func measure(rigs: Dictionary, places: Dictionary, spec: Dictionary) -> D
 			geo[String(name)] = rig.node.position if rig != null else _role_at(spec, String(look.get("of", "")))
 	# where each thing that lies until used rests, and how big it is drawn wherever a hand holds it (a track carries no size)
 	var rests := {}
-	for t in SetPlaces.each_thing(spec.get("things", [])):
+	for t: Dictionary in SetPlaces.each_thing(spec.get("things", [])):
 		if not (t.get("lies") is Array):
 			continue
 		var key := String(t.get("key", ""))
@@ -807,7 +806,7 @@ static func measure(rigs: Dictionary, places: Dictionary, spec: Dictionary) -> D
 			(geo["scales"] as Dictionary)[key] = rest.basis.get_scale().x
 		rests[key] = rest
 	# each tool's tip and its hard parts, as big as its make is drawn
-	for verb in hands.get("tool_tips", {}):
+	for verb: Variant in hands.get("tool_tips", {}):
 		var tip_row: Dictionary = hands["tool_tips"][verb]
 		var role := String((hands.get("tools", {}) as Dictionary).get(verb, verb))
 		geo["%s_tip" % verb] = float(tip_row.get("length", 0.2))
@@ -823,7 +822,7 @@ static func measure(rigs: Dictionary, places: Dictionary, spec: Dictionary) -> D
 				kt)
 			geo["%s_box" % verb] = hard_box(rig, kt)
 	# the pair: its box and face as its make is fitted and placed, the top one lying on the other
-	for k in things:
+	for k: Variant in things:
 		var row: Dictionary = things[k]
 		if String(row.get("kind", "")) != "pair":
 			continue
@@ -905,7 +904,7 @@ static func _point(rigs: Dictionary, row: Dictionary, spec: Dictionary, missing:
 
 ## Where the set stands role [param key] (its `at`), zero where it says nothing.
 static func _role_at(spec: Dictionary, key: String) -> Vector3:
-	for t in SetPlaces.each_thing(spec.get("things", [])):
+	for t: Dictionary in SetPlaces.each_thing(spec.get("things", [])):
 		if String(t.get("key", "")) == key:
 			return FormatPart.as_vec3(t.get("at"))
 	return Vector3.ZERO
@@ -989,7 +988,7 @@ static func listener_at(key: String) -> Vector3:
 ## The box format [param key]'s pair is measured as where its make says none (its row's `box`).
 static func pair_box(key: String) -> AABB:
 	var things: Dictionary = of(key).get("things", {})
-	for k in things:
+	for k: Variant in things:
 		if String((things[k] as Dictionary).get("kind", "")) == "pair":
 			return FormatPart.as_box((things[k] as Dictionary).get("box", [-0.075, 0.0, -0.025, 0.15, 0.02, 0.05]))
 	return AABB()

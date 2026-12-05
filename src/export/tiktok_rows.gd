@@ -77,7 +77,7 @@ func _init(card: YouTubeCard) -> void:
 	_mode = OptionButton.new()
 	_mode.fit_to_longest_item = false
 	var tips := PackedStringArray()
-	for k in TikTok.MODES:
+	for k: Variant in TikTok.MODES:
 		_mode.add_item(Registry.label(TikTok.MODES, k))
 		_mode.set_item_metadata(_mode.item_count - 1, k)
 		tips.append("%s: %s" % [Registry.label(TikTok.MODES, k), Registry.blurb(TikTok.MODES, k)])
@@ -164,7 +164,7 @@ func capture() -> Dictionary:
 ## ...and back: a key the block does not name keeps a new card's value; a mode TikTok does not know is a draft.
 func apply(block: Dictionary) -> void:
 	var b := DEFAULTS.duplicate()
-	for k in DEFAULTS:
+	for k: Variant in DEFAULTS:
 		if block.has(k):
 			b[k] = block[k]
 	var m := str(b["tiktok_mode"])
@@ -284,7 +284,7 @@ func _fill_privacy(creator: Dictionary) -> void:
 	_privacy.clear()
 	_privacy.add_item("Choose…")
 	_privacy.set_item_metadata(0, "")
-	for k in keys:
+	for k: Variant in keys:
 		_privacy.add_item(str(TikTok.PRIVACIES.get(str(k), str(k))))
 		_privacy.set_item_metadata(_privacy.item_count - 1, str(k))
 	_privacy.select(0)
@@ -294,7 +294,7 @@ func _fill_privacy(creator: Dictionary) -> void:
 
 
 ## What the account allows a post, asked once it may post and when last asked long ago: nothing is said unless it fails.
-func _ask_quietly(tt: Node) -> void:
+func _ask_quietly(tt: TikTok) -> void:
 	if tt == null or not tt.is_inside_tree() or _asking or not is_visible_in_tree() or mode() != "post" \
 		or not TikTok.granted(TikTok.POST_SCOPE):
 		return
@@ -372,9 +372,9 @@ func _changed() -> void:
 	_card.refresh()
 
 
-func _node() -> Node:
+func _node() -> TikTok:
 	var ex := _card._exporter()
-	return ex.tiktok() if ex != null and ex.has_method("tiktok") else null
+	return ex.tiktok() if ex != null else null
 
 
 func _row(label: String, field: Control, into: Control) -> void:

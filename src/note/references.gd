@@ -1,0 +1,222 @@
+extends RefCounted
+class_name References
+
+## References - what a note's agents and author plan from and come back to (next/animation_study.md): the story's beats, its
+## characters, its places and anything else worth keeping on model, each an entry with words and painted pictures. Kept in
+## the note's `ghost: references:` block by the Reference card ([ReferenceCard]); whatever runs agents for the note reads
+## it through this ([method text_of]), never naming the card.
+##
+## An entry is `{id, kind, title, text}`, its kind a [constant KINDS] row. The block's `entries` keep their order: a story's
+## beats are told in it. An id is the entry's for good (made once, [method new_id]): its pictures are named by it, so words
+## edited keep their pictures' versions.
+##
+## What an entry asks to be painted is its kind's `views`, each a picture ([method pictures_of]): the row the picture library
+## paints ([Illustrations]: `key`, `prompt`, `placement`, and `with` - the pictures of the characters and places the entry
+## names, so a beat's panel draws its people as their sheets do). Names are found in the words as whole words, any case.
+##
+## Test: tests/note/references_unit.gd.
+
+## The block it keeps under `ghost:`.
+const KEY := "references"
+## The most characters of words an entry carries to an agent.
+const MOST := 2000
+
+## The kinds of reference, listed under their `heading`. `views` are its pictures, each painted from the entry's words by `ask`
+## (the title and the words follow it) on a `placement` of [Illustrations]; `names` whether other entries may draw on its
+## pictures by naming it.
+const KINDS := {
+	"beat": {"label": "Beat", "heading": "Beats", "names": false,
+		"blurb": "A moment of the story, as a storyboard panel: what happens and who is in it, in the order the story tells it.",
+		"views": [{"view": "panel", "label": "Panel", "placement": "panel",
+			"ask": "A storyboard panel of this moment of the story, staged so it reads at a glance:"}]},
+	"character": {"label": "Character", "heading": "Characters", "names": true,
+		"blurb": "Someone in the story: their looks, build, clothes and manner, painted as model sheets.",
+		"views": [
+			{"view": "turnaround", "label": "Turnaround", "placement": "sheet",
+				"ask": ("A turnaround of this character, standing relaxed, arms at the sides, five drawings in a row: from "
+					+ "the front, three-quarter front, from the side, three-quarter back and from the back. The character:")},
+			{"view": "faces", "label": "Faces", "placement": "sheet",
+				"ask": ("Six heads of this character from three-quarter front, in a row of three over three: calm, glad, "
+					+ "cross, unsure, startled and bored. The character:")},
+			{"view": "mouths", "label": "Mouths", "placement": "sheet",
+				"ask": ("This character's mouth chart for lip sync: their head from the front eight times, in two rows of "
+					+ "four, alike in everything but the mouth - closed (m, b, p), slightly open (most sounds), open wide (ah), "
+					+ "wide with teeth (ee), round (oh), small round (oo), lower lip under the top teeth (f, v), tongue behind "
+					+ "the teeth (l, th). The character:")}]},
+	"place": {"label": "Place", "heading": "Places", "names": true,
+		"blurb": "Where the story happens: what is there, its light, where people stand.",
+		"views": [{"view": "wide", "label": "Wide", "placement": "screen",
+			"ask": "This place as a wide establishing shot, with no people in it, room left where they stand:"}]},
+	"thing": {"label": "Other", "heading": "Other", "names": true,
+		"blurb": "Anything else to plan from or keep on model: a prop, a creature, a building, a look.",
+		"views": [{"view": "picture", "label": "Picture", "placement": "inline", "ask": "A picture of this:"}]},
+}
+
+
+## The entries of [param block] (the note's `references:` block), in order: each `{id, kind, title, text}`, one of an unknown
+## kind left out.
+static func entries(block: Variant) -> Array:
+	var out: Array = []
+	if not block is Dictionary:
+		return out
+	for e: Variant in (block as Dictionary).get("entries", []):
+		if e is Dictionary and KINDS.has(String((e as Dictionary).get("kind", ""))) \
+				and not String((e as Dictionary).get("id", "")).is_empty():
+			out.append(e)
+	return out
+
+
+## The entry of [param block] with [param id], or `{}`.
+static func entry(block: Variant, id: String) -> Dictionary:
+	for e: Variant in entries(block):
+		if String((e as Dictionary)["id"]) == id:
+			return e
+	return {}
+
+
+## An id for a new entry: a word for its kind and a few hex digits, made from [param seed_text] and the clock so two notes
+## never share one (a picture is named by it in a library every note shares).
+static func new_id(kind: String, seed_text: String) -> String:
+	var h := ("%s|%s|%d|%d" % [kind, seed_text, Time.get_ticks_usec(), int(Time.get_unix_time_from_system())]).sha256_text()
+	return "%s_%s" % [kind, h.substr(0, 8)]
+
+
+## [param block] with a new entry of [param kind] at its end (or after [param after]'s, an id): its id in `made`, the block in
+## `block`. An unknown kind adds nothing (`made` "").
+static func added(block: Variant, kind: String, title: String, text := "", after := "") -> Dictionary:
+	var b: Dictionary = (block as Dictionary).duplicate(true) if block is Dictionary else {}
+	if not KINDS.has(kind):
+		return {"block": b, "made": ""}
+	var list: Array = b.get("entries", [])
+	var id := new_id(kind, title)
+	var at := list.size()
+	for i in list.size():
+		if list[i] is Dictionary and String((list[i] as Dictionary).get("id", "")) == after:
+			at = i + 1
+	list.insert(at, {"id": id, "kind": kind, "title": title.strip_edges(), "text": text.strip_edges()})
+	b["entries"] = list
+	return {"block": b, "made": id}
+
+
+## [param block] with entry [param id]'s [param field] (`title` or `text`) set to [param value].
+static func edited(block: Variant, id: String, field: String, value: String) -> Dictionary:
+	var b: Dictionary = (block as Dictionary).duplicate(true) if block is Dictionary else {}
+	if not field in ["title", "text"]:
+		return b
+	for e: Variant in b.get("entries", []):
+		if e is Dictionary and String((e as Dictionary).get("id", "")) == id:
+			(e as Dictionary)[field] = value.strip_edges()
+	return b
+
+
+## [param block] without entry [param id] (its pictures stay in the library).
+static func removed(block: Variant, id: String) -> Dictionary:
+	var b: Dictionary = (block as Dictionary).duplicate(true) if block is Dictionary else {}
+	b["entries"] = (b.get("entries", []) as Array).filter(func(e: Variant) -> bool:
+		return not (e is Dictionary and String((e as Dictionary).get("id", "")) == id))
+	return b
+
+
+## [param block] with entry [param id] moved [param by] places (one earlier is -1) among the entries of its own kind - a beat
+## past the beat before or after it, whatever lies between - kept within them.
+static func moved(block: Variant, id: String, by: int) -> Dictionary:
+	var b: Dictionary = (block as Dictionary).duplicate(true) if block is Dictionary else {}
+	var list: Array = b.get("entries", [])
+	var at := -1
+	for i in list.size():
+		if list[i] is Dictionary and String((list[i] as Dictionary).get("id", "")) == id:
+			at = i
+	if at < 0:
+		return b
+	var kind := String((list[at] as Dictionary).get("kind", ""))
+	var same: Array[int] = []
+	for i in list.size():
+		if list[i] is Dictionary and String((list[i] as Dictionary).get("kind", "")) == kind:
+			same.append(i)
+	var k := same.find(at)
+	var to := same[clampi(k + by, 0, same.size() - 1)]
+	if to == at:
+		return b
+	var e: Variant = list[at]
+	list.remove_at(at)
+	list.insert(to, e)
+	b["entries"] = list
+	return b
+
+
+## The picture library's key for [param id]'s [param view].
+static func key_of(id: String, view: String) -> String:
+	return "ref_%s_%s" % [id, view]
+
+
+## The entries of [param block] that [param e] names in its words (a character, a place or a thing, by its title as a whole
+## word, any case), in the block's order; never itself.
+static func named_in(block: Variant, e: Dictionary) -> Array:
+	var out: Array = []
+	var words := " %s %s " % [String(e.get("title", "")), String(e.get("text", ""))]
+	words = _plain(words)
+	for o: Variant in entries(block):
+		var other: Dictionary = o
+		var title := _plain(String(other.get("title", ""))).strip_edges()
+		if String(other["id"]) == String(e.get("id", "")) or title.is_empty():
+			continue
+		if not bool((KINDS[String(other["kind"])] as Dictionary).get("names", false)):
+			continue
+		if words.contains(" %s " % title):
+			out.append(other)
+	return out
+
+
+## What entry [param e] of [param block] asks to be painted: one row per view of its kind, `{key, view, label, prompt,
+## placement, with}`. `with` holds the first view's picture of each entry it names that has one, as [param picture_of]
+## (a Callable from a key to a path, "" for none) gives it.
+static func pictures_of(block: Variant, e: Dictionary, picture_of := Callable()) -> Array:
+	var out: Array = []
+	var kind: Dictionary = KINDS.get(String(e.get("kind", "")), {})
+	var with: Array = []
+	if picture_of.is_valid():
+		for o: Variant in named_in(block, e):
+			var other: Dictionary = o
+			var views: Array = (KINDS[String(other["kind"])] as Dictionary)["views"]
+			var p := String(picture_of.call(key_of(String(other["id"]), String((views[0] as Dictionary)["view"]))))
+			if not p.is_empty():
+				with.append(p)
+	for v: Variant in kind.get("views", []):
+		var view: Dictionary = v
+		var words := "%s\n%s: %s" % [String(view["ask"]), String(e.get("title", "")), String(e.get("text", ""))]
+		out.append({"key": key_of(String(e["id"]), String(view["view"])), "view": String(view["view"]),
+			"label": String(view["label"]), "prompt": words.strip_edges(), "placement": String(view["placement"]),
+			"with": with.duplicate()})
+	return out
+
+
+## What [param block] carries to an agent: each entry's kind, title and words, a beat numbered in the story's order, and
+## the pictures of it [param picture_of] finds (a Callable from a key to a path); "" for none.
+static func text_of(block: Variant, picture_of := Callable()) -> String:
+	var lines := PackedStringArray()
+	var beat := 0
+	for e: Variant in entries(block):
+		var d: Dictionary = e
+		var kind := String(d["kind"])
+		var head := "%s: %s" % [String((KINDS[kind] as Dictionary)["label"]), String(d.get("title", ""))]
+		if kind == "beat":
+			beat += 1
+			head = "Beat %d: %s" % [beat, String(d.get("title", ""))]
+		lines.append("- " + head.strip_edges())
+		var words := String(d.get("text", "")).strip_edges()
+		if not words.is_empty():
+			lines.append("  " + words.substr(0, MOST).replace("\n", "\n  "))
+		if picture_of.is_valid():
+			for p: Variant in pictures_of(block, d):
+				var path := String(picture_of.call(String((p as Dictionary)["key"])))
+				if not path.is_empty():
+					lines.append("  %s: %s" % [String((p as Dictionary)["label"]), path])
+	return "\n".join(lines)
+
+
+# Words lower-cased, everything but letters and digits a space.
+static func _plain(s: String) -> String:
+	var out := ""
+	for ch in s.to_lower():
+		out += ch if (ch >= "a" and ch <= "z") or (ch >= "0" and ch <= "9") or ch.unicode_at(0) > 127 else " "
+	return out

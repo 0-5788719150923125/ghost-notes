@@ -37,6 +37,7 @@ var _fails := 0
 
 func _ready() -> void:
 	SoundEffects.root = ROOT.path_join("sounds")
+	KeptVersions.root_aside = ROOT
 	Library.root = ROOT.path_join("library")
 	Library.discard = func(p: String) -> int: return DirAccess.remove_absolute(p)
 	_clear(ProjectSettings.globalize_path(ROOT))
@@ -50,7 +51,9 @@ func _ready() -> void:
 	Library.discard = Callable()
 	Library.root = Library.ROOT
 	SoundEffects.root = SoundEffects.ROOT
-	SoundEffects._held.clear()
+	SoundEffects._looked.clear()
+	KeptVersions.root_aside = ""
+	KeptVersions._held.clear()
 	WriterChat._live.clear()
 	if _fails == 0:
 		print("sound_effects_check: ALL OK")
@@ -144,21 +147,25 @@ func _design() -> void:
 	_migrate()
 
 
-## A sound kept before a patch named its play is brought to the recipe's shape once, as it is read, and written back - its
-## numbers as they were; one kept with its play is left as written (the control).
+## A sound kept in its old file before a patch named its play is kept again by the keeper once, as it is read, brought to the
+## recipe's shape - its numbers as they were, its words and level with it; one the keeper keeps already is left as written (the
+## control).
 func _migrate() -> void:
 	var old_key := SoundEffects.key_of("an old sound")
 	var new_key := SoundEffects.key_of("a new sound")
 	var bare := _patch(1.25)
 	bare.erase("play")
-	var was := {"words": "an old sound", "versions": [{"patch": bare, "at": 1}], "used": 0}
+	var was := {"words": "an old sound", "level": -3.0, "versions": [{"patch": bare, "at": 1}], "used": 0}
 	var now := {"words": "a new sound", "versions": [{"patch": _patch(1.25), "at": 1}], "used": 0}
-	for pair in [[old_key, was], [new_key, now]]:
+	for pair: Array in [[old_key, was, SoundEffects.OLD_FILE], [new_key, now, KeptVersions.FILE]]:
 		DirAccess.make_dir_recursive_absolute(SoundEffects.folder(pair[0]))
-		Files.write_text(SoundEffects.folder(pair[0]).path_join(SoundEffects.FILE), JSON.stringify(pair[1]))
-	var new_text := FileAccess.get_file_as_string(SoundEffects.folder(new_key).path_join(SoundEffects.FILE))
+		Files.write_text(SoundEffects.folder(pair[0]).path_join(pair[2]), JSON.stringify(pair[1]))
+	var new_text := FileAccess.get_file_as_string(SoundEffects.folder(new_key).path_join(KeptVersions.FILE))
 	var p := SoundEffects.patch_of(old_key)
-	var on_disk: Variant = JSON.parse_string(FileAccess.get_file_as_string(SoundEffects.folder(old_key).path_join(SoundEffects.FILE)))
+	_ok(SoundEffects.level_of(old_key) == -3.0 and String(SoundEffects.entry(old_key).get("words", "")) == "an old sound",
+		"a sound kept in its old file keeps its words and level")
+	var on_disk: Variant = JSON.parse_string(FileAccess.get_file_as_string(SoundEffects.folder(old_key).path_join(
+		KeptVersions.FILE)))
 	var disk_patch: Dictionary = ((on_disk as Dictionary)["versions"][0] as Dictionary)["patch"] if on_disk is Dictionary else {}
 	var plain := p.duplicate(true)
 	plain.erase("play")
@@ -166,7 +173,7 @@ func _migrate() -> void:
 		and JSON.stringify(plain) == JSON.stringify(bare) and SoundDesign.problem(p).is_empty(),
 		"a patch kept with no play is read as a recipe of play patch, written back so, its numbers as they were (%s)" % str(p))
 	SoundEffects.patch_of(new_key)
-	_ok(FileAccess.get_file_as_string(SoundEffects.folder(new_key).path_join(SoundEffects.FILE)) == new_text,
+	_ok(FileAccess.get_file_as_string(SoundEffects.folder(new_key).path_join(KeptVersions.FILE)) == new_text,
 		"the control: one kept with its play is left as written")
 
 

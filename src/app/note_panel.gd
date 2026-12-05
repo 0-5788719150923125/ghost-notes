@@ -54,6 +54,7 @@ var _status: Label
 var _blocks := {}             # the note's blocks, as it opened
 var _attached: Array = []     # the components it has (Components.attached_of)
 var _cards := {}              # block key -> a card with capture() / apply()
+var _things := Things.new()   # what the note sets of its own facets, shared by the cards that show them
 var _sound: SoundCard
 # the Cartoon card, by what it answers (its class named here would compile it with every note)
 var _cartoon: Object = null
@@ -107,7 +108,7 @@ func _ready() -> void:
 	_cards = NoteCards.build(_panel, _attached,
 		{"blocks": _blocks, "reshape": _reshape, "path": path, "brought": Components.brought_by(words),
 		"folder": NoteUpload.folder_of(path) if not path.is_empty() else "", "video": _attached.has("format"),
-		"begin_stream": begin_stream, "end_stream": end_stream, "live": live, "song_of": NoteSong.of_title,
+		"begin_stream": begin_stream, "end_stream": end_stream, "live": live, "song_of": NoteSong.of_title, "things": _things,
 		"intro_tip": "Seconds held before the song starts, the picture fading up through them and up a few seconds before it.",
 		"outro_tip": "Seconds held after the song ends, picture and sound fading out together."})
 	#...the timeline open, as a list ([TimelineList]): a card shown only while a timeline editor is open
@@ -133,7 +134,7 @@ func _ready() -> void:
 	if _cartoon != null and _cartoon.has_signal("made"):
 		_cartoon.connect("made", _sound_made)
 	#...and everything the cards make, one list, last in the deck: there while a card has something to make
-	for key in _cards:
+	for key: Variant in _cards:
 		if (_cards[key] as Object).has_method("pipeline"):
 			if _pipeline == null:
 				_pipeline = PipelineCard.new(SECTION)
@@ -141,7 +142,7 @@ func _ready() -> void:
 			var section: PipelineSection = (_cards[key] as Object).call("pipeline")
 			if section != null:
 				_pipeline.add(section)
-	for key in _cards:
+	for key: Variant in _cards:
 		if (_cards[key] as Object).has_signal("noted"):
 			(_cards[key] as Object).connect("noted", _note)
 	_status = Label.new()
@@ -161,7 +162,7 @@ func _ready() -> void:
 	pause.wait_time = WORDS_SETTLE
 	pause.timeout.connect(func() -> void:
 		var body := String(FrontMatter.split(_writer.text_edit.text).get("body", _writer.text_edit.text))
-		for key in _cards:
+		for key: Variant in _cards:
 			if (_cards[key] as Object).has_method("set_script_text"):
 				(_cards[key] as Object).call("set_script_text", body))
 	add_child(pause)
@@ -186,7 +187,8 @@ func _exit_tree() -> void:
 
 ## F2 hides and shows the panel, as every note's panel does.
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F2:
+	var ke := event as InputEventKey
+	if ke != null and ke.pressed and not ke.echo and ke.keycode == KEY_F2:
 		_panel.visible = not _panel.visible
 
 
@@ -213,7 +215,7 @@ func show_plan() -> Dictionary:
 ## The blocks this panel keeps in the note: one per card with settings, in the panel's order.
 func _doc_blocks() -> Array:
 	var out: Array = []
-	for key in NoteCards.KEYS:
+	for key: Variant in NoteCards.KEYS:
 		if _attached.has(key):
 			out.append(String((Components.REGISTRY[key] as Dictionary)["block"]))
 	return out
@@ -221,7 +223,7 @@ func _doc_blocks() -> Array:
 
 func _doc_capture() -> Dictionary:
 	var out := {}
-	for key in _cards:
+	for key: Variant in _cards:
 		# a card with nothing to keep yet (one the note's marks bring, never changed) writes no block
 		var block: Variant = (_cards[key] as Object).call("capture")
 		if block is Dictionary:
@@ -230,7 +232,7 @@ func _doc_capture() -> Dictionary:
 
 
 func _doc_apply(blocks: Dictionary) -> void:
-	for key in _cards:
+	for key: Variant in _cards:
 		if blocks.get(key) is Dictionary:
 			(_cards[key] as Object).call("apply", blocks[key] as Dictionary)
 

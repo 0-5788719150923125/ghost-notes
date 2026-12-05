@@ -169,11 +169,11 @@ static func deck_count(pay: Dictionary) -> int:
 ## is replayed in: the intro, then a word every 0.4 s, and each action's own rest.
 func estimated_times(n: int) -> PackedFloat32Array:
 	var rests := {}
-	for a in parse.get("actions", []):
+	for a: Variant in parse.get("actions", []):
 		var k := int((a as Dictionary)["after"])
 		rests[k] = float(rests.get(k, 0.0)) + float((a as Dictionary)["dur"]) + CardsPart.LEAD + CardsPart.TAIL
 	# ...and its silences: unheard words a silence off
-	for q in parse.get("quiets", []):
+	for q: Variant in parse.get("quiets", []):
 		var k := int((q as Dictionary)["si"])
 		rests[k] = float(rests.get(k, 0.0)) + float((q as Dictionary)["s"])
 	var out := PackedFloat32Array()
@@ -228,7 +228,7 @@ func box_keep() -> Vector2:
 ## shoebox in the middle of the table, where it settles; Vector3.ZERO for an open box not placed.
 func box_center() -> Vector3:
 	if cards_from == "box" and String(staging.get("box_style", "open")) != "shoebox":
-		for t in table.get("things", []):
+		for t: Variant in table.get("things", []):
 			if bool((t as Dictionary).get("holds_cards", false)) and (t as Dictionary).has("at"):
 				var at: Array = t["at"]
 				return Vector3(Tables.ORIGIN.x + float(at[0]) * 0.01, 0.0, Tables.ORIGIN.y + float(at[1]) * 0.01)
@@ -249,13 +249,13 @@ func work_spot(top_o: Dictionary, feet: Array = []) -> Vector3:
 	var goal := Vector2(aim.x, aim.z + WORK_AHEAD)
 	var keep: Array = feet.duplicate()
 	var card := CardsLook.card_size(look)
-	for sl in slots:
+	for sl: Variant in slots:
 		keep.append(CardsLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), card))
 	if cards_from == "deck":
 		keep.append(CardPositions.deck_keep(deck_base))
 	elif cards_from == "box":
 		keep.append(CardPositions.deck_keep(deck_base, box_keep(), box_center()))
-	for clear in WORK_CLEAR:
+	for clear: Variant in WORK_CLEAR:
 		var best := Vector2.INF
 		var best_d := INF
 		for gz in range(-10, 13):
@@ -264,7 +264,7 @@ func work_spot(top_o: Dictionary, feet: Array = []) -> Vector3:
 				if Tables.sdf(top_o, p) > -float(clear) * 0.5:
 					continue
 				var free := true
-				for r in keep:
+				for r: Variant in keep:
 					var b: Rect2 = r
 					if Vector2(maxf(0.0, maxf(b.position.x - p.x, p.x - b.end.x)),
 						maxf(0.0, maxf(b.position.y - p.y, p.y - b.end.y))).length() < float(clear):
@@ -298,7 +298,7 @@ func put_aside(top: Dictionary) -> void:
 		return Vector2(maxf(0.0, maxf(a.position.x - b.end.x, b.position.x - a.end.x)),
 			maxf(0.0, maxf(a.position.y - b.end.y, b.position.y - a.end.y))).length()
 	var feet: Array = []
-	for sl in slots:
+	for sl: Variant in slots:
 		feet.append(CardsLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), CardsLook.card_size(look)))
 	var keep := CardPositions.deck_keep(deck_base)
 	var crowd := -1
@@ -324,7 +324,7 @@ func put_aside(top: Dictionary) -> void:
 						and Tables.inside(top, Vector2(r.end.x, r.position.y), Tables.EDGE)):
 				continue
 			var near := INF
-			for f in feet:
+			for f: Variant in feet:
 				near = minf(near, float(gap.call(r, f)))
 			# room enough wins; past it, the shorter slide
 			var score := minf(near, CardsPart.DECK_CROWD + 0.03) - at.distance_to(deck_base) * 0.1
@@ -347,7 +347,7 @@ func put_aside(top: Dictionary) -> void:
 func hold_wash() -> void:
 	wash_held = false
 	var first := {}
-	for a in parse.get("actions", []):
+	for a: Variant in parse.get("actions", []):
 		var kind := String((a as Dictionary)["kind"])
 		if CardActions.shows(kind):
 			first = a

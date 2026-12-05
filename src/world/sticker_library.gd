@@ -122,7 +122,7 @@ static func keep_character(name: String, looks: String, height: float, model: St
 			return "could not copy the model of %s into the library" % name
 		if FileAccess.file_exists(painted):
 			Files.copy(painted, f.path_join(MODEL_PAINTED))
-	for k in poses:
+	for k: Variant in poses:
 		if FileAccess.file_exists(String(poses[k])):
 			Files.copy(String(poses[k]), f.path_join(pose_file(String(k))))
 	if not Files.write_text(f.path_join(ABOUT),

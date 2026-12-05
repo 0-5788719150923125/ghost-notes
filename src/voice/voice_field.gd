@@ -94,7 +94,7 @@ static func source(traits: Dictionary, genome: Dictionary, lineage: Array,
 	var rate := 0.5
 	var phase := 0.0
 	var best := 0.0
-	for m in Voice.ProsodyWalk._lineage_mods(lineage):
+	for m: Variant in Voice.ProsodyWalk._lineage_mods(lineage):
 		if float(m.depth) > best:
 			best = float(m.depth)
 			rate = float(m.rate)
@@ -116,10 +116,10 @@ static func source(traits: Dictionary, genome: Dictionary, lineage: Array,
 static func evaluate(sources: Array, p: Vector3, mode := "sum") -> Dictionary:
 	# stable order: eviction reorders the belt, but a field is a property of the set of sources
 	var srcs := sources.duplicate()
-	srcs.sort_custom(func(a, b): return int(a.key) < int(b.key))
+	srcs.sort_custom(func(a: Variant, b: Variant) -> Variant: return int(a.key) < int(b.key))
 	var contrib: Array = []
 	var atot := 0.0
-	for s in srcs:
+	for s: Variant in srcs:
 		var d: Vector3 = p - (s.pos as Vector3)
 		var dist := d.length()
 		var a: float = float(s.amp) * exp(-dist / float(s.range))
@@ -141,16 +141,16 @@ static func evaluate(sources: Array, p: Vector3, mode := "sum") -> Dictionary:
 		"product":
 			# Gating: each source multiplies what came before, so one on a null silences the belt.
 			var m := 1.0
-			for c in contrib:
+			for c: Variant in contrib:
 				m *= 1.0 + float(c.a) * trim * cos(float(c.th))
 			var dirp := Vector3.ZERO
-			for c in contrib:
+			for c: Variant in contrib:
 				dirp += (c.u as Vector3) * absf(float(c.a))
 			vec = dirp.normalized() * (m - 1.0)
 		"max":
 			# Spotlight: the strongest source wins outright.
 			var bestc: Dictionary = contrib[0]
-			for c in contrib:
+			for c: Variant in contrib:
 				if absf(float(c.a)) > absf(float(bestc.a)):
 					bestc = c
 			vec = (bestc.u as Vector3) * (float(bestc.a) * trim * cos(float(bestc.th)))
@@ -166,7 +166,7 @@ static func evaluate(sources: Array, p: Vector3, mode := "sum") -> Dictionary:
 		_:
 			# Superposition, the default: `cos` has zero spatial mean, so this perturbs without biasing
 			# toward the belt's centroid.
-			for c in contrib:
+			for c: Variant in contrib:
 				vec += (c.u as Vector3) * (float(c.a) * trim * cos(float(c.th)))
 	# reception: proximity is how much total amplitude arrives, the center
 	# frequency the amplitude-weighted geometric blend of the sources reached

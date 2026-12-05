@@ -63,10 +63,10 @@ static func items_of(raw: Variant) -> Array:
 		else (raw if raw is Array else [])
 	var seen := {}
 	var out: Array = []
-	for a in acts:
+	for a: Variant in acts:
 		if not (a is Dictionary) or not ((a as Dictionary).get("tracks") is Array):
 			continue
-		for t in (a as Dictionary)["tracks"]:
+		for t: Variant in (a as Dictionary)["tracks"]:
 			if not (t is Dictionary) or String((t as Dictionary).get("law", "")) != "write":
 				continue
 			var it := item_of_track(raw_write(t as Dictionary))
@@ -120,7 +120,7 @@ static func typeset(items: Array, data: Dictionary, work: String) -> Dictionary:
 	while Subprocess.alive(pid):
 		await tree.create_timer(0.1).timeout
 	var answer: Variant = JSON.parse_string(FileAccess.get_file_as_string(out)) if FileAccess.file_exists(out) else null
-	for f in [spec, out]:
+	for f: Variant in [spec, out]:
 		DirAccess.remove_absolute(f)
 	if not (answer is Dictionary):
 		return {"error": "TeX's layout failed: " + FileAccess.get_file_as_string(log).strip_edges().right(300)}
@@ -132,7 +132,7 @@ static func typeset(items: Array, data: Dictionary, work: String) -> Dictionary:
 static func record_in(doc: Dictionary, it: Dictionary) -> Dictionary:
 	if it.is_empty():
 		return {}
-	for r in doc.get("items", []):
+	for r: Variant in doc.get("items", []):
 		if r is Dictionary and String((r as Dictionary).get("id", "")) == String(it["id"]):
 			return r if bool((r as Dictionary).get("ok", false)) else {}
 	return {}

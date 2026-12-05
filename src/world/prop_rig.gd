@@ -69,7 +69,7 @@ func _init(b: Dictionary) -> void:
 	node = b.get("node") as Node3D
 	_lights = b.get("lights", []) if b.get("lights") is Array else []
 	var lit_by := {}
-	for wv in (b.get("works", []) if b.get("works") is Array else []):
+	for wv: Variant in (b.get("works", []) if b.get("works") is Array else []):
 		var wd: Dictionary = wv
 		var wk := _Work.new()
 		wk.node = wd["node"]
@@ -80,7 +80,7 @@ func _init(b: Dictionary) -> void:
 			var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
 			if mat != null:
 				wk.mats.append(mat)
-		for l in _lights:
+		for l: Variant in _lights:
 			if wk.node.is_ancestor_of((l as Dictionary)["node"]):
 				var lt := _Light.new()
 				lt.node = (l as Dictionary)["node"]
@@ -101,13 +101,13 @@ func _init(b: Dictionary) -> void:
 		wk.span = jt["range"] if wk.ranged else Vector2.ZERO
 		wk.base = wk.w.get("base", Vector3.ZERO)
 		wk.runs = wk.w.get("runs", [])
-		for law in wk.runs:
+		for law: Variant in wk.runs:
 			var ch := _channel(wk, law as Dictionary)
 			if not ch.is_empty() and not _channels.has(ch):
 				_channels.append(ch)
 		_works.append(wk)
 	for wk: _Work in _works:
-		for law in wk.runs:
+		for law: Variant in wk.runs:
 			var ch := _channel(wk, law as Dictionary)
 			wk.law_ch.append(_channels.find(ch) if not ch.is_empty() else -1)
 		wk.at_rest.resize(_channels.size())
@@ -115,7 +115,7 @@ func _init(b: Dictionary) -> void:
 		wk.posed.resize(_channels.size())
 		for ci in _channels.size():
 			wk.at_rest[ci] = _rest_of(wk, _channels[ci])
-	for f in (b.get("faces", []) if b.get("faces") is Array else []):
+	for f: Variant in (b.get("faces", []) if b.get("faces") is Array else []):
 		var nm := String((f as Dictionary).get("name", ""))
 		if not nm.is_empty() and not _faces.has(nm):
 			_faces[nm] = f
@@ -123,11 +123,11 @@ func _init(b: Dictionary) -> void:
 	for wi in _works.size():
 		var wk: _Work = _works[wi]
 		var start: Dictionary = wk.w.get("start", {}) if wk.w.get("start") is Dictionary else {}
-		for ci in [GLOW, SHOWN, LIGHT]:
+		for ci: Variant in [GLOW, SHOWN, LIGHT]:
 			var ch: String = CHANNELS[ci]
 			if start.has(ch) or (ci == LIGHT and not wk.lights.is_empty()):
 				_apply(wi, ci, float(start.get(ch, 1.0)))
-	for l in _lights:
+	for l: Variant in _lights:
 		if not lit_by.has(l):
 			((l as Dictionary)["node"] as Light3D).visible = true
 	if node != null:
@@ -172,7 +172,7 @@ func set_light_scale(k: float) -> void:
 			under[lt.node] = true
 		if not wk.lights.is_empty():
 			_apply(wi, LIGHT, wk.now[LIGHT] if wk.posed[LIGHT] else wk.at_rest[LIGHT])
-	for l in _lights:
+	for l: Variant in _lights:
 		if not under.has((l as Dictionary)["node"]):
 			var ln: Light3D = (l as Dictionary)["node"]
 			ln.light_energy = float((l as Dictionary)["energy"]) * _light_scale * _power
@@ -189,7 +189,7 @@ func set_power(k: float) -> void:
 	if _glows.is_empty():
 		var worked := {}
 		for wk: _Work in _works:
-			for m in wk.mats:
+			for m: Variant in wk.mats:
 				worked[m] = true
 		for mi in node.find_children("*", "MeshInstance3D", true, false):
 			var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
@@ -199,7 +199,7 @@ func set_power(k: float) -> void:
 			if (g is float or g is int) and float(g) > 0.0:
 				_glows[mat] = float(g)
 	_power = k
-	for mat in _glows:
+	for mat: Variant in _glows:
 		(mat as ShaderMaterial).set_shader_parameter("glow", float(_glows[mat]) * k)
 	for wi in _works.size():
 		var wk: _Work = _works[wi]
@@ -227,7 +227,7 @@ func touch(slot: int, at: Vector3, depth: float, push := Vector3.ZERO) -> void:
 func touch_all(points: Array) -> void:
 	var tv := PackedVector4Array()
 	var pv := PackedVector3Array()
-	for p in points:
+	for p: Variant in points:
 		if tv.size() >= Props.TOUCH_MOST:
 			break
 		var d: Dictionary = p
@@ -245,7 +245,7 @@ func touch_all(points: Array) -> void:
 ## Every fur pressed by the first [param n] of [param tv] (each touch's world point, and how deep in meters) swept by [param pv]
 ## (world, m), both [constant Props.TOUCH_MOST] long: [method touch_all] as its caller laid it out.
 func press_fur(tv: PackedVector4Array, pv: PackedVector3Array, n: int) -> void:
-	for m in _furs:
+	for m: Variant in _furs:
 		(m as ShaderMaterial).set_shader_parameter("touches", tv)
 		(m as ShaderMaterial).set_shader_parameter("pushes", pv)
 		(m as ShaderMaterial).set_shader_parameter("touch_n", n)
@@ -307,7 +307,7 @@ func part(name: String) -> Node3D:
 
 ## Light [param name]'s node (the part it is at named so); null where there is none.
 func light(name: String) -> Light3D:
-	for l in _lights:
+	for l: Variant in _lights:
 		if String((l as Dictionary)["name"]) == name:
 			return (l as Dictionary)["node"]
 	return null
@@ -354,7 +354,7 @@ func point_in_thing(name: String) -> Variant:
 
 ## Whether this make has every face named in [param names].
 func has_faces(names: Array) -> bool:
-	for n in names:
+	for n: Variant in names:
 		if not _faces.has(String(n)):
 			return false
 	return true
@@ -397,7 +397,7 @@ func _found(dup: Node, n: Node) -> Node:
 		steps.push_front(at.get_index())
 		at = at.get_parent()
 	var out := dup
-	for i in steps:
+	for i: Variant in steps:
 		out = out.get_child(int(i))
 	return out
 
@@ -440,7 +440,7 @@ func _apply(wi: int, ci: int, v: float) -> void:
 		ANGLE, OFFSET, FILL, GROW:
 			wk.node.transform = _joint(wk) * _scale(wk)
 		GLOW:
-			for m in wk.mats:
+			for m: Variant in wk.mats:
 				(m as ShaderMaterial).set_shader_parameter("glow", v * _power)
 		SHOWN:
 			wk.node.visible = v > 0.5

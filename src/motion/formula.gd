@@ -39,7 +39,7 @@ static func compile(text: String, names: PackedStringArray) -> Dictionary:
 	var out: Array = []
 	var ops: Array = []           # the operator stack: ["op", name] | ["(", ""] | ["call", name, argc]
 	var expect_value := true
-	for tk in toks:
+	for tk: Variant in toks:
 		var kind := String(tk[0])
 		var v: Variant = tk[1]
 		match kind:
@@ -125,7 +125,7 @@ static func compile(text: String, names: PackedStringArray) -> Dictionary:
 	# How deep its stack goes, worked out now: a formula past the most is refused, not run
 	var depth := 0
 	var most := 0
-	for s in out:
+	for s: Variant in out:
 		match String((s as Array)[0]):
 			"num", "var":
 				depth += 1
@@ -143,7 +143,7 @@ static func compile(text: String, names: PackedStringArray) -> Dictionary:
 ## 0 where the arithmetic gave none.
 static func run(code: Array, vars: Dictionary) -> float:
 	var st := PackedFloat64Array()
-	for s in code:
+	for s: Variant in code:
 		var step: Array = s
 		match String(step[0]):
 			"num":

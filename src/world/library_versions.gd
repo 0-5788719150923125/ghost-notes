@@ -346,7 +346,7 @@ static func put_right(first: String, again: String) -> String:
 	var d: Dictionary = fixed if (fixed as Dictionary).get("thing") is Dictionary else {"thing": fixed}
 	var was: Variant = TextGen.extract_json(first)
 	if was is Dictionary and (was as Dictionary).get("thing") is Dictionary:
-		for k in ["name", "line", "place", "places"]:
+		for k: Variant in ["name", "line", "place", "places"]:
 			if (was as Dictionary).has(k) and not d.has(k):
 				d[k] = (was as Dictionary)[k]
 		if not (d.get("materials") is Dictionary) and (was as Dictionary).get("materials") is Dictionary:
@@ -383,7 +383,7 @@ static func _labeled(pics: Array, seen: Dictionary) -> Array:
 		"scene_above": "The scene, from above the prop:",
 			"scene_lens": "The scene through the camera's lens (its flip screen's picture):"}
 	var out: Array = []
-	for path in pics + (seen.get("views", []) as Array):
+	for path: Variant in pics + (seen.get("views", []) as Array):
 		out.append({"path": String(path), "label": String(said.get(String(path).get_file().get_basename(), "A picture:"))})
 	return out
 
@@ -401,7 +401,7 @@ static func apply_places(text: String, scene: Dictionary) -> Dictionary:
 	var names: Array = (scene.get("roles", []) as Array).map(func(r: Dictionary) -> String: return String(r["role"]))
 	var out := {"moved": {}}
 	var others: Dictionary = d["places"] if d.get("places") is Dictionary else {}
-	for k in others:
+	for k: Variant in others:
 		var nm := String(k)
 		if not (others[k] is Dictionary):
 			continue
@@ -442,7 +442,7 @@ static func thing_in(text: String) -> Dictionary:
 
 func stop(name: String) -> void:
 	var at := name
-	for k in _jobs:
+	for k: Variant in _jobs:
 		if PropRefining._now(String(k)) == PropRefining._now(name):
 			at = String(k)
 	if not _jobs.has(at):
@@ -471,7 +471,7 @@ static func prompt(name: String, line: String, thing: Dictionary, materials: Dic
 	t.erase("name")
 	var working := Props.played(thing.get("parts", []) if thing.get("parts") is Array else [])
 	var fields := PackedStringArray()
-	for k in (scene.get("fields", {}) as Dictionary):
+	for k: Variant in (scene.get("fields", {}) as Dictionary):
 		fields.append("- \"%s\": %s (from %s to %s)"
 			% [k, String(scene["fields"][k]["blurb"]), str(scene["fields"][k]["min"]), str(scene["fields"][k]["max"])])
 	var vars := {"name": name, "line": line, "spec": JSON.stringify({"thing": t, "materials": materials}, "  "),

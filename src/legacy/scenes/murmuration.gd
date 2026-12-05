@@ -108,15 +108,15 @@ var _since_tick := 0.0
 ## What this scene can be told ([method GhostScene.number]): a storyboard entry's `set`, by
 ## name; a setting not told is drawn from the seed.
 const FIELDS := {
-	"horizon": {"label": "Horizon", "type": "num", "range": [0.60, 0.93], "default": null,
+	"horizon": {"label": "Horizon", "type": "number", "range": [0.60, 0.93], "default": null,
 		"blurb": "How low in the frame the horizon sits."},
-	"birds": {"label": "Birds", "type": "num", "range": [900, 2400], "default": null,
+	"birds": {"label": "Birds", "type": "whole", "range": [900, 2400], "default": null,
 		"blurb": "How many birds are in the flock."},
-	"bird_speed": {"label": "Bird speed", "type": "num", "range": [0.10, 0.16], "default": null,
+	"bird_speed": {"label": "Bird speed", "type": "number", "range": [0.10, 0.16], "default": null,
 		"blurb": "How fast the birds fly."},
-	"hawk_gap": {"label": "Hawk gap", "type": "num", "range": [6.0, 16.0], "default": null,
+	"hawk_gap": {"label": "Hawk gap", "type": "number", "range": [6.0, 16.0], "default": null,
 		"blurb": "The fewest seconds between one hawk attack on the flock and the next."},
-	"bird_size": {"label": "Bird size", "type": "num", "range": [0.007, 0.014], "default": null,
+	"bird_size": {"label": "Bird size", "type": "number", "range": [0.007, 0.014], "default": null,
 		"blurb": "How large each bird is."},
 }
 

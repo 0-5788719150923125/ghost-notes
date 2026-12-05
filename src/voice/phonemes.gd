@@ -263,7 +263,7 @@ static func parse(text: String, said := {}) -> Array:
 			emph = seen
 			if not lettered:
 				dv = dv_state.duplicate()
-			for slot in closing:
+			for slot: Variant in closing:
 				dv_state.erase(slot)
 		# which source run this token is part of: a rewritten run covers one or more tokens ("two
 		# thousand nine") and the reader is shown its source spelling once, over the whole run, so the
@@ -436,7 +436,7 @@ static func _delivered(word: Dictionary, dv: Array, opened: Array) -> void:
 ## sentinels; the caller owns the durations, in order.
 static func _settle_holds(words: Array, sentences: Array, acc: Dictionary) -> void:
 	var total := words.size()
-	for s in sentences:
+	for s: Variant in sentences:
 		total += (s as Array).size()
 	var grew := total > int(acc["count"])
 	acc["count"] = total
@@ -524,9 +524,9 @@ static func arpabet(spelled: String) -> Dictionary:
 			key = key.substr(0, key.length() - 1)
 			marked = true
 		var parts: Array = [key] if TABLE.has(key) else ({"CH": ["T", "SH"], "JH": ["D", "ZH"]} as Dictionary).get(key, [])
-		for k in parts:
+		for k: Variant in parts:
 			phones.append(k)
-			stress.append(maxi(d, 0) if TABLE.get(k, {}).get("type", "") == "vowel" else 0)
+			stress.append(maxi(d, 0) if (TABLE.get(k, {}) as Dictionary).get("type", "") == "vowel" else 0)
 	if not marked:
 		return _with_default_stress(phones)
 	return {"phones": phones, "stress": stress}
@@ -565,7 +565,7 @@ static var _said_ipa := RegEx.create_from_string("/([^/]+)/")
 ## phones, the s voiced as a possessive or plural is ([method _attach_s]), its IPA left off (the voice spells the whole from the
 ## phones). {} where it is not.
 static func told_with_s(said: Dictionary, word: String) -> Dictionary:
-	for tail in ["'s", "s'", "s"]:
+	for tail: Variant in ["'s", "s'", "s"]:
 		var stem := word.trim_suffix(tail)
 		if stem == word or not said.has(stem):
 			continue
@@ -635,7 +635,7 @@ static func _read_data() -> void:
 		push_warning("phonemes: %s - %s" % [DATA_PATH, res.error])
 		return
 	var data: Dictionary = res.data if res.data is Dictionary else {}
-	for w in (data.get("lexicon", {}) as Dictionary):
+	for w: Variant in (data.get("lexicon", {}) as Dictionary):
 		# stored raw so stress digits survive: an override without them falls back to "primary stress
 		# on the first vowel", which mis-stresses words like about, because, before. An override must be
 		# able to carry stress.
@@ -645,14 +645,14 @@ static func _read_data() -> void:
 	# eSpeak and uses ghost's phones only for a `literal` word). An invented proper noun has to beat
 	# eSpeak, so these are loaded into the table the homograph resolver writes through, which sets that
 	# flag.
-	for nm in (data.get("names", {}) as Dictionary):
+	for nm: Variant in (data.get("names", {}) as Dictionary):
 		_names[String(nm).to_lower()] = String(data.names[nm])
-	for fw in (data.get("function_words", []) as Array):
+	for fw: Variant in (data.get("function_words", []) as Array):
 		_function_words[String(fw)] = true
-	for c in (data.get("clitics", {}) as Dictionary):
+	for c: Variant in (data.get("clitics", {}) as Dictionary):
 		_clitics[String(c)] = _split_phones(String(data.clitics[c]))
-	for entry in (data.get("suffixes", []) as Array):
-		if entry is Dictionary and entry.has("spelling"):
+	for entry: Variant in (data.get("suffixes", []) as Array):
+		if entry is Dictionary and (entry as Dictionary).has("spelling"):
 			_suffixes.append(entry)
 
 
@@ -673,7 +673,7 @@ static func _split_phones(spec: String) -> Array:
 static func _phone_list(v: Variant) -> Array:
 	if v is Array:
 		var out: Array = []
-		for p in v:
+		for p: Variant in v:
 			out.append_array(_split_phones(String(p)))
 		return out
 	return _split_phones(String(v))
@@ -736,8 +736,8 @@ static func lookup(word: String) -> Dictionary:
 
 static func _syllables(phones: Array) -> int:
 	var n := 0
-	for p in phones:
-		if TABLE.get(p, {}).get("type", "") == "vowel":
+	for p: Variant in phones:
+		if (TABLE.get(p, {}) as Dictionary).get("type", "") == "vowel":
 			n += 1
 	return n
 
@@ -780,8 +780,8 @@ static func _parse_cmu(spec: String) -> Dictionary:
 static func _with_default_stress(phones: Array) -> Dictionary:
 	var stress: Array = []
 	var seen := false
-	for p in phones:
-		var is_v: bool = TABLE.get(p, {}).get("type", "") == "vowel"
+	for p: Variant in phones:
+		var is_v: bool = (TABLE.get(p, {}) as Dictionary).get("type", "") == "vowel"
 		stress.append(1 if (is_v and not seen) else 0)
 		if is_v:
 			seen = true
@@ -810,13 +810,13 @@ static func is_known(word: String) -> bool:
 	# a productive affix is not an unknown word: `unmaking`, `watchmaker's` and `reproducible` are
 	# regular English built from parts the dictionary has, and reporting them buries the few real risks.
 	# One level of stripping at each end is enough for ordinary prose.
-	for suf in ["'s", "s'", "es", "ed", "ing", "er", "est", "ly", "ness", "ment", "ful",
+	for suf: String in ["'s", "s'", "es", "ed", "ing", "er", "est", "ly", "ness", "ment", "ful",
 			"able", "ible", "ist", "ism", "s", "'"]:
 		if w.length() > suf.length() + 2 and w.ends_with(suf):
 			var stem := w.substr(0, w.length() - suf.length())
 			if _known_stem(stem) or _known_stem(stem + "e"):
 				return true
-	for pre in ["un", "re", "non", "pre", "mid", "over", "under", "anti", "de", "dis",
+	for pre: String in ["un", "re", "non", "pre", "mid", "over", "under", "anti", "de", "dis",
 			"mis", "sub", "inter", "counter", "self"]:
 		if w.length() > pre.length() + 2 and w.begins_with(pre):
 			if is_known(w.substr(pre.length())):
@@ -903,7 +903,7 @@ static func word_to_phones(word: String) -> Array:
 			i += 1
 			continue
 		var matched := false
-		for span in [4, 3, 2]:
+		for span: Variant in [4, 3, 2]:
 			if i + span <= w.length():
 				var chunk := w.substr(i, span)
 				# `th` is the one digraph whose value is contextual, so it is decided here
@@ -997,12 +997,12 @@ static func _try_clitic(word: String) -> Array:
 ## The stem is pronounced before the suffix is chosen: whether the `-ed` of `watched` is a syllable, a
 ## /t/ or a /d/ depends on the stem's last phone, which the letter rules cannot know from spelling.
 static func _try_suffix(word: String) -> Array:
-	for s in _suffixes:
+	for s: Variant in _suffixes:
 		var sp := String(s.spelling)
 		if not word.ends_with(sp) or word.length() < sp.length() + 2:
 			continue
 		var base := word.substr(0, word.length() - sp.length())
-		for stem in _stem_candidates(base, s):
+		for stem: Variant in _stem_candidates(base, s):
 			var sph := word_to_phones(stem)
 			if sph.is_empty():
 				continue
@@ -1103,13 +1103,13 @@ static func is_function_word(word: String) -> bool:
 ## vowel of a stressed word. -1 if the word has no vowel.
 static func stress_vowel(phones: Array, stress: Array = []) -> int:
 	if not stress.is_empty():
-		for want in [1, 2]:
+		for want: Variant in [1, 2]:
 			for i in mini(phones.size(), stress.size()):
 				if int(stress[i]) == want \
-						and TABLE.get(phones[i], {}).get("type", "") == "vowel":
+						and (TABLE.get(phones[i], {}) as Dictionary).get("type", "") == "vowel":
 					return i
 	for i in phones.size():
-		if TABLE.get(phones[i], {}).get("type", "") == "vowel":
+		if (TABLE.get(phones[i], {}) as Dictionary).get("type", "") == "vowel":
 			return i
 	return -1
 
@@ -1182,7 +1182,7 @@ const SPEAK_AS := {
 ## name, then a word of [constant SPEAK_AS]. A homograph is left to the voice host, which reads its part
 ## of speech from the sentence.
 static func _pin_words(sentences: Array) -> void:
-	for s in sentences:
+	for s: Variant in sentences:
 		var sent: Array = s
 		for i in sent.size():
 			var w: Dictionary = sent[i]

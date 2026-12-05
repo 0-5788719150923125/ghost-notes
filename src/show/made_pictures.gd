@@ -41,7 +41,7 @@ func refresh() -> bool:
 	var feed: Variant = _feed_of.call() if _feed_of.is_valid() else null
 	var list: Array = (feed as EpisodeFeed).made_pictures() if feed is EpisodeFeed else []
 	var parts := PackedStringArray()
-	for r in list:
+	for r: Variant in list:
 		var p := String((r as Dictionary)["path"])
 		parts.append("%s@%d" % [p, FileAccess.get_modified_time(p)])
 	var stamp := "|".join(parts)
@@ -64,8 +64,9 @@ func _build() -> void:
 		c.queue_free()
 	for i in _shown.size():
 		var r: Dictionary = _shown[i]
-		var e := EntryCard.new(String(r["label"]), "", "%s - click its picture to see it full size" % String(r["label"]))
-		e.set_remove(Callable(), "", "Made by the episode's agents, and kept: a step is never deleted. To make it again, use its row on the Pipeline card.")
+		var en := Entry.new(String(r["path"]), String(r["label"]), "", "%s - click its picture to see it full size"
+			% String(r["label"]))
+		en.remove_off = "Made by the episode's agents, and kept: a step is never deleted. To make it again, use its row on the Pipeline card."
 		var b := TextureButton.new()
 		b.ignore_texture_size = true
 		b.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
@@ -77,7 +78,8 @@ func _build() -> void:
 			img.resize(maxi(int(img.get_width() * s), 1), maxi(int(img.get_height() * s), 1), Image.INTERPOLATE_BILINEAR)
 			b.texture_normal = ImageTexture.create_from_image(img)
 		b.pressed.connect(_open.bind(i))
-		e.set_picture(b)
+		en.picture = b
+		var e := EntryCard.of(en)
 		e.name_label.add_theme_font_size_override("font_size", 11)
 		e.name_label.clip_text = false
 		e.name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

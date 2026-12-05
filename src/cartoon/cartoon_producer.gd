@@ -141,7 +141,7 @@ static func grounded(s: Dictionary) -> bool:
 ## Whether the note keeps a storyboard.
 func boarded() -> bool:
 	return bool(NoteStoryboard.read(folder).get("ok", false)) \
-		and not (NoteStoryboard.read(folder).get("data", {}).get("sequence", []) as Array).is_empty()
+		and not ((NoteStoryboard.read(folder).get("data", {}) as Dictionary).get("sequence", []) as Array).is_empty()
 
 
 ## When the note's storyboard was last written (0 for never).
@@ -182,11 +182,11 @@ func silence() -> String:
 ## not.
 func make_missing() -> String:
 	var why := ""
-	for c in cast():
+	for c: Variant in cast():
 		if not rigged(String(c["name"])) and not busy("rig:" + String(c["name"])):
 			why = make(c)
-	for s in sets():
-		var after := String(s.get("from", ""))
+	for s: Variant in sets():
+		var after := String((s as Dictionary).get("from", ""))
 		if not painted(String(s["name"])) and not busy("set:" + String(s["name"])) and (after.is_empty() or painted(after)):
 			why = paint(s)
 		elif painted(String(s["name"])) and grounded(s) and not traced(String(s["name"])) \
@@ -253,7 +253,7 @@ func sheet(c: Dictionary, again := false) -> String:
 	if FileAccess.file_exists(picture):
 		style.append(_as_png(picture, where.path_join("refs")))
 	else:
-		for o in cast():
+		for o: Variant in cast():
 			var p := _abs(String((o as Dictionary).get("picture", "")))
 			if FileAccess.file_exists(p) and style.size() < 3:
 				style.append(_as_png(p, where.path_join("refs")))
@@ -350,7 +350,7 @@ func _drawing_done(name: String, key: String, state: String, why := "") -> void:
 	if made.values().any(func(v: String) -> bool: return v in ["painting", "cutting"]):
 		s["said"] = "painting and cutting its drawings (%d of %d)" % [made.values().filter(func(v: String) -> bool: return v != "painting").size(), made.size()]
 		return
-	for k in made:
+	for k: Variant in made:
 		if String(made[k]) != "cut":
 			continue
 		var row: Dictionary = PuppetSheet.REGISTRY[k]
@@ -449,7 +449,7 @@ func paint(s: Dictionary) -> String:
 	if not Library.writable():
 		return _fail("set:" + name, "this session cannot write the library (read-only)")
 	var refs := PackedStringArray()
-	for c in cast():
+	for c: Variant in cast():
 		var p := String((c as Dictionary).get("picture", ""))
 		if p.begins_with("~"):
 			p = OS.get_environment("HOME").path_join(p.substr(1).trim_prefix("/"))
@@ -516,10 +516,10 @@ static func _as_png(path: String, dir: String) -> String:
 ## The storyboard written by the director from the note's words, its direction, the cast and the sets. "" or why not.
 func direct(error := "") -> String:
 	var missing := PackedStringArray()
-	for c in cast():
+	for c: Variant in cast():
 		if not rigged(String(c["name"])):
 			missing.append(String(c["name"]))
-	for s in sets():
+	for s: Variant in sets():
 		if not painted(String(s["name"])):
 			missing.append(String(s["name"]))
 	if not missing.is_empty():
@@ -539,51 +539,54 @@ func direct(error := "") -> String:
 func director_vars(raw: String, error := "") -> Dictionary:
 	var seconds := float(block.get("seconds", SECONDS))
 	var cast_lines := PackedStringArray()
-	for c in cast():
+	for c: Variant in cast():
 		var name := String(c["name"])
 		var r := PuppetRig.read_now(name)
 		var roles := {}
-		for b in r.data.get("bones", []):
+		for b: Variant in r.data.get("bones", []):
 			var role := String((b as Dictionary).get("role", ""))
 			if role in ["arm", "hand", "leg", "loose", "prop"]:
 				roles[role] = int(roles.get(role, 0)) + 1
 		var parts := PackedStringArray()
-		for role in roles:
+		for role: Variant in roles:
 			parts.append("%d %s" % [roles[role], role])
 		var own := (r.data.get("poses", {}) as Dictionary).keys()
 		var drawn := PackedStringArray()
-		var asks: Dictionary = c.get("asks", {}) if c.get("asks") is Dictionary else {}
-		for k in r.drawings:
+		var asks: Dictionary = (c as Dictionary).get("asks", {}) if (c as Dictionary).get("asks") is Dictionary else {}
+		for k: Variant in r.drawings:
 			# a drawing painted from its own words is named by what they show (a profile that is a charge, not a stroll)
 			var label := String((PuppetSheet.REGISTRY.get(k, {"label": k}) as Dictionary)["label"]).to_lower()
 			var said := String(asks.get(k, "")).get_slice(".", 0).strip_edges()
 			drawn.append(label + (" (%s)" % said if not said.is_empty() else ""))
-		var tall := float(c.get("height", 1.0))
+		var tall := float((c as Dictionary).get("height", 1.0))
 		var wide := tall * float((r.data.get("size", [1, 1]) as Array)[0]) / r.height()
-		var looks := String(c.get("looks", "")).strip_edges()
+		var looks := String((c as Dictionary).get("looks", "")).strip_edges()
 		cast_lines.append("- rig \"%s\": %s Usual height %.2f, and %.2f wide at that height. Bones: %s%s%s.%s" % [name,
-			String(r.data.get("about", c.get("about", c.get("describe", "")))).strip_edges(), tall, wide, ", ".join(parts),
+			String((r.data as Dictionary).get("about",
+				(c as Dictionary).get("about", (c as Dictionary).get("describe", "")))).strip_edges(), tall, wide,
+				", ".join(parts),
 			("; drawn %s" % ", ".join(drawn)) if drawn.size() > 1
 				else ("; a jaw that talks" if r.data.get("mouth") is Dictionary else "; no mouth that moves"),
 			("; its own poses: " + ", ".join(own)) if not own.is_empty() else "",
 			(" Seen from its side, it looks to the %s as drawn; `facing: %s` turns it round to look the other way." % [looks,
 				"left" if looks == "right" else "right"]) if looks in ["left", "right"] else ""])
-		if bool(c.get("thing", false)):
+		if bool((c as Dictionary).get("thing", false)):
 			cast_lines[cast_lines.size() - 1] += " IT IS A THING, not a character: furniture or a prop, placed in depth among the characters (nearer z in front of them, farther behind) and left where it stands."
-		var reach := String(c.get("reaches", ""))
+		var reach := String((c as Dictionary).get("reaches", ""))
 		if reach in ["left", "right"]:
 			cast_lines[cast_lines.size() - 1] += " It comes in from the %s edge of the frame, its %s end running off it - the code keeps it there, so place it by where its other end must reach (it reaches only as far as its width allows)." % [reach, reach]
 	var set_lines := PackedStringArray()
-	for s in sets():
-		set_lines.append("- \"%s\": %s%s%s" % [String(s["name"]), String(s.get("place", "")),
-			(" Where they stand in it: %s" % String(s["ground"])) if not String(s.get("ground", "")).is_empty() else "",
+	for s: Variant in sets():
+		set_lines.append("- \"%s\": %s%s%s" % [String(s["name"]), String((s as Dictionary).get("place", "")),
+			(" Where they stand in it: %s" % String(s["ground"])) if not String((s as Dictionary).get("ground", "")).is_empty()
+				else "",
 			" Its ground line is traced: a puppet given `on_ground: true` keeps its feet on it wherever it goes across."
 				if traced(String(s["name"])) else ""])
 	var verb_lines := PackedStringArray()
-	for v in VERBS:
+	for v: Variant in VERBS:
 		var args: Dictionary = Actions.ARGS.get(v, {})
 		var named := PackedStringArray()
-		for a in args:
+		for a: Variant in args:
 			named.append("%s (%s)" % [a, String((args[a] as Dictionary).get("blurb", ""))])
 		verb_lines.append("- %s: %s.%s" % [v, VERBS[v], (" Args: " + "; ".join(named)) if not named.is_empty() else ""])
 	var words := Manuscript.strip_frontmatter(raw).strip_edges()
@@ -620,7 +623,7 @@ func check(data: Variant) -> String:
 			return "%s holds %.1f seconds; a shot is 1 to 12." % [where, hold]
 		total += hold
 		var ids := {}
-		for a in e.get("cast", []):
+		for a: Variant in e.get("cast", []):
 			var ad: Dictionary = a if a is Dictionary else {}
 			var id := String(ad.get("id", ""))
 			if ids.has(id):
@@ -640,7 +643,7 @@ func check(data: Variant) -> String:
 		var cam: Dictionary = e.get("camera", {}) if e.get("camera") is Dictionary else {}
 		if cam.has("frame"):
 			var fr: Variant = cam["frame"]
-			for who in (fr as Array if fr is Array else [fr]):
+			for who: Variant in (fr as Array if fr is Array else [fr]):
 				if not ids.has(String(who)):
 					return "%s: its camera frames %s, who is not in that shot." % [where, who]
 			if not FRAMES.has(String(cam.get("size", "chest"))):
@@ -652,7 +655,7 @@ func check(data: Variant) -> String:
 		var slow := _crawls(e)
 		if not slow.is_empty():
 			return "%s: %s" % [where, slow]
-		for sp in track.get("spans", []):
+		for sp: Variant in track.get("spans", []):
 			var sd: Dictionary = sp if sp is Dictionary else {}
 			var verb := String(sd.get("action", ""))
 			if not Actions.REGISTRY.has(verb):
@@ -661,10 +664,10 @@ func check(data: Variant) -> String:
 			if t1 > float(track.get("nominal", hold)) + 0.01:
 				return "%s: a %s span ends at %.1f, past the shot's %.1f seconds." % [where, verb, t1, hold]
 			var tg: Variant = sd.get("target", "all")
-			for t in (tg as Array if tg is Array else [tg]):
+			for t: Variant in (tg as Array if tg is Array else [tg]):
 				if String(t) != "all" and not ids.has(String(t)):
 					return "%s: a %s span is aimed at %s, who is not in that shot." % [where, verb, t]
-			for k in ["at", "toward"]:
+			for k: Variant in ["at", "toward"]:
 				var who := String((sd.get("args", {}) as Dictionary).get(k, "")) if sd.get("args") is Dictionary else ""
 				if not who.is_empty() and verb in ["strike", "pose"] and not ids.has(who):
 					return "%s: a %s span names %s, who is not in that shot." % [where, verb, who]
@@ -679,7 +682,7 @@ func check(data: Variant) -> String:
 func _crawls(e: Dictionary) -> String:
 	var at := {}
 	var tall := {}
-	for a in e.get("cast", []):
+	for a: Variant in e.get("cast", []):
 		var ad: Dictionary = a if a is Dictionary else {}
 		if String(ad.get("kind", "")) == "puppet" and ad.get("at") is Array and (ad["at"] as Array).size() == 3 \
 			and not ((ad["at"] as Array)[0] is Array):
@@ -688,7 +691,7 @@ func _crawls(e: Dictionary) -> String:
 	var track: Dictionary = e.get("track", {}) if e.get("track") is Dictionary else {}
 	var spans: Array = (track.get("spans", []) as Array).duplicate()
 	spans.sort_custom(func(x: Variant, y: Variant) -> bool: return float((x as Dictionary).get("from", (x as Dictionary).get("at", 0.0))) < float((y as Dictionary).get("from", (y as Dictionary).get("at", 0.0))))
-	for sp in spans:
+	for sp: Variant in spans:
 		var sd: Dictionary = sp if sp is Dictionary else {}
 		var args: Dictionary = sd.get("args", {}) if sd.get("args") is Dictionary else {}
 		var who := String(sd.get("target", ""))
@@ -719,12 +722,12 @@ func _crowded(e: Dictionary) -> String:
 	var things := cast().filter(func(c: Dictionary) -> bool: return bool(c.get("thing", false))).map(func(c: Dictionary) -> String: return String(c["name"]))
 	var emerging := {}
 	var track: Dictionary = e.get("track", {}) if e.get("track") is Dictionary else {}
-	for sp in track.get("spans", []):
+	for sp: Variant in track.get("spans", []):
 		if sp is Dictionary and String((sp as Dictionary).get("action", "")) == "emerge":
 			var tg: Variant = (sp as Dictionary).get("target", "")
-			for t in (tg as Array if tg is Array else [tg]):
+			for t: Variant in (tg as Array if tg is Array else [tg]):
 				emerging[String(t)] = true
-	for a in e.get("cast", []):
+	for a: Variant in e.get("cast", []):
 		var ad: Dictionary = a if a is Dictionary else {}
 		if String(ad.get("kind", "")) != "puppet" or bool(ad.get("hidden", false)) or things.has(String(ad.get("rig", ""))) \
 				or emerging.has(String(ad.get("id", ""))):
@@ -760,8 +763,8 @@ func _width_of(rig: String, tall: float) -> float:
 ## them, as far off as the size asks. The framing is the director's; the numbers are the puppets'.
 func framed(data: Dictionary) -> Dictionary:
 	var out := data.duplicate(true)
-	for key in ["sequence", "tail"]:
-		for e in out.get(key, []):
+	for key: Variant in ["sequence", "tail"]:
+		for e: Variant in out.get(key, []):
 			if not (e is Dictionary) or not ((e as Dictionary).get("camera") is Dictionary):
 				continue
 			var cam: Dictionary = e["camera"]
@@ -783,12 +786,12 @@ func _keep_reaching(e: Dictionary) -> void:
 	var look: Array = cam.get("look", [0, 0, 0]) if cam.get("look") is Array else [0, 0, 0]
 	var fov := float(cam.get("fov", 48.0))
 	var reach := {}
-	for c in cast():
+	for c: Variant in cast():
 		var r := String((c as Dictionary).get("reaches", ""))
 		if r in ["left", "right"]:
 			reach[String(c["name"])] = r
 	var limit := {}
-	for a in e.get("cast", []):
+	for a: Variant in e.get("cast", []):
 		var ad: Dictionary = a if a is Dictionary else {}
 		var side := String(reach.get(String(ad.get("rig", "")), ""))
 		if side.is_empty() or not (ad.get("at") is Array) or (ad["at"] as Array).size() != 3 or (ad["at"] as Array)[0] is Array:
@@ -804,7 +807,7 @@ func _keep_reaching(e: Dictionary) -> void:
 		var sign := 1.0 if side == "left" else -1.0
 		var far := float(ad["at"][0]) * sign + w * 0.5
 		var track0: Dictionary = e.get("track", {}) if e.get("track") is Dictionary else {}
-		for sp in track0.get("spans", []):
+		for sp: Variant in track0.get("spans", []):
 			var sd0: Dictionary = sp if sp is Dictionary else {}
 			var a0: Dictionary = sd0.get("args", {}) if sd0.get("args") is Dictionary else {}
 			if String(sd0.get("target", "")) == String(ad.get("id", "")) and a0.get("to") is Array \
@@ -825,7 +828,7 @@ func _keep_reaching(e: Dictionary) -> void:
 		track["spans"] = (track["spans"] as Array).filter(func(sp: Variant) -> bool:
 			return not (sp is Dictionary and limit.has(String((sp as Dictionary).get("target", "")))
 				and String((sp as Dictionary).get("action", "")) == "face"))
-	for sp in track.get("spans", []):
+	for sp: Variant in track.get("spans", []):
 		var sd: Dictionary = sp if sp is Dictionary else {}
 		var args: Dictionary = sd.get("args", {}) if sd.get("args") is Dictionary else {}
 		var who := String(sd.get("target", ""))
@@ -844,25 +847,26 @@ func _keep_reaching(e: Dictionary) -> void:
 ## A `feel` at the shot's start where the shot does not set one itself then.
 static func carried(data: Dictionary) -> Dictionary:
 	var mood := {}
-	for key in ["sequence", "tail"]:
-		for e in data.get(key, []):
+	for key: Variant in ["sequence", "tail"]:
+		for e: Variant in data.get(key, []):
 			if not (e is Dictionary):
 				continue
-			var track: Dictionary = e.get("track", {}) if e.get("track") is Dictionary else {}
+			var track: Dictionary = (e as Dictionary).get("track", {}) if (e as Dictionary).get("track") is Dictionary else {}
 			var spans: Array = track.get("spans", []) if track.get("spans") is Array else []
 			var feels := spans.filter(func(sp: Variant) -> bool: return sp is Dictionary and String((sp as Dictionary).get("action", "")) == "feel")
 			feels.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x.get("at", x.get("from", 0.0))) < float(y.get("at", y.get("from", 0.0))))
-			for a in e.get("cast", []):
+			for a: Variant in (e as Dictionary).get("cast", []):
 				var id := String((a as Dictionary).get("id", "")) if a is Dictionary else ""
 				if String((a as Dictionary).get("kind", "")) != "puppet" or String(mood.get(id, "")) in ["", "none"]:
 					continue
 				var sets_own := feels.any(func(f: Dictionary) -> bool: return String(f.get("target", "")) == id and float(f.get("at", f.get("from", 0.0))) < 0.05)
 				if not sets_own:
 					spans.append({"action": "feel", "target": id, "at": 0.0, "args": {"mood": mood[id]}})
-			for f in feels:
-				var tg: Variant = f.get("target", "")
-				for t in (tg as Array if tg is Array else [tg]):
-					mood[String(t)] = String((f.get("args", {}) as Dictionary).get("mood", "")) if f.get("args") is Dictionary \
+			for f: Variant in feels:
+				var tg: Variant = (f as Dictionary).get("target", "")
+				for t: Variant in (tg as Array if tg is Array else [tg]):
+					mood[String(t)] = String(((f as Dictionary).get("args", {}) as Dictionary).get("mood", "")) \
+						if (f as Dictionary).get("args") is Dictionary \
 						else ""
 			if not track.is_empty():
 				track["spans"] = spans
@@ -885,7 +889,7 @@ func frame_camera(e: Dictionary, cam: Dictionary) -> Dictionary:
 	var tall := 0.0
 	var z := 0.0
 	var n := 0
-	for a in e.get("cast", []):
+	for a: Variant in e.get("cast", []):
 		var ad: Dictionary = a if a is Dictionary else {}
 		if not who.has(String(ad.get("id", ""))) or String(ad.get("kind", "")) != "puppet":
 			continue
@@ -958,7 +962,7 @@ func _face_of(rig: String) -> Dictionary:
 		var ax := float((bones[0] as Dictionary)["head"][0]) if not bones.is_empty() \
 			else float((d.get("size", [0, 0]) as Array)[0]) * 0.5
 		var p := Vector2.INF
-		for b in bones:
+		for b: Variant in bones:
 			if String((b as Dictionary).get("role", "")) == "head":
 				var hd: Array = (b as Dictionary)["head"]
 				var tl: Array = (b as Dictionary)["tail"]
@@ -968,7 +972,7 @@ func _face_of(rig: String) -> Dictionary:
 		var eyes: Array = d.get("eyes", [])
 		if not eyes.is_empty():
 			p = Vector2.ZERO
-			for ey in eyes:
+			for ey: Variant in eyes:
 				p += Vector2(float((ey as Dictionary)["center"][0]), float((ey as Dictionary)["center"][1]))
 			p /= float(eyes.size())
 		if p != Vector2.INF:
@@ -987,8 +991,8 @@ static func settled(data: Dictionary, loops: bool) -> Dictionary:
 	var out := data.duplicate(true)
 	out["bookend"] = false
 	out["loop"] = loops
-	for key in ["sequence", "tail"]:
-		for e in out.get(key, []):
+	for key: Variant in ["sequence", "tail"]:
+		for e: Variant in out.get(key, []):
 			if e is Dictionary and String((e as Dictionary).get("scene", "")) == "stage":
 				if not (e as Dictionary).has("shot"):
 					e["shot"] = "centered"
@@ -1042,7 +1046,7 @@ func _fail(key: String, why: String) -> String:
 ## frame.
 func pump() -> void:
 	AgentJobs.pump()
-	for key in _work.keys():
+	for key: Variant in _work.keys():
 		var w: Dictionary = _work[key]
 		var st := AgentJobs.state(String(w["job"]))
 		if st in ["queued", "running"]:

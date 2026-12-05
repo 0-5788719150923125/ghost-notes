@@ -42,7 +42,8 @@ static func of(body: String, said_word: float) -> Dictionary:
 			from = m.get_end()
 			var key := m.get_string(1).to_lower()
 			var what := m.get_string(2).strip_edges()
-			var label := (String(ScriptMarks.REGISTRY[key].get("label", key)) if ScriptMarks.REGISTRY.has(key) else key)
+			var label := (String((ScriptMarks.REGISTRY[key] as Dictionary).get("label", key)) if ScriptMarks.REGISTRY.has(key)
+				else key)
 			var it := Timeline.item("m%d" % marks, (label + (": " + what.left(24) if not what.is_empty() else "")).strip_edges(),
 				t - float(g["start"]), 0.0, ["body", "mark", pos + m.get_start()])
 			it["text"] = m.get_string()

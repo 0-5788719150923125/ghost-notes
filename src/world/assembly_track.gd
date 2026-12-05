@@ -40,7 +40,7 @@ func add_stock(rest: Dictionary) -> void:
 ## A stretch of the record landed ([method AssemblyBake._write_stretch]), in the order they were written.
 func add_stretch(seg: Dictionary) -> void:
 	var ks: Dictionary = seg["keys"]
-	for id in ks:
+	for id: Variant in ks:
 		var more: PackedFloat32Array = ks[id]
 		var mine: PackedFloat32Array = keys[int(id)]
 		mine.append_array(more)
@@ -52,7 +52,7 @@ func add_stretch(seg: Dictionary) -> void:
 				_buckets[b] = {}
 			(_buckets[b] as Dictionary)[int(id)] = true
 			i += 8
-	for s in seg["seat_log"]:
+	for s: Variant in seg["seat_log"]:
 		var a: Array = s
 		var id := int(a[0])
 		var list: Array = seats[id]
@@ -65,7 +65,7 @@ func add_stretch(seg: Dictionary) -> void:
 			_buckets[b] = {}
 		(_buckets[b] as Dictionary)[id] = true
 	turns.append_array(seg["turns"])
-	for st in seg["steps"]:
+	for st: Variant in seg["steps"]:
 		steps[int((st as Dictionary)["k"])] = st
 	baked_to = int(seg["to"])
 	ev_t.append_array(seg["ev_t"])
@@ -80,7 +80,7 @@ func piece_count() -> int:
 ## The plate's turn at [param tau]: as written where the record has none yet.
 func yaw_at(tau: float, at_first: float) -> float:
 	var y := at_first
-	for t in turns:
+	for t: Variant in turns:
 		var a: Array = t
 		if tau >= float(a[1]):
 			y = float(a[3])
@@ -93,7 +93,7 @@ func yaw_at(tau: float, at_first: float) -> float:
 
 ## Whether the plate is turning at [param tau].
 func turning(tau: float) -> bool:
-	for t in turns:
+	for t: Variant in turns:
 		if tau >= float((t as Array)[0]) - 0.02 and tau <= float((t as Array)[1]) + 0.02:
 			return true
 	return false

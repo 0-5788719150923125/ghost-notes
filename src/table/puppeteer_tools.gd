@@ -127,7 +127,7 @@ func looks_used() -> int:
 ## Older runs have a completed-call journal but no checkpoint. Recover only the draft edits and
 ## bookkeeping, without replaying physics, pictures or submit. A partially completed call is absent.
 func recover(entries: Array) -> void:
-	for e in entries:
+	for e: Dictionary in entries:
 		var args: Dictionary = e["args"]
 		match String(e["tool"]):
 			"act":
@@ -145,8 +145,8 @@ func recover(entries: Array) -> void:
 	var ink_path := dir.path_join("preview").path_join(WorkInk.FILE)
 	var ink: Variant = JSON.parse_string(FileAccess.get_file_as_string(ink_path)) if FileAccess.file_exists(ink_path) else null
 	if ink is Dictionary:
-		_fonts = ink.get("fonts", {})
-		for item in ink.get("items", []):
+		_fonts = (ink as Dictionary).get("fonts", {})
+		for item: Dictionary in (ink as Dictionary).get("items", []):
 			if item is Dictionary:
 				_laid[String(item.get("id", ""))] = item
 	submitted = FileAccess.file_exists(dir.path_join(SUBMITTED))
@@ -175,7 +175,7 @@ func _put_acts(args: Dictionary) -> Array:
 	if not (raw is Array) or (raw as Array).is_empty():
 		return []
 	var put: Array = []
-	for a in raw:
+	for a: Variant in raw:
 		if not (a is Dictionary):
 			continue
 		var act := (a as Dictionary).duplicate(true)
@@ -196,18 +196,18 @@ func _check_acts(put: Array) -> Dictionary:
 	var lines := PackedStringArray()
 	var made := Motions.sanitize_acts(draft(), episode.beat_count())
 	var kept := {}
-	for k in made["acts"]:
+	for k: Variant in made["acts"]:
 		kept[String((k as Dictionary)["name"])] = true
 	if not TablePreview.can_set():
 		lines.append("(The table cannot be stood in this run: only what the format allows was checked.)")
-		for n in made["notes"]:
+		for n: Variant in made["notes"]:
 			lines.append("- " + String(n))
 		return {"text": "\n".join(lines)}
 	# one table for the call: every act put is checked on it and what could not be kept read off it, never a table stood per act
 	var checking: Array = put.filter(func(nm: String) -> bool: return kept.has(nm))
 	var refused := await _lay_ink()
 	var got: Dictionary = await _preview.work_checks(_table, draft(), checking)
-	for nm in put:
+	for nm: Variant in put:
 		if not kept.has(nm):
 			lines.append("\"%s\" could not be kept." % nm)
 		elif got.has("error"):
@@ -215,15 +215,15 @@ func _check_acts(put: Array) -> Dictionary:
 		else:
 			lines.append(String((got["texts"] as Dictionary).get(nm, "")))
 	var notes: Array = []
-	for n in made["notes"]:
+	for n: Variant in made["notes"]:
 		notes.append(String(n))
 	notes.append_array(refused)
-	for n in got.get("notes", []):
+	for n: Variant in got.get("notes", []):
 		if not notes.has(String(n)):
 			notes.append(String(n))
 	if not notes.is_empty():
 		lines.append("WHAT COULD NOT BE KEPT:")
-		for n in notes:
+		for n: Variant in notes:
 			lines.append("- " + String(n))
 	lines.append("Acts in the work now: %s." % _names())
 	return {"text": "\n".join(lines)}
@@ -245,13 +245,13 @@ func _lay_ink() -> Array:
 		return out
 	if got.get("fonts") is Dictionary:
 		_fonts.merge(got["fonts"], true)
-	for r in got.get("items", []):
+	for r: Variant in got.get("items", []):
 		if not (r is Dictionary):
 			continue
 		_laid[String((r as Dictionary).get("id", ""))] = r
 		if not bool((r as Dictionary).get("ok", false)):
 			var tex := ""
-			for it in fresh:
+			for it: Variant in fresh:
 				if String((it as Dictionary)["id"]) == String((r as Dictionary).get("id", "")):
 					tex = String((it as Dictionary)["tex"])
 			out.append("TeX could not set \"%s\": %s - write it so that it sets"
@@ -263,7 +263,7 @@ func _lay_ink() -> Array:
 
 func _remove(args: Dictionary) -> Dictionary:
 	var gone := PackedStringArray()
-	for n in (args.get("names", []) if args.get("names") is Array else [args.get("names", "")]):
+	for n: Variant in (args.get("names", []) if args.get("names") is Array else [args.get("names", "")]):
 		var i := _index_of(Manuscript.slug(String(n)))
 		if i >= 0:
 			gone.append(String((_acts[i] as Dictionary)["name"]))
@@ -286,7 +286,7 @@ func _watch(args: Dictionary) -> Dictionary:
 	_looks += 1
 	_watched[nm] = true
 	var frames := PackedStringArray()
-	for f in got["frames"]:
+	for f: Variant in got["frames"]:
 		frames.append("%.1f s" % float(f))
 	# a watch is one look of six frames: it spends one of the looks, not six
 	return {"text": "\"%s\", one picture of six frames, left to right and down: %s into it.\n%s\nLooks left: %d (a watch is one)."
@@ -316,7 +316,7 @@ func _submit() -> Dictionary:
 		return {"text": "No act can be kept yet - put acts first.%s"
 			% (("\n" + "\n".join(made["notes"])) if not (made["notes"] as PackedStringArray).is_empty() else ""), "error": true}
 	var unseen: Array = []
-	for a in made["acts"]:
+	for a: Variant in made["acts"]:
 		# (what builds is known exactly from what `act` says of it: a look at it is the agent's to spend, never owed)
 		if not _watched.has(String((a as Dictionary)["name"])) and not (a as Dictionary).has("_natural"):
 			unseen.append(String((a as Dictionary)["name"]))
@@ -341,6 +341,6 @@ func _index_of(name: String) -> int:
 
 func _names() -> String:
 	var out := PackedStringArray()
-	for a in _acts:
+	for a: Variant in _acts:
 		out.append(String((a as Dictionary).get("name", "")))
 	return ", ".join(out) if not out.is_empty() else "none yet"

@@ -12,7 +12,7 @@ extends "res://tests/unit_case.gd"
 ## - a Sway ([method Cameras.sway_at]): the table's own a tripod unless set, the chair's the desk's own wander, within [constant
 ##   Cameras.SWAY] times its Sway, twice the speed the same waves in half the time; turned by it ([method Cameras.swayed]), the
 ##   eye stays where it is and turns by the same angle whatever its reach (control: a camera set at 0 does not move);
-## - every sort's fields have a label, a blurb, bounds and a default within them;
+## - every sort's fields have a label, a blurb, bounds (their own or their type's) and a default within them;
 ## - a field unset reads its default, and [method Cameras.rank] is the list's order;
 ## - a move between two sides of the table goes round it: half way from one side to the other, the eye is as far from the
 ##   middle as at either end (control: a straight line between them passes over the middle);
@@ -88,9 +88,10 @@ func _init() -> void:
 			"%s has a label and a blurb" % k)
 		var fields: Dictionary = Registry.field(Cameras.REGISTRY, k, "fields", {})
 		for f in fields:
-			var row: Dictionary = fields[f]
+			var own: Dictionary = fields[f]
+			var row := Types.resolve(own)
 			for need in ["label", "blurb", "min", "max", "default"]:
-				if not row.has(need):
+				if not (own if need == "default" else row).has(need):
 					bad.append("%s.%s %s" % [k, f, need])
 			if row.has("min") and (float(row["default"]) < float(row["min"]) or float(row["default"]) > float(row["max"])):
 				bad.append("%s.%s default" % [k, f])

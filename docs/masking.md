@@ -33,7 +33,7 @@ MaskEditor - the mask-mode authoring surface: load a clip, key colors apart (per
 
 Standalone: a mask session is tied to one external clip, so it does not route through the Director, and the clip plays through its own players (the video is the master clock). Only the shared transport's verbs leave it, handed to the shell (`Shell.conduct_transport`): the editor conducts it (`transport_hooks`), so play, stop, the rail, Space and the arrows are the same as in every mode, and its timeline stands above the rail (`bottom_lift`). Two entry points (see main.gd): --mask-edit [path]    interactive editor --mask-render <json>  the export relaunch's render mode (`render_mode` = true; no panel, autoplay, quits when the audio ends - mirrors --export/_export_mode).
 
-The timeline is a bespoke Control (`MaskTimeline`); the export button, status and FileDialog follow exporter.gd; color entry is Godot's ColorPickerButton.
+The timeline is a bespoke Control (`MaskTimeline`); the export button, status and FileDialog follow exporter.gd; color entry is Godot's ColorPickerButton. An effect's knobs are rows (`MaskSession.KNOBS`) drawn by the one live form (`SchemaForm`), each written to the selected marker as it moves.
 
 View modes (MaskSession.VIEW_MODES + _build_video_composition) are the main screen and the inset as independent axes, cycled by one button (VIEW_CYCLE). Only one video decodes (`_player`, always raw); the fx layers re-draw its texture through [const SHADER], each only while visible, so "raw" costs no shader pass.
 

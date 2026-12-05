@@ -3,7 +3,7 @@ class_name Openings
 
 ## Openings - what the picture does while the intro holds, for a format that draws an opening of its own (its
 ## [member Format.REGISTRY] row `uses` "opening": the card table's, the desk's, the letter's; [ShowOpening] says
-## how each is drawn). A choice, not a given: the Intro & outro card picks it ([BookendsCard]), the Director keeps it
+## how each is drawn). A choice, not a given: the Intro & outro card picks it (the note's facet `bookends`), the Director keeps it
 ## beside the holds ([member ShowFeed.opening]), and a note that names none opens on the picture itself, sharp
 ## ([constant DEFAULT]).
 ##

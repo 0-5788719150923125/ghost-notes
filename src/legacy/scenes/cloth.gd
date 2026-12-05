@@ -219,15 +219,15 @@ var _ch := Vector2.ZERO
 const FIELDS := {
 	"pins": {"label": "Pins", "type": "choice", "options": "PIN_PATTERNS", "default": null,
 		"blurb": "How the sheet is pinned: along a line of pegs across the top, from its two top corners, down one side like a half-struck flag, or from a single peg at the center of the top edge."},
-	"width": {"label": "Width", "type": "num", "range": [1.00, 1.55], "default": null,
+	"width": {"label": "Width", "type": "number", "range": [1.00, 1.55], "default": null,
 		"blurb": "How wide the sheet is across the frame."},
-	"length": {"label": "Length", "type": "num", "range": [0.62, 0.92], "default": null,
+	"length": {"label": "Length", "type": "number", "range": [0.62, 0.92], "default": null,
 		"blurb": "How far the sheet hangs down from its line."},
-	"tear_delay": {"label": "Tear delay", "type": "num", "range": [1.2, 3.6], "default": null,
+	"tear_delay": {"label": "Tear delay", "type": "number", "range": [1.2, 3.6], "default": null,
 		"blurb": "How many seconds the sheet hangs whole before it may start to tear."},
-	"wind": {"label": "Wind", "type": "num", "range": [0.05, 0.16], "default": null,
+	"wind": {"label": "Wind", "type": "number", "range": [0.05, 0.16], "default": null,
 		"blurb": "How hard the steady wind blows on the sheet when the music is quiet."},
-	"opacity": {"label": "Opacity", "type": "num", "range": [0.25, 0.80], "default": null,
+	"opacity": {"label": "Opacity", "type": "number", "range": [0.25, 0.80], "default": null,
 		"blurb": "How solid the fabric looks, from sheer to nearly opaque."},
 }
 

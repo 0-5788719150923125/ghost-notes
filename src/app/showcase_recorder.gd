@@ -39,10 +39,10 @@ func _run() -> void:
 	if note.is_empty():
 		_fail("could not make the note")
 		return
-	main.open_note(note)
+	main.call(&"open_note", note)
 	#A first run opens the Setup panel (`[deps] open` defaults to true, and this user:// is new), and so
 	#does any problem its probe finds later: closed now and after each, so the picture is the note and its show
-	var ch: Chrome = main._chrome
+	var ch: Chrome = main.get(&"_chrome")
 	ch.set_environment_open(false, false)
 	ch.environment.problem_found.connect(func() -> void: ch.set_environment_open(false, false))
 	# the panel loads the song once its cards have applied the note's blocks
@@ -114,7 +114,7 @@ static func write_song(path: String) -> bool:
 		# the chord swells over each bar
 		var bar := fmod(t, beat * 4.0) / (beat * 4.0)
 		var pad := 0.0
-		for hz in chord:
+		for hz: Variant in chord:
 			pad += sin(TAU * float(hz) * t)
 		pad *= 0.05 * sin(PI * bar)
 		# the song fades in and out over a quarter second, so its loop has no click

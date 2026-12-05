@@ -56,6 +56,7 @@ const BODY_A := "\n# Chapter One\n\nThe rain had not stopped.\n\n<!-- speaker: E
 const BODY_B := "\n# Chapter One\n\nThe rain had stopped, and the door stood open.\n\n<!-- speaker: Emily White -->\n\nNor had I.\n"
 
 var _fails: Array = []
+var _note_seen := ""
 var _ed: ReadingPanel
 var _doc: DocSource
 var _path := ""
@@ -96,6 +97,7 @@ func _ready() -> void:
 	_check_speak_takes_the_voice()
 	await _check_outside_edit_survives()
 	await _check_outside_removal_stays()
+	await _check_a_block_reshaped_on_open()
 	_check_the_look_travels()
 	await _check_a_letters_look_travels()
 	_check_the_picture_travels()
@@ -383,6 +385,31 @@ func _check_outside_edit_survives() -> void:
 	_doc._autosave_for_test = false
 
 
+## A block a card reshapes as it takes it (the Look's old shape, its filters spread on the block) is no outside edit: the next
+## autosave writes the panel's shape without saying the file was edited, and a value from the old block turned off in the panel
+## stays off. The control is the two checks above: an edit made in the file since ghost read it is still kept.
+func _check_a_block_reshaped_on_open() -> void:
+	_doc.allow_autosave_for_test()
+	var data: Dictionary = FrontMatter.read_block(FileAccess.get_file_as_string(_path)).data
+	data["look"] = {"filters": {"slip": 0.0, "noir": 0.35, "vignette": 0.45}, "subtitles": "karaoke", "tonemap": "agx",
+		"tonemap_adjust": {"agx": {"exposure": 0.25}}}
+	_ok(FrontMatter.write_block(_path, data).is_empty(), "the old-shape look could not be written")
+	_doc.pull()
+	_note_seen = ""
+	var hear := func(msg: String) -> void: _note_seen += msg
+	_doc.noted.connect(hear)
+	_ed.things.set_value(Things.NOTE, "look", "noir", null)
+	await _wait(int(DocSource.AUTOSAVE_MS) + 900)
+	_doc.noted.disconnect(hear)
+	var look: Dictionary = FrontMatter.read_block(FileAccess.get_file_as_string(_path)).data.get("look", {})
+	_ok(not look.has("filters") and not look.has("tonemap_adjust") and not look.has("noir")
+		and is_equal_approx(float(look.get("vignette", 0.0)), 0.45)
+			and is_equal_approx(float(look.get("agx_exposure", 0.0)), 0.25),
+		"the reshaped look was not written in its new shape, or a value turned off came back: %s" % [look])
+	_ok(not _note_seen.contains("edited outside"), "a block reshaped on open was taken for an outside edit (%s)" % _note_seen)
+	_doc._autosave_for_test = false
+
+
 ## A voice taken out of the file by hand (a rename: one name gone, another come) stays out at the next autosave, the panel having
 ## not touched it: the file had it, so its going is an edit. Controls, on the merge itself: a key the file never had (a default
 ## the panel fills in) is kept, and so is every key where nothing says what the file had.
@@ -440,8 +467,8 @@ func _check_the_picture_travels() -> void:
 		"pacing": Director.pacing, "camera": Director.camera, "hand": Director.hand}
 	Director.set_format("notebook")
 	Director.set_hand("patrick")
-	Director.set_filter("static", 0.3)
-	Director.set_filter("vignette", 0.0)
+	_ed.things.set_value(Things.NOTE, "look", "static", 0.3)
+	_ed.things.set_value(Things.NOTE, "look", "vignette", null)
 	Director.set_camera(1.4)
 	Director.set_pacing(1.6)
 	_ok(_doc.save(), "saving the picture into the document failed")
@@ -457,7 +484,7 @@ func _check_the_picture_travels() -> void:
 	Director.set_camera_follow({"long": 3.0})
 	var cam_block := cam.capture()
 	Director.set_format("full")
-	Director.set_filter("static", 0.0)
+	_ed.things.set_value(Things.NOTE, "look", "static", null)
 	Director.set_camera(1.0)
 	Director.set_camera_follow({})
 	Director.set_pacing(1.0)
@@ -467,7 +494,7 @@ func _check_the_picture_travels() -> void:
 		"the camera did not come back from the Camera card's block (%s)" % str(cam_block))
 	cam.free()
 	Director.set_camera_follow({})
-	var look: SchemaForm = (_ed._block_cards["look"] as LookCard)._form
+	var look: SchemaForm = (_ed._block_cards["look"] as FacetCard)._form
 	_doc.allow_autosave_for_test()
 	_doc._saved = _doc._snapshot()
 	_doc._autosave_for_test = false
@@ -484,6 +511,7 @@ func _check_the_picture_travels() -> void:
 	_ok(is_equal_approx(dial.value, 0.3), "the dial does not show the document's filter amount (%.2f)" % dial.value)
 	_ok(is_equal_approx(box.value, 0.3), "the number beside the dial says %.2f, not the document's 0.30" % box.value)
 	# put the Director back as it was
+	_ed.things.set_value(Things.NOTE, "look", "static", null)
 	Director.set_format(String(was["format"]))
 	for k in Filters.REGISTRY:
 		Director.set_filter(k, float((was["filters"] as Dictionary).get(k, 0.0)))
@@ -503,6 +531,10 @@ func _check_one_block_per_component() -> void:
 		return
 	# a block nobody here owns, as another mode (or a later build) would leave it
 	_write(raw.substr(0, m.get_end()) + "  synthesis:\n    lineage: [7, 9]\n" + raw.substr(m.get_end()))
+	# a filter on and one hold moved, the other hold at its default
+	_ed.things.set_value(Things.NOTE, "look", "noir", 0.4)
+	_ed.things.set_value(Things.NOTE, "bookends", "intro", 9.0)
+	_ed.things.set_value(Things.NOTE, "bookends", "outro", null)
 	_doc.allow_autosave_for_test()
 	_doc._saved = _doc._snapshot()
 	_doc._autosave_for_test = false
@@ -515,14 +547,19 @@ func _check_one_block_per_component() -> void:
 	var pic: Dictionary = data.get("format", {})
 	_ok(not pic.has("filters") and not pic.has("intro") and not pic.has("outro"),
 		"the format block still holds the Look or the bookends: %s" % str(pic.keys()))
-	_ok((data.get("look", {}) as Dictionary).get("filters") is Dictionary, "the Look is not its filters")
-	var ends: Dictionary = data.get("bookends", {})
-	_ok(ends.has("intro") and ends.has("outro"), "the bookends block lacks a hold: %s" % str(ends))
+	var look: Dictionary = data.get("look", {}) if data.get("look") is Dictionary else {}
+	_ok(is_equal_approx(float(look.get("noir", 0.0)), 0.4) and not look.has("filters"),
+		"the Look is not its values, each filter flat: %s" % str(look))
+	var ends: Dictionary = data.get("bookends", {}) if data.get("bookends") is Dictionary else {}
+	_ok(is_equal_approx(float(ends.get("intro", 0.0)), 9.0) and not ends.has("outro"),
+		"the bookends block is not the hold moved alone (the one at its default unwritten): %s" % str(ends))
 	var voice: Dictionary = data.get("voice", {})
 	_ok(voice.get("voices") is Dictionary and voice.has("turn") and not voice.has("format"),
 		"the voice block is not the cast alone: %s" % str(voice.keys()))
 	_ok(str(data.get("synthesis", {})) == str({"lineage": [7, 9]}),
 		"a block this panel does not own was not carried through: %s" % str(data.get("synthesis")))
+	_ed.things.set_value(Things.NOTE, "look", "noir", null)
+	_ed.things.set_value(Things.NOTE, "bookends", "intro", null)
 
 
 ## The voice is the document's, whichever panel speaks it: the cards_panel panel opens this chapter and its cast is

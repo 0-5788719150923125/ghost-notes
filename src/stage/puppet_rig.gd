@@ -113,22 +113,22 @@ static func read_now(name: String) -> PuppetRig:
 ## backdrop's, and one a `change` span turns it to) -
 ## read here and held, waited for (a worker's: [method NestedShow.prepared], a render's own).
 static func warm(board: Dictionary) -> void:
-	for key in ["sequence", "tail"]:
-		for e in board.get(key, []):
+	for key: Variant in ["sequence", "tail"]:
+		for e: Variant in board.get(key, []):
 			if not (e is Dictionary):
 				continue
 			var pictures: Array = []
-			for c in (e as Dictionary).get("cast", []):
+			for c: Variant in (e as Dictionary).get("cast", []):
 				if c is Dictionary and String((c as Dictionary).get("kind", "")) == "puppet":
-					read_now(String(c.get("rig", "")))
+					read_now(String((c as Dictionary).get("rig", "")))
 				elif c is Dictionary and String((c as Dictionary).get("kind", "")) == "backdrop":
-					pictures.append(String(c.get("picture", "")))
+					pictures.append(String((c as Dictionary).get("picture", "")))
 			var track: Variant = (e as Dictionary).get("track")
-			for sp in (track as Dictionary).get("spans", []) if track is Dictionary else []:
+			for sp: Variant in (track as Dictionary).get("spans", []) if track is Dictionary else []:
 				if sp is Dictionary and String((sp as Dictionary).get("action", "")) == "change" \
 					and (sp as Dictionary).get("args") is Dictionary:
-					pictures.append(String(sp["args"].get("picture", "")))
-			for picture in pictures:
+					pictures.append(String((sp["args"] as Dictionary).get("picture", "")))
+			for picture: Variant in pictures:
 				var file := set_file(String(picture))
 				if file.is_empty():
 					continue
@@ -204,7 +204,7 @@ static func read_ground(file: String) -> PackedVector2Array:
 	if not FileAccess.file_exists(file):
 		return out
 	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(file))
-	for p in (got as Dictionary).get("line", []) if got is Dictionary else []:
+	for p: Variant in (got as Dictionary).get("line", []) if got is Dictionary else []:
 		if p is Array and (p as Array).size() >= 2:
 			out.append(Vector2(clampf(float(p[0]), 0.0, 1.0), clampf(float(p[1]), 0.0, 1.0)))
 	var pts := Array(out)
@@ -246,7 +246,7 @@ static func set_file(name: String) -> String:
 	if name.begins_with("/") or name.begins_with("user://") or name.begins_with("res://") or name.begins_with("~"):
 		var f := folder_of(name)
 		return f if FileAccess.file_exists(f) else ""
-	for ext in ["", ".png", ".jpg", ".webp"]:
+	for ext: Variant in ["", ".png", ".jpg", ".webp"]:
 		var f := Library.shelf(SETS).path_join(name + ext)
 		if FileAccess.file_exists(f):
 			return f
@@ -258,7 +258,7 @@ static func _stamp_of(f: String) -> int:
 	if FileAccess.file_exists(sheet):
 		var most := int(FileAccess.get_modified_time(sheet))
 		var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(sheet))
-		for key in (got as Dictionary).get("drawings", []) if got is Dictionary else []:
+		for key: Variant in (got as Dictionary).get("drawings", []) if got is Dictionary else []:
 			var r := f.path_join(String(key)).path_join(FILE)
 			if FileAccess.file_exists(r):
 				most = maxi(most, int(FileAccess.get_modified_time(r)))
@@ -271,7 +271,7 @@ func _read() -> void:
 	var sheet_path := folder.path_join(PuppetSheet.FILE)
 	if FileAccess.file_exists(sheet_path):
 		var sheet: Variant = JSON.parse_string(FileAccess.get_file_as_string(sheet_path))
-		for key in (sheet as Dictionary).get("drawings", []) if sheet is Dictionary else []:
+		for key: Variant in (sheet as Dictionary).get("drawings", []) if sheet is Dictionary else []:
 			var d := PuppetRig.new()
 			d.folder = folder.path_join(String(key))
 			d._read_one()
@@ -296,11 +296,11 @@ func _read_one() -> void:
 		error = "no rig at %s" % folder
 		return
 	var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
-	if not (got is Dictionary) or (got as Dictionary).get("bones", []).is_empty():
+	if not (got is Dictionary) or ((got as Dictionary).get("bones", []) as Array).is_empty():
 		error = "the rig at %s is not one rig.py wrote" % folder
 		return
 	data = got
-	for layer in data.get("layers", []):
+	for layer: Variant in data.get("layers", []):
 		var file := folder.path_join(String((layer as Dictionary).get("image", "")))
 		var img := Image.load_from_file(file) if FileAccess.file_exists(file) else null
 		if img == null:
@@ -328,7 +328,7 @@ static func _mesh_of(layer: Dictionary) -> Dictionary:
 	var per := {}
 	var ws: Array = layer.get("weights", [])
 	for vi in mini(ws.size(), pts.size()):
-		for pair in ws[vi]:
+		for pair: Variant in ws[vi]:
 			var bi := int(pair[0])
 			if not per.has(bi):
 				var arr: Array = []
@@ -337,7 +337,7 @@ static func _mesh_of(layer: Dictionary) -> Dictionary:
 				per[bi] = arr
 			(per[bi] as Array)[vi] = float(pair[1])
 	var bones: Array = []
-	for bi in per:
+	for bi: Variant in per:
 		bones.append([int(bi), PackedFloat32Array(per[bi])])
 	return {"points": pts, "polygons": polys, "bones": bones}
 
@@ -368,7 +368,7 @@ func anchor() -> Vector2:
 
 ## The bone named [param name] ({} for none).
 func bone(name: String) -> Dictionary:
-	for b in data.get("bones", []):
+	for b: Variant in data.get("bones", []):
 		if String((b as Dictionary)["name"]) == name:
 			return b
 	return {}
@@ -377,7 +377,7 @@ func bone(name: String) -> Dictionary:
 ## The names of its bones of role [param role] (an arm's, a leg's...), on side [param side] where it is given.
 func bones_of(role: String, side := "") -> PackedStringArray:
 	var out := PackedStringArray()
-	for b in data.get("bones", []):
+	for b: Variant in data.get("bones", []):
 		var d: Dictionary = b
 		if String(d.get("role", "")) == role and (side.is_empty() or String(d.get("side", "")) == side):
 			out.append(String(d["name"]))

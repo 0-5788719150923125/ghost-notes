@@ -91,7 +91,7 @@ func prop_of(_key: String) -> Dictionary:
 ## The props of rows or offers [param keys], as their pictures are asked for: each `[hash, thing, materials]`.
 func pictured(keys: Array) -> Array:
 	var out: Array = []
-	for k in keys:
+	for k: Variant in keys:
 		var p := prop_of(String(k))
 		if not p.is_empty():
 			out.append([String(p["hash"]), p["thing"], p["materials"]])
@@ -100,11 +100,11 @@ func pictured(keys: Array) -> Array:
 
 ## The picture of row or offer [param key]'s prop if it is to hand, null otherwise; never asks for one.
 func picture(key: String) -> Variant:
-	var by: Variant = pictures_from()
+	var by: Object = pictures_from()
 	if by == null:
 		return null
 	var p := prop_of(key)
-	return by.image(String(p["hash"])) if not p.is_empty() else null
+	return by.call(&"image", String(p["hash"])) if not p.is_empty() else null
 
 
 ## A prop as written, `[hash, thing, materials]` (its hash "" where there is no thing): [param make] (`() -> [hash, thing,
@@ -155,15 +155,17 @@ func refined(_key: String, _name: String) -> String:
 	return ""
 
 
-## The things it sets down that throw light, each tuned on the Environment card: `[{key, name, burns}]` - `key` the name the scene
-## reads its share by ([method Surroundings.share_of]), `burns` where its light is a flame's, whose flicker is tuned too ([method
-## Surroundings.flicker_of]). None by default.
+## The things it sets down that throw light: `[{key, name, burns, row}]` - `key` the name the scene reads its light by ([method
+## Surroundings.share_of]), the thing's name in [Things], `burns` where its light is a flame's, whose flicker is tuned too
+## ([method Surroundings.flicker_of]), and `row` the key of the row it stands in (its `key` where it says none). Its `light` facet
+## is tuned on its row and on the Environment card, one value ([PropsCard], [EnvironmentSection]). None by default.
 func lit() -> Array:
 	return []
 
 
-## The things it sets down that make a sound of their own, each turned up or down on the Environment card: `[{key, name}]` - `key`
-## the name the scene reads its share by ([method Surroundings.heard_of]). None by default.
+## The things it sets down that make a sound of their own: `[{key, name, row}]` as [method lit]'s, `key` the name the scene reads
+## its loudness by ([method Surroundings.heard_of]). Its `heard` facet is turned up or down on its row and on the Environment
+## card. None by default.
 func heard() -> Array:
 	return []
 

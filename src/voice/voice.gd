@@ -283,7 +283,7 @@ class Spec:
 			return 0.5 + 0.5 * sin(TAU * (float(i) / spec.sustain_period + spec.sustain_phase))
 		var acc := 0.0
 		var wsum := 0.0
-		for e in spec.sustain_bank:
+		for e: Variant in spec.sustain_bank:
 			var period: float = maxf(float(e[0]), 1.0)
 			acc += float(e[2]) * sin(TAU * (float(i) / period + float(e[1])))
 			wsum += absf(float(e[2]))
@@ -310,7 +310,7 @@ class Spec:
 		# jitter alone.
 		t["song"] = rng.randf_range(0.15, 1.0) if rng.randf() < SONG_INCIDENCE \
 			else rng.randf_range(-1.0, -0.25)
-		for key in TRAIT_KEYS:
+		for key: Variant in TRAIT_KEYS:
 			if not t.has(key):
 				t[key] = clampf(rng.randfn(0.0, 0.55), -1.0, 1.0)
 		return from_traits(t, seed_value_)
@@ -326,9 +326,9 @@ class ProsodyField:
 	func _init(seed_value: int) -> void:
 		var rng := RandomNumberGenerator.new()
 		rng.seed = hash("prosody_field") ^ seed_value
-		for channel in ["f0", "rate", "amp"]:
+		for channel: Variant in ["f0", "rate", "amp"]:
 			var bank: Array = []
-			for scale in [[4.0, 1.0], [1.4, 0.55], [0.45, 0.3]]:  # [period s, weight]
+			for scale: Variant in [[4.0, 1.0], [1.4, 0.55], [0.45, 0.3]]:  # [period s, weight]
 				for _i in 2:
 					bank.append([
 						scale[1] * rng.randf_range(0.6, 1.2),
@@ -339,7 +339,7 @@ class ProsodyField:
 
 	func sample(channel: String, t: float) -> float:
 		var v := 0.0
-		for o in _osc[channel]:
+		for o: Variant in _osc[channel]:
 			v += o[0] * sin(TAU * o[1] * t + o[2])
 		return v
 
@@ -436,23 +436,23 @@ class ProsodyWalk:
 	func _init(lineages: Array, override: Dictionary = {}) -> void:
 		if not override.is_empty():
 			p = override.duplicate()
-			for key in PRIOR:            # a frozen genome from an older build
+			for key: Variant in PRIOR:            # a frozen genome from an older build
 				if not p.has(key):       # inherits new params from the prior
 					p[key] = PRIOR[key]
 		else:
 			var genomes: Array = [PRIOR.duplicate()]
-			for lineage in lineages:
+			for lineage: Variant in lineages:
 				genomes.append(_lineage_genome(lineage))
 			p = {}
-			for key in PRIOR:
+			for key: Variant in PRIOR:
 				var v := 0.0
-				for g in genomes:
+				for g: Variant in genomes:
 					v += g[key]
 				p[key] = v / genomes.size()
 		# G_BOUNDS at the point of use: _lineage_genome clamps, but the override branch above never calls it,
 		# so a frozen annealed genome would walk in unclamped (negative act_thr, negative breath_span).
 		# Clamping here covers the blend and the override alike.
-		for key in G_BOUNDS:
+		for key: Variant in G_BOUNDS:
 			if p.has(key):
 				p[key] = clampf(float(p[key]), float(G_BOUNDS[key][0]), float(G_BOUNDS[key][1]))
 		# depth-elaboration: how much this reading has earned the right to elaborate - its verve x the global
@@ -471,14 +471,14 @@ class ProsodyWalk:
 		# high-verve reading keeps more jaggedness. A frozen override carries no live modulators.
 		if override.is_empty():
 			var raw_mods: Array = []
-			for lineage in lineages:
+			for lineage: Variant in lineages:
 				raw_mods.append_array(_lineage_mods(lineage))
 			var eff_damp: float = clampf(float(p.get("damp", 0.35)) * (1.0 - 0.5 * elab), 0.0, 0.95)
 			_mods = _finalize_mods(raw_mods, eff_damp)
 		else:
 			_mods = []
 		_motifs = _motif_bank(PRIOR_MOTIF_SEED)
-		for lineage in lineages:
+		for lineage: Variant in lineages:
 			_motifs.append_array(_motif_bank(int(lineage[0])))
 		# the pitch attractor set: the prior's anchors plus each lineage's own, pooled - the semitone shelf
 		# the melody gravitates toward (and jumps to on a pitch activation); the musical-quantization quality.
@@ -488,11 +488,11 @@ class ProsodyWalk:
 		var measured: Array = override.get("anchors", []) if not override.is_empty() else []
 		if not measured.is_empty():
 			_anchors = [0.0]
-			for a in measured:
+			for a: Variant in measured:
 				_anchors.append(float(a))
 		else:
 			_anchors = [0.0, -2.0, 3.0]
-			for lineage in lineages:
+			for lineage: Variant in lineages:
 				var ar := RandomNumberGenerator.new()
 				ar.seed = hash("anchors") ^ int(lineage[0])
 				for _i in 3:
@@ -506,7 +506,7 @@ class ProsodyWalk:
 					var er := RandomNumberGenerator.new()
 					er.seed = hash("elab_anchor") ^ int(read[maxi(1, depth - 1 - k)]) ^ k
 					_anchors.append(er.randf_range(-7.0, 9.0))
-		for c in ACT_CHANNELS:
+		for c: Variant in ACT_CHANNELS:
 			_refract[c] = 0.0
 		_gate = RandomNumberGenerator.new()
 		_gate.seed = hash(str(lineages))
@@ -533,7 +533,7 @@ class ProsodyWalk:
 	func nearest_anchor(semis: float) -> float:
 		var best := 0.0
 		var bd := 1e9
-		for a in _anchors:
+		for a: Variant in _anchors:
 			var d: float = absf(float(a) - semis)
 			if d < bd:
 				bd = d
@@ -572,9 +572,9 @@ class ProsodyWalk:
 			var pr := RandomNumberGenerator.new()
 			pr.seed = hash("walk_gen") ^ int(lineage[i]) ^ i
 			var scale := pow(decay, i)
-			for key in g:
+			for key: Variant in g:
 				g[key] *= 1.0 + pr.randfn(0.0, 0.18 * scale)
-		for key in G_BOUNDS:                             # keep an elaborate lineage a VOICE
+		for key: Variant in G_BOUNDS:                             # keep an elaborate lineage a VOICE
 			if g.has(key):
 				g[key] = clampf(float(g[key]), float(G_BOUNDS[key][0]), float(G_BOUNDS[key][1]))
 		return g
@@ -611,7 +611,7 @@ class ProsodyWalk:
 		var keep: float = clampf(1.0 - damp, 0.0, 1.0)
 		var out: Array = []
 		var total := 0.0
-		for m in raw:
+		for m: Variant in raw:
 			var d: float = float(m.depth) * keep
 			if d <= 0.0:
 				continue
@@ -621,10 +621,10 @@ class ProsodyWalk:
 			total += d
 		if total > MOD_BUDGET:                           # NORMALIZE: the fixed energy budget
 			var s: float = MOD_BUDGET / total
-			for m in out:
+			for m: Variant in out:
 				m.depth = float(m.depth) * s
 		var pruned: Array = []                           # SUPPRESS: the diluted weak ones die
-		for m in out:
+		for m: Variant in out:
 			if float(m.depth) >= MOD_SUPPRESS:
 				pruned.append(m)
 		return pruned
@@ -636,7 +636,7 @@ class ProsodyWalk:
 		if _mods.is_empty():
 			return 0.0
 		var s := 0.0
-		for m in _mods:
+		for m: Variant in _mods:
 			if m.target != target:
 				continue
 			var ph: float = t * float(m.rate) + float(m.phase) / TAU
@@ -678,7 +678,7 @@ class ProsodyWalk:
 		# sparse activations first: their kicks fold back into this word's pace
 		var acts := {}
 		var kick := 0.0
-		for c in ACT_CHANNELS:
+		for c: Variant in ACT_CHANNELS:
 			_refract[c] *= exp(-est_dur / 2.5)
 			var bar: float = p.act_thr + _refract[c] \
 				+ (p.hesit_bias if c == "hesit" else 0.0)
@@ -851,12 +851,12 @@ static func plan(text: String, spec: Spec, events: Array = []) -> Array:
 	for si in sentences.size():
 		var words: Array = sentences[si]
 		var vowels_total := 0
-		for w in words:
-			for p in w.phones:
+		for w: Variant in words:
+			for p: Variant in w.phones:
 				if _ptype(p) == "vowel":
 					vowels_total += 1
 		var vseen := 0
-		var question: bool = words.size() > 0 and String(words[-1].get("punct", "")) == "?"
+		var question: bool = words.size() > 0 and String((words[-1] as Dictionary).get("punct", "")) == "?"
 		walk.begin_sentence(question)
 		for wi in words.size():
 			var w: Dictionary = words[wi]
@@ -865,14 +865,14 @@ static func plan(text: String, spec: Spec, events: Array = []) -> Array:
 			var last_word: bool = wi == words.size() - 1
 			var nsyll := 0
 			var est_dur := 0.0
-			for p in w.phones:
-				est_dur += Phonemes.TABLE.get(p, {}).get("dur", 80.0) * 0.001 / spec.rate
+			for p: Variant in w.phones:
+				est_dur += (Phonemes.TABLE.get(p, {}) as Dictionary).get("dur", 80.0) * 0.001 / spec.rate
 				if _ptype(p) == "vowel":
 					nsyll += 1
 			var prom: float = float(w.get("prominence", 0.5))
 			var mods := walk.word(w.stressed, nsyll, est_dur,
 				float(wi) / maxf(1.0, float(words.size() - 1)), w.pause_after != "none", prom)
-			for c in mods.acts:
+			for c: Variant in mods.acts:
 				if float(mods.acts[c]) > 0.0:
 					events.append({"t": t_cursor, "kind": c, "a": float(mods.acts[c])})
 			if RAW_MODE:
@@ -1032,7 +1032,7 @@ static func plan(text: String, spec: Spec, events: Array = []) -> Array:
 			# terminal contours land on the sentence's last word's vowels, with a freshly drawn shape each
 			# sentence (see Walk.sentence_end)
 			if last_word:
-				var vsegs: Array = wsegs.filter(func(s): return _ptype(s.p) == "vowel")
+				var vsegs: Array = wsegs.filter(func(s: Variant) -> Variant: return _ptype(s.p) == "vowel")
 				if vsegs.size() > 0:
 					vsegs[-1].semitones += float(fin.f1)
 					_resnap(vsegs[-1], walk, spec)
@@ -1112,7 +1112,7 @@ static func _sil(dur: float, si: int) -> Dictionary:
 
 
 static func _ptype(p: String) -> String:
-	return Phonemes.TABLE.get(p, {}).get("type", "sil")
+	return (Phonemes.TABLE.get(p, {}) as Dictionary).get("type", "sil")
 
 
 ## Realize planned segments into PCM + the timing map. Split out from render() so the editor can chunk
@@ -1258,7 +1258,7 @@ static func synth_state(spec: Spec) -> Dictionary:
 		# cast appends to a copy-on-write copy that is discarded (the classic packed-array trap)
 		var dsts := PackedFloat32Array()
 		var dfs := PackedFloat32Array()
-		for a in walk._anchors:
+		for a: Variant in walk._anchors:
 			var stq := snappedf(float(a), 0.5)
 			if seen.has(stq):
 				continue
@@ -1830,7 +1830,7 @@ static func _record_timing(state: Dictionary, seg: Dictionary, t0: float, t1: fl
 		return
 	# `reduce` rides along because it is the one planner decision a measurement pass cannot recover
 	# from the audio: whether a vowel was meant to be centralized
-	state.phones.append({"p": seg.p, "t0": t0, "t1": t1, "word": seg.word,
+	(state["phones"] as Array).append({"p": seg.p, "t0": t0, "t1": t1, "word": seg.word,
 		"sentence": seg.sentence, "reduce": seg.get("reduce", 0.0)})
 	# keyed by the source run where there is one, so the three words of `two thousand nine` open one
 	# karaoke entry reading `2009`, and the loop below extends it to the last of them. Separate
@@ -1838,15 +1838,15 @@ static func _record_timing(state: Dictionary, seg: Dictionary, t0: float, t1: fl
 	var key := "%d:w%d" % [seg.sentence, seg.word]
 	if int(seg.get("group", -1)) >= 0:
 		key = "%d:g%d" % [seg.sentence, int(seg.group)]
-	if seg.word_start and not state.wopen.has(key):
+	if seg.word_start and not (state["wopen"] as Dictionary).has(key):
 		# a run whose first word was dropped leaves a continuation with nothing to draw; show what is
 		# being said rather than an empty card
 		var shown := String(seg.get("display", seg.text))
-		state.wopen[key] = state.words.size()
-		state.words.append({"text": shown if not shown.is_empty() else String(seg.text),
+		state.wopen[key] = (state["words"] as Array).size()
+		(state["words"] as Array).append({"text": shown if not shown.is_empty() else String(seg.text),
 			"t0": t0, "t1": t1, "sentence": seg.sentence,
 			"emph": int(seg.get("emph", 0))})
-	if state.wopen.has(key):
+	if (state["wopen"] as Dictionary).has(key):
 		state.words[state.wopen[key]].t1 = t1
 
 

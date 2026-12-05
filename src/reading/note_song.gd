@@ -27,7 +27,7 @@ static func note_of(title: String) -> String:
 	if not _titles.has(want) and now - _titles_at > RESCAN:
 		_titles_at = now
 		_titles = {}
-		for n in NoteStore.list():
+		for n: Variant in NoteStore.list():
 			var t := String((n as Dictionary)["title"]).strip_edges().to_lower()
 			if not _titles.has(t):
 				_titles[t] = String((n as Dictionary)["path"])

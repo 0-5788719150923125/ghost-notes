@@ -347,8 +347,9 @@ func pacing_rows() -> Dictionary:
 ## The laws the episode's acts use, each once.
 func laws_used() -> Array:
 	var out: Array = []
-	for a in _acts_list():
-		for t in ((a as Dictionary).get("tracks", []) if a is Dictionary and (a as Dictionary).get("tracks") is Array else []):
+	for a: Variant in _acts_list():
+		for t: Variant in ((a as Dictionary).get("tracks", []) if a is Dictionary and (a as Dictionary).get("tracks") is Array
+			else []):
 			var law := String((t as Dictionary).get("law", "")) if t is Dictionary else ""
 			if not law.is_empty() and not out.has(law):
 				out.append(law)
@@ -462,7 +463,7 @@ class Feed extends EpisodeFeed:
 	# that a surface copies, its layers, the cloth, the room, the depth, the backs, the cards' paintings, a game's pictures
 	func made_pictures() -> Array:
 		var out: Array = []
-		for st in episode.steps():
+		for st: Variant in episode.steps():
 			var step := String(st)
 			if not step.begins_with("image:") or not episode.has(step):
 				continue
@@ -750,7 +751,7 @@ func _note_format() -> String:
 ## The show's own block: the knobs, and its YouTube title and description.
 func capture() -> Dictionary:
 	var t := {}
-	for k in KNOBS:
+	for k: Variant in KNOBS:
 		t[k] = _knobs[k]
 	# The show's youtube description: a global value (each episode's title is its plan's)
 	if not _cur_desc.is_empty():
@@ -826,7 +827,7 @@ func _load_persisted() -> void:
 
 ## Knobs from a stored block or a document, each checked against [constant KNOBS].
 func _take_knobs(src: Dictionary) -> void:
-	for k in KNOBS:
+	for k: Variant in KNOBS:
 		if not src.has(k):
 			continue
 		var v: Variant = src[k]
@@ -1039,14 +1040,14 @@ func _refill_episodes() -> void:
 	var seen := {}
 	var seeds: Array = []
 	var cur := int(_knobs["seed"])
-	for h in TableEpisode.history(_show_key()):
+	for h: Variant in TableEpisode.history(_show_key()):
 		var s := int((h as Dictionary)["seed"])
 		seen[s] = String(((h as Dictionary)["plan"] as Dictionary).get("episode_title", ""))
 		seeds.append(s)
 	if not seen.has(cur):
 		seen[cur] = ""
 		seeds.push_front(cur)
-	for s in seeds:
+	for s: Variant in seeds:
 		_episode_pick.add_item(_episode_label(int(s), String(seen[s])))
 		_episode_seeds.append(int(s))
 	_episode_pick.select(_episode_seeds.find(cur))
@@ -1063,7 +1064,7 @@ static func _episode_label(seed: int, title: String) -> String:
 ## the episode can be made again exactly.
 func _new_episode() -> void:
 	var used := {}
-	for h in TableEpisode.history(_show_key()):
+	for h: Variant in TableEpisode.history(_show_key()):
 		used[int((h as Dictionary)["seed"])] = true
 	var seed := CardDeck.true_seed()
 	while used.has(seed):
@@ -1267,7 +1268,7 @@ func _facts() -> Dictionary:
 	var files := DirAccess.get_files_at(dir) if DirAccess.dir_exists_absolute(dir) else PackedStringArray()
 	var now := [dir, files]
 	# ...each by its time and its size: a file's clock is in seconds, and one written again inside one must be read again
-	for step in LISTED_BY:
+	for step: Variant in LISTED_BY:
 		var at := _episode.file_of(String(step))
 		now.append_array([_mtime(at), FileAccess.get_size(at) if FileAccess.file_exists(at) else 0])
 	if now == _facts_of:
@@ -1311,7 +1312,7 @@ func _step_rows() -> Array:
 	# The table: a back only where cards are drawn, and a back per printing the drawn cards are in (TableEpisode.printings)
 	if has.has("image:back"):
 		out.append(_row_of("image:back", "image:back", "Table", busy, f))
-	for key in f["printings"]:
+	for key: Variant in f["printings"]:
 		if has.has("image:back:%s" % key):
 			out.append(_row_of("image:back:%s" % key, "image:back:", "Table", busy, f, "Back: %s" % key))
 	if has.has("model"):
@@ -1319,13 +1320,13 @@ func _step_rows() -> Array:
 	# ...the problem worked, where the plan fixed one ([SolverTools]): before the table is set
 	if has.has("solve"):
 		out.append(_row_of("solve", "solve", "", busy, f))
-	for st in ["image:surface", "image:backdrop", "table"]:
+	for st: Variant in ["image:surface", "image:backdrop", "table"]:
 		if has.has(st):
 			out.append(_row_of(st, st, "Table", busy, f))
 	if bool(f["depth"]):
 		out.append(_row_of("image:height", "image:height", "Table", busy, f))
 	# ...what is painted, painted first as a picture and looked at, then copied (TableEpisode.wants_face)
-	for st in ["image:face", "check:face"]:
+	for st: Variant in ["image:face", "check:face"]:
 		if has.has(st):
 			out.append(_row_of(st, st, "", busy, f))
 	# ...and again in layers, the order written then each layer painted over the one before (StepGraph `image:layer:K`)
@@ -1355,7 +1356,7 @@ func _step_rows() -> Array:
 	var word := String(f["word"])
 	for k in range(1, int(f["cards"]) + 1):
 		var group := "%s %d" % [word, k]
-		for kind in ["design:K", "image:card:K", "check:K", "say:K", "say:work:K"]:
+		for kind: Variant in ["design:K", "image:card:K", "check:K", "say:K", "say:work:K"]:
 			var st := String(kind).replace("K", str(k))
 			# ...a card read before checks has none (TableEpisode.checks), a written card no picture, and a card its work
 			# words only where it has work: what the episode has
@@ -1372,7 +1373,7 @@ func _step_rows() -> Array:
 	var played: Dictionary = _episode.game()
 
 	var pictures := _episode.game_pictures()
-	for key in pictures:
+	for key: Variant in pictures:
 		var word2 := String(pictures[key])
 		var list: Array = played.get(key, [])
 		for k in list.size():
@@ -1537,7 +1538,7 @@ func _row_of(step: String, kind: String, group: String, busy: bool, f: Dictionar
 		r.said = _producer.error_of(step)
 	elif st == "queued" and doing.is_empty():
 		var waits := PackedStringArray()
-		for need in _producer.waiting_on(step):
+		for need: Variant in _producer.waiting_on(step):
 			waits.append(_step_name(String(need), f))
 		r.said = "Queued" if waits.is_empty() else "Queued - waiting for " + ", ".join(waits)
 	var resumable := _producer.can_resume(step)
@@ -1600,7 +1601,7 @@ func group_again(group: String) -> PipelineRow:
 	var all: Array = _group_steps.get(group, [])
 	var redo: Array = []
 	var going := false
-	for st in all:
+	for st: Variant in all:
 		var s := String(st)
 		var state := _producer.state_of(s)
 		going = going or state == "running" or state == "queued"
@@ -1619,7 +1620,7 @@ func group_again(group: String) -> PipelineRow:
 
 func _redo_group(group: String) -> void:
 	var all: Array = []
-	for st in _group_steps.get(group, []):
+	for st: Variant in _group_steps.get(group, []):
 		if _episode != null and _episode.has(String(st)) and not _episode.kept(String(st)):
 			all.append(String(st))
 	if all.is_empty():
@@ -1794,7 +1795,7 @@ func _inspect_act(i: int, box: VBoxContainer) -> void:
 				func() -> void: _dock.inspect({"item": item, "track": j}))
 	# ...and the things it works, each a press from its own inspector
 	var seen := {}
-	for t in (act.get("tracks", []) if act.get("tracks") is Array else []):
+	for t: Variant in (act.get("tracks", []) if act.get("tracks") is Array else []):
 		var thing := String((t as Dictionary).get("thing", "")) if t is Dictionary else ""
 		if not thing.is_empty() and not seen.has(thing):
 			seen[thing] = true
@@ -1857,7 +1858,7 @@ func set_act_field(i: int, key: String, value: Variant) -> String:
 	var was := PackedStringArray(Motions.sanitize_acts({"acts": _acts_list()}, _episode.beat_count())["notes"])
 	var safe := Motions.sanitize_acts({"acts": acts}, _episode.beat_count())
 	var fresh := PackedStringArray()
-	for n in safe["notes"]:
+	for n: Variant in safe["notes"]:
 		if not was.has(String(n)):
 			fresh.append(String(n))
 	if (safe["acts"] as Array).size() != acts.size() or not fresh.is_empty():
@@ -1917,7 +1918,7 @@ func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
 		_line_to(box, "Its parts:")
 		var flow := HFlowContainer.new()
 		box.add_child(flow)
-		for p in parts:
+		for p: Variant in parts:
 			var pp: Array = (p as Dictionary)["path"]
 			var b := Button.new()
 			b.text = String((p as Dictionary)["label"])
@@ -1931,7 +1932,7 @@ func _inspect_thing(name: String, what: Dictionary, box: VBoxContainer) -> void:
 	add.text = "+ Part ▾"
 	add.flat = false
 	add.tooltip_text = "Give the thing another part: a shape from those there are, 6 cm, at its middle - set its size and place in its rows."
-	for shape in Props.SHAPES:
+	for shape: Variant in Props.SHAPES:
 		add.get_popup().add_item(String(shape))
 	add.get_popup().index_pressed.connect(func(k: int) -> void:
 		var shape := add.get_popup().get_item_text(k)
@@ -2234,7 +2235,7 @@ func _edit_step(step: String) -> void:
 	# ...with its versions, any of them put back (TableEpisode.versions, restore): nothing a ⟳ or a hand replaced is out of reach
 	w.versions = func() -> PackedStringArray:
 		var out := PackedStringArray()
-		for v in _episode.versions(step):
+		for v: Variant in _episode.versions(step):
 			var vd: Dictionary = v
 			var by := String(vd.get("by", ""))
 			out.append("%s%s"
@@ -2308,8 +2309,8 @@ func _lay_layer(k: int) -> void:
 ## Whether the design's elements carry the plans a painter laid them by (beat, seconds, tool): then they are rows.
 func _design_planned() -> bool:
 	var doc: Variant = _episode.read_json("skin")
-	for g in ((doc as Dictionary).get("designs", []) if doc is Dictionary else []):
-		for e in ((g as Dictionary).get("elements", []) if g is Dictionary else []):
+	for g: Variant in ((doc as Dictionary).get("designs", []) if doc is Dictionary else []):
+		for e: Variant in ((g as Dictionary).get("elements", []) if g is Dictionary else []):
 			if e is Dictionary and (e as Dictionary).get("plan") is Dictionary:
 				return true
 	return false
@@ -2386,7 +2387,7 @@ func _said_of(step: String, f: Dictionary) -> String:
 	elif step == "skin":
 		var doc: Variant = _episode.read_json("skin") if _episode.has("skin") else null
 		var names := PackedStringArray()
-		for g in ((doc as Dictionary).get("designs", []) if doc is Dictionary else []):
+		for g: Variant in ((doc as Dictionary).get("designs", []) if doc is Dictionary else []):
 			if g is Dictionary:
 				names.append("%s, %d elements"
 					% [String((g as Dictionary).get("name", "")), ((g as Dictionary).get("elements", []) as Array).size()])
@@ -2439,7 +2440,7 @@ func _asks_of(step: String, f: Dictionary) -> String:
 		return String(kept[step])
 	var lost := PackedStringArray()
 	var with_it: Array = TOGETHER.get(step, [])
-	for s in _episode.remade_with([step] + with_it):
+	for s: Variant in _episode.remade_with([step] + with_it):
 		# the script is only the readings put together, and what is made along with it is remade now
 		if String(s) != "script" and not with_it.has(s) and _episode.has(String(s)):
 			lost.append(_step_name(String(s), f))
@@ -2512,7 +2513,7 @@ func _table_things() -> PackedStringArray:
 		var names := PackedStringArray()
 		var t: Variant = _episode.read_json("table") if mt >= 0 else null
 		if t is Dictionary and (t as Dictionary).get("things") is Array:
-			for th in (t as Dictionary)["things"]:
+			for th: Variant in (t as Dictionary)["things"]:
 				if th is Dictionary:
 					names.append(String((th as Dictionary).get("name", "a thing")))
 		_table_seen = {"mt": mt, "path": path, "names": names}

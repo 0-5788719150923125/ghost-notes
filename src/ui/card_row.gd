@@ -36,7 +36,7 @@ func _process(_delta: float) -> void:
 ## Each chip painted again where its card has changed: every frame - and at once for a panel that has just hidden a card, so
 ## its chip is not seen for a frame.
 func follow() -> void:
-	for c in _cards:
+	for c: Variant in _cards:
 		var card: Card = c
 		if not is_instance_valid(card):
 			continue
@@ -77,5 +77,5 @@ func _paint(card: Card) -> void:
 	box.content_margin_right = 8
 	box.content_margin_top = 1
 	box.content_margin_bottom = 1
-	for s in ["normal", "hover", "pressed", "focus"]:
+	for s: Variant in ["normal", "hover", "pressed", "focus"]:
 		chip.add_theme_stylebox_override(s, box)

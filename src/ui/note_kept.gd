@@ -82,18 +82,18 @@ func entries() -> Array:
 	var out: Array = []
 	var dir := String(history_dir.call()) if history_dir.is_valid() else ""
 	if not dir.is_empty():
-		for e in NoteHistory.entries(dir):
+		for e: Variant in NoteHistory.entries(dir):
 			out.append({"at": float((e as Dictionary)["at"]), "where": "The note", "said": String((e as Dictionary)["said"]),
 				"note": e})
 	var bdir := String(board_history.call()) if board_history.is_valid() else ""
 	if not bdir.is_empty():
-		for e in NoteHistory.entries(bdir):
+		for e: Variant in NoteHistory.entries(bdir):
 			out.append({"at": float((e as Dictionary)["at"]), "where": "The storyboard",
 				"said": String((e as Dictionary)["said"]),
 				"board": e})
 	var f: EpisodeFeed = feed.call() if feed.is_valid() else null
 	if f != null:
-		for v in f.versions():
+		for v: Variant in f.versions():
 			out.append({"at": float((v as Dictionary)["at"]), "where": "The episode", "said": String((v as Dictionary)["said"]),
 				"key": (v as Dictionary)["key"]})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) > float(b["at"]))
@@ -160,7 +160,7 @@ func _fill() -> void:
 		none.text = "Nothing is kept for this note yet: each save is, from now on."
 		_list.add_child(none)
 		return
-	for e in all:
+	for e: Variant in all:
 		var row := HBoxContainer.new()
 		var said := Label.new()
 		said.text = "%s   %s: %s" % [Time.get_datetime_string_from_unix_time(int(float(e["at"])), true).substr(5, 11),

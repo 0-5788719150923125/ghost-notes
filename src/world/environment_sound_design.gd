@@ -4,7 +4,7 @@ class_name EnvironmentSoundDesign
 ## EnvironmentSoundDesign - one sound round a scene refined with a designer (next/environment.md): the
 ## element's properties as a text the designer changes through its tools and HEARS ([EnvironmentSoundTools]), in a conversation
 ## ([WriterChat], rules/sound/environment.yaml) kept in the sound's folder beside the note or the episode it is round, with its
-## versions ([ElementVersions]). Refine… on the sound's entry opens it ([TextRefine], [EnvironmentSection]).
+## versions ([KeptVersions]). Refine… on the sound's entry opens it ([TextRefine], [EnvironmentSection]).
 ##
 ## A turn starts from the element as it stands. One that leaves it changed is a new version, put in its place at once (so its Test
 ## and the scene hear it); the element as it stood before is kept as a version first where it was none, so a hand's change is
@@ -84,18 +84,18 @@ func _land() -> void:
 	if EnvironmentLibrary.what(made) == EnvironmentLibrary.what(base):
 		error = said_error
 		return
-	if not ElementVersions.writable(dir):
+	if not KeptVersions.writable(dir):
 		error = "this session cannot keep its versions"
 		return
-	if not _from.is_empty() and ElementVersions.of(dir, _from) < 0:
-		ElementVersions.add(dir, _from, "", "")
+	if not _from.is_empty() and EnvironmentLibrary.versions.of(dir, _from) < 0:
+		EnvironmentLibrary.versions.add(dir, _from, "", "")
 	if now.is_empty() or not put.is_valid():
 		error = "the note was left: the new version is kept, to pick on its entry"
 	else:
 		error = String(put.call(made))
 	# kept as it reads back where it landed (a table makes what it is handed its own), so the entry finds it among its versions
 	var kept := _element() if error.is_empty() else {}
-	ElementVersions.add(dir, kept if not kept.is_empty() else made, String(last.get("you", "")), by_of(last))
+	EnvironmentLibrary.versions.add(dir, kept if not kept.is_empty() else made, String(last.get("you", "")), by_of(last))
 	chat.seen = text_of(kept if not kept.is_empty() else made)
 	chat.save()
 
@@ -106,18 +106,18 @@ func about() -> Dictionary:
 	var kind := String(el.get("kind", ""))
 	var fields: Array = []
 	var fs := Surroundings.fields_of(kind)
-	for k in fs:
+	for k: Variant in fs:
 		var f: Dictionary = fs[k]
 		fields.append({"key": k, "label": String(f.get("label", k)), "blurb": String(f.get("blurb", "")),
 			"range": range_of(kind, k, f)})
 	var words: Array = []
-	for k in Surroundings.own_keys(kind):
+	for k: Variant in Surroundings.own_keys(kind):
 		if Surroundings.HEARD_WORDS.has(k):
 			words.append({"key": k, "label": Registry.label(Surroundings.HEARD_WORDS, k),
 				"blurb": Registry.blurb(Surroundings.HEARD_WORDS, k)})
 	var calls: Array = []
 	if kind == "creature":
-		for k in Soundscape.CALLS:
+		for k: Variant in Soundscape.CALLS:
 			calls.append({"key": k, "about": String((Soundscape.CALLS[k] as Dictionary)["about"])})
 	return {"what": "a sound round the scene", "title": title, "kind": Registry.label(Surroundings.KINDS, kind)
 		if Surroundings.KINDS.has(kind) else kind,
@@ -142,9 +142,9 @@ func hear(seconds: float) -> Dictionary:
 	Surroundings.sound_of({"elements": [one]}, notes)
 	var made: Dictionary = heard_by.call(el)
 	var lines := PackedStringArray(["It is: " + Surroundings.line_of(el)])
-	for k in (got["unknown"] as Array):
+	for k: Variant in (got["unknown"] as Array):
 		lines.append("Left out - not a property or word of this sound: %s" % String(k))
-	for h in (got["held"] as Array):
+	for h: Variant in (got["held"] as Array):
 		lines.append("Held to its bounds: %s" % String(h))
 	for n in notes:
 		lines.append("Made safe: %s" % n)
@@ -183,10 +183,10 @@ static func text_of(el: Dictionary) -> String:
 	var kind := String(el.get("kind", ""))
 	var v := Surroundings.values_of(el)
 	var out := {}
-	for k in Surroundings.fields_of(kind):
+	for k: Variant in Surroundings.fields_of(kind):
 		out[k] = snappedf(float(v[k]), 0.001) if v.get(k) is float else v.get(k)
 	var own: Dictionary = el.get("own", {}) if el.get("own") is Dictionary else {}
-	for k in Surroundings.own_keys(kind):
+	for k: Variant in Surroundings.own_keys(kind):
 		if own.has(k):
 			out[k] = own[k]
 	return JSON.stringify(out, "\t", false)
@@ -206,12 +206,12 @@ static func landed(from: Dictionary, now: Dictionary, text: String) -> Dictionar
 	var own_keys := Surroundings.own_keys(kind)
 	var was := Surroundings.values_of(from)
 	var el := now.duplicate(true)
-	for k in fields:
+	for k: Variant in fields:
 		if d.has(k) and not _same(d[k], was.get(k)):
 			el[k] = d[k]
 	var own_was: Dictionary = from.get("own", {}) if from.get("own") is Dictionary else {}
 	var own: Dictionary = (now.get("own", {}) as Dictionary).duplicate(true) if now.get("own") is Dictionary else {}
-	for k in own_keys:
+	for k: Variant in own_keys:
 		if d.has(k):
 			if not _same(d[k], own_was.get(k)):
 				own[k] = d[k]
@@ -220,14 +220,14 @@ static func landed(from: Dictionary, now: Dictionary, text: String) -> Dictionar
 	if not own.is_empty() or now.has("own"):
 		el["own"] = own
 	var unknown: Array = []
-	for k in d:
+	for k: Variant in d:
 		if not fields.has(k) and not own_keys.has(k):
 			unknown.append(String(k))
 	var made := Surroundings.element(el)
 	if made.is_empty():
 		return {"error": "those properties make it nothing"}
 	var held: Array = []
-	for k in fields:
+	for k: Variant in fields:
 		if d.has(k) and made.has(k) and not _same(d[k], made[k]):
 			held.append("%s %s, used as %s" % [k, str(d[k]), str(made[k])])
 	return {"element": made, "unknown": unknown, "held": held}
@@ -247,21 +247,9 @@ static func range_of(kind: String, k: String, row: Dictionary) -> String:
 	if String(f.get("control", "")) == "choice":
 		var about := Surroundings.heard_choices(kind, k)
 		var opts := PackedStringArray()
-		for o in (f.get("options", []) as Array):
+		for o: Variant in (f.get("options", []) as Array):
 			opts.append("\"%s\"%s" % [String(o), (" (%s)" % String(about[o])) if about.has(o) else ""])
 		return "one of " + ", ".join(opts)
 	if f.has("min") and f.has("max"):
 		return "%s to %s" % [_num(f["min"]), _num(f["max"])] + (", a whole number" if bool(f.get("whole", false)) else "")
 	return ""
-
-
-## A bound as it is read: a whole number without its point.
-static func _num(x: Variant) -> String:
-	return str(int(x)) if float(x) == roundf(float(x)) else str(snappedf(float(x), 0.001))
-
-
-## Who made a turn's change, in a few words: the agent and its model.
-static func by_of(turn: Dictionary) -> String:
-	var agent := String(turn.get("agent", ""))
-	var model := String(turn.get("model", ""))
-	return agent if model.is_empty() else "%s %s" % [agent, model]

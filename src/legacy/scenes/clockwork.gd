@@ -81,15 +81,15 @@ var _light_sigma := 0.8       # angular width of the lit arc of teeth
 const FIELDS := {
 	"mechanism": {"label": "Mechanism", "type": "choice", "options": "MODES", "default": null,
 		"blurb": "What kind of machine is built: one big orrery, scattered gear trains, a clock with a ticking escapement, a chorus of equal wheels turning together, or a split composition."},
-	"tooth_size": {"label": "Tooth size", "type": "num", "range": [0.7, 1.6], "default": null,
+	"tooth_size": {"label": "Tooth size", "type": "number", "range": [0.7, 1.6], "default": null,
 		"blurb": "How coarse the gear teeth are, from a fine-toothed instrument to a chunky mill drive."},
-	"trains": {"label": "Gear trains", "type": "num", "range": [2, 3], "default": null,
+	"trains": {"label": "Gear trains", "type": "whole", "range": [2, 3], "default": null,
 		"blurb": "How many separate gear trains are scattered in frame, for the trains mechanism."},
-	"planets": {"label": "Planet wheels", "type": "num", "range": [3, 8], "default": null,
+	"planets": {"label": "Planet wheels", "type": "whole", "range": [3, 8], "default": null,
 		"blurb": "How many wheels mesh around the big central wheel, for the orrery mechanism."},
-	"columns": {"label": "Columns", "type": "num", "range": [2, 6], "default": null,
+	"columns": {"label": "Columns", "type": "whole", "range": [2, 6], "default": null,
 		"blurb": "How many columns of wheels the chorus wall has."},
-	"rows": {"label": "Rows", "type": "num", "range": [2, 4], "default": null,
+	"rows": {"label": "Rows", "type": "whole", "range": [2, 4], "default": null,
 		"blurb": "How many rows of wheels the chorus wall has."},
 }
 
@@ -150,7 +150,7 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 		_build_backdrop(rng)
 
 	# Paint far wheels first so near ones occlude them.
-	_gears.sort_custom(func(a, b): return float(a.depth) < float(b.depth))
+	_gears.sort_custom(func(a: Variant, b: Variant) -> Variant: return float(a.depth) < float(b.depth))
 	return {"mode": mode, "mood": sch.name, "finish": String(finish["name"]),
 		"tooth_scale": _mod_mul, "wear": _wear, "gears": _gears.size(),
 		# What the wheels are shaped like and what they have corroded into.
@@ -456,7 +456,7 @@ func update(f: AudioFeatures, delta: float) -> void:
 	_light_ang = wrapf(_light_ang + delta * (_light_drift + 0.4 * f.treble * sin(_life * 21.0)), -PI, PI)
 
 	var drive := 0.30 + 1.0 * f.energy + 0.6 * _glow
-	for grp in _groups:
+	for grp: Variant in _groups:
 		grp.sway_off = grp.sway * sin(_life * 0.25) * (1.0 - float(grp.depth))
 		if grp.kind == "smooth":
 			grp.s += float(grp.dir) * float(grp.speed) * delta * drive
@@ -479,7 +479,7 @@ func update(f: AudioFeatures, delta: float) -> void:
 func _draw() -> void:
 	begin_draw()
 	var u := unit()
-	for g in _gears:
+	for g: Variant in _gears:
 		_draw_gear(g, u)
 
 
@@ -513,7 +513,7 @@ func _draw_gear(g: Dictionary, u: float) -> void:
 			# Sized to the gap and to the band it spans, so it never eats the hub or rim.
 			var hr := minf(mid_r * sin(gap * 0.5) * 0.72, (rim_in - hub_r) * 0.42)
 			if hr > 0.01:
-				for sa in g.spokes:
+				for sa: Variant in g.spokes:
 					var ha := theta + float(sa) + gap * 0.5
 					draw_circle(center + Vector2(cos(ha), sin(ha)) * mid_r * sc, hr * sc, hole_c)
 	else:
@@ -526,7 +526,7 @@ func _draw_gear(g: Dictionary, u: float) -> void:
 			draw_arc(center, (rim_in + float(g.body_r)) * 0.5 * sc, 0.0, TAU, 48, spoke_c, band, true)
 		# The arms, as filled bars (a line has one width for every wheel), flared where they meet the hub like a fillet.
 		var half: float = maxf(float(g.spoke_w) * sc, 1.0)
-		for sa in g.spokes:
+		for sa: Variant in g.spokes:
 			var a := theta + float(sa)
 			var d := Vector2(cos(a), sin(a))
 			var q := Vector2(-d.y, d.x)
@@ -546,7 +546,7 @@ func _draw_gear(g: Dictionary, u: float) -> void:
 	# Wear, in whatever this machine corroded into (see WEARS), pinned to the wheel in polar (a, d) so it
 	# turns with the metal; every mark carries the color it rolled.
 	var mark := String(g.wear_mark)
-	for sp in g.rust:
+	for sp: Variant in g.rust:
 		var ra := theta + float(sp.a)
 		var dir := Vector2(cos(ra), sin(ra))
 		var rp := center + dir * float(sp.d) * sc

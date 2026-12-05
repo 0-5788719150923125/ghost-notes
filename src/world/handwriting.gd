@@ -137,7 +137,7 @@ static func line(words: PackedStringArray, emphasis: Array, seed: int, salt: Str
 		var size := 1.0 + rng.randfn(0.0, WORD_SIZE)
 		var rise := rng.randfn(0.0, WORD_RISE * em)
 		var spin := rng.randfn(0.0, WORD_TURN)
-		for st in strokes:
+		for st: Variant in strokes:
 			var pts := PackedVector2Array()
 			for p in st as PackedVector2Array:
 				var q := Vector2(p.x - w / u * 0.5, p.y + rise).rotated(spin) * size
@@ -170,9 +170,9 @@ static func _word(word: String, rng: RandomNumberGenerator, hand: String) -> Arr
 			pen = Vector2.INF
 			continue
 		var left := float(g[0])
-		for st in g[2]:
+		for st: Variant in g[2]:
 			var pts := PackedVector2Array()
-			for p in st:
+			for p: Variant in st:
 				pts.append(Vector2(float(p.x) - left + x, float(p.y) - base))
 			if pts.is_empty():
 				continue
@@ -187,7 +187,7 @@ static func _word(word: String, rng: RandomNumberGenerator, hand: String) -> Arr
 		x += float(g[1]) - left
 	var out: Array = []
 	var tremor := TREMOR * float(HANDS[hand]["units"])
-	for c in chains:
+	for c: Variant in chains:
 		out.append(_trembled(c, tremor, rng))
 	return out
 

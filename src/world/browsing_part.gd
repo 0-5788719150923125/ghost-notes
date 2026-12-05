@@ -65,14 +65,14 @@ var world_camera: Camera3D:
 		format.world_camera = x
 
 
-var document:
+var document: Dictionary:
 	get:
 		return format.document
 	set(x):
 		format.document = x
 
 
-var key:
+var key: String:
 	get:
 		return format.key
 	set(x):
@@ -143,7 +143,7 @@ const GLOW_UP := 0.07
 const GLOW_ENERGY := 0.22
 
 
-var _subs = null
+var _subs: Object = null
 var _doc: Dictionary = {}
 var _source := ""
 var _title := ""
@@ -153,7 +153,7 @@ var _textures := {}
 ## The screen browsed ([ScreenBrowsing]): its pages, the hand's steps replayed and drawn.
 var screen := ScreenBrowsing.new()
 var _steps_of: Array = []        # the acts as the screen's steps ([method _steps])...
-var _steps_for = null            # ...and the schedule they were made from
+var _steps_for: Variant = null            # ...and the schedule they were made from
 
 ## The words heard as the spine follows them ([member SpinePart.follower]: subtitle word -> spoken index, -1 for none; when each
 ## spoken word began and ended, -1 unknown), and the acts as its gaps part placed them (`[{a, t0, s}]` by start time).
@@ -164,7 +164,7 @@ var _st0: PackedFloat32Array:
 var _st1: PackedFloat32Array:
 	get: return _follower().st1
 var _sched: Array:
-	get: return format.part_by("gaps").call("schedule")
+	get: return (format.part_by("gaps")).call("schedule")
 var _flings := {}                # page -> its scroll's moves ([method ScreenBrowsing.move])...
 var _fling_t := {}               # ...each move's time...
 var _fling_o := {}               # ...and the layout it is in (-1 for none said)
@@ -173,7 +173,7 @@ var _fling_o := {}               # ...and the layout it is in (-1 for none said)
 ## its page (-9 none), the layout a turn goes to, and its moments ([method WebScript.phases]): when its page shows, when it ends,
 ## when its thinking ends (-1 none), and a turn's camera and dissolve.
 enum Kind { OTHER, ROTATE, SKIM }
-var _sched_of = null
+var _sched_of: Variant = null
 var _sc_t0 := PackedFloat64Array()
 var _sc_s := PackedFloat64Array()
 var _sc_kind := PackedByteArray()
@@ -269,7 +269,7 @@ func _build_world() -> void:
 	_fill.rotation_degrees = Vector3(-55.0, 30.0, 0.0)
 	_desk = DeskDress.new(_lamp, _fill)
 	_desk.light.format = self
-	_desk.light.vfov = float(format.part_by("world").setting("fov"))
+	_desk.light.vfov = float((format.part_by("world")).setting("fov"))
 	_glow = OmniLight3D.new()
 	_glow.light_color = Color(0.8, 0.88, 1.0)
 	_glow.omni_range = GLOW_RANGE
@@ -323,9 +323,9 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 		return
 	var rows: Dictionary = doc.get("format", {}) if doc.get("format") is Dictionary else {}
 	# (the desk's own rows over it, [DeskLookPart])
-	var lk = format.part_by("desk_look")
+	var lk := format.part_by("desk_look")
 	if lk != null:
-		rows = lk.rows_over(rows)
+		rows = lk.call(&"rows_over", rows)
 	_dress_desk(rows, Surroundings.sanitize(Format.environment_of(format, doc)), String(doc.get("title", "")))
 
 
@@ -371,7 +371,7 @@ func _reset_reading() -> void:
 	# tap, page, scroll and turn up to there has happened before the first frame. The past is spaced as a
 	# voice would have read it, each run of actions given its own rest.
 	var rests := {}
-	for a in _doc.get("actions", []):
+	for a: Variant in _doc.get("actions", []):
 		var k := int((a as Dictionary)["after"])
 		rests[k] = float(rests.get(k, 0.0)) + float((a as Dictionary)["dur"])
 	_est_t = PackedFloat32Array()
@@ -391,8 +391,8 @@ func _reset_reading() -> void:
 	if not _doc.is_empty():
 		for k in (_doc["spoken"] as PackedInt32Array):
 			norms.append(String((_doc["words"][k] as Dictionary)["norm"]))
-	format.part_by("spine").call("follow_words", norms, PackedByteArray(), _start_si, _est_t)
-	format.part_by("gaps").call("take_acts", _doc.get("actions", []))
+	(format.part_by("spine")).call("follow_words", norms, PackedByteArray(), _start_si, _est_t)
+	(format.part_by("gaps")).call("take_acts", _doc.get("actions", []))
 
 
 
@@ -402,7 +402,7 @@ func owns_bookend() -> bool:
 	return true
 
 
-func bind_captions(subs) -> bool:
+func bind_captions(subs: Variant) -> bool:
 	_subs = subs
 	_source = ""
 	_doc = {}
@@ -424,21 +424,21 @@ func bind_captions(subs) -> bool:
 	return true
 
 
-func advance(_features, delta: float, bookend: float) -> void:
+func advance(_features: Variant, delta: float, bookend: float) -> void:
 	var t := maxf(feed.show_time(), 0.0)
 	var slen := feed.show_length()
 	var b := bookend if slen > 0.0 and t > slen * 0.5 else clampf(t / 1.2, 0.0, 1.0)
 	# a live reading's outro mark fades the picture with the voice
 	_env.adjustment_brightness = clampf(b * feed.live_fade, 0.0, 1.0)
 	_ensure_doc()
-	_now = _subs.now() if _subs != null and is_instance_valid(_subs) else t
+	_now = heard_now(_subs, t)
 	# A seek (the scrubber, in a file session) is a cut, not a move: the camera lands at once.
 	if absf(_now - _last_now) > 1.0:
 		_snap = true
 	_last_now = _now
 	if not _doc.is_empty() and _subs != null and is_instance_valid(_subs):
 		# the words heard handed to the spine, which has the gaps part place the acts where more came ([method planned_first])
-		format.part_by("spine").call("take_words", _subs.words, false)
+		(format.part_by("spine")).take_words(heard_words(_subs), false)
 	_st = _state_at(_now)
 	_glow.light_energy = GLOW_ENERGY * _st_on
 	if _desk.look.is_empty():
@@ -469,7 +469,7 @@ func _ensure_doc() -> void:
 	var src := ""
 	var title := ""
 	if _subs != null and is_instance_valid(_subs):
-		var d: Dictionary = _subs.document
+		var d: Dictionary = _subs.get(&"document")
 		src = String(d.get("source", ""))
 		title = String(d.get("title", ""))
 		if title.is_empty():
@@ -494,7 +494,7 @@ func _ensure_doc() -> void:
 	_hold_doc()
 	_start_si = -1
 	if _subs != null and is_instance_valid(_subs):
-		var sw: Variant = (_subs.document as Dictionary).get("start_words", PackedStringArray())
+		var sw: Variant = (_subs.get(&"document") as Dictionary).get("start_words", PackedStringArray())
 		if sw is PackedStringArray and not (sw as PackedStringArray).is_empty():
 			var norms := PackedStringArray()
 			for wi in (_doc["spoken"] as PackedInt32Array):
@@ -530,7 +530,7 @@ func _texture_for(key: String) -> Texture2D:
 ## a resync window, against spoken words only.
 ## The words as the spine follows them ([member SpinePart.follower]).
 func _follower() -> ReadingFollower:
-	return format.part_by("spine").get("follower")
+	return (format.part_by("spine")).get("follower")
 
 
 ## Where the acts fell, as the gaps part placed them: the page's scrolls worked out again from them ([method _build_flings]).
@@ -557,7 +557,7 @@ class Reading:
 func _read_now() -> Reading:
 	if _subs == null or not is_instance_valid(_subs) or _map.is_empty():
 		return null
-	var c: float = _subs.cursor()
+	var c := float(_subs.call(&"cursor"))
 	var i := clampi(int(floor(c)), 0, _map.size() - 1)
 	var k := i
 	while k > 0 and int(_map[k]) < 0:
@@ -576,16 +576,16 @@ func _read_now() -> Reading:
 func _hold_doc() -> void:
 	_spoken_held = _doc.get("spoken", PackedInt32Array())
 	_word_page = PackedInt32Array()
-	for w in _doc.get("words", []):
+	for w: Variant in _doc.get("words", []):
 		_word_page.append(int((w as Dictionary)["page"]))
 	_page_real = PackedByteArray()
-	for pg in _doc.get("pages", []):
+	for pg: Variant in _doc.get("pages", []):
 		_page_real.append(1 if bool((pg as Dictionary).get("real", false)) else 0)
 	var pages: Array = _doc.get("pages", [])
 	_first_url = String((pages[0] as Dictionary).get("url", "")) if not pages.is_empty() else ""
 	_notes = _doc.get("notes", [])
 	_note_after = PackedInt32Array()
-	for n in _notes:
+	for n: Variant in _notes:
 		_note_after.append(int((n as Dictionary)["after"]))
 
 
@@ -735,7 +735,7 @@ func _build_flings() -> void:
 				if si > 0 and _st1[si - 1] != NO_TIME:
 					te = maxf(te, _st1[si - 1] + 0.1)
 			ev.append({"t": te, "kind": "read", "wi": spoken[si], "lead": lead, "block": int(w["block"])})
-		for e in _sched:
+		for e: Variant in _sched:
 			var a: Dictionary = e["a"]
 			var ph := _ph(a)
 			if (a["kind"] == "link" or a["kind"] == "skim") and int(a["from"]) == p and a.has("word"):
@@ -745,12 +745,12 @@ func _build_flings() -> void:
 			elif a["kind"] == "rotate":
 				ev.append({"t": float(e["t0"]) + (float(ph["fade0"]) + float(ph["fade1"])) * 0.5
 					* float(e["s"]) + 0.001, "kind": "turn"})
-		ev.sort_custom(func(x, y): return float(x["t"]) < float(y["t"]))
+		ev.sort_custom(func(x: Variant, y: Variant) -> Variant: return float(x["t"]) < float(y["t"]))
 		var list: Array = []
 		var cur := 0.0
 		var o := _orient_at(t_show)
 		var busy_until := -INF
-		for x in ev:
+		for x: Variant in ev:
 			var t := maxf(float(x["t"]), t_show)
 			if x["kind"] == "turn":
 				var no := _orient_at(t)
@@ -786,7 +786,7 @@ func _build_flings() -> void:
 					var stops: Array = []
 					var at := cur
 					var mid := (READ_BAND.x + READ_BAND.y) * 0.5
-					for bi in x["pics"]:
+					for bi: Variant in x["pics"]:
 						var pr: Rect2 = lp.block_rect.get(int(bi), Rect2())
 						if pr.size.y > 0.0:
 							var c := clampf(pr.get_center().y - vh * mid, 0.0, mx)
@@ -831,7 +831,7 @@ func _build_flings() -> void:
 		_flings[p] = list
 		var ts := PackedFloat64Array()
 		var os := PackedInt32Array()
-		for f in list:
+		for f: Variant in list:
 			ts.append(float((f as Dictionary)["t"]))
 			os.append(int((f as Dictionary).get("o", -1)))
 		_fling_t[p] = ts
@@ -873,8 +873,8 @@ func _block_span(p: int, o: int, bi: int) -> Vector2:
 	var take := [bi]
 	if bi < blocks.size() and String((blocks[bi] as Dictionary)["kind"]) == "heading" and bi + 1 < blocks.size():
 		take.append(bi + 1)
-	for b in take:
-		for wi in _block_words.get("%d|%d" % [p, int(b)], []):
+	for b: Variant in take:
+		for wi: Variant in _block_words.get("%d|%d" % [p, int(b)], []):
 			var wr: Rect2 = lp.word_rect.get(wi, Rect2())
 			if wr.size.y > 0.0:
 				out = Vector2(minf(out.x, wr.position.y), maxf(out.y, wr.end.y))
@@ -973,14 +973,14 @@ func _steps_changed(sched: Array) -> bool:
 func _make_steps(sched: Array) -> void:
 	_steps_for = sched
 	_steps_of = []
-	for e in sched:
+	for e: Variant in sched:
 		var a: Dictionary = e["a"]
 		var t0 := float(e["t0"])
 		var s := maxf(float(e["s"]), 0.001)
 		var ph := _ph(a)
 		var at := func(k: String) -> float: return t0 + float(ph[k]) * s
 		var step := {"t0": t0, "pace": 1.0 / s}
-		for k in ["tab", "behind"]:
+		for k: Variant in ["tab", "behind"]:
 			if a.has(k):
 				step[k] = a[k]
 		match String(a["kind"]):
@@ -1199,7 +1199,7 @@ func _stable01(salt: String) -> float:
 	return float(hash([_title, _first_url, salt]) & 0xFFFF) / 65535.0
 
 
-func _hash01(salt) -> float:
+func _hash01(salt: Variant) -> float:
 	return float(hash([_seed, salt]) & 0xFFFF) / 65535.0
 
 
@@ -1231,7 +1231,7 @@ func _lit(page: int) -> Dictionary:
 ## Debug line for probes.
 func debug_line() -> String:
 	var cam := format.part_by("page_camera")
-	return (String(cam.debug_line()) + " | " if cam != null else "") \
+	return (String(cam.call(&"debug_line")) + " | " if cam != null else "") \
 			+ "app %s tab %s page %d orient %d turn %.2f scroll %.0f kb %.2f typed '%s' reading %s" % [
 		_st.get("app", "?"), str(_st.get("tabs", [])), _current_page(), int(_st.get("orient", 0)),
 		float(_st.get("turn", 0.0)), float(_st.get("scroll", 0.0)), float(_st.get("kb", 0.0)),

@@ -89,7 +89,7 @@ func turn(idx: int) -> void:
 			var im := {"rect": rect, "key": "", "prompt": "", "full": false, "frame": frames.size(), "page": idx * 2 + side,
 				"at": k,
 				"radius": float(style["radius"]) * minf(rect.size.x, rect.size.y)}
-			pg["images"].append(im)
+			(pg["images"] as Array).append(im)
 			frames.append(im)
 			rects.append(rect)
 		if pages.size() > idx * 2 + side:
@@ -163,10 +163,10 @@ func plan_spread(film: int, film_of: Dictionary = {}) -> void:
 
 func _way(r: RandomNumberGenerator, ways: Dictionary) -> String:
 	var total := 0.0
-	for k in ways:
+	for k: Variant in ways:
 		total += float(ways[k])
 	var pick := r.randf() * total
-	for k in ways:
+	for k: Variant in ways:
 		pick -= float(ways[k])
 		if pick <= 0.0:
 			return String(k)

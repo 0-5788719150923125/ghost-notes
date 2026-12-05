@@ -323,7 +323,7 @@ static func start_logged(path: String, args: PackedStringArray, log_path: String
 static func _attach_pumps(info: Dictionary, sink: FileAccess, echo: String) -> int:
 	var lock := Mutex.new()
 	var threads: Array[Thread] = []
-	for key in ["stdio", "stderr"]:
+	for key: Variant in ["stdio", "stderr"]:
 		var pipe: FileAccess = info.get(key)
 		if pipe == null:
 			continue
@@ -373,7 +373,7 @@ static func start_redirected(path: String, args: PackedStringArray, io: Dictiona
 		full = PackedStringArray(["-c", _SH_LAUNCHER, "sh",
 			cwd if not cwd.is_empty() else ".",
 			stdin if not stdin.is_empty() else "/dev/null", out, err, str(env.size())])
-		for k in env:
+		for k: Variant in env:
 			full.append("%s=%s" % [String(k), String(env[k])])
 		full.append(prog)
 		full.append_array(args)
@@ -482,7 +482,7 @@ static func forget(pid: int) -> void:
 static func reap_all() -> int:
 	_closing = true
 	var n := 0
-	for pid in _tracked.keys():
+	for pid: Variant in _tracked.keys():
 		if int(pid) > 0:
 			_kill(int(pid))
 			n += 1
@@ -494,7 +494,7 @@ static func reap_all() -> int:
 	# What they started, and what children that already ended left running.
 	if not _token.is_empty():
 		_sweep(_every_word(), true)
-	for pid in _pumps.keys():
+	for pid: Variant in _pumps.keys():
 		_release_pumps(int(pid))
 	_await_pumps()
 	return n
@@ -565,7 +565,7 @@ static func _draining(pid: int) -> bool:
 		return false
 	var rec: Dictionary = _pumps[pid]
 	var busy := false
-	for t in rec.threads:
+	for t: Variant in rec.threads:
 		busy = busy or (t as Thread).is_alive()
 	if busy:
 		var now := Time.get_ticks_msec()
@@ -580,12 +580,12 @@ static func _draining(pid: int) -> bool:
 # Let go of the readers of children nobody asks after any more (a caller may start one and never
 # call [method alive] again); a finished reader has drained its pipe, so nothing is lost.
 static func _sweep_pumps() -> void:
-	for pid in _sweepers.duplicate():
+	for pid: Variant in _sweepers.duplicate():
 		if not OS.is_process_running(pid):
 			_sweepers.erase(pid)
-	for pid in _pumps.keys():
+	for pid: Variant in _pumps.keys():
 		var done := true
-		for t in _pumps[pid].threads:
+		for t: Variant in _pumps[pid].threads:
 			done = done and not (t as Thread).is_alive()
 		if done:
 			_release_pumps(int(pid))
@@ -600,7 +600,7 @@ static func _release_pumps(pid: int) -> void:
 
 
 static func _join_finished_pumps() -> void:
-	for t in _stray.duplicate():
+	for t: Thread in _stray.duplicate():
 		if not t.is_alive():
 			t.wait_to_finish()
 			_stray.erase(t)

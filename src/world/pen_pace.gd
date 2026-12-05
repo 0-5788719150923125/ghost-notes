@@ -67,7 +67,7 @@ static func align(labels: PackedStringArray, starts: PackedFloat32Array, words: 
 	ink := 0.0) -> PackedVector2Array:
 	var n := float(words.size())
 	var parts := PackedVector2Array([Vector2.ZERO])
-	for h in matches(labels, starts, words):
+	for h: Variant in matches(labels, starts, words):
 		var at := Vector2(float(h[1]), float(starts[int(h[0])]))
 		if at.x == 0.0 and parts.size() == 1:
 			parts[0] = at
@@ -175,9 +175,9 @@ static func _says(words: PackedStringArray, p: int, said: PackedStringArray) -> 
 ## marks out, a sign as its word, numbers in words ([method TextNorm.normalize]).
 static func label_words(tex: String) -> PackedStringArray:
 	var s := RegEx.create_from_string("\\\\[A-Za-z]+").sub(tex, " ", true)
-	for pair in [["=", " equals "], ["+", " plus "], ["×", " times "], ["−", " minus "]]:
+	for pair: Variant in [["=", " equals "], ["+", " plus "], ["×", " times "], ["−", " minus "]]:
 		s = s.replace(String(pair[0]), String(pair[1]))
-	for ch in ["$", "_", "^", "{", "}"]:
+	for ch: Variant in ["$", "_", "^", "{", "}"]:
 		s = s.replace(ch, " ")
 	var out := PackedStringArray()
 	for w in TextNorm.normalize(s).split(" ", false):
@@ -226,7 +226,7 @@ static func _glyph_parts(sched: Dictionary) -> Array:
 	var starts := PackedFloat32Array()
 	var length := float(sched.get("length", 0.0))
 	var seen := {}
-	for st in sched.get("strokes", []) if length > 0.0 else []:
+	for st: Dictionary in sched.get("strokes", []) if length > 0.0 else []:
 		var k := int((st as Dictionary).get("k", 0))
 		if seen.has(k):
 			continue
@@ -247,7 +247,7 @@ static func part_starts(sched: Dictionary, labels: bool) -> PackedFloat32Array:
 	if length <= 0.0:
 		return out
 	var seen := {}
-	for st in sched.get("strokes", []):
+	for st: Variant in sched.get("strokes", []):
 		var k := int((st as Dictionary).get("k", 0))
 		if labels and k % 1000 == 0:
 			continue
@@ -485,7 +485,7 @@ static func rests(writes: Array, spoken_n: int, ends: Array, quiet: Dictionary, 
 	var at := rest_at if rest_at.size() == ends.size() else ends
 	var given := {}
 	var free := -INF
-	for w in writes:
+	for w: Variant in writes:
 		var own: PackedInt32Array = (w as Dictionary)["own"]
 		if own.is_empty():
 			continue

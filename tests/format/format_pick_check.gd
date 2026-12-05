@@ -196,7 +196,7 @@ func _run() -> void:
 	tall.free()
 	# The look filters, and the same three questions: a row per registry entry, each showing the live setting (an off one
 	# unset, dimmed where its dial lands once moved), and a dial moved that actually reaches the Director.
-	var look: SchemaForm = (ed._block_cards["look"] as LookCard)._form
+	var look: SchemaForm = (ed._block_cards["look"] as FacetCard)._form
 	if not Filters.REGISTRY.keys().all(func(k: Variant) -> bool: return look.rows.has(k)):
 		print("format_pick_check: FAILED - the Look draws %d rows for %d registered filters"
 			% [look.rows.size(), Filters.REGISTRY.size()])

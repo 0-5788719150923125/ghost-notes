@@ -175,7 +175,7 @@ func setup(score: Dictionary, folder: String, bake: SongBake) -> void:
 func _hold_lines() -> void:
 	_length = float(_score.get("length", 0.0))
 	_held = []
-	for line in SongBake.lines_of(_score):
+	for line: Variant in SongBake.lines_of(_score):
 		var p: Dictionary = line["phrase"]
 		var l := Line.new()
 		l.id = String(line["id"])
@@ -247,7 +247,7 @@ func playing() -> bool:
 ## shows buffered ([method Spectrum.ready_ahead]).
 func made_ahead() -> float:
 	var frames := _pushed - _heard()
-	for q in _queue:
+	for q: Variant in _queue:
 		frames += (q as Landed).frames.size()
 	return float(maxi(frames, 0)) / RATE
 
@@ -265,7 +265,7 @@ func _segment() -> Segment:
 		return null
 	var heard := _heard()
 	var seg: Segment = _segments[0]
-	for s in _segments:
+	for s: Variant in _segments:
 		if (s as Segment).at > heard:
 			break
 		seg = s
@@ -325,7 +325,7 @@ func update(score: Dictionary) -> void:
 	var end := _pushed_to()
 	var ahead := float(_pushed - _heard()) / RATE
 	var kept: Array = []
-	for q in _queue:
+	for q: Variant in _queue:
 		if ahead >= KEEP:
 			break
 		kept.append(q)
@@ -589,7 +589,7 @@ func _buffer() -> void:
 		return
 	var left := float(_pushed - _heard()) / RATE
 	var made := left
-	for q in _queue:
+	for q: Variant in _queue:
 		made += float((q as Landed).frames.size()) / RATE
 	var done := _from + _asked >= _length - 0.001 and _asking == 0
 	if _buffering:
@@ -629,7 +629,7 @@ func _bar_at(t: float, after: bool) -> float:
 
 func _landed() -> void:
 	var still: Array = []
-	for l in _landing:
+	for l: Variant in _landing:
 		var w: Landing = l
 		if not WorkerThreadPool.is_task_completed(w.task):
 			still.append(w)
@@ -686,7 +686,7 @@ func _push() -> void:
 ## Every line's kept take, read from the takes folder (a bake's and this stream's are one set).
 func _read_takes() -> void:
 	_takes.clear()
-	for line in _held:
+	for line: Variant in _held:
 		var l: Line = line
 		var wav := l.take
 		var meta := wav.get_basename() + ".json"
@@ -705,7 +705,7 @@ func takes_changed() -> void:
 
 func _known_takes() -> Array:
 	var out: Array = []
-	for i in _takes:
+	for i: Variant in _takes:
 		out.append(_takes[i])
 	return out
 
@@ -714,7 +714,7 @@ func _known_takes() -> Array:
 ## could not sing, or that has gone without, is waited for no more).
 func _unready(t0: float, t1: float) -> Line:
 	var first: Line = null
-	for line in _held:
+	for line: Variant in _held:
 		var l: Line = line
 		if l.at >= t1 + TAKE_LEAD or l.at + l.length <= t0 or _takes.has(l.id) or _missed.has(l.id):
 			continue
@@ -747,8 +747,8 @@ func _voice_alive() -> bool:
 
 static func _phrase_length(p: Dictionary) -> float:
 	var end := 0.0
-	for w in p["words"]:
-		for n in w["notes"]:
+	for w: Variant in p["words"]:
+		for n: Variant in w["notes"]:
 			end = maxf(end, float(n["t"]) + float(n["len"]))
 	return end
 
@@ -762,7 +762,7 @@ func _sing() -> void:
 	if not _open and not _bake.voice_up():
 		return
 	var now := position()
-	for line in _sing_order:
+	for line: Variant in _sing_order:
 		var l: Line = line
 		# a line whose stretch is made already is not heard: the window went without it
 		if _takes.has(l.id) or l.at + l.length < maxf(now, _from + _asked):
@@ -798,7 +798,7 @@ func _on_take(wav: String, start: float) -> void:
 
 ## Every line of the score now whose take is [param wav] given it, and the host told.
 func _serve(wav: String, start: float) -> void:
-	for line in _held:
+	for line: Variant in _held:
 		var l: Line = line
 		if l.take == wav:
 			_takes[l.id] = {"wav": wav, "at": l.at + start, "voice": l.key}

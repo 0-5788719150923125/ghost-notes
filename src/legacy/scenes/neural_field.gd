@@ -143,15 +143,15 @@ var _node_gamma := 0.6
 const FIELDS := {
 	"topology": {"label": "Topology", "type": "choice", "options": "TOPOLOGIES", "default": null,
 		"blurb": "How the sheets change size through the network: a slab of equal sheets, a funnel that narrows toward the output, a bottleneck that pinches in the middle, or a fan that widens."},
-	"sheets": {"label": "Sheets", "type": "num", "range": [3, 6], "default": null,
+	"sheets": {"label": "Sheets", "type": "whole", "range": [3, 6], "default": null,
 		"blurb": "How many sheets of neurons the network is stacked in."},
-	"rows": {"label": "Rows", "type": "num", "range": [4, 9], "default": null,
+	"rows": {"label": "Rows", "type": "whole", "range": [4, 9], "default": null,
 		"blurb": "How many rows of neurons each sheet has."},
-	"sheet_spacing": {"label": "Sheet spacing", "type": "num", "range": [0.5, 1.2], "default": null,
+	"sheet_spacing": {"label": "Sheet spacing", "type": "number", "range": [0.5, 1.2], "default": null,
 		"blurb": "How far apart the sheets of neurons stand in depth."},
-	"connections": {"label": "Connections", "type": "num", "range": [2, 5], "default": null,
+	"connections": {"label": "Connections", "type": "whole", "range": [2, 5], "default": null,
 		"blurb": "How many connections each neuron reaches out to the next sheet, at most."},
-	"neuron_size": {"label": "Neuron size", "type": "num", "range": [0.07, 0.14], "default": null,
+	"neuron_size": {"label": "Neuron size", "type": "number", "range": [0.07, 0.14], "default": null,
 		"blurb": "How large each neuron's disc is drawn."},
 }
 
@@ -576,7 +576,7 @@ func _launch(f: AudioFeatures) -> void:
 # walks the route arrays.
 func _packet_marks() -> Array:
 	var out: Array = []
-	for pk in _packets:
+	for pk: Variant in _packets:
 		var p: Dictionary = pk
 		var route: PackedInt32Array = p["route"]
 		var pr: float = clampf(float(p["p"]), 0.0, float(route.size() - 1))
@@ -712,7 +712,7 @@ class NeuralJob:
 					clampf(v, 0.0, 1.0), reveal)})
 
 		# Packets: the one thing in the frame allowed to be white.
-		for p in packets:
+		for p: Variant in packets:
 			var wp: Vector3 = p
 			var pr2 := lens.project(wp)
 			if pr2.z <= near:
@@ -728,7 +728,7 @@ class NeuralJob:
 
 		items = TriBatch.painter_sort(items)
 		var tb := TriBatch.new()
-		for it2 in items:
+		for it2: Variant in items:
 			var d2: Dictionary = it2
 			if d2.has("poly"):
 				tb.poly(d2["poly"], d2["flat"])

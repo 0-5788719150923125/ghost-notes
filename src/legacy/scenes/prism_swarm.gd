@@ -121,7 +121,7 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 
 
 # A value from a [lo, hi] table band.
-func _band(b, rng: RandomNumberGenerator) -> float:
+func _band(b: Variant, rng: RandomNumberGenerator) -> float:
 	var a: Array = b
 	return rng.randf_range(float(a[0]), float(a[1]))
 
@@ -145,7 +145,7 @@ func begin_morph(from: GhostScene) -> void:
 		var d := wrapf(carried - _lead_off, -0.5, 0.5)
 		for i in range(1, _blue.size()):
 			_blue[i].hue_shift = wrapf(_blue[i].hue_shift + d, -0.5, 0.5)
-		for r in _red:
+		for r: PrismBody in _red:
 			r.hue_shift = wrapf(r.hue_shift + d, -0.5, 0.5)
 		_lead_off = carried
 	_lead_entry = p.get("blue_pos", _lead_entry)
@@ -177,9 +177,9 @@ func update(f: AudioFeatures, delta: float) -> void:
 	var lane_t := smoothstep(FL_JUMP, FL_JUMP + 0.14, _frac)
 	_lane = lerpf(_lane, lane_t, 1.0 - exp(-9.0 * delta))
 
-	for b in _blue:
+	for b: PrismBody in _blue:
 		b.update(delta, drive)
-	for r in _red:
+	for r: PrismBody in _red:
 		r.update(delta, drive)
 	queue_redraw()
 
@@ -246,9 +246,9 @@ func _draw() -> void:
 			it.body = _red[i]
 			items.append(it)
 
-	items.sort_custom(func(a, c): return a.d > c.d)    # far first
-	for it in items:
-		it.body.draw(self, it.center, it.size, it.hue, clampf(it.alpha, 0.0, 1.0))
+	items.sort_custom(func(a: Variant, c: Variant) -> Variant: return a.d > c.d)    # far first
+	for it: Variant in items:
+		(it.body as PrismBody).draw(self, it.center, it.size, it.hue, clampf(it.alpha, 0.0, 1.0))
 
 
 # Project a world point on the track to a draw item (screen center, perspective size, depth fade),

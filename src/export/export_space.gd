@@ -40,7 +40,7 @@ static func free_at(path: String) -> int:
 ## The rate an export of quality [param tag] is planned at: the busiest measured in [param kept], else [constant PRIOR_BPP].
 static func rate_for(tag: String, kept: Dictionary) -> float:
 	var best := 0.0
-	for v in kept.get(tag, []):
+	for v: Variant in kept.get(tag, []):
 		best = maxf(best, float(v))
 	return best if best > 0.0 else PRIOR_BPP
 

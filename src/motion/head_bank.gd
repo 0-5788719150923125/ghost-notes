@@ -53,7 +53,7 @@ static func phrases_of(d: Variant) -> Array:
 	var out: Array = []
 	var names := {}
 	var src: Array = (d as Dictionary).get("phrases", []) if d is Dictionary and (d as Dictionary).get("phrases") is Array else []
-	for p in src:
+	for p: Variant in src:
 		var q := HeadPlan.sanitize_phrase(p)
 		if q.is_empty() or String(q["name"]).is_empty() or names.has(q["name"]):
 			continue

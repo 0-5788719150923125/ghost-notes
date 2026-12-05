@@ -198,7 +198,7 @@ func build_cast(box: VBoxContainer) -> void:
 		# Shown where the script can carry the mark, by its Script card's mode (never its settings section: a table's is
 		# "cards", which offers nothing): a panel whose palette has no hesitation mark keeps the values in the voice
 		# block and shows no row.
-	for k in ["hesitate_on", "hesitate"]:
+	for k: Variant in ["hesitate_on", "hesitate"]:
 		_cast_form.show_row(k, ScriptMarks.for_mode(panel.script_mode()).has("hesitation"))
 
 		# The tabs: one per name the script cues, derived rather than managed (see the note on the speaker cues above).
@@ -319,7 +319,7 @@ func build_voice(box: VBoxContainer) -> void:
 ## beside Singing's), the pace and Double hidden until the voice can take them ([method show_pace], [method _show_double]).
 func _build_sound(box: VBoxContainer) -> void:
 	var rows := {}
-	for k in SLOT_ROWS:
+	for k: Variant in SLOT_ROWS:
 		var row: Dictionary = (SLOT_ROWS[k] as Dictionary).merged({"default": ReadingPanel.SLOT_DEFAULTS[k]})
 		if row.has("section"):
 			_slot_form(box, rows)
@@ -331,7 +331,7 @@ func _build_sound(box: VBoxContainer) -> void:
 			row["range"] = VoiceLibrary.SINGING[k]
 		rows[k] = row
 	_slot_form(box, rows)
-	for k in ["pace", "double"]:
+	for k: Variant in ["pace", "double"]:
 		_show_slot_row(k, false)
 		# Debounced: each change throws away work in flight.
 	_repace_timer = Timer.new()
@@ -372,7 +372,7 @@ func _slot_form(box: Container, rows: Dictionary) -> SchemaForm:
 
 ## Row [param k] of the tab on screen shown ([param on]) or hidden, in whichever form has it.
 func _show_slot_row(k: String, on: bool) -> void:
-	for f in _slot_forms:
+	for f: Variant in _slot_forms:
 		if (f as SchemaForm).rows.has(k):
 			(f as SchemaForm).show_row(k, on)
 
@@ -471,7 +471,7 @@ func _speaker_names() -> Array:
 
 func _build_ink_row(box: VBoxContainer) -> void:
 	var labels := {}
-	for k in HandLayout.INKS:
+	for k: Variant in HandLayout.INKS:
 		labels[k] = String(k).capitalize()
 	var ink := _slot_form(box, {"ink": (INK_ROWS["ink"] as Dictionary).merged({"options": HandLayout.INKS.keys(),
 		"labels": labels})})
@@ -546,10 +546,10 @@ func delivery_tuning() -> Dictionary:
 	var strength := {}
 	var off: Array = []
 	var about: Dictionary = DeliveryLibrary.about()
-	for name in deliveries:
+	for name: Variant in deliveries:
 		var e: Dictionary = deliveries[name] if deliveries[name] is Dictionary else {}
 		if bool(e.get("tuned", false)):
-			var spec := DeliveryVersions.spec(delivery_folder(String(name)))
+			var spec := DeliveryLibrary.versions.now(delivery_folder(String(name)))
 			if not spec.is_empty():
 				tuned[String(name)] = spec
 		if e.has("strength") and not is_equal_approx(float(e["strength"]), 1.0):
@@ -601,7 +601,7 @@ func apply(cfg: Dictionary) -> void:
 		else _cast_from_rows(rows if rows is Array else [], panel._cast_text())
 	if cast.is_empty():
 		return
-	for k in cast:
+	for k: Variant in cast:
 		cast[k] = _resolved(cast[k] as Dictionary)
 		# The reader is the first voice listed, whatever its name. A voice named for the reader's cue
 		# ([constant Manuscript.NARRATOR]) listed after it can never be spoken, so it goes.
@@ -675,7 +675,7 @@ func load_stored() -> void:
 				"pace": float(Settings.read(panel.section(), "pace", 1.0)),
 				"pause": float(Settings.read(panel.section(), "pause", 1.0)),
 			})
-	for k in _stash:
+	for k: Variant in _stash:
 		_stash[k] = _resolved(_stash[k] as Dictionary)
 	_order = PackedStringArray(_stash.keys())
 	var tab: Variant = Settings.read(panel.section(), "tab_name", "")
@@ -706,7 +706,7 @@ func cast_dict() -> Dictionary:
 			out[k] = slot_cfg(i)
 		elif _stash.has(k):
 			out[k] = _merge(_stash[k] as Dictionary)
-	for k in _stash:
+	for k: Variant in _stash:
 		if not out.has(k):
 			out[k] = _merge(_stash[k] as Dictionary)
 	for i in _names.size():
@@ -729,7 +729,7 @@ func _who(name: String) -> String:
 
 func _merge_cast(d: Dictionary) -> Dictionary:
 	var out := {}
-	for k in d:
+	for k: Variant in d:
 		if d[k] is Dictionary and not str(k).strip_edges().is_empty():
 			out[str(k).strip_edges()] = _merge(d[k] as Dictionary)
 	return out
@@ -787,7 +787,7 @@ func refresh(body: String, want := "") -> void:
 	var old := {}
 	for i in _names.size():
 		old[_names[i]] = _slots[i]
-	for k in old:
+	for k: Variant in old:
 		_stash[k] = old[k]
 	var seed_row: Dictionary = ReadingPanel.SLOT_DEFAULTS.duplicate(true)
 	if not _slots.is_empty():
@@ -958,7 +958,7 @@ func cfg_of(who: String) -> Dictionary:
 
 func _merge(row: Dictionary) -> Dictionary:
 	var out := ReadingPanel.SLOT_DEFAULTS.duplicate(true)
-	for k in out:
+	for k: Variant in out:
 		if not row.has(k):
 			continue
 				# The defaults double as the schema: an int key stays an int through a ConfigFile round trip.
@@ -984,7 +984,7 @@ func _resolved(row: Dictionary) -> Dictionary:
 		return row
 	var out := row.duplicate(true)
 	var v: Dictionary = e["voice"]
-	for k in v:
+	for k: Variant in v:
 		out[k] = (v[k] as Dictionary).duplicate(true) if v[k] is Dictionary else v[k]
 	out["kept"] = String(e["name"])
 	return out
@@ -1002,7 +1002,7 @@ func follow_library() -> void:
 			_slots[i] = r
 			any = true
 			shown = shown or i == slot
-	for k in _stash:
+	for k: Variant in _stash:
 		var r := _resolved(_stash[k] as Dictionary)
 		if not DocSource.same_value(r, _stash[k]):
 			_stash[k] = r
@@ -1050,7 +1050,7 @@ func _apply_slot(i: int) -> void:
 	_blend = String(s["blend"])
 	_formant = (s["formant"] as Dictionary).duplicate(true)
 	_select_pick()
-	for f in _slot_forms:
+	for f: Variant in _slot_forms:
 		(f as SchemaForm).refresh()
 		# After the voice, because it sets how many readers there are (a speaker id only means something against its model).
 	_show_voice_license()
@@ -1122,7 +1122,7 @@ func _refresh_tab_labels() -> void:
 		var s := slot_cfg(i)
 		var model := String(s["voice"])
 		var multi := false
-		for v in voice_meta:
+		for v: Variant in voice_meta:
 			if String((v as Dictionary).get("id", "")) == model:
 				model = String((v as Dictionary).get("name", model))
 				multi = int((v as Dictionary).get("speakers", 1)) > 1
@@ -1160,7 +1160,7 @@ func _selected_voice_id() -> String:
 	var i := voice_pick.selected
 	if i < 0 or i >= voice_meta.size():
 		return _want_voice
-	return String(voice_meta[i].get("id", ""))
+	return String((voice_meta[i] as Dictionary).get("id", ""))
 
 
 # --- the voices the host has: the picker, the readers, the license --------------------------------
@@ -1170,7 +1170,7 @@ func fill_voices(voices: Array) -> void:
 	var picked := _selected_voice_id()  # asked again ([method voice_made]): what is picked stays picked
 	voice_meta = voices
 	# a voice whose speakers the host describes itself (kokoro's voicepacks): the Lab reads them
-	for v in voices:
+	for v: Dictionary in voices:
 		if (v as Dictionary).has("readers"):
 			VoiceReaders.offer(String(v.get("id", "")), v["readers"], String(v.get("readers_about", "")))
 	_fill_picker()
@@ -1239,7 +1239,7 @@ func _voice_picked() -> void:
 ## Selects nothing.
 func _fill_picker() -> void:
 	voice_pick.clear()
-	for v in voice_meta:
+	for v: Variant in voice_meta:
 		var mark := "" if bool((v as Dictionary).get("installed", false)) else "  (downloads)"
 		voice_pick.add_item("%s%s" % [String((v as Dictionary).get("name", (v as Dictionary).get("id", "?"))), mark])
 	_pick_kept = VoiceLibrary.names()
@@ -1247,7 +1247,7 @@ func _fill_picker() -> void:
 		_pick_kept = []
 		return
 	voice_pick.add_separator("Kept")
-	for n in _pick_kept:
+	for n: Variant in _pick_kept:
 		voice_pick.add_item(String(n))
 
 
@@ -1361,7 +1361,7 @@ func listed(id: String) -> bool:
 
 
 func _meta_of(id: String) -> Dictionary:
-	for v in voice_meta:
+	for v: Variant in voice_meta:
 		if String((v as Dictionary).get("id", "")) == id:
 			return v
 	return {}
@@ -1431,7 +1431,7 @@ func offer_before(backend: String) -> void:
 
 ## Whether voice [param id] is sent the words said before its sentence ([method offer_before]).
 func reads_before(id: String) -> bool:
-	for v in voice_meta:
+	for v: Variant in voice_meta:
 		if String((v as Dictionary).get("id", "")) == id:
 			return _leading.has(String((v as Dictionary).get("backend", "")))
 	return false
@@ -1452,7 +1452,7 @@ func offer_double(backend: String) -> void:
 
 ## Whether voice [param id] can be read for both ears ([method offer_double]).
 func doubles(id: String) -> bool:
-	for v in voice_meta:
+	for v: Variant in voice_meta:
 		if String((v as Dictionary).get("id", "")) == id:
 			return _doubling.has(String((v as Dictionary).get("backend", "")))
 	return false
@@ -1465,7 +1465,7 @@ func _show_double() -> void:
 
 ## Whether voice [param id] is asked to inflect ([method offer_inflect]).
 func inflects(id: String) -> bool:
-	for v in voice_meta:
+	for v: Variant in voice_meta:
 		if String((v as Dictionary).get("id", "")) == id:
 			return _inflecting.has(String((v as Dictionary).get("backend", "")))
 	return false
@@ -1473,7 +1473,7 @@ func inflects(id: String) -> bool:
 
 ## Whether voice [param id]'s readers blend: its backend's do ([method offer_blends]) and it has more than one.
 func blends(id: String) -> bool:
-	for v in voice_meta:
+	for v: Variant in voice_meta:
 		if String((v as Dictionary).get("id", "")) == id:
 			return _blending.has(String((v as Dictionary).get("backend", ""))) \
 				and int((v as Dictionary).get("speakers", 1)) > 1
@@ -1482,7 +1482,7 @@ func blends(id: String) -> bool:
 
 ## How many readers voice [param id] holds, as the host listed it (1 for a voice it has not listed).
 func readers_of(id: String) -> int:
-	for v in voice_meta:
+	for v: Variant in voice_meta:
 		if String((v as Dictionary).get("id", "")) == id:
 			return int((v as Dictionary).get("speakers", 1))
 	return 1
@@ -1490,7 +1490,7 @@ func readers_of(id: String) -> int:
 
 ## Voice [param id]'s name, as the host listed it.
 func voice_name(id: String) -> String:
-	for v in voice_meta:
+	for v: Variant in voice_meta:
 		if String((v as Dictionary).get("id", "")) == id:
 			return String((v as Dictionary).get("name", id))
 	return id if not id.is_empty() else "default voice"
@@ -1518,7 +1518,7 @@ func _show_voice_license() -> void:
 		return
 	var n := int(v.get("speakers", 1))
 		# the formant voice keeps its own prosody: the host's paragraph dials are not its
-	for k in ["dynamics", "effort", "arc"]:
+	for k: Variant in ["dynamics", "effort", "arc"]:
 		_show_slot_row(k, String(v.get("id", "")) != FormantVoice.ID)
 	_show_double()
 	_many = n > 1
@@ -1548,7 +1548,7 @@ func voice_id_of(s: Dictionary) -> String:
 ## id chosen on libritts can outlive a switch to a single-speaker voice).
 func speaker_of(s: Dictionary) -> int:
 	var vid := voice_id_of(s)
-	for v in voice_meta:
+	for v: Variant in voice_meta:
 		if String((v as Dictionary).get("id", "")) == vid:
 			return clampi(int(s["speaker"]), 0, maxi(0, int((v as Dictionary).get("speakers", 1)) - 1))
 	return maxi(0, int(s["speaker"]))

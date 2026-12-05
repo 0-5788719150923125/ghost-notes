@@ -74,7 +74,7 @@ static func parse(body: String) -> Array:
 		var meaning := ""
 		var cut := -1
 		var cut_len := 0
-		for sep in [": ", " - ", " \u2014 ", " \u2013 "]:
+		for sep: Variant in [": ", " - ", " \u2014 ", " \u2013 "]:
 			var at := text.find(sep)
 			if at > 0 and (cut < 0 or at < cut):
 				cut = at
@@ -159,7 +159,7 @@ static func shuffled(deck: Array, seed: int, reversals: bool) -> Array:
 		order[i] = order[j]
 		order[j] = t
 	var out: Array = []
-	for c in order:
+	for c: Variant in order:
 		var card := (c as Dictionary).duplicate()
 		card["reversed"] = reversals and rng.randf() < 0.32
 		out.append(card)

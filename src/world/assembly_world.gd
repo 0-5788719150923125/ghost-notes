@@ -154,8 +154,8 @@ func shapes_of(kind: String, w: int, d: int) -> Array:
 			var low := Assembly.PLATE * AssemblyMeshes.LOW_EDGE
 			var back := -hd + Assembly.STUD
 			var pts := PackedVector3Array()
-			for x in [-hw, hw]:
-				for p in [Vector3(x, 0.0, -hd), Vector3(x, 0.0, hd), Vector3(x, low, hd), Vector3(x, tall, back),
+			for x: Variant in [-hw, hw]:
+				for p: Variant in [Vector3(x, 0.0, -hd), Vector3(x, 0.0, hd), Vector3(x, low, hd), Vector3(x, tall, back),
 					Vector3(x, top, back), Vector3(x, top, -hd)]:
 					pts.append((p as Vector3) * SIM)
 			var s := PhysicsServer3D.convex_polygon_shape_create()
@@ -167,7 +167,7 @@ func shapes_of(kind: String, w: int, d: int) -> Array:
 			var pts := PackedVector3Array()
 			for i in sides:
 				var a := TAU * float(i) / float(sides)
-				for y in [0.0, top]:
+				for y: Variant in [0.0, top]:
 					pts.append(Vector3(cos(a) * r, y, sin(a) * r) * SIM)
 			var s := PhysicsServer3D.convex_polygon_shape_create()
 			PhysicsServer3D.shape_set_data(s, pts)
@@ -196,8 +196,8 @@ func free_all() -> void:
 		PhysicsServer3D.free_rid(b)
 	for r in _made:
 		PhysicsServer3D.free_rid(r)
-	for k in _shapes:
-		for s in _shapes[k]:
+	for k: Variant in _shapes:
+		for s: Variant in _shapes[k]:
 			PhysicsServer3D.free_rid((s as Array)[0])
 	PhysicsServer3D.free_rid(space)
 
@@ -381,19 +381,19 @@ func _corners_for(kind: String, w: int, d: int) -> PackedVector3Array:
 		"slope":
 			var low := Assembly.PLATE * AssemblyMeshes.LOW_EDGE
 			var back := -hd + Assembly.STUD
-			for x in [-hw, hw]:
-				for p in [Vector3(x, 0.0, -hd), Vector3(x, 0.0, hd), Vector3(x, low, hd), Vector3(x, tall, back),
+			for x: Variant in [-hw, hw]:
+				for p: Variant in [Vector3(x, 0.0, -hd), Vector3(x, 0.0, hd), Vector3(x, low, hd), Vector3(x, tall, back),
 					Vector3(x, top, back), Vector3(x, top, -hd)]:
 					out.append(p as Vector3)
 		"round":
 			for i in 10:
 				var a := TAU * float(i) / 10.0
-				for y in [0.0, top]:
+				for y: Variant in [0.0, top]:
 					out.append(Vector3(cos(a) * hw, y, sin(a) * hw))
 		_:
-			for x in [-hw, hw]:
-				for y in [0.0, top]:
-					for z in [-hd, hd]:
+			for x: Variant in [-hw, hw]:
+				for y: Variant in [0.0, top]:
+					for z: Variant in [-hd, hd]:
 						out.append(Vector3(x, y, z))
 	_corners_by[key] = out
 	return out
@@ -465,7 +465,7 @@ func make_pieces(list: Array) -> void:
 		var d := int(q["d"])
 		var b := PhysicsServer3D.body_create()
 		PhysicsServer3D.body_set_mode(b, PhysicsServer3D.BODY_MODE_STATIC)
-		for s in shapes_of(kind, w, d):
+		for s: Variant in shapes_of(kind, w, d):
 			PhysicsServer3D.body_add_shape(b, (s as Array)[0], (s as Array)[1])
 		PhysicsServer3D.body_set_param(b, PhysicsServer3D.BODY_PARAM_MASS, MASS)
 		PhysicsServer3D.body_set_param(b, PhysicsServer3D.BODY_PARAM_FRICTION, FRICTION)
@@ -800,7 +800,7 @@ func _thaw_and_freeze() -> void:
 		else:
 			still[id] = 0.0
 		i -= 1
-	for s in stirring:
+	for s: Variant in stirring:
 		_thaw_near(s[0] as Vector3, float(s[1]))
 	i = loose.size() - 1
 	while i >= 0:
@@ -811,7 +811,7 @@ func _thaw_and_freeze() -> void:
 
 
 func _near_any(id: int, stirring: Array) -> bool:
-	for s in stirring:
+	for s: Variant in stirring:
 		var r := float(s[1]) + size[id]
 		if mid[id].distance_squared_to(s[0] as Vector3) < r * r:
 			return true

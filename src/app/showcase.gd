@@ -89,11 +89,11 @@ static func skip_reason() -> String:
 	if DisplayServer.get_name() == "headless" and not asked:
 		return "headless"
 	var tree := Engine.get_main_loop() as SceneTree
-	var st: Node = tree.root.get_node_or_null("Settings") if tree != null else null
-	if st != null and bool(st.is_read_only()):
+	var st := Files.settings()
+	if st != null and bool(st.call("is_read_only")):
 		return "a read-only process"
 	var boot: Node = tree.root.get_node_or_null("Boot") if tree != null else null
-	if boot != null and bool(boot.handheld()):
+	if boot != null and bool(boot.call(&"handheld")):
 		return "the phone shell"
 	return ""
 
@@ -125,7 +125,7 @@ static func recorded_size() -> Vector2i:
 ## it as the show plays, not once at the end.
 static func loaded_files() -> PackedStringArray:
 	var out := PackedStringArray(ALWAYS)
-	for d in SOURCE_DIRS:
+	for d: Variant in SOURCE_DIRS:
 		_walk("res://" + d, out)
 	out.sort()
 	return out
@@ -203,9 +203,9 @@ static func stale(out := OUT, stamp_path := STAMP) -> bool:
 	if not FileAccess.file_exists(out) or not FileAccess.file_exists(stamp_path):
 		return true
 	var stamp: Variant = JSON.parse_string(FileAccess.get_file_as_string(stamp_path))
-	if not (stamp is Dictionary) or not (stamp.get("files") is Array):
+	if not (stamp is Dictionary) or not ((stamp as Dictionary).get("files") is Array):
 		return true
-	return digest(PackedStringArray(stamp["files"])) != String(stamp.get("digest", ""))
+	return digest(PackedStringArray(stamp["files"])) != String((stamp as Dictionary).get("digest", ""))
 
 
 func _ready() -> void:

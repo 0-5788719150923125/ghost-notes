@@ -131,15 +131,15 @@ var _glare_gain := 0.9
 ## What this scene can be told ([method GhostScene.number]): a storyboard entry's `set`, by name;
 ## a setting not told is drawn from the seed.
 const FIELDS := {
-	"wave_speed": {"label": "Wave speed", "type": "num", "range": [0.08, 0.17], "default": null,
+	"wave_speed": {"label": "Wave speed", "type": "number", "range": [0.08, 0.17], "default": null,
 		"blurb": "How fast the waves move across the pool."},
-	"wave_height": {"label": "Wave height", "type": "num", "range": [0.030, 0.075], "default": null,
+	"wave_height": {"label": "Wave height", "type": "number", "range": [0.030, 0.075], "default": null,
 		"blurb": "How tall the waves stand for their length."},
-	"murk": {"label": "Murk", "type": "num", "range": [0.15, 0.85], "default": null,
+	"murk": {"label": "Murk", "type": "number", "range": [0.15, 0.85], "default": null,
 		"blurb": "How murky the water over the pool floor is."},
-	"stones": {"label": "Stones", "type": "num", "range": [20, 90], "default": null,
+	"stones": {"label": "Stones", "type": "whole", "range": [20, 90], "default": null,
 		"blurb": "How many stones lie on the pool floor."},
-	"weed": {"label": "Weed", "type": "num", "range": [0.0, 0.9], "default": null,
+	"weed": {"label": "Weed", "type": "number", "range": [0.0, 0.9], "default": null,
 		"blurb": "How much of the pool floor is covered in weed."},
 }
 
@@ -347,7 +347,7 @@ func update(f: AudioFeatures, delta: float) -> void:
 	var thr := lerpf(_glare_hi, _glare_lo, _glare_e)
 
 	var rings: Array = []
-	for entry in _rings:
+	for entry: Variant in _rings:
 		var r: Dictionary = entry
 		rings.append({"x": r["x"], "y": r["y"], "r": r["r"], "w": r["w"],
 			"a": r["a"], "k": r["k"], "phi": r["phi"], "ph": r["ph"], "q": r["q"],
@@ -410,7 +410,7 @@ func _advance(dt: float, f: AudioFeatures) -> void:
 		_spawn_drip()
 
 	var live: Array = []
-	for entry in _rings:
+	for entry: Variant in _rings:
 		var r: Dictionary = entry
 		var age: float = float(r["age"]) + dt
 		var rad: float = float(r["r"]) + float(r["speed"]) * dt

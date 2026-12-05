@@ -131,7 +131,7 @@ func _stand() -> void:
 
 func _exit_tree() -> void:
 	FileWatch.unwatch("", self)
-	for task in [_geo_task, _plan_task]:
+	for task: Variant in [_geo_task, _plan_task]:
 		if int(task) >= 0:
 			WorkerThreadPool.wait_for_task_completion(int(task))
 	_geo_task = -1
@@ -199,7 +199,7 @@ func _watch() -> void:
 	_changed = true
 	if dir.is_empty():
 		return
-	for f in WATCHED:
+	for f: Variant in WATCHED:
 		FileWatch.watch(dir.path_join(String(f)), self, func(_path: String) -> void: _changed = true)
 
 
@@ -241,7 +241,7 @@ func capture() -> Dictionary:
 	var out := {}
 	if _parts_rows != null:
 		return out
-	for k in ["takes", "makes", "places", "marks", "levels"]:
+	for k: Variant in ["takes", "makes", "places", "marks", "levels"]:
 		if not (_knobs[k] as Dictionary).is_empty():
 			out[k] = (_knobs[k] as Dictionary).duplicate(true)
 	return out
@@ -252,11 +252,11 @@ func apply(cfg_in: Dictionary) -> void:
 	var cfg := cfg_in
 	if _parts_rows != null:
 		cfg = {}
-		for k in KEPT_ON:
+		for k: Variant in KEPT_ON:
 			cfg[k] = _parts_rows.value(String(KEPT_ON[k][0]), String(KEPT_ON[k][1]))
 	_knobs = KNOBS.duplicate(true)
 	if cfg.get("takes") is Dictionary:
-		for k in (cfg["takes"] as Dictionary):
+		for k: Variant in (cfg["takes"] as Dictionary):
 			var n := int((cfg["takes"] as Dictionary)[k])
 			if n > 0:
 				_knobs["takes"][String(k)] = n
@@ -265,7 +265,7 @@ func apply(cfg_in: Dictionary) -> void:
 	_knobs["places"] = SetPlaces.places_of(cfg, SetPart.roles_of(_key))
 	_places_read = (_knobs["places"] as Dictionary).duplicate(true)
 	# (a place the note's file says otherwise than this card held, said in the log: what a re-read changed)
-	for role in SetPart.roles_of(_key):
+	for role: Variant in SetPart.roles_of(_key):
 		if not was.is_empty() and JSON.stringify(was.get(role, {})) != JSON.stringify(_places_read.get(role, {})):
 			print("ghost: %s: " % _key + "%s placed %s, read again (it was %s)"
 				% [role, JSON.stringify(_places_read.get(role, {})),
@@ -436,7 +436,7 @@ func design(role: String, another := false) -> void:
 		return
 	_design_errors.erase(role)
 	var others: Array = []
-	for r in SetPart.roles_of(_key):
+	for r: Variant in SetPart.roles_of(_key):
 		var e := ThingLibrary.read(String(make_of(String(r)).get("kept", "")))
 		if String(r) != role and not e.is_empty():
 			others.append({"name": String(e["name"]), "line": String(e.get("line", ""))})
@@ -491,7 +491,7 @@ func state_of_act(i: int) -> String:
 	var states := {}
 	for k in ks:
 		states[_maker.state_of(k)] = true
-	for st in ["failed", "running", "queued", "missing"]:
+	for st: Variant in ["failed", "running", "queued", "missing"]:
 		if states.has(st):
 			return st
 	return "made"
@@ -499,7 +499,7 @@ func state_of_act(i: int) -> String:
 
 ## Why act [param i]'s sound could not be made: its first window's reason.
 func why_act(i: int) -> String:
-	for k in (_keys[i] if i < _keys.size() and _keys[i] != null else PackedStringArray()):
+	for k: Variant in (_keys[i] if i < _keys.size() and _keys[i] != null else PackedStringArray()):
 		if not _maker.why(k).is_empty():
 			return _maker.why(k)
 	return ""
@@ -553,7 +553,7 @@ func chat_for(i: int) -> WriterChat:
 func _words_of(own: String) -> String:
 	if (_knobs["marks"] as Dictionary).has(own):
 		return String(_knobs["marks"][own])
-	for a in _acts:
+	for a: Variant in _acts:
 		if str(int((a as Dictionary).get("own", (a as Dictionary)["seed"]))) == own:
 			return String((a as Dictionary)["words"])
 	return ""
@@ -619,7 +619,7 @@ func _another_take(i: int) -> void:
 func _publish_live() -> void:
 	if _parts_rows != null:
 		# kept on the generic rows, which hand the playing studio what changed ([method PartRows.put])
-		for k in KEPT_ON:
+		for k: Variant in KEPT_ON:
 			var now: Dictionary = (_knobs[k] as Dictionary).duplicate(true)
 			if JSON.stringify(_parts_rows.value(String(KEPT_ON[k][0]), String(KEPT_ON[k][1]))) != JSON.stringify(now):
 				_parts_rows.put(String(KEPT_ON[k][0]), String(KEPT_ON[k][1]), now)
@@ -734,7 +734,7 @@ class Section extends PipelineSection:
 	## A row for each of the studio's things: designed, being designed, failed, or not designed yet.
 	func _thing_rows() -> Array:
 		var out: Array = []
-		for role in SetPart.roles_of(card._key):
+		for role: Variant in SetPart.roles_of(card._key):
 			var rl := String(role)
 			var r := PipelineRow.new()
 			r.key = "thing:" + rl
@@ -766,7 +766,7 @@ class Section extends PipelineSection:
 
 	func line() -> String:
 		var things := 0
-		for role in SetPart.roles_of(card._key):
+		for role: Variant in SetPart.roles_of(card._key):
 			if card.designed(String(role)) and not card.to_replace(String(role)):
 				things += 1
 		var made := 0
@@ -784,7 +784,7 @@ class Section extends PipelineSection:
 			card.design_head()
 		# the things first: the sounds are made on the set as they stand
 		var wanting := false
-		for role in SetPart.roles_of(card._key):
+		for role: Variant in SetPart.roles_of(card._key):
 			var replace := card.to_replace(String(role))
 			if (replace or not card.designed(String(role))) and not RoleDesign.running.has(card._design_key(String(role))):
 				wanting = true
@@ -798,7 +798,7 @@ class Section extends PipelineSection:
 	func busy() -> bool:
 		if HeadDesign.running.has(card._head_key) or card.planning():
 			return true
-		for role in SetPart.roles_of(card._key):
+		for role: Variant in SetPart.roles_of(card._key):
 			if RoleDesign.running.has(card._design_key(String(role))):
 				return true
 		return card._maker.busy()
@@ -815,7 +815,7 @@ class Section extends PipelineSection:
 	func missing() -> bool:
 		if not card.head_designed():
 			return true
-		for role in SetPart.roles_of(card._key):
+		for role: Variant in SetPart.roles_of(card._key):
 			if not card.designed(String(role)) or card.to_replace(String(role)):
 				return true
 		for i in card._keys.size():

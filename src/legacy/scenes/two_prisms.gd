@@ -64,7 +64,7 @@ const NOMINAL := 16.0      # design length (used to pace in auto mode, where the
 const FIELDS := {
 	"staging": {"label": "Staging", "type": "choice", "options": "STAGING", "default": null,
 		"blurb": "How the pair is staged: small prisms close together, a matched pair, or larger ones set apart."},
-	"tilt": {"label": "Tilt", "type": "num", "range": [-0.55, 0.55], "default": null,
+	"tilt": {"label": "Tilt", "type": "number", "range": [-0.55, 0.55], "default": null,
 		"blurb": "How far the line between the two prisms leans from level."},
 }
 

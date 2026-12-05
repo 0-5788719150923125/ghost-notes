@@ -105,7 +105,7 @@ static func problems(prep: Variant, the_players: PackedStringArray) -> PackedStr
 static func _named(people: Dictionary, who: String) -> Variant:
 	if people.has(who):
 		return people[who]
-	for k in people:
+	for k: Variant in people:
 		if String(k).to_lower() == who.to_lower():
 			return people[k]
 	return null

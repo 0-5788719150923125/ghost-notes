@@ -144,7 +144,7 @@ func build(source: String, image_size: Callable, title_override := "") -> void:
 	# picture takes that page as a frontispiece; otherwise the left page is the blank verso.
 	var first := 0
 	if not blocks.is_empty() and String(blocks[0]["kind"]) == "image" \
-			and String(blocks[0].get("placement", "")) == "full":
+			and String((blocks[0] as Dictionary).get("placement", "")) == "full":
 		_image_page(blocks[0])
 		first = 1
 	else:
@@ -210,7 +210,7 @@ func spreads() -> int:
 func _take_cover(blocks: Array) -> Array:
 	cover = {}
 	var out: Array = []
-	for b in blocks:
+	for b: Variant in blocks:
 		if String((b as Dictionary).get("placement", "")) == "cover":
 			if cover.is_empty():
 				cover = {"key": String(b["key"]), "prompt": String(b["prompt"])}
@@ -253,7 +253,7 @@ func _image_page(b: Dictionary) -> void:
 	var pg := _new_page("image")
 	pg["folio"] = 0
 	var inset := 74.0
-	pg["images"].append({"rect": Rect2(Vector2(inset, inset), PAGE - Vector2(inset, inset) * 2.0),
+	(pg["images"] as Array).append({"rect": Rect2(Vector2(inset, inset), PAGE - Vector2(inset, inset) * 2.0),
 		"key": String(b.get("key", "")), "prompt": String(b.get("prompt", "")), "full": true})
 
 
@@ -277,7 +277,7 @@ func _open_page(first := false) -> void:
 	_floats = []
 	var owed := _pending_float
 	_pending_float = []
-	for b in owed:
+	for b: Variant in owed:
 		_float(b)
 
 
@@ -308,7 +308,7 @@ func _space(lines: float) -> void:
 ## float it runs beside.
 func _span_at(y0: float, y1: float) -> Vector2:
 	var c := column(_p)
-	for r in _floats:
+	for r: Variant in _floats:
 		var rr: Rect2 = r
 		if y1 <= rr.position.y or y0 >= rr.end.y:
 			continue
@@ -333,7 +333,7 @@ func _title_block() -> void:
 	_y = y - _lh(fs) * 0.72
 	_set_line_words(title, fs, 0, true)
 	y = _y - _lh(fs) * 0.28
-	pg["labels"].append({"text": "~", "pos": Vector2(c.x, y + fs * 1.1), "fs": body_fs, "emph": 0,
+	(pg["labels"] as Array).append({"text": "~", "pos": Vector2(c.x, y + fs * 1.1), "fs": body_fs, "emph": 0,
 		"align_w": c.y - c.x, "tone": 0.55})
 	_y = y + fs * 1.1 + _lh(body_fs) * 2.2
 
@@ -484,7 +484,7 @@ func _paragraph(text: String, indent: bool, scene: bool) -> void:
 	var widths := PackedFloat64Array()
 	var gaps := PackedFloat64Array()
 	var marked := PackedFloat64Array()       # the room each word's footnote mark takes after it
-	for t in toks:
+	for t: Variant in toks:
 		var mw := _mark_room((t["cites"] as PackedInt32Array).size()) if (t as Dictionary).has("cites") else 0.0
 		widths.append(measure(String(t["text"]), int(t["emph"]), fs) + mw)
 		marked.append(mw)
@@ -558,7 +558,7 @@ func _set_line_words(text: String, fs: int, emph: int, center: bool, extra := {}
 	var sp := measure(" ", emph, fs)
 	var widths := PackedFloat64Array()
 	var gaps := PackedFloat64Array()
-	for t in toks:
+	for t: Variant in toks:
 		widths.append(measure(String(t["text"]), emph | int(t["emph"]), fs)
 			+ (_mark_room((t["cites"] as PackedInt32Array).size()) if (t as Dictionary).has("cites") else 0.0))
 		gaps.append(sp)
@@ -638,7 +638,7 @@ func _notes_new(toks: Array, from: int, to: int) -> Array:
 
 
 static func _has_note(list: Array, text: String) -> bool:
-	for e in list:
+	for e: Variant in list:
 		if String((e as Dictionary)["text"]) == text:
 			return true
 	return false
@@ -653,7 +653,7 @@ func _mark(cites: PackedInt32Array, at: Vector2, _fs: int) -> void:
 		if c < 0 or c >= notes.size():
 			continue
 		var label := ""
-		for e in list:
+		for e: Variant in list:
 			if String((e as Dictionary)["text"]) == notes[c]:
 				label = String(e["label"])
 		if label.is_empty():
@@ -672,7 +672,7 @@ func _mark(cites: PackedInt32Array, at: Vector2, _fs: int) -> void:
 ## Each page's notes at the foot of its text under a short rule, a line a label: its mark raised, its words hung after it - in
 ## sizes of the body they were set beside.
 func _set_notes() -> void:
-	for p in _foot:
+	for p: Variant in _foot:
 		var list: Array = _foot[p]
 		if list.is_empty():
 			continue
@@ -686,7 +686,7 @@ func _set_notes() -> void:
 		labels.append({"text": "", "rule": (c.y - c.x) * NOTE_RULE, "pos": Vector2(c.x, y + lh * NOTE_GAP * 0.4), "fs": nfs,
 			"emph": 0, "align_w": -1.0, "halign": HORIZONTAL_ALIGNMENT_LEFT, "tone": 0.45, "cite": true, "foot": true})
 		y += lh * NOTE_GAP
-		for e in list:
+		for e: Variant in list:
 			var first := true
 			for line in ((e as Dictionary)["lines"] as PackedStringArray):
 				var base := y + lh * 0.76
@@ -705,7 +705,7 @@ func _notes_h(list: Array) -> float:
 	if list.is_empty():
 		return 0.0
 	var n := 0
-	for e in list:
+	for e: Variant in list:
 		n += ((e as Dictionary)["lines"] as PackedStringArray).size()
 	return _note_lh(int((list[0] as Dictionary).get("body", body_fs))) * (NOTE_GAP + float(n))
 

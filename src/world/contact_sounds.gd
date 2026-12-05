@@ -104,7 +104,7 @@ var still: StillClock:
 func want(specs: Dictionary) -> void:
 	_specs = specs
 	var made := 0
-	for k in specs:
+	for k: Variant in specs:
 		if ready_for(k):
 			made += 1
 	status = "" if made == specs.size() else "making the studio's sounds: %d of %d" % [made, specs.size()]
@@ -114,7 +114,7 @@ func want(specs: Dictionary) -> void:
 ## it dies away over [constant RELEASE]. Each is held to how long its sound is ([method length_of]).
 func place(placed: Array) -> void:
 	_placed = []
-	for p in placed:
+	for p: Variant in placed:
 		var q := (p as Dictionary).duplicate()
 		q["len"] = length_of(String(q["key"]))
 		if not q.has("end"):
@@ -132,7 +132,7 @@ func place(placed: Array) -> void:
 	_placed_t0 = PackedFloat64Array()
 	_placed_end = PackedFloat64Array()
 	_placed_gain = PackedFloat64Array()
-	for q in _placed:
+	for q: Variant in _placed:
 		_placed_key.append(String(q["key"]))
 		_placed_t0.append(float(q["t0"]))
 		_placed_end.append(float(q["end"]))
@@ -153,7 +153,7 @@ static var _stamp := -1
 static func key_of(spec: Dictionary) -> String:
 	if _stamp < 0:
 		var text := ""
-		for f in [SCRIPT, "res://hosts/music/dsp.py"]:
+		for f: Variant in [SCRIPT, "res://hosts/music/dsp.py"]:
 			text += FileAccess.get_file_as_string(BundledHosts.path(f)) if not BundledHosts.path(f).is_empty() else ""
 		text += FileAccess.get_file_as_string(Synth.DIR.path_join(SET + ".json"))
 		_stamp = absi(text.hash())
@@ -166,10 +166,10 @@ static func spec_of(sound: Dictionary) -> Dictionary:
 	var out := sound.duplicate(true)
 	out["play"] = PLAY
 	var contacts: Array = []
-	for c in sound.get("contacts", []):
+	for c: Variant in sound.get("contacts", []):
 		var cc := (c as Dictionary).duplicate(true)
 		var lanes := {}
-		for k in (c as Dictionary)["lanes"]:
+		for k: Variant in (c as Dictionary)["lanes"]:
 			var src: PackedFloat32Array = (c as Dictionary)["lanes"][k]
 			var step := 0.001 if k == "force" else 0.0001
 			var arr: Array = []
@@ -181,7 +181,7 @@ static func spec_of(sound: Dictionary) -> Dictionary:
 		contacts.append(cc)
 	out["contacts"] = contacts
 	var hits: Array = []
-	for h in sound.get("hits", []):
+	for h: Variant in sound.get("hits", []):
 		var hh := (h as Dictionary).duplicate(true)
 		hh["t"] = snappedf(float(hh["t"]), 0.00001)
 		hh["speed"] = snappedf(float(hh["speed"]), 0.0001)
@@ -206,7 +206,7 @@ func pump() -> void:
 		WorkerThreadPool.wait_for_task_completion(_room_task)
 		_room_task = -1
 		_room = _room_box.get("frames", PackedVector2Array())
-	for k in _reading.keys():
+	for k: Variant in _reading.keys():
 		var job: Dictionary = _reading[k]
 		if WorkerThreadPool.is_task_completed(int(job["task"])):
 			WorkerThreadPool.wait_for_task_completion(int(job["task"]))
@@ -218,7 +218,7 @@ func pump() -> void:
 				want(_specs)
 	# a batch made: each of its windows read where it is near, or known made
 	var done_jobs := {}
-	for k in _making.keys():
+	for k: Variant in _making.keys():
 		var m: Dictionary = _making[k]
 		if Subprocess.alive(int(m["pid"])):
 			continue
@@ -240,7 +240,7 @@ func pump() -> void:
 			var e := String((one as Dictionary).get("error", "")) if one is Dictionary else ""
 			_failed[k] = e if not e.is_empty() else "the host stopped (its log: %s)" % String(m["log"])
 			status = "a studio sound could not be made: " + String(_failed[k])
-	for d in done_jobs:
+	for d: Variant in done_jobs:
 		DirAccess.remove_absolute(String(d))
 		DirAccess.remove_absolute(String(d).trim_suffix(".done.json") + ".spec.json")
 	if reads:
@@ -248,10 +248,10 @@ func pump() -> void:
 	# what must be made, soonest first, a batch at a time
 	var batch: Array = []
 	var pids := {}
-	for k in _making:
+	for k: Variant in _making:
 		pids[int((_making[k] as Dictionary)["pid"])] = true
 	var procs := pids.size()
-	for k in _order():
+	for k: Variant in _order():
 		if _on_disk.has(k) or _made_files.has(k) or _making.has(k) or _failed.has(k) or _inflight.has(k):
 			continue
 		if FileAccess.file_exists(wav_of(k)):
@@ -276,7 +276,7 @@ func _order() -> Array:
 	var out: Array = []
 	var seen := {}
 	var later: Array = []
-	for p in _placed:
+	for p: Variant in _placed:
 		var k := String((p as Dictionary)["key"])
 		if seen.has(k) or not _specs.has(k):
 			continue
@@ -286,7 +286,7 @@ func _order() -> Array:
 		else:
 			out.append(k)
 	out.append_array(later)
-	for k in _specs:
+	for k: Variant in _specs:
 		if not seen.has(k):
 			out.append(k)
 	return out
@@ -295,15 +295,15 @@ func _order() -> Array:
 ## The windows near the show read into frames; those far from it let go (read again when the show comes back to them).
 func _keep_near() -> void:
 	var near := {}
-	for p in _placed:
+	for p: Variant in _placed:
 		var t0 := float((p as Dictionary)["t0"])
 		var t1 := minf(t0 + float(p["len"]), float(p["end"]) + RELEASE)
 		if t1 >= now - BEHIND and t0 <= now + AHEAD:
 			near[String(p["key"])] = true
-	for k in _clips.keys():
+	for k: Variant in _clips.keys():
 		if not near.has(k):
 			_clips.erase(k)
-	for k in near:
+	for k: Variant in near:
 		if _clips.has(k) or _reading.has(k) or _failed.has(k):
 			continue
 		if _on_disk.has(k) or FileAccess.file_exists(wav_of(k)):
@@ -359,27 +359,27 @@ func _make(keys: Array) -> void:
 	if fail.is_empty() and (not FileAccess.file_exists(py) or script.is_empty()):
 		fail = "the music environment is not installed"
 	if not fail.is_empty():
-		for k in keys:
+		for k: Variant in keys:
 			_failed[String(k)] = fail
 		return
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(root))
 	var stem := ProjectSettings.globalize_path(wav_of(String(keys[0]))).get_basename()
 	var batch: Array = []
-	for k in keys:
+	for k: Variant in keys:
 		var spec := (_specs[String(k)] as Dictionary).duplicate()
 		spec["seed"] = String(k).hex_to_int() % 99991
 		spec["out"] = ProjectSettings.globalize_path(wav_of(String(k)))
 		batch.append(spec)
 	if not Files.write_text(stem + ".spec.json", JSON.stringify({"batch": batch, "done": stem + ".done.json"})).is_empty():
-		for k in keys:
+		for k: Variant in keys:
 			_failed[String(k)] = "could not write " + stem + ".spec.json"
 		return
 	var pid := Subprocess.start_logged(py, PackedStringArray(["-I", script, stem + ".spec.json"]), stem + ".log", "studio")
 	if pid <= 0:
-		for k in keys:
+		for k: Variant in keys:
 			_failed[String(k)] = "the music host could not start"
 		return
-	for k in keys:
+	for k: Variant in keys:
 		_making[String(k)] = {"pid": pid, "done": stem + ".done.json", "log": stem + ".log"}
 		_inflight[String(k)] = true
 
@@ -387,11 +387,7 @@ func _make(keys: Array) -> void:
 ## Whether this session may make sounds where they are kept: a read-only one (a test, an export) uses only those already
 ## made, unless [member root] was moved aside for it.
 static func writable() -> bool:
-	if root != ROOT:
-		return true
-	var tree := Engine.get_main_loop() as SceneTree
-	var st: Node = tree.root.get_node_or_null("Settings") if tree != null and tree.root != null else null
-	return st != null and not bool(st.call("is_read_only"))
+	return root != ROOT or Files.authors_writable()
 
 
 ## Whether sound [param key] is as ready as it will be: made, or known not to be makeable.
@@ -414,7 +410,7 @@ func ask(key: String, again := false) -> void:
 
 ## Every sound handed that is missing, asked to be made.
 func ask_missing() -> void:
-	for k in _specs:
+	for k: Variant in _specs:
 		if not ready_for(k):
 			ask(k, true)
 
@@ -452,7 +448,7 @@ static func make_all(acts: Array, geo: Dictionary, horizons := {}) -> Dictionary
 	var keys: Array = []
 	var starts: Array = []
 	var specs := {}
-	for m in made:
+	for m: Variant in made:
 		var w := keyed((m as Dictionary)["sound"], bool((m as Dictionary).get("open", false)))
 		keys.append(w["keys"])
 		starts.append(w["starts"])
@@ -467,7 +463,7 @@ static func keyed(sound: Dictionary, open: bool) -> Dictionary:
 	var ks := PackedStringArray()
 	var st := PackedFloat32Array()
 	var specs := {}
-	for w in windows_of(sound, open):
+	for w: Variant in windows_of(sound, open):
 		var spec := spec_of(w["sound"])
 		var k := key_of(spec)
 		ks.append(k)
@@ -498,15 +494,15 @@ static func windows_of(sound: Dictionary, open: bool) -> Array:
 		var i1 := int(ceil(b * lr)) + 2
 		var w := {"secs": b - a, "tail": float(sound.get("tail", 0.0)) if last else 0.0, "skip": pre,
 			"fade": [OVERLAP if k > 0 else 0.004, 0.03 if last else OVERLAP], "lane_rate": lr, "contacts": [], "hits": []}
-		for c in sound.get("contacts", []):
+		for c: Variant in sound.get("contacts", []):
 			var cc := (c as Dictionary).duplicate()
 			var lanes := {}
-			for key in (c as Dictionary)["lanes"]:
+			for key: Variant in (c as Dictionary)["lanes"]:
 				var src: PackedFloat32Array = (c as Dictionary)["lanes"][key]
 				lanes[key] = src.slice(mini(i0, src.size() - 1), mini(i1, src.size()))
 			cc["lanes"] = lanes
 			(w["contacts"] as Array).append(cc)
-		for h in sound.get("hits", []):
+		for h: Variant in sound.get("hits", []):
 			var t := float((h as Dictionary)["t"])
 			if t >= a - pre and t < b:
 				var hh := (h as Dictionary).duplicate()
@@ -525,7 +521,7 @@ const OPEN_LEAST := 60.0
 
 ## Whether every sound asked for is ready.
 func ready() -> bool:
-	for k in _specs:
+	for k: Variant in _specs:
 		if not ready_for(k):
 			return false
 	return true
@@ -626,11 +622,11 @@ func peak_at(t: float) -> Vector2:
 ## Let go: the player stopped and taken off its host, every job left to finish on its own.
 func stop() -> void:
 	_player.stop()
-	for k in _reading:
+	for k: Variant in _reading:
 		WorkerThreadPool.wait_for_task_completion(int((_reading[k] as Dictionary)["task"]))
 	_reading = {}
 	# a sound still being made goes on in its own process; another may wait for it no longer
-	for k in _making:
+	for k: Variant in _making:
 		_inflight.erase(k)
 	if _room_task >= 0:
 		WorkerThreadPool.wait_for_task_completion(_room_task)

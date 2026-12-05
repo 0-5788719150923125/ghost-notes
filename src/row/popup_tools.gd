@@ -155,7 +155,7 @@ func _cover_picture(words: String) -> Dictionary:
 	var key := PopupDesign.cover_key(c)
 	if not key.is_empty():
 		return {"key": key, "prompt": String(c["picture"]).strip_edges(), "placement": Illustrations.COVER, "own": true}
-	for b in Manuscript.blocks(Manuscript.read_part(words)):
+	for b: Variant in Manuscript.blocks(Manuscript.read_part(words)):
 		if String((b as Dictionary).get("placement", "")) == Illustrations.COVER:
 			return {"key": String(b["key"]), "prompt": String(b["prompt"]), "placement": Illustrations.COVER, "own": false}
 	return {}
@@ -164,7 +164,7 @@ func _cover_picture(words: String) -> Dictionary:
 func _cover(words: String, args: Dictionary) -> Dictionary:
 	var c := PopupDesign.cover_of(design).duplicate()
 	var said := PackedStringArray()
-	for k in ["scale", "x", "y"]:
+	for k: Variant in ["scale", "x", "y"]:
 		if not args.has(k):
 			continue
 		var lo := BoundBookPart.COVER_LEAST if k == "scale" else -1.0
@@ -218,21 +218,21 @@ func scenes_text(words: String) -> String:
 	out.append("The book's sizes (each kind's real height, meters): %s"
 		% (JSON.stringify(sizes) if sizes is Dictionary and not (sizes as Dictionary).is_empty() else "none named yet"))
 	out.append("")
-	for sc in _scenes(words):
+	for sc: Variant in _scenes(words):
 		var d: Dictionary = sc
 		var n := int(d["index"])
 		out.append("SCENE %d" % n)
 		out.append("Words: %s" % String(d["words"]))
 		if not String(d["brief"]).is_empty():
 			out.append("Brief: %s" % String(d["brief"]))
-		for m in d["marks"]:
+		for m: Variant in d["marks"]:
 			out.append("The script's own picture (%s): \"%s\"" % [String(m["role"]), String(m["prompt"])])
 		var entry := PopupDesign.scene_of(design, n)
 		out.append("A meter stands %.3f tall at the spine's depth on this spread." % PopupDesign.scale_of(entry))
 		if not PopupDesign.layered(entry):
 			out.append("Layers: none yet.")
 		else:
-			for l in _layers(n):
+			for l: Variant in _layers(n):
 				out.append("Layer %s: \"%s\" (%s) %s" % [String(l["layer"]), String(l["prompt"]), _painted_said(String(l["key"])),
 					JSON.stringify(_geometry(l["piece"]))])
 		out.append("")
@@ -260,16 +260,16 @@ func _scenes(words: String) -> Array:
 		return String(b.get("placement", "")) != "cover")
 	var out: Array = []
 	var i := 0
-	for sc in PopupLayout.scenes_of(blocks):
+	for sc: Variant in PopupLayout.scenes_of(blocks):
 		var said := PackedStringArray()
-		for b in sc["text"]:
+		for b: Variant in sc["text"]:
 			said.append(String((b as Dictionary).get("text", "")))
-		var brief: Array = sc.get("brief", [])
+		var brief: Array = (sc as Dictionary).get("brief", [])
 		var marks: Array = []
-		for b in sc["art"]:
-			marks.append({"role": "floor" if String(b.get("placement", "")) == "floor" else "scenery",
+		for b: Variant in sc["art"]:
+			marks.append({"role": "floor" if String((b as Dictionary).get("placement", "")) == "floor" else "scenery",
 				"prompt": String(b["prompt"])})
-		for b in sc["pops"]:
+		for b: Variant in sc["pops"]:
 			marks.append({"role": "cut-out", "prompt": String(b["prompt"])})
 		out.append({"index": i, "words": " ".join(said), "brief": String((brief[0] as Dictionary)["prompt"])
 			if not brief.is_empty() else "",
@@ -282,7 +282,7 @@ func _scenes(words: String) -> Array:
 func _layers(n: int) -> Array:
 	var entry := PopupDesign.scene_of(design, n)
 	var out: Array = []
-	for role in ["back", "floor"]:
+	for role: Variant in ["back", "floor"]:
 		if entry.get(role) is Dictionary and not String((entry[role] as Dictionary).get("picture", "")).is_empty():
 			out.append(_layer(role, role, entry[role]))
 	var pieces: Array = entry.get("pieces", []) if entry.get("pieces") is Array else []
@@ -321,14 +321,14 @@ func _stand(words: String, args: Dictionary) -> Dictionary:
 	while spreads.size() <= n:
 		spreads.append({})
 	var entry: Dictionary = (spreads[n] as Dictionary).duplicate(true) if spreads[n] is Dictionary else {}
-	for role in ["back", "floor"]:
+	for role: Variant in ["back", "floor"]:
 		if args.get(role) is Dictionary:
 			entry[role] = args[role]
 	if (args.get("scale") is float or args.get("scale") is int) and float(args["scale"]) > 0.0:
 		entry["scale"] = float(args["scale"])
 	if args.get("sizes") is Dictionary:
 		var sizes: Dictionary = design.get("sizes", {}) if design.get("sizes") is Dictionary else {}
-		for k in args["sizes"]:
+		for k: Variant in args["sizes"]:
 			if (args["sizes"][k] is float or args["sizes"][k] is int) and float(args["sizes"][k]) > 0.0:
 				sizes[String(k).strip_edges().to_lower()] = float(args["sizes"][k])
 		design["sizes"] = sizes
@@ -344,7 +344,7 @@ func _stand(words: String, args: Dictionary) -> Dictionary:
 	var said := PackedStringArray()
 	var words_z := (PopupLayout.TEXT_TOP - 0.5) * BookKit.PAGE_H - 0.02
 	var heights := _heights(n, words_z)
-	for l in _layers(n):
+	for l: Variant in _layers(n):
 		var key := String(l["key"])
 		var st := String(state.call(key)) if state.is_valid() else "missing"
 		if st == "missing" or st == "error":
@@ -377,7 +377,7 @@ func _heights(n: int, words_z: float) -> Dictionary:
 	var pieces: Array = []
 	var asks := PackedFloat32Array()
 	var aspects := PackedFloat32Array()
-	for l in _layers(n):
+	for l: Variant in _layers(n):
 		if String(l["role"]) != "piece" or bool((l["piece"] as Dictionary).get("hidden", false)):
 			continue
 		var shape := _shape_of(String(l["key"]))
@@ -437,7 +437,7 @@ func _wait(words: String, args: Dictionary) -> Dictionary:
 	var tree := Engine.get_main_loop() as SceneTree
 	while Time.get_ticks_msec() < until:
 		var waiting := false
-		for l in _layers(n):
+		for l: Variant in _layers(n):
 			var st := String(state.call(String(l["key"]))) if state.is_valid() else "ready"
 			if st == "queued" or st == "running":
 				waiting = true
@@ -445,7 +445,7 @@ func _wait(words: String, args: Dictionary) -> Dictionary:
 			break
 		await tree.process_frame
 	var said := PackedStringArray()
-	for l in _layers(n):
+	for l: Variant in _layers(n):
 		var key := String(l["key"])
 		var st := String(state.call(key)) if state.is_valid() else "ready"
 		var line := "Layer %s: %s" % [String(l["layer"]), _painted_said(key)]
@@ -462,7 +462,7 @@ func _look(words: String, args: Dictionary) -> Dictionary:
 	if DisplayServer.get_name() == "headless":
 		return {"text": "This session can take no pictures."}
 	var views: Array = []
-	for v in (args.get("views", VIEWS) as Array):
+	for v: Variant in (args.get("views", VIEWS) as Array):
 		if VIEWS.has(String(v)):
 			views.append(String(v))
 	if views.is_empty():
@@ -481,7 +481,7 @@ func _refine(words: String, args: Dictionary) -> Dictionary:
 		return {"error": "There is no scene %d." % n}
 	var which := String(args.get("layer", "")).strip_edges()
 	var found: Dictionary = {}
-	for l in _layers(n):
+	for l: Variant in _layers(n):
 		if String(l["layer"]) == which:
 			found = l
 	if found.is_empty():

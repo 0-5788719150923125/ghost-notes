@@ -38,11 +38,11 @@ const FIELDS := {
 		"blurb": "How many planes and how thick they sit: a few big slabs, a stack, or a deep stack receding."},
 	"profile": {"label": "Profile", "type": "choice", "options": "PROFILES", "default": null,
 		"blurb": "The line each plane's edge follows: smooth swells, ridges or terraces."},
-	"terraces": {"label": "Terraces", "type": "num", "range": [4, 11], "default": null,
+	"terraces": {"label": "Terraces", "type": "whole", "range": [4, 11], "default": null,
 		"blurb": "How many treads a terraced edge steps through, when the profile is terraces."},
-	"waves": {"label": "Waves", "type": "num", "range": [1.0, 5.5], "default": null,
+	"waves": {"label": "Waves", "type": "number", "range": [1.0, 5.5], "default": null,
 		"blurb": "How many swells run across each plane's edge."},
-	"scroll": {"label": "Scroll speed", "type": "num", "range": [0.15, 0.45], "default": null,
+	"scroll": {"label": "Scroll speed", "type": "number", "range": [0.15, 0.45], "default": null,
 		"blurb": "How fast the planes' edges slide sideways."},
 }
 

@@ -5,11 +5,10 @@ class_name SoundEffects
 ## sound designer writes a PATCH - a recipe of the one sound schema the synthesizer reads (data/sounds/), `{play: "patch",
 ## ...}`, its sources and fields the set's rows ([member SOURCES], [member FIELDS]) - and the music host makes it into
 ## sound (hosts/music/sound.py), heard by the show as what it made. Each sound is kept by its words' key ([method key_of]) in a
-## folder of its own under [member root]:
-## `sound.json` (`{words, versions: [{patch, at}], used}`), each version's sound `v<N>.wav` and what it sounds like
-## `v<N>.json` (the heard numbers), the draft the designer is working on (`draft.wav`, `draft.json`) and the designer's
-## conversation ([WriterChat], `chat.json`). The same words are the same sound on every note, as a picture's are. A version is
-## kept, never deleted; which one plays is the sound's `used`.
+## folder of its own under [member root]: its versions by the one keeper ([KeptVersions], [member KEPT]: each a patch, beside
+## them the sound's `words` and `level`), each version's sound `v<N>.wav` and what it sounds like `v<N>.json` (the heard
+## numbers), the draft the designer is working on (`draft.wav`, `draft.json`) and the designer's conversation ([WriterChat],
+## `chat.json`). The same words are the same sound on every note, as a picture's are. A version is kept, never deleted.
 ##
 ## Read once and held ([method entry]); written whole by rename. A patch is made into sound on its own process ([method render]),
 ## never on this thread, and a WAV is read into frames on a worker ([method frames_of]).
@@ -17,7 +16,10 @@ class_name SoundEffects
 const ENV := "music_venv"
 const VENV := "user://music_venv"
 const SCRIPT := "res://hosts/music/sound.py"
-const FILE := "sound.json"
+## A sound's versions, each a patch.
+static var KEPT := KeptVersions.new("patch", "Made by hand")
+## Where a sound kept its versions before the keeper: read once and kept again by it ([method _kept]).
+const OLD_FILE := "sound.json"
 ## A sound mark in a note's words: group 1 its words (the desk's `sound:` mark, [constant ScriptMarks.REGISTRY] `desk_sound`).
 const MARK := "<!--\\s*sound\\s*:\\s*([^>]*?)\\s*-->"
 ## The patches' sound set, read by the music host too (data/sounds/effects.json, hosts/music/sound_sets.py): a patch is a
@@ -43,7 +45,7 @@ const LEVEL_RANGE := Vector2(-24.0, 12.0)
 const ROOT := "user://sound_effects"
 ## Where the sounds are kept: a test's own folder, never the author's.
 static var root := ROOT
-static var _held := {}          # key -> entry, read once
+static var _looked := {}        # folders looked at for OLD_FILE
 
 
 static func _read_set() -> Dictionary:
@@ -66,11 +68,7 @@ static func migrated(patch: Dictionary) -> bool:
 ## Whether this process may write the sounds: one moved aside ([member root], a test's own) always; the author's only from a
 ## session that may write the author's things, as [method Library.writable] says.
 static func writable() -> bool:
-	if root != ROOT:
-		return true
-	var tree := Engine.get_main_loop() as SceneTree
-	var s: Node = tree.root.get_node_or_null("Settings") if tree != null and tree.root != null else null
-	return s != null and not bool(s.call("is_read_only"))
+	return root != ROOT or Files.authors_writable()
 
 
 ## The key of a sound for [param words]: the same words, however wrapped, are the same sound.
@@ -98,36 +96,37 @@ static func folder(key: String) -> String:
 	return ProjectSettings.globalize_path(root.path_join(key))
 
 
-## Sound [param key] as kept: `{words, versions: [{patch, at}], used}` ({} for one never made). Read once and held; a version
-## kept before its patch named its play is brought to the recipe's shape ([method migrated]) and written back, once.
+## Sound [param key] as kept: `{words, level, versions: [{patch, note, by, at}], used}` ({} for one never made).
 static func entry(key: String) -> Dictionary:
-	if _held.has(key):
-		return _held[key]
-	var p := folder(key).path_join(FILE)
-	var e := {}
-	if FileAccess.file_exists(p):
-		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
+	return KeptVersions.entry(_kept(key))
+
+
+## Sound [param key]'s folder. A sound kept in [constant OLD_FILE] is kept again by the keeper the first time it is looked at,
+## its patches brought to the recipe's shape ([method migrated]); held, and written where the session may write.
+static func _kept(key: String) -> String:
+	var dir := folder(key)
+	if _looked.has(dir):
+		return dir
+	_looked[dir] = true
+	var old := dir.path_join(OLD_FILE)
+	if KeptVersions.versions(dir).is_empty() and FileAccess.file_exists(old):
+		var j: Variant = JSON.parse_string(FileAccess.get_file_as_string(old))
 		if j is Dictionary and (j as Dictionary).get("versions") is Array:
-			e = j
-			var changed := false
-			for v in e["versions"]:
+			for v: Variant in (j as Dictionary)["versions"]:
 				if v is Dictionary and (v as Dictionary).get("patch") is Dictionary:
-					changed = migrated(v["patch"]) or changed
-			if changed:
-				_write(key, e)
-	_held[key] = e
-	return e
+					migrated((v as Dictionary)["patch"])
+			KeptVersions.put(dir, j)
+	return dir
 
 
 ## The versions of sound [param key], the first first.
 static func versions(key: String) -> Array:
-	return entry(key).get("versions", []) as Array
+	return KeptVersions.versions(_kept(key))
 
 
 ## The version of sound [param key] that plays (0-based), -1 for none.
 static func used(key: String) -> int:
-	var n := versions(key).size()
-	return clampi(int(entry(key).get("used", n - 1)), -1, n - 1) if n > 0 else -1
+	return KeptVersions.used(_kept(key))
 
 
 ## Version [param v] of sound [param key]'s patch ({} for none; -1 the one used).
@@ -137,19 +136,13 @@ static func patch_of(key: String, v := -1) -> Dictionary:
 	return ((vs[i] as Dictionary).get("patch", {}) as Dictionary) if i >= 0 and i < vs.size() else {}
 
 
-## A new version of sound [param key] (said by [param words]) from [param patch], used from now: its index (-1 in a session
-## that may not write).
-static func add_version(key: String, words: String, patch: Dictionary) -> int:
-	if not writable():
-		return -1
-	var e := entry(key).duplicate(true)
-	e["words"] = words
-	var vs: Array = e.get("versions", [])
-	vs.append({"patch": patch.duplicate(true), "at": int(Time.get_unix_time_from_system())})
-	e["versions"] = vs
-	e["used"] = vs.size() - 1
-	_write(key, e)
-	return vs.size() - 1
+## [param patch] a version of sound [param key] (said by [param words]), asked for by [param note] and made by [param by] ("" a
+## hand), used from now: its index (one it is already chosen again), -1 in a session that may not write.
+static func add_version(key: String, words: String, patch: Dictionary, note := "", by := "") -> int:
+	var v := KEPT.add(_kept(key), patch, note, by)
+	if v >= 0 and String(entry(key).get("words", "")) != words:
+		KeptVersions.put(_kept(key), {"words": words})
+	return v
 
 
 ## How loud sound [param key] is played, dB over as it was made (0 as made): the author's, kept with the sound and never in its
@@ -160,31 +153,13 @@ static func level_of(key: String) -> float:
 
 ## Sound [param key] played [param db] over as it was made.
 static func set_level(key: String, db: float) -> void:
-	var e := entry(key).duplicate(true)
-	if e.is_empty():
-		return
-	e["level"] = clampf(db, LEVEL_RANGE.x, LEVEL_RANGE.y)
-	_write(key, e)
+	if not versions(key).is_empty():
+		KeptVersions.put(_kept(key), {"level": clampf(db, LEVEL_RANGE.x, LEVEL_RANGE.y)})
 
 
 ## Version [param v] of sound [param key] plays from now.
 static func use(key: String, v: int) -> void:
-	var e := entry(key).duplicate(true)
-	if v < 0 or v >= (e.get("versions", []) as Array).size():
-		return
-	e["used"] = v
-	_write(key, e)
-
-
-static func _write(key: String, e: Dictionary) -> void:
-	if not writable():
-		return
-	var dir := folder(key)
-	DirAccess.make_dir_recursive_absolute(dir)
-	var p := dir.path_join(FILE)
-	if not Files.write_text(p, JSON.stringify(e, "\t")).is_empty():
-		return
-	_held[key] = e
+	KEPT.use(_kept(key), v)
 
 
 ## Version [param v]'s sound file (-1 the one used): its path, made or not.
@@ -206,7 +181,7 @@ static func made(key: String) -> Dictionary:
 ## sound (what a desk plays, at its level in dB, and the voice waits for).
 static func made_in(text: String) -> Dictionary:
 	var out := {}
-	for m in marks_in(text):
+	for m: Variant in marks_in(text):
 		var got := made(String((m as Dictionary)["key"]))
 		if not got.is_empty():
 			out[String(m["key"])] = {"wav": got["wav"], "secs": got["secs"], "tail": got["tail"],

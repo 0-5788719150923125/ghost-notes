@@ -319,7 +319,7 @@ static func tool_ok(key: String) -> bool:
 	var provides: Array = row.get("provides", [])
 	if provides.is_empty():
 		return false
-	for p in provides:
+	for p: Variant in provides:
 		if tool_path(key, String(p)).is_empty():
 			return false
 	return true
@@ -398,7 +398,7 @@ static func pick_pypi(doc: Dictionary, plat: String) -> Dictionary:
 	if pattern.is_empty():
 		return {"error": "no %s build for %s" % [project, plat]}
 	var re := RegEx.create_from_string(pattern)
-	for f in doc.get("urls", []):
+	for f: Variant in doc.get("urls", []):
 		var file: Dictionary = f
 		var name := String(file.get("filename", ""))
 		if not name.ends_with(".whl") or bool(file.get("yanked", false)):
@@ -420,7 +420,7 @@ static func pick_pypi(doc: Dictionary, plat: String) -> Dictionary:
 static func pick_github(doc: Dictionary, pattern: String) -> Dictionary:
 	var re := RegEx.create_from_string(pattern)
 	var best := {}
-	for a in doc.get("assets", []):
+	for a: Variant in doc.get("assets", []):
 		var asset: Dictionary = a
 		var name := String(asset.get("name", ""))
 		var m := re.search(name)
@@ -615,7 +615,7 @@ static func _find_bin(root: String, name: String) -> String:
 ## which is how a new Mathlib waits a day for its REPL instead of breaking the workbench.
 static func pick_mathlib(releases: Array, repl_tags: Array) -> Dictionary:
 	var best := ""
-	for r in releases:
+	for r: Variant in releases:
 		var rel: Dictionary = r if r is Dictionary else {}
 		var tag := String(rel.get("tag_name", ""))
 		if tag.is_empty() or bool(rel.get("draft", false)) or bool(rel.get("prerelease", false)):
@@ -675,7 +675,7 @@ static func repl_path(key := "mathlib") -> String:
 static func workbench_digest(row: Dictionary, tag: String) -> String:
 	var text := tag + "\n"
 	var dir := String(row.get("workbench", ""))
-	for f in ["lakefile.toml", "Ghost.lean"]:
+	for f: Variant in ["lakefile.toml", "Ghost.lean"]:
 		text += FileAccess.get_file_as_string(dir.path_join(f)) + "\n"
 	return text.sha256_text()
 
@@ -736,7 +736,7 @@ static func python_exe() -> String:
 static func _python_in(dir: String) -> String:
 	var names := ["python.exe"] if Deps.platform() == "windows" \
 		else ["bin/python" + PYTHON, "bin/python3"]
-	for rel in names:
+	for rel: Variant in names:
 		var p := dir.path_join(rel)
 		if FileAccess.file_exists(p):
 			return p
@@ -780,11 +780,11 @@ static func env_digest(row: Dictionary) -> String:
 	var req := String(row.get("requirements", ""))
 	if not req.is_empty():
 		text += FileAccess.get_file_as_string(req) + "\n"
-	for p in row.get("packages", []):
+	for p: Variant in row.get("packages", []):
 		text += String(p) + "\n"
-	for c in row.get("post", []):
+	for c: Variant in row.get("post", []):
 		text += " ".join(PackedStringArray((c as Dictionary).get("args", []))) + "\n"
-	for f in row.get("files", []):
+	for f: Variant in row.get("files", []):
 		text += String((f as Dictionary).get("sha256", "")) + "\n"
 	return text.sha256_text()
 
@@ -799,7 +799,7 @@ static func env_ready(row: Dictionary) -> bool:
 	var stamp := read_json(venv.path_join(STAMP))
 	if String(stamp.get("digest", "")) != env_digest(row):
 		return false
-	for f in row.get("files", []):
+	for f: Variant in row.get("files", []):
 		if not FileAccess.file_exists(file_path(String((f as Dictionary).get("key", "")))):
 			return false
 	return true
@@ -814,8 +814,8 @@ static func write_stamp(row: Dictionary) -> void:
 
 ## Where a data file an environment needs lands, by its key in that environment's `files`.
 static func file_path(file_key: String) -> String:
-	for row in Deps.MANAGED:
-		for f in (row as Dictionary).get("files", []):
+	for row: Variant in Deps.MANAGED:
+		for f: Variant in (row as Dictionary).get("files", []):
 			if String((f as Dictionary).get("key", "")) == file_key:
 				return models_dir().path_join(String(f["file"]))
 	return ""

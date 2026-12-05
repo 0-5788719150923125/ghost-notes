@@ -101,7 +101,7 @@ func _measure(verts: PackedVector3Array, normals: PackedVector3Array, built: Tra
 			for dx in range(-1, 2):
 				for dy in range(-1, 2):
 					for dz in range(-1, 2):
-						for si in cells.get(at + Vector3i(dx, dy, dz), PackedInt32Array()):
+						for si: Variant in cells.get(at + Vector3i(dx, dy, dz), PackedInt32Array()):
 							var d := world_places[vi].distance_squared_to(source[si])
 							if d < least or (d == least and si < closest):
 								least = d

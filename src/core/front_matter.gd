@@ -53,10 +53,10 @@ static func split(raw: String) -> Dictionary:
 	var lines := _lines(text)
 	var out := {"has": false, "head": "", "body": text, "open": -1, "close": -1,
 		"nl": nl, "bom": bom, "open_fence": "---", "fence": "---"}
-	if lines.is_empty() or lines[0].strip_edges() != "---":
+	if lines.is_empty() or String(lines[0]).strip_edges() != "---":
 		return out
 	for i in range(1, lines.size()):
-		var t: String = lines[i].strip_edges()
+		var t := String(lines[i]).strip_edges()
 		if t == "---" or t == "...":
 			out.has = true
 			out.open = 0
@@ -221,7 +221,7 @@ static func create(path: String, value: Variant, body: String, template := "",
 		raw = put_body(template, body)
 		if raw.is_empty():
 			return "the document being saved from mixes line endings - save it from a draft"
-	for f in fields:
+	for f: Variant in fields:
 		if not String(fields[f]).is_empty() and not _has_key(raw, String(f)):
 			raw = put_block(raw, String(fields[f]), String(f))
 	return _commit(path, put_block(raw, value, key))

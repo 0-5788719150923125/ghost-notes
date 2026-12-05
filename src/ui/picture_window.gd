@@ -65,7 +65,7 @@ func fill(heading: String, path: String, words: String, at: int, count: int, not
 	bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	bar.add_theme_constant_override("separation", 8)
 	col.add_child(bar)
-	for dir in [-1, 1]:
+	for dir: Variant in [-1, 1]:
 		if step.is_valid():
 			var b := Button.new()
 			b.text = "‹ previous" if dir < 0 else "next ›"
@@ -77,7 +77,7 @@ func fill(heading: String, path: String, words: String, at: int, count: int, not
 			var v := Label.new()
 			v.text = "%s %d of %d%s" % [counted, at + 1, count, ("  " + note) if not note.is_empty() else ""]
 			bar.add_child(v)
-	for b in extras:
+	for b: Variant in extras:
 		bar.add_child(b as Control)
 	if Capabilities.desktop() and img != null and not img.is_empty():
 		var shown := Button.new()

@@ -115,10 +115,10 @@ func capture() -> Dictionary:
 	if _parts_rows != null:
 		out.erase("seed")
 		out.erase("things")
-		for part in PARTS:
+		for part: Variant in PARTS:
 			out.erase(part)
 	# a part kept as its own says nothing in the block
-	for part in PARTS:
+	for part: Variant in PARTS:
 		if out.has(part) and (out[part] as Dictionary).is_empty():
 			out.erase(part)
 	return out
@@ -129,12 +129,12 @@ func apply(cfg: Dictionary) -> void:
 	if cfg.has("seed") and _parts_rows == null:
 		_knobs["seed"] = int(cfg["seed"])
 	if cfg.get("things") is Dictionary and _parts_rows == null:
-		for role in (cfg["things"] as Dictionary):
+		for role: Variant in (cfg["things"] as Dictionary):
 			var c: Variant = (cfg["things"] as Dictionary)[role]
 			if DispatchSet.MAKE_SALTS.has(String(role)) and PropMakes.valid_for(String(role), c) \
 				and not (c as Dictionary).is_empty():
 				_knobs["things"][String(role)] = (c as Dictionary).duplicate(true)
-	for part in PARTS:
+	for part: Variant in PARTS:
 		_knobs[part] = Roll.clean_spec(PARTS[part], cfg.get(part)) if _parts_rows == null else {}
 	_show_knobs()
 
@@ -170,7 +170,7 @@ func desk_seed() -> int:
 func document() -> Dictionary:
 	var pictures := {}
 	var clips := {}
-	for im in ScreensPart.pictures_in(_body()):
+	for im: Variant in ScreensPart.pictures_in(_body()):
 		var key := String((im as Dictionary)["key"])
 		if (im as Dictionary).has("clip"):
 			var clip := Illustrations.clip_of(key)
@@ -182,7 +182,7 @@ func document() -> Dictionary:
 			pictures[key] = ProjectSettings.globalize_path(path)
 	var out := {"seed": desk_seed(), "things": things().duplicate(true), "pictures": pictures, "clips": clips, "head": _head(),
 		"films": films().duplicate(true), "sounds": SoundEffects.made_in(_body())}
-	for p in PARTS:
+	for p: Variant in PARTS:
 		out[p] = part(p)
 	return out
 
@@ -216,7 +216,7 @@ func things() -> Dictionary:
 	# be)
 	var out := {}
 	var kept: Variant = _parts_rows.value("dispatch", "things")
-	for role in (kept as Dictionary if kept is Dictionary else {}):
+	for role: Variant in (kept as Dictionary if kept is Dictionary else {}):
 		var c: Variant = (kept as Dictionary)[role]
 		if DispatchSet.MAKE_SALTS.has(String(role)) and c is Dictionary and not (c as Dictionary).is_empty() \
 				and PropMakes.valid_for(String(role), c):
@@ -400,7 +400,7 @@ func _redress_live() -> void:
 	if _panel == null or not is_instance_valid(_panel):
 		return
 	var live := {"seed": desk_seed(), "things": things(), "films": _films}
-	for p in PARTS:
+	for p: Variant in PARTS:
 		live[p] = part(p)
 	_panel.publish_live("dispatch", live, true)
 

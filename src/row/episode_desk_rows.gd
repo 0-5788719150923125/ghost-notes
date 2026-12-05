@@ -141,7 +141,7 @@ class Section extends PipelineSection:
 
 	func rows() -> Array:
 		var out: Array = []
-		for k in card.to_replace():
+		for k: Variant in card.to_replace():
 			var kind := String(k)
 			var r := PipelineRow.new()
 			r.key = "thing:" + kind
@@ -169,14 +169,14 @@ class Section extends PipelineSection:
 		return "%d thing%s unlocked from the episode before, to design again" % [n, "" if n == 1 else "s"]
 
 	func make() -> void:
-		for k in card.to_replace():
+		for k: Variant in card.to_replace():
 			card.design(String(k))
 
 	func make_tip() -> String:
 		return "Design another of each thing unlocked from the episode before, each by an agent."
 
 	func busy() -> bool:
-		for k in card.to_replace():
+		for k: Variant in card.to_replace():
 			if RoleDesign.running.has(card._design_key(String(k))):
 				return true
 		return false

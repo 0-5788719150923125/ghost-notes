@@ -57,11 +57,17 @@ static func held(path: String, read: Callable) -> Variant:
 	return v
 
 
+## The Settings autoload, found by its node so a script naming it compiles where no autoload is up (a bare `--script` run's
+## first lines); null there.
+static func settings() -> Node:
+	var tree := Engine.get_main_loop() as SceneTree
+	return tree.root.get_node_or_null("Settings") if tree != null and tree.root != null else null
+
+
 ## Whether this process may write the author's things: where the Settings autoload runs, it is no read-only session (a render, a
 ## test probe); a process without it (a script run on its own) may not.
 static func authors_writable() -> bool:
-	var tree := Engine.get_main_loop() as SceneTree
-	var s: Node = tree.root.get_node_or_null("Settings") if tree != null and tree.root != null else null
+	var s := settings()
 	return s != null and not bool(s.call("is_read_only"))
 
 

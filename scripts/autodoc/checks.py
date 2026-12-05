@@ -11,7 +11,8 @@ from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, NamedTuple, Optional, Tuple
 
 from autodoc import types
-from autodoc.base import LEGACY, ROOT, SCENES_DIR, SCRIPTS, control, folder_of, script_paths, stack_folders, warn
+from autodoc.base import (LEGACY, ROOT, SCENES_DIR, SCRIPTS, _write_if_changed, control, folder_of, script_paths, stack_folders,
+                           warn)
 from autodoc.maps import BOOT, FOLDERS, FRAME_HOOKS, HANDED, HOT_PATH, UPWARD
 from autodoc.gd import autoloads, code_of, const, find, format_definitions, format_parts, pairs, script_at, text
 
@@ -377,23 +378,23 @@ def _scene_field_problems(text_: str, name: str, declaration: Optional[Dict[str,
     against the `{"field": k}` its steps and params read, a number's `type` a [Types] name, its tables its own.
     Pure, so its control runs on a made-up scene."""
     out = []
-    where = "FIELDS"
+    where = "declaration's fields" if declaration is not None else "FIELDS"
+    rows = declaration.get("fields", {}) if declaration is not None else const(text_, "FIELDS", {})
+    # a choice is read as a choice, a row of any number type ([Types]) as a number
+    fields = {k: dict(row, type="choice" if row.get("type") == "choice" else "num") if isinstance(row, dict) else {}
+              for k, row in rows.items()}
+    for k, row in rows.items():
+        if isinstance(row, dict) and row.get("type") != "choice" and types.control(row.get("type")) != "number":
+            out.append(f"{name}'s {where} `{k}` is a {row.get('type')!r}: a scene's setting is a choice or a number type")
     if declaration is not None:
-        where = "declaration's fields"
-        fields = {k: dict(row, type="choice" if row.get("type") == "choice" else "num") if isinstance(row, dict) else {}
-                  for k, row in declaration.get("fields", {}).items()}
         read = _declared_reads([declaration.get("steps", []), declaration.get("params", {})], set())
         reads = {"choice": {k for k in read if fields.get(k, {}).get("type") == "choice"},
                  "num": {k for k in read if fields.get(k, {}).get("type") != "choice"}}
         tables = set(declaration.get("tables", {}))
-        for k, row in declaration.get("fields", {}).items():
-            if isinstance(row, dict) and row.get("type") != "choice" and not types.known(row.get("type")):
-                out.append(f"{name}'s declaration's fields `{k}` is a {row.get('type')!r}: a number's type is a Types name")
     else:
         code = code_of(text_)
         reads = {"choice": set(re.findall(r'\bchoice\("(\w+)"', code)),
                  "num": set(re.findall(r'(?<![\w.])number\("(\w+)"', code))}
-        fields = const(text_, "FIELDS", {})
         tables = set(re.findall(r"^const (\w+)\b", text_, re.M))
     for kind, verb in (("choice", "chooses"), ("num", "numbers")):
         for k in sorted(reads[kind]):
@@ -604,6 +605,32 @@ def check_note_rows() -> None:
         if isinstance(rows, dict):
             for problem in _note_row_problems(rows):
                 warn(f"{path.relative_to(ROOT).as_posix()}: {problem}")
+
+
+# The one form, and what only it makes: a slider or a number box.
+FORM = "src/ui/schema_form.gd"
+FORM_MADE = re.compile(r"\b(HSlider|VSlider|SpinBox)\.new\(\)")
+
+
+def _hand_built(rel: str, text_: str) -> List[str]:
+    """What script [rel] (its source [text_]) makes that only the form makes: each slider or number box, comments aside."""
+    return [] if rel == FORM else FORM_MADE.findall(code_of(text_))
+
+
+def check_one_form() -> None:
+    """ONE FORM DRAWS EVERY SETTING (next/small_core.md, step 1): no script under src/ but [SchemaForm] makes an `HSlider`, a
+    `VSlider` or a `SpinBox`. A setting is a row naming its type in `data/types.json`, drawn by the form (`SchemaForm.bound`).
+
+    The control, run first: a planted `HSlider.new()` outside the form must be caught, the same inside it must not, and one in
+    a comment must not.
+    """
+    planted = "func f() -> void:\n\tvar s := HSlider.new()\n"
+    control("check_one_form", _hand_built("src/a/a.gd", planted) == ["HSlider"] and not _hand_built(FORM, planted)
+            and not _hand_built("src/a/a.gd", "# var s := SpinBox.new()\n"))
+    for path in script_paths():
+        rel = path.relative_to(ROOT).as_posix()
+        for made in _hand_built(rel, script_at(path).text):
+            warn(f"{rel}: makes a {made} by hand - every setting is a row the one form draws (SchemaForm.bound, {FORM})")
 
 
 # Where the user's data is, under the OS's data path.
@@ -1192,7 +1219,7 @@ HOT_HIT = re.compile(r"(?:(?P<a>\w+)\s+is\s+\w+|(?P<b>\w+)\s*!=\s*null|not\s+(?P
 HOT_HELD = re.compile(r"(?P<x>[\w.]+)\.get\((?P<k>[^(),]+)(?:,.*)?\)|(?P<y>[\w.]+)\[(?P<j>[^\[\]]+)\]|(?:self\.)?(?P<m>_\w+)")
 HOT_EMPTY = re.compile(r"(?:self\.)?(?P<m>_\w+)\s*=\s*(?:null|false|-1(?:\.0)?|\{\}|\[\]|\"\")")
 HOT_TOOK = re.compile(r"(?P<a>\w+)\s*==\s*null|not\s+(?P<b>\w+)|(?P<c>\w+)\.is_empty\(\)")
-HOT_DRAIN = re.compile(r"for\s+\w+\s+in\s+(?:[\w.]*\.)?(?P<q>\w*(?:pending|queue|arrived|due)\w*)\s*:")
+HOT_DRAIN = re.compile(r"for\s+\w+(?:\s*:\s*[\w.\[\]]+)?\s+in\s+(?:[\w.]*\.)?(?P<q>\w*(?:pending|queue|arrived|due)\w*)\s*:")
 # A cut or a seek, by the function's name: the show jumps there, and what it builds is not a frame's.
 HOT_CUT = re.compile(r"_?(?:begin|finish)_transition|_?goto_\w+|_?seek_\w+")
 _HOT_DECL = re.compile(r"var\s+(\w+)\s*(?::\s*[\w\[\]]+\s*)?:?=\s*(.+)$")
@@ -1526,6 +1553,43 @@ def _hot_problems(found: Dict[str, Tuple[str, List[Tuple[int, str]]]], listed: L
     return out
 
 
+# Each folder's budget in lines: lowered by every run of docs.py to what the folder holds, raised only by hand.
+LINES = ROOT / "scripts/autodoc/lines.json"
+
+
+def _line_problems(counts: Dict[str, int], budgets: Dict[str, int]) -> Tuple[List[str], Dict[str, int]]:
+    """What is wrong between each folder's lines ([counts]) and its budget, and the budgets lowered to what each folder holds
+    (a new folder's budget what it holds, a folder gone dropped). Pure, for the control."""
+    out: List[str] = []
+    lowered: Dict[str, int] = {}
+    for folder, n in sorted(counts.items()):
+        b = budgets.get(folder, n)
+        if n > b:
+            out.append(f"src/{folder} holds {n} lines, past its budget of {b} (scripts/autodoc/lines.json): take lines out, or "
+                       "raise the budget by hand and say why in the change")
+        lowered[folder] = min(b, n)
+    return out, lowered
+
+
+def check_line_budget() -> None:
+    """Each folder of `src/` holds no more lines than its budget (LINES), and a run of docs.py lowers each budget to what its
+    folder holds: the code only shrinks unless a person raises a budget.
+
+    The control, run first: a folder past its budget is reported and keeps its budget, one under it is lowered to what it holds,
+    one at it passes, and a new folder starts at what it holds.
+    """
+    caught, lowered = _line_problems({"a": 10, "b": 5}, {"a": 9, "b": 8})
+    control("check_line_budget", len(caught) == 1 and "src/a " in caught[0] and lowered == {"a": 9, "b": 5}
+            and not _line_problems({"a": 9}, {"a": 9})[0] and _line_problems({"c": 3}, {}) == ([], {"c": 3}))
+    counts: Dict[str, int] = {}
+    for p in script_paths():
+        counts[folder_of(p)] = counts.get(folder_of(p), 0) + script_at(p).text.count("\n")
+    problems, lowered = _line_problems(counts, json.loads(LINES.read_text()) if LINES.exists() else {})
+    for problem in problems:
+        warn(problem)
+    _write_if_changed(LINES, json.dumps(lowered, indent=1, sort_keys=True) + "\n")
+
+
 def check_hot_path() -> None:
     """THE HOT PATH IS TYPED: what a frame works out reads typed objects and packed arrays built once from the data - rows say
     what to build, never what runs each frame.
@@ -1588,8 +1652,10 @@ def check_hot_path() -> None:
                         '\tif _sought >= 0.0:\n\t\tvar v = _rows["taken"]\n'),
               "drain": ('\tfor e in _pending:\n\t\t_fall(e)\n\t_pending = []\n',
                   '\tfor e in _shown:\n\t\t_fall(e)\n\t_shown = []\n'),
+              "typed_drain": ('\tfor e: Variant in _pending:\n\t\t_sink(e)\n\t_pending = []\n',
+                        '\tfor e: Variant in _shown:\n\t\t_sink(e)\n\t_shown = []\n'),
               "cut": ('\tif _heard():\n\t\t_begin_transition()\n', '\tif _heard():\n\t\t_begin_motion()\n')}
-    callee = {"drain": "_fall", "cut": "_begin_transition"}
+    callee = {"drain": "_fall", "typed_drain": "_sink", "cut": "_begin_transition"}
 
     def guarded(i: int) -> Dict[str, str]:
         calls = "".join(f"\t_{g}(k)\n" for g in guards)
@@ -1599,7 +1665,8 @@ def check_hot_path() -> None:
         return dict(base, **{"x/c": f"extends FormatPart\nfunc advance(f, d, b):\n{calls}{fns}{reads}{moved}"})
 
     unguarded = _hot_path(guarded(1), hooks)
-    held = {k.split(".", 1)[1].lstrip("_").replace("begin_motion", "cut").replace("fall", "drain") for k in unguarded}
+    held = {k.split(".", 1)[1].lstrip("_").replace("begin_motion", "cut").replace("fall", "drain").replace("sink", "typed_drain")
+            for k in unguarded}
     caught = _hot_path(planted, hooks)
     control("check_hot_path", not _hot_path(guarded(0), hooks) and held == set(guards)
             and set(caught) == {"x/a.advance", "x/a._aim"} and [w for _l, w in caught["x/a._aim"][1]] == ['"speed"']

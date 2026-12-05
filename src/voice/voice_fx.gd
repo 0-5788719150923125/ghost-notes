@@ -500,7 +500,7 @@ func setup(sr: int) -> void:
 	_track.resize(maxi(1, int(sr / TRACK_HZ)))
 	_track_n = 0
 	_pitch = 0.0
-	for arr in [_p_re, _p_im, _p_re2, _p_im2, _p_cos, _p_sin, _p_cos2, _p_sin2,
+	for arr: PackedFloat32Array in [_p_re, _p_im, _p_re2, _p_im2, _p_cos, _p_sin, _p_cos2, _p_sin2,
 			_p_env, _p_hold, _p_h2, _p_h4, _p_n]:
 		arr.resize(PAD_VOICES)
 		arr.fill(0.0)
@@ -1483,8 +1483,8 @@ static func _audibility(key: float, partials: bool) -> float:
 		return 0.0
 	var heard := 0.0
 	var n := 0
-	for degree in PAD_SCALE:
-		for octave in PAD_OCTAVES:
+	for degree: Variant in PAD_SCALE:
+		for octave: Variant in PAD_OCTAVES:
 			var semis: int = int(degree) + int(octave)
 			while semis > PAD_CEILING:
 				semis -= 12

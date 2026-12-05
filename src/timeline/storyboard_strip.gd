@@ -63,7 +63,7 @@ func _init() -> void:
 func set_rows(p_rows: Array) -> void:
 	rows = p_rows
 	var end := 1.0
-	for r in rows:
+	for r: Variant in rows:
 		end = maxf(end, float(r["start"]) + float(r["length"]))
 	view.extent = end * 1.08 + 0.5
 	view.pan(0.0)

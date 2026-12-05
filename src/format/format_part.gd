@@ -135,6 +135,8 @@ const PARTS := {
 		"blurb": "The 3D world it is seen in: the node it is built under, its background and ambient light, its exposure and the eye that sees it."},
 	"environment": {"label": "Environment", "script": "res://src/world/environment_part.gd",
 		"blurb": "What is round the world: the Environment card's light, shafts, fog, what drifts and what is heard, dressed by one rig."},
+	"animation": {"label": "Animation", "script": "res://src/world/animation_part.gd", "card": "res://src/row/animation_rows.gd",
+		"blurb": "A voiced cartoon: the Reference card's characters as puppets on its place, posed from keys made from what the voices say, covered by a camera that cuts as television does."},
 	"set": {"label": "Set", "script": "res://src/world/set_part.gd", "card": "res://src/row/world_rows.gd",
 		"blurb": "The things standing in the world, by role: each placed at a point or another's anchor, the note's makes and places kept."},
 }
@@ -169,7 +171,7 @@ var format: Format = null
 
 ## Before any part of the format advances this frame (the document taken, the words handed): what the others' frame is worked out
 ## from.
-func before_advance(_features, _delta: float, _bookend: float) -> void:
+func before_advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	pass
 
 
@@ -185,6 +187,12 @@ func take_words(_words: Array, _again: bool) -> void:
 var settings := {}
 ## ...the definition's alone ([method Format.assemble]): what a note's settings are laid over.
 var defined := {}
+
+
+## Every part of the format is made ([method Format.assemble]), and again whenever one is swapped ([method Format.use_part]): a
+## part takes here, once, what it reads of the others - a shared state ([PageState], [TypesetPages], ...) or an answer it holds.
+func took_parts() -> void:
+	pass
 
 
 ## The reading's document changed ([method Format._take_document]): [param doc] as it is now, [param changed] the keys of it that
@@ -203,7 +211,7 @@ func settings_changed() -> void:
 func setting(key: String) -> Variant:
 	if settings.has(key):
 		return settings[key]
-	var rows: Dictionary = get_script().get_script_constant_map().get("FIELDS", {})
+	var rows: Dictionary = (get_script() as Script).get_script_constant_map().get("FIELDS", {})
 	return Registry.field(rows, key, "default") if rows.has(key) else null
 
 
@@ -215,7 +223,7 @@ func box(key: String) -> AABB:
 ## Setting [param key] as boxes, each written as [method box] has it.
 func boxes(key: String) -> Array:
 	var out: Array = []
-	for b in (setting(key) as Array if setting(key) is Array else []):
+	for b: Variant in (setting(key) as Array if setting(key) is Array else []):
 		out.append(as_box(b))
 	return out
 
@@ -250,12 +258,30 @@ func begin_session() -> void:
 
 
 ## The session's words and their clock: true when this part shows the words itself ([method Format.bind_captions]).
-func bind_captions(_subs) -> bool:
+func bind_captions(_subs: Variant) -> bool:
 	return false
 
 
+## The clock of the words heard: [param subs]'s `now()` (what [method bind_captions] was handed: the Subtitles node or a
+## stand-in with its `now` and `words`), or [param otherwise] when there is none.
+static func heard_now(subs: Object, otherwise: float) -> float:
+	return float(subs.call(&"now")) if subs != null and is_instance_valid(subs) and subs.has_method(&"now") else otherwise
+
+
+## The words [param subs] holds, each a Dictionary (`t0`, `t1`, `sentence`), or none.
+static func heard_words(subs: Object) -> Array:
+	var w: Variant = subs.get(&"words") if subs != null and is_instance_valid(subs) else null
+	return w if w is Array else []
+
+
+## ...and the phones heard ([member Subtitles.phones]), empty where there are none.
+static func heard_phones(subs: Object) -> Array:
+	var p: Variant = subs.get(&"phones") if subs != null and is_instance_valid(subs) else null
+	return p if p is Array else []
+
+
 ## Every frame, after the Director has advanced ([method Format.advance]).
-func advance(_features, _delta: float, _bookend: float) -> void:
+func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	pass
 
 

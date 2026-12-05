@@ -31,7 +31,7 @@ var _since := EVERY
 var _list: VBoxContainer
 var _player: AudioStreamPlayer
 var _playing := ""               # the key heard now
-var _open := {}                  # keys of the entries open
+var _open := {}                  # key -> whether its entry is open
 var _paths := {}                 # key -> its sound file, as listed
 var _chats := {}                 # key -> the show's conversation that changes it ([method ShowSounds.chat_of]), where it has one
 var _refines := {}               # key -> its Refine… ([TextRefine]), once opened
@@ -68,14 +68,14 @@ func refresh() -> bool:
 	_since = 0.0
 	var groups: Array = []
 	var parts := PackedStringArray([_playing])
-	for s in (_sources.call() if _sources.is_valid() else []):
+	for s: Variant in (_sources.call() if _sources.is_valid() else []):
 		if not (s is ShowSounds):
 			continue
 		var list: Array = (s as ShowSounds).sounds()
 		if list.is_empty():
 			continue
 		groups.append({"heading": (s as ShowSounds).heading(), "sounds": list, "source": s})
-		for r in list:
+		for r: Variant in list:
 			parts.append("%s=%s=%s"
 				% [String((r as Dictionary)["key"]), String((r as Dictionary).get("line", "")),
 				String((r as Dictionary).get("path", ""))])
@@ -97,7 +97,7 @@ func _build(groups: Array) -> void:
 		_list.remove_child(c)
 		c.queue_free()
 	_paths = {}
-	for g in groups:
+	for g: Variant in groups:
 		var head := Label.new()
 		head.text = String((g as Dictionary)["heading"])
 		head.add_theme_font_size_override("font_size", 12)
@@ -107,21 +107,14 @@ func _build(groups: Array) -> void:
 		# every sound of the show at once: its Level and Muffle under each one's own
 		if src != null and not src.level_of("").is_empty():
 			_list.add_child(_levels_row(src, "", "All of them", "every sound the show makes here"))
-		for r in (g as Dictionary)["sounds"]:
+		for r: Variant in (g as Dictionary)["sounds"]:
 			var key := String((r as Dictionary)["key"])
 			var path := String((r as Dictionary).get("path", ""))
 			_paths[key] = path
-			var chat: WriterChat = (g as Dictionary)["source"].chat_of(key) if (g as Dictionary).get("source") is ShowSounds \
-				else null
-			var e := EntryCard.new(String((r as Dictionary)["name"]), String((r as Dictionary).get("line", "")),
+			var chat: WriterChat = src.chat_of(key) if src != null else null
+			var en := Entry.new(key, String((r as Dictionary)["name"]), String((r as Dictionary).get("line", "")),
 				String((r as Dictionary).get("tip", "")))
-			e.set_remove(Callable(), "", "Made by the show, and kept. To make it again, use its row on the Pipeline card.")
-			e.open = _open.has(key)
-			e.toggled.connect(func(o: bool) -> void:
-				if o:
-					_open[key] = true
-				else:
-					_open.erase(key))
+			en.remove_off = "Made by the show, and kept. To make it again, use its row on the Pipeline card."
 			var test := Button.new()
 			test.text = "■ Stop" if _playing == key else "▶ Test"
 			test.tooltip_text = "Hear it alone, as it is made now." if not path.is_empty() \
@@ -143,11 +136,11 @@ func _build(groups: Array) -> void:
 				refine.set_pressed_no_signal(open != null and is_instance_valid(open) and RefineDock.is_open(open))
 				refine.pressed.connect(_refine.bind(key, String((r as Dictionary)["name"]), refine))
 				row.add_child(refine)
-			e.options.add_child(row)
+			en.opens.append(row)
 			if src != null and not src.level_of(key).is_empty():
 				_sources_of[key] = src
-				e.options.add_child(_levels_row(src, key, "", "this sound"))
-			_list.add_child(e)
+				en.opens.append(_levels_row(src, key, "", "this sound"))
+			_list.add_child(EntryCard.of(en, _open))
 
 
 ## The Level and Muffle of sound [param key] of [param src] (`""`: all of them), titled [param title] ("" for none), each heard at
@@ -161,7 +154,7 @@ func _levels_row(src: ShowSounds, key: String, title: String, what: String) -> C
 		t.add_theme_font_size_override("font_size", 12)
 		box.add_child(t)
 	var rows := LEVEL_ROWS.duplicate(true)
-	for k in rows:
+	for k: Variant in rows:
 		rows[k]["blurb"] = String(rows[k]["blurb"]) % what
 	box.add_child(SchemaForm.bound(rows, func(k: String) -> Variant: return float(src.level_of(key).get(k, 0.0)),
 		func(k: String, v: Variant) -> void:

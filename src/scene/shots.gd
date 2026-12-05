@@ -17,12 +17,12 @@ class Shot:
 	var rng := RandomNumberGenerator.new()
 	func _init(seed_value := 0) -> void:
 		rng.seed = seed_value
-	func apply(_view, _f, _t) -> void:
+	func apply(_view: Variant, _f: Variant, _t: Variant) -> void:
 		pass
 
 
 class Centered extends Shot:
-	func apply(view, _f, _t) -> void:
+	func apply(view: Variant, _f: Variant, _t: Variant) -> void:
 		view.zoom = 1.0
 		view.offset = Vector2.ZERO
 		view.rotation = 0.0
@@ -39,7 +39,7 @@ class Offset extends Shot:
 		oy = rng.randf_range(-0.13, 0.13)
 		z = rng.randf_range(1.08, 1.24)
 		rot = rng.randf_range(-0.03, 0.03)
-	func apply(view, _f, _t) -> void:
+	func apply(view: Variant, _f: Variant, _t: Variant) -> void:
 		view.zoom = z
 		view.offset = Vector2(ox, oy)
 		view.rotation = rot
@@ -56,7 +56,7 @@ class PushIn extends Shot:
 		z1 = rng.randf_range(1.25, 1.5)
 		ox = rng.randf_range(-0.1, 0.1)
 		oy = rng.randf_range(-0.08, 0.08)
-	func apply(view, _f, t) -> void:
+	func apply(view: Variant, _f: Variant, t: Variant) -> void:
 		var k := 1.0 - exp(-t * 0.06)
 		view.zoom = lerpf(z0, z1, k)
 		view.offset = Vector2(ox, oy) * k
@@ -74,7 +74,7 @@ class PullBack extends Shot:
 		z1 = rng.randf_range(0.98, 1.08)
 		ox = rng.randf_range(-0.12, 0.12)
 		oy = rng.randf_range(-0.1, 0.1)
-	func apply(view, _f, t) -> void:
+	func apply(view: Variant, _f: Variant, t: Variant) -> void:
 		var k := 1.0 - exp(-t * 0.06)
 		view.zoom = lerpf(z0, z1, k)
 		view.offset = Vector2(ox, oy) * (1.0 - k)
@@ -92,7 +92,7 @@ class Pan extends Shot:
 		oy = rng.randf_range(-0.1, 0.1)
 		amp = rng.randf_range(0.10, 0.18)
 		phase = rng.randf() * TAU
-	func apply(view, _f, t) -> void:
+	func apply(view: Variant, _f: Variant, t: Variant) -> void:
 		view.zoom = z
 		view.offset = Vector2(sin(t * 0.04 + phase) * amp, oy)
 		view.rotation = 0.0
@@ -109,7 +109,7 @@ class Canted extends Shot:
 		oy = rng.randf_range(-0.12, 0.12)
 		z = rng.randf_range(1.12, 1.28)
 		rot = rng.randf_range(-0.07, 0.07)
-	func apply(view, _f, _t) -> void:
+	func apply(view: Variant, _f: Variant, _t: Variant) -> void:
 		view.zoom = z
 		view.offset = Vector2(ox, oy)
 		view.rotation = rot
@@ -134,4 +134,4 @@ const PLANE_BAG := ["centered", "centered", "centered", "push_in", "offset"]
 
 
 static func make(name: String, seed_value := 0) -> Shot:
-	return REGISTRY[name].new(seed_value)
+	return (REGISTRY[name] as GDScript).new(seed_value)

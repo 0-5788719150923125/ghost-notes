@@ -17,7 +17,7 @@ host_for(incoming)   - the node an arriving scene is added to. `full` returns th
 
 A format is a Node2D mounted inside the stage SubViewport, so the stage governor stops the format and every panel viewport under it together.
 
-Defined in `data/formats/` (13 formats, read by `Format.REGISTRY` in [src/format/format.gd](../src/format/format.gd)). Select with `--format NAME`, or the Format card's picker (persisted to `user://ghost.cfg`, `[director] format`).
+Defined in `data/formats/` (14 formats, read by `Format.REGISTRY` in [src/format/format.gd](../src/format/format.gd)). Select with `--format NAME`, or the Format card's picker (persisted to `user://ghost.cfg`, `[director] format`).
 
 ## `auto` - Auto
 
@@ -122,6 +122,14 @@ _An actor reading the note in their own room, from their own footage: their real
 Made of: [`likeness`](parts.md).
 
 Definition: [data/formats/likeness.json](../data/formats/likeness.json)
+
+## `animation` - Animation
+
+_A voiced cartoon: the Reference card's characters as puppets in front of its place, standing as a group shot stages them, their mouths on their voices, turning to whoever talks, and a camera that cuts between the group and whoever says a line as television does. Generate makes each character's puppet from its model sheet._
+
+Made of: [`animation`](parts.md).
+
+Definition: [data/formats/animation.json](../data/formats/animation.json)
 
 ## How a flown camera follows
 

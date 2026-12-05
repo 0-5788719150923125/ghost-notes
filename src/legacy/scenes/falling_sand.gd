@@ -108,15 +108,15 @@ const FIELDS := {
 		"blurb": "The chamber the material falls through: ledges that break the fall into cascades, an hourglass that chokes the pour at a waist, a plain silo, or open sides it walks off."},
 	"wall": {"label": "Wall colors", "type": "choice", "options": "WALL_RAMPS", "default": null,
 		"blurb": "Which elevation ramp colors the strata of the chamber wall: earth, desert, alpine or ocean."},
-	"wall_brightness": {"label": "Wall brightness", "type": "num", "range": [0.30, 0.62], "default": null,
+	"wall_brightness": {"label": "Wall brightness", "type": "number", "range": [0.30, 0.62], "default": null,
 		"blurb": "How bright the colored strata of the chamber wall are."},
-	"spouts": {"label": "Spouts", "type": "num", "range": [2, 5], "default": null,
+	"spouts": {"label": "Spouts", "type": "whole", "range": [2, 5], "default": null,
 		"blurb": "How many spouts pour material into the chamber from the ceiling."},
-	"hatch_gap": {"label": "Hatch gap", "type": "num", "range": [3.5, 10.0], "default": null,
+	"hatch_gap": {"label": "Hatch gap", "type": "number", "range": [3.5, 10.0], "default": null,
 		"blurb": "The fewest seconds between one opening of the floor hatches and the next."},
-	"hatch_open": {"label": "Hatch open", "type": "num", "range": [0.35, 1.3], "default": null,
+	"hatch_open": {"label": "Hatch open", "type": "number", "range": [0.35, 1.3], "default": null,
 		"blurb": "How many seconds the floor hatches stay open each time they open."},
-	"fill": {"label": "Opening fill", "type": "num", "range": [0.10, 0.40], "default": null,
+	"fill": {"label": "Opening fill", "type": "number", "range": [0.10, 0.40], "default": null,
 		"blurb": "How full of material the chamber already is when the scene opens."},
 }
 
@@ -152,7 +152,7 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 	var bag: Array = POURABLE.duplicate()
 	for i in range(bag.size() - 1, 0, -1):          # a seeded shuffle, not a sort
 		var j := rng.randi_range(0, i)
-		var tmp = bag[i]
+		var tmp: Variant = bag[i]
 		bag[i] = bag[j]
 		bag[j] = tmp
 	if rng.randf() < 0.8 and bag.find("sand") > 0:  # sand is the scene's name, usually
@@ -163,11 +163,11 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 	for i in mini(rng.randi_range(2, 4), bag.size()):
 		pours.append(String(bag[i]))
 	var fuelly := false
-	for n in pours:
-		if Grains.MATTER[String(n)].has("fuel"):
+	for n: Variant in pours:
+		if (Grains.MATTER[String(n)] as Dictionary).has("fuel"):
 			fuelly = true
 	var mats: Array = []
-	for n in pours:
+	for n: Variant in pours:
 		mats.append(String(n))
 		sim.add(String(n), rng)
 	# Ember and ash exist only as the consequence of a flammable pour, steam only where an ember can reach water.
@@ -281,8 +281,8 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 	# distance away in value (the axis legibility lives on), and let hue and saturation open up. The hue is
 	# the mood's opposed one, so the background separates from the sand in chroma too.
 	var sand_v := 0.0
-	for m in mats:
-		var mv = Grains.MATTER.get(String(m), {}).get("val", [0.5, 0.7])
+	for m: Variant in mats:
+		var mv: Variant = (Grains.MATTER.get(String(m), {}) as Dictionary).get("val", [0.5, 0.7])
 		sand_v += (float(mv[0]) + float(mv[1])) * 0.5
 	sand_v /= maxf(1.0, float(mats.size()))
 	# Take the side that has room. Dark is the default (the sand glows out of it, embers read hot), but a
@@ -326,7 +326,7 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 	# keep up with its 20-30 Hz clock.
 	var fill: float = number("fill", rng)
 	var seeded: Array = []
-	for sp in _spouts:
+	for sp: Variant in _spouts:
 		var d: Dictionary = sp
 		var live := fposmod(_job.t_sim / maxf(0.5, float(d["period"])) + float(d["phase"]),
 			1.0) < float(d["duty"])
@@ -435,12 +435,12 @@ func _draw() -> void:
 	draw_layers("front")
 
 
-func _rand(v, rng: RandomNumberGenerator) -> float:
+func _rand(v: Variant, rng: RandomNumberGenerator) -> float:
 	var a: Array = v
 	return rng.randf_range(float(a[0]), float(a[1]))
 
 
-func _rint(v, rng: RandomNumberGenerator) -> int:
+func _rint(v: Variant, rng: RandomNumberGenerator) -> int:
 	var a: Array = v
 	return rng.randi_range(int(a[0]), int(a[1]))
 
@@ -500,7 +500,7 @@ class SandJob:
 ## spills off both ends; a sloped one is a chute, so the grains leave at one known edge in a stream (the
 ## waterfall). The slope is one cell of drop per `run` cells, built as a staircase (the grid has no other
 ## way), each step a small lip that keeps the stream lively.
-func _cascade(sim, stone: int, thick: int, count: int, ch: Dictionary,
+func _cascade(sim: Grains, stone: int, thick: int, count: int, ch: Dictionary,
 		rng: RandomNumberGenerator) -> void:
 	if count <= 0:
 		return

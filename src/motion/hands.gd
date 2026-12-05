@@ -204,7 +204,7 @@ static func drift(T: float, seed: int, amount: float) -> Array:
 ## thing held still is still to within.
 static func drift_most() -> float:
 	var most := 0.0
-	for w in DRIFT:
+	for w: Variant in DRIFT:
 		most += TAU * float(((w as Dictionary)["hz"] as Vector2).y) * float((w as Dictionary)["move"]) \
 			* sqrt(2.0 + DRIFT_UP * DRIFT_UP)
 	return most

@@ -90,7 +90,7 @@ static func sanitize_phrase(d: Variant) -> Dictionary:
 		return {}
 	var src: Dictionary = d
 	var moves: Array = []
-	for m in (src.get("moves", []) if src.get("moves") is Array else []):
+	for m: Variant in (src.get("moves", []) if src.get("moves") is Array else []):
 		if not (m is Dictionary):
 			continue
 		var mm: Dictionary = m
@@ -135,7 +135,7 @@ static func _draw(r: Array, rng: RandomNumberGenerator) -> float:
 ## What a phrase's designer is told of its fields, a line each.
 static func fields_told() -> String:
 	var out := PackedStringArray()
-	for k in PHRASE_FIELDS:
+	for k: Variant in PHRASE_FIELDS:
 		out.append("- %s: %s" % [k, PHRASE_FIELDS[k]])
 	return "\n".join(out)
 
@@ -150,7 +150,7 @@ static func make(calls: Array, words: Array, bank: Array, seed: int, targets := 
 	var how := FEEL.merged(feel, true)
 	var home: Vector3 = how["home"] if how.get("home") is Vector3 else HOME
 	var by_name := {}
-	for p in bank:
+	for p: Variant in bank:
 		if p is Dictionary and not String((p as Dictionary).get("name", "")).is_empty():
 			by_name[String(p["name"])] = p
 	var first := float((words[0] as Dictionary)["t0"]) if not words.is_empty() else 0.0
@@ -252,7 +252,7 @@ static func _home_of(plan: Dictionary, rng: RandomNumberGenerator) -> Vector3:
 static func _pick(bank: Array, calm_k: float, rng: RandomNumberGenerator) -> Dictionary:
 	var total := 0.0
 	var ws := PackedFloat32Array()
-	for p in bank:
+	for p: Variant in bank:
 		var w := float((p as Dictionary)["weight"]) \
 			* (lerpf(0.6, 4.0, calm_k) if bool((p as Dictionary)["calm"]) else lerpf(1.0, 0.25, calm_k))
 		ws.append(w)
@@ -279,7 +279,7 @@ static func _perform(plan: Dictionary, phrase: Dictionary, start: float, dur: fl
 		moves.append_array(phrase["moves"])
 	var takes := PackedFloat32Array()
 	var total := 0.0
-	for m in moves:
+	for m: Variant in moves:
 		var tk := _draw((m as Dictionary)["take"], rng)
 		takes.append(tk)
 		total += tk

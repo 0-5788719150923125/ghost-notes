@@ -1,6 +1,6 @@
 extends Node
 
-## tonemap_check - the tonemapper on the Look card ([Tonemaps], [member Director.tonemap], [LookCard]).
+## tonemap_check - the tonemapper on the Look card ([Tonemaps], [member Director.tonemap], the Look a [FacetCard]).
 ##
 ##   tests/run_boot_probe.sh tests/show/tonemap_check.gd 90
 ##
@@ -16,9 +16,9 @@ extends Node
 ## there. One put back at its preset is forgotten. Out of range is held to the range. A note starts from
 ## nothing: reset_show is Filmic, nothing adjusted.
 ##
-## The card: its block names the tonemapper and only what was adjusted, round-trips through MiniYaml, and a
-## block that names none leaves Filmic; picking on the card sets the Director and shows that tonemapper's
-## own dials. (A probe's Settings never reach the disk; the Director's look is put back at the end.)
+## The card: its block names the tonemapper and only what was adjusted, round-trips through MiniYaml into a note
+## opened again, and a block that names none is Filmic; picking on the card sets the Director and shows that
+## tonemapper's own dials alone. (A probe's Settings never reach the disk; the Director's look is put back at the end.)
 
 var _fails: Array = []
 
@@ -112,35 +112,46 @@ func _kept() -> void:
 
 func _card() -> void:
 	print("-- the card")
-	var card := LookCard.new()
+	var store := Things.new()
+	var card := NoteCards.make("look", {"things": store}) as FacetCard
 	add_child(card)
-	Director.set_tonemap("aces")
-	Director.set_tonemap_adjust("exposure", -0.5)
+	store.set_value(Things.NOTE, "look", "tonemap", "aces")
+	store.set_value(Things.NOTE, "look", "aces_exposure", -0.5)
 	var block := card.capture()
-	_ok(String(block.get("tonemap", "")) == "aces" and (block.get("tonemap_adjust", {}) as Dictionary).keys() == ["aces"],
-		"the block names the tonemapper and only what was adjusted (%s)" % str(block.get("tonemap_adjust")))
+	var adjusted := block.keys().filter(func(k: String) -> bool: return k.contains("_"))
+	_ok(String(block.get("tonemap", "")) == "aces" and adjusted == ["aces_exposure"],
+		"the block names the tonemapper and only what was adjusted (%s)" % str(block))
 	var parsed: Dictionary = MiniYaml.parse(MiniYaml.emit({"look": block}))
 	var back: Dictionary = (parsed.get("data", {}) as Dictionary).get("look", {})
+	# the note opened again: the show from nothing, a card on a store of its own
 	Director.reset_show()
+	card.queue_free()
+	store = Things.new()
+	card = NoteCards.make("look", {"things": store}) as FacetCard
+	add_child(card)
 	card.apply(back)
 	_ok(Director.tonemap == "aces" and is_equal_approx(float(Director.tonemap_adjustments()["exposure"]), -0.5),
 		"it round-trips through a note's block")
 	var pick: OptionButton = (card._form._row_of["tonemap"] as Node).find_children("*", "OptionButton", true, false)[0]
-	var dial: HSlider = (card._form._row_of["exposure"] as Node).find_children("*", "HSlider", true, false)[0]
+	var dial: HSlider = (card._form._row_of["aces_exposure"] as Node).find_children("*", "HSlider", true, false)[0]
 	_ok(String(pick.get_item_metadata(pick.selected)) == "aces" and is_equal_approx(dial.value, -0.5),
 		"and the card shows it: ACES, its dial at -0.5")
-	Director.reset_show()
 	card.apply({"filters": {}})
-	_ok(Director.tonemap == "filmic", "a block that names no tonemapper leaves Filmic")
+	_ok(Director.tonemap == "filmic", "a block that names no tonemapper is Filmic")
 	card._form.edit("tonemap", "agx")
 	_ok(Director.tonemap == "agx", "picking AgX on the card sets the Director")
-	card._form.edit("saturation", 0.8)
+	card._form.edit("agx_saturation", 0.8)
 	_ok(is_equal_approx(float(Director.tonemap_adjustments()["saturation"]), 0.8), "a dial moved is AgX's adjustment")
-	_ok(card._filter_summary.text.begins_with("AgX"), "the summary leads with AgX (%s)" % card._filter_summary.text)
+	_ok(card._summary.text.begins_with("Tonemapper AgX"), "the summary leads with AgX (%s)" % card._summary.text)
+	_ok((card._form._row_of["agx_saturation"] as Control).visible
+		and not (card._form._row_of["filmic_saturation"] as Control).visible,
+		"at AgX the card shows AgX's dials alone")
 	card._form.edit("tonemap", String(Tonemaps.REGISTRY.keys()[0]))
 	card._form.refresh()
-	var sat: HSlider = (card._form._row_of["saturation"] as Node).find_children("*", "HSlider", true, false)[0]
-	_ok(is_equal_approx(sat.value, 1.0), "Filmic's dials show its own, neutral")
-	_ok(not card._filter_summary.text.begins_with("Filmic") and not card._filter_summary.text.begins_with("AgX"),
-		"and at Filmic it names no tonemapper (%s)" % card._filter_summary.text)
+	var sat: HSlider = (card._form._row_of["filmic_saturation"] as Node).find_children("*", "HSlider", true, false)[0]
+	_ok(is_equal_approx(sat.value, 1.0) and (card._form._row_of["filmic_saturation"] as Control).visible
+		and not (card._form._row_of["agx_saturation"] as Control).visible,
+		"Filmic's dials show its own, neutral, and AgX's are hidden")
+	_ok(not card._summary.text.contains("Filmic") and not card._summary.text.contains("AgX"),
+		"and at Filmic it names no tonemapper (%s)" % card._summary.text)
 	card.queue_free()

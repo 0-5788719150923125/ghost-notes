@@ -177,7 +177,7 @@ func _pour_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: 
 	var vs_sd: Dictionary = {}
 	var vs: Vessel = null
 	var best := -1.0
-	for L in work._liquids_ref:
+	for L: Variant in work._liquids_ref:
 		var sd: Dictionary = work._solids_ref[int((L as Dictionary)["solid"])]
 		var mine := (tr.has("_ti") and int(sd["thing"]) == int(tr["_ti"])) \
 			or (tr.has("_wi") and work._within(int(sd["wi"]), int(tr["_wi"])) == 1)
@@ -242,7 +242,7 @@ func _pour_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: 
 	# ...its body clear of the mouth's rim beside it, all of it ([method _pour_clear]): tipped from where it comes in to its most,
 	# held there - and on the way down onto it, tipping as it comes, from as high as it was brought level
 	var own: Array = []
-	for sd in work._solids_ref:
+	for sd: Variant in work._solids_ref:
 		if (tr.has("_ti") and int((sd as Dictionary)["thing"]) == int(tr["_ti"])) \
 			or (tr.has("_wi") and work._within(int((sd as Dictionary)["wi"]), int(tr["_wi"])) == 1):
 			own.append(sd)
@@ -277,7 +277,7 @@ func _pour_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: 
 ## the mouth's reach beside it.
 func _pour_clear(own: Array, r: Basis, p: Vector3, q0: Vector3, m: Vector3, mr: float) -> float:
 	var low := INF
-	for sd in own:
+	for sd: Variant in own:
 		var f: ShapeField = (sd as Dictionary).get("field")
 		if f == null:
 			continue
@@ -354,11 +354,11 @@ func _dip_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: f
 	var vs: Vessel = null
 	var best := -1.0
 	var own: Array = []
-	for sd in work._solids_ref:
+	for sd: Variant in work._solids_ref:
 		if (tr.has("_ti") and int((sd as Dictionary)["thing"]) == int(tr["_ti"])) \
 			or (tr.has("_wi") and work._within(int((sd as Dictionary)["wi"]), int(tr["_wi"])) == 1):
 			own.append(sd)
-	for L in work._liquids_ref:
+	for L: Variant in work._liquids_ref:
 		var sd: Dictionary = work._solids_ref[int((L as Dictionary)["solid"])]
 		if own.has(sd) and float((L as Dictionary)["full_v"]) > best:
 			best = float((L as Dictionary)["full_v"])
@@ -387,7 +387,7 @@ func _dip_plan(tr: Dictionary, p_from: Vector3, r_from: Basis, q0: Vector3, T: f
 		else (out.normalized() if out.length() > 0.005 else Vector3.RIGHT)
 	var tip_axis := hdir.cross(Vector3.UP).normalized()
 	var pts := PackedVector3Array()
-	for sd in own:
+	for sd: Variant in own:
 		var f: ShapeField = (sd as Dictionary).get("field")
 		if f == null:
 			continue
@@ -473,7 +473,7 @@ func _vessel_into(into: String, T: float) -> Dictionary:
 		return {}
 	var best := -1.0
 	var out := {}
-	for L in work._liquids_ref:
+	for L: Variant in work._liquids_ref:
 		var sd: Dictionary = work._solids_ref[int((L as Dictionary)["solid"])]
 		var mine := work._within(int(sd["wi"]), wi) == 1 if wi >= 0 else int(sd["thing"]) == ti
 		# ...the inside that holds a liquid before one that is empty (a pot on a brazier: the pot, never the brazier's pan)

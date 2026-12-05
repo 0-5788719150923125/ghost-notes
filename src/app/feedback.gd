@@ -126,9 +126,10 @@ func _build_ui() -> void:
 # --- Input ------------------------------------------------------------------
 
 func _input(event: InputEvent) -> void:
-	if not (event is InputEventKey and event.pressed and not event.echo):
+	var ke := event as InputEventKey
+	if ke == null or not ke.pressed or ke.echo:
 		return
-	var key: int = event.keycode
+	var key: int = ke.keycode
 	if key == TOGGLE_KEY:
 		_toggle()
 		get_viewport().set_input_as_handled()
@@ -306,12 +307,12 @@ static func to_jsonable(v: Variant) -> Variant:
 	match typeof(v):
 		TYPE_DICTIONARY:
 			var o := {}
-			for k in v:
+			for k: Variant in v:
 				o[str(k)] = to_jsonable(v[k])
 			return o
 		TYPE_ARRAY:
 			var a := []
-			for e in v:
+			for e: Variant in v:
 				a.append(to_jsonable(e))
 			return a
 		TYPE_VECTOR2, TYPE_VECTOR2I:
@@ -319,11 +320,11 @@ static func to_jsonable(v: Variant) -> Variant:
 		TYPE_VECTOR3, TYPE_VECTOR3I:
 			return [v.x, v.y, v.z]
 		TYPE_COLOR:
-			return {"h": v.h, "s": v.s, "v": v.v, "hex": v.to_html()}
+			return {"h": v.h, "s": v.s, "v": v.v, "hex": (v as Color).to_html()}
 		TYPE_PACKED_FLOAT32_ARRAY, TYPE_PACKED_FLOAT64_ARRAY, \
 		TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT64_ARRAY, TYPE_PACKED_VECTOR2_ARRAY:
 			var p := []
-			for e in v:
+			for e: Variant in v:
 				p.append(to_jsonable(e))
 			return p
 		_:

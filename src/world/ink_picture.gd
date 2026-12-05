@@ -61,7 +61,7 @@ func schedule(sched: Dictionary, origin: Vector2, px: float, item: int, nib: Vec
 		scale := 1.0) -> void:
 	var length := maxf(float(sched.get("length", 0.0)), 1e-3)
 	var base := float(item) + lead
-	for s in sched.get("strokes", []):
+	for s: Variant in sched.get("strokes", []):
 		var st: Dictionary = s
 		var pts: PackedVector2Array = st["points"]
 		if pts.is_empty():
@@ -220,7 +220,7 @@ static func shown(c: Color, written: float, sharp: float) -> float:
 ## [param scale], by the page's nib ([constant PAGE_NIB]). Pure, for a worker.
 static func drawn(size: Vector2i, draws: Array, offset: Vector2, scale: float) -> Image:
 	var pic := InkPicture.new(size.x, size.y)
-	for d in draws:
+	for d: Variant in draws:
 		var dr: Dictionary = d
 		if dr.has("path"):
 			var path := PackedVector2Array()

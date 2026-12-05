@@ -124,7 +124,7 @@ func _p() -> void:
 ## The acts as a frame reads them ([method _index]): each one's kind, its phone, its length; a text's words; a reply's text; the
 ## word after a typed act (a reply's, a post's: [method sent_at]); a fade's clock (-1 for none) and how long it takes.
 enum Act { OTHER, RING, TEXT, REPLY, FADE }
-var _ix_of = null                         # the acts indexed, and how many there were
+var _ix_of: Variant = null                         # the acts indexed, and how many there were
 var _ix_n := -1
 var _ix_kind := PackedByteArray()
 var _ix_label := PackedStringArray()
@@ -192,7 +192,7 @@ var _mv: Array = []                     # the moves as a frame reads them ([_Mov
 
 func _take_moves() -> void:
 	_mv = []
-	for m in _moves:
+	for m: Variant in _moves:
 		var d: Dictionary = m
 		var mv := _Move.new()
 		mv.label = String(d["label"])
@@ -246,7 +246,7 @@ func _on_reading(i: int, x: float) -> float:
 ## Where phone [param label] is at [param t]: "row", "ear", "read", "desk", or "moving".
 func phone_at(label: String, t: float) -> String:
 	var mv := {}
-	for m in _moves:
+	for m: Variant in _moves:
 		if String((m as Dictionary)["label"]) == label and float(m["t0"]) <= t:
 			mv = m
 	if mv.is_empty():
@@ -324,7 +324,7 @@ func build() -> void:
 		var s := _sp[i]
 		match String(a["kind"]):
 			"call":
-				for p in a["parts"]:
+				for p: Variant in a["parts"]:
 					var part: Dictionary = p
 					var label := String(part["label"])
 					var at := t + float(part["at"]) / s
@@ -398,12 +398,12 @@ func build() -> void:
 			"down": maxf(read_until(i), arrives + lift + reading)}
 		_moves.append(mv)
 		up[label] = mv
-	for label in up:
+	for label: Variant in up:
 		_put_down(up[label])
 	_moves.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["t0"]) < float(y["t0"]))
 	# one phone's moves one after another: a move begun before the one before it is done waits for it
 	var free := {}
-	for m in _moves:
+	for m: Variant in _moves:
 		var mv: Dictionary = m
 		var late := float(free.get(String(mv["label"]), -INF)) - float(mv["t0"])
 		if late > 0.0:
@@ -428,7 +428,7 @@ func _put_down(mv: Dictionary) -> void:
 ## Where the calls have phone [param label] at [param t]: "row", "ear", "desk" (or on its way).
 func _call_place(label: String, t: float) -> String:
 	var at := "row"
-	for m in _moves:
+	for m: Variant in _moves:
 		var d: Dictionary = m
 		if String(d["label"]) == label and float(d["t0"]) <= t:
 			at = String(d["to"])
@@ -562,7 +562,7 @@ func sounds() -> Array:
 	var near := format.before_eye(vec3("held")) if format != null else Vector3.ZERO
 	var home_of := func(label: String) -> Vector3: return format.where("%s %s" % [String(setting("role")), label]) if format != null else Vector3.ZERO
 	var out: Array = []
-	for mv in _moves:
+	for mv: Variant in _moves:
 		var m: Dictionary = mv
 		var at: Vector3 = home_of.call(String(m["label"]))
 		var t := float(m["t0"])
@@ -598,7 +598,7 @@ func sounds() -> Array:
 			"ring":
 				var label := String(a["label"])
 				var stop := t + float(a["len"]) / _sp[i]
-				for mv in _moves:
+				for mv: Variant in _moves:
 					if String((mv as Dictionary)["label"]) == label and float(mv["t0"]) >= t and float(mv["t0"]) < stop:
 						stop = float(mv["t0"])
 				out.append({"t": t, "t1": stop, "kind": "buzz", "pattern": "ring", "at": home_of.call(label), "cycle": BUZZ_ON
@@ -741,7 +741,7 @@ func work_acts(thing_of: Callable) -> Array:
 			continue
 		var t0 := _t0[k]
 		var t1 := t0 + float(a["len"]) / _sp[k] if kind == "ring" else t0 + TEXT_BUZZ
-		for m in _moves:
+		for m: Variant in _moves:
 			if String((m as Dictionary)["label"]) == String(a["label"]) and float(m["t0"]) >= t0:
 				t1 = minf(t1, float(m["t0"]))
 		var buzz := {"_ch": "t%d:pose" % ti, "_ti": ti, "law": "buzz", "on": BUZZ_ON, "off": BUZZ_OFF, "shake": shake,
@@ -854,7 +854,7 @@ func _draw_thread(c: CanvasItem, st: Dictionary, w: float, ink: Color) -> void:
 	var thread: Array = st.get("thread", [])
 	var size := 19
 	var lines: Array = []                   # [text, at the right, a mark under it]
-	for m in thread:
+	for m: Variant in thread:
 		var e: Array = m
 		var out := String(e[0]) == "out"
 		var words := String(e[1])
@@ -869,7 +869,7 @@ func _draw_thread(c: CanvasItem, st: Dictionary, w: float, ink: Color) -> void:
 	if lines.size() > room:
 		lines = lines.slice(lines.size() - room)
 	var y := 96.0
-	for l in lines:
+	for l: Variant in lines:
 		var ln: Array = l
 		var text := String(ln[0])
 		if not text.is_empty():
@@ -1091,7 +1091,8 @@ static func mark_text(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: Strin
 static func mark_reply(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: String, _at: int) -> void:
 	var m := c.of("phones") as Marks
 	if arg.strip_edges().to_lower() == "tablet" and not m.phones.has(label_of(arg)):
-		if not c.of("tablet").tablet_up or c.of("tablet").on_page < 0:
+		var tm := c.of("tablet")
+		if not (tm as Object).get(&"tablet_up") or (tm as Object).get(&"on_page") < 0:
 			c.warnings.append("reply: tablet with no page up on it")
 			return
 		c.reply_to = "tablet"
@@ -1133,7 +1134,7 @@ func stood(on: Dictionary) -> void:
 		var ph: Dictionary = _phones[i]
 		_ph_label.append(String(ph["label"]))
 		_ph_rig.append(ph["rig"])
-		for which in ["inner", "outer"]:
+		for which: Variant in ["inner", "outer"]:
 			var m: ShaderMaterial = null
 			if ph[which] != null:
 				m = Glass.material(null, Color(1, 1, 1), Glass.of_face((ph["rig"] as PropRig).face_part(which)))
@@ -1146,7 +1147,7 @@ func stood(on: Dictionary) -> void:
 ## Each phone at [param t]: its lid and what its screens show - its little screen lit by a ring or a text (where it is, the
 ## work's). The pool of lit faces goes first to the phone in hand, then those on the desk, then one ringing or texting.
 func pose(t: float) -> void:
-	for r in _lit:
+	for r: Variant in _lit:
 		(r as Array).clear()
 	for i in _ph_label.size():
 		var label := _ph_label[i]
@@ -1157,8 +1158,8 @@ func pose(t: float) -> void:
 		_held[label] = st.held
 	_used.fill(0)
 	var k := 0
-	for r in _lit:
-		for l in r:
+	for r: Variant in _lit:
+		for l: Variant in r:
 			if k >= FACES:
 				break
 			var gi := int(l[0]) * 2 + int(l[1])
@@ -1180,7 +1181,7 @@ func pose(t: float) -> void:
 ## and whether a hand holds it as last posed (at the ear, read, or on its way).
 func audit_things() -> Dictionary:
 	var out := {}
-	for ph in _phones:
+	for ph: Variant in _phones:
 		var label := String((ph as Dictionary)["label"])
 		out["phone " + label] = {"node": (ph as Dictionary)["node"], "kind": "phone", "held": bool(_held.get(label, false))}
 	return out
@@ -1244,7 +1245,7 @@ func secs_of(label: String, from: String, to: String, slot: int, t0: float, secs
 	if li < 0:
 		return secs
 	var least := 0.0
-	for when in [t0 - 0.01, t0, t0 + secs]:
+	for when: Variant in [t0 - 0.01, t0, t0 + secs]:
 		least = maxf(least, CarryWays.least_secs(_ways, format.asked("eye_spot", [when], {}),
 			"phone|%d|%s|%s|%d" % [li, from, to, slot], func(cam: Transform3D) -> Callable:
 				var home: Transform3D = (_phones[li] as Dictionary)["home"]
@@ -1298,7 +1299,7 @@ static func phones_in(body: String) -> PackedStringArray:
 	var block := FrontMatter.read_block(body, "desk")
 	var listed: Variant = (block.get("data", {}) as Dictionary).get("phones", null)
 	if listed is Array:
-		for v in listed as Array:
+		for v: Variant in listed as Array:
 			var s := String(v).strip_edges().to_upper()
 			if not s.is_empty() and not out.has(s):
 				out.append(s)
@@ -1337,7 +1338,7 @@ func looked() -> void:
 ## The phones a hand carries ([WorkPart]): each by its name (`phone LABEL`), its rig and the node it stands in.
 func work_things() -> Array:
 	var out: Array = []
-	for ph in _phones:
+	for ph: Variant in _phones:
 		out.append({"name": "phone " + String((ph as Dictionary)["label"]), "rig": (ph as Dictionary)["rig"],
 			"node": (ph as Dictionary)["node"]})
 	return out

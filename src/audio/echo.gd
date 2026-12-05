@@ -82,7 +82,7 @@ func listen(heard_t: float, cursor_t: float, sig: PackedFloat32Array, dt: float)
 		return -1.0                    # too little map to recognize anything against
 	var decay := pow(0.5, TICK / HALF_LIFE)
 	var decay_fast := pow(0.5, TICK / HALF_FAST)
-	for b in _votes.keys():
+	for b: int in _votes.keys():
 		_votes[b] *= decay
 		_lag_sum[b] *= decay
 		_votes_fast[b] = float(_votes_fast.get(b, 0.0)) * decay_fast
@@ -111,7 +111,7 @@ func listen(heard_t: float, cursor_t: float, sig: PackedFloat32Array, dt: float)
 			tick_w[b] = w
 			tick_lag[b] = lag
 	_here_fast += here_tick * TICK
-	for b in tick_w.keys():
+	for b: int in tick_w.keys():
 		_votes[b] = float(_votes.get(b, 0.0)) + tick_w[b] * TICK
 		_votes_fast[b] = float(_votes_fast.get(b, 0.0)) + tick_w[b] * TICK
 		_lag_sum[b] = float(_lag_sum.get(b, 0.0)) + tick_lag[b] * tick_w[b] * TICK
@@ -122,7 +122,7 @@ func listen(heard_t: float, cursor_t: float, sig: PackedFloat32Array, dt: float)
 	# a correction - and being ineligible, it can never mask a real alignment either).
 	var best_w := 0.0
 	var best_to := -1.0
-	for b in _votes.keys():
+	for b: int in _votes.keys():
 		var w2 := float(_votes[b])
 		if w2 < FIRE or w2 <= best_w:
 			continue

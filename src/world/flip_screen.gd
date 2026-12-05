@@ -88,7 +88,7 @@ func set_levels(left: float, right: float, dt: float) -> void:
 
 
 func release() -> void:
-	for v in [_see, _show]:
+	for v: Variant in [_see, _show]:
 		if v != null and is_instance_valid(v):
 			(v as Node).queue_free()
 	_see = null

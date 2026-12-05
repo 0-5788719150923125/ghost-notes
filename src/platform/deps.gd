@@ -642,7 +642,7 @@ static func has(prog: String) -> bool:
 
 ## The [constant FETCHED] row that provides `prog`, "" when ghost does not fetch it.
 static func fetched_key(prog: String) -> String:
-	for t in FETCHED:
+	for t: Variant in FETCHED:
 		if (t["provides"] as Array).has(prog):
 			return String(t["key"])
 	return ""
@@ -749,7 +749,7 @@ static func venv_bin(venv: String, tool_name: String) -> String:
 		or venv.begins_with("res://") else venv
 	if _is_windows():
 		var base := root.path_join("Scripts").path_join(tool_name)
-		for ext in [".exe", ".cmd", ".bat", ""]:
+		for ext: Variant in [".exe", ".cmd", ".bat", ""]:
 			if FileAccess.file_exists(base + ext):
 				return base + ext
 		return base + ".exe"     # the path it WOULD have, so `file_exists` reads false
@@ -774,8 +774,8 @@ static func data_dir() -> String:
 
 ## The row for `key`, from whichever table holds it; {} if none does.
 static func entry(key: String) -> Dictionary:
-	for table in [FETCHED, MANAGED, TOOLS]:
-		for t in table:
+	for table: Variant in [FETCHED, MANAGED, TOOLS]:
+		for t: Dictionary in table:
 			if String(t.get("key", "")) == key:
 				return t
 	return {}
@@ -791,11 +791,11 @@ static func entry(key: String) -> Dictionary:
 ## because there is no frame to protect.
 static func report(include_dev := true) -> Array:
 	var out: Array = []
-	for t in FETCHED:
+	for t: Variant in FETCHED:
 		out.append(_probe_fetched(t))
-	for m in MANAGED:
+	for m: Variant in MANAGED:
 		out.append(_probe_managed(m))
-	for t in TOOLS:
+	for t: Dictionary in TOOLS:
 		if not _on_this_platform(t):
 			continue
 		if bool(t.get("dev", false)) and not include_dev:
@@ -808,7 +808,7 @@ static func report(include_dev := true) -> Array:
 ## missing. Environments are not counted - they are built when their feature first asks.
 static func verdict(rows: Array) -> String:
 	var missing: PackedStringArray = []
-	for r in rows:
+	for r: Dictionary in rows:
 		if int(r.get("tier", TIER_EXTRA)) != TIER_FEATURE or bool(r.get("found", false)):
 			continue
 		if int(r.get("kind", KIND_TOOL)) == KIND_MANAGED and String(r.get("key", "")) != "python":
@@ -833,7 +833,7 @@ static func format_report(rows: Array = []) -> String:
 	lines.append("Ghost Notes - environment report")
 	lines.append(describe_host())
 	var group := -1
-	for r in rows:
+	for r: Dictionary in rows:
 		var g := _group_of(r)
 		if g != group:
 			group = g
@@ -853,13 +853,13 @@ static func format_report(rows: Array = []) -> String:
 		if not p.is_empty():
 			lines.append("       %s" % p)
 	var problems: Array = []
-	for r in rows:
+	for r: Dictionary in rows:
 		if not bool(r.get("found", false)) and _group_of(r) != 1:
 			problems.append(r)
 	if not problems.is_empty():
 		lines.append("")
 		lines.append("Not found:")
-		for r in problems:
+		for r: Dictionary in problems:
 			lines.append("")
 			lines.append("  %s - %s" % [String(r.get("name", "?")),
 				"needed for a feature" if int(r.get("tier", TIER_EXTRA)) == TIER_FEATURE
@@ -914,7 +914,7 @@ static func describe_host() -> String:
 static func snapshot() -> Dictionary:
 	var rows := report()
 	var tools := {}
-	for r in rows:
+	for r: Dictionary in rows:
 		tools[String(r.get("key", "?"))] = {
 			"found": bool(r.get("found", false)),
 			"version": String(r.get("version", "")),
@@ -953,7 +953,7 @@ static func _probe_tool(t: Dictionary) -> Dictionary:
 	r["path"] = ""
 	r["version"] = ""
 	r["note"] = ""
-	for n in t.get("bins", []):
+	for n: Variant in t.get("bins", []):
 		var p := resolve(String(n))
 		if p.is_empty():
 			continue
@@ -1035,7 +1035,7 @@ static func _probe_managed(m: Dictionary) -> Dictionary:
 		if not why.is_empty():
 			r["note"] = "not available here"
 		elif not r["found"]:
-			r["note"] = "rebuilt on next use" if not r["path"].is_empty() else "on first use"
+			r["note"] = "rebuilt on next use" if not String(r["path"]).is_empty() else "on first use"
 		return r
 	var root := ProjectSettings.globalize_path(String(m.get("path", "")))
 	r["path"] = root

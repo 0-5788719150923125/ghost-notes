@@ -229,21 +229,21 @@ static func describe_parts() -> String:
 	lines.append("- `joint`: how it can move - {\"kind\": \"hinge\" (it turns about `axis` through `at`: a clock's hand, a lid, a balance's beam), \"slide\" (it moves along `axis`: a cork, a drawer), or \"free\" (it can be picked up and moved anywhere: a pestle, a spoon, a vial, a knife), \"at\": [x, y, z] (the pivot, in the same centimeters as the part's own `at` - the thing's, or the group's it stands in: a hand's at the middle of the dial; left out, the part's middle), \"axis\": [x, y, z] (left out: up), \"range\": [least, most] (degrees, or centimeters for a slide)}. A whole thing can always be picked up and moved: it needs no joint.")
 	lines.append("- `points`: {\"name\": [x, y, z], ...} in the thing's own centimeters - the places the work holds and reaches with: a tool's `tip` and `grip`, a jug's `lip`, a bowl's `floor`, a pot's `mouth` (the middle of its liquid's top). At most %d." % MAX_POINTS)
 	lines.append("- `start`: the state it begins in, when not as built - {\"fill\": 0.2} a vessel nearly empty, {\"grow\": 0} powder not yet ground, {\"shown\": 0} not there yet, {\"tint\": \"#rrggbb\"}, {\"glow\": 0.3}. States:")
-	for k in STATES:
+	for k: Variant in STATES:
 		lines.append("  - %s: %s" % [k, STATES[k]])
 	lines.append("- `runs`: a law it follows ALL THE TIME, from the start of the video - a clock's hands keeping the video's own time (`clock`, each hand jointed as a hinge), a pendulum swinging, a mobile turning, a brew's glow breathing (`swing` on `glow`), the sand of an hourglass running down `to` a lower `fill` over the episode's minutes (`between` is then in seconds of the video). Anything that moves in the world moves here: a clock that runs, never one stopped. Never on a lit candle's wax: its flame stays where it was lit.")
 		# the laws a part may run, in full: an agent told only that `runs` takes "a law" writes shapes that run nothing
 	lines.append("  A `runs` law is {\"law\": one of these, its fields} (on a state, name the state in `state`; a list runs several):")
-	for k in RUNNING:
+	for k: Variant in RUNNING:
 		var row: Dictionary = LAWS[k]
 		var fields := PackedStringArray()
-		for f in row["fields"]:
+		for f: Variant in row["fields"]:
 			fields.append("`%s` %s" % [String(f[0]), String(f[1])])
 		lines.append("  - %s: %s. %s." % [k, String(row["blurb"]), "; ".join(fields)])
 	lines.append("  (a running `to` takes its `between` in seconds of the video.)")
 	lines.append("- `emits`: {\"kind\": %s, \"at\": a point's name, \"rate\" (how thick it rises, in puffs a second: fewer than its kind's own is a fainter trail, never a broken one), \"color\"} - smoke or steam rising from it all the time, carried by the table's wind." % " or ".join(PackedStringArray(EMITS.keys())))
 	lines.append("  STEAM IS HEAT: what steams starts at `hot` (its degrees C as the video starts; left out, %d) and cools by itself as anything does, thinning and rising slower until it stops: a cup is done within about %d minutes, a large pot in hours. Leave a thing to cool unless something is keeping it hot, as a flame or a hot plate under it does: then write `kept_hot`: true. What boils stays hot while it boils." % [int(HOT_AT), roundi(log((HOT_AT - ROOM_AT) / (STEAM_GONE - ROOM_AT)) * CUP_COOLS / 60.0)])
-	for k in EMITS:
+	for k: Variant in EMITS:
 		lines.append("  - %s: %s" % [k, String((EMITS[k] as Dictionary)["about"])])
 	lines.append("- material \"liquid\": what is IN a vessel - a brew, ink, oil, wine, water - as its own part filling the vessel's inside from its floor to the liquid's surface (a hollow part: its profile comes back down inside it); give it a `name` so the work can tint and light it. It is REAL: its surface stays level however its vessel is turned, it slops when its vessel is carried and turns when it is stirred, it pours over the rim once it is tipped far enough, and things that fall into it ring it, splash it, sink in it or float on it. A vessel's inside is as deep as the vessel is: draw it full only as far as it is full. A stopper across its mouth (a part of the same thing there) keeps it in, until the work takes the stopper away (`shown` 0).")
 	lines.append("- WHAT IS IN A THING IS WHAT IT IS (next/table_physics.md): a liquid is a liquid part, loose stuff poured in quantity is a `grains` part in its vessel, a loose thing lying in or on something is `loose`; each falls, pours, tumbles and lands for real when what holds it tips.")
@@ -255,7 +255,7 @@ static func describe_parts() -> String:
 ## The laws an act may follow, as their keys: every one but those only a scene feeds (`fed`, a part's `runs` alone).
 static func act_laws() -> Array:
 	var out: Array = []
-	for k in LAWS:
+	for k: Variant in LAWS:
 		if not bool((LAWS[k] as Dictionary).get("fed", false)):
 			out.append(String(k))
 	return out
@@ -265,13 +265,13 @@ static func act_laws() -> Array:
 static func describe_laws() -> String:
 	var lines := PackedStringArray()
 	lines.append("LAWS (a track's `law`), and what each can drive - `angle` (a hinge), `offset` (a slide), `pose` (a free part or a whole thing), or a state:")
-	for k in LAWS:
+	for k: Variant in LAWS:
 		var row: Dictionary = LAWS[k]
 		if bool(row.get("fed", false)):
 			continue
 		var on := ", ".join(PackedStringArray(row["on"])) if not (row["on"] as Array).is_empty() else "the vessels it names"
 		lines.append("- %s (%s): %s." % [k, on, String(row["blurb"])])
-		for f in row["fields"]:
+		for f: Variant in row["fields"]:
 			lines.append("    `%s`: %s" % [String(f[0]), String(f[1])])
 	lines.append("Any number may be a formula instead, a string of arithmetic in t (seconds into the act), u (0-1 through it), d (its length), T (the video's time) and n (whole periods done): \"30 * sin(tau * t / 2)\". Functions: %s." % ", ".join(PackedStringArray(Formula.FUNCS.keys())))
 	lines.append("Any track may add `jitter` (centimeters or degrees of a hand's unsteadiness) and `rate` (how quickly it wanders, per second) - a held thing already moves as a hand holds it: never quite still, bowed a little as it is carried, leaning with the pull of its moves.")
@@ -284,10 +284,10 @@ static func describe_laws() -> String:
 static func describe_follow() -> String:
 	var row: Dictionary = LAWS["follow"]
 	var fields := PackedStringArray()
-	for f in row["fields"]:
+	for f: Variant in row["fields"]:
 		fields.append("`%s` %s" % [String(f[0]), String(f[1])])
 	var states := PackedStringArray()
-	for k in SCENE_STATES:
+	for k: Variant in SCENE_STATES:
 		states.append("%s (%s)" % [k, SCENE_STATES[k]])
 	return "`runs` {\"law\": \"follow\", ...} on a named part: %s. On a hinge's angle or a slide's offset, or a state named in `state` - glow, shown, %s. %s. Keep each `feed` named as it is: the scene feeds those names. Functions: %s." % [String(row["blurb"]), ", ".join(states), "; ".join(fields), ", ".join(PackedStringArray(Formula.FUNCS.keys()))]
 
@@ -298,7 +298,7 @@ static func describe_follow() -> String:
 ## ([TablePrompts.puppeteer]; its `parts` tool says where each point is once it is).
 static func table_text(things: Array) -> String:
 	var lines := PackedStringArray()
-	for t in things:
+	for t: Variant in things:
 		var th: Dictionary = t
 		var at: Variant = th.get("at")
 		var where := ""
@@ -314,7 +314,7 @@ static func table_text(things: Array) -> String:
 
 
 static func _parts_text(parts: Array, lines: PackedStringArray, pad: String) -> void:
-	for p in parts:
+	for p: Variant in parts:
 		var d: Dictionary = p
 		var w: Dictionary = d.get("work", {}) if d.get("work") is Dictionary else {}
 		if not w.is_empty():
@@ -372,7 +372,7 @@ static func sanitize_work(p: Dictionary, notes: PackedStringArray = PackedString
 				% [nm if not nm.is_empty() else "a part", kind])
 	if p.get("points") is Dictionary:
 		var pts := {}
-		for k in p["points"]:
+		for k: Variant in p["points"]:
 			if pts.size() >= MAX_POINTS:
 				break
 			var key := Props._text(k, 40)
@@ -385,7 +385,7 @@ static func sanitize_work(p: Dictionary, notes: PackedStringArray = PackedString
 		out["start"] = start
 	if p.has("runs"):
 		var runs: Array = []
-		for r in (p["runs"] if p["runs"] is Array else [p["runs"]]):
+		for r: Variant in (p["runs"] if p["runs"] is Array else [p["runs"]]):
 			var law := sanitize_law(r, notes, true)
 			if not law.is_empty():
 				runs.append(law)
@@ -418,7 +418,7 @@ static func _states(v: Variant) -> Dictionary:
 	var out := {}
 	if not (v is Dictionary):
 		return out
-	for k in v:
+	for k: Variant in v:
 		var key := String(k).strip_edges().to_lower()
 		match key:
 			"tint":
@@ -557,7 +557,7 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 				out["between"] = _between(d.get("between"))
 		"path":
 			var keys: Array = []
-			for k in (d.get("keys", []) if d.get("keys") is Array else []):
+			for k: Variant in (d.get("keys", []) if d.get("keys") is Array else []):
 				if keys.size() >= MAX_KEYS or not (k is Dictionary):
 					continue
 				var kd: Dictionary = k
@@ -599,7 +599,7 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 			if text.is_empty() and not wrote.has("tex") and not wrote.has("draw") and not out.has("strike"):
 				notes.append("a write names no `text`, `tex` or `draw` - nothing is written")
 				return {}
-			for k in ["tex", "draw"]:
+			for k: Variant in ["tex", "draw"]:
 				if wrote.has(k):
 					out[k] = wrote[k]
 			# ...by a pen seen, where it names one ([method WorkWriting._pen_nib])
@@ -633,7 +633,7 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 			out["on"] = on
 			out["at"] = at
 		"aim":
-			for end in ["tip", "grip"]:
+			for end: Variant in ["tip", "grip"]:
 				if not (d.get(end) is Dictionary):
 					notes.append("aim needs a `%s`: {point, and its way}" % end)
 					return {}
@@ -681,7 +681,7 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 				notes.append("a paint names nothing it paints `on` - left out")
 				return {}
 			var ids: Array = []
-			for id in (d["paint"] if d.get("paint") is Array else ([d["paint"]] if d.get("paint") is String else [])):
+			for id: Variant in (d["paint"] if d.get("paint") is Array else ([d["paint"]] if d.get("paint") is String else [])):
 				var sid := Props._text(id, 40)
 				if not sid.is_empty() and ids.size() < MOST_ELEMENTS:
 					ids.append(sid)
@@ -692,7 +692,7 @@ static func sanitize_law(raw: Variant, notes: PackedStringArray, running := fals
 			out["paint"] = ids
 			# what it is pressed onto, as a tool pressed into a vessel is ([method Work._pressed_by])
 			out["press"] = on.get_slice("/", 0)
-			for k in ["from", "rinse", "dry"]:
+			for k: Variant in ["from", "rinse", "dry"]:
 				var v := Props._text(d.get(k, ""), 100)
 				if not v.is_empty():
 					out[k] = v
@@ -807,7 +807,7 @@ static func _point_law(d: Dictionary, out: Dictionary, notes: PackedStringArray)
 			out["rub"] = _rub(d["rub"], notes)
 	elif d.get("keys") is Array:
 		var keys: Array = []
-		for k in d["keys"]:
+		for k: Variant in d["keys"]:
 			if k is Dictionary and keys.size() < MAX_KEYS:
 				var p: Variant = _place((k as Dictionary).get("at_place", (k as Dictionary).get("place")))
 				var key := {"at": clampf(float(Props._num((k as Dictionary).get("at"), 0.0, 0.0, 1.0)), 0.0, 1.0),
@@ -832,7 +832,7 @@ static func sanitize_acts(raw: Variant, beats: int) -> Dictionary:
 	var acts: Array = []
 	var names := {}
 	var list: Variant = (raw as Dictionary).get("acts", []) if raw is Dictionary else raw
-	for a in (list if list is Array else []):
+	for a: Variant in (list if list is Array else []):
 		if acts.size() >= MAX_ACTS or not (a is Dictionary):
 			continue
 		var d: Dictionary = a
@@ -855,7 +855,7 @@ static func sanitize_acts(raw: Variant, beats: int) -> Dictionary:
 		# The layers it paints, where it was made from a painting (TableProducer.acts_from_painting): a reader's cue names one,
 		# and it survives the painting made again where the act's own name, its place in line, does not (next/editing.md step 2)
 		var layers: Array = []
-		for l in (d.get("layers", []) if d.get("layers") is Array else []):
+		for l: Variant in (d.get("layers", []) if d.get("layers") is Array else []):
 			var ls := Manuscript.slug(str(l))
 			if not ls.is_empty() and not layers.has(ls) and layers.size() < 8:
 				layers.append(ls)
@@ -869,7 +869,7 @@ static func sanitize_acts(raw: Variant, beats: int) -> Dictionary:
 			act["under"] = false
 			act["length"] = Props._num(ln, 6.0, 0.3, MAX_LENGTH)
 		var tracks: Array = []
-		for t in (d.get("tracks", []) if d.get("tracks") is Array else []):
+		for t: Variant in (d.get("tracks", []) if d.get("tracks") is Array else []):
 			if tracks.size() >= MAX_TRACKS or not (t is Dictionary):
 				continue
 			var law := sanitize_law(t, notes)
@@ -887,7 +887,7 @@ static func sanitize_acts(raw: Variant, beats: int) -> Dictionary:
 			continue
 		act["tracks"] = tracks
 		var cues: Array = []
-		for c in (d.get("cues", []) if d.get("cues") is Array else []):
+		for c: Variant in (d.get("cues", []) if d.get("cues") is Array else []):
 			if cues.size() >= MAX_CUES or not (c is Dictionary):
 				continue
 			var cd: Dictionary = c
@@ -904,7 +904,7 @@ static func sanitize_acts(raw: Variant, beats: int) -> Dictionary:
 		act["cues"] = cues
 		# What is built takes what its steps take, whatever was written: under its words, never quickened past them ([Assembly])
 		var ops: Array = []
-		for tr in tracks:
+		for tr: Variant in tracks:
 			if String((tr as Dictionary)["law"]) == "assemble":
 				ops.append_array((tr as Dictionary).get("ops", []))
 		if not ops.is_empty():

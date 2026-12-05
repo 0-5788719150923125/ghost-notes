@@ -239,7 +239,7 @@ func _index() -> void:
 	_ov_t0.clear()
 	_ov_t1.clear()
 	_ov_closest.clear()
-	for o in _overhead:
+	for o: Variant in _overhead:
 		_ov_t0.append(float((o as Dictionary)["t0"]))
 		_ov_t1.append(float((o as Dictionary)["t1"]))
 		_ov_closest.append(float((o as Dictionary)["closest"]))
@@ -264,7 +264,7 @@ func _take_legs() -> void:
 
 
 ## Its settings as a frame reads them, taken again where the settings are another (`sweep` to `chair_at`, [constant FIELDS]).
-var _settings_seen = null
+var _settings_seen: Variant = null
 var _sweep := 0.0
 var _trail := 0
 var _jitter := 0.0
@@ -602,7 +602,7 @@ func clutter_at(t: float) -> Array:
 	var fade_secs := _clutter_fade
 	var jitter := _clutter_jitter
 	var chair_at := _chair_at
-	for key in on:
+	for key: Variant in on:
 		var k := int(key)
 		var fade := 1.0 - clampf((t - float(off[k])) / fade_secs, 0.0, 1.0) if off.has(k) else 1.0
 		if fade <= 0.0:
@@ -641,7 +641,7 @@ func sounds() -> Array:
 				out.append({"t": t + 0.25 + float(setting("echo_after")), "what": "echo", "at": at})
 				# ...the sweeps of this reading alone: a leg set off on before a mid-way start begins far in the past
 				# ([constant ReadingFollower.START_PAST]), forty thousand sweeps ago, and none of those is heard
-				for leg in _legs:
+				for leg: Variant in _legs:
 					if int((leg as Dictionary)["i"]) == i and float(leg["t0"]) < t:
 						for swept in passes(maxf(float(leg["t0"]), 0.0), t):
 							out.append({"t": swept, "what": "tick", "at": at})
@@ -712,11 +712,11 @@ func track_of(stops: Array, rings := 4.0) -> Array:
 	if out.is_empty() or fixed:
 		return out
 	var box := Rect2(out[0], Vector2.ZERO)
-	for p in out:
+	for p: Variant in out:
 		box = box.expand(p)
 	var mid := box.get_center()
 	var reach := 0.0
-	for p in out:
+	for p: Variant in out:
 		reach = maxf(reach, ((p as Vector2) - mid).length())
 	var fit := minf(1.0, float(setting("track_edge")) / reach) if reach > 0.0 else 1.0
 	for k in out.size():
@@ -772,7 +772,7 @@ func redactions() -> Array:
 	var size := Vector2(SIZE)
 	var out: Array = []
 	var k := 0
-	for l in _tag(blip["at"] as Vector2, size * 0.5, size.x * 0.47, String(blip.get("label", ""))):
+	for l: Variant in _tag(blip["at"] as Vector2, size * 0.5, size.x * 0.47, String(blip.get("label", ""))):
 		out.append({"rect": l["rect"], "key": hash(["radar coordinates", k]), "line": TAG_LINE, "size": size})
 		k += 1
 	return out
@@ -812,7 +812,7 @@ func _tag(at: Vector2, mid: Vector2, rad: float, place := "") -> Array:
 	if not place.is_empty():
 		var avoid: Rect2 = _readout(place, mid, rad)["rect"]
 		var pad := Vector2(Redaction.PAD_X, Redaction.HALF_H) * TAG_LINE
-		for c in sides:
+		for c: Variant in sides:
 			if not Rect2(c, Vector2(w, h)).grow_individual(pad.x, pad.y, pad.x, pad.y).intersects(avoid):
 				corner = c
 				break
@@ -885,7 +885,7 @@ func _draw(c: CanvasItem, st: Dictionary) -> void:
 		c.draw_line(mid + Vector2.from_angle(a) * rad * inner, mid + Vector2.from_angle(a) * rad, Color(_ink, 0.4), 1.4)
 	c.draw_line(mid, mid + Vector2.from_angle(sweep) * rad, Color(_ink, 0.95), 2.6, true)
 	c.draw_rect(Rect2(mid - Vector2(4, 4), Vector2(8, 8)), Color(_ink, 0.9))
-	for p in st.get("planes", []):
+	for p: Variant in st.get("planes", []):
 		var pd: Dictionary = p
 		var at := mid + (pd["at"] as Vector2) * rad
 		var hd := Vector2.from_angle(float(pd.get("heading", 0.0)))
@@ -893,11 +893,11 @@ func _draw(c: CanvasItem, st: Dictionary) -> void:
 		c.draw_colored_polygon(PackedVector2Array([at + hd * 7.0, at - hd * 5.0 + hd.orthogonal() * 4.5, at - hd * 2.5, at - hd
 			* 5.0 - hd.orthogonal() * 4.5]),
 			Color(_ink, 0.35 + 0.6 * lit))
-	for cl in st.get("clutter", []):
+	for cl: Variant in st.get("clutter", []):
 		var cd: Dictionary = cl
 		var at := mid + (cd["at"] as Vector2) * rad
 		c.draw_circle(at, 3.3, Color(_ink, float(cd["fade"]) * (0.18 + 0.5 * _lit(at - mid, sweep))))
-	for tr in st.get("trail", []):
+	for tr: Variant in st.get("trail", []):
 		var td: Dictionary = tr
 		var at := mid + (td["at"] as Vector2) * rad
 		c.draw_circle(at, 3.6, Color(_ink, 0.55 * clampf(float(td.get("fade", 1.0 - float(td["age"]) / 4.0)), 0.0, 1.0)))
@@ -909,7 +909,7 @@ func _draw(c: CanvasItem, st: Dictionary) -> void:
 		var fresh := clampf(1.0 - since / 1.2, 0.0, 1.0)
 		c.draw_circle(at, 7.0 + 4.0 * fresh, Color(_ink, 0.25 + 0.4 * lit))
 		c.draw_circle(at, 4.5, Color(_ink.lightened(0.4), 0.55 + 0.45 * maxf(lit, fresh)))
-		for l in _tag(blip["at"] as Vector2, mid, rad, String(blip.get("label", ""))):
+		for l: Variant in _tag(blip["at"] as Vector2, mid, rad, String(blip.get("label", ""))):
 			c.draw_string(_font, l["base"], String(l["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, TAG_FONT, Color(_ink, 0.85))
 		var ping := float(st.get("ping", -1.0))
 		if ping >= 0.0 and ping < float(st.get("ping_len", 0.0)):
@@ -923,7 +923,7 @@ func _draw(c: CanvasItem, st: Dictionary) -> void:
 			var ro := _readout(place, mid, rad)
 			c.draw_rect(ro["rect"], Color(_glass, 0.92))
 			c.draw_rect(ro["rect"], Color(_ink, 0.35), false, 1.2)
-			for l in ro["lines"]:
+			for l: Variant in ro["lines"]:
 				c.draw_string(_font, l["base"], String(l["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1, RADAR_FONT,
 					Color(_ink, 0.7 + 0.3 * fresh))
 	# the black round the glass goes on last, out to the corners: a mark past the glass's edge (a plane coming in or going,
@@ -1017,7 +1017,7 @@ func stood(on: Dictionary) -> void:
 
 
 ## Its glass lit by the grid this frame ([method Format.grid], steady: a tube's glass takes the collapse without strobing).
-func advance(_features, _delta: float, _bookend: float) -> void:
+func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	if format == null:
 		return
 	var t := format.now()
@@ -1162,7 +1162,7 @@ func censored(t: float) -> Array:
 	if _scope_mesh == null or format.grid(t) <= 0.0:
 		return []
 	var out: Array = []
-	for r in redactions():
+	for r: Variant in redactions():
 		(r as Dictionary)["glass"] = _scope_mesh
 		(r as Dictionary)["curve"] = _curve
 		out.append(r)

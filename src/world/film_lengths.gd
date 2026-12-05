@@ -11,6 +11,6 @@ class_name FilmLengths
 ## for, 0 for one whose length is not known.
 static func of(films: Dictionary) -> Dictionary:
 	var out := {}
-	for k in films:
+	for k: Variant in films:
 		out[k] = float((films[k] as Dictionary).get("secs", 0.0))
 	return out

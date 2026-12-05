@@ -53,7 +53,7 @@ func _init() -> void:
 	var trow := HBoxContainer.new()
 	trow.add_theme_constant_override("separation", 6)
 	add_child(trow)
-	for on in [true, false]:
+	for on: Variant in [true, false]:
 		var all := Button.new()
 		all.text = "Tick all" if on else "Untick all"
 		all.tooltip_text = ("Use every video listed: Generate reads each one not read yet - a long while for many." if on
@@ -239,7 +239,7 @@ func list_link(i: int) -> void:
 func refresh() -> void:
 	var key := ""
 	if _actor != null:
-		for vid in _actor.videos():
+		for vid: Variant in _actor.videos():
 			var v: Dictionary = _actor.video(String(vid))
 			# a video ticked rebuilds no row: its box shows it already
 			key += "%s|%s|%s|%s;" % [vid, v.get("path", ""), v.get("captions", ""), v.get("duration", 0.0)]
@@ -252,7 +252,7 @@ func refresh() -> void:
 	if _actor == null:
 		return
 	var voice := _voice()
-	for vid in _actor.videos():
+	for vid: Variant in _actor.videos():
 		var v: Dictionary = _actor.video(String(vid))
 		var row := HBoxContainer.new()
 		_videos_box.add_child(row)
@@ -316,10 +316,10 @@ func refresh() -> void:
 func tick_all(on: bool) -> void:
 	if _actor == null:
 		return
-	for vid in _actor.videos():
+	for vid: Variant in _actor.videos():
 		(_actor.video(String(vid)))["ticked"] = on
 	_actor.save()
-	for vid in _ticks:
+	for vid: Variant in _ticks:
 		if is_instance_valid(_ticks[vid]):
 			(_ticks[vid] as CheckBox).set_pressed_no_signal(on)
 	_say(("Every video of theirs is used: Generate reads the ones not read yet." if on

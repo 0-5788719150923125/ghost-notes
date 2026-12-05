@@ -100,7 +100,7 @@ func apply(cfg: Dictionary) -> void:
 	if _parts != null:
 		return
 	_knobs = KNOBS.duplicate(true)
-	for k in KNOBS:
+	for k: Variant in KNOBS:
 		if cfg.has(k):
 			_knobs[k] = int(cfg[k]) if k == "seed" else String(cfg[k])
 	if cfg.get("things") is Array:
@@ -267,7 +267,7 @@ func set_thing_axis(kind: String, axis: int, value: Variant) -> void:
 	var turned := false
 	on_desk()
 	var stood := DeskLook.placed_of(_on_look, desk_seed(), _on_stood)
-	for k in stood:
+	for k: Variant in stood:
 		var row := DeskLook.row_of(String(k))
 		if row.is_empty() or bool(row.get("aims", false)) or bool(row.get("layer", false)):
 			continue
@@ -347,10 +347,10 @@ func placed_now() -> Dictionary:
 	on_desk()
 	var out := {}
 	var stood := DeskLook.placed_of(_on_look, desk_seed(), _on_stood)
-	for k in stood:
+	for k: Variant in stood:
 		out[k] = Vector2((stood[k] as Vector3).x, (stood[k] as Vector3).y)
 	var set := thing_places()
-	for k in set:
+	for k: Variant in set:
 		if set[k] is Array and (set[k] as Array).size() >= 2:
 			out[k] = Vector2(float(set[k][0]), float(set[k][1]))
 	return out
@@ -367,7 +367,7 @@ func reach() -> Rect2:
 ## code, and the code read back ([method set_code]) sets the same desk. What nothing set is not in it: the number draws it.
 func code() -> String:
 	var out := {"seed": desk_seed()}
-	for k in CODE_KEYS:
+	for k: Variant in CODE_KEYS:
 		var v: Variant = _get_knob(k)
 		if v is Array or (v is Dictionary and not (v as Dictionary).is_empty()):
 			out[k] = v
@@ -383,11 +383,11 @@ func set_code(code: String) -> String:
 	var d: Variant = read["value"]
 	if not (d is Dictionary) or not ((d as Dictionary).get("seed") is int) or int(d["seed"]) < 1:
 		return "not a desk's code"
-	for k in CODE_KEYS:
+	for k: Variant in CODE_KEYS:
 		if (d as Dictionary).has(k) and not ((d[k] is Array) if k == "things" else (d[k] is Dictionary)):
 			return "not a desk's code (its %s are not written as a desk's)" % k
 	_applying = true
-	for k in CODE_KEYS:
+	for k: Variant in CODE_KEYS:
 		var v: Variant = (d as Dictionary).get(k)
 		if k == "things" and v is Array:
 			v = _ordered(v)
@@ -404,7 +404,7 @@ func set_code(code: String) -> String:
 ## laid out again; one a hand moved stays.
 func roll() -> void:
 	var p := thing_places()
-	for k in p.keys():
+	for k: Variant in p.keys():
 		if placed_by_hand(String(k)) == Vector2i.ZERO:
 			p.erase(k)
 	if p.size() != thing_places().size():
@@ -460,10 +460,10 @@ func set_thing(kind: String, on: bool) -> void:
 ## DeskLook.THINGS]' order, then the props kept in the library ([constant DeskLook.KEPT]) in the order they were set out.
 static func _ordered(kinds: Array) -> Array:
 	var out: Array = []
-	for k in DeskLook.THINGS:
+	for k: Variant in DeskLook.THINGS:
 		if k in kinds:
 			out.append(k)
-	for k in kinds:
+	for k: Variant in kinds:
 		if not DeskLook.THINGS.has(String(k)) and not DeskLook.row_of(String(k)).is_empty() and not out.has(String(k)):
 			out.append(String(k))
 	return out
@@ -514,7 +514,7 @@ static func _plays(kind: String) -> bool:
 
 ## A thing's name on the Props card: its label without its article, capitalized ("a cup of pencils": "Cup of pencils").
 static func thing_name(label: String) -> String:
-	for a in ["a ", "an "]:
+	for a: String in ["a ", "an "]:
 		if label.begins_with(a):
 			label = label.substr(a.length())
 	return label.substr(0, 1).to_upper() + label.substr(1)

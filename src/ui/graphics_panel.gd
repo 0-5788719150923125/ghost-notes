@@ -90,7 +90,7 @@ func _build_ui() -> void:
 	grid.add_theme_constant_override("v_separation", 4)
 	col.add_child(grid)
 	grid.add_child(Control.new())
-	for t in Graphics.TIERS:
+	for t: Variant in Graphics.TIERS:
 		var h := Label.new()
 		h.text = "Live" if t == "live" else "Export"
 		h.add_theme_font_size_override("font_size", 11)
@@ -99,7 +99,7 @@ func _build_ui() -> void:
 		h.tooltip_text = "What the viewer draws now." if t == "live" else "What an exported video is drawn at."
 		h.mouse_filter = Control.MOUSE_FILTER_PASS
 		grid.add_child(h)
-	for key in Graphics.SETTINGS:
+	for key: Variant in Graphics.SETTINGS:
 		var name_label := Label.new()
 		name_label.text = Registry.label(Graphics.SETTINGS, key)
 		name_label.tooltip_text = Registry.blurb(Graphics.SETTINGS, key)
@@ -113,7 +113,7 @@ func _build_ui() -> void:
 			grid.add_child(_note("same", "It changes the look, so an export is drawn as the viewer is."))
 			_choices["export/" + key] = _choices["live/" + key]
 		else:
-			for t in Graphics.TIERS:
+			for t: Variant in Graphics.TIERS:
 				if Graphics.has_tier(key, t):
 					grid.add_child(_choice(key, t))
 				else:
@@ -150,7 +150,7 @@ func _choice(key: String, t: String) -> OptionButton:
 	o.add_theme_font_size_override("font_size", 11)
 	o.tooltip_text = Registry.blurb(Graphics.SETTINGS, key)
 	var values := Graphics.values_of(key)
-	for opt in Registry.field(Graphics.SETTINGS, key, "options", []):
+	for opt: Variant in Registry.field(Graphics.SETTINGS, key, "options", []):
 		o.add_item(String((opt as Array)[1]))
 	Settings.bind(o, Graphics.SECTION, Graphics.key_of(key, t), Graphics.default_of(key, t), values)
 	# after the bind's own write, so what is applied is the choice just made
@@ -164,8 +164,8 @@ func _choice(key: String, t: String) -> OptionButton:
 
 ## Every row to its default, in both columns, and applied.
 func reset_all() -> void:
-	for key in Graphics.SETTINGS:
-		for t in Graphics.TIERS:
+	for key: Variant in Graphics.SETTINGS:
+		for t: Variant in Graphics.TIERS:
 			var o: OptionButton = _choices.get("%s/%s" % [t, key])
 			if o == null:
 				continue

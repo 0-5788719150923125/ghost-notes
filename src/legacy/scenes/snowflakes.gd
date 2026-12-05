@@ -21,7 +21,7 @@ var _f: AudioFeatures = AudioFeatures.new()
 ## What this scene can be told ([method GhostScene.number]): a storyboard entry's `set`, by name;
 ## a setting not told is drawn from the seed.
 const FIELDS := {
-	"flakes": {"label": "Flakes", "type": "num", "range": [26, 50], "default": null,
+	"flakes": {"label": "Flakes", "type": "whole", "range": [26, 50], "default": null,
 		"blurb": "How many snowflakes tumble in the frame."},
 }
 
@@ -68,14 +68,14 @@ func update(f: AudioFeatures, delta: float) -> void:
 	# Advance each flake's 3D tumble: a steady signed base rate plus an independent surge keyed
 	# to that flake's own harmonic band.
 	var bands := [f.high, f.treble, f.mid, f.energy]
-	for fl in _flakes:
+	for fl: Variant in _flakes:
 		var rate: float = 0.5 + float(bands[int(fl.band)]) * float(fl.spin)
 		fl.ax += float(fl.wx) * delta * rate
 		fl.ay += float(fl.wy) * delta * rate
 		fl.az += float(fl.wz) * delta * rate
 	if _mode == "wind":
 		_flow.advance(delta)
-		for fl in _flakes:
+		for fl: Variant in _flakes:
 			fl.pos += _flow.at(fl.pos) * 0.05 * delta * float(fl.depth)
 			fl.pos.x = wrapf(fl.pos.x, -1.15, 1.15)
 			fl.pos.y = wrapf(fl.pos.y, -1.15, 1.15)
@@ -89,7 +89,7 @@ func _draw() -> void:
 	var hx := size.x / (2.0 * maxf(1.0, u))
 	var hy := size.y / (2.0 * maxf(1.0, u))
 	var glow_b: float = 0.3 + 0.7 * _f.energy
-	for fl in _flakes:
+	for fl: Variant in _flakes:
 		var swayx: float = 0.02 * sin(_spin * 0.5 + fl.sway)
 		var px: float = fl.pos.x * hx + swayx
 		var py: float = fl.pos.y * hy

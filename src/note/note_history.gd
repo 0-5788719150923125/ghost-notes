@@ -106,10 +106,10 @@ static func summary(before: String, after: String) -> String:
 static func _diff(a: Variant, b: Variant, at: String, out: PackedStringArray) -> void:
 	if a is Dictionary and b is Dictionary:
 		var keys: Array = (a as Dictionary).keys()
-		for k in (b as Dictionary).keys():
+		for k: Variant in (b as Dictionary).keys():
 			if not keys.has(k):
 				keys.append(k)
-		for k in keys:
+		for k: Variant in keys:
 			var place := (at + "." + str(k)) if not at.is_empty() else str(k)
 			if not (a as Dictionary).has(k):
 				out.append("%s set to %s" % [place, _short((b as Dictionary)[k])])

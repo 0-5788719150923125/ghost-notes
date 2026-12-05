@@ -259,17 +259,17 @@ func build(labels: PackedStringArray, seed: int, tex: Dictionary, wants := {}) -
 	_monitors()
 	_things()
 	_chair()
-	for k in SPOTS:
+	for k: Variant in SPOTS:
 		var s := spot_of(String(k))
 		if not s.is_empty():
 			spots[k] = s
-	for k in things:
+	for k: Variant in things:
 		if things[k] != null:
 			_solid_of(things[k], bounds_xf(things[k]))
-	for k in bodies:
+	for k: Variant in bodies:
 		# what stands on the desk or over it too low for a root to pass under, never what is held high over it
 		var foot := Rect2()
-		for part in _parts[k]:
+		for part: Variant in _parts[k]:
 			var b: AABB = (part as Dictionary)["box"]
 			if b.position.y < DESK_Y + ROOT_HEADROOM:
 				var r := Rect2(b.position.x, b.position.z, b.size.x, b.size.z)
@@ -303,7 +303,7 @@ static func generate(inputs: Dictionary, _told: Dictionary) -> Dictionary:
 	root.add_child(node)
 	root.add_child(rn)
 	var things: Array = []
-	for k in s.rigs:
+	for k: Variant in s.rigs:
 		things.append({"key": String(k), "role": String(k), "rig": s.rigs[k]})
 	return {"root": root, "things": things, "desk": s, "roots": r, "tablet_drawn": drawn, "tablet_route": route,
 		"tablet_secs": tablet_secs(s, drawn, route), "phones": s.phones,
@@ -326,7 +326,7 @@ static func roots() -> Roots:
 ## Every thing's working parts at show time [param t] ([PropRig.pose]), each fed what [param feeds] holds for it by its key
 ## ([member rigs]); a phone is posed with its own ([member phones]' `rig`).
 func pose(t: float, feeds: Dictionary) -> void:
-	for k in rigs:
+	for k: Variant in rigs:
 		(rigs[k] as PropRig).pose(t, feeds.get(k, {}))
 
 
@@ -367,7 +367,7 @@ func _pack(made: Dictionary) -> void:
 	var reach := Layout.rect(rule["reach"], {})
 	var names := {"half_w": DESK_W * 0.5, "far": FAR, "near": NEAR}
 	var rows: Dictionary = rule["rows"]
-	for k in rows:
+	for k: Variant in rows:
 		if not made.has(k):
 			continue
 		var row: Dictionary = rows[k]
@@ -409,9 +409,9 @@ func _misfit(k: String, node: Node3D, shape: Dictionary, xf: Transform3D, held: 
 		var out: Array = []
 		if _faces.has(k):
 			var eyes := [EYE, spot_of(k).get("eye", EYE)]
-			for f in _faces[k]:
+			for f: Variant in _faces[k]:
 				var pts := _face_points(f, box if f == node else null)
-				for eye in eyes:
+				for eye: Variant in eyes:
 					out.append(_sight(pts, eye, k))
 		return out
 	return Layout.misfit(rule, rule["rows"][k], shape, xf, names, {"bodies": bodies, "parts": _parts, "blocks": _blocks}, sights,
@@ -422,13 +422,13 @@ func _misfit(k: String, node: Node3D, shape: Dictionary, xf: Transform3D, held: 
 ## the thing's own spot ([method spot_of]) - [method _sight]s.
 func _sights() -> Array:
 	var out: Array = []
-	for k in _faces:
+	for k: Variant in _faces:
 		if not bodies.has(k):
 			continue
 		var eyes := [EYE, spot_of(k).get("eye", EYE)]
-		for f in _faces[k]:
+		for f: Variant in _faces[k]:
 			var pts := _face_points(f, bodies[k] if f == things.get(k) else null)
-			for eye in eyes:
+			for eye: Variant in eyes:
 				out.append(_sight(pts, eye, k))
 	return out
 
@@ -598,7 +598,7 @@ static func rbox(size: Vector3, r: float, n := 6) -> ArrayMesh:
 	var faces := [[Vector3.RIGHT, Vector3.UP, Vector3.BACK], [Vector3.LEFT, Vector3.UP, Vector3.FORWARD],
 		[Vector3.UP, Vector3.BACK, Vector3.RIGHT], [Vector3.DOWN, Vector3.FORWARD, Vector3.RIGHT],
 		[Vector3.BACK, Vector3.UP, Vector3.LEFT], [Vector3.FORWARD, Vector3.UP, Vector3.RIGHT]]
-	for f in faces:
+	for f: Variant in faces:
 		var nrm: Vector3 = f[0]
 		var u: Vector3 = f[1]
 		var v: Vector3 = f[2]
@@ -621,7 +621,7 @@ static func rbox(size: Vector3, r: float, n := 6) -> ArrayMesh:
 				var p01: Array = grid[j + 1][i]
 				var p11: Array = grid[j + 1][i + 1]
 				# clockwise from outside: Godot's front faces
-				for t in [p00, p11, p01, p00, p10, p11]:
+				for t: Variant in [p00, p11, p01, p00, p10, p11]:
 					st.set_normal(t[1])
 					st.set_uv(t[2])
 					st.add_vertex(t[0])
@@ -702,7 +702,7 @@ static func tube(path: PackedVector3Array, radius: float, sides := 8, radii := P
 			var b: Array = rings[i][k + 1]
 			var c: Array = rings[i + 1][k]
 			var d: Array = rings[i + 1][k + 1]
-			for p in [a, d, c, a, b, d]:
+			for p: Variant in [a, d, c, a, b, d]:
 				st.set_normal(p[1])
 				st.add_vertex(p[0])
 	var m := st.commit()
@@ -795,7 +795,7 @@ func _point(k: String, name: String, fallback: Vector3) -> Vector3:
 func _read(k: String) -> Array:
 	var out: Array = []
 	var rig: PropRig = rigs.get(k)
-	for f in READ.get(k, []):
+	for f: Variant in READ.get(k, []):
 		if rig != null and rig.face(String(f)) != null:
 			out.append(rig.face(String(f)))
 	return out
@@ -841,7 +841,7 @@ static func scope_trace(spec: Dictionary) -> String:
 ## own], the glass color its make was made with ([method Glass.tinted]): a screen's light and a power light take the hue
 ## picked.
 func _tint(rig: PropRig, lamp: String, own: Color, ink: Color) -> void:
-	for l in rig.lights():
+	for l: Variant in rig.lights():
 		(l as Light3D).light_color = Glass.tinted((l as Light3D).light_color, own, ink)
 	if lamp.is_empty():
 		return
@@ -942,12 +942,12 @@ func _phones() -> void:
 	if not phones.is_empty():
 		bodies["phones"] = row_box
 		var pts := PackedVector3Array()
-		for ph in phones:
+		for ph: Variant in phones:
 			var node: Node3D = (ph as Dictionary)["node"]
 			pts.append_array(Layout.gather(node, node.transform))
 		_parts["phones"] = [Layout.part_of(pts)]
 		var blocks: Array = []
-		for ph in phones:
+		for ph: Variant in phones:
 			var node: Node3D = (ph as Dictionary)["node"]
 			Layout.mesh_boxes(node, node.transform, blocks)
 		_blocks["phones"] = blocks
@@ -1189,7 +1189,7 @@ func _printer() -> void:
 	# everywhere the paper goes as it feeds is the printer's too: over the desk a part of it (high over the desk, so a cable
 	# goes under it), what hangs past the desk's end and drapes over it another, and with the heap what no root grows through
 	# ([Roots])
-	for pts in PaperFeed.swept(rule, _paper_baked, xf, slot, end):
+	for pts: Variant in PaperFeed.swept(rule, _paper_baked, xf, slot, end):
 		if (pts as PackedVector3Array).size() >= 3:
 			var part := Layout.part_of(pts)
 			(_parts["printer"] as Array).append(part)
@@ -1348,7 +1348,7 @@ func _things_back() -> void:
 	lamp = lt.light("lamp")
 	# a light under a mirrored node is set square in the set, aimed where the mirrored make aims it
 	if flip < 0.0:
-		for l in lt.lights():
+		for l: Variant in lt.lights():
 			var ln := l as Light3D
 			var w := bounds_xf(ln)
 			var aim := (w.basis * Vector3.FORWARD).normalized()
@@ -1368,7 +1368,7 @@ func _things_back() -> void:
 ## hanging]: [member Roots.lying], [member Roots.hanging]), to a thing of the row's `into` or over the desk's far
 ## edge. Laid again whenever the roots are known.
 func lay_cables(lying: Array = [], hanging: Array = []) -> void:
-	for n in _cable_nodes:
+	for n: Variant in _cable_nodes:
 		if is_instance_valid(n):
 			(n as Node).free()
 	_cable_nodes = []
@@ -1378,7 +1378,7 @@ func lay_cables(lying: Array = [], hanging: Array = []) -> void:
 	var r := RandomNumberGenerator.new()
 	r.seed = hash([_seed, "patch"])
 	var into: Array = []
-	for k in cables_rule()["into"]:
+	for k: Variant in cables_rule()["into"]:
 		var rig: PropRig = rigs.get(k)
 		into.append([k, rig.node.transform.basis.z if rig != null else Vector3.BACK])
 	var lay := CableLay.new(cables_rule(), {"w": DESK_W, "far": FAR, "near": NEAR, "y": DESK_Y}, _parts, clear)
@@ -1400,7 +1400,7 @@ static func cables_rule() -> Dictionary:
 ## _coffee_ring]) and the switch's wire back into the terminal.
 func _things() -> void:
 	var made := {}
-	for k in ["handbook", "switch", "stamp", "tracker", "chart"]:
+	for k: Variant in ["handbook", "switch", "stamp", "tracker", "chart"]:
 		if aside(k):
 			continue
 		var rig := _rig(k)
@@ -1445,7 +1445,7 @@ func _things() -> void:
 	# a spare thing left off a desk with no room for it plays nothing
 	if not at.has("cup"):
 		rigs.erase("pencil_cup")
-	for k in ["handbook", "switch", "stamp", "tracker", "chart"]:
+	for k: Variant in ["handbook", "switch", "stamp", "tracker", "chart"]:
 		if not at.has(k):
 			rigs.erase(k)
 	mug_home = mug.transform
@@ -1490,7 +1490,7 @@ static func _coffee_ring(seed: int) -> ArrayMesh:
 		[Vector2(r.randf_range(-0.014, 0.014), r.randf_range(-0.014, 0.014)), 0.0365,
 		r.randf() * TAU, r.randf_range(1.6, 2.6), 0.6]]
 	var ph := r.randf() * TAU
-	for arc in arcs:
+	for arc: Variant in arcs:
 		var c: Vector2 = arc[0]
 		var rad := float(arc[1])
 		var a0 := float(arc[2])
@@ -1512,7 +1512,7 @@ static func _coffee_ring(seed: int) -> ArrayMesh:
 			var p := [Vector2.from_angle(t0) * ri0 + c, Vector2.from_angle(t0) * (ri0 + w0) + c,
 				Vector2.from_angle(t1) * ri1 + c, Vector2.from_angle(t1) * (ri1 + w1) + c]
 			# wound clockwise from above (Godot's front)
-			for k in [0, 2, 1, 1, 2, 3]:
+			for k: Variant in [0, 2, 1, 1, 2, 3]:
 				var q: Vector2 = p[k]
 				st.add_vertex(Vector3(q.x, 0.0, q.y))
 	return st.commit()
@@ -1540,7 +1540,7 @@ func _chair() -> void:
 		var a := TAU * float(k) / 5.0
 		put(chair, box(Vector3(0.03, 0.03, 0.30)), _mats["dark"], Vector3(sin(a) * 0.15, 0.06, cos(a) * 0.15),
 			Vector3(0, rad_to_deg(a), 0))
-	for side in [-1.0, 1.0]:
+	for side: Variant in [-1.0, 1.0]:
 		put(chair, box(Vector3(0.04, 0.03, 0.30)), _mats["dark"], Vector3(side * 0.26, 0.66, 0.02))
 		put(chair, box(Vector3(0.025, 0.18, 0.025)), _mats["dark"], Vector3(side * 0.26, 0.56, 0.06))
 
@@ -1575,7 +1575,7 @@ func held_clear(body: AABB, xf: Transform3D, gap: float) -> bool:
 				var pts: Variant = _solid.get(Vector3i(x, y, z))
 				if pts == null:
 					continue
-				for p in (pts as Array):
+				for p: Variant in (pts as Array):
 					if grown.has_point(inv * (p as Vector3)):
 						return false
 	return true
@@ -1589,11 +1589,11 @@ func _solid_of(n: Node3D, xf: Transform3D) -> void:
 	if mi != null and mi.mesh != null and mi.visible:
 		var f := xf * MeshFaces.of(mi.mesh)
 		for t in range(0, f.size() - 2, 3):
-			var c := [f[t], f[t + 1], f[t + 2]]
+			var c := PackedVector3Array([f[t], f[t + 1], f[t + 2]])
 			if maxf(c[0].y, maxf(c[1].y, c[2].y)) < DESK_Y:
 				continue
 			var e := 0
-			for i in [1, 2]:
+			for i: Variant in [1, 2]:
 				if (c[(i + 1) % 3] - c[i]).length() > (c[(e + 1) % 3] - c[e]).length():
 					e = i
 			var p0: Vector3 = c[e]
@@ -1638,15 +1638,15 @@ func _solid_add(p: Vector3) -> void:
 func slab_clear(body: AABB, lies: Transform3D, way: Array, gap: float, skip: Array, let_off := true) -> bool:
 	var rest: PackedVector2Array = _slab_at(body, lies)["outline"]
 	var stands := {}
-	for k in _parts:
+	for k: Variant in _parts:
 		if not k in skip:
 			stands[k] = (_parts[k] as Array).filter(func(part: Dictionary) -> bool: return not let_off or not Layout.meets(rest, -INF, INF, [part]))
-	for step in way:
+	for step: Variant in way:
 		var at := _slab_at(body, step)
 		var box: AABB = at["box"]
 		if box.position.y < DESK_Y - 0.001:
 			return false
-		for k in stands:
+		for k: Variant in stands:
 			if bodies.has(k) and not (bodies[k] as AABB).grow(gap).intersects(box):
 				continue
 			if Layout.meets(at["outline"], box.position.y - gap, box.end.y, stands[k]):
@@ -1667,10 +1667,10 @@ static func _slab_at(body: AABB, xf: Transform3D) -> Dictionary:
 ## keeps [param gap] over everything standing on the desk under it but what [param skip] names - never through any part it passes.
 func way_clear(way: PackedVector3Array, radius: float, tall: float, gap: float, skip: Array) -> bool:
 	for p in way:
-		for k in _parts:
+		for k: Variant in _parts:
 			if k in skip:
 				continue
-			for part in _parts[k]:
+			for part: Variant in _parts[k]:
 				var b: AABB = (part as Dictionary)["box"]
 				if p.y >= b.end.y + gap or p.y + tall <= b.position.y:
 					continue

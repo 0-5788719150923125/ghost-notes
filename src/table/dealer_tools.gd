@@ -106,7 +106,7 @@ func _flip(args: Dictionary) -> Dictionary:
 
 func _look() -> String:
 	var lines := PackedStringArray()
-	for s in slots():
+	for s: Variant in slots():
 		var p: Vector3 = s["pos"]
 		lines.append("card %d: x %.3f, z %.3f, yaw %.1f, face %s"
 			% [int(s["card"]), p.x, p.z, rad_to_deg(float(s["yaw"])), s["face"]])
@@ -187,7 +187,7 @@ func _submit() -> Dictionary:
 func _spread_line() -> String:
 	var names := PackedStringArray()
 	var spread: Variant = plan.get("spread", {})
-	for p in ((spread as Dictionary).get("positions", []) if spread is Dictionary else []):
+	for p: Variant in ((spread as Dictionary).get("positions", []) if spread is Dictionary else []):
 		if p is Dictionary:
 			names.append("card %d - %s" % [names.size() + 1, String((p as Dictionary).get("name", "?"))])
 	return ("The plan names the positions: " + "; ".join(names) + ".") if not names.is_empty() else ""

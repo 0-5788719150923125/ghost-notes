@@ -169,48 +169,48 @@ static func written() -> Array:
 
 ## Does [param kind] bring a card up to be shown?
 static func shows(kind: String) -> bool:
-	return bool(REGISTRY.get(kind, {}).get("shows", false))
+	return bool((REGISTRY.get(kind, {}) as Dictionary).get("shows", false))
 
 
 ## Is nothing shown after [param kind]?
 static func ends(kind: String) -> bool:
-	return bool(REGISTRY.get(kind, {}).get("ends", false))
+	return bool((REGISTRY.get(kind, {}) as Dictionary).get("ends", false))
 
 
 ## Does [param kind] take a card?
 static func takes_card(kind: String) -> bool:
-	return (REGISTRY.get(kind, {}).get("args", []) as Array).has("card")
+	return ((REGISTRY.get(kind, {}) as Dictionary).get("args", []) as Array).has("card")
 
 
 ## Does [param kind]'s mark name a run of cards (`fan 3-5`)?
 static func takes_range(kind: String) -> bool:
-	return bool(REGISTRY.get(kind, {}).get("range", false))
+	return bool((REGISTRY.get(kind, {}) as Dictionary).get("range", false))
 
 
 ## Does [param kind]'s number name a beat of the reading rather than a card ([constant REGISTRY] `beat`)?
 static func names_beat(kind: String) -> bool:
-	return bool(REGISTRY.get(kind, {}).get("beat", false))
+	return bool((REGISTRY.get(kind, {}) as Dictionary).get("beat", false))
 
 
 ## Does [param kind]'s number name something that happened in a game's session ([constant REGISTRY] `event`), neither a card nor a
 ## beat?
 static func names_event(kind: String) -> bool:
-	return bool(REGISTRY.get(kind, {}).get("event", false))
+	return bool((REGISTRY.get(kind, {}) as Dictionary).get("event", false))
 
 
 ## Does [param kind] take cards from the source (the deck, the box)?
 static func takes_from_source(kind: String) -> bool:
-	return bool(REGISTRY.get(kind, {}).get("takes", false))
+	return bool((REGISTRY.get(kind, {}) as Dictionary).get("takes", false))
 
 
 ## Does [param kind] turn a card where it lies?
 static func turns(kind: String) -> bool:
-	return bool(REGISTRY.get(kind, {}).get("turns", false))
+	return bool((REGISTRY.get(kind, {}) as Dictionary).get("turns", false))
 
 
 ## Where the cards come from after the opening verb [param kind]: `deck`, `box`, or "" (not an opening).
 static func source_of(kind: String) -> String:
-	return String(REGISTRY.get(kind, {}).get("source", ""))
+	return String((REGISTRY.get(kind, {}) as Dictionary).get("source", ""))
 
 
 ## The sources: what each opening means for the table. `pushes`: the deck is shuffled in the middle and pushed to its
@@ -229,7 +229,7 @@ const SOURCES := {
 
 ## Does a video chapter start at [param kind]?
 static func chapter(kind: String) -> bool:
-	return bool(REGISTRY.get(kind, {}).get("chapter", false))
+	return bool((REGISTRY.get(kind, {}) as Dictionary).get("chapter", false))
 
 
 ## The rest the voice takes for [param kind]. [param showing]: a card is up on display when it begins (a verb that
@@ -252,17 +252,17 @@ static func rest_of(kind: String, showing: bool, first: Variant = null, pushes :
 ## be laid and a source that pushes.
 static func lead_of(kind: String, first: bool, showing: Variant = null, pushes := true) -> float:
 	var up: bool = (not first) if showing == null else bool(showing)
-	var out := LAY if up and bool(REGISTRY.get(kind, {}).get("lays", false)) else 0.0
+	var out := LAY if up and bool((REGISTRY.get(kind, {}) as Dictionary).get("lays", false)) else 0.0
 	if first and pushes:
-		out += float(REGISTRY.get(kind, {}).get("first", 0.0))
+		out += float((REGISTRY.get(kind, {}) as Dictionary).get("first", 0.0))
 	return out
 
 
 ## Every moment the verbs make, once each.
 static func moments() -> Array:
 	var out: Array = []
-	for k in REGISTRY:
-		for m in REGISTRY[k]["moments"]:
+	for k: Variant in REGISTRY:
+		for m: Variant in REGISTRY[k]["moments"]:
 			if not out.has(m):
 				out.append(m)
 	return out

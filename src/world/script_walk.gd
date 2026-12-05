@@ -71,7 +71,7 @@ func _init(body_text: String, films_found: Dictionary, sounds_made: Dictionary, 
 	films = films_found
 	sounds = sounds_made
 	_take(get_script(), "")
-	for p in (Format.REGISTRY.get(format_key, {}) as Dictionary).get("parts", []):
+	for p: Variant in (Format.REGISTRY.get(format_key, {}) as Dictionary).get("parts", []):
 		var key := String((p as Dictionary).get("part", "")) if p is Dictionary else ""
 		var path := FormatPart.script_of(key)
 		if not path.is_empty():
@@ -82,11 +82,11 @@ func _init(body_text: String, films_found: Dictionary, sounds_made: Dictionary, 
 
 func _take(script: Script, key: String) -> void:
 	var consts := script.get_script_constant_map()
-	for kind in consts.get("BLOCKS", {}):
+	for kind: Variant in consts.get("BLOCKS", {}):
 		if _blocks.has(kind):
 			push_error("ScriptWalk: two parts answer the block %s" % kind)
 		_blocks[kind] = [script, String((consts["BLOCKS"] as Dictionary)[kind])]
-	for verb in consts.get("MARKS", {}):
+	for verb: Variant in consts.get("MARKS", {}):
 		var said := String(verb).replace(" ", "")
 		if _marks.has(said):
 			push_error("ScriptWalk: two parts answer the mark %s" % verb)
@@ -137,7 +137,7 @@ static func read(body_text: String, films_found: Dictionary, sounds_made: Dictio
 		c.warnings.append("reply: no words of the room's after it to type")
 	var out := {"speakable": "\n\n".join(c.speak), "spoken": c.spoken, "actions": c.actions, "spans": c.spans, "room": c.room,
 		"warnings": c.warnings, "dark": bool(c.asked("opens_dark", [c.all], false)), "heard": c.heard_runs}
-	for sc in c._scripts:
+	for sc: Variant in c._scripts:
 		if ScriptGrammar.answers(sc, "read_out"):
 			out.merge((sc as Script).call("read_out", c), true)
 	return out
@@ -159,7 +159,7 @@ func silences() -> void:
 		act["back"] = written(g, mine + 1, g.size()) + REST_PAD
 		act.erase("gap")
 		act.erase("hold_at")
-	for sp in spans:
+	for sp: Dictionary in spans:
 		var g: Array = (sp as Dictionary).get("gap", [])
 		var at := int(sp.get("in_gap", 0))
 		sp["fwd"] = written(g, 0, at)
@@ -172,7 +172,7 @@ func silences() -> void:
 ## what a script asks of its world (`wants`: what the set builds only for it; `works`: the spare things it works).
 static func gather(g: Dictionary, what: String, args: Array) -> Dictionary:
 	var out := {}
-	for sc in g["scripts"]:
+	for sc: Variant in g["scripts"]:
 		if ScriptGrammar.answers(sc, what):
 			out.merge((sc as Script).callv(what, args), true)
 	return out
@@ -186,7 +186,7 @@ func of(key: String) -> RefCounted:
 ## Every block walked in order, each handed to what answers its kind (a mark, its verb), what is made in the black hushed.
 func walk() -> void:
 	var bi := -1
-	for b in all:
+	for b: Variant in all:
 		var blk: Dictionary = b
 		bi += 1
 		if hush_from >= 0:
@@ -206,14 +206,14 @@ func walk() -> void:
 
 ## Every part answering [param what] asked it with [param args], in the definition's order.
 func each(what: String, args: Array) -> void:
-	for s in _scripts:
+	for s: Variant in _scripts:
 		if ScriptGrammar.answers(s, what):
 			(s as Script).callv(what, args)
 
 
 ## What the first part answering [param what] says to [param args] ([param fallback] where none does).
 func asked(what: String, args: Array, fallback: Variant) -> Variant:
-	for s in _scripts:
+	for s: Variant in _scripts:
 		if ScriptGrammar.answers(s, what):
 			return (s as Script).callv(what, args)
 	return fallback
@@ -269,7 +269,7 @@ func hush(from: int) -> void:
 		var k := pending.rfind(hold_at)
 		if k >= 0:
 			pending.remove_at(k)
-		for g in gap:
+		for g: Variant in gap:
 			if int((g as Array)[1]) == i:
 				(g as Array)[0] = 0.0
 		a["rest"] = 0.0

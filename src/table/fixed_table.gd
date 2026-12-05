@@ -36,7 +36,7 @@ static func parse(body: String) -> Dictionary:
 		push_warning("ghost: the brief's fixed table is not JSON: %s" % j.get_error_message())
 		return {}
 	var out := {}
-	for k in FIXES:
+	for k: Variant in FIXES:
 		if (j.data as Dictionary).has(k):
 			out[k] = (j.data as Dictionary)[k]
 	if not (out.get("things") is Array):
@@ -60,7 +60,7 @@ static func strip(body: String) -> String:
 		return body
 	var fixed := parse(body)
 	var names := PackedStringArray()
-	for t in fixed.get("things", []):
+	for t: Variant in fixed.get("things", []):
 		if t is Dictionary and not String((t as Dictionary).get("name", "")).is_empty():
 			names.append("\"%s\"" % String((t as Dictionary)["name"]))
 	var text := "\n".join(PackedStringArray(sec["lines"]))
@@ -90,12 +90,12 @@ static func carried(fixed: Dictionary, dir: String) -> Dictionary:
 	var things: Array = out.get("things", []) if out.get("things") is Array else []
 	var mats: Dictionary = out.get("materials", {}) if out.get("materials") is Dictionary else {}
 	var mine := names(fixed)
-	for t in (before as Dictionary)["things"]:
+	for t: Variant in (before as Dictionary)["things"]:
 		var name := String((t as Dictionary).get("name", "")).strip_edges() if t is Dictionary else ""
 		if name.is_empty() or mine.has(name.to_lower()) or not EpisodeOwn.locked(own, name):
 			continue
 		things.append((t as Dictionary).duplicate(true))
-		for m in _materials_of(t):
+		for m: Variant in _materials_of(t):
 			if theirs.has(m) and not mats.has(m):
 				mats[m] = theirs[m]
 	if things.is_empty():
@@ -111,10 +111,10 @@ static func _materials_of(v: Variant) -> Array:
 	if v is Dictionary:
 		if (v as Dictionary).get("material") is String:
 			out.append(String((v as Dictionary)["material"]))
-		for k in v:
+		for k: Variant in v:
 			out.append_array(_materials_of((v as Dictionary)[k]))
 	elif v is Array:
-		for e in v:
+		for e: Variant in v:
 			out.append_array(_materials_of(e))
 	return out
 
@@ -122,7 +122,7 @@ static func _materials_of(v: Variant) -> Array:
 ## The names of the things [param fixed] stands, lower-cased.
 static func names(fixed: Dictionary) -> Array:
 	var out: Array = []
-	for t in fixed.get("things", []):
+	for t: Variant in fixed.get("things", []):
 		if t is Dictionary:
 			out.append(String((t as Dictionary).get("name", "")).strip_edges().to_lower())
 	return out
@@ -131,7 +131,7 @@ static func names(fixed: Dictionary) -> Array:
 ## The fixed things [param fixed] stands that whoever sets the table places (no `at` written), lower-cased.
 static func placed_by_dresser(fixed: Dictionary) -> Array:
 	var out: Array = []
-	for t in fixed.get("things", []):
+	for t: Variant in fixed.get("things", []):
 		if t is Dictionary and not (t as Dictionary).has("at"):
 			out.append(String((t as Dictionary).get("name", "")).strip_edges().to_lower())
 	return out
@@ -146,28 +146,28 @@ static func merge(table: Dictionary, fixed: Dictionary) -> Dictionary:
 	var out := table.duplicate(true)
 	var mine := names(fixed)
 	var written := {}
-	for t in (out.get("things", []) if out.get("things") is Array else []):
+	for t: Variant in (out.get("things", []) if out.get("things") is Array else []):
 		if t is Dictionary:
 			written[String((t as Dictionary).get("name", "")).strip_edges().to_lower()] = t
 	var things: Array = []
-	for t in fixed.get("things", []):
+	for t: Variant in fixed.get("things", []):
 		if t is Dictionary:
 			var ft := (t as Dictionary).duplicate(true)
 			var was: Variant = written.get(String(ft.get("name", "")).strip_edges().to_lower())
 			if not ft.has("at") and was is Dictionary:
-				for k in ["at", "turn"]:
+				for k: Variant in ["at", "turn"]:
 					if (was as Dictionary).has(k):
 						ft[k] = (was as Dictionary)[k]
 			things.append(ft)
-	for t in (out.get("things", []) if out.get("things") is Array else []):
+	for t: Variant in (out.get("things", []) if out.get("things") is Array else []):
 		if t is Dictionary and not mine.has(String((t as Dictionary).get("name", "")).strip_edges().to_lower()):
 			things.append(t)
 	out["things"] = things
 	var mats: Dictionary = out.get("materials", {}) if out.get("materials") is Dictionary else {}
-	for k in (fixed.get("materials", {}) as Dictionary):
+	for k: Variant in (fixed.get("materials", {}) as Dictionary):
 		mats[k] = (fixed["materials"] as Dictionary)[k]
 	out["materials"] = mats
-	for k in ["light", "sound"]:
+	for k: Variant in ["light", "sound"]:
 		if fixed.has(k):
 			out[k] = fixed[k]
 	return out

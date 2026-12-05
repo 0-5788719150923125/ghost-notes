@@ -846,7 +846,7 @@ const GROUPS := {
 ## The keys a panel honors, in registry order.
 static func for_mode(mode: String) -> PackedStringArray:
 	var out := PackedStringArray()
-	for k in REGISTRY:
+	for k: Variant in REGISTRY:
 		if (REGISTRY[k]["modes"] as Array).has(mode):
 			out.append(k)
 	return out

@@ -28,38 +28,38 @@ const REGISTRY := {
 }
 
 ## What each kind can be told, as data: its own settings in a storyboard's cast, beside the ones every
-## actor has ([constant Storyboard.ACTOR]); the rows an editor builds for it ([SchemaForm]). A `num` takes a
+## actor has ([constant Storyboard.ACTOR]); the rows an editor builds for it ([SchemaForm]). A `sampled` takes a
 ## number or a sampled `[lo, hi]` range; a default of null is "drawn from the seed".
 const PARAMS := {
 	"eye": {
-		"radius": {"label": "Size", "type": "num", "default": null,
+		"radius": {"label": "Size", "type": "sampled", "default": null,
 			"blurb": "How large the eye is. Unset, drawn between 0.24 and 0.34."},
-		"hue": {"label": "Hue", "type": "num", "default": null,
+		"hue": {"label": "Hue", "type": "sampled", "default": null,
 			"blurb": "The iris's color, around the wheel from 0 to 1. Unset, drawn from the seed."},
 	},
 	"prism": {
-		"scale": {"label": "Size", "type": "num", "default": null,
+		"scale": {"label": "Size", "type": "sampled", "default": null,
 			"blurb": "How large the prism is. Unset, drawn between 0.24 and 0.30."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.6,
+		"hue": {"label": "Hue", "type": "sampled", "default": 0.6,
 			"blurb": "Its color, around the wheel from 0 to 1: blue near 0.6, red at 0."},
 	},
 	"swarm": {
-		"count": {"label": "Members", "type": "num", "default": 7,
+		"count": {"label": "Members", "type": "sampled", "default": 7,
 			"blurb": "How many prisms fly in the blue strand."},
-		"count_red": {"label": "Red members", "type": "num", "default": null,
+		"count_red": {"label": "Red members", "type": "sampled", "default": null,
 			"blurb": "How many fly in the red strand once the helix opens. Unset, as many as the blue."},
-		"spacing": {"label": "Spacing", "type": "num", "default": 0.45,
+		"spacing": {"label": "Spacing", "type": "sampled", "default": 0.45,
 			"blurb": "The distance between one member and the next along the track."},
-		"head": {"label": "Head", "type": "num", "default": 3.6,
+		"head": {"label": "Head", "type": "sampled", "default": 3.6,
 			"blurb": "How far ahead of the camera the formation's lead flies."},
-		"size": {"label": "Size", "type": "num", "default": 0.42, "blurb": "How large each member is."},
-		"helix": {"label": "Helix", "type": "num", "default": 1.15,
+		"size": {"label": "Size", "type": "sampled", "default": 0.42, "blurb": "How large each member is."},
+		"helix": {"label": "Helix", "type": "sampled", "default": 1.15,
 			"blurb": "How tightly the two strands wind once the track opens into a double helix."},
-		"r_min": {"label": "Nearest", "type": "num", "default": 0.30, "blurb": "The helix's radius at its narrowest."},
-		"r_max": {"label": "Widest", "type": "num", "default": 0.95, "blurb": "The helix's radius at its widest."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.6, "blurb": "The blue strand's color."},
-		"hue_red": {"label": "Red hue", "type": "num", "default": 0.0, "blurb": "The red strand's color."},
-		"bank": {"label": "Banks", "type": "enum", "options": ["", "left", "right"], "default": "",
+		"r_min": {"label": "Nearest", "type": "sampled", "default": 0.30, "blurb": "The helix's radius at its narrowest."},
+		"r_max": {"label": "Widest", "type": "sampled", "default": 0.95, "blurb": "The helix's radius at its widest."},
+		"hue": {"label": "Hue", "type": "sampled", "default": 0.6, "blurb": "The blue strand's color."},
+		"hue_red": {"label": "Red hue", "type": "sampled", "default": 0.0, "blurb": "The red strand's color."},
+		"bank": {"label": "Banks", "type": "choice", "options": ["", "left", "right"], "default": "",
 			"blurb": "Which way the track curves. Unset, by the seed."},
 		"lead": {"label": "Lead", "type": "actor", "default": null,
 			"blurb": "An actor carried in from the entry before whose prism becomes the first blue member."},
@@ -69,19 +69,19 @@ const PARAMS := {
 	"puppet": {
 		"rig": {"label": "Rig", "type": "text", "default": "",
 			"blurb": "Which puppet: its name on the library's puppets shelf, or the folder of a rig by its path."},
-		"height": {"label": "Height", "type": "num", "default": 1.2,
+		"height": {"label": "Height", "type": "sampled", "default": 1.2,
 			"blurb": "How tall it stands, feet to top, in the stage's units (the frame is about 1.8 tall at the default camera's distance)."},
-		"facing": {"label": "Faces", "type": "enum", "options": ["", "left", "right"], "default": "",
+		"facing": {"label": "Faces", "type": "choice", "options": ["", "left", "right"], "default": "",
 			"blurb": "Which way it looks. Unset, as it is drawn (one drawn from the front counts as facing right)."},
-		"shade": {"label": "Shade", "type": "num", "default": 0.0,
+		"shade": {"label": "Shade", "type": "sampled", "default": 0.0,
 			"blurb": "How dark it is drawn: 0 its own colors, 1 a black silhouette against the sky (a far shot at night). `set` and `ramp` move it."},
-		"on_ground": {"label": "On the ground", "type": "bool", "default": false,
+		"on_ground": {"label": "On the ground", "type": "toggle", "default": false,
 			"blurb": "Keeps its feet on the line its set's ground was traced along (a hill's ridge), wherever it goes across; the height its place gives is not used."},
 	},
 	"backdrop": {
 		"picture": {"label": "Picture", "type": "text", "default": "",
 			"blurb": "The painted set: its name on the library's sets shelf, or a picture's path."},
-		"width": {"label": "Width", "type": "num", "default": 0.0,
+		"width": {"label": "Width", "type": "sampled", "default": 0.0,
 			"blurb": "How wide it hangs, in the stage's units. 0 covers the frame at its distance, with room for the camera to move."},
 	},
 }
@@ -163,17 +163,17 @@ class Actor extends RefCounted:
 	func setup(_seed: int, _cfg: Dictionary, _rng: RandomNumberGenerator) -> void:
 		pass
 
-	func update(_f: AudioFeatures, _dt: float, _stage) -> void:
+	func update(_f: AudioFeatures, _dt: float, _acts: StageActs) -> void:
 		pass
 
 	## Depth-sortable draw items: [{d: camera depth, call: Callable}]. The stage
 	## collects every actor's items, sorts far-first, and runs the callables.
-	func draw_items(_stage, _lens: Lens3D, _u: float) -> Array:
+	func draw_items(_acts: StageActs, _lens: Lens3D, _u: float) -> Array:
 		return []
 
-	## Carried into [param _stage] by a cut ([method Stage.begin_morph]), before the stage it came from goes: an actor drawn as a
-	## node of its own moves it there.
-	func moved_to(_stage) -> void:
+	## Carried into the stage of [param _acts] by a cut ([method Stage.begin_morph]), before the stage it came from goes: an actor
+	## drawn as a node of its own moves it to that stage's scene.
+	func moved_to(_acts: StageActs) -> void:
 		pass
 
 	## The drawn size: `scale` breathing with a latched pulse ({amp, rate}), if any.
@@ -245,7 +245,7 @@ class EyeActor extends Actor:
 			"iris": return (body as EyeBody).iris_fade
 			_: return super.get_param(name)
 
-	func update(f: AudioFeatures, dt: float, _stage) -> void:
+	func update(f: AudioFeatures, dt: float, _acts: StageActs) -> void:
 		_t += dt
 		var eye := body as EyeBody
 		var drive := clampf((f.energy * 0.7 + f.beat * 0.4) * drive_gain, 0.0, 1.0)
@@ -264,7 +264,8 @@ class EyeActor extends Actor:
 			eye.autonomous = true
 		eye.update(dt * time_scale, drive)
 
-	func draw_items(stage, lens: Lens3D, u: float) -> Array:
+	func draw_items(acts: StageActs, lens: Lens3D, u: float) -> Array:
+		var stage := acts.scene
 	# The sprout vine draws even while the eye is still unfruited (fade 0): the plant precedes the fruit.
 		var pre := []
 		if vine is Dictionary:
@@ -298,7 +299,7 @@ class EyeActor extends Actor:
 	# the strained middle shows.
 		var mit: Variant = state.get("mit")
 		if typeof(mit) == TYPE_DICTIONARY:
-			var other = stage.actor(String((mit as Dictionary).get("to", "")))
+			var other := acts.actor(String((mit as Dictionary).get("to", "")))
 			if other != null:
 				var m: Dictionary = mit
 				items.append({"d": lens.depth(p) + 0.08, "call": func() -> void:
@@ -314,7 +315,7 @@ class EyeActor extends Actor:
 	# Frost taking the eyeball: seeded chord edges that each grow outward from their midpoint in a staggered
 	# wave, brightening and pulling tight as the faceting sets in, with vertex glints where edges complete
 	# and a cold rim.
-	func _draw_crystal_cage(stage, lens: Lens3D, u: float, cr: Dictionary) -> void:
+	func _draw_crystal_cage(stage: Scene3D, lens: Lens3D, u: float, cr: Dictionary) -> void:
 		var pj := lens.project(draw_pos())
 		if pj.z <= lens.near:
 			return
@@ -367,7 +368,7 @@ class EyeActor extends Actor:
 	# drooping under its own weight, veined and wet-lit, thinning to slimy strands and, after the snap,
 	# leaving retracting nubs and a pair of dangling remnants. Shapes derive from `m.seed`, so the same show
 	# tears the same way.
-	func _draw_membrane(stage, lens: Lens3D, u: float, m: Dictionary, other) -> void:
+	func _draw_membrane(stage: Scene3D, lens: Lens3D, u: float, m: Dictionary, other: Actor) -> void:
 		var p1 := lens.project(draw_pos())
 		var p2 := lens.project(other.draw_pos())
 		if p1.z <= lens.near or p2.z <= lens.near:
@@ -442,7 +443,7 @@ class EyeActor extends Actor:
 
 	# After the snap: the neck is gone; each eye keeps a small retracting nub where it tore, and a slack
 	# remnant strand swings from each side before wicking away.
-	func _draw_membrane_torn(stage, c1: Vector2, c2: Vector2, dir: Vector2, n: Vector2,
+	func _draw_membrane_torn(stage: Scene3D, c1: Vector2, c2: Vector2, dir: Vector2, n: Vector2,
 			r1: float, r2: float, snap_t: float, seed: int, alpha: float) -> void:
 		var g := clampf(1.0 - snap_t / 0.75, 0.0, 1.0)
 		if g <= 0.0:
@@ -475,9 +476,9 @@ class EyeActor extends Actor:
 	# The sprout's plant-arm: a tapered ribbon along a cubic crook (base -> c1 -> c2 -> hanging tip), revealed
 	# to fraction `g` of its length (growth extends it, the post-detach retreat slides it back). A dark
 	# fleshy-green stem with a brighter spine, a wet edge highlight and a couple of seeded leaf nubs.
-	func _draw_vine(stage, lens: Lens3D, u: float, v: Dictionary) -> void:
+	func _draw_vine(stage: Scene3D, lens: Lens3D, u: float, v: Dictionary) -> void:
 		# Shed petals first - they keep falling even as the stem retreats away.
-		for pt in v.get("petals", []):
+		for pt: Variant in v.get("petals", []):
 			var pp := lens.project(pt.p as Vector3)
 			if pp.z <= lens.near:
 				continue
@@ -564,7 +565,7 @@ class EyeActor extends Actor:
 		return pts
 
 	# A soft radial glow gathering on the eye as it trembles - "light building around it".
-	func _draw_riser_light(stage, lens: Lens3D, u: float, p: Vector3, k: float) -> void:
+	func _draw_riser_light(stage: Scene3D, lens: Lens3D, u: float, p: Vector3, k: float) -> void:
 		var pj := lens.project(p)
 		if pj.z <= lens.near:
 			return
@@ -587,7 +588,7 @@ class PrismActor extends Actor:
 		hue = float(cfg.get("hue", 0.6))
 		body = PrismBody.new(seed_value)
 
-	func update(f: AudioFeatures, dt: float, _stage) -> void:
+	func update(f: AudioFeatures, dt: float, _acts: StageActs) -> void:
 		_t += dt
 		var prism := body as PrismBody
 		var drive := clampf((f.energy * 0.85 + f.beat * 0.6) * drive_gain, 0.0, 1.0)
@@ -599,7 +600,8 @@ class PrismActor extends Actor:
 		if _spin < 0.999:
 			prism._vel *= (0.02 + 0.98 * _spin)
 
-	func draw_items(stage, lens: Lens3D, u: float) -> Array:
+	func draw_items(acts: StageActs, lens: Lens3D, u: float) -> Array:
+		var stage := acts.scene
 		if fade <= 0.003:
 			return []
 		var p := draw_pos()
@@ -620,7 +622,7 @@ class PrismActor extends Actor:
 		# a split's bond: while the split verb stashes `state.mit`, strands tie this prism to its budding twin
 		var mit: Variant = state.get("mit")
 		if typeof(mit) == TYPE_DICTIONARY:
-			var other = stage.actor(String((mit as Dictionary).get("to", "")))
+			var other := acts.actor(String((mit as Dictionary).get("to", "")))
 			if other != null and other.fade > 0.003:
 				var m: Dictionary = mit
 				items.append({"d": pj.z + 0.08, "call": func() -> void:
@@ -631,7 +633,7 @@ class PrismActor extends Actor:
 	# thin and bright as the pull stretches them (`waist` starves to 0), quivering with the strain, faster and
 	# brighter as the tug-of-war goes on (`tug`); at the snap they tear, and a stub at each end whips back into its
 	# prism.
-	func _draw_bond(stage, lens: Lens3D, u: float, m: Dictionary, other) -> void:
+	func _draw_bond(stage: Scene3D, lens: Lens3D, u: float, m: Dictionary, other: Actor) -> void:
 		var pa := lens.project(pos)
 		var pb := lens.project(other.pos)
 		if pa.z <= lens.near or pb.z <= lens.near:
@@ -739,13 +741,13 @@ class SwarmActor extends Actor:
 		if old.body is PrismBody and not _red.is_empty():
 			_red[0] = old.body
 
-	func update(f: AudioFeatures, dt: float, _stage) -> void:
+	func update(f: AudioFeatures, dt: float, _acts: StageActs) -> void:
 		_t += dt
 		var drive := clampf((f.energy * 0.8 + f.beat * 0.6) * drive_gain, 0.0, 1.0)
-		for b in _blue:
+		for b: Variant in _blue:
 			(b as PrismBody).update(dt * time_scale, drive)
 		if split_k > 0.01:                                # reds live once the helix opens
-			for r in _red:
+			for r: Variant in _red:
 				(r as PrismBody).update(dt * time_scale, drive)
 
 	# A point on one strand of the double helix at track distance d. strand_dir sets
@@ -754,7 +756,8 @@ class SwarmActor extends Actor:
 		var ang := d * _helix * strand_dir + PI * (0.5 - 0.5 * strand_dir)
 		return Vector3(cos(ang) * r, sin(ang) * r * 0.72, d)
 
-	func draw_items(stage, lens: Lens3D, u: float) -> Array:
+	func draw_items(acts: StageActs, lens: Lens3D, u: float) -> Array:
+		var stage := acts.scene
 		if fade <= 0.003:
 			return []
 		var items := []
@@ -838,7 +841,7 @@ class FocusSampler extends RefCounted:
 		var roll := _rng.randf()
 		var acc := 0.0
 		var tier: Dictionary = tiers.back()
-		for t in tiers:
+		for t: Variant in tiers:
 			acc += float((t as Dictionary).get("p", 1.0 / maxi(1, tiers.size())))
 			if roll <= acc:
 				tier = t
@@ -904,7 +907,8 @@ class PuppetActor extends Actor:
 		var drawn := -1.0 if String(pb.rig.data.get("faces", "front")) == "left" else 1.0
 		return drawn * pb.facing
 
-	func update(_f: AudioFeatures, dt: float, stage) -> void:
+	func update(_f: AudioFeatures, dt: float, acts: StageActs) -> void:
+		var stage := acts.scene
 		_t += dt
 		var pb := _body()
 		if pb == null:
@@ -929,7 +933,7 @@ class PuppetActor extends Actor:
 		var feet := Vector2(pj.x, pj.y) * u
 		ground_dy = 0.0
 		if on_ground:
-			var on := BackdropActor.ground_under(stage, feet.x)
+			var on := BackdropActor.ground_under(acts, feet.x)
 			if not is_nan(on):
 				ground_dy = on - feet.y
 				feet.y = on
@@ -937,7 +941,7 @@ class PuppetActor extends Actor:
 
 	## Carried into another shot: what that shot says of it (its height, its shade - its own colors where it gives none: a
 	## silhouette is the shot's look, not the body's - and its facing where it gives one) taken, and its node moved there.
-	func moved_to(stage) -> void:
+	func moved_to(acts: StageActs) -> void:
 		scale = maxf(0.05, float(spec.get("height", scale)))
 		shade = clampf(float(spec.get("shade", 0.0)), 0.0, 1.0)
 		if body != null:
@@ -946,7 +950,7 @@ class PuppetActor extends Actor:
 			if not want.is_empty():
 				var drawn := "left" if String(pb.rig.data.get("faces", "front")) == "left" else "right"
 				pb.facing = -1.0 if want != drawn else 1.0
-			pb.adopt(stage)
+			pb.adopt(acts.scene)
 
 	func draw_scale() -> float:
 		return scale * 0.45
@@ -954,7 +958,8 @@ class PuppetActor extends Actor:
 	func draw_pos() -> Vector3:
 		return pos + Vector3(0, scale * 0.5, 0)
 
-	func draw_items(stage, lens: Lens3D, u: float) -> Array:
+	func draw_items(acts: StageActs, lens: Lens3D, u: float) -> Array:
+		var stage := acts.scene
 		var pb := body as PuppetBody
 		if pb == null or fade <= 0.003:
 			return []
@@ -988,7 +993,7 @@ class BackdropActor extends Actor:
 	## with room for the camera's small moves - wherever the camera looks.
 	static func cover(lens: Lens3D, half: Vector2, at: Vector3, aspect: float) -> float:
 		var reach := Vector2.ZERO
-		for c in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		for c: Variant in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			var d: Vector3 = lens._f + lens._r * (c.x * half.x / lens._focal) - lens._u * (c.y * half.y / lens._focal)
 			if absf(d.z) < 1e-4:
 				continue
@@ -1005,12 +1010,13 @@ class BackdropActor extends Actor:
 		PuppetRig.backdrop(picture)
 
 	## Carried into another shot under the same name: that shot's picture and width.
-	func moved_to(_stage) -> void:
+	func moved_to(_acts: StageActs) -> void:
 		picture = String(spec.get("picture", picture))
 		width = float(spec.get("width", 0.0))
 		PuppetRig.backdrop(picture)
 
-	func draw_items(stage, lens: Lens3D, u: float) -> Array:
+	func draw_items(acts: StageActs, lens: Lens3D, u: float) -> Array:
+		var stage := acts.scene
 		var tex := PuppetRig.backdrop(picture)
 		if tex != null:
 			_shown = picture
@@ -1025,7 +1031,7 @@ class BackdropActor extends Actor:
 
 	## Where its picture [param tex] is drawn on [param stage] now (the stage's units times its unit, as an actor's place
 	## projects); an empty rect behind the lens.
-	func rect(stage, tex: Texture2D) -> Rect2:
+	func rect(stage: Scene3D, tex: Texture2D) -> Rect2:
 		var lens: Lens3D = stage.lens
 		var u: float = stage.unit()
 		var pj := lens.project(pos)
@@ -1039,10 +1045,10 @@ class BackdropActor extends Actor:
 		var sz := Vector2(w, w * aspect) * px
 		return Rect2(Vector2(pj.x, pj.y) * u - sz * 0.5, sz)
 
-	## The ground line of [param stage]'s backdrop under screen x [param sx] (as an actor's place projects): its height there, or
-	## NAN where no backdrop on the stage has a ground line.
-	static func ground_under(stage, sx: float) -> float:
-		for a in stage.actors():
+	## The ground line of the backdrop among [param acts]' cast under screen x [param sx] (as an actor's place projects): its
+	## height there, or NAN where no backdrop on the stage has a ground line.
+	static func ground_under(acts: StageActs, sx: float) -> float:
+		for a: Variant in acts.actors():
 			if not (a is BackdropActor) or (a as BackdropActor).fade <= 0.003:
 				continue
 			var b := a as BackdropActor
@@ -1050,7 +1056,7 @@ class BackdropActor extends Actor:
 			var tex := PuppetRig.backdrop(b.picture)
 			if line.is_empty() or tex == null:
 				continue
-			var r := b.rect(stage, tex)
+			var r := b.rect(acts.scene, tex)
 			if r.size.x <= 0.0:
 				continue
 			return r.position.y + PuppetRig.ground_at(line, (sx - r.position.x) / r.size.x) * r.size.y

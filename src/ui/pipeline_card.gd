@@ -141,7 +141,7 @@ func _exit_tree() -> void:
 	_queue = []
 	_begun = false
 	_carried = false
-	for s in _sections:
+	for s: Variant in _sections:
 		if (s as PipelineSection).alive():
 			(s as PipelineSection).leave()
 
@@ -175,7 +175,7 @@ func listed() -> Array:
 func busy() -> bool:
 	if not _queue.is_empty():
 		return true
-	for s in sections():
+	for s: Variant in sections():
 		if (s as PipelineSection).busy():
 			return true
 	return false
@@ -184,7 +184,7 @@ func busy() -> bool:
 ## Why an export may not be made yet: each section's reason ([method PipelineSection.export_blocked]), "" where none holds it
 ## back.
 func export_blocked() -> String:
-	for s in sections():
+	for s: Variant in sections():
 		var why := (s as PipelineSection).export_blocked()
 		if not why.is_empty():
 			return why
@@ -198,7 +198,7 @@ func walking() -> bool:
 
 ## Whether Generate would make anything.
 func missing() -> bool:
-	for s in listed():
+	for s: Variant in listed():
 		if (s as PipelineSection).missing():
 			return true
 	return false
@@ -208,7 +208,7 @@ func missing() -> bool:
 ## ([method _walk]), asked at its turn, so a step made from the words answers once they are written - and asked again while it
 ## still misses work its last ask opened, the walk going round again while a round starts anything: Generate runs the whole of it.
 func generate() -> void:
-	for s in sections():
+	for s: Variant in sections():
 		(s as PipelineSection).told = ""
 	_queue = sections()
 	_begun = false
@@ -285,7 +285,7 @@ func stop() -> void:
 	_begun = false
 	_carried = false
 	_fresh_walk()
-	for s in sections():
+	for s: Variant in sections():
 		(s as PipelineSection).stop()
 	refresh()
 
@@ -297,14 +297,14 @@ func episode_left(feed: EpisodeFeed, shown: EpisodeFeed = null) -> void:
 		_queue = []
 		_begun = false
 		_carried = false
-	for s in sections():
+	for s: Variant in sections():
 		(s as PipelineSection).episode_left(feed)
 
 
 ## The row of the thing called [param key] in [param section] (a title; "" for any): `{section, row, glyph, name, text,
 ## redo, make}`, {} while there is none. For a test.
 func row(key: String, section := "") -> Dictionary:
-	for k in _rows:
+	for k: Variant in _rows:
 		var r: Dictionary = _rows[k]
 		if (r["row"] as PipelineRow).key == key and (section.is_empty() or (r["section"] as PipelineSection).title == section):
 			return r
@@ -320,7 +320,7 @@ func asks_first(key: String, section := "") -> bool:
 ## The names of the rows listed, top to bottom. For a test.
 func names() -> Array:
 	var out: Array = []
-	for k in _rows:
+	for k: Variant in _rows:
 		out.append(((_rows[k] as Dictionary)["row"] as PipelineRow).label)
 	return out
 
@@ -328,7 +328,7 @@ func names() -> Array:
 ## The groups listed, by name, top to bottom. For a test.
 func group_names() -> Array:
 	var out: Array = []
-	for at in _groups:
+	for at: Variant in _groups:
 		out.append(String((_groups[at] as Dictionary)["group"]))
 	return out
 
@@ -337,7 +337,7 @@ func group_names() -> Array:
 ## built again only when what it lists has changed, since a rebuild under a press loses the press.
 func refresh() -> void:
 	var all := sections()
-	for s in all:
+	for s: Variant in all:
 		(s as PipelineSection).tick()
 	_walk()
 	var shown := all.filter(func(s: PipelineSection) -> bool: return s.shown())
@@ -351,11 +351,11 @@ func refresh() -> void:
 				panel.card_row.follow()
 	var of := {}
 	var plan := PackedStringArray()
-	for s in shown:
+	for s: Variant in shown:
 		var rows: Array = (s as PipelineSection).rows()
 		of[s] = rows
 		plan.append((s as PipelineSection).title)
-		for r in rows:
+		for r: Variant in rows:
 			var it := r as PipelineRow
 			plan.append("%s|%s|%s|%s|%s|%s|%s"
 				% [it.key, it.group, it.label, not it.again.is_empty(), not it.go.is_empty(), it.lockable,
@@ -381,18 +381,18 @@ func _build(shown: Array, of: Dictionary) -> void:
 	_rows = {}
 	_heads = {}
 	_groups = {}
-	for s in shown:
+	for s: Variant in shown:
 		var section: PipelineSection = s
 		_add_head(section)
 		var named: Array = []
-		for r in of[section]:
+		for r: Variant in of[section]:
 			named.append(_add_row(section, r as PipelineRow))
 		# their names one column wide in a section, whatever a producer called a beat, up to the most a name takes
 		var wide := 0.0
-		for n in named:
+		for n: Variant in named:
 			wide = maxf(wide, (n as Label).get_minimum_size().x + (INDENT if (n as Label).has_meta("grouped") else 0.0))
 		wide = minf(wide, NAME_MOST)
-		for n in named:
+		for n: Variant in named:
 			var l := n as Label
 			l.custom_minimum_size.x = wide - (INDENT if l.has_meta("grouped") else 0.0)
 			l.clip_text = true
@@ -436,7 +436,7 @@ func _small_button(text: String, tip: String) -> Button:
 	b.tooltip_text = tip
 	# no taller than its text: the more rows stand in the card's share of the window, the less is scrolled
 	b.add_theme_font_size_override("font_size", 12)
-	for side in ["normal", "hover", "pressed", "disabled", "focus"]:
+	for side: Variant in ["normal", "hover", "pressed", "disabled", "focus"]:
 		b.add_theme_stylebox_override(side, _tight())
 	return b
 
@@ -475,7 +475,7 @@ func _group_of(section: PipelineSection, group: String) -> Dictionary:
 	var g := {"section": section, "group": group, "head": head, "redo": redo, "rows": []}
 	_groups[at] = g
 	if not _folds.has(at):
-		var st := _settings()
+		var st := Files.settings()
 		_folds[at] = bool(st.call("read", FOLDS, _fold_key(group), false)) if st != null else false
 	return g
 
@@ -553,7 +553,7 @@ func _show(shown: Array, of: Dictionary) -> void:
 	var any_missing := false
 	var any_busy := walking_now
 	var any_widens := false
-	for s in shown:
+	for s: Variant in shown:
 		var section: PipelineSection = s
 		var busy_here := section.busy()
 		any_busy = any_busy or busy_here
@@ -567,7 +567,7 @@ func _show(shown: Array, of: Dictionary) -> void:
 		var head: Dictionary = _heads.get(section, {})
 		if not head.is_empty():
 			(head["go"] as Button).disabled = (busy_here and not widens_here) or walking_now or not missing_here
-		for r in of[section]:
+		for r: Variant in of[section]:
 			var it := r as PipelineRow
 			if PipelineRow.counted(it.state):
 				all += 1
@@ -576,7 +576,7 @@ func _show(shown: Array, of: Dictionary) -> void:
 			working = working or it.state == "running" or it.state == "queued"
 			failed = failed or it.state == "failed"
 			_show_row(section, it, walking_now)
-	for at in _groups:
+	for at: Variant in _groups:
 		_show_group(at)
 	_tally.text = "%s %d/%d" % ["✗" if failed else ("◌" if working else ("✓" if all > 0 and made == all else "·")), made, all]
 	_tally.tooltip_text = "%d of %d made here." % [made, all]
@@ -662,7 +662,7 @@ func _show_group(at: String) -> void:
 	var g: Dictionary = _groups[at]
 	var section: PipelineSection = g["section"]
 	var states := {}
-	for k in _rows:
+	for k: Variant in _rows:
 		var r: Dictionary = _rows[k]
 		if r["section"] == section and (r["row"] as PipelineRow).group == String(g["group"]):
 			states[(r["row"] as PipelineRow).state] = true
@@ -712,17 +712,10 @@ func _toggle(at: String) -> void:
 	_folds[at] = folded
 	var g: Dictionary = _groups.get(at, {})
 	if not g.is_empty():
-		var st := _settings()
+		var st := Files.settings()
 		if st != null:
 			st.call("write", FOLDS, _fold_key(String(g["group"])), folded)
 	_apply_folds()
-
-
-## The settings the folds are kept in, asked by path ([Settings] named as a class would compile the app into every test that
-## builds this card); null where there are none.
-static func _settings() -> Node:
-	var tree := Engine.get_main_loop() as SceneTree
-	return tree.root.get_node_or_null("Settings") if tree != null and tree.root != null else null
 
 
 ## A group's fold's key: "<panel>.pipeline.<group>".
@@ -731,9 +724,9 @@ func _fold_key(group: String) -> String:
 
 
 func _apply_folds() -> void:
-	for at in _groups:
+	for at: Variant in _groups:
 		var folded := bool(_folds.get(at, false))
-		for row in (_groups[at] as Dictionary)["rows"]:
+		for row: Variant in (_groups[at] as Dictionary)["rows"]:
 			(row as Control).visible = not folded
 		_show_group(at)
 

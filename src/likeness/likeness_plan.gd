@@ -187,19 +187,19 @@ func setup(motion_path: String, library: LikenessFace, seed_in: int) -> String:
 	_face_sd = PackedFloat32Array()
 	_face_runs = []
 	var fc: Dictionary = d["face"] if d.get("face") is Dictionary else {}
-	for n in fc.get("names", []):
+	for n: Variant in fc.get("names", []):
 		face_names.append(String(n))
-	for b in fc.get("basis", []):
+	for b: Variant in fc.get("basis", []):
 		face_basis.append(PackedFloat32Array(b))
-	for x in fc.get("sd", []):
+	for x: Variant in fc.get("sd", []):
 		_face_sd.append(float(x))
 	var ways := face_basis.size() if _face_sd.size() == face_basis.size() else 0
-	for r in d.get("runs", []):
+	for r: Variant in d.get("runs", []):
 		var rows: Array = (r as Dictionary).get("rows", [])
 		if rows.size() < int(ceil(PIECE[0] * rate + BLEND * rate)) + 4:
 			continue
 		var flat := PackedFloat32Array()
-		for row in rows:
+		for row: Variant in rows:
 			for i in axes:
 				flat.append(float(row[i]) if i < (row as Array).size() else 0.0)
 		runs.append(flat)
@@ -209,7 +209,7 @@ func setup(motion_path: String, library: LikenessFace, seed_in: int) -> String:
 		if face_rows.size() != rows.size():
 			ways = 0
 		var faces := PackedFloat32Array()
-		for row in face_rows:
+		for row: Variant in face_rows:
 			for i in ways:
 				faces.append(float(row[i]) if i < (row as Array).size() else 0.0)
 		_face_runs.append(faces)
@@ -564,7 +564,7 @@ func _grow_glances(until: float) -> void:
 		var gap := -0.5 * GLANCE_EVERY * (log(maxf(1e-6, _glance_rng.randf())) + log(maxf(1e-6, _glance_rng.randf())))
 		var pick := _glance_rng.randf()
 		var look := "look_down"
-		for g in GLANCES:
+		for g: Variant in GLANCES:
 			pick -= float(GLANCES[g])
 			if pick < 0.0:
 				look = String(g)
@@ -624,7 +624,7 @@ func blink(t: float) -> Vector2:
 			if c > best:
 				best = c
 				which = float(i)
-	for at in _pauses:
+	for at: Variant in _pauses:
 		if float(at) <= t and t - float(at) <= span:
 			var c := _closed(t, float(at))
 			if c > best:
@@ -673,18 +673,18 @@ func _learn(path: String, library: LikenessFace) -> void:
 	_weights = PackedFloat32Array(m.get("weights", []))
 	var names: Array = m.get("names", [])
 	_pushed = PackedInt32Array()
-	for n in m.get("pushed", []):
+	for n: Variant in m.get("pushed", []):
 		_pushed.append(names.find(n))
-	for mem in m.get("members", []):
+	for mem: Variant in m.get("members", []):
 		var w1 := PackedFloat32Array()
-		for row in (mem as Dictionary)["w1"]:
+		for row: Variant in (mem as Dictionary)["w1"]:
 			w1.append_array(PackedFloat32Array(row))
 		var w2 := PackedFloat32Array()
-		for row in (mem as Dictionary)["w2"]:
+		for row: Variant in (mem as Dictionary)["w2"]:
 			w2.append_array(PackedFloat32Array(row))
 		var b1 := PackedFloat32Array((mem as Dictionary)["b1"])
 		_members.append({"w1": w1, "b1": b1, "w2": w2, "b2": PackedFloat32Array((mem as Dictionary)["b2"]), "hidden": b1.size()})
-	for img in library.mouth_blends:
+	for img: Variant in library.mouth_blends:
 		if (library.mouth_blends[img] as PackedFloat32Array).size() == _mean.size():
 			_choices[img] = library.mouth_blends[img]
 	_push = library.articulation
@@ -735,12 +735,12 @@ func _predict(x: Dictionary) -> PackedFloat32Array:
 	var m := _mean.size()
 	var out := PackedFloat32Array()
 	out.resize(m)
-	for mem in _members:
+	for mem: Variant in _members:
 		var hn := int(mem["hidden"])
 		var w1: PackedFloat32Array = mem["w1"]
 		var w2: PackedFloat32Array = mem["w2"]
 		var h: PackedFloat32Array = (mem["b1"] as PackedFloat32Array).duplicate()
-		for i in x:
+		for i: Variant in x:
 			var v := float(x[i])
 			var row := int(i) * hn
 			for u in hn:
@@ -774,7 +774,7 @@ func mouth(t: float) -> Array:
 	if not _members.is_empty():
 		var y := learned(t)
 		var near: Array = []
-		for img in _choices:
+		for img: Variant in _choices:
 			var b: PackedFloat32Array = _choices[img]
 			var d := 0.0
 			for o in y.size():
@@ -792,7 +792,7 @@ func mouth(t: float) -> Array:
 			return [[int(near[0][0]), 1.0]]
 		return [[int(near[0][0]), 1.0 / (1.0 + second)], [int(near[1][0]), second / (1.0 + second)]]
 	var out: Array = []
-	for p in Visemes.strongest(t, line, _line_from(t)):
+	for p: Variant in Visemes.strongest(t, line, _line_from(t)):
 		var c := String(p[1])
 		var img := -1
 		if c != "rest" and mouths_of.has(c):

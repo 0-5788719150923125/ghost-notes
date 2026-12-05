@@ -7,7 +7,7 @@ class_name LetterPart
 ## the pen's gestures ([PenGesturesPart]), the pictures over the frame ([PicturesPart]) and the page camera ([PageCameraPart],
 ## moving by the letter's row of [Cameras]).
 ##
-## Draws from the reading's document (`_subs.document`): `source`, and `letter`, what the Letter's rows on the Format card
+## Draws from the reading's document (the desk's, [DeskState]): `source`, and `letter`, what the Letter's rows on the Format card
 ## hand the reading ([method LetterRows.document]): the hand's `seed`, each sketch's SVG (`svgs`), the ink step's layout
 ## (`ink`) and each picture's file (`pictures`). A letter whose sketches and pictures are not made yet plays all the same.
 ##
@@ -37,41 +37,61 @@ static func made(desk: FormatPart = null) -> LetterPart:
 
 
 ## The desk it is a part beside ([DeskPart], found by its question, never its class): its document, its camera and its light.
-var dk: Object:
+var dk: FormatPart:
 	get:
 		if _dk == null and format != null:
 			_dk = format.answerer("the_desk")
 		return _dk
-var _dk: Object = null
+
+var _dk: FormatPart = null
 ## The page beside it ([PagePart], found by its key, never its class): what is laid out on it, the moment it is at, its pen.
-var pg: Object:
+var pg: FormatPart:
 	get:
 		if (_pg == null or not is_instance_valid(_pg)) and format != null:
 			_pg = format.part_by("page")
 		return _pg
-var _pg: Object = null
+
+var _pg: FormatPart = null
 ## The pen part beside it ([PenPart], found by its key, never its class): when the pen does each thing - the plan its answers
 ## read.
-var pen_part: Object:
+var pen_part: FormatPart:
 	get:
 		if (_pen_part == null or not is_instance_valid(_pen_part)) and format != null:
 			_pen_part = format.part_by("pen")
 		return _pen_part
-var _pen_part: Object = null
+
+var _pen_part: FormatPart = null
 ## The pen's gestures beside it ([PenGesturesPart], by its key): the taps, the points at the lens and the pens.
-var gs: Object:
+var gs: FormatPart:
 	get:
 		if (_gs == null or not is_instance_valid(_gs)) and format != null:
 			_gs = format.part_by("pen_gestures")
 		return _gs
-var _gs: Object = null
+
+var _gs: FormatPart = null
 ## The pictures over the frame beside it ([PicturesPart], by its key).
-var pics: Object:
+var pics: FormatPart:
 	get:
 		if (_pics == null or not is_instance_valid(_pics)) and format != null:
 			_pics = format.part_by("pictures")
 		return _pics
-var _pics: Object = null
+
+var _pics: FormatPart = null
+## What the page, the pen's plan, the spine and the desk share ([PageState], [PenState], [SpineState], [DeskState]), each taken
+## once: the moment, what is laid out, when the pen does each thing, the words heard, the desk's document.
+var page_st: PageState
+var pen_st: PenState
+var spine_st: SpineState
+var desk_st: DeskState
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+func took_parts() -> void:
+	page_st = PageState.of(format)
+	pen_st = PenState.of(format)
+	spine_st = SpineState.of(format)
+	desk_st = DeskState.of(format)
+
 
 ## The camera ([method _arc]): close on the writing (at the desk's `close` framing the camera sees about three fifths of the
 ## page's height and all its width); wide, the whole pad with a little desk round it, for the opening, each turn and the close.
@@ -126,18 +146,19 @@ var _hand := 1
 ## The pictures' plate stood over the world.
 func mount(_st: SubViewport) -> void:
 	if pics != null:
-		pics.stand_plate(format)
+		pics.call(&"stand_plate", format)
 
 
 # --- the document ------------------------------------------------------------------------------
 
 func desk_ensure_doc() -> void:
-	if dk._subs == null or not is_instance_valid(dk._subs):
+	var ds := desk_st
+	if ds.subs == null or not is_instance_valid(ds.subs):
 		return
-	if not dk._doc_key.is_empty() and not dk.doc_changed(dk._subs):
+	if not ds.doc_key.is_empty() and not format.doc_changed(ds.subs):
 		return
-	var d: Dictionary = dk._subs.document
-	dk.set_environment(Surroundings.sanitize(Format.environment_of(format, d)))
+	var d: Dictionary = ds.subs.get(&"document")
+	dk.call(&"set_environment", Surroundings.sanitize(Format.environment_of(format, d)))
 	var src := String(d.get("source", ""))
 	var letter: Dictionary = d.get("letter", {}) if d.get("letter") is Dictionary else {}
 	var start: PackedStringArray = d.get("start_words", PackedStringArray()) \
@@ -145,14 +166,14 @@ func desk_ensure_doc() -> void:
 	# hashed as they are, never printed first: every sketch's SVG made into one string, every frame
 	var key := "%d|%d|%s|%d|%d|%s" % [src.hash(), int(letter.get("seed", 0)), String(letter.get("hand", "")),
 		hash(letter.get("svgs", {})), hash(letter.get("pictures", {})), " ".join(start)]
-	if key == dk._doc_key:
+	if key == ds.doc_key:
 		# the desk, what is on it and its light, chosen while it plays ([LetterRows]): the desk dressed again, the letter
 		# as it is; nothing it writes, and nothing the voice says, depends on them
-		var picks := DeskLook.picks_of(letter, dk.environment, _desk_of(letter), DeskLook.told_by(format))
-		if picks != dk.picks or _desk_of(letter) != pg._seed:
+		var picks := DeskLook.picks_of(letter, ds.environment, _desk_of(letter), DeskLook.told_by(format))
+		if picks != ds.picks or _desk_of(letter) != page_st.seed:
 			_set_desk(picks, _desk_of(letter))
 		return
-	dk._doc_key = key
+	ds.doc_key = key
 	load_letter(src, letter, start, int(d.get("start_index", -1)))
 
 
@@ -166,26 +187,26 @@ func load_letter(source: String, letter: Dictionary, start := PackedStringArray(
 	var ink: Dictionary = letter.get("ink", {}) if letter.get("ink") is Dictionary else {}
 	var fonts: Dictionary = ink.get("fonts", {}) if ink.get("fonts") is Dictionary else {}
 	_let_go = {}
-	pg._records = LetterScript.records_of(ink)
-	pg._strokes = {}
+	var ps := page_st
+	ps.records = LetterScript.records_of(ink)
+	ps.strokes = {}
 	var lengths := {}
-	for id in pg._records:
-		var got := Ink.strokes_of(pg._records[id], _hand, fonts)
+	for id: Variant in ps.records:
+		var got := Ink.strokes_of(ps.records[id], _hand, fonts)
 		var sched := Ink.schedule(got["strokes"], _hand)
-		pg._strokes[id] = sched
+		ps.strokes[id] = sched
 		lengths[id] = float(sched["length"])
-	var parsed := LetterScript.parse(source, _hand, svgs, lengths, pg._records,
-		Handwriting.of(String(letter.get("hand", ""))))
-	pg._actions = parsed["actions"]
+	var parsed := LetterScript.parse(source, _hand, svgs, lengths, ps.records, Handwriting.of(String(letter.get("hand", ""))))
+	ps.actions = parsed["actions"]
 	_spans = parsed["spans"]
-	pg._first_pen = int(parsed.get("first_pen", 0))
-	for a in pg._actions:
+	ps.first_pen = int(parsed.get("first_pen", 0))
+	for a: Variant in ps.actions:
 		if String((a as Dictionary)["kind"]) == "pad-text":
-			pg._strokes[String(a["id"])] = a["strokes"]
+			ps.strokes[String(a["id"])] = a["strokes"]
 	# the pen's gestures, its pens laid by the desk as it is dressed; the passages read over a picture
 	var lens: Array = []
 	var images: Array = []
-	for s in _spans:
+	for s: Variant in _spans:
 		var sp: Dictionary = s
 		if String(sp["kind"]) == "camera":
 			lens.append(sp)
@@ -195,33 +216,33 @@ func load_letter(source: String, letter: Dictionary, start := PackedStringArray(
 				sp["fwd"] = INF
 				sp["back"] = PenPlan.RESUME_LEAD
 			images.append(sp)
-	gs.take(lens, LetterScript.pens_of(source))
-	_set_desk(DeskLook.picks_of(letter, dk.environment, _desk_of(letter), DeskLook.told_by(format)), _desk_of(letter))
-	pics.take(images, _hand)
-	for p in parsed["ignored"]:
+	gs.call(&"take", lens, LetterScript.pens_of(source))
+	_set_desk(DeskLook.picks_of(letter, desk_st.environment, _desk_of(letter), DeskLook.told_by(format)), _desk_of(letter))
+	pics.call(&"take", images, _hand)
+	for p: Variant in parsed["ignored"]:
 		push_warning("ghost: letter - %s is in a paragraph the pen writes or draws through, and is not made" % p)
 	var spoken: PackedStringArray = parsed["spoken"]
-	dk.spine().spoken_n = spoken.size()
+	spine_st.spoken_n = spoken.size()
 	_pauses = {}
-	for h in parsed.get("pauses", []):
+	for h: Variant in parsed.get("pauses", []):
 		_pauses[int(h)] = true
 	_rests = rests_of(parsed)
 	_shown = {}
-	for a in pg._actions:
+	for a: Variant in ps.actions:
 		var act: Dictionary = a
 		if String(act["kind"]) == "pad-text":
-			for k in range(int(act.get("after", 0)),
-				mini(int(act.get("after", 0)) + int(act.get("span", 0)), dk.spine().spoken_n)):
+			for k in range(int(act.get("after", 0)), mini(int(act.get("after", 0)) + int(act.get("span", 0)), spoken.size())):
 				_shown[k] = true
-	pics.load_pictures(_picture_files(images, letter.get("pictures", {}) if letter.get("pictures") is Dictionary else {}))
-	dk._begin(spoken, start, near, func() -> PackedFloat32Array: return DeskScript.word_starts(parsed))
+	pics.call(&"load_pictures",
+		_picture_files(images, letter.get("pictures", {}) if letter.get("pictures") is Dictionary else {}))
+	dk.call(&"_begin", spoken, start, near, func() -> PackedFloat32Array: return DeskScript.word_starts(parsed))
 
 
 ## Every picture the letter shows ([param images], its passages), by its key: [param paths] (key -> file) first, the painter's
 ## library for one not handed, none for one not painted.
 static func _picture_files(images: Array, paths: Dictionary) -> Dictionary:
 	var out := {}
-	for s in images:
+	for s: Variant in images:
 		var key := String((s as Dictionary)["key"])
 		if out.has(key):
 			continue
@@ -237,32 +258,32 @@ static func _picture_files(images: Array, paths: Dictionary) -> Dictionary:
 
 ## The pictures up now, over the desk.
 func after_advance(_delta: float) -> void:
-	pics.show(pg._now)
+	pics.call(&"show", page_st.now)
 
 
 ## The span of [param kind] up at the page's moment, {} for none: `{span, t0, t1}`, its window ([method _window]).
 func _span_now(kind: String) -> Dictionary:
-	for s in _spans:
+	for s: Variant in _spans:
 		var sp: Dictionary = s
 		if String(sp["kind"]) != kind:
 			continue
 		var w := _window(sp)
-		if w.x < INF and pg._now >= w.x and pg._now <= w.y:
+		if w.x < INF and page_st.now >= w.x and page_st.now <= w.y:
 			return {"span": sp, "t0": w.x, "t1": w.y}
 	return {}
 
 
 ## When a span is up: a thought from its first word to the end of its last; a still from the end of the word before its
 ## mark to the first word of the line written next (it holds over no words of its own). Words not heard yet are guessed
-## ([method PenPart._guess]); INF before any is.
+## ([method SpineState.guess]); INF before any is.
 func _window(sp: Dictionary) -> Vector2:
 	var from := int(sp["from"])
 	var to := int(sp["to"])
+	var ws := spine_st
+	var now := page_st.now
 	if String(sp["kind"]) == "still":
-		var a = pen_part._guess(from - 1, true) if from > 0 else 0.0
-		var b = pen_part._guess(to, false) if to < dk.spine().spoken_n else INF
-		return Vector2(a, b)
-	return Vector2(pen_part._guess(from, false), pen_part._guess(to - 1, true))
+		return Vector2(ws.guess(from - 1, true, now) if from > 0 else 0.0, ws.guess(to, false, now) if to < ws.spoken_n else INF)
+	return Vector2(ws.guess(from, false, now), ws.guess(to - 1, true, now))
 
 
 ## What this format shows as pictures ([method Format.pictures_of], the note's Pictures card): every picture a passage is
@@ -276,11 +297,11 @@ static func pictures_in(body: String) -> Array:
 ## the empty pad is seen.
 func desk_opening() -> float:
 	# (from its first word itself: its blank page is its settle, never the desk's as well)
-	var t = pen_part._word_t0(0)
+	var t := spine_st.word_t0(0)
 	if t == INF:
 		return INF
-	var touch := float(pen_part._plan[0]["start"]) if not pen_part._plan.is_empty() else INF
-	var first: Dictionary = pg._actions[0] if not pg._actions.is_empty() else {}
+	var touch := pen_st.start[0] if not pen_st.start.is_empty() else INF
+	var first: Dictionary = page_st.actions[0] if not page_st.actions.is_empty() else {}
 	return (touch if touch < INF else t - float(first.get("gate_rest", 0.0))) - PenPlan.BLANK_PAGE
 
 
@@ -293,29 +314,31 @@ func shown_words() -> Dictionary:
 
 ## The close waits for the pen: down to black over the outro once the last word is said and the last thing written is done.
 func desk_end_fade() -> float:
-	var last = dk.spine().follower.known_last()
-	if dk.spine().spoken_n == 0 or last < dk.spine().spoken_n - 1:
+	var ws := spine_st
+	var now := page_st.now
+	var last := ws.follower.known_last()
+	if ws.spoken_n == 0 or last < ws.spoken_n - 1:
 		return 1.0
-	var end = dk.spine().follower.st1[last]
-	if pg._now < end:
+	var end := ws.follower.st1[last]
+	if now < end:
 		return 1.0          # nothing fades before the last word is said: the plan is not walked every frame
-	for p in pen_part._plan:
-		var e := float((p as Dictionary)["end"])
+	for e: float in pen_st.end:
 		if e == INF:
 			return 1.0
 		end = maxf(end, e)
-	var o := maxf(dk.feed.tail(), 0.0)
+	var o := maxf(format.feed.tail(), 0.0)
 	var beat := minf(0.8, o * 0.15)
-	var x := clampf((pg._now - (end + beat)) / maxf(o - beat, 0.05), 0.0, 1.0)
+	var x := clampf((now - (end + beat)) / maxf(o - beat, 0.05), 0.0, 1.0)
 	return 1.0 - x * x * (3.0 - 2.0 * x)
 
 
 ## The letter is over once its last word is said and the pen has done its last.
 func desk_ended() -> bool:
-	if not dk._ended_own():
+	var now := page_st.now
+	if not spine_st.said_all(now):
 		return false
-	for p in pen_part._plan:
-		if float((p as Dictionary)["end"]) > pg._now:
+	for e: float in pen_st.end:
+		if e > now:
 			return false
 	return true
 
@@ -328,8 +351,8 @@ func _desk_of(letter: Dictionary) -> int:
 ## The desk's look from its seed ([param desk]) and what was chosen for it ([param picks]), a pen by it for each ink, dressed
 ## again when they changed - and its pens laid by it.
 func _set_desk(picks: Dictionary, desk: int) -> void:
-	dk.set_look(picks, desk, gs.pens())
-	gs.lay_pens()
+	dk.call(&"set_look", picks, desk, gs.call(&"pens"))
+	gs.call(&"lay_pens")
 
 
 # --- the camera ---------------------------------------------------------------------------------
@@ -340,15 +363,17 @@ func _set_desk(picks: Dictionary, desk: int) -> void:
 ## reading's words arrive a sentence at a time) is guessed from its first word's ([method PenPart._guess]), so the
 ## camera lets go in time.
 func _arc(caught := false) -> float:
-	if dk._ended():
+	if desk_ended():
 		return 0.0
-	var page = pg._pages().x
-	var opening = dk._opening()
-	var opened = opening if opening < INF else maxf(dk.feed.intro_hold, 0.0)
+	var ps := page_st
+	var now := ps.now
+	var page := ps.pages(pen_st).x
+	var opening := desk_opening()
+	var opened := opening if opening < INF else maxf(format.feed.intro_hold, 0.0)
 	var turns := INF
-	for i in pg._turn_actions():
-		var a: Dictionary = pg._actions[i]
-		var ta := float(pen_part._plan[i]["turn_at"])
+	for i: int in ps.turn_actions():
+		var a: Dictionary = ps.actions[i]
+		var ta := pen_st.turn_at[i]
 		if ta == INF:
 			ta = _turn_guess(int(a.get("after", 0))) - PenPlan.TURN
 		if int(a["page"]) == page:
@@ -356,11 +381,11 @@ func _arc(caught := false) -> float:
 		elif int(a["page"]) > page:
 			turns = _letting_go(int(a["page"]), ta)
 			break
-	var k := smoothstep(opened + ARRIVE, opened + ARRIVE + ARC_IN, pg._now)
+	var k := smoothstep(opened + ARRIVE, opened + ARRIVE + ARC_IN, now)
 	if caught:
-		k = smoothstep(opened - PenPlan.TURN * 0.5, opened + CATCH_IN, pg._now)
+		k = smoothstep(opened - PenPlan.TURN * 0.5, opened + CATCH_IN, now)
 	if turns < INF:
-		k = minf(k, 1.0 - smoothstep(turns - OUT_BEFORE - ARC_OUT, turns - OUT_BEFORE, pg._now))
+		k = minf(k, 1.0 - smoothstep(turns - OUT_BEFORE - ARC_OUT, turns - OUT_BEFORE, now))
 	return k
 
 
@@ -369,12 +394,13 @@ func _arc(caught := false) -> float:
 ## letting go would come in again. Once it has begun to let go for the turn to [param page], it lets go for the soonest
 ## [param ta] it has been told; a jump in time forgets it. An export knows every word's time, and is only ever told one.
 func _letting_go(page: int, ta: float) -> float:
-	if absf(pg._now - _let_go_at) > 1.0:
+	var now := page_st.now
+	if absf(now - _let_go_at) > 1.0:
 		_let_go = {}
-	_let_go_at = pg._now
+	_let_go_at = now
 	var held := float(_let_go.get(page, INF))
 	var t := minf(held, ta)
-	if held < INF or pg._now >= ta - OUT_BEFORE - ARC_OUT:
+	if held < INF or now >= ta - OUT_BEFORE - ARC_OUT:
 		_let_go[page] = t
 	return t
 
@@ -384,19 +410,20 @@ func _letting_go(page: int, ta: float) -> float:
 ## rests the script writes before the words to come ([method rests_of]) - never quicker than the desk's steady guess
 ## ([constant PenPlan.EST_WORD] a word), which counts no rest.
 func _turn_guess(si: int) -> float:
-	var known = dk.spine().follower.known_last()
+	var ws := spine_st
+	var known := ws.follower.known_last()
 	if known < 1 or si <= known or si >= _rests.size():
-		return pen_part._guess(si, false)
+		return ws.guess(si, false, page_st.now)
 	var back := maxi(known - PenPlan.PACE_WORDS, 0)
-	var t0 = pen_part._word_t0(back)
-	var t1 = pen_part._word_t1(known)
+	var t0 := ws.word_t0(back)
+	var t1 := ws.word_t1(known)
 	if t0 == INF or t1 == INF:
-		return pen_part._guess(si, false)
+		return ws.guess(si, false, page_st.now)
 	var rested := 0.0
 	for j in range(back + 1, known + 1):
 		rested += _rests[j]
 	var pace := maxf((t1 - t0 - rested) / float(known - back + 1), PenPlan.EST_WORD)
-	var t = t1 + float(si - known - 1) * pace
+	var t := t1 + float(si - known - 1) * pace
 	for j in range(known + 1, si + 1):
 		t += _rests[j]
 	return t
@@ -428,7 +455,7 @@ static func rests_of(parsed: Dictionary) -> PackedFloat32Array:
 ## The framing: the desk's place on the page, the column's middle across, as close as the page's arc ([method _arc]),
 ## caught on a drawing ([method _caught]), and for a still, close on the last drawing on the page.
 func desk_framing() -> PageShot.Framing:
-	var f: PageShot.Framing = dk._framing_own()
+	var f: PageShot.Framing = dk.call(&"_framing_own")
 	var caught := _caught()
 	f.k = _arc(not caught.is_empty())
 	f.line = Vector2(LegalPad.TEXT_X + LetterScript.LINE_W * 0.5, f.line.y)
@@ -437,7 +464,7 @@ func desk_framing() -> PageShot.Framing:
 		var natural := f.line.y + 60.0
 		var held := float(caught["aim"])
 		if caught.has("from"):
-			held = minf(natural, held + let_go_travel(pg._now - float(caught["from"])))
+			held = minf(natural, held + let_go_travel(page_st.now - float(caught["from"])))
 		if held < natural - 0.01 or not caught.has("from"):
 			f.line = Vector2(f.line.x, held - 60.0)
 			f.top = CATCH_TOP
@@ -454,28 +481,29 @@ func desk_framing() -> PageShot.Framing:
 			f.line = box.get_center() - Vector2(0.0, 60.0)
 			f.k = 1.0
 		if _still_from < 0.0:
-			_still_from = pg._now
+			_still_from = page_st.now
 		return f
 	_still_from = -1.0
+	var ps := page_st
+	var now := ps.now
 	# a point at the lens, under way or soon: stood back, so the pen held up reads as a pen
-	if gs.lens_near(pg._now, AWAY_LEAD):
+	if gs.call(&"lens_near", now, AWAY_LEAD):
 		f.k = minf(f.k, CAMERA_K)
 	# a point or a tap, under way or soon: framed on what it is about, as close as it was
-	var page = pg._pages().x
-	for i in pg._page_actions(page):
-		var a: Dictionary = pg._actions[i]
-		var start := float(pen_part._plan[i]["start"])
-		if start == INF or start > pg._now + AWAY_LEAD:
+	for i: int in ps.page_actions(ps.pages(pen_st).x):
+		var a: Dictionary = ps.actions[i]
+		var start := pen_st.start[i]
+		if start == INF or start > now + AWAY_LEAD:
 			break
-		if float(pen_part._plan[i]["end"]) < pg._now:
+		if pen_st.end[i] < now:
 			continue
 		if String(a["kind"]) == "point":
-			var b = pg.target_box(a)
+			var b := ps.target_box(a)
 			if b.size.x >= 0.0:
 				f.line = b.get_center() - Vector2(0.0, 60.0)
 				# ...and one under way keeps it there till it is done, lingering (LetterScript.POINT_LINGER), never
 				# taken off to the next thing before it is
-				if start <= pg._now:
+				if start <= now:
 					break
 		elif String(a["kind"]) == "tap":
 			f.line = (a["spot"] as Vector2) - Vector2(0.0, 60.0)
@@ -487,25 +515,27 @@ func desk_framing() -> PageShot.Framing:
 ## [constant LET_GO_LEAD] before the first line under it past CATCH_LOW begins, `from` - when it lets go ([method
 ## let_go_travel]).
 func _caught() -> Dictionary:
-	var page = pg._pages().x
+	var ps := page_st
+	var now := ps.now
+	var on_page := ps.page_actions(ps.pages(pen_st).x)
 	var drawn := -1
-	for i in pg._page_actions(page):
-		var a: Dictionary = pg._actions[i]
-		var start := float(pen_part._plan[i]["start"])
-		if String(a["kind"]) == "draw" and a.has("at") and start <= pg._now + AWAY_LEAD:
+	for i: int in on_page:
+		var a: Dictionary = ps.actions[i]
+		var start := pen_st.start[i]
+		if String(a["kind"]) == "draw" and a.has("at") and start <= now + AWAY_LEAD:
 			drawn = i
-		elif start > pg._now:
+		elif start > now:
 			break
 	if drawn < 0:
 		return {}
-	var d: Dictionary = pg._actions[drawn]
+	var d: Dictionary = ps.actions[drawn]
 	var at: Vector2 = d["at"]
 	var mid := (at.y - float(d["h"]) + at.y + float(d["d"])) * 0.5
-	for i in pg._page_actions(page):
-		var a: Dictionary = pg._actions[i]
+	for i: int in on_page:
+		var a: Dictionary = ps.actions[i]
 		if i > drawn and String(a["kind"]) == "pad-text" and a.has("at") and (a["at"] as Vector2).y - mid > CATCH_LOW:
-			var from := float(pen_part._plan[i]["start"]) - LET_GO_LEAD
-			return {"aim": mid, "from": from} if pg._now >= from else {"aim": mid}
+			var from := pen_st.start[i] - LET_GO_LEAD
+			return {"aim": mid, "from": from} if now >= from else {"aim": mid}
 	return {"aim": mid}
 
 
@@ -521,11 +551,11 @@ static func let_go_travel(s: float) -> float:
 
 ## Is a still about to begin - within [constant AWAY_LEAD]?
 func _still_soon() -> bool:
-	for s in _spans:
+	for s: Variant in _spans:
 		var sp: Dictionary = s
 		if String(sp["kind"]) == "still":
 			var w := _window(sp)
-			if w.x < INF and pg._now < w.x and pg._now > w.x - AWAY_LEAD:
+			if w.x < INF and page_st.now < w.x and page_st.now > w.x - AWAY_LEAD:
 				return true
 	return false
 
@@ -541,16 +571,16 @@ func desk_camera_pace() -> float:
 
 ## The time the camera's wander is read at: frozen through a still, where it began.
 func desk_wander_time() -> float:
-	return _still_from if _still_from >= 0.0 else pg._now
+	return _still_from if _still_from >= 0.0 else page_st.now
 
 
 ## The box of the last drawing begun on the page up now (px), a box of negative size for none.
 func _last_drawn() -> Rect2:
-	var page = pg._pages().x
+	var ps := page_st
 	var out := Rect2(Vector2.ZERO, Vector2(-1.0, -1.0))
-	for i in pg._page_actions(page):
-		var a: Dictionary = pg._actions[i]
-		if float(pen_part._plan[i]["start"]) > pg._now:
+	for i: int in ps.page_actions(ps.pages(pen_st).x):
+		var a: Dictionary = ps.actions[i]
+		if pen_st.start[i] > ps.now:
 			break
 		if String(a["kind"]) == "draw" and a.has("at"):
 			var at: Vector2 = a["at"]

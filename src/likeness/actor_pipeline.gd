@@ -101,7 +101,7 @@ func stop() -> void:
 func missing() -> bool:
 	if _drawn.is_empty():
 		return true
-	for r in _drawn:
+	for r: Variant in _drawn:
 		if (r as PipelineRow).state in ["missing", "stale", "failed"]:
 			return true
 	return false
@@ -185,7 +185,7 @@ func _take_rows(wait := false) -> void:
 
 func _fill_rows(now_busy: bool) -> Array:
 	var out: Array = []
-	for s in _steps:
+	for s: Variant in _steps:
 		var step := String(s)
 		if _keep.is_valid() and not bool(_keep.call(step)):
 			continue

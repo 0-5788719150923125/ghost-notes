@@ -57,14 +57,14 @@ static func entry_of(thing: Dictionary, materials: Dictionary, line := "") -> Di
 	if name.is_empty() or not (thing.get("parts") is Array) or (thing["parts"] as Array).is_empty():
 		return {}
 	var own := {}
-	for k in OWN:
+	for k: Variant in OWN:
 		if thing.has(k):
-			own[k] = (thing[k] as Variant) if not (thing[k] is Dictionary or thing[k] is Array) else thing[k].duplicate(true)
+			own[k] = DataPath.copy(thing[k])
 	own["name"] = name
 	if own.has("scale") and is_equal_approx(float(own["scale"]), 1.0):
 		own.erase("scale")
 	var mats := {}
-	for m in materials_used(own):
+	for m: Variant in materials_used(own):
 		if materials.has(m):
 			mats[m] = (materials[m] as Variant) if not (materials[m] is Dictionary) \
 				else (materials[m] as Dictionary).duplicate(true)
@@ -77,9 +77,9 @@ static func entry_of(thing: Dictionary, materials: Dictionary, line := "") -> Di
 ## material changed does not. Never kept: read from a file, it is worked out again ([method read_file], [method versions_of]).
 static func hash_of(thing: Dictionary, materials: Dictionary) -> String:
 	var t := {}
-	for k in OWN:
+	for k: Variant in OWN:
 		if k != "name" and thing.has(k):
-			t[k] = (thing[k] as Variant) if not (thing[k] is Dictionary or thing[k] is Array) else thing[k].duplicate(true)
+			t[k] = DataPath.copy(thing[k])
 	if t.has("scale") and (not (t["scale"] is float or t["scale"] is int) or is_equal_approx(float(t["scale"]), 1.0)):
 		t.erase("scale")
 	var names := materials_used(t)
@@ -88,7 +88,7 @@ static func hash_of(thing: Dictionary, materials: Dictionary) -> String:
 		canon[names[i]] = "m%d" % i
 	_rename_materials(t, canon)
 	var used := {}
-	for m in names:
+	for m: Variant in names:
 		if materials.has(m):
 			used[canon[m]] = materials[m]
 	# every number as a file reads it back (a whole number in memory is a float from JSON), so it hashes the same written or read
@@ -182,7 +182,7 @@ static func known_as(name: String) -> Dictionary:
 	var slug := Manuscript.slug(name)
 	if slug.is_empty():
 		return {}
-	for e in entries():
+	for e: Variant in entries():
 		if ((e as Dictionary).get("aka", []) as Array).any(func(a: Variant) -> bool: return Manuscript.slug(String(a)) == slug):
 			return e
 	return {}
@@ -210,7 +210,7 @@ static func read_file(path: String) -> Dictionary:
 	# versions' too, once as it is read, so [method versions_of] can trust what is held
 	e["hash"] = hash_of(thing, e["materials"])
 	if e.get("versions") is Array:
-		for v in (e["versions"] as Array):
+		for v: Variant in (e["versions"] as Array):
 			if v is Dictionary and (v as Dictionary).get("thing") is Dictionary:
 				var vm: Dictionary = (v as Dictionary)["materials"] if (v as Dictionary).get("materials") is Dictionary else {}
 				(v as Dictionary)["hash"] = hash_of((v as Dictionary)["thing"], vm)
@@ -220,7 +220,7 @@ static func read_file(path: String) -> Dictionary:
 ## The name of the prop kept or held as a draft whose hash, or one of whose versions' hashes, is [param h] ([method hash_of]), ""
 ## for none.
 static func kept_as(h: String) -> String:
-	for e in entries():
+	for e: Variant in entries():
 		if hashes_of(e).has(h):
 			return String((e as Dictionary)["name"])
 	return ""
@@ -236,7 +236,7 @@ static func versions_of(e: Dictionary) -> Array:
 	if e.is_empty():
 		return []
 	var out: Array = []
-	for v in (e.get("versions", []) if e.get("versions") is Array else []):
+	for v: Variant in (e.get("versions", []) if e.get("versions") is Array else []):
 		if not (v is Dictionary) or not ((v as Dictionary).get("thing") is Dictionary):
 			continue
 		var vd: Dictionary = v
@@ -317,7 +317,7 @@ static func add_version(name: String, thing: Dictionary, materials: Dictionary, 
 	if to_line.is_empty():
 		to_line = String(was.get("line", ""))
 	if not to_name.is_empty() or not to_line.is_empty():
-		for v in vs:
+		for v: Variant in vs:
 			if String((v as Dictionary)["name"]).is_empty():
 				(v as Dictionary)["name"] = String(e["name"])
 			if String((v as Dictionary)["line"]).is_empty():
@@ -401,7 +401,7 @@ static func name_version(name: String, i: int, to: String) -> String:
 		return "another prop is called %s" % named
 	if i == used_of(e):
 		return rename(String(e["name"]), named, String(e["line"]))
-	for v in vs:
+	for v: Variant in vs:
 		if String((v as Dictionary)["name"]).is_empty():
 			(v as Dictionary)["name"] = String(e["name"])
 	(vs[i] as Dictionary)["name"] = named
@@ -453,7 +453,7 @@ static func put_on(table: Dictionary, entry: Dictionary, at: Variant = Vector2.Z
 	var thing: Dictionary = (entry.get("thing", {}) as Dictionary).duplicate(true)
 	var things: Array = out.get("things", []) if out.get("things") is Array else []
 	var taken := {}
-	for t in things:
+	for t: Variant in things:
 		if t is Dictionary:
 			taken[String((t as Dictionary).get("name", "")).to_lower()] = true
 	var base := String(entry.get("name", thing.get("name", "thing")))
@@ -468,7 +468,7 @@ static func put_on(table: Dictionary, entry: Dictionary, at: Variant = Vector2.Z
 	var mats: Dictionary = out.get("materials", {}) if out.get("materials") is Dictionary else {}
 	var own: Dictionary = entry.get("materials", {}) if entry.get("materials") is Dictionary else {}
 	var renamed := {}
-	for m in own:
+	for m: Variant in own:
 		var to := String(m)
 		var k := 2
 		while mats.has(to) and JSON.stringify(mats[to], "", true) != JSON.stringify(own[m], "", true):
@@ -489,7 +489,7 @@ static func put_on(table: Dictionary, entry: Dictionary, at: Variant = Vector2.Z
 ## and placed by whoever sets the table (no `at`). A name not kept is left out.
 static func given(names: Array) -> Dictionary:
 	var out := {"things": [], "materials": {}}
-	for n in names:
+	for n: Variant in names:
 		var e := read(String(n))
 		if not e.is_empty():
 			out = put_on(out, e, null)
@@ -502,13 +502,13 @@ static func given(names: Array) -> Dictionary:
 static func search(words: String, most := FOUND) -> Array:
 	var want := _words(words)
 	var scored: Array = []
-	for e in entries():
+	for e: Variant in entries():
 		if bool(e["draft"]):
 			continue
 		var said := "%s %s %s" % [String(e["name"]), String(e["line"]), " ".join(PackedStringArray(_traits(e)))]
 		var have := _words(said)
 		var score := 0.0
-		for w in want:
+		for w: Variant in want:
 			if have.has(w):
 				score += 2.0 if String(e["name"]).to_lower().contains(w) else 1.0
 		if score > 0.0:
@@ -525,10 +525,10 @@ static func _traits(e: Dictionary) -> Array:
 		var p: Dictionary = walk.pop_back()
 		if p.get("shape") is String and not out.has(String(p["shape"])):
 			out.append(String(p["shape"]))
-		for q in (p.get("parts", []) if p.get("parts") is Array else []):
+		for q: Variant in (p.get("parts", []) if p.get("parts") is Array else []):
 			if q is Dictionary:
 				walk.append(q)
-	for m in (e["materials"] as Dictionary):
+	for m: Variant in (e["materials"] as Dictionary):
 		var d: Variant = (e["materials"] as Dictionary)[m]
 		out.append(String(m))
 		if d is Dictionary and (d as Dictionary).get("kind") is String:
@@ -563,15 +563,15 @@ static func materials_used(part: Dictionary) -> Array:
 		named.append(part["material"])
 	elif part.get("material") is Array:
 		named.append_array(part["material"])
-	for k in OTHER_MATERIALS:
+	for k: Variant in OTHER_MATERIALS:
 		if part.get(k) is String:
 			named.append(part[k])
-	for m in named:
+	for m: Variant in named:
 		if m is String and not String(m).strip_edges().is_empty() and not out.has(String(m).strip_edges()):
 			out.append(String(m).strip_edges())
-	for p in (part.get("parts", []) if part.get("parts") is Array else []):
+	for p: Variant in (part.get("parts", []) if part.get("parts") is Array else []):
 		if p is Dictionary:
-			for m in materials_used(p):
+			for m: Variant in materials_used(p):
 				if not out.has(m):
 					out.append(m)
 	return out
@@ -584,10 +584,10 @@ static func _rename_materials(part: Dictionary, to: Dictionary) -> void:
 	elif part.get("material") is Array:
 		part["material"] = (part["material"] as Array).map(func(m: Variant) -> Variant:
 			return to.get(String(m).strip_edges(), m) if m is String else m)
-	for k in OTHER_MATERIALS:
+	for k: Variant in OTHER_MATERIALS:
 		if part.get(k) is String and to.has(String(part[k]).strip_edges()):
 			part[k] = to[String(part[k]).strip_edges()]
-	for p in (part.get("parts", []) if part.get("parts") is Array else []):
+	for p: Variant in (part.get("parts", []) if part.get("parts") is Array else []):
 		if p is Dictionary:
 			_rename_materials(p, to)
 
@@ -624,7 +624,7 @@ static func _bounded(v: Variant, depth: int) -> Variant:
 	match typeof(v):
 		TYPE_DICTIONARY:
 			var out := {}
-			for k in (v as Dictionary):
+			for k: Variant in (v as Dictionary):
 				if out.size() >= 48:
 					break
 				var b: Variant = _bounded((v as Dictionary)[k], depth + 1)
@@ -633,7 +633,7 @@ static func _bounded(v: Variant, depth: int) -> Variant:
 			return out
 		TYPE_ARRAY:
 			var out: Array = []
-			for x in (v as Array):
+			for x: Variant in (v as Array):
 				if out.size() >= Props.MAX_POINTS * 2:
 					break
 				var b: Variant = _bounded(x, depth + 1)
@@ -653,7 +653,7 @@ static func _bounded(v: Variant, depth: int) -> Variant:
 ## groups deep, as [method Props.sanitize] keeps them.
 static func _capped(raw: Variant, depth: int, budget: Array) -> Array:
 	var out: Array = []
-	for p in (raw if raw is Array else []):
+	for p: Variant in (raw if raw is Array else []):
 		if int(budget[0]) <= 0:
 			break
 		if not (p is Dictionary):

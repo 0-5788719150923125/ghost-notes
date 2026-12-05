@@ -105,7 +105,7 @@ func _init(rule: Dictionary, surface: Dictionary, parts: Dictionary, clear: Arra
 func lay(pp: Vector3, r: RandomNumberGenerator, into: Array, roots: Array, eye: Vector3) -> Array:
 	var paths: Array = []
 	var ports: Array = []             # each thing's ports, the likeliest first
-	for kf in into:
+	for kf: Variant in into:
 		var some := ports_of(String(kf[0]), kf[1], Vector2(pp.x, pp.z), r, eye)
 		if not some.is_empty():
 			ports.append(some)
@@ -128,7 +128,7 @@ func lay(pp: Vector3, r: RandomNumberGenerator, into: Array, roots: Array, eye: 
 		var pts: Array = [a, a + Vector3(0.0, 0.0, _plug)]
 		var laid := false
 		var plug_out := Vector3.ZERO      # the way the cable comes out of the port it is plugged into
-		for port in (ports[k] if k < ports.size() else []):
+		for port: Dictionary in (ports[k] if k < ports.size() else []):
 			var at: Vector3 = (port as Dictionary)["at"]
 			var out: Vector3 = (port as Dictionary)["out"]
 			var near := Vector3(at.x, low, at.z) + out * 0.03
@@ -138,7 +138,7 @@ func lay(pp: Vector3, r: RandomNumberGenerator, into: Array, roots: Array, eye: 
 				maxf(maxf(near.z, from.y), float(port.get("front", near.z)) + _room) + _ahead, true)
 			if way.is_empty():
 				continue
-			for q in way:
+			for q: Variant in way:
 				pts.append(Vector3((q as Vector2).x, low, (q as Vector2).y))
 			# into its port level, as a plug goes in: straight out of it, then down to the surface
 			pts.append(at + out * _plug)
@@ -153,7 +153,7 @@ func lay(pp: Vector3, r: RandomNumberGenerator, into: Array, roots: Array, eye: 
 			var off := 0.24 + 0.012 * float(maxi(k - ports.size(), 0)) + r.randf_range(0.0, 0.03)
 			var edge_x := pp.x + side * off
 			var found := false
-			for way_side in [side, -side]:
+			for way_side: Variant in [side, -side]:
 				for step in 12:
 					var x: float = pp.x + way_side * (off + 0.025 * float(step))
 					if absf(x) > _w * 0.5 - 0.05:
@@ -165,7 +165,7 @@ func lay(pp: Vector3, r: RandomNumberGenerator, into: Array, roots: Array, eye: 
 				if found:
 					break
 			var way := _lay(grid, from, Vector2(edge_x, _far + 0.012))
-			for q in way:
+			for q: Variant in way:
 				pts.append(Vector3((q as Vector2).x, low, (q as Vector2).y))
 			var x := (way[way.size() - 1] as Vector2).x if not way.is_empty() else edge_x
 			pts.append(Vector3(x, low + 0.003, _far - 0.004))
@@ -227,7 +227,7 @@ func _edge_crosses_root(x0: float, x1: float, roots: Array) -> bool:
 
 ## Whether [param p] is within [param radius] of a capsule of [param caps] (each `[from, to, radius]`).
 static func _in_capsules(p: Vector3, caps: Array, radius: float) -> bool:
-	for c in caps:
+	for c: Variant in caps:
 		var a: Vector3 = c[0]
 		var b: Vector3 = c[1]
 		var ab := b - a
@@ -242,8 +242,8 @@ static func _in_capsules(p: Vector3, caps: Array, radius: float) -> bool:
 func _solids() -> Array:
 	# (the top as a deep block: a cable pulled hard into it always comes out on top, never through)
 	var out: Array = [AABB(Vector3(-_w * 0.5, _y - 0.5, _far), Vector3(_w, 0.5, _near - _far))]
-	for k in _parts:
-		for part in _parts[k]:
+	for k: Variant in _parts:
+		for part: Variant in _parts[k]:
 			var pd: Dictionary = part
 			# (what stands on the top reaches down into it, so a cable caught under its foot leaves by its side, never between
 			# them)
@@ -265,8 +265,8 @@ func _solids() -> Array:
 ## where the way it then takes is clear too; its first and last [param keep] points as they are.
 func _stood_off(pts: Array, low: float, keep: int) -> Array:
 	var near: Array = []                  # [bounds, outline] of each part standing at the cable's height, grown by its reach
-	for k in _parts:
-		for part in _parts[k]:
+	for k: Variant in _parts:
+		for part: Variant in _parts[k]:
 			var pd: Dictionary = part
 			if float(pd["lo"]) > low + _r or (pd["outline"] as PackedVector2Array).size() < 3:
 				continue
@@ -334,7 +334,7 @@ func _run_clear(a: Vector3, b: Vector3, near: Array) -> bool:
 		var at := Vector2(q.x, q.z)
 		if at.y < _far + _edge_keep or at.y > _near - _edge_keep or absf(at.x) > _w * 0.5 - _edge_keep:
 			return false
-		for one in near:
+		for one: Variant in near:
 			if (one[0] as Rect2).has_point(at) and Geo.has_point(one[1], at):
 				return false
 	return true
@@ -345,7 +345,7 @@ func _run_clear(a: Vector3, b: Vector3, near: Array) -> bool:
 func _capsules(paths: Array) -> Array:
 	var near := AABB(Vector3(-_w * 0.5 - 0.05, _y - 0.4, _far - 0.12), Vector3(_w + 0.1, 0.55, _near - _far + 0.12))
 	var out: Array = []
-	for path in paths:
+	for path: Variant in paths:
 		var pts: PackedVector3Array = (path as Dictionary)["points"]
 		var rad: PackedFloat32Array = (path as Dictionary)["radii"]
 		for j in pts.size() - 1:
@@ -374,8 +374,8 @@ func _grid() -> AStarGrid2D:
 			var c := _at_cell(Vector2i(col, row))
 			if c.y < _far + _edge_room or absf(c.x) > _w * 0.5 - _edge_room:
 				g.set_point_solid(Vector2i(col, row), true)
-	for k in _parts:
-		for part in _parts[k]:
+	for k: Variant in _parts:
+		for part: Variant in _parts[k]:
 			var pd: Dictionary = part
 			if float(pd["lo"]) > _y + 0.05 or (pd["outline"] as PackedVector2Array).size() < 3:
 				continue
@@ -398,7 +398,7 @@ func _grid() -> AStarGrid2D:
 ## well over the top it passes beneath).
 func _over_roots_dear(grid: AStarGrid2D, caps: Array) -> void:
 	var dear := {}
-	for c in caps:
+	for c: Variant in caps:
 		var a: Vector3 = c[0]
 		var b: Vector3 = c[1]
 		var rad := float(c[2])
@@ -417,7 +417,7 @@ func _over_roots_dear(grid: AStarGrid2D, caps: Array) -> void:
 					var cell := Vector2i(col, row)
 					if _at_cell(cell).distance_to(Vector2(q.x, q.z)) <= reach:
 						dear[cell] = maxf(float(dear.get(cell, 1.0)), w)
-	for cell in dear:
+	for cell: Variant in dear:
 		grid.set_point_weight_scale(cell, grid.get_point_weight_scale(cell) * float(dear[cell]))
 
 
@@ -517,11 +517,11 @@ func ports_of(k: String, faces: Vector3, panel: Vector2, r: RandomNumberGenerato
 	if parts.is_empty():
 		return []
 	var lowest := INF
-	for part in parts:
+	for part: Variant in parts:
 		lowest = minf(lowest, float((part as Dictionary)["lo"]))
 	var best: Dictionary = {}
 	var nearest := INF
-	for part in parts:
+	for part: Variant in parts:
 		var pd: Dictionary = part
 		if float(pd["lo"]) > lowest + 0.02 or float(pd["hi"]) - float(pd["lo"]) < 0.006 \
 			or (pd["outline"] as PackedVector2Array).size() < 3:
@@ -559,7 +559,7 @@ func ports_of(k: String, faces: Vector3, panel: Vector2, r: RandomNumberGenerato
 	var y := lo + clampf((float(best["hi"]) - lo) * 0.5, 0.004, 0.03)
 	var out_ports: Array = []
 	var tried: Array = []             # the ways the sides chosen face: each next one faces another way
-	for e in edges:
+	for e: Variant in edges:
 		if out_ports.size() >= _port_tries:
 			break
 		var facing: Vector2 = e[3]
@@ -576,7 +576,7 @@ func ports_of(k: String, faces: Vector3, panel: Vector2, r: RandomNumberGenerato
 static func curve(pts: Array, per := 6) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	if pts.size() < 2:
-		for p in pts:
+		for p: Variant in pts:
 			out.append(p)
 		return out
 	for i in pts.size() - 1:

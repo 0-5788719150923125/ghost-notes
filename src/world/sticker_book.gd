@@ -113,9 +113,9 @@ func _init(game: Dictionary, folder: String, frame_aspect: float) -> void:
 	dir = folder
 	aspect = maxf(frame_aspect, 0.1)
 	# ...as gathered (a PackedStringArray) or read back from its file (an Array)
-	var people = game.get("people", [])
+	var people: Variant = game.get("people", [])
 	if people is Array or people is PackedStringArray:
-		for k in people.size():
+		for k: int in (people as Array).size() if people is Array else (people as PackedStringArray).size():
 			if k == 0:
 				_gm = Speech.key_of(String(people[k]))
 			else:
@@ -140,7 +140,7 @@ func build() -> void:
 		var b := _backdrop("angle_%d.png" % (i + 1))
 		if b["tex"] != null:
 			_backdrops["%d:%s" % [k, String(a.get("angle", ""))]] = b
-	for kind in ["model", "pose", "thing"]:
+	for kind: Variant in ["model", "pose", "thing"]:
 		var list: Array = book.get({"model": "cast", "pose": "poses", "thing": "things"}[kind], [])
 		for i in list.size():
 			var img := _image("%s_%d.png" % [kind, i + 1])
@@ -152,7 +152,7 @@ func build() -> void:
 			_stickers["%s:%d" % [kind, i + 1]] = {"tex": ImageTexture.create_from_image(img), "used": used,
 				"size": Vector2(img.get_size())}
 	var before := {}
-	for p in book.get("pages", []):
+	for p: Variant in book.get("pages", []):
 		var l := _lay_out(p if p is Dictionary else {}, before)
 		_layouts.append(l)
 		before[String(l["backdrop"])] = l
@@ -240,11 +240,11 @@ func _lay_out(p: Dictionary, before: Dictionary) -> Dictionary:
 	var raw: Array = p.get("cast", []) if p.get("cast") is Array else []
 	var members: Array = []
 	var people := 0
-	for c in raw:
+	for c: Variant in raw:
 		if not (c as Dictionary).has("thing"):
 			people += 1
 	var unsaid := 0
-	for c in raw:
+	for c: Variant in raw:
 		var d: Dictionary = c
 		var depth := 1.0
 		if people >= RANKS_FROM and not d.has("thing") and String(d.get("depth", "")).is_empty():
@@ -324,7 +324,7 @@ func _lay_out(p: Dictionary, before: Dictionary) -> Dictionary:
 	out["frame"] = _frame_of(out, wide)
 	# ...and close on each of its people, for the talk covered over it: `[frame, subject]` by member
 	var closes := {}
-	for d in out["members"]:
+	for d: Variant in out["members"]:
 		if not bool((d as Dictionary)["thing"]) and not bool((d as Dictionary)["face"]):
 			closes[String((d as Dictionary)["key"])] = _frame_on(d, wide)
 	out["closes"] = closes
@@ -395,7 +395,7 @@ func _frame_of(l: Dictionary, wide: float) -> Rect2:
 	var subject := Vector2(float(l["center"]), HORIZON)
 	var frame := Rect2()
 	var on: Dictionary = {}
-	for m in members:
+	for m: Variant in members:
 		if String((m as Dictionary)["key"]).get_slice(":", 1) == close and not close.is_empty():
 			on = m
 	if not on.is_empty():
@@ -408,7 +408,7 @@ func _frame_of(l: Dictionary, wide: float) -> Rect2:
 		return frame
 	var box := Rect2()
 	var any := false
-	for m in members:
+	for m: Variant in members:
 		var r: Rect2 = (m as Dictionary)["rect"]
 		# ...what is seen of them: never below the set's bottom
 		var seen := Rect2(r.position, Vector2(r.size.x, minf(r.end.y, 1.0) - r.position.y))
@@ -538,7 +538,7 @@ func _shot_of(i: int, l: Dictionary, at: float, going: float, t: float) -> Array
 			or float(c["off"]) != off:
 		var shown := PackedStringArray()
 		var key_of := {}
-		for d in l["members"]:
+		for d: Variant in l["members"]:
 			var m: Dictionary = d
 			if bool(m["own"]) and (l["closes"] as Dictionary).has(String(m["key"])):
 				shown.append(String(m["voice"]))
@@ -557,7 +557,7 @@ static func _close_key(l: Dictionary) -> String:
 	var close := String(l["close"]).to_lower()
 	if close.is_empty():
 		return ""
-	for d in l["members"]:
+	for d: Variant in l["members"]:
 		if String((d as Dictionary)["key"]).get_slice(":", 1) == close:
 			return String((d as Dictionary)["key"])
 	return ""
@@ -583,7 +583,7 @@ func _pose_face(l: Dictionary, frame: Rect2, px: Vector2) -> void:
 
 func _lay_face(s: Sprite2D, l: Dictionary, key: String, frame: Rect2, px: Vector2) -> void:
 	var m := {}
-	for d in l["members"]:
+	for d: Variant in l["members"]:
 		if String((d as Dictionary)["key"]) == key:
 			m = d
 	if m.is_empty() or not _stickers.has(String(m["sticker"])):
@@ -614,12 +614,12 @@ func _pose_fx(l: Dictionary, frame: Rect2, px: Vector2, since: float, t: float) 
 			* decay * decay
 	_base.position = shake
 	var tint := Color.WHITE
-	for k in TINTS:
+	for k: Variant in TINTS:
 		if fx.has(k):
 			tint = tint * (TINTS[k] as Color)
 	_tint.color = tint
 	var flash := 0.0
-	for k in ["flash", "boom"]:
+	for k: Variant in ["flash", "boom"]:
 		var d := float(Registry.field(StickerPoses.EFFECTS, k, "lasts", 0.3))
 		if fx.has(k) and since < d:
 			flash = maxf(flash, 1.0 - since / d)
@@ -674,7 +674,7 @@ class _Layer extends Node2D:
 		_set.modulate = StickerBook.DARK if (l["fx"] as Array).has("dark") else Color.WHITE
 		var face := String(l.get("face", ""))
 		var seen := {}
-		for m in l["members"]:
+		for m: Variant in l["members"]:
 			var d: Dictionary = m
 			var key := String(d["key"])
 			var s := _sprite(key)
@@ -684,12 +684,12 @@ class _Layer extends Node2D:
 			seen[key] = true
 			# ...the nearer over the farther, and where they stand alike the shorter in front, as people are stood for a picture
 			var taller := 0
-			for o in l["members"]:
+			for o: Variant in l["members"]:
 				if float((o as Dictionary)["stand"]) > float(d["stand"]):
 					taller += 1
 			s.z_index = 1 + int((d["rect"] as Rect2).end.y * 100.0) * 8 + taller
 			_place(s, b.sticker(b.drawing_of(d, t)), d["rect"], bool(d["flip"]))
-		for key in _members:
+		for key: Variant in _members:
 			if not seen.has(key):
 				(_members[key] as Sprite2D).visible = false
 		_back.set_moment(l, since, t)

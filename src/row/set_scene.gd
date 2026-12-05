@@ -36,7 +36,7 @@ static func report(key: String, makes: Dictionary, places: Dictionary, role: Str
 static func describe(key: String, built: Dictionary, makes: Dictionary, places: Dictionary, role: String) -> String:
 	var rigs: Dictionary = built.get("rigs", {})
 	var boxes := {}
-	for k in rigs:
+	for k: Variant in rigs:
 		boxes[String(k)] = SetPlaces.box_of((rigs[k] as PropRig).node)
 	var lines := PackedStringArray()
 	var geo: Dictionary = built["geo"]
@@ -56,16 +56,17 @@ static func describe(key: String, built: Dictionary, makes: Dictionary, places: 
 	lines.append("")
 	lines.append("EVERY THING, its box where it stands (its middle, its size, its foot) and what of it each camera sees (across from -1, the frame's left edge, to 1, its right; up from -1, its bottom, to 1, its top; how much of the frame's height it fills):")
 	var eye := Transform3D(Basis.looking_at(WorldPart.look_of(key) - WorldPart.eye_of(key), Vector3.UP), WorldPart.eye_of(key))
-	for k in boxes:
+	for k: Variant in boxes:
 		var b: AABB = boxes[k]
 		var r := _role_of_rig(String(k))
-		var name := String((makes.get(r, {}) as Dictionary).get("kept", PropMakes.ROLES.get(r, {}).get("label", r)))
+		var name := String((makes.get(r, {}) as Dictionary).get("kept",
+			(PropMakes.ROLES.get(r, {}) as Dictionary).get("label", r)))
 		var placed: Dictionary = places.get(r, {})
 		var through := "; the viewer's eye: " + framed_text(framed(b, eye, WorldPart.fov_of(key), 16.0 / 9.0))
 		if not screen.is_empty():
 			through += "; the lens: " + framed_text(framed(b, screen["eye"], FlipScreen.FOV, 1.5))
 		lines.append("- %s (%s%s): middle %s, size %s, foot %s%s%s"
-			% [k.replace("_", " "), name, "" if k == r else ", one of two",
+			% [String(k).replace("_", " "), name, "" if k == r else ", one of two",
 			_cm3(b.get_center()), _cm3(b.size), _cm3(Vector3(b.get_center().x, b.position.y, b.get_center().z)),
 			("; moved from where %s stands it by %s" % [place_of(key), JSON.stringify(placed)]) if not placed.is_empty() else "",
 				through])
@@ -76,9 +77,9 @@ static func describe(key: String, built: Dictionary, makes: Dictionary, places: 
 		return "\n".join(lines)
 	lines.append("")
 	lines.append("THE %s MEASURED AGAINST THE REST (a gap of 0 is touching; \"into\" is how far their boxes pass into each other):" % role.replace("_", " ").to_upper())
-	for m in mine:
+	for m: Variant in mine:
 		var bm: AABB = boxes[m]
-		for k in boxes:
+		for k: Variant in boxes:
 			if k == m:
 				continue
 			var g := gap(bm, boxes[k])
@@ -86,7 +87,7 @@ static func describe(key: String, built: Dictionary, makes: Dictionary, places: 
 				lines.append("- %s and %s: %s" % [String(m).replace("_", " "), String(k).replace("_", " "),
 					("into each other by %s" % _cm(-g * 0.01)) if g < -TOUCH
 						else ("touching" if g <= TOUCH else "%s apart" % _cm(g * 0.01))])
-	for rel in relations(key, built, role):
+	for rel: Variant in relations(key, built, role):
 		lines.append("- " + String(rel))
 	return "\n".join(lines)
 
@@ -248,7 +249,7 @@ static func views(key: String, makes: Dictionary, places: Dictionary, role: Stri
 	vp.add_child(label)
 	var rigs: Dictionary = built["rigs"]
 	var focus := AABB(HandsPart.listener_at(key) - Vector3(0.2, 0.2, 0.2), Vector3(0.4, 0.4, 0.4))
-	for k in rigs:
+	for k: Variant in rigs:
 		if _role_of_rig(String(k)) == role:
 			focus = SetPlaces.box_of((rigs[k] as PropRig).node)
 			break
@@ -267,7 +268,7 @@ static func views(key: String, makes: Dictionary, places: Dictionary, role: Stri
 		shots.append(["lens", screen["eye"], FlipScreen.FOV, "Through the camera's lens: its flip screen's picture"])
 	DirAccess.make_dir_recursive_absolute(dir)
 	var out: Array = []
-	for s in shots:
+	for s: Variant in shots:
 		cam.transform = s[1]
 		cam.fov = float(s[2])
 		label.text = String(s[3])

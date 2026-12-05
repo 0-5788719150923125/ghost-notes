@@ -75,7 +75,7 @@ var spec := Surroundings.sanitize({})
 ## none).
 var rays: Effects.Air = null
 var air: Effects.Air = null
-var room = null
+var room: Lights.Rig = null
 
 var _given: Variant = null              # the block, the elements and the inputs as last handed to apply
 var _preset := ""                       # the light preset [member spec] chooses, "" for the host's own
@@ -107,7 +107,7 @@ func apply(block: Variant, extra: Array = []) -> Dictionary:
 	_preset = Surroundings.preset_of(spec)
 	var done := {}
 	var sigs := _signatures()
-	for part in ["light", "room", "own", "wind", "lit", "rays", "fog", "air", "sound"]:
+	for part: Variant in ["light", "room", "own", "wind", "lit", "rays", "fog", "air", "sound"]:
 		if _sigs.has(part) and _sigs[part] == sigs[part]:
 			continue
 		_sigs[part] = sigs[part]
@@ -230,7 +230,7 @@ func _inputs() -> Array:
 func _signatures() -> Dictionary:
 	var all: Array = spec["elements"]
 	var ways: Array = []
-	for el in Surroundings.in_use(spec, "light"):
+	for el: Variant in Surroundings.in_use(spec, "light"):
 		if String((el as Dictionary)["kind"]) in ["shafts", "beams"]:
 			ways.append([all.find(el), el])
 	var lit_room := Surroundings.room_of(spec, window)
@@ -273,7 +273,7 @@ func _dress_own() -> void:
 
 
 func _dress_lit() -> void:
-	for k in _lit:
+	for k: Variant in _lit:
 		var rig: PropRig = _lit[k]
 		if rig != null:
 			rig.set_light_scale(share_of(String(_role_of.call(String(k))) if _role_of.is_valid() else String(k)))

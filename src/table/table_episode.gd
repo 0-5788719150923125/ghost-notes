@@ -87,7 +87,7 @@ static func history(show_key: String) -> Array:
 ## last passages. What an episode has not made is empty.
 static func archive(show_key: String, except: int, most := 40) -> Array:
 	var out: Array = []
-	for h in history(show_key):
+	for h: Variant in history(show_key):
 		var s := int((h as Dictionary)["seed"])
 		if s == except:
 			continue
@@ -120,14 +120,14 @@ static func archive(show_key: String, except: int, most := 40) -> Array:
 		var things: Array = []
 		var table: Variant = ep.read_json("table")
 		if table is Dictionary and (table as Dictionary).get("things") is Array:
-			for th in (table as Dictionary)["things"]:
+			for th: Variant in (table as Dictionary)["things"]:
 				var name := str((th as Dictionary).get("name", "")).strip_edges() if th is Dictionary else ""
 				if not name.is_empty():
 					things.append(name)
 				# its air, each effect as what it was: a name and its look (or its kind, for fog)
 		var air: Array = []
 		if table is Dictionary and (table as Dictionary).get("effects") is Array:
-			for fx in (table as Dictionary)["effects"]:
+			for fx: Variant in (table as Dictionary)["effects"]:
 				if fx is Dictionary:
 					var d: Dictionary = fx
 					air.append("%s (%s)"
@@ -463,7 +463,7 @@ func events_before(say: String) -> Array:
 	for k in range(1, beat_count() + 1):
 		order.append("say:%d" % k)
 	order.append("say:close")
-	for s in order:
+	for s: Variant in order:
 		if String(s) == say:
 			break
 		if not has(String(s)) or not FileAccess.file_exists(events_file(String(s))):
@@ -653,7 +653,7 @@ func figure_pictures(_k: int) -> Array:
 ## The pages page [param k] is painted beside ([method window_of]).
 func page_window(k: int) -> Array:
 	var out: Array = []
-	for j in window_of(game().get("pages", []), k):
+	for j: Variant in window_of(game().get("pages", []), k):
 		out.append("image:page:%d" % int(j))
 	return out
 
@@ -684,7 +684,7 @@ func made_from(step: String) -> Dictionary:
 	var from: Array = needs(step)
 	if step == "script":
 		from = steps().filter(func(s: Variant) -> bool: return String(s).begins_with("say:"))
-	for n in from:
+	for n: Variant in from:
 		if not order_only(String(n), step) and has(String(n)):
 			out[String(n)] = digest(String(n))
 	if step.begins_with("say:") and own_work():
@@ -783,7 +783,7 @@ func marks_rules() -> String:
 func pages_own_pictures() -> String:
 	var all := records().duplicate(true)
 	var changed := false
-	for st in steps():
+	for st: Variant in steps():
 		var s := String(st)
 		if not _page_step(s) or not has(s) or not (all.get(s) is Dictionary):
 			continue
@@ -812,18 +812,18 @@ func begin_by_hand(beats := 1, fixed := {}) -> String:
 		err = write_json("draw", {"cards": [], "deck_n": 0})
 	if err.is_empty():
 		err = write_json("table", FixedTable.merge({"things": []}, fixed) if not fixed.is_empty() else {"things": []})
-	for st in ["say:intro"] + range(1, positions.size() + 1).map(func(k: int) -> String: return "say:%d" % k) + ["say:close"]:
+	for st: Variant in ["say:intro"] + range(1, positions.size() + 1).map(func(k: int) -> String: return "say:%d" % k) + ["say:close"]:
 		if err.is_empty():
 			err = write_text(String(st), "")
 	if err.is_empty():
 		var passages: Array = []
-		for m in TableProducer.choreography(plan, []):
+		for m: Variant in TableProducer.choreography(plan, []):
 			passages.append({"kind": (m as Dictionary)["kind"], "card": (m as Dictionary).get("card", 0),
 				"last": (m as Dictionary).get("last", (m as Dictionary).get("card", 0)), "text": ""})
 		err = write_text("script", CardReading.compose(passages))
 	if not err.is_empty():
 		return err
-	for st in steps():
+	for st: Variant in steps():
 		var s := String(st)
 		if has(s):
 			note_made(s, "hand")
@@ -893,12 +893,12 @@ func files_of(step: String) -> Array:
 		return []
 	var out := [p]
 	if step == "image:face":
-		for f in FACE_FILES:
+		for f: Variant in FACE_FILES:
 			out.append(dir.path_join(String(f)))
 	elif step == "image:height":
 		out.append(dir.path_join("height.json"))
 	elif step == "solve":
-		for k in ["notebook", "proof", "runs", "data"]:
+		for k: Variant in ["notebook", "proof", "runs", "data"]:
 			if FileAccess.file_exists(file_of(String(k))):
 				out.append(file_of(String(k)))
 	return out
@@ -941,7 +941,7 @@ static func window_of(pages: Array, k: int) -> Array:
 static func _shown(page: Variant) -> PackedStringArray:
 	var out := PackedStringArray()
 	var shows: Variant = (page as Dictionary).get("shows", []) if page is Dictionary else []
-	for v in shows if shows is Array else []:
+	for v: Variant in shows if shows is Array else []:
 		var n := String(v).strip_edges().to_lower()
 		if not n.is_empty() and not out.has(n):
 			out.append(n)
@@ -1006,7 +1006,7 @@ func model_words() -> String:
 	lines.append("THE MODEL: %s. %d parts on a plate of %d x %d studs (%.0f by %.0f cm), standing %.0f cm tall. Its sections, in the order they go on:" % [String(m.get("name", "")), (m["parts"] as Array).size(),
 		int((m["size"] as Array)[0]), int((m["size"] as Array)[1]), float((m["size"] as Array)[0]) * Assembly.STUD * 100.0,
 			float((m["size"] as Array)[1]) * Assembly.STUD * 100.0, float(m["top"]) * Assembly.PLATE * 100.0])
-	for sec in m["sections"]:
+	for sec: Variant in m["sections"]:
 		var sd: Dictionary = sec
 		if int(sd["parts"]) > 0:
 			lines.append("- \"%s\", %d parts%s"
@@ -1037,7 +1037,7 @@ func invalidate(step: String, keep_sent := false) -> Array:
 				if swept.is_empty():
 					swept = _swept_folder()
 				DirAccess.rename_absolute(dir.path_join(fs), swept.path_join(fs))
-	for s in gone:
+	for s: Variant in gone:
 		keep_version(String(s), true)
 		var card := String(s).trim_prefix("image:card:").trim_prefix("design:")
 		if String(s) == "image:face" and not keep_sent:
@@ -1099,7 +1099,7 @@ func printings() -> Array:
 	var plan: Variant = _plan()
 	if plan is Dictionary:
 		var look: Dictionary = (plan as Dictionary).get("look", {}) if (plan as Dictionary).get("look") is Dictionary else {}
-		for card in (plan as Dictionary).get("deck", []) if (plan as Dictionary).get("deck") is Array else []:
+		for card: Variant in (plan as Dictionary).get("deck", []) if (plan as Dictionary).get("deck") is Array else []:
 			if card is Dictionary:
 				var name := CardsLook.series_of(look, card as Dictionary)
 				var key := CardsLook.series_key(name) if not name.is_empty() else ""
@@ -1108,7 +1108,7 @@ func printings() -> Array:
 		var inventory: Dictionary = (plan as Dictionary).get("inventory", {}) \
 			if (plan as Dictionary).get("inventory") is Dictionary else {}
 		var counts: Dictionary = inventory.get("printings", {}) if inventory.get("printings") is Dictionary else {}
-		for name in counts:
+		for name: Variant in counts:
 			if int(counts[name]) > 0 and not String(name).is_empty():
 				var key := CardsLook.series_key(String(name))
 				if not out.has(key):
@@ -1138,7 +1138,7 @@ func reveal_of(k: int) -> int:
 ## The printings and the waterfalls, read again only when the plan or the draw changes.
 func _read_cards() -> void:
 	var stamp := ""
-	for f in [file_of("plan"), file_of("draw")]:
+	for f: Variant in [file_of("plan"), file_of("draw")]:
 		stamp += "%d|%d;" % [FileAccess.get_modified_time(f), FileAccess.get_size(f)] if FileAccess.file_exists(f) else "-;"
 	if stamp == _cards_stamp:
 		return
@@ -1150,10 +1150,11 @@ func _read_cards() -> void:
 	var d: Variant = read_json("draw")
 	var plan: Dictionary = p if p is Dictionary else {}
 	var look: Dictionary = plan.get("look", {}) if plan.get("look") is Dictionary else {}
-	for pos in (((plan.get("spread", {}) as Dictionary).get("positions", [])) as Array) if plan.get("spread") is Dictionary \
+	for pos: Variant in (((plan.get("spread", {}) as Dictionary).get("positions", [])) as Array) \
+		if plan.get("spread") is Dictionary \
 		else []:
 		_swept.append(pos is Dictionary and String((pos as Dictionary).get("comes", "")) == "swept")
-	for c in (d as Dictionary).get("cards", []) if d is Dictionary else []:
+	for c: Variant in (d as Dictionary).get("cards", []) if d is Dictionary else []:
 		var name := CardsLook.series_of(look, c as Dictionary) if c is Dictionary else ""
 		_printing_keys.append(CardsLook.series_key(name) if not name.is_empty() else "")
 		_written.append(c is Dictionary and CardsLook.written(CardsLook.look_of(CardsLook.sanitize_look(look), c as Dictionary)))
@@ -1197,7 +1198,7 @@ func script() -> String:
 
 ## Every step made - but the painting's height map, which only deepens the table: one refused leaves the episode whole.
 func complete() -> bool:
-	for s in steps():
+	for s: Variant in steps():
 		if String(s) != "image:height" and not has(String(s)):
 			return false
 	return true
@@ -1233,7 +1234,7 @@ func upload_notes(take := "") -> Dictionary:
 	var beat_pos: Array = (((p.get("spread", {}) as Dictionary).get("positions", [])) as Array) if cardless() \
 		and p.get("spread") is Dictionary else []
 	var timed: Array = []
-	for c in CardReading.chapters(script(), words):
+	for c: Variant in CardReading.chapters(script(), words):
 		var d: Dictionary = c
 		var label := String(d.get("name", ""))
 		if label.is_empty():
@@ -1260,7 +1261,7 @@ func upload_notes(take := "") -> Dictionary:
 		end = float((words.back() as Dictionary).get("t1", -1.0)) \
 			+ (float((bookend as Dictionary).get("out", 0.0)) if bookend is Dictionary else 0.0)
 	var chapters := PackedStringArray()
-	for c in YouTube.fit_chapters(timed, end):
+	for c: Variant in YouTube.fit_chapters(timed, end):
 		chapters.append("%s %s" % [chapter_clock(int((c as Dictionary)["t"])), String((c as Dictionary)["label"])])
 	out["chapters"] = chapters
 	return out
@@ -1329,10 +1330,10 @@ func timeline() -> Dictionary:
 	var mark := RegEx.create_from_string("<!--.*?-->")
 	var groups: Array = []
 	var start := 0.0
-	for b in beats:
+	for b: Variant in beats:
 		var g := Timeline.group(String(b[0]), String(b[1]), start, 0.0, "time")
 		var said := 0.0
-		for st in b[2]:
+		for st: Variant in b[2]:
 			if not has(String(st)):
 				continue
 			var text := read_text(String(st))
@@ -1368,17 +1369,17 @@ func timeline() -> Dictionary:
 		# a cue naming nothing is a problem shown, never a mark dropped (next/editing.md step 2): neither an act's name nor a
 		# layer an act lays ([method Work.resolve_cues])
 	var known := {}
-	for a in acts:
+	for a: Variant in acts:
 		if a is Dictionary:
 			known[Manuscript.slug(String((a as Dictionary).get("name", "")))] = true     # as the sanitizer names it
-			for l in ((a as Dictionary).get("layers", []) if (a as Dictionary).get("layers") is Array else []):
+			for l: Variant in ((a as Dictionary).get("layers", []) if (a as Dictionary).get("layers") is Array else []):
 				known[Manuscript.slug(str(l))] = true
 	var problems := PackedStringArray()
-	for g in groups:
-		for l in (g as Dictionary)["lanes"]:
+	for g: Variant in groups:
+		for l: Variant in (g as Dictionary)["lanes"]:
 			if String((l as Dictionary)["id"]) != "words":
 				continue
-			for it in (l as Dictionary)["items"]:
+			for it: Variant in (l as Dictionary)["items"]:
 				var nm := Manuscript.slug(String((it as Dictionary)["label"]))
 				if not known.has(nm):
 					problems.append("%s: the cue \"%s\" names no act and no layer, so it starts nothing"
@@ -1397,7 +1398,7 @@ func _told_lengths(raw: Variant) -> Dictionary:
 	var safe: Array = Motions.sanitize_acts(raw, beat_count())["acts"]
 	var doc: Variant = read_json("skin") if has("skin") else null
 	var folded := Skins.folded_coats((raw as Dictionary).get("acts", []), doc) if doc is Dictionary else {}
-	for a in safe:
+	for a: Variant in safe:
 		var length := float((a as Dictionary).get("length", 6.0))
 		if doc is Dictionary:
 			var natural := Skins.act_natural(a as Dictionary, doc, read_json("table"),
@@ -1457,16 +1458,16 @@ func problems() -> PackedStringArray:
 	if not has("plan"):
 		out.append("there is no plan here (%s)" % dir)
 		return out
-	for st in ["plan", "draw", "table", "acts", "skin", "layers", "model"]:
+	for st: Variant in ["plan", "draw", "table", "acts", "skin", "layers", "model"]:
 		if has(st) and read_json(st) == null:
 			out.append("%s does not parse as JSON" % file_of(st).get_file())
 	if has("acts") and read_json("acts") != null:
-		for n in Motions.sanitize_acts(read_json("acts"), beat_count())["notes"]:
+		for n: Variant in Motions.sanitize_acts(read_json("acts"), beat_count())["notes"]:
 			out.append("acts: " + String(n))
 	var tl := timeline()
 	out.append_array(Timeline.check(tl))
 	out.append_array(PackedStringArray(tl.get("problems", [])))
-	for st in steps():
+	for st: Variant in steps():
 		if stale(String(st)):
 			out.append("%s is stale: made from something that has changed since%s"
 				% [String(st), " (kept)" if kept(String(st)) else ""])
@@ -1487,7 +1488,7 @@ func document() -> Dictionary:
 		"left": (draw as Dictionary).get("left", []) if draw is Dictionary and (draw as Dictionary).get("left") is Array else [],
 		# how many cards the deck the draw was shuffled from held (0: drawn before the draw counted them)
 		"deck_n": int((draw as Dictionary).get("deck_n", 0)) if draw is Dictionary else 0}
-	for k in ["back", "surface", "backdrop"]:
+	for k: Variant in ["back", "surface", "backdrop"]:
 		if has("image:" + k):
 			out["images"][k] = file_of("image:" + k)
 	# What the session came to: the table's to stage ([WorkGame])
@@ -1499,11 +1500,11 @@ func document() -> Dictionary:
 		# A dealer's layout, laid over the plan's positions: where each card lies (CardPositions)
 		var laid := {}
 		var layout: Variant = read_json("layout")
-		for p in ((layout as Dictionary).get("positions", []) if layout is Dictionary else []):
+		for p: Variant in ((layout as Dictionary).get("positions", []) if layout is Dictionary else []):
 			if p is Dictionary:
 				laid[int((p as Dictionary).get("card", 0))] = p
 		var i := 0
-		for c in (draw as Dictionary).get("cards", []):
+		for c: Variant in (draw as Dictionary).get("cards", []):
 			i += 1
 			# the draw keeps the cards themselves (see TableProducer._make_draw)
 			var card := (c as Dictionary).duplicate()
@@ -1513,7 +1514,7 @@ func document() -> Dictionary:
 			card["position"] = (spread[i - 1] as Dictionary).duplicate() if i - 1 < spread.size() \
 				and spread[i - 1] is Dictionary else {}
 			if laid.has(i):
-				for k in ["x", "z", "yaw", "face"]:
+				for k: Variant in ["x", "z", "yaw", "face"]:
 					if (laid[i] as Dictionary).has(k):
 						(card["position"] as Dictionary)[k] = laid[i][k]
 			var design: Variant = read_json("design:%d" % i)

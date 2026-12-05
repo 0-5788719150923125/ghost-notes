@@ -72,3 +72,15 @@ func _on_chat() -> void:
 	doing = ""
 	_land()
 	changed.emit()
+
+
+## Who made a turn's change, in a few words: the agent and its model.
+static func by_of(turn: Dictionary) -> String:
+	var agent := String(turn.get("agent", ""))
+	var model := String(turn.get("model", ""))
+	return agent if model.is_empty() else "%s %s" % [agent, model]
+
+
+## A bound as it is read: a whole number without its point.
+static func _num(x: Variant) -> String:
+	return str(int(x)) if float(x) == roundf(float(x)) else str(snappedf(float(x), 0.001))

@@ -72,7 +72,7 @@ static func resolve(row: Dictionary) -> Dictionary:
 		out["control"] = "data"
 		return out
 	out["type"] = base["type"]
-	for k in INHERITED:
+	for k: String in INHERITED:
 		if not out.has(k) and base.has(k):
 			out[k] = base[k]
 	return out
@@ -93,7 +93,7 @@ static func _merge(name: String, seen: Array) -> Dictionary:
 	var out := {}
 	if row.has("is"):
 		out = _merge(String(row["is"]), seen + [name]).duplicate()
-	for k in row:
+	for k: Variant in row:
 		if k != "is":
 			out[k] = row[k]
 	out["type"] = name

@@ -33,7 +33,7 @@ static func folder() -> String:
 static func sources() -> PackedStringArray:
 	var v: Variant = Settings.read(SECTION, "sources", [])
 	var out := PackedStringArray()
-	for p in (v as Array if v is Array else []):
+	for p: Variant in (v as Array if v is Array else []):
 		out.append(String(p))
 	return out
 
@@ -132,7 +132,7 @@ static func _same_words(a: String, b: String) -> bool:
 ## sketches), and markdown's own markers - a heading's #, emphasis, a link's brackets.
 static func plain_of(body: String) -> String:
 	var s := body
-	for pair in PLAIN:
+	for pair: Variant in PLAIN:
 		s = RegEx.create_from_string(String(pair[0])).sub(s, String(pair[1]), true)
 	return s
 
@@ -282,7 +282,7 @@ static func _covered(p: String) -> bool:
 ## A file name from a title: what a file system refuses, taken out.
 static func _safe(name: String) -> String:
 	var s := name
-	for c in ["/", "\\", ":", "*", "?", "\"", "<", ">", "|"]:
+	for c: Variant in ["/", "\\", ":", "*", "?", "\"", "<", ">", "|"]:
 		s = s.replace(c, " ")
 	s = s.strip_edges().lstrip(".").strip_edges()       # a name opening on a dot is a hidden file
 	return s if not s.is_empty() else "Untitled"

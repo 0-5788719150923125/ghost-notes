@@ -434,11 +434,11 @@ static func _read_acts() -> Dictionary:
 
 static func _freeze(v: Variant) -> void:
 	if v is Dictionary:
-		for k in v:
+		for k: Variant in v:
 			_freeze(v[k])
 		(v as Dictionary).make_read_only()
 	elif v is Array:
-		for x in v:
+		for x: Variant in v:
 			_freeze(x)
 		(v as Array).make_read_only()
 
@@ -454,15 +454,15 @@ static func _re(pattern: String) -> RegEx:
 ## Every name a term may be, its synonyms included: `{name: [kind, key]}`.
 static func names() -> Dictionary:
 	if _names.is_empty():
-		for k in BANK:
+		for k: Variant in BANK:
 			_names[k] = ["bank", k]
-		for k in ACTS:
+		for k: Variant in ACTS:
 			_names[k] = ["act", k]
-		for k in SHAPES:
+		for k: Variant in SHAPES:
 			_names[k] = ["shape", k]
-		for table in [[BANK, "bank"], [ACTS, "act"], [SHAPES, "shape"]]:
-			for k in table[0]:
-				for a in (table[0][k] as Dictionary).get("aka", []):
+		for table: Variant in [[BANK, "bank"], [ACTS, "act"], [SHAPES, "shape"]]:
+			for k: Variant in table[0]:
+				for a: Variant in (table[0][k] as Dictionary).get("aka", []):
 					if not _names.has(String(a)):
 						_names[String(a)] = [table[1], k]
 	return _names
@@ -494,7 +494,7 @@ static func parse(text: String, defs: Dictionary = {}) -> Dictionary:
 		_add(out, _term(term, defs), 1.0)
 	if not defs.is_empty():
 		var kept: Array = []
-		for act in out["acts"]:
+		for act: Variant in out["acts"]:
 			var own: Variant = defs.get(String(act[0]))
 			if not (own is Dictionary):
 				kept.append(act)
@@ -509,7 +509,7 @@ static func parse(text: String, defs: Dictionary = {}) -> Dictionary:
 
 ## Act [param name] as delivery [param d] draws it (`[name, degree, points?]`), [] where it has none.
 static func _own_act(d: Dictionary, name: String) -> Array:
-	for a in d.get("acts", []):
+	for a: Variant in d.get("acts", []):
 		if String(a[0]) == name:
 			return a
 	return []
@@ -525,7 +525,7 @@ static func _term(term: String, defs: Dictionary) -> Dictionary:
 		if not (RESTS.has(axis_s) or axis_s == "pauses") or not m.get_string(4).is_empty():
 			(out["unknown"] as Array).append(term)
 			return out
-		for kind in (RESTS if axis_s == "pauses" else [axis_s]):
+		for kind: Variant in (RESTS if axis_s == "pauses" else [axis_s]):
 			(out["secs"] as Dictionary)[kind] = clampf(float(m.get_string(2)), 0.0, 10.0)
 		return out
 	if m != null:
@@ -548,7 +548,7 @@ static func _term(term: String, defs: Dictionary) -> Dictionary:
 	var changed := true
 	while changed:
 		changed = false
-		for w in DEGREES:
+		for w: Variant in DEGREES:
 			if name.begins_with(String(w) + " "):
 				deg *= float(DEGREES[w]["value"])
 				name = name.substr(String(w).length() + 1).strip_edges()
@@ -609,7 +609,7 @@ static func row(key: String) -> Dictionary:
 		var d := parse(String(r["terms"]))
 		var q := int(r.get("curve", 0))
 		if q > 0:
-			for axis in d["ramps"]:
+			for axis: Variant in d["ramps"]:
 				(d["ramps"][axis] as Dictionary)["q"] = q
 		_rows[key] = d
 	return _rows[key]
@@ -626,19 +626,19 @@ static func _inner(axis: String, value: float, unit: String) -> float:
 
 ## [param from] added into [param into], [param deg] times.
 static func _add(into: Dictionary, from: Dictionary, deg: float) -> void:
-	for axis in from["axes"]:
-		into["axes"][axis] = float(into["axes"].get(axis, 0.0)) + float(from["axes"][axis]) * deg
-	for axis in from["ramps"]:
+	for axis: Variant in from["axes"]:
+		into["axes"][axis] = float((into["axes"] as Dictionary).get(axis, 0.0)) + float(from["axes"][axis]) * deg
+	for axis: Variant in from["ramps"]:
 		var r: Dictionary = from["ramps"][axis]
 		var pts: Array = []
-		for p in r["points"]:
+		for p: Variant in r["points"]:
 			pts.append([p[0], float(p[1]) * deg])
 		into["ramps"][axis] = {"points": pts, "q": int(r.get("q", 0))}
-	for act in from["acts"]:
+	for act: Variant in from["acts"]:
 		var a := [String(act[0]), float(act[1]) * deg]
 		if (act as Array).size() >= 3:
 			a.append(act[2])
-		into["acts"].append(a)
+		(into["acts"] as Array).append(a)
 	if not String(from["shape"]).is_empty():
 		into["shape"] = String(from["shape"])
 	into["emph"] = maxi(int(into["emph"]), int(from["emph"]))
@@ -646,7 +646,7 @@ static func _add(into: Dictionary, from: Dictionary, deg: float) -> void:
 	(into["aside"] as Array).append_array(from.get("aside", []))
 	# seconds are exact: said again, the later stands, never scaled by a degree
 	var secs: Dictionary = from.get("secs", {})
-	for kind in secs:
+	for kind: Variant in secs:
 		into["secs"][kind] = float(secs[kind])
 
 
@@ -695,7 +695,7 @@ static func share(shape: String, x: float, at: float, eased: bool, total := 1e9)
 ## The syllables a token says (at least one): its ARPAbet's vowels.
 static func syllables(tok: Dictionary) -> float:
 	var n := 0
-	for p in tok.get("fallback", []):
+	for p: Variant in tok.get("fallback", []):
 		if String(p).rstrip("012") in VOWELS:
 			n += 1
 	return float(maxi(1, n))
@@ -716,10 +716,10 @@ static func resolve(tokens: Array, spans: Array) -> void:
 	var members := {}             # stretch -> [token index]
 	for ti in tokens.size():
 		var t: Dictionary = tokens[ti]
-		for id in t.get("_dvn", []):
+		for id: Variant in t.get("_dvn", []):
 			if queue.has(int(id)) and not (queue[int(id)] as Array).is_empty():
 				live[int(id)] = (queue[int(id)] as Array).pop_front()
-		for id in t.get("_dv", []):
+		for id: Variant in t.get("_dv", []):
 			if live.has(int(id)):
 				var s := int(live[int(id)])
 				if not members.has(s):
@@ -730,34 +730,34 @@ static func resolve(tokens: Array, spans: Array) -> void:
 	if members.is_empty():
 		return
 	var syl: Array = []
-	for t in tokens:
+	for t: Variant in tokens:
 		syl.append(syllables(t))
 	var sum := []                 # per token: {axis: inner}
 	var acts := []
 	var emph := []
 	var secs := []                # per token: {rest kind: seconds}, exact over a stretch
-	for _t in tokens:
+	for _t: Variant in tokens:
 		sum.append({})
 		acts.append([])
 		emph.append(0)
 		secs.append({})
-	for s in members:
+	for s: Variant in members:
 		var span: Dictionary = spans[int(s)]
 		var d: Dictionary = span["d"]
 		var idx: Array = members[s]
 		var eased := not bool(span["closed"])
 		var total := 0.0
-		for k in idx:
+		for k: Variant in idx:
 			total += float(syl[int(k)])
 		var at := 0.0
-		for k in idx:
+		for k: Variant in idx:
 			var mid := at + float(syl[int(k)]) * 0.5
 			var x := mid / maxf(total, 1e-6)
 			var w := share(String(d["shape"]), x, mid, eased, total)
 			var own: Dictionary = sum[int(k)]
-			for axis in d["axes"]:
+			for axis: Variant in d["axes"]:
 				own[axis] = float(own.get(axis, 0.0)) + float(d["axes"][axis]) * w
-			for axis in d["ramps"]:
+			for axis: Variant in d["ramps"]:
 				own[axis] = float(own.get(axis, 0.0)) + ramp_at(axis, d["ramps"][axis], x) \
 					* (w if eased and String(d["shape"]).is_empty() else 1.0)
 			if int(d["emph"]) > 0:
@@ -766,18 +766,18 @@ static func resolve(tokens: Array, spans: Array) -> void:
 			at += float(syl[int(k)])
 		# a word's acts: on the stretch's last word, or on every word for those that say so
 		var last := int(idx[idx.size() - 1])
-		for act in d["acts"]:
+		for act: Variant in d["acts"]:
 			if bool(Registry.field(ACTS, String(act[0]), "every", false)):
-				for k in idx:
+				for k: Variant in idx:
 					(acts[int(k)] as Array).append(act)
 			else:
 				(acts[last] as Array).append(act)
 		# ...and a stretch to its paragraph's end lets go over the syllables after it, as it came in
 		if eased and String(d["shape"]) != "sudden":
 			var held: Dictionary = {}
-			for axis in d["axes"]:
+			for axis: Variant in d["axes"]:
 				held[axis] = float(d["axes"][axis])
-			for axis in d["ramps"]:
+			for axis: Variant in d["ramps"]:
 				held[axis] = ramp_at(axis, d["ramps"][axis], 1.0)
 			if String(d["shape"]) == "fading":
 				held.clear()
@@ -787,13 +787,13 @@ static func resolve(tokens: Array, spans: Array) -> void:
 				if mid >= RELEASE_SYLLABLES:
 					break
 				var w := 1.0 - smoothstep(0.0, 1.0, mid / RELEASE_SYLLABLES)
-				for axis in held:
-					sum[k][axis] = float(sum[k].get(axis, 0.0)) + float(held[axis]) * w
+				for axis: Variant in held:
+					sum[k][axis] = float((sum[k] as Dictionary).get(axis, 0.0)) + float(held[axis]) * w
 				after += float(syl[k])
 	for ti in tokens.size():
 		var t: Dictionary = tokens[ti]
 		var x := outer(sum[ti])
-		for kind in secs[ti]:
+		for kind: Variant in secs[ti]:
 			x[String(kind) + "_s"] = snappedf(float(secs[ti][kind]), 0.001)
 		if not x.is_empty():
 			t["x"] = x
@@ -807,7 +807,7 @@ static func resolve(tokens: Array, spans: Array) -> void:
 ## only those that move.
 static func outer(inner: Dictionary) -> Dictionary:
 	var out := {}
-	for axis in inner:
+	for axis: Variant in inner:
 		var row_: Dictionary = AXES[axis]
 		var v := float(inner[axis])
 		if String(row_["kind"]) == "mult":
@@ -872,14 +872,14 @@ static func spec_of_name(name: String) -> Dictionary:
 static func spec_from(d: Dictionary) -> Dictionary:
 	var axes := {}
 	var brake := {}
-	for axis in d["axes"]:
+	for axis: Variant in d["axes"]:
 		axes[axis] = [[0.0, _shown(axis, float(d["axes"][axis]))]]
-	for axis in d["ramps"]:
+	for axis: Variant in d["ramps"]:
 		var r: Dictionary = d["ramps"][axis]
 		var pts: Array = []
 		var held: Array = axes.get(axis, [])
 		var under := float(held[0][1]) if not held.is_empty() else (1.0 if _mult(axis) else 0.0)
-		for p in r["points"]:
+		for p: Variant in r["points"]:
 			var v := float(p[1]) + (log(under) if _mult(axis) else under) if not held.is_empty() else float(p[1])
 			pts.append([float(p[0]), _shown(axis, v)])
 		axes[axis] = pts
@@ -887,7 +887,7 @@ static func spec_from(d: Dictionary) -> Dictionary:
 			brake[axis] = int(r["q"])
 	var acts := {}
 	var contours := {}
-	for a in d["acts"]:
+	for a: Variant in d["acts"]:
 		acts[String(a[0])] = snappedf(float(a[1]), 0.001)
 		if (a as Array).size() >= 3:
 			contours[String(a[0])] = (a[2] as Array).duplicate(true)
@@ -904,11 +904,11 @@ static func from_spec(spec: Dictionary) -> Dictionary:
 	var out := empty()
 	var axes: Dictionary = spec.get("axes", {}) if spec.get("axes") is Dictionary else {}
 	var brake: Dictionary = spec.get("brake", {}) if spec.get("brake") is Dictionary else {}
-	for axis in axes:
+	for axis: Variant in axes:
 		if not AXES.has(String(axis)) or not (axes[axis] is Array):
 			continue
 		var pts: Array = []
-		for p in axes[axis]:
+		for p: Variant in axes[axis]:
 			if p is Array and (p as Array).size() >= 2:
 				pts.append([clampf(float(p[0]), 0.0, 1.0), _inner(String(axis), _held(String(axis), float(p[1])), "")])
 		pts.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
@@ -918,7 +918,7 @@ static func from_spec(spec: Dictionary) -> Dictionary:
 			out["ramps"][String(axis)] = {"points": pts, "q": int(brake.get(axis, 0))}
 	var contours: Dictionary = spec.get("contours", {}) if spec.get("contours") is Dictionary else {}
 	var acts: Dictionary = spec.get("acts", {}) if spec.get("acts") is Dictionary else {}
-	for name in acts:
+	for name: Variant in acts:
 		if not ACTS.has(String(name)):
 			continue
 		var key := String(name)
@@ -928,11 +928,11 @@ static func from_spec(spec: Dictionary) -> Dictionary:
 		var a := [key, clampf(float(acts[name]), 0.0, 4.0)]
 		if contours.get(key) is Array and not (contours[key] as Array).is_empty():
 			a.append(_contour_clean(contours[key]))
-		out["acts"].append(a)
+		(out["acts"] as Array).append(a)
 	if SHAPES.has(String(spec.get("shape", ""))):
 		out["shape"] = String(spec["shape"])
 	var secs: Dictionary = spec.get("secs", {}) if spec.get("secs") is Dictionary else {}
-	for kind in secs:
+	for kind: Variant in secs:
 		if RESTS.has(String(kind)) and typeof(secs[kind]) in [TYPE_INT, TYPE_FLOAT]:
 			out["secs"][String(kind)] = clampf(float(secs[kind]), 0.0, 10.0)
 	out["emph"] = maxi(int(out["emph"]), clampi(int(spec.get("emph", 0)), 0, 2))
@@ -942,7 +942,7 @@ static func from_spec(spec: Dictionary) -> Dictionary:
 ## A contour's points as the host takes them: each `[at, semitones]`, `at` held to 0-1 or one of the anchors, in order.
 static func _contour_clean(points: Array) -> Array:
 	var out: Array = []
-	for p in points:
+	for p: Variant in points:
 		if not (p is Array) or (p as Array).size() < 2:
 			continue
 		var at: Variant = p[0]
@@ -963,7 +963,7 @@ static func contour_of(act: String) -> Array:
 static func line_of(spec: Dictionary) -> String:
 	var parts := PackedStringArray()
 	var axes: Dictionary = spec.get("axes", {}) if spec.get("axes") is Dictionary else {}
-	for axis in AXES:
+	for axis: Variant in AXES:
 		if not (axes.get(axis) is Array) or (axes[axis] as Array).is_empty():
 			continue
 		var pts: Array = axes[axis]
@@ -979,12 +979,12 @@ static func line_of(spec: Dictionary) -> String:
 	if not String(spec.get("shape", "")).is_empty():
 		parts.append(String(spec["shape"]))
 	var acts: Dictionary = spec.get("acts", {}) if spec.get("acts") is Dictionary else {}
-	for a in acts:
+	for a: Variant in acts:
 		parts.append(String(a) if is_equal_approx(float(acts[a]), 1.0) else "%s %.2g" % [a, float(acts[a])])
 	if int(spec.get("emph", 0)) > 0:
 		parts.append("hit" if int(spec["emph"]) == 1 else "hit hard")
 	var secs: Dictionary = spec.get("secs", {}) if spec.get("secs") is Dictionary else {}
-	for kind in secs:
+	for kind: Variant in secs:
 		parts.append("%s %.2g s" % [kind, float(secs[kind])])
 	return "  ·  ".join(parts)
 
@@ -1010,11 +1010,11 @@ static func _held(axis: String, v: float) -> float:
 static func defs_for(tuning: Dictionary) -> Dictionary:
 	var defs := {}
 	var tuned: Dictionary = tuning.get("tuned", {}) if tuning.get("tuned") is Dictionary else {}
-	for name in tuned:
+	for name: Variant in tuned:
 		if tuned[name] is Dictionary:
 			defs[String(name)] = from_spec(tuned[name])
 	var strength: Dictionary = tuning.get("strength", {}) if tuning.get("strength") is Dictionary else {}
-	for name in strength:
+	for name: Variant in strength:
 		var k := float(strength[name])
 		if is_equal_approx(k, 1.0):
 			continue
@@ -1029,7 +1029,7 @@ static func defs_for(tuning: Dictionary) -> Dictionary:
 		var d := empty()
 		_add(d, base, k)
 		defs[String(name)] = d
-	for name in (tuning.get("off", []) if tuning.get("off") is Array else []):
+	for name: Variant in (tuning.get("off", []) if tuning.get("off") is Array else []):
 		var d := empty()
 		(d["aside"] as Array).append(String(name))
 		defs[String(name)] = d
@@ -1052,7 +1052,7 @@ static func names_in(text: String, own: Dictionary = {}) -> PackedStringArray:
 		var changed := true
 		while changed:
 			changed = false
-			for w in DEGREES:
+			for w: Variant in DEGREES:
 				if name.begins_with(String(w) + " "):
 					name = name.substr(String(w).length() + 1).strip_edges()
 					changed = true
@@ -1105,20 +1105,20 @@ static func explained(terms: String, off: Array = []) -> String:
 static func listed(tuning: Dictionary = {}) -> String:
 	var off: Array = tuning.get("off", []) if tuning.get("off") is Array else []
 	var lines := PackedStringArray()
-	for fam in FAMILIES:
+	for fam: Variant in FAMILIES:
 		var keys := PackedStringArray()
-		for k in BANK:
+		for k: Variant in BANK:
 			if String(BANK[k]["family"]) == fam and not off.has(k):
 				keys.append(String(k))
 		if not keys.is_empty():
 			lines.append("%s: %s" % [String(FAMILIES[fam]["label"]), ", ".join(keys)])
 	var acts_ := PackedStringArray()
-	for k in ACTS:
+	for k: Variant in ACTS:
 		if not off.has(k):
 			acts_.append("%s (%s)" % [k, String(ACTS[k]["told"])])
 	lines.append("On a word: %s" % ", ".join(acts_))
 	var shapes_ := PackedStringArray()
-	for k in SHAPES:
+	for k: Variant in SHAPES:
 		shapes_.append(String(k))
 	lines.append("Over a stretch: %s" % ", ".join(shapes_))
 	lines.append("Rests, as a word with a number after it: commas (inside a sentence), ends (after a sentence), paragraphs (after "
@@ -1128,14 +1128,14 @@ static func listed(tuning: Dictionary = {}) -> String:
 	lines.append("Any axis takes a number the same way: rate 1.2, pitch +2st, volume -4dB.")
 	var about: Dictionary = tuning.get("about", {}) if tuning.get("about") is Dictionary else {}
 	var own := PackedStringArray()
-	for name in about:
+	for name: Variant in about:
 		if not is_named(String(name)) and not off.has(name):
 			own.append("%s (%s)" % [name, String(about[name])] if not String(about[name]).is_empty() else String(name))
 	if not own.is_empty():
 		lines.append("Made for this show or kept in its library: %s" % ", ".join(own))
 	if not off.is_empty():
 		var names_ := PackedStringArray()
-		for n in off:
+		for n: Variant in off:
 			names_.append(String(n))
 		lines.append("Set aside here, never to be written: %s" % ", ".join(names_))
 	return "\n".join(lines)

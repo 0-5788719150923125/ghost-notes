@@ -25,7 +25,7 @@ static func watch(path: String, owner: Object, on_change: Callable) -> void:
 	if not _watched.has(key):
 		_watched[key] = {"stamp": stamp(key), "subs": []}
 	var subs: Array = (_watched[key] as Dictionary)["subs"]
-	for s in subs:
+	for s: Variant in subs:
 		if (s["owner"] as WeakRef).get_ref() == owner and (s["call"] as Callable) == on_change:
 			return
 	subs.append({"owner": weakref(owner), "call": on_change})
@@ -35,7 +35,7 @@ static func watch(path: String, owner: Object, on_change: Callable) -> void:
 ## [param owner] no longer told of [param path] ("" for every file it watches).
 static func unwatch(path: String, owner: Object) -> void:
 	var keys := _watched.keys() if path.is_empty() else [ProjectSettings.globalize_path(path)]
-	for key in keys:
+	for key: Variant in keys:
 		if not _watched.has(key):
 			continue
 		var subs: Array = (_watched[key] as Dictionary)["subs"]
@@ -52,7 +52,7 @@ static func stamp(path: String) -> int:
 
 ## Every watched file looked at now, whatever the time: those changed tell their watchers. A test's, and the frame's once due.
 static func look() -> void:
-	for key in _watched.keys():
+	for key: Variant in _watched.keys():
 		if not _watched.has(key):
 			continue
 		var w: Dictionary = _watched[key]
@@ -65,7 +65,7 @@ static func look() -> void:
 		if now == int(w["stamp"]):
 			continue
 		w["stamp"] = now
-		for s in subs:
+		for s: Variant in subs:
 			(s["call"] as Callable).call(key)
 
 

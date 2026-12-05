@@ -43,7 +43,7 @@ func ensure_bus() -> void:
 	_fx_comp = AudioEffectCompressor.new()
 	_fx_delay = AudioEffectDelay.new()
 	_fx_reverb = AudioEffectReverb.new()
-	for fx in [_fx_eq, _fx_comp, _fx_delay, _fx_reverb]:
+	for fx: Variant in [_fx_eq, _fx_comp, _fx_delay, _fx_reverb]:
 		AudioServer.add_bus_effect(_bus_idx, fx)
 	apply_neutral()   # neutral until a marker says otherwise
 	if editor._audio != null:

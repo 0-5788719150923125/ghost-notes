@@ -155,7 +155,7 @@ static func score(block: Dictionary, ctx: Dictionary) -> Dictionary:
 	var lyrics: Array = ctx.get("lyrics", [])
 	var parts_cfg: Dictionary = (block.get("parts", {}) as Dictionary).duplicate() if block.get("parts", {}) is Dictionary else {}
 	if parts_cfg.is_empty():
-		for k in default_parts(ref, not lyrics.is_empty()):
+		for k: Variant in default_parts(ref, not lyrics.is_empty()):
 			parts_cfg[k] = {}
 	var roll := drawn(block, ref, parts_cfg)
 	var tempo := float(roll["tempo"])
@@ -170,15 +170,15 @@ static func score(block: Dictionary, ctx: Dictionary) -> Dictionary:
 	if bool(roll["arrange"]):
 		_arrange(form, band, seed)
 	# a copy of a part (a second guitar) plays where its kind does until its own sections are set
-	for k in band:
+	for k: Variant in band:
 		var kind := SongParts.kind_of(k)
 		if kind != k:
-			for s in form:
+			for s: Variant in form:
 				if (s["parts"] as Array).has(kind) and not (s["parts"] as Array).has(k):
 					(s["parts"] as Array).append(k)
 	_used_in(form, parts_cfg)
 	var bars := 0
-	for s in form:
+	for s: Variant in form:
 		bars = maxi(bars, int(s["bar"]) + int(s["bars"]))
 	var start := float(ref.get("offset", 0.0)) if bool(roll["form"]) and bool(block.get("follow_reference", true)) else 0.0
 	var swing := float(roll["swing"])
@@ -194,7 +194,7 @@ static func score(block: Dictionary, ctx: Dictionary) -> Dictionary:
 	var parts: Array = []
 	var kick: Array = []
 	var duck := DUCK
-	for k in SongParts.ordered(parts_cfg.keys()):
+	for k: Variant in SongParts.ordered(parts_cfg.keys()):
 		if SongParts.is_voice(k) or not SongParts.PARTS.has(SongParts.kind_of(k)):
 			continue
 		var kind := SongParts.kind_of(k)
@@ -209,7 +209,7 @@ static func score(block: Dictionary, ctx: Dictionary) -> Dictionary:
 		var notes := _part_notes(kind, pattern, _rng(pseed, k), ctx2, kick)
 		if k == "drums":
 			duck = float(Registry.field(SongParts.PATTERNS, pattern, "duck", DUCK))
-			for n in notes:
+			for n: Dictionary in notes:
 				if String(n.get("hit", "")) == "kick":
 					kick.append(float(n["t"]))
 		parts.append({"key": k, "instrument": _played(Instruments.resolve(inst, pseed), pattern),
@@ -219,8 +219,8 @@ static func score(block: Dictionary, ctx: Dictionary) -> Dictionary:
 			"pattern": pattern, "instrument_key": inst, "seed": pseed})
 	var voices: Array = _voices(parts_cfg, voice_keys, ctx2, roll) if has_vocal else []
 	var sections: Array = []
-	for s in form:
-		var d: Dictionary = s.duplicate(true)
+	for s: Variant in form:
+		var d: Dictionary = (s as Dictionary).duplicate(true)
 		d["start"] = start + int(s["bar"]) * METER * beat
 		d["length"] = int(s["bars"]) * METER * beat
 		d.erase("lines")
@@ -246,14 +246,14 @@ static func drawn(block: Dictionary, ref: Dictionary, parts_cfg: Dictionary) -> 
 			else snappedf(Roll.unit(seed, "likeness"), 0.05)
 	var keeps := func(what: String) -> bool: return has_ref and _rng(seed, "keep:" + what).randf() < like
 	var pinned := false
-	for k in parts_cfg:
+	for k: Variant in parts_cfg:
 		if parts_cfg[k] is Dictionary and String((parts_cfg[k] as Dictionary).get("pattern", "")) == "reference":
 			pinned = true
 	var form: bool = has_ref and (pinned or keeps.call("form"))
 	var harmony: bool = form \
 		and (String(block.get("harmony", "")) == "reference" or (not block.has("harmony") and keeps.call("harmony")))
 	var follow := {}
-	for k in ["drums", "bass", "vocal"]:
+	for k: Variant in ["drums", "bass", "vocal"]:
 		follow[k] = form and keeps.call("pattern:" + k)
 	# the groove leads: the drums' pattern where it is set, else one drawn for the song by its own number
 	var dcfg: Dictionary = parts_cfg["drums"] if parts_cfg.get("drums") is Dictionary else {}
@@ -304,12 +304,12 @@ static func drawn(block: Dictionary, ref: Dictionary, parts_cfg: Dictionary) -> 
 ## [param seed] the song's - every other setting left for the roll to draw.
 static func rolled(block: Dictionary, seed: int) -> Dictionary:
 	var out := {}
-	for k in ROLL_KEEPS:
+	for k: Variant in ROLL_KEEPS:
 		if block.has(k):
 			out[k] = block[k]
 	if block.get("parts") is Dictionary:
 		var parts := {}
-		for p in block["parts"]:
+		for p: Variant in block["parts"]:
 			parts[p] = part_rolled(block["parts"][p] if block["parts"][p] is Dictionary else {})
 		out["parts"] = parts
 	out["seed"] = seed
@@ -320,7 +320,7 @@ static func rolled(block: Dictionary, seed: int) -> Dictionary:
 ## handed (a part rolled alone).
 static func part_rolled(cfg: Dictionary, seed := -1) -> Dictionary:
 	var out := {}
-	for k in PART_ROLL_KEEPS:
+	for k: Variant in PART_ROLL_KEEPS:
 		if cfg.has(k):
 			out[k] = cfg[k]
 	if seed >= 0:
@@ -345,7 +345,7 @@ static func style_weights(names: Array, rows: Dictionary, styles: Array) -> Dict
 	var out := {}
 	if styles.is_empty():
 		return out
-	for n in names:
+	for n: Variant in names:
 		var own: Array = Registry.field(rows, String(n), "styles", [])
 		out[n] = STYLE_WEIGHT if own.any(func(s: Variant) -> bool: return styles.has(s)) else 1.0
 	return out
@@ -364,10 +364,10 @@ static func _played(inst: Dictionary, pattern: String) -> Dictionary:
 		return inst
 	var out := inst.duplicate(true)
 	if out.get("amp") is Dictionary:
-		out["amp"]["a"] = minf(float(out["amp"].get("a", 0.005)), 0.008)
-		out["amp"]["r"] = minf(float(out["amp"].get("r", 0.2)), 0.12)
+		out["amp"]["a"] = minf(float((out["amp"] as Dictionary).get("a", 0.005)), 0.008)
+		out["amp"]["r"] = minf(float((out["amp"] as Dictionary).get("r", 0.2)), 0.12)
 	if out.get("fenv") is Dictionary:
-		out["fenv"]["a"] = minf(float(out["fenv"].get("a", 0.005)), 0.01)
+		out["fenv"]["a"] = minf(float((out["fenv"] as Dictionary).get("a", 0.005)), 0.01)
 	out.erase("glide")
 	return out
 
@@ -427,7 +427,7 @@ static func choice_of(key: String, cfg: Dictionary, seed: int, ref: Dictionary, 
 static func default_parts(ref: Dictionary, has_words: bool) -> Array:
 	var out: Array = []
 	if ref.get("parts") is Array:
-		for k in ref["parts"]:
+		for k: Variant in ref["parts"]:
 			if SongParts.PARTS.has(String(k)) and String(k) != "vocal":
 				out.append(String(k))
 	else:
@@ -449,7 +449,7 @@ static func default_parts(ref: Dictionary, has_words: bool) -> Array:
 ## reference's last bars, each at its own bars, past the reference's end where it runs on ([method _harmony] goes on there).
 static func _form(block: Dictionary, ref: Dictionary, lyrics: Array, tempo: float, seed: int) -> Array:
 	var lines_of: Array = []  # each lyric section's lines
-	for s in lyrics:
+	for s: Variant in lyrics:
 		lines_of.append(s["lines"])
 	if not ref.is_empty() and int(ref.get("bars", 0)) > 0:
 		var total := int(ref["bars"])
@@ -479,7 +479,7 @@ static func _form(block: Dictionary, ref: Dictionary, lyrics: Array, tempo: floa
 			at = int(p["bar"]) + int(p["bars"])
 		var ending: Array = (lyrics.back() as Dictionary).get("after", []) if not lyrics.is_empty() and not placed.is_empty() \
 			else []
-		for x in ending:
+		for x: Variant in ending:
 			out.append(_section(String(x["kind"]), at, int(x["bars"]), String(x["label"])))
 			at += int(x["bars"])
 		if ending.is_empty() and at < total:
@@ -492,8 +492,8 @@ static func _form(block: Dictionary, ref: Dictionary, lyrics: Array, tempo: floa
 	var outro: int = [2, 4, 8][rng.randi_range(0, 2)]
 	var bar_s := METER * 60.0 / maxf(tempo, 40.0)
 	var written := {}  # the kinds of instrumental section the words write
-	for s in lyrics:
-		for x in (s.get("before", []) as Array) + (s.get("after", []) as Array):
+	for s: Dictionary in lyrics:
+		for x: Variant in (s.get("before", []) as Array) + (s.get("after", []) as Array):
 			written[String(x["kind"])] = true
 	var out2: Array = []
 	var bar := 0
@@ -501,19 +501,19 @@ static func _form(block: Dictionary, ref: Dictionary, lyrics: Array, tempo: floa
 		out2.append(_section("intro", 0, intro))
 		bar = intro
 	if lyrics.is_empty():
-		for kind in ["verse", "chorus", "break", "verse", "chorus"]:
+		for kind: Variant in ["verse", "chorus", "break", "verse", "chorus"]:
 			out2.append(_section(kind, bar, 8))
 			bar += 8
 	var pace := {}  # each kind of section's bars a line
 	for i in lyrics.size():
 		var s: Dictionary = lyrics[i]
-		for x in s.get("before", []):
+		for x: Variant in s.get("before", []):
 			out2.append(_section(String(x["kind"]), bar, int(x["bars"]), String(x["label"])))
 			bar += int(x["bars"])
 		var kind := String(s["kind"])
 		if not pace.has(kind):
 			var most := 1
-			for l in s["lines"]:
+			for l: Variant in s["lines"]:
 				most = maxi(most, Lyrics.syllables_of(l))
 			var per := clampi(ceili(most / (SUNG_MOST * bar_s)), 1, 4)
 			if per < 4 and most / ((per + 1) * bar_s) >= SUNG_RATE * 0.6 and _rng(seed, "pace:" + kind).randf() < 0.3:
@@ -531,7 +531,7 @@ static func _form(block: Dictionary, ref: Dictionary, lyrics: Array, tempo: floa
 		if kind == "chorus" and i + 1 < lyrics.size() and gap > 0 and not written.has("break"):
 			out2.append(_section("break", bar, gap))
 			bar += gap
-		for x in s.get("after", []):
+		for x: Variant in s.get("after", []):
 			out2.append(_section(String(x["kind"]), bar, int(x["bars"]), String(x["label"])))
 			bar += int(x["bars"])
 	if not written.has("outro"):
@@ -546,12 +546,12 @@ static func _used_in(form: Array, parts_cfg: Dictionary) -> void:
 	var keys := section_keys(form)
 	for i in form.size():
 		form[i]["key"] = keys[i]
-	for k in parts_cfg:
+	for k: Variant in parts_cfg:
 		if SongParts.is_voice(String(k)) or not (parts_cfg[k] is Dictionary) \
 			or not ((parts_cfg[k] as Dictionary).get("sections") is Array):
 			continue
 		var used: Array = (parts_cfg[k]["sections"] as Array).map(func(x: Variant) -> Variant: return int(x) if typeof(x) in [TYPE_INT, TYPE_FLOAT] else String(x))
-		for s in form:
+		for s: Variant in form:
 			var parts: Array = s["parts"]
 			if used.has(s["key"]):
 				if not parts.has(k):
@@ -565,7 +565,7 @@ static func _used_in(form: Array, parts_cfg: Dictionary) -> void:
 static func section_keys(form: Array) -> Array:
 	var out: Array = []
 	var seen := {}
-	for s in form:
+	for s: Dictionary in form:
 		if int(s.get("lyric", -1)) >= 0:
 			out.append(int(s["lyric"]))
 			continue
@@ -580,11 +580,11 @@ static func section_keys(form: Array) -> Array:
 ## section the band has left entirely.
 static func _arrange(form: Array, band: Array, seed: int) -> void:
 	var lineups := {}
-	for s in form:
+	for s: Variant in form:
 		var kind := String(s["kind"])
 		if not lineups.has(kind):
 			var parts: Array = (s["parts"] as Array).duplicate()
-			for k in SongParts.PARTS:
+			for k: Variant in SongParts.PARTS:
 				if SongParts.is_voice(k) or Roll.unit(seed, "arrange:%s:%s" % [kind, k]) >= ARRANGE:
 					continue
 				if parts.has(k):
@@ -631,7 +631,7 @@ static func _place_sections(lyrics: Array, sung: Array, total: int, beat: float,
 	for i in range(1, n + 1):
 		var count := (lyrics[i - 1]["lines"] as Array).size()
 		var syllables := 0
-		for l in lyrics[i - 1]["lines"]:
+		for l: Variant in lyrics[i - 1]["lines"]:
 			syllables += Lyrics.syllables_of(l)
 		var pace := {}  # what each `per` is charged for its pace
 		for per: int in [1, 2]:
@@ -671,17 +671,17 @@ static func _harmony(block: Dictionary, ref: Dictionary, form: Array, key: Dicti
 	var out: Array = []
 	if not ref.is_empty() and String(block.get("harmony", "reference")) == "reference" \
 		and not (ref.get("chords", []) as Array).is_empty():
-		for c in ref["chords"]:
+		for c: Variant in ref["chords"]:
 			out.append({"bar": int(c["bar"]), "beat": int(c["beat"]), "root": posmod(int(c["root"]) + shift, 12),
 				"quality": String(c["quality"])})
 		var end := 0
-		for sec in form:
+		for sec: Variant in form:
 			end = maxi(end, int(sec["bar"]) + int(sec["bars"]))
 		out.append_array(_beyond(out, int(ref.get("bars", 0)), end, key))
 		return out
 	var picks := {}  # each kind of section's progression, and its chords' length in beats
 	var lengths := {}
-	for s in form:
+	for s: Variant in form:
 		var kind := String(s["kind"])
 		if not picks.has(kind):
 			var keys: Array = SongParts.progressions_for(String(key["scale"]))
@@ -729,7 +729,7 @@ static func _beyond(chords: Array, total: int, end: int, key: Dictionary) -> Arr
 			tail[0]["beat"] = 0
 	var from := total
 	while from < end - 1 and not tail.is_empty():
-		for c in tail:
+		for c: Variant in tail:
 			var bar := from + int(c["bar"]) - (total - loop)
 			if bar < end - 1:
 				out.append({"bar": bar, "beat": int(c["beat"]), "root": int(c["root"]), "quality": String(c["quality"])})
@@ -775,7 +775,7 @@ static func _playing(part: String, ctx: Dictionary) -> Array:
 	var key := String(ctx.get("part", part))
 	if SongParts.kind_of(key) != part:
 		key = part
-	for s in ctx["form"]:
+	for s: Variant in ctx["form"]:
 		var parts: Array = s["parts"]
 		# without a voice, the lead sings the voice's sections
 		if parts.has(key) or (key == "lead" and not bool(ctx["has_vocal"]) and parts.has("vocal")):
@@ -831,7 +831,7 @@ static func _drums(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary)
 			var last := b == int(s["bar"]) + int(s["bars"]) - 1 and int(s["bars"]) >= 4 and not plain
 			# a hat roll through the second half of one beat, now and then, where the pattern rolls
 			var roll_at := rng.randi_range(0, 3) if rolls and energy >= 0.6 and rng.randf() < 0.4 else -1
-			for hit in steps:
+			for hit: Variant in steps:
 				var row: Array = steps[hit]
 				for k in row.size():
 					var v := float(row[k])
@@ -866,16 +866,16 @@ static func _drums(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary)
 ## played ([param fallback] where it has none).
 static func _ref_drums(ref: Dictionary, b: int, fallback: Dictionary) -> Dictionary:
 	var letter := ""
-	for s in ref.get("sections", []):
+	for s: Variant in ref.get("sections", []):
 		if b >= int(s["bar"]) and b < int(s["bar"]) + int(s["bars"]):
 			letter = String(s["letter"])
 	var pat: Variant = (ref.get("drums", {}) as Dictionary).get(letter)
 	if not (pat is Dictionary):
 		return fallback
 	var out := {}
-	for hit in pat:
+	for hit: Variant in pat:
 		var row: Array = []
-		for v in pat[hit]:
+		for v: Variant in pat[hit]:
 			row.append(clampf((float(v) - 0.3) / 0.5, 0.0, 1.0) if float(v) >= 0.4 else 0.0)
 		out[hit] = row
 	return out
@@ -894,7 +894,7 @@ static func _bass(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary, 
 	var reg: Array = SongParts.PARTS["bass"]["register"]
 	var center := (int(reg[0]) + int(reg[1])) / 2 - 4
 	var hop := rng.randf_range(0.1, 0.45)
-	for s in _playing("bass", ctx):
+	for s: Variant in _playing("bass", ctx):
 		var b0 := int(s["bar"]) * METER
 		var b1 := b0 + int(s["bars"]) * METER
 		var thin := float(Registry.field(SongParts.SECTIONS, String(s["kind"]), "energy", 0.7)) < 0.5
@@ -908,7 +908,7 @@ static func _bass(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary, 
 					var root := MusicTheory.nearest(int(ch["root"]), center)
 					out.append({"t": float(beat), "len": 1.7, "midi": root if (beat / 2) % 2 == 0 else root + 7, "vel": 0.85})
 			"follow_kick":
-				for t in kick:
+				for t: Variant in kick:
 					if t >= b0 and t < b1:
 						var ch := _chord_at(ctx, t)
 						out.append({"t": t, "len": 0.45, "midi": MusicTheory.nearest(int(ch["root"]), center), "vel": 0.9})
@@ -949,13 +949,13 @@ static func _bass(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary, 
 			"gallop":
 				for beat in range(b0, b1):
 					var root := MusicTheory.nearest(int(_chord_at(ctx, beat)["root"]), center - 3)
-					for g in [[0.0, 0.45, 0.95], [0.5, 0.2, 0.75], [0.75, 0.2, 0.75]]:
+					for g: Variant in [[0.0, 0.45, 0.95], [0.5, 0.2, 0.75], [0.75, 0.2, 0.75]]:
 						out.append({"t": beat + float(g[0]), "len": float(g[1]), "midi": root, "vel": float(g[2])})
 			"slap":
 				# [sixteenth, interval over the root, velocity]
 				var licks := [[0, 0, 0.95], [3, 0, 0.7], [4, 12, 0.85], [7, 0, 0.75], [10, 12, 0.85], [11, 7, 0.7], [14, 0, 0.8]]
 				for bar in range(b0 / METER, b1 / METER):
-					for l in licks:
+					for l: Variant in licks:
 						var t := bar * METER + int(l[0]) / 4.0
 						var root := MusicTheory.nearest(int(_chord_at(ctx, t)["root"]), center - 3)
 						out.append({"t": t, "len": 0.2, "midi": root + int(l[1]), "vel": float(l[2])})
@@ -1034,7 +1034,7 @@ static func _keys(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary) 
 	var reg: Array = SongParts.PARTS["keys"]["register"]
 	var prev: Array = []
 	var euclid := MusicTheory.euclid([3, 5, 5, 7][rng.randi_range(0, 3)], 16, rng.randi_range(0, 3))
-	for s in _playing("keys", ctx):
+	for s: Variant in _playing("keys", ctx):
 		var b0 := int(s["bar"]) * METER
 		var b1 := b0 + int(s["bars"]) * METER
 		var energy := float(Registry.field(SongParts.SECTIONS, String(s["kind"]), "energy", 0.7))
@@ -1081,7 +1081,7 @@ static func _keys(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary) 
 					on = step % 4 == 2
 			if on:
 				prev = _voicing(ctx, t, prev, 3, reg)
-				for m in prev:
+				for m: Variant in prev:
 					out.append({"t": t, "len": length, "midi": int(m), "vel": 0.7 * (0.7 + 0.3 * energy)})
 	return out
 
@@ -1094,14 +1094,14 @@ static func _pad(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary) -
 	var gate := MusicTheory.euclid([5, 7, 9, 11][rng.randi_range(0, 3)], 16, rng.randi_range(0, 3)) if pattern == "gated" else []
 	if pattern == "open_drone":
 		return _open_drone(rng, ctx)
-	for s in _playing("pad", ctx):
+	for s: Variant in _playing("pad", ctx):
 		if not gate.is_empty() and float(Registry.field(SongParts.SECTIONS, String(s["kind"]), "energy", 0.7)) >= 0.5:
 			for step in range(int(s["bars"]) * 16):
 				if not bool(gate[step % 16]):
 					continue
 				var t := int(s["bar"]) * METER + step / 4.0
 				prev = _voicing(ctx, t, prev, 4, reg)
-				for m in prev:
+				for m: Variant in prev:
 					out.append({"t": t, "len": 0.2, "midi": int(m), "vel": 0.6})
 			continue
 		var beat := int(s["bar"]) * METER
@@ -1110,7 +1110,7 @@ static func _pad(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary) -
 			var ch := _chord_at(ctx, beat)
 			var until := mini(int(ch["until"]), b1)
 			prev = _voicing(ctx, beat, prev, 4, reg)
-			for m in prev:
+			for m: Variant in prev:
 				out.append({"t": float(beat), "len": maxf(until - beat - 0.05, 0.5), "midi": int(m), "vel": 0.55 + rng.randf()
 					* 0.1})
 			beat = maxi(until, beat + 1)
@@ -1124,10 +1124,10 @@ static func _open_drone(rng: RandomNumberGenerator, ctx: Dictionary) -> Array:
 	var root := MusicTheory.nearest(int((ctx["key"] as Dictionary)["tonic"]), DRONE_ROOT)
 	var breath := DRONE_BREATH * METER
 	var gap := DRONE_GAP / float(ctx["beat"])
-	for s in _playing("pad", ctx):
+	for s: Variant in _playing("pad", ctx):
 		var b0 := float(int(s["bar"]) * METER)
 		var b1 := b0 + int(s["bars"]) * METER
-		for voice in [[0, 0.0], [7, float(METER)]]:
+		for voice: Variant in [[0, 0.0], [7, float(METER)]]:
 			var at := b0 + float(voice[1])
 			while at < b1 - 1.0:
 				var held := minf(breath, b1 - at) - gap
@@ -1142,7 +1142,7 @@ static func _guitar(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary
 	var out: Array = []
 	var reg: Array = SongParts.PARTS["guitar"]["register"]
 	var strum := String((Registry.field(SongParts.PATTERNS, "strum", "steps", {}) as Dictionary).get("strum", "x.x.x.x.x.x.x.x."))
-	for s in _playing("guitar", ctx):
+	for s: Variant in _playing("guitar", ctx):
 		var b0 := int(s["bar"]) * METER
 		var b1 := b0 + int(s["bars"]) * METER
 		for step in range((b1 - b0) * 4):
@@ -1159,12 +1159,12 @@ static func _guitar(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary
 						out.append({"t": t + i * 0.012 / 0.6, "len": 0.45, "midi": int(v[i]), "vel": 0.6 + rng.randf() * 0.2})
 				"palm_mute":
 					var accent := step % 4 == 0
-					for m in [root, root + 7]:
+					for m: Variant in [root, root + 7]:
 						out.append({"t": t, "len": 0.2 if accent else 0.12, "midi": m, "vel": 0.85 if accent else 0.6})
 				"power_held":
 					if step % 4 == 0 and (int(ch["since"]) == int(floor(t)) or step % 16 == 0):
 						var bar_end := b0 + (step / 16 + 1) * METER
-						for m in [root, root + 7, root + 12]:
+						for m: Variant in [root, root + 7, root + 12]:
 							out.append({"t": t, "len": maxf(minf(float(ch["until"]), float(bar_end)) - t - 0.05, 0.4), "midi": m,
 								"vel": 0.9})
 				"shuffle_riff":
@@ -1174,11 +1174,11 @@ static func _guitar(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary
 					var top := 7 if e % 4 < 2 else 9
 					if e % 8 == 7 and rng.randf() < 0.4:
 						top = 10
-					for m in [root, root + top]:
+					for m: Variant in [root, root + top]:
 						out.append({"t": t, "len": 0.4, "midi": m, "vel": 0.85 if e % 2 == 0 else 0.7})
 				"scratch":
 					if step % 16 in [3, 6, 11, 14]:
-						for m in MusicTheory.voice_lead([], pcs, 3, root + 12, int(reg[1]) + 6):
+						for m: Variant in MusicTheory.voice_lead([], pcs, 3, root + 12, int(reg[1]) + 6):
 							out.append({"t": t, "len": 0.14, "midi": int(m), "vel": 0.8})
 					elif rng.randf() < 0.7:
 						out.append({"t": t, "len": 0.04, "midi": root + 12, "vel": 0.3})
@@ -1197,7 +1197,7 @@ static func _guitar(pattern: String, rng: RandomNumberGenerator, ctx: Dictionary
 						out.append({"t": t + i * 0.008, "len": 0.15, "midi": int(v[i]), "vel": 0.75})
 				_:  # power eighths
 					if step % 2 == 0:
-						for m in [root, root + 7, root + 12]:
+						for m: Variant in [root, root + 7, root + 12]:
 							out.append({"t": t, "len": 0.38, "midi": m, "vel": 0.85 if step % 8 == 0 else 0.7})
 	return out
 
@@ -1216,13 +1216,13 @@ static func _lead(rng: RandomNumberGenerator, ctx: Dictionary) -> Array:
 	while at < 7.0:
 		var c: Array = cells[rng.randi_range(0, cells.size() - 1)]
 		var span := float(c[c.size() - 1])
-		for x in c.slice(0, c.size() - 1):
+		for x: Variant in c.slice(0, c.size() - 1):
 			rhythm.append(at + float(x))
 		at += maxf(span, 1.0)
 	var contour: Array = []
 	for i in rhythm.size():
 		contour.append(rng.randi_range(-2, 3))
-	for s in _playing("lead", ctx):
+	for s: Variant in _playing("lead", ctx):
 		var b0 := int(s["bar"]) * METER
 		var b1 := b0 + int(s["bars"]) * METER
 		var phrase := 0
@@ -1262,7 +1262,7 @@ static func _riff(rng: RandomNumberGenerator, ctx: Dictionary) -> Array:
 		else:
 			line.append(-99)
 	var home := MusicTheory.nearest(int(key["tonic"]), float(int(reg[0]) + 2))
-	for s in _playing("lead", ctx):
+	for s: Variant in _playing("lead", ctx):
 		for bar in range(int(s["bar"]), int(s["bar"]) + int(s["bars"])):
 			var ch := _chord_at(ctx, bar * METER)
 			var shift := posmod(int(ch["root"]) - int(key["tonic"]) + 6, 12) - 6
@@ -1316,7 +1316,7 @@ static func _flute_song(rng: RandomNumberGenerator, ctx: Dictionary, pattern: St
 			spans.back()[1] = si
 		else:
 			spans.append([si, si])
-	for span in spans:
+	for span: Variant in spans:
 		var end := float(_bar_end(playing[span[1]]) * METER)
 		var at := float(int(playing[span[0]]["bar"]) * METER) + rng.randf_range(0.3, 1.5) / beat_s
 		var arc := -1
@@ -1395,7 +1395,7 @@ static func _bar_end(s: Dictionary) -> int:
 ## How long flute phrase [param made] lasts (seconds).
 static func _fl_secs(made: Array) -> float:
 	var out := 0.0
-	for n in made:
+	for n: Variant in made:
 		out += float(n[0])
 	return out
 
@@ -1504,7 +1504,7 @@ static func _arp_lead(ctx: Dictionary) -> Array:
 	var reg: Array = SongParts.PARTS["lead"]["register"]
 	var prev: Array = []
 	var order := [0, 1, 2, 3, 4, 5, 4, 3]
-	for s in _playing("lead", ctx):
+	for s: Variant in _playing("lead", ctx):
 		var b0 := int(s["bar"]) * METER
 		for step in range(int(s["bars"]) * 16):
 			var t := b0 + step / 4.0
@@ -1517,7 +1517,7 @@ static func _arp_lead(ctx: Dictionary) -> Array:
 static func _bells(rng: RandomNumberGenerator, ctx: Dictionary) -> Array:
 	var out: Array = []
 	var reg: Array = SongParts.PARTS["bells"]["register"]
-	for s in _playing("bells", ctx):
+	for s: Variant in _playing("bells", ctx):
 		for b in range(int(s["bar"]), int(s["bar"]) + int(s["bars"])):
 			if rng.randf() < 0.45:
 				var t := b * METER + rng.randi_range(0, 7) * 0.5
@@ -1536,18 +1536,18 @@ static func _in_seconds(phrases: Array, ctx: Dictionary) -> Array:
 	var beat := float(ctx["beat"])
 	var start := float(ctx["start"])
 	var out_phrases: Array = []
-	for p in phrases:
+	for p: Dictionary in phrases:
 		var words := _words_on_notes(p["line"], p["notes"])
 		if words.is_empty():
 			continue
 		var t0 := 1.0e9
-		for w in words:
+		for w: Variant in words:
 			t0 = minf(t0, float(w["notes"][0]["t"]))
 		var swing := float(ctx.get("swing", 0.5))
 		var b0 := float(int(p["bar"]) * METER)
 		var at := start + warp(b0 + t0, swing) * beat
-		for w in words:
-			for n in w["notes"]:
+		for w: Variant in words:
+			for n: Variant in w["notes"]:
 				var t := float(n["t"])
 				n["len"] = (warp(b0 + t + float(n["len"]), swing) - warp(b0 + t, swing)) * beat
 				n["t"] = (warp(b0 + t, swing) - warp(b0 + t0, swing)) * beat
@@ -1578,7 +1578,7 @@ static func _voices(parts_cfg: Dictionary, keys: Array, ctx: Dictionary, song: D
 	var used: Array = []
 	var centers: Array = []
 	var plans: Array = []
-	for k in keys:
+	for k: Variant in keys:
 		var cfg: Dictionary = parts_cfg[k] if parts_cfg[k] is Dictionary else {}
 		var pseed := part_seed(seed, k, cfg)
 		var singer: Dictionary = cfg["singer"] if cfg.get("singer") is Dictionary \
@@ -1593,7 +1593,7 @@ static func _voices(parts_cfg: Dictionary, keys: Array, ctx: Dictionary, song: D
 	var out: Array = []
 	var lead_style := {}
 	var lead_vocoder := -1.0
-	for pl in plans:
+	for pl: Variant in plans:
 		var cfg: Dictionary = pl["cfg"]
 		var pseed := int(pl["seed"])
 		var k := String(pl["key"])
@@ -1608,12 +1608,12 @@ static func _voices(parts_cfg: Dictionary, keys: Array, ctx: Dictionary, song: D
 		if not harmony:
 			_fit_register(phrases, int(pl["center"]))
 		var style: Dictionary = STYLE.duplicate()
-		for x in STYLE_DRAWN:
+		for x: Variant in STYLE_DRAWN:
 			style[x] = snappedf(lerpf(float(STYLE_DRAWN[x][0]), float(STYLE_DRAWN[x][1]), Roll.unit(pseed, "style:" + x)), 0.01)
 		if not lead_style.is_empty():
 			style["tune"] = lead_style["tune"]
 		_sings_as(style, pl["singer"], kept)
-		for x in ["tune", "vibrato", "vibrato_rate", "drift"]:
+		for x: Variant in ["tune", "vibrato", "vibrato_rate", "drift"]:
 			if cfg.has(x):
 				style[x] = float(cfg[x])
 		style["seed"] = int(cfg.get("seed", 1))
@@ -1644,8 +1644,8 @@ static func _tune(pattern: String, seed: int, ctx: Dictionary) -> Array:
 	var ref: Dictionary = ctx["ref"]
 	var phrases: Array = []
 	var shapes := {}  # each kind of section's line shapes, so its verses share a tune
-	for s in ctx["form"]:
-		for li in s.get("lines", []):
+	for s: Dictionary in ctx["form"]:
+		for li: Variant in s.get("lines", []):
 			var line: Dictionary = li["line"]
 			var notes: Array = []
 			if pattern == "reference":
@@ -1707,7 +1707,7 @@ static func sings_of(key: String, cfg: Dictionary, seed: int, song: Dictionary =
 	var names: Array = SongParts.SINGS.keys()
 	var styled := style_weights(names, SongParts.SINGS, song.get("styles", []))
 	var weights := {}
-	for n in names:
+	for n: Variant in names:
 		weights[n] = float(SINGS_WEIGHTS.get(n, 1.0)) * float(styled.get(n, 1.0))
 	return String(Roll.pick_weighted(names, weights, seed, "sings"))
 
@@ -1717,21 +1717,21 @@ static func sings_of(key: String, cfg: Dictionary, seed: int, song: Dictionary =
 ## roll's voices spread from high to low. A kept one is `{kept, name}`.
 static func _voice_singer(seed: int, used: Array, centers: Array, kept: Dictionary = {}) -> Dictionary:
 	var all: Array = VOICE_SINGERS.duplicate()
-	for name in kept:
+	for name: Variant in kept:
 		all.append({"kept": String(name), "name": String(name)})
 	var names: Array = []
 	var weights := {}
-	for s in all:
+	for s: Variant in all:
 		var n := Singers.name_of(s)
 		if used.has(n):
 			continue
 		var apart := 12.0
-		for c in centers:
+		for c: Variant in centers:
 			apart = minf(apart, absf(float(c) - Singers.center_of(s, kept)))
 		names.append(n)
 		weights[n] = 0.25 + apart / 12.0
 	var picked: Variant = Roll.pick_weighted(names, weights, seed, "voice_singer")
-	for s in all:
+	for s: Variant in all:
 		if picked != null and Singers.name_of(s) == String(picked):
 			return s
 	return SINGER
@@ -1741,21 +1741,21 @@ static func _voice_singer(seed: int, used: Array, centers: Array, kept: Dictiona
 ## the tune there, else the first singing at all - a muted voice never.
 static func _mark_leads(voices: Array) -> void:
 	var leads := {}  # section of the words -> the key of the voice leading it
-	for tune_only in [true, false]:
-		for v in voices:
+	for tune_only: Variant in [true, false]:
+		for v: Variant in voices:
 			if bool(v["mute"]) or (tune_only and String(v["sings"]) != "tune"):
 				continue
-			for at in v["sections"]:
+			for at: Variant in v["sections"]:
 				if not leads.has(int(at)):
 					leads[int(at)] = String(v["key"])
-	for v in voices:
-		for p in v["phrases"]:
+	for v: Variant in voices:
+		for p: Dictionary in v["phrases"]:
 			p["lead"] = String(leads.get(int(p.get("lyric", -1)), "")) == String(v["key"])
 
 
 ## The voice of [param score] whose part is [param key], {} for none.
 static func voice_of(score: Dictionary, key := "vocal") -> Dictionary:
-	for v in score.get("voices", []):
+	for v: Variant in score.get("voices", []):
 		if String((v as Dictionary).get("key", "")) == key:
 			return v
 	return {}
@@ -1774,14 +1774,14 @@ static func _voiced(lines: Array, harmonies: Array, ctx: Dictionary) -> Dictiona
 	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a["center"]) > int(b["center"]))
 	var out := {}
 	var prev := {}
-	for h in order:
+	for h: Variant in order:
 		out[h["key"]] = []
 		prev[h["key"]] = -1
-	for p in lines:
+	for p: Variant in lines:
 		var notes: Array = p["notes"]
 		var singing: Array = order.filter(func(h: Dictionary) -> bool: return (h["sections"] as Array).has(int(p["lyric"])))
 		var got := {}
-		for h in order:
+		for h: Variant in order:
 			got[h["key"]] = []
 		for j in notes.size():
 			var n: Dictionary = notes[j]
@@ -1790,7 +1790,7 @@ static func _voiced(lines: Array, harmonies: Array, ctx: Dictionary) -> Dictiona
 			var pcs := MusicTheory.chord_pcs(int(ch["root"]), String(ch["quality"]))
 			var taken: Array = [posmod(mel, 12)]
 			var stressed := int(n.get("stress", 0)) >= 1 or j == notes.size() - 1 or j == 0
-			for h in singing:
+			for h: Variant in singing:
 				var center := int(h["center"])
 				var lo := center - HARMONY_REACH
 				var hi := center + HARMONY_REACH
@@ -1806,7 +1806,7 @@ static func _voiced(lines: Array, harmonies: Array, ctx: Dictionary) -> Dictiona
 						free = pcs
 					var near := float(last) if last >= 0 else float(center)
 					var best := -1
-					for pc in free:
+					for pc: Variant in free:
 						var q := MusicTheory.nearest(int(pc), near)
 						while q > hi:
 							q -= 12
@@ -1817,9 +1817,9 @@ static func _voiced(lines: Array, harmonies: Array, ctx: Dictionary) -> Dictiona
 					m = best
 				taken.append(posmod(m, 12))
 				prev[h["key"]] = m
-				got[h["key"]].append({"t": n["t"], "len": n["len"], "midi": m, "stress": int(n.get("stress", 0))})
-		for h in order:
-			out[h["key"]].append(got[h["key"]])
+				(got[h["key"]] as Array).append({"t": n["t"], "len": n["len"], "midi": m, "stress": int(n.get("stress", 0))})
+		for h: Variant in order:
+			(out[h["key"]] as Array).append(got[h["key"]])
 	return out
 
 
@@ -1837,13 +1837,13 @@ static func _ref_line(ref: Dictionary, bar: int, bars: int, line: Dictionary) ->
 			pitch.append(int((v as Dictionary)["pitch"][k]) if v is Dictionary else 0)
 			onset.append(float((v as Dictionary)["onset"][k]) if v is Dictionary else 0.0)
 	var sylls: Array = []
-	for w in line.get("words", []):
-		for st in w["stress"]:
+	for w: Variant in line.get("words", []):
+		for st: Variant in w["stress"]:
 			sylls.append(int(st))
 	var n := sylls.size()
 	var slots := pitch.size()
 	var voiced := 0
-	for p in pitch:
+	for p: Variant in pitch:
 		voiced += 1 if int(p) > 0 else 0
 	if n == 0 or voiced < 2 or n > slots:
 		return []
@@ -1859,8 +1859,8 @@ static func _ref_line(ref: Dictionary, bar: int, bars: int, line: Dictionary) ->
 		best.append([])
 		back.append([])
 		for k in slots:
-			best[i].append(NEG)
-			back[i].append(-1)
+			(best[i] as Array).append(NEG)
+			(back[i] as Array).append(-1)
 	for k in slots:
 		best[0][k] = float(strength[k]) * (1.5 if int(sylls[0]) == 1 else 1.0)
 	for i in range(1, n):
@@ -1907,7 +1907,7 @@ static func _ref_line(ref: Dictionary, bar: int, bars: int, line: Dictionary) ->
 				counts[int(pitch[j])] = int(counts.get(int(pitch[j]), 0)) + 1
 		var m := 0
 		var most := 0
-		for q in counts:
+		for q: Variant in counts:
 			if int(counts[q]) > most:
 				most = int(counts[q])
 				m = int(q)
@@ -1924,18 +1924,18 @@ static func _tidy(notes: Array, ctx: Dictionary, bar: int) -> Array:
 	var key: Dictionary = ctx["key"]
 	var scale := MusicTheory.scale_of(int(key["tonic"]), String(key["scale"]))
 	var prev := -1
-	for n in notes:
+	for n: Variant in notes:
 		var m := int(n["midi"])
 		if not scale.has(posmod(m, 12)):
 			var ch := _chord_at(ctx, bar * METER + float(n["t"]))
 			var pcs := MusicTheory.chord_pcs(int(ch["root"]), String(ch["quality"]))
 			var best := m
-			for d in [1, -1, 2, -2]:
+			for d: Variant in [1, -1, 2, -2]:
 				if pcs.has(posmod(m + d, 12)) and scale.has(posmod(m + d, 12)):
 					best = m + d
 					break
 			if best == m:
-				for d in [1, -1]:
+				for d: Variant in [1, -1]:
 					if scale.has(posmod(m + d, 12)):
 						best = m + d
 						break
@@ -1952,14 +1952,14 @@ static func _tidy(notes: Array, ctx: Dictionary, bar: int) -> Array:
 
 ## [param notes] moved [param by] semitones.
 static func _moved(notes: Array, by: int) -> Array:
-	for n in notes:
+	for n: Variant in notes:
 		n["midi"] = int(n["midi"]) + by
 	return notes
 
 
 static func _nearest_voiced(pitch: Array, at: int) -> int:
 	for d in pitch.size():
-		for j in [at - d, at + d]:
+		for j: Variant in [at - d, at + d]:
 			if j >= 0 and j < pitch.size() and int(pitch[j]) > 0:
 				return int(pitch[j])
 	return 60
@@ -1973,8 +1973,8 @@ static func _nearest_voiced(pitch: Array, at: int) -> int:
 static func _composed_line(line: Dictionary, bars: int, at_in: int, ctx: Dictionary, bar: int, rng: RandomNumberGenerator,
 		recite: bool, shapes: Dictionary, shape_key: String) -> Array:
 	var sylls: Array = []  # stress a syllable
-	for w in line.get("words", []):
-		for st in w["stress"]:
+	for w: Variant in line.get("words", []):
+		for st: Variant in w["stress"]:
 			sylls.append(int(st))
 	var n := sylls.size()
 	if n == 0:
@@ -1993,8 +1993,8 @@ static func _composed_line(line: Dictionary, bars: int, at_in: int, ctx: Diction
 		best.append([])
 		back.append([])
 		for p in span:
-			best[i].append(NEG)
-			back[i].append(-1)
+			(best[i] as Array).append(NEG)
+			(back[i] as Array).append(-1)
 	for p in span:
 		if p < 3:  # a line may start on a pickup into its first strong beat, never later than the second eighth past it
 			best[0][p] = _fit(sylls[0], strength.call(p)) - 0.15 * p
@@ -2067,7 +2067,7 @@ static func _pitch_line(notes: Array, at_in: int, ctx: Dictionary, bar: int, rng
 		var m := target
 		if int(notes[i]["stress"]) >= 1 or i == n - 1:
 			var best := 99
-			for pc in pcs:
+			for pc: Variant in pcs:
 				var q := MusicTheory.nearest(int(pc), float(target))
 				if absi(q - target) < absi(best - target):
 					best = q
@@ -2089,16 +2089,16 @@ static func _pitch_line(notes: Array, at_in: int, ctx: Dictionary, bar: int, rng
 ## ([method Singers.center_of]).
 static func _fit_register(phrases: Array, center: int) -> void:
 	var all: Array = []
-	for p in phrases:
-		for n in p["notes"]:
+	for p: Variant in phrases:
+		for n: Variant in p["notes"]:
 			all.append(int(n["midi"]))
 	if all.is_empty():
 		return
 	all.sort()
 	var median := int(all[all.size() / 2])
 	var shift := int(round((center - median) / 12.0)) * 12
-	for p in phrases:
-		for n in p["notes"]:
+	for p: Variant in phrases:
+		for n: Variant in p["notes"]:
 			n["midi"] = int(n["midi"]) + shift
 
 
@@ -2136,17 +2136,17 @@ static func _words_on_notes(line: Dictionary, notes: Array) -> Array:
 			syll_notes.append([nt])
 	var out: Array = []
 	var j := 0
-	for w in words:
+	for w: Dictionary in words:
 		var mine: Array = []
 		for _s in int(w["syllables"]):
 			if j < syll_notes.size():
-				for nt in syll_notes[j]:
+				for nt: Variant in syll_notes[j]:
 					mine.append({"t": float(nt["t"]), "len": float(nt["len"]), "midi": float(nt["midi"])})
 			j += 1
 		if not mine.is_empty():
 			var sung := {"text": String(w["text"]), "notes": mine}
 			# how the note says the word is sung (a `say:` mark, [Lyrics]): its spelling rides with it to the voice
-			for k in ["arpa", "say"]:
+			for k: Variant in ["arpa", "say"]:
 				if w.has(k):
 					sung[k] = w[k]
 			out.append(sung)
@@ -2165,7 +2165,7 @@ static func _singer(seed: int, voices: Dictionary = {}) -> Dictionary:
 	var names: Array = SINGERS.map(func(s: Dictionary) -> String: return String(s["name"]))
 	names.append_array(voices.keys())
 	var name := String(Roll.pick(names, seed, "singer"))
-	for s in SINGERS:
+	for s: Variant in SINGERS:
 		if String(s["name"]) == name:
 			return s
 	return {"kept": name, "name": name} if voices.has(name) else SINGER
@@ -2176,7 +2176,7 @@ static func _sings_as(style: Dictionary, singer: Dictionary, voices: Dictionary)
 	var name := String(singer.get("kept", ""))
 	if name.is_empty() or not voices.has(name):
 		return
-	for k in VoiceLibrary.SINGING:
+	for k: Variant in VoiceLibrary.SINGING:
 		style[k] = float((voices[name] as Dictionary).get(k, style.get(k, 0.0)))
 
 
@@ -2188,7 +2188,7 @@ static func _ref_key(ref: Dictionary) -> Dictionary:
 ## Notes in beats to seconds, swung by [param swing] ([method warp]).
 static func _to_seconds(notes: Array, beat: float, start: float, swing := 0.5) -> Array:
 	var out: Array = []
-	for n in notes:
+	for n: Variant in notes:
 		var d: Dictionary = (n as Dictionary).duplicate()
 		var t := float(n["t"])
 		d["t"] = start + warp(t, swing) * beat
@@ -2210,7 +2210,7 @@ static func warp(t: float, swing: float) -> float:
 
 static func _beats_to_s(beats: Array, beat: float, start: float, swing := 0.5) -> Array:
 	var out: Array = []
-	for b in beats:
+	for b: Variant in beats:
 		out.append(start + warp(float(b), swing) * beat)
 	return out
 
@@ -2222,21 +2222,21 @@ static func _beats_to_s(beats: Array, beat: float, start: float, swing := 0.5) -
 ## A voice's notes in the mix's seconds, for its vocoder to play.
 static func _sung_notes(v: Dictionary) -> Array:
 	var notes: Array = []
-	for p in v["phrases"]:
-		for w in p["words"]:
-			for nt in w["notes"]:
+	for p: Variant in v["phrases"]:
+		for w: Variant in p["words"]:
+			for nt: Variant in w["notes"]:
 				notes.append({"t": float(p["at"]) + float(nt["t"]), "len": float(nt["len"]), "midi": float(nt["midi"])})
 	return notes
 
 
 static func render_spec(score: Dictionary, takes: Array, out_dir: String, mix_name: String, sung_later := false) -> Dictionary:
 	var parts: Array = []
-	for p in score["parts"]:
+	for p: Variant in score["parts"]:
 		parts.append({"key": p["key"], "instrument": p["instrument"], "notes": p["notes"], "level": p["level"],
 			"pan": p["pan"], "fx": p["fx"], "mute": p["mute"]})
 	var vocals: Array = []
 	if not takes.is_empty() or sung_later:
-		for v in score.get("voices", []):
+		for v: Dictionary in score.get("voices", []):
 			var voc := {"key": v["key"], "level": v["level"], "pan": v["pan"], "fx": v["fx"], "mute": v["mute"],
 				"takes": takes.filter(func(t: Dictionary) -> bool: return String(t.get("voice", "vocal")) == String(v["key"]))}
 			if float(v.get("vocoder", 0.0)) > 0.0:

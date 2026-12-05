@@ -118,7 +118,7 @@ static func _read_all() -> Dictionary:
 		found.append([float((d as Dictionary).get("order", 1000.0)), f.get_basename(), d])
 	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and String(a[1]) < String(b[1])))
 	var out := {}
-	for e in found:
+	for e: Variant in found:
 		var row: Dictionary = e[2]
 		row.merge(SCRIPTED.get(String(e[1]), {}), true)
 		out[String(e[1])] = row
@@ -143,12 +143,12 @@ static func takes_settings(key: String) -> bool:
 static func offered(have: Array) -> Array:
 	var out: Array = []
 	var episodic := have.has("episode")
-	for k in REGISTRY:
+	for k: Variant in REGISTRY:
 		var needs: Array = Registry.field(REGISTRY, k, "needs", []) as Array
 		if needs.has("episode") != episodic or (not episodic and not mode_of(k).is_empty()):
 			continue
 		var ok := true
-		for n in needs:
+		for n: Variant in needs:
 			if not have.has(n):
 				ok = false
 		if ok:
@@ -164,7 +164,7 @@ static func mode_of(key: String) -> String:
 ## The keys a picker offers, in registry order: every format no mode owns.
 static func pickable() -> Array:
 	var out: Array = []
-	for k in REGISTRY:
+	for k: Variant in REGISTRY:
 		if mode_of(k).is_empty():
 			out.append(k)
 	return out
@@ -224,10 +224,10 @@ static func pictures_of(key: String, body: String, note := "") -> Array:
 	var made := _script_with(key, "pictures_of_note")
 	if made != null and not note.is_empty():
 		var own_keys := {}
-		for im in out:
+		for im: Variant in out:
 			own_keys[String((im as Dictionary).get("key", ""))] = true
 		var all: Array = []
-		for im in (made.call("pictures_of_note", note, out) as Array):
+		for im: Variant in (made.call("pictures_of_note", note, out) as Array):
 			# (each the part made listed on the Pipeline by its maker's own section, never the Pictures section again)
 			all.append(im if own_keys.has(String((im as Dictionary).get("key", "")))
 				else (im as Dictionary).merged({"made": true}))
@@ -246,7 +246,7 @@ static func pictures_file(key: String, note: String) -> String:
 static func _once(pictures: Array) -> Array:
 	var seen := {}
 	var out: Array = []
-	for im in pictures:
+	for im: Variant in pictures:
 		var k := String((im as Dictionary).get("key", ""))
 		if seen.has(k):
 			continue
@@ -280,11 +280,11 @@ static func _script_with(key: String, method: String) -> GDScript:
 	var path := String(Registry.field(REGISTRY, key, "script", ""))
 	var scripts: Array = [load(path) as GDScript] if not path.is_empty() else []
 	# ...else the first of its parts that says so
-	for p in (REGISTRY.get(key, {}) as Dictionary).get("parts", []):
+	for p: Variant in (REGISTRY.get(key, {}) as Dictionary).get("parts", []):
 		var part_path := FormatPart.script_of(String((p as Dictionary).get("part", "")) if p is Dictionary else "")
 		if not part_path.is_empty():
 			scripts.append(load(part_path) as GDScript)
-	for script in scripts:
+	for script: Variant in scripts:
 		if own != null or script == null:
 			continue
 		for m in (script as GDScript).get_script_method_list():
@@ -314,9 +314,9 @@ static func supports(key: String, frame: String) -> bool:
 ## the controls that answer to it. The key is the caller's (`Director.resolved_format()`), so this
 ## file names no autoload.
 static func show_rows(rows: Dictionary, key: String) -> void:
-	for tag in rows:
+	for tag: Variant in rows:
 		var on := uses(key, String(tag))
-		for row in rows[tag] as Array:
+		for row: Variant in rows[tag] as Array:
 			if is_instance_valid(row):
 				(row as Control).visible = on
 
@@ -330,7 +330,7 @@ static func make(key: String) -> Format:
 		push_warning("ghost: unknown format '%s' - falling back to full frame" % key)
 		key = "full"
 	var row: Dictionary = REGISTRY[key]
-	var v: Format = assemble(row, load(String(row["script"])).new() if row.has("script") else Format.new())
+	var v: Format = assemble(row, (load(String(row["script"])) as GDScript).new() if row.has("script") else Format.new())
 	v.key = key
 	v._assembled = true
 	return v
@@ -339,15 +339,15 @@ static func make(key: String) -> Format:
 ## Document [param doc]'s Environment block as format [param f] shows it: its definition's starting entries placed in it once
 ## (its `environment` part's `start`, [method Surroundings.placed]); the block as it is where the format has no such part.
 static func environment_of(f: Format, doc: Dictionary) -> Variant:
-	var p = f.part_by("environment") if f != null else null
-	return p.placed(doc.get("environment")) if p != null and p.has_method("placed") else doc.get("environment")
+	var p: Object = f.part_by("environment") if f != null else null
+	return p.call(&"placed", doc.get("environment")) if p != null and p.has_method("placed") else doc.get("environment")
 
 
 ## The Environment entries a note shown in format [param key] starts with: its definition's `environment` part's `start` ([]
 ## for none).
 static func environment_start(key: String) -> Array:
 	var row: Dictionary = REGISTRY.get(key, {})
-	for e in row.get("parts", []):
+	for e: Variant in row.get("parts", []):
 		if e is Dictionary and String((e as Dictionary).get("part", "")) == "environment":
 			var st: Variant = ((e as Dictionary).get("settings", {}) as Dictionary).get("start")
 			return st if st is Array else []
@@ -369,11 +369,11 @@ static func read_definition(path: String) -> Dictionary:
 static func assemble(definition: Dictionary, f: Format = null) -> Format:
 	if f == null:
 		f = Format.new()
-	for entry in definition.get("parts", []):
+	for entry: Variant in definition.get("parts", []):
 		var named := String((entry as Dictionary).get("part", "")) if entry is Dictionary else ""
 		var path := FormatPart.script_of(named)
 		var script: Script = load(path) if not path.is_empty() and ResourceLoader.exists(path) else null
-		var made: Variant = script.new() if script != null and script.can_instantiate() else null
+		var made: Variant = (script as GDScript).new() if script != null and script.can_instantiate() else null
 		if not (made is FormatPart):
 			_unknown("part", named)
 			if made is Node:
@@ -383,17 +383,24 @@ static func assemble(definition: Dictionary, f: Format = null) -> Format:
 		var rows: Dictionary = script.get_script_constant_map().get("FIELDS", {})
 		var told: Dictionary = (entry as Dictionary).get("settings", {}) if (entry as Dictionary).get("settings") is Dictionary \
 			else {}
-		for k in told:
+		for k: Variant in told:
 			if not rows.has(k):
 				_unknown("setting", "%s.%s" % [named, k])
-		for k in rows:
+		for k: Variant in rows:
 			part.settings[k] = told[k] if told.has(k) else Registry.field(rows, String(k), "default")
 		part.defined = part.settings.duplicate(true)
 		part.format = f
 		part.name = named
 		f.parts.append(part)
 		f.add_child(part)
+	f._took_parts()
 	return f
+
+
+## Every part told the format's parts are made ([method FormatPart.took_parts]).
+func _took_parts() -> void:
+	for p in parts:
+		p.took_parts()
 
 
 ## The parts this format is made of, in the order its definition names them ([method assemble]). A format whose definition still
@@ -420,7 +427,7 @@ static func answer(key: String, what: String, args: Array = []) -> Variant:
 	var script: GDScript = load(path) as GDScript if not path.is_empty() else null
 	if script != null and script.has_method(what):
 		return script.callv(what, args)
-	for p in row.get("parts", []):
+	for p: Variant in row.get("parts", []):
 		var ps := FormatPart.script_of(String((p as Dictionary).get("part", ""))) if p is Dictionary else ""
 		var s: GDScript = load(ps) as GDScript if not ps.is_empty() else null
 		if s != null and s.has_method(what):
@@ -431,7 +438,7 @@ static func answer(key: String, what: String, args: Array = []) -> Variant:
 ## The settings format [param key]'s definition gives its part [param part_key] ([constant FormatPart.PARTS]): {} where it names
 ## none.
 static func part_settings(key: String, part_key: String) -> Dictionary:
-	for p in (REGISTRY.get(key, {}) as Dictionary).get("parts", []):
+	for p: Variant in (REGISTRY.get(key, {}) as Dictionary).get("parts", []):
 		if p is Dictionary and String((p as Dictionary).get("part", "")) == part_key:
 			return (p as Dictionary).get("settings", {})
 	return {}
@@ -474,6 +481,7 @@ func use_part(key: String, made: FormatPart) -> void:
 	old.free()
 	add_child(made)
 	move_child(made, at)
+	_took_parts()
 
 
 ## This format's part made from [param script] (or a script extending it), null where it has none.
@@ -491,14 +499,14 @@ func part(script: Script) -> FormatPart:
 ## marks `note`, in the definition's order, `defined` what the definition says.
 static func note_rows(key: String) -> Array:
 	var out: Array = []
-	for entry in (REGISTRY.get(key, {}) as Dictionary).get("parts", []):
+	for entry: Variant in (REGISTRY.get(key, {}) as Dictionary).get("parts", []):
 		var named := String((entry as Dictionary).get("part", "")) if entry is Dictionary else ""
 		var path := FormatPart.script_of(named)
 		var script: Script = load(path) if not path.is_empty() and ResourceLoader.exists(path) else null
 		var rows: Dictionary = script.get_script_constant_map().get("FIELDS", {}) if script != null else {}
 		var told: Dictionary = (entry as Dictionary).get("settings", {}) if (entry as Dictionary).get("settings") is Dictionary \
 			else {}
-		for k in rows:
+		for k: Variant in rows:
 			if (rows[k] as Dictionary).get("note", false):
 				out.append({"part": named, "field": String(k), "row": rows[k],
 					"defined": told[k] if told.has(k) else Registry.field(rows, String(k), "default")})
@@ -514,10 +522,10 @@ func take_note(block: Dictionary) -> void:
 	_note_parts = block.duplicate(true)
 	var changed := false
 	for p in parts:
-		var rows: Dictionary = p.get_script().get_script_constant_map().get("FIELDS", {})
+		var rows: Dictionary = (p.get_script() as Script).get_script_constant_map().get("FIELDS", {})
 		var mine: Dictionary = block.get(String(p.name), {}) if block.get(String(p.name)) is Dictionary else {}
 		var now := p.defined.duplicate(true)
-		for k in mine:
+		for k: Variant in mine:
 			if not rows.has(k):
 				_unknown("setting", "%s.%s" % [p.name, k])
 			elif not (rows[k] as Dictionary).get("note", false):
@@ -551,12 +559,12 @@ func _take_document() -> void:
 	var doc: Dictionary = d if d is Dictionary else {}
 	var changed := PackedStringArray()
 	var seen := {}
-	for k in doc:
+	for k: Variant in doc:
 		var h := hash(doc[k])
 		seen[k] = h
 		if not _doc_hashes.has(k) or int(_doc_hashes[k]) != h:
 			changed.append(String(k))
-	for k in _doc_hashes:
+	for k: Variant in _doc_hashes:
 		if not seen.has(k):
 			changed.append(String(k))
 	if Illustrations.revision != _pics_taken:
@@ -581,7 +589,7 @@ func _note_of(doc: Dictionary) -> Dictionary:
 	var block: Dictionary = doc.get("format", {}) if doc.get("format") is Dictionary else {}
 	if block.is_empty():
 		return told
-	for r in note_rows(key):
+	for r: Variant in note_rows(key):
 		var was := String(((r as Dictionary)["row"] as Dictionary).get("was", ""))
 		if was.is_empty() or not block.has(was):
 			continue
@@ -618,7 +626,7 @@ func camera_follow() -> Dictionary:
 	var own := follow_of(key)
 	if own.is_empty():
 		var path := String(get_script().resource_path) if get_script() != null else ""
-		for k in REGISTRY:
+		for k: Variant in REGISTRY:
 			if String(Registry.field(REGISTRY, k, "script", "")) == path:
 				own = follow_of(String(k))
 	return CameraFollow.settings(own, feed.camera_follow if feed != null else {})
@@ -655,7 +663,7 @@ func _assemble_own() -> void:
 		return
 	var s: Script = get_script()
 	while s != null and s != Format:
-		for k in REGISTRY:
+		for k: Variant in REGISTRY:
 			if String((REGISTRY[k] as Dictionary).get("script", "")) == s.resource_path:
 				assemble(REGISTRY[k], self)
 				key = String(k)
@@ -725,7 +733,7 @@ func take_over(outgoing: GhostScene) -> GhostScene:
 
 ## The session's words and their clock, handed over when the karaoke overlay is made. Return true when
 ## this format shows the words itself, and main hides the overlay.
-func bind_captions(subs) -> bool:
+func bind_captions(subs: Variant) -> bool:
 	_words_of = subs
 	_words_n = -1
 	var shown := false
@@ -736,7 +744,7 @@ func bind_captions(subs) -> bool:
 
 ## Per-frame, after the Director has advanced the schedule. [param features] is the
 ## live [AudioFeatures]; [param bookend] is the whole-show fade, 1 except at the ends.
-func advance(features, delta: float, bookend: float) -> void:
+func advance(features: Variant, delta: float, bookend: float) -> void:
 	var t_all := Time.get_ticks_usec()
 	_eye_own()
 	_hand_words()
@@ -1198,7 +1206,7 @@ func part_took(parsed: Dictionary, seed: int, fresh: bool) -> void:
 func part_frame(t: float) -> Dictionary:
 	var fed := part_feeds(t)
 	fed.merge(part_pose(t), true)
-	for k in world_rigs:
+	for k: Variant in world_rigs:
 		var rig: Variant = world_rigs[k]
 		if rig is Object and (rig as Object).has_method("pose"):
 			(rig as Object).call("pose", t, fed.get(k, {}))

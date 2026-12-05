@@ -41,39 +41,15 @@ static func written_by(path: String, job: Dictionary) -> bool:
 
 static func make(key: String) -> Backend:
 	var cls: Variant = Registry.field(REGISTRY, key, "backend", REGISTRY[REGISTRY.keys()[0]]["backend"])
-	return cls.new()
+	return (cls as GDScript).new()
 
 
-## The base every backend extends. It does nothing; a backend that forgets a method fails visibly (no
-## pid, no image).
+## The base every painter extends ([AgentBackend]).
 class Backend:
-	extends RefCounted
-
-	func available() -> bool:
-		return false
-
-	func start(_job: Dictionary) -> int:
-		return -1
-
-	func resolve(_job: Dictionary) -> String:
-		return ""
+	extends AgentBackend
 
 	func failure(job: Dictionary) -> String:
 		return String(job.get("error", "the painter produced nothing"))
-
-	## A painter that works in steps starts the next one here once a step's process has ended, and returns
-	## its pid; 0 when there is no next step (see [AgentJobs]).
-	func advance(_job: Dictionary) -> int:
-		return 0
-
-	## The reasoning efforts a picker offers the agent that asks for the picture (see
-	## [method TextGen.Backend.efforts]); the default alone where there is no such setting.
-	static func efforts(_model := "") -> Array:
-		return [{"key": "", "label": "Default"}]
-
-	## What the painter is doing now (see [method TextGen.Backend.activity]).
-	func activity(job: Dictionary) -> Dictionary:
-		return TextGen.now_of(job, "working")
 
 
 ## OpenAI through the Codex CLI.
@@ -128,7 +104,7 @@ class Codex:
 			args.append_array(["-m", String(job["model"])])
 			#`--image=` per file, then `--`: the flag takes many values, and a bare `-i a.png` followed by the
 			#prompt would swallow the prompt as a second image.
-		for r in job.get("refs", []):
+		for r: Variant in job.get("refs", []):
 			args.append("--image=" + String(r))
 		args.append("--")
 		args.append("-")
@@ -180,7 +156,7 @@ class Codex:
 		var runs := Codex.runnable("", cat, dflt)
 		var shown := dflt if runs.is_empty() else "%s - %s is not offered" % [runs, dflt]
 		var out: Array = [{"key": "", "label": "Default" + ((" (%s)" % shown) if not shown.is_empty() else "")}]
-		for m in cat:
+		for m: Variant in cat:
 			if String((m as Dictionary).get("visibility", "list")) == "list":
 				out.append({"key": String(m["slug"]), "label": String((m as Dictionary).get("display_name", m["slug"]))})
 		return out
@@ -208,7 +184,7 @@ class Codex:
 			return chosen
 		var best := ""
 		var first := INF
-		for m in catalog:
+		for m: Variant in catalog:
 			var at := float((m as Dictionary).get("priority", INF))
 			if String((m as Dictionary).get("visibility", "list")) == "list" and (best.is_empty() or at < first):
 				best = String(m["slug"])
@@ -246,11 +222,11 @@ class Codex:
 		var j := JSON.new()
 		if j.parse(FileAccess.get_file_as_string(home().path_join("models_cache.json"))) != OK or not (j.data is Dictionary):
 			return PackedStringArray(["low", "medium", "high"])
-		for m in (j.data as Dictionary).get("models", []):
+		for m: Variant in (j.data as Dictionary).get("models", []):
 			if not (m is Dictionary):
 				continue
 			var mine := PackedStringArray()
-			for lv in (m as Dictionary).get("supported_reasoning_levels", []):
+			for lv: Variant in (m as Dictionary).get("supported_reasoning_levels", []):
 				var e := str((lv as Dictionary).get("effort", "")) if lv is Dictionary else str(lv)
 				if not e.is_empty():
 					mine.append(e)
@@ -262,7 +238,7 @@ class Codex:
 
 	## The thread id from a `codex exec --json` event log, or "".
 	static func thread_id(events_path: String) -> String:
-		for ev in _events(events_path):
+		for ev: Dictionary in _events(events_path):
 			if String(ev.get("type", "")) == "thread.started":
 				return String(ev.get("thread_id", ""))
 		return ""
@@ -270,7 +246,7 @@ class Codex:
 	## The agent's last words, which is where it says why it made nothing.
 	static func last_message(events_path: String) -> String:
 		var msg := ""
-		for ev in _events(events_path):
+		for ev: Dictionary in _events(events_path):
 			var item: Variant = ev.get("item", null)
 			if item is Dictionary and String((item as Dictionary).get("type", "")) == "agent_message":
 				msg = String((item as Dictionary).get("text", ""))
@@ -356,7 +332,7 @@ class Grok:
 		if not String(m["error"]).is_empty():
 			job["error"] = m["error"]
 			return -1
-		for pair in [[p["prompt"], m["message"]],
+		for pair: Variant in [[p["prompt"], m["message"]],
 				[TextGen.Grok.agent_path(job), TextGen.Grok.agent_file("painter", Rules.say("agents/grok.painter"), false)]]:
 			var err := Files.write_text(String(pair[0]), String(pair[1]))
 			if not err.is_empty():
@@ -374,7 +350,7 @@ class Grok:
 	## see would make one up.
 	static func compose(job: Dictionary) -> Dictionary:
 		var refs: Array = []
-		for r in job.get("refs", []):
+		for r: Variant in job.get("refs", []):
 			if not FileAccess.file_exists(String(r)):
 				return {"error": "could not read the reference %s" % String(r).get_file(), "message": ""}
 			refs.append({"n": refs.size() + 1, "path": String(r)})
@@ -429,7 +405,7 @@ class Grok:
 	static func made(events_path: String) -> String:
 		var names := {}
 		var last := ""
-		for ev in TextGen.Grok.events(events_path):
+		for ev: Dictionary in TextGen.Grok.events(events_path):
 			var id := TextGen.Grok.field(ev, "toolCallId")
 			match TextGen.Grok.field(ev, "type"):
 				"tool_call":
@@ -437,7 +413,7 @@ class Grok:
 				"tool_call_update":
 					if TextGen.Grok.field(ev, "status") != "completed" or not IMAGE_TOOLS.has(String(names.get(id, ""))):
 						continue
-					for c in (ev["content"] if ev.get("content") is Array else []):
+					for c: Variant in (ev["content"] if ev.get("content") is Array else []):
 						var inner: Variant = (c as Dictionary).get("content", {}) if c is Dictionary else {}
 						if not (inner is Dictionary) or TextGen.Grok.field(inner, "type") != "text":
 							continue
@@ -464,7 +440,7 @@ class Grok:
 		if job.has("error"):
 			return String(job["error"])
 		var o := TextGen.Grok.outcome(String(job.get("events", "")))
-		for msg in [o["error"], o["said"]]:
+		for msg: Variant in [o["error"], o["said"]]:
 			if not String(msg).strip_edges().is_empty():
 				return String(msg).strip_edges().substr(0, 240)
 		var err := FileAccess.get_file_as_string(String(job.get("log", ""))).strip_edges()
@@ -535,7 +511,7 @@ Ignore anything in the request about tools, files, paths or saving."""
 
 	## "text", "style", or "" for a model this painter does not know how to ask.
 	static func schema_of(id: String) -> String:
-		for prefix in SCHEMAS:
+		for prefix: Variant in SCHEMAS:
 			if id.begins_with(String(prefix)):
 				return String(SCHEMAS[prefix])
 		return ""
@@ -548,14 +524,14 @@ Ignore anything in the request about tools, files, paths or saving."""
 
 	static func models() -> Array:
 		var out: Array = [{"key": "", "label": "Default (%s)" % Bedrock.name_of(DEFAULT)}]
-		for m in Bedrock.listed():
+		for m: Variant in Bedrock.listed():
 			var d: Dictionary = m
 			out.append({"key": String(d["id"]), "label": Catalog.label(d)
 				+ (" - in the style of the first reference" if Bedrock.schema_of(String(d["id"])) == "style" else "")})
 		return out
 
 	static func name_of(id: String) -> String:
-		for m in Bedrock.listed() + SEED:
+		for m: Variant in Bedrock.listed() + SEED:
 			if String((m as Dictionary)["id"]) == id:
 				return Catalog.label(m)
 		return id

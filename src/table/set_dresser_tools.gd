@@ -172,10 +172,10 @@ func _init(ep: TableEpisode, episode_plan: Dictionary, job_dir: String, name := 
 	_fixed = fixed
 	_fixed_names = FixedTable.names(fixed)
 	_placed_here = FixedTable.placed_by_dresser(fixed)
-	for t in fixed.get("things", []):
+	for t: Variant in fixed.get("things", []):
 		if t is Dictionary:
 			_things.append((t as Dictionary).duplicate(true))
-	for k in (fixed.get("materials", {}) as Dictionary):
+	for k: Variant in (fixed.get("materials", {}) as Dictionary):
 		_materials[String(k)] = (fixed["materials"] as Dictionary)[k]
 	if fixed.get("light") is Dictionary:
 		_merge_light(fixed["light"])
@@ -289,7 +289,7 @@ func _put(args: Dictionary) -> Dictionary:
 		_merge_light(args["light"] as Dictionary)
 	if any_sound:
 		_sound_put = true
-		for k in args["sound"]:
+		for k: Variant in args["sound"]:
 			var v: Variant = (args["sound"] as Dictionary)[k]
 			if v == null:
 				_sound.erase(String(k))
@@ -303,7 +303,7 @@ func _put(args: Dictionary) -> Dictionary:
 		if not _layers_put or (new_layers as Array).is_empty():
 			_layers = []
 		_layers_put = true
-		for l in new_layers:
+		for l: Variant in new_layers:
 			if not (l is Dictionary):
 				continue
 			var layer := (l as Dictionary).duplicate(true)
@@ -318,7 +318,7 @@ func _put(args: Dictionary) -> Dictionary:
 				_layers.append(layer)
 			laid.append(ln)
 	var notes := PackedStringArray()
-	for k in mats:
+	for k: Variant in mats:
 		_materials[String(k).strip_edges()] = mats[k]
 		notes.append_array(_material_troubles(String(k).strip_edges(), mats[k]))
 	if args.get("idea") is String:
@@ -326,7 +326,7 @@ func _put(args: Dictionary) -> Dictionary:
 	var put: Array = []
 	var kept_put: Array = []         # put from the library: proven, so pictured only on a look of its own
 	var junk := 0
-	for t in raw:
+	for t: Variant in raw:
 		if not (t is Dictionary):
 			junk += 1
 			continue
@@ -354,7 +354,7 @@ func _put(args: Dictionary) -> Dictionary:
 		var at := _index_of(nm)
 		if at >= 0:
 			# a thing made again keeps its place on the blueprint, unless it is given one
-			for k in ["at", "turn", "scale", "on"]:
+			for k: Variant in ["at", "turn", "scale", "on"]:
 				if not thing.has(k) and (_things[at] as Dictionary).has(k):
 					thing[k] = (_things[at] as Dictionary)[k]
 			_things[at] = thing
@@ -364,7 +364,7 @@ func _put(args: Dictionary) -> Dictionary:
 			put.append(nm)
 	var aired: Array = []
 	if any_air:
-		for e in air:
+		for e: Variant in air:
 			if not (e is Dictionary):
 				continue
 			var fx := (e as Dictionary).duplicate(true)
@@ -482,7 +482,7 @@ func _library(args: Dictionary) -> Dictionary:
 	if found.is_empty():
 		return {"text": "Nothing kept in the library fits \"%s\": make it yourself." % need}
 	var lines := PackedStringArray(["Kept in the library, closest first - put one with {\"kept\": its name}, and only where this table needs it:"])
-	for e in found:
+	for e: Variant in found:
 		var ed: Dictionary = e
 		var size := String(PropStudio.cached(String(ed["hash"])).get("size", ""))
 		if size.is_empty():
@@ -494,7 +494,7 @@ func _library(args: Dictionary) -> Dictionary:
 				size = PropStudio.size_text(AABB(box.position * k, box.size * k))
 				(b["node"] as Node3D).free()
 		var kinds := PackedStringArray()
-		for m in (ed["materials"] as Dictionary):
+		for m: Variant in (ed["materials"] as Dictionary):
 			var md: Variant = (ed["materials"] as Dictionary)[m]
 			kinds.append("%s (%s)" % [String(m), String((md as Dictionary).get("kind", ""))] if md is Dictionary else String(m))
 		lines.append("- \"%s\"%s: %s; %s"
@@ -508,7 +508,7 @@ func _remove(args: Dictionary) -> Dictionary:
 		else ([args["names"]] if args.get("names") is String else [])
 	var gone := PackedStringArray()
 	var missing := PackedStringArray()
-	for n in names:
+	for n: Variant in names:
 		if _fixed_names.has(String(n).strip_edges().to_lower()):
 			missing.append("%s (one of the show's fixed things, which stay)" % String(n))
 			continue
@@ -551,7 +551,7 @@ func _look_at(args: Dictionary) -> Dictionary:
 		return {"text": "No thing called \"%s\" is on the table. On it: %s." % [nm, _names()], "error": true}
 	var safe := _safe()
 	var built := false
-	for t in safe["things"]:
+	for t: Variant in safe["things"]:
 		built = built or String((t as Dictionary).get("name", "")) == nm
 	if not built:
 		return {"text": "\"%s\" has nothing the builder can make: %s" % [nm, "; ".join(_troubles(_things[_index_of(nm)]))],
@@ -586,12 +586,12 @@ func _set_table(args: Dictionary = {}) -> Dictionary:
 	var lines := PackedStringArray(["The table, from the camera's place - the deck at the %s, %d cards face down in their spread:" %
 		[String(got["deck"]), int(got["cards"])] if not String(got["deck"]).is_empty()
 			else "The table, from the camera's place:"])
-	for st in got.get("stood", []):
+	for st: Variant in got.get("stood", []):
 		var i := _index_of(String((st as Dictionary)["name"]))
 		(st as Dictionary)["worked"] = i >= 0 and built_to_work(_things[i])
 	var stood := stood_lines(got, _numbers())
 	lines.append_array(stood["lines"])
-	for l in got.get("laid", []):
+	for l: Variant in got.get("laid", []):
 		lines.append(laid_line(l))
 	_idle = idle(got)
 	if not waiting.is_empty():
@@ -619,7 +619,7 @@ func _set_table(args: Dictionary = {}) -> Dictionary:
 static func stood_lines(got: Dictionary, numbers: Dictionary = {}) -> Dictionary:
 	var lines := PackedStringArray()
 	var faults := 0
-	for s in got["stood"]:
+	for s: Variant in got["stood"]:
 		var d: Dictionary = s
 		var at: Vector2 = d["at"]
 		if d.get("written") == null:
@@ -638,7 +638,7 @@ static func stood_lines(got: Dictionary, numbers: Dictionary = {}) -> Dictionary
 		faults += int(notes["faults"])
 		lines.append(line + ("" if (notes["lines"] as PackedStringArray).is_empty() else " - " + "; ".join(notes["lines"])))
 	var why: Dictionary = got.get("left_why", {})
-	for n in got["left_off"]:
+	for n: Variant in got["left_off"]:
 		if why.has(String(n)):
 			lines.append("- %s%s: LEFT OFF - nowhere within %d cm of where it was written may it stand (%s)"
 				% [_numbered(numbers, String(n)),
@@ -682,7 +682,7 @@ static func written_notes(d: Dictionary) -> Dictionary:
 ## picture nothing (`gives`) and are not built to be worked (`worked`, [method built_to_work]): there for nobody.
 static func idle(got: Dictionary) -> Array:
 	var out: Array = []
-	for s in got.get("stood", []):
+	for s: Variant in got.get("stood", []):
 		var d: Dictionary = s
 		if d.has("shown") and float(d["shown"]) < OUT_OF_SHOT and (d.get("gives", []) as Array).is_empty() \
 			and not bool(d.get("worked", false)):
@@ -709,7 +709,7 @@ static func built_to_work(t: Dictionary) -> bool:
 static func _worked_parts(parts: Variant) -> bool:
 	if not (parts is Array):
 		return false
-	for p in parts:
+	for p: Variant in parts:
 		if not (p is Dictionary):
 			continue
 		var d: Dictionary = p
@@ -761,7 +761,7 @@ func _blueprint(args: Dictionary) -> Dictionary:
 		given = [given]
 	var moved := PackedStringArray()
 	var notes := PackedStringArray()
-	for e in (given if given is Array else []):
+	for e: Variant in (given if given is Array else []):
 		if not (e is Dictionary):
 			notes.append("an entry that is not {name, at, turn, scale} - left out")
 			continue
@@ -790,7 +790,7 @@ func _blueprint(args: Dictionary) -> Dictionary:
 				thing["at"] = [float(at[0]), float(at[1])]
 			else:
 				notes.append("\"%s\": `at` is two numbers, [x, z] in centimeters - not moved" % nm)
-		for k in ["turn", "scale"]:
+		for k: Variant in ["turn", "scale"]:
 			if d.has(k):
 				if CardsLook._is_num(d[k]):
 					thing[k] = float(d[k])
@@ -843,7 +843,7 @@ func _blueprint(args: Dictionary) -> Dictionary:
 func _plan_lines(got: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	var by_name := {}
-	for s in got.get("stood", []):
+	for s: Variant in got.get("stood", []):
 		by_name[String((s as Dictionary)["name"])] = s
 	var left: Array = got.get("left_off", [])
 	var why: Dictionary = got.get("left_why", {})
@@ -863,7 +863,7 @@ func _plan_lines(got: Dictionary) -> PackedStringArray:
 				% [head, (" (\"%s\", which it is `on`, is not on the table)" % on) if not on.is_empty() else ""])
 			continue
 		var built := {}
-		for t in safe["things"]:
+		for t: Variant in safe["things"]:
 			if String((t as Dictionary).get("name", "")) == nm:
 				built = t
 		if built.is_empty():
@@ -888,7 +888,7 @@ func _plan_lines(got: Dictionary) -> PackedStringArray:
 				PropStudio.cm(float((d["foot"] as Vector2).y) * 0.01), PropStudio.cm(float(d["height"]) * 0.01),
 					_shows(float(d["room"]) * 0.01)]
 			var notes := written_notes(d)
-			for n in notes["lines"]:
+			for n: Variant in notes["lines"]:
 				line += "; " + String(n)
 			if bool(d.get("hands", false)):
 				line += "; it stands in the reader's hands, in front of the cards"
@@ -956,7 +956,7 @@ func _numbers() -> Dictionary:
 ## The things placed on the blueprint, by name - and those yet to be.
 func _placeable() -> PackedStringArray:
 	var out := PackedStringArray()
-	for t in _things:
+	for t: Variant in _things:
 		if _needs_place(t):
 			out.append(String((t as Dictionary).get("name", "")))
 	return out
@@ -964,7 +964,7 @@ func _placeable() -> PackedStringArray:
 
 func _unplaced() -> PackedStringArray:
 	var out := PackedStringArray()
-	for t in _things:
+	for t: Variant in _things:
 		if _needs_place(t) and not _placed(t):
 			out.append(String((t as Dictionary).get("name", "")))
 	return out
@@ -1052,7 +1052,7 @@ func _watch(args: Dictionary) -> Dictionary:
 			% [nm, _effect_names(), _light_names()], "error": true}
 	var safe := _safe()
 	var built := {}
-	for e in safe.get("effects", []):
+	for e: Variant in safe.get("effects", []):
 		if String((e as Dictionary).get("name", "")) == nm:
 			built = e
 	if built.is_empty():
@@ -1067,7 +1067,7 @@ func _watch(args: Dictionary) -> Dictionary:
 		return {"text": "\"%s\" could not be watched: %s" % [nm, String(got["error"])], "error": true}
 	_looks += 1
 	var frames := PackedStringArray()
-	for f in got.get("frames", []):
+	for f: Variant in got.get("frames", []):
 		frames.append(("%.2f s after" % float(f)) if bool(got.get("burst", false)) else ("%d s on" % roundi(float(f))))
 	var lines := PackedStringArray(_describe_air([nm]))
 	lines.append("Four pictures, left to right and down: %s%s." % [", ".join(frames),
@@ -1147,7 +1147,7 @@ func _submit() -> Dictionary:
 ## name - and an empty list takes them all away.
 func _merge_light(d: Dictionary) -> void:
 	_light_put = true
-	for k in d:
+	for k: Variant in d:
 		var key := String(k)
 		var v: Variant = d[k]
 		if v == null:
@@ -1157,7 +1157,7 @@ func _merge_light(d: Dictionary) -> void:
 				_light[key] = []
 				continue
 			var list: Array = (_light.get(key, []) as Array).duplicate(true) if _light.get(key) is Array else []
-			for e in v:
+			for e: Variant in v:
 				var nm := String((e as Dictionary).get("name", "")).strip_edges() if e is Dictionary else ""
 				var at := -1
 				for i in list.size():
@@ -1219,7 +1219,7 @@ func _describe_ride() -> PackedStringArray:
 		out.append("The ride: %s - %s. The camera rides with the table: a faint buzz, a quick jolt at a bump."
 			% [Rides.summary(ride), ", ".join(how)])
 	var moving := PackedStringArray()
-	for t in _safe()["things"]:
+	for t: Variant in _safe()["things"]:
 		var kinds := _moves_in((t as Dictionary).get("parts", []))
 		if not kinds.is_empty():
 			moving.append("%s (%s)" % [String((t as Dictionary).get("name", "")), ", ".join(kinds)])
@@ -1237,7 +1237,7 @@ func _describe_ride() -> PackedStringArray:
 ## The moves among [param parts] (made safe), groups and all: "sways", "a needle", ...
 static func _moves_in(parts: Array) -> PackedStringArray:
 	var out := PackedStringArray()
-	for q in parts:
+	for q: Variant in parts:
 		var d: Dictionary = q
 		if d.get("move") is Dictionary and not (d["move"] as Dictionary).is_empty():
 			var k := String((d["move"] as Dictionary)["kind"])
@@ -1260,7 +1260,7 @@ func _unlight(name: String) -> bool:
 	if low in ["sun", "sky", "clouds", "wind", "birds"] and _light.has(low):
 		_light.erase(low)
 		return true
-	for key in ["through", "lamps", "shadows"]:
+	for key: Variant in ["through", "lamps", "shadows"]:
 		var list: Array = _light.get(key, []) if _light.get(key) is Array else []
 		for i in list.size():
 			if list[i] is Dictionary and String((list[i] as Dictionary).get("name", "")).strip_edges() == name:
@@ -1317,7 +1317,7 @@ func _describe_light() -> PackedStringArray:
 	out.append_array(_describe_wind(light))
 	var in_shot := func(at: Vector3) -> bool: return Cameras.in_shot(cam, fov, at)
 	var lamps_at := {}
-	for l in light["lamps"]:
+	for l: Variant in light["lamps"]:
 		var place := Lights.lamp_place(l, middle, in_shot)
 		lamps_at[String((l as Dictionary)["name"])] = place["at"]
 		if bool(place["moved"]):
@@ -1343,7 +1343,7 @@ func _describe_shadows(light: Dictionary, lamps_at: Dictionary, in_shot: Callabl
 	var stage := {"middle": middle, "bounds": AABB(Vector3(-1.0, -0.1, -0.7), Vector3(2.0, 0.65, 1.3)), "in_shot": in_shot}
 	var s := Lights.sun_dir(light["sun"]) if not (light["sun"] as Dictionary).is_empty() else Vector3.UP
 	out.append("Shadows out of the shot:")
-	for c in casters:
+	for c: Variant in casters:
 		var d: Dictionary = c
 		var meshes := Lights.caster_meshes(d["parts"])
 		var place := Lights.caster_place(d, meshes, light, stage, lamps_at)
@@ -1410,7 +1410,7 @@ func _describe_wind(light: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	var wind: Dictionary = light.get("wind", {})
 	var drifts: Array = []
-	for e in _safe().get("effects", []):
+	for e: Variant in _safe().get("effects", []):
 		if String((e as Dictionary)["kind"]) == "drift":
 			drifts.append(e)
 	if wind.is_empty() and drifts.is_empty():
@@ -1425,7 +1425,7 @@ func _describe_wind(light: Dictionary) -> PackedStringArray:
 	out.append("The wind%s: %d gust%s in the first ten minutes, the strongest %.1f m/s over a breeze of %.1f."
 		% ["" if not wind.is_empty() else " (none written: still air, a faint breath)",
 		n, "" if n == 1 else "s", most, float(p["breeze"])])
-	for d in drifts:
+	for d: Variant in drifts:
 		var e: Dictionary = d
 		if float(e["grip"]) >= 0.999:
 			out.append("  - \"%s\": nothing lying is ever lifted (grip 1)." % String(e["name"]))
@@ -1451,8 +1451,8 @@ func _light_part(name: String) -> bool:
 		return not (light["birds"] as Dictionary).is_empty()
 	if name.to_lower() == "wind":
 		return not (light["wind"] as Dictionary).is_empty()
-	for key in ["through", "lamps", "shadows"]:
-		for e in light[key]:
+	for key: Variant in ["through", "lamps", "shadows"]:
+		for e: Variant in light[key]:
 			if String((e as Dictionary)["name"]) == name:
 				return true
 	return false
@@ -1470,15 +1470,15 @@ func _light_names() -> String:
 			out.append("birds")
 		if not (light["wind"] as Dictionary).is_empty():
 			out.append("wind")
-		for g in light["through"]:
+		for g: Variant in light["through"]:
 			if float((g as Dictionary).get("sway", 0.0)) > 0.0 \
 				and String((g as Dictionary)["kind"]) in ["blinds", "leaves", "fronds", "branches", "awning", "parasol"]:
 				out.append(String((g as Dictionary)["name"]))
-		for l in light["lamps"]:
+		for l: Variant in light["lamps"]:
 			if String((Lights.LAMPS[String((l as Dictionary)["look"])] as Dictionary)["flicker"]) != "steady" \
 				or bool((l as Dictionary).get("failing", false)):
 				out.append(String((l as Dictionary)["name"]))
-		for c in light.get("shadows", []):
+		for c: Variant in light.get("shadows", []):
 			if String(((c as Dictionary)["move"] as Dictionary)["kind"]) != "still":
 				out.append(String((c as Dictionary)["name"]))
 	return ", ".join(out) if not out.is_empty() else "nothing that moves"
@@ -1496,7 +1496,7 @@ func _watch_light(nm: String) -> Dictionary:
 		return {"text": "\"%s\" could not be watched: %s" % [nm, String(got["error"])], "error": true}
 	_looks += 1
 	var frames := PackedStringArray()
-	for f in got.get("frames", []):
+	for f: Variant in got.get("frames", []):
 		frames.append("%.2f s in" % float(f))
 	var lines := PackedStringArray([String(got.get("what", ""))])
 	lines.append("Four pictures, left to right and down: %s." % ", ".join(frames))
@@ -1517,14 +1517,14 @@ func _safe() -> Dictionary:
 func _describe(names: Array) -> PackedStringArray:
 	var safe := _safe()
 	var out := PackedStringArray()
-	for nm in names:
+	for nm: Variant in names:
 		var at := _index_of(String(nm))
 		if at < 0:
 			continue
 		var raw: Dictionary = _things[at]
 		var troubles := _troubles(raw)
 		var built := {}
-		for t in safe["things"]:
+		for t: Variant in safe["things"]:
 			if String((t as Dictionary).get("name", "")) == String(nm):
 				built = t
 				break
@@ -1554,7 +1554,7 @@ func _describe(names: Array) -> PackedStringArray:
 			troubles.append("past the %d triangles a thing may be built of: its last %d part%s left out - fewer points, sides or copies make room" % [
 				Props.MAX_TRIANGLES, over, "" if over == 1 else "s"])
 		var wrote := 0
-		for p in raw.get("parts", []) if raw.get("parts") is Array else []:
+		for p: Variant in raw.get("parts", []) if raw.get("parts") is Array else []:
 			if p is Dictionary:
 				wrote += Props.flames_written(p as Dictionary)
 		if wrote > flames:
@@ -1578,7 +1578,7 @@ func _moves_line(b: Dictionary) -> String:
 		return ""
 	var ride := Rides.plan(Rides.sanitize(_ride), hash([episode.seed, "ride"]))
 	var kinds := {}
-	for m in movers:
+	for m: Variant in movers:
 		var md: Dictionary = m
 		var k := String((md["move"] as Dictionary)["kind"])
 		if not kinds.has(k):
@@ -1586,7 +1586,7 @@ func _moves_line(b: Dictionary) -> String:
 			kinds[k] = {"n": 0, "hz": float(r["w"]) / TAU, "at": md["pivot"]}
 		(kinds[k] as Dictionary)["n"] = int((kinds[k] as Dictionary)["n"]) + 1
 	var out := PackedStringArray()
-	for k in kinds:
+	for k: Variant in kinds:
 		var d: Dictionary = kinds[k]
 		var at: Vector3 = d["at"]
 		var hz := "" if k in ["needle", "rock"] else ", %s times a second" % str(snappedf(float(d["hz"]), 0.1))
@@ -1663,12 +1663,12 @@ func _part_troubles(list: Array, depth: int, budget: Array, path: String, out: P
 		if d.has("warp") and not (d["warp"] is Dictionary):
 			out.append("part %s: its warp is not {\"bend\": ..., ...} - not warped" % where)
 		elif d.get("warp") is Dictionary:
-			for k in (d["warp"] as Dictionary):
+			for k: Variant in (d["warp"] as Dictionary):
 				if not (Props.WARPS.has(String(k)) or String(k) in ["scale", "lean"]):
 					out.append("part %s: \"%s\" is not a warp - ignored" % [where, String(k)])
 		budget[0] = int(budget[0]) - 1
 		var names: Array = d["material"] if d.get("material") is Array else [d.get("material", "")]
-		for m in names:
+		for m: Variant in names:
 			if m is Dictionary:
 				continue
 			var nm := String(m).strip_edges() if m is String else ""
@@ -1697,7 +1697,7 @@ static func _material_troubles(name: String, m: Variant) -> PackedStringArray:
 
 static func _count_parts(parts: Variant) -> int:
 	var n := 0
-	for p in parts if parts is Array else []:
+	for p: Variant in parts if parts is Array else []:
 		n += _count_parts((p as Dictionary)["parts"]) if (p as Dictionary).get("parts") is Array else 1
 	return n
 
@@ -1706,9 +1706,9 @@ static func _count_parts(parts: Variant) -> int:
 func _tally() -> String:
 	var safe := _safe()
 	var lit := 0
-	for t in safe["things"]:
+	for t: Variant in safe["things"]:
 		var f := 0
-		for p in (t as Dictionary).get("parts", []):
+		for p: Variant in (t as Dictionary).get("parts", []):
 			f += Props.flames_of(p as Dictionary)
 		lit += 1 if f > 0 else 0
 	var others := (safe["things"] as Array).size() - lit
@@ -1722,12 +1722,12 @@ func _tally() -> String:
 func _describe_air(names: Array) -> PackedStringArray:
 	var safe := _safe()
 	var out := PackedStringArray()
-	for nm in names:
+	for nm: Variant in names:
 		var at := _effect_of(String(nm))
 		if at < 0:
 			continue
 		var built := {}
-		for e in safe.get("effects", []):
+		for e: Variant in safe.get("effects", []):
 			if String((e as Dictionary).get("name", "")) == String(nm):
 				built = e
 		var troubles := _air_troubles(_effects[at])
@@ -1818,7 +1818,7 @@ func _jumps() -> bool:
 func _air_line(safe: Dictionary) -> String:
 	var parts := PackedStringArray()
 	var bursts := 0
-	for e in safe.get("effects", []):
+	for e: Variant in safe.get("effects", []):
 		var d: Dictionary = e
 		match String(d["kind"]):
 			"fog":
@@ -1848,7 +1848,7 @@ func _effect_of(name: String) -> int:
 
 func _effect_names() -> String:
 	var out := PackedStringArray()
-	for e in _effects:
+	for e: Variant in _effects:
 		out.append(String((e as Dictionary).get("name", "")))
 	return ", ".join(out) if not out.is_empty() else "nothing yet"
 
@@ -1874,7 +1874,7 @@ func _named(name: String) -> int:
 
 func _names() -> String:
 	var out := PackedStringArray()
-	for t in _things:
+	for t: Variant in _things:
 		out.append(String((t as Dictionary).get("name", "")))
 	return ", ".join(out) if not out.is_empty() else "nothing yet"
 

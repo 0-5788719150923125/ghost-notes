@@ -121,21 +121,19 @@ var _vary := 0.0
 var _seed := 0                   # the session's, for each frame's own draws
 
 
-## The pages it frames (the part that answers `the_pages`): what is laid out and where the reading is.
-var typeset: Object:
-	get:
-		if _typeset == null and format != null:
-			_typeset = format.answerer("the_pages")
-		return _typeset
-var _typeset: Object = null
+## The pages it frames (what the part that answers `the_pages` shares): what is laid out and where the reading is.
+var pages: TypesetPages
 
-## The bound book it frames (the part that answers `the_bound_book`): the open spread, the turn, the opening and its eye.
-var bound: Object:
-	get:
-		if _bound == null and format != null:
-			_bound = format.answerer("the_bound_book")
-		return _bound
-var _bound: Object = null
+## The bound book it frames (what the part that answers `the_bound_book` shares): the open spread, the turn, the opening and its
+## eye.
+var book: OpenBook
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+func took_parts() -> void:
+	pages = format.asked("the_pages")
+	book = format.asked("the_bound_book")
+
 
 ## The part that answers `book_reading_at` (a book of frames': the frame read), null for a book read by its words - asked of the
 ## format once and kept.
@@ -150,12 +148,13 @@ var _reading_asked := false
 
 ## The camera that moves it (the format's `page_camera`, [PageCameraPart], reached by its key): how far ahead it looks, and its
 ## row.
-var camera: Object:
+var camera: FormatPart:
 	get:
 		if (_camera == null or not is_instance_valid(_camera)) and format != null:
 			_camera = format.part_by("page_camera")
 		return _camera
-var _camera: Object = null
+
+var _camera: FormatPart = null
 
 ## The views its settings say ([method _take_views]), made once they are known and again as a note changes them: the wide view,
 ## the wide view of a bare spread (null: as any spread), the close view and the closed cover's shot (null: none), and the close
@@ -272,8 +271,8 @@ func settings_changed() -> void:
 	_page_row_read = false
 
 
-func advance(_features, delta: float, _bookend: float) -> void:
-	if typeset == null or typeset._layout == null:
+func advance(_features: Variant, delta: float, _bookend: float) -> void:
+	if pages == null or pages.layout == null:
 		return
 	_views()
 	_frame(delta)
@@ -296,17 +295,17 @@ func _sev() -> float:
 ## How far into the arc of the open spread the reading is: 0 wide, 1 local. A pure function of the
 ## reading position, so a render frames what the live reading framed.
 func _arc() -> float:
-	if bound._turn_t >= 0.0:
+	if book.turn_t >= 0.0:
 		return 0.0                  # the leaf is turning: the whole spread is the subject
-	var r: Dictionary = typeset._reading()
+	var r := pages.reading()
 	if r.is_empty():
 		return 0.0
 	var lo := -1
 	var hi := -1
-	for pg_i in [bound._spread * 2, bound._spread * 2 + 1]:
-		if pg_i < 0 or pg_i >= typeset._layout.pages.size():
+	for pg_i: Variant in [book.spread * 2, book.spread * 2 + 1]:
+		if pg_i < 0 or pg_i >= pages.layout.pages.size():
 			continue
-		var ws: Array = (typeset._layout.pages[pg_i] as Dictionary)["words"]
+		var ws: Array = (pages.layout.pages[pg_i] as Dictionary)["words"]
 		if ws.is_empty():
 			continue
 		lo = int(ws[0]) if lo < 0 else mini(lo, int(ws[0]))
@@ -322,22 +321,22 @@ func _arc() -> float:
 ## a reader's eyes run ahead of the words they say - the springs that keep every move gentle also make it late, and the lead pays
 ## for them. Kept on the open spread: the next spread is the page turn's.
 func _camera_word(ahead_s: float) -> int:
-	var r: Dictionary = typeset._reading()
+	var r := pages.reading()
 	if r.is_empty():
 		return -1
 	var li := int(r["layout"])
-	if typeset._subs == null or not is_instance_valid(typeset._subs):
+	if pages.subs == null or not is_instance_valid(pages.subs):
 		return li
-	var ahead: float = typeset._subs.now() + ahead_s
-	var words: Array = typeset._subs.words
-	var spread: int = bound._spread_of_word(li)
-	for i in range(int(r["sub"]) + 1, mini(typeset._map.size(), words.size())):
+	var ahead: float = heard_now(pages.subs, 0.0) + ahead_s
+	var words := heard_words(pages.subs)
+	var spread := pages.spread_of(li, book.spread)
+	for i in range(int(r["sub"]) + 1, mini(pages.map.size(), words.size())):
 		if float((words[i] as Dictionary).get("t0", INF)) > ahead:
 			break
-		var m := int(typeset._map[i])
+		var m := pages.map[i]
 		if m < 0:
 			continue
-		if bound._spread_of_word(m) != spread:
+		if pages.spread_of(m, book.spread) != spread:
 			break
 		li = m
 	return li
@@ -421,8 +420,8 @@ func _frame(delta: float) -> void:
 	var t := maxf(feed.show_time(), 0.0)
 	_shot.now = t
 	_shot.wander_at = t
-	_shot.eye = bound._cam
-	_shot.page = bound._spread
+	_shot.eye = book.cam
+	_shot.page = book.spread
 	_shot.turn = 0.0
 	_shot.heading = 0.0
 	_shot.pace = 1.0
@@ -435,7 +434,7 @@ func _frame(delta: float) -> void:
 	if _by_page:
 		_fits(_frame_aspect())
 	var wide := _wide_view()
-	var opened: float = bound._open_now()
+	var opened := book.open
 	var close_aim := Vector3.ZERO
 	var close_dist := _close.dist
 	var close_pitch := _close.pitch
@@ -452,7 +451,7 @@ func _frame(delta: float) -> void:
 		# Where the reading is on the spread: its page and its line, in the book's units.
 		var page_x := 0.0
 		var line_z := 0.0
-		var lead := float(camera.lead()) if camera != null else 0.0
+		var lead := float(camera.call(&"lead")) if camera != null else 0.0
 		# a book a pen writes: on the line it writes, looked for as far ahead as the camera looks (`book_writing_at`)
 		var writing: BookKit.WritingAt = format.asked("book_writing_at", [lead], null)
 		if writing != null:
@@ -461,7 +460,7 @@ func _frame(delta: float) -> void:
 		else:
 			var li := _camera_word(lead)
 			if li >= 0:
-				var w: Dictionary = typeset._layout.words[li]
+				var w: Dictionary = pages.layout.words[li]
 				var rect: Rect2 = w["rect"]
 				page_x = -0.5 if int(w["page"]) % 2 == 0 else 0.5
 				line_z = (rect.get_center().y / BookLayout.PAGE.y - 0.5) * BookKit.PAGE_H
@@ -475,7 +474,7 @@ func _frame(delta: float) -> void:
 	if _by_page and _paged_enter != null and cover != null:
 		cover = _entering(cover, t)
 	# (shut over its back it lies on the left, [method BoundBookPart.shut_back]: the same look, mirrored across the spine)
-	var back: bool = opened < 1.0 and bound.shut_back()
+	var back := opened < 1.0 and bool(format.asked("book_shut_back", [], false))
 	if back and cover != null:
 		_shot_back.aim = Vector3(-cover.aim.x, cover.aim.y, cover.aim.z)
 		_shot_back.dist = cover.dist
@@ -514,7 +513,7 @@ func _entering(cover: BookKit.View, t: float) -> BookKit.View:
 	if not _opens_asked:
 		_opens_asked = true
 		_opens_by = format.answerer("book_opens_at") if format != null else null
-	var arrives := float(_opens_by.book_opens_at()) + _enter_end if _opens_by != null else 0.0
+	var arrives := float(_opens_by.call(&"book_opens_at")) + _enter_end if _opens_by != null else 0.0
 	if arrives <= 0.0:
 		return cover                 # nothing says when it opens, or it opened before the show's first frame (a scrub)
 	var e := smoothstep(0.0, 1.0, clampf(t / maxf(arrives, 0.5), 0.0, 1.0))
@@ -534,7 +533,7 @@ const SHUT_LEAD := 2.0
 
 ## The frame the book is shown in, width over height: its eye's stage, sized to the show's frame, else as the show says it.
 func _frame_aspect() -> float:
-	var cam: Camera3D = bound._cam
+	var cam := book.cam
 	if cam != null and cam.is_inside_tree():
 		var size := cam.get_viewport().get_visible_rect().size
 		if size.y > 0.0:
@@ -548,14 +547,14 @@ func _fits(aspect: float) -> void:
 	if not _page_row_read or feed.cameras != _page_rows_seen:
 		_page_row()
 		_aspect_seen = 0.0
-	var on := _standing_of(bound._spread)
-	var next := _standing_of(bound._turn_to if bound._turn_t >= 0.0 else bound._spread + 1)
-	if not is_equal_approx(aspect, _aspect_seen) or not is_equal_approx(bound._cam.fov, _fov_seen) or on != _fit_standing \
-			or next != _fit_next or not is_equal_approx(_sev(), _sev_seen) or bound._spread != _fit_spread:
-		_fit_spread = bound._spread
+	var on := _standing_of(book.spread)
+	var next := _standing_of(book.turn_to if book.turn_t >= 0.0 else book.spread + 1)
+	if not is_equal_approx(aspect, _aspect_seen) or not is_equal_approx(book.cam.fov, _fov_seen) or on != _fit_standing \
+			or next != _fit_next or not is_equal_approx(_sev(), _sev_seen) or book.spread != _fit_spread:
+		_fit_spread = book.spread
 		_sev_seen = _sev()
 		_aspect_seen = aspect
-		_fov_seen = bound._cam.fov
+		_fov_seen = book.cam.fov
 		_fit_standing = on
 		_fit_next = next
 		_take_fits(aspect, _fov_seen, on, next)
@@ -567,7 +566,7 @@ func _standing_of(s: int) -> BookKit.Standing:
 	if not _standing_asked:
 		_standing_asked = true
 		_standing_by = format.answerer("book_standing") if format != null else null
-	return _standing_by.book_standing(s) if _standing_by != null else null
+	return _standing_by.call(&"book_standing", s) if _standing_by != null else null
 
 
 ## Every view fitted to a frame [param aspect] wide for its height through a lens of [param fov] degrees on its short side
@@ -578,15 +577,15 @@ func _standing_of(s: int) -> BookKit.Standing:
 ## open spread's set-up and the last one's (its angles still settling from it), and as far either way as its wander and breath
 ## reach ([method PageCameraPart.setup_of], [method PageCameraPart.wander_reach]).
 func _take_fits(aspect: float, fov: float, on: BookKit.Standing, next: BookKit.Standing) -> void:
-	bound._cam.keep_aspect = Cameras.keep(aspect)
+	book.cam.keep_aspect = Cameras.keep(aspect)
 	var half := Cameras.lens(fov, aspect)
 	var lo := Vector3.ZERO
 	var hi := Vector3.ZERO
 	var breath := 0.0
 	if camera != null:
-		var here: Vector3 = camera.setup_of(bound._spread)
-		var last: Vector3 = camera.setup_of(maxi(bound._spread - 1, 0))
-		var reach: Vector4 = camera.wander_reach(_sev_seen)
+		var here: Vector3 = camera.call(&"setup_of", book.spread)
+		var last: Vector3 = camera.call(&"setup_of", maxi(book.spread - 1, 0))
+		var reach: Vector4 = camera.call(&"wander_reach", _sev_seen)
 		var w := Vector3(reach.x, reach.y, reach.z)
 		lo = here.min(last) - w
 		hi = here.max(last) + w
@@ -627,10 +626,10 @@ func _take_fits(aspect: float, fov: float, on: BookKit.Standing, next: BookKit.S
 ## and one distance (the nearer end's first look's): the foot's looks the first's moved down the page, never farther off.
 func _take_drift(aspect: float, half: Vector2, on: BookKit.Standing, tall: float, lo: Vector3, hi: Vector3, breath: float,
 		room: float) -> void:
-	var lay: BookLayout = typeset._layout
+	var lay := pages.layout
 	if lay != _pages_seen:
 		_take_pages(lay)
-	var s: int = bound._spread
+	var s := book.spread
 	var w := _tall_window if aspect < 1.0 else _window
 	_firm_now = _tall_firm if aspect < 1.0 else _firm
 	var deep := BookKit.PAGE_H * 0.5 + BOARD
@@ -672,9 +671,9 @@ var _read_pitch := 0.0
 
 ## Where layout word [param li]'s line lies down its page (the book's z), within [param deep]; the foot for none.
 func _line_z(li: int, deep: float) -> float:
-	if li < 0 or li >= typeset._layout.words.size():
+	if li < 0 or li >= pages.layout.words.size():
 		return deep
-	var rect: Rect2 = (typeset._layout.words[li] as Dictionary)["rect"]
+	var rect: Rect2 = (pages.layout.words[li] as Dictionary)["rect"]
 	return clampf((rect.get_center().y / BookLayout.PAGE.y - 0.5) * BookKit.PAGE_H, -deep, deep)
 
 
@@ -769,7 +768,7 @@ func _region(from: float, to: float, standing: Array, near := INF) -> PackedVect
 	var z := BookKit.PAGE_H * 0.5 + BOARD
 	var n := minf(near, z)
 	var out := PackedVector3Array([Vector3(from, 0.0, -z), Vector3(to, 0.0, -z), Vector3(from, 0.0, n), Vector3(to, 0.0, n)])
-	for st in standing:
+	for st: Variant in standing:
 		if st == null:
 			if _rise > 0.0:
 				out.append_array([Vector3(from, _rise, _rise_at), Vector3(to, _rise, _rise_at)])
@@ -818,7 +817,7 @@ func _take_pages(lay: BookLayout) -> void:
 	_pages_seen = lay
 	_page_first = PackedInt32Array()
 	_page_last = PackedInt32Array()
-	for pg in lay.pages:
+	for pg: Variant in lay.pages:
 		var ws: Array = (pg as Dictionary)["words"]
 		_page_first.append(int(ws[0]) if not ws.is_empty() else -1)
 		_page_last.append(int(ws[ws.size() - 1]) if not ws.is_empty() else -1)
@@ -828,13 +827,13 @@ func _take_pages(lay: BookLayout) -> void:
 ## right ([method page_wanted]), timed in the words' clock by the open spread's words, the next spread's first word and when
 ## the spread came to lie still.
 func _page_now(opened: float) -> int:
-	var lay: BookLayout = typeset._layout
+	var lay := pages.layout
 	if lay != _pages_seen:
 		_take_pages(lay)
-	if typeset._subs == null or not is_instance_valid(typeset._subs):
+	if pages.subs == null or not is_instance_valid(pages.subs):
 		return -1
-	var now: float = typeset._subs.now()
-	var still: bool = opened >= OPEN and bound._turn_t < 0.0
+	var now := heard_now(pages.subs, 0.0)
+	var still: bool = opened >= OPEN and book.turn_t < 0.0
 	if not still:
 		_still_at = INF
 	elif absf(now - _last_now) > JUMP:
@@ -842,20 +841,20 @@ func _page_now(opened: float) -> int:
 	elif _still_at == INF:
 		_still_at = now
 	_last_now = now
-	var s: int = bound._spread
-	var lead := float(camera.lead()) if camera != null else 0.0
+	var s := book.spread
+	var lead := float(camera.call(&"lead")) if camera != null else 0.0
 	var lift := INF
 	var next := _first_of(2 * s + 2)
 	if next < 0:
 		next = _first_of(2 * s + 3)
 	var t_next := _said_from(next)
 	if t_next < INF:
-		lift = t_next - float(bound._turn_lead())
+		lift = t_next - float(format.asked("book_turn_lead", [], BookKit.TURN_LEAD))
 	else:
 		# nothing more read after this spread (a book's end, or pages the voice never reads): out by its last word's end
 		var last := maxi(_last_of(2 * s), _last_of(2 * s + 1))
-		if last >= 0 and _last_said() <= last and typeset._lay_t.has(last):
-			lift = float(typeset._lay_t[last])
+		if last >= 0 and _last_said() <= last and pages.lay_t.has(last):
+			lift = float(pages.lay_t[last])
 	var left_t0 := _said_from(_first_of(2 * s))
 	var right_t0 := _said_from(_first_of(2 * s + 1))
 	# the drift counted in the spread's words, the camera's word as far ahead as it looks: every spread pans alike, its later
@@ -908,14 +907,14 @@ func _said_from(li: int) -> float:
 	if li < 0:
 		return INF
 	for k in range(li, li + SAID_LOOK):
-		if typeset._lay_t0.has(k):
-			return float(typeset._lay_t0[k])
+		if pages.lay_t0.has(k):
+			return float(pages.lay_t0[k])
 	return INF
 
 
 ## The last layout word the voice is known to say: the last of the spoken words with a printed one.
 func _last_said() -> int:
-	var map: Array = typeset._map
+	var map := pages.map
 	for i in range(map.size() - 1, maxi(map.size() - 1 - SAID_LOOK, -1), -1):
 		if int(map[i]) >= 0:
 			return int(map[i])
@@ -956,8 +955,8 @@ func framing_line() -> String:
 ## The two looks, in the book's units, handed the camera where the book stands in the world.
 func _place_views(wide_aim: Vector3, close_aim: Vector3, wide_dist: float, close_dist: float, wide_pitch: float,
 		close_pitch: float) -> void:
-	var w: float = bound._book.scale.x
-	var at: Vector3 = bound._book.position
+	var w := book.node.scale.x
+	var at := book.node.position
 	_shot.wide_aim = at + wide_aim * w
 	_shot.close_aim = at + close_aim * w
 	_shot.wide_dist = wide_dist * w
@@ -986,13 +985,13 @@ func _camera_row() -> Dictionary:
 func _frame_frames() -> void:
 	var row := _camera_row()
 	var at: BookKit.FrameRead = reading_by.call("book_reading_at")
-	if _lens > 0.0 and not is_equal_approx(bound._cam.fov, _lens):
-		bound._cam.fov = _lens
+	if _lens > 0.0 and not is_equal_approx(book.cam.fov, _lens):
+		book.cam.fov = _lens
 	var wide := _wide_view()
 	var close_aim := wide.aim
 	var close_dist := wide.dist
 	var close_pitch := wide.pitch
-	var k: float = bound._open_now() * (0.0 if at == null or bound._turn_t >= 0.0 else 1.0)
+	var k := book.open * (0.0 if at == null or book.turn_t >= 0.0 else 1.0)
 	if at != null:
 		if at.shot != _shot_i:
 			_draw_shot(at.shot, row, _sev())
@@ -1029,7 +1028,7 @@ func _draw_shot(shot: int, row: Dictionary, sev: float) -> void:
 ## How far the eye stands from a frame [param size] (the book's units) seen from [param pitch] degrees over the page to fill the
 ## shot's share of the frame's height - and, [param whole], near enough no more than [constant CONTAIN] of either axis.
 func _fit(size: Vector2, pitch: float, whole: bool) -> float:
-	var cam: Camera3D = bound._cam
+	var cam := book.cam
 	var half := tan(deg_to_rad(cam.fov) * 0.5)
 	var view: Vector2 = cam.get_viewport().get_visible_rect().size if cam.is_inside_tree() else Vector2(16.0, 9.0)
 	var aspect: float = view.x / maxf(view.y, 1.0)

@@ -32,34 +32,10 @@ extends Node
 ##   - a model sheet ([PuppetSheet]): each drawing is painted after the one it is painted from, and the drawing shown is the
 ##     mood's, else the view's with that mouth (wide falling back to open, open to closed), else the front.
 
+const PuppetFixture := preload("res://tests/stage/puppet_fixture.gd")
+
 var _fails := 0
 var _dir := ""
-
-
-class FakeView extends RefCounted:
-	func matrix(_s: Vector2) -> Transform2D:
-		return Transform2D.IDENTITY
-
-
-class FakeStage extends Node2D:
-	var lens := Lens3D.new()
-	var view := FakeView.new()
-	var size := Vector2(960, 720)
-	var cast := {}
-
-	func _init() -> void:
-		lens.eye = Vector3(0, 0, 4.0)
-		lens.fov = 48.0
-		lens.prepare()
-
-	func unit() -> float:
-		return 720.0
-
-	func actor(id: String):
-		return cast.get(id)
-
-	func actors() -> Array:
-		return cast.values()
 
 
 func _ready() -> void:
@@ -68,7 +44,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	_dir = ProjectSettings.globalize_path("user://puppet_check/fixture")
-	_make_rig(_dir)
+	PuppetFixture.make(_dir)
 	var r := PuppetRig.read_now(_dir)
 	_ok(r.ok(), "the rig reads whole (%s)" % r.error)
 	_ok((r.data["bones"] as Array).size() == 7 and String(r.data["bones"][0]["name"]) == "root", "its bones read, root first")
@@ -149,9 +125,21 @@ func _poses(r: PuppetRig) -> void:
 	_ok(pb.pose_angles("rest").is_empty(), "rest holds nothing")
 
 
+## A stage made here, its cast for the caller to fill: drawn on a scene under this test (where a cartoon's marks go), its
+## lens at the default camera. Free its scene when done.
+func _new_stage() -> StageActs:
+	var stage := StageActs.new()
+	stage.scene = Scene3D.new()
+	add_child(stage.scene)
+	stage.lens = stage.scene.lens
+	stage.lens.eye = Vector3(0, 0, 4.0)
+	stage.lens.fov = 48.0
+	stage.lens.prepare()
+	return stage
+
+
 func _verbs() -> void:
-	var stage := FakeStage.new()
-	add_child(stage)
+	var stage := _new_stage()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 3
 	var a: Cast.Actor = Cast.make("puppet", rng, {"id": "a", "kind": "puppet", "rig": _dir, "height": 1.0, "at": [-0.5, -0.7, 0]})
@@ -199,7 +187,7 @@ func _verbs() -> void:
 	for i in 30:
 		pa.step(1.0 / 30.0, a.pos)
 	_ok(pa._jaw < 0.05, "stopping shuts it")
-	stage.free()
+	stage.scene.free()
 
 
 func _checks() -> void:
@@ -359,8 +347,7 @@ func _story() -> void:
 	_ok(spans.size() == 2 and spans.all(func(sp: Dictionary) -> bool: return String(sp["action"]) == "move" and not bool(sp["args"]["turn"])),
 		"it never turns round: its moves keep their way and a turn aimed at it is dropped")
 	# emerge, arc, change on a stage
-	var stage := FakeStage.new()
-	add_child(stage)
+	var stage := _new_stage()
 	var rng := RandomNumberGenerator.new()
 	var body: Cast.Actor = Cast.make("puppet", rng,
 		{"id": "body", "kind": "puppet", "rig": _dir, "height": 1.0, "at": [0.0, -0.7, 0]})
@@ -387,12 +374,12 @@ func _story() -> void:
 	var ch := Actions.make("change", {"picture": "room_open"}, rng)
 	ch.begin(stage, [set_a])
 	_ok((set_a as Cast.BackdropActor).picture == "room_open", "change swaps a backdrop's picture")
-	stage.free()
+	stage.scene.free()
 	var walker := PuppetRig.read_now(_dir)
 	walker.drawings = {"front": walker, "side": walker}
 	var pb := PuppetBody.new(walker, 3, 1.0)
-	_ok((pb._cels["side"] as PuppetBody.Cel).walks, "a profile with two legs walks on them")
-	_ok(not (pb._cels["front"] as PuppetBody.Cel).walks, "control: a front does not")
+	_ok((pb._cels["side"] as PuppetCel).walks, "a profile with two legs walks on them")
+	_ok(not (pb._cels["front"] as PuppetCel).walks, "control: a front does not")
 	walker.drawings = {}
 
 
@@ -438,39 +425,6 @@ func _board() -> Dictionary:
 	return {"name": "t", "loop": false, "sequence": [
 		shot.call(5.0, [{"from": 0.5, "to": 2.0, "action": "talk", "target": "x"}]),
 		shot.call(5.0, [{"from": 1.0, "to": 2.0, "action": "strike", "target": "x", "args": {"at": "y"}}])]}
-
-
-## A rig as rig.py writes one: a 64 x 64 body on a root, a head, an arm and a hand to the left, two legs, and a jaw over a square
-## of mouth on the head.
-func _make_rig(dir: String) -> void:
-	DirAccess.make_dir_recursive_absolute(dir)
-	for name in ["skin", "jaw"]:
-		var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
-		img.fill(Color(0.2, 0.8, 0.3, 1.0) if name == "skin" else Color(0.8, 0.2, 0.2, 1.0))
-		img.save_png(dir.path_join(name + ".png"))
-	var pts := [4, 4, 60, 4, 60, 60, 4, 60, 32, 32, 16, 16, 48, 16, 16, 48, 48, 48]
-	var tris := [0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4, 0, 5, 4, 1, 6, 4, 3, 7, 4, 2, 8, 4]
-	var ws: Array = []
-	for i in pts.size() / 2:
-		ws.append([[0, 0.5], [1, 0.5]] if i % 2 == 0 else [[2, 0.25], [3, 0.75]])
-	var rig := {"version": 1, "size": [64, 64], "top": 4, "ground": 60, "faces": "front",
-		"bones": [
-			{"name": "root", "parent": "", "head": [32, 60], "tail": [32, 40], "role": "body", "side": ""},
-			{"name": "head", "parent": "root", "head": [32, 40], "tail": [32, 8], "role": "head", "side": ""},
-			{"name": "arm_l", "parent": "root", "head": [24, 40], "tail": [8, 40], "role": "arm", "side": "left"},
-			{"name": "hand_l", "parent": "arm_l", "head": [8, 40], "tail": [4, 30], "role": "hand", "side": "left"},
-			{"name": "leg_l", "parent": "root", "head": [26, 56], "tail": [20, 62], "role": "leg", "side": "left"},
-			{"name": "leg_r", "parent": "root", "head": [38, 56], "tail": [44, 62], "role": "leg", "side": "right"},
-			{"name": "jaw", "parent": "head", "head": [32, 24], "tail": [32, 30], "role": "jaw", "side": ""}],
-		"layers": [
-			{"name": "body", "image": "skin.png", "points": pts, "tris": tris, "weights": ws},
-			{"name": "jaw", "image": "jaw.png", "points": [24, 24, 40, 24, 40, 32, 24, 32], "tris": [0, 1, 2, 0, 2, 3],
-				"weights": [[[6, 1.0]], [[6, 1.0]], [[6, 1.0]], [[6, 1.0]]]}],
-		"cavity": {"color": "#200808", "bone": "head"}, "eyes": [], "mouth": {"hinge": [32, 24], "open": 12.0, "drop": 4.0},
-		"poses": {}, "about": "a fixture"}
-	var f := FileAccess.open(dir.path_join("rig.json"), FileAccess.WRITE)
-	f.store_string(JSON.stringify(rig))
-	f.close()
 
 
 func _ok(cond: bool, what: String) -> void:

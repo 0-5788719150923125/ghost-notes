@@ -75,7 +75,7 @@ static func _render(part: Variant, vars: Dictionary, where: String) -> String:
 	if not (part is Array):
 		return "" if part == null else fill(str(part), vars, where)
 	var out := PackedStringArray()
-	for item in part:
+	for item: Variant in part:
 		if item == null:
 			out.append("")
 		elif item is Dictionary:
@@ -97,7 +97,7 @@ static func _render(part: Variant, vars: Dictionary, where: String) -> String:
 				if not (list is Array):
 					missing.append("%s: %s (a list)" % [where, String(d["each"])])
 					continue
-				for e in list:
+				for e: Variant in list:
 					var mine := vars.duplicate()
 					if e is Dictionary:
 						mine.merge(e, true)
@@ -113,23 +113,26 @@ static func _render(part: Variant, vars: Dictionary, where: String) -> String:
 
 ## Whether every flag of [param when] (a name, "!name", or a list of them) holds in [param vars].
 static func _all(when: Variant, vars: Dictionary) -> bool:
-	for w in (when if when is Array else [when]):
+	for w: Variant in (when if when is Array else [when]):
 		var name := String(w).strip_edges()
 		var want := not name.begins_with("!")
-		if _truthy(vars.get(name.trim_prefix("!"))) != want:
+		if truthy(vars.get(name.trim_prefix("!"))) != want:
 			return false
 	return true
 
 
-static func _truthy(v: Variant) -> bool:
+## Whether [param v] counts as set: true, a number not 0, a word, list or map not empty, anything else not null.
+static func truthy(v: Variant) -> bool:
 	if v is bool:
 		return v
 	if v is String or v is StringName:
 		return not String(v).is_empty()
 	if v is int or v is float:
 		return v != 0
-	if v is Array or v is PackedStringArray or v is Dictionary:
-		return not v.is_empty()
+	if v is Dictionary:
+		return not (v as Dictionary).is_empty()
+	if v is Array or v is PackedStringArray:
+		return not Array(v).is_empty()
 	return v != null
 
 
@@ -150,7 +153,7 @@ static func fill(text: String, vars: Dictionary, where := "") -> String:
 		var m := _rx_section.search(s)
 		if m == null:
 			break
-		var on := _truthy(vars.get(m.get_string(2)))
+		var on := truthy(vars.get(m.get_string(2)))
 		var keep := on if m.get_string(1) == "#" else not on
 		s = s.substr(0, m.get_start()) + (m.get_string(3) if keep else "") + s.substr(m.get_end())
 	var out := ""

@@ -61,15 +61,15 @@ var _mode_pos: Array = []        # spectral position each mode is driven by
 ## What this scene can be told ([method GhostScene.number]): a storyboard entry's `set`, by name;
 ## a setting not told is drawn from the seed.
 const FIELDS := {
-	"density": {"label": "Density", "type": "num", "range": [0.62, 1.0], "default": null,
+	"density": {"label": "Density", "type": "number", "range": [0.62, 1.0], "default": null,
 		"blurb": "How many of the city's lots hold a spire rather than a plaza or a gap."},
-	"downtown": {"label": "Downtown", "type": "num", "range": [-0.55, 0.9], "default": null,
+	"downtown": {"label": "Downtown", "type": "number", "range": [-0.55, 0.9], "default": null,
 		"blurb": "Whether the tall towers ring the edge, spread evenly, or cluster downtown."},
-	"distance": {"label": "Camera distance", "type": "num", "range": [12.5, 16.0], "default": null,
+	"distance": {"label": "Camera distance", "type": "number", "range": [12.5, 16.0], "default": null,
 		"blurb": "How far back the camera stands from the city."},
-	"pitch": {"label": "Camera pitch", "type": "num", "range": [0.48, 0.68], "default": null,
+	"pitch": {"label": "Camera pitch", "type": "number", "range": [0.48, 0.68], "default": null,
 		"blurb": "How steeply the camera looks down on the city."},
-	"sun_height": {"label": "Sun height", "type": "num", "range": [0.34, 0.5], "default": null,
+	"sun_height": {"label": "Sun height", "type": "number", "range": [0.34, 0.5], "default": null,
 		"blurb": "How high the sun stands over the city."},
 }
 
@@ -167,7 +167,7 @@ func update(f: AudioFeatures, delta: float) -> void:
 	var burst: float = 1.0 + 3.5 * exp(-_life * 0.7)
 	_maturity = minf(1.0, _maturity + delta * 0.05 * burst)
 	var ease := 1.0 - exp(-3.0 * delta * burst)
-	for spire in _spires:
+	for spire: Variant in _spires:
 		var target: float = clampf((_maturity - float(spire.delay)) / 0.35, 0.0, 1.0)
 		spire.grow = lerpf(float(spire.grow), target, ease)
 	_light_az += delta * 0.03 * _light_dir
@@ -189,7 +189,7 @@ func update(f: AudioFeatures, delta: float) -> void:
 	job.mode_pos = _mode_pos
 	job.dist = _dist
 	var sp: Array = []
-	for s in _spires:
+	for s: Variant in _spires:
 		sp.append((s as Dictionary).duplicate())
 	job.spires = sp
 	job.win_col = _win_col
@@ -251,7 +251,7 @@ class SpireJob:
 		shadow.build(ldir, Vector3(-terrain.half, -terrain.relief, -terrain.half),
 			Vector3(terrain.half, terrain.relief + 3.5, terrain.half))
 		if reveal >= 0.02:
-			for spire in spires:
+			for spire: Variant in spires:
 				var g: float = clampf(float(spire.grow), 0.0, 1.0)
 				var height: float = float(spire.height) * (0.78 + 0.34 * Nonlinear.apply("spike", _band(float(spire.t)), 1.4))
 				# Only the part above the ground casts a shadow (the base is sunk `embed` into the
@@ -278,12 +278,12 @@ class SpireJob:
 		# together, so the land occludes the buried bases and spires occlude one another.
 		var faces: Array = terrain.collect_surface(lens, u, lit, life, shadow)
 		if reveal >= 0.02:
-			for spire in spires:
+			for spire: Variant in spires:
 				if float(spire.grow) >= 0.05:
 					_emit_spire(faces, spire, ldir, lit, shadow, embed)
 		faces = TriBatch.painter_sort(faces)
 		var tb := TriBatch.new()
-		for fc in faces:
+		for fc: Dictionary in faces:
 			if fc.has("flat"):                               # window / cornice detail poly (flat color)
 				tb.mark_run(false, RID())
 				tb.poly(fc.poly, fc.flat)

@@ -21,18 +21,18 @@ const PARK := Vector2(BookLayout.PAGE.x * 2.0 + 260.0, BookLayout.PAGE.y * 0.08)
 const LIE := Vector2(W_M * 1.24, W_M * 0.3)
 const LIE_TOWARD := Vector3(0.22, 0.0, -1.0)
 
-var _format: Object
-var _bound: Object = null
+var _format: Format
+var _bound: BoundBookPart = null
 
 
-func _init(f: Object) -> void:
+func _init(f: Format) -> void:
 	_format = f
 
 
 ## The bound book (the part that answers `the_bound_book`).
-func bound() -> Object:
+func bound() -> BoundBookPart:
 	if _bound == null and _format != null:
-		_bound = _format.answerer("the_bound_book")
+		_bound = _format.answerer("the_bound_book") as BoundBookPart
 	return _bound
 
 

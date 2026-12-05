@@ -296,7 +296,7 @@ func _snapshot_words() -> void:
 	var live: Array = _state.words
 	_mutex.lock()
 	_words_snapshot = []
-	for w in live:
+	for w: Variant in live:
 		_words_snapshot.append((w as Dictionary).duplicate())
 	_words_dirty = true
 	_mutex.unlock()

@@ -33,7 +33,7 @@ static func place_of(d: Variant) -> Dictionary:
 	var out := {}
 	if not (d is Dictionary):
 		return out
-	for k in PLACE_FIELDS:
+	for k: Variant in PLACE_FIELDS:
 		var v: Variant = (d as Dictionary).get(k)
 		if not (v is float or v is int):
 			continue
@@ -49,7 +49,7 @@ static func place_of(d: Variant) -> Dictionary:
 static func places_of(block: Dictionary, names: Array) -> Dictionary:
 	var out := {}
 	var src: Dictionary = block.get("places", {}) if block.get("places") is Dictionary else {}
-	for name in src:
+	for name: Variant in src:
 		if names.has(String(name)):
 			var p := place_of(src[name])
 			if not p.is_empty():
@@ -60,7 +60,7 @@ static func places_of(block: Dictionary, names: Array) -> Dictionary:
 ## The names a note places the things of [param spec] by (each thing's `placed_as`, else its role), in order.
 static func place_names(spec: Dictionary) -> Array:
 	var out: Array = []
-	for t in spec.get("things", []):
+	for t: Variant in spec.get("things", []):
 		var th: Dictionary = t
 		var n := String(th.get("placed_as", th.get("role", th.get("key", ""))))
 		if not out.has(n):
@@ -94,11 +94,11 @@ static func box_of(n: Node3D) -> AABB:
 ## The set's things and their copies, each as written (a copy over its thing).
 static func each_thing(things: Array) -> Array:
 	var out: Array = []
-	for t in things:
+	for t: Variant in things:
 		if not (t is Dictionary):
 			continue
 		out.append(t)
-		for c in (t as Dictionary).get("copies", []):
+		for c: Variant in (t as Dictionary).get("copies", []):
 			var own: Dictionary = (t as Dictionary).duplicate()
 			own.erase("copies")
 			own.merge(c if c is Dictionary else {"key": String(c)}, true)

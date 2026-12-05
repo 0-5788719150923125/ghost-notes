@@ -125,21 +125,21 @@ static func _read_all() -> Dictionary:
 		if not (d is Dictionary) or not (d as Dictionary).has("sounds") or not (d as Dictionary).has("blurb"):
 			push_error("Synth: %s is no sound set (a blurb and its sounds at least)" % f)
 			continue
-		for k in (d["sounds"] as Dictionary):
+		for k: Variant in (d["sounds"] as Dictionary):
 			var r: Dictionary = d["sounds"][k]
 			var plays := [String(r.get("play", ""))]
 			# a row laid over the recipe ([SynthPlace]) may play otherwise, or over it
-			for row in (r.get("each", {}) as Dictionary).values():
-				for f2 in ["play", "over"]:
+			for row: Variant in (r.get("each", {}) as Dictionary).values():
+				for f2: Variant in ["play", "over"]:
 					if (row as Dictionary).has(f2):
 						plays.append(String(row[f2]))
-			for play in plays:
+			for play: Variant in plays:
 				if not PLAYS.has(play):
 					push_error("Synth: %s's sound '%s' is played by '%s', which is no play (%s)"
 						% [f, k, play, ", ".join(PLAYS.keys())])
 		out[f.get_basename()] = d
 	# a sound made ahead is made by its set's rows, read by its host as well
-	for play in PLAYS:
+	for play: Variant in PLAYS:
 		if String(PLAYS[play]["when"]) == "made" and not out.has(String(PLAYS[play]["set"])):
 			push_error("Synth: the play '%s' is made by the set '%s', which is not in %s" % [play, PLAYS[play]["set"], DIR])
 	return out
@@ -163,11 +163,11 @@ static func number(set_key: String, name: String) -> float:
 static func marked(set_key: String) -> Dictionary:
 	var out := {}
 	var s: Dictionary = (SETS.get(set_key, {}) as Dictionary).get("sounds", {})
-	for k in s:
+	for k: Variant in s:
 		var r: Dictionary = s[k]
 		if r.has("mark"):
 			out[k] = {"label": String(r.get("label", k)), "blurb": String(r.get("blurb", "")),
-				"secs": float(r["mark"]["secs"]), "tail": float(r["mark"].get("tail", 0.0))}
+				"secs": float(r["mark"]["secs"]), "tail": float((r["mark"] as Dictionary).get("tail", 0.0))}
 	return out
 
 
@@ -228,7 +228,7 @@ func _init(set_key: String, plan: Object = null, middle_x := 0.0) -> void:
 	_beds = PackedStringArray(_set.get("beds", []))
 	kit = SynthVoices.new(rate, int(_set.get("voices", 40)), int(_set.get("bursts", 12)), int(_set.get("seed", 1)), ears)
 	var n := [0, 0, 0]
-	for k in _sounds:
+	for k: Variant in _sounds:
 		var r: Dictionary = _sounds[k]
 		var row: Dictionary = PLAYS.get(String(r.get("play", "")), {})
 		_slot[k] = n.duplicate()
@@ -307,7 +307,7 @@ func stop() -> void:
 func restart(t: float) -> void:
 	_at = t
 	kit.reset()
-	for k in _sounds:
+	for k: Variant in _sounds:
 		var o: Array = _slot[k]
 		match String((_sounds[k] as Dictionary).get("play", "")):
 			"doppler":
@@ -348,7 +348,7 @@ func _take_plan(from_now := false) -> void:
 	_plan = _plan_of.call("sound_plan")
 	# what lasts, apart: looked through every step, where the one-shots (a key a character) are walked once
 	_lasting = []
-	for it in _plan:
+	for it: Variant in _plan:
 		if float((it as Dictionary).get("t1", -INF)) > float(it["t"]):
 			_lasting.append(it)
 	_next = 0
@@ -377,7 +377,7 @@ func render(n: int) -> PackedVector2Array:
 ## What goes on at show time [param t] of the plan's lasting sounds: `[item, u]` each, u the seconds into it.
 func _going(t: float) -> Array:
 	var out: Array = []
-	for it in _lasting:
+	for it: Variant in _lasting:
 		var d: Dictionary = it
 		var t1 := float(d.get("t1", -INF))
 		if t1 > float(d["t"]) and t >= float(d["t"]) and t < t1:
@@ -397,13 +397,13 @@ func _run(out: PackedVector2Array, i: int, m: int, t0: float, spawn: Array) -> v
 	var going := _going(t0)
 	# what the going silences, then each going sound and each bed made ready for this step
 	var silenced := {}
-	for g in going:
+	for g: Variant in going:
 		var r: Dictionary = _sounds.get(String((g[0] as Dictionary)["kind"]), {})
 		if String(r.get("play", "")) == "quiet":
-			for s in r.get("silences", []):
+			for s: Variant in r.get("silences", []):
 				silenced[String(s)] = true
 	var runs: Array = []
-	for g in going:
+	for g: Variant in going:
 		var gk := String((g[0] as Dictionary)["kind"])
 		if not _sounds.has(gk):
 			_unknown(gk)
@@ -428,7 +428,7 @@ func _run(out: PackedVector2Array, i: int, m: int, t0: float, spawn: Array) -> v
 			kit.mix()
 			l = kit.left
 			r = kit.right
-		for p in beds:
+		for p: Variant in beds:
 			match int(p["play"]):
 				_RECEIVER:
 					var s := _receiver(p)
@@ -444,7 +444,7 @@ func _run(out: PackedVector2Array, i: int, m: int, t0: float, spawn: Array) -> v
 					if not is_nan(s):
 						l += s * float(p["ex"])
 						r += s * float(p["ey"])
-		for p in runs:
+		for p: Variant in runs:
 			var u := float(p["u"]) + float(k) * dt
 			match int(p["play"]):
 				_TONES:
@@ -540,9 +540,9 @@ func _begin(what: String, item: Dictionary) -> void:
 		"voices":
 			var drawn := {}
 			var draws: Dictionary = r.get("draw", {})
-			for name in draws:
+			for name: Variant in draws:
 				drawn[name] = _val(draws[name], item, drawn)
-			for v in r["voices"]:
+			for v: Variant in r["voices"]:
 				voice(v, item, drawn, to)
 		"dtmf":
 			SynthKinds.dtmf(self, r, item, to)
@@ -599,7 +599,7 @@ func _ready(k: String, item: Dictionary, u: float, m: int, going: Array, silence
 		"tones":
 			p["play"] = _TONES
 			var tones: Array = []
-			for tn in r["tones"]:
+			for tn: Variant in r["tones"]:
 				var td: Dictionary = tn
 				var own := String(td.get("clock", "")) == "item"
 				var hz := _val(td["hz"], item)
@@ -614,7 +614,7 @@ func _ready(k: String, item: Dictionary, u: float, m: int, going: Array, silence
 				gate = gs.get(pick, {})
 			p["cycle"] = _val(gate["cycle"], item) if gate.has("cycle") else 0.0
 			var spans := PackedFloat64Array()
-			for sp in gate.get("on", []):
+			for sp: Variant in gate.get("on", []):
 				spans.append(_val(sp[0], item))
 				spans.append(_val(sp[1], item))
 			p["spans"] = spans
@@ -669,7 +669,7 @@ func _ready(k: String, item: Dictionary, u: float, m: int, going: Array, silence
 		"receiver":
 			p["play"] = _RECEIVER
 			var hiss := ReceiverSound.HISS
-			for g in going:
+			for g: Variant in going:
 				if String((g[0] as Dictionary)["kind"]) == String(r["opened_by"]):
 					hiss = ReceiverSound.HISS_OPEN * ReceiverSound.receiver_level(g[0], float(g[1])) * 0.6 + ReceiverSound.HISS
 			if silenced.has(k):
@@ -978,7 +978,7 @@ var _made_levels := {}                # ...and each one's level, dB over as made
 ## the same file is kept.
 func take_made(made: Dictionary) -> void:
 	_made_levels = {}
-	for k in made:
+	for k: Variant in made:
 		_made_levels[k] = float((made[k] as Dictionary).get("level", 0.0))
 		var wav := String((made[k] as Dictionary).get("wav", ""))
 		var stamp := "%s@%d" % [wav, FileAccess.get_modified_time(wav)]
@@ -994,7 +994,7 @@ func land_made() -> void:
 	if _made_jobs.is_empty():
 		return
 	var fresh := clips.duplicate()
-	for k in _made_jobs.keys():
+	for k: Variant in _made_jobs.keys():
 		var job: Dictionary = _made_jobs[k]
 		if not WorkerThreadPool.is_task_completed(int(job["task"])):
 			continue

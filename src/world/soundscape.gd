@@ -183,25 +183,25 @@ static func describe() -> String:
 	lines.append("THE SOUND (`sound`): {\"why\", \"wind\", \"water\", \"rain\", \"fire\", \"stream\", \"insects\", \"creatures\"} - what the place sounds like behind the reader's voice, every part optional. Leave `sound` out, or a part of it, for a quiet room: the reader alone, as every earlier table was.")
 	lines.append("- why: a few words - where this is, heard.")
 	lines.append("- wind: {\"through\", \"level\" 0-1, \"lulls\" 0-1 (0 a constant wind, 1 dying away to nothing between its gusts), \"from\"} - %s. through:" % String(LAYERS["wind"]))
-	for k in THROUGH:
+	for k: Variant in THROUGH:
 		lines.append("  - %s: %s" % [k, String(THROUGH[k])])
 	lines.append("  level: how loud it is beside the rest (0.7 when left out). A table whose light has a wind is heard only if `wind` is here: give it whenever the wind moving the table should be heard. WHERE IT IS HEARD: out in the open the wind is louder on the side it blows from, and the balance moves as a gust veers - nothing to write. Within walls it is heard where it gets in: give \"from\" for that opening (an open window on the reader's right is \"right\"), and it stays there. With NO wind in the light - the table in still air - a wind given here is one outside, felt by nothing on the table: give it \"strength\" 0-1, \"gusts\" 0-1 and \"every\" (seconds) as the light's wind takes them (a storm beyond the shutters, a gale round a lighthouse).")
 	lines.append("- water: {\"kind\", \"size\" 0-1 (calm to rough), \"from\", \"distance\" 0-1} - %s. kind:"
 		% String(LAYERS["water"]))
-	for k in WATERS:
+	for k: Variant in WATERS:
 		lines.append("  - %s: %s" % [k, String(WATERS[k])])
 	lines.append("- rain: {\"on\", \"strength\" 0-1 (a few drops to a downpour)} - %s. on:" % String(LAYERS["rain"]))
-	for k in RAINS:
+	for k: Variant in RAINS:
 		lines.append("  - %s: %s" % [k, String((RAINS[k] as Dictionary)["about"])])
 	lines.append("- fire: {\"size\" 0-1 (a few embers to a roaring blaze), \"from\", \"distance\" 0-1} - %s: it roars, hisses and crackles, and a gust fans it." % String(LAYERS["fire"]))
 	lines.append("- stream: {\"size\" 0-1 (a trickle to a rushing brook), \"from\", \"distance\" 0-1} - %s."
 		% String(LAYERS["stream"]))
 	lines.append("- insects: {\"kind\", \"strength\" 0-1, \"amount\" 0-1 (a lone one to a field of them), \"pitch\" 0-1 (low to high), \"pace\" 0-1 (slow to quick)} - %s. kind:" % String(LAYERS["insects"]))
-	for k in INSECTS:
+	for k: Variant in INSECTS:
 		lines.append("  - %s: %s" % [k, String(INSECTS[k])])
 	lines.append("- ride: {\"level\" 0-1} - %s. Heard only on a table with a `ride`: give it whenever the ride should be heard - a train's rumble and its wheels knocking, a cart's jolting, an airplane's drone (0.6 when left out)." % String(LAYERS["ride"]))
 	lines.append("- creatures: [{\"name\", \"size\" 0-1, \"breath\" 0-1, \"calls\", \"count\" 1-%d, \"rate\", \"side\" -1..1, \"near\" 0-1, \"awake\" [start, end], \"over\"}, ...] - %s; at most %d. What it sounds like is its numbers: `size` from small, quick and high (0) to large, slow and deep (1); `breath` from clear (0) to breathy (1); `calls`, the sounds it makes, any of:" % [MAX_BODIES, String(LAYERS["creatures"]), MAX_CREATURES])
-	for k in CALLS:
+	for k: Variant in CALLS:
 		lines.append("  - %s: %s" % [k, String((CALLS[k] as Dictionary)["about"])])
 	lines.append("  count: how many of them there are, each its own voice; rate: about how many calls a minute each makes when lively, fewer when drowsy, in uneven bunches; side: where they are, -1 the reader's far left to 1 the far right; near: 0 far off to 1 close by the table - quieter and duller far off; awake: how lively they are at the start and at the end, 0 fast asleep (snores and purrs) to 1 wide awake (chirps and squeaks), reached over `over` seconds (900 when left out). They are heard only - nothing on the table shows them.")
 	lines.append("  from: where a sound is, as a sun's `from` (front, right, back left, ... or degrees). distance: 0 at the table's edge, 1 far off - quieter and duller.")
@@ -219,7 +219,7 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 		return {}
 	var d: Dictionary = raw
 	var out := {}
-	for k in d:
+	for k: Variant in d:
 		if not LAYERS.has(String(k)) and String(k) != "why":
 			notes.append("the sound has no part \"%s\" (%s) - left out"
 				% [String(k), ", ".join(PackedStringArray(LAYERS.keys()))])
@@ -258,7 +258,7 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 			"strength": Props._num((r as Dictionary).get("strength"), 0.4, 0.0, 1.0)}
 	elif r != null:
 		notes.append("the rain was not an object {on, strength} - left out")
-	for key in ["fire", "stream"]:
+	for key: Variant in ["fire", "stream"]:
 		var v: Variant = d.get(key)
 		if v is Dictionary:
 			out[key] = {"size": Props._num((v as Dictionary).get("size"), 0.5 if key == "fire" else 0.4, 0.0, 1.0),
@@ -276,7 +276,7 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 		out["insects"] = {"kind": _kind((ins as Dictionary).get("kind"), INSECTS, "crickets", "the insects' `kind`", notes),
 			"strength": Props._num((ins as Dictionary).get("strength"), 0.5, 0.0, 1.0)}
 		# how many sing, how high and how quickly: each only where it is told (left out, drawn as the insects always were)
-		for k in ["amount", "pitch", "pace"]:
+		for k: Variant in ["amount", "pitch", "pace"]:
 			if typeof((ins as Dictionary).get(k)) in [TYPE_INT, TYPE_FLOAT]:
 				out["insects"][k] = Props._num((ins as Dictionary)[k], 0.5, 0.0, 1.0)
 	elif ins != null:
@@ -286,7 +286,7 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 		cr = [cr]
 	if cr is Array:
 		var kept: Array = []
-		for c in cr:
+		for c: Variant in cr:
 			if not (c is Dictionary):
 				notes.append("a creature was not an object {name, size, breath, calls, ...} - left out")
 			elif kept.size() >= MAX_CREATURES:
@@ -302,7 +302,7 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 		return {}
 	# how loud each part is over how it is made (dB), and how dark or bright, where a person set it ([constant VOLUME], [constant
 	# TONE])
-	for part in out:
+	for part: Variant in out:
 		if out[part] is Dictionary and d.get(part) is Dictionary:
 			if typeof((d[part] as Dictionary).get("volume")) in [TYPE_INT, TYPE_FLOAT]:
 				(out[part] as Dictionary)["volume"] = clampf(float((d[part] as Dictionary)["volume"]), VOLUME.x, VOLUME.y)
@@ -347,7 +347,7 @@ static func summary(sound: Dictionary) -> String:
 	if sound.get("ride") is Dictionary:
 		parts.append("the ride%s" % (", silent" if float((sound["ride"] as Dictionary)["level"]) < 0.01 else ""))
 	if sound.get("creatures") is Array:
-		for c in sound["creatures"]:
+		for c: Variant in sound["creatures"]:
 			var nm := String((c as Dictionary)["name"])
 			parts.append("%s (%s)"
 				% [nm if not nm.is_empty() else "a creature", ", ".join(PackedStringArray((c as Dictionary)["calls"]))])
@@ -388,7 +388,7 @@ static func _creature(c: Dictionary, notes: PackedStringArray) -> Dictionary:
 	if raw is String:
 		raw = [raw]
 	if raw is Array:
-		for k in raw:
+		for k: Variant in raw:
 			var s := String(k).strip_edges().to_lower() if k is String else ""
 			if CALLS.has(s):
 				if not calls.has(s):
@@ -444,7 +444,7 @@ static func _bodies(c: Dictionary, seed: int, ci: int) -> Array:
 static func _pick_call(calls: Array, aw: float, r: RandomNumberGenerator) -> String:
 	var weights := PackedFloat32Array()
 	var total := 0.0
-	for k in calls:
+	for k: Variant in calls:
 		var d := (float((CALLS[String(k)] as Dictionary)["awake"]) - aw) / 0.4
 		weights.append(exp(-d * d) + 0.02)
 		total += weights[weights.size() - 1]
@@ -465,10 +465,10 @@ static func _calls_in(c: Dictionary, ci: int, k: int, seed: int) -> Array:
 	for j in range(maxi(1, ceili(LONGEST_CALL / CREATURE_WINDOW)), 0, -1):
 		busy.append_array(_drawn_in(c, ci, k - j, seed))
 	var out: Array = []
-	for e in _drawn_in(c, ci, k, seed):
+	for e: Variant in _drawn_in(c, ci, k, seed):
 		var t := float(e["t"])
 		var free := true
-		for b in busy:
+		for b: Variant in busy:
 			if int(b["body"]) == int(e["body"]) and t < float(b["t"]) + float(b["dur"]) and t + float(e["dur"]) > float(b["t"]):
 				free = false
 				break
@@ -507,7 +507,7 @@ static func _drawn_in(c: Dictionary, ci: int, k: int, seed: int) -> Array:
 	var calls: Array = c["calls"]
 	var df := lerpf(0.75, 1.5, float(c["size"]))
 	var out: Array = []
-	for st in starts:
+	for st: Variant in starts:
 		var t := float(st)
 		var body := r.randi_range(0, int(c["count"]) - 1)
 		var m := 1
@@ -561,7 +561,7 @@ static func seen_calls(sound: Dictionary, seed: int, t0: float, t1: float) -> Ar
 		var c: Dictionary = cs[ci]
 		var bodies := _bodies(c, seed, ci)
 		for k in range(floori((t0 - LONGEST_CALL) / CREATURE_WINDOW), floori(t1 / CREATURE_WINDOW) + 1):
-			for e in _calls_in(c, ci, k, seed):
+			for e: Variant in _calls_in(c, ci, k, seed):
 				var t := float(e["t"])
 				if t >= t0 and t < t1 and SEEN_CALLS.has(String(e["call"])):
 					out.append({"t": t, "call": String(e["call"]), "side": float((bodies[int(e["body"])] as Dictionary)["side"]),

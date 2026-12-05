@@ -27,7 +27,7 @@ static var _about := {}            # voice id -> who described them
 ## who described them ([param about]). Asked again on every listing.
 static func offer(voice_id: String, readers: Array, about := "") -> void:
 	var rows: Array = []
-	for r in readers:
+	for r: Dictionary in readers:
 		if r is Dictionary:
 			rows.append({"reader": String(r.get("reader", "")), "g": String(r.get("g", "")),
 				"d": String(r.get("d", ""))})
@@ -59,7 +59,7 @@ static func _map_of(voice_id: String) -> PackedStringArray:
 	if parsed is Dictionary:
 		var m: Dictionary = (parsed as Dictionary).get("speaker_id_map", {})
 		out.resize(m.size())
-		for key in m:
+		for key: Variant in m:
 			var i := int(m[key])
 			if i >= 0 and i < out.size():
 				out[i] = String(key).trim_prefix("p")

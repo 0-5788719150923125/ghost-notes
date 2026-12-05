@@ -81,7 +81,7 @@ static func draw_meter(ci: CanvasItem, rect: Rect2, r: Reading, font: Font, scal
 		var y := rect.position.y + k * (bar_h + gap)
 		ci.draw_rect(Rect2(x0, y, x1 - x0, bar_h), Color(0, 0, 0, 0.45))
 		var lit: float = at.call(db)
-		for s in [[FLOOR, AMBER, GREEN_C], [AMBER, RED, AMBER_C], [RED, 0.0, RED_C]]:
+		for s: Variant in [[FLOOR, AMBER, GREEN_C], [AMBER, RED, AMBER_C], [RED, 0.0, RED_C]]:
 			var a: float = at.call(float(s[0]))
 			var b: float = minf(at.call(float(s[1])), lit)
 			if b > a:
@@ -94,7 +94,7 @@ static func draw_meter(ci: CanvasItem, rect: Rect2, r: Reading, font: Font, scal
 			var hx: float = at.call(hd)
 			ci.draw_rect(Rect2(hx - 1.5, y, 3.0, bar_h), RED_C if hd > RED else (AMBER_C if hd > AMBER else GREEN_C))
 	var sy := rect.position.y + 2.0 * (bar_h + gap)
-	for db in TICKS:
+	for db: Variant in TICKS:
 		var tx: float = at.call(float(db))
 		ci.draw_rect(Rect2(tx - 1.0, sy, 2.0, bar_h * 0.35), Color(1, 1, 1, 0.7))
 		ci.draw_string(font, Vector2(tx - scale_px, sy + bar_h * 0.35 + scale_px), str(int(db)), HORIZONTAL_ALIGNMENT_CENTER,

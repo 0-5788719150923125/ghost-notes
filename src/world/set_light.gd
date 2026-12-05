@@ -88,11 +88,13 @@ var _glows: Array = []              # [{light, base, energy, flicker}] - candles
 var _key_flame := -1                  # the key: the flame that leads the light, or -1 for the lamp
 var _heat_cells := {}                 # grid cell -> its heat at HEAT_H, for this ground
 var _contact_tex: Texture2D = null
-var _rig = null                     # the set's own light, built (Lights.Rig), or null: the lamp and the room's candles
+# the set's own light, built (Lights.Rig), or null: the lamp and the room's candles
+var _rig: Lights.Rig = null
 var _seen := PackedVector3Array()   # the ground the camera sees, as the rig was built for it
 # what lights the ground, as [method light_on] reads it ([method _lights_on_cards]), gathered once a build
-var _card_lights = null
-var _candles = null                 # [Candle] of [member lights] as a frame flickers them, or null: made on the next tick
+var _card_lights: Variant = null
+# [Candle] of [member lights] as a frame flickers them, or null: made on the next tick
+var _candles: Variant = null
 var _glow_lights: Array = []        # [Candle] of [member _glows], each one flame-less light
 
 
@@ -142,7 +144,7 @@ func hand_ground(ground: PackedFloat32Array, flat: float) -> void:
 ## [param glow] (its material's `flame`). The flame, as `{mesh, base, flicker, glow}`.
 func add_flame(at: Vector3, own: int, glow: Variant = null, size := 1.0) -> Dictionary:
 	var made := Flame.nodes(at, own, false, size)
-	for n in made:
+	for n: Variant in made:
 		props.add_child(n)
 	var flame: MeshInstance3D = made[1]
 	_flame_n += 1
@@ -155,7 +157,7 @@ func add_flame(at: Vector3, own: int, glow: Variant = null, size := 1.0) -> Dict
 func light_flames(flames: Array, own: int) -> void:
 	var at := Vector3.ZERO
 	var tall := 0.0
-	for f in flames:
+	for f: Variant in flames:
 		at += (f as Dictionary)["base"]
 		tall += float((f as Dictionary).get("size", 1.0))
 	at /= float(flames.size())
@@ -185,8 +187,8 @@ func foot_shadow(foot: PackedVector2Array, layer: int, base := 0.0, tall := 0.00
 		var b := foot[tris[i + 1]]
 		var c := foot[tris[i + 2]]
 		# top and bottom, each both ways round: no winding to get wrong in the shadow pass
-		for y in [H, 0.0]:
-			for q in [a, b, c, a, c, b]:
+		for y: Variant in [H, 0.0]:
+			for q: Variant in [a, b, c, a, c, b]:
 				st.add_vertex(Vector3(q.x, y, q.y))
 	var mi := MeshInstance3D.new()
 	mi.mesh = st.commit()
@@ -367,11 +369,11 @@ func light_set() -> void:
 	for pass_ in 6:
 		var total := {}
 		for i in lights.size():
-			for c in fields[i]:
+			for c: Variant in fields[i]:
 				total[c] = float(total.get(c, 0.0)) + energy[i] * float((fields[i] as Dictionary)[c])
 		var hot := -1
 		var most := HEAT
-		for c in total:
+		for c: Variant in total:
 			if float(total[c]) > most:
 				most = float(total[c])
 				hot = int(c)
@@ -406,7 +408,7 @@ func _heat(at: Vector3, hf: float) -> float:
 
 static func _field_max(field: Dictionary) -> float:
 	var m := 0.0
-	for c in field:
+	for c: Variant in field:
 		m = maxf(m, float(field[c]))
 	return m
 
@@ -489,13 +491,13 @@ func tick_props(t: float) -> void:
 	var jolt := Rides.jolting(ride, t) if riding else 0.0
 	if _candles == null:
 		_candles_made()
-	for l in _candles:
+	for l: Variant in _candles:
 		var cd: Candle = l
 		# Each flame in its own time, and their light as bright as they are together
 		var bright := 0.0
 		var leans := Vector3.ZERO
 		var strays := Vector3.ZERO
-		for fv in cd.flames:
+		for fv: Variant in cd.flames:
 			var f: CandleFlame = fv
 			var fl := _flame_at(f.flicker, t, not blows)
 			var fast := noise.get_noise_2d(t * 9.0 * f.rate, f.seed + 91.0)
@@ -544,7 +546,7 @@ func tick_props(t: float) -> void:
 		# the light strays with its flames, so the shadows move with them ([method Flame.strayed]) - and leans with them in a
 		# draft, or aboard something that moves
 		light.position = cd.light_base + (strays + (leans if blows or riding else Vector3.ZERO)) / n
-	for g in _glow_lights:
+	for g: Variant in _glow_lights:
 		var gl: Candle = g
 		gl.light.light_energy = gl.energy * _flame_at(gl.flicker, t).x
 
@@ -552,13 +554,13 @@ func tick_props(t: float) -> void:
 ## [member _candles] and [member _glow_lights] made from [member lights] and [member _glows] as they are now.
 func _candles_made() -> void:
 	var out: Array = []
-	for l in lights:
+	for l: Variant in lights:
 		var d: Dictionary = l
 		var cd := Candle.new()
 		cd.light = d["light"]
 		cd.energy = float(d["energy"])
 		cd.light_base = d["light_base"]
-		for f in d["flames"]:
+		for f: Variant in d["flames"]:
 			var fd: Dictionary = f
 			var fv := CandleFlame.new()
 			fv.mesh = fd["mesh"]
@@ -572,7 +574,7 @@ func _candles_made() -> void:
 			cd.flames.append(fv)
 		out.append(cd)
 	_glow_lights = []
-	for g in _glows:
+	for g: Variant in _glows:
 		var gl := Candle.new()
 		gl.light = (g as Dictionary)["light"]
 		gl.energy = float((g as Dictionary)["energy"])
@@ -614,7 +616,7 @@ static func fill_for(face: float, lying: float) -> float:
 ## Godot draws them. No shadow is counted.
 static func light_on(p: Vector3, n: Vector3, from: Array, ambient: float) -> float:
 	var sum := ambient
-	for l in from:
+	for l: Variant in from:
 		var d: Dictionary = l
 		var e := float(d["energy"])
 		var xf: Transform3D = d["xf"]
@@ -659,7 +661,7 @@ func _lights_on_cards() -> Array:
 	if _card_lights == null:
 		_card_lights = root3.find_children("*", "Light3D", true, false)
 	var out: Array = []
-	for n in _card_lights:
+	for n: Variant in _card_lights:
 		var l := n as Light3D
 		if l == null or not is_instance_valid(l) or (l.light_cull_mask & 1) == 0:
 			continue

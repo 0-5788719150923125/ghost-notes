@@ -197,7 +197,7 @@ static var _walk: StepRows = null
 
 static func _keyed() -> Dictionary:
 	var out := {}
-	for k in REGISTRY:
+	for k: Variant in REGISTRY:
 		var row: Dictionary = REGISTRY[k]
 		out[String(k) + ":K" if row.has("each") else String(k)] = row
 	return out
@@ -265,7 +265,7 @@ static func outputs(step: String) -> Array:
 ## The steps made from [param step], directly or not, in order.
 static func dependents(step: String) -> Array:
 	var out: Array = []
-	for s in ORDER:
+	for s: Variant in ORDER:
 		if s == step:
 			continue
 		var todo: Array = needs(s).duplicate()
@@ -287,7 +287,7 @@ static func with_needs(step: String) -> Array:
 	var want := {step: true}
 	var todo: Array = [step]
 	while not todo.is_empty():
-		for n in needs(String(todo.pop_back())):
+		for n: Variant in needs(String(todo.pop_back())):
 			if not want.has(n):
 				want[n] = true
 				todo.append(n)
@@ -299,7 +299,7 @@ static func with_needs(step: String) -> Array:
 static func settings_of(stored: Variant) -> Dictionary:
 	var out := {}
 	var d: Dictionary = stored if stored is Dictionary else {}
-	for k in SETTINGS:
+	for k: Variant in SETTINGS:
 		var row: Dictionary = SETTINGS[k]
 		var v: Variant = d.get(k, row["default"])
 		if not (v is float or v is int):

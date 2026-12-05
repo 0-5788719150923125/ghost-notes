@@ -62,7 +62,7 @@ func rows() -> Array:
 	var out: Array = _part_rows()
 	var seed := _desk_seed()
 	var kept := library.kept_by_hash()
-	for role in _roles():
+	for role: Variant in _roles():
 		var choice := _choice(String(role))
 		if choice.has("aside"):
 			continue
@@ -126,7 +126,7 @@ func offers() -> Array:
 	var out: Array = []
 	if _rows != null:
 		# what was taken off this desk, each as its own make
-		for role in _roles():
+		for role: Variant in _roles():
 			if not _choice(String(role)).has("aside"):
 				continue
 			var sp := _spec(String(role), {}, _desk_seed())
@@ -135,7 +135,7 @@ func offers() -> Array:
 					"tip": String((PropMakes.ROLES[role] as Dictionary)["blurb"]),
 				"picture": library.pictures.image(String(sp[0]))})
 		return out
-	for role in _roles():
+	for role: Variant in _roles():
 		var sp := _spec(String(role), {}, _desk_seed())
 		out.append({"key": "role:" + String(role), "name": String((PropMakes.ROLES[role] as Dictionary)["label"]),
 			"line": library.pictures.size_of(String(sp[0])), "shelf": "dispatch",
@@ -236,12 +236,13 @@ func lit() -> Array:
 	if key == _lit_key:
 		return _lit
 	var out: Array = []
-	for role in _roles():
+	for role: Variant in _roles():
 		if _choice(String(role)).has("aside"):
 			continue
 		var p := prop_of("role:" + String(role))
 		if not p.is_empty() and Props.has_light((p["thing"] as Dictionary).get("parts", [])):
-			out.append({"key": String(role), "name": String((PropMakes.ROLES[role] as Dictionary)["label"])})
+			out.append({"key": String(role), "row": "role:" + String(role),
+				"name": String((PropMakes.ROLES[role] as Dictionary)["label"])})
 	_lit_key = key
 	_lit = out
 	return out
@@ -249,7 +250,8 @@ func lit() -> Array:
 
 ## The desk's things that make a sound of their own: the receiver, its hiss and storms ([Synth], data/sounds/dispatch.json).
 func heard() -> Array:
-	return [{"key": "receiver", "name": String((PropMakes.ROLES["receiver"] as Dictionary)["label"])}] if _rows != null else []
+	return [{"key": "receiver", "row": "role:receiver", "name": String((PropMakes.ROLES["receiver"] as Dictionary)["label"])}] \
+		if _rows != null else []
 
 
 ## A part's prop is said, kept, to be what the part is.
@@ -458,7 +460,7 @@ class DeskDraws extends PropSection:
 	func offers() -> Array:
 		var now := owner._rows.part("desk") if owner._rows != null else {}
 		var out: Array = []
-		for sd in _seeds():
+		for sd: Variant in _seeds():
 			var spec := {} if int(sd) < 0 else {"seed": int(sd)}
 			var v := DeskMake.values_of(spec)
 			var seed := owner._part_seed(spec)
@@ -470,7 +472,7 @@ class DeskDraws extends PropSection:
 		return out
 
 	func picture(key: String) -> Variant:
-		for o in offers():
+		for o: Variant in offers():
 			if String((o as Dictionary)["key"]) == key:
 				return (o as Dictionary)["picture"]
 		return null
@@ -498,7 +500,7 @@ class DeskDraws extends PropSection:
 func _roles() -> Array:
 	var out: Array = []
 	var wants := _rows.wants() if _rows != null else {"clock": true, "tablet": true}
-	for role in DispatchSet.MAKE_SALTS:
+	for role: Variant in DispatchSet.MAKE_SALTS:
 		if String(role) in ["clock", "tablet"] and not wants.has(role):
 			continue
 		out.append(role)

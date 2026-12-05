@@ -166,18 +166,18 @@ static func describe(key: String, evt: Dictionary) -> String:
 		_:
 			if String(evt.get("type", "")) != "assistant":
 				return ""
-			var blocks: Array = evt.get("message", {}).get("content", [])
-			for b in blocks:
+			var blocks: Array = (evt.get("message", {}) as Dictionary).get("content", [])
+			for b: Dictionary in blocks:
 				if String(b.get("type", "")) == "tool_use":
 					var input: Dictionary = b.get("input", {})
 					var hint := ""
-					for k in ["file_path", "command", "pattern", "path", "prompt"]:
+					for k: Variant in ["file_path", "command", "pattern", "path", "prompt"]:
 						if input.has(k):
 							hint = String(input[k])
 							break
 					hint = _clip(hint, 55)
 					return "%s  %s" % [String(b.get("name", "tool")), hint] if hint != "" else String(b.get("name", "tool"))
-			for b in blocks:
+			for b: Dictionary in blocks:
 				if String(b.get("type", "")) == "text":
 					var t := String(b.get("text", "")).strip_edges()
 					if t != "":
@@ -194,7 +194,7 @@ static func result(key: String, events: Array) -> Dictionary:
 			var last_msg := ""
 			var completed := false
 			var tokens := {}
-			for e in events:
+			for e: Variant in events:
 				var evt: Dictionary = e
 				match String(evt.get("type", "")):
 					"thread.started":
@@ -206,7 +206,7 @@ static func result(key: String, events: Array) -> Dictionary:
 					"turn.completed":
 						completed = true
 						var u: Dictionary = evt.get("usage", {})
-						for k in u:
+						for k: Variant in u:
 							tokens[k] = int(tokens.get(k, 0)) + int(u[k])
 					"turn.failed":
 						completed = false
@@ -228,7 +228,7 @@ static func result(key: String, events: Array) -> Dictionary:
 			#thing it said is the reply then), and says what went wrong in `errors`
 			var parsed: Dictionary = {}
 			var last_text := ""
-			for e in events:
+			for e: Variant in events:
 				var evt: Dictionary = e
 				if out.session == "" and String(evt.get("session_id", "")) != "":
 					out.session = str(evt.get("session_id", ""))
@@ -236,9 +236,9 @@ static func result(key: String, events: Array) -> Dictionary:
 					"result":
 						parsed = evt
 					"assistant":
-						for blk in (evt.get("message", {}) as Dictionary).get("content", []):
-							if blk is Dictionary and String(blk.get("type", "")) == "text" \
-									and not String(blk.get("text", "")).strip_edges().is_empty():
+						for blk: Variant in (evt.get("message", {}) as Dictionary).get("content", []):
+							if blk is Dictionary and String((blk as Dictionary).get("type", "")) == "text" \
+									and not String((blk as Dictionary).get("text", "")).strip_edges().is_empty():
 								last_text = String(blk["text"])
 			if not parsed.is_empty() and parsed.get("is_error", true) == false \
 					and (parsed.has("result") or not last_text.is_empty()):
@@ -257,7 +257,7 @@ static func result(key: String, events: Array) -> Dictionary:
 static func events_in(text: String) -> Array:
 	var out: Array = []
 	for line in text.split("\n"):
-		var e = json_object(line.strip_edges())
+		var e: Variant = json_object(line.strip_edges())
 		if e is Dictionary:
 			out.append(e)
 	return out
@@ -307,7 +307,7 @@ static func _k(n: int) -> String:
 
 static func _file_change_paths(item: Dictionary) -> String:
 	var paths := PackedStringArray()
-	for c in item.get("changes", []):
+	for c: Variant in item.get("changes", []):
 		if c is Dictionary:
 			paths.append(String((c as Dictionary).get("path", "")).get_file())
 	return ", ".join(paths)
@@ -331,11 +331,8 @@ static func installed() -> Array:
 ## not - read from the Settings autoload by name so this file compiles under a bare `--script` and answers
 ## in a Masking session from `--mask-edit`.
 static func choice() -> String:
-	var tree := Engine.get_main_loop() as SceneTree
-	if tree == null:
-		return ""
-	var st := tree.root.get_node_or_null("Settings")
-	return String(st.read("assistant", "backend", "")) if st != null else ""
+	var st := Files.settings()
+	return String(st.call("read", "assistant", "backend", "")) if st != null else ""
 
 
 ## The assistant that can actually run: the choice, when its CLI is installed; "" (Off) otherwise.

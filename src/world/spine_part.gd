@@ -33,16 +33,22 @@ const FIELDS := {
 ## The plan made at once in a test running in the tree, as in the app (a test that times what a live reading holds back).
 static var away_in_tests := false
 
-## The words as heard and matched to the script's.
-var follower := ReadingFollower.new()
-## How many words the script says, whether the reading began part way, whether the show opens in the black, which spoken words end
-## a sentence.
-var spoken_n := 0
+## What the parts round it read ([SpineState]): the words as heard and matched to the script's ([member follower]), how many
+## words the script says ([member spoken_n]) and how many the plan was last made with ([member built_n]: -1, none yet).
+var state := SpineState.new()
+var follower: ReadingFollower:
+	get: return state.follower
+var spoken_n: int:
+	get: return state.spoken_n
+	set(x): state.spoken_n = x
+var built_n: int:
+	get: return state.built_n
+	set(x): state.built_n = x
+## Whether the reading began part way, whether the show opens in the black, which spoken words end a sentence, and the end of the
+## last word heard as the plan was last made.
 var midway := false
 var dark0 := false
 var ends := PackedByteArray()
-## How many words the plan was last made with (-1: none yet), and the end of the last word heard then.
-var built_n := -1
 var known_to := -INF
 var _since := 0.0                # a mid-way start: how far into the reading it starts (s, the scrub bar's scale)
 var _est_from := 0.0             # ...and where its first word falls on the steady voice's estimate (s)
@@ -160,13 +166,13 @@ func _placer() -> FormatPart:
 	return null
 
 
-## When spoken word [param si] began and ended being said, INF where it is not heard yet.
+## When spoken word [param si] began and ended being said, INF where it is not heard yet ([method SpineState.word_t0]).
 func word_t0(si: int) -> float:
-	return INF if si < 0 or si >= follower.said0.size() or follower.said0[si] == ReadingFollower.NO_TIME else follower.said0[si]
+	return state.word_t0(si)
 
 
 func word_t1(si: int) -> float:
-	return INF if si < 0 or si >= follower.said1.size() or follower.said1[si] == ReadingFollower.NO_TIME else follower.said1[si]
+	return state.word_t1(si)
 
 
 ## When spoken word [param si] is about to be said, as near as the words heard so far tell: the last heard word's end, and
@@ -372,7 +378,7 @@ func looks(spot: Callable) -> void:
 
 
 ## The words' captions are the spine's to say ([method captioned]): handed to the subtitles where they ask.
-func bind_captions(subs) -> bool:
+func bind_captions(subs: Variant) -> bool:
 	if bool(setting("captions")) and subs != null and "captions" in subs:
 		subs.captions = captioned
 	return false
@@ -459,7 +465,7 @@ static func mark_fade(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: Strin
 
 ## Does the note open in the black: its first block that shows or says anything a fade up from it?
 static func opens_dark(all: Array) -> bool:
-	for b in all:
+	for b: Variant in all:
 		var blk: Dictionary = b
 		match String(blk["kind"]):
 			"speaker", "heard", "voice":

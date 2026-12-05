@@ -127,7 +127,7 @@ func work_plan_state(when: Array) -> Dictionary:
 
 ## This member's fields of [param state] taken up by the twin's writer.
 func work_adopt_plan(state: Dictionary) -> void:
-	for f in state:
+	for f: Variant in state:
 		if PLAN_FIELDS.has(f):
 			set(f, state[f])
 
@@ -143,7 +143,7 @@ func _physics() -> WorkPhysics:
 ## A write by a pen seen brings the pen with it: its nib on the ink as it goes down ([method _pen_nib]).
 func work_more_tracks(act: Dictionary, kept: Array) -> Array:
 	var out: Array = []
-	for tr in kept:
+	for tr: Variant in kept:
 		if String((tr as Dictionary)["law"]) == "write" and (tr as Dictionary).has("with"):
 			var pen: Dictionary = _pen_track(act, tr as Dictionary)
 			if not pen.is_empty():
@@ -156,8 +156,8 @@ func work_acts_read() -> void:
 	_order_writing()
 	_ways = {}
 	_pens = {}
-	for a in work.acts:
-		for t in (a as Dictionary)["tracks"]:
+	for a: Variant in work.acts:
+		for t: Variant in (a as Dictionary)["tracks"]:
 			if String((t as Dictionary).get("law", "")) == "pen" and (t as Dictionary).has("_wi"):
 				_pens[int((t as Dictionary)["_wi"])] = true
 
@@ -233,7 +233,7 @@ func _draw_writing(wi: int, wr: Dictionary) -> void:
 ## - write K of N taking the sheet's `written` from K/N to (K+1)/N, and its picture made here, on the
 ## worker the set is built on, never on the frame that first shows it.
 func _order_writing() -> void:
-	for wr in _writing.values():
+	for wr: Variant in _writing.values():
 		if (wr as Dictionary).has("node") and is_instance_valid((wr as Dictionary)["node"]):
 			((wr as Dictionary)["node"] as Node).queue_free()
 	_writing = {}
@@ -248,8 +248,8 @@ func _order_writing() -> void:
 	var on := {}
 	var named := {}       # work -> the act that wrote each of its writes, in order
 	var points: Array = []
-	for i in order:
-		for t in ((work.acts[i] as Dictionary)["tracks"] as Array):
+	for i: Variant in order:
+		for t: Variant in ((work.acts[i] as Dictionary)["tracks"] as Array):
 			var tr: Dictionary = t
 			if String(tr.get("law", "")) == "point":
 				points.append([String((work.acts[i] as Dictionary)["name"]), tr])
@@ -259,7 +259,7 @@ func _order_writing() -> void:
 					named[int(tr["_wi"])] = []
 				(on[int(tr["_wi"])] as Array).append(tr)
 				(named[int(tr["_wi"])] as Array).append(String((work.acts[i] as Dictionary)["name"]))
-	for wi in on:
+	for wi: Variant in on:
 		var list: Array = on[wi]
 		var n := list.size()
 		for k in n:
@@ -274,7 +274,7 @@ func _order_writing() -> void:
 		if n > 1 or not WorkInk.item_of_track(first).is_empty() or list.any(func(t: Dictionary) -> bool: return t.has("with")):
 			var items: Array = []
 			var unset := 0
-			for tr in list:
+			for tr: Variant in list:
 				# ...a line crossed out: the earlier write it names on this sheet, by its act
 				if (tr as Dictionary).has("strike"):
 					var target := (named[wi] as Array).find(String((tr as Dictionary)["strike"]))
@@ -310,7 +310,7 @@ func _order_writing() -> void:
 		_writing[wi] = wr
 	# What each point points at, found on its page now the pages are laid ([method _point_nib]) - or said, while it can be put
 	# right
-	for pair in points:
+	for pair: Variant in points:
 		if (pair[1] as Dictionary).has("_ch") and not (pair[1] as Dictionary).has("_tip"):
 			_tool_ends(pair[1] as Dictionary)
 		var why := _find_pointed(pair[1] as Dictionary)
@@ -332,7 +332,7 @@ func _find_pointed(tr: Dictionary) -> String:
 	if cut >= 0:
 		wi = int(work._part_of(ti, on.substr(cut + 1))["wi"])
 	else:
-		for w in (work.things[ti] as Dictionary)["works"]:
+		for w: Variant in (work.things[ti] as Dictionary)["works"]:
 			if ((work.works[w] as Dictionary)["w"] as Dictionary).has("sheet"):
 				wi = int(w)
 				break
@@ -340,9 +340,9 @@ func _find_pointed(tr: Dictionary) -> String:
 		return "it points at \"%s\", where nothing is written by then" % on
 	var at := String(tr["at"]).strip_edges()
 	var names := PackedStringArray()
-	for it in (((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["items"]:
+	for it: Variant in (((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["items"]:
 		var d: Dictionary = it
-		for nm in (d["anchors"] as Dictionary):
+		for nm: Variant in (d["anchors"] as Dictionary):
 			names.append(String(nm))
 			if String(nm).to_lower() == at.to_lower():
 				tr["_pointed"] = {"sheet": wi, "box": (d["anchors"] as Dictionary)[nm]}
@@ -385,7 +385,7 @@ func _pen_nib_of(e: Dictionary, T: float) -> Dictionary:
 ## The plan's entry for pen track [param tr]: the latest begun by [param T] ({} where the plan has none).
 func _entry_of(tr: Dictionary, T: float) -> Dictionary:
 	var out := {}
-	for e in work._chan.get(String(tr.get("_ch", "")), []):
+	for e: Variant in work._chan.get(String(tr.get("_ch", "")), []):
 		if is_same((e as Dictionary)["track"], tr) and (out.is_empty() or float((e as Dictionary)["s0"]) <= T):
 			out = e
 	return out
@@ -476,8 +476,8 @@ func _sheet_moved(wi: int, a: float, b: float) -> Vector2:
 		chans.append("w%d:pose" % c)
 		c = int(work._parent_work.get(c, -1))
 	var out := Vector2(INF, -INF)
-	for ch in chans:
-		for e in work._chan.get(ch, []):
+	for ch: Variant in chans:
+		for e: Variant in work._chan.get(ch, []):
 			if float((e as Dictionary)["s1"]) > a and float((e as Dictionary)["s0"]) < b:
 				out = Vector2(minf(out.x, maxf(float((e as Dictionary)["s0"]), a)),
 					maxf(out.y, minf(float((e as Dictionary)["s1"]), b)))
@@ -587,7 +587,7 @@ func _held_by_tip(tr: Dictionary, nib: Dictionary, before: Dictionary, T: float,
 ## it writes with the bake.
 func pages_for_twin() -> Dictionary:
 	var out := {}
-	for wi in _writing:
+	for wi: Variant in _writing:
 		if (_writing[wi] as Dictionary).has("page"):
 			out[wi] = {"page": {"layout": ((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"]}}
 	return out
@@ -624,9 +624,9 @@ func _tool_ends(tr: Dictionary) -> void:
 	if tr.has("_ti") and not tr.has("_wi"):
 		var ti := int(tr["_ti"])
 		var inv := work._world_of((work.things[ti] as Dictionary)["node"]).affine_inverse()
-		for wi in (work.things[ti] as Dictionary)["works"]:
+		for wi: Variant in (work.things[ti] as Dictionary)["works"]:
 			var pts: Dictionary = ((work.works[wi] as Dictionary)["w"] as Dictionary).get("points", {})
-			for k in pts:
+			for k: Variant in pts:
 				if String(k).to_lower() in ["tip", "grip"]:
 					tr["_" + String(k).to_lower()] = inv \
 						* (work._world_of((work.works[wi] as Dictionary)["node"]) * (pts[k] as Vector3))
@@ -661,7 +661,7 @@ class SheetWay extends RefCounted:
 		var layout: Dictionary = page["layout"]
 		_scale = float(layout["scale"])
 		var laid: Array = layout["items"]
-		for e in entries:
+		for e: Variant in entries:
 			var w: Dictionary = ((e as Dictionary)["track"] as Dictionary)["_write"]
 			var it: Dictionary = laid[int(w["_k"])]
 			items.append(it)

@@ -63,7 +63,7 @@ static func parse(body: String) -> Array:
 	# a mark that runs over several lines (a long note to self) is taken out whole: none of its lines is sung
 	var spans: Array = _comment.search_all(text)
 	spans.reverse()
-	for m in spans:
+	for m: Variant in spans:
 		if (m as RegExMatch).get_string().contains("\n"):
 			text = text.substr(0, (m as RegExMatch).get_start()) + text.substr((m as RegExMatch).get_end())
 	for raw in text.split("\n"):
@@ -98,11 +98,11 @@ static func parse(body: String) -> Array:
 			if not cur.is_empty():
 				var once: Array = (cur["lines"] as Array).duplicate(true)
 				var top := 0
-				for l in once:
+				for l: Variant in once:
 					top = maxi(top, int(l["stanza"]))
 				var times := int(r.get_string(1)) if not r.get_string(1).is_empty() else 2
 				for k in range(1, maxi(times, 1)):
-					for l in once:
+					for l: Variant in once:
 						var copy: Dictionary = (l as Dictionary).duplicate(true)
 						copy["stanza"] = int(l["stanza"]) + k * (top + 1)
 						(cur["lines"] as Array).append(copy)
@@ -129,7 +129,7 @@ static func parse(body: String) -> Array:
 	# a section left with no lines hands what was written before it on to the next
 	var out: Array = []
 	var carried: Array = []
-	for s in sections:
+	for s: Dictionary in sections:
 		var before: Array = carried + (s.get("before", []) as Array)
 		carried = []
 		if (s["lines"] as Array).is_empty():
@@ -167,7 +167,7 @@ static func words_of(line: String, said := {}) -> Array:
 		var phones: Array = look.get("phones", [])
 		var marks: Array = look.get("stress", [])
 		for i in phones.size():
-			var vowel := String(Phonemes.TABLE.get(phones[i], {}).get("type", "")) == "vowel"
+			var vowel := String((Phonemes.TABLE.get(phones[i], {}) as Dictionary).get("type", "")) == "vowel"
 			if vowel:
 				stress.append(int(marks[i]) if i < marks.size() else 0)
 			arpa.append(String(phones[i]) + (str(int(marks[i]) if i < marks.size() else 0) if vowel else ""))
@@ -190,7 +190,7 @@ static func lines_of(sections: Array) -> Array:
 	for si in sections.size():
 		var s: Dictionary = sections[si]
 		var k := 0
-		for l in s["lines"]:
+		for l: Variant in s["lines"]:
 			out.append({"text": l["text"], "words": l["words"], "section": si, "kind": s["kind"], "at": k})
 			k += 1
 	return out
@@ -199,6 +199,6 @@ static func lines_of(sections: Array) -> Array:
 ## The syllables of a line.
 static func syllables_of(line: Dictionary) -> int:
 	var n := 0
-	for w in line.get("words", []):
+	for w: Variant in line.get("words", []):
 		n += int(w["syllables"])
 	return n

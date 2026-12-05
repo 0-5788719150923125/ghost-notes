@@ -94,7 +94,7 @@ var values: Callable
 ## Where the panel puts rows of its own (a show's description and tags), under the card's.
 var extra: VBoxContainer
 ## The exporter whose sign-in and upload this card drives: Chrome's, unless a test hands it one.
-var exporter: Node
+var exporter: Exporter
 
 var _upload: CheckBox
 var _to_yt: Button
@@ -279,7 +279,7 @@ func _init() -> void:
 	_privacy = OptionButton.new()
 	_privacy.fit_to_longest_item = false
 	_privacy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for k in YouTube.PRIVACIES:
+	for k: Variant in YouTube.PRIVACIES:
 		_privacy.add_item(String(YouTube.PRIVACIES[k]))
 		_privacy.set_item_metadata(_privacy.item_count - 1, k)
 	_privacy.tooltip_text = ("Who may see the video: only you (Private), anyone with the link (Unlisted), "
@@ -290,7 +290,7 @@ func _init() -> void:
 	_category = OptionButton.new()
 	_category.fit_to_longest_item = false
 	_category.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for k in YouTube.CATEGORIES:
+	for k: Variant in YouTube.CATEGORIES:
 		_category.add_item(String(YouTube.CATEGORIES[k]))
 		_category.set_item_metadata(_category.item_count - 1, k)
 	_category.tooltip_text = "The category YouTube files the video under, as YouTube Studio lists them."
@@ -318,7 +318,7 @@ func _init() -> void:
 	_management.fit_to_longest_item = false
 	_management.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var policy_tips := PackedStringArray()
-	for k in YouTube.MANAGEMENT_POLICIES:
+	for k: Variant in YouTube.MANAGEMENT_POLICIES:
 		_management.add_item(Registry.label(YouTube.MANAGEMENT_POLICIES, k))
 		_management.set_item_metadata(_management.item_count - 1, k)
 		policy_tips.append("%s: %s"
@@ -388,7 +388,7 @@ func _build_thumbnail() -> void:
 	_thumbnail.fit_to_longest_item = false
 	_thumbnail.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var tips := PackedStringArray(["The picture the video is shown by before it is watched."])
-	for k in YouTube.THUMBNAILS:
+	for k: Variant in YouTube.THUMBNAILS:
 		_thumbnail.add_item(Registry.label(YouTube.THUMBNAILS, k))
 		_thumbnail.set_item_metadata(_thumbnail.item_count - 1, k)
 		tips.append("%s: %s" % [Registry.label(YouTube.THUMBNAILS, k), Registry.blurb(YouTube.THUMBNAILS, k)])
@@ -631,7 +631,7 @@ func pipeline() -> PipelineSection:
 ## %episode% its Episode, %author% its Author, %book% its Book, every row shown there. Every panel that shows this card calls it.
 func name_from(writer: ScriptWriter) -> void:
 	_names = writer
-	for k in NAMES:
+	for k: Variant in NAMES:
 		writer.show_field(k)
 	refresh()
 
@@ -642,7 +642,7 @@ func values_now() -> Dictionary:
 	if _names == null:
 		return {}
 	var v := {}
-	for k in NAMES:
+	for k: Variant in NAMES:
 		v[k] = _names.field_value(k)
 	v["title"] = _names.title_or_name()
 	var more: Variant = values.call() if values.is_valid() else {}
@@ -819,7 +819,7 @@ func _refresh_account() -> void:
 	var moves := signed and not through.is_empty() and through != own
 	var p := YouTube.pending()
 	var busy := ex != null and bool(ex.youtube_busy())
-	var yt: Node = ex.youtube() if ex != null else null
+	var yt: YouTube = ex.youtube() if ex != null else null
 	var phase := String(yt.phase) if yt != null else ""
 	var pct := int(round(float(yt.progress) * 100.0)) if yt != null else 0
 	var now := [has_client, all, _chan, signed, lists, p.get("file", ""), p.get("channel", ""), busy, phase, pct,
@@ -882,7 +882,7 @@ func _refresh_account() -> void:
 	_state.visible = not _state.text.is_empty()
 
 
-func _exporter() -> Node:
+func _exporter() -> Exporter:
 	if exporter != null:
 		return exporter
 	return Exporter.of(self)
@@ -1336,7 +1336,7 @@ func _fill_channels(all: Array) -> void:
 			_chips.remove_child(c)
 			c.queue_free()
 	var listed := false
-	for ch in all:
+	for ch: Variant in all:
 		var d: Dictionary = ch
 		_chip(String(d["id"]), String(d["name"]), String(d["title"]), bool(d["signed_in"]))
 		listed = listed or String(d["id"]) == String(_chan["id"])
@@ -1396,7 +1396,7 @@ func _client_key() -> String:
 func _fill_clients(all: Array, shown: String) -> void:
 	_clients.clear()
 	var holds := false
-	for c in all:
+	for c: Variant in all:
 		var d: Dictionary = c
 		var on := PackedStringArray(d["channels"])
 		_clients.add_item(String(d["name"]) + (" (%s)" % ", ".join(on) if not on.is_empty() else ""))
@@ -1526,7 +1526,7 @@ func _fill_playlists() -> void:
 	_playlist.set_item_metadata(0, {"id": "", "title": ""})
 	var at := 0
 	var listed := false
-	for pl in _lists:
+	for pl: Variant in _lists:
 		var d: Dictionary = pl
 		var extra_words := " (%s)" % String(d.get("privacy", "")) if String(d.get("privacy", "")) not in ["", "public"] else ""
 		_playlist.add_item(String(d.get("title", "")) + extra_words)

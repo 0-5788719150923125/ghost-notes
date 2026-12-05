@@ -29,7 +29,7 @@ static func sanitize(raw: Variant) -> Dictionary:
 	var values := {}
 	var notes := PackedStringArray()
 	if raw is Dictionary:
-		for k in raw:
+		for k: Variant in raw:
 			var key := String(k)
 			if not ROWS.has(key):
 				notes.append("tune: \"%s\" is none of %s - left out" % [key, ", ".join(ROWS.keys())])
@@ -53,7 +53,7 @@ static func sanitize(raw: Variant) -> Dictionary:
 ## (the Episode card's Pacing rows, [EpisodePacing]).
 static func fields(laws: Variant = null) -> Dictionary:
 	var out := {}
-	for k in ROWS:
+	for k: Variant in ROWS:
 		if laws is Array and not ((ROWS[k] as Dictionary)["laws"] as Array).any(func(l: Variant) -> bool: return (laws as Array).has(l)):
 			continue
 		var r: Dictionary = ROWS[k]

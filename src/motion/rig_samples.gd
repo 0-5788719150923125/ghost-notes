@@ -31,7 +31,7 @@ static func answers(format: Object) -> bool:
 		return false
 	if format.has_method("audit_things"):
 		return true
-	for p in _parts(format):
+	for p: Variant in _parts(format):
 		if (p as Object).has_method("audit_things"):
 			return true
 	return false
@@ -42,7 +42,7 @@ static func _asked(format: Object) -> Variant:
 	if format.has_method("audit_things"):
 		return format.call("audit_things")
 	var out := {}
-	for p in _parts(format):
+	for p: Variant in _parts(format):
 		if (p as Object).has_method("audit_things"):
 			out.merge((p as Object).call("audit_things"), true)
 	return out
@@ -65,7 +65,7 @@ func frame(format: Node, t: float) -> Dictionary:
 	var asked: Variant = _asked(format)
 	if not (asked is Dictionary):
 		return out
-	for key in asked:
+	for key: Variant in asked:
 		var d: Dictionary = asked[key] if asked[key] is Dictionary else {}
 		var n: Variant = d.get("node")
 		if not (n is Node3D) or not is_instance_valid(n):
@@ -120,7 +120,7 @@ func _parts_of(n: Node3D) -> Array:
 	var parts: Array = []
 	for i in seen.size():
 		var own := _own_of(seen[i] as VisualInstance3D)
-		for piece in own["pieces"]:
+		for piece: Variant in own["pieces"]:
 			parts.append({"xf": (at[i] as Transform3D) * ((piece as Dictionary)["frame"] as Transform3D),
 				"box": (piece as Dictionary)["box"],
 				"round": own["round"], "soft": own["soft"], "bends": own["bends"]})
@@ -138,13 +138,13 @@ func _own_of(vi: VisualInstance3D) -> Dictionary:
 	if _own.has(id):
 		return _own[id]
 	var pieces: Array = []
-	for pts in _pieces(vi):
+	for pts: Variant in _pieces(vi):
 		var frame := Transform3D.IDENTITY
 		var box := _box_in(pts, frame)
 		var frames: Array = [_axes_of(pts)]
 		if vi.has_meta("xform"):
 			frames.push_front(Transform3D((vi.get_meta("xform") as Transform3D).basis.orthonormalized(), Vector3.ZERO))
-		for f in frames:
+		for f: Variant in frames:
 			var b := _box_in(pts, f)
 			if b.get_volume() < box.get_volume() * 0.98:
 				frame = f
@@ -200,7 +200,7 @@ static func _pieces(vi: VisualInstance3D) -> Array:
 		node[i] = int(place[key])
 	for t in range(0, tris.size() - 2, 3):
 		var a := _root(up, node[tris[t]])
-		for k in [1, 2]:
+		for k: Variant in [1, 2]:
 			var b := _root(up, node[tris[t + k]])
 			if a != b:
 				up[b] = a
@@ -281,7 +281,7 @@ static func _axes_of(pts: PackedVector3Array) -> Transform3D:
 				a[i][j] += d[i] * d[j]
 	var v := [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
 	for _sweep in 10:
-		for pq in [[0, 1], [0, 2], [1, 2]]:
+		for pq: Variant in [[0, 1], [0, 2], [1, 2]]:
 			var p := int(pq[0])
 			var q := int(pq[1])
 			if absf(float(a[p][q])) < 1e-14:

@@ -123,7 +123,7 @@ static func item(kind: String, tex: String) -> Dictionary:
 static func items(body: String) -> Array:
 	var seen := {}
 	var out: Array = []
-	for b in _blocks(body):
+	for b: Variant in _blocks(body):
 		var blk: Dictionary = b
 		if _verb(blk) in PenPlan.WRITES and not String(blk["arg"]).is_empty():
 			var it := item(_verb(blk), String(blk["arg"]))
@@ -195,7 +195,7 @@ static func parse(body: String, lengths: Dictionary = {}, sizes: Dictionary = {}
 	# summed
 	var by_block := {}
 	var points_in := {}
-	for a in actions:
+	for a: Variant in actions:
 		if String((a as Dictionary)["kind"]) == "point":
 			if not points_in.has(int(a["block"])):
 				points_in[int(a["block"])] = []
@@ -223,7 +223,7 @@ static func parse(body: String, lengths: Dictionary = {}, sizes: Dictionary = {}
 		if hold > 0.0:
 			speak.append("<!-- action-hold: %s -->" % String.num(hold, 2))
 			hold = 0.0
-		for pa in points_in.get(bi, []):
+		for pa: Variant in points_in.get(bi, []):
 			var text := String(blk["text"])
 			var rest := text.substr(int(pa["mark_end"]))
 			var stop := _rx("[.?!](?=\\s|$)").search(rest)
@@ -332,7 +332,7 @@ static func lay_out(actions: Array, sizes: Dictionary) -> Array:
 	var cursor := LegalPad.FIRST_RULE - LegalPad.RULE
 	var last_written := -1
 	var named := {}         # a name -> {of, part}: the latest thing written under it
-	for a in actions:
+	for a: Variant in actions:
 		var act: Dictionary = (a as Dictionary).duplicate()
 		act["i"] = out.size()
 		act["page"] = page
@@ -390,7 +390,7 @@ static func _snap_rule(y: float) -> float:
 ## following a reading started mid-way estimates the words not yet heard by.
 static func word_starts(parsed: Dictionary) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
-	for w in rehearsal(parsed):
+	for w: Variant in rehearsal(parsed):
 		out.append(float((w as Dictionary)["t0"]))
 	return out
 
@@ -484,7 +484,7 @@ static func parts_of(tex: String) -> PackedStringArray:
 ## a mark's `#name`, a drawing's part, a formula's `\pin`.
 static func unknown_points(body: String) -> PackedStringArray:
 	var out := PackedStringArray()
-	for a in parse(body)["actions"]:
+	for a: Variant in parse(body)["actions"]:
 		if String((a as Dictionary)["kind"]) == "point" and int((a as Dictionary)["of"]) < 0 \
 				and not out.has(String(a["target"])):
 			out.append(String(a["target"]))
@@ -497,13 +497,13 @@ static func still(body: String, most := STILL_WORDS) -> PackedStringArray:
 	var parsed := parse(body)
 	var spoken: PackedStringArray = parsed["spoken"]
 	var busy: Array = []
-	for a in parsed["actions"]:
+	for a: Dictionary in parsed["actions"]:
 		busy.append(Vector2i(int((a as Dictionary).get("after", 0)), int(a["after"]) + int(a.get("span", 0))))
 	busy.sort_custom(func(x: Vector2i, y: Vector2i) -> bool: return x.x < y.x)
 	busy.append(Vector2i(spoken.size(), spoken.size()))
 	var out := PackedStringArray()
 	var free := 0
-	for b in busy:
+	for b: Variant in busy:
 		if (b as Vector2i).x - free > most:
 			out.append("%d words from \"%s ...\"" % [(b as Vector2i).x - free,
 				" ".join(spoken.slice(free, mini(free + 8, spoken.size())))])
@@ -516,7 +516,7 @@ static func still(body: String, most := STILL_WORDS) -> PackedStringArray:
 static func audit(body: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	for line in String(parse(body)["said"]).split("\n"):
-		for c in NOTATION:
+		for c: Variant in NOTATION:
 			if String(line).contains(c):
 				out.append(String(line).strip_edges().substr(0, 120))
 				break

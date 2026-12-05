@@ -44,14 +44,14 @@ var move := Transform3D.IDENTITY      # how the box and its contents are moved f
 ## otherwise it uses its default place. A shoebox always settles in the middle. A box on a table whose cards come from a
 ## deck is a thing like any other.
 func build(things: Array, built: Array) -> void:
-	for f in files:
+	for f: Variant in files:
 		(f as Node).queue_free()
 	files = []
-	for c in searched:
+	for c: Variant in searched:
 		(c as Node).queue_free()
 	searched = []
 	looking = null
-	for o in objects:
+	for o: Variant in objects:
 		(o as Node).queue_free()
 	objects = []
 	stood = {}
@@ -112,9 +112,9 @@ func build(things: Array, built: Array) -> void:
 		lo = lo.min(q)
 		hi = hi.max(q)
 	var corners := PackedVector3Array()
-	for cx in [size.position.x, size.end.x]:
-		for cy in [size.position.y, size.end.y]:
-			for cz in [size.position.z, size.end.z]:
+	for cx: Variant in [size.position.x, size.end.x]:
+		for cy: Variant in [size.position.y, size.end.y]:
+			for cz: Variant in [size.position.z, size.end.z]:
 				corners.append(basis * Vector3(cx, cy, cz))
 	var lens := Cameras.lens(format._cam.fov)
 	var rect := Cameras.screen_rect(corners, Vector3(at.x, 0.0, at.y), format._plan.cam_base.affine_inverse(), lens)
@@ -136,9 +136,9 @@ func build(things: Array, built: Array) -> void:
 		var lx := size.size.x + 0.016
 		var lz := size.size.z + 0.016
 		_lid_piece(lid, mat, Vector3(lx, 0.003, lz), Vector3.ZERO)
-		for sx in [-1.0, 1.0]:
+		for sx: Variant in [-1.0, 1.0]:
 			_lid_piece(lid, mat, Vector3(0.003, 0.028, lz), Vector3(sx * (lx - 0.003) * 0.5, -0.0155, 0.0))
-		for sz in [-1.0, 1.0]:
+		for sz: Variant in [-1.0, 1.0]:
 			_lid_piece(lid, mat, Vector3(lx - 0.006, 0.028, 0.003), Vector3(0.0, -0.0155, sz * (lz - 0.003) * 0.5))
 		(b["node"] as Node3D).add_child(lid)
 		stood["lid"] = lid
@@ -150,7 +150,7 @@ func build(things: Array, built: Array) -> void:
 	if shoebox:
 		# A card passing close to these walls throws a large, stair-stepped shadow
 		# across them in the positional atlas. The box keeps its soft tabletop shade.
-		for card in format._cards:
+		for card: Variant in format._cards:
 			(card as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
@@ -164,7 +164,7 @@ static func inside_of(b: Dictionary) -> AABB:
 	var size: AABB = b.get("size", AABB())
 	var root: Node = b.get("node")
 	var faces := PackedVector3Array()
-	for m in b.get("meshes", []):
+	for m: Variant in b.get("meshes", []):
 		var mi := m as MeshInstance3D
 		if mi == null or mi.mesh == null:
 			continue
@@ -194,7 +194,7 @@ static func inside_of(b: Dictionary) -> AABB:
 		var hit: Dictionary = tm.intersect_ray(o, dir)
 		return ((hit["position"] as Vector3) - o).dot(dir) if not hit.is_empty() else NAN
 	var heights := [floor_y + minf(0.01, (rim - floor_y) * 0.25), lerpf(floor_y, rim, 0.6)]
-	for y in heights:
+	for y: Variant in heights:
 		var o := Vector3(c.x, y, c.z)
 		var to := [wall.call(o, Vector3.LEFT), wall.call(o, Vector3.RIGHT), wall.call(o, Vector3.FORWARD),
 			wall.call(o, Vector3.BACK)]
@@ -204,14 +204,14 @@ static func inside_of(b: Dictionary) -> AABB:
 		hi.x = minf(hi.x, c.x + float(to[1]))
 		lo.z = maxf(lo.z, c.z - float(to[2]))
 		hi.z = minf(hi.z, c.z + float(to[3]))
-	for y in heights:
-		for f in [0.03, 0.25, 0.75, 0.97]:
+	for y: Variant in heights:
+		for f: Variant in [0.03, 0.25, 0.75, 0.97]:
 			var o := Vector3(lerpf(lo.x, hi.x, f), y, c.z)
 			var back: float = wall.call(o, Vector3.FORWARD)
 			var front: float = wall.call(o, Vector3.BACK)
 			lo.z = maxf(lo.z, c.z - back) if not is_nan(back) else lo.z
 			hi.z = minf(hi.z, c.z + front) if not is_nan(front) else hi.z
-		for f in [0.25, 0.75]:
+		for f: Variant in [0.25, 0.75]:
 			var o := Vector3(c.x, y, lerpf(lo.z, hi.z, f))
 			var left: float = wall.call(o, Vector3.LEFT)
 			var right: float = wall.call(o, Vector3.RIGHT)
@@ -337,15 +337,15 @@ func _build_file() -> void:
 	# One MultiMesh per printing and card, its cards shared out among them and their places kept (`filed`): a
 	# MultiMesh hands no instance's transform back under the dummy renderer of a headless run
 	var per := {}
-	for n in format._backs:
+	for n: Variant in format._backs:
 		per[n] = []
 	stood["filed"] = []
-	for xf in xfs:
+	for xf: Variant in xfs:
 		if xf != null and not undrawn.is_empty():
 			var name: String = undrawn.pop_at(rng.randi_range(0, undrawn.size() - 1))
 			(per[name] as Array).append(xf)
 			(stood["filed"] as Array).append(xf)
-	for n in per:
+	for n: Variant in per:
 		var kinds := format._unseen_kinds(String(n))
 		for which in kinds.size():
 			var list: Array = []
@@ -376,7 +376,7 @@ func _build_file() -> void:
 	# of an open box's file stand over its rim, and a card raised only to the rim is turned with its foot still in view
 	# (box_clip_check)
 	var top := inner.position.y
-	for xf in (stood["filed"] as Array) + (stood["at_k"] as Array) + (stood.get("search", []) as Array):
+	for xf: Variant in (stood["filed"] as Array) + (stood["at_k"] as Array) + (stood.get("search", []) as Array):
 		top = maxf(top, card_top(xf as Transform3D, size))
 	stood["top_y"] = top
 
@@ -470,7 +470,7 @@ func _pile_places(inner: AABB, size: Vector2, count: int, pitch: float, rng: Ran
 		seats.append(((piles[int(tall[n])] as Dictionary)["cards"] as Array).pop_back())
 	stood["search_kept"] = not seats.is_empty()
 	if seats.is_empty():
-		for i in stocked:
+		for i: Variant in stocked:
 			if i != back or stocked.size() == 1:
 				var top: Transform3D = ((piles[i] as Dictionary)["cards"] as Array)[-1]
 				seats.append(top.translated(Vector3(0.0, pitch, 0.0)))
@@ -478,7 +478,7 @@ func _pile_places(inner: AABB, size: Vector2, count: int, pitch: float, rng: Ran
 	for k in format._cards.size():
 		var from: Array = []
 		# a draw after a card has gone back comes from under it only where no other pile holds one
-		for under in [false, true]:
+		for under: Variant in [false, true]:
 			for tries in stocked.size():
 				var i := int(stocked[(turn + tries) % stocked.size()])
 				if i == back and k > first and not under:
@@ -501,7 +501,7 @@ func _pile_places(inner: AABB, size: Vector2, count: int, pitch: float, rng: Ran
 		stood["return_at"] = top.origin + Vector3(0.0, pitch, 0.0)
 		stood["return_turn"] = atan2(-top.basis.x.z, top.basis.x.x)
 	var rest: Array = []
-	for p in piles:
+	for p: Variant in piles:
 		rest.append_array((p as Dictionary)["cards"])
 	stood["search"] = seats
 	return rest
@@ -514,7 +514,7 @@ func _build_box_objects() -> void:
 	stood["objects_rest"] = []
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([format._plan.seed_value, "box keepsakes"])
-	for item in format._plan.staging.get("keepsakes", []) if format._plan.staging.get("keepsakes") is Array else []:
+	for item: Variant in format._plan.staging.get("keepsakes", []) if format._plan.staging.get("keepsakes") is Array else []:
 		var kind := String(item)
 		var mesh: PrimitiveMesh
 		var color := Color(0.72, 0.65, 0.49)
@@ -562,24 +562,24 @@ func _file_inventory(want := CardsLook.SHOEBOX_FILL, pad := stood.has("lid")) ->
 	var names: Array = []
 	var deck: Array = plan.get("deck", []) if plan.get("deck") is Array else []
 	if not deck.is_empty():
-		for card in deck:
+		for card: Variant in deck:
 			if card is Dictionary:
 				names.append(CardsLook.series_of(format._plan.look, card as Dictionary))
 	else:
 		var inventory: Dictionary = plan.get("inventory", {}) if plan.get("inventory") is Dictionary else {}
 		var counts: Dictionary = inventory.get("printings", {}) if inventory.get("printings") is Dictionary else {}
-		for name in counts:
+		for name: Variant in counts:
 			for i in maxi(0, int(counts[name])):
 				names.append(String(name))
 	if names.is_empty():
-		for card in format._plan.pay.get("cards", []) if format._plan.pay.get("cards") is Array else []:
+		for card: Variant in format._plan.pay.get("cards", []) if format._plan.pay.get("cards") is Array else []:
 			if card is Dictionary:
 				names.append(CardsLook.series_of(format._plan.look, card as Dictionary))
 	if pad and not names.is_empty():
 		var printings := names.duplicate()
 		while names.size() < want:
 			names.append(printings[names.size() % printings.size()])
-	for card in format._plan.pay.get("cards", []) if format._plan.pay.get("cards") is Array else []:
+	for card: Variant in format._plan.pay.get("cards", []) if format._plan.pay.get("cards") is Array else []:
 		if not (card is Dictionary) or names.is_empty():
 			continue
 		var name := CardsLook.series_of(format._plan.look, card as Dictionary)
@@ -625,7 +625,7 @@ func _late_draws() -> int:
 ## How many cards the piles numbered [param which] hold between them.
 static func _held(piles: Array, which: Array) -> int:
 	var n := 0
-	for i in which:
+	for i: Variant in which:
 		n += ((piles[int(i)] as Dictionary)["cards"] as Array).size()
 	return n
 

@@ -8,6 +8,9 @@ class_name EnvironmentLibrary
 ## Surroundings.element]).
 
 const SHELF := "environment"
+## An element's versions, each kept in the folder of its Refine… beside the note or the episode it is round ([KeptVersions],
+## [EnvironmentSoundDesign]): what is kept of one is [method kept]; making one the element again is [EnvironmentSection]'s.
+static var versions := KeptVersions.new("element", "as it was", func(el: Dictionary) -> Dictionary: return kept(el))
 
 
 ## The shelf's folder, absolute.
@@ -61,7 +64,7 @@ static func keep(el: Dictionary, name: String) -> String:
 ## The name element [param el] is kept as - the same kind, number and properties - or "" where it is not kept.
 static func kept_as(el: Dictionary, entries_now: Array) -> String:
 	var want := what(el)
-	for e in entries_now:
+	for e: Variant in entries_now:
 		if what((e as Dictionary)["element"]) == want:
 			return String((e as Dictionary)["name"])
 	return ""
@@ -96,13 +99,18 @@ static func rename(name: String, new_name: String) -> String:
 	return err
 
 
-## What an element is, as one value to tell two apart by: its kind, number and properties, never its name or whether it is set
+## What an element is, kept as a version and told apart by: its kind, number and properties, never its name or whether it is set
 ## aside.
-static func what(el: Dictionary) -> String:
+static func kept(el: Dictionary) -> Dictionary:
 	var safe := Surroundings.element(el)
 	safe.erase("name")
 	safe.erase("off")
-	return JSON.stringify(safe, "", true)
+	return safe
+
+
+## What an element is, as one value to tell two apart by ([method kept]).
+static func what(el: Dictionary) -> String:
+	return KeptVersions.what(kept(el))
 
 
 static func _write(e: Dictionary) -> String:

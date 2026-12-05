@@ -36,27 +36,41 @@ static func made(desk: FormatPart = null) -> EpisodeDeskPart:
 	return f.part_by("episode_desk") as EpisodeDeskPart
 
 
-var dk: Object:
+var dk: FormatPart:
 	get:
 		if _dk == null and format != null:
 			_dk = format.answerer("the_desk")
 		return _dk
-var _dk: Object = null
+
+var _dk: FormatPart = null
 ## The page beside it ([PagePart], found by its key, never its class): what is laid out on it, the moment it is at, its pen.
-var pg: Object:
+var pg: FormatPart:
 	get:
 		if (_pg == null or not is_instance_valid(_pg)) and format != null:
 			_pg = format.part_by("page")
 		return _pg
-var _pg: Object = null
+
+var _pg: FormatPart = null
 ## The pen part beside it ([PenPart], found by its key, never its class): when the pen does each thing - the plan a test or a
 ## tool driving the episode reads.
-var pen_part: Object:
+var pen_part: FormatPart:
 	get:
 		if (_pen_part == null or not is_instance_valid(_pen_part)) and format != null:
 			_pen_part = format.part_by("pen")
 		return _pen_part
-var _pen_part: Object = null
+
+var _pen_part: FormatPart = null
+## What the page and the desk share ([PageState], [DeskState]), each taken once: what is laid out on the page, the desk's
+## document.
+var page_st: PageState
+var desk_st: DeskState
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+func took_parts() -> void:
+	page_st = PageState.of(format)
+	desk_st = DeskState.of(format)
+
 
 ## The most words a write keeps with, and a point is held over, when the next act's word is further off. A drawing keeps
 ## with every word to the next act's: they say what it shows, to its end.
@@ -88,32 +102,33 @@ static func own_table() -> Dictionary:
 
 
 func desk_ensure_doc() -> void:
-	if dk._subs == null or not is_instance_valid(dk._subs):
+	var ds := desk_st
+	if ds.subs == null or not is_instance_valid(ds.subs):
 		return
-	if not dk._doc_key.is_empty() and not dk.doc_changed(dk._subs):
+	if not ds.doc_key.is_empty() and not format.doc_changed(ds.subs):
 		return
-	var d: Dictionary = dk._subs.document
-	dk.set_environment(Surroundings.sanitize(Format.environment_of(format, d)))
+	var d: Dictionary = ds.subs.get(&"document")
+	dk.call(&"set_environment", Surroundings.sanitize(Format.environment_of(format, d)))
 	var pay: Dictionary = d.get("table", {}) if d.get("table") is Dictionary else {}
 	var src := String(d.get("source", ""))
 	var rows: Dictionary = d.get("format", {}) if d.get("format") is Dictionary else {}
 	# (the desk's own rows over it, [DeskLookPart])
-	var lk = format.part_by("desk_look")
+	var lk := format.part_by("desk_look")
 	if lk != null:
-		rows = lk.rows_over(rows)
+		rows = lk.call(&"rows_over", rows)
 	var start: PackedStringArray = d.get("start_words", PackedStringArray()) \
 		if d.get("start_words") is PackedStringArray else PackedStringArray()
 	var dir := String(pay.get("dir", ""))
 	# ...and the files the acts and their ink are read from, as they stand: blocked or laid out again, the desk is too
 	var key := "%s|%d|%d|%d|%s" % [dir, int(pay.get("seed", 0)), src.hash(), _files_changed, " ".join(start)]
 	_watch_files(dir)
-	if key == dk._doc_key:
+	if key == ds.doc_key:
 		# the desk's rows, chosen while it plays: the desk dressed again, the episode as it is
-		if DeskLook.picks_of(rows, dk.environment, _desk_of(rows), DeskLook.told_by(format)) != dk.picks or _desk_of(rows) \
-			!= pg._seed:
-			dk.set_look(DeskLook.picks_of(rows, dk.environment, _desk_of(rows), DeskLook.told_by(format)), _desk_of(rows))
+		var picks := DeskLook.picks_of(rows, ds.environment, _desk_of(rows), DeskLook.told_by(format))
+		if picks != ds.picks or _desk_of(rows) != page_st.seed:
+			dk.call(&"set_look", picks, _desk_of(rows))
 		return
-	dk._doc_key = key
+	ds.doc_key = key
 	load_episode(pay, src, rows, start, int(d.get("start_index", -1)))
 
 
@@ -122,21 +137,21 @@ func desk_ensure_doc() -> void:
 ## near] the index they are about. Public for a test, which hands it one by hand.
 func load_episode(pay: Dictionary, src: String, rows := {}, start := PackedStringArray(), near := -1) -> void:
 	_hand = int(pay.get("seed", 1))
-	dk.set_look(DeskLook.picks_of(rows, dk.environment, _desk_of(rows), DeskLook.told_by(format)), _desk_of(rows))
+	dk.call(&"set_look", DeskLook.picks_of(rows, desk_st.environment, _desk_of(rows), DeskLook.told_by(format)), _desk_of(rows))
 	var dir := String(pay.get("dir", ""))
 	var plan: Dictionary = pay.get("plan", {}) if pay.get("plan") is Dictionary else {}
 	var parsed := CardReading.parse(src)
 	_voices = _with_words(parsed, _word_ends(src))
 	var lesson := lesson_of(_json(dir.path_join("acts.json")), _json(dir.path_join("ink.json")), parsed,
 		CardsLook.beats(plan) if CardsLook.cardless(plan) else 0, _hand)
-	pg._records = lesson["records"]
-	pg._strokes = lesson["strokes"]
+	page_st.records = lesson["records"]
+	page_st.strokes = lesson["strokes"]
 	notes = lesson["notes"]
 	for n in notes:
 		push_warning("ghost: desk - %s" % n)
-	pg._actions = DeskScript.lay_out(lesson["actions"], pg._records)
+	page_st.actions = DeskScript.lay_out(lesson["actions"], page_st.records)
 	var spoken: PackedStringArray = parsed.get("spoken", PackedStringArray())
-	dk._begin(spoken, start, near, func() -> PackedFloat32Array: return _steady(spoken.size()))
+	dk.call(&"_begin", spoken, start, near, func() -> PackedFloat32Array: return _steady(spoken.size()))
 
 
 ## The desk's lesson from an episode, pure: the acts [param raw] (`acts.json` as parsed), TeX's layout [param ink] (`ink.json`),
@@ -156,7 +171,7 @@ static func lesson_of(raw: Variant, ink: Variant, parsed: Dictionary, beats: int
 	var voices: PackedStringArray = parsed.get("voices", PackedStringArray())
 	# where each beat's words begin, and each act's word
 	var beat_at := {}
-	for a in parsed.get("actions", []):
+	for a: Dictionary in parsed.get("actions", []):
 		var kind := String((a as Dictionary)["kind"])
 		if not CardActions.source_of(kind).is_empty():
 			beat_at["intro"] = int(a["after"])
@@ -166,7 +181,7 @@ static func lesson_of(raw: Variant, ink: Variant, parsed: Dictionary, beats: int
 			beat_at["close"] = int(a["after"])
 	var cue := {}
 	var cue_si: Array = []
-	for c in parsed.get("cues", []):
+	for c: Variant in parsed.get("cues", []):
 		cue[String((c as Dictionary)["name"]).to_lower()] = int(c["si"])
 		cue_si.append(int(c["si"]))
 	cue_si.sort()
@@ -178,7 +193,7 @@ static func lesson_of(raw: Variant, ink: Variant, parsed: Dictionary, beats: int
 	var out: Array = []
 	var line_of := {}           # an act's name -> the first line it wrote (what a strike and a point name it by)
 	var follows := 0            # the word an act with none of its own follows from
-	for o in order:
+	for o: Variant in order:
 		var act: Dictionary = acts[int(o[1])]
 		var name := String(act.get("name", "")).to_lower()
 		var beat := String(act.get("beat", ""))
@@ -187,7 +202,7 @@ static func lesson_of(raw: Variant, ink: Variant, parsed: Dictionary, beats: int
 			after = maxi(follows, int(beat_at.get(beat, 0)))
 		var next := _next_cue(cue_si, after, spoken.size())
 		var span := mini(next - after, DICTATION_MOST)
-		for t in act.get("tracks", []):
+		for t: Variant in act.get("tracks", []):
 			var tr: Dictionary = t
 			match String(tr.get("law", "")):
 				"write":
@@ -255,7 +270,7 @@ static func _write_of(tr: Dictionary, records: Dictionary, strokes: Dictionary, 
 		# (from the block's top to its first baseline: the desk lays a line by its baseline)
 		var asc := float(got["ascent"])
 		var lines: Array = []
-		for st in got["strokes"]:
+		for st: Variant in got["strokes"]:
 			var row: Dictionary = (st as Dictionary).duplicate()
 			var pts := PackedVector2Array()
 			for q in row["points"] as PackedVector2Array:
@@ -285,14 +300,14 @@ static func voiced(text: String, pay: Dictionary) -> String:
 		return text
 	_with_words(parsed, ends)
 	var quiet := {}
-	for q in parsed.get("quiets", []):
+	for q: Variant in parsed.get("quiets", []):
 		quiet[int((q as Dictionary)["si"])] = float(quiet.get(int(q["si"]), 0.0)) + float(q["s"])
 	var lesson := lesson_of(_json(dir.path_join("acts.json")), _json(dir.path_join("ink.json")), parsed,
 		CardsLook.beats(plan) if CardsLook.cardless(plan) else 0, int(pay.get("seed", 1)))
 	var rests := {}
 	var free := 0                       # the first word after the pen's last action's words
 	var writes: Array = []
-	for a in DeskScript.lay_out(lesson["actions"], lesson["records"]):
+	for a: Dictionary in DeskScript.lay_out(lesson["actions"], lesson["records"]):
 		var after := int((a as Dictionary).get("after", 0))
 		var span := int(a.get("span", 0))
 		if bool(a.get("turn", false)) and after > 0:
@@ -306,19 +321,19 @@ static func voiced(text: String, pay: Dictionary) -> String:
 		free = maxi(free, after + span)
 	# ...the pens' ways, planned with the turns' rests in front of the words they come before
 	var before := quiet.duplicate()
-	for k in rests:
+	for k: Variant in rests:
 		before[int(k) + 1] = float(before.get(int(k) + 1, 0.0)) + float(rests[k])
 	var full: Array = []
-	for e in ends:
+	for e: Variant in ends:
 		full.append(bool((e as Dictionary)["stop"]))
 	var given := PenPace.rests(writes, ends.size(), full, before, VOICE_WORD, VOICE_PAUSE)
-	for k in given:
+	for k: Variant in given:
 		_rest(rests, int(k), float(given[k]))
 	var keys := rests.keys()
 	keys.sort()
 	keys.reverse()
 	var out := text
-	for k in keys:
+	for k: Variant in keys:
 		out = out.insert(int((ends[int(k)] as Dictionary)["end"]), " <!-- quiet: %s -->" % String.num(float(rests[k]), 1))
 	return out
 
@@ -376,7 +391,7 @@ static func _with_words(parsed: Dictionary, ends: Array) -> PackedStringArray:
 	var voices := PackedStringArray()
 	var stops: Array = []
 	if ends.size() == (parsed.get("spoken", PackedStringArray()) as PackedStringArray).size():
-		for e in ends:
+		for e: Variant in ends:
 			voices.append(String((e as Dictionary)["voice"]))
 			stops.append(bool(e["stop"]))
 	parsed["voices"] = voices
@@ -411,7 +426,7 @@ static func _beat_rank(beat: String) -> int:
 
 ## The first act's word after word [param after] in [param cue_si] (sorted), else [param n] (the last word's).
 static func _next_cue(cue_si: Array, after: int, n: int) -> int:
-	for si in cue_si:
+	for si: Variant in cue_si:
 		if int(si) > after:
 			return int(si)
 	return n
@@ -439,10 +454,10 @@ func _watch_files(dir: String) -> void:
 	_files_dir = dir
 	if dir.is_empty():
 		return
-	for f in ["acts.json", "ink.json"]:
+	for f: Variant in ["acts.json", "ink.json"]:
 		FileWatch.watch(dir.path_join(f), self, func(_path: String) -> void:
 			_files_changed += 1
-			dk.doc_forget())
+			format.doc_forget())
 
 
 var _files_dir := ""

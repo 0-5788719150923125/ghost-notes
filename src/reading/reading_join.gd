@@ -118,13 +118,13 @@ func add(chunks: Array, idx: int, pcm: PackedFloat32Array, spans: Array, s: Dict
 	_opened = true
 	# the host timed the chunk from zero; its words move by the rests spliced in before them, then into the take's time
 	var t0 := float(frames) / float(sr)
-	for w in ReadingPlan.words_for(ch, spans, "%s %d" % [label, idx]):
+	for w: Variant in ReadingPlan.words_for(ch, spans, "%s %d" % [label, idx]):
 		var d: Dictionary = w
 		d["t0"] = Splice.shifted(float(d["t0"]), spliced["cuts"], 1.0, true) + t0
 		d["t1"] = Splice.shifted(float(d["t1"]), spliced["cuts"], 1.0, false) + t0
 		words.append(d)
 	# The phones move as the words do: by the rests spliced in before them, then into the take's time
-	for ph in said:
+	for ph: Variant in said:
 		var p: Dictionary = ph
 		phones.append({"p": String(p.get("p", "")),
 			"t0": Splice.shifted(float(p.get("t0", 0.0)), spliced["cuts"], 1.0, true) + t0,
@@ -166,7 +166,7 @@ static func overlaps_ready(chunks: Array, idx: int, ready: Array) -> bool:
 	var k := idx + 1
 	while k < chunks.size() and overlaps(chunks[k]):
 		var here := false
-		for t in ready:
+		for t: Variant in ready:
 			if int((t as Dictionary)["index"]) == k:
 				here = true
 				break
@@ -192,12 +192,12 @@ func _add_over(ch: Dictionary, idx: int, who: String, spliced: Dictionary, spans
 	side.append({"at": at, "pcm": take, "speaker": who})
 	_keep_spread(at, spliced)
 	var t0 := float(at) / float(sr)
-	for w in ReadingPlan.words_for(ch, spans, "%s %d" % [label, idx]):
+	for w: Variant in ReadingPlan.words_for(ch, spans, "%s %d" % [label, idx]):
 		var d: Dictionary = w
 		d["t0"] = Splice.shifted(float(d["t0"]), spliced["cuts"], 1.0, true) + t0
 		d["t1"] = Splice.shifted(float(d["t1"]), spliced["cuts"], 1.0, false) + t0
 		words.append(d)
-	for ph in said:
+	for ph: Variant in said:
 		var p: Dictionary = ph
 		phones.append({"p": String(p.get("p", "")),
 			"t0": Splice.shifted(float(p.get("t0", 0.0)), spliced["cuts"], 1.0, true) + t0,

@@ -99,9 +99,9 @@ func refresh_label() -> void:
 ## MaskTracks.finish_import do.
 func _after_history_restore() -> void:
 	if editor._selected != null:
-		var t: float = float(editor._selected.get("time", -1.0))
+		var t: float = float((editor._selected as Dictionary).get("time", -1.0))
 		editor._selected = null
-		for m in editor.session.markers:
+		for m: Variant in editor.session.markers:
 			if absf(float(m.time) - t) < 0.0005:
 				editor._selected = m
 				break

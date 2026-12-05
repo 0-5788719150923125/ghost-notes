@@ -301,7 +301,7 @@ static func _yields_to(ob: Dictionary, b: Dictionary, own: PackedInt32Array) -> 
 
 ## Whether any body is awake or held.
 func busy() -> bool:
-	for b in bodies:
+	for b: Variant in bodies:
 		if not bool((b as Dictionary)["asleep"]) or (b as Dictionary)["held"] != null:
 			return true
 	return false
@@ -358,7 +358,7 @@ func step(dt: float, world: Dictionary) -> void:
 		var sd: Dictionary = _solids[si]
 		if bool(sd.get("stirs", sd.get("moving", false))) and bool(sd.get("on", true)):
 			stirring.append([si, sd["wbox"]])
-	for bi in order:
+	for bi: Variant in order:
 		var b: Dictionary = bodies[bi]
 		# Dormant: as built, untouched - a solid that does not move, reckoned no further than whether it is taken along now
 		# ([method _stirred]). Every free part and every thing that may be moved is a body (next/table_work.md), and a frame finds
@@ -485,7 +485,7 @@ func _asleep_frame(b: Dictionary, stirring: Array) -> void:
 	# ...nor by what carries it: its holder's own body moving it, every solid of it
 	var hb := int((_solids[hs] as Dictionary).get("body", -1)) if hs >= 0 and hs < _solids.size() else -1
 	# ...stirring, not settling: two bodies trembling at rest side by side (a jar and its stopper) would wake each other forever
-	for e in stirring:
+	for e: Variant in stirring:
 		var si := int((e as Array)[0])
 		if si == hs or own.has(si) or (hb >= 0 and int((_solids[si] as Dictionary).get("body", -1)) == hb):
 			continue
@@ -560,7 +560,7 @@ func _bounce(b: Dictionary, v0: Vector3, w0: Vector3, h: float) -> void:
 	var c: Vector3 = b["c"]
 	var wm := 1.0 / float(b["m"])
 	var calm := 2.0 * GRAVITY.length() * h
-	for hit in hits:
+	for hit: Variant in hits:
 		var nn: Vector3 = (hit as Array)[1]
 		var arm: Vector3 = ((hit as Array)[0] as Vector3) - c
 		var v: Vector3 = b["v"]
@@ -848,15 +848,15 @@ func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool,
 				hits.append([p, way_out, deep, sv, _mu_with(mu, sd), si, q, -1])
 		# ...and where it is deepest in each, found, never only at its points ([method _refined]): a handle laid across a rim
 		# between two of its points would stand in it
-		for si in closest:
+		for si: Variant in closest:
 			# ...from each place it comes near the solid, a few, apart (a ladle leaning in its pot meets it at its bowl and again
 			# where its handle crosses the rim)
 			var cs: Array = closest[si]
 			cs.sort_custom(func(x: Array, y: Array) -> bool: return float(x[1]) < float(y[1]))
 			var starts: Array = []
-			for c in cs:
+			for c: Variant in cs:
 				var far := true
-				for st in starts:
+				for st: Variant in starts:
 					if (d * ((st as Array)[0] as Vector3)).distance_to(d * ((c as Array)[0] as Vector3)) < REFINE_APART:
 						far = false
 						break
@@ -864,7 +864,7 @@ func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool,
 					starts.append(c)
 					if starts.size() >= REFINE_MOST:
 						break
-			for c in starts:
+			for c: Variant in starts:
 				_refine_hit(b, d, prev, si, (c as Array)[0], hits, mu)
 		# ...and the solids' points in it: a rim thinner than the gaps between its points - each first against its own solids'
 		# boxes, where they stand now
@@ -935,7 +935,7 @@ func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool,
 		met = true
 		_resolve(b, hits, prev, held)
 		# ...what holds it up is what it meets from below, never what pushes it from the side or above
-		for hit in hits:
+		for hit: Variant in hits:
 			var ny := ((hit as Array)[1] as Vector3).y
 			if ny > met_up:
 				met_up = ny
@@ -959,7 +959,7 @@ func _contacts(b: Dictionary, prev: Transform3D, near_d: Dictionary, held: bool,
 			d = _motion(b)
 			var most := SLACK
 			var way := Vector3.ZERO
-			for key in faces.keys():
+			for key: Variant in faces.keys():
 				var face: Array = faces[key]
 				var j := int(key) / 4096
 				var si := int(key) % 4096
@@ -1103,7 +1103,7 @@ func _resolve(b: Dictionary, hits: Array, prev: Transform3D, held: bool) -> void
 	b["hits"] = hits
 	if held:
 		hits.sort_custom(func(x: Array, y: Array) -> bool: return float(x[2]) > float(y[2]))
-		for hit in hits:
+		for hit: Variant in hits:
 			var now := _depth_now(b, hit)
 			if float(now[0]) > 0.0:
 				_correct(b, now[2], now[1], float(now[0]), true)
@@ -1117,7 +1117,7 @@ func _resolve(b: Dictionary, hits: Array, prev: Transform3D, held: bool) -> void
 	var back := _motion(b).affine_inverse()
 	var dc := Vector3.ZERO
 	var dw := Vector3.ZERO
-	for hit in hits:
+	for hit: Variant in hits:
 		var h: Array = hit
 		var p: Vector3 = h[0]
 		var nn: Vector3 = h[1]
@@ -1151,7 +1151,7 @@ func _resolve(b: Dictionary, hits: Array, prev: Transform3D, held: bool) -> void
 	if hits.size() > 1:
 		var worst: Array = []
 		var most := SLACK
-		for hit in hits:
+		for hit: Variant in hits:
 			if int((hit as Array)[5]) < 0:
 				continue
 			var now := _depth_now(b, hit)
@@ -1255,9 +1255,10 @@ func _place_solids(b: Dictionary, was: Transform3D, now: Transform3D, dt: float)
 ## last frame (`stir`) wakes what lies loose round it, and a bake begun again with it gone would wake none.
 func snapshot() -> Array:
 	var out: Array = []
-	for b in bodies:
+	for b: Variant in bodies:
 		var d: Dictionary = {}
-		for k in ["c", "q", "v", "w", "held", "held_from", "asleep", "still", "anchor", "host", "hrel", "hup", "touch", "moved",
+		for k: Variant in ["c", "q", "v", "w", "held", "held_from", "asleep", "still", "anchor", "host", "hrel", "hup", "touch",
+			"moved",
 			"clear", "clear_from",
 				"stir", "was_moved", "weld", "weld_rel", "weld_in", "guide", "dormant"]:
 			d[k] = (b as Dictionary)[k]
@@ -1269,6 +1270,6 @@ func snapshot() -> Array:
 func restore(s: Array) -> void:
 	for bi in mini(s.size(), bodies.size()):
 		var b: Dictionary = bodies[bi]
-		for k in (s[bi] as Dictionary):
+		for k: Variant in (s[bi] as Dictionary):
 			b[k] = (s[bi] as Dictionary)[k]
 		b["faces"] = ((s[bi] as Dictionary).get("faces", {}) as Dictionary).duplicate(true)

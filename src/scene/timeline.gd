@@ -41,7 +41,7 @@ const KINDS := {
 ## A Timeline on [param clock] of [param groups] (as [method group] makes them), its length where the last group ends.
 static func make(clock: String, groups: Array) -> Dictionary:
 	var end := 0.0
-	for g in groups:
+	for g: Variant in groups:
 		end = maxf(end, float((g as Dictionary).get("start", 0.0)) + float((g as Dictionary).get("length", 0.0)))
 	return {"clock": clock, "length": end, "groups": groups}
 
@@ -54,7 +54,7 @@ static func group(id: String, label: String, start: float, length: float, engine
 
 ## [param it] added to [param g]'s lane [param lane] (made, called [param lane_label], the first time it is named).
 static func add(g: Dictionary, lane: String, lane_label: String, it: Dictionary) -> void:
-	for l in g["lanes"]:
+	for l: Variant in g["lanes"]:
 		if String((l as Dictionary)["id"]) == lane:
 			((l as Dictionary)["items"] as Array).append(it)
 			return
@@ -84,13 +84,13 @@ static func seekable(g: Dictionary, it: Dictionary) -> bool:
 ## [param near] seconds of it.
 static func at_time(tl: Dictionary, t: float, near := 0.05) -> Array:
 	var out: Array = []
-	for g in tl.get("groups", []):
+	for g: Variant in tl.get("groups", []):
 		var gd: Dictionary = g
 		var local := t - float(gd["start"])
 		if local < -near or local > float(gd["length"]) + near:
 			continue
-		for l in gd["lanes"]:
-			for it in (l as Dictionary)["items"]:
+		for l: Variant in gd["lanes"]:
+			for it: Variant in (l as Dictionary)["items"]:
 				var d: Dictionary = it
 				var a := float(d["at"])
 				var hit := absf(local - a) <= near if String(d["kind"]) == "flag" \
@@ -109,7 +109,7 @@ static func check(tl: Variant) -> PackedStringArray:
 		return out
 	if not CLOCKS.has(String((tl as Dictionary).get("clock", ""))):
 		out.append("its clock \"%s\" is none of %s" % [str((tl as Dictionary).get("clock", "")), ", ".join(CLOCKS.keys())])
-	for g in (tl as Dictionary)["groups"]:
+	for g: Variant in (tl as Dictionary)["groups"]:
 		if not (g is Dictionary):
 			out.append("a group is a map")
 			continue
@@ -119,8 +119,8 @@ static func check(tl: Variant) -> PackedStringArray:
 			out.append("%s has no start or length of its own" % gname)
 		if not ENGINES.has(String(gd.get("engine", ""))):
 			out.append("%s runs on \"%s\", none of %s" % [gname, str(gd.get("engine", "")), ", ".join(ENGINES.keys())])
-		for l in gd.get("lanes", []):
-			for it in (l as Dictionary).get("items", []) if l is Dictionary else []:
+		for l: Variant in gd.get("lanes", []):
+			for it: Variant in (l as Dictionary).get("items", []) if l is Dictionary else []:
 				var d: Dictionary = it if it is Dictionary else {}
 				var iname := "%s's item \"%s\"" % [gname, str(d.get("id", ""))]
 				if not KINDS.has(String(d.get("kind", ""))):

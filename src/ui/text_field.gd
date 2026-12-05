@@ -143,7 +143,8 @@ func _build_window() -> void:
 	_window.min_size = Vector2i(560, 320)
 	_window.close_requested.connect(_window.hide)
 	_window.window_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and not _find.visible:
+		if e is InputEventKey and (e as InputEventKey).pressed and (e as InputEventKey).keycode == KEY_ESCAPE \
+			and not _find.visible:
 			_window.hide())
 	add_child(_window)
 
@@ -151,7 +152,7 @@ func _build_window() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_window.add_child(bg)
 	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
+	for side: Variant in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 10)
 	bg.add_child(margin)
 	var col := VBoxContainer.new()
@@ -176,7 +177,7 @@ func _build_window() -> void:
 		text_changed.emit())
 	_find = FindBar.new(_edit)
 	col.add_child(_find.stack())
-	for c in _lines:
+	for c: Variant in _lines:
 		col.add_child(c)
 
 	var foot := HBoxContainer.new()
@@ -190,7 +191,7 @@ func _build_window() -> void:
 	hint.modulate = Color(1, 1, 1, 0.55)
 	foot.add_child(hint)
 	foot.add_child(_find.button())
-	for c in _actions:
+	for c: Variant in _actions:
 		foot.add_child(c)
 	var done := Button.new()
 	done.text = "Done"

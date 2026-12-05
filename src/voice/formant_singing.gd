@@ -89,7 +89,7 @@ static func plan(words: Array, spec: Voice.Spec, style: Dictionary) -> Dictionar
 		if (syl[j]["notes"] as Array).is_empty():
 			var prev: Dictionary = (syl[j - 1]["notes"] as Array).back() if j > 0 else {"t": 0.0, "len": 0.2, "midi": 60.0}
 			syl[j]["notes"] = [{"t": float(prev["t"]) + float(prev["len"]), "len": 0.12, "midi": float(prev["midi"])}]
-	for s in syl:
+	for s: Variant in syl:
 		var nts: Array = s["notes"]
 		s["t0"] = float(nts[0]["t"])
 		s["t1"] = float(nts.back()["t"]) + float(nts.back()["len"])
@@ -136,7 +136,7 @@ static func plan(words: Array, spec: Voice.Spec, style: Dictionary) -> Dictionar
 			segs.append(_seg(String(nu[k]), d, s, bool(s["first"]) and on.is_empty() and k == 0,
 				bool(s["last"]) and co.is_empty() and k == nu.size() - 1))
 			t += d
-		for nt in (s["notes"] as Array).slice(1):
+		for nt: Variant in (s["notes"] as Array).slice(1):
 			voices.append([float(nt["t"]), float(nt["midi"])])
 		if not co.is_empty():
 			var scale := float(s["co_len"]) / maxf(_spoken(co, spec), 1e-6)
@@ -147,7 +147,7 @@ static func plan(words: Array, spec: Voice.Spec, style: Dictionary) -> Dictionar
 	segs.append(_sil(TAIL))
 	# the pitch, one curve over the take: a step a note, ornamented, in semitones over the voice's base
 	var total := 0.0
-	for sg in segs:
+	for sg: Variant in segs:
 		total += float(sg["dur"])
 	var n := int(ceil(total / Voice.BEND_STEP)) + 2
 	var midi := PackedFloat32Array()
@@ -167,7 +167,7 @@ static func plan(words: Array, spec: Voice.Spec, style: Dictionary) -> Dictionar
 	bend.resize(n)
 	for i in n:
 		bend[i] = curve[i] - base
-	for sg in segs:
+	for sg: Variant in segs:
 		sg["bend"] = bend
 	return {"segs": segs, "start": origin - LEAD, "sung": sung, "curve": curve}
 
@@ -177,12 +177,12 @@ static func plan(words: Array, spec: Voice.Spec, style: Dictionary) -> Dictionar
 static func phones_of(word: Dictionary) -> Array:
 	var out: Array = []
 	if word.get("arpa") is Array and not (word["arpa"] as Array).is_empty():
-		for p in word["arpa"] as Array:
+		for p: Variant in word["arpa"] as Array:
 			out.append(String(p).rstrip("0123456789").to_upper())
 		return out.filter(func(p: String) -> bool: return Phonemes.TABLE.has(p))
-	for sentence in Phonemes.parse(String(word.get("text", ""))):
-		for w in sentence:
-			for p in (w as Dictionary).get("phones", []):
+	for sentence: Variant in Phonemes.parse(String(word.get("text", ""))):
+		for w: Variant in sentence:
+			for p: Variant in (w as Dictionary).get("phones", []):
 				if Phonemes.TABLE.has(String(p)):
 					out.append(String(p))
 	return out
@@ -203,13 +203,13 @@ static func syllables(phones: Array) -> Array:
 	if nuclei.is_empty():
 		return [{"on": phones.duplicate(), "nu": [], "co": []}]
 	var out: Array = []
-	for i in nuclei:
+	for i: Variant in nuclei:
 		out.append({"on": [], "nu": [phones[i]], "co": []})
 	out[0]["on"] = phones.slice(0, int(nuclei[0]))
 	for q in nuclei.size() - 1:
 		var between: Array = phones.slice(int(nuclei[q]) + 1, int(nuclei[q + 1]))
 		var take := 0
-		for size in [3, 2, 1]:
+		for size: Variant in [3, 2, 1]:
 			if size <= between.size():
 				var run := " ".join(PackedStringArray(between.slice(between.size() - size)))
 				if (size == 1 and run != "NG") or run in ONSETS:
@@ -303,7 +303,7 @@ static func _dur(p: String, spec: Voice.Spec) -> float:
 
 static func _spoken(phones: Array, spec: Voice.Spec) -> float:
 	var s := 0.0
-	for p in phones:
+	for p: Variant in phones:
 		s += _dur(String(p), spec)
 	return s
 

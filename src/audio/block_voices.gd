@@ -525,7 +525,7 @@ func run_bubbles() -> void:
 ## [param tail] seconds to fall 60 dB, darkened above [param dark] Hz.
 func space(lines: Array, tail: float, dark: float) -> void:
 	var scale := rate / 22050.0
-	for n in lines:
+	for n: Variant in lines:
 		var line := PackedFloat32Array()
 		line.resize(maxi(16, int(float(n) * scale)))
 		_lines.append(line)

@@ -105,7 +105,7 @@ func lifts_planned() -> void:
 			continue
 		var up := LIFT_UP / sps[i]
 		var least := 0.0
-		for when in [t0s[i] - 0.01, t0s[i], t0s[i] + up]:
+		for when: Variant in [t0s[i] - 0.01, t0s[i], t0s[i] + up]:
 			least = maxf(least, CarryWays.least_secs(_ways, format.asked("eye_spot", [when], {}), String(setting("role")),
 				func(cam: Transform3D) -> Callable:
 					var home := _home.origin
@@ -180,7 +180,7 @@ func drunk(i: int, u: float, t: float) -> Transform3D:
 ## Each lift's way, by its Work path's name ([method Format.part_work]'s acts follow it).
 func work_paths() -> Dictionary:
 	var out := {}
-	for i in _placed():
+	for i: Variant in _placed():
 		var at: int = i
 		out["lift %d" % i] = func(u: float, t: float) -> Transform3D: return drunk(at, u, t)
 	return out
@@ -193,7 +193,7 @@ func work_acts(thing_of: Callable) -> Array:
 		return []
 	var t0s: PackedFloat32Array = format.held_plan().t0
 	var out: Array = []
-	for i in _placed():
+	for i: Variant in _placed():
 		out.append({"name": "lift %d" % i,
 			"tracks": [{"_ch": "t%d:pose" % th, "_ti": th, "law": "follow", "path": "lift %d" % i}],
 			"t0": t0s[i], "t1": t0s[i] + secs_of(i)})
@@ -207,7 +207,7 @@ func sounds() -> Array:
 	var t0s: PackedFloat32Array = format.held_plan().t0
 	var at := format.where(String(setting("role")))
 	var out: Array = []
-	for i in _placed():
+	for i: Variant in _placed():
 		out.append({"t": t0s[i] + 0.1, "what": "lift", "at": at})
 		out.append({"t": end_of(i) - 0.05, "what": "thud", "at": at})
 	return out
@@ -228,7 +228,7 @@ func looks_for(i: int, spot: Callable) -> Array:
 func pose(t: float) -> void:
 	_held = false
 	var t0s: PackedFloat32Array = format.held_plan().t0
-	for i in _placed():
+	for i: Variant in _placed():
 		if t0s[i] <= t and t <= end_of(i):
 			_held = true
 

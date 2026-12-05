@@ -147,7 +147,7 @@ static func words(text: String, hand: String, seed: int, aspect := 1.0, width :=
 	var strokes: Array = []
 	for li in made.size():
 		var off := Vector2((wide - float(widths[li])) * 0.5 if centered else 0.0, asc + step * float(li))
-		for st in (made[li] as Dictionary)["strokes"]:
+		for st: Variant in (made[li] as Dictionary)["strokes"]:
 			var row: Dictionary = (st as Dictionary).duplicate()
 			var pts := PackedVector2Array()
 			for q in row["points"] as PackedVector2Array:
@@ -343,7 +343,7 @@ static func node(sheet: Dictionary, text: String, hand: String, ink: Color, seed
 	for j in GRID.y:
 		for i in GRID.x:
 			var corners: Array = []
-			for q in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
+			for q: Variant in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
 				var u := float(q[0]) / float(GRID.x)
 				var v := float(q[1]) / float(GRID.y)
 				var x := x0 + u * box.x
@@ -352,7 +352,7 @@ static func node(sheet: Dictionary, text: String, hand: String, ink: Color, seed
 				var n: Vector3 = ((top.call(x, z + 0.001) as Vector3) - (top.call(x, z - 0.001) as Vector3)).cross(
 					(top.call(x + 0.001, z) as Vector3) - (top.call(x - 0.001, z) as Vector3)).normalized()
 				corners.append([place * p, (place.basis * n).normalized(), Vector2(u, v)])
-			for k in [0, 1, 2, 0, 2, 3]:
+			for k: Variant in [0, 1, 2, 0, 2, 3]:
 				st.set_normal(corners[k][1])
 				st.set_uv(corners[k][2])
 				st.add_vertex(corners[k][0])
@@ -396,7 +396,7 @@ static func page(items: Array, room: Vector2, seed: int, outlines: Dictionary = 
 	var written: Array = []
 	var widest := WorkInk.PAD_WIDTH
 	var tall := 0.0
-	for it in items:
+	for it: Variant in items:
 		var d: Dictionary = it
 		var sz := Vector2(WorkInk.PAD_WIDTH, WorkInk.LINE_PT)
 		var said: InkPicture = null
@@ -488,7 +488,7 @@ static func page(items: Array, room: Vector2, seed: int, outlines: Dictionary = 
 			at["ox"] = float(x0) / px + float(WorkInk.PAD_PX) / px
 			at["oy"] = y + float(WorkInk.PAD_PX) / px + float(rec.get("h", 0.0))
 			var named: Dictionary = rec.get("anchors", {}) if rec.get("anchors") is Dictionary else {}
-			for nm in named:
+			for nm: Variant in named:
 				var b: Variant = named[nm]
 				if b is Array and (b as Array).size() == 4:
 					(at["anchors"] as Dictionary)[String(nm)] = Rect2(float(at["ox"]) + float(b[0]), float(at["oy"])
@@ -567,7 +567,7 @@ static func page_node(sheet: Dictionary, pic: Dictionary, ink: Color) -> MeshIns
 	for j in GRID.y:
 		for i in GRID.x:
 			var corners: Array = []
-			for q in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
+			for q: Variant in [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]]:
 				var u := float(q[0]) / float(GRID.x)
 				var v := float(q[1]) / float(GRID.y)
 				var p: Vector3 = top.call(x0 + u * box.x, z0 + v * box.y)
@@ -576,7 +576,7 @@ static func page_node(sheet: Dictionary, pic: Dictionary, ink: Color) -> MeshIns
 					(top.call(x0 + u * box.x + 0.001, z0 + v * box.y) as Vector3)
 						- (top.call(x0 + u * box.x - 0.001, z0 + v * box.y) as Vector3)).normalized()
 				corners.append([place * p, (place.basis * nrm).normalized(), Vector2(u, v)])
-			for k in [0, 1, 2, 0, 2, 3]:
+			for k: Variant in [0, 1, 2, 0, 2, 3]:
 				st.set_normal(corners[k][1])
 				st.set_uv(corners[k][2])
 				st.add_vertex(corners[k][0])

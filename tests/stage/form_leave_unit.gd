@@ -34,33 +34,16 @@ const SIZE := 1.2
 var _fails := 0
 
 
-class FakeStage extends RefCounted:
-	var lens := Lens3D.new()
-	var cast := {}
-	var flashes := 0
-
-	func _init() -> void:
-		lens.eye = Vector3(0, 0, 5.0)
-		lens.fov = 48.0
-		lens.prepare()
-
-	func actor(id: String):
-		return cast.get(id)
-
-	func actors() -> Array:
-		return cast.values()
-
-	func view_half() -> Vector2:
-		return Vector2(0.889, 0.5)
-
-	func tie(_a, _b) -> void:
-		pass
-
-	func flash(_a, _c: Color) -> void:
-		flashes += 1
-
-	func spatter(_p: Vector3, _n: int, _rng: RandomNumberGenerator, _c := Color.WHITE) -> void:
-		pass
+## A stage made here, its cast for the caller to fill: its lens 5 back, a 16:9 frame's half. Its flashes are kept, never
+## fading (no stage steps them), so their count is every flash made on it.
+func _new_stage() -> StageActs:
+	var stage := StageActs.new()
+	stage.lens = Lens3D.new()
+	stage.lens.eye = Vector3(0, 0, 5.0)
+	stage.lens.fov = 48.0
+	stage.lens.prepare()
+	stage.half = HALF
+	return stage
 
 
 func _initialize() -> void:
@@ -98,7 +81,7 @@ func _initialize() -> void:
 	_ok(members.all(func(a) -> bool: return is_equal_approx(a.scale, fitted)), "formed: each member sized to the spacing (%.3f)" % fitted)
 	var met := _meetings(members, fm)
 	_ok(met == 24, "formed: every pair of neighbors meets corner to corner as drawn (%d of 24)" % met)
-	_ok(stage.flashes == 10, "formed: each member glints once as it locks in (%d)" % stage.flashes)
+	_ok(stage.flashes.size() == 10, "formed: each member glints once as it locks in (%d)" % stage.flashes.size())
 
 	# the control: unfitted, they keep their own size and never meet
 	var loose := _stage(false)
@@ -120,7 +103,7 @@ func _initialize() -> void:
 
 	# carried on: the same shape again starts where it stands
 	var before: Array = members.map(func(a) -> Vector3: return a.pos)
-	var flashed := stage.flashes
+	var flashed := stage.flashes.size()
 	var again := Actions.make("form", args.merged({"turn": 18.0}), _rng(12))
 	again.begin(stage, members)
 	again.apply(stage, members, 0.0, f, DT)
@@ -134,7 +117,7 @@ func _initialize() -> void:
 		_step(stage, f)
 		rigid = maxf(rigid, absf(_apart(members[0], members[4]) - d01))
 	again.finish(stage, members)
-	_ok(rigid < 1e-4 and _spread(members) < 1e-3 and stage.flashes == flashed,
+	_ok(rigid < 1e-4 and _spread(members) < 1e-3 and stage.flashes.size() == flashed,
 		"carried on: it stays one rigid body while its turning speeds up, and locks in no second time")
 
 	# leave: one thrown, one drifting; the rest stay in the shape
@@ -171,7 +154,7 @@ func _initialize() -> void:
 func _depth(f: AudioFeatures) -> void:
 	var near := Actions.Leave.NEAREST
 	for way in [[0.3, 0.1, 0.95], [0.0, 0.0, 1.0]]:
-		var stage := FakeStage.new()
+		var stage := _new_stage()
 		stage.cast["p"] = Cast.make("prism", _rng(21), {"id": "p", "at": [0.3, -0.1, 0.0], "scale": 0.3})
 		var p = stage.cast["p"]
 		var size0 := _size(stage, p)
@@ -192,7 +175,7 @@ func _depth(f: AudioFeatures) -> void:
 		_ok(nearest < 4.5 and grew > 1.2 and seen_near >= near and p.fade == 0.0,
 			"toward the camera %s: it comes nearer (to %.2f) and grows (x%.2f), seen no nearer than %.2f (the least %.1f), then hidden" % [str(way), nearest, grew, seen_near, near])
 	# the control: a straight dive at the lens, unturned, is still on the frame inside the nearest
-	var lens := FakeStage.new().lens
+	var lens := _new_stage().lens
 	var dived := false
 	for i in 50:
 		var at := Vector3(0.3, -0.1, 0.0) + Vector3(0, 0, 1) * (0.1 * i)
@@ -200,7 +183,7 @@ func _depth(f: AudioFeatures) -> void:
 		dived = dived or (pj.z < near and pj.z > lens.near and absf(pj.x) < HALF.x and absf(pj.y) < HALF.y)
 	_ok(dived, "the control: a straight dive at the lens, unturned, is seen inside the nearest")
 	# away: it shrinks and is faded out by its window's end, still inside the frame
-	var stage := FakeStage.new()
+	var stage := _new_stage()
 	stage.cast["p"] = Cast.make("prism", _rng(23), {"id": "p", "at": [0.3, -0.1, 0.0], "scale": 0.3})
 	var p = stage.cast["p"]
 	var size0 := _size(stage, p)
@@ -228,7 +211,7 @@ func _dissolve(f: AudioFeatures) -> void:
 	var left: Array = []
 	for n in [seq.size() - 2, seq.size() - 1]:
 		var e: Dictionary = seq[n]
-		var stage := FakeStage.new()
+		var stage := _new_stage()
 		stage.lens.eye = Storyboard.sample_vec3((e["camera"] as Dictionary).get("eye"), _rng(1), Vector3(0, 0, 4))
 		stage.lens.prepare()
 		var rng := _rng(30 + n)
@@ -256,7 +239,7 @@ func _dissolve(f: AudioFeatures) -> void:
 func _headings(f: AudioFeatures) -> void:
 	var sb := Storyboard.load_file("res://data/showcase.json")
 	var seq: Array = sb["sequence"]
-	var stage := FakeStage.new()
+	var stage := _new_stage()
 	var rng := _rng(40)
 	var dt := 1.0 / 15.0
 	var formed: Dictionary = seq[seq.size() - 3]
@@ -334,14 +317,14 @@ func _against_side_on(tip: Vector2) -> float:
 
 
 ## How large [param a] is drawn, in the lens's unit fractions.
-func _size(stage: FakeStage, a) -> float:
+func _size(stage: StageActs, a) -> float:
 	var pj := stage.lens.project(a.pos)
 	return a.scale * stage.lens._focal / maxf(0.1, pj.z)
 
 
 ## Ten prisms scattered about a stage made here, each at its own heading.
-func _stage(_fit: bool) -> FakeStage:
-	var stage := FakeStage.new()
+func _stage(_fit: bool) -> StageActs:
+	var stage := _new_stage()
 	var rng := _rng(7)
 	for i in 10:
 		var id := "p%d" % i
@@ -386,7 +369,7 @@ func _apart(a, b) -> float:
 
 
 ## A verb run over [param frames] frames as a track runs it, the stage stepping after each.
-func _run(stage: FakeStage, verb: Actions.Action, who: Array, f: AudioFeatures, frames: int) -> void:
+func _run(stage: StageActs, verb: Actions.Action, who: Array, f: AudioFeatures, frames: int) -> void:
 	verb.begin(stage, who)
 	for i in frames:
 		verb.apply(stage, who, float(i + 1) / float(frames), f, DT)
@@ -395,7 +378,7 @@ func _run(stage: FakeStage, verb: Actions.Action, who: Array, f: AudioFeatures, 
 
 
 ## One frame of the stage after its verbs: the bodies advance, then formations hold.
-func _step(stage: FakeStage, f: AudioFeatures) -> void:
+func _step(stage: StageActs, f: AudioFeatures) -> void:
 	for a in stage.actors():
 		a.update(f, DT, stage)
 	for a in stage.actors():
@@ -423,7 +406,7 @@ func _angle(x: Basis, y: Basis) -> float:
 	return maxf((x.x - y.x).length(), maxf((x.y - y.y).length(), (x.z - y.z).length()))
 
 
-func _on_frame(stage: FakeStage, a) -> bool:
+func _on_frame(stage: StageActs, a) -> bool:
 	var pj := stage.lens.project(a.pos)
 	return absf(pj.x) < HALF.x and absf(pj.y) < HALF.y
 

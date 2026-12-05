@@ -54,7 +54,7 @@ func _shown(key: String, t: float) -> void:
 ## The acts as a frame reads them ([method _index]): each one's kind, its screen, and what a picture shows (`clip:KEY` for a
 ## moving one).
 enum Act { OTHER, PICTURE, LIVE, OFF }
-var _ix_of = null
+var _ix_of: Variant = null
 var _ix_n := 0
 var _ix_kind := PackedByteArray()
 var _ix_screen := PackedStringArray()
@@ -134,7 +134,7 @@ static func on_image(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
 	var where := String(blk["where"])
 	var prompt := String(blk["prompt"])
 	if where == "full":
-		for w in blk["told"]:
+		for w: Variant in blk["told"]:
 			c.warnings.append("image (full, %s): only a picture on a screen of the desk (%s) is told anything"
 				% [w, ", ".join(PackedStringArray(SCREENS))])
 		var blend := c.open_image >= 0
@@ -175,7 +175,7 @@ static func mark_live(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: Strin
 	if not screen in SCREENS and screen != "tablet":
 		c.warnings.append("live: %s is no screen" % screen)
 		return
-	if screen == "tablet" and not c.of("tablet").tablet_up:
+	if screen == "tablet" and not c.of("tablet").get(&"tablet_up"):
 		c.warnings.append("live: tablet with the tablet down")
 	c.act(at, {"kind": "live", "screen": screen}, PICTURE, PICTURE)
 
@@ -195,7 +195,7 @@ var _glass := {}                # a screen's key -> its glass
 ## Each screen's glass ([constant SCREENS], each the face `screen` of the thing keyed so), as its make's face says ([Glass]).
 func stood(on: Dictionary) -> void:
 	_glass = {}
-	for k in SCREENS:
+	for k: Variant in SCREENS:
 		var m := Glass.bind(on, String(k), "screen", null)
 		if m != null:
 			_glass[String(k)] = m
@@ -214,7 +214,7 @@ func pose(t: float) -> Dictionary:
 	var out := {}
 	var glass_power := format.grid(t, false)
 	var glass_rising := format.grid_rising(t)
-	for k in _glass:
+	for k: Variant in _glass:
 		var key := String(k)
 		var m: ShaderMaterial = _glass[key]
 		if bool(format.asked("show_on", [key, m, t], false)):
@@ -281,7 +281,7 @@ func look_key(a: Dictionary) -> String:
 
 var _clips := {}                      # a clip's key -> its frames ([method Illustrations.clip_frame])
 var _clip_tex := {}                   # ...and as a frame reads it ([Clip]), taken from these
-var _clips_seen = null
+var _clips_seen: Variant = null
 
 
 ## The clips the document names ([param clips]: key -> its frames), none shown yet.

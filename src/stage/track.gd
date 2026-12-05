@@ -35,22 +35,23 @@ var _beat_prev := 0.0
 
 func _init(data: Dictionary, rng: RandomNumberGenerator) -> void:
 	nominal = maxf(0.05, float(data.get("nominal", 8.0)))
-	for sd in data.get("spans", []):
+	for sd: Variant in data.get("spans", []):
 		if typeof(sd) != TYPE_DICTIONARY:
 			continue
+		var d: Dictionary = sd
 		var span := Span.new()
-		span.t0 = float(sd.get("at", sd.get("from", 0.0)))
-		span.t1 = maxf(span.t0, float(sd.get("to", span.t0)))
-		span.cue = String(sd.get("on", ""))
-		span.by = float(sd.get("by", CUE_BACKSTOP))
-		span.ease = ease_of(String(sd.get("ease", "smooth")))
-		span.sustain = bool(sd.get("sustain", false))
+		span.t0 = float(d.get("at", d.get("from", 0.0)))
+		span.t1 = maxf(span.t0, float(d.get("to", span.t0)))
+		span.cue = String(d.get("on", ""))
+		span.by = float(d.get("by", CUE_BACKSTOP))
+		span.ease = ease_of(String(d.get("ease", "smooth")))
+		span.sustain = bool(d.get("sustain", false))
 		var child := RandomNumberGenerator.new()
 		child.seed = rng.randi()
-		span.action = Actions.make(String(sd.get("action", "")), sd.get("args", {}), child)
-		var tgt: Variant = sd.get("target", "all")
+		span.action = Actions.make(String(d.get("action", "")), d.get("args", {}), child)
+		var tgt: Variant = d.get("target", "all")
 		if typeof(tgt) == TYPE_ARRAY:
-			for t in tgt:
+			for t: Variant in tgt:
 				span.targets.append(String(t))
 		elif String(tgt) != "all":
 			span.targets.append(String(tgt))
@@ -60,9 +61,9 @@ func _init(data: Dictionary, rng: RandomNumberGenerator) -> void:
 
 ## Advance the timeline to scene-time [param t] (seconds since the scene began), with [param span_h] = the
 ## scene's phase_span(nominal): the real-seconds window the nominal timeline is scaled into.
-func advance(t: float, span_h: float, stage, f: AudioFeatures, dt: float) -> void:
+func advance(t: float, span_h: float, stage: StageActs, f: AudioFeatures, dt: float) -> void:
 	var sc := span_h / nominal
-	for span in spans:
+	for span: Variant in spans:
 		var sp: Span = span
 		if sp.done:
 			continue
@@ -93,7 +94,7 @@ func advance(t: float, span_h: float, stage, f: AudioFeatures, dt: float) -> voi
 
 ## True once every span has run to completion (a oneshot stage can exit on it).
 func finished() -> bool:
-	for span in spans:
+	for span: Variant in spans:
 		if not (span as Span).done:
 			return false
 	return true
@@ -110,12 +111,12 @@ func _cue_fires(cue: String, f: AudioFeatures) -> bool:
 	return false
 
 
-func _resolve(sp: Span, stage) -> Array:
+func _resolve(sp: Span, stage: StageActs) -> Array:
 	if sp.targets.is_empty():
 		return stage.actors()
 	var out := []
-	for id in sp.targets:
-		var a = stage.actor(id)
+	for id: Variant in sp.targets:
+		var a := stage.actor(String(id))
 		if a != null:
 			out.append(a)
 	return out

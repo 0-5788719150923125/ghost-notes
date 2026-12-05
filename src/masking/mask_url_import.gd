@@ -41,7 +41,7 @@ static func _youtube_id(url: String) -> String:
 		u = u.get_slice("/shorts/", 1)
 	else:
 		return ""
-	for sep in ["?", "&", "#", "/"]:
+	for sep: Variant in ["?", "&", "#", "/"]:
 		u = u.get_slice(sep, 0)
 	return u
 
@@ -122,7 +122,7 @@ func _yt_download() -> void:
 	if FileAccess.file_exists(deno):
 		args.append_array(PackedStringArray(["--js-runtimes", "deno:" + deno]))
 	else:
-		for rt in ["deno", "node"]:
+		for rt: Variant in ["deno", "node"]:
 			var rt_bin := _which(rt)
 			if not rt_bin.is_empty():
 				args.append("--js-runtimes")

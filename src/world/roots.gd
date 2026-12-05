@@ -191,7 +191,7 @@ func build(seed: int, footprints: Array, held := Rect2(), clear: Array = [], spe
 		paths.append_array(made)
 		if paths.size() >= hanging_n * 3:
 			break
-	for side in [-1.0, 1.0]:
+	for side: Variant in [-1.0, 1.0]:
 		var n := 0
 		var tries_side := 0
 		while n < beside_n and tries_side < beside_n * 4:
@@ -515,7 +515,7 @@ func _under_root(r: RandomNumberGenerator, side: float, out: Array) -> void:
 ## the desk ([member _clear]); -INF where none of it is there.
 func _in_front(at: Vector2, r: float) -> float:
 	var most := -INF
-	for b in _clear:
+	for b: Variant in _clear:
 		var box := (b as AABB).grow(r + CLEAR_GAP)
 		if at.x >= box.position.x and at.x <= box.end.x and at.y >= box.position.y and at.y <= box.end.y:
 			most = maxf(most, box.end.z)
@@ -656,7 +656,7 @@ func _desk_grid() -> AStarGrid2D:
 ## How far [param p] (x, z) is from the nearest thing standing on the desk (m; 0 inside one).
 func room_at(p: Vector2) -> float:
 	var least := INF
-	for f in _feet:
+	for f: Variant in _feet:
 		var rect: Rect2 = f
 		var d := Vector2(maxf(maxf(rect.position.x - p.x, p.x - rect.end.x), 0.0),
 			maxf(maxf(rect.position.y - p.y, p.y - rect.end.y), 0.0)).length()
@@ -728,7 +728,7 @@ func _leaving(r: RandomNumberGenerator, entry: Vector2, grid: AStarGrid2D) -> Di
 			continue
 		var score := absf(length - want) + r.randf_range(0.0, 0.08)
 		var at := _point(c)
-		for o in on_desk:
+		for o: Variant in on_desk:
 			score += maxf(0.0, 0.25 - at.distance_to((o as Dictionary)["to"])) * 2.0
 		if score < best_score:
 			best_score = score
@@ -769,12 +769,12 @@ func _deepest(r: RandomNumberGenerator, start: Vector2i, grid: AStarGrid2D) -> V
 		var c: Vector2i = front.pop_back()
 		var p := _point(c)
 		var score := p.y + r.randf_range(0.0, 0.06)
-		for o in on_desk:
+		for o: Variant in on_desk:
 			score -= maxf(0.0, 0.18 - p.distance_to((o as Dictionary)["to"])) * 4.0
 		if score > best_score:
 			best_score = score
 			best = c
-		for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+		for d: Variant in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 			var n: Vector2i = c + d
 			if grid.is_in_boundsv(n) and not seen.has(n) and not grid.is_point_solid(n):
 				seen[n] = true
@@ -886,7 +886,7 @@ func _gaps() -> Array:
 			out.append(p)
 			x += 0.16
 		x += 0.02
-	for side in [-1.0, 1.0]:
+	for side: Variant in [-1.0, 1.0]:
 		var z := _far + 0.1
 		while z < 0.1:
 			var p := Vector2(side * (_w * 0.5 - 0.015), z)
@@ -900,7 +900,7 @@ func _gaps() -> Array:
 ## Whether a root coming down at [param p] (x, z) would come down through what it must not go through ([member _clear]), as thick
 ## as a root on the desk at its thickest, and far enough round for its drop's wander.
 func _drops_through(p: Vector2) -> bool:
-	for b in _clear:
+	for b: Variant in _clear:
 		var box: AABB = b
 		if Rect2(box.position.x, box.position.z, box.size.x, box.size.z).grow(DESK_THICK.y * 1.8 + CLEAR_GAP + 0.06).has_point(p):
 			return true
@@ -908,7 +908,7 @@ func _drops_through(p: Vector2) -> bool:
 
 
 func _blocked(p: Vector2, margin: float) -> bool:
-	for f in _feet:
+	for f: Variant in _feet:
 		if (f as Rect2).grow(margin).has_point(p):
 			return true
 	return false
@@ -921,7 +921,7 @@ func _mesh(paths: Array) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_custom_format(0, SurfaceTool.CUSTOM_RGBA_FLOAT)
-	for pa in paths:
+	for pa: Dictionary in paths:
 		var pts: PackedVector3Array = pa["points"]
 		var rad: PackedFloat32Array = pa["radii"]
 		var n := pts.size()
@@ -962,7 +962,7 @@ func _mesh(paths: Array) -> ArrayMesh:
 		for i in n - 1:
 			for k in sides:
 				var q: Array = [[i, k], [i + 1, k + 1], [i + 1, k], [i, k], [i, k + 1], [i + 1, k + 1]]
-				for qq in q:
+				for qq: Variant in q:
 					var ii := int(qq[0])
 					var e: Array = rings[ii][int(qq[1])]
 					st.set_normal(e[1])

@@ -86,7 +86,7 @@ var _pair := PairSurface.new()
 
 
 func _init() -> void:
-	for layer in layers():
+	for layer: Variant in layers():
 		(layer as HandLayer).hands_work = self
 
 
@@ -110,7 +110,7 @@ func took(made: Array, t0: PackedFloat32Array, t1: PackedFloat32Array, acts: Arr
 		_set = SetView.of(stood)
 	if not is_same(clear, _clear) or _clear_views.size() != clear.size():
 		_clear_views = []
-		for c in clear:
+		for c: Variant in clear:
 			_clear_views.append(ClearView.of(c))
 	_act_views.resize(mini(made.size(), acts.size()))
 	for i in _act_views.size():
@@ -165,7 +165,7 @@ func hold_at(t: float) -> Dictionary:
 	var rigs := set.rigs
 	var touches := [null, null]
 	var shake := {}
-	for role in _body.bases(_stood, set.things):
+	for role: Variant in _body.bases(_stood, set.things):
 		shake[role] = 0.0
 	var sc := _scene_now()
 	var by := {}
@@ -182,7 +182,7 @@ func hold_at(t: float) -> Dictionary:
 		var lifted := 0.0 if end == INF else clampf((t - end) / ContactSounds.RELEASE, 0.0, 1.0)
 		var held_u := u if (whole or end == INF) else minf(u, end - _t0[i])
 		var slot := a.slot
-		for tc in a.touches:
+		for tc: Variant in a.touches:
 			if slot < 2:
 				touches[slot] = {"track": tc, "u": minf(held_u, a.secs), "fade": 1.0 - lifted}
 				touch_track[slot] = tc
@@ -193,7 +193,7 @@ func hold_at(t: float) -> Dictionary:
 			var k: Variant = a.shake_keys[j]
 			shake[k] = float(shake.get(k, 0.0)) + Gesture.at(a.shake_tracks[j], minf(held_u, a.secs)) * (1.0 - lifted)
 	# what is held as clear as was worked out ahead for it ([method keep_clear])
-	for k in posed:
+	for k: Variant in posed:
 		var clear := _push_now(String(k), t)
 		if not clear.is_zero_approx():
 			posed[k] = (posed[k] as Transform3D).translated(clear)
@@ -274,7 +274,7 @@ func work_tick(t: float, solver: bool) -> void:
 	var rigs := _set.rigs
 	hold_at(t)
 	var held := _holding
-	for k in _set.kept:
+	for k: Variant in _set.kept:
 		if rigs.has(k):
 			(rigs[k] as PropRig).held = held.has(k)
 
@@ -317,7 +317,7 @@ static func made(act_in: Dictionary, geo: Dictionary, horizon := -1.0) -> Dictio
 ## scene alike.
 static func motions(acts: Array, geo: Dictionary, horizons := {}) -> Array:
 	var out: Array = []
-	for a in acts:
+	for a: Variant in acts:
 		var i := int((a as Dictionary).get("i", out.size()))
 		# (an act that goes on is made at least a window long: a shorter one would have no window to sound in)
 		out.append(made(a, geo, maxf(float(horizons.get(i, ContactSounds.OPEN_LEAST)),
@@ -368,7 +368,7 @@ static func of_take(reader: ActMarks, script: String, marks: Dictionary, takes: 
 	var t1: PackedFloat32Array = p["t1"]
 	var horizons := {}
 	var lengths := ActMarks.lengths(parsed)
-	for a in acts:
+	for a: Variant in acts:
 		var i := int((a as Dictionary)["i"])
 		if not bool((a as Dictionary)["timed"]):
 			# (one the take does not place yet made as long as a steady voice would take to reach where it ends)
@@ -438,7 +438,7 @@ static func handing(geo: Dictionary) -> Dictionary:
 static func stretches(made: Array, t0: PackedFloat32Array, t1: PackedFloat32Array, head: Dictionary, geo: Dictionary) -> Array:
 	var all: Array = []
 	var kept := kept_of(geo)
-	for group in kept:
+	for group: Variant in kept:
 		var spans: Array = []
 		for i in mini(made.size(), t0.size()):
 			if t0[i] == INF or made[i] == null:
@@ -453,7 +453,7 @@ static func stretches(made: Array, t0: PackedFloat32Array, t1: PackedFloat32Arra
 				"acts": ["%d:%.4f:%.4f:%.2f" % [i, t0[i], t1[i], secs]], "is": [i]})
 		spans.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return float(x["from"]) < float(y["from"]))
 		var out: Array = []
-		for sp in spans:
+		for sp: Variant in spans:
 			if not out.is_empty() and float(sp["from"]) <= float((out.back() as Dictionary)["to"]) + 1.0:
 				var last: Dictionary = out.back()
 				last["to"] = maxf(float(last["to"]), float(sp["to"]))
@@ -461,7 +461,7 @@ static func stretches(made: Array, t0: PackedFloat32Array, t1: PackedFloat32Arra
 				(last["is"] as Array).append_array(sp["is"])
 			else:
 				out.append(sp)
-		for sp in out:
+		for sp: Variant in out:
 			(sp as Dictionary)["sig"] = "%s|%s|%s" % [group, ",".join(PackedStringArray(sp["acts"])), str(head.hash())]
 		all.append_array(out)
 	return all
@@ -474,14 +474,14 @@ static func cleared(s: Dictionary, spans: Array, head: Dictionary) -> Array:
 	var geo: Dictionary = s["geo"]
 	var rests: Dictionary = geo.get("rests", {})
 	var out: Array = []
-	for sp in spans:
+	for sp: Variant in spans:
 		var group := String(sp["group"])
 		var from := float(sp["from"])
 		var to := float(sp["to"])
 		var box: AABB = PairSurface.box(geo) if group == HandLayer.pair_thing(geo) else geo.get("brush_box", AABB())
 		var roles: Array = kept_of(geo).get(group, [])
 		var tracks: Array = []
-		for k in roles:
+		for k: Variant in roles:
 			tracks.append(ThingTrack.sample(func(t: float) -> Variant: return Work.posed_in(s, k, t), from, to, CLEAR_RATE, box,
 				rests.get(k, Transform3D())))
 		var volumes: Array = []
@@ -511,7 +511,7 @@ static func cleared(s: Dictionary, spans: Array, head: Dictionary) -> Array:
 ## How far thing [param k] is pushed clear at show time [param t] by what [param clear] ([method cleared]) worked out: zero where
 ## no stretch of it holds it. A lookup - the pose's and the sound's.
 static func push_of(clear: Array, k: String, t: float) -> Vector3:
-	for c in clear:
+	for c: Variant in clear:
 		if t >= float((c as Dictionary)["from"]) and t <= float((c as Dictionary)["to"]) \
 			and ((c as Dictionary).get("roles", []) as Array).has(k):
 			return ((c as Dictionary)["track"] as ThingTrack).push_at(t)
@@ -533,7 +533,7 @@ static func kept_of(geo: Dictionary) -> Dictionary:
 	var pair := HandLayer.pair_thing(geo)
 	if not pair.is_empty():
 		out[pair] = HandLayer.pair_of(geo)
-	for v in (HandLayer.hands_of(geo).get("tools", {}) as Dictionary):
+	for v: Variant in (HandLayer.hands_of(geo).get("tools", {}) as Dictionary):
 		var role := HandLayer.tool_role(geo, String(v))
 		out[role] = [role]
 	return out
@@ -548,8 +548,8 @@ static func held_of(m: Variant, geo: Dictionary) -> String:
 		return ""
 	var tracks: Dictionary = (m as Dictionary)["tracks"]
 	var kept := kept_of(geo)
-	for group in kept:
-		for k in kept[group]:
+	for group: Variant in kept:
+		for k: Variant in kept[group]:
 			if tracks.has(k):
 				return String(k)
 	return ""
@@ -568,7 +568,7 @@ static func heard(m: Dictionary, t0: float, clear: Array, geo: Dictionary) -> Di
 	# (only the stretches of what it holds that reach its time and push at all)
 	var group := ""
 	var kept := kept_of(geo)
-	for g in kept:
+	for g: Variant in kept:
 		if (kept[g] as Array).has(k):
 			group = g
 	var span := float(m["secs"]) + float(sound.get("tail", 0.0))
@@ -580,7 +580,7 @@ static func heard(m: Dictionary, t0: float, clear: Array, geo: Dictionary) -> Di
 	var lr := float(sound.get("lane_rate", Gesture.RATE))
 	var moved := false
 	var contacts: Array = []
-	for c in sound.get("contacts", []):
+	for c: Variant in sound.get("contacts", []):
 		var lanes: Dictionary = (c as Dictionary)["lanes"]
 		var x: PackedFloat32Array = (lanes["x"] as PackedFloat32Array).duplicate()
 		var y: PackedFloat32Array = (lanes["y"] as PackedFloat32Array).duplicate()
@@ -606,7 +606,7 @@ static func heard(m: Dictionary, t0: float, clear: Array, geo: Dictionary) -> Di
 		contacts.append(cc)
 		moved = true
 	var hits: Array = []
-	for h in sound.get("hits", []):
+	for h: Variant in sound.get("hits", []):
 		var p := push_of(near, k, t0 + float((h as Dictionary)["t"]))
 		if p == Vector3.ZERO:
 			hits.append(h)
@@ -631,7 +631,7 @@ static func heard_all(s: Dictionary, which: Array, clear: Array) -> Dictionary:
 	var out := {}
 	var made: Array = s["made"]
 	var t0: PackedFloat32Array = s["t0"]
-	for i in which:
+	for i: Variant in which:
 		var m: Dictionary = made[int(i)]
 		out[int(i)] = ContactSounds.keyed(heard(m, t0[int(i)], clear, s["geo"]), bool(m.get("open", false)))
 	return out
@@ -664,8 +664,8 @@ class SetView:
 		v.tool = HandLayer.tool_role(v.geo, "brush")
 		v.handing = HandsWork.handing(v.geo)
 		var sizes: Dictionary = v.geo.get("scales", {})
-		for group in HandsWork.kept_of(v.geo).values():
-			for k in group:
+		for group: Variant in HandsWork.kept_of(v.geo).values():
+			for k: Variant in group:
 				v.kept.append(k)
 				v.scales.append(float(sizes.get(k, 1.0)))
 		return v
@@ -692,7 +692,7 @@ class ActView:
 		v.slot = 0 if String(act.get("hand", "right")) == "left" else 1
 		v.touches = made["touches"]
 		var shake: Dictionary = made["shake"]
-		for k in shake:
+		for k: Variant in shake:
 			v.shake_keys.append(k)
 			v.shake_tracks.append(shake[k])
 		return v

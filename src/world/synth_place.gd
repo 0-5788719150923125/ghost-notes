@@ -200,11 +200,11 @@ func _plan(name: String) -> Dictionary:
 
 
 func _setup() -> void:
-	for part in Soundscape.LAYERS:
+	for part: Variant in Soundscape.LAYERS:
 		if _sound.get(part) is Dictionary:
 			_gains[part] = db_to_linear(float((_sound[part] as Dictionary).get("volume", 0.0)))
 			_tones[part] = Soundscape.tone_ratio(float((_sound[part] as Dictionary).get("tone", 0.0)))
-	for part in _set.get("made", []):
+	for part: Variant in _set.get("made", []):
 		var v: Variant = _sound.get(part)
 		if not (v is Dictionary or v is Array):
 			continue
@@ -247,7 +247,7 @@ func _block() -> void:
 	var dt := float(Soundscape.CR) / _sr
 	kit.begin()
 	_air(t, dt)
-	for part in _set.get("heard", []):
+	for part: Variant in _set.get("heard", []):
 		var st: Dictionary = _state.get(part, {})
 		if st.is_empty():
 			continue
@@ -405,13 +405,13 @@ func _make_rush(st: Dictionary, r: Dictionary, w: Dictionary) -> void:
 		"hollow":
 			var f0 := _drawn(r["hz"])
 			var modes: Array = []
-			for m in r["modes"]:
+			for m: Variant in r["modes"]:
 				var f := f0 * float(m[0])
 				modes.append([_band(0, 3, f, float(m[1]), false), f, float(m[2])])
 			st["modes"] = modes
 		"moan":
 			var tones: Array = []
-			for tn in r["tones"]:
+			for tn: Variant in r["tones"]:
 				tones.append([_band_of(tn["band"]), tn])
 			st["tones"] = tones
 		"flaps":
@@ -422,7 +422,7 @@ func _make_rush(st: Dictionary, r: Dictionary, w: Dictionary) -> void:
 				flaps.append(_band_of(r["flap"]["band"]))
 			for i in 2:
 				snaps.append(_band_of(r["snap"]["band"]))
-			for b in flaps + snaps:
+			for b: Variant in flaps + snaps:
 				(b as BlockVoices.Band).steady = 0.0
 			st["flaps"] = flaps
 			st["snaps"] = snaps
@@ -469,7 +469,7 @@ func _rush(st: Dictionary, r: Dictionary, dt: float) -> void:
 	var share := float(r["eddy_level"])
 	var swing := float(r["eddy_swing"])
 	var el: Array = r["eddy_lean"]
-	for e in eddies:
+	for e: Variant in eddies:
 		var ed: BlockVoices.Eddy = e
 		var k := 1.0 - exp(-dt / ed.tau)
 		ed.drift += (_rand() * 2.0 - 1.0 - ed.drift) * k
@@ -524,7 +524,7 @@ func _leaves(st: Dictionary, r: Dictionary, lvl: float, size: float, ears: Vecto
 func _singing(st: Dictionary, r: Dictionary, lvl: float, size: float, rel: float, ears: Vector2) -> void:
 	var sweep: Array = r["sweep"]
 	var top := float(r["fastest"])
-	for tone in st["tones"]:
+	for tone: Variant in st["tones"]:
 		var b: BlockVoices.Band = tone[0]
 		b.fc = float(tone[1]) * (float(sweep[0]) + float(sweep[1]) * minf(_speed, top)) * (1.0 + 0.01 * _turb)
 		var tg := lvl * float(r["sings"]) * size * pow(smoothstep(float(r["gust"][0]), float(r["gust"][1]), rel),
@@ -537,7 +537,7 @@ func _singing(st: Dictionary, r: Dictionary, lvl: float, size: float, rel: float
 ## Eaves: a muffled rush that moans in a gust, and a whistle through a gap in a harder one - each a tone rising with the air.
 func _moan(st: Dictionary, r: Dictionary, lvl: float, size: float, rel: float, ears: Vector2) -> void:
 	var top := float(r["fastest"])
-	for tone in st["tones"]:
+	for tone: Variant in st["tones"]:
 		var b: BlockVoices.Band = tone[0]
 		var tn: Dictionary = tone[1]
 		b.fc = float(tn["from"]) + float(tn["per"]) * minf(_speed, top)
@@ -591,7 +591,7 @@ func _flaps(st: Dictionary, r: Dictionary, lvl: float, size: float, rel: float, 
 ## A tunnel: the passage's own modes, a low howl that rises with the air and booms in a gust.
 func _hollow(st: Dictionary, r: Dictionary, lvl: float, size: float, rel: float, ears: Vector2) -> void:
 	var top := float(r["fastest"])
-	for mode in st["modes"]:
+	for mode: Variant in st["modes"]:
 		var b: BlockVoices.Band = mode[0]
 		b.fc = float(mode[1]) * (1.0 + float(r["rise"]) * minf(_speed, top) + 0.01 * _turb)
 		var tg := lvl * float(mode[2]) * float(r["level"]) * size * pow(smoothstep(float(r["gust"][0]), float(r["gust"][1]), rel),
@@ -617,7 +617,7 @@ func _make_water(st: Dictionary, r: Dictionary, x: Dictionary) -> void:
 	st["slaps"] = [_band_of(bands["slap"]), _band_of(bands["slap"])]
 	# broad and unpulsed: the water running back off the hull, not a sound of its own
 	st["sloshes"] = [_band_of(bands["slosh"]), _band_of(bands["slosh"])]
-	for b in (st["slaps"] as Array) + (st["sloshes"] as Array):
+	for b: Variant in (st["slaps"] as Array) + (st["sloshes"] as Array):
 		(b as BlockVoices.Band).steady = 0.0
 	var spray := _band_of(bands["spray"])
 	spray.steady = 0.0
@@ -645,7 +645,7 @@ func _breakers(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 	var bright := 0.0
 	var fizz := 0.0
 	var keep: Array = []
-	for wv in waves:
+	for wv: Variant in waves:
 		var d: Dictionary = wv
 		var tau := t - float(d["t0"])
 		var a := float(d["amp"])
@@ -762,7 +762,7 @@ func _slaps(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 		var gap := _drawn(r["gap"]) / (0.7 + 0.6 * size) / (1.0 + 0.5 * _gust)
 		st["next"] = t + gap
 	var due: Array = []
-	for p in st["plinks"]:
+	for p: Variant in st["plinks"]:
 		if t >= float(p[0]):
 			_bubble(_drawn(r["plink_hz"]) * float(r["plink_by"]), _drawn(r["plink_decay"]), _drawn(r["plink_rise"]),
 				float(r["plink"]) * near * _hard(0.5), p[1])
@@ -938,12 +938,12 @@ func _stream(st: Dictionary, r: Dictionary, dt: float) -> void:
 func _make_ride(st: Dictionary, r: Dictionary, x: Dictionary) -> void:
 	st.merge({"level": float(x["level"]), "row": Rides.ON[String(_ride["on"])],
 		"rumble": _band(1, 0, float(r["rumble"]), 0.7, false), "k": 0, "rattle": []})
-	for k in ["knock", "knock_ring", "clack", "bump", "bump_ring"]:
+	for k: Variant in ["knock", "knock_ring", "clack", "bump", "bump_ring"]:
 		st[k] = _pair(r[k])
 	if float(r["roll"]) > 0.0:
 		st["roll"] = _band(0, 1, float(r["roll"]), 0.6, true)
 	# struck, in turn, so a tail still rings when the next knock lands
-	for part in ["thumps", "ticks"]:
+	for part: Variant in ["thumps", "ticks"]:
 		var bs: Array = []
 		for i in 3:
 			var b := _band(0, 1, float(r["thump"] if part == "thumps" else maxf(float(r["tick"]), 1000.0)),
@@ -981,7 +981,7 @@ func _ride_block(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 		roll.gr = og
 	var thumps: Array = st["thumps"]
 	var ticks: Array = st["ticks"]
-	for j in Rides.jolts(_ride, t, t + dt):
+	for j: Variant in Rides.jolts(_ride, t, t + dt):
 		var kind := int(j[2])
 		var s := (j[1] as Vector3).length()
 		var k := int(st["k"])
@@ -989,7 +989,7 @@ func _ride_block(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 		var thump: BlockVoices.Band = thumps[k % thumps.size()]
 		var tick: BlockVoices.Band = ticks[k % ticks.size()]
 		var side := _pan(_range(-0.25, 0.25))
-		for b in [thump, tick]:
+		for b: Variant in [thump, tick]:
 			(b as BlockVoices.Band).gl = side.x
 			(b as BlockVoices.Band).gr = side.y
 		thump.fc = float(r["thump"]) * _range(0.85, 1.15)
@@ -1025,7 +1025,7 @@ func _ride_block(st: Dictionary, r: Dictionary, t: float, dt: float) -> void:
 					(st["rattle"] as Array).append([at, bump.y * a * pow(0.7, float(i)) * _hard(0.4)])
 	# the rattle's ticks, each in its block
 	var left: Array = []
-	for rt in st["rattle"]:
+	for rt: Variant in st["rattle"]:
 		if float(rt[0]) >= t + dt:
 			left.append(rt)
 			continue
@@ -1086,7 +1086,7 @@ func _make_insects(st: Dictionary, r: Dictionary, i: Dictionary) -> void:
 ## Crickets: each sings a while, then rests; a chirp is a few short tone pulses, chirp after chirp.
 func _chirps(st: Dictionary, r: Dictionary, t: float) -> void:
 	var strength := float(st["strength"])
-	for c in st["crickets"]:
+	for c: Variant in st["crickets"]:
 		var d: Dictionary = c
 		# each sings a while, then rests
 		if t >= float(d["sing"]):
@@ -1104,7 +1104,7 @@ func _chirps(st: Dictionary, r: Dictionary, t: float) -> void:
 			d["f_now"] = f
 		var q: Array = d.get("queue", [])
 		var left: Array = []
-		for at in q:
+		for at: Variant in q:
 			if t >= float(at):
 				_bubble(float(d.get("f_now", d["f"])), float(r["decay"]), 0.0, float(r["level"]) * strength * float(d["amp"]),
 					d["ears"],
@@ -1117,7 +1117,7 @@ func _chirps(st: Dictionary, r: Dictionary, t: float) -> void:
 ## Cicadas: two groups swelling and fading in turn, each a chorus of broad pulsing bands.
 func _chorus(st: Dictionary, r: Dictionary, t: float) -> void:
 	var strength := float(st["strength"])
-	for c in st["cicadas"]:
+	for c: Variant in st["cicadas"]:
 		var d: Dictionary = c
 		var u := t - float(d["t"])
 		var rise := float(d["rise"])
@@ -1138,7 +1138,7 @@ func _chorus(st: Dictionary, r: Dictionary, t: float) -> void:
 			d["rest"] = _drawn(r["rest"])
 		var voices: Array = d["voices"]
 		var gg := float(r["level"]) * strength * g / sqrt(float(voices.size()))
-		for v in voices:
+		for v: Variant in voices:
 			var e: Vector2 = (v as Dictionary)["ears"]
 			var b: BlockVoices.Band = (v as Dictionary)["band"]
 			b.gl = gg * e.x
@@ -1169,7 +1169,7 @@ func _make_creatures(r: Dictionary, cs: Array) -> void:
 ## begins before the block ends started where it begins - joined part way when it began before the soundscape did - while there is
 ## room for it.
 func _creatures_block(t: float, dt: float) -> void:
-	for d in _cr:
+	for d: Variant in _cr:
 		var cd: Dictionary = d
 		var c: Dictionary = cd["c"]
 		var q: Array = cd["queue"]

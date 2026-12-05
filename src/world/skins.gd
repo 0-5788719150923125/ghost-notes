@@ -216,7 +216,7 @@ static func sanitize(raw: Variant, frame: Vector2, outline := "") -> Dictionary:
 	var list: Variant = d.get("elements", raw if raw is Array else [])
 	var out: Array = []
 	var ids := {}
-	for e in (list if list is Array else []):
+	for e: Variant in (list if list is Array else []):
 		if out.size() >= Motions.MOST_ELEMENTS:
 			notes.append("more than %d elements: the rest are left out" % Motions.MOST_ELEMENTS)
 			break
@@ -262,7 +262,7 @@ static func _based(els: Array, outline: String, frame: Vector2, notes: PackedStr
 			surface += int(whole.get_pixel(x, y).a > 0.5)
 	if surface == 0:
 		return
-	for e in els:
+	for e: Variant in els:
 		var ed: Dictionary = e
 		if String(ed.get("kind", "")) != "fill":
 			break
@@ -303,7 +303,7 @@ static func _element(e: Dictionary, frame: Vector2, notes: PackedStringArray, be
 	if e.has("smear"):
 		var from := String(e["smear"]).strip_edges().to_lower()
 		var src: Dictionary = {}
-		for b in before:
+		for b: Variant in before:
 			if String((b as Dictionary)["id"]).to_lower() == from:
 				src = b
 		if src.is_empty() or String(src["kind"]) in ["stones", "mist"]:
@@ -401,7 +401,7 @@ static func _path_text(v: Variant) -> String:
 
 static func _circles(v: Variant, frame: Vector2, most: int, r: Vector2) -> Array:
 	var out: Array = []
-	for c in (v if v is Array else []):
+	for c: Variant in (v if v is Array else []):
 		if out.size() >= most:
 			break
 		if c is Array and (c as Array).size() >= 2:
@@ -415,7 +415,7 @@ static func _circles(v: Variant, frame: Vector2, most: int, r: Vector2) -> Array
 ## Where a design paints on its skin, as a decorator reads it back: each element by id, its stage, what it is and how big.
 static func summary(design: Dictionary, frame: Vector2) -> PackedStringArray:
 	var lines := PackedStringArray()
-	for e in design.get("elements", []):
+	for e: Variant in design.get("elements", []):
 		var ed: Dictionary = e
 		var r := bounds(ed, frame)
 		lines.append("- \"%s\" (%s): a %s%s in %s, %s, %d x %d mm at [%d, %d]"
@@ -484,11 +484,11 @@ static func bounds(e: Dictionary, frame := Vector2.ZERO) -> Rect2:
 		"fill", "line", "smear", "mist":
 			if String(e.get("d", "")) == "all":
 				return Rect2(Vector2.ZERO, frame)
-			for sp in flatten(String(e["d"]), 1.0):
+			for sp: Variant in flatten(String(e["d"]), 1.0):
 				pts.append_array((sp as Dictionary)["pts"])
 			grow = float(e.get("width", 0.0)) * 0.5
 		"dots", "stones":
-			for c in e.get(String(e["kind"]), []):
+			for c: Variant in e.get(String(e["kind"]), []):
 				pts.append(Vector2(float(c[0]), float(c[1])))
 				grow = maxf(grow, float(c[2]))
 	if pts.is_empty():
@@ -516,7 +516,7 @@ static func svg_of(e: Dictionary, rect: Rect2, px: float, outline: String, frame
 		"line":
 			body = "<path d=\"%s\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"%.3f\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>" % [String(e["d"]), float(e["width"])]
 		"dots":
-			for c in e["dots"]:
+			for c: Variant in e["dots"]:
 				body += "<circle cx=\"%.3f\" cy=\"%.3f\" r=\"%.3f\" fill=\"#ffffff\"/>" % [float(c[0]), float(c[1]), float(c[2])]
 		"smear":
 			body = smear_svg(e, "#ffffff")
@@ -540,7 +540,7 @@ static func svg_of(e: Dictionary, rect: Rect2, px: float, outline: String, frame
 static func smear_svg(e: Dictionary, color: String) -> String:
 	var out := ""
 	var w := float(e.get("width", SMEAR_WIDTH))
-	for sp in flatten(String(e["d"])):
+	for sp: Variant in flatten(String(e["d"])):
 		var pts := _resampled((sp as Dictionary)["pts"], 1.0)
 		if pts.size() < 2:
 			continue
@@ -675,7 +675,7 @@ static func program(e: Dictionary, manner: String, tool_mm: float, cov: Image, r
 			if passes.size() > 1:
 				lw = maxf(tool_mm * 0.5, 0.4)
 			var ri := 0
-			for st in passes:
+			for st: Variant in passes:
 				var pulls := _pulls(st, hash([p.seed, ri]))
 				ri += 1
 				for i in pulls.size():
@@ -699,7 +699,7 @@ static func program(e: Dictionary, manner: String, tool_mm: float, cov: Image, r
 			# they ran past, [method WorkPaint._keep_inside]: `{pts, press}` each, a press a point)
 			var ways: Array = []
 			if paths == null:
-				for part in _islands(cov):
+				for part: Variant in _islands(cov):
 					# (...a shape too fine for the brush, drawn along its middle as a line - [method _spine])
 					if manner == "sweep" and String(e.get("d", "all")) != "all" and _eroded(part, tool_mm * 0.5 * CUT_IN) == null:
 						var spine := _spine(part, rect, tool_mm, hash([p.seed, ways.size()]))
@@ -708,8 +708,8 @@ static func program(e: Dictionary, manner: String, tool_mm: float, cov: Image, r
 							continue
 					var made := sweep_paths(e, part, rect, tool_mm) if manner == "sweep" \
 						else {"cut": [], "rows": _rows(part, rect, tool_mm * ROWS)}
-					for kind in ["cut", "rows"]:
-						for st in made[kind]:
+					for kind: Variant in ["cut", "rows"]:
+						for st: Variant in made[kind]:
 							var pts := _resampled(st, ROW_KEYS)
 							var press := PackedFloat32Array()
 							press.resize(pts.size())
@@ -721,7 +721,7 @@ static func program(e: Dictionary, manner: String, tool_mm: float, cov: Image, r
 				ways = _pulled_ways(ways, frame)
 			else:
 				ways = (paths as Array).duplicate()
-			for wd in ways:
+			for wd: Variant in ways:
 				p.stroke((wd as Dictionary)["pts"],
 					float((wd as Dictionary).get("speed", SWEEP_SPEED if manner == "sweep" else BLEND_SPEED)), r, RELOAD_SWEEP
 					if manner == "sweep" else INF, manner == "sweep",
@@ -731,22 +731,22 @@ static func program(e: Dictionary, manner: String, tool_mm: float, cov: Image, r
 		"stipple", "pat":
 			return pressed(e, manner, tool_mm, press_places(manner, tool_mm, cov, rect))
 		"press":
-			for part in _islands(cov):
-				for c in _dabs(part, rect, tool_mm * PATS, 0):
+			for part: Variant in _islands(cov):
+				for c: Variant in _dabs(part, rect, tool_mm * PATS, 0):
 					p.dab(c, r, PAT, PAT_LIFT, PRESS_MOST)
 		"dab":
-			for c in e.get("dots", []):
+			for c: Variant in e.get("dots", []):
 				p.dab(Vector2(float(c[0]), float(c[1])), maxf(float(c[2]), 0.4), Vector3(DAB.x, DAB.y * 2.0, DAB.z), HOVER,
 					RELOAD_DOTS)
 		"place":
-			for c in e.get("stones", []):
+			for c: Variant in e.get("stones", []):
 				p.place(Vector2(float(c[0]), float(c[1])), float(c[2]))
 		"smear":
-			for st in flatten(String(e["d"])):
+			for st: Variant in flatten(String(e["d"])):
 				p.stroke(_resampled((st as Dictionary)["pts"], 2.0), SMEAR_SPEED,
 					maxf(float(e.get("width", SMEAR_WIDTH)) * 0.5, 0.5), INF, true)
 		"spray":
-			for c in _pumps(cov, rect):
+			for c: Variant in _pumps(cov, rect):
 				p.pump(c)
 	var out := p.done()
 	out["manner"] = manner
@@ -777,7 +777,7 @@ static func _beside(d: String, width: float, tool_mm: float) -> Array:
 		return runs
 	var n := int(ceil(width / tool_mm))
 	var out: Array = []
-	for run in runs:
+	for run: Variant in runs:
 		var pts: PackedVector2Array = run
 		for j in n:
 			var off := lerpf(-(width - tool_mm) * 0.5, (width - tool_mm) * 0.5, float(j) / float(n - 1))
@@ -807,7 +807,7 @@ static func _pulled_ways(ways: Array, frame: Vector2) -> Array:
 	if frame == Vector2.ZERO:
 		return ways
 	var out: Array = []
-	for w in ways:
+	for w: Variant in ways:
 		var wd: Dictionary = w
 		var pts: PackedVector2Array = wd["pts"]
 		var press: PackedFloat32Array = wd["press"]
@@ -826,7 +826,7 @@ static func _pulled_ways(ways: Array, frame: Vector2) -> Array:
 			else:
 				runs.append([k, k, sg, d.length()])
 		var pieces: Array = []
-		for r in runs:
+		for r: Variant in runs:
 			var ra: Array = r
 			if not pieces.is_empty() and float(ra[3]) < PULL_PIECE_LEAST:
 				(pieces.back() as Array)[1] = ra[1]
@@ -836,9 +836,9 @@ static func _pulled_ways(ways: Array, frame: Vector2) -> Array:
 			else:
 				pieces.append(ra.duplicate())
 		# (steps a..b are points a..b+1)
-		for pc in pieces:
+		for pc: Variant in pieces:
 			(pc as Array)[1] = int((pc as Array)[1]) + 1
-		for pc in pieces:
+		for pc: Variant in pieces:
 			var a := int(pc[0])
 			var b := int(pc[1])
 			if b - a < 1:
@@ -886,7 +886,7 @@ static func _spine(part: Image, rect: Rect2, tool_mm: float, seed: int) -> Array
 	keys.sort()
 	var spine := PackedVector2Array()
 	var thick := PackedFloat32Array()
-	for b in keys:
+	for b: Variant in keys:
 		var r: Vector2 = bins[b]
 		spine.append(mid + along * (float(b) + 0.5) * SPINE_STEP + across * (r.x + r.y) * 0.5)
 		thick.append(r.y - r.x + 1.0 / WHEN_PX)
@@ -897,7 +897,7 @@ static func _spine(part: Image, rect: Rect2, tool_mm: float, seed: int) -> Array
 	for k in range(1, spine.size() - 1):
 		eased[k] = (spine[k - 1] + spine[k] * 2.0 + spine[k + 1]) * 0.25
 	var out: Array = []
-	for pl in _pulls(eased, seed):
+	for pl: Variant in _pulls(eased, seed):
 		var pp: PackedVector2Array = (pl as Dictionary)["pts"]
 		var press := PackedFloat32Array()
 		press.resize(pp.size())
@@ -987,7 +987,7 @@ static func _eroded(cov: Image, by: float) -> Image:
 			if inside[y * w + x] == 0:
 				continue
 			var keep := true
-			for d in ring:
+			for d: Variant in ring:
 				var q: Vector2i = Vector2i(x, y) + (d as Vector2i)
 				if q.x < 0 or q.y < 0 or q.x >= w or q.y >= h or inside[q.y * w + q.x] == 0:
 					keep = false
@@ -1011,7 +1011,7 @@ static func _cut_in(e: Dictionary, by: float, inside: Image, rect: Rect2) -> Arr
 	var is_in := func(q: Vector2) -> bool:
 		var px := Vector2i(((q - rect.position) * WHEN_PX).floor())
 		return px.x >= 0 and px.y >= 0 and px.x < w and px.y < h and inside.get_pixel(px.x, px.y).a > 0.5
-	for sp in flatten(String(e.get("d", ""))):
+	for sp: Variant in flatten(String(e.get("d", ""))):
 		var pts: PackedVector2Array = _resampled((sp as Dictionary)["pts"], 1.0)
 		if not bool((sp as Dictionary).get("closed", false)) or pts.size() < 3:
 			continue
@@ -1021,7 +1021,7 @@ static func _cut_in(e: Dictionary, by: float, inside: Image, rect: Rect2) -> Arr
 		# ...moved in on whichever side more of it lands inside
 		var best: PackedVector2Array
 		var best_in := -1
-		for side in [1.0, -1.0]:
+		for side: Variant in [1.0, -1.0]:
 			var moved := PackedVector2Array()
 			var count := 0
 			for k in n:
@@ -1065,7 +1065,7 @@ static func _cut_in(e: Dictionary, by: float, inside: Image, rect: Rect2) -> Arr
 		if cur.size() >= 2:
 			out.append(cur)
 	var kept: Array = []
-	for run in out:
+	for run: Variant in out:
 		var length := 0.0
 		for k in range(1, (run as PackedVector2Array).size()):
 			length += (run as PackedVector2Array)[k - 1].distance_to((run as PackedVector2Array)[k])
@@ -1105,7 +1105,7 @@ static func _pumps(cov: Image, rect: Rect2) -> Array:
 ## A line's runs: each subpath cut at its sharp corners - and drawn in short pulls ([method _pulls]).
 static func _strokes_of(d: String) -> Array:
 	var out: Array = []
-	for sp in flatten(d):
+	for sp: Variant in flatten(d):
 		var pts := _resampled((sp as Dictionary)["pts"], 2.0)
 		var cur := PackedVector2Array([pts[0]])
 		for k in range(1, pts.size()):
@@ -1209,8 +1209,8 @@ static func _islands(cov: Image) -> Array:
 				var y := i / w
 				n += 1
 				sum += Vector2(x, y)
-				for dy in [-1, 0, 1]:
-					for dx in [-1, 0, 1]:
+				for dy: Variant in [-1, 0, 1]:
+					for dx: Variant in [-1, 0, 1]:
 						var nx: int = x + dx
 						var ny: int = y + dy
 						if nx < 0 or ny < 0 or nx >= w or ny >= h:
@@ -1320,7 +1320,7 @@ static func _rows(cov: Image, rect: Rect2, spacing: float) -> Array:
 
 
 static func _covered_near(cov: Image, rect: Rect2, q: Vector2, reach: float) -> bool:
-	for d in [Vector2.ZERO, Vector2(reach, 0), Vector2(-reach, 0), Vector2(0, reach), Vector2(0, -reach)]:
+	for d: Variant in [Vector2.ZERO, Vector2(reach, 0), Vector2(-reach, 0), Vector2(0, reach), Vector2(0, -reach)]:
 		var px := ((q + (d as Vector2)) - rect.position) * WHEN_PX
 		var x := int(px.x)
 		var y := int(px.y)
@@ -1366,11 +1366,11 @@ static func _dabs(cov: Image, rect: Rect2, spacing: float, second: int) -> Array
 static func press_places(manner: String, tool_mm: float, cov: Image, rect: Rect2) -> Array:
 	var spacing := tool_mm * (DABS if manner == "stipple" else PATS)
 	var out: Array = []
-	for part in _islands(cov):
+	for part: Variant in _islands(cov):
 		var places: Array = []
 		for k in (2 if manner == "stipple" else 1):
 			places.append_array(_dabs(part, rect, spacing, k))
-		for c in _grown(places, spacing):
+		for c: Variant in _grown(places, spacing):
 			out.append(Vector3((c as Vector2).x, (c as Vector2).y, 1.0))
 	return out
 
@@ -1383,7 +1383,7 @@ static func pressed(e: Dictionary, manner: String, tool_mm: float, places: Array
 	p.seed = hash([String(e.get("id", "")), manner])
 	var r := maxf(tool_mm * 0.5, 0.4)
 	var presses := maxi(roundi((LOAD_AREA_DABS if manner == "stipple" else LOAD_AREA_PATS) / (PI * r * r)), 4)
-	for q in places:
+	for q: Variant in places:
 		var c := Vector2((q as Vector3).x, (q as Vector3).y)
 		if manner == "stipple":
 			p.dab(c, r, DAB, DAB_LIFT, presses, false, DRY_DABS, (q as Vector3).z)
@@ -1402,7 +1402,7 @@ static func _grown(places: Array, spacing: float) -> Array:
 	if out.is_empty():
 		return out
 	var mid := Vector2.ZERO
-	for q in out:
+	for q: Variant in out:
 		mid += q
 	mid /= float(out.size())
 	var ring := maxf(spacing, 0.5)
@@ -1432,7 +1432,7 @@ static func when_map(prog: Dictionary, rect: Rect2) -> Image:
 	st.w = w
 	st.h = h
 	st.origin = rect.position
-	for s in prog["strokes"]:
+	for s: Variant in prog["strokes"]:
 		var pts: PackedVector2Array = (s as Dictionary)["pts"]
 		var ts: PackedFloat32Array = (s as Dictionary)["t"]
 		var r := float((s as Dictionary)["r"])
@@ -1461,7 +1461,7 @@ static func when_map(prog: Dictionary, rect: Rect2) -> Image:
 		head += 1
 		var x := k % w
 		var y := k / w
-		for d in [[1, 0], [-1, 0], [0, 1], [0, -1]]:
+		for d: Variant in [[1, 0], [-1, 0], [0, 1], [0, -1]]:
 			var nx: int = x + d[0]
 			var ny: int = y + d[1]
 			if nx < 0 or ny < 0 or nx >= w or ny >= h:
@@ -1508,9 +1508,9 @@ static func touch_map(touches: Array, rect: Rect2, px := WHEN_PX, spot_mm := 0.7
 		st.cov.resize(w * h)
 		st.cov.fill(0.0)
 	var spot := spot_mm
-	for tc in touches:
+	for tc: Variant in touches:
 		var d: Dictionary = tc
-		for p in d["pts"]:
+		for p: Variant in d["pts"]:
 			st.stamp(p, spot, float(d["u"]), float(d.get("load", 1.0)))
 	if spread_mm > 0.0 and inside.size() == w * h:
 		_spread_out(st.vals, st.loads, inside, w, h, ceili(spread_mm * px) + 1)
@@ -1573,7 +1573,7 @@ static func band_map(prog: Dictionary, rect: Rect2, px: float, foot_out: Array) 
 	var cov := PackedFloat32Array()
 	cov.resize(w * h)
 	var natural := maxf(float(prog["natural"]), 1e-3)
-	for st in prog["strokes"]:
+	for st: Variant in prog["strokes"]:
 		var sd: Dictionary = st
 		var pts: PackedVector2Array = sd["pts"]
 		var ts: PackedFloat32Array = sd["t"]
@@ -1650,8 +1650,8 @@ static func _grown_into(vals: PackedFloat32Array, loads: PackedFloat32Array, rea
 					continue
 				var last := -1.0
 				var by := k
-				for dy in [-1, 0, 1]:
-					for dx in [-1, 0, 1]:
+				for dy: Variant in [-1, 0, 1]:
+					for dx: Variant in [-1, 0, 1]:
 						var qx: int = x + dx
 						var qy: int = y + dy
 						if qx >= 0 and qy >= 0 and qx < w and qy < h and was[qy * w + qx] > last:
@@ -1683,7 +1683,7 @@ static func _spread_out(vals: PackedFloat32Array, loads: PackedFloat32Array, ins
 					continue
 				var last := -1.0
 				var by := k
-				for d in [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1]:
+				for d: Variant in [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1]:
 					if was[k + d] > last:
 						last = was[k + d]
 						by = k + d
@@ -2147,7 +2147,7 @@ class _Prog:
 		planned_n += 1
 		while origin.size() < strokes.size():
 			origin.append(planned_n)
-		for q in inserts.get(planned_n, []):
+		for q: Variant in inserts.get(planned_n, []):
 			dab(Vector2((q as Vector3).x, (q as Vector3).y), r, Skins.DAB, Skins.DAB_LIFT, Skins.PRESS_MOST, false, 1.0,
 				(q as Vector3).z)
 		while origin.size() < strokes.size():
@@ -2169,13 +2169,13 @@ static func skins_of(table: Variant) -> Array:
 	if not (table is Dictionary):
 		return out
 	var safe := Props.sanitize(table as Dictionary, [])
-	for t in safe.get("things", []):
+	for t: Variant in safe.get("things", []):
 		_skins_in((t as Dictionary).get("parts", []), String((t as Dictionary)["name"]), safe.get("materials", {}), out)
 	return out
 
 
 static func _skins_in(parts: Array, thing: String, mats: Dictionary, out: Array) -> void:
-	for p in parts:
+	for p: Variant in parts:
 		var pd: Dictionary = p
 		if pd.get("parts") is Array:
 			_skins_in(pd["parts"], thing, mats, out)
@@ -2186,7 +2186,7 @@ static func _skins_in(parts: Array, thing: String, mats: Dictionary, out: Array)
 		rng.seed = 1
 		var box := AABB()
 		var first := true
-		for g in Props._geometry(pd, rng):
+		for g: Variant in Props._geometry(pd, rng):
 			var b := Props._bounds_of((g as Dictionary)["geo"])
 			box = b if first else box.merge(b)
 			first = false
@@ -2212,7 +2212,7 @@ static func look(skin: Dictionary, design: Dictionary, upto := "", px := 3.0, gu
 	base.resize(w, h, Image.INTERPOLATE_BILINEAR)
 	var body := ""
 	var stages_done := false
-	for e in design.get("elements", []):
+	for e: Variant in design.get("elements", []):
 		var ed: Dictionary = e
 		if not upto.is_empty() and stages_done and String(ed["stage"]) != upto.to_lower():
 			break
@@ -2229,7 +2229,7 @@ static func look(skin: Dictionary, design: Dictionary, upto := "", px := 3.0, gu
 			"line":
 				body += "<path d=\"%s\" fill=\"none\" stroke=\"%s\" stroke-opacity=\"%.2f\" stroke-width=\"%.3f\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>" % [ed["d"], ed["paint"], float(ed["opacity"]), float(ed["width"])]
 			"dots":
-				for c in ed["dots"]:
+				for c: Variant in ed["dots"]:
 					body += "<circle cx=\"%.2f\" cy=\"%.2f\" r=\"%.2f\" fill=\"%s\" fill-opacity=\"%.2f\"/>" \
 						% [float(c[0]), float(c[1]), float(c[2]), ed["paint"], float(ed["opacity"])]
 			"smear":
@@ -2237,7 +2237,7 @@ static func look(skin: Dictionary, design: Dictionary, upto := "", px := 3.0, gu
 			"mist":
 				pass
 			"stones":
-				for c in ed["stones"]:
+				for c: Variant in ed["stones"]:
 					body += "<circle cx=\"%.2f\" cy=\"%.2f\" r=\"%.2f\" fill=\"%s\" stroke=\"#202020\" stroke-width=\"0.25\"/>" \
 						% [float(c[0]), float(c[1]), float(c[2]), ed["paint"]]
 	var outline := String(skin.get("outline", ""))
@@ -2257,7 +2257,7 @@ static func look(skin: Dictionary, design: Dictionary, upto := "", px := 3.0, gu
 			y += 10.0
 		if not outline.is_empty():
 			g += "<path d=\"%s\" fill=\"none\" stroke=\"#4fd0ff\" stroke-opacity=\"0.6\" stroke-width=\"0.4\" stroke-dasharray=\"2 1.5\"/>" % outline
-		for k in skin.get("landmarks", {}):
+		for k: Variant in skin.get("landmarks", {}):
 			var at: Vector2 = (skin["landmarks"][k] as Dictionary)["at"]
 			g += "<circle cx=\"%.1f\" cy=\"%.1f\" r=\"1.2\" fill=\"none\" stroke=\"#ff5a5a\" stroke-opacity=\"0.8\" stroke-width=\"0.4\"/>" % [at.x, at.y]
 		body += g
@@ -2281,7 +2281,7 @@ static func _bare_front(skin: Dictionary, frame: Vector2, light := Vector3(-0.45
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 1
 	var faces := PackedVector3Array()
-	for g in Props._geometry(skin["part_spec"], rng):
+	for g: Variant in Props._geometry(skin["part_spec"], rng):
 		var geo: Props.Tris = (g as Dictionary)["geo"]
 		faces.append_array(geo.v)
 	if faces.is_empty():
@@ -2373,7 +2373,8 @@ static func face_fit(bare: Image, painted: Image) -> String:
 	if p_box.size == Vector2i.ZERO:
 		return "nothing is painted: the picture is dark"
 	var tol := FACE_ALIGN * float(maxi(w, h))
-	for side in [[on_box.position.x, p_box.position.x], [on_box.end.x, p_box.end.x], [on_box.position.y, p_box.position.y],
+	for side: Variant in [[on_box.position.x, p_box.position.x], [on_box.end.x, p_box.end.x],
+		[on_box.position.y, p_box.position.y],
 		[on_box.end.y, p_box.end.y]]:
 		if absf(float(side[0]) - float(side[1])) > tol:
 			return "the face is not where the bare surface is in the attached picture: moved, grown, shrunk or cropped"
@@ -2383,8 +2384,8 @@ static func face_fit(bare: Image, painted: Image) -> String:
 
 
 static func _near_lit(img: Image, x: int, y: int, r: int) -> bool:
-	for dy in [-r, 0, r]:
-		for dx in [-r, 0, r]:
+	for dy: Variant in [-r, 0, r]:
+		for dx: Variant in [-r, 0, r]:
 			var qx: int = clampi(x + dx, 0, img.get_width() - 1)
 			var qy: int = clampi(y + dy, 0, img.get_height() - 1)
 			if img.get_pixel(qx, qy).get_luminance() > FACE_DARK:
@@ -2422,7 +2423,7 @@ static func face_reference(painted: Image, bare: Image, canvas: Dictionary, skin
 static func table_paints(table: Dictionary) -> Array:
 	var out: Array = []
 	var mats: Dictionary = table.get("materials", {})
-	for nm in mats:
+	for nm: Variant in mats:
 		var m: Dictionary = mats[nm] if mats[nm] is Dictionary else {}
 		if String(m.get("kind", "")) in ["cream", "powder"] and Props._is_color(m.get("color")):
 			out.append("%s %s" % [String(nm), Props._color(m["color"], "#808080")])
@@ -2480,10 +2481,10 @@ static func face_palette(ref: Image, many := 8) -> Array:
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["share"]) > float(b["share"]))
 	# (two that came out alike are one)
 	var kept: Array = []
-	for c in out:
+	for c: Variant in out:
 		var cc := Color.html(String((c as Dictionary)["hex"]))
 		var same := false
-		for k in kept:
+		for k: Variant in kept:
 			var kc := Color.html(String((k as Dictionary)["hex"]))
 			if Vector3(cc.r - kc.r, cc.g - kc.g, cc.b - kc.b).length() < 0.06:
 				(k as Dictionary)["share"] = float((k as Dictionary)["share"]) + float((c as Dictionary)["share"])
@@ -2505,7 +2506,7 @@ static func describe() -> String:
 	lines.append("- \"smear\": the id of an element listed before it, and \"line\" the path that paint is dragged along with \"width\" (left out: %d): one pressed stroke that takes the paint from where it starts and thins and streaks it as it goes - a smudged edge, a dragged tear, a mouth smeared past its corner. It takes that element's paint and finish unless it says its own." % int(SMEAR_WIDTH))
 	lines.append("- \"mist\": \"all\" or a closed path - a fine spray that lays no color, only a wet sheen over what is there, which dries to a soft glow in about a minute (a setting spray, last).")
 	lines.append("FINISHES:")
-	for k in FINISHES:
+	for k: Variant in FINISHES:
 		lines.append("- %s: %s" % [k, String((FINISHES[k] as Dictionary)["blurb"])])
 	lines.append("HOW EACH IS LAID, by the tool the work gives it: %s." % "; ".join(PackedStringArray(MANNERS.keys().map(func(k: String) -> String: return "%s - %s" % [k, String((MANNERS[k] as Dictionary)["blurb"])]))))
 	return "\n".join(lines)
@@ -2523,7 +2524,7 @@ static func told(skin: Dictionary) -> String:
 	var lm: Dictionary = skin.get("landmarks", {})
 	if not lm.is_empty():
 		lines.append("Its landmarks (millimeters, left and right as you look at it):")
-		for k in lm:
+		for k: Variant in lm:
 			var d: Dictionary = lm[k]
 			var at: Vector2 = d["at"]
 			var bit := "- %s: [%d, %d]" % [k, roundi(at.x), roundi(at.y)]
@@ -2542,13 +2543,13 @@ static func told(skin: Dictionary) -> String:
 ## one does.
 static func act_natural(act: Dictionary, doc: Dictionary, table: Variant, pictured := false, folded := {}) -> float:
 	var most := 0.0
-	for tr in act.get("tracks", []):
+	for tr: Variant in act.get("tracks", []):
 		var t: Dictionary = tr
 		if String(t.get("law", "")) != "paint":
 			continue
 		var on := String(t.get("on", ""))
 		var design: Dictionary = {}
-		for g in doc.get("designs", []):
+		for g: Variant in doc.get("designs", []):
 			if g is Dictionary and String((g as Dictionary).get("thing", "")).to_lower() == on.get_slice("/", 0).to_lower():
 				design = g
 		if design.is_empty():
@@ -2559,11 +2560,11 @@ static func act_natural(act: Dictionary, doc: Dictionary, table: Variant, pictur
 		var tool := _tool_in(table, String(t.get("thing", "")), String(t.get("part", "")))
 		var total := WorkPaint.FETCH + WorkPaint.RETURN
 		var loaded := ""
-		for id in t.get("paint", []):
+		for id: Variant in t.get("paint", []):
 			# (...a coat the table folds into one before it lays nothing: [method folded_coats], WorkPaint._one_coat)
 			if folded.has(String(id).to_lower()):
 				continue
-			for e in made["elements"]:
+			for e: Variant in made["elements"]:
 				var ed: Dictionary = e
 				if String(ed["id"]).to_lower() != String(id).to_lower():
 					continue
@@ -2593,24 +2594,24 @@ static func act_natural(act: Dictionary, doc: Dictionary, table: Variant, pictur
 ## lay nothing, so a reader must not be told time for them.
 static func folded_coats(acts: Array, doc: Dictionary) -> Dictionary:
 	var whole := {}
-	for g in doc.get("designs", []):
+	for g: Variant in doc.get("designs", []):
 		if not (g is Dictionary):
 			continue
 		# (...as the table reads it: an opening fill over most of the surface is one over all of it - [method _based])
 		var fr: Array = (g as Dictionary).get("frame", [150.0, 210.0])
 		var made := sanitize(g, Vector2(float(fr[0]), float(fr[1])), String((g as Dictionary).get("outline", "")))
-		for e in made["elements"]:
+		for e: Variant in made["elements"]:
 			if String((e as Dictionary).get("kind", "")) == "fill" and String((e as Dictionary).get("d", "")) == "all":
 				whole[String((e as Dictionary).get("id", "")).to_lower()] = true
 	var seen := {}
 	var out := {}
-	for a in acts:
-		for tr in (a as Dictionary).get("tracks", []) if a is Dictionary else []:
+	for a: Variant in acts:
+		for tr: Variant in (a as Dictionary).get("tracks", []) if a is Dictionary else []:
 			var t: Dictionary = tr
 			if String(t.get("law", "")) != "paint":
 				continue
 			var pot := String(t.get("from", "")).to_lower()
-			for id in t.get("paint", []):
+			for id: Variant in t.get("paint", []):
 				var k := String(id).to_lower()
 				if not whole.has(k) or pot.is_empty():
 					continue
@@ -2627,7 +2628,7 @@ static func _tool_in(table: Variant, thing: String, part: String) -> Array:
 	if not (table is Dictionary):
 		return ["tool", 6.0]
 	var safe := Props.sanitize(table as Dictionary, [])
-	for t in safe.get("things", []):
+	for t: Variant in safe.get("things", []):
 		if String((t as Dictionary)["name"]).to_lower() != thing.to_lower():
 			continue
 		var found := _tool_of_parts((t as Dictionary)["parts"], safe.get("materials", {})) if part.is_empty() \
@@ -2638,7 +2639,7 @@ static func _tool_in(table: Variant, thing: String, part: String) -> Array:
 
 
 static func _tool_parts(parts: Array, part: String, within: bool, mats: Dictionary) -> Array:
-	for p in parts:
+	for p: Variant in parts:
 		var pd: Dictionary = p
 		var named := String((pd.get("work", {}) as Dictionary).get("name", "")).to_lower()
 		if (within and part.is_empty()) or (not part.is_empty() and named == part):
@@ -2659,7 +2660,7 @@ static func _tool_of_parts(parts: Array, mats: Dictionary) -> Array:
 	var box := AABB()
 	var first := true
 	var sponge := false
-	for lf in leaves:
+	for lf: Variant in leaves:
 		var pd: Dictionary = lf[0]
 		if String(pd.get("shape", "")) == "tuft":
 			return ["brush", float(pd.get("width", 0.7)) * 10.0, String(pd.get("kind", "round"))]
@@ -2667,7 +2668,7 @@ static func _tool_of_parts(parts: Array, mats: Dictionary) -> Array:
 		sponge = sponge or String(m.get("kind", "")) == "sponge"
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 1
-		for g in Props._geometry(pd, rng):
+		for g: Variant in Props._geometry(pd, rng):
 			var b: AABB = (lf[1] as Transform3D) * Props._bounds_of((g as Dictionary)["geo"])
 			box = b if first else box.merge(b)
 			first = false
@@ -2683,7 +2684,7 @@ static func _tool_of_parts(parts: Array, mats: Dictionary) -> Array:
 
 
 static func _leaves_of(parts: Array, xf: Transform3D, out: Array) -> void:
-	for p in parts:
+	for p: Variant in parts:
 		var pd: Dictionary = p
 		var own := xf \
 			* Transform3D(Basis.from_euler((pd.get("turn", Vector3.ZERO) as Vector3) * (PI / 180.0)),

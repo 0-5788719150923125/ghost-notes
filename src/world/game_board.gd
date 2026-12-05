@@ -63,7 +63,7 @@ static func seats_of(people: PackedStringArray, given: Dictionary) -> Dictionary
 		else:
 			left.append(who)
 			left_n += 1
-	for side in [[right, 1.0], [left, -1.0]]:
+	for side: Variant in [[right, 1.0], [left, -1.0]]:
 		var list: PackedStringArray = side[0]
 		for i in list.size():
 			var share := (float(i) + 0.5) / float(maxi(list.size(), 1))
@@ -145,12 +145,12 @@ static func gather(events: Array, people: PackedStringArray, prep: Dictionary, g
 	var told: Array = []
 	var book := {"sets": [], "angles": [], "cast": [], "poses": [], "things": []}
 	var looks_of := {}
-	for e in events:
+	for e: Variant in events:
 		if String((e as Dictionary).get("kind", "")) == "place":
 			var nm := String((e as Dictionary).get("figure", "")).to_lower()
 			if not looks_of.has(nm):
 				looks_of[nm] = String((e as Dictionary).get("looks", ""))
-	for e in events:
+	for e: Variant in events:
 		var d: Dictionary = (e as Dictionary).duplicate()
 		match String(d.get("kind", "")):
 			"map":
@@ -190,7 +190,7 @@ static func _stuck(d: Dictionary, book: Dictionary, looks_of: Dictionary) -> Dic
 	if _index(book["sets"], where) < 0:
 		(book["sets"] as Array).append({"name": where, "looks": String(d.get("set_looks", ""))})
 	var cast: Array = []
-	for c in d.get("cast", []) if d.get("cast") is Array else []:
+	for c: Variant in d.get("cast", []) if d.get("cast") is Array else []:
 		var m: Dictionary = (c as Dictionary).duplicate()
 		var thing := m.has("thing")
 		var nm := String(m.get("thing" if thing else "who", ""))
@@ -217,7 +217,7 @@ static func _stuck(d: Dictionary, book: Dictionary, looks_of: Dictionary) -> Dic
 		(book["angles"] as Array).append({"set": where, "angle": angle})
 	var out := {"name": String(d.get("name", "")), "set": where, "cast": cast, "fx": d.get("fx", []) if d.get("fx") is Array
 		else []}
-	for k in ["where", "close", "angle"]:
+	for k: Variant in ["where", "close", "angle"]:
 		if d.has(k):
 			out[k] = d[k]
 	return out
@@ -239,7 +239,7 @@ static func _dice_of(people: PackedStringArray, prep: Dictionary) -> Dictionary:
 	for k in people.size():
 		var who := people[k]
 		var got: Variant = null
-		for name in all:
+		for name: Variant in all:
 			if String(name).to_lower() == who.to_lower():
 				got = (all[name] as Dictionary).get("dice") if all[name] is Dictionary else null
 		var d: Dictionary = got if got is Dictionary else {}
@@ -260,7 +260,7 @@ static func figures_at_rolls(game: Dictionary) -> Dictionary:
 	var map: Dictionary = game.get("board", {}) if game.get("board") is Dictionary else {}
 	var maps: Array = game.get("maps", [])
 	var standing := {}
-	for e in game.get("events", []):
+	for e: Variant in game.get("events", []):
 		var d: Dictionary = e
 		match String(d.get("kind", "")):
 			"map":
@@ -280,7 +280,7 @@ static func figures_at_rolls(game: Dictionary) -> Dictionary:
 			"roll":
 				var now: Array = []
 				if not map.is_empty():
-					for name in standing:
+					for name: Variant in standing:
 						var f: Dictionary = standing[name]
 						now.append({"at": at_map(map, f["at"]), "w": figure_width(map), "down": bool(f["down"])})
 				out[int(d.get("id", 0))] = now
@@ -294,19 +294,19 @@ static func bake_request(game: Dictionary, solids: Array, seed: int, out_path: S
 	var seats: Dictionary = game.get("seats", {})
 	var sets: Dictionary = game.get("dice", {})
 	var standing := figures_at_rolls(game)
-	for e in game.get("events", []):
+	for e: Variant in game.get("events", []):
 		var d: Dictionary = e
 		if String(d.get("kind", "")) != "roll":
 			continue
 		var who := String(d.get("who", ""))
 		var set: Dictionary = sets.get(who, {"material": "plastic", "size": 1.0})
 		var dice: Array = []
-		for t in d.get("thrown", []):
+		for t: Variant in d.get("thrown", []):
 			dice.append({"shape": int((t as Dictionary)["shape"]), "size": float(set.get("size", 1.0)),
 				"material": String(set.get("material", "plastic"))})
 		rolls.append({"id": int(d.get("id", 0)), "seat": float(seats.get(who, 0.0)), "dice": dice,
 			"figures": standing.get(int(d.get("id", 0)), [])})
 	var homes: Array = []
-	for who in seats:
+	for who: Variant in seats:
 		homes.append(at_seat(float(seats[who]), HOME))
 	return {"out": out_path, "seed": seed, "rolls": rolls, "solids": solids, "homes": homes}

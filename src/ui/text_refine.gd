@@ -51,7 +51,7 @@ func _init(conversation: WriterChat, what: String) -> void:
 	visible = false
 	custom_minimum_size = Vector2(0, 420)
 	var pad := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
+	for side: Variant in ["left", "right", "top", "bottom"]:
 		pad.add_theme_constant_override("margin_" + side, 10)
 	add_child(pad)
 	var col := VBoxContainer.new()
@@ -222,7 +222,7 @@ func _say(what: String) -> void:
 ## conversation started again.
 func _redraw() -> void:
 	if chat.turns.size() < _labels.size():
-		for l in _labels:
+		for l: Variant in _labels:
 			(l as Node).queue_free()
 		_labels.clear()
 	var at_end := _at_end()
@@ -287,7 +287,7 @@ static func marks_of(mode: String) -> Array:
 ## ([Components]).
 static func parts_of(attached: Array) -> Array:
 	var out: Array = []
-	for k in attached:
+	for k: Variant in attached:
 		if Components.REGISTRY.has(k):
 			out.append({"label": Components.title_of(k), "blurb": Registry.blurb(Components.REGISTRY, k)})
 	return out
@@ -330,7 +330,7 @@ static func turn_bbcode(turn: Dictionary) -> String:
 	out.append("[color=#%s][b]%s[/b]%s[/color]"
 		% [COL_WRITER.to_html(false), who, (" [color=#%s]%s[/color]" % [COL_DIM.to_html(true), tail]) if not tail.is_empty()
 		else ""])
-	for e in turn.get("events", []):
+	for e: Variant in turn.get("events", []):
 		var d: Dictionary = e
 		if d.has("said"):
 			out.append(markdown(String(d["said"])))
@@ -366,7 +366,8 @@ static func edit_bbcode(old: String, new: String, count := 1) -> String:
 	var tail := 0
 	while tail < a.size() - head and tail < b.size() - head and a[a.size() - 1 - tail] == b[b.size() - 1 - tail]:
 		tail += 1
-	for side in [[a.slice(head, a.size() - tail), COL_GONE, "-", true], [b.slice(head, b.size() - tail), COL_PUT, "+", false]]:
+	for side: Variant in [[a.slice(head, a.size() - tail), COL_GONE, "-", true],
+		[b.slice(head, b.size() - tail), COL_PUT, "+", false]]:
 		var lines: PackedStringArray = side[0]
 		if lines.is_empty():
 			continue
@@ -383,7 +384,7 @@ static func edit_bbcode(old: String, new: String, count := 1) -> String:
 static func model_label(agent: String, key: String) -> String:
 	var cls: Variant = Registry.field(TextGen.REGISTRY, agent, "backend", null)
 	if cls is GDScript:
-		for m in (cls as GDScript).call("models"):
+		for m: Variant in (cls as GDScript).call("models"):
 			if String((m as Dictionary).get("key", "")) == key:
 				return String((m as Dictionary)["label"])
 	return key
@@ -392,7 +393,7 @@ static func model_label(agent: String, key: String) -> String:
 ## What a turn cost: tokens read new, read from the cache, written to it, written out, and dollars where the CLI says.
 static func usage_line(u: Dictionary) -> String:
 	var parts := PackedStringArray()
-	for pair in [["fresh", "new"], ["cached", "from the cache"], ["made", "into the cache"], ["out", "out"]]:
+	for pair: Variant in [["fresh", "new"], ["cached", "from the cache"], ["made", "into the cache"], ["out", "out"]]:
 		var n := int(u.get(String(pair[0]), 0))
 		if n > 0:
 			parts.append("%s %s" % [TextGen.count(n), String(pair[1])])

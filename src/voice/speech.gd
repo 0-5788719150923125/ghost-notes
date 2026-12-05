@@ -91,7 +91,7 @@ func take(words: Array, phones: Array) -> void:
 		var mid := (float(d.get("t0", 0.0)) + float(d.get("t1", 0.0))) * 0.5
 		if mid > _heard_to + SLACK:
 			break
-		for who in _spans:
+		for who: Variant in _spans:
 			if _covers(_spans[who], mid):
 				if not _said.has(who):
 					_said[who] = []
@@ -99,7 +99,7 @@ func take(words: Array, phones: Array) -> void:
 				grown[who] = true
 		i += 1
 	_phones_n = i
-	for who in grown:
+	for who: Variant in grown:
 		_line[who] = Visemes.timeline(_said[who])
 
 
@@ -126,7 +126,7 @@ func mouth(who: String, t: float) -> float:
 	var from := _from(line, at - Visemes.REACH)
 	var mix := Visemes.mix(at, line, from)
 	var out := 0.0
-	for c in mix:
+	for c: Variant in mix:
 		out += float(mix[c]) * jaw_of(String(c))
 	return out
 
@@ -139,7 +139,7 @@ func open(who: String, t: float) -> bool:
 ## How open class [param c] ([constant Visemes.REGISTRY]) holds the jaw, 0 to 1: its `range`'s `jawOpen`.
 static func jaw_of(c: String) -> float:
 	if _jaw.is_empty():
-		for k in Visemes.REGISTRY:
+		for k: Variant in Visemes.REGISTRY:
 			var r: Dictionary = (Visemes.REGISTRY[k] as Dictionary)["range"]
 			_jaw[k] = float(r["jawOpen"]) / 100.0 if r.has("jawOpen") else JAW_UNSAID
 	return float(_jaw.get(c, JAW_UNSAID))

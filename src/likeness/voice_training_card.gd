@@ -87,7 +87,7 @@ func capture() -> Dictionary:
 func apply(cfg: Dictionary) -> void:
 	var was := String(_knobs["id"])
 	_knobs = KNOBS.duplicate(true)
-	for k in KNOBS:
+	for k: Variant in KNOBS:
 		if cfg.has(k):
 			_knobs[k] = String(cfg[k])
 	if String(_knobs["id"]) != was or _voice == null:

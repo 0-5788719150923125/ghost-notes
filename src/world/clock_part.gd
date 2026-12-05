@@ -79,7 +79,7 @@ func clock_at(t: float) -> Dictionary:
 	var set_t := -INF
 	var set_to := -1
 	var was := -1
-	for s in _sets:
+	for s: Variant in _sets:
 		if float(s[2]) > t:
 			break
 		# the cards come up a minute short of the time set and turn that minute, never from wherever they had run to before
@@ -121,7 +121,7 @@ func turns() -> Array:
 func sounds() -> Array:
 	var at := format.where(String(setting("role"))) if format != null else Vector3.ZERO
 	var out: Array = []
-	for turn in turns():
+	for turn: Variant in turns():
 		var starts := flap_starts(String(turn[1]), String(turn[2]))
 		for k in 4:
 			if starts[k] >= 0.0:
@@ -221,7 +221,7 @@ func _draw_face(c: CanvasItem, st: Dictionary) -> void:
 			_card_half(c, tex, Rect2(x, hinge, cell.x, half * k), b, false, card.lightened(0.05 * (1.0 - k)))
 		c.draw_line(Vector2(x, hinge), Vector2(x + cell.x, hinge), Color(0.0, 0.0, 0.0), 3.0)
 		c.draw_rect(r, Color(0.0, 0.0, 0.0, 0.6), false, 2.0)
-	for dy in [-24.0, 24.0]:
+	for dy: Variant in [-24.0, 24.0]:
 		c.draw_circle(Vector2(224.0, top + cell.y * 0.5 + dy), 7.0, Color(0.85, 0.84, 0.8))
 
 
@@ -353,7 +353,7 @@ static func clock_check(actions: Array, words: int) -> PackedStringArray:
 		t += CLOCK_WORD
 	var set_at := -1.0
 	var set_to := -1
-	for a in actions:
+	for a: Variant in actions:
 		var act: Dictionary = a
 		if String(act["kind"]) == "fade" and int(act.get("clock", -1)) >= 0:
 			set_at = at[int(act["after"])]
@@ -381,7 +381,7 @@ static func walked(c: ScriptWalk) -> void:
 static func wants(parsed: Dictionary, block: Dictionary) -> Dictionary:
 	if block.has("clock"):
 		return {"clock": true}
-	for a in parsed.get("actions", []):
+	for a: Dictionary in parsed.get("actions", []):
 		if String((a as Dictionary)["kind"]) == "fade" and int(a.get("clock", -1)) >= 0:
 			return {"clock": true}
 	return {}

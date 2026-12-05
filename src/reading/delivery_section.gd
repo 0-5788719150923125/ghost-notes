@@ -72,12 +72,12 @@ func said() -> Dictionary:
 			marks.append(terms.substr(eq + 1))
 		else:
 			marks.append(terms)
-	for terms in marks:
+	for terms: Variant in marks:
 		for n in DeliveryBank.names_in(String(terms), _own_names().merged(defined)):
 			if not out.has(n):
 				out[n] = {"terms": []}
 			(out[n]["terms"] as Array).append(String(terms))
-	for n in defined:
+	for n: Variant in defined:
 		if not out.has(n):
 			out[n] = {"terms": []}
 		out[n]["defined"] = defined[n]
@@ -91,10 +91,10 @@ func _own_names() -> Dictionary:
 	var out := {}
 	if cast == null:
 		return out
-	for n in cast.deliveries:
+	for n: Variant in cast.deliveries:
 		if not DeliveryBank.is_named(String(n)):
 			out[String(n)] = true
-	for e in DeliveryLibrary.entries():
+	for e: Variant in DeliveryLibrary.entries():
 		if not DeliveryBank.is_named(String((e as Dictionary)["name"])):
 			out[String((e as Dictionary)["name"])] = true
 	return out
@@ -105,7 +105,7 @@ func _own_names() -> Dictionary:
 func said_as(name: String) -> Dictionary:
 	var e: Dictionary = cast.deliveries.get(name, {}) if cast != null and cast.deliveries.get(name) is Dictionary else {}
 	if bool(e.get("tuned", false)):
-		var s := DeliveryVersions.spec(cast.delivery_folder(name))
+		var s := DeliveryLibrary.versions.now(cast.delivery_folder(name))
 		if not s.is_empty():
 			return {"spec": s, "from": "tuned"}
 	var kept := DeliveryLibrary.find(name)
@@ -122,10 +122,10 @@ func rows() -> Array:
 	var out: Array = []
 	var in_script := said()
 	var names: Array = in_script.keys()
-	for n in cast.deliveries:
+	for n: Variant in cast.deliveries:
 		if not names.has(n):
 			names.append(n)
-	for n in names:
+	for n: Variant in names:
 		var name := String(n)
 		var e: Dictionary = cast.deliveries.get(name, {}) if cast.deliveries.get(name) is Dictionary else {}
 		var defined := String((in_script.get(name, {}) as Dictionary).get("defined", ""))
@@ -153,16 +153,16 @@ func rows() -> Array:
 			row["remove_tip"] = "Take it off this note's list (its versions stay beside the note)."
 		var verbs: Array = [{"key": "lab", "label": "Lab…", "tip": "Hear it in one of the note's voices against the words read plain, shape it by hand (every axis a curve across the stretch, each act's pitch across its word), refine it with an agent who hears it, and keep it for every note."}]
 		var dir := cast.delivery_folder(name)
-		var vs := DeliveryVersions.versions(dir)
+		var vs := KeptVersions.versions(dir)
 		if not vs.is_empty():
 			var choices: Array = []
 			if from != "tuned":
 				choices.append({"key": "", "label": "As it comes" if from == "bank"
 					else ("As kept" if from == "kept" else "Nothing shaped")})
 			for i in vs.size():
-				choices.append({"key": str(i), "label": DeliveryVersions.label_of(dir, i)})
+				choices.append({"key": str(i), "label": DeliveryLibrary.versions.label_of(dir, i)})
 			verbs.append({"key": "version", "label": "Version", "choices": choices,
-				"chosen": str(DeliveryVersions.used(dir)) if from == "tuned" else "",
+				"chosen": str(KeptVersions.used(dir)) if from == "tuned" else "",
 				"tip": "Which of its versions the note says: each made by its Lab's controls or its designer."})
 		if from == "tuned" or from == "kept":
 			verbs.append({"key": "stock", "label": "As the bank says it" if DeliveryBank.is_named(name) else "Untuned",
@@ -215,7 +215,7 @@ func act(key: String, verb: String) -> String:
 		_reload_lab(key)
 		return ""
 	if verb.begins_with("version:"):
-		var got := DeliveryVersions.use(cast.delivery_folder(key), int(verb.substr(8)))
+		var got := DeliveryLibrary.versions.use(cast.delivery_folder(key), int(verb.substr(8)))
 		if got.is_empty():
 			return "that version cannot be used here"
 		_entry(key)["tuned"] = true
@@ -322,7 +322,7 @@ func rename_own(old: String, new_name: String) -> String:
 		return "the note has a delivery called %s already" % n
 	var e: Dictionary = (cast.deliveries.get(old, {}) as Dictionary).duplicate(true)
 	var spec := said_as(old)["spec"] as Dictionary
-	if not spec.is_empty() and DeliveryVersions.add(cast.delivery_folder(n), spec, "", "") >= 0:
+	if not spec.is_empty() and DeliveryLibrary.versions.add(cast.delivery_folder(n), spec, "", "") >= 0:
 		e["tuned"] = true
 	cast.deliveries.erase(old)
 	cast.deliveries[n] = e

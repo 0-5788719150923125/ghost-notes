@@ -57,7 +57,7 @@ func _render() -> Dictionary:
 	var paths: Array = await PropStudio.views(sw["thing"], sw["materials"], code.sha256_text().left(16),
 		OrnamentLibrary.folder(name).path_join("draft"))
 	var images: Array = []
-	for p in paths.slice(0, 2):
+	for p: Variant in paths.slice(0, 2):
 		var img := Image.load_from_file(String(p))
 		if img != null:
 			images.append(img)

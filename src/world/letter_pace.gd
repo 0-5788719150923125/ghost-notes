@@ -13,12 +13,12 @@ class_name LetterPace
 ## Test: tests/world/letter_check.gd.
 
 ## The letter this paces: the format's `letter` part.
-var letter
+var letter: LetterPart
 
 
 func _init(p: PenPart) -> void:
 	super(p)
-	letter = p.format.part_by("letter")
+	letter = p.format.part_by("letter") as LetterPart
 
 
 ## When a line may begin: as the voice begins the word [constant PenPlan.AHEAD_WORDS] before its first; for a
@@ -37,7 +37,7 @@ func due(i: int, t0: float) -> float:
 		"voice":
 			due = t0 - float(a.get("gate_rest", 0.0))
 		"turn":
-			var read = pen._word_t1(k0 - 1)
+			var read := pen._word_t1(k0 - 1)
 			due = read + PenPlan.TURN_REST if read < INF else INF
 		_:
 			due = pen._word_t0(k0 - PenPlan.AHEAD_WORDS) if k0 >= PenPlan.AHEAD_WORDS else t0
@@ -59,7 +59,7 @@ func paced_end(i: int, start: float, end: float) -> float:
 	if String(a["kind"]) == "draw" and int(a.get("span", 0)) > 0:
 		# a sketch dashed off where its ink outruns its words ([method PenPlan.draw_pace], the pace the voice's rest
 		# after them was sized by); the desk then draws it as slowly as the next line leaves it time for
-		var said = pen._word_t1(int(a["after"]) + int(a["span"]) - 1)
+		var said := pen._word_t1(int(a["after"]) + int(a["span"]) - 1)
 		if said == INF:
 			return end
 		var ink := float(a.get("write", 0.0))
@@ -107,8 +107,8 @@ func parks(last: int, next: int) -> bool:
 		return true
 	var a: Dictionary = pen._actions[last]
 	var from := int(a.get("after", 0)) + int(a.get("span", 0))
-	var to = pen.spine().spoken_n if next < 0 else int((pen._actions[next] as Dictionary).get("after", 0))
-	for s in letter._spans:
+	var to := pen.spine_st.spoken_n if next < 0 else int((pen._actions[next] as Dictionary).get("after", 0))
+	for s: Variant in letter._spans:
 		var sp: Dictionary = s
 		if String(sp["kind"]) == "still" and int(sp["from"]) >= from and int(sp["from"]) <= to:
 			return true
@@ -132,7 +132,7 @@ func resume_floor(k: int) -> float:
 	var soonest := -INF
 	for h in range(maxi(k - PenPlan.AHEAD_WORDS, 0), k):
 		if letter._pauses.has(h):
-			var on = pen._word_t0(h + 1)
+			var on := pen._word_t0(h + 1)
 			if on == INF:
 				on = pen._guess(h + 1, false)
 			soonest = maxf(soonest, on - PenPlan.RESUME_LEAD)
@@ -153,8 +153,8 @@ func ahead_times(a: Dictionary, start: float) -> Array:
 	var ends: PackedFloat32Array = a.get("ends", PackedFloat32Array())
 	for j in int(a["span"]):
 		var k := k0 + j - PenPlan.AHEAD_WORDS
-		var w0 = pen._word_t0(k) if k >= 0 and (String(a.get("gate", "")) == "" or k >= k0) else -INF
-		var w1 = pen._word_t1(k) if w0 > -INF else -INF
+		var w0 := pen._word_t0(k) if k >= 0 and (String(a.get("gate", "")) == "" or k >= k0) else -INF
+		var w1 := pen._word_t1(k) if w0 > -INF else -INF
 		if w0 == INF or w1 == INF:
 			w0 = last + 0.05
 			w1 = w0 + PenPlan.EST_WORD * 0.9
@@ -192,5 +192,5 @@ func runs_on_to(i: int) -> float:
 	for h in range(maxi(k1 - PenPlan.AHEAD_WORDS - 1, 0), k1):
 		if letter._pauses.has(h):
 			return -INF
-	var due = pen._word_t0(k1 - PenPlan.AHEAD_WORDS)
+	var due := pen._word_t0(k1 - PenPlan.AHEAD_WORDS)
 	return due - pen._way(i, i + 1) if due < INF else -INF

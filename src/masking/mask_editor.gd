@@ -16,7 +16,8 @@ class_name MaskEditor
 ##                         when the audio ends - mirrors --export/_export_mode).
 ##
 ## The timeline is a bespoke Control ([MaskTimeline]); the export button, status and FileDialog follow exporter.gd; color
-## entry is Godot's ColorPickerButton.
+## entry is Godot's ColorPickerButton. An effect's knobs are rows ([constant MaskSession.KNOBS]) drawn by the one live form
+## ([SchemaForm]), each written to the selected marker as it moves.
 ##
 ## View modes (MaskSession.VIEW_MODES + _build_video_composition) are the main screen and the inset as independent axes,
 ## cycled by one button (VIEW_CYCLE). Only one video decodes ([member _player], always raw); the fx layers re-draw its
@@ -46,7 +47,7 @@ const MASKS_DIR := "res://masks"
 const PANEL_W := 380.0
 const VIDEO_LEFT := PANEL_W + 2.0 * SidePanel.MARGIN
 
-# Picked via _sort_dropdown - see _apply_sort for what each one does.
+# Picked via _sort_dropdown - see _sorted for what each one does.
 const _SORT_MODES := ["A → Z", "Z → A", "Energy"]
 
 ## Set by main.gd before open_source() for the --mask-render relaunch: skip the
@@ -189,29 +190,12 @@ var _face_bg_lum := 0.2                      # this frame's whole-frame mean lum
 # The liquid paint simulation (see shaders/clown_paint.gdshader and _step_paint_sim): a ping-pong SubViewport pair
 # holding the persistent, advected paint field the mask shader samples as u_clown_paint. Built lazily on the first
 # clown frame; stepped on playback-time deltas.
-var _paint_vps: Array = []
+var _paint_vps: Array[SubViewport] = []
 var _paint_rects: Array = []
 var _paint_ping := 0
 var _paint_reset := true
 var _paint_last_pos := 0.0
 var _clown_fs := 1.0   # the live clown layer's Scale knob - the sim's target sizes ride it
-var _rain_squall: HSlider
-var _au_echo: HSlider
-var _au_time: HSlider
-var _au_amb: HSlider
-var _au_room: HSlider
-var _au_reso: HSlider
-var _au_bass: HSlider
-var _clown_feather_sl: HSlider
-var _clown_eye_sl: HSlider
-var _clown_steady_sl: HSlider
-var _clown_drip_sl: HSlider
-var _clown_drip_w_sl: HSlider
-var _clown_smudge_sl: HSlider
-var _clown_drip_curve_sl: HSlider
-var _clown_smile_sl: HSlider
-var _clown_curve_sl: HSlider
-var _clown_evidence_sl: HSlider
 
 ## The clown's four tuning knobs, resolved per frame from the live layer (see _apply_frame_state). Each is a view onto a
 ## field the keying/pattern groups own for other effects (the idiom umbra's six follow), and each default reproduces
@@ -307,7 +291,7 @@ var _umb_have := false
 
 # The umbra field simulation (ping-pong SubViewport pair, as the clown's paint sim): stepped on playback deltas so pause
 # freezes it and export traces the same currents.
-var _umb_vps: Array = []
+var _umb_vps: Array[SubViewport] = []
 var _umb_rects: Array = []
 var _umb_ping := 0
 var _umb_reset := true
@@ -320,64 +304,16 @@ var _umb_cling := 0.35   # Cling  (fx_lag)
 var _umb_scale := 1.0    # Scale
 var _selected: Variant = null   # the marker Dictionary currently shown in the panel
 var _color_a: ColorPickerButton
-var _hue_a: HSlider   # the Morph slider (fx_tint - palette rotation), decoupled from _color_a
-var _threshold: HSlider
-var _threshold_label: Label
 var _grp_color: VBoxContainer   # "Key color" swatch, pinned above the sortable options below
 var _key_color_label: Label     # retitled per effect (umbra's picker names the WALL, not a key)
-var _grp_options: VBoxContainer   # every effect option (label+slider pairs), reordered by _apply_sort
-var _options: Array = []          # [{label: Label, control: Control}], creation order - see _register_option
-var _sort_mode := 2                # index into _SORT_MODES - defaults to Energy, see _apply_sort
+
+## Every knob of the effect at the marker picked, as one form (MaskSession.KNOBS): rows ordered by _sort_mode, picked by
+## _sort_dropdown (see _update_effect_controls).
+var _form: SchemaForm
+var _sort_mode := 2                # index into _SORT_MODES - defaults to Energy
 var _sort_dropdown: OptionButton
-var _feather: HSlider
-var _sat_floor: HSlider
-var _fx_x: HSlider
-var _fx_y: HSlider
-var _fx_x_label: Label   # "Pan X/Y" relabeled "Wind X/Y" for snow - direction, not placement
-var _fx_y_label: Label
-var _fx_scale: HSlider
-var _fx_density: HSlider
-var _fx_density_label: Label   # "Coverage" relabeled "Stickiness" for crystal (feature conformance)
-var _fx_contrast: HSlider
-var _fx_contrast_label: Label   # "Contrast" relabeled "Sensitivity" for snow (no keying group of its own)
-var _fx_speed: HSlider
-var _fx_lag: HSlider
-var _fx_lag_label: Label            # "Lag (s)" relabeled "Lead (s)" for oracle - same field, opposite sense
-var _fx_smooth: HSlider
-var _gust: HSlider   # snow's own Gust slider - a second, independent view onto fx_smooth (see _fx_smooth)
-var _undul: HSlider  # fur's Undulation - fur's view onto fx_smooth (same stored-field reuse as _gust)
-var _coil: HSlider   # fur's Coil - fur's view onto fx_lag (pushed raw as u_l_lagf; echo bakes its lag into u_l_ew)
-var _stick: HSlider  # fur's Stickiness - its OWN field (fx_stick, u_l_stick); 0 = today's free coat
-var _bleed: HSlider   # clown's Bleed   - its view onto fx_smooth (see _gust/_undul for the idiom)
-var _settle: HSlider  # clown's Settle  - its view onto fx_lag
-var _hollow: HSlider  # clown's Hollow  - its view onto fx_stick
-var _wisp: HSlider        # umbra's Wisp  - its view onto fx_smooth
-var _cling: HSlider       # umbra's Cling - its view onto fx_lag
-var _umbra_depth: HSlider # umbra's Depth - its view onto fx_stick
-var _umbra_stand: HSlider # umbra's Stand  - its view onto threshold (umbra never keys)
-var _umbra_lead: HSlider  # umbra's Lead   - its view onto feather
-var _umbra_gaze: HSlider  # umbra's Gaze   - its view onto sat_floor
-var _umbra_lean: HSlider  # umbra's Lean   - its view onto swap
-var _umbra_narrow: HSlider# umbra's Narrow - its view onto intensity_b
-var _color_eye: ColorPickerButton   # umbra's eye color - hue_b, pushed as u_l_accent
-
-## repaint's replacement color: a whole color, not a hue (it writes hue_b/fx_stick/fx_tint as h/s/v), so black and
-## white are reachable.
-var _color_paint: ColorPickerButton
-var _paint_reach: HSlider           # repaint's Reach - fx_contrast
-var _paint_smooth: HSlider          # repaint's Smoothing - fx_smooth
-
-## The region box: a CheckBox that turns it on for the selected marker, a slider for its border softness, and the
-## draggable box over the video pane.
-var _region_on: CheckBox
-var _region_soft: HSlider
 var _region_drag := ""              # "" | nw/ne/sw/se | n/s/e/w | move
-var _resonance: HSlider
 var _effect_a: OptionButton
-var _intensity_a: HSlider
-var _intensity_label: Label   # tooltip swaps meaning for restore/clear, see _update_effect_controls
-var _kind: OptionButton     # ramp / damp - see MaskSession.MARKER_KINDS
-var _marker_duration: HSlider
 var _marker_label: Label
 var _time_label: Label
 
@@ -560,13 +496,13 @@ func _exit_tree() -> void:
 	# handled: prep re-runs when the lock goes stale, _finish_session rejects truncated video, yt-dlp resumes its .part.
 	# Every spawn goes through [Subprocess], so `Boot` reaps anything missing here and the kernel kills the lot if
 	# ghost is killed; this list makes them die when Masking closes, which frees video.ogv for the next session.
-	for pid in [_prep_video_pid, _prep_audio_pid, _tracks.import_pid, _waveform_pid,
+	for pid: Variant in [_prep_video_pid, _prep_audio_pid, _tracks.import_pid, _waveform_pid,
 			_wavehi_pid, _yt_pid, _reload_check_pid, _render_pid, _transcode_pid,
 			_ft_pid, _pt_pid]:
 		Subprocess.stop(int(pid))
 	Provision.release(FACE_ENV, "mask editor")
 	Provision.release(YT_ENV, "clip download")
-	for job in _tracks.audio_jobs:
+	for job: Dictionary in _tracks.audio_jobs:
 		Subprocess.stop(int(job.get("pid", -1)))
 	# Join the audio loader if it is still running, or Godot warns about an orphaned thread on close.
 	if _audio_thread != null and _audio_thread.is_started():
@@ -595,8 +531,8 @@ func _input(event: InputEvent) -> void:
 	# The drag boundary closes here, on the release itself (see _push_undo): _process returns early in several states
 	# (clip preparing, audio transcoding, render mode), so closing it there could leave it open across a release and
 	# fold the next adjustment into the previous step. _input runs whatever _process is doing, before any control.
-	if event is InputEventMouseButton and not event.pressed \
-			and event.button_index == MOUSE_BUTTON_LEFT:
+	var mb := event as InputEventMouseButton
+	if mb != null and not mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 		_undo_press_key = ""
 	if render_mode:
 		return
@@ -615,38 +551,39 @@ func _input(event: InputEvent) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if render_mode or _player == null:
 		return
-	if not event is InputEventKey or event.echo:
+	var ke := event as InputEventKey
+	if ke == null or ke.echo:
 		return
 	# Hold-to-peek wants the release too (everything below wants presses only): letting go puts the effects back.
-	if event.keycode == KEY_P:
-		_peek_raw = event.pressed
+	if ke.keycode == KEY_P:
+		_peek_raw = ke.pressed
 		get_viewport().set_input_as_handled()
 		return
-	if not event.pressed:
+	if not ke.pressed:
 		return
-	if event.keycode == KEY_V:
+	if ke.keycode == KEY_V:
 		_cycle_view_mode()
 		get_viewport().set_input_as_handled()
-	elif event.keycode == KEY_T:
+	elif ke.keycode == KEY_T:
 		_tracks.prompt_import()
 		get_viewport().set_input_as_handled()
-	elif event.keycode == KEY_F1:
+	elif ke.keycode == KEY_F1:
 		_toggle_help()
 		get_viewport().set_input_as_handled()
-	elif event.keycode == KEY_F5:
+	elif ke.keycode == KEY_F5:
 		_reload_requested()   # restart-and-restore, deferred until assistant runs finish
 		get_viewport().set_input_as_handled()
-	elif event.keycode == KEY_ESCAPE and _help_panel != null and _help_panel.visible:
+	elif ke.keycode == KEY_ESCAPE and _help_panel != null and _help_panel.visible:
 		# Only claim Escape while help is open: otherwise it stays main.gd's quit key.
 		_help_panel.visible = false
 		get_viewport().set_input_as_handled()
-	elif event.ctrl_pressed and event.keycode == KEY_Z:
-		if event.shift_pressed:
+	elif ke.ctrl_pressed and ke.keycode == KEY_Z:
+		if ke.shift_pressed:
 			_undo.redo()
 		else:
 			_undo.undo()
 		get_viewport().set_input_as_handled()
-	elif event.ctrl_pressed and event.keycode == KEY_Y:
+	elif ke.ctrl_pressed and ke.keycode == KEY_Y:
 		_undo.redo()
 		get_viewport().set_input_as_handled()
 
@@ -1018,8 +955,8 @@ func _build_chrome() -> void:
 	_timeline.offset_top = -90 - bottom_lift()
 	_timeline.scrubbed.connect(_on_scrub)
 	_timeline.marker_picked.connect(_select_marker)
-	_timeline.marker_drag_started.connect(func(_m): _undo.push("", "moved a marker"))
-	_timeline.marker_moved.connect(func(_m):
+	_timeline.marker_drag_started.connect(func(_m: Variant) -> void: _undo.push("", "moved a marker"))
+	_timeline.marker_moved.connect(func(_m: Variant) -> void:
 		_refresh_marker_label()
 		_mark_dirty())
 	_chrome_host().add_child(_timeline)
@@ -1048,14 +985,15 @@ func _build_feedback() -> void:
 	_feedback = ch.attach_feedback() if ch != null else null
 	if _feedback == null:
 		return
-	_feedback.describe = _feedback_descriptor
-	_feedback.freeze = func(on: bool):
+	var freeze := func(on: bool) -> void:
 		if on:
 			_was_playing_before_feedback = _playing
 			_play(false)
 		elif _was_playing_before_feedback:
 			_play(true)
-	_feedback.advance = func(): pass
+	_feedback.set(&"describe", _feedback_descriptor)
+	_feedback.set(&"freeze", freeze)
+	_feedback.set(&"advance", func() -> void: pass)
 
 
 ## Everything about "this frame looks wrong": where we are, what the timeline resolved to (each live layer's parameters
@@ -1219,7 +1157,7 @@ func _shrink_into_video_pane(img: Image) -> Image:
 		ph = h
 		pw = int(round(float(h) * asp))
 	var py0 := int(round((h - ph) / 2.0))
-	var shrunk := img.duplicate()
+	var shrunk := img.duplicate() as Image
 	shrunk.resize(maxi(1, pw), maxi(1, ph), Image.INTERPOLATE_BILINEAR)
 	var canvas: Image = img.duplicate()
 	canvas.blit_rect(shrunk, Rect2i(Vector2i.ZERO, Vector2i(pw, ph)), Vector2i(px0, py0))
@@ -1234,7 +1172,7 @@ func _apply_meta_chrome(amount: float) -> void:
 
 
 func _session_uses_meta() -> bool:
-	for m in session.markers:
+	for m: Dictionary in session.markers:
 		if int(m.get("effect_a", 0)) == MaskSession.EFFECT_META:
 			return true
 	return false
@@ -1323,7 +1261,7 @@ func _step_paint_sim() -> void:
 	mat.set_shader_parameter("u_settle", _clown_settle)
 	mat.set_shader_parameter("u_hollow", _clown_hollow)
 	_paint_vps[_paint_ping].render_target_update_mode = SubViewport.UPDATE_ONCE
-	for m2 in [_mat_main, _mat_inset]:
+	for m2: ShaderMaterial in [_mat_main, _mat_inset]:
 		m2.set_shader_parameter("u_clown_paint", _paint_vps[_paint_ping].get_texture())
 	_paint_ping = 1 - _paint_ping
 	_paint_reset = false
@@ -1395,7 +1333,7 @@ func _step_umbra_sim() -> void:
 	mat.set_shader_parameter("u_eye_rad", _umb_eye_rad)
 	mat.set_shader_parameter("u_eye_amt", _umb_eye_amt if _umb_eyes_ok else 0.0)
 	_umb_vps[_umb_ping].render_target_update_mode = SubViewport.UPDATE_ONCE
-	for m2 in [_mat_main, _mat_inset]:
+	for m2: ShaderMaterial in [_mat_main, _mat_inset]:
 		m2.set_shader_parameter("u_umbra_field", _umb_vps[_umb_ping].get_texture())
 	_umb_ping = 1 - _umb_ping
 	_umb_reset = false
@@ -1500,7 +1438,7 @@ func _umb_solve_cast() -> void:
 func _umb_cast_from(i: int, asp: float) -> bool:
 	# The four landmarks the throw is built from must be seen: a shoulder placed by inference still returns a plausible
 	# point. The ears are excluded: one is hidden whenever a head turns, and half_w falls back on its own floor.
-	for k in [PT_SH_L, PT_SH_R, PT_EYE_L, PT_EYE_R]:
+	for k: Variant in [PT_SH_L, PT_SH_R, PT_EYE_L, PT_EYE_R]:
 		if _pose.vis_at(i, k) < 0.30:
 			return false
 	var av := Vector2(asp, 1.0)
@@ -1619,7 +1557,7 @@ func _maybe_capture_echo() -> void:
 		var t: Variant = _echo_ring[((slot - age) % 8 + 8) % 8]
 		if t == null:
 			t = _echo_ring[slot % 8]
-		for mat in [_mat_main, _mat_inset]:
+		for mat: ShaderMaterial in [_mat_main, _mat_inset]:
 			mat.set_shader_parameter("u_echo%d" % age, t)
 	# The face model runs on its own higher-res copy before _update_whisp_anchor resizes img down to 48x27; claiming the
 	# face slot here means _maybe_capture_face never pays a second readback on the same frame.
@@ -1675,7 +1613,7 @@ func _push_anchor() -> void:
 	var anchor_scale := lerpf(_anchor_scale_prev, _anchor_scale_ema, f)
 	var track_anchor := _track_anchor_prev.lerp(_track_anchor_ema, f)
 	var track_scale := lerpf(_track_scale_prev, _track_scale_ema, f)
-	for mat in [_mat_main, _mat_inset]:
+	for mat: ShaderMaterial in [_mat_main, _mat_inset]:
 		mat.set_shader_parameter("u_anchor", anchor)
 		mat.set_shader_parameter("u_anchor_scale", anchor_scale)
 		mat.set_shader_parameter("u_track_anchor", track_anchor)
@@ -1713,7 +1651,7 @@ func _push_anchor() -> void:
 ## fur_root_mass / the fur branch of apply_layer in mask_split.gdshader).
 func _update_whisp_anchor(img: Image) -> void:
 	var hue := -1.0
-	for m in session.markers:
+	for m: Dictionary in session.markers:
 		var e := int(m.get("effect_a", 0))
 		# Fur joins whisp/chimera in driving the anchor: its Stickiness cue wants the key color's centroid (motion
 		# fallback for flat footage). Fur ignores u_anchor at Stickiness 0. Clown rides the same frame: its makeup layout
@@ -1849,7 +1787,7 @@ func _update_track_frame() -> void:
 	if timg == null or timg.is_empty():
 		return
 	var hue := -1.0
-	for m in session.markers:
+	for m: Dictionary in session.markers:
 		if int(m.get("effect_a", 0)) == MaskSession.EFFECT_CHIMERA:
 			hue = float(m.get("hue_a", 0.0))
 			break
@@ -1920,7 +1858,7 @@ func _face_region_at(uv: Vector2) -> float:
 
 func _update_face_model(src: Image) -> void:
 	var hue := -1.0
-	for m in session.markers:
+	for m: Dictionary in session.markers:
 		if int(m.get("effect_a", 0)) == MaskSession.EFFECT_CLOWN:
 			hue = float(m.get("hue_a", 0.0))
 			break
@@ -2322,17 +2260,17 @@ func _build_panel() -> void:
 		"can see which color off the footage you chose"
 	# Three fields, one pick (as the repaint picker below). Only the hue is keyed on; the other two exist so the swatch
 	# you get back is the swatch you set (see MaskSession's key_sat/key_val).
-	_color_a.color_changed.connect(func(c):
+	_color_a.color_changed.connect(func(c: Variant) -> void:
 		_edit("hue_a", c.h)
 		_edit("key_sat", c.s)
 		_edit("key_val", c.v))
 	_grp_color.add_child(_color_a)
 	col.add_child(_label("Effect", "Which visual treatment this layer applies"))
-	_effect_a = _effect_menu(col, func(id): _edit("effect_a", float(id)))
+	_effect_a = _effect_menu(col, func(id: Variant) -> void: _edit("effect_a", float(id)))
 
-	# Every option below (this channel's grading through this effect's pattern/echo/weather/tendril knobs) lives in one
-	# flat, sortable list. Which rows are visible follows the selected effect (MaskSession.EFFECT_CONTROLS /
-	# PATTERN_KNOBS, see _update_effect_controls); their order is _sort_mode, picked by _sort_dropdown (see _apply_sort).
+	# Every option below (this channel's grading through this effect's pattern/echo/weather/tendril knobs) is a row of one
+	# form, each written to the marker as it moves. Which rows show follows the selected effect (MaskSession.knobs_for); their
+	# order is _sort_mode, picked by _sort_dropdown (see _sorted).
 	var sort_tip := "How the options below are ordered - alphabetical (either " + \
 		"direction), or energy: the fullest slider floats to the top, pick-type " + \
 		"options with no slider sink to the bottom (A → Z among themselves)"
@@ -2343,334 +2281,15 @@ func _build_panel() -> void:
 	for i in _SORT_MODES.size():
 		_sort_dropdown.add_item(_SORT_MODES[i], i)
 	_sort_dropdown.select(_sort_mode)
-	_sort_dropdown.item_selected.connect(func(id):
+	_sort_dropdown.item_selected.connect(func(id: int) -> void:
 		_sort_mode = id
-		_apply_sort())
+		_update_effect_controls(int(_marker().get("effect_a", 0))))
 	col.add_child(_sort_dropdown)
-
-	_grp_options = VBoxContainer.new()
-	_grp_options.add_theme_constant_override("separation", 8)
-	col.add_child(_grp_options)
-
-	_intensity_a = _slider(_grp_options, "Strength", 0.0, 1.0, func(v): _edit("intensity_a", v),
-		"How strongly this layer's effect applies")
-	_intensity_label = _intensity_a.get_meta("field_label")
-	_register_option(_intensity_a)
-	# Morph: its own field (fx_tint), decoupled from the color picker above: the picker says what to mask, this says what
-	# color the drawn effect becomes (a palette hue rotation; 0 = the effect's natural colors).
-	_hue_a = _slider(_grp_options, "Morph", 0.0, 1.0, func(v):
-		_edit("fx_tint", v),
-		"Rotates this effect's own palette hue - 0 keeps its natural colors")
-	_register_option(_hue_a)
-
-	# Option rows, shown per the selected effect's needs (MaskSession.EFFECT_CONTROLS): erase shows none (projection is
-	# gate-free), restore only the threshold relabeled as its reach, the volumetrics everything. See
-	# _update_effect_controls.
-	_threshold = _slider(_grp_options, "Threshold", 0.0, 1.0, func(v): _edit("threshold", v),
-		"How far a pixel's hue may drift from the key color and still be masked")
-	_threshold_label = _threshold.get_meta("field_label")
-	_register_option(_threshold)
-
-	_feather = _slider(_grp_options, "Feather", 0.0, 0.5, func(v): _edit("feather", v),
-		"Softness of the mask's edge - 0 is a hard cutoff")
-	_register_option(_feather)
-	_sat_floor = _slider(_grp_options, "Min colorfulness", 0.0, 1.0, func(v): _edit("sat_floor", v),
-		"Minimum saturation a pixel needs before it can be keyed at all")
-	_register_option(_sat_floor)
-
-	# The wisp field's placement (pan/zoom over the frame) and coverage, from one wisp to an engulfing. All continuous
-	# marker fields, so they blend through ramps/damps.
-	_fx_x = _slider(_grp_options, "Pan X", -2.0, 2.0, func(v): _edit("fx_x", v),
-		"Shifts the pattern horizontally over the frame")
-	_fx_x.step = 0.01
-	_fx_x_label = _fx_x.get_meta("field_label")
-	_register_option(_fx_x)
-	_fx_y = _slider(_grp_options, "Pan Y", -2.0, 2.0, func(v): _edit("fx_y", v),
-		"Shifts the pattern vertically over the frame")
-	_fx_y.step = 0.01
-	_fx_y_label = _fx_y.get_meta("field_label")
-	_register_option(_fx_y)
-	_fx_scale = _slider(_grp_options, "Scale", 0.1, 8.0, func(v): _edit("fx_scale", v),
-		"Zoom of the effect's pattern - 1 is nominal size")
-	_fx_scale.exp_edit = true
-	_register_option(_fx_scale)
-	_fx_density = _slider(_grp_options, "Coverage", 0.0, 1.0, func(v): _edit("fx_density", v),
-		"How much of the keyed region the pattern consumes - 0 untouched, 1 fully devoured")
-	_fx_density_label = _fx_density.get_meta("field_label")
-	_register_option(_fx_density)
-	_fx_contrast = _slider(_grp_options, "Contrast", 0.0, 1.0, func(v): _edit("fx_contrast", v),
-		"Edge hardness of the pattern - 0.5 is neutral")
-	_fx_contrast_label = _fx_contrast.get_meta("field_label")
-	_register_option(_fx_contrast)
-	_fx_speed = _slider(_grp_options, "Velocity", 0.1, 4.0, func(v): _edit("fx_speed", v),
-		"Speed multiplier for the pattern's motion")
-	_fx_speed.exp_edit = true
-	_register_option(_fx_speed)
-	_resonance = _slider(_grp_options, "Resonance", 0.0, 1.0, func(v): _edit("resonance", v),
-		"Audio drive - how strongly this layer reacts to the track's live energy")
-	_register_option(_resonance)
-
-	_fx_lag = _slider(_grp_options, "Lag (s)", 0.05, 2.4, func(v): _edit("fx_lag", v),
-		"How far back the lagged frame reaches")
-	_fx_lag.exp_edit = true
-	_fx_lag_label = _fx_lag.get_meta("field_label")
-	_register_option(_fx_lag)
-	_fx_smooth = _slider(_grp_options, "Smoothing", 0.0, 1.0, func(v): _edit("fx_smooth", v),
-		"Stutter → smear: 0 is a discrete stutter, 1 is a wide temporal blend")
-	_register_option(_fx_smooth)
-
-	# Snow's view onto fx_smooth: a separate widget from Smoothing above (same stored field, different meaning; the two
-	# rows never show together, see _update_effect_controls).
-	_gust = _slider(_grp_options, "Gust", 0.0, 1.0, func(v): _edit("fx_smooth", v),
-		"0 is a steady drift, 1 is chaotic gusts")
-	_register_option(_gust)
-
-	# Fur's tendril dynamics: fur-only views onto fx_smooth/fx_lag, as Gust above.
-	_undul = _slider(_grp_options, "Undulation", 0.0, 1.0, func(v): _edit("fx_smooth", v),
-		"Traveling waves along each strand")
-	_register_option(_undul)
-	_coil = _slider(_grp_options, "Coil", 0.0, 1.0, func(v): _edit("fx_lag", v),
-		"Eddies and spiral curl")
-	_register_option(_coil)
-	# Stickiness: 0 is the free coat; higher thins the strands away from natural anchors so the hair clings to the keyed
-	# surface, the tracked landmark/motion centroid and brighter regions (see the shader's fur branch).
-	_bleed = _slider(_grp_options, "Bleed", 0.0, 1.0, func(v): _edit("fx_smooth", v),
-		"How far each feature's paint may spread from the anatomy it found, and " +
-		"how much it softens as it travels")
-	_register_option(_bleed)
-	_settle = _slider(_grp_options, "Settle", 0.0, 1.0, func(v): _edit("fx_lag", v),
-		"How sticky the paint is in time - higher holds its shape through " +
-		"detection wobble (steadier, a touch slower to follow)")
-	_register_option(_settle)
-	# The clown's shape knobs: how far the landmark track's measured outlines are pushed past the face they came from
-	# (the successors of Steady/Firm/Lead, which smoothed a detector that no longer needs it). All four defaults equal
-	# the constants they replaced.
-	_clown_eye_sl = _slider(_grp_options, "Eye size", 0.0, 1.0,
-		func(v): _edit("threshold", v),
-		"How far the black grows past the eye it is painted on. It keeps the eye's " +
-		"own shape whatever the size - it is that eye, bigger, not a bigger circle")
-	_register_option(_clown_eye_sl)
-	_clown_drip_sl = _slider(_grp_options, "Drip", 0.0, 1.0,
-		func(v): _edit("sat_floor", v),
-		"How far the eye black runs DOWN the cheek. It leaves the lash line's own " +
-		"lower-outer corner - measured off the patch that is actually painted - so " +
-		"it reads as liner running rather than a shape stuck underneath")
-	_register_option(_clown_drip_sl)
-	_clown_smudge_sl = _slider(_grp_options, "Smudge", 0.0, 1.0,
-		func(v): _edit("swap", v),
-		"How far the eye black is RUBBED past its own outline, and how softly it " +
-		"ends - someone who has been crying and worrying at it, rather than a shape " +
-		"with an edge. It thins away over a band instead of stopping, and reaches " +
-		"further out in some places than others. 0 is already soft: a hard edge is " +
-		"not a setting, it is the polygon showing")
-	_register_option(_clown_smudge_sl)
-	_clown_drip_w_sl = _slider(_grp_options, "Drip width", 0.0, 1.0,
-		func(v): _edit("fx_y", v),
-		"How heavy the run is where it leaves the eye. A fraction of THIS eye's " +
-		"own width, so it stays in proportion however far Eye size has grown the " +
-		"patch. 0 is a lean streak; wound up it is a smear")
-	_register_option(_clown_drip_w_sl)
-	_clown_drip_curve_sl = _slider(_grp_options, "Drip curve", 0.0, 1.0,
-		func(v): _edit("intensity_b", v),
-		"How far the run bows OUTWARD as it falls - down the outside of the cheek " +
-		"rather than straight past the nose. The bow grows with distance, so the " +
-		"run always leaves the lash line vertically whatever this is set to")
-	_register_option(_clown_drip_curve_sl)
-	_clown_smile_sl = _slider(_grp_options, "Smile width", 0.0, 0.5,
-		func(v): _edit("feather", v),
-		"How far the painted mouth runs past the real one. At the default it IS " +
-		"the real mouth; wound up it goes Joker-wide, out toward the ears")
-	_register_option(_clown_smile_sl)
-	_clown_steady_sl = _slider(_grp_options, "Steadiness", 0.0, 1.0,
-		func(v): _edit("hue_b", v),
-		"How hard the landmark track is smoothed. The smoothing is CENTERED - it " +
-		"weighs frames on both sides of now - so it costs no lag at any setting; " +
-		"raising it only rounds off genuinely fast movement. 0 is already smoothed")
-	_register_option(_clown_steady_sl)
-	_clown_curve_sl = _slider(_grp_options, "Smile curve", 0.0, 2.0,
-		func(v): _edit("fx_speed", v),
-		"Sweeps the mouth's corners up into a grin or down into a sulk, leaving " +
-		"its middle where the lips are. 1.0 is the mouth as measured")
-	_register_option(_clown_curve_sl)
-	_clown_feather_sl = _slider(_grp_options, "Edge feather", 0.0, 1.0,
-		func(v): _edit("fx_x", v),
-		"How far the coat's outer edge fades into the picture. The silhouette is " +
-		"a hard-edged shape underneath; without this it reads as a sticker sitting " +
-		"on the face rather than paint on it")
-	_register_option(_clown_feather_sl)
-	_clown_evidence_sl = _slider(_grp_options, "Evidence", 0.0, 1.0,
-		func(v): _edit("resonance", v),
-		"How much each feature is the PICTURE rather than the outline it is drawn " +
-		"inside. At 0 a fixed share of every feature is the bare shape; raise it " +
-		"and the outline only bounds where paint may go, while the frame's own " +
-		"dark sockets and lip line decide what it actually lands on")
-	_register_option(_clown_evidence_sl)
-
-	_rain_squall = _slider(_grp_options, "Squall", 0.0, 1.0,
-		func(v): _edit("fx_smooth", v),
-		"How unsettled the weather is. Pan sets the direction the wind blows on " +
-		"AVERAGE; this is how far the sheet wanders around it and how much the " +
-		"drops scatter off each other. 0 is a still, straight downpour")
-	_register_option(_rain_squall)
-
-	# The audio group: six knobs, no color, no pattern; this effect resolves to bus parameters (see _apply_audio_fx).
-	_au_echo = _slider(_grp_options, "Echo", 0.0, 1.0, func(v): _edit("fx_smooth", v),
-		"How much of the sound comes back as repeats. Two taps at unrelated " +
-		"spacings, so they decay into each other instead of landing as one slap")
-	_register_option(_au_echo)
-	_au_time = _slider(_grp_options, "Echo time", 0.0, 1.0, func(v): _edit("fx_lag", v),
-		"How long between repeats - a slapback at the bottom, a room at the top")
-	_register_option(_au_time)
-	_au_amb = _slider(_grp_options, "Ambience", 0.0, 1.0, func(v): _edit("fx_density", v),
-		"How wet the sound is - how much of what you hear arrived by reflection")
-	_register_option(_au_amb)
-	_au_room = _slider(_grp_options, "Room", 0.0, 2.0, func(v): _edit("fx_scale", v),
-		"How BIG that space is, which is a different question from how wet it is - " +
-		"a big dry room and a small wet one sound nothing alike")
-	_register_option(_au_room)
-	_au_reso = _slider(_grp_options, "Resonance", 0.0, 1.0, func(v): _edit("fx_contrast", v),
-		"How much the repeats and the room ring rather than simply fading - it " +
-		"darkens the tail so it reads as a space, not as a copy")
-	_register_option(_au_reso)
-	_au_bass = _slider(_grp_options, "Bass punch", 0.0, 1.0, func(v): _edit("fx_stick", v),
-		"Weight AND attack together: it lifts the bottom two bands and compresses " +
-		"underneath them, because punchy is not more bass - it is bass whose " +
-		"transient survives. Lifting the bottom alone only makes a mix muddy")
-	_register_option(_au_bass)
-	_hollow = _slider(_grp_options, "Hollow", 0.0, 1.0, func(v): _edit("fx_stick", v),
-		"Paint AROUND the eyes and mouth instead of over them - opens over a " +
-		"visible eyeball or teeth, closes again on a blink or a shut mouth")
-	_register_option(_hollow)
-	_stick = _slider(_grp_options, "Stickiness", 0.0, 1.0, func(v): _edit("fx_stick", v),
-		"0 is a free coat, 1 clings to the face/motion")
-	_register_option(_stick)
-	# Umbra's own three: the stored fields fur/snow/clown reuse under their own names (the groups never show together).
-	_wisp = _slider(_grp_options, "Wisp", 0.0, 1.0, func(v): _edit("fx_smooth", v),
-		"How readily essence tears off the top of the mass and rises away, " +
-		"like smoke leaving a fire")
-	_register_option(_wisp)
-	_cling = _slider(_grp_options, "Cling", 0.0, 1.0, func(v): _edit("fx_lag", v),
-		"How long the shadow-mass holds its shape - higher is heavier and " +
-		"slower to follow her, lower is thinner and more restless")
-	_register_option(_cling)
-	_umbra_depth = _slider(_grp_options, "Depth", 0.0, 1.0, func(v): _edit("fx_stick", v),
-		"How much light the mass swallows - some of the wall always survives " +
-		"inside it, so it deepens the shadow rather than cutting a hole")
-	_register_option(_umbra_depth)
-	_umbra_stand = _slider(_grp_options, "Stand", 0.0, 1.0, func(v): _edit("threshold", v),
-		"How far to the side of her the ghost stands. At the bottom it is " +
-		"almost behind her (and mostly hidden by her); wound up it steps clear " +
-		"onto the wall beside her")
-	_register_option(_umbra_stand)
-	_umbra_lead = _slider(_grp_options, "Lead", 0.0, 0.5, func(v): _edit("feather", v),
-		"How far AHEAD of her the ghost moves, in seconds. It reads the clip " +
-		"before the playhead does, so it turns its head before she turns hers " +
-		"- which is what makes it look like the thing moving her")
-	_register_option(_umbra_lead)
-	_umbra_lean = _slider(_grp_options, "Lean", 0.0, 1.0, func(v): _edit("swap", v),
-		"How far the ghost leans out along the light - upright over her at 0, " +
-		"and rearing across her as it rises at 1")
-	_register_option(_umbra_lean)
-	_umbra_narrow = _slider(_grp_options, "Narrow", 0.0, 0.75, func(v): _edit("intensity_b", v),
-		"How much taller-than-wide the ghost is drawn. Her outline squeezed " +
-		"across its own spine - a long thin thing rather than a broad one")
-	_register_option(_umbra_narrow)
-	_umbra_gaze = _slider(_grp_options, "Gaze", 0.0, 1.0, func(v): _edit("sat_floor", v),
-		"How hard the ghost's eyes burn. They sit on her own eyes, carried " +
-		"through the same throw as the rest of it, so they are always on its " +
-		"head - 0 is a faceless shadow")
-	_register_option(_umbra_gaze)
-	# The eye color has a control of its own (hue_b, wired to the shader).
-	var eye_lbl := _label("Eye color", "The color the ghost's eyes burn - red by default")
-	_grp_options.add_child(eye_lbl)
-	_color_eye = ColorPickerButton.new()
-	_color_eye.focus_mode = Control.FOCUS_NONE
-	_color_eye.custom_minimum_size = Vector2(0, 32)
-	_color_eye.edit_alpha = false
-	_color_eye.tooltip_text = eye_lbl.tooltip_text
-	_color_eye.set_meta("field_label", eye_lbl)
-	_color_eye.color_changed.connect(func(c): _edit("hue_b", c.h))
-	_grp_options.add_child(_color_eye)
-	_register_option(_color_eye)
-
-	# Repaint's two. The paint color is three fields because a hue alone cannot say "black" (a yellow wall painted out).
-	# Same field reuse as umbra's six above: fx_stick/fx_tint mean something else under other effects.
-	var paint_lbl := _label("Paint color",
-		"The color the keyed color BECOMES - a whole color, so black and white " +
-		"are both reachable. Black by default")
-	_grp_options.add_child(paint_lbl)
-	_color_paint = ColorPickerButton.new()
-	_color_paint.focus_mode = Control.FOCUS_NONE
-	_color_paint.custom_minimum_size = Vector2(0, 32)
-	_color_paint.edit_alpha = false
-	_color_paint.tooltip_text = paint_lbl.tooltip_text
-	_color_paint.set_meta("field_label", paint_lbl)
-	# Three fields, one pick. _edit creates the marker on the first call and edits it on the other two.
-	_color_paint.color_changed.connect(func(c):
-		_edit("hue_b", c.h)
-		_edit("fx_stick", c.s)
-		_edit("fx_tint", c.v))
-	_grp_options.add_child(_color_paint)
-	_register_option(_color_paint)
-	_paint_reach = _slider(_grp_options, "Reach", 0.0, 1.0, func(v): _edit("fx_contrast", v),
-		"How far into weakly colored pixels the paint carries - low keeps it to " +
-		"the vivid core of the color, high takes the washed-out and shadowed parts " +
-		"of the same wall with it")
-	_register_option(_paint_reach)
-	_paint_smooth = _slider(_grp_options, "Smoothing", 0.0, 1.0, func(v): _edit("fx_smooth", v),
-		"How wide the edge of the paint is averaged. Compressed video stores color " +
-		"at quarter resolution in blocks, so a boundary keyed pixel-by-pixel comes out " +
-		"blocky and crawls frame to frame - raise this until it stops. Some averaging " +
-		"always happens; this is how much")
-	_register_option(_paint_smooth)
-
-	# The region: universal, not one effect's group (see _build_region_overlay for the box dragged on the video). A label
-	# of its own though the checkbox carries text: every row is a (label, control) pair and _apply_sort re-orders them
-	# two children at a time.
-	var region_lbl := _label("Region",
-		"Confine this layer to a box you drag on the video - for when the color " +
-		"you want gone and the color you want kept are the SAME color, and only " +
-		"their position tells them apart. For the clown it also tells the face " +
-		"detector WHERE TO LOOK, which is the fastest cure for a mask that has " +
-		"latched onto a wall the color of skin")
-	_grp_options.add_child(region_lbl)
-	_region_on = CheckBox.new()
-	_region_on.text = "Limit to a box"
-	_region_on.focus_mode = Control.FOCUS_NONE
-	_region_on.tooltip_text = region_lbl.tooltip_text
-	_region_on.set_meta("field_label", region_lbl)
-	_region_on.toggled.connect(_region.on_toggled)
-	_grp_options.add_child(_region_on)
-	_register_option(_region_on)
-	_region_soft = _slider(_grp_options, "Region edge", 0.0, 1.0,
-		func(v): _edit("reg_soft", v),
-		"How gradually the layer fades out at the region's border - 0 is a hard " +
-		"rectangular cut, which reads as a rectangular cut")
-	_register_option(_region_soft)
-
-	# Every marker is a ramp or a damp (see MaskSession class doc): both transition to this marker's values; the kind is
-	# the side of the anchor the transition occupies. Lives in _grp_options so it is part of the sortable list (see
-	# _apply_sort/_register_option); a pick-type control with no slider, it sorts to the bottom under Energy mode.
-	var _kind_label := _label("Kind",
-		"Which way this marker's change runs - ramp eases in before it, damp accumulates after")
-	_grp_options.add_child(_kind_label)
-	_kind = OptionButton.new()
-	_kind.focus_mode = Control.FOCUS_NONE
-	_kind.tooltip_text = "Ramp eases in before this marker; damp accumulates after it"
-	_kind.set_meta("field_label", _kind_label)
-	for i in MaskSession.MARKER_KINDS.size():
-		_kind.add_item(MaskSession.MARKER_KINDS[i].capitalize(), i)
-	_kind.item_selected.connect(func(id): _edit("kind", float(id)))
-	_grp_options.add_child(_kind)
-	_register_option(_kind)
-	# Exponential response: fractions of a second on the left, whole minutes on the right (exp_edit needs a strictly
-	# positive min).
-	_marker_duration = _slider(_grp_options, "Ramp/damp span (s)", 0.05, maxf(8.0, session.duration),
-		func(v): _edit("duration", v),
-		"How long the ramp (before) or damp (after) transition takes, in seconds")
-	_marker_duration.exp_edit = true
-	_marker_duration.step = 0.01
-	_register_option(_marker_duration)
+	_form = SchemaForm.bound({}, func(key: String) -> Variant: return _knob(key, _marker()), _set_knob)
+	_form.live = true
+	# (a row is drawn after the panel: its popups join the cursor's modal counter once the row is whole)
+	_form.child_entered_tree.connect(_guard_popups, CONNECT_DEFERRED)
+	col.add_child(_form)
 
 	# --- create/delete + the sequential list, pinned to the panel's bottom with its own scroll, so the manage-markers
 	# --- workflow stays visible together.
@@ -2700,13 +2319,13 @@ func _build_panel() -> void:
 	ramp_btn.text = "+ Ramp"
 	ramp_btn.tooltip_text = "Eases IN before the playhead, arriving here complete"
 	ramp_btn.focus_mode = Control.FOCUS_NONE
-	ramp_btn.pressed.connect(func(): _add_marker_at_playhead(0))
+	ramp_btn.pressed.connect(func() -> void: _add_marker_at_playhead(0))
 	mrow.add_child(ramp_btn)
 	var damp_btn := Button.new()
 	damp_btn.text = "+ Damp"
 	damp_btn.tooltip_text = "Begins here and accumulates over the span that follows"
 	damp_btn.focus_mode = Control.FOCUS_NONE
-	damp_btn.pressed.connect(func(): _add_marker_at_playhead(1))
+	damp_btn.pressed.connect(func() -> void: _add_marker_at_playhead(1))
 	mrow.add_child(damp_btn)
 	var del_btn := Button.new()
 	del_btn.text = "Delete"
@@ -2761,80 +2380,75 @@ func _label(text: String, tip: String = "") -> Label:
 	return l
 
 
-func _slider(col: VBoxContainer, text: String, lo: float, hi: float, cb: Callable, tip: String = "") -> HSlider:
-	var lbl := _label(text, tip)
-	col.add_child(lbl)
-	var s := HSlider.new()
-	# Remember the label so a knob (label + slider) hides together (see _show_field / _update_effect_controls).
-	s.set_meta("field_label", lbl)
-	s.focus_mode = Control.FOCUS_NONE
-	# The wheel belongs to the panel's ScrollContainer, never to a slider passed on the way down. Drag-only.
-	s.scrollable = false
-	s.min_value = lo
-	s.max_value = hi
-	s.step = (hi - lo) / 200.0
-	s.tooltip_text = tip   # hovering the slider itself explains it too, not just the label above
-	s.value_changed.connect(cb)
-	col.add_child(s)
-	return s
+## The marker the panel shows: the one selected, else DEFAULTS (a knob moved then plants one, see _edit).
+func _marker() -> Dictionary:
+	return _selected if _selected != null else MaskSession.DEFAULTS
 
 
-## Show/hide one knob: the slider and its label (stored on the slider by _slider, or passed for the hand-built pattern
-## rows). Prunes pattern knobs an effect doesn't read (MaskSession.PATTERN_KNOBS).
-func _show_field(slider: Control, vis: bool, label: Control = null) -> void:
-	if slider != null:
-		slider.visible = vis
-	var lbl: Variant = label
-	if lbl == null and slider != null and slider.has_meta("field_label"):
-		lbl = slider.get_meta("field_label")
-	if lbl != null:
-		(lbl as Control).visible = vis
+## Knob [param key] of marker [param m] as its row shows it: `kind` by name, `region` whether the box is on, `hue_b` a color
+## where the marker's effect has it as one (umbra's eyes at a fixed burn, repaint's paint the whole stored color), else the field.
+func _knob(key: String, m: Dictionary) -> Variant:
+	var effect := int(m.get("effect_a", 0))
+	match key:
+		"kind":
+			return MaskSession.MARKER_KINDS[int(m.get("kind", 0.0))]
+		"region":
+			return MaskSession.has_region(m)
+		"hue_b" when effect in [MaskSession.EFFECT_UMBRA, MaskSession.EFFECT_REPAINT]:
+			var paint := effect == MaskSession.EFFECT_REPAINT
+			return "#" + Color.from_hsv(float(m.get("hue_b", 0.0)), float(m.get("fx_stick", 0.0)) if paint else 0.88,
+				float(m.get("fx_tint", 0.0)) if paint else 1.0).to_html(false)
+	return float(m.get(key, 0.0))
 
 
-## Registers a slider or pick-type control (label stashed via set_meta, by _slider or by hand for non-Range controls
-## like an OptionButton) into the flat sortable list, see _apply_sort.
-func _register_option(ctrl: Control) -> void:
-	_options.append({"label": ctrl.get_meta("field_label"), "control": ctrl})
-
-
-## Re-orders _options within _grp_options per the sort mode: alphabetical by each row's current label text (which
-## changes per effect, e.g. Contrast -> Sensitivity for snow), or "energy": how wide each slider's fill reads, fullest
-## first (see _option_energy). Pick-type controls with no slider (e.g. Kind) sink below every slider, alphabetical among
-## themselves; hidden rows trail the visible ones. Re-run when the effect or visibility changes or a mode is picked,
-## never on a live drag, so a slider never jumps out from under the mouse.
-func _apply_sort() -> void:
-	if _grp_options == null:
-		return
-	var shown: Array = _options.filter(func(o): return o.control.visible)
-	var hidden: Array = _options.filter(func(o): return not o.control.visible)
-	match _sort_mode:
-		1:
-			shown.sort_custom(func(a, b): return a.label.text.nocasecmp_to(b.label.text) > 0)
-		2:
-			shown.sort_custom(func(a, b):
-				var ea: float = _option_energy(a.control)
-				var eb: float = _option_energy(b.control)
-				if ea == eb:
-					return a.label.text.nocasecmp_to(b.label.text) < 0
-				return ea > eb)
+## A knob moved to [param v], written to the marker as _knob reads it: a color's hue keys, and repaint's paint is all three.
+func _set_knob(key: String, v: Variant) -> void:
+	match key:
+		"kind":
+			_edit("kind", float(MaskSession.MARKER_KINDS.find(v)))
+		"region":
+			_region.on_toggled(bool(v))
+		_ when v is String:
+			var c := Color(String(v))
+			_edit("hue_b", c.h)
+			if int(_marker().get("effect_a", 0)) == MaskSession.EFFECT_REPAINT:
+				_edit("fx_stick", c.s)
+				_edit("fx_tint", c.v)
 		_:
-			shown.sort_custom(func(a, b): return a.label.text.nocasecmp_to(b.label.text) < 0)
-	var idx := 0
-	for o in shown + hidden:
-		_grp_options.move_child(o.label, idx)
-		idx += 1
-		_grp_options.move_child(o.control, idx)
-		idx += 1
+			_edit(key, float(v))
 
 
-## How "present" a control's value is, for the "Energy" sort: a slider's fill fraction. Range.get_as_ratio() (not a
-## linear (value-min)/span) matches the bar on screen for the exp_edit sliders (Scale/Velocity/Lag/Ramp-damp span),
-## which are drawn on a logarithmic track. Pick-type controls (not a Range, e.g. Kind's OptionButton) return a
-## sentinel below any real slider value, so _apply_sort sinks them.
-func _option_energy(ctrl: Control) -> float:
-	if not (ctrl is Range):
+## [param rows] in the order [member _sort_mode] says: by label either way, or "energy", how full each slider reads on
+## [param m], fullest first, a knob with no slider below every slider (A → Z among themselves). Worked out as the effect, the
+## marker or the mode changes, never during a drag, so a row never moves from under the pointer.
+func _sorted(rows: Dictionary, m: Dictionary) -> Dictionary:
+	var fill := {}
+	for key: String in rows:
+		fill[key] = _fill(rows[key] as Dictionary, _knob(key, m)) if _sort_mode == 2 else 0.0
+	var keys: Array = rows.keys()
+	keys.sort_custom(func(a: String, b: String) -> bool:
+		if not is_equal_approx(float(fill[a]), float(fill[b])):
+			return float(fill[a]) > float(fill[b])
+		var by := String((rows[a] as Dictionary)["label"]).nocasecmp_to(String((rows[b] as Dictionary)["label"]))
+		return by > 0 if _sort_mode == 1 else by < 0)
+	var out := {}
+	for key: String in keys:
+		out[key] = rows[key]
+	return out
+
+
+## How full a knob's slider reads at [param v], 0 to 1 as it is drawn (by ratio on a `log` row, whose track is logarithmic);
+## -1 for a knob with no slider.
+static func _fill(row: Dictionary, v: Variant) -> float:
+	var r := Types.resolve(row)
+	if String(r.get("control", "")) != "number":
 		return -1.0
-	return (ctrl as Range).get_as_ratio()
+	var lo := float(r["min"])
+	var hi := float(r["max"])
+	var x := clampf(float(v), lo, hi)
+	if bool(r.get("log", false)) and lo > 0.0:
+		return log(x / lo) / log(hi / lo)
+	return (x - lo) / (hi - lo)
 
 
 func _effect_menu(col: VBoxContainer, cb: Callable) -> OptionButton:
@@ -2849,95 +2463,35 @@ func _effect_menu(col: VBoxContainer, cb: Callable) -> OptionButton:
 
 
 func _refresh_panel() -> void:
-	# Sliders are written with set_value_no_signal, but a ColorPickerButton has no such door: assigning `color` can emit
-	# color_changed into _edit, which with nothing selected creates a marker stamped with the default hue. So the whole
-	# sync is guarded. The flag must be true only inside this call: if _refresh_panel_inner aborts partway the reset
-	# never runs and every _edit() returns early, discarding work. _process clears it every frame as a seatbelt.
+	# The key color is a ColorPickerButton, which has no set_value_no_signal door: assigning `color` can emit color_changed
+	# into _edit, which with nothing selected creates a marker stamped with the default hue. So the whole sync is guarded.
+	# The flag must be true only inside this call: if _refresh_panel_inner aborts partway the reset never runs and every
+	# _edit() returns early, discarding work. _process clears it every frame as a seatbelt.
 	_syncing = true
 	_refresh_panel_inner()
 	_syncing = false
 
 
 func _refresh_panel_inner() -> void:
-	var m: Dictionary = _selected if _selected != null else MaskSession.DEFAULTS
+	var m := _marker()
 	if OS.has_environment("GHOST_PANEL_DEBUG"):
 		print("PANELDBG selected=%s hue_a=%.4f hue_b=%.4f thr=%.3f feather=%.3f sat=%.3f scale=%.3f"
 			% [str(_selected != null), float(m.get("hue_a", -1)), float(m.get("hue_b", -1)),
 			float(m.get("threshold", -1)), float(m.get("feather", -1)),
 			float(m.get("sat_floor", -1)), float(m.get("fx_scale", -1))])
-	_kind.select(int(m.get("kind", 0.0)))
 	# The stored pick, all three components (rebuilding from hue_a alone round-trips a color into a different one).
 	_color_a.color = Color.from_hsv(float(m.get("hue_a", 0.02)),
 		float(m.get("key_sat", 0.85)), float(m.get("key_val", 0.9)))
-	if _color_eye != null:
-		_color_eye.color = Color.from_hsv(float(m.get("hue_b", 0.0)), 0.88, 1.0)
-	if _color_paint != null:
-		# The stored color itself, all three components: this picker is the value, not a hue preview.
-		_color_paint.color = Color.from_hsv(float(m.get("hue_b", 0.0)),
-			float(m.get("fx_stick", 0.0)), float(m.get("fx_tint", 0.0)))
-	_hue_a.set_value_no_signal(float(m.get("fx_tint", 0.0)))
-	_threshold.set_value_no_signal(float(m.get("threshold", 0.24)))
-	_feather.set_value_no_signal(float(m.get("feather", 0.12)))
-	_sat_floor.set_value_no_signal(float(m.get("sat_floor", 0.18)))
 	_effect_a.select(int(m.get("effect_a", 0)))
-	_intensity_a.set_value_no_signal(float(m.get("intensity_a", 1.0)))
-	_marker_duration.set_value_no_signal(float(m.get("duration", 1.0)))
-	_fx_x.set_value_no_signal(float(m.get("fx_x", 0.0)))
-	_fx_y.set_value_no_signal(float(m.get("fx_y", 0.0)))
-	_fx_scale.set_value_no_signal(float(m.get("fx_scale", 1.0)))
-	_fx_density.set_value_no_signal(float(m.get("fx_density", 0.45)))
-	_fx_contrast.set_value_no_signal(float(m.get("fx_contrast", 0.5)))
-	_fx_speed.set_value_no_signal(float(m.get("fx_speed", 1.0)))
-	_fx_lag.set_value_no_signal(float(m.get("fx_lag", 0.35)))
-	_fx_smooth.set_value_no_signal(float(m.get("fx_smooth", 0.0)))
-	_gust.set_value_no_signal(float(m.get("fx_smooth", 0.0)))
-	_undul.set_value_no_signal(float(m.get("fx_smooth", 0.0)))
-	_coil.set_value_no_signal(float(m.get("fx_lag", 0.35)))
-	_stick.set_value_no_signal(float(m.get("fx_stick", 0.0)))
-	_bleed.set_value_no_signal(float(m.get("fx_smooth", 0.0)))
-	_settle.set_value_no_signal(float(m.get("fx_lag", 0.35)))
-	_hollow.set_value_no_signal(float(m.get("fx_stick", 0.0)))
-	_clown_eye_sl.set_value_no_signal(float(m.get("threshold", 0.24)))
-	_clown_drip_sl.set_value_no_signal(float(m.get("sat_floor", 0.18)))
-	_clown_smudge_sl.set_value_no_signal(float(m.get("swap", 0.0)))
-	_clown_drip_w_sl.set_value_no_signal(float(m.get("fx_y", 0.0)))
-	_clown_drip_curve_sl.set_value_no_signal(float(m.get("intensity_b", 0.0)))
-	_clown_smile_sl.set_value_no_signal(float(m.get("feather", 0.12)))
-	_clown_curve_sl.set_value_no_signal(float(m.get("fx_speed", 1.0)))
-	_clown_steady_sl.set_value_no_signal(float(m.get("hue_b", 0.0)))
-	_rain_squall.set_value_no_signal(float(m.get("fx_smooth", 0.0)))
-	_au_echo.set_value_no_signal(float(m.get("fx_smooth", 0.0)))
-	_au_time.set_value_no_signal(float(m.get("fx_lag", 0.35)))
-	_au_amb.set_value_no_signal(float(m.get("fx_density", 0.45)))
-	_au_room.set_value_no_signal(float(m.get("fx_scale", 1.0)))
-	_au_reso.set_value_no_signal(float(m.get("fx_contrast", 0.5)))
-	_au_bass.set_value_no_signal(float(m.get("fx_stick", 0.0)))
-	_clown_feather_sl.set_value_no_signal(float(m.get("fx_x", 0.0)))
-	_clown_evidence_sl.set_value_no_signal(float(m.get("resonance", 0.0)))
-	# Umbra's six. Every control is a view onto a stored field and must be re-read here, or it shows its construction
-	# value while the marker holds something else, and the next drag writes from the wrong start.
-	_wisp.set_value_no_signal(float(m.get("fx_smooth", 0.0)))
-	_cling.set_value_no_signal(float(m.get("fx_lag", 0.35)))
-	_umbra_depth.set_value_no_signal(float(m.get("fx_stick", 0.0)))
-	_umbra_stand.set_value_no_signal(float(m.get("threshold", 0.24)))
-	_umbra_lead.set_value_no_signal(float(m.get("feather", 0.12)))
-	_umbra_gaze.set_value_no_signal(float(m.get("sat_floor", 0.18)))
-	_umbra_lean.set_value_no_signal(float(m.get("swap", 0.45)))
-	_umbra_narrow.set_value_no_signal(float(m.get("intensity_b", 0.35)))
-	_paint_reach.set_value_no_signal(float(m.get("fx_contrast", 0.5)))
-	_paint_smooth.set_value_no_signal(float(m.get("fx_smooth", 0.0)))
-	_region_on.set_pressed_no_signal(MaskSession.has_region(m))
-	_region_soft.set_value_no_signal(float(m.get("reg_soft", 0.0)))
-	_resonance.set_value_no_signal(float(m.get("resonance", 0.0)))
 	_update_effect_controls(int(m.get("effect_a", 0)))
 	_region.sync()   # selection changed - the box follows the marker
 	_refresh_marker_label()
 
 
-## The control hierarchy in action (MaskSession.EFFECT_CONTROLS): show only the option groups the selected effect
-## consumes. Threshold doubles as restore's reach (same stored field, relabeled).
+## The control hierarchy in action (MaskSession.EFFECT_CONTROLS): the key color where the effect has one, and the form showing
+## only the knobs the selected effect reads ([method MaskSession.knobs_for]), each named as the effect means it, the region's
+## edge only while its box is on, in the order the Sort picks. Drawn once the control that moved is done with its signal.
 func _update_effect_controls(effect_id: int) -> void:
-	var groups: Array = MaskSession.EFFECT_CONTROLS.get(effect_id, [])
 	# No target color for: clear (fades out everything earlier), snow (automatic foreground/background split), arealight
 	# (lights the whole frame), meta (mirrors the workspace) and umbra (the ghost is the subject's own silhouette; its own
 	# Eye color picker stays).
@@ -2946,11 +2500,6 @@ func _update_effect_controls(effect_id: int) -> void:
 		and effect_id != MaskSession.EFFECT_META and effect_id != MaskSession.EFFECT_RAIN \
 		and effect_id != MaskSession.EFFECT_AUDIO and effect_id != MaskSession.EFFECT_UMBRA
 	_grp_color.visible = has_color
-	# Morph shows only where there is a palette to rotate (fixed-palette emissives, crystal's glass, fur's key-tinted coat,
-	# clown's paint).
-	var has_morph: bool = effect_id in [1, 2, 5, MaskSession.EFFECT_RAIN, MaskSession.EFFECT_CRYSTAL,
-		MaskSession.EFFECT_SNOW, MaskSession.EFFECT_FUR, MaskSession.EFFECT_SERPENT,
-		MaskSession.EFFECT_CLOWN, MaskSession.EFFECT_UMBRA]
 	if _key_color_label != null:
 		if effect_id == MaskSession.EFFECT_REPAINT:
 			# Repaint has two color pickers that are easy to confuse: name both ends of the swap.
@@ -2960,148 +2509,21 @@ func _update_effect_controls(effect_id: int) -> void:
 		else:
 			_key_color_label.text = "Key color"
 			_key_color_label.tooltip_text = "The color this channel targets - what it keys or paints"
-	_show_field(_hue_a, has_morph)
-	_show_field(_threshold, groups.has("keying") or groups.has("reach"), _threshold_label)
-	if groups.has("reach"):
-		_threshold_label.text = "Reach"
-		_threshold_label.tooltip_text = "How wide around the picked color this restore reaches"
-	else:
-		_threshold_label.text = "Threshold"
-		_threshold_label.tooltip_text = "How far a pixel's hue may drift from the key color and still be masked"
-	_threshold.tooltip_text = _threshold_label.tooltip_text
-	_show_field(_feather, groups.has("keying"))
-	_show_field(_sat_floor, groups.has("keying"))
-	# Prune the individual pattern knobs this effect never reads; effects absent from PATTERN_KNOBS show them all.
-	var has_pattern := groups.has("pattern")
-	var knobs: Array = MaskSession.PATTERN_KNOBS.get(effect_id, MaskSession.PATTERN_KNOBS_ALL) \
-		if has_pattern else []
-	_show_field(_fx_scale, has_pattern and knobs.has("scale"))
-	_show_field(_fx_x, has_pattern and knobs.has("pan"), _fx_x_label)
-	_show_field(_fx_y, has_pattern and knobs.has("pan"), _fx_y_label)
-	_show_field(_fx_density, has_pattern and knobs.has("coverage"), _fx_density_label)
-	_show_field(_fx_contrast, has_pattern and knobs.has("contrast"), _fx_contrast_label)
-	_show_field(_fx_speed, has_pattern and knobs.has("velocity"))
-	_show_field(_resonance, has_pattern and knobs.has("resonance"))
-	_show_field(_fx_lag, groups.has("echo"), _fx_lag_label)
-	_show_field(_fx_smooth, groups.has("echo"))
-	_show_field(_gust, groups.has("snow"))
-	_show_field(_undul, groups.has("fur"))
-	_show_field(_coil, groups.has("fur"))
-	_show_field(_stick, groups.has("fur"))
-	_show_field(_bleed, groups.has("clown"))
-	_show_field(_settle, groups.has("clown"))
-	_show_field(_hollow, groups.has("clown"))
-	_show_field(_clown_eye_sl, groups.has("clown"))
-	_show_field(_clown_drip_sl, groups.has("clown"))
-	_show_field(_clown_smudge_sl, groups.has("clown"))
-	_show_field(_clown_drip_w_sl, groups.has("clown"))
-	_show_field(_clown_drip_curve_sl, groups.has("clown"))
-	_show_field(_clown_smile_sl, groups.has("clown"))
-	_show_field(_clown_curve_sl, groups.has("clown"))
-	_show_field(_clown_steady_sl, groups.has("clown"))
-	_show_field(_rain_squall, groups.has("rain"))
-	for au in [_au_echo, _au_time, _au_amb, _au_room, _au_reso, _au_bass]:
-		_show_field(au, groups.has("audio"))
-	_show_field(_clown_feather_sl, groups.has("clown"))
-	_show_field(_clown_evidence_sl, groups.has("clown"))
-	_show_field(_wisp, groups.has("umbra"))
-	_show_field(_cling, groups.has("umbra"))
-	_show_field(_umbra_depth, groups.has("umbra"))
-	_show_field(_umbra_stand, groups.has("umbra"))
-	_show_field(_umbra_lead, groups.has("umbra"))
-	_show_field(_umbra_lean, groups.has("umbra"))
-	_show_field(_umbra_narrow, groups.has("umbra"))
-	_show_field(_umbra_gaze, groups.has("umbra"))
-	_show_field(_color_eye, groups.has("umbra"))
-	_show_field(_color_paint, groups.has("repaint"))
-	_show_field(_paint_reach, groups.has("repaint"))
-	_show_field(_paint_smooth, groups.has("repaint"))
-	# The region is universal, not in EFFECT_CONTROLS: it restricts where a layer acts, meaningful for every effect.
-	# Hidden only where the effect draws nothing to confine (restore and clear act on other layers).
-	var can_region: bool = effect_id != MaskSession.EFFECT_RESTORE \
-		and effect_id != MaskSession.EFFECT_CLEAR
-	_show_field(_region_on, can_region)
-	_show_field(_region_soft, can_region and _region_on.button_pressed)
-	var is_oracle := effect_id == MaskSession.EFFECT_ORACLE
-	_fx_lag_label.text = "Lead (s)" if is_oracle else "Lag (s)"
-	_fx_lag_label.tooltip_text = "How far ahead it leads" if is_oracle else "How the past is worn"
-	_fx_lag.tooltip_text = _fx_lag_label.tooltip_text
-	var is_snow := effect_id == MaskSession.EFFECT_SNOW
-	var is_arealight := effect_id == MaskSession.EFFECT_AREALIGHT
-	var is_clown := effect_id == MaskSession.EFFECT_CLOWN
-	var is_umbra := effect_id == MaskSession.EFFECT_UMBRA
-	if is_snow:
-		_fx_contrast_label.text = "Sensitivity"
-		_fx_contrast_label.tooltip_text = "How far snow's fall reaches toward the subject"
-	elif is_umbra:
-		_fx_contrast_label.text = "Roil"
-		_fx_contrast_label.tooltip_text = "Turbulence in the mass - how hard the currents " + \
-			"churn inside it and how much its silhouette fluctuates"
-	elif is_clown:
-		_fx_contrast_label.text = "Smear"
-		_fx_contrast_label.tooltip_text = "How ragged and smeared the paint is - drooping eye " + \
-			"patches, chewed edges, the mouth dragged into a grin"
-	elif effect_id == MaskSession.EFFECT_RAIN:
-		_fx_contrast_label.text = "Depth"
-		_fx_contrast_label.tooltip_text = "Where the near sheet gives way to the far one - " + \
-			"0 puts all the weather BEHIND the subject (confined to the dark background), " + \
-			"1 brings it all in front, across the lens"
-	elif is_arealight:
-		_fx_contrast_label.text = "Envelope"
-		_fx_contrast_label.tooltip_text = "Where along the rig's mood this sits - warm, soft, " + \
-			"single-source practical at 0, toward cold, hard, full-spectrum multi-source at 1"
-	else:
-		_fx_contrast_label.text = "Contrast"
-		_fx_contrast_label.tooltip_text = "Edge hardness of the pattern - 0.5 is neutral"
-	_fx_contrast.tooltip_text = _fx_contrast_label.tooltip_text
-	_fx_x_label.text = "Wind X" if (is_snow or effect_id == MaskSession.EFFECT_RAIN) else "Pan X"
-	_fx_x_label.tooltip_text = "Fall direction - horizontal component" \
-		if is_snow else "Shifts the pattern horizontally over the frame"
-	_fx_x.tooltip_text = _fx_x_label.tooltip_text
-	_fx_y_label.text = "Wind Y" if (is_snow or effect_id == MaskSession.EFFECT_RAIN) else "Pan Y"
-	_fx_y_label.tooltip_text = "Fall direction - vertical component" \
-		if is_snow else "Shifts the pattern vertically over the frame"
-	_fx_y.tooltip_text = _fx_y_label.tooltip_text
-	var is_crystal := effect_id == MaskSession.EFFECT_CRYSTAL
-	var is_rain := effect_id == MaskSession.EFFECT_RAIN
-	if is_crystal:
-		_fx_density_label.text = "Stickiness"
-	elif is_clown:
-		_fx_density_label.text = "Wear"
-	elif is_umbra:
-		_fx_density_label.text = "Loom"
-	elif is_rain:
-		_fx_density_label.text = "Amount"
-	else:
-		_fx_density_label.text = "Coverage"
-	if is_crystal:
-		_fx_density_label.tooltip_text = "Pull toward the tracked face's edges"
-	elif is_rain:
-		_fx_density_label.tooltip_text = "How much rain falls at all. Most columns are " + \
-			"EMPTY at the bottom of the slider - that is what makes a drizzle a drizzle " + \
-			"rather than a finer downpour"
-	elif is_clown:
-		_fx_density_label.tooltip_text = "Cracks and chips in the white paint - 0 fresh " + \
-			"coat, 1 ruined. Inside the face it MARKS the paint rather than opening it: " + \
-			"the coat covers the outline it was given, and wear that perforates a mask " + \
-			"just reads as the mask being broken"
-	elif is_umbra:
-		_fx_density_label.tooltip_text = "How much of the ghost is drawn - a head and a " + \
-			"collar at 0, a head, shoulders and chest at 1. Below that it dissolves into " + \
-			"the dark, because her whole outline magnified is a wall of black with " + \
-			"nothing in it to read"
-	else:
-		_fx_density_label.tooltip_text = "How much of the keyed region the pattern consumes - 0 untouched, 1 fully devoured"
-	_fx_density.tooltip_text = _fx_density_label.tooltip_text
-	# "Strength" means something different for the two subtractive effects.
-	if effect_id == MaskSession.EFFECT_RESTORE:
-		_intensity_label.tooltip_text = "How completely this restore fades out earlier layers on this color"
-	elif effect_id == MaskSession.EFFECT_CLEAR:
-		_intensity_label.tooltip_text = "How completely this clears every earlier layer"
-	else:
-		_intensity_label.tooltip_text = "How strongly this layer's effect applies"
-	_intensity_a.tooltip_text = _intensity_label.tooltip_text
-	_apply_sort()   # visibility/labels just changed - re-rank the now-current set (see _apply_sort)
+	if _form == null:
+		return
+	var m := _marker()
+	var rows := MaskSession.knobs_for(effect_id)
+	if not MaskSession.has_region(m):
+		rows.erase("reg_soft")
+	if rows.has("duration"):
+		(rows["duration"] as Dictionary)["max"] = maxf(8.0, session.duration)
+	# Each knob's default is what a marker starts with, read as its row shows it under this effect (a color, a kind's name).
+	var start := MaskSession.DEFAULTS.duplicate()
+	start["effect_a"] = effect_id
+	for key: String in rows:
+		(rows[key] as Dictionary)["default"] = _knob(key, start)
+	_form.rows = _sorted(rows, m)
+	_form.refresh.call_deferred()
 
 
 ## Masking's own keys: in its help overlay, and first in the keyboard shortcuts while it is up ([method shortcuts]).
@@ -3131,7 +2553,7 @@ func _build_help_overlay() -> void:
 	_help_panel.visible = false
 	_help_panel.z_index = 40
 	var hm := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
+	for side: Variant in ["left", "right", "top", "bottom"]:
 		hm.add_theme_constant_override("margin_" + side, 20)
 	_help_panel.add_child(hm)
 	var hv := VBoxContainer.new()
@@ -3141,7 +2563,7 @@ func _build_help_overlay() -> void:
 	ht.text = "Keyboard"
 	ht.add_theme_font_size_override("font_size", 18)
 	hv.add_child(ht)
-	for pair in [
+	for pair: Variant in [
 		["Space", "play / pause"],
 		["←  →", "back / ahead 10 s (Shift: a minute) · Home: the start"],
 	] + MASK_KEYS + [
@@ -3162,7 +2584,7 @@ func _build_help_overlay() -> void:
 		row.add_child(dl)
 		hv.add_child(row)
 	hv.add_child(HSeparator.new())
-	for note in [
+	for note: Variant in [
 		"Timeline - click/drag scrubs · drag markers to move them · Ctrl+scroll zooms at the cursor, plain scroll pans when zoomed · drag clip/track edges to trim",
 		"Editing - touching any knob plants a ramp at the playhead if nothing is selected · sliders are drag-only, the wheel always scrolls the panel",
 	]:
@@ -3237,11 +2659,11 @@ func _edit(field: String, value: float) -> void:
 	# touches neither, and the marker would be born at view_mode raw, which renders no shader pass. Not widened to
 	# hue_a on an existing marker: view_mode 2 there may be a raw checkpoint (the rebase, see MaskSession's class doc).
 	if created or field == "effect_a" or field == "intensity_a":
-		var vm := int(m.get("view_mode", 2.0))
-		var eid := int(m.get("effect_a", 0))
+		var vm := int((m as Dictionary).get("view_mode", 2.0))
+		var eid := int((m as Dictionary).get("effect_a", 0))
 		var drawing: bool = eid != MaskSession.EFFECT_RESTORE \
 			and eid != MaskSession.EFFECT_CLEAR \
-			and float(m.get("intensity_a", 0.0)) > 0.0
+			and float((m as Dictionary).get("intensity_a", 0.0)) > 0.0
 		if drawing and (vm == 2 or vm == 3):
 			session.set_field(m, "view_mode", 1.0 if vm == 2 else 0.0)
 	if field == "effect_a":
@@ -3252,7 +2674,7 @@ func _edit(field: String, value: float) -> void:
 
 
 func _add_marker_at_playhead(kind_id: int) -> void:
-	_undo.push("", "added a %s marker" % MaskSession.MARKER_KINDS[kind_id].capitalize())
+	_undo.push("", "added a %s marker" % String(MaskSession.MARKER_KINDS[kind_id]).capitalize())
 	_selected = session.add_marker(_player.stream_position if _player != null else 0.0, kind_id)
 	_select_generation += 1
 	_timeline.selected = _selected
@@ -3282,7 +2704,7 @@ func _refresh_marker_label() -> void:
 		_marker_label.text = "nothing selected - editing plants a ramp here"
 	else:
 		var t := float(_selected.time)
-		var kind_name: String = MaskSession.MARKER_KINDS[int(_selected.get("kind", 0.0))]
+		var kind_name: String = MaskSession.MARKER_KINDS[int((_selected as Dictionary).get("kind", 0.0))]
 		_marker_label.text = "%s @ %s  (%d total)" % \
 			[kind_name.capitalize(), Clock.text(t), session.markers.size()]
 	_refresh_marker_list()
@@ -3295,7 +2717,7 @@ func _refresh_marker_list() -> void:
 		return
 	for c in _marker_list.get_children():
 		c.queue_free()
-	for m in session.markers:
+	for m: Dictionary in session.markers:
 		var kind_name: String = MaskSession.MARKER_KINDS[int(m.get("kind", 0.0))]
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
@@ -3306,7 +2728,7 @@ func _refresh_marker_list() -> void:
 			kind_name.capitalize(), eff_name, view_tag]
 		if _selected != null and _selected == m:
 			b.add_theme_color_override("font_color", Color(1.0, 0.85, 0.5))
-		b.pressed.connect(func(): _select_marker(m))
+		b.pressed.connect(func() -> void: _select_marker(m))
 		_marker_list.add_child(b)
 
 
@@ -3406,7 +2828,7 @@ func _poll_reload_check() -> void:
 		DirAccess.remove_absolute(_reload_check_log)
 	var errs := []
 	for line in log.split("\n"):
-		for marker in ["SCRIPT ERROR", "Parse Error", "Compile Error", "Identifier not found", "Failed to load"]:
+		for marker: Variant in ["SCRIPT ERROR", "Parse Error", "Compile Error", "Identifier not found", "Failed to load"]:
 			if line.contains(marker):
 				errs.append(line.strip_edges())
 				break
@@ -3510,7 +2932,7 @@ func _load_wav_threaded(path: String) -> AudioStreamWAV:
 func _poll_audio_thread() -> void:
 	if _audio_thread == null or _audio_thread.is_alive():
 		return
-	var stream = _audio_thread.wait_to_finish()
+	var stream: Variant = _audio_thread.wait_to_finish()
 	_audio_thread = null
 	if stream != null and _audio != null:
 		_audio.stream = stream
@@ -3613,8 +3035,8 @@ const VIEW_CYCLE := [2, 3, 0, 5, 4, 1]   # raw -> pip_raw -> pip -> fx+raw-pip -
 func _governing_marker(t: float) -> Variant:
 	if session == null:
 		return null
-	var cur = null
-	for m in session.markers:
+	var cur: Variant = null
+	for m: Variant in session.markers:
 		if m.time <= t:
 			cur = m
 	return cur
@@ -3627,7 +3049,7 @@ func _cycle_view_mode() -> void:
 	# The cycle is the base looks, then per imported track a pair of stops showing that track raw in the PiP, once with
 	# a raw main (pip_raw, 3) and once with an fx main (masked_pip_raw, 5). Each stop is [view_mode, pip_track].
 	var stops := []
-	for vm in VIEW_CYCLE:
+	for vm: Variant in VIEW_CYCLE:
 		stops.append([vm, 0])
 	for k in range(1, session.tracks.size() + 1):
 		stops.append([3, k])
@@ -4100,7 +3522,7 @@ func _apply_frame_state(at: float, t: float) -> void:
 	_cont_view.visible = cont_tex != null
 	if cont_tex != null:
 		_cont_view.texture = cont_tex
-	for pair in [[_mat_main, main_amt], [_mat_inset, inset_fx]]:
+	for pair: Variant in [[_mat_main, main_amt], [_mat_inset, inset_fx]]:
 		var mat: ShaderMaterial = pair[0]
 		var amt: float = pair[1]
 		mat.set_shader_parameter("u_threshold", p.threshold)

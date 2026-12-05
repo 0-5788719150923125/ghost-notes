@@ -51,9 +51,9 @@ var _sch: Scheme = null
 const FIELDS := {
 	"figure": {"label": "Figure", "type": "choice", "options": "FIGURES", "default": null,
 		"blurb": "The figure the pen traces: a folding harmonograph rosette, a closed Lissajous braid, spirograph petal loops around an open ring, or a damped pendulum that spirals in."},
-	"opacity": {"label": "Line opacity", "type": "num", "range": [0.75, 0.95], "default": null,
+	"opacity": {"label": "Line opacity", "type": "number", "range": [0.75, 0.95], "default": null,
 		"blurb": "How solid the traced lines are."},
-	"wash": {"label": "Background", "type": "num", "range": [0.05, 0.13], "default": null,
+	"wash": {"label": "Background", "type": "number", "range": [0.05, 0.13], "default": null,
 		"blurb": "How bright the faint wash behind the line work is, when there is one."},
 }
 

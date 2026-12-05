@@ -124,7 +124,7 @@ var _emit_interval := 0.6    # sampled seconds between new sprouts
 const FIELDS := {
 	"season": {"label": "Season", "type": "choice", "options": "SEASONS", "default": null,
 		"blurb": "The time of year the growth is in: pale and dense spring, lush summer, sparse and bare autumn, or winter's few thick limbs drained of color."},
-	"shoots": {"label": "Starting shoots", "type": "num", "range": [2, 4], "default": null,
+	"shoots": {"label": "Starting shoots", "type": "whole", "range": [2, 4], "default": null,
 		"blurb": "How many shoots are sprouting from the center when the scene opens."},
 }
 
@@ -251,12 +251,12 @@ func _spawn_site(force_center := false) -> Dictionary:
 		return center
 	# Roots with something revealed to branch from.
 	var live := []
-	for o in _roots:
-		if o.fil != null and o.fil.segs.size() > 0 and float(o.grown) > 0.12:
+	for o: Variant in _roots:
+		if o.fil != null and (o.fil as Filament).segs.size() > 0 and float(o.grown) > 0.12:
 			live.append(o)
 	if live.is_empty():
 		return center
-	var o = live[_rng.randi() % live.size()]
+	var o: Variant = live[_rng.randi() % live.size()]
 	var segs: Array = o.fil.segs
 	# Find a revealed, fairly basal segment (basal points survive the parent's diebacks and read
 	# as laterals off older tissue), then emerge from a point along it at an angle.
@@ -302,7 +302,7 @@ func update(f: AudioFeatures, delta: float) -> void:
 
 	# A slow base creep, surged by beats/energy through a spike curve.
 	var drive := 0.55 + 1.1 * Nonlinear.apply("spike", clampf(0.7 * f.energy + f.beat, 0.0, 1.0), 2.0)
-	for r in _roots:
+	for r: Variant in _roots:
 		_advance(r, delta, drive)
 	queue_redraw()
 
@@ -357,13 +357,13 @@ func _draw() -> void:
 	var u := unit()
 	# Timelapse twitch: trunks hold, young tips tremble (more with energy).
 	var jitter := 0.008 + 0.018 * _f.energy
-	for r in _roots:
+	for r: Variant in _roots:
 		if r.fil == null:
 			continue
 		_draw_life = float(r.life)
 		_draw_hue = float(r.hue)
 		var tip := _sch.color(_sch.accent, 0.35 * _sat_mul, 1.15 * _val_mul, 0.85 * _draw_life)
-		r.fil.draw_growing(self, u, float(r.grown), _color_for, tip, jitter, _life)
+		(r.fil as Filament).draw_growing(self, u, float(r.grown), _color_for, tip, jitter, _life)
 	# The season's air falls in front of the growth: between the viewer and the plant.
 	draw_layers()
 

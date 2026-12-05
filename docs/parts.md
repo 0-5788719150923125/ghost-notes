@@ -5,7 +5,7 @@ What a format's definition is made of, by key, and each part's settings.
 
 What a format is made of: a definition in `data/formats/` names its parts by these keys (`{"part": KEY, "settings": {...}}`), each told the settings below over their defaults (next/formats_as_data.md).
 
-Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (57 parts)
+Registry: `FormatPart.PARTS` in [src/format/format_part.gd](../src/format/format_part.gd) (58 parts)
 
 ## `episode` - Episode
 
@@ -406,7 +406,7 @@ _A desk under its lamp, the page on it: the lesson laid out on the page, the des
 
 DeskPart - a desk under a lamp, its page on it (`PagePart`, the format's `page`), and the camera on the line the pen writes while the voice reads aloud what it writes (next/desk.md): the base a Letter is written at (`LetterPart`). No row of `Format.REGISTRY` names it.
 
-Draws from the reading's document (`_subs.document`): `source` (the words with the pen's marks, `DeskScript`), `desk` (every formula as TeX laid it out, `ink`, and the hand's `seed`), `title` and `byline`, laid out on the page when the page asks (`writing_lay_out`; a letter or an episode beside it lays out its own, `desk_ensure_doc`). Opens and closes as the card table does (`ShowOpening`): the name over the desk far out of focus while the intro holds, focus pulled at the first word, black a beat after the last.
+Draws from the reading's document (its `state`'s `subs`, `DeskState`): `source` (the words with the pen's marks, `DeskScript`), `desk` (every formula as TeX laid it out, `ink`, and the hand's `seed`), `title` and `byline`, laid out on the page when the page asks (`writing_lay_out`; a letter or an episode beside it lays out its own, `desk_ensure_doc`). Opens and closes as the card table does (`ShowOpening`): the name over the desk far out of focus while the intro holds, focus pulled at the first word, black a beat after the last.
 
 The pen writes what the voice says, as it says it: when each action is done, against the words, is its pen part's plan (`PenPart`), and the page shows it - the ink at the plan's moment, the pen picked up and set down, the pages turned. The desk frames it: the camera on the line being written, a pure function of the voice's time but for its springs, so a seek lands on the page as it was and the camera alone eases. A reading started mid-way begins where its first words are (`start_words`).
 
@@ -427,7 +427,7 @@ _A legal pad's page a pen writes on by itself: the ink laid as the pen's plan sa
 
 PagePart - a page a pen writes on by itself as the voice reads (next/formats_as_data.md, step 3): its ink laid as the pen's plan says (`PenPart`), the pen picked up from where it lies and set down again, and the pages turned, on the surface its `surface` names. On a `pad`, the pages of a prop in a role (its `role`, the desk's legal pad: `PropMakes`, stood by the desk's set, `DeskLook.generate`), the page drawn on its top page and turned over its head (`LegalPad`, the surface over the make's pages). On a `book`, the leaves of the bound book (`BookSurface`): a page of the plan is a spread, its canvas the two leaves side by side, each leaf's ink drawn by the page drawn (`page_ink`, `page_written`, `BookPagePart`) and the leaf turned at the plan's turn (`book_leaf_turn`). A format with a pen names `page` beside `pen`.
 
-The part that lays the page out (a lesson's, a letter's, an episode's) fills `_actions` (laid out on the page: `page`, `at`, `k`, `w`, `h`, `d`), `_strokes` (an item's `Ink.schedule`) and `_records` (its typeset record, a part's box in `anchors`), sets `look` (the paper's, rules', ink's and pen's colors and where the pens lie, `DeskLook.of`) and `_seed` (the hand's), then `begin`s it and dresses it (`take_look`). Each frame, before it reads the moment, it asks the format for the page to be laid out again where its document changed (`writing_lay_out`). The make its pages are on is the set's thing playing its `role` (`pad`, handed to the set by the desk; `stood` takes it as the set stands). What it asks of where it writes - the canvas's size in pixels and meters, where the pen parks and waits, where a page point is in the world, where the pen lies - is its surface's (`_pad`).
+The part that lays the page out (a lesson's, a letter's, an episode's) fills its `state` (`PageState`): its `actions` (laid out on the page: `page`, `at`, `k`, `w`, `h`, `d`), `strokes` (an item's `Ink.schedule`) and `records` (its typeset record, a part's box in `anchors`), its `look` (the paper's, rules', ink's and pen's colors and where the pens lie, `DeskLook.of`) and `seed` (the hand's), then `begin`s it and dresses it (`take_look`). Each frame, before it reads the moment, it asks the format for the page to be laid out again where its document changed (`writing_lay_out`). The make its pages are on is the set's thing playing its `role` (`pad`, handed to the set by the desk; `stood` takes it as the set stands). What it asks of where it writes - the canvas's size in pixels and meters, where the pen parks and waits, where a page point is in the world, where the pen lies - is its surface's (`_pad`).
 
 It answers what the pen's plan asks of its page (`page_now`, `page_point`, `target_box`, `page_during`, `page_rest_near`, `page_park`, `page_head`, `page_length`, `page_opening`, `page_in_hand_by`), and shows the plan: the ink on the page at the plan's moment, the pen picked up and set down, the pages turned - a pure function of the voice's time, so a seek lands on the page as it was. The ink is the one way ink becomes visible (`InkPicture`): each canvas's (a pad's page, a book's leaf) drawn once on a worker from the actions laid on it, each its write (`_plan_ink`), and shown as far as the pen has got (`canvas_written`) - on a pad by its page's viewport (`InkPicture.PageLayer`), on a book by the page drawn (`page_ink`, `page_written`, `BookPagePart`) - so no frame draws ink. A book's sketch is laid as the nib sweeps it (`page_sketches`). A part beside it changes what it does by answering, through the format, `writing_action_point`, `writing_pen_during`, `writing_released_by`, `writing_pen_in_hand`, `writing_place_pen` and `writing_pen_xf` (each with the page's own where none does). Of the show it asks `opening_held_at` (when the page is first seen sharp) and `camera_lead` (how long a camera's framing looks ahead: the pen is picked up after it).
 
@@ -450,7 +450,7 @@ _The desk's pad as a letter written by hand: its own marks laid out on the page,
 
 LetterPart - somebody writing a letter at a desk, reading it aloud as the pen puts it down (next/letter.md): the letter's own hand and moments (`LetterScript`) laid out on the desk's page, and the camera's arc over it. The rest is the definition's generic parts: the desk (`DeskPart`) and its page (`PagePart`), the pen's plan (`PenPart`, its pace `letter`: `LetterPace`), the pen's gestures (`PenGesturesPart`), the pictures over the frame (`PicturesPart`) and the page camera (`PageCameraPart`, moving by the letter's row of `Cameras`).
 
-Draws from the reading's document (`_subs.document`): `source`, and `letter`, what the Letter's rows on the Format card hand the reading (`LetterRows.document`): the hand's `seed`, each sketch's SVG (`svgs`), the ink step's layout (`ink`) and each picture's file (`pictures`). A letter whose sketches and pictures are not made yet plays all the same.
+Draws from the reading's document (the desk's, `DeskState`): `source`, and `letter`, what the Letter's rows on the Format card hand the reading (`LetterRows.document`): the hand's `seed`, each sketch's SVG (`svgs`), the ink step's layout (`ink`) and each picture's file (`pictures`). A letter whose sketches and pictures are not made yet plays all the same.
 
 The pen writes two words ahead (`LetterPace`), and the voice waits where it cannot be (the rests the script wrote). The pen lies beside the pad's right edge through the intro, is picked up over the blank page and set down a beat after its last action (the page's); `<!-- tap -->`, `<!-- point: camera -->` and a change of ink are its gestures, handed the points at the lens and the inks (`PenGesturesPart.take`). A picture (`<!-- image (full): -->` ... `<!-- /image -->`) is the pictures part's, handed the passages: one a hesitation stands before comes up as the pen is taken up again, `PenPlan.RESUME_LEAD` before the voice goes on.
 
@@ -678,9 +678,9 @@ Source: [src/likeness/likeness.gd](../src/likeness/likeness.gd)
 
 _A reading's pages typeset from its document by the layout its row names, and the voice followed across them._
 
-BookPagesPart - a reading's pages typeset from its document, and the voice followed across them: a part of every book's definition (data/formats/book.json, notebook.json, popup.json), before the bound book (`BoundBookPart`) and the page drawn (`BookPagePart`), which read what it has laid out through the format (`the_pages`).
+BookPagesPart - a reading's pages typeset from its document, and the voice followed across them: a part of every book's definition (data/formats/book.json, notebook.json, popup.json), before the bound book (`BoundBookPart`) and the page drawn (`BookPagePart`), which read what it has laid out through the format (`the_pages`: `TypesetPages`, what the pages share).
 
-The chapter is typeset once per change into real pages by the layout its row names (`layout`: `BookLayout` print, `HandLayout` a hand on ruled paper, `PopupLayout` a pop-up book's scenes), the part that answers `book_typeset_in` setting the layout up first (a session's hand). The spoken words are matched onto the printed ones as they arrive (`WordMatch`): where the reading is (`_reading`) and when each printed word was said. It shows the words itself, so the karaoke line is hidden (`bind_captions` answers true).
+The chapter is typeset once per change into real pages by the layout its row names (`layout`: `BookLayout` print, `HandLayout` a hand on ruled paper, `PopupLayout` a pop-up book's scenes), the part that answers `book_typeset_in` setting the layout up first (a session's hand). The spoken words are matched onto the printed ones as they arrive (`WordMatch`): where the reading is (`TypesetPages.reading`) and when each printed word was said. It shows the words itself, so the karaoke line is hidden (`bind_captions` answers true).
 
 Pages a part beside it lays out itself (the part that answers `book_layout`: a page of frames, `FramedScenesPart`) are that part's, never typeset: they print no words, so the karaoke line stays.
 
@@ -1174,6 +1174,24 @@ Test: tests/world/environment_rig_check.gd (every format that dresses an environ
 Named by: `popup`, `tablet`, `letter`, `dispatch`, `table`, `desk`, `studio`.
 
 Source: [src/world/environment_part.gd](../src/world/environment_part.gd)
+
+## `animation` - Animation
+
+_A voiced cartoon: the Reference card's characters as puppets on its place, posed from keys made from what the voices say, covered by a camera that cuts as television does._
+
+AnimationPart - a voiced cartoon (next/animation_study.md): the Reference card's characters as puppets (`KeyPuppet`) before its place's picture, posed each frame from keys (`CartoonKeys`) and seen through a camera over the set that the keys move.
+
+The keys are made from what the voices say (`CartoonMotion`) on a worker, again whenever more words are heard, the cast or set changes or a puppet comes (a close holds its face, `KeyPuppet.chin_of`): the stage only reads them (`CartoonKeys.up`). They are a pure function of show time, so a seek, a scrub and an export see the same.
+
+THE CAST is the Reference card's characters, left to right as it lists them, each speaking the lines its name is cued with. Each is the puppet of its name on the library's `puppets` shelf (`PuppetRig`), made on the Format card (`AnimationRows`). THE SET is the first place's wide picture. One not made yet is left out, and said over the frame.
+
+THE SHOW WAITS FOR WHAT IT STANDS ON: held while its puppets and set are read and its first keys made (at most `HOLD_MOST`); a render reads and makes them on its own thread, at once (`ShowFeed.render_waits`), so the export draws what the live show draws.
+
+Test: tests/world/animation_part_check.gd.
+
+Named by: `animation`.
+
+Source: [src/world/animation_part.gd](../src/world/animation_part.gd)
 
 ## `set` - Set
 

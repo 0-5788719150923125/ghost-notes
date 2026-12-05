@@ -65,12 +65,12 @@ func _draw() -> void:
 	var box: Rect2 = _lay["box"]
 	var reach := box.size.y * 0.5 + vp.y * 0.12
 	_band(Rect2(0.0, box.get_center().y - reach, vp.x, reach * 2.0), shade)
-	for l in _lay["lines"]:
+	for l: Variant in _lay["lines"]:
 		var d: Dictionary = l
 		var f: Font = italic if bool(d["italic"]) else face
 		var size := int(d["size"])
 		var at := Vector2(0.0, float(d["y"]))
-		for h in HALO:
+		for h: Variant in HALO:
 			draw_string_outline(f, at, String(d["text"]), HORIZONTAL_ALIGNMENT_CENTER, vp.x, size,
 				maxi(int(size * (h as Vector2).x), 1), Color(shade, (h as Vector2).y * alpha))
 		draw_string(f, at, String(d["text"]), HORIZONTAL_ALIGNMENT_CENTER, vp.x, size, Color(ink, alpha))
@@ -152,7 +152,7 @@ static func layout(face: Font, italic: Font, name: String, under: String, frame:
 		lines.append({"text": u, "italic": true, "size": us, "y": uy})
 		bottom = uy + us * 0.25
 	var shift := frame.y * MIDDLE - (top + bottom) * 0.5
-	for l in lines:
+	for l: Variant in lines:
 		(l as Dictionary)["y"] = float((l as Dictionary)["y"]) + shift
 	return {"lines": lines, "box": Rect2(0.0, top + shift, frame.x, bottom - top)}
 

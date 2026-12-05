@@ -38,14 +38,14 @@ func add(kind: String, at: Vector2, size: float, body: PuppetBody = null, bone :
 func step(dt: float) -> void:
 	if _marks.is_empty():
 		return
-	for m in _marks:
+	for m: Variant in _marks:
 		m["t"] = float(m["t"]) + dt
 	_marks = _marks.filter(func(m: Dictionary) -> bool: return float(m["t"]) < float(m["life"]))
 	queue_redraw()
 
 
 func _draw() -> void:
-	for m in _marks:
+	for m: Variant in _marks:
 		var at: Vector2 = m["at"]
 		var body: PuppetBody = m["follow"]
 		if body != null and body.node != null and is_instance_valid(body.node):

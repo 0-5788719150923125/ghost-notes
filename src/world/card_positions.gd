@@ -130,7 +130,7 @@ static func staged(cards: Array, rng: RandomNumberGenerator, lay: Dictionary, bo
 	var arc := rng.randf() < 0.5
 	# each pile's cards about the pile's own middle, and how much cloth it takes (x by z)
 	var shapes: Array = []
-	for pile in piles:
+	for pile: Variant in piles:
 		var offs: Array = []
 		var lo := Vector2(INF, INF)
 		var hi := Vector2(-INF, -INF)
@@ -153,7 +153,7 @@ static func staged(cards: Array, rng: RandomNumberGenerator, lay: Dictionary, bo
 			lo = Vector2(minf(lo.x, at.x - half.x), minf(lo.y, at.y - half.y))
 			hi = Vector2(maxf(hi.x, at.x + half.x), maxf(hi.y, at.y + half.y))
 		var mid := (lo + hi) * 0.5
-		for o in offs:
+		for o: Variant in offs:
 			(o as Dictionary)["at"] = ((o as Dictionary)["at"] as Vector2) - mid
 		shapes.append({"offs": offs, "size": hi - lo})
 	# the hand's offsets, one per card
@@ -168,12 +168,12 @@ static func staged(cards: Array, rng: RandomNumberGenerator, lay: Dictionary, bo
 	if box != Vector2.ZERO:
 		var far := CLOTH_MIDDLE.y - CLOTH.y * 0.5
 		keep = Rect2(keep.position.x, far, keep.size.x, keep.end.y - far)
-	for rows in [1, 2]:
+	for rows: Variant in [1, 2]:
 		var front := box_center.z + box.y * 0.5 + DECK_CLEAR + CARD.y * 0.5 + 0.02 \
 			if box_center != Vector3.ZERO else NAN
 		var out := _piles_laid(piles, shapes, hand, rows, n, front)
 		var off := CardsLook.clear_of(out, CARD, keep)
-		for sl in out:
+		for sl: Variant in out:
 			(sl as Dictionary)["pos"] = ((sl as Dictionary)["pos"] as Vector3) + Vector3(off.x, 0.0, off.y)
 		if rows == 2 or (_in_frame(out, lay) and _on_cloth(out)):
 			return out
@@ -212,7 +212,7 @@ static func box_piles(inner: AABB, size: Vector2, count: int, pitch: float, mess
 	# The heights: the cards shared out by weight, the odd ones over going to the first piles
 	var weights := PackedFloat32Array()
 	var sum := 0.0
-	for p in piles:
+	for p: Variant in piles:
 		weights.append(lerpf(1.0, rng.randf_range(0.3, 1.0), on))
 		sum += weights[-1]
 	var heights := PackedInt32Array()
@@ -328,13 +328,13 @@ static func _piles_laid(piles: Array, shapes: Array, hand: Array, rows: int, n: 
 		var members := range(r * per, mini((r + 1) * per, piles.size()))
 		var width := 0.0
 		var depth := 0.0
-		for q in members:
+		for q: Variant in members:
 			width += ((shapes[q] as Dictionary)["size"] as Vector2).x
 			depth = maxf(depth, ((shapes[q] as Dictionary)["size"] as Vector2).y)
 		width += PILE_GAP * float(maxi(members.size() - 1, 0))
 		var x := -width * 0.5
 		var z := back if rows == 1 else back + depth * 0.5
-		for q in members:
+		for q: Variant in members:
 			var sz: Vector2 = (shapes[q] as Dictionary)["size"]
 			var cx := x + sz.x * 0.5
 			var offs: Array = (shapes[q] as Dictionary)["offs"]
@@ -361,7 +361,7 @@ static func _laid(pos: Array, hand: Array, turned: bool, deck: Vector3) -> Array
 	# Clear of the deck: two rows of eight or a tight arc reach the deck's corner of the table, so the
 	# whole spread steps back, or aside, by the least that clears it
 	var off := CardsLook.clear_of(out, CARD, deck_keep(deck))
-	for sl in out:
+	for sl: Variant in out:
 		(sl as Dictionary)["pos"] = ((sl as Dictionary)["pos"] as Vector3) + Vector3(off.x, 0.0, off.y)
 	return out
 
@@ -382,14 +382,14 @@ static func _rows(n: int, gap: float) -> Array:
 ## instead.
 static func _on_cloth(slots: Array) -> bool:
 	var cloth := Rect2(CLOTH_MIDDLE - CLOTH * 0.5, CLOTH).grow(-HEM)
-	for s in slots:
+	for s: Variant in slots:
 		if not cloth.encloses(CardsLook.footprint(s["pos"], float(s["yaw"]), CARD)):
 			return false
 	return true
 
 
 static func _in_frame(slots: Array, lay: Dictionary) -> bool:
-	for s in slots:
+	for s: Variant in slots:
 		var foot := CardsLook.footprint(s["pos"], float(s["yaw"]), CARD)
 		if not _frame_trouble(foot, lay).is_empty():
 			return false
@@ -505,7 +505,7 @@ static func trouble_of(slot: Dictionary, foot: Rect2, lay: Dictionary, keep: Rec
 
 
 static func _frame_trouble(foot: Rect2, lay: Dictionary) -> PackedStringArray:
-	for corner in [foot.position, Vector2(foot.end.x, foot.position.y), foot.end, Vector2(foot.position.x, foot.end.y)]:
+	for corner: Variant in [foot.position, Vector2(foot.end.x, foot.position.y), foot.end, Vector2(foot.position.x, foot.end.y)]:
 		var at: Variant = Cameras.project(lay["camera"], float(lay["fov"]), Vector3(corner.x, 0.0, corner.y))
 		if at == null or (at as Vector2).x < FRAME_MARGIN or (at as Vector2).x > 1.0 - FRAME_MARGIN \
 				or (at as Vector2).y < FRAME_MARGIN or (at as Vector2).y > 1.0 - FRAME_MARGIN:
@@ -544,7 +544,8 @@ static func describe(seed: int) -> String:
 static func overlaps(a: Dictionary, b: Dictionary) -> bool:
 	var ca := corners(a)
 	var cb := corners(b)
-	for axis in [_axis(float(a["yaw"]), 0), _axis(float(a["yaw"]), 1), _axis(float(b["yaw"]), 0), _axis(float(b["yaw"]), 1)]:
+	for axis: Variant in [_axis(float(a["yaw"]), 0), _axis(float(a["yaw"]), 1), _axis(float(b["yaw"]), 0),
+		_axis(float(b["yaw"]), 1)]:
 		var ra := _shadow(ca, axis)
 		var rb := _shadow(cb, axis)
 		if ra.y <= rb.x + 0.001 or rb.y <= ra.x + 0.001:

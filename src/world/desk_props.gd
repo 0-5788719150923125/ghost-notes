@@ -73,14 +73,14 @@ func rows() -> Array:
 	# would a thing placed by hand: it is placed from here
 	var away := {}
 	var placed := desk.thing_places()
-	for k in desk.desk_things():
+	for k: Variant in desk.desk_things():
 		if (placed.has(k) or _kept(String(k))) and not (k in on):
 			on.append(k)
 			away[String(k)] = true
 	var makes := desk.desk_makes()
 	var now := desk.placed_now()
 	var reach := desk.reach()
-	for k in DeskLook.THINGS:
+	for k: Variant in DeskLook.THINGS:
 		if not String(k) in on:
 			continue
 		var row: Dictionary = DeskLook.THINGS[k]
@@ -114,7 +114,7 @@ func rows() -> Array:
 		if own != null:
 			out[-1]["locked"] = own.locked(String(k))
 			out[-1]["lock_tip"] = PropSection.lock_tip(own.locked(String(k)), own.to_replace(String(k)), "designs another")
-	for k in on:
+	for k: Variant in on:
 		var key := String(k)
 		if not _kept(key):
 			continue
@@ -147,7 +147,7 @@ func shelves() -> Array:
 func offers() -> Array:
 	var out: Array = []
 	var on := desk.on_desk()
-	for k in DeskLook.THINGS:
+	for k: Variant in DeskLook.THINGS:
 		if String(k) in on:
 			continue
 		var p := prop_of(String(k))
@@ -159,7 +159,7 @@ func offers() -> Array:
 			"picture": library.pictures.image(h) if not h.is_empty() else null})
 	# ...and the whole library, a prop already on the desk saying so
 	var set_out := desk.desk_things()
-	for o in library.offers():
+	for o: Variant in library.offers():
 		var offer: Dictionary = o
 		if String(offer["shelf"]) != "kept":
 			continue
@@ -213,7 +213,7 @@ func design(words: String, pick: Dictionary, told: Callable) -> String:
 	if RoleDesign.running.has(key):
 		return "one is being designed already"
 	var others: Array = []
-	for k in desk.on_desk():
+	for k: Variant in desk.on_desk():
 		var row := DeskLook.row_of(String(k))
 		if not row.is_empty() and not bool(row.get("kept", false)):
 			others.append({"name": String(row["label"]), "line": String(row["blurb"])})
@@ -318,7 +318,7 @@ func prop_of(key: String) -> Dictionary:
 ## The props of rows or offers [param keys] as they are pictured ([method _shown]).
 func pictured(keys: Array) -> Array:
 	var out: Array = []
-	for k in keys:
+	for k: Variant in keys:
 		var shown := _shown(String(k), prop_of(String(k)))
 		if not String(shown[0]).is_empty():
 			out.append(shown)
@@ -414,13 +414,13 @@ func _thing_fields(key: String, now: Dictionary, reach: Rect2) -> Dictionary:
 		return TURN
 	var out: Dictionary = TURN.merged(PLACE.duplicate(true))
 	var at: Vector2 = now.get(key, Vector2.ZERO)
-	out["x"].merge({"min": snappedf(reach.position.x, 0.005), "max": snappedf(reach.end.x, 0.005),
+	(out["x"] as Dictionary).merge({"min": snappedf(reach.position.x, 0.005), "max": snappedf(reach.end.x, 0.005),
 		"default": snappedf(at.x, 0.005)},
 		true)
-	out["z"].merge({"min": snappedf(reach.position.y, 0.005), "max": snappedf(reach.end.y, 0.005),
+	(out["z"] as Dictionary).merge({"min": snappedf(reach.position.y, 0.005), "max": snappedf(reach.end.y, 0.005),
 		"default": snappedf(at.y, 0.005)},
 		true)
-	out["size"].merge({"min": DeskLook.SIZED.x, "max": DeskLook.SIZED.y}, true)
+	(out["size"] as Dictionary).merge({"min": DeskLook.SIZED.x, "max": DeskLook.SIZED.y}, true)
 	return out
 
 
@@ -509,7 +509,7 @@ func _desk_values() -> Dictionary:
 ## part's light, [method Props.has_light]) - only what stands there ([EnvironmentPart] shines each at its share).
 func lit() -> Array:
 	var out: Array = []
-	for k in desk.desk_things():
+	for k: Variant in desk.desk_things():
 		var key := String(k)
 		var row: Dictionary = DeskLook.THINGS.get(key, {})
 		var thing: Dictionary = prop_of(key).get("thing", {})

@@ -102,7 +102,7 @@ func load_set(rig_path: String, library_path: String, need_library := true) -> S
 	ring2 = float(d.get("ring2", 2.0))
 	ring_moves = float(d.get("ring_moves", 0.6))
 	anchors = PackedVector2Array()
-	for a in d["anchors"]:
+	for a: Variant in d["anchors"]:
 		anchors.append(Vector2(float(a[0]) * size.x, float(a[1]) * size.y))
 	triangles = _flat(d["triangles"])
 	_bodies = d.get("stills", []) if d.get("stills") is Array else []
@@ -135,11 +135,11 @@ func load_set(rig_path: String, library_path: String, need_library := true) -> S
 	eyes_of = {}
 	mouth_blends = {}
 	articulation = float((l as Dictionary).get("articulation", 1.0))
-	for e in (l as Dictionary).get("mouths", []):
+	for e: Variant in (l as Dictionary).get("mouths", []):
 		(mouths_of.get_or_add(String((e as Dictionary)["class"]), []) as Array).append(files.size())
 		mouth_blends[files.size()] = PackedFloat32Array((e as Dictionary).get("blend", []))
 		_keep(e, library_path.get_base_dir().path_join("library"))
-	for e in (l as Dictionary).get("eyes", []):
+	for e: Variant in (l as Dictionary).get("eyes", []):
 		(eyes_of.get_or_add(String((e as Dictionary)["state"]), []) as Array).append(files.size())
 		_keep(e, library_path.get_base_dir().path_join("library"))
 	return "" if not mouths_of.is_empty() else "the library has no mouths"
@@ -153,7 +153,7 @@ func _keep(e: Dictionary, dir: String) -> void:
 
 static func _flat(tris: Array) -> PackedInt32Array:
 	var out := PackedInt32Array()
-	for t in tris:
+	for t: Variant in tris:
 		out.append_array(PackedInt32Array(t))
 	return out
 
@@ -200,7 +200,7 @@ func set_still(still: Dictionary, k := 0) -> void:
 	_hip = _vec(sk.get("hip", [c.x, size.y]))
 	_width = maxf(1.0, float(sk.get("width", _face_w * 2.0)))
 	_arms = []
-	for side in ["l", "r"]:
+	for side: Variant in ["l", "r"]:
 		var a: Dictionary = sk.get(side, {}) if sk.get(side) is Dictionary else {}
 		_arms.append({"shoulder": _vec(a.get("shoulder", [c.x, c.y])), "elbow": _vec(a.get("elbow", [c.x, c.y])),
 			"wrist": _vec(a.get("wrist", [c.x, c.y])), "rests": bool(a.get("rests", false))})
@@ -227,7 +227,7 @@ func _skin(skin: Dictionary, rest: int) -> void:
 	_skin_bone = PackedInt32Array()
 	_skin_w = PackedFloat32Array()
 	var cols: Array = []
-	for b in BONES:
+	for b: Variant in BONES:
 		var col: Array = skin.get(b, []) if skin.get(b) is Array else []
 		cols.append(col if col.size() == rest else [])
 	for i in rest:
@@ -417,7 +417,7 @@ func target(posed: PackedVector2Array, mouth: Array, eyes: Array) -> PackedVecto
 func _want(i: int, here: Vector2, mix: Array) -> Vector2:
 	var want := Vector2.ZERO
 	var total := 0.0
-	for e in mix:
+	for e: Variant in mix:
 		var w := float(e[1])
 		want += (here if int(e[0]) < 0 else (shapes[int(e[0])] as PackedVector2Array)[i]) * w
 		total += w

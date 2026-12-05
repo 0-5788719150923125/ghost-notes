@@ -147,7 +147,7 @@ static func config_of(body: String) -> Dictionary:
 	var keys := {}
 	var given: Variant = d.get("keys", {})
 	if given is Dictionary:
-		for k in given as Dictionary:
+		for k: Variant in given as Dictionary:
 			keys[String(k).strip_edges().to_lower()] = String((given as Dictionary)[k]).strip_edges().to_lower()
 	var width := int(d.get("width", WIDTH)) if str(d.get("width", "")).is_valid_int() else WIDTH
 	return {"title": String(d.get("title", "")), "width": clampi(width, 20, COLUMNS), "keys": keys}
@@ -570,7 +570,7 @@ static func _set_row(g: Dictionary, ops: Array, row: int, old: String, new: Stri
 ## is there whole from its first key, where the censor's box goes up.
 static func at(glass: Dictionary, ops: Array, r: float, whole := false) -> Dictionary:
 	var g := glass.duplicate()
-	for o in ops:
+	for o: Variant in ops:
 		var op: Dictionary = o
 		var t := float(op["t"])
 		if t > r:
@@ -606,7 +606,7 @@ static func at(glass: Dictionary, ops: Array, r: float, whole := false) -> Dicti
 					if op.has("set"):
 						var p := _own_up(g)
 						var body: PackedStringArray = p["body"]
-						for row in op["set"]:
+						for row: Variant in op["set"]:
 							if int(row) < body.size():
 								body[int(row)] = String(op["set"][row])
 						p["body"] = body
@@ -618,7 +618,7 @@ static func at(glass: Dictionary, ops: Array, r: float, whole := false) -> Dicti
 			"line":
 				var text := String(op["text"])
 				var shown := text
-				for sg in op["segs"]:
+				for sg: Variant in op["segs"]:
 					if t + float((sg as Array)[1]) > r:
 						break
 					shown = text.substr(0, int((sg as Array)[0]))
@@ -805,7 +805,7 @@ static func items_of(body: PackedStringArray) -> Array:
 			(columns[c] as Array).append(Vector3i(row, m.get_start(), m.get_end()))
 			c += 1
 	var out: Array = []
-	for col in columns:
+	for col: Variant in columns:
 		out.append_array(col)
 	return out
 
@@ -914,7 +914,7 @@ static func _resolve(typed: String, g: Dictionary, cfg: Dictionary) -> String:
 		return words.substr(5).strip_edges()
 	var head := words.get_slice(" ", 0)
 	var arg := words.get_slice(" ", 1).strip_edges() if words.contains(" ") else ""
-	for k in up(g).get("keys", []):
+	for k: Variant in up(g).get("keys", []):
 		var key: Dictionary = k
 		if String(key["key"]).to_lower() == head and not String(key["to"]).is_empty():
 			return String(key["to"])
@@ -944,7 +944,7 @@ static func keys_of(line: String) -> Array:
 
 static func _labels(keys: Array) -> PackedStringArray:
 	var out := PackedStringArray()
-	for k in keys:
+	for k: Variant in keys:
 		out.append(String((k as Dictionary)["label"]))
 	return out
 

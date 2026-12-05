@@ -132,7 +132,7 @@ func _draw_keypad(c: CanvasItem) -> void:
 	var ink := Color(0.08, 0.08, 0.09)
 	var top := size.y * 0.24
 	var side := Vector2(size.x * 0.27, top * 0.62)
-	for pair in [[Vector2(size.x * 0.03, top * 0.2), Color(0.16, 0.62, 0.28), false],
+	for pair: Variant in [[Vector2(size.x * 0.03, top * 0.2), Color(0.16, 0.62, 0.28), false],
 		[Vector2(size.x * 0.70, top * 0.2), Color(0.78, 0.18, 0.15), true]]:
 		var at: Vector2 = pair[0]
 		c.draw_rect(Rect2(at, side), key)
@@ -171,7 +171,7 @@ func _draw_handset(c: CanvasItem, at: Vector2, r: float, col: Color, down: bool)
 		var u := PI * float(a) / 12.0
 		pts.append(at + Vector2(cos(u) * r * 0.62, -sin(u) * r * 0.25).rotated(tilt))
 	c.draw_colored_polygon(pts, col)
-	for e in [-1.0, 1.0]:
+	for e: Variant in [-1.0, 1.0]:
 		c.draw_circle(at + Vector2(e * r * 0.82, r * 0.08).rotated(tilt), r * 0.24, col)
 
 
@@ -216,7 +216,7 @@ func _draw_chart(c: CanvasItem) -> void:
 	at.call(-PI * 0.5, CHART_PLOT + Vector2(-44, CHART_SIDE * 0.5 + 40))
 	c.draw_string(pr, Vector2.ZERO, "PHASE OF Io", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, ink)
 	at.call(0.0, Vector2.ZERO)
-	for k in CHART_SOURCES:
+	for k: Variant in CHART_SOURCES:
 		var src: Dictionary = CHART_SOURCES[k]
 		var cml: Vector2 = src["cml"]
 		var phase: Vector2 = src["phase"]
@@ -266,7 +266,7 @@ func _draw_chart(c: CanvasItem) -> void:
 		if r.randf() < CHART_IN_BOXES:
 			var pick := r.randf()
 			var src: Dictionary = CHART_SOURCES[keys[-1]]
-			for k in keys:
+			for k: Variant in keys:
 				pick -= float((CHART_SOURCES[k] as Dictionary)["dots"])
 				if pick <= 0.0:
 					src = CHART_SOURCES[k]

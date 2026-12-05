@@ -260,7 +260,7 @@ static func auto_hops(url: String) -> Array:
 static func hop_spans(hops: Array) -> PackedFloat32Array:
 	var w := PackedFloat32Array()
 	var total := 0.0
-	for h in hops:
+	for h: Variant in hops:
 		var x := 0.5 + _unit(String(h))
 		w.append(x)
 		total += x
@@ -282,7 +282,7 @@ static func _unit(s: String) -> float:
 ## An address as a key: no scheme, no `www.`, no trailing slash, lower case.
 static func url_key(url: String) -> String:
 	var u := url.strip_edges().to_lower()
-	for p in ["https://", "http://"]:
+	for p: String in ["https://", "http://"]:
 		if u.begins_with(p):
 			u = u.substr(p.length())
 	if u.begins_with("www."):
@@ -332,7 +332,7 @@ static var _own_verbs := {}
 ## Its own marks' verbs as a grammar keys them (spaces dropped).
 static func _verbs() -> Dictionary:
 	if _own_verbs.is_empty():
-		for verb in MARKS:
+		for verb: Variant in MARKS:
 			_own_verbs[String(verb).replace(" ", "")] = true
 	return _own_verbs
 
@@ -350,7 +350,7 @@ static func snapshots(body: String) -> Array:
 		return []
 	var out: Array = []
 	var seen := {}
-	for p in parse(body)["pages"]:
+	for p: Variant in parse(body)["pages"]:
 		var pg: Dictionary = p
 		if bool(pg.get("real", false)) and not seen.has(String(pg["snap"])):
 			seen[String(pg["snap"])] = true
@@ -493,7 +493,7 @@ static func on_item(w: _Walk, blk: Dictionary, _bi: int) -> void:
 ## A quote, its lines one after another (an empty one keeps it going).
 static func on_quote(w: _Walk, blk: Dictionary, _bi: int) -> void:
 	var said := PackedStringArray()
-	for t in blk["lines"]:
+	for t: Variant in blk["lines"]:
 		if not String(t).is_empty():
 			said.append(String(t))
 	if not said.is_empty():
@@ -571,7 +571,7 @@ class _Walk:
 		ScriptGrammar.each_block(all, g, self)
 		if _hold > 0.0:
 			say.append("<!-- action-hold: %.2f -->" % _hold)
-		for p in pages:
+		for p: Variant in pages:
 			_finish_page(p)
 
 	## A paragraph, a quote or a list's item ([param item]: {} for a paragraph) as a block - but a line of nothing but notes
@@ -598,9 +598,9 @@ class _Walk:
 				continue
 			rows.append(_cells(lines[k]))
 		var n := head.size()
-		for r in rows:
+		for r: Variant in rows:
 			n = maxi(n, (r as Array).size())
-		for r in [head] + rows:
+		for r: Variant in [head] + rows:
 			while not (r as Array).is_empty() and (r as Array).size() < n:
 				(r as Array).append("")
 		_block({"kind": "table", "head": head, "rows": rows})
@@ -642,7 +642,7 @@ class _Walk:
 			var raw := ""
 			var text := ""
 			if table:
-				for row in [b["head"]] + b["rows"]:
+				for row: Variant in [b["head"]] + b["rows"]:
 					for i in (row as Array).size():
 						row[i] = _snap_skip(String(row[i]))
 				text = _table_text(b, lead_skip)
@@ -724,7 +724,7 @@ class _Walk:
 		var emph := 0
 		# a word written hard against the one before (a period after a link) is glued to it
 		var tight := false
-		for sg in segs:
+		for sg: Variant in segs:
 			var link := String(sg[1])
 			var first := true
 			var seg := String(sg[0])
@@ -809,8 +809,8 @@ class _Walk:
 	## What the voice reads of a table: its body, row by row, each cell a sentence of its own.
 	func _table_text(b: Dictionary, lead_skip: bool) -> String:
 		var out := PackedStringArray()
-		for row in b["rows"]:
-			for c in row:
+		for row: Variant in b["rows"]:
+			for c: Variant in row:
 				var t := _spoken_text(String(c), lead_skip)
 				if t.is_empty():
 					continue
@@ -824,14 +824,14 @@ class _Walk:
 	func _table_words(b: Dictionary, lead_skip: bool, bi: int) -> PackedInt32Array:
 		var all := PackedInt32Array()
 		var hc: Array = []
-		for c in b["head"]:
+		for c: Variant in b["head"]:
 			var w := _tokenize(String(c), true, bi)
 			hc.append(w)
 			all.append_array(w)
 		var rc: Array = []
-		for row in b["rows"]:
+		for row: Variant in b["rows"]:
 			var cells: Array = []
-			for c in row:
+			for c: Variant in row:
 				var w := _tokenize(String(c), lead_skip, bi)
 				cells.append(w)
 				all.append_array(w)
@@ -901,7 +901,7 @@ class _Walk:
 
 	static func _written_blocks(p: Dictionary) -> int:
 		var n := 0
-		for b in p["blocks"]:
+		for b: Variant in p["blocks"]:
 			if (b as Dictionary)["kind"] != "filler":
 				n += 1
 		return n

@@ -177,7 +177,7 @@ func add_component_row(attached: Callable, attach: Callable) -> CardRow:
 	chip.content_margin_right = 9
 	chip.content_margin_top = 0
 	chip.content_margin_bottom = 1
-	for st in ["normal", "hover", "pressed", "focus"]:
+	for st: Variant in ["normal", "hover", "pressed", "focus"]:
 		plus.add_theme_stylebox_override(st, chip)
 	row.add_child(plus)
 	card_row = CardRowScript.new()
@@ -216,7 +216,7 @@ func _add_detach(card: Card, component: String) -> void:
 	var snug := StyleBoxEmpty.new()
 	snug.content_margin_left = 4
 	snug.content_margin_right = 4
-	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+	for st: Variant in ["normal", "hover", "pressed", "disabled", "focus"]:
 		x.add_theme_stylebox_override(st, snug)
 	var label := Components.title_of(component) if Components.REGISTRY.has(component) else card.title
 	var tip := "Detach %s from this note. Its settings here are removed with it." % label
@@ -348,7 +348,7 @@ func _process(delta: float) -> void:
 	if _detach_t > 0.0:
 		return
 	_detach_t = 0.5
-	for row in _detach_buttons:
+	for row: Variant in _detach_buttons:
 		var x: Button = row[0]
 		if not is_instance_valid(x):
 			continue
@@ -480,7 +480,7 @@ func _dock_bar() -> Control:
 	var snug := StyleBoxEmpty.new()
 	snug.content_margin_left = 4
 	snug.content_margin_right = 4
-	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
+	for st: Variant in ["normal", "hover", "pressed", "disabled", "focus"]:
 		x.add_theme_stylebox_override(st, snug)
 	x.tooltip_text = "Close this Refine. The conversation is kept, and opens again as it was."
 	x.pressed.connect(func() -> void:
@@ -514,7 +514,7 @@ func docked(panel: Control) -> bool:
 func _check_width() -> void:
 	if get_combined_minimum_size().x <= custom_minimum_size.x + 0.5:
 		return
-	for c in overwide(self):
+	for c: Variant in overwide(self):
 		var key := str((c as Control).get_path())
 		if _warned.has(key):
 			continue
@@ -551,7 +551,7 @@ static func _collect_overwide(n: Control, room: float, out: Array) -> bool:
 ## A control as a log line can name it: its class, and the first words on it or inside it.
 static func describe(c: Control) -> String:
 	var words := PackedStringArray()
-	for n in [c] + c.find_children("*", "Control", true, false):
+	for n: Variant in [c] + c.find_children("*", "Control", true, false):
 		var t := ""
 		if n is Label:
 			t = (n as Label).text

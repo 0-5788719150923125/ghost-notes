@@ -66,7 +66,7 @@ func _enter_tree() -> void:
 
 ## Whether the voice is asked to run on the graphics card: the machine's `voice` / `gpu` setting, off by default.
 static func gpu() -> bool:
-	var st := _settings()
+	var st := Files.settings()
 	return bool(st.call("read", GPU_SECTION, GPU_KEY, false)) if st != null else false
 
 
@@ -74,23 +74,17 @@ static func gpu() -> bool:
 ## moved ([method _move_hosts]). The graphics card's environment is installed the first time (about 1.5 GB), the
 ## hosts reading on the processor meanwhile and moving when it is ready.
 static func set_gpu(on: bool) -> void:
-	var st := _settings()
+	var st := Files.settings()
 	if st != null:
 		st.call("write", GPU_SECTION, GPU_KEY, on)
 	_move_hosts()
-
-
-## The settings' owner, found by its node rather than named: this compiles where no autoload is up (a test's first lines).
-static func _settings() -> Node:
-	var tree := Engine.get_main_loop() as SceneTree
-	return tree.root.get_node_or_null("Settings") if tree != null and tree.root != null else null
 
 
 ## Every host running or on its way up from another environment than the setting now names, stopped (its process
 ## by its pid) and started again from that one, so its owner hears `host_ready` and asks for the capabilities and
 ## the voices again. What a moved host was still making is dropped, unanswered.
 static func _move_hosts() -> void:
-	for host in _hosts.duplicate():
+	for host: Variant in _hosts.duplicate():
 		var h: VoiceHost = host
 		if h._state in ["up", "starting", "provisioning"] and h._env != h._wanted_env(false):
 			h.stop()

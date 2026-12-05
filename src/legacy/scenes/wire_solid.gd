@@ -49,7 +49,7 @@ var _fglow := PackedFloat32Array()
 const FIELDS := {
 	"body": {"label": "Body", "type": "choice", "options": "SOLID", "default": null,
 		"blurb": "The body's proportions: platonic, a tall obelisk, a flat slab, a thin blade, or a geodesic geode."},
-	"fov": {"label": "Field of view", "type": "num", "range": [42.0, 56.0], "default": null,
+	"fov": {"label": "Field of view", "type": "number", "range": [42.0, 56.0], "default": null,
 		"blurb": "How wide the camera's view of the solid is."},
 }
 

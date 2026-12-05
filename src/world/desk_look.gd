@@ -263,11 +263,11 @@ static var _unknown_lock := Mutex.new()
 ## once.
 static func told_of(told: Dictionary) -> Dictionary:
 	var out := {}
-	for k in FIELDS:
+	for k: Variant in FIELDS:
 		var row: Dictionary = FIELDS[k]
 		var v: Variant = _as_told(String(row["type"]), told[k]) if told.has(k) else null
 		out[k] = v if v != null else row["default"]
-	for k in told:
+	for k: Variant in told:
 		if not FIELDS.has(k):
 			_unknown_lock.lock()
 			var said := _unknown.has(k)
@@ -289,7 +289,7 @@ static func _as_told(type: String, v: Variant) -> Variant:
 			if not (v is Array) or (v as Array).size() < 3:
 				return null
 			var pts: Array = []
-			for q in v:
+			for q: Variant in v:
 				if not (q is Array) or (q as Array).size() != 2:
 					return null
 				pts.append(Vector2(float(q[0]), float(q[1])))
@@ -298,7 +298,7 @@ static func _as_told(type: String, v: Variant) -> Variant:
 			if not (v is Array) or (v as Array).is_empty():
 				return null
 			var ws: Array = []
-			for q in v:
+			for q: Variant in v:
 				if not (q is Array) or (q as Array).size() != 2:
 					return null
 				ws.append([int(q[0]), float(q[1])])
@@ -409,7 +409,7 @@ static func of(seed: int, picks := {}, told := {}) -> Dictionary:
 	out["fill"] = Color.from_hsv(r.randf_range(0.55, 0.65), r.randf_range(0.1, 0.25), r.randf_range(0.8, 0.95))
 	r = _rng(seed, "mood")
 	var weights: Array = []
-	for k in Surroundings.LIGHTS:
+	for k: Variant in Surroundings.LIGHTS:
 		weights.append([k, float((Surroundings.LIGHTS[k] as Dictionary)["weight"])])
 	var mood := String(picks.get("mood", ""))
 	if not Surroundings.LIGHTS.has(mood):
@@ -434,7 +434,7 @@ static func of(seed: int, picks := {}, told := {}) -> Dictionary:
 			out["desk_make"] = (desk_choice as Dictionary).duplicate()
 			out["top"] = (out["top"] as Dictionary).duplicate()
 			(out["top"] as Dictionary)["size"] = [rect.size.x * 100.0, rect.size.y * 100.0]
-	for k in ["turns", "places", "sizes"]:
+	for k: Variant in ["turns", "places", "sizes"]:
 		if picks.get(k) is Dictionary:
 			out[k] = (picks[k] as Dictionary).duplicate(true)
 	out["layers"] = desk["layers"]
@@ -460,7 +460,7 @@ static func _played(things: Array, makes: Dictionary, seed: int) -> Array:
 	if makes.is_empty():
 		return things
 	var out: Array = []
-	for t in things:
+	for t: Variant in things:
 		var entry: Dictionary = t
 		var kind := String(entry.get("kind", ""))
 		var m: Variant = makes.get(kind)
@@ -489,7 +489,7 @@ static func _played(things: Array, makes: Dictionary, seed: int) -> Array:
 static func makes_of(cfg: Dictionary) -> Dictionary:
 	var out := {}
 	var m: Dictionary = cfg["makes"] if cfg.get("makes") is Dictionary else {}
-	for k in m:
+	for k: Variant in m:
 		var c: Variant = m[k]
 		if (THINGS.has(String(k)) or String(k) == DeskMake.ROLE) and c is Dictionary and (c as Dictionary).get("kept") is String \
 			and not String(c["kept"]).strip_edges().is_empty():
@@ -538,16 +538,16 @@ static func picks_of(letter: Dictionary, environment: Variant = {}, seed := -1, 
 		out["top"] = (letter["top"] as Dictionary).duplicate(true)
 	# how the note turned its things ([DeskLookPart] `turns`): degrees about the upright, by kind
 	# ...and placed and sized them (`places`, meters from the pad's middle; `sizes`, times its own)
-	for k in ["turns", "places", "sizes"]:
+	for k: Variant in ["turns", "places", "sizes"]:
 		if letter.get(k) is Dictionary and not (letter[k] as Dictionary).is_empty():
 			out[k] = (letter[k] as Dictionary).duplicate(true)
 	# each prop kept in the library that stands or plays on it, as the library has it now ([method ThingLibrary.stamp]): one
 	# refined, or another of its versions used, is another desk
 	var as_kept := {}
-	for k in (out.get("things", []) as Array):
+	for k: Variant in (out.get("things", []) as Array):
 		if String(k).begins_with(KEPT):
 			as_kept[String(k).substr(KEPT.length())] = ThingLibrary.stamp(String(k).substr(KEPT.length()))
-	for k in makes:
+	for k: Variant in makes:
 		as_kept[String(makes[k]["kept"])] = ThingLibrary.stamp(String(makes[k]["kept"]))
 	if not as_kept.is_empty():
 		out["kept_as"] = as_kept
@@ -559,15 +559,15 @@ static func picks_of(letter: Dictionary, environment: Variant = {}, seed := -1, 
 ## what the Letter's rows show ticked for a desk it has chosen nothing for.
 static func kinds(look: Dictionary) -> Array:
 	var have := {}
-	for t in look.get("things", []):
+	for t: Variant in look.get("things", []):
 		have[String((t as Dictionary)["kind"])] = true
 	if not (look.get("layers", []) as Array).is_empty():
 		have["mat"] = true
 	var out: Array = []
-	for k in THINGS:
+	for k: Variant in THINGS:
 		if have.has(k):
 			out.append(k)
-	for k in have:
+	for k: Variant in have:
 		if not THINGS.has(k):
 			out.append(k)
 	return out
@@ -588,7 +588,7 @@ static func room_alone(now: Dictionary, was: Dictionary) -> bool:
 		return false
 	var a := now.duplicate()
 	var b := was.duplicate()
-	for k in ["room", "given"]:
+	for k: Variant in ["room", "given"]:
 		a.erase(k)
 		b.erase(k)
 	return a == b
@@ -627,7 +627,7 @@ static func lights_of(env: Variant, seed: int, told := {}) -> Dictionary:
 		mood = mood_of(seed)
 		(els[at] as Dictionary)["preset"] = mood
 	var have := {}
-	for e in els:
+	for e: Variant in els:
 		if e is Dictionary:
 			have[String((e as Dictionary).get("kind", ""))] = true
 	var light := Lights.sanitize(_light(seed, mood, told_of(told)))
@@ -642,7 +642,7 @@ static func lights_of(env: Variant, seed: int, told := {}) -> Dictionary:
 			"clouds": float((light.get("clouds", {}) as Dictionary).get("cover", 0.0)),
 			"birds": String((light.get("birds", {}) as Dictionary).get("look", "none"))})
 	if not have.has("room_lamp"):
-		for l in light.get("lamps", []):
+		for l: Variant in light.get("lamps", []):
 			add.append({"kind": "room_lamp", "seed": seed, "look": (l as Dictionary)["look"], "from": (l as Dictionary)["from"],
 				"strength": (l as Dictionary)["strength"]})
 	els.append_array(add)
@@ -653,7 +653,7 @@ static func lights_of(env: Variant, seed: int, told := {}) -> Dictionary:
 ## The light desk number [param seed] draws for itself where nothing chooses one ([constant Surroundings.LIGHTS]' weights).
 static func mood_of(seed: int) -> String:
 	var weights: Array = []
-	for k in Surroundings.LIGHTS:
+	for k: Variant in Surroundings.LIGHTS:
 		weights.append([k, float((Surroundings.LIGHTS[k] as Dictionary)["weight"])])
 	return String(_pick(_rng(seed, "mood"), weights))
 
@@ -733,7 +733,7 @@ static func _light(seed: int, mood: String, cfg: Dictionary) -> Dictionary:
 ## Each of [param kinds] ([constant THINGS] keys) as its role's shipped prop: `{kind, thing, materials}`, made safe.
 static func _shipped_things(kinds: Array) -> Array:
 	var out: Array = []
-	for kind in kinds:
+	for kind: Variant in kinds:
 		var safe := Props.sanitize(_shipped(String(kind), -1), ["#888888"])
 		if not (safe["things"] as Array).is_empty():
 			out.append({"kind": String(kind), "thing": (safe["things"] as Array)[0], "materials": safe["materials"]})
@@ -842,7 +842,7 @@ static func _things(seed: int, cfg: Dictionary) -> Array:
 	var r := _rng(seed, "things")
 	var n := int(_pick(r, cfg["fills"]))
 	var weights: Array = []
-	for k in THINGS:
+	for k: Variant in THINGS:
 		if float((THINGS[k] as Dictionary)["weight"]) > 0.0:
 			weights.append([k, float((THINGS[k] as Dictionary)["weight"])])
 	var out: Array = []
@@ -869,7 +869,7 @@ static func _things(seed: int, cfg: Dictionary) -> Array:
 static func _chosen(seed: int, mood: String, kinds: Array, card := "", hand := "") -> Array:
 	var want := {}
 	var lit := false
-	for k in kinds:
+	for k: Variant in kinds:
 		var row: Dictionary = THINGS.get(String(k), {})
 		if not row.is_empty() and not bool(row.get("layer", false)):
 			want[String(k)] = true
@@ -877,8 +877,8 @@ static func _chosen(seed: int, mood: String, kinds: Array, card := "", hand := "
 	if bool((Surroundings.LIGHTS[mood] as Dictionary)["leads"]) and not lit:
 		want["taper"] = true
 	var out: Array = []
-	for burning in [true, false]:
-		for kind in THINGS:
+	for burning: Variant in [true, false]:
+		for kind: Variant in THINGS:
 			if not want.has(kind) or bool((THINGS[kind] as Dictionary).get("lit", false)) != burning:
 				continue
 			var spec := _shipped(kind, seed, card if kind == "cards" else "")
@@ -891,7 +891,7 @@ static func _chosen(seed: int, mood: String, kinds: Array, card := "", hand := "
 				out.append(entry)
 	# ...then the props kept in the library that stand on it as themselves ([constant KEPT]), in the order they were set out
 	var had := {}
-	for k in kinds:
+	for k: Variant in kinds:
 		var kind := String(k)
 		if had.has(kind) or not bool(row_of(kind).get("kept", false)):
 			continue
@@ -962,13 +962,13 @@ static func stacked(kind: String, thing: Dictionary, materials: Dictionary, seed
 	if deep > 0.0:
 		var boards := 0.0
 		var blocks := 0.0
-		for b in books:
+		for b: Variant in books:
 			boards += float(b["long"]) / deep * hb.x
 			blocks += float(b["long"]) / deep * hb.y * float(b["pages"])
 		var low := TALL_H * 100.0 * BOOK_LOW
 		if boards + blocks > low and blocks > 0.0:
 			var f := maxf(0.3, (low - boards) / blocks)
-			for b in books:
+			for b: Variant in books:
 				b["pages"] = float(b["pages"]) * f
 	if kept and not books.is_empty():
 		(books[books.size() - 1] as Dictionary).erase("cloth")
@@ -1152,7 +1152,7 @@ static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 	if clear is Vector2:
 		var half: Vector2 = clear
 		var kept: Array = []
-		for t in dressed["things"]:
+		for t: Variant in dressed["things"]:
 			var n: Node3D = (t as Dictionary)["made"]["node"]
 			# (WHAT A HAND PLACED STANDS WHERE IT WAS PUT, never taken off: the author sees it by the book and moves it)
 			if absf(n.position.x) < half.x and absf(n.position.z) < half.y \
@@ -1166,7 +1166,7 @@ static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 	# what stood, for what lists the desk ([method stood_of])
 	var stood: Array = (dressed["things"] as Array).map(func(t: Dictionary) -> String: return String(t["key"]))
 	var at := {}
-	for t in dressed["things"]:
+	for t: Variant in dressed["things"]:
 		var n: Variant = ((t as Dictionary)["made"] as Dictionary).get("node")
 		if n is Node3D and (n as Node3D).has_meta("at"):
 			at[String((t as Dictionary)["key"])] = (n as Node3D).get_meta("at")
@@ -1358,7 +1358,7 @@ static func _stood_desk(b: Dictionary, look: Dictionary, face: float, root: Node
 ## meet: a kept desk's working surface ([method _stand_desk]), past whose edge nothing stands. One it misses is left as it is.
 static func _on_surface(c: Dictionary, surface: Rect2) -> Dictionary:
 	var out := c.duplicate()
-	for k in FIELDS:
+	for k: Variant in FIELDS:
 		if String((FIELDS[k] as Dictionary)["type"]) != "rect" or not (out.get(k) is Rect2):
 			continue
 		var met := (out[k] as Rect2).intersection(surface)
@@ -1438,15 +1438,15 @@ static func _pack(look: Dictionary, seed: int, face: float, root: Node3D, mat: R
 		var half := Vector2(size.size.x, size.size.z) * 0.5
 		var bare := PackedVector2Array()
 		var wide := PackedVector2Array()
-		for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		for corner: Variant in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 			bare.append(at + Layout.turned(half * corner, th))
 			wide.append(at + Layout.turned((half + Vector2.ONE * pack_gap * 0.5) * corner, th))
 		placed.append(wide)
 		results.append({"i": i, "at": at, "turn": th, "bare": bare})
 	var first_right := _rng(seed, "candle side").randf() < 0.5
-	for got in Layout.pack(Layout.recipe(String(c["layout"]))["pack"], free_items, _names(c), placed, first_right):
+	for got: Variant in Layout.pack(Layout.recipe(String(c["layout"]))["pack"], free_items, _names(c), placed, first_right):
 		results.append((got as Dictionary).merged({"i": free[int(got["i"])]}, true))
-	for got in results:
+	for got: Dictionary in results:
 		var i := int(got["i"])
 		var t: Dictionary = things[i]
 		var made: Dictionary = made_all[i]
@@ -1505,7 +1505,7 @@ static func _aim(made: Dictionary, kind: String, face: float, paper: float) -> v
 	var node: Node3D = made["node"]
 	node.rotation.y = atan2(-node.position.x, -node.position.z)
 	var bases := {}
-	for e in made.get("lights", []):
+	for e: Variant in made.get("lights", []):
 		bases[(e as Dictionary)["node"]] = e
 	var work := Vector3(0.0, face, 0.0)
 	for n in node.find_children("*", "Light3D", true, false):
@@ -1589,7 +1589,7 @@ static func _pen_taken(look: Dictionary, face: float, cfg := {}) -> Array:
 
 ## Where the desk mat lies (meters, the pad's frame), or an empty rect: no mat.
 static func _mat_rect(spec: Dictionary) -> Rect2:
-	for l in spec.get("layers", []):
+	for l: Variant in spec.get("layers", []):
 		var at: Array = (l as Dictionary).get("at", [0.0, 0.0]) if (l as Dictionary).get("at") is Array else [0.0, 0.0]
 		var size: Array = (l as Dictionary)["size"]
 		var c := Vector2(float(at[0]), float(at[1])) * 0.01
@@ -1628,10 +1628,10 @@ static func _rng(seed: int, what: String) -> RandomNumberGenerator:
 ## One of [param options] ([[value, weight], ...]), by weight.
 static func _pick(r: RandomNumberGenerator, options: Array) -> Variant:
 	var total := 0.0
-	for o in options:
+	for o: Variant in options:
 		total += float((o as Array)[1])
 	var x := r.randf() * total
-	for o in options:
+	for o: Variant in options:
 		x -= float((o as Array)[1])
 		if x <= 0.0:
 			return (o as Array)[0]

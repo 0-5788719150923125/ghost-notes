@@ -80,7 +80,7 @@ static func answer(text: String) -> Array:
 ## What [param phrases] really do, measured, a line each as the designer is told it.
 static func report(phrases: Array) -> String:
 	var out := PackedStringArray()
-	for p in phrases:
+	for p: Variant in phrases:
 		var m := HeadPlan.measure(p)
 		out.append("- %s (%s): crosses %.1f times, pan %.2f to %.2f, nearest %.2f m, farthest %.2f m, muffled up to %.2f, %.1f s, performances %.3f m apart" % [
 			String((p as Dictionary)["name"]), String((p as Dictionary)["line"]).left(80), float(m["crossings"]),

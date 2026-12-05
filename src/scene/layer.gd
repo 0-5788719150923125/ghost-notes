@@ -22,7 +22,7 @@ class Base:
 	extends RefCounted
 	## What every layer can be told, beside its own [code]FIELDS[/code] ([method Layer.fields_of]).
 	const COMMON := {
-		"z": {"label": "Depth band", "type": "txt", "default": "front",
+		"z": {"label": "Depth band", "type": "text", "default": "front",
 			"blurb": "Which depth band: back draws behind the scene's own shapes, front over them. A scene drawing every layer in one pass ignores it."},
 	}
 
@@ -171,11 +171,11 @@ static func draw_flake(ci: CanvasItem, c: Vector2, radius: float, ang: float,
 		# Two symmetric side branches partway along the arm.
 		var bp := c + dir * (radius * branch_at)
 		var ll := radius * branch_len
-		for sgn in [-1.0, 1.0]:
+		for sgn: Variant in [-1.0, 1.0]:
 			var ba: float = a + sgn * deg_to_rad(60.0)
 			ci.draw_line(bp, bp + Vector2(cos(ba), sin(ba)) * ll, color, width * 0.8, true)
 		# A small terminal fork at the very tip.
-		for sgn2 in [-1.0, 1.0]:
+		for sgn2: Variant in [-1.0, 1.0]:
 			var ta: float = a + sgn2 * deg_to_rad(45.0)
 			ci.draw_line(tipv, tipv + Vector2(cos(ta), sin(ta)) * (radius * 0.16 * tip),
 				color, width * 0.7, true)
@@ -195,10 +195,10 @@ static func draw_flake_basis(ci: CanvasItem, c: Vector2, ex: Vector2, ey: Vector
 		var tipv := c + arm
 		ci.draw_line(c, tipv, color, width, true)
 		var bp := c + arm * branch_at
-		for sgn in [-1.0, 1.0]:
+		for sgn: Variant in [-1.0, 1.0]:
 			var ba: float = a + sgn * deg_to_rad(60.0)
 			ci.draw_line(bp, bp + (ex * cos(ba) + ey * sin(ba)) * branch_len, color, width * 0.8, true)
-		for sgn2 in [-1.0, 1.0]:
+		for sgn2: Variant in [-1.0, 1.0]:
 			var ta: float = a + sgn2 * deg_to_rad(45.0)
 			ci.draw_line(tipv, tipv + (ex * cos(ta) + ey * sin(ta)) * (0.16 * tip), color, width * 0.7, true)
 
@@ -211,13 +211,13 @@ class Bed:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"hue": {"label": "Hue", "type": "num", "default": null,
+		"hue": {"label": "Hue", "type": "fraction", "default": null,
 			"blurb": "The wash's base color, 0 to 1 around the wheel; it creeps slowly round the wheel as the show plays. Unset, drawn between 0 and 1."},
-		"pools": {"label": "Pools", "type": "num", "default": 3,
+		"pools": {"label": "Pools", "type": "whole", "default": 3,
 			"blurb": "How many soft color pools drift over the wash, near its hue, brightening as the music gets louder."},
-		"sat": {"label": "Saturation", "type": "num", "default": 0.5,
+		"sat": {"label": "Saturation", "type": "fraction", "default": 0.5,
 			"blurb": "Color saturation of the wash, 0 to 1; the pools take 0.1 more."},
-		"val": {"label": "Brightness", "type": "num", "default": 0.32,
+		"val": {"label": "Brightness", "type": "fraction", "default": 0.32,
 			"blurb": "Brightness of the wash's middle band; the top is half that, the bottom about a third, and loudness scales it 0.7x to 1.2x."},
 	}
 
@@ -269,7 +269,7 @@ class Bed:
 			Vector2(-x, 0), Vector2(x, 0), Vector2(x, y), Vector2(-x, y)]),
 			PackedColorArray([midc, midc, bot, bot]))
 		# Slow color pools breathing with their band.
-		for p in _pools:
+		for p: Variant in _pools:
 			var c: Vector2 = (p.home + Vector2(
 				p.rx * sin(t * 0.18 + p.px), p.ry * cos(t * 0.15 + p.py))) * u
 			var bright: float = _energy * 0.4 + 0.6
@@ -286,15 +286,15 @@ class Fog:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Blobs", "type": "num", "default": 7,
+		"count": {"label": "Blobs", "type": "whole", "default": 7,
 			"blurb": "How many big soft blobs roll across the frame."},
-		"swirl": {"label": "Beat swirl", "type": "flag", "default": true,
+		"swirl": {"label": "Beat swirl", "type": "toggle", "default": true,
 			"blurb": "Whether a beat kicks the whole bank into a faster turn that eases back; off, it turns at a slow steady rate."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.6,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.6,
 			"blurb": "Tint of the fog, 0 to 1 around the wheel."},
-		"sat": {"label": "Saturation", "type": "num", "default": 0.12,
+		"sat": {"label": "Saturation", "type": "fraction", "default": 0.12,
 			"blurb": "Color saturation of the fog; near 0 it is gray-white."},
-		"alpha": {"label": "Opacity", "type": "num", "default": 0.045,
+		"alpha": {"label": "Opacity", "type": "fraction", "default": 0.045,
 			"blurb": "Opacity of each blob; it builds up where blobs overlap."},
 	}
 
@@ -339,7 +339,7 @@ class Fog:
 		var sat: float = _told_sat
 		var alpha: float = _told_alpha
 		var tint := Color.from_hsv(tint_h, sat, 0.92, alpha)
-		for b in _blobs:
+		for b: Variant in _blobs:
 			var p: Vector2 = b.home
 			# Wrap far off-screen (±2.4, past the frame and the blob's own radius) so a big blob drifts fully out of view before
 			# reappearing.
@@ -359,29 +359,29 @@ class Snow:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Flakes", "type": "num", "default": 140,
+		"count": {"label": "Flakes", "type": "whole", "default": 140,
 			"blurb": "How many flakes there are at most; the music decides how many of them show (see Density floor)."},
-		"size": {"label": "Flake size", "type": "num", "default": 0.006,
+		"size": {"label": "Flake size", "type": "fraction", "default": 0.006,
 			"blurb": "How large the biggest flakes grow, as a fraction of the frame's shorter side; sizes skew small and near flakes are larger."},
-		"habits": {"label": "Crystal shapes", "type": "dict", "default": {"stellar": 0.6, "sectored": 0.2, "plate": 0.2},
+		"habits": {"label": "Crystal shapes", "type": "map", "default": {"stellar": 0.6, "sectored": 0.2, "plate": 0.2},
 			"blurb": "Relative weights of the crystal shapes made: plate, sectored, stellar, fern, needle, column, capped, bullet. A shape left out never appears."},
-		"bank": {"label": "Crystal variety", "type": "num", "default": 20,
+		"bank": {"label": "Crystal variety", "type": "whole", "default": 20,
 			"blurb": "How many different crystal shapes are made and shared among the flakes."},
-		"complexity": {"label": "Branching", "type": "num", "default": 0.5,
+		"complexity": {"label": "Branching", "type": "fraction", "default": 0.5,
 			"blurb": "The chance, 0 to 1, that a six-armed crystal's side branches carry branches of their own (ferns always do)."},
-		"rime": {"label": "Rime", "type": "num", "default": 0.0,
+		"rime": {"label": "Rime", "type": "fraction", "default": 0.0,
 			"blurb": "The most frost a crystal can carry, 0 to 1: each gets a random amount up to it, drawn as lumpy stubs on its arms."},
-		"crystal_frac": {"label": "Crystal share", "type": "num", "default": 0.06,
+		"crystal_frac": {"label": "Crystal share", "type": "fraction", "default": 0.06,
 			"blurb": "The share of flakes drawn as tumbling crystals instead of soft dots, where they are large enough on screen to read."},
-		"density_floor": {"label": "Density floor", "type": "num", "default": 0.35,
+		"density_floor": {"label": "Density floor", "type": "fraction", "default": 0.35,
 			"blurb": "The share of flakes that show in silence, 0 to 1; the music adds more on top."},
-		"density_gain": {"label": "Density gain", "type": "num", "default": 0.85,
+		"density_gain": {"label": "Density gain", "type": "number", "default": 0.85,
 			"blurb": "How much loudness, bass and onsets raise the share of flakes that show above the floor."},
-		"fall": {"label": "Fall speed", "type": "num", "default": 0.1,
+		"fall": {"label": "Fall speed", "type": "number", "default": 0.1,
 			"blurb": "How fast the nearest flakes fall, in frame heights per second; far ones are slower and loud passages up to 1.5x faster."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.58,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.58,
 			"blurb": "Tint of the flakes and of the whiteout that builds on big moments, 0 to 1 around the wheel."},
-		"sat": {"label": "Saturation", "type": "num", "default": 0.06,
+		"sat": {"label": "Saturation", "type": "fraction", "default": 0.06,
 			"blurb": "Color saturation of the flakes; near 0 they are white."},
 	}
 
@@ -451,7 +451,7 @@ class Snow:
 			+ _told_density_gain * Layer.density_drive(f), 0.0, 1.0)
 		_density = lerpf(_density, want, 1.0 - exp(-(2.2 if want > _density else 0.5) * dt))
 		var speed: float = _told_fall * (1.0 + 0.5 * f.energy)
-		for fl in _flakes:
+		for fl: Variant in _flakes:
 			var y0: float = fl.y
 			fl.y = fposmod(y0 + speed * float(fl.depth) * dt, 1.0)
 			fl.tilt = float(fl.tilt) + float(fl.tilt_rate) * dt * (0.4 + 1.6 * f.treble)
@@ -472,13 +472,13 @@ class Snow:
 		# Whiteout veil: soft gaussian masses of heavy snow centered on the squalls, swelling with the harmonic coverage.
 		var va := clampf((_coverage - 0.12) * 0.85, 0.0, 0.62)
 		if va > 0.004:
-			for sc in centers:
+			for sc: Variant in centers:
 				Layer.puff(ci, Vector2(sc.x * half.x, sc.y * half.y) * u,
 					(0.55 + 0.45 * _coverage) * maxf(half.x, half.y) * u,
 					Color.from_hsv(base_h, sat * 0.5, 1.0, va))
 		# Crystals go through one batched submission rather than 30 line calls each, which makes drawn crystals affordable
 		# at blizzard counts (flush() empties the buffers itself, so no reset is needed here).
-		for fl in _flakes:
+		for fl: Variant in _flakes:
 			# Rank fade, the density knob: skipping the draw below the threshold keeps the draw cost proportional to what is
 			# visible.
 			var vis: float = smoothstep(0.0, 0.14, _density - float(fl.rank))
@@ -493,7 +493,7 @@ class Snow:
 			# Gaussian coverage: a flake fades up where a squall passes over it and the harmonics are loud.
 			var nrm := Vector2(fl.x * 2.0 - 1.0, fl.y * 2.0 - 1.0)
 			var sw := 0.0
-			for sc in centers:
+			for sc: Variant in centers:
 				sw = maxf(sw, exp(-nrm.distance_squared_to(sc) / 0.35))
 			var cov := clampf(0.55 + _coverage * (0.35 + 0.85 * sw), 0.0, 1.4)
 			var a0: float = clampf(0.5 + 0.4 * float(fl.depth), 0.3, 0.95) * cov * vis
@@ -531,21 +531,21 @@ class Rain:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Drops", "type": "num", "default": 130,
+		"count": {"label": "Drops", "type": "whole", "default": 130,
 			"blurb": "How many drops there are at most; the music decides how many of them show (see Density floor)."},
-		"slant": {"label": "Slant", "type": "num", "default": 0.16,
+		"slant": {"label": "Slant", "type": "number", "default": 0.16,
 			"blurb": "How far the streaks lean from vertical, sideways per unit down (positive leans right); it sways slowly and bass leans it more."},
-		"density_floor": {"label": "Density floor", "type": "num", "default": 0.35,
+		"density_floor": {"label": "Density floor", "type": "fraction", "default": 0.35,
 			"blurb": "The share of drops that show in silence, 0 to 1; the music adds more on top."},
-		"density_gain": {"label": "Density gain", "type": "num", "default": 0.85,
+		"density_gain": {"label": "Density gain", "type": "number", "default": 0.85,
 			"blurb": "How much loudness, bass and onsets raise the share of drops that show above the floor."},
-		"fall": {"label": "Fall speed", "type": "num", "default": 1.1,
+		"fall": {"label": "Fall speed", "type": "number", "default": 1.1,
 			"blurb": "How fast drops fall, in frame heights per second, times 0.36 to 1.5 per drop by depth; loud passages fall up to 1.3x faster."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.58,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.58,
 			"blurb": "Tint of the streaks, 0 to 1 around the wheel."},
-		"sat": {"label": "Saturation", "type": "num", "default": 0.14,
+		"sat": {"label": "Saturation", "type": "fraction", "default": 0.14,
 			"blurb": "Color saturation of the streaks; near 0 they are white."},
-		"width": {"label": "Line width", "type": "num", "default": 1.5,
+		"width": {"label": "Line width", "type": "number", "default": 1.5,
 			"blurb": "Line width of the nearest streaks in pixels (never under 1); farther drops are thinner."},
 	}
 
@@ -592,7 +592,7 @@ class Rain:
 			+ _told_density_gain * Layer.density_drive(f), 0.0, 1.0)
 		_density = lerpf(_density, want, 1.0 - exp(-(2.5 if want > _density else 0.6) * dt))
 		var spd: float = _told_fall * (1.0 + 0.3 * f.energy)
-		for d in _drops:
+		for d: Variant in _drops:
 			var y0: float = d.y
 			d.y = fposmod(y0 + spd * float(d.speed) * dt, 1.0)
 			# Re-site off-frame at the wrap, as in the snow: hashed, not drawn from the rng, so an export cannot diverge.
@@ -604,7 +604,7 @@ class Rain:
 		var col := Color.from_hsv(_told_hue, _told_sat, 0.9)
 		var w: float = maxf(1.0, _told_width)
 		var dir := Vector2(_slant, 1.0).normalized()
-		for d in _drops:
+		for d: Variant in _drops:
 			var vis: float = smoothstep(0.0, 0.14, _density - float(d.rank))
 			if vis < 0.02:
 				continue
@@ -627,15 +627,15 @@ class Fireflies:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Fireflies", "type": "num", "default": 40,
+		"count": {"label": "Fireflies", "type": "whole", "default": 40,
 			"blurb": "How many fireflies wander the frame."},
-		"speed": {"label": "Flow speed", "type": "num", "default": 0.06,
+		"speed": {"label": "Flow speed", "type": "number", "default": 0.06,
 			"blurb": "How fast the slow curl-noise current carries them."},
-		"jitter": {"label": "Wander", "type": "num", "default": 0.16,
+		"jitter": {"label": "Wander", "type": "number", "default": 0.16,
 			"blurb": "Strength of the random wander that keeps them from bunching into knots."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.16,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.16,
 			"blurb": "Color of their glow, 0 to 1 around the wheel (0.16 is yellow); each varies a little from it."},
-		"real_light": {"label": "Real light", "type": "flag", "default": false,
+		"real_light": {"label": "Real light", "type": "toggle", "default": false,
 			"blurb": "Draw each as a light source - a wide faint wash and a white-hot core - instead of a tighter soft glow."},
 	}
 
@@ -671,7 +671,7 @@ class Fireflies:
 		_flow.advance(dt)
 		var spd: float = _told_speed
 		var beat_drive := f.beat + 0.3 * f.energy
-		for b in _bugs:
+		for b: Variant in _bugs:
 			var v := _flow.at(b.pos) * spd
 			# Curl advection alone channels them into knots; a small random-walk diffusion keeps the field spread out.
 			var jit := Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * _told_jitter * dt
@@ -685,7 +685,7 @@ class Fireflies:
 	func draw(ci: CanvasItem, u: float) -> void:
 		var base_h: float = _told_hue
 		var real: bool = _told_real_light
-		for b in _bugs:
+		for b: Variant in _bugs:
 			var c: Vector2 = b.pos * u
 			var v: float = b.glow
 			var col := Color.from_hsv(fposmod(base_h + b.hue_off, 1.0), 0.55, clampf(0.35 + 0.65 * v, 0.0, 1.0))
@@ -712,9 +712,9 @@ class Stars:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Stars", "type": "num", "default": 150,
+		"count": {"label": "Stars", "type": "whole", "default": 150,
 			"blurb": "How many stars fill the sky; a shooting star crosses now and then whatever the count."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.6,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.6,
 			"blurb": "Base color of the stars, 0 to 1 around the wheel; each strays up to 0.12 either way, and all are pale."},
 	}
 
@@ -762,7 +762,7 @@ class Stars:
 				_shoot = {}
 
 	func draw(ci: CanvasItem, u: float) -> void:
-		for s in _stars:
+		for s: Variant in _stars:
 			var c: Vector2 = s.pos * Vector2(half.x / 0.9, half.y / 0.55) * u
 			var tw: float = 0.5 + 0.5 * sin(t * float(s.rate) + s.phase)
 			var v: float = clampf(0.35 + 0.65 * tw * float(s.depth), 0.0, 1.0)
@@ -775,7 +775,7 @@ class Stars:
 			var dep: float = _shoot.depth
 			var p: Vector2 = _shoot.p * Vector2(half.x / 0.9, half.y / 0.55) * u
 			var taillen: float = lerpf(0.06, 0.17, dep)        # near streaks are longer
-			var tail: Vector2 = p - _shoot.v.normalized() * taillen * u * clampf(_shoot.life, 0.0, 1.0)
+			var tail: Vector2 = p - (_shoot.v as Vector2).normalized() * taillen * u * clampf(_shoot.life, 0.0, 1.0)
 			var a: float = clampf(_shoot.life, 0.0, 1.0) * lerpf(0.4, 1.0, dep)   # far ones fainter
 			ci.draw_line(tail, p, Color(1, 1, 1, a), lerpf(1.0, 2.6, dep), true)
 			ci.draw_circle(p, lerpf(1.4, 3.6, dep), Color(1, 1, 1, a))
@@ -789,11 +789,11 @@ class Aurora:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Ribbons", "type": "num", "default": 4,
+		"count": {"label": "Ribbons", "type": "whole", "default": 4,
 			"blurb": "How many wavy curtains of light cross the frame, mostly in its upper half."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.38,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.38,
 			"blurb": "Base color of the curtains, 0 to 1 around the wheel (0.38 is green); each ribbon shifts up to 0.18 from it."},
-		"sat": {"label": "Saturation", "type": "num", "default": 0.55,
+		"sat": {"label": "Saturation", "type": "fraction", "default": 0.55,
 			"blurb": "Color saturation of the curtains."},
 	}
 
@@ -845,7 +845,7 @@ class Aurora:
 	# the ribbon keeps its calm wave.
 	func _amp_at(rb: Dictionary, fx: float) -> float:
 		var env := 0.0
-		for nd in rb.nodes:
+		for nd: Variant in rb.nodes:
 			var pos: float = fposmod(float(nd.pos) + t * float(nd.drift), 1.0)
 			var d: float = fx - pos
 			var w: float = float(nd.w)
@@ -860,7 +860,7 @@ class Aurora:
 		var sat: float = _told_sat
 		var f := _f_cache
 		var steps := 26
-		for rb in _ribbons:
+		for rb: Variant in _ribbons:
 			var bright: float = 0.45 + 0.55 * f.sample(float(rb.band))
 			var hue := fposmod(base_h + rb.hue_off, 1.0)
 			# Build the ribbon as a vertical strip of translucent quads following a wave.
@@ -894,13 +894,13 @@ class Petals:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Petals", "type": "num", "default": 46,
+		"count": {"label": "Petals", "type": "whole", "default": 46,
 			"blurb": "How many petals drift down."},
-		"fall": {"label": "Fall speed", "type": "num", "default": 0.08,
+		"fall": {"label": "Fall speed", "type": "number", "default": 0.08,
 			"blurb": "How fast petals fall, in frame heights per second, scaled by each petal's depth and rate; loud passages up to 1.2x faster."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.95,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.95,
 			"blurb": "Base color of the petals, 0 to 1 around the wheel (0.95 is pink); each strays up to 0.05 either way."},
-		"sat": {"label": "Saturation", "type": "num", "default": 0.5,
+		"sat": {"label": "Saturation", "type": "fraction", "default": 0.5,
 			"blurb": "Color saturation of the petals."},
 	}
 
@@ -939,7 +939,7 @@ class Petals:
 	func update(f: AudioFeatures, dt: float, h: Vector2) -> void:
 		super(f, dt, h)
 		var spd: float = _told_fall
-		for p in _petals:
+		for p: Variant in _petals:
 			# Gentle, steady descent (each petal its own calm rate).
 			var vy: float = spd * float(p.fall_rate) * float(p.depth) * (1.0 + 0.2 * f.energy)
 			p.y = fposmod(p.y + vy * dt, 1.0)
@@ -949,7 +949,7 @@ class Petals:
 	func draw(ci: CanvasItem, u: float) -> void:
 		var base_h: float = _told_hue
 		var sat: float = _told_sat
-		for p in _petals:
+		for p: Variant in _petals:
 			# A smooth, slow, regular pendulum sway: the petal glides side to side at one steady rhythm.
 			var rock: float = float(p.sway_amp) * sin(t * float(p.sway_rate) + float(p.flutter))
 			var px: float = (p.x * 2.0 - 1.0) * half.x + rock
@@ -995,19 +995,19 @@ class Dust:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Motes", "type": "num", "default": 110,
+		"count": {"label": "Motes", "type": "whole", "default": 110,
 			"blurb": "How many motes float in the frame."},
-		"speed": {"label": "Flow speed", "type": "num", "default": 0.02,
+		"speed": {"label": "Flow speed", "type": "number", "default": 0.02,
 			"blurb": "How fast the slow curl-noise current carries the motes."},
-		"jitter": {"label": "Wander", "type": "num", "default": 0.1,
+		"jitter": {"label": "Wander", "type": "number", "default": 0.1,
 			"blurb": "Strength of the random wander added to each mote."},
-		"drift": {"label": "Drift", "type": "num", "default": 0.006,
+		"drift": {"label": "Drift", "type": "number", "default": 0.006,
 			"blurb": "A steady sideways drift, in the frame's shorter side per second; negative drifts left."},
-		"shaft": {"label": "Light shaft", "type": "flag", "default": true,
+		"shaft": {"label": "Light shaft", "type": "toggle", "default": true,
 			"blurb": "Whether a soft beam of light falls from above the frame behind the motes."},
-		"shaft_x": {"label": "Shaft position", "type": "num", "default": -0.2,
+		"shaft_x": {"label": "Shaft position", "type": "signed", "default": -0.2,
 			"blurb": "Where the beam falls across the frame, as a fraction of the half-width (-1 left edge, 1 right)."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.12,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.12,
 			"blurb": "Color of the motes and the beam, 0 to 1 around the wheel (0.12 is warm gold); both are pale."},
 	}
 
@@ -1043,7 +1043,7 @@ class Dust:
 		super(f, dt, h)
 		_flow.advance(dt)
 		var spd: float = _told_speed
-		for m in _motes:
+		for m: Variant in _motes:
 			var jit := Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * _told_jitter * dt
 			m.pos += _flow.at(m.pos) * spd * dt + jit + Vector2(_told_drift * dt, 0.0)
 			m.pos.x = wrapf(m.pos.x, -half.x - 0.05, half.x + 0.05)
@@ -1065,7 +1065,7 @@ class Dust:
 				Layer.puff(ci, Vector2(x + sh * 0.08 * fy * half.x * u, py), pw,
 					Color.from_hsv(hue, 0.2, 1.0, 0.055 * (1.0 - 0.85 * fy)))
 		var mc := Color.from_hsv(_told_hue, 0.15, 1.0)
-		for m in _motes:
+		for m: Variant in _motes:
 			var c: Vector2 = m.pos * u
 			var v: float = 0.4 + 0.6 * (0.5 + 0.5 * sin(t * float(m.rate) + m.phase))
 			ci.draw_circle(c, maxf(0.7, float(m.size) * u), Color(mc.r, mc.g, mc.b, 0.15 + 0.4 * v))
@@ -1080,11 +1080,11 @@ class Bubbles:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Bubbles", "type": "num", "default": 60,
+		"count": {"label": "Bubbles", "type": "whole", "default": 60,
 			"blurb": "How many bubbles fill the frame when the layer starts; after that the vents release their own, in trickles and bursts."},
-		"rise": {"label": "Rise speed", "type": "num", "default": 0.17,
+		"rise": {"label": "Rise speed", "type": "number", "default": 0.17,
 			"blurb": "How fast bubbles climb, in the frame's shorter side per second; larger bubbles climb a little faster."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.55,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.55,
 			"blurb": "The water's color tinting the glass, 0 to 1 around the wheel."},
 	}
 
@@ -1178,7 +1178,7 @@ class Bubbles:
 		# Advance: rise (size-dependent), meander, age; pop near the surface / at end of life.
 		var boost: float = 1.0 + 0.08 * f.energy        # audio barely nudges the rise - bubbles stay calm
 		var live: Array = []
-		for b in _bubbles:
+		for b: Variant in _bubbles:
 			b.age += dt
 			b.y -= float(b.vy) * boost * dt
 			b.x += _flow.at(Vector2(b.x / maxf(0.01, half.x), b.y / maxf(0.01, half.y))).x * 0.025 * dt
@@ -1192,7 +1192,7 @@ class Bubbles:
 				live.append(b)
 		_bubbles = live
 		var lp: Array = []
-		for p in _pops:
+		for p: Variant in _pops:
 			p.age += dt
 			if p.age < 0.22:
 				lp.append(p)
@@ -1200,7 +1200,7 @@ class Bubbles:
 
 	func draw(ci: CanvasItem, u: float) -> void:
 		var tint := Color.from_hsv(_told_hue, 0.25, 1.0)   # the water's color bleeds into the glass
-		for b in _bubbles:
+		for b: Variant in _bubbles:
 			# Ease in at birth and out in the last moments, so a bubble thins away before it pops.
 			var fin: float = clampf(b.age * 3.0, 0.0, 1.0) * clampf((float(b.life) - b.age) * 4.0, 0.0, 1.0)
 			# Bubbles are only slightly opaque, and each one's transparency breathes gently as it flows up.
@@ -1245,7 +1245,7 @@ class Bubbles:
 			Layer.puff(ci, gp, r * (0.32 + 0.3 * soft), Color(0.9, 0.96, 1.0, 0.26 * a * (0.4 + 0.6 * sharp)))
 		# Pops: a faint, quick wisp fading out (a skin breaking, not an explosion), close to the bubble's own size and barely
 		# expanding.
-		for p in _pops:
+		for p: Variant in _pops:
 			var k: float = float(p.age) / 0.22
 			Layer.puff(ci, Vector2(p.x, p.y) * u, float(p.size) * u * (0.9 + 0.4 * k),
 				Color(0.85, 0.93, 1.0, (1.0 - k) * 0.09))
@@ -1258,15 +1258,15 @@ class Embers:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Sparks", "type": "num", "default": 110,
+		"count": {"label": "Sparks", "type": "whole", "default": 110,
 			"blurb": "How many sparks drift in the frame."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.06,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.06,
 			"blurb": "Base color of the sparks, 0 to 1 around the wheel (0.06 is orange); each shifts between -0.03 and +0.06."},
-		"speed": {"label": "Flow speed", "type": "num", "default": 0.05,
+		"speed": {"label": "Flow speed", "type": "number", "default": 0.05,
 			"blurb": "How fast the curl-noise current carries the sparks."},
-		"jitter": {"label": "Wander", "type": "num", "default": 0.12,
+		"jitter": {"label": "Wander", "type": "number", "default": 0.12,
 			"blurb": "Strength of the random wander added to each spark."},
-		"lift": {"label": "Lift", "type": "num", "default": -0.05,
+		"lift": {"label": "Lift", "type": "number", "default": -0.05,
 			"blurb": "Steady vertical drift in the frame's shorter side per second; negative rises, and a spark leaving the top returns at the bottom."},
 	}
 
@@ -1301,7 +1301,7 @@ class Embers:
 		_flow.advance(dt)
 		var beat_drive := f.beat + 0.4 * f.energy
 		var spd: float = _told_speed
-		for s in _sparks:
+		for s: Variant in _sparks:
 			var jit := Vector2(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0)) * _told_jitter * dt
 			s.pos += _flow.at(s.pos) * spd * dt + jit + Vector2(0.0, _told_lift * dt)
 			s.pos.x = wrapf(s.pos.x, -half.x - 0.05, half.x + 0.05)
@@ -1312,7 +1312,7 @@ class Embers:
 			s.glow = clampf(0.28 + 0.34 * twinkle + 0.75 * flare, 0.05, 1.0)
 
 	func draw(ci: CanvasItem, u: float) -> void:
-		for s in _sparks:
+		for s: Variant in _sparks:
 			var c: Vector2 = s.pos * u
 			var v: float = s.glow
 			var col := Color.from_hsv(float(s.hue), 0.6, v)
@@ -1330,9 +1330,9 @@ class Cosmos:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Bodies", "type": "num", "default": 1,
+		"count": {"label": "Bodies", "type": "whole", "default": 1,
 			"blurb": "How many distant bodies hang in the background, each a nebula or a spiral galaxy by a coin flip."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.6,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.6,
 			"blurb": "Base color of the bodies, 0 to 1 around the wheel; each strays up to 0.25 either way."},
 	}
 
@@ -1363,7 +1363,7 @@ class Cosmos:
 			})
 
 	func draw(ci: CanvasItem, u: float) -> void:
-		for b in _bodies:
+		for b: Variant in _bodies:
 			var c: Vector2 = (b.pos as Vector2) * half * u
 			match String(b.kind):
 				"planet": _planet(ci, u, c, b)
@@ -1434,15 +1434,15 @@ class Clouds:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Clouds", "type": "num", "default": 5,
+		"count": {"label": "Clouds", "type": "whole", "default": 5,
 			"blurb": "How many cloud masses drift across the sky, wrapping round at the edges."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.6,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.6,
 			"blurb": "Tint of the clouds, 0 to 1 around the wheel."},
-		"sat": {"label": "Saturation", "type": "num", "default": 0.12,
+		"sat": {"label": "Saturation", "type": "fraction", "default": 0.12,
 			"blurb": "Color saturation of the clouds; near 0 they are gray-white."},
-		"val": {"label": "Brightness", "type": "num", "default": 0.62,
+		"val": {"label": "Brightness", "type": "fraction", "default": 0.62,
 			"blurb": "Brightness of the nearest clouds; farther ones are dimmer."},
-		"alpha": {"label": "Opacity", "type": "num", "default": 0.07,
+		"alpha": {"label": "Opacity", "type": "fraction", "default": 0.07,
 			"blurb": "Opacity of each puff in the nearest clouds; farther ones are fainter."},
 	}
 
@@ -1475,7 +1475,7 @@ class Clouds:
 	func update(f: AudioFeatures, dt: float, h: Vector2) -> void:
 		super(f, dt, h)
 		var wind := 0.6 + 0.9 * f.energy
-		for cl in _clouds:
+		for cl: Variant in _clouds:
 			cl.pos.x += float(cl.speed) * dt * wind
 			if cl.pos.x > 1.35:
 				cl.pos.x = -1.35
@@ -1487,12 +1487,12 @@ class Clouds:
 		var sat := _told_sat
 		var val := _told_val
 		var alpha := _told_alpha
-		for cl in _clouds:
+		for cl: Variant in _clouds:
 			var c: Vector2 = Vector2(cl.pos.x * half.x, cl.pos.y * half.y) * u
 			var base: float = float(cl.size) * u
 			var dep: float = cl.depth
 			var col := Color.from_hsv(hue, sat, val * (0.4 + 0.6 * dep), alpha * dep)
-			for pf in cl.puffs:
+			for pf: Variant in cl.puffs:
 				Layer.soft_blob(ci, c + Vector2(pf.off) * base, base * float(pf.r), col, 8)
 
 
@@ -1507,9 +1507,9 @@ class Fire:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"spread": {"label": "Spread", "type": "num", "default": 1.0,
+		"spread": {"label": "Spread", "type": "number", "default": 1.0,
 			"blurb": "How wide the bed of flames reaches: 1 spans 0.82 of the half-width each side of center."},
-		"count": {"label": "Sparks", "type": "num", "default": 90,
+		"count": {"label": "Sparks", "type": "whole", "default": 90,
 			"blurb": "How many sparks can be alive at once; they are born from the heat, so a quiet passage has few."},
 	}
 
@@ -1573,7 +1573,7 @@ class Fire:
 		_energy = lerpf(_energy, e_in, ke)
 		# Per-source heat from that source's OWN band, expanded nonlinearly so quiet
 		# stays embers and power roars; same fast-attack / slow-release shape.
-		for s in _srcs:
+		for s: Variant in _srcs:
 			var raw := clampf(f.sample(float(s.band)) * 1.30, 0.0, 1.0)
 			raw = maxf(raw, idle * (0.40 + 0.30 * sin(t * 0.45 + float(s.band) * 6.0 + float(s.x) * 3.0)))
 			var target := pow(raw, float(s.gam)) * (0.55 + 0.75 * _energy)
@@ -1584,13 +1584,13 @@ class Fire:
 		# A beat onset kicks one region: the hottest source flares alone and decays.
 		if f.beat > _last_beat + 0.30:
 			var hot: Dictionary = _srcs[0]
-			for s in _srcs:
+			for s: Variant in _srcs:
 				s = s as Dictionary
 				if float(s.heat) > float(hot.heat):
 					hot = s
 			hot.kick = 1.0
 		_last_beat = f.beat
-		for s in _srcs:
+		for s: Variant in _srcs:
 			s.kick = float(s.kick) * exp(-2.8 * dt)
 		# Wind: a slow wander plus flux-kicked gusts in a randomly chosen direction.
 		if f.flux * 2.0 > _gust and rng.randf() < 0.5 * dt * 60.0 * f.flux:
@@ -1606,7 +1606,7 @@ class Fire:
 		var xs := PackedFloat32Array()
 		var hs := PackedFloat32Array()
 		var ws := PackedFloat32Array()
-		for s in _srcs:
+		for s: Variant in _srcs:
 			xs.append(float(s.x) * half.x)     # unit fractions, matched to the quad
 			hs.append(_hval(s))
 			ws.append(float(s.w))
@@ -1634,10 +1634,10 @@ class Fire:
 	# of the sources.
 	func _advance_sparks(f: AudioFeatures, dt: float) -> void:
 		var total := 0.0
-		for s in _srcs:
+		for s: Variant in _srcs:
 			total += _hval(s)
 		var born := clampf((0.35 + 2.6 * _burst) * total * dt, 0.0, 0.9)
-		for sp in _sparks:
+		for sp: Variant in _sparks:
 			if float(sp.life) <= 0.0:
 				if rng.randf() < born:
 					_ignite(sp)
@@ -1659,7 +1659,7 @@ class Fire:
 	func _ignite(sp: Dictionary) -> void:
 		var pick := rng.randf() * maxf(0.001, _weight_total())
 		var src: Dictionary = _srcs[0]
-		for s in _srcs:
+		for s: Variant in _srcs:
 			pick -= pow(_hval(s), 1.5)
 			if pick <= 0.0:
 				src = s
@@ -1677,7 +1677,7 @@ class Fire:
 
 	func _weight_total() -> float:
 		var w := 0.0
-		for s in _srcs:
+		for s: Variant in _srcs:
 			w += pow(_hval(s), 1.5)
 		return w
 
@@ -1689,7 +1689,7 @@ class Fire:
 			ci.call_deferred("add_child", _quad)
 		_quad.px_half = Vector2(half.x, half.y * 1.8) * u   # matches u_half above
 		_quad.queue_redraw()
-		for sp in _sparks:
+		for sp: Variant in _sparks:
 			if float(sp.life) <= 0.0:
 				continue
 			var lf := clampf(float(sp.life) / float(sp.span), 0.0, 1.0)
@@ -1718,7 +1718,7 @@ class FieldQuad:
 	var px_half := Vector2(480.0, 300.0)   # half-extents in PIXELS (set by the layer)
 
 	func _draw() -> void:
-		var sc := get_parent()
+		var sc := get_parent() as GhostScene
 		if sc == null or not ("view" in sc):
 			return
 		draw_set_transform_matrix(sc.view.matrix(sc.size))
@@ -1746,45 +1746,45 @@ class Vapor:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Masses", "type": "num", "default": 5,
+		"count": {"label": "Masses", "type": "count", "min": 1, "max": 8, "default": 5,
 			"blurb": "How many masses there are, 1 to 8; the first listens to the lowest band and is broadest, the last to the highest."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.72,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.72,
 			"blurb": "The color the masses start from, 0 to 1 around the wheel; their hues walk toward the accent across the masses."},
-		"accent": {"label": "Accent", "type": "num", "default": null,
+		"accent": {"label": "Accent", "type": "fraction", "default": null,
 			"blurb": "The hue the masses walk toward, and the color of their fringes. Unset, 0.42 of a turn round the wheel from the hue."},
-		"spread": {"label": "Hue spread", "type": "num", "default": 0.1,
+		"spread": {"label": "Hue spread", "type": "number", "default": 0.1,
 			"blurb": "How far each mass's hue may stray at random from its place between the hue and the accent."},
-		"size": {"label": "Size", "type": "num", "default": 1.0,
+		"size": {"label": "Size", "type": "number", "default": 1.0,
 			"blurb": "Scales the size of every mass; at 1 the low-band masses are broad and the high-band ones small."},
-		"layout": {"label": "Layout", "type": "txt", "default": "edges",
+		"layout": {"label": "Layout", "type": "text", "default": "edges",
 			"blurb": "Where the masses sit: edges (round the border, the middle left dark), sweep (one diagonal current), anything else scattered."},
-		"counter": {"label": "Counter hue", "type": "num", "default": 0.0,
+		"counter": {"label": "Counter hue", "type": "fraction", "default": 0.0,
 			"blurb": "The chance, 0 to 1, that a mass takes the hue opposite its own instead, for a two-sided frame."},
-		"flow": {"label": "Flow", "type": "num", "default": null,
+		"flow": {"label": "Flow", "type": "number", "default": null,
 			"blurb": "How fast the threads stream through the masses in one steady direction; loud passages up to 1.25x. Unset, drawn between 0.012 and 0.032."},
-		"swirl": {"label": "Swirl", "type": "num", "default": null,
+		"swirl": {"label": "Swirl", "type": "number", "default": null,
 			"blurb": "How hard the field twists, held constant whatever the music does. Unset, drawn between 0.45 and 0.80."},
-		"churn": {"label": "Churn", "type": "num", "default": null,
+		"churn": {"label": "Churn", "type": "number", "default": null,
 			"blurb": "How fast the twisting turns over; loudness moves it between 0.8x and 1.2x. Unset, drawn between 0.75 and 1.35."},
-		"scale": {"label": "Detail", "type": "num", "default": null,
+		"scale": {"label": "Detail", "type": "number", "default": null,
 			"blurb": "How fine the swirls and threads are: higher is finer. Unset, drawn between 0.8 and 1.25."},
-		"stretch": {"label": "Stretch", "type": "num", "default": null,
+		"stretch": {"label": "Stretch", "type": "number", "default": null,
 			"blurb": "How drawn out the threads are along the flow: 1 is not at all. Unset, drawn between 1.3 and 3.0."},
-		"crease": {"label": "Crease", "type": "num", "default": null,
+		"crease": {"label": "Crease", "type": "number", "default": null,
 			"blurb": "How sharp the ridges are: near 1 billowy, near 3 wiry filaments. Unset, drawn between 1.4 and 2.6."},
-		"hard": {"label": "Hardness", "type": "num", "default": null,
+		"hard": {"label": "Hardness", "type": "fraction", "default": null,
 			"blurb": "How cut a mass's edge is, 0 a soft haze and 1 a sharp front with a bright rim. Unset, drawn between 0.45 and 0.85."},
-		"thresh": {"label": "Threshold", "type": "num", "default": null,
+		"thresh": {"label": "Threshold", "type": "number", "default": null,
 			"blurb": "The density a mass's edge sits at: higher shrinks the masses toward their cores. Unset, drawn between 0.42 and 0.60."},
-		"haze": {"label": "Haze", "type": "num", "default": null,
+		"haze": {"label": "Haze", "type": "number", "default": null,
 			"blurb": "How much soft glow surrounds the masses past their edges. Unset, drawn between 0.10 and 0.22."},
-		"shadow": {"label": "Shadow", "type": "num", "default": null,
+		"shadow": {"label": "Shadow", "type": "number", "default": null,
 			"blurb": "How dark a mass falls on the side away from the wandering lamp. Unset, drawn between 1.4 and 2.6."},
-		"gain": {"label": "Overall glow", "type": "num", "default": null,
+		"gain": {"label": "Overall glow", "type": "number", "default": null,
 			"blurb": "Overall brightness of the field. Unset, drawn between 1.15 and 1.5."},
-		"sat": {"label": "Saturation", "type": "num", "default": 0.85,
+		"sat": {"label": "Saturation", "type": "fraction", "default": 0.85,
 			"blurb": "Color saturation of the masses, 0 to 1; the fringe color takes 0.9 of it."},
-		"val": {"label": "Brightness", "type": "num", "default": 1.0,
+		"val": {"label": "Brightness", "type": "fraction", "default": 1.0,
 			"blurb": "Brightness of each mass's color before the lighting, 0 to 1."},
 	}
 
@@ -1922,7 +1922,7 @@ class Vapor:
 		# Slow on both edges: this register drives the brightness and the flow rate, which look wrong if they track the
 		# waveform (a 3.0 attack is a third of a second, a flicker on music).
 		_energy = Nonlinear.flare(_energy, e_in, dt, 1.1, 0.35)
-		for pl in _plumes:
+		for pl: Variant in _plumes:
 			var raw := clampf(f.sample(float(pl.band)) * 1.25, 0.0, 1.0)
 			raw = maxf(raw, idle * (0.34 + 0.28 * sin(t * float(pl.breathe) + float(pl.ph.x))))
 			# The mass is almost steady: a plume's amplitude is the mass at its center and the body exists where mass beats
@@ -1945,7 +1945,7 @@ class Vapor:
 		# An onset kicks one plume: the loudest flares alone and decays, so a hit belongs to a place in the vapor.
 		if f.beat > _last_beat + 0.30:
 			var hot: Dictionary = _plumes[0]
-			for pl in _plumes:
+			for pl: Variant in _plumes:
 				if float(pl.amp) > float(hot.amp):
 					hot = pl
 			hot.kick = 1.0
@@ -1970,7 +1970,7 @@ class Vapor:
 		var glows := PackedFloat32Array()
 		var sat: float = _told_sat
 		var val: float = _told_val
-		for pl in _plumes:
+		for pl: Variant in _plumes:
 			var pos: Vector2 = pl.pos
 			xs.append(pos.x * half.x)
 			ys.append(pos.y * half.y)
@@ -2029,9 +2029,9 @@ class Rays:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Shafts", "type": "num", "default": 5,
+		"count": {"label": "Shafts", "type": "whole", "default": 5,
 			"blurb": "How many shafts of light angle down from above the frame, swaying slowly."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.52,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.52,
 			"blurb": "Color of the shafts, 0 to 1 around the wheel; they are pale."},
 	}
 
@@ -2060,7 +2060,7 @@ class Rays:
 
 	func draw(ci: CanvasItem, u: float) -> void:
 		var hue := _told_hue
-		for ry in _rays:
+		for ry: Variant in _rays:
 			var sway := sin(t * float(ry.sway) + float(ry.phase)) * 0.07
 			# Above the visible top, not on it: `half` is what the camera can see (see [method SceneView.visible_half]), so a
 			# shaft starting at -half.y begins on the exact edge of frame and the smallest camera move brings its end cap into
@@ -2092,7 +2092,7 @@ class Planet:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"hue": {"label": "Hue", "type": "num", "default": 0.6,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.6,
 			"blurb": "Base color of the planet, 0 to 1 around the wheel; the seed shifts it up to 0.3 either way."},
 	}
 
@@ -2145,9 +2145,9 @@ class Volumetric:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"mode": {"label": "Mode", "type": "txt", "default": "cloud",
+		"mode": {"label": "Mode", "type": "text", "default": "cloud",
 			"blurb": "What it builds: cloud (three or four billowing sunlit masses in the sky) or fog (a wide bank of haze receding into depth)."},
-		"hue": {"label": "Hue", "type": "num", "default": -1.0,
+		"hue": {"label": "Hue", "type": "number", "default": -1.0,
 			"blurb": "Tint of the sunlit side, 0 to 1 around the wheel, the shade 0.55 of a turn away; below 0, warm white and cool gray."},
 	}
 
@@ -2202,18 +2202,18 @@ class Volumetric:
 		var order := range(n)
 		order.sort_custom(_sunward)
 		var total := 0.0
-		for p in _puffs:
+		for p: Variant in _puffs:
 			total += float(p.dens)
 		# Walk from the sun inward; lit = exp(-K x fraction-of-the-cloud-already-passed). The fraction (not raw count) keeps
 		# the gradient the same whatever the puff count, so more puffs make the cloud denser, not uniformly black.
 		var cum := 0.0
-		for idx in order:
+		for idx: Variant in order:
 			_puffs[idx].lit = exp(-2.2 * (cum / maxf(total, 0.001)))
 			cum += float(_puffs[idx].dens)
 
 	## Whether puff [param a] stands nearer the sun than puff [param b] (indices): the order the light reaches them.
 	func _sunward(a: int, b: int) -> bool:
-		return _puffs[a].pos.dot(_sun) > _puffs[b].pos.dot(_sun)
+		return ((_puffs[a] as Dictionary)["pos"] as Vector3).dot(_sun) > ((_puffs[b] as Dictionary)["pos"] as Vector3).dot(_sun)
 
 	## Whether seen puff [param a] is farther than [param b]: drawn first.
 	func _farther(a: Dictionary, b: Dictionary) -> bool:
@@ -2222,7 +2222,7 @@ class Volumetric:
 	func update(f: AudioFeatures, dt: float, h: Vector2) -> void:
 		super(f, dt, h)
 		_energy = lerpf(_energy, clampf(f.energy, 0.0, 1.0), 1.0 - exp(-3.0 * dt))
-		for p in _puffs:
+		for p: Variant in _puffs:
 			var hm: Vector3 = p.home
 			hm.x += _driftx * dt                   # the field drifts across
 			p.home = hm
@@ -2244,13 +2244,13 @@ class Volumetric:
 			sun_c = Color.from_hsv(tint, 0.12, 1.0)
 			shad_c = Color.from_hsv(fposmod(tint + 0.55, 1.0), 0.4, 0.55)
 		var vis: Array = []
-		for p in _puffs:
+		for p: Variant in _puffs:
 			var d := _lens.depth(p.pos)
 			if d > _lens.near:
 				vis.append({"p": p, "d": d})
 		vis.sort_custom(_farther)        # far first (painter's)
 		var base_a := 0.30 if _mode == "fog" else 0.42
-		for it in vis:
+		for it: Variant in vis:
 			var p: Dictionary = it.p
 			var pr := _lens.project(p.pos)
 			var rad := float(p.r) * focal / float(it.d) * u
@@ -2272,9 +2272,9 @@ class Flare:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"hue": {"label": "Hue", "type": "num", "default": 0.58,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.58,
 			"blurb": "Color of the flare's source, 0 to 1 around the wheel; its ghost discs stray from -0.18 to +0.22 of it."},
-		"fisheye": {"label": "Fisheye", "type": "num", "default": 0.22,
+		"fisheye": {"label": "Fisheye", "type": "number", "default": 0.22,
 			"blurb": "How strongly a barrel distortion bows the source and its chain of discs outward; 0 leaves them straight."},
 	}
 
@@ -2329,7 +2329,7 @@ class Flare:
 		ci.draw_line(src_px - Vector2(diag * 0.95, 0), src_px + Vector2(diag * 0.95, 0),
 			Color.from_hsv(base_h, 0.25, 1.0, 0.09 * e), maxf(1.0, diag * 0.006), true)
 		# Ghosts along the source -> center -> far line.
-		for g in _ghosts:
+		for g: Variant in _ghosts:
 			var p := src * (1.0 - 2.0 * float(g.t))
 			var pp := _px(p, k_fish, u)
 			var col := Color.from_hsv(fposmod(base_h + float(g.hue_off), 1.0), float(g.sat), 1.0)
@@ -2351,17 +2351,17 @@ class Veil:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"floor": {"label": "Floor", "type": "num", "default": 0.12,
+		"floor": {"label": "Floor", "type": "fraction", "default": 0.12,
 			"blurb": "How much musical intensity, 0 to 1, it takes before the veil shows at all."},
-		"gain": {"label": "Gain", "type": "num", "default": 0.9,
+		"gain": {"label": "Gain", "type": "number", "default": 0.9,
 			"blurb": "How quickly the veil thickens as intensity rises past the floor."},
-		"max": {"label": "Max opacity", "type": "num", "default": 0.6,
+		"max": {"label": "Max opacity", "type": "fraction", "default": 0.6,
 			"blurb": "The most opaque the veil ever gets, 0 to 1."},
-		"hue": {"label": "Hue", "type": "num", "default": 0.58,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.58,
 			"blurb": "Tint of the veil, 0 to 1 around the wheel."},
-		"sat": {"label": "Saturation", "type": "num", "default": 0.05,
+		"sat": {"label": "Saturation", "type": "fraction", "default": 0.05,
 			"blurb": "Color saturation of the veil; near 0 it is white."},
-		"val": {"label": "Brightness", "type": "num", "default": 1.0,
+		"val": {"label": "Brightness", "type": "fraction", "default": 1.0,
 			"blurb": "Brightness of the veil's color, 0 to 1."},
 	}
 
@@ -2395,7 +2395,7 @@ class Veil:
 		var hue := _told_hue
 		var sat := _told_sat
 		var val := _told_val
-		for sc in Layer.squall_centers(t):
+		for sc: Variant in Layer.squall_centers(t):
 			Layer.puff(ci, Vector2(sc.x * half.x, sc.y * half.y) * u,
 				(0.55 + 0.45 * _coverage) * maxf(half.x, half.y) * u,
 				Color.from_hsv(hue, sat, val, va))
@@ -2410,11 +2410,11 @@ class Surface:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"hue": {"label": "Hue", "type": "num", "default": 0.54,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.54,
 			"blurb": "Color of the light pouring down from the surface, 0 to 1 around the wheel."},
-		"sun_x": {"label": "Sun position", "type": "num", "default": null,
+		"sun_x": {"label": "Sun position", "type": "signed", "default": null,
 			"blurb": "Where the distant sun glows across the top, as a fraction of the half-width (-1 left edge, 1 right). Unset, drawn between -0.45 and 0.45."},
-		"caustics": {"label": "Caustics", "type": "num", "default": 8,
+		"caustics": {"label": "Caustics", "type": "whole", "default": 8,
 			"blurb": "How many wavy bands of refracted light shimmer across the frame, packed toward the top and fading with depth."},
 	}
 
@@ -2462,7 +2462,7 @@ class Surface:
 		Layer.puff(ci, sunp, maxf(half.x, half.y) * u * 0.28, Color(1.0, 1.0, 1.0, 0.16 * lit))
 		# Caustics: drifting wavy bright bands - the refracted light-net - fading with depth.
 		var segs := 22
-		for ca in _caustics:
+		for ca: Variant in _caustics:
 			var yb: float = float(ca.y)
 			var fade := clampf(1.0 - float(ca.depth) * 0.85, 0.08, 1.0)
 			var a: float = float(ca.bright) * fade * lit * 0.5
@@ -2488,13 +2488,13 @@ class Kelp:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"hue": {"label": "Hue", "type": "num", "default": 0.48,
+		"hue": {"label": "Hue", "type": "fraction", "default": 0.48,
 			"blurb": "Color of the fronds and the floor's glows, 0 to 1 around the wheel; each frond and glow varies a little from it."},
-		"form": {"label": "Form", "type": "txt", "default": "kelp",
+		"form": {"label": "Form", "type": "text", "default": "kelp",
 			"blurb": "The growth habit: kelp (tall, wavy), grass (short, quick), fan (broad, stiff), whip (very tall, thin) or bulb (stubby, fat)."},
-		"fronds": {"label": "Fronds", "type": "num", "default": 14,
+		"fronds": {"label": "Fronds", "type": "whole", "default": 14,
 			"blurb": "How many fronds rise from the floor, swaying more toward their tips."},
-		"glows": {"label": "Glows", "type": "num", "default": 4,
+		"glows": {"label": "Glows", "type": "whole", "default": 4,
 			"blurb": "How many blurry bioluminescent lights pool near the floor, pulsing slowly."},
 	}
 
@@ -2551,7 +2551,7 @@ class Kelp:
 		# Blurry bioluminescent light-source glows pooled on the floor (drawn first, behind the fronds), each at its own depth:
 		# far ones bloom big and soft, near ones are tighter and brighter, so they diffuse unevenly. Smooth gaussian puffs, not
 		# stacked discs.
-		for g in _glows:
+		for g: Variant in _glows:
 			var pulse := 0.6 + 0.4 * sin(t * 0.6 + float(g.phase))
 			var gc := Vector2(float(g.x) * half.x, float(g.y) * half.y) * u
 			var near: float = float(g.near)
@@ -2565,7 +2565,7 @@ class Kelp:
 		# translucent (blurry silhouettes fading out into the water above).
 		var base_y := half.y * u
 		var segs := 12
-		for fr in _fronds:
+		for fr: Variant in _fronds:
 			var pts := PackedVector2Array()
 			var cols := PackedColorArray()
 			var col := Color.from_hsv(fposmod(_hue + float(fr.hue_off), 1.0), 0.55, 0.5 + 0.4 * lit)
@@ -2609,11 +2609,11 @@ const REGISTRY := {
 
 ## Build a layer by registry key, seeding it from `rng` with its constants baked in.
 static func make(key: String, rng: RandomNumberGenerator, cfg := {}) -> Base:
-	return REGISTRY[key].new(rng, cfg)
+	return (REGISTRY[key] as GDScript).new(rng, cfg)
 
 
-## What the layer [param key] can be told: every setting it reads off its config, as rows - `label`, `type` (num,
-## flag, txt, dict), `default` (null: drawn from the seed, or worked out, as the `blurb` says), the shared ones first.
+## What the layer [param key] can be told: every setting it reads off its config, as rows - `label`, `type` (a [Types]
+## name), `default` (null: drawn from the seed, or worked out, as the `blurb` says), the shared ones first.
 ## What a timeline's inspector builds its rows from ([SchemaForm]), and what an agent choosing a layer is shown.
 static func fields_of(key: String) -> Dictionary:
 	var out: Dictionary = Base.COMMON.duplicate(true)

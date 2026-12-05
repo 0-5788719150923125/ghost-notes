@@ -93,14 +93,14 @@ static func _write(out: PackedByteArray, v: Variant, at: Dictionary) -> void:
 			var keys: Array = d.keys().map(func(k: Variant) -> String: return str(k))
 			keys.sort()
 			_put_count(out, keys.size(), MAP_SHORT, MAP)
-			for k in keys:
+			for k: String in keys:
 				_put_key(out, String(k), at)
 				_write(out, d[k] if d.has(k) else d.get(_raw_key(d, String(k))), at)
 		TYPE_ARRAY, TYPE_PACKED_STRING_ARRAY, TYPE_PACKED_INT32_ARRAY, TYPE_PACKED_INT64_ARRAY, \
 				TYPE_PACKED_FLOAT32_ARRAY, TYPE_PACKED_FLOAT64_ARRAY:
 			var a: Array = Array(v)
 			_put_count(out, a.size(), LIST_SHORT, LIST)
-			for e in a:
+			for e: Variant in a:
 				_write(out, e, at)
 		_:
 			_put_text(out, str(v), at)
@@ -108,7 +108,7 @@ static func _write(out: PackedByteArray, v: Variant, at: Dictionary) -> void:
 
 # a key a map holds as something other than text (an int, read from JSON as a float), found by its text
 static func _raw_key(d: Dictionary, k: String) -> Variant:
-	for raw in d:
+	for raw: Variant in d:
 		if str(raw) == k:
 			return raw
 	return k

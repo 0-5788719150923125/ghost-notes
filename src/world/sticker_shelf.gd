@@ -26,7 +26,7 @@ func shelves() -> Array:
 func offers() -> Array:
 	var out: Array = []
 	_files.clear()
-	for c in StickerLibrary.characters():
+	for c: Variant in StickerLibrary.characters():
 		var d: Dictionary = c
 		var name := String(d["name"])
 		var about: Dictionary = d["about"]
@@ -36,7 +36,7 @@ func offers() -> Array:
 			% ["a thing - " if bool(about.get("thing", false)) else "", (d["poses"] as Array).size(),
 			"" if (d["poses"] as Array).size() == 1 else "s"], "tip": String(about.get("looks", name)), "shelf": "cast",
 				"picture": thumbs.of(_files[key]), "verbs": []})
-		for p in d["poses"]:
+		for p: Variant in d["poses"]:
 			var pk := "pose:%s/%s" % [name, String(p)]
 			_files[pk] = String(d["folder"]).path_join(String(p))
 			out.append({"key": pk, "name": "%s, %s" % [name, String(p).get_basename().replace("own_", "").replace("_", " ")],
@@ -64,5 +64,5 @@ func picture(key: String) -> Variant:
 
 
 func want_pictures(keys: Array) -> void:
-	for k in keys:
+	for k: Variant in keys:
 		thumbs.of(String(_files.get(String(k), "")))

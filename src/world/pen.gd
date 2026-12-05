@@ -67,7 +67,7 @@ const MOTION_DT := 0.1
 static func on_strokes(strokes: Array, t: float) -> Dictionary:
 	var prev := Vector2.INF
 	var prev_t1 := 0.0
-	for s in strokes:
+	for s: Variant in strokes:
 		var st: Dictionary = s
 		var pts: PackedVector2Array = st["points"]
 		if pts.is_empty():
@@ -184,7 +184,7 @@ static func _hold(k: int, seed: int) -> PackedFloat32Array:
 		if rng.randf() < ADJUST_SKIP:
 			continue
 		var out := PackedFloat32Array()
-		for most in [ADJUST_YAW, ADJUST_TILT, ADJUST_NIB, ADJUST_NIB]:
+		for most: Variant in [ADJUST_YAW, ADJUST_TILT, ADJUST_NIB, ADJUST_NIB]:
 			var r := rng.randf_range(-1.0, 1.0)
 			out.append(float(most) * signf(r) * pow(absf(r), 1.6))
 		return out

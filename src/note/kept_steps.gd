@@ -97,7 +97,7 @@ func _digest_of(p: String) -> String:
 ## What [param step] is made from, as it stands: each made step it needs -> its digest.
 func made_from(step: String) -> Dictionary:
 	var out := {}
-	for n in needs(step):
+	for n: Variant in needs(step):
 		if has(String(n)):
 			out[String(n)] = digest(String(n))
 	return out
@@ -138,7 +138,7 @@ func adopt() -> String:
 	if FileAccess.file_exists(dir.path_join(RECORD_FILE)) or not DirAccess.dir_exists_absolute(dir):
 		return ""
 	var all := {}
-	for st in steps():
+	for st: Variant in steps():
 		var s := String(st)
 		if has(s):
 			all[s] = {"by": "", "at": FileAccess.get_modified_time(file_of(s)), "digest": digest(s), "from": made_from(s),
@@ -176,7 +176,7 @@ func stale(step: String) -> bool:
 	var from: Variant = record(step).get("from")
 	if not (from is Dictionary):
 		return false
-	for n in from:
+	for n: Variant in from:
 		if has(String(n)) and digest(String(n)) != String((from as Dictionary)[n]):
 			return true
 	return false
@@ -203,16 +203,16 @@ func carry_over(edit: Callable, whole := true) -> String:
 	adopt()
 	var digests := {}
 	var made := {}
-	for st in steps():
+	for st: Variant in steps():
 		digests[String(st)] = digest(String(st))
-	for s in records():
+	for s: Variant in records():
 		made[s] = made_from(String(s))
 	var err := String(edit.call())
 	_digests.clear()
 	_changed()
 	# ...read again: [param edit] may have kept versions, which are records too
 	var all := records().duplicate(true)
-	for s in all:
+	for s: Variant in all:
 		if not (all[s] is Dictionary):
 			continue
 		var r: Dictionary = all[s]
@@ -222,7 +222,7 @@ func carry_over(edit: Callable, whole := true) -> String:
 			continue
 		var from: Dictionary = r["from"]
 		var now := made_from(String(s))
-		for n in from.keys():
+		for n: Variant in from.keys():
 			# ...a step it was made from by that step's digest; anything else a step says it is made from, by what it says now
 			if digests.has(n) and has(String(n)):
 				if str(from[n]) == str(digests[n]):
@@ -277,15 +277,15 @@ func keep_version(step: String, move := false) -> String:
 	if not list.is_empty() and String((list.back() as Dictionary).get("digest", "")) == now \
 			and DirAccess.dir_exists_absolute(base.path_join(String((list.back() as Dictionary).get("dir", "")))):
 		if move:
-			for f in files_of(step):
+			for f: Variant in files_of(step):
 				DirAccess.remove_absolute(String(f))
 		return ""
 	var n := 1
-	for v in list:
+	for v: Variant in list:
 		n = maxi(n, int(String((v as Dictionary).get("dir", "v0")).trim_prefix("v")) + 1)
 	var name := "v%03d" % n
 	DirAccess.make_dir_recursive_absolute(base.path_join(name))
-	for f in files_of(step):
+	for f: Variant in files_of(step):
 		var src := String(f)
 		if not FileAccess.file_exists(src):
 			continue
@@ -337,7 +337,7 @@ func restore(step: String, i: int) -> String:
 func step_versions(name_of := Callable()) -> Array:
 	var out: Array = []
 	# (every step with a record - what keeps its versions - whether or not the plan lists it now)
-	for st in records():
+	for st: Variant in records():
 		var s := String(st)
 		var vs := versions(s)
 		for i in vs.size():

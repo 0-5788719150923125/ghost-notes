@@ -452,7 +452,7 @@ static func emit(value: Variant, indent := 0) -> String:
 		var d := value as Dictionary
 		if d.is_empty():
 			return pad + "{}\n"
-		for k in d:
+		for k: Variant in d:
 			var key := _emit_key(str(k))
 			var v: Variant = d[k]
 			var flow := _flow(v)
@@ -468,7 +468,7 @@ static func emit(value: Variant, indent := 0) -> String:
 		var a := value as Array
 		if a.is_empty():
 			return pad + "[]\n"
-		for v in a:
+		for v: Variant in a:
 			if v is Dictionary and not (v as Dictionary).is_empty():
 				# `- key: value` with the rest of the map aligned beneath it: the item
 				# dash occupies the first two columns of the child's indent.
@@ -493,7 +493,7 @@ static func _flow(v: Variant) -> String:
 	if not (v is Array) or (v as Array).is_empty():
 		return ""
 	var parts: Array = []
-	for item in v as Array:
+	for item: Variant in v as Array:
 		match typeof(item):
 			TYPE_INT, TYPE_FLOAT, TYPE_BOOL, TYPE_NIL:
 				parts.append(_scalar(item))
@@ -572,7 +572,7 @@ static func _needs_quote(s: String) -> bool:
 	# reads as keys. Quoted, `\n` is escaped and the value round-trips.
 	if s.contains("\n") or s.contains("\r") or s.contains("\t"):
 		return true
-	for c in ["#", ":", "-", "[", "]", "{", "}", ",", "&", "*", "!", "|", ">", "%",
+	for c: String in ["#", ":", "-", "[", "]", "{", "}", ",", "&", "*", "!", "|", ">", "%",
 			"@", "`", "\"", "'", "\n", "\t"]:
 		if s.begins_with(c):
 			return true

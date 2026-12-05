@@ -40,9 +40,8 @@ const FIELDS := {
 const RULE_COL := Color(0.50, 0.66, 0.86, 0.78)
 const MARGIN_COL := Color(0.86, 0.36, 0.40, 0.8)
 
-var _paper := Color(0.95, 0.925, 0.87)
-var _ink := Color(0.11, 0.095, 0.085)
-var _seed := 0
+## What the page drawn shares with the parts beside it ([PageDrawing]): the seed, paper and ink, the glow, the page targets.
+var drawing := PageDrawing.new()
 var _seed_hue := 0.0             # where the sentence rainbow starts, per session
 
 var _vps: Array = []             # 4 page SubViewports
@@ -52,8 +51,6 @@ var _canvases: Array = []
 var _glows: Array = []
 var _glow_canvases: Array = []
 var _slot_glow := ["?", "?", "?", "?"]
-var _glow := 0.2
-var _slot_page := [-1, -1, -1, -1]
 var _slot_state := ["", "", "", ""]
 var _laid: Object = null         # the layout the page targets were last given pages of
 ## Where a pen writes the pages (the part that answers `page_ink`; null: the words are set): each target's paper, ink and
@@ -66,26 +63,29 @@ var _slot_wet: Array = [[], [], [], []]
 var _scale := 1.0
 
 
-## This page, for a part that answers its questions and draws with its paper and ink.
-func the_page() -> Object:
-	return self
+## The ink, the seed and which page each target shows ([member drawing]), by the names a test and a probe reach them by.
+var _ink: Color:
+	get: return drawing.ink
+	set(v): drawing.ink = v
+var _seed: int:
+	get: return drawing.seed
+	set(v): drawing.seed = v
+var _slot_page: Array:
+	get: return drawing.page_of
 
 
-## The pages typeset (the part that answers `the_pages`): what each page prints and where the reading is.
-var typeset: Object:
-	get:
-		if _typeset == null and format != null:
-			_typeset = format.answerer("the_pages")
-		return _typeset
-var _typeset: Object = null
+## What this page shares, for a part that answers its questions and draws with its paper and ink.
+func the_page() -> PageDrawing:
+	return drawing
 
-## The bound book (the part that answers `the_bound_book`): which pages its leaves show.
-var bound: Object:
-	get:
-		if _bound == null and format != null:
-			_bound = format.answerer("the_bound_book")
-		return _bound
-var _bound: Object = null
+
+## The pages typeset (what the part that answers `the_pages` shares): what each page prints and where the reading is.
+var pages: TypesetPages
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+func took_parts() -> void:
+	pages = format.asked("the_pages")
 
 
 ## The part that answers book question [param q] (a hand's, a pop-up book's: its method of that name), null where none does
@@ -136,6 +136,7 @@ func mount(st: SubViewport) -> void:
 		vp.add_child(c)
 		_vps.append(vp)
 		_canvases.append(c)
+		drawing.pictures.append(vp.get_texture())
 		if _pen == null:
 			var gv := SubViewport.new()
 			gv.size = vp.size
@@ -149,11 +150,12 @@ func mount(st: SubViewport) -> void:
 			gv.add_child(gc)
 			_glows.append(gv)
 			_glow_canvases.append(gc)
-	_glow = float(setting("glow"))
+			drawing.lit.append(gv.get_texture())
+	drawing.glow = float(setting("glow"))
 
 
 func settings_changed() -> void:
-	_glow = float(setting("glow"))
+	drawing.glow = float(setting("glow"))
 
 
 ## A page target's writing, under its pictures: its paper ([PaperCanvas]), the pen's ink over it ([InkPicture.PageLayer]) and the
@@ -174,12 +176,13 @@ func _ink_layers(vp: SubViewport, k: float) -> Array:
 
 func begin_session() -> void:
 	super.begin_session()
-	_seed = format.feed.session_seed()
-	_seed_hue = float(hash([_seed, "hue"]) & 0xFFFF) / 65535.0
-	var roll := BookKit.roll(_seed)
-	_paper = BookKit.white_paper(_seed) if String(setting("paper")) == "white" else roll["paper"]
+	var seed := format.feed.session_seed()
+	drawing.seed = seed
+	_seed_hue = float(hash([seed, "hue"]) & 0xFFFF) / 65535.0
+	var roll := BookKit.roll(seed)
+	drawing.paper = BookKit.white_paper(seed) if String(setting("paper")) == "white" else roll["paper"]
 	var ink := String(setting("ink"))
-	_ink = roll["ink"] if ink.is_empty() else HandLayout.ink_color(ink)
+	drawing.ink = roll["ink"] if ink.is_empty() else HandLayout.ink_color(ink)
 	_redraw_all()
 
 
@@ -188,15 +191,15 @@ func release() -> void:
 	_redraw_all()
 
 
-func bind_captions(subs) -> bool:
+func bind_captions(subs: Variant) -> bool:
 	super.bind_captions(subs)
 	_redraw_all()
 	return false
 
 
-func advance(_features, delta: float, bookend: float) -> void:
+func advance(_features: Variant, delta: float, bookend: float) -> void:
 	super.advance(_features, delta, bookend)
-	if typeset._layout != null:
+	if pages.layout != null:
 		_refresh_pages()
 
 
@@ -208,43 +211,13 @@ func _redraw_all() -> void:
 		_slot_wet[i] = []
 
 
-## A page target for each page again once the pages are typeset again.
+## Every page target drawn again once the pages are typeset again (the leaves give the targets out afresh, [method
+## PageDrawing.picture_of]; what each shows names its page, so a target given another is drawn again too).
 func _take_layout() -> void:
-	if typeset._layout == _laid:
+	if pages.layout == _laid:
 		return
-	_laid = typeset._layout
-	for i in 4:
-		_slot_page[i] = -1
-		_slot_state[i] = ""
-		_slot_glow[i] = "?"
-		_slot_dry[i] = -2
-		_slot_wet[i] = []
-
-
-## The texture showing [param page], giving it a page target if it has none. The four slots are enough by
-## construction (see the class note); a slot is reused from a page no longer asked for, oldest first.
-func _page_tex(page: int) -> Texture2D:
-	_take_layout()
-	var s := _slot_page.find(page)
-	if s < 0:
-		var need: Array = bound._needed_pages()
-		for i in 4:
-			if not need.has(int(_slot_page[i])):
-				s = i
-				break
-		if s < 0:
-			s = 0
-		_slot_page[s] = page
-		_slot_state[s] = ""
-		_slot_glow[s] = "?"
-	return (_vps[s] as SubViewport).get_texture()
-
-
-## The lit letters of [param page] alone, beside its page target ([method _page_tex], asked first): none where a pen writes the
-## pages.
-func _glow_tex(page: int) -> Texture2D:
-	var s := _slot_page.find(page)
-	return (_glows[s] as SubViewport).get_texture() if s >= 0 and s < _glows.size() else null
+	_laid = pages.layout
+	_redraw_all()
 
 
 ## (asked of the part that answers `book_refresh_pages`, else the page's own, [method _refresh_pages_own])
@@ -253,7 +226,7 @@ func _refresh_pages() -> void:
 	if not _frame_answers_taken:
 		_take_frame_answers()
 	if _refresh_by != null:
-		_refresh_by.book_refresh_pages()
+		_refresh_by.call(&"book_refresh_pages")
 	else:
 		_refresh_pages_own()
 
@@ -264,9 +237,9 @@ func _refresh_pages_own() -> void:
 	if _pen != null:
 		_refresh_written()
 		return
-	var r: Dictionary = typeset._reading()
+	var r := pages.reading()
 	for i in 4:
-		var page := int(_slot_page[i])
+		var page := int(drawing.page_of[i])
 		var c: PageCanvas = _canvases[i]
 		var hl := _highlight_for(page, r)
 		# the page sits inside the margin: past its outer edge (left, on a left-hand page) and
@@ -300,7 +273,7 @@ func _refresh_pages_own() -> void:
 func _refresh_written() -> void:
 	var k := _scale
 	for i in 4:
-		var page := int(_slot_page[i])
+		var page := int(drawing.page_of[i])
 		var layers: Array = _inks[i]
 		var at := Vector2(_page_pad() if page % 2 == 0 else 0.0, _page_pad_top()) * k
 		var changed := false
@@ -315,7 +288,7 @@ func _refresh_written() -> void:
 			changed = true
 		var laid: InkPicture.Laid = format.asked("page_ink", [page, k], null) if page >= 0 else null
 		var written := float(format.asked("page_written", [page], 0.0)) if page >= 0 else 0.0
-		changed = (layers[1] as InkPicture.PageLayer).show_ink(laid, written, _ink) or changed
+		changed = (layers[1] as InkPicture.PageLayer).show_ink(laid, written, drawing.ink) or changed
 		var sketches: Array = format.asked("page_sketches", [page], []) if page >= 0 else []
 		if sketches != _slot_wet[i]:
 			_slot_wet[i] = sketches
@@ -337,8 +310,8 @@ func _refresh_written() -> void:
 
 ## Page [param page]'s paper under a pen's ink: the paper, its rules and margin.
 func draw_paper_under(ci: CanvasItem, page: int) -> void:
-	var lay: BookLayout = typeset._layout if typeset != null else null
-	ci.draw_rect(Rect2(Vector2.ZERO, BookLayout.PAGE), _paper)
+	var lay: BookLayout = pages.layout if pages != null else null
+	ci.draw_rect(Rect2(Vector2.ZERO, BookLayout.PAGE), drawing.paper)
 	if lay != null and page >= 0 and page < lay.pages.size():
 		_draw_paper(ci, lay.pages[page])
 
@@ -347,7 +320,7 @@ func draw_paper_under(ci: CanvasItem, page: int) -> void:
 func draw_sketches(ci: CanvasItem, page: int, sketches: Array) -> void:
 	# (the spread's pixels: a right-hand leaf's lies past a page's width)
 	var dx := -BookLayout.PAGE.x if page % 2 == 1 else 0.0
-	for d in sketches:
+	for d: Variant in sketches:
 		_draw_sketched(ci, d as Dictionary, dx)
 	ci.draw_set_transform(Vector2.ZERO)
 
@@ -355,7 +328,7 @@ func draw_sketches(ci: CanvasItem, page: int, sketches: Array) -> void:
 ## A drawing as far as the nib has swept it ([param d]: its `sketch` key, its `rect` in the spread's pixels, the `nib` and
 ## the `rows` it sweeps): the rows above the nib's whole, its own row to where the nib is - all of it once `done`.
 func _draw_sketched(ci: CanvasItem, d: Dictionary, dx: float) -> void:
-	var tex: Texture2D = typeset._sketch_texture_for(String(d["sketch"]))
+	var tex := pages.pictures.sketch_of(String(d["sketch"]), drawing.ink)
 	if tex == null:
 		return
 	ci.draw_set_transform(Vector2.ZERO)
@@ -393,7 +366,7 @@ static func _sketch_part(ci: CanvasItem, tex: Texture2D, box: Rect2, part: Rect2
 
 
 func _highlight_for(page: int, r: Dictionary) -> Dictionary:
-	var lay: BookLayout = typeset._layout
+	var lay := pages.layout
 	if r.is_empty() or page < 0 or page >= lay.pages.size():
 		return {}
 	var pg: Dictionary = lay.pages[page]
@@ -403,11 +376,10 @@ func _highlight_for(page: int, r: Dictionary) -> Dictionary:
 	var lo := int(ws[0])
 	var hi := int(ws[ws.size() - 1])
 	var li := int(r["layout"])
-	var subs = typeset._subs
-	var now: float = subs.now() if subs != null and is_instance_valid(subs) else 0.0
+	var now := heard_now(pages.subs, 0.0)
 	# Glowing here if the voice is on this page, or has just left it and the trail is still cooling;
 	# otherwise the page is settled and never redraws.
-	var cooling := li > hi and now - float(typeset._lay_t.get(hi, -1e9)) < BookKit.TRAIL_TAU * 4.0
+	var cooling := li > hi and now - float(pages.lay_t.get(hi, -1e9)) < BookKit.TRAIL_TAU * 4.0
 	if li < lo or (li > hi and not cooling):
 		return {"read": li} if li > hi else {}
 	# Quantized, so a page redraws some twenty times a second while its trail cools.
@@ -435,8 +407,8 @@ static func _letter_lit(k: int, n: int, said: bool, now: float, frac: float, t0:
 ## The color letter [param k] of word [param i] is lit in at [param now], at [param value]: its voice's hue stepping along the
 ## text, its saturation the subtitles' wave (two slow incommensurate ripples).
 func _lit_color(i: int, k: int, now: float, value: float) -> Color:
-	var char0: PackedInt32Array = typeset._char0
-	var voice_of: PackedInt32Array = typeset._voice_of
+	var char0 := pages.char0
+	var voice_of := pages.voice_of
 	var at := char0[i] + k if i < char0.size() else k
 	var hue := Scheme.voice_hue(_seed_hue + float(at) * BookKit.HUE_STEP, voice_of[i] if i < voice_of.size() else 0)
 	var wave := 0.5 + 0.35 * sin(float(at) * 0.21 - now * 0.9) + 0.15 * sin(float(at) * 0.36 + now * 0.45)
@@ -460,16 +432,16 @@ func _draw_glyph(ci: CanvasItem, gl: Dictionary, fs: int, i: int, base: Vector2,
 ## The letters lit on page [param page] under [param hl], alone on nothing: each where the page prints it, in its hue at full
 ## value, as opaque as it is lit - what a leaf keeps the hue of and lets shine ([constant BoundBookPart.LEAF_SHADER]).
 func draw_glow(ci: CanvasItem, page: int, hl: Dictionary) -> void:
-	var lay: BookLayout = typeset._layout
+	var lay := pages.layout
 	var li := int(hl.get("word", -1))
 	var alpha := float(hl.get("alpha", 0.0))
 	if lay == null or page < 0 or page >= lay.pages.size() or li < 0 or alpha <= 0.0:
 		return
-	var lay_t: Dictionary = typeset._lay_t
-	var lay_t0: Dictionary = typeset._lay_t0
+	var lay_t := pages.lay_t
+	var lay_t0 := pages.lay_t0
 	var now := float(hl.get("now", 0.0))
 	var frac := float(hl.get("frac", 0.0))
-	for wi in lay.pages[page]["words"]:
+	for wi: Variant in lay.pages[page]["words"]:
 		var i := int(wi)
 		if i > li or (i < li and now - float(lay_t.get(i, -1e9)) > BookKit.TRAIL_TAU * 4.0):
 			continue
@@ -478,7 +450,7 @@ func draw_glow(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 		var fs := int(w["fs"])
 		var t0 := float(lay_t0.get(i, now))
 		var t1 := float(lay_t.get(i, now))
-		for gl in _glyphs(lay.face(int(w["emph"])), text, fs):
+		for gl: Variant in _glyphs(lay.face(int(w["emph"])), text, fs):
 			var g := _letter_lit(int(gl["start"]), text.length(), i < li, now, frac, t0, t1)
 			if g > 0.01:
 				_draw_glyph(ci, gl, fs, i, w["base"], int(w["page"]), Color(_lit_color(i, int(gl["start"]), now, 1.0), g * alpha))
@@ -495,21 +467,21 @@ func draw_page(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 
 ## Draw page [param page] of the layout onto [param ci].
 func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
-	var lay: BookLayout = typeset._layout
+	var lay := pages.layout
 	if _pen != null:
 		# written: the paper and the ink are the layers under ([method _ink_layers]); here, what lies on them
 		if lay != null and page >= 0 and page < lay.pages.size():
-			for im in lay.pages[page]["images"]:
+			for im: Variant in lay.pages[page]["images"]:
 				if not bool((im as Dictionary).get("sketch", false)):
 					_draw_image(ci, im)
 			_draw_overlay(ci, lay.pages[page])
 		return
 	var size := BookLayout.PAGE
-	ci.draw_rect(Rect2(Vector2.ZERO, size), _paper)
+	ci.draw_rect(Rect2(Vector2.ZERO, size), drawing.paper)
 	if lay == null or page < 0 or page >= lay.pages.size():
 		return
-	var lay_t: Dictionary = typeset._lay_t
-	var lay_t0: Dictionary = typeset._lay_t0
+	var lay_t := pages.lay_t
+	var lay_t0 := pages.lay_t0
 	var pg: Dictionary = lay.pages[page]
 	_draw_paper(ci, pg)
 	var alpha := float(hl.get("alpha", 0.0))
@@ -517,12 +489,12 @@ func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 	var read := int(hl.get("read", -1))
 	var now := float(hl.get("now", 0.0))
 	var frac := float(hl.get("frac", 0.0))
-	for wi in pg["words"]:
+	for wi: Variant in pg["words"]:
 		var w: Dictionary = lay.words[int(wi)]
 		var ink := _ink_for(w)
 		var i := int(wi)
 		if read >= 0 and i < read:
-			ink = ink.lerp(_paper, 0.12)          # read: the faintest lift of ITS ink - a voice's color stays its color
+			ink = ink.lerp(drawing.paper, 0.12)          # read: the faintest lift of ITS ink - a voice's color stays its color
 		var font := lay.face(int(w["emph"]))
 		var text := String(w["text"])
 		var fs := int(w["fs"])
@@ -537,7 +509,7 @@ func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 		var t1 := float(lay_t.get(i, now))
 		var n := text.length()
 		var base: Vector2 = w["base"]
-		for gl in _glyphs(font, text, fs):
+		for gl: Variant in _glyphs(font, text, fs):
 			var k := int(gl["start"])
 			var col := ink
 			if lit:
@@ -546,11 +518,11 @@ func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 					col = ink.lerp(_lit_color(i, k, now, LIT_INK), g * alpha)
 			_draw_glyph(ci, gl, fs, i, base, int(w["page"]), col)
 		_decorate_word(ci, i, w, ink)
-	for lb in pg["labels"]:
+	for lb: Variant in pg["labels"]:
 		var l: Dictionary = lb
 		var lf := lay.face(int(l["emph"]))
 		var ha := int(l.get("halign", HORIZONTAL_ALIGNMENT_CENTER))
-		var lcol := Color(_ink, float(l.get("tone", 1.0)))
+		var lcol := Color(drawing.ink, float(l.get("tone", 1.0)))
 		if l.has("rule"):
 			# a short rule, over a page's footnotes
 			ci.draw_line(l["pos"], (l["pos"] as Vector2) + Vector2(float(l["rule"]), 0.0), lcol, 1.6, true)
@@ -563,7 +535,7 @@ func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 				lx += (float(l["align_w"]) - tw) * 0.5
 			_underline(ci, Vector2(lx, (l["pos"] as Vector2).y + float(l["fs"]) * 0.2), tw, lcol,
 				hash(l["text"]))
-	for im in pg["images"]:
+	for im: Variant in pg["images"]:
 		_draw_image(ci, im)
 	_draw_overlay(ci, pg)
 	# No page numbers: this chapter does not start on page 2 of the real book, and a wrong folio is worse
@@ -610,12 +582,12 @@ func _draw_image_own(ci: CanvasItem, im: Dictionary) -> void:
 	if bool(im.get("sketch", false)):
 		_draw_sketch(ci, im)
 		return
-	var tex: Texture2D = typeset._texture_for(String(im["key"]))
+	var tex := pages.pictures.texture_for(String(im["key"]))
 	if tex == null:
 		# Not yet painted: a quiet frame holding the description, so the page shows where the picture goes.
-		ci.draw_rect(rect, Color(_ink, 0.035))
-		ci.draw_rect(rect.grow(-10.0), Color(_ink, 0.22), false, 1.5)
-		var f: Font = (typeset._layout as BookLayout).face(1)
+		ci.draw_rect(rect, Color(drawing.ink, 0.035))
+		ci.draw_rect(rect.grow(-10.0), Color(drawing.ink, 0.22), false, 1.5)
+		var f: Font = pages.layout.face(1)
 		var pad := 34.0
 		var lines := maxi(1, int((rect.size.y - pad * 2.0 - 26.0) / 28.0))
 		var est := mini(lines, int(ceil(f.get_string_size(String(im["prompt"]),
@@ -623,7 +595,7 @@ func _draw_image_own(ci: CanvasItem, im: Dictionary) -> void:
 		ci.draw_multiline_string(f, rect.position + Vector2(pad,
 			maxf(pad + 26.0, rect.size.y * 0.5 - float(est) * 14.0 + 20.0)),
 			String(im["prompt"]), HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - pad * 2.0, 22,
-			lines, Color(_ink, 0.45))
+			lines, Color(drawing.ink, 0.45))
 		return
 	# Cover, not contain: the picture fills its plate and the spare axis is cropped evenly.
 	var ts := Vector2(tex.get_size())
@@ -636,13 +608,13 @@ func _draw_image_own(ci: CanvasItem, im: Dictionary) -> void:
 		var h := ts.x / want
 		src = Rect2(0.0, (ts.y - h) * 0.5, ts.x, h)
 	ci.draw_texture_rect_region(tex, rect, src)
-	ci.draw_rect(rect, Color(_ink, 0.25), false, 1.0)
+	ci.draw_rect(rect, Color(drawing.ink, 0.25), false, 1.0)
 
 
 ## A sketch: the drawing's ink laid on the page, contained in its rect (never cropped) and nothing at all
 ## until it exists.
 func _draw_sketch(ci: CanvasItem, im: Dictionary) -> void:
-	var tex: Texture2D = typeset._sketch_texture_for(String(im["key"]))
+	var tex := pages.pictures.sketch_of(String(im["key"]), drawing.ink)
 	if tex == null:
 		return
 	var rect: Rect2 = im["rect"]
@@ -658,7 +630,7 @@ func _draw_sketch(ci: CanvasItem, im: Dictionary) -> void:
 func _page_pad() -> float:
 	if not _frame_answers_taken:
 		_take_frame_answers()
-	return _pad_by.book_page_pad() if _pad_by != null else _page_pad_own()
+	return _pad_by.call(&"book_page_pad") if _pad_by != null else _page_pad_own()
 
 
 ## Pixels of transparent margin around a page texture, past its outer and top/bottom edges: room for
@@ -671,7 +643,7 @@ func _page_pad_own() -> float:
 func _page_pad_top() -> float:
 	if not _frame_answers_taken:
 		_take_frame_answers()
-	return _pad_top_by.book_page_pad_top() if _pad_top_by != null else _page_pad_top_own()
+	return _pad_top_by.call(&"book_page_pad_top") if _pad_top_by != null else _page_pad_top_own()
 
 
 ## ...past its top edge, and its bottom one. Separate because what hangs off a page need not hang off
@@ -703,7 +675,7 @@ func _draw_paper(ci: CanvasItem, pg: Dictionary) -> void:
 ## breath of shading toward the spine (the paper turns away from the light into the gutter).
 func _draw_paper_own(ci: CanvasItem, pg: Dictionary) -> void:
 	var size := BookLayout.PAGE
-	var ruled: Dictionary = typeset._layout.ruling() if typeset != null and typeset._layout != null else {}
+	var ruled: Dictionary = pages.layout.ruling() if pages != null and pages.layout != null else {}
 	if not ruled.is_empty():
 		var y := float(ruled["header"])
 		var first := true
@@ -731,7 +703,7 @@ const GUTTER_SHADE_WIDE := 90.0
 func _page_state(_page: int) -> String:
 	if not _frame_answers_taken:
 		_take_frame_answers()
-	return _state_by.book_page_state(_page) if _state_by != null else _page_state_own(_page)
+	return _state_by.call(&"book_page_state", _page) if _state_by != null else _page_state_own(_page)
 
 
 ## Anything else a page's picture depends on, so the page redraws when it changes. Nothing, in print.
@@ -747,7 +719,7 @@ func _ink_for(_w: Dictionary) -> Color:
 
 ## The color word [param _w] is set in. One ink, in print.
 func _ink_for_own(_w: Dictionary) -> Color:
-	return _ink
+	return drawing.ink
 
 
 ## (asked of the part that answers `book_glyph_xform`, else the page's own, [method _glyph_xform_own])
@@ -807,7 +779,7 @@ func _underline_own(ci: CanvasItem, at: Vector2, width: float, col: Color, _salt
 ## A written page target's paper, under the pen's ink ([method draw_paper_under]).
 class PaperCanvas:
 	extends Node2D
-	var book = null
+	var book: BookPagePart = null
 	var page := -1
 
 	func _draw() -> void:
@@ -818,7 +790,7 @@ class PaperCanvas:
 ## A written page target's sketches, over the pen's ink ([method draw_sketches]).
 class SketchCanvas:
 	extends Node2D
-	var book = null
+	var book: BookPagePart = null
 	var page := -1
 	var shown: Array = []
 
@@ -831,7 +803,7 @@ class SketchCanvas:
 ## which highlight it shows; the page part does the drawing.
 class PageCanvas:
 	extends Node2D
-	var book = null
+	var book: BookPagePart = null
 	var page := -1
 	var hl := {}
 
@@ -843,7 +815,7 @@ class PageCanvas:
 ## A page's lit letters alone ([method BookPagePart.draw_glow]).
 class GlowCanvas:
 	extends Node2D
-	var book = null
+	var book: BookPagePart = null
 	var page := -1
 	var hl := {}
 

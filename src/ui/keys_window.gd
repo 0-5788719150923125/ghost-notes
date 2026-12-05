@@ -146,7 +146,7 @@ func _section(into: VBoxContainer, section: Array) -> void:
 	grid.add_theme_constant_override("h_separation", 16)
 	grid.add_theme_constant_override("v_separation", 3)
 	box.add_child(grid)
-	for pair in section[1]:
+	for pair: Variant in section[1]:
 		var key := Label.new()
 		key.text = String(pair[0])
 		key.add_to_group(&"keys_window_key")
@@ -165,7 +165,7 @@ func _line_up(column: VBoxContainer) -> void:
 	var keys := column.find_children("*", "Label", true, false).filter(func(l: Node) -> bool:
 		return l.is_in_group(&"keys_window_key"))
 	var wide := 0.0
-	for l in keys:
+	for l: Variant in keys:
 		wide = maxf(wide, (l as Label).get_minimum_size().x)
-	for l in keys:
+	for l: Variant in keys:
 		(l as Label).custom_minimum_size.x = wide

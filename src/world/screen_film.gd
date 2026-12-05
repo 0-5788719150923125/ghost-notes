@@ -232,7 +232,7 @@ func _take(i: int) -> Image:
 	_lock.lock()
 	var img: Image = _frames.get(i)
 	if img != null:
-		for key in _frames.keys():
+		for key: Variant in _frames.keys():
 			if int(key) < i:
 				_frames.erase(key)
 		_from = i

@@ -124,7 +124,7 @@ func work_plan_state(when: Array) -> Dictionary:
 ## The table's own fields of [param state] taken up: a painter made for this twin from the one handed, a member in the one's
 ## place.
 func work_adopt_plan(state: Dictionary) -> void:
-	for f in state:
+	for f: Variant in state:
 		if not PLAN_FIELDS.has(f):
 			continue
 		var v: Variant = state[f]
@@ -172,7 +172,7 @@ func work_spot() -> Vector3:
 ## says the table's own clock (`now`): after a scrub it is neither the report's `time` nor the rail's.
 func drawn_report(t: float) -> Array:
 	var out: Array = []
-	for wi in _first_drawn:
+	for wi: Variant in _first_drawn:
 		var wk: Dictionary = work.works[wi]
 		var x := work._world_of(wk["node"])
 		var x0: Transform3D = _first_drawn[wi]
@@ -182,7 +182,7 @@ func drawn_report(t: float) -> Array:
 			continue
 		var ch := "w%d:pose" % wi
 		var acting := false
-		for e in work._chan.get(ch, []):
+		for e: Variant in work._chan.get(ch, []):
 			acting = acting or (float((e as Dictionary)["s0"]) <= t and float((e as Dictionary)["s1"]) >= t)
 		var r := {"part": String(wk["name"]), "thing": String((work.things[int(wk["thing"])] as Dictionary)["name"]),
 			"kind": String(wk["kind"]),

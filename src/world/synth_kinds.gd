@@ -14,7 +14,7 @@ static func dtmf(s: Synth, r: Dictionary, item: Dictionary, to: Vector2) -> void
 	var digit := int(item.get("digit", 5))
 	var row := clampi(digit / 3, 0, (r["rows"] as Array).size() - 1)
 	var col := digit % (r["cols"] as Array).size()
-	for f in [float(r["rows"][row]), float(r["cols"][col])]:
+	for f: Variant in [float(r["rows"][row]), float(r["cols"][col])]:
 		s.kit.sine(f, s._val(r["decay"], item), s._val(r["amp"], item), to)
 
 
@@ -58,7 +58,7 @@ static func molded(s: Synth, r: Dictionary, item: Dictionary, to: Vector2) -> vo
 	var size := clampf(float(item.get("size", 0.02)), 0.004, 0.08)
 	var f := float(r["f"]) * pow(0.018 / size, 0.55) * lerpf(0.85, 1.2, s.kit.rand())
 	var amp := float(r["amp"]) * strength
-	for m in (r["modes"] as Array):
+	for m: Variant in (r["modes"] as Array):
 		var mode: Array = m
 		s.kit.sine(minf(f * float(mode[0]), 9500.0), float(r["decay"]) * float(mode[2]), amp * float(mode[1]), to)
 	s.kit.burst(minf(f * 1.6, 9000.0), 1.4, float(r["decay"]) * 0.5, amp * float(r["noise"]), to)
@@ -86,7 +86,7 @@ static func hit(s: Synth, r: Dictionary, sounds: Dictionary, item: Dictionary, t
 		return
 	var size := clampf(float(item.get("size", 0.02)), 0.004, 0.08)
 	var f := float(r["f"]) * pow(0.018 / size, 0.6) * lerpf(0.88, 1.14, s.kit.rand())
-	for m in (r["modes"] as Array):
+	for m: Variant in (r["modes"] as Array):
 		var mode: Array = m
 		if v >= float(mode[2]):
 			s.kit.sine(minf(f * float(mode[0]) * lerpf(0.97, 1.03, s.kit.rand()), 9800.0), float(r["decay"]) * float(mode[3]), amp

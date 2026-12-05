@@ -295,7 +295,7 @@ func _shape_page() -> void:
 	_page_mat.set_shader_parameter("place", place)
 	_turn_mat.set_shader_parameter("place", place)
 	_shown = ""
-	for m in _over:
+	for m: Variant in _over:
 		(m as MeshInstance3D).set_meta("shape", "")
 
 
@@ -307,14 +307,14 @@ func _dress_make() -> void:
 	var top: Node3D = _geo.get("page_node")
 	if top != null and is_instance_valid(top):
 		top.visible = false
-	for n in _geo.get("stack", []):
+	for n: Variant in _geo.get("stack", []):
 		if is_instance_valid(n):
 			for mi in (n as Node).find_children("*", "MeshInstance3D", true, false):
 				(mi as MeshInstance3D).material_override = _over_mat
 	if not _own:
 		return
-	for pair in [["head", _binding], ["under", _board]]:
-		for mi in _geo.get(pair[0], []):
+	for pair: Variant in [["head", _binding], ["under", _board]]:
+		for mi: Variant in _geo.get(pair[0], []):
 			if is_instance_valid(mi):
 				var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
 				if mat != null:
@@ -334,7 +334,7 @@ static func place(b: Dictionary) -> Dictionary:
 	if node == null:
 		return b
 	var pages: Array = []
-	for w in b.get("works", []):
+	for w: Variant in b.get("works", []):
 		if (w as Dictionary).get("work") is Dictionary and ((w as Dictionary)["work"] as Dictionary).has("sheet"):
 			pages.append({"node": w["node"], "box": _box_in(w["node"], node)})
 	if pages.is_empty():
@@ -342,7 +342,7 @@ static func place(b: Dictionary) -> Dictionary:
 	pages.sort_custom(func(p: Dictionary, q: Dictionary) -> bool: return (p["box"] as AABB).end.y > (q["box"] as AABB).end.y)
 	var sheet: AABB = pages[0]["box"]
 	var page_nodes := {}
-	for p in pages:
+	for p: Variant in pages:
 		page_nodes[p["node"]] = true
 	var head: Array = []
 	var under: Array = []
@@ -388,7 +388,7 @@ static func _box_in(n: Node, top: Node3D) -> AABB:
 	var first := true
 	var list: Array = [n] if n is MeshInstance3D else []
 	list.append_array(n.find_children("*", "MeshInstance3D", true, false))
-	for mi in list:
+	for mi: Variant in list:
 		var m := mi as MeshInstance3D
 		if m.mesh == null:
 			continue

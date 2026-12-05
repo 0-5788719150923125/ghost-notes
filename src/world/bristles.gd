@@ -200,7 +200,7 @@ static func _core(g: Props.Tris, hw: float, hd: float, L: float, row: Dictionary
 	# its top closed
 	var top: Array = rings[CORE_STEPS]
 	var mid := Vector3.ZERO
-	for q in top:
+	for q: Variant in top:
 		mid += (q as Array)[0]
 	mid /= float(top.size())
 	for k in CORE_SIDES:

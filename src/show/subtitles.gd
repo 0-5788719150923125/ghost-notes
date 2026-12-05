@@ -116,13 +116,13 @@ static func glitch_front(spans: Array, t: float) -> float:
 		return 0.0
 	var first: Array = spans[0]
 	var pts: Array = [Vector2(float(first[2]) - GLITCH_EARLY, float(first[0]))]
-	for sp in spans:
+	for sp: Variant in spans:
 		var w: Array = sp
 		var n := int(w[1])
 		var at := maxf(settle_at(float(w[2]), float(w[3]), n, n), pts[pts.size() - 1].x + 1e-3)
 		pts.append(Vector2(at, maxf(float(int(w[0]) + n), pts[pts.size() - 1].y)))
 	var hull: Array = []
-	for p in pts:
+	for p: Variant in pts:
 		while hull.size() >= 2:
 			var o: Vector2 = hull[hull.size() - 2]
 			var a: Vector2 = hull[hull.size() - 1]
@@ -158,7 +158,7 @@ static func glitch_reach(line: int, t: float) -> int:
 	# the run as legs: [from, to, steps]
 	var legs := [[1, p1, p1 - 1], [p1, p1, holds[0]], [p1, mid, p1 - mid], [mid, p2, p2 - mid], [p2, p2, holds[1]],
 		[p2, 1, p2 - 1]]
-	for leg in legs:
+	for leg: Variant in legs:
 		var n := int(leg[2])
 		if at < n:
 			return int(leg[0]) + signi(int(leg[1]) - int(leg[0])) * (at + 1)
@@ -280,13 +280,13 @@ static func word_at(words: Array, t: float) -> Array:
 ## off; a question or exclamation mark kept. A word that is nothing but those marks is shown as it is.
 static func word_shown(text: String) -> String:
 	var s := text.strip_edges()
-	for q in ["\"", "“", "”"]:
+	for q: Variant in ["\"", "“", "”"]:
 		s = s.trim_prefix(q).trim_suffix(q)
 	if s.begins_with("‘") and s.ends_with("’"):
 		s = s.substr(1, s.length() - 2)
 	while not s.is_empty() and ",.;:…-–—".contains(s[s.length() - 1]):
 		s = s.left(s.length() - 1)
-	for q in ["\"", "”", "’"]:
+	for q: Variant in ["\"", "”", "’"]:
 		s = s.trim_suffix(q)
 	return s if not s.is_empty() else text.strip_edges()
 var _cursor := 0.0                  # the narrator's eye: global word progress, eased
@@ -298,7 +298,7 @@ var _hue_sm := 0.6
 var sea := SubtitleSea.new()
 var _letters := PackedInt32Array()  # word k's first letter through the whole reading (a gap is one)
 var _letters_of: Array = []         # ...in this words array
-var _overlay: Control
+var _overlay: Overlay
 var _order := {}                    # speaker -> its place among the reading's voices
 var _order_of: Array = []           # ...in this words array
 var _order_n := 0                   # ...read this far
@@ -355,14 +355,14 @@ static func sidecar_for(audio_path: String) -> String:
 
 ## Load a sidecar written by the synth editor. Returns false on malformed data.
 func load_sidecar(path: String) -> bool:
-	var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not (parsed is Dictionary) or not (parsed.get("words") is Array):
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not (parsed is Dictionary) or not ((parsed as Dictionary).get("words") is Array):
 		push_warning("ghost: subtitle sidecar unreadable: " + path)
 		return false
 	words = parsed.words
-	if parsed.get("phones") is Array:
+	if (parsed as Dictionary).get("phones") is Array:
 		phones = parsed.phones
-	if parsed.get("book") is Dictionary:
+	if (parsed as Dictionary).get("book") is Dictionary:
 		document = parsed.book
 	return true
 
@@ -524,7 +524,7 @@ func word_captioned(k: int, t: float) -> bool:
 	if not captions.is_valid():
 		return true
 	var si := int((words[k] as Dictionary).get("sentence", 0))
-	for e in _spans_now():
+	for e: Variant in _spans_now():
 		if int(e.si) == si:
 			return bool(captions.call(int(e.w0), int(e.w1), t))
 	return true
@@ -677,16 +677,16 @@ class Overlay:
 		var reach := 0
 		if glitch:
 			var spans: Array = []
-			for item in line_words:
-				spans.append([int(item.cstart), String(item.word.text).length(), float(item.word.get("t0", 0.0)),
-					float(item.word.get("t1", 0.0))])
+			for item: Variant in line_words:
+				spans.append([int(item.cstart), String(item.word.text).length(), float((item.word as Dictionary).get("t0", 0.0)),
+					float((item.word as Dictionary).get("t1", 0.0))])
 			sweep = Subtitles.glitch_front(spans, now)
 			front = floori(sweep)
 			reach = Subtitles.glitch_reach(int(line_words[0].idx), now)
 		var starts: Array = []
-		for row in lines:
+		for row: Variant in lines:
 			var total := -gap
-			for item in row:
+			for item: Variant in row:
 				total += item.w + gap
 			var x0 := cx - total * 0.5
 			var drawn := total
@@ -705,11 +705,11 @@ class Overlay:
 		for ri in lines.size():
 			var row: Array = lines[ri]
 			var x: float = starts[ri]
-			for item in row:
+			for item: Variant in row:
 				var text: String = item.word.text
 				var ci: int = int(item.cstart)   # this word's first char, sentence-local
-				var face := _face(font, int(item.word.get("emph", 0)))
-				var order := owner_node.voice_order(String(item.word.get("speaker", "")))
+				var face := _face(font, int((item.word as Dictionary).get("emph", 0)))
+				var order := owner_node.voice_order(String((item.word as Dictionary).get("speaker", "")))
 				for ch in text.length():
 					var glyph := text.substr(ch, 1)
 					var cw := face.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -801,7 +801,7 @@ class Overlay:
 			var line: Dictionary = (lay["lines"] as Array)[int(line_of[ri])]
 			var si := int(line["si"])
 			var total := -gap
-			for item in row:
+			for item: Variant in row:
 				total += float(item.w) + gap
 			var x := cx - total * 0.5
 			var sea := PackedFloat32Array()
@@ -812,10 +812,10 @@ class Overlay:
 				sea = owner_node.sea.line(float(owner_node.letter_of(int((line["items"] as Array)[0].idx))),
 					int(last.cstart) + String(last.word.text).length(), now)
 			var said := lit_si < 0 or si < lit_si
-			for item in row:
+			for item: Variant in row:
 				var text: String = item.word.text
-				var face := _face(font, int(item.word.get("emph", 0)))
-				var order := owner_node.voice_order(String(item.word.get("speaker", "")))
+				var face := _face(font, int((item.word as Dictionary).get("emph", 0)))
+				var order := owner_node.voice_order(String((item.word as Dictionary).get("speaker", "")))
 				for ch in text.length():
 					var glyph := text.substr(ch, 1)
 					var cw := face.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
@@ -893,7 +893,7 @@ class Overlay:
 			if upto >= float(c0 + text.length()):
 				w += item.w + (gap * clampf(upto - float(c0 + text.length()), 0.0, 1.0) if k < row.size() - 1 else 0.0)
 				continue
-			var face := _face(font, int(item.word.get("emph", 0)))
+			var face := _face(font, int((item.word as Dictionary).get("emph", 0)))
 			for ch in text.length():
 				var cw := face.get_string_size(text.substr(ch, 1), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 				w += cw * clampf(upto - float(c0 + ch), 0.0, 1.0)
@@ -928,7 +928,7 @@ class Overlay:
 			return 0.0
 		var cw := int(floor(owner_node._cursor))
 		var frac: float = owner_node._cursor - float(cw)
-		for it in items:
+		for it: Variant in items:
 			if int(it.idx) == cw:
 				return float(it.cstart) + frac * float(String(it.word.text).length())
 		var last: Dictionary = items[items.size() - 1]
@@ -960,10 +960,10 @@ class Overlay:
 		if _glitch_sets.has(face):
 			return _glitch_sets[face]
 		var out: Array = []
-		for pool in [Subtitles.GLITCH_SIMPLE, Subtitles.GLITCH_COMPLEX]:
+		for pool: Variant in [Subtitles.GLITCH_SIMPLE, Subtitles.GLITCH_COMPLEX]:
 			var kept := ""
-			for c in pool:
-				if face.has_char(c.unicode_at(0)):
+			for c: Variant in pool:
+				if face.has_char(String(c).unicode_at(0)):
 					kept += c
 			out.append(kept)
 		if String(out[0]).is_empty():
@@ -990,9 +990,9 @@ class Overlay:
 	## The widest of [param lines]' rows: its words' widths and [param gap] between each two.
 	static func _widest(lines: Array, gap: float) -> float:
 		var most := 0.0
-		for row in lines:
+		for row: Variant in lines:
 			var w := -gap
-			for item in row:
+			for item: Variant in row:
 				w += float(item.w) + gap
 			most = maxf(most, w)
 		return most
@@ -1040,10 +1040,10 @@ class Overlay:
 		var lines: Array = []
 		var row: Array = []
 		var used := -gap
-		for item in items:
+		for item: Variant in items:
 	# Measured in the face it will be drawn in: an emboldened word is wider than the plain one and
 	# the plate is sized from these numbers.
-			item.w = _face(font, int(item.word.get("emph", 0))).get_string_size(
+			item.w = _face(font, int((item.word as Dictionary).get("emph", 0))).get_string_size(
 				item.word.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			if used + gap + item.w > max_w and not row.is_empty():
 				lines.append(row)

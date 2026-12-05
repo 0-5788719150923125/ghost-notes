@@ -98,7 +98,7 @@ func build(host: Node) -> VBoxContainer:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_popup.add_child(bg)
 	var pad := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
+	for side: Variant in ["left", "right", "top", "bottom"]:
 		pad.add_theme_constant_override("margin_" + side, 8)
 	bg.add_child(pad)
 	var box := VBoxContainer.new()
@@ -123,14 +123,14 @@ func build(host: Node) -> VBoxContainer:
 	top.add_child(_who)
 	_method = OptionButton.new()
 	_method.focus_mode = Control.FOCUS_NONE
-	for k in VoiceBlend.METHODS:
+	for k: Variant in VoiceBlend.METHODS:
 		_method.add_item(Registry.label(VoiceBlend.METHODS, k))
 		_method.set_item_tooltip(_method.item_count - 1, Registry.blurb(VoiceBlend.METHODS, k))
 	_method.item_selected.connect(_method_picked)
 	top.add_child(_method)
 	_accent = OptionButton.new()
 	_accent.focus_mode = Control.FOCUS_NONE
-	for k in VoiceBlend.ACCENTS:
+	for k: Variant in VoiceBlend.ACCENTS:
 		_accent.add_item(Registry.label(VoiceBlend.ACCENTS, k))
 		_accent.set_item_tooltip(_accent.item_count - 1, Registry.blurb(VoiceBlend.ACCENTS, k))
 	_accent.item_selected.connect(func(i: int) -> void:
@@ -143,7 +143,7 @@ func build(host: Node) -> VBoxContainer:
 	_shapes.tooltip_text = ("Ways to move the voice across each paragraph: each fills in the mix and the lanes, around "
 		+ "the shares as they stand, to drag on from.")
 	var menu := _shapes.get_popup()
-	for k in VoiceBlend.SHAPES:
+	for k: Variant in VoiceBlend.SHAPES:
 		menu.add_item(Registry.label(VoiceBlend.SHAPES, k))
 		menu.set_item_tooltip(menu.item_count - 1, Registry.blurb(VoiceBlend.SHAPES, k))
 	menu.id_pressed.connect(func(id: int) -> void: apply_shape(String(VoiceBlend.SHAPES.keys()[id])))
@@ -166,7 +166,7 @@ func build(host: Node) -> VBoxContainer:
 	var bar := HBoxContainer.new()
 	_readers.add_child(bar)
 	_which = OptionButton.new()
-	for label in ["All", "♀ Female", "♂ Male"]:
+	for label: Variant in ["All", "♀ Female", "♂ Male"]:
 		_which.add_item(label)
 	_which.item_selected.connect(func(_i: int) -> void: _fill())
 	bar.add_child(_which)
@@ -195,7 +195,7 @@ func build(host: Node) -> VBoxContainer:
 	_shape_box.add_child(_shape)
 	var kind: Dictionary = (NOISE_ROWS["kind"] as Dictionary).merged({"options": ["none"] + VoiceBlend.NOISES.keys(),
 		"labels": {"none": "No noise"}, "tips": {"none": "The voice as it is shaped above, nothing drawn at random."}})
-	for k in VoiceBlend.NOISES:
+	for k: Variant in VoiceBlend.NOISES:
 		kind["labels"][k] = "Noise: " + Registry.label(VoiceBlend.NOISES, k)
 		kind["tips"][k] = Registry.blurb(VoiceBlend.NOISES, k)
 	_noise_form = SchemaForm.bound(NOISE_ROWS.merged({"kind": kind}, true), func(k: String) -> Variant:
@@ -264,7 +264,7 @@ func open() -> void:
 	_shape_box.visible = _blends
 	_method.select(VoiceBlend.METHODS.keys().find(_method_key))
 	_accent.select(VoiceBlend.ACCENTS.keys().find(_accent_key))
-	for c in [_method, _accent, _shapes]:
+	for c: Variant in [_method, _accent, _shapes]:
 		(c as Control).visible = _blends
 	_summary.visible = not _all.is_empty()
 	var described := _all.any(func(r: Dictionary) -> bool: return not String(r["d"]).is_empty())
@@ -359,12 +359,12 @@ func _take_selection() -> void:
 	_method_key = "mix"
 	_accent_key = ""
 	_lanes = {}
-	for lane in VoiceBlend.LANES:
+	for lane: Variant in VoiceBlend.LANES:
 		_lanes[lane] = _even([0.0])
 	_noise = {}
 	var b := VoiceBlend.parse(cast.blend_now()) if _blends else {}
 	var curves: Array = []
-	for v in b.get("voices", []):
+	for v: Variant in b.get("voices", []):
 		var at := _index_of(String((v as Dictionary)["reader"]))
 		if at >= 0:
 			_on.append({"i": at, "reader": String((v as Dictionary)["reader"]), "part": String((v as Dictionary)["part"])})
@@ -373,7 +373,7 @@ func _take_selection() -> void:
 		_method_key = String(b["method"])
 		_accent_key = String(b["accent"])
 		_set_shares(curves)
-		for lane in VoiceBlend.LANES:
+		for lane: Variant in VoiceBlend.LANES:
 			_lanes[lane] = _even(b[lane])
 		_noise = (b["noise"] as Dictionary).duplicate()
 		return
@@ -403,13 +403,13 @@ func _even(points: Array) -> Array:
 
 func _curves() -> Array:
 	var out: Array = []
-	for v in _on:
+	for v: Variant in _on:
 		out.append((v as Dictionary)["weights"])
 	return out
 
 
 func _index_of(reader: String) -> int:
-	for r in _all:
+	for r: Variant in _all:
 		if String((r as Dictionary).get("reader", "")) == reader:
 			return int((r as Dictionary)["i"])
 	return -1
@@ -442,7 +442,7 @@ func _fill() -> void:
 	var want: String = ["", "F", "M"][_which.selected]
 	var words := _find.text.strip_edges().to_lower().split(" ", false)
 	var first: TreeItem = null
-	for r in _all:
+	for r: Variant in _all:
 		var d: Dictionary = r
 		if not want.is_empty() and String(d["g"]) != want:
 			continue
@@ -489,7 +489,7 @@ func _row_cells(it: TreeItem) -> void:
 		it.set_editable(1, false)
 		return
 	var labels := PackedStringArray()
-	for p in VoiceBlend.PARTS:
+	for p: Variant in VoiceBlend.PARTS:
 		labels.append(Registry.label(VoiceBlend.PARTS, p))
 	it.set_cell_mode(1, TreeItem.CELL_MODE_RANGE)
 	it.set_editable(1, true)
@@ -504,11 +504,11 @@ func _show_shape() -> void:
 	if _shape == null:
 		return
 	var who := PackedStringArray()
-	for v in _on:
+	for v: Variant in _on:
 		who.append(String((v as Dictionary)["reader"]))
 	_shape.set_shape(who, _curves(), _lanes)
 	_noise_form.refresh()
-	for k in ["amount", "seed"]:
+	for k: Variant in ["amount", "seed"]:
 		_noise_form.show_row(k, _noise.has("kind"))
 
 
@@ -529,7 +529,7 @@ func edit(it: TreeItem, col: int) -> void:
 			if it.is_checked(0) and k < 0:
 				var d: Dictionary = _all[i]
 				var n := _on.size()
-				for v in _on:
+				for v: Variant in _on:
 					var w: Array = (v as Dictionary)["weights"]
 					for j in w.size():
 						w[j] = float(w[j]) * float(n) / float(n + 1)
@@ -586,7 +586,7 @@ func _method_picked(i: int) -> void:
 func _shape_edited() -> void:
 	for r in mini(_on.size(), _shape.weights.size()):
 		(_on[r] as Dictionary)["weights"] = (_shape.weights[r] as Array).duplicate()
-	for lane in VoiceBlend.LANES:
+	for lane: Variant in VoiceBlend.LANES:
 		_lanes[lane] = (_shape.lanes[lane] as Array).duplicate()
 	_hand_back()
 
@@ -596,7 +596,7 @@ func apply_shape(key: String) -> void:
 	var got := VoiceBlend.reshaped(key, _curves())
 	for r in _on.size():
 		(_on[r] as Dictionary)["weights"] = got["weights"][r]
-	for lane in VoiceBlend.LANES:
+	for lane: Variant in VoiceBlend.LANES:
 		_lanes[lane] = got[lane]
 	_show_shape()
 	_hand_back()
@@ -616,7 +616,7 @@ func _noise_picked(i: int) -> void:
 ## What is ticked and its shape, as the tab's line: shares out of a hundred.
 func spec() -> String:
 	var voices: Array = []
-	for v in _on:
+	for v: Variant in _on:
 		var d: Dictionary = v
 		voices.append({"reader": d["reader"], "part": d["part"],
 			"weights": (d["weights"] as Array).map(func(x: float) -> float: return roundf(100.0 * x))})

@@ -216,9 +216,11 @@ func _choice() -> void:
 	sub.queue_free()
 	Director.set_subtitle_reveal("sparkle")
 	_ok(Director.subtitle_reveal == "karaoke", "an unknown reveal was kept")
-	var card := LookCard.new()
-	Director.set_subtitle_reveal("glitch")
-	_ok(String(card.capture().get("subtitles", "")) == "glitch", "the Look card does not write the reveal into its block")
+	Director.set_subtitle_reveal("karaoke")
+	var card := NoteCards.make("look", {"things": Things.new()}) as FacetCard
+	card._form.edit("subtitles", "glitch")
+	_ok(String(card.capture().get("subtitles", "")) == "glitch" and Director.subtitle_reveal == "glitch",
+		"the Look card does not write the reveal into its block and the show")
 	card.apply({"subtitles": "karaoke"})
 	_ok(Director.subtitle_reveal == "karaoke", "the Look card does not read the reveal back")
 	card.free()

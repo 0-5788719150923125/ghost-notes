@@ -20,18 +20,32 @@ class_name BookHandPart
 ##
 ## Test: tests/format/notebook_check.gd; its pixels tests/format/book_look_probe.gd (`--format notebook`).
 
-var typeset: Object:
+## The pages (the part that answers `the_pages`, typesetting them again where a pen writes them) and what they share
+## ([TypesetPages]); the page drawn (the part that answers `the_page`, drawing a page and a line) and what it shares
+## ([PageDrawing]: the seed and the ink).
+var typeset: FormatPart:
 	get:
 		if _typeset == null and format != null:
 			_typeset = format.answerer("the_pages")
 		return _typeset
-var _typeset: Object = null
-var drawn: Object:
+
+var _typeset: FormatPart = null
+var pages: TypesetPages
+var drawn: FormatPart:
 	get:
 		if _drawn == null and format != null:
 			_drawn = format.answerer("the_page")
 		return _drawn
-var _drawn: Object = null
+
+var _drawn: FormatPart = null
+var drawing: PageDrawing
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+func took_parts() -> void:
+	pages = format.asked("the_pages")
+	drawing = format.asked("the_page")
+
 
 var _hand := "kalam"
 var _drawn_hand := ""       # this session's draw, used when the setting is "random"
@@ -40,7 +54,7 @@ var _drawn_hand := ""       # this session's draw, used when the setting is "ran
 ## The pages are typeset in this session's hand - by its strokes where a pen writes them.
 func book_typeset_in(lay: BookLayout) -> void:
 	if lay is HandLayout:
-		set_up(lay as HandLayout, _hand, drawn._seed, format.part_by("page") != null)
+		set_up(lay as HandLayout, _hand, drawing.seed, format.part_by("page") != null)
 
 
 ## [param lay] set up to typeset in [param hand] seeded [param seed]: measured by the hand's strokes where a pen writes it
@@ -64,18 +78,18 @@ func book_cover_font() -> Font:
 	return HandLayout.hand_face(_hand, 0)
 
 
-func advance(_features, _delta: float, _bookend: float) -> void:
+func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	_follow_hand()
 
 
 ## The hand the author chose, or this session's draw on "random". Checked every frame so a change in the panel typesets the
 ## open chapter again at once.
 func _follow_hand() -> void:
-	var want = format.feed.hand if HandLayout.HANDS.has(format.feed.hand) else _drawn_hand
+	var want: String = format.feed.hand if HandLayout.HANDS.has(format.feed.hand) else _drawn_hand
 	if want.is_empty() or want == _hand:
 		return
 	_hand = want
-	typeset._source = ""             # typeset again, in this hand
+	pages.source = ""             # typeset again, in this hand
 
 
 ## This session's hand, drawn before the book is dressed (the cover is lettered in it).
@@ -100,13 +114,14 @@ static func hand_for(chosen: String, seed: int) -> String:
 ## as the document's `inks` ({speaker: ink}); a voice naming none writes in the page's ink.
 func book_ink_for(w: Dictionary) -> Color:
 	var who := String(w.get("speaker", ""))
-	if typeset._subs == null or not is_instance_valid(typeset._subs) or who.is_empty():
-		return drawn._ink
-	var inks: Variant = (typeset._subs.document as Dictionary).get("inks", {})
+	var subs := pages.subs
+	if subs == null or not is_instance_valid(subs) or who.is_empty():
+		return drawing.ink
+	var inks: Variant = (subs.get(&"document") as Dictionary).get("inks", {})
 	if not (inks is Dictionary) or not (inks as Dictionary).has(who):
-		return drawn._ink
+		return drawing.ink
 	var v := String((inks as Dictionary)[who])
-	return drawn._ink if v.strip_edges().is_empty() else HandLayout.ink_color(v)
+	return drawing.ink if v.strip_edges().is_empty() else HandLayout.ink_color(v)
 
 
 ## A hand has no italic: an emphasized word is underlined, and the line runs on under the next
@@ -117,12 +132,12 @@ func book_decorate_word(ci: CanvasItem, i: int, w: Dictionary, ink_col: Color) -
 	var rect: Rect2 = w["rect"]
 	var base: Vector2 = w["base"]
 	var width := rect.size.x
-	if i + 1 < typeset._layout.words.size():
-		var nx: Dictionary = typeset._layout.words[i + 1]
+	if i + 1 < pages.layout.words.size():
+		var nx: Dictionary = pages.layout.words[i + 1]
 		if _underlined(nx) and int(nx["page"]) == int(w["page"]) \
 				and absf((nx["base"] as Vector2).y - base.y) < 6.0:
 			width = (nx["base"] as Vector2).x - base.x
-	drawn._underline(ci, Vector2(base.x, base.y + 6.0), width, ink_col, i)
+	drawn.call(&"_underline", ci, Vector2(base.x, base.y + 6.0), width, ink_col, i)
 
 
 ## Emphasis, or a heading marked for it.
@@ -136,7 +151,7 @@ func book_underline(ci: CanvasItem, at: Vector2, width: float, col: Color, salt:
 	for k in 7:
 		var f := float(k) / 6.0
 		var x := at.x + width * f
-		var jy := (float(hash([drawn._seed, salt, k]) & 0xFF) / 255.0 - 0.5) * 1.2
+		var jy := (float(hash([drawing.seed, salt, k]) & 0xFF) / 255.0 - 0.5) * 1.2
 		pts.append(Vector2(x, at.y + _drift(_draw_page, x, at.y) + jy + f * 0.8))
 	ci.draw_polyline(pts, col, 2.0, true)
 
@@ -164,7 +179,7 @@ var _draw_page := -1
 
 func book_draw_page(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 	_draw_page = page
-	drawn.draw_page_own(ci, page, hl)
+	drawn.call(&"draw_page_own", ci, page, hl)
 
 
 ## ...of the hand seeded [param seed].
@@ -178,7 +193,7 @@ static func noise_at(seed: int, t: float, salt: int) -> float:
 
 ## How far the writing sits off the line at page point ([param x], [param y]), in px.
 func _drift(page: int, x: float, y: float) -> float:
-	return drift_at(drawn._seed, page, x, y)
+	return drift_at(drawing.seed, page, x, y)
 
 
 ## ...in the hand seeded [param seed].
@@ -202,7 +217,7 @@ var _xf_cache := {}
 var _xf_key := ""
 
 func book_glyph_xform(i: int, k: int, at: Vector2, page: int) -> Transform2D:
-	var ck := "%d|%d" % [typeset._layout.get_instance_id(), drawn._seed]
+	var ck := "%d|%d" % [pages.layout.get_instance_id(), drawing.seed]
 	if ck != _xf_key:
 		_xf_cache = {}
 		_xf_key = ck
@@ -215,11 +230,11 @@ func book_glyph_xform(i: int, k: int, at: Vector2, page: int) -> Transform2D:
 
 
 func _glyph_xform_uncached(i: int, k: int, at: Vector2, page: int) -> Transform2D:
-	var h := hash([drawn._seed, i, k])
+	var h := hash([drawing.seed, i, k])
 	var u1 := float(h & 0xFF) / 255.0 - 0.5
 	var u2 := float((h >> 8) & 0xFF) / 255.0 - 0.5
 	var u3 := float((h >> 16) & 0xFF) / 255.0 - 0.5
-	var slant := slant_at(drawn._seed, page, at.y)
+	var slant := slant_at(drawing.seed, page, at.y)
 	var s := 1.0 + LETTER_SCALE * u1 * 2.0
 	return Transform2D(0.0, Vector2(s, s), slant + LETTER_SLANT * u2 * 2.0,
 		at + Vector2(0.0, _drift(page, at.x, at.y) + TREMOR * u3 * 2.0))
@@ -246,15 +261,15 @@ var _written_of: Object = null      # the pages the page was last laid out for (
 ## actions made on a worker ([method writes_of]) - at once where a render waits for what it draws - and handed to the page as
 ## they land.
 func writing_lay_out() -> void:
-	typeset._ensure_layout()
+	typeset.call(&"_ensure_layout")
 	_land_writes(false)
-	var lay: BookLayout = typeset._layout
+	var lay := pages.layout
 	if lay == null or lay == _written_of or not (lay is HandLayout) or _write_task >= 0:
 		return
 	_written_of = lay
 	var lines := (lay as HandLayout).written()
 	var hand := _hand
-	var seed: int = drawn._seed
+	var seed := drawing.seed
 	var inks := _inks()
 	var box := {"of": lay}
 	_write_box = box
@@ -272,37 +287,39 @@ func _land_writes(wait: bool) -> void:
 		return
 	WorkerThreadPool.wait_for_task_completion(_write_task)
 	_write_task = -1
-	var lay: BookLayout = typeset._layout
+	var lay := pages.layout
 	if _write_box.get("of") != lay:
 		_written_of = null
 		return
 	var out: Dictionary = _write_box.get("out", {})
-	var pg = format.part_by("page")
-	var spine = format.part_by("spine")
+	var pg := format.part_by("page")
+	var spine := format.part_by("spine")
 	if out.is_empty() or pg == null or spine == null:
 		return
-	pg._actions = out["actions"]
-	pg._strokes = out["strokes"]
-	pg._records = {}
+	PageState.of(format).actions = out["actions"]
+	PageState.of(format).strokes = out["strokes"]
+	PageState.of(format).records = {}
 	var norms := PackedStringArray()
 	var est := PackedFloat32Array()
-	for w in lay.words:
+	for w: Variant in lay.words:
 		norms.append(String((w as Dictionary)["norm"]))
 		est.append(float(est.size()) * PenPlan.SAID_WORD)
-	var doc: Dictionary = typeset._subs.document if typeset._subs != null and is_instance_valid(typeset._subs) else {}
+	var subs := pages.subs
+	var doc: Dictionary = subs.get(&"document") if subs != null and is_instance_valid(subs) else {}
 	var start: PackedStringArray = doc.get("start_words", PackedStringArray()) \
 		if doc.get("start_words") is PackedStringArray else PackedStringArray()
 	var from := WordMatch.find_run(norms, start, int(doc.get("start_index", -1))) if not start.is_empty() else -1
-	spine.follow_words(norms, PackedByteArray(), from, est if from > 0 else PackedFloat32Array(), 0.0, false,
+	spine.call(&"follow_words", norms, PackedByteArray(), from, est if from > 0 else PackedFloat32Array(), 0.0, false,
 		not start.is_empty())
-	pg.begin()
+	pg.call(&"begin")
 
 
 ## Each voice's ink as the document names it (`inks`, {speaker: ink}).
 func _inks() -> Dictionary:
-	if typeset._subs == null or not is_instance_valid(typeset._subs):
+	var subs := pages.subs
+	if subs == null or not is_instance_valid(subs):
 		return {}
-	var inks: Variant = (typeset._subs.document as Dictionary).get("inks", {})
+	var inks: Variant = (subs.get(&"document") as Dictionary).get("inks", {})
 	return (inks as Dictionary).duplicate() if inks is Dictionary else {}
 
 
@@ -322,7 +339,7 @@ static func writes_of(lines: Array, hand: String, seed: int, inks: Dictionary) -
 	var actions: Array = []
 	var strokes := {}
 	var spread_was := 0
-	for ln in lines:
+	for ln: Variant in lines:
 		var l: Dictionary = ln
 		var n := actions.size()
 		var a := _sketch_write(l, n) if String(l["kind"]) == "sketch" else _line_write(l, hand, seed, n)
@@ -347,7 +364,7 @@ static func writes_of(lines: Array, hand: String, seed: int, inks: Dictionary) -
 static func _line_write(l: Dictionary, hand: String, seed: int, n: int) -> Dictionary:
 	var ws: Array = l.get("words", [{"text": String(l.get("text", "")), "x": 0.0, "under": false, "index": -1}])
 	var texts := PackedStringArray()
-	for w in ws:
+	for w: Variant in ws:
 		texts.append(String((w as Dictionary)["text"]))
 	var fs := float(l["fs"])
 	var k := fs / Handwriting.size_px(hand)
@@ -359,20 +376,20 @@ static func _line_write(l: Dictionary, hand: String, seed: int, n: int) -> Dicti
 	var shift := PackedFloat32Array()
 	var ends := PackedFloat32Array()
 	var hx := 0.0
-	for w in ws:
+	for w: Variant in ws:
 		var adv := Handwriting.advance(String((w as Dictionary)["text"]), hand)
 		shift.append(float(w["x"]) / ppt - hx)
 		ends.append(float(w["x"]) + adv * ppt)
 		hx += adv + Handwriting.space(hand)
 	var by_word := {}
-	for st in got["strokes"]:
+	for st: Variant in got["strokes"]:
 		(by_word.get_or_add(int((st as Dictionary)["k"]), []) as Array).append(st)
 	var slant := slant_at(seed, leaf, at.y)
 	var bold := BOLD if bool(l.get("bold", false)) else 1.0
 	var out: Array = []
 	var run := -1                     # where the underlined run being written began
 	for wi in ws.size():
-		for st in by_word.get(wi, []):
+		for st: Variant in by_word.get(wi, []):
 			var pts := PackedVector2Array()
 			for q in (st as Dictionary)["points"] as PackedVector2Array:
 				pts.append(_hand_at(Vector2(q.x + shift[wi], q.y), at, ppt, leaf, seed, slant))
@@ -387,7 +404,7 @@ static func _line_write(l: Dictionary, hand: String, seed: int, n: int) -> Dicti
 	var sched := Ink.schedule(out, seed, Handwriting.PACE)
 	var own := PackedInt32Array()
 	var said := PackedStringArray()
-	for w in ws:
+	for w: Dictionary in ws:
 		if int((w as Dictionary).get("index", -1)) >= 0:
 			own.append(int(w["index"]))
 			said.append(String(w.get("norm", "")))
@@ -448,7 +465,7 @@ static func _sketch_write(l: Dictionary, n: int) -> Dictionary:
 		out.append({"name": "sweep", "k": r, "points": pts, "width": 0.0, "speed": 1.0})
 		length += rect.size.x
 	# swept at whatever pace takes the drawing's ink ([constant SKETCH_INK]) at the hand's
-	for st in out:
+	for st: Variant in out:
 		(st as Dictionary)["speed"] = length / (Ink.PEN_SPEED * SKETCH_INK * Handwriting.PACE)
 	var sched := Ink.schedule(out, n, Handwriting.PACE)
 	var shift := Vector2(BookLayout.PAGE.x * float(leaf % 2), 0.0)
@@ -478,7 +495,7 @@ const STOP := "[.?!…][\"'’”)\\]*_]*$"
 ## are laid out as the format lays them for that session.
 static func voiced(key: String, body: String, doc: Dictionary = {}) -> String:
 	var written := false
-	for p in (Format.REGISTRY.get(key, {}) as Dictionary).get("parts", []):
+	for p: Variant in (Format.REGISTRY.get(key, {}) as Dictionary).get("parts", []):
 		written = written or (p is Dictionary and String((p as Dictionary).get("part", "")) == "page")
 	if not written or String(Format.part_settings(key, "book_pages").get("layout", "")) != "hand":
 		return body
@@ -494,7 +511,7 @@ static func voiced(key: String, body: String, doc: Dictionary = {}) -> String:
 		FormatPart.default_of("book_pages", "citations"))))}
 	# (a sketch's size is where the writing goes on; a photo is clipped over it, whatever its size)
 	var sketches := {}
-	for im in Manuscript.images(src):
+	for im: Variant in Manuscript.images(src):
 		if bool((im as Dictionary).get("sketch", false)):
 			sketches[String(im["key"])] = true
 	lay.build(src, func(k: String) -> Vector2: return BookKit.laid_size(k) if sketches.has(k) else Vector2.ZERO,
@@ -513,11 +530,11 @@ static func stops_of(lines: Array, n: int, blocks: bool) -> Array:
 	out.resize(n)
 	out.fill(false)
 	var stop := RegEx.create_from_string(STOP)
-	for ln in lines:
+	for ln: Variant in lines:
 		var l: Dictionary = ln
 		if String(l["kind"]) != "line" or (l["words"] as Array).is_empty():
 			continue
-		for w in l["words"]:
+		for w: Variant in l["words"]:
 			if int((w as Dictionary)["index"]) >= 0 and stop.search(String(w["text"])) != null:
 				out[int(w["index"])] = true
 		var last := int(((l["words"] as Array).back() as Dictionary)["index"])
@@ -541,7 +558,7 @@ static func rests_of(acts: Array, stops: Array, rest_at: Array, word: float, pau
 	var wait := 0.0                  # from the pen's last line to the soonest its next may begin
 	var free := 0                    # the first word after the pen's last line's words
 	var nib := BookSurface.PARK      # where the nib was last
-	for a in acts:
+	for a: Variant in acts:
 		var d: Dictionary = a
 		var after := int(d.get("after", 0))
 		var own: PackedInt32Array = d.get("own", PackedInt32Array())
@@ -569,11 +586,11 @@ static func rests_of(acts: Array, stops: Array, rest_at: Array, word: float, pau
 		wait = 0.0
 		free = maxi(free, after + own.size())
 	var out := {}
-	for k in owed:
+	for k: Variant in owed:
 		if float(owed[k]) >= REST_LEAST:
 			out[k] = float(owed[k])
 	var given := PenPace.rests(writes, stops.size(), stops, out, word, pause, rest_at)
-	for k in given:
+	for k: Variant in given:
 		if float(given[k]) >= REST_LEAST or out.has(int(k) + 1):
 			out[int(k) + 1] = float(out.get(int(k) + 1, 0.0)) + float(given[k])
 	return out
@@ -596,7 +613,7 @@ static func rested(body: String, words: Array, rests: Dictionary) -> String:
 	if rests.is_empty():
 		return body
 	var norms := PackedStringArray()
-	for w in words:
+	for w: Variant in words:
 		norms.append(String((w as Dictionary)["norm"]))
 	var at := {}                     # a word of the pages -> where the voice's word for it begins in the body
 	var follow := WordMatch.new()
@@ -608,7 +625,7 @@ static func rested(body: String, words: Array, rests: Dictionary) -> String:
 		if follow.fresh() and not at.has(k):
 			at[k] = m.get_start()
 	var cuts := {}                   # where in the body -> seconds
-	for k in rests:
+	for k: Variant in rests:
 		for j in range(int(k), norms.size()):
 			if at.has(j):
 				cuts[int(at[j])] = float(cuts.get(int(at[j]), 0.0)) + float(rests[k])
@@ -617,6 +634,6 @@ static func rested(body: String, words: Array, rests: Dictionary) -> String:
 	keys.sort()
 	keys.reverse()
 	var out := body
-	for c in keys:
+	for c: Variant in keys:
 		out = out.insert(int(c), "<!-- hesitation: %s --> " % String.num(float(cuts[c]), 1))
 	return out

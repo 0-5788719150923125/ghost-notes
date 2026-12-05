@@ -62,7 +62,7 @@ static func build(elements: Array, color: Color, toward: Vector3, over: Array, r
 		root.name = "Rays"
 	var mats: Array = []
 	var levels := {}
-	for e in elements:
+	for e: Variant in elements:
 		var v: Dictionary = e
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([int(v.get("seed", 0)), "shafts"])
@@ -102,7 +102,7 @@ static func build(elements: Array, color: Color, toward: Vector3, over: Array, r
 				var a := r.randf() * TAU
 				var off := (side * cos(a) + across * sin(a)) * sqrt(r.randf()) * (beam - rad) * 0.9
 				shafts.append([land + off, rad, SHARE * (1.0 + r.randf_range(-0.3, 0.2) * absf(variety))])
-			for sh in shafts:
+			for sh: Variant in shafts:
 				if root.get_child_count() >= MOST:
 					break
 				var ray := _shaft(sh[0], float(sh[1]), float(sh[2]), r.randf() * TAU, dir, side, reach, mat)
@@ -145,7 +145,7 @@ static func strayed(way: Vector3, spread: float, r: RandomNumberGenerator) -> Ve
 static func tick(rays_root: Node3D, t: float) -> void:
 	if rays_root == null or not rays_root.has_meta("shafts"):
 		return
-	for mat in (rays_root.get_meta("shafts") as Array):
+	for mat: Variant in (rays_root.get_meta("shafts") as Array):
 		(mat as ShaderMaterial).set_shader_parameter("t", t)
 
 
@@ -208,11 +208,11 @@ static func spread_of(lands: Array, over: Array, area: float, by: Vector2) -> Ar
 	if over.is_empty() or (is_equal_approx(area, 1.0) and by.is_zero_approx()):
 		return lands
 	var whole: AABB = over[0]
-	for b in over:
+	for b: Variant in over:
 		whole = whole.merge(b)
 	var mid := whole.get_center()
 	var out: Array = []
-	for l in lands:
+	for l: Variant in lands:
 		var p: Vector3 = l
 		out.append(Vector3(mid.x + (p.x - mid.x) * area + by.x, p.y, mid.z + (p.z - mid.z) * area + by.y))
 	return out

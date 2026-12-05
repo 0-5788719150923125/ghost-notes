@@ -127,10 +127,10 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 	elif event is InputEventMouseMotion:
 		if _dragging_marker != null:
-			_drag_marker_to_x(event.position.x)
+			_drag_marker_to_x((event as InputEventMouse).position.x)
 			accept_event()
 		elif _dragging:
-			scrubbed.emit(tview.t_of(event.position.x))
+			scrubbed.emit(tview.t_of((event as InputEventMouse).position.x))
 			accept_event()
 
 
@@ -147,7 +147,7 @@ func _drag_marker_to_x(x: float) -> void:
 func _get_tooltip(at: Vector2) -> String:
 	# A flag's name under the pointer: every flag within a few pixels of it, one a line.
 	var said := PackedStringArray()
-	for m in _markers():
+	for m: Variant in _markers():
 		if (m as Dictionary).has("label") and absf(tview.x_of(float(m.time)) - at.x) <= 6.0:
 			said.append("%s  %s" % [Clock.text(float(m.time)), String(m["label"])])
 	return "\n".join(said)
@@ -156,7 +156,7 @@ func _get_tooltip(at: Vector2) -> String:
 func _marker_near(pos: Vector2) -> Variant:
 	if pos.y > _HANDLE_H + 4.0:
 		return null
-	for m in _markers():
+	for m: Variant in _markers():
 		var mx := tview.x_of(float(m.time))
 		if pos.x > mx - 7.0 and pos.x < mx + _HANDLE_H:   # anchor edge through triangle tip
 			return m
@@ -177,13 +177,13 @@ func _draw() -> void:
 	_draw_under()
 	# Marker spans: a translucent tint across the time range of each marker's ramp/damp. Ramp = cool/green, damp = warm/orange.
 	var markers := _markers()
-	for m in markers:
+	for m: Variant in markers:
 		var mspan := _span_of(m)
 		var x0 := tview.x_of(clampf(mspan.x, 0.0, end))
 		var x1 := tview.x_of(clampf(mspan.y, 0.0, end))
 		if x1 < 0.0 or x0 > size.x:
 			continue
-		var is_ramp: bool = int(m.get("kind", 0.0)) == 0
+		var is_ramp: bool = int((m as Dictionary).get("kind", 0.0)) == 0
 		var tint := Color(0.45, 0.85, 0.55, 0.16) if is_ramp else Color(0.95, 0.55, 0.3, 0.16)
 		draw_rect(Rect2(x0, 0, maxf(1.0, x1 - x0), size.y), tint)
 	# The ruler adapts its tick step to the visible window ([method TimelineView.step_for]).
@@ -195,12 +195,12 @@ func _draw() -> void:
 			TimelineView.tick_label(tt, step), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.45, 0.5, 0.58))
 	# Markers: an anchor line (taller/brighter when selected) plus a triangle handle pointing back (ramp)
 	# or forward (damp), colored to match its span tint. The handle is also the only grab region (see _marker_near).
-	for m in markers:
+	for m: Variant in markers:
 		var x := tview.x_of(float(m.time))
 		if x < -20.0 or x > size.x + 20.0:
 			continue
 		var on: bool = selected != null and selected == m
-		var is_ramp: bool = int(m.get("kind", 0.0)) == 0
+		var is_ramp: bool = int((m as Dictionary).get("kind", 0.0)) == 0
 		draw_line(Vector2(x, 0), Vector2(x, size.y - 16),
 			Color(1.0, 0.82, 0.4, 0.95) if on else Color(0.55, 0.75, 1.0, 0.85), 3.0 if on else 2.0)
 		var col := Color(0.5, 0.95, 0.6) if is_ramp else Color(0.98, 0.6, 0.35)

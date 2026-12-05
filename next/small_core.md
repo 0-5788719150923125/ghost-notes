@@ -8,6 +8,103 @@ numbers, and a plan to collapse it into a small core: **things**, the **facets**
 inherit from, and **cards that are views** of them. The aim is fewer lines, typed, fast, and a core small enough for a person
 to read without an agent.
 
+## Checklist
+
+What is done and what is left, step by step ([The order](#the-order) has the why of each). Ticked as each lands.
+
+**1. Types and one form**
+- [x] `data/types.json` and its resolver (`Types`); `Roll`, `Registry.field` and docs.py read through it
+- [x] The Environment's, the desk's, the roots' and Dispatch's rows name a type and write only their own values
+- [x] One form: every slider, number box, toggle and seed on 18 cards drawn by `SchemaForm`; `Card.slider_row` gone
+- [x] The Masking editor's 51 hand-built sliders on the form: one row per marker field (`MaskSession.KNOBS`, relabeled per
+  effect by `knobs_for`), written live as a hand drags (`SchemaForm`'s `live`)
+- [x] The cameras', layers', forces', storyboard's and legacy scenes' rows name their types (`degrees`, `fraction`, `whole`,
+  ...; the storyboard's ranges `sampled`), each keeping only what differs from its type
+- [ ] Every other dialect on types: about 200 rows still say `num`, `float` or `int` (radar, book framing, table props, the
+  desk's look, the pop-up, Surroundings, ...); 50 numeric rows of layers and forces have no bounds (nothing clamps them)
+- [x] docs.py fails an `HSlider.new()`, `VSlider.new()` or `SpinBox.new()` outside the form (`check_one_form`)
+- [ ] docs.py fails a row repeating its type's value (11 now)
+- [ ] The type aliases (`num`, `float`, `int`, `bool`, `enum`, `string`, ...) gone once no row says them
+
+**2. The store and the first facets**
+- [x] `Things`: one store, a note's block `things:`, `set_value` checked against the facet (`Facets`, `data/facets/`) and
+  announced; a value the thing is made with is no value
+- [ ] The store's history and undo its own
+- [x] `light` and `heard` on Props and Environment as one value; the share rows and the environment block's `lights`,
+  `flicker` and `heard` maps gone (handed to each thing as a note opens)
+- [ ] `picture` on Pictures, Pipeline and the pop-up's Props entries
+- [ ] `placed`; the desk's `things`, `turns`, `places` and `sizes` become one entry per thing
+- [ ] Each note rewritten once to one entry per thing, stamped with the first defaults snapshot (`data/defaults/`)
+
+**3. Cards as views**
+- [x] Copy code and Paste code on every component card (`NoteCards`: the card's block as a `BlockCode` keyed by the card,
+  pasted back on any note and saved as any change on the card is)
+- [x] A typed `Entry` and one builder for every card's list (`EntryCard.of`); the Props card's rows `Entry`s too once a
+  section answers with them
+- [ ] `data/cards/` and the one `Card`
+- [x] A card as a view of the note's own facet: declared in `data/cards/` (`FacetCard`), its values the store's (`Things.NOTE`),
+  written in its own block, only what differs, and played by the Director as they change (`Director.take_facet`); Intro &
+  outro the first
+- [x] Look the same way (`data/facets/look.json`): a filter off is as made (`unset`), a tonemapper's adjustments shown while
+  it is chosen (a `when` naming a sibling's value), an old block spread once as it is read (`spread`), and a block a card
+  reshapes on open written as the panel's, never taken for an outside edit (`DocSource`)
+- [ ] Camera the same way, its cameras still a list
+- [ ] Environment, Props and Pictures as views of things (waits on one entry per thing, step 2)
+- [ ] The look facet reads its labels, defaults and ranges from `Filters.REGISTRY` and `Tonemaps.ADJUSTMENTS` moved into
+  data, never copies held equal by a test
+- [ ] Pipeline as the `made` view, on `StepRows`
+- [ ] The Format card's own rows (`WorldRows`, `DeskRows`, `DispatchRows`, `PopupRows`, ...) as parts' facets
+- [ ] Change signals in place of the cards' polling (36 UI scripts run `_process`)
+
+**4. One library**
+- [x] One version keeper (`KeptVersions`) for a delivery's tunings and an environment's elements
+- [x] A sound effect's versions on the same keeper (`SoundEffects.KEPT`; a sound kept in `sound.json` read once and kept
+  again)
+- [ ] One Library over every kind: props, ornaments, stickers, voices, deliveries, environment, sounds
+- [ ] One Shelf and one designer over every kind (`DesignChat` holds two of the five)
+- [ ] An upload profile and a picture style kept once and named by version in a note
+
+**5. One toolset**
+- [ ] One toolset over the store (`kinds`, `things`, `describe`, `set`, `add`, `remove`, `keep`, `version`); the role
+  toolsets keep only their algorithms
+
+**6. Sound and voice on `heard` and `voice`**
+- [ ] One mixer under the Voice, Sound and Environment cards
+- [ ] The Sound card a list of songs with "+ Add", never a source picker
+
+**7. Typed questions and warnings**
+- [x] Godot's typing warnings as errors (`untyped_declaration`, `unsafe_property_access`, `unsafe_method_access`) on
+  every folder, held by `compile_check` with a control in each folder: the words heard read through
+  `FormatPart.heard_now`, `heard_words` and `heard_phones`, an answerer or a stand-in through `call`
+- [x] What parts share as typed state under both (a part never names another's class, and a frame reads no field by name):
+  the book's `TypesetPages`, `BookPictures`, `OpenBook` and `PageDrawing`, the desk's `PageState`, `PenState`, `SpineState`
+  and `DeskState`
+- [x] One way for a reader to take a state once: `FormatPart.took_parts`, told once every part is made and again when one is
+  swapped, in place of a getter in each reader
+- [ ] The owners' forwarding properties gone (`_now`, `_seed`, `_book`, `_layout`, ...): tests, probes and the pop-up studio
+  read the state
+- [x] `stage` held: the actions and the cast reach the stage through a typed `StageActs` under both
+- [ ] `unsafe_call_argument` and `unsafe_cast` (26,000 and 9,000 sites, values read out of untyped dictionaries): once
+  data is typed (steps 2 and 3)
+- [ ] The 80 format questions with one asker and one answerer as typed calls
+
+**8. `legacy/` and `world/`**
+- [x] Group A: 13 of 14 scenes are declarations in `data/scenes/` played by `ScenePlay`, their scripts gone
+- [ ] Vapors (a layer's setting each frame, the tonal center as a signal)
+- [ ] Group E on keys, with the cartoon
+- [ ] Group B on an elements layer
+- [ ] Groups C, D, F and G
+- [ ] The 3D scenes surveyed
+- [ ] `world/`'s subject code as kinds (a device a prop with a face program, never a part script)
+
+**Motion**
+- [x] `Ease`, one library of curves; `Channel`, one property's keys
+- [ ] A cartoon as channels; one character system for stickers and puppets; the timeline shows the keys
+
+**Throughout**
+- [ ] docs.py holds a line budget per folder that only shrinks
+- [ ] `docs/core.md`, the core's one-page map from its headers
+
 ## The aim
 
 - **Fewer lines.** Every step deletes the code it replaces, and `docs.py` holds a line budget per folder that only shrinks
@@ -50,7 +147,7 @@ Measured across `src/`: 321,353 lines of GDScript in 698 files (233k code, 53k c
 | A layer's and a scene's `FIELDS` | `type: num`, `range` | the storyboard |
 | `Surroundings.KINDS` | `type: float`, `min`, `max`, `step`, `roll` | `SchemaForm` through `EnvironmentSection` |
 | `Cameras` | `type: float`, `min`, `max`, `step` | `CameraCard` |
-| `Tonemaps.ADJUSTMENTS` | `min`, `max`, `step` | `LookCard`'s own `HSlider` |
+| `Tonemaps.ADJUSTMENTS` | `min`, `max`, `step`, copied into the `look` facet | `FacetCard` through `SchemaForm` |
 | `Director` constants | `PACING_MIN`, `INTRO_MAX`, ... | `Card.slider_row`, step a literal at the call |
 | `Storyboard.ENTRY`, `Actions.ARGS`, `Cast.PARAMS` | `float`/`int`, `min`, `max` | `SchemaForm` |
 | `DeskMake.FIELDS`, `PopupDesign.hand_fields` | `float`, `min`/`max` set in code | `SchemaForm` through a Props entry |
@@ -381,7 +478,6 @@ more than one thing reads it or an agent writes it.
 Each step leaves a working app, deletes what it replaces and records the lines gone. The line counts are estimates.
 
 1. **Types and one form.** `data/types.json`, the resolver and one property form, `SchemaForm`'s behavior made the only one.
-   Done: the types, `Roll` and `Registry.field` reading them, docs.py resolving them, the Environment's rows on them.
    Every dialect in part 2 says `type:` and keeps only its overrides. `Card.slider_row`, `PartRows`' controls and the 25
    hand-built sliders go. `docs.py` fails an `HSlider.new()` or `SpinBox.new()` outside the form, and a row repeating its
    type's value. A step, max or default is then changed in one file. This is the smallest step, and it pays off at once.
@@ -396,8 +492,8 @@ Each step leaves a working app, deletes what it replaces and records the lines g
    rows down to about 5k.
 4. **One library.** One Library, Versions, Refine and Shelf over every kind, kept types among them. An upload profile and a
    picture style become kept things that notes reference by version, instead of copies in every note. Target: 9,400 lines
-   down to about 2k. First: `DeliveryVersions` and `ElementVersions` are one keeper written twice, differing only in the key
-   a version's value is stored under, how two values are told apart and the words for one made by hand.
+   down to about 2k. The keepers of versions are one (`KeptVersions`: a kind says the key a version's value is stored under,
+   what is kept of it and the words for one made by hand).
 5. **One toolset** over the store. The role toolsets shrink to their algorithms. Target: 7k lines down to about 3k.
 6. **Sound and voice on `heard` and `voice`.** One mixer under the Voice, Sound and Environment cards, which stay separate
    views. The Sound card's source picker becomes a list of songs. This is the biggest move of the layer, so it comes after

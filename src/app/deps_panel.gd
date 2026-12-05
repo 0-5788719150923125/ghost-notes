@@ -401,7 +401,7 @@ func _live(key: String) -> void:
 
 
 func _row(key: String) -> Dictionary:
-	for r in _rows:
+	for r: Dictionary in _rows:
 		if String(r.get("key", "")) == key:
 			return r
 	return {}
@@ -414,7 +414,7 @@ func _render() -> void:
 		c.queue_free()
 	_ui = {}
 	var group := -1
-	for r in _rows:
+	for r: Dictionary in _rows:
 		var g := Deps.group_of(r)
 		if g != group:
 			group = g
@@ -443,17 +443,17 @@ func _group_label(text: String) -> Control:
 ## The one-line state for the header, in order of what the reader most needs: a failure, something a
 ## feature needs that is missing, an install in progress, all well.
 func _problem() -> String:
-	for r in _rows:
+	for r: Dictionary in _rows:
 		var key := String(r.get("key", ""))
 		var s := Provision.state(key)
 		if s.has("error") and not bool(s.get("running", false)) and not bool(r.get("found", false)) \
 				and Provision.unsupported(key).is_empty():
 			return "%s failed" % String(r.get("name", key))
-	for r in _rows:
+	for r: Dictionary in _rows:
 		if bool(r.get("broken", false)):
 			return "%s: %s" % [String(r.get("name", "?")), String(r.get("note", "not working"))]
 	var missing := PackedStringArray()
-	for r in _rows:
+	for r: Dictionary in _rows:
 		if Deps.group_of(r) == 2 and int(r.get("tier", Deps.TIER_EXTRA)) == Deps.TIER_FEATURE \
 				and not bool(r.get("found", false)):
 			missing.append(String(r.get("name", "?")))
@@ -465,7 +465,7 @@ func _problem() -> String:
 ## How many of the things ghost installs at launch are not there yet (and not failing).
 func _pending() -> int:
 	var n := 0
-	for r in _rows:
+	for r: Dictionary in _rows:
 		if Deps.group_of(r) == 0 and not bool(r.get("found", false)) \
 				and Provision.unsupported(String(r.get("key", ""))).is_empty():
 			n += 1

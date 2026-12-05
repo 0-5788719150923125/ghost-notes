@@ -92,8 +92,8 @@ func rows() -> Array:
 	var mats: Dictionary = t.get("materials", {}) if t.get("materials") is Dictionary else {}
 	var kept := library.kept_by_hash()
 	var pics := library.pictures
-	for list in ["things", "aside"]:
-		for th in (t.get(list, []) if t.get(list) is Array else []):
+	for list: Variant in ["things", "aside"]:
+		for th: Variant in (t.get(list, []) if t.get(list) is Array else []):
 			if not (th is Dictionary) or String((th as Dictionary).get("name", "")).is_empty():
 				continue
 			var thing: Dictionary = th
@@ -117,9 +117,9 @@ func rows() -> Array:
 			if list == "things" and _keeps_own():
 				_lock(out[-1], name, false)
 	var models := _read_models()
-	for kind in ["place", "figure"]:
+	for kind: Variant in ["place", "figure"]:
 		var by: Dictionary = models.get(kind, {})
-		for name in by:
+		for name: Variant in by:
 			var m: Dictionary = by[name]
 			var h := String(m["hash"])
 			var as_kept := String(kept.get(h, ""))
@@ -164,7 +164,7 @@ func _carried_rows() -> Array:
 		_carried = raw if raw is Dictionary else {}
 	var mats: Dictionary = _carried.get("materials", {}) if _carried.get("materials") is Dictionary else {}
 	var out: Array = []
-	for th in (_carried.get("things", []) if _carried.get("things") is Array else []):
+	for th: Variant in (_carried.get("things", []) if _carried.get("things") is Array else []):
 		var name := String((th as Dictionary).get("name", "")) if th is Dictionary else ""
 		if name.is_empty():
 			continue
@@ -187,15 +187,15 @@ func set_locked(key: String, on: bool) -> String:
 ## The kept ornaments the table's things wear by name, and the kept textures its materials wear, once each.
 func _ornament_rows(t: Dictionary) -> Array:
 	var names := {}
-	for th in (t.get("things", []) if t.get("things") is Array else []):
+	for th: Variant in (t.get("things", []) if t.get("things") is Array else []):
 		if th is Dictionary:
 			_worn((th as Dictionary).get("parts", []), names)
 	var textures := {}
-	for m in ((t["materials"] as Dictionary).values() if t.get("materials") is Dictionary else []):
+	for m: Variant in ((t["materials"] as Dictionary).values() if t.get("materials") is Dictionary else []):
 		if m is Dictionary and (m as Dictionary).get("texture") is String:
 			textures[String((m as Dictionary)["texture"]).strip_edges().to_lower()] = true
 	var out: Array = []
-	for nm in names.keys() + textures.keys():
+	for nm: Variant in names.keys() + textures.keys():
 		var e := OrnamentLibrary.find(String(nm), OrnamentLibrary.ORNAMENT if names.has(nm) else OrnamentLibrary.TEXTURE)
 		if e.is_empty() or out.any(func(r: Dictionary) -> bool: return String(r["name"]) == String(e["name"])):
 			continue
@@ -215,7 +215,7 @@ func _ornament_rows(t: Dictionary) -> Array:
 
 ## The names a list of parts (and their groups' parts) wear as their ornament's kind, gathered in [param into].
 static func _worn(parts: Variant, into: Dictionary) -> void:
-	for p in (parts if parts is Array else []):
+	for p: Variant in (parts if parts is Array else []):
 		if not (p is Dictionary):
 			continue
 		var o: Variant = (p as Dictionary).get("ornament")
@@ -241,7 +241,7 @@ func _sticker_rows() -> Array:
 		return out
 	var g := ep.game()
 	var poses: Array = g.get("poses", [])
-	for kind in ["model", "thing"]:
+	for kind: Variant in ["model", "thing"]:
 		var list: Array = g.get("cast" if kind == "model" else "things", [])
 		for i in list.size():
 			var e: Dictionary = list[i]
@@ -329,7 +329,7 @@ func _read_models() -> Dictionary:
 	var d: Variant = ep.read_json("diorama") if ep.has("diorama") else null
 	if d is Dictionary:
 		var mats: Dictionary = (d as Dictionary).get("materials", {}) if (d as Dictionary).get("materials") is Dictionary else {}
-		for p in ((d as Dictionary).get("places", []) as Array):
+		for p: Variant in ((d as Dictionary).get("places", []) as Array):
 			if p is Dictionary and (p as Dictionary).get("thing") is Dictionary:
 				(_models["place"] as Dictionary)[String(p["name"])] = {"thing": p["thing"], "materials": mats,
 					"hash": ThingLibrary.hash_of(p["thing"], mats)}
@@ -337,7 +337,7 @@ func _read_models() -> Dictionary:
 	if m is Dictionary and (m as Dictionary).get("figures") is Dictionary:
 		var mats: Dictionary = (m as Dictionary).get("materials", {}) if (m as Dictionary).get("materials") is Dictionary else {}
 		var figs: Dictionary = (m as Dictionary)["figures"]
-		for name in figs:
+		for name: Variant in figs:
 			if figs[name] is Dictionary:
 				(_models["figure"] as Dictionary)[String(name)] = {"thing": figs[name], "materials": mats,
 					"hash": ThingLibrary.hash_of(figs[name], mats)}
@@ -383,7 +383,7 @@ func _furniture_rows() -> Array:
 ## its.
 static func _yours(now: Dictionary, was: Dictionary) -> Dictionary:
 	var out := {}
-	for k in now:
+	for k: Variant in now:
 		var a: Variant = now[k]
 		var b: Variant = was.get(k)
 		if typeof(a) == TYPE_FLOAT and typeof(b) in [TYPE_FLOAT, TYPE_INT]:
@@ -407,7 +407,7 @@ func _dressers_made() -> Dictionary:
 	if key != _dresser_key:
 		_dresser_key = key
 		var raw := _table.duplicate(true)
-		for k in ["top", "layers"]:
+		for k: Variant in ["top", "layers"]:
 			if d.get(k) == null:
 				raw.erase(k)
 			else:
@@ -418,7 +418,7 @@ func _dressers_made() -> Dictionary:
 
 ## The set dresser's cloth named [param name] (made safe), or [param fallback] where it laid none of that name.
 func _dressers_cloth(name: String, fallback: Dictionary) -> Dictionary:
-	for l in (_dressers_made().get("layers", []) as Array):
+	for l: Variant in (_dressers_made().get("layers", []) as Array):
 		if l is Dictionary and String((l as Dictionary).get("name", "")) == name:
 			return l
 	return fallback
@@ -590,7 +590,7 @@ func act(key: String, verb: String) -> String:
 					if not (raw is Dictionary):
 						return "the table is not readable"
 					var t: Dictionary = (raw as Dictionary).duplicate(true)
-					for k in ["top", "layers"]:
+					for k: Variant in ["top", "layers"]:
 						if d.get(k) == null:
 							t.erase(k)
 						else:
@@ -633,7 +633,7 @@ func _act_ornament(name: String, verb: String) -> String:
 func _thing_of(kind: String, name: String) -> Dictionary:
 	var t := _read_table()
 	var list := "things" if kind == "thing" else "aside"
-	for th in (t.get(list, []) if t.get(list) is Array else []):
+	for th: Variant in (t.get(list, []) if t.get(list) is Array else []):
 		if th is Dictionary and String((th as Dictionary).get("name", "")) == name:
 			return th
 	return {}
@@ -812,8 +812,8 @@ func _read_table() -> Dictionary:
 		_made = CardsLook.sanitize_table(_table, _look) if not _table.is_empty() else {}
 		_hashes = {}
 		var mats: Dictionary = _table.get("materials", {}) if _table.get("materials") is Dictionary else {}
-		for list in ["things", "aside"]:
-			for th in (_table.get(list, []) if _table.get(list) is Array else []):
+		for list: Variant in ["things", "aside"]:
+			for th: Variant in (_table.get(list, []) if _table.get(list) is Array else []):
 				if th is Dictionary:
 					_hashes[String((th as Dictionary).get("name", ""))] = ThingLibrary.hash_of(th, mats)
 	return _table

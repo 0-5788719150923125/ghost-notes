@@ -49,7 +49,7 @@ static func voice_of(raw: Variant) -> Dictionary:
 	var v: Dictionary = raw if raw is Dictionary else {}
 	var lineage: Array = []
 	if v.get("lineage") is Array:
-		for s in v["lineage"] as Array:
+		for s: Variant in v["lineage"] as Array:
 			lineage.append(int(s))
 	if lineage.is_empty():
 		return {}
@@ -64,7 +64,7 @@ static func voice_of(raw: Variant) -> Dictionary:
 ## A voice to keep on a row: [method voice_of]'s shape, its bank one flat list so the note reads it on a line.
 static func kept(lineage: Array, traits: Dictionary, genome: Dictionary, reception: Dictionary, bank: Array) -> Dictionary:
 	var flat: Array = []
-	for c in bank:
+	for c: Variant in bank:
 		flat.append_array([float((c as Array)[0]), float((c as Array)[1]), float((c as Array)[2])])
 	return {"lineage": lineage.duplicate(), "traits": traits.duplicate(), "genome": genome.duplicate(),
 		"reception": reception.duplicate(), "bank": flat}
@@ -74,7 +74,7 @@ static func kept(lineage: Array, traits: Dictionary, genome: Dictionary, recepti
 static func floats(raw: Variant) -> Dictionary:
 	var out := {}
 	if raw is Dictionary:
-		for k in raw as Dictionary:
+		for k: Variant in raw as Dictionary:
 			out[str(k)] = float((raw as Dictionary)[k])
 	return out
 
@@ -110,12 +110,12 @@ static func tuned(spec: Voice.Spec, args: Dictionary) -> Voice.Spec:
 ## [K AE T] override as its phones.
 static func text_of(tokens: Array) -> String:
 	var words := PackedStringArray()
-	for t in tokens:
+	for t: Variant in tokens:
 		var d: Dictionary = t
 		var said := String(d.get("cased", d.get("text", "")))
 		if d.get("arpa") is Array:
 			var phones := PackedStringArray()
-			for p in d["arpa"] as Array:
+			for p: Variant in d["arpa"] as Array:
 				phones.append(String(p).rstrip("0123456789"))
 			said = "[%s]" % " ".join(phones)
 		words.append(said + String(d.get("punct", "")))
@@ -149,7 +149,7 @@ static func say(tokens: Array, voice: Dictionary, args: Dictionary, out: String)
 	var at := word_index(tokens, text)
 	var spans := spans_of(at, made.phones)
 	var phones: Array = []
-	for p in made.phones:
+	for p: Variant in made.phones:
 		var k := "%d:%d" % [int(p.sentence), int(p.word)]
 		if at.has(k):
 			phones.append({"p": String(p.p), "w": int(at[k]), "t0": float(p.t0), "t1": float(p.t1)})
@@ -235,7 +235,7 @@ static func word_index(tokens: Array, text: String) -> Dictionary:
 		for wi in words.size():
 			said.append([si, wi, _plain(String((words[wi] as Dictionary).get("text", "")))])
 	var want: Array = []
-	for t in tokens:
+	for t: Variant in tokens:
 		want.append(_plain(String((t as Dictionary).get("text", ""))))
 	var out := {}
 	var i := 0
@@ -267,7 +267,7 @@ static func word_index(tokens: Array, text: String) -> Dictionary:
 ## hesitation is cut in ([method Splice.chunk]).
 static func spans_of(at: Dictionary, phones: Array) -> Array:
 	var span := {}
-	for p in phones:
+	for p: Variant in phones:
 		var k := "%d:%d" % [int(p.sentence), int(p.word)]
 		if not at.has(k):
 			continue
@@ -308,7 +308,7 @@ static func line(voice: Dictionary) -> String:
 		return ""
 	var leans := PackedStringArray()
 	var traits: Dictionary = voice.get("traits", {})
-	for key in Voice.TRAIT_KEYS:
+	for key: Variant in Voice.TRAIT_KEYS:
 		var x := float(traits.get(key, 0.0))
 		if absf(x) >= SAID_FROM:
 			leans.append("%s %+.1f" % [key, x])

@@ -259,7 +259,6 @@ HOT_PATH: List[Tuple[str, int, str]] = [
     ('world/bound_book._open_now_own', 1, 'advance > _place_leaves > _place_leaves_own > _open_now > setting("opens")'),
     ('world/bound_book._place_leaves', 1, 'advance > _answer("book_place_leaves")'),
     ('world/bound_book._refresh_cover', 1, 'advance > "key"'),
-    ('world/bound_book._spread_of_word', 1, 'advance > _tick_turn > "page"'),
     ('world/bound_book._spread_wanted', 1, 'advance > _tick_turn > _answer("book_spread_wanted")'),
     ('world/bound_book._tick_turn', 3, 'advance > "layout", "sub", "t0"'),
     ('world/bound_book._turn_lead', 1, 'advance > _tick_turn > _answer("book_turn_lead")'),

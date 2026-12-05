@@ -21,18 +21,18 @@ static func of(score: Dictionary) -> Dictionary:
 		var g := Timeline.group("s%d" % i, String(s["label"]), g0, float(s["length"]), "time")
 		var b0 := int(s["bar"])
 		var b1 := b0 + int(s["bars"])
-		for c in score.get("chords", []):
+		for c: Variant in score.get("chords", []):
 			var at_beat := int(c["bar"]) * meter + int(c["beat"])
 			if int(c["bar"]) >= b0 and int(c["bar"]) < b1:
 				Timeline.add(g, "", "", Timeline.item("chord%d_%d" % [int(c["bar"]), int(c["beat"])],
 					MusicTheory.chord_name(int(c["root"]), String(c["quality"])), start + at_beat * beat - g0, 0.0, ["chords"]))
-		for p in score.get("parts", []):
+		for p: Dictionary in score.get("parts", []):
 			var key := String(p["key"])
 			if not (s["parts"] as Array).has(key) and not (key == "lead" and (s["parts"] as Array).has("vocal")):
 				continue
 			var label := SongParts.label_of(key) + (" (muted)" if bool(p.get("mute", false)) else "")
 			_part_spans(g, key, label, p, score, b0, b1, g0)
-		for v in score.get("voices", []):
+		for v: Dictionary in score.get("voices", []):
 			_sung(g, v, String(v["key"]), SongParts.label_of(String(v["key"]))
 				+ (" (muted)" if bool(v.get("mute", false)) else ""),
 				String(v["key"]), b0, b1, g0)
@@ -43,17 +43,17 @@ static func of(score: Dictionary) -> Dictionary:
 ## Voice [param v]'s words sung in bars [param b0]..[param b1], a span each in lane [param lane] (written in the block's
 ## part [param part]).
 static func _sung(g: Dictionary, v: Dictionary, lane: String, label: String, part: String, b0: int, b1: int, g0: float) -> void:
-	for ph in v.get("phrases", []):
+	for ph: Variant in v.get("phrases", []):
 		if int(ph["bar"]) < b0 or int(ph["bar"]) >= b1:
 			continue
 		var k := 0
-		for w in ph["words"]:
+		for w: Variant in ph["words"]:
 			var notes: Array = w["notes"]
 			var t0 := float(ph["at"]) + float(notes[0]["t"])
 			var last: Dictionary = notes[notes.size() - 1]
 			var t1 := float(ph["at"]) + float(last["t"]) + float(last["len"])
 			var names := PackedStringArray()
-			for n in notes:
+			for n: Variant in notes:
 				names.append(_note_name(float(n["midi"])))
 			Timeline.add(g, lane, label, Timeline.item("%s%d_%d" % ["w" if lane == "vocal" else lane + "_w", int(ph["bar"]), k],
 				"%s  %s" % [String(w["text"]), " ".join(names)], t0 - g0, maxf(t1 - t0, 0.05), ["parts", part]))
@@ -74,13 +74,13 @@ static func _part_spans(g: Dictionary, key: String, label: String, p: Dictionary
 		return
 	var chords: Array = score.get("chords", [])
 	var bounds: Array = []
-	for c in chords:
+	for c: Variant in chords:
 		var at := int(c["bar"]) * meter + int(c["beat"])
 		if at >= b0 * meter and at < b1 * meter:
 			bounds.append({"at": at, "name": MusicTheory.chord_name(int(c["root"]), String(c["quality"]))})
 	if bounds.is_empty() or int(bounds[0]["at"]) > b0 * meter:
 		var before := ""
-		for c in chords:
+		for c: Variant in chords:
 			if int(c["bar"]) * meter + int(c["beat"]) <= b0 * meter:
 				before = MusicTheory.chord_name(int(c["root"]), String(c["quality"]))
 		bounds.push_front({"at": b0 * meter, "name": before})

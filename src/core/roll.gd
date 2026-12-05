@@ -43,7 +43,7 @@ static func pick(names: Array, seed: int, salt: String) -> Variant:
 static func pick_weighted(names: Array, weights: Dictionary, seed: int, salt: String) -> Variant:
 	var best: Variant = null
 	var top := -INF
-	for n in names:
+	for n: Variant in names:
 		var w := float(weights.get(n, 1.0))
 		if w <= 0.0:
 			continue
@@ -58,7 +58,7 @@ static func pick_weighted(names: Array, weights: Dictionary, seed: int, salt: St
 ## drawn ([method drawn]).
 static func values(fields: Dictionary, set: Dictionary, seed: int) -> Dictionary:
 	var out := {}
-	for k in fields:
+	for k: Variant in fields:
 		out[k] = set[k] if set.has(k) else drawn(fields[k], String(k), seed)
 	return out
 
@@ -72,7 +72,7 @@ static func own_or_drawn(fields: Dictionary, spec: Dictionary) -> Dictionary:
 	if typeof(spec.get("seed")) in [TYPE_INT, TYPE_FLOAT]:
 		return values(fields, set, int(spec["seed"]))
 	var out := {}
-	for k in fields:
+	for k: Variant in fields:
 		out[k] = set[k] if set.has(k) else (fields[k] as Dictionary).get("default")
 	return out
 
@@ -82,7 +82,7 @@ static func own_or_drawn(fields: Dictionary, spec: Dictionary) -> Dictionary:
 static func shown_for(fields: Dictionary, spec: Dictionary) -> Dictionary:
 	var now := own_or_drawn(fields, spec)
 	var out := {}
-	for k in fields:
+	for k: Variant in fields:
 		var row: Dictionary = (fields[k] as Dictionary).duplicate()
 		if not spec.has(k):
 			row["default"] = now[k]
@@ -129,7 +129,7 @@ static func drawn(row: Dictionary, key: String, seed: int) -> Variant:
 ## a field [param set] does not pin.
 static func shown(fields: Dictionary, set: Dictionary, seed: int) -> Dictionary:
 	var out := {}
-	for k in fields:
+	for k: Variant in fields:
 		var row: Dictionary = (fields[k] as Dictionary).duplicate()
 		if not set.has(k):
 			row["default"] = drawn(fields[k], String(k), seed)
@@ -141,7 +141,7 @@ static func shown(fields: Dictionary, set: Dictionary, seed: int) -> Dictionary:
 ## field offers, a color as `#rrggbb`, a switch a bool; anything else, and any key with no field, left out.
 static func clean(fields: Dictionary, raw: Dictionary) -> Dictionary:
 	var out := {}
-	for k in raw:
+	for k: Variant in raw:
 		if not fields.has(k):
 			continue
 		var row := Types.resolve(fields[k] as Dictionary)

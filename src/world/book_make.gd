@@ -54,7 +54,7 @@ static func stack(thing: Dictionary, materials: Dictionary, books: Array) -> Dic
 		var renamed := {}
 		if b.get("cloth") is Color:
 			var cl: Color = b["cloth"]
-			for nm in materials:
+			for nm: Variant in materials:
 				if (materials[nm] is Dictionary) and String((materials[nm] as Dictionary).get("kind", "")) == "fabric":
 					var mat: Dictionary = (materials[nm] as Dictionary).duplicate(true)
 					mat["color"] = "#" + cl.to_html(false)
@@ -62,15 +62,15 @@ static func stack(thing: Dictionary, materials: Dictionary, books: Array) -> Dic
 					renamed[String(nm)] = "%s %d" % [nm, i + 1]
 					mats[renamed[String(nm)]] = mat
 		var words := {"title": String(b.get("title", "")), "author": String(b.get("author", ""))}
-		for list in [c["back"], c["front"]]:
-			for p in list:
+		for list: Variant in [c["back"], c["front"]]:
+			for p: Variant in list:
 				_dress(p, renamed, words)
 		var k := maxf(0.05, float(b.get("long", m["depth"]))) / float(m["depth"])
 		var shift: Vector2 = b.get("shift", Vector2.ZERO) if b.get("shift") is Vector2 else Vector2.ZERO
 		var base := Transform3D(Basis(Vector3.UP, deg_to_rad(float(b.get("turn", 0.0)))), Vector3(shift.x, y, shift.y)) \
 			* Transform3D(Basis.from_scale(Vector3.ONE * k), Vector3.ZERO) \
 				* Transform3D(Basis.IDENTITY, -(c["middle"] as Vector3))
-		for half in [[c["back"], base], [c["front"], base * (c["fold"] as Transform3D)]]:
+		for half: Variant in [[c["back"], base], [c["front"], base * (c["fold"] as Transform3D)]]:
 			if not (half[0] as Array).is_empty():
 				out.append(_group(half[0], half[1], k))
 		y += float(c["high"]) * k
@@ -86,7 +86,7 @@ static func worded(thing: Dictionary, words: Dictionary) -> Dictionary:
 
 
 static func _word(parts: Array, words: Dictionary) -> void:
-	for p in parts:
+	for p: Variant in parts:
 		if not (p is Dictionary):
 			continue
 		var d: Dictionary = p
@@ -123,7 +123,7 @@ static func _parts_of(thing: Dictionary) -> Array:
 ## blocks' thickness (`left`, `right`); {} where its boards and blocks are not all boxes.
 static func _measured(parts: Array) -> Dictionary:
 	var named := {}
-	for p in parts:
+	for p: Variant in parts:
 		if not (p is Dictionary):
 			continue
 		var nm := String((p as Dictionary).get("name", ""))
@@ -149,7 +149,7 @@ static func _closed(parts: Array, m: Dictionary, pages: float) -> Dictionary:
 	var high := (hinge.y - float(m["bottom"])) * 2.0
 	var back: Array = []
 	var front: Array = []
-	for p in parts:
+	for p: Variant in parts:
 		if not (p is Dictionary):
 			continue
 		var q: Dictionary = (p as Dictionary).duplicate(true)
@@ -180,13 +180,13 @@ static func _dress(p: Dictionary, renamed: Dictionary, words: Dictionary) -> voi
 		if not String(words.get(nm, "")).is_empty():
 			p["text"] = String(words[nm])
 	p.erase("name")
-	for k in ["material", "foil"]:
+	for k: Variant in ["material", "foil"]:
 		if p.get(k) is String and renamed.has(String(p[k])):
 			p[k] = renamed[String(p[k])]
 	if p.get("material") is Array:
 		p["material"] = (p["material"] as Array).map(func(x: Variant) -> Variant:
 			return renamed.get(String(x), x) if x is String else x)
-	for q in (p["parts"] if p.get("parts") is Array else []):
+	for q: Variant in (p["parts"] if p.get("parts") is Array else []):
 		if q is Dictionary:
 			_dress(q, renamed, words)
 
@@ -201,7 +201,7 @@ static func _group(parts: Array, xf: Transform3D, k: float) -> Dictionary:
 ## How many shaped parts [param parts] and their groups hold.
 static func _count(parts: Array) -> int:
 	var n := 0
-	for p in parts:
+	for p: Variant in parts:
 		if p is Dictionary:
 			n += _count((p as Dictionary)["parts"]) if (p as Dictionary).get("parts") is Array else 1
 	return n

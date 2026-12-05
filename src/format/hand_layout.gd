@@ -284,12 +284,12 @@ func written() -> Array:
 	var out: Array = []
 	var marks: Array = []
 	for p in pages.size():
-		for lb in pages[p]["labels"]:
+		for lb: Variant in pages[p]["labels"]:
 			var l: Dictionary = lb
 			var tw := measure(String(l["text"]), 0, int(l["fs"]))
 			marks.append({"kind": "mark", "page": p, "fs": int(l["fs"]), "text": String(l["text"]),
 				"at": (l["pos"] as Vector2) + Vector2((float(l["align_w"]) - tw) * 0.5, 0.0), "after": int(l.get("after", 0))})
-		for im in pages[p]["images"]:
+		for im: Dictionary in pages[p]["images"]:
 			if bool(im.get("sketch", false)) and bool(im.get("drawn", false)):
 				marks.append({"kind": "sketch", "page": p, "rect": im["rect"], "key": String(im["key"]),
 					"rows": int(im.get("rows", SKETCH_ROWS)), "after": int(im.get("after", 0))})
@@ -333,25 +333,25 @@ func written() -> Array:
 func _finish() -> void:
 	var lo := {}
 	var hi := {}
-	for pg in pages:
-		for im in pg["images"]:
+	for pg: Variant in pages:
+		for im: Dictionary in pg["images"]:
 			if not bool(im.get("photo", false)) or int(im.get("stack", -1)) < 0:
 				continue
 			var st := int(im["stack"])
 			var r: Rect2 = im["rect"]
 			var c := r.get_center()
 			var ang := float(im.get("angle", 0.0))
-			for wi in pg["words"]:
+			for wi: Variant in pg["words"]:
 				var wr: Rect2 = words[int(wi)]["rect"]
-				for p in [wr.get_center(), Vector2(wr.position.x + 4.0, wr.get_center().y),
+				for p: Variant in [wr.get_center(), Vector2(wr.position.x + 4.0, wr.get_center().y),
 						Vector2(wr.end.x - 4.0, wr.get_center().y)]:
 					var q := ((p as Vector2) - c).rotated(-ang)
 					if absf(q.x) < r.size.x * 0.5 and absf(q.y) < r.size.y * 0.5:
 						lo[st] = mini(int(lo.get(st, wi)), int(wi))
 						hi[st] = maxi(int(hi.get(st, wi)), int(wi))
 						break
-	for pg in pages:
-		for im in pg["images"]:
+	for pg: Variant in pages:
+		for im: Dictionary in pg["images"]:
 			var st := int(im.get("stack", -1))
 			im["cover"] = [int(lo.get(st, -1)), int(hi.get(st, -1))]
 
@@ -371,7 +371,7 @@ func _image_page(b: Dictionary) -> void:
 	var sz := _photo_size(b, w)
 	var ang := deg_to_rad(((r & 0xFF) / 255.0 - 0.5) * 6.0)
 	var center := Vector2(PAGE.x * 0.5 + (((r >> 8) & 0xFF) / 255.0 - 0.5) * 60.0, 70.0 + sz.y * 0.5)
-	pg["images"].append(_photo(b, center, sz, ang, true,
+	(pg["images"] as Array).append(_photo(b, center, sz, ang, true,
 		{"pos": Vector2(center.x + (((r >> 16) & 0xFF) / 255.0 - 0.5) * w * 0.3, -BookKit.CLIP_OVERHANG),
 		"angle": (((r >> 24) & 0xFF) / 255.0 - 0.5) * 0.14}))
 	_last_photo = {}

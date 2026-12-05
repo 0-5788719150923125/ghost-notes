@@ -130,7 +130,7 @@ static func default_of(key: String, t: String) -> Variant:
 ## [param key]'s values, in order.
 static func values_of(key: String) -> Array:
 	var out: Array = []
-	for o in Registry.field(SETTINGS, key, "options", []):
+	for o: Variant in Registry.field(SETTINGS, key, "options", []):
 		out.append((o as Array)[0])
 	return out
 
@@ -152,18 +152,11 @@ static func value(key: String, t := "") -> Variant:
 		# ...on a worker, what the main thread last read ([member _read])
 		v = _read.get(k, dflt)
 	else:
-		var st := _settings()
-		v = st.read(SECTION, k, dflt) if st != null else dflt
+		var st := Files.settings()
+		v = st.call("read", SECTION, k, dflt) if st != null else dflt
 		_read[k] = v
 	_lock.unlock()
 	return v if values_of(key).has(v) else dflt
-
-
-## The settings' owner (an autoload), or null where there is none (a `--script` run's first compile). The main thread's alone
-## ([member _read]).
-static func _settings() -> Node:
-	var tree := Engine.get_main_loop() as SceneTree
-	return tree.root.get_node_or_null("Settings") if tree != null and tree.root != null else null
 
 
 ## The stage, handed by whoever builds it (`main._stage_host`, a probe): dressed now and whenever it is resized (the
@@ -188,7 +181,7 @@ static func stage() -> SubViewport:
 ## Called as the stage is bound, and by the panel whenever a row of this tier changes.
 static func apply() -> void:
 	# (every row read here, on the main thread, for what is built on a worker after - [member _read])
-	for key in SETTINGS:
+	for key: Variant in SETTINGS:
 		value(String(key))
 	var ao := int(value("occlusion"))
 	var half := ao <= 2
@@ -209,14 +202,14 @@ static func apply() -> void:
 	var envs := _envs.duplicate()
 	_lock.unlock()
 	var gone: Array = []
-	for w in envs:
+	for w: Variant in envs:
 		var env := (w as WeakRef).get_ref() as Environment
 		if env != null:
 			_bounce(env)
 		else:
 			gone.append(w)
 	_lock.lock()
-	for w in gone:
+	for w: Variant in gone:
 		_envs.erase(w)
 	_lock.unlock()
 
@@ -233,7 +226,7 @@ static func dress(env: Environment, reach := BOUNCE_REACH, strength := BOUNCE_ST
 	_bounce(env)
 	_lock.lock()
 	var known := false
-	for w in _envs:
+	for w: Variant in _envs:
 		if (w as WeakRef).get_ref() == env:
 			known = true
 			break

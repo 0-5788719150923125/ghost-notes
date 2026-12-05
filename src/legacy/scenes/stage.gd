@@ -25,7 +25,7 @@ extends Scene3D
 ## live actors by matching id (new slots come from the new entry; identity, pose and verb latches
 ## ride along). Set `carry: false` on an entry to open with a clean cut instead.
 
-var _actors := {}                  # id -> Cast.Actor (insertion-ordered)
+var _acts := StageActs.new()       # its cast, the overlays it draws and its view's half, as the verbs and actors see them
 var _track: Track = null
 var _nominal := 8.0
 var _keys: Array = []          # the track's flags, made safe ([StageKeys]): the camera moved at the entry's own time
@@ -33,9 +33,6 @@ var _turning := false          # ...and the Look turned by them, to be let go
 var _cam0 := {}                # ...from what the entry set it to
 var _actor0 := {}              # an actor a key names -> {param: what it was built with}
 var _t := 0.0
-var _flashes: Array = []           # transient overlays: {actor, k, col}
-var _ties: Array = []              # snap ties: {a, b, k}
-var _drops: Array = []             # spatter droplets: {p, v (Vector3), r, k} - brief ballistic debris
 static var _glow: GradientTexture2D = null   # a flash's light: white at the middle, gone at the edge ([method _glow_texture])
 # The elastic timeline clock (entry `elastic`, 0 = off): the keyframe clock breathes with the
 # music, running up to (1 + elastic)x on an energetic passage and down to (1 - elastic)x on a
@@ -50,6 +47,8 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 	framing = "plane"
 	morph_out = "stage"
 	morph_in = "" if not bool(spec.get("carry", true)) else "stage"
+	_acts.scene = self
+	_acts.lens = lens
 
 	_elastic = clampf(float(spec.get("elastic", 0.0)), 0.0, 0.9)
 	var cam: Dictionary = spec.get("camera") if typeof(spec.get("camera")) == TYPE_DICTIONARY else {}
@@ -57,37 +56,37 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 	lens.look = Storyboard.sample_vec3(cam.get("look"), rng, Vector3.ZERO)
 	lens.fov = float(Storyboard.sample(cam.get("fov", 48.0), rng))
 
-	for item in spec.get("cast", []):
+	for item: Variant in spec.get("cast", []):
 		if typeof(item) != TYPE_DICTIONARY:
 			continue
-		var a := Cast.make(String(item.get("kind", "")), rng, item)
+		var a := Cast.make(String((item as Dictionary).get("kind", "")), rng, item)
 		if a != null:
-			_actors[a.id] = a
+			_acts.cast[a.id] = a
 	if typeof(spec.get("track")) == TYPE_DICTIONARY:
 		_track = Track.new(spec["track"], rng)
 		_nominal = _track.nominal
 		_keys = StageKeys.sanitize((spec["track"] as Dictionary).get("keys", []))["keys"]
 	_cam0 = {"camera.eye": lens.eye, "camera.look": lens.look, "camera.fov": lens.fov}
-	for k in _keys:
+	for k: Variant in _keys:
 		var who := String((k as Dictionary).get("actor", ""))
-		if not who.is_empty() and _actors.has(who):
+		if not who.is_empty() and _acts.cast.has(who):
 			var param := String((k as Dictionary)["field"]).trim_prefix("actor.")
 			if not _actor0.has(who):
 				_actor0[who] = {}
 			if not (_actor0[who] as Dictionary).has(param):
-				_actor0[who][param] = (_actors[who] as Cast.Actor).get_param(param)
+				_actor0[who][param] = (_acts.cast[who] as Cast.Actor).get_param(param)
 	# A stage chooses nothing of its own: it reports what the board chose, so a probe reading
 	# params sees that the variety lives in the storyboard and the Cast registry.
 	var kinds: Array = []
-	for a in _actors.values():
+	for a: Cast.Actor in _acts.cast.values():
 		kinds.append(a.kind)
-	return {"cast": kinds, "actors": _actors.keys(), "elastic": _elastic,
+	return {"cast": kinds, "actors": _acts.cast.keys(), "elastic": _elastic,
 		"nominal": _nominal, "carry": morph_in != ""}
 
 
 ## The live actors, for the next stage entry to adopt.
 func morph_payload() -> Dictionary:
-	return {"actors": _actors}
+	return {"actors": _acts.cast}
 
 
 ## Adopt the previous stage's live actors by matching id: the live actor continues wholesale
@@ -98,30 +97,30 @@ func begin_morph(from: GhostScene) -> void:
 	if typeof(p.get("actors")) != TYPE_DICTIONARY:
 		return
 	var carried: Dictionary = p["actors"]
-	for id in _actors.keys():
+	for id: Variant in _acts.cast.keys():
 		if not carried.has(id):
 			continue
-		var fresh: Cast.Actor = _actors[id]
+		var fresh: Cast.Actor = _acts.cast[id]
 		var old: Cast.Actor = carried[id]
 		if old.kind != fresh.kind:
 			continue
 		old.pos = fresh.pos
 		old.home = fresh.home
 		old.spec = fresh.spec
-		_actors[id] = old
-		old.moved_to(self)
+		_acts.cast[id] = old
+		old.moved_to(_acts)
 		# the fresh one's node (a puppet's, made as this stage was warmed) goes with it, or it stays here unplaced
 		if fresh.body is PuppetBody:
 			(fresh.body as PuppetBody).free_node()
 	# A swarm may continue a carried prism as its lead (cfg `lead: <actor id>`): the live body
 	# becomes member 0 and its last screen slot (projected through the old stage's lens) becomes
 	# the fly-in origin.
-	for a in _actors.values():
+	for a: Cast.Actor in _acts.cast.values():
 		if a is Cast.SwarmActor and carried.has(String(a.spec.get("lead", ""))):
 			var old: Cast.Actor = carried[String(a.spec["lead"])]
 			var frac := Vector2(0.15, 0.0)
 			if from.has_method("project_actor"):
-				var pr: Dictionary = from.project_actor(old)
+				var pr: Dictionary = from.call(&"project_actor", old)
 				if not pr.is_empty():
 					frac = (pr.center as Vector2) / maxf(1.0, from.unit())
 			(a as Cast.SwarmActor).adopt_lead(old, frac)
@@ -139,7 +138,8 @@ func update(f: AudioFeatures, delta: float) -> void:
 	if is_inside_tree():
 		_t += delta * _clock_rate(f, delta)
 		if _track != null:
-			_track.advance(_t, phase_span(_nominal), self, f, delta)
+			_acts.half = view_half()
+			_track.advance(_t, phase_span(_nominal), _acts, f, delta)
 		# The track's flags ([StageKeys]): its keys at the entry's own time, in the track's nominal seconds - a pure function of
 		# it
 		if not _keys.is_empty():
@@ -148,15 +148,15 @@ func update(f: AudioFeatures, delta: float) -> void:
 			lens.look = StageKeys.value_at(_cam0["camera.look"], _keys, "camera.look", nt)
 			lens.fov = StageKeys.value_at(_cam0["camera.fov"], _keys, "camera.fov", nt)
 			# ...and an actor's own values, from its first key on (a verb rules them before)
-			for who in _actor0:
-				for param in _actor0[who]:
+			for who: Variant in _actor0:
+				for param: Variant in _actor0[who]:
 					var field := "actor." + String(param)
 					if nt >= StageKeys.first_start(_keys, field, String(who)):
-						(_actors[who] as Cast.Actor).set_param(String(param),
+						(_acts.cast[who] as Cast.Actor).set_param(String(param),
 							float(StageKeys.value_at(float(_actor0[who][param]), _keys, field, nt, String(who))))
 			# ...and the Look's dials, from each one's first key on.
 			var dials := {}
-			for k in _keys:
+			for k: Variant in _keys:
 				var kd: Dictionary = k
 				var fil := String(kd.get("actor", ""))
 				if String(kd["field"]) == "look" and not dials.has(fil) and nt >= StageKeys.first_start(_keys, "look", fil):
@@ -164,31 +164,31 @@ func update(f: AudioFeatures, delta: float) -> void:
 			if not dials.is_empty() or _turning:
 				feed.turn_look("stage:%d" % get_instance_id(), dials)
 				_turning = not dials.is_empty()
-	for a in _actors.values():
-		a.update(f, delta, self)
+	for a: Cast.Actor in _acts.cast.values():
+		a.update(f, delta, _acts)
 	# Pose locks resolve after every body has advanced, so a locked pair is exact.
-	for a in _actors.values():
+	for a: Cast.Actor in _acts.cast.values():
 		var to_id := String(a.state.get("lock_to", ""))
-		if to_id != "" and _actors.has(to_id):
-			var to: Cast.Actor = _actors[to_id]
+		if to_id != "" and _acts.cast.has(to_id):
+			var to: Cast.Actor = _acts.cast[to_id]
 			if a.body is PrismBody and to.body is PrismBody:
 				(a.body as PrismBody).lock_pose_to(to.body as PrismBody)
 	# ...and so do what verbs latch: a formation's places, a righting under way ([method Actions.hold])
-	for a in _actors.values():
+	for a: Cast.Actor in _acts.cast.values():
 		Actions.hold(a, delta)
 	# puppets drawn as nodes of their own, in depth order, a cartoon's marks over them ([PuppetBody], [CartoonFx])
-	PuppetBody.arrange(self, _actors.values(), delta)
-	for fl in _flashes:
+	PuppetBody.arrange(self, _acts.actors(), delta)
+	for fl: Variant in _acts.flashes:
 		fl.k -= delta * 2.4
-	_flashes = _flashes.filter(func(x): return x.k > 0.001)
-	for tf in _ties:
+	_acts.flashes = _acts.flashes.filter(func(x: Variant) -> Variant: return x.k > 0.001)
+	for tf: Variant in _acts.ties:
 		tf.k -= delta * 2.6
-	_ties = _ties.filter(func(x): return x.k > 0.001)
-	for dr in _drops:
+	_acts.ties = _acts.ties.filter(func(x: Variant) -> Variant: return x.k > 0.001)
+	for dr: Variant in _acts.drops:
 		dr.p += dr.v * delta
 		dr.v.y -= 1.4 * delta              # a little world gravity - the spatter falls
 		dr.k -= delta * 1.5
-	_drops = _drops.filter(func(x): return x.k > 0.001)
+	_acts.drops = _acts.drops.filter(func(x: Variant) -> Variant: return x.k > 0.001)
 	queue_redraw()
 
 
@@ -197,13 +197,13 @@ func _draw() -> void:
 	lens.prepare()
 	var u := unit()
 	var items := []
-	for a in _actors.values():
-		items.append_array(a.draw_items(self, lens, u))
-	items.sort_custom(func(x, y): return x.d > y.d)      # far first
-	for it in items:
+	for a: Cast.Actor in _acts.cast.values():
+		items.append_array(a.draw_items(_acts, lens, u))
+	items.sort_custom(func(x: Variant, y: Variant) -> Variant: return x.d > y.d)      # far first
+	for it: Variant in items:
 		(it.call as Callable).call()
 	# Transient overlays ride on top: form/burst flashes and the phase-lock snap tie.
-	for fl in _flashes:
+	for fl: Variant in _acts.flashes:
 		var pr := project_actor(fl.actor)
 		if pr.is_empty():
 			continue
@@ -215,14 +215,14 @@ func _draw() -> void:
 			Color(col.r, col.g, col.b, 0.8 * fl.k))
 		var rc: float = pr.px * (0.12 + 0.14 * fl.k)
 		draw_texture_rect(glow, Rect2(pr.center - Vector2(rc, rc), Vector2(rc, rc) * 2.0), false, Color(1, 1, 1, 0.85 * fl.k))
-	for tf in _ties:
+	for tf: Variant in _acts.ties:
 		var pa := project_actor(tf.a)
 		var pb := project_actor(tf.b)
 		if pa.is_empty() or pb.is_empty():
 			continue
 		draw_line(pa.center, pb.center, Color(1, 1, 1, 0.5 * tf.k), 2.0, true)
 		draw_circle((pa.center + pb.center) * 0.5, u * 0.02 * tf.k, Color(1, 1, 1, 0.7 * tf.k))
-	for dr in _drops:
+	for dr: Variant in _acts.drops:
 		var pj := lens.project(dr.p)
 		if pj.z <= lens.near:
 			continue
@@ -261,35 +261,9 @@ static func _glow_texture() -> GradientTexture2D:
 	return _glow
 
 
-## Look up an actor by id (verbs use this to reach their counterparts). Null if absent.
-func actor(id: String) -> Cast.Actor:
-	return _actors.get(id)
-
-
-## All actors, in cast order (a span with target "all").
+## Its actors, in cast order.
 func actors() -> Array:
-	return _actors.values()
-
-
-## A one-shot bright burst overlay on an actor (crystallize's form-flash, the drop).
-func flash(a: Cast.Actor, col: Color) -> void:
-	_flashes.append({"actor": a, "k": 1.0, "col": col})
-
-
-## A brief bright tie between two actors (the phase-lock snap).
-func tie(a: Cast.Actor, b: Cast.Actor) -> void:
-	_ties.append({"a": a, "b": b, "k": 1.0})
-
-
-## A burst of small ballistic droplets at a world point (the mitosis snap's spatter, the
-## crystallization's cold shards). [param col] tints them; default is flesh.
-func spatter(p: Vector3, count: int, rng: RandomNumberGenerator,
-		col := Color(0.80, 0.72, 0.72)) -> void:
-	for i in count:
-		var a := rng.randf() * TAU
-		var sp := rng.randf_range(0.25, 0.7)
-		_drops.append({"p": p, "r": rng.randf_range(0.008, 0.02), "k": 1.0, "col": col,
-			"v": Vector3(cos(a) * sp, sin(a) * sp * 0.7 + 0.22, rng.randf_range(-0.1, 0.1))})
+	return _acts.actors()
 
 
 func _exit_tree() -> void:
@@ -307,8 +281,8 @@ func pick(at: Vector2) -> Dictionary:
 	var local := _drawn_to_view().affine_inverse() * at
 	var best := ""
 	var best_z := INF
-	for id in _actors:
-		var a: Cast.Actor = _actors[id]
+	for id: Variant in _acts.cast:
+		var a: Cast.Actor = _acts.cast[id]
 		var pr := project_actor(a)
 		if pr.is_empty() or a.fade < 0.05:
 			continue

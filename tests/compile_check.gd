@@ -9,6 +9,11 @@ extends SceneTree
 ## that cannot be made surfaces the first time something LOADS the script - in whichever mode or
 ## test happens to load it first, as a failure that says nothing about where it came from. This
 ## loads every script under src/ and tests/ and names any that does not come back.
+##
+## THE FOLDERS HELD TO THEIR TYPES are project.godot's warning `directory_rules` rows marked 1: there a declaration without a
+## type, or a property or method a value's type may not have, is a compile error (`untyped_declaration`,
+## `unsafe_property_access`, `unsafe_method_access` at 2), so this sweep holds them too. A folder joins once it compiles
+## under them, and none leaves.
 
 const ROOTS := ["res://src", "res://tests"]
 
@@ -40,8 +45,20 @@ func _run() -> void:
 	if not control_caught:
 		print("compile_check: FAIL - the control compiled: a script with an unknown identifier "
 			+ "was accepted, so this check cannot see a broken one")
-	if bad.is_empty() and control_caught and n > 0:
-		print("compile_check: ALL OK - %d scripts compile" % n)
+	# THE TYPING CONTROL: each folder held to its types (project.godot's warning `directory_rules`, a folder's row 1) must refuse
+	# a script that leaves a type out, or a folder could fall off its rules unseen.
+	var typed := _typed_folders()
+	var loose: Array = []
+	for d: String in typed:
+		var t := GDScript.new()
+		t.source_code = "extends RefCounted\nfunc f() -> void:\n\tfor k in {}:\n\t\tpass\n"
+		t.resource_path = d.path_join("_typing_control.gd")
+		if t.reload() == OK:
+			loose.append(d)
+	for d: String in loose:
+		print("compile_check: FAIL - %s is held to its types, but a script there that leaves one out compiled" % d)
+	if bad.is_empty() and control_caught and loose.is_empty() and n > 0:
+		print("compile_check: ALL OK - %d scripts compile, %d folders held to their types" % [n, typed.size()])
 		quit(0)
 		return
 	for p in bad:
@@ -61,3 +78,9 @@ func _scripts(dir: String) -> Array:
 	for d in da.get_directories():
 		out.append_array(_scripts(dir.path_join(d)))
 	return out
+
+
+## The folders held to their types: project.godot's warning `directory_rules` rows that take the warnings in (1).
+func _typed_folders() -> Array:
+	var rules: Dictionary = ProjectSettings.get_setting("debug/gdscript/warnings/directory_rules", {})
+	return rules.keys().filter(func(k: Variant) -> bool: return int(rules[k]) == 1)

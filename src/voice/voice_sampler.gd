@@ -163,7 +163,7 @@ func _finish_recording() -> void:
 		_status.text = "too short to measure - read at least %.0f s of the passage" % MIN_SECONDS
 		return
 	var mono := _wav_to_mono(wav)
-	if mono.pcm.size() < int(mono.sr * MIN_SECONDS * 0.5):
+	if (mono["pcm"] as PackedFloat32Array).size() < int(mono.sr * MIN_SECONDS * 0.5):
 		_status.text = "the microphone gave almost no audio - is it the one your system's sound settings use?"
 		return
 	_analyzing = true
@@ -302,7 +302,7 @@ static func analyze(pcm: PackedFloat32Array, sr: float) -> Dictionary:
 				best_lag = lags_arr[k]
 				best_r = rs_arr[k]
 				break
-		for cand in [best_lag - 1, best_lag + 1]:
+		for cand: Variant in [best_lag - 1, best_lag + 1]:
 			if cand < lag_lo or cand > lag_hi:
 				continue
 			var s2 := 0.0
@@ -332,7 +332,7 @@ static func analyze(pcm: PackedFloat32Array, sr: float) -> Dictionary:
 	var f0_med := _median(vf0)
 	# melodic spread in semitones (p85 - p15 around the median)
 	var semis: Array = []
-	for v in vf0:
+	for v: Variant in vf0:
 		semis.append(12.0 * log(v / f0_med) / log(2.0))
 	semis.sort()
 	var spread: float = semis[int(semis.size() * 0.85)] - semis[int(semis.size() * 0.15)]
@@ -342,7 +342,7 @@ static func analyze(pcm: PackedFloat32Array, sr: float) -> Dictionary:
 	var nbins := 57
 	var hist := PackedFloat32Array()
 	hist.resize(nbins)
-	for s in semis:
+	for s: Variant in semis:
 		hist[mini(int(round((clampf(float(s), -14.0, 14.0) + 14.0) * 2.0)), nbins - 1)] += 1.0
 	var hsm := PackedFloat32Array()
 	hsm.resize(nbins)
@@ -354,13 +354,13 @@ static func analyze(pcm: PackedFloat32Array, sr: float) -> Dictionary:
 	for b in range(1, nbins - 1):
 		if hsm[b] >= hsm[b - 1] and hsm[b] > hsm[b + 1] and hsm[b] > hmax * 0.2:
 			modes.append([float(b) * 0.5 - 14.0, hsm[b]])
-	modes.sort_custom(func(m1, m2): return float(m1[1]) > float(m2[1]))
+	modes.sort_custom(func(m1: Variant, m2: Variant) -> Variant: return float(m1[1]) > float(m2[1]))
 	var anchors: Array = []
 	for k in mini(modes.size(), 5):
 		anchors.append(float(modes[k][0]))
 	var near := 0
-	for s in semis:
-		for a in anchors:
+	for s: Variant in semis:
+		for a: Variant in anchors:
 			if absf(float(s) - float(a)) <= 0.5:
 				near += 1
 				break
@@ -420,7 +420,7 @@ static func analyze(pcm: PackedFloat32Array, sr: float) -> Dictionary:
 	var wstart := 0
 	while wstart + 100 <= nframes:
 		var pc := 0
-		for p in peaks:
+		for p: Variant in peaks:
 			if p >= wstart and p < wstart + 100:
 				pc += 1
 		var sp := 0.0
@@ -440,7 +440,7 @@ static func analyze(pcm: PackedFloat32Array, sr: float) -> Dictionary:
 	var mid: float = float(nframes) / 2.0
 	var early := 0
 	var late := 0
-	for p in peaks:
+	for p: Variant in peaks:
 		if float(p) < mid:
 			early += 1
 		else:
@@ -448,7 +448,7 @@ static func analyze(pcm: PackedFloat32Array, sr: float) -> Dictionary:
 	var heat_ratio: float = (float(early) + 1.0) / (float(late) + 1.0)
 	# emphasis events: peaks that stand well over the envelope
 	var emph: Array = []
-	for p in peaks:
+	for p: Variant in peaks:
 		if env[p] > e95 * 0.6:
 			emph.append(p)
 	var emph_spacing := 2.4
@@ -595,7 +595,7 @@ static func _formants(x8: PackedFloat32Array, fs8: float, hop8: int,
 			fq += 25.0
 		var f1 := 0.0
 		var f2 := 0.0
-		for pf in pk_f:
+		for pf: Variant in pk_f:
 			if f1 <= 0.0 and float(pf) >= 220.0 and float(pf) <= 1000.0:
 				f1 = float(pf)
 			elif f1 > 0.0 and float(pf) >= maxf(f1 * 1.3, 800.0) and float(pf) <= 2900.0:

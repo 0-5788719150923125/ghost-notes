@@ -56,6 +56,16 @@ static func registry(role: String) -> GDScript:
 	return load(String(ROLES[role])) as GDScript
 
 
+## The rows of [param role]'s registry of agents (its script's `REGISTRY`).
+static func agents_of(role: String) -> Dictionary:
+	return registry(role).get_script_constant_map().get("REGISTRY", {})
+
+
+## Whether agent [param key] of [param role] is installed (its backend's `available`).
+static func agent_installed(role: String, key: String) -> bool:
+	return bool((registry(role).call(&"make", key) as Object).call(&"available"))
+
+
 ## Is this a desktop, where ghost may start programs? A phone, a tablet and a browser are not.
 static func desktop() -> bool:
 	return Deps.platform() in ["linux", "macos", "windows"]
@@ -96,8 +106,8 @@ static func not_ready(cap: String) -> String:
 	var row: Dictionary = TABLE[cap]
 	if row.has("role"):
 		var reg: GDScript = registry(String(row["role"]))
-		for k in (reg.REGISTRY as Dictionary).keys():
-			if reg.make(k).available():
+		for k: Variant in agents_of(String(row["role"])).keys():
+			if agent_installed(String(row["role"]), String(k)):
 				return ""
 		return "No %s is installed - see the Setup panel (⚙)" % String(row["label"]).trim_prefix("an ")
 	return ""
@@ -105,7 +115,7 @@ static func not_ready(cap: String) -> String:
 
 ## The first reason any of [param caps] is impossible, "" when all are possible.
 static func impossible_any(caps: Array) -> String:
-	for c in caps:
+	for c: Variant in caps:
 		var why := impossible(String(c))
 		if not why.is_empty():
 			return why
@@ -114,7 +124,7 @@ static func impossible_any(caps: Array) -> String:
 
 ## The first reason any of [param caps] is not ready, "" when all are ready.
 static func not_ready_any(caps: Array) -> String:
-	for c in caps:
+	for c: Variant in caps:
 		var why := not_ready(String(c))
 		if not why.is_empty():
 			return why
@@ -140,7 +150,7 @@ const INSTALL_HINT := ("Install one or several of them, then press rescan in the
 ## The roles [param caps] ask for (`agent:writer` -> "writer"), in order.
 static func roles_of(caps: Array) -> Array:
 	var out: Array = []
-	for c in caps:
+	for c: Variant in caps:
 		if String(c).begins_with("agent:"):
 			out.append(String(c).trim_prefix("agent:"))
 	return out
@@ -149,7 +159,7 @@ static func roles_of(caps: Array) -> Array:
 ## The keys of [param role]'s agents this machine has, in registry order.
 static func installed_agents(role: String) -> Array:
 	var reg := registry(role)
-	return (reg.REGISTRY as Dictionary).keys().filter(func(k: String) -> bool: return reg.make(k).available())
+	return agents_of(role).keys().filter(func(k: String) -> bool: return agent_installed(role, k))
 
 
 ## The roles in [param needs] that no installed agent fills.
@@ -164,18 +174,18 @@ static func missing_roles(needs: Array) -> Array:
 static func agents_tooltip(needs: Array, missing: Array) -> String:
 	var paras := PackedStringArray()
 	if missing.is_empty():
-		for role in needs:
+		for role: Variant in needs:
 			paras.append("%ss installed: %s." % [String(role).capitalize(),
 				join_words(agent_labels(role, installed_agents(role)), "and")])
 		return "\n\n".join(paras)
 	paras.append("No AI %s is installed." % join_words(missing, "or"))
-	for role in missing:
+	for role: Variant in missing:
 		paras.append("Supported %ss: %s." % [role,
-			join_words(agent_labels(role, (registry(role).REGISTRY as Dictionary).keys()), "and")])
+			join_words(agent_labels(role, agents_of(String(role)).keys()), "and")])
 	if missing.size() > 1:
-		var every: Array = (registry(missing[0]).REGISTRY as Dictionary).keys()
-		for role in missing.slice(1):
-			var reg: Dictionary = registry(role).REGISTRY
+		var every: Array = agents_of(String(missing[0])).keys()
+		for role: Variant in missing.slice(1):
+			var reg: Dictionary = agents_of(String(role))
 			every = every.filter(func(k: String) -> bool: return reg.has(k))
 		if not every.is_empty():
 			paras.append("%s can do %s." % [join_words(agent_labels(missing[0], every), "or"),
@@ -187,7 +197,7 @@ static func agents_tooltip(needs: Array, missing: Array) -> String:
 ## Display labels for [param keys] of [param role]'s registry, each held together with no-break
 ## spaces so a tooltip's re-flow never splits an agent's name across two lines.
 static func agent_labels(role: String, keys: Array) -> Array:
-	var reg: Dictionary = registry(role).REGISTRY
+	var reg: Dictionary = agents_of(role)
 	return keys.map(func(k: String) -> String: return Registry.label(reg, k).replace(" ", "\u00a0"))
 
 

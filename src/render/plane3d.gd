@@ -36,7 +36,7 @@ func corners() -> Array:
 ## keeps the projection from flipping through infinity at grazing angles.
 func draw_through(ci: CanvasItem, lens: Lens3D, u_px: float) -> void:
 	var poly := PackedVector2Array()
-	for c in corners():
+	for c: Vector3 in corners():
 		var pr := lens.project(c)
 		if pr.z <= lens.near:
 			return

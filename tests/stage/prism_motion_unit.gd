@@ -26,32 +26,15 @@ const DT := 1.0 / 30.0
 var _fails := 0
 
 
-class FakeStage extends RefCounted:
-	var lens := Lens3D.new()
-	var cast := {}
-
-	func _init() -> void:
-		lens.eye = Vector3(0, 0, 4.0)
-		lens.fov = 48.0
-		lens.prepare()
-
-	func actor(id: String):
-		return cast.get(id)
-
-	func actors() -> Array:
-		return cast.values()
-
-	func view_half() -> Vector2:
-		return Vector2(0.889, 0.5)
-
-	func tie(_a, _b) -> void:
-		pass
-
-	func flash(_a, _c: Color) -> void:
-		pass
-
-	func spatter(_p: Vector3, _n: int, _rng: RandomNumberGenerator, _c := Color.WHITE) -> void:
-		pass
+## A stage made here, its cast for the caller to fill: its lens at the default camera, a 16:9 frame's half.
+func _new_stage() -> StageActs:
+	var stage := StageActs.new()
+	stage.lens = Lens3D.new()
+	stage.lens.eye = Vector3(0, 0, 4.0)
+	stage.lens.fov = 48.0
+	stage.lens.prepare()
+	stage.half = Vector2(0.889, 0.5)
+	return stage
 
 
 func _initialize() -> void:
@@ -66,7 +49,7 @@ func _initialize() -> void:
 
 
 func _clone(secs: float, f: AudioFeatures) -> void:
-	var stage := FakeStage.new()
+	var stage := _new_stage()
 	var rng := _rng(3)
 	stage.cast["blue"] = Cast.make("prism", rng, {"id": "blue", "at": [0, 0, 0], "scale": 0.38, "hue": 0.6})
 	stage.cast["red"] = Cast.make("prism", rng, {"id": "red", "at": [0.5, 0, 0], "hue": 0.6, "hidden": true})
@@ -116,7 +99,7 @@ func _clone(secs: float, f: AudioFeatures) -> void:
 
 
 func _arrive(f: AudioFeatures) -> void:
-	var stage := FakeStage.new()
+	var stage := _new_stage()
 	stage.cast["p"] = Cast.make("prism", _rng(4), {"id": "p", "at": [0, 0, 0], "scale": 0.38, "hidden": true})
 	var p = stage.cast["p"]
 	var arrive := Actions.make("arrive", {"from": [3.0, 2.0, 0.0], "upright": 2.0}, _rng(6))
@@ -164,7 +147,7 @@ func _arrive(f: AudioFeatures) -> void:
 	_ok(at_end > 0.97 and later > 0.9, "arrive: upright by the end of its righting time (%.3f), and half a second on (%.3f)"
 		% [at_end, later])
 	# the control: a righting too slow to finish is not upright in time
-	var slow := FakeStage.new()
+	var slow := _new_stage()
 	slow.cast["q"] = Cast.make("prism", _rng(4), {"id": "q", "at": [0, 0, 0], "scale": 0.38, "hidden": true})
 	var q = slow.cast["q"]
 	var late := Actions.make("arrive", {"from": [3.0, 2.0, 0.0], "upright": 50.0}, _rng(6))
@@ -177,7 +160,7 @@ func _arrive(f: AudioFeatures) -> void:
 	var unfinished := _right_for(slow, q, f, 2.0)
 	_ok(unfinished < 0.97, "arrive: the control: a righting too slow to finish is not upright in time (%.3f)" % unfinished)
 	# a window cut on its entry's last frame never finishes: the righting is latched all the same
-	var cut := FakeStage.new()
+	var cut := _new_stage()
 	cut.cast["c"] = Cast.make("prism", _rng(4), {"id": "c", "at": [0, 0, 0], "scale": 0.38, "hidden": true})
 	var c = cut.cast["c"]
 	var short := Actions.make("arrive", {"from": [3.0, 2.0, 0.0], "upright": 2.0}, _rng(6))
@@ -191,7 +174,7 @@ func _arrive(f: AudioFeatures) -> void:
 ## A prism that has just landed, righting: a clone is born from it at once; until the tear the clone turns exactly
 ## as its parent does while both right; after it the parent goes on to upright.
 func _righting_clone(f: AudioFeatures) -> void:
-	var stage := FakeStage.new()
+	var stage := _new_stage()
 	var rng := _rng(4)
 	stage.cast["blue"] = Cast.make("prism", rng, {"id": "blue", "at": [0, 0, 0], "scale": 0.38, "hue": 0.6, "hidden": true})
 	stage.cast["red"] = Cast.make("prism", rng, {"id": "red", "at": [0.5, 0, 0], "hue": 0.6, "hidden": true})
@@ -225,7 +208,7 @@ func _righting_clone(f: AudioFeatures) -> void:
 
 
 ## One frame of the stage after its verbs: the bodies advance, then what verbs latch is held.
-func _frame(stage: FakeStage, f: AudioFeatures) -> void:
+func _frame(stage: StageActs, f: AudioFeatures) -> void:
 	for a in stage.actors():
 		a.update(f, DT, stage)
 	for a in stage.actors():
@@ -233,14 +216,14 @@ func _frame(stage: FakeStage, f: AudioFeatures) -> void:
 
 
 ## [param secs] seconds of the stage with no verb running; how near upright [param a]'s apex is at the end.
-func _right_for(stage: FakeStage, a, f: AudioFeatures, secs: float) -> float:
+func _right_for(stage: StageActs, a, f: AudioFeatures, secs: float) -> float:
 	for i in int(round(secs / DT)):
 		_frame(stage, f)
 	return Actions.apex_of(a.body).dot(Vector3.UP)
 
 
 func _leave(f: AudioFeatures) -> void:
-	var stage := FakeStage.new()
+	var stage := _new_stage()
 	stage.cast["p"] = Cast.make("prism", _rng(8), {"id": "p", "at": [0, 0, 0], "scale": 0.38})
 	var p = stage.cast["p"]
 	var leave := Actions.make("leave", {"to": [1, 0.3, 0], "force": 0.3}, _rng(9))
@@ -277,20 +260,20 @@ func _leave(f: AudioFeatures) -> void:
 
 
 ## Where [param a]'s center is drawn on the screen (the lens's unit fractions, y down).
-func _screen(stage: FakeStage, a) -> Vector2:
+func _screen(stage: StageActs, a) -> Vector2:
 	var pj := stage.lens.project(a.pos)
 	return Vector2(pj.x, pj.y)
 
 
 ## Whether [param a]'s center is on the frame.
-func _on(stage: FakeStage, a) -> bool:
+func _on(stage: StageActs, a) -> bool:
 	var s := _screen(stage, a)
 	return absf(s.x) < 0.889 and absf(s.y) < 0.5
 
 
 ## [param least] lowered by this frame's screen cosines of center-to-apex with [param moved]: the apex where the prism
 ## draws it ([method PrismBody.draw]: its frame's corner, then x and y at 0.8 height, in perspective), and flipped.
-func _least(least: Vector2, stage: FakeStage, a, moved: Vector2) -> Vector2:
+func _least(least: Vector2, stage: StageActs, a, moved: Vector2) -> Vector2:
 	if moved.length() < 1e-5:
 		return least
 	var c: Vector3 = Basis.from_euler((a.body as PrismBody).rot) * PrismBody.APEX

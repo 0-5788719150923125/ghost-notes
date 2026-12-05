@@ -208,10 +208,11 @@ func _schema() -> void:
 		for key in (table[1] as Dictionary):
 			var row: Dictionary = table[1][key]
 			var ok := row.has("label") and row.has("type") and row.has("default") and not String(row.get("blurb", "")).is_empty()
-			if String(row["type"]) == "enum":
+			var drawn := Types.resolve(row)
+			if String(drawn["control"]) == "choice":
 				ok = ok and row.get("options") is Array and not (row["options"] as Array).is_empty()
-			if String(row["type"]) == "float":
-				ok = ok and row.has("min") and row.has("max") and row.has("step")
+			if String(drawn["control"]) == "number" and not bool(drawn.get("whole", false)):
+				ok = ok and drawn.has("min") and drawn.has("max") and drawn.has("step")
 			_ok(ok, "%s.%s says what it is" % [table[0], key])
 	for key in Storyboard.BOARD:
 		_ok(Storyboard.KEYS.has(key), "the storyboard's field '%s' is a key a note writes" % key)

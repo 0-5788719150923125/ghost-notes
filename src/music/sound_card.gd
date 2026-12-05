@@ -440,7 +440,7 @@ func _process(_delta: float) -> void:
 ## What else attached to a note with [param blocks] times it (a Voice reading it, an Actor, a cartoon, a clip): its label, ""
 ## for nothing. A Sound beside one holds sound effects only.
 static func clock_elsewhere(blocks: Dictionary) -> String:
-	for k in Components.REGISTRY:
+	for k: Variant in Components.REGISTRY:
 		var row: Dictionary = Components.REGISTRY[k]
 		if k == "sound" or not (row.get("slots", []) as Array).has("clock"):
 			continue
@@ -493,7 +493,7 @@ func _list_notes() -> void:
 	var title := String(_block.get("note", ""))
 	_note_pick.clear()
 	var titles: Array = []
-	for n in NoteStore.list():
+	for n: Variant in NoteStore.list():
 		var p := String((n as Dictionary)["path"])
 		if p == _note:
 			continue
@@ -508,7 +508,7 @@ func _list_notes() -> void:
 		_note_pick.add_item("No other note has a song")
 		_note_pick.set_item_metadata(0, "")
 		_note_pick.set_item_disabled(0, true)
-	for t in titles:
+	for t: Variant in titles:
 		_note_pick.add_item(String(t))
 		_note_pick.set_item_metadata(_note_pick.item_count - 1, String(t))
 		if String(t) == title:
@@ -548,7 +548,7 @@ func _build() -> void:
 	_source = OptionButton.new()
 	_source.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_source.fit_to_longest_item = false
-	for k in SOURCES:
+	for k: Variant in SOURCES:
 		_source.add_item(Registry.label(SOURCES, k))
 		_source.set_item_metadata(_source.item_count - 1, k)
 		_source.set_item_tooltip(_source.item_count - 1, Registry.blurb(SOURCES, k))
@@ -685,7 +685,7 @@ func _build() -> void:
 	_key.tooltip_text = "The key every pitched part and the voice are in. Auto: drawn by the roll, its mode too (the reference's, as often as Likeness says)."
 	_key.add_item("Auto")
 	_key.set_item_metadata(0, "")
-	for scale in ["major", "minor", "dorian", "mixolydian", "lydian"]:
+	for scale: Variant in ["major", "minor", "dorian", "mixolydian", "lydian"]:
 		for t in 12:
 			_key.add_item(MusicTheory.key_name(t, scale))
 			_key.set_item_metadata(_key.item_count - 1, MusicTheory.key_name(t, scale))
@@ -837,7 +837,7 @@ func _build_form() -> void:
 	if _ref.is_empty():
 		return
 	var place: Dictionary = _block.get("place", {}) if _block.get("place", {}) is Dictionary else {}
-	for sec in score().get("sections", []):
+	for sec: Dictionary in score().get("sections", []):
 		if not (sec as Dictionary).has("lyric"):
 			continue
 		var i := int(sec["lyric"])
@@ -874,7 +874,7 @@ func _build_parts() -> void:
 	var popup := _add.get_popup()
 	popup.clear()
 	# every part the song has, by kind, each kind's copies after it; "+" offers each kind while it has room for another
-	for k in SongParts.ordered(parts.keys()):
+	for k: Variant in SongParts.ordered(parts.keys()):
 		if SongParts.PARTS.has(SongParts.kind_of(String(k))):
 			_parts_box.add_child(_part_entry(String(k), parts[k] if parts[k] is Dictionary else {}))
 	var kinds: Array = SongParts.PARTS.keys()
@@ -893,17 +893,17 @@ func _part_entry(k: String, cfg: Dictionary) -> EntryCard:
 	var voice := SongParts.is_voice(k)
 	var chose := _chosen(k, cfg)
 	var has_ref := not _ref.is_empty()
-	var e := EntryCard.new(SongParts.label_of(k), _entry_line(k, cfg), String(row["blurb"]))
-	e.set_remove(func() -> void:
+	var en := Entry.new(k, SongParts.label_of(k), _entry_line(k, cfg), String(row["blurb"]))
+	en.remove = func() -> void:
 		var parts := _parts()
 		parts.erase(k)
 		_block["parts"] = parts
 		_open.erase(k)
-		_changed(), "Take this part out of the song.")
-	e.open = bool(_open.get(k, false))
+		_changed()
+	en.remove_tip = "Take this part out of the song."
+	var e := EntryCard.of(en, _open)
+	# who may sing is the voice host's to list: asked when the Voice entry is opened, the first time
 	e.toggled.connect(func(on: bool) -> void:
-		_open[k] = on
-		# who may sing is the voice host's to list: asked when the Voice entry is opened, the first time
 		if on and voice and VoiceReaders.all("kokoro").is_empty() and _bake != null:
 			_bake.list_singers(func() -> void: _build_parts()))
 	var o := e.options
@@ -915,7 +915,7 @@ func _part_entry(k: String, cfg: Dictionary) -> EntryCard:
 	pat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pat.fit_to_longest_item = false
 	_auto_item(pat, Registry.label(SongParts.PATTERNS, String(chose["pattern"])) if not cfg.has("pattern") else "", "")
-	for p in SongParts.patterns_for(SongParts.kind_of(k), has_ref):
+	for p: Variant in SongParts.patterns_for(SongParts.kind_of(k), has_ref):
 		pat.add_item(Registry.label(SongParts.PATTERNS, p))
 		pat.set_item_metadata(pat.item_count - 1, p)
 		pat.set_item_tooltip(pat.item_count - 1, Registry.blurb(SongParts.PATTERNS, p))
@@ -931,7 +931,7 @@ func _part_entry(k: String, cfg: Dictionary) -> EntryCard:
 		inst.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		inst.fit_to_longest_item = false
 		_auto_item(inst, Registry.label(Instruments.ROWS, String(chose["instrument"])) if not cfg.has("instrument") else "", "")
-		for key in Instruments.for_part(SongParts.kind_of(k)):
+		for key: Variant in Instruments.for_part(SongParts.kind_of(k)):
 			inst.add_item(Registry.label(Instruments.ROWS, key))
 			inst.set_item_metadata(inst.item_count - 1, key)
 			inst.set_item_tooltip(inst.item_count - 1, Registry.blurb(Instruments.ROWS, key))
@@ -942,7 +942,7 @@ func _part_entry(k: String, cfg: Dictionary) -> EntryCard:
 		var playing: Array = []
 		var named: Array = []
 		var counted := {}
-		for sec in score().get("sections", []):
+		for sec: Dictionary in score().get("sections", []):
 			var label := String(sec["label"])
 			counted[label] = int(counted.get(label, 0)) + 1
 			named.append({"key": sec.get("key", ""), "name": "%s %d" % [label, int(counted[label])] if int(sec.get("lyric", -1))
@@ -991,7 +991,7 @@ func _chosen(k: String, cfg: Dictionary) -> Dictionary:
 			return {"pattern": String(v.get("pattern", "composed")), "instrument": ""}
 		return Composer.choice_of("vocal", cfg, int(_block.get("seed", 1)), _ref, false)
 	else:
-		for p in s.get("parts", []):
+		for p: Variant in s.get("parts", []):
 			if String(p["key"]) == k:
 				return {"pattern": String(p["pattern"]), "instrument": String(p["instrument_key"])}
 	return Composer.choice_of(k, cfg, int(_block.get("seed", 1)), _ref, false)
@@ -1011,10 +1011,11 @@ func _roll_line() -> String:
 	var line := " · ".join(bits)
 	if not _ref.is_empty():
 		var kept: Array = (roll.get("kept", []) as Array).duplicate()
-		for p in s.get("parts", []):
+		for p: Variant in s.get("parts", []):
 			if String(p["pattern"]) == "reference":
 				kept.append({"drums": "drums", "bass": "bass line"}.get(String(p["key"]), String(p["key"])))
-		if String(((s.get("voices", []) as Array).front() if not (s.get("voices", []) as Array).is_empty() else {}).get("pattern",
+		if String((((s.get("voices", []) as Array).front() if not (s.get("voices", []) as Array).is_empty()
+			else {}) as Dictionary).get("pattern",
 			"")) == "reference":
 			kept.append("tune")
 		line += "\nFrom the reference: " + (", ".join(kept) if not kept.is_empty() else "nothing")
@@ -1051,7 +1052,7 @@ func _used_in_row(o: VBoxContainer, k: String, cfg: Dictionary, named: Array, us
 	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	flow.modulate = Color.WHITE if set_sections else Color(1, 1, 1, DRAWN_ALPHA)
 	ir.add_child(flow)
-	for n in named:
+	for n: Variant in named:
 		var key: Variant = n["key"]
 		var b := Button.new()
 		b.toggle_mode = true
@@ -1077,7 +1078,7 @@ func _used_in_row(o: VBoxContainer, k: String, cfg: Dictionary, named: Array, us
 func _section_names() -> Array:
 	var out: Array = []
 	var seen := {}
-	for s in Lyrics.parse(_words_text):
+	for s: Variant in Lyrics.parse(_words_text):
 		var label := String(s["label"])
 		seen[label] = int(seen.get(label, 0)) + 1
 		out.append("%s %d" % [label, int(seen[label])])
@@ -1094,7 +1095,7 @@ func _voice_rows(o: VBoxContainer, k: String, cfg: Dictionary) -> void:
 	what.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	what.fit_to_longest_item = false
 	_auto_item(what, Registry.label(SongParts.SINGS, String(sung.get("sings", "tune"))) if not cfg.has("sings") else "", "")
-	for x in SongParts.SINGS:
+	for x: Variant in SongParts.SINGS:
 		what.add_item(Registry.label(SongParts.SINGS, x))
 		what.set_item_metadata(what.item_count - 1, x)
 		what.set_item_tooltip(what.item_count - 1, Registry.blurb(SongParts.SINGS, x))
@@ -1136,7 +1137,7 @@ func _singer_picker(singer: Dictionary, drawn: String) -> OptionButton:
 	who.fit_to_longest_item = false
 	who.tooltip_text = "Who sings: a voice kept in the library (♥) - a Kokoro voice or the formant voice made on a Voice card, its size set by its Tone and its vibrato and drift in its Lab, then kept - or one of Kokoro's readers. Auto: the roll's pick among them."
 	_auto_item(who, drawn, {})
-	for name in _voices:
+	for name: Variant in _voices:
 		who.add_item("♥ " + String(name))
 		who.set_item_metadata(who.item_count - 1, {"kept": String(name), "name": String(name)})
 		if String(singer.get("kept", "")) == String(name):
@@ -1145,7 +1146,7 @@ func _singer_picker(singer: Dictionary, drawn: String) -> OptionButton:
 	if readers.is_empty():
 		for i in Delivery.KOKORO_READERS.size():
 			readers.append({"i": i, "reader": String(Delivery.KOKORO_READERS[i])})
-	for r in readers:
+	for r: Variant in readers:
 		who.add_item(String(r["reader"]))
 		who.set_item_metadata(who.item_count - 1, {"voice": "kokoro", "speaker": int(r["i"]), "name": String(r["reader"])})
 		if not singer.is_empty() and String(singer.get("kept", "")).is_empty() and int(r["i"]) == int(singer.get("speaker", -1)):
@@ -1187,7 +1188,7 @@ func _parts() -> Dictionary:
 	if p is Dictionary and not (p as Dictionary).is_empty():
 		return (p as Dictionary).duplicate(true)
 	var out := {}
-	for k in Composer.default_parts(_ref, not Lyrics.parse(_words_text).is_empty()):
+	for k: Variant in Composer.default_parts(_ref, not Lyrics.parse(_words_text).is_empty()):
 		out[k] = {}
 	return out
 
@@ -1302,7 +1303,7 @@ func _sounded(k: String) -> Dictionary:
 	var s := score()
 	if SongParts.is_voice(k):
 		return Composer.voice_of(s, k)
-	for p in s.get("parts", []):
+	for p: Variant in s.get("parts", []):
 		if String(p["key"]) == k:
 			return p
 	return {}
@@ -1406,7 +1407,7 @@ func read_reference() -> void:
 	if _ref_path().is_empty() or _bake == null:
 		return
 	var lines: Array = []
-	for l in Lyrics.lines_of(Lyrics.parse(_words())):
+	for l: Variant in Lyrics.lines_of(Lyrics.parse(_words())):
 		lines.append({"text": l["text"], "syllables": Lyrics.syllables_of(l), "section": l["kind"]})
 	_bake.analyze(_ref_path(), lines, folder())
 
@@ -1438,7 +1439,7 @@ func sing_again() -> void:
 ## How many of the score's lines have their take kept (two lines sung alike share one).
 func _count_kept() -> void:
 	_kept = 0
-	for line in SongBake.lines_of(_score):
+	for line: Variant in SongBake.lines_of(_score):
 		var wav := SongBake.take_of(folder(), line["voice"], line["phrase"])
 		if FileAccess.file_exists(wav) and FileAccess.file_exists(wav.get_basename() + ".json"):
 			_kept += 1
@@ -1701,7 +1702,7 @@ class _SoundSection extends PipelineSection:
 			return true
 		if not card._composed():
 			return false
-		for r in card.pipeline_rows():
+		for r: Variant in card.pipeline_rows():
 			if String((r as PipelineRow).state) in ["missing", "stale"]:
 				return true
 		return false

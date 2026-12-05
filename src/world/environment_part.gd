@@ -88,13 +88,13 @@ func begin_session() -> void:
 	_seen = -2
 
 
-func bind_captions(subs) -> bool:
+func bind_captions(subs: Variant) -> bool:
 	_subs = subs
 	_seen = -2
 	return false
 
 
-func advance(_features, _delta: float, _bookend: float) -> void:
+func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	if not _ensure_rig():
 		return
 	_shine()
@@ -106,13 +106,12 @@ func advance(_features, _delta: float, _bookend: float) -> void:
 			_seen = v
 			var doc: Variant = _subs.get("document")
 			if doc is Dictionary:
-				doc = (doc as Dictionary).merged({"environment": placed(doc.get("environment"))}, true)
+				doc = (doc as Dictionary).merged({"environment": placed((doc as Dictionary).get("environment"))}, true)
 			apply(doc)
 	elif not _reads_document and _seen == -2 and _handed != null:
 		apply({"environment": _handed})
 		_seen = 0
-	var now: float = _subs.now() if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") \
-		else maxf(format.feed.show_time(), 0.0)
+	var now := heard_now(_subs, maxf(format.feed.show_time(), 0.0))
 	var levels := levels_at(now)
 	if format.answerer("environment_levels") != null:
 		levels.merge(format.asked("environment_levels", [now]), true)
@@ -264,7 +263,7 @@ func _inputs(doc: Dictionary = {}) -> Dictionary:
 		if p == self or not p.has_method("environment_inputs"):
 			continue
 		var more: Dictionary = p.call("environment_inputs", doc)
-		for k in more:
+		for k: Variant in more:
 			if k == "elements" and out.get("elements") is Array and more[k] is Array:
 				out["elements"] = (out["elements"] as Array) + (more[k] as Array)
 			else:
@@ -312,9 +311,9 @@ func levels_at(t: float) -> Dictionary:
 		var begun := t0s[i] < INF and t0s[i] <= t
 		var u := clampf((t - t0s[i]) / _env_secs[n], 0.0, 1.0) if begun else 0.0
 		var sets: Dictionary = _env_sets[n]
-		for name in sets:
+		for name: Variant in sets:
 			var to := 1.0 if bool(sets[name]) else 0.0
-			for e in _named(String(name)):
+			for e: Variant in _named(String(name)):
 				if not out.has(e):
 					out[e] = 1.0 - to
 				if begun:
@@ -374,7 +373,7 @@ static func mark_environment(c: ScriptWalk, _blk: Dictionary, _verb: String, arg
 	if (env["set"] as Dictionary).is_empty():
 		c.warnings.append("environment: %s - elements to switch, each on or off (beams on, shafts off), and seconds" % arg)
 		return
-	for bad in env["bad"]:
+	for bad: Variant in env["bad"]:
 		c.warnings.append("environment: %s - an element's kind or name, then on or off" % bad)
 	c.act(at, {"kind": "environment", "set": env["set"], "secs": env["secs"]},
 		ENVIRONMENT,

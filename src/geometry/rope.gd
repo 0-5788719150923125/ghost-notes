@@ -57,7 +57,7 @@ static func settle(path: PackedVector3Array, pinned: Array, radius: float, stiff
 	for i in n - 1:
 		rest[i] = p[i].distance_to(p[i + 1]) * (1.0 + slack)
 	var held := {}
-	for i in pinned:
+	for i: Variant in pinned:
 		if int(i) >= 0 and int(i) < n:
 			held[int(i)] = path[int(i)]
 	# what is near it at all, so a step asks only that
@@ -66,7 +66,7 @@ static func settle(path: PackedVector3Array, pinned: Array, radius: float, stiff
 		reach = reach.expand(q)
 	reach = reach.grow(0.25)
 	var near_solids: Array = []
-	for one in solids:
+	for one: Variant in solids:
 		var sd := _solid(one, radius + margin)
 		if not sd.is_empty() and (sd["box"] as AABB).intersects(reach):
 			near_solids.append(sd)
@@ -76,7 +76,7 @@ static func settle(path: PackedVector3Array, pinned: Array, radius: float, stiff
 	# how far apart a point and the one after next may come: a cord this stiff bends no sharper than its least radius
 	var bend_radius := least_bend(radius, stiff)
 	var least_chords: Array = []          # per span, the shortest chord from each point an arc of that radius allows
-	for span in SPANS:
+	for span: Variant in SPANS:
 		var chords := PackedFloat32Array()
 		chords.resize(maxi(n - int(span), 0))
 		for i in n - int(span):
@@ -154,7 +154,7 @@ static func _solid(one: Variant, radius: float) -> Dictionary:
 	var grown: Array = Geometry2D.offset_polygon(poly, radius)
 	var best := poly
 	var area := -1.0
-	for g in grown:
+	for g: Variant in grown:
 		var a := absf(_area(g as PackedVector2Array))
 		if a > area:
 			area = a
@@ -180,9 +180,9 @@ static func _area(poly: PackedVector2Array) -> float:
 ## capsules grown by [param radius]: `{cell: {solids: [solid], caps: [[from, to, radius]]}}`.
 static func _grid(solids: Array, caps: Array, radius: float) -> Dictionary:
 	var g := {}
-	for sd in solids:
+	for sd: Variant in solids:
 		_into(g, (sd as Dictionary)["box"], "solids", sd)
-	for c in caps:
+	for c: Variant in caps:
 		var r := float(c[2]) + radius
 		_into(g, AABB(c[0] as Vector3, Vector3.ZERO).expand(c[1] as Vector3).grow(r), "caps", [c[0], c[1], r])
 	return g
@@ -215,10 +215,10 @@ static func _push_out(p: PackedVector3Array, held: Dictionary, touched: PackedBy
 		var here: Dictionary = grid.get(_cell(q), {})
 		# out of the capsules first, then the solids, which always win: a cord pressed between a root or another cord and a thing
 		# stays outside the thing
-		for c in here.get("caps", []):
+		for c: Variant in here.get("caps", []):
 			q = _out_of_capsule(q, c[0], c[1], float(c[2]))
 		var near: Array = (grid.get(_cell(q), {}) as Dictionary).get("solids", [])
-		for sd in near:
+		for sd: Variant in near:
 			if not _inside(q, sd):
 				continue
 			# put back where it went in, on its way this step: never out through the far side of a thing, and a point at rest
@@ -248,7 +248,7 @@ static func _push_out(p: PackedVector3Array, held: Dictionary, touched: PackedBy
 		var other: Array = (grid.get(_cell(p[i + 1]), {}) as Dictionary).get("caps", [])
 		if not other.is_empty() and other != near:
 			near = near + other
-		for c in near:
+		for c: Variant in near:
 			var a: Vector3 = c[0]
 			var b: Vector3 = c[1]
 			var r := float(c[2])
@@ -308,7 +308,7 @@ static func lifted_over(path: PackedVector3Array, capsules: Array, radius: float
 	var out := path.duplicate()
 	for i in out.size():
 		var q := out[i]
-		for c in capsules:
+		for c: Variant in capsules:
 			var a: Vector3 = c[0]
 			var b: Vector3 = c[1]
 			var r := float(c[2]) + radius
@@ -392,17 +392,17 @@ static func _out_of(q: Vector3, sd: Dictionary, near: Array) -> Vector3:
 			[e.z - q.z, Vector3(q.x, q.y, e.z)], [q.z - o.z, Vector3(q.x, q.y, o.z)]])
 	var down: Vector3 = ways[1][1]
 	ways.sort_custom(func(a: Array, c: Array) -> bool: return float(a[0]) < float(c[0]))
-	for w in ways:
+	for w: Array in ways:
 		var to: Vector3 = w[1]
 		var free := true
-		for other in near:
+		for other: Variant in near:
 			if other != sd and _inside(to, other):
 				free = false
 				break
 		if free:
 			return to
 	# none clear: the nearest that is not down through its foot, so it is never caught between a solid and what that stands on
-	for w in ways:
+	for w: Array in ways:
 		if not (w[1] as Vector3).is_equal_approx(down):
 			return w[1]
 	return ways[0][1]

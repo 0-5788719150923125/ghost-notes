@@ -43,6 +43,10 @@ extends SceneTree
 ##   (a light takes the light's place), Roll draws another keeping what is set, a property set and unset, Used, its ×; the live
 ##   document and the note touched; its part of the document and its bed (the control: a panel whose bed is another card's keeps
 ##   it); Keep puts it in a library moved aside, where it is used, renamed and removed (to the test's own trash).
+## - A lit or heard thing's row is its facet ([Facets]): its light or loudness kept on the thing in the note's [Things], never in
+##   the block, and read by name by the scene; the thing's entry on the Props card shows and sets the same value (the control: a
+##   shelf, which throws no light, shows none); a burning thing has a Flicker (the control: a lamp has none); a block that names
+##   its things' light hands it to each thing that has none of its own (the control: one that has keeps it).
 ## - The Dex lists its shelves under their categories, in order.
 
 const ROOT := "user://environment_check"
@@ -60,8 +64,11 @@ class Words extends Node:
 	var doc_version := 0
 
 
-## A Props section with a lamp on it, and a receiver that hisses.
+## A Props section with a lamp on it, a candle, a receiver that hisses and a shelf that does neither.
 class Lit extends PropSection:
+	func rows() -> Array:
+		return [{"key": "lamp", "name": "The lamp"}, {"key": "candle", "name": "A candle"}, {"key": "shelf", "name": "A shelf"}]
+
 	func lit() -> Array:
 		return [{"key": "lamp", "name": "The lamp"}, {"key": "candle", "name": "A candle", "burns": true}]
 
@@ -766,8 +773,8 @@ func _card(trashed: Array) -> void:
 		"Use from the Dex adds one and touches the note")
 	_ok(subs.document.get("environment") is Dictionary and Surroundings.sound_of(subs.document["environment"]).has("rain"),
 		"the live document a playing scene reads has it at once")
-	_ok(((panel.document_parts["environment"] as Callable).call() as Dictionary).get("environment") == card.capture(),
-		"its part of the document is the block")
+	_ok(((panel.document_parts["environment"] as Callable).call() as Dictionary).get("environment") == card.scene_block(),
+		"its part of the document is the block as a scene reads it")
 	var heard: Dictionary = panel.bed.of()
 	_ok(heard.get("make") is Callable and ((heard["make"] as Callable).call(22050, 0.0)) is Soundscape,
 		"something heard: a Soundscape")
@@ -828,26 +835,47 @@ func _card(trashed: Array) -> void:
 	_ok(Surroundings.effects_of(card.capture(), Color.BLACK).is_empty() and sec.rows()[1]["on"] == false,
 		"Used unticked, it is set aside")
 	sec.set_on("el:1", true)
-	# the props' lights and sounds
+	# the props' lights and sounds: each its facet, the thing's own value in the note's things, one value on both cards
 	panel.prop_sections = [Lit.new()]
+	var things: Things = panel.things
 	var keys: Array = sec.rows().map(func(r: Dictionary) -> String: return String(r["key"]))
-	_ok(keys.has("lit:lamp") and keys.has("heard:receiver"),
+	_ok(keys.has("light:lamp") and keys.has("heard:receiver"),
 		"a row stands for the lamp and the receiver the Props section names (%s)" % str(keys))
-	sec.set_field("lit:lamp", "share", 0.4)
-	sec.set_field("heard:receiver", "share", 0.0)
-	_ok(is_equal_approx(Surroundings.share_of(card.capture(), "lamp"), 0.4)
-		and is_zero_approx(Surroundings.heard_of(card.capture(), "receiver")),
-		"the lamp's share and the receiver's loudness each kept alone")
-	var lamp_row: Dictionary = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == "lit:lamp")[0]
-	var candle_row: Dictionary = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == "lit:candle")[0]
-	sec.set_field("lit:candle", "flicker", 2.0)
-	_ok((candle_row["fields"] as Dictionary).has("flicker")
-		and is_equal_approx(Surroundings.flicker_of(card.capture(), "candle"), 2.0)
-		and is_equal_approx(Surroundings.share_of(card.capture(), "candle"), 1.0),
+	sec.set_field("light:lamp", "light.strength", 0.4)
+	sec.set_field("heard:receiver", "heard.loudness", 0.0)
+	_ok(is_equal_approx(float(things.value("lamp", "light", "strength")), 0.4)
+		and is_zero_approx(float(things.value("receiver", "heard", "loudness")))
+		and is_equal_approx(Surroundings.share_of(card.scene_block(), "lamp"), 0.4)
+		and is_zero_approx(Surroundings.heard_of(card.scene_block(), "receiver")),
+		"the lamp's light and the receiver's loudness kept on each thing, and read by name by the scene")
+	_ok(not card.capture().has("lights") and not card.capture().has("heard"), "the block keeps neither: they are the things'")
+	var props := PropsCard.new(func() -> Array: return panel.prop_sections, things)
+	var on_props: Array = props.call("_with_facets", panel.prop_sections[0], (panel.prop_sections[0] as PropSection).rows())
+	_ok((on_props[0]["fields"] as Dictionary).has("light.strength") and on_props[0]["values"] == {"light.strength": 0.4}
+		and not (on_props[2] as Dictionary).has("fields"),
+		"the lamp's entry on the Props card shows the same light (the control: the shelf, which throws none, shows none)")
+	props.call("_set_field", panel.prop_sections[0], on_props[0], "light.strength", 0.8)
+	var lamp_row: Dictionary = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == "light:lamp")[0]
+	_ok(lamp_row["values"] == {"light.strength": 0.8} and is_equal_approx(Surroundings.share_of(card.scene_block(), "lamp"), 0.8),
+		"set on the Props card, the Environment card and the scene have it: one value")
+	props.free()
+	var candle_row: Dictionary = sec.rows().filter(func(r: Dictionary) -> bool: return String(r["key"]) == "light:candle")[0]
+	sec.set_field("light:candle", "light.flicker", 2.0)
+	_ok((candle_row["fields"] as Dictionary).has("light.flicker")
+		and is_equal_approx(Surroundings.flicker_of(card.scene_block(), "candle"), 2.0)
+		and is_equal_approx(Surroundings.share_of(card.scene_block(), "candle"), 1.0),
 		"a thing that burns has a Flicker beside its light, kept alone")
-	_ok(not (lamp_row["fields"] as Dictionary).has("flicker"), "control: a lamp, which does not burn, has none")
-	sec.set_field("lit:candle", "flicker", null)
-	_ok(not card.capture().has("flicker"), "unset, the block is as it was")
+	_ok(not (lamp_row["fields"] as Dictionary).has("light.flicker"), "control: a lamp, which does not burn, has none")
+	sec.set_field("light:candle", "light.flicker", null)
+	_ok(things.value("candle", "light", "flicker") == null and not things.capture().has("candle"), "unset, the candle is as made")
+	card.apply({"elements": card.capture()["elements"], "lights": {"desk lamp": 0.7, "lamp": 0.9}, "flicker": {"candle": 0.5}})
+	_ok(is_equal_approx(float(things.value("desk lamp", "light", "strength")), 0.7)
+		and is_equal_approx(float(things.value("candle", "light", "flicker")), 0.5)
+		and not card.capture().has("lights") and not card.capture().has("flicker"),
+		"a block naming its things' light hands it to each thing, and keeps none itself")
+	_ok(is_equal_approx(float(things.value("lamp", "light", "strength")), 0.8),
+		"the control: a thing's own value is never taken over by a block naming it")
+	things.apply({})
 	# kept
 	_ok(sec.act("el:1", "keep").is_empty(), "Keep puts it in the library")
 	var kept_row: Dictionary = sec.rows()[1]

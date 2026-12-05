@@ -204,7 +204,7 @@ func build(doc: Dictionary, pi: int, w: float, min_h: float, view := 0.0) -> voi
 	if bool(page.get("real", false)):
 		_real(page, w, min_h)
 		return
-	for b in blocks:
+	for b: Variant in blocks:
 		if String((b as Dictionary)["kind"]) == "chat":
 			_live(blocks, view if view > 0.0 else min_h / 2.4)
 			return
@@ -433,7 +433,7 @@ func _draw_chat(ci: CanvasItem, r: Rect2, chat: Dictionary, now: float) -> void:
 	var y := r.end.y + h0 * (1.0 - Ease.out_quad((now - float(newest["at"])) / CHAT_IN))
 	var f := _face(false, 0)
 	var fb := _face(false, 2)
-	for m in ms:
+	for m: Variant in ms:
 		var lines := _chat_lines(m)
 		var h := float(lines.size()) * CHAT_LINE + CHAT_GAP
 		y -= h
@@ -492,10 +492,10 @@ static func paid_col(amount: String) -> Color:
 func _draw_paid(ci: CanvasItem, r: Rect2, cover: Rect2, chat: Dictionary, now: float, sent: Array) -> void:
 	ci.draw_rect(cover, bg)
 	var cards: Array = []
-	for p in (chat.get("paid", []) as Array):
+	for p: Variant in (chat.get("paid", []) as Array):
 		cards.append({"amount": String(p["amount"]), "name": String(p["name"]), "text": String(p["text"]), "at": -INF})
 	var tip := String(chat.get("tip", ""))
-	for s in sent:
+	for s: Variant in sent:
 		var at := float((s as Dictionary)["at"])
 		if at <= now:
 			cards.push_front({"amount": tip if not tip.is_empty() else "$5", "name": String(chat.get("me", ""))
@@ -575,7 +575,7 @@ static func _fit(text: String, f: Font, fs: int, w: float) -> String:
 
 static func _written(blocks: Array) -> int:
 	var n := 0
-	for b in blocks:
+	for b: Variant in blocks:
 		if (b as Dictionary)["kind"] != "filler":
 			n += 1
 	return n
@@ -696,7 +696,7 @@ func _mark_of(cites: PackedInt32Array) -> String:
 		if c < 0 or c >= texts.size():
 			continue
 		var label := ""
-		for n in _notes:
+		for n: Variant in _notes:
 			if String((n as Dictionary)["text"]) == texts[c]:
 				label = String(n["label"])
 		if label.is_empty():
@@ -717,7 +717,7 @@ func _footnotes() -> void:
 	var f := _face(false, 0)
 	var hang := f.get_string_size("00", HORIZONTAL_ALIGNMENT_LEFT, -1, MARK_FS).x + 8.0
 	var lh := NOTE_FS * 1.32
-	for n in _notes:
+	for n: Variant in _notes:
 		var first := true
 		for line in BookLayout.wrapped(String((n as Dictionary)["text"]),
 				func(t: String) -> float: return f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, NOTE_FS).x, _col - hang, NOTE_LINES):
@@ -790,7 +790,7 @@ func _post_end() -> void:
 	for m in String(p["meta"]).split("·", false):
 		if not String(m).strip_edges().is_empty():
 			lines.append([String(m).strip_edges(), f, 21, ink.lerp(bg, 0.45)])
-	for ln in lines:
+	for ln: Variant in lines:
 		var text := _fit(String(ln[0]), ln[1], int(ln[2]), POST_SIDE - 16.0)
 		var tw := (ln[1] as Font).get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(ln[2])).x
 		over.append({"kind": "label", "pos": Vector2(side_x + (POST_SIDE - tw) * 0.5, cy + float(ln[2])), "text": text,
@@ -859,7 +859,7 @@ func _table(b: Dictionary) -> void:
 	var head: Array = b.get("head_cells", [])
 	var rows: Array = b.get("row_cells", [])
 	var n := head.size()
-	for r in rows:
+	for r: Variant in rows:
 		n = maxi(n, (r as Array).size())
 	if n == 0:
 		return
@@ -870,7 +870,7 @@ func _table(b: Dictionary) -> void:
 	for k in n:
 		var longest := 0
 		var widest := 0.0
-		for r in [head] + rows:
+		for r: Variant in [head] + rows:
 			if k < (r as Array).size():
 				longest = maxi(longest, _chars(r[k]))
 				widest = maxf(widest, _widest(r[k], 2 if r == head else 0))
@@ -880,7 +880,7 @@ func _table(b: Dictionary) -> void:
 	var counts: Array = []
 	for k in n:
 		var all_counts := not rows.is_empty()
-		for r in rows:
+		for r: Variant in rows:
 			if k < (r as Array).size() and not _is_count(r[k]):
 				all_counts = false
 		counts.append(all_counts)
@@ -1201,7 +1201,7 @@ func draw(ci: CanvasItem, top: float, scroll: float, clip_y0: float, clip_y1: fl
 	var sent: Array = state.get("sent", [])
 	ci.draw_rect(Rect2(0.0, clip_y0, width, clip_y1 - clip_y0), bg)
 	var dy := top - scroll
-	for it in items:
+	for it: Variant in items:
 		var d: Dictionary = it
 		var kind := String(d["kind"])
 		if kind == "word":
@@ -1336,7 +1336,7 @@ func _draw_word(ci: CanvasItem, d: Dictionary, dy: float, hl: Dictionary) -> voi
 		var ch: PackedInt32Array = hl["char0"]
 		c0 = ch[wi] if wi < ch.size() else 0
 	var n := text.length()
-	for gl in glyphs(f, text, fs):
+	for gl: Variant in glyphs(f, text, fs):
 		var k := int(gl["start"])
 		var gc := col
 		if lit:
@@ -1508,7 +1508,7 @@ static func _blob_image(size: Vector2, seed: int) -> Image:
 	for y in h:
 		for x in w:
 			var col := wash
-			for bl in blobs:
+			for bl: Variant in blobs:
 				var v: Vector2 = (Vector2(x, y) - bl["c"]) / bl["s"]
 				var ang := v.angle()
 				var ph: Array = bl["p"]

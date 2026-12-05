@@ -144,7 +144,7 @@ static func stand_in(palette: Array, seed: int) -> Dictionary:
 ## A picture not painted yet: a soft field of the deck's own colors, seeded per card - a
 ## picture still arriving, never a gray broken plate - inside the window [param hole] when it has one.
 static func _placeholder(ci: CanvasItem, r: Rect2, palette: Array, seed: int, hole := PackedVector2Array()) -> void:
-	for piece in placeholder_pieces(r, palette, seed, hole):
+	for piece: Variant in placeholder_pieces(r, palette, seed, hole):
 		ci.draw_colored_polygon(piece[0], piece[1])
 
 
@@ -286,7 +286,7 @@ static func ornament(ci: CanvasItem, look: Dictionary, ink: Color, accent: Color
 			ci.draw_polyline(stem, ink, 1.4 * u, true)
 			for i in n:
 				var at := walked(w, float(i) * step)
-				for side in [1.0, -1.0]:
+				for side: float in [1.0, -1.0]:
 					var dir: Vector2 = ((at[1] as Vector2) * 0.8 + (at[2] as Vector2) * side * 0.6).normalized()
 					ci.draw_colored_polygon(leaf(at[0], dir, 13.0 * u, 5.5 * u), accent)
 		"beads":
@@ -483,7 +483,7 @@ static func type_boxes(look: Dictionary) -> Dictionary:
 	var x := sz.x * TYPE_INSET
 	var w := sz.x - 2.0 * x
 	var out := {}
-	for k in [["numeral", NUMERAL_BAND], ["name", NAME_BAND], ["panel", PANEL_BAND]]:
+	for k: Variant in [["numeral", NUMERAL_BAND], ["name", NAME_BAND], ["panel", PANEL_BAND]]:
 		var b: Vector2 = k[1]
 		out[k[0]] = Rect2(x, sz.y * b.x, w, sz.y * (b.y - b.x))
 	return out
@@ -846,7 +846,7 @@ class Face:
 				draw_line(Vector2(0.0, y), Vector2(sz.x, y), Color(RULE_BLUE, 0.3), w * 0.6)
 				y += step
 		else:
-			for ry in layout["rules"]:
+			for ry: Variant in layout["rules"]:
 				draw_line(Vector2(0.0, float(ry)), Vector2(sz.x, float(ry)), RULE_BLUE, w)
 		draw_line(Vector2(0.0, head), Vector2(sz.x, head), Color(accent, 0.85), w * 1.4)
 
@@ -876,7 +876,7 @@ class Face:
 			return
 		draw_string(hand, t["at"], String(_writing_of()["title"]), HORIZONTAL_ALIGNMENT_LEFT, float(t["width"]), int(t["size"]),
 			ink)
-		for r in layout["rows"]:
+		for r: Variant in layout["rows"]:
 			draw_string(hand, (r as Dictionary)["at"], String((r as Dictionary)["text"]), HORIZONTAL_ALIGNMENT_LEFT, -1,
 				int(layout["size"]), ink)
 

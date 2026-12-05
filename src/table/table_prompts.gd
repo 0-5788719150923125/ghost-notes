@@ -78,7 +78,7 @@ const FILLS := [
 
 static func _deck_vars(deck: Array) -> Dictionary:
 	var names := PackedStringArray()
-	for c in deck:
+	for c: Variant in deck:
 		names.append(String((c as Dictionary).get("name", "")))
 	return {"deck_size": deck.size(), "deck_names": ", ".join(names)}
 
@@ -100,43 +100,43 @@ static func box_range(n: int) -> Array:
 
 static func _staging_vars() -> Dictionary:
 	var sources: Array = []
-	for k in CardActions.SOURCES:
+	for k: Variant in CardActions.SOURCES:
 		# (a show that draws no cards is the draw's to say, never the staging's)
 		if k == "none":
 			continue
 		sources.append({"key": k, "about": String((CardActions.SOURCES[k] as Dictionary)["about"])})
 	var texts: Array = []
-	for k in CardsLook.TEXTS:
+	for k: Variant in CardsLook.TEXTS:
 		texts.append({"key": k, "about": String(CardsLook.TEXTS[k])})
 	var reversals: Array = []
-	for k in CardsLook.REVERSALS:
+	for k: Variant in CardsLook.REVERSALS:
 		reversals.append({"key": k, "about": String((CardsLook.REVERSALS[k] as Dictionary)["about"])})
 	return {"sources": sources, "texts": texts, "reversals": reversals}
 
 
 static func _printed_vars() -> Dictionary:
 	var printed: Array = []
-	for reg in [["`frame.style`, the rules round the picture", CardsLook.FRAMES],
+	for reg: Variant in [["`frame.style`, the rules round the picture", CardsLook.FRAMES],
 		["`frame.window`, the picture's shape", CardsLook.WINDOWS],
 			["`frame.ornament`, printed round the card's edge", CardsLook.ORNAMENTS],
 				["`page`, how the booklet's page is set", CardsLook.PAGES]]:
 		var opts := PackedStringArray()
-		for k in reg[1]:
+		for k: Variant in reg[1]:
 			opts.append("\"%s\" (%s)" % [k, String((reg[1] as Dictionary)[k])])
 		printed.append({"what": reg[0], "options": "; ".join(opts)})
 	# A written CARD's own choices ([constant CardsLook.FRAMES] `written`), each with its words
-	for reg in [["`frame.hand`, a written card's hand", SheetWriting.HANDS],
+	for reg: Variant in [["`frame.hand`, a written card's hand", SheetWriting.HANDS],
 		["`frame.ruling`, a written card's stock", CardsLook.RULINGS]]:
 		var opts := PackedStringArray()
-		for k in reg[1]:
+		for k: Variant in reg[1]:
 			var v: Variant = (reg[1] as Dictionary)[k]
 			opts.append("\"%s\" (%s)" % [k, String((v as Dictionary)["about"]) if v is Dictionary else String(v)])
 		printed.append({"what": reg[0], "options": "; ".join(opts)})
 	var corners := PackedStringArray()
-	for k in CardsLook.CORNERS:
+	for k: Variant in CardsLook.CORNERS:
 		corners.append("\"%s\" (%s)" % [k, String((CardsLook.CORNERS[k] as Dictionary)["about"])])
 	var sizes := PackedStringArray()
-	for k in CardsLook.CARD_SIZES:
+	for k: Variant in CardsLook.CARD_SIZES:
 		sizes.append("\"%s\" (%s)" % [k, String((CardsLook.CARD_SIZES[k] as Dictionary)["about"])])
 	return {"printed": printed, "corner_options": "; ".join(corners), "card_sizes": ", ".join(CardsLook.CARD_SIZES.keys()),
 		"card_size_options": "; ".join(sizes), "hands": ", ".join(SheetWriting.HANDS.keys()),
@@ -259,7 +259,7 @@ static func producer(title: String, brief: String, seed: int,
 			"corners": ", ".join(CardsLook.CORNERS.keys()),
 		"ornaments": ", ".join(CardsLook.ORNAMENTS.keys()), "pages": ", ".join(CardsLook.PAGES.keys()),
 			"faces": ", ".join(faces.keys())}
-	for part in [_deck_vars(deck), _box_vars(), _staging_vars(), _printed_vars()]:
+	for part: Variant in [_deck_vars(deck), _box_vars(), _staging_vars(), _printed_vars()]:
 		vars.merge(part, true)
 	return {"system": show_context(title, brief), "prompt": Rules.say("table/producer.prompt", vars), "dice": d}
 
@@ -285,7 +285,7 @@ static func designer(title: String, brief: String, look: Dictionary, card: Dicti
 		"before": "\n".join(_pictured_before(history, String(card.get("name", ""))))}
 	# The cards designed before it in this draw, their pictures only, each cut short - none, for a card with no picture
 	var sib: Array = []
-	for c in siblings if not written else []:
+	for c: Variant in siblings if not written else []:
 		sib.append({"k": int((c as Dictionary).get("k", 0)), "name": String((c as Dictionary).get("name", "")),
 			"art": clip(String((c as Dictionary).get("art", "")), 60)})
 	vars["siblings"] = sib
@@ -310,7 +310,7 @@ static func set_dresser(title: String, brief: String, plan: Dictionary, seed: in
 	var candles := clampi(int(look.get("candles", 1)), 0, CardsLook.MAX_CANDLES)
 	var size := table_size(seed)
 	var zones: Array = []
-	for z in CardsLook.ZONES:
+	for z: Variant in CardsLook.ZONES:
 		zones.append({"zone": z, "about": String((CardsLook.ZONES[z] as Dictionary)["about"]), "cm": int(headroom.get(z, 12))})
 	var moments := CardsLook.MOMENTS.duplicate()
 	if not jumps:
@@ -354,10 +354,10 @@ static func set_dresser(title: String, brief: String, plan: Dictionary, seed: in
 		String(CardsLook.staging_of(plan)["contents"]), plan.get("look", {}) if plan.get("look") is Dictionary else {}))
 	# earlier episodes' tables and lights, each cut short
 	var earlier_tables: Array = []
-	for t in tables:
+	for t: Variant in tables:
 		earlier_tables.append(clip(String(t), 60))
 	var earlier_lights: Array = []
-	for l in lights:
+	for l: Variant in lights:
 		earlier_lights.append(clip(String(l), 50))
 	vars["earlier_tables"] = earlier_tables
 	vars["earlier_lights"] = earlier_lights
@@ -379,7 +379,7 @@ static func work_lines(plan: Dictionary) -> Array:
 	var bare := CardsLook.cardless(plan)
 	var pos: Array = ((plan.get("spread", {}) as Dictionary).get("positions", [])) as Array if plan.get("spread") is Dictionary \
 		else []
-	for k in keys:
+	for k: Variant in keys:
 		var name := String((pos[int(k) - 1] as Dictionary).get("name", "")) if bare and int(k) - 1 < pos.size() \
 			and pos[int(k) - 1] is Dictionary else ""
 		out.append({"beat": String(k), "what": String(works[k]),
@@ -424,7 +424,7 @@ static func quiet_of(plan: Dictionary) -> float:
 ## A plan's finite, positive runtime range, or the default. A game's length belongs to its session rules.
 static func minutes_of(plan: Dictionary) -> Vector2:
 	var raw: Variant = plan.get("minutes")
-	if raw is Array and raw.size() == 2 and (raw[0] is float or raw[0] is int) and (raw[1] is float or raw[1] is int):
+	if raw is Array and (raw as Array).size() == 2 and (raw[0] is float or raw[0] is int) and (raw[1] is float or raw[1] is int):
 		var span := Vector2(float(raw[0]), float(raw[1]))
 		if span.is_finite() and span.x > 0.0 and span.y >= span.x:
 			return span
@@ -478,7 +478,7 @@ static func passage_words(plan: Dictionary, said_word := SAID_WORD) -> Dictionar
 	var target := minutes_of(plan) * (60.0 / maxf(said_word, 0.01))
 	var scale := minf(1.0, target.x / maxf(total.x + 30.0 * stories.size(), 1.0))
 	var used := Vector2.ZERO
-	for key in fixed:
+	for key: Variant in fixed:
 		var span := Vector2(fixed[key]) * scale
 		fixed[key] = Vector2i(roundi(span.x), roundi(span.y))
 		used += Vector2(fixed[key])
@@ -555,19 +555,19 @@ static func worked_vars(worked: Dictionary) -> Dictionary:
 ## each with its code and what it printed, while [constant RUNS_SHOWN] lasts; every other run a line. "" for none.
 static func runs_text(runs: Array, evidence: Array) -> String:
 	var named: Array = []
-	for v in evidence:
+	for v: Variant in evidence:
 		named.append(int(v))
 	var order: Array = []
-	for r in runs:
+	for r: Variant in runs:
 		if r is Dictionary and named.has(int((r as Dictionary).get("n", 0))):
 			order.append(r)
-	for r in runs:
+	for r: Variant in runs:
 		if r is Dictionary and not order.has(r):
 			order.append(r)
 	var full := PackedStringArray()
 	var short := PackedStringArray()
 	var used := 0
-	for r in order:
+	for r: Variant in order:
 		var d: Dictionary = r
 		var ran := int(d.get("exit", -1)) == 0 and not bool(d.get("timed_out", false))
 		var out := str(d.get("stdout", "")).strip_edges()
@@ -595,7 +595,7 @@ static func data_text(data: Dictionary) -> String:
 	var lines := PackedStringArray()
 	var names := data.keys()
 	names.sort()
-	for k in names:
+	for k: Variant in names:
 		var d: Dictionary = data[k] if data[k] is Dictionary else {}
 		var about := str(d.get("about", "")).strip_edges()
 		lines.append("- %s: %s%s (run %d)" % [k, SolverTools.series_summary(d.get("points", [])),
@@ -607,7 +607,7 @@ static func data_text(data: Dictionary) -> String:
 ## formula, and "a drawing" for a drawing - "" for an act that writes nothing.
 static func writes_of(act: Dictionary) -> String:
 	var out := PackedStringArray()
-	for t in (act.get("tracks", []) if act.get("tracks") is Array else []):
+	for t: Variant in (act.get("tracks", []) if act.get("tracks") is Array else []):
 		if not (t is Dictionary) or String((t as Dictionary).get("law", "")) != "write":
 			continue
 		var d: Dictionary = t
@@ -675,7 +675,7 @@ static func told_deliveries(plan: Dictionary) -> String:
 static func game_prep(title: String, brief: String, plan: Dictionary, people: PackedStringArray, past: Array) -> Dictionary:
 	var vars := _game_vars(title, plan, people)
 	var earlier := PackedStringArray()
-	for e in past:
+	for e: Variant in past:
 		var d: Dictionary = e if e is Dictionary else {}
 		var line := String(d.get("episode_title", d.get("title", "")))
 		if not line.is_empty():
@@ -714,10 +714,10 @@ static func _said_minutes(aim: Vector2i) -> String:
 ## The model maker, modeling the land of tonight's game ([DioramaTools] `land`): the preparation's world, places and land.
 static func diorama(title: String, brief: String, plan: Dictionary, prep: Dictionary) -> Dictionary:
 	var world := PackedStringArray()
-	for k in ["world", "land", "starts"]:
+	for k: Variant in ["world", "land", "starts"]:
 		if not String(prep.get(k, "")).strip_edges().is_empty():
-			world.append("%s: %s" % [k.capitalize(), String(prep[k])])
-	for p in (prep.get("places", []) if prep.get("places") is Array else []):
+			world.append("%s: %s" % [String(k).capitalize(), String(prep[k])])
+	for p: Variant in (prep.get("places", []) if prep.get("places") is Array else []):
 		if p is Dictionary:
 			world.append("- %s: %s" % [String((p as Dictionary).get("name", "")), String((p as Dictionary).get("what", ""))])
 	var vars := _game_vars(title, plan, PackedStringArray())
@@ -729,7 +729,7 @@ static func diorama(title: String, brief: String, plan: Dictionary, prep: Dictio
 ## those modeled on earlier nights.
 static func miniatures(title: String, brief: String, plan: Dictionary, figures: Array, kept: Array) -> Dictionary:
 	var lines := PackedStringArray()
-	for f in figures:
+	for f: Variant in figures:
 		var d: Dictionary = f
 		lines.append("- %s: %s%s"
 			% [String(d["name"]), String(d.get("looks", "")), (" (played by %s)" % String(d["owner"]))
@@ -750,7 +750,7 @@ static func game_player(title: String, brief: String, plan: Dictionary, who: Str
 		if p != who:
 			others.append(p)
 	var fields := PackedStringArray()
-	for k in sheet:
+	for k: Variant in sheet:
 		fields.append("%s: %s" % [k, GameLedger._plain(sheet[k])])
 	var vars := {"name": who, "gm": people[0] if not people.is_empty() else "", "others": ", ".join(others),
 		"sheet": "\n".join(fields),
@@ -847,7 +847,7 @@ static func title_rule(title: String, byline: String) -> String:
 ## The table's [constant CardsLook.AIR] as the set dresser reads it: each place, and what it is.
 static func air_regions() -> Dictionary:
 	var out := {}
-	for r in CardsLook.AIR:
+	for r: Variant in CardsLook.AIR:
 		out[r] = String((CardsLook.AIR[r] as Dictionary)["about"])
 	return out
 
@@ -858,7 +858,7 @@ static func table_size(seed: int) -> Vector2i:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed, "tarot-table-size"])
 	var u := rng.randf()
-	for f in FILLS:
+	for f: Variant in FILLS:
 		u -= float((f as Dictionary)["share"])
 		if u < 0.0 or f == FILLS[FILLS.size() - 1]:
 			var r: Vector2i = (f as Dictionary)["things"]
@@ -925,7 +925,7 @@ static func reader(title: String, brief: String, plan: Dictionary, step: String,
 		listed.append({"n": i + 1, "name": String(pos.get("name", "")), "asks": String(pos.get("asks", "")),
 			"how": _how_note(pos, i + 1)})
 	var spoken: Array = []
-	for t in said:
+	for t: Variant in said:
 		spoken.append(String(t).strip_edges())
 	# This card, and the others on the table - before it, and any swept out with it in one waterfall
 	var at := int(step) if step.is_valid_int() else 0
@@ -1010,7 +1010,7 @@ static func reader(title: String, brief: String, plan: Dictionary, step: String,
 		var acts: Array = []
 		var seconds := 0.0
 		var told_layers := {}
-		for a in work:
+		for a: Variant in work:
 			var ad: Dictionary = a
 			# ...what is built takes what its steps take ([Assembly]): under its words, but no guess
 			var timed: bool = ad.has("_natural")
@@ -1195,7 +1195,7 @@ static func after(plan: Dictionary, k: int, n: int, worked := false) -> String:
 			down += ", laid sideways"
 		parts.append("this card goes back into the box" if destination == "box" else
 			("this card joins a stack at the side" if destination == "stack" else down))
-	for m in (at.call(k) as Dictionary).get("then", []) if k >= 1 and not worked \
+	for m: Variant in (at.call(k) as Dictionary).get("then", []) if k >= 1 and not worked \
 		and (at.call(k) as Dictionary).get("then") is Array else []:
 		var w := String(m).split(" ", false)
 		if w.size() == 2:
@@ -1241,7 +1241,7 @@ static func _handled(p: Dictionary, k: int) -> String:
 		parts.append("this card is laid down sideways, a quarter turn round")
 	if laid and p.get("on") == true and k > 1:
 		parts.append("this card is laid on card %d, a little behind it" % (k - 1))
-	for m in p.get("then", []) if p.get("then") is Array else []:
+	for m: Variant in p.get("then", []) if p.get("then") is Array else []:
 		var w := String(m).split(" ", false)
 		if w.size() == 2:
 			parts.append("card %s is turned %s where it lies" % [w[1], "sideways" if w[0] == "tap" else "back upright"])
@@ -1282,7 +1282,7 @@ static func voices_rule(voices: Array) -> String:
 static func _voices_vars(voices: Array) -> Dictionary:
 	var names := PackedStringArray()
 	var cues := PackedStringArray()
-	for v in voices:
+	for v: Variant in voices:
 		names.append(String(v))
 		cues.append("<!-- speaker: %s -->" % String(v))
 	return {"names": ", ".join(names), "many": names.size() > 1, "cues": " or ".join(cues), "narrator": Manuscript.NARRATOR}
@@ -1315,7 +1315,7 @@ static func _past(e: Dictionary) -> String:
 	# A show that draws no cards: its beats, then its table - no deck, no printing
 	if CardsLook.cardless(p):
 		var beats := PackedStringArray()
-		for q in _d(p.get("spread")).get("positions", []) if _d(p.get("spread")).get("positions") is Array else []:
+		for q: Variant in _d(p.get("spread")).get("positions", []) if _d(p.get("spread")).get("positions") is Array else []:
 			beats.append(clip(_s(_d(q).get("name", "")), 6))
 		lines.append("  Beats: %s" % "; ".join(beats))
 		lines.append("  Cloth: %s | Room: %s | Light: %s, %s lit on the table" % [clip(_s(look.get("surface", "")), 14),
@@ -1335,7 +1335,7 @@ static func _past(e: Dictionary) -> String:
 		lines.append("  Its cards were a %s%s"
 			% [_s(look.get("kind", "")), (": " + clip(", ".join(_box_names(p)), 30)) if not _box_names(p).is_empty() else ""])
 	var pictured := PackedStringArray()
-	for c in e.get("cards", []) if e.get("cards") is Array else []:
+	for c: Variant in e.get("cards", []) if e.get("cards") is Array else []:
 		var art := _s(_d(c).get("art", ""))
 		if not art.is_empty():
 			pictured.append("%s - %s" % [_s(_d(c).get("name", "")), clip(art, 26)])
@@ -1355,7 +1355,7 @@ static func _past(e: Dictionary) -> String:
 ## The cards a producer put in its box, each `{name, meaning}` - the set dresser's, where the work is made of them.
 static func _box_cards(plan: Dictionary) -> Array:
 	var out: Array = []
-	for c in plan.get("deck", []) if plan.get("deck") is Array else []:
+	for c: Variant in plan.get("deck", []) if plan.get("deck") is Array else []:
 		out.append({"name": _s(_d(c).get("name", "")), "meaning": clip(_s(_d(c).get("meaning", "")), 40)})
 	return out
 
@@ -1363,7 +1363,7 @@ static func _box_cards(plan: Dictionary) -> Array:
 ## The cards a producer put in its box ([method chosen_deck_line]), by name.
 static func _box_names(plan: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
-	for c in plan.get("deck", []) if plan.get("deck") is Array else []:
+	for c: Variant in plan.get("deck", []) if plan.get("deck") is Array else []:
 		out.append(_s(_d(c).get("name", "")))
 	return out
 
@@ -1382,7 +1382,7 @@ static func _past_line(e: Dictionary) -> String:
 ## Actual drawn contents, including written cards with no art. Only the producer receives this history.
 static func _past_contents(e: Dictionary, full := true) -> String:
 	var out := PackedStringArray()
-	for c in e.get("cards", []) if e.get("cards") is Array else []:
+	for c: Variant in e.get("cards", []) if e.get("cards") is Array else []:
 		var card := _d(c)
 		var writing := _d(card.get("writing"))
 		out.append("%s - %s%s" % [_s(card.get("name", "")), clip(_s(card.get("meaning", "")), 40 if full else 16),
@@ -1394,9 +1394,9 @@ static func _past_contents(e: Dictionary, full := true) -> String:
 ## How earlier decks pictured the card named [param card_name], one line each.
 static func _pictured_before(history: Array, card_name: String) -> PackedStringArray:
 	var out := PackedStringArray()
-	for e in history:
+	for e: Variant in history:
 		var deck := _s(_d(_d(_d(e).get("plan")).get("look")).get("deck_name", ""))
-		for c in _d(e).get("cards", []) if _d(e).get("cards") is Array else []:
+		for c: Variant in _d(e).get("cards", []) if _d(e).get("cards") is Array else []:
 			var art := _s(_d(c).get("art", ""))
 			if _s(_d(c).get("name", "")) == card_name and not art.is_empty() and out.size() < SAME_CARD:
 				out.append("- in \"%s\": %s" % [deck, clip(art, 45)])
@@ -1410,18 +1410,18 @@ static func _heard_before(history: Array, kind: String, brief: String, names: Ar
 	var out := PackedStringArray()
 	var most := int((HEARD[kind] as Array)[0])
 	var words := int((HEARD[kind] as Array)[1])
-	for e in history:
+	for e: Variant in history:
 		var texts: Array = []
 		if kind == "intro" or kind == "close":
 			texts.append(_s(_d(e).get(kind, "")))
 		elif kind == "beat":
-			for b in _d(e).get("beats", []) if _d(e).get("beats") is Array else []:
+			for b: Variant in _d(e).get("beats", []) if _d(e).get("beats") is Array else []:
 				texts.append(_s(_d(b).get("said", "")))
 		else:
-			for c in _d(e).get("cards", []) if _d(e).get("cards") is Array else []:
+			for c: Variant in _d(e).get("cards", []) if _d(e).get("cards") is Array else []:
 				if bool(_d(c).get("jumper", false)) == (kind == "jumper"):
 					texts.append(_s(_d(c).get("said", "")))
-		for t in texts:
+		for t: Variant in texts:
 			var line := mask_cards(unfixed(heard(String(t)), brief), names)
 			line = tail(line, words) if kind == "close" else clip(line, words)
 			if not line.is_empty() and out.size() < most:
@@ -1454,7 +1454,7 @@ static func unfixed(text: String, brief: String) -> String:
 ## Every card name in [param names] out of [param text], as "[card]" - "The " before it included.
 static func mask_cards(text: String, names: Array) -> String:
 	var alts := PackedStringArray()
-	for n in names:
+	for n: Variant in names:
 		var bare := Manuscript._rx("(?i)^the\\s+").sub(String(n).strip_edges(), "")
 		if not bare.is_empty():
 			alts.append(_rx_escape(bare))

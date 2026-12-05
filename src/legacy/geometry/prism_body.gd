@@ -103,7 +103,7 @@ func update(dt: float, drive: float) -> void:
 	var want := int(lerpf(float(_dens_lo), float(_dens_hi), _energy))   # surge with energy
 	while _tendrils.size() < want:
 		_tendrils.append(_new_tendril())
-	for td in _tendrils:
+	for td: Variant in _tendrils:
 		td.life += dt
 		td.prog = minf(1.0, td.prog + dt * 3.0)
 		if td.grow:
@@ -126,7 +126,7 @@ func update(dt: float, drive: float) -> void:
 # harder the further it strays (Hooke's law).
 func _update_anchor(dt: float) -> void:
 	var thrust := Vector2.ZERO
-	for td in _tendrils:
+	for td: Variant in _tendrils:
 		var d: Vector3 = td.dir
 		thrust += Vector2(d.x, d.y * 0.8) * float(td.op)     # y squashed like the projection
 	if thrust.length() > 1e-4:
@@ -164,11 +164,11 @@ func draw(ci: CanvasItem, center: Vector2, scale: float, hue: float, fade := 1.0
 	var c := center + _disp * scale             # the focal point, dislodged from the anchor `center`
 	# Project tendril tips once, for edge illumination.
 	var tips: Array = []
-	for td in _tendrils:
+	for td: Variant in _tendrils:
 		tips.append((td.dir as Vector3) * (float(td.len) * float(td.prog)))
 
 	# Edges, lit where tendrils pass near them (the wireframe flickers with the core).
-	for e in _edges:
+	for e: Variant in _edges:
 		var a: Vector3 = basis * e[0]
 		var b: Vector3 = basis * e[1]
 		var illum := 0.0
@@ -187,7 +187,7 @@ func draw(ci: CanvasItem, center: Vector2, scale: float, hue: float, fade := 1.0
 	# through the body hue, brightening again at the tip), breathing with the shared pulse.
 	var body := Color.from_hsv(hue, 0.55, 1.0)
 	var glow := 0.5 + 0.55 * clampf(_breath, 0.0, 1.0)
-	for td in _tendrils:
+	for td: Variant in _tendrils:
 		if td.op <= 0.01:
 			continue
 		var pts := PackedVector2Array()

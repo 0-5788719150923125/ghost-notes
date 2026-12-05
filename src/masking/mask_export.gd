@@ -25,10 +25,10 @@ var _avi := ""
 
 ## The shared session furniture, if this session has any (the render relaunch and the gates run without it). Found
 ## by group, not by walking the tree: the exporter's depth under the root varies.
-func chrome() -> Node:
+func chrome() -> Shell:
 	if editor.get_tree() == null:
 		return null
-	return editor.get_tree().get_first_node_in_group("ghost_chrome")
+	return editor.get_tree().get_first_node_in_group("ghost_chrome") as Shell
 
 
 func build_ui() -> void:

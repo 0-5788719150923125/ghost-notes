@@ -13,7 +13,13 @@ class_name PropsCard
 ## that a new version is ready, or why not, until its 3D view has shown it - so the progress of every prop refined at once is read
 ## here. A row refined by something other than its versions (a table show's table, [TableRefine]) names what it is refined as
 ## (`refining_as`).
+##
+## A THING THAT THROWS LIGHT OR MAKES A SOUND OF ITS OWN SHOWS ITS FACET ON ITS ENTRY ([method PropSection.lit], [method
+## PropSection.heard]): its light, flicker or loudness, the thing's own values in the note's [Things] - the same the Environment
+## card shows, one value - set there and never through its section.
 
+## The facet each list of a section's things is shown with ([method _with_facets]).
+const FACET_LISTS := {"lit": "light", "heard": "heard"}
 ## What the card is for, on its title bar and its chip ([member Card.blurb]).
 const BLURB := "What the scene uses: untick a prop to set it aside, click a picture to turn it in 3D - to refine it, or Keep it to use again - and add props from your library."
 const POLL := 60              # frames between looks
@@ -23,13 +29,15 @@ const PICTURE := Vector2(88, 66)
 const LINE_LINES := 3
 
 var _sections: Callable       # () -> Array of PropSection
+## The note's store of what is set on its things, whose facets the entries show; none, and they show none.
+var things: Things = null
 var _box: VBoxContainer
 var _status: Label
 var _shelf: DexWindow = null
 var _viewer: PropViewer = null
 var _seen := 0
 var _textures := {}           # Image instance id -> its ImageTexture, so a picture is uploaded once
-var _open := {}               # "<section id>:<row key>" -> true: an entry opened
+var _open := {}               # "<section id>:<row key>" -> whether its entry is open
 var _entries := {}            # "<section id>:<row key>" -> its EntryCard, as last drawn
 var _built := {}              # "<section id>:<row key>" -> what its entry was built from ([method _row_sign])
 var _laid := 0                # how many entries the last layout built
@@ -37,8 +45,9 @@ var _refining := {}           # "<section id>:<row key>" -> [its line, what its 
 var _looks := {}              # a section's instance id -> {drawn: [it, groups, rows, adds], sign, said}: as last looked at
 
 
-func _init(sections: Callable) -> void:
+func _init(sections: Callable, store: Things = null) -> void:
 	_sections = sections
+	things = store
 	add_theme_constant_override("separation", 6)
 	_box = VBoxContainer.new()
 	_box.add_theme_constant_override("separation", 4)
@@ -72,7 +81,7 @@ func _process(_delta: float) -> void:
 ## The sections handed now.
 func sections() -> Array:
 	var out: Array = []
-	for s in (_sections.call() if _sections.is_valid() else []):
+	for s: Variant in (_sections.call() if _sections.is_valid() else []):
 		if s is PropSection:
 			out.append(s)
 	return out
@@ -82,7 +91,7 @@ func sections() -> Array:
 ## they changed ([param force]: drawn again regardless).
 func refresh(force := false) -> void:
 	var secs := sections()
-	for sec in secs:
+	for sec: Variant in secs:
 		_look(sec)
 	_show(secs, force)
 
@@ -92,6 +101,8 @@ func refresh(force := false) -> void:
 func _look(sec: PropSection) -> void:
 	var said := {}
 	var rows: Array = sec.rows()
+	if things != null:
+		rows = _with_facets(sec, rows)
 	if PropRefining.any():
 		rows = rows.map(func(r: Dictionary) -> Dictionary: return _with_refining(sec, r, said))
 	var groups := sec.groups()
@@ -107,7 +118,7 @@ func _show(secs: Array, force: bool) -> void:
 	var any := false
 	var held := {}
 	_refining.clear()
-	for sec in secs:
+	for sec: Variant in secs:
 		var id: int = (sec as PropSection).get_instance_id()
 		if not _looks.has(id):
 			_look(sec)
@@ -118,19 +129,49 @@ func _show(secs: Array, force: bool) -> void:
 		_refining.merge(l["said"])
 		any = any or not ((l["drawn"] as Array)[2] as Array).is_empty() or not ((l["drawn"] as Array)[3] as Dictionary).is_empty()
 	_looks = held
-	var card := _card()
+	var card := EntryCard.card_of(self)
 	if card != null:
 		card.visible = any
 	var h := hash(signs)
 	if h != _seen or force:
 		_seen = h
 		_lay_out(drawn, force)
-	for id in _refining:
+	for id: Variant in _refining:
 		var e: EntryCard = _entries.get(id)
 		if e != null and is_instance_valid(e):
 			var said: Array = _refining[id]
 			e.line_label.text = String(said[1]) if String(said[0]).is_empty() else "%s - %s" % [said[0], said[1]]
 			e.line_label.visible = true
+
+
+## [param rows] of section [param sec] with each thing it says throws light or makes a sound of its own shown with its facet on
+## its row: the facet's fields ([method Facets.fields]) and the thing's values in [member things], and `thing` the name it is kept
+## by.
+func _with_facets(sec: PropSection, rows: Array) -> Array:
+	var on := {}
+	for list: String in FACET_LISTS:
+		for e: Dictionary in (sec.lit() if list == "lit" else sec.heard()):
+			on[String(e.get("row", e["key"]))] = [FACET_LISTS[list], e]
+	if on.is_empty():
+		return rows
+	return rows.map(func(r: Dictionary) -> Dictionary:
+		if not on.has(String(r["key"])):
+			return r
+		var facet := String(on[r["key"]][0])
+		var e: Dictionary = on[r["key"]][1]
+		var out := r.duplicate()
+		out["thing"] = String(e["key"])
+		out["fields"] = (r.get("fields", {}) as Dictionary).merged(Facets.fields(facet, e))
+		out["values"] = (r.get("values", {}) as Dictionary).merged(things.values(String(e["key"]), facet))
+		return out)
+
+
+## Field [param field] of row [param r] of section [param sec] set to [param value]: a facet's on the thing in [member things]
+## ([method _with_facets]), else the section's. "" done, else why not.
+func _set_field(sec: PropSection, r: Dictionary, field: String, value: Variant) -> String:
+	if things != null and r.has("thing") and Facets.all().has(field.get_slice(".", 0)):
+		return things.set_field(String(r["thing"]), field, value)
+	return sec.set_field(String(r["key"]), field, value)
 
 
 ## Row [param r] of [param sec] with how its prop's refining stands (`refining`: working, ready or failed, which draws it again as
@@ -161,7 +202,7 @@ func _with_refining(sec: PropSection, r: Dictionary, said_of: Dictionary = _refi
 ## (never written out: a card of a hundred rows is looked at every second), a picture by whether it is there.
 static func _signature(groups: Array, rows: Array, adds: Dictionary) -> int:
 	var parts: Array = [hash(groups), hash(adds)]
-	for r in rows:
+	for r: Variant in rows:
 		var row: Dictionary = (r as Dictionary).duplicate()
 		row["picture"] = row.get("picture") != null
 		parts.append(hash(row))
@@ -185,10 +226,10 @@ func _lay_out(drawn: Array, anew := false) -> void:
 	var built := {}
 	var live := {}
 	_laid = 0
-	for d in drawn:
+	for d: Variant in drawn:
 		var sec: PropSection = d[0]
 		var rows: Array = d[2]
-		for g in (d[1] as Array):
+		for g: Variant in (d[1] as Array):
 			var key := String((g as Dictionary)["key"])
 			var mine := rows.filter(func(r: Dictionary) -> bool: return String(r.get("group", "")) == key)
 			if mine.is_empty():
@@ -200,7 +241,7 @@ func _lay_out(drawn: Array, anew := false) -> void:
 			head.add_theme_font_size_override("font_size", 12)
 			head.modulate = Color(1, 1, 1, 0.75)
 			want.append(head)
-			for r in mine:
+			for r: Variant in mine:
 				var id := "%d:%s" % [sec.get_instance_id(), String((r as Dictionary)["key"])]
 				var sign := _row_sign(r)
 				var e: EntryCard = _entries.get(id)
@@ -221,7 +262,7 @@ func _lay_out(drawn: Array, anew := false) -> void:
 			add.pressed.connect(open_shelf.bind(sec))
 			want.append(add)
 	var stays := {}
-	for n in want:
+	for n: Variant in want:
 		stays[(n as Node).get_instance_id()] = true
 	for c in _box.get_children():
 		if not stays.has(c.get_instance_id()):
@@ -241,10 +282,8 @@ func _lay_out(drawn: Array, anew := false) -> void:
 ## its tick, its verbs and its properties. A row that is always open (`open`) has no ×; one with nothing to do never opens.
 func _row(sec: PropSection, r: Dictionary, live: Dictionary) -> EntryCard:
 	var key := String(r["key"])
-	var id := "%d:%s" % [sec.get_instance_id(), key]
-	var e := EntryCard.new(String(r.get("name", key)), String(r.get("line", "")), String(r.get("tip", r.get("name", key))))
-	# (its line always three lines tall: what it says - an agent refining it, most of all - never moves the buttons under it)
-	e.hold_lines(LINE_LINES)
+	var en := Entry.new("%d:%s" % [sec.get_instance_id(), key], String(r.get("name", key)), String(r.get("line", "")),
+		String(r.get("tip", r.get("name", key))))
 	if r.has("picture"):
 		var pic := TextureRect.new()
 		pic.custom_minimum_size = PICTURE
@@ -256,16 +295,15 @@ func _row(sec: PropSection, r: Dictionary, live: Dictionary) -> EntryCard:
 			pic.modulate = Color(1, 1, 1, 0.3)
 		if sec.turns():
 			look_on_click(pic, sec, key, String(r.get("name", key)))
-		e.set_picture(pic)
-	if r.get("locked") is bool:
-		var on := bool(r["locked"])
-		e.set_lock(on, func() -> void: _said(sec.set_locked(key, not on)), String(r.get("lock_tip", "")))
-	var always := bool(r.get("open", false))
-	if not always:
-		if r.has("remove_tip"):
-			e.set_remove(func() -> void: _said(sec.remove(key)), String(r["remove_tip"]))
-		else:
-			e.set_remove(Callable(), "", String(r.get("remove_off", "It cannot be taken off here.")))
+		en.picture = pic
+	en.locked = r.get("locked")
+	en.lock = func() -> void: _said(sec.set_locked(key, not bool(r["locked"])))
+	en.lock_tip = String(r.get("lock_tip", ""))
+	en.fixed = bool(r.get("open", false))
+	if not en.fixed:
+		en.remove = func() -> void: _said(sec.remove(key))
+		en.remove_tip = String(r.get("remove_tip", ""))
+		en.remove_off = "" if r.has("remove_tip") else String(r.get("remove_off", "It cannot be taken off here."))
 	var verbs := HFlowContainer.new()
 	verbs.add_theme_constant_override("h_separation", 4)
 	verbs.add_theme_constant_override("v_separation", 4)
@@ -277,7 +315,7 @@ func _row(sec: PropSection, r: Dictionary, live: Dictionary) -> EntryCard:
 		tick.tooltip_text = String(r.get("on_tip", "Ticked, the scene uses it; unticked, it is set aside."))
 		tick.toggled.connect(func(on: bool) -> void: _said(sec.set_on(key, on)))
 		verbs.add_child(tick)
-	for v in (r.get("verbs", []) as Array):
+	for v: Variant in (r.get("verbs", []) as Array):
 		var vd: Dictionary = v
 		if vd.get("choices") is Array:
 			verbs.add_child(_choice(sec, key, vd))
@@ -300,20 +338,16 @@ func _row(sec: PropSection, r: Dictionary, live: Dictionary) -> EntryCard:
 			b.pressed.connect(func() -> void: _said(sec.act(key, String(vd["key"]))))
 		verbs.add_child(b)
 	if verbs.get_child_count() > 0:
-		e.options.add_child(verbs)
+		en.opens.append(verbs)
 	var fields: Dictionary = r.get("fields", {}) if r.get("fields") is Dictionary else {}
 	if not fields.is_empty():
 		var form := SchemaForm.new()
 		form.show_fields(fields, r.get("values", {}) if r.get("values") is Dictionary else {})
-		form.edited.connect(func(field: String, value: Variant) -> void: _said(sec.set_field(key, field, value)))
-		e.options.add_child(form)
-	e.fixed = always
-	e.open = _open.has(id)
-	e.toggled.connect(func(on: bool) -> void:
-		if on:
-			_open[id] = true
-		else:
-			_open.erase(id))
+		form.edited.connect(func(field: String, value: Variant) -> void: _said(_set_field(sec, r, field, value)))
+		en.opens.append(form)
+	var e := EntryCard.of(en, _open)
+	# (its line always three lines tall: what it says - an agent refining it, most of all - never moves the buttons under it)
+	e.hold_lines(LINE_LINES)
 	return e
 
 
@@ -337,7 +371,7 @@ func _choice(sec: PropSection, key: String, vd: Dictionary) -> Control:
 	pick.tooltip_text = String(vd.get("tip", ""))
 	pick.add_theme_font_size_override("font_size", 12)
 	pick.disabled = bool(vd.get("off", false))
-	for c in (vd["choices"] as Array):
+	for c: Variant in (vd["choices"] as Array):
 		pick.add_item(String((c as Dictionary).get("label", "")))
 		pick.set_item_metadata(pick.item_count - 1, String((c as Dictionary).get("key", "")))
 		if String((c as Dictionary).get("key", "")) == String(vd.get("chosen", "")):
@@ -401,13 +435,6 @@ func open_shelf(sec: PropSection) -> void:
 ## How many rows are shown now.
 func row_count() -> int:
 	var n := 0
-	for sec in sections():
+	for sec: Variant in sections():
 		n += ((sec as PropSection).rows()).size()
 	return n
-
-
-func _card() -> Card:
-	var n: Node = get_parent()
-	while n != null and not (n is Card):
-		n = n.get_parent()
-	return n as Card

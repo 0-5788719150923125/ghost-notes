@@ -28,11 +28,11 @@ static func land_audit(d: Dictionary, shots: int) -> Dictionary:
 		return {"error": "the audit says nothing of their look"}
 	var other: Dictionary = d.get("other", {}) if d.get("other") is Dictionary else {}
 	var other_shots: Array = []
-	for n in (other.get("shots", []) if other.get("shots") is Array else []):
+	for n: Variant in (other.get("shots", []) if other.get("shots") is Array else []):
 		if (n is float or n is int) and int(n) >= 1 and int(n) <= shots and not other_shots.has(int(n)):
 			other_shots.append(int(n))
 	var unusable: Array = []
-	for u in (d.get("unusable", []) if d.get("unusable") is Array else []):
+	for u: Variant in (d.get("unusable", []) if d.get("unusable") is Array else []):
 		if u is Dictionary and ((u as Dictionary).get("shot") is float or (u as Dictionary).get("shot") is int):
 			var n := int((u as Dictionary)["shot"])
 			if n >= 1 and n <= shots:
@@ -47,7 +47,7 @@ static func apply_audit(set_d: Dictionary, part: Dictionary) -> Array:
 	var shots: Array = set_d.get("shots", [])
 	var other: Array = (part.get("other", {}) as Dictionary).get("shots", [])
 	var why := {}
-	for u in part.get("unusable", []):
+	for u: Variant in part.get("unusable", []):
 		why[int((u as Dictionary)["shot"])] = String((u as Dictionary)["why"])
 	var main := set_d.duplicate(true)
 	var split := set_d.duplicate(true)
@@ -79,7 +79,7 @@ static func apply_audit(set_d: Dictionary, part: Dictionary) -> Array:
 
 static func _usable(shots: Array) -> float:
 	var m := 0.0
-	for sh in shots:
+	for sh: Variant in shots:
 		if not bool((sh as Dictionary).get("unusable", false)):
 			m += float((sh as Dictionary).get("usable", 0.0))
 	return snappedf(m / 60.0, 0.01)
@@ -100,7 +100,7 @@ static func land_rest(d: Dictionary, count: int) -> Dictionary:
 	if not (d.get("rest") is Array):
 		return {"error": "the answer names no stills at rest"}
 	var out: Array = []
-	for n in d["rest"]:
+	for n: Variant in d["rest"]:
 		if (n is float or n is int) and int(n) >= 1 and int(n) <= count and not out.has(int(n) - 1):
 			out.append(int(n) - 1)
 	return {"rest": out}

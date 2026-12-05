@@ -322,12 +322,12 @@ static func describe() -> String:
 	lines.append("- why: a few words - what lights this table, where, and when.")
 	lines.append("- sky: {\"color\": \"#rrggbb\", \"strength\" 0-1, \"shadows\" 0-1, \"from\", \"height\"} - the light that fills everything. Outdoors the open sky: by day bright (0.5 to 1), its color the sky's - pale blue, white under cloud, apricot at dawn. Within a room the room's own light: dim (0.1 to 0.4), the color of its walls. At night 0 to 0.1. shadows: the DIFFUSE shadow of a big soft light - an overcast day, the shade of a tree or a porch, a room lit by a big window on a gray day: everything on the table sits in a soft pool of shade, darkest where it meets the cloth and blurring away a hand's width out; 0 none (the sky fills everything evenly, as it does at night or in a lamp-lit room), 1 deep. A sun's shadows are crisp beside them. from and height: where most of that light comes from - the open sky overhead (height 70 to 90, the default), a big window's or a doorway's side (height 20 to 45).")
 	lines.append("- sun: {\"look\", \"from\", \"height\", \"color\", \"strength\" 0-1, \"softness\" 0-1} - the light that throws the shadows. Leave it out for a table no sun reaches: an overcast day (the sky alone), a room lit by its lamps, night. look:")
-	for k in SUNS:
+	for k: Variant in SUNS:
 		lines.append("  - %s: %s" % [k, String((SUNS[k] as Dictionary)["about"])])
 	lines.append("  from: where it is - front (behind the reader, over their shoulder), front right, right, back right, back (across the table, toward the camera: the shadows fall toward the viewer), back left, left, front left; or degrees round the table from front (0) through right (90). height: degrees above the horizon - 5, the first or last light, golden, every shadow long, to 85, noon in the tropics, the shadows short. softness: 0 crisp (clear dry air) to 1 soft (haze).")
 	lines.append("- through: [what the sun falls through on its way to the table - at most %d], each {\"name\", \"kind\", ...}:"
 		% MAX_SCREENS)
-	for k in SCREENS:
+	for k: Variant in SCREENS:
 		lines.append("  - %s: %s" % [k, String((SCREENS[k] as Dictionary)["about"])])
 	lines.append("  A window, blinds or a lattice: {\"at\": [x, z] (cm from the middle of the reading - where the middle of its patch of sun lands), \"size\": [width, height] (cm, the opening), and for a window \"panes\": [across, up] and \"bars\" (cm); for blinds \"slats\" (cm apart), \"open\" 0-1 and \"turn\" (0 slats across, 90 upright); for a lattice \"pattern\" (%s), \"cell\" (cm) and \"bars\" (cm)}. Its wall stands on the sun's side: a low sun throws a long patch, a high one a short one; a sun through a wall stands no higher than %d." % [", ".join(PackedStringArray(LATTICES.keys())), int(WALL_SUN)])
 	lines.append("  Any of them may be soft: \"soft\" 0-1 - how diffuse its shade is: a tree's crown high overhead throws soft, blurred dapples (0.5 to 1); a trellis, slats or blinds close by crisp ones (0 to 0.2); a window's bars a little soft (0.1 to 0.3). Left out, a canopy is soft (leaves %.1f, fronds %.1f, branches %.2f) and the rest crisp." % [float(SOFT["leaves"]), float(SOFT["fronds"]), float(SOFT["branches"])])
@@ -335,17 +335,17 @@ static func describe() -> String:
 	lines.append("- clouds: {\"cover\" 0-1 (how much of the sky they fill: 0.1 a few passing, 0.5 broken, 0.9 heavy with breaks the sun comes through, 1 overcast), \"size\" 0-1 (small puffs to great banks: how long each passing lasts), \"speed\" 0-1 (drifting to racing), \"thickness\" 0-1 (a thin veil the shadows soften under, to a thick cloud they vanish under)}. As a cloud passes over the sun the whole table dims over a few seconds, its shadows softening and fading, then the sun comes back - what a real cloud does to a table. Leave clouds out for a clear sky.")
 	lines.append(Winds.describe())
 	lines.append("- birds: {\"look\", \"every\" (seconds between them, about), \"flock\" (how many fly together), \"speed\" 0-1, \"from\" (where they mostly fly from; left out, anywhere)} - now and then a bird's shadow flicks across the table and is gone; the bird is never seen. looks:")
-	for k in BIRDS:
+	for k: Variant in BIRDS:
 		lines.append("  - %s: %s" % [k, String((BIRDS[k] as Dictionary)["about"])])
 	lines.append("- lamps: [lights round the table, out of the shot - at most %d], each {\"name\", \"look\", \"from\", \"distance\" (cm from the middle of the table), \"height\" (cm above it), \"color\", \"strength\" 0-1, \"shadows\" true or false (at most %d cast), \"every\" (seconds, for what comes and goes), \"failing\"} - never seen, only felt: their light, its color and flicker and, when they cast them, their shadows across the table. A lamp the camera could see is moved up out of the shot. An electric light - a lamp, a hanging lamp, a street lamp, fluorescent tubes, a neon sign - is steady. `failing` true is one that is really failing in this place: steady for minutes, then for a few seconds it sags unevenly - dimmer, a bulb warmer, one tube of a bank or one stroke of a sign gone - and comes back, very rarely all but out for a moment; `every` is then about how many seconds between its bad spells (%d when left out). Leave it out unless the plan says this light is failing: never for the mood. looks:" % [MAX_LAMPS, MAX_SHADOWED, roundi(FAIL_EVERY.x)])
-	for k in LAMPS:
+	for k: Variant in LAMPS:
 		lines.append("  - %s: %s" % [k, String((LAMPS[k] as Dictionary)["about"])])
 	lines.append("- shadows: [things out of the shot that throw a shadow on the table - at most %d], each {\"name\", \"what\", \"parts\", \"shadow\": [x, z] (cm from the middle of the reading - where the middle of its shadow falls), \"height\" (cm over the table - how high its middle is: a roof beam 200, a lantern on its chain 120), \"turn\" (degrees about the upright), \"by\" (\"sun\", or the name of a lamp that casts: whose shadow it is - the sun when left out), \"around\" (the name of a lamp it hangs round - a chandelier round its candles, a pierced lantern round its flame: that lamp's own light throws its shadow, from the origin [0, 0, 0] of its parts, so draw the thing round the flame: what hangs below it - a hoop, arms, a cage's bars - throws its shadow down on the table), \"move\": {\"kind\", \"amount\" 0-1, \"speed\" 0-1}} - never seen, only its shadow: a beam's bar of shade, a pillar's long stripe, a rope swinging across the cloth, a chandelier's arms spread over the table. It is set up its light's ray, out of the shot and clear of the table, so its shadow falls where it is aimed." % MAX_CASTERS)
 	lines.append("  Its parts are silhouettes in centimeters, at most %d: each {\"shape\", \"at\": [x, y, z] (where its middle goes), \"turn\" ([x, y, z] degrees, or one number about the upright), \"copies\"} - or a group {\"parts\": [...], \"at\", \"turn\", \"copies\"}, two deep at most. \"copies\": {\"around\": {\"count\", \"radius\"}} repeats it round the upright (a chandelier's arms, a fan's blades), {\"line\": {\"count\", \"step\": [x, y, z]}} in a row (beams across a ceiling, a railing's posts, laundry on a line). Up is +y; a hanging thing hangs from its highest point. shapes:" % MAX_CASTER_PARTS)
-	for k in CASTER_SHAPES:
+	for k: Variant in CASTER_SHAPES:
 		lines.append("  - %s: %s" % [k, String(CASTER_SHAPES[k])])
 	lines.append("  move:")
-	for k in CASTER_MOVES:
+	for k: Variant in CASTER_MOVES:
 		lines.append("  - %s: %s" % [k, String(CASTER_MOVES[k])])
 	lines.append("The candles on the table burn in this light whatever it is: by day small and warm, at dusk and at night they lead.")
 	return "\n".join(lines)
@@ -383,7 +383,7 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 		notes.append("the sun was not an object {look, from, height, ...} - no sun")
 	var through: Array = []
 	var walls := false
-	for e in (d.get("through", []) if d.get("through") is Array else []):
+	for e: Variant in (d.get("through", []) if d.get("through") is Array else []):
 		if not (e is Dictionary):
 			notes.append("something the sun falls through was not an object {name, kind, ...} - left out")
 			continue
@@ -422,7 +422,7 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 			out["birds"] = {}
 	var lamps: Array = []
 	var cast := 0
-	for e in (d.get("lamps", []) if d.get("lamps") is Array else []):
+	for e: Variant in (d.get("lamps", []) if d.get("lamps") is Array else []):
 		if not (e is Dictionary):
 			notes.append("a lamp that was not an object {name, look, ...} was left out")
 			continue
@@ -441,7 +441,7 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 		lamps.append(l)
 	out["lamps"] = lamps
 	var casters: Array = []
-	for e in (d.get("shadows", []) if d.get("shadows") is Array else []):
+	for e: Variant in (d.get("shadows", []) if d.get("shadows") is Array else []):
 		if not (e is Dictionary):
 			notes.append("a shadow that was not an object {name, parts, ...} was left out")
 			continue
@@ -601,7 +601,7 @@ static func _caster(e: Dictionary, light: Dictionary, notes: PackedStringArray) 
 	if not sun.is_empty():
 		c["by"] = "sun"
 		return c
-	for l in light.get("lamps", []):
+	for l: Variant in light.get("lamps", []):
 		if bool((l as Dictionary)["shadows"]):
 			c["by"] = String((l as Dictionary)["name"])
 			return c
@@ -614,7 +614,7 @@ static func _lamp_named(light: Dictionary, v: Variant) -> Dictionary:
 	var want := String(v).strip_edges().to_lower() if v is String else ""
 	if want.is_empty():
 		return {}
-	for l in light.get("lamps", []):
+	for l: Variant in light.get("lamps", []):
 		if String((l as Dictionary)["name"]).to_lower() == want:
 			return l
 	return {}
@@ -624,7 +624,7 @@ static func _lamp_named(light: Dictionary, v: Variant) -> Dictionary:
 ## deep at most, and no more parts than [param budget] (one number in an array, spent as parts are kept).
 static func _caster_parts(raw: Variant, depth: int, budget: Array, name: String, notes: PackedStringArray) -> Array:
 	var out: Array = []
-	for p in (raw if raw is Array else []):
+	for p: Variant in (raw if raw is Array else []):
 		if int(budget[0]) <= 0:
 			notes.append("\"%s\": past %d parts - the rest left out" % [name, MAX_CASTER_PARTS])
 			break
@@ -731,7 +731,7 @@ static func _pair(v: Variant, fallback: Vector2, lo: Vector2, hi: Vector2) -> Ar
 static func from_name(deg: float) -> String:
 	var best := "front"
 	var gap := INF
-	for k in FROM:
+	for k: Variant in FROM:
 		var g := absf(angle_difference(deg_to_rad(deg), deg_to_rad(float(FROM[k]))))
 		if g < gap:
 			gap = g
@@ -747,7 +747,7 @@ static func summary(light: Dictionary) -> String:
 	var sun: Dictionary = light.get("sun", {})
 	if not sun.is_empty():
 		var through := PackedStringArray()
-		for s in light.get("through", []):
+		for s: Variant in light.get("through", []):
 			through.append("%s (%s%s)"
 				% [String((s as Dictionary)["name"]), String((s as Dictionary)["kind"]), ", soft"
 				if float((s as Dictionary).get("soft", 0.0)) >= 0.3 else ""])
@@ -773,12 +773,12 @@ static func summary(light: Dictionary) -> String:
 	var birds: Dictionary = light.get("birds", {})
 	if not birds.is_empty():
 		parts.append("%s every %d s or so" % [String(birds["look"]), roundi(float(birds["every"]))])
-	for l in light.get("lamps", []):
+	for l: Variant in light.get("lamps", []):
 		var d: Dictionary = l
 		parts.append("%s (%s, %s%s%s)"
 			% [String(d["name"]), String(d["look"]), from_name(float(d["from"])), ", casting" if bool(d["shadows"]) else "",
 			", failing" if bool(d.get("failing", false)) else ""])
-	for c in light.get("shadows", []):
+	for c: Variant in light.get("shadows", []):
 		var d: Dictionary = c
 		var kind := String((d["move"] as Dictionary)["kind"])
 		parts.append("the shadow of %s (%s%s)"
@@ -899,7 +899,7 @@ static func grow_of(sc: Dictionary, k: int) -> float:
 
 ## Whether any screen of [param geom] is soft - and so the sun is cast [constant SOFT_SUNS] times.
 static func any_soft(geom: Array) -> bool:
-	for g in geom:
+	for g: Variant in geom:
 		if absf(float((g["grows"] as Array)[1])) > 1e-6:
 			return true
 	return false
@@ -933,7 +933,7 @@ static func _plane_q(g: Dictionary, s: Vector3, p: Vector3) -> Vector2:
 ## Whether the sun reaches [param p] (on or over the table) at show time [param t] through every screen in
 ## [param geom] ([method screens_of]) - the clouds and the birds aside.
 static func sunlit(geom: Array, s: Vector3, p: Vector3, t: float) -> bool:
-	for g in geom:
+	for g: Variant in geom:
 		if _pattern(g["u"], _plane_q(g, s, p), t):
 			return false
 	return true
@@ -948,7 +948,7 @@ static func sun_share(geom: Array, s: Vector3, p: Vector3, t: float) -> float:
 	var n := 0
 	for k in SOFT_SUNS:
 		var lit := true
-		for g in geom:
+		for g: Variant in geom:
 			var u: Dictionary = (g["u"] as Dictionary).duplicate()
 			u["grow"] = float((g["grows"] as Array)[k])
 			if _pattern(u, _plane_q(g, s, p), t):
@@ -1156,15 +1156,15 @@ static func threshold(kind: String, cover: float) -> float:
 ## sheet}]`, in meters, in the thing's own space (`sheet`: a sheet's height, for its ripple; 0 otherwise),
 ## at most [constant MAX_CASTER_MESHES].
 static func caster_meshes(parts: Array, base := Transform3D.IDENTITY, out: Array = []) -> Array:
-	for p in parts:
+	for p: Variant in parts:
 		var d: Dictionary = p
 		var own := base * Transform3D(Basis.from_euler((d["turn"] as Vector3) * (PI / 180.0)), (d["at"] as Vector3) * 0.01)
-		for cx in _copy_xforms(d.get("copies", {})):
+		for cx: Variant in _copy_xforms(d.get("copies", {})):
 			var here: Transform3D = own * (cx as Transform3D)
 			if d.has("parts"):
 				caster_meshes(d["parts"], here, out)
 				continue
-			for m in _shape_meshes(d):
+			for m: Variant in _shape_meshes(d):
 				if out.size() >= MAX_CASTER_MESHES:
 					return out
 				out.append({"mesh": (m as Dictionary)["mesh"], "xform": here * ((m as Dictionary)["xform"] as Transform3D),
@@ -1279,7 +1279,7 @@ static func _shape_meshes(d: Dictionary) -> Array:
 static func meshes_box(meshes: Array) -> AABB:
 	var box := AABB()
 	var first := true
-	for m in meshes:
+	for m: Variant in meshes:
 		var b: AABB = ((m as Dictionary)["xform"] as Transform3D) * ((m as Dictionary)["mesh"] as Mesh).get_aabb()
 		box = b if first else box.merge(b)
 		first = false
@@ -1350,7 +1350,7 @@ static func _box_seen(box: AABB, in_shot: Callable) -> bool:
 ## plane has none.
 static func caster_outlines(meshes: Array, xf: Transform3D, s: Vector3, from: Variant = null, floor_y := 0.0) -> Array:
 	var out: Array = []
-	for m in meshes:
+	for m: Variant in meshes:
 		var mesh: Mesh = (m as Dictionary)["mesh"]
 		var to_world: Transform3D = xf * ((m as Dictionary)["xform"] as Transform3D)
 		var boxes: Array = []
@@ -1368,7 +1368,7 @@ static func caster_outlines(meshes: Array, xf: Transform3D, s: Vector3, from: Va
 					* AABB(p0.min(p1) - Vector3(half, half, half), (p1 - p0).abs() + Vector3(half, half, half) * 2.0))
 		else:
 			boxes.append(to_world * mesh.get_aabb())
-		for b in boxes:
+		for b: Variant in boxes:
 			out.append_array(_box_outline(b, s, from, floor_y))
 	return out
 
@@ -1392,7 +1392,7 @@ static func _box_outline(b: AABB, s: Vector3, from: Variant, floor_y: float) -> 
 
 ## Whether [param p] (x, z) lies in any of [param outlines] ([method caster_outlines]).
 static func in_outlines(outlines: Array, p: Vector2) -> bool:
-	for o in outlines:
+	for o: Variant in outlines:
 		if (o as PackedVector2Array).size() >= 3 and Geo.has_point(o, p):
 			return true
 	return false
@@ -1588,7 +1588,7 @@ static func birds_at(crossings_: Array, look: String, t: float) -> Array:
 		var v := float(c["speed"])
 		var dir: Vector2 = c["dir"]
 		var side := Vector2(-dir.y, dir.x)
-		for m in c["members"]:
+		for m: Variant in c["members"]:
 			var mb: Dictionary = m
 			var off: Vector2 = mb["off"]
 			var at := Vector2.ZERO
@@ -1653,7 +1653,7 @@ static func weather(light: Dictionary, seed: int, span := 600.0) -> Dictionary:
 		out["lasting"] = [lo if lo < INF else 0.0, hi]
 	var birds: Dictionary = light.get("birds", {})
 	if not birds.is_empty():
-		for c in crossings(birds, seed):
+		for c: Variant in crossings(birds, seed):
 			if float((c as Dictionary)["t"]) < span:
 				out["birds"] = int(out["birds"]) + 1
 		var look: Dictionary = BIRDS[String(birds["look"])]
@@ -1867,7 +1867,7 @@ static func _failing(fk: Dictionary, t: float) -> Vector2:
 		# the filament's temperature, walked from the spell's start (lit) through each sag and each recovery
 		var theta := 1.0
 		var at := 0.0
-		for sg in sags:
+		for sg: Variant in sags:
 			var s0 := float(sg[0])
 			var s1 := float(sg[1])
 			var v := float(sg[2])
@@ -1884,7 +1884,7 @@ static func _failing(fk: Dictionary, t: float) -> Vector2:
 	# a tube's bank or a sign: what share of the shutter each sag covered, and how much of the light it took
 	var loss := 0.0
 	var parts := float(fk["parts"])
-	for sg in sags:
+	for sg: Variant in sags:
 		var lit := minf(float(sg[1]), u) - maxf(float(sg[0]), u - FLASH_SHUTTER)
 		if lit <= 0.0:
 			continue
@@ -1977,7 +1977,7 @@ static func _strokes(salt: int, i: int) -> PackedFloat32Array:
 	# how many strokes: one in six a single flash, most two to five, a few more
 	var u := r.randf()
 	var n := 1
-	for w in [0.17, 0.2, 0.2, 0.16, 0.12, 0.08]:
+	for w: Variant in [0.17, 0.2, 0.2, 0.16, 0.12, 0.08]:
 		if u < w:
 			break
 		u -= w
@@ -2142,7 +2142,7 @@ static func build(light: Dictionary, stage: Dictionary, seed: int) -> Rig:
 		rig.sun_asked = SUN_MAX * float(sun["strength"])
 		rig.sun_energy = rig.sun_asked
 		rig.sun_height = float(sun["height"])
-		for g in rig.geom:
+		for g: Variant in rig.geom:
 			var wall := bool((SCREENS[String((g["screen"] as Dictionary)["kind"])] as Dictionary)["wall"])
 			var moves := float((g["u"] as Dictionary)["sway"]) > 0.0 and int((g["u"] as Dictionary)["kind"]) != 0 \
 				and int((g["u"] as Dictionary)["kind"]) != 2 and int((g["u"] as Dictionary)["kind"]) != 6
@@ -2157,7 +2157,7 @@ static func build(light: Dictionary, stage: Dictionary, seed: int) -> Rig:
 				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 				var mat := ShaderMaterial.new()
 				mat.shader = SCREEN_SHADER
-				for key in g["u"]:
+				for key: Variant in g["u"]:
 					mat.set_shader_parameter(String(key), (g["u"] as Dictionary)[key])
 				mat.set_shader_parameter("grow", float((g["grows"] as Array)[k]))
 				mi.material_override = mat
@@ -2242,7 +2242,7 @@ static func build(light: Dictionary, stage: Dictionary, seed: int) -> Rig:
 				"rise": absf(at.y - middle.y) * JITTER_RISE})
 	# The shadows out of the shot, set up their lights' rays
 	var lamps_at := {}
-	for l in rig.lamps:
+	for l: Variant in rig.lamps:
 		lamps_at[String(((l as Dictionary)["spec"] as Dictionary)["name"])] = (l as Dictionary)["base"]
 	var casters: Array = light.get("shadows", [])
 	for i in casters.size():
@@ -2263,7 +2263,7 @@ static func build(light: Dictionary, stage: Dictionary, seed: int) -> Rig:
 		pivot.add_child(body)
 		var wave := float((c["move"] as Dictionary)["amount"]) * 0.06 if kind == "flutter" else 0.0
 		var mats: Array = []
-		for m in meshes:
+		for m: Variant in meshes:
 			var mi := MeshInstance3D.new()
 			mi.mesh = (m as Dictionary)["mesh"]
 			mi.transform = (m as Dictionary)["xform"]
@@ -2353,7 +2353,7 @@ class Rig:
 		var k := minf(1.0, Lights.SUN_HEAT / maxf((direct + sky_asked) * h, 1e-4))
 		sun_energy = sun_asked * k
 		sky_energy = sky_asked * k
-		for l in lamps:
+		for l: Variant in lamps:
 			var d: Dictionary = l
 			if String((Lights.LAMPS[String((d["spec"] as Dictionary)["look"])] as Dictionary)["flicker"]) == "lightning":
 				continue
@@ -2370,7 +2370,7 @@ class Rig:
 		var best := 0.0
 		if sun != null:
 			best = sun_energy * sin(deg_to_rad(sun_height))
-		for l in lamps:
+		for l: Variant in lamps:
 			var d: Dictionary = l
 			if String((Lights.LAMPS[String((d["spec"] as Dictionary)["look"])] as Dictionary)["flicker"]) in ["pass", "beam",
 				"lightning"]:
@@ -2385,7 +2385,7 @@ class Rig:
 		if sun != null:
 			best = sun_energy * sin(deg_to_rad(sun_height))
 			name = "the %s" % String((light["sun"] as Dictionary)["look"])
-		for l in lamps:
+		for l: Variant in lamps:
 			var d: Dictionary = l
 			var v := float(d["energy"]) * float(d["slant"]) / float(d["dist"])
 			if v > best \
@@ -2397,9 +2397,9 @@ class Rig:
 
 	## In fog, the sun is seen: shafts through what it falls through.
 	func set_fog(foggy: bool) -> void:
-		for sn in suns:
+		for sn: Variant in suns:
 			(sn as DirectionalLight3D).light_volumetric_fog_energy = 1.4 if foggy else 1.0
-		for l in lamps:
+		for l: Variant in lamps:
 			((l as Dictionary)["light"] as Light3D).light_volumetric_fog_energy = 1.6 if foggy else 1.0
 
 	## The share of the sun the clouds let through at [param t].
@@ -2425,18 +2425,18 @@ class Rig:
 			glow = Lights.CLOUD_GLOW * (1.0 - tau) * sun_energy * sin(deg_to_rad(sun_height))
 			# under a thin cloud the shadows soften before they fade
 			var cloud := 1.0 - tau
-			for sn in suns:
+			for sn: Variant in suns:
 				(sn as DirectionalLight3D).light_energy = sun_energy * tau / float(suns.size())
 				(sn as DirectionalLight3D).shadow_blur = sun_blur * (1.0 + 3.0 * cloud * float(field.get("thin", 0.0)))
 			# what stirs, stirs harder in a gust
 			var gust := Winds.gust_at(wind, t) if not wind.is_empty() else 0.0
-			for s in screens:
+			for s: Variant in screens:
 				if bool((s as Dictionary)["moves"]):
 					((s as Dictionary)["mat"] as ShaderMaterial).set_shader_parameter("show_time", t)
 					((s as Dictionary)["mat"] as ShaderMaterial).set_shader_parameter("gust", gust)
 			_tick_birds(t)
 		flash = 0.0
-		for l in lamps:
+		for l: Variant in lamps:
 			var d: Dictionary = l
 			var spec: Dictionary = d["spec"]
 			var f := Lights.flicker(String(spec["look"]), d["fk"], t)
@@ -2479,7 +2479,7 @@ class Rig:
 
 	## The shadows out of the shot at [param t]: a swing's pendulum, a spin's turn, a sheet's ripple.
 	func _tick_casters(t: float) -> void:
-		for c in casters:
+		for c: Variant in casters:
 			var d: Dictionary = c
 			var pivot: Node3D = d["pivot"]
 			match String(d["kind"]):
@@ -2492,7 +2492,7 @@ class Rig:
 				"flutter":
 					# a gust snaps it harder
 					var k := 0.6 + 1.2 * Winds.strength_at(wind, t) if not wind.is_empty() else 1.0
-					for m in d["mats"]:
+					for m: Variant in d["mats"]:
 						(m as ShaderMaterial).set_shader_parameter("show_time", t)
 						(m as ShaderMaterial).set_shader_parameter("wave", float(d["wave"]) * k)
 

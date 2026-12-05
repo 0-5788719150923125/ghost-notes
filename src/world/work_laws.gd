@@ -149,7 +149,7 @@ static func point_at(law: Dictionary, center: Vector3, fixed: Variant, rest: Vec
 		var keys: Array = law["keys"]
 		var at := PackedFloat32Array()
 		var v := PackedVector3Array()
-		for k in keys:
+		for k: Variant in keys:
 			at.append(float((k as Dictionary)["at"]))
 			v.append(rest + ((k as Dictionary)["by"] as Vector3) * 0.01)
 		return Hands.through(at, v, Hands.slopes(at, v), u)

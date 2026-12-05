@@ -35,7 +35,7 @@ func rows() -> Array:
 		return []
 	var out: Array = []
 	var kept := library.kept_by_hash()
-	for role in SetPart.roles_of(_rows._key):
+	for role: Variant in SetPart.roles_of(_rows._key):
 		var row: Dictionary = PropMakes.ROLES[role]
 		var choice := _rows.make_of(String(role))
 		var sp := _spec(String(role), choice)
@@ -119,7 +119,7 @@ func scene_of(key: String) -> Dictionary:
 		return {}
 	var fmt := _rows
 	var roles: Array = []
-	for r in SetPart.roles_of(_rows._key):
+	for r: Variant in SetPart.roles_of(_rows._key):
 		roles.append({"role": String(r), "label": String((PropMakes.ROLES[r] as Dictionary)["label"]).to_lower(),
 			"now": fmt.place_of(String(r))})
 	return {"role": role, "now": fmt.place_of(role), "fields": SetPlaces.PLACE_FIELDS, "roles": roles,
@@ -190,10 +190,11 @@ func lit() -> Array:
 	if key == _lit_key:
 		return _lit
 	var out: Array = []
-	for role in SetPart.roles_of(_rows._key):
+	for role: Variant in SetPart.roles_of(_rows._key):
 		var sp := _spec(String(role), _rows.make_of(String(role)))
 		if not (sp[1] as Dictionary).is_empty() and Props.has_light(((sp[1] as Dictionary).get("parts", [])) as Array):
-			out.append({"key": String(role), "name": String((PropMakes.ROLES[role] as Dictionary)["label"])})
+			out.append({"key": String(role), "row": "role:" + String(role),
+				"name": String((PropMakes.ROLES[role] as Dictionary)["label"])})
 	_lit_key = key
 	_lit = out
 	return out

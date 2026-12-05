@@ -119,7 +119,7 @@ func load() -> void:
 	pick = d.get("pick", {}) if d.get("pick") is Dictionary else {}
 	session = d.get("session", {}) if d.get("session") is Dictionary else {}
 	seen = String(d.get("seen", ""))
-	for t in turns:
+	for t: Variant in turns:
 		if t is Dictionary and bool((t as Dictionary).get("running", false)):
 			(t as Dictionary)["running"] = false
 			(t as Dictionary)["error"] = "stopped when Ghost Notes closed"
@@ -296,7 +296,7 @@ func _land(res: Dictionary) -> void:
 
 
 func _tools_changed(events: Array) -> bool:
-	for e in events:
+	for e: Variant in events:
 		if (e as Dictionary).has("tool"):
 			return true
 	return false
@@ -387,11 +387,11 @@ static func changed_part(was: String, now: String) -> Dictionary:
 ## each cut to [constant REPLAY_CHARS]; "" for none.
 static func replay(earlier: Array) -> String:
 	var out := PackedStringArray()
-	for t in earlier.slice(maxi(0, earlier.size() - REPLAY_TURNS)):
+	for t: Variant in earlier.slice(maxi(0, earlier.size() - REPLAY_TURNS)):
 		var d: Dictionary = t
 		out.append("THE AUTHOR: " + String(d.get("you", "")).left(REPLAY_CHARS))
 		var did := PackedStringArray()
-		for e in d.get("events", []):
+		for e: Variant in d.get("events", []):
 			if (e as Dictionary).has("tool"):
 				did.append(String((e as Dictionary)["tool"]))
 		var reply := String(d.get("reply", "")) if String(d.get("error", "")).is_empty() else "(stopped: %s)" % String(d["error"])

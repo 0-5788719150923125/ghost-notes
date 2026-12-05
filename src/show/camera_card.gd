@@ -107,7 +107,7 @@ func refresh() -> void:
 		rows["severity"] = SEVERITY
 		if not is_equal_approx(Director.camera, 1.0):
 			values["severity"] = Director.camera
-	for k in CameraFollow.FIELDS:
+	for k: Variant in CameraFollow.FIELDS:
 		var row: Dictionary = (CameraFollow.FIELDS[k] as Dictionary).duplicate()
 		row["default"] = defaults[k]
 		rows[k] = row
@@ -171,20 +171,18 @@ func _draw_cameras() -> void:
 	for i in list.size():
 		var e: Dictionary = list[i]
 		var sort := String(e["sort"])
-		var entry := EntryCard.new(Registry.label(Cameras.REGISTRY, sort), Registry.blurb(Cameras.REGISTRY, sort))
-		entry.modulate = Color(1, 1, 1, 1.0 if own else 0.6)
+		var en := Entry.new(sort, Registry.label(Cameras.REGISTRY, sort), Registry.blurb(Cameras.REGISTRY, sort))
 		var at := i
-		var why := Cameras.kept(sort)
-		if why.is_empty() and list.size() <= 1:
-			why = "A show keeps one camera at least."
-		entry.set_remove(func() -> void: _set_list(_without(at)), "Take this camera off the list.", why)
-		entry.open = bool(_open.get(sort, false))
-		entry.toggled.connect(func(o: bool) -> void: _open[sort] = o)
+		en.remove = func() -> void: _set_list(_without(at))
+		en.remove_tip = "Take this camera off the list."
+		en.remove_off = Cameras.kept(sort)
+		if en.remove_off.is_empty() and list.size() <= 1:
+			en.remove_off = "A show keeps one camera at least."
 		var form := SchemaForm.new()
 		var rows := {}
 		var values := {}
 		var fields: Dictionary = Registry.field(Cameras.REGISTRY, sort, "fields", {})
-		for k in fields:
+		for k: Variant in fields:
 			rows[k] = (fields[k] as Dictionary).duplicate()
 			if e.has(k):
 				values[k] = e[k]
@@ -198,7 +196,7 @@ func _draw_cameras() -> void:
 				d[key] = value
 			_set_list(l))
 		if not rows.is_empty():
-			entry.options.add_child(form)
+			en.opens.append(form)
 		if i > 0 and Cameras.kept(sort).is_empty() and Cameras.kept(String(list[i - 1]["sort"])).is_empty():
 			var up := Button.new()
 			up.text = "↑ Before the one above"
@@ -209,7 +207,9 @@ func _draw_cameras() -> void:
 				l.remove_at(at)
 				l.insert(at - 1, d)
 				_set_list(l))
-			entry.options.add_child(up)
+			en.opens.append(up)
+		var entry := EntryCard.of(en, _open)
+		entry.modulate = Color(1, 1, 1, 1.0 if own else 0.6)
 		_list.add_child(entry)
 	var pop := _add.get_popup()
 	pop.clear()
@@ -252,7 +252,7 @@ func capture() -> Dictionary:
 	var out := {}
 	if not is_equal_approx(Director.camera, 1.0):
 		out["severity"] = snappedf(Director.camera, 0.01)
-	for k in Director.camera_follow:
+	for k: Variant in Director.camera_follow:
 		out[k] = snappedf(float(Director.camera_follow[k]), 0.01)
 	if not Director.cameras.is_empty():
 		out["cameras"] = Director.cameras.duplicate(true)

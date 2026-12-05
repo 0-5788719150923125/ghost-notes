@@ -131,7 +131,7 @@ func start(steps: Array = []) -> void:
 ## ⟳: [param step]'s outputs moved one back over every scope ([method ActorFolder.drop]; [method put_back] brings them
 ## back) and made again; what is made from it is stale once it is.
 func redo(step: String) -> void:
-	for sc in actor.scopes_of(step):
+	for sc: Variant in actor.scopes_of(step):
 		if not _hosts.has(_key(step, String(sc))):
 			actor.drop(step, String(sc))
 	if step == "audit":
@@ -145,7 +145,7 @@ func put_back(step: String) -> String:
 	if not _hosts.is_empty():
 		return "wait for what is being made to end"
 	var any := false
-	for sc in actor.scopes_of(step):
+	for sc: Variant in actor.scopes_of(step):
 		if actor.kept_back(step, String(sc)):
 			var err := actor.put_back(step, String(sc))
 			if not err.is_empty():
@@ -157,7 +157,7 @@ func put_back(step: String) -> String:
 
 ## Whether [param step] has what it made before its last ⟳ kept, in any scope.
 func kept_back(step: String) -> bool:
-	for sc in actor.scopes_of(step):
+	for sc: Variant in actor.scopes_of(step):
 		if actor.kept_back(step, String(sc)):
 			return true
 	return false
@@ -165,7 +165,7 @@ func kept_back(step: String) -> bool:
 
 ## Stop: every run ends now ([method _end_host]); what each finished is kept.
 func stop() -> void:
-	for si in _listings.keys():
+	for si: Variant in _listings.keys():
 		Subprocess.stop(int((_listings[si] as Dictionary)["pid"]))
 	_listings.clear()
 	super.stop()
@@ -202,11 +202,11 @@ func _scope_state(step: String, scope: String) -> String:
 ## Safe to work out on a worker with a folder of its own; [method row_of] lays the runs over it.
 static func states_of(folder: ActorFolder) -> Dictionary:
 	var out := {}
-	for step in ActorSteps.ORDER:
+	for step: Variant in ActorSteps.ORDER:
 		var scopes := folder.scopes_of(String(step))
 		var states := {}
 		var moot := {}
-		for sc in scopes:
+		for sc: Variant in scopes:
 			if folder.moot(String(step), String(sc)):
 				moot[String(sc)] = true
 			states[String(sc)] = folder.state_of(String(step), String(sc))
@@ -233,7 +233,7 @@ func row_of(step: String, held := {}) -> Dictionary:
 		return out
 	var states := {}
 	var moot := 0
-	for sc in scopes:
+	for sc: Variant in scopes:
 		var key := _key(step, String(sc))
 		var is_moot: bool = (at["moot"] as Dictionary).has(String(sc)) if not at.is_empty() else actor.moot(step, String(sc))
 		if is_moot and not _hosts.has(key):
@@ -254,7 +254,7 @@ func row_of(step: String, held := {}) -> Dictionary:
 		out["state"] = "moot"
 		return out
 	out["total"] = scopes.size() - moot
-	for st in ["running", "failed", "missing", "stale", "made"]:
+	for st: Variant in ["running", "failed", "missing", "stale", "made"]:
 		if states.has(st):
 			out["state"] = st
 			break
@@ -305,7 +305,7 @@ func _run_file_changed(path: String, key: String) -> void:
 func tick() -> void:
 	if not running and _hosts.is_empty() and _listings.is_empty():
 		return
-	for si in _listings.keys():
+	for si: Variant in _listings.keys():
 		if _poll_listing(int(si)):
 			actor.forget()
 			changed.emit()
@@ -363,7 +363,7 @@ func passes_by(step: String) -> bool:
 ## one step deep, as each step's stamp says what it read.
 func waiting_on(step: String) -> Array:
 	var out: Array = []
-	for n in made.needs(step):
+	for n: Variant in made.needs(step):
 		var need := String(n)
 		if _hosts.has(need):
 			out.append(need)
@@ -388,7 +388,7 @@ func waiting_on(step: String) -> Array:
 ## One step of a kind at a time: [param step]'s lane is free.
 func _may_start(step: String) -> bool:
 	var lane := _lane(step.get_slice(":", 0))
-	for k in _hosts:
+	for k: Variant in _hosts:
 		if String((_hosts[k] as Dictionary).get("lane", "")) == lane:
 			return false
 	return true
@@ -421,7 +421,7 @@ func _landed(step: String) -> bool:
 ## What [param step] runs on that is not installed yet - asked to be installed, and named - or "".
 func _lacks(step: String) -> String:
 	var names := PackedStringArray()
-	for k in Registry.field(ActorSteps.REGISTRY, step, "env", []) as Array:
+	for k: Variant in Registry.field(ActorSteps.REGISTRY, step, "env", []) as Array:
 		var row := Deps.entry(String(k))
 		if _tool and row.has("path") and FileAccess.file_exists(Deps.venv_bin(String(row["path"]), "python")):
 			continue
@@ -513,7 +513,7 @@ func _phase(run: Dictionary) -> String:
 			var spans: Array = []
 			var heard := 0.0
 			var most := float(actor.settings()["listen_minutes"]) * 60.0
-			for sh in shots_of(actor):
+			for sh: Variant in shots_of(actor):
 				var d: Dictionary = sh
 				if String(d["vid"]) != vid or heard >= most:
 					continue
@@ -537,7 +537,7 @@ func _phase(run: Dictionary) -> String:
 			return _make_words(vid)
 		"sets":
 			var vids: Array = []
-			for v in actor.ticked():
+			for v: Variant in actor.ticked():
 				var p := actor.video_path(String(v))
 				if p.is_empty():
 					continue
@@ -596,7 +596,7 @@ func _phase(run: Dictionary) -> String:
 				Provision.file_path("whisper_model").get_base_dir(), "--spec", spec], "listening for their voice")
 		"utterances":
 			var vids: Array = []
-			for v in actor.ticked():
+			for v: Variant in actor.ticked():
 				var p := actor.video_path(String(v))
 				if not p.is_empty():
 					vids.append({"vid": v, "path": p, "words": actor.video_dir(String(v)).path_join("speech.json")})
@@ -655,7 +655,7 @@ func _phase(run: Dictionary) -> String:
 			if vids.is_empty():
 				return "no video's moments of theirs are read yet"
 			var args: Array = []
-			for v in vids:
+			for v: Variant in vids:
 				args.append_array(["--frames", actor.video_dir(String(v)).path_join("head")])
 			var dir := out.path_join("head")
 			DirAccess.make_dir_recursive_absolute(dir)
@@ -762,7 +762,7 @@ func _spawn(run: Dictionary, venv: String, host_path: String, args: Array, said:
 	run["progress"] = _logs().path_join(tag + ".progress")
 	DirAccess.remove_absolute(String(run["progress"]))
 	var argv := PackedStringArray(["-I", host])
-	for a in args:
+	for a: Variant in args:
 		argv.append(str(a))
 	argv.append_array(PackedStringArray(["--progress", String(run["progress"])]))
 	Provision.hold(venv.get_file(), "actor")
@@ -780,7 +780,7 @@ func _spawn(run: Dictionary, venv: String, host_path: String, args: Array, said:
 ## a method bound to its key, never a lambda, which would hold the builder.
 func _watch_run(run: Dictionary) -> void:
 	var on := _run_file_changed.bind(_key(String(run["step"]), String(run["scope"])))
-	for k in ["log", "progress"]:
+	for k: Variant in ["log", "progress"]:
 		var path := String(run.get(k, ""))
 		if not path.is_empty():
 			FileWatch.unwatch(path, self)
@@ -844,7 +844,7 @@ func _after(run: Dictionary, said: String) -> bool:
 
 
 func _release(run: Dictionary) -> void:
-	for k in ["log", "progress"]:
+	for k: Variant in ["log", "progress"]:
 		if not String(run.get(k, "")).is_empty():
 			FileWatch.unwatch(String(run[k]), self)
 	if run.has("held"):
@@ -900,7 +900,7 @@ static func _tail(log: String) -> String:
 ## Which of set [param sid]'s stills show them at rest: the writer shown their sheet, or, once its answer is kept, made.
 func _rest(run: Dictionary, sid: String, out: String) -> String:
 	var count := actor.stills_of(sid).size()
-	if bool(run["state"].get("landed", false)):
+	if bool((run["state"] as Dictionary).get("landed", false)):
 		var d: Variant = ActorFolder.json_at(out.path_join("rest.json"))
 		var n := ((d as Dictionary).get("rest", []) as Array).size() if d is Dictionary else 0
 		actor.put_stamp("rest", run["scope"], "%d of %d at rest" % [n, count] if n > 0 else "none of %d at rest" % count)
@@ -914,7 +914,7 @@ func _rest(run: Dictionary, sid: String, out: String) -> String:
 	var p := ActorPrompts.rest(actor.name(), count, has_hands)
 	p["images"] = [{"path": sheet, "label": "The stills, numbered:"}]
 	if has_hands:
-		p["images"].append({"path": hands, "label": "Their hands in each, numbered alike:"})
+		(p["images"] as Array).append({"path": hands, "label": "Their hands in each, numbered alike:"})
 	run["said"] = "looking for them at rest"
 	return _submit(run, p, "at rest " + sid)
 
@@ -944,7 +944,7 @@ func _kokoro_utterances(run: Dictionary, ff: String) -> String:
 	match int(run["phase"]):
 		0:
 			var vids: Array = []
-			for v in actor.ticked():
+			for v: Variant in actor.ticked():
 				var p := actor.video_path(String(v))
 				if not p.is_empty():
 					vids.append({"vid": v, "path": p, "words": actor.video_dir(String(v)).path_join("speech.json")})
@@ -1179,7 +1179,7 @@ func _make_words(vid: String) -> String:
 	else:
 		from = "heard"
 		var t: Variant = ActorFolder.json_at(actor.video_dir(vid).path_join("transcript.json"))
-		for w in ((t as Dictionary).get("words", []) if t is Dictionary else []):
+		for w: Variant in ((t as Dictionary).get("words", []) if t is Dictionary else []):
 			words.append({"text": String(w["text"]), "t0": float(w["t0"]), "t1": float(w["t1"])})
 	var e := ActorFolder.write_file(actor.video_dir(vid).path_join("words.json"), JSON.stringify({"vid": vid, "words": words}))
 	if not e.is_empty():
@@ -1200,13 +1200,13 @@ func _audit_next(run: Dictionary) -> String:
 	var all: Array = (st as Dictionary).get("sets", []) if st is Dictionary else []
 	DirAccess.make_dir_recursive_absolute(_audit_parts())
 	var todo: Array = []
-	for s in all:
+	for s: Variant in all:
 		var d: Dictionary = s
 		if float(d.get("usable", 0.0)) >= AUDIT_LEAST \
 			and not FileAccess.file_exists(_audit_parts().path_join(String(d["id"]) + ".json")):
 			todo.append(d)
 	var count := 0
-	for s in all:
+	for s: Variant in all:
 		if float((s as Dictionary).get("usable", 0.0)) >= AUDIT_LEAST:
 			count += 1
 	if todo.is_empty():
@@ -1215,7 +1215,7 @@ func _audit_next(run: Dictionary) -> String:
 	run["state"]["set"] = set_d
 	run["share"] = float(count - todo.size()) / float(maxi(1, count))
 	var images: Array = [{"path": String(set_d.get("sheet", "")), "label": "THE SET - 16 frames across all of it:"}]
-	for p in (set_d.get("shot_sheets", []) as Array).slice(0, AUDIT_SHEETS - 1):
+	for p: Variant in (set_d.get("shot_sheets", []) as Array).slice(0, AUDIT_SHEETS - 1):
 		images.append({"path": String(p), "label": "Its shots, one frame from the middle of each, numbered:"})
 	var p := ActorPrompts.audit(actor.name(), set_d, (set_d.get("shot_sheets", []) as Array).size() > AUDIT_SHEETS - 1)
 	p["images"] = images
@@ -1272,7 +1272,7 @@ func _land_audit_part(set_d: Dictionary, text: String) -> String:
 ## the unusable shots out of its usable minutes.
 func _land_audit(all: Array) -> String:
 	var sets: Array = []
-	for s in all:
+	for s: Variant in all:
 		var d: Dictionary = (s as Dictionary).duplicate(true)
 		var part: Variant = ActorFolder.json_at(_audit_parts().path_join(String(d["id"]) + ".json"))
 		if not (part is Dictionary):
@@ -1327,7 +1327,7 @@ static func publish_voice(a: ActorFolder) -> String:
 	var dest := trained_voices_dir()
 	DirAccess.make_dir_recursive_absolute(dest)
 	var vid := voice_id(a)
-	for pair in [[src, vid + ".onnx"], [src + ".json", vid + ".onnx.json"]]:
+	for pair: Variant in [[src, vid + ".onnx"], [src + ".json", vid + ".onnx.json"]]:
 		var err := Files.copy(String(pair[0]), dest.path_join(String(pair[1])))
 		if not err.is_empty():
 			return "their voice could not be put where the voice host finds it (%s)" % err
@@ -1368,7 +1368,7 @@ static func publish_kokoro(a: ActorFolder) -> String:
 ## Every ticked video's file, survey and size, as actor.py reads them: `{vid: {path, survey, size}}`.
 func videos_spec() -> Dictionary:
 	var out := {}
-	for v in actor.ticked():
+	for v: Variant in actor.ticked():
 		var vid := String(v)
 		var path := actor.video_path(vid)
 		if path.is_empty():
@@ -1394,11 +1394,11 @@ static func still_layers(a: ActorFolder, sid: String, k: int) -> Dictionary:
 ## there (one camera placement, the set's room learned whole). `{vid, shots: [[start, end], ...]}`, {} for none.
 static func set_video(a: ActorFolder, sid: String) -> Dictionary:
 	var by := {}
-	for s in a.sets():
+	for s: Variant in a.sets():
 		var d: Dictionary = s
 		if String(d.get("id", "")) != sid:
 			continue
-		for sh in d.get("shots", []):
+		for sh: Variant in d.get("shots", []):
 			var x: Dictionary = sh
 			var vid := String(x.get("vid", ""))
 			if bool(x.get("unusable", false)) or not a.ticked().has(vid):
@@ -1408,7 +1408,7 @@ static func set_video(a: ActorFolder, sid: String) -> Dictionary:
 			(by[vid]["shots"] as Array).append([float(x.get("start", 0.0)), float(x.get("end", 0.0))])
 			by[vid]["usable"] = float(by[vid]["usable"]) + float(x.get("usable", 0.0))
 	var best := {}
-	for vid in by:
+	for vid: Variant in by:
 		if best.is_empty() or float(by[vid]["usable"]) > float(best["usable"]):
 			best = by[vid]
 	return {} if best.is_empty() else {"vid": best["vid"], "shots": best["shots"]}
@@ -1418,7 +1418,7 @@ static func set_video(a: ActorFolder, sid: String) -> Dictionary:
 ## in the order the actor holds them.
 func head_videos() -> Array:
 	var out: Array = []
-	for v in actor.ticked():
+	for v: Variant in actor.ticked():
 		var scope := "v:" + String(v)
 		if not actor.moot("head_frames", scope) and actor.state_of("head_frames", scope) != "missing":
 			out.append(String(v))
@@ -1430,11 +1430,11 @@ func head_videos() -> Array:
 static func shots_of(a: ActorFolder, sid := "") -> Array:
 	var ticked := a.ticked()
 	var out: Array = []
-	for s in a.sets():
+	for s: Variant in a.sets():
 		var d: Dictionary = s
 		if (not sid.is_empty() and String(d.get("id", "")) != sid) or (sid.is_empty() and bool(d.get("handheld", false))):
 			continue
-		for sh in d.get("shots", []):
+		for sh: Variant in d.get("shots", []):
 			var x: Dictionary = sh
 			if bool(x.get("unusable", false)) or not ticked.has(String(x.get("vid", ""))):
 				continue
@@ -1446,19 +1446,19 @@ static func shots_of(a: ActorFolder, sid := "") -> Array:
 ## shared among them by how long each kind of sound usually lasts. `[{vid, p, t0, t1, class}]`.
 static func phones_of(a: ActorFolder, shots: Array) -> Array:
 	var spans := {}
-	for s in shots:
+	for s: Variant in shots:
 		var d: Dictionary = s
 		(spans.get_or_add(String(d["vid"]), []) as Array).append([float(d["start"]), float(d["end"])])
 	var out: Array = []
-	for vid in spans:
+	for vid: Variant in spans:
 		var w: Variant = ActorFolder.json_at(a.video_dir(String(vid)).path_join("words.json"))
 		if not (w is Dictionary):
 			continue
-		for word in (w as Dictionary).get("words", []):
+		for word: Variant in (w as Dictionary).get("words", []):
 			var t0 := float(word["t0"])
 			var t1 := float(word["t1"])
 			var inside := false
-			for sp in spans[vid]:
+			for sp: Variant in spans[vid]:
 				if t0 >= float(sp[0]) and t1 <= float(sp[1]):
 					inside = true
 					break
@@ -1472,7 +1472,7 @@ static func phones_of(a: ActorFolder, shots: Array) -> Array:
 				continue
 			var weights := PackedFloat32Array()
 			var sum := 0.0
-			for p in ph:
+			for p: Variant in ph:
 				var c := Visemes.class_of(String(p))
 				var wt := 1.5 if ["open", "mid", "spread", "round"].has(c) else (0.7 if ["tdnl", "kg", "pbm"].has(c) else 1.0)
 				weights.append(wt)

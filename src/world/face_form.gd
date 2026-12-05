@@ -92,7 +92,7 @@ static func height(s: float, t: float, relief := 1.0) -> float:
 		return 0.0
 	var dome := DOME * pow(1.0 - pow(r, DOME_FLAT.x), DOME_FLAT.y)
 	var f := 0.0
-	for b in BUMPS:
+	for b: Variant in BUMPS:
 		var bb: Array = b
 		f += float(bb[4]) * _bump(s, t, float(bb[0]), float(bb[1]), float(bb[2]), float(bb[3]))
 		if bool(bb[5]):
@@ -123,7 +123,7 @@ static func _bump(s: float, t: float, s0: float, t0: float, rs: float, rt: float
 ## A crease's depth at (s, t) ([constant LASH], [constant LIPS]) - mirrored for a pair.
 static func _crease(s: float, t: float, c: Array, pair: bool) -> float:
 	var out := 0.0
-	for side in ([-1.0, 1.0] if pair else [1.0]):
+	for side: Variant in ([-1.0, 1.0] if pair else [1.0]):
 		var ds := s - float(c[0]) * float(side)
 		var half := float(c[3])
 		if absf(ds) > half:
@@ -311,7 +311,7 @@ static func landmarks(size: Vector3) -> Dictionary:
 		return Vector2((s + 1.0) * 0.5 * size.x * 10.0, (1.0 - t) * size.y * 10.0)
 	var half := size.x * 5.0
 	var out := {}
-	for side in [["left", -1.0], ["right", 1.0]]:
+	for side: Variant in [["left", -1.0], ["right", 1.0]]:
 		var sg := float(side[1])
 		var lash: Vector2 = mm.call(float(LASH[0]) * sg, float(LASH[1]))
 		out["%s eye (closed: its lash line)" % side[0]] = {"at": lash,

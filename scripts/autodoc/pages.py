@@ -340,8 +340,8 @@ def stage_source(cast: Script, actions: Script, track: Script, board: Script) ->
         "## Fields",
         "What a storyboard can say, read from the tables its editor builds its rows from "
         f"(`Storyboard.BOARD` and its siblings in {link(board.rel)}): a field in a "
-        "table is a control in the editor. A `num` is a number or a sampled `[lo, hi]` "
-        "range; a key left out is its default.",
+        "table is a control in the editor. A `sampled` field is a number or a `[lo, hi]` "
+        "range drawn from; a key left out is its default.",
     ]
     for title, name in (("The storyboard", "BOARD"), ("An entry", "ENTRY"), ("How long an entry stays", "TIMING_FIELDS"),
                         ("A stage entry", "STAGE"), ("Its camera", "CAMERA"), ("An actor", "ACTOR"), ("A span", "SPAN")):

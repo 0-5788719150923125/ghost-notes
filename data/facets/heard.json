@@ -1,0 +1,8 @@
+{
+	"label": "Heard",
+	"blurb": "Makes a sound of its own: how loud it is in what it makes.",
+	"properties": {
+		"loudness": {"type": "share", "label": "How loud",
+			"blurb": "How loud it is in what it makes of its own: 1 as it is made, 0 silent."}
+	}
+}

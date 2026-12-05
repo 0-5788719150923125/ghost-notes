@@ -411,7 +411,7 @@ static func _expand_macros(text: String) -> String:
 	var out := ""
 	var at := 0
 	var bad: PackedStringArray = PackedStringArray()
-	for row in _scan_macros(text):
+	for row: Variant in _scan_macros(text):
 		var m: Dictionary = row
 		out += text.substr(at, int(m["at"]) - at)
 		if bool(m["broken"]):
@@ -435,7 +435,7 @@ static func unresolved_macros(text: String) -> PackedStringArray:
 	var out: PackedStringArray = PackedStringArray()
 	if not text.contains("${"):
 		return out
-	for row in _scan_macros(text):
+	for row: Variant in _scan_macros(text):
 		var m: Dictionary = row
 		if bool(m["broken"]) or not bool(m["has_default"]):
 			out.append(_macro_label(m))
@@ -473,7 +473,7 @@ static func cardinal(n: int) -> String:
 		return " ".join(digits)
 	var parts: Array = []
 	var rest := n
-	for pair in SCALES:
+	for pair: Variant in SCALES:
 		var value: int = pair[0]
 		if rest >= value:
 			parts.append(_under_thousand(rest / value) + " " + String(pair[1]))
@@ -655,7 +655,7 @@ static func _expand_core(tok: String) -> String:
 	if tok.ends_with("%"):
 		return _expand_core(tok.substr(0, tok.length() - 1)) + " percent"
 	# ordinals written with a suffix: 1st, 22nd, 3rd, 14th
-	for suf in ["st", "nd", "rd", "th"]:
+	for suf: String in ["st", "nd", "rd", "th"]:
 		if tok.length() > suf.length() and tok.to_lower().ends_with(suf):
 			var digits := tok.substr(0, tok.length() - suf.length())
 			if _is_digits(digits):
@@ -795,7 +795,7 @@ static func _expand_abbrev(text: String, marks: Array = []) -> String:
 
 		var lower := body.to_lower()
 		var matched := false
-		for key in ABBREV:
+		for key: Variant in ABBREV:
 			if lower == key + "." and _abbrev_fits(key, words, i):
 				var said := head + String(ABBREV[key]) + tail
 				# `src` is what the reader is shown, so the sentinels come off it; they stay in `said`

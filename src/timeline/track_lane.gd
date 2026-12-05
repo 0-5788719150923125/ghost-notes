@@ -32,7 +32,7 @@ var get_in: Callable
 var set_in: Callable
 var get_out: Callable
 var set_out: Callable
-var get_offset: Callable = func(): return 0.0
+var get_offset: Callable = func() -> Variant: return 0.0
 var set_offset: Callable = Callable()   # invalid = shift disabled (the primary lane)
 ## Fade envelope (seconds in from each trimmed edge). The fade boundary is a second handle at each edge
 ## (see _hit). Invalid = fades disabled.
@@ -100,7 +100,7 @@ func _gui_input(event: InputEvent) -> void:
 		if not _drag_started_emitted:
 			_drag_started_emitted = true
 			drag_started.emit()
-		_apply_drag(event.position.x)
+		_apply_drag((event as InputEventMouse).position.x)
 		accept_event()
 
 
@@ -237,7 +237,7 @@ func _snap_offset(raw: float, span: float) -> float:
 	var tol: float = absf(tview.t_of(_SNAP_PX) - tview.t_of(0.0))   # px threshold, in seconds
 	var best := raw
 	var best_d := tol
-	for tv in get_snap_targets.call():
+	for tv: Variant in get_snap_targets.call():
 		var tgt := float(tv)
 		var d0 := absf(raw - tgt)                # snap the clip's start
 		if d0 < best_d:

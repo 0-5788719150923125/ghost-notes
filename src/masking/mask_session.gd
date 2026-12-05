@@ -281,6 +281,140 @@ const PATTERN_KNOBS := {
 	# audio.
 }
 
+## The panel's knobs ([SchemaForm] draws those [method knobs_for] gives), one row per marker field it sets: a type of
+## `data/types.json` and only what is its own; the groups of EFFECT_CONTROLS that read it (in "pattern", only where PATTERN_KNOBS
+## names its `knob`), or `effects`, the effects that do, or `not`, those that never do (a row with none is every effect's); and
+## `as`, what the field is under one effect - its label, words or type. One field is one row, so no effect shows two sliders on
+## one field. The editor reads and writes `kind` by name, `hue_b` as a color where its row is one, and `region`, the box.
+const KNOBS := {
+	"intensity_a": {"label": "Strength", "type": "fraction", "blurb": "How strongly this layer's effect applies", "as": {
+		"restore": {"blurb": "How completely this restore fades out earlier layers on this color"},
+		"clear": {"blurb": "How completely this clears every earlier layer"}}},
+	"fx_tint": {"label": "Morph", "type": "fraction", "effects": ["fire", "freeze", "whisp", "crystal", "snow", "fur", "serpent",
+		"clown", "umbra", "rain"], "blurb": "Rotates this effect's own palette hue - 0 keeps its natural colors"},
+	"threshold": {"label": "Threshold", "type": "fraction", "groups": ["keying", "reach", "clown", "umbra"],
+		"blurb": "How far a pixel's hue may drift from the key color and still be masked", "as": {
+		"restore": {"label": "Reach", "blurb": "How wide around the picked color this restore reaches"},
+		"clown": {"label": "Eye size",
+			"blurb": "How far the black grows past the eye it is painted on. It keeps the eye's own shape whatever the size - it is that eye, bigger, not a bigger circle"},
+		"umbra": {"label": "Stand",
+			"blurb": "How far to the side of her the ghost stands. At the bottom it is almost behind her (and mostly hidden by her); wound up it steps clear onto the wall beside her"}}},
+	"feather": {"label": "Feather", "type": "fraction", "max": 0.5, "groups": ["keying", "clown", "umbra"],
+		"blurb": "Softness of the mask's edge - 0 is a hard cutoff", "as": {
+		"clown": {"label": "Smile width",
+			"blurb": "How far the painted mouth runs past the real one. At the default it IS the real mouth; wound up it goes Joker-wide, out toward the ears"},
+		"umbra": {"label": "Lead", "type": "seconds", "max": 0.5, "step": 0.01,
+			"blurb": "How far AHEAD of her the ghost moves. It reads the clip before the playhead does, so it turns its head before she turns hers - which is what makes it look like the thing moving her"}}},
+	"sat_floor": {"label": "Min colorfulness", "type": "fraction", "groups": ["keying", "clown", "umbra"],
+		"blurb": "Minimum saturation a pixel needs before it can be keyed at all", "as": {
+		"clown": {"label": "Drip",
+			"blurb": "How far the eye black runs DOWN the cheek. It leaves the lash line's own lower-outer corner - measured off the patch that is actually painted - so it reads as liner running rather than a shape stuck underneath"},
+		"umbra": {"label": "Gaze",
+			"blurb": "How hard the ghost's eyes burn. They sit on her own eyes, carried through the same throw as the rest of it, so they are always on its head - 0 is a faceless shadow"}}},
+	"swap": {"label": "Smudge", "type": "fraction", "groups": ["clown", "umbra"],
+		"blurb": "How far the eye black is RUBBED past its own outline, and how softly it ends - someone who has been crying and worrying at it, rather than a shape with an edge. It thins away over a band instead of stopping, and reaches further out in some places than others. 0 is already soft: a hard edge is not a setting, it is the polygon showing",
+		"as": {"umbra": {"label": "Lean",
+			"blurb": "How far the ghost leans out along the light - upright over her at 0, and rearing across her as it rises at 1"}}},
+	"intensity_b": {"label": "Drip curve", "type": "fraction", "groups": ["clown", "umbra"],
+		"blurb": "How far the run bows OUTWARD as it falls - down the outside of the cheek rather than straight past the nose. The bow grows with distance, so the run always leaves the lash line vertically whatever this is set to",
+		"as": {"umbra": {"label": "Narrow", "max": 0.75,
+			"blurb": "How much taller-than-wide the ghost is drawn. Her outline squeezed across its own spine - a long thin thing rather than a broad one"}}},
+	"hue_b": {"label": "Steadiness", "type": "fraction", "groups": ["clown", "umbra", "repaint"],
+		"blurb": "How hard the landmark track is smoothed. The smoothing is CENTERED - it weighs frames on both sides of now - so it costs no lag at any setting; raising it only rounds off genuinely fast movement. 0 is already smoothed",
+		"as": {"umbra": {"label": "Eye color", "type": "color", "blurb": "The color the ghost's eyes burn - red by default"},
+		"repaint": {"label": "Paint color", "type": "color",
+			"blurb": "The color the keyed color BECOMES - a whole color, so black and white are both reachable. Black by default"}}},
+	"fx_x": {"label": "Pan X", "type": "signed", "min": -2.0, "max": 2.0, "groups": ["pattern", "clown"], "knob": "pan",
+		"blurb": "Shifts the pattern horizontally over the frame", "as": {
+		"snow": {"label": "Wind X", "blurb": "Fall direction - horizontal component"},
+		"rain": {"label": "Wind X", "blurb": "Fall direction - horizontal component"},
+		"clown": {"label": "Edge feather", "type": "fraction",
+			"blurb": "How far the coat's outer edge fades into the picture. The silhouette is a hard-edged shape underneath; without this it reads as a sticker sitting on the face rather than paint on it"}}},
+	"fx_y": {"label": "Pan Y", "type": "signed", "min": -2.0, "max": 2.0, "groups": ["pattern", "clown"], "knob": "pan",
+		"blurb": "Shifts the pattern vertically over the frame", "as": {
+		"snow": {"label": "Wind Y", "blurb": "Fall direction - vertical component"},
+		"rain": {"label": "Wind Y", "blurb": "Fall direction - vertical component"},
+		"clown": {"label": "Drip width", "type": "fraction",
+			"blurb": "How heavy the run is where it leaves the eye. A fraction of THIS eye's own width, so it stays in proportion however far Eye size has grown the patch. 0 is a lean streak; wound up it is a smear"}}},
+	"fx_scale": {"label": "Scale", "type": "times", "min": 0.1, "max": 8.0, "log": true, "groups": ["pattern", "audio"],
+		"knob": "scale", "blurb": "Zoom of the effect's pattern - 1 is nominal size", "as": {
+		"audio": {"label": "Room", "type": "share",
+			"blurb": "How BIG that space is, which is a different question from how wet it is - a big dry room and a small wet one sound nothing alike"}}},
+	"fx_density": {"label": "Coverage", "type": "fraction", "groups": ["pattern", "audio"], "knob": "coverage",
+		"blurb": "How much of the keyed region the pattern consumes - 0 untouched, 1 fully devoured", "as": {
+		"crystal": {"label": "Stickiness", "blurb": "Pull toward the tracked face's edges"},
+		"rain": {"label": "Amount",
+			"blurb": "How much rain falls at all. Most columns are EMPTY at the bottom of the slider - that is what makes a drizzle a drizzle rather than a finer downpour"},
+		"clown": {"label": "Wear",
+			"blurb": "Cracks and chips in the white paint - 0 fresh coat, 1 ruined. Inside the face it MARKS the paint rather than opening it: the coat covers the outline it was given, and wear that perforates a mask just reads as the mask being broken"},
+		"umbra": {"label": "Loom",
+			"blurb": "How much of the ghost is drawn - a head and a collar at 0, a head, shoulders and chest at 1. Below that it dissolves into the dark, because her whole outline magnified is a wall of black with nothing in it to read"},
+		"audio": {"label": "Ambience", "blurb": "How wet the sound is - how much of what you hear arrived by reflection"}}},
+	"fx_contrast": {"label": "Contrast", "type": "fraction", "groups": ["pattern", "audio", "repaint"], "knob": "contrast",
+		"blurb": "Edge hardness of the pattern - 0.5 is neutral", "as": {
+		"snow": {"label": "Sensitivity", "blurb": "How far snow's fall reaches toward the subject"},
+		"umbra": {"label": "Roil",
+			"blurb": "Turbulence in the mass - how hard the currents churn inside it and how much its silhouette fluctuates"},
+		"clown": {"label": "Smear",
+			"blurb": "How ragged and smeared the paint is - drooping eye patches, chewed edges, the mouth dragged into a grin"},
+		"rain": {"label": "Depth",
+			"blurb": "Where the near sheet gives way to the far one - 0 puts all the weather BEHIND the subject (confined to the dark background), 1 brings it all in front, across the lens"},
+		"arealight": {"label": "Envelope",
+			"blurb": "Where along the rig's mood this sits - warm, soft, single-source practical at 0, toward cold, hard, full-spectrum multi-source at 1"},
+		"audio": {"label": "Resonance",
+			"blurb": "How much the repeats and the room ring rather than simply fading - it darkens the tail so it reads as a space, not as a copy"},
+		"repaint": {"label": "Reach",
+			"blurb": "How far into weakly colored pixels the paint carries - low keeps it to the vivid core of the color, high takes the washed-out and shadowed parts of the same wall with it"}}},
+	"fx_speed": {"label": "Velocity", "type": "times", "min": 0.1, "log": true, "groups": ["pattern", "clown"],
+		"knob": "velocity", "blurb": "Speed multiplier for the pattern's motion", "as": {
+		"clown": {"label": "Smile curve", "type": "share",
+			"blurb": "Sweeps the mouth's corners up into a grin or down into a sulk, leaving its middle where the lips are. 1.0 is the mouth as measured"}}},
+	"resonance": {"label": "Resonance", "type": "fraction", "groups": ["pattern", "clown"], "knob": "resonance",
+		"blurb": "Audio drive - how strongly this layer reacts to the track's live energy", "as": {
+		"clown": {"label": "Evidence",
+			"blurb": "How much each feature is the PICTURE rather than the outline it is drawn inside. At 0 a fixed share of every feature is the bare shape; raise it and the outline only bounds where paint may go, while the frame's own dark sockets and lip line decide what it actually lands on"}}},
+	"fx_lag": {"label": "Lag", "type": "seconds", "min": 0.05, "max": 2.4, "step": 0.01, "log": true,
+		"groups": ["echo", "fur", "clown", "audio", "umbra"], "blurb": "How far back the lagged frame reaches", "as": {
+		"oracle": {"label": "Lead", "blurb": "How far ahead it leads"},
+		"fur": {"label": "Coil", "type": "fraction", "blurb": "Eddies and spiral curl"},
+		"clown": {"label": "Settle", "type": "fraction",
+			"blurb": "How sticky the paint is in time - higher holds its shape through detection wobble (steadier, a touch slower to follow)"},
+		"audio": {"label": "Echo time", "type": "fraction",
+			"blurb": "How long between repeats - a slapback at the bottom, a room at the top"},
+		"umbra": {"label": "Cling", "type": "fraction",
+			"blurb": "How long the shadow-mass holds its shape - higher is heavier and slower to follow her, lower is thinner and more restless"}}},
+	"fx_smooth": {"label": "Smoothing", "type": "fraction", "groups": ["echo", "snow", "fur", "clown", "rain", "audio", "umbra",
+		"repaint"], "blurb": "Stutter → smear: 0 is a discrete stutter, 1 is a wide temporal blend", "as": {
+		"snow": {"label": "Gust", "blurb": "0 is a steady drift, 1 is chaotic gusts"},
+		"fur": {"label": "Undulation", "blurb": "Traveling waves along each strand"},
+		"clown": {"label": "Bleed",
+			"blurb": "How far each feature's paint may spread from the anatomy it found, and how much it softens as it travels"},
+		"rain": {"label": "Squall",
+			"blurb": "How unsettled the weather is. Pan sets the direction the wind blows on AVERAGE; this is how far the sheet wanders around it and how much the drops scatter off each other. 0 is a still, straight downpour"},
+		"audio": {"label": "Echo",
+			"blurb": "How much of the sound comes back as repeats. Two taps at unrelated spacings, so they decay into each other instead of landing as one slap"},
+		"umbra": {"label": "Wisp",
+			"blurb": "How readily essence tears off the top of the mass and rises away, like smoke leaving a fire"},
+		"repaint": {"label": "Smoothing",
+			"blurb": "How wide the edge of the paint is averaged. Compressed video stores color at quarter resolution in blocks, so a boundary keyed pixel-by-pixel comes out blocky and crawls frame to frame - raise this until it stops. Some averaging always happens; this is how much"}}},
+	"fx_stick": {"label": "Stickiness", "type": "fraction", "groups": ["fur", "clown", "audio", "umbra"],
+		"blurb": "0 is a free coat, 1 clings to the face/motion", "as": {
+		"clown": {"label": "Hollow",
+			"blurb": "Paint AROUND the eyes and mouth instead of over them - opens over a visible eyeball or teeth, closes again on a blink or a shut mouth"},
+		"audio": {"label": "Bass punch",
+			"blurb": "Weight AND attack together: it lifts the bottom two bands and compresses underneath them, because punchy is not more bass - it is bass whose transient survives. Lifting the bottom alone only makes a mix muddy"},
+		"umbra": {"label": "Depth",
+			"blurb": "How much light the mass swallows - some of the wall always survives inside it, so it deepens the shadow rather than cutting a hole"}}},
+	"region": {"label": "Region", "type": "toggle", "not": ["restore", "clear"],
+		"blurb": "Confine this layer to a box you drag on the video - for when the color you want gone and the color you want kept are the SAME color, and only their position tells them apart. For the clown it also tells the face detector WHERE TO LOOK, which is the fastest cure for a mask that has latched onto a wall the color of skin"},
+	"reg_soft": {"label": "Region edge", "type": "fraction", "not": ["restore", "clear"],
+		"blurb": "How gradually the layer fades out at the region's border - 0 is a hard rectangular cut, which reads as a rectangular cut"},
+	"kind": {"label": "Kind", "type": "choice", "options": MARKER_KINDS, "labels": {"ramp": "Ramp", "damp": "Damp"},
+		"blurb": "Which way this marker's change runs - ramp eases in before it, damp accumulates after"},
+	"duration": {"label": "Ramp/damp span", "type": "seconds", "min": 0.05, "step": 0.01, "log": true,
+		"blurb": "How long the ramp (before) or damp (after) transition takes"},
+}
+
 ## The view-mode registry (see mask_editor.gd): a 2-axis matrix (main screen raw/fx x inset hidden/raw/fx) flattened
 ## to one discrete field, since it is a per-marker exportable choice. Append-only (indices are stored in saved
 ## sessions); the display order is VIEW_CYCLE in mask_editor.gd:
@@ -313,6 +447,34 @@ const DEFAULTS := {
 static func has_region(m: Dictionary) -> bool:
 	return float(m.get("reg_x0", 0.0)) > 0.001 or float(m.get("reg_y0", 0.0)) > 0.001 \
 		or float(m.get("reg_x1", 1.0)) < 0.999 or float(m.get("reg_y1", 1.0)) < 0.999
+
+
+## The rows of the knobs effect [param id] reads (KNOBS), each as the effect means it - its `as` under the effect's name over
+## it, an `as` naming a type starting from that type - in KNOBS' order.
+static func knobs_for(id: int) -> Dictionary:
+	var effect: String = MASK_EFFECTS[id]
+	var consumed: Array = EFFECT_CONTROLS.get(id, [])
+	var knobs: Array = PATTERN_KNOBS.get(id, PATTERN_KNOBS_ALL)
+	var out := {}
+	for key: String in KNOBS:
+		var row: Dictionary = KNOBS[key]
+		var groups: Array = row.get("groups", [])
+		var shown := groups.is_empty()
+		for g: String in groups:
+			shown = shown or consumed.has(g) and (g != "pattern" or knobs.has(row["knob"]))
+		if row.has("effects"):
+			shown = (row["effects"] as Array).has(effect)
+		if not shown or (row.get("not", []) as Array).has(effect):
+			continue
+		var own: Dictionary = (row.get("as", {}) as Dictionary).get(effect, {})
+		var r := row.duplicate()
+		r.erase("as")
+		if own.has("type"):
+			for k: String in Types.INHERITED:
+				r.erase(k)
+		r.merge(own, true)
+		out[key] = r
+	return out
 
 ## Moves with every change to the markers or the tracks, and the typed copies the frame reads are built again when it
 ## has: assigning `markers`, `tracks` or `video_path` moves it, and an edit in place calls changed() (as add_marker,
@@ -418,7 +580,7 @@ func set_field(m: Dictionary, field: String, value: float) -> void:
 ## Move marker `m` to time `t`, keeping the markers sorted.
 func move_marker(m: Dictionary, t: float) -> void:
 	m.time = t
-	markers.sort_custom(func(a, b): return a.time < b.time)
+	markers.sort_custom(func(a: Variant, b: Variant) -> Variant: return a.time < b.time)
 	changed()
 
 
@@ -441,7 +603,7 @@ static func row_of(m: Dictionary) -> PackedFloat64Array:
 
 static func _indices_of(fields: Array) -> PackedInt32Array:
 	var out := PackedInt32Array()
-	for key in fields:
+	for key: Variant in fields:
 		out.append(VECTOR_FIELDS.find(key))
 	return out
 
@@ -569,7 +731,7 @@ func track_owns_audio_at(t: float) -> bool:
 ## rescale mid-drag.
 func timeline_extent() -> float:
 	var extent := duration
-	for t in tracks:
+	for t: Dictionary in tracks:
 		var span: float = maxf(0.0, float(t.get("clip_out", 0.0)) - float(t.get("clip_in", 0.0)))
 		extent = maxf(extent, float(t.get("offset", 0.0)) + span)
 	return extent + maxf(5.0, extent * 0.12)
@@ -579,18 +741,18 @@ func timeline_extent() -> float:
 ## same layer: the continuation rule in layers_at dissolves the predecessor through this marker's envelope. `kind_id`
 ## indexes MARKER_KINDS.
 func add_marker(t: float, kind_id: int = 0) -> Dictionary:
-	var prev = null
-	for mm in markers:
+	var prev: Variant = null
+	for mm: Variant in markers:
 		if mm.time <= t:
 			prev = mm
 	var src: Dictionary = prev if prev != null else DEFAULTS
 	var m := {}
-	for key in VECTOR_FIELDS:
+	for key: Variant in VECTOR_FIELDS:
 		m[key] = src.get(key, DEFAULTS.get(key, 0.0))
 	m.time = t
 	m.kind = float(kind_id)
 	markers.append(m)
-	markers.sort_custom(func(a, b): return a.time < b.time)
+	markers.sort_custom(func(a: Variant, b: Variant) -> Variant: return a.time < b.time)
 	changed()
 	return m
 
@@ -612,7 +774,7 @@ static func hue_dist(a: float, b: float) -> float:
 ## transitions on screen is each surface's presence, blended through transition windows (contract shape 2).
 const AMOUNT_FIELDS := ["main_fx", "inset_show", "inset_fx"]
 
-static func mode_amounts(view_mode_val) -> Dictionary:
+static func mode_amounts(view_mode_val: Variant) -> Dictionary:
 	var id := int(view_mode_val)
 	return {
 		"main_fx": 1.0 if (id == 1 or id == 4 or id == 5) else 0.0,          # masked, masked_pip, masked_pip_raw
@@ -936,7 +1098,7 @@ func marker_span(m: Dictionary) -> Vector2:
 ## Flatten a marker to its scalar vector, in VECTOR_FIELDS order.
 static func to_vector(m: Dictionary) -> PackedFloat32Array:
 	var v := PackedFloat32Array()
-	for key in VECTOR_FIELDS:
+	for key: Variant in VECTOR_FIELDS:
 		v.append(float(m.get(key, DEFAULTS.get(key, 0.0))))
 	return v
 
@@ -967,9 +1129,10 @@ static func load(path: String) -> MaskSession:
 	if not FileAccess.file_exists(path):
 		return null
 	var fa := FileAccess.open(path, FileAccess.READ)
-	var parsed = JSON.parse_string(fa.get_as_text())
-	if typeof(parsed) != TYPE_DICTIONARY:
+	var raw: Variant = JSON.parse_string(fa.get_as_text())
+	if typeof(raw) != TYPE_DICTIONARY:
 		return null
+	var parsed: Dictionary = raw
 	var s := MaskSession.new()
 	s.source_path = String(parsed.get("source_path", ""))
 	s.video_path = String(parsed.get("video_path", ""))
@@ -983,10 +1146,10 @@ static func load(path: String) -> MaskSession:
 	s.playhead = float(parsed.get("playhead", 0.0))
 	s.timeline_zoom = float(parsed.get("timeline_zoom", 1.0))
 	s.timeline_view_start = float(parsed.get("timeline_view_start", 0.0))
-	for t in parsed.get("tracks", []):
+	for t: Variant in parsed.get("tracks", []):
 		s.tracks.append(t)
-	for m in parsed.get("markers", []):
+	for m: Variant in parsed.get("markers", []):
 		s.markers.append(m)
-	s.markers.sort_custom(func(a, b): return a.time < b.time)
+	s.markers.sort_custom(func(a: Variant, b: Variant) -> Variant: return a.time < b.time)
 	s.changed()
 	return s

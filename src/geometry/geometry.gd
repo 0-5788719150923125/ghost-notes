@@ -155,7 +155,7 @@ static func of_rect(r: Rect2) -> PackedVector2Array:
 static func within(a: PackedVector2Array, b: PackedVector2Array, gap: float) -> bool:
 	if a.size() < 2 or b.size() < 2:
 		return false
-	for poly in [a, b]:
+	for poly: Variant in [a, b]:
 		var p: PackedVector2Array = poly
 		for i in p.size():
 			var e := p[(i + 1) % p.size()] - p[i]

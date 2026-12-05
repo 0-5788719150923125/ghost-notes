@@ -148,7 +148,7 @@ static func sings_low(cfg: Dictionary, names: Array = []) -> bool:
 		var i := int(cfg.get("speaker", 0))
 		readers = [String(list[i]) if i >= 0 and i < list.size() else ""]
 	var men := 0
-	for r in readers:
+	for r: Variant in readers:
 		men += 1 if String(r).length() >= 2 and String(r)[1] == "m" else 0
 	return men * 2 > readers.size()
 
@@ -164,8 +164,8 @@ const STRESS_RUN_MAX := 3
 ## across sentence ends.
 static func stressed_words(parsed: Array) -> Dictionary:
 	var levels: Array = []
-	for sentence in parsed:
-		for w in sentence:
+	for sentence: Variant in parsed:
+		for w: Variant in sentence:
 			levels.append(int((w as Dictionary).get("emph", 0)))
 	var out := {}
 	var i := 0
@@ -307,7 +307,7 @@ static func gap_before(chunks: Array, idx: int, s: Dictionary, turn := 1.0) -> f
 	# ...as long as the delivery of the word before it says ([method DeliveryBank.rest_of]: its `pauses` and its sentence or
 	# paragraph rests, or their seconds): the whole rest heard, the model's own share in it, as the dials scale it
 	var last := {}
-	for t in (chunks[idx - 1] as Dictionary).get("tokens", []):
+	for t: Variant in (chunks[idx - 1] as Dictionary).get("tokens", []):
 		if t is Dictionary and not String((t as Dictionary).get("text", "")).strip_edges().is_empty():
 			last = t
 	if not last.is_empty():
@@ -340,7 +340,7 @@ static func host_tokens(tokens: Array) -> Array:
 		if out == tokens:
 			out = tokens.duplicate()
 		var kept := x.duplicate()
-		for k in APP_RESTS:
+		for k: Variant in APP_RESTS:
 			kept.erase(k)
 		var copy: Dictionary = (t as Dictionary).duplicate()
 		if kept.is_empty():
@@ -367,7 +367,7 @@ static func request_args(s: Dictionary, ch: Dictionary, speaker := 0, blend := "
 	# keeps to its register
 	var swing := 0.0
 	var said := 0
-	for tok in ch.get("tokens", []):
+	for tok: Variant in ch.get("tokens", []):
 		if tok is Dictionary and not String((tok as Dictionary).get("text", "")).strip_edges().is_empty():
 			swing += float(((tok as Dictionary).get("x", {}) as Dictionary).get("range", 1.0))
 			said += 1

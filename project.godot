@@ -35,6 +35,39 @@ Provisioner="*res://src/platform/provisioner.gd"
 [debug]
 
 file_logging/enable_file_logging=true
+gdscript/warnings/directory_rules={
+"res://": 0,
+"res://src/agent": 1,
+"res://src/app": 1,
+"res://src/audio": 1,
+"res://src/cartoon": 1,
+"res://src/core": 1,
+"res://src/dispatch": 1,
+"res://src/export": 1,
+"res://src/format": 1,
+"res://src/geometry": 1,
+"res://src/legacy": 1,
+"res://src/likeness": 1,
+"res://src/masking": 1,
+"res://src/motion": 1,
+"res://src/music": 1,
+"res://src/note": 1,
+"res://src/platform": 1,
+"res://src/reading": 1,
+"res://src/render": 1,
+"res://src/row": 1,
+"res://src/scene": 1,
+"res://src/show": 1,
+"res://src/stage": 1,
+"res://src/table": 1,
+"res://src/timeline": 1,
+"res://src/ui": 1,
+"res://src/voice": 1,
+"res://src/world": 1
+}
+gdscript/warnings/unsafe_method_access=2
+gdscript/warnings/unsafe_property_access=2
+gdscript/warnings/untyped_declaration=2
 
 [display]
 

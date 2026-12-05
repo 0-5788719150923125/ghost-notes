@@ -270,7 +270,7 @@ func _read_json(file: String) -> Variant:
 
 func _stand_maps() -> void:
 	var list: Array = game.get("maps", [])
-	for e in game.get("events", []):
+	for e: Variant in game.get("events", []):
 		var d: Dictionary = e
 		if String(d.get("kind", "")) != "map":
 			continue
@@ -314,14 +314,14 @@ func _stand_figures() -> void:
 	var map: Dictionary = game.get("board", {}) if game.get("board") is Dictionary else {}
 	var alive := {}
 	var map_ids: Array = []
-	for e in game.get("events", []):
+	for e: Variant in game.get("events", []):
 		var d: Dictionary = e
 		var what := String(d.get("kind", ""))
 		var name := String(d.get("figure", ""))
 		match what:
 			"map":
-				for k in alive:
-					(alive[k] as Dictionary)["ends"].append({"id": int(d["id"]), "how": "map"})
+				for k: Variant in alive:
+					((alive[k] as Dictionary)["ends"] as Array).append({"id": int(d["id"]), "how": "map"})
 				alive.clear()
 				var pic := int(d.get("pic", 0))
 				map = maps[pic - 1] if pic >= 1 and pic <= maps.size() else {}
@@ -345,7 +345,7 @@ func _stand_figures() -> void:
 				if alive.has(name):
 					((alive[name] as Dictionary)["ends"] as Array).append({"id": int(d["id"]), "how": "remove"})
 					alive.erase(name)
-	for life in _figures:
+	for life: Variant in _figures:
 		_figure_views.append(_figure_view(life))
 
 
@@ -358,12 +358,12 @@ func _figure_view(life: Dictionary) -> FigureView:
 	fv.mini = bool(life.get("mini", false))
 	fv.name = String(life["name"])
 	fv.placed = int(life["placed"])
-	for e in life["ends"]:
+	for e: Variant in life["ends"]:
 		fv.ends.append(int((e as Dictionary)["id"]))
 	fv.model = bool(map.get("model", false))
 	fv.from2 = GameBoard.at_map(map, life["from"])
 	fv.cell = GameBoard.cell_of(map)
-	for s in life["steps"]:
+	for s: Variant in life["steps"]:
 		var step: Dictionary = s
 		var sv := StepView.new()
 		sv.id = int(step["id"])
@@ -479,7 +479,7 @@ func _owner_color(owner: String) -> Color:
 
 func _stand_reveals() -> void:
 	var list: Array = game.get("reveals", [])
-	for e in game.get("events", []):
+	for e: Variant in game.get("events", []):
 		var d: Dictionary = e
 		if String(d.get("kind", "")) != "reveal":
 			continue
@@ -516,14 +516,14 @@ func _stand_reveals() -> void:
 func _stand_rolls() -> void:
 	var sets: Dictionary = game.get("dice", {})
 	var seats: Dictionary = game.get("seats", {})
-	for e in game.get("events", []):
+	for e: Variant in game.get("events", []):
 		var d: Dictionary = e
 		if String(d.get("kind", "")) != "roll":
 			continue
 		var who := String(d.get("who", ""))
 		var set: Dictionary = sets.get(who, {})
 		var nodes: Array = []
-		for t in d.get("thrown", []):
+		for t: Variant in d.get("thrown", []):
 			var th: Dictionary = t
 			var shape := int(th["shape"])
 			var labels := Dice.labels_of(shape, int(th.get("sides", shape)), th.get("labels", PackedStringArray()))
@@ -542,7 +542,7 @@ func _stand_rolls() -> void:
 		rv.id = int(d["id"])
 		rv.home = Vector3(home.x, 0.03, home.y)
 		rv.scale = float(set.get("size", 1.0))
-		for nd in nodes:
+		for nd: Variant in nodes:
 			var dv := DieView.new()
 			dv.node = (nd as Dictionary)["node"]
 			dv.home_key = "%s %d" % [who, int((nd as Dictionary)["shape"])]
@@ -555,7 +555,7 @@ func _stand_rolls() -> void:
 func _stand_homes() -> void:
 	var sets: Dictionary = game.get("dice", {})
 	var seats: Dictionary = game.get("seats", {})
-	for who in game.get("people", []):
+	for who: Variant in game.get("people", []):
 		var set: Dictionary = sets.get(String(who), {})
 		var home := GameBoard.at_seat(float(seats.get(String(who), 0.0)), GameBoard.HOME)
 		var rng := RandomNumberGenerator.new()
@@ -656,7 +656,7 @@ func schedule(sched: Array) -> void:
 	var opened := INF
 	var whole := false
 	var opens := false
-	for e in sched:
+	for e: Variant in sched:
 		var a: Dictionary = e["a"]
 		var id: Variant = work.event_of(a) if work != null else null
 		if id != null:
@@ -688,7 +688,7 @@ func _scheduled(times: Dictionary) -> void:
 	if _record.is_empty():
 		_plan_cameras()
 		return
-	for r in _rolls:
+	for r: Variant in _rolls:
 		var id := int((r as Dictionary)["id"])
 		if bool((r as Dictionary)["hidden"]) or ((r as Dictionary)["nodes"] as Array).size() > SHOT_DICE or not _times.has(id) \
 			or not _record.has(id):
@@ -697,7 +697,7 @@ func _scheduled(times: Dictionary) -> void:
 		var thrown := float(_times[id]) + RISE + SHAKE
 		var at := Vector3.ZERO
 		var dice: Array = rec["dice"]
-		for d in dice:
+		for d: Variant in dice:
 			var k: PackedFloat32Array = (d as Dictionary)["keys"]
 			if k.size() >= 8:
 				at += Vector3(k[k.size() - 7], k[k.size() - 6], k[k.size() - 5])
@@ -786,7 +786,7 @@ func _begin_record() -> void:
 
 static func _faces_key(solids: Array) -> int:
 	var n := 0
-	for s in solids:
+	for s: Variant in solids:
 		n = hash([n, ((s as Dictionary)["faces"] as PackedVector3Array).size(),
 			((s as Dictionary)["faces"] as PackedVector3Array)[0]
 			if not ((s as Dictionary)["faces"] as PackedVector3Array).is_empty() else Vector3.ZERO])
@@ -836,7 +836,7 @@ func _read_record() -> void:
 		var nodes: Array = rd["nodes"]
 		rv.dur = float(rec.get("dur", 2.0))
 		rv.rec_keys = []
-		for d in dice:
+		for d: Variant in dice:
 			rv.rec_keys.append((d as Dictionary)["keys"])
 		for k in mini(dice.size(), nodes.size()):
 			var nd: Dictionary = nodes[k]
@@ -1114,7 +1114,7 @@ func _plan_cameras() -> void:
 	var list := _camera_list()
 	var e := Cameras.entry_of(list, "dice")
 	if not e.is_empty():
-		for sh in _shots:
+		for sh: Variant in _shots:
 			var d: Dictionary = sh
 			var stop := float(d["t1"]) - SHOT_HOLDS
 			var t0 := float(d["t0"]) - SHOT_OUT * 0.6
@@ -1130,7 +1130,7 @@ func _plan_cameras() -> void:
 	e = Cameras.entry_of(list, "seat")
 	if not e.is_empty():
 		var turns: Array = []
-		for ev in game.get("events", []):
+		for ev: Variant in game.get("events", []):
 			var d: Dictionary = ev
 			if String(d.get("kind", "")) in ["turn", "roll"] and _times.has(int(d["id"])):
 				turns.append({"t": float(_times[int(d["id"])]), "who": String(d.get("who", ""))})
@@ -1151,7 +1151,7 @@ func _plan_cameras() -> void:
 	e = Cameras.entry_of(list, "march")
 	if not e.is_empty() and bool((game.get("board", {}) as Dictionary).get("model", false)):
 		var group: Dictionary = {}
-		for ev in game.get("events", []):
+		for ev: Variant in game.get("events", []):
 			var d: Dictionary = ev
 			if String(d.get("kind", "")) != "move" or not _times.has(int(d["id"])):
 				continue
@@ -1171,13 +1171,13 @@ func _plan_cameras() -> void:
 	e = Cameras.entry_of(list, "drift")
 	if not e.is_empty():
 		var spans: Array = []
-		for c in _claims:
+		for c: Variant in _claims:
 			spans.append(Vector2(float((c as Dictionary)["t0"]), float((c as Dictionary)["t1"])))
 		spans.sort_custom(func(x: Vector2, y: Vector2) -> bool: return x.x < y.x)
 		var last := 0.0
 		# ...and the talk after the last mark placed is open: what comes next is not placed yet
 		spans.append(Vector2(INF, INF))
-		for sp in spans:
+		for sp: Variant in spans:
 			var gap0 := last + Cameras.value(e, "after") + Cameras.EASE
 			if sp.x - gap0 > Cameras.EASE * 2.0:
 				_claims.append({"sort": "drift", "rank": Cameras.rank(list, "drift"), "t0": gap0, "t1": sp.x - Cameras.EASE,
@@ -1187,13 +1187,13 @@ func _plan_cameras() -> void:
 	# mean) ...measured from the shot in force before it (a seat's, a march's) or the table's head; and a throw's dice from far
 	# off are gone only part of the way to (DICE_TRAVEL), as a head turns to look rather than a body walking over
 	var over := _overhead_shot()
-	for c in _claims:
+	for c: Variant in _claims:
 		var d: Dictionary = c
 		if not (String(d["sort"]) in ["dice", "seat", "drift"]):
 			continue
 		var t0 := float(d["t0"])
 		var from: Vector3 = over.eye
-		for o in _claims:
+		for o: Variant in _claims:
 			if o != c and String((o as Dictionary)["sort"]) in ["seat", "march"] and float((o as Dictionary)["t0"]) < t0 and t0 \
 				< float((o as Dictionary)["t1"]):
 				from = _claim_shot_of(_claim_of(o), t0).eye
@@ -1212,7 +1212,7 @@ func _plan_cameras() -> void:
 	_push = _opening_push()
 	_claims.append({"sort": "opening", "rank": -1, "t0": -INF, "t1": opening_end(), "entry": {}, "ease": Cameras.EASE})
 	_claim_views = []
-	for c in _claims:
+	for c: Variant in _claims:
 		_claim_views.append(_claim_of(c))
 
 
@@ -1522,7 +1522,7 @@ func _stand_pages() -> void:
 	if StickerBook.composed(game):
 		_stand_book()
 		return
-	for e in game.get("events", []):
+	for e: Variant in game.get("events", []):
 		var d: Dictionary = e
 		if String(d.get("kind", "")) != "picture":
 			continue
@@ -1580,7 +1580,7 @@ func _stand_book() -> void:
 	_sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_sheet.visible = false
 	root.add_child(_sheet)
-	for e in game.get("events", []):
+	for e: Variant in game.get("events", []):
 		var d: Dictionary = e
 		if String(d.get("kind", "")) == "picture" and int(d.get("pic", 0)) >= 1:
 			_pages.append({"event": int(d["id"]), "pic": int(d["pic"]), "composed": true})
@@ -1637,7 +1637,7 @@ func _aspect() -> float:
 func _page_end(at: float, id := -1) -> float:
 	var going := INF
 	var held := opening_end()
-	for e in game.get("events", []):
+	for e: Variant in game.get("events", []):
 		var d: Dictionary = e
 		var k := String(d.get("kind", ""))
 		if not _times.has(int(d["id"])):
@@ -1738,7 +1738,7 @@ func _tick_book(t: float) -> void:
 ## record has them, and a few quick soft knocks of dice shaken in a hand.
 func sounds_in(t0: float, t1: float) -> Array:
 	var out: Array = []
-	for r in _rolls:
+	for r: Variant in _rolls:
 		var rd: Dictionary = r
 		var at := _when(int(rd["id"]))
 		if at >= t1 or at == INF:

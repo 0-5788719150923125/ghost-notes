@@ -113,7 +113,7 @@ func _of_figures() -> bool:
 
 
 func _land_put(args: Dictionary) -> Dictionary:
-	for k in ["name", "ground", "hills", "rivers", "lakes", "roads", "woods", "colors"]:
+	for k: Variant in ["name", "ground", "hills", "rivers", "lakes", "roads", "woods", "colors"]:
 		if args.has(k):
 			land[k] = args[k]
 	return {"text": told()}
@@ -129,7 +129,7 @@ func _figure(args: Dictionary) -> Dictionary:
 
 func _remove(args: Dictionary) -> Dictionary:
 	var gone := PackedStringArray()
-	for n in (args.get("names", []) if args.get("names") is Array else []):
+	for n: Variant in (args.get("names", []) if args.get("names") is Array else []):
 		if _drop(String(n)):
 			gone.append(String(n))
 	return {"text": ("Taken away: %s." % ", ".join(gone)) if not gone.is_empty() else "Nothing of those names is here."}
@@ -140,7 +140,7 @@ func _library(args: Dictionary) -> Dictionary:
 	if found.is_empty():
 		return {"text": "Nothing in the Library is like that: model it."}
 	var lines := PackedStringArray()
-	for e in found:
+	for e: Dictionary in found:
 		lines.append("- %s: %s" % [String(e["name"]), Props.word(e.get("line"), "")])
 	return {"text": "Kept, and yours to use by name (`library`):\n" + "\n".join(lines)}
 
@@ -154,10 +154,10 @@ func _look_at(args: Dictionary) -> Dictionary:
 ## Places or figures put: each named, its thing its own or the Library's; a name already there replaced.
 func _put(list_key: String, raw: Variant, mats: Variant) -> Dictionary:
 	if mats is Dictionary:
-		for k in mats:
+		for k: Variant in mats:
 			materials[String(k)] = mats[k]
 	var said := PackedStringArray()
-	for v in (raw if raw is Array else []):
+	for v: Variant in (raw if raw is Array else []):
 		if not (v is Dictionary) or String((v as Dictionary).get("name", "")).strip_edges().is_empty():
 			continue
 		var d: Dictionary = (v as Dictionary).duplicate(true)
@@ -210,7 +210,7 @@ func _drop(nm: String) -> bool:
 func told() -> String:
 	if mode == "figures":
 		var lines := PackedStringArray()
-		for w in wanted:
+		for w: Variant in wanted:
 			var nm := String((w as Dictionary)["name"])
 			lines.append("- %s: %s" % [nm, "modeled" if figures.has(nm) else "NOT YET"])
 		return "The figures:\n" + "\n".join(lines)
@@ -230,7 +230,7 @@ func _spec() -> Dictionary:
 func _thing(nm: String) -> Dictionary:
 	if figures.has(nm):
 		return figures[nm]
-	for p in land.get("places", []):
+	for p: Variant in land.get("places", []):
 		if String((p as Dictionary).get("name", "")) == nm and (p as Dictionary).get("thing") is Dictionary:
 			return p["thing"]
 	return {}
@@ -250,7 +250,7 @@ func _look(nm: String) -> Dictionary:
 	var paths: Array = await PropStudio.views(t, safe["materials"], ThingLibrary.hash_of(t, safe["materials"]),
 		dir.path_join("look_%d" % _looks))
 	var images: Array = []
-	for p in paths:
+	for p: Variant in paths:
 		var img := Image.load_from_file(String(p))
 		if img != null:
 			images.append(img)
@@ -270,7 +270,7 @@ func _plan() -> Dictionary:
 ## How many parts [param thing] is built of, a group's own counted and each part copied once.
 static func _parts_in(thing: Dictionary) -> int:
 	var n := 0
-	for p in thing.get("parts", []) if thing.get("parts") is Array else []:
+	for p: Variant in thing.get("parts", []) if thing.get("parts") is Array else []:
 		if p is Dictionary:
 			n += maxi(1, _parts_in(p)) if (p as Dictionary).get("parts") is Array else 1
 	return n
@@ -281,10 +281,10 @@ func _submit() -> Dictionary:
 	var plain := PackedStringArray()
 	var all := figures.duplicate() if mode == "figures" else {}
 	if mode == "land":
-		for p in land.get("places", []):
+		for p: Variant in land.get("places", []):
 			if (p as Dictionary).get("thing") is Dictionary:
 				all[String(p["name"])] = p["thing"]
-	for nm in all:
+	for nm: Variant in all:
 		if _parts_in(all[nm]) < PARTS_LEAST:
 			plain.append(String(nm))
 	if not plain.is_empty() and not _plain_told:
@@ -293,7 +293,7 @@ func _submit() -> Dictionary:
 	var out := {}
 	if mode == "figures":
 		var missing := PackedStringArray()
-		for w in wanted:
+		for w: Variant in wanted:
 			if not figures.has(String((w as Dictionary)["name"])):
 				missing.append(String((w as Dictionary)["name"]))
 		if not missing.is_empty():
@@ -303,7 +303,7 @@ func _submit() -> Dictionary:
 	else:
 		var spec := _spec()
 		var built := 0
-		for p in spec["places"]:
+		for p: Variant in spec["places"]:
 			if (p as Dictionary).get("thing") is Dictionary:
 				built += 1
 		if built < 2:

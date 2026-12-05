@@ -141,7 +141,7 @@ static func strokes_of(item: Dictionary, seed: int, outlines: Dictionary = {}) -
 	var order := _writing_order(item)
 	var out: Array = []
 	var missing: PackedStringArray = []
-	for e in order:
+	for e: Variant in order:
 		var entry: Dictionary = e
 		if entry.has("pts"):
 			var kind := String(entry.get("kind", "line"))
@@ -158,7 +158,7 @@ static func strokes_of(item: Dictionary, seed: int, outlines: Dictionary = {}) -
 				continue
 			if bool(placed.get("traced", false)):
 				missing.append("%s:%s" % [String(entry.get("f", "")), String(entry.get("n", ""))])
-			for pts in placed["strokes"]:
+			for pts: Variant in placed["strokes"]:
 				out.append({"name": String(entry["n"]), "k": int(entry.get("k", 0)),
 					"points": pts, "width": _nib(float(entry.get("s", 10.0)))})
 		else:
@@ -178,7 +178,7 @@ static func schedule(strokes: Array, seed: int, pace := 1.0) -> Dictionary:
 	var last := Vector2.INF
 	var glyph := -1
 	var out: Array = []
-	for s in strokes:
+	for s: Variant in strokes:
 		var st: Dictionary = s
 		var pts: PackedVector2Array = st["points"]
 		if pts.is_empty():
@@ -206,7 +206,7 @@ static func schedule(strokes: Array, seed: int, pace := 1.0) -> Dictionary:
 static func at(sched: Dictionary, t: float) -> Dictionary:
 	var ink: Array = []
 	var pen := Vector2.INF
-	for s in sched.get("strokes", []):
+	for s: Variant in sched.get("strokes", []):
 		var st: Dictionary = s
 		var t0 := float(st["t0"])
 		if t <= t0:
@@ -271,7 +271,7 @@ static func _source(name: String, font: String) -> Dictionary:
 	var at := String(_table().get(name, ""))
 	if at.is_empty():
 		var base := name
-		for size in ["Bigg", "bigg", "Big", "big"]:
+		for size: String in ["Bigg", "bigg", "Big", "big"]:
 			if base.ends_with(size):
 				base = base.substr(0, base.length() - size.length())
 				break
@@ -293,9 +293,9 @@ static func _ligature(name: String) -> Array:
 		var g := _hershey("futural", ch)
 		if g.is_empty() or (g[2] as Array).is_empty():
 			return []
-		for st in _unit(g):
+		for st: Variant in _unit(g):
 			var moved: Array = []
-			for p in st:
+			for p: Variant in st:
 				moved.append(Vector2((p as Vector2).x + x, (p as Vector2).y))
 			out.append(moved)
 		x += (float(g[1]) - float(g[0])) / 21.0
@@ -336,7 +336,7 @@ static func _glyph(g: Dictionary, rng: RandomNumberGenerator, outlines: Dictiona
 		if bool(src.get("double", false)) and not unit.is_empty():
 			var first: Array = unit[0]
 			var twin: Array = []
-			for p in first:
+			for p: Variant in first:
 				twin.append(Vector2(p.x + 0.12, p.y))
 			unit.append(twin)
 	elif src.has("recipe"):
@@ -357,9 +357,9 @@ static func _glyph(g: Dictionary, rng: RandomNumberGenerator, outlines: Dictiona
 static func _unit(glyph: Array) -> Array:
 	var left := float(glyph[0])
 	var out: Array = []
-	for st in glyph[2]:
+	for st: Variant in glyph[2]:
 		var pts: Array = []
-		for p in st:
+		for p: Variant in st:
 			pts.append(Vector2((float(p.x) - left) / 21.0, (float(p.y) - 9.0) / 21.0))
 		out.append(pts)
 	return out
@@ -369,9 +369,9 @@ static func _recipe(r: Dictionary) -> Array:
 	if r.has("flip"):
 		var at := String(r["flip"])
 		var flipped: Array = []
-		for st in _unit(_hershey(at.get_slice(":", 0), at.substr(at.find(":") + 1))):
+		for st: Variant in _unit(_hershey(at.get_slice(":", 0), at.substr(at.find(":") + 1))):
 			var pts: Array = []
-			for p in st:
+			for p: Variant in st:
 				pts.append(Vector2(p.x, -1.0 - p.y))
 			flipped.append(pts)
 		return flipped
@@ -380,9 +380,9 @@ static func _recipe(r: Dictionary) -> Array:
 		var base := _unit(_hershey(at.get_slice(":", 0), at.substr(at.find(":") + 1)))
 		var out: Array = []
 		if r.has("under"):
-			for st in base:
+			for st: Variant in base:
 				var pts: Array = []
-				for p in st:
+				for p: Variant in st:
 					pts.append(Vector2(p.x, p.y * 0.8 - 0.15))
 				out.append(pts)
 			out.append([Vector2(0.1, 0.1), Vector2(0.9, 0.1)])
@@ -391,9 +391,9 @@ static func _recipe(r: Dictionary) -> Array:
 			out.append([Vector2(0.95, -1.1), Vector2(0.05, 0.15)])
 		return out
 	var drawn: Array = []
-	for st in r.get("strokes", []):
+	for st: Variant in r.get("strokes", []):
 		var pts: Array = []
-		for p in st:
+		for p: Variant in st:
 			pts.append(Vector2(float(p[0]), float(p[1])))
 		drawn.append(pts)
 	return drawn
@@ -402,9 +402,9 @@ static func _recipe(r: Dictionary) -> Array:
 ## A glyph's outline (from the typeset answer's `fonts`), as strokes in the unit box: the fallback
 ## for what no stroke font has. Type 1 contours are in 1/1000 em, y up.
 static func _outline(outlines: Dictionary, font: String, code: int) -> Array:
-	var slot: Dictionary = outlines.get(font, {}).get(str(code), {})
+	var slot: Dictionary = (outlines.get(font, {}) as Dictionary).get(str(code), {})
 	var out: Array = []
-	for c in slot.get("contours", []):
+	for c: Variant in slot.get("contours", []):
 		var flat: Array = c
 		var pts: Array = []
 		var i := 0
@@ -432,8 +432,8 @@ static func _place(unit: Array, g: Dictionary, rng: RandomNumberGenerator, itali
 	var big := String(g.get("f", "")).begins_with("cmex") or name.begins_with("radical")
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
-	for st in unit:
-		for p in st:
+	for st: Variant in unit:
+		for p: Variant in st:
 			lo = Vector2(minf(lo.x, p.x), minf(lo.y, p.y))
 			hi = Vector2(maxf(hi.x, p.x), maxf(hi.y, p.y))
 	var span := (hi - lo).max(Vector2(1e-6, 1e-6))
@@ -452,10 +452,10 @@ static func _place(unit: Array, g: Dictionary, rng: RandomNumberGenerator, itali
 	var phase := rng.randf() * TAU
 	var center := Vector2(x0 + w * 0.5, y0 - (ht - dp) * 0.5)
 	var out: Array = []
-	for st in unit:
+	for st: Variant in unit:
 		var pts := PackedVector2Array()
 		var i := 0
-		for p in st:
+		for p: Variant in st:
 			var q: Vector2
 			if big:
 				var u: Vector2 = (p - lo) / span
@@ -485,11 +485,11 @@ static func _rule(r: Dictionary, rng: RandomNumberGenerator) -> PackedVector2Arr
 ## moved ahead of the limits TeX set above it before it, and each overlay given the box it strikes.
 static func _writing_order(item: Dictionary) -> Array:
 	var seq: Array = []
-	for g in item.get("glyphs", []):
+	for g: Variant in item.get("glyphs", []):
 		seq.append(g)
-	for r in item.get("rules", []):
+	for r: Variant in item.get("rules", []):
 		seq.append(r)
-	for p in item.get("paths", []):
+	for p: Variant in item.get("paths", []):
 		seq.append(p)
 	seq.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return int(a.get("k", 0)) < int(b.get("k", 0)))
@@ -547,7 +547,7 @@ static func _writing_order(item: Dictionary) -> Array:
 ## meet on the figure still meet. A dot is drawn as it was laid out.
 static func _drawn(entry: Dictionary, rng: RandomNumberGenerator) -> PackedVector2Array:
 	var src := PackedVector2Array()
-	for p in entry.get("pts", []):
+	for p: Variant in entry.get("pts", []):
 		if p is Array and (p as Array).size() >= 2:
 			src.append(Vector2(float(p[0]), float(p[1])))
 	var waves := rng.randf_range(0.6, 1.4)

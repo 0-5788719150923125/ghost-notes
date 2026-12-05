@@ -59,7 +59,7 @@ func _build() -> void:
 	add_theme_constant_override("separation", 6)
 	_rows = Format.note_rows(_key)
 	var shown := {}
-	for r in _rows:
+	for r: Variant in _rows:
 		var part := String((r as Dictionary)["part"])
 		var field := String((r as Dictionary)["field"])
 		var row: Dictionary = (r as Dictionary)["row"]
@@ -79,7 +79,7 @@ func _build() -> void:
 	_form = SchemaForm.bound(shown, func(k: String) -> Variant: return (_set.get(k.get_slice(".", 0), {}) as Dictionary).get(
 		k.get_slice(".", 1)), func(k: String, v: Variant) -> void: _put(k.get_slice(".", 0), k.get_slice(".", 1), v))
 	add_child(_form)
-	for k in _texts:
+	for k: Variant in _texts:
 		add_child(_texts[k])
 
 
@@ -160,14 +160,14 @@ func put(part: String, field: String, v: Variant) -> void:
 
 
 func _defined(part: String, field: String) -> Variant:
-	for r in _rows:
+	for r: Variant in _rows:
 		if String((r as Dictionary)["part"]) == part and String((r as Dictionary)["field"]) == field:
 			return (r as Dictionary)["defined"]
 	return null
 
 
 func _label_of(part: String, field: String) -> String:
-	for r in _rows:
+	for r: Variant in _rows:
 		if String((r as Dictionary)["part"]) == part and String((r as Dictionary)["field"]) == field:
 			return String(((r as Dictionary)["row"] as Dictionary).get("label", field))
 	return field
@@ -177,7 +177,7 @@ func _label_of(part: String, field: String) -> String:
 func capture() -> Dictionary:
 	var out := _set.duplicate(true)
 	if keeps_own():
-		for k in _episode_rows:
+		for k: Variant in _episode_rows:
 			var mine: Dictionary = out.get(String(k).get_slice(".", 0), {})
 			mine.erase(String(k).get_slice(".", 1))
 			if mine.is_empty():
@@ -199,7 +199,7 @@ func apply(block: Dictionary) -> void:
 	# (a setting a note kept in its block before it was a part's row - the row's `was` - taken into `parts` once, the note
 	# written so)
 	var moved := false
-	for r in _rows:
+	for r: Variant in _rows:
 		var was := String(((r as Dictionary)["row"] as Dictionary).get("was", ""))
 		var part := String((r as Dictionary)["part"])
 		if was.is_empty() or not block.has(was):
@@ -209,7 +209,7 @@ func apply(block: Dictionary) -> void:
 			mine[String((r as Dictionary)["field"])] = block[was]
 			told[part] = mine
 			moved = true
-	for r in _rows:
+	for r: Variant in _rows:
 		var part := String((r as Dictionary)["part"])
 		var field := String((r as Dictionary)["field"])
 		var mine: Dictionary = told.get(part, {}) if told.get(part) is Dictionary else {}
@@ -288,7 +288,7 @@ func _sync_episode(publish := true) -> void:
 ## it stood for in the episode it is carried from.
 func _numbered(rows: Dictionary, number: int) -> Dictionary:
 	var out := rows.duplicate(true)
-	for r in _rows:
+	for r: Variant in _rows:
 		var k := "%s.%s" % [String((r as Dictionary)["part"]), String((r as Dictionary)["field"])]
 		if _episode_rows.has(k) and String(((r as Dictionary)["row"] as Dictionary).get("type", "")) == "seed" \
 				and (out.get(k) == null or int(out[k]) <= 0) and number > 0:
@@ -299,7 +299,7 @@ func _numbered(rows: Dictionary, number: int) -> Dictionary:
 ## The settings each episode keeps of its own, as this card has them now: `"part.field" -> value`, where one is set.
 func _episode_values() -> Dictionary:
 	var out := {}
-	for k in _episode_rows:
+	for k: Variant in _episode_rows:
 		var mine: Dictionary = _set.get(String(k).get_slice(".", 0), {})
 		if mine.has(String(k).get_slice(".", 1)):
 			out[String(k)] = mine[String(k).get_slice(".", 1)]
@@ -310,7 +310,7 @@ func _episode_values() -> Dictionary:
 ## definition's.
 func _lay_own(own: Dictionary) -> void:
 	var rows: Dictionary = own.get("rows", {}) if own.get("rows") is Dictionary else {}
-	for k in _episode_rows:
+	for k: Variant in _episode_rows:
 		var part := String(k).get_slice(".", 0)
 		var mine: Dictionary = _set.get(part, {})
 		if rows.has(String(k)):

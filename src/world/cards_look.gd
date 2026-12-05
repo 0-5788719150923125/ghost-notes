@@ -344,7 +344,7 @@ const DRESSED := ShotReach.ASPECT
 static func headroom(seed: int) -> Dictionary:
 	var lay := layout_of(seed)
 	var out := {}
-	for z in ZONES:
+	for z: Variant in ZONES:
 		var aim := zone_aim(String(z), lay["deck"])
 		var h := 0.0
 		while h < 0.6:
@@ -390,7 +390,7 @@ static func zone_aim(zone: String, deck: Vector3) -> Vector2:
 static func sanitize_look(look: Dictionary) -> Dictionary:
 	var out := look.duplicate(true)
 	var pal: Array = []
-	for c in (look.get("palette", []) if look.get("palette") is Array else []):
+	for c: Variant in (look.get("palette", []) if look.get("palette") is Array else []):
 		if Colors.is_color(String(c)):
 			pal.append(String(c))
 	if pal.size() < 3:
@@ -403,7 +403,7 @@ static func sanitize_look(look: Dictionary) -> Dictionary:
 	f["stock"] = String(frame.get("stock", "")) if Colors.is_color(String(frame.get("stock", ""))) else "#efe6d2"
 	f["ink"] = String(frame.get("ink", "")) if Colors.is_color(String(frame.get("ink", ""))) else String(pal[0])
 	f["accent"] = String(frame.get("accent", "")) if Colors.is_color(String(frame.get("accent", ""))) else String(pal[1])
-	for k in [["window", WINDOWS, "rect"], ["corners", CORNERS, "rounded"], ["ornament", ORNAMENTS, "none"]]:
+	for k: Variant in [["window", WINDOWS, "rect"], ["corners", CORNERS, "rounded"], ["ornament", ORNAMENTS, "none"]]:
 		var v := String(frame.get(k[0], "") if frame.get(k[0]) is String else "").strip_edges().to_lower()
 		f[k[0]] = v if (k[1] as Dictionary).has(v) else String(k[2])
 	# a borderless card has no window to shape and no border to run an ornament round: its corners stay
@@ -413,7 +413,7 @@ static func sanitize_look(look: Dictionary) -> Dictionary:
 	# ...nor a written one, whose writing is its face: its hand and its ruling
 	if f["style"] == "written":
 		f["ornament"] = "none"
-		for k in [["hand", SheetWriting.HANDS, "neat"], ["ruling", RULINGS, "ruled"]]:
+		for k: Variant in [["hand", SheetWriting.HANDS, "neat"], ["ruling", RULINGS, "ruled"]]:
 			var v := String(frame.get(k[0], "") if frame.get(k[0]) is String else "").strip_edges().to_lower()
 			f[k[0]] = v if (k[1] as Dictionary).has(v) else String(k[2])
 	# the producer may print on any stock, black to white: the name must read on it
@@ -443,18 +443,18 @@ static func sanitize_look(look: Dictionary) -> Dictionary:
 	out["light"] = {"kind": String(light.get("kind", "candlelight")),
 		"color": String(light.get("color", "")) if Colors.is_color(String(light.get("color", ""))) else "#ffb36b",
 		"warmth": "cool" if String(light.get("warmth", "")).to_lower().begins_with("cool") else "warm"}
-	for k in ["deck_name", "deck_style", "card_back", "surface", "setting"]:
+	for k: Variant in ["deck_name", "deck_style", "card_back", "surface", "setting"]:
 		out[k] = String(look.get(k, ""))
 	out["foil"] = clampf(float(look.get("foil", 0.6)) if (look.get("foil") is float or look.get("foil") is int) else 0.6, 0.0,
 		1.0)
 	# The printings a deck mixes, each a name and what it prints otherwise ([method look_of])
 	var series: Array = []
-	for sv in look.get("series", []) if look.get("series") is Array else []:
+	for sv: Variant in look.get("series", []) if look.get("series") is Array else []:
 		if sv is Dictionary and not str((sv as Dictionary).get("name", "")).strip_edges().is_empty() and series.size() \
 			< MAX_SERIES \
 				and not series.any(func(o: Variant) -> bool: return str((o as Dictionary)["name"]).to_lower() == str((sv as Dictionary)["name"]).strip_edges().to_lower()):
 			var e := {"name": str((sv as Dictionary)["name"]).strip_edges()}
-			for k in ["deck_style", "card_back", "title_face"]:
+			for k: Variant in ["deck_style", "card_back", "title_face"]:
 				if (sv as Dictionary).get(k) is String:
 					e[k] = String((sv as Dictionary)[k])
 			if (sv as Dictionary).get("palette") is Array:
@@ -486,7 +486,7 @@ static func staging_of(plan: Dictionary) -> Dictionary:
 	var contents := str(st.get("contents", "file")).strip_edges().to_lower()
 	var pace := str(st.get("pace", "reflective")).strip_edges().to_lower()
 	var objects: Array = []
-	for item in st.get("keepsakes", []) if st.get("keepsakes") is Array else []:
+	for item: Variant in st.get("keepsakes", []) if st.get("keepsakes") is Array else []:
 		var name := str(item).strip_edges().to_lower()
 		if name in BOX_OBJECTS and objects.size() < 3:
 			objects.append(name)
@@ -519,7 +519,7 @@ static func cardless(plan: Dictionary) -> bool:
 ## place) -> the work, in the producer's words - empty for a plan with none, as every plan before the work was.
 static func work_of(plan: Dictionary) -> Dictionary:
 	var out := {}
-	for k in ["intro", "close"]:
+	for k: Variant in ["intro", "close"]:
 		var w := String(plan.get("work_" + k, "")).strip_edges() if plan.get("work_" + k) is String else ""
 		if not w.is_empty():
 			out[k] = w
@@ -589,11 +589,11 @@ static func written(look: Dictionary) -> bool:
 ## group's name when a printing is called that - or "" for the deck's own.
 static func series_of(look: Dictionary, card: Dictionary) -> String:
 	var names: Array = []
-	for s in look.get("series", []) if look.get("series") is Array else []:
+	for s: Variant in look.get("series", []) if look.get("series") is Array else []:
 		if s is Dictionary and not str((s as Dictionary).get("name", "")).strip_edges().is_empty():
 			names.append(str((s as Dictionary)["name"]).strip_edges())
-	for want in [str(card.get("series", "")), str(card.get("group", ""))]:
-		for n in names:
+	for want: String in [str(card.get("series", "")), str(card.get("group", ""))]:
+		for n: Variant in names:
 			if String(n).to_lower() == want.strip_edges().to_lower() and not want.strip_edges().is_empty():
 				return String(n)
 	return ""
@@ -612,10 +612,10 @@ static func look_of(look: Dictionary, card: Dictionary) -> Dictionary:
 	if name.is_empty():
 		return look
 	var out := look.duplicate(true)
-	for s in look["series"]:
+	for s: Variant in look["series"]:
 		if not (s is Dictionary) or str((s as Dictionary).get("name", "")).strip_edges() != name:
 			continue
-		for k in (s as Dictionary):
+		for k: Variant in (s as Dictionary):
 			var v: Variant = (s as Dictionary)[k]
 			if k == "name":
 				continue
@@ -641,7 +641,7 @@ static func sanitize_table(spec: Dictionary, look: Dictionary) -> Dictionary:
 	var out := Props.sanitize(spec, look.get("palette", FALLBACK_PALETTE) if look.get("palette") is Array else FALLBACK_PALETTE)
 	var things: Array = []
 	var lit := 0
-	for t in (out["things"] as Array).slice(0, MAX_THINGS):
+	for t: Variant in (out["things"] as Array).slice(0, MAX_THINGS):
 		var thing: Dictionary = t
 		var place := String(thing.get("place", "")).strip_edges().to_lower()
 		thing["place"] = place if ZONES.has(place) else "back"
@@ -659,7 +659,7 @@ static func sanitize_table(spec: Dictionary, look: Dictionary) -> Dictionary:
 		var holds: bool = thing.get("holds_cards") == true and not things.any(func(o: Variant) -> bool: return bool((o as Dictionary).get("holds_cards", false)))
 		thing["holds_cards"] = holds
 		var flames := 0
-		for p in thing["parts"]:
+		for p: Variant in thing["parts"]:
 			var n := Props.flames_of(p as Dictionary)
 			if n == 0:
 				continue
@@ -704,19 +704,19 @@ static func sanitize_table(spec: Dictionary, look: Dictionary) -> Dictionary:
 ## the thing stands on the table: a support set aside or taken off lets what was on it stand where it is written.
 static func rests(things: Array) -> void:
 	var names := {}
-	for t in things:
+	for t: Variant in things:
 		var nm := String((t as Dictionary).get("name", ""))
 		if not nm.is_empty() and not names.has(nm.to_lower()):
 			names[nm.to_lower()] = nm
 	var bases := {}
-	for t in things:
+	for t: Variant in things:
 		var d: Dictionary = t
 		var want := String(d["on"]).strip_edges() if d.get("on") is String else ""
 		var nm := String(names.get(want.to_lower(), ""))
 		d.erase("on")
 		if nm.is_empty() or nm == String(d.get("name", "")) or Props.draped(d) or d.get("holds_cards") == true:
 			continue
-		for o in things:
+		for o: Variant in things:
 			if String((o as Dictionary).get("name", "")) == nm and not Props.draped(o) and (o as Dictionary).get("holds_cards") \
 				!= true:
 				d["on"] = nm
@@ -724,7 +724,7 @@ static func rests(things: Array) -> void:
 		if d.has("on"):
 			bases[String(d.get("name", ""))] = nm
 	# a circle: the first thing found in it stands on the table
-	for t in things:
+	for t: Variant in things:
 		var d: Dictionary = t
 		var me := String(d.get("name", ""))
 		var seen := {}
@@ -737,7 +737,7 @@ static func rests(things: Array) -> void:
 			seen[cur] = true
 			cur = String(bases.get(cur, ""))
 	# ...and a stack too high: what would stand past the most stands on the table
-	for t in things:
+	for t: Variant in things:
 		var d: Dictionary = t
 		var high := 1
 		var cur := String(d.get("on", ""))
@@ -787,7 +787,7 @@ static func clear_of(slots: Array, card: Vector2, keep_out: Rect2) -> Vector2:
 	# (stepping back), one past its far side (stepping aside)
 	var front := false
 	var beyond := false
-	for sl in slots:
+	for sl: Variant in slots:
 		var r := footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), card)
 		var x_over := r.position.x < keep_out.end.x and r.end.x > keep_out.position.x
 		var z_over := r.position.y < keep_out.end.y and r.end.y > keep_out.position.y

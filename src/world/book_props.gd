@@ -47,7 +47,7 @@ static func for_note(ctx: Dictionary) -> BookProps:
 
 ## The role format [param key]'s bound book plays; "" where its definition has no bound book, or it plays no role.
 static func role_of(key: String) -> String:
-	for p in (Format.REGISTRY.get(key, {}) as Dictionary).get("parts", []):
+	for p: Variant in (Format.REGISTRY.get(key, {}) as Dictionary).get("parts", []):
 		if p is Dictionary and String((p as Dictionary).get("part", "")) == PART:
 			var told: Dictionary = (p as Dictionary).get("settings", {}) if (p as Dictionary).get("settings") is Dictionary \
 				else {}
@@ -176,7 +176,7 @@ func wears() -> String:
 	var thing: Dictionary = _spec(make_of())[1]
 	var own := PropMakes.faces_of(thing.get("parts", []) if thing.get("parts") is Array else []).has("cover")
 	var said := PackedStringArray()
-	for nm in BookMake.WORDS:
+	for nm: Variant in BookMake.WORDS:
 		said.append("`%s` \"%s\"" % [nm, String(c.get(nm, ""))])
 	var out := PackedStringArray(["THE SHOW DRESSES THIS BOOK, and the pictures show it dressed. It lies open on its cover, so the "
 		+ "last picture shows it turned over: its cover as a reader sees it, the front board at the right. Its lettered faces say the note's "
@@ -248,7 +248,7 @@ func cover() -> Dictionary:
 	var doc: Dictionary = _panel.call("book_words")
 	_cover = BoundBookPart.cover_words(doc)
 	_cover["file"] = ""
-	for im in Format.pictures_of(_format, String(doc.get("source", "")), _note):
+	for im: Variant in Format.pictures_of(_format, String(doc.get("source", "")), _note):
 		if String((im as Dictionary).get("placement", "")) == Illustrations.COVER:
 			_cover["file"] = Illustrations.path_for(String((im as Dictionary).get("key", "")))
 			break
@@ -268,7 +268,7 @@ func _told(field: String) -> Variant:
 	var v: Variant = _rows.value(PART, field) if _rows != null else null
 	if v != null:
 		return v
-	for p in (Format.REGISTRY.get(_format, {}) as Dictionary).get("parts", []):
+	for p: Variant in (Format.REGISTRY.get(_format, {}) as Dictionary).get("parts", []):
 		if p is Dictionary and String((p as Dictionary).get("part", "")) == PART \
 			and (p as Dictionary).get("settings") is Dictionary \
 				and ((p as Dictionary)["settings"] as Dictionary).has(field):
@@ -317,7 +317,7 @@ static func lay_cover(b: Dictionary, c: Dictionary) -> void:
 		c.get("shift", Vector2.ZERO), BoundBookPart.PLATE_GAP)
 	(b["node"] as Node3D).add_child(plate)
 	var rig := PropRig.new(b)
-	for nm in BookMake.WORDS:
+	for nm: Variant in BookMake.WORDS:
 		var w := rig.say(nm, String(c.get(nm, "")))
 		if w != null:
 			w.stand_off(BoundBookPart.words_off(frame.basis.x.length()))

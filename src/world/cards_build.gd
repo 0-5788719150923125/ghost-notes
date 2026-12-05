@@ -22,7 +22,7 @@ var _probe_nudge := 1.0
 ## tables the same but for those are one table to build ([method _poll_pictures]).
 static func _bare(spec: Dictionary) -> String:
 	var t := spec.duplicate(true)
-	for k in ["effects", "sound", SetSurroundings.ASIDE]:
+	for k: Variant in ["effects", "sound", SetSurroundings.ASIDE]:
 		t.erase(k)
 	return JSON.stringify(t, "", true)
 
@@ -63,7 +63,7 @@ func _build_table(spec: Dictionary = {}) -> void:
 	name_card.queue_redraw()
 	# The things stood round the cards by the table's set ([SetPart], its generator [CardsSet]): the deck box first, the card
 	# table's own
-	tp.format.part_by("set").stand_now({"spec": spec, "seed": tp._plan.seed_value, "plan": tp._plan, "top": tp._top,
+	(tp.format.part_by("set") as SetPart).stand_now({"spec": spec, "seed": tp._plan.seed_value, "plan": tp._plan, "top": tp._top,
 		"top_o": tp._top_o,
 		"fov": tp._cam.fov, "root": tp._props, "heat": tp._light_part.heat_cell, "breathe": tp._breathe,
 		"placer": tp._things_part, "stand_first": func(things: Array, built: Array, placer: CardsThings) -> void:
@@ -84,7 +84,7 @@ func _build_table(spec: Dictionary = {}) -> void:
 func _set_bounds() -> AABB:
 	var bounds: AABB = tp._furniture.get("bounds",
 		AABB(Vector3(-CardsPart.TABLE.x * 0.5, -CardsPart.TABLE.y, CardsPart.TABLE_Z - CardsPart.TABLE.z * 0.5), CardsPart.TABLE))
-	for th in tp._things_part.on_table:
+	for th: Variant in tp._things_part.on_table:
 		bounds = bounds.merge((th as Dictionary)["box"] as AABB)
 	return bounds
 
@@ -107,11 +107,13 @@ func _build_work(spec: Dictionary) -> void:
 	_ink_json()
 	tp._tw.tune = WorkTune.sanitize(tp._plan.pay.get("tune", {}))["values"]
 	_skin_picture()
-	tp.format.part_by("work").build_written(raw, beats, spec.get("sound", {}) if spec.get("sound") is Dictionary else {})
+	(tp.format.part_by("work") as WorkPart).build_written(raw, beats, spec.get("sound", {}) if spec.get("sound") is Dictionary
+		else {})
 	for n in tp._work.notes:
 		print("ghost: card table - work: %s" % n)
 	if not tp._sched.is_empty():
-		tp.format.part_by("work").place_written(tp._sched, tp._plan.parse, tp._follow.said0, tp._follow.said1, tp._est, tp._now)
+		(tp.format.part_by("work") as WorkPart).place_written(tp._sched, tp._plan.parse, tp._follow.said0, tp._follow.said1,
+			tp._est, tp._now)
 	tp._acts_raw = raw
 	tp.hide_idle(spec)
 

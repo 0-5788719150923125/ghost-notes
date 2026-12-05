@@ -48,7 +48,7 @@ static func seeing(root: String) -> LibraryProps:
 
 func offers() -> Array:
 	var out: Array = []
-	for e in entries():
+	for e: Variant in entries():
 		var ed: Dictionary = e
 		if bool(ed["draft"]):
 			continue
@@ -60,7 +60,7 @@ func offers() -> Array:
 			"tip": " ".join(PackedStringArray(ThingLibrary._traits(ed))), "picture": pictures.image(h),
 			"verbs": [{"key": "forget", "label": "Remove", "tip": "Take it out of your library, to the trash."}]})
 	var kept := kept_by_hash()
-	for s in seen_list():
+	for s: Variant in seen_list():
 		var sd: Dictionary = s
 		var as_kept := String(kept.get(String(sd["hash"]), ""))
 		var line := String(sd["line"])
@@ -190,8 +190,8 @@ func entries() -> Array:
 		_library = held.duplicate(true)
 		_kept_by = {}
 		_held_by = {}
-		for e in _library:
-			for h in ThingLibrary.hashes_of(e):
+		for e: Variant in _library:
+			for h: Variant in ThingLibrary.hashes_of(e):
 				_held_by[String(h)] = String((e as Dictionary)["name"])
 				if not bool((e as Dictionary)["draft"]):
 					_kept_by[String(h)] = String((e as Dictionary)["name"])
@@ -200,7 +200,7 @@ func entries() -> Array:
 
 ## The prop kept as [param name], {} for none.
 func entry(name: String) -> Dictionary:
-	for e in entries():
+	for e: Variant in entries():
 		if String((e as Dictionary)["name"]) == name:
 			return e
 	return {}
@@ -279,7 +279,7 @@ static func seen_in(root: String) -> Array:
 	tables.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) > int(b[0]))
 	var out: Array = []
 	var had := {}
-	for tb in tables:
+	for tb: Variant in tables:
 		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(tb[1])))
 		if not (raw is Dictionary):
 			continue

@@ -143,7 +143,7 @@ func _step_rows() -> Array:
 	row.open = not PopupEngineer.busy(note)
 	row.redo = _engineer
 	var rows: Array = [row]
-	for im in _layer_pictures():
+	for im: Variant in _layer_pictures():
 		var d: Dictionary = im
 		var r := PipelineRow.new("popup:" + String(d["key"]), "Scene %d, %s" % [int(d["scene"]) + 1, String(d["layer"])],
 			"Layers")
@@ -178,7 +178,7 @@ class Section extends PipelineSection:
 		if not card._stood():
 			card._engineer()
 			return
-		for im in card._unpainted():
+		for im: Variant in card._unpainted():
 			Illustrations.generate({"key": im["key"], "prompt": im["prompt"], "placement": im["placement"]})
 
 	func make_tip() -> String:
@@ -250,18 +250,18 @@ class Pieces extends PropSection:
 		var design := card._design_held()
 		if _from is Dictionary and is_same(_from, design):
 			# (each painting small, as it is read or painted again: [StickerThumbs])
-			for r in _rows:
+			for r: Variant in _rows:
 				r["picture"] = _thumbs.of(String(_files.get(String(r["key"]), "")))
 			return _rows
 		_from = design
 		_rows = []
 		_files = {}
-		for l in PopupDesign.layers_of(design):
+		for l: Variant in PopupDesign.layers_of(design):
 			var d: Dictionary = l
 			var role := String(d["role"])
 			var fields := PopupDesign.hand_fields(role)
 			var hand: Variant = PopupDesign.layer_of(design, int(d["scene"]), String(d["layer"])).get("hand")
-			for f in fields:
+			for f: Variant in fields:
 				fields[f]["default"] = PopupDesign.hand_now(design, int(d["scene"]), String(d["layer"]), String(f))
 			var key := "%d:%s" % [int(d["scene"]), String(d["layer"])]
 			_files[key] = Illustrations.path_for(String(d["key"]))
@@ -273,7 +273,7 @@ class Pieces extends PropSection:
 				"fields": fields, "values": (hand as Dictionary).duplicate() if hand is Dictionary else {}, "verbs": []})
 		_groups = []
 		var seen := {}
-		for r in _rows:
+		for r: Variant in _rows:
 			var g := String(r["group"])
 			if not seen.has(g):
 				seen[g] = true

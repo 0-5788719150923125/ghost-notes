@@ -86,10 +86,10 @@ static var _by_symbol := {}
 ## voice's IPA symbols - or "" for none (a mark, a pause).
 static func class_of(phone: String) -> String:
 	if _by_symbol.is_empty():
-		for k in REGISTRY:
-			for p in (REGISTRY[k] as Dictionary)["arpabet"]:
+		for k: Variant in REGISTRY:
+			for p: Variant in (REGISTRY[k] as Dictionary)["arpabet"]:
 				_by_symbol[String(p)] = k
-			for p in (REGISTRY[k] as Dictionary)["ipa"]:
+			for p: Variant in (REGISTRY[k] as Dictionary)["ipa"]:
 				_by_symbol[String(p)] = k
 	var p := phone.strip_edges()
 	if _by_symbol.has(p):
@@ -106,7 +106,7 @@ static func class_of(phone: String) -> String:
 ## The `range` of every class, as `actor.py visemes` takes them.
 static func ranges() -> Dictionary:
 	var out := {}
-	for k in REGISTRY:
+	for k: Variant in REGISTRY:
 		out[k] = {"range": (REGISTRY[k] as Dictionary)["range"]}
 	return out
 
@@ -118,7 +118,7 @@ static func targets(data: Variant) -> Dictionary:
 	if not (data is Dictionary):
 		return out
 	var cl: Dictionary = (data as Dictionary).get("classes", {}) if (data as Dictionary).get("classes") is Dictionary else {}
-	for k in cl:
+	for k: Variant in cl:
 		out[k] = PackedFloat32Array((cl[k] as Dictionary).get("blend", []))
 	return out
 
@@ -131,7 +131,7 @@ static func targets(data: Variant) -> Dictionary:
 ## Within a run of speech each phone runs on to the next; a gap of [constant REST_GAP] or more is a rest.
 static func timeline(phones: Array) -> Array:
 	var said: Array = []
-	for ph in phones:
+	for ph: Variant in phones:
 		var d: Dictionary = ph
 		var c := class_of(String(d.get("p", "")))
 		if c.is_empty():
@@ -189,7 +189,7 @@ static func blend_at(t: float, line: Array, targets: Dictionary, n: int, from :=
 	var out := PackedFloat32Array()
 	out.resize(n)
 	var total := 0.0
-	for p in pulls(t, line, from, rows):
+	for p: Variant in pulls(t, line, from, rows):
 		var shape: PackedFloat32Array = targets.get(String(p[1]), PackedFloat32Array())
 		if shape.size() != n:
 			continue
@@ -218,13 +218,13 @@ static func mix(t: float, line: Array, from := 0, rows: Dictionary = REGISTRY) -
 		var at := t + k * SMOOTH
 		var all := pulls(at, line, from, rows)
 		var total := 0.0
-		for p in all:
+		for p: Variant in all:
 			total += float(p[2])
-		for p in all:
+		for p: Variant in all:
 			var c := String(p[1])
 			out[c] = float(out.get(c, 0.0)) + g * float(p[2]) / total
 		weighed += g
-	for c in out:
+	for c: Variant in out:
 		out[c] = float(out[c]) / weighed
 	return out
 
@@ -240,13 +240,13 @@ static func strongest(t: float, line: Array, from := 0, rows: Dictionary = REGIS
 	var third := float(all[2][2]) if all.size() > 2 else 0.0
 	var out: Array = []
 	var total := 0.0
-	for p in all.slice(0, 2):
+	for p: Variant in all.slice(0, 2):
 		var w := (float(p[2]) - third) / first
 		if w > 1e-6:
 			out.append([int(p[0]), String(p[1]), w])
 			total += w
 	if total > 1.0:
-		for p in out:
+		for p: Variant in out:
 			p[2] = float(p[2]) / total
 		total = 1.0
 	if total < 1.0:

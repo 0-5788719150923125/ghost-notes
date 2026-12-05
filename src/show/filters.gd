@@ -24,20 +24,21 @@ class_name Filters
 ## through [method lens] ([method Director.pick]), and a thing drawn into the stage that must read straight
 ## (the opening's title) is laid with `shaders/fisheye_straight.gdshader`, told the amount by its format.
 ##
-## Adding a filter is a row of [constant REGISTRY], a `u_<key>` uniform and a block in
-## [code]shaders/stage_filter.gdshader[/code]; the controls are built off the registry. A key with no
-## matching uniform is a silent no-op in `set_shader_parameter`; the test reads the shader source and
-## fails on it.
+## Adding a filter is a row of [constant REGISTRY], a `u_<key>` uniform, a block in
+## [code]shaders/stage_filter.gdshader[/code] and a property of the `look` facet keyed alike, its label and
+## default the row's (`data/facets/look.json`, the Look card's rows; tests/show/facet_card_check.gd holds them
+## equal). A key with no matching uniform is a silent no-op in `set_shader_parameter`; the test reads the
+## shader source and fails on it.
 
 const SHADER := "res://shaders/stage_filter.gdshader"
 
 ## The registry, in pipeline order: one row a filter (next/structure.md).
 ##
-##   label    its name, on the Look card and in docs/filters.md
+##   label    its name, in docs/filters.md and the look said in a line ([method describe])
 ##   uniform  the shader uniform its amount drives
 ##   default  where its dial lands the first time it is switched on. Not 1.0: the top of every range is
 ##            deliberately too much, so an unfamiliar filter at full strength would read as broken.
-##   blurb    one line, for the checkbox's tooltip and docs/filters.md; one string literal, not a `+`
+##   blurb    one line, for docs/filters.md; one string literal, not a `+`
 ##            continuation, so docs.py reads it whole
 ##
 ## Keys are what `[director] filters` in `user://ghost.cfg` stores and what `--filter KEY=AMOUNT` takes.
@@ -79,7 +80,7 @@ static func sanitize(raw: Variant) -> Dictionary:
 	if (raw as Dictionary).has("grain") and not (raw as Dictionary).has("static"):
 		raw = (raw as Dictionary).duplicate()
 		raw["static"] = raw["grain"]
-	for k in REGISTRY:
+	for k: Variant in REGISTRY:
 		if not (raw as Dictionary).has(k):
 			continue
 		var v := clampf(float((raw as Dictionary)[k]), 0.0, 1.0)
@@ -108,7 +109,7 @@ static func apply(rect: CanvasItem, amounts: Dictionary, size: Vector2) -> void:
 		rect.material = mat
 	# Every uniform, every time, including those at zero: writing only the live ones leaves a filter
 	# just switched off burning at its old amount.
-	for k in REGISTRY:
+	for k: Variant in REGISTRY:
 		mat.set_shader_parameter(String(REGISTRY[k]["uniform"]), float(live.get(k, 0.0)))
 	# The dot lattice and the grain are sized in pixels, so they need the frame's real size; in UV a dot
 	# would get coarser as the window grows.
@@ -160,7 +161,7 @@ static func describe(amounts: Dictionary) -> String:
 	if live.is_empty():
 		return "none"
 	var parts: Array = []
-	for k in REGISTRY:
+	for k: Variant in REGISTRY:
 		if live.has(k):
 			parts.append("%s %d%%" % [Registry.label(REGISTRY, k), int(round(float(live[k]) * 100.0))])
 	return ", ".join(parts)

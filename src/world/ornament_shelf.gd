@@ -40,7 +40,7 @@ func offers() -> Array:
 		"line": "Say what it is like to the touch: a designer writes it, renders it on a bowl and a block and shows it to you.",
 		"tip": "Make a texture from your words - grain, pits, cracks, weave, scales. Each version the designer makes is kept; the one shown is used.",
 		"verbs": [{"key": "make", "label": "Make…", "tip": "Open a conversation with a designer about a new texture."}]}]
-	for e in OrnamentLibrary.entries():
+	for e: Variant in OrnamentLibrary.entries():
 		var ed: Dictionary = e
 		var name := String(ed["name"])
 		var n := (ed["versions"] as Array).size()
@@ -123,7 +123,7 @@ func _picture(code: String, kind: String) -> Variant:
 ## The swatches of offers [param keys], as [PropPictures] is asked for them: each `[hash, thing, materials]`.
 func pictured(keys: Array) -> Array:
 	var out: Array = []
-	for k in keys:
+	for k: Variant in keys:
 		if not String(k).begins_with("kept:"):
 			continue
 		var e := OrnamentLibrary.find(String(k).substr(5))

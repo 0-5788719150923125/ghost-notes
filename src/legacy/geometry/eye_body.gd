@@ -300,7 +300,7 @@ func _draw_iris(ci: CanvasItem, center: Vector2, ua: Vector2, va: Vector2, iris_
 		ci.draw_colored_polygon(_disc(center, ua, va, r, 44), Color.from_hsv(hh, sat, val, a))
 	# Radial fibers: a gently curved 3-point strand each.
 	var lw: float = maxf(0.8, iris_px * 0.014)
-	for f in _fibers:
+	for f: Variant in _fibers:
 		var ca: float = cos(f.a)
 		var sa: float = sin(f.a)
 		var perp_a: float = f.a + PI * 0.5
@@ -315,7 +315,7 @@ func _draw_iris(ci: CanvasItem, center: Vector2, ua: Vector2, va: Vector2, iris_
 			(0.30 + 0.4 * absf(float(f.shade))) * a)
 		ci.draw_polyline(PackedVector2Array([p_in, p_mid, p_out]), col, lw * float(f.w), true)
 	# Crypts: small dark notches around the collarette.
-	for c in _crypts:
+	for c: Variant in _crypts:
 		var cc := center + ua * (cos(c.a) * float(c.r)) + va * (sin(c.a) * float(c.r))
 		ci.draw_colored_polygon(_disc(cc, ua * float(c.size), va * float(c.size), 1.0, 12),
 			Color(0.04, 0.03, 0.03, float(c.dark) * a))
@@ -324,7 +324,7 @@ func _draw_iris(ci: CanvasItem, center: Vector2, ua: Vector2, va: Vector2, iris_
 
 
 func _draw_sclera_veins(ci: CanvasItem, center: Vector2, ua: Vector2, va: Vector2, a: float) -> void:
-	for fl in _flecks:
+	for fl: Variant in _flecks:
 		var r0: float = 1.25
 		var r1: float = 1.25 + float(fl.len)
 		var p0 := center + ua * (cos(fl.a) * r0) + va * (sin(fl.a) * r0)

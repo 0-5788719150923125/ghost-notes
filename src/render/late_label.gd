@@ -51,6 +51,6 @@ func _enter_tree() -> void:
 		return
 	label = Label3D.new()
 	label.name = "label"
-	for k in settings:
+	for k: Variant in settings:
 		label.set(String(k), settings[k])
 	add_child(label)

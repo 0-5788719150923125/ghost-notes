@@ -26,7 +26,7 @@ static func end_of(rule: Dictionary, half_w: float, x: float) -> float:
 ## the heap, else the first.
 static func laid(rule: Dictionary, node: Node3D, slot: Vector3, high: float, end: float, desk_y: float) -> Dictionary:
 	var out := {}
-	for lean in rule["leans"]:
+	for lean: Variant in rule["leans"]:
 		var baked := Fanfold.baked(scene(rule, node, slot, high, end, float(lean), desk_y))
 		if out.is_empty() or bool(baked["laid"]):
 			out = baked
@@ -86,7 +86,7 @@ static func swept(rule: Dictionary, baked: Dictionary, xf: Transform3D, slot: Ve
 	var size := sheet(rule)
 	var drape := float(rule["drape"])
 	for q in Fanfold.swept(baked):
-		for x in [-size.x * 0.5, size.x * 0.5]:
+		for x: Variant in [-size.x * 0.5, size.x * 0.5]:
 			var w := xf * (slot + Vector3(float(x), q.y, -q.x))
 			if q.x < end - drape:
 				over.append(w)

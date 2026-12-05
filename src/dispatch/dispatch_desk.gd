@@ -59,26 +59,26 @@ static func build(v: Dictionary, seed: int) -> Node3D:
 	var panel_h := under - PANEL_FOOT
 	match String(v["base"]):
 		"pedestals":
-			for side in [-1.0, 1.0]:
+			for side: Variant in [-1.0, 1.0]:
 				_pedestal(root, side, v, frame, metal)
 			DispatchSet.put(root, DispatchSet.box(Vector3(w - 1.0, panel_h, 0.025)), frame,
 				Vector3(0, PANEL_FOOT + panel_h * 0.5, far + 0.08))
 		"pedestal":
 			_pedestal(root, 1.0, v, frame, metal)
-			for z in [near - LEG_IN - LEG * 0.5, far + LEG_IN + LEG * 0.5]:
+			for z: Variant in [near - LEG_IN - LEG * 0.5, far + LEG_IN + LEG * 0.5]:
 				_leg(root, Vector2(-w * 0.5 + LEG_IN + LEG * 0.5, z), frame, under)
 			DispatchSet.put(root, DispatchSet.box(Vector3(w - 0.6, panel_h, 0.025)), frame,
 				Vector3(-0.24, PANEL_FOOT + panel_h * 0.5, far + 0.08))
 		_:
-			for sx in [-1.0, 1.0]:
-				for z in [near - LEG_IN - LEG * 0.5, far + LEG_IN + LEG * 0.5]:
+			for sx: Variant in [-1.0, 1.0]:
+				for z: Variant in [near - LEG_IN - LEG * 0.5, far + LEG_IN + LEG * 0.5]:
 					_leg(root, Vector2(sx * (w * 0.5 - LEG_IN - LEG * 0.5), z), frame, under)
 			# the apron under the top, round all four sides, hung from its underside
 			var inner := Vector2(w - 2.0 * LEG_IN, d - 2.0 * LEG_IN)
 			var ay := under - APRON * 0.5
 			DispatchSet.put(root, DispatchSet.box(Vector3(inner.x, APRON, 0.02)), frame, Vector3(0, ay, near - LEG_IN - 0.01))
 			DispatchSet.put(root, DispatchSet.box(Vector3(inner.x, APRON, 0.02)), frame, Vector3(0, ay, far + LEG_IN + 0.01))
-			for sx in [-1.0, 1.0]:
+			for sx: Variant in [-1.0, 1.0]:
 				DispatchSet.put(root, DispatchSet.box(Vector3(0.02, APRON, inner.y)), frame,
 					Vector3(sx * (w * 0.5 - LEG_IN - 0.01), ay, mid.y))
 	return root

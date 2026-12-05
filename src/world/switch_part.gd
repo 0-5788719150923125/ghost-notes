@@ -94,7 +94,7 @@ func look_key(a: Dictionary) -> String:
 ## The spare things a read script [param parsed] works, which cannot be taken off ([method ScriptWalk.gather]): the switch, where
 ## it is thrown.
 static func works(parsed: Dictionary) -> Dictionary:
-	for a in parsed.get("actions", []):
+	for a: Variant in parsed.get("actions", []):
 		if String((a as Dictionary)["kind"]) == "switch":
 			return {"switch": true}
 	return {}

@@ -33,13 +33,13 @@ var _sharp := 0.0
 const FIELDS := {
 	"form": {"label": "Form", "type": "choice", "options": "FORMS", "default": null,
 		"blurb": "The contour's family of shape: a star, a flower, a ripple, a cog or a soft polygon."},
-	"rings": {"label": "Rings", "type": "num", "range": [1, 5], "default": null,
+	"rings": {"label": "Rings", "type": "whole", "range": [1, 5], "default": null,
 		"blurb": "How many contours are stacked inside one another in the rosette."},
-	"size": {"label": "Size", "type": "num", "range": [0.18, 0.40], "default": null,
+	"size": {"label": "Size", "type": "number", "range": [0.18, 0.40], "default": null,
 		"blurb": "How large the rosette is in the frame."},
-	"line_width": {"label": "Line width", "type": "num", "range": [1.0, 4.0], "default": null,
+	"line_width": {"label": "Line width", "type": "number", "range": [1.0, 4.0], "default": null,
 		"blurb": "How thick the rosette's lines are drawn."},
-	"spin": {"label": "Spin", "type": "num", "range": [-0.10, 0.10], "default": null,
+	"spin": {"label": "Spin", "type": "number", "range": [-0.10, 0.10], "default": null,
 		"blurb": "How fast the rosette turns, and which way."},
 }
 

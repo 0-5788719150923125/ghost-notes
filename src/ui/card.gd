@@ -150,9 +150,11 @@ func _lay_out() -> void:
 	queue_redraw()
 
 
-## [param c] on its title bar, after what is there.
-func add_title_bar_control(c: Control) -> void:
+## [param c] on its title bar, after what is there - or, [param after_name], straight after the card's name.
+func add_title_bar_control(c: Control, after_name := false) -> void:
 	_bar_row.add_child(c)
+	if after_name:
+		_bar_row.move_child(c, 1)
 
 
 func _set_hover(on: bool) -> void:
@@ -201,7 +203,7 @@ static func toggle_look(b: Button, family: StringName, text: String) -> void:
 	off_hover.bg_color = Color(col, 0.18)
 	var on_hover := on.duplicate() as StyleBoxFlat
 	on_hover.bg_color = col
-	for st in ["normal", "disabled", "focus"]:
+	for st: Variant in ["normal", "disabled", "focus"]:
 		b.add_theme_stylebox_override(st, off)
 	b.add_theme_stylebox_override("hover", off_hover)
 	b.add_theme_stylebox_override("pressed", on)

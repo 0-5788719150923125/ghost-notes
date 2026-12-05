@@ -71,15 +71,15 @@ var _twist_speed := 0.2
 const FIELDS := {
 	"ring": {"label": "Ring", "type": "choice", "options": "RINGS", "default": null,
 		"blurb": "How the panels stand in their ring: evenly spaced, woven in and out of the circle, stepped at alternating heights, or scalloped with a little of both."},
-	"ring_size": {"label": "Ring size", "type": "num", "range": [1.9, 2.8], "default": null,
+	"ring_size": {"label": "Ring size", "type": "number", "range": [1.9, 2.8], "default": null,
 		"blurb": "How wide the ring of panels is."},
-	"panel_width": {"label": "Panel width", "type": "num", "range": [0.09, 0.17], "default": null,
+	"panel_width": {"label": "Panel width", "type": "number", "range": [0.09, 0.17], "default": null,
 		"blurb": "How wide each panel is."},
-	"panel_height": {"label": "Panel height", "type": "num", "range": [0.22, 0.70], "default": null,
+	"panel_height": {"label": "Panel height", "type": "number", "range": [0.22, 0.70], "default": null,
 		"blurb": "How tall each panel is, from stubby tiles to tall blades."},
-	"slide": {"label": "Slide", "type": "num", "range": [0.55, 1.20], "default": null,
+	"slide": {"label": "Slide", "type": "number", "range": [0.55, 1.20], "default": null,
 		"blurb": "How far each panel slides up and down with the music."},
-	"panels": {"label": "Panels", "type": "num", "range": [14, 72], "default": null,
+	"panels": {"label": "Panels", "type": "whole", "range": [14, 72], "default": null,
 		"blurb": "How many panels stand in the ring."},
 }
 

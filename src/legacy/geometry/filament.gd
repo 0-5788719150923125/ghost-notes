@@ -58,7 +58,7 @@ static func grow(variant: String, origin: Vector2, heading: float, length: float
 		cfg["bias_ang"] = bias_ang_override
 	f._build(origin, heading, length / float(maxi(1, steps)), width, 0, steps, cfg, flow, rng, 0.0)
 	if f._total > 0.0:
-		for s in f.segs:
+		for s: Variant in f.segs:
 			s.born0 /= f._total
 			s.born1 /= f._total
 	return f
@@ -138,7 +138,7 @@ func draw_growing(ci: CanvasItem, u: float, grown: float, color_for: Callable,
 		tip: Color = Color(1, 1, 1, 0.9), jitter := 0.0, t := 0.0) -> void:
 	var maxd := float(maxi(1, _max_depth))
 	var i := 0
-	for s in segs:
+	for s: Variant in segs:
 		i += 1
 		if s.born0 > grown:
 			continue                                  # not yet reached by the front

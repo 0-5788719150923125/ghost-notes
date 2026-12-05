@@ -57,7 +57,7 @@ func show_plan(d: Dictionary) -> void:
 
 func _fit() -> void:
 	var k := _k()
-	for n in [_paper, _marks]:
+	for n: Variant in [_paper, _marks]:
 		(n as Node2D).scale = Vector2(k, k)
 		(n as Node2D).position = _offset()
 	_marks.queue_redraw()
@@ -101,7 +101,7 @@ static func at_cm(m: Vector2) -> Vector2:
 
 ## Thing [param name] drawn moved by [param by] meters, until the table stands again: its foot, box and middle.
 func shift(name: String, by: Vector2) -> void:
-	for t in data.get("things", []):
+	for t: Variant in data.get("things", []):
 		var d: Dictionary = t
 		if String(d.get("name", "")) != name:
 			continue
@@ -136,7 +136,7 @@ func _gui_input(event: InputEvent) -> void:
 			_drag = ""
 			if _now.distance_to(_grab) > 0.003:
 				var mid := Vector2.ZERO
-				for t in data.get("things", []):
+				for t: Variant in data.get("things", []):
 					if String((t as Dictionary).get("name", "")) == name:
 						mid = (t as Dictionary)["at"]
 				shift(name, _now - _grab)
@@ -154,7 +154,7 @@ func _gui_input(event: InputEvent) -> void:
 func _draw_marks(c: CanvasItem) -> void:
 	if _view.is_empty():
 		return
-	for t in data.get("things", []):
+	for t: Variant in data.get("things", []):
 		var d: Dictionary = t
 		var name := String(d.get("name", ""))
 		if name != selected and name != _drag:

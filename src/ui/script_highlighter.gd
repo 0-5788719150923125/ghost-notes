@@ -26,7 +26,7 @@ func _init(for_mode := "generative") -> void:
 			push_warning("ScriptHighlighter: the pattern for '%s' does not compile" % k)
 			continue
 		_rules.append({"re": re, "color": ScriptMarks.color_of(k),
-			"within": String(ScriptMarks.REGISTRY[k].get("within", ""))})
+			"within": String((ScriptMarks.REGISTRY[k] as Dictionary).get("within", ""))})
 
 
 ## Forget every line's colors. Wired to the text edit's own change signals in
@@ -43,7 +43,7 @@ func _update_cache() -> void:
 	var te := get_text_edit()
 	if te == null:
 		return
-	for sig in [te.text_changed, te.text_set]:
+	for sig: Variant in [te.text_changed, te.text_set]:
 		if not (sig as Signal).is_connected(invalidate):
 			(sig as Signal).connect(invalidate)
 	_version = -1
@@ -71,7 +71,7 @@ func _scan(te: TextEdit) -> void:
 	owner.fill(-1)
 	# a list item is a card, and a heading a suit, only inside the brief's deck (`within`)
 	var regions := {}
-	for r in _rules:
+	for r: Variant in _rules:
 		var name := String(r["within"])
 		if not name.is_empty() and not regions.has(name):
 			regions[name] = Manuscript.section_span(text, String(ScriptMarks.REGIONS[name]))

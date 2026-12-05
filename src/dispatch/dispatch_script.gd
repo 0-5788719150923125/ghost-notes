@@ -162,7 +162,7 @@ static func speakable(body: String, films := {}, sounds := {}) -> String:
 ## What each `play` mark of [param body] plays (a note's title, a video file's path), once each, in order.
 static func films_in(body: String) -> PackedStringArray:
 	var out := PackedStringArray()
-	for b in blocks(body):
+	for b: Variant in blocks(body):
 		if String((b as Dictionary)["kind"]) == "play":
 			var what := String((b as Dictionary)["what"])
 			if not what.is_empty() and not out.has(what):
@@ -207,7 +207,7 @@ static func sound_of(arg: String) -> String:
 	if SOUNDS.has(head):
 		return head
 	var words := " " + ScriptWalk.rx("[^a-z]+").sub(arg.to_lower(), " ", true) + " "
-	for k in SOUNDS:
+	for k: Variant in SOUNDS:
 		if words.contains(" %s " % String(k)):
 			return String(k)
 	return ""
@@ -252,14 +252,14 @@ static func wants_of(parsed: Dictionary, source: String) -> Dictionary:
 static func makes_of(dispatch: Dictionary) -> Dictionary:
 	var out := {}
 	var things: Dictionary = dispatch.get("things", {}) if dispatch.get("things") is Dictionary else {}
-	for role in things:
+	for role: Variant in things:
 		if PropMakes.valid_for(String(role), things[role]) and not (things[role] as Dictionary).is_empty():
 			out[String(role)] = (things[role] as Dictionary).duplicate(true)
 	var parts := {"desk": DeskMake.FIELDS, "roots": Roots.FIELDS, "phones": DispatchSet.PHONE_FIELDS,
 		"terminal_screen": DispatchSet.TERMINAL_FIELDS, "radar_screen": DispatchSet.RADAR_FIELDS,
 			"receiver_glow": DispatchSet.RECEIVER_FIELDS,
 		"feed_screen": DispatchSet.FEED_FIELDS}
-	for part in parts:
+	for part: Variant in parts:
 		var spec := Roll.clean_spec(parts[part], dispatch.get(part))
 		if not spec.is_empty():
 			out[part] = spec
@@ -286,7 +286,7 @@ static func mark_sound(c: ScriptWalk, _blk: Dictionary, _verb: String, arg: Stri
 	var key := sound_of(arg)
 	var made_key := SoundEffects.key_of(arg)
 	var secs := float(SOUNDS[key]["secs"]) if not key.is_empty() else SOUND_BARE
-	var tail := float(SOUNDS[key].get("tail", 0.0)) if not key.is_empty() else 0.0
+	var tail := float((SOUNDS[key] as Dictionary).get("tail", 0.0)) if not key.is_empty() else 0.0
 	var a := {"kind": "sound", "sound": key, "words": arg}
 	if c.sounds.has(made_key):
 		secs = float((c.sounds[made_key] as Dictionary).get("secs", secs))

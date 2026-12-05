@@ -91,7 +91,7 @@ static func view_of(key: String) -> String:
 static func order() -> PackedStringArray:
 	var out := PackedStringArray()
 	while out.size() < REGISTRY.size():
-		for k in REGISTRY:
+		for k: Variant in REGISTRY:
 			var from := String((REGISTRY[k] as Dictionary)["from"])
 			if not out.has(k) and (from.is_empty() or out.has(from)):
 				out.append(k)

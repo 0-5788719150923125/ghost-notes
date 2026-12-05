@@ -30,9 +30,7 @@ class_name Chrome
 ## - **provision**   - the notice at the top of the frame while ghost installs or updates its own
 ##                     dependencies (provisioner.gd).
 
-var exporter: Node
 var assistant: Node
-var feedback: Node
 var console: Node
 var transport: Node
 var provision: Node
@@ -86,16 +84,16 @@ func _ready() -> void:
 
 ## The row has stepped up or down: the furniture that stands on it follows.
 func _inset_changed() -> void:
-	for n in [exporter, assistant, console]:
+	for n: Node in [exporter, assistant, console]:
 		if n != null and n.has_method("set_bottom_inset"):
-			n.set_bottom_inset(bottom_inset)
+			n.call(&"set_bottom_inset", bottom_inset)
 	_place_environment()
 	_place_graphics()
 
 
 func _export_suppressed(on: bool) -> void:
 	if exporter != null and is_instance_valid(exporter):
-		exporter.suppressed = on
+		exporter.set(&"suppressed", on)
 
 
 # --- the Setup panel ----------------------------------------------------------------------------
@@ -229,7 +227,7 @@ func open_dex(on: bool) -> void:
 		add_child(dex)
 	if _dex_shelves.is_empty():
 		var shows := String((load(SHOWS) as GDScript).get("root"))
-		for path in DEX_SHELVES:
+		for path: Variant in DEX_SHELVES:
 			var shelf: Object = (load(path) as GDScript).new()
 			if "seen_root" in shelf:
 				shelf.set("seen_root", shows)
@@ -247,7 +245,7 @@ func attach_feedback() -> Node:
 	feedback = preload("res://src/app/feedback.gd").new()
 	add_child(feedback)
 	if assistant != null and is_instance_valid(assistant):
-		feedback.submitted.connect(assistant.enqueue)
+		feedback.connect(&"submitted", Callable(assistant, &"enqueue"))
 	return feedback
 
 
@@ -266,9 +264,3 @@ func transport_room() -> float:
 	return Transport.room()
 
 
-## Tear down the per-session console (the persistent pieces stay). Callers own the don't-yank-it-while-open
-## courtesy (see main._end_session).
-func detach_feedback() -> void:
-	if feedback != null and is_instance_valid(feedback):
-		feedback.queue_free()
-	feedback = null

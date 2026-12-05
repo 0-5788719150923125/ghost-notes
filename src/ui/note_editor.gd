@@ -113,7 +113,7 @@ func _build() -> void:
 	_bar = HBoxContainer.new()
 	_bar.add_theme_constant_override("separation", roundi(4 * s))
 	var bar_pad := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
+	for side: Variant in ["left", "right", "top", "bottom"]:
 		bar_pad.add_theme_constant_override("margin_" + side, roundi((10.0 if side in ["left", "right"] else 6.0) * s))
 	bar_pad.add_child(_bar)
 	_close = Button.new()
@@ -141,7 +141,7 @@ func _build() -> void:
 	title_edit = LineEdit.new()
 	title_edit.placeholder_text = "Title"
 	title_edit.add_theme_font_size_override("font_size", roundi(20 * s))
-	for state in ["normal", "focus", "read_only"]:
+	for state: Variant in ["normal", "focus", "read_only"]:
 		title_edit.add_theme_stylebox_override(state, StyleBoxEmpty.new())
 	title_edit.text_changed.connect(func(_t: String) -> void:
 		_title_dirty = true
@@ -162,7 +162,7 @@ func _build() -> void:
 	flat.content_margin_right = roundf(12 * s)
 	flat.content_margin_top = roundf(8 * s)
 	flat.content_margin_bottom = roundf(8 * s)
-	for state in ["normal", "focus", "read_only"]:
+	for state: Variant in ["normal", "focus", "read_only"]:
 		body.add_theme_stylebox_override(state, flat)
 	body.add_theme_color_override("background_color", Color(0, 0, 0, 0))
 	# the system keyboard comes up by itself for a TextEdit on a phone; no code of ours asks for it

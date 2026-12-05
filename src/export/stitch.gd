@@ -48,7 +48,7 @@ static func picture_args(stretch: String, out: String) -> PackedStringArray:
 ## What the concat demuxer reads: each part, in order.
 static func list_text(parts: Array) -> String:
 	var lines := PackedStringArray()
-	for p in parts:
+	for p: Variant in parts:
 		lines.append("file '%s'" % String(p).replace("'", "'\\''"))
 	return "\n".join(lines) + "\n"
 

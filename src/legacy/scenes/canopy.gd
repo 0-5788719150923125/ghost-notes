@@ -193,15 +193,15 @@ var _embed := 0.03
 const FIELDS := {
 	"season": {"label": "Season", "type": "choice", "options": "SEASONS", "default": null,
 		"blurb": "The time of year the wood is in - spring, summer, autumn or winter - which sets its colors, how thick the leaves are, which climates it may take and what drifts through the air."},
-	"ridges": {"label": "Ridges or valleys", "type": "num", "range": [-1.0, 0.55], "default": null,
+	"ridges": {"label": "Ridges or valleys", "type": "number", "range": [-1.0, 0.55], "default": null,
 		"blurb": "Whether the wood gathers down in the valleys or up along the ridges."},
-	"tree_line": {"label": "Tree line", "type": "num", "range": [0.55, 0.95], "default": null,
+	"tree_line": {"label": "Tree line", "type": "number", "range": [0.55, 0.95], "default": null,
 		"blurb": "How high up the hills the trees grow before the wood gives out."},
-	"trees": {"label": "Trees", "type": "num", "range": [260, 620], "default": null,
+	"trees": {"label": "Trees", "type": "whole", "range": [260, 620], "default": null,
 		"blurb": "How many trees the wood tries to grow on the hillside."},
-	"stands": {"label": "Stands", "type": "num", "range": [5, 14], "default": null,
+	"stands": {"label": "Stands", "type": "whole", "range": [5, 14], "default": null,
 		"blurb": "How many separate stands of trees the wood is gathered into."},
-	"gust": {"label": "Gust strength", "type": "num", "range": [0.10, 0.26], "default": null,
+	"gust": {"label": "Gust strength", "type": "number", "range": [0.10, 0.26], "default": null,
 		"blurb": "How hard each gust of wind bends the trees as it crosses the wood."},
 }
 
@@ -224,7 +224,7 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 	var land_cl: Array = TERRAINS[ttype]
 	var sea_cl: Array = sea["climates"]
 	var ok: Array = []
-	for c in land_cl:
+	for c: Variant in land_cl:
 		if sea_cl.has(c):
 			ok.append(c)
 	if ok.is_empty():
@@ -305,7 +305,7 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 			var crad: float = maxf(0.001, float(model["crown_r"]))
 			var csize := crad * rng.randf_range(float(fo["size"][0]), float(fo["size"][1]))
 			var lv: Array = model["leaves"]
-			for entry in lv:
+			for entry: Variant in lv:
 				var lf: Dictionary = entry
 				# The cluster, re-sized off the crown, keeping Branch3D's per-leaf variation.
 				lf["size"] = csize * rng.randf_range(0.72, 1.28)
@@ -571,12 +571,12 @@ func _place_tree(rng: RandomNumberGenerator, wx: float, wz: float, slope_min: fl
 		return false
 	var cx := int(floor(wx * inv_cell))
 	var cz := int(floor(wz * inv_cell))
-	for dz in [-1, 0, 1]:
-		for dx in [-1, 0, 1]:
+	for dz: Variant in [-1, 0, 1]:
+		for dx: Variant in [-1, 0, 1]:
 			var key := Vector2i(cx + dx, cz + dz)
 			if not cells.has(key):
 				continue
-			for o in (cells[key] as Array):
+			for o: Variant in (cells[key] as Array):
 				if (o as Vector2).distance_to(Vector2(wx, wz)) < guard:
 					return false                       # trees may crowd; they may not intersect
 	var key2 := Vector2i(cx, cz)
@@ -616,7 +616,7 @@ func _place_tree(rng: RandomNumberGenerator, wx: float, wz: float, slope_min: fl
 
 func _stand_names() -> PackedStringArray:
 	var out := PackedStringArray()
-	for st in _stands:
+	for st: Variant in _stands:
 		out.append(String((st as Dictionary)["arche"]))
 	return out
 
@@ -925,7 +925,7 @@ class CanopyJob:
 				_emit_tree(faces, trees[int(it["i"])], mode, dst, ldir)
 		faces = TriBatch.painter_sort(faces)
 		var tb := TriBatch.new()
-		for entry in faces:
+		for entry: Variant in faces:
 			var fc: Dictionary = entry
 			if fc.has("fan"):                                # a soft leaf mass / crown puff
 				tb.mark_run(false, RID())
@@ -965,7 +965,7 @@ class CanopyJob:
 	# One tree at LOD `mode`: 0 = articulated (tubes on heavy wood, ribbons on twigs, full foliage),
 	# 1 = ribbons with the finest order dropped and thinned foliage, 2 = a silhouette (trunk ribbon
 	# plus crown puffs).
-	func _emit_tree(faces: Array, tree_entry, mode: int, dst: float, ldir: Vector3) -> void:
+	func _emit_tree(faces: Array, tree_entry: Variant, mode: int, dst: float, ldir: Vector3) -> void:
 		var tr: Dictionary = tree_entry
 		var g := _grown(tr)
 		if g <= 0.02:
@@ -1107,7 +1107,7 @@ class CanopyJob:
 		# Rounder and wider-faceted than a leaf cluster, since it stands in for a whole crown (a
 		# five-point fan with a leaf's raggedness reads as a star). Same color as the near trees' foliage.
 		var cen: Vector3 = model["crown"]
-		for entry in puffs:
+		for entry: Variant in puffs:
 			var pf: Dictionary = entry
 			var pp: Vector3 = pf["p"]
 			var wp := _pose(pp, base, s, cy, sy, bend, inv_h)

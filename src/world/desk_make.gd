@@ -92,7 +92,7 @@ static func values_of(spec: Dictionary, own := {}) -> Dictionary:
 	if typeof(spec.get("seed")) in [TYPE_INT, TYPE_FLOAT]:
 		return Roll.values(FIELDS, set, int(spec["seed"]))
 	var out := {}
-	for k in FIELDS:
+	for k: Variant in FIELDS:
 		out[k] = set[k] if set.has(k) else own.get(k, (FIELDS[k] as Dictionary).get("default"))
 	return out
 
@@ -102,7 +102,7 @@ static func values_of(spec: Dictionary, own := {}) -> Dictionary:
 static func shown_for(spec: Dictionary, own := {}, keys: Array = []) -> Dictionary:
 	var now := values_of(spec, own)
 	var out := {}
-	for k in FIELDS:
+	for k: Variant in FIELDS:
 		if not keys.is_empty() and not k in keys:
 			continue
 		var row: Dictionary = (FIELDS[k] as Dictionary).duplicate()
@@ -173,7 +173,7 @@ static func surface_of(b: Dictionary) -> Dictionary:
 	var root: Node3D = b.get("node")
 	var box := AABB()
 	var found := false
-	for s in (b.get("solids", []) as Array):
+	for s: Variant in (b.get("solids", []) as Array):
 		var solid: Dictionary = s
 		# (a part's name as written, or where making it safe keeps it: its `work`)
 		var part: Dictionary = solid["part"]

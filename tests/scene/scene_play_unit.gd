@@ -243,5 +243,5 @@ func _declarations() -> void:
 				_ok(reached == options.size(), "%s: the seeds reach every %s (%d of %d)" % [name, key, reached, options.size()])
 				_ok((rows[key]["options"] as Array).front() == "", "%s: %s's row leaves it to the seed first" % [name, key])
 			else:
-				_ok(String(rows[key]["type"]) == "num" and rows[key]["default"] == row["range"],
+				_ok(String(rows[key]["type"]) == "sampled" and rows[key]["default"] == row["range"],
 					"%s: %s's row shows its range %s" % [name, key, str(row["range"])])

@@ -66,7 +66,7 @@ static func environment() -> Environment:
 
 ## The key, fill and rim ([constant LIGHTS]) added under [param root]; shadows reach [param reach] meters from the camera.
 static func light(root: Node3D, reach := 3.0) -> void:
-	for l in LIGHTS:
+	for l: Variant in LIGHTS:
 		var d := DirectionalLight3D.new()
 		d.rotation_degrees = l[0]
 		d.light_energy = float(l[1])

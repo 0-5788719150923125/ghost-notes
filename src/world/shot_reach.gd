@@ -62,7 +62,7 @@ static func gives(t: Dictionary, at: Transform3D, box: AABB, lit: bool, root: No
 static func frame_on_table(cam: Transform3D, fov: float, top: float) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var tn := tan(deg_to_rad(fov) * 0.5)
-	for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+	for corner: Variant in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		var dir := cam.basis * Vector3(corner.x * tn * ASPECT, corner.y * tn, -1.0)
 		var p: Vector3
 		if dir.y < -1e-4:
@@ -82,7 +82,7 @@ static func shadow_in_frame(corners: Array, top: float, light: Light3D, lt: Tran
 		var d := -lt.basis.z
 		if d.y > -0.02:
 			return false
-		for c in corners:
+		for c: Variant in corners:
 			var v: Vector3 = c
 			var q := v + d * ((v.y - top) / -d.y)
 			pts.append(Vector2(q.x, q.z))
@@ -91,7 +91,7 @@ static func shadow_in_frame(corners: Array, top: float, light: Light3D, lt: Tran
 		if l.y <= top:
 			return false
 		var mid := Vector3.ZERO
-		for c in corners:
+		for c: Variant in corners:
 			mid += c as Vector3
 		mid /= float(corners.size())
 		var reach := (light as OmniLight3D).omni_range if light is OmniLight3D \
@@ -100,7 +100,7 @@ static func shadow_in_frame(corners: Array, top: float, light: Light3D, lt: Tran
 			return false
 		if light is SpotLight3D and rad_to_deg((-lt.basis.z).angle_to(mid - l)) > (light as SpotLight3D).spot_angle:
 			return false
-		for c in corners:
+		for c: Variant in corners:
 			var v: Vector3 = c
 			if v.y >= l.y - 0.001:
 				pts.append(Vector2(v.x, v.z) + Vector2(v.x - l.x, v.z - l.z).normalized() * FAR)
@@ -130,7 +130,7 @@ static func shown(rect: Rect2) -> float:
 static func emits_of(parts: Variant) -> String:
 	if not (parts is Array):
 		return ""
-	for p in parts:
+	for p: Variant in parts:
 		if not (p is Dictionary):
 			continue
 		if (p as Dictionary).get("emits") is Dictionary:

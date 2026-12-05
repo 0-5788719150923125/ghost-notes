@@ -152,7 +152,7 @@ func _pt_pump() -> void:
 	if _pt_chunks.size() > POSE_CHUNK_KEEP:
 		var far := -1
 		var far_d := -1
-		for k in _pt_chunks:
+		for k: Variant in _pt_chunks:
 			var d: int = absi(int(k) - here)
 			if d > far_d:
 				far_d = d
@@ -322,7 +322,7 @@ func _pt_chunk_of(i: int) -> Dictionary:
 	if _pt_chunk_n <= 0:
 		return {}
 	var k := i / _pt_chunk_n
-	var c = _pt_chunks.get(k, null)
+	var c: Variant = _pt_chunks.get(k, null)
 	if c == null:
 		return {}
 	if i - k * _pt_chunk_n >= int(c["count"]):

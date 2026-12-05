@@ -156,5 +156,5 @@ func keep_draft(said := "") -> int:
 ## What polls every open design each frame.
 class Poller extends Node:
 	func _process(_delta: float) -> void:
-		for d in OrnamentDesign._open.values():
+		for d: Variant in OrnamentDesign._open.values():
 			(d as OrnamentDesign).poll()

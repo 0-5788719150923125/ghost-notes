@@ -508,7 +508,7 @@ func _process(_delta: float) -> void:
 ## What a refine placed, as a person reads it: each thing by its name and how it moved.
 static func _moved_text(moved: Variant) -> String:
 	var out := PackedStringArray()
-	for k in (moved as Dictionary if moved is Dictionary else {}):
+	for k: Variant in (moved as Dictionary if moved is Dictionary else {}):
 		out.append("the %s %s" % [String(k).replace("_", " "), _place_text((moved as Dictionary)[k])])
 	return "; ".join(out) if not out.is_empty() else "nothing moved"
 
@@ -518,7 +518,7 @@ static func _place_text(place: Variant) -> String:
 	var said := {"x": "across %s cm", "y": "up %s cm", "z": "toward you %s cm", "turn": "turned %s°", "tilt": "tipped %s°",
 		"roll": "leaned %s°", "scale": "sized %s×"}
 	var out := PackedStringArray()
-	for k in (place as Dictionary if place is Dictionary else {}):
+	for k: Variant in (place as Dictionary if place is Dictionary else {}):
 		if said.has(k):
 			out.append(String(said[k]) % str(snappedf(float(place[k]), 0.1)))
 	return ", ".join(out) if not out.is_empty() else "where the scene stands it"
@@ -552,7 +552,7 @@ func _show_versions() -> void:
 		if _named.editable else "Its name in this scene. Keep it in your library, or refine it, to rename it."
 	var vs := _pv.list(_kept) if _pv != null and not _kept.is_empty() else []
 	var many := vs.size() > 1
-	for c in [_prev, _ver, _next]:
+	for c: Variant in [_prev, _ver, _next]:
 		(c as Control).visible = many
 	var can := _pv != null and _sec is PropSection and _pv.refinable((_sec as PropSection).prop_of(_key))
 	var own := _sec is PropSection and (_sec as PropSection).refines(_key)

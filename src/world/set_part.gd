@@ -72,7 +72,8 @@ var stood := {}:
 	set(x):
 		stood = x
 		_over_time.clear()
-		for step in (x.get("generated", {}) as Dictionary).get("over_time", []) if x.get("generated") is Dictionary else []:
+		for step: Variant in (x.get("generated", {}) as Dictionary).get("over_time", []) if x.get("generated") is Dictionary \
+			else []:
 			if step is Callable:
 				_over_time.append(step)
 var _over_time: Array[Callable] = []   # what its generator made that changes over show time ([method pose])
@@ -94,7 +95,7 @@ func audit_things() -> Dictionary:
 	var out := {}
 	var rigs: Dictionary = stood.get("rigs", {})
 	var roles: Dictionary = stood.get("roles", {})
-	for k in rigs:
+	for k: Variant in rigs:
 		var rig: PropRig = rigs[k]
 		out[String(k)] = {"node": rig.node, "kind": String(roles.get(k, k)), "held": rig.held or _held_by_part(String(k))}
 	return out
@@ -122,7 +123,7 @@ func _held_by_part(key: String) -> bool:
 	return false
 
 
-func bind_captions(subs) -> bool:
+func bind_captions(subs: Variant) -> bool:
 	_subs = subs
 	_seen = -2
 	return false
@@ -142,7 +143,7 @@ var _settings_taken := false
 var _by_generator := false
 
 
-func advance(_features, _delta: float, _bookend: float) -> void:
+func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	_land()
 	# (a generated set is stood as its format hands it inputs, [method generate])
 	if not _settings_taken:
@@ -277,7 +278,7 @@ func _hold(on: bool) -> void:
 static func makes_of(block: Dictionary) -> Dictionary:
 	var out := {}
 	var m: Dictionary = block.get("makes", {}) if block.get("makes") is Dictionary else {}
-	for role in m:
+	for role: Variant in m:
 		if PropMakes.valid_for(String(role), m[role]) and not (m[role] as Dictionary).is_empty():
 			out[String(role)] = (m[role] as Dictionary).duplicate(true)
 	return out
@@ -295,7 +296,7 @@ static func stand(spec: Dictionary, seed: int, makes := {}, places := {}, inputs
 	root.name = "Set"
 	var out := {"root": root, "rigs": {}, "anchors": {}, "roles": {}}
 	_stand_things(spec, seed, makes, places, out)
-	for l in spec.get("lights", []):
+	for l: Variant in spec.get("lights", []):
 		_light(root, l as Dictionary)
 	return out
 
@@ -307,7 +308,7 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 	var rigs: Dictionary = out["rigs"]
 	var anchors: Dictionary = out["anchors"]
 	var roles: Dictionary = out["roles"]
-	for t in spec.get("things", []):
+	for t: Variant in spec.get("things", []):
 		var th: Dictionary = t
 		var key := String(th.get("key", th.get("role", "")))
 		var role := String(th.get("role", key))
@@ -318,7 +319,7 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 		var rig := PropRig.new(b)
 		# ...and its copies, each a thing of its own that may stand or lie elsewhere (`{key, lies}`, or a name alone)
 		var each: Array = [th]
-		for c in th.get("copies", []):
+		for c: Variant in th.get("copies", []):
 			var own := th.duplicate()
 			own.erase("copies")
 			own.merge(c if c is Dictionary else {"key": String(c)}, true)
@@ -360,7 +361,7 @@ static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places
 	var rigs := {}
 	var anchors := {}
 	var roles := {}
-	for t in got.get("things", []):
+	for t: Variant in got.get("things", []):
 		var th: Dictionary = t
 		var name := String(th["key"])
 		var r: PropRig = th["rig"] if th.get("rig") is PropRig else PropRig.new(th["made"])
@@ -488,7 +489,7 @@ static func _vec3(v: Variant) -> Vector3:
 ## The roles format [param key]'s set stands, in its order (each once).
 static func roles_of(key: String) -> Array:
 	var out: Array = []
-	for t in Format.part_settings(key, "set").get("things", []):
+	for t: Variant in Format.part_settings(key, "set").get("things", []):
 		var r := String((t as Dictionary).get("role", (t as Dictionary).get("key", "")))
 		if not out.has(r):
 			out.append(r)
@@ -511,7 +512,7 @@ static func build_of(key: String, makes := {}, places := {}) -> Dictionary:
 
 ## How high format [param key]'s things that lie until used lie (m): the first such thing's height, zero where none lies.
 static func shelf_of(key: String) -> float:
-	for t in Format.part_settings(key, "set").get("things", []):
+	for t: Variant in Format.part_settings(key, "set").get("things", []):
 		if (t as Dictionary).get("lies") is Array:
 			return _vec3((t as Dictionary)["lies"][0]).y
 	return 0.0
@@ -519,7 +520,7 @@ static func shelf_of(key: String) -> float:
 
 ## Where format [param key]'s set stands thing [param thing] (its `at`, a copy's own or its thing's), zero where it says nothing.
 static func at_of(key: String, thing: String) -> Vector3:
-	for t in SetPlaces.each_thing(Format.part_settings(key, "set").get("things", [])):
+	for t: Variant in SetPlaces.each_thing(Format.part_settings(key, "set").get("things", [])):
 		if String((t as Dictionary).get("key", "")) == thing:
 			return _vec3((t as Dictionary).get("at"))
 	return Vector3.ZERO
@@ -528,7 +529,7 @@ static func at_of(key: String, thing: String) -> Vector3:
 ## Each of format [param key]'s things that lies until used, by its name: `[place (m), degrees turned]`, as its set writes it.
 static func lies_of(key: String) -> Dictionary:
 	var out := {}
-	for t in SetPlaces.each_thing(Format.part_settings(key, "set").get("things", [])):
+	for t: Variant in SetPlaces.each_thing(Format.part_settings(key, "set").get("things", [])):
 		var l: Variant = (t as Dictionary).get("lies")
 		if l is Array:
 			out[String((t as Dictionary).get("key", ""))] = [_vec3(l[0]), _vec3(l[1])]

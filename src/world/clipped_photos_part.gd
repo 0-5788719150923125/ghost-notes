@@ -17,24 +17,32 @@ class_name ClippedPhotosPart
 ##
 ## Test: tests/format/notebook_check.gd; its pixels tests/format/book_look_probe.gd (`--format notebook`).
 
-var typeset: Object:
-	get:
-		if _typeset == null and format != null:
-			_typeset = format.answerer("the_pages")
-		return _typeset
-var _typeset: Object = null
-var bound: Object:
+var pages: TypesetPages
+var bound: FormatPart:
 	get:
 		if _bound == null and format != null:
 			_bound = format.answerer("the_bound_book")
 		return _bound
-var _bound: Object = null
-var drawn: Object:
+
+var _bound: FormatPart = null
+var drawn: FormatPart:
 	get:
 		if _drawn == null and format != null:
 			_drawn = format.answerer("the_page")
 		return _drawn
-var _drawn: Object = null
+
+var _drawn: FormatPart = null
+## ...and what the book and the page drawn share ([OpenBook], [PageDrawing]).
+var book: OpenBook
+var drawing: PageDrawing
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+func took_parts() -> void:
+	pages = format.asked("the_pages")
+	book = format.asked("the_bound_book")
+	drawing = format.asked("the_page")
+
 
 const PHOTO_PAPER := Color(0.97, 0.965, 0.95)
 const STEEL := Color(0.60, 0.62, 0.66)
@@ -85,21 +93,21 @@ func book_page_pad_bottom() -> float:
 	return 64.0
 
 
-func advance(_features, delta: float, _bookend: float) -> void:
+func advance(_features: Variant, delta: float, _bookend: float) -> void:
 	_peel_dt = delta
 
 
 func book_refresh_pages() -> void:
 	_tick_peel()
-	drawn._refresh_pages_own()
+	drawn.call(&"_refresh_pages_own")
 
 
 func _tick_peel() -> void:
-	if typeset._layout == null:
+	if pages.layout == null:
 		return
-	var r = typeset._reading()
+	var r := pages.reading()
 	var li := int(r["layout"]) if not r.is_empty() else -1
-	var now: float = typeset._subs.now() if typeset._subs != null and is_instance_valid(typeset._subs) else 0.0
+	var now := heard_now(pages.subs, 0.0)
 	var step := _peel_dt / PEEL_TIME
 	# The photos are put back before the leaf turns (a lifted photo on a turning leaf would vanish with
 	# it): as the voice nears the next spread every photo on this one is sent down, whatever its hold,
@@ -108,10 +116,10 @@ func _tick_peel() -> void:
 	var due := float(format.asked("book_turn_due", [], NAN))
 	var turning_soon: bool = due < PEEL_TIME + 0.4 if not is_nan(due) \
 		else (not r.is_empty() and _next_spread_in(r, now) < SETTLE_BEFORE_TURN)
-	for page in bound._needed_pages():
-		if page < 0 or page >= typeset._layout.pages.size():
+	for page: Variant in book.needed_pages():
+		if page < 0 or page >= pages.layout.pages.size():
 			continue
-		for im in (typeset._layout.pages[page] as Dictionary)["images"]:
+		for im: Variant in (pages.layout.pages[page] as Dictionary)["images"]:
 			var cover: Array = (im as Dictionary).get("cover", [-1, -1])
 			if int(cover[0]) < 0:
 				continue
@@ -121,7 +129,7 @@ func _tick_peel() -> void:
 			var early := now >= t0 - PEEL_TIME - PEEL_EARLY if t0 >= 0.0 else li >= lo - PEEL_LEAD
 			var at: float = _raised.get(st, NAN)
 			at = peel_latch(at, now, li, lo, int(cover[1]), early)
-			if turning_soon and page / 2 == bound._spread:
+			if turning_soon and page / 2 == book.spread:
 				at = NAN
 			if is_nan(at):
 				_raised.erase(st)
@@ -148,21 +156,21 @@ const SETTLE_BEFORE_TURN := BookKit.TURN_LEAD + PEEL_TIME + 0.4
 
 ## Seconds until the voice reaches the first word of the next spread, or INF if it is not known.
 func _next_spread_in(r: Dictionary, now: float) -> float:
-	var words: Array = typeset._subs.words
-	for i in range(int(r["sub"]) + 1, mini(typeset._map.size(), words.size())):
-		var m := int(typeset._map[i])
-		if m >= 0 and bound._spread_of_word(m) > bound._spread:
+	var words := heard_words(pages.subs)
+	for i in range(int(r["sub"]) + 1, mini(pages.map.size(), words.size())):
+		var m := pages.map[i]
+		if m >= 0 and pages.spread_of(m, book.spread) > book.spread:
 			return float((words[i] as Dictionary).get("t0", INF)) - now
 	return INF
 
 
 func book_turn_ready() -> bool:
-	if typeset._layout == null:
+	if pages.layout == null:
 		return true
-	for page in [bound._spread * 2, bound._spread * 2 + 1]:
-		if page < 0 or page >= typeset._layout.pages.size():
+	for page: Variant in [book.spread * 2, book.spread * 2 + 1]:
+		if page < 0 or page >= pages.layout.pages.size():
 			continue
-		for im in (typeset._layout.pages[page] as Dictionary)["images"]:
+		for im: Variant in (pages.layout.pages[page] as Dictionary)["images"]:
 			if float(_peel.get(int((im as Dictionary).get("stack", -1)), 0.0)) > 0.01:
 				return false
 	return true
@@ -171,10 +179,10 @@ func book_turn_ready() -> bool:
 ## When layout word [param li] starts being spoken, from the take's own timings, or -1 while
 ## the voice has not reached it in what has arrived so far.
 func _spoken_at(li: int) -> float:
-	if typeset._layout == null:
+	if pages.layout == null:
 		return -1.0
-	if float(typeset._lay_t0.get(li, -1.0)) >= 0.0:
-		return float(typeset._lay_t0[li])
+	if float(pages.lay_t0.get(li, -1.0)) >= 0.0:
+		return float(pages.lay_t0[li])
 	return -1.0
 
 
@@ -186,7 +194,7 @@ func release() -> void:
 	_reset_peel()
 
 
-func bind_captions(_subs) -> bool:
+func bind_captions(_subs: Variant) -> bool:
 	_reset_peel()
 	return false
 
@@ -197,20 +205,19 @@ func _reset_peel() -> void:
 
 
 func book_page_state(page: int) -> String:
-	if typeset._layout == null or page < 0 or page >= typeset._layout.pages.size():
+	if pages.layout == null or page < 0 or page >= pages.layout.pages.size():
 		return ""
 	var out := ""
-	for im in (typeset._layout.pages[page] as Dictionary)["images"]:
+	for im: Variant in (pages.layout.pages[page] as Dictionary)["images"]:
 		var st := int((im as Dictionary).get("stack", -1))
 		if st >= 0:
 			out += "%d:%.2f," % [st, snappedf(float(_peel.get(st, 0.0)), 0.02)]
 	return out
 
 
-
 func book_draw_image(ci: CanvasItem, im: Dictionary) -> void:
 	if not bool(im.get("photo", false)):
-		drawn._draw_image_own(ci, im)
+		drawn.call(&"_draw_image_own", ci, im)
 		return
 	var peel := smoothstep(0.0, 1.0, float(_peel.get(int(im.get("stack", -1)), 0.0)))
 	if peel > 0.01:
@@ -229,13 +236,13 @@ func book_draw_image(ci: CanvasItem, im: Dictionary) -> void:
 	ci.draw_rect(Rect2(-hs, rect.size), PHOTO_PAPER)
 	var b := BookKit.PHOTO_BORDER
 	var inner := Rect2(-hs + Vector2(b, b), rect.size - Vector2(b, b) * 2.0)
-	var tex = typeset._texture_for(String(im["key"]))
+	var tex := pages.pictures.texture_for(String(im["key"]))
 	if tex == null:
 		# Not yet taken: a blank print with what it will be written on it.
 		ci.draw_rect(inner, Color(0.80, 0.80, 0.79))
-		ci.draw_multiline_string(typeset._layout.face(0), inner.position + Vector2(18.0, 40.0),
+		ci.draw_multiline_string(pages.layout.face(0), inner.position + Vector2(18.0, 40.0),
 			String(im["prompt"]), HORIZONTAL_ALIGNMENT_LEFT, inner.size.x - 36.0, 24,
-			maxi(1, int((inner.size.y - 40.0) / 30.0)), Color(drawn._ink, 0.6))
+			maxi(1, int((inner.size.y - 40.0) / 30.0)), Color(drawing.ink, 0.6))
 	else:
 		var ts := Vector2(tex.get_size())
 		var want := inner.size.x / inner.size.y
@@ -247,7 +254,6 @@ func book_draw_image(ci: CanvasItem, im: Dictionary) -> void:
 		ci.draw_texture_rect_region(tex, inner, src)
 	ci.draw_rect(Rect2(-hs, rect.size), Color(0, 0, 0, 0.18), false, 1.2)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
 
 
 ## The curl's shadow outline, in the print's frame, grown by [param grow] px. Every point of the print
@@ -350,7 +356,7 @@ func _draw_curled(ci: CanvasItem, im: Dictionary, peel: float) -> void:
 	ci.draw_set_transform(c, ang, Vector2.ONE)
 	# The shadow is cast - see [method curl_shadow]
 	var fade := 1.0 - 0.45 * sin(theta * 0.5)
-	for g in [4.0, 0.0]:
+	for g: Variant in [4.0, 0.0]:
 		ci.draw_colored_polygon(curl_shadow(o, fold, side, a, us, zs, ph, ang, g),
 			Color(0, 0, 0, 0.07 * fade))
 	# the pinned part, flat
@@ -368,7 +374,7 @@ func _draw_curled(ci: CanvasItem, im: Dictionary, peel: float) -> void:
 			var ta := t0 + (1.0 - t0) * float(i) / float(N)
 			var tb := t0 + (1.0 - t0) * float(i + 1) / float(N)
 			var uv := PackedVector2Array()
-			for pt in [o + a * ta * length + side, o + a * ta * length - side,
+			for pt: Variant in [o + a * ta * length + side, o + a * ta * length - side,
 					o + a * tb * length - side, o + a * tb * length + side]:
 				uv.append(((pt as Vector2) + sz * 0.5) / sz)
 			var sh := 0.62 + 0.38 * cf
@@ -385,10 +391,10 @@ func _draw_curled(ci: CanvasItem, im: Dictionary, peel: float) -> void:
 ## has a different pin). [constant PIN] where there is no clip to measure.
 func _pin_of(im: Dictionary, c: Vector2, ang: float, a: Vector2, o: Vector2, length: float) -> float:
 	var clip: Dictionary = im.get("clip", {})
-	if clip.is_empty() and typeset._layout != null:
+	if clip.is_empty() and pages.layout != null:
 		# a stack is the chapter's own number, on one page: the print under the clip holds it
-		for pg in typeset._layout.pages:
-			for other in (pg as Dictionary)["images"]:
+		for pg: Variant in pages.layout.pages:
+			for other: Variant in (pg as Dictionary)["images"]:
 				if int((other as Dictionary).get("stack", -2)) == int(im.get("stack", -1)) \
 						and not ((other as Dictionary).get("clip", {}) as Dictionary).is_empty():
 					clip = other["clip"]
@@ -410,7 +416,7 @@ func _print_quad(ci: CanvasItem, tex: Texture2D, p0: Vector2, p1: Vector2, side:
 		return
 	var o := p0 - a * t0 * length
 	var uv := PackedVector2Array()
-	for pt in [o + a * t0 * length + side, o + a * t0 * length - side,
+	for pt: Variant in [o + a * t0 * length + side, o + a * t0 * length - side,
 			o + a * t1 * length - side, o + a * t1 * length + side]:
 		uv.append(((pt as Vector2) + sz * 0.5) / sz)
 	var col := Color(shade, shade, shade)
@@ -422,7 +428,7 @@ func _print_quad(ci: CanvasItem, tex: Texture2D, p0: Vector2, p1: Vector2, side:
 func _print_for(im: Dictionary) -> Texture2D:
 	var rect: Rect2 = im["rect"]
 	var key := String(im["key"])
-	var src_tex = typeset._texture_for(key)
+	var src_tex := pages.pictures.texture_for(key)
 	var ck := "%s|%d|%d|%s" % [key, int(rect.size.x), int(rect.size.y), src_tex != null]
 	if _prints_rev == Illustrations.revision and _prints.has(ck):
 		return _prints[ck]
@@ -436,7 +442,7 @@ func _print_for(im: Dictionary) -> Texture2D:
 	if src_tex == null:
 		img.fill_rect(Rect2i(b, b, iw, ih), Color(0.80, 0.80, 0.79))
 	else:
-		var pic = src_tex.get_image().duplicate()
+		var pic := src_tex.get_image().duplicate() as Image
 		pic.clear_mipmaps()
 		pic.convert(Image.FORMAT_RGBA8)
 		var ts := Vector2(pic.get_size())
@@ -463,17 +469,17 @@ func _print_for(im: Dictionary) -> Texture2D:
 ## shows it too, mirrored and only what shows from behind (see [method _clip_path]); that is how a
 ## right-hand page shows the clips of the pages still to come.
 func book_draw_overlay(ci: CanvasItem, pg: Dictionary) -> void:
-	for im in pg["images"]:
+	for im: Variant in pg["images"]:
 		var clip: Dictionary = (im as Dictionary).get("clip", {})
 		# past upright the photo lies over its clip, which _draw_curled has already put under it
 		var peel := smoothstep(0.0, 1.0, float(_peel.get(int((im as Dictionary).get("stack", -1)), 0.0)))
 		if not clip.is_empty() and peel <= 0.5:
 			_draw_clip(ci, clip["pos"], float(clip["angle"]))
-	var p = typeset._layout.pages.find(pg)
+	var p: Variant = pages.layout.pages.find(pg)
 	var other := _sheet_partner(p)
-	if other < 0 or other >= typeset._layout.pages.size():
+	if other < 0 or other >= pages.layout.pages.size():
 		return
-	for im in (typeset._layout.pages[other] as Dictionary)["images"]:
+	for im: Variant in (pages.layout.pages[other] as Dictionary)["images"]:
 		var clip: Dictionary = (im as Dictionary).get("clip", {})
 		if not clip.is_empty():
 			_draw_clip(ci, clip["pos"], float(clip["angle"]), true, true)
@@ -495,9 +501,9 @@ static func _sheet_partner(p: int) -> int:
 static func _clip_path(back: bool) -> Array:
 	var out: Array = []
 	var l := BookKit.CLIP_LEN
-	for path in _clip_path_raw(back):
+	for path: Variant in _clip_path_raw(back):
 		var flipped := PackedVector2Array()
-		for pt in path:
+		for pt: Variant in path:
 			flipped.append(Vector2(pt.x, l - pt.y))
 		out.append(_behind_the_edge(flipped, back))
 	return out
@@ -564,7 +570,7 @@ func _draw_clip(ci: CanvasItem, at: Vector2, ang: float, back := false, mirror :
 	var xf := Transform2D(ang, at)
 	if mirror:
 		xf = Transform2D(Vector2(-1, 0), Vector2(0, 1), Vector2(BookLayout.PAGE.x, 0)) * xf
-	for path in _clip_path(back):
+	for path: Variant in _clip_path(back):
 		ci.draw_set_transform_matrix(Transform2D(0.0, Vector2(3.0, 4.0)) * xf)
 		ci.draw_polyline(path, Color(0, 0, 0, 0.22), 4.2, true)
 		ci.draw_set_transform_matrix(xf)
@@ -572,8 +578,6 @@ func _draw_clip(ci: CanvasItem, at: Vector2, ang: float, back := false, mirror :
 		ci.draw_set_transform_matrix(Transform2D(0.0, Vector2(-0.7, -0.7)) * xf)
 		ci.draw_polyline(path, Color(0.93, 0.94, 0.96), 1.1, true)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
 
 
 # --- clips in the stacks ------------------------------------------------------------
@@ -588,8 +592,8 @@ var _clip_tex := {}               # back (bool) -> ViewportTexture
 
 
 func book_place_leaves() -> void:
-	bound._place_leaves_own()
-	if typeset._layout != _stack_layout:
+	bound.call(&"_place_leaves_own")
+	if pages.layout != _stack_layout:
 		_build_stack_clips()
 	_place_stack_clips()
 
@@ -604,7 +608,6 @@ func _clip_texture(back: bool) -> Texture2D:
 	vp.disable_3d = true
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var cv := ClipCanvas.new()
-	cv.format = self
 	cv.back = back
 	vp.add_child(cv)
 	add_child(vp)
@@ -613,12 +616,12 @@ func _clip_texture(back: bool) -> Texture2D:
 
 
 func _build_stack_clips() -> void:
-	for c in _stack_clips:
+	for c: Variant in _stack_clips:
 		(c["node"] as Node).queue_free()
 	_stack_clips = []
-	_stack_layout = typeset._layout
-	for p in typeset._layout.pages.size():
-		for im in (typeset._layout.pages[p] as Dictionary)["images"]:
+	_stack_layout = pages.layout
+	for p: int in pages.layout.pages.size():
+		for im: Variant in (pages.layout.pages[p] as Dictionary)["images"]:
 			var clip: Dictionary = (im as Dictionary).get("clip", {})
 			if clip.is_empty() or p < 1:
 				continue
@@ -627,26 +630,26 @@ func _build_stack_clips() -> void:
 			q.size = Vector2.ONE
 			m.mesh = q
 			m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			bound._root3.add_child(m)
+			book.root3.add_child(m)
 			_stack_clips.append({"node": m, "page": p, "clip": clip})
 
 
 func _place_stack_clips() -> void:
-	var d = bound._stack_depth
-	var turning = bound._turn_t >= 0.0
-	for c in _stack_clips:
+	var d := book.stack_depth
+	var turning := book.turn_t >= 0.0
+	for c: Variant in _stack_clips:
 		var m: MeshInstance3D = c["node"]
 		var p := int(c["page"])
 		var sheet := (p - 1) / 2            # pages 2k+1 and 2k+2 are sheet k
 		# the sheets in view are drawn by their leaves: the left's (spread-1), the right's (spread),
 		# and while a leaf turns, the one it uncovers
-		var shown := [bound._spread - 1, bound._spread]
+		var shown := [book.spread - 1, book.spread]
 		if turning:
-			shown.append(bound._turn_to)
+			shown.append(book.turn_to)
 		m.visible = not shown.has(sheet)
 		if not m.visible:
 			continue
-		var left = sheet < bound._spread
+		var left := sheet < book.spread
 		var up_page := sheet * 2 + 2 if left else sheet * 2 + 1   # the face that is up
 		var back := up_page != p
 		var clip: Dictionary = c["clip"]
@@ -663,11 +666,11 @@ func _place_stack_clips() -> void:
 		var k := 1.0 / BookLayout.PAGE.x
 		var wx := -(1.0 - center.x * k) if left else center.x * k
 		var wz := (center.y / BookLayout.PAGE.y - 0.5) * BookKit.PAGE_H
-		var n := maxi(1, bound._spread - 1) if left else maxi(1, typeset._layout.spreads() - bound._spread - 1)
-		var depth := (float(bound._spread - 1 - sheet) if left else float(sheet - bound._spread)) / float(n)
-		var top = d.x if left else d.z
-		var thick = d.y if left else d.w
-		var wy = top - clampf(depth, 0.0, 1.0) * (thick - 0.002) - 0.001
+		var n := maxi(1, book.spread - 1) if left else maxi(1, pages.layout.spreads() - book.spread - 1)
+		var depth := (float(book.spread - 1 - sheet) if left else float(sheet - book.spread)) / float(n)
+		var top := d.x if left else d.z
+		var thick := d.y if left else d.w
+		var wy := top - clampf(depth, 0.0, 1.0) * (thick - 0.002) - 0.001
 		var w := 72.0 / 2.0 * k
 		var h := 320.0 / 2.0 * k
 		# the quad faces +Z; lay it face up, its x along the clip's x and its v down its length
@@ -686,7 +689,7 @@ func _place_stack_clips() -> void:
 			m.material_override = mat
 			m.set_meta("back", back)
 		# a read sheet lies in the left half, which folds with the front cover
-		var parent: Node = bound._pivot if left else bound._root3
+		var parent: Node = book.pivot if left else book.root3
 		if m.get_parent() != parent:
 			m.reparent(parent, false)
 
@@ -694,12 +697,11 @@ func _place_stack_clips() -> void:
 ## Draws one clip, front or back, into its texture: the clip's frame fitted to the target.
 class ClipCanvas:
 	extends Node2D
-	var format = null
 	var back := false
 
 	func _draw() -> void:
 		var xf := Transform2D(0.0, Vector2(2, 2), 0.0, Vector2(36, 8))
-		for path in format._clip_path(back):
+		for path: Variant in ClippedPhotosPart._clip_path(back):
 			draw_set_transform_matrix(xf)
 			draw_polyline(path, ClippedPhotosPart.STEEL, 3.4, true)
 			draw_set_transform_matrix(Transform2D(0.0, Vector2(-0.7, -0.7)) * xf)
@@ -710,8 +712,6 @@ static func _clip_arc(pts: PackedVector2Array, c: Vector2, r: float, from: float
 	for k in 13:
 		var t := lerpf(from, to, float(k) / 12.0)
 		pts.append(c + Vector2(cos(t), sin(t)) * r)
-
-
 
 
 func book_debug_more() -> String:

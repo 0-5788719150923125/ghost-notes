@@ -53,7 +53,7 @@ var _stage_was := {}
 func mount(st: SubViewport) -> void:
 	_stage = st
 	_stage_was = {}
-	for k in WorldStage.STAGE:
+	for k: Variant in WorldStage.STAGE:
 		_stage_was[k] = st.get(k)
 		st.set(k, WorldStage.STAGE[k])
 	var root := Node3D.new()
@@ -182,7 +182,7 @@ var _room_cut := -1                    # whether the room is cut away now; -1 no
 ## The stage given back its own settings as the format leaves.
 func _exit_tree() -> void:
 	if _stage != null and is_instance_valid(_stage):
-		for k in _stage_was:
+		for k: Variant in _stage_was:
 			_stage.set(k, _stage_was[k])
 	_stage_was = {}
 
@@ -192,7 +192,7 @@ func _exit_tree() -> void:
 func _enter_tree() -> void:
 	if _stage == null or not is_instance_valid(_stage) or not _stage_was.is_empty():
 		return
-	for k in WorldStage.STAGE:
+	for k: Variant in WorldStage.STAGE:
 		_stage_was[k] = _stage.get(k)
 		_stage.set(k, WorldStage.STAGE[k])
 

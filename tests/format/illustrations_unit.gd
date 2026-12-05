@@ -157,6 +157,15 @@ func _init() -> void:
 	var bp: String = I.build_prompt("x", "inline", "", 3, "/t.png", 2)
 	_check(bp.contains("the first 3 attached images") and bp.contains("the last 2 attached images"),
 		"references and the chain together are not told apart by their place in the attachments")
+	# A picture's own attachments (the model sheets of who it shows) go between the author's references and the chain.
+	var wp: String = I.build_prompt("x", I.PANEL, "", 2, "/t.png", 1, "", "", 3)
+	_check(wp.contains("the first 2 attached images") and wp.contains("ON MODEL (the next 3 attached images)")
+		and wp.contains("the last 1 attached image") and wp.contains("STORYBOARD PANEL"),
+		"a panel's own model sheets are not told apart from the references and the chain")
+	_check(not bp.contains("ON MODEL"), "CONTROL: a picture with no attachments of its own is told of model sheets")
+	var asked: Dictionary = I.request_of({"key": "p1", "prompt": "x", "placement": I.PANEL, "with": ["/a.png"]})
+	_check(asked.get("with", []) == ["/a.png"] and not I.request_of({"key": "p2", "prompt": "x"}).has("with"),
+		"a request does not carry the picture's own attachments")
 	# A self-referenced kind one at a time until CHAIN_SEED of it are made for the rest to see, then side by side; a kind with
 	# its own references runs in parallel.
 	I._queue = [{"key": "c1", "placement": "inline"}, {"key": "s0", "placement": "sketch"}]

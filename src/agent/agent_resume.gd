@@ -21,7 +21,7 @@ static func fields(toolset: Object) -> Array:
 
 static func state_of(toolset: Object) -> Dictionary:
 	var state := {}
-	for key in fields(toolset):
+	for key: Variant in fields(toolset):
 		state[key] = toolset.get(key)
 	return state.duplicate(true)
 
@@ -38,7 +38,7 @@ static func read_request(dir: String) -> Dictionary:
 	if json.parse(FileAccess.get_file_as_string(p)) != OK:
 		return {}
 	var v: Variant = json.data
-	return v if v is Dictionary and int(v.get("version", 0)) == VERSION else {}
+	return v if v is Dictionary and int((v as Dictionary).get("version", 0)) == VERSION else {}
 
 
 static func read_checkpoint(dir: String) -> Dictionary:
@@ -52,7 +52,8 @@ static func read_checkpoint(dir: String) -> Dictionary:
 		return {}
 	f.seek(0)
 	var v: Variant = f.get_var(false)
-	return v if v is Dictionary and int(v.get("version", 0)) == VERSION and v.get("state") is Dictionary else {}
+	return v if v is Dictionary and int((v as Dictionary).get("version", 0)) == VERSION \
+		and (v as Dictionary).get("state") is Dictionary else {}
 
 
 static func save(dir: String, toolset: Object, calls: int, images: int) -> String:
@@ -79,7 +80,7 @@ static func compatible(script: Script, checkpoint: Dictionary) -> bool:
 	var types := {}
 	for property in script.get_script_property_list():
 		types[String(property["name"])] = int(property["type"])
-	for key in keys:
+	for key: Variant in keys:
 		if not state.has(key) or typeof(state[key]) != int(types.get(key, TYPE_NIL)):
 			return false
 	return int(checkpoint.get("calls", -1)) >= 0 and int(checkpoint.get("images", -1)) >= 0
@@ -90,14 +91,14 @@ static func restore(toolset: Object, checkpoint: Dictionary) -> bool:
 		return false
 	var state: Dictionary = checkpoint["state"]
 	var keys := fields(toolset)
-	for key in keys:
+	for key: Variant in keys:
 		toolset.set(key, state[key])
 	return true
 
 
 static func trim_history(dir: String, entries: Array) -> String:
 	var lines := PackedStringArray()
-	for entry in entries:
+	for entry: Variant in entries:
 		lines.append(JSON.stringify(entry))
 	var path := dir.path_join("tools.jsonl")
 	return Files.write_text(path, "\n".join(lines) + ("\n" if not lines.is_empty() else ""))
@@ -121,14 +122,15 @@ static func notes(dir: String) -> String:
 		if not (event is Dictionary):
 			continue
 		var text := ""
-		if event.get("type") == "assistant" and event.get("message") is Dictionary:
-			for part in event["message"].get("content", []):
-				if part is Dictionary and part.get("type") == "text":
-					text += String(part.get("text", "")) + "\n"
-		elif event.get("type") == "item.completed" and event.get("item") is Dictionary and event["item"].get("type") \
+		if (event as Dictionary).get("type") == "assistant" and (event as Dictionary).get("message") is Dictionary:
+			for part: Variant in (event["message"] as Dictionary).get("content", []):
+				if part is Dictionary and (part as Dictionary).get("type") == "text":
+					text += String((part as Dictionary).get("text", "")) + "\n"
+		elif (event as Dictionary).get("type") == "item.completed" and (event as Dictionary).get("item") is Dictionary \
+			and (event["item"] as Dictionary).get("type") \
 			== "agent_message":
-			text = String(event["item"].get("text", ""))
-		elif event.get("type") == "text" and event.get("data") is String:
+			text = String((event["item"] as Dictionary).get("text", ""))
+		elif (event as Dictionary).get("type") == "text" and (event as Dictionary).get("data") is String:
 			text = event["data"]
 		if not text.is_empty():
 			out = (out + "\n" + text).right(24000)
@@ -136,7 +138,7 @@ static func notes(dir: String) -> String:
 
 
 static func finish(dir: String) -> void:
-	for name in [REQUEST, CHECKPOINT]:
+	for name: Variant in [REQUEST, CHECKPOINT]:
 		if FileAccess.file_exists(dir.path_join(name)):
 			DirAccess.remove_absolute(dir.path_join(name))
 
@@ -156,7 +158,8 @@ static func history(dir: String, limit := -1) -> Array:
 		if json.parse(lines[i]) != OK:
 			return []
 		var entry: Variant = json.data
-		if not (entry is Dictionary) or not (entry.get("args") is Dictionary) or not (entry.get("tool") is String):
+		if not (entry is Dictionary) or not ((entry as Dictionary).get("args") is Dictionary) \
+			or not ((entry as Dictionary).get("tool") is String):
 			return []
 		out.append(entry)
 	return out
@@ -171,7 +174,8 @@ static func archive(dir: String) -> String:
 	var to := dir.path_join("attempts/%03d" % n)
 	if DirAccess.make_dir_recursive_absolute(to) != OK:
 		return "could not keep the interrupted writer's files"
-	for name in ["prompt.txt", "system.txt", "input.jsonl", "reply.jsonl", "reply.txt", "stderr.log", "tools.jsonl", REQUEST,
+	for name: Variant in ["prompt.txt", "system.txt", "input.jsonl", "reply.jsonl", "reply.txt", "stderr.log", "tools.jsonl",
+		REQUEST,
 		CHECKPOINT]:
 		var from := dir.path_join(name)
 		if FileAccess.file_exists(from) and not Files.copy(from, to.path_join(name)).is_empty():
@@ -186,10 +190,10 @@ static func continuation(toolset: Object, entries: Array, calls: int) -> String:
 		"SAVED DRAFT:\n" + JSON.stringify(draft),
 		"RECENT COMPLETED CALLS (earlier changes are already in the saved draft):"])
 	if toolset.has_method("looks_used"):
-		var most := int(toolset.get_script().get_script_constant_map().get("LOOKS", 0))
+		var most := int((toolset.get_script() as Script).get_script_constant_map().get("LOOKS", 0))
 		var used := int(toolset.call("looks_used"))
 		lines.insert(1, "Looks already used: %d of %d. Looks remaining: %d." % [used, most, maxi(0, most - used)])
-	for entry in entries.slice(maxi(0, entries.size() - 32)):
+	for entry: Dictionary in entries.slice(maxi(0, entries.size() - 32)):
 		lines.append("%s %s\n%s"
 			% [entry["tool"], JSON.stringify(entry["args"]).left(2000), String(entry.get("text", "")).left(4000)])
 	return "\n\n".join(lines)

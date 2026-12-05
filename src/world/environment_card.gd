@@ -5,11 +5,12 @@ class_name EnvironmentCard
 ## Each element is a row of the card's list ([EnvironmentSection], drawn as the Props card draws props, [PropsCard]): the light,
 ## shafts of light, what drifts in the air, what is heard - each with its properties, Roll for another of it, Keep, Remove, and
 ## Used to set it aside. "+ Add to the environment" opens the Dex on what can be round a scene. Below them, a row for each thing
-## on the Props card that throws light or makes a sound of its own ([method PropSection.lit], [method PropSection.heard]), its
-## share tuned.
+## on the Props card that throws light or makes a sound of its own ([method PropSection.lit], [method PropSection.heard]): its
+## `light` or `heard` facet, the thing's own values ([member ReadingPanel.things], [Things]) that its Props entry shows too.
 ##
-## Its block in a document is `environment:` ([constant Surroundings.KNOBS]). It hands the reading its part of the document a
-## format is drawn from ([member ReadingPanel.document_parts]: `environment`), and the sound it chose as the bed under the voice
+## Its block in a document is `environment:` ([constant Surroundings.KNOBS]), its elements and Level. It hands the reading its
+## part of the document a format is drawn from ([member ReadingPanel.document_parts]: `environment`, [method scene_block]: the
+## block with each thing's light and loudness by name, as a scene reads them), and the sound it chose as the bed under the voice
 ## where no other card hands one, or where the one handed has no place of its own ([member ReadingPanel.bed], [member
 ## ReadingBed.under]). Changed while the note plays, the playing scene takes it at once (the live document's `environment`). A
 ## scene that hosts no environment reads none of it.
@@ -19,7 +20,7 @@ class_name EnvironmentCard
 ##
 ## Each element that is heard has a Test: it alone, at the level it has under the voice, following what is changed on it until
 ## pressed again ([method test], [SoundTest]); and Refine…, a conversation with a designer who hears it and changes it, each
-## change a version kept in the note's folder ([EnvironmentSoundDesign], [ElementVersions]). A note's scene hears its sounds as a
+## change a version kept in the note's folder ([EnvironmentSoundDesign], [KeptVersions]). A note's scene hears its sounds as a
 ## table with no wind of its own does ([method heard]): a wind is planned for what is heard, or a wind element would be silent.
 
 ## The block this card keeps under a document's `ghost:` key.
@@ -55,7 +56,7 @@ static func for_note(ctx: Dictionary) -> EnvironmentCard:
 	card.folder = String(ctx.get("folder", ""))
 	card.note_path = String(ctx.get("path", ""))
 	if card._panel != null:
-		card._panel.document_parts[KEY] = func() -> Dictionary: return {KEY: card.capture()}
+		card._panel.document_parts[KEY] = func() -> Dictionary: return {KEY: card.scene_block()}
 		if card._panel.bed.get_script() == ReadingBed:
 			card._panel.bed = Bed.new(card)
 		else:
@@ -84,7 +85,37 @@ func sections() -> Array:
 # --- the block ---------------------------------------------------------------------------------------------------------
 
 func capture() -> Dictionary:
-	return _spec.duplicate(true)
+	var out := _spec.duplicate(true)
+	for k: String in Things.SCENE_MAPS:
+		out.erase(k)
+	return out
+
+
+## The block as a scene reads it ([method Surroundings.sanitize]): with each thing's light, flicker and loudness by its name.
+func scene_block() -> Dictionary:
+	var s := store()
+	return capture().merged(s.scene_maps() if s != null else {}, true)
+
+
+## The note's store of what is set on its things ([member ReadingPanel.things]), null without a panel.
+func store() -> Things:
+	return _panel.things if _panel != null and is_instance_valid(_panel) else null
+
+
+## What a block names by its things' names (its `lights`, `flicker` and `heard`) handed to each thing it names, where the thing
+## has none of its own ([Things]): the note is then kept with them on its things, and the block without.
+func _hand_shares(block: Dictionary) -> void:
+	var s := store()
+	if s == null:
+		return
+	for k: String in Things.SCENE_MAPS:
+		var named: Variant = block.get(k)
+		var fp: Array = Things.SCENE_MAPS[k]
+		if not (named is Dictionary):
+			continue
+		for name: Variant in named:
+			if s.value(String(name), fp[0], fp[1]) == null:
+				s.set_value(String(name), fp[0], fp[1], named[name])
 
 
 ## The block shown, its format's starting entries placed in it once ([method Format.environment_start], [method
@@ -98,6 +129,9 @@ func apply(block: Dictionary) -> void:
 	if _panel != null and is_instance_valid(_panel) and _panel.own_lights.is_valid():
 		placed = _panel.own_lights.call(placed)
 	_spec = Surroundings.sanitize(placed)
+	_hand_shares(_spec)
+	for k: String in Things.SCENE_MAPS:
+		_spec.erase(k)
 	_level.refresh()
 	list.refresh(true)
 
@@ -254,19 +288,6 @@ func set_field(i: int, field: String, value: Variant) -> String:
 	return _changed()
 
 
-## The share of thing [param name] in [param field] (`lights`, `heard` or `flicker`) set to [param value], or unset (null): as it
-## is made.
-func set_share(field: String, name: String, value: Variant) -> String:
-	if value == null:
-		(_spec.get(field, {}) as Dictionary).erase(name)
-	else:
-		if not _spec.has(field):
-			_spec[field] = {}
-		(_spec[field] as Dictionary)[name] = value
-	_spec = Surroundings.sanitize(_spec)
-	return _changed()
-
-
 ## Every thing on the panel's Props card's sections that throws light ([param kind] "lit") or makes a sound of its own ("heard"):
 ## `[{key, name}]`, each once.
 func things(kind: String) -> Array:
@@ -274,10 +295,10 @@ func things(kind: String) -> Array:
 	var seen := {}
 	if _panel == null:
 		return out
-	for sec in _panel.prop_sections:
+	for sec: Variant in _panel.prop_sections:
 		if not (sec is PropSection):
 			continue
-		for t in ((sec as PropSection).lit() if kind == "lit" else (sec as PropSection).heard()):
+		for t: Variant in ((sec as PropSection).lit() if kind == "lit" else (sec as PropSection).heard()):
 			var k := String((t as Dictionary).get("key", ""))
 			if not k.is_empty() and not seen.has(k):
 				seen[k] = true
@@ -315,5 +336,5 @@ func _changed() -> String:
 		return ""
 	_panel.touch()
 	if is_instance_valid(_panel):
-		_panel.publish_live_block(KEY, capture())
+		_panel.publish_live_block(KEY, scene_block())
 	return ""

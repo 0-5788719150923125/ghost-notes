@@ -50,7 +50,7 @@ const QUALITIES := {
 ## The pitch classes of the key [param tonic] in [param scale] (a [constant SCALES] key), in order.
 static func scale_of(tonic: int, scale: String) -> Array:
 	var out: Array = []
-	for s in Registry.field(SCALES, scale, "steps", [0, 2, 4, 5, 7, 9, 11]):
+	for s: Variant in Registry.field(SCALES, scale, "steps", [0, 2, 4, 5, 7, 9, 11]):
 		out.append((tonic + int(s)) % 12)
 	return out
 
@@ -89,7 +89,7 @@ static func diatonic(tonic: int, scale: String, degree: int, seventh := false) -
 ## The pitch classes of a chord.
 static func chord_pcs(root: int, quality: String) -> Array:
 	var out: Array = []
-	for i in Registry.field(QUALITIES, quality, "intervals", [0, 4, 7]):
+	for i: Variant in Registry.field(QUALITIES, quality, "intervals", [0, 4, 7]):
 		out.append((root + int(i)) % 12)
 	return out
 
@@ -124,24 +124,24 @@ static func voice_lead(prev: Array, pcs: Array, count: int, lo: int, hi: int) ->
 		return out
 	# each old voice to the nearest tone of the new chord, then every tone of the chord at least once where it can be
 	var moved: Array = []
-	for p in prev:
+	for p: Variant in prev:
 		var best := 0
 		var dist := 99.0
-		for pc in pcs:
+		for pc: Variant in pcs:
 			var q := nearest(int(pc), float(p))
 			if absf(q - float(p)) < dist:
 				dist = absf(q - float(p))
 				best = q
 		moved.append(clampi(best, lo, hi))
-	for pc in pcs:
+	for pc: Variant in pcs:
 		var has := false
-		for p in moved:
+		for p: Variant in moved:
 			if posmod(int(p), 12) == int(pc):
 				has = true
 		if not has:
 			# the voice whose tone is doubled most moves to this one
 			var counts := {}
-			for p in moved:
+			for p: Variant in moved:
 				counts[posmod(int(p), 12)] = int(counts.get(posmod(int(p), 12), 0)) + 1
 			for i in moved.size():
 				if int(counts[posmod(int(moved[i]), 12)]) > 1:

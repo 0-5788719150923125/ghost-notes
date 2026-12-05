@@ -82,10 +82,10 @@ func clear(layers: Variant) -> void:
 ## reader's workspace, and how far a written thing may move and how high things stack ([CardsLook]).
 func _names() -> Dictionary:
 	var aims := {}
-	for z in CardsLook.ZONES:
+	for z: Variant in CardsLook.ZONES:
 		aims[z] = CardsLook.zone_aim(z, plan.deck_base)
 	var layer_os: Array = []
-	for l in cloth_layers:
+	for l: Variant in cloth_layers:
 		if l is Dictionary and String((l as Dictionary).get("outline", "rect")) != "top":
 			layer_os.append(Tables.layer_outline(l, top))
 	return {"top": top_o, "origin": Tables.ORIGIN, "camera": plan.cam_base, "fov": fov, "keep_out": [], "aims": aims,
@@ -148,7 +148,7 @@ static func model_cut_by(assembly_spec: Dictionary, cam: Transform3D, fov: float
 	var yaw := deg_to_rad(float((assembly_spec["base"] as Dictionary).get("turn", 0.0)))
 	var size: Array = m["size"]
 	var most := -INF
-	for p in m["parts"]:
+	for p: Variant in m["parts"]:
 		var q: Dictionary = p
 		var l := Vector3((float(q["x"]) - float(size[0]) * 0.5) * Assembly.STUD, 0.0, (float(q["z"]) - float(size[1]) * 0.5)
 			* Assembly.STUD)
@@ -172,7 +172,7 @@ func off_limits() -> Array:
 	# A show with no cards keeps no room for them: no spread, no deck, no jumper's landing - the middle is the work's
 	if plan.cards_from == "none":
 		return out
-	for sl in plan.slots:
+	for sl: Variant in plan.slots:
 		out.append(CardsLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]),
 			CardsLook.card_size(plan.look)).grow(0.03))
 	out.append(Rect2(plan.deck_base.x - 0.08, plan.deck_base.z - 0.1, 0.16, 0.2))
@@ -202,7 +202,7 @@ func shuffle_rect() -> Rect2:
 		return Rect2()
 	if plan.cards_from == "box":
 		var r := Rect2()
-		for sl in plan.slots:
+		for sl: Variant in plan.slots:
 			var f := CardsLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]),
 				CardsLook.card_size(plan.look))
 			r = f if r.size == Vector2.ZERO else r.merge(f)
@@ -219,15 +219,15 @@ func shuffle_rect() -> Rect2:
 ## and each written thing that found no room.
 func blueprint() -> Dictionary:
 	var cards: Array = []
-	for sl in plan.slots:
+	for sl: Variant in plan.slots:
 		cards.append({"pos": Vector2(((sl as Dictionary)["pos"] as Vector3).x, ((sl as Dictionary)["pos"] as Vector3).z),
 			"yaw": float((sl as Dictionary)["yaw"])})
 	var layers: Array = []
-	for l in cloth_layers:
+	for l: Variant in cloth_layers:
 		if l is Dictionary:
 			layers.append({"name": String((l as Dictionary).get("name", "")), "o": Tables.layer_outline(l, top)})
 	var things: Array = []
-	for th in on_table:
+	for th: Variant in on_table:
 		var d: Dictionary = th
 		var node: Node3D = d["node"]
 		var front := node.transform.basis * Vector3(0.0, 0.0, 1.0)
@@ -251,7 +251,7 @@ func blueprint() -> Dictionary:
 ## by the flame on the candle's own layer, so the wax and holder under it never shadow it), a soft shade where it meets the cloth
 ## and its slab, its moving parts readied, and handed to the work with its shades ([CardsWork]).
 func dress_placed() -> void:
-	for d in placer.take_placed():
+	for d: Variant in placer.take_placed():
 		var t: Dictionary = d["t"]
 		var b: Dictionary = d["b"]
 		var node: Node3D = d["node"]
@@ -263,7 +263,7 @@ func dress_placed() -> void:
 		# the base). Separate accessories several centimeters away (a dish of dye beside the candle, for
 		# example) must still catch and cast that candle's light.
 		var own := (Flame.LAYER << format._lights.size()) if not wicks.is_empty() else CardsPart.THING_LAYER
-		for m in b["meshes"]:
+		for m: Variant in b["meshes"]:
 			var mesh := m as MeshInstance3D
 			mesh.layers = own if wicks.is_empty() or Flame.near_wick(mesh, wicks) \
 				else (Flame.UNDER if Flame.under(mesh, wicks, b.get("flames", [])) else CardsPart.THING_LAYER)

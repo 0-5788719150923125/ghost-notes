@@ -104,7 +104,7 @@ static func lit(b: Dictionary) -> Node3D:
 	var out := Node3D.new()
 	out.add_child(b["node"] as Node3D)
 	var flames: Array = b["wicks"]
-	for g in b.get("glows", []):
+	for g: Variant in b.get("glows", []):
 		if g is ShaderMaterial:
 			(g as ShaderMaterial).set_shader_parameter("flame", 1.0)
 	var mid := Vector3.ZERO
@@ -297,7 +297,7 @@ static func adrift(thing: Dictionary, materials: Dictionary, h: String) -> Packe
 ## The thing being built to be pictured waited for, if one is: before the process quits (a worker still running as it does
 ## brings it down).
 static func settle() -> void:
-	for task in _build_tasks.keys():
+	for task: Variant in _build_tasks.keys():
 		WorkerThreadPool.wait_for_task_completion(int(task))
 	_build_tasks.clear()
 	Workers.settle()
@@ -336,7 +336,7 @@ static func views(thing: Dictionary, materials: Dictionary, h: String, dir: Stri
 		_shared._held.scale = Vector3(k, k, k)
 		box = AABB(box.position * k, box.size * k)
 		DirAccess.make_dir_recursive_absolute(dir)
-		for v in VIEWS:
+		for v: Variant in VIEWS:
 			if under and String(v[0]) != "above":
 				continue
 			var img: Image = await _shared.shot(box, v[1] as Vector3, VIEW, "")

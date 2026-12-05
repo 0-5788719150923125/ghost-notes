@@ -67,7 +67,7 @@ func _init(p_path: String, summary: Dictionary, mtime: int, p_scale := 1.0, dele
 	var pad := MarginContainer.new()
 	pad.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side in ["left", "right", "top", "bottom"]:
+	for side: Variant in ["left", "right", "top", "bottom"]:
 		pad.add_theme_constant_override("margin_" + side, roundi((10.0 if side != "top" else 8.0) * s))
 	col.add_child(pad)
 	var inner := VBoxContainer.new()
@@ -86,7 +86,7 @@ func _init(p_path: String, summary: Dictionary, mtime: int, p_scale := 1.0, dele
 	_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_chips.add_theme_constant_override("h_separation", roundi(4 * s))
 	_chips.add_theme_constant_override("v_separation", roundi(4 * s))
-	for k in chips_of(summary.get("attached", [])):
+	for k: Variant in chips_of(summary.get("attached", [])):
 		_chips.add_child(_chip(k))
 	inner.add_child(_chips)
 

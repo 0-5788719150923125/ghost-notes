@@ -73,7 +73,7 @@ static func least_secs(way: float, peak := EASE_PEAK) -> float:
 ## The frames [param frames] audited, in order.
 static func run(frames: Array) -> ShowAudit:
 	var out := ShowAudit.new()
-	for f in frames:
+	for f: Variant in frames:
 		out.add(f)
 	return out
 
@@ -84,11 +84,11 @@ func add(frame: Dictionary) -> void:
 	var eye: Dictionary = frame.get("eye", {}) if frame.get("eye") is Dictionary else {}
 	var things: Dictionary = frame.get("things", {}) if frame.get("things") is Dictionary else {}
 	var now := {}
-	for k in things:
+	for k: Variant in things:
 		now[String(k)] = _derive(things[k], eye)
 	var dt := t - _last_t
 	_pop(t, dt, now)
-	for k in now:
+	for k: Variant in now:
 		_motion(String(k), t, now)
 	_unison(t, now)
 	_through(t, now)
@@ -128,7 +128,7 @@ func frame_count() -> int:
 func built() -> Array:
 	var out: Array = []
 	var allow := float(Registry.field(RULES, "through", "allow", 0.0))
-	for key in _built:
+	for key: Variant in _built:
 		if float(_built[key]) > allow:
 			out.append({"things": String(key).split("|"), "depth": float(_built[key]) * 100.0})
 	return out
@@ -140,7 +140,7 @@ func report() -> String:
 	var said := _found.duplicate()
 	said.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["t0"]) < float(b["t0"]))
 	var counts := {}
-	for f in said:
+	for f: Variant in said:
 		var rule := String(f["rule"])
 		counts[rule] = int(counts.get(rule, 0)) + 1
 		lines.append("  AUDIT %8.2f - %8.2f  %-8s %s: %s at %.2f%s%s"
@@ -148,10 +148,10 @@ func report() -> String:
 			amount(rule, float(f["worst"])), float(f["at"]), (" - " + String(f["say"])) if not String(f["say"]).is_empty()
 				else "",
 			"" if bool(f["seen"]) else " (never in view)"])
-	for b in built():
+	for b: Variant in built():
 		lines.append("  AUDIT as built: %s, %.1f cm into each other"
 			% [", ".join((b as Dictionary)["things"]), float((b as Dictionary)["depth"])])
-	for rule in RULES:
+	for rule: Variant in RULES:
 		if _peaks.has(rule):
 			var pk: Dictionary = _peaks[rule]
 			var v := float(pk["value"])
@@ -167,7 +167,7 @@ func report() -> String:
 		lines.append("  AUDIT clean: no rule broken over %.1f s (%d frames)" % [maxf(_last_t - _t0, 0.0), _frames])
 	else:
 		var parts := PackedStringArray()
-		for rule in RULES:
+		for rule: Variant in RULES:
 			if counts.has(rule):
 				parts.append("%s %d" % [rule, int(counts[rule])])
 		lines.append("  AUDIT %d finding%s over %.1f s (%d frames): %s"
@@ -272,7 +272,7 @@ func _pop(t: float, dt: float, now: Dictionary) -> void:
 	if _first:
 		return
 	var jump := float(Registry.field(RULES, "pop", "jump", INF))
-	for k in now:
+	for k: Variant in now:
 		var d: Dictionary = now[k]
 		var was: Dictionary = _was.get(k, {})
 		var there := not was.is_empty() and bool(was["shown"])
@@ -285,7 +285,7 @@ func _pop(t: float, dt: float, now: Dictionary) -> void:
 					% [step * 100.0, dt])
 				# (measured afresh from here: the jump is said once, never as a speed too)
 				_past.erase(k)
-	for k in _was:
+	for k: Variant in _was:
 		var was: Dictionary = _was[k]
 		if bool(was["shown"]) and (not now.has(k) or not bool((now[k] as Dictionary)["shown"])):
 			_note("pop", [k], t, (was["aabb"] as AABB).size.length() * 100.0, bool(was["view"]), "vanishes in view")
@@ -402,14 +402,14 @@ func _unison(t: float, now: Dictionary) -> void:
 	var moving := float(Registry.field(RULES, "unison", "moving", 0.0))
 	var match_ := float(Registry.field(RULES, "unison", "match", INF))
 	var by_kind := {}
-	for k in now:
+	for k: Variant in now:
 		var kind := String((now[k] as Dictionary)["kind"])
 		if not kind.is_empty():
 			if not by_kind.has(kind):
 				by_kind[kind] = []
 			(by_kind[kind] as Array).append(String(k))
 	var kept := {}
-	for kind in by_kind:
+	for kind: Variant in by_kind:
 		var keys: Array = by_kind[kind]
 		keys.sort()
 		for i in keys.size():
@@ -457,7 +457,7 @@ func _unison(t: float, now: Dictionary) -> void:
 					_note("unison", [a, b], t, m, true, "both moving %.0f and %.0f mm/s"
 						% [sqrt(na / count) * 1000.0, sqrt(nb / count) * 1000.0])
 	# a pair not both in view begins its window again
-	for key in _pairs.keys():
+	for key: Variant in _pairs.keys():
 		if not kept.has(key):
 			_pairs.erase(key)
 
@@ -512,8 +512,8 @@ static func _depth_of(da: Dictionary, db: Dictionary) -> float:
 	var deepest := 0.0
 	var pa: Array = _placed(da)
 	var pb: Array = _placed(db)
-	for x in pa:
-		for y in pb:
+	for x: Variant in pa:
+		for y: Variant in pb:
 			if (bool(x["soft"]) and bool(y["soft"])) or bool(x["bends"]) or bool(y["bends"]):
 				continue
 			if not (x["aabb"] as AABB).intersects(y["aabb"]):
@@ -530,7 +530,7 @@ static func _placed(d: Dictionary) -> Array:
 	var out: Array = []
 	var xf: Transform3D = d["xf"]
 	var parts: Array = d["parts"] if d["parts"] is Array else [{"xf": Transform3D.IDENTITY, "box": d["box"]}]
-	for p in parts:
+	for p: Variant in parts:
 		var pxf: Transform3D = xf * ((p as Dictionary).get("xf", Transform3D.IDENTITY) as Transform3D)
 		var box: AABB = (p as Dictionary).get("box", AABB())
 		var axes: Array = []
@@ -598,7 +598,7 @@ static func _box_box(x: Dictionary, y: Dictionary) -> float:
 	var hx: Vector3 = x["half"]
 	var hy: Vector3 = y["half"]
 	var least := INF
-	for l in tests:
+	for l: Variant in tests:
 		var axis: Vector3 = l
 		if axis.is_zero_approx():
 			continue
@@ -620,13 +620,13 @@ func _eye(t: float, eye: Dictionary, now: Dictionary) -> void:
 	var at: Vector3 = (eye["xf"] as Transform3D).origin
 	var clear := float(Registry.field(RULES, "eye", "clear", 0.0))
 	var near := float(eye.get("near", 0.05))
-	for k in now:
+	for k: Variant in now:
 		var d: Dictionary = now[k]
 		# (looked at from further than the clearance, so how near a show comes is known too)
 		if not bool(d["front"]) or not (d["aabb"] as AABB).grow(clear * 3.0).has_point(at):
 			continue
 		var nearest := INF
-		for p in _placed(d):
+		for p: Variant in _placed(d):
 			nearest = minf(nearest, _distance(at, p))
 		_peak("eye", [k], t, (clear - nearest) * 100.0, true)
 		if nearest < clear:

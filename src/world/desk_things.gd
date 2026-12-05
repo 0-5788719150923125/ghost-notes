@@ -18,7 +18,7 @@ func shelves() -> Array:
 func offers() -> Array:
 	var out: Array = []
 	var kept := library.kept_by_hash()
-	for k in _kinds():
+	for k: Variant in _kinds():
 		var sp := _spec(String(k))
 		var h := String(sp[0])
 		var as_kept := String(kept.get(h, ""))

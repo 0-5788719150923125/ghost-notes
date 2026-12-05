@@ -69,7 +69,7 @@ var _cur_persist := false    # the bolt being drawn: is a persistent channel
 const FIELDS := {
 	"kind": {"label": "Kind", "type": "choice", "options": "MODES", "default": null,
 		"blurb": "What the filaments are: lightning bolts that strike, neural tendrils, or fiber threads."},
-	"strike_gap": {"label": "Strike gap", "type": "num", "range": [1.1, 2.0], "default": null,
+	"strike_gap": {"label": "Strike gap", "type": "number", "range": [1.1, 2.0], "default": null,
 		"blurb": "The longest the lightning waits between strikes while the music plays, even with no beat to strike on."},
 }
 
@@ -114,7 +114,7 @@ func build_params(rng: RandomNumberGenerator) -> Dictionary:
 	# silent intro stays dark.
 	if bool(_cfg.strike):
 		var any_persist := false
-		for fil in _fils:
+		for fil: Variant in _fils:
 			if _rng.randf() < 0.45:
 				fil.persist = true
 				fil.rest_floor = _rng.randf_range(0.10, 0.16)
@@ -141,7 +141,7 @@ func _seed_path(fil: Dictionary, i: int, count: int) -> void:
 				fil.origin = _converge + dir * _rng.randf_range(1.4, 2.7)
 				fil.far = true
 				fil.reach = _rng.randf_range(1.8, 3.0)
-			fil.heading = (_converge - fil.origin).angle() + _rng.randf_range(-0.22, 0.22)
+			fil.heading = (_converge - (fil.origin as Vector2)).angle() + _rng.randf_range(-0.22, 0.22)
 		"thread":
 			# Lanes spread across the full height so the threads fill the frame.
 			fil.origin = Vector2(_rng.randf_range(-0.7, -0.45), _rng.randf_range(-0.62, 0.62))
@@ -158,7 +158,7 @@ func _seed_path(fil: Dictionary, i: int, count: int) -> void:
 				fil.origin = Vector2(cos(ang), sin(ang)) * _rng.randf_range(1.2, 2.2)
 				fil.far = true
 				fil.reach = _rng.randf_range(1.6, 2.6)
-				fil.heading = (-fil.origin).angle() + _rng.randf_range(-0.7, 0.7)   # head inward
+				fil.heading = (-(fil.origin as Vector2)).angle() + _rng.randf_range(-0.7, 0.7)   # head inward
 
 
 func _regrow(fil: Dictionary) -> void:
@@ -214,7 +214,7 @@ func _update_strikes(f: AudioFeatures, delta: float, grow: float, beat_edge: boo
 	_flux_prev = lerpf(_flux_prev, f.flux, 0.35)
 	_strike_acc += delta
 	var any_active := false
-	for fil in _fils:
+	for fil: Variant in _fils:
 		if fil.active:
 			any_active = true
 	# Beats fire whenever the detector triggers; the fallback cadence and the never-black backstop are
@@ -225,7 +225,7 @@ func _update_strikes(f: AudioFeatures, delta: float, grow: float, beat_edge: boo
 	if trigger:
 		_strike_acc = 0.0
 		_strike_some((alive or spont) and not any_active)
-	for fil in _fils:
+	for fil: Variant in _fils:
 		if not fil.active:
 			continue
 		# Honor the per-bolt ignition stagger: a struck bolt holds dark until its delay elapses (a cascade, not one flash).
@@ -247,12 +247,12 @@ func _update_strikes(f: AudioFeatures, delta: float, grow: float, beat_edge: boo
 # struck bolts are staggered into a cascade.
 func _strike_some(force: bool) -> void:
 	var struck: Array = []
-	for fil in _fils:
+	for fil: Variant in _fils:
 		if _strikeable(fil) and _rng.randf() < 0.6:
 			_ignite(fil)
 			struck.append(fil)
 	if force and struck.is_empty():
-		for fil in _fils:
+		for fil: Variant in _fils:
 			if _strikeable(fil):
 				_ignite(fil)
 				struck.append(fil)
@@ -287,14 +287,14 @@ func _ignite(fil: Dictionary) -> void:
 func _stagger_ignition(struck: Array) -> void:
 	# Channels re-flash immediately; only fresh transient bolts cascade in.
 	var seq: Array = []
-	for fil in struck:
+	for fil: Variant in struck:
 		if fil.persist:
 			fil.delay = 0.0
 		else:
 			seq.append(fil)
 	if seq.size() <= 1:
 		return
-	seq.sort_custom(func(a, b):
+	seq.sort_custom(func(a: Variant, b: Variant) -> Variant:
 		return (Vector2(a.origin) - _converge).length_squared() \
 			< (Vector2(b.origin) - _converge).length_squared())
 	var window := _rng.randf_range(0.10, 0.26)   # total spread of the cascade (seconds)
@@ -316,7 +316,7 @@ func _update_continuous(f: AudioFeatures, delta: float, grow: float, spont: bool
 		var fil: Dictionary = _fils[_rng.randi() % _fils.size()]
 		if String(fil.state) == "hold" or String(fil.state) == "fade":
 			fil.state = "grow"
-	for fil in _fils:
+	for fil: Variant in _fils:
 		match fil.state:
 			"grow":
 				fil.grown = minf(1.0, fil.grown + delta * grow * 0.5 * float(fil.rate) * drive)
@@ -379,7 +379,7 @@ func _gauss_rate() -> float:
 func _draw() -> void:
 	begin_draw()
 	var u := unit()
-	for fil in _fils:
+	for fil: Variant in _fils:
 		if fil.fil == null or fil.life <= 0.0:
 			continue
 		if fil.delay > 0.0:
@@ -399,7 +399,7 @@ func _draw() -> void:
 		Layer.glow(self, Vector2(fil.origin) * u, bsz * 3.0, bud, 4)
 		var tip := Color.from_hsv(_accent, clampf(_sat * 0.4, 0.0, 1.0), 1.0, 0.9 * _life_alpha)
 		var jitter := float(_cfg.jitter) * (0.6 + 0.6 * _f.energy)
-		fil.fil.draw_growing(self, u, eased_grown, _color_for, tip, jitter, _life)
+		(fil.fil as Filament).draw_growing(self, u, eased_grown, _color_for, tip, jitter, _life)
 
 
 func _color_for(depth: int, along := 0.0) -> Color:

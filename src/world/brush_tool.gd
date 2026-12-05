@@ -127,7 +127,7 @@ static func sweep(act: Dictionary, _verb: String, thing: String, secs: float, ge
 	out["press"] = {held: bpress}
 	out["normals"] = {held: bnorm}
 	if kind_of(geo, thing) == "ball":
-		out["touches"].append({"at": shift(tat, lead), "depth": shift_f(depth, lead),
+		(out["touches"] as Array).append({"at": shift(tat, lead), "depth": shift_f(depth, lead),
 			"push": sweeps(shift(tat, lead), shift_f(on, lead), fl * 0.8)})
 	var c := {"kind": "brush", "on": surface, "by": "bristle",
 		"lanes": lanes(shift(here, lead), shift_f(sp, lead), shift_f(press, lead))}
@@ -150,7 +150,7 @@ static func round_the_windscreen(xfs: Array, geo: Dictionary, tip_v: Vector3, ha
 	var axis := tip_v.normalized() if tip_v.length() > 1e-6 else Vector3.UP
 	var thick := 0.008
 	var back := 0.0
-	for h in hard:
+	for h: Variant in hard:
 		thick = maxf(thick, float((h as Array)[2]))
 		back = minf(back, ((h as Array)[0] as Vector3).dot(axis))
 	var n := int(float(xfs.size() - 1) / Gesture.RATE * RATE) + 1
@@ -158,7 +158,7 @@ static func round_the_windscreen(xfs: Array, geo: Dictionary, tip_v: Vector3, ha
 	var need_at := func(i: int, p: Vector3) -> Vector3:
 		var xf: Transform3D = (pose.call(i) as Transform3D).translated(p)
 		var need := Vector3.ZERO
-		for h in hard:
+		for h: Variant in hard:
 			var v := KeepOut.segment_ball(xf * ((h as Array)[0] as Vector3), xf * ((h as Array)[1] as Vector3),
 				float((h as Array)[2]), c, big)
 			if v.length() > need.length():

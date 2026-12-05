@@ -161,8 +161,8 @@ func _run() -> void:
 			stretch_tau = world.tau
 	print("assembly_bake: done, %.1f s of the record in %.1f s" % [world.tau, float(Time.get_ticks_msec() - t0) / 1000.0])
 	PhysicsServer3D.free_rid(_hand)
-	for shape_name in _hand_shapes:
-		for sh in _hand_shapes[shape_name]:
+	for shape_name: Variant in _hand_shapes:
+		for sh: Variant in _hand_shapes[shape_name]:
 			PhysicsServer3D.free_rid((sh as Array)[0])
 	world.free_all()
 	quit(0)
@@ -190,16 +190,16 @@ func _begin() -> void:
 		world.add_slab(Transform3D(Basis.IDENTITY, Vector3(0.0, -FLOOR_DROP - 0.25, 0.0)), Vector3(8.0, 0.25, 8.0), "wood")
 	else:
 		world.add_slab(Transform3D(Basis.IDENTITY, Vector3(0.0, -0.25, 0.0)), Vector3(8.0, 0.25, 8.0), "wood")
-	for s in req["solids"]:
+	for s: Variant in req["solids"]:
 		world.add_surface((s as Dictionary)["faces"], String((s as Dictionary)["sound"]))
-	for nm in stocks:
+	for nm: Variant in stocks:
 		var sd: Dictionary = stocks[nm]
 		if sd.has("bed_faces"):
 			world.add_surface(sd["bed_faces"], "plastic")
 	# what a hollow thing holds stays in it ([method AssemblyWorld.add_vessel])
-	for nm in stocks:
+	for nm: Variant in stocks:
 		var sd: Dictionary = stocks[nm]
-		for s in req["solids"]:
+		for s: Variant in req["solids"]:
 			if not String(sd["thing"]).is_empty() and String((s as Dictionary).get("thing", "")) == String(sd["thing"]):
 				world.add_vessel((s as Dictionary)["faces"], sd["middle"], float(sd["floor"]))
 	var size: Array = req["base_size"]
@@ -224,14 +224,14 @@ func _begin() -> void:
 func _make_hands() -> void:
 	var cm := 0.01 * AssemblyWorld.SIM
 	var scoop: Array = []
-	for row in [[Vector3(0.0, 0.0, 0.0), Vector3(4.5, 0.55, 5.5)], [Vector3(-4.5, 1.2, 0.0), Vector3(0.55, 1.8, 5.5)],
+	for row: Variant in [[Vector3(0.0, 0.0, 0.0), Vector3(4.5, 0.55, 5.5)], [Vector3(-4.5, 1.2, 0.0), Vector3(0.55, 1.8, 5.5)],
 		[Vector3(4.5, 1.2, 0.0), Vector3(0.55, 1.8, 5.5)], [Vector3(0.0, 1.2, -5.5), Vector3(4.5, 1.8, 0.55)]]:
 		var s := PhysicsServer3D.box_shape_create()
 		PhysicsServer3D.shape_set_data(s, (row[1] as Vector3) * cm)
 		scoop.append([s, Transform3D(Basis.IDENTITY, (row[0] as Vector3) * cm)])
 	_hand_shapes["scoop"] = scoop
 	var fingers: Array = []
-	for x in [-3.3, -1.1, 1.1, 3.3]:
+	for x: Variant in [-3.3, -1.1, 1.1, 3.3]:
 		var s := PhysicsServer3D.capsule_shape_create()
 		PhysicsServer3D.shape_set_data(s, {"radius": 0.75 * cm, "height": 6.5 * cm})
 		fingers.append([s, Transform3D(Basis.IDENTITY, Vector3(float(x), -3.25, 0.0) * cm)])
@@ -248,7 +248,7 @@ func _pour() -> void:
 		if not by.has(nm):
 			by[nm] = []
 		(by[nm] as Array).append(id)
-	for nm in by:
+	for nm: Variant in by:
 		var sd: Dictionary = stocks.get(nm, {})
 		if sd.is_empty():
 			continue
@@ -287,7 +287,7 @@ func _lay_batch(batch: Array, sd: Dictionary) -> void:
 	var pile: bool = String(sd["thing"]).is_empty()
 	var top := world.top_near(middle, radius + 0.1)
 	var y := (top if not is_nan(top) else floor_y) + (0.012 if pile else 0.03)
-	for b in batch:
+	for b: Variant in batch:
 		var id := int(b)
 		var r := world.size[id] + 0.002
 		var at := middle
@@ -298,7 +298,7 @@ func _lay_batch(batch: Array, sd: Dictionary) -> void:
 			at = middle + Vector2(cos(a), sin(a)) * d
 			var clear := _inside(sd, at, r)
 			if clear:
-				for o in taken:
+				for o: Variant in taken:
 					if at.distance_to((o as Array)[0] as Vector2) < r + float((o as Array)[1]):
 						clear = false
 						break
@@ -423,7 +423,7 @@ func _write_stretch(k: int) -> void:
 	var e_t := PackedFloat32Array()
 	var e_v := PackedFloat32Array()
 	var e_k := PackedStringArray()
-	for ev in world.events:
+	for ev: Variant in world.events:
 		var a: Array = ev
 		e_t.append(float(a[0]))
 		e_v.append_array(PackedFloat32Array([float(a[1]), float(a[2]), float(a[3]), float(a[4]), float(a[5]), float(a[6])]))
@@ -510,14 +510,14 @@ func _share_stops(st: Dictionary) -> void:
 	var moving := float(_cur["t1"]) - float(_cur["t0"])
 	var fixed := 0.0
 	var weights := 0.0
-	for s in stops:
+	for s: Variant in stops:
 		var a: Array = s
 		if float(a[1]) >= 0.0:
 			fixed += float(a[1])
 		else:
 			weights += float(a[3])
 	var left := maxf(float(st["natural"]) - moving - fixed, 0.0)
-	for s in stops:
+	for s: Variant in stops:
 		var a: Array = s
 		if float(a[1]) < 0.0:
 			a[1] = left * float(a[3]) / maxf(weights, 1e-6)
@@ -574,7 +574,7 @@ func _pick_gesture(seed: int, n: int, last: String, sd: Dictionary) -> String:
 	if small:
 		return "stir"
 	var u := Hands.share(seed, 90 + n)
-	for k in GESTURES:
+	for k: Variant in GESTURES:
 		var share := float((GESTURES[k] as Dictionary)["share"])
 		if u < share:
 			return "stir" if String(k) == last and String(k) == "flip" else String(k)
@@ -695,7 +695,7 @@ func _hand_along(shape: String, pts: Array, times: PackedFloat32Array, dir: Vect
 	for t in times:
 		clock.append(clock[clock.size() - 1] + float(t))
 	PhysicsServer3D.body_clear_shapes(_hand)
-	for s in _hand_shapes[shape]:
+	for s: Variant in _hand_shapes[shape]:
 		PhysicsServer3D.body_add_shape(_hand, (s as Array)[0], (s as Array)[1])
 	var first: Transform3D = _hand_xf(pts[0] as Array, dir)
 	PhysicsServer3D.body_set_state(_hand, PhysicsServer3D.BODY_STATE_TRANSFORM, AssemblyWorld._big(first))
@@ -772,7 +772,7 @@ func _find(key: String, stock: String) -> int:
 func _fetch(key: String, stock: String, seed: int, brisk: bool) -> int:
 	var id := _find(key, stock)
 	if id < 0:
-		for nm in stocks:
+		for nm: Variant in stocks:
 			id = _find(key, String(nm))
 			if id >= 0:
 				break
@@ -852,8 +852,8 @@ func _lies_in(id: int, inv: Transform3D, half: Vector3, tall: float) -> bool:
 	var hd := float(q["d"]) * Assembly.STUD * 0.5
 	var h := float((Assembly.KINDS[String(q["kind"])] as Dictionary)["h"]) * Assembly.PLATE
 	var at := world.xf[id]
-	for u in [-1.0, -0.5, 0.0, 0.5, 1.0]:
-		for v in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+	for u: Variant in [-1.0, -0.5, 0.0, 0.5, 1.0]:
+		for v: Variant in [-1.0, -0.5, 0.0, 0.5, 1.0]:
 			var p: Vector3 = inv * (at * Vector3(hw * float(u), h * 0.5, hd * float(v)))
 			if absf(p.x) < half.x and absf(p.z) < half.z and p.y > -0.002 and p.y < tall:
 				return true
@@ -901,7 +901,7 @@ func _held_move(ids: Array, a: Transform3D, b: Transform3D, secs: float, seed: i
 	var q1 := b.basis.get_rotation_quaternion()
 	var starts: Array = []
 	var inv := a.affine_inverse()
-	for id in ids:
+	for id: Variant in ids:
 		starts.append(inv * world.xf[int(id)])
 	var draw: Dictionary = _run_on if ids.size() == 1 and int(_run_on.get("id", -1)) == int(ids[0]) else {}
 	_run_on = {}
@@ -956,7 +956,7 @@ func _top_at(x: float, z: float, half: float) -> float:
 	var heap := world.top_near(Vector2(x, z), half + 0.01)
 	if not is_nan(heap):
 		out = maxf(out, heap)
-	for ob in req["obstacles"]:
+	for ob: Variant in req["obstacles"]:
 		var box: AABB = ob
 		if x >= box.position.x - half and x <= box.end.x + half and z >= box.position.z - half and z <= box.end.z + half \
 			and box.end.y < TALL:
@@ -985,7 +985,7 @@ func _model_top_at(x: float, z: float, half: float) -> float:
 ## What stands over each stud, seen again from what is seated.
 func _recount_tops() -> void:
 	_tops = {}
-	for k in world.seats:
+	for k: Variant in world.seats:
 		if world.state[int(k)] == AssemblyWorld.SEATED:
 			_top_of_piece(int(k))
 
@@ -1062,7 +1062,7 @@ func _let_go_over(ids: Array, stock: String, from: Vector2, seed: int, height: f
 		_room(Fingers.ROOM_CARRY, _carry_time(first.origin, over.origin, false) * 0.5)
 	await _held_move(ids, first, over, _carry_time(first.origin, over.origin, false), seed, way)
 	_out_of_hand()
-	for id in ids:
+	for id: Variant in ids:
 		var hs := hash([seed, id])
 		world.let_go(int(id), Vector3(Hands.share(hs, 1) - 0.5, -0.2, Hands.share(hs, 2) - 0.5) * 0.15,
 			Vector3(Hands.share(hs, 3) - 0.5, Hands.share(hs, 4) - 0.5, Hands.share(hs, 5) - 0.5) * 7.0)
@@ -1087,7 +1087,7 @@ func _put(st: Dictionary, seed: int) -> void:
 	var half := world.size[id]
 	if float(st["look"]) > 0.0:
 		here = await _hold_up(id, here, seed, float(st["look"]))
-	for p in st["first"]:
+	for p: Variant in st["first"]:
 		var a: Array = p
 		var other := plate * log.place_xf(int(a[0]), int(a[1]), int(a[2]), int(st["w"]), int(st["d"]), int(st["turn"]))
 		var there := Transform3D(other.basis, other.origin + Vector3(0.0, HOVER, 0.0))
@@ -1207,21 +1207,21 @@ func _back_where(id: int, st: Dictionary, came_from: Vector2, seed: int) -> void
 func _bring_off(st: Dictionary, seed: int) -> void:
 	_stop(STOP_THINK * 0.5)
 	var ids: Array = []
-	for s in st["slots"]:
+	for s: Variant in st["slots"]:
 		if _body_of.has(int(s)):
 			ids.append(int(_body_of[int(s)]))
 	if ids.is_empty():
 		return
 	var mid := Vector3.ZERO
-	for id in ids:
+	for id: Variant in ids:
 		mid += world.xf[int(id)].origin
 	mid /= float(ids.size())
 	world.say("pop", mid, 0.9, 0.02, 1.0 + float(ids.size()) * 0.4)
-	for id in ids:
+	for id: Variant in ids:
 		world.unseat(int(id))
 		_seat_log.append([int(id), world.tau, false, Transform3D.IDENTITY])
 	_top_model = 0.0
-	for k in world.seats:
+	for k: Variant in world.seats:
 		if world.state[int(k)] == AssemblyWorld.SEATED:
 			_top_model = maxf(_top_model, _top_of_seated(int(k)))
 	_recount_tops()
@@ -1250,13 +1250,13 @@ func _turn(st: Dictionary, seed: int) -> void:
 		var l := Basis(Vector3.UP, -y0) * (world.mid[id] - b)
 		if absf(l.x) < reach.x and absf(l.z) < reach.y and world.mid[id].y < _top_model + 0.03:
 			riders.append(id)
-	for id in riders:
+	for id: Variant in riders:
 		world.take_up(int(id))
 	var secs := 3.0
 	var t0 := world.tau
 	var n := int(secs * float(AssemblyWorld.TICKS))
 	var starts: Array = []
-	for id in riders:
+	for id: Variant in riders:
 		starts.append((Transform3D(Basis(Vector3.UP, y0), b)).affine_inverse() * world.xf[int(id)])
 	var next_scuff := 0.0
 	for j in n:
@@ -1276,11 +1276,11 @@ func _turn(st: Dictionary, seed: int) -> void:
 	var plate := log.base_xf(yaw)
 	PhysicsServer3D.body_set_state(_base_body, PhysicsServer3D.BODY_STATE_TRANSFORM,
 		AssemblyWorld._big(Transform3D(plate.basis, plate.origin + Vector3(0.0, (Assembly.BASE_T + Assembly.STUD_H) * 0.5, 0.0))))
-	for k in world.seats:
+	for k: Variant in world.seats:
 		var id := int(k)
 		if world.state[id] == AssemblyWorld.SEATED:
 			var list: Array = world.seats[k]
 			world.moved_with_plate(id, plate * ((list[list.size() - 1] as Array)[2] as Transform3D))
-	for id in riders:
+	for id: Variant in riders:
 		world.let_go(int(id))
 	_stop(STOP_THINK)

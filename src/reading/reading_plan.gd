@@ -69,7 +69,7 @@ static func make(body: String, title: String, ask: Dictionary, from_sentence := 
 	var sentence_no := from_sentence
 	var bare: PackedStringArray = PackedStringArray()
 	var unknown: Array = []
-	for seg in passages(body, title, ask):
+	for seg: Variant in passages(body, title, ask):
 		var text := String((seg as Dictionary)["text"])
 		var who := String((seg as Dictionary)["speaker"])
 				# Asked per passage rather than of the whole box, so a macro in a stripped authoring note is not reported as
@@ -82,21 +82,21 @@ static func make(body: String, title: String, ask: Dictionary, from_sentence := 
 			continue
 		# its stretches laid over its words: each token's axis values and acts ([DeliveryBank])
 		var toks: Array = []
-		for c in chunks:
+		for c: Variant in chunks:
 			toks.append_array((c as Dictionary)["tokens"])
 		DeliveryBank.resolve(toks, (seg as Dictionary).get("spans", []))
 		# ...and each hesitation as long as the delivery of the word it follows says ([method DeliveryBank.rest_of])
-		for c in chunks:
+		for c: Variant in chunks:
 			_rested(c)
 		# ...and a word a delivery hits shown as hit, as `*word*` is
-		for c in chunks:
+		for c: Variant in chunks:
 			var ts: Array = (c as Dictionary)["tokens"]
-			for w in (c as Dictionary)["words"]:
+			for w: Variant in (c as Dictionary)["words"]:
 				var at_ := int((w as Dictionary).get("index", -1))
 				if at_ >= 0 and at_ < ts.size():
 					(w as Dictionary)["emph"] = maxi(int((w as Dictionary).get("emph", 0)),
 						int((ts[at_] as Dictionary).get("emph", 0)))
-		for u in (seg as Dictionary).get("unknown", []):
+		for u: Variant in (seg as Dictionary).get("unknown", []):
 			if not unknown.has(String(u)):
 				unknown.append(String(u))
 				# Placement is per passage: a speaker's turn is its own piece of discourse, opening in its own register, so
@@ -118,11 +118,11 @@ static func make(body: String, title: String, ask: Dictionary, from_sentence := 
 			var with_prev: Array = ((out.back() as Dictionary).get("words", [])) as Array
 			var prev_sentence := int((with_prev[0] as Dictionary).get("sentence", -1)) if not with_prev.is_empty() else -1
 			if prev_sentence >= 0:
-				for w in head.get("words", []):
+				for w: Variant in head.get("words", []):
 					(w as Dictionary)["sentence"] = prev_sentence
 		var fade := bool((seg as Dictionary).get("fade", false))
 		var heard := String((seg as Dictionary).get("heard", ""))
-		for c in chunks:
+		for c: Variant in chunks:
 			(c as Dictionary)["speaker"] = who
 			if fade:
 				(c as Dictionary)["fade"] = true
@@ -181,7 +181,7 @@ static func passages(body: String, title: String, ask: Dictionary) -> Array:
 	# whether the passage before ended its paragraph: a blank line before a cue leaves it ending on a line break (the cue's own
 	# line takes the last), and the next one then begins a paragraph - as one with a blank line after its cue does
 	var broke := false
-	for p in Manuscript.passages(body):
+	for p: Variant in Manuscript.passages(body):
 		var raw := String((p as Dictionary)["text"])
 		var opens := broke or raw.lstrip(" \t").begins_with("\n")
 		broke = raw.rstrip(" \t").ends_with("\n")
@@ -239,7 +239,7 @@ static func passages(body: String, title: String, ask: Dictionary) -> Array:
 ## (`rest_after`) together. One said near nothing is no rest at all, and the voice reads straight on.
 static func _rested(c: Dictionary) -> void:
 	var ts: Array = c.get("tokens", [])
-	for h in c.get("holds", []):
+	for h: Variant in c.get("holds", []):
 		var hd: Dictionary = h
 		if hd.has("hum") or float(hd.get("sec", 0.0)) <= 0.0:
 			continue
@@ -301,7 +301,7 @@ static func resolve_marks(t: String, on: bool, bare: float, defs: Dictionary = {
 				opens_i.append(i)
 			elif not opens_i.is_empty():
 				closed[opens_i.pop_back()] = true
-	for i in opens_i:
+	for i: Variant in opens_i:
 		closed[i] = true          # an inflection mark never closed runs to the passage's end
 	var free: Array = []
 	for k in TextNorm.DELIVERY_SLOTS:
@@ -363,9 +363,9 @@ static func resolve_marks(t: String, on: bool, bare: float, defs: Dictionary = {
 		holds.append(secs)
 	_text_piece(st, t.substr(at))
 	# every stretch still open ends with the passage
-	for slot in (st["closing"] as Array).duplicate():
+	for slot: Variant in (st["closing"] as Array).duplicate():
 		_close_stretch(st, int(slot))
-	for slot in (st["inflects"] as Array).duplicate():
+	for slot: Variant in (st["inflects"] as Array).duplicate():
 		_close_stretch(st, int(slot))
 	if int(st["para"]) >= 0:
 		_close_stretch(st, int(st["para"]))
@@ -386,7 +386,7 @@ static func resolve_marks(t: String, on: bool, bare: float, defs: Dictionary = {
 		lead = body_t.substr(0, k) + " "
 		body_t = body_t.substr(k).strip_edges(true, false)
 	var spans: Array = []
-	for sp in st["spans"]:
+	for sp: Variant in st["spans"]:
 		if not bool((sp as Dictionary).get("dead", false)):
 			spans.append(sp)
 	return {"text": lead + TextNorm.HOLD_MARK.repeat(n) + body_t, "holds": holds, "spans": spans,
@@ -489,8 +489,8 @@ static func cut(body: String, sentence_no: int, holds: Array = [], said := {}) -
 	var parsed := Phonemes.parse(body, said)
 	var stressed_at := Delivery.stressed_words(parsed)
 	var flat := -1
-	for sentence in parsed:
-		for w in sentence:
+	for sentence: Variant in parsed:
+		for w: Dictionary in sentence:
 			flat += 1
 			var ph: Array = w.phones
 			var st: Array = w.get("stress", [])
@@ -498,7 +498,7 @@ static func cut(body: String, sentence_no: int, holds: Array = [], said := {}) -
 			after = 0.0
 						# Hesitations, in the order the phonemizer met their sentinels (the order [method passages] listed their
 						# lengths in).
-			for key in ["hold_before", "hold"]:
+			for key: Variant in ["hold_before", "hold"]:
 				var n := int(w.get(key, 0))
 				if n <= 0:
 					continue
@@ -643,7 +643,7 @@ static func place(out: Array, body: String) -> void:
 		# whether the text says where they end or not.
 	var capped: Array = []
 	var begins: Array = []
-	for n in per_para:
+	for n: Variant in per_para:
 		var left := int(n)
 		begins.append(true)
 		while left > PARA_CEILING:
@@ -698,15 +698,15 @@ static func lead_ins(out: Array) -> void:
 		if int(prev.get("plan_p", -1)) != int((out[i] as Dictionary).get("plan_p", -2)):
 			continue
 		var said: Array = []
-		for t in prev.get("tokens", []):
+		for t: Variant in prev.get("tokens", []):
 			if t is Dictionary and not String((t as Dictionary).get("text", "")).strip_edges().is_empty():
 				said.append(t)
 		if said.is_empty() or not [".", "!", "?"].has(String((said.back() as Dictionary).get("punct", ""))):
 			continue
 		var before: Array = []
-		for t in said.slice(maxi(0, said.size() - BEFORE_WORDS)):
+		for t: Variant in said.slice(maxi(0, said.size() - BEFORE_WORDS)):
 			var kept := {}
-			for k in BEFORE_KEYS:
+			for k: Variant in BEFORE_KEYS:
 				if (t as Dictionary).has(k):
 					kept[k] = (t as Dictionary)[k]
 			before.append(kept.duplicate(true))
@@ -716,7 +716,7 @@ static func lead_ins(out: Array) -> void:
 ## The words chunk [param ch] says (at least one).
 static func _words_in(ch: Dictionary) -> int:
 	var n := 0
-	for t in ch.get("tokens", []):
+	for t: Variant in ch.get("tokens", []):
 		if t is Dictionary and not String((t as Dictionary).get("text", "")).strip_edges().is_empty():
 			n += 1
 	return maxi(1, n)
@@ -754,13 +754,13 @@ static func near(chunks: Array, from: int, near_of: Callable, voice := "") -> vo
 	var who := PackedStringArray()
 	var said := PackedStringArray()
 	var dial := {}                      # a voice's Near dial, asked once a voice
-	for c in chunks:
+	for c: Variant in chunks:
 		var name := voice if not voice.is_empty() else String((c as Dictionary).get("speaker", ""))
 		if not dial.has(name):
 			dial[name] = float(near_of.call(name))
 		ks.append(float(dial[name]))
 		who.append(name)
-		for w in (c as Dictionary).get("words", []):
+		for w: Variant in (c as Dictionary).get("words", []):
 			said.append(String((w as Dictionary).get("text", "")))
 	# same words, same moves - in the reading, the audition of it and the export alike. Every word with a space
 	# after it, joined once: the live window asks this at every sentence, and a string grown a word at a time is
@@ -777,10 +777,10 @@ static func near(chunks: Array, from: int, near_of: Callable, voice := "") -> vo
 static func timeline(chunks: Array) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	var at := 0.0
-	for c in chunks:
+	for c: Variant in chunks:
 		out.append(at)
 		var rest := 0.0
-		for h in (c as Dictionary).get("holds", []):
+		for h: Variant in (c as Dictionary).get("holds", []):
 			if h is Dictionary:
 				rest += float((h as Dictionary).get("sec", 0.0))
 		at += maxf(0.2, float(((c as Dictionary).get("words", []) as Array).size())
@@ -797,7 +797,7 @@ static func start_index(chunks: Array, k: int) -> int:
 		return -1
 	var n := 0
 	for ci in k:
-		for w in (chunks[ci] as Dictionary).get("words", []):
+		for w: Variant in (chunks[ci] as Dictionary).get("words", []):
 			if not WordMatch.norm(String((w as Dictionary).get("text", ""))).is_empty():
 				n += 1
 	return n
@@ -810,7 +810,7 @@ static func start_words(chunks: Array, k: int) -> PackedStringArray:
 	if k <= 0 or k >= chunks.size():
 		return out
 	for ci in range(k, mini(k + 2, chunks.size())):
-		for w in (chunks[ci] as Dictionary).get("words", []):
+		for w: Variant in (chunks[ci] as Dictionary).get("words", []):
 			var n := WordMatch.norm(String((w as Dictionary).get("text", "")))
 			if not n.is_empty():
 				out.append(n)
@@ -826,12 +826,12 @@ static func words_for(chunk: Dictionary, spans: Array, label: String) -> Array:
 	if spans.is_empty():
 		return []
 	var by_index := {}
-	for s in spans:
+	for s: Variant in spans:
 		by_index[int((s as Dictionary).get("index", -1))] = s
 	var rows: Array = []
 		# who says it rides with each word: the subtitles color each voice its own way
 	var who := String(chunk.get("speaker", ""))
-	for w in chunk["words"]:
+	for w: Dictionary in chunk["words"]:
 		var span: Variant = by_index.get(int(w["index"]))
 				# A run's card is up from its first word to its last: `end` is that word when the entry covers a rewritten
 				# run, and the entry's own word when it does not.
@@ -878,7 +878,7 @@ static func bridge_words(rows: Array, label: String) -> Array:
 		push_warning("ghost/voice: %s - the aligner returned no span for %d of %d words; "
 			% [label, missing, n] + "their subtitle timing is interpolated (text is intact)")
 	var out: Array = []
-	for r in rows:
+	for r: Variant in rows:
 		var d: Dictionary = r
 		out.append({"text": d["text"], "sentence": d["sentence"], "t0": d["t0"], "t1": d["t1"],
 			"emph": int(d.get("emph", 0)), "speaker": String(d.get("speaker", ""))})

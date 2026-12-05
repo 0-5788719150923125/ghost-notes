@@ -36,7 +36,7 @@ func fill(current: String, shown: bool) -> void:
 	_filling = true
 	clear()
 	_ids = []
-	for a in Actors.list(_kind):
+	for a: Variant in Actors.list(_kind):
 		add_item(String(a["name"]))
 		_ids.append(String(a["id"]))
 		if String(a["id"]) == current:

@@ -100,12 +100,12 @@ func look(t0: float, t1: float) -> Array:
 	var spawn: Array = []
 	var dt := t1 - t0
 	# A thing set down
-	for d in work.set_down(t0, t1):
+	for d: Variant in work.set_down(t0, t1):
 		spawn.append([int((float((d as Dictionary)["t"]) - t0) * float(RATE)), "set_down", d])
 	# A point pressed onto something, touching it and moving over it: its scrape
 	var pace := 0.0
 	var seen := {}
-	for p in work.pressed(t0):
+	for p: Variant in work.pressed(t0):
 		var pd: Dictionary = p
 		var wi := int(pd["wi"])
 		seen[wi] = true
@@ -120,7 +120,7 @@ func look(t0: float, t1: float) -> Array:
 			synth.hold("scrape",
 				{"ears": synth.ears(at), "speed": minf(speed, GRIND_SPEED * 1.3), "kind": String(pd.get("kind", "stone")),
 				"size": float(pd.get("size", 0.12))})
-	for wi in _pressed_was.keys():
+	for wi: Variant in _pressed_was.keys():
 		if not seen.has(wi):
 			_pressed_was.erase(wi)
 	# ...louder the faster, as the grain it reads is struck harder and oftener
@@ -130,7 +130,7 @@ func look(t0: float, t1: float) -> Array:
 	# moment), each as big as the biggest since the last
 	var physics := _physics()
 	if physics != null:
-		for b in physics.breaks_in(t0, t1):
+		for b: Variant in physics.breaks_in(t0, t1):
 			var bd: Dictionary = b
 			if float(bd["size"]) > float(_broke.get("size", 0.0)):
 				_broke = bd
@@ -142,7 +142,7 @@ func look(t0: float, t1: float) -> Array:
 			_broke = {}
 	# A BOIL, and A POUR LANDING
 	var hiss := 0.0
-	for b in work.boiling(t0):
+	for b: Variant in work.boiling(t0):
 		var bd: Dictionary = b
 		var wi := int(bd["wi"])
 		var ch := "w%d:boil" % wi
@@ -151,7 +151,7 @@ func look(t0: float, t1: float) -> Array:
 		var s := Boil.share(float(bd["boil"]))
 		# ...each bubble the table draws breaking ([Boil]): its own ring, the pitch its size gives, as loud as
 		# it is big - a simmer a quiet fizz of small quick ticks, a rolling boil a busy low bubbling
-		for bb in Boil.bubbles(wi, t0, t1, at_t, across):
+		for bb: Variant in Boil.bubbles(wi, t0, t1, at_t, across):
 			var r := float((bb as Dictionary)["r"])
 			var at2: Vector2 = (bb as Dictionary)["at"]
 			var spot := (bd["at"] as Vector3) + Vector3(at2.x, 0.0, at2.y) * across * 0.5
@@ -179,14 +179,14 @@ func look(t0: float, t1: float) -> Array:
 	for m in work.members:
 		if not (m is WorkAssembly):
 			continue
-		for e in (m as WorkAssembly).sounds_in(t0, t1):
+		for e: Variant in (m as WorkAssembly).sounds_in(t0, t1):
 			var ed: Dictionary = e
 			spawn.append([clampi(int((float(ed["t"]) - t0) * float(RATE)), 0, STEP - 1), String(ed["kind"]), ed])
 	# ...And dice ([WorkGame]): each hit as the record has it, and the rattle in a hand
 	for m in work.members:
 		if not (m is WorkGame):
 			continue
-		for e in (m as WorkGame).sounds_in(t0, t1):
+		for e: Variant in (m as WorkGame).sounds_in(t0, t1):
 			var ed: Dictionary = e
 			spawn.append([clampi(int((float(ed["t"]) - t0) * float(RATE)), 0, STEP - 1), String(ed["kind"]), ed])
 	spawn.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]))

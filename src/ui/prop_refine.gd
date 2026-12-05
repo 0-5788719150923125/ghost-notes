@@ -61,7 +61,7 @@ func _init(what := "prop", start := {}) -> void:
 	visible = false
 	custom_minimum_size = Vector2(0, 300)
 	var pad := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
+	for side: Variant in ["left", "right", "top", "bottom"]:
 		pad.add_theme_constant_override("margin_" + side, 10)
 	add_child(pad)
 	var col := VBoxContainer.new()

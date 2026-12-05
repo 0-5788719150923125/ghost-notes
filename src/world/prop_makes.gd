@@ -228,7 +228,7 @@ static func fitted(b: Dictionary, own: float, tall: Array) -> Dictionary:
 	var out := b.duplicate()
 	(b["node"] as Node3D).scale *= k
 	out["size"] = AABB(size.position * k, size.size * k)
-	for key in ["foot", "outline"]:
+	for key: Variant in ["foot", "outline"]:
 		if b.get(key) is PackedVector2Array:
 			var scaled := PackedVector2Array()
 			for p in (b[key] as PackedVector2Array):
@@ -269,7 +269,7 @@ static func lettered(role: String, thing: Dictionary) -> Dictionary:
 ## Each face among [param parts] (and their groups) that a role letters ([param lettering], by the face's name) and that says
 ## nothing of its own lettering - no hand, ink nor foil - given the role's, in place.
 static func _letter(parts: Array, lettering: Dictionary) -> void:
-	for p in parts:
+	for p: Variant in parts:
 		if not (p is Dictionary):
 			continue
 		var d: Dictionary = p
@@ -320,10 +320,10 @@ static func missing(role: String, thing: Dictionary, strict := false) -> PackedS
 	var row: Dictionary = ROLES.get(role, {})
 	var needs: Dictionary = row.get("needs", {})
 	var has := faces_of(parts)
-	for f in row.get("faces", []):
+	for f: Variant in row.get("faces", []):
 		if not has.has(String(f)):
 			out.append("face " + String(f))
-	for k in needs:
+	for k: Variant in needs:
 		if out.has(String(k)):
 			continue
 		var kind := String(k).get_slice(" ", 0)
@@ -351,7 +351,7 @@ static func missing(role: String, thing: Dictionary, strict := false) -> PackedS
 static func _carries(part: Dictionary, key: String) -> bool:
 	if part.has(key):
 		return true
-	for q in (part.get("parts", []) if part.get("parts") is Array else []):
+	for q: Variant in (part.get("parts", []) if part.get("parts") is Array else []):
 		if q is Dictionary and _carries(q, key):
 			return true
 	return false
@@ -365,7 +365,7 @@ static func _glows(part: Dictionary) -> bool:
 	var start: Variant = part.get("start")
 	if start is Dictionary and float((start as Dictionary).get("glow", 0.0)) > 0.0:
 		return true
-	for q in (part.get("parts", []) if part.get("parts") is Array else []):
+	for q: Variant in (part.get("parts", []) if part.get("parts") is Array else []):
 		if q is Dictionary and _glows(q):
 			return true
 	return false
@@ -373,7 +373,7 @@ static func _glows(part: Dictionary) -> bool:
 
 ## Whether one of [param parts] (or their groups') names point [param nm].
 static func _has_point(parts: Array, nm: String) -> bool:
-	for p in parts:
+	for p: Variant in parts:
 		if not (p is Dictionary):
 			continue
 		if (p as Dictionary).get("points") is Dictionary and ((p as Dictionary)["points"] as Dictionary).has(nm):
@@ -385,7 +385,7 @@ static func _has_point(parts: Array, nm: String) -> bool:
 
 ## The part of [param parts] (or their groups') named [param nm], {} for none.
 static func _part_named(parts: Array, nm: String) -> Dictionary:
-	for p in parts:
+	for p: Variant in parts:
 		if not (p is Dictionary):
 			continue
 		if String((p as Dictionary).get("name", "")) == nm:
@@ -400,7 +400,7 @@ static func _part_named(parts: Array, nm: String) -> Dictionary:
 ## The names of the faces among [param parts] and their groups, as written.
 static func faces_of(parts: Array) -> PackedStringArray:
 	var out := PackedStringArray()
-	for p in parts:
+	for p: Variant in parts:
 		if not (p is Dictionary):
 			continue
 		var d: Dictionary = p
@@ -474,14 +474,14 @@ static func follow(rows: PartRows, name: String) -> void:
 	if rows == null or name.is_empty():
 		return
 	var parts: Dictionary = rows.capture().get("parts", {})
-	for part in parts:
+	for part: Variant in parts:
 		var makes: Variant = (parts[part] as Dictionary).get("makes") if parts[part] is Dictionary else null
 		if not (makes is Dictionary):
 			continue
 		var next: Dictionary = (makes as Dictionary).duplicate(true)
 		var now := chosen({"kept": name})
 		var moved := false
-		for k in next:
+		for k: Variant in next:
 			if next[k] is Dictionary and String((next[k] as Dictionary).get("kept", "")) == name and next[k] != now:
 				next[k] = now
 				moved = true

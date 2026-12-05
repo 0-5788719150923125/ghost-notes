@@ -120,7 +120,7 @@ func _ground(seat: Transform3D, reach: float) -> float:
 	var box: Dictionary = format._box_part.stood
 	var near: Array = (box.get("filed", []) as Array) + (box.get("search", []) as Array) + (box.get("at_k", []) as Array)
 	var top := -INF
-	for xf in near:
+	for xf: Variant in near:
 		var o: Vector3 = (xf as Transform3D).origin
 		if Vector2(o.x - seat.origin.x, o.z - seat.origin.z).length() < reach + size.y * 0.5 \
 			and not o.is_equal_approx(seat.origin):
@@ -379,7 +379,7 @@ class Posed:
 ## it stays up until then.
 func _down_at(ev: Array, t: float) -> float:
 	var down := INF
-	for item in ev:
+	for item: Variant in ev:
 		var e: Dictionary = item
 		var t0 := float(e["t0"])
 		if t0 == INF or t < t0:
@@ -420,9 +420,9 @@ func _rest_lift(k: int, t: float) -> float:
 		return 0.0
 	order.sort_custom(func(a: int, b: int) -> bool: return downs[a] < downs[b] or (downs[a] == downs[b] and a < b))
 	var high := {}
-	for j in order:
+	for j: Variant in order:
 		var h := float((format._plan.slots[j]["pos"] as Vector3).y)
-		for i in format._laps_of(j):
+		for i: Variant in format._laps_of(j):
 			if high.has(i):
 				h = maxf(h, float(high[i]) + CardsPart.CARD_T)
 		high[j] = h
@@ -468,7 +468,7 @@ func _slid_out(k: int, lying: Transform3D, t: float) -> Transform3D:
 		cloth = cloth.grow(1.0)      # a place given past the hem: the hem is no wall to it
 	var best := INF
 	var way := Vector2.ZERO
-	for turn in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.0, -2.0, 2.4, -2.4, 2.8, -2.8]:
+	for turn: Variant in [0.0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.0, -2.0, 2.4, -2.4, 2.8, -2.8]:
 		var dir := away.rotated(turn)
 		var d := SLIDE_STEP
 		while d < minf(best, SLIDE_MOST):
@@ -693,7 +693,7 @@ func righting(k: int) -> Dictionary:
 func _turn_of(k: int, t: float, up_at: float, until: float) -> float:
 	if up_at == INF or t < up_at:
 		return 0.0
-	for l in looks(k, up_at, until):
+	for l: Variant in looks(k, up_at, until):
 		var at := float((l as Dictionary)["at"])
 		var look: Dictionary = (l as Dictionary)["look"]
 		if t < at:

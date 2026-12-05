@@ -65,10 +65,10 @@ static func words_for(name: String) -> Array:
 		out.append(String(ACT_WORDS[name]) % name)
 	elif DeliveryBank.BANK.has(name) and FAMILY_WORDS.has(String(DeliveryBank.BANK[name]["family"])):
 		out.append(String(FAMILY_WORDS[String(DeliveryBank.BANK[name]["family"])]))
-	for w in ANY_WORDS:
+	for w: Variant in ANY_WORDS:
 		out.append(String(w))
 	if not ACT_WORDS.has(name):
-		for f in FAMILY_WORDS:
+		for f: Variant in FAMILY_WORDS:
 			if not out.has(FAMILY_WORDS[f]):
 				out.append(String(FAMILY_WORDS[f]))
 	return out
@@ -118,12 +118,12 @@ func hear(panel: Object, voice: String, text: String, draft := {}) -> Dictionary
 
 
 ## [param text]'s takes in [param voice]: `{wavs}` in order, or `{error}`. Awaited.
-func _said(panel: Object, voice: String, text: String, tag: String) -> Dictionary:
+func _said(panel: ReadingPanel, voice: String, text: String, tag: String) -> Dictionary:
 	var ask: Dictionary = panel._plan_ask(text)
 	if not _draft.is_empty():
 		var tuning: Dictionary = (ask.get("deliveries", {}) as Dictionary).duplicate(true)
 		var tuned: Dictionary = tuning.get("tuned", {})
-		for name in _draft:
+		for name: Variant in _draft:
 			tuned[name] = _draft[name]
 			(tuning.get("off", []) as Array).erase(name)
 		tuning["tuned"] = tuned
@@ -132,7 +132,7 @@ func _said(panel: Object, voice: String, text: String, tag: String) -> Dictionar
 	var chunks: Array = plan["chunks"]
 	if chunks.is_empty():
 		return {"error": "there are no words to say"}
-	for c in chunks:
+	for c: Variant in chunks:
 		(c as Dictionary)["speaker"] = voice
 	panel._plan_near(chunks, 0, voice)
 	var s: Dictionary = panel._cast.cfg_of(voice)
@@ -155,7 +155,7 @@ func _said(panel: Object, voice: String, text: String, tag: String) -> Dictionar
 
 
 ## The takes [param wavs] measured, end to end: the host's `all`, or `{error}`. Awaited.
-func _measured(panel: Object, wavs: Array) -> Dictionary:
+func _measured(panel: ReadingPanel, wavs: Array) -> Dictionary:
 	var box := {"got": null}
 	panel.hear_measured(wavs, func(result: Dictionary) -> void: box["got"] = result)
 	if not await _wait(func() -> bool: return box["got"] != null):
@@ -217,6 +217,6 @@ static func _line(m: Dictionary) -> String:
 
 static func _tenths(v: Variant) -> String:
 	var parts := PackedStringArray()
-	for x in (v if v is Array else []):
+	for x: Variant in (v if v is Array else []):
 		parts.append("-" if x == null else ("%.0f" % float(x)))
 	return " ".join(parts)

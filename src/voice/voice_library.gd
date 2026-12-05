@@ -78,12 +78,12 @@ static func own_of(row: Dictionary) -> Dictionary:
 	out["formant"] = _formant(row.get("formant", {}))
 	out["tone"] = _int(row.get("tone"), 0, 0, Delivery.TONE_PRESETS.size() - 1)
 	out["pace"] = _num(row.get("pace"), float(DEFAULTS["pace"]), PACE_LEAST, PACE_MOST)
-	for k in ["pause", "pause_sentence", "pause_paragraph"]:
+	for k: Variant in ["pause", "pause_sentence", "pause_paragraph"]:
 		out[k] = _num(row.get(k), float(DEFAULTS[k]), 0.0, Delivery.MAX_PAUSE_SCALE)
-	for k in ["dynamics", "arc", "effort", "double"]:
+	for k: Variant in ["dynamics", "arc", "effort", "double"]:
 		out[k] = _num(row.get(k), float(DEFAULTS[k]), 0.0, 1.0)
 	out["ink"] = _ink(row.get("ink", ""))
-	for k in SINGING:
+	for k: Variant in SINGING:
 		out[k] = _num(row.get(k), float(DEFAULTS[k]), float(SINGING[k][0]), float(SINGING[k][1]))
 	return out
 
@@ -93,7 +93,7 @@ static func own_of(row: Dictionary) -> Dictionary:
 ## the Pause at commas are left out.
 static func hash_of(voice: Dictionary) -> String:
 	var own := own_of(voice)
-	for k in SINGING:
+	for k: Variant in SINGING:
 		if is_equal_approx(float(own[k]), float(DEFAULTS[k])):
 			own.erase(k)
 	# one take in both ears says nothing: a voice kept before Double was is the same voice
@@ -101,7 +101,7 @@ static func hash_of(voice: Dictionary) -> String:
 		own.erase("double")
 	# the pauses at sentence and paragraph ends say nothing while they are the Pause at commas: a voice kept before they were
 	# apart is the same voice
-	for k in ["pause_sentence", "pause_paragraph"]:
+	for k: Variant in ["pause_sentence", "pause_paragraph"]:
 		if is_equal_approx(float(own[k]), float(own["pause"])):
 			own.erase(k)
 	return JSON.stringify(_canon(own), "", true).sha256_text().left(16)
@@ -112,7 +112,7 @@ static func hash_of(voice: Dictionary) -> String:
 static func sound_of(voice: Dictionary) -> String:
 	var own := own_of(voice)
 	own["ink"] = ""
-	for k in SINGING:
+	for k: Variant in SINGING:
 		own[k] = DEFAULTS[k]
 	return hash_of(own)
 
@@ -170,8 +170,8 @@ static func read(name: String) -> Dictionary:
 	if not e.is_empty():
 		return e
 	var s := Manuscript.slug(n)
-	for x in entries():
-		for w in ((x as Dictionary).get("was", []) as Array):
+	for x: Variant in entries():
+		for w: Variant in ((x as Dictionary).get("was", []) as Array):
 			if Manuscript.slug(String(w)) == s:
 				return x
 	return {}
@@ -179,7 +179,7 @@ static func read(name: String) -> Dictionary:
 
 ## The name of the voice kept whose hash is [param h] ([method hash_of]), "" for none.
 static func kept_as(h: String) -> String:
-	for e in entries():
+	for e: Variant in entries():
 		if String((e as Dictionary)["hash"]) == h:
 			return String((e as Dictionary)["name"])
 	return ""
@@ -215,7 +215,7 @@ static func rename(name: String, new_name: String, line: String) -> String:
 	if moved and FileAccess.file_exists(_path_of(to)):
 		return "another voice is called %s" % to
 	var was: Array = []
-	for w in (e.get("was", []) as Array) + ([String(e["name"])] if moved else []):
+	for w: Variant in (e.get("was", []) as Array) + ([String(e["name"])] if moved else []):
 		if Manuscript.slug(String(w)) != Manuscript.slug(to) and not was.has(String(w)):
 			was.append(String(w))
 	e.erase("file")
@@ -248,7 +248,7 @@ static func import_from(path: String, why: Array = []) -> String:
 		why.append("the library is not written from here")
 		return ""
 	var stem := path.get_file()
-	for end in [EXPORT, ".json"]:
+	for end: String in [EXPORT, ".json"]:
 		if stem.ends_with(end):
 			stem = stem.left(-end.length())
 			break
@@ -339,7 +339,7 @@ static func _file_entry(path: String) -> Dictionary:
 	if e.is_empty():
 		return {}
 	var was: Array = []
-	for w in ((d as Dictionary).get("was") if (d as Dictionary).get("was") is Array else []):
+	for w: Variant in ((d as Dictionary).get("was") if (d as Dictionary).get("was") is Array else []):
 		var t := _text(w, NAME_MOST)
 		if not t.is_empty() and not was.has(t) and was.size() < WAS_MOST:
 			was.append(t)
@@ -366,7 +366,7 @@ static func _sweep() -> void:
 	if not Library.writable() or not DirAccess.dir_exists_absolute(dir()):
 		return
 	var keep := {}
-	for e in entries():
+	for e: Variant in entries():
 		keep[sound_of((e as Dictionary)["voice"])] = true
 	for fn in DirAccess.get_files_at(dir()):
 		var f := String(fn)
@@ -423,7 +423,7 @@ static func _blend(v: Variant) -> String:
 	if b.is_empty():
 		return ""
 	var plain := RegEx.create_from_string("^[A-Za-z0-9_\\-]{1,40}$")
-	for r in (b["voices"] as Array):
+	for r: Variant in (b["voices"] as Array):
 		if plain.search(String((r as Dictionary)["reader"])) == null:
 			return ""
 	return s
@@ -447,7 +447,7 @@ static func _formant(v: Variant) -> Dictionary:
 		return {}
 	var d: Dictionary = v
 	var lineage: Array = []
-	for s in (d.get("lineage") if d.get("lineage") is Array else []):
+	for s: Variant in (d.get("lineage") if d.get("lineage") is Array else []):
 		if lineage.size() >= LINEAGE_MOST:
 			break
 		if s is int:
@@ -457,10 +457,10 @@ static func _formant(v: Variant) -> Dictionary:
 	if lineage.is_empty():
 		return {}
 	var out := {"lineage": lineage}
-	for k in ["traits", "genome", "reception"]:
+	for k: Variant in ["traits", "genome", "reception"]:
 		out[k] = _numbers(d.get(k, {}))
 	var bank: Array = []
-	for x in (d.get("bank") if d.get("bank") is Array else []):
+	for x: Variant in (d.get("bank") if d.get("bank") is Array else []):
 		if bank.size() >= BANK_MOST:
 			break
 		bank.append(_num(x, 0.0, -NUMBER_MOST, NUMBER_MOST))
@@ -474,7 +474,7 @@ static func _numbers(v: Variant) -> Dictionary:
 	var out := {}
 	if not (v is Dictionary):
 		return out
-	for k in (v as Dictionary):
+	for k: Variant in (v as Dictionary):
 		if out.size() >= MAP_MOST:
 			break
 		var key := _text(str(k), 40)
@@ -490,7 +490,7 @@ static func _canon(v: Variant) -> Variant:
 			return snappedf(float(v), 0.000001)
 		TYPE_DICTIONARY:
 			var out := {}
-			for k in (v as Dictionary):
+			for k: Variant in (v as Dictionary):
 				out[k] = _canon((v as Dictionary)[k])
 			return out
 		TYPE_ARRAY:

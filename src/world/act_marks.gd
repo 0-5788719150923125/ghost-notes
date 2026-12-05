@@ -122,7 +122,7 @@ func hands_and_ends(acts: Array, closes: Array) -> PackedStringArray:
 			var c: Dictionary = closes[ci]
 			ci += 1
 			var found := -1
-			for h in ["right", "left"]:
+			for h: Variant in ["right", "left"]:
 				var k := int(holding[h])
 				if k >= 0 and String((acts[k] as Dictionary)["verb"]) == String(c["verb"]) and (String(c["hand"]).is_empty() \
 						or String(c["hand"]) == h or String((acts[k] as Dictionary)["hand"]) == "both") \
@@ -132,7 +132,7 @@ func hands_and_ends(acts: Array, closes: Array) -> PackedStringArray:
 				stray.append("/" + String(c["verb"]))
 				continue
 			_end(acts[found], int(c["after"]), "mark")
-			for h in holding:
+			for h: Variant in holding:
 				if int(holding[h]) == found:
 					holding[h] = -1
 		if i >= acts.size():
@@ -153,16 +153,16 @@ func hands_and_ends(acts: Array, closes: Array) -> PackedStringArray:
 		if not bool(a.get("side_named", false)) and hand != "both" and HandLayer.kind_of({"hands": hands}, String(a["thing"])) \
 			== "ball":
 			a["side"] = "back-left" if hand == "left" else "back-right"
-		for h in (["left", "right"] if hand == "both" else [hand]):
+		for h: Variant in (["left", "right"] if hand == "both" else [hand]):
 			var k := int(holding[h])
 			if k >= 0:
 				_end(acts[k], int(a["after"]), "hand")
-				for g in holding:
+				for g: Variant in holding:
 					if int(holding[g]) == k:
 						holding[g] = -1
 			holding[h] = i
 	# what is still open runs on: its seconds, or to the end
-	for a in acts:
+	for a: Variant in acts:
 		if String((a as Dictionary).get("ends", "")).is_empty():
 			(a as Dictionary)["ends"] = "secs" if bool((a as Dictionary)["timed"]) else "end"
 	return stray
@@ -193,7 +193,7 @@ static func lengths(parsed: Dictionary) -> Dictionary:
 	var starts := word_starts(parsed)
 	var n := starts.size()
 	var last := (starts[n - 1] + PAST_LAST) if n > 0 else OPENING
-	for a in parsed["acts"]:
+	for a: Variant in parsed["acts"]:
 		var d: Dictionary = a
 		if bool(d["timed"]):
 			continue
@@ -209,7 +209,7 @@ static func lengths(parsed: Dictionary) -> Dictionary:
 ## Copies; the first take is the act as written.
 static func with_takes(acts: Array, takes: Dictionary) -> Array:
 	var out: Array = []
-	for a in acts:
+	for a: Variant in acts:
 		var c := (a as Dictionary).duplicate()
 		var n := int(takes.get(str(int(c["seed"])), 0))
 		c["own"] = int(c["seed"])

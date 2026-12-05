@@ -35,7 +35,7 @@ const FIELDS := {
 ## DeskLook.picks_of] and a desk's number read.
 func rows_over(rows: Dictionary) -> Dictionary:
 	var out := rows.duplicate(true)
-	for k in FIELDS:
+	for k: Variant in FIELDS:
 		var v: Variant = setting(k)
 		if v == null or (v is Dictionary and (v as Dictionary).is_empty()) or (v is String and String(v).is_empty()) \
 				or (k == "seed" and int(v) == 0):

@@ -97,15 +97,15 @@ var _reink_t := 0.0
 const FIELDS := {
 	"group": {"label": "Group", "type": "choice", "options": "GROUP_POOL", "default": null,
 		"blurb": "Which of the 17 wallpaper symmetry groups tiles the pattern, from a plain p1 repeat to the mirror and six-fold groups."},
-	"cell_ratio": {"label": "Cell ratio", "type": "num", "range": [0.72, 1.40], "default": null,
+	"cell_ratio": {"label": "Cell ratio", "type": "number", "range": [0.72, 1.40], "default": null,
 		"blurb": "How stretched the repeating tile is, where the symmetry group allows it."},
-	"inks": {"label": "Ink colors", "type": "num", "range": [2, 4], "default": null,
+	"inks": {"label": "Ink colors", "type": "whole", "range": [2, 4], "default": null,
 		"blurb": "How many related ink colors the pattern is printed in."},
-	"keyline": {"label": "Keyline width", "type": "num", "range": [0.8, 2.4], "default": null,
+	"keyline": {"label": "Keyline width", "type": "number", "range": [0.8, 2.4], "default": null,
 		"blurb": "How thick the outline around each shape is."},
-	"glide_beats": {"label": "Glide beats", "type": "num", "range": [1, 4], "default": null,
+	"glide_beats": {"label": "Glide beats", "type": "whole", "range": [1, 4], "default": null,
 		"blurb": "How many beats pass between one glide of the pattern and the next."},
-	"cluster": {"label": "Motif cluster", "type": "num", "range": [0.05, 0.20], "default": null,
+	"cluster": {"label": "Motif cluster", "type": "number", "range": [0.05, 0.20], "default": null,
 		"blurb": "How tightly the shapes of each motif gather together."},
 }
 

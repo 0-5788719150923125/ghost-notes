@@ -153,7 +153,7 @@ func build(seed: int, follower: ReadingFollower, spoken: int) -> void:
 	var lead := float(setting("under_lead"))
 	var trail := float(setting("under_tail"))
 	_open = []
-	for p in parts:
+	for p: Variant in parts:
 		var o: Dictionary = _open.back() if not _open.is_empty() else {}
 		if o.is_empty() or float(p["t"]) > float(o["t1"]) + join:
 			o = {"t": float(p["t"]), "t1": float(p["t1"]), "kind": "static", "storm": String(p["storm"]), "seed": int(p["seed"]),
@@ -165,11 +165,11 @@ func build(seed: int, follower: ReadingFollower, spoken: int) -> void:
 			continue
 		var t := float(o["t"])
 		(o["under"] as Array).append([float((words[0] as Array)[0]) - lead - t, float((words.back() as Array)[1]) + trail - t])
-		for w in words:
+		for w: Variant in words:
 			(o["words"] as Array).append([float((w as Array)[0]) - t, float((w as Array)[1]) - t])
 	_open_t0 = PackedFloat32Array()
 	_open_t1 = PackedFloat32Array()
-	for o in _open:
+	for o: Variant in _open:
 		_open_t0.append(float(o["t"]))
 		_open_t1.append(float(o["t1"]))
 	_scope.seed = seed
@@ -193,7 +193,7 @@ func sounds() -> Array:
 ## How open it is at [param t]: `{storm, level, voice}` - how hard the storm is, and how hard a voice said over it moves the
 ## needle and the trace - {} for none.
 func storm_at(t: float) -> Dictionary:
-	for o in _open:
+	for o: Variant in _open:
 		if float(o["t"]) <= t and t < float(o["t1"]):
 			var u := t - float(o["t"])
 			return {"storm": String(o["storm"]), "level": ReceiverSound.receiver_level(o, u),
@@ -239,7 +239,7 @@ func _draw_scope(c: CanvasItem, st: Dictionary) -> void:
 			_beam(c, (trails[k] as Array)[0], (trails[k] as Array)[1], float(Oscilloscope.TRAILS[k]), lit)
 		_beam(c, st["figure"], st.get("glow", PackedFloat32Array()), 1.0, lit)
 		return
-	for which in [["was", SCOPE_AFTERGLOW], ["trace", 0.9]]:
+	for which: Variant in [["was", SCOPE_AFTERGLOW], ["trace", 0.9]]:
 		var v: PackedFloat32Array = st.get(which[0], PackedFloat32Array())
 		if v.size() < 2:
 			continue
@@ -298,7 +298,7 @@ func _draw_spectrum(c: CanvasItem, st: Dictionary) -> void:
 		c.draw_line(Vector2(0, y), Vector2(size.x, y), SDR_GRID, 1.0)
 		c.draw_string(font, Vector2(4, y - 2), "%d dB" % int(db), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, SDR_LABEL)
 		db -= 20.0
-	for hz in SPECTRUM_TICKS:
+	for hz: Variant in SPECTRUM_TICKS:
 		var x: float = x_of.call(float(hz))
 		c.draw_line(Vector2(x, plot.position.y), Vector2(x, plot.end.y), SDR_GRID, 1.0)
 	var trace: PackedFloat32Array = st.get("trace", PackedFloat32Array())
@@ -312,7 +312,7 @@ func _draw_spectrum(c: CanvasItem, st: Dictionary) -> void:
 	# the scale of frequencies
 	var scale_y := plot.end.y
 	c.draw_rect(Rect2(0, scale_y, size.x, SPECTRUM_SCALE), SDR_GROUND)
-	for hz in SPECTRUM_TICKS:
+	for hz: Variant in SPECTRUM_TICKS:
 		var x: float = x_of.call(float(hz))
 		var label := "%.3f" % ((SdrWaterfall.FREQ + float(hz)) / 1e6)
 		var w := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x
@@ -383,7 +383,7 @@ func stood(on: Dictionary) -> void:
 
 
 ## Its glass lit by the grid this frame ([method Format.grid], steady: a tube's glass takes the collapse without strobing).
-func advance(features, _delta: float, _bookend: float) -> void:
+func advance(features: Variant, _delta: float, _bookend: float) -> void:
 	_heard = features as AudioFeatures if features is AudioFeatures else null
 	if format == null:
 		return

@@ -128,7 +128,7 @@ static func cloth_rows(layer: Dictionary) -> Dictionary:
 ## [param fields] but [param skip], each row's `default` what [param now] says it is.
 static func shown(fields: Dictionary, now: Dictionary, skip: Array = []) -> Dictionary:
 	var out := {}
-	for k in fields:
+	for k: Variant in fields:
 		if skip.has(k):
 			continue
 		var row: Dictionary = (fields[k] as Dictionary).duplicate()
@@ -168,7 +168,7 @@ static func set_top(raw: Dictionary, made: Dictionary, field: String, value: Var
 			look[field] = value
 			if field == "color":
 				look["color2"] = "#" + Color.html(String(value)).darkened(0.45).to_html(false)
-			for k in ["density", "dissolves"]:
+			for k: Variant in ["density", "dissolves"]:
 				look.erase(k)
 			t["material"] = look
 	return t

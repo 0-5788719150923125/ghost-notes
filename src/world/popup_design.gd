@@ -154,7 +154,7 @@ static func size_of(design: Dictionary, piece: Dictionary) -> float:
 	var sizes: Variant = design.get("sizes")
 	var kind := String(piece.get("kind", "")).strip_edges().to_lower()
 	if sizes is Dictionary and not kind.is_empty():
-		for k in sizes:
+		for k: Variant in sizes:
 			if String(k).strip_edges().to_lower() == kind and (sizes[k] is float or sizes[k] is int) and float(sizes[k]) > 0.0:
 				return float(sizes[k])
 	return -1.0
@@ -186,7 +186,8 @@ static func migrated(design: Dictionary) -> Dictionary:
 			continue
 		for i in ((entry as Dictionary)["pieces"] as Array).size():
 			var piece: Variant = entry["pieces"][i]
-			if not (piece is Dictionary) or size_of(design, piece) > 0.0 or not piece.has("height") or not piece.has("z"):
+			if not (piece is Dictionary) or size_of(design, piece) > 0.0 or not (piece as Dictionary).has("height") \
+				or not (piece as Dictionary).has("z"):
 				continue
 			if not copied:
 				out = design.duplicate(true)
@@ -256,23 +257,25 @@ static func by_hand(design: Dictionary) -> Dictionary:
 	if not (spreads is Array):
 		return design
 	var any := false
-	for entry in spreads:
+	for entry: Variant in spreads:
 		if not (entry is Dictionary):
 			continue
-		for role in ["back", "floor"]:
-			any = any or (entry.get(role) is Dictionary and (entry[role] as Dictionary).get("hand") is Dictionary)
-		for p in (entry.get("pieces", []) if entry.get("pieces") is Array else []):
+		for role: Variant in ["back", "floor"]:
+			any = any \
+				or ((entry as Dictionary).get(role) is Dictionary
+				and ((entry[role] as Dictionary) as Dictionary).get("hand") is Dictionary)
+		for p: Variant in ((entry as Dictionary).get("pieces", []) if (entry as Dictionary).get("pieces") is Array else []):
 			any = any or (p is Dictionary and (p as Dictionary).get("hand") is Dictionary)
 	if not any:
 		return design
 	var out := design.duplicate(true)
-	for entry in out["spreads"]:
+	for entry: Variant in out["spreads"]:
 		if not (entry is Dictionary):
 			continue
-		for role in ["back", "floor"]:
-			if entry.get(role) is Dictionary:
+		for role: Variant in ["back", "floor"]:
+			if (entry as Dictionary).get(role) is Dictionary:
 				entry[role] = stood(entry[role])
-		if entry.get("pieces") is Array:
+		if (entry as Dictionary).get("pieces") is Array:
 			for i in (entry["pieces"] as Array).size():
 				if entry["pieces"][i] is Dictionary:
 					entry["pieces"][i] = stood(entry["pieces"][i])
@@ -291,7 +294,7 @@ static func layers_of(design: Dictionary) -> Array:
 		var names: Array = ["back", "floor"]
 		for i in mini((entry.get("pieces", []) as Array).size() if entry.get("pieces") is Array else 0, MOST):
 			names.append("piece %d" % i)
-		for name in names:
+		for name: Variant in names:
 			var words := String(layer_of(design, n, String(name)).get("picture", "")).strip_edges()
 			if not words.is_empty():
 				var role := role_of(String(name))
@@ -407,7 +410,7 @@ static func _held_why(role: String, l: Dictionary, shape: float) -> String:
 	var here := room_of(role, l, shape)
 	var best := ""
 	var most := here * 1.02
-	for way in [["Across nearer 0 (toward the spine)", {"x": x - signf(x) * minf(absf(x), HAND_STEP)}],
+	for way: Variant in [["Across nearer 0 (toward the spine)", {"x": x - signf(x) * minf(absf(x), HAND_STEP)}],
 			["a lower Depth (farther back)", {"z": z - HAND_STEP}], ["a higher Depth (nearer the reader)", {"z": z + HAND_STEP}]]:
 		var r := room_of(role, l, shape, way[1])
 		if r > most:
@@ -424,10 +427,7 @@ const HAND_STEP := 0.08
 
 ## [param design] kept as note [param note]'s. "" done, else why not. Never from a process that may not write the author's things.
 static func save(note: String, design: Dictionary) -> String:
-	var tree := Engine.get_main_loop() as SceneTree
-	var st: Node = tree.root.get_node_or_null("Settings") if tree != null else null
-	# Settings by name, so this loads in a bare test where no autoload is; with none, nothing may be written
-	if st == null or bool(st.call("is_read_only")):
+	if not Files.authors_writable():
 		return "this process may not write the author's things"
 	var p := path_of(note)
 	if p.is_empty():
@@ -452,7 +452,7 @@ static func layered(entry: Dictionary) -> bool:
 		return true
 	if entry.get("floor") is Dictionary and not String((entry["floor"] as Dictionary).get("picture", "")).is_empty():
 		return true
-	for p in (entry.get("pieces", []) if entry.get("pieces") is Array else []):
+	for p: Variant in (entry.get("pieces", []) if entry.get("pieces") is Array else []):
 		if p is Dictionary and not String((p as Dictionary).get("picture", "")).is_empty():
 			return true
 	return false
@@ -496,14 +496,14 @@ static func pictures_of(design: Dictionary) -> Array:
 	for n in spreads.size():
 		var entry: Dictionary = spreads[n] if spreads[n] is Dictionary else {}
 		var layers: Array = []
-		for role in ["back", "floor"]:
+		for role: Variant in ["back", "floor"]:
 			if entry.get(role) is Dictionary:
 				layers.append([role, role, entry[role]])
 		var pieces: Array = entry.get("pieces", []) if entry.get("pieces") is Array else []
 		for i in mini(pieces.size(), MOST):
 			if pieces[i] is Dictionary:
 				layers.append(["piece", "piece %d" % i, pieces[i]])
-		for l in layers:
+		for l: Variant in layers:
 			var words := String((l[2] as Dictionary).get("picture", "")).strip_edges()
 			if words.is_empty():
 				continue

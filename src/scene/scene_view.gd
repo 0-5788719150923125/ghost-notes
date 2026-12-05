@@ -114,7 +114,7 @@ func visible_half(size: Vector2, margin := 1.06) -> Vector2:
 	var inv := matrix(size).affine_inverse()
 	var hx := 0.0
 	var hy := 0.0
-	for c in [Vector2.ZERO, Vector2(size.x, 0.0), size, Vector2(0.0, size.y)]:
+	for c: Variant in [Vector2.ZERO, Vector2(size.x, 0.0), size, Vector2(0.0, size.y)]:
 		var p: Vector2 = inv * c
 		hx = maxf(hx, absf(p.x))
 		hy = maxf(hy, absf(p.y))

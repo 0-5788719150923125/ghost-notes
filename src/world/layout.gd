@@ -92,7 +92,7 @@ static func points(t: Variant, ctx: Dictionary) -> PackedVector2Array:
 	if t is String:
 		return PackedVector2Array(ctx[t])
 	var out := PackedVector2Array()
-	for q in t:
+	for q: Variant in t:
 		out.append(Vector2(value(q[0], ctx), value(q[1], ctx)))
 	return out
 
@@ -106,7 +106,7 @@ static func box_of(t: Variant, ctx: Dictionary) -> PackedVector2Array:
 ## polygon, another set's first where it names one.
 static func keep_out(sets: Dictionary, key: String, ctx: Dictionary) -> Array:
 	var out: Array = []
-	for b in sets.get(key, []):
+	for b: Variant in sets.get(key, []):
 		if b is String:
 			out += keep_out(sets, String(b), ctx)
 		else:
@@ -125,7 +125,7 @@ static func scatter(rule: Dictionary, r: RandomNumberGenerator, rad: float, tall
 	var c := ctx.duplicate()
 	c["rad"] = rad
 	var zones: Array = []
-	for z in rule.get("keep_out", []):
+	for z: Variant in rule.get("keep_out", []):
 		var zone: Dictionary = z
 		if bool(zone.get("tall", false)) and not tall:
 			continue
@@ -139,14 +139,14 @@ static func scatter(rule: Dictionary, r: RandomNumberGenerator, rad: float, tall
 		var p := Vector2(r.randf_range(area.position.x + rad, area.end.x - rad),
 			r.randf_range(area.position.y + rad, area.end.y - rad))
 		var out := false
-		for z in zones:
+		for z: Variant in zones:
 			if _in_zone(p, z):
 				out = true
 				break
 		if out:
 			continue
 		var clear := true
-		for q in taken:
+		for q: Variant in taken:
 			if p.distance_to(Vector2((q as Vector3).x, (q as Vector3).y)) < rad + (q as Vector3).z + gap:
 				clear = false
 				break
@@ -214,7 +214,7 @@ static func pack(rule: Dictionary, items: Array, ctx: Dictionary, placed: Array,
 	var tries := int(value(rule["tries"], ctx))
 	var kinds: Array = []
 	var rank: Array = []
-	for it in items:
+	for it: Variant in items:
 		var size: AABB = (it as Dictionary)["size"]
 		var cls := String((it as Dictionary)["class"])
 		if cls == String(rise.get("from", "")) and size.size.y >= rise_at:
@@ -226,7 +226,7 @@ static func pack(rule: Dictionary, items: Array, ctx: Dictionary, placed: Array,
 	var taken := placed.duplicate()
 	var results: Array = []
 	var toward_k := 0
-	for i in order:
+	for i: Variant in order:
 		var it: Dictionary = items[i]
 		var cls: Dictionary = classes[kinds[i]]
 		var size: AABB = it["size"]
@@ -254,16 +254,16 @@ static func pack(rule: Dictionary, items: Array, ctx: Dictionary, placed: Array,
 		var tried := func(at: Vector2, th: float) -> Dictionary:
 			var foot := PackedVector2Array()
 			var bare := PackedVector2Array()
-			for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+			for corner: Variant in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 				foot.append(at + turned((half + Vector2.ONE * gap * 0.5) * (corner as Vector2), th))
 				bare.append(at + turned(half * (corner as Vector2), th))
-			for f in zones:
+			for f: Variant in zones:
 				if overlap(bare, f):
 					return {}
-			for f in avoid:
+			for f: Variant in avoid:
 				if overlap(bare, f):
 					return {}
-			for f in taken:
+			for f: Variant in taken:
 				if overlap(foot, f):
 					return {}
 			var score := r.randf() * jitter
@@ -276,7 +276,7 @@ static func pack(rule: Dictionary, items: Array, ctx: Dictionary, placed: Array,
 				if shown.size.x > 0.0:
 					# a face kept in the frame first, the rest of it after
 					var seen_face := PackedVector2Array()
-					for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+					for corner: Variant in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 						seen_face.append(at + turned(shown.get_center() - mid + shown.size * 0.5 * (corner as Vector2), th))
 					var rest := outside
 					outside = 1.0 - area(Geometry2D.intersect_polygons(seen_face, seen)) / maxf(area([seen_face]), 1e-8)
@@ -297,7 +297,7 @@ static func pack(rule: Dictionary, items: Array, ctx: Dictionary, placed: Array,
 			elif not long and r.randf() < square:
 				th = PI * 0.5 * float(r.randi_range(0, 3)) + r.randf_range(-sway, sway)
 			var reach := Vector2.ZERO
-			for corner in [Vector2(half.x, half.y), Vector2(half.x, -half.y)]:
+			for corner: Variant in [Vector2(half.x, half.y), Vector2(half.x, -half.y)]:
 				var w := turned(corner, th)
 				reach = reach.max(Vector2(absf(w.x), absf(w.y)))
 			# mostly snug beside the anchor, on the side it leans to more often than not (round its band where it stands
@@ -323,7 +323,7 @@ static func pack(rule: Dictionary, items: Array, ctx: Dictionary, placed: Array,
 			while z <= reach_all.end.y:
 				var x := reach_all.position.x
 				while x <= reach_all.end.x:
-					for th in [0.0, PI * 0.5]:
+					for th: Variant in [0.0, PI * 0.5]:
 						var got: Dictionary = tried.call(Vector2(x, z), th)
 						if not got.is_empty() and (best.is_empty() or float(got["score"]) < float(best["score"])):
 							best = got
@@ -349,7 +349,7 @@ static func stand(rule: Dictionary, r: RandomNumberGenerator, ctx := {}) -> Dict
 	var at := {}
 	var turn := {}
 	var fixed: Dictionary = rule.get("fixed", {})
-	for k in fixed:
+	for k: Variant in fixed:
 		var f: Array = fixed[k]
 		at[k] = Vector2(value(f[0][0], ctx), value(f[0][1], ctx))
 		turn[k] = value(f[1], ctx)
@@ -358,24 +358,24 @@ static func stand(rule: Dictionary, r: RandomNumberGenerator, ctx := {}) -> Dict
 	var groups: Dictionary = rule.get("groups", {})
 	# each group moves as one, so what stands close together stays close
 	var shifts := {}
-	for g in groups:
+	for g: Variant in groups:
 		var row: Dictionary = groups[g]
 		var out := r.randf_range(0.0, jitter) if bool(row.get("out", true)) else 0.0
 		shifts[g] = Vector2(out, r.randf_range(-jitter, jitter) * value(row.get("along", 1.0), ctx))
 	var still: Array = rule.get("still", [])
 	var places: Dictionary = rule["places"]
-	for k in places:
+	for k: Variant in places:
 		var b: Array = places[k]
 		var p := Vector2(value(b[0][0], ctx), value(b[0][1], ctx))
 		var shift := Vector2.ZERO
-		for g in groups:
+		for g: Variant in groups:
 			if k in ((groups[g] as Dictionary)["things"] as Array):
 				shift = shifts[g]
 		var placed := Vector2(p.x * flip, p.y)
 		at[k] = placed + Vector2(signf(placed.x) * shift.x, shift.y)
 		turn[k] = value(b[1], ctx) * flip + (r.randf_range(-jitter_turn, jitter_turn) if k not in still else 0.0)
 	var square: Dictionary = rule.get("square", {})
-	for k in square:
+	for k: Variant in square:
 		turn[k] = value(square[k], ctx) * flip
 	return {"flip": flip, "at": at, "turn": turn}
 
@@ -449,14 +449,14 @@ static func misfit(rule: Dictionary, row: Dictionary, shape: Dictionary, xf: Tra
 	var edge := value(edges["near"], ctx) + value(m["low_over"], ctx) if low else value(edges["near"], ctx) - margin
 	if foot.position.x < value(edges["left"], ctx) or foot.end.x > value(edges["right"], ctx) or foot.end.y > edge:
 		bad += off
-	for a in m["away"]:
+	for a: Dictionary in m["away"]:
 		if (a.get("unless", []) as Array).any(func(f: String) -> bool: return bool(row.get(f, false))):
 			continue
 		if (foot.grow(margin) if bool(a.get("grow", false)) else foot).intersects(rect(a["rect"], ctx)):
 			bad += off
 			break
 	if flat:
-		for a in m["flat_off"]:
+		for a: Variant in m["flat_off"]:
 			var keep := rect(a["rect"], ctx)
 			if foot.intersects(keep.grow(keep.size.x * 0.5 * absf(sin(deg_to_rad(value(a["turn"], ctx)))) + margin)):
 				bad += off
@@ -465,15 +465,15 @@ static func misfit(rule: Dictionary, row: Dictionary, shape: Dictionary, xf: Tra
 	var grown := Geometry2D.offset_polygon(part["outline"], margin)
 	var outline: PackedVector2Array = grown[0] if not grown.is_empty() else part["outline"]
 	var in_thing := value(m["in_thing"], ctx)
-	for o in bodies:
+	for o: Variant in bodies:
 		if room.intersects(bodies[o]) \
 			and meets(outline, float(part["lo"]) - margin, float(part["hi"]) + margin, standing["parts"][o]):
 			bad += in_thing
 	var blocks := blocks_at(shape, xf)
-	for s in sights:
+	for s: Variant in sights:
 		bad += maxf(hidden(blocks, s) - float(s["most"]), 0.0)
-	for s in own.call(box):
-		for o in bodies:
+	for s: Variant in own.call(box):
+		for o: Variant in bodies:
 			bad += maxf(hidden(standing["blocks"][o], s) - float(s["most"]), 0.0)
 	return bad
 
@@ -610,7 +610,7 @@ static func box(lo: Vector2, hi: Vector2) -> PackedVector2Array:
 
 ## Whether two convex polygons overlap: no axis of either's edges parts them.
 static func overlap(a: PackedVector2Array, b: PackedVector2Array) -> bool:
-	for poly in [a, b]:
+	for poly: Variant in [a, b]:
 		var p: PackedVector2Array = poly
 		for i in p.size():
 			var axis := (p[(i + 1) % p.size()] - p[i]).orthogonal()
@@ -642,7 +642,7 @@ static func gap_to(foot: PackedVector2Array, near: Rect2) -> float:
 ## The area of [param polys] together (each a polygon, as [method Geometry2D.intersect_polygons] gives them).
 static func area(polys: Array) -> float:
 	var out := 0.0
-	for poly in polys:
+	for poly: Variant in polys:
 		var p: PackedVector2Array = poly
 		var s := 0.0
 		for i in p.size():
@@ -658,12 +658,12 @@ static func face_of(thing: Dictionary, material: String) -> Rect2:
 		return Rect2()
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
-	for p in thing["parts"]:
+	for p: Variant in thing["parts"]:
 		var part: Dictionary = p
 		if String(part.get("material", "")) != material or not (part.get("points") is Array):
 			continue
 		var at: Vector3 = part.get("at", Vector3.ZERO) if part.get("at") is Vector3 else Vector3.ZERO
-		for q in part["points"]:
+		for q: Variant in part["points"]:
 			var v := (Vector2(at.x, at.z) + (q as Vector2)) * 0.01
 			lo = lo.min(v)
 			hi = hi.max(v)
@@ -753,7 +753,7 @@ static func block(b: AABB, xf: Transform3D) -> Dictionary:
 ## A [method shape]'s blocks turned about up and moved by [param xf].
 static func blocks_at(s: Dictionary, xf: Transform3D) -> Array:
 	var out: Array = []
-	for b in s["boxes"]:
+	for b: Variant in s["boxes"]:
 		out.append(block(b["box"], xf * (b["xf"] as Transform3D)))
 	return out
 
@@ -762,7 +762,7 @@ static func blocks_at(s: Dictionary, xf: Transform3D) -> Array:
 static func box_at(s: Dictionary, xf: Transform3D) -> AABB:
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
-	for q in s["outline"]:
+	for q: Variant in s["outline"]:
 		var w := xf * Vector3(q.x, 0.0, q.y)
 		lo = lo.min(Vector2(w.x, w.z))
 		hi = hi.max(Vector2(w.x, w.z))
@@ -774,7 +774,7 @@ static func box_at(s: Dictionary, xf: Transform3D) -> AABB:
 ## box}` - one part ([method part_of]).
 static func part_at(s: Dictionary, xf: Transform3D) -> Dictionary:
 	var outline := PackedVector2Array()
-	for q in s["outline"]:
+	for q: Variant in s["outline"]:
 		var w := xf * Vector3(q.x, 0.0, q.y)
 		outline.append(Vector2(w.x, w.z))
 	return {"outline": outline, "lo": xf.origin.y + float(s["lo"]), "hi": xf.origin.y + float(s["hi"]), "box": box_at(s, xf)}
@@ -782,7 +782,7 @@ static func part_at(s: Dictionary, xf: Transform3D) -> Dictionary:
 
 ## Whether [param outline], from [param lo] to [param hi] high, meets any of [param parts] ([method part_of]).
 static func meets(outline: PackedVector2Array, lo: float, hi: float, parts: Array) -> bool:
-	for part in parts:
+	for part: Variant in parts:
 		var pd: Dictionary = part
 		if float(pd["hi"]) < lo or float(pd["lo"]) > hi:
 			continue
@@ -818,14 +818,14 @@ static func mesh_parts(n: Node3D, xf: Transform3D, out: Array, edges: Array) -> 
 		if not over.is_empty() and not past.is_empty():
 			# where an edge of a triangle crosses the surface's edge, the point it crosses at belongs to both
 			for t in range(0, pts.size() - 2, 3):
-				for e in [[t, t + 1], [t + 1, t + 2], [t + 2, t]]:
+				for e: Variant in [[t, t + 1], [t + 1, t + 2], [t + 2, t]]:
 					var a := pts[int(e[0])]
 					var b := pts[int(e[1])]
 					if on_surface(a, edges) != on_surface(b, edges):
 						var c := _crossing(a, b, edges)
 						over.append(c)
 						past.append(c)
-		for some in [over, past]:
+		for some: Variant in [over, past]:
 			if (some as PackedVector3Array).size() >= 3:
 				out.append(part_of(some))
 	for c in n.get_children():
@@ -877,7 +877,7 @@ static func span(points: PackedVector3Array, eye: Vector3) -> Rect2:
 static func hidden(blocks: Array, s: Dictionary) -> float:
 	var eye: Vector3 = s["eye"]
 	var near: Array = []
-	for b in blocks:
+	for b: Variant in blocks:
 		var w: AABB = (b as Dictionary)["world"]
 		if w.end.z > eye.z - 0.02:
 			continue
@@ -892,7 +892,7 @@ static func hidden(blocks: Array, s: Dictionary) -> float:
 	var n := 0
 	for p in pts:
 		var to := p.lerp(eye, 0.01)
-		for b in near:
+		for b: Variant in near:
 			var inv: Transform3D = (b as Dictionary)["inv"]
 			if ((b as Dictionary)["box"] as AABB).intersects_segment(inv * eye, inv * to) != null:
 				n += 1

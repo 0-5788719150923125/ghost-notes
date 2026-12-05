@@ -79,7 +79,7 @@ func set_track(p_actors: Array, p_spans: Array, p_nominal: float) -> void:
 	if _busy:
 		return
 	_view.refresh(nominal)
-	for r in _rows:
+	for r: Variant in _rows:
 		(r["lane"] as TrackLane).queue_free()
 	_rows = []
 	_flags = []
@@ -149,7 +149,7 @@ func _on_strip_input(e: InputEvent) -> void:
 ## a damp's forward, the seconds each eases over tinted - picked, then dragged to another moment.
 func set_keys(raw: Array) -> void:
 	_keys = []
-	for k in StageKeys.sanitize(raw)["keys"]:
+	for k: Variant in StageKeys.sanitize(raw)["keys"]:
 		var kd: Dictionary = k
 		var t := clampf(float(kd["at"]), 0.0, nominal)
 		var ramp := String(kd["ease"]) == "ramp"
@@ -191,10 +191,10 @@ func _color_of(s: Dictionary) -> Color:
 
 
 func _mark_selected() -> void:
-	for r in _rows:
+	for r: Variant in _rows:
 		var on := int(r["span"]) == selected
 		(r["lane"] as TrackLane).color = (r["color"] as Color).lightened(0.35) if on else (r["color"] as Color)
 	_strip.selected = null
-	for f in _flags:
+	for f: Variant in _flags:
 		if int(f["span"]) == selected:
 			_strip.selected = f

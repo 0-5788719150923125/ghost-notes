@@ -66,7 +66,7 @@ func build(scene: GhostScene, rng: RandomNumberGenerator) -> Dictionary:
 	_rng = rng
 	_lets = {}
 	scene.framing = String(_decl.get("framing", "subject"))
-	for step in _decl.get("steps", []):
+	for step: Variant in _decl.get("steps", []):
 		if not step is Dictionary:
 			_fail("a step is a row: %s" % str(step))
 		elif (step as Dictionary).has("let"):
@@ -80,7 +80,7 @@ func build(scene: GhostScene, rng: RandomNumberGenerator) -> Dictionary:
 	_zoom = _over_time(view.get("zoom", 0.08))
 	var out := {}
 	var params: Dictionary = _decl.get("params", {})
-	for k in params:
+	for k: Variant in params:
 		out[k] = _value(params[k])
 	_scene = null
 	_rng = null
@@ -123,10 +123,10 @@ func _layer(step: Dictionary) -> void:
 		return
 	var set: Dictionary = step.get("set", {})
 	var rows := Layer.fields_of(key)
-	for k in set:
+	for k: Variant in set:
 		if not rows.has(k):
 			_fail("the layer '%s' has no setting '%s'" % [key, k])
-	if step.has("when") and not _truthy(_value(step["when"])):
+	if step.has("when") and not Rules.truthy(_value(step["when"])):
 		return
 	if step.has("chance"):
 		var r := _rng.randf()
@@ -138,7 +138,7 @@ func _layer(step: Dictionary) -> void:
 		if repeats:
 			_lets[INDEX] = i
 		var cfg := {}
-		for k in set:
+		for k: Variant in set:
 			var v: Variant = _value(set[k])
 			if v != null and rows.has(k):        # what failed is reported, and the layer keeps its own
 				cfg[k] = v
@@ -177,7 +177,7 @@ func _value(v: Variant) -> Variant:
 		var at: Array = d["hue_at"]
 		x = s.hue_at(int(_value(at[0])), int(_value(at[1]))) if s != null and at.size() == 2 else 0.0
 	elif d.has("if"):
-		x = _value(d.get("then") if _truthy(_value(d["if"])) else d.get("else"))
+		x = _value(d.get("then") if Rules.truthy(_value(d["if"])) else d.get("else"))
 	elif d.has("v"):
 		x = d["v"]
 	elif d.has("signal") or d.has("keys"):
@@ -191,7 +191,7 @@ func _value(v: Variant) -> Variant:
 	if not (x is float or x is int):
 		return x
 	var mapping := {}
-	for k in MAPPING:
+	for k: Variant in MAPPING:
 		if d.has(k):
 			mapping[k] = float(_value(d[k]))
 	if mapping.is_empty() and not d.has("type"):
@@ -258,7 +258,7 @@ func _scheme(s: Variant) -> Scheme:
 	if not names is Array:
 		_fail("a scheme is drawn among moods, or \"any\": %s" % str(s))
 		return Scheme.pick(_rng)
-	for n in names:
+	for n: Variant in names:
 		if not Scheme.MOODS.has(String(n)):
 			_fail("no mood named '%s' (Scheme.MOODS)" % n)
 	return Scheme.among(names, _rng)
@@ -329,16 +329,6 @@ static func _same(a: Variant, b: Variant) -> bool:
 	if (a is float or a is int) and (b is float or b is int):
 		return float(a) == float(b)
 	return typeof(a) == typeof(b) and a == b
-
-
-static func _truthy(v: Variant) -> bool:
-	if v is bool:
-		return v
-	if v is float or v is int:
-		return float(v) != 0.0
-	if v is String or v is Array or v is Dictionary:
-		return not v.is_empty()
-	return v != null
 
 
 func _fail(why: String) -> void:

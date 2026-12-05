@@ -359,7 +359,7 @@ static func image_key(prompt: String) -> String:
 ## picture the edge it floats against, for a full one the page of the spread it prefers.
 static func images(body: String) -> Array:
 	var out: Array = []
-	for b in blocks(body):
+	for b: Dictionary in blocks(body):
 		if String((b as Dictionary)["kind"]) == "image":
 			out.append(b)
 	return out

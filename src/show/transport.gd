@@ -139,7 +139,7 @@ static func withdraw_timeline(who: Object) -> void:
 ## The offer the button stands for: the highest rank whose offerer is still there, {} for none.
 static func offered() -> Dictionary:
 	var best := {}
-	for o in _offers:
+	for o: Variant in _offers:
 		var w: Variant = (o["who"] as WeakRef).get_ref()
 		if w != null and is_instance_valid(w) and (w as Object) is Node and (w as Node).is_inside_tree() \
 				and (best.is_empty() or int(o["rank"]) > int(best["rank"])):
@@ -204,7 +204,7 @@ func _process(delta: float) -> void:
 		var tip := String(offer["tip"]) if not String(offer["tip"]).is_empty() else TIMELINE_TIP
 		if _tl.tooltip_text != tip:
 			_tl.tooltip_text = tip
-	for c in [_play, _stop, _label]:
+	for c: Variant in [_play, _stop, _label]:
 		(c as Control).visible = _shown > 0.0
 	var playing := Spectrum.transport_playing()
 	# The edit dot: a reading whose script changed after it began plays the old words until stopped and
@@ -248,24 +248,27 @@ func _input(event: InputEvent) -> void:
 		return
 	if not Spectrum.seekable():
 		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		var inside := _rail().grow(HIT).has_point(event.position) and not editing()
-		if event.pressed and inside:
+	var mb := event as InputEventMouseButton
+	var mm := event as InputEventMouseMotion
+	var key := event as InputEventKey
+	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT:
+		var inside := _rail().grow(HIT).has_point(mb.position) and not editing()
+		if mb.pressed and inside:
 			_dragging = true
-			_seek_to(event.position.x)
+			_seek_to(mb.position.x)
 			get_viewport().set_input_as_handled()
-		elif not event.pressed and _dragging:
+		elif not mb.pressed and _dragging:
 			_dragging = false
 			get_viewport().set_input_as_handled()
-	elif event is InputEventMouseMotion:
-		var over: bool = _mouse_in and not editing() and _rail().grow(HIT).has_point(event.position)
-		_hover_x = event.position.x if over or _dragging else -1.0
+	elif mm != null:
+		var over: bool = _mouse_in and not editing() and _rail().grow(HIT).has_point(mm.position)
+		_hover_x = mm.position.x if over or _dragging else -1.0
 		if _dragging:
-			_seek_to(event.position.x)
+			_seek_to(mm.position.x)
 			get_viewport().set_input_as_handled()
-	elif event is InputEventKey and event.pressed and not event.echo and not _typing():
+	elif key != null and key.pressed and not key.echo and not _typing():
 	# Arrow keys need no aim. Taken in _input, before the GUI, or the focused control eats them first.
-		match event.keycode:
+		match key.keycode:
 			KEY_LEFT:
 				Spectrum.seek(Spectrum.scrub_position() - _step(event))
 				get_viewport().set_input_as_handled()

@@ -60,21 +60,23 @@ var _stage := Vector2(1280, 720)
 var _ink := Color(0.07, 0.065, 0.075)
 
 
-## The bound book (the part that answers `the_bound_book`): its eye, its open spread and the pages its leaves show.
-var bound: Object:
-	get:
-		if _bound == null and format != null:
-			_bound = format.answerer("the_bound_book")
-		return _bound
-var _bound: Object = null
+## The bound book (what the part that answers `the_bound_book` shares): where it stands and the pages its leaves show.
+var book: OpenBook
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+func took_parts() -> void:
+	book = format.asked("the_bound_book")
+
 
 ## The page drawn (the part that answers `the_page`): what any other picture on a page is drawn by.
-var drawn: Object:
+var drawn: FormatPart:
 	get:
 		if _drawn == null and format != null:
 			_drawn = format.answerer("the_page")
 		return _drawn
-var _drawn: Object = null
+
+var _drawn: FormatPart = null
 
 ## The show it is handed: the format's.
 var feed: ShowFeed:
@@ -99,7 +101,7 @@ func begin_session() -> void:
 	super.begin_session()
 	_let_go()
 	_ink = BookKit.roll(feed.session_seed())["ink"]
-	book_layout().open(String(setting("layout")), feed.session_seed())
+	(book_layout() as PanelsLayout).open(String(setting("layout")), feed.session_seed())
 	_turn(0)
 
 
@@ -144,7 +146,7 @@ func take_over(outgoing: GhostScene) -> GhostScene:
 func _focal() -> GhostScene:
 	if _lay == null or _lay.read < 0 or _lay.read >= _cast.size():
 		return null
-	var sc = _cast[_lay.read]
+	var sc: Variant = _cast[_lay.read]
 	return sc if sc != null and is_instance_valid(sc) else null
 
 
@@ -152,7 +154,7 @@ func _focal() -> GhostScene:
 ## held, its scene freed) until the leaf is down; the new one is rolled, its footage chosen, its plan made and its frames given
 ## viewports, the frame read cast now and the rest queued.
 func _turn(idx: int) -> void:
-	for vp in _vp_of:
+	for vp: Variant in _vp_of:
 		_blank(vp)
 	_lay.turn(idx)
 	var film := _film_for()
@@ -161,7 +163,7 @@ func _turn(idx: int) -> void:
 	_vp_of = []
 	_cast = []
 	_cast.resize(n)
-	for p in [idx * 2, idx * 2 + 1]:
+	for p: Variant in [idx * 2, idx * 2 + 1]:
 		_give_back(p)
 		_held[p] = []
 	for i in n:
@@ -275,7 +277,7 @@ func _blank(vp: SubViewport) -> void:
 
 ## Page [param p]'s viewports given back: blanked, made small, free for the next spread.
 func _give_back(p: int) -> void:
-	for vp in _held.get(p, []):
+	for vp: Variant in _held.get(p, []):
 		_blank(vp)
 		vp.size = Vector2i(IDLE, IDLE)
 		_warm.erase(vp)
@@ -285,7 +287,7 @@ func _give_back(p: int) -> void:
 
 ## Nothing cast or held: every viewport blanked and free.
 func _let_go() -> void:
-	for p in _held.keys():
+	for p: Variant in _held.keys():
 		_give_back(p)
 	_vp_of = []
 	_cast = []
@@ -299,20 +301,20 @@ func _let_go() -> void:
 # --- every frame ----------------------------------------------------------------------------------------------------------
 
 ## One queued frame cast a frame, before the book turns and is framed.
-func before_advance(features, delta: float, bookend: float) -> void:
+func before_advance(features: Variant, delta: float, bookend: float) -> void:
 	super.before_advance(features, delta, bookend)
 	if not _to_cast.is_empty():
 		_cast_frame(int(_to_cast.pop_front()))
 
 
-func advance(features, delta: float, bookend: float) -> void:
+func advance(features: Variant, delta: float, bookend: float) -> void:
 	super.advance(features, delta, bookend)
 	if _lay == null or _lay.spread_i < 0:
 		return
 	# the pages of a spread turned away are given back once its leaf is down
-	var need: Array = bound._needed_pages() if bound != null else []
+	var need: Array = book.needed_pages() if book != null else []
 	need.append_array([_lay.spread_i * 2, _lay.spread_i * 2 + 1])
-	for p in _held.keys():
+	for p: Variant in _held.keys():
 		if not need.has(int(p)):
 			_give_back(int(p))
 	_run(need)
@@ -325,7 +327,7 @@ func _run(shown: Array) -> void:
 	_frame += 1
 	var every := _export()
 	var screen := Rect2(Vector2.ZERO, _stage).grow(_stage.x * 0.06)
-	var in_book: Array = bound._needed_pages() if bound != null else []
+	var in_book: Array = book.needed_pages() if book != null else []
 	var keep: Array = []
 	for i in _cast.size():
 		if _cast[i] == null or not is_instance_valid(_cast[i]):
@@ -350,19 +352,19 @@ func _run(shown: Array) -> void:
 
 
 ## Every live frame but the one read (the show runs that one as its scene now), each on its own turn handed the time since.
-func _tick(features, delta: float) -> void:
+func _tick(features: Variant, delta: float) -> void:
 	var focal := _focal()
 	var dt := minf(delta, 1.0 / 30.0)
-	for i in _live:
-		var sc = _cast[i]
+	for i: Variant in _live:
+		var sc: Variant = _cast[i]
 		if sc == null or not is_instance_valid(sc) or sc == focal:
 			continue
 		var vp: SubViewport = _vp_of[i]
 		var period := 1 if (_export() or i == _lay.film_at or int(_warm.get(vp, 0)) < WARM) else OFF_PERIOD
 		if (_frame + i) % period != 0:
 			continue
-		sc.update(features, dt * period)
-		sc.view.commit(dt * period)
+		(sc as GhostScene).update(features, dt * period)
+		(sc as GhostScene).view.commit(dt * period)
 
 
 ## An export renders offline, a frame at a time: nothing to save by holding a frame there.
@@ -376,15 +378,15 @@ static var _exporting := OS.get_cmdline_user_args().has("--export")     # whethe
 ## Where frame [param i] of the spread open stands on the stage (px), flat on its page; far off where it is behind the eye.
 func _on_screen(i: int) -> Rect2:
 	var cam: Camera3D = format.world_camera
-	if cam == null or not cam.is_inside_tree() or bound == null:
+	if cam == null or not cam.is_inside_tree() or book == null:
 		return Rect2(-1e6, -1e6, 1.0, 1.0)
 	var rect := _lay.rects[i]
 	var p := _lay.page_of(i)
-	var book: Node3D = bound._book
+	var xf := book.node.global_transform
 	var out := Rect2()
 	var first := true
-	for q in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
-		var w := book.global_transform * page_point(p, q)
+	for q: Variant in [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]:
+		var w := xf * page_point(p, q)
 		if cam.is_position_behind(w):
 			return Rect2(-1e6, -1e6, 1.0, 1.0)
 		var s := cam.unproject_position(w)
@@ -411,7 +413,7 @@ func book_spread_wanted(want: int) -> int:
 ## drawn again every frame), whether it has drawn yet while it is held.
 func book_page_state(page: int) -> String:
 	var out := ""
-	for vp in _held.get(page, []):
+	for vp: Variant in _held.get(page, []):
 		var v: SubViewport = vp
 		if v.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
 			out += "%d," % _frame
@@ -424,7 +426,7 @@ func book_page_state(page: int) -> String:
 ## empty ruled frame of one not yet drawn; any other picture the page's own way.
 func book_draw_image(ci: CanvasItem, im: Dictionary) -> void:
 	if not im.has("frame"):
-		drawn._draw_image_own(ci, im)
+		drawn.call(&"_draw_image_own", ci, im)
 		return
 	var rect: Rect2 = im["rect"]
 	var vps: Array = _held.get(int(im["page"]), [])

@@ -78,11 +78,11 @@ var _ch_vec := Vector2.ZERO
 const FIELDS := {
 	"character": {"label": "Character", "type": "choice", "options": "CHARACTERS", "default": null,
 		"blurb": "What the vapor is like: a drop of ink in still water, a nebula seen across light years, a pale gossamer cobweb, or hot plasma turning over fast."},
-	"stars": {"label": "Stars", "type": "num", "range": [60, 220], "default": null,
+	"stars": {"label": "Stars", "type": "whole", "range": [60, 220], "default": null,
 		"blurb": "How many stars show behind the vapor, when there are any."},
-	"glow": {"label": "Glow", "type": "num", "range": [1.15, 1.50], "default": null,
+	"glow": {"label": "Glow", "type": "number", "range": [1.15, 1.50], "default": null,
 		"blurb": "How brightly the vapor glows overall."},
-	"motes": {"label": "Motes", "type": "num", "range": [40, 120], "default": null,
+	"motes": {"label": "Motes", "type": "whole", "range": [40, 120], "default": null,
 		"blurb": "How many motes float in the vapor, when there are any."},
 }
 

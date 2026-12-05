@@ -159,7 +159,7 @@ static func sketches(body: String) -> Array:
 	var out: Array = []
 	var cur: Dictionary = {}
 	var said_next := false
-	for b in blocks(body):
+	for b: Variant in blocks(body):
 		var blk: Dictionary = b
 		var kind := String(blk["kind"])
 		if kind == "sketch":
@@ -207,7 +207,7 @@ static func blocks(body: String) -> Array:
 	# words said a way (`[words]{terms}`) are the delivery round them: a voice mark, never words the pen writes
 	var src := Manuscript.delivered_as_marks(Manuscript.strip_frontmatter(body))
 	var out: Array = []
-	for b in ScriptGrammar.blocks(src, ScriptGrammar.grammar("", LetterScript)):
+	for b: Variant in ScriptGrammar.blocks(src, ScriptGrammar.grammar("", LetterScript)):
 		match String(b["kind"]):
 			"mark":
 				var verb := String(b["verb"])
@@ -280,7 +280,7 @@ static func _written(text: String) -> Array:
 		if piece.contains(UNSAID_CLOSE):
 			unsaid = false
 		var inside := false
-		for s in spans:
+		for s: Variant in spans:
 			if at >= (s as Vector2i).x and at < (s as Vector2i).y:
 				inside = true
 		if inside:
@@ -342,13 +342,13 @@ static func parse(body: String, seed := 1, svgs: Dictionary = {}, lengths: Dicti
 	if st.pending >= 0:
 		var w := _drawn(actions[st.pending])
 		voice.append({"hold": w, "act": -1, "pen": w})
-	for s in spans:
+	for s: Variant in spans:
 		if int((s as Dictionary)["to"]) < 0:
 			s["to"] = spoken.size()
 	_keep_with(actions, spans)
 	actions = lay_out(actions, sizes, hand)
 	var first_pen := 0
-	for a in actions:
+	for a: Variant in actions:
 		if (a as Dictionary).has("ink"):
 			first_pen = st.pens.find(String(a["ink"]))
 			break
@@ -427,7 +427,7 @@ static func on_strike(st: _Letter, blk: Dictionary, _bi: int) -> void:
 	var decide := decide_of(String(blk["arg"]))
 	if not st.last_para.is_empty():
 		st.held = _hold_pen(st.actions, st.voice, st.held, st.pens.find(st.ink), st.spoken.size())
-	for li in st.last_para:
+	for li: Variant in st.last_para:
 		var wait := decide if li == st.last_para[0] else 0.0
 		st.voice.append({"hold": wait + STRIKE, "act": st.actions.size(), "pen": wait + STRIKE, "sync": true})
 		st.actions.append({"kind": "strike", "id": "", "of": int(li), "write": STRIKE, "dur": STRIKE,
@@ -513,7 +513,7 @@ static func on_sketch(st: _Letter, blk: Dictionary, _bi: int) -> void:
 static func on_unspoken(st: _Letter, blk: Dictionary, _bi: int) -> void:
 	st.held = _hold_pen(st.actions, st.voice, st.held, st.pens.find(st.ink), st.spoken.size())
 	var from := st.actions.size()
-	for la in _lay_para(String(blk["arg"]), st.spoken.size(), st.seed, st.line_n, st.new_page, st.hand):
+	for la: Variant in _lay_para(String(blk["arg"]), st.spoken.size(), st.seed, st.line_n, st.new_page, st.hand):
 		var a: Dictionary = la
 		a["span"] = 0
 		a["ink"] = st.pens[st.held]
@@ -590,7 +590,7 @@ static func on_para(st: _Letter, _blk: Dictionary, _bi: int) -> void:
 				if int((ws[wi] as Dictionary)["spoken"]) >= 0:
 					said_to += 1
 			var first := true
-			for sk in struck:
+			for sk: Variant in struck:
 				if int((sk as Dictionary)["cut"]) != c:
 					continue
 				var wait := DECIDE if first else 0.0
@@ -667,7 +667,7 @@ static func on_para(st: _Letter, _blk: Dictionary, _bi: int) -> void:
 ## does, unseen.
 static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 	var turns := {}                  # spoken index -> the rest: a drawing said from there turns a page
-	for a in actions:
+	for a: Variant in actions:
 		var act: Dictionary = a
 		if bool(act.get("turn", false)) and int(act.get("span", 0)) > 0 and String(act["kind"]) != "pad-text":
 			turns[int(act["after"])] = PenPlan.TURN_REST + float(act.get("settle", 0.0))
@@ -677,7 +677,7 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 	var tp := 0.0                    # when the pen is free
 	var gated := true                # the next written paragraph waits for the voice to get to it (the blank page first)
 	var said0 := {}                  # a spoken word -> when the voice begins it (the written paragraphs')
-	for v in voice:
+	for v: Variant in voice:
 		var e: Dictionary = v
 		if bool(e.get("sync", false)) and tp > tv + 0.05:
 			hold += tp - tv
@@ -706,7 +706,7 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 			var t_word := tv
 			var points := _beats(text).keys()
 			points.append(0)
-			for l in lines:
+			for l: Variant in lines:
 				var line: Dictionary = actions[int(l)]
 				if bool(line.get("turn", false)):
 					points.append(int(line["after"]) - base)
@@ -760,7 +760,7 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 					said0[base + k] = t_word + wait + float(k - p) * READ_WORD
 				# ...and as the pen does write them: each word while the voice says the one PenPlan.AHEAD_WORDS before it,
 				# never quicker than its quickest
-				for f in fresh:
+				for f: Variant in fresh:
 					var line: Dictionary = f[0]
 					var first := int(line["after"]) - PenPlan.AHEAD_WORDS
 					var last := int(line["after"]) + int(line["span"]) - 1 - PenPlan.AHEAD_WORDS
@@ -783,7 +783,7 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 			var said_from := tv
 			if not lines.is_empty():
 				var t_word := tv
-				for l in lines:
+				for l: Variant in lines:
 					var line: Dictionary = actions[int(l)]
 					var words_end := t_word + float(int(line["span"])) * READ_WORD
 					var begin := maxf(tp + PenPlan.RETURN, t_word - 0.2)
@@ -795,10 +795,10 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 					if turns.has(base + k):
 						inner[k] = float(turns[base + k])
 				var rests: Dictionary = e.get("rests", {})
-				for k in rests:
+				for k: Variant in rests:
 					inner[int(k)] = float(inner.get(int(k), 0.0)) + float(rests[k])
 				var resting := 0.0
-				for k in inner:
+				for k: Variant in inner:
 					resting += float(inner[k])
 				tv += float(n) * READ_WORD + resting
 				var work := float(e.get("pen", 0.0))
@@ -809,7 +809,7 @@ static func _voice_text(voice: Array, actions: Array, spans: Array) -> String:
 				elif n > 0 and is_thought(text):
 					gated = true
 		var voiced := Manuscript.voice_marks(_hold_before(text, inner) if not inner.is_empty() else text)
-		for k in _sorted_keys(inner):
+		for k: Variant in _sorted_keys(inner):
 			var cut := voiced.find(HOLD_AT)
 			if cut < 0:
 				break
@@ -848,7 +848,7 @@ static func drawn_in_of(arg: String) -> float:
 static func _beats(text: String) -> Dictionary:
 	var out := {}
 	var ended := false
-	for w in _written(text):
+	for w: Variant in _written(text):
 		var k := int((w as Dictionary)["spoken"])
 		if k < 0:
 			continue
@@ -863,7 +863,7 @@ static func _beats(text: String) -> Dictionary:
 static func _paused(text: String) -> Dictionary:
 	var out := {}
 	var after := false
-	for w in _written(text):
+	for w: Variant in _written(text):
 		var k := int((w as Dictionary)["spoken"])
 		if k < 0:
 			after = after or _rx(PAUSE_END).search(String(w["text"])) != null
@@ -885,12 +885,12 @@ static func _sorted_keys(d: Dictionary) -> Array:
 ## indices among its words, the keys), where a sentence begins or a turned line does.
 static func _hold_before(text: String, rests: Dictionary) -> String:
 	var cuts: Array = []
-	for w in _written(text):
+	for w: Variant in _written(text):
 		if rests.has(int((w as Dictionary)["spoken"])):
 			cuts.append(int(w["at"]))
 	cuts.reverse()
 	var out := text
-	for c in cuts:
+	for c: Variant in cuts:
 		out = out.substr(0, int(c)) + HOLD_AT + " " + out.substr(int(c))
 	return out
 
@@ -978,7 +978,7 @@ static func _voice_part(voice: Array, actions: Array, part: String, base: int, l
 		voice.append({"para": said, "base": base, "lines": lines})
 		return
 	var w := 0.0
-	for li in lines:
+	for li: Variant in lines:
 		w += float((actions[int(li)] as Dictionary).get("write", 0.0))
 	if w > 0.0:
 		voice.append({"hold": LEAD + w, "act": int(lines[0]), "pen": LEAD + w, "sync": true})
@@ -1043,7 +1043,7 @@ static func _lay_para(text: String, base: int, seed: int, n: int, page_break: bo
 				var pl: Array = placed[k]
 				var r: Array = runs.get(int(pl[0]), [float(pl[1]), float(pl[2])])
 				runs[int(pl[0])] = [minf(float(r[0]), float(pl[1])), maxf(float(r[1]), float(pl[2]))]
-			for li in runs:
+			for li: Variant in runs:
 				struck.append({"cut": c, "line": int(li), "x0": float(runs[li][0]), "x1": float(runs[li][1])})
 			out.append(_line_of(cur, base, seed, n + out.size(), hand, from_x, c, said))
 			said += _said_in(cur)
@@ -1076,7 +1076,7 @@ static func _line_of(words: Array, base: int, seed: int, n: int, hand: String, f
 ## How many of [param words] ([method _written]'s) are said.
 static func _said_in(words: Array) -> int:
 	var k := 0
-	for w in words:
+	for w: Variant in words:
 		if int((w as Dictionary)["spoken"]) >= 0:
 			k += 1
 	return k
@@ -1088,7 +1088,7 @@ static func _line_action(words: Array, base: int, seed: int, n: int, hand: Strin
 	var emph: Array = []
 	var first := -1
 	var said := 0
-	for w in words:
+	for w: Variant in words:
 		texts.append(String((w as Dictionary)["text"]))
 		emph.append(bool(w["emph"]))
 		if int(w["spoken"]) >= 0:
@@ -1101,7 +1101,7 @@ static func _line_action(words: Array, base: int, seed: int, n: int, hand: Strin
 	# when each spoken word is on the page, seconds into the line: its last stroke's end (a word drawn with none, the one
 	# before's) - what the voice is held behind ([method _voice_text])
 	var done := {}
-	for st in sched["strokes"]:
+	for st: Dictionary in sched["strokes"]:
 		done[int((st as Dictionary).get("k", 0))] = maxf(float(done.get(int(st.get("k", 0)), 0.0)), float(st["t1"]))
 	var ends := PackedFloat32Array()
 	var last := 0.0
@@ -1133,7 +1133,7 @@ static func _keep_with(actions: Array, spans: Array) -> void:
 			if String((actions[j] as Dictionary)["kind"]) == "draw":
 				next_draw = float(int((actions[j] as Dictionary)["after"]))
 				break
-		for s in spans:
+		for s: Variant in spans:
 			var sp: Dictionary = s
 			if String(sp["kind"]) == "still" and int(sp["from"]) >= int(d["after"]) and float(sp["from"]) < next_draw:
 				upto = maxi(upto, int(sp["to"]))
@@ -1159,7 +1159,7 @@ static func lay_out(actions: Array, sizes: Dictionary, hand := Handwriting.DEFAU
 	var started := false                        # anything on this page yet
 	var under_text := false                     # ...and the last of it a line of writing
 	var foot := LegalPad.PH - LegalPad.FOOT
-	for a in actions:
+	for a: Variant in actions:
 		var act: Dictionary = (a as Dictionary).duplicate()
 		act["i"] = out.size()
 		act["page"] = page
@@ -1253,7 +1253,7 @@ static func runtime(body: String, seed := 1, svgs: Dictionary = {}, lengths: Dic
 ## records themselves are its `sizes`).
 static func lengths_of(records: Dictionary, seed: int, fonts: Dictionary = {}) -> Dictionary:
 	var out := {}
-	for id in records:
+	for id: Variant in records:
 		var got := Ink.strokes_of(records[id], seed, fonts)
 		out[id] = float(Ink.schedule(got["strokes"], seed)["length"])
 	return out
@@ -1263,7 +1263,7 @@ static func lengths_of(records: Dictionary, seed: int, fonts: Dictionary = {}) -
 static func records_of(ink: Variant) -> Dictionary:
 	var out := {}
 	if ink is Dictionary:
-		for r in (ink as Dictionary).get("items", []):
+		for r: Variant in (ink as Dictionary).get("items", []):
 			if r is Dictionary and bool((r as Dictionary).get("ok", false)):
 				out[String((r as Dictionary)["id"])] = r
 	return out
@@ -1274,7 +1274,7 @@ static func records_of(ink: Variant) -> Dictionary:
 static func items(body: String, svgs: Dictionary) -> Array:
 	var out: Array = []
 	var seen := {}
-	for s in sketches(body):
+	for s: Variant in sketches(body):
 		var svg := String(svgs.get(String((s as Dictionary)["key"]), ""))
 		if svg.is_empty():
 			continue

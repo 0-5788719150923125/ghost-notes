@@ -66,7 +66,7 @@ func of_made(h: String, maker: Callable, keep := true) -> Variant:
 func want(asked: Array) -> void:
 	var first: Array = []
 	var have := {}
-	for a in asked:
+	for a: Variant in asked:
 		var h := String(a[0])
 		if h.is_empty() or _images.has(h) or have.has(h):
 			continue
@@ -87,10 +87,10 @@ func want(asked: Array) -> void:
 ## rest.
 func prepare(asked: Array) -> void:
 	var wanted := {}
-	for q in _queue:
+	for q: Variant in _queue:
 		wanted[String(q[0])] = true
 	_ready = []
-	for a in asked:
+	for a: Variant in asked:
 		var h := String(a[0])
 		if h.is_empty() or _images.has(h) or wanted.has(h) or _kept(h):
 			continue
@@ -137,7 +137,7 @@ func _read_on() -> void:
 		_reads = _reads.slice(READ_AT_ONCE)
 		var got: Array = []
 		var task := WorkerThreadPool.add_task(func() -> void:
-			for h in hs:
+			for h: Variant in hs:
 				var path := PropStudio.kept_path(String(h))
 				var img := Image.load_from_file(path) if FileAccess.file_exists(path) else null
 				got.append([String(h), img, FileAccess.get_file_as_string(path.get_basename() + ".txt").strip_edges()]))
@@ -148,7 +148,7 @@ func _read_on() -> void:
 		if _read_task == task:
 			WorkerThreadPool.wait_for_task_completion(task)
 			_read_task = -1
-		for g in got:
+		for g: Variant in got:
 			var h := String(g[0])
 			_reading.erase(h)
 			if g[1] is Image and not (g[1] as Image).is_empty():

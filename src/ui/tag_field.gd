@@ -69,7 +69,7 @@ func set_fixed(tags: PackedStringArray, tip := "") -> void:
 ## Chips that will not go up: a tag (any case) -> why. Dimmed, the reason in the tooltip.
 func mark(reasons: Dictionary) -> void:
 	var low := {}
-	for k in reasons:
+	for k: Variant in reasons:
 		low[String(k).to_lower()] = String(reasons[k])
 	if low == _marks:
 		return

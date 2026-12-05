@@ -111,7 +111,7 @@ func save_follow(on: bool) -> void:
 
 ## The eye openings, subtracted from the coat's silhouette (a separate pass, see _ensure_stencil).
 func _draw_stencil_cut() -> void:
-	for pts in _stencil_cuts:
+	for pts: PackedVector2Array in _stencil_cuts:
 		if pts.size() >= 3:
 			_stencil_cut.draw_colored_polygon(pts, Color(0, 0, 0, 1))
 
@@ -119,7 +119,7 @@ func _draw_stencil_cut() -> void:
 func _draw_stencil() -> void:
 	# One channel each; the two eyes are separate polygons sharing a channel (one hull around both is a mask across the
 	# bridge of the nose). Additive blending lets eye and nose overlap the oval without either erasing the other.
-	for entry in _stencil_shapes:
+	for entry: Variant in _stencil_shapes:
 		var pts: PackedVector2Array = entry[0]
 		# Degenerate polygons are skipped: where two hulls touch the ring's triangle has no area, and Godot logs
 		# "Invalid polygon data, triangulation failed" every frame. The shape is invisible either way.
@@ -140,7 +140,7 @@ static func _poly_area(pts: PackedVector2Array) -> float:
 ## The convex hull of a landmark set at `t`, in frame UV (a hull, not the points in order: see the FT_* sets).
 func _ft_hull(ring: Array, t: float) -> PackedVector2Array:
 	var pts := PackedVector2Array()
-	for i in ring:
+	for i: Variant in ring:
 		pts.append(_ft_point(int(i), t))
 	return Geometry2D.convex_hull(pts)
 
@@ -287,9 +287,9 @@ func update_stencil(t: float) -> void:
 	# Ring quads when Hollow has opened one, the whole hull when it has not.
 	var eye_shapes := []
 	if hole > 0.02:
-		for quad in _ring_quads(_to_px(eye_l, sz), _to_px(eye_l_in, sz)):
+		for quad: Variant in _ring_quads(_to_px(eye_l, sz), _to_px(eye_l_in, sz)):
 			eye_shapes.append([quad, EYE])
-		for quad in _ring_quads(_to_px(eye_r, sz), _to_px(eye_r_in, sz)):
+		for quad: Variant in _ring_quads(_to_px(eye_r, sz), _to_px(eye_r_in, sz)):
 			eye_shapes.append([quad, EYE])
 	else:
 		eye_shapes.append([_to_px(eye_l, sz), EYE])
@@ -320,7 +320,7 @@ static func _to_px(pts: PackedVector2Array, sz: Vector2) -> PackedVector2Array:
 ## The centroid of a landmark ring at `t`.
 func _ft_ring_center(ring: Array, t: float) -> Vector2:
 	var acc := Vector2.ZERO
-	for i in ring:
+	for i: Variant in ring:
 		acc += _ft_point(int(i), t)
 	return acc / float(ring.size())
 
@@ -329,7 +329,7 @@ func _ft_ring_center(ring: Array, t: float) -> Vector2:
 func _ft_ring_radius(ring: Array, t: float, asp: float) -> float:
 	var c := _ft_ring_center(ring, t)
 	var m := 0.0
-	for i in ring:
+	for i: Variant in ring:
 		m = maxf(m, ((_ft_point(int(i), t) - c) * Vector2(asp, 1.0)).length())
 	return m
 
@@ -359,7 +359,7 @@ func apply_model(t: float) -> void:
 	# the real mouth.
 	var mw := 0.0
 	var mh := 0.0
-	for i in FT_LIPS:
+	for i: Variant in FT_LIPS:
 		var d := _ft_point(int(i), t) - lips
 		mw = maxf(mw, absf(d.x))
 		mh = maxf(mh, absf(d.y))

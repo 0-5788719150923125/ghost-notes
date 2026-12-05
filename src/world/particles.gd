@@ -230,7 +230,7 @@ func awake_in(box: AABB) -> bool:
 	for cx in range(lo.x, hi.x + 1):
 		for cy in range(lo.y, hi.y + 1):
 			for cz in range(lo.z, hi.z + 1):
-				for i in awake_cells.get(Vector3i(cx, cy, cz), []):
+				for i: Variant in awake_cells.get(Vector3i(cx, cy, cz), []):
 					if alive[int(i)] == 1 and box.grow(r[int(i)] + WAKE_NEAR).has_point(x[int(i)]):
 						return true
 	return false
@@ -352,7 +352,7 @@ func room() -> int:
 
 ## Whether body [param bi] sleeps (all its spheres do).
 func body_asleep(bi: int) -> bool:
-	for i in (bodies[bi] as Dictionary)["ids"]:
+	for i: Variant in (bodies[bi] as Dictionary)["ids"]:
 		if alive[i] == 1 and asleep[i] == 0:
 			return false
 	return true
@@ -395,9 +395,9 @@ func step(dt: float, world: Dictionary) -> void:
 		if alive[i] == 1 and asleep[i] == 0:
 			act.append(i)
 	_wet_now(act)
-	for b in bodies:
+	for b: Variant in bodies:
 		if (b as Dictionary)["held"] != null:
-			for i in (b as Dictionary)["ids"]:
+			for i: Variant in (b as Dictionary)["ids"]:
 				if alive[i] == 1 and asleep[i] == 1:
 					_wake(i)
 					act.append(i)
@@ -432,11 +432,11 @@ func step(dt: float, world: Dictionary) -> void:
 	_ride.fill(-1)
 	# ...the smallest inside first: a vial carried in a pot holds its own
 	var moving_in: Array = []
-	for vd in _vessels:
+	for vd: Variant in _vessels:
 		if bool((_solids[int((vd as Dictionary)["solid"])] as Dictionary).get("moving", false)):
 			moving_in.append(vd)
 	moving_in.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return (a["vessel"] as Vessel).volume < (b["vessel"] as Vessel).volume)
-	for vd in moving_in:
+	for vd: Variant in moving_in:
 		var si := int((vd as Dictionary)["solid"])
 		var sd: Dictionary = _solids[si]
 		var inv0: Transform3D = (sd["xf0"] as Transform3D).affine_inverse()
@@ -540,7 +540,7 @@ func step(dt: float, world: Dictionary) -> void:
 ## What a body lies through it meets again once it is clear of it: none of its spheres in that solid, nor in its inside
 ## ([member bodies]' `through`, [method WorkPhysics._wake_loose]).
 func _clear_through() -> void:
-	for bd in bodies:
+	for bd: Variant in bodies:
 		var past: PackedInt32Array = (bd as Dictionary).get("through", PackedInt32Array())
 		if past.is_empty():
 			continue
@@ -550,11 +550,11 @@ func _clear_through() -> void:
 				continue
 			var sd: Dictionary = _solids[si]
 			var vs: Vessel = null
-			for vd in _vessels:
+			for vd: Variant in _vessels:
 				if int((vd as Dictionary)["solid"]) == si:
 					vs = (vd as Dictionary)["vessel"]
 			var inv: Transform3D = sd["inv"]
-			for i in (bd as Dictionary)["ids"]:
+			for i: Variant in (bd as Dictionary)["ids"]:
 				if alive[i] == 1 \
 					and ((sd["field"] as ShapeField).sample(inv * x[i]).x < r[i] or (vs != null and vs.contains(inv * x[i]))):
 					kept.append(si)
@@ -633,7 +633,7 @@ func wake_near() -> void:
 
 func _wake_body_of(i: int) -> void:
 	if body[i] >= 0:
-		for k in (bodies[body[i]] as Dictionary)["ids"]:
+		for k: Variant in (bodies[body[i]] as Dictionary)["ids"]:
 			_wake(k)
 	else:
 		_wake(i)
@@ -764,9 +764,9 @@ func _substep(h: float, a: float, act: PackedInt32Array, _world: Dictionary) -> 
 			_n0.append(sd["xf"])
 	# What the work holds this substep
 	_hold.fill(0)
-	for b in bodies:
+	for b: Variant in bodies:
 		if (b as Dictionary)["held"] != null:
-			for i in (b as Dictionary)["ids"]:
+			for i: Variant in (b as Dictionary)["ids"]:
 				_hold[i] = 1
 	# Carried by what holds them: a sleeper with its host, where its host is now - and a rider moved with its inside over
 	# the substep, its speed its own in it
@@ -824,12 +824,12 @@ func _substep(h: float, a: float, act: PackedInt32Array, _world: Dictionary) -> 
 					_kill(i)
 					continue
 		_p[i] = x[i] + vi * h
-	for bi in melting:
+	for bi: Variant in melting:
 		_melted(bi)
 	# A held thing is taken where the work holds it, and pushes what is in its way - but no hand pushes it through a solid: it
 	# goes whole toward the hand as far as nothing it meets stops it, and slides along what does ([method _held_way]); a scale
 	# lowered onto a vial narrower than it rests on the mouth.
-	for b in bodies:
+	for b: Variant in bodies:
 		var bd: Dictionary = b
 		if bd["held"] == null:
 			continue
@@ -848,7 +848,7 @@ func _substep(h: float, a: float, act: PackedInt32Array, _world: Dictionary) -> 
 	# Kept out of one another - and then, last, out of every solid, with friction against its motion: what a substep ends with is
 	# never inside a solid.
 	_contacts()
-	for bd in bodies:
+	for bd: Dictionary in bodies:
 		if bd.has("surface"):
 			bd["sweep_q"] = bd["q"]
 	# ...a sheet's links, its drawn face off the tubes, then the solids point by point: the table and a still wall have the last
@@ -923,7 +923,7 @@ func _substep(h: float, a: float, act: PackedInt32Array, _world: Dictionary) -> 
 			damage[i] += _pressed[i] / maxf(r[i], 1e-5) * h
 	# ...And a sheet's points go together: what one was given is shared along its links, so a push is a bend and never a whip
 	if pass_now:
-		for bd in bodies:
+		for bd: Variant in bodies:
 			if (bd as Dictionary).has("links") and (bd as Dictionary)["held"] == null:
 				_soft_calm(bd)
 
@@ -993,7 +993,7 @@ func _way(bd: Dictionary, now: Transform3D, want: Transform3D, still_only := fal
 	# ...on along what stopped it: the rest of the way level, or straight down or up - the way its middle has left to go, never
 	# the way a pose's origin has: that lies where the body was made, and the least turn between two poses swings it far
 	var left := want * c0 - got * c0
-	for way in [Vector3(left.x, 0.0, left.z), Vector3(0.0, left.y, 0.0)]:
+	for way: Variant in [Vector3(left.x, 0.0, left.z), Vector3(0.0, left.y, 0.0)]:
 		var w3: Vector3 = way
 		if w3.length() < 1e-5:
 			continue
@@ -1024,7 +1024,7 @@ func _moved_most(bd: Dictionary, a: Transform3D, b: Transform3D) -> float:
 ## Whether a solid near body [param bd] is moving this substep: what it rides or what pushes it moves it, sphere by sphere.
 func _near_moving(bd: Dictionary) -> bool:
 	var box := AABB(bd["c"] as Vector3, Vector3.ZERO)
-	for i in bd["ids"]:
+	for i: Variant in bd["ids"]:
 		box = box.expand(_p[i])
 	box = box.grow(SPHERE.y)
 	for c in _nid.size():
@@ -1406,7 +1406,7 @@ func _match(bi: int, apply := true) -> void:
 		return
 	var c := Vector3.ZERO
 	var m := 0.0
-	for k in live:
+	for k: Variant in live:
 		var i := ids[int(k)]
 		var mi := 1.0 / maxf(w[i], 1e-12)
 		c += _p[i] * mi
@@ -1415,7 +1415,7 @@ func _match(bi: int, apply := true) -> void:
 	var a0 := Vector3.ZERO
 	var a1 := Vector3.ZERO
 	var a2 := Vector3.ZERO
-	for k in live:
+	for k: Variant in live:
 		var i := ids[int(k)]
 		var mi := 1.0 / maxf(w[i], 1e-12) / m
 		var d := _p[i] - c
@@ -1438,7 +1438,7 @@ func _match(bi: int, apply := true) -> void:
 	if not apply:
 		return
 	var R2 := Basis(q)
-	for k in live:
+	for k: Variant in live:
 		var i := ids[int(k)]
 		_p[i] = c + R2 * rest[int(k)]
 
@@ -1475,8 +1475,8 @@ func make_soft(bi: int) -> void:
 	var seen := {}
 	for m in n_pts:
 		var round_m: Array = (near[m] as Dictionary).keys()
-		for u in round_m:
-			for w2 in round_m:
+		for u: Variant in round_m:
+			for w2: Variant in round_m:
 				var ua := int(u)
 				var wa := int(w2)
 				if ua >= wa or (near[ua] as Dictionary).has(wa) or seen.has(Vector2i(ua, wa)):
@@ -1628,7 +1628,7 @@ static func _surface_near(skin: Dictionary, verts: PackedVector3Array, tris: Pac
 	margin: float) -> Dictionary:
 	var near: PackedInt32Array = skin["near"]
 	var out := {}
-	for cap in caps:
+	for cap: Variant in caps:
 		var a: Vector3 = cap[0]
 		var b: Vector3 = cap[1]
 		var reach := float(cap[2]) + margin
@@ -1649,7 +1649,7 @@ static func _surface_near(skin: Dictionary, verts: PackedVector3Array, tris: Pac
 
 
 static func _surface_clear(verts: PackedVector3Array, tris: PackedInt32Array, caps: Array) -> bool:
-	for cap in caps:
+	for cap: Variant in caps:
 		var a: Vector3 = cap[0]
 		var b: Vector3 = cap[1]
 		var radius: float = cap[2]
@@ -1688,17 +1688,17 @@ func _surface_push(skin: Dictionary, ids: PackedInt32Array, tri: Vector3i, bary:
 			var point := near[index]
 			grad[point] = float(grad.get(point, 0.0)) + bary[corner] * weights[index]
 	var denom := 0.0
-	for point in grad:
+	for point: Variant in grad:
 		denom += float(grad[point]) * float(grad[point]) * w[ids[point]]
 	if denom < 1e-12:
 		return verts
-	for point in grad:
+	for point: Variant in grad:
 		var i := ids[point]
 		if alive[i] == 0:
 			continue
 		var delta := push * (float(grad[point]) * w[i] / denom)
 		_p[i] += delta
-		for follows in (skin["inverse"] as Array)[point]:
+		for follows: Variant in (skin["inverse"] as Array)[point]:
 			var row: Vector2 = follows
 			verts[int(row.x)] += delta * row.y
 	return verts
@@ -1894,7 +1894,7 @@ func _settle(dt: float, act: PackedInt32Array) -> void:
 		var sp := v[i].length()
 		heaps[owner[i]] = Vector3(hp.x + sp, hp.y + 1.0, maxf(hp.z, sp))
 	var resting := {}
-	for o in heaps:
+	for o: Variant in heaps:
 		var hp: Vector3 = heaps[o]
 		if hp.x / hp.y < SLEEP_SPEED and hp.z < TREMBLE:
 			resting[o] = true
@@ -1959,7 +1959,7 @@ func _settle(dt: float, act: PackedInt32Array) -> void:
 	for i in calm:
 		if body[i] >= 0:
 			var all := true
-			for k in (bodies[body[i]] as Dictionary)["ids"]:
+			for k: Variant in (bodies[body[i]] as Dictionary)["ids"]:
 				if alive[k] == 1 and not ok.has(k):
 					all = false
 			if not all:
@@ -2054,7 +2054,7 @@ func _host_of(i: int) -> int:
 func _inside_at(p: Vector3, start := false) -> int:
 	var best := -1
 	var least := INF
-	for vd in _vessels:
+	for vd: Variant in _vessels:
 		var si := int((vd as Dictionary)["solid"])
 		if si < 0 or si >= _solids.size():
 			continue
@@ -2074,7 +2074,7 @@ func _inside_at(p: Vector3, start := false) -> int:
 func _inside_of_body(bi: int, start := false) -> int:
 	var count := {}
 	var live := 0
-	for i in (bodies[bi] as Dictionary)["ids"]:
+	for i: Variant in (bodies[bi] as Dictionary)["ids"]:
 		if alive[i] == 0:
 			continue
 		live += 1
@@ -2082,7 +2082,7 @@ func _inside_of_body(bi: int, start := false) -> int:
 		if si >= 0:
 			count[si] = int(count.get(si, 0)) + 1
 	var best := -1
-	for si in count:
+	for si: Variant in count:
 		if int(count[si]) * 2 > live and (best < 0 or int(count[si]) > int(count[best])):
 			best = int(si)
 	return best
@@ -2091,7 +2091,7 @@ func _inside_of_body(bi: int, start := false) -> int:
 ## How many of body [param bi]'s spheres are alive.
 func _alive_in(bi: int) -> int:
 	var live := 0
-	for i in (bodies[bi] as Dictionary)["ids"]:
+	for i: Variant in (bodies[bi] as Dictionary)["ids"]:
 		live += alive[i]
 	return live
 
@@ -2309,7 +2309,7 @@ func _kill(i: int) -> void:
 ## Everything, as it is now: what a bake goes back to when its plan changes after this moment.
 func snapshot() -> Dictionary:
 	var bs: Array = []
-	for b in bodies:
+	for b: Variant in bodies:
 		bs.append((b as Dictionary).duplicate(true))
 	return {"n": n, "x": x.duplicate(), "v": v.duplicate(), "r": r.duplicate(), "r0": r0.duplicate(), "rc": rc.duplicate(),
 		"w": w.duplicate(),
@@ -2341,7 +2341,7 @@ func restore(s: Dictionary) -> void:
 	reach = s.get("reach", AABB())
 	awake_cells = (s.get("awake_cells", {}) as Dictionary).duplicate()
 	bodies = []
-	for b in s["bodies"]:
+	for b: Variant in s["bodies"]:
 		bodies.append((b as Dictionary).duplicate(true))
 	touch = PackedInt32Array()
 	touch.resize(n)
@@ -2454,7 +2454,7 @@ static func _sheet_outline(f: ShapeField, box: AABB) -> PackedVector3Array:
 				if d > float((best[k] as Array)[0]):
 					best[k] = [d, q]
 	var out := PackedVector3Array()
-	for b in best:
+	for b: Variant in best:
 		if float((b as Array)[0]) == -INF:
 			continue
 		var q: Vector2 = (b as Array)[1]

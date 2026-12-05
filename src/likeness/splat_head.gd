@@ -81,7 +81,7 @@ func load_avatar(base: String) -> String:
 		return "the avatar's %s.bin is missing" % base.get_file()
 	var h := head as Dictionary
 	var arr := {}
-	for name in h["arrays"]:
+	for name: Variant in h["arrays"]:
 		var at: Array = h["arrays"][name]
 		var bytes := bin.slice(int(at[0]), int(at[0]) + int(at[1]) * 4)
 		arr[name] = bytes.to_int32_array() if String(at[2]) == "i32" else bytes.to_float32_array()

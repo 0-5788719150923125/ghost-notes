@@ -31,15 +31,15 @@ const TYPES := ["hills", "mountains", "valleys", "canyon", "islands", "mesa"]
 const FIELDS := {
 	"landform": {"label": "Landform", "type": "choice", "options": "TYPES", "default": null,
 		"blurb": "Which landform is built: rolling hills, ridged mountains, river valleys, a fissured canyon, ocean islands, or a banded mesa."},
-	"relief": {"label": "Relief", "type": "num", "range": [1.1, 1.9], "default": null,
+	"relief": {"label": "Relief", "type": "number", "range": [1.1, 1.9], "default": null,
 		"blurb": "How tall the land's peaks rise above its valleys."},
-	"distance": {"label": "Camera distance", "type": "num", "range": [5.4, 7.2], "default": null,
+	"distance": {"label": "Camera distance", "type": "number", "range": [5.4, 7.2], "default": null,
 		"blurb": "How far from the land the camera orbits."},
-	"pitch": {"label": "Camera pitch", "type": "num", "range": [0.30, 0.52], "default": null,
+	"pitch": {"label": "Camera pitch", "type": "number", "range": [0.30, 0.52], "default": null,
 		"blurb": "How steeply the camera looks down on the land."},
-	"orbit_speed": {"label": "Orbit speed", "type": "num", "range": [0.05, 0.14], "default": null,
+	"orbit_speed": {"label": "Orbit speed", "type": "number", "range": [0.05, 0.14], "default": null,
 		"blurb": "How fast the camera circles the land."},
-	"sun_height": {"label": "Sun height", "type": "num", "range": [0.32, 0.52], "default": null,
+	"sun_height": {"label": "Sun height", "type": "number", "range": [0.32, 0.52], "default": null,
 		"blurb": "How high the sun stands; a low sun casts long shadows."},
 }
 
@@ -136,7 +136,7 @@ func _draw_puffs(items: Array, col: Color, drift: float) -> void:
 		return
 	var u := unit()
 	var vis: Array = []
-	for it in items:
+	for it: Variant in items:
 		var p: Vector3 = it.pos + Vector3(sin(_life * 0.08 + float(it.ph)) * drift, 0.0,
 			cos(_life * 0.06 + float(it.ph)) * drift)
 		var z: float = lens.depth(p)
@@ -150,5 +150,5 @@ func _draw_puffs(items: Array, col: Color, drift: float) -> void:
 			continue
 		vis.append({"sp": sp, "z": z, "r": scr_r, "d": float(it.dens)})
 	vis = TriBatch.painter_sort(vis, "z")   # native-key far-first sort (see TriBatch)
-	for v in vis:
+	for v: Variant in vis:
 		Layer.puff(self, v.sp, v.r, Color(col.r, col.g, col.b, clampf(col.a * float(v.d), 0.0, 0.5)))

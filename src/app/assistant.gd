@@ -156,7 +156,7 @@ static func sends(ask: bool, backend: String) -> bool:
 func is_busy() -> bool:
 	if _running_count > 0:
 		return true
-	for e in _entries:
+	for e: Variant in _entries:
 		if e.status == "queued":
 			return true
 	return false
@@ -177,9 +177,9 @@ func _maybe_reload() -> void:
 		return
 	#Hold the reload until the feedback console closes, as main.gd's _end_session does.
 	var fc := get_tree().get_first_node_in_group("feedback_console")
-	if fc != null and is_instance_valid(fc) and fc.is_open():
-		if not fc.closed.is_connected(_maybe_reload):
-			fc.closed.connect(_maybe_reload, CONNECT_ONE_SHOT)
+	if fc != null and is_instance_valid(fc) and fc.call(&"is_open"):
+		if not fc.is_connected(&"closed", _maybe_reload):
+			fc.connect(&"closed", _maybe_reload, CONNECT_ONE_SHOT)
 		return
 	var cb := _pending_reload
 	_pending_reload = Callable()
@@ -191,7 +191,7 @@ func _maybe_reload() -> void:
 ## should reload.
 func _max_ghost_source_mtime(dirs: Array = ["res://src", "res://shaders"]) -> float:
 	var best := 0.0
-	for d in dirs:
+	for d: Variant in dirs:
 		var da := DirAccess.open(d)
 		if da == null:
 			continue
@@ -211,7 +211,7 @@ func _max_ghost_source_mtime(dirs: Array = ["res://src", "res://shaders"]) -> fl
 func _pump_queue() -> void:
 	if hold:
 		return
-	for e in _entries.duplicate():
+	for e: Dictionary in _entries.duplicate():
 		if e.status == "queued":
 			var pending: String = e.get("pending_prompt", "")
 			e.pending_prompt = ""
@@ -326,7 +326,7 @@ func _process(_dt: float) -> void:
 	if not _deleting.is_empty():
 		_reap_deleting()
 	var any_running := false
-	for e in _entries:
+	for e: Variant in _entries:
 		if e.status == "running" and int(e.pid) >= 0:
 			any_running = true
 			_poll_progress(e)
@@ -348,18 +348,18 @@ func _poll_progress(entry: Dictionary) -> void:
 		return
 	var since := Backends.lines_since(entry.out_path, int(entry.get("read_offset", 0)))
 	entry.read_offset = since.offset
-	for line in since.lines:
-		line = line.strip_edges()
+	for raw: Variant in since.lines:
+		var line := String(raw).strip_edges()
 		if line == "":
 			continue
-		var evt = Backends.json_object(line)
+		var evt: Variant = Backends.json_object(line)
 		if evt is Dictionary:
 			#Persist the session id the instant it first appears (Claude's init event, Codex's thread.started),
 			#so a run interrupted by a crash can still be resumed (see _load_existing).
 			if String(entry.session_id) == "":
 				var sid := Backends.session_of(_backend_of(entry), evt)
 				#a run handed its id (Grok) has it once it has said something
-				if sid == "" and String(evt.get("type", "")) == "assistant":
+				if sid == "" and String((evt as Dictionary).get("type", "")) == "assistant":
 					sid = String(entry.get("fresh", ""))
 				if sid != "":
 					entry.session_id = sid
@@ -470,16 +470,16 @@ func _load_existing() -> void:
 		var fa := FileAccess.open("%s/%s" % [_feedback_dir(), fn], FileAccess.READ)
 		if fa == null:
 			continue
-		var data = JSON.parse_string(fa.get_as_text())
+		var data: Variant = JSON.parse_string(fa.get_as_text())
 		fa.close()
 		if not (data is Dictionary):
 			continue
-		var idx := int(data.get("index", 0))
-		var status := str(data.get("status", "error"))
-		var error_text := str(data.get("error_text", ""))
-		var sid := str(data.get("session_id", ""))
+		var idx := int((data as Dictionary).get("index", 0))
+		var status := str((data as Dictionary).get("status", "error"))
+		var error_text := str((data as Dictionary).get("error_text", ""))
+		var sid := str((data as Dictionary).get("session_id", ""))
 		#No key = saved before backends were recorded, which means Claude.
-		var backend := str(data.get("backend", ""))
+		var backend := str((data as Dictionary).get("backend", ""))
 		if not Backends.has(backend):
 			backend = Backends.LEGACY
 		if sid == "":
@@ -494,12 +494,13 @@ func _load_existing() -> void:
 				status = "error"
 				error_text = "interrupted - the editor closed before this run could be identified"
 		loaded.append({
-			"index": idx, "query": str(data.get("query", "")), "stem": "%s/%04d" % [_feedback_dir(), idx],
+			"index": idx, "query": str((data as Dictionary).get("query", "")), "stem": "%s/%04d" % [_feedback_dir(), idx],
 			"status": status, "session_id": sid,
-			"response": str(data.get("response", "")), "cost_usd": float(data.get("cost_usd", 0.0)),
+			"response": str((data as Dictionary).get("response", "")),
+				"cost_usd": float((data as Dictionary).get("cost_usd", 0.0)),
 			"pid": - 1, "out_path": "", "err_path": "", "error_text": error_text, "expanded": false,
-			"pending_prompt": "", "backend": backend, "usage": str(data.get("usage", "")),
-			"model": str(data.get("model", "")), "effort": str(data.get("effort", "")),
+			"pending_prompt": "", "backend": backend, "usage": str((data as Dictionary).get("usage", "")),
+			"model": str((data as Dictionary).get("model", "")), "effort": str((data as Dictionary).get("effort", "")),
 		})
 		has_record[idx] = true
 	#Orphaned feedback: a NNNN.json with no matching NNNN.assistant.json (submitted while the picker was
@@ -517,9 +518,9 @@ func _load_existing() -> void:
 		var fa := FileAccess.open("%s/%s" % [_feedback_dir(), fn], FileAccess.READ)
 		if fa == null:
 			continue
-		var data = JSON.parse_string(fa.get_as_text())
+		var data: Variant = JSON.parse_string(fa.get_as_text())
 		fa.close()
-		var query := String(data.get("query", "")) if data is Dictionary else ""
+		var query := String((data as Dictionary).get("query", "")) if data is Dictionary else ""
 		if query == "":
 			continue
 		loaded.append({
@@ -528,7 +529,7 @@ func _load_existing() -> void:
 			"pid": - 1, "out_path": "", "err_path": "", "error_text": "", "expanded": false,
 			"pending_prompt": "", "backend": "", "usage": "",
 		})
-	loaded.sort_custom(func(a, b): return int(a.index) > int(b.index))
+	loaded.sort_custom(func(a: Variant, b: Variant) -> Variant: return int(a.index) > int(b.index))
 	_entries = loaded
 	_refresh_list()
 
@@ -547,7 +548,7 @@ var _deleting: Array = []
 func _files_of(entry: Dictionary) -> PackedStringArray:
 	var g := ProjectSettings.globalize_path(String(entry.stem))
 	var out := PackedStringArray()
-	for ext in [".assistant.json", ".json", ".png", ".png.import", ".out.json", ".err.log", ".prompt.txt"]:
+	for ext: Variant in [".assistant.json", ".json", ".png", ".png.import", ".out.json", ".err.log", ".prompt.txt"]:
 		out.append(g + ext)
 	return out
 
@@ -566,7 +567,7 @@ static func _remove(paths: PackedStringArray) -> void:
 
 ## Every task id whose deleting is done, let go of. With [param all], wait for the rest (the app closing).
 func _reap_deleting(all := false) -> void:
-	for id in _deleting.duplicate():
+	for id: Variant in _deleting.duplicate():
 		if all or WorkerThreadPool.is_task_completed(int(id)):
 			WorkerThreadPool.wait_for_task_completion(int(id))
 			_deleting.erase(id)
@@ -601,7 +602,7 @@ static func _at_work(entry: Dictionary) -> bool:
 func _delete_all() -> void:
 	var kept := _entries.filter(_at_work)
 	var keep := {}
-	for e in kept:
+	for e: Variant in kept:
 		keep[int(e.index)] = true
 	var dir := ProjectSettings.globalize_path(_feedback_dir())
 	var paths := PackedStringArray()
@@ -630,7 +631,7 @@ func _build_ui() -> void:
 	_toggle_btn.tooltip_text = "Assistant"
 	_toggle_btn.focus_mode = Control.FOCUS_NONE
 	_toggle_btn.custom_minimum_size = Vector2(_TOGGLE_SIZE, _TOGGLE_SIZE)
-	_toggle_btn.pressed.connect(func():
+	_toggle_btn.pressed.connect(func() -> void:
 		_set_expanded(not _expanded))
 	#The row's, when this is the Chrome's own Assistant (Chrome.row_button); a --mask-edit Masking session
 	#has no Chrome and keeps its own, at the old slot.
@@ -703,7 +704,7 @@ func _refresh_list() -> void:
 	#was most of what the panel cost.
 	if not _expanded:
 		return
-	for e in _entries:
+	for e: Variant in _entries:
 		var row := _build_row(e)
 		e._row = row
 		_list_col.add_child(row)
@@ -716,7 +717,7 @@ func _refresh_list() -> void:
 func _refresh_head() -> void:
 	var running := 0
 	var queued := 0
-	for e in _entries:
+	for e: Variant in _entries:
 		if e.status == "running":
 			running += 1
 		elif e.status == "queued":
@@ -821,7 +822,7 @@ func _build_row(entry: Dictionary) -> Control:
 	#clip_text, or the button's minimum width fits its full text, exceeds the panel's width and pushes the
 	#delete button out of the row. SIZE_EXPAND_FILL takes whatever is left after `del` claims its width.
 	toggle.clip_text = true
-	toggle.pressed.connect(func():
+	toggle.pressed.connect(func() -> void:
 		entry.expanded = not entry.expanded
 		_refresh_list())
 	head.add_child(toggle)
@@ -831,7 +832,7 @@ func _build_row(entry: Dictionary) -> Control:
 	del.focus_mode = Control.FOCUS_NONE
 	del.custom_minimum_size = Vector2(28, 0) # guaranteed footprint regardless of the toggle's width
 	del.tooltip_text = "Delete this feedback + conversation"
-	del.pressed.connect(func(): _delete_entry(entry))
+	del.pressed.connect(func() -> void: _delete_entry(entry))
 	head.add_child(del)
 
 	if entry.expanded:
@@ -884,7 +885,7 @@ func _build_body(entry: Dictionary) -> Control:
 			if usage.is_empty():
 				usage = "$%.3f" % float(entry.cost_usd)
 			var ran := PackedStringArray([Backends.label(_backend_of(entry))])
-			for k in ["model", "effort"]:
+			for k: Variant in ["model", "effort"]:
 				if not String(entry.get(k, "")).is_empty():
 					ran.append(String(entry[k]))
 			body.add_child(_dim_label("%s · %s" % [", ".join(ran), usage]))
@@ -914,7 +915,7 @@ func _build_send_row(entry: Dictionary) -> Control:
 	#Not yet dispatched, so it goes wherever the dropdown points now.
 	send.text = "Send to %s" % Backends.label(_backend_of(entry))
 	send.focus_mode = Control.FOCUS_NONE
-	send.pressed.connect(func():
+	send.pressed.connect(func() -> void:
 		entry.status = "queued"
 		_save_entry(entry)
 		_refresh_list()
@@ -932,7 +933,7 @@ func _build_followup_row(entry: Dictionary) -> Control:
 	#_refresh_list() rebuilds every row when any entry's status changes; the draft is stashed on the entry
 	#so that rebuild does not wipe what someone is typing.
 	edit.text = String(entry.get("draft_followup", ""))
-	edit.text_changed.connect(func(t): entry.draft_followup = t)
+	edit.text_changed.connect(func(t: Variant) -> void: entry.draft_followup = t)
 	row.add_child(edit)
 	var send := Button.new()
 	send.text = "Send"
@@ -942,7 +943,7 @@ func _build_followup_row(entry: Dictionary) -> Control:
 	if not missing.is_empty():
 		send.tooltip_text = missing + " - a follow-up continues that CLI's own session"
 	#The same queue as a fresh submission (enqueue/_pump_queue), which starts it at once.
-	send.pressed.connect(func():
+	send.pressed.connect(func() -> void:
 		var text := edit.text.strip_edges()
 		if text.is_empty():
 			return
@@ -956,7 +957,7 @@ func _build_followup_row(entry: Dictionary) -> Control:
 		_refresh_list()
 		_pump_queue())
 	#emitting `pressed` by hand bypasses `disabled`, so Enter asks it too
-	edit.text_submitted.connect(func(_t):
+	edit.text_submitted.connect(func(_t: Variant) -> void:
 		if not send.disabled:
 			send.pressed.emit())
 	row.add_child(send)
@@ -978,7 +979,7 @@ func _build_interrupt_row(entry: Dictionary) -> Control:
 	stop.text = "⏸  Interrupt"
 	stop.focus_mode = Control.FOCUS_NONE
 	stop.tooltip_text = "Halt this run now so you can add context and resume it"
-	stop.pressed.connect(func(): _interrupt_entry(entry))
+	stop.pressed.connect(func() -> void: _interrupt_entry(entry))
 	row.add_child(stop)
 	return row
 
@@ -996,7 +997,7 @@ func _build_resume_row(entry: Dictionary) -> Control:
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	#Draft stash, as in _build_followup_row.
 	edit.text = String(entry.get("draft_resume", ""))
-	edit.text_changed.connect(func(t): entry.draft_resume = t)
+	edit.text_changed.connect(func(t: Variant) -> void: entry.draft_resume = t)
 	row.add_child(edit)
 
 	var resume := Button.new()
@@ -1008,7 +1009,7 @@ func _build_resume_row(entry: Dictionary) -> Control:
 	resume.disabled = not missing.is_empty()
 	if not missing.is_empty():
 		resume.tooltip_text = missing + " - a resume continues that CLI's own session"
-	var do_resume := func():
+	var do_resume := func() -> void:
 		var extra := edit.text.strip_edges()
 		var prompt := "The previous run was interrupted before finishing."
 		if extra != "":
@@ -1025,7 +1026,7 @@ func _build_resume_row(entry: Dictionary) -> Control:
 		_refresh_list()
 		_pump_queue()
 	resume.pressed.connect(do_resume)
-	edit.text_submitted.connect(func(_t):
+	edit.text_submitted.connect(func(_t: Variant) -> void:
 		if not resume.disabled:
 			do_resume.call())
 	row.add_child(resume)
@@ -1082,7 +1083,7 @@ func _build_backend_pick(parent: Control) -> void:
 		String(Settings.read("assistant", "effort", "")))
 	_pick.changed.connect(func() -> void:
 		var c := _pick.choice()
-		for k in ["model", "effort"]:
+		for k: Variant in ["model", "effort"]:
 			Settings.write("assistant", k, String(c[k]))
 		Settings.write("assistant", "backend", String(c["agent"]))
 		_refresh_list())

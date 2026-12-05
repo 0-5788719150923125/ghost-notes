@@ -349,7 +349,7 @@ func _where(v: Variant, figure: String) -> Array:
 		return []
 	# ...a few figures sent to one place stand round it, as a hand sets them down
 	var k := 0
-	for name in ledger.figures:
+	for name: Variant in ledger.figures:
 		if String(name) != figure and ledger.distance((ledger.figures[name] as Dictionary)["at"], at) < 6.0:
 			k += 1
 	var a := float(k) * 2.4
@@ -362,7 +362,7 @@ func _nowhere(v: Variant) -> String:
 	if diorama.is_empty():
 		return "`at` is [x, y] on the map."
 	var names := PackedStringArray()
-	for p in diorama.get("places", []):
+	for p: Variant in diorama.get("places", []):
 		names.append(String((p as Dictionary)["name"]))
 	return "There is no place called \"%s\" on the board. Its places: %s; or give [x, z] in centimeters." \
 		% [String(v), ", ".join(names)]
@@ -378,7 +378,7 @@ func _move(args: Dictionary) -> Dictionary:
 	if names.is_empty():
 		return {"text": "`figure`, or `figures` for several going together.", "error": true}
 	var said := PackedStringArray()
-	for n in names:
+	for n: Variant in names:
 		var to := _where(args.get("to"), String(n))
 		if to.is_empty():
 			return {"text": _nowhere(args.get("to")), "error": true}
@@ -394,7 +394,7 @@ func _move(args: Dictionary) -> Dictionary:
 
 func _how_changed(args: Dictionary) -> Dictionary:
 	var out := {}
-	for k in ["by", "to", "add", "remove"]:
+	for k: Variant in ["by", "to", "add", "remove"]:
 		if args.has(k):
 			out[k] = args[k]
 	return out
@@ -425,7 +425,7 @@ func _say(args: Dictionary) -> Dictionary:
 		return {"text": "%d lines at once is more than a call takes (%d): say them in stretches." % [lines.size(), LINES_MOST],
 			"error": true}
 	var taken: Array = []
-	for l in lines:
+	for l: Variant in lines:
 		if not (l is Dictionary):
 			return {"text": "each line is {who, says}: nothing was said.", "error": true}
 		var who := _person((l as Dictionary).get("who", ""))
@@ -456,7 +456,7 @@ func _say(args: Dictionary) -> Dictionary:
 static func _spoken(text: String) -> String:
 	var t := TableProducer.clean_spoken(text)
 	t = Manuscript._rx(Manuscript.SPEAKER).sub(t, "", true)
-	for bad in ["<!-- speaker", "<!-- table"]:
+	for bad: Variant in ["<!-- speaker", "<!-- table"]:
 		if t.contains(bad):
 			t = Manuscript._rx("<!--\\s*(?:speaker|table)\\s*:[^>]*-->").sub(t, "", true)
 	return t.strip_edges()
@@ -466,7 +466,7 @@ static func _spoken(text: String) -> String:
 func _running() -> String:
 	var n := words_said(items)
 	var rolled := 0
-	for it in items:
+	for it: Variant in items:
 		if String((it as Dictionary).get("mark", "")) == "roll":
 			rolled += 1
 	var said := "This scene so far: %d words, about %d minutes, %d rolls, %d pictures (aim: %d to %d words)." \
@@ -480,7 +480,7 @@ func _running() -> String:
 ## How many pages this stretch has shown.
 func _pictures() -> int:
 	var n := 0
-	for it in items:
+	for it: Variant in items:
 		if String((it as Dictionary).get("mark", "")) == "picture":
 			n += 1
 	return n
@@ -500,7 +500,7 @@ func _words_unshown() -> int:
 
 static func words_said(list: Array) -> int:
 	var n := 0
-	for it in list:
+	for it: Variant in list:
 		if (it as Dictionary).has("says"):
 			n += String((it as Dictionary)["says"]).split(" ", false).size()
 	return n
@@ -613,10 +613,10 @@ func heard(_who := "") -> String:
 ## ids).
 static func transcript(list: Array, events: Array) -> String:
 	var by_id := {}
-	for e in events:
+	for e: Variant in events:
 		by_id[int((e as Dictionary).get("id", 0))] = e
 	var out := PackedStringArray()
-	for it in list:
+	for it: Variant in list:
 		var d: Dictionary = it
 		if d.has("says"):
 			out.append("%s: %s" % [String(d["who"]), String(d["says"])])
@@ -665,7 +665,7 @@ func _submit(chapter := "", ending := false, how := "") -> Dictionary:
 ## How many throws this stretch has made.
 func _rolls() -> int:
 	var n := 0
-	for it in items:
+	for it: Variant in items:
 		if String((it as Dictionary).get("mark", "")) == "roll":
 			n += 1
 	return n
@@ -678,7 +678,7 @@ static func compose(list: Array, cast: PackedStringArray) -> String:
 	var out := PackedStringArray()
 	var last := ""
 	var gm := cast[0] if not cast.is_empty() else ""
-	for it in list:
+	for it: Variant in list:
 		var d: Dictionary = it
 		if d.has("chapter"):
 			out.append("<!-- chapter: %s -->" % String(d["chapter"]))

@@ -51,8 +51,6 @@ const PACES := {
 
 ## The pen comes down this long before its dictation's first word.
 const PEN_LEAD := 0.2
-## Before this many words are heard, a word not heard yet is guessed at [constant PenPlan.SAID_WORD] ([method _pace]).
-const PACE_FIRST := 8
 ## A line under way that a plan made again has behind where it should be catches up over this long at the least (seconds;
 ## [method _ink_time]).
 const CATCH_UP := 0.6
@@ -82,20 +80,14 @@ const REST_EASE := 0.9
 ## The actions it places in time, as the page laid them out ([method plan_actions]).
 var _actions: Array = []
 var _plan: Array = []              # per action: {start, end, turn_at} (seconds), INF while not placed
-## ...each as a typed array, what a frame reads ([method _place]).
-var plan_start := PackedFloat64Array()
-var plan_end := PackedFloat64Array()
-var plan_turn_at := PackedFloat64Array()
+## The plan as the parts round it read it ([PenState]): each action's times typed ([method _place]), the plans made so far, the
+## first and last actions done, the nib's way ([PenWay], walked again as each plan is made) and the pace.
+var state := PenState.new()
+## The plans made so far ([member state]'s count): what a pace keeps its answers for.
+var _plan_rev: int:
+	get: return state.rev
 var _held := {}                    # action -> what was shown of it when the plan was made again
-## The plans made so far, which a frame's answers are kept for (the page's, [method _ink_time]).
-var _plan_rev := 0
 var _guessed_until := INF           # the soonest a write's end, guessed from words not heard yet, is overtaken
-var _ink_t := {}                    # [method _ink_time] by moment, then action, for the plan [member _ink_t_rev]
-var _ink_t_rev := -1
-## The plan the pen's way was last walked for ([method _nib_way]).
-var _pen_rev := -1
-var _pen_way: PenWay = null
-var _pace_of = null
 var _spine: FormatPart = null
 var _asks := {}
 ## The moment the reading is at, as the page has it (`page_now`).
@@ -112,45 +104,86 @@ func _by(q: String) -> Object:
 	return _asks[q]
 
 
+## The pen's way through the actions answers to this part (the `way_*` below), with its own numbers.
+func _init() -> void:
+	var w := state.way
+	w.src = self
+	w.rest_ease = REST_EASE
+	w.park_after = PARK_AFTER
+	w.park_ease = PARK_EASE
+	w.park_clear = PenPlan.PARK_CLEAR
+	w.park_back = PenPlan.PARK_BACK
+	w.turn_secs = PenPlan.TURN
+	w.settle_wait = SETTLE_WAIT
+	w.settle_after = SETTLE_AFTER
+	w.settle_ease = SETTLE_EASE
+	w.settle_rise = SETTLE_RISE
+	w.rest_lift = Pen.REST_LIFT
+	w.settled_lift = Pen.SETTLED_LIFT
+
+
 ## The spine that follows the words ([SpinePart]).
-func spine():
+func spine() -> FormatPart:
 	if _spine == null or not is_instance_valid(_spine):
 		_spine = format.part_by("spine")
 	return _spine
 
 
+## ...and the words as it follows them ([SpineState]), taken once.
+var spine_st: SpineState
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+func took_parts() -> void:
+	spine_st = SpineState.of(format)
+
+
 ## How the pen keeps time with the voice: the pace [constant PACES] names for its `pace` setting, made once.
-func pace():
-	if _pace_of == null:
+func pace() -> DeskPace:
+	if state.pace == null:
 		var key := String(setting("pace"))
 		if not PACES.has(key):
 			push_error("PenPart: no pace called '%s' (PenPart.PACES)" % key)
 			key = "desk"
 		var row: Dictionary = PACES[key]
-		_pace_of = (load(String(row["script"])) as GDScript).new(self)
-	return _pace_of
+		state.pace = (load(String(row["script"])) as GDScript).new(self) as DeskPace
+	return state.pace
 
 
 # --- the words ---------------------------------------------------------------------------------------------------------------
 
-## The actions the pen does from now on, as the page laid them out: nothing placed, nothing held.
+## The actions the pen does from now on, as the page laid them out: nothing placed, nothing held; the first and last it does
+## found, its way parked where the page says and its pace made.
 func plan_actions(actions: Array) -> void:
 	_actions = actions
 	_held = {}
 	_plan = []
-	_plan_rev += 1
-	plan_start.resize(_actions.size())
-	plan_end.resize(_actions.size())
-	plan_turn_at.resize(_actions.size())
+	_replanned()
+	state.start.resize(_actions.size())
+	state.end.resize(_actions.size())
+	state.turn_at.resize(_actions.size())
+	state.first = -1
+	state.last = -1
 	for i in _actions.size():
 		_plan.append({})
 		_place(i, INF, INF, INF)
+		if not _skips(_actions[i]):
+			state.last = i
+			state.first = i if state.first < 0 else state.first
+	state.way.park = _park()
+	pace()
+
+
+## A plan made: counted, and the nib's way walked again from the first action.
+func _replanned() -> void:
+	state.rev += 1
+	state.way.forget()
 
 
 ## The voice's words so far, matched by the spine, and the plan made again when more came - or, with none new, where a write's end
 ## guessed from words not heard yet is overtaken in a pause before they come.
 func take_words(words: Array, _again: bool) -> void:
-	var grown = words.size() != spine().built_n
+	var grown := words.size() != spine_st.built_n
 	spine().take_words(words, false)
 	if not grown and _now >= _guessed_until:
 		_hold_past()
@@ -183,7 +216,7 @@ func forget_past() -> void:
 ## _way]); an action whose words have not arrived waits. What [member _held] keeps of the past is kept: a start, a turn, a done
 ## action's end; one under way ends no sooner than the pen can finish it from where it is.
 func _build_plan() -> void:
-	_plan_rev += 1
+	_replanned()
 	_guessed_until = INF
 	var prev_end := -INF
 	var last := -1                  # the last action the pen does
@@ -319,32 +352,15 @@ func _drawn_by(i: int) -> float:
 	return by
 
 
-## When spoken word [param si] begins (or [param ends]): heard, or guessed at the voice's own pace ([method _pace]) on from
-## the last word heard - and never sooner than now, as a word the voice has not reached is not said yet; INF before any is.
+## When spoken word [param si] begins (or [param ends]): heard, or guessed at the voice's own pace on from the last word heard,
+## never sooner than now; INF before any is ([method SpineState.guess]).
 func _guess(si: int, ends: bool) -> float:
-	var t := _word_t1(si) if ends else _word_t0(si)
-	if t < INF:
-		return t
-	var k := mini(si, spine().follower.said1.size()) - 1
-	while k >= 0 and spine().follower.said1[k] == ReadingFollower.NO_TIME:
-		k -= 1
-	if k < 0:
-		return INF
-	return maxf(spine().follower.said1[k], _now) + float(si - k - (0 if ends else 1)) * _pace()
+	return spine_st.guess(si, ends, _now)
 
 
-## The pace the voice has kept (seconds a word, its pauses with them): over its last [constant PenPlan.PACE_WORDS] words heard,
-## never quicker than [constant PenPlan.EST_WORD]; [constant PenPlan.SAID_WORD] before [constant PACE_FIRST] are heard.
+## The pace the voice has kept, seconds a word ([method SpineState.kept_pace]).
 func _pace() -> float:
-	var known = spine().follower.known_last()
-	if known < PACE_FIRST:
-		return PenPlan.SAID_WORD
-	var back := maxi(known - PenPlan.PACE_WORDS, 0)
-	var t0 := _word_t0(back)
-	var t1 := _word_t1(known)
-	if t0 == INF or t1 == INF:
-		return PenPlan.SAID_WORD
-	return clampf((t1 - t0) / float(known - back + 1), PenPlan.EST_WORD, 1.5)
+	return spine_st.kept_pace()
 
 
 ## What the page has shown, taken as the plan is about to be made again now: for each action begun, its start and when it began
@@ -369,19 +385,13 @@ func _hold_past() -> void:
 	_held = held
 
 
-## When spoken word [param si] began and ended: INF while the voice has not reached it. A word it went past without
-## matching has the time it was most likely said ([member ReadingFollower.said0]), so a word that waited for one does not
-## hold every action after it.
+## When spoken word [param si] began and ended: INF while the voice has not reached it ([method SpineState.word_t0]).
 func _word_t0(si: int) -> float:
-	if si < 0 or si >= spine().follower.said0.size() or spine().follower.said0[si] == ReadingFollower.NO_TIME:
-		return INF
-	return spine().follower.said0[si]
+	return spine_st.word_t0(si)
 
 
 func _word_t1(si: int) -> float:
-	if si < 0 or si >= spine().follower.said1.size() or spine().follower.said1[si] == ReadingFollower.NO_TIME:
-		return INF
-	return spine().follower.said1[si]
+	return spine_st.word_t1(si)
 
 
 ## How far through its writing action [param i] is now, as the ink's own clock (seconds of [method Ink.schedule]): the pace's,
@@ -389,22 +399,7 @@ func _word_t1(si: int) -> float:
 ## the ink never goes back or jumps: ahead of the new plan, the rest of it spread over what the plan has left of it; behind it,
 ## catching up over [constant CATCH_UP] or what its quickest pace takes, whichever is longer.
 func _ink_time(i: int) -> float:
-	# asked of the line being written four or five times a frame (the page, its wet ink, the pen now and a moment before),
-	# and each works the dictation out word by word
-	if _ink_t_rev != _plan_rev or _ink_t.size() > 8:
-		_ink_t = {}
-		_ink_t_rev = _plan_rev
-	# by the moment exactly (a float key is the whole double), then the action
-	var at_now: Dictionary = _ink_t.get_or_add(_now, {})
-	if at_now.has(i):
-		return at_now[i]
-	var got := _ink_time_now(i)
-	at_now[i] = got
-	return got
-
-
-func _ink_time_now(i: int) -> float:
-	return pace().ink_time_now(i)
+	return state.ink_time(i, _now)
 
 
 ## How far through its writing action [param i] is at [param t] by the plan alone, 0 to 1.
@@ -524,32 +519,7 @@ func _park() -> Vector2:
 ## page's nib; between strokes it lifts and travels; between actions it waits and reaches the next as it begins; before the
 ## first, it waits over its first stroke ([method _before_first]).
 func pen_at() -> Dictionary:
-	return _nib_way().at(_now)
-
-
-## The pen's way through the actions ([PenWay]): this part answers it (the `way_*` below), with its own numbers; walked again
-## from the first action whenever the plan is made again.
-func _nib_way() -> PenWay:
-	if _pen_way == null:
-		_pen_way = PenWay.new()
-		_pen_way.src = self
-		_pen_way.rest_ease = REST_EASE
-		_pen_way.park = _park()
-		_pen_way.park_after = PARK_AFTER
-		_pen_way.park_ease = PARK_EASE
-		_pen_way.park_clear = PenPlan.PARK_CLEAR
-		_pen_way.park_back = PenPlan.PARK_BACK
-		_pen_way.turn_secs = PenPlan.TURN
-		_pen_way.settle_wait = SETTLE_WAIT
-		_pen_way.settle_after = SETTLE_AFTER
-		_pen_way.settle_ease = SETTLE_EASE
-		_pen_way.settle_rise = SETTLE_RISE
-		_pen_way.rest_lift = Pen.REST_LIFT
-		_pen_way.settled_lift = Pen.SETTLED_LIFT
-	if _pen_rev != _plan_rev:
-		_pen_rev = _plan_rev
-		_pen_way.forget()
-	return _pen_way
+	return state.way.at(_now)
 
 
 # what the pen's way asks ([PenWay]): the actions, where each begins and ends, and the way between them
@@ -561,9 +531,9 @@ func way_count() -> int:
 ## while not placed), in the plan's dictionary and its typed arrays alike.
 func _place(i: int, start: float, end: float, turn_at: float) -> void:
 	_plan[i] = {"start": start, "end": end, "turn_at": turn_at}
-	plan_start[i] = start
-	plan_end[i] = end
-	plan_turn_at[i] = turn_at
+	state.start[i] = start
+	state.end[i] = end
+	state.turn_at[i] = turn_at
 
 
 func way_skip(i: int) -> bool:
@@ -571,11 +541,11 @@ func way_skip(i: int) -> bool:
 
 
 func way_start(i: int) -> float:
-	return plan_start[i]
+	return state.start[i]
 
 
 func way_end(i: int) -> float:
-	return plan_end[i]
+	return state.end[i]
 
 
 func way_point(i: int, first: bool) -> Vector2:
@@ -591,7 +561,7 @@ func way_turn(i: int) -> bool:
 
 
 func way_turn_at(i: int) -> float:
-	return plan_turn_at[i]
+	return state.turn_at[i]
 
 
 func way_parks(last: int, next: int) -> bool:
@@ -616,7 +586,7 @@ func way_before() -> Dictionary:
 
 ## How long the nib takes to reach action [param next] after action [param last] (-1: none came) ([method PenWay.reach]).
 func _reach(last: int, next: int) -> float:
-	return _nib_way().reach(last, next)
+	return state.way.reach(last, next)
 
 
 ## Before the first thing is done the nib waits over its first stroke; with nothing to do at all, where the page says
@@ -628,17 +598,11 @@ func _before_first() -> Dictionary:
 	return {"p": _point(_actions[i], true), "lift": Pen.REST_LIFT}
 
 
-## The first action the pen does - a point at nothing on its page it leaves be, as [method pen_at] does; -1 for none.
+## The first action the pen does - a point at nothing on its page it leaves be, as [method pen_at] does - and the last; -1 for
+## none ([method plan_actions]).
 func _first_done() -> int:
-	for i in _actions.size():
-		if not _skips(_actions[i]):
-			return i
-	return -1
+	return state.first
 
 
-## The last action the pen does, as [method _first_done]; -1 for none.
 func _last_done() -> int:
-	for i in range(_actions.size() - 1, -1, -1):
-		if not _skips(_actions[i]):
-			return i
-	return -1
+	return state.last

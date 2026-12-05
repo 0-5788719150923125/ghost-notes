@@ -29,7 +29,8 @@ class_name SchemaForm
 ## the key, and its `tips` say each on hover.
 ##
 ## A card's settings are a bound form ([method bound]): a const of rows, each naming a type in `data/types.json` and writing only
-## its own overrides, read and written through its owner's two callables, so a card holds no control of its own.
+## its own overrides, read and written through its owner's two callables, so a card holds no control of its own. Rows are drawn in
+## their order. A [member live] form writes every step of a drag, for an owner that shows each one as it comes.
 
 ## A row was moved: the field's key and its new value; null unsets the key.
 signal edited(key: String, value: Variant)
@@ -43,10 +44,15 @@ var read_only := false:
 		read_only = on
 		_shown = null
 		refresh()
-## A bound form's rows (key -> row, [method bound]): its owner may change one (a default a roll drew) and [method refresh].
+## A bound form's rows (key -> row, [method bound]), drawn in their order: its owner may change one (a default a roll drew) or
+## their order and [method refresh].
 var rows := {}
+## A slider or a color writes as the hand moves it, not once it lets go (a preview drawn at every step); the form is drawn again
+## only after the hand lets go, so a row never goes from under it.
+var live := false
 
 var _building := false
+var _held := false               # a hand on a live row: [method refresh] waits for it
 var _boxes: Array = []           # each number box's text, for the keys let go of on a click elsewhere ([method _input])
 var _read := Callable()          # a bound form's owner's values: (key) -> value, null for unset
 var _context := {}
@@ -72,16 +78,16 @@ static func bound(p_rows: Dictionary, read: Callable, write: Callable, context :
 	return form
 
 
-## A bound form shows what its owner holds now: drawn again only where a value or a row changed.
+## A bound form shows what its owner holds now: drawn again only where a value, a row or their order changed.
 func refresh() -> void:
-	if not _read.is_valid():
+	if not _read.is_valid() or _held:
 		return
 	var values := {}
-	for key in rows:
+	for key: Variant in rows:
 		var v: Variant = _read.call(key)
 		if v != null and not _same(v, unset_of(String(key))):
 			values[key] = v
-	var now := [rows, values]
+	var now := [rows.keys(), rows, values]
 	if now == _shown:
 		return
 	_shown = now.duplicate(true)
@@ -135,15 +141,16 @@ func _init() -> void:
 ## row for each key the map has and the table does not.
 func show_fields(schema: Dictionary, values: Dictionary, context := {}) -> void:
 	_building = true
+	_held = false
 	for c in get_children():
 		remove_child(c)
 		c.queue_free()
 	_boxes = []
 	_row_of = {}
-	for key in schema:
+	for key: Variant in schema:
 		_add_row(String(key), schema[key] as Dictionary, values, context)
 	if bool(context.get("extra", false)):
-		for key in values:
+		for key: Variant in values:
 			if not schema.has(key):
 				_add_row(String(key), infer(String(key), values[key]), values, context)
 	_building = false
@@ -210,7 +217,7 @@ static func is_range(v: Variant) -> bool:
 static func is_vec3(v: Variant) -> bool:
 	if not (v is Array) or (v as Array).size() != 3:
 		return false
-	for c in v as Array:
+	for c: Variant in v as Array:
 		if not (_is_num(c) or is_range(c)):
 			return false
 	return true
@@ -226,7 +233,7 @@ static func num_text(v: Variant) -> String:
 ## ...and read back: a number, a `[lo, hi]` range, or null for text that is neither.
 static func parse_num(text: String) -> Variant:
 	var t := text.strip_edges().trim_prefix("[").trim_suffix("]")
-	for sep in ["..", ","]:
+	for sep: Variant in ["..", ","]:
 		if t.contains(sep):
 			var parts := t.split(sep, false)
 			if parts.size() == 2 and parts[0].strip_edges().is_valid_float() and parts[1].strip_edges().is_valid_float():
@@ -240,7 +247,7 @@ static func vec3_text(v: Variant) -> String:
 	if not is_vec3(v):
 		return ""
 	var parts := PackedStringArray()
-	for c in v as Array:
+	for c: Variant in v as Array:
 		parts.append(num_text(c))
 	return ", ".join(parts)
 
@@ -371,10 +378,18 @@ func _control(key: String, field: Dictionary, value: Variant, has: bool, context
 			pick.disabled = read_only
 			# one edit as the picker closes, as a slider's is as its drag ends: never one for every color dragged through. Handed
 			# on deferred: the button asks for its tree after `popup_closed`, and an edit that rebuilds the form (a Props card's
-			# row) would have taken it out of the tree by then - an engine crash
+			# row) would have taken it out of the tree by then - an engine crash. A live form's picker writes each color, and the
+			# form waits for it to close
 			var was := pick.color
+			pick.pressed.connect(func() -> void: _held = live)
+			pick.color_changed.connect(func(c: Color) -> void:
+				if live:
+					_emit(key, "#" + c.to_html(false)))
 			pick.popup_closed.connect(func() -> void:
-				if not pick.color.is_equal_approx(was):
+				_held = false
+				if live:
+					refresh.call_deferred()
+				elif not pick.color.is_equal_approx(was):
 					_emit.call_deferred(key, "#" + pick.color.to_html(false)))
 			return pick
 		"ref":
@@ -385,13 +400,14 @@ func _control(key: String, field: Dictionary, value: Variant, has: bool, context
 
 
 ## A bounded number: a slider and its box, as one. The box writes what is typed; the slider writes once,
-## as its drag ends (or at once for a click or a key). Unset, both stand at the default, dimmed.
+## as its drag ends (or at once for a click or a key; a [member live] form's at every step). Unset, both stand at the default,
+## dimmed.
 func _slider(key: String, field: Dictionary, value: Variant, has: bool) -> Control:
 	var whole := bool(field.get("whole", false))
 	var row := HBoxContainer.new()
 	var slide := HSlider.new()
 	var spin := SpinBox.new()
-	for r in [slide, spin]:
+	for r: Variant in [slide, spin]:
 		(r as Range).min_value = float(field["min"])
 		(r as Range).max_value = float(field["max"])
 		(r as Range).step = float(field.get("step", 1.0 if whole else 0.01))
@@ -414,14 +430,19 @@ func _slider(key: String, field: Dictionary, value: Variant, has: bool) -> Contr
 	row.modulate.a = 1.0 if has else 0.6
 	var out := func(v: float) -> Variant: return int(v) if whole else v
 	var dragging := [false]
-	slide.drag_started.connect(func() -> void: dragging[0] = true)
+	slide.drag_started.connect(func() -> void:
+		dragging[0] = true
+		_held = live)
 	slide.drag_ended.connect(func(changed: bool) -> void:
 		dragging[0] = false
-		if changed:
+		_held = false
+		if live:
+			refresh.call_deferred()
+		elif changed:
 			_emit(key, out.call(slide.value)))
 	slide.value_changed.connect(func(v: float) -> void:
 		spin.set_value_no_signal(v)
-		if not dragging[0]:
+		if live or not dragging[0]:
 			_emit(key, out.call(v)))
 	# The box's edit is handed over once its press is done: an arrow pressed sets the value and then
 	# starts the box's own repeat timer, which fails if an owner that redraws its form on an edit freed the box in between.
@@ -464,7 +485,7 @@ func _input(event: InputEvent) -> void:
 	var mb := event as InputEventMouseButton
 	if mb == null or not mb.pressed:
 		return
-	for b in _boxes:
+	for b: Variant in _boxes:
 		var le := b as LineEdit
 		if le != null and is_instance_valid(le) and le.has_focus() \
 			and not le.get_global_rect().has_point(le.get_global_mouse_position()):
@@ -488,7 +509,7 @@ func _choice(key: String, options: Array, current: String, labels := {}, tips :=
 	var opts := options.duplicate()
 	if not current.is_empty() and not opts.has(current):
 		opts.append(current)               # a value the table does not list is still shown
-	for o in opts:
+	for o: Variant in opts:
 		pick.add_item(String(labels.get(o, String(o).replace("_", " "))) if not String(o).is_empty() else "(unset)")
 		pick.set_item_metadata(pick.item_count - 1, String(o))
 		pick.set_item_tooltip(pick.item_count - 1, String(tips.get(o, "")))
@@ -544,10 +565,10 @@ func _targets(key: String, value: Variant, actors: Array) -> MenuButton:
 	var pop := menu.get_popup()
 	pop.hide_on_checkable_item_selection = false
 	var ids := actors.duplicate()
-	for c in chosen:
+	for c: Variant in chosen:
 		if not ids.has(c):
 			ids.append(c)
-	for id in ids:
+	for id: Variant in ids:
 		pop.add_check_item(String(id))
 		pop.set_item_checked(pop.item_count - 1, chosen.has(id))
 	pop.popup_hide.connect(func() -> void:

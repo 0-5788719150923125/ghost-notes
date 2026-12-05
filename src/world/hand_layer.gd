@@ -80,7 +80,7 @@ static func own_thing(geo: Dictionary, verb: String) -> String:
 ## The two roles the set's pair is (`holds`: the one carried on top, then the one under it), ["", ""] where it has none.
 static func pair_of(geo: Dictionary) -> Array:
 	var things: Dictionary = hands_of(geo).get("things", {})
-	for k in things:
+	for k: Variant in things:
 		if String((things[k] as Dictionary).get("kind", "")) == "pair":
 			return (things[k] as Dictionary).get("holds", ["", ""])
 	return ["", ""]
@@ -89,7 +89,7 @@ static func pair_of(geo: Dictionary) -> Array:
 ## The pair's own name in the set ("" where it has none).
 static func pair_thing(geo: Dictionary) -> String:
 	var things: Dictionary = hands_of(geo).get("things", {})
-	for k in things:
+	for k: Variant in things:
 		if String((things[k] as Dictionary).get("kind", "")) == "pair":
 			return String(k)
 	return ""
@@ -118,7 +118,7 @@ static func taps_on(act: Dictionary, thing: String, secs: float, geo: Dictionary
 	var tool := tool_of(act, String(row_of(geo, thing).get("tapped_by", VerbLaws.VERBS["tap"]["tool"])))
 	var kind := kind_of(geo, thing)
 	var o: Dictionary = (VerbLaws.VERBS["tap"]["taps"] as Dictionary).duplicate()
-	for p in act.get("paces", []):
+	for p: Variant in act.get("paces", []):
 		o["rate"] = float(o["rate"]) * float((VerbLaws.PACES.get(String(p), {}) as Dictionary).get("pace", 1.0))
 	o["speed"] = float(o["speed"]) * float((VerbLaws.PRESSES.get(String(act.get("press", "")), {}) as Dictionary).get("press",
 		1.0))
@@ -129,7 +129,7 @@ static func taps_on(act: Dictionary, thing: String, secs: float, geo: Dictionary
 	var hits: Array = tp["hits"]
 	var spot: Dictionary = surface.call("tap_spot", act, thing, geo, out, tp, work, seed)
 	var material := String(row_of(geo, thing)["material"])
-	for h in hits:
+	for h: Variant in hits:
 		var at_w: Vector3 = (spot["each"] as Callable).call(float(h["t"])) if spot.has("each") else spot["at"]
 		var at_l: Vector3 = lis.affine_inverse() * at_w
 		var hit := {"t": float(h["t"]) + start, "speed": float(h["speed"]), "on": material, "by": tool,

@@ -113,7 +113,7 @@ func _height(c: int) -> float:
 		return NAN
 	var st: Variant = _stacks.get(c)
 	if st != null:
-		for e in st:
+		for e: Variant in st:
 			h = maxf(h, float((e as Array)[0]))
 	return h
 
@@ -121,7 +121,7 @@ func _height(c: int) -> float:
 ## The highest it stands anywhere, what is in it counted.
 func top() -> float:
 	var out := -INF
-	for c in _stacks:
+	for c: Variant in _stacks:
 		out = maxf(out, _height(int(c)))
 	if out == -INF:
 		for v in ground:
@@ -156,7 +156,7 @@ func deposit(id: int, w: float, d: float, tall: float, rng: RandomNumberGenerato
 		var n := 0
 		var cells := PackedInt32Array()
 		var off := false
-		for s in samples:
+		for s: Variant in samples:
 			var cell := _cell((s as Vector2).x, (s as Vector2).y)
 			var v := NAN if cell < 0 else _height(cell)
 			if is_nan(v):
@@ -270,10 +270,10 @@ func on_it(id: int) -> Array:
 	var me: Variant = _of.get(id)
 	if me == null:
 		return out
-	for c in (me as Dictionary)["cells"]:
+	for c: Variant in (me as Dictionary)["cells"]:
 		var st: Array = _stacks[c]
 		var past := false
-		for e in st:
+		for e: Variant in st:
 			var other := int((e as Array)[1])
 			if other == id:
 				past = true
@@ -288,7 +288,7 @@ func take(id: int) -> void:
 	var me: Variant = _of.get(id)
 	if me == null:
 		return
-	for c in (me as Dictionary)["cells"]:
+	for c: Variant in (me as Dictionary)["cells"]:
 		var st: Array = _stacks[c]
 		for i in range(st.size() - 1, -1, -1):
 			if int((st[i] as Array)[1]) == id:

@@ -102,8 +102,8 @@ var _wish_t := 0.0
 var _targets := {}                   # bone -> where its spring is pulled to now (degrees)
 
 var _squash: Node2D = null
-var _cels := {}                      # drawing key -> Cel
-var _cel: Cel = null                 # the one shown
+var _cels := {}                      # drawing key -> PuppetCel
+var _cel: PuppetCel = null                 # the one shown
 var _mouth := "closed"
 var _mouth_t := 0.0
 var _role := {}
@@ -148,19 +148,13 @@ func _init(r: PuppetRig, seed: int, h: float) -> void:
 	var drawn: Dictionary = rig.drawings if not rig.drawings.is_empty() else {"front": rig}
 	var keys := drawn.keys()
 	keys.sort_custom(func(a: String, b: String) -> bool: return a == "front" or (b != "front" and a < b))
-	for key in keys:
-		var cel := Cel.new()
-		cel.key = String(key)
-		cel.rig = drawn[key]
-		cel.view = PuppetSheet.view_of(cel.key)
-		for b in cel.rig.data.get("bones", []):
+	for key: Variant in keys:
+		var cel := PuppetCel.of(String(key), drawn[key])
+		for b: Variant in cel.rig.data.get("bones", []):
 			var d: Dictionary = b
 			var n := String(d["name"])
 			var head := _v2(d["head"])
 			var tail := _v2(d["tail"])
-			var parent := String(d.get("parent", ""))
-			cel.rest[n] = head - (_v2(cel.rig.bone(parent)["head"]) if not parent.is_empty() else Vector2.ZERO)
-			cel.order.append(n)
 			if not _role.has(n):
 				_order.append(n)
 				_role[n] = String(d.get("role", ""))
@@ -168,11 +162,10 @@ func _init(r: PuppetRig, seed: int, h: float) -> void:
 				_dir[n] = rad_to_deg((tail - head).angle()) if tail.distance_to(head) > 1.0 else 90.0
 				_angle[n] = 0.0
 				_vel[n] = 0.0
-		cel.walks = cel.view == "side" and cel.rig.bones_of("leg").size() >= 2
 		_cels[cel.key] = cel
 	_cel = _cels.get("front", _cels.values()[0])
-	for c in _cels.values():
-		(c as Cel).talks = _cels.has((c as Cel).view + "_open")
+	for c: Variant in _cels.values():
+		(c as PuppetCel).talks = _cels.has((c as PuppetCel).view + "_open")
 	_bend = SHEET_BEND if _cels.size() > 1 else 1.0
 
 
@@ -193,14 +186,14 @@ func build() -> Node2D:
 	_squash = Node2D.new()
 	_squash.name = "Squash"
 	node.add_child(_squash)
-	for key in _cels:
-		(_cels[key] as Cel).root = null
+	for key: Variant in _cels:
+		(_cels[key] as PuppetCel).root = null
 	_built(_cel).root.visible = true
 	return node
 
 
 ## Drawing [param cel] with its node built under the puppet's (hidden), where it is not yet.
-func _built(cel: Cel) -> Cel:
+func _built(cel: PuppetCel) -> PuppetCel:
 	if cel.root == null:
 		cel.build()
 		cel.root.visible = false
@@ -229,8 +222,8 @@ func adopt(stage: Node) -> void:
 ## Puppets under [param stage] put in depth order (the farthest first), and its marks over them all, a moment [param dt] on.
 static func arrange(stage: Node, actors: Array, dt: float) -> void:
 	var drawn: Array = []
-	for a in actors:
-		var b: Variant = a.get("body")
+	for a: Variant in actors:
+		var b: Variant = (a as Object).get("body")
 		if b is PuppetBody and (b as PuppetBody).node != null and is_instance_valid((b as PuppetBody).node) \
 				and (b as PuppetBody).node.get_parent() == stage:
 			drawn.append([(a as Cast.PuppetActor).depth if a is Cast.PuppetActor else 0.0, (b as PuppetBody).node])
@@ -255,7 +248,7 @@ func pose_angles(name: String, toward := NAN, side := "") -> Dictionary:
 		return (own[name] as Dictionary).duplicate()
 	var p: Dictionary = POSES.get(name, {})
 	var out := {}
-	for n in _order:
+	for n: Variant in _order:
 		var role := String(_role[n])
 		var sd := String(_side[n])
 		if (role == "arm" or role == "leg") and p.has(role):
@@ -269,7 +262,7 @@ func pose_angles(name: String, toward := NAN, side := "") -> Dictionary:
 		elif role == "head" and p.has("head"):
 			out[n] = float(p["head"])
 	if not is_nan(toward) and not side.is_empty():
-		for n in _order:
+		for n: Variant in _order:
 			if String(_role[n]) == "arm" and String(_side[n]) == side:
 				out[n] = _turn_to(n, toward)
 	if p.has("sq"):
@@ -402,13 +395,13 @@ func _advance(dt: float) -> void:
 	else:
 		_wish_t += dt
 	var targets := {}
-	for n in _order:
+	for n: Variant in _order:
 		targets[n] = float(pose.get(n, 0.0))
 	# breath and sway
 	var breath := sin(_t * TAU * 0.33 + float(_ph[0]))
 	var sway := sin(_t * TAU * 0.21 + float(_ph[1])) * (1.0 - going)
 	# the gait: legs against each other, arms against the legs
-	for n in _order:
+	for n: Variant in _order:
 		var role := String(_role[n])
 		var sd := 1.0 if String(_side[n]) == "left" else -1.0
 		match role:
@@ -432,7 +425,7 @@ func _advance(dt: float) -> void:
 	var words := smoothstep(-0.75, -0.35, sin(_t * TAU * 0.41 + float(_ph[7])))
 	_jaw = lerpf(_jaw, _talk * syl * shape * words, 1.0 - exp(-dt / 0.035))
 	# the springs
-	for n in _order:
+	for n: Variant in _order:
 		var role := String(_role[n])
 		var s: Array = SPRING.get(role, SPRING[""])
 		var w := float(s[0]) * (snap if role in ["arm", "hand", "prop"] else 1.0)
@@ -501,7 +494,7 @@ func show_at(placed: Transform2D) -> void:
 	_squash.transform = Transform2D(deg_to_rad(roll + _lean * facing * flip + _spin + shake_r), Vector2(sx, sy), 0.0,
 		Vector2(_recoil.x * facing * signf(flip), _recoil.y - bob - hover - lift * h) + shake)
 	var mouth: Dictionary = _cel.rig.data.get("mouth", {}) if _cel.rig.data.get("mouth") is Dictionary else {}
-	for n in _cel.order:
+	for n: Variant in _cel.order:
 		var bone: Bone2D = _cel.bones[n]
 		var role := String(_role[n])
 		var off: Vector2 = _cel.rest[n]
@@ -514,8 +507,8 @@ func show_at(placed: Transform2D) -> void:
 	var close := 0.0
 	if _blink_t >= 0.0:
 		close = sin(PI * clampf(_blink_t / BLINK, 0.0, 1.0))
-	for lid in _cel.lids:
-		(lid as Lid).set_close(close)
+	for lid: Variant in _cel.lids:
+		(lid as PuppetLid).set_close(close)
 
 
 ## The drawing shown now: the view (its profile while it goes across at [param going], else the one it holds), the mouth its
@@ -535,7 +528,7 @@ func _choose(going: float) -> void:
 	var doing := action if not action.is_empty() else ("" if across else posed)
 	if not doing.is_empty() and not _swap_ready():
 		doing = ""
-	var side: Cel = _cels.get("side")
+	var side: PuppetCel = _cels.get("side")
 	if doing.is_empty() and across and _cels.has("stride") and not (side != null and side.walks) and sin(_phase * TAU * 2.0) \
 		> 0.0:
 		doing = "stride"
@@ -563,7 +556,7 @@ func _swap_ready() -> bool:
 	if _action_left > 0.0 or _wish_t >= SWAP_MOST:
 		return true
 	var least := 1.0
-	for n in _cel.order:
+	for n: Variant in _cel.order:
 		if String(_role.get(n, "")) != "arm":
 			continue
 		var tgt := float(_targets.get(n, 0.0))
@@ -583,109 +576,8 @@ func _leg_wave(n: String, cyc: float, sd: float) -> float:
 
 
 func _has_view(v: String) -> bool:
-	for c in _cels.values():
-		if (c as Cel).view == v:
+	for c: Variant in _cels.values():
+		if (c as PuppetCel).view == v:
 			return true
 	return false
 
-
-## One drawing of the puppet: its rig, built as a node of its own - its skeleton, its layers weighted to it, its lids.
-class Cel extends RefCounted:
-	var key := ""
-	var view := "front"
-	var rig: PuppetRig = null
-	var root: Node2D = null
-	var skel: Skeleton2D = null
-	var bones := {}                  # name -> Bone2D
-	var rest := {}                   # name -> rest offset from its parent (rig px)
-	var order: Array = []
-	var lids: Array = []
-	## Whether its talking is drawings of its own (the sheet has its mouths), so its jaw stays shut.
-	var talks := false
-	## Whether it walks on its own skeleton: a profile with two leg bones or more.
-	var walks := false
-
-	func build() -> void:
-		bones = {}
-		lids = []
-		root = Node2D.new()
-		root.name = "Rig_" + key
-		root.position = -rig.anchor()
-		skel = Skeleton2D.new()
-		skel.name = "Skeleton"
-		root.add_child(skel)
-		var paths := {}
-		for n in order:
-			var bone := Bone2D.new()
-			bone.name = String(n)
-			bone.set_autocalculate_length_and_angle(false)
-			bone.set_length(8.0)
-			var xf := Transform2D(0.0, rest[n])
-			bone.rest = xf
-			bone.transform = xf
-			var parent := String(rig.bone(String(n)).get("parent", ""))
-			if parent.is_empty():
-				skel.add_child(bone)
-				paths[n] = NodePath(String(n))
-			else:
-				(bones[parent] as Bone2D).add_child(bone)
-				paths[n] = NodePath(String(paths[parent]) + "/" + String(n))
-			bones[n] = bone
-		# each layer's mesh and weights as the rig's reading packed them ([member PuppetRig.meshes])
-		for layer in rig.data.get("layers", []):
-			var ln := String((layer as Dictionary)["name"])
-			var mesh: Dictionary = rig.meshes[ln]
-			var poly := Polygon2D.new()
-			poly.name = ln
-			poly.polygon = mesh["points"]
-			poly.uv = mesh["points"]
-			poly.polygons = mesh["polygons"]
-			poly.texture = rig.texture(ln)
-			root.add_child(poly)
-			poly.skeleton = poly.get_path_to(skel)
-			for bw in mesh["bones"]:
-				poly.add_bone(paths[order[int(bw[0])]], bw[1])
-		for e in rig.data.get("eyes", []):
-			var ed: Dictionary = e
-			var bone: Bone2D = bones.get(String(ed.get("bone", "")))
-			if bone == null:
-				continue
-			var lid := Lid.new()
-			lid.radius = PuppetBody._v2(ed["radius"])
-			lid.color = Color(String(ed.get("lid", "#808080")))
-			bone.add_child(lid)
-			lids.append(lid)
-
-
-## A lid over an eye: the skin round it drawn down over the eye as far as it is closed, its edge inked.
-class Lid extends Node2D:
-	var radius := Vector2(10, 10)
-	var color := Color.GRAY
-	var _close := 0.0
-
-	func set_close(c: float) -> void:
-		if not is_equal_approx(c, _close):
-			_close = c
-			queue_redraw()
-
-	func _draw() -> void:
-		if _close <= 0.02:
-			return
-		var rx := radius.x * 1.08
-		var ry := radius.y * 1.08
-		var edge := -ry + 2.0 * ry * _close
-		# the eye's outline above the lid's edge (round from its left, over its top, to its right and back), then the edge inked
-		var poly := PackedVector2Array()
-		for i in 49:
-			var a := -PI + TAU * float(i) / 48.0
-			var p := Vector2(cos(a) * rx, sin(a) * ry)
-			if p.y <= edge:
-				poly.append(p)
-		if poly.size() >= 3:
-			draw_colored_polygon(poly, color)
-			var w := sqrt(maxf(0.0, 1.0 - (edge / ry) * (edge / ry))) * rx
-			var curve := PackedVector2Array()
-			for i in 13:
-				var x := -w + 2.0 * w * float(i) / 12.0
-				curve.append(Vector2(x, edge + 0.06 * ry * (1.0 - pow(x / maxf(1.0, w), 2.0))))
-			draw_polyline(curve, Color(0.08, 0.1, 0.06), maxf(2.0, rx * 0.09), true)

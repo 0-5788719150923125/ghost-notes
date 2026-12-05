@@ -25,9 +25,9 @@ class Force:
 		return bool(cfg.get(k, d))
 	func is_dynamic() -> bool:
 		return false
-	func accumulate(_ps, _f, _dt) -> void:
+	func accumulate(_ps: Variant, _f: Variant, _dt: Variant) -> void:
 		pass
-	func resolve(_ps, _f, _dt) -> void:
+	func resolve(_ps: Variant, _f: Variant, _dt: Variant) -> void:
 		pass
 
 
@@ -36,22 +36,22 @@ class Gravity extends Force:
 	## What it can be told, as data (next/structure.md, step 16): each setting it reads, with
 	## what it does - a timeline's inspector and an agent read these; docs.py holds them to the code.
 	const FIELDS := {
-		"g": {"label": "Pull", "type": "num", "default": 1.8,
+		"g": {"label": "Pull", "type": "number", "default": 1.8,
 			"blurb": "How hard every particle is pulled down."},
-		"floor_on": {"label": "Floor", "type": "flag", "default": true,
+		"floor_on": {"label": "Floor", "type": "toggle", "default": true,
 			"blurb": "Whether particles land on a floor and bounce, or fall out of the frame."},
-		"floor": {"label": "Floor height", "type": "num", "default": 0.46,
+		"floor": {"label": "Floor height", "type": "number", "default": 0.46,
 			"blurb": "How far below the center the floor sits."},
-		"bounce": {"label": "Bounce", "type": "num", "default": 0.35,
+		"bounce": {"label": "Bounce", "type": "fraction", "default": 0.35,
 			"blurb": "How much of its fall a particle keeps as it bounces off the floor: 0 lands dead, 1 bounces back as high."},
 	}
 	func is_dynamic() -> bool:
 		return true
-	func accumulate(ps, _f, _dt) -> void:
+	func accumulate(ps: Variant, _f: Variant, _dt: Variant) -> void:
 		var g := num("g", 1.8)
 		for p: Particle in ps:
 			p.acc.y += g
-	func resolve(ps, _f, _dt) -> void:
+	func resolve(ps: Variant, _f: Variant, _dt: Variant) -> void:
 		if not flag("floor_on", true):
 			return
 		var fl := num("floor", 0.46)
@@ -69,12 +69,12 @@ class Spring extends Force:
 	## What it can be told, as data (next/structure.md, step 16): each setting it reads, with
 	## what it does - a timeline's inspector and an agent read these; docs.py holds them to the code.
 	const FIELDS := {
-		"k": {"label": "Stiffness", "type": "num", "default": 4.0,
+		"k": {"label": "Stiffness", "type": "number", "default": 4.0,
 			"blurb": "How hard each particle is pulled back toward its home - the higher, the quicker a scattered shape comes back together."},
 	}
 	func is_dynamic() -> bool:
 		return true
-	func accumulate(ps, _f, _dt) -> void:
+	func accumulate(ps: Variant, _f: Variant, _dt: Variant) -> void:
 		var k := num("k", 4.0)
 		for p: Particle in ps:
 			p.acc += -p.off * k
@@ -85,12 +85,12 @@ class Drag extends Force:
 	## What it can be told, as data (next/structure.md, step 16): each setting it reads, with
 	## what it does - a timeline's inspector and an agent read these; docs.py holds them to the code.
 	const FIELDS := {
-		"k": {"label": "Drag", "type": "num", "default": 0.9,
+		"k": {"label": "Drag", "type": "number", "default": 0.9,
 			"blurb": "How quickly a particle's speed dies away, per second."},
 	}
 	func is_dynamic() -> bool:
 		return true
-	func resolve(ps, _f, dt) -> void:
+	func resolve(ps: Variant, _f: Variant, dt: Variant) -> void:
 		var k := num("k", 0.9)
 		var m := maxf(0.0, 1.0 - k * dt)
 		for p: Particle in ps:
@@ -104,15 +104,15 @@ class Scatter extends Force:
 	## What it can be told, as data (next/structure.md, step 16): each setting it reads, with
 	## what it does - a timeline's inspector and an agent read these; docs.py holds them to the code.
 	const FIELDS := {
-		"period": {"label": "Fallback period", "type": "num", "default": 0.0,
+		"period": {"label": "Fallback period", "type": "number", "default": 0.0,
 			"blurb": "Seconds between bursts when the music gives no beat to burst on; 0 bursts on beats only."},
-		"once": {"label": "Once", "type": "flag", "default": false,
+		"once": {"label": "Once", "type": "toggle", "default": false,
 			"blurb": "Burst a single time and never again - a shape that crumbles once."},
-		"strength": {"label": "Strength", "type": "num", "default": 0.5,
+		"strength": {"label": "Strength", "type": "number", "default": 0.5,
 			"blurb": "How hard each burst throws the particles out from their group's center."},
-		"jitter": {"label": "Jitter", "type": "num", "default": 0.5,
+		"jitter": {"label": "Jitter", "type": "number", "default": 0.5,
 			"blurb": "How far each particle's direction strays from straight out, so a burst does not read as a perfect ring."},
-		"spin": {"label": "Spin", "type": "num", "default": 2.0,
+		"spin": {"label": "Spin", "type": "number", "default": 2.0,
 			"blurb": "How much spin a burst gives each particle."},
 	}
 	var _was := 0.0
@@ -120,7 +120,7 @@ class Scatter extends Force:
 	var _fired := false
 	func is_dynamic() -> bool:
 		return true
-	func resolve(ps, f, dt) -> void:
+	func resolve(ps: Variant, f: Variant, dt: Variant) -> void:
 		_acc += dt
 		var period := num("period", 0.0)
 		var beat_edge: bool = f.beat > 0.5 and _was <= 0.5
@@ -150,17 +150,17 @@ class Wind extends Force:
 	## What it can be told, as data (next/structure.md, step 16): each setting it reads, with
 	## what it does - a timeline's inspector and an agent read these; docs.py holds them to the code.
 	const FIELDS := {
-		"amp": {"label": "Strength", "type": "num", "default": 0.4,
+		"amp": {"label": "Strength", "type": "number", "default": 0.4,
 			"blurb": "How hard the wind pushes sideways; the treble adds a little more."},
-		"freq": {"label": "Gusts", "type": "num", "default": 0.4,
+		"freq": {"label": "Gusts", "type": "number", "default": 0.4,
 			"blurb": "How fast the wind's sway comes and goes, and how tightly it varies with height."},
-		"lift": {"label": "Lift", "type": "num", "default": 0.0,
+		"lift": {"label": "Lift", "type": "number", "default": 0.0,
 			"blurb": "A steady push up (below 0) or down (above 0) on top of the sway."},
 	}
 	var _t := 0.0
 	func is_dynamic() -> bool:
 		return true
-	func accumulate(ps, f, _dt) -> void:
+	func accumulate(ps: Variant, f: Variant, _dt: Variant) -> void:
 		var amp := num("amp", 0.4)
 		var freq := num("freq", 0.4)
 		var lift := num("lift", 0.0)
@@ -173,7 +173,7 @@ class Wind extends Force:
 			p.acc.x += mob * (amp * sin((p.home.y * 3.0 + p.noise.x * TAU + _t) * freq * TAU) \
 				+ 0.4 * amp * f.treble * p.noise.x)
 			p.acc.y += mob * (lift + 0.3 * amp * sin((p.noise.y * TAU + _t) * freq * TAU))
-	func resolve(_ps, _f, dt) -> void:
+	func resolve(_ps: Variant, _f: Variant, dt: Variant) -> void:
 		_t += dt
 
 
@@ -183,15 +183,15 @@ class Pulse extends Force:
 	## What it can be told, as data (next/structure.md, step 16): each setting it reads, with
 	## what it does - a timeline's inspector and an agent read these; docs.py holds them to the code.
 	const FIELDS := {
-		"amp": {"label": "Loudness", "type": "num", "default": 0.3,
+		"amp": {"label": "Loudness", "type": "number", "default": 0.3,
 			"blurb": "How much a group grows with the music's loudness."},
-		"beat": {"label": "Beat", "type": "num", "default": 0.4,
+		"beat": {"label": "Beat", "type": "number", "default": 0.4,
 			"blurb": "How much it swells on each beat."},
-		"organic": {"label": "Breathing", "type": "num", "default": 0.15,
+		"organic": {"label": "Breathing", "type": "number", "default": 0.15,
 			"blurb": "A slow swelling of its own, each particle in its own time, whatever the music does."},
 	}
 	var _t := 0.0
-	func resolve(ps, f, dt) -> void:
+	func resolve(ps: Variant, f: Variant, dt: Variant) -> void:
 		_t += dt
 		var amp := num("amp", 0.3)
 		var beat := num("beat", 0.4)
@@ -209,15 +209,15 @@ class Orbit extends Force:
 	## What it can be told, as data (next/structure.md, step 16): each setting it reads, with
 	## what it does - a timeline's inspector and an agent read these; docs.py holds them to the code.
 	const FIELDS := {
-		"rate": {"label": "Rate", "type": "num", "default": 0.2,
+		"rate": {"label": "Rate", "type": "number", "default": 0.2,
 			"blurb": "How fast everything turns about the center, in radians a second."},
-		"audio": {"label": "With the music", "type": "num", "default": 0.0,
+		"audio": {"label": "With the music", "type": "number", "default": 0.0,
 			"blurb": "How much faster it turns as the music gets louder."},
-		"spin": {"label": "Spin", "type": "num", "default": 1.0,
+		"spin": {"label": "Spin", "type": "number", "default": 1.0,
 			"blurb": "How much each particle turns on itself as it goes round: 1 keeps it facing the center."},
 	}
 	var _th := 0.0
-	func resolve(ps, f, dt) -> void:
+	func resolve(ps: Variant, f: Variant, dt: Variant) -> void:
 		_th += (num("rate", 0.2) + num("audio", 0.0) * f.energy) * dt
 		var spin := num("spin", 1.0)
 		for p: Particle in ps:
@@ -230,13 +230,13 @@ class Wobble extends Force:
 	## What it can be told, as data (next/structure.md, step 16): each setting it reads, with
 	## what it does - a timeline's inspector and an agent read these; docs.py holds them to the code.
 	const FIELDS := {
-		"amp": {"label": "Distance", "type": "num", "default": 0.04,
+		"amp": {"label": "Distance", "type": "number", "default": 0.04,
 			"blurb": "How far each particle drifts from its home."},
-		"rate": {"label": "Rate", "type": "num", "default": 0.5,
+		"rate": {"label": "Rate", "type": "number", "default": 0.5,
 			"blurb": "How fast the drift wanders."},
 	}
 	var _t := 0.0
-	func resolve(ps, _f, dt) -> void:
+	func resolve(ps: Variant, _f: Variant, dt: Variant) -> void:
 		_t += dt
 		var amp := num("amp", 0.04)
 		var rate := num("rate", 0.5)
@@ -259,4 +259,4 @@ const REGISTRY := {
 
 ## Build a force by registry key with its constants baked in.
 static func make(key: String, cfg := {}) -> Force:
-	return REGISTRY[key].new(cfg)
+	return (REGISTRY[key] as GDScript).new(cfg)

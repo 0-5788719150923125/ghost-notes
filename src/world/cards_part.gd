@@ -48,7 +48,7 @@ static func made() -> CardsPart:
 
 
 # What it reads of the format it is a part of ([Format]): asked of it, never held.
-var key:
+var key: String:
 	get:
 		return format.key
 	set(x):
@@ -105,56 +105,56 @@ var _attrs: CameraAttributesPractical:
 		return format.world_camera.attributes as CameraAttributesPractical if format.world_camera != null else null
 var _lamp: SpotLight3D:
 	get:
-		return _beside("light").lamp
+		return (_beside("light")).get(&"lamp")
 var _fill: DirectionalLight3D:
 	get:
-		return _beside("light").fill
+		return (_beside("light")).get(&"fill")
 var _noise: FastNoiseLite:
 	get:
-		return _beside("light").noise
+		return (_beside("light")).get(&"noise")
 var _light_part: SetLight:
 	get:
-		return _beside("light").rig
+		return (_beside("light")).get(&"rig")
 var _lights: Array:
 	get:
-		return _beside("light").lights
+		return (_beside("light")).get(&"lights")
 	set(x):
-		_beside("light").lights = x
+		(_beside("light")).set(&"lights", x)
 var _backdrop: MeshInstance3D:
 	get:
-		return _beside("room").backdrop
+		return (_beside("room")).get(&"backdrop")
 var _backdrop_mat: ShaderMaterial:
 	get:
-		return _beside("room").material
+		return (_beside("room")).get(&"material")
 var _ride: Dictionary:
 	get:
-		return _beside("ride").ride
+		return (_beside("ride")).get(&"ride")
 	set(x):
-		_beside("ride").ride = x
+		(_beside("ride")).set(&"ride", x)
 var _wind: Dictionary:
 	get:
-		return _beside("ride").wind
+		return (_beside("ride")).get(&"wind")
 	set(x):
-		_beside("ride").wind = x
+		(_beside("ride")).set(&"wind", x)
 var _movers: Array:
 	get:
-		return _beside("ride").movers
+		return (_beside("ride")).get(&"movers")
 	set(x):
-		_beside("ride").movers = x
-var _air:
+		(_beside("ride")).set(&"movers", x)
+var _air: Effects.Air:
 	get:
-		return _beside("air").effects
+		return (_beside("air")).get(&"effects")
 ## Photographed for the agents who make it ([TablePreview]) rather than shown: seen in the frame it is dressed for, whatever frame
 ## the show is in (the eye's).
 var previewed: bool:
 	get:
-		return _beside("tripod").previewed
+		return (_beside("tripod")).get(&"previewed")
 	set(x):
-		_beside("tripod").previewed = x
+		(_beside("tripod")).set(&"previewed", x)
 
 
 ## The part beside it keyed [param k] in its definition.
-func _beside(k: String):
+func _beside(k: String) -> FormatPart:
 	return format.part_by(k)
 
 
@@ -305,14 +305,14 @@ void fragment() {
 """
 
 
-var _subs = null
+var _subs: Object = null
 ## What the episode decided ([CardsPlan]): written when it loads, read by everything after.
 var _plan := CardsPlan.new()
 var _source := ""                   # the reading's script
-## The words as heard and matched to the script's: the spine's ([SpinePart], the part before it in its definition).
+## The words as heard and matched to the script's: the spine's ([SpineState], the part before it in its definition), taken once.
 var _follow: ReadingFollower:
 	get:
-		return spine().follower
+		return spine_st.follower
 var _sched: Array = []
 var _built_key := ""             # the episode the table standing was built for ([method _seek_to])
 var _released := false           # let go by the session that had it ([method release]) - what makes the next reading of it a seek
@@ -433,7 +433,7 @@ var _work: Work:
 var _tw: CardsWork:
 	get:
 		if _tw_held == null:
-			_tw_held = CardsWork.new(format.part_by("work").work)
+			_tw_held = CardsWork.new((format.part_by("work")).get(&"work"))
 			_tw_held.format = self
 		return _tw_held
 var _tw_held: CardsWork = null
@@ -522,7 +522,7 @@ class BoxView:
 func mount(_st: SubViewport) -> void:
 	# (the work and the table's member of it made here, on the app's thread, before any build asks for them)
 	_tw.format = self
-	_beside("tripod").dressed = CardsLook.DRESSED
+	(_beside("tripod")).set(&"dressed", CardsLook.DRESSED)
 	_build_world()
 
 
@@ -583,7 +583,7 @@ static func _make_card_mesh(size: Vector2, t: float, r: float) -> ArrayMesh:
 			outline.append(centers[c] + Vector2(cos(a), sin(a)) * r)
 	var mesh := ArrayMesh.new()
 	var n := outline.size()
-	for side in [-1.0, 1.0]:
+	for side: Variant in [-1.0, 1.0]:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var y: float = side * t * 0.5
@@ -591,7 +591,7 @@ static func _make_card_mesh(size: Vector2, t: float, r: float) -> ArrayMesh:
 			var a := outline[i]
 			var b := outline[(i + 1) % n]
 			var tri := [Vector2.ZERO, a, b] if side > 0.0 else [Vector2.ZERO, b, a]
-			for p in tri:
+			for p: Variant in tri:
 				var v := p as Vector2
 				st.set_normal(Vector3(0.0, side, 0.0))
 				# the face is seen from below until the card is turned: its U runs the other way
@@ -606,7 +606,7 @@ static func _make_card_mesh(size: Vector2, t: float, r: float) -> ArrayMesh:
 		var b := outline[(i + 1) % n]
 		var na := Vector3(a.x, 0.0, a.y).normalized()
 		var nb := Vector3(b.x, 0.0, b.y).normalized()
-		for v in [[a, t * 0.5, na], [b, -t * 0.5, nb], [b, t * 0.5, nb],
+		for v: Variant in [[a, t * 0.5, na], [b, -t * 0.5, nb], [b, t * 0.5, nb],
 				[a, t * 0.5, na], [a, -t * 0.5, na], [b, -t * 0.5, nb]]:
 			rim.set_normal(v[2])
 			rim.add_vertex(Vector3((v[0] as Vector2).x, v[1], (v[0] as Vector2).y))
@@ -631,7 +631,7 @@ func owns_bookend() -> bool:
 
 ## The words are spoken, not printed: the karaoke line stays (return false). Its clock is the
 ## table's.
-func bind_captions(subs) -> bool:
+func bind_captions(subs: Variant) -> bool:
 	_subs = subs
 	_key = ""
 	return false
@@ -655,7 +655,7 @@ func _exit_tree() -> void:
 		return
 	# ...its sounds stopped, and the show's time never waits on a table that is gone (only on this one's: a preview's never
 	# waited)
-	format.part_by("work").let_go()
+	(format.part_by("work")).call(&"let_go")
 	# the physics' own thread stopped with it (what is asked after bakes on the caller's thread: [method WorkPhysics.clear])
 	if _work != null and _tw.physics != null:
 		_tw.physics.clear()
@@ -681,32 +681,40 @@ func episode_report() -> Dictionary:
 		"seed": int(_plan.pay.get("seed", 0)), "at": snappedf(_now, 0.01)}
 
 
-## The spine, the part that follows the words heard ([SpinePart]).
-func spine():
+## The spine, the part that follows the words heard ([SpinePart]), and the words as it follows them ([SpineState]).
+func spine() -> FormatPart:
 	return format.part_by("spine")
+
+
+var spine_st: SpineState
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+func took_parts() -> void:
+	spine_st = SpineState.of(format)
 
 
 ## The script's words [param spoken] followed from word [param from] (-1 from the top), its acts handed to the placing part and
 ## none placed: a mid-way start's past just before 0 ([member ReadingFollower.near_past]).
 func _follow_from(spoken: PackedStringArray, from: int) -> void:
 	_follow.near_past = true
-	spine().follow_words(spoken, PackedByteArray(), from, _est)
-	format.part_by("gaps").take_acts(_plan.parse.get("actions", []) if not _plan.parse.is_empty() else [])
+	spine().call(&"follow_words", spoken, PackedByteArray(), from, _est)
+	(format.part_by("gaps")).call(&"take_acts", _plan.parse.get("actions", []) if not _plan.parse.is_empty() else [])
 	_sched = []
 
 
 ## Where the acts fell, from the placing part, handed to the work ([method BeatsPart.place]): asked by the spine each time it
 ## plans.
 func planned_first() -> void:
-	_sched = format.part_by("gaps").schedule()
-	format.part_by("work").place_written(_sched, _plan.parse, _follow.said0, _follow.said1, _est, _now)
+	_sched = (format.part_by("gaps")).call(&"schedule")
+	(format.part_by("work")).call(&"place_written", _sched, _plan.parse, _follow.said0, _follow.said1, _est, _now)
 
 
-func advance(_features, delta: float, _bookend: float) -> void:
+func advance(_features: Variant, delta: float, _bookend: float) -> void:
 	var t := maxf(feed.show_time(), 0.0)
 	# The episode's clock: the reading's, and a reading started again in it (a scrub, [method _seek_to]) on the clock of
 	# the one the table was made for ([member ReadingFollower.offset])
-	_now = (_subs.now() if _subs != null and is_instance_valid(_subs) else t) + _follow.offset
+	_now = heard_now(_subs, t) + _follow.offset
 	# ...a table being built on a worker: nothing of it touched until it is done and back
 	if _build_task >= 0:
 		if not WorkerThreadPool.is_task_completed(_build_task):
@@ -727,18 +735,18 @@ func advance(_features, delta: float, _bookend: float) -> void:
 			_rebuild_wanted = false
 			if not aside and is_inside_tree() and _subs != null and is_instance_valid(_subs) \
 					and (away_in_tests or not ShowFeed.render_waits()):
-				_build_away(_subs.document, _plan.pay, _source, feed.intro_hold)
+				_build_away(_subs.get(&"document"), _plan.pay, _source, feed.intro_hold)
 				return
 			_builder._build_table()
 			_plan_moves()
 	if not _plan.parse.is_empty() and _subs != null and is_instance_valid(_subs):
 		# the words heard handed to the spine, which has its placing part place the acts where more came ([method planned_first])
-		_now = _subs.now() + _follow.offset
-		spine().take_words(_subs.words, false)
-		_now = _subs.now() + _follow.offset
+		_now = heard_now(_subs, t) + _follow.offset
+		spine().take_words(heard_words(_subs), false)
+		_now = heard_now(_subs, t) + _follow.offset
 		# ...and to a game's pictures, whose mouths and cuts follow who says what ([method WorkGame.hear])
 		if _tw.game != null:
-			_tw.game.hear(_subs.words, _subs.phones, _follow.offset)
+			_tw.game.hear(heard_words(_subs), heard_phones(_subs), _follow.offset)
 	_pose(_now)
 	_tick_camera(_now)
 	_tick_ride(_now)
@@ -747,10 +755,10 @@ func advance(_features, delta: float, _bookend: float) -> void:
 	# follower's offset ahead of the show's), and the work heard ([WorkSounds], [method WorkPart.heard]): the table on the stage
 	# only - a preview stands one and never advances it
 	var work_part := format.part_by("work")
-	work_part.tick(_now)
-	work_part.waits(_now, _follow.offset)
-	work_part.heard(_now, self)
-	_beside("light").tick(_now)
+	work_part.call(&"tick", _now)
+	work_part.call(&"waits", _now, _follow.offset)
+	work_part.call(&"heard", _now, self)
+	((_beside("light")) as Object).call(&"tick", _now)
 	_tick_air(_now)
 
 
@@ -761,7 +769,7 @@ func _ensure_doc() -> void:
 		return
 	if not _key.is_empty() and not doc_changed(_subs):
 		return
-	var d: Dictionary = _subs.document
+	var d: Dictionary = _subs.get(&"document")
 	var pay: Dictionary = d.get("table", {}) if d.get("table") is Dictionary else {}
 	var src := String(d.get("source", ""))
 	var key := "%s|%d|%d" % [String(pay.get("dir", "")), int(pay.get("seed", 0)), hash(src)]
@@ -812,7 +820,7 @@ func _make_episode(d: Dictionary, pay: Dictionary, src: String, hold: float) -> 
 ## probe that updates once catches its six faces a frame each, and one taken out of the world partway stays on the
 ## renderer's list with no world to draw.
 func _build_away(d: Dictionary, pay: Dictionary, src: String, hold: float) -> void:
-	format.part_by("work").hush()
+	(format.part_by("work")).call(&"hush")
 	if _work != null and _tw.physics != null:
 		_tw.physics.clear()
 	_builder._drop_probe()
@@ -823,7 +831,7 @@ func _build_away(d: Dictionary, pay: Dictionary, src: String, hold: float) -> vo
 	aside = true
 	live_build = true
 	_away_from.remove_child(away)
-	format.part_by("work").hold_show()
+	(format.part_by("work")).call(&"hold_show")
 	_build_task = WorkerThreadPool.add_task(_make_episode.bind(d, pay, src, hold), false, "the episode's table")
 
 
@@ -888,12 +896,12 @@ func _seek_to(d: Dictionary) -> void:
 		elif si < _est.size():
 			at = _est[si]
 	_follow.seek(si, at, _est)
-	spine().built_n = -1
+	spine_st.built_n = -1
 	_work.last_now = -INF
 	# ...and what lies ahead of it has not begun, in this reading: each is placed again by its words as they come - the same
 	# place, where the voice says them as it did; and a stretch only guessed at before, now heard, moves them where it should
 	# ([method BeatsPart.place])
-	for nm in _work.begun.keys():
+	for nm: Variant in _work.begun.keys():
 		if float((_work.begun[nm] as Array)[0]) >= at:
 			_work.begun.erase(nm)
 	_work._full = true
@@ -936,16 +944,17 @@ func _build_episode() -> void:
 	# The camera, the light and the room's dark, as the plan decided them: the lamp aimed at the middle of the table
 	_cam.transform = _plan.cam_base
 	_cam.fov = _plan.fov
-	_beside("light").aim(_plan.lamp_at, Vector3(0.0, 0.0, -0.1), _plan.lamp_color, _plan.lamp_base, _plan.fill)
+	((_beside("light")) as Object).call(&"aim", _plan.lamp_at, Vector3(0.0, 0.0, -0.1), _plan.lamp_color, _plan.lamp_base,
+		_plan.fill)
 	_env.background_color = _plan.background
 	_env.ambient_light_color = _plan.ambient["color"]
 	_cur_base = _plan.mid
 	# The cards
-	for c in _cards:
+	for c: Variant in _cards:
 		(c as Node).queue_free()
-	for v in _faces:
+	for v: Variant in _faces:
 		(v as Node).queue_free()
-	for pb in _printed:
+	for pb: Variant in _printed:
 		((pb as Dictionary)["vp"] as Node).queue_free()
 	_printed = []
 	_cards = []
@@ -955,7 +964,7 @@ func _build_episode() -> void:
 	# This episode's pictures are kept across its sessions (each Play, each scrub): decoding a dozen full-size
 	# paintings on the main thread is a visible hitch. Another episode's go.
 	var keep_dir := String(_plan.pay.get("dir", "")) + "/"
-	for k in _textures.keys():
+	for k: Variant in _textures.keys():
 		if not String(k).begins_with(keep_dir):
 			_textures.erase(k)
 			_mtimes.erase(String(k))
@@ -999,7 +1008,7 @@ func _build_episode() -> void:
 		dm.set_surface_override_material(2, _edge_mat)
 		_root3.add_child(dm)
 		_deck.append(dm)
-	for d in _deck:
+	for d: Variant in _deck:
 		(d as MeshInstance3D).mesh = deck_mesh
 	_rummage_card.mesh = _mesh_for(_plan.look)
 	_show_searched(0)
@@ -1016,14 +1025,14 @@ func _build_episode() -> void:
 	_poll_pictures()
 	# ...what casts a candle's shadow cut fine enough for its paraboloids ([ShadowCasters], [method Flame.shadow])
 	ShadowCasters.cut_under(_root3)
-	for vp in _faces:
+	for vp: Variant in _faces:
 		CardFaces.redraw(vp)
 	CardFaces.redraw(_back_vp)
-	for pb in _printed:
+	for pb: Variant in _printed:
 		CardFaces.redraw((pb as Dictionary)["vp"])
-	for key in _backs:
-		for side in ["blank", "fronts"]:
-			for unseen in (_backs[key] as Dictionary).get(side, []) as Array:
+	for key: Variant in _backs:
+		for side: Variant in ["blank", "fronts"]:
+			for unseen: Variant in (_backs[key] as Dictionary).get(side, []) as Array:
 				CardFaces.redraw((unseen as Dictionary)["vp"])
 
 
@@ -1031,15 +1040,15 @@ func _build_episode() -> void:
 ## it) are printed in ([method CardsLook.look_of]) - and with each, what the cards nobody drew are printed as: their fronts
 ## (`fronts`, [method _unseen_fronts]) and, when the text is on the back, their backs (`blank`, [method _blank_backs]).
 func _build_backs(cards: Array) -> void:
-	for key in _backs:
-		for side in ["blank", "fronts"]:
-			for unseen in (_backs[key] as Dictionary).get(side, []) as Array:
+	for key: Variant in _backs:
+		for side: Variant in ["blank", "fronts"]:
+			for unseen: Variant in (_backs[key] as Dictionary).get(side, []) as Array:
 				((unseen as Dictionary)["vp"] as Node).queue_free()
 		if String(key) != "":
 			((_backs[key] as Dictionary)["vp"] as Node).queue_free()
 	_backs = {"": {"vp": _back_vp, "canvas": _back_canvas, "mat": _back_mat, "blank": _blank_backs(""),
 		"fronts": _unseen_fronts("", cards)}}
-	for name in _printings(cards):
+	for name: Variant in _printings(cards):
 		if String(name).is_empty() or _backs.has(name):
 			continue
 		var canvas := CardFaces.Face.new()
@@ -1128,14 +1137,14 @@ func _unseen_fronts(name: String, cards: Array) -> Array:
 func _left_in(name: String) -> Array:
 	var plan: Dictionary = _plan.pay.get("plan", {}) if _plan.pay.get("plan") is Dictionary else {}
 	var drawn := {}
-	for c in _plan.pay.get("cards", []) if _plan.pay.get("cards") is Array else []:
+	for c: Variant in _plan.pay.get("cards", []) if _plan.pay.get("cards") is Array else []:
 		if c is Dictionary:
 			drawn[String((c as Dictionary).get("key", ""))] = true
 	var listed: Array = plan.get("deck", []) if plan.get("deck") is Array else []
 	if listed.is_empty():
 		listed = _plan.pay.get("left", []) if _plan.pay.get("left") is Array else []
 	var out: Array = []
-	for c in listed:
+	for c: Variant in listed:
 		if not (c is Dictionary) or drawn.has(String((c as Dictionary).get("key", ""))):
 			continue
 		var card: Dictionary = c
@@ -1183,7 +1192,7 @@ func _unseen_kinds(name: String) -> Array:
 ## backs are made ([method _build_backs]).
 func _unseen_all() -> Array:
 	if _unseen_held.is_empty():
-		for name in _backs:
+		for name: Variant in _backs:
 			_unseen_held.append_array(_unseen_kinds(String(name)))
 	return _unseen_held
 
@@ -1195,13 +1204,13 @@ func _printings(cards: Array) -> Array:
 	var plan: Dictionary = _plan.pay.get("plan", {}) if _plan.pay.get("plan") is Dictionary else {}
 	var all: Array = cards.duplicate()
 	all.append_array(plan.get("deck", []) if plan.get("deck") is Array else [])
-	for c in all:
+	for c: Variant in all:
 		var name := CardsLook.series_of(_plan.look, c as Dictionary) if c is Dictionary else ""
 		if not out.has(name):
 			out.append(name)
 	var inventory: Dictionary = plan.get("inventory", {}) if plan.get("inventory") is Dictionary else {}
 	var counts: Dictionary = inventory.get("printings", {}) if inventory.get("printings") is Dictionary else {}
-	for name in counts:
+	for name: Variant in counts:
 		if int(counts[name]) > 0 and not out.has(String(name)):
 			out.append(String(name))
 	if out.is_empty():
@@ -1286,7 +1295,7 @@ func _poll_pictures(force := false) -> void:
 		(_face_mats[i] as ShaderMaterial).set_shader_parameter("foil", _plan.foil)
 	# Each printing's back (`back.png` the deck's own, `back_<printing>.png` the others'), and every back printed with a
 	# card's text over its printing's
-	for name in _backs:
+	for name: Variant in _backs:
 		var file := "back.png" if String(name).is_empty() else "back_%s.png" % CardsLook.series_key(String(name))
 		var back := _picture(dir.path_join(file), force)
 		if back == null and not String(name).is_empty():
@@ -1300,13 +1309,13 @@ func _poll_pictures(force := false) -> void:
 			CardFaces.redraw(bk["vp"])
 		_foil_accent(bk["mat"], _plan.look)
 		(bk["mat"] as ShaderMaterial).set_shader_parameter("foil", _plan.foil * 0.8)
-		for blank in bk.get("blank", []) as Array:
+		for blank: Variant in bk.get("blank", []) as Array:
 			if back != null and ((blank as Dictionary)["canvas"] as CardFaces.Face).art != back:
 				((blank as Dictionary)["canvas"] as CardFaces.Face).art = back
 				CardFaces.redraw((blank as Dictionary)["vp"])
 			((blank as Dictionary)["mat"] as ShaderMaterial).set_shader_parameter("foil", _plan.foil * 0.25)
 		# The fronts of the cards nobody drew: a part of a drawn card's painting, once that one has landed
-		for front in bk.get("fronts", []) as Array:
+		for front: Variant in bk.get("fronts", []) as Array:
 			var from := int((front as Dictionary).get("from", -1))
 			var fc: CardFaces.Face = (front as Dictionary)["canvas"]
 			var fmat: ShaderMaterial = (front as Dictionary)["mat"]
@@ -1319,7 +1328,7 @@ func _poll_pictures(force := false) -> void:
 				CardFaces.redraw((front as Dictionary)["vp"])
 			_foil_accent(fmat, fc.look)
 			fmat.set_shader_parameter("foil", _plan.foil)
-		for pb in _printed:
+		for pb: Variant in _printed:
 			if String((pb as Dictionary).get("series", "")) != String(name):
 				continue
 			if back != null and ((pb as Dictionary)["canvas"] as CardFaces.Face).art != back:
@@ -1343,7 +1352,7 @@ func _poll_pictures(force := false) -> void:
 			_light_part.hand_ground(_lum, _cloth_lum())
 	# a cloth that landed after the candles stood (live, it is painted while a reading can already
 	# be playing) lights the table again
-	if _painting_tex != _beside("light").lit_for:
+	if _painting_tex != (_beside("light")).get(&"lit_for"):
 		_relight()
 		_builder._reflect()
 	# The table, set while a reading can already be playing (live, the set dresser works beside the painter): built again when it
@@ -1367,7 +1376,7 @@ func _poll_pictures(force := false) -> void:
 	# seen from every side ([member CardsPlan.dark_room]): no room picture behind it
 	var room := _picture(dir.path_join("backdrop.png"), force)
 	var pal2: Array = _plan.look.get("palette", CardsLook.FALLBACK_PALETTE)
-	if _room().take(room, _plan.dark_room, Colors.color(String(pal2[0])).darkened(0.25)):
+	if _room().call(&"take", room, _plan.dark_room, Colors.color(String(pal2[0])).darkened(0.25)):
 		_builder._reflect()
 
 
@@ -1432,7 +1441,7 @@ func _cloth_lum() -> float:
 ## table the camera sees - none lit yet.
 func _hand_light() -> void:
 	var stock := Colors.color(String((_plan.look.get("frame", {}) as Dictionary).get("stock", "#efe6d2"))).srgb_to_linear()
-	_beside("light").hand({"props": _props, "camera": _plan.cam_base, "seed": _plan.seed_value,
+	((_beside("light")) as Object).call(&"hand", {"props": _props, "camera": _plan.cam_base, "seed": _plan.seed_value,
 		"middle": Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y), "lying_at": _plan.mid, "room": _backdrop_mat,
 		"lamp_base": _plan.lamp_base, "ambient": _plan.ambient, "ride": _ride, "lum_rect": LUM_RECT, "lum_grid": LUM_GRID,
 		"lum": _lum, "flat": _cloth_lum(), "seen": CardsLook.seen_points(_plan.cam_base, _cam.fov, _top),
@@ -1441,7 +1450,7 @@ func _hand_light() -> void:
 
 ## The table lit again ([method LightPart.relight]) for the painting it is lit for.
 func _relight() -> void:
-	_beside("light").relight(_painting_tex)
+	((_beside("light")) as Object).call(&"relight", _painting_tex)
 
 
 ## The episode files the table reads as they land ([method _poll_pictures]) watched in [param dir]: a change to any looks again
@@ -1452,10 +1461,10 @@ func _watch_files(dir: String) -> void:
 		"backdrop.png", "backdrop.json", "back.png"])
 	for i in _cards.size():
 		paths.append("card_%d.png" % (i + 1))
-	for name in _backs:
+	for name: Variant in _backs:
 		if not String(name).is_empty():
 			paths.append("back_%s.png" % CardsLook.series_key(String(name)))
-	for k in _watching.keys():
+	for k: Variant in _watching.keys():
 		if not String(k).begins_with(dir + "/"):
 			FileWatch.unwatch(String(k), self)
 			_watching.erase(k)
@@ -1503,7 +1512,7 @@ class _Reading:
 
 ## The pictures read on workers, put up: each a texture, its key and its small linear copy; then the table looks again.
 func _take_pictures() -> void:
-	for path in _loading.keys():
+	for path: Variant in _loading.keys():
 		var job: _Reading = _loading[path]
 		if not WorkerThreadPool.is_task_completed(job.task):
 			continue
@@ -1558,20 +1567,20 @@ static func _read_picture(path: String) -> Dictionary:
 
 ## The room past the table ([RoomPart]), told where it stands as the plan has it now: past the reader's eye, the horizon of a
 ## picture with no view on the far edge of the table every episode had before, its picture in the episode's folder.
-func _room():
-	var room = _beside("room")
-	room.stand(_plan.cam_base, Vector3(0.0, 0.0, TABLE_Z - TABLE.z * 0.5), String(_plan.pay.get("dir", "")))
+func _room() -> FormatPart:
+	var room := _beside("room")
+	(room as Object).call(&"stand", _plan.cam_base, Vector3(0.0, 0.0, TABLE_Z - TABLE.z * 0.5), String(_plan.pay.get("dir", "")))
 	return room
 
 
 ## The room placed for the reader's eye ([method RoomPart.place]).
 func _place_backdrop() -> void:
-	_room().place()
+	_room().call(&"place")
 
 
 ## How far out the room's picture stands from the camera ([method RoomPart.reach]).
 func _room_reach(level: bool) -> float:
-	return _room().reach(level)
+	return _room().call(&"reach", level)
 
 
 # --- the spread ------------------------------------------------------------------------------------
@@ -1663,7 +1672,7 @@ func table_changed() -> void:
 ## and it is still there - the physics holds it as it stands. Never on a preview ([member hides_idle]) nor where a game moves the
 ## camera; the free look shows it ([method free_look]).
 func hide_idle(spec: Dictionary) -> void:
-	for n in _idle:
+	for n: Variant in _idle:
 		if is_instance_valid(n):
 			(n as Node3D).visible = true
 	_idle = []
@@ -1671,14 +1680,14 @@ func hide_idle(spec: Dictionary) -> void:
 	if not hides_idle or _work == null or _tw.game != null:
 		return
 	var by_name := {}
-	for t in (spec.get("things", []) if spec.get("things") is Array else []):
+	for t: Variant in (spec.get("things", []) if spec.get("things") is Array else []):
 		if t is Dictionary:
 			by_name[String((t as Dictionary).get("name", ""))] = t
 	# what something rests on stays: hidden, it would leave what is on it standing on nothing
 	var holds := {}
-	for th in _things_part.on_table:
+	for th: Variant in _things_part.on_table:
 		holds[String((th as Dictionary).get("on", ""))] = true
-	for th in _things_part.on_table:
+	for th: Variant in _things_part.on_table:
 		var d: Dictionary = th
 		var node := d.get("node") as Node3D
 		if node == null or not (d.get("rect") is Rect2) or not (d.get("box") is AABB) or ShotReach.shown(d["rect"]) \
@@ -1698,7 +1707,7 @@ func hide_idle(spec: Dictionary) -> void:
 ## The things hidden out of the shot for nobody ([method hide_idle]), by name.
 func idle_names() -> Array:
 	var out: Array = []
-	for th in _things_part.on_table:
+	for th: Variant in _things_part.on_table:
 		if _idle.has((th as Dictionary).get("node")):
 			out.append(String((th as Dictionary).get("name", "")))
 	return out
@@ -1718,9 +1727,9 @@ func rework(raw: Variant) -> void:
 	_builder._ink_json()
 	_tw.tune = WorkTune.sanitize(_plan.pay.get("tune", {}))["values"]
 	_builder._skin_picture()
-	format.part_by("work").rebind_written(raw, beats)
+	(format.part_by("work")).call(&"rebind_written", raw, beats)
 	if not _sched.is_empty():
-		format.part_by("work").place_written(_sched, _plan.parse, _follow.said0, _follow.said1, _est, _now)
+		(format.part_by("work")).call(&"place_written", _sched, _plan.parse, _follow.said0, _follow.said1, _est, _now)
 	_acts_raw = raw
 	hide_idle(_idle_spec)
 
@@ -1747,27 +1756,27 @@ static func cameras_seen(game: bool) -> PackedStringArray:
 
 ## What the camera sees at a distance of one, half across and half up, in the frame it is shown in ([method TripodPart.lens]).
 func lens() -> Vector2:
-	return _beside("tripod").lens()
+	return ((_beside("tripod")) as Object).call(&"lens")
 
 
 ## The reader's eye at show time [param t] ([TripodPart]): at the plan's base - or a game's shot ([WorkGame]) - turned about the
 ## middle of the reading when let go of.
 func _tick_camera(t: float) -> void:
-	_beside("tripod").tick(t, _plan.cam_base, _plan.mid, _tw.game)
+	((_beside("tripod")) as Object).call(&"tick", t, _plan.cam_base, _plan.mid, _tw.game)
 
 
 ## A free look at the table (next/editing.md step 7, [method TripodPart.free_look]), and the set seen whole: what is hidden out of
 ## the shot for nobody stands again while the eye is free.
 func free_look(on: bool) -> void:
-	_beside("tripod").free_look(on)
-	for n in _idle:
+	((_beside("tripod")) as Object).call(&"free_look", on)
+	for n: Variant in _idle:
 		if is_instance_valid(n):
 			(n as Node3D).visible = looking_freely()
 
 
 ## Whether the eye is let go of ([method free_look]).
 func looking_freely() -> bool:
-	return _beside("tripod").looking_freely()
+	return ((_beside("tripod")) as Object).call(&"looking_freely")
 
 
 ## The table standing, from above ([method CardsThings.blueprint], as [TableBlueprint] draws it): its top, its cards, where
@@ -1798,10 +1807,10 @@ func pick(at: Vector2) -> Dictionary:
 static func ray_pick(from: Vector3, dir: Vector3, things: Array) -> Dictionary:
 	var best := {}
 	var best_d := INF
-	for t in things:
+	for t: Variant in things:
 		if not (t is Dictionary):
 			continue
-		for m in (t as Dictionary).get("meshes", []):
+		for m: Variant in (t as Dictionary).get("meshes", []):
 			var mi := m as MeshInstance3D
 			if mi == null or not is_instance_valid(mi) or not mi.is_inside_tree() or not mi.is_visible_in_tree():
 				continue
@@ -1819,12 +1828,12 @@ static func ray_pick(from: Vector3, dir: Vector3, things: Array) -> Dictionary:
 
 ## A thing's moving parts made ready to answer the ride and the wind ([method RidePart.take_movers]).
 func _take_movers(b: Dictionary, node: Node3D) -> void:
-	_beside("ride").take_movers(b, node)
+	((_beside("ride")) as Object).call(&"take_movers", b, node)
 
 
 ## Every moving part at show time [param t] ([method RidePart.tick]).
 func _tick_ride(t: float) -> void:
-	_beside("ride").tick(t)
+	((_beside("ride")) as Object).call(&"tick", t)
 
 
 # --- the air ---------------------------------------------------------------------------------------------
@@ -1846,12 +1855,12 @@ func _build_air(spec: Dictionary) -> void:
 	var foggy: bool = all_fx.any(func(e: Variant) -> bool:
 		return e is Dictionary and String((e as Dictionary).get("kind", "")) == "fog")
 	var regions := CardsLook.AIR.duplicate()
-	for k in SetSurroundings.PLACES:
+	for k: Variant in SetSurroundings.PLACES:
 		regions[k] = CardsLook.AIR[SetSurroundings.PLACES[k]]
 	var els := CardsLook.surroundings_of(spec, _plan.seed_value,
 		_plan.look.get("palette", []) if _plan.look.get("palette") is Array else [])
-	_beside("air").build(fx, _air_stage(), foggy, els, regions, _plan.cam_base, _plan.seed_value)
-	_beside("light").fog(foggy)
+	((_beside("air")) as Object).call(&"build", fx, _air_stage(), foggy, els, regions, _plan.cam_base, _plan.seed_value)
+	((_beside("light")) as Object).call(&"fog", foggy)
 
 
 ## Where the air may be, the camera it is seen through, and what stands in it - the table and the things on it (the
@@ -1862,7 +1871,7 @@ func _build_air(spec: Dictionary) -> void:
 func _air_stage() -> Dictionary:
 	var table: AABB = _furniture.get("bounds", AABB(Vector3(-TABLE.x * 0.5, -TABLE.y, TABLE_Z - TABLE.z * 0.5), TABLE))
 	var under: Array = [table]
-	for th in _things_part.on_table:
+	for th: Variant in _things_part.on_table:
 		under.append((th as Dictionary)["box"])
 	if not _box_part.stood.is_empty():
 		under.append(_box_part.stood["world"])
@@ -1878,7 +1887,7 @@ func _air_stage() -> Dictionary:
 	return {"regions": CardsLook.AIR, "camera": _plan.cam_base, "fov": _cam.fov,
 		"aspect": float(format.asked("aspect", [], CardsLook.DRESSED)), "occluders": under,
 		"wind": _wind, "on_top": func(p: Vector2) -> bool: return Tables.inside(top, p, 0.01), "cover": _cover_at,
-		"sharp": Vector2(near, far), "defocus": _room().defocus(far),
+		"sharp": Vector2(near, far), "defocus": _room().call(&"defocus", far),
 		"deep": reach * 0.9}
 
 
@@ -1924,7 +1933,7 @@ static func _under_card(xf: Transform3D, p: Vector2, r: float) -> bool:
 
 ## The air at show time [param t] ([method AirPart.tick]): its bursts planned again on the schedule's moments whenever it moved.
 func _tick_air(t: float) -> void:
-	_beside("air").tick(t, _sched, _air_moments)
+	((_beside("air")) as Object).call(&"tick", t, _sched, _air_moments)
 
 
 ## The moments the air can mark, from the schedule: `{name: [{t, dur, path, from, card}]}` (see [constant
@@ -1935,7 +1944,7 @@ func _tick_air(t: float) -> void:
 ## has not reached yet is not here.
 func _air_moments() -> Dictionary:
 	var out := {}
-	for m in CardsLook.MOMENTS:
+	for m: Variant in CardsLook.MOMENTS:
 		out[m] = []
 	var tm := _times()
 	if float(tm["shuffle"]) < INF:
@@ -1977,7 +1986,7 @@ func _air_moments() -> Dictionary:
 			if up_at < INF:
 				(out["reveal"] as Array).append({"t": up_at, "dur": 0.3, "from": "card", "card": k,
 					"path": _card_path(k, up_at, 0.3, tm, wj0)})
-				for l in _card_poses.looks(k, up_at, tl):
+				for l: Variant in _card_poses.looks(k, up_at, tl):
 					var look: Dictionary = (l as Dictionary)["look"]
 					if float(look["twirl"]) <= 0.0:
 						continue
@@ -2083,12 +2092,12 @@ func _times_of(tm: Dictionary) -> Times:
 	if _plan.aside_card >= 0 and _plan.aside_card < draws.size():
 		var d: Array = draws[_plan.aside_card]
 		out.aside_taken = float(d[0]) + float(d[3]) * float(d[1])
-	for ev in out.events:
+	for ev: Variant in out.events:
 		out.from_top.append(1 if _from_top_of(ev) else 0)
 		out.leaves.append(_leaves_of(ev))
 	for k in _cards.size():
 		out.upside.append(1 if _upside(k) else 0)
-	for r in tm["rummages"]:
+	for r: Variant in tm["rummages"]:
 		var e: Dictionary = r
 		out.rummage_t0.append(float(e["t0"]))
 		out.rummage_off.append(float(e["off"]))
@@ -2133,7 +2142,7 @@ func _times() -> Dictionary:
 	var moved := false
 	var pushes := bool((CardActions.SOURCES.get(_plan.cards_from, CardActions.SOURCES["deck"]) as Dictionary)["pushes"])
 	var first_act: Array = []
-	for e in _sched:
+	for e: Variant in _sched:
 		var a: Dictionary = e["a"]
 		var t0 := float(e["t0"])
 		var s := float(e["s"])
@@ -2241,7 +2250,7 @@ func _pose_box(t: float, tm: Times, bv: BoxView) -> void:
 		+ rest.basis.inverse() * Vector3(side * (box_bounds.size.x + 0.025) * away, 0.0, 0.08 * away)
 	lid.rotation.x = PI * smoothstep(0.0, 1.0, clampf((u - 4.4) / 1.4, 0.0, 1.0))
 	var contents_move := node.transform * rest.affine_inverse()
-	for f in _box_part.files:
+	for f: Variant in _box_part.files:
 		(f as Node3D).transform = contents_move
 	_box_part.move = contents_move
 	for i in _box_part.objects.size():
@@ -2466,7 +2475,7 @@ func _from_top(k: int) -> bool:
 
 ## [method _from_top] of a card whose timeline is [param ev].
 static func _from_top_of(ev: Array) -> bool:
-	for e in ev:
+	for e: Variant in ev:
 		if String((e as Dictionary)["k"]) == "arrive":
 			return String((e as Dictionary)["how"]) in ["draw", "deal", "fan"]
 	return false
@@ -2480,7 +2489,7 @@ func _leaves(k: int) -> float:
 
 ## [method _leaves] of a card whose timeline is [param ev].
 static func _leaves_of(ev: Array) -> float:
-	for e in ev:
+	for e: Variant in ev:
 		var d: Dictionary = e
 		if String(d["k"]) == "arrive":
 			var each := CardActions.FAN_EACH * float(d.get("i", 0)) if String(d["how"]) == "fan" else 0.0
@@ -2520,7 +2529,7 @@ func _taken_before(k: int) -> int:
 func _spin_card() -> int:
 	if not _spin_wanted:
 		return -1
-	var key := "%d|%d" % [spine().built_n, _sched.size()]
+	var key := "%d|%d" % [spine_st.built_n, _sched.size()]
 	if key == _spin_key:
 		return _spin_k
 	_spin_key = key
@@ -2535,7 +2544,7 @@ func _spin_card() -> int:
 		order[i] = order[j]
 		order[j] = tmp
 	var longest := 0.0
-	for k in order:
+	for k: Variant in order:
 		var span := _card_poses.held_span(int(k), tm)
 		var room := span.y - span.x
 		if room >= SPIN_ROOM:
@@ -2570,9 +2579,9 @@ func _pose_page(k: int, amount: float, t: float) -> void:
 ## Whether a hand has thing [param key] now - an act running that moves it ([member Work.runs]): what the show audit never faults
 ## a thing for ([method SetPart.audit_things]).
 func holds(key: String) -> bool:
-	for r in _work.runs:
+	for r: Variant in _work.runs:
 		if float(r["t0"]) <= _now and _now < float(r["t1"]):
-			for tr in (_work.acts[int(r["i"])] as Dictionary).get("tracks", []):
+			for tr: Variant in (_work.acts[int(r["i"])] as Dictionary).get("tracks", []):
 				if String((tr as Dictionary).get("thing", "")) == key:
 					return true
 	return false

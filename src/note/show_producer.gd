@@ -144,7 +144,7 @@ func _job_label(step: String) -> String:
 ## What a resumed draft of [param step] is checked against: each step it is made from, by its digest.
 func _resume_inputs(step: String) -> Dictionary:
 	var out := {}
-	for key in made.needs(step):
+	for key: Variant in made.needs(step):
 		out[String(key)] = made.digest(String(key))
 	return out
 
@@ -202,15 +202,15 @@ func begin(steps: Array = [], remake := false, note := "", follow := false) -> v
 	if running or busy() or not again.is_empty():
 		if steps.is_empty() or follow:
 			only.clear()
-			for step in _errors.keys():
+			for step: Variant in _errors.keys():
 				_errors.erase(step)
 				_tries.erase(step)
 				_sent_back.erase(step)
 		elif not only.is_empty():
-			for step in steps:
+			for step: Variant in steps:
 				if not only.has(step):
 					only.append(step)
-		for step in steps:
+		for step: Variant in steps:
 			if _jobs.has(step) or _hosts.has(step) or _waiting.has(step) or (again.has(step) and not _errors.has(step)):
 				continue
 			_errors.erase(step)
@@ -231,7 +231,7 @@ func begin(steps: Array = [], remake := false, note := "", follow := false) -> v
 	again = steps.duplicate() if remake else []
 	asked = {}
 	if not note.strip_edges().is_empty():
-		for s in steps:
+		for s: Variant in steps:
 			asked[String(s)] = note.strip_edges()
 	made.adopt()
 	_opening()
@@ -246,16 +246,16 @@ func stop() -> void:
 	again.clear()
 	asked.clear()
 	_forget_live()
-	for step in _jobs:
+	for step: Variant in _jobs:
 		AgentJobs.cancel(String(_jobs[step]))
 		AgentJobs.forget(String(_jobs[step]))
 	_jobs.clear()
-	for step in _hosts:
+	for step: Variant in _hosts:
 		_end_host(String(step), _hosts[step])
 	_hosts.clear()
 	_waiting.clear()
 	_owed_more.clear()
-	for step in _tools.keys():
+	for step: Variant in _tools.keys():
 		_close_tools(String(step))
 	changed.emit()
 
@@ -290,7 +290,7 @@ func error_of(step: String) -> String:
 ## Land what ended; start what can start.
 func tick() -> void:
 	var moved := false
-	for step in _jobs.keys():
+	for step: Variant in _jobs.keys():
 		var id := String(_jobs[step])
 		var st := AgentJobs.state(id)
 		if st != "done" and st != "failed":
@@ -304,7 +304,7 @@ func tick() -> void:
 		if landed and made.has(String(step)) and not _errors.has(step) and not _hosts.has(step) and not _owed_more.has(step):
 			_made(String(step), _by(String(step)))
 		moved = true
-	for step in _hosts.keys():
+	for step: Variant in _hosts.keys():
 		var h: Dictionary = _hosts[step]
 		if not _host_ended(String(step), h):
 			continue
@@ -313,11 +313,11 @@ func tick() -> void:
 		moved = true
 	if running and (moved or _looks()):
 		# ...a step whose making goes on, and waited on something, tried again
-		for s in _owed_more.keys():
+		for s: Variant in _owed_more.keys():
 			if not _hosts.has(s):
 				_go_on(String(s))
 				moved = moved or _hosts.has(s)
-		for step in made.steps():
+		for step: Variant in made.steps():
 			var s := String(step)
 			if _jobs.has(s) or _hosts.has(s) or _errors.has(s) or _owed_more.has(s) or passes_by(s) \
 				or (made.has(s) and not owed(s)):
@@ -354,7 +354,7 @@ func owed(step: String) -> bool:
 func needs_work() -> bool:
 	if not again.is_empty():
 		return true
-	for step in made.steps():
+	for step: Variant in made.steps():
 		var s := String(step)
 		if made.by_hand(s):
 			continue
@@ -369,10 +369,10 @@ func needs_work() -> bool:
 ## Inputs not made yet or waiting for an upstream remake, and active jobs still using this step's previous output.
 func waiting_on(step: String) -> Array:
 	var out: Array = []
-	for need in made.needs(step):
+	for need: Variant in made.needs(step):
 		if not made.has(String(need)) or _input_pending(String(need), {}):
 			out.append(String(need))
-	for active in _jobs.keys() + _hosts.keys():
+	for active: Variant in _jobs.keys() + _hosts.keys():
 		if String(active) != step and not out.has(active) and _uses_input(String(active), step, {}):
 			out.append(String(active))
 	return out
@@ -382,7 +382,7 @@ func _uses_input(step: String, input: String, seen: Dictionary) -> bool:
 	if seen.has(step):
 		return false
 	seen[step] = true
-	for need in made.needs(step):
+	for need: Variant in made.needs(step):
 		if String(need) == input or _uses_input(String(need), input, seen):
 			return true
 	return false
@@ -394,7 +394,7 @@ func _input_pending(step: String, seen: Dictionary) -> bool:
 	seen[step] = true
 	if owed(step) or _jobs.has(step) or _hosts.has(step) or _waiting.has(step):
 		return true
-	for need in made.needs(step):
+	for need: Variant in made.needs(step):
 		if _input_pending(String(need), seen):
 			return true
 	return false
@@ -402,7 +402,7 @@ func _input_pending(step: String, seen: Dictionary) -> bool:
 
 ## Whether a row can be requested: its direct inputs exist or have already been requested.
 func can_queue(step: String) -> bool:
-	for need in made.needs(step):
+	for need: Variant in made.needs(step):
 		if not made.has(String(need)) and not again.has(need) and not _jobs.has(need) and not _hosts.has(need) \
 			and not _waiting.has(need):
 			return false
@@ -486,7 +486,7 @@ func _resume_info(step: String) -> Dictionary:
 	if AgentTools.working(dir):
 		return {}
 	var stamp := ""
-	for name in [AgentResume.REQUEST, AgentResume.CHECKPOINT, "tools.jsonl", "submitted.json"]:
+	for name: Variant in [AgentResume.REQUEST, AgentResume.CHECKPOINT, "tools.jsonl", "submitted.json"]:
 		var path := dir.path_join(name)
 		stamp += "%s:%d:%d|" % [name, FileAccess.get_modified_time(path), FileAccess.get_size(path)] \
 			if FileAccess.file_exists(path) else name + "|"
@@ -590,12 +590,12 @@ func resume(step: String) -> String:
 		var more := _resume_note(step)
 		if not more.is_empty():
 			job["prompt"] += "\n\n" + more
-		var images: Array = job.get("images", []).duplicate(true)
+		var images: Array = (job.get("images", []) as Array).duplicate(true)
 		var recent: Array = []
-		for entry in entries:
-			for name in entry.get("images", []):
+		for entry: Variant in entries:
+			for name: Variant in (entry as Dictionary).get("images", []):
 				recent.append(String(name))
-		for name in recent.slice(maxi(0, recent.size() - 2)):
+		for name: Variant in recent.slice(maxi(0, recent.size() - 2)):
 			if FileAccess.file_exists(dir.path_join(String(name))):
 				images.append({"path": dir.path_join(String(name)), "label": "Saved observation from the interrupted run",
 					"flip": false})

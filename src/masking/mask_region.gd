@@ -46,10 +46,14 @@ func _region_rect_px() -> Rect2:
 	if editor._selected == null or _region_overlay == null:
 		return Rect2()
 	var sz := _region_overlay.size
-	var x0: float = minf(float(editor._selected.get("reg_x0", 0.0)), float(editor._selected.get("reg_x1", 1.0)))
-	var y0: float = minf(float(editor._selected.get("reg_y0", 0.0)), float(editor._selected.get("reg_y1", 1.0)))
-	var x1: float = maxf(float(editor._selected.get("reg_x0", 0.0)), float(editor._selected.get("reg_x1", 1.0)))
-	var y1: float = maxf(float(editor._selected.get("reg_y0", 0.0)), float(editor._selected.get("reg_y1", 1.0)))
+	var x0: float = minf(float((editor._selected as Dictionary).get("reg_x0", 0.0)),
+		float((editor._selected as Dictionary).get("reg_x1", 1.0)))
+	var y0: float = minf(float((editor._selected as Dictionary).get("reg_y0", 0.0)),
+		float((editor._selected as Dictionary).get("reg_y1", 1.0)))
+	var x1: float = maxf(float((editor._selected as Dictionary).get("reg_x0", 0.0)),
+		float((editor._selected as Dictionary).get("reg_x1", 1.0)))
+	var y1: float = maxf(float((editor._selected as Dictionary).get("reg_y0", 0.0)),
+		float((editor._selected as Dictionary).get("reg_y1", 1.0)))
 	return Rect2(x0 * sz.x, y0 * sz.y, (x1 - x0) * sz.x, (y1 - y0) * sz.y)
 
 
@@ -70,7 +74,7 @@ func _draw_region_overlay() -> void:
 	c.draw_rect(r, Color(1, 1, 1, 0.95), false, 1.0)
 	# Corner handles, drawn as filled squares.
 	var h := _REGION_GRAB * 0.5
-	for p in [r.position, Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), r.end]:
+	for p: Variant in [r.position, Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), r.end]:
 		var box := Rect2(p - Vector2(h, h), Vector2(h * 2.0, h * 2.0))
 		c.draw_rect(box, Color(0, 0, 0, 0.75))
 		c.draw_rect(box.grow(-1.5), Color(1, 1, 1, 0.95))
@@ -107,9 +111,10 @@ func _region_hit(pos: Vector2) -> String:
 func _region_overlay_input(event: InputEvent) -> void:
 	if editor._selected == null:
 		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
-		editor._region_drag = _region_hit(event.position)
-		_region_drag_from = event.position
+	var mb := event as InputEventMouseButton
+	if mb != null and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+		editor._region_drag = _region_hit(mb.position)
+		_region_drag_from = mb.position
 		_region_drag_box = _region_rect_px()
 		# A press outside the box falls through to whatever is underneath.
 		if editor._region_drag != "":
@@ -117,7 +122,7 @@ func _region_overlay_input(event: InputEvent) -> void:
 		return
 	# Hover feedback: the handles advertise themselves.
 	if event is InputEventMouseMotion and editor._region_drag == "":
-		var hit := _region_hit(event.position)
+		var hit := _region_hit((event as InputEventMouseMotion).position)
 		_region_overlay.mouse_default_cursor_shape = _REGION_CURSORS.get(hit, Control.CURSOR_ARROW)
 
 
@@ -127,8 +132,8 @@ func _region_overlay_input(event: InputEvent) -> void:
 func drag_motion(event: InputEvent) -> void:
 	if editor._region_drag == "" or _region_overlay == null:
 		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT \
-			and not event.pressed:
+	if event is InputEventMouseButton and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
+			and not (event as InputEventMouseButton).pressed:
 		editor._region_drag = ""
 		return
 	if event is InputEventMouseMotion:

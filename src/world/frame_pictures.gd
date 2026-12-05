@@ -33,7 +33,7 @@ class Plate extends Node2D:
 		if cover <= 0.0:
 			return
 		draw_rect(Rect2(Vector2.ZERO, view), Color(0.0, 0.0, 0.0, cover))
-		for l in layers:
+		for l: Variant in layers:
 			var tex: Texture2D = l["tex"]
 			var ts := tex.get_size()
 			if ts.x <= 0.0 or ts.y <= 0.0:
@@ -67,7 +67,7 @@ void fragment() {
 ## How much of the screen [param layers] (each with an `alpha`) cover, one over another: 0 the desk, 1 none of it.
 static func cover_of(layers: Array) -> float:
 	var through := 1.0
-	for l in layers:
+	for l: Variant in layers:
 		through *= 1.0 - clampf(float((l as Dictionary)["alpha"]), 0.0, 1.0)
 	return 1.0 - through
 
@@ -76,7 +76,7 @@ static func cover_of(layers: Array) -> float:
 ## Is spoken word [param si] read under a picture ([param spans]' images: `{kind, from, to}`, its words from `from` to before
 ## `to`)?
 static func over(si: int, spans: Array) -> bool:
-	for s in spans:
+	for s: Variant in spans:
 		var sp: Dictionary = s
 		if String(sp["kind"]) == "image" and si >= int(sp["from"]) and si < int(sp["to"]):
 			return true
@@ -92,7 +92,7 @@ static func moves_of(spans: Array, seed: int) -> Array:
 	var last := ""
 	var angle := INF
 	var n := 0
-	for s in spans:
+	for s: Variant in spans:
 		var sp: Dictionary = s
 		if String(sp["kind"]) != "image":
 			out.append({})

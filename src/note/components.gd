@@ -63,15 +63,16 @@ const WORKSPACES := {
 		"blurb": "The note's own panel: its words, and a card for each thing attached."},
 	"reading": {"label": "Reading", "section": "generative",
 		"blurb": "A voice reads the note: the cast, each speaker's delivery and room, the stream.",
-		"hosts": ["direction", "voice", "voice_training", "sound", "format", "camera", "environment", "illustrations", "actor",
-			"look", "bookends"],
+		"hosts": ["direction", "reference", "voice", "voice_training", "sound", "format", "camera", "environment",
+			"illustrations",
+			"actor", "look", "bookends"],
 		"classic": ["text", "voice", "format", "illustrations", "look", "bookends"]},
 	# (its settings keep the section they had as Cards, or the workspace would forget them)
 	"table": {"label": "Table", "section": "cards", "mode": "table",
 		"blurb": "A show at a table: the episodes agents make from the note's brief, and the voice that reads them.",
 		# (the Pictures card comes with a show at a table, so it is left out here)
-		"hosts": ["table", "direction", "voice", "voice_training", "sound", "format", "camera", "environment", "illustrations",
-			"look", "bookends"],
+		"hosts": ["table", "direction", "reference", "voice", "voice_training", "sound", "format", "camera", "environment",
+			"illustrations", "look", "bookends"],
 		"classic": ["text", "table", "voice", "look", "bookends"]},
 	"clip": {"label": "Masking", "section": "",
 		"blurb": "A clip's editor: its markers, tracks, effects and timeline."},
@@ -148,7 +149,7 @@ const REGISTRY := {
 		"blurb": "A finish over the whole picture: filters such as grain, noir and a vignette, the tonemapper, and how subtitles appear.",
 		"needs": ["picture"], "provides": [], "requires": [], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "look", "card": "look",
-		"script": "res://src/show/look_card.gd"},
+		"script": "res://src/show/facet_card.gd"},
 	# Where to take what is made next (next/refine.md): a direction beside the note's words and above them, read by
 	# whatever runs agents for the note - a table's episode keeps the one it was made from ([Direction])
 	"direction": {"label": "Direction", "family": &"paper",
@@ -156,11 +157,16 @@ const REGISTRY := {
 		"needs": [], "provides": [], "requires": [], "slots": [], "workspace": "",
 		"capabilities": ["agent:writer"], "marks": [], "block": "direction", "card": "direction",
 		"script": "res://src/ui/direction_card.gd"},
+	"reference": {"label": "Reference", "family": &"paper",
+		"blurb": "What an episode is planned from and its agents come back to: the story's beats as storyboard panels, its characters as model sheets, its places, and anything else you add - each with words and painted pictures.",
+		"needs": [], "provides": [], "requires": [], "slots": [], "workspace": "",
+		"capabilities": ["agent:painter"], "marks": [], "block": "references", "card": "reference",
+		"script": "res://src/show/reference_card.gd"},
 	"bookends": {"label": "Intro & outro", "family": &"paper",
 		"blurb": "Seconds held before the first word and after the last, and how the show opens.",
 		"needs": ["audio"], "provides": [], "requires": [], "slots": [], "workspace": "",
 		"capabilities": ["forward_plus"], "marks": [], "block": "bookends", "card": "bookends",
-		"script": "res://src/show/bookends_card.gd"},
+		"script": "res://src/show/facet_card.gd"},
 	# Its card is the episode: the show's knobs, its agents and every step they make. It hands the reading what is read (the
 	# episode's script), where it is heard (the table's sound) and how it goes out (the episode's title and upload notes). It
 	# brings a Format, whose formats are Table's (the table, the desk - an episode keeps the one it was made for), the
@@ -222,7 +228,7 @@ const REGISTRY := {
 static func card_blurb(card: String, component := "") -> String:
 	if REGISTRY.has(component):
 		return String((REGISTRY[component] as Dictionary)["blurb"])
-	for k in REGISTRY:
+	for k: Variant in REGISTRY:
 		if String((REGISTRY[k] as Dictionary)["card"]) == card and not card.is_empty():
 			return String((REGISTRY[k] as Dictionary)["blurb"])
 	return ""
@@ -238,12 +244,12 @@ static func script_mode(key: String) -> String:
 ## a table show is run by the Table workspace, not the reading's).
 static func workspace_of(attached: Array) -> String:
 	var named: Array = []
-	for k in with_required(attached):
+	for k: Variant in with_required(attached):
 		if not String((REGISTRY[k] as Dictionary)["workspace"]).is_empty():
 			named.append(k)
-	for k in named:
+	for k: Variant in named:
 		var brought := false
-		for other in named:
+		for other: Variant in named:
 			if other != k and with_required([other]).has(k):
 				brought = true
 		if not brought:
@@ -263,6 +269,8 @@ static func attach_blocks(key: String) -> Dictionary:
 			return {"table": {}}
 		"direction":
 			return {"direction": {}}
+		"reference":
+			return {"references": {}}
 		"actor":
 			return {"actor": {}}
 		"voice_training":
@@ -298,7 +306,7 @@ static func blocks_of(key: String) -> Array:
 	var own := String((REGISTRY.get(key, {}) as Dictionary).get("block", ""))
 	if OLD_BLOCKS.has(own):
 		out.append(OLD_BLOCKS[own])
-	for k in REGISTRY:
+	for k: Variant in REGISTRY:
 		var row: Dictionary = REGISTRY[k]
 		var b := String(row["block"])
 		var with := (row["requires"] as Array).has(key) or (row.get("comes_with", []) as Array).has(key)
@@ -312,7 +320,7 @@ static func blocks_of(key: String) -> Array:
 static func detach_blocker(key: String, attached: Array) -> String:
 	if attach_blocks(key).is_empty():
 		return "%s is not attached by itself." % title_of(key)
-	for other in attached:
+	for other: Variant in attached:
 		if other != key and REGISTRY.has(other) and not attach_blocks(other).is_empty() \
 				and ((REGISTRY[other] as Dictionary)["requires"] as Array).has(key):
 			var label := title_of(other)
@@ -333,14 +341,14 @@ static func title_of(key: String) -> String:
 ## `format:` is still shown with its pictures).
 static func attached_of(blocks: Dictionary, words := "") -> Array:
 	var out: Array = ["text"]
-	for k in REGISTRY:
+	for k: Variant in REGISTRY:
 		var b := String((REGISTRY[k] as Dictionary)["block"])
 		if not b.is_empty() and (blocks.get(b) is Dictionary or _old_block_of(b, blocks)):
 			out.append(k)
-	for k in brought_by(words):
+	for k: Variant in brought_by(words):
 		if not out.has(k):
 			out.append(k)
-	for k in out.duplicate():
+	for k: Variant in out.duplicate():
 		var hosts: Array = (REGISTRY.get(k, {}) as Dictionary).get("comes_with", [])
 		var have := with_required(out)
 		if not hosts.is_empty() and not hosts.any(func(h: String) -> bool: return have.has(h)):
@@ -355,7 +363,7 @@ static func brought_by(words: String) -> Array:
 	var out: Array = []
 	if words.is_empty():
 		return out
-	for k in REGISTRY:
+	for k: Variant in REGISTRY:
 		var pat := String((REGISTRY[k] as Dictionary).get("brought_by", ""))
 		if not pat.is_empty() and RegEx.create_from_string(pat).search(words) != null:
 			out.append(k)
@@ -379,20 +387,20 @@ static func adopted_format(blocks: Dictionary) -> Dictionary:
 	if blocks.has("format"):
 		return blocks
 	var med := {}
-	for own in ["letter", "dispatch"]:
+	for own: Variant in ["letter", "dispatch"]:
 		if med.is_empty() and blocks.get(own) is Dictionary:
 			med = {"use": own}
 			med.merge(blocks[own] as Dictionary)
 	if med.is_empty() and blocks.get("picture") is Dictionary:
 		var pic: Dictionary = blocks["picture"]
 		med = {"use": String(pic.get("format", "auto"))}
-		for k in pic:
+		for k: Variant in pic:
 			if k != "format":
 				med[k] = pic[k]
 	if med.is_empty():
 		return blocks
 	var out := {}
-	for k in blocks:
+	for k: Variant in blocks:
 		if k in ["picture", "letter", "dispatch"]:
 			if not out.has("format"):
 				out["format"] = med
@@ -405,8 +413,8 @@ static func adopted_format(blocks: Dictionary) -> Dictionary:
 ## components they bring.
 static func capabilities_of(keys: Array) -> Array:
 	var out: Array = []
-	for k in with_required(keys):
-		for c in (REGISTRY[k] as Dictionary)["capabilities"]:
+	for k: Variant in with_required(keys):
+		for c: Variant in (REGISTRY[k] as Dictionary)["capabilities"]:
 			if not out.has(c):
 				out.append(c)
 	return out
@@ -429,7 +437,7 @@ static func with_required(keys: Array) -> Array:
 ## beside whichever of its hosts a note has.
 static func with_parts(keys: Array) -> Array:
 	var out := keys.duplicate()
-	for k in REGISTRY:
+	for k: Variant in REGISTRY:
 		var hosts: Array = (REGISTRY[k] as Dictionary).get("comes_with", [])
 		if not out.has(k) and hosts.any(func(h: String) -> bool: return keys.has(h)):
 			out.append(k)
@@ -449,8 +457,8 @@ static func not_ready(key: String) -> String:
 ## What [param keys] and what they bring provide ("text", "audio", "reading", "episode" ...), each once.
 static func provided(keys: Array) -> Array:
 	var have: Array = []
-	for k in with_required(keys):
-		for n in (REGISTRY[k] as Dictionary)["provides"]:
+	for k: Variant in with_required(keys):
+		for n: Variant in (REGISTRY[k] as Dictionary)["provides"]:
 			if not have.has(n):
 				have.append(n)
 	return have
@@ -461,8 +469,8 @@ static func provided(keys: Array) -> Array:
 static func unmet(keys: Array) -> Array:
 	var have := provided(keys)
 	var out: Array = []
-	for k in with_required(keys):
-		for n in (REGISTRY[k] as Dictionary)["needs"]:
+	for k: Variant in with_required(keys):
+		for n: Variant in (REGISTRY[k] as Dictionary)["needs"]:
 			if not have.has(n) and not out.has(n):
 				out.append(n)
 	return out
@@ -470,7 +478,7 @@ static func unmet(keys: Array) -> Array:
 
 ## Which of [param attached] holds the slot [param slot], "" when it is free.
 static func holder(slot: String, attached: Array) -> String:
-	for k in with_required(attached):
+	for k: Variant in with_required(attached):
 		if ((REGISTRY[k] as Dictionary)["slots"] as Array).has(slot):
 			return k
 	return ""
@@ -479,10 +487,10 @@ static func holder(slot: String, attached: Array) -> String:
 ## Why a slot [param key] takes is not free in a note with [param attached], as a sentence for the
 ## "+" menu ("This note's clock is its Sound - detach that first."), or "" when it has room.
 static func slot_note(key: String, attached: Array) -> String:
-	for c in with_required([key]):
+	for c: Variant in with_required([key]):
 		if with_required(attached).has(c):
 			continue
-		for slot in (REGISTRY[c] as Dictionary)["slots"]:
+		for slot: Variant in (REGISTRY[c] as Dictionary)["slots"]:
 			var held := holder(String(slot), attached)
 			if not held.is_empty():
 				return "This note's %s is its %s - detach that first." % [
@@ -541,12 +549,12 @@ static func attach_menu(menu: PopupMenu, attached: Array) -> void:
 	var keys := offered(attached)
 	var lit: Array = keys.filter(func(k: String) -> bool: return cannot_attach(k, attached).is_empty())
 	var waiting: Array = keys.filter(func(k: String) -> bool: return not lit.has(k))
-	for k in lit:
+	for k: Variant in lit:
 		_menu_item(menu, k, attached)
 	if not lit.is_empty() and not waiting.is_empty():
 		menu.add_separator()
 		menu.set_item_metadata(menu.item_count - 1, "")
-	for k in waiting:
+	for k: Variant in waiting:
 		_menu_item(menu, k, attached)
 
 
@@ -577,11 +585,11 @@ const NEED_HINTS := {"text": "text", "audio": "a sound or a voice", "reading": "
 ## menu ("Needs a Format - attach it first."), or "" when everything it needs is there.
 static func needs_note(key: String, attached: Array) -> String:
 	var have: Array = []
-	for c in with_required(attached + [key]):
+	for c: Variant in with_required(attached + [key]):
 		have.append_array((REGISTRY[c] as Dictionary)["provides"])
 	var hints := PackedStringArray()
-	for c in with_required([key]):
-		for n in (REGISTRY[c] as Dictionary)["needs"]:
+	for c: Variant in with_required([key]):
+		for n: Variant in (REGISTRY[c] as Dictionary)["needs"]:
 			var h := String(NEED_HINTS.get(n, n))
 			if not have.has(n) and not hints.has(h):
 				hints.append(h)

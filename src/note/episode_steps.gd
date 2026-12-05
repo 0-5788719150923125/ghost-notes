@@ -40,7 +40,7 @@ func listed(feed: EpisodeFeed) -> Array:
 ## The listed steps' names, lower-cased, for a line - only the ones not made yet with [param unmade].
 func names(feed: EpisodeFeed, unmade := false) -> PackedStringArray:
 	var out := PackedStringArray()
-	for s in listed(feed):
+	for s: Variant in listed(feed):
 		if not unmade or (s as EpisodeStep).to_make(feed):
 			out.append((s as EpisodeStep).label.to_lower())
 	return out
@@ -48,13 +48,13 @@ func names(feed: EpisodeFeed, unmade := false) -> PackedStringArray:
 
 ## Each listed step not made from [param feed]'s words as they are, made now.
 func generate(feed: EpisodeFeed) -> void:
-	for s in listed(feed):
+	for s: Variant in listed(feed):
 		(s as EpisodeStep).generate(feed)
 
 
 ## Is a listed step being made for [param feed]'s episode?
 func busy_on(feed: EpisodeFeed) -> bool:
-	for s in listed(feed):
+	for s: Variant in listed(feed):
 		if (s as EpisodeStep).busy(feed):
 			return true
 	return false
@@ -62,7 +62,7 @@ func busy_on(feed: EpisodeFeed) -> bool:
 
 ## Is a listed step still to make for [param feed]'s episode ([method EpisodeStep.to_make])?
 func missing_on(feed: EpisodeFeed) -> bool:
-	for s in listed(feed):
+	for s: Variant in listed(feed):
 		if (s as EpisodeStep).to_make(feed):
 			return true
 	return false
@@ -75,10 +75,10 @@ func shown() -> bool:
 
 
 func tick() -> void:
-	for s in offered():
+	for s: Variant in offered():
 		(s as EpisodeStep).tick()
 	var feed := current()
-	for s in listed(feed):
+	for s: Variant in listed(feed):
 		(s as EpisodeStep).listed(feed)
 
 
@@ -86,7 +86,7 @@ func rows() -> Array:
 	var feed := current()
 	var words := feed != null and not feed.words().is_empty()
 	var out: Array = []
-	for s in listed(feed):
+	for s: Variant in listed(feed):
 		var step: EpisodeStep = s
 		var made := not step.made(feed).is_empty()
 		var r := PipelineRow.new(step.key, step.label)
@@ -114,7 +114,7 @@ func stop() -> void:
 	var feed := current()
 	if feed == null:
 		return
-	for s in offered():
+	for s: Variant in offered():
 		(s as EpisodeStep).stop(feed)
 
 
@@ -133,5 +133,5 @@ func leave() -> void:
 func episode_left(feed: EpisodeFeed) -> void:
 	if feed == null:
 		return
-	for s in offered():
+	for s: Variant in offered():
 		(s as EpisodeStep).stop(feed)

@@ -232,7 +232,7 @@ func _build_fields() -> void:
 	add_child(grid)
 	_fields_grid = grid
 	grid.visible = false
-	for k in FIELDS:
+	for k: Variant in FIELDS:
 		var f: Dictionary = FIELDS[k]
 		var l := Label.new()
 		l.text = String(f["label"])
@@ -269,7 +269,7 @@ func _build_preview() -> void:
 
 ## The field [param key] is shown from now on, whatever the mode: something reads it (a YouTube card).
 func show_field(key: String) -> void:
-	for c in _field_rows.get(key, []):
+	for c: Variant in _field_rows.get(key, []):
 		(c as Control).visible = true
 	_fields_grid.visible = _fields_grid.visible or _field_rows.has(key)
 
@@ -341,7 +341,7 @@ func _kept(key: String) -> bool:
 
 ## The handed fields' boxes from what keeps them, unless one is being typed in.
 func _refresh_handed() -> void:
-	for k in _handed.keys():
+	for k: Variant in _handed.keys():
 		var e: LineEdit = _field_edits.get(k)
 		if not _kept(k) or e == null or e.has_focus():
 			continue
@@ -443,7 +443,8 @@ func _build_window(section: String, blocks: PackedStringArray) -> void:
 	_window.min_size = Vector2i(760, 440)
 	_window.close_requested.connect(_window.hide)
 	_window.window_input.connect(func(e: InputEvent) -> void:
-		if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE and not _find.visible:
+		if e is InputEventKey and (e as InputEventKey).pressed and (e as InputEventKey).keycode == KEY_ESCAPE \
+			and not _find.visible:
 			_window.hide())
 	add_child(_window)
 
@@ -451,7 +452,7 @@ func _build_window(section: String, blocks: PackedStringArray) -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_window.add_child(bg)
 	var margin := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
+	for side: Variant in ["left", "right", "top", "bottom"]:
 		margin.add_theme_constant_override("margin_" + side, 10)
 	bg.add_child(margin)
 	var col := VBoxContainer.new()
@@ -540,7 +541,7 @@ func _build_palette() -> Control:
 	scroll.add_child(box)
 
 	var keys := ScriptMarks.for_mode(_mode)
-	for g in ScriptMarks.GROUPS:
+	for g: Variant in ScriptMarks.GROUPS:
 		var color: Color = ScriptMarks.GROUPS[g]["color"]
 		var mine: Array = []
 		for k in keys:
@@ -555,7 +556,7 @@ func _build_palette() -> Control:
 		if box.get_child_count() > 0:
 			box.add_child(_gap(6))
 		box.add_child(gl)
-		for k in mine:
+		for k: Variant in mine:
 			box.add_child(_mark_button(String(k), color))
 		if g == "voices":
 			_speakers_head = Label.new()
@@ -617,7 +618,7 @@ func _refresh() -> void:
 	_name.tooltip_text = ("Saved in " + doc.doc_path()) if doc.is_sync() else \
 		"Kept by Ghost Notes alone, in no file. Save… writes it into one."
 	_window.title = "%s - %s" % [_wording("window", "Body"), source]
-	for k in _field_edits:
+	for k: Variant in _field_edits:
 		var e: LineEdit = _field_edits[k]
 		if not e.has_focus() and not _handed.has(k):
 			e.text = doc.field(k)

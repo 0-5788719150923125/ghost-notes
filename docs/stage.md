@@ -15,44 +15,44 @@ A storyboard is a show written down: an ordered list of entries, each naming a s
 
 ## Fields
 
-What a storyboard can say, read from the tables its editor builds its rows from (`Storyboard.BOARD` and its siblings in [src/stage/storyboard.gd](../src/stage/storyboard.gd)): a field in a table is a control in the editor. A `num` is a number or a sampled `[lo, hi]` range; a key left out is its default.
+What a storyboard can say, read from the tables its editor builds its rows from (`Storyboard.BOARD` and its siblings in [src/stage/storyboard.gd](../src/stage/storyboard.gd)): a field in a table is a control in the editor. A `sampled` field is a number or a `[lo, hi]` range drawn from; a key left out is its default.
 
 ### The storyboard
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `loop` | Loop | bool | At the end, start again from the first entry. Off, the show follows the song instead: it holds its last entry, or cycles the tail, and rolls back to the top when the song does. |
-| `bookend` | Fades in and out | bool | The whole show comes up from black at its start and goes down to black at its end. Off, it is there from its first frame to its last (a cartoon that loops, a show a screen comes on in the middle of). |
-| `transition` | Transition | enum: `cut`, `dip`, `fade` | How one entry gives way to the next unless the entry says otherwise: a hard cut, a dip through black, or a crossfade. Two entries that can morph always do. |
-| `sensitivity` | Tempo | float | The story's pace. Higher is faster: every hold shrinks and every entry's timeline is compressed with it, so each event still lands. What an actor does on its own never speeds up. |
-| `elastic` | Elastic | float | How far a stage's timeline breathes with the song: a loud passage runs it faster, a quiet one slower, the total unchanged. 0 keeps it even. |
+| `loop` | Loop | toggle | At the end, start again from the first entry. Off, the show follows the song instead: it holds its last entry, or cycles the tail, and rolls back to the top when the song does. |
+| `bookend` | Fades in and out | toggle | The whole show comes up from black at its start and goes down to black at its end. Off, it is there from its first frame to its last (a cartoon that loops, a show a screen comes on in the middle of). |
+| `transition` | Transition | choice: `cut`, `dip`, `fade` | How one entry gives way to the next unless the entry says otherwise: a hard cut, a dip through black, or a crossfade. Two entries that can morph always do. |
+| `sensitivity` | Tempo | number | The story's pace. Higher is faster: every hold shrinks and every entry's timeline is compressed with it, so each event still lands. What an actor does on its own never speeds up. |
+| `elastic` | Elastic | fraction | How far a stage's timeline breathes with the song: a loud passage runs it faster, a quiet one slower, the total unchanged. 0 keeps it even. |
 
 ### An entry
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
 | `scene` | Scene | scene | What is on screen. Stage is the one made of data: its actors and what they do are written in the entry itself. |
-| `behavior` | Motion | enum: `static`, `drift`, `fluid` | How the scene moves: held still, drifting as one, or every part moving on its own. |
-| `shot` | Shot | enum: `centered`, `offset`, `push_in`, `pull_back`, `pan`, `canted` | How the camera frames it. Left unset, one that suits the scene is drawn from the entry's seed. |
-| `seed` | Seed | int | Pins everything the scene rolls - its colors, its shapes, each sampled range. Unset, it comes from the song and the entry's place in the list. |
-| `transition` | Leaves by | enum: `cut`, `dip`, `fade` | How this entry gives way to the next. Unset, the storyboard's own transition. |
-| `sensitivity` | Tempo | float | This entry's own pace. Unset, the storyboard's. |
+| `behavior` | Motion | choice: `static`, `drift`, `fluid` | How the scene moves: held still, drifting as one, or every part moving on its own. |
+| `shot` | Shot | choice: `centered`, `offset`, `push_in`, `pull_back`, `pan`, `canted` | How the camera frames it. Left unset, one that suits the scene is drawn from the entry's seed. |
+| `seed` | Seed | whole | Pins everything the scene rolls - its colors, its shapes, each sampled range. Unset, it comes from the song and the entry's place in the list. |
+| `transition` | Leaves by | choice: `cut`, `dip`, `fade` | How this entry gives way to the next. Unset, the storyboard's own transition. |
+| `sensitivity` | Tempo | number | This entry's own pace. Unset, the storyboard's. |
 
 ### How long an entry stays
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `hold` | Seconds | float | How long the entry stays. |
-| `exit` | Cue | enum: `beat`, `movement`, `lull` | What the entry leaves on: a beat, a change of section, or a drop into quiet. |
-| `min_hold` | At least | float | The entry never leaves sooner than this many seconds. |
-| `max_hold` | At most | float | The entry leaves by this many seconds even if no cue came. |
+| `hold` | Seconds | seconds | How long the entry stays. |
+| `exit` | Cue | choice: `beat`, `movement`, `lull` | What the entry leaves on: a beat, a change of section, or a drop into quiet. |
+| `min_hold` | At least | seconds | The entry never leaves sooner than this many seconds. |
+| `max_hold` | At most | seconds | The entry leaves by this many seconds even if no cue came. |
 
 ### A stage entry
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `carry` | Carry | bool | Actors with the same id as the entry before carry on across the cut - the same body, pose and gaze. Off, the entry opens on a clean cut. |
-| `elastic` | Elastic | float | This entry's own breathing with the song. Unset, the storyboard's. |
+| `carry` | Carry | toggle | Actors with the same id as the entry before carry on across the cut - the same body, pose and gaze. Off, the entry opens on a clean cut. |
+| `elastic` | Elastic | fraction | This entry's own breathing with the song. Unset, the storyboard's. |
 
 ### Its camera
 
@@ -60,28 +60,28 @@ What a storyboard can say, read from the tables its editor builds its rows from 
 | --- | --- | --- | --- |
 | `eye` | Eye | vec3 | Where the camera stands. |
 | `look` | Looks at | vec3 | The point it faces. |
-| `fov` | Field of view | num | In degrees: wider takes in more and deepens the perspective. |
+| `fov` | Field of view | sampled | In degrees: wider takes in more and deepens the perspective. |
 
 ### An actor
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
 | `id` | Name | text | What the timeline calls this actor. One name, one body: the same name in the next stage entry is the same actor, carried across. |
-| `kind` | Kind | enum: `eye`, `prism`, `swarm`, `puppet`, `backdrop` | What it is. |
+| `kind` | Kind | choice: `eye`, `prism`, `swarm`, `puppet`, `backdrop` | What it is. |
 | `at` | Place | vec3 | Where it stands: right, up and toward the camera. With the camera at its default, 0.62 to either side are the two side-by-side places. |
-| `hidden` | Starts hidden | bool | It is there but unseen until something on the timeline reveals it. |
-| `seed` | Seed | int | Pins what this actor rolls for itself. Unset, it comes from the entry's seed. |
+| `hidden` | Starts hidden | toggle | It is there but unseen until something on the timeline reveals it. |
+| `seed` | Seed | whole | Pins what this actor rolls for itself. Unset, it comes from the entry's seed. |
 
 ### A span
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `action` | Does | enum: `look`, `blink`, `arrive`, `sprout`, `split`, `crystallize`, `tremble`, `burst`, `lock`, `desync`, `hold_still`, `sway`, `counterflow`, `specialize`, `form`, `leave`, `gather`, `fly`, `helix_split`, `lane_jump`, `set`, `ramp`, `pulse`, `flash`, `move`, `pose`, `talk`, `face`, `strike`, `hit`, `hop`, `shake`, `fx`, `feel`, `emerge`, `change` | What happens. |
+| `action` | Does | choice: `look`, `blink`, `arrive`, `sprout`, `split`, `crystallize`, `tremble`, `burst`, `lock`, `desync`, `hold_still`, `sway`, `counterflow`, `specialize`, `form`, `leave`, `gather`, `fly`, `helix_split`, `lane_jump`, `set`, `ramp`, `pulse`, `flash`, `move`, `pose`, `talk`, `face`, `strike`, `hit`, `hop`, `shake`, `fx`, `feel`, `emerge`, `change` | What happens. |
 | `target` | Who | targets | The actors it happens to. None chosen means everyone on the stage. |
-| `ease` | Ease | enum: `smooth`, `linear`, `in`, `out`, `spike` | The shape of its progress across the window. A verb with phases of its own wants linear. |
-| `on` | Waits for | enum: `beat`, `movement`, `lull` | A cue in the music the span waits for once its time has come, so a drop lands on the drop. |
-| `by` | No later than | float | Seconds it waits for that cue before going anyway. |
-| `sustain` | Keeps on | bool | After its window closes it carries on at full strength for the rest of the entry, instead of finishing. |
+| `ease` | Ease | choice: `smooth`, `linear`, `in`, `out`, `spike` | The shape of its progress across the window. A verb with phases of its own wants linear. |
+| `on` | Waits for | choice: `beat`, `movement`, `lull` | A cue in the music the span waits for once its time has come, so a drop lands on the drop. |
+| `by` | No later than | seconds | Seconds it waits for that cue before going anyway. |
+| `sustain` | Keeps on | toggle | After its window closes it carries on at full strength for the rest of the entry, instead of finishing. |
 
 ## Cast (actor registry)
 
@@ -101,8 +101,8 @@ A human eye (`EyeBody`) on a slot. Gaze is driven by a look verb feeding `focus`
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `radius` | Size | num | How large the eye is. Unset, drawn between 0.24 and 0.34. |
-| `hue` | Hue | num | The iris's color, around the wheel from 0 to 1. Unset, drawn from the seed. |
+| `radius` | Size | sampled | How large the eye is. Unset, drawn between 0.24 and 0.34. |
+| `hue` | Hue | sampled | The iris's color, around the wheel from 0 to 1. Unset, drawn from the seed. |
 
 Source: [src/stage/cast.gd:228](../src/stage/cast.gd#L228)
 
@@ -112,10 +112,10 @@ A living wireframe prism (`PrismBody`) on a slot, drawn through the projected-sl
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `scale` | Size | num | How large the prism is. Unset, drawn between 0.24 and 0.30. |
-| `hue` | Hue | num | Its color, around the wheel from 0 to 1: blue near 0.6, red at 0. |
+| `scale` | Size | sampled | How large the prism is. Unset, drawn between 0.24 and 0.30. |
+| `hue` | Hue | sampled | Its color, around the wheel from 0 to 1: blue near 0.6, red at 0. |
 
-Source: [src/stage/cast.gd:582](../src/stage/cast.gd#L582)
+Source: [src/stage/cast.gd:583](../src/stage/cast.gd#L583)
 
 ### `swarm` - SwarmActor
 
@@ -123,21 +123,21 @@ A formation of prisms streaming along an invisible track into the void: a group 
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `count` | Members | num | How many prisms fly in the blue strand. |
-| `count_red` | Red members | num | How many fly in the red strand once the helix opens. Unset, as many as the blue. |
-| `spacing` | Spacing | num | The distance between one member and the next along the track. |
-| `head` | Head | num | How far ahead of the camera the formation's lead flies. |
-| `size` | Size | num | How large each member is. |
-| `helix` | Helix | num | How tightly the two strands wind once the track opens into a double helix. |
-| `r_min` | Nearest | num | The helix's radius at its narrowest. |
-| `r_max` | Widest | num | The helix's radius at its widest. |
-| `hue` | Hue | num | The blue strand's color. |
-| `hue_red` | Red hue | num | The red strand's color. |
-| `bank` | Banks | enum: `left`, `right` | Which way the track curves. Unset, by the seed. |
+| `count` | Members | sampled | How many prisms fly in the blue strand. |
+| `count_red` | Red members | sampled | How many fly in the red strand once the helix opens. Unset, as many as the blue. |
+| `spacing` | Spacing | sampled | The distance between one member and the next along the track. |
+| `head` | Head | sampled | How far ahead of the camera the formation's lead flies. |
+| `size` | Size | sampled | How large each member is. |
+| `helix` | Helix | sampled | How tightly the two strands wind once the track opens into a double helix. |
+| `r_min` | Nearest | sampled | The helix's radius at its narrowest. |
+| `r_max` | Widest | sampled | The helix's radius at its widest. |
+| `hue` | Hue | sampled | The blue strand's color. |
+| `hue_red` | Red hue | sampled | The red strand's color. |
+| `bank` | Banks | choice: `left`, `right` | Which way the track curves. Unset, by the seed. |
 | `lead` | Lead | actor | An actor carried in from the entry before whose prism becomes the first blue member. |
 | `lead_red` | Red lead | actor | An actor carried in whose prism becomes the red strand's lead, waiting until the helix opens. |
 
-Source: [src/stage/cast.gd:682](../src/stage/cast.gd#L682)
+Source: [src/stage/cast.gd:684](../src/stage/cast.gd#L684)
 
 ### `puppet` - PuppetActor
 
@@ -146,12 +146,12 @@ A drawing made a puppet (`PuppetBody` on a `PuppetRig`, next/cartoon.md): its ow
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
 | `rig` | Rig | text | Which puppet: its name on the library's puppets shelf, or the folder of a rig by its path. |
-| `height` | Height | num | How tall it stands, feet to top, in the stage's units (the frame is about 1.8 tall at the default camera's distance). |
-| `facing` | Faces | enum: `left`, `right` | Which way it looks. Unset, as it is drawn (one drawn from the front counts as facing right). |
-| `shade` | Shade | num | How dark it is drawn: 0 its own colors, 1 a black silhouette against the sky (a far shot at night). `set` and `ramp` move it. |
-| `on_ground` | On the ground | bool | Keeps its feet on the line its set's ground was traced along (a hill's ridge), wherever it goes across; the height its place gives is not used. |
+| `height` | Height | sampled | How tall it stands, feet to top, in the stage's units (the frame is about 1.8 tall at the default camera's distance). |
+| `facing` | Faces | choice: `left`, `right` | Which way it looks. Unset, as it is drawn (one drawn from the front counts as facing right). |
+| `shade` | Shade | sampled | How dark it is drawn: 0 its own colors, 1 a black silhouette against the sky (a far shot at night). `set` and `ramp` move it. |
+| `on_ground` | On the ground | toggle | Keeps its feet on the line its set's ground was traced along (a hill's ridge), wherever it goes across; the height its place gives is not used. |
 
-Source: [src/stage/cast.gd:869](../src/stage/cast.gd#L869)
+Source: [src/stage/cast.gd:872](../src/stage/cast.gd#L872)
 
 ### `backdrop` - BackdropActor
 
@@ -160,9 +160,9 @@ A painted set hung behind a cartoon's puppets (`PuppetRig.backdrop`): a flat pic
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
 | `picture` | Picture | text | The painted set: its name on the library's sets shelf, or a picture's path. |
-| `width` | Width | num | How wide it hangs, in the stage's units. 0 covers the frame at its distance, with room for the camera to move. |
+| `width` | Width | sampled | How wide it hangs, in the stage's units. 0 covers the frame at its distance, with room for the camera to move. |
 
-Source: [src/stage/cast.gd:981](../src/stage/cast.gd#L981)
+Source: [src/stage/cast.gd:986](../src/stage/cast.gd#L986)
 
 ## Actions (verb registry)
 
@@ -183,10 +183,10 @@ look - aim eyes at a wandering 3D focus point. All targets share one focus, so t
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
 | `tiers` | Depths | data | Where the gaze rests, as a list of tiers: each a chance `p`, a distance `dist` and how long it dwells there, `dwell`. |
-| `lateral` | Sideways | num | How far a fixation strays to the side. |
-| `stray` | Stray | num | The chance that one eye wanders off the shared focus for a fixation. |
+| `lateral` | Sideways | sampled | How far a fixation strays to the side. |
+| `stray` | Stray | sampled | The chance that one eye wanders off the shared focus for a fixation. |
 
-Source: [src/stage/actions.gd:354](../src/stage/actions.gd#L354)
+Source: [src/stage/actions.gd:355](../src/stage/actions.gd#L355)
 
 ### `blink` - Blink
 
@@ -194,9 +194,9 @@ blink - close and reopen the eyelids once. args: duration (s).
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `duration` | Seconds | num | How long the lids take to close and open again. |
+| `duration` | Seconds | sampled | How long the lids take to close and open again. |
 
-Source: [src/stage/actions.gd:373](../src/stage/actions.gd#L373)
+Source: [src/stage/actions.gd:374](../src/stage/actions.gd#L374)
 
 ### `arrive` - Arrive
 
@@ -205,10 +205,10 @@ arrive - the actor flies in from off the frame, fast, and lands on its place lik
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
 | `from` | From | vec3 | Where it flies in from. Unset, from off the frame. |
-| `wobble` | Swing | num | How far past its place it swings as it lands. Unset, as far as the speed it came in with carries it. |
-| `upright` | Rights in | num | Seconds it takes, once landed, to turn gently from the way it flew in to upright, while whatever comes next goes on. 0 keeps it pointing the way it came. |
+| `wobble` | Swing | sampled | How far past its place it swings as it lands. Unset, as far as the speed it came in with carries it. |
+| `upright` | Rights in | sampled | Seconds it takes, once landed, to turn gently from the way it flew in to upright, while whatever comes next goes on. 0 keeps it pointing the way it came. |
 
-Source: [src/stage/actions.gd:390](../src/stage/actions.gd#L390)
+Source: [src/stage/actions.gd:391](../src/stage/actions.gd#L391)
 
 ### `sprout` - Sprout
 
@@ -216,9 +216,9 @@ sprout - a standing rose beside the anchor: the stem grows up from below the fra
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `side` | Side | num | Which side of its place the stem grows on: -1 left, 1 right. Unset, by the seed. |
+| `side` | Side | sampled | Which side of its place the stem grows on: -1 left, 1 right. Unset, by the seed. |
 
-Source: [src/stage/actions.gd:464](../src/stage/actions.gd#L464)
+Source: [src/stage/actions.gd:465](../src/stage/actions.gd#L465)
 
 ### `split` - Split
 
@@ -229,10 +229,10 @@ A prism divides by CLONING: the twin is the same size, shape and pose, in its ow
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
 | `into` | Into | actor | The hidden actor that becomes the newborn. |
-| `hue` | Its hue | num | The color the newborn warms to as it pulls away. Unset, its parent's. |
+| `hue` | Its hue | sampled | The color the newborn warms to as it pulls away. Unset, its parent's. |
 | `slots` | Places | data | Where the two come to rest, as two places: `[[x, y, z], [x, y, z]]`. |
 
-Source: [src/stage/actions.gd:590](../src/stage/actions.gd#L590)
+Source: [src/stage/actions.gd:591](../src/stage/actions.gd#L591)
 
 ### `crystallize` - Crystallize
 
@@ -242,13 +242,13 @@ crystallize - the eye freezes over into the prism (a staged physical transition,
 | --- | --- | --- | --- |
 | `into` | Into | actor | The hidden prism the eye freezes over into. |
 
-Source: [src/stage/actions.gd:857](../src/stage/actions.gd#L857)
+Source: [src/stage/actions.gd:858](../src/stage/actions.gd#L858)
 
 ### `tremble` - Tremble
 
 tremble - the riser: the eye vibrates harder as k rises, light building around it (drawn in `Cast.EyeActor`). Latches at its final level; the burst that replaces the eye ends it.
 
-Source: [src/stage/actions.gd:926](../src/stage/actions.gd#L926)
+Source: [src/stage/actions.gd:927](../src/stage/actions.gd#L927)
 
 ### `burst` - Burst
 
@@ -258,7 +258,7 @@ burst - the target bursts into being in a flash (the drop): revealed at full fad
 | --- | --- | --- | --- |
 | `replaces` | Replaces | actor | An actor that goes as this one bursts into being. |
 
-Source: [src/stage/actions.gd:936](../src/stage/actions.gd#L936)
+Source: [src/stage/actions.gd:937](../src/stage/actions.gd#L937)
 
 ### `lock` - Lock
 
@@ -267,21 +267,21 @@ lock - phase-lock the target's pose to another prism (they turn as one), with a 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
 | `to` | To | actor | The prism whose turning it locks onto. |
-| `snap` | Snap | num | How quickly it snaps into step, as a share of the window. |
+| `snap` | Snap | sampled | How quickly it snaps into step, as a share of the window. |
 
-Source: [src/stage/actions.gd:950](../src/stage/actions.gd#L950)
+Source: [src/stage/actions.gd:951](../src/stage/actions.gd#L951)
 
 ### `desync` - Desync
 
 desync - break a phase-lock: the target resumes its own rotation.
 
-Source: [src/stage/actions.gd:971](../src/stage/actions.gd#L971)
+Source: [src/stage/actions.gd:972](../src/stage/actions.gd#L972)
 
 ### `hold_still` - HoldStill
 
 hold_still - damp the target's own spin toward rest (it keeps breathing). Latches.
 
-Source: [src/stage/actions.gd:978](../src/stage/actions.gd#L978)
+Source: [src/stage/actions.gd:979](../src/stage/actions.gd#L979)
 
 ### `sway` - Sway
 
@@ -289,9 +289,9 @@ sway - slip the anchor and drift weightlessly around it, pushing and pulling. Ea
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `amp` | Reach | num | How far it drifts from its place. Unset, a little, by the seed. |
+| `amp` | Reach | sampled | How far it drifts from its place. Unset, a little, by the seed. |
 
-Source: [src/stage/actions.gd:987](../src/stage/actions.gd#L987)
+Source: [src/stage/actions.gd:988](../src/stage/actions.gd#L988)
 
 ### `counterflow` - Counterflow
 
@@ -299,11 +299,11 @@ counterflow - the pair take opposite highways: each merges onto its own lane and
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `lane` | Lane | num | How far apart the two highways run. |
-| `speed` | Speed | num | How fast they cruise. |
-| `loop_k` | Loop at | num | How far through the window each pulls its closing loop, from 0 to 1. |
+| `lane` | Lane | sampled | How far apart the two highways run. |
+| `speed` | Speed | sampled | How fast they cruise. |
+| `loop_k` | Loop at | sampled | How far through the window each pulls its closing loop, from 0 to 1. |
 
-Source: [src/stage/actions.gd:1015](../src/stage/actions.gd#L1015)
+Source: [src/stage/actions.gd:1016](../src/stage/actions.gd#L1016)
 
 ### `specialize` - Specialize
 
@@ -311,11 +311,11 @@ specialize - diverge in character: scale eases to size x, the body's whole tempo
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `size` | Size | num | How many times its size it grows or shrinks to. |
-| `tempo` | Tempo | num | How many times its own speed it runs at. |
+| `size` | Size | sampled | How many times its size it grows or shrinks to. |
+| `tempo` | Tempo | sampled | How many times its own speed it runs at. |
 | `pulse` | Pulse | data | A breathing of its size it keeps afterward: `{"amp": 0.06, "rate": 6.5}`. |
 
-Source: [src/stage/actions.gd:1079](../src/stage/actions.gd#L1079)
+Source: [src/stage/actions.gd:1080](../src/stage/actions.gd#L1080)
 
 ### `form` - Form
 
@@ -323,15 +323,15 @@ form - the targets fly to the places of a shape and turn to one heading as they 
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `shape` | Shape | enum | What they make: a tetrahedron (its corners, then its edge midpoints, finer as more join, never a member where it has no node), a ring, or a line abreast. The first actor named takes the first place. |
-| `size` | Size | num | How far apart its outermost places are, corner to corner. |
-| `fit` | Fit | bool | Size the members to their spacing, so their corners meet and together they read as one large shape. |
+| `shape` | Shape | choice | What they make: a tetrahedron (its corners, then its edge midpoints, finer as more join, never a member where it has no node), a ring, or a line abreast. The first actor named takes the first place. |
+| `size` | Size | sampled | How far apart its outermost places are, corner to corner. |
+| `fit` | Fit | toggle | Size the members to their spacing, so their corners meet and together they read as one large shape. |
 | `center` | Center | vec3 | Where the shape stands. Unset, where its members are now, on average. |
-| `tilt` | Lean | num | How far it leans back from the camera, in degrees, so its depth shows. |
-| `turn` | Turns | num | How fast the whole turns about its upright once formed, in turns a minute. |
-| `stagger` | Stagger | num | How much later each member sets off than the one before, as a share of the window. |
+| `tilt` | Lean | sampled | How far it leans back from the camera, in degrees, so its depth shows. |
+| `turn` | Turns | sampled | How fast the whole turns about its upright once formed, in turns a minute. |
+| `stagger` | Stagger | sampled | How much later each member sets off than the one before, as a share of the window. |
 
-Source: [src/stage/actions.gd:1118](../src/stage/actions.gd#L1118)
+Source: [src/stage/actions.gd:1119](../src/stage/actions.gd#L1119)
 
 ### `leave` - Leave
 
@@ -340,15 +340,15 @@ leave - the reverse of arrive: a brief wind-up (it draws back a little, turning 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
 | `to` | Toward | vec3 | Which way it goes, right, up and toward the camera. Toward the camera it grows and leaves the frame's edge, never coming near the lens; away it shrinks and fades out. Unset, away from the others on the stage, by the seed. |
-| `force` | Force | num | How hard it goes, from 0 to 1: low winds up slowly and eases away, high snaps back and throws, rolling fast and shedding shards. |
+| `force` | Force | sampled | How hard it goes, from 0 to 1: low winds up slowly and eases away, high snaps back and throws, rolling fast and shedding shards. |
 
-Source: [src/stage/actions.gd:1304](../src/stage/actions.gd#L1304)
+Source: [src/stage/actions.gd:1305](../src/stage/actions.gd#L1305)
 
 ### `gather` - Gather
 
 gather - the swarm's members ease in one at a time and form up (k plays the staggered joins through; see `Cast.SwarmActor`).
 
-Source: [src/stage/actions.gd:1456](../src/stage/actions.gd#L1456)
+Source: [src/stage/actions.gd:1457](../src/stage/actions.gd#L1457)
 
 ### `fly` - Fly
 
@@ -356,22 +356,22 @@ fly - the formation flies forward along its track, the stage camera following a 
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `speed` | Speed | num | How fast the swarm flies its track. |
-| `follow` | Camera | num | How closely the camera keeps up: 1 holds the swarm still in frame, less lets it pull away. |
+| `speed` | Speed | sampled | How fast the swarm flies its track. |
+| `follow` | Camera | sampled | How closely the camera keeps up: 1 holds the swarm still in frame, less lets it pull away. |
 
-Source: [src/stage/actions.gd:1464](../src/stage/actions.gd#L1464)
+Source: [src/stage/actions.gd:1465](../src/stage/actions.gd#L1465)
 
 ### `helix_split` - HelixSplit
 
 helix_split - the single track opens into a double helix: the spread widens and the counter-winding red strand fades in (see `Cast.SwarmActor`).
 
-Source: [src/stage/actions.gd:1485](../src/stage/actions.gd#L1485)
+Source: [src/stage/actions.gd:1486](../src/stage/actions.gd#L1486)
 
 ### `lane_jump` - LaneJump
 
 lane_jump - the swarm banks to its side and leaps across to the other strand, then holds there (k rides the bank's arc through the crossing).
 
-Source: [src/stage/actions.gd:1493](../src/stage/actions.gd#L1493)
+Source: [src/stage/actions.gd:1494](../src/stage/actions.gd#L1494)
 
 ### `set` - SetParam
 
@@ -379,10 +379,10 @@ set - set one actor parameter instantly. args: param, value.
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `param` | What | enum | What is set. |
-| `value` | To | num | Its new value, at once. |
+| `param` | What | choice | What is set. |
+| `value` | To | sampled | Its new value, at once. |
 
-Source: [src/stage/actions.gd:1500](../src/stage/actions.gd#L1500)
+Source: [src/stage/actions.gd:1501](../src/stage/actions.gd#L1501)
 
 ### `ramp` - Ramp
 
@@ -390,11 +390,11 @@ ramp - ease one actor parameter from its current value (or `from`) to `to`.
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `param` | What | enum | What is eased. |
-| `from` | From | num | Where it starts. Unset, from where it is. |
-| `to` | To | num | Where it ends up, across the window. |
+| `param` | What | choice | What is eased. |
+| `from` | From | sampled | Where it starts. Unset, from where it is. |
+| `to` | To | sampled | Where it ends up, across the window. |
 
-Source: [src/stage/actions.gd:1508](../src/stage/actions.gd#L1508)
+Source: [src/stage/actions.gd:1509](../src/stage/actions.gd#L1509)
 
 ### `pulse` - Pulse
 
@@ -402,11 +402,11 @@ pulse - a scale breathing on the target while the span runs ({amp, rate}); latch
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `amp` | Depth | num | How much its size breathes. |
-| `rate` | Rate | num | How many breaths a second. |
-| `latch` | Keeps on | bool | The breathing carries on after the window closes. |
+| `amp` | Depth | sampled | How much its size breathes. |
+| `rate` | Rate | sampled | How many breaths a second. |
+| `latch` | Keeps on | toggle | The breathing carries on after the window closes. |
 
-Source: [src/stage/actions.gd:1524](../src/stage/actions.gd#L1524)
+Source: [src/stage/actions.gd:1525](../src/stage/actions.gd#L1525)
 
 ### `flash` - Flash
 
@@ -414,9 +414,9 @@ flash - a bright burst overlay on the target (a stinger accent).
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `hue` | Hue | num | The flash's color. Unset, the actor's own. |
+| `hue` | Hue | sampled | The flash's color. Unset, the actor's own. |
 
-Source: [src/stage/actions.gd:1545](../src/stage/actions.gd#L1545)
+Source: [src/stage/actions.gd:1546](../src/stage/actions.gd#L1546)
 
 ### `move` - Move
 
@@ -426,12 +426,12 @@ move - a puppet goes to a place across the window: its gait (walk, run, tiptoe, 
 | --- | --- | --- | --- |
 | `to` | To | vec3 | Where it goes: right, up and toward the camera. Unset, where `by` takes it. |
 | `by` | By | vec3 | How far it goes from where it is, when `to` is not given: every actor named goes as far. |
-| `gait` | Gait | enum | How it goes: walking, running, tiptoeing, hopping, floating off the ground, or sliding with its feet still. |
-| `turn` | Turns | bool | It turns to face the way it goes first. |
-| `arc` | Arc | num | How high its path bows up on the way (stage units; below 0 dips): a leap, a swoop. |
-| `weave` | Weave | num | How many times it bobs up and down along the way, each a fifth of its height: a ghost's flight, a flutter. |
+| `gait` | Gait | choice | How it goes: walking, running, tiptoeing, hopping, floating off the ground, or sliding with its feet still. |
+| `turn` | Turns | toggle | It turns to face the way it goes first. |
+| `arc` | Arc | sampled | How high its path bows up on the way (stage units; below 0 dips): a leap, a swoop. |
+| `weave` | Weave | sampled | How many times it bobs up and down along the way, each a fifth of its height: a ghost's flight, a flutter. |
 
-Source: [src/stage/actions.gd:1593](../src/stage/actions.gd#L1593)
+Source: [src/stage/actions.gd:1594](../src/stage/actions.gd#L1594)
 
 ### `pose` - Pose
 
@@ -439,11 +439,11 @@ pose - a puppet takes a pose over the window and holds it: one every rig has (ar
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `pose` | Pose | enum | The pose it takes and holds: one every rig has, or one of its own rig's by name. `rest` is as it is drawn; `point` points the arm nearer `toward` at it. |
+| `pose` | Pose | choice | The pose it takes and holds: one every rig has, or one of its own rig's by name. `rest` is as it is drawn; `point` points the arm nearer `toward` at it. |
 | `angles` | Angles | data | Bones turned by name, in degrees about each one's joint (clockwise on the screen), over the pose: `{"arm_l": -40}`. |
 | `toward` | Toward | actor | The actor `point` points at. |
 
-Source: [src/stage/actions.gd:1634](../src/stage/actions.gd#L1634)
+Source: [src/stage/actions.gd:1635](../src/stage/actions.gd#L1635)
 
 ### `talk` - Talk
 
@@ -451,9 +451,9 @@ talk - a puppet talks for the window: its jaw chatters in syllables and words an
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `loud` | How hard | num | How wide and fast its mouth goes, from a mumble at 0.3 to a shout at 1. Silent: only the mouth and the nods are seen. |
+| `loud` | How hard | sampled | How wide and fast its mouth goes, from a mumble at 0.3 to a shout at 1. Silent: only the mouth and the nods are seen. |
 
-Source: [src/stage/actions.gd:1689](../src/stage/actions.gd#L1689)
+Source: [src/stage/actions.gd:1690](../src/stage/actions.gd#L1690)
 
 ### `face` - Face
 
@@ -463,7 +463,7 @@ face - a puppet turns: left or right (to its profile where its model sheet has o
 | --- | --- | --- | --- |
 | `to` | To | text | Which way it turns: left or right (in profile, where it has a profile drawn), toward an actor by name, or front (to us) or back (away). |
 
-Source: [src/stage/actions.gd:1706](../src/stage/actions.gd#L1706)
+Source: [src/stage/actions.gd:1707](../src/stage/actions.gd#L1707)
 
 ### `strike` - Strike
 
@@ -472,10 +472,10 @@ strike - a puppet hits another: it winds up (the arm nearer them up and back, cr
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
 | `at` | At | actor | Who is struck. |
-| `force` | Force | num | How hard, from a tap at 0.2 to a blow that spins them at 1. |
-| `mark` | Mark | enum: `pow`, `stars` | What is drawn where it lands: a star burst, dizzy stars round their head, or nothing. |
+| `force` | Force | sampled | How hard, from a tap at 0.2 to a blow that spins them at 1. |
+| `mark` | Mark | choice: `pow`, `stars` | What is drawn where it lands: a star burst, dizzy stars round their head, or nothing. |
 
-Source: [src/stage/actions.gd:1788](../src/stage/actions.gd#L1788)
+Source: [src/stage/actions.gd:1789](../src/stage/actions.gd#L1789)
 
 ### `hit` - Hit
 
@@ -484,10 +484,10 @@ hit - a puppet is hit, from another actor's side or from the left or right: it r
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
 | `from` | From | text | Where the blow comes from: an actor's name, left or right. |
-| `force` | Force | num | How hard, 0 to 1. |
-| `mark` | Mark | enum: `pow`, `stars` | What is drawn on them: a star burst, dizzy stars round their head, or nothing. |
+| `force` | Force | sampled | How hard, 0 to 1. |
+| `mark` | Mark | choice: `pow`, `stars` | What is drawn on them: a star burst, dizzy stars round their head, or nothing. |
 
-Source: [src/stage/actions.gd:1865](../src/stage/actions.gd#L1865)
+Source: [src/stage/actions.gd:1866](../src/stage/actions.gd#L1866)
 
 ### `hop` - Hop
 
@@ -495,11 +495,11 @@ hop - a puppet crouches, springs up (stretching), flies and lands (squashing, du
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `height` | Height | num | How high, in shares of its own height. |
+| `height` | Height | sampled | How high, in shares of its own height. |
 | `to` | To | vec3 | Where it lands. Unset, where it stood (or where `by` takes it). |
 | `by` | By | vec3 | How far it hops from where it is. |
 
-Source: [src/stage/actions.gd:1885](../src/stage/actions.gd#L1885)
+Source: [src/stage/actions.gd:1886](../src/stage/actions.gd#L1886)
 
 ### `shake` - Shake
 
@@ -507,9 +507,9 @@ shake - a puppet shakes for the window: fear, rage, a chill. args: amount.
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `amount` | How hard | num | How hard it shakes, 0 to 1: fear, rage, a chill. |
+| `amount` | How hard | sampled | How hard it shakes, 0 to 1: fear, rage, a chill. |
 
-Source: [src/stage/actions.gd:1930](../src/stage/actions.gd#L1930)
+Source: [src/stage/actions.gd:1931](../src/stage/actions.gd#L1931)
 
 ### `fx` - Fx
 
@@ -517,10 +517,10 @@ fx - a mark drawn on a puppet: a star burst, dizzy stars round its head, dust at
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `kind` | Mark | enum | A star burst, dizzy stars, dust, sweat flying, an alarm over the head, or speed lines. |
+| `kind` | Mark | choice | A star burst, dizzy stars, dust, sweat flying, an alarm over the head, or speed lines. |
 | `bone` | At | text | The bone it is drawn at (its tip). Unset, the top of the head. |
 
-Source: [src/stage/actions.gd:1943](../src/stage/actions.gd#L1943)
+Source: [src/stage/actions.gd:1944](../src/stage/actions.gd#L1944)
 
 ### `feel` - Feel
 
@@ -528,9 +528,9 @@ feel - a puppet's mood from now on: its model sheet's drawing of it (scared, ang
 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
-| `mood` | Mood | enum | The mood it shows from now on, where its model sheet has that drawing: scared, angry, laughing, or none. |
+| `mood` | Mood | choice | The mood it shows from now on, where its model sheet has that drawing: scared, angry, laughing, or none. |
 
-Source: [src/stage/actions.gd:1732](../src/stage/actions.gd#L1732)
+Source: [src/stage/actions.gd:1733](../src/stage/actions.gd#L1733)
 
 ### `emerge` - Emerge
 
@@ -539,9 +539,9 @@ emerge - a puppet comes out of another (a soul leaving a body): it starts small 
 | Key | In the editor | Type | What it is |
 | --- | --- | --- | --- |
 | `from` | From | actor | Who it comes out of: it starts small and faint at their middle and grows, rises and comes clear. |
-| `rise` | Rises | num | How far it rises out of them, in its own heights. |
+| `rise` | Rises | sampled | How far it rises out of them, in its own heights. |
 
-Source: [src/stage/actions.gd:1743](../src/stage/actions.gd#L1743)
+Source: [src/stage/actions.gd:1744](../src/stage/actions.gd#L1744)
 
 ### `change` - Change
 
@@ -551,7 +551,7 @@ change - a backdrop shows another painted set from now on: the same place change
 | --- | --- | --- | --- |
 | `picture` | Picture | text | The painted set a backdrop shows from now on (the same place changed: a door open, a light on). |
 
-Source: [src/stage/actions.gd:1777](../src/stage/actions.gd#L1777)
+Source: [src/stage/actions.gd:1778](../src/stage/actions.gd#L1778)
 
 ## Track (the timeline runner)
 

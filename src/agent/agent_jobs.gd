@@ -55,9 +55,7 @@ static func allow_for_tool(writable := true) -> void:
 static func read_only() -> bool:
 	if _forced_read_only >= 0:
 		return _forced_read_only == 1
-	var tree := Engine.get_main_loop() as SceneTree
-	var st: Node = tree.root.get_node_or_null("Settings") if tree != null else null
-	return st == null or bool(st.is_read_only())
+	return not Files.authors_writable()
 
 
 ## Where a painter is told to save its picture: inside the job's own directory, never at the caller's
@@ -77,7 +75,7 @@ static func clear_outputs(job: Dictionary) -> String:
 	else:
 		var p := TextGen.Backend.paths(job)
 		outs.append_array([String(p["reply"]), String(p["last"])])
-	for f in outs:
+	for f: Variant in outs:
 		if FileAccess.file_exists(String(f)):
 			DirAccess.remove_absolute(String(f))
 			if FileAccess.file_exists(String(f)):
@@ -129,7 +127,7 @@ static func state(id: String) -> String:
 		return "running"
 	if _ended.has(id):
 		return "done" if bool((_ended[id] as Dictionary)["ok"]) else "failed"
-	for q in _queue:
+	for q: Variant in _queue:
 		if String((q as Dictionary)["id"]) == id:
 			return "queued"
 	return ""
@@ -146,7 +144,7 @@ static func result(id: String) -> Dictionary:
 static func activity(id: String) -> String:
 	if _running.has(id):
 		return TextGen.status_of(_running[id])
-	for q in _queue:
+	for q: Variant in _queue:
 		if String((q as Dictionary)["id"]) == id:
 			return "waiting its turn"
 	return ""
@@ -160,7 +158,7 @@ static func said(id: String, fresh := false) -> Array:
 		return []
 	var job: Dictionary = _running[id]
 	if fresh and job.get("gen") is Object and (job["gen"] as Object).has_method("activity"):
-		job["gen"].activity(job)
+		(job["gen"] as AgentBackend).activity(job)
 	var now: Variant = job.get("_now")
 	return ((now as Dictionary).get("said", []) as Array).duplicate() if now is Dictionary else []
 
@@ -191,7 +189,7 @@ static func busy() -> int:
 ## Notice what ended, start what fits - and answer the tools jobs are calling.
 static func pump() -> void:
 	AgentTools.poll()
-	for id in _running.keys():
+	for id: Variant in _running.keys():
 		var job: Dictionary = _running[id]
 		var pid := int(job["pid"])
 		if Subprocess.alive(pid):
@@ -203,7 +201,7 @@ static func pump() -> void:
 					"error": "timed out after %d s" % limit}
 			continue
 		Subprocess.forget(pid)
-		var next := int(job["gen"].advance(job))
+		var next := int((job["gen"] as AgentBackend).advance(job))
 		if next > 0:
 			job["pid"] = next
 			continue
@@ -223,7 +221,7 @@ static func pump() -> void:
 static func _next_startable() -> int:
 	var counts := {}
 	var busy_lanes := {}
-	for j in _running.values():
+	for j: Variant in _running.values():
 		var k := String((j as Dictionary).get("slot", (j as Dictionary)["kind"]))
 		counts[k] = int(counts.get(k, 0)) + 1
 		var lane := String((j as Dictionary).get("lane", ""))
@@ -253,7 +251,7 @@ static func _start(job: Dictionary) -> void:
 	if not stale.is_empty():
 		_ended[id] = {"ok": false, "text": "", "path": "", "label": job.get("label", ""), "error": stale}
 		return
-	var gen: Variant = null
+	var gen: AgentBackend = null
 	if String(job["kind"]) == "text":
 		gen = TextGen.make(String(job.get("backend", "")))
 	else:
@@ -271,7 +269,7 @@ static func _start(job: Dictionary) -> void:
 
 ## A job ended: take its output, or record why there is none.
 static func _land(job: Dictionary) -> Dictionary:
-	var gen: Variant = job["gen"]
+	var gen: AgentBackend = job["gen"]
 	var out := {"ok": false, "text": "", "path": "", "error": "", "label": job.get("label", "")}
 	if String(job["kind"]) == "text":
 		var text: String = gen.resolve(job)

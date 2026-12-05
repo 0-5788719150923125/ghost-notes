@@ -36,11 +36,11 @@ static func answers(script: Script, method: String) -> bool:
 ## `/` a closing mark.
 static func verbs(format_key: String, own_script: Script = null) -> PackedStringArray:
 	var out := PackedStringArray()
-	for sc in _scripts_of(format_key, own_script):
+	for sc: Variant in _scripts_of(format_key, own_script):
 		var consts := (sc as Script).get_script_constant_map()
-		for verb in consts.get("MARKS", {}):
+		for verb: Variant in consts.get("MARKS", {}):
 			out.append(String(verb))
-		for verb in consts.get("REGIONS", {}):
+		for verb: Variant in consts.get("REGIONS", {}):
 			out.append(String(verb))
 	return out
 
@@ -48,7 +48,7 @@ static func verbs(format_key: String, own_script: Script = null) -> PackedString
 ## The scripts a script for format [param format_key] is read by: its definition's parts', then [param own_script].
 static func _scripts_of(format_key: String, own_script: Script) -> Array:
 	var scripts: Array = []
-	for p in (Format.REGISTRY.get(format_key, {}) as Dictionary).get("parts", []):
+	for p: Variant in (Format.REGISTRY.get(format_key, {}) as Dictionary).get("parts", []):
 		var path := FormatPart.script_of(String((p as Dictionary).get("part", "")) if p is Dictionary else "")
 		if not path.is_empty():
 			scripts.append(load(path))
@@ -63,7 +63,7 @@ static func mark_pattern(marks: PackedStringArray, named := false) -> String:
 	var forms := PackedStringArray()
 	var by_length := Array(marks)
 	by_length.sort_custom(func(a: String, b: String) -> bool: return a.length() > b.length())
-	for verb in by_length:
+	for verb: Variant in by_length:
 		var v := String(verb)
 		var lead := ""
 		if v.begins_with("/"):
@@ -104,20 +104,20 @@ static func grammar(format_key: String, own_script: Script = null) -> Dictionary
 	var regions := {}
 	var marks := {}
 	var kinds := {}
-	for sc in scripts:
+	for sc: Variant in scripts:
 		var consts := (sc as Script).get_script_constant_map()
 		var f: Dictionary = consts.get("FENCES", {})
-		for name in f:
+		for name: Variant in f:
 			fences[String(name)] = [sc, String(f[name])]
 		var r: Dictionary = consts.get("REGIONS", {})
-		for name in r:
+		for name: Variant in r:
 			regions[String(name)] = [sc, String(r[name])]
 		var m: Variant = consts.get("MARKS", {})
 		if m is Dictionary:
-			for verb in m:
+			for verb: Variant in m:
 				marks[String(verb).replace(" ", "")] = [sc, String((m as Dictionary)[verb])]
 		var bl: Dictionary = consts.get("BLOCKS", {})
-		for kind in bl:
+		for kind: Variant in bl:
 			kinds[String(kind)] = [sc, String(bl[kind])]
 	# (a script's voice comments, kept on their own line: its own `VOICE` verbs where it names them)
 	var own: Dictionary = own_script.get_script_constant_map() if own_script != null else {}
@@ -394,7 +394,7 @@ static func _mark_of(s: String, g: Dictionary) -> Dictionary:
 
 ## Line [param s] as the first of grammar [param g]'s parts that reads it reads it (its `classify(line)`), {} where none does.
 static func _classified(s: String, g: Dictionary) -> Dictionary:
-	for sc in g["scripts"]:
+	for sc: Variant in g["scripts"]:
 		if answers(sc, "classify"):
 			var b: Dictionary = (sc as Script).call("classify", s)
 			if not b.is_empty():

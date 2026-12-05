@@ -4,7 +4,7 @@ class_name DeliveryDesign
 ## DeliveryDesign - one delivery a note says tuned with a designer (next/delivery.md): its spec as a text ([method
 ## DeliveryBank.spec_of], JSON) the designer changes through its tools and HEARS ([DeliveryTools], [DeliveryHearing]), in a
 ## conversation ([WriterChat], rules/voice/delivery.yaml) kept in the delivery's folder beside the note, with its versions
-## ([DeliveryVersions]). Refine… in the delivery's Lab opens it ([DeliveryLab], [TextRefine]).
+## ([KeptVersions]). Refine… in the delivery's Lab opens it ([DeliveryLab], [TextRefine]).
 ##
 ## A turn starts from the delivery as the note says it now. One that leaves it changed is a new version, used at once (the reading
 ## and the Lab's Test say it); the delivery as it stood before is kept as a version first where it was none, so a hand's change is
@@ -75,16 +75,16 @@ func _land() -> void:
 		error = said_error if not said_error.is_empty() else String(got["error"])
 		return
 	var made: Dictionary = got["spec"]
-	if DeliveryVersions.what(made) == DeliveryVersions.what(_from):
+	if KeptVersions.what(made) == KeptVersions.what(_from):
 		error = said_error
 		return
-	if not DeliveryVersions.writable(dir):
+	if not KeptVersions.writable(dir):
 		error = "this session cannot keep its versions"
 		return
-	if not _from.is_empty() and DeliveryVersions.of(dir, _from) < 0:
-		DeliveryVersions.add(dir, _from, "", "")
+	if not _from.is_empty() and DeliveryLibrary.versions.of(dir, _from) < 0:
+		DeliveryLibrary.versions.add(dir, _from, "", "")
 	if not put.is_valid():
-		DeliveryVersions.add(dir, made, String(last.get("you", "")), by_of(last))
+		DeliveryLibrary.versions.add(dir, made, String(last.get("you", "")), by_of(last))
 		error = "the Lab was closed: the new version is kept, to pick on the delivery's entry"
 	else:
 		error = String(put.call(made, String(last.get("you", "")), by_of(last)))
@@ -95,19 +95,19 @@ func _land() -> void:
 ## What the designer is told it works on: rules/voice/delivery.yaml's names.
 func about() -> Dictionary:
 	var axes: Array = []
-	for k in DeliveryBank.AXES:
+	for k: Variant in DeliveryBank.AXES:
 		var a: Dictionary = DeliveryBank.AXES[k]
 		axes.append({"key": k, "label": String(a["label"]), "blurb": String(a["blurb"]),
 			"range": "%s to %s%s"
 				% [_num(a["lo"]), _num(a["hi"]), (" " + String(a["unit"])) if not String(a["unit"]).is_empty() else ""],
 			"neutral": "1" if String(a["kind"]) == "mult" else "0"})
 	var acts: Array = []
-	for k in DeliveryBank.ACTS:
+	for k: Variant in DeliveryBank.ACTS:
 		var c := DeliveryBank.contour_of(String(k))
 		acts.append({"key": k, "blurb": String(DeliveryBank.ACTS[k]["blurb"]), "contour": JSON.stringify(c) if not c.is_empty()
 			else "none"})
 	var shapes: Array = []
-	for k in DeliveryBank.SHAPES:
+	for k: Variant in DeliveryBank.SHAPES:
 		shapes.append({"key": k, "blurb": String(DeliveryBank.SHAPES[k]["blurb"])})
 	var blurb := DeliveryBank.blurb_of(name)
 	return {"title": title, "name": name, "about": blurb if not blurb.is_empty() else "a delivery of this note's own",
@@ -124,7 +124,7 @@ func hear(words: String) -> Dictionary:
 	var w := words if not words.strip_edges().is_empty() else (String(words_of.call()) if words_of.is_valid() else "")
 	var lines := PackedStringArray(["It is: "
 		+ (DeliveryBank.line_of(got["spec"]) if not DeliveryBank.line_of(got["spec"]).is_empty() else "nothing moved")])
-	for k in (got["unknown"] as Array):
+	for k: Variant in (got["unknown"] as Array):
 		lines.append("Left out - not something a delivery takes: %s" % String(k))
 	doing = "hearing it"
 	changed.emit()
@@ -158,16 +158,16 @@ static func landed(text: String) -> Dictionary:
 		return {"error": "the delivery is not a JSON object"}
 	var d: Dictionary = j.data
 	var unknown: Array = []
-	for k in d:
+	for k: Variant in d:
 		if not String(k) in ["axes", "brake", "shape", "acts", "contours", "emph", "secs"]:
 			unknown.append(String(k))
-	for k in (d.get("axes", {}) if d.get("axes") is Dictionary else {}):
+	for k: Variant in (d.get("axes", {}) if d.get("axes") is Dictionary else {}):
 		if not DeliveryBank.AXES.has(String(k)):
 			unknown.append("axis " + String(k))
-	for k in (d.get("acts", {}) if d.get("acts") is Dictionary else {}):
+	for k: Variant in (d.get("acts", {}) if d.get("acts") is Dictionary else {}):
 		if not DeliveryBank.ACTS.has(String(k)):
 			unknown.append("act " + String(k))
-	for k in (d.get("secs", {}) if d.get("secs") is Dictionary else {}):
+	for k: Variant in (d.get("secs", {}) if d.get("secs") is Dictionary else {}):
 		if not DeliveryBank.RESTS.has(String(k)):
 			unknown.append("rest " + String(k))
 	if not String(d.get("shape", "")).is_empty() and not DeliveryBank.SHAPES.has(String(d.get("shape", ""))):
@@ -175,14 +175,3 @@ static func landed(text: String) -> Dictionary:
 	var spec := DeliveryBank.spec_from(DeliveryBank.from_spec(d))
 	# a contour the designer drew is kept as drawn (from_spec held it to its bounds)
 	return {"spec": spec, "unknown": unknown}
-
-
-static func _num(x: Variant) -> String:
-	return str(int(x)) if float(x) == roundf(float(x)) else str(snappedf(float(x), 0.001))
-
-
-## Who made a turn's change, in a few words: the agent and its model.
-static func by_of(turn: Dictionary) -> String:
-	var agent := String(turn.get("agent", ""))
-	var model := String(turn.get("model", ""))
-	return agent if model.is_empty() else "%s %s" % [agent, model]

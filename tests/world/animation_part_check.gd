@@ -1,0 +1,201 @@
+extends SceneTree
+
+## Test for a voiced cartoon ([AnimationPart]): the Animation format made from its definition and mounted on a small stage, its
+## cast the made rig of tests/stage/puppet_fixture.gd (two puppets handed in, nothing read from the library) before a made
+## 3:2 set, and the words of Ann's long line and Bo's answer handed as a reading's are.
+##
+## - A CARTOON WITH NO CAST SAYS SO: no characters on the Reference card, a line says where to add them.
+## - THE KEYS ARE A WORKER'S: the first frame after the words starts them away from the app's thread, the show held while
+##   they are made, and a later one takes them and lets the show go on; more words heard, they are made again. A render
+##   makes them on its first frame, on its own thread.
+## - THE STAGE IS THE KEYS': Ann stands left of Bo; Bo, a step back, is drawn first. While the group shot is up the frame holds
+##   both; close on Ann well into her line, the set is drawn bigger and Ann is a little left of the middle, the room on the side
+##   of Bo, whom she talks to.
+## - THE FRAME NEVER SHOWS PAST THE SET, sampled across the show (CONTROL: the set's own picture is narrower than the frame, so
+##   the group shot is held in from the set's whole height).
+## - NO STATE: a moment drawn after a seek back is drawn as it was the first time.
+##
+##     godot --headless --path . --script tests/world/animation_part_check.gd
+
+const PuppetFixture := preload("res://tests/stage/puppet_fixture.gd")
+const AREA := Vector2(320, 180)
+const SET := Vector2(1536, 1024)
+
+
+class Holding extends ShowFeed:
+	var held := {}
+
+	func wait_for(who: String, on: bool) -> void:
+		held[who] = on
+
+
+class Subs extends RefCounted:
+	var words: Array = []
+	var phones: Array = []
+	var t := 0.0
+	var document := {}
+
+	func now() -> float:
+		return t
+
+
+var _fails: Array = []
+
+
+func _init() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
+	var vp := SubViewport.new()
+	vp.size = Vector2i(AREA)
+	root.add_child(vp)
+	var part := Format.make("animation").part_by("animation") as AnimationPart
+	_check(part != null, "the Animation format is made of its part")
+	if part == null:
+		_end()
+		return
+	part.format.feed = Holding.new()
+	part.away_in_tests = true
+	part.format.mount(vp)
+	var subs := Subs.new()
+	part.format.bind_captions(subs)
+	part.took_document({}, PackedStringArray([References.KEY]))
+	part.advance(null, 0.016, 1.0)
+	_check(part._note.visible and part._note.text.contains("Reference card"), "a cartoon with no cast says where to add them")
+
+	var refs := {"entries": [
+		{"id": "character_a", "kind": "character", "title": "Ann", "text": "Tall."},
+		{"id": "character_b", "kind": "character", "title": "Bo", "text": "Short."},
+		{"id": "place_a", "kind": "place", "title": "The mill", "text": "Stone."}]}
+	part.took_document({References.KEY: refs}, PackedStringArray([References.KEY]))
+	var dir := OS.get_user_data_dir().path_join("animation_part_check")
+	PuppetFixture.make(dir)
+	var rig := PuppetRig.read_now(dir)
+	for k: String in ["ann", "bo"]:
+		var kp := KeyPuppet.new(rig)
+		part._puppets[k] = kp
+		part._cast_layer.add_child(kp.build())
+	var img := Image.create(int(SET.x), int(SET.y), false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.5, 0.6, 0.4))
+	part._set_tex = ImageTexture.create_from_image(img)
+	part._back.texture = part._set_tex
+	part._set_file = "a set"
+	part._looked_ms = Time.get_ticks_msec() + 3600000
+
+	_say(subs, "Ann", 1.0, 12)
+	_say(subs, "Bo", 5.4, 8)
+	part.advance(null, 0.016, 1.0)
+	_check(part._task >= 0 and part._keys == null, "the first frame after the words starts the keys on a worker")
+	_check(bool((part.format.feed as Holding).held.get(AnimationPart.WAIT_FOR, false)), "the show is held while they are made")
+	_settle(part)
+	_check(part._keys != null and part._keys.errors.is_empty(), "a later frame takes them: %s"
+		% [part._keys.errors if part._keys != null else "none"])
+	_check(not bool((part.format.feed as Holding).held.get(AnimationPart.WAIT_FOR, true)), "and the show goes on")
+	var made := part._made_for
+
+	subs.t = 0.8
+	part.advance(null, 0.016, 1.0)
+	var ann := (part._puppets["ann"] as KeyPuppet).node
+	var bo := (part._puppets["bo"] as KeyPuppet).node
+	var at_ann := part._root.transform * ann.position
+	var at_bo := part._root.transform * bo.position
+	_check(at_ann.x < at_bo.x, "Ann stands left of Bo (%.0f, %.0f)" % [at_ann.x, at_bo.x])
+	_check(bo.get_index() < ann.get_index(), "Bo, a step back, is drawn first")
+	_check(at_ann.x > 0.0 and at_bo.x < AREA.x, "the group shot holds both")
+	var group_k := part._root.scale.x
+	subs.t = 3.5
+	part.advance(null, 0.016, 1.0)
+	at_ann = part._root.transform * ann.position
+	_check(part._root.scale.x > group_k * 1.5 and at_ann.x < AREA.x * 0.5 and at_ann.x > AREA.x * 0.3,
+		"close on Ann into her line: drawn %.1fx bigger, Ann a little left of the middle, the room on Bo's side (%.0f of %.0f)"
+		% [part._root.scale.x / group_k, at_ann.x, AREA.x])
+
+	var inside := true
+	for i in 120:
+		subs.t = float(i) * 0.1
+		part.advance(null, 0.016, 1.0)
+		var k := part._root.scale.x
+		var p := part._root.position
+		inside = inside and p.x <= 0.01 and p.y <= 0.01 and p.x + SET.x * k >= AREA.x - 0.01 and p.y + SET.y * k >= AREA.y - 0.01
+	_check(inside, "the frame never shows past the set")
+	_check(group_k * SET.y > AREA.y * 1.05, "CONTROL: a set narrower than the frame holds the group shot in from its height")
+
+	subs.t = 6.0
+	part.advance(null, 0.016, 1.0)
+	var first := _drawn(part)
+	subs.t = 9.0
+	part.advance(null, 0.016, 1.0)
+	subs.t = 6.0
+	part.advance(null, 0.016, 1.0)
+	_check(_drawn(part) == first, "a moment drawn after a seek back is drawn as it was")
+
+	_say(subs, "Ann", 9.5, 4)
+	part.advance(null, 0.016, 1.0)
+	_settle(part)
+	_check(part._made_for != made, "more words heard, the keys are made again")
+
+	# a render's: the keys made on the first frame, on its own thread
+	var vp2 := SubViewport.new()
+	vp2.size = Vector2i(AREA)
+	root.add_child(vp2)
+	var now := Format.make("animation").part_by("animation") as AnimationPart
+	now.format.feed = Holding.new()
+	now.format.mount(vp2)
+	now.format.bind_captions(subs)
+	now.took_document({References.KEY: refs}, PackedStringArray([References.KEY]))
+	now._looked_ms = Time.get_ticks_msec() + 3600000
+	now.advance(null, 0.016, 1.0)
+	_check(now._keys != null and now._task < 0, "a render makes them on the first frame, on its own thread")
+
+	part.format.release()
+	now.format.release()
+	vp.queue_free()
+	vp2.queue_free()
+	_end()
+
+
+# Frames stepped until the part has taken what its worker made (never waited on here: its task is the part's).
+func _settle(part: AnimationPart) -> void:
+	for i in 3000:
+		if part._task < 0:
+			return
+		OS.delay_msec(2)
+		part.advance(null, 0.016, 1.0)
+
+
+# [param n] words by [param who] from [param at], each a closed lip and an open vowel.
+func _say(subs: Subs, who: String, at: float, n: int) -> void:
+	var t := at
+	for i in n:
+		var t0 := t
+		for s: String in ["m", "a"]:
+			var d := 0.06 if s == "m" else 0.18
+			subs.phones.append({"p": s, "t0": t, "t1": t + d})
+			t += d
+		subs.words.append({"text": "ma", "t0": t0, "t1": t, "speaker": who})
+		t += 0.06
+
+
+func _drawn(part: AnimationPart) -> String:
+	var out := [part._root.transform]
+	for k: String in part._puppets:
+		var kp: KeyPuppet = part._puppets[k]
+		out.append([kp.node.transform, (kp.node.get_child(0) as Node2D).transform, kp.shown])
+	return str(out)
+
+
+func _end() -> void:
+	if _fails.is_empty():
+		print("animation_part_check: ALL OK")
+		quit(0)
+	else:
+		for f in _fails:
+			print("animation_part_check: FAIL  " + f)
+		quit(1)
+
+
+func _check(ok: bool, what: String) -> void:
+	print(("  ok    " if ok else "  FAIL  ") + what)
+	if not ok:
+		_fails.append(what)

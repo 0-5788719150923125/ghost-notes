@@ -39,7 +39,7 @@ func place(work: Work, sched: Array, parse: Dictionary, said0: PackedFloat32Arra
 	if acts.is_empty():
 		return
 	# What is playing is begun: the plan in force had it under way, and seen
-	for r in work.runs:
+	for r: Variant in work.runs:
 		var nm := String((acts[int((r as Dictionary)["i"])] as Dictionary)["name"])
 		if float(r["t0"]) <= now and not work.begun.has(nm):
 			work.begun[nm] = [float(r["t0"]), float(r["t1"])]
@@ -60,7 +60,7 @@ func place(work: Work, sched: Array, parse: Dictionary, said0: PackedFloat32Arra
 		return guess.call(si)
 	# Each beat's span: from its mark's move to the last word of the passage after it
 	var placed := {}
-	for e in sched:
+	for e: Variant in sched:
 		placed[(e as Dictionary)["a"]] = e
 	var spans := {}
 	for i in actions.size():
@@ -83,7 +83,7 @@ func place(work: Work, sched: Array, parse: Dictionary, said0: PackedFloat32Arra
 	# Each cue as the act it starts ([method resolve_cues]): an act's own name, or a painted layer's
 	var cues := Work.resolve_cues(parse.get("cues", []), acts)
 	var cued := {}
-	for c in cues:
+	for c: Variant in cues:
 		var cd: Dictionary = c
 		# ...a cue in a silence is timed from the word the silence follows: the next word is not said until the silence is over,
 		# and what was cued to begin in it would wait out the whole of it
@@ -104,15 +104,15 @@ func place(work: Work, sched: Array, parse: Dictionary, said0: PackedFloat32Arra
 	# (...and the word each act is cued at, for the act before it to be sized by while that word is still to come)
 	var cue_si := {}
 	var cue_into := {}     # ...a cue in a silence: how far into it, after the word the silence follows
-	for c in cues:
+	for c: Variant in cues:
 		cue_si[String((c as Dictionary)["name"])] = int((c as Dictionary)["si"])
 		if (c as Dictionary).has("quiet"):
 			cue_into[String((c as Dictionary)["name"])] = float((c as Dictionary)["quiet"])
 	var early := {}
 	var before_quiet := {}
-	for q in parse.get("quiets", []):
+	for q: Variant in parse.get("quiets", []):
 		before_quiet[int((q as Dictionary)["si"])] = true
-	for c in cues:
+	for c: Variant in cues:
 		var cd: Dictionary = c
 		var si := int(cd["si"])
 		# (...a cue inside the silence too - one at its end, the next passage's first act, is one)
@@ -121,7 +121,7 @@ func place(work: Work, sched: Array, parse: Dictionary, said0: PackedFloat32Arra
 			early[String(cd["name"])] = said1[si - 1]
 	var out: Array = []
 	var busy := {}            # channel -> when the last act placed on it ends
-	for beat in spans:
+	for beat: Variant in spans:
 		var span: Vector2 = spans[beat]
 		var mine: Array = []
 		for i in acts.size():
@@ -132,7 +132,7 @@ func place(work: Work, sched: Array, parse: Dictionary, said0: PackedFloat32Arra
 		# what the fixed ones take, quickened to fit the beat when they would run past its last word
 		var fixed := 0.0
 		var unders := 0
-		for i in mine:
+		for i: Variant in mine:
 			if bool((acts[i] as Dictionary)["under"]):
 				unders += 1
 			else:
@@ -196,7 +196,7 @@ func place(work: Work, sched: Array, parse: Dictionary, said0: PackedFloat32Arra
 					after += maxf(1.5, float(b.get("_min_length", 0.0))) if bool(b["under"]) \
 						else maxf(float(b["length"]) * quick, float(b.get("_min_length", 0.0)))
 					# ...its rest too, where the one before laid down what it takes up
-					for ch in work._laid_by(mine[k - 1]):
+					for ch: Variant in work._laid_by(mine[k - 1]):
 						if Work._channels_of(b).has(ch):
 							after += work._laid_rest()
 							break
@@ -226,7 +226,7 @@ func place(work: Work, sched: Array, parse: Dictionary, said0: PackedFloat32Arra
 			for ch in parts:
 				busy[ch] = maxf(float(busy.get(ch, -INF)), t1)
 			# ...and what it laid down rests before that hand takes it up again
-			for ch in work._laid_by(i):
+			for ch: Variant in work._laid_by(i):
 				busy[ch] = maxf(float(busy.get(ch, -INF)), t1 + work._laid_rest())
 			t = t1
 	work.place_runs(out, now)

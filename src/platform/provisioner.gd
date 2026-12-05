@@ -57,15 +57,15 @@ func _ready() -> void:
 func _may_run(args: PackedStringArray) -> bool:
 	if args.has("--provision"):
 		return true
-	for flag in ["--export", "--bake-file", "--bake-song", "--mask-render", "--deps"]:
+	for flag: Variant in ["--export", "--bake-file", "--bake-song", "--mask-render", "--deps"]:
 		if args.has(flag):
 			return false
 	var st := get_node_or_null("/root/Settings")
-	if st != null and bool(st.is_read_only()):
+	if st != null and bool(st.call(&"is_read_only")):
 		return false
 	# The phone shell downloads nothing (next/notes.md step 11), on a phone or under --handheld
 	var boot := get_node_or_null("/root/Boot")
-	if boot != null and bool(boot.handheld()):
+	if boot != null and bool(boot.call(&"handheld")):
 		return false
 	# A phone (or the web) has no builds of anything ghost installs (see Deps.platform): nothing to start.
 	if not Provision.PLATFORMS.has(Provision.platform_key()):
@@ -75,7 +75,7 @@ func _may_run(args: PackedStringArray) -> bool:
 
 func _on_boot() -> void:
 	var fresh := false
-	for key in BOOT:
+	for key: Variant in BOOT:
 		fresh = fresh or not is_ready(key)
 		ensure(key)
 	# A first install is already the newest of everything: count it as today's check.
@@ -91,8 +91,8 @@ func _process(dt: float) -> void:
 		return
 	_tick = 0.0
 	var now := Time.get_ticks_msec()
-	for key in _jobs.keys():
-		if now - int(_jobs[key].get("beat", now)) > DEAD_AFTER_MS:
+	for key: Variant in _jobs.keys():
+		if now - int((_jobs[key] as Dictionary).get("beat", now)) > DEAD_AFTER_MS:
 			_end(key, false, "the install stopped responding")
 
 
@@ -142,7 +142,7 @@ func state(key: String) -> Dictionary:
 	if _jobs.has(key):
 		out.merge(_jobs[key])
 	if _fail.has(key):
-		out["error"] = String(_fail[key].get("message", ""))
+		out["error"] = String((_fail[key] as Dictionary).get("message", ""))
 	return out
 
 
@@ -207,10 +207,10 @@ func _update_all() -> void:
 	_mark_checked()
 	changed.emit("")
 	var keys := PackedStringArray(BOOT)
-	for row in Deps.FETCHED:
+	for row: Variant in Deps.FETCHED:
 		if not keys.has(String(row["key"])):
 			keys.append(String(row["key"]))      # fetched on demand (TeX, Lean): kept current once had
-	for row in Deps.MANAGED:
+	for row: Variant in Deps.MANAGED:
 		if _env_key(String(row["key"])) or _bench_key(String(row["key"])):
 			keys.append(String(row["key"]))
 	for key in keys:
@@ -232,7 +232,7 @@ func _mark_checked() -> void:
 
 func _update_due() -> bool:
 	var st := get_node_or_null("/root/Settings")
-	if st != null and not bool(st.read("deps", "auto_update", true)):
+	if st != null and not bool(st.call(&"read", "deps", "auto_update", true)):
 		return false
 	return int(Time.get_unix_time_from_system()) - last_checked() >= UPDATE_EVERY_S
 
@@ -255,7 +255,7 @@ func run_cli(scope: String) -> bool:
 		return _fail.is_empty()
 	var keys := PackedStringArray(BOOT)
 	if scope == "all":
-		for row in Deps.MANAGED:
+		for row: Variant in Deps.MANAGED:
 			if _env_key(String(row["key"])):
 				keys.append(String(row["key"]))
 	elif _installable(scope) and not keys.has(scope):
@@ -495,7 +495,7 @@ func _release(row: Dictionary, src: Dictionary) -> Dictionary:
 		"riedl":
 			var version := ""
 			var files := []
-			for prog in row.get("provides", []):
+			for prog: Variant in row.get("provides", []):
 				var r: Dictionary = await _ask(Provision.riedl_url(String(src["os"]),
 					String(src["arch"]), String(prog)), false)
 				if not r.has("location"):
@@ -532,7 +532,7 @@ func _lean_release(src: Dictionary) -> Dictionary:
 	if tags.has("error"):
 		return tags
 	var repl_tags := []
-	for t in (tags.get("json", []) if tags.get("json") is Array else []):
+	for t: Variant in (tags.get("json", []) if tags.get("json") is Array else []):
 		repl_tags.append(String((t as Dictionary).get("name", "")))
 	var pick := Provision.pick_mathlib(rels.get("json", []) if rels.get("json") is Array else [],
 		repl_tags)
@@ -616,7 +616,7 @@ func _env_job(key: String, action: String) -> void:
 			_end(key, false, "the bundled requirements file is missing: " + req)
 			return
 		args.append_array(PackedStringArray(["-r", req_path]))
-	for p in row.get("packages", []):
+	for p: Variant in row.get("packages", []):
 		args.append(String(p))
 	args.append_array(Provision.uv_args())
 	_step(key, "resolving packages")
@@ -626,7 +626,7 @@ func _env_job(key: String, action: String) -> void:
 		return
 	var changes := _pip_changes(log_file)
 	var py := Deps.venv_bin(venv, "python")
-	for step in row.get("post", []):
+	for step: Variant in row.get("post", []):
 		var post: Dictionary = step
 		var post_log := Provision.log_path(key, "post")
 		_step(key, String(post.get("label", "finishing")))
@@ -636,7 +636,7 @@ func _env_job(key: String, action: String) -> void:
 			_end(key, false, "%s failed: %s" % [String(post.get("label", "a setup step")),
 				_error_line(post_log)])
 			return
-	for file in row.get("files", []):
+	for file: Variant in row.get("files", []):
 		var why: String = await _fetch_file(key, file)
 		if not why.is_empty():
 			_end(key, false, why)
@@ -679,7 +679,7 @@ func _bench_job(key: String, action: String) -> void:
 		return
 	var lake := Provision.tool_path("lean", "lake")
 	var tools := PackedStringArray([lake.get_base_dir()])
-	for prog in ["git", "curl"]:
+	for prog: Variant in ["git", "curl"]:
 		var at := Deps.resolve(prog)
 		if at.is_empty():
 			_end(key, false, "%s is needed to build it - %s" % [prog, Deps.hint(prog)])
@@ -696,7 +696,7 @@ func _bench_job(key: String, action: String) -> void:
 		"Ghost.lean": FileAccess.get_file_as_string(template.path_join("Ghost.lean")),
 		"lean-toolchain": "leanprover/lean4:v%s\n" % String(lean.get("version", "")),
 	}
-	for f in files:
+	for f: Variant in files:
 		if String(files[f]).strip_edges().is_empty() or not Files.write_text(root.path_join(f), String(files[f])).is_empty():
 			_end(key, false, "could not write the workbench's %s" % f)
 			return
@@ -711,7 +711,7 @@ func _bench_job(key: String, action: String) -> void:
 		["building the REPL", PackedStringArray(["build", "repl"])],
 		["checking Mathlib", PackedStringArray(["build", "Ghost"])],
 	]
-	for st in steps:
+	for st: Variant in steps:
 		var phase := String(st[0])
 		_step(key, phase)
 		var log_file := Provision.log_path(key, String(st[1][0]))
@@ -874,7 +874,7 @@ func _http() -> HTTPRequest:
 
 func _headers(extra: Array = []) -> PackedStringArray:
 	var out := PackedStringArray(["User-Agent: ghost (Godot %s)" % Engine.get_version_info().get("string", "4")])
-	for e in extra:
+	for e: Variant in extra:
 		out.append(String(e))
 	return out
 
@@ -894,7 +894,7 @@ func _ask(url: String, follow := true, extra: Array = []) -> Dictionary:
 	var result := int(r[0])
 	var code := int(r[1])
 	if not follow and code >= 300 and code < 400:
-		for line in r[2]:
+		for line: Variant in r[2]:
 			if String(line).to_lower().begins_with("location:"):
 				return {"code": code, "location": String(line).substr(9).strip_edges()}
 	if result != HTTPRequest.RESULT_SUCCESS:
@@ -1034,8 +1034,8 @@ func _prune() -> void:
 		for f in d.get_files():
 			if Provision.stale(Provision.partial_dir().path_join(f)):
 				DirAccess.remove_absolute(Provision.partial_dir().path_join(f))
-	for row in Deps.FETCHED:
+	for row: Variant in Deps.FETCHED:
 		Provision.prune(String(row["key"]))
-	for row in Deps.MANAGED:
+	for row: Variant in Deps.MANAGED:
 		if _bench_key(String(row["key"])) and not _holds.has(String(row["key"])):
 			Provision.prune_workbenches(String(row["key"]), true)

@@ -248,7 +248,7 @@ class Life:
 		out.curl = float(lv.get("curl", 0.0))
 		out.color = lv.get("color", Color.WHITE)
 		if with_segs:
-			for s in lv.get("segs", []):
+			for s: Variant in lv.get("segs", []):
 				out.segs.append(Seg.of(s))
 		return out
 
@@ -296,13 +296,13 @@ static func describe() -> PackedStringArray:
 	var lines := PackedStringArray()
 	lines.append("DRIFT: {\"name\", \"kind\": \"drift\", \"look\", \"from\", \"every\" %d-%d (seconds, about, between one piece coming loose in the breeze and the next; %d when left out), \"shake\" 0-%d (how many a gust at its strongest shakes loose; %d when left out), \"colors\" [\"#rrggbb\", ...] (each piece takes one), \"size\" (millimeters long, within the look's range), \"settle\" 0-1 (how many of those that land on the table stay there; the rest skid off with the next breath), \"grip\" 0-1 (how hard a gust must blow to lift one lying on the cloth and carry it off: 0 any breath, 1 none ever), \"lying\" 0-%d (how many already lie on the table when the reading begins)} - what the wind carries: now and then one comes loose and falls - flat, fluttering, tumbling over or twirling round - lands on the cloth (never on the deck or a card) and lies there trembling in the breeze, and a gust shakes a few more loose, sets those in the air turning over, and skids what lies across the cloth or carries it off over the edge. The light's `wind` blows them (still air when it has none). Looks, each with its size and the sizes it can be:" % [
 		int(EVERY.y), int(EVERY.z), int(EVERY.x), int(SHAKE.y), int(SHAKE.x), MAX_LYING])
-	for k in LOOKS:
+	for k: Variant in LOOKS:
 		var d: Dictionary = LOOKS[k]
 		lines.append("- %s: %s (%s mm, %s to %s)"
 			% [k, String(d["about"]), Effects._mm(float(d["size"])), Effects._mm((d["sizes"] as Vector2).x),
 			Effects._mm((d["sizes"] as Vector2).y)])
 	lines.append("  from:")
-	for k in FROMS:
+	for k: Variant in FROMS:
 		lines.append("  - %s: %s" % [k, String(FROMS[k])])
 	lines.append("  A tree sheds over days and weeks: a piece every minute or so, and one or two with a gust, reads as a tree in blossom on a breezy day; what lies on the cloth already (`lying`) says how long it has been shedding. A piece every few seconds, and a gust shaking loose six, is a storm stripping the tree. Petals fall, never whole flowers. The cards are laid over what lies on the cloth.")
 	return lines
@@ -397,7 +397,7 @@ static func _fall_time(pop: Dictionary) -> float:
 static func at(pop: Dictionary, t: float) -> Array:
 	var st: State = pop["state"]
 	var out: Array = []
-	for L in _now(pop, st, t):
+	for L: Variant in _now(pop, st, t):
 		out.append({"xf": _posed(L, st.wind, t), "color": (L as Life).color, "data": Color((L as Life).curl, (L as Life).seed,
 			0.0, 0.0)})
 	return out
@@ -408,7 +408,7 @@ static func _now(pop: Dictionary, st: State, t: float) -> Array:
 	_plan_to(pop, st, t + AHEAD)
 	var out: Array = []
 	var bin: Array = st.bins.get(floori(t / BIN), [])
-	for id in bin:
+	for id: Variant in bin:
 		var L: Life = st.posed[int(id)]
 		if t < L.t0 or t >= L.end:
 			continue
@@ -462,7 +462,7 @@ static func _plan_to(pop: Dictionary, st: State, until: float) -> void:
 	if pending_changed:
 		pending.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	var later: Array = []
-	for e in pending:
+	for e: Variant in pending:
 		if float(e[0]) >= until:
 			later.append(e)
 			continue
@@ -473,7 +473,7 @@ static func _plan_to(pop: Dictionary, st: State, until: float) -> void:
 	# Every life still going is filed into the bins it spans as far as the plan now runs
 	var bins := st.bins
 	var still: Array = []
-	for id in st.ongoing:
+	for id: Variant in st.ongoing:
 		var L: Life = st.posed[int(id)]
 		var last := floori(minf(L.end, until) / BIN)
 		for b in range(maxi(floori(maxf(L.t0, -BIN * 4.0) / BIN), L.filed + 1), last + 1):
@@ -510,7 +510,7 @@ static func _blocked(pop: Dictionary, p: Vector3) -> bool:
 		var b: AABB = pop["table"]
 		if p.y > b.position.y - r and _over_table(pop, Vector2(p.x, p.z)):
 			return true
-	for o in pop["things"]:
+	for o: Variant in pop["things"]:
 		if (o as AABB).grow(r).has_point(p):
 			return true
 	return false
@@ -572,10 +572,10 @@ static func _body(pop: Dictionary, r: RandomNumberGenerator) -> Dictionary:
 static func _way(look: Dictionary, u: float) -> String:
 	var ways: Dictionary = look["ways"]
 	var total := 0.0
-	for w in ways:
+	for w: Variant in ways:
 		total += float(ways[w])
 	var at := u * total
-	for w in ways:
+	for w: Variant in ways:
 		at -= float(ways[w])
 		if at < 0.0:
 			return String(w)
@@ -654,7 +654,7 @@ static func _live(pop: Dictionary, k: int, j: int, t0: float) -> Dictionary:
 		# only so many lie at once: past that, it does not settle
 		var resting: Array = pop["resting"]
 		var lying := 0
-		for e in resting:
+		for e: Variant in resting:
 			lying += 1 if float(e) > float(lv["t1"]) else 0
 		var settles := r.randf() < float(fx["settle"]) and lying < LYING_AT_ONCE
 		lv["settled"] = settles
@@ -767,7 +767,7 @@ static func _hits(pop: Dictionary, lv: Dictionary, rest_y: float) -> bool:
 	var t1 := float(lv["t1"]) if float(lv["t1"]) < INF else t0 + ((lv["p0"] as Vector3).y - float(pop["floor"])) \
 		/ float(lv["fall"])
 	var top := rest_y
-	for o in pop["things"]:
+	for o: Variant in pop["things"]:
 		top = maxf(top, (o as AABB).end.y)
 	var lands := float(lv["t1"]) < INF
 	# only the stretch low enough to meet anything is looked at - and where it lands
@@ -798,7 +798,7 @@ static func _on_cards(pop: Dictionary, lv: Dictionary, rest_y: float) -> bool:
 		return false
 	if _cover(pop, lv["land"], t1) > -INF:
 		return true
-	for up in [0.01, 0.02, DECK_UP]:
+	for up: Variant in [0.01, 0.02, DECK_UP]:
 		var t: float = t1 - float(up) / float(lv["fall"])
 		var p := _fall_pos(pop, lv, t)
 		if _cover(pop, p, t) >= p.y:
@@ -844,7 +844,7 @@ static func _after(pop: Dictionary, lv: Dictionary, p: Vector3, t: float, lift: 
 		var to := here + _xz3(shift)
 		# Short of what is in the way: the first thing on its line stops it there
 		var hit := 1.0
-		for o in pop["things"]:
+		for o: Variant in pop["things"]:
 			var box: AABB = (o as AABB).grow(float(pop["size"]) * 0.5)
 			var h: Variant = box.intersects_segment(here + Vector3(0.0, 0.004, 0.0), to + Vector3(0.0, 0.004, 0.0))
 			if h != null:
@@ -916,7 +916,7 @@ static func _hop(wind: Dictionary, g: int, lift: float) -> float:
 ## ([method DeckShuffle.sweeps]): what lies where they go is shoved by them ([method _shoved]).
 static func laid(pop: Dictionary, lays: Array, sweeps: Array = []) -> void:
 	var downs: Array = []
-	for m in lays:
+	for m: Variant in lays:
 		var path: Array = (m as Dictionary).get("path", [])
 		if not path.is_empty():
 			downs.append({"t": float((m as Dictionary)["t"]), "xf": (path[0] as Array)[1]})
@@ -932,11 +932,11 @@ static func laid(pop: Dictionary, lays: Array, sweeps: Array = []) -> void:
 	pop["swept"] = swept
 	var st: State = pop["state"]
 	var lives: Array = pop["lives"]
-	for lv in lives:
+	for lv: Variant in lives:
 		_make_way(pop, lv)
 	# typed and filed again from the start: a life's end may have moved
 	st.posed = []
-	for lv in lives:
+	for lv: Variant in lives:
 		st.posed.append(Life.of(lv))
 	var bins := {}
 	pop["bins"] = bins
@@ -976,7 +976,7 @@ static func _make_way(pop: Dictionary, lv: Dictionary) -> void:
 		if String(s["kind"]) != "rest":
 			continue
 		var from: Vector3 = s["from"]
-		for d in downs:
+		for d: Variant in downs:
 			var down := float((d as Dictionary)["t"])
 			if down <= float(s["t"]) or down - ASIDE.x >= float(s["end"]):
 				continue
@@ -1018,13 +1018,13 @@ static func _aside(pop: Dictionary, from: Vector3, xf: Transform3D, l: Vector3, 
 		[reach.x + absf(l.x), Vector3(-sx * out.x, 0.0, l.z)], [reach.y + absf(l.z), Vector3(l.x, 0.0, -sz * out.y)]]
 	ways.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
 	var up := Vector3(0.0, 0.004, 0.0)
-	for w in ways:
+	for w: Variant in ways:
 		var world := xf * ((w as Array)[1] as Vector3)
 		var to := Vector3(world.x, from.y, world.z)
 		if not _on_top(pop, Vector2(to.x, to.z)) or _blocked(pop, to + up) or _cover(pop, to, down) > -INF:
 			continue
 		var clear := true
-		for o in pop["things"]:
+		for o: Variant in pop["things"]:
 			if (o as AABB).grow(float(pop["size"]) * 0.5).intersects_segment(from + up, to + up) != null:
 				clear = false
 				break
@@ -1048,7 +1048,7 @@ static func _shoved(pop: Dictionary, lv: Dictionary, segs: Array, sweeps: Array)
 	var dice: Array = lv.get("dice", [0, 0])
 	var m := float(pop["size"]) * 0.5
 	var went := 0
-	for sw in sweeps:
+	for sw: Variant in sweeps:
 		var w0 := float((sw as Dictionary)["t"])
 		var hz := float((sw as Dictionary)["hz"])
 		var frames := int((sw as Dictionary)["frames"])
@@ -1568,7 +1568,7 @@ static func _posed(L: Life, wind: Dictionary, t: float) -> Transform3D:
 			var e := smoothstep(t1 - LANDING, t1, t)
 			b = Basis(b.get_rotation_quaternion().slerp(_lying_basis(L.flip, L.rest_yaw).get_rotation_quaternion(), e))
 		return Transform3D(b * scale, at)
-	for seg in L.segs:
+	for seg: Variant in L.segs:
 		var d: Seg = seg
 		if t >= d.end:
 			continue

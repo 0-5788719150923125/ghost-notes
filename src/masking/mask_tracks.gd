@@ -160,11 +160,11 @@ func poll_audio() -> void:
 
 
 func _track_getter(i: int, field: String) -> Callable:
-	return func(): return float(editor.session.tracks[i].get(field, 0.0))
+	return func() -> Variant: return float((editor.session.tracks[i] as Dictionary).get(field, 0.0))
 
 
 func _track_setter(i: int, field: String) -> Callable:
-	return func(v): editor.session.set_track_field(i, field, v)
+	return func(v: Variant) -> void: editor.session.set_track_field(i, field, v)
 
 
 ## Rebuild every trim/track lane from session state (the primary clip's trim block plus one per session.tracks entry)
@@ -186,24 +186,24 @@ func refresh_lanes() -> void:
 	primary.color = Color(0.55, 0.75, 1.0)
 	primary.movable = false
 	primary.full_duration = editor.session.duration
-	primary.get_in = func(): return editor.session.clip_in
-	primary.set_in = func(v): editor.session.clip_in = v
-	primary.get_out = func(): return editor.session.effective_clip_out()
-	primary.set_out = func(v): editor.session.clip_out = v
-	primary.get_fade_in = func(): return editor.session.main_fade_in
-	primary.set_fade_in = func(v): editor.session.main_fade_in = v
-	primary.get_fade_out = func(): return editor.session.main_fade_out
-	primary.set_fade_out = func(v): editor.session.main_fade_out = v
+	primary.get_in = func() -> Variant: return editor.session.clip_in
+	primary.set_in = func(v: Variant) -> void: editor.session.clip_in = v
+	primary.get_out = func() -> Variant: return editor.session.effective_clip_out()
+	primary.set_out = func(v: Variant) -> void: editor.session.clip_out = v
+	primary.get_fade_in = func() -> Variant: return editor.session.main_fade_in
+	primary.set_fade_in = func(v: Variant) -> void: editor.session.main_fade_in = v
+	primary.get_fade_out = func() -> Variant: return editor.session.main_fade_out
+	primary.set_fade_out = func(v: Variant) -> void: editor.session.main_fade_out = v
 	primary.get_snap_targets = _snap_targets_for.bind(-1)
-	primary.drag_started.connect(func(): editor._undo.push("", "trimmed the main clip"))
+	primary.drag_started.connect(func() -> void: editor._undo.push("", "trimmed the main clip"))
 	primary.drag_ended.connect(_refresh_ruler)
 	primary.changed.connect(editor._mark_dirty)
 	editor._lanes_col.add_child(primary)
 	# The main clip's own pull-rope volume (mirrors each track's), so its level in the
 	# mix is set independently.
 	primary.add_child(_volume_knob(
-		func(): return float(editor.session.main_volume),
-		func(v): editor.session.main_volume = v,
+		func() -> Variant: return float(editor.session.main_volume),
+		func(v: Variant) -> void: editor.session.main_volume = v,
 		Color(0.55, 0.75, 1.0), true))
 	# Split, as on a secondary track: the main clip is track -1 (see _snap_targets_for) and is cut at the playhead
 	# (see _split_main). No delete: there is always exactly one primary clip.
@@ -223,11 +223,11 @@ func refresh_lanes() -> void:
 	for i in editor.session.tracks.size():
 		var lane := TrackLane.new()
 		lane.tview = editor._tview
-		lane.label = String(editor.session.tracks[i].get("video_path", "")).get_file()
+		lane.label = String((editor.session.tracks[i] as Dictionary).get("video_path", "")).get_file()
 		lane.reserved_left = _LANE_LABEL_LEFT
 		lane.color = Color(0.6, 0.95, 0.7)
 		lane.movable = true
-		lane.full_duration = float(editor.session.tracks[i].get("duration", 0.0))
+		lane.full_duration = float((editor.session.tracks[i] as Dictionary).get("duration", 0.0))
 		lane.get_in = _track_getter(i, "clip_in")
 		lane.set_in = _track_setter(i, "clip_in")
 		lane.get_out = _track_getter(i, "clip_out")
@@ -239,8 +239,8 @@ func refresh_lanes() -> void:
 		lane.get_fade_out = _track_getter(i, "fade_out")
 		lane.set_fade_out = _track_setter(i, "fade_out")
 		lane.get_snap_targets = _snap_targets_for.bind(i)
-		lane.get_playhead = func(): return editor.playhead()
-		lane.drag_started.connect(func(): editor._undo.push("", "trimmed a track"))
+		lane.get_playhead = func() -> Variant: return editor.playhead()
+		lane.drag_started.connect(func() -> void: editor._undo.push("", "trimmed a track"))
 		lane.drag_ended.connect(_refresh_ruler)
 		lane.changed.connect(editor._mark_dirty)
 		editor._lanes_col.add_child(lane)
@@ -257,7 +257,7 @@ func refresh_lanes() -> void:
 		del.focus_mode = Control.FOCUS_NONE
 		del.tooltip_text = "Remove this track"
 		var idx := i
-		del.pressed.connect(func(): _delete_track(idx))
+		del.pressed.connect(func() -> void: _delete_track(idx))
 		lane.add_child(del)
 		# Split, left of delete: cuts this track at the playhead (see _split_track); overlaid for the same reason.
 		var split := Button.new()
@@ -270,13 +270,13 @@ func refresh_lanes() -> void:
 		split.offset_bottom = 20
 		split.focus_mode = Control.FOCUS_NONE
 		split.tooltip_text = "Split this track at the playhead"
-		split.pressed.connect(func(): _split_track(idx))
+		split.pressed.connect(func() -> void: _split_track(idx))
 		lane.add_child(split)
 		# Pull-rope volume knob on the left of the lane, clear of the assistant chat button (bottom-right). sync reads
 		# `volume` every frame, so pulling it changes the level live.
 		lane.add_child(_volume_knob(
-			func(): return float(editor.session.tracks[idx].get("volume", 1.0)),
-			func(v): editor.session.set_track_field(idx, "volume", v),
+			func() -> Variant: return float((editor.session.tracks[idx] as Dictionary).get("volume", 1.0)),
+			func(v: Variant) -> void: editor.session.set_track_field(idx, "volume", v),
 			Color(0.6, 0.95, 0.7)))
 
 	# The lane stack sits above the marker strip, and the video's letterboxed slot (see _build_editor_ui) shrinks to
@@ -429,7 +429,7 @@ func prompt_import() -> void:
 	_import_dialog.file_selected.connect(_start_track_import)
 	# Free the dialog however it closes, so the next T opens a fresh one. _start_track_import is connected first, so it
 	# runs before the close on a pick.
-	_import_dialog.file_selected.connect(func(_p): _close_import_dialog())
+	_import_dialog.file_selected.connect(func(_p: Variant) -> void: _close_import_dialog())
 	_import_dialog.canceled.connect(_close_import_dialog)
 	editor.add_child(_import_dialog)
 	_import_dialog.popup_centered()
@@ -605,7 +605,7 @@ func _volume_knob(getter: Callable, setter: Callable, accent: Color, icon: bool 
 	k.offset_right = 34
 	k.offset_bottom = 20
 	k.get_v = getter
-	k.set_v = func(v):
+	k.set_v = func(v: Variant) -> void:
 		setter.call(v)
 		editor._mark_dirty()   # cheap + debounced (autosave cooldown), fine to fire while pulling
 	return k

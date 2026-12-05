@@ -39,7 +39,7 @@ static func _rx(name: String) -> RegEx:
 ## Every episode of [param ep]'s show with a plan, [param ep] itself among them (its caches are the card's).
 static func episodes_of(ep: TableEpisode) -> Array:
 	var out: Array = [ep]
-	for h in TableEpisode.history(ep.show):
+	for h: Variant in TableEpisode.history(ep.show):
 		var s := int((h as Dictionary)["seed"])
 		if s != ep.seed:
 			out.append(TableEpisode.open(ep.show, s))
@@ -49,19 +49,19 @@ static func episodes_of(ep: TableEpisode) -> Array:
 ## Why [param old] may not be called [param new] in [param eps] and the brief [param words], "" where it may.
 static func refused(eps: Array, old: String, new: String, words: String) -> String:
 	var name := new.strip_edges()
-	for b in BAD:
+	for b: Variant in BAD:
 		if name.contains(String(b)):
 			return "a person's name cannot hold quotes, brackets, bars or slashes"
 	if name == old:
 		return ""
 	if names(words, name):
 		return "the brief names %s already: a rename back would make them one person" % name
-	for e in eps:
+	for e: Variant in eps:
 		var ep := e as TableEpisode
 		var p := TableProducer.of(ep)
 		if p.running or p.busy():
 			return "an episode is being made: rename once it is done"
-		for step in ["plan", "prep", "game", "script"]:
+		for step: Variant in ["plan", "prep", "game", "script"]:
 			var f := ep.file_of(step)
 			if not f.is_empty() and FileAccess.file_exists(f) and names(FileAccess.get_file_as_string(f), name):
 				return "episode %d names %s already: a rename back would make them one person" % [ep.seed, name]
@@ -70,7 +70,7 @@ static func refused(eps: Array, old: String, new: String, words: String) -> Stri
 
 ## [param old] called [param new] in every episode of [param eps]. "" done, else why not (the episodes before it are renamed).
 static func rename(eps: Array, old: String, new: String) -> String:
-	for e in eps:
+	for e: Variant in eps:
 		var ep := e as TableEpisode
 		if not DirAccess.dir_exists_absolute(ep.dir):
 			continue
@@ -85,8 +85,8 @@ static func rename(eps: Array, old: String, new: String) -> String:
 
 static func _rewrite(ep: TableEpisode, old: String, new: String) -> String:
 	var owner := {}
-	for st in ep.steps():
-		for f in ep.files_of(String(st)):
+	for st: Variant in ep.steps():
+		for f: Variant in ep.files_of(String(st)):
 			owner[String(f)] = String(st)
 	for f in DirAccess.get_files_at(ep.dir):
 		var file := String(f)

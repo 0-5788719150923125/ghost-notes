@@ -5,11 +5,12 @@ class_name EntryCard
 ## card), one look for every such list: a small card of its own inside the card it is on, framed in that card's color, its
 ## picture, its name and a line, and a × in its top-right corner as the card's own has. The × takes the entry away, pressed twice
 ## (the first arms it, [constant ARMED] seconds), or stands grayed saying why it cannot. One kept from episode to episode has a
-## padlock beside it ([method set_lock]). A click on the entry opens it to show
-## what can be done with it ([member options]), and again closes it; one with nothing to show never opens, and a [member fixed]
-## one is always open. Opened by a click, it is brought into view whole ([method Card.reveal_part]).
+## padlock beside it ([member Entry.locked]). A click on the entry opens it to show what can be done with it ([member options]),
+## and again closes it; one with nothing to show never opens, and a [member fixed] one is always open. Opened by a click, it is
+## brought into view whole ([method Card.reveal_part]).
 ##
-## Its list keeps which entries are open ([signal toggled]): a list drawn again opens them again.
+## A list draws each entry from its data, an [Entry], by [method of], and keeps which are open ([signal toggled]): a list drawn
+## again opens them again.
 
 ## The entry was opened ([param open] true) or closed by a click.
 signal toggled(open: bool)
@@ -36,7 +37,6 @@ var open := false:
 var _head: HBoxContainer
 var _words: VBoxContainer
 var _x: Button
-var _lock: Button = null
 var _act := Callable()
 var _word := "Remove?"
 var _hover := false
@@ -79,17 +79,9 @@ func _init(name: String, line := "", tip := "") -> void:
 	line_label.modulate = Color(1, 1, 1, 0.65)
 	line_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	_words.add_child(line_label)
-	_x = Button.new()
+	_x = _snug(-1)
 	_x.text = "×"
-	_x.flat = true
-	_x.focus_mode = Control.FOCUS_NONE
-	_x.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	_x.add_theme_font_size_override("font_size", 14)
-	var snug := StyleBoxEmpty.new()
-	snug.content_margin_left = 4
-	snug.content_margin_right = 4
-	for st in ["normal", "hover", "pressed", "disabled", "focus"]:
-		_x.add_theme_stylebox_override(st, snug)
 	_x.pressed.connect(_x_pressed)
 	_x.visible = false
 	_head.add_child(_x)
@@ -106,9 +98,46 @@ func _init(name: String, line := "", tip := "") -> void:
 	_style()
 
 
+## [param entry] drawn, open as [param held] says: its list's record of which entries are open, key -> whether it is.
+static func of(entry: Entry, held: Dictionary = {}) -> EntryCard:
+	var e := EntryCard.new(entry.name, entry.line, entry.tip)
+	if entry.picture != null:
+		e.set_picture(entry.picture)
+	if entry.locked is bool:
+		var lock := _snug(4)
+		lock.icon = Icons.padlock(bool(entry.locked))
+		lock.tooltip_text = entry.lock_tip
+		lock.pressed.connect(entry.lock)
+		e._head.add_child(lock)
+		e._head.move_child(lock, e._x.get_index())
+	if entry.remove.is_valid() or not entry.remove_off.is_empty():
+		e.set_remove(entry.remove, entry.remove_tip, entry.remove_off, entry.remove_word)
+	for c: Control in entry.opens:
+		e.options.add_child(c)
+	e.fixed = entry.fixed
+	e.open = bool(held.get(entry.key, false))
+	e.toggled.connect(func(on: bool) -> void: held[entry.key] = on)
+	return e
+
+
+## A flat button snug at the top of its head, [param top] the room above it (-1 the theme's): its × and its padlock.
+static func _snug(top: float) -> Button:
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	var snug := StyleBoxEmpty.new()
+	snug.content_margin_left = 4
+	snug.content_margin_right = 4
+	snug.content_margin_top = top
+	for st: Variant in ["normal", "hover", "pressed", "disabled", "focus"]:
+		b.add_theme_stylebox_override(st, snug)
+	return b
+
+
 func _ready() -> void:
 	# framed in the color of the card it is on
-	var card := _card()
+	var card := card_of(self)
 	if card != null:
 		_color = card.color()
 	_show()
@@ -131,28 +160,6 @@ func set_remove(act: Callable, tip: String, off := "", word := "Remove?") -> voi
 	_disarm()
 
 
-## Its padlock, before its ×: closed where [param on] (kept), open where not; pressed, it calls [param act]; [param tip] on hover.
-func set_lock(on: bool, act: Callable, tip: String) -> void:
-	if _lock == null:
-		_lock = Button.new()
-		_lock.flat = true
-		_lock.focus_mode = Control.FOCUS_NONE
-		_lock.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		var snug := StyleBoxEmpty.new()
-		snug.content_margin_left = 4
-		snug.content_margin_right = 4
-		snug.content_margin_top = 4
-		for st in ["normal", "hover", "pressed", "disabled", "focus"]:
-			_lock.add_theme_stylebox_override(st, snug)
-		_head.add_child(_lock)
-		_head.move_child(_lock, _x.get_index())
-	_lock.icon = Icons.padlock(on)
-	_lock.tooltip_text = tip
-	for c in _lock.pressed.get_connections():
-		_lock.pressed.disconnect(c["callable"])
-	_lock.pressed.connect(act)
-
-
 ## Whether its × is armed: pressed once, waiting for the second.
 func armed() -> bool:
 	return bool(_x.get_meta("armed", false))
@@ -164,22 +171,20 @@ func opens() -> bool:
 
 
 func _pressed(e: InputEvent) -> void:
-	if not (e is InputEventMouseButton) or not (e as InputEventMouseButton).pressed or (e as InputEventMouseButton).button_index \
-		!= MOUSE_BUTTON_LEFT:
-		return
-	if not opens():
+	var b := e as InputEventMouseButton
+	if b == null or not b.pressed or b.button_index != MOUSE_BUTTON_LEFT or not opens():
 		return
 	_head.accept_event()
 	open = not open
 	toggled.emit(open)
-	var card := _card()
+	var card := card_of(self)
 	if open and card != null:
 		card.reveal_part(self)
 
 
-## The card it is on, null for none.
-func _card() -> Card:
-	var n: Node = get_parent()
+## The card [param from] is on, null for none.
+static func card_of(from: Node) -> Card:
+	var n: Node = from.get_parent()
 	while n != null and not (n is Card):
 		n = n.get_parent()
 	return n as Card

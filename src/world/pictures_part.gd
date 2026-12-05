@@ -96,7 +96,7 @@ func show(now: float) -> void:
 	var black := float(format.asked("fade_at", [now], 0.0))
 	plate.modulate = Color(1.0 - black, 1.0 - black, 1.0 - black)
 	var layers: Array = []
-	for p in pictures_at(now):
+	for p: Variant in pictures_at(now):
 		var l: Dictionary = p
 		l["tex"] = picture(String(l["key"]))
 		l.erase("key")
@@ -114,7 +114,7 @@ func show(now: float) -> void:
 func pictures_at(now: float) -> Array:
 	var out: Array = []
 	var shown: Array = []
-	for s in spans:
+	for s: Variant in spans:
 		var sp: Dictionary = s
 		if picture(String(sp["key"])) != null and int(sp["to"]) > int(sp["from"]):
 			shown.append(sp)
@@ -180,14 +180,14 @@ func load_pictures(paths: Dictionary) -> void:
 ## What a set of picture files is: each one's key, its path and when it was last written (a picture painted again is another).
 static func files_of(paths: Dictionary) -> String:
 	var out := PackedStringArray()
-	for key in paths:
+	for key: Variant in paths:
 		out.append("%s=%s@%d" % [key, paths[key], FileAccess.get_modified_time(String(paths[key]))])
 	return "\n".join(out)
 
 
 func _decode(paths: Dictionary) -> void:
 	var out := {}
-	for key in paths:
+	for key: Variant in paths:
 		var img := Image.load_from_file(String(paths[key]))
 		if img == null or img.is_empty():
 			continue
@@ -197,7 +197,7 @@ func _decode(paths: Dictionary) -> void:
 
 
 func _land() -> void:
-	for key in _decoded:
+	for key: Variant in _decoded:
 		_textures[key] = ImageTexture.create_from_image(_decoded[key])
 	_decoded = {}
 
@@ -208,7 +208,7 @@ func picture(key: String) -> Texture2D:
 
 
 ## What the worker decoded, put up once it is done.
-func advance(_features, _delta: float, _bookend: float) -> void:
+func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	if _task >= 0 and WorkerThreadPool.is_task_completed(_task):
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1

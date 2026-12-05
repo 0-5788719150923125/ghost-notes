@@ -17,7 +17,7 @@ class_name DataPath
 ## The value at [param path], or [param fallback] where the path leads nowhere.
 static func at(root: Variant, path: Array, fallback: Variant = null) -> Variant:
 	var node: Variant = root
-	for key in path:
+	for key: Variant in path:
 		if not _has(node, key):
 			return fallback
 		node = node[key]
@@ -27,7 +27,7 @@ static func at(root: Variant, path: Array, fallback: Variant = null) -> Variant:
 ## Whether [param path] leads to a value.
 static func has(root: Variant, path: Array) -> bool:
 	var node: Variant = root
-	for key in path:
+	for key: Variant in path:
 		if not _has(node, key):
 			return false
 		node = node[key]
@@ -38,8 +38,8 @@ static func has(root: Variant, path: Array) -> bool:
 ## made on the way down; an index must be one the list has, or one past its end (an append).
 static func put(root: Variant, path: Array, value: Variant) -> Variant:
 	if path.is_empty():
-		return _copy(value)
-	var out: Variant = _copy(root)
+		return copy(value)
+	var out: Variant = copy(root)
 	if not (out is Dictionary or out is Array):
 		out = {}
 	var node: Variant = out
@@ -47,7 +47,7 @@ static func put(root: Variant, path: Array, value: Variant) -> Variant:
 		var key: Variant = path[i]
 		if not _has(node, key):
 			if not (node is Dictionary):
-				return _copy(root)             # a list cannot grow a map in its middle
+				return copy(root)             # a list cannot grow a map in its middle
 			node[key] = {}
 		node = node[key]
 	var last: Variant = path[path.size() - 1]
@@ -55,21 +55,21 @@ static func put(root: Variant, path: Array, value: Variant) -> Variant:
 		var arr: Array = node
 		var i := int(last)
 		if typeof(last) != TYPE_INT or i < 0 or i > arr.size():
-			return _copy(root)
+			return copy(root)
 		if i == arr.size():
-			arr.append(_copy(value))
+			arr.append(copy(value))
 		else:
-			arr[i] = _copy(value)
+			arr[i] = copy(value)
 	elif node is Dictionary:
-		node[last] = _copy(value)
+		node[last] = copy(value)
 	else:
-		return _copy(root)
+		return copy(root)
 	return out
 
 
 ## [param root] without what is at [param path]: a key erased, a list's item removed.
 static func cut(root: Variant, path: Array) -> Variant:
-	var out: Variant = _copy(root)
+	var out: Variant = copy(root)
 	if path.is_empty() or not has(out, path):
 		return out
 	var node: Variant = at(out, path.slice(0, path.size() - 1))
@@ -86,7 +86,7 @@ static func cut(root: Variant, path: Array) -> Variant:
 static func insert(root: Variant, path: Array, index: int, item: Variant) -> Variant:
 	var list: Variant = at(root, path)
 	var arr: Array = (list as Array).duplicate(true) if list is Array else []
-	arr.insert(clampi(index, 0, arr.size()), _copy(item))
+	arr.insert(clampi(index, 0, arr.size()), copy(item))
 	return put(root, path, arr)
 
 
@@ -94,7 +94,7 @@ static func insert(root: Variant, path: Array, index: int, item: Variant) -> Var
 static func move(root: Variant, path: Array, from: int, to: int) -> Variant:
 	var list: Variant = at(root, path)
 	if not (list is Array) or from < 0 or from >= (list as Array).size():
-		return _copy(root)
+		return copy(root)
 	var arr: Array = (list as Array).duplicate(true)
 	var item: Variant = arr[from]
 	arr.remove_at(from)
@@ -107,7 +107,7 @@ static func move(root: Variant, path: Array, from: int, to: int) -> Variant:
 static func strings(v: Variant) -> PackedStringArray:
 	var out := PackedStringArray()
 	var items: Array = v if v is Array else (Array((v as String).split(",")) if v is String else [])
-	for x in items:
+	for x: Variant in items:
 		var t := str(x).strip_edges()
 		if not t.is_empty():
 			out.append(t)
@@ -123,7 +123,7 @@ static func same(a: Variant, b: Variant) -> bool:
 	if a is Dictionary and b is Dictionary:
 		if (a as Dictionary).size() != (b as Dictionary).size():
 			return false
-		for k in a:
+		for k: Variant in a:
 			if not (b as Dictionary).has(k) or not same(a[k], b[k]):
 				return false
 		return true
@@ -145,7 +145,8 @@ static func _has(node: Variant, key: Variant) -> bool:
 	return false
 
 
-static func _copy(v: Variant) -> Variant:
+## A deep copy of [param v] where it is a Dictionary or an Array, else [param v] itself.
+static func copy(v: Variant) -> Variant:
 	if v is Dictionary:
 		return (v as Dictionary).duplicate(true)
 	if v is Array:

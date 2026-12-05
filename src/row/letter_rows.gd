@@ -43,7 +43,7 @@ var _parts_rows: PartRows = null # the Format card's generic rows the desk's are
 static func for_note(ctx: Dictionary) -> LetterRows:
 	var card := LetterRows.new()
 	card._panel = ctx.get("workspace") as ReadingPanel
-	var doc = card._panel.doc_source() if card._panel != null else null
+	var doc: DocSource = card._panel.doc_source() if card._panel != null else null
 	if card._panel != null:
 		card._panel.walk = Walk.new(card)
 		card._panel.publish = Publish.new(card)
@@ -130,7 +130,7 @@ func document() -> Dictionary:
 	var ink := _step.sketches.ink()
 	var svgs := _step.laid_out(body, LetterScript.records_of(ink))
 	var pictures := {}
-	for im in LetterPart.pictures_in(body):
+	for im: Variant in LetterPart.pictures_in(body):
 		var path := Illustrations.path_for(String((im as Dictionary)["key"]))
 		if not path.is_empty():
 			pictures[String(im["key"])] = ProjectSettings.globalize_path(path)

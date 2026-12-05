@@ -30,7 +30,7 @@ func shelves() -> Array:
 
 func offers() -> Array:
 	var out: Array = []
-	for e in SoundLibrary.entries():
+	for e: Variant in SoundLibrary.entries():
 		var ed: Dictionary = e
 		var name := String(ed.get("name", ""))
 		var p: Dictionary = ed["patch"]

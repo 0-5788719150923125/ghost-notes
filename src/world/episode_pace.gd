@@ -27,8 +27,8 @@ func paced_end(i: int, start: float, end: float) -> float:
 func early(i: int) -> float:
 	var a: Dictionary = pen._actions[i]
 	var after := int(a.get("after", 0))
-	var first = pen._word_t0(after)
-	var soonest = pen._word_t0(maxi(after - int(PenPace.AHEAD_MOST), 0))
+	var first: Variant = pen._word_t0(after)
+	var soonest: Variant = pen._word_t0(maxi(after - int(PenPace.AHEAD_MOST), 0))
 	if first == INF or soonest == INF:
 		return 0.0
 	return maxf(pen._due(i, first) - pen._lead_of(i) - soonest, 0.0)
@@ -84,8 +84,8 @@ func way(i: int, start: float) -> Dictionary:
 	var own: PackedInt32Array = a.get("own", PackedInt32Array())
 	var said: Array = []
 	for k in own:
-		var t0 = pen._word_t0(k)
-		var t1 = pen._word_t1(k)
+		var t0: Variant = pen._word_t0(k)
+		var t1: Variant = pen._word_t1(k)
 		said.append(Vector2(t0, t1) if t0 < INF and t1 < INF else Vector2(INF, INF))
 	var before := PackedFloat32Array()
 	var first := own[0] if not own.is_empty() else int(a.get("after", 0))

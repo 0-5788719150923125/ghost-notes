@@ -33,7 +33,7 @@ func skip_reason() -> String:
 		return "headless"
 	# by its node, not its name: a `--script` run compiles this before the autoloads exist
 	var st: Node = get_tree().root.get_node_or_null("Settings") if is_inside_tree() else null
-	if st == null or bool(st.is_read_only()):
+	if st == null or bool(st.call(&"is_read_only")):
 		return "a read-only process"
 	if not FileAccess.file_exists(SCRIPT):
 		return "no docs.py in this checkout"

@@ -162,10 +162,10 @@ func release_stage_left(who: StringName) -> void:
 
 func _apply_stage() -> void:
 	var want := 0.0
-	for v in _stage_claims.values():
+	for v: Variant in _stage_claims.values():
 		want = maxf(want, float(v))
 	var left := 0.0
-	for v in _left_claims.values():
+	for v: Variant in _left_claims.values():
 		left = maxf(left, float(v))
 	if is_equal_approx(want, stage_bottom) and is_equal_approx(left, stage_left):
 		return
@@ -175,7 +175,7 @@ func _apply_stage() -> void:
 
 func _apply_inset() -> void:
 	var want := 0.0
-	for v in _bottom_claims.values():
+	for v: Variant in _bottom_claims.values():
 		want = maxf(want, float(v))
 	if is_equal_approx(want, bottom_inset):
 		return
@@ -188,11 +188,24 @@ func _apply_suppression() -> void:
 	_export_suppressed(not _export_claims.is_empty())
 
 
+## The exporter and the session's feedback console, from a shell with furniture ([Chrome]); null from one with none.
+var exporter: Node
+var feedback: Node
+
+
 ## The feedback console for the session that is up: made on the first ask, the same one on every ask
 ## after, and wired to the Assistant by the shell that has both ([Chrome]). Null from a shell with no
 ## furniture.
 func attach_feedback() -> Node:
 	return null
+
+
+## Tear down the per-session console (the persistent pieces stay). Callers own the don't-yank-it-while-open
+## courtesy (see main._end_session).
+func detach_feedback() -> void:
+	if feedback != null and is_instance_valid(feedback):
+		feedback.queue_free()
+	feedback = null
 
 
 ## The transport is the shell's furniture: a workspace whose clock is its own (Masking's clip) hands it
@@ -305,7 +318,7 @@ func row_button(who: StringName, b: Button) -> void:
 	b.size_flags_vertical = Control.SIZE_SHRINK_END
 	row.add_child(b)
 	var at := 0
-	for k in ROW_ORDER:
+	for k: Variant in ROW_ORDER:
 		if k == who:
 			break
 		if _row_buttons.has(k) and is_instance_valid(_row_buttons[k]):
@@ -426,7 +439,7 @@ func register_panel(who: StringName, close: Callable) -> void:
 func panel_opened(who: StringName) -> void:
 	if _panel_closers.has(who):
 		_panels_open[who] = true
-	for k in _panel_closers.keys():
+	for k: Variant in _panel_closers.keys():
 		if k != who and _panels_open.get(k, false):
 			_panels_open[k] = false
 			(_panel_closers[k] as Callable).call()
@@ -439,7 +452,7 @@ func panel_closed(who: StringName) -> void:
 
 ## Is any panel open above the row? The export's progress line steps aside while one is.
 func panel_open() -> bool:
-	for k in _panels_open:
+	for k: Variant in _panels_open:
 		if _panels_open[k]:
 			return true
 	return false
@@ -465,7 +478,8 @@ func furniture_alpha() -> float:
 ## [constant STILL] is resting.
 func _on_window_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion or event is InputEventScreenDrag:
-		var p: Vector2 = event.position
+		var p: Vector2 = (event as InputEventMouse).position if event is InputEventMouse \
+			else (event as InputEventScreenDrag).position
 		if _rest_at != Vector2.INF and p.distance_to(_rest_at) <= STILL:
 			return
 		_rest_at = p
@@ -508,7 +522,7 @@ func _watch(delta: float) -> void:
 ## that names this class, and a `Spectrum` here would not compile.
 func _stays_up() -> bool:
 	var transport := get_node_or_null(^"/root/Spectrum")
-	if transport == null or not transport.transport_playing() or transport.waiting():
+	if transport == null or not bool(transport.call(&"transport_playing")) or bool(transport.call(&"waiting")):
 		return true
 	if panel_open() or stage_bottom > 0.0 or not _holds.is_empty():
 		return true

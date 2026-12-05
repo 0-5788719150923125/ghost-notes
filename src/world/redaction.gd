@@ -63,7 +63,7 @@ func cover(runs: Array, glass: MeshInstance3D, curve: float, cam: Camera3D, now:
 	var follow := 1.0 - exp(-maxf(dt, 0.0) / LAG)
 	var next := {}
 	boxes = []
-	for g in groups(runs):
+	for g: Dictionary in groups(runs):
 		var key := int(g["key"])
 		while next.has(key):
 			# the same words in the same column twice: each its own box
@@ -102,7 +102,7 @@ func cover(runs: Array, glass: MeshInstance3D, curve: float, cam: Camera3D, now:
 		box["aspect"] = r.size.x / r.size.y
 		boxes.append(box)
 	_eased = next
-	for key in _cracks.keys():
+	for key: Variant in _cracks.keys():
 		if not next.has(key):
 			_cracks.erase(key)
 	_push()
@@ -145,7 +145,7 @@ func _push() -> void:
 
 
 func _draw() -> void:
-	for b in boxes:
+	for b: Variant in boxes:
 		draw_colored_polygon(corners(b), Color.WHITE)
 
 
@@ -155,7 +155,7 @@ static func corners(b: Dictionary) -> PackedVector2Array:
 	var h: Vector2 = b["half"]
 	var a := float(b["angle"])
 	var out := PackedVector2Array()
-	for k in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+	for k: Variant in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
 		out.append(c + (h * (k as Vector2)).rotated(a))
 	return out
 
@@ -188,7 +188,7 @@ static func inside(b: Dictionary, p: Vector2, grow := 0.0) -> bool:
 ## matches are one box): `{rect, key}` and the run's own fields.
 static func groups(runs: Array) -> Array:
 	var out: Array = []
-	for r in runs:
+	for r: Variant in runs:
 		var line := float(r["line"])
 		var q: Rect2 = r["rect"]
 		var mid := q.get_center().y
@@ -203,7 +203,7 @@ static func groups(runs: Array) -> Array:
 			for j in range(i + 1, out.size()):
 				var a: Rect2 = out[i]["rect"]
 				var b: Rect2 = out[j]["rect"]
-				if a.intersects(b) and out[i].get("glass") == out[j].get("glass"):
+				if a.intersects(b) and (out[i] as Dictionary).get("glass") == (out[j] as Dictionary).get("glass"):
 					var m: Dictionary = (out[i] as Dictionary).duplicate()
 					m["rect"] = a.merge(b)
 					m["key"] = hash([out[i]["key"], out[j]["key"]])

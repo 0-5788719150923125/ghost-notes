@@ -111,7 +111,7 @@ func _draw() -> void:
 	draw_rect(r, Color(1, 1, 1, 0.12), false, 1.0)
 	var ny := _to_px(0.0, neutral).y
 	draw_dashed_line(Vector2(PAD, ny), Vector2(size.x - PAD, ny), Color(1, 1, 1, 0.25), 1.0, 4.0)
-	for name in pins:
+	for name: Variant in pins:
 		var px := _to_px(float(pins[name]), neutral).x
 		draw_line(Vector2(px, PAD), Vector2(px, size.y - PAD), Color(1, 0.85, 0.4, 0.18), 1.0)
 	var line := PackedVector2Array()
@@ -126,7 +126,7 @@ func _draw() -> void:
 		draw_circle(at, 4.5, Color(1, 0.85, 0.4) if pinned else Color(0.55, 0.85, 1.0))
 		draw_arc(at, 4.5, 0.0, TAU, 16, Color(0, 0, 0, 0.6), 1.0)
 	if _font != null:
-		for m in marks:
+		for m: Variant in marks:
 			draw_string(_font, Vector2(_to_px(float(m[0]), lo).x + 2.0, size.y - 2.0), String(m[1]), HORIZONTAL_ALIGNMENT_LEFT,
 				-1, 9,
 				Color(1, 1, 1, 0.4))

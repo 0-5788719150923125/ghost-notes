@@ -73,7 +73,7 @@ static func _read(at: String) -> Dictionary:
 		return {}
 	var kind := TEXTURE if (d as Dictionary).get("kind") == TEXTURE else ORNAMENT
 	var versions: Array = []
-	for v in ((d as Dictionary).get("versions", []) if (d as Dictionary).get("versions") is Array else []):
+	for v: Variant in ((d as Dictionary).get("versions", []) if (d as Dictionary).get("versions") is Array else []):
 		if v is Dictionary and (v as Dictionary).get("code") is String:
 			versions.append({"code": String((v as Dictionary)["code"]).left(Ornaments.LONGEST),
 				"said": Props._text((v as Dictionary).get("said", ""), 400)})
@@ -88,7 +88,7 @@ static func find(name: String, kind := "") -> Dictionary:
 	var want := name.strip_edges().to_lower()
 	if want.is_empty():
 		return {}
-	for e in entries():
+	for e: Variant in entries():
 		if String((e as Dictionary)["name"]).to_lower() == want:
 			return e if kind.is_empty() or String((e as Dictionary)["kind"]) == kind else {}
 	return {}
@@ -97,7 +97,7 @@ static func find(name: String, kind := "") -> Dictionary:
 ## Every [param kind] kept that has been made, as an agent is told of them: each `{name, words}`.
 static func listing(kind := ORNAMENT) -> Array:
 	var out: Array = []
-	for e in entries():
+	for e: Variant in entries():
 		if not String((e as Dictionary)["code"]).is_empty() and String((e as Dictionary)["kind"]) == kind:
 			out.append({"name": String((e as Dictionary)["name"]), "words": String((e as Dictionary)["words"])})
 	return out

@@ -131,7 +131,7 @@ static func make(name: String) -> GhostScene:
 		return GhostScene.declared(name)
 	if path.is_empty():
 		return null
-	var scene := (load(path) as Script).new() as GhostScene
+	var scene := (load(path) as GDScript).new() as GhostScene
 	scene.scene_name = name
 	return scene
 
@@ -148,9 +148,9 @@ static func script_of(name: String) -> Script:
 
 
 ## What the scene [param name] can be told, as rows a form builds from ([SchemaForm]): each of its
-## settings ([method GhostScene.fields_of]) a pick among its options by name, the first ("")
-## leaving it to the seed, or, for a rolled number, a number or narrower range with its own range
-## shown while unset. Shown under a storyboard entry, written into its `set`.
+## settings ([method GhostScene.fields_of]) a `choice` among its options by name, the first ("")
+## leaving it to the seed, or, for a rolled number (any setting not a choice), a `sampled` number or
+## narrower range with its own range shown while unset. Shown under a storyboard entry, written into its `set`.
 static func fields_of(name: String) -> Dictionary:
 	var d := GhostScene.declaration_named(name)
 	var script := script_of(name)
@@ -159,20 +159,20 @@ static func fields_of(name: String) -> Dictionary:
 	var table := func(t: String) -> Array: return GhostScene.table_in(d, t) if not d.is_empty() else GhostScene.table_of(script, t)
 	var out := {}
 	var fields := GhostScene.fields_in(d) if not d.is_empty() else GhostScene.fields_of(script)
-	for key in fields:
+	for key: Variant in fields:
 		var row: Dictionary = fields[key]
-		if String(row.get("type", "")) == "num":
+		if String(row.get("type", "")) != "choice":
 			var r: Array = row.get("range", [])
-			out[key] = {"label": row["label"], "type": "num", "default": r,
+			out[key] = {"label": row["label"], "type": "sampled", "default": r,
 				"blurb": String(row["blurb"]) + " A number or a narrower range (lo..hi); unset, the seed draws one from %s..%s."
 					% [str(r[0]), str(r[1])]}
 			continue
 		var names: Array = table.call(String(row.get("names", "")))
 		var shown: Array = [""]
-		for o in table.call(String(row.get("options", ""))):
+		for o: Variant in table.call(String(row.get("options", ""))):
 			var said := str(names[int(o)]) if not names.is_empty() else str(o)
 			if not shown.has(said):
 				shown.append(said)
-		out[key] = {"label": row["label"], "type": "enum", "options": shown, "default": "",
+		out[key] = {"label": row["label"], "type": "choice", "options": shown, "default": "",
 			"blurb": String(row["blurb"]) + " Unset, the seed draws one."}
 	return out

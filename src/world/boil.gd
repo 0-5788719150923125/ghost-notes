@@ -102,7 +102,7 @@ static func bubbles(key: int, t0: float, t1: float, boil_at: Callable, across: f
 ## from rising to breaking it is (`phase`, 0 to 1) - at most [param most], the biggest first.
 static func showing(key: int, t: float, boil_at: Callable, across: float, most: int) -> Array:
 	var out: Array = []
-	for bb in bubbles(key, t, t + seen(R_ROLLING), boil_at, across):
+	for bb: Variant in bubbles(key, t, t + seen(R_ROLLING), boil_at, across):
 		var bd: Dictionary = bb
 		var life := seen(float(bd["r"]))
 		var phase := 1.0 - (float(bd["t"]) - t) / life
@@ -110,7 +110,7 @@ static func showing(key: int, t: float, boil_at: Callable, across: float, most: 
 			bd["phase"] = phase
 			out.append(bd)
 	# ...and those just broken, their ring running out
-	for bb in bubbles(key, t - 0.25, t, boil_at, across):
+	for bb: Variant in bubbles(key, t - 0.25, t, boil_at, across):
 		var bd: Dictionary = bb
 		bd["phase"] = 1.0 + (t - float(bd["t"])) / 0.25
 		out.append(bd)

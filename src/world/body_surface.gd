@@ -99,7 +99,7 @@ static func shake(hits: Array, n: int, row: Array) -> PackedFloat32Array:
 	for i in n:
 		var t := float(i) / Gesture.RATE
 		var a := 0.0
-		for h in hits:
+		for h: Variant in hits:
 			var since := t - float(h["t"])
 			if since > 0.0 and since < float(row[1]) * 6.0:
 				a += float(h["speed"]) * float(row[2]) * exp(-since / float(row[1])) * sin(TAU * float(row[0]) * since)
@@ -123,7 +123,7 @@ func work_tick(t: float, solver: bool) -> void:
 ## about where it stood when the set landed, rolled as its row says (`roll`, of its tip). The rigs it sways are taken as they
 ## stand the first time a set is told ([method bases]).
 func sway(stood: Dictionary, things: Dictionary, by: Dictionary) -> void:
-	for role in bases(stood, things):
+	for role: Variant in bases(stood, things):
 		var a := float(by.get(role, 0.0))
 		(_rigs[role] as PropRig).node.transform = (_bases[role] as Transform3D) \
 			* Transform3D(Basis.from_euler(Vector3(a, 0.0, a * float(_rolls[role]))), Vector3.ZERO)
@@ -137,7 +137,7 @@ func bases(stood: Dictionary, things: Dictionary) -> Dictionary:
 		_bases = {}
 		_rolls = {}
 		_rigs = stood["rigs"]
-		for k in things:
+		for k: Variant in things:
 			var role := String((things[k] as Dictionary).get("shakes", ""))
 			if not role.is_empty() and _rigs.has(role) and not _bases.has(role):
 				_bases[role] = (_rigs[role] as PropRig).node.transform
@@ -147,7 +147,7 @@ func bases(stood: Dictionary, things: Dictionary) -> Dictionary:
 
 ## How rig [param role] rolls as it sways: the `roll` of the first thing that sways it.
 static func _roll_of(things: Dictionary, role: String) -> float:
-	for k in things:
+	for k: Variant in things:
 		if String((things[k] as Dictionary).get("shakes", "")) == role:
 			return float((things[k] as Dictionary).get("roll", 0.0))
 	return 0.0

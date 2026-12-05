@@ -80,7 +80,7 @@ static func check(code: String, of := ORNAMENT) -> String:
 		return "it is %d characters long; %s is at most %d" % [code.length(), noun, LONGEST]
 	if body.contains("#"):
 		return "it has a `#`: %s includes and defines nothing" % noun
-	for w in BANNED:
+	for w: Variant in BANNED:
 		if RegEx.create_from_string("\\b%s\\b" % w).search(body) != null:
 			return "it uses `%s`, which %s may not" % [w, noun]
 	for m in RegEx.create_from_string("\\b[A-Z][A-Z0-9_]{1,}\\b").search_all(body):
@@ -214,7 +214,7 @@ static func describe(of := ORNAMENT) -> String:
 		lines.append("It is laid out in cells round the part, as wide round it as they are tall: `p` is where the point is in its cell, x and y from -0.5 to 0.5, (0, 0) the middle, y up the part; `cell` which cell (its column round the part, its row up it, whole numbers); `uv` where it is round the part and up the ornament's band, 0 to 1 each; `s` the part's own number, 0 to 1.")
 		lines.append("It returns vec2(relief, paint): relief 0 to 1 how far the surface stands out there (0 the plain surface), paint 0 to 1 where an ornament's color is laid (paint or inlay; with no color the relief alone shows). Keep shapes inside the cell where they should join their neighbors, so the pattern runs on unbroken.")
 	lines.append("Beside GLSL's math (sin, cos, atan, length, abs, fract, floor, mod, mix, clamp, smoothstep, step, min, max, pow, sqrt, dot) it may call:")
-	for k in HELPERS:
+	for k: Variant in HELPERS:
 		lines.append("- %s: %s" % [Registry.label(HELPERS, k), Registry.blurb(HELPERS, k)])
 	lines.append("It may not use %s, any other name in capitals, or a texture image; at most %d loops, each counting an int up to at most %d (for (int i = 0; i < 8; i++)); at most %d characters." % [
 		", ".join(PackedStringArray(BANNED)), LOOPS, LOOP_MOST, LONGEST])

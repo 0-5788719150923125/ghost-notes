@@ -278,7 +278,7 @@ static func opens_talking(src: String) -> String:
 	var held := "\n\n<!-- quiet: %d -->\n\n" % roundi(minf(total, OPEN_HELD))
 	var out := src.substr(0, at_end) + held + src.substr(at_end)
 	cuts.reverse()
-	for c in cuts:
+	for c: Variant in cuts:
 		out = out.substr(0, int(c[0])) + out.substr(int(c[1]))
 	return out
 
@@ -385,7 +385,7 @@ static func chapters(body: String, words: Array) -> Array:
 	var actions: Array = p["actions"]
 	var names := {}           # an action's index (-1, the intro) -> the name its passage opens with
 	var inside: Array = []
-	for c in p["chapters"]:
+	for c: Variant in p["chapters"]:
 		var d: Dictionary = c
 		var i := int(d["action"])
 		if not bool(d["opens"]):
@@ -405,7 +405,7 @@ static func chapters(body: String, words: Array) -> Array:
 			continue
 		out.append({"t": maxf(0.0, float((placed[k] as Dictionary)["t0"])), "kind": kind,
 			"card": int(a["card"]), "name": String(names.get(k, ""))})
-	for d in inside:
+	for d: Variant in inside:
 		var si := int(d["si"])
 		if si < f.said0.size() and f.said0[si] != ReadingFollower.NO_TIME:
 			out.append({"t": maxf(0.0, f.said0[si]), "kind": "named", "card": 0, "name": String(d["name"])})
@@ -422,7 +422,7 @@ static func chapters(body: String, words: Array) -> Array:
 static func split(script: String) -> Array:
 	var out: Array = []
 	var cur := {"kind": "", "card": 0, "last": 0}
-	for b in ScriptGrammar.blocks(script, ScriptGrammar.grammar("", CardReading), true):
+	for b: Variant in ScriptGrammar.blocks(script, ScriptGrammar.grammar("", CardReading), true):
 		var blk: Dictionary = b
 		if String(blk["kind"]) == "table":
 			cur = {"kind": String(blk["verb"]), "card": int(blk["card"]), "last": int(blk["last"])}
@@ -434,7 +434,7 @@ static func split(script: String) -> Array:
 
 static func compose(passages: Array) -> String:
 	var parts := PackedStringArray()
-	for p in passages:
+	for p: Variant in passages:
 		var kind := String((p as Dictionary).get("kind", ""))
 		var card := int((p as Dictionary).get("card", 0))
 		var last := int((p as Dictionary).get("last", card))

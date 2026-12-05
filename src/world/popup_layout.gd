@@ -79,7 +79,7 @@ func build(source: String, image_size: Callable, title_override := "") -> void:
 static func scenes_of(blocks: Array) -> Array:
 	var out: Array = []
 	var cur := {}
-	for b in blocks:
+	for b: Dictionary in blocks:
 		var kind := String((b as Dictionary)["kind"])
 		if kind == "image":
 			if cur.is_empty() or not (cur["text"] as Array).is_empty():
@@ -111,7 +111,7 @@ func _scene(sc: Dictionary, first: bool, index: int) -> void:
 		push_warning("ghost: a pop-up spread stands %d pop-ups at most; %d are left lying" % [MOST_PIECES,
 			pops.size() - MOST_PIECES])
 	var stand: Array = []
-	for b in pops.slice(0, MOST_PIECES):
+	for b: Variant in pops.slice(0, MOST_PIECES):
 		stand.append({"key": String(b["key"]), "prompt": String(b["prompt"])})
 	pieces[s] = stand
 	var art: Array = sc["art"]
@@ -207,7 +207,7 @@ func _spread_open() -> int:
 ## The scene's words as set from where the column stands.
 func _set_text(sc: Dictionary, first: bool) -> void:
 	var no_indent := true
-	for b in sc["text"]:
+	for b: Dictionary in sc["text"]:
 		_speaker = String(b.get("speaker", ""))
 		match String(b["kind"]):
 			"heading":
@@ -306,7 +306,7 @@ func _back_matter(blocks: Array) -> void:
 	_back = true
 	body_fs = BACK_FS
 	back_from = _spread_open()
-	for b in blocks:
+	for b: Dictionary in blocks:
 		_speaker = String(b.get("speaker", ""))
 		match String(b["kind"]):
 			"heading":
@@ -329,7 +329,7 @@ func tokens(text: String) -> Array:
 	var c := column(maxi(_p, 0))
 	var room := (c.y - c.x) * 0.96
 	var split: Array = []
-	for t in out:
+	for t: Variant in out:
 		var tx := String((t as Dictionary)["text"])
 		var em := int((t as Dictionary)["emph"])
 		if face(em).get_string_size(tx, HORIZONTAL_ALIGNMENT_LEFT, -1, body_fs).x <= room:
@@ -386,5 +386,5 @@ func _finish() -> void:
 		scene_of.append(-1)
 	while briefs.size() < spreads():
 		briefs.append("")
-	for pg in pages:
+	for pg: Variant in pages:
 		(pg as Dictionary)["folio"] = 0

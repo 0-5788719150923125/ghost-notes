@@ -156,7 +156,7 @@ static func lend_symbol_fonts() -> void:
 		return
 	var have := OS.get_system_fonts()
 	var lent: Array[Font] = []
-	for family in SYMBOL_FONTS:
+	for family: Variant in SYMBOL_FONTS:
 		if not have.has(family):
 			continue
 		var f := SystemFont.new()

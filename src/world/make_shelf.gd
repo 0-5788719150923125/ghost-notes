@@ -74,14 +74,14 @@ func offers() -> Array:
 	var now := key_of(_current.call() as Dictionary)
 	var out: Array = []
 	var tip := String((PropMakes.ROLES.get(role, {}) as Dictionary).get("blurb", ""))
-	for k in _draw_keys():
+	for k: Variant in _draw_keys():
 		var built := _built(String(k))
 		var h := built if not built.is_empty() else String(_draw(String(k))[0])
 		out.append({"key": k, "name": PropMakes.name_of(role, choice_of(String(k))),
 			"line": String(own_made.get("line", "")) if not built.is_empty() else library.pictures.size_of(h),
 			"shelf": "drawn", "tip": tip, "picture": library.pictures.image(h), "verbs": _now(now == k)})
 	var held := library.held_by_hash()
-	for o in library.offers():
+	for o: Variant in library.offers():
 		var od: Dictionary = o
 		var shelf := String(od["shelf"])
 		if shelf != "kept" and shelf != "seen":
@@ -186,7 +186,7 @@ func model_of(key: String) -> Dictionary:
 
 func pictured(keys: Array) -> Array:
 	var out := super(keys)
-	for k in keys:
+	for k: Variant in keys:
 		var h := _built(String(k))
 		if not h.is_empty():
 			out.append([h, own_made["maker"], null])

@@ -32,13 +32,13 @@ var _sch: Scheme
 const FIELDS := {
 	"skyline": {"label": "Skyline", "type": "choice", "options": "PROFILES", "default": null,
 		"blurb": "The skyline's profile: a dense downtown of many narrow blocks, a cluster of tall towers, a mix, or a low-rise spread."},
-	"snow_stars": {"label": "Stars with snow", "type": "num", "range": [80, 140], "default": null,
+	"snow_stars": {"label": "Stars with snow", "type": "whole", "range": [80, 140], "default": null,
 		"blurb": "How many stars show in the sky behind the snow, on a snowy night."},
-	"snow": {"label": "Snowflakes", "type": "num", "range": [70, 120], "default": null,
+	"snow": {"label": "Snowflakes", "type": "whole", "range": [70, 120], "default": null,
 		"blurb": "How many snowflakes fall over the skyline, on a snowy night."},
-	"rain": {"label": "Raindrops", "type": "num", "range": [100, 170], "default": null,
+	"rain": {"label": "Raindrops", "type": "whole", "range": [100, 170], "default": null,
 		"blurb": "How many raindrops fall over the skyline, on a rainy night."},
-	"stars": {"label": "Stars", "type": "num", "range": [90, 160], "default": null,
+	"stars": {"label": "Stars", "type": "whole", "range": [90, 160], "default": null,
 		"blurb": "How many stars show over the skyline, on a clear night."},
 }
 

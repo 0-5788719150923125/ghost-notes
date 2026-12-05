@@ -117,7 +117,7 @@ func _init(ep: TableEpisode, sp: Dictionary) -> void:
 
 static func _resumable_rows() -> Dictionary:
 	var out := {}
-	for key in StepGraph.STEPS:
+	for key: Variant in StepGraph.STEPS:
 		if not StepGraph.resumes_of(key).is_empty():
 			out[key] = StepGraph.resumes_of(key)
 	return out
@@ -288,7 +288,7 @@ func _with_asked(step: String, prompt: String) -> String:
 ## All inputs, including pictures and direction: a draft is resumed only against the same episode.
 func _resume_inputs(step: String) -> Dictionary:
 	var out := {}
-	for key in episode.needs(step) + ["direction"]:
+	for key: Variant in episode.needs(step) + ["direction"]:
 		out[String(key)] = episode.digest(String(key))
 	return out
 
@@ -298,14 +298,14 @@ func _legacy_work(dir: String) -> Dictionary:
 	if entries.is_empty() or not FileAccess.file_exists(dir.path_join("prompt.txt")):
 		return {}
 	# No old fingerprint exists: be conservative about inputs edited since the run began.
-	var began := int(entries[0].get("at", 0))
-	for key in episode.needs("acts") + ["direction"]:
+	var began := int((entries[0] as Dictionary).get("at", 0))
+	for key: Variant in episode.needs("acts") + ["direction"]:
 		var path := episode.file_of(String(key))
 		if FileAccess.file_exists(path) and int(FileAccess.get_modified_time(path)) > began:
 			return {}
 	var images := 0
-	for entry in entries:
-		for name in entry.get("images", []):
+	for entry: Dictionary in entries:
+		for name: Variant in entry.get("images", []):
 			images = maxi(images, String(name).trim_prefix("look_").get_basename().to_int())
 	var system := dir.path_join("system.txt")
 	return {"legacy": true, "entries": entries,
@@ -367,7 +367,7 @@ func _submit_text(step: String, p: Dictionary, tier: String, extra: Dictionary =
 		var saved := job.duplicate(true)
 		saved.erase("tools_url")
 		var err := AgentResume.write_json(episode.job_dir(step).path_join(AgentResume.REQUEST), {
-			"version": AgentResume.VERSION, "step": step, "script": t["set"].get_script().resource_path,
+			"version": AgentResume.VERSION, "step": step, "script": ((t["set"] as Object).get_script() as Script).resource_path,
 			"job": saved, "spec": spec, "inputs": _resume_inputs(step), "from": _from.get(step, {}),
 				"output": episode.digest(step)})
 		if not err.is_empty():
@@ -423,7 +423,7 @@ func _plan() -> Dictionary:
 	if not (fixed.get("things", []) as Array).is_empty():
 		var said := PackedStringArray()
 		var to_place := PackedStringArray()
-		for t in fixed["things"]:
+		for t: Variant in fixed["things"]:
 			if not (t is Dictionary):
 				continue
 			if (t as Dictionary).has("at"):
@@ -439,7 +439,7 @@ func _plan() -> Dictionary:
 	var doc: Variant = episode.read_json("skin") if episode.has("skin") else null
 	if doc is Dictionary:
 		var lines := PackedStringArray()
-		for g in (doc as Dictionary).get("designs", []):
+		for g: Variant in (doc as Dictionary).get("designs", []):
 			if not (g is Dictionary):
 				continue
 			var gd: Dictionary = g
@@ -517,7 +517,7 @@ func _make_draw() -> String:
 	# (CardsPart._left_in). The table's alone - no writer is handed a card that was not drawn.
 	var left: Array = []
 	if String(CardsLook.staging_of(plan)["source"]) == "box":
-		for c in deck.slice(n):
+		for c: Variant in deck.slice(n):
 			var card: Dictionary = c
 			left.append({"key": card.get("key", ""), "name": card.get("name", ""), "numeral": card.get("numeral", ""),
 				"group": card.get("group", ""), "series": card.get("series", ""), "meaning": card.get("meaning", "")})
@@ -617,7 +617,7 @@ func _make_image(step: String) -> void:
 		refs.append_array(chain)
 		# What the art director sent back of this card's earlier paintings, every fault once
 		var faults := PackedStringArray()
-		for round in episode.sent_back(k):
+		for round: Variant in episode.sent_back(k):
 			for f in DataPath.strings(round):
 				if not faults.has(f):
 					faults.append(f)
@@ -627,7 +627,7 @@ func _make_image(step: String) -> void:
 	if parts.size() == 3 and String(parts[1]) == "back":
 		# A printing's own back, even when none of its cards happened to be drawn.
 		var name := ""
-		for s in look.get("series", []) if look.get("series") is Array else []:
+		for s: Variant in look.get("series", []) if look.get("series") is Array else []:
 			if s is Dictionary and CardsLook.series_key(String((s as Dictionary).get("name", ""))) == String(parts[2]):
 				name = String((s as Dictionary)["name"])
 				break
@@ -834,7 +834,7 @@ func _reused(step: String, kind: String, entry: Dictionary) -> String:
 ## for none. Its looks must be [param looks], or none be said now ([method StickerLibrary.same_looks]).
 func _earlier(kind: String, name: String, looks: String) -> Dictionary:
 	var list_key := String(TableEpisode.STICKER_PICTURES.find_key(kind))
-	for h in TableEpisode.history(episode.show):
+	for h: Variant in TableEpisode.history(episode.show):
 		var ep := TableEpisode.open(episode.show, int((h as Dictionary)["seed"]))
 		if ep.seed == episode.seed:
 			continue
@@ -853,7 +853,7 @@ func _earlier(kind: String, name: String, looks: String) -> Dictionary:
 ## Pose [param pose] of [param name] as an earlier night drew it, from the very model this night has ([param model], its digest):
 ## {} for none.
 func _earlier_pose(name: String, pose: String, model: String) -> Dictionary:
-	for h in TableEpisode.history(episode.show):
+	for h: Variant in TableEpisode.history(episode.show):
 		var ep := TableEpisode.open(episode.show, int((h as Dictionary)["seed"]))
 		if ep.seed == episode.seed:
 			continue
@@ -889,14 +889,14 @@ func _page_refs(k: int, page: Dictionary) -> Array:
 	var pages: Array = episode.game().get("pages", [])
 	var window := TableEpisode.window_of(pages, k)
 	window.reverse()
-	for j in window:
+	for j: Variant in window:
 		var f := episode.file_of("image:page:%d" % int(j))
 		if not FileAccess.file_exists(f):
 			continue
 		var theirs: Dictionary = pages[int(j) - 1]
 		var shared := PackedStringArray()
 		var others := PackedStringArray()
-		for v in theirs.get("shows", []) if theirs.get("shows") is Array else []:
+		for v: Variant in theirs.get("shows", []) if theirs.get("shows") is Array else []:
 			(shared if mine.has(String(v).strip_edges().to_lower()) else others).append(String(v).strip_edges())
 		out.append({"file": f, "figure": false, "page": true, "name": String(theirs.get("name", "")),
 			"looks": String(theirs.get("looks", "")),
@@ -911,7 +911,7 @@ func _page_refs(k: int, page: Dictionary) -> Array:
 ## The id of page [param k]'s event (1 up) in the session, where its mark stands in the script; -1 where there is none.
 func _page_event(k: int) -> int:
 	var n := 0
-	for e in episode.events_before(""):
+	for e: Variant in episode.events_before(""):
 		if String((e as Dictionary).get("kind", "")) == "picture":
 			n += 1
 			if n == k:
@@ -1096,10 +1096,10 @@ func _make_models(step: String) -> void:
 ## beside the rest, renamed where two differ): the names handed.
 func _earlier_figures(toolset: DioramaTools) -> Array:
 	var want := {}
-	for f in toolset.wanted:
+	for f: Variant in toolset.wanted:
 		want[String((f as Dictionary)["name"]).to_lower()] = String((f as Dictionary)["name"])
 	var handed: Array = []
-	for h in TableEpisode.history(episode.show):
+	for h: Variant in TableEpisode.history(episode.show):
 		var s := int((h as Dictionary)["seed"])
 		if s == episode.seed:
 			continue
@@ -1108,7 +1108,7 @@ func _earlier_figures(toolset: DioramaTools) -> Array:
 			continue
 		var figs: Dictionary = (m as Dictionary)["figures"]
 		var mats: Dictionary = (m as Dictionary).get("materials", {}) if (m as Dictionary).get("materials") is Dictionary else {}
-		for name in figs:
+		for name: Variant in figs:
 			var mine := String(want.get(String(name).to_lower(), ""))
 			if mine.is_empty() or toolset.figures.has(mine) or not (figs[name] is Dictionary):
 				continue
@@ -1135,7 +1135,7 @@ func _heard_so_far(step: String) -> String:
 	for k in range(1, episode.beat_count() + 1):
 		order.append("say:%d" % k)
 	order.append("say:close")
-	for s in order:
+	for s: Variant in order:
 		if String(s) == step:
 			break
 		var heard := FileAccess.get_file_as_string(_heard_file(String(s)))
@@ -1216,7 +1216,7 @@ func _make_face(step: String, look: Dictionary, target: String) -> void:
 		_errors[step] = err
 		return
 	var faults := PackedStringArray()
-	for round in episode.sent_back("face"):
+	for round: Variant in episode.sent_back("face"):
 		for f in DataPath.strings(round):
 			if not faults.has(f):
 				faults.append(f)
@@ -1272,7 +1272,7 @@ func _make_skin_host() -> void:
 		_errors["skin"] = "the table has no surface, or the picture's place on it is lost"
 		return
 	var paints := {}
-	for pd in (PainterTools.scan(tbl as Dictionary)["paints"] as Array):
+	for pd: Variant in (PainterTools.scan(tbl as Dictionary)["paints"] as Array):
 		if not bool((pd as Dictionary)["powder"]) and not bool((pd as Dictionary)["finish"]):
 			paints[String(pd["name"])] = "#" + (pd["color"] as Color).to_html(false)
 	var images := PackedStringArray()
@@ -1338,7 +1338,7 @@ func _land_skin_host(h: Dictionary) -> String:
 	var skin: Dictionary = Skins.skins_of(tbl)[0]
 	var beats := _element_beats(els)
 	var elements: Array = []
-	for e in els:
+	for e: Variant in els:
 		var ed: Dictionary = e
 		var tool := _table_tool(String(ed["tool"]), scanned["tools"])
 		var r: Array = ed["rect"]
@@ -1391,19 +1391,19 @@ static func merged_layer(old: Variant, fresh: Array, layers: Array, layer: int) 
 	var names: Array = layers.map(func(l: Variant) -> String: return String((l as Dictionary).get("name", "")) if l is Dictionary else "")
 	var redone := String(names[layer]) if layer >= 0 and layer < names.size() else ""
 	var stood: Array = []
-	for g in ((old as Dictionary).get("designs", []) if old is Dictionary else []):
+	for g: Variant in ((old as Dictionary).get("designs", []) if old is Dictionary else []):
 		if g is Dictionary:
 			stood = (g as Dictionary).get("elements", [])
 			break
 	var order := func(e: Variant) -> int: return names.find(String((e as Dictionary).get("stage", ""))) if e is Dictionary else -1
 	var out: Array = []
-	for e in stood:
+	for e: Variant in stood:
 		if order.call(e) >= 0 and order.call(e) < layer:
 			out.append(e)
-	for e in fresh:
+	for e: Variant in fresh:
 		if e is Dictionary and String((e as Dictionary).get("stage", "")) == redone:
 			out.append(e)
-	for e in stood:
+	for e: Variant in stood:
 		if order.call(e) > layer:
 			out.append(e)
 	return out
@@ -1444,22 +1444,22 @@ func _element_beats(els: Array) -> Dictionary:
 	var said := _beat_seconds()
 	var ends: Array = []
 	var sum := 0.0
-	for key in keys:
+	for key: Variant in keys:
 		# (...every beat's words, or none: a beat not written yet would be given nothing)
 		if float(said.get(key, 0.0)) <= 0.0:
 			sum = 0.0
 			break
 		sum += float(said.get(key, 0.0))
 	var at_end := 0.0
-	for key in keys:
+	for key: Variant in keys:
 		at_end += float(said.get(key, 0.0)) / sum if sum > 0.0 else 1.0 / float(keys.size())
 		ends.append(at_end)
 	var total := 0.0
-	for e in els:
+	for e: Variant in els:
 		total += float((e as Dictionary)["seconds"]) + RUN_TRIPS
 	var out := {}
 	var at := 0.0
-	for e in els:
+	for e: Variant in els:
 		var ed: Dictionary = e
 		var took := float(ed["seconds"]) + RUN_TRIPS
 		var mid := (at + took * 0.5) / maxf(total, 1e-3)
@@ -1483,7 +1483,7 @@ const RUN_TRIPS := 18.0
 func _beat_seconds() -> Dictionary:
 	var bare := episode.cardless()
 	var out := {}
-	for st in episode.steps():
+	for st: Variant in episode.steps():
 		var step := String(st)
 		if not step.begins_with("say:") or not episode.has(step):
 			continue
@@ -1511,8 +1511,8 @@ static func _table_tool(name: String, tools: Array) -> Dictionary:
 	var swab := name == "bud"
 	var best := {}
 	var bd := INF
-	for pass_ in ([true, false] if swab else [false]):
-		for t in tools:
+	for pass_: Variant in ([true, false] if swab else [false]):
+		for t: Variant in tools:
 			var td: Dictionary = t
 			if String(td["kind"]) != kind or (String(td.get("tip", "")) == PainterTools.SWAB_TIP) != bool(pass_):
 				continue
@@ -1523,7 +1523,7 @@ static func _table_tool(name: String, tools: Array) -> Dictionary:
 		if not best.is_empty():
 			break
 	if best.is_empty():
-		for t in tools:
+		for t: Variant in tools:
 			if String((t as Dictionary)["kind"]) in ["brush", "sponge"] \
 				and (swab or String((t as Dictionary).get("tip", "")) != PainterTools.SWAB_TIP):
 				return t
@@ -1561,7 +1561,7 @@ static func _pot_of_paint(paint: String, paints: Array) -> String:
 		if float(most[k]) > best:
 			best = float(most[k])
 			name = names[k]
-	for p in paints:
+	for p: Variant in paints:
 		if String((p as Dictionary)["name"]) == name:
 			return String((p as Dictionary)["pot"])
 	return ""
@@ -1586,7 +1586,7 @@ func _land_layers(text: String) -> String:
 	var d: Variant = TextGen.extract_json(text)
 	var list: Variant = (d as Dictionary).get("layers", []) if d is Dictionary else []
 	var out: Array = []
-	for l in (list as Array) if list is Array else []:
+	for l: Variant in (list as Array) if list is Array else []:
 		if l is Dictionary and not String((l as Dictionary).get("add", "")).strip_edges().is_empty():
 			out.append({"name": String((l as Dictionary).get("name", "layer %d" % (out.size() + 1))).strip_edges(),
 				"add": String((l as Dictionary)["add"]).strip_edges(), "soft": bool((l as Dictionary).get("soft", false))})
@@ -1646,8 +1646,8 @@ func _make_table() -> void:
 	var lights: Array = []
 	# ...never the things the show keeps on every table, which stand on this one too ([FixedTable])
 	var mine := FixedTable.names(spec.get("fixed", {}) if spec.get("fixed") is Dictionary else {})
-	for e in TableEpisode.archive(episode.show, episode.seed):
-		for n in (e as Dictionary)["things"]:
+	for e: Variant in TableEpisode.archive(episode.show, episode.seed):
+		for n: Variant in (e as Dictionary)["things"]:
 			if not mine.has(String(n).strip_edges().to_lower()):
 				seen.append(n)
 		airs.append_array((e as Dictionary).get("air", []))
@@ -1713,7 +1713,7 @@ func _make_model() -> void:
 	_close_tools("model")
 	DirAccess.remove_absolute(episode.job_dir("model").path_join(ModelTools.SUBMITTED))
 	var earlier: Array = []
-	for e in TableEpisode.archive(episode.show, episode.seed):
+	for e: Variant in TableEpisode.archive(episode.show, episode.seed):
 		if not String((e as Dictionary).get("model", "")).is_empty():
 			earlier.append((e as Dictionary)["model"])
 	var extra := {}
@@ -1745,13 +1745,13 @@ func _make_skin() -> void:
 	DirAccess.remove_absolute(episode.job_dir("skin").path_join(DecoratorTools.SUBMITTED))
 	var surfaces := Skins.skins_of(episode.read_json("table"))
 	var earlier: Array = []
-	for h in TableEpisode.history(episode.show):
+	for h: Variant in TableEpisode.history(episode.show):
 		var s := int((h as Dictionary)["seed"])
 		if s == episode.seed or earlier.size() >= 16:
 			continue
 		var d: Variant = TableEpisode.open(episode.show, s).read_json("skin")
 		if d is Dictionary:
-			for g in (d as Dictionary).get("designs", []):
+			for g: Variant in (d as Dictionary).get("designs", []):
 				if g is Dictionary and not String((g as Dictionary).get("name", "")).is_empty():
 					earlier.append(String((g as Dictionary)["name"]))
 	# ...copying the face painted first, where there is one: shown it as the surface wears it, told its colors
@@ -1804,13 +1804,13 @@ func _land_skin(text: String) -> String:
 		return "the table has no surface to paint (no part with `skin`)"
 	var list: Array = (d as Dictionary)["designs"] if (d as Dictionary).get("designs") is Array else [d]
 	var out: Array = []
-	for g in list:
+	for g: Variant in list:
 		if not (g is Dictionary):
 			continue
 		var gd: Dictionary = g
 		var on := "%s/%s" % [gd.get("thing", ""), gd.get("part", "")]
 		var skin: Dictionary = surfaces[0]
-		for sf in surfaces:
+		for sf: Variant in surfaces:
 			if on.to_lower() == ("%s/%s" % [(sf as Dictionary)["thing"], (sf as Dictionary)["part"]]).to_lower() \
 				or String(gd.get("thing", "")).to_lower() == String((sf as Dictionary)["thing"]).to_lower():
 				skin = sf
@@ -1878,7 +1878,7 @@ static func acts_from_painting(doc: Variant, tbl: Variant, beats: int) -> Dictio
 	if not (doc is Dictionary) or not (tbl is Dictionary):
 		return {}
 	var design: Dictionary = {}
-	for g in (doc as Dictionary).get("designs", []):
+	for g: Variant in (doc as Dictionary).get("designs", []):
 		if g is Dictionary:
 			design = g
 			break
@@ -1894,7 +1894,7 @@ static func acts_from_painting(doc: Variant, tbl: Variant, beats: int) -> Dictio
 		keys.append(str(k))
 	keys.append("close")
 	var acts: Array = []
-	for key in keys:
+	for key: Variant in keys:
 		var run: Array = []
 		var run_of := ""
 		var k := [0]           # (a lambda keeps a number as it was: counted in a list)
@@ -1906,7 +1906,7 @@ static func acts_from_painting(doc: Variant, tbl: Variant, beats: int) -> Dictio
 			var how := String(pl["how"])
 			var paints: PackedStringArray = []
 			var layers: Array = []        # ...and the layers it lays, by the names they keep through a repaint (layers.json)
-			for e in run:
+			for e: Variant in run:
 				var pot := String(((e as Dictionary)["plan"] as Dictionary).get("pot", ""))
 				if not pot.is_empty() and not paints.has(pot):
 					paints.append(pot)
@@ -1926,7 +1926,7 @@ static func acts_from_painting(doc: Variant, tbl: Variant, beats: int) -> Dictio
 					% [how, String(pl["part"]), ", ".join(paints)],
 				"length": "under", "cues": [], "tracks": [track], "layers": layers})
 			run.clear()
-		for e in els:
+		for e: Variant in els:
 			var pl: Dictionary = (e as Dictionary)["plan"]
 			if String(pl.get("beat", "")) != String(key):
 				continue
@@ -1944,8 +1944,8 @@ static func _clearest_liquid(safe: Dictionary) -> String:
 	var mats: Dictionary = safe.get("materials", {})
 	var best := ""
 	var clear := -1.0
-	for t in safe.get("things", []):
-		for pd in PainterTools._leaf_parts((t as Dictionary)["parts"]):
+	for t: Variant in safe.get("things", []):
+		for pd: Variant in PainterTools._leaf_parts((t as Dictionary)["parts"]):
 			var m: Dictionary = mats.get(String((pd as Dictionary).get("material", "")), {})
 			if String(m.get("kind", "")) == "liquid" and float(m.get("clarity", 0.0)) > clear:
 				clear = float(m.get("clarity", 0.0))
@@ -1956,10 +1956,10 @@ static func _clearest_liquid(safe: Dictionary) -> String:
 ## A thing on table [param safe] all of cloth that nothing is taken from: where a tool is dried; "" none.
 static func _towel(safe: Dictionary) -> String:
 	var mats: Dictionary = safe.get("materials", {})
-	for t in safe.get("things", []):
+	for t: Variant in safe.get("things", []):
 		var leaves := PainterTools._leaf_parts((t as Dictionary)["parts"])
 		var cloth := not leaves.is_empty()
-		for pd in leaves:
+		for pd: Variant in leaves:
 			if String((mats.get(String((pd as Dictionary).get("material", "")), {}) as Dictionary).get("kind", "")) != "fabric" \
 				or (pd as Dictionary).has("work"):
 				cloth = false
@@ -2045,7 +2045,7 @@ func say_prompt(who: String) -> Dictionary:
 			images.append({"path": episode.file_of("image:card:%d" % k), "label": label,
 				"flip": bool(c.get("reversed", false))})
 	var names: Array = []
-	for c in _deck():
+	for c: Variant in _deck():
 		names.append(String((c as Dictionary).get("name", "")))
 	# ...and what its painting gets wrong, when the art director could not have it put right
 	var misses: Array = []
@@ -2130,7 +2130,7 @@ func _acts_of(beat: String) -> Array:
 		var all_acts: Variant = episode.read_json("acts")
 		var folded := Skins.folded_coats((all_acts as Dictionary).get("acts", []) if all_acts is Dictionary else [], doc
 			if doc is Dictionary else {})
-		for a in acts:
+		for a: Variant in acts:
 			var natural := Skins.act_natural(a as Dictionary, doc if doc is Dictionary else {}, episode.read_json("table"),
 				FileAccess.file_exists(episode.dir.path_join("face_ref.png")), folded)
 			if natural > 0.0:
@@ -2168,7 +2168,7 @@ func write_script(text: String) -> String:
 			continue
 		if episode.read_text(say).strip_edges() != String(p["text"]):
 			writes[say] = String(p["text"])
-	for say in writes:
+	for say: Variant in writes:
 		var err := episode.write_text(String(say), String(writes[say]))
 		if err.is_empty():
 			err = episode.set_kept(String(say), true)
@@ -2191,7 +2191,7 @@ func readable_script() -> String:
 	if not episode.wants_game():
 		return text
 	var by_id := {}
-	for e in episode.events_before(""):
+	for e: Variant in episode.events_before(""):
 		by_id[int((e as Dictionary).get("id", 0))] = e
 	var rx := RegEx.create_from_string(MARK_RX)
 	var out := ""
@@ -2238,7 +2238,7 @@ func write_game_script(text: String) -> String:
 	var events := episode.events_before("")
 	var by_id := {}
 	var next := 0
-	for e in events:
+	for e: Variant in events:
 		by_id[int((e as Dictionary).get("id", 0))] = e
 		next = maxi(next, int((e as Dictionary).get("id", 0)))
 	# ...every mark but a picture's, in order, as the script stands and as written
@@ -2300,7 +2300,7 @@ func _write_game_words(bare: String, renamed: Dictionary, made: Array, rx: RegEx
 		order.append("say:%d" % k)
 	order.append("say:close")
 	var files: Array = []
-	for st in order:
+	for st: Variant in order:
 		if FileAccess.file_exists(episode.events_file(String(st))):
 			files.append(episode.events_file(String(st)))
 	if not renamed.is_empty() or not made.is_empty():
@@ -2308,7 +2308,7 @@ func _write_game_words(bare: String, renamed: Dictionary, made: Array, rx: RegEx
 			var got: Variant = JSON.parse_string(FileAccess.get_file_as_string(String(files[i])))
 			if not (got is Array):
 				continue
-			for e in got:
+			for e: Variant in got:
 				if renamed.has(int((e as Dictionary).get("id", 0))):
 					(e as Dictionary).merge(renamed[int((e as Dictionary)["id"])], true)
 			if i == files.size() - 1:
@@ -2319,7 +2319,7 @@ func _write_game_words(bare: String, renamed: Dictionary, made: Array, rx: RegEx
 				return wrote
 	# ...the words, stretch by stretch: what lies between one stretch's mark and the next is its passage
 	var moves: Array = []
-	for m in choreography(_plan(), _drawn(episode.card_count())):
+	for m: Variant in choreography(_plan(), _drawn(episode.card_count())):
 		var mv: Dictionary = m
 		if not String(mv.get("say", "")).is_empty() \
 			and not (String(mv["kind"]) == "work" and episode.read_text(String(mv["say"])).is_empty()):
@@ -2328,7 +2328,7 @@ func _write_game_words(bare: String, renamed: Dictionary, made: Array, rx: RegEx
 	var mi := 0
 	for m in rx.search_all(bare):
 		if mi < moves.size() and m.get_string(1) == String(moves[mi]["kind"]) and int(m.get_string(2)) \
-			== int(moves[mi].get("card", 0)):
+			== int((moves[mi] as Dictionary).get("card", 0)):
 			starts.append({"say": String(moves[mi]["say"]), "from": m.get_end(), "mark": m.get_start()})
 			mi += 1
 	if starts.size() != moves.size():
@@ -2353,7 +2353,7 @@ func _make_script() -> String:
 			return wrong
 	var n := episode.card_count()
 	var passages: Array = []
-	for m in choreography(_plan(), _drawn(n)):
+	for m: Variant in choreography(_plan(), _drawn(n)):
 		var mv: Dictionary = m
 		var text := episode.read_text(String(mv["say"])) if not String(mv.get("say", "")).is_empty() else ""
 		# (a stretch the game ended before was never played: no mark, no chapter)
@@ -2421,7 +2421,7 @@ static func _work_move(plan: Dictionary, k: int) -> Array:
 ## already on the table - one of 1..[param n].
 static func _then_moves(p: Dictionary, n: int) -> Array:
 	var out: Array = []
-	for m in p.get("then", []) if p.get("then") is Array else []:
+	for m: Variant in p.get("then", []) if p.get("then") is Array else []:
 		var parts := String(m).strip_edges().to_lower().split(" ", false)
 		if parts.size() == 2 and parts[0] in ["tap", "untap"] and parts[1].is_valid_int() \
 				and int(parts[1]) >= 1 and int(parts[1]) <= n:
@@ -2616,20 +2616,20 @@ func _land_plan(text: String) -> String:
 	if raw.is_empty():
 		return "the plan has no spread and no beats"
 	var n := raw.size()
-	for q in raw:
+	for q: Variant in raw:
 		if q is Dictionary:
 			pos.append(_land_position(q as Dictionary, pos.size() + 1, n))
 		else:
 			pos.append({"name": _str(q), "asks": ""})
 	spread["name"] = _str(spread.get("name", ""))
-	for k in ["episode_title", "description", "audience", "topic", "premise", "reader_mood", "running_bit", "work_intro",
+	for k: Variant in ["episode_title", "description", "audience", "topic", "premise", "reader_mood", "running_bit", "work_intro",
 		"work_close", "build", "painted"]:
 		plan[k] = _str(plan.get(k, ""))
 	plan["episode_title"] = not_shouted(String(plan["episode_title"]))
 	plan["game"] = plan.get("game") == true
 	plan["table_note"] = _str(plan.get("table_note", ""))
 	plan["beat_word"] = beat_word_of(plan.get("beat_word", ""))
-	for k in ["tags", "habits"]:
+	for k: Variant in ["tags", "habits"]:
 		plan[k] = Array(DataPath.strings(plan.get(k, [])))
 	spread["positions"] = pos
 	plan["spread"] = spread
@@ -2676,7 +2676,7 @@ func _land_plan(text: String) -> String:
 	# The table needs the full collection's size and printing mix, including cards never drawn.
 	var inventory: Array = plan.get("deck", []) if bool(spec.get("chooses", false)) else _deck()
 	var printings := {}
-	for card in inventory:
+	for card: Variant in inventory:
 		var name := CardsLook.series_of(plan["look"], card as Dictionary)
 		printings[name] = int(printings.get(name, 0)) + 1
 	plan["inventory"] = {"count": inventory.size(), "printings": printings}
@@ -2707,8 +2707,8 @@ func _land_beats(plan: Dictionary) -> String:
 	if plan.get("game") == true:
 		raw = []
 		for k in clampi(int(plan.get("scenes", 6)), 1, BEATS_MOST):
-			raw.append({"name": "Part %d" % (k + 1), "asks": ""})
-	for q in raw if raw is Array else []:
+			(raw as Array).append({"name": "Part %d" % (k + 1), "asks": ""})
+	for q: Variant in raw if raw is Array else []:
 		if pos.size() >= BEATS_MOST:
 			break
 		if q is Dictionary:
@@ -2723,7 +2723,7 @@ func _land_beats(plan: Dictionary) -> String:
 		return "the plan has no beats"
 	plan.erase("beats")
 	plan["spread"] = {"name": "", "positions": pos}
-	for k in ["episode_title", "description", "audience", "topic", "premise", "reader_mood", "running_bit", "work_intro",
+	for k: Variant in ["episode_title", "description", "audience", "topic", "premise", "reader_mood", "running_bit", "work_intro",
 		"work_close", "build", "painted"]:
 		plan[k] = _str(plan.get(k, ""))
 	plan["episode_title"] = not_shouted(String(plan["episode_title"]))
@@ -2735,7 +2735,7 @@ func _land_beats(plan: Dictionary) -> String:
 	# What the episode is made of: built from many small parts ([Assembly]) or not, and how much of it nobody talks through
 	plan["assembly"] = plan.get("assembly") == true
 	plan["quiet"] = TablePrompts.quiet_of(plan)
-	for k in ["tags", "habits"]:
+	for k: Variant in ["tags", "habits"]:
 		plan[k] = Array(DataPath.strings(plan.get(k, [])))
 	plan["look"] = CardsLook.sanitize_look(plan["look"] as Dictionary if plan.get("look") is Dictionary else {})
 	plan["staging"] = CardsLook.staging_of({"staging": {"source": "none"}})
@@ -2772,7 +2772,7 @@ func _make_solve() -> void:
 	_waiting.erase("solve")
 	var problem := episode.problem()
 	var lacks := PackedStringArray()
-	for k in SolverTools.needs_of(problem):
+	for k: Variant in SolverTools.needs_of(problem):
 		if not Provision.ensure(String(k)):
 			lacks.append(String(Deps.entry(String(k)).get("name", k)))
 	if not lacks.is_empty():
@@ -2789,7 +2789,7 @@ func _make_solve() -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	DirAccess.remove_absolute(dir.path_join(SolverTools.SUBMITTED))
 	if int(_tries.get("solve", 0)) == 0:
-		for k in ["notebook", "proof", "runs", "data"]:
+		for k: Variant in ["notebook", "proof", "runs", "data"]:
 			if FileAccess.file_exists(episode.file_of(String(k))):
 				episode.keep_version(String(k), true)
 				DirAccess.remove_absolute(episode.file_of(String(k)))
@@ -2839,7 +2839,7 @@ func _land_solve(handed: String, res: Dictionary, checks: int) -> String:
 func _make_ink() -> void:
 	_waiting.erase("ink")
 	var lacks := PackedStringArray()
-	for k in ["tex", "math_venv"]:
+	for k: Variant in ["tex", "math_venv"]:
 		if not Provision.ensure(k):
 			lacks.append(String(Deps.entry(k).get("name", k)))
 	if not lacks.is_empty():
@@ -2878,7 +2878,7 @@ func _land_ink(h: Dictionary) -> String:
 	if not (answer is Dictionary):
 		return "TeX's layout failed: " + FileAccess.get_file_as_string(String(h["log"])).strip_edges().right(300)
 	var broken := PackedStringArray()
-	for r in (answer as Dictionary).get("items", []):
+	for r: Variant in (answer as Dictionary).get("items", []):
 		if r is Dictionary and not bool((r as Dictionary).get("ok", false)):
 			broken.append("%s: %s" % [String((r as Dictionary).get("id", "")), String((r as Dictionary).get("error", ""))])
 	if not broken.is_empty():
@@ -2894,7 +2894,7 @@ static func notation_in(text: String) -> PackedStringArray:
 	var out := PackedStringArray()
 	var said := Manuscript._rx("<!--[\\s\\S]*?-->").sub(text, "", true)
 	for line in said.split("\n"):
-		for c in NOTATION:
+		for c: Variant in NOTATION:
 			if String(line).contains(c):
 				out.append(String(line).strip_edges().substr(0, 120))
 				break
@@ -2915,7 +2915,7 @@ static func back_only_passed(positions: Array, staging: Dictionary) -> void:
 	var boxed := String(staging.get("source", "deck")) == "box"
 	var kept := 0
 	var stacks := false
-	for q in positions:
+	for q: Variant in positions:
 		var p: Dictionary = q
 		if String(p.get("destination", "")) == "box" and (not boxed or String(p.get("comes", "")) in ["dealt", "swept"]):
 			p.erase("destination")
@@ -2924,7 +2924,7 @@ static func back_only_passed(positions: Array, staging: Dictionary) -> void:
 		stacks = stacks or String(p.get("destination", "")) == "stack"
 	if not boxed or kept == 0:
 		return
-	for q in positions:
+	for q: Variant in positions:
 		var p: Dictionary = q
 		if String(p.get("destination", "")) != "box":
 			continue
@@ -2988,7 +2988,7 @@ func _land_position(q: Dictionary, k: int, n: int) -> Dictionary:
 	if q.get("linger") == true and comment == "none" and comes not in ["dealt", "swept"]:
 		out["linger"] = true
 	var then: Array = []
-	for m in q.get("then", []) if q.get("then") is Array else ([q.get("then")] if q.get("then") is String else []):
+	for m: Variant in q.get("then", []) if q.get("then") is Array else ([q.get("then")] if q.get("then") is String else []):
 		var parts := _str(m).to_lower().split(" ", false)
 		if parts.size() == 2 and parts[0] in ["tap", "untap"] and parts[1].is_valid_int() and int(parts[1]) >= 1 \
 				and int(parts[1]) <= mini(n, k):
@@ -3010,7 +3010,7 @@ func _land_box(v: Variant, n: int) -> Array:
 	var r := TablePrompts.box_range(n)
 	var out: Array = []
 	var keys := {}
-	for c in v if v is Array else []:
+	for c: Variant in v if v is Array else []:
 		var d: Dictionary = c if c is Dictionary else {"name": c}
 		var name := _str(d.get("name", ""))
 		if name.is_empty() or out.size() >= int(r[1]):
@@ -3097,7 +3097,7 @@ func _land_acts(text: String) -> String:
 	var made := Motions.sanitize_acts(d, episode.beat_count())
 	if (made["acts"] as Array).is_empty():
 		return "no act could be kept: %s" % "; ".join(made["notes"])
-	for n in made["notes"]:
+	for n: Variant in made["notes"]:
 		print("ghost: table acts - %s" % String(n))
 	# ...AND the model stands by the end, whatever was written ([method Assembly.with_finish])
 	if episode.wants_model():
@@ -3286,7 +3286,7 @@ static func voice_marks_only(text: String, acts: Array = [], marks := "") -> Str
 ## nothing to a passage whose acts have no such floor, or that gives them room.
 static func fit_silence(text: String, acts: Array, said_word := TablePrompts.SAID_WORD) -> String:
 	var least := 0.0
-	for a in acts:
+	for a: Variant in acts:
 		least += float((a as Dictionary).get("_natural", 0.0)) * SILENCE_FITS
 	if least <= 0.0:
 		return text
@@ -3301,7 +3301,7 @@ static func fit_silence(text: String, acts: Array, said_word := TablePrompts.SAI
 	var mark := "<!-- quiet: %d --> " % roundi(short)
 	# ...before its last sentence, its last words left for after it
 	var at := -1
-	for rx in [". ", "? ", "! "]:
+	for rx: Variant in [". ", "? ", "! "]:
 		at = maxi(at, text.rstrip(" \n").rfind(rx))
 	if at < 0:
 		return mark + text
@@ -3317,7 +3317,7 @@ static func own_voices(text: String, voices: Array, reader := "") -> String:
 	var known := {Manuscript.NARRATOR.to_lower(): Manuscript.NARRATOR}
 	if not reader.is_empty():
 		known[reader.to_lower()] = Manuscript.NARRATOR
-	for v in voices:
+	for v: Variant in voices:
 		known[String(v).to_lower()] = String(v)
 	var cue := Manuscript._rx(Manuscript.SPEAKER)
 	var out := ""

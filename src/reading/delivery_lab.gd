@@ -8,7 +8,7 @@ class_name DeliveryLab
 ## degree and the pitch it draws across its word, its stress; REFINED by a designer who hears it ([DeliveryDesign], [TextRefine]);
 ## and KEPT for every note ([DeliveryLibrary]).
 ##
-## A hand's change is the note's version at once ([method DeliveryVersions.set_hand]: a run of moves is one version, a designer's
+## A hand's change is the note's version at once ([method KeptVersions.set_hand]: a run of moves is one version, a designer's
 ## turn another), heard from the next Test; the versions are picked at the bottom, and "As it comes" says it as the library or the
 ## bank does again. A name of the note's own is named and said what it is here (the agents writing the script are told).
 
@@ -64,7 +64,7 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var pad := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
+	for side: Variant in ["left", "right", "top", "bottom"]:
 		pad.add_theme_constant_override("margin_" + side, 10)
 	bg.add_child(pad)
 	var outer := VBoxContainer.new()
@@ -147,7 +147,7 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	_shape = OptionButton.new()
 	_shape.add_item("Eased in and out")
 	_shape.set_item_metadata(0, "")
-	for k in DeliveryBank.SHAPES:
+	for k: Variant in DeliveryBank.SHAPES:
 		_shape.add_item(String(DeliveryBank.SHAPES[k]["label"]))
 		_shape.set_item_metadata(_shape.item_count - 1, String(k))
 	_shape.tooltip_text = "How much of it holds along the stretch: eased in over its first syllables and let go after (a stretch to its paragraph's end; a closed one is exact), building, fading, swelling, or all at once."
@@ -158,7 +158,7 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.modulate = Color(1, 1, 1, 0.6)
 	col.add_child(hint)
-	for k in DeliveryBank.AXES:
+	for k: Variant in DeliveryBank.AXES:
 		var a: Dictionary = DeliveryBank.AXES[k]
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
@@ -201,7 +201,7 @@ func _init(owner: DeliverySection, name_: String) -> void:
 	arow.add_child(_add_act)
 	arow.add_child(_label("Stress", 12))
 	_emph = OptionButton.new()
-	for t in ["None", "Hit (as italic)", "Hit hard (as bold)"]:
+	for t: Variant in ["None", "Hit (as italic)", "Hit hard (as bold)"]:
 		_emph.add_item(t)
 	_emph.tooltip_text = "Every word stressed as an italic word is, or as a bold one."
 	_emph.item_selected.connect(func(_i: int) -> void: _edited())
@@ -296,7 +296,7 @@ func _fill_voices() -> void:
 	var was := _voice.get_item_text(_voice.selected) if _voice.selected >= 0 else ""
 	_voice.clear()
 	var names: Array = section.cast.cast_dict().keys()
-	for n in names:
+	for n: Variant in names:
 		_voice.add_item(String(n))
 	var i := names.find(was)
 	if i < 0:
@@ -309,10 +309,10 @@ func _fill_voices() -> void:
 ## in with the first where none are written yet.
 func _fill_words() -> void:
 	_pick_words.clear()
-	for l in section.lines_for(delivery):
+	for l: Variant in section.lines_for(delivery):
 		_pick_words.add_item("From the script: " + DeliveryHearing.plain_of(String(l)).strip_edges().left(80))
 		_pick_words.set_item_metadata(_pick_words.item_count - 1, String(l))
-	for l in DeliveryHearing.words_for(delivery):
+	for l: Variant in DeliveryHearing.words_for(delivery):
 		_pick_words.add_item(String(l).left(90))
 		_pick_words.set_item_metadata(_pick_words.item_count - 1, String(l))
 	if _words.text.strip_edges().is_empty() and _pick_words.item_count > 0:
@@ -350,7 +350,7 @@ func load_spec() -> void:
 	_about.text = "%s%s" % [blurb if not blurb.is_empty() else "A delivery of this note's own.",
 		{"tuned": "  Tuned here.", "kept": "  As kept in your library.", "bank": "", "own": "  Nothing shaped yet."}[from]]
 	var axes: Dictionary = _spec.get("axes", {}) if _spec.get("axes") is Dictionary else {}
-	for k in _axes:
+	for k: Variant in _axes:
 		var ce: CurveEdit = _axes[k]
 		ce.points = (axes.get(k, []) as Array).duplicate(true) if axes.get(k) is Array else []
 		ce.queue_redraw()
@@ -370,12 +370,12 @@ func _fill_acts() -> void:
 		c.queue_free()
 	var acts: Dictionary = _spec.get("acts", {}) if _spec.get("acts") is Dictionary else {}
 	var contours: Dictionary = _spec.get("contours", {}) if _spec.get("contours") is Dictionary else {}
-	for a in acts:
+	for a: Variant in acts:
 		_acts_box.add_child(_act_row(String(a), float(acts[a]), contours.get(a, []) as Array if contours.get(a) is Array else []))
 	_add_act.clear()
 	_add_act.add_item("+ An act on the last word")
 	_add_act.set_item_metadata(0, "")
-	for k in DeliveryBank.ACTS:
+	for k: Variant in DeliveryBank.ACTS:
 		if k == "hit" or k == "hit hard" or acts.has(k):
 			continue
 		_add_act.add_item(String(DeliveryBank.ACTS[k]["label"]))
@@ -431,7 +431,7 @@ func _fill_add_act() -> void:
 	_add_act.clear()
 	_add_act.add_item("+ An act on the last word")
 	_add_act.set_item_metadata(0, "")
-	for k in DeliveryBank.ACTS:
+	for k: Variant in DeliveryBank.ACTS:
 		if k == "hit" or k == "hit hard" or on.has(k):
 			continue
 		_add_act.add_item(String(DeliveryBank.ACTS[k]["label"]))
@@ -451,14 +451,14 @@ func _act_added(i: int) -> void:
 func _fill_versions(from: String) -> void:
 	_version.clear()
 	var dir := section.cast.delivery_folder(delivery)
-	var vs := DeliveryVersions.versions(dir)
+	var vs := KeptVersions.versions(dir)
 	if from != "tuned":
 		_version.add_item({"bank": "As it comes", "kept": "As kept", "own": "Nothing shaped"}.get(from, "As it comes"))
 		_version.set_item_metadata(0, -1)
 	for i in vs.size():
-		_version.add_item(DeliveryVersions.label_of(dir, i))
+		_version.add_item(DeliveryLibrary.versions.label_of(dir, i))
 		_version.set_item_metadata(_version.item_count - 1, i)
-		if from == "tuned" and i == DeliveryVersions.used(dir):
+		if from == "tuned" and i == KeptVersions.used(dir):
 			_version.select(_version.item_count - 1)
 	if from != "tuned":
 		_version.select(0)
@@ -470,7 +470,7 @@ func spec_now() -> Dictionary:
 	var axes := {}
 	var brake := {}
 	var was_brake: Dictionary = _spec.get("brake", {}) if _spec.get("brake") is Dictionary else {}
-	for k in _axes:
+	for k: Variant in _axes:
 		var pts: Array = (_axes[k] as CurveEdit).points
 		if pts.is_empty():
 			continue
@@ -487,7 +487,7 @@ func spec_now() -> Dictionary:
 		for n in c.find_children("*", "CurveEdit", true, false):
 			if n.has_meta("contour"):
 				var pts: Array = (n as CurveEdit).points
-				if DeliveryVersions.what({"c": pts}) != DeliveryVersions.what({"c": DeliveryBank.contour_of(act)}):
+				if KeptVersions.what({"c": pts}) != KeptVersions.what({"c": DeliveryBank.contour_of(act)}):
 					contours[act] = pts.duplicate(true)
 	var out := {"axes": axes, "brake": brake, "shape": String(_shape.get_item_metadata(_shape.selected)), "acts": acts,
 		"contours": contours, "emph": _emph.selected}
@@ -497,13 +497,13 @@ func spec_now() -> Dictionary:
 	return out
 
 
-## A hand's change: the controls as they stand made the note's version ([method DeliveryVersions.set_hand]) and said from now on.
+## A hand's change: the controls as they stand made the note's version ([method KeptVersions.set_hand]) and said from now on.
 func _edited() -> void:
 	if _syncing:
 		return
 	var spec := spec_now()
 	var dir := section.cast.delivery_folder(delivery)
-	if DeliveryVersions.set_hand(dir, spec) < 0:
+	if DeliveryLibrary.versions.set_hand(dir, spec) < 0:
 		_say("This session cannot keep the note's versions: the change is shown, not kept.")
 		return
 	_spec = spec
@@ -518,7 +518,7 @@ func _edited() -> void:
 ## A designer's or a picked version made the one the note says: the controls follow.
 func put(spec: Dictionary, note: String, by: String) -> String:
 	var dir := section.cast.delivery_folder(delivery)
-	if DeliveryVersions.add(dir, spec, note, by) < 0:
+	if DeliveryLibrary.versions.add(dir, spec, note, by) < 0:
 		return "this session cannot keep the note's versions"
 	section._entry(delivery)["tuned"] = true
 	section._settle(delivery)

@@ -7,7 +7,7 @@ extends Node
 ##   tests/run_boot_probe.sh tests/legacy/scenes/scene_fields_check.gd 600
 ##
 ##   - rows are whole: a label, a blurb, and either type "choice" with options from a table of the
-##     scene (names for every index option) or type "num" with a low-to-high range;
+##     scene (names for every index option) or a number type ([Types]) with a low-to-high range;
 ##   - told, taken: told an option the seed would not have drawn (a number: the end of its range
 ##     farther from the seed's), the scene comes out as that and differs from the seed's - a number on
 ##     at least one build that draws it (searched over seeds);
@@ -73,7 +73,7 @@ func _run() -> void:
 			settings += 1
 			declared += 0 if GhostScene.declaration_named(s).is_empty() else 1
 			var row: Dictionary = fields[key]
-			if String(row.get("type", "")) == "num":
+			if String(Types.of(String(row.get("type", ""))).get("control", "")) == "number":
 				var n := _number_setting(s, behaviors[s], String(key), row)
 				whole += 1 if n["whole"] else 0
 				taken += 1 if n["taken"] else 0
@@ -124,7 +124,7 @@ func _run() -> void:
 	print("the inspector's rows")
 	var snow := SceneRoster.fields_of("snowfall")
 	_ok(snow.has("snow") and (snow["snow"]["options"] as Array) == ["", "powder", "flurry", "blizzard", "hoar"]
-		and String(snow["snow"]["type"]) == "enum", "unset first, then each option (%s)"
+		and String(snow["snow"]["type"]) == "choice", "unset first, then each option (%s)"
 			% str(snow.get("snow", {}).get("options", [])))
 	var fractal := SceneRoster.fields_of("fractal_zoom")
 	_ok(fractal.has("family") and (fractal["family"]["options"] as Array).has("julia"),
@@ -135,7 +135,7 @@ func _run() -> void:
 	if not first_num.is_empty():
 		var num_rows := SceneRoster.fields_of(String(first_num[0]))
 		var nrow: Dictionary = num_rows.get(first_num[1], {})
-		_ok(String(nrow.get("type", "")) == "num" and nrow.get("default") == first_num[2],
+		_ok(String(nrow.get("type", "")) == "sampled" and nrow.get("default") == first_num[2],
 			"a number's row shows its range while unset (%s.%s: %s)" % [first_num[0], first_num[1], str(nrow.get("default"))])
 
 	print("the control")

@@ -116,11 +116,11 @@ func timeline_items() -> Array:
 		var g: Dictionary = groups[gi]
 		out.append({"label": String(g["label"]), "at": float(g["start"]), "kind": "group", "group": gi})
 		var its: Array = []
-		for l in g["lanes"]:
-			for it in (l as Dictionary)["items"]:
+		for l: Variant in g["lanes"]:
+			for it: Variant in (l as Dictionary)["items"]:
 				its.append(it)
 		its.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) < float(b["at"]))
-		for it in its:
+		for it: Variant in its:
 			out.append({"label": String((it as Dictionary).get("label", "")), "at": float(g["start"])
 				+ float((it as Dictionary)["at"]),
 				"kind": String((it as Dictionary)["kind"]), "group": gi, "item": it})
@@ -356,12 +356,12 @@ func group_at(t: float) -> int:
 static func as_track(g: Dictionary) -> Dictionary:
 	var actors: Array = []
 	var spans: Array = []
-	for l in g.get("lanes", []):
+	for l: Variant in g.get("lanes", []):
 		var lane := String((l as Dictionary)["id"])
 		var who := lane if not lane.is_empty() else "all"
 		if not actors.has(who):
 			actors.append(who)
-		for it in (l as Dictionary)["items"]:
+		for it: Variant in (l as Dictionary)["items"]:
 			var d: Dictionary = it
 			var s := {"action": String(d.get("label", "")), "target": who}
 			if String(d["kind"]) == "flag":
@@ -383,7 +383,7 @@ func _refresh() -> void:
 	_flags = []
 	for i in groups.size():
 		var g: Dictionary = groups[i]
-		for l in g["lanes"]:
+		for l: Variant in g["lanes"]:
 			items += ((l as Dictionary)["items"] as Array).size()
 		_flags.append({"time": float(g["start"]), "kind": 1, "label": String(g["label"]), "group": i,
 			"span": Vector2(float(g["start"]), float(g["start"]) + float(g["length"]))})
@@ -401,7 +401,7 @@ func _refresh() -> void:
 		var g: Dictionary = groups[picked]
 		var tr := as_track(g)
 		_items = []
-		for l in g["lanes"]:
+		for l: Variant in g["lanes"]:
 			_items.append_array((l as Dictionary)["items"])
 		_lanes.read_only = not edit.is_valid()
 		_lanes.set_track(tr["actors"], tr["spans"], float(tr["nominal"]))

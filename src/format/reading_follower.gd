@@ -265,7 +265,7 @@ func place(actions: Array, opening: float, lead: float, tail: float) -> Array:
 		# ...before a silence its passage opens on (`lead`, [method CardReading.quiet_at_start]): set
 		# against the next word it would wait out the whole of it
 		var quiet := 0.0
-		for a in group:
+		for a: Variant in group:
 			total += float((a as Dictionary)["dur"])
 			quiet += float((a as Dictionary).get("lead", 0.0))
 		var start := prev + lead
@@ -277,7 +277,7 @@ func place(actions: Array, opening: float, lead: float, tail: float) -> Array:
 			else:
 				s = maxf(room, total * 0.25) / total
 		var t := start
-		for a in group:
+		for a: Variant in group:
 			out.append({"a": a, "t0": t, "s": s})
 			t += float((a as Dictionary)["dur"]) * s
 	return out

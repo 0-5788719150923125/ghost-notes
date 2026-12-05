@@ -322,7 +322,7 @@ static func plan(ref: Image, size_mm: Vector2, bare: Color, paints: Array, tools
 		"base": true})
 	passes.append({"tool": "foundation", "canvas": pl.picture(), "off": pl.off()})
 	var seed := 2
-	for tool in order:
+	for tool: Variant in order:
 		var t: Dictionary = tool
 		var manner := "stipple" if String(t["kind"]) == "dab" else ("line" if float(t["width"]) <= 1.5 else "sweep")
 		var r := float(t["width"]) * 0.5
@@ -332,7 +332,7 @@ static func plan(ref: Image, size_mm: Vector2, bare: Color, paints: Array, tools
 			if gain > 0.0:
 				ranked.append([gain, pi])
 		ranked.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) > float(y[0]))
-		for rk in ranked:
+		for rk: Variant in ranked:
 			var pi := int(rk[1])
 			seed += 1
 			var lr := pl.lay({"id": "%s %s" % [t["name"], (paints[pi] as Dictionary)["name"]], "manner": manner,
@@ -380,14 +380,14 @@ func lay(op: Dictionary) -> Dictionary:
 	var pv := Vector3(pot.r, pot.g, pot.b)
 	var most := clampf(float(op.get("opacity", 1.0)), 0.1, 1.0)
 	var thins := PackedFloat32Array()
-	for a in ALPHAS:
+	for a: Variant in ALPHAS:
 		var t := snappedf(float(a) * most, 0.01)
 		if t >= 0.08 and not thins.has(t):
 			thins.append(t)
 	var rect: Rect2 = op.get("rect", Rect2(Vector2.ZERO, mm))
 	var base := bool(op.get("base", false))
 	var mask := _mask_of(op.get("region", PackedByteArray()), rect, r, base, float(op.get("grow", REGION_GROW)))
-	var p: Variant = Skins._Prog.new()
+	var p := Skins._Prog.new()
 	p.seed = int(op.get("seed", 0))
 	var kind := "dab" if manner in ["stipple", "dab"] \
 		else ("line" if manner == "line" else ("blend" if manner == "blend" else "pull"))
@@ -421,7 +421,7 @@ func lay(op: Dictionary) -> Dictionary:
 		var left := _want(mask, pv, thins, r, BASE_FINISH, true)
 		var centers := PackedVector2Array()
 		var by_cell := {}
-		for mk in marks:
+		for mk: Variant in marks:
 			var c0: Vector2 = ((mk as Dictionary)["m"]["pts"] as PackedVector2Array)[0]
 			var g0 := Vector2i(floori(c0.x / EVEN_CELL), floori(c0.y / EVEN_CELL))
 			if not by_cell.has(g0):
@@ -440,7 +440,7 @@ func lay(op: Dictionary) -> Dictionary:
 			# ...the nearest print among those in the cells round it, widening until one is found (each point against every print
 			# is too slow).
 			var gq := Vector2i(floori(q.x / EVEN_CELL), floori(q.y / EVEN_CELL))
-			for reach_c in [1, 2, 4, 8]:
+			for reach_c: Variant in [1, 2, 4, 8]:
 				for dy in range(-reach_c, reach_c + 1):
 					for dx in range(-reach_c, reach_c + 1):
 						for i in by_cell.get(gq + Vector2i(dx, dy), PackedInt32Array()) as PackedInt32Array:
@@ -453,10 +453,10 @@ func lay(op: Dictionary) -> Dictionary:
 			var got: PackedVector2Array = given.get(best, PackedVector2Array())
 			got.append(q)
 			given[best] = got
-		for i in given:
+		for i: Variant in given:
 			var mk: Dictionary = marks[int(i)]
 			var extra := {"pts": PackedVector2Array([centers[int(i)]]), "t": mk["m"]["t"], "r": mk["m"]["r"],
-				"load": mk["m"].get("load", PackedFloat32Array()),
+				"load": (mk["m"] as Dictionary).get("load", PackedFloat32Array()),
 				"touch": given[i], "even": true}
 			_lay(extra, "dab", float(mk["th"]), pv, int(mk["salt"]))
 			marks.append({"m": extra, "th": mk["th"], "salt": mk["salt"]})
@@ -483,7 +483,7 @@ func gain_of(paint: Color, most: float, _r: float, region: PackedByteArray) -> f
 			continue
 		var now := labs[k].distance_to(raw[k])
 		var best := now
-		for a in ALPHAS:
+		for a: Variant in ALPHAS:
 			best = minf(best, _after(k, pv, float(a) * most).distance_to(raw[k]))
 		if now - best >= GAIN:
 			sum += now - best
@@ -669,7 +669,7 @@ func _fit(c: Vector2, r: float, want: PackedInt32Array, mask: PackedByteArray, p
 ## still has work to do, the nearest next; then looked at again and its patches still short gone back over ([constant
 ## AREA_LOOKS]); last, what the areas left, patch by patch from where the hand is. Each mark is made by the program ([method
 ## Skins._Prog.dab]: its load, its trips back to the pot) and laid on the canvas as it is pressed.
-func _coat(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3, thins: PackedFloat32Array, r: float, marks: Array,
+func _coat(p: Skins._Prog, op: Dictionary, mask: PackedByteArray, pv: Vector3, thins: PackedFloat32Array, r: float, marks: Array,
 	base: bool) -> void:
 	var need := BASE_NEED if base else NEED
 	var want := _want(mask, pv, thins, r, need, base)
@@ -701,7 +701,7 @@ func _coat(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3, thins
 	var broad := ""
 	if bool(st["by_touch"]):
 		var widest := 0
-		for sd in st["sides"]:
+		for sd: Variant in st["sides"]:
 			var got: PackedVector2Array = (st["touch"] as Callable).call(mid, String(sd), 1.0)
 			if got.size() > widest:
 				widest = got.size()
@@ -727,7 +727,7 @@ func _coat(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3, thins
 	var by_area: Array = []
 	for i in seeds.size():
 		by_area.append([])
-	for c in _lattice(lo, hi, apart, int(st["salt"])):
+	for c: Variant in _lattice(lo, hi, apart, int(st["salt"])):
 		(by_area[_area_at(ar, c)] as Array).append(c)
 	# ...begun where the broadest side lands most of itself (a cheek's or a brow's breadth, never a nose's), nearest the middle.
 	var start := -1
@@ -788,7 +788,7 @@ func _area(st: Dictionary, i: int, ar: Dictionary, places: Array, need: float) -
 ## each with the side of the tool that lands most on what wants it, or pressed as hard as fits - [param again], going back over,
 ## kept a hand's spacing from the dabs it has pressed. How many it pressed.
 func _press_all(st: Dictionary, places: Array, want: PackedInt32Array, again: bool) -> int:
-	var p: Variant = st["p"]
+	var p: Skins._Prog = st["p"]
 	var marks: Array = st["marks"]
 	var mask: PackedByteArray = st["mask"]
 	var pv: Vector3 = st["pv"]
@@ -814,7 +814,7 @@ func _press_all(st: Dictionary, places: Array, want: PackedInt32Array, again: bo
 	var queue: Array = places
 	var later: Array = []
 	for sweep in 2:
-		for c in queue:
+		for c: Variant in queue:
 			if marks.size() >= DABS_MOST or float(p.t) > float(st["budget"]):
 				st["stop"] = true
 				break
@@ -850,7 +850,7 @@ func _press_all(st: Dictionary, places: Array, want: PackedInt32Array, again: bo
 				press = 1.0
 			else:
 				# ...pressed as hard as fits: the heaviest press whose dab lies where it may (a lighter one lays a smaller dab).
-				for pr in DAB_PRESSES:
+				for pr: Variant in DAB_PRESSES:
 					f = _fit(c, r * lerpf(DAB_PRESS_LEAST, 1.0, float(pr)), want, mask, pv, thins, base)
 					if f.x >= FIT:
 						press = float(pr)
@@ -910,7 +910,7 @@ func _nearest_side(st: Dictionary, c: Vector2, want: PackedInt32Array, again: bo
 		var db := absi(sides.find(b) - at)
 		return da < db if da != db else sides.find(a) < sides.find(b))
 	var least := maxf(SIDE_KEEP, LOOK_LEAST if again else 0.0)
-	for sd in order:
+	for sd: Variant in order:
 		var got := _side_for(st, c, want, again, [sd], least, true)
 		if not got.is_empty():
 			return got
@@ -929,7 +929,7 @@ func _side_for(st: Dictionary, c: Vector2, want: PackedInt32Array, again: bool, 
 	var touch: Callable = st["touch"]
 	var best := -1.0
 	var out := {}
-	for sd in sides:
+	for sd: Variant in sides:
 		var got: PackedVector2Array = touch.call(c, String(sd), 1.0)
 		if got.size() < 3:
 			continue
@@ -967,7 +967,7 @@ func _wanting(want: PackedInt32Array, rect: Rect2i, apart: float, labels := Pack
 			sums[ck] = acc + Vector3(float(x) * o, float(y) * o, o)
 	# (...the middle of what wants it there, weighed by how much each point wants it)
 	var out: Array = []
-	for ck in sums:
+	for ck: Variant in sums:
 		var acc: Vector3 = sums[ck]
 		if acc.z > 0.0:
 			out.append((Vector2(acc.x / acc.z, acc.y / acc.z) + Vector2(0.5, 0.5)) / PX)
@@ -1016,7 +1016,7 @@ static func _area_at(ar: Dictionary, q: Vector2) -> int:
 	var g := Vector2i(floori(q.x / size), floori(q.y / size))
 	var bi := -1
 	var bd := INF
-	for reach in [1, 2]:
+	for reach: Variant in [1, 2]:
 		for dy in range(-reach, reach + 1):
 			for dx in range(-reach, reach + 1):
 				for i in grid.get(g + Vector2i(dx, dy), PackedInt32Array()) as PackedInt32Array:
@@ -1075,7 +1075,7 @@ static func _next_area(ar: Dictionary, live: PackedByteArray, walk: Dictionary, 
 	var front: Dictionary = walk["front"]
 	var best := -1
 	var bd := INF
-	for i in front:
+	for i: Variant in front:
 		var d := (seeds[int(i)] as Vector2).distance_squared_to(at)
 		if d < bd:
 			bd = d
@@ -1099,7 +1099,7 @@ static func _walked(pts: Array, ar: Dictionary, from: Vector2) -> Array:
 	var groups := {}
 	var live := PackedByteArray()
 	live.resize(seeds.size())
-	for q in pts:
+	for q: Variant in pts:
 		var i := _area_at(ar, q)
 		if not groups.has(i):
 			groups[i] = []
@@ -1114,7 +1114,7 @@ static func _walked(pts: Array, ar: Dictionary, from: Vector2) -> Array:
 	var cur := first if live[first] == 1 else _next_area(ar, live, walk, from)
 	while cur >= 0:
 		_done_area(ar, walk, live, cur)
-		for q in _nn(groups[cur], at):
+		for q: Variant in _nn(groups[cur], at):
 			out.append(q)
 			at = q
 		cur = _next_area(ar, live, walk, at)
@@ -1175,7 +1175,7 @@ func _fit_points(pts: PackedVector2Array, want: PackedInt32Array, mask: PackedBy
 ## slope) while the footprint fits and the way still wants the paint; pulled toward the hand ([method Skins.pull_toward]); its
 ## mark made by the program ([method Skins._Prog.stroke]: its load running pale along it, its trips back) and laid on the canvas
 ## as it is drawn. Returns how many.
-func _pulls(p: Variant, op: Dictionary, kind: String, want: PackedInt32Array, mask: PackedByteArray, pv: Vector3,
+func _pulls(p: Skins._Prog, op: Dictionary, kind: String, want: PackedInt32Array, mask: PackedByteArray, pv: Vector3,
 	thins: PackedFloat32Array,
 		r: float, marks: Array) -> int:
 	var cell := maxi(int(r * PX), 1)
@@ -1221,7 +1221,7 @@ func _pulls(p: Variant, op: Dictionary, kind: String, want: PackedInt32Array, ma
 	var longest := int(LONGEST / step)
 	var laid := 0
 	var taps: Array = []
-	for sd in seeds:
+	for sd: Variant in seeds:
 		if marks.size() >= PULLS_MOST or float(p.t) > budget:
 			break
 		var s0 := Vector2(sd.x, sd.y)
@@ -1233,7 +1233,7 @@ func _pulls(p: Variant, op: Dictionary, kind: String, want: PackedInt32Array, ma
 		var press := -1.0
 		var rw := r
 		var f0 := Vector3.ZERO
-		for pr in (LINE_PRESSES if kind == "line" else PULL_PRESSES):
+		for pr: Variant in (LINE_PRESSES if kind == "line" else PULL_PRESSES):
 			rw = r * lerpf(PRESS_NARROW, 1.0, float(pr))
 			f0 = _fit(s0, rw, want, mask, pv, thins, false)
 			if f0.x >= FIT:
@@ -1243,7 +1243,7 @@ func _pulls(p: Variant, op: Dictionary, kind: String, want: PackedInt32Array, ma
 			continue
 		var th := thins[int(f0.z)]
 		var pts := PackedVector2Array([s0])
-		for way in [1.0, -1.0]:
+		for way: Variant in [1.0, -1.0]:
 			var cur := s0
 			var dir := Vector2.ZERO
 			for _i in longest:
@@ -1279,7 +1279,7 @@ func _pulls(p: Variant, op: Dictionary, kind: String, want: PackedInt32Array, ma
 			continue
 		laid += _draw(p, op, kind, pts, th, pv, marks, frame, r, press)
 	taps.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) > float(b[0]))
-	for tp in taps.slice(0, TAPS_MOST):
+	for tp: Variant in taps.slice(0, TAPS_MOST):
 		var c: Vector2 = tp[1]
 		var k := _k(c)
 		if k < 0 or labs[k].distance_to(aim[k]) < NEED:
@@ -1294,7 +1294,7 @@ func _pulls(p: Variant, op: Dictionary, kind: String, want: PackedInt32Array, ma
 ## [param pressed]), as fast as [param speed] (millimeters a second; else as its kind is), a look back at the work every [param
 ## look_every] strokes, lifted [param lift] (millimeters) on its way to the next, carrying the colors [param own] where it is
 ## given them (`cc`), and laid on the canvas as it is drawn. Returns 1.
-func _draw(p: Variant, _op: Dictionary, kind: String, pts_in: PackedVector2Array, th: float, pv: Vector3, marks: Array,
+func _draw(p: Skins._Prog, _op: Dictionary, kind: String, pts_in: PackedVector2Array, th: float, pv: Vector3, marks: Array,
 	frame: Vector2, r: float,
 		pressed := 1.0, presses := PackedFloat32Array(), speed := 0.0, look_every := LOOK_EVERY, lift := Skins.HOVER,
 			own := PackedVector3Array()) -> int:
@@ -1331,7 +1331,7 @@ func _draw(p: Variant, _op: Dictionary, kind: String, pts_in: PackedVector2Array
 ## still wants this paint ([method _way_at]) while it still helps, tried at each press it may take, the one that helps most laid;
 ## a dab at each press, or with each side of a sponge. Until nothing worth a mark is left, its time is spent, or [constant
 ## FIT_MOST] marks.
-func _fit_op(p: Variant, op: Dictionary, kind: String, mask: PackedByteArray, pv: Vector3, r: float, marks: Array,
+func _fit_op(p: Skins._Prog, op: Dictionary, kind: String, mask: PackedByteArray, pv: Vector3, r: float, marks: Array,
 	most: float) -> void:
 	var budget := float(op.get("budget", INF))
 	var frame: Vector2 = op.get("frame", mm)
@@ -1387,7 +1387,7 @@ func _fit_op(p: Variant, op: Dictionary, kind: String, mask: PackedByteArray, pv
 		var best_gain := -INF
 		if kind == "dab":
 			if by_touch:
-				for sd in sides:
+				for sd: Variant in sides:
 					# (...a narrower side asked only where the broader did not help enough: each side asked is a pose found and a
 					# print drawn)
 					if best_gain >= MARK_GAIN * 2.0:
@@ -1401,20 +1401,20 @@ func _fit_op(p: Variant, op: Dictionary, kind: String, mask: PackedByteArray, pv
 					var rg := raster(m, "dab", PX, Vector2.ZERO, w, h, 1.0, salt + marks.size(), true)
 					for ci in _fit_cols.size():
 						var own := PackedVector3Array() if ci == 0 else PackedVector3Array([_fit_cols[ci]])
-						for thin in THINNINGS:
+						for thin: Variant in THINNINGS:
 							var gv := _gain_of_raster(rg, most * float(thin), own)
 							if gv.x > best_gain:
 								best_gain = gv.x
 								best = {"m": m, "gain": gv, "press": 1.0, "side": String(sd), "th": most * float(thin), "cc": own}
 			else:
-				for pr in presses:
+				for pr: Variant in presses:
 					var m := {"pts": PackedVector2Array([seed]), "t": PackedFloat32Array([0.0]), "r": r,
 						"load": PackedFloat32Array([load]),
 						"press": PackedFloat32Array([float(pr)]), "tip": not sponge}
 					var got := raster(m, "dab", PX, Vector2.ZERO, w, h, 1.0, salt + marks.size(), true)
 					for ci in _fit_cols.size():
 						var own := PackedVector3Array() if ci == 0 else PackedVector3Array([_fit_cols[ci]])
-						for thin in THINNINGS:
+						for thin: Variant in THINNINGS:
 							var gv := _gain_of_raster(got, most * float(thin), own)
 							if gv.x > best_gain:
 								best_gain = gv.x
@@ -1430,7 +1430,7 @@ func _fit_op(p: Variant, op: Dictionary, kind: String, mask: PackedByteArray, pv
 			# (...and tried pressed to the width of what wants it point by point - lighter where it narrows, harder where it
 			# widens - as well as at each even press)
 			var shaped := _pressed_to(pts, r)
-			for pr in presses + [shaped]:
+			for pr: Variant in presses + [shaped]:
 				var n := pts.size()
 				var ts := PackedFloat32Array()
 				ts.resize(n)
@@ -1447,7 +1447,7 @@ func _fit_op(p: Variant, op: Dictionary, kind: String, mask: PackedByteArray, pv
 				var got := raster(m, kind, PX, Vector2.ZERO, w, h, 1.0, salt + marks.size(), true)
 				for ci in _fit_cols.size():
 					var own := PackedVector3Array() if ci == 0 else PackedVector3Array([_fit_cols[ci]])
-					for thin in THINNINGS:
+					for thin: Variant in THINNINGS:
 						var gv := _gain_of_raster(got, most * float(thin), own)
 						if gv.x > best_gain:
 							best_gain = gv.x
@@ -1517,7 +1517,7 @@ func _fit_op(p: Variant, op: Dictionary, kind: String, mask: PackedByteArray, pv
 ## BLEND_PICK]) - laid only where, over all it touches, it brings the canvas nearer the picture ([method _gain_of_raster]), the
 ## next near the last. Until no edge worth softening is left, its time is spent, or [constant FIT_MOST] marks. Never a paint of
 ## its own: each mark carries the colors it took up (`cc`).
-func _blend_op(p: Variant, op: Dictionary, mask: PackedByteArray, r: float, marks: Array, most: float) -> void:
+func _blend_op(p: Skins._Prog, op: Dictionary, mask: PackedByteArray, r: float, marks: Array, most: float) -> void:
 	var budget := float(op.get("budget", INF))
 	var salt := int(op.get("seed", 0))
 	_fit_mask = mask
@@ -1560,8 +1560,8 @@ func _blend_op(p: Variant, op: Dictionary, mask: PackedByteArray, r: float, mark
 			across = Skins.pull_toward(seed, op.get("frame", mm)).normalized()
 		var best := {}
 		var best_gain := -INF
-		for way in [1.0, -1.0]:
-			for pr in BLEND_PRESSES:
+		for way: Variant in [1.0, -1.0]:
+			for pr: Variant in BLEND_PRESSES:
 				var rw := r * lerpf(PRESS_NARROW, 1.0, float(pr))
 				var half := maxf(rw * BLEND_LONG, 1.0)
 				var a: Vector2 = seed - across * float(way) * half
@@ -1580,7 +1580,7 @@ func _blend_op(p: Variant, op: Dictionary, mask: PackedByteArray, r: float, mark
 				ps.fill(float(pr))
 				var m := {"pts": pts, "t": ts, "r": r, "load": ld, "press": ps, "cc": cc}
 				var got := raster(m, "blend", PX, Vector2.ZERO, w, h, 1.0, salt + marks.size(), true)
-				for lay_by in BLEND_LAYS:
+				for lay_by: Variant in BLEND_LAYS:
 					var gv := _gain_of_raster(got, float(lay_by) * most, cc)
 					if gv.x > best_gain:
 						best_gain = gv.x
@@ -1706,7 +1706,7 @@ func _picked_up(pts: PackedVector2Array, rw: float) -> PackedVector3Array:
 ## draws them, none shorter than [constant TRACE_SHORTEST] - each drawn as the liner draws it ([method _draw]), pressed to the
 ## line's own width point by point, thinner where the line is fainter, the nearest next; no longer than its time. Returns how many
 ## it drew; what it found and left is in `op._traced`.
-func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3, r: float, marks: Array, most: float) -> int:
+func _trace_lines(p: Skins._Prog, op: Dictionary, mask: PackedByteArray, pv: Vector3, r: float, marks: Array, most: float) -> int:
 	if hi == null:
 		return 0
 	var budget := float(op.get("budget", INF))
@@ -1798,8 +1798,8 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 		qi += 1
 		var x := i % bw
 		var y := i / bw
-		for dy in [-1, 0, 1]:
-			for dx in [-1, 0, 1]:
+		for dy: Variant in [-1, 0, 1]:
+			for dx: Variant in [-1, 0, 1]:
 				var xx: int = x + dx
 				var yy: int = y + dy
 				if xx < 0 or yy < 0 or xx >= bw or yy >= bh:
@@ -1843,7 +1843,7 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 			var i := y * bw + x
 			if on[i] == 1:
 				continue
-			for j in [i - 1, i + 1, i - bw, i + bw, i - bw - 1, i - bw + 1, i + bw - 1, i + bw + 1]:
+			for j: Variant in [i - 1, i + 1, i - bw, i + bw, i - bw - 1, i - bw + 1, i + bw - 1, i + bw + 1]:
 				if on[j] == 1:
 					grown[i] = 1
 					break
@@ -1904,8 +1904,8 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 	# [constant TRACE_SHORTEST] dropped)
 	var count := func(i: int) -> int:
 		var n := 0
-		for dy in [-1, 0, 1]:
-			for dx in [-1, 0, 1]:
+		for dy: Variant in [-1, 0, 1]:
+			for dx: Variant in [-1, 0, 1]:
 				if (dx != 0 or dy != 0) and int(nb.call(i, dx, dy)) == 1:
 					n += 1
 		return n
@@ -1920,8 +1920,8 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 		if on[i] == 1:
 			starts.append(i)
 	var joined := func(i: int, but: PackedInt32Array) -> int:
-		for dy in [-1, 0, 1]:
-			for dx in [-1, 0, 1]:
+		for dy: Variant in [-1, 0, 1]:
+			for dx: Variant in [-1, 0, 1]:
 				var x: int = i % bw + dx
 				var y: int = i / bw + dy
 				if (dx == 0 and dy == 0) or x < 0 or y < 0 or x >= bw or y >= bh:
@@ -1930,7 +1930,7 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 				if on[j] == 1 and seen[j] == 1 and not but.has(j):
 					return j
 		return -1
-	for st in starts:
+	for st: Variant in starts:
 		if seen[st] == 1:
 			continue
 		var line := PackedInt32Array()
@@ -1945,8 +1945,8 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 			var dir := Vector2(float(cur % bw - back % bw), float(cur / bw - back / bw))
 			var nxt := -1
 			var best := -INF
-			for dy in [-1, 0, 1]:
-				for dx in [-1, 0, 1]:
+			for dy: Variant in [-1, 0, 1]:
+				for dx: Variant in [-1, 0, 1]:
 					if dx == 0 and dy == 0:
 						continue
 					var x: int = cur % bw + dx
@@ -1972,7 +1972,7 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 	# (...each in millimeters, kept to its turns, as strong as the line is there and pressed to its width point by point - a
 	# brush's tip for a hairline, pressed down where the line widens, whatever the brush; none too short)
 	var strokes: Array = []
-	for ln in lines:
+	for ln: Variant in lines:
 		var l: PackedInt32Array = ln
 		var path := PackedVector2Array()
 		var strength := 0.0
@@ -2050,7 +2050,7 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 		var half := float(sd.get("half", 0.0))
 		var sides_n := ceili((half - r) / (r * 2.0 * TRACE_SIDE_BY)) if half > r * 1.15 else 0
 		for j in range(1, sides_n + 1):
-			for sgn in [1.0, -1.0]:
+			for sgn: Variant in [1.0, -1.0]:
 				var off := _offset(path2, float(sgn) * minf(float(j) * r * 2.0 * TRACE_SIDE_BY, half - r * 0.5))
 				var full := PackedFloat32Array()
 				full.resize(off.size())
@@ -2085,10 +2085,10 @@ func _trace_lines(p: Variant, op: Dictionary, mask: PackedByteArray, pv: Vector3
 			mm_of += sp[j - 1].distance_to(sp[j])
 		return mm_of
 	var all_mm := 0.0
-	for sd in strokes:
+	for sd: Variant in strokes:
 		all_mm += float(length_of.call(sd))
 	var left_mm := 0.0
-	for sd in left:
+	for sd: Variant in left:
 		if not (sd as Dictionary).has("beside"):
 			left_mm += float(length_of.call(sd))
 	var took := float(p.t) - t0
@@ -2215,7 +2215,7 @@ func _trace(seed: Vector2, rw: float, frame: Vector2) -> PackedVector2Array:
 	if first == Vector2.ZERO:
 		first = Skins.pull_toward(seed, frame).normalized()
 	var pts := PackedVector2Array([seed])
-	for way in [1.0, -1.0]:
+	for way: Variant in [1.0, -1.0]:
 		var cur := seed
 		var dir: Vector2 = first * way
 		for _i in longest:
@@ -2329,11 +2329,11 @@ func _wide_at(q: Vector2, way: Vector2, most: float) -> float:
 			[Vector2.RIGHT, Vector2(1, 1).normalized(), Vector2.DOWN, Vector2(-1, 1).normalized()]
 	var least := most
 	var step := 0.5 / PX
-	for a in ways:
+	for a: Variant in ways:
 		var d := a as Vector2
 		var both := 0.0
 		var narrow := most
-		for side in [1.0, -1.0]:
+		for side: Variant in [1.0, -1.0]:
 			var run := 0.0
 			while run + step <= most:
 				var kq := _k(q + d * side * (run + step))
@@ -2433,10 +2433,10 @@ func _lay(m: Dictionary, kind: String, th: float, pv: Vector3, salt: int) -> voi
 static func _mixes(pv: Vector3, with: Array) -> PackedVector3Array:
 	var out := PackedVector3Array([pv])
 	var a := Vector3(_dec(pv.x), _dec(pv.y), _dec(pv.z))
-	for c in with:
+	for c: Variant in with:
 		var col := c as Color
 		var b := Vector3(_dec(col.r), _dec(col.g), _dec(col.b))
-		for sh in MIX_SHARES:
+		for sh: Variant in MIX_SHARES:
 			var t := float(sh)
 			var m := Vector3(pow(maxf(a.x, 1e-4), 1.0 - t) * pow(maxf(b.x, 1e-4), t), pow(maxf(a.y, 1e-4), 1.0 - t)
 				* pow(maxf(b.y, 1e-4), t),
@@ -2545,7 +2545,7 @@ static func raster(m: Dictionary, kind: String, px: float, origin: Vector2, ww: 
 		for q0 in tp:
 			far_q = maxf(far_q, q0.distance_to(mid_q))
 		far_q = maxf(far_q + TOUCH_CELL, 1.0)
-		for kq in most:
+		for kq: Variant in most:
 			var q := origin + (Vector2(float(int(kq) % ww), float(int(kq) / ww)) + Vector2(0.5, 0.5)) / px
 			var pores := clampf(PORES.x + (_fbm(q / PORE_GRAIN + off * 1.7) - 0.5) * 2.0 * PORES.y, 0.0, 1.0) if not quick \
 				else PORES.x
@@ -2635,7 +2635,7 @@ static func raster(m: Dictionary, kind: String, px: float, origin: Vector2, ww: 
 				if not best.has(k) or a > float((best[k] as Vector3).x):
 					best[k] = Vector3(a, minf(u, float((best[k] as Vector3).y)) if best.has(k) else u, float(i) + s)
 	var out_f := PackedFloat32Array()
-	for k in best:
+	for k: Variant in best:
 		var bv: Vector3 = best[k]
 		out_k.append(int(k))
 		out_a.append(bv.x)
@@ -2684,7 +2684,7 @@ static func render(marks: Array, kind: String, rect: Rect2, px: float, natural: 
 		var fa := ta[0] if not ta.is_empty() else 0.0
 		var fb := tb[0] if not tb.is_empty() else 0.0
 		return fa < fb if fa != fb else a < b)
-	for oi in order:
+	for oi: Variant in order:
 		var mk: Dictionary = marks[int(oi)]
 		var got := raster(mk["m"], kind, px, rect.position, ww, hh, natural, int(mk["salt"]))
 		var th := float(mk["th"])
@@ -2887,7 +2887,7 @@ static func _pad_edge(img: Image) -> void:
 					continue
 				var sum := Vector3.ZERO
 				var n := 0
-				for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				for d: Variant in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
 					var qx: int = x + d.x
 					var qy: int = y + d.y
 					if qx >= 0 and qy >= 0 and qx < iw and qy < ih and was[qy * iw + qx] == 1:
@@ -2909,7 +2909,7 @@ func _vote(creams: Array) -> int:
 	var votes := PackedInt32Array()
 	votes.resize(creams.size())
 	var labs_c := PackedVector3Array()
-	for c in creams:
+	for c: Variant in creams:
 		var p := (c as Color).srgb_to_linear()
 		labs_c.append(lab(p.r, p.g, p.b))
 	for k in range(0, w * h, 3):
@@ -2978,7 +2978,7 @@ func _ground_to(ground: Color, creams: Array) -> void:
 	var gp := ground.srgb_to_linear()
 	var g_lab := lab(gp.r, gp.g, gp.b)
 	var others := PackedVector3Array()
-	for c in creams:
+	for c: Variant in creams:
 		var p := (c as Color).srgb_to_linear()
 		var l := lab(p.r, p.g, p.b)
 		if l.distance_to(g_lab) > 0.5:

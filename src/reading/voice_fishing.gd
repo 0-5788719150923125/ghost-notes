@@ -135,7 +135,7 @@ var _inv_slots: Array = []          # the name Button per row - the SLOT you cli
 var _catch_btn: Button
 var _card: PanelContainer           # the pending catch
 var _sampler: VoiceSampler          # echo-a-living-voice booth (the Listen button)
-var _card_glyph: Control
+var _card_glyph: SeedGlyph
 var _card_label: Label
 var _accept_btn: Button
 var _release_btn: Button
@@ -154,8 +154,8 @@ var _metrics_t := 0.0
 var _status_t2 := 0.0               # throttle for the calm line readout
 var _profile := "anchor"
 var _profile_btns := {}             # switchboard: profile key -> toggle Button
-var _hud: Control                   # the LCD water (custom drawn)
-var _hud_glyph: Control             # the candidate constellation living in it
+var _hud: Hud                   # the LCD water (custom drawn)
+var _hud_glyph: SeedGlyph             # the candidate constellation living in it
 var _throw_ms := 0
 var _catching := false
 var _cast := false                  # silent until the first throw
@@ -210,7 +210,7 @@ func _build() -> void:
 	var board := VBoxContainer.new()
 	board.add_theme_constant_override("separation", 4)
 	hud_row.add_child(board)
-	for key in PROFILES:
+	for key: Variant in PROFILES:
 		var b := Button.new()
 		b.text = PROFILES[key].label
 		b.toggle_mode = true
@@ -220,7 +220,7 @@ func _build() -> void:
 		b.tooltip_text = PROFILES[key].tip
 		b.button_pressed = key == _profile
 		var pkey: String = key
-		b.pressed.connect(func():
+		b.pressed.connect(func() -> void:
 			_profile = pkey
 			# no reset: the position holds across modes - anchor stops where you drifted to, reel walks it back (see
 			# _advance_drift)
@@ -257,7 +257,7 @@ func _build() -> void:
 		+ "and the instrument mints a new seed that sits where your voice sits - "
 		+ "its pitch, tempo, pauses and breath, measured and re-synthesized. "
 		+ "The recording itself is never kept.")
-	listen_btn.pressed.connect(func():
+	listen_btn.pressed.connect(func() -> void:
 		release_line()
 		_sampler.open(_passage()))
 	loop_row.add_child(listen_btn)
@@ -356,7 +356,7 @@ func casting() -> bool:
 
 
 func _sync_switchboard() -> void:
-	for key in _profile_btns:
+	for key: Variant in _profile_btns:
 		var b: Button = _profile_btns[key]
 		if is_instance_valid(b):
 			b.set_pressed_no_signal(key == _profile)
@@ -421,7 +421,7 @@ func _update_slot_highlights() -> void:
 			mn = mini(mn, lin.size())
 			mx = maxi(mx, lin.size())
 	for i in mini(_belt.size(), _inv_slots.size()):
-		var b = _inv_slots[i]
+		var b: Button = _inv_slots[i]
 		if not is_instance_valid(b):
 			continue
 		var lin: Array = _belt[i].lineage
@@ -513,7 +513,7 @@ func _throw() -> void:
 		_ensemble_last = ens.contributions
 		var t: Dictionary = ens.traits
 		_traits = {}
-		for key in Voice.TRAIT_KEYS:
+		for key: Variant in Voice.TRAIT_KEYS:
 			_traits[key] = clampf(
 				float(t.get(key, 0.0)) + randfn(0.0, maxf(jitter, 0.06)), -1.0, 1.0)
 		_traits = VoiceParty.temper_traits(_traits, drift, _belt, _field_at_candidate())
@@ -562,7 +562,7 @@ func _throw_from(idx: int) -> void:
 	_ensemble_last = ens.contributions
 	var t: Dictionary = ens.traits
 	_traits = {}
-	for key in Voice.TRAIT_KEYS:
+	for key: Variant in Voice.TRAIT_KEYS:
 		_traits[key] = clampf(
 			float(t.get(key, 0.0)) + randfn(0.0, maxf(jitter, 0.06)), -1.0, 1.0)
 	_traits = VoiceParty.temper_traits(_traits, drift, _belt, _field_at_candidate())
@@ -608,7 +608,7 @@ func _sustain_bank() -> Array:
 func _pick_parent() -> Dictionary:
 	var weights: Array = []
 	var total := 0.0
-	for e in _belt:
+	for e: Variant in _belt:
 		var w := 0.1 + VoiceParty.acceptance(e, _belt)
 		weights.append(w)
 		total += w
@@ -631,7 +631,7 @@ func _fresh_strike() -> Vector2:
 		t = fmod(t, _loop_len)
 	var best := 0.0
 	var best_t := -1.0
-	for e in _stream.events:
+	for e: Variant in _stream.events:
 		var dt: float = t - float(e.t)
 		if dt >= 0.0 and dt < 1.2 and float(e.a) >= best:
 			best = float(e.a)
@@ -819,7 +819,7 @@ func _pull() -> void:
 	orb.wobbles = wobbles
 	orb.success = success
 	add_child(orb)
-	orb.finished.connect(func():
+	orb.finished.connect(func() -> void:
 		orb.queue_free()
 		if gen != _line_gen:
 			return                   # the line was cut while the orb was closing
@@ -854,7 +854,7 @@ func _begin_hook(d: float) -> void:
 			profile_scale = 1.0      # knowledge powers the reel globally
 	var members: Array = []
 	var accs: Array = []
-	for e in _belt:
+	for e: Variant in _belt:
 		accs.append(VoiceParty.acceptance(e, _belt))
 	for i in _belt.size():
 		var e: Dictionary = _belt[i]
@@ -911,10 +911,10 @@ func _adreno_step() -> void:
 	var fld := _field_at_candidate()
 	var fbias := VoiceParty.field_bias((fld.vec as Vector3) * cool)
 	var fheat: float = 1.0 + 0.5 * float(fld.energy)
-	for key in Voice.TRAIT_KEYS:
-		var x: float = float(h.traits.get(key, 0.0))
+	for key: Variant in Voice.TRAIT_KEYS:
+		var x: float = float((h["traits"] as Dictionary).get(key, 0.0))
 		var force := 0.0
-		for m in h.members:
+		for m: Dictionary in h.members:
 			var w: float = float(m.w)
 			if float(m.sign) < 0.0:
 				w *= 1.0 + TOLL_REPEL * toll          # repulsions amplify
@@ -931,12 +931,12 @@ func _adreno_step() -> void:
 			x += TOLL_EXTREME * toll * toll * signf(x)
 		h.traits[key] = clampf(x, -1.0, 1.0)
 	var span_mult: float = 1.5 + TOLL_GENOME_SPAN * toll
-	for key in Voice.ProsodyWalk.PRIOR:
+	for key: Variant in Voice.ProsodyWalk.PRIOR:
 		var prior: float = float(Voice.ProsodyWalk.PRIOR[key])
 		var span: float = maxf(absf(prior), 0.05)
-		var x: float = float(h.genome.get(key, prior))
+		var x: float = float((h["genome"] as Dictionary).get(key, prior))
 		var force := 0.0
-		for m in h.members:
+		for m: Dictionary in h.members:
 			var w: float = float(m.w)
 			if float(m.sign) < 0.0:
 				w *= 1.0 + TOLL_REPEL * toll
@@ -994,12 +994,12 @@ func _accept_catch() -> void:
 		return
 	var reward: float = _pending.reward
 	# a catch is always a new seed: if we were fishing a voice we already own, fork a fresh descendant lineage
-	for e in _belt:
+	for e: Variant in _belt:
 		if e.lineage == _lineage:
 			_lineage = _lineage.duplicate()
 			_lineage.append(randi() % 1000000)
 			break
-	for e in _belt:
+	for e: Variant in _belt:
 		if _is_prefix(e.lineage, _lineage):
 			e.m.catches += 1
 			e.m.r += reward * 0.5
@@ -1051,7 +1051,7 @@ func _add_recorded_seed(traits: Dictionary, genome: Dictionary, report: String) 
 	var lin: Array = [absi(hash(str(traits)) ^ hash(report)) % 1000000]
 	var center := VoiceParty.background_traits(_belt)
 	var acc := 0.0
-	for key in Voice.TRAIT_KEYS:
+	for key: Variant in Voice.TRAIT_KEYS:
 		var dv := float(traits.get(key, 0.0)) - float(center.get(key, 0.0))
 		acc += dv * dv
 	var d := clampf(sqrt(acc / float(Voice.TRAIT_KEYS.size())) / 0.9, 0.05, 1.0)
@@ -1175,7 +1175,7 @@ func _cast_vector() -> PackedFloat32Array:
 func _update_belt_shadows() -> void:
 	var cast_at := _cast_vector()
 	for i in mini(_belt.size(), _inv_glyphs.size()):
-		var g = _inv_glyphs[i]
+		var g: SeedGlyph = _inv_glyphs[i]
 		if not is_instance_valid(g):
 			continue
 		var b := _member_bearing(_belt[i], cast_at)
@@ -1214,7 +1214,7 @@ func _rebuild_belt() -> void:
 		slot.custom_minimum_size = Vector2(96, 26)
 		slot.tooltip_text = "Slot this seed in - cast a line from it. Click again to let the line go."
 		var idx := i
-		slot.pressed.connect(func(): _on_seed_clicked(idx))
+		slot.pressed.connect(func() -> void: _on_seed_clicked(idx))
 		row.add_child(slot)
 		_inv_slots.append(slot)
 		var metrics := Label.new()
@@ -1228,7 +1228,7 @@ func _rebuild_belt() -> void:
 		release.text = "×"
 		release.tooltip_text = "Let this seed go from the Collection"
 		release.custom_minimum_size = Vector2(26, 26)
-		release.pressed.connect(func(): _release_capture(idx))
+		release.pressed.connect(func() -> void: _release_capture(idx))
 		row.add_child(release)
 		_belt_rows.add_child(row)
 	_refresh_inventory()
@@ -1243,7 +1243,7 @@ func _refresh_inventory() -> void:
 	var party := _party_vector()
 	var sims: Array = []
 	var accs: Array = []
-	for e in _belt:
+	for e: Variant in _belt:
 		sims.append(VoiceParty.cosine(VoiceParty.seed_vector(e.traits, e.lineage), party))
 		accs.append(VoiceParty.acceptance(e, _belt))
 	var sim_n := VoiceParty.relative_norm(sims)
@@ -1269,7 +1269,7 @@ func _refresh_inventory() -> void:
 func _seed_tooltip(e: Dictionary) -> String:
 	var g: Dictionary = VoiceParty.member_genome(e)
 	var tv := ""
-	for key in Voice.TRAIT_KEYS:
+	for key: Variant in Voice.TRAIT_KEYS:
 		var v := float((e.traits as Dictionary).get(key, 0.0))
 		if absf(v) >= 0.15:
 			tv += "%s %+.1f  " % [key, v]
@@ -1279,8 +1279,8 @@ func _seed_tooltip(e: Dictionary) -> String:
 		+ "breath every ~%.0f syllables · emphasis appetite %.2f\n"
 		+ "pitch gravity %.2f · resonance ring %.2f · strike bar %.1f\n"
 		+ "pace %.2f hot .. %.2f calm\n%s") % [
-		str(e.lineage), float(e.m.get("r", 0.0)), e.m.s, int(e.m.acts), VoiceParty.acceptance(e, _belt),
-		_difficulty_word(float(e.m.get("d", 0.35))),
+		str(e.lineage), float((e["m"] as Dictionary).get("r", 0.0)), e.m.s, int(e.m.acts), VoiceParty.acceptance(e, _belt),
+		_difficulty_word(float((e["m"] as Dictionary).get("d", 0.35))),
 		int(e.m.restores), int(e.m.evolves), int(e.m.catches),
 		g.heat, g.baseline, 0.693 / maxf(g.settle, 0.001),
 		g.breath_span, g.lean, g.gravity, g.ring, g.act_thr,
@@ -1311,7 +1311,7 @@ func _process(delta: float) -> void:
 			_advance_reel(delta)
 		_hud.queue_redraw()
 		return
-	for e in _belt:
+	for e: Variant in _belt:
 		if e.lineage == _lineage or _is_prefix(e.lineage, _lineage):
 			e.m.s += delta
 	# presence: how near the voice is to the caster. A fresh cast swims far (a few dB down - audible; distance is the
@@ -1446,11 +1446,11 @@ func _load_persisted() -> void:
 		_profile = "anchor"
 	_reserve = float(Settings.read(SECTION, "reserve", 0.0))
 	_sync_switchboard()
-	for e in _belt:
+	for e: Dictionary in _belt:
 		if not e.has("m"):
 			e.m = {"s": 0.0, "acts": 0, "restores": 0, "evolves": 0,
 				"catches": 0, "t": 0}
-		if not e.m.has("r"):
+		if not (e["m"] as Dictionary).has("r"):
 			e.m.r = 0.0
 			e.m.d = 0.35
 	_traits = VoiceParty.background_traits(_belt)
@@ -1858,7 +1858,7 @@ class SeedGlyph:
 		for i in range(1, n):
 			var j := rng.randi_range(0, i - 1)
 			draw_line(pts[i], pts[j], link, 1.0)
-		for p in pts:
+		for p: Variant in pts:
 			draw_circle(p, 2.0, star)
 		if not is_planet:
 			# the ring: the fit color, unmissable even at 24 px

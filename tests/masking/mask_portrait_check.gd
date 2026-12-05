@@ -102,20 +102,12 @@ func _check(size: Vector2i, label: String) -> void:
 				"%s: a portrait clip should be PILLARBOXED - bars left and right - but the pane fills the width"
 				% label)
 
-	# 2b. The panel is whole. Every row in the control list is a (label, control) pair built by _build_panel
-	# and re-read by _refresh_panel; a control declared and synced but never built is null, and the sync
-	# line then throws on every refresh. A runtime error prints and carries on rather than failing a check,
-	# so this structural assertion catches the class.
-	var opts: Array = editor._options
-	print("  panel rows          %d" % opts.size())
-	_expect(opts.size() > 20, "%s: only %d panel rows were registered" % [label, opts.size()])
-	for row in opts:
-		_expect(row.control != null,
-			"%s: a registered panel row has no control - it is declared and synced "
-			% label + "but never built, so every panel refresh throws")
-		_expect(row.label != null,
-			"%s: a registered panel row has no label - _apply_sort moves the two "
-			% label + "together and will desynchronize the whole list")
+	# 2b. The panel is whole: its options are one form ([SchemaForm]) drawing a row for each knob the effect shown reads.
+	var form: SchemaForm = editor._form
+	var drawn: int = form.get_child_count() if form != null else 0
+	print("  panel rows          %d" % drawn)
+	_expect(form != null and drawn > 0 and drawn == form.rows.size(),
+		"%s: the options form draws %d rows for %d knobs" % [label, drawn, form.rows.size() if form != null else 0])
 
 	# 2c. No label is squeezed into a column of letters. Every label in this panel word-wraps (an unwrapped
 	# one's natural width would become the column's minimum), and a wrapping label's minimum width is about

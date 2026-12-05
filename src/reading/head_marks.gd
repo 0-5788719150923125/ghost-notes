@@ -72,7 +72,7 @@ static func timed(body: String, words: Array) -> Array:
 	f.extend(words)
 	var out: Array = []
 	var n := f.said0.size()
-	for m in marks:
+	for m: Variant in marks:
 		var k := int((m as Dictionary)["after"])
 		var at := ReadingFollower.NO_TIME
 		# the word after it, or (a mark at the very end) the end of the last
@@ -124,10 +124,10 @@ static func mouths(head_plan: Dictionary, a: int, b: int, sr: int) -> PackedVect
 ## The names [param body] calls that [param bank] has no phrase for.
 static func unknown(body: String, bank: Array) -> PackedStringArray:
 	var names := {}
-	for p in bank:
+	for p: Variant in bank:
 		names[String((p as Dictionary).get("name", ""))] = true
 	var out := PackedStringArray()
-	for m in read(body)["marks"]:
+	for m: Variant in read(body)["marks"]:
 		var n := String((m as Dictionary)["words"]).strip_edges().to_lower()
 		if not names.has(n) and not out.has(n):
 			out.append(n)

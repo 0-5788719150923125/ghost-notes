@@ -325,10 +325,10 @@ static func sanitize(p: Dictionary, out: Dictionary, mats: Dictionary) -> void:
 		out["family"] = Props._text(p["family"], 60)
 	if p.has("caps"):
 		out["caps"] = Props._flag(p["caps"])
-	for k in ["ink", "rim"]:
+	for k: Variant in ["ink", "rim"]:
 		if p.get(k) is String and not String(p[k]).strip_edges().is_empty():
 			out[k] = Props._color(p[k], "#141414")
-	for k in NUMBERS:
+	for k: Variant in NUMBERS:
 		if p.has(k):
 			var n: Array = NUMBERS[k]
 			out[k] = Props._num(p[k], float(n[0]), float(n[1]), float(n[2]))
@@ -340,7 +340,7 @@ static func sanitize(p: Dictionary, out: Dictionary, mats: Dictionary) -> void:
 ## A face's lettering as an agent is told it: every field, and every hand by its key.
 static func told() -> String:
 	var hands := PackedStringArray()
-	for k in HANDS:
+	for k: Variant in HANDS:
 		hands.append("%s (%s)" % [k, Registry.blurb(HANDS, k)])
 	return "LETTERING, how a face's `text` is set - the words as large as fit the face, broken over lines where that sets them larger: `hand` the typeface, one of %s. `family` with hand system: the family's name. `weight` 100-900 (400 regular, 700 bold; where the hand takes any weight, else 600 and over thickens it). `spacing` between letters, hundredths of a letter's height (0 as designed; 8-20 is the wide tracking of an engraved title). `caps` true sets it all in capitals. `fill` 0.15-1: the share of the face's width the words may take (0.86 unless said) - a small title in a wide margin is a low fill. `lines`: the most lines they may be broken over (1 unless said; up to 4). `ink` their color, #rrggbb. `rim` a second color drawn round each letter (a gold title with a dark edge, a dark one with a pale halo) and `rim_width` its width, hundredths of a letter's height (6 unless said). `foil`: the name of one of the thing's own materials to CUT THE LETTERS FROM in place of ink - a gold or silver for gilt stamping (a `metal` mirrors its room and goes dark in a dim one; a polished `painted` gold reads in any light), the cover's own leather or cloth for blind embossing - standing `raised` centimeters off the face (0.02 a stamped foil, 0.05-0.15 embossed), lit and shadowed as the thing is." \
 		% ", ".join(hands)

@@ -74,7 +74,7 @@ static func of(block: Dictionary) -> String:
 ## What of [param block] a code holds: every setting but LEFT_OUT, a value at its default left out.
 static func settings(block: Dictionary) -> Dictionary:
 	var out := {}
-	for k in block:
+	for k: Variant in block:
 		var key := String(k)
 		var v: Variant = block[k]
 		if key in LEFT_OUT or _is_default(DEFAULTS, key, v) or _empty(v):
@@ -83,10 +83,10 @@ static func settings(block: Dictionary) -> Dictionary:
 			v = int(v)
 		elif key == "parts" and v is Dictionary:
 			var parts := {}
-			for p in v:
+			for p: Variant in v:
 				var cfg: Dictionary = v[p] if v[p] is Dictionary else {}
 				var kept := {}
-				for f in cfg:
+				for f: Variant in cfg:
 					if not _is_default(PART_DEFAULTS, String(f), cfg[f]) and not _empty(cfg[f]):
 						kept[String(f)] = int(cfg[f]) if String(f) == "seed" else cfg[f]
 				parts[String(p)] = kept
@@ -106,7 +106,7 @@ static func applied(block: Dictionary, code: String) -> Dictionary:
 	var out: Dictionary = (read["value"] as Dictionary).duplicate(true)
 	if out.has("parts") and not (out["parts"] is Dictionary):
 		return {"block": block, "why": "not a song's settings (its parts are not a list of parts)"}
-	for k in LEFT_OUT:
+	for k: Variant in LEFT_OUT:
 		if block.has(k):
 			out[k] = block[k]
 		else:

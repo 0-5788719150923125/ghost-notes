@@ -103,7 +103,7 @@ static func set_client(key: String, secret: String) -> String:
 	var s := secret.strip_edges()
 	if k.is_empty() or s.is_empty():
 		return "both the Client key and the Client secret are needed"
-	for t in [k, s]:
+	for t: Variant in [k, s]:
 		if String(t).contains(" ") or String(t).contains("\n"):
 			return "a Client key or secret has no spaces in it - copy it again from TikTok for Developers"
 	if k != str(client().get("client_key", "")):
@@ -410,7 +410,7 @@ static func caption(meta: Dictionary) -> String:
 			var room := CAPTION_MAX - fixed - (2 if not head.is_empty() or not tail.is_empty() else 0)
 			var body := _fit_units(desc, room) if room > 0 else ""
 			var parts := PackedStringArray()
-			for s in [head, body, tail]:
+			for s: Variant in [head, body, tail]:
 				if not String(s).is_empty():
 					parts.append(s)
 			return _fit_units("\n\n".join(parts), CAPTION_MAX)
@@ -424,7 +424,7 @@ static func hashtags(tags: Array) -> PackedStringArray:
 	var out := PackedStringArray()
 	var seen := {}
 	var rx := RegEx.create_from_string("[^\\p{L}\\p{N}_]+")
-	for t in tags:
+	for t: Variant in tags:
 		var words := rx.sub(str(t), " ", true).split(" ", false)
 		var tag := ""
 		for i in words.size():

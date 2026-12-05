@@ -9,7 +9,7 @@ class_name EnvironmentSection
 ## drifts and what is heard, built in, and what was kept. With no card (the Dex opened on its own) it is those shelves alone.
 ##
 ## A HEARD ELEMENT IS REFINED (next/environment.md): Refine… opens a conversation with a designer who hears it and
-## changes it ([EnvironmentSoundDesign], [TextRefine]), each change a version ([ElementVersions]) - and once it has versions, its
+## changes it ([EnvironmentSoundDesign], [TextRefine]), each change a version ([KeptVersions]) - and once it has versions, its
 ## Version picker makes any of them the element again. Both are kept in a folder of the element's own under the section's home
 ## ([method home]), named by its kind and its count among its kind ([method sound_key]), so a sound keeps its history however the
 ## list round it changes. A list with another home or another way of hearing and changing its elements (an episode's) says so in
@@ -19,6 +19,9 @@ const GROUPS := [
 	{"key": "here", "label": "Round the scene", "tip": "What is round the scene: its light, shafts of light, what drifts in its air, what is heard. Roll draws another of one; a property you set stays."},
 	{"key": "props", "label": "Its props' lights and sounds", "tip": "How strongly each thing on the Props card that throws light throws it, and how loud each that makes a sound of its own is."},
 ]
+## The facet each kind of thing on the Props card has its row by ([method EnvironmentCard.things]): what throws light, what is
+## heard.
+const FACET_OF := {"lit": "light", "heard": "heard"}
 const KEPT_SHELF := {"key": "kept", "label": "Kept", "tip": "What you kept from an environment, to use on any note."}
 ## How long the library is trusted before it is read again (seconds), and the most pictures held.
 const LIBRARY_FRESH := 2.0
@@ -58,7 +61,7 @@ func groups() -> Array:
 
 func shelves() -> Array:
 	var out: Array = []
-	for g in Surroundings.GROUPS:
+	for g: Variant in Surroundings.GROUPS:
 		out.append({"key": g, "label": Registry.label(Surroundings.GROUPS, g), "tip": Registry.blurb(Surroundings.GROUPS, g)})
 	out.append(KEPT_SHELF)
 	return out
@@ -96,34 +99,19 @@ func rows() -> Array:
 						else "Keep it in your library, to use on any note."}]
 				+ (refine_verbs(els, i) if heard else []),
 			"fields": Surroundings.shown_of(el, key_color), "values": set})
-	for t in card.things("lit"):
-		var name := String((t as Dictionary)["key"])
-		var row := _share_row("lit:" + name, String((t as Dictionary)["name"]), "Its light",
-			"How strongly it throws its light: 1 as it is made, 0 dark.", Surroundings.LIGHT_SHARE, spec["lights"], name)
-		if bool((t as Dictionary).get("burns", false)):
-			var flickers: Dictionary = spec.get("flicker", {})
-			(row["fields"] as Dictionary)["flicker"] = {"label": "Flicker",
-				"blurb": "How much its light and its shadows flicker and move with its flame: 1 as it burns, 0 a steady light.",
-				"type": "float", "min": Surroundings.FLICKER_SHARE.x, "max": Surroundings.FLICKER_SHARE.y, "step": 0.05,
-				"default": 1.0}
-			if flickers.has(name):
-				(row["values"] as Dictionary)["flicker"] = flickers[name]
-		out.append(row)
-	for t in card.things("heard"):
-		var name := String((t as Dictionary)["key"])
-		out.append(_share_row("heard:" + name, String((t as Dictionary)["name"]), "How loud",
-			"How loud it is in what it makes of its own: 1 as it is made, 0 silent.", Surroundings.HEARD_SHARE, spec["heard"],
-				name))
+	for kind: String in FACET_OF:
+		for t: Dictionary in card.things(kind):
+			out.append(facet_row(FACET_OF[kind], t, card.store()))
 	return out
 
 
-## A row tuning one thing's share: always open, its one field the share.
-func _share_row(key: String, name: String, label: String, blurb: String, range: Vector2, shares: Dictionary,
-	of: String) -> Dictionary:
-	var values := {"share": shares[of]} if shares.has(of) else {}
-	return {"key": key, "name": name, "line": "", "group": "props", "open": true, "values": values,
-		"fields": {"share": {"label": label, "blurb": blurb, "type": "float", "min": range.x, "max": range.y, "step": 0.05,
-			"default": 1.0}}}
+## The row of a thing on the Props card that throws light or makes a sound of its own ([param t], an entry of [method
+## PropSection.lit] or [method PropSection.heard]): always open, its fields facet [param facet]'s ([Facets]), its values the
+## thing's own in [param store] ([Things]) - the Props card's entry for it shows the same ([PropsCard]).
+static func facet_row(facet: String, t: Dictionary, store: Things) -> Dictionary:
+	var name := String(t["key"])
+	return {"key": "%s:%s" % [facet, name], "name": String(t["name"]), "line": "", "group": "props", "open": true,
+		"fields": Facets.fields(facet, t), "values": store.values(name, facet) if store != null else {}}
 
 
 func set_on(key: String, on: bool) -> String:
@@ -142,10 +130,9 @@ func set_field(key: String, field: String, value: Variant) -> String:
 	var i := _index(key)
 	if i >= 0:
 		return card.set_field(i, field, value)
-	if key.begins_with("lit:"):
-		return card.set_share("flicker" if field == "flicker" else "lights", key.substr(4), value)
-	if key.begins_with("heard:"):
-		return card.set_share("heard", key.substr(6), value)
+	var colon := key.find(":")
+	if colon > 0 and Facets.all().has(key.left(colon)) and card.store() != null:
+		return card.store().set_field(key.substr(colon + 1), field, value)
 	return "nothing here is tuned"
 
 
@@ -252,13 +239,13 @@ func refine_verbs(els: Array, i: int) -> Array:
 		"pressed": refining != null and is_instance_valid(refining) and RefineDock.is_open(refining),
 		"tip": "Talk the sound over with a designer who hears it: say what to change (softer, further off, less hiss, slower), and each change is a version you can go back from."}]
 	var dir := sound_folder(els, i)
-	var n := ElementVersions.versions(dir).size()
+	var n := KeptVersions.versions(dir).size()
 	if n == 0:
 		return out
-	var now := ElementVersions.of(dir, els[i])
+	var now := EnvironmentLibrary.versions.of(dir, els[i])
 	var choices: Array = []
 	for v in n:
-		choices.append({"key": str(v), "label": ElementVersions.label_of(dir, v)})
+		choices.append({"key": str(v), "label": EnvironmentLibrary.versions.label_of(dir, v)})
 	if now < 0:
 		choices.append({"key": "", "label": "As it is now (changed since)"})
 	out.append({"key": "version", "label": "Version", "choices": choices, "chosen": str(now) if now >= 0 else "",
@@ -280,9 +267,9 @@ func refine_act(i: int, verb: String) -> String:
 		var v := verb.substr(8)
 		if not v.is_valid_int():
 			return ""
-		if not ElementVersions.writable(dir):
+		if not KeptVersions.writable(dir):
 			return "this session cannot change its versions"
-		var got := ElementVersions.use(dir, int(v))
+		var got := EnvironmentLibrary.versions.use(dir, int(v))
 		if got.is_empty():
 			return "there is no version %s to use" % v
 		if el.get("off") == true:
@@ -352,12 +339,12 @@ func offers() -> Array:
 	var spec := card.capture() if card != null else Surroundings.sanitize({})
 	var out: Array = []
 	var built := Surroundings.offers()
-	for k in built:
+	for k: Variant in built:
 		var o: Dictionary = built[k]
 		var el := Surroundings.element(o["element"])
 		out.append({"key": k, "name": String(o["label"]), "line": Surroundings.line_of(el), "shelf": String(o["group"]),
 			"tip": String(o["blurb"]), "picture": _picture(el, spec)})
-	for e in _kept_entries():
+	for e: Variant in _kept_entries():
 		var el: Dictionary = (e as Dictionary)["element"]
 		out.append({"key": "kept:" + String(e["name"]), "name": String(e["name"]), "shelf": "kept", "named": true,
 			"line": "%s - %s" % [Registry.label(Surroundings.KINDS, String(el["kind"])), Surroundings.line_of(el)],
@@ -367,7 +354,7 @@ func offers() -> Array:
 
 
 func picture(key: String) -> Variant:
-	for o in offers():
+	for o: Variant in offers():
 		if String((o as Dictionary)["key"]) == key:
 			return (o as Dictionary)["picture"]
 	return null
@@ -390,7 +377,7 @@ func add(key: String) -> String:
 		var o: Dictionary = Surroundings.offers().get(key, {})
 		el = Surroundings.element(o.get("element"))
 		# the one pictured, unless the scene has it already: then another of it
-		for had in (card.capture()["elements"] as Array):
+		for had: Variant in (card.capture()["elements"] as Array):
 			if not el.is_empty() and String((had as Dictionary)["kind"]) == String(el["kind"]) \
 				and int((had as Dictionary)["seed"]) == int(el["seed"]):
 				el["seed"] = Roll.fresh()

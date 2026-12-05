@@ -38,15 +38,15 @@ var _fog_bands := 3
 const FIELDS := {
 	"relief": {"label": "Relief", "type": "choice", "options": "RELIEFS", "default": null,
 		"blurb": "The landform on the horizon: a few wide dunes, rolling swells, a crowded serration of ridges, or a massif."},
-	"fog_bands": {"label": "Fog bands", "type": "num", "range": [1, 4], "default": null,
+	"fog_bands": {"label": "Fog bands", "type": "whole", "range": [1, 4], "default": null,
 		"blurb": "How many bands of fog lie over the low ground."},
-	"snow": {"label": "Snowflakes", "type": "num", "range": [60, 110], "default": null,
+	"snow": {"label": "Snowflakes", "type": "whole", "range": [60, 110], "default": null,
 		"blurb": "How many snowflakes drift over the hills, on a snowy night."},
-	"stars": {"label": "Stars", "type": "num", "range": [100, 170], "default": null,
+	"stars": {"label": "Stars", "type": "whole", "range": [100, 170], "default": null,
 		"blurb": "How many stars show above the hills, on a clear night."},
-	"fog_level": {"label": "Fog level", "type": "num", "range": [0.30, 0.52], "default": null,
+	"fog_level": {"label": "Fog level", "type": "number", "range": [0.30, 0.52], "default": null,
 		"blurb": "How far down the frame the fog lies."},
-	"wind": {"label": "Fog wind", "type": "num", "range": [0.05, 0.18], "default": null,
+	"wind": {"label": "Fog wind", "type": "number", "range": [0.05, 0.18], "default": null,
 		"blurb": "How fast the fog flows sideways over the low ground."},
 }
 

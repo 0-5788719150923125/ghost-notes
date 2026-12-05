@@ -72,9 +72,9 @@ static func _vertices(shape: int) -> PackedVector3Array:
 		4:
 			v = PackedVector3Array([Vector3(1, 1, 1), Vector3(1, -1, -1), Vector3(-1, 1, -1), Vector3(-1, -1, 1)])
 		6:
-			for x in [-1.0, 1.0]:
-				for y in [-1.0, 1.0]:
-					for z in [-1.0, 1.0]:
+			for x: Variant in [-1.0, 1.0]:
+				for y: Variant in [-1.0, 1.0]:
+					for z: Variant in [-1.0, 1.0]:
 						v.append(Vector3(x, y, z))
 		8:
 			v = PackedVector3Array([Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(0, 0, 1),
@@ -91,18 +91,18 @@ static func _vertices(shape: int) -> PackedVector3Array:
 				var a := deg_to_rad(36.0 * float(k))
 				v.append(Vector3(cos(a), ring if k % 2 == 0 else -ring, sin(a)))
 		12:
-			for x in [-1.0, 1.0]:
-				for y in [-1.0, 1.0]:
-					for z in [-1.0, 1.0]:
+			for x: Variant in [-1.0, 1.0]:
+				for y: Variant in [-1.0, 1.0]:
+					for z: Variant in [-1.0, 1.0]:
 						v.append(Vector3(x, y, z))
-			for a in [-1.0, 1.0]:
-				for b in [-1.0, 1.0]:
+			for a: Variant in [-1.0, 1.0]:
+				for b: Variant in [-1.0, 1.0]:
 					v.append(Vector3(0, a / phi, b * phi))
 					v.append(Vector3(a / phi, b * phi, 0))
 					v.append(Vector3(a * phi, 0, b / phi))
 		20:
-			for a in [-1.0, 1.0]:
-				for b in [-1.0, 1.0]:
+			for a: Variant in [-1.0, 1.0]:
+				for b: Variant in [-1.0, 1.0]:
 					v.append(Vector3(0, a, b * phi))
 					v.append(Vector3(a, b * phi, 0))
 					v.append(Vector3(a * phi, 0, b))
@@ -152,7 +152,7 @@ static func _faces_of(v: PackedVector3Array) -> Array:
 
 static func _face(v: PackedVector3Array, on: Array, n: Vector3) -> Dictionary:
 	var center := Vector3.ZERO
-	for m in on:
+	for m: Variant in on:
 		center += v[int(m)]
 	center /= float(on.size())
 	var x := (v[int(on[0])] - center).normalized()
@@ -245,7 +245,7 @@ static func rotation_between(shape: int, from: int, to: int) -> Basis:
 	var cb: Vector3 = b["center"]
 	var ax: Vector3 = (verts[int((a["ring"] as Array)[0])] - ca).normalized()
 	var fa := _frame(a["normal"], ax)
-	for corner in b["ring"]:
+	for corner: Variant in b["ring"]:
 		var bx: Vector3 = (verts[int(corner)] - cb).normalized()
 		var r := _frame(b["normal"], bx) * fa.inverse()
 		if _is_symmetry(verts, r):
@@ -301,7 +301,7 @@ static func labels_of(shape: int, sides: int, names: PackedStringArray = PackedS
 ## Its convex shape's corners, at [param scale] across: what [DiceBake] gives the physics.
 static func hull(shape: int, scale: float) -> PackedVector3Array:
 	var out := PackedVector3Array()
-	for p in solid(shape)["verts"]:
+	for p: Variant in solid(shape)["verts"]:
 		out.append(p * radius_of(shape) * scale)
 	return out
 
@@ -346,10 +346,10 @@ static func _body_arrays(sd: Dictionary, r: float) -> Array:
 	var nor := PackedVector3Array()
 	# each face's corners drawn in toward its middle: where it is flat
 	var inset: Array = []
-	for f in faces:
+	for f: Variant in faces:
 		var d: Dictionary = f
 		var pts := {}
-		for corner in d["ring"]:
+		for corner: Variant in d["ring"]:
 			pts[int(corner)] = (verts[int(corner)].lerp(d["center"], BEVEL)) * r
 		inset.append(pts)
 	for i in faces.size():
@@ -441,10 +441,10 @@ static func _print_arrays(sd: Dictionary, shape: int, labels: PackedStringArray,
 		var center: Vector3 = face["center"]
 		var ring: Array = face["ring"]
 		var far := 0.0
-		for corner in ring:
+		for corner: Variant in ring:
 			far = maxf(far, (verts[int(corner)] - center).length())
 		if shape == 4:
-			for corner in ring:
+			for corner: Variant in ring:
 				var toward: Vector3 = (verts[int(corner)] - center).normalized()
 				var at: Vector3 = center + toward * far * 0.52
 				_lay(pos, nor, idx, font, labels[int(corner_of[int(corner)])], at, n, toward, far * read * r, r)

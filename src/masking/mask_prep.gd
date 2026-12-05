@@ -201,7 +201,7 @@ func probe_duration(path: String) -> float:
 ## empty or "N/A". See probe_duration for why the caller layers several of these.
 func _ffprobe_float(entries: Array, path: String) -> float:
 	var args := PackedStringArray(["-v", "error"])
-	for e in entries:
+	for e: Variant in entries:
 		args.append(String(e))
 	args.append("-of")
 	args.append("csv=p=0")

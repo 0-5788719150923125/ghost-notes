@@ -111,7 +111,7 @@ static func grow(sp: Dictionary, rng: RandomNumberGenerator, height: float,
 	var deepest := 0
 	while d <= depth_max and not level.is_empty():
 		var next: Array = []
-		for entry in level:
+		for entry: Variant in level:
 			var ax: Dictionary = entry
 			# Finer wood is drawn with fewer internodes: it curves less and costs less.
 			var n := maxi(1, internodes - int(d / 2))
@@ -179,14 +179,14 @@ static func grow(sp: Dictionary, rng: RandomNumberGenerator, height: float,
 	# a fraction of the final height is exactly that.
 	var pmax := 0.001
 	var ymax := 0.001
-	for entry in segs:
+	for entry: Variant in segs:
 		var sg: Dictionary = entry
 		pmax = maxf(pmax, float(sg["path"]))
 		var av: Vector3 = sg["a"]
 		var bv: Vector3 = sg["b"]
 		ymax = maxf(ymax, maxf(av.y, bv.y))
 	var k := height / ymax
-	for entry in segs:
+	for entry: Variant in segs:
 		var sg: Dictionary = entry
 		sg["a"] = (sg["a"] as Vector3) * k
 		sg["b"] = (sg["b"] as Vector3) * k
@@ -207,7 +207,7 @@ static func grow(sp: Dictionary, rng: RandomNumberGenerator, height: float,
 	var leaves: Array = []
 	var outer: Array = []
 	var leaf_order := maxi(0, deepest - 1)
-	for entry in segs:
+	for entry: Variant in segs:
 		var sg: Dictionary = entry
 		if int(sg["depth"]) >= leaf_order:
 			outer.append(sg)
@@ -221,7 +221,7 @@ static func grow(sp: Dictionary, rng: RandomNumberGenerator, height: float,
 	# keyed to it would be a constant offset).
 	var blo := 1.0
 	var bhi := 0.0
-	for entry in outer:
+	for entry: Variant in outer:
 		var sg: Dictionary = entry
 		blo = minf(blo, float(sg["born"]))
 		bhi = maxf(bhi, float(sg["born"]))
@@ -246,12 +246,12 @@ static func grow(sp: Dictionary, rng: RandomNumberGenerator, height: float,
 	var cen := Vector3.ZERO
 	var crad := height * 0.22
 	if not leaves.is_empty():
-		for entry in leaves:
+		for entry: Variant in leaves:
 			var lf: Dictionary = entry
 			cen += lf["p"] as Vector3
 		cen /= float(leaves.size())
 		crad = 0.001
-		for entry in leaves:
+		for entry: Variant in leaves:
 			var lf: Dictionary = entry
 			crad = maxf(crad, ((lf["p"] as Vector3) - cen).length())
 	else:

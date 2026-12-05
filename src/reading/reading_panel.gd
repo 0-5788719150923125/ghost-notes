@@ -77,7 +77,7 @@ const SLOT_DEFAULTS := {
 }
 
 var _host: VoiceHost
-var _panel: PanelContainer
+var _panel: SidePanel
 var _writer: ScriptWriter
 var _doc: DocSource
 var _text: TextEdit
@@ -191,6 +191,9 @@ var _song_card: SoundCard = null   # the note's Sound, whose song is laid under 
 ## `() -> Dictionary`, merged in ([method book_document]) - the Environment card's `environment`. A card hands its own; none
 ## names another.
 var document_parts := {}
+## What the note sets on its things, by facet ([Things]): one store every card that shows a thing's light or loudness reads and
+## sets, kept as the note's block `things:`.
+var things := Things.new()
 ## How the reading goes out ([ReadingPublish]): what its export is called, what is held while the take renders,
 ## what an upload says. A note's own, unless a component's card hands another.
 var publish: ReadingPublish = ReadingPublish.new()
@@ -245,6 +248,10 @@ const SEEK_SETTLE := 0.4
 func _ready() -> void:
 	layer = 10
 	DirAccess.make_dir_recursive_absolute(TAKE_DIR)
+	_block_cards[Things.KEY] = things
+	things.changed.connect(func(_t: String, _f: String, _p: String) -> void:
+		touch()
+		publish_live(Things.SCENE_BLOCK, things.scene_maps()))
 	_build_panel()
 		# Nothing to render without something to be seen in: a voice alone has no export button, as a song alone has
 		# none (released on the way out, keyed - see Chrome._export_claims)
@@ -305,7 +312,7 @@ func _notification(what: int) -> void:
 
 
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and event.keycode == KEY_F2:
+	if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_F2:
 		_panel.visible = not _panel.visible
 
 
@@ -400,7 +407,7 @@ func _build_panel() -> void:
 	if _attached.has("youtube"):
 		_add_youtube()
 		# ...what it sets down ([PropsCard]): a card only while some component stands props
-	_panel.add_card("props", "Props", &"format", "", PropsCard.BLURB).add_child(PropsCard.new(func() -> Array: return prop_sections))
+	_panel.add_card("props", "Props", &"format", "", PropsCard.BLURB).add_child(PropsCard.new(func() -> Array: return prop_sections, things))
 		# ...the timeline open, as a list ([TimelineList]): a card shown only while a timeline editor is open
 	_panel.add_card("timeline", "Timeline", &"picture", "", TimelineList.BLURB).add_child(TimelineList.new())
 	# ...and what is made for all of it, last of them: found in one place on every note
@@ -434,25 +441,25 @@ func _note_cards(producers: bool) -> void:
 	var with := {"reading": true, "workspace": self, "cast": _cast, "blocks": _blocks, "reshape": _reshape,
 		"provides": Components.provided(have), "path": note_path, "folder": NoteUpload.folder_of(note_path),
 		"brought": Components.brought_by(_note_words()), "show_sounds": func() -> Array: return sound_sections,
-		"song_of": NoteSong.of_title}
+		"song_of": NoteSong.of_title, "things": things}
 	var fmt: Variant = _blocks.get("format")
 	var rows: Array = []
-	for key in have:
+	for key: Variant in have:
 		rows.append(Components.REGISTRY.get(key, {}))
 	if have.has("format") and fmt is Dictionary:
 		rows.append(Format.REGISTRY.get(String((fmt as Dictionary).get("use", "")), {}))
-	for row in rows:
-		for tip in ["intro_tip", "outro_tip"]:
+	for row: Variant in rows:
+		for tip: Variant in ["intro_tip", "outro_tip"]:
 			var said := String((row as Dictionary).get(tip, ""))
 			if not said.is_empty():
 				with[tip] = said
 	var only: Array = []
-	for key in _hosted():
+	for key: Variant in _hosted():
 		if (StringName(Registry.field(Components.REGISTRY, key, "family", &"")) == &"producer") == producers:
 			only.append(key)
 	with["only"] = only
 	var built := NoteCards.build(_panel, have, with)
-	for key in built:
+	for key: Variant in built:
 		_add_block(built[key])
 		if built[key] is SoundCard:
 			_song_card = built[key]
@@ -486,7 +493,7 @@ func _voiced() -> Array:
 ## Put [param card] - a node with `KEY`, `capture()` and `apply(block)` - on a card of its own,
 ## and keep its block in the document. A card with a `noted` signal speaks on the status line.
 func _add_block_card(title: String, family: StringName, card: Control) -> Control:
-	var body: VBoxContainer = _panel.add_card(String(card.KEY), title, family)
+	var body: VBoxContainer = _panel.add_card(NoteCards.key_of(card), title, family)
 	body.add_child(card)
 	_add_block(card)
 	return card
@@ -593,9 +600,9 @@ func _add_youtube() -> void:
 
 ## Keep [param card]'s block in the document without a card of its own (one shown inside another).
 func _add_block(card: Object) -> void:
-	_block_cards[String(card.KEY)] = card
+	_block_cards[NoteCards.key_of(card)] = card
 	if card.has_signal("noted"):
-		card.noted.connect(_note)
+		card.connect(&"noted", _note)
 	_offer_pipeline(card)
 
 
@@ -772,7 +779,7 @@ func _on_note_moved(from: String, to: String) -> void:
 ## The first draft of a panel with no draft of its own yet: the starter of a component it has (a table show's
 ## bundled brief - the row's `starter`), an editable unsynced draft; "" for none.
 func _starter() -> String:
-	for key in _components():
+	for key: Variant in _components():
 		var path := String((Components.REGISTRY.get(key, {}) as Dictionary).get("starter", ""))
 		if not path.is_empty():
 			return FileAccess.get_file_as_string(path)
@@ -899,7 +906,7 @@ func reader_said_word() -> float:
 ## Where each voice sits, by name, in degrees round a table ([member VoiceFX.seat]).
 func cast_seats() -> Dictionary:
 	var out := {}
-	for who in cast_names():
+	for who: Variant in cast_names():
 		out[who] = float(_cast.cfg_of(String(who)).get("seat", 0.0))
 	return out
 
@@ -932,7 +939,7 @@ func _reading_body() -> String:
 func book_words() -> Dictionary:
 	var src := Macros.dated(walk.body(_doc.shown())) if _doc != null else ""
 	var out := {"source": src}
-	for key in ["title", "book", "subtitle", "author"]:
+	for key: Variant in ["title", "book", "subtitle", "author"]:
 		out[key] = _doc_field(src, key)
 	return out
 
@@ -1010,13 +1017,14 @@ func _doc_blocks() -> PackedStringArray:
 		# asked before the cards are built (the script's source is set up first), so read off what the note has
 		# attached, never off the cards - in the order the cards stand: what produces the text, the voice, the rest
 	var have := _voiced()
-	var out := PackedStringArray()
-	for producers in [true, false]:
-		for key in _hosted():
+	# (the things first: a card applied after may hand them what its block named before they kept their own)
+	var out := PackedStringArray([Things.KEY])
+	for producers: Variant in [true, false]:
+		for key: Variant in _hosted():
 			var producer := StringName(Registry.field(Components.REGISTRY, key, "family", &"")) == &"producer"
 			if producer != producers or not have.has(key):
 				continue
-			for b in Components.blocks_of(key):
+			for b: Variant in Components.blocks_of(key):
 				if not out.has(String(b)):
 					out.append(String(b))
 	if not out.has("youtube"):
@@ -1037,7 +1045,7 @@ func _doc_capture() -> Dictionary:
 ## One block as it is now, or null for one this panel does not keep: each is a card's.
 func _capture_block(key: String) -> Variant:
 	var card: Object = _block_cards.get(key)
-	return card.capture() if card != null else null
+	return card.call(&"capture") if card != null else null
 
 
 ## ...and back the other way: the blocks a document carries, each to its card. A block the
@@ -1048,15 +1056,15 @@ func _doc_apply(blocks: Dictionary) -> void:
 	for key in _doc_blocks():
 		var card: Object = _block_cards.get(key)
 		if key != VoiceCard.KEY and card != null and blocks.get(key) is Dictionary:
-			card.apply(blocks[key] as Dictionary)
+			card.call(&"apply", blocks[key] as Dictionary)
 	var voice: Object = _block_cards.get(VoiceCard.KEY)
 	if voice != null and blocks.get(VoiceCard.KEY) is Dictionary:
-		voice.apply(blocks[VoiceCard.KEY] as Dictionary)
+		voice.call(&"apply", blocks[VoiceCard.KEY] as Dictionary)
 
 
 ## The script's text, whenever the cast is read from it: the cards that follow the words follow it.
 func _script_text_changed(body: String) -> void:
-	for key in _block_cards:
+	for key: Variant in _block_cards:
 		var card: Object = _block_cards[key]
 		if card != null and card.has_method("set_script_text"):
 			card.call("set_script_text", body)
@@ -1072,7 +1080,7 @@ func book_document(body := "") -> Dictionary:
 		# Each voice's pen, beside the text for the reason the title is: in sync mode the voices live in the frontmatter.
 	var inks := {}
 	var cast := _cast.cast_dict()
-	for who in cast:
+	for who: Variant in cast:
 		var v := String((cast[who] as Dictionary).get("ink", ""))
 		if not v.is_empty():
 			inks[who] = v
@@ -1085,8 +1093,11 @@ func book_document(body := "") -> Dictionary:
 	var bank := head_bank()
 	if not bank.is_empty():
 		d["head"] = bank
-	for k in document_parts:
+	for k: Variant in document_parts:
 		d.merge((document_parts[k] as Callable).call(), true)
+	# each thing's light and loudness, where a scene reads them by name ([method Things.scene_maps])
+	if d.get(Things.SCENE_BLOCK) is Dictionary or not things.capture().is_empty():
+		d[Things.SCENE_BLOCK] = (d.get(Things.SCENE_BLOCK, {}) as Dictionary).merged(things.scene_maps(), true)
 	return d
 
 
@@ -1100,7 +1111,7 @@ func freshen_document() -> void:
 		return
 	var was: Dictionary = subtitles.get("document")
 	var now := book_document()
-	for k in TAKE_OWN:
+	for k: Variant in TAKE_OWN:
 		if was.has(k):
 			now[k] = was[k]
 		else:
@@ -1172,7 +1183,7 @@ func _plan_made(of: Array) -> Dictionary:
 		_plan_for = of
 		_plan_kept = ReadingPlan.make(of[0], of[1], of[2])
 	var chunks: Array = []
-	for c in _plan_kept["chunks"]:
+	for c: Variant in _plan_kept["chunks"]:
 		chunks.append((c as Dictionary).duplicate())
 	return {"chunks": chunks, "note": _plan_kept["note"], "fade": _plan_kept["fade"], "sentences": _plan_kept["sentences"]}
 
@@ -1216,7 +1227,7 @@ func _plans_finish() -> void:
 	if not _plan_task.is_empty():
 		WorkerThreadPool.wait_for_task_completion(int(_plan_task["task"]))
 	_plan_task = {}
-	for t in _plans_left:
+	for t: Variant in _plans_left:
 		WorkerThreadPool.wait_for_task_completion(int(t))
 	_plans_left = []
 
@@ -1248,7 +1259,7 @@ func _plan_near(chunks: Array, from: int, voice := "") -> void:
 func take_key(s: Dictionary, args: Dictionary) -> String:
 	var id := _cast.voice_id_of(s)
 	var record := {}
-	for v in _cast.voice_meta:
+	for v: Variant in _cast.voice_meta:
 		if String((v as Dictionary).get("id", "")) == id:
 			record = v
 	return TakeCache.key_of(id, record, args)
@@ -1393,7 +1404,7 @@ func _on_failed(stage: String, message: String) -> void:
 	if not _asked.is_empty() and stage in ["synthesize", "measure"]:
 		var waiting := _asked.values()
 		_asked.clear()
-		for done in waiting:
+		for done: Variant in waiting:
 			if (done as Callable).is_valid():
 				(done as Callable).call({"error": message})
 		if stage == "measure" or not _stream.live():
@@ -1417,7 +1428,7 @@ func _on_synthesized(id: int, result: Dictionary) -> void:
 	if result.has("backends"):
 		_cast.show_device(String(result.get("device", "")), String(result.get("device_why", "")))
 		var caps: Dictionary = result["backends"]
-		for name in caps:
+		for name: Variant in caps:
 			if bool((caps[name] as Dictionary).get("duration_control", false)):
 				_cast.show_pace()
 			if bool((caps[name] as Dictionary).get("blend", false)):
@@ -1518,7 +1529,7 @@ func _kept_copy(kept: String, body: String) -> String:
 	# (the voice as the microphone received it is the take's own: kept from the book it was rendered with)
 	var was: Variant = (side as Dictionary).get("book")
 	(side as Dictionary)["book"] = book_document(body)
-	for k in [MIC_VOICE, MIC_GAIN]:
+	for k: Variant in [MIC_VOICE, MIC_GAIN]:
 		if was is Dictionary and (was as Dictionary).has(k):
 			(side as Dictionary)["book"][k] = (was as Dictionary)[k]
 	# ...heard at its input gain and the Level as it is now
@@ -1543,10 +1554,10 @@ func take_sig(body := "") -> String:
 	cast.erase("level")
 	var records := {}
 	var voices: Dictionary = cast.get("voices", {}) if cast.get("voices") is Dictionary else {}
-	for name in voices:
+	for name: Variant in voices:
 		(voices[name] as Dictionary).erase("kept")
 		var id := _cast.voice_id_of(voices[name])
-		for v in _cast.voice_meta:
+		for v: Variant in _cast.voice_meta:
 			if String((v as Dictionary).get("id", "")) == id:
 				records[id] = v
 	var place := bed.of(true)
@@ -1561,7 +1572,7 @@ func take_sig(body := "") -> String:
 	# marks, [method _plan_ask]): a mark added to the brief says the take again
 	var told := ReadingPlan.said_in(_text.text if _text != null else "")
 	var own := ReadingPlan.said_in(b)
-	for w in told.keys():
+	for w: Variant in told.keys():
 		if own.has(w) and JSON.stringify(own[w]) == JSON.stringify(told[w]):
 			told.erase(w)
 	if not told.is_empty():
@@ -1736,7 +1747,7 @@ func _render_take(stop: Dictionary = {}) -> String:
 			env.gain_db = bed.gain_db()
 		else:
 			env = null
-	for who in join_speakers(chunks):
+	for who: Variant in join_speakers(chunks):
 		if not cfgs.has(who):
 			cfgs[who] = _cast.cfg_of(who)
 	if bool(stop.get("stop", false)):
@@ -1761,7 +1772,7 @@ func _render_take(stop: Dictionary = {}) -> String:
 		await get_tree().process_frame
 	thread.wait_to_finish()
 	_take_threads.erase(thread)
-	for part in parts:
+	for part: Variant in parts:
 		if bool((part as Dictionary).get("temp", false)) and not String((part as Dictionary).get("wav", "")).is_empty():
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(String(part["wav"])))
 	var abs_path := String(box.get("abs_path", ""))
@@ -1797,7 +1808,7 @@ func _render_take(stop: Dictionary = {}) -> String:
 ## A take stopped part way ([method render_take]'s `stop`): the sentences said for it alone thrown away (the cached keep), said
 ## so. "".
 func _take_stopped(parts: Array) -> String:
-	for part in parts:
+	for part: Variant in parts:
 		if bool((part as Dictionary).get("temp", false)) and not String((part as Dictionary).get("wav", "")).is_empty():
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(String(part["wav"])))
 	_set_status("Stopped saying the take: its episode was left.")
@@ -1811,7 +1822,7 @@ static var _take_threads: Array = []
 ## Every speaker a chunk names, in order: whose settings the take's effects are dialed to.
 static func join_speakers(chunks: Array) -> Array:
 	var out: Array = []
-	for ch in chunks:
+	for ch: Variant in chunks:
 		var who := String((ch as Dictionary).get("speaker", ""))
 		if not out.has(who):
 			out.append(who)

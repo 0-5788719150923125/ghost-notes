@@ -72,7 +72,7 @@ static func placed(acts: Array, f: ReadingFollower, spoken_n: int, intro: float,
 	t0.resize(acts.size())
 	t0.fill(INF)
 	var holding: Array = []
-	for a in acts:
+	for a: Variant in acts:
 		var i := int((a as Dictionary)["i"])
 		if held.has(i):
 			t0[i] = float(held[i])
@@ -87,13 +87,13 @@ static func placed(acts: Array, f: ReadingFollower, spoken_n: int, intro: float,
 		else:
 			holding.append({"after": int((a as Dictionary)["after"]), "dur": float((a as Dictionary)["secs"]), "i": i})
 	var opening := maxf(intro, 0.0) + ActMarks.OPENING * 0.4
-	for p in f.place(holding, opening, 0.2, TAIL):
+	for p: Variant in f.place(holding, opening, 0.2, TAIL):
 		var k := int((p["a"] as Dictionary)["i"])
 		if not held.has(k):
 			t0[k] = float(p["t0"])
 	var t1 := PackedFloat32Array()
 	t1.resize(acts.size())
-	for a in acts:
+	for a: Variant in acts:
 		var i := int((a as Dictionary)["i"])
 		t1[i] = end_of(a, t0[i], f, spoken_n, tail)
 	return {"t0": t0, "t1": t1}

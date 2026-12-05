@@ -68,7 +68,7 @@ static func build(elements: Array, toward: Vector3, over: Array, reach: float, r
 		root.name = "Beams"
 	var beams: Array = root.get_meta("beams", [])
 	var levels: Dictionary = root.get_meta("levels", {})
-	for e in elements:
+	for e: Variant in elements:
 		var v: Dictionary = e
 		var r := RandomNumberGenerator.new()
 		r.seed = hash([int(v.get("seed", 0)), "beams"])
@@ -140,7 +140,7 @@ static func build(elements: Array, toward: Vector3, over: Array, reach: float, r
 static func tick(root: Node3D, t: float) -> void:
 	if root == null or not root.has_meta("beams"):
 		return
-	for bv in (root.get_meta("beams") as Array):
+	for bv: Variant in (root.get_meta("beams") as Array):
 		var b: Dictionary = bv
 		_place(b, t)
 		var shaft: MeshInstance3D = b["node"]
@@ -231,7 +231,7 @@ static func _unit(seed: int, k: int) -> float:
 static func _truss(count: int, over: Array, way: Vector3, reach: float, r: RandomNumberGenerator) -> Array:
 	var mid := Vector3.ZERO
 	var corners: Array = []
-	for bv in over:
+	for bv: Variant in over:
 		var bx: AABB = bv
 		mid += Vector3(bx.get_center().x, bx.end.y, bx.get_center().z)
 		for k in 4:
@@ -241,7 +241,7 @@ static func _truss(count: int, over: Array, way: Vector3, reach: float, r: Rando
 	var across := Vector3.UP.cross(flat.normalized()) if flat.length() > 1e-3 else Vector3.RIGHT
 	across = across.normalized() if across.length() > 1e-4 else Vector3.RIGHT
 	var half := 0.5
-	for c in corners:
+	for c: Variant in corners:
 		half = maxf(half, absf(((c as Vector3) - mid).dot(across)))
 	half *= TRUSS
 	var center := mid + way * reach

@@ -106,7 +106,7 @@ func _design(args: Dictionary) -> Dictionary:
 	var list: Array = raw["elements"]
 	var gone: Array = (args.get("remove") as Array).map(func(x: Variant) -> String: return str(x).strip_edges().to_lower()) if args.get("remove") is Array else []
 	list = list.filter(func(e: Dictionary) -> bool: return not gone.has(str(e.get("id", "")).strip_edges().to_lower()))
-	for e in (args.get("elements") if args.get("elements") is Array else []):
+	for e: Variant in (args.get("elements") if args.get("elements") is Array else []):
 		if not (e is Dictionary):
 			continue
 		var id := str((e as Dictionary).get("id", "")).strip_edges().to_lower()
@@ -125,7 +125,7 @@ func _design(args: Dictionary) -> Dictionary:
 
 func _names() -> PackedStringArray:
 	var out := PackedStringArray()
-	for s in skins:
+	for s: Variant in skins:
 		out.append(String((s as Dictionary)["thing"])
 			+ ("/" + String((s as Dictionary)["part"]) if not String((s as Dictionary)["part"]).is_empty() else ""))
 	return out
@@ -139,7 +139,7 @@ func _said(si: int) -> String:
 	lines.append("\"%s\" on %s, %d elements in the order they go on:"
 		% [made["name"], _names()[si], (made["elements"] as Array).size()])
 	lines.append_array(Skins.summary(made, skin["frame"]))
-	for n in made["notes"]:
+	for n: Variant in made["notes"]:
 		lines.append("NOTE: %s" % n)
 	var off := _off(si, made)
 	if not off.is_empty():
@@ -160,7 +160,7 @@ func _unseen(si: int, made: Dictionary) -> PackedStringArray:
 	var bare_s := String(skin.get("color", ""))
 	var bare := Color.html(bare_s) if Color.html_is_valid(bare_s) else Color.WHITE
 	var laid: Array = []          # [its extent, its color, its finish]: the fills laid so far
-	for e in made["elements"]:
+	for e: Variant in made["elements"]:
 		var ed: Dictionary = e
 		var kind := String(ed["kind"])
 		if kind in ["mist", "stones"] or not Color.html_is_valid(String(ed["paint"])):
@@ -189,7 +189,7 @@ func _off(si: int, made: Dictionary) -> PackedStringArray:
 	var outline := String(skin.get("outline", ""))
 	if outline.is_empty():
 		return out
-	for e in made["elements"]:
+	for e: Variant in made["elements"]:
 		var ed: Dictionary = e
 		if String(ed["kind"]) == "stones" or String(ed.get("d", "")) == "all":
 			continue
@@ -249,7 +249,7 @@ static func _beside(look: Image, painting: Image) -> Image:
 ## The designs as a file holds them ([WorkPaint] reads `skin.json`): each surface's, with where it is and what it is in.
 func designs() -> Dictionary:
 	var out: Array = []
-	for si in _raw:
+	for si: Variant in _raw:
 		var skin: Dictionary = skins[int(si)]
 		var raw: Dictionary = _raw[si]
 		out.append({"thing": skin["thing"], "part": skin["part"],
@@ -261,7 +261,7 @@ func designs() -> Dictionary:
 func _submit() -> Dictionary:
 	if _raw.is_empty():
 		return {"text": "Nothing is designed yet: write elements with `design`.", "error": true}
-	for si in _raw:
+	for si: Variant in _raw:
 		var made := Skins.sanitize(_raw[si], (skins[int(si)] as Dictionary)["frame"],
 			String((skins[int(si)] as Dictionary).get("outline", "")))
 		if (made["elements"] as Array).is_empty():

@@ -32,7 +32,7 @@ const ALSO := ["us-west-2", "us-east-1"]
 static func lookups(region: String) -> Array:
 	var out: Array = [{"region": region, "what": "models", "required": true},
 		{"region": region, "what": "profiles", "required": true}]
-	for r in ALSO:
+	for r: Variant in ALSO:
 		if String(r) != region:
 			out.append({"region": String(r), "what": "models", "required": false})
 	return out
@@ -105,7 +105,7 @@ static func build(home_models: Dictionary, home_profiles: Dictionary, others: Di
 		asked: String, now: int) -> Dictionary:
 	var routes := {}
 	var home := ""
-	for v in home_profiles.get("inferenceProfileSummaries", []):
+	for v: Variant in home_profiles.get("inferenceProfileSummaries", []):
 		var p: Dictionary = v
 		var id := String(p.get("inferenceProfileId", ""))
 		if String(p.get("status", "")) != "ACTIVE" or id.find(".") < 0:
@@ -120,7 +120,7 @@ static func build(home_models: Dictionary, home_profiles: Dictionary, others: Di
 		home = asked
 	var list: Array = []
 	var seen := {}
-	for m in _usable(home_models):
+	for m: Variant in _usable(home_models):
 		var d: Dictionary = m
 		var id := String(d["id"])
 		if routes.has(id):
@@ -134,8 +134,8 @@ static func build(home_models: Dictionary, home_profiles: Dictionary, others: Di
 		d.erase("on_demand")
 		list.append(d)
 		seen[id] = true
-	for r in others:
-		for m in _usable(others[r]):
+	for r: Variant in others:
+		for m: Variant in _usable(others[r]):
 			var d: Dictionary = m
 			if seen.has(String(d["id"])) or not bool(d["on_demand"]):
 				continue
@@ -149,7 +149,7 @@ static func build(home_models: Dictionary, home_profiles: Dictionary, others: Di
 
 static func _usable(doc: Dictionary) -> Array:
 	var out: Array = []
-	for v in doc.get("modelSummaries", []):
+	for v: Variant in doc.get("modelSummaries", []):
 		var m: Dictionary = v
 		var ins: Array = m.get("inputModalities", [])
 		var outs: Array = m.get("outputModalities", [])
@@ -202,7 +202,7 @@ static func models(out: String) -> Array:
 
 ## [param id]'s entry in [param cat]: `{route, region, ...}`; {} when the account cannot reach it.
 static func entry(cat: Dictionary, id: String) -> Dictionary:
-	for m in cat.get("models", []):
+	for m: Variant in cat.get("models", []):
 		if String((m as Dictionary).get("id", "")) == id:
 			return m
 	return {}
@@ -218,7 +218,7 @@ static func label(m: Dictionary) -> String:
 ## AWS_DEFAULT_REGION, then the active profile's `region` in the config file. "" when none is
 ## named (the CLI then decides; the catalog is keyed by what was asked, so it still holds).
 static func region() -> String:
-	for v in ["AWS_REGION", "AWS_DEFAULT_REGION"]:
+	for v: Variant in ["AWS_REGION", "AWS_DEFAULT_REGION"]:
 		if not OS.get_environment(v).is_empty():
 			return OS.get_environment(v)
 	var path := OS.get_environment("AWS_CONFIG_FILE")

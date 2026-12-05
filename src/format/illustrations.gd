@@ -86,7 +86,7 @@ static func use_for_test(store := {}, read_only := false) -> void:
 	_errors = {}
 	_decoding = {}
 	_cutting = {}
-	for file in _flipping.keys():
+	for file: Variant in _flipping.keys():
 		_stop_flip(String(file))
 	_chapter = []
 	_memo = {}
@@ -102,11 +102,6 @@ static func set_chapter(images: Array) -> void:
 
 
 # --- storage -----------------------------------------------------------------
-
-static func _settings() -> Node:
-	var tree := Engine.get_main_loop() as SceneTree
-	return tree.root.get_node_or_null("Settings") if tree != null else null
-
 
 ## What was last read or written, per key. Settings hands out a deep copy on every read and the panel
 ## asks every frame whether any picture changed (24 pictures in a 64-entry index cost 12.7 ms a frame).
@@ -133,10 +128,11 @@ static func _read(key: String, dflt: Variant) -> Variant:
 	var v: Variant = dflt
 	if _test_active:
 		v = _test_store.get(key, dflt)
-		v = v.duplicate(true) if (v is Dictionary or v is Array) else v
+		v = (v as Dictionary).duplicate(true) if v is Dictionary else (v as Array).duplicate(true) \
+			if (v is Dictionary or v is Array) else v
 	else:
-		var st := _settings()
-		v = st.read(SECTION, key, dflt) if st != null else dflt
+		var st := Files.settings()
+		v = st.call(&"read", SECTION, key, dflt) if st != null else dflt
 	_memo[key] = v
 	return v
 
@@ -147,11 +143,12 @@ static func _write(key: String, value: Variant) -> void:
 	_memo[key] = value
 	_held = {}
 	if _test_active:
-		_test_store[key] = value.duplicate(true) if (value is Dictionary or value is Array) else value
+		_test_store[key] = (value as Dictionary).duplicate(true) if value is Dictionary else (value as Array).duplicate(true) \
+			if (value is Dictionary or value is Array) else value
 		return
-	var st := _settings()
+	var st := Files.settings()
 	if st != null:
-		st.write(SECTION, key, value)
+		st.call(&"write", SECTION, key, value)
 
 
 ## A render, the offline analyzer and a test probe boot this app against the author's own settings; none
@@ -159,8 +156,8 @@ static func _write(key: String, value: Variant) -> void:
 static func read_only() -> bool:
 	if _test_active:
 		return _test_read_only
-	var st := _settings()
-	return st == null or bool(st.is_read_only())
+	var st := Files.settings()
+	return st == null or not Files.authors_writable()
 
 
 # --- the look ----------------------------------------------------------------
@@ -183,10 +180,10 @@ static func styles() -> Dictionary:
 	# Not a null default: ConfigFile takes null as "no default given" and logs an error for a missing key.
 	var raw: Variant = _read("styles", {})
 	var out := {}
-	for k in STYLE_KINDS:
+	for k: Variant in STYLE_KINDS:
 		out[k] = ""
 	if raw is Dictionary and not (raw as Dictionary).is_empty():
-		for k in STYLE_KINDS:
+		for k: Variant in STYLE_KINDS:
 			out[k] = String((raw as Dictionary).get(k, ""))
 	else:
 		out["image"] = String(_read("style", ""))
@@ -209,7 +206,7 @@ static func references(kind := "image") -> Array:
 	var held := "refs|" + kind
 	if not _held.has(held):
 		var out: Array = []
-		for p in (_all_refs().get(kind, []) as Array):
+		for p: Variant in (_all_refs().get(kind, []) as Array):
 			if FileAccess.file_exists(String(p)):
 				out.append(String(p))
 		_held[held] = out
@@ -219,10 +216,10 @@ static func references(kind := "image") -> Array:
 static func _all_refs() -> Dictionary:
 	var raw: Variant = _read("refs_by_kind", {})     # {} not null - see styles()
 	var out := {}
-	for k in STYLE_KINDS:
+	for k: Variant in STYLE_KINDS:
 		out[k] = []
 	if raw is Dictionary and not (raw as Dictionary).is_empty():
-		for k in STYLE_KINDS:
+		for k: Variant in STYLE_KINDS:
 			out[k] = ((raw as Dictionary).get(k, []) as Array).duplicate()
 	else:
 		out["image"] = (_read("refs", []) as Array).duplicate()
@@ -257,7 +254,7 @@ static func add_references(paths: Array, kind := "image") -> PackedStringArray:
 		errs.append("read-only session")
 		return errs
 	var list := references(kind)
-	for src in paths:
+	for src: Variant in paths:
 		var dest := _take(String(src), errs)
 		if not dest.is_empty() and not list.has(dest):
 			list.append(dest)
@@ -305,7 +302,7 @@ static func _sha(bytes: PackedByteArray) -> String:
 ## named by content, so their names are their content).
 static func look_signature(style_text: String, refs: Array) -> String:
 	var names := PackedStringArray()
-	for r in refs:
+	for r: Variant in refs:
 		names.append(String(r).get_file())
 	names.sort()
 	return (style_text.strip_edges() + "|" + ",".join(names)).sha256_text().substr(0, 12)
@@ -319,7 +316,7 @@ static func current_signature(kind := "image") -> String:
 		return _held[held]
 	# an edited reference instruction changes the look; the default does not
 	var extra := ""
-	for which in ["references", "self_reference"]:
+	for which: Variant in ["references", "self_reference"]:
 		if not String(_all_prompts(which).get(kind, "")).is_empty():
 			extra += "|" + ref_prompt(which, kind)
 	_held[held] = look_signature(style(kind) + extra, references(kind))
@@ -359,21 +356,21 @@ static func look() -> Dictionary:
 	# Only what is set: [method set_look] reads a kind it is not given as none.
 	var st := {}
 	var refs := {}
-	for k in STYLE_KINDS:
+	for k: Variant in STYLE_KINDS:
 		if not style(k).strip_edges().is_empty():
 			st[k] = style(k)
 		var list: Array = []
-		for r in references(k):
+		for r: Variant in references(k):
 			list.append(ProjectSettings.globalize_path(String(r)))
 		if not list.is_empty():
 			refs[k] = list
 	# Written for every kind, on or off: a default that changed later must not silently change it.
 	var sr := {}
-	for k in STYLE_KINDS:
+	for k: Variant in STYLE_KINDS:
 		sr[k] = self_reference(k)
 	var rp := {}
 	var sp := {}
-	for k in STYLE_KINDS:
+	for k: Variant in STYLE_KINDS:
 		rp[k] = ref_prompt("references", k)
 		sp[k] = ref_prompt("self_reference", k)
 	var out := {"painter": backend(), "painter_model": painter_model(), "painter_effort": painter_effort(),
@@ -414,11 +411,11 @@ static func set_look(d: Dictionary) -> PackedStringArray:
 	var all_sr := {}
 	var all_st := {}
 	var all_rf := {}
-	for k in STYLE_KINDS:
+	for k: Variant in STYLE_KINDS:
 		all_st[k] = String((st as Dictionary).get(k, ""))
 		var list: Array = []
 		var given: Variant = (rf as Dictionary).get(k, [])
-		for p in (given as Array if given is Array else []):
+		for p: Variant in (given as Array if given is Array else []):
 			var dest := _take(String(p), errs)
 			if not dest.is_empty() and not list.has(dest):
 				list.append(dest)
@@ -426,12 +423,12 @@ static func set_look(d: Dictionary) -> PackedStringArray:
 		all_sr[k] = bool((sr as Dictionary).get(k, true))
 	_write("self_ref", all_sr)
 	_write("styles", all_st)
-	for pair in [["reference_prompt", "references"], ["self_reference_prompt", "self_reference"]]:
+	for pair: Variant in [["reference_prompt", "references"], ["self_reference_prompt", "self_reference"]]:
 		var given: Variant = d.get(String(pair[0]), {})
 		if not (given is Dictionary):
 			given = {"image": String(given)}
 		var all := {}
-		for k in STYLE_KINDS:
+		for k: Variant in STYLE_KINDS:
 			var v := String((given as Dictionary).get(k, "")).strip_edges()
 			all[k] = "" if v == String(REF_PROMPT_DEFAULTS[pair[1]][k]) else v
 		_write("ref_prompts_" + String(pair[1]), all)
@@ -447,6 +444,10 @@ static func backend() -> String:
 static func set_backend(key: String) -> void:
 	if ImageGen.REGISTRY.has(key):
 		_write("backend", key)
+
+
+## How soon a painter row shows a choice made on another card's (seconds).
+const PAINTER_SYNC := 0.5
 
 
 ## The model the painter runs and how hard it reasons ([AgentPick]'s choice, "" for the cli's own),
@@ -468,6 +469,31 @@ static func set_painter(key: String, model: String, effort: String) -> void:
 	_write("painter_effort", effort)
 
 
+## The note's painter as `{agent, model, effort}` ([method set_painter]).
+static func painter_choice() -> Dictionary:
+	return {"agent": backend(), "model": painter_model(), "effort": painter_effort()}
+
+
+## A row choosing the note's painter ([AgentPick]) on whichever card shows it: a choice made on it is the note's, and one made
+## on another card shows on it within [constant PAINTER_SYNC] seconds. [param what] says what it paints there.
+static func painter_row(what: String) -> AgentPick:
+	var pick := AgentPick.painter(what)
+	var shown := func() -> void:
+		var c := painter_choice()
+		if pick.choice() != c:
+			pick.set_choice(String(c["agent"]), String(c["model"]), String(c["effort"]))
+	shown.call()
+	pick.changed.connect(func() -> void:
+		var c := pick.choice()
+		set_painter(String(c["agent"]), String(c["model"]), String(c["effort"])))
+	var timer := Timer.new()
+	timer.wait_time = PAINTER_SYNC
+	timer.autostart = true
+	timer.timeout.connect(shown)
+	pick.add_child(timer)
+	return pick
+
+
 # --- the prompt --------------------------------------------------------------
 
 ## The prompt, assembled. Pure, so the test can hold it to its rules.
@@ -476,8 +502,12 @@ static func set_painter(key: String, model: String, effort: String) -> void:
 ## references are for, the shape of the space it is printed in - and the prohibitions (an image model
 ## left alone captions a courtroom and frames a portrait). The references are style, not subject, and
 ## the prompt says so outright.
+##
+## [param with_count] attachments after the author's references are the picture's own: the model sheets of who and what is
+## in it ([method request_of]'s `with`), drawn as they are there ([param with_text], else [constant WITH_TEXT]).
 static func build_prompt(description: String, placement: String, style_text: String,
-		ref_count: int, target: String, chain_count := 0, ref_text := "", chain_text := "") -> String:
+		ref_count: int, target: String, chain_count := 0, ref_text := "", chain_text := "", with_count := 0,
+		with_text := "") -> String:
 	var lines := PackedStringArray()
 	lines.append("Use your built-in image generation tool to create exactly ONE image, then "
 		+ "save it as a PNG at this exact path: %s" % target)
@@ -510,17 +540,19 @@ static func build_prompt(description: String, placement: String, style_text: Str
 		ref_text = String(REF_PROMPT_DEFAULTS["references"][kind])
 	if chain_text.strip_edges().is_empty():
 		chain_text = String(REF_PROMPT_DEFAULTS["self_reference"][kind])
-	var both := ref_count > 0 and chain_count > 0
-	if ref_count > 0:
-		lines.append("REFERENCES (%s): %s" % [
-			("the first %d attached image%s" % [ref_count, "" if ref_count == 1 else "s"]) if both
-				else ("the %d attached image%s" % [ref_count, "" if ref_count == 1 else "s"]),
-			ref_text.strip_edges()])
-	if chain_count > 0:
-		lines.append("EARLIER PICTURES (%s): %s" % [
-			("the last %d attached image%s" % [chain_count, "" if chain_count == 1 else "s"]) if both
-				else ("the %d attached image%s" % [chain_count, "" if chain_count == 1 else "s"]),
-			chain_text.strip_edges()])
+	if with_text.strip_edges().is_empty():
+		with_text = WITH_TEXT
+	var groups: Array = []
+	for g: Array in [[ref_count, "REFERENCES", ref_text], [with_count, "ON MODEL", with_text],
+			[chain_count, "EARLIER PICTURES", chain_text]]:
+		if int(g[0]) > 0:
+			groups.append(g)
+	for i in groups.size():
+		var n := int(groups[i][0])
+		var which := "the %d" if groups.size() == 1 else ("the first %d" if i == 0
+			else ("the last %d" if i == groups.size() - 1 else "the next %d"))
+		lines.append("%s (%s attached image%s): %s" % [String(groups[i][1]), which % n, "" if n == 1 else "s",
+			String(groups[i][2]).strip_edges()])
 	# A sketch may be labeled when its description says so; a picture never is.
 	if sketch:
 		lines.append("ALWAYS: no borders, no frames, no watermark, no signature; write words only "
@@ -578,6 +610,17 @@ static func placement_guide(placement: String) -> String:
 		return ("the FLOOR of a pop-up book's spread, printed flat on the open pages under the cut-outs that stand on it: "
 			+ "the scene's ground SEEN FROM DIRECTLY ABOVE, as a map is - grass, boards, pavement, earth - an even surface "
 			+ "with no horizon, no sky, no standing thing and no shadow of one, LANDSCAPE, 3:2 (1536x1024), edge to edge.")
+	if placement == SHEET:
+		return ("a MODEL SHEET as an animation studio draws one for its artists, LANDSCAPE, 3:2 (1536x1024): the subject "
+			+ "drawn several times side by side as the description lists, every drawing WHOLE, the same size and on the same "
+			+ "level line, evenly spaced with clear room between them, on a PLAIN, EVEN, WHITE ground - no scenery, no floor, "
+			+ "no shadow, no gradient. Clean, even outlines and flat colors, so each drawing can be traced and cut out. Every "
+			+ "drawing is unmistakably the same subject: the same proportions, face, hair, clothes and colors in each.")
+	if placement == PANEL:
+		return ("one STORYBOARD PANEL of an animated television cartoon: a single moment of the scene as the camera "
+			+ "frames it, LANDSCAPE, 3:2 (1536x1024), composed so it still reads cropped to 16:9 - nothing that matters near "
+			+ "the top and bottom edges. Staged for clarity: who matters is easy to find, their pose and expression say the "
+			+ "moment, people overlap and stand at different depths as people do.")
 	if placement == "screen":
 		return ("a picture that fills a widescreen video frame edge to edge, LANDSCAPE, 3:2 "
 			+ "(1536x1024), composed so it still reads when its top and bottom are cropped to 16:9 "
@@ -596,6 +639,14 @@ const SPREAD := "spread"
 const COVER := "cover"
 ## A pop-up spread's floor (`<!-- image (floor): -->`), printed under its pop-ups and seen from above.
 const FLOOR := "floor"
+## A model sheet (a character's turnaround, faces or mouths): its drawings side by side on white.
+const SHEET := "sheet"
+## A storyboard panel: one moment of a scene as the camera frames it.
+const PANEL := "panel"
+## What a picture's own attachments are for ([method build_prompt]'s `with`).
+const WITH_TEXT := ("The model sheets of who and what this picture shows. Draw each one that appears exactly as it is on its "
+	+ "sheet - face, build, hair, clothes, colors and proportions - in whichever view the moment needs. Do NOT copy a sheet's "
+	+ "layout, its row of drawings or its plain ground.")
 ## The puppet host that cuts a pop-up out of its ground, and its environment ([Deps] row).
 const CUT_HOST := "res://hosts/puppet/rig.py"
 const CUT_VENV := "user://puppet_venv"
@@ -621,7 +672,7 @@ static func versions(key: String) -> Array:
 	var held := "versions|" + key
 	if not _held.has(held):
 		var out: Array = []
-		for v in (entry(key).get("versions", []) as Array):
+		for v: Variant in (entry(key).get("versions", []) as Array):
 			if v is Dictionary and FileAccess.file_exists(String((v as Dictionary).get("file", ""))):
 				out.append(v)
 		_held[held] = out
@@ -703,7 +754,7 @@ static func is_stale(key: String) -> bool:
 static func status(key: String) -> String:
 	if _jobs.has(key) or _decoding.has(key) or _cutting.has(key) or PageCapture.busy(key):
 		return "running"
-	for q in _queue:
+	for q: Variant in _queue:
 		if String((q as Dictionary)["key"]) == key:
 			return "queued"
 	if (_errors.has(key) or not PageCapture.error_of(key).is_empty()) and current_index(key) < 0:
@@ -721,7 +772,7 @@ static func activity(key: String) -> String:
 	if _cutting.has(key):
 		return "cutting it out of its ground" if int((_cutting[key] as Dictionary)["pid"]) > 0 \
 			else "waiting for the puppet environment to be installed, to cut it out"
-	for q in _queue:
+	for q: Variant in _queue:
 		if String((q as Dictionary)["key"]) == key:
 			return "waiting its turn"
 	return ""
@@ -852,16 +903,22 @@ static func _laid(from: String, to: String) -> String:
 
 ## What painting [param image] asks the painter for: `{key, prompt, placement}` - a clip painted as a loop, one sheet of
 ## cells cut into its frames as it lands ([method _keep_loop]).
+##
+## A row's `with` (paths) are its own attachments - the model sheets of who and what it shows - sent after the author's
+## references.
 static func request_of(image: Dictionary) -> Dictionary:
-	return {"key": String(image.get("key", "")), "prompt": String(image.get("prompt", "")),
+	var req := {"key": String(image.get("key", "")), "prompt": String(image.get("prompt", "")),
 		"placement": LOOP if image.has("clip") else String(image.get("placement", "inline"))}
+	if image.get("with") is Array and not (image["with"] as Array).is_empty():
+		req["with"] = (image["with"] as Array).duplicate()
+	return req
 
 
 ## Stop painting [param keys]: each waiting is taken out of the line, each being painted has its painter
 ## stopped, each clip being decoded is stopped and its frames dropped. What was made before stays.
 static func stop(keys: Array) -> void:
 	_queue = _queue.filter(func(q: Dictionary) -> bool: return not keys.has(String(q["key"])))
-	for key in keys:
+	for key: Variant in keys:
 		if _decoding.has(key):
 			_drop_decode(String(key))
 		if _cutting.has(key):
@@ -884,7 +941,7 @@ static func pump() -> void:
 	_focused = focused
 	if read_only():
 		return
-	for c in PageCapture.pump():
+	for c: Variant in PageCapture.pump():
 		var img := Image.new()
 		if img.load(String(c["file"])) != OK:
 			_errors[String(c["key"])] = "the capture could not be read"
@@ -907,7 +964,7 @@ static func pump() -> void:
 ## Notice which painting jobs ended: land each, or - for a painter in steps (see [AgentJobs]) -
 ## let it start its next one, and the job runs on.
 static func _advance_jobs() -> void:
-	for key in _jobs.keys():
+	for key: Variant in _jobs.keys():
 		var job: Dictionary = _jobs[key]
 		var pid := int(job["pid"])
 		if Subprocess.alive(pid):
@@ -934,7 +991,7 @@ static func _next_startable() -> int:
 		if not self_reference(kind) or chain_refs(String((_queue[i] as Dictionary)["key"])).size() >= CHAIN_SEED:
 			return i
 		var busy_kind := false
-		for j in _jobs.values():
+		for j: Variant in _jobs.values():
 			if kind_of(String((j as Dictionary)["placement"])) == kind:
 				busy_kind = true
 		for q in range(i):
@@ -1010,16 +1067,21 @@ static func job_of(req: Dictionary) -> Dictionary:
 			job["imported"] = req["imported"]
 		return job
 	var refs: Array = []
-	for r in references(kind):
+	for r: Variant in references(kind):
 		refs.append(ProjectSettings.globalize_path(String(r)))
-	# The author's references first, then the chain: the prompt tells the model which is which.
+	# The author's references first, then the picture's own, then the chain: the prompt tells the model which is which.
 	var chain: Array = chain_refs(key) if self_reference(kind) else []
 	var n_static := refs.size()
+	var own: Array = []
+	for w: Variant in req.get("with", []):
+		if FileAccess.file_exists(String(w)):
+			own.append(ProjectSettings.globalize_path(String(w)))
+	refs.append_array(own)
 	refs.append_array(chain)
 	job["refs"] = refs
 	job["sig"] = current_signature(kind)
 	job["prompt"] = build_prompt(String(req["prompt"]), String(req["placement"]), style(kind), n_static, target, chain.size(),
-		ref_prompt("references", kind), ref_prompt("self_reference", kind))
+		ref_prompt("references", kind), ref_prompt("self_reference", kind), own.size())
 	return job
 
 
@@ -1107,7 +1169,7 @@ static func _run_cut(key: String) -> String:
 
 ## Notice which cuts ended: the cut picture kept as the pop-up's newest version, its painting beside it, or why not.
 static func _advance_cuts() -> void:
-	for key in _cutting.keys():
+	for key: Variant in _cutting.keys():
 		var c: Dictionary = _cutting[key]
 		var pid := int(c["pid"])
 		if pid <= 0:
@@ -1317,7 +1379,7 @@ static func _sound_args(src: String, dir: String) -> PackedStringArray:
 
 ## Notice which decodes ended: keep each as a version, or record why not and drop its folder.
 static func _advance_clips() -> void:
-	for key in _decoding.keys():
+	for key: Variant in _decoding.keys():
 		var d: Dictionary = _decoding[key]
 		if (d["pids"] as Array).any(func(pid: int) -> bool: return Subprocess.alive(pid)):
 			if int(Time.get_unix_time_from_system()) - int(d["started"]) > CLIP_TIMEOUT_S:
@@ -1494,7 +1556,7 @@ static func _mirror_of(v: Dictionary) -> String:
 ## Each of [param pairs] (`[from, to]`, absolute) written mirrored left to right: [param box][0] says whether all were,
 ## and it stops once [param box][1] is set. A pure function of what it is handed, for a worker.
 static func _mirror(pairs: Array, box: Array) -> void:
-	for p in pairs:
+	for p: Variant in pairs:
 		if bool(box[1]):
 			return
 		var img := Image.load_from_file(String(p[0]))
@@ -1510,7 +1572,7 @@ static func _mirror(pairs: Array, box: Array) -> void:
 ## Notice which mirrored copies are written: a version still wanted flipped says `flip` from here, and any other copy
 ## is dropped.
 static func _advance_flips() -> void:
-	for file in _flipping.keys():
+	for file: Variant in _flipping.keys():
 		var f: Dictionary = _flipping[file]
 		if not WorkerThreadPool.is_task_completed(int(f["task"])):
 			continue
@@ -1519,7 +1581,7 @@ static func _advance_flips() -> void:
 		var key := String(f["key"])
 		var written := bool((f["box"] as Array)[0])
 		var kept := false
-		for v in (entry(key).get("versions", []) as Array):
+		for v: Variant in (entry(key).get("versions", []) as Array):
 			if written and bool(f["on"]) and v is Dictionary and String((v as Dictionary).get("file", "")) == String(file):
 				(v as Dictionary)["flip"] = true
 				_put_entry(key, entry(key))
@@ -1554,7 +1616,7 @@ static func _drop_mirror(v: Dictionary) -> void:
 ## Stop [param key]'s decode and drop what it wrote.
 static func _drop_decode(key: String) -> void:
 	var d: Dictionary = _decoding[key]
-	for pid in d["pids"]:
+	for pid: Variant in d["pids"]:
 		Subprocess.stop(int(pid))
 	_remove_tree(String(d["dir"]))
 	_decoding.erase(key)

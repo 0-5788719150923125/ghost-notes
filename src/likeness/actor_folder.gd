@@ -65,10 +65,10 @@ func reload() -> void:
 	data = blank("")
 	if d is Dictionary:
 		data.merge(d as Dictionary, true)
-	for k in ["sources"]:
+	for k: Variant in ["sources"]:
 		if not (data[k] is Array):
 			data[k] = []
-	for k in ["videos", "settings", "stills"]:
+	for k: Variant in ["videos", "settings", "stills"]:
 		if not (data[k] is Dictionary):
 			data[k] = {}
 
@@ -181,7 +181,7 @@ func video(vid: String) -> Dictionary:
 func ticked() -> Array:
 	var copies := _copies()
 	var out: Array = []
-	for vid in data["videos"]:
+	for vid: Variant in data["videos"]:
 		if bool((data["videos"][vid] as Dictionary).get("ticked", true)) and not copies.has(String(vid)):
 			out.append(String(vid))
 	return out
@@ -205,7 +205,7 @@ func copy_of(vid: String) -> String:
 func _copies() -> Dictionary:
 	var out := {}
 	var first := {}
-	for vid in data["videos"]:
+	for vid: Variant in data["videos"]:
 		var v: Dictionary = data["videos"][vid]
 		var dur := float(v.get("duration", 0.0))
 		var title := ActorSources.comparable(String(v.get("title", "")))
@@ -261,7 +261,7 @@ func sets() -> Array:
 
 
 func set_of(sid: String) -> Dictionary:
-	for s in sets():
+	for s: Variant in sets():
 		if String((s as Dictionary).get("id", "")) == sid:
 			return s
 	return {}
@@ -274,7 +274,7 @@ func chosen_set() -> String:
 	var picked := String(data.get("set", ""))
 	var best := ""
 	var most := -INF
-	for s in all:
+	for s: Variant in all:
 		var d: Dictionary = s
 		if String(d.get("id", "")) == picked:
 			return picked
@@ -367,7 +367,7 @@ func drop(step: String, scope: String) -> void:
 	var back := scope_dir(scope).path_join(VERSIONS).path_join(step)
 	var all := _stamps(scope)
 	var moved := false
-	for f in ActorSteps.outputs(step):
+	for f: Variant in ActorSteps.outputs(step):
 		var p := scope_dir(scope).path_join(String(f))
 		if not (DirAccess.dir_exists_absolute(p) or FileAccess.file_exists(p)):
 			continue
@@ -405,7 +405,7 @@ func put_back(step: String, scope: String) -> String:
 	var was_stamp: Variant = (kept as Dictionary).get("stamp") if kept is Dictionary else null
 	var all := _stamps(scope)
 	DirAccess.make_dir_recursive_absolute(aside)
-	for f in ActorSteps.outputs(step):
+	for f: Variant in ActorSteps.outputs(step):
 		var name := String(f).replace("/", "_")
 		var p := scope_dir(scope).path_join(String(f))
 		if DirAccess.dir_exists_absolute(p) or FileAccess.file_exists(p):
@@ -449,8 +449,8 @@ func moot(step: String, scope: String) -> bool:
 ## when any is ([method pinned]), so pinning narrows the head without unticking videos the voice and other steps use.
 func head_videos(most: int) -> Array:
 	var usable := {}
-	for s in sets():
-		for sh in (s as Dictionary).get("shots", []):
+	for s: Variant in sets():
+		for sh: Variant in (s as Dictionary).get("shots", []):
 			var x: Dictionary = sh
 			if not bool(x.get("unusable", false)):
 				var v := String(x.get("vid", ""))
@@ -469,10 +469,10 @@ func head_videos(most: int) -> Array:
 func head_shots(vid: String) -> Array:
 	var best: Array = []
 	var most := 0.0
-	for s in sets():
+	for s: Variant in sets():
 		var mine: Array = []
 		var usable := 0.0
-		for sh in (s as Dictionary).get("shots", []):
+		for sh: Variant in (s as Dictionary).get("shots", []):
 			var x: Dictionary = sh
 			if String(x.get("vid", "")) != vid or bool(x.get("unusable", false)):
 				continue
@@ -509,7 +509,7 @@ func outputs_made(step: String, scope: String) -> bool:
 	if step == "captions":
 		return FileAccess.file_exists(String(video(scope.substr(2)).get("captions", ""))) \
 			and not stamp_of(step, scope).is_empty()
-	for f in ActorSteps.outputs(step):
+	for f: Variant in ActorSteps.outputs(step):
 		var p := scope_dir(scope).path_join(String(f))
 		if not FileAccess.file_exists(p) and not DirAccess.dir_exists_absolute(p):
 			return false
@@ -523,17 +523,17 @@ func inputs_of(step: String, scope: String) -> String:
 	var row: Dictionary = ActorSteps.REGISTRY.get(step, {})
 	var parts: Array = [step, int(row.get("version", 1))]
 	var s := settings()
-	for k in row.get("settings", []):
+	for k: Variant in row.get("settings", []):
 		parts.append("%s=%s" % [k, str(s.get(k))])
 	# ...each step it reads, in its row's order, and its videos by id
 	var read := {}
-	for n in needs(step_of(step, scope)):
+	for n: Variant in needs(step_of(step, scope)):
 		var at := split(String(n))
 		(read.get_or_add(at[0], []) as Array).append(at[1])
-	for need in read:
+	for need: Variant in read:
 		var scopes: Array = read[need]
 		scopes.sort()
-		for sc in scopes:
+		for sc: Variant in scopes:
 			parts.append("%s@%s=%s" % [need, sc, token_of(String(need), String(sc))])
 	if step == "words" and scope.begins_with("v:"):
 		var cap := String(video(scope.substr(2)).get("captions", ""))
@@ -572,7 +572,7 @@ func playable(set_id := "", renderer := "2d") -> bool:
 	var sid := set_id if not set_id.is_empty() else chosen_set()
 	if sid.is_empty():
 		return false
-	for step in ActorSteps.plays(renderer):
+	for step: Variant in ActorSteps.plays(renderer):
 		if state_of(String(step), "s:" + sid if ActorSteps.per(String(step)) == "set" else "") == "missing":
 			return false
 	return true
@@ -696,7 +696,7 @@ func rest_of(sid: String) -> Array:
 	var d: Variant = read_kept(set_dir(sid).path_join("rest.json"))
 	var n := stills_of(sid).size()
 	var out: Array = []
-	for k in ((d as Dictionary).get("rest", []) if d is Dictionary and (d as Dictionary).get("rest") is Array else []):
+	for k: Variant in ((d as Dictionary).get("rest", []) if d is Dictionary and (d as Dictionary).get("rest") is Array else []):
 		if (k is int or k is float) and int(k) >= 0 and int(k) < n:
 			out.append(int(k))
 	return out

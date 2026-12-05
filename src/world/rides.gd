@@ -163,17 +163,17 @@ class Plan:
 		out.patter = p["patter"]
 		out.starts = p["starts"]
 		out.kicks = p["kicks"]
-		for s in p["sways"]:
+		for s: Variant in p["sways"]:
 			out.sway_dir.append(s["dir"])
 			out.sway_a.append(float(s["a"]))
 			out.sway_w.append(float(s["w"]))
 			out.sway_ph.append(float(s["ph"]))
-		for s in p["rolls"]:
+		for s: Variant in p["rolls"]:
 			out.roll_dir.append(s["dir"])
 			out.roll_a.append(float(s["a"]))
 			out.roll_w.append(float(s["w"]))
 			out.roll_ph.append(float(s["ph"]))
-		for s in p["turns"]:
+		for s: Variant in p["turns"]:
 			out.turn_a.append(float(s["a"]))
 			out.turn_w.append(float(s["w"]))
 			out.turn_ph.append(float(s["ph"]))
@@ -216,7 +216,7 @@ class Responder:
 static func describe() -> String:
 	var lines := PackedStringArray()
 	lines.append("THE RIDE (`ride`): {\"on\", \"rough\" 0-1, \"speed\" 0-1, \"why\"} - what the table is aboard, when the reading is somewhere that moves. Leave it out for a table standing still. on:")
-	for k in ON:
+	for k: Variant in ON:
 		lines.append("- %s: %s" % [k, String((ON[k] as Dictionary)["about"])])
 	lines.append("rough: how hard it shakes - 0 smooth (a modern express on welded rail, a calm sea, a new road), 1 hard (an old branch line, a rutted track, a rough sea); 0.4 when left out. speed: how fast it goes - 0 standing (its engine running), 1 its full speed; 0.6 when left out. A boat moored in a harbor rocks gently at speed 0.")
 	lines.append("The camera is fixed to the table and rides with it: what the viewer sees of the ride is a faint buzz in the frame and a quick jolt at a bump - and whatever on the table would really move with it, each given a `move` (MOVING PARTS, under the shapes). The ride is heard only when the sound has a `ride`.")
@@ -227,7 +227,7 @@ static func describe() -> String:
 static func describe_moves() -> String:
 	var lines := PackedStringArray()
 	lines.append("MOVING PARTS: a part or a GROUP can `move` with what moves the table - its `ride` - and with its wind: {\"kind\", \"at\" [x, y, z] (where it is held, in centimeters in its own space - left out, as the kind says), \"amount\" 0-1 (how freely it moves: 0 stiff or heavy, 1 light and loose; 0.5 when left out)}, or the kind alone (\"move\": \"sway\"). Kinds:")
-	for k in MOVES:
+	for k: Variant in MOVES:
 		lines.append("- %s: %s" % [k, String((MOVES[k] as Dictionary)["about"])])
 	lines.append("Give the move to a GROUP to move all of it as one - a flower's stem, its leaves and its head together - and a part inside it can move again (its petals tremble while the flower sways). What moves stands as built on a table that stands still in still air; a sway, a tremble or a swing stirs in the table's wind too. A part with a flame never moves. Most things stand still: give a move only to what would really move, and only on a table that moves or has a wind.")
 	return "\n".join(lines)
@@ -302,7 +302,7 @@ static func plan(ride: Dictionary, seed: int) -> Dictionary:
 	var v := float(row["top"]) * speed
 	var period := float(row["joint"]) / v if float(row["joint"]) > 0.0 and v > 0.05 else 0.0
 	var axles := PackedFloat32Array()
-	for a in row["axles"]:
+	for a: Variant in row["axles"]:
 		axles.append(float(a) / v if v > 0.05 else 0.0)
 	var knock := float(row["knock"]) * (0.2 + 0.8 * rough) * (0.3 + 0.7 * speed)
 	var pat: Vector2 = row["patter"]
@@ -419,7 +419,7 @@ static func push(p: Dictionary, t: float) -> Vector2:
 	var out := Vector2.ZERO
 	if p.is_empty():
 		return out
-	for s in p["sways"]:
+	for s: Variant in p["sways"]:
 		out += (s["dir"] as Vector2) * float(s["a"]) * sin(float(s["w"]) * t + float(s["ph"]))
 	return out + tilt(p, t) * 9.81
 
@@ -429,7 +429,7 @@ static func tilt(p: Dictionary, t: float) -> Vector2:
 	var out := Vector2.ZERO
 	if p.is_empty():
 		return out
-	for s in p["rolls"]:
+	for s: Variant in p["rolls"]:
 		out += (s["dir"] as Vector2) * float(s["a"]) * sin(float(s["w"]) * t + float(s["ph"]))
 	return out
 
@@ -439,7 +439,7 @@ static func heading(p: Dictionary, t: float) -> float:
 	var out := 0.0
 	if p.is_empty():
 		return out
-	for s in p["turns"]:
+	for s: Variant in p["turns"]:
 		out += float(s["a"]) * (sin(float(s["w"]) * t + float(s["ph"])) - sin(float(s["ph"])))
 	return out
 
@@ -451,7 +451,7 @@ static func jolting(p: Dictionary, t: float) -> float:
 		return 0.0
 	var top := Vector2(ON[String(p["on"])]["bump"]).y
 	var out := 0.0
-	for j in jolts(p, t - 0.4, t):
+	for j: Variant in jolts(p, t - 0.4, t):
 		out += (j[1] as Vector3).length() * exp(-(t - float(j[0])) / 0.12)
 	return clampf(out / top, 0.0, 1.0)
 
@@ -571,7 +571,7 @@ static func _rings_of(p: Plan, w: float, z: float, k: float, t: float, small := 
 	for i in range(starts.bsearch(t - mem), starts.bsearch(t)):
 		out += kicks[i] * _ring(w, z, k, 1.0, t - starts[i])
 	if small:
-		for j in _small_of(p, t - minf(mem, MEMORY_SMALL), t):
+		for j: Variant in _small_of(p, t - minf(mem, MEMORY_SMALL), t):
 			out += (j[1] as Vector3) * _ring(w, z, k, 1.0, t - float(j[0]))
 	return out
 
@@ -710,6 +710,6 @@ static func flame(p: Dictionary, t: float) -> Vector2:
 	var k := 1.0 / 9.81
 	var rg := _rings(p, w, z, k, t, false)
 	var out := Vector2(rg.x, rg.z)
-	for s in p["sways"]:
+	for s: Variant in p["sways"]:
 		out += (s["dir"] as Vector2) * _tone(w, z, k, float(s["a"]), float(s["w"]), float(s["ph"]), t)
 	return out - tilt(p, t)

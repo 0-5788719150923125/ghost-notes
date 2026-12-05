@@ -66,7 +66,7 @@ var chosen := {}
 ## The declaration this scene plays, found by its file's name ([method declaration_of]) unless one is handed before
 ## [method init_with_seed]; {} for a coded scene. Its `fields` are what an entry may tell it ([method choice]).
 var declaration := {}
-var _play: RefCounted                   # a declared scene's player
+var _play: ScenePlay                    # a declared scene's player
 
 ## Identity stamped by the [Director] at creation, for telemetry / feedback capture
 ## (the feedback console writes these so a critique can be tied back to its scene).
@@ -141,7 +141,7 @@ var lifecycle := "loop"
 var framing := "subject"
 
 ## The camera framing assigned by the [Director] (see [Shots]); applied in tick().
-var shot = null
+var shot: Shots.Shot = null
 
 ## Seconds this scene has been alive - drives slow shot moves (push-in, pan).
 var _life := 0.0
@@ -195,7 +195,7 @@ func choice(key: String, rng: RandomNumberGenerator) -> Variant:
 	if said != null and names.has(said):
 		said = names.find(said)
 	if said != null:
-		for o in options:
+		for o: Variant in options:
 			if str(o) == str(said):
 				chosen[key] = o
 				return o
@@ -251,10 +251,10 @@ func told(key: String) -> Variant:
 	return null if v == null or str(v).is_empty() else v
 
 
-## What a scene can be told: the rows of its own `FIELDS` (and an ancestor's), one per setting - `label`, `type`
-## ("choice", or "num" for a rolled number), `options` (a choice's: the name of the scene's own table its choices are;
-## repeats weight the seed's pick), `names` (for options that are indices, the table of their names, which an entry may
-## tell instead), `range` (a number's `[lo, hi]`, what the seed draws from - [method number]), `default` (null: drawn
+## What a scene can be told: the rows of its own `FIELDS` (and an ancestor's), one per setting - `label`, `type` ("choice", or a
+## number type of [Types] for a rolled number, whole where its `range` is), `options` (a choice's: the name of the scene's own
+## table its choices are; repeats weight the seed's pick), `names` (for options that are indices, the table of their names, which
+## an entry may tell instead), `range` (a number's `[lo, hi]`, what the seed draws from - [method number]), `default` (null: drawn
 ## from the seed), `blurb`. What the storyboard's inspector builds its rows from ([method SceneRoster.fields_of]) and
 ## docs/scenes.md shows; docs.py holds each row to the code that reads it. A declared scene's are its declaration's.
 static func fields_of(script: Script) -> Dictionary:
@@ -267,7 +267,7 @@ static func fields_of(script: Script) -> Dictionary:
 		chain.push_front(s)
 		s = s.get_base_script()
 	var out := {}
-	for c in chain:
+	for c: Variant in chain:
 		var f: Variant = (c as Script).get_script_constant_map().get("FIELDS")
 		if f is Dictionary:
 			out.merge(f as Dictionary, true)
@@ -330,7 +330,7 @@ static func declaration_named(name: String) -> Dictionary:
 static func fields_in(d: Dictionary) -> Dictionary:
 	var out := {}
 	var fields: Dictionary = d.get("fields", {})
-	for key in fields:
+	for key: Variant in fields:
 		var row: Dictionary = (fields[key] as Dictionary).duplicate()
 		var r: Variant = row.get("range")
 		if String(row.get("type", "")) != "choice":
@@ -514,7 +514,7 @@ static func blend_hue(base: float, toward: float, k: float) -> float:
 
 
 ## Set the camera framing for this scene (called once by the Director).
-func set_shot(s) -> void:
+func set_shot(s: Variant) -> void:
 	shot = s
 
 
@@ -557,7 +557,7 @@ func update_layers(f: AudioFeatures, delta: float) -> void:
 		return
 	# What the camera can actually see, not a fixed guess: a constant margin cannot know whether the shot has pulled back
 	# or panned sideways, and the layer's drawn region would end inside the frame. See [method SceneView.visible_half].
-	for l in layers:
+	for l: Layer.Base in layers:
 		l.update(f, delta, view_half())
 
 
@@ -569,7 +569,7 @@ func draw_layers(z_filter := "") -> void:
 	if layers.is_empty():
 		return
 	var u := unit()
-	for l in layers:
+	for l: Layer.Base in layers:
 		if z_filter == "" or l.z() == z_filter:
 			l.draw(self, u)
 

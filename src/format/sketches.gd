@@ -122,7 +122,7 @@ func said(sketch: Dictionary) -> String:
 ## Every drawing made for [param sketches]: key -> SVG.
 func svgs(sketches: Array) -> Dictionary:
 	var out := {}
-	for s in sketches:
+	for s: Variant in sketches:
 		var m := made(String((s as Dictionary)["key"]))
 		if not String(m.get("svg", "")).is_empty():
 			out[String(s["key"])] = String(m["svg"])
@@ -135,7 +135,7 @@ func busy() -> bool:
 
 ## Generate: each of [param sketches] not drawn, failed or stale is drawn (the card lays them out once they are).
 func generate(sketches: Array) -> void:
-	for s in sketches:
+	for s: Variant in sketches:
 		var st := state(s)
 		if st in ["missing", "stale", "failed"]:
 			_errors.erase(String(s["key"]))
@@ -152,7 +152,7 @@ func redo(sketch: Dictionary, refused := "") -> void:
 
 ## Stop: every drawing under way and the ink step; what was made stays.
 func stop() -> void:
-	for key in _jobs.keys():
+	for key: Variant in _jobs.keys():
 		_stop_job(String(key))
 	if not _ink.is_empty():
 		Subprocess.stop(int(_ink["pid"]))
@@ -188,7 +188,7 @@ func _start(sketch: Dictionary, tries: int, missing: PackedStringArray, refused:
 ## ([param missing] ids) or why it could not be read ([param refused]).
 static func prompt(told: String, sketch: Dictionary, missing := PackedStringArray(), refused := "") -> Dictionary:
 	var parts := PackedStringArray()
-	for p in sketch.get("parts", []):
+	for p: Variant in sketch.get("parts", []):
 		parts.append("id=\"%s\"" % String(p))
 	var vars := {"description": String(sketch.get("prompt", "")), "said": String(sketch.get("said", "")),
 		"parts": "\n".join(parts), "width": str(WIDTH), "most": str(MOST),
@@ -208,7 +208,7 @@ static func svg_of(text: String) -> String:
 ## The ids [param svg] lacks of [param parts].
 static func lacking(svg: String, parts: Array) -> PackedStringArray:
 	var out := PackedStringArray()
-	for p in parts:
+	for p: Variant in parts:
 		if not RegEx.create_from_string("\\bid\\s*=\\s*[\"']%s[\"']" % String(p)).search(svg):
 			out.append(String(p))
 	return out
@@ -216,7 +216,7 @@ static func lacking(svg: String, parts: Array) -> PackedStringArray:
 
 ## Land what ended, each refresh: a drawing kept, sent back once, or stopped on with why; the ink step's answer kept.
 func tick() -> void:
-	for key in _jobs.keys():
+	for key: Variant in _jobs.keys():
 		var job: Dictionary = _jobs[key]
 		var id := String(job["id"])
 		var st := AgentJobs.state(id)
@@ -265,7 +265,7 @@ func ink() -> Dictionary:
 ## The drawings [param items] (the ink step's items, `{id, tex, mode}`) as the ink's fingerprint.
 static func ink_from(items: Array) -> String:
 	var ids := PackedStringArray()
-	for it in items:
+	for it: Variant in items:
 		ids.append(String((it as Dictionary)["id"]))
 	return ",".join(ids).sha256_text().substr(0, 16)
 
@@ -292,7 +292,7 @@ func ink_error() -> String:
 ## Provision.ensure]) and named; or "".
 static func lacks() -> String:
 	var names := PackedStringArray()
-	for k in ["tex", "math_venv"]:
+	for k: Variant in ["tex", "math_venv"]:
 		if not Provision.ensure(String(k)):
 			names.append(String(Deps.entry(String(k)).get("name", k)))
 	return "" if names.is_empty() else "installing %s" % " and ".join(names)
@@ -339,7 +339,7 @@ func _tick_ink() -> void:
 	if not (answer is Dictionary):
 		_ink_error = "TeX's layout failed: " + FileAccess.get_file_as_string(String(job["log"])).strip_edges().right(300)
 		return
-	for r in (answer as Dictionary).get("items", []):
+	for r: Dictionary in (answer as Dictionary).get("items", []):
 		if r is Dictionary and not bool((r as Dictionary).get("ok", false)):
 			push_warning("ghost: sketch ink - a drawing could not be laid out: %s" % String(r.get("error", "")))
 	var d: Dictionary = answer
@@ -350,7 +350,7 @@ func _tick_ink() -> void:
 ## The drawings the ink step refused: each one's id -> why, from the kept answer.
 func refused() -> Dictionary:
 	var out := {}
-	for r in ink().get("items", []):
+	for r: Dictionary in ink().get("items", []):
 		if r is Dictionary and not bool((r as Dictionary).get("ok", false)):
 			out[String((r as Dictionary)["id"])] = String(r.get("error", ""))
 	return out

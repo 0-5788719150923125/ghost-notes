@@ -158,7 +158,7 @@ func delete(feed: EpisodeFeed, i: int) -> String:
 	var name := String((vs[i] as Dictionary).get("image", ""))
 	if not name.is_empty():
 		var jpg := feed.folder().path_join(name)
-		for f in [jpg, jpg.get_basename() + ".png"]:
+		for f: Variant in [jpg, jpg.get_basename() + ".png"]:
 			if FileAccess.file_exists(f):
 				DirAccess.remove_absolute(f)
 	vs.remove_at(i)
@@ -273,7 +273,7 @@ static func prompt(show: String, title: String, description: String, words: Stri
 	for i in pictures.size():
 		images.append({"path": pictures[i], "label": "Picture %d:" % (i + 1)})
 	var made: Array = []
-	for v in earlier:
+	for v: Variant in earlier:
 		made.append({"n": made.size() + 1, "brief": String((v as Dictionary).get("picture", "")).strip_edges(),
 			"said": String((v as Dictionary).get("words", "")).strip_edges(),
 				"look": String((v as Dictionary).get("lettering", "")).strip_edges()})
@@ -302,7 +302,7 @@ static func land(d: Variant, pictures: PackedStringArray) -> Variant:
 		else ""
 	var after: Array = []
 	var raw: Variant = (d as Dictionary).get("after", [])
-	for n in (raw if raw is Array else []):
+	for n: Variant in (raw if raw is Array else []):
 		# a number as JSON has it (2.0), or written as one ("2")
 		var i := (int(n) if n is float or n is int else String(n).strip_edges().to_int()) - 1
 		if i >= 0 and i < pictures.size() and not after.has(pictures[i]):

@@ -12,13 +12,13 @@ var _stops: Array = []     # [{t: float, c: Color}] sorted by t
 static func from_stops(stops: Array) -> Palette:
 	var p := Palette.new()
 	p._stops = stops.duplicate()
-	p._stops.sort_custom(func(a, b): return float(a.t) < float(b.t))
+	p._stops.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["t"]) < float(b["t"]))
 	return p
 
 
 # A few earthy / dramatic elevation ramps. `rng` jitters the hues so no two are identical.
 static func named(name: String, rng: RandomNumberGenerator) -> Palette:
-	var j := func(h): return fposmod(h + rng.randf_range(-0.03, 0.03), 1.0)
+	var j := func(h: float) -> float: return fposmod(h + rng.randf_range(-0.03, 0.03), 1.0)
 	match name:
 		"desert":
 			return _ramp([[0.0, j.call(0.09), 0.5, 0.32], [0.35, j.call(0.10), 0.55, 0.55],
@@ -43,7 +43,7 @@ static func named(name: String, rng: RandomNumberGenerator) -> Palette:
 
 static func _ramp(rows: Array) -> Palette:
 	var stops: Array = []
-	for r in rows:
+	for r: Variant in rows:
 		stops.append({"t": float(r[0]), "c": Color.from_hsv(float(r[1]), float(r[2]), float(r[3]))})
 	return Palette.from_stops(stops)
 

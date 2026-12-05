@@ -352,7 +352,7 @@ func _edges(nodes: PackedVector2Array, rng: RandomNumberGenerator) -> Array:
 					legal.append(Vector2i(i, j))
 	var keep := rng.randf_range(0.45, 0.85)
 	var out: Array = []
-	for e in legal:
+	for e: Variant in legal:
 		if rng.randf() < keep:
 			out.append(e)
 	if out.size() < 8:
@@ -365,7 +365,7 @@ func _adjacency(n: int, edges: Array) -> Array:
 	adj.resize(n)
 	for i in n:
 		adj[i] = PackedInt32Array()
-	for e in edges:
+	for e: Variant in edges:
 		var v: Vector2i = e
 		var a: PackedInt32Array = adj[v.x]
 		a.append(v.y)
@@ -411,7 +411,7 @@ func _free(adj: Array, node: int, used: Dictionary) -> PackedInt32Array:
 
 func _signature(strokes: Array) -> String:
 	var keys := PackedInt32Array()
-	for s in strokes:
+	for s: Variant in strokes:
 		var v: Vector2i = s
 		keys.append(mini(v.x, v.y) * 64 + maxi(v.x, v.y))
 	keys.sort()
@@ -432,13 +432,13 @@ func _forge(nodes: PackedVector2Array, strokes: Array, rng: RandomNumberGenerato
 	var g := Glyph.new()
 	var wr := fill / maxf(0.2, aspect)
 	var deg := {}
-	for s in strokes:
+	for s: Variant in strokes:
 		var v: Vector2i = s
 		deg[v.x] = int(deg.get(v.x, 0)) + 1
 		deg[v.y] = int(deg.get(v.y, 0)) + 1
 	var side := 1.0 if rng.randf() < 0.5 else -1.0
 	var lines: Array = []
-	for s in strokes:
+	for s: Variant in strokes:
 		var v: Vector2i = s
 		var a := _em(nodes[v.x])
 		var b := _em(nodes[v.y])
@@ -458,7 +458,7 @@ func _forge(nodes: PackedVector2Array, strokes: Array, rng: RandomNumberGenerato
 				ticks.append(_serif(pl[pl.size() - 1],
 					_edge_dir(pl[pl.size() - 2], pl[pl.size() - 1])))
 		lines.append(pl)
-		for t in ticks:
+		for t: Variant in ticks:
 			lines.append(t)
 	if rng.randf() < diacritic_p:
 		lines.append(_diacritic(wr, rng))
@@ -534,7 +534,7 @@ func _bake(g: Glyph, lines: Array) -> void:
 	var u0 := uv_lo()
 	var u1 := uv_hi()
 	var acc := 0.0
-	for pl in lines:
+	for pl: Variant in lines:
 		var p: PackedVector2Array = pl
 		for i in range(p.size() - 1):
 			var a: Vector2 = p[i]

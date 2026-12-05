@@ -160,7 +160,7 @@ static func _client_fields(c: Dictionary) -> Dictionary:
 		"token_uri": str(c.get("token_uri", TOKEN_URI)).strip_edges()}
 	if String(out["client_id"]).is_empty() or String(out["client_secret"]).is_empty():
 		return {"error": "the client file has no client_id or client_secret"}
-	for k in ["auth_uri", "token_uri"]:
+	for k: Variant in ["auth_uri", "token_uri"]:
 		if not _google_endpoint(String(out[k])):
 			return {"error": "the client file's %s is not a Google address" % k}
 	return out
@@ -276,7 +276,7 @@ static func has_client() -> bool:
 ## [param id] signed in with, else the one imported last. `{error}` when none is kept. A key or a channel's client not kept
 ## here is passed over: a note may come from another machine.
 static func client_for(key: String, id := "") -> Dictionary:
-	for k in [key, channel_client(id)]:
+	for k: Variant in [key, channel_client(id)]:
 		if not String(k).is_empty():
 			var c := client(k)
 			if not c.has("error"):
@@ -371,7 +371,7 @@ static func _channel_of(t: Dictionary) -> Dictionary:
 
 ## What a channel is called: its handle (`@...`), else its title, else its id.
 static func name_of(ch: Dictionary) -> String:
-	for k in ["handle", "title", "id"]:
+	for k: Variant in ["handle", "title", "id"]:
 		var s := str(ch.get(k, "")).strip_edges()
 		if not s.is_empty():
 			return s
@@ -402,7 +402,7 @@ static func _drop_sign_in(id: String) -> void:
 	var t := _token(id)
 	if t.is_empty():
 		return
-	for k in ["refresh_token", "access_token", "scope", "expires_at"]:
+	for k: Variant in ["refresh_token", "access_token", "scope", "expires_at"]:
 		t.erase(k)
 	_write(_channel_path(id), JSON.stringify(t, "\t"), true)
 
@@ -492,7 +492,7 @@ func sign_in(scopes: Array = [SCOPE], key := "", id := "") -> Dictionary:
 	if c.has("error"):
 		return {"error": String(c["error"])}
 	var ask: Array = ALL.duplicate()
-	for sc in scopes:
+	for sc: Variant in scopes:
 		if not ask.has(sc):
 			ask.append(sc)
 	_wait += 1
@@ -641,10 +641,10 @@ func access_token(id: String) -> Dictionary:
 					"signed_out": true, "bad_client": true}
 		return {"error": error_text(int(res["code"]), res["body"])}
 	t["access_token"] = str(j["access_token"])
-	t["expires_at"] = _now() + float(j.get("expires_in", 3600)) - 60.0
-	if not str(j.get("refresh_token", "")).is_empty():
+	t["expires_at"] = _now() + float((j as Dictionary).get("expires_in", 3600)) - 60.0
+	if not str((j as Dictionary).get("refresh_token", "")).is_empty():
 		t["refresh_token"] = str(j["refresh_token"])
-	if not str(j.get("scope", "")).is_empty():
+	if not str((j as Dictionary).get("scope", "")).is_empty():
 		t["scope"] = str(j["scope"])
 	_write(_channel_path(id), JSON.stringify(t, "\t"), true)
 	return {"token": str(t["access_token"])}
@@ -998,7 +998,7 @@ func playlists(ch: String) -> Dictionary:
 		var j: Variant = r.get("json")
 		if code != 200 or not (j is Dictionary):
 			return {"error": error_text(code, r["body"])}
-		for item in (j as Dictionary).get("items", []):
+		for item: Variant in (j as Dictionary).get("items", []):
 			if not (item is Dictionary):
 				continue
 			var it: Dictionary = item
@@ -1060,7 +1060,7 @@ func unlist_others(video_id: String, playlist_id: String, ch: String) -> Diction
 			out["error"] = str(got["error"])
 			return out
 		for item: Dictionary in got.get("items", []):
-			var id := str(item.get("contentDetails", {}).get("videoId", ""))
+			var id := str((item.get("contentDetails", {}) as Dictionary).get("videoId", ""))
 			if not id.is_empty() and not seen.has(id):
 				ids.append(id)
 				seen[id] = true
@@ -1081,13 +1081,14 @@ func unlist_others(video_id: String, playlist_id: String, ch: String) -> Diction
 		for video: Dictionary in got.get("items", []):
 			var id := str(video.get("id", ""))
 			var status: Dictionary = video.get("status", {})
-			if id == video_id or not batch.has(id) or str(video.get("snippet", {}).get("channelId", "")) != ch \
+			if id == video_id or not batch.has(id) or str((video.get("snippet", {}) as Dictionary).get("channelId", "")) != ch \
 					or str(status.get("privacyStatus", "")) != "public":
 				out["skipped"] += 1
 				continue
 			# A status update replaces omitted mutable fields; preserve the public video's other settings.
 			var keep := {"privacyStatus": "unlisted"}
-			for key in ["embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids", "containsSyntheticMedia"]:
+			for key: Variant in ["embeddable", "license", "publicStatsViewable", "selfDeclaredMadeForKids",
+				"containsSyntheticMedia"]:
 				if status.has(key):
 					keep[key] = status[key]
 			var changed := await _management_request(videos_url + "?part=status", ch, HTTPClient.METHOD_PUT,
@@ -1263,7 +1264,7 @@ static func _unquote(s: String) -> String:
 ## timestamps a viewer can click.
 static func fit_chapters(chapters: Array, end := -1.0) -> Array:
 	var sorted: Array = []
-	for c in chapters:
+	for c: Variant in chapters:
 		var label := " ".join(String((c as Dictionary).get("label", "")).split("\n", false)).strip_edges()
 		if not label.is_empty():
 			sorted.append({"t": maxf(0.0, float((c as Dictionary)["t"])), "label": label, "i": sorted.size()})
@@ -1289,7 +1290,7 @@ static func fit_chapters(chapters: Array, end := -1.0) -> Array:
 static func fit_tags(tags: Array) -> PackedStringArray:
 	var out := PackedStringArray()
 	var seen := {}
-	for raw in tags:
+	for raw: Variant in tags:
 		var t := clean_tag(str(raw))
 		if t.is_empty() or seen.has(t.to_lower()):
 			continue

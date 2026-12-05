@@ -13,7 +13,7 @@ class_name AirPart
 ## Test: tests/world/effects_check.gd, tests/world/table_work_live_check.gd (the motes handed to the Environment).
 
 ## The set dresser's staging, built (Effects.Air), or null for none.
-var effects = null
+var effects: Effects.Air = null
 ## What the air is laid out in, as the set was built: its places, the eye, what stands in it, the wind, the lens.
 var stage := {}
 ## Its own air and sound as the Environment's elements, as the set was built.

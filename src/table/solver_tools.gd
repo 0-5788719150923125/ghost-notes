@@ -210,7 +210,7 @@ func _run(code: String, seconds: Variant) -> Dictionary:
 	var err := episode.write_json("runs", all)
 	if err.is_empty() and not kept.is_empty():
 		var data: Dictionary = episode.read_json("data") if episode.read_json("data") is Dictionary else {}
-		for k in kept:
+		for k: Variant in kept:
 			data[k] = {"points": (kept[k] as Dictionary).get("points", []),
 				"about": str((kept[k] as Dictionary).get("about", "")), "run": n}
 		err = episode.write_json("data", data)
@@ -240,7 +240,7 @@ static func run_report(entry: Dictionary, kept: Dictionary) -> String:
 		lines.append(str(entry["stderr"]).strip_edges())
 	if not kept.is_empty():
 		var said := PackedStringArray()
-		for k in kept:
+		for k: Variant in kept:
 			said.append("%s (%s)" % [k, series_summary((kept[k] as Dictionary).get("points", []))])
 		lines.append("Kept for drawings: " + ", ".join(said))
 	return "\n".join(lines)
@@ -253,7 +253,7 @@ static func series_summary(points: Variant) -> String:
 		return "no points"
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
-	for p in pts:
+	for p: Variant in pts:
 		if p is Array and (p as Array).size() == 2:
 			var v := Vector2(float(p[0]), float(p[1]))
 			lo = Vector2(minf(lo.x, v.x), minf(lo.y, v.y))
@@ -275,7 +275,7 @@ func _submit_result(result: String, cited: Variant) -> Dictionary:
 		return {"text": "", "error": "say what the computation found"}
 	var all := _runs()
 	var picked: Array = []
-	for v in (cited if cited is Array else []):
+	for v: Variant in (cited if cited is Array else []):
 		var n := int(v)
 		if n < 1 or n > all.size():
 			return {"text": "", "error": "there is no run %d (%d made)" % [n, all.size()]}
@@ -322,7 +322,7 @@ static func run_code(code: String, work: String, io_root: String, seconds: float
 	while Subprocess.alive(pid):
 		await tree.create_timer(0.25).timeout
 	var answer: Variant = JSON.parse_string(FileAccess.get_file_as_string(out)) if FileAccess.file_exists(out) else null
-	for f in [spec, out, io.path_join("code.py"), io.path_join("stdout.txt"), io.path_join("stderr.txt")]:
+	for f: Variant in [spec, out, io.path_join("code.py"), io.path_join("stdout.txt"), io.path_join("stderr.txt")]:
 		DirAccess.remove_absolute(f)
 	DirAccess.remove_absolute(io)
 	if not (answer is Dictionary):
@@ -361,7 +361,7 @@ static func check(code: String, forbidden: Array, theorem := "main") -> Dictiona
 	while Subprocess.alive(pid):
 		await tree.create_timer(0.25).timeout
 	var answer: Variant = JSON.parse_string(FileAccess.get_file_as_string(out)) if FileAccess.file_exists(out) else null
-	for f in [spec, out]:
+	for f: Variant in [spec, out]:
 		DirAccess.remove_absolute(f)
 	if not (answer is Dictionary):
 		var said := FileAccess.get_file_as_string(log)
@@ -383,7 +383,7 @@ static func land_problem(d: Variant, run := true) -> Dictionary:
 		return {}
 	var p: Dictionary = d
 	var out := {}
-	for k in ["statement", "latex", "lean", "history", "computation"]:
+	for k: Variant in ["statement", "latex", "lean", "history", "computation"]:
 		out[k] = str(p.get(k, "")).strip_edges()
 	if String(out["statement"]).is_empty():
 		return {"error": "the plan's problem has no statement"}
@@ -406,7 +406,7 @@ static func land_problem(d: Variant, run := true) -> Dictionary:
 	if not RegEx.create_from_string("^theorem\\s+main\\b").search(lean):
 		return {"error": "the plan's problem is a proof, and its Lean statement does not state theorem main"}
 	var forbidden: Array = []
-	for f in (p.get("forbidden", []) if p.get("forbidden") is Array else []):
+	for f: Variant in (p.get("forbidden", []) if p.get("forbidden") is Array else []):
 		var name := str(f).strip_edges()
 		if not name.is_empty() and not name.contains(" "):
 			forbidden.append(name)

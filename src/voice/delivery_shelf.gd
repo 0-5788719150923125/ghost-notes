@@ -40,7 +40,7 @@ func shelves() -> Array:
 
 func offers() -> Array:
 	var out: Array = []
-	for e in DeliveryLibrary.entries():
+	for e: Variant in DeliveryLibrary.entries():
 		var ed: Dictionary = e
 		var name := String(ed["name"])
 		var line := DeliveryBank.line_of(ed["spec"])
@@ -49,11 +49,11 @@ func offers() -> Array:
 			"sound": String(ed["wav"]) if FileAccess.file_exists(String(ed["wav"])) else "",
 			"verbs": [{"key": "forget", "label": "Remove",
 				"tip": "Take it out of your library, to the trash. A note that tuned its own keeps it."}]})
-	for k in DeliveryBank.BANK:
+	for k: Variant in DeliveryBank.BANK:
 		var row: Dictionary = DeliveryBank.BANK[k]
 		out.append({"key": "bank:" + String(k), "name": String(k), "line": String(row["blurb"]), "shelf": "bank", "named": false,
 			"tip": "%s - %s" % [Registry.label(DeliveryBank.FAMILIES, String(row["family"])), String(row["terms"])], "verbs": []})
-	for k in DeliveryBank.ACTS:
+	for k: Variant in DeliveryBank.ACTS:
 		out.append({"key": "bank:" + String(k), "name": String(k), "line": String(DeliveryBank.ACTS[k]["blurb"]), "shelf": "acts",
 			"named": false, "tip": String(DeliveryBank.ACTS[k]["blurb"]), "verbs": []})
 	if picked.is_valid():

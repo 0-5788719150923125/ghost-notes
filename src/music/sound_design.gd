@@ -57,11 +57,11 @@ func _init(sound_key: String, sound_words: String, note_title := "") -> void:
 ## What the designer is told it works on: the system prompt's names (rules/sound/designer.yaml).
 func about() -> Dictionary:
 	var sources: Array = []
-	for k in SoundEffects.SOURCES:
+	for k: Variant in SoundEffects.SOURCES:
 		sources.append({"key": k, "label": Registry.label(SoundEffects.SOURCES, k),
 			"blurb": Registry.blurb(SoundEffects.SOURCES, k)})
 	var fields: Array = []
-	for k in SoundEffects.FIELDS:
+	for k: Variant in SoundEffects.FIELDS:
 		fields.append({"key": k, "label": Registry.label(SoundEffects.FIELDS, k),
 			"blurb": Registry.blurb(SoundEffects.FIELDS, k)})
 	return {"what": "the patch of a sound", "title": title, "words": words, "sources": sources, "fields": fields,
@@ -156,7 +156,7 @@ static func problem(p: Dictionary) -> String:
 	var layers: Variant = p.get("layers")
 	if not (layers is Array) or (layers as Array).is_empty():
 		return "the patch has no layers"
-	for ly in layers:
+	for ly: Variant in layers:
 		if not (ly is Dictionary) or not SoundEffects.SOURCES.has(String((ly as Dictionary).get("source", "noise"))):
 			return "a layer's source is none the patch knows"
 	return ""

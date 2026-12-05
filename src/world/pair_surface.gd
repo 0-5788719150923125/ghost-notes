@@ -113,7 +113,7 @@ static func knock(act: Dictionary, _verb: String, _thing: String, secs: float, g
 	# (each blow heard where the two meet, as the hands hold them then)
 	var fc := face(geo)
 	var bd := body(geo)
-	for h in tp["hits"]:
+	for h: Variant in tp["hits"]:
 		var at_l: Vector3 = lis.affine_inverse() \
 			* ((wb[clampi(int(float(h["t"]) * Gesture.RATE), 0, wb.size() - 1)] as Transform3D) * fc)
 		(out["sound"]["hits"] as Array).append({"t": float(h["t"]) + COME, "speed": float(h["speed"]), "on": "wood",
@@ -189,7 +189,7 @@ static func tap_spot(act: Dictionary, _thing: String, geo: Dictionary, out: Dict
 	for i in lift.size():
 		var tt := float(i) / Gesture.RATE
 		var nudge := 0.0
-		for h in hits:
+		for h: Variant in hits:
 			var since := tt - float(h["t"])
 			if since > 0.0 and since < 0.4:
 				nudge += float(h["speed"]) * 0.004 * exp(-since / 0.06) * sin(TAU * 11.0 * since)
@@ -323,7 +323,7 @@ static func landing(a: Transform3D, b: Transform3D, lift: float, edge: float, bx
 ## BUMP_HZ], [constant BUMP_DIES]), tipping it a little about its length - the identity where none is still felt.
 static func bump_at(hits: Array, t: float, b: Transform3D) -> Transform3D:
 	var give := 0.0
-	for h in hits:
+	for h: Variant in hits:
 		var since := t - float((h as Dictionary)["t"])
 		if since >= 0.0 and since < BUMP_DIES * 6.0:
 			give += float((h as Dictionary)["speed"]) * BUMP_DEPTH * exp(-since / BUMP_DIES) * sin(TAU * BUMP_HZ * since)

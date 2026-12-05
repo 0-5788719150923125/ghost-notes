@@ -1,0 +1,313 @@
+extends VBoxContainer
+class_name AnimationRows
+
+## AnimationRows - what a voiced cartoon brings the Format card (the `animation` part's `card`; [AnimationPart]): what it is made
+## of, and the Pipeline's steps that make it. Its cast and places are the Reference card's ([References]), so this card holds
+## nothing of its own: a line of who is in it and what is made.
+##
+## Generate paints what the Reference card has not painted yet of what the cartoon needs (each character's model sheet, each
+## place's wide picture, [Illustrations]), then makes each character a puppet from its model sheet ([CartoonProducer]: its
+## drawings in [constant DRAWINGS] painted from that sheet, cut, and the front and profile rigged), on the library's `puppets`
+## shelf under the character's name.
+##
+## WHO DOES IT is on this card ([AgentPick]): the Painter paints every picture the cartoon needs - the model sheets, the place
+## and each puppet's drawings - and is the note's painter, the Pictures card's too ([method Illustrations.painter_row]); the
+## Writer rigs each puppet, kept in the note's `format` block ([constant KNOBS]).
+
+## The drawings a talking puppet is made of: facing us and in profile, each with its mouth open, and wide facing us.
+const DRAWINGS := ["front", "front_open", "front_wide", "side", "side_open"]
+## How often its line is drawn again (seconds).
+const LOOK_EVERY := 0.5
+## The seconds held before the first word and after the last unless a Bookends card says: a cartoon opens on its place a
+## moment, as a scene's establishing shot does, and holds its last look a moment.
+const INTRO := 1.5
+const OUTRO := 2.0
+## The views of the Reference entries a cartoon needs painted, by kind.
+const NEEDS := {"character": "turnaround", "place": "wide"}
+## Who rigs the puppets, as the note's `format` block keeps it.
+const KNOBS := {"rigger": "claude", "rigger_model": "", "rigger_effort": ""}
+
+var _panel: Object = null
+var _path := ""
+var _folder := ""
+var _blocks := {}
+var _producer: CartoonProducer = null
+var _section := Section.new()
+var _line: Label
+var _walking := false
+var _tried := {}                 # what this press of Generate has started: never started twice in one press
+var _look := 0.0
+var _knobs := KNOBS.duplicate()
+var _painter: AgentPick
+var _rigger: AgentPick
+var _syncing := false
+
+
+## The card for a note's Format card. From [param ctx]: `workspace` (whose document hands the Reference card's block), `path`,
+## `folder` and `blocks` (the note's, as it opened).
+static func for_note(ctx: Dictionary) -> AnimationRows:
+	var c := AnimationRows.new()
+	c._panel = ctx.get("workspace")
+	c._path = String(ctx.get("path", ""))
+	c._folder = String(ctx.get("folder", ""))
+	c._blocks = ctx.get("blocks", {}) if ctx.get("blocks") is Dictionary else {}
+	return c
+
+
+func _init() -> void:
+	_section.card = self
+	_section.owner = self
+	_section.title = "Animation"
+	_line = Label.new()
+	_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_line.add_theme_font_size_override("font_size", 12)
+	_line.modulate = Color(1, 1, 1, 0.75)
+	_line.mouse_filter = Control.MOUSE_FILTER_PASS
+	_line.tooltip_text = "The cast and places are the Reference card's: each character there stands in the cartoon, on the " \
+		+ "first place."
+	add_child(_line)
+	_painter = Illustrations.painter_row(("Who paints what the cartoon needs: each character's model sheet and the place, then "
+		+ "each puppet's drawings from its model sheet. The note's painter, the same as the Pictures card's. Takes effect at the "
+		+ "next picture painted."))
+	add_child(_painter)
+	_rigger = AgentPick.writer(("Who rigs each puppet: cuts its drawings off the paper, places its bones, joints, eyes and mouth, "
+		+ "and checks that it moves as it should. Takes effect at the next Generate."),
+		"The model that rigs. Default is the CLI's own choice.",
+		"How hard the rigger thinks. Higher is slower and spends more quota.")
+	_rigger.changed.connect(func() -> void:
+		if _syncing:
+			return
+		var c := _rigger.choice()
+		_knobs["rigger"] = String(c["agent"])
+		_knobs["rigger_model"] = String(c["model"])
+		_knobs["rigger_effort"] = String(c["effort"])
+		if _panel != null and is_instance_valid(_panel) and _panel.has_method(&"touch"):
+			_panel.call(&"touch"))
+	add_child(_rigger)
+	_show_knobs()
+
+
+func capture() -> Dictionary:
+	return _knobs.duplicate()
+
+
+func apply(cfg: Dictionary) -> void:
+	_knobs = KNOBS.duplicate()
+	for k: String in KNOBS:
+		if cfg.has(k):
+			_knobs[k] = String(cfg[k])
+	if not TextGen.has(String(_knobs["rigger"])):
+		_knobs["rigger"] = String(KNOBS["rigger"])
+	_show_knobs()
+	if not _blocks.has("bookends"):
+		Director.set_intro_hold(INTRO)
+		Director.set_outro_hold(OUTRO)
+	_draw_line()
+
+
+func pipeline() -> PipelineSection:
+	return _section
+
+
+func _process(delta: float) -> void:
+	if _producer != null:
+		_producer.pump()
+	if _walking and not busy():
+		_step()
+	_look += delta
+	if _look >= LOOK_EVERY:
+		_look = 0.0
+		_draw_line()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		_section.card = null
+
+
+## The Reference card's block as it stands now: its own hand-off to the document where it has one, else the note's as it opened.
+func references() -> Dictionary:
+	var parts: Variant = _panel.get("document_parts") if _panel != null and is_instance_valid(_panel) else null
+	if parts is Dictionary and (parts as Dictionary).get(References.KEY) is Callable:
+		var got: Variant = ((parts as Dictionary)[References.KEY] as Callable).call()
+		if got is Dictionary and (got as Dictionary).get(References.KEY) is Dictionary:
+			return (got as Dictionary)[References.KEY]
+	return _blocks.get(References.KEY, {}) if _blocks.get(References.KEY) is Dictionary else {}
+
+
+## The Reference entries the cartoon is made of, in order: its characters and places.
+func entries() -> Array:
+	return References.entries(references()).filter(func(e: Dictionary) -> bool:
+		return NEEDS.has(String(e["kind"])) and not String(e.get("title", "")).strip_edges().is_empty())
+
+
+## The picture of [param e] the cartoon needs ([constant NEEDS]), as [method References.pictures_of] gives it; {} for none.
+func picture_of(e: Dictionary) -> Dictionary:
+	var want := String(NEEDS[String(e["kind"])])
+	for p: Dictionary in References.pictures_of(references(), e, Illustrations.path_for):
+		if String(p["view"]) == want:
+			return p
+	return {}
+
+
+## Character [param e] as the producer makes a puppet of it: drawn again from its model sheet, as many drawings as it talks in.
+func cast_of(e: Dictionary) -> Dictionary:
+	return {"name": String(e["title"]).strip_edges(), "picture": Illustrations.path_for(String(picture_of(e).get("key", ""))),
+		"about": String(e.get("text", "")), "drawings": DRAWINGS.duplicate()}
+
+
+## The producer of its puppets, kept while the card is, painting with the note's painter and rigging with the card's writer.
+func producer() -> CartoonProducer:
+	if _producer == null:
+		_producer = CartoonProducer.new(_path, _folder, {"cast": []})
+	_producer.painter = Illustrations.painter_choice()
+	_producer.writer = {"agent": String(_knobs["rigger"]), "model": String(_knobs["rigger_model"]),
+		"effort": String(_knobs["rigger_effort"])}
+	return _producer
+
+
+func _show_knobs() -> void:
+	if _rigger == null:
+		return
+	_syncing = true
+	_rigger.set_choice(String(_knobs["rigger"]), String(_knobs["rigger_model"]), String(_knobs["rigger_effort"]))
+	_syncing = false
+
+
+## Whether a picture or a puppet is being made.
+func busy() -> bool:
+	if _producer != null and _producer.busy():
+		return true
+	for e: Dictionary in entries():
+		if Illustrations.status(String(picture_of(e).get("key", ""))) in ["queued", "running"]:
+			return true
+	return false
+
+
+## Whether anything the cartoon needs is not made yet.
+func missing() -> bool:
+	for e: Dictionary in entries():
+		if Illustrations.current_index(String(picture_of(e).get("key", ""))) < 0:
+			return true
+		if String(e["kind"]) == "character" and not CartoonProducer.rigged(String(e["title"]).strip_edges()):
+			return true
+	return false
+
+
+## Generate: what is missing made, a step at a time ([method _step]) until nothing is; each picture and puppet started at most
+## once a press, so one that fails is said rather than started again.
+func generate() -> void:
+	_walking = true
+	_tried = {}
+	_section.told = ""
+	_step()
+
+
+# The next of what is missing started: every picture not painted, then (each model sheet painted) every puppet not made.
+func _step() -> void:
+	var why := ""
+	var painting := false
+	for e: Dictionary in entries():
+		var p := picture_of(e)
+		var key := String(p.get("key", ""))
+		if Illustrations.current_index(key) < 0 and not _tried.has(key):
+			_tried[key] = true
+			why = Illustrations.generate(p)
+			painting = painting or why.is_empty()
+	if not painting:
+		var cast: Array = entries().filter(func(e: Dictionary) -> bool: return String(e["kind"]) == "character").map(cast_of)
+		producer().block = {"cast": cast}
+		for c: Dictionary in cast:
+			var name := String(c["name"])
+			if not CartoonProducer.rigged(name) and not producer().busy("rig:" + name) and not _tried.has("rig:" + name):
+				_tried["rig:" + name] = true
+				why = producer().make(c)
+	if not busy():
+		_walking = false
+		_section.tell(why if not why.is_empty() else _outcome())
+
+
+# What a press of Generate came to: the first thing that failed, else whether everything is made.
+func _outcome() -> String:
+	for e: Dictionary in entries():
+		var title := String(e["title"]).strip_edges()
+		var key := String(picture_of(e).get("key", ""))
+		if Illustrations.status(key) == "error":
+			return "%s's picture was not painted: %s" % [title, Illustrations.error_of(key)]
+		if String(e["kind"]) == "character" and not producer().error_of("rig:" + title).is_empty():
+			return "%s's puppet was not made: %s" % [title, producer().error_of("rig:" + title)]
+	if entries().is_empty():
+		return "Add characters and a place on the Reference card first."
+	if missing():
+		return "Some of it is not made yet: Generate again."
+	return "Everything is made; ⟳ on a row makes that one again."
+
+
+func _draw_line() -> void:
+	var names := PackedStringArray()
+	var places := PackedStringArray()
+	for e: Dictionary in entries():
+		var title := String(e["title"]).strip_edges()
+		if String(e["kind"]) == "character":
+			names.append(title + ("" if CartoonProducer.rigged(title) else " (no puppet yet)"))
+		else:
+			places.append(title)
+	_line.text = "No characters on the Reference card yet." if names.is_empty() else "%s, at %s." % [", ".join(names),
+		places[0] if not places.is_empty() else "no place yet"]
+
+
+## The cartoon's rows on the Pipeline card: each place's picture; each character's model sheet, then its puppet.
+class Section extends PipelineSection:
+	var card: AnimationRows = null
+
+	func shown() -> bool:
+		return card != null and is_instance_valid(card)
+
+	func rows() -> Array:
+		var out: Array = []
+		for e: Dictionary in card.entries():
+			var title := String(e["title"]).strip_edges()
+			var p := card.picture_of(e)
+			var key := String(p.get("key", ""))
+			var painted := Illustrations.current_index(key) >= 0
+			var r := PipelineRow.new("ref:" + key, ("%s's model sheet" if String(e["kind"]) == "character" else "%s painted")
+				% title, "Animation")
+			var st := Illustrations.status(key)
+			r.state = "running" if st in ["queued", "running"] else ("made" if painted else "missing")
+			r.again = "Paint it again (the Reference card keeps every version)."
+			r.open = not st in ["queued", "running"]
+			r.redo = func() -> void: Illustrations.generate(p)
+			out.append(r)
+			if String(e["kind"]) != "character":
+				continue
+			var pr := card.producer()
+			var rig := PipelineRow.new("rig:" + title, "%s's puppet" % title, "Animation")
+			var rigged := CartoonProducer.rigged(title)
+			rig.state = "running" if pr.busy("rig:" + title) else ("failed" if not pr.error_of("rig:" + title).is_empty()
+				else ("made" if rigged else "missing"))
+			rig.said = pr.activity("rig:" + title) if pr.busy("rig:" + title) else pr.error_of("rig:" + title)
+			rig.again = "Make %s's puppet again from its model sheet: its drawings painted, cut and rigged." % title
+			rig.asks = "Throws %s's puppet away and makes it again." % title if rigged else ""
+			rig.open = painted and not pr.busy("rig:" + title)
+			rig.redo = func() -> void:
+				pr.block = {"cast": [card.cast_of(e)]}
+				pr.sheet(card.cast_of(e), true)
+			out.append(rig)
+		return out
+
+	func line() -> String:
+		if not told.is_empty():
+			return told
+		return "Agents at work on the cartoon." if card.busy() else ""
+
+	func make() -> void:
+		card.generate()
+
+	func make_tip() -> String:
+		return "Paint each character's model sheet and each place on the Reference card, then make each character a puppet."
+
+	func busy() -> bool:
+		return card.busy()
+
+	func missing() -> bool:
+		return card.missing()

@@ -1,6 +1,6 @@
 extends SceneTree
 
-## A sound round a scene refined, and its versions ([EnvironmentSoundDesign], [EnvironmentSoundTools], [ElementVersions],
+## A sound round a scene refined, and its versions ([EnvironmentSoundDesign], [EnvironmentSoundTools], [KeptVersions],
 ## [SoundMeasure], the Tone of [Soundscape]; next/environment.md), with no agent and no renderer.
 ##
 ##   godot --headless --path . --script res://tests/world/environment_refine_check.gd
@@ -51,7 +51,7 @@ func _run() -> void:
 	await process_frame
 	var was_library := Library.root
 	Library.root = ROOT.path_join("library")
-	ElementVersions.root_aside = ROOT
+	KeptVersions.root_aside = ROOT
 	_rmrf(ProjectSettings.globalize_path(ROOT))
 	_measure()
 	_tone()
@@ -62,7 +62,7 @@ func _run() -> void:
 	_told()
 	_rmrf(ProjectSettings.globalize_path(ROOT))
 	Library.root = was_library
-	ElementVersions.root_aside = ""
+	KeptVersions.root_aside = ""
 	print("environment_refine_check: %s (%d failure%s)"
 		% ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
@@ -162,26 +162,29 @@ func _versions() -> void:
 	var dir := ROOT.path_join("versions")
 	var a := Surroundings.element({"kind": "fire", "seed": 1, "size": 0.3})
 	var b := Surroundings.element({"kind": "fire", "seed": 1, "size": 0.8, "name": "Hearth", "off": true})
-	_ok(ElementVersions.versions(dir).is_empty() and ElementVersions.used(dir) == -1 and ElementVersions.of(dir, a) == -1,
+	_ok(KeptVersions.versions(dir).is_empty() and KeptVersions.used(dir) == -1 and EnvironmentLibrary.versions.of(dir, a) == -1,
 		"none kept: none")
-	_ok(ElementVersions.add(dir, a, "", "") == 0 and ElementVersions.add(dir, b, "a bigger fire", "claude opus") == 1,
+	_ok(EnvironmentLibrary.versions.add(dir, a, "", "") == 0
+		and EnvironmentLibrary.versions.add(dir, b, "a bigger fire", "claude opus") == 1,
 		"kept in order")
-	var kept: Dictionary = (ElementVersions.versions(dir)[1] as Dictionary)["element"]
-	_ok(not kept.has("name") and not kept.has("off") and ElementVersions.used(dir) == 1,
+	var kept: Dictionary = (KeptVersions.versions(dir)[1] as Dictionary)["element"]
+	_ok(not kept.has("name") and not kept.has("off") and KeptVersions.used(dir) == 1,
 		"a version is what it is, never its name or whether it is aside")
-	_ok(ElementVersions.of(dir, b) == 1 and ElementVersions.of(dir, a) == 0, "which version an element is, whatever its name")
-	_ok(ElementVersions.add(dir, a, "again", "") == 0 and ElementVersions.versions(dir).size() == 2 and ElementVersions.used(dir)
+	_ok(EnvironmentLibrary.versions.of(dir, b) == 1 and EnvironmentLibrary.versions.of(dir, a) == 0,
+		"which version an element is, whatever its name")
+	_ok(EnvironmentLibrary.versions.add(dir, a, "again", "") == 0 and KeptVersions.versions(dir).size() == 2
+		and KeptVersions.used(dir)
 		== 0,
 		"one kept already is chosen again, not kept twice")
-	_ok(float(ElementVersions.use(dir, 1).get("size", 0.0)) == 0.8 and ElementVersions.used(dir) == 1,
+	_ok(float(EnvironmentLibrary.versions.use(dir, 1).get("size", 0.0)) == 0.8 and KeptVersions.used(dir) == 1,
 		"a version made the one used, its element given")
-	_ok(ElementVersions.use(dir, 5).is_empty(), "no such version: nothing")
-	_ok(ElementVersions.label_of(dir, 0).begins_with("1  ·  as it was")
-		and ElementVersions.label_of(dir, 1).contains("a bigger fire")
-		and ElementVersions.label_of(dir, 1).contains("claude opus"), "labeled by what asked for it and who made it")
-	ElementVersions._held.clear()
-	_ok(ElementVersions.versions(dir).size() == 2 and ElementVersions.used(dir) == 1, "read again from its file, the same")
-	_ok(ElementVersions.add("user://environment_refine_elsewhere", a, "", "") == -1
+	_ok(EnvironmentLibrary.versions.use(dir, 5).is_empty(), "no such version: nothing")
+	_ok(EnvironmentLibrary.versions.label_of(dir, 0).begins_with("1  ·  as it was")
+		and EnvironmentLibrary.versions.label_of(dir, 1).contains("a bigger fire")
+		and EnvironmentLibrary.versions.label_of(dir, 1).contains("claude opus"), "labeled by what asked for it and who made it")
+	KeptVersions._held.clear()
+	_ok(KeptVersions.versions(dir).size() == 2 and KeptVersions.used(dir) == 1, "read again from its file, the same")
+	_ok(EnvironmentLibrary.versions.add("user://environment_refine_elsewhere", a, "", "") == -1
 		and not DirAccess.dir_exists_absolute(ProjectSettings.globalize_path("user://environment_refine_elsewhere")),
 		"the control: outside a test's own folder a read-only session keeps none")
 
@@ -278,7 +281,7 @@ func _card() -> void:
 	var now: Dictionary = card.capture()["elements"][1]
 	_ok(is_equal_approx(float(now.get("tone", 0.0)), -0.5) and float(now.get("size", 0.0)) == 0.4,
 		"a turn that changed it puts it in place (%s)" % str(now))
-	var vs := ElementVersions.versions(folder)
+	var vs := KeptVersions.versions(folder)
 	_ok(vs.size() == 2 and String((vs[1] as Dictionary)["note"]) == "darker, please" and String((vs[1] as Dictionary)["by"])
 		== "claude opus",
 		"how it was and what it became are kept (%d)" % vs.size())
@@ -301,7 +304,7 @@ func _card() -> void:
 	# the control: a turn that changes nothing keeps nothing
 	d.call("_read")
 	_turn(d, "is it fine?")
-	_ok(ElementVersions.versions(folder).size() == 2, "the control: a turn that changes nothing keeps nothing")
+	_ok(KeptVersions.versions(folder).size() == 2, "the control: a turn that changes nothing keeps nothing")
 	d.call("_read")
 	d.draft = "not a sound"
 	_ok((await d.hear(5.0)).has("error"), "the control: hear refuses a draft that is no JSON object")

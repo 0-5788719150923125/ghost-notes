@@ -81,10 +81,10 @@ func draft() -> Dictionary:
 
 
 func _shape(args: Dictionary) -> Dictionary:
-	for k in ["name", "size", "colors", "base_color"]:
+	for k: Variant in ["name", "size", "colors", "base_color"]:
 		if args.has(k):
 			_raw[k] = args[k]
-	for s in (args.get("sections") if args.get("sections") is Array else []):
+	for s: Variant in (args.get("sections") if args.get("sections") is Array else []):
 		if not (s is Dictionary):
 			continue
 		var nm := String((s as Dictionary).get("name", "")).strip_edges().to_lower()
@@ -103,7 +103,7 @@ func _shape(args: Dictionary) -> Dictionary:
 func _remove(args: Dictionary) -> Dictionary:
 	var names: Array = args.get("names") if args.get("names") is Array else []
 	var left: Array = []
-	for s in _raw["sections"]:
+	for s: Variant in _raw["sections"]:
 		if not names.has(String((s as Dictionary).get("name", "")).strip_edges()) \
 			and not names.has(String((s as Dictionary).get("name", "")).strip_edges().to_lower()):
 			left.append(s)
@@ -144,7 +144,7 @@ func _look(args: Dictionary) -> Dictionary:
 		if found < 0:
 			return {"text": "There is no section called \"%s\"." % want, "error": true}
 		upto = 0
-		for q in _made["parts"]:
+		for q: Variant in _made["parts"]:
 			if int((q as Dictionary)["section"]) <= found:
 				upto += 1
 	var got: Dictionary = await ModelStudio.views(_made, upto)

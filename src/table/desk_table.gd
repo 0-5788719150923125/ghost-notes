@@ -25,7 +25,7 @@ const STANDS := [
 static func spec(choices := {}) -> Dictionary:
 	var out := {"idea": "A desk with a legal pad and a pen: everything is written on the pad, a sheet at a time, by the pen.",
 		"materials": {}, "things": []}
-	for s in STANDS:
+	for s: Variant in STANDS:
 		var role := String(s["role"])
 		var make := PropMakes.spec(role, choices.get(role, {}) if choices.get(role) is Dictionary else {}, 0)
 		if make.is_empty():

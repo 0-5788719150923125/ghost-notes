@@ -28,12 +28,12 @@ var _stood: Dictionary = {}
 var _subs: Object = null
 
 
-func bind_captions(subs) -> bool:
+func bind_captions(subs: Variant) -> bool:
 	_subs = subs
 	return false
 
 
-func advance(_features, delta: float, _bookend: float) -> void:
+func advance(_features: Variant, delta: float, _bookend: float) -> void:
 	var stood: Dictionary = format.world_set
 	if stood.is_empty():
 		return
@@ -42,8 +42,7 @@ func advance(_features, delta: float, _bookend: float) -> void:
 		_mount()
 	if _screen == null:
 		return
-	var t := float(_subs.now()) if _subs != null and is_instance_valid(_subs) and _subs.has_method("now") \
-		else maxf(format.feed.show_time(), 0.0)
+	var t := heard_now(_subs, maxf(format.feed.show_time(), 0.0))
 	_screen.set_time(t)
 	var lv := _levels(t)
 	_screen.set_levels(lv.x, lv.y, delta)

@@ -66,7 +66,7 @@ func _clamp_view() -> void:
 ## The ruler's step: the first of [constant STEPS] that puts no more than [param most] ticks across
 ## [param span] seconds - finer gradations as a view zooms in.
 static func step_for(span: float, most: float) -> float:
-	for st in STEPS:
+	for st: Variant in STEPS:
 		if span / float(st) <= maxf(most, 1.0):
 			return float(st)
 	return float(STEPS[-1])

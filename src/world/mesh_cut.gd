@@ -47,15 +47,15 @@ static func cut(mesh: Mesh, xf: Transform3D, planes: Array, mats: Array, inside:
 			tris.append(poly)
 		surfaces.append({"polys": tris, "custom": not cp.is_empty(), "mat": mats[s] if s < mats.size() else null})
 	var faces: Array = []          # the cut faces so far, as polygons
-	for pl in planes:
+	for pl: Variant in planes:
 		var plane: Plane = pl
 		var edges: Array = []
-		for sd in surfaces:
+		for sd: Variant in surfaces:
 			(sd as Dictionary)["polys"] = _clip_all((sd as Dictionary)["polys"], plane, edges)
 		faces = _clip_all(faces, plane, edges)
 		faces.append_array(_close(edges, plane))
 	var out := ArrayMesh.new()
-	for sd in surfaces:
+	for sd: Variant in surfaces:
 		_add(out, (sd as Dictionary)["polys"], bool((sd as Dictionary)["custom"]), (sd as Dictionary)["mat"])
 	_add(out, faces, false, inside)
 	return out if out.get_surface_count() > 0 else null
@@ -86,7 +86,7 @@ static func _lerp(a: Array, b: Array, t: float) -> Array:
 ## Every polygon of [param polys] kept behind [param plane], the edges it cuts along added to [param edges].
 static func _clip_all(polys: Array, plane: Plane, edges: Array) -> Array:
 	var out: Array = []
-	for p in polys:
+	for p: Variant in polys:
 		var poly: Array = p
 		var kept: Array = []
 		var cuts: Array = []
@@ -141,13 +141,13 @@ static func _close(edges: Array, plane: Plane) -> Array:
 		if loop.size() < 3:
 			continue
 		var flat := PackedVector2Array()
-		for p in loop:
+		for p: Variant in loop:
 			flat.append(Vector2((p as Vector3).dot(u), (p as Vector3).dot(w)))
 		var tri := Geometry2D.triangulate_polygon(flat)
 		if tri.is_empty():
 			# a loop that crosses itself (a cut through a crease): filled from its middle
 			var mid := Vector3.ZERO
-			for p in loop:
+			for p: Variant in loop:
 				mid += p
 			mid /= float(loop.size())
 			for k in loop.size():
@@ -163,7 +163,7 @@ static func _face(p: Array, n: Vector3, u: Vector3, w: Vector3) -> Array:
 	if ((p[1] as Vector3) - (p[0] as Vector3)).cross((p[2] as Vector3) - (p[0] as Vector3)).dot(n) > 0.0:
 		p = [p[0], p[2], p[1]]
 	var out: Array = []
-	for q in p:
+	for q: Variant in p:
 		var v: Vector3 = q
 		out.append(_vert(v, n, Vector2(v.dot(u), v.dot(w)) * 20.0, Vector2.ZERO, Color(0, 0, 0, 0)))
 	return out
@@ -176,10 +176,10 @@ static func _add(m: ArrayMesh, polys: Array, custom: bool, mat: Material) -> voi
 	var uv := PackedVector2Array()
 	var uv2 := PackedVector2Array()
 	var cp := PackedFloat32Array()
-	for p in polys:
+	for p: Variant in polys:
 		var poly: Array = p
 		for k in range(1, poly.size() - 1):
-			for q in [poly[0], poly[k], poly[k + 1]]:
+			for q: Variant in [poly[0], poly[k], poly[k + 1]]:
 				v.append(q[0])
 				n.append(q[1])
 				uv.append(q[2])

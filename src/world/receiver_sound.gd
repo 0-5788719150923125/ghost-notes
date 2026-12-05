@@ -42,7 +42,7 @@ const SYLLABLE := 0.22
 static func receiver_level(d: Dictionary, u: float) -> float:
 	var lv := storm_level(String(d.get("storm", "popcorn")), u, int(d.get("seed", 0)), float(d["t1"]) - float(d["t"]))
 	var over := 0.0
-	for s in d.get("under", []):
+	for s: Variant in d.get("under", []):
 		var a := float((s as Array)[0])
 		var b := float((s as Array)[1])
 		over = maxf(over, clampf((u - a) / UNDER_EASE + 1.0, 0.0, 1.0) * clampf((b - u) / UNDER_EASE + 1.0, 0.0, 1.0))
@@ -52,7 +52,7 @@ static func receiver_level(d: Dictionary, u: float) -> float:
 ## How hard a voice said over the receiver moves its needle and trace [param u] seconds into [param d] (0-1): each of its
 ## `words` (`[from, to]` in seconds into it) a swell a syllable, nothing between them.
 static func voice_level(d: Dictionary, u: float) -> float:
-	for w in d.get("words", []):
+	for w: Variant in d.get("words", []):
 		var a := float((w as Array)[0])
 		var b := float((w as Array)[1])
 		if u >= a and u < b:
@@ -117,7 +117,7 @@ static func receiver_wave(open: Array, t: float, n: int, rate: int, share: float
 	var t0 := float(first - warm) * dt
 	var t1 := float(first + n - 1) * dt
 	var o := {}
-	for s in open:
+	for s: Variant in open:
 		if float(s["t"]) <= t1 and t0 < float(s["t1"]):
 			o = s
 			break

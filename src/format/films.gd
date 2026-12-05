@@ -90,7 +90,7 @@ static func clips() -> Array:
 	if _test_active:
 		return _test_clips
 	var out: Array = []
-	for row in (Settings.read("films", "clips", []) as Array):
+	for row: Variant in (Settings.read("films", "clips", []) as Array):
 		if not (row is Dictionary):
 			continue
 		var c: Dictionary = row
@@ -244,7 +244,7 @@ static func request_window(clip: Dictionary, index: int) -> bool:
 static func pump() -> void:
 	if _jobs.is_empty():
 		return
-	for dest in _jobs.keys():
+	for dest: Variant in _jobs.keys():
 		var pid: int = int(_jobs[dest])
 		if Subprocess.alive(pid):
 			continue
@@ -262,7 +262,7 @@ static func pump() -> void:
 ## Is a cut running for this clip right now? The UI says so rather than looking idle.
 static func busy(clip: Dictionary) -> bool:
 	var dir := clip_dir(clip)
-	for dest in _jobs.keys():
+	for dest: Variant in _jobs.keys():
 		if String(dest).begins_with(dir):
 			return true
 	return false
@@ -282,7 +282,7 @@ static func _trim_cache(dir: String) -> void:
 				"t": FileAccess.get_modified_time(abs.path_join(String(f)))})
 	if files.size() <= CACHE_WINDOWS:
 		return
-	files.sort_custom(func(a, b): return int(a.t) < int(b.t))
+	files.sort_custom(func(a: Variant, b: Variant) -> Variant: return int(a.t) < int(b.t))
 	for i in files.size() - CACHE_WINDOWS:
 		DirAccess.remove_absolute(abs.path_join(String(files[i].f)))
 
@@ -312,7 +312,7 @@ static func add(source: String) -> String:
 		return "could not read a duration from that file (is it a video?)"
 	var slug := _slug(source)
 	var list := clips()
-	for c in list:
+	for c: Variant in list:
 		if String((c as Dictionary).get("source", "")) == source:
 			return "that clip is already in the library"
 	var entry := {"source": source, "name": source.get_file().get_basename(),

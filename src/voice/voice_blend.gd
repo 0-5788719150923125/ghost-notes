@@ -156,8 +156,8 @@ static func _points(word: String, lo: float, hi: float) -> Array:
 static func shaped(b: Dictionary) -> bool:
 	if not (b.get("noise", {}) as Dictionary).is_empty():
 		return true
-	for lane in LANES:
-		for v in b.get(lane, []):
+	for lane: Variant in LANES:
+		for v: Variant in b.get(lane, []):
 			if not is_zero_approx(float(v)):
 				return true
 	return false
@@ -172,7 +172,7 @@ static func curve_at(points: Array, u: float) -> float:
 	if n == 1:
 		return float(points[0])
 	var p: Array = []
-	for v in points:
+	for v: Variant in points:
 		p.append(float(v))
 	u = clampf(u, 0.0, 1.0)
 	var h := 1.0 / float(n - 1)
@@ -211,7 +211,7 @@ static func curve_at(points: Array, u: float) -> float:
 static func shares_at(weights: Array, u: float) -> PackedFloat32Array:
 	var out := PackedFloat32Array()
 	var total := 0.0
-	for w in weights:
+	for w: Variant in weights:
 		var v := maxf(0.0, curve_at(w, u))
 		out.append(v)
 		total += v
@@ -226,7 +226,7 @@ static func shares_at(weights: Array, u: float) -> PackedFloat32Array:
 ## unsaid; a part only where the method gives parts; a lane only off zero, noise only above nothing.
 static func compose(method: String, accent: String, voices: Array, shape := {}) -> String:
 	var lanes := {}
-	for lane in LANES:
+	for lane: Variant in LANES:
 		lanes[lane] = _flat(shape.get(lane, [0.0]))
 	var noise: Dictionary = shape.get("noise", {})
 	var b := {"breath": lanes["breath"], "push": lanes["push"],
@@ -234,15 +234,15 @@ static func compose(method: String, accent: String, voices: Array, shape := {}) 
 	if voices.is_empty() or (voices.size() < 2 and not shaped(b)):
 		return ""
 	var curves: Array = []
-	for v in voices:
+	for v: Variant in voices:
 		var d: Dictionary = v
 		var w: Array = d.get("weights", [d.get("weight", 1.0)])
 		var c: Array = []
-		for x in w:
+		for x: Variant in w:
 			c.append(clampf(float(x), 0.0, WEIGHT_MAX))
 		curves.append(_flat(c))
 	var all_same := true
-	for c in curves:
+	for c: Variant in curves:
 		all_same = all_same and (c as Array).size() == 1 and is_equal_approx(float(c[0]), float(curves[0][0]))
 	var parts := bool(Registry.field(METHODS, method, "parts", false))
 	var rows := PackedStringArray()
@@ -260,7 +260,7 @@ static func compose(method: String, accent: String, voices: Array, shape := {}) 
 	if ACCENTS.has(accent) and not accent.is_empty():
 		head += " " + accent
 	var line := "%s: %s" % [head, ", ".join(rows)]
-	for lane in LANES:
+	for lane: Variant in LANES:
 		var c: Array = lanes[lane]
 		if not c.all(func(x: float) -> bool: return is_zero_approx(x)):
 			line += "; %s %s" % [lane, "/".join(PackedStringArray(c.map(func(x: float) -> String: return _number(x))))]
@@ -275,11 +275,11 @@ static func compose(method: String, accent: String, voices: Array, shape := {}) 
 ## Points that never move, as one.
 static func _flat(points: Array) -> Array:
 	var out: Array = []
-	for v in points:
+	for v: Variant in points:
 		out.append(snappedf(float(v), 0.01))
 	if out.is_empty():
 		return [0.0]
-	for v in out:
+	for v: Variant in out:
 		if not is_equal_approx(float(v), float(out[0])):
 			return out
 	return [out[0]]
@@ -302,7 +302,7 @@ static func _number(v: float) -> String:
 ## The readers [param spec] names, in its order: their pack names.
 static func readers(spec: String) -> PackedStringArray:
 	var out := PackedStringArray()
-	for v in parse(spec).get("voices", []):
+	for v: Variant in parse(spec).get("voices", []):
 		out.append(String((v as Dictionary)["reader"]))
 	return out
 
@@ -316,10 +316,10 @@ static func moves(spec: String) -> bool:
 	if String((b["noise"] as Dictionary).get("kind", "")) == "wander":
 		return true
 	var curves: Array = [b["breath"], b["push"]]
-	for v in b["voices"]:
+	for v: Variant in b["voices"]:
 		curves.append((v as Dictionary)["weights"])
-	for c in curves:
-		for x in c:
+	for c: Variant in curves:
+		for x: Variant in c:
 			if not is_equal_approx(float(x), float(c[0])):
 				return true
 	return false
@@ -371,14 +371,14 @@ static func line(spec: String, brief := false) -> String:
 		return ""
 	var names := PackedStringArray()
 	var weights: Array = []
-	for v in voices:
+	for v: Variant in voices:
 		var reader := String((v as Dictionary)["reader"])
 		names.append(reader.get_slice("_", 1) if reader.contains("_") else reader)
 		weights.append((v as Dictionary)["weights"])
 	if brief:
 		var said := " + ".join(names)
 		var words := PackedStringArray()
-		for pair in [["breath", "breathy", "clear"], ["push", "pushed", "soft"]]:
+		for pair: Variant in [["breath", "breathy", "clear"], ["push", "pushed", "soft"]]:
 			var mean := _mean(b[pair[0]])
 			if mean > 0.15:
 				words.append(pair[1])
@@ -403,7 +403,7 @@ static func line(spec: String, brief := false) -> String:
 		else:
 			rows.append("%s %d→%d%%" % [names[k], roundi(100.0 * first[k]), roundi(100.0 * last[k])])
 	var said := ", ".join(rows) if voices.size() == 1 else Registry.label(METHODS, method) + ": " + ", ".join(rows)
-	for lane in LANES:
+	for lane: Variant in LANES:
 		var c: Array = b[lane]
 		if c.all(func(x: float) -> bool: return is_zero_approx(x)):
 			continue
@@ -420,7 +420,7 @@ static func line(spec: String, brief := false) -> String:
 
 static func _mean(points: Array) -> float:
 	var t := 0.0
-	for v in points:
+	for v: Variant in points:
 		t += float(v)
 	return t / float(maxi(1, points.size()))
 

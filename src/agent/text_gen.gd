@@ -64,7 +64,7 @@ const TIERS := ["best", "fast"]
 ## document must not leave a caller without a writer.
 static func make(key: String) -> Backend:
 	var cls: Variant = Registry.field(REGISTRY, key, "backend", REGISTRY[REGISTRY.keys()[0]]["backend"])
-	return cls.new()
+	return (cls as GDScript).new()
 
 
 static func has(key: String) -> bool:
@@ -82,7 +82,7 @@ static func extract_json(text: String) -> Variant:
 		var close := t.rfind("```")
 		if close >= 0:
 			t = t.substr(0, close)
-	for pair in [["{", "}"], ["[", "]"]]:
+	for pair: Variant in [["{", "}"], ["[", "]"]]:
 		var a := t.find(String(pair[0]))
 		var b := t.rfind(String(pair[1]))
 		if a < 0 or b <= a:
@@ -131,7 +131,7 @@ static func picture_line(d: Dictionary) -> String:
 ## pid, no reply). A picker's efforts: [param dflt] (key "") first, then each of [param levels].
 static func effort_list(levels: Array, dflt := "Default") -> Array:
 	var out: Array = [{"key": "", "label": dflt}]
-	for e in levels:
+	for e: Variant in levels:
 		out.append({"key": String(e), "label": TextGen.effort_label(String(e))})
 	return out
 
@@ -156,7 +156,7 @@ static func new_events(job: Dictionary, path: String) -> Array:
 	seen[path] = int(got["offset"])
 	job["_seen"] = seen
 	var out: Array = []
-	for line in got["lines"]:
+	for line: Variant in got["lines"]:
 		var e: Variant = AssistantBackends.json_object(String(line).strip_edges())
 		if e is Dictionary:
 			out.append(e)
@@ -175,7 +175,7 @@ static func now_of(job: Dictionary, idle := "starting") -> Dictionary:
 ## the stream last grew. Returns the state.
 static func follow(job: Dictionary, path: String, read: Callable, idle := "starting") -> Dictionary:
 	var now := TextGen.now_of(job, idle)
-	for e in TextGen.new_events(job, path):
+	for e: Variant in TextGen.new_events(job, path):
 		read.call(now, e)
 	if FileAccess.file_exists(path):
 		now["heard"] = int(FileAccess.get_modified_time(path))
@@ -234,8 +234,8 @@ static func status_of(job: Dictionary) -> String:
 	var t := int(Time.get_unix_time_from_system())
 	if int(job.get("_status_at", -1)) != t or not job.has("_status"):
 		job["_status_at"] = t
-		var gen: Variant = job.get("gen")
-		var now: Dictionary = gen.activity(job) if gen is Object and (gen as Object).has_method("activity") \
+		var gen := job.get("gen") as AgentBackend
+		var now: Dictionary = gen.activity(job) if gen != null \
 			else TextGen.now_of(job, "working")
 		var heard := int(now.get("heard", 0))
 		var quiet := t - heard if heard > 0 and String(now.get("doing", "")) != "finishing" else 0
@@ -256,56 +256,10 @@ static func clock(seconds: int) -> String:
 
 
 class Backend:
-	extends RefCounted
-
-	func available() -> bool:
-		return false
-
-	## Whether a job's `tools_url` reaches this writer as tools it can call (see the class note).
-	func takes_tools() -> bool:
-		return false
-
-	## Whether this writer keeps a job's `session` and resumes it (see the class note).
-	func sessions() -> bool:
-		return false
-
-	## After the run: the id of the session it kept, "" for none.
-	func session_of(_job: Dictionary) -> String:
-		return ""
-
-	## After the run: what it cost, as far as its stream says: `{fresh, cached, made, out, usd}` (tokens read new, read from
-	## the cache, written to the cache, written out; dollars), each 0 where it says nothing.
-	func usage_of(_job: Dictionary) -> Dictionary:
-		return {}
-
-	## The models a picker offers for this writer: `[{key, label}]`, the default (key "") first.
-	static func models() -> Array:
-		return [{"key": "", "label": "Default"}]
-
-	## The reasoning efforts a picker offers for this writer running [param model]: `[{key, label}]`, the
-	## writer's own default (key "") first, and alone when the writer takes no such setting. A job's
-	## `effort` is one of the keys.
-	static func efforts(_model := "") -> Array:
-		return [{"key": "", "label": "Default"}]
-
-	func start(_job: Dictionary) -> int:
-		return -1
-
-	func resolve(_job: Dictionary) -> String:
-		return ""
+	extends AgentBackend
 
 	func failure(job: Dictionary) -> String:
 		return String(job.get("error", "the writer produced nothing"))
-
-	## A writer that works in steps starts the next one here once a step's process has ended, and returns
-	## its pid; 0 when there is no next step (see [AgentJobs]).
-	func advance(_job: Dictionary) -> int:
-		return 0
-
-	## What the writer is doing now (see "what an agent is doing now" above), read off what its run has
-	## written so far. A writer that writes no stream is "working".
-	func activity(job: Dictionary) -> Dictionary:
-		return TextGen.now_of(job, "working")
 
 	## The files every backend writes into the job's directory. `prompt` is the record a person reads;
 	## `input` is exactly what the CLI was sent; `reply` is its output stream and `last` its final
@@ -347,7 +301,7 @@ class Claude:
 	static func saved_effort(alias: String) -> String:
 		var ms: Variant = Provision.read_json(Deps.home().path_join(".claude/settings.json")).get("modelSettings", {})
 		if ms is Dictionary:
-			for id in ms as Dictionary:
+			for id: Variant in ms as Dictionary:
 				var d: Variant = (ms as Dictionary)[id]
 				if String(id).contains(alias) and d is Dictionary and (d as Dictionary).has("effortLevel"):
 					return str((d as Dictionary)["effortLevel"])
@@ -380,7 +334,7 @@ class Claude:
 		if not String(m["error"]).is_empty():
 			job["error"] = m["error"]
 			return -1
-		for pair in [["prompt", m["shown"]], ["system", String(job.get("system", ""))], ["input", m["input"]]]:
+		for pair: Variant in [["prompt", m["shown"]], ["system", String(job.get("system", ""))], ["input", m["input"]]]:
 			var err := Files.write_text(String(p[pair[0]]), String(pair[1]))
 			if not err.is_empty():
 				job["error"] = err
@@ -458,7 +412,7 @@ class Claude:
 	static func compose(job: Dictionary) -> Dictionary:
 		var content: Array = []
 		var record := PackedStringArray()
-		for im in job.get("images", []):
+		for im: Variant in job.get("images", []):
 			var d: Dictionary = im
 			var path := String(d.get("path", ""))
 			var block := TextGen.image_block(path, bool(d.get("flip", false)))
@@ -520,7 +474,7 @@ class Claude:
 						now["doing"] = "calling " + TextGen.tool_name(String(block.get("name", "a tool")))
 			"assistant":
 				var msg: Dictionary = e["message"] if e.get("message") is Dictionary else {}
-				for b in msg.get("content", []):
+				for b: Variant in msg.get("content", []):
 					if b is Dictionary and String((b as Dictionary).get("type", "")) == "text":
 						TextGen.note_said(now, String((b as Dictionary).get("text", "")))
 			"user":
@@ -593,7 +547,7 @@ class Codex:
 		if not String(m["error"]).is_empty():
 			job["error"] = m["error"]
 			return -1
-		for pic in m["pictures"]:
+		for pic: Variant in m["pictures"]:
 			var d: Dictionary = pic
 			var img := TextGen.picture(String(d["from"]), bool(d["flip"]))
 			if img == null or not Files.save_image(img, String(d["to"])).is_empty():
@@ -626,7 +580,7 @@ class Codex:
 			head.clear()                   # the thread holds them from its first message
 		var pictures: Array = []
 		var lines := PackedStringArray()
-		for im in job.get("images", []):
+		for im: Variant in job.get("images", []):
 			var d: Dictionary = im
 			var from := String(d.get("path", ""))
 			if not FileAccess.file_exists(from):
@@ -659,11 +613,12 @@ class Codex:
 		var url := String(job.get("tools_url", ""))
 		if not url.is_empty():
 			#ghost's server - its token in the environment, never here (see the class note)
-			for kv in [["url", JSON.stringify(AgentTools.endpoint(url))], ["bearer_token_env_var", JSON.stringify(TOKEN_ENV)],
+			for kv: Variant in [["url", JSON.stringify(AgentTools.endpoint(url))],
+				["bearer_token_env_var", JSON.stringify(TOKEN_ENV)],
 					["default_tools_approval_mode", "\"approve\""], ["tool_timeout_sec", str(TOOL_TIMEOUT)]]:
 				args.append_array(["-c", "mcp_servers.ghost.%s=%s" % kv])
 		# `--image=` per file, then `--`: the flag takes many values (see ImageGen.Codex)
-		for pic in pictures:
+		for pic: Variant in pictures:
 			args.append("--image=" + String((pic as Dictionary)["to"]))
 		args.append("--")
 		if not resume.is_empty():
@@ -678,14 +633,14 @@ class Codex:
 		return true
 
 	func session_of(job: Dictionary) -> String:
-		for e in Grok.events(String(Backend.paths(job)["reply"])):
+		for e: Variant in Grok.events(String(Backend.paths(job)["reply"])):
 			if String((e as Dictionary).get("type", "")) == "thread.started":
 				return str((e as Dictionary).get("thread_id", ""))
 		return String(TextGen.session_in(job).get("id", ""))
 
 	func usage_of(job: Dictionary) -> Dictionary:
 		var out := {}
-		for e in Grok.events(String(Backend.paths(job)["reply"])):
+		for e: Variant in Grok.events(String(Backend.paths(job)["reply"])):
 			if String((e as Dictionary).get("type", "")) == "turn.completed" and (e as Dictionary).get("usage") is Dictionary:
 				var u: Dictionary = (e as Dictionary)["usage"]
 				var cached := int(u.get("cached_input_tokens", 0))
@@ -809,7 +764,7 @@ class Grok:
 		var out := {}
 		var listed: Variant = (j.data as Dictionary).get("models", {})
 		if listed is Dictionary:
-			for id in listed:
+			for id: Variant in listed:
 				var m: Variant = (listed as Dictionary)[id]
 				if m is Dictionary and (m as Dictionary).get("info") is Dictionary:
 					out[String(id)] = (m as Dictionary)["info"]
@@ -838,7 +793,7 @@ class Grok:
 		var dflt := Grok.default_model()
 		var name := (Grok.field(cat.get(dflt, {}), "name") if cat.has(dflt) else dflt)
 		var out: Array = [{"key": "", "label": "Default" + ((" (%s)" % name) if not name.is_empty() else "")}]
-		for id in cat:
+		for id: Variant in cat:
 			var info: Dictionary = cat[id]
 			if not bool(info.get("hidden", false)):
 				out.append({"key": String(id), "label": Grok.field(info, "name") if not Grok.field(info, "name").is_empty()
@@ -853,8 +808,8 @@ class Grok:
 		var want := model if not model.is_empty() else Grok.default_model()
 		var every := {}
 		var mine := {}
-		for id in cat:
-			for e in (cat[id] as Dictionary).get("reasoning_efforts", []):
+		for id: Variant in cat:
+			for e: Variant in (cat[id] as Dictionary).get("reasoning_efforts", []):
 				var k := str((e as Dictionary).get("id", "")) if e is Dictionary else str(e)
 				if not k.is_empty():
 					every[k] = true
@@ -864,10 +819,10 @@ class Grok:
 		if have.is_empty():
 			return PackedStringArray(["low", "medium", "high"])
 		var out := PackedStringArray()
-		for k in LEVELS:
+		for k: Variant in LEVELS:
 			if have.has(k):
 				out.append(k)
-		for k in have:
+		for k: Variant in have:
 			if not LEVELS.has(k):
 				out.append(String(k))          # a model's own menu id ("deep"), after the levels
 		return out
@@ -925,14 +880,14 @@ class Grok:
 		if not String(m["error"]).is_empty():
 			job["error"] = m["error"]
 			return -1
-		for pic in m["pictures"]:
+		for pic: Variant in m["pictures"]:
 			var d: Dictionary = pic
 			var img := TextGen.picture(String(d["from"]), bool(d["flip"]))
 			if img == null or not Files.save_image(img, String(d["to"])).is_empty():
 				job["error"] = "could not prepare the picture %s" % String(d["from"]).get_file()
 				return -1
 		var url := String(job.get("tools_url", ""))
-		for pair in [[p["prompt"], m["message"]], [p["system"], String(job.get("system", ""))],
+		for pair: Variant in [[p["prompt"], m["message"]], [p["system"], String(job.get("system", ""))],
 				[Grok.agent_path(job), Grok.agent_file("writer", String(m["body"]), true, url)]]:
 			var err := Files.write_text(String(pair[0]), String(pair[1]))
 			if not err.is_empty():
@@ -958,7 +913,7 @@ class Grok:
 		var fold := sys.contains("${{")
 		var pictures: Array = []
 		var listed: Array = []
-		for im in job.get("images", []):
+		for im: Variant in job.get("images", []):
 			var d: Dictionary = im
 			var from := String(d.get("path", ""))
 			if not FileAccess.file_exists(from):
@@ -1060,7 +1015,7 @@ class Grok:
 	static func outcome(path: String) -> Dictionary:
 		var said := ""
 		var out := {"said": "", "stop": "", "session": "", "error": ""}
-		for ev in Grok.events(path):
+		for ev: Variant in Grok.events(path):
 			match Grok.field(ev, "type"):
 				"text":
 					said += Grok.field(ev, "data")
@@ -1207,7 +1162,7 @@ class Bedrock:
 
 	static func models() -> Array:
 		var out: Array = [{"key": "", "label": "Default (%s)" % Bedrock.name_of(MODELS["best"])}]
-		for m in Bedrock.listed():
+		for m: Variant in Bedrock.listed():
 			var d: Dictionary = m
 			out.append({"key": String(d["id"]),
 				"label": Catalog.label(d) + ("" if bool(d.get("images", true)) else " (text only)")})
@@ -1222,7 +1177,7 @@ class Bedrock:
 		return TextGen.effort_list(EFFORTS if Bedrock.thinks(id) else [], "Default (off)")
 
 	static func name_of(id: String) -> String:
-		for m in Bedrock.listed() + SEED:
+		for m: Variant in Bedrock.listed() + SEED:
 			if String((m as Dictionary)["id"]) == id:
 				return Catalog.label(m)
 		return id
@@ -1234,7 +1189,7 @@ class Bedrock:
 
 	## False only for a model known to read text alone.
 	static func sees_pictures(id: String) -> bool:
-		for m in Bedrock.listed() + SEED:
+		for m: Variant in Bedrock.listed() + SEED:
 			if String((m as Dictionary)["id"]) == id:
 				return bool((m as Dictionary).get("images", true))
 		return true
@@ -1249,7 +1204,7 @@ class Bedrock:
 			job["error"] = m["error"]
 			return -1
 		var p := Backend.paths(job)
-		for pair in [["prompt", m["shown"]], ["system", String(job.get("system", ""))]]:
+		for pair: Variant in [["prompt", m["shown"]], ["system", String(job.get("system", ""))]]:
 			var err := Files.write_text(String(p[pair[0]]), String(pair[1]))
 			if not err.is_empty():
 				job["error"] = err
@@ -1316,7 +1271,7 @@ class Bedrock:
 
 	## A model's own name, with no provider before it ("Nova Pro").
 	static func bare_name(id: String) -> String:
-		for m in Bedrock.listed() + SEED:
+		for m: Variant in Bedrock.listed() + SEED:
 			if String((m as Dictionary)["id"]) == id:
 				return String((m as Dictionary).get("name", id))
 		return id
@@ -1344,7 +1299,7 @@ class Bedrock:
 	static func compose(job: Dictionary) -> Dictionary:
 		var content: Array = []
 		var record := PackedStringArray()
-		for im in job.get("images", []):
+		for im: Variant in job.get("images", []):
 			var d: Dictionary = im
 			var block := Bedrock.picture_block(String(d.get("path", "")), bool(d.get("flip", false)))
 			if block.is_empty():
@@ -1409,7 +1364,7 @@ class Bedrock:
 		if d.is_empty() or String(d.get("stopReason", "")) == "max_tokens":
 			return ""
 		var parts := PackedStringArray()
-		for c in ((d.get("output", {}) as Dictionary).get("message", {}) as Dictionary).get("content", []):
+		for c: Variant in ((d.get("output", {}) as Dictionary).get("message", {}) as Dictionary).get("content", []):
 			if c is Dictionary and (c as Dictionary).has("text"):
 				parts.append(String((c as Dictionary)["text"]))
 		var u: Dictionary = d.get("usage", {})

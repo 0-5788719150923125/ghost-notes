@@ -57,7 +57,7 @@ static func cited(body: String) -> Array:
 	for m in _rx(Manuscript.CITATION).search_all(body):
 		var open := body.find("(", m.get_start())
 		var inside := false
-		for n in notes:
+		for n: Vector2i in notes:
 			inside = inside or ((n as Vector2i).x <= open and open < (n as Vector2i).y)
 		if inside:
 			continue
@@ -198,7 +198,7 @@ static func printed(text: String, how: Dictionary) -> Dictionary:
 	var out := ""
 	var notes := PackedStringArray()
 	var at := 0
-	for c in cited(body):
+	for c: Dictionary in cited(body):
 		if int(c["open"]) >= end or notes.size() > MARK_LAST - MARK_BASE:
 			break
 		out += body.substr(at, int(c["lead"]) - at)
@@ -210,7 +210,7 @@ static func printed(text: String, how: Dictionary) -> Dictionary:
 			j += 1
 		out += body.substr(at, j - at)
 		at = j
-		for src in c["sources"]:
+		for src: Variant in c["sources"]:
 			out += String.chr(MARK_BASE + notes.size())
 			notes.append(note_of(src, entries))
 	if hide:

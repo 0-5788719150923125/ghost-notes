@@ -207,21 +207,21 @@ var _tau0 := PackedFloat32Array() # where a step begins on the record: NAN until
 static func describe(with_model := false) -> String:
 	var lines := PackedStringArray()
 	lines.append("PARTS (a `part` is written \"<kind> <across>x<deep> <color>\": \"brick 2x4 red\", \"slope 2x3 gray\" - the colors are the table's):")
-	for k in KINDS:
+	for k: Variant in KINDS:
 		var row: Dictionary = KINDS[k]
 		var sizes := PackedStringArray()
-		for s in row["sizes"]:
+		for s: Variant in row["sizes"]:
 			sizes.append("%dx%d" % [int((s as Array)[0]), int((s as Array)[1])])
 		lines.append("- %s: %s. Made in %s." % [k, String(row["blurb"]), ", ".join(sizes)])
 	lines.append("")
 	lines.append("THE STEPS OF A BUILD (each {\"do\": its name, and its fields}), and about how long each takes at an easy pace:")
-	for k in OPS:
+	for k: Variant in OPS:
 		var row: Dictionary = OPS[k]
 		var goes := String(row.get("model", ""))
 		if goes == "unsaid" or (goes == "none" and with_model) or (goes == "only" and not with_model):
 			continue
 		lines.append("- %s (%d s): %s." % [k, roundi(float(row["natural"])), String(row["blurb"])])
-		for f in row["fields"]:
+		for f: Variant in row["fields"]:
 			lines.append("    `%s`: %s" % [String(f[0]), String(f[1])])
 	if with_model:
 		lines.append("In `try` and `look`, leave out `at` and it is the place of the next part the model wants; leave out `part` and it is that part (in a `try`, a near miss for it: another size, or another color).")
@@ -253,12 +253,12 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 		else {}
 	if not designed.is_empty():
 		var both: Dictionary = (designed["colors"] as Dictionary).duplicate()
-		for k in colors:
+		for k: Variant in colors:
 			if not both.has(String(k).strip_edges().to_lower()):
 				both[k] = colors[k]
 		colors = both
 		out["model"] = designed
-	for k in colors:
+	for k: Variant in colors:
 		if (out["colors"] as Dictionary).size() >= MAX_COLORS:
 			notes.append("more than %d colors: the rest left out" % MAX_COLORS)
 			break
@@ -287,7 +287,7 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 		b["at"] = [float(at[0]), float(at[1])]
 	out["base"] = b
 	var taken := {"aside": true}
-	for s in (d.get("stock") if d.get("stock") is Array else []):
+	for s: Variant in (d.get("stock") if d.get("stock") is Array else []):
 		if (out["stock"] as Array).size() >= MAX_SOURCES:
 			notes.append("more than %d stocks: the rest left out" % MAX_SOURCES)
 			break
@@ -327,14 +327,14 @@ static func _num(v: Variant, fallback: float) -> float:
 static func _shares(raw: Variant, names: Array, notes: PackedStringArray, what: String) -> Dictionary:
 	var out := {}
 	if raw is Dictionary:
-		for k in raw:
+		for k: Variant in raw:
 			var nm := String(k).strip_edges().to_lower()
 			if names.has(nm):
 				out[nm] = maxf(_num(raw[k], 1.0), 0.0)
 			else:
 				notes.append("%s: no color is called \"%s\" (%s)" % [what, nm, ", ".join(PackedStringArray(names))])
 	if out.is_empty():
-		for n in names:
+		for n: Variant in names:
 			out[n] = 1.0
 	return out
 
@@ -342,14 +342,14 @@ static func _shares(raw: Variant, names: Array, notes: PackedStringArray, what: 
 static func _kinds_of(raw: Variant, notes: PackedStringArray, what: String) -> Dictionary:
 	var out := {}
 	if raw is Dictionary:
-		for k in raw:
+		for k: Variant in raw:
 			var nm := String(k).strip_edges().to_lower()
 			if KINDS.has(nm):
 				out[nm] = maxf(_num(raw[k], 1.0), 0.0)
 			else:
 				notes.append("%s: no kind of part is called \"%s\" (%s)" % [what, nm, ", ".join(PackedStringArray(KINDS.keys()))])
 	if out.is_empty():
-		for k in KINDS:
+		for k: Variant in KINDS:
 			out[k] = float((KINDS[k] as Dictionary)["share"])
 	return out
 
@@ -388,7 +388,7 @@ static func parse_part(text: Variant, colors: Dictionary, why: Array = []) -> Di
 	if sizes.has([size.y, size.x]):
 		return {"kind": kind, "w": size.y, "d": size.x, "color": color, "swap": true}
 	var made := PackedStringArray()
-	for s in sizes:
+	for s: Variant in sizes:
 		made.append("%dx%d" % [int((s as Array)[0]), int((s as Array)[1])])
 	why.append("\"%s\": a %s is made in %s" % [String(text), kind, ", ".join(made)])
 	return {}
@@ -397,7 +397,7 @@ static func parse_part(text: Variant, colors: Dictionary, why: Array = []) -> Di
 ## The steps of an act, made safe: each `{do, ...}` it could use. What could not be used is in [param notes].
 static func sanitize_ops(raw: Variant, notes: PackedStringArray) -> Array:
 	var out: Array = []
-	for o in (raw if raw is Array else []):
+	for o: Variant in (raw if raw is Array else []):
 		if out.size() >= MAX_OPS:
 			notes.append("an act writes at most %d steps: the rest left out" % MAX_OPS)
 			break
@@ -417,7 +417,7 @@ static func sanitize_ops(raw: Variant, notes: PackedStringArray) -> Array:
 ## finds (how many pieces a `wall` comes to) is what is played; this is for what cannot stand a table.
 static func timing(ops: Array) -> Vector2:
 	var out := Vector2.ZERO
-	for o in ops:
+	for o: Variant in ops:
 		var d: Dictionary = o
 		var row: Dictionary = OPS[String(d["do"])]
 		var n := Vector2(float(row["natural"]), float(row["floor"]))
@@ -462,7 +462,7 @@ static func with_finish(d: Dictionary, designed := {}) -> Dictionary:
 			continue
 		var builds := false
 		var tracks: Variant = (acts[i] as Dictionary).get("tracks")
-		for t in (tracks if tracks is Array else []):
+		for t: Variant in (tracks if tracks is Array else []):
 			if t is Dictionary and String((t as Dictionary).get("law", "")) == "assemble":
 				builds = true
 		if not builds:
@@ -475,7 +475,7 @@ static func with_finish(d: Dictionary, designed := {}) -> Dictionary:
 	ranked.sort_custom(func(a: Array, b: Array) -> bool: return int(a[0]) < int(b[0]) or (int(a[0]) == int(b[0]) and int(a[1]) < int(b[1])))
 	var last_at := int((ranked[ranked.size() - 1] as Array)[1])
 	var finish := {}
-	for t in (acts[last_at] as Dictionary)["tracks"]:
+	for t: Variant in (acts[last_at] as Dictionary)["tracks"]:
 		if t is Dictionary and String((t as Dictionary).get("law", "")) == "assemble":
 			var ops: Array = (t as Dictionary).get("ops") if (t as Dictionary).get("ops") is Array else []
 			if ops.is_empty() or not (ops[0] is Dictionary) or String((ops[0] as Dictionary).get("do", "")) != "finish":
@@ -485,12 +485,12 @@ static func with_finish(d: Dictionary, designed := {}) -> Dictionary:
 			break
 	if not designed.is_empty() and not finish.is_empty():
 		var script: Array = []
-		for r in ranked:
+		for r: Variant in ranked:
 			var a: Dictionary = acts[int((r as Array)[1])]
 			var ops: Array = []
-			for t in a["tracks"]:
+			for t: Variant in a["tracks"]:
 				if t is Dictionary and String((t as Dictionary).get("law", "")) == "assemble":
-					for op in ((t as Dictionary).get("ops", []) as Array):
+					for op: Variant in ((t as Dictionary).get("ops", []) as Array):
 						if op is Dictionary and String((op as Dictionary).get("do", "")) != "finish":
 							ops.append(op)
 			script.append({"name": str(a.get("name", "")), "ops": sanitize_ops(ops, PackedStringArray())})
@@ -619,7 +619,7 @@ func fit(kind: String, w: int, d: int, turn: int, x: int, z: int, l: int) -> Dic
 	if l < 0:
 		return {"ok": false, "why": "a part cannot go below the plate", "studs": 0}
 	var cells := cells_of(kind, w, d, turn, x, z, l)
-	for c in cells:
+	for c: Variant in cells:
 		var other: Variant = _cells.get(_key(int(c[0]), int(c[1]), int(c[2])))
 		if other != null:
 			return {"ok": false, "why": "stud [%d, %d] at level %d is taken by %s"
@@ -693,7 +693,7 @@ func _on_plate(id: int) -> bool:
 	if int(p["l"]) != 0:
 		return false
 	var base: Array = (spec["base"] as Dictionary)["size"]
-	for c in cells_of(String(p["kind"]), int(p["w"]), int(p["d"]), int(p["turn"]), int(p["x"]), int(p["z"]), 0):
+	for c: Variant in cells_of(String(p["kind"]), int(p["w"]), int(p["d"]), int(p["turn"]), int(p["x"]), int(p["z"]), 0):
 		if int(c[2]) == 0 and int(c[0]) >= 0 and int(c[1]) >= 0 and int(c[0]) < int(base[0]) and int(c[1]) < int(base[1]):
 			return true
 	return false
@@ -702,21 +702,21 @@ func _on_plate(id: int) -> bool:
 ## What would come away with [param gone] taken off: those, and whatever nothing else then holds to the plate.
 func _with_what_it_held(gone: Array) -> Array:
 	var out := {}
-	for g in gone:
+	for g: Variant in gone:
 		out[g] = true
 	var kept := {}
 	var open: Array = []
-	for id in _placed:
+	for id: Variant in _placed:
 		if not out.has(id) and _on_plate(int(id)):
 			kept[id] = true
 			open.append(id)
 	while not open.is_empty():
 		var id: int = open.pop_back()
-		for o in _joined(id):
+		for o: Variant in _joined(id):
 			if not out.has(o) and not kept.has(o):
 				kept[o] = true
 				open.append(o)
-	for id in _placed:
+	for id: Variant in _placed:
 		if not kept.has(id):
 			out[id] = true
 	return out.keys()
@@ -724,7 +724,7 @@ func _with_what_it_held(gone: Array) -> Array:
 
 func _seat(id: int, kind: String, w: int, d: int, turn: int, x: int, z: int, l: int) -> void:
 	_placed[id] = {"x": x, "z": z, "l": l, "turn": turn, "kind": kind, "w": w, "d": d}
-	for c in cells_of(kind, w, d, turn, x, z, l):
+	for c: Variant in cells_of(kind, w, d, turn, x, z, l):
 		_cells[_key(int(c[0]), int(c[1]), int(c[2]))] = id
 		_top_level = maxi(_top_level, int(c[2]))
 	if not model.is_empty():
@@ -750,7 +750,8 @@ func _unseat(id: int) -> void:
 			_stand_of.erase(_part_of_piece[id])
 			_part_of_piece.erase(id)
 	var p: Dictionary = _placed[id]
-	for c in cells_of(String(p["kind"]), int(p["w"]), int(p["d"]), int(p["turn"]), int(p["x"]), int(p["z"]), int(p["l"])):
+	for c: Variant in cells_of(String(p["kind"]), int(p["w"]), int(p["d"]), int(p["turn"]), int(p["x"]), int(p["z"]),
+		int(p["l"])):
 		_cells.erase(_key(int(c[0]), int(c[1]), int(c[2])))
 	_placed.erase(id)
 
@@ -774,7 +775,7 @@ func perform(acts: Array) -> void:
 	# what is wanted)
 	if not model.is_empty():
 		var trimmed := false
-		for nm in _fillers:
+		for nm: Variant in _fillers:
 			var had: Array = _fillers[nm]
 			var keep := maxi(had.size() - (_need.get(nm, []) as Array).size(), ceili(float(had.size()) * FILLERS_LEAST))
 			if keep < had.size():
@@ -792,10 +793,10 @@ func perform(acts: Array) -> void:
 func _dry_pass(acts: Array) -> void:
 	_avail = {}
 	_need = {}
-	for s in spec.get("stock", []):
+	for s: Variant in spec.get("stock", []):
 		var nm := String((s as Dictionary)["name"])
 		var have := {}
-		for p in _fillers.get(nm, []):
+		for p: Variant in _fillers.get(nm, []):
 			var k := part_key(p as Dictionary)
 			have[k] = int(have.get(k, 0)) + 1
 		_avail[nm] = have
@@ -825,18 +826,18 @@ func _walk(acts: Array) -> void:
 	if _dry:
 		pieces = []
 		_by_key = {}
-		for nm in _fillers:
+		for nm: Variant in _fillers:
 			_by_key[nm] = {}
-			for p in _fillers[nm]:
+			for p: Variant in _fillers[nm]:
 				_add_piece(p as Dictionary, String(nm))
 		_by_key["aside"] = {}
-	for a in acts:
+	for a: Variant in acts:
 		var ad: Dictionary = a
 		_act = String(ad["name"])
 		var k0 := steps.size()
 		problems[_act] = []
 		counts[_act] = {}
-		for op in ad["ops"]:
+		for op: Variant in ad["ops"]:
 			_do(op as Dictionary)
 		spans[_act] = [k0, steps.size()]
 		if not _dry:
@@ -869,7 +870,7 @@ static func part_key(p: Dictionary) -> String:
 ## its count is written.
 func _make_fillers() -> void:
 	_fillers = {}
-	for s in spec.get("stock", []):
+	for s: Variant in spec.get("stock", []):
 		var sd: Dictionary = s
 		var nm := String(sd["name"])
 		var heap: AssemblyHeap = (world.get("heaps", {}) as Dictionary).get(nm)
@@ -885,11 +886,11 @@ func _make_fillers() -> void:
 		_fillers[nm] = made
 	# ...and no more than a table can draw, the last places the thinnest
 	var total := 0
-	for nm in _fillers:
+	for nm: Variant in _fillers:
 		total += (_fillers[nm] as Array).size()
 	if total > MOST_PIECES:
 		var keep := float(MOST_PIECES) / float(total)
-		for nm in _fillers:
+		for nm: Variant in _fillers:
 			_fillers[nm] = (_fillers[nm] as Array).slice(0, int(float((_fillers[nm] as Array).size()) * keep))
 
 
@@ -909,10 +910,10 @@ func _lot_piece(sd: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 
 static func _drawn(shares: Dictionary, rng: RandomNumberGenerator) -> String:
 	var total := 0.0
-	for k in shares:
+	for k: Variant in shares:
 		total += float(shares[k])
 	var u := rng.randf() * maxf(total, 1e-6)
-	for k in shares:
+	for k: Variant in shares:
 		u -= float(shares[k])
 		if u <= 0.0:
 			return String(k)
@@ -924,16 +925,16 @@ func _lay_stock() -> void:
 	pieces = []
 	_by_key = {}
 	var heaps: Dictionary = world.get("heaps", {})
-	for k in heaps:
+	for k: Variant in heaps:
 		(heaps[k] as AssemblyHeap).empty()
-	for nm in heaps:
+	for nm: Variant in heaps:
 		_by_key[nm] = {}
 		var heap: AssemblyHeap = heaps[nm]
 		var all: Array = (_fillers.get(nm, []) as Array).duplicate()
 		var wanted: Array = (_need.get(nm, []) as Array).duplicate()
 		wanted.reverse()
 		all.append_array(wanted)
-		for p in all:
+		for p: Variant in all:
 			var id := _add_piece(p as Dictionary, String(nm))
 			var q: Dictionary = pieces[id]
 			var xf := heap.deposit(id, float(q["w"]) * STUD, float(q["d"]) * STUD, _tall(String(q["kind"])), _rng)
@@ -958,7 +959,7 @@ func _stock_for(part: Dictionary, named: Variant) -> String:
 			% [nm, ", ".join(PackedStringArray((world.get("heaps", {}) as Dictionary).keys()))])
 	var best := ""
 	var most := -1.0
-	for s in spec.get("stock", []):
+	for s: Variant in spec.get("stock", []):
 		var sd: Dictionary = s
 		var share := float((sd["colors"] as Dictionary).get(String(part["color"]), 0.0))
 		if share > most:
@@ -1129,7 +1130,7 @@ func _put(op: Dictionary, batch := false) -> bool:
 		steps.pop_back()
 		return false
 	var elsewhere: Array = []
-	for p in first:
+	for p: Variant in first:
 		if p is Array and (p as Array).size() >= 2 and _is_num(p[0]) and _is_num(p[1]):
 			elsewhere.append([int(p[0]), int(p[1]), level_for(w, d, turn, int(p[0]), int(p[1]))])
 	st.merge({"key": part_key(part), "stock": stock, "slot": id, "x": x, "z": z, "l": l, "turn": turn, "w": w, "d": d,
@@ -1261,7 +1262,7 @@ func _section_called(raw: Variant) -> int:
 		if String((secs[i] as Dictionary)["name"]) == want:
 			return i
 	var names := PackedStringArray()
-	for s in secs:
+	for s: Variant in secs:
 		names.append(String((s as Dictionary)["name"]))
 	_problem("no section is called \"%s\" (%s)" % [want, ", ".join(names)])
 	return -1
@@ -1302,7 +1303,7 @@ func _lay_part(i: int, op: Dictionary) -> bool:
 	var x := int(q["x"])
 	var z := int(q["z"])
 	var l := int(q["l"])
-	for c in cells_of(kind, w, d, turn, x, z, l):
+	for c: Variant in cells_of(kind, w, d, turn, x, z, l):
 		var there: Variant = _cells.get(_key(int(c[0]), int(c[1]), int(c[2])))
 		if there == null:
 			continue
@@ -1375,7 +1376,7 @@ func _undo(op: Dictionary) -> void:
 	if op.get("parts") != null:
 		order = _laid.slice(maxi(_laid.size() - clampi(int(_num(op.get("parts"), 1.0)), 1, 400), 0))
 	else:
-		for id in _laid:
+		for id: Variant in _laid:
 			if _off_model.has(id):
 				order.append(id)
 	if order.is_empty():
@@ -1383,7 +1384,7 @@ func _undo(op: Dictionary) -> void:
 		return
 	order.reverse()
 	var n := 0
-	for id in order:
+	for id: Variant in order:
 		if _placed.has(int(id)):
 			_bring_off(_with_what_it_held([int(id)]), null, "take")
 			n += 1
@@ -1397,7 +1398,7 @@ func _finish(op: Dictionary) -> void:
 		return
 	var wrong: Array = _off_model.keys()
 	wrong.reverse()
-	for id in wrong:
+	for id: Variant in wrong:
 		if _placed.has(int(id)):
 			_bring_off(_with_what_it_held([int(id)]), null, "take")
 	if _next_part() >= 0:
@@ -1408,7 +1409,7 @@ func _finish(op: Dictionary) -> void:
 func progress_text() -> String:
 	var parts: Array = model.get("parts", [])
 	var by := {}
-	for i in _stand_of:
+	for i: Variant in _stand_of:
 		var sec := int((parts[int(i)] as Dictionary)["section"])
 		by[sec] = int(by.get(sec, 0)) + 1
 	var lines := PackedStringArray()
@@ -1427,7 +1428,7 @@ func progress_text() -> String:
 func _biggest_stock() -> String:
 	var best := ""
 	var most := -1
-	for s in spec.get("stock", []):
+	for s: Variant in spec.get("stock", []):
 		var nm := String((s as Dictionary)["name"])
 		var n := (_fillers.get(nm, []) as Array).size()
 		if n > most:
@@ -1473,7 +1474,7 @@ func _bring_off(chunk: Array, into: Variant, what: String) -> void:
 		if _heap(stock) == null:
 			stock = _biggest_stock()
 	st.merge({"slots": chunk.duplicate(), "stock": stock})
-	for id in chunk:
+	for id: Variant in chunk:
 		_unseat(int(id))
 		_into_stock(int(id), stock)
 
@@ -1490,7 +1491,7 @@ func _wreck(op: Dictionary) -> void:
 		var b := Vector2i(maxi(lo.x, hi.x), maxi(lo.y, hi.y))
 		lo = a
 		hi = b
-	for id in _placed:
+	for id: Variant in _placed:
 		var p: Dictionary = _placed[id]
 		if int(p["l"]) + int((KINDS[String(p["kind"])] as Dictionary)["h"]) <= above:
 			continue
@@ -1512,7 +1513,7 @@ func _wreck(op: Dictionary) -> void:
 	while not region.is_empty():
 		var seed_id := -1
 		var high := -1
-		for id in region:
+		for id: Variant in region:
 			var l := int((_placed[id] as Dictionary)["l"])
 			if l > high:
 				high = l
@@ -1525,7 +1526,7 @@ func _wreck(op: Dictionary) -> void:
 		# ...what is joined to it no more than a course down, as long as that does not bring away more than a hand takes
 		while not open.is_empty() and chunk.size() < want:
 			var at: int = open.pop_back()
-			for o in _joined(at):
+			for o: Variant in _joined(at):
 				if chunk.size() >= want or not region.has(o) or chunk.has(o) or int((_placed[o] as Dictionary)["l"]) < high - 3:
 					continue
 				var bigger: Array = chunk + [o]
@@ -1534,7 +1535,7 @@ func _wreck(op: Dictionary) -> void:
 					open.append(o)
 		var whole := _with_what_it_held(chunk)
 		_bring_off(whole, into, "wreck")
-		for id in whole:
+		for id: Variant in whole:
 			region.erase(id)
 
 
@@ -1548,15 +1549,15 @@ func _swept_into(y0: float, y1: float) -> String:
 		var yaw := lerpf(y0, y1, float(k) / float(SWEEP_LOOKS))
 		for e in SWEEP_EDGE + 1:
 			var u := float(e) / float(SWEEP_EDGE) * 2.0 - 1.0
-			for local in [Vector2(u * half.x, -half.y), Vector2(u * half.x, half.y), Vector2(-half.x, u * half.y),
+			for local: Variant in [Vector2(u * half.x, -half.y), Vector2(u * half.x, half.y), Vector2(-half.x, u * half.y),
 				Vector2(half.x, u * half.y)]:
 				var p := Vector2(b.x + cos(yaw) * local.x + sin(yaw) * local.y, b.z - sin(yaw) * local.x + cos(yaw) * local.y)
-				for ob in world.get("obstacles", []):
+				for ob: Variant in world.get("obstacles", []):
 					var box: AABB = (ob as Dictionary)["box"]
 					if p.x >= box.position.x and p.x <= box.end.x and p.y >= box.position.z and p.y <= box.end.z \
 						and box.position.y < b.y + BASE_T:
 						return String((ob as Dictionary)["name"])
-				for nm in (world.get("heaps", {}) as Dictionary):
+				for nm: Variant in (world.get("heaps", {}) as Dictionary):
 					var heap: AssemblyHeap = (world["heaps"] as Dictionary)[nm]
 					if heap.thing.is_empty() and String(nm) != "aside" and p.distance_to(heap.middle) < heap.reach:
 						return "the pile \"%s\"" % String(nm)
@@ -1616,7 +1617,7 @@ func _wall(op: Dictionary) -> void:
 			var len_now := int(lengths[0])
 			if odd and pos == 0:
 				len_now = _nearest_length(lengths, maxi(1, longest / 2))
-			for ln in lengths:
+			for ln: Variant in lengths:
 				if int(ln) <= left and (int(ln) <= len_now):
 					len_now = int(ln)
 					break
@@ -1639,7 +1640,7 @@ func _wall(op: Dictionary) -> void:
 ## The lengths a part of width [param wide] is made in, no longer than [param most], longest first.
 static func _lengths_of(kind: String, wide: int, most: int) -> Array:
 	var out: Array = []
-	for s in (KINDS[kind] as Dictionary)["sizes"]:
+	for s: Variant in (KINDS[kind] as Dictionary)["sizes"]:
 		var a := mini(int((s as Array)[0]), int((s as Array)[1]))
 		var b := maxi(int((s as Array)[0]), int((s as Array)[1]))
 		if a == wide and b <= most and not out.has(b):
@@ -1650,7 +1651,7 @@ static func _lengths_of(kind: String, wide: int, most: int) -> Array:
 
 
 static func _nearest_length(lengths: Array, want: int) -> int:
-	for ln in lengths:
+	for ln: Variant in lengths:
 		if int(ln) <= want:
 			return int(ln)
 	return int(lengths[lengths.size() - 1]) if not lengths.is_empty() else 0
@@ -1725,10 +1726,10 @@ func model_text() -> String:
 	var box_lo := Vector2i(1 << 20, 1 << 20)
 	var box_hi := Vector2i(-(1 << 20), -(1 << 20))
 	var by_level := {}
-	for id in _placed:
+	for id: Variant in _placed:
 		var p: Dictionary = _placed[id]
 		var kind := String(p["kind"])
-		for c in cells_of(kind, int(p["w"]), int(p["d"]), int(p["turn"]), int(p["x"]), int(p["z"]), int(p["l"])):
+		for c: Variant in cells_of(kind, int(p["w"]), int(p["d"]), int(p["turn"]), int(p["x"]), int(p["z"]), int(p["l"])):
 			var l := int(c[2])
 			if not by_level.has(l):
 				by_level[l] = {}
@@ -1741,7 +1742,7 @@ func model_text() -> String:
 	levels.sort()
 	lines.append("%d pieces, x %d to %d, z %d to %d (far to near), up to level %d:"
 		% [_placed.size(), box_lo.x, box_hi.x, box_lo.y, box_hi.y, int(levels[levels.size() - 1])])
-	for l in levels:
+	for l: Variant in levels:
 		lines.append("level %d:" % int(l))
 		var at: Dictionary = by_level[l]
 		for z in range(box_lo.y, box_hi.y + 1):
@@ -1766,11 +1767,11 @@ func report_of(name: String) -> PackedStringArray:
 		least += float((steps[k] as Dictionary)["floor"])
 	var did := PackedStringArray()
 	var c: Dictionary = counts.get(name, {})
-	for k in c:
+	for k: Variant in c:
 		did.append("%s x%d" % [String(k), int(c[k])])
 	lines.append("It does: %s. %d steps; about %d s at an easy pace (%d s at the quickest it can go)."
 		% [", ".join(did) if not did.is_empty() else "nothing", int(span[1]) - int(span[0]), roundi(natural), roundi(least)])
-	for p in problems.get(name, []):
+	for p: Variant in problems.get(name, []):
 		lines.append("COULD NOT: " + String(p))
 	lines.append(String(layers.get(name, "")))
 	return lines
@@ -1862,14 +1863,14 @@ func lay(runs: Array, acts: Array, now: float) -> void:
 	# ...in the order they were walked, whatever times they were handed: a piece can only go on from where the step before left
 	# it, and [method step_at] looks steps up by time
 	var ordered: Array = []
-	for r in runs:
+	for r: Variant in runs:
 		var name := String((acts[int((r as Dictionary)["i"])] as Dictionary)["name"])
 		if spans.has(name):
 			ordered.append([int((spans[name] as Array)[0]), int((spans[name] as Array)[1]), float((r as Dictionary)["t0"]),
 				float((r as Dictionary)["t1"])])
 	ordered.sort_custom(func(x: Array, y: Array) -> bool: return int(x[0]) < int(y[0]))
 	var last_end := -INF
-	for o in ordered:
+	for o: Variant in ordered:
 		var from := maxf(float(o[2]), last_end)
 		last_end = _lay_act(int(o[0]), int(o[1]), from, maxf(float(o[3]), from), now)
 	# ...and in order: a step passed over before one placed (an act nobody cued) takes no time, so what the lookups search stays
@@ -1897,7 +1898,7 @@ func _lay_act(k0: int, k1: int, t0: float, t1: float, now: float) -> float:
 	for i in range(k, k1):
 		natural += _len[i]
 		least += _len[i]
-		for s in _stops[i]:
+		for s: Variant in _stops[i]:
 			natural += float((s as Array)[1])
 			least += float((s as Array)[2])
 			weights += float((s as Array)[3])
@@ -1912,7 +1913,7 @@ func _lay_act(k0: int, k1: int, t0: float, t1: float, now: float) -> float:
 	for i in range(k, k1):
 		var ds := PackedFloat32Array()
 		var sum := 0.0
-		for s in _stops[i]:
+		for s: Variant in _stops[i]:
 			var a: Array = s
 			var d := lerpf(float(a[2]), float(a[1]), pace) + spare * float(a[3]) / maxf(weights, 1e-6)
 			ds.append(d)
@@ -2026,7 +2027,7 @@ static func room_at(knots: Array, o: float) -> float:
 	var last: Array = knots[0]
 	if o <= float(last[0]):
 		return float(last[1])
-	for kn in knots:
+	for kn: Variant in knots:
 		var a: Array = kn
 		if o <= float(a[0]):
 			return lerpf(float(last[1]), float(a[1]),
@@ -2056,7 +2057,7 @@ func pose_of(id: int, t: float, k := -2, yaw := NAN) -> Transform3D:
 	if rests.is_empty():
 		return Transform3D.IDENTITY
 	var last: Array = rests[0]
-	for r in rests:
+	for r: Variant in rests:
 		if int((r as Array)[0]) > kk:
 			break
 		last = r

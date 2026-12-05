@@ -199,7 +199,7 @@ static func rules_of(ep: TableEpisode, step: String) -> String:
 ## Who makes each kind of step (a step's first word -> its rows' `by`), for what names a maker by the kind.
 static func makers() -> Dictionary:
 	if _makers.is_empty():
-		for key in STEPS:
+		for key: Variant in STEPS:
 			var row: Dictionary = STEPS[key]
 			if row.has("by"):
 				_makers[String(key).get_slice(":", 0)] = String(row["by"])

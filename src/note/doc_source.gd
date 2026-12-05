@@ -519,9 +519,10 @@ func allow_autosave_for_test() -> void:
 
 ## Write the panel into the document without undoing an edit made outside ghost. The panel writes its whole block on
 ## any change while the document is only re-read at Play, so a value the author reverted in their own editor would be
-## written back from the panel's memory. When the block on disk is no longer what ghost last read or wrote (`_saved`),
+## written back from the panel's memory. When the block on disk is no longer what ghost last read or wrote ([member _filed]),
 ## this is a three-way merge: the file's version plus only what changed in the panel since; the panel is then shown
-## the result.
+## the result. A file as ghost left it is no outside edit, whatever the cards made of it since (a block a card reshaped as it
+## took it): the panel is written.
 ##
 ## Marked saved before the write, not after: a write that fails for a standing reason (read-only file, missing
 ## directory) must not be retried four times a second. The next real change moves the snapshot and tries again.
@@ -539,7 +540,8 @@ func _write_reconciled() -> String:
 	var theirs := _own(ghost)
 	var base: Variant = JSON.parse_string(_saved) if not _saved.is_empty() else null
 	var filed: Variant = JSON.parse_string(_filed) if not _filed.is_empty() else null
-	if mine is Dictionary and base is Dictionary and not same_value(theirs, base):
+	var edited := not same_value(theirs, filed) if filed is Dictionary else not same_value(theirs, base)
+	if mine is Dictionary and base is Dictionary and edited:
 		var merged: Variant = merge3(base, mine, theirs, filed)
 		if apply.is_valid() and not same_value(merged, mine):
 			apply.call(_dict_blocks(merged as Dictionary))
@@ -603,7 +605,7 @@ func _own(ghost: Dictionary) -> Dictionary:
 ## the author's to fix.
 func _dict_blocks(blocks: Dictionary) -> Dictionary:
 	var out := {}
-	for k in blocks:
+	for k: Variant in blocks:
 		if blocks[k] is Dictionary:
 			out[k] = blocks[k]
 	return out
@@ -614,7 +616,7 @@ func _dict_blocks(blocks: Dictionary) -> Dictionary:
 func _lay_over(ghost: Dictionary, mine: Variant) -> void:
 	if not (mine is Dictionary):
 		return
-	for k in mine:
+	for k: Variant in mine:
 		if k in _blocks:
 			ghost[k] = mine[k]
 
@@ -630,7 +632,7 @@ static func merge3(base: Variant, mine: Variant, theirs: Variant, filed: Variant
 	var out := (theirs as Dictionary).duplicate(true)
 	var b: Dictionary = base if base is Dictionary else {}
 	var f: Dictionary = filed if filed is Dictionary else {}
-	for k in mine:
+	for k: Variant in mine:
 		if not b.has(k):
 			if not out.has(k):
 				out[k] = mine[k]           # new in the panel, unknown to the file
@@ -652,7 +654,7 @@ static func same_value(a: Variant, b: Variant) -> bool:
 	if a is Dictionary and b is Dictionary:
 		if (a as Dictionary).size() != (b as Dictionary).size():
 			return false
-		for k in a:
+		for k: Variant in a:
 			if not (b as Dictionary).has(k) or not same_value(a[k], b[k]):
 				return false
 		return true
@@ -788,7 +790,7 @@ func _import(raw: String, quiet := false) -> void:
 		# Say what it does carry: a block this panel has no card for is kept, and is the likeliest reason a voice "went
 		# missing".
 		var other := PackedStringArray()
-		for k in ghost:
+		for k: Variant in ghost:
 			other.append("`%s`" % k)
 		_note("Read %s. It carries no settings this panel reads yet - adjust anything and they "
 			% _path.get_file() + "will be written in."
@@ -932,7 +934,7 @@ func save_to(path: String) -> bool:
 	if capture.is_valid():
 		_lay_over(ghost, capture.call())
 	var fields := {}
-	for k in _fields:
+	for k: Variant in _fields:
 		fields[k] = _fields[k]
 	var err := FrontMatter_.create(path, ghost, _text.text, template, FrontMatter_.KEY,
 		{} if is_sync() else fields)

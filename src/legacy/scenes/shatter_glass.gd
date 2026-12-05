@@ -52,11 +52,11 @@ const FIELDS := {
 		"blurb": "The shape of the intact pane before it breaks: a disc, a rectangle, a polygon or a tall portrait rectangle."},
 	"grain": {"label": "Grain", "type": "choice", "options": "GRAINS", "default": null,
 		"blurb": "How finely the pane breaks: into a few big planes of glass, a format break, or fine splinters."},
-	"fov": {"label": "Field of view", "type": "num", "range": [38.0, 58.0], "default": null,
+	"fov": {"label": "Field of view", "type": "number", "range": [38.0, 58.0], "default": null,
 		"blurb": "How wide the camera's view of the pane is."},
-	"view_angle": {"label": "View angle", "type": "num", "range": [0.35, 0.7], "default": null,
+	"view_angle": {"label": "View angle", "type": "number", "range": [0.35, 0.7], "default": null,
 		"blurb": "How far round to the side the camera looks at the pane."},
-	"sides": {"label": "Sides", "type": "num", "range": [5, 8], "default": null,
+	"sides": {"label": "Sides", "type": "whole", "range": [5, 8], "default": null,
 		"blurb": "How many sides the pane has, when it is a polygon."},
 }
 
@@ -147,8 +147,8 @@ func finished() -> bool:
 
 
 func _settled() -> bool:
-	for s in _shards:
-		if s.vel.length() > 0.04:
+	for s: Variant in _shards:
+		if (s.vel as Vector3).length() > 0.04:
 			return false
 	return true
 
@@ -156,7 +156,7 @@ func _settled() -> bool:
 # Burst every shard off the plane: outward in-plane + toward the viewer + a random kick, with a
 # hard random spin so they tumble rather than slide flat.
 func _burst(strength: float) -> void:
-	for s in _shards:
+	for s: Variant in _shards:
 		var radial: Vector3 = s.home
 		var dir: Vector3 = radial.normalized() if radial.length() > 0.01 else Vector3(0, 0, 1)
 		# Outward in-plane + a small push toward the viewer (a big z-kick flings shards past the
@@ -302,11 +302,11 @@ func update(f: AudioFeatures, delta: float) -> void:
 		_fracture_run()
 
 	# Age out the fracture flashes.
-	for cr in _cracks:
+	for cr: Variant in _cracks:
 		cr.age += delta
-	_cracks = _cracks.filter(func(cr): return float(cr.age) < 0.6)
+	_cracks = _cracks.filter(func(cr: Variant) -> Variant: return float(cr.age) < 0.6)
 
-	for s in _shards:
+	for s: Variant in _shards:
 		# Follow this shard's spectral channel with a resonant ease (quick to swell, slower to
 		# settle).
 		var target: float = f.sample(float(s.chan)) * float(s.resonance)
@@ -315,13 +315,13 @@ func update(f: AudioFeatures, delta: float) -> void:
 		s.pos += s.vel * delta
 		# Re-orthonormalize: incremental rotation accumulates float drift that breaks the
 		# slerp/quaternion conversion below.
-		s.basis = (s.basis * Basis.from_euler(s.spin * delta)).orthonormalized()
+		s.basis = ((s.basis as Basis) * Basis.from_euler(s.spin * delta)).orthonormalized()
 		s.vel *= maxf(0.0, 1.0 - 1.1 * delta)        # drag
 		s.spin *= maxf(0.0, 1.0 - 0.4 * delta)
 		if not _oneshot:                              # loop: pull back home and re-knit
 			s.vel += (s.home - s.pos) * 2.6 * delta
-			if (s.pos - s.home).length() < 0.02:
-				s.basis = s.basis.slerp(Basis.IDENTITY, 1.0 - exp(-3.0 * delta))
+			if (s.pos as Vector3).distance_to(s.home) < 0.02:
+				s.basis = (s.basis as Basis).slerp(Basis.IDENTITY, 1.0 - exp(-3.0 * delta))
 		else:                                         # oneshot: a gentle gather so the shattered
 			s.vel += (s.home - s.pos) * 0.8 * delta   # pieces drift back and settle IN frame, not off it
 	if not _settled():
@@ -335,8 +335,8 @@ func _draw() -> void:
 	var u := unit()
 	# Depth-sort shards back-to-front so nearer ones occlude farther ones.
 	var order := range(_shards.size())
-	order.sort_custom(func(a, b): return lens.depth(_shards[a].pos) > lens.depth(_shards[b].pos))
-	for idx in order:
+	order.sort_custom(func(a: Variant, b: Variant) -> Variant: return lens.depth(_shards[a].pos) > lens.depth(_shards[b].pos))
+	for idx: Variant in order:
 		var s: Dictionary = _shards[idx]
 		var poly := PackedVector2Array()
 		var ok := true
@@ -350,9 +350,9 @@ func _draw() -> void:
 		if not ok or poly.size() < 3 or Geo.area(poly) < 1.0:   # skip edge-on (degenerate) shards
 			continue
 		# Glassy shading: how squarely the shard faces the camera sets its glint.
-		var nrm: Vector3 = (s.basis * Vector3(0, 0, 1)).normalized()
-		var face := absf(nrm.dot((s.pos - lens.eye).normalized()))
-		var scatter := clampf((s.pos - s.home).length() * 1.4, 0.0, 1.0)
+		var nrm: Vector3 = ((s.basis as Basis) * Vector3(0, 0, 1)).normalized()
+		var face := absf(nrm.dot(((s.pos as Vector3) - lens.eye).normalized()))
+		var scatter := clampf((s.pos as Vector3).distance_to(s.home) * 1.4, 0.0, 1.0)
 		var res: float = clampf(float(s.lev), 0.0, 1.0)
 		# Transparency tracks the shard's channel: a quiet band goes glassy (shards behind show),
 		# a resonating one solidifies and brightens. Drawn back-to-front, so alpha composes.
@@ -366,7 +366,7 @@ func _draw() -> void:
 			clampf(0.18 + 0.4 * res + 0.4 * scatter, 0.0, 1.0)), 1.0, true)
 
 	# Fracture flashes: a bright streak along each fresh crack, fading as it ages.
-	for cr in _cracks:
+	for cr: Variant in _cracks:
 		var pa := lens.project(Vector3(cr.a))
 		var pb := lens.project(Vector3(cr.b))
 		if pa.z <= lens.near or pb.z <= lens.near:

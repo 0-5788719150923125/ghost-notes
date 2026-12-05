@@ -38,14 +38,14 @@ var world_camera: Camera3D:
 		format.world_camera = x
 
 
-var document:
+var document: Dictionary:
 	get:
 		return format.document
 	set(x):
 		format.document = x
 
 
-var key:
+var key: String:
 	get:
 		return format.key
 	set(x):
@@ -59,7 +59,7 @@ var feed: ShowFeed:
 		format.feed = x
 
 
-var poses_parts:
+var poses_parts: bool:
 	get:
 		return format.poses_parts
 	set(x):
@@ -125,7 +125,7 @@ static var AIR_NEAR: AABB = FormatPart.as_box(Format.part_settings("dispatch", "
 static var AIR_FAR: AABB = FormatPart.as_box(Format.part_settings("dispatch", "environment").get("far"))
 static var AIR_ROOM: AABB = FormatPart.as_box(Format.part_settings("dispatch", "environment").get("room"))
 
-var _subs = null
+var _subs: Variant = null
 var _doc_key := ""                      # the document as last loaded, but for its seed ([member _doc_seed])
 var _doc_seed := 0
 var _seed := 1
@@ -223,7 +223,7 @@ func mount(st: SubViewport) -> void:
 	add_child(_screens)
 	_build_world()
 	if pictures() != null:
-		pictures().stand_plate(format)
+		pictures().call(&"stand_plate", format)
 	_after_censor = BackBufferCopy.new()
 	_after_censor.copy_mode = BackBufferCopy.COPY_MODE_VIEWPORT
 	_after_censor.visible = false
@@ -284,9 +284,9 @@ func _build_set(labels: PackedStringArray, seed: int) -> void:
 	_built_for = key
 	_screens.build(labels)
 	_dress_inks()
-	var sp = part_by("set")
+	var sp := part_by("set")
 	if sp != null:
-		sp.generate({"labels": labels, "seed": seed, "tex": _screens.textures(), "wants": _wants.duplicate(),
+		sp.call(&"generate", {"labels": labels, "seed": seed, "tex": _screens.textures(), "wants": _wants.duplicate(),
 			"makes": _makes.duplicate(true)})
 
 
@@ -300,9 +300,9 @@ func set_stood(stood: Dictionary) -> void:
 	_roots = made["roots"]
 	_tablet_route = made["tablet_route"]
 	_tablet_drawn = made["tablet_drawn"]
-	attention().snap()
-	if spine().built_n > 0:
-		spine().plan_after()
+	attention().call(&"snap")
+	if spine_st.built_n > 0:
+		spine().call(&"plan_after")
 
 
 ## The terminal's text, the radar's glow and the receiver's oscilloscope as the note keeps them ([method
@@ -313,16 +313,16 @@ func _dress_inks() -> void:
 	_feed_static = DispatchSet.feed_static(_makes.get("feed_screen", {}))
 	var term := DispatchSet.terminal_ink(_makes.get("terminal_screen", {}))
 	if terminal() != null:
-		terminal().set_ink(term, Glass.tinted(DispatchScreens.SCREEN_DARK, DispatchScreens.PHOSPHOR, term))
+		terminal().call(&"set_ink", term, Glass.tinted(DispatchScreens.SCREEN_DARK, DispatchScreens.PHOSPHOR, term))
 	if radar() != null:
 		var glow := DispatchSet.radar_ink(_makes.get("radar_screen", {}))
-		radar().set_ink(glow)
+		radar().call(&"set_ink", glow)
 	if receiver() != null:
 		var trace: Color = DispatchSet.receiver_inks(_makes.get("receiver_glow", {}))["scope"]
-		receiver().set_ink(trace, DispatchSet.scope_trace(_makes.get("receiver_glow", {})))
-	var op = part_by("opening")
-	if op != null and op.title() != null:
-		op.title().ink = Glass.tinted(TITLE_INK, DispatchScreens.PHOSPHOR, term)
+		receiver().call(&"set_ink", trace, DispatchSet.scope_trace(_makes.get("receiver_glow", {})))
+	var op := part_by("opening")
+	if op != null and op.call(&"title") != null:
+		op.call(&"title").ink = Glass.tinted(TITLE_INK, DispatchScreens.PHOSPHOR, term)
 
 
 # --- what is round the desk -------------------------------------------------------------------------------------------
@@ -331,15 +331,15 @@ func _dress_inks() -> void:
 ## chosen in the crack's place, the haze, what drifts built over the desk and the hollow, each lit thing on the desk at its share
 ## by its role, and the hollow's own lights ([method _tune_own]).
 func _dress_environment() -> void:
-	var p = part_by("environment")
+	var p := part_by("environment")
 	if p != null:
-		p.dress(_surround)
+		p.call(&"dress", _surround)
 
 
 ## The rig its EnvironmentPart dresses with (null before the desk's world stands, or for a desk built with no definition).
 func _env_rig() -> EnvironmentRig:
-	var p = part_by("environment")
-	return p.rig() if p != null else null
+	var p := part_by("environment")
+	return p.call(&"rig") if p != null else null
 
 
 ## What the hollow hands its EnvironmentPart: the chair's view its air is laid out for and its lens, the way down through the
@@ -386,7 +386,7 @@ func _tune_own() -> void:
 
 func begin_session() -> void:
 	_seed = feed.session_seed()
-	attention().snap()
+	attention().call(&"snap")
 
 
 func release() -> void:
@@ -404,7 +404,7 @@ func _exit_tree() -> void:
 
 ## The subtitles are the spine's to caption ([method SpinePart.captioned]); a picture over the frame covers them ([method
 ## covered]).
-func bind_captions(subs) -> bool:
+func bind_captions(subs: Variant) -> bool:
 	_subs = subs
 	_doc_key = ""
 	return false
@@ -412,23 +412,23 @@ func bind_captions(subs) -> bool:
 
 ## Its frame before its parts': the document read, where the reading is, the eye snapped where the show jumped, the words handed
 ## to its spine.
-func before_advance(_features, _delta: float, _bookend: float) -> void:
+func before_advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	var t := maxf(feed.show_time(), 0.0)
 	_land_read()
 	_ensure_doc()
-	_now = _subs.now() if _subs != null and is_instance_valid(_subs) else t
+	_now = float((_subs as Object).call(&"now")) if _subs != null and is_instance_valid(_subs) else t
 	var waited := float(Time.get_ticks_usec() - _last_tick) / 1e6 if _last_tick > 0 else 0.0
 	_last_tick = Time.get_ticks_usec()
 	if jumped(_now - _last_now, waited):
-		attention().snap()
+		attention().call(&"snap")
 	if _now < _last_now - 1.0:
-		rests().forget_begun()
-		spine().built_n = -1
+		rests().call(&"forget_begun")
+		spine_st.built_n = -1
 	_last_now = _now
 	if _subs != null and is_instance_valid(_subs) and not _parsed.is_empty():
 		spine().take_words(_subs.words, false)
-	if spine().fade_at(_now) >= 0.999:
-		attention().snap()
+	if spine().call(&"fade_at", _now) >= 0.999:
+		attention().call(&"snap")
 
 
 ## ...and after them (what is round the desk, the title and the fades, the words and the blacks known for it): the desk posed,
@@ -439,7 +439,7 @@ func after_advance(_delta: float) -> void:
 		# last)
 		_pose(_now)
 	if pictures() != null:
-		pictures().show(_now)
+		pictures().call(&"show", _now)
 	if _sounds != null:
 		_sounds.land_made()
 	_sounds.tick(_now, self)
@@ -568,7 +568,7 @@ func load_note(text: String, dispatch: Dictionary, start := PackedStringArray(),
 	var heard := source + "\n" + JSON.stringify(FilmLengths.of(films)) + JSON.stringify(made)
 	var read := _parsed.is_empty() or heard != _parsed_of
 	if films_part() != null:
-		films_part().take(films)
+		films_part().call(&"take", films)
 	if _sounds != null:
 		_sounds.take_made(made)
 	if read:
@@ -580,30 +580,30 @@ func load_note(text: String, dispatch: Dictionary, start := PackedStringArray(),
 	_wants = DispatchScript.wants_of(_parsed, source)
 	_makes = DispatchScript.makes_of(dispatch)
 	if screens() != null:
-		screens().take_clips(dispatch.get("clips", {}) if dispatch.get("clips") is Dictionary else {})
+		screens().call(&"take_clips", dispatch.get("clips", {}) if dispatch.get("clips") is Dictionary else {})
 	# each part takes its own of the script; nothing placed yet, before the set is built: a set landing rebuilds what is placed,
 	# and the last note's times are not this one's (a note with more actions than the last would read past them)
 	part_took(_parsed, _seed, read)
-	spine().built_n = -1
-	_t0 = rests().starts()
-	_sp = rests().speeds()
+	spine_st.built_n = -1
+	_t0 = rests().call(&"starts")
+	_sp = rests().call(&"speeds")
 	_chars = {}
 	_labels = _parsed["phones"]
 	_build_set(_labels, _seed)
 	if pictures() != null:
-		pictures().load_pictures(dispatch.get("pictures", {}) if dispatch.get("pictures") is Dictionary else {})
+		pictures().call(&"load_pictures", dispatch.get("pictures", {}) if dispatch.get("pictures") is Dictionary else {})
 	var from := WordMatch.find_run(spoken, start, near) if not start.is_empty() else -1
 	var est := _estimate() if from > 0 else PackedFloat32Array()
-	spine().follow_words(spoken, ScriptWalk.sentence_ends(_parsed), from, est, since, bool(_parsed.get("dark", false)),
+	spine().call(&"follow_words", spoken, ScriptWalk.sentence_ends(_parsed), from, est, since, bool(_parsed.get("dark", false)),
 		not start.is_empty())
-	attention().snap()
+	attention().call(&"snap")
 
 
 ## Each spoken word's moment as a steady voice would say the note ([method ScriptWalk.rehearsal]): where a reading
 ## started part way puts what came before it. A pass over every word, made once for the note loaded.
 func _estimate() -> PackedFloat32Array:
 	if _est.is_empty():
-		for w in ScriptWalk.rehearsal(_parsed):
+		for w: Variant in ScriptWalk.rehearsal(_parsed):
 			_est.append(float((w as Dictionary)["t0"]))
 	return _est
 
@@ -618,8 +618,8 @@ func take_words(words: Array, _again: bool) -> void:
 ## kept): the typed characters' moments, where the camera looks, the phones' and the mug's moves (their ways as the camera has
 ## them), and what is heard.
 func planned_first() -> void:
-	_t0 = rests().starts()
-	_sp = rests().speeds()
+	_t0 = rests().call(&"starts")
+	_sp = rests().call(&"speeds")
 	# each typed act's keys, its device's ([method Format.part_keys])
 	_chars = part_keys(_chars)
 
@@ -642,11 +642,11 @@ func looks_for(i: int, _spot_at: Callable) -> Array:
 		return []
 	match String((_actions[i] as Dictionary)["kind"]):
 		"sound":
-			return [{"t0": _t0[i], "t1": _end_of(i) + 1.5, "spot": attention().spot_of("radar", 0.0)}]
+			return [{"t0": _t0[i], "t1": _end_of(i) + 1.5, "spot": attention().call(&"spot_of", "radar", 0.0)}]
 	return []
 
 
-func pictures():
+func pictures() -> FormatPart:
 	return part_by("pictures")
 
 
@@ -655,7 +655,7 @@ func feed_static() -> float:
 	return _feed_static
 
 
-func screens():
+func screens() -> FormatPart:
 	return part_by("screens")
 
 
@@ -664,7 +664,7 @@ func receiver_share() -> float:
 	return _sounds.share("receiver") if _sounds != null else 1.0
 
 
-func lift():
+func lift() -> FormatPart:
 	return part_by("lift")
 
 
@@ -673,50 +673,59 @@ func lamp_share() -> float:
 	return _lamp_share
 
 
-func spine():
+func spine() -> FormatPart:
 	return part_by("spine")
 
 
-func rests():
+## ...and the words as it follows them ([SpineState]), taken once.
+var spine_st: SpineState
+
+
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+func took_parts() -> void:
+	spine_st = SpineState.of(format)
+
+
+func rests() -> FormatPart:
 	return part_by("rests")
 
 
-func phones():
+func phones() -> FormatPart:
 	return part_by("phones")
 
 
-func tablet():
+func tablet() -> FormatPart:
 	return part_by("tablet")
 
 
-func power():
+func power() -> FormatPart:
 	return part_by("power")
 
 
-func films_part():
+func films_part() -> FormatPart:
 	return part_by("films")
 
 
-func receiver():
+func receiver() -> FormatPart:
 	return part_by("receiver")
 
 
-func terminal():
+func terminal() -> FormatPart:
 	return part_by("terminal")
 
 
-func clock():
+func clock() -> FormatPart:
 	return part_by("clock")
 
 
-func radar():
+func radar() -> FormatPart:
 	return part_by("radar")
 
 
 ## The acts as placed ([method Format.act_plan]): the script's actions, each's start and speed, each typed one's keys, what has
 ## begun and the show's time.
 func acts_planned() -> Dictionary:
-	return {"acts": _actions, "t0": _t0, "sp": _sp, "chars": _chars, "begun": rests().held() if rests() != null else {},
+	return {"acts": _actions, "t0": _t0, "sp": _sp, "chars": _chars, "begun": rests().call(&"held") if rests() != null else {},
 		"now": _now}
 
 
@@ -743,7 +752,7 @@ func overhead() -> Array:
 	return out
 
 
-func attention():
+func attention() -> FormatPart:
 	return part_by("attention")
 
 
@@ -759,7 +768,7 @@ func look_key(a: Dictionary) -> String:
 ## What is heard and when ([Synth]): each `{t, t1?, what | kind, at, ...}`, by time - its recipe `what` or `kind`.
 func _build_sound() -> void:
 	if clock() != null:
-		clock().clock_planned()
+		clock().call(&"clock_planned")
 	var out: Array = []
 	for i in _actions.size():
 		var a: Dictionary = _actions[i]
@@ -778,7 +787,7 @@ func _build_sound() -> void:
 	# what each of the desk's parts is heard doing
 	out.append_array(part_sounds())
 	# what goes on from one moment to another heard from where it stands
-	for x in out:
+	for x: Dictionary in out:
 		if (x as Dictionary).has("kind") and x.has("at") and not x.has("ears"):
 			x["ears"] = Synth.ears_in("dispatch", x["at"])
 		# a beep as long as the desk's bell rings
@@ -807,11 +816,12 @@ func sound_rev() -> int:
 func _pose(t: float) -> void:
 	_feeds = part_frame(t)
 	# what reads the frame after the censor (the intro's blur) reads it censored
-	var cp = part_by("censor")
-	var op = part_by("opening")
-	_after_censor.visible = cp != null and cp.showing() and op != null and op.blur() != null and op.blur().visible
-	var ep = part_by("environment")
-	var levels = ep.levels_at(t) if ep != null else {}
+	var cp := part_by("censor")
+	var op := part_by("opening")
+	_after_censor.visible = cp != null and cp.call(&"showing") and op != null and op.call(&"blur") != null \
+		and op.call(&"blur").visible
+	var ep := part_by("environment")
+	var levels: Dictionary = ep.call(&"levels_at", t) if ep != null else {}
 	if _crack != null:
 		_crack.light_energy = _crack_energy * float(levels.get(-1, 1.0))
 
@@ -831,13 +841,13 @@ static func jumped(moved: float, waited: float) -> bool:
 
 ## Where phone [param label] IS at [param t] in its moves: "row", "ear", "desk" or "moving".
 func phone_at(label: String, t: float) -> String:
-	return phones().phone_at(label, t) if phones() != null else "row"
+	return phones().call(&"phone_at", label, t) if phones() != null else "row"
 
 
 ## What the camera turns to at [param t]: the key of [member DispatchSet.spots] its aim is, or "phone" for a phone's own.
 func looking_at(t: float) -> String:
-	var want = attention().at(t)
-	for k in _set.spots:
+	var want: Variant = attention().call(&"at", t)
+	for k: Variant in _set.spots:
 		if (_set.spots[k] as Dictionary)["aim"] == want["aim"]:
 			return String(k)
 	return "phone"

@@ -1,7 +1,7 @@
 extends Node
 
 ## delivery_lab_check - the deliveries on the Voice card and their Lab (next/delivery.md; [DeliverySection],
-## [DeliveryLab], [DeliveryShelf], [DeliveryLibrary], [DeliveryVersions], [DeliveryDesign]):
+## [DeliveryLab], [DeliveryShelf], [DeliveryLibrary], [KeptVersions], [DeliveryDesign]):
 ##
 ##   tests/run_boot_probe.sh tests/reading/delivery_lab_check.gd 180
 ##
@@ -65,7 +65,7 @@ var _card: VoiceCard
 func _ready() -> void:
 	_clear(ProjectSettings.globalize_path(HOME))
 	TextRefine.root = HOME + "/refine"
-	DeliveryVersions.root_aside = HOME
+	KeptVersions.root_aside = HOME
 	Library.root = HOME + "/library"
 	Library.discard = func(path: String) -> int:
 		return DirAccess.remove_absolute(path)
@@ -182,7 +182,7 @@ func _run() -> void:
 	rate.points = [[0.0, 1.3]]
 	lab._edited()
 	var dir := cast.delivery_folder("drawn")
-	_ok(DeliveryVersions.versions(dir).size() == 1 and bool(cast.deliveries["drawn"]["tuned"]),
+	_ok(KeptVersions.versions(dir).size() == 1 and bool(cast.deliveries["drawn"]["tuned"]),
 		"a curve drawn is not the note's version")
 	var and_ := _token("and")
 	_ok(absf(float((and_.get("x", {}) as Dictionary).get("rate", 1.0)) - 1.3) < 0.01, "the curve does not reach the word: %s"
@@ -190,7 +190,7 @@ func _run() -> void:
 	_ok(not _token("bird").has("x"), "the curve moves a word the script does not say it on (control)")
 	rate.points = [[0.0, 1.2]]
 	lab._edited()
-	_ok(DeliveryVersions.versions(dir).size() == 1, "a run of hand moves is not one version")
+	_ok(KeptVersions.versions(dir).size() == 1, "a run of hand moves is not one version")
 	# an act's pitch, drawn in the Lab
 	for c in lab._acts_box.get_children():
 		if String(c.get_meta("act")) == "drawn":
@@ -228,7 +228,7 @@ func _run() -> void:
 	var mine := lab.spec_now()
 	var theirs := mine.duplicate(true)
 	theirs["axes"] = {"rate": [[0.0, 0.8]]}
-	_ok(lab.put(theirs, "slower", "claude").is_empty() and DeliveryVersions.versions(dir).size() == 2,
+	_ok(lab.put(theirs, "slower", "claude").is_empty() and KeptVersions.versions(dir).size() == 2,
 		"a designer's version is not its own")
 	_ok(sec.act("drawn", "version:0").is_empty() and absf(float(lab.spec_now()["axes"]["rate"][0][1]) - 1.2) < 0.01,
 		"the first version picked again is not said so")

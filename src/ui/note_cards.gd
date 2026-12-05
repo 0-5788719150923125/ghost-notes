@@ -19,8 +19,8 @@ class_name NoteCards
 
 ## The components whose settings are a card any workspace can show, in the order they stand: the rows of
 ## [constant Components.REGISTRY] that name a `script`. What produces the text stands above what shows it.
-const KEYS := ["table", "cartoon", "direction", "voice", "voice_training", "sound", "format", "camera", "environment",
-	"illustrations", "actor",
+const KEYS := ["table", "cartoon", "direction", "reference", "voice", "voice_training", "sound", "format", "camera",
+	"environment", "illustrations", "actor",
 	"look", "bookends", "youtube"]
 
 
@@ -29,30 +29,87 @@ const KEYS := ["table", "cartoon", "direction", "voice", "voice_training", "soun
 ## key, in order. [param ctx]: `reading` (the note has a voice, so every format of the Format is offered),
 ## `blocks` (the note's, as it opened), `reshape` (write what the cards hold and open the note again), `intro_tip` /
 ## `outro_tip` (what the bookends hold in this workspace's words), `only`, `brought` (the components the note's marks bring,
-## [method Components.brought_by]: their cards have no ×).
+## [method Components.brought_by]: their cards have no ×), `things` (the panel's store, [Things]).
 static func build(panel: SidePanel, attached: Array, ctx := {}) -> Dictionary:
 	var out := {}
 	var only: Array = ctx.get("only", KEYS)
-	for key in KEYS:
+	for key: Variant in KEYS:
 		if not attached.has(key) or not only.has(key):
 			continue
 		var card := make(key, ctx)
 		var row: Dictionary = Components.REGISTRY[key]
 		# the card's id is its row's `card`, its title what the component is called ([method Components.title_of]); a part that
 		# only comes with another has no × of its own
-		var body := panel.add_card(String(row.get("card", card.KEY)), Components.title_of(key),
+		var body := panel.add_card(String(row.get("card", key_of(card))), Components.title_of(key),
 			row["family"], key if not Components.attach_blocks(key).is_empty() and not (ctx.get("brought", []) as Array).has(key)
 				else "")
 		var why := Components.needs_note(key, attached)
 		if not why.is_empty():
 			body.add_child(_waiting(why))
 		body.add_child(card)
-		out[String(card.KEY)] = card
+		_code_menu(body, card)
+		out[String(key_of(card))] = card
 	return out
 
 
+## Copy code and Paste code on the title bar of [param card]'s box: its block as one line of letters and digits ([BlockCode],
+## keyed by the card) copied to the clipboard, and a code copied from another note's card taken in place of what it holds
+## ([method pasted]), written to the note as any change on the card is ([DocSource]).
+static func _code_menu(body: Control, card: Control) -> void:
+	var box := body.get_parent()
+	while box != null and not (box is Card):
+		box = box.get_parent()
+	var key := key_of(card)
+	if box == null or key.is_empty() or not card.has_method(&"capture") or not card.has_method(&"apply"):
+		return
+	var menu := MenuButton.new()
+	menu.text = "⋯"
+	menu.flat = true
+	menu.focus_mode = Control.FOCUS_NONE
+	menu.tooltip_text = "Copy this card's settings as a code, or paste a code copied from another note's card."
+	var pop := menu.get_popup()
+	pop.add_item("Copy code", 0)
+	pop.add_item("Paste code", 1)
+	pop.about_to_popup.connect(func() -> void:
+		var none := pasted(key, DisplayServer.clipboard_get()).is_empty()
+		pop.set_item_disabled(1, none)
+		pop.set_item_tooltip(1, "The clipboard holds no code for this card: Copy code on another note's card puts one there."
+			if none else "These settings in place of the card's own."))
+	pop.id_pressed.connect(func(id: int) -> void:
+		if id == 0:
+			var block: Variant = card.call(&"capture")
+			DisplayServer.clipboard_set(code_of(key, block if block is Dictionary else {}))
+		else:
+			var block := pasted(key, DisplayServer.clipboard_get())
+			if not block.is_empty():
+				card.call(&"apply", block))
+	(box as Card).add_title_bar_control(menu, true)
+
+
+## The code Copy code puts on the clipboard for the card keyed [param key] holding [param block].
+static func code_of(key: String, block: Dictionary) -> String:
+	return BlockCode.encode({key: block}, [])
+
+
+## The block in [param text] for the card keyed [param key], as [method code_of] wrote it. Empty where the text is no code, or a
+## code for another card.
+static func pasted(key: String, text: String) -> Dictionary:
+	var read := BlockCode.decode(text, [])
+	var d: Variant = read["value"] if String(read["why"]).is_empty() else null
+	return (d as Dictionary)[key] if d is Dictionary and (d as Dictionary).get(key) is Dictionary else {}
+
+
+## The block key card [param card] keeps: its `block_key` (a card declared in data, [FacetCard]), else [code]KEY[/code] on its
+## script.
+static func key_of(card: Object) -> String:
+	var own: Variant = card.get(&"block_key")
+	if own is String and not (own as String).is_empty():
+		return own
+	return String((card.get_script() as Script).get_script_constant_map().get("KEY", ""))
+
+
 ## The card of the component [param key]: the script its row names ([constant Components.REGISTRY],
-## `script`), asked for a card for this panel. Loaded by path - nothing here names a card's class, which
+## `script`), asked for a card for this panel, told its key (`card`). Loaded by path - nothing here names a card's class, which
 ## lets this file sit under every feature that brings one.
 static func make(key: String, ctx := {}) -> Control:
 	var path := String((Components.REGISTRY.get(key, {}) as Dictionary).get("script", ""))
@@ -60,7 +117,7 @@ static func make(key: String, ctx := {}) -> Control:
 	if script == null:
 		push_warning("ghost: no card is built for the component '%s'" % key)
 		return VBoxContainer.new()
-	return script.call("for_note", ctx) as Control
+	return script.call("for_note", ctx.merged({"card": key})) as Control
 
 
 ## What a component is waiting for, at the head of its card.
@@ -104,6 +161,6 @@ static func detach(path: String, key: String, held := {}) -> String:
 		return "There is no note at %s." % path
 	var ghost := NoteStore.blocks_of(path)
 	ghost.merge(held, true)
-	for b in Components.blocks_of(key):
+	for b: Variant in Components.blocks_of(key):
 		ghost.erase(b)
 	return FrontMatter.write_block(path, ghost if not ghost.is_empty() else null)

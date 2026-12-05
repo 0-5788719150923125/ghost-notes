@@ -23,7 +23,7 @@ const MODELS := ["kokoro", FormantVoice.ID]
 ## Whether kept voice [param v] can sing.
 static func sings(v: Dictionary) -> bool:
 	var model := String(v.get("voice", ""))
-	for m in MODELS:
+	for m: Variant in MODELS:
 		if model.begins_with(String(m)):
 			return true
 	return false
@@ -32,7 +32,7 @@ static func sings(v: Dictionary) -> bool:
 ## Every kept voice that can sing, by name ([method summary]).
 static func kept() -> Dictionary:
 	var out := {}
-	for e in VoiceLibrary.entries():
+	for e: Variant in VoiceLibrary.entries():
 		var v: Dictionary = (e as Dictionary).get("voice", {})
 		if sings(v):
 			out[String(e["name"])] = summary(v)
@@ -50,7 +50,7 @@ static func summary(v: Dictionary) -> Dictionary:
 	if String(out["voice"]) == FormantVoice.ID:
 		out["formant"] = v.get("formant", {}) if v.get("formant") is Dictionary else {}
 		out["center"] = formant_center(out["formant"])
-	for k in VoiceLibrary.SINGING:
+	for k: Variant in VoiceLibrary.SINGING:
 		out[k] = float(v.get(k, VoiceLibrary.DEFAULTS[k]))
 	return out
 

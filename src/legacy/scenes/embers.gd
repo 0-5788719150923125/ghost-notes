@@ -22,15 +22,15 @@ var _ch := Vector2.ZERO       # live tonal color (hue, strength) from the harmon
 const FIELDS := {
 	"form": {"label": "Form", "type": "choice", "options": "FORMS", "default": null,
 		"blurb": "The shape the sparks hold at rest: a loose cloud, a plume rising off a fire, or a ring riding the rim of an updraft."},
-	"sparks": {"label": "Sparks", "type": "num", "range": [60, 220], "default": null,
+	"sparks": {"label": "Sparks", "type": "whole", "range": [60, 220], "default": null,
 		"blurb": "How many sparks drift in the frame."},
-	"spark_size": {"label": "Spark size", "type": "num", "range": [0.7, 1.8], "default": null,
+	"spark_size": {"label": "Spark size", "type": "number", "range": [0.7, 1.8], "default": null,
 		"blurb": "How large the sparks are, from fine dust to fat drifting cinders."},
-	"spread": {"label": "Spread", "type": "num", "range": [0.18, 0.46], "default": null,
+	"spread": {"label": "Spread", "type": "number", "range": [0.18, 0.46], "default": null,
 		"blurb": "How far out from the middle the sparks' form reaches."},
-	"ring_width": {"label": "Ring width", "type": "num", "range": [0.04, 0.14], "default": null,
+	"ring_width": {"label": "Ring width", "type": "number", "range": [0.04, 0.14], "default": null,
 		"blurb": "How thick the ring of sparks is, when the form is a ring."},
-	"plume_width": {"label": "Plume width", "type": "num", "range": [0.05, 0.16], "default": null,
+	"plume_width": {"label": "Plume width", "type": "number", "range": [0.05, 0.16], "default": null,
 		"blurb": "How wide the plume of sparks is at its base, when the form is a plume."},
 }
 

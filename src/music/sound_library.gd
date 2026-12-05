@@ -42,7 +42,7 @@ static func entries() -> Array:
 
 ## The kept sound named [param name], {} for none.
 static func find(name: String) -> Dictionary:
-	for e in entries():
+	for e: Variant in entries():
 		if String((e as Dictionary).get("name", "")) == name:
 			return e
 	return {}

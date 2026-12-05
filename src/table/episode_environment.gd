@@ -59,7 +59,7 @@ func shelves() -> Array:
 
 func offers() -> Array:
 	var lit := {}
-	for e in _kept_entries():
+	for e: Variant in _kept_entries():
 		var kind := String(((e as Dictionary)["element"] as Dictionary).get("kind", ""))
 		if String((Surroundings.KINDS.get(kind, {}) as Dictionary).get("group", "")) == "light":
 			lit["kept:" + String((e as Dictionary)["name"])] = true

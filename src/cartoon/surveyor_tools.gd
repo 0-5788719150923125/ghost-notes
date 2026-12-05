@@ -95,7 +95,7 @@ static func keep(file: String, line: PackedVector2Array) -> String:
 
 func _trace(raw: Array, snap: bool) -> Dictionary:
 	var pts := PackedVector2Array()
-	for p in raw:
+	for p: Variant in raw:
 		if p is Array and (p as Array).size() >= 2:
 			pts.append(Vector2(clampf(float(p[0]) / 100.0, 0.0, 1.0), clampf(float(p[1]) / 100.0, 0.0, 1.0)))
 	var sorted := Array(pts)

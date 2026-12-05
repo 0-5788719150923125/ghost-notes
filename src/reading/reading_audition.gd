@@ -119,7 +119,7 @@ func start_chunks(plan: Array, name: String) -> void:
 	_on = true
 	voice = name
 	chunks = plan
-	for c in chunks:
+	for c: Variant in chunks:
 		(c as Dictionary)["speaker"] = name
 	panel._plan_near(chunks, 0, name)
 	_sr = panel._sr
@@ -168,10 +168,10 @@ func _ask_again() -> void:
 		panel._host.cancel(_req.keys())
 	_req = {}
 	_keys = {}
-	for k in _tasks:
+	for k: Variant in _tasks:
 		WorkerThreadPool.wait_for_task_completion(int((_tasks[k] as Dictionary)["task"]))
 	_tasks = {}
-	for k in _parts:
+	for k: Variant in _parts:
 		_forget(String((_parts[k] as Dictionary)["wav"]))
 	_parts = {}
 	_round += 1
@@ -206,7 +206,7 @@ func place_at(heard: float) -> float:
 		return -1.0
 	var at := -1
 	var start := 0.0
-	for k in _join.chunk_at:
+	for k: Variant in _join.chunk_at:
 		var s := float(_join.chunk_at[k]) / float(_join.sr)
 		if s <= heard and (at < 0 or s > start):
 			at = int(k)
@@ -214,13 +214,13 @@ func place_at(heard: float) -> float:
 	if at < 0 or at >= chunks.size():
 		return -1.0
 	var end := INF
-	for k in _join.chunk_at:
+	for k: Variant in _join.chunk_at:
 		var s := float(_join.chunk_at[k]) / float(_join.sr)
 		if s > start and s < end:
 			end = s
 	if is_inf(end):
 		end = start
-		for w in _join.words:
+		for w: Variant in _join.words:
 			if float((w as Dictionary)["t0"]) >= start - 0.001:
 				end = maxf(end, float(w["t1"]))
 	var ch: Dictionary = chunks[at]
@@ -241,7 +241,7 @@ func owns(id: int) -> bool:
 func stop() -> void:
 	if not _req.is_empty() and panel._host != null:
 		panel._host.cancel(_req.keys())
-	for k in _tasks:
+	for k: Variant in _tasks:
 		WorkerThreadPool.wait_for_task_completion(int((_tasks[k] as Dictionary)["task"]))
 	_tasks = {}
 	if not _fx_task.is_empty():
@@ -251,7 +251,7 @@ func stop() -> void:
 	_req = {}
 	_keys = {}
 	_asked = chunks.size()
-	for k in _parts:
+	for k: Variant in _parts:
 		_forget(String((_parts[k] as Dictionary)["wav"]))
 	_parts = {}
 	_hold = PackedVector2Array()

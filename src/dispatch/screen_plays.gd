@@ -229,7 +229,7 @@ static func _file_landed(job: Dictionary) -> void:
 
 ## What ended, landed. Called each frame by whoever lists them.
 static func pump() -> void:
-	for w in _jobs.keys():
+	for w: Variant in _jobs.keys():
 		var job: Dictionary = _jobs[w]
 		var pid := int(job.get("pid", -1))
 		if pid > 0 and Subprocess.alive(pid):

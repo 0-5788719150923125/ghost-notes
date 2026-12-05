@@ -32,7 +32,7 @@ var _restart_requested := false
 static func build_info() -> Dictionary:
 	if not FileAccess.file_exists("res://data/build_info.json"):
 		return {}
-	var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/build_info.json"))
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/build_info.json"))
 	return parsed if parsed is Dictionary else {}
 
 
@@ -114,23 +114,24 @@ func _valid(result: int, code: int) -> bool:
 
 func _on_releases(result: int, code: int, body: PackedByteArray) -> void:
 	if not _valid(result, code): return
-	var rows = JSON.parse_string(body.get_string_from_utf8())
+	var rows: Variant = JSON.parse_string(body.get_string_from_utf8())
 	if not rows is Array:
 		_fail("The releases response was invalid.")
 		return
 	var newest := ""
 	_release = {}
-	for item in rows:
-		if not item is Dictionary or bool(item.get("draft", false)) or bool(item.get("prerelease", false)):
+	for item: Variant in rows:
+		if not item is Dictionary or bool((item as Dictionary).get("draft", false)) \
+			or bool((item as Dictionary).get("prerelease", false)):
 			continue
-		var tag := String(item.get("tag_name", ""))
+		var tag := String((item as Dictionary).get("tag_name", ""))
 		if tag.length() != 13 or not tag.begins_with("build-"):
 			continue
 		var hex_ok := true
 		for c in tag.substr(6):
 			if not "0123456789abcdef".contains(c): hex_ok = false
 		if not hex_ok: continue
-		var date := String(item.get("published_at", ""))
+		var date := String((item as Dictionary).get("published_at", ""))
 		if date > newest:
 			newest = date
 			_release = item
@@ -148,9 +149,9 @@ func _on_releases(result: int, code: int, body: PackedByteArray) -> void:
 
 
 func _asset_url(release: Dictionary, name: String) -> String:
-	for asset in release.get("assets", []):
-		if asset is Dictionary and String(asset.get("name", "")) == name:
-			return String(asset.get("browser_download_url", ""))
+	for asset: Variant in release.get("assets", []):
+		if asset is Dictionary and String((asset as Dictionary).get("name", "")) == name:
+			return String((asset as Dictionary).get("browser_download_url", ""))
 	return ""
 
 
@@ -161,19 +162,19 @@ func _asset_name() -> String:
 
 func _on_manifest(result: int, code: int, body: PackedByteArray) -> void:
 	if not _valid(result, code): return
-	var manifest = JSON.parse_string(body.get_string_from_utf8())
+	var manifest: Variant = JSON.parse_string(body.get_string_from_utf8())
 	if not manifest is Dictionary:
 		_fail("The release manifest was invalid.")
 		return
-	available_sha = String(manifest.get("commit", ""))
-	if not _is_hex(available_sha, 40) or String(manifest.get("tag", "")) != String(_release["tag_name"]) \
+	available_sha = String((manifest as Dictionary).get("commit", ""))
+	if not _is_hex(available_sha, 40) or String((manifest as Dictionary).get("tag", "")) != String(_release["tag_name"]) \
 			or not available_sha.begins_with(String(_release["tag_name"]).substr(6)):
 		_fail("The release identity did not match its manifest.")
 		return
 	_expected_digest = ""
-	for asset in manifest.get("assets", []):
-		if asset is Dictionary and String(asset.get("name", "")) == _asset_name():
-			_expected_digest = String(asset.get("sha256", ""))
+	for asset: Variant in (manifest as Dictionary).get("assets", []):
+		if asset is Dictionary and String((asset as Dictionary).get("name", "")) == _asset_name():
+			_expected_digest = String((asset as Dictionary).get("sha256", ""))
 	if not _is_hex(_expected_digest, 64) or _asset_url(_release, _asset_name()).is_empty():
 		_fail("The release has no verified desktop executable.")
 		return
@@ -183,8 +184,8 @@ func _on_manifest(result: int, code: int, body: PackedByteArray) -> void:
 
 func _on_compare(result: int, code: int, body: PackedByteArray) -> void:
 	if not _valid(result, code): return
-	var comparison = JSON.parse_string(body.get_string_from_utf8())
-	if not comparison is Dictionary or String(comparison.get("status", "")) != "ahead":
+	var comparison: Variant = JSON.parse_string(body.get_string_from_utf8())
+	if not comparison is Dictionary or String((comparison as Dictionary).get("status", "")) != "ahead":
 		_done("build %s · up to date" % current_sha.substr(0, 7))
 		return
 	status = "downloading build %s…" % available_sha.substr(0, 7)

@@ -55,7 +55,7 @@ func locate_at(path: String) -> void:
 ## ([method Files.held]).
 func read_json(step: String) -> Variant:
 	var v: Variant = Files.held(file_of(step), _json_at)
-	return v.duplicate(true) if v is Dictionary or v is Array else v
+	return (v as Dictionary).duplicate(true) if v is Dictionary else (v as Array).duplicate(true) if v is Array else v
 
 
 static func _json_at(path: String) -> Variant:
@@ -99,7 +99,7 @@ func dependents(step: String) -> Array:
 	var frontier := [step]
 	while not frontier.is_empty():
 		var s := String(frontier.pop_front())
-		for t in steps():
+		for t: Variant in steps():
 			var ts := String(t)
 			if out.has(ts) or ts == step:
 				continue
@@ -117,20 +117,20 @@ func dependents(step: String) -> Array:
 func all_dependents() -> Dictionary:
 	var made_into := {}
 	var all := steps()
-	for t in all:
-		for s in needs(String(t)):
+	for t: Variant in all:
+		for s: Variant in needs(String(t)):
 			if order_only(String(s), String(t)):
 				continue
 			if not made_into.has(String(s)):
 				made_into[String(s)] = []
 			(made_into[String(s)] as Array).append(String(t))
 	var out := {}
-	for step in all:
+	for step: Variant in all:
 		var from := String(step)
 		var reached: Array = []
 		var frontier: Array = [from]
 		while not frontier.is_empty():
-			for t in made_into.get(String(frontier.pop_front()), []):
+			for t: Variant in made_into.get(String(frontier.pop_front()), []):
 				if t != from and not reached.has(t):
 					reached.append(t)
 					frontier.append(t)
@@ -144,8 +144,8 @@ func all_dependents() -> Dictionary:
 func remade_with(roots: Array) -> Array:
 	var made_into := {}
 	var all := steps()
-	for t in all:
-		for s in needs(String(t)):
+	for t: Variant in all:
+		for s: Variant in needs(String(t)):
 			if not order_only(String(s), String(t)):
 				if not made_into.has(String(s)):
 					made_into[String(s)] = []
@@ -153,7 +153,7 @@ func remade_with(roots: Array) -> Array:
 	var reached := {}
 	var frontier: Array = roots.duplicate()
 	while not frontier.is_empty():
-		for t in made_into.get(String(frontier.pop_front()), []):
+		for t: Variant in made_into.get(String(frontier.pop_front()), []):
 			if reached.has(t) or roots.has(t) or kept(String(t)):
 				continue
 			reached[t] = true

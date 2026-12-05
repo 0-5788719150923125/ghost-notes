@@ -47,7 +47,7 @@ func _init() -> void:
 	tooltip_text = ("Across each paragraph, its first word (left) to its last (right): the voice moves word by word "
 		+ "along these. Drag a point to move it, or the line between points to move all of it; double-click a lane "
 		+ "to flatten it.")
-	for lane in VoiceBlend.LANES:
+	for lane: Variant in VoiceBlend.LANES:
 		lanes[lane] = _even([0.0])
 
 
@@ -62,7 +62,7 @@ func set_shape(who: PackedStringArray, w: Array, l: Dictionary) -> void:
 			if weights.size() <= r:
 				weights.append([])
 			(weights[r] as Array).append(s[r] if r < s.size() else 0.0)
-	for lane in VoiceBlend.LANES:
+	for lane: Variant in VoiceBlend.LANES:
 		lanes[lane] = _even(l.get(lane, [0.0]))
 	custom_minimum_size = Vector2(380, _height())
 	queue_redraw()
@@ -95,7 +95,7 @@ func _rects() -> Dictionary:
 	if _mixes():
 		out["mix"] = Rect2(GUTTER, y, w, MIX_H)
 		y += MIX_H + GAP
-	for lane in VoiceBlend.LANES:
+	for lane: Variant in VoiceBlend.LANES:
 		out[lane] = Rect2(GUTTER, y, w, LANE_H)
 		y += LANE_H + GAP
 	return out
@@ -134,7 +134,7 @@ func _draw() -> void:
 	var font := get_theme_default_font()
 	var dim := Color(1, 1, 1, 0.55)
 	var rects := _rects()
-	for key in rects:
+	for key: Variant in rects:
 		var r: Rect2 = rects[key]
 		draw_rect(r, Color(1, 1, 1, 0.04))
 		draw_rect(r, Color(1, 1, 1, 0.16), false, 1.0)
@@ -142,7 +142,7 @@ func _draw() -> void:
 		draw_string(font, Vector2(4, r.position.y + 16), label, HORIZONTAL_ALIGNMENT_LEFT, GUTTER - 6, 12)
 	if rects.has("mix"):
 		_draw_mix(rects["mix"], font)
-	for lane in VoiceBlend.LANES:
+	for lane: Variant in VoiceBlend.LANES:
 		_draw_lane(rects[lane], lane, font)
 	_draw_head(rects)
 	var bottom := _height() - 4.0
@@ -224,7 +224,7 @@ func _draw_head(rects: Dictionary) -> void:
 		var r: Rect2 = rects["mix"]
 		for e in _edges_at(u):
 			draw_circle(Vector2(x, r.position.y + e * r.size.y), 4.0, head)
-	for lane in VoiceBlend.LANES:
+	for lane: Variant in VoiceBlend.LANES:
 		draw_circle(Vector2(x, _lane_y(rects[lane], VoiceBlend.curve_at(lanes[lane], u))), 4.0, head)
 
 
@@ -242,7 +242,7 @@ func _inside(r: Rect2) -> bool:
 
 func _lane_at(r: Rect2) -> String:
 	var rects := _rects()
-	for key in rects:
+	for key: Variant in rects:
 		if (rects[key] as Rect2) == r:
 			return String(key)
 	return ""
@@ -302,7 +302,7 @@ func _notification(what: int) -> void:
 ## A press at [param at]: a point taken, a line taken whole, or (a double-click) a lane flattened.
 func _press(at: Vector2, twice: bool) -> void:
 	var rects := _rects()
-	for key in rects:
+	for key: Variant in rects:
 		var r: Rect2 = rects[key]
 		if not r.grow(HIT).has_point(at):
 			continue
@@ -380,7 +380,7 @@ func flatten(lane: String) -> void:
 	if lane == "mix":
 		for b in weights.size():
 			var m := 0.0
-			for v in weights[b]:
+			for v: Variant in weights[b]:
 				m += float(v) / float(VoiceBlend.POINTS)
 			for j in VoiceBlend.POINTS:
 				weights[b][j] = snappedf(m, 0.001)
@@ -388,7 +388,7 @@ func flatten(lane: String) -> void:
 		var points: Array = lanes[lane]
 		var m := 0.0
 		var flat := true
-		for v in points:
+		for v: Variant in points:
 			m += float(v) / float(VoiceBlend.POINTS)
 			flat = flat and is_equal_approx(float(v), float(points[0]))
 		for j in VoiceBlend.POINTS:

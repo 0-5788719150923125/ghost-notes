@@ -58,7 +58,7 @@ static func writer(what: String, model_tip := "", effort_tip := "") -> AgentPick
 ## levels of the writer it is - and its own blurb, for it runs with tools in the repository, as no writer does.
 static func assistant(what: String) -> AgentPick:
 	var reg := {}
-	for k in AssistantBackends.REGISTRY:
+	for k: Variant in AssistantBackends.REGISTRY:
 		var w := AssistantBackends.writer(k)
 		reg[k] = {"label": AssistantBackends.label(k), "name": Registry.field(AssistantBackends.REGISTRY, k, "name", k),
 			"blurb": Registry.blurb(AssistantBackends.REGISTRY, k), "backend": Registry.field(TextGen.REGISTRY, w, "backend")}
@@ -101,24 +101,18 @@ func choice() -> Dictionary:
 ## THE LAST PICKED FOR A KIND OF JOB, kept between sessions in ghost.cfg ([Settings], section [constant KEPT]): what a window that
 ## asks for that job (each Refine window's, by [param job]) starts from where nothing of its own says. {} for none yet.
 static func last_for(job: String) -> Dictionary:
-	var st := _settings()
+	var st := Files.settings()
 	var v: Variant = st.call("read", KEPT, job, {}) if st != null else {}
 	return (v as Dictionary).duplicate() if v is Dictionary else {}
 
 
 ## [param pick] (`{agent, model, effort}`) kept as the last picked for [param job] ([method last_for]).
 static func keep_for(job: String, pick: Dictionary) -> void:
-	var st := _settings()
+	var st := Files.settings()
 	if st == null or String(pick.get("agent", "")).is_empty():
 		return
 	st.call("write", KEPT, job,
 		{"agent": String(pick["agent"]), "model": String(pick.get("model", "")), "effort": String(pick.get("effort", ""))})
-
-
-## The settings' owner, found by its node rather than named: this row compiles where no autoload is up (a test's first lines).
-static func _settings() -> Node:
-	var tree := Engine.get_main_loop() as SceneTree
-	return tree.root.get_node_or_null("Settings") if tree != null and tree.root != null else null
 
 
 func _backend(k: String) -> GDScript:
@@ -160,7 +154,7 @@ func _build(title: String, reg: Dictionary, what: String, model_tip: String, eff
 	add_child(l)
 	agents = _picker()
 	var tips := PackedStringArray([what])
-	for k in _keys:
+	for k: Variant in _keys:
 		agents.add_item(none if String(k).is_empty() else String(k))
 		if not String(k).is_empty():
 			tips.append("%s: %s" % [Registry.label(reg, k), Registry.blurb(reg, k)])
@@ -213,11 +207,11 @@ func _picker() -> OptionButton:
 ## The agent's models, the chosen one selected - kept on the list (marked) when this agent no
 ## longer offers it.
 func fill_models() -> void:
-	var listed: Array = _backend(agent).models() if not agent.is_empty() else []
+	var listed: Array = _backend(agent).call(&"models") if not agent.is_empty() else []
 	_syncing = true
 	models.clear()
 	var at := 0
-	for m in listed:
+	for m: Variant in listed:
 		models.add_item(String((m as Dictionary)["label"]))
 		models.set_item_metadata(models.item_count - 1, String((m as Dictionary)["key"]))
 		if String((m as Dictionary)["key"]) == model:
@@ -235,11 +229,11 @@ func fill_models() -> void:
 ## The levels the agent offers for the chosen model, the chosen one selected - kept on the list
 ## (marked) when it is not offered; grayed out where the agent takes no setting.
 func fill_efforts() -> void:
-	var levels: Array = _backend(agent).efforts(model) if not agent.is_empty() else []
+	var levels: Array = _backend(agent).call(&"efforts", model) if not agent.is_empty() else []
 	_syncing = true
 	efforts.clear()
 	var at := 0
-	for e in levels:
+	for e: Variant in levels:
 		efforts.add_item(String((e as Dictionary)["label"]))
 		efforts.set_item_metadata(efforts.item_count - 1, String((e as Dictionary)["key"]))
 		if String((e as Dictionary)["key"]) == effort:

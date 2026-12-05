@@ -66,17 +66,17 @@ func pictured(_keys: Array) -> Array:
 
 ## The offers [param keys] are in view or near it, the nearest first: their pictures are wanted ahead of any other.
 func want_pictures(keys: Array) -> void:
-	var by: Variant = pictures_from()
+	var by: Object = pictures_from()
 	if by != null:
-		by.want(pictured(keys))
+		by.call(&"want", pictured(keys))
 
 
 ## The offers [param keys] are on the shelf shown, in place of those before: each picture never taken is taken behind those
 ## wanted, so the shelf scrolls without waiting. [] when the shelf closes: those not yet taken wait no longer.
 func prepare_pictures(keys: Array) -> void:
-	var by: Variant = pictures_from()
+	var by: Object = pictures_from()
 	if by != null:
-		by.prepare(pictured(keys))
+		by.call(&"prepare", pictured(keys))
 
 
 ## The picture of offer [param key] if it is to hand, null otherwise; never asks for one.

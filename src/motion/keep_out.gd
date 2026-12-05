@@ -53,7 +53,7 @@ static func smooth(raw: PackedVector3Array, rate: float, window: float, speed: f
 	var h := maxi(int(window * rate), 0)
 	var step := speed / maxf(rate, 1.0)
 	for axis in 3:
-		for way in [1.0, -1.0]:
+		for way: Variant in [1.0, -1.0]:
 			var f := PackedFloat32Array()
 			f.resize(n)
 			var any := false
@@ -150,7 +150,7 @@ static func box_box(xa: Transform3D, box_a: AABB, xb: Transform3D, box_b: AABB, 
 			if c.length_squared() > 1e-8:
 				axes.append(c.normalized())
 	var least := INF
-	for l in axes:
+	for l: Variant in axes:
 		var axis: Vector3 = l
 		var ra := absf((ax[0] as Vector3).dot(axis)) * ha.x + absf((ax[1] as Vector3).dot(axis)) * ha.y \
 			+ absf((ax[2] as Vector3).dot(axis)) * ha.z

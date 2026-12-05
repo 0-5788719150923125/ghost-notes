@@ -53,7 +53,7 @@ var _dialog: FileDialog = null
 var _thumbs := {}                  # path|mtime|px -> ImageTexture, so a rebuild does not re-decode
 var _seen := ""                    # what the list last drew, so it rebuilds only on change
 var _live := {}                    # key -> [its status label, the line under the status] while it paints
-var _open := {}                    # key -> true: a picture's entry opened
+var _open := {}                    # key -> whether its picture's entry is open
 var _refine: PropRefine = null     # the Refine window, beside the picture it refines
 var _refine_im := {}               # the picture it is open on
 var _refining := ""                # the picture being refined, while its painter works
@@ -64,11 +64,7 @@ var _refine_n := 0                 # how many versions it had when asked
 func _ready() -> void:
 	add_theme_constant_override("separation", 6)
 	# The painter is every card's row ([AgentPick]: agent, model, effort), kept in the look.
-	_pick = AgentPick.painter("Who paints the pictures. Takes effect at the next picture painted.")
-	_pick.set_choice(Illustrations.backend(), Illustrations.painter_model(), Illustrations.painter_effort())
-	_pick.changed.connect(func() -> void:
-		var c := _pick.choice()
-		Illustrations.set_painter(String(c["agent"]), String(c["model"]), String(c["effort"])))
+	_pick = Illustrations.painter_row("Who paints the pictures. Takes effect at the next picture painted.")
 	add_child(_pick)
 
 	# One box with a picker for which style it edits: pictures and sketches are briefed separately.
@@ -82,7 +78,7 @@ func _ready() -> void:
 	srow.add_child(_kind_label)
 	_kind_pick = OptionButton.new()
 	_kind_pick.focus_mode = Control.FOCUS_NONE
-	for k in Illustrations.STYLE_KINDS:
+	for k: Variant in Illustrations.STYLE_KINDS:
 		_kind_pick.add_item(String(Illustrations.STYLE_LABELS.get(k, k)))
 	_kind_pick.tooltip_text = ("Which look the style box and the references below edit. "
 		+ "Pictures (`<!-- image: -->`) and sketches (`<!-- sketch: -->`) each have their own.")
@@ -229,11 +225,11 @@ func _refresh() -> void:
 		return
 	var sig := "%d|%s|%s|%d" % [Illustrations.revision, Illustrations.current_signature("image"),
 		Illustrations.current_signature("sketch"), _images.size()]
-	for im in _images:
+	for im: Variant in _images:
 		sig += "|" + Illustrations.status(String(im["key"]))
 	# a picture being painted says what its painter is doing, updated in place: the list is rebuilt
 	# only when something else changes
-	for key in _live:
+	for key: Variant in _live:
 		var live: Array = _live[key]
 		if is_instance_valid(live[0]):
 			var doing := Illustrations.activity(String(key))
@@ -244,7 +240,7 @@ func _refresh() -> void:
 	_live.clear()
 	for c in _list.get_children():
 		c.queue_free()
-	for im in _images:
+	for im: Variant in _images:
 		_list.add_child(_row(im))
 	if _images.is_empty():
 		var none := Label.new()
@@ -270,7 +266,7 @@ func _delete_all_pressed() -> void:
 		return
 	_delete_armed = 0
 	var gone := 0
-	for im in _images:
+	for im: Variant in _images:
 		var key := String((im as Dictionary)["key"])
 		while not Illustrations.versions(key).is_empty() and Illustrations.delete_version(key, 0):
 			gone += 1
@@ -338,25 +334,7 @@ func _row(im: Dictionary) -> Control:
 		parts.append("imported")
 	if Illustrations.is_flipped(key):
 		parts.append("flipped")
-	var e := EntryCard.new(String(im["prompt"]), "  ·  ".join(parts), String(im["prompt"]))
-	# what it shows, in two lines at most
-	var desc := e.name_label
-	desc.add_theme_font_size_override("font_size", 11)
-	desc.clip_text = false
-	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc.max_lines_visible = 2
-	var meta := e.line_label
-	meta.add_theme_font_size_override("font_size", 10)
-	meta.modulate = Color(1, 1, 1, 0.6)
-	if st in ["queued", "running"]:
-		_live[key] = [meta, meta.text, "" if clip else "painter "]
-	# a clip that did not take says so beside the one kept: it was the author's own file
-	if st == "error" or (clip and st == "ready" and not Illustrations.error_of(key).is_empty()):
-		meta.text += "  -  " + Illustrations.error_of(key)
-		meta.tooltip_text = Illustrations.error_of(key)
-		meta.add_theme_color_override("font_color", Color(1.0, 0.6, 0.55))
-	elif Illustrations.is_stale(key):
-		meta.tooltip_text = "Made under a different style or reference set. Still used; regenerate to repaint it."
+	var en := Entry.new(key, String(im["prompt"]), "  ·  ".join(parts), String(im["prompt"]))
 	# The thumbnail is the preview button.
 	var thumb := Button.new()
 	thumb.flat = true
@@ -372,26 +350,26 @@ func _row(im: Dictionary) -> Control:
 	else:
 		thumb.text = "none"
 		thumb.disabled = true
-	e.set_picture(thumb)
+	en.picture = thumb
 	var at := Illustrations.current_index(key)
 	if path.is_empty():
-		e.set_remove(Callable(), "", "Nothing painted yet, so nothing to delete.")
+		en.remove_off = "Nothing painted yet, so nothing to delete."
 	elif Illustrations.read_only():
-		e.set_remove(Callable(), "", "This session cannot change the note's pictures.")
+		en.remove_off = "This session cannot change the note's pictures."
 	else:
-		e.set_remove(func() -> void:
+		en.remove = func() -> void:
 			Illustrations.delete_version(key, at)
 			_thumbs.clear()
-			_seen = "",
-			"Delete this picture - the file too. The one before it is shown instead, or none. Later pictures stop being matched to it.",
-			"", "Delete?")
+			_seen = ""
+		en.remove_tip = "Delete this picture - the file too. The one before it is shown instead, or none. Later pictures stop being matched to it."
+		en.remove_word = "Delete?"
 	# The buttons flow: as one row they would set the panel's minimum width.
 	var acts := HFlowContainer.new()
 	acts.add_theme_constant_override("h_separation", 4)
 	acts.add_theme_constant_override("v_separation", 4)
-	e.options.add_child(acts)
+	en.opens.append(acts)
 	if vs.size() > 1:
-		for step in [-1, 1]:
+		for step: Variant in [-1, 1]:
 			var b := Button.new()
 			b.text = "‹" if step < 0 else "›"
 			b.focus_mode = Control.FOCUS_NONE
@@ -417,12 +395,25 @@ func _row(im: Dictionary) -> Control:
 	acts.add_child(_import_button(im))
 	if _paintable(im):
 		acts.add_child(_flip_check(im, not path.is_empty()))
-	e.open = _open.has(key)
-	e.toggled.connect(func(on: bool) -> void:
-		if on:
-			_open[key] = true
-		else:
-			_open.erase(key))
+	var e := EntryCard.of(en, _open)
+	# what it shows, in two lines at most
+	var desc := e.name_label
+	desc.add_theme_font_size_override("font_size", 11)
+	desc.clip_text = false
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.max_lines_visible = 2
+	var meta := e.line_label
+	meta.add_theme_font_size_override("font_size", 10)
+	meta.modulate = Color(1, 1, 1, 0.6)
+	if st in ["queued", "running"]:
+		_live[key] = [meta, meta.text, "" if clip else "painter "]
+	# a clip that did not take says so beside the one kept: it was the author's own file
+	if st == "error" or (clip and st == "ready" and not Illustrations.error_of(key).is_empty()):
+		meta.text += "  -  " + Illustrations.error_of(key)
+		meta.tooltip_text = Illustrations.error_of(key)
+		meta.add_theme_color_override("font_color", Color(1.0, 0.6, 0.55))
+	elif Illustrations.is_stale(key):
+		meta.tooltip_text = "Made under a different style or reference set. Still used; regenerate to repaint it."
 	return e
 
 
@@ -474,7 +465,7 @@ func _ask(im: Dictionary) -> void:
 
 
 func _generate_all() -> void:
-	for im in _stepped():
+	for im: Variant in _stepped():
 		if not _paintable(im):
 			continue              # a real page is captured, never painted
 		if Illustrations.status(String(im["key"])) in ["queued", "running"]:
@@ -677,7 +668,7 @@ func _delete_button(label: String, key: String, version: int, after := Callable(
 ## Generate all: every picture that can be painted and has none, in reading order (the card's button
 ## and the Pipeline card's alike).
 func _generate_missing() -> void:
-	for im in _owed():
+	for im: Variant in _owed():
 		var err := Illustrations.generate(im)
 		if not err.is_empty():
 			_status.text = "⚠  " + err
@@ -763,7 +754,7 @@ func pipeline() -> PipelineSection:
 
 
 func _painting() -> bool:
-	for im in _images:
+	for im: Variant in _images:
 		if Illustrations.status(String(im["key"])) in ["queued", "running"]:
 			return true
 	return false
@@ -794,7 +785,7 @@ func _step_rows() -> Array:
 			+ "earlier versions.") % painted
 		all.redo = _generate_all
 		out.append(all)
-	for im in stepped:
+	for im: Dictionary in stepped:
 		var key := String(im["key"])
 		var r := PipelineRow.new(key, String(im["prompt"]))
 		r.tip = String(im["prompt"])

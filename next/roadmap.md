@@ -41,6 +41,8 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 - **Voices** (voice_engines.md, voice.md, delivery.md) - Manzanita by ear; delivery tuned by ear; the formant voice by ear.
 - **The actor** (likeness.md) - the splat head's fit.
 - **Cartoon** (cartoon.md) - the author's eye.
+- **Animation** (animation_study.md) - "Four Stones" generated and judged; then an animatic, an author's keys over the
+  generators', depth layers.
 - **Upload** (upload.md) - TikTok on a real account; a playlist made from the card.
 - **Shipping** (shipping.md) - a desktop build that runs everything; Steam; nothing from upstream until a week old; helpers in a
   sandbox; rendering in the cloud.

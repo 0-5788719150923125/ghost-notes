@@ -177,7 +177,7 @@ static func keep_out(assembly_spec: Dictionary, middle: Vector2, origin: Vector2
 	var reach := Vector2(float(size[0]), float(size[1])).length() * Assembly.STUD * 0.5 + 0.02
 	var half := Vector2(reach, reach)
 	out.append(Rect2(middle - half, half * 2.0))
-	for s in assembly_spec.get("stock", []):
+	for s: Variant in assembly_spec.get("stock", []):
 		var sd: Dictionary = s
 		if sd.has("at"):
 			var c := Vector2(float((sd["at"] as Array)[0]), float((sd["at"] as Array)[1])) * 0.01 + origin
@@ -210,7 +210,7 @@ func stand() -> void:
 	var obstacles: Array = []
 	var holders := {}
 	var kept: Array = []
-	for s in spec.get("stock", []):
+	for s: Variant in spec.get("stock", []):
 		var sd: Dictionary = s
 		var heap: AssemblyHeap = _heap_of(sd)
 		if heap == null:
@@ -241,7 +241,7 @@ func stand() -> void:
 func holds_stock(name: String) -> bool:
 	if log == null:
 		return false
-	for k in (log.world["heaps"] as Dictionary):
+	for k: Variant in (log.world["heaps"] as Dictionary):
 		if ((log.world["heaps"] as Dictionary)[k] as AssemblyHeap).thing == name:
 			return true
 	return false
@@ -297,7 +297,7 @@ func _heap_of(sd: Dictionary) -> AssemblyHeap:
 		var c: int = open.pop_back()
 		var i := c % cols
 		var j := c / cols
-		for next in [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]:
+		for next: Variant in [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]:
 			var ni := int(next[0])
 			var nj := int(next[1])
 			if ni < 0 or nj < 0 or ni >= cols or nj >= rows:
@@ -316,7 +316,7 @@ func _heap_of(sd: Dictionary) -> AssemblyHeap:
 	ground.resize(cols * rows)
 	ground.fill(NAN)
 	var sum := 0.0
-	for c in seen:
+	for c: Variant in seen:
 		ground[int(c)] = heights[int(c)]
 		sum += heights[int(c)]
 	# A false floor under the pieces, as full as it was written: what is further down than anyone sees is not there
@@ -331,7 +331,7 @@ func _heap_of(sd: Dictionary) -> AssemblyHeap:
 	heap.deep = reach_to - floor_mean
 	if bed > floor_mean + 0.004:
 		heap.bed = bed
-		for c in seen:
+		for c: Variant in seen:
 			heap.ground[int(c)] = maxf(heap.ground[int(c)], bed)
 	return heap
 
@@ -355,13 +355,13 @@ func _aside_heap(at: Vector2, size: Array, yaw: float, obstacles: Array, heaps: 
 		+ Vector2(across, deep), at + Vector2(-across, deep)]
 	for c in places:
 		var clear := true
-		for ob in obstacles:
+		for ob: Variant in obstacles:
 			var box: AABB = (ob as Dictionary)["box"]
 			var r := ASIDE_R + 0.012
 			if c.x > box.position.x - r and c.x < box.end.x + r and c.y > box.position.z - r and c.y < box.end.z + r:
 				clear = false
 				break
-		for k in heaps:
+		for k: Variant in heaps:
 			var other: AssemblyHeap = heaps[k]
 			if other.thing.is_empty() and c.distance_to(other.middle) < other.reach + ASIDE_R:
 				clear = false
@@ -372,7 +372,7 @@ func _aside_heap(at: Vector2, size: Array, yaw: float, obstacles: Array, heaps: 
 
 ## The false floors, drawn: a dark surface under the pieces, in what the pieces leave showing.
 func _beds(heaps: Dictionary) -> void:
-	for k in heaps:
+	for k: Variant in heaps:
 		var heap: AssemblyHeap = heaps[k]
 		if is_nan(heap.bed):
 			continue
@@ -409,7 +409,7 @@ static func _bed_faces(heap: AssemblyHeap) -> PackedVector3Array:
 			var c := heap.origin + Vector2(i, j) * cell
 			var h := cell * 0.5
 			var y := heap.bed - 0.0005
-			for q in [Vector3(c.x - h, y, c.y - h), Vector3(c.x + h, y, c.y - h), Vector3(c.x - h, y, c.y + h),
+			for q: Variant in [Vector3(c.x - h, y, c.y - h), Vector3(c.x + h, y, c.y - h), Vector3(c.x - h, y, c.y + h),
 					Vector3(c.x + h, y, c.y - h), Vector3(c.x + h, y, c.y + h), Vector3(c.x - h, y, c.y + h)]:
 				verts.append(q)
 	return verts
@@ -418,7 +418,7 @@ static func _bed_faces(heap: AssemblyHeap) -> PackedVector3Array:
 func _mean_color() -> Color:
 	var sum := Color(0.0, 0.0, 0.0, 1.0)
 	var n := 0
-	for k in (spec["colors"] as Dictionary):
+	for k: Variant in (spec["colors"] as Dictionary):
 		var c := Color.html(String((spec["colors"] as Dictionary)[k]))
 		sum.r += c.r
 		sum.g += c.g
@@ -434,11 +434,11 @@ func perform(acts: Array) -> void:
 		return
 	var order := _in_reading_order(acts)
 	var script: Array = []
-	for a in order:
+	for a: Variant in order:
 		script.append({"name": String((a as Dictionary)["name"]), "ops": _ops_of(a as Dictionary)})
 	_stop_bake()
 	log.perform(script)
-	for a in acts:
+	for a: Variant in acts:
 		var ad: Dictionary = a
 		if not _has_ops(ad):
 			continue
@@ -462,7 +462,7 @@ func perform(acts: Array) -> void:
 
 
 static func _has_ops(a: Dictionary) -> bool:
-	for t in a["tracks"]:
+	for t: Variant in a["tracks"]:
 		if String((t as Dictionary).get("law", "")) == "assemble":
 			return true
 	return false
@@ -470,7 +470,7 @@ static func _has_ops(a: Dictionary) -> bool:
 
 static func _ops_of(a: Dictionary) -> Array:
 	var out: Array = []
-	for t in a["tracks"]:
+	for t: Variant in a["tracks"]:
 		if String((t as Dictionary).get("law", "")) == "assemble":
 			out.append_array((t as Dictionary).get("ops", []))
 	return out
@@ -480,19 +480,19 @@ static func _ops_of(a: Dictionary) -> Array:
 static func _in_reading_order(acts: Array) -> Array:
 	var out: Array = []
 	var most := 0
-	for a in acts:
+	for a: Variant in acts:
 		var b := String((a as Dictionary)["beat"])
 		if b.is_valid_int():
 			most = maxi(most, int(b))
-	for beat in ["intro"] + range(1, most + 1).map(func(k: int) -> String: return str(k)) + ["close"]:
-		for a in acts:
+	for beat: Variant in ["intro"] + range(1, most + 1).map(func(k: int) -> String: return str(k)) + ["close"]:
+		for a: Variant in acts:
 			if String((a as Dictionary)["beat"]) == String(beat) and _has_ops(a as Dictionary):
 				out.append(a)
 	return out
 
 
 func _draw_pieces() -> void:
-	for k in _groups:
+	for k: Variant in _groups:
 		((_groups[k] as Dictionary)["node"] as Node).queue_free()
 	_groups = {}
 	_slot = []
@@ -506,9 +506,9 @@ func _draw_pieces() -> void:
 		(by[key] as Array).append(id)
 	var colors: Dictionary = spec["colors"]
 	var linear := {}
-	for k in colors:
+	for k: Variant in colors:
 		linear[k] = Color.html(String(colors[k])).srgb_to_linear()
-	for key in by:
+	for key: Variant in by:
 		var ids: Array = by[key]
 		var first: Dictionary = log.pieces[int(ids[0])]
 		var mm := MultiMesh.new()
@@ -601,13 +601,13 @@ func _sync() -> bool:
 func _world_key() -> int:
 	var parts: Array = [BAKE_VERSION, log.seed_value, var_to_str(spec), var_to_str(log.world["base_at"]),
 		var_to_str(log.world["yaw"]), var_to_str(log.world["lens"]), var_to_str(log.world["fov"])]
-	for path in ["res://src/world/assembly_bake.gd", "res://src/world/assembly_world.gd"]:
+	for path: Variant in ["res://src/world/assembly_bake.gd", "res://src/world/assembly_world.gd"]:
 		var sc := load(path) as Script
 		parts.append(sc.source_code.hash() if sc != null else 0)
 	for ti in work.things.size():
 		var tm: TriangleMesh = work._mesh_of(ti)
 		parts.append(hash(tm.get_faces().to_byte_array()) if tm != null else 0)
-	for p in log.pieces:
+	for p: Variant in log.pieces:
 		parts.append(Assembly.part_key(p as Dictionary))
 		parts.append(String((p as Dictionary)["stock"]))
 	return hash(parts) & 0x7FFFFFFFFFFFFFFF
@@ -687,13 +687,13 @@ static func request_of(log: Assembly, assembly_spec: Dictionary, solids: Array, 
 	names: PackedInt64Array) -> Dictionary:
 	var pieces: Array = []
 	var stock_of := PackedStringArray()
-	for p in log.pieces:
+	for p: Variant in log.pieces:
 		var q: Dictionary = p
 		pieces.append({"kind": String(q["kind"]), "w": int(q["w"]), "d": int(q["d"]), "color": String(q["color"])})
 		stock_of.append(String(q["stock"]))
 	var stocks := {}
 	var heaps: Dictionary = log.world["heaps"]
-	for k in heaps:
+	for k: Variant in heaps:
 		var heap: AssemblyHeap = heaps[k]
 		var inside := not heap.thing.is_empty()
 		var area := float(heap.area_cells()) * AssemblyHeap.CELL * AssemblyHeap.CELL
@@ -708,7 +708,7 @@ static func request_of(log: Assembly, assembly_spec: Dictionary, solids: Array, 
 			sd["bed_faces"] = _bed_faces(heap)
 		stocks[String(k)] = sd
 	var obstacles: Array = []
-	for ob in log.world.get("obstacles", []):
+	for ob: Variant in log.world.get("obstacles", []):
 		obstacles.append((ob as Dictionary)["box"])
 	return {"dir": dir, "seed": log.seed_value, "base_at": log.world["base_at"], "yaw": log.world["yaw"],
 		"base_size": (assembly_spec["base"] as Dictionary)["size"], "lens": log.world["lens"], "fov": log.world["fov"],
@@ -740,7 +740,7 @@ func built_reach() -> Dictionary:
 	var size: Array = (spec["base"] as Dictionary)["size"]
 	var at: Vector3 = log.world["base_at"]
 	var most := 0.0
-	for st in log.steps:
+	for st: Variant in log.steps:
 		var q: Dictionary = st
 		if String(q["do"]) == "put":
 			most = maxf(most, float(int(q["l"]) + int((Assembly.KINDS[String(q["key"]).get_slice(" ", 0)] as Dictionary)["h"]))
@@ -751,11 +751,11 @@ func built_reach() -> Dictionary:
 
 ## What thing [param ti] sounds like when something hits it: what it is made of ([constant Props.MATERIALS]).
 func _sound_of(ti: int) -> String:
-	for m in (work.things[ti] as Dictionary)["meshes"]:
+	for m: Variant in (work.things[ti] as Dictionary)["meshes"]:
 		var mat := (m as MeshInstance3D).material_override as ShaderMaterial if m is MeshInstance3D else null
 		if mat != null and mat.get_shader_parameter("kind") != null:
 			var code := int(mat.get_shader_parameter("kind"))
-			for k in Props.MATERIALS:
+			for k: Variant in Props.MATERIALS:
 				if int((Props.MATERIALS[k] as Dictionary)["code"]) == code:
 					return String(k)
 	return "painted"
@@ -802,7 +802,7 @@ func _take_stretch(seg: Variant) -> void:
 		return
 	var d: Dictionary = seg
 	track.add_stretch(d)
-	for st in d["steps"]:
+	for st: Variant in d["steps"]:
 		log.take_record(int((st as Dictionary)["k"]), st as Dictionary)
 	_next = int(d["to"])
 	if _next >= log.steps.size():
@@ -939,7 +939,7 @@ func _tick_recorded(t: float) -> void:
 		for id in log.pieces.size():
 			_write(id, track.pose_of(id, tau, plate))
 	elif tau != _last_tau:
-		for id in track.moved_between(_last_tau, tau):
+		for id: Variant in track.moved_between(_last_tau, tau):
 			_write(int(id), track.pose_of(int(id), tau, plate))
 		if track.turning(tau) or track.turning(_last_tau):
 			for id in log.pieces.size():
@@ -980,7 +980,7 @@ func report() -> String:
 	lines.append("Its colors: %s." % ", ".join(PackedStringArray((spec["colors"] as Dictionary).keys())))
 	lines.append("What the pieces come out of and go back into, with \"aside\", a small pile beside the plate:")
 	var heaps: Dictionary = log.world["heaps"]
-	for k in heaps:
+	for k: Variant in heaps:
 		var heap: AssemblyHeap = heaps[k]
 		var n := (log._fillers.get(String(k), []) as Array).size()
 		if String(k) == "aside":

@@ -96,7 +96,7 @@ static func _stand(root: Node3D, m: Dictionary, upto: int) -> void:
 		(by[key] as Array).append(q)
 	var mat := ShaderMaterial.new()
 	mat.shader = preload("res://shaders/plastic.gdshader")
-	for key in by:
+	for key: Variant in by:
 		var list: Array = by[key]
 		var first: Dictionary = list[0]
 		var mm := MultiMesh.new()

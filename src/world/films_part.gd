@@ -42,7 +42,7 @@ var _play_what := PackedStringArray()
 var _play_loop := PackedByteArray()
 var _play_mono := PackedByteArray()
 var _play_cut := PackedInt32Array()
-var _plays_of = null
+var _plays_of: Variant = null
 
 
 ## A film as a frame reads it ([method film]): how long it runs, whether it is a note, ready, and (a note) not read yet.
@@ -96,14 +96,14 @@ class Load:
 ## The films handed in ([param films]: what each `play` plays -> its film): a player kept for each that is the same film, the rest
 ## let go.
 func take(films: Dictionary) -> void:
-	for what in _players.keys():
+	for what: Variant in _players.keys():
 		var was: Dictionary = _films.get(what, {})
 		var now: Dictionary = films.get(what, {})
 		if String(was.get("video", "")) != String(now.get("video", "")) or float(was.get("secs", 0.0)) \
 			!= float(now.get("secs", 0.0)):
 			(_players[what] as ScreenFilm).stop()
 			_players.erase(what)
-	for what in _shows.keys():
+	for what: Variant in _shows.keys():
 		var was: Dictionary = _films.get(what, {})
 		var now: Dictionary = films.get(what, {})
 		if String(was.get("song", "")) != String(now.get("song", "")) or String(was.get("format", "")) \
@@ -113,9 +113,9 @@ func take(films: Dictionary) -> void:
 			_let_go(String(what))
 	_films = films.duplicate(true)
 	_kept = {}
-	for what in _films:
+	for what: Variant in _films:
 		_kept[what] = Film.of(_films[what])
-	for what in _films:
+	for what: Variant in _films:
 		var f: Dictionary = _films[what]
 		if String(f.get("kind", "")) == "note" and bool(f.get("ready", false)) and not _loads.has(what) and not f.has("stream"):
 			_load(String(what))
@@ -189,7 +189,7 @@ static func _read_note(l: Load, nested: GDScript, note: Dictionary) -> void:
 
 ## The notes whose song and bake are read by now, landed on their records.
 func _land() -> void:
-	for what in _loads.keys():
+	for what: Variant in _loads.keys():
 		var l: Load = _loads[what]
 		if l.task >= 0:
 			if not WorkerThreadPool.is_task_completed(l.task):
@@ -212,10 +212,10 @@ func _let_go(what: String) -> void:
 
 ## Every note played inside the show let go and every film's sound stopped: the session ended under them, or the world left.
 func hush() -> void:
-	for f in _players.values():
+	for f: Variant in _players.values():
 		(f as ScreenFilm).stop()
 	_players = {}
-	for what in _shows.keys():
+	for what: Variant in _shows.keys():
 		_let_go(String(what))
 
 
@@ -225,7 +225,7 @@ func release() -> void:
 
 func _exit_tree() -> void:
 	hush()
-	for l in _loads.values():
+	for l: Variant in _loads.values():
 		if (l as Load).task >= 0:
 			WorkerThreadPool.wait_for_task_completion((l as Load).task)
 	_loads = {}
@@ -315,13 +315,13 @@ func tick(t: float, dt: float, screens: Array, paused: bool) -> void:
 	_now = {}
 	_ups = {}
 	if not _plays.is_empty():
-		for key in screens:
+		for key: Variant in screens:
 			var f := _up_at(String(key), t)
 			if f != null:
 				_now[String(key)] = f.to_dict()
 				_ups[String(key)] = f
 	var up := {}
-	for key in _ups:
+	for key: Variant in _ups:
 		var f: Up = _ups[key]
 		if not f.note or f.snow:
 			continue
@@ -332,7 +332,7 @@ func tick(t: float, dt: float, screens: Array, paused: bool) -> void:
 			add_child(show)
 			_shows[what] = show
 		(_shows[what] as Node).call("play_at", f.at, dt, true, f.playing, paused)
-	for what in _shows.keys():
+	for what: Variant in _shows.keys():
 		if not up.has(what):
 			_let_go(String(what))
 
@@ -345,11 +345,11 @@ func now() -> Dictionary:
 ## Each video file's sound in the room while its picture plays ([method ScreenFilm.hear]), held while [param paused].
 func hear(paused: bool) -> void:
 	var playing := {}
-	for key in _ups:
+	for key: Variant in _ups:
 		var f: Up = _ups[key]
 		if f.playing and not f.note:
 			playing[f.what] = f.at
-	for what in _films:
+	for what: Variant in _films:
 		if not (_kept[what] as Film).file or (not _players.has(what) and not playing.has(what)):
 			continue
 		_player_of(String(what)).hear(float(playing.get(what, -1.0)), self, playing.has(what), paused, ShowFeed.render_waits())
@@ -484,7 +484,7 @@ static func on_play(c: ScriptWalk, blk: Dictionary, _bi: int) -> void:
 			% [where, what, why if not why.is_empty() else "nothing found by that name",
 			"" if secs > 0.0 else ", so the voice does not wait for it"])
 	var playing := {"kind": "play", "screen": where, "what": what, "secs": secs}
-	for w in blk["told"]:
+	for w: Variant in blk["told"]:
 		if String(w) == MONO:
 			playing[MONO] = true
 		elif String(w) == ScriptWalk.UNWATCHED:
@@ -540,7 +540,7 @@ static func classify(s: String) -> Dictionary:
 var _dt := 0.0                        # this frame's step, for a note played inside the world
 
 
-func advance(_features, delta: float, _bookend: float) -> void:
+func advance(_features: Variant, delta: float, _bookend: float) -> void:
 	_dt = delta
 
 

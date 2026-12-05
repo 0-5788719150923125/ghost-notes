@@ -218,24 +218,24 @@ const WRAP_MORE := 0.15
 static func describe(regions: Dictionary, moments: Dictionary) -> String:
 	var lines := PackedStringArray()
 	lines.append("KINDS (an effect's `kind`):")
-	for k in KINDS:
+	for k: Variant in KINDS:
 		lines.append("- %s: %s" % [k, KINDS[k]])
 	lines.append("")
 	lines.append("WHERE an effect is (`where`, for fog and motes):")
-	for r in regions:
+	for r: Variant in regions:
 		lines.append("- \"%s\": %s" % [r, String(regions[r])])
 	lines.append("- \"%s\": the air round the camera itself, as full wherever it looks - motes that only drift (dust), with a \"draft\" 0-1: how much a wind carries them" % AROUND)
 	lines.append("")
 	lines.append("FOG: {\"name\", \"kind\": \"fog\", \"where\", \"color\", \"density\" 0-1 (a whisper of haze to a thick bank), \"rolls\" 0-1 (how much it billows and turns over), \"drift\" -1..1 (its slow drift in still air, left to right - in the light's wind it rolls along with that instead), \"height\" (centimeters it reaches above its floor), \"grain\" (centimeters: the size of its swirls), \"glow\" 0-1 (light of its own, for fog that should show without a light in it)}.")
 	lines.append("")
 	lines.append("MOTES: {\"name\", \"kind\": \"motes\", \"look\", \"where\", \"count\" 1-%d, \"colors\" [\"#rrggbb\", ...] (each mote takes one), \"size\" (millimeters: the look's own unless given, kept within its range), \"glow\" 0-1 (how bright - for a dark look, how dark - within the look's range), \"speed\" 0-1, \"away\" 0-1 (how much of the time each is gone from the scene), \"light\" true or false (a lit mote glows in the fog round it and tints what it passes; a dark one never does)}. In the light's wind dust, snow and embers are carried through the shot, and pixies, fireflies, wisps and flies hold their place against it until a gust too strong for them pushes them off a while. Looks, each with its size and the sizes it can be:" % MAX_MOTES)
-	for k in MOTES:
+	for k: Variant in MOTES:
 		var mo: Dictionary = MOTES[k]
 		lines.append("- %s: %s (%s mm, %s to %s)" % [k, String(mo["about"]), _mm(float(mo["size"])),
 			_mm((mo["sizes"] as Vector2).x), _mm((mo["sizes"] as Vector2).y)])
 	lines.append("")
 	lines.append("BURSTS: {\"name\", \"kind\": \"burst\", \"look\", \"on\" (the moment), \"colors\" [\"#rrggbb\", ...], \"count\", \"size\" (millimeters, within the look's range), \"speed\" 0-1, \"spread\" (degrees round the way they are thrown), \"life\" (seconds), \"glow\" 0-1 (within the look's range), \"which\" (the times its moment happens it marks: \"every\", \"first\", \"last\", or a list like [2] counted in the order they happen - a moment that comes with every card is marked at every card unless this says otherwise)}. Looks, each with its size and the sizes it can be:")
-	for k in BURSTS:
+	for k: Variant in BURSTS:
 		var bo: Dictionary = BURSTS[k]
 		lines.append("- %s: %s (%s mm, %s to %s)" % [k, String(bo["about"]), _mm(float(bo["size"])),
 			_mm((bo["sizes"] as Vector2).x), _mm((bo["sizes"] as Vector2).y)])
@@ -243,7 +243,7 @@ static func describe(regions: Dictionary, moments: Dictionary) -> String:
 	lines.append_array(Drifts.describe())
 	lines.append("")
 	lines.append("MOMENTS a burst can be `on`:")
-	for m in moments:
+	for m: Variant in moments:
 		lines.append("- \"%s\": %s" % [m, String(moments[m])])
 	lines.append("")
 	lines.append("At most %d effects, %d of them fog and %d drifts; leave out any field to take the look's own."
@@ -262,7 +262,7 @@ static func sanitize(raw: Variant, palette: Array, regions: Array, moments: Arra
 	var motes := 0
 	var drifts := 0
 	var pal: Array = palette if not palette.is_empty() else ["#ffe9a8"]
-	for e in (raw if raw is Array else []):
+	for e: Variant in (raw if raw is Array else []):
 		if out.size() >= MAX_EFFECTS:
 			break
 		if not (e is Dictionary):
@@ -286,7 +286,7 @@ static func sanitize(raw: Variant, palette: Array, regions: Array, moments: Arra
 				fx["height"] = Props._num(d.get("height"), 25.0, 1.0, 200.0)
 				fx["grain"] = Props._num(d.get("grain"), 25.0, 3.0, 200.0)
 				fx["glow"] = Props._num(d.get("glow"), 0.0, 0.0, 1.0)
-				for k in FOG_MORE:
+				for k: Variant in FOG_MORE:
 					if d.has(k):
 						var r: Vector3 = FOG_MORE[k]
 						fx[k] = Props._num(d[k], r.x, r.y, r.z)
@@ -367,7 +367,7 @@ static func drifts(look: Dictionary, lit: bool) -> bool:
 static func _which(v: Variant) -> Variant:
 	if v is Array:
 		var nums: Array = []
-		for x in v:
+		for x: Variant in v:
 			if (x is float or x is int) and int(x) >= 1 and not nums.has(int(x)) and nums.size() < 12:
 				nums.append(int(x))
 		return nums if not nums.is_empty() else "every"
@@ -409,7 +409,7 @@ static func _mm(v: float) -> String:
 ## [param v] as one of [param names] (case and spaces forgiven), or "".
 static func _pick(v: Variant, names: Array) -> String:
 	var s := String(v).strip_edges().to_lower() if v is String else ""
-	for n in names:
+	for n: Variant in names:
 		if String(n).to_lower() == s:
 			return String(n)
 	return ""
@@ -421,7 +421,7 @@ static func _col(s: String) -> Color:
 
 static func _colors(v: Variant, fallback: Array) -> Array:
 	var out: Array = []
-	for c in (v if v is Array else ([v] if v is String else [])):
+	for c: Variant in (v if v is Array else ([v] if v is String else [])):
 		if Props._is_color(c):
 			out.append(String(c).strip_edges())
 	return (out if not out.is_empty() else fallback).slice(0, 8)
@@ -607,11 +607,11 @@ static func fog_run(run: Dictionary, t: float) -> Vector3:
 		return Vector3.ZERO
 	var waves: Array = run["waves"]
 	var total := 0.0
-	for w in waves:
+	for w: Variant in waves:
 		total += float(w[1])
 	var gone := t
 	var g := float(run["gusts"]) / maxf(total, 1e-6)
-	for w in waves:
+	for w: Variant in waves:
 		var om := float(w[0])
 		var ph := float(w[2])
 		gone += g * float(w[1]) * (cos(ph) - cos(om * t + ph)) / om
@@ -850,7 +850,7 @@ static func _in_view(box: AABB, stage: Dictionary, rng: RandomNumberGenerator) -
 		var span := _ray_box(cam.origin, dir, box)
 		var near := maxf(span.x, 0.2)
 		var far := minf(span.y, float(stage.get("deep", INF)) / maxf(dir.dot(-cam.basis.z), 0.1))
-		for o in stage.get("occluders", []):
+		for o: Variant in stage.get("occluders", []):
 			var hit := _ray_box(cam.origin, dir, o as AABB)
 			if hit.x <= hit.y and hit.x > 0.0:
 				far = minf(far, hit.x - 0.01)
@@ -883,7 +883,7 @@ static func _ray_box(from: Vector3, dir: Vector3, box: AABB) -> Vector2:
 ## Whether something at [param p] is behind one of the stage's `occluders` from the camera.
 static func _hidden(stage: Dictionary, p: Vector3) -> bool:
 	var eye: Vector3 = (stage.get("camera", Transform3D.IDENTITY) as Transform3D).origin
-	for o in stage.get("occluders", []):
+	for o: Variant in stage.get("occluders", []):
 		if (o as AABB).intersects_segment(eye, p.lerp(eye, 0.002)):
 			return true
 	return false
@@ -924,7 +924,7 @@ static func _deep_of(stage: Dictionary, rng: RandomNumberGenerator) -> Variant:
 		if reach * dir.dot(-cam.basis.z) < deep * 0.5:
 			continue
 		var clear := true
-		for o in stage.get("occluders", []):
+		for o: Variant in stage.get("occluders", []):
 			var hit := _ray_box(cam.origin, dir, o as AABB)
 			clear = clear and not (hit.x <= hit.y and hit.x > 0.0 and hit.x < reach)
 		if clear:
@@ -935,7 +935,7 @@ static func _deep_of(stage: Dictionary, rng: RandomNumberGenerator) -> Variant:
 ## The air's floor: the lowest of the stage's regions (a room's floor), which no mote goes under.
 static func _air_floor(stage: Dictionary) -> float:
 	var floor_y := INF
-	for r in (stage.get("regions", {}) as Dictionary):
+	for r: Variant in (stage.get("regions", {}) as Dictionary):
 		floor_y = minf(floor_y, (_info(stage, String(r))["box"] as AABB).position.y)
 	return floor_y if floor_y < INF else 0.0
 
@@ -1207,7 +1207,7 @@ static func _zigzag(m: Dictionary, t: float) -> Dictionary:
 ## round it ([constant FLOOR_SLOPE], [constant FLOOR_ROUND]) - so the floor never steps.
 static func _floor_at(pop: Dictionary, p: Vector3) -> float:
 	var fl := float(pop.get("floor", (pop["box"] as AABB).position.y)) + CLEAR
-	for o in pop.get("under", []):
+	for o: Variant in pop.get("under", []):
 		var b: AABB = o
 		var out := maxf(maxf(maxf(b.position.x - p.x, p.x - b.end.x), maxf(b.position.z - p.z, p.z - b.end.z)), 0.0)
 		fl = maxf(fl, b.end.y + float(pop["clear"]) - FLOOR_SLOPE * (sqrt(out * out + FLOOR_ROUND * FLOOR_ROUND) - FLOOR_ROUND))
@@ -1356,7 +1356,7 @@ class Air:
 		draft_steady = clampf(float(draft.get("steady", 1.0)), 0.0, 1.0)
 	var _fog_views: Array = []          # [AirFog] of [member fogs], as [method tick] reads them
 	var _burst_mats: Array[ShaderMaterial] = []
-	var _mote_views = null              # [AirMotes] of [member motes], or null: made with the others on the first tick
+	var _mote_views: Variant = null              # [AirMotes] of [member motes], or null: made with the others on the first tick
 	var _drafts := false                # whether a wind carries any of them by its draft
 
 	func has_fog() -> bool:
@@ -1369,9 +1369,9 @@ class Air:
 	func plan(moments: Dictionary) -> void:
 		# what lies where a card comes down goes aside first, and what lies where the wash's cards slide
 		# is shoved by them ([method Drifts.laid])
-		for d in drifts:
+		for d: Variant in drifts:
 			Drifts.laid(d, moments.get("lay", []), moments.get("sweep", []))
-		for b in bursts:
+		for b: Dictionary in bursts:
 			var fx: Dictionary = b["fx"]
 			var mine: Array = Effects.picked(moments.get(String(fx["on"]), []), fx.get("which", "every"))
 			var key := str(mine.map(func(m: Dictionary) -> String: return "%.3f/%.3f/%d" % [float(m["t"]), float(m.get("dur", 0.0)), hash(m.get("path", []))]))
@@ -1404,7 +1404,7 @@ class Air:
 			var v := Winds.velocity_at(wind, t)
 			run = Vector3(c.x, 0.0, c.y)
 			vel = Vector3(v.x, 0.0, v.y)
-		for fv in _fog_views:
+		for fv: Variant in _fog_views:
 			var f: AirFog = fv
 			f.mat.set_shader_parameter("show_time", t)
 			f.mat.set_shader_parameter("carried", run + Effects.fog_run(f.run, t))
@@ -1412,14 +1412,14 @@ class Air:
 			bm.set_shader_parameter("show_time", t)
 			bm.set_shader_parameter("air_carried", run)
 			bm.set_shader_parameter("air_vel", vel)
-		for d in drifts:
+		for d: Variant in drifts:
 			Drifts.tick(d, t)
 		var drafted := Vector3.ZERO
 		if _drafts:
 			var went := Winds.carried_by_breeze(draft_wind, t) * Effects.DRAFT_STEADY * draft_steady \
 				+ Winds.stirred(draft_wind, t) * Effects.DRAFT_GUST
 			drafted = Vector3(went.x, 0.0, went.y) * draft_share
-		for pv in _mote_views:
+		for pv: Variant in _mote_views:
 			var pop: AirMotes = pv
 			if pop.drifting:
 				pop.mat.set_shader_parameter("show_time", t)
@@ -1459,17 +1459,17 @@ class Air:
 	## What [method tick] reads of the fogs, the bursts and the motes, typed: made once, from them as they were built.
 	func _views_made() -> void:
 		_fog_views = []
-		for f in fogs:
+		for f: Variant in fogs:
 			var fv := AirFog.new()
 			fv.mat = (f as Dictionary)["mat"]
 			fv.run = (f as Dictionary)["run"]
 			_fog_views.append(fv)
 		_burst_mats = []
-		for b in bursts:
+		for b: Variant in bursts:
 			_burst_mats.append(((b as Dictionary)["layer"] as Dictionary)["mat"])
 		var out: Array = []
 		_drafts = false
-		for p in motes:
+		for p: Variant in motes:
 			out.append(AirMotes.of(p))
 			_drafts = _drafts or (float((p as Dictionary).get("draft", 0.0)) > 0.0 and not draft_wind.is_empty()
 				and draft_share > 0.0)
@@ -1515,14 +1515,14 @@ class AirMotes:
 		out.mat = layer["mat"]
 		out.mm = layer["mm"]
 		out.each = p["each"]
-		for m in out.each:
+		for m: Variant in out.each:
 			out.colors.append(((m as Dictionary)["color"] as Color).srgb_to_linear())
 		out.speck = String(look["shape"]) == "speck"
 		out.back = float(look.get("back", 0.0))
 		out.wind = p["wind"]
 		out.feels = not out.wind.is_empty() and float(look.get("airspeed", 0.0)) > 0.0
 		p["felt"] = out.felt
-		for l in p["lights"]:
+		for l: Variant in p["lights"]:
 			out.lit[int((l as Dictionary)["mote"])] = (l as Dictionary)["light"]
 		out.glow = float(p["glow"])
 		return out
@@ -1534,10 +1534,10 @@ static func tick_rays(root: Node3D, t: float, levels: Dictionary) -> void:
 	LightShafts.tick(root, t)
 	StageBeams.tick(root, t)
 	var by: Dictionary = root.get_meta("levels", {})
-	for key in by:
+	for key: Variant in by:
 		var lv := clampf(float(levels.get(key, 1.0)), 0.0, 1.0)
 		var row: Dictionary = by[key]
-		for m in (row["mats"] as Array):
+		for m: Variant in (row["mats"] as Array):
 			(m as ShaderMaterial).set_shader_parameter("strength", float(row["strength"]) * lv)
 	if not by.is_empty():
 		for n in root.get_children():

@@ -42,7 +42,7 @@ static func on(act: Dictionary, verb: String, _thing: String, secs: float, geo: 
 		tat[i] = at(geo, dir * (r + fl * 0.5))
 		depth[i] = dep
 	var sp := Gesture.speeds3(here)
-	out["touches"].append({"at": tat, "depth": depth, "push": sweeps(tat, on_, fl * 0.9)})
+	(out["touches"] as Array).append({"at": tat, "depth": depth, "push": sweeps(tat, on_, fl * 0.9)})
 	(out["sound"]["contacts"] as Array).append({"kind": "scratch" if verb == "scratch" else "rub",
 		"on": String(row_of(geo, String(act.get("thing", ""))).get("material", "fur")), "by": tool,
 		"lanes": lanes(here, sp, press)})
@@ -78,7 +78,7 @@ static func cup(act: Dictionary, _verb: String, _thing: String, secs: float, geo
 			here[i] = lis.affine_inverse() * at(geo, dir * (r + fl * 0.5 - dep))
 			tat[i] = at(geo, dir * (r + fl * 0.5))
 			depth[i] = dep
-		out["touches"].append({"at": tat, "depth": depth, "push": sweeps(tat, on_, fl * 0.6)})
+		(out["touches"] as Array).append({"at": tat, "depth": depth, "push": sweeps(tat, on_, fl * 0.6)})
 		(out["sound"]["contacts"] as Array).append({"kind": "cup",
 			"on": String(row_of(geo, String(act.get("thing", ""))).get("material", "fur")), "by": "skin",
 			"lanes": lanes(here, Gesture.speeds3(here), press)})
@@ -115,7 +115,7 @@ static func tap_spot(act: Dictionary, _thing: String, geo: Dictionary, out: Dict
 			* (tp["w"] as PackedFloat32Array)[i]).normalized()
 		tat[i] = at(geo, dir * (r + fl * 0.5))
 		depth[i] = fl * 0.7 * (1.0 - clampf(lift[i] / 0.006, 0.0, 1.0))
-	out["touches"].append({"at": tat, "depth": depth, "push": push})
+	(out["touches"] as Array).append({"at": tat, "depth": depth, "push": push})
 	return {"at": at(geo, d * r), "body": null}
 
 
@@ -132,7 +132,7 @@ func work_tick(t: float, solver: bool) -> void:
 		return
 	by.hold_at(t)
 	var n := _fingers_of(by)
-	for rig in _balls:
+	for rig: Variant in _balls:
 		(rig as PropRig).press_fur(_tv, _pv, n)
 
 
@@ -156,7 +156,7 @@ func _take_view(view: HandsWork.SetView) -> void:
 	var lis: Transform3D = view.geo["listener"]
 	_lis = lis
 	_middle = view.geo.get("fur_c", lis.origin)
-	for k in view.things:
+	for k: Variant in view.things:
 		var row: Dictionary = view.things[k]
 		if String(row.get("kind", "")) == "ball" and view.rigs.has(String(row.get("rig", ""))):
 			_balls.append(view.rigs[String(row["rig"])])
@@ -185,7 +185,7 @@ func _fingers_of(by: HandsWork) -> int:
 			_take_track(slot, tc)
 		var u := by.touch_u[slot]
 		var fade := by.touch_fade[slot]
-		for tr in TRAIL:
+		for tr: Variant in TRAIL:
 			var uu := u - float(tr[0])
 			if uu < 0.0:
 				continue
@@ -199,7 +199,7 @@ func _fingers_of(by: HandsWork) -> int:
 			if across.length() < 1e-5:
 				across = _lis.basis.y.cross(nrm)
 			across = across.normalized()
-			for f in [-1.0, 0.0, 1.0]:
+			for f: Variant in [-1.0, 0.0, 1.0]:
 				if _tv.size() >= Props.TOUCH_MOST:
 					break
 				var at: Vector3 = p + across * f * FINGER

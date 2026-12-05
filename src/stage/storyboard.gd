@@ -40,24 +40,23 @@ const MIN_ENTRY := 0.5
 
 ## The fields, as data: what a storyboard, an entry, a stage's camera, an actor and a span can say. The
 ## editor builds its rows from these ([SchemaForm]), so a field added here can be set. A row: `label`,
-## `type`, `default` (what an absent key means; an absent key is not written), `blurb`, and for a number
-## `min` / `max` / `step`, for a choice `options`. Types: `bool`, `enum`, `float`, `int`, `text`, `num` (a
-## number, or a sampled `[lo, hi]` range), `vec3` (three of those), `scene`, `targets` (actor ids, none
-## meaning all).
+## `type` (a [Types] name), `default` (what an absent key means; an absent key is not written), `blurb`, and for a
+## number `min` / `max` / `step` where they are not its type's, for a choice `options`. A `sampled` is a number or a
+## sampled `[lo, hi]` range, a `vec3` three of those, a `targets` actor ids (none meaning all).
 ##
 ## The choices are written out here rather than read off the registries that own them, because this file
 ## names no autoload and so loads under `--script`; `tests/timeline/storyboard_editor_check.gd` holds each
 ## list to its registry (GhostScene.BEHAVIORS, Shots.REGISTRY, Cast, Actions, Track).
 const BOARD := {
-	"loop": {"label": "Loop", "type": "bool", "default": true,
+	"loop": {"label": "Loop", "type": "toggle", "default": true,
 		"blurb": "At the end, start again from the first entry. Off, the show follows the song instead: it holds its last entry, or cycles the tail, and rolls back to the top when the song does."},
-	"bookend": {"label": "Fades in and out", "type": "bool", "default": true,
+	"bookend": {"label": "Fades in and out", "type": "toggle", "default": true,
 		"blurb": "The whole show comes up from black at its start and goes down to black at its end. Off, it is there from its first frame to its last (a cartoon that loops, a show a screen comes on in the middle of)."},
-	"transition": {"label": "Transition", "type": "enum", "options": ["cut", "dip", "fade"], "default": "cut",
+	"transition": {"label": "Transition", "type": "choice", "options": ["cut", "dip", "fade"], "default": "cut",
 		"blurb": "How one entry gives way to the next unless the entry says otherwise: a hard cut, a dip through black, or a crossfade. Two entries that can morph always do."},
-	"sensitivity": {"label": "Tempo", "type": "float", "min": 0.05, "max": 20.0, "step": 0.05, "default": 1.0,
+	"sensitivity": {"label": "Tempo", "type": "number", "min": 0.05, "max": 20.0, "step": 0.05, "default": 1.0,
 		"blurb": "The story's pace. Higher is faster: every hold shrinks and every entry's timeline is compressed with it, so each event still lands. What an actor does on its own never speeds up."},
-	"elastic": {"label": "Elastic", "type": "float", "min": 0.0, "max": 0.9, "step": 0.01, "default": 0.0,
+	"elastic": {"label": "Elastic", "type": "fraction", "max": 0.9, "default": 0.0,
 		"blurb": "How far a stage's timeline breathes with the song: a loud passage runs it faster, a quiet one slower, the total unchanged. 0 keeps it even."},
 }
 ## What every entry says. Beside these, `set`: what the entry tells its scene, by the scene's own settings
@@ -67,16 +66,16 @@ const BOARD := {
 const ENTRY := {
 	"scene": {"label": "Scene", "type": "scene", "default": "",
 		"blurb": "What is on screen. Stage is the one made of data: its actors and what they do are written in the entry itself."},
-	"behavior": {"label": "Motion", "type": "enum", "options": ["static", "drift", "fluid"], "default": "drift",
+	"behavior": {"label": "Motion", "type": "choice", "options": ["static", "drift", "fluid"], "default": "drift",
 		"blurb": "How the scene moves: held still, drifting as one, or every part moving on its own."},
-	"shot": {"label": "Shot", "type": "enum", "options": ["", "centered", "offset", "push_in", "pull_back", "pan", "canted"],
+	"shot": {"label": "Shot", "type": "choice", "options": ["", "centered", "offset", "push_in", "pull_back", "pan", "canted"],
 		"default": "",
 		"blurb": "How the camera frames it. Left unset, one that suits the scene is drawn from the entry's seed."},
-	"seed": {"label": "Seed", "type": "int", "default": null,
+	"seed": {"label": "Seed", "type": "whole", "default": null,
 		"blurb": "Pins everything the scene rolls - its colors, its shapes, each sampled range. Unset, it comes from the song and the entry's place in the list."},
-	"transition": {"label": "Leaves by", "type": "enum", "options": ["", "cut", "dip", "fade"], "default": "",
+	"transition": {"label": "Leaves by", "type": "choice", "options": ["", "cut", "dip", "fade"], "default": "",
 		"blurb": "How this entry gives way to the next. Unset, the storyboard's own transition."},
-	"sensitivity": {"label": "Tempo", "type": "float", "min": 0.05, "max": 20.0, "step": 0.05, "default": null,
+	"sensitivity": {"label": "Tempo", "type": "number", "min": 0.05, "max": 20.0, "step": 0.05, "default": null,
 		"blurb": "This entry's own pace. Unset, the storyboard's."},
 }
 ## How long an entry stays, one of three ways ([method timing_of]): a fixed time, until the music gives a
@@ -90,44 +89,44 @@ const TIMINGS := {
 		"blurb": "A scene that plays once ends itself; one that loops leaves on a beat."},
 }
 const TIMING_FIELDS := {
-	"hold": {"label": "Seconds", "type": "float", "min": 0.5, "max": 600.0, "step": 0.1, "default": 8.0,
+	"hold": {"label": "Seconds", "type": "seconds", "min": 0.5, "max": 600.0, "default": 8.0,
 		"blurb": "How long the entry stays."},
-	"exit": {"label": "Cue", "type": "enum", "options": ["beat", "movement", "lull"], "default": "beat",
+	"exit": {"label": "Cue", "type": "choice", "options": ["beat", "movement", "lull"], "default": "beat",
 		"blurb": "What the entry leaves on: a beat, a change of section, or a drop into quiet."},
-	"min_hold": {"label": "At least", "type": "float", "min": 0.5, "max": 600.0, "step": 0.1, "default": null,
+	"min_hold": {"label": "At least", "type": "seconds", "min": 0.5, "max": 600.0, "default": null,
 		"blurb": "The entry never leaves sooner than this many seconds."},
-	"max_hold": {"label": "At most", "type": "float", "min": 0.5, "max": 600.0, "step": 0.1, "default": null,
+	"max_hold": {"label": "At most", "type": "seconds", "min": 0.5, "max": 600.0, "default": null,
 		"blurb": "The entry leaves by this many seconds even if no cue came."},
 }
 ## A `stage` entry's own keys, beside the ones every entry has.
 const STAGE := {
-	"carry": {"label": "Carry", "type": "bool", "default": true,
+	"carry": {"label": "Carry", "type": "toggle", "default": true,
 		"blurb": "Actors with the same id as the entry before carry on across the cut - the same body, pose and gaze. Off, the entry opens on a clean cut."},
-	"elastic": {"label": "Elastic", "type": "float", "min": 0.0, "max": 0.9, "step": 0.01, "default": null,
+	"elastic": {"label": "Elastic", "type": "fraction", "max": 0.9, "default": null,
 		"blurb": "This entry's own breathing with the song. Unset, the storyboard's."},
 }
 const CAMERA := {
 	"eye": {"label": "Eye", "type": "vec3", "default": [0, 0, 4.0], "blurb": "Where the camera stands."},
 	"look": {"label": "Looks at", "type": "vec3", "default": [0, 0, 0], "blurb": "The point it faces."},
-	"fov": {"label": "Field of view", "type": "num", "min": 10.0, "max": 120.0, "step": 1.0, "default": 48.0,
+	"fov": {"label": "Field of view", "type": "sampled", "min": 10.0, "max": 120.0, "step": 1.0, "default": 48.0,
 		"blurb": "In degrees: wider takes in more and deepens the perspective."},
 }
 ## What every actor says, whatever its kind; a kind's own fields are [constant Cast.PARAMS].
 const ACTOR := {
 	"id": {"label": "Name", "type": "text", "default": "",
 		"blurb": "What the timeline calls this actor. One name, one body: the same name in the next stage entry is the same actor, carried across."},
-	"kind": {"label": "Kind", "type": "enum", "options": ["eye", "prism", "swarm", "puppet", "backdrop"], "default": "eye",
+	"kind": {"label": "Kind", "type": "choice", "options": ["eye", "prism", "swarm", "puppet", "backdrop"], "default": "eye",
 		"blurb": "What it is."},
 	"at": {"label": "Place", "type": "vec3", "default": [0, 0, 0],
 		"blurb": "Where it stands: right, up and toward the camera. With the camera at its default, 0.62 to either side are the two side-by-side places."},
-	"hidden": {"label": "Starts hidden", "type": "bool", "default": false,
+	"hidden": {"label": "Starts hidden", "type": "toggle", "default": false,
 		"blurb": "It is there but unseen until something on the timeline reveals it."},
-	"seed": {"label": "Seed", "type": "int", "default": null,
+	"seed": {"label": "Seed", "type": "whole", "default": null,
 		"blurb": "Pins what this actor rolls for itself. Unset, it comes from the entry's seed."},
 }
 ## What every span says; a verb's own settings are [constant Actions.ARGS].
 const SPAN := {
-	"action": {"label": "Does", "type": "enum", "default": "set",
+	"action": {"label": "Does", "type": "choice", "default": "set",
 		"options": ["look", "blink", "arrive", "sprout", "split", "crystallize", "tremble", "burst", "lock",
 			"desync", "hold_still", "sway", "counterflow", "specialize", "form", "leave", "gather", "fly", "helix_split",
 			"lane_jump", "set", "ramp", "pulse", "flash", "move", "pose", "talk", "face", "strike", "hit", "hop", "shake", "fx",
@@ -136,13 +135,13 @@ const SPAN := {
 		"blurb": "What happens."},
 	"target": {"label": "Who", "type": "targets", "default": null,
 		"blurb": "The actors it happens to. None chosen means everyone on the stage."},
-	"ease": {"label": "Ease", "type": "enum", "options": ["smooth", "linear", "in", "out", "spike"], "default": "smooth",
+	"ease": {"label": "Ease", "type": "choice", "options": ["smooth", "linear", "in", "out", "spike"], "default": "smooth",
 		"blurb": "The shape of its progress across the window. A verb with phases of its own wants linear."},
-	"on": {"label": "Waits for", "type": "enum", "options": ["", "beat", "movement", "lull"], "default": "",
+	"on": {"label": "Waits for", "type": "choice", "options": ["", "beat", "movement", "lull"], "default": "",
 		"blurb": "A cue in the music the span waits for once its time has come, so a drop lands on the drop."},
-	"by": {"label": "No later than", "type": "float", "min": 0.0, "max": 30.0, "step": 0.1, "default": 1.5,
+	"by": {"label": "No later than", "type": "seconds", "max": 30.0, "default": 1.5,
 		"blurb": "Seconds it waits for that cue before going anyway."},
-	"sustain": {"label": "Keeps on", "type": "bool", "default": false,
+	"sustain": {"label": "Keeps on", "type": "toggle", "default": false,
 		"blurb": "After its window closes it carries on at full strength for the rest of the entry, instead of finishing."},
 }
 
@@ -199,10 +198,10 @@ static func from_data(data: Variant, where: String, fallback_name := "", path :=
 	# A top-level `elastic` (the music-breathing timeline clock, see scenes/stage.gd) stamps into every
 	# entry that does not set its own, so one number tunes the show.
 	if expanded.has("elastic"):
-		for e in expanded["sequence"]:
+		for e: Variant in expanded["sequence"]:
 			if not (e as Dictionary).has("elastic"):
 				e["elastic"] = expanded["elastic"]
-		for e in expanded.get("tail", []):
+		for e: Variant in expanded.get("tail", []):
 			if not (e as Dictionary).has("elastic"):
 				e["elastic"] = expanded["elastic"]
 
@@ -222,7 +221,7 @@ static func from_data(data: Variant, where: String, fallback_name := "", path :=
 ## (an empty one is a storyboard with nothing written in it yet: the seed chooses).
 static func own_block(data: Dictionary) -> Dictionary:
 	var out := {}
-	for k in KEYS:
+	for k: Variant in KEYS:
 		if data.has(k):
 			out[k] = data[k]
 	if not (out.get("sequence") is Array):
@@ -243,10 +242,10 @@ static func timing_of(entry: Dictionary) -> String:
 static func with_timing(entry: Dictionary, timing: String) -> Dictionary:
 	var out := entry.duplicate(true)
 	var keep: Array = (TIMINGS.get(timing, TIMINGS["own"]) as Dictionary)["keys"]
-	for k in TIMING_FIELDS:
+	for k: Variant in TIMING_FIELDS:
 		if out.has(k) and not keep.has(k):
 			out.erase(k)
-	for k in keep:
+	for k: Variant in keep:
 		var d: Variant = (TIMING_FIELDS[k] as Dictionary)["default"]
 		if not out.has(k) and d != null:
 			out[k] = d
@@ -272,7 +271,7 @@ static func schedule(sequence: Array, sensitivity: float, unauthored: float) -> 
 	var starts: Array = []
 	var lengths: Array = []
 	var acc := 0.0
-	for item in sequence:
+	for item: Variant in sequence:
 		starts.append(acc)
 		var n := entry_length(item as Dictionary, sensitivity, unauthored) if item is Dictionary else MIN_ENTRY
 		lengths.append(n)
@@ -305,9 +304,9 @@ static func timeline(data: Dictionary, unauthored := 8.0) -> Dictionary:
 		var g := Timeline.group("entry-%d" % (i + 1), "%d. %s" % [i + 1, String(e.get("scene", "?")).replace("_", " ")],
 			float(sched["starts"][i]), length, "verb")
 		if String(e.get("scene", "")) == "stage":
-			for c in e.get("cast", []) if e.get("cast") is Array else []:
+			for c: Variant in e.get("cast", []) if e.get("cast") is Array else []:
 				if c is Dictionary:
-					g["lanes"].append({"id": String((c as Dictionary).get("id", "")),
+					(g["lanes"] as Array).append({"id": String((c as Dictionary).get("id", "")),
 						"label": String((c as Dictionary).get("id", "")), "items": []})
 			var track: Dictionary = e.get("track", {}) if e.get("track") is Dictionary else {}
 			var scale := length / maxf(0.05, float(track.get("nominal", 8.0)))
@@ -322,7 +321,7 @@ static func timeline(data: Dictionary, unauthored := 8.0) -> Dictionary:
 					maxf(t1 - t0, 0.0) * scale, ["sequence", i, "track", "spans", j]))
 	# ...and its flags ([StageKeys]): each key a flag in lane "camera" on the `time` engine (a pure
 	# function of the entry's time, seekable, as a verb is not), with its ease and its seconds
-			for k in StageKeys.sanitize(track.get("keys", []))["keys"]:
+			for k: Variant in StageKeys.sanitize(track.get("keys", []))["keys"]:
 				var kd: Dictionary = k
 				var flag := Timeline.item("key-%d" % (int(kd["index"]) + 1), StageKeys.key_name(kd), float(kd["at"]) * scale, 0.0,
 					["sequence", i, "track", "keys", int(kd["index"])], "time")
@@ -379,7 +378,7 @@ static func to_json(data: Dictionary) -> String:
 static func whole(v: Variant) -> Variant:
 	if v is Dictionary:
 		var out := {}
-		for k in v:
+		for k: Variant in v:
 			out[k] = whole(v[k])
 		return out
 	if v is Array:
@@ -430,12 +429,12 @@ static func sample(v: Variant, rng: RandomNumberGenerator) -> Variant:
 			if a.size() == 2 and _is_num(a[0]) and _is_num(a[1]):
 				return rng.randf_range(float(a[0]), float(a[1]))
 			var out := []
-			for it in a:
+			for it: Variant in a:
 				out.append(sample(it, rng))
 			return out
 		TYPE_DICTIONARY:
 			var d := {}
-			for k in v:
+			for k: Variant in v:
 				d[k] = sample(v[k], rng)
 			return d
 		_:
@@ -486,7 +485,7 @@ static func _expand(node: Variant, defs: Dictionary, depth: int, ctx: Dictionary
 					ctx.error = "def '%s' must be a map to merge extra keys over it" % key
 					return node
 				var out: Dictionary = (frag as Dictionary).duplicate(true)
-				for k in d:
+				for k: Variant in d:
 					if k == "use":
 						continue
 					var val: Variant = _expand(d[k], defs, depth, ctx)
@@ -496,12 +495,12 @@ static func _expand(node: Variant, defs: Dictionary, depth: int, ctx: Dictionary
 						out[k] = val
 				return out
 			var plain := {}
-			for k in d:
+			for k: Variant in d:
 				plain[k] = _expand(d[k], defs, depth, ctx)
 			return plain
 		TYPE_ARRAY:
 			var arr := []
-			for it in node:
+			for it: Variant in node:
 				arr.append(_expand(it, defs, depth, ctx))
 			return arr
 		_:
@@ -511,7 +510,7 @@ static func _expand(node: Variant, defs: Dictionary, depth: int, ctx: Dictionary
 # Deep merge: `over`'s keys win; nested maps merge recursively; arrays replace whole.
 static func _merge(base: Dictionary, over: Dictionary) -> Dictionary:
 	var out := base.duplicate(true)
-	for k in over:
+	for k: Variant in over:
 		if out.has(k) and typeof(out[k]) == TYPE_DICTIONARY and typeof(over[k]) == TYPE_DICTIONARY:
 			out[k] = _merge(out[k], over[k])
 		else:
@@ -548,7 +547,7 @@ static func _validate_entry(entry: Variant, where: String) -> String:
 	var e: Dictionary = entry
 	if String(e.get("scene", "")).is_empty():
 		return where + " is missing 'scene'"
-	for k in ["hold", "min_hold", "max_hold", "sensitivity", "elastic"]:
+	for k: Variant in ["hold", "min_hold", "max_hold", "sensitivity", "elastic"]:
 		if e.has(k) and not _is_num(e[k]):
 			return "%s.%s must be a number" % [where, k]
 	if String(e["scene"]) == "stage":
@@ -592,7 +591,7 @@ static func _validate_stage(e: Dictionary, where: String) -> String:
 				return sw + " is missing 'action'"
 			if not (sd.has("at") or sd.has("from")):
 				return sw + " needs 'at' or 'from'"
-			for k in ["at", "from", "to", "by"]:
+			for k: Variant in ["at", "from", "to", "by"]:
 				if sd.has(k) and not _is_num(sd[k]):
 					return "%s.%s must be a number (seconds of the track's nominal)" % [sw, k]
 	return ""

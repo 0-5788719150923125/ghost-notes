@@ -183,7 +183,7 @@ func stop(feed: EpisodeFeed) -> void:
 ## Land what ended, each refresh: kept, handed on to the job after it ([method _after]), tried once more,
 ## or stopped on with why.
 func tick() -> void:
-	for dir in _jobs.keys():
+	for dir: Variant in _jobs.keys():
 		var job: Dictionary = _jobs[dir]
 		var id := String(job["id"])
 		var st := AgentJobs.state(id)

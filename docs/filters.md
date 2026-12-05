@@ -13,7 +13,7 @@ The registry order is the pipeline order, top to bottom, and cannot be read off 
 
 The fisheye moves the picture under everything that maps the frame to it: a click on the stage goes through `lens` (`Director.pick`), and a thing drawn into the stage that must read straight (the opening's title) is laid with `shaders/fisheye_straight.gdshader`, told the amount by its format.
 
-Adding a filter is a row of `REGISTRY`, a `u_<key>` uniform and a block in `shaders/stage_filter.gdshader`; the controls are built off the registry. A key with no matching uniform is a silent no-op in `set_shader_parameter`; the test reads the shader source and fails on it.
+Adding a filter is a row of `REGISTRY`, a `u_<key>` uniform, a block in `shaders/stage_filter.gdshader` and a property of the `look` facet keyed alike, its label and default the row's (`data/facets/look.json`, the Look card's rows; tests/show/facet_card_check.gd holds them equal). A key with no matching uniform is a silent no-op in `set_shader_parameter`; the test reads the shader source and fails on it.
 
 Source: [src/show/filters.gd](../src/show/filters.gd)
 

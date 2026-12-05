@@ -26,7 +26,7 @@ static func material(tex: Texture2D, tint: Color, opts: Dictionary) -> ShaderMat
 	if tex != null:
 		m.set_shader_parameter("face", tex)
 	m.set_shader_parameter("tint", tint)
-	for k in opts:
+	for k: Variant in opts:
 		m.set_shader_parameter(String(k), opts[k])
 	return m
 

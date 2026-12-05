@@ -30,7 +30,7 @@ static func of(mesh: Mesh) -> PackedVector3Array:
 			verts[i] = verts[i].snappedf(WELD)
 		var index: Variant = arrays[Mesh.ARRAY_INDEX]
 		if index is PackedInt32Array and not (index as PackedInt32Array).is_empty():
-			for i in index:
+			for i: int in index:
 				out.append(verts[i])
 		else:
 			out.append_array(verts)

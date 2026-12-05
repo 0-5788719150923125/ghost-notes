@@ -46,7 +46,7 @@ static func request(key: String, url: String) -> String:
 static func busy(key: String) -> bool:
 	if String(_cur.get("key", "")) == key:
 		return true
-	for q in _queue:
+	for q: Variant in _queue:
 		if String((q as Dictionary)["key"]) == key:
 			return true
 	return false

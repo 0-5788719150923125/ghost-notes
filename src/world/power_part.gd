@@ -29,7 +29,7 @@ func _take_settings() -> void:
 	_breaker_at = float(setting("at"))
 	_fade = float(setting("fade"))
 	_battery = PackedStringArray()
-	for k in setting("battery"):
+	for k: Variant in setting("battery"):
 		_battery.append(String(k))
 
 
@@ -180,11 +180,11 @@ func pose(t: float) -> void:
 	if not _settings_taken:
 		_take_settings()
 	var battery := _battery
-	for k in _rigs:
+	for k: Variant in _rigs:
 		if String(k) in battery:
 			continue
 		(_rigs[k] as PropRig).set_power(maxf(now, float(format.asked("film_power", [String(k)], 0.0))))
-	for card in _cards:
+	for card: Variant in _cards:
 		if card != null and (card as MeshInstance3D).material_override is StandardMaterial3D:
 			((card as MeshInstance3D).material_override as StandardMaterial3D).emission_energy_multiplier = _card_glow * now
 

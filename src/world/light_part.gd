@@ -107,7 +107,7 @@ func relight(painting: Texture2D) -> void:
 ## In fog, a light is seen ([param foggy]): the lamp's beam and every flame's glow scatter in it, shafts and halos.
 func fog(foggy: bool) -> void:
 	lamp.light_volumetric_fog_energy = 1.6 if foggy else 1.0
-	for l in lights:
+	for l: Variant in lights:
 		((l as Dictionary)["light"] as OmniLight3D).light_volumetric_fog_energy = 2.0 if foggy else 1.0
 	if rig._rig != null:
 		rig._rig.set_fog(foggy)

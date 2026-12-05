@@ -129,7 +129,7 @@ func capture() -> Dictionary:
 func apply(cfg: Dictionary) -> void:
 	var was := String(_knobs["id"])
 	_knobs = KNOBS.duplicate(true)
-	for k in KNOBS:
+	for k: Variant in KNOBS:
 		if cfg.has(k):
 			_knobs[k] = String(cfg[k])
 	if not TextGen.has(String(_knobs["writer"])):
@@ -158,7 +158,7 @@ func _show_renderer() -> void:
 		_renderer.select(ActorSteps.RENDERERS.keys().find(r))
 		_syncing = false
 	_steps.show_only(func(step: String) -> bool: return ActorSteps.serves(step, r) and ActorSteps.of_kind(step, "actor"))
-	for k in ActorSteps.SETTINGS if _settings != null else {}:
+	for k: Variant in ActorSteps.SETTINGS if _settings != null else {}:
 		_settings.show_row(k, ActorSteps.setting_serves(String(k), r))
 	if _library_head != null:
 		_library_head.visible = r == "2d"
@@ -315,7 +315,7 @@ func likeness_status() -> Dictionary:
 		return {"ready": true, "busy": busy, "said": ""}
 	var missing := PackedStringArray()
 	var sid := _actor.chosen_set()
-	for step in ActorSteps.plays(renderer()):
+	for step: Variant in ActorSteps.plays(renderer()):
 		var scope := ("s:" + sid) if ActorSteps.per(String(step)) == "set" else ""
 		if sid.is_empty() or _actor.state_of(String(step), scope) == "missing":
 			missing.append(String(Registry.field(ActorSteps.REGISTRY, step, "label", step)).to_lower())
@@ -351,7 +351,7 @@ func _read_pictures() -> void:
 	var asked: Array = _pics_loading.map(func(w: Array) -> Array: return [String(w[1]), w[2]])
 	_pics_task = WorkerThreadPool.add_task(func() -> void:
 		var got := {}
-		for a in asked:
+		for a: Variant in asked:
 			var path := String(a[0])
 			if got.has(path) or not FileAccess.file_exists(path):
 				continue
@@ -370,7 +370,7 @@ func _take_pictures() -> void:
 		return
 	WorkerThreadPool.wait_for_task_completion(_pics_task)
 	_pics_task = -1
-	for w in _pics_loading:
+	for w: Variant in _pics_loading:
 		var img: Variant = _pics_found.get(String(w[1]))
 		if is_instance_valid(w[0]) and img is Image:
 			(w[0] as TextureRect).texture = ImageTexture.create_from_image(img)
@@ -401,13 +401,13 @@ func _fill_sets() -> void:
 	var chosen := _actor.chosen_set()
 	# the sets worth a row: a quarter minute usable (or the one in use), at most a dozen
 	var shown: Array = []
-	for s in _actor.sets():
+	for s: Variant in _actor.sets():
 		if float((s as Dictionary).get("usable", 0.0)) >= 0.25 or String((s as Dictionary).get("id", "")) == chosen:
 			shown.append(s)
 	shown = shown.slice(0, 12)
 	# a set's being built changes only with its stamps: their file's time and size, not every step's state
 	var key := chosen + "|"
-	for s in shown:
+	for s: Dictionary in shown:
 		var stamps := _actor.set_dir(String(s.get("id", ""))).path_join(ActorFolder.STAMPS)
 		key += "%s:%s:%s:%s;" % [s.get("id", ""), s.get("usable", 0), s.get("look", ""),
 			"%d|%d" % [FileAccess.get_modified_time(stamps), FileAccess.get_size(stamps)] if FileAccess.file_exists(stamps)
@@ -417,7 +417,7 @@ func _fill_sets() -> void:
 	_sets_seen = key
 	for c in _sets_box.get_children():
 		c.queue_free()
-	for s in shown:
+	for s: Variant in shown:
 		var d: Dictionary = s
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
@@ -509,7 +509,7 @@ func _fill_stills() -> void:
 	for k in stills.size():
 		if not order.has(k):
 			order.append(k)
-	for k in order:
+	for k: Variant in order:
 		var d: Dictionary = stills[k]
 		var col := VBoxContainer.new()
 		col.add_theme_constant_override("separation", 0)
@@ -546,7 +546,7 @@ func _fill_library() -> void:
 	if not sid.is_empty():
 		files.append(_actor.set_dir(sid).path_join("library.json"))
 	var key := sid
-	for f in files:
+	for f: Variant in files:
 		key += "|%d" % (FileAccess.get_modified_time(f) if FileAccess.file_exists(f) else 0)
 	if key == _library_seen:
 		return
@@ -555,7 +555,7 @@ func _fill_library() -> void:
 	var l: Variant = ActorFolder.json_at(files[3]) if files.size() > 3 else null
 	if l is Dictionary:
 		var sounds := {}
-		for m in (l as Dictionary).get("mouths", []):
+		for m: Variant in (l as Dictionary).get("mouths", []):
 			sounds[String((m as Dictionary)["class"])] = true
 		parts.append("%d mouths for %d sounds, %d eyes closing - each a real frame of theirs" % [
 			((l as Dictionary).get("mouths", []) as Array).size(), sounds.size(),
@@ -564,7 +564,7 @@ func _fill_library() -> void:
 	if v is Dictionary:
 		var from_caps := 0
 		var cl: Dictionary = (v as Dictionary).get("classes", {})
-		for k in cl:
+		for k: Variant in cl:
 			if String((cl[k] as Dictionary).get("from", "")) == "words":
 				from_caps += 1
 		var shows := float((v as Dictionary).get("words_show", -1.0))
@@ -589,7 +589,7 @@ func _fill_library() -> void:
 	var mo: Variant = ActorFolder.read_kept(files[1])
 	if mo is Dictionary:
 		var rows := 0
-		for r in (mo as Dictionary).get("runs", []):
+		for r: Variant in (mo as Dictionary).get("runs", []):
 			rows += ((r as Dictionary).get("rows", []) as Array).size()
 		parts.append("%d minutes of their head's own motion; they blink about %d times a minute" % [
 			int(round(rows / maxf(1.0, float((mo as Dictionary).get("rate", 5.0))) / 60.0)),
@@ -664,7 +664,7 @@ func _build() -> void:
 	_renderer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_renderer.fit_to_longest_item = false
 	var tips := PackedStringArray()
-	for key in ActorSteps.RENDERERS:
+	for key: Variant in ActorSteps.RENDERERS:
 		_renderer.add_item(String(Registry.label(ActorSteps.RENDERERS, key)))
 		tips.append("%s: %s" % [Registry.label(ActorSteps.RENDERERS, key), Registry.blurb(ActorSteps.RENDERERS, key)])
 	_renderer.tooltip_text = ("How they are drawn on this note. Each has steps of its own; the steps they share are "

@@ -175,7 +175,7 @@ static func _beat(seed: int, n: int, long: Vector3) -> Dictionary:
 	var s := hash([seed, n, "beat"])
 	var pick := Hands.share(s, 1)
 	var row: Dictionary = {}
-	for key in BEATS:
+	for key: Variant in BEATS:
 		row = BEATS[key]
 		pick -= float(row["share"])
 		if pick <= 0.0:

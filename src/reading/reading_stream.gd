@@ -301,7 +301,7 @@ func plan(body: String) -> void:
 	_head_plan = {}
 	_head_words = -1
 	chunks = made["chunks"]
-	for c in chunks:
+	for c: Variant in chunks:
 		var who := String((c as Dictionary).get("speaker", ""))
 		if not _voices.has(who):
 			_voices.append(who)
@@ -314,7 +314,7 @@ func plan(body: String) -> void:
 	_real.resize(chunks.size())
 	_real.fill(-1.0)
 	_bar_outro = maxf(0.0, Director.outro_hold)
-	for who in _measured:
+	for who: Variant in _measured:
 		var m: Vector2 = _measured[who]
 		if m.y > PRIOR_SECONDS:
 			_measured[who] = m * (PRIOR_SECONDS / m.y)
@@ -355,7 +355,7 @@ func _reset_playback() -> void:
 	if not _dial.is_empty():
 		Delivery.apply_fx(fx, _dial)
 	_dial = {}
-	for l in _landing:
+	for l: Variant in _landing:
 		_left.append(int((l as Dictionary)["task"]))
 	_landing = []
 	_wet = PackedVector2Array()
@@ -598,7 +598,7 @@ func _ratio(who: String) -> float:
 	if m.y >= 1.0:
 		return m.x / m.y
 	var all := Vector2.ZERO
-	for v in _measured.values():
+	for v: Variant in _measured.values():
 		all += v as Vector2
 	return all.x / all.y if all.y >= 1.0 else 1.0
 
@@ -660,7 +660,7 @@ func _buffered_seconds() -> float:
 ## to make is pulled in whole, and lands at once when that one does.
 func _ready_seconds() -> float:
 	var n := 0
-	for t in _ready_takes:
+	for t: Variant in _ready_takes:
 		n += ((t as Dictionary).get("pcm", PackedFloat32Array()) as PackedFloat32Array).size()
 	return float(n) / float(maxi(panel._sr, 1))
 
@@ -687,7 +687,7 @@ func yield_host() -> void:
 	if _req_chunk.is_empty():
 		return
 	var first := chunks.size()
-	for id in _req_chunk:
+	for id: Variant in _req_chunk:
 		first = mini(first, int((_req_chunk[id] as Dictionary)["idx"]))
 	_let_go()
 	_next_to_request = mini(_next_to_request, first)
@@ -695,7 +695,7 @@ func yield_host() -> void:
 	for i in range(_ready_takes.size() - 1, -1, -1):
 		if int(_ready_takes[i]["index"]) >= first:
 			_ready_takes.remove_at(i)
-	for l in _landing:
+	for l: Variant in _landing:
 		if int(l["index"]) >= first:
 			l["epoch"] = -1
 
@@ -1035,7 +1035,7 @@ func tick(delta: float) -> void:
 			var kept := Spectrum.steadied(_base, base, _base_doubted)
 			_base = kept[0]
 			_base_doubted = kept[1]
-		panel.subtitles.time_base = _base
+		panel.subtitles.set(&"time_base", _base)
 
 		# The window has to be topped up as it drains, not only on chunk arrival (which stops at the buffer bound).
 	if not chunks.is_empty() and _next_to_request < chunks.size():
@@ -1177,9 +1177,9 @@ func _notification(what: int) -> void:
 		return
 	if not _fx_task.is_empty():
 		Workers.release(int(_fx_task["task"]))
-	for l in _landing:
+	for l: Variant in _landing:
 		Workers.release(int((l as Dictionary)["task"]))
-	for t in _left:
+	for t: Variant in _left:
 		Workers.release(int(t))
 
 

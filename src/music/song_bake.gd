@@ -280,7 +280,7 @@ func _sing_next() -> void:
 	_asking_i = int(q["l"])
 	var line: Dictionary = _lines[_asking_i]
 	var left := 0
-	for t in _takes:
+	for t: Variant in _takes:
 		if t == null:
 			left += 1
 	var who := String((line["voice"] as Dictionary).get("role", ""))
@@ -294,7 +294,7 @@ func _sing_next() -> void:
 func _on_sung(id: int, msg: Dictionary) -> void:
 	if id == _listing:
 		_listing = -1
-		for v in msg.get("voices", []):
+		for v: Dictionary in msg.get("voices", []):
 			if v is Dictionary and String((v as Dictionary).get("backend", "")) == "kokoro" \
 				and (v as Dictionary).get("readers") is Array:
 				VoiceReaders.offer(String(v["id"]), v["readers"], String(v.get("readers_about", "")))
@@ -330,7 +330,7 @@ func _on_host_failed(stage: String, why: String) -> void:
 func _render() -> void:
 	# takes no line of this score names any more go: every change to a line leaves its last take behind otherwise
 	var named := {}
-	for t in _takes:
+	for t: Variant in _takes:
 		if t != null:
 			named[String((t as Dictionary)["wav"]).get_file().get_basename()] = true
 	var dir := _folder.path_join("takes")
@@ -435,7 +435,7 @@ static func words_of(score: Dictionary) -> Array:
 	lines.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["phrase"]["at"]) < float(b["phrase"]["at"]))
 	for k in lines.size():
 		var p: Dictionary = lines[k]["phrase"]
-		for w in p["words"]:
+		for w: Variant in p["words"]:
 			var notes: Array = w["notes"]
 			if notes.is_empty():
 				continue
@@ -455,7 +455,7 @@ static func grid_of(score: Dictionary) -> Dictionary:
 	for k in int(score.get("bars", 0)) * meter:
 		beats.append(start + k * beat)
 	var secs := PackedFloat32Array()
-	for sec in score.get("sections", []):
+	for sec: Variant in score.get("sections", []):
 		secs.append(float(sec["start"]))
 	return {"beats": beats, "bar": meter, "beat": beat, "sections": secs}
 
@@ -470,7 +470,7 @@ static func seed_of(score: Dictionary) -> int:
 ## the score's voice it is of, `key` that voice's part, `id` "key:i"); a line its section's lead has `lead` on its phrase.
 static func lines_of(score: Dictionary) -> Array:
 	var out: Array = []
-	for v in score.get("voices", []):
+	for v: Variant in score.get("voices", []):
 		if not (v is Dictionary) or (v as Dictionary).is_empty() or bool((v as Dictionary).get("mute", false)):
 			continue
 		var key := String((v as Dictionary).get("key", "vocal"))
