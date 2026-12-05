@@ -2,7 +2,7 @@ extends RefCounted
 class_name Hands
 
 ## Hands - how a hand moves a thing (next/table_physics.md). Nobody is in the chair, but what moves moves as if held. Every move
-## [CardsWork] plays is shaped here, from what the study of reaching has measured, each with a share of its own drawn from its
+## [WorkActs] plays is shaped here, from what the study of reaching has measured, each with a share of its own drawn from its
 ## act's seed - no two alike, every one a function of its act's time:
 ##
 ##   - minimum jerk in time (Flash and Hogan, 1985), skewed so a thing slows longer into a careful placing than it took to leave
@@ -15,7 +15,7 @@ class_name Hands
 ##     move still begins and ends exactly where it was sent;
 ##   - a round is never the same twice: a stir's or a grind's pace, radius and middle wander a little.
 ##
-## Pure functions of their arguments: [CardsWork] and its checker, the physics' bake and a picture all get the same move.
+## Pure functions of their arguments: [WorkActs] and its checker, the physics' bake and a picture all get the same move.
 
 ## The peak of a move's speed comes early by this much ([method timing]: a warp of time, 0 for the textbook's even
 ## minimum jerk) - a peak at 44% of the move, the slower half spent placing it.

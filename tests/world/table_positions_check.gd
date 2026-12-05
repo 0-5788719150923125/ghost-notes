@@ -59,7 +59,7 @@ func _presets() -> void:
 	var drift := 0
 	for seed in range(1, 401):
 		for n in range(1, 11):
-			var lay := CardsLook.layout_of(seed)
+			var lay := TableLook.layout_of(seed)
 			var r1 := RandomNumberGenerator.new()
 			r1.seed = hash([seed, "positions-check"])
 			var r2 := RandomNumberGenerator.new()
@@ -91,13 +91,13 @@ func _presets() -> void:
 
 func _aside() -> void:
 	print("-- the deck put aside")
-	var m = load("res://src/world/cards_part.gd").new()
+	var m = load("res://src/world/table_part.gd").new()
 	var moved := 0
 	var bad := 0
 	var lone := 0
 	for seed in range(1, 101):
 		for n in [1, 5, 6, 7, 8]:
-			var lay := CardsLook.layout_of(seed)
+			var lay := TableLook.layout_of(seed)
 			var rng := RandomNumberGenerator.new()
 			rng.seed = hash([seed, "aside-check"])
 			m._plan.seed_value = seed
@@ -112,7 +112,7 @@ func _aside() -> void:
 			var r := CardPositions.deck_keep(m._plan.deck_far)
 			bad += 0 if CardPositions._frame_trouble(r, lay).is_empty() else 1
 			for sl in m._plan.slots:
-				bad += 1 if CardsLook.footprint(sl["pos"], float(sl["yaw"]), CARD).intersects(r) else 0
+				bad += 1 if TableLook.footprint(sl["pos"], float(sl["yaw"]), CARD).intersects(r) else 0
 	m.free()
 	_ok(moved > 0, "a crowded deck is put aside now and then (%d of 400 long spreads)" % (moved - lone))
 	_ok(bad == 0, "always in the frame and clear of every card (%d not)" % bad)
@@ -149,7 +149,7 @@ func _dealer() -> void:
 	_ok(not told.contains("Tower") and not told.contains("Star") and not told.contains("Moon"),
 		"NO CHEATING: nothing a dealer is told names a card")
 	_ok(told.contains("Root") and told.contains("Crown"), "it is told the plan's positions by name")
-	var lay := CardsLook.layout_of(ep.seed)
+	var lay := TableLook.layout_of(ep.seed)
 	var deck: Vector3 = lay["deck"]
 	var r := d.call_tool("place", {"card": 1, "x": 0.9, "z": 0.0})
 	_ok(String(r["text"]).contains("off the cloth"), "placed off the cloth, it is told so (%s)" % r["text"])
@@ -232,7 +232,7 @@ func _old(n: int, rng: RandomNumberGenerator, deck_base: Vector3) -> Array:
 		out.append({"pos": p, "yaw": yaw})
 	var keep := Rect2(deck_base.x - CARD.x * 0.5 - DECK_CLEAR, deck_base.z - CARD.y * 0.5 - DECK_CLEAR,
 		CARD.x + DECK_CLEAR * 2.0, CARD.y + DECK_CLEAR * 2.0)
-	var off := CardsLook.clear_of(out, CARD, keep)
+	var off := TableLook.clear_of(out, CARD, keep)
 	for sl in out:
 		sl["pos"] = sl["pos"] + Vector3(off.x, 0.0, off.y)
 	return out

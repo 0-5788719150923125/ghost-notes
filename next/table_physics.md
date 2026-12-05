@@ -9,7 +9,7 @@ next/formats_as_data.md's. Awaited: the author's eye and ear on a real episode's
 ## Next
 
 - **One model of where a thing is.** The work plans the hand and the physics is the only answer to where a thing is:
-  `CardsWork.check`'s PASSES THROUGH (the plan's poses) folded into the bake's HELD BACK, so one event is said once.
+  `WorkActs.check`'s PASSES THROUGH (the plan's poses) folded into the bake's HELD BACK, so one event is said once.
 - **The audit told in `act`.** Nothing passing through anything, nothing hanging unsupported while still, nothing faster than
   a hand, a thing set down where it was set: said to the puppeteer as it works, not only by the probe's `--audit`.
 - **A plan's guesses.** A live plan places the moves after an act that runs under the words on a guessed end and moves them

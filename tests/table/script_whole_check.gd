@@ -24,7 +24,7 @@ func _initialize() -> void:
 	Files.remove_tree(ROOT)
 	var ep := TableEpisode.open("whole-show", 5)
 	ep.write_json("plan", {"episode_title": "Whole", "spread": {"name": "", "positions": [{"name": "One"}, {"name": "Two"}]},
-		"staging": {"source": "none"}, "look": CardsLook.sanitize_look({})})
+		"staging": {"source": "none"}, "look": TableLook.sanitize_look({})})
 	ep.write_text("say:intro", "Hello there.")
 	ep.write_text("say:1", "The first beat's words.")
 	ep.write_text("say:2", "The second beat's words.")

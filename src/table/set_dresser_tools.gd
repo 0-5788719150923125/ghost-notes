@@ -157,7 +157,7 @@ func _init(ep: TableEpisode, episode_plan: Dictionary, job_dir: String, name := 
 	if fixed.get("sound") is Dictionary:
 		_sound = (fixed["sound"] as Dictionary).duplicate(true)
 		_sound_put = true
-	_look = CardsLook.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})
+	_look = TableLook.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})
 	_preview = TablePreview.new(ep, plan, dir.path_join("preview"), name, byline)
 	# a run starts clean: a rerun works in the folder the last run left, and its handed-in table or pictures must not pass for
 	# this run's
@@ -415,17 +415,17 @@ func _put_kept(t: Dictionary) -> String:
 	if _fixed_names.has(nm.to_lower()):
 		return "!" + reply("kept_fixed", {"name": nm})
 	var at: Variant = null
-	if t.get("at") is Array and (t["at"] as Array).size() == 2 and CardsLook._is_num(t["at"][0]) \
-		and CardsLook._is_num(t["at"][1]):
+	if t.get("at") is Array and (t["at"] as Array).size() == 2 and TableLook._is_num(t["at"][0]) \
+		and TableLook._is_num(t["at"][1]):
 		at = Vector2(float(t["at"][0]), float(t["at"][1]))
-	var turn: Variant = float(t["turn"]) if CardsLook._is_num(t.get("turn")) else null
+	var turn: Variant = float(t["turn"]) if TableLook._is_num(t.get("turn")) else null
 	var on: Variant = String(t["on"]).strip_edges() if t.get("on") is String else null
 	var was := _index_of(nm)
 	if was >= 0:
 		var old: Dictionary = _things[was]
 		if at == null and old.get("at") is Array:
 			at = Vector2(float(old["at"][0]), float(old["at"][1]))
-		if turn == null and CardsLook._is_num(old.get("turn")):
+		if turn == null and TableLook._is_num(old.get("turn")):
 			turn = float(old["turn"])
 		if on == null and old.get("on") is String:
 			on = String(old["on"])
@@ -599,7 +599,7 @@ func stood_lines(got: Dictionary, numbers: Dictionary = {}) -> Dictionary:
 	for n: Variant in got["left_off"]:
 		if why.has(String(n)):
 			lines.append(reply("left_off_why", {"number": _numbered(numbers, String(n)), "name": String(n),
-				"most": roundi(CardsLook.NUDGE_MOST * 100.0), "why": String(why[n])}))
+				"most": roundi(TableLook.NUDGE_MOST * 100.0), "why": String(why[n])}))
 		else:
 			lines.append(reply("left_off", {"name": String(n)}))
 	return {"lines": lines, "faults": faults + (got["left_off"] as Array).size()}
@@ -737,13 +737,13 @@ func _blueprint(args: Dictionary) -> Dictionary:
 			continue
 		if d.has("at"):
 			var at: Variant = d["at"]
-			if at is Array and (at as Array).size() == 2 and CardsLook._is_num(at[0]) and CardsLook._is_num(at[1]):
+			if at is Array and (at as Array).size() == 2 and TableLook._is_num(at[0]) and TableLook._is_num(at[1]):
 				thing["at"] = [float(at[0]), float(at[1])]
 			else:
 				notes.append(reply("bad_at", {"name": nm}))
 		for k: Variant in ["turn", "scale"]:
 			if d.has(k):
-				if CardsLook._is_num(d[k]):
+				if TableLook._is_num(d[k]):
 					thing[k] = float(d[k])
 				else:
 					notes.append(reply("not_number", {"name": nm, "key": k}))
@@ -818,7 +818,7 @@ func _plan_lines(got: Dictionary) -> PackedStringArray:
 			continue
 		if left.has(nm):
 			out.append(reply("plan_left_off", {"head": head, "where": _where_written(built),
-				"most": roundi(CardsLook.NUDGE_MOST * 100.0), "rests": built.has("on"), "known": why.has(nm),
+				"most": roundi(TableLook.NUDGE_MOST * 100.0), "rests": built.has("on"), "known": why.has(nm),
 				"why": String(why.get(nm, ""))}))
 			continue
 		var k := float(built.get("scale", 1.0))
@@ -826,7 +826,8 @@ func _plan_lines(got: Dictionary) -> PackedStringArray:
 		if not d.is_empty():
 			d["worked"] = built_to_work(raw)
 		var said := {"head": head, "where": _where_written(built), "scaled": absf(k - 1.0) > 0.005, "scale": roundi(k * 100.0),
-			"rests": d.has("on"), "up": PropStudio.cm(float(d.get("base", 0.0)) * 0.01) if d.has("on") else "",
+			"rests": d.has("on"), "on": String(d.get("on", "")),
+			"up": PropStudio.cm(float(d.get("base", 0.0)) * 0.01) if d.has("on") else "",
 			"seen": d.has("foot")}
 		if d.has("foot"):
 			var notes := ""
@@ -869,31 +870,31 @@ func _why_unstood() -> String:
 
 
 ## How far what is built rises past the top of the picture where its plate now stands, meters ([method
-## CardsThings.model_cut_by]): 0 or less, all of it is seen.
+## TableThings.model_cut_by]): 0 or less, all of it is seen.
 func _model_cut() -> float:
 	var designed := episode.model() if episode != null else {}
 	if designed.is_empty():
 		return 0.0
 	var ready := _assembly.duplicate()
 	ready["model"] = designed
-	var lay := CardsLook.layout_of(episode.seed, CardsLook.game_of(plan))
-	return CardsThings.model_cut_by(Assembly.sanitize(ready), lay["camera"], float(lay["fov"]))
+	var lay := TableLook.layout_of(episode.seed, TableLook.game_of(plan))
+	return TableThings.model_cut_by(Assembly.sanitize(ready), lay["camera"], float(lay["fov"]))
 
 
 ## How tall a thing written at [param t]'s `at` can stand and be seen whole, meters ([method
-## CardsLook.headroom_at]) - INF where it is not written.
+## TableLook.headroom_at]) - INF where it is not written.
 func _room_at(t: Dictionary) -> float:
 	if not t.has("at"):
 		return INF
-	var lay := CardsLook.layout_of(episode.seed, CardsLook.game_of(plan))
-	return CardsLook.headroom_at(lay["camera"], float(lay["fov"]), Tables.ORIGIN + Vector2(float(t["at"][0]), float(t["at"][1]))
+	var lay := TableLook.layout_of(episode.seed, TableLook.game_of(plan))
+	return TableLook.headroom_at(lay["camera"], float(lay["fov"]), Tables.ORIGIN + Vector2(float(t["at"][0]), float(t["at"][1]))
 		* 0.01)
 
 
 ## Whether thing [param t] can be placed on the blueprint: a strand's path already says where it lies, and a shoebox the cards are
 ## kept in settles in the middle of the table by itself ([method DeckBox.build]).
 func _needs_place(t: Dictionary) -> bool:
-	if t.get("holds_cards") == true and String(CardsLook.staging_of(plan).get("box_style", "open")) == "shoebox":
+	if t.get("holds_cards") == true and String(TableLook.staging_of(plan).get("box_style", "open")) == "shoebox":
 		return false
 	return not Props.draped(t)
 
@@ -978,8 +979,8 @@ func _overhead() -> Dictionary:
 func _describe_table() -> PackedStringArray:
 	var notes := PackedStringArray()
 	var raw := draft()
-	var mats := Props.sanitize(raw, _look.get("palette", CardsLook.FALLBACK_PALETTE))["materials"] as Dictionary
-	var safe := Tables.sanitize(raw.get("top"), raw.get("layers"), mats, _look.get("palette", CardsLook.FALLBACK_PALETTE), notes)
+	var mats := Props.sanitize(raw, _look.get("palette", TableLook.FALLBACK_PALETTE))["materials"] as Dictionary
+	var safe := Tables.sanitize(raw.get("top"), raw.get("layers"), mats, _look.get("palette", TableLook.FALLBACK_PALETTE), notes)
 	var out := PackedStringArray([reply("table", {"table": Tables.summary(safe)})])
 	if not _layers_put:
 		out.append(reply("no_layers"))
@@ -1230,17 +1231,17 @@ func _describe_light() -> PackedStringArray:
 	for n in notes:
 		out.append("  - " + n)
 	var seed := hash([episode.seed, "light"])
-	var lay := CardsLook.layout_of(episode.seed, CardsLook.game_of(plan))
+	var lay := TableLook.layout_of(episode.seed, TableLook.game_of(plan))
 	var cam: Transform3D = lay["camera"]
 	var fov := float(lay["fov"])
 	var middle := Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
 	var sun: Dictionary = light["sun"]
 	if not sun.is_empty() and not (light["through"] as Array).is_empty():
-		var seen := CardsLook.seen_points(cam, fov, _safe()["top"])
+		var seen := TableLook.seen_points(cam, fov, _safe()["top"])
 		var geom := Lights.screens_of(light, middle, AABB(Vector3(-1.2, -0.1, -0.9), Vector3(2.4, 0.8, 1.8)), seen, seed)
 		var s := Lights.sun_dir(sun)
 		out.append(reply("sun_reach", {"seen": roundi(Lights.coverage(geom, s, seen, 0.0) * 100.0),
-			"cards": roundi(Lights.coverage(geom, s, CardsLook.card_points(), 0.0) * 100.0)}))
+			"cards": roundi(Lights.coverage(geom, s, TableLook.card_points(), 0.0) * 100.0)}))
 	var w := Lights.weather(light, seed)
 	if not (light["clouds"] as Dictionary).is_empty():
 		if float(w["cloud"]) >= 0.99:
@@ -1275,9 +1276,9 @@ func _describe_shadows(light: Dictionary, lamps_at: Dictionary, in_shot: Callabl
 	var casters: Array = light.get("shadows", [])
 	if casters.is_empty():
 		return out
-	var lay := CardsLook.layout_of(episode.seed, CardsLook.game_of(plan))
-	var seen := CardsLook.seen_points(lay["camera"], float(lay["fov"]), _safe()["top"])
-	var cards := CardsLook.card_points()
+	var lay := TableLook.layout_of(episode.seed, TableLook.game_of(plan))
+	var seen := TableLook.seen_points(lay["camera"], float(lay["fov"]), _safe()["top"])
+	var cards := TableLook.card_points()
 	var middle := Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y)
 	var stage := {"middle": middle, "bounds": AABB(Vector3(-1.0, -0.1, -0.7), Vector3(2.0, 0.65, 1.3)), "in_shot": in_shot}
 	var s := Lights.sun_dir(light["sun"]) if not (light["sun"] as Dictionary).is_empty() else Vector3.UP
@@ -1439,7 +1440,7 @@ func _watch_light(nm: String) -> Dictionary:
 
 ## The draft made safe, as the table will build it.
 func _safe() -> Dictionary:
-	return CardsLook.sanitize_table(draft(), _look)
+	return TableLook.sanitize_table(draft(), _look)
 
 
 ## One block per thing named: its place, its size, its flames - and everything the builder could
@@ -1468,12 +1469,16 @@ func _describe(names: Array) -> PackedStringArray:
 		var flames := (b["wicks"] as Array).size()
 		var moves := _moves_line(b)
 		var over := int(b.get("over", 0))
+		var top := Resting.top_of(node)
 		node.free()
 		var group := String(built.get("group", ""))
 		var count := _count_parts(built.get("parts", []))
+		var k0 := float(built.get("scale", 1.0))
 		out.append(reply("thing", {"number": at + 1, "name": String(nm), "where": _where_written(built), "group": group,
 			"size": PropStudio.size_text(box), "parts": count, "one": count == 1, "lit": flames > 0, "flames": flames,
-			"one_flame": flames == 1}))
+			"one_flame": flames == 1, "top": bool(top["holds"]),
+			"top_w": PropStudio.cm((top["size"] as Vector2).x * k0), "top_d": PropStudio.cm((top["size"] as Vector2).y * k0),
+			"top_up": PropStudio.cm(float(top["up"]) * k0)}))
 		if not moves.is_empty():
 			out.append(reply("moves", {"moves": moves}))
 		if shrunk:
@@ -1485,7 +1490,7 @@ func _describe(names: Array) -> PackedStringArray:
 			if p is Dictionary:
 				wrote += Props.flames_written(p as Dictionary)
 		if wrote > flames:
-			troubles.append(reply("unlit", {"unlit": wrote - flames, "things": CardsLook.MAX_CANDLES,
+			troubles.append(reply("unlit", {"unlit": wrote - flames, "things": TableLook.MAX_CANDLES,
 				"flames": Props.MAX_FLAMES}))
 		var k := float(built.get("scale", 1.0))
 		var room := _room_at(built)
@@ -1530,11 +1535,11 @@ func _troubles(t: Dictionary) -> PackedStringArray:
 		return out
 	_part_troubles(t["parts"], 0, [Props.MAX_PARTS], "", out)
 	var place := String(t.get("place", "")).strip_edges().to_lower()
-	if not t.has("at") and not place.is_empty() and not CardsLook.ZONES.has(place):
+	if not t.has("at") and not place.is_empty() and not TableLook.ZONES.has(place):
 		out.append(reply("not_place", {"place": place}))
 	if t.has("at") \
-		and not (t["at"] is Array and (t["at"] as Array).size() == 2 and CardsLook._is_num(t["at"][0])
-		and CardsLook._is_num(t["at"][1])):
+		and not (t["at"] is Array and (t["at"] as Array).size() == 2 and TableLook._is_num(t["at"][0])
+		and TableLook._is_num(t["at"][1])):
 		out.append(reply("at_unplaced"))
 	if t.get("on") is String and not String(t["on"]).strip_edges().is_empty() and _rest_of(t).is_empty():
 		out.append(reply("rests_on_nothing", {"on": String(t["on"]).strip_edges()}))
@@ -1638,7 +1643,7 @@ func _tally() -> String:
 			f += Props.flames_of(p as Dictionary)
 		lit += 1 if f > 0 else 0
 	var others := (safe["things"] as Array).size() - lit
-	var asked := clampi(int(_look.get("candles", 1)), 0, CardsLook.MAX_CANDLES)
+	var asked := clampi(int(_look.get("candles", 1)), 0, TableLook.MAX_CANDLES)
 	var size := TablePrompts.table_size(episode.seed)
 	return reply("tally", {"lit": lit, "one_lit": lit == 1, "asked": asked, "others": others, "one_other": others == 1,
 		"least": size.x, "most": size.y})
@@ -1695,8 +1700,8 @@ func _air_troubles(e: Dictionary) -> PackedStringArray:
 		return out
 	if kind == "fog" or kind == "motes":
 		var where := String(e.get("where", "")).strip_edges().to_lower()
-		if not CardsLook.AIR.has(where):
-			out.append(reply("air_where", {"where": where, "places": ", ".join(PackedStringArray(CardsLook.AIR.keys()))}))
+		if not TableLook.AIR.has(where):
+			out.append(reply("air_where", {"where": where, "places": ", ".join(PackedStringArray(TableLook.AIR.keys()))}))
 	if kind == "motes" or kind == "burst":
 		var look := String(e.get("look", "")).strip_edges().to_lower()
 		var looks: Dictionary = Effects.MOTES if kind == "motes" else Effects.BURSTS
@@ -1722,8 +1727,8 @@ func _air_troubles(e: Dictionary) -> PackedStringArray:
 			out.append(reply("drift_from", {"from": from, "froms": ", ".join(PackedStringArray(Drifts.FROMS.keys()))}))
 	if kind == "burst":
 		var on := String(e.get("on", "")).strip_edges().to_lower()
-		if not CardsLook.MOMENTS.has(on):
-			out.append(reply("air_moment", {"on": on, "moments": ", ".join(PackedStringArray(CardsLook.MOMENTS.keys()))}))
+		if not TableLook.MOMENTS.has(on):
+			out.append(reply("air_moment", {"on": on, "moments": ", ".join(PackedStringArray(TableLook.MOMENTS.keys()))}))
 		elif on == "jumper" and not _jumps():
 			out.append(reply("air_jumper"))
 	return out
@@ -1781,7 +1786,7 @@ func _index_of(name: String) -> int:
 	return -1
 
 
-## The thing [param name] names, in any case ([method CardsLook.rests] matches so): its place in the draft, -1 for none.
+## The thing [param name] names, in any case ([method TableLook.rests] matches so): its place in the draft, -1 for none.
 func _named(name: String) -> int:
 	var want := name.strip_edges()
 	var i := _index_of(want)

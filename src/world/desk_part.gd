@@ -121,8 +121,17 @@ const TURN_BACK := 3.0
 const TURN_AIM := 0.36
 
 ## What the parts beside it lay their page out from ([DeskState]): the reading, the document last laid out, what is round the
-## desk and what was chosen for it.
+## desk and what was chosen for it, and its answers - its own until a letter answers in its place.
 var state := DeskState.new()
+
+
+func _init() -> void:
+	state.opening = _opening_own
+	state.framing = _framing_own
+	state.ended = _ended_own
+	state.end_fade = _end_fade_own
+	state.wander_time = _wander_time_own
+	state.camera_pace = _camera_pace_own
 ## The page the desk's camera frames ([PagePart], the format's `page`), and what it shares ([PageState]): what it has laid out,
 ## and the moment it is at.
 var pg: FormatPart:
@@ -373,12 +382,6 @@ func _exit_tree() -> void:
 	_light.release()
 
 
-## (asked of the part that answers `desk_end_fade`, else the desk's own, [method _end_fade_own])
-func _end_fade() -> float:
-	var by := _answer("desk_end_fade")
-	return by.call("desk_end_fade") if by != null else _end_fade_own()
-
-
 ## The close: 1 until the lesson is over, then down to black over the outro ([method ShowOpening.end_fade]).
 func _end_fade_own() -> float:
 	return ShowOpening.end_fade(page_st.now, spine_st.follower, spine_st.spoken_n, feed.tail())
@@ -388,7 +391,7 @@ func _end_fade_own() -> float:
 ## desk seen sharp, the name gone, before the teacher speaks): INF until it is heard.
 ## The opening part's answers ([OpeningPart]): where the settle before the lesson begins, and the words as the desk follows them.
 func opening_held_at() -> float:
-	return _opening()
+	return state.opening.call()
 
 
 ## The name in the pad's own ink ([member PageState.look], [OpeningPart]).
@@ -417,24 +420,6 @@ func _answer(q: String) -> Object:
 var _answers := {}
 
 
-## The parts answering the questions a frame asks ([method _answer] of each), asked once: null where the desk's own stands.
-func _take_frame_answers() -> void:
-	_frame_answers_taken = true
-	_opening_by = _answer("desk_opening")
-	_framing_by = _answer("desk_framing")
-	_ended_by = _answer("desk_ended")
-	_wander_by = _answer("desk_wander_time")
-	_pace_by = _answer("desk_camera_pace")
-
-
-var _frame_answers_taken := false
-var _opening_by: Object = null
-var _framing_by: Object = null
-var _ended_by: Object = null
-var _wander_by: Object = null
-var _pace_by: Object = null
-
-
 ## This desk, for a part that answers its questions ([method _answer]) and reads what it has laid out.
 func the_desk() -> Object:
 	return self
@@ -449,13 +434,6 @@ func pen() -> FormatPart:
 
 var _spine: FormatPart = null
 var _pen_part: FormatPart = null
-
-
-## (asked of the part that answers `desk_opening`, else the desk's own, [method _opening_own])
-func _opening() -> float:
-	if not _frame_answers_taken:
-		_take_frame_answers()
-	return _opening_by.call(&"desk_opening") if _opening_by != null else _opening_own()
 
 
 func _opening_own() -> float:
@@ -553,13 +531,6 @@ func _begin(spoken: PackedStringArray, start: PackedStringArray, near: int, est_
 
 # --- the camera -------------------------------------------------------------------------------
 
-## (asked of the part that answers `desk_framing`, else the desk's own, [method _framing_own])
-func _framing() -> PageShot.Framing:
-	if not _frame_answers_taken:
-		_take_frame_answers()
-	return _framing_by.call(&"desk_framing") if _framing_by != null else _framing_own()
-
-
 ## The framing's target at [member PageState.now]: how close (0 wide, 1 local) and where on the page. Wide until
 ## the lesson opens, as a page turns and once the last word is said; local on the line being written -
 ## looked for as far ahead as the camera looks ([method camera_lead]), the springs being late.
@@ -567,7 +538,7 @@ func _framing_own() -> PageShot.Framing:
 	var k := 0.0
 	var turn := false
 	var line := Vector2(PW * 0.5, PH * 0.5)
-	var opening := _opening()
+	var opening: float = state.opening.call()
 	var lead := camera_lead()
 	# close once the lesson has opened and the pen is picked up for its first stroke (the springs given their lead); wide
 	# through talk before it
@@ -595,20 +566,13 @@ func _framing_own() -> PageShot.Framing:
 		if ps.action_page[i] == page and ps.action_on_line[i]:
 			# a drawing is framed on its middle; a line of writing, on its baseline
 			line = ps.action_line[i]
-	if _ended():
+	if state.ended.call():
 		k = 0.0
 	var f := PageShot.Framing.new()
 	f.k = k
 	f.line = line
 	f.turn = turn
 	return f
-
-
-## (asked of the part that answers `desk_ended`, else the desk's own, [method _ended_own])
-func _ended() -> bool:
-	if not _frame_answers_taken:
-		_take_frame_answers()
-	return _ended_by.call(&"desk_ended") if _ended_by != null else _ended_own()
 
 
 ## Is the lesson over at [member PageState.now] - its last word said?
@@ -622,7 +586,7 @@ func _ended_own() -> bool:
 func _frame_page() -> void:
 	if not _frames_taken:
 		_take_frames()
-	var f := _framing()
+	var f: PageShot.Framing = state.framing.call()
 	var line := f.line
 	_shot.eye = _cam
 	_shot.k = f.k
@@ -635,8 +599,8 @@ func _frame_page() -> void:
 	_shot.close_pitch = _close_pitch
 	_shot.page = page_st.pages(pen_st).x
 	_shot.now = page_st.now
-	_shot.wander_at = _wander_time()
-	_shot.pace = _camera_pace()
+	_shot.wander_at = state.wander_time.call()
+	_shot.pace = state.camera_pace.call()
 	_framed = true
 
 
@@ -675,23 +639,9 @@ func _local_frame() -> Dictionary:
 	return setting("close")
 
 
-## (asked of the part that answers `desk_wander_time`, else the desk's own, [method _wander_time_own])
-func _wander_time() -> float:
-	if not _frame_answers_taken:
-		_take_frame_answers()
-	return _wander_by.call(&"desk_wander_time") if _wander_by != null else _wander_time_own()
-
-
 ## The time the camera's slow wander is read at: now.
 func _wander_time_own() -> float:
 	return page_st.now
-
-
-## (asked of the part that answers `desk_camera_pace`, else the desk's own, [method _camera_pace_own])
-func _camera_pace() -> float:
-	if not _frame_answers_taken:
-		_take_frame_answers()
-	return _pace_by.call(&"desk_camera_pace") if _pace_by != null else _camera_pace_own()
 
 
 ## What the camera's follow makes of this moment ([method CameraFollow.step]: under 1 quicker): the desk's is its own pace.

@@ -25,9 +25,9 @@ class_name PagePart
 ## page, a book's leaf) drawn once on a worker from the actions laid on it, each its write ([method PageState.plan_ink]), and
 ## shown as far as the pen has got ([method PageState.written_of]) - on a pad by its page's viewport ([InkPicture.PageLayer]), on
 ## a book by the page drawn ([BookPagePart]) - so no frame draws ink. A book's sketch is laid as the nib sweeps it ([method
-## PageState.sketches_of]). A part beside it changes what it does by answering, through the format, `writing_released_by`,
-## `writing_pen_in_hand`, `writing_place_pen` and `writing_pen_xf` (each with the page's own where none does). Of the show it asks
-## `opening_held_at` (when the page is first seen sharp).
+## PageState.sketches_of]). A part beside it changes what it does by answering in its place on its state (how long the pen
+## stays in hand, which pen is in hand, every pen placed and the pen's place: [member PageState.pen_xf], ...), the page's own
+## where none does. Of the show it asks `opening_held_at` (when the page is first seen sharp).
 ##
 ## The pen has no hand, and is the table's ([Pen]): it leans to the top right of the frame from its nib, swaying slowly, turning a
 ## little with where the nib is on the page, its top trailing the nib's travel; off the paper the nib drifts a few millimeters,
@@ -77,9 +77,16 @@ const ALL_WRITTEN := 1.0e6
 
 var _subs: Object = null
 ## What the parts round it read and lay out ([PageState]): the actions and their ink, the hand's seed, the look, the pen and the
-## surface it writes on (a pad, [LegalPad], or the bound book's leaves, [BookSurface]), the moment the reading is at, and each
-## action's page and framing.
+## surface it writes on (a pad, [LegalPad], or the bound book's leaves, [BookSurface]), the moment the reading is at, each
+## action's page and framing, and its answers - its own until the pen's gestures answer in its place.
 var state := PageState.new()
+
+
+func _init() -> void:
+	state.pen_xf = _pen_xf_own
+	state.place_pen = _place_pen_own
+	state.pen_in_hand = _pen_in_hand_own
+	state.released_by = _released_by_own
 var _look_ink := Color.BLACK       # the look's ink, as it was last taken ([method take_look])
 var _last_now := -1.0
 
@@ -90,7 +97,6 @@ var _ink_turn: InkPicture.PageLayer    # ...and the turning page's, all of it
 var _lacquer: StandardMaterial3D   # the pen's body
 var _trim: StandardMaterial3D      # ...and its metal
 var _pen_part: FormatPart = null
-var _asked := {}
 
 
 ## A pad's page under its ink: its paper, rules and margin in [member PageState.look]'s colors, drawn as the look is taken.
@@ -264,8 +270,9 @@ func bind_captions(subs: Variant) -> bool:
 ## forgets.
 func before_advance(_features: Variant, _delta: float, _bookend: float) -> void:
 	var t := maxf(format.feed.show_time(), 0.0)
-	if not _frame_answers_taken:
-		_take_frame_answers()
+	if not _lay_out_asked:
+		_lay_out_asked = true
+		_lay_out_by = format.answerer("writing_lay_out")
 	if _lay_out_by != null:
 		_lay_out_by.call(&"writing_lay_out")
 	state.now = heard_now(_subs, t)
@@ -281,29 +288,13 @@ func after_advance(_delta: float) -> void:
 	if _subs != null and is_instance_valid(_subs) and not state.actions.is_empty():
 		pen().take_words(heard_words(_subs), false)
 	_show_pages()
-	_place_pen()
+	state.place_pen.call()
 
 
-## The part that answers question [param q] beside the page (a letter's, an episode's: its method of that name), null where
-## none does and the page's own stands - asked of the format once and kept.
-func _answer(q: String) -> Object:
-	if not _asked.has(q):
-		_asked[q] = format.answerer(q)
-	return _asked[q]
-
-
-## The parts answering the questions a frame asks ([method _answer] of each), asked once: null where the page's own stands.
-func _take_frame_answers() -> void:
-	_frame_answers_taken = true
-	_lay_out_by = _answer("writing_lay_out")
-	_place_pen_by = _answer("writing_place_pen")
-	_pen_xf_by = _answer("writing_pen_xf")
-
-
-var _frame_answers_taken := false
+## The part that lays the page out again where its document changed (`writing_lay_out`: a desk's, a book's hand), asked of the
+## format once and kept; null where none does.
 var _lay_out_by: Object = null
-var _place_pen_by: Object = null
-var _pen_xf_by: Object = null
+var _lay_out_asked := false
 
 
 ## The pen part ([PenPart]): when the pen does each thing, against the words - the plan this page shows.
@@ -385,8 +376,8 @@ func _pick_up_pose(base: Transform3D) -> Variant:
 
 
 ## When the pen is set down: `(from, to)`, seconds - [constant SET_DOWN_AFTER] after its last action ends (and anything
-## that keeps it in hand past that, [method _released_by]), and [constant PICK_UP] long. INF while that action is not placed
-## yet, and for a page whose pen does nothing: it never left the desk.
+## that keeps it in hand past that, [member PageState.released_by]), and [constant PICK_UP] long. INF while that action is not
+## placed yet, and for a page whose pen does nothing: it never left the desk.
 func _set_down() -> Vector2:
 	var i := pen_st.last
 	if i < 0 or i >= pen_st.end.size():
@@ -394,7 +385,7 @@ func _set_down() -> Vector2:
 	var end := pen_st.end[i]
 	if end == INF:
 		return Vector2(INF, INF)
-	end = _released_by(end)
+	end = state.released_by.call(end)
 	if end == INF:
 		return Vector2(INF, INF)
 	return Vector2(end + SET_DOWN_AFTER, end + SET_DOWN_AFTER + PICK_UP)
@@ -407,7 +398,7 @@ func _set_down_pose(base: Transform3D) -> Variant:
 	var w := _set_down()
 	if w.x == INF or state.now <= w.x:
 		return null
-	return _lift(base, _pen_in_hand(), 1.0 - clampf((state.now - w.x) / PICK_UP, 0.0, 1.0))
+	return _lift(base, state.pen_in_hand.call(), 1.0 - clampf((state.now - w.x) / PICK_UP, 0.0, 1.0))
 
 
 ## Pen [param k] on its way between its place and the hand: lying where it is at [param u] 0; held by its grip ([constant
@@ -453,21 +444,9 @@ func _lying_made(k: int) -> Transform3D:
 	return Pen.frame(nib, (state.pad as Node3D).transform * ((rest["top"] as Vector3) + lie) - nib)
 
 
-## (asked of the part that answers `writing_released_by`, else the page's own, [method _released_by_own])
-func _released_by(end: float) -> float:
-	var by := _answer("writing_released_by")
-	return by.call("writing_released_by", end) if by != null else _released_by_own(end)
-
-
 ## How long the pen stays in hand past its last action's [param end]: no longer here; a letter's point at the camera holds it.
 func _released_by_own(end: float) -> float:
 	return end
-
-
-## (asked of the part that answers `writing_pen_in_hand`, else the page's own, [method _pen_in_hand_own])
-func _pen_in_hand() -> int:
-	var by := _answer("writing_pen_in_hand")
-	return by.call("writing_pen_in_hand") if by != null else _pen_in_hand_own()
 
 
 ## Which pen is in hand: the first. A letter changes pens.
@@ -475,25 +454,10 @@ func _pen_in_hand_own() -> int:
 	return state.first_pen
 
 
-## (asked of the part that answers `writing_place_pen`, else the page's own, [method _place_pen_own])
-func _place_pen() -> void:
-	if not _frame_answers_taken:
-		_take_frame_answers()
-	if _place_pen_by != null:
-		_place_pen_by.call(&"writing_place_pen")
-	else:
-		_place_pen_own()
-
-
+## The pen placed: where it is now ([member PageState.pen_xf]), on the surface it writes on.
 func _place_pen_own() -> void:
-	state.pen.global_transform = state.pad.call(&"to_world", _pen_xf()) if on_book() else _pen_xf()
-
-
-## (asked of the part that answers `writing_pen_xf`, else the page's own, [method _pen_xf_own])
-func _pen_xf() -> Transform3D:
-	if not _frame_answers_taken:
-		_take_frame_answers()
-	return _pen_xf_by.call(&"writing_pen_xf") if _pen_xf_by != null else _pen_xf_own()
+	var xf: Transform3D = state.pen_xf.call()
+	state.pen.global_transform = state.pad.call(&"to_world", xf) if on_book() else xf
 
 
 ## The pen's transform at [member PageState.now]: in the hand ([method _held_xf]), or on its way from where it lies or back to it.

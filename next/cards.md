@@ -11,7 +11,7 @@ the tilted backdrop; a portrait episode exported and watched on a phone.
   it may name the card. `CardActions` already plays `flip`.
 - **The dealer's tools take the staging fields** (`comes`, `lies`, `on`, `then`); `DealerTools` only places and flips.
 - **Pick-a-pile episodes**: three piles, one chosen.
-- **A card reading at 9:16.** The deck and a spread are laid out for the dressed 16:9 frame (`CardsLook.DRESSED`), so a
+- **A card reading at 9:16.** The deck and a spread are laid out for the dressed 16:9 frame (`TableLook.DRESSED`), so a
   three-card spread's sides fall outside a portrait view, and the room's picture is sized for the dressed width.
 - **Tools for the reader and the producer**: the reader's `check_passage` (its word range, the move phrases, what earlier
   episodes said), the producer reading an earlier episode whole; Bedrock as a writer that takes tools (Converse tool use).

@@ -3,7 +3,8 @@ extends RefCounted
 
 ## OpenBook - a bound book as it lies: what the bound book ([BoundBookPart], `the_bound_book`) shares with the parts beside it -
 ## the spread open and the leaf turning to the next, how far its cover is open, how high its page blocks stand, and the nodes it
-## is built of in its world. The bound book writes it; the page drawn, the framing and a book's other parts read it.
+## is built of in its world. The bound book writes it; the page drawn, the framing and a book's other parts read it, and a part
+## beside it answers in its place.
 
 var spread := 0                          # the spread lying open
 var turn_t := -1.0                       # >= 0 while a leaf is turning
@@ -26,6 +27,19 @@ var stack_r: Node3D
 var leaf_l: MeshInstance3D
 var leaf_r: MeshInstance3D
 var leaf_t: MeshInstance3D               # the leaf turning
+## What a part beside the bound book (a pop-up book, clipped photos, a hand) answers in its place, set in its [method
+## FormatPart.took_parts]; the bound book's own where none does ([BoundBookPart]): its world built, how far its cover is open now
+## (0 shut, 1 open), the picture's brightness given the Director's `bookend`, whether a leaf may turn now, the font the cover is
+## lettered in (null: its faces' own), when the cover starts to open (show time; none where nothing says), whether the open
+## spread is bare, and what stands on spread `s` lying open (null: nothing said).
+var build_world: Callable                # () -> void
+var open_now: Callable                   # () -> float
+var fade_out := func(bookend: float) -> float: return bookend
+var turn_ready := func() -> bool: return true
+var cover_font := func() -> Font: return null
+var opens_at: Callable                   # () -> float
+var spread_bare := func() -> bool: return false
+var standing := func(_s: int) -> BookKit.Standing: return null
 
 
 ## The pages the leaves show this frame: the open spread's, and while a leaf turns the spread it turns to.

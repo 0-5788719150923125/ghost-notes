@@ -1,6 +1,6 @@
 extends SceneTree
 
-## mug_check: what steams cools, and what is drunk from goes down ([Motions], [CardsWork]; next/table_work.md).
+## mug_check: what steams cools, and what is drunk from goes down ([Motions], [WorkActs]; next/table_work.md).
 ##
 ## - Heat: a mug starts at 85 C and is near 41 C at 40 minutes, as real coffee in a mug is; what is larger holds it longer; its
 ##   steam is whole when hot, gone by the time it stops - within 15 to 25 minutes. Controls: what is kept hot, and smoke, which is
@@ -63,8 +63,8 @@ func _run() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
-static func _format() -> CardsPart:
-	var m := CardsPart.made()
+static func _format() -> TablePart:
+	var m := TablePart.made()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
@@ -74,7 +74,7 @@ static func _format() -> CardsPart:
 	return m
 
 
-static func _stand(m: CardsPart, name: String, at: Vector3) -> Dictionary:
+static func _stand(m: TablePart, name: String, at: Vector3) -> Dictionary:
 	var safe := Props.sanitize(SPEC, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:
@@ -119,7 +119,7 @@ func _heat() -> void:
 
 
 ## How strong each plume stands at [param t], and how long the puffs it has just born live.
-static func _plume_at(m: CardsPart, wi_plume: int, t: float) -> Array:
+static func _plume_at(m: TablePart, wi_plume: int, t: float) -> Array:
 	var p: WorkAir.Plume = m._tw.air._plumes[wi_plume]
 	m._work.tick(t)
 	var most := 0.0
@@ -187,7 +187,7 @@ static func _in_air(p: WorkAir.Plume, t: float) -> Array:
 
 
 ## Whether any corner of what [param box] gives, at [param x], is in the frame.
-static func _in_frame(m: CardsPart, box: AABB, x: Transform3D) -> bool:
+static func _in_frame(m: TablePart, box: AABB, x: Transform3D) -> bool:
 	var inv: Transform3D = m._plan.cam_base.affine_inverse()
 	var k := tan(deg_to_rad(float(m._plan.fov) * 0.5))
 	for i in 8:
@@ -197,7 +197,7 @@ static func _in_frame(m: CardsPart, box: AABB, x: Transform3D) -> bool:
 	return false
 
 
-static func _volume(m: CardsPart, li: int, t: float) -> float:
+static func _volume(m: TablePart, li: int, t: float) -> float:
 	var f: Variant = m._tw.physics.frame_at(t)
 	return float(((f as Dictionary)["liq"] as PackedFloat32Array)[li * 16]) if f != null else -1.0
 

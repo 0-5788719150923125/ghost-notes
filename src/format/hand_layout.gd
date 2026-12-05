@@ -2,16 +2,16 @@ extends BookLayout
 class_name HandLayout
 
 ## HandLayout - a chapter written by hand on ruled paper: the `hand` layout of a book's pages ([BookPagesPart]), set up in a
-## session's hand by the part that answers `book_typeset_in`.
+## session's hand by the part beside the pages that sets a layout up before it typesets (a book's hand).
 ##
 ## The same typesetter as [BookLayout] (same blocks, same word list the highlight follows) with a hand's choices:
 ##
 ##   - The writing sits on the rules: every line box is a whole number of rules and a baseline lies on the rule under it
 ##     (college rule, [method ruling], which the page drawn rules its paper by).
-##   - Ragged, not justified; how the writing wanders off its line is drawn letter by letter by the part that answers
-##     `book_glyph_xform`, from the session seed, so an export writes the same page as the live reading.
+##   - Ragged, not justified; how the writing wanders off its line is drawn letter by letter by the part that places each glyph
+##     on the page drawn (a book's hand), from the session seed, so an export writes the same page as the live reading.
 ##   - A paragraph that opens on a time ("09:40", "[14:05]", "7:15 pm") has it set left of the red line.
-##   - Emphasis is underlined (a hand has no italic), drawn by the part that answers `book_decorate_word`.
+##   - Emphasis is underlined (a hand has no italic), drawn by the part that decorates a word on the page drawn (a book's hand).
 ##   - Photos are clipped on, not printed in: they lie over the writing, held by a paper clip at the page's outer edge (or its
 ##     top), at an angle; the text runs on underneath, heard and not seen. Pictures that follow one another with no writing
 ##     between share one clip, fanned. Each knows the words it hides (`cover`), so a part can lift it while they are read.
@@ -22,8 +22,8 @@ class_name HandLayout
 ## the hand's size, never a face's), and [method written] hands each line, heading, margin time and mark, and each sketch, to the
 ## part that writes them: where it lies, its words and the spoken words they are.
 ##
-## Its hands ([constant HANDS]) and the inks a voice may write in ([constant INKS]) are every hand's: the desk's pen writes the
-## same faces ([Handwriting]).
+## Its hands ([constant PageHands.ROWS]) and the inks a voice may write in ([constant INKS]) are every hand's: the desk's pen
+## writes the same faces ([Handwriting]).
 ##
 ## Test: tests/format/notebook_check.gd.
 
@@ -46,17 +46,6 @@ const PRINT_LONG := 0.5
 const SKETCH_ROWS := 6
 const SKETCH_ROWS_MAX := 13
 const SKETCH_WIDTH := 0.9
-## The hands, all OFL, bundled under fonts/hands/ (licenses beside them); one is chosen per session.
-## `size` is the body size that fills a rule in that hand (sized for a phone). Keep each under
-## Rule / 0.95 (48) or a line of body text takes two rules. `bold` is a file, or empty to thicken the
-## regular one.
-const HANDS := {
-	"caveat": {"regular": "res://fonts/hands/Caveat-Variable.ttf", "bold": "", "size": 48},
-	"kalam": {"regular": "res://fonts/hands/Kalam-Regular.ttf",
-		"bold": "res://fonts/hands/Kalam-Bold.ttf", "size": 36},
-	"patrick": {"regular": "res://fonts/hands/PatrickHand-Regular.ttf", "bold": "", "size": 40},
-}
-
 ## The pens a voice may write in, by name: what `ink:` on a voice in the frontmatter takes (a hex
 ## color works too). Realistic ink colors; black is the default for a voice that names none.
 const INKS := {
@@ -79,7 +68,7 @@ static func ink_color(v: String) -> Color:
 	return INKS["black"]
 
 
-## Which of [constant HANDS] writes this chapter.
+## Which of [constant PageHands.ROWS] writes this chapter.
 var hand := "kalam"
 ## How wide a hand writes a word: `(text, fs) -> px`, set by the part that typesets in it (its strokes' advances at the size);
 ## none, the hand's face measures it.
@@ -98,19 +87,19 @@ static var _hand_faces := {}
 
 
 func _init() -> void:
-	body_fs = int(HANDS["kalam"]["size"])
+	body_fs = int(PageHands.ROWS["kalam"]["size"])
 
 
 ## A hand's face at an emphasis level. Italic is the regular face (it is underlined instead);
 ## bold is the hand's bold file, or its variable weight, or the regular thickened.
 static func hand_face(key: String, level: int) -> Font:
-	if not HANDS.has(key):
+	if not PageHands.ROWS.has(key):
 		key = "kalam"
 	var bold := (level & 2) != 0
 	var ck := "%s|%s" % [key, bold]
 	if _hand_faces.has(ck):
 		return _hand_faces[ck]
-	var h: Dictionary = HANDS[key]
+	var h: Dictionary = PageHands.ROWS[key]
 	var base: Font = load(String(h["regular"]))
 	var f: Font = base
 	if bold:
@@ -194,8 +183,8 @@ func _baseline(y: float, lh: float) -> float:
 	return y + lh - 8.0
 
 
-## Words are set exactly on the line: how the writing wanders off it is drawn letter by letter by the part that answers
-## `book_glyph_xform`, as a smooth drift (word-by-word jitter is not how a hand writes).
+## Words are set exactly on the line: how the writing wanders off it is drawn letter by letter by the part that places each
+## glyph on the page drawn (a book's hand), as a smooth drift (word-by-word jitter is not how a hand writes).
 func _ink_offset(_i: int, _line_y: float, _dx: float) -> Vector2:
 	return Vector2.ZERO
 

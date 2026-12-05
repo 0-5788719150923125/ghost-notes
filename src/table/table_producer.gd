@@ -103,7 +103,7 @@ const KEY_SIDE := ".key"
 
 ## The episode it makes ([member ShowProducer.made], typed). Its [member ShowProducer.spec]: {title, byline, names, brief, deck,
 ## chooses, writer, painter} - how many cards are drawn, whether they come up reversed and whether one jumps are the plan's
-## ([method _land_plan], [method CardsLook.staging_of]), never the author's.
+## ([method _land_plan], [method TableLook.staging_of]), never the author's.
 var episode: TableEpisode
 ## One layer laid again ([method lay_layer]; next/editing.md step 4): its index from 0, -1 for the whole painting.
 var skin_layer := -1
@@ -135,6 +135,13 @@ static func of(ep: TableEpisode) -> TableProducer:
 ## Make what is missing ([method ShowProducer.begin]), [param layer] the one layer of the painting laid again ([member
 ## skin_layer]) where it is one.
 func start(steps: Array = [], remake := false, note := "", layer := -1, follow := false) -> void:
+	# a direction too long for an agent stops the run, on its step, until it is shortened
+	var over := Direction.problem(String(spec.get("direction", "")))
+	if not over.is_empty():
+		_errors["direction"] = over
+		changed.emit()
+		return
+	_errors.erase("direction")
 	if not (running or busy() or not again.is_empty()) or layer >= 0:
 		skin_layer = layer
 	begin(steps, remake, note, follow)
@@ -163,6 +170,8 @@ func with_direction(system: String) -> String:
 
 ## What [param step]'s agent is doing now ([method AgentJobs.activity]); "" when it is not being made.
 func activity_of(step: String) -> String:
+	if _hosts.has(step) and (_hosts[step] as Dictionary).get("poser") is PoseMaker:
+		return ((_hosts[step] as Dictionary)["poser"] as PoseMaker).activity()
 	if _hosts.has(step) and step == "ink":
 		return "laying out what is written with TeX"
 	if _hosts.has(step) and bool((_hosts[step] as Dictionary).get("cut", false)):
@@ -224,9 +233,34 @@ func _go_on(step: String) -> void:
 	_start_cut(step)
 
 
-## A host ended ([param h]): a sticker cut off its ground ([method _start_cut]), TeX's layout of what the work writes, or the
-## painter host's skin.
+## A character's poses being painted into its bank ([method _make_poses]) end when its maker is done; any other host when its
+## process is.
+func _host_ended(step: String, h: Dictionary) -> bool:
+	if h.get("poser") is PoseMaker:
+		var m: PoseMaker = h["poser"]
+		m.pump()
+		return not m.busy()
+	return super(step, h)
+
+
+func _end_host(step: String, h: Dictionary) -> void:
+	if h.get("poser") is PoseMaker:
+		(h["poser"] as PoseMaker).stop()
+		return
+	super(step, h)
+
+
+## A host ended ([param h]): a character's poses painted into its bank, a sticker cut off its ground ([method _start_cut]), TeX's
+## layout of what the work writes, or the painter host's skin.
 func _land_host(step: String, h: Dictionary) -> void:
+	if h.get("poser") is PoseMaker:
+		var m: PoseMaker = h["poser"]
+		var why := m.error if not m.error.is_empty() else _keep_poses(step, m.where, Array(m.wanted))
+		if not why.is_empty():
+			_errors[step] = "%s's poses: %s" % [m.name, why]
+		else:
+			_made(step, "painter")
+		return
 	# ...a sticker cut off its ground; a painting that will not cut is painted again, as a painting that failed is, until it is
 	# out of tries
 	if bool(h.get("cut", false)):
@@ -481,7 +515,7 @@ func _spread_most() -> int:
 
 func _make_plan() -> void:
 	var p := TablePrompts.producer(String(spec.get("title", "")), String(spec.get("brief", "")),
-		episode.seed, Fonts.FACES, CardsLook.FRAMES, TableEpisode.archive(episode.show, episode.seed), _deck(),
+		episode.seed, Fonts.FACES, TableLook.FRAMES, TableEpisode.archive(episode.show, episode.seed), _deck(),
 			bool(spec.get("chooses", false)),
 		String(spec.get("uploads_as", "")), _spread_most())
 	_submit_text("plan", p, "best")
@@ -490,19 +524,19 @@ func _make_plan() -> void:
 ## The shuffle and the cut, from the seed alone - and, in a show that draws no cards, a draw of none.
 func _make_draw() -> String:
 	var plan := _plan()
-	if CardsLook.cardless(plan):
+	if TableLook.cardless(plan):
 		return episode.write_json("draw", {"seed": episode.seed, "cards": [], "left": [], "deck_n": 0})
 	var n := ((plan.get("spread", {}) as Dictionary).get("positions", []) as Array).size()
 	if n <= 0:
 		return "the plan has no spread"
 	# the show's own deck, shuffled from the seed - and each card written into the draw, so the
 	# episode keeps the cards it drew whatever the show's deck becomes later
-	var deck := CardDeck.shuffled(_deck(), episode.seed, CardsLook.reverses(plan))
+	var deck := CardDeck.shuffled(_deck(), episode.seed, TableLook.reverses(plan))
 	if deck.size() < n:
 		return "the deck has %d cards and this spread needs %d (the plan was made for a bigger deck: New episode)" \
 			% [deck.size(), n]
 	var jumper := jumps(episode.seed, plan)
-	var read := CardsLook.reads_reversed(plan)
+	var read := TableLook.reads_reversed(plan)
 	var cards: Array = []
 	for i in n:
 		var c: Dictionary = (deck[i] as Dictionary).duplicate()
@@ -515,13 +549,13 @@ func _make_draw() -> String:
 	# ...and, of a box, the cards it left in: what the table prints the cards nobody drew as
 	# (CardsPart._left_in). The table's alone - no writer is handed a card that was not drawn.
 	var left: Array = []
-	if String(CardsLook.staging_of(plan)["source"]) == "box":
+	if String(TableLook.staging_of(plan)["source"]) == "box":
 		for c: Variant in deck.slice(n):
 			var card: Dictionary = c
 			left.append({"key": card.get("key", ""), "name": card.get("name", ""), "numeral": card.get("numeral", ""),
 				"group": card.get("group", ""), "series": card.get("series", ""), "meaning": card.get("meaning", "")})
 	# ...and how many cards the deck held: the table stands, shuffles and washes that many
-	# (CardsPlan.deck_count)
+	# (TablePlan.deck_count)
 	return episode.write_json("draw", {"seed": episode.seed, "cards": cards, "left": left, "deck_n": deck.size()})
 
 
@@ -532,7 +566,7 @@ func _make_draw() -> String:
 static func jumps(seed: int, plan: Dictionary) -> bool:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([seed, "tarot-jumper"])
-	var jumper := bool(CardsLook.staging_of(plan)["jumpers"]) and rng.randf() < JUMPER_CHANCE
+	var jumper := bool(TableLook.staging_of(plan)["jumpers"]) and rng.randf() < JUMPER_CHANCE
 	var listed: Array = ((plan.get("spread", {}) as Dictionary).get("positions", []) as Array) \
 		if plan.get("spread") is Dictionary else []
 	var first_pos: Variant = listed[0] if not listed.is_empty() else {}
@@ -583,9 +617,9 @@ func _make_design(k: int) -> void:
 		if not String(c.get("art", "")).is_empty():
 			siblings.append({"k": j, "name": String(c.get("name", "")), "art": String(c["art"])})
 	var p := TablePrompts.designer(String(spec.get("title", "")), String(spec.get("brief", "")),
-		CardsLook.look_of(_look(), card), card, CardsLook.reads_reversed(_plan()) or bool(card.get("reversed", false)),
+		TableLook.look_of(_look(), card), card, TableLook.reads_reversed(_plan()) or bool(card.get("reversed", false)),
 		TableEpisode.archive(episode.show, episode.seed),
-		String(CardsLook.staging_of(_plan())["text"]), siblings)
+		String(TableLook.staging_of(_plan())["text"]), siblings)
 	_submit_text("design:%d" % k, p, "fast")
 
 
@@ -595,7 +629,7 @@ func _make_image(step: String) -> void:
 	# whole (see AgentJobs.paint_target)
 	var target := AgentJobs.paint_target(episode.job_dir(step))
 	var parts := step.split(":")
-	var printed := String(CardsLook.staging_of(_plan())["text"]) == "back"
+	var printed := String(TableLook.staging_of(_plan())["text"]) == "back"
 	if parts.size() == 3 and String(parts[1]) == "card":
 		var k := int(parts[2])
 		var design: Variant = episode.read_json("design:%d" % k)
@@ -620,18 +654,18 @@ func _make_image(step: String) -> void:
 			for f in DataPath.strings(round):
 				if not faults.has(f):
 					faults.append(f)
-		_submit_image(step, TablePrompts.card_image(CardsLook.look_of(look, _card(k)), _card(k), art, target, has_back,
-			chain.size(), String(CardsLook.staging_of(_plan())["text"]) == "front", faults), refs)
+		_submit_image(step, TablePrompts.card_image(TableLook.look_of(look, _card(k)), _card(k), art, target, has_back,
+			chain.size(), String(TableLook.staging_of(_plan())["text"]) == "front", faults), refs)
 		return
 	if parts.size() == 3 and String(parts[1]) == "back":
 		# A printing's own back, even when none of its cards happened to be drawn.
 		var name := ""
 		for s: Variant in look.get("series", []) if look.get("series") is Array else []:
-			if s is Dictionary and CardsLook.series_key(String((s as Dictionary).get("name", ""))) == String(parts[2]):
+			if s is Dictionary and TableLook.series_key(String((s as Dictionary).get("name", ""))) == String(parts[2]):
 				name = String((s as Dictionary)["name"])
 				break
-		_submit_image(step, TablePrompts.back_image(CardsLook.look_of(look, {"series": name}), target,
-			CardsLook.reads_reversed(_plan()), printed), [])
+		_submit_image(step, TablePrompts.back_image(TableLook.look_of(look, {"series": name}), target,
+			TableLook.reads_reversed(_plan()), printed), [])
 		return
 	# A sticker book's set, character, pose or thing (next/tabletop.md): painted once and stuck on every page it is in
 	if parts.size() == 3 and String(parts[1]) in ["set", "angle", "model", "pose", "thing"]:
@@ -667,7 +701,7 @@ func _make_image(step: String) -> void:
 		"face":
 			_make_face(step, look, target)
 		"back":
-			_submit_image(step, TablePrompts.back_image(look, target, CardsLook.reads_reversed(_plan()), printed), [])
+			_submit_image(step, TablePrompts.back_image(look, target, TableLook.reads_reversed(_plan()), printed), [])
 		"surface":
 			_submit_image(step, TablePrompts.surface_image(look, target), [])
 		"height":
@@ -677,7 +711,7 @@ func _make_image(step: String) -> void:
 			# The view it is asked for, kept beside it: the table projects the picture from the camera's eye, tilted as it was
 			# asked, and keeps a picture made before (none beside it) as it always stood
 			var view := episode.dir.path_join("backdrop.json")
-			var seen := CardsLook.backdrop_view(episode.seed)
+			var seen := TableLook.backdrop_view(episode.seed)
 			Files.write_text(view, JSON.stringify(seen))
 			_submit_image(step, TablePrompts.backdrop_image(look, target, seen), [])
 
@@ -734,6 +768,51 @@ func _make_sticker(step: String, look: Dictionary) -> void:
 		Files.write_text(target + KEY_SIDE, episode.sticker_key(step))
 	_submit_image(step, TablePrompts.sticker_image(in_hand, kind, entry, AgentJobs.paint_target(episode.job_dir(step)), who,
 		String(entry.get("pose", entry.get("angle", ""))), not refs.is_empty()), refs, target)
+
+
+## A character's poses (`poses:K`, [method TableEpisode.poses_for]): those its pages stand it in that its bank ([PoseMaker],
+## kept with its puppet in the library for every later night) lacks, painted over the stand-in from its model as painted, and
+## cut into the bank; where the bank has them all already, only written down. The step's file says which bank and which poses.
+func _make_poses(step: String) -> void:
+	var k := int(step.get_slice(":", 1))
+	var cast: Array = episode.game().get("cast", [])
+	if k < 1 or k > cast.size():
+		_errors[step] = "the session names no such character"
+		return
+	var name := String((cast[k - 1] as Dictionary).get("name", ""))
+	var wanted := episode.poses_for(k)
+	var bank := PoseBank.folder_of(name)
+	var bad := PoseMaker.unknown(Array(wanted))
+	if not bad.is_empty():
+		_errors[step] = "%s's poses: %s" % [name, bad]
+		return
+	if PoseMaker.lacks(bank, Array(wanted)).is_empty():
+		var why := _keep_poses(step, bank, Array(wanted))
+		if why.is_empty():
+			_made(step, "library")
+		else:
+			_errors[step] = why
+		return
+	var model := "image:model:%d" % k
+	# ...never painted anew from here: the bank is every episode's, and a pose another one stands in is kept
+	var m := PoseMaker.new(name, {"agent": String(spec.get("painter", "codex")), "model": String(spec.get("painter_model", "")),
+		"effort": String(spec.get("painter_effort", ""))}, false)
+	m.wanted = wanted
+	m.where = bank
+	m.front = episode.painted_of(model) if FileAccess.file_exists(episode.painted_of(model)) else episode.file_of(model)
+	m.cut = episode.file_of(model)
+	var err := m.start()
+	if not err.is_empty():
+		_errors[step] = "%s's poses: %s" % [name, err]
+		return
+	_hosts[step] = {"poser": m}
+
+
+## The step [param step]'s file: the bank at [param bank] and the poses of it this episode stands its character in. "" or why
+## not.
+func _keep_poses(step: String, bank: String, poses: Array) -> String:
+	episode.keep_version(step)
+	return Files.write_json(episode.file_of(step), {"bank": bank, "poses": poses})
 
 
 ## Whether sticker step [param step]'s painting, waiting in `painted/`, was made for its entry as it stands: the key written
@@ -1187,7 +1266,7 @@ func _make_check(k: int) -> void:
 				"label": Rules.say("table/art_director.picture_earlier", {"k": j, "name": String(_card(j).get("name", ""))}),
 				"flip": false})
 	var p := TablePrompts.art_director(String(spec.get("title", "")), String(spec.get("brief", "")),
-		CardsLook.look_of(_look(), card), card, images.size() - 1, String(CardsLook.staging_of(_plan())["text"]))
+		TableLook.look_of(_look(), card), card, images.size() - 1, String(TableLook.staging_of(_plan())["text"]))
 	p["images"] = images
 	_submit_text("check:%d" % k, p, "best")
 
@@ -1674,7 +1753,7 @@ func _make_table() -> void:
 		else:
 			toolset.release()
 	var p := TablePrompts.set_dresser(String(spec.get("title", "")), String(spec.get("brief", "")), _plan(),
-		episode.seed, CardsLook.headroom(episode.seed), seen.slice(0, 40), cloth,
+		episode.seed, TableLook.headroom(episode.seed), seen.slice(0, 40), cloth,
 		SetDresserTools.LOOKS if not extra.is_empty() else 0, airs.slice(0, 24), _byline(),
 		tables.slice(0, 10), lights.slice(0, 10), room, jumps(episode.seed, _plan()))
 	var images: Array = []
@@ -1854,7 +1933,7 @@ func _make_acts() -> void:
 			looks = PuppeteerTools.LOOKS
 		else:
 			toolset.release()
-	var things: Array = CardsLook.sanitize_table(tbl, _look())["things"] if not tbl.is_empty() else []
+	var things: Array = TableLook.sanitize_table(tbl, _look())["things"] if not tbl.is_empty() else []
 	var p := TablePrompts.puppeteer(String(spec.get("title", "")), String(spec.get("brief", "")), _plan(), episode.seed,
 		_drawn(episode.card_count()), Motions.table_text(things), looks)
 	_submit_text("acts", p, "best", extra)
@@ -2370,7 +2449,7 @@ func _make_script() -> String:
 ## position makes after its passage (`then`: tap, untap); the spread and the close. A show that draws no cards begins, and each of
 ## its beats opens with its work (`work K`, K the beat), said in its own passage.
 static func choreography(plan: Dictionary, cards: Array) -> Array:
-	var staging := CardsLook.staging_of(plan)
+	var staging := TableLook.staging_of(plan)
 	var pos: Array = ((plan.get("spread", {}) as Dictionary).get("positions", [])) as Array if plan.get("spread") is Dictionary \
 		else []
 	var out: Array = [{"kind": String((CardActions.SOURCES[staging["source"]] as Dictionary)["opens"]), "card": 0,
@@ -2635,13 +2714,13 @@ func _land_plan(text: String) -> String:
 	plan["spread"] = spread
 	if not (plan.get("look") is Dictionary):
 		return "the plan has no look"
-	plan["look"] = CardsLook.sanitize_look(plan["look"] as Dictionary)
+	plan["look"] = TableLook.sanitize_look(plan["look"] as Dictionary)
 	# a show that draws cards never draws them from nowhere ([constant CardActions.SOURCES] `none`)
 	if plan.get("staging") is Dictionary and str((plan["staging"] as Dictionary).get("source", "")).strip_edges().to_lower() \
 		== "none":
 		(plan["staging"] as Dictionary)["source"] = "deck"
-	plan["staging"] = CardsLook.staging_of(plan)
-	plan["look"] = CardsLook.dealt_look(plan["look"] as Dictionary, plan["staging"] as Dictionary)
+	plan["staging"] = TableLook.staging_of(plan)
+	plan["look"] = TableLook.dealt_look(plan["look"] as Dictionary, plan["staging"] as Dictionary)
 	for i in pos.size():
 		var p: Dictionary = pos[i]
 		if String((plan["staging"] as Dictionary)["source"]) != "box" and String(p.get("comes", "")) == "searched":
@@ -2677,7 +2756,7 @@ func _land_plan(text: String) -> String:
 	var inventory: Array = plan.get("deck", []) if bool(spec.get("chooses", false)) else _deck()
 	var printings := {}
 	for card: Variant in inventory:
-		var name := CardsLook.series_of(plan["look"], card as Dictionary)
+		var name := TableLook.series_of(plan["look"], card as Dictionary)
 		printings[name] = int(printings.get(name, 0)) + 1
 	plan["inventory"] = {"count": inventory.size(), "printings": printings}
 	plan["seed"] = episode.seed
@@ -2737,8 +2816,8 @@ func _land_beats(plan: Dictionary) -> String:
 	plan["quiet"] = TablePrompts.quiet_of(plan)
 	for k: Variant in ["tags", "habits"]:
 		plan[k] = Array(DataPath.strings(plan.get(k, [])))
-	plan["look"] = CardsLook.sanitize_look(plan["look"] as Dictionary if plan.get("look") is Dictionary else {})
-	plan["staging"] = CardsLook.staging_of({"staging": {"source": "none"}})
+	plan["look"] = TableLook.sanitize_look(plan["look"] as Dictionary if plan.get("look") is Dictionary else {})
+	plan["staging"] = TableLook.staging_of({"staging": {"source": "none"}})
 	plan.erase("deck")
 	plan["inventory"] = {"count": 0, "printings": {}}
 	plan["seed"] = episode.seed
@@ -3062,9 +3141,9 @@ func _land_check(step: String, text: String) -> String:
 func _land_design(step: String, text: String) -> String:
 	var d: Variant = TextGen.extract_json(text)
 	var k := int(step.get_slice(":", 1))
-	# A written card's writing ([constant CardsLook.FRAMES] `written`): its title and its lines, kept as written -
+	# A written card's writing ([constant TableLook.FRAMES] `written`): its title and its lines, kept as written -
 	# and as its entry's text, a line to each, for every reader and the work that read a card's entry. It has no picture.
-	if d is Dictionary and CardsLook.written(CardsLook.look_of(_look(), _card(k))):
+	if d is Dictionary and TableLook.written(TableLook.look_of(_look(), _card(k))):
 		var w: Variant = (d as Dictionary).get("writing", {})
 		var lines := DataPath.strings((w as Dictionary).get("lines", [])) if w is Dictionary else PackedStringArray()
 		if lines.is_empty():
@@ -3120,7 +3199,7 @@ func _land_model(text: String) -> String:
 
 
 ## The table, kept as the set dresser wrote it - it is made safe each time it is built
-## ([method CardsLook.sanitize_table]), so an edit by hand is read the same way - if anything in
+## ([method TableLook.sanitize_table]), so an edit by hand is read the same way - if anything in
 ## it can be built.
 func _land_table(text: String) -> String:
 	var d: Variant = TextGen.extract_json(text)
@@ -3137,7 +3216,7 @@ func _land_table(text: String) -> String:
 		top["size"] = [maxf(w, GameBoard.TOP_LEAST.x), maxf(h, GameBoard.TOP_LEAST.y)]
 		if String(top.get("shape", "rect")) == "round":
 			top["shape"] = "rect"
-	if (CardsLook.sanitize_table(d as Dictionary, _look())["things"] as Array).is_empty():
+	if (TableLook.sanitize_table(d as Dictionary, _look())["things"] as Array).is_empty():
 		return "nothing on the table could be built"
 	# ...what is built on it goes with it: every table anywhere is stood from this one file
 	var designed := episode.model()

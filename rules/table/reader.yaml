@@ -257,7 +257,7 @@ card:
   - when: now_drawn
     say: "NOW: you have just drawn card {{k}} of {{spread_size}} and turned it over."
   - "It is {{card_line}}."
-  # A CARD RIGHTED IN THE HAND (CardsLook.REVERSALS "righted", 2026-10-25): it came out upside down, as
+  # A CARD RIGHTED IN THE HAND (TableLook.REVERSALS "righted", 2026-10-25): it came out upside down, as
   # cards do out of a messy box, and the viewer watches the hand turn it the right way up; it is read
   # the right way up, and saying so every time would make a habit of a thing hands do without thinking
   - when: righted
@@ -325,7 +325,7 @@ card:
       Facts: {{keywords}}
       {{text}}
       </front>
-  # A WRITTEN CARD (CardsLook.FRAMES `written`): its writing is the whole card - there is no picture on it to
+  # A WRITTEN CARD (TableLook.FRAMES `written`): its writing is the whole card - there is no picture on it to
   # describe or point at
   - when: on_card
     say: >-

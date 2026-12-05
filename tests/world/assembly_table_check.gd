@@ -16,7 +16,7 @@ extends Node
 const DIR := "user://assembly_table_check"
 const Look := preload("res://tests/world/assembly_look_probe.gd")
 
-var format: CardsPart
+var format: TablePart
 var subs: Subtitles
 var _fails := 0
 
@@ -38,7 +38,7 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = CardsPart.made()
+	format = TablePart.made()
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)
@@ -85,8 +85,8 @@ func _build(table: Dictionary, acts: Dictionary, said: Dictionary) -> void:
 	format._key = ""
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
-		CardsPart.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
 		format._follow.said1, format._est, 0.0)
 
@@ -102,10 +102,10 @@ const SAID := {
 func _stands() -> void:
 	_build(Look._table(), Look._acts(), SAID)
 	var w: Work = format._work
-	_ok(CardsWork.of(w).assembly != null, "a table with an `assembly` has one")
-	if CardsWork.of(w).assembly == null:
+	_ok(WorkActs.of(w).assembly != null, "a table with an `assembly` has one")
+	if WorkActs.of(w).assembly == null:
 		return
-	var lg: Assembly = CardsWork.of(w).assembly.log
+	var lg: Assembly = WorkActs.of(w).assembly.log
 	var heaps: Dictionary = lg.world["heaps"]
 	_ok(heaps.has("the tub") and heaps.has("the pile") and heaps.has("aside"), "its stocks stood, and an aside: %s"
 		% str(heaps.keys()))
@@ -138,7 +138,7 @@ func _stands() -> void:
 	_ok(over == 0, "nothing stands far over its rim: %d" % over)
 	# nothing else may stand on the plate or a pile
 	var keep: Array = format._things_part.off_limits()
-	var at := CardsThings.base_center(CardsWork.of(w).assembly_spec, format._plan)
+	var at := TableThings.base_center(WorkActs.of(w).assembly_spec, format._plan)
 	_ok(keep.any(func(r: Rect2) -> bool: return r.has_point(at)), "the plate keeps its room on the table")
 	_ok(keep.any(func(r: Rect2) -> bool: return r.has_point(Vector2(0.34, -0.08 + Tables.ORIGIN.y))), "a pile keeps its room")
 	_ok(not w.notes.has("the stock"), "nothing to say of its stocks: %s" % str(w.notes))
@@ -146,9 +146,9 @@ func _stands() -> void:
 
 func _scheduled() -> void:
 	var w: Work = format._work
-	if CardsWork.of(w).assembly == null:
+	if WorkActs.of(w).assembly == null:
 		return
-	var lg: Assembly = CardsWork.of(w).assembly.log
+	var lg: Assembly = WorkActs.of(w).assembly.log
 	var times := {}
 	for r in w.runs:
 		times[String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"])] = [float(r["t0"]), float(r["t1"])]
@@ -197,7 +197,7 @@ func _scheduled() -> void:
 
 func _said() -> void:
 	var w: Work = format._work
-	if CardsWork.of(w).assembly == null:
+	if WorkActs.of(w).assembly == null:
 		return
 	var parts := w.parts_report()
 	_ok(parts.contains("THE ASSEMBLY") and parts.contains("the tub") and parts.contains("aside"),
@@ -235,14 +235,14 @@ func _heard() -> void:
 		"colors": {"tan": 3, "white": 2, "red": 1}}
 	_build(table, small, {"say:intro": "<!-- act: a-dig --> So. A long day and nothing much to show for it."})
 	var w: Work = format._work
-	var at_stand := CardsWork.of(w).assembly.tick
-	var lg: Assembly = CardsWork.of(w).assembly.log
-	_ok(CardsWork.of(w).assembly.track == null, "standing, a table has made no record: a preview never does")
-	var waited := CardsWork.of(w).assembly.behind(0.0)
-	_ok(not waited and CardsWork.of(w).assembly.track != null and CardsWork.of(w).assembly.track.baked_to == lg.steps.size(),
+	var at_stand := WorkActs.of(w).assembly.tick
+	var lg: Assembly = WorkActs.of(w).assembly.log
+	_ok(WorkActs.of(w).assembly.track == null, "standing, a table has made no record: a preview never does")
+	var waited := WorkActs.of(w).assembly.behind(0.0)
+	_ok(not waited and WorkActs.of(w).assembly.track != null and WorkActs.of(w).assembly.track.baked_to == lg.steps.size(),
 		"a render waits for all of it: %s of %d"
-		% [str(CardsWork.of(w).assembly.track.baked_to if CardsWork.of(w).assembly.track != null else -1), lg.steps.size()])
-	if CardsWork.of(w).assembly.track == null or not CardsWork.of(w).assembly.track.stock_ready:
+		% [str(WorkActs.of(w).assembly.track.baked_to if WorkActs.of(w).assembly.track != null else -1), lg.steps.size()])
+	if WorkActs.of(w).assembly.track == null or not WorkActs.of(w).assembly.track.stock_ready:
 		return
 	at_stand.call(lg._t0[0])
 	var dig := 0
@@ -288,31 +288,31 @@ func _live() -> void:
 		"tracks": [{"law": "assemble", "ops": ops}]}]},
 		{"say:intro": "<!-- act: a-long-one --> So. A long day and nothing much to show for it."})
 	var w: Work = format._work
-	var lg: Assembly = CardsWork.of(w).assembly.log
-	var first := CardsWork.of(w).assembly.behind(0.0)
+	var lg: Assembly = WorkActs.of(w).assembly.log
+	var first := WorkActs.of(w).assembly.behind(0.0)
 	_ok(first, "at first the show waits for the record it has just begun")
-	_ok(CardsWork.of(w).assembly.track != null and CardsWork.of(w).assembly.track.baked_to <= 0,
+	_ok(WorkActs.of(w).assembly.track != null and WorkActs.of(w).assembly.track.baked_to <= 0,
 		"and nothing of it has landed: %d"
-		% (CardsWork.of(w).assembly.track.baked_to if CardsWork.of(w).assembly.track != null else -1))
+		% (WorkActs.of(w).assembly.track.baked_to if WorkActs.of(w).assembly.track != null else -1))
 	var seen: Array = []
 	var waited := 0
 	var slowest := 0
-	while CardsWork.of(w).assembly.behind(0.0) or CardsWork.of(w).assembly.track.baked_to < lg.steps.size():
+	while WorkActs.of(w).assembly.behind(0.0) or WorkActs.of(w).assembly.track.baked_to < lg.steps.size():
 		var c0 := Time.get_ticks_usec()
-		CardsWork.of(w).assembly.tick(0.0)
+		WorkActs.of(w).assembly.tick(0.0)
 		slowest = maxi(slowest, Time.get_ticks_usec() - c0)
-		if seen.is_empty() or int(seen[seen.size() - 1]) != CardsWork.of(w).assembly.track.baked_to:
-			seen.append(CardsWork.of(w).assembly.track.baked_to)
+		if seen.is_empty() or int(seen[seen.size() - 1]) != WorkActs.of(w).assembly.track.baked_to:
+			seen.append(WorkActs.of(w).assembly.track.baked_to)
 		await get_tree().create_timer(0.03).timeout
 		waited += 1
 		if waited > 4000:
 			break
 	print("assembly_table_check: landed in stretches at %s, waiting %d frames, the slowest frame %.1f ms"
 		% [str(seen), waited, float(slowest) / 1000.0])
-	_ok(CardsWork.of(w).assembly.track.baked_to == lg.steps.size(), "all of it lands as the show goes on: %d of %d"
-		% [CardsWork.of(w).assembly.track.baked_to, lg.steps.size()])
+	_ok(WorkActs.of(w).assembly.track.baked_to == lg.steps.size(), "all of it lands as the show goes on: %d of %d"
+		% [WorkActs.of(w).assembly.track.baked_to, lg.steps.size()])
 	_ok(seen.size() >= 2, "bit by bit: %s" % str(seen))
-	_ok(not CardsWork.of(w).assembly.behind(lg._t0[0] + 1.0), "and the show does not wait for what is there")
+	_ok(not WorkActs.of(w).assembly.behind(lg._t0[0] + 1.0), "and the show does not wait for what is there")
 	# ...its stops and moves are the record's now, and a moment of it is a pose of it
 	_ok(not is_nan(lg.tau_at(lg._t0[1] + 0.2)), "a moment of the show is a moment of the record")
 	WorkAssembly.live_in_tests = false
@@ -334,13 +334,13 @@ func _rendered_peak(sounds: WorkSounds, t0: float, t1: float) -> float:
 ## Measured by the frames a bake keeps, never by a clock.
 func _long_show() -> void:
 	var w: Work = format._work
-	if CardsWork.of(w).assembly == null or CardsWork.of(w).physics == null:
+	if WorkActs.of(w).assembly == null or WorkActs.of(w).physics == null:
 		return
-	var lg: Assembly = CardsWork.of(w).assembly.log
-	CardsWork.of(w).physics.bake_until(600.0)
-	var f0: Variant = CardsWork.of(w).physics.frame_at(120.0)
-	var f1: Variant = CardsWork.of(w).physics.frame_at(590.0)
-	_ok(CardsWork.of(w).physics.baked_to() >= 590.0, "ten minutes of it bakes: to %.1f" % CardsWork.of(w).physics.baked_to())
+	var lg: Assembly = WorkActs.of(w).assembly.log
+	WorkActs.of(w).physics.bake_until(600.0)
+	var f0: Variant = WorkActs.of(w).physics.frame_at(120.0)
+	var f1: Variant = WorkActs.of(w).physics.frame_at(590.0)
+	_ok(WorkActs.of(w).physics.baked_to() >= 590.0, "ten minutes of it bakes: to %.1f" % WorkActs.of(w).physics.baked_to())
 	_ok(f0 != null and f0 == f1, "and leaves the bake with nothing to change, all %d pieces of it outside it" % lg.pieces.size())
 
 
@@ -413,10 +413,10 @@ func _no_hollow() -> void:
 	(a["stock"] as Array).append({"name": "the block", "thing": "solid block"})
 	_build(t, Look._acts(), SAID)
 	var w: Work = format._work
-	_ok(CardsWork.of(w).assembly != null and not (CardsWork.of(w).assembly.log.world["heaps"] as Dictionary).has("the block"),
+	_ok(WorkActs.of(w).assembly != null and not (WorkActs.of(w).assembly.log.world["heaps"] as Dictionary).has("the block"),
 		"control: a solid thing holds nothing")
 	_ok(Array(w.notes).any(func(n: String) -> bool: return n.contains("the block")), "...and it is said: %s" % str(w.notes))
-	var named: Array = (CardsWork.of(w).assembly.spec["stock"] as Array).map(func(q: Dictionary) -> String: return String(q["name"]))
+	var named: Array = (WorkActs.of(w).assembly.spec["stock"] as Array).map(func(q: Dictionary) -> String: return String(q["name"]))
 	_ok(not named.has("the block"), "...and no step can ask it for a piece")
 
 
@@ -425,6 +425,6 @@ func _no_assembly() -> void:
 	t.erase("assembly")
 	_build(t, Look._acts(), SAID)
 	var w: Work = format._work
-	_ok(CardsWork.of(w).assembly == null, "control: a table with no `assembly` has none")
+	_ok(WorkActs.of(w).assembly == null, "control: a table with no `assembly` has none")
 	_ok(w.acts.is_empty(), "...and an act of it is refused")
 	_ok(Array(w.notes).any(func(n: String) -> bool: return n.contains("no `assembly`")), "...and says so: %s" % str(w.notes))

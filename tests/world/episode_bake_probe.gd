@@ -12,7 +12,7 @@ extends Node
 ##   GHOST_PROBE_GPU=1 tests/run_boot_probe.sh tests/world/episode_bake_probe.gd 3600 --take=... --shots=29,228.5 [--out=<dir>]
 ##
 ## `--take=<the episode's folder>/take.json` (the "Voice" row's take, next/editing.md) works too: its words are the times the live
-## table and the export plan on (`CardsPlan.take_times`). A take whose book names `start_words`, `start_index` and `start_time` is
+## table and the export plan on (`TablePlan.take_times`). A take whose book names `start_words`, `start_index` and `start_time` is
 ## a reading started mid-way (a scrub): its words from there, timed from 0, and what was done before them baked first ([member
 ## WorkPhysics._t0]).
 ##
@@ -66,7 +66,7 @@ extends Node
 ## Read-only: the episode is copied to a scratch folder on the real disk (`--copy=<dir>`, by default the project's
 ## `dist/episode_bake_probe/`, which Godot never imports), and nothing is written but the copy.
 
-var format: CardsPart
+var format: TablePart
 var subs: Subtitles
 var _through_n := {}
 var args_soft_trace := false
@@ -135,7 +135,7 @@ func _run() -> void:
 	add_child(stage)
 	Director.detach()
 	var mount_at := Time.get_ticks_usec()
-	format = CardsPart.made()
+	format = TablePart.made()
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)
@@ -173,7 +173,7 @@ func _run() -> void:
 	var clock := Time.get_ticks_msec()
 	format._key = ""
 	# ...played live, the table is built as the app builds it: on a worker, the app drawing meanwhile - each frame it drew said
-	CardsPart.away_in_tests = live
+	TablePart.away_in_tests = live
 	format._ensure_doc()
 	if format._build_task >= 0:
 		var drawn := 0
@@ -216,20 +216,20 @@ func _run() -> void:
 		# it)
 		print("episode_bake_probe: mounted in %.1f ms, the first frame after %d ms; put back in the tree in %.1f ms; the 20 frames after: %s ms" % [
 			mounted_us / 1000.0, first, settled_us / 1000.0, ", ".join(after)])
-	CardsPart.away_in_tests = false
+	TablePart.away_in_tests = false
 	if from_script:
 		all_words = _words_of_plan(_arg(args, "pace", "1").to_float())
 		subs.words = _arrived(all_words, ahead, 0.0) if live or heard else all_words
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
-		CardsPart.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
 		format._follow.said1, format._est, 0.0)
 	var w: Work = format._work
-	var ph: WorkPhysics = CardsWork.of(w).physics
+	var ph: WorkPhysics = WorkActs.of(w).physics
 	# (`--phases=ACT`: that act's plan as the painter lays it - each phase's kind, element and seconds into the act - against its
 	# run)
-	if _arg(args, "phases", "") != "" and CardsWork.of(w).paint != null:
+	if _arg(args, "phases", "") != "" and WorkActs.of(w).paint != null:
 		var want := _arg(args, "phases", "")
 		for r in w.runs:
 			var a: Dictionary = w.acts[int((r as Dictionary)["i"])]
@@ -238,7 +238,7 @@ func _run() -> void:
 			for tr in a["tracks"]:
 				if String((tr as Dictionary).get("law", "")) != "paint":
 					continue
-				var pl: Dictionary = CardsWork.of(w).paint.plan_of(tr, float(r["t1"]) - float(r["t0"]))
+				var pl: Dictionary = WorkActs.of(w).paint.plan_of(tr, float(r["t1"]) - float(r["t0"]))
 				print("  phases of %s (%.2f - %.2f):" % [want, float(r["t0"]), float(r["t1"])])
 				for phz in pl["phases"]:
 					var pd: Dictionary = phz
@@ -247,11 +247,11 @@ func _run() -> void:
 						+ float(pd["a"]), float(r["t0"]) + float(pd["b"])])
 	# (`--no-keep-out`: a drawn painting tool left as its plan places it, [method WorkPaint._kept_out] off - what the guard
 	# changes)
-	if _arg(args, "no-keep-out", "") != "" and CardsWork.of(w).paint != null:
-		CardsWork.of(w).paint.keep_out = false
+	if _arg(args, "no-keep-out", "") != "" and WorkActs.of(w).paint != null:
+		WorkActs.of(w).paint.keep_out = false
 	print("episode_bake_probe: %s - %d things, %d works, %d acts, stood in %d ms"
 		% [copy, w.things.size(), w.works.size(), w.acts.size(), Time.get_ticks_msec() - clock])
-	# ...each thing the table moved from where it was written, how far and why (`--placed`: [method CardsThings.blueprint])
+	# ...each thing the table moved from where it was written, how far and why (`--placed`: [method TableThings.blueprint])
 	if _arg(args, "placed", "") != "":
 		var bp := format.blueprint()
 		for th in bp.get("things", []):
@@ -268,9 +268,9 @@ func _run() -> void:
 				% [String((u as Dictionary).get("name", "")), String((u as Dictionary).get("why", ""))])
 	# ...how far each painting tool is held off its surface (`--held`): each program's held keys' stand-off, where the surface is
 	# under it
-	if _arg(args, "held", "") != "" and CardsWork.of(w).paint != null:
-		for si in CardsWork.of(w).paint.skins.size():
-			var sd: Dictionary = CardsWork.of(w).paint.skins[si]
+	if _arg(args, "held", "") != "" and WorkActs.of(w).paint != null:
+		for si in WorkActs.of(w).paint.skins.size():
+			var sd: Dictionary = WorkActs.of(w).paint.skins[si]
 			for key in (sd.get("held", {}) as Dictionary):
 				var kept: Dictionary = sd["held"][key]
 				var hs: PackedVector4Array = kept.get("held", PackedVector4Array())
@@ -289,7 +289,7 @@ func _run() -> void:
 					hs.size(), over, most * 1000.0, arcs_over, arc_most * 1000.0])
 				# ...and where each key stood off is, on the surface (millimeters) - its program's own key
 				var prog_keys: Array = []
-				for made in CardsWork.of(w).paint._made.values():
+				for made in WorkActs.of(w).paint._made.values():
 					var pp: Dictionary = (made as Dictionary).get("program", {})
 					if not pp.is_empty() and String(key).begins_with(String(pp.get("id", "")) + "|"):
 						prog_keys = pp["keys"]
@@ -357,7 +357,7 @@ func _run() -> void:
 			Spectrum.current.time = s_at
 			format.format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 			w = format._work
-			ph = CardsWork.of(w).physics
+			ph = WorkActs.of(w).physics
 			if not plan_only:
 				ph.bake_until(s_at + lead)
 			if s_at - said_at >= 60.0:
@@ -388,7 +388,7 @@ func _run() -> void:
 				for tr in a["tracks"]:
 					if String((tr as Dictionary)["law"]) != "paint":
 						continue
-					for phz in (CardsWork.of(w).paint.plan_of(tr, float(r["t1"]) - float(r["t0"])) as Dictionary).get("phases",
+					for phz in (WorkActs.of(w).paint.plan_of(tr, float(r["t1"]) - float(r["t0"])) as Dictionary).get("phases",
 						[]):
 						if String((phz as Dictionary)["kind"]) == "still":
 							done = minf(done, float(r["t0"]) + float((phz as Dictionary)["a"]))
@@ -919,11 +919,11 @@ const SINK := 0.003
 
 ## A live reading played from [param s0] to [param s1] of its own clock, [param words] arriving a sentence at a time [param ahead]
 ## of being said: each frame's cost on this thread, the stalls and the watched parts' jumps said as they happen. Where each
-## watched part was drawn is kept in [param seen] by the tenth of a second of the episode's clock ([member CardsPart._now]);
+## watched part was drawn is kept in [param seen] by the tenth of a second of the episode's clock ([member TablePart._now]);
 ## with [param against], how far it is drawn now from there (the worst, per part).
 func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen: Dictionary, against: bool) -> Dictionary:
 	var w: Work = format._work
-	var ph: WorkPhysics = CardsWork.of(w).physics
+	var ph: WorkPhysics = WorkActs.of(w).physics
 	var s := s0
 	var last := Time.get_ticks_usec()
 	var out := {"from": s0, "to": s1, "n": 0, "spent": 0.0, "worst": 0.0, "over": [0, 0], "waited": 0.0, "against": {}}
@@ -942,7 +942,7 @@ func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen:
 		format.format.advance(Spectrum.current, 1.0 / 60.0, 1.0)
 		var ms := (Time.get_ticks_usec() - before) / 1000.0
 		w = format._work
-		ph = CardsWork.of(w).physics
+		ph = WorkActs.of(w).physics
 		out["worst"] = maxf(float(out["worst"]), ms)
 		out["spent"] = float(out["spent"]) + ms
 		out["n"] = int(out["n"]) + 1
@@ -994,14 +994,14 @@ func _play(words: Array, ahead: float, s0: float, s1: float, picks: Array, seen:
 						(", shown" if vis else ", HIDDEN") if vis != bool((was as Array)[1]) else "",
 							str(xf.origin.snapped(Vector3.ONE * 0.001)),
 						ph.baked_to(), "  (waiting)" if Spectrum.waiting() else "", "  (outran)"
-							if (int(pd["wi"]) >= 0 and CardsWork.of(w).physics._outran(int(pd["wi"]), format._now)) else ""])
+							if (int(pd["wi"]) >= 0 and WorkActs.of(w).physics._outran(int(pd["wi"]), format._now)) else ""])
 			drawn_was[pd["label"]] = [xf, vis]
 			# ...and drawn where the bake has it? - a part is a child of its thing's node, posed against it each frame it can
 			# change
 			var key2 := int(pd["wi"]) if int(pd["wi"]) >= 0 else -1 - int(pd["ti"])
 			if ph._rigid_of.has(key2):
 				var baked: Variant = ph.pose_of(key2, format._now)
-				if baked != null and not (int(pd["wi"]) >= 0 and CardsWork.of(w).physics._outran(int(pd["wi"]), format._now)):
+				if baked != null and not (int(pd["wi"]) >= 0 and WorkActs.of(w).physics._outran(int(pd["wi"]), format._now)):
 					var there := w._world_of(node)
 					var off := there.origin.distance_to((baked as Transform3D).origin)
 					if off > 0.003 and format._now - float(off_said.get(pd["label"], -INF)) > 0.1:
@@ -1188,7 +1188,7 @@ func _said_played(r: Dictionary) -> void:
 		int((r["over"] as Array)[1]), float(r["waited"])])
 
 
-## The script's own spoken words as a voice would say them, each where the plan's estimate has it ([member CardsPart._est]), at
+## The script's own spoken words as a voice would say them, each where the plan's estimate has it ([member TablePart._est]), at
 ## [param pace] times its speed; a "sentence" is a dozen words.
 func _words_of_plan(pace: float) -> Array:
 	var spoken: PackedStringArray = format._plan.parse.get("spoken", PackedStringArray())
@@ -1521,7 +1521,7 @@ const AUDIT_GIVES := ["cream", "powder", "liquid", "sponge", "fabric"]
 
 
 func _audit_paint(w: Work, ph: WorkPhysics, t_to: float, note: Callable) -> void:
-	if CardsWork.of(w).paint == null:
+	if WorkActs.of(w).paint == null:
 		return
 	for ch in w._chan:
 		var cs := String(ch)
@@ -1541,7 +1541,7 @@ func _audit_paint(w: Work, ph: WorkPhysics, t_to: float, note: Callable) -> void
 		# no further off the surface than AUDIT_PAINT_OFF (measured on the skin's own meshes along the tool, as the picture draws
 		# it; its field is coarse at a rim)
 		var skin_tm: TriangleMesh = null
-		for sd in CardsWork.of(w).paint.skins:
+		for sd in WorkActs.of(w).paint.skins:
 			var faces := PackedVector3Array()
 			for m in (sd as Dictionary)["meshes"]:
 				var mi := m as MeshInstance3D
@@ -1551,13 +1551,13 @@ func _audit_paint(w: Work, ph: WorkPhysics, t_to: float, note: Callable) -> void
 						faces.append(to * v)
 			if not faces.is_empty():
 				skin_tm = Work._ray_mesh(faces)
-		var tool: Dictionary = CardsWork.of(w).paint.tools.get(cs, {})
+		var tool: Dictionary = WorkActs.of(w).paint.tools.get(cs, {})
 		for e in entries:
 			var t := float((e as Dictionary)["t0"])
 			var t1 := minf(float((e as Dictionary)["t1"]), t_to)
 			var tr: Dictionary = (e as Dictionary)["track"]
 			var span := maxf(float(e["t1"]) - float(e["t0"]), 1e-3)
-			var plan: Dictionary = CardsWork.of(w).paint._plan_entry(e, tr, span) if not tool.is_empty() else {}
+			var plan: Dictionary = WorkActs.of(w).paint._plan_entry(e, tr, span) if not tool.is_empty() else {}
 			while t < t1:
 				var pv: Variant = ph.pose_of(wi, t)
 				t += AUDIT_PAINT_STEP
@@ -1566,17 +1566,17 @@ func _audit_paint(w: Work, ph: WorkPhysics, t_to: float, note: Callable) -> void
 				var x: Transform3D = pv
 				if skin_tm != null and not plan.is_empty():
 					var tt := t - AUDIT_PAINT_STEP
-					var h := WorkPaint._hold_of(CardsWork.of(w).paint._held_at(plan, tr, clampf(tt - float(e["t0"]), 0.0, span),
+					var h := WorkPaint._hold_of(WorkActs.of(w).paint._held_at(plan, tr, clampf(tt - float(e["t0"]), 0.0, span),
 						tt, e["from"],
-						w._rest.get(cs, Transform3D.IDENTITY), CardsWork.of(w).paint._home_of(e, e["from"])), tool)
+						w._rest.get(cs, Transform3D.IDENTITY), WorkActs.of(w).paint._home_of(e, e["from"])), tool)
 					if bool(h[3]) and float(h[2]) > 0.5:
 						var c := WorkPaint._contact(tool, WorkPaint._contact_of(h))
 						var tip_w := x * (c["tip"] as Vector3)
 						# (straight in along the face's front, and how far off it that is along the surface's own normal there -
 						# along the tool, a brush meeting a steep rim at a graze reads a small gap as a long one)
-						var skin_w := CardsWork.of(w).paint.holder_world(0, tt)
+						var skin_w := WorkActs.of(w).paint.holder_world(0, tt)
 						var along: Vector3 = (skin_w.basis
-							* ((CardsWork.of(w).paint.skins[0] as Dictionary)["surface"] as Dictionary)["front"]).normalized()
+							* ((WorkActs.of(w).paint.skins[0] as Dictionary)["surface"] as Dictionary)["front"]).normalized()
 						var hit := Work._ray(skin_tm, tip_w + along * 0.05, -along)
 						var hn: Vector3 = (hit["normal"] as Vector3).normalized() if not hit.is_empty() else along
 						hn = hn if hn.dot(along) > 0.0 else -hn

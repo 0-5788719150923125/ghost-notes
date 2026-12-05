@@ -30,11 +30,11 @@ extends SceneTree
 ##   its calls; the head's designer told what a phrase is written as and, asked again, each phrase measured; its answer read as a
 ##   bank;
 ## - over minutes of the head's performance nothing lying on the side table comes into its view;
-## - a thing placed: its place made safe (its fields held to their ranges, defaults dropped); the camera moved moves alone with
-##   its lens, the tripod's head staying under its foot as the studio stands it, so the two can be brought together; the
-##   microphone moved carries where the sound is heard (control: unplaced, each where the studio stands it); the scene's report
-##   measures the camera on the tripod's head and names what the viewer sees; a refine's answer read as a place, a prop or both,
-##   and its refiner told the scene and the place's fields, asked again only of the place;
+## - a thing placed: its place made safe (its fields held to their ranges, defaults dropped); the camera moved up moves alone
+##   with its lens, the tripod staying; brought down, it stays on the tripod's head, never into it (control: 3 cm up, 3 cm off
+##   it); the microphone moved carries where the sound is heard (control: unplaced, each where the studio stands it); the
+##   scene's report measures the camera on the tripod's head and names what the viewer sees; a refine's answer read as a place,
+##   a prop or both, and its refiner told the scene and the place's fields, asked again only of the place;
 ## - a thing at rest lies on the side table out of shot: below the viewer's frame by a margin for the chair's sway, and out of the
 ##   flip screen's view (control: the windscreen's top is in shot).
 ##
@@ -546,11 +546,20 @@ func _check_places() -> void:
 	_ok(is_equal_approx(snappedf(cam_up, 0.001), 0.1) and is_zero_approx(snappedf(tri_up, 0.001))
 		and is_equal_approx(snappedf(lens_up, 0.001), 0.1)
 		and is_equal_approx(snappedf(ear_left, 0.001), -0.05), "the camera moved up moves alone with its lens, the tripod staying (%.3f, %.3f, %.3f m); the microphone moved carries the ear (%.3f m)" % [cam_up, tri_up, lens_up, ear_left])
+	var gap_of := func(b: Dictionary) -> float:
+		return SetScene.gap(SetPlaces.box_of(((b["rigs"] as Dictionary)["camera"] as PropRig).node),
+			SetPlaces.box_of(((b["rigs"] as Dictionary)["tripod"] as PropRig).node))
 	var lowered := SetPart.build_of("studio", makes, {"camera": {"y": -3.0}})
-	var gap_down := SetScene.gap(SetPlaces.box_of(((lowered["rigs"] as Dictionary)["camera"] as PropRig).node),
-		SetPlaces.box_of(((lowered["rigs"] as Dictionary)["tripod"] as PropRig).node))
-	_ok(gap_down < -1.0, "...so a camera can be brought down onto, and into, its tripod (%.1f cm)" % gap_down)
+	var raised := SetPart.build_of("studio", makes, {"camera": {"y": 3.0}})
+	var gap_home: float = gap_of.call(home)
+	var gap_down: float = gap_of.call(lowered)
+	var gap_up: float = gap_of.call(raised)
+	_ok(absf(gap_down - gap_home) < 0.1,
+		"...brought down, it stays on its tripod's head, never into it (%.1f cm, as stood %.1f cm)"
+		% [gap_down, gap_home])
+	_ok(absf(gap_up - gap_home - 3.0) < 0.1, "control: 3 cm up, it stands 3 cm off the head (%.1f cm)" % gap_up)
 	((lowered["root"]) as Node).free()
+	((raised["root"]) as Node).free()
 	var said := SetScene.describe("studio", home, makes, {}, "camera")
 	_ok(said.contains("the camera's foot is on the tripod's head") and said.contains("- tripod (")
 		and said.contains("THE VIEWER'S EYE records the show")
@@ -593,7 +602,7 @@ func _check_places() -> void:
 	_ok(put.keys() == ["camera"] and (alone["moved"] as Dictionary).size() == 1 and stranger.has("error"),
 		"control: its own place alone moves it alone; a thing the scene has not is refused (%s)" % str(stranger))
 	Rules.missing.clear()
-	var scene := {"now": {"y": 2.0}, "fields": SetPlaces.PLACE_FIELDS, "role": "camera", "roles": fake["roles"],
+	var scene := {"now": {"y": 2.0}, "fields": SetPlaces.fields(), "role": "camera", "roles": fake["roles"],
 		"needs": RoleDesign.needs_text("camera"), "place": fake["place"]}
 	var first := LibraryVersions.prompt("a camera", "", {"parts": []}, {}, "set it on the tripod", false, scene,
 		{"report": "THE STUDIO, measured.", "views": []})

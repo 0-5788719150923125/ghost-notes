@@ -1,13 +1,13 @@
 extends RefCounted
-class_name CardsLook
+class_name TableLook
 
-## CardsLook - what an episode's look may name, and how a look is made safe to draw.
+## TableLook - what an episode's look may name, and how a look is made safe to draw.
 ##
 ## The producer invents a whole deck for every episode (see [TablePrompts.producer]), but some of a look is drawn by ghost rather
 ## than painted: the card's frame and lettering, the booklet's type, the things standing on the table. Those are registries - the
 ## producer picks keys from them, the table draws them - so a look can be anything an agent imagines and still be something the
 ## table knows how to draw. Adding one is an entry here and a branch where it is drawn ([CardFaces] for faces and frames,
-## [CardsPart] for props).
+## [TablePart] for props).
 
 
 ## The frame around a card's picture - the border the deck prints on every face and back, its numeral above the picture and its
@@ -76,7 +76,7 @@ const MAX_CANDLES := 4
 const MAX_THINGS := 60
 ## A thing may rest on or in another (its `on`, [method rests]): a stone on a book, books on books, a ring in a dish - at most
 ## this many things high.
-const STACK_MOST := 4
+const STACK_MOST := 6
 ## A thing written where it stands ([method LayoutPlacer.stand_at]): its `at`, [x, z] centimeters from the middle of the reading
 ## ([constant Tables.ORIGIN], as a layer's `at`), kept within AT_MOST; and its `scale`, how much larger or smaller than built it
 ## stands.
@@ -190,7 +190,7 @@ const PANEL_CONTRAST := 7.0
 ## The lens: the camera's vertical field of view, degrees, before an episode's own small turn of it.
 const VFOV := 42.0
 ## The stretch of the table the camera can see (x z, meters), and the grid it is sampled on: where the
-## table's lightness is read ([constant CardsPart.LUM_RECT]) and its light is counted.
+## table's lightness is read ([constant TablePart.LUM_RECT]) and its light is counted.
 const SEEN_RECT := Rect2(-0.7, -0.8, 1.4, 1.24)
 const SEEN_GRID := Vector2i(35, 31)
 ## The room's picture is asked for as a photograph from the reader's eye through a lens this wide (millimeters, on a 36 x 24
@@ -283,7 +283,7 @@ static func sample_layout(rng: RandomNumberGenerator) -> Dictionary:
 ## The table the camera sees, sampled: the middle of every cell of [constant SEEN_GRID] over [constant
 ## SEEN_RECT] that lies on [param top] (a top made safe, [Tables]) and in the picture of a camera at
 ## [param cam] with [param fov] - where a light's report counts the sun ([Lights]), and the table's own
-## light is fitted ([CardsPart]).
+## light is fitted ([TablePart]).
 static func seen_points(cam: Transform3D, fov: float, top: Dictionary) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var cell := SEEN_RECT.size / Vector2(SEEN_GRID)

@@ -72,7 +72,9 @@ const TOGETHER := {"materials": {"wax": {"kind": "wax", "color": "#e8dcc0"}}, "t
 	]}
 
 var _fails := 0
-var format: CardsPart
+var format: TablePart
+## The cards dealt on its table ([CardsPart]), beside it in its format.
+var cards_part: CardsPart
 var subs: Subtitles
 var _script := ""
 
@@ -94,7 +96,8 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = CardsPart.made()
+	format = TablePart.made()
+	cards_part = format.format.part_by("cards") as CardsPart
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)
@@ -112,9 +115,9 @@ func _run() -> void:
 	_ok(a["out"] == 0, "all wholly in the frame (%d)" % a["out"])
 	_ok(a["overlap"] == 0, "none in front of another (%d)" % a["overlap"])
 	print("where the candles stand (the most a look may ask for)")
-	var b := _sweep("half", CardsLook.MAX_CANDLES)
-	_ok(b["candles"] == CardsLook.MAX_CANDLES * SEEDS, "every candle stands (%d/%d)"
-		% [b["candles"], CardsLook.MAX_CANDLES * SEEDS])
+	var b := _sweep("half", TableLook.MAX_CANDLES)
+	_ok(b["candles"] == TableLook.MAX_CANDLES * SEEDS, "every candle stands (%d/%d)"
+		% [b["candles"], TableLook.MAX_CANDLES * SEEDS])
 	_ok(b["front"] == 0 and b["out"] == 0 and b["overlap"] == 0,
 		"none in front, out of frame or overlapping (%d, %d, %d)" % [b["front"], b["out"], b["overlap"]])
 
@@ -204,15 +207,19 @@ func _run() -> void:
 	get_tree().quit(0 if _fails == 0 else 1)
 
 
+## [param text] kept at [param path] in the test's own scratch, its folder made where it is missing ([method Files.write_text]).
+func _put(path: String, text: String) -> void:
+	var why := Files.write_text(path, text)
+	if not why.is_empty():
+		_ok(false, "the fixture's %s is kept: %s" % [path.get_file(), why])
+
 ## Build the table for [constant SEEDS] seeds on the [param cloth] fixture and count. Its things
 ## are [param table] (a set dresser's reply), or the look's [param candles] alone when empty.
 func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 	var dir := DIR.path_join(cloth)
 	var tf := dir.path_join("table.json")
 	if not table.is_empty():
-		var f := FileAccess.open(tf, FileAccess.WRITE)
-		f.store_string(JSON.stringify(table))
-		f.close()
+		_put(tf, JSON.stringify(table))
 	elif FileAccess.file_exists(tf):
 		Files.remove(tf)
 	var cards: Array = []
@@ -241,7 +248,7 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 				n["out"] += 0 if _inside(r) else 1
 			else:
 				n["out"] += 0 if r.position.y >= 0.0 and shown \
-					>= float(Layout.recipe(CardsThings.RECIPE)["place"]["zones"]["seen"]["least"]) - 0.001 else 1
+					>= float(Layout.recipe(TableThings.RECIPE)["place"]["zones"]["seen"]["least"]) - 0.001 else 1
 				n["cut"] += 0 if _inside(r) else 1
 			if int(t["lit"]) > 0:
 				n["lit_things"] += 1
@@ -273,7 +280,7 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 				var mask: int = ((format._lights[i] as Dictionary)["light"] as OmniLight3D).shadow_caster_mask
 				for m in t["meshes"]:
 					var cast := (mask & (m as MeshInstance3D).layers) != 0
-					if (t["lights"] as Array).has(i) and cast and (m as MeshInstance3D).layers != CardsPart.THING_LAYER:
+					if (t["lights"] as Array).has(i) and cast and (m as MeshInstance3D).layers != TablePart.THING_LAYER:
 						n["own_shadow"] += 1
 					elif not (t["lights"] as Array).has(i) and not cast:
 						n["no_shadow"] += 1
@@ -283,7 +290,7 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 			if int(t["lit"]) == 0:
 				continue
 			var p: Vector3 = (t["node"] as Node3D).position
-			var aim := CardsLook.zone_aim(String(t["place"]), format._plan.deck_base)
+			var aim := TableLook.zone_aim(String(t["place"]), format._plan.deck_base)
 			n["heat_at"] += format._light_part._heat(Vector3(p.x, 0.0, p.z), SetLight.HEAT_H)
 			n["heat_aim"] += format._light_part._heat(Vector3(aim.x, 0.0, aim.y), SetLight.HEAT_H)
 		# The cloth under all the flames at once, cell by cell - and, as the control, under each alone at its own limit: the key
@@ -363,9 +370,7 @@ func _sweep(cloth: String, candles: int, table := {}) -> Dictionary:
 func _cards_go_round(table: Dictionary) -> Dictionary:
 	var dir := DIR.path_join("dark")
 	var tf := dir.path_join("table.json")
-	var f := FileAccess.open(tf, FileAccess.WRITE)
-	f.store_string(JSON.stringify(table))
-	f.close()
+	_put(tf, JSON.stringify(table))
 	var out := {"samples": 0, "through": 0, "through_off": 0, "home": 0, "cards": 0, "near": 0}
 	for s in range(1, SEEDS + 1):
 		var doc := {"show": "place-check", "seed": s, "dir": dir, "plan": {"look": {"candles": 2}}, "cards": []}
@@ -373,9 +378,9 @@ func _cards_go_round(table: Dictionary) -> Dictionary:
 		format._key = ""
 		format._ensure_doc()
 		for collide in [true, false]:
-			format._shuffles._collide = collide
-			var plan := format._shuffles._wash_plan(s * 7919, 14.0)
-			format._shuffles._collide = true
+			cards_part._shuffles._collide = collide
+			var plan := cards_part._shuffles._wash_plan(s * 7919, 14.0)
+			cards_part._shuffles._collide = true
 			var tracks: Array = plan["tracks"]
 			for i in tracks.size():
 				var tr: PackedVector4Array = PackedVector4Array(tracks[i] as Array) if tracks[i] is Array else tracks[i]
@@ -506,8 +511,8 @@ func _flicker() -> void:
 
 ## The retired measure: the cloth's mean lightness within [param r] meters of [param at].
 func _mean_lum(at: Vector3, r: float) -> float:
-	var g := CardsPart.LUM_GRID
-	var rect := CardsPart.LUM_RECT
+	var g := TablePart.LUM_GRID
+	var rect := TablePart.LUM_RECT
 	var cell := rect.size / Vector2(g)
 	var sum := 0.0
 	var n := 0
@@ -523,7 +528,7 @@ func _mean_lum(at: Vector3, r: float) -> float:
 ## The outro, on a reading whose word times are known: the table's brightness from the end fade, and the title's from its own
 ## curve, sampled across the whole reading. The room is seen from the reader's eye: a picture asked for level (`backdrop.json`
 ## beside it) stands on an upright plane straight ahead of the camera, its middle at the eye's height and as wide as its lens saw;
-## one asked for tilted down ([method CardsLook.backdrop_view]) stands square to that tilt, its middle on the tilted line from the
+## one asked for tilted down ([method TableLook.backdrop_view]) stands square to that tilt, its middle on the tilted line from the
 ## eye - two-sided: with no view beside it, the picture keeps its place, square to the tilted camera.
 func _backdrop() -> void:
 	var dir := DIR.path_join("dark")
@@ -532,10 +537,8 @@ func _backdrop() -> void:
 	var tilted := 0
 	var old := 0
 	for s in range(1, 9):
-		var view := CardsLook.backdrop_view(s)
-		var f2 := FileAccess.open(vf, FileAccess.WRITE)
-		f2.store_string(JSON.stringify(view))
-		f2.close()
+		var view := TableLook.backdrop_view(s)
+		_put(vf, JSON.stringify(view))
 		var doc2 := {"show": "place-check", "seed": s, "dir": dir, "plan": {"look": {"candles": 1}}, "cards": []}
 		subs.document = {"source": _script, "title": "Place Check", "table": doc2}
 		format._key = ""
@@ -547,9 +550,7 @@ func _backdrop() -> void:
 		tilted += 1 if absf(down - float(view["tilt"])) < 0.05 and bx.basis.z.normalized().dot(-to) > 0.999 else 0
 		for v in [true, false]:
 			if v:
-				var f := FileAccess.open(vf, FileAccess.WRITE)
-				f.store_string(JSON.stringify({"view": "level", "lens_mm": 20}))
-				f.close()
+				_put(vf, JSON.stringify({"view": "level", "lens_mm": 20}))
 			elif FileAccess.file_exists(vf):
 				Files.remove(vf)
 			var doc := {"show": "place-check", "seed": s, "dir": dir, "plan": {"look": {"candles": 1}}, "cards": []}
@@ -611,8 +612,8 @@ func _outro() -> void:
 	subs.document = {"source": _script, "title": "Place Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
-		CardsPart.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	var spoken: PackedStringArray = format._plan.parse["spoken"]
 	var last := format._follow.known_last()
 	_ok(last == spoken.size() - 1, "the last word's time is known (%d of %d)" % [last + 1, spoken.size()])
@@ -622,7 +623,7 @@ func _outro() -> void:
 	var mid := _fade(end_t + 3.0)
 	_ok(mid > 0.05 and mid < 0.95, "fading through the outro (%.2f halfway)" % mid)
 	_ok(_fade(end_t + 6.01) < 0.001, "black as the outro runs out (%.3f)" % _fade(end_t + 6.01))
-	var ts := float(format._times()["shuffle"])
+	var ts := float(cards_part._times()["shuffle"])
 	var ie: float = format._intro_end()
 	_ok(ts < INF and _name_up(ie - 1.0) > 0.5, "the channel's name is up over the intro (%.2f)"
 		% _name_up(ie - 1.0))
@@ -638,7 +639,7 @@ func _outro() -> void:
 	var full := 0
 	var moments := 0
 	var t1 := 1.4
-	while t1 < ie - CardsPart.FOCUS_PULL.x:
+	while t1 < ie - TablePart.FOCUS_PULL.x:
 		_focus(t1)
 		full += 1 if _op().blur().visible and is_equal_approx(_blur_sigma(), wide) else 0
 		moments += 1
@@ -651,8 +652,8 @@ func _outro() -> void:
 		"the title screen's moment (%.1f s) has the name fully up over the table out of focus" % thumb)
 	var was := wide
 	var widened := 0
-	t1 = ie - CardsPart.FOCUS_PULL.x
-	while t1 < ie + CardsPart.FOCUS_PULL.y:
+	t1 = ie - TablePart.FOCUS_PULL.x
+	while t1 < ie + TablePart.FOCUS_PULL.y:
 		_focus(t1)
 		var sg := _blur_sigma() if _op().blur().visible else 0.0
 		widened += 1 if sg > was + 1e-6 else 0
@@ -663,7 +664,7 @@ func _outro() -> void:
 	# The table seen first: the voice rests a settle after the intro, and the name is gone and the table sharp through it, before
 	# the shuffle and the first word - the control: timed off the shuffle, the name is still up 2.5 s before the first word
 	var first_w: float = format._follow.st0[0]
-	var sharp_at := ie + CardsPart.FOCUS_PULL.y
+	var sharp_at := ie + TablePart.FOCUS_PULL.y
 	_ok(String(CardReading.parse(_script)["speakable"]).begins_with("<!-- action-hold: %s -->" % String.num(Openings.SETTLE, 2)),
 		"the voice rests a settle after the intro, before anything is said or done")
 	_ok(_name_up(first_w - 2.5) < 0.001 and first_w - sharp_at > 1.2 and ts - ie > 2.0,
@@ -686,9 +687,9 @@ func _outro() -> void:
 	subs.document = {"source": box, "title": "Place Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
-		CardsPart.TAIL)
-	var tb := format._times()
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
+	var tb := cards_part._times()
 	var to := float(tb["opening"])
 	# control: a box reading has no shuffle, so the old timing had nothing to hold the name up by
 	_ok(format._plan.cards_from == "box" and float(tb["shuffle"]) == INF and to < INF,
@@ -697,14 +698,14 @@ func _outro() -> void:
 	_ok(_name_up(thumb) > 0.999 and _op().blur().visible and is_equal_approx(_blur_sigma(), wide),
 		"a box's title screen (%.1f s) has the name fully up over the table out of focus (%.2f)"
 			% [thumb, _name_up(thumb)])
-	_focus(to + CardsPart.FOCUS_PULL.y + 0.1)
+	_focus(to + TablePart.FOCUS_PULL.y + 0.1)
 	_ok(_name_up(to + 1.0) < 0.001 and not _op().blur().visible,
 		"and the name is gone and the table sharp once the box is open")
 	# Opening on nothing, a note's default: no name and no blur through the intro, the table sharp
 	Director.opening = "none"
 	var bare := 0
 	t1 = 0.0
-	while t1 < to + CardsPart.FOCUS_PULL.y:
+	while t1 < to + TablePart.FOCUS_PULL.y:
 		_focus(t1)
 		bare += 1 if _name_up(t1) > 0.001 or _op().blur().visible or format._attrs.dof_blur_far_enabled else 0
 		t1 += 0.25
@@ -789,7 +790,6 @@ func _fixture() -> void:
 	var crop := Tables.cloth_crop(Vector2(size), DeckShuffle.CLOTH)
 	for cloth in ["half", "pale", "dark", "stripe"]:
 		var dir := DIR.path_join(cloth)
-		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(dir))
 		var surf := Image.create(size.x, size.y, false, Image.FORMAT_RGB8)
 		for y in size.y:
 			for x in size.x:
@@ -799,4 +799,6 @@ func _fixture() -> void:
 				if cloth == "stripe":
 					c = cream if on.y >= 0.0625 and on.y < 0.2 else spruce
 				surf.set_pixel(x, y, c.darkened(0.1 * float((x * 7 + y * 13) % 5) / 4.0))
-		surf.save_png(dir.path_join("surface.png"))
+		var why := Files.save_image(surf, dir.path_join("surface.png"))
+		if not why.is_empty():
+			_ok(false, "the %s cloth's picture is kept: %s" % [cloth, why])

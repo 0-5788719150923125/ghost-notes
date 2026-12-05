@@ -133,8 +133,8 @@ static func keep_out() -> Array:
 ## stand on before any map is laid (`board`). A sticker page (a `picture` with a `set`, next/tabletop.md) is laid out of what is
 ## painted once: its page says its set, its cast (each `{who, pose}` or `{thing}`), `angle`, `where`, `close` and `fx`; each set
 ## (`sets`) and each of its angles but its wide (`angles`: {set, angle}), each character (`cast`: {name, looks, height}, its looks
-## its own the first time it was drawn, else its figure's), each pose of each character but standing, which its model is (`poses`:
-## {who, pose}), and each thing (`things`: {name, looks, height}) listed once by name, in the order they came up.
+## its own the first time it was drawn, else its figure's), and each thing (`things`: {name, looks, height}) listed once by name,
+## in the order they came up; `poses` stays empty, each character's poses being its bank's ([PoseMaker]), painted from the pages.
 static func gather(events: Array, people: PackedStringArray, prep: Dictionary, given_seats: Dictionary,
 	board := {}) -> Dictionary:
 	var pages: Array = []
@@ -201,15 +201,8 @@ static func _stuck(d: Dictionary, book: Dictionary, looks_of: Dictionary) -> Dic
 				looks = String(looks_of.get(nm.to_lower(), ""))
 			list.append({"name": nm, "looks": looks,
 				"height": float(m.get("height", GameLedger.THING_DEFAULT if thing else GameLedger.HEIGHT_DEFAULT))})
-			# ...and a character, the drawing they talk in ([constant StickerPoses.SPEAK])
-			if not thing:
-				(book["poses"] as Array).append({"who": nm, "pose": StickerPoses.SPEAK})
 		m.erase("looks")
 		m.erase("height")
-		if not thing:
-			var pose := String(m.get("pose", "stand"))
-			if pose != "stand" and not (book["poses"] as Array).any(func(q: Dictionary) -> bool: return String(q["who"]).to_lower() == nm.to_lower() and String(q["pose"]) == pose):
-				(book["poses"] as Array).append({"who": nm, "pose": pose})
 		cast.append(m)
 	# ...each angle of a set but its wide, which its own painting is, listed once
 	var angle := String(d.get("angle", "wide"))

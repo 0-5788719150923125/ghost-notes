@@ -20,8 +20,8 @@ const PAINTED := Vector2i(1024, 1536)
 ## A face's pixels: its short side [constant FACE_PX]'s width - a card held sideways as sharp across its height as a
 ## tall one across its width - or, for a written card's lines of writing, [constant WRITTEN_PX].
 static func face_px(look: Dictionary) -> Vector2i:
-	var size := CardsLook.card_size(look)
-	var short := WRITTEN_PX if CardsLook.written(look) else FACE_PX.x
+	var size := TableLook.card_size(look)
+	var short := WRITTEN_PX if TableLook.written(look) else FACE_PX.x
 	if size.x > size.y:
 		return Vector2i(roundi(float(short) * size.x / size.y), short)
 	return Vector2i(short, roundi(float(short) * size.y / size.x))
@@ -153,7 +153,7 @@ static func _placeholder(ci: CanvasItem, r: Rect2, palette: Array, seed: int, ho
 ## triangulate.
 static func placeholder_pieces(r: Rect2, palette: Array, seed: int, hole := PackedVector2Array()) -> Array:
 	if palette.is_empty():
-		palette = CardsLook.FALLBACK_PALETTE
+		palette = TableLook.FALLBACK_PALETTE
 	if hole.is_empty():
 		hole = PackedVector2Array([r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)])
 	var rng := RandomNumberGenerator.new()
@@ -180,7 +180,7 @@ static func drawable(poly: PackedVector2Array) -> bool:
 	return poly.size() >= 3 and not Geometry2D.triangulate_polygon(poly).is_empty()
 
 
-## The ornament round the card's edge ([constant CardsLook.ORNAMENTS]), along [method edge_path] - in the
+## The ornament round the card's edge ([constant TableLook.ORNAMENTS]), along [method edge_path] - in the
 ## frame's ink and accent, on face and back alike.
 static func ornament(ci: CanvasItem, look: Dictionary, ink: Color, accent: Color) -> void:
 	var kind := ornament_of(look)
@@ -339,12 +339,12 @@ static func ornament(ci: CanvasItem, look: Dictionary, ink: Color, accent: Color
 
 ## Where the picture goes on a card face (pixels, [constant FACE_PX]): inside a border of stock, with
 ## a band above it for the numeral and below it for the name - a back has no bands. A card printed with an
-## ornament round its edge ([constant CardsLook.ORNAMENTS]) keeps a wider border for it: the ornament's
+## ornament round its edge ([constant TableLook.ORNAMENTS]) keeps a wider border for it: the ornament's
 ## line, its own width, then the frame's outermost rule ([method frame_reach]) - so the rules never crowd it.
 ## A borderless card's picture is the whole card, face and back: its type is set over it ([method type_boxes]).
 static func window(back := false, look: Dictionary = {}) -> Rect2:
 	var sz := Vector2(face_px(look))
-	if borderless(look) or CardsLook.written(look):
+	if borderless(look) or TableLook.written(look):
 		return Rect2(Vector2.ZERO, sz)
 	var m := sz.x * 0.06
 	if ornament_of(look) != "none":
@@ -378,7 +378,7 @@ const BACK_PAD := 0.012
 ## borderless one sets that text over its painting, which still fills the card.
 static func front_window(look: Dictionary, details := false) -> Rect2:
 	var full := window(false, look)
-	if CardsLook.written(look):
+	if TableLook.written(look):
 		return full
 	return Rect2(full.position, Vector2(full.size.x, full.size.y * 0.48)) if details and not borderless(look) else full
 
@@ -392,7 +392,7 @@ const PITCH := Vector2(0.115, 0.05)
 
 ## A written card's writing laid out ([member Face.writing]): its title [param title] on the head line, and [param lines] each on
 ## a rule of its own, wrapped onto the next one, indented, where it runs long, across the whole card (it has no picture: [constant
-## CardsLook.FRAMES] `written`). As large as fits every line, from [constant PITCH]'s largest down; past its smallest, what does
+## TableLook.FRAMES] `written`). As large as fits every line, from [constant PITCH]'s largest down; past its smallest, what does
 ## not fit is left off with an ellipsis. `{pitch, size, head, rules: [y], title: {at, size}, rows: [{text, at}]}` - pixels, in
 ## [param font] at its hand's [param scale] ([constant SheetWriting.HANDS]).
 static func written_layout(look: Dictionary, title: String, lines: PackedStringArray, font: Font, scale := 1.0) -> Dictionary:
@@ -475,7 +475,7 @@ const KEYLINE := 0.1
 
 
 ## A borderless card's type, set on its painting (pixels): `numeral`, a band at the top; `name`, a band at the foot; `panel`, its
-## details over the lower half when the front prints them. Under each, a veil of the stock ([method CardsLook.veil_alpha]) runs
+## details over the lower half when the front prints them. Under each, a veil of the stock ([method TableLook.veil_alpha]) runs
 ## from the card's nearer edge to [constant VEIL_PAD] past the type at full strength, then fades into the painting over [constant
 ## VEIL_FADE] - the painting's own foot gone pale or dark, never a plate - and the type is fit to the width the veil runs.
 static func type_boxes(look: Dictionary) -> Dictionary:
@@ -551,7 +551,7 @@ static func window_of(look: Dictionary) -> String:
 	return String(f.get("window", "rect"))
 
 
-## The window's outline ([constant CardsLook.WINDOWS]) round the picture's box [param r], grown outward by
+## The window's outline ([constant TableLook.WINDOWS]) round the picture's box [param r], grown outward by
 ## [param g] pixels - every rule of the frame is the same shape a little further out, so a grown outline is
 ## an offset of it, not the shape scaled. Closed, clockwise on screen, the first point not repeated.
 ## [param dome] is how tall an arch's dome stands, as a share of a half circle's height ([method back_arch]).
@@ -637,11 +637,11 @@ static func closed(pts: PackedVector2Array) -> PackedVector2Array:
 
 
 ## The card's own edge, [param inset] pixels in: a rectangle rounded as the card is cut ([method
-## CardsLook.corner_radius]) - the line an ornament runs along.
+## TableLook.corner_radius]) - the line an ornament runs along.
 static func edge_path(look: Dictionary, inset: float) -> PackedVector2Array:
 	var sz := Vector2(face_px(look))
 	var r := Rect2(Vector2(inset, inset), sz - Vector2(inset, inset) * 2.0)
-	var cr := maxf(CardsLook.corner_radius(look) / 0.07 * sz.x - inset, sz.x * 0.03)
+	var cr := maxf(TableLook.corner_radius(look) / 0.07 * sz.x - inset, sz.x * 0.03)
 	var pts := PackedVector2Array()
 	pts.append_array(_arc(Vector2(r.position.x + cr, r.position.y + cr), cr, PI, 1.5 * PI))
 	pts.append_array(_arc(Vector2(r.end.x - cr, r.position.y + cr), cr, 1.5 * PI, TAU))
@@ -739,7 +739,7 @@ class Face:
 	var art: Texture2D = null
 	var back := false
 	var details := false
-	## A back with the card's text on it ([constant CardsLook.TEXTS] `back`): [member card]'s booklet
+	## A back with the card's text on it ([constant TableLook.TEXTS] `back`): [member card]'s booklet
 	## printed in a panel over the printing's back, as a baseball card's stats are.
 	var printed := false
 	## A card nobody wrote, printed as the others are ([member printed]): the panel's type ruled where a
@@ -759,10 +759,10 @@ class Face:
 		var stock := Colors.color(String(frame.get("stock", "#efe6d2")))
 		var ink := Colors.color(String(frame.get("ink", "#1d1a2b")))
 		var accent := Colors.color(String(frame.get("accent", "#c9a227")))
-		# the whole face is stock: the card's slab is cut to its corners ([method CardsLook.corner_radius])
+		# the whole face is stock: the card's slab is cut to its corners ([method TableLook.corner_radius])
 		draw_rect(Rect2(Vector2.ZERO, sz), stock)
 		# A written card is ruled first, its picture laid on the stock, its writing over the rules
-		var written := CardsLook.written(look) and not back
+		var written := TableLook.written(look) and not back
 		var layout := {}
 		if written:
 			var wr := _writing_of()
@@ -791,7 +791,7 @@ class Face:
 		# a borderless card is its painting: no rules round it, no ornament, its type set on it - and a written one
 		# is its writing
 		var bare_card := CardFaces.borderless(look)
-		if not bare_card and not CardsLook.written(look):
+		if not bare_card and not TableLook.written(look):
 			_frame(style, shape, frame_win, ink, accent, sz, dome)
 			CardFaces.ornament(self, look, ink, accent)
 		if written:
@@ -824,7 +824,7 @@ class Face:
 	func _hand() -> Font:
 		return Fonts.face(String(_hand_row()["file"]))
 
-	## A written card's stock, ruled ([constant CardsLook.RULINGS]) to [param layout]'s pitch ([method
+	## A written card's stock, ruled ([constant TableLook.RULINGS]) to [param layout]'s pitch ([method
 	## CardFaces.written_layout]): faint blue lines from edge to edge under a line of [param accent] below the title, or
 	## graph paper's squares - or nothing, on plain stock.
 	func _ruling(layout: Dictionary, sz: Vector2, accent: Color) -> void:
@@ -890,7 +890,7 @@ class Face:
 		if CardFaces.borderless(look):
 			# running text over the painting: a veil of the stock under the whole panel, planned for it
 			var panel_box: Rect2 = CardFaces.type_boxes(look)["panel"]
-			var v := CardsLook.veil_of(ink, stock, CardsLook.PANEL_CONTRAST, CardsLook.PANEL_HEAVIEST)
+			var v := TableLook.veil_of(ink, stock, TableLook.PANEL_CONTRAST, TableLook.PANEL_HEAVIEST)
 			_veil(panel_box, v["veil"], v["alpha"])
 			if not anonymous:
 				_painted_numeral(ink, stock)
@@ -902,7 +902,7 @@ class Face:
 		var below := reach + 12.0
 		var panel := Rect2(Vector2(win.position.x, win.end.y + below),
 			Vector2(win.size.x, Vector2(CardFaces.face_px(look)).y - full.position.x - win.end.y - below))
-		var text_ink := CardsLook.legible_ink(ink, stock, CardsLook.TEXT_CONTRAST)
+		var text_ink := TableLook.legible_ink(ink, stock, TableLook.TEXT_CONTRAST)
 		var number := String(card.get("numeral", ""))
 		if not anonymous and not number.is_empty():
 			var face := Fonts.face(String(look.get("title_face", "roman")))
@@ -957,7 +957,7 @@ class Face:
 		var paper := stock.lightened(0.8)
 		CardFaces._box(self, panel, paper, win.size.x * 0.03)
 		CardFaces._box(self, panel.grow(-6.0), accent, win.size.x * 0.025, false, 3.0)
-		var text_ink := CardsLook.legible_ink(ink, paper, CardsLook.TEXT_CONTRAST)
+		var text_ink := TableLook.legible_ink(ink, paper, TableLook.TEXT_CONTRAST)
 		var face := Fonts.face(String(look.get("title_face", "roman")))
 		var book := Fonts.face(Fonts.BOOK_FACE)
 		var italic := Fonts.face(Fonts.BOOK_ITALIC)
@@ -1098,7 +1098,7 @@ class Face:
 				band_top.size.x, ns, ink)
 
 	## A borderless card's name and numeral, set on its painting ([method CardFaces.type_boxes]), each on a
-	## veil of the stock planned for it ([method CardsLook.veil_of]).
+	## veil of the stock planned for it ([method TableLook.veil_of]).
 	func _painted_lettering(ink: Color, stock: Color, sz: Vector2) -> void:
 		var face := Fonts.face(String(look.get("title_face", "roman")))
 		var name := String(card.get("name", ""))
@@ -1115,9 +1115,9 @@ class Face:
 
 	## One line of type on the painting, centered in [param band] as large as fits up to [param cap]: its
 	## veil, then the keyline round its letters in the veil's color ([constant CardFaces.KEYLINE]), then the
-	## letters - at [constant CardsLook.TEXT_CONTRAST] against whatever the painting under them is.
+	## letters - at [constant TableLook.TEXT_CONTRAST] against whatever the painting under them is.
 	func _painted_line(face: Font, text: String, band: Rect2, cap: int, ink: Color, stock: Color) -> void:
-		var v := CardsLook.veil_of(ink, stock, CardsLook.TEXT_CONTRAST, CardsLook.VEIL_HEAVIEST)
+		var v := TableLook.veil_of(ink, stock, TableLook.TEXT_CONTRAST, TableLook.VEIL_HEAVIEST)
 		_veil(band, v["veil"], v["alpha"])
 		var size := CardFaces.fit_box(face, text, cap, band)
 		var at := Vector2(band.position.x, band.get_center().y + (face.get_ascent(size) - face.get_descent(size)) * 0.5)
@@ -1146,16 +1146,16 @@ class Face:
 
 
 ## The booklet's colors are the card's: its stock for the paper, its ink and accent for the type,
-## each kept readable on that paper (the running text at [constant CardsLook.TEXT_CONTRAST]).
+## each kept readable on that paper (the running text at [constant TableLook.TEXT_CONTRAST]).
 ## [param shade] (0..1) takes a page a hair darker, so two pages are not one sheet.
 static func page_colors(look: Dictionary, shade: float) -> Dictionary:
 	var frame: Dictionary = look.get("frame", {}) if look.get("frame") is Dictionary else {}
 	var stock := Colors.color(String(frame.get("stock", "#efe6d2")))
 	var paper := stock.lerp(stock.darkened(0.04), shade)
 	return {"paper": paper,
-		"ink": CardsLook.legible_ink(Colors.color(String(frame.get("ink", "#1d1a2b"))), paper,
-			CardsLook.TEXT_CONTRAST),
-		"accent": CardsLook.legible_ink(Colors.color(String(frame.get("accent", "#7a2e3a"))), paper)}
+		"ink": TableLook.legible_ink(Colors.color(String(frame.get("ink", "#1d1a2b"))), paper,
+			TableLook.TEXT_CONTRAST),
+		"accent": TableLook.legible_ink(Colors.color(String(frame.get("accent", "#7a2e3a"))), paper)}
 
 
 ## The booklet page beside a drawn card: its entry in the deck's little booklet, printed in the
@@ -1352,7 +1352,7 @@ class Page:
 		var w := sz.x - 2.0 * m
 		var band := Rect2(Vector2(m * 0.5, m * 0.6), Vector2(sz.x - m, 112.0))
 		CardFaces._box(self, band, accent, 6.0)
-		var on := CardsLook.legible_ink(paper, accent)
+		var on := TableLook.legible_ink(paper, accent)
 		var num := String(card.get("numeral", ""))
 		var name := String(card.get("name", ""))
 		var ns := CardFaces._fit(face, name, 50, w)

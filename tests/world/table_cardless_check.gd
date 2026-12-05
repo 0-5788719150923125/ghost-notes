@@ -1,7 +1,7 @@
 extends Node
 
-## A show that draws no cards on a mounted table ([method CardsLook.cardless]): an episode staged from nowhere, built and played
-## by the table as the show builds it - its things stood by [CardsThings], its work scheduled from a reading that begins and opens
+## A show that draws no cards on a mounted table ([method TableLook.cardless]): an episode staged from nowhere, built and played
+## by the table as the show builds it - its things stood by [TableThings], its work scheduled from a reading that begins and opens
 ## each beat with `work K`.
 ##
 ##   tests/run_boot_probe.sh tests/world/table_cardless_check.gd 300
@@ -19,7 +19,9 @@ extends Node
 const DIR := "user://table_cardless_check"
 const LIVE := preload("res://tests/world/table_work_live_check.gd")
 
-var format: CardsPart
+var format: TablePart
+## The cards dealt on its table ([CardsPart]), beside it in its format.
+var cards_part: CardsPart
 var subs: Subtitles
 var _fails := 0
 
@@ -41,7 +43,8 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = CardsPart.made()
+	format = TablePart.made()
+	cards_part = format.format.part_by("cards") as CardsPart
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)
@@ -95,15 +98,15 @@ func _build(bare: bool) -> void:
 	format._key = ""
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
-		CardsPart.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
 		format._follow.said1, format._est, 0.0)
 
 
 func _posed(t: float) -> void:
 	format._now = t
-	format._pose(t)
+	cards_part._pose(t)
 	format._work.tick(t)
 	format._tick_air(t)
 
@@ -136,9 +139,10 @@ func _bare() -> void:
 	_build(true)
 	_ok(format._plan.cards_from == "none" and format._plan.deck_n == 0, "it comes from nowhere and holds no deck (%s, %d)"
 		% [format._plan.cards_from, format._plan.deck_n])
-	_ok((format._deck as Array).is_empty() and (format._cards as Array).is_empty() and format._box_part.stood.is_empty(),
+	_ok((cards_part._deck as Array).is_empty() and (cards_part._cards as Array).is_empty()
+		and cards_part._box_part.stood.is_empty(),
 		"no deck, card or box stands: %d, %d, %s"
-			% [(format._deck as Array).size(), (format._cards as Array).size(), str(format._box_part.stood.keys())])
+			% [(cards_part._deck as Array).size(), (cards_part._cards as Array).size(), str(cards_part._box_part.stood.keys())])
 	_ok(format._things_part.off_limits().is_empty() and not format._things_part.shuffle_rect().has_area(),
 		"no room is kept clear for cards")
 	_ok(not format._things_part.blueprint().has("deck"), "its blueprint draws no deck")
@@ -169,10 +173,10 @@ func _bare() -> void:
 	var t := 0.0
 	while t < end:
 		_posed(t)
-		for m in format._cards:
+		for m in cards_part._cards:
 			if (m as MeshInstance3D).visible:
 				shown += 1
-		if format._page != null and (format._page as Node3D).visible:
+		if cards_part._page != null and (cards_part._page as Node3D).visible:
 			shown += 1
 		t += 1.7
 	_ok(shown == 0, "played through to %.0f s, nothing of a card's is shown (%d)" % [end, shown])
@@ -180,9 +184,10 @@ func _bare() -> void:
 
 func _control() -> void:
 	_build(false)
-	_ok(format._plan.cards_from == "deck" and (format._deck as Array).size() == 12 and (format._cards as Array).size() == 2,
+	_ok(format._plan.cards_from == "deck" and (cards_part._deck as Array).size() == 12 and (cards_part._cards as Array).size()
+		== 2,
 		"the control: two cards from a deck stand a deck of 12 and their cards (%s, %d, %d)"
-			% [format._plan.cards_from, (format._deck as Array).size(), (format._cards as Array).size()])
+			% [format._plan.cards_from, (cards_part._deck as Array).size(), (cards_part._cards as Array).size()])
 	_ok(not format._things_part.off_limits().is_empty(), "the control: a deck's table keeps its cards' room clear")
 	var mask: Variant = _stood("the mask")
 	var written := Tables.ORIGIN + Vector2(0.0, -0.06)

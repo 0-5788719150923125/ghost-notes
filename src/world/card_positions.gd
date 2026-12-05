@@ -10,7 +10,7 @@ class_name CardPositions
 ##
 ## Every position is checked the same way, whoever wrote it ([method troubles]): on the cloth, inside
 ## the camera's frame, clear of the deck and of every other card, against the episode's own camera and
-## deck ([method CardsLook.layout_of], a function of its seed). Once the table is set, also on its top
+## deck ([method TableLook.layout_of], a function of its seed). Once the table is set, also on its top
 ## ([Tables]: a round or oval top may not reach every corner of the cloth). A set with any trouble is
 ## not used: the table falls back to its preset.
 ##
@@ -59,7 +59,7 @@ const PILES_NEAT := 0.4
 
 ## The seeded spread: a preset picked per episode from [param rng], within reach of the camera, clear
 ## of the deck, each card a hair off true as a hand lays them, for the episode's layout [param lay]
-## ([method CardsLook.layout_of]: its camera and its deck). `[{pos: Vector3, yaw: radians}]`. The draws
+## ([method TableLook.layout_of]: its camera and its deck). `[{pos: Vector3, yaw: radians}]`. The draws
 ## from [param rng] are the table's own, in its own order. An arc or a row of seven or eight that would
 ## reach outside the camera's frame is laid as two rows instead, with the same offsets and no draw of
 ## its own.
@@ -172,7 +172,7 @@ static func staged(cards: Array, rng: RandomNumberGenerator, lay: Dictionary, bo
 		var front := box_center.z + box.y * 0.5 + DECK_CLEAR + CARD.y * 0.5 + 0.02 \
 			if box_center != Vector3.ZERO else NAN
 		var out := _piles_laid(piles, shapes, hand, rows, n, front)
-		var off := CardsLook.clear_of(out, CARD, keep)
+		var off := TableLook.clear_of(out, CARD, keep)
 		for sl: Variant in out:
 			(sl as Dictionary)["pos"] = ((sl as Dictionary)["pos"] as Vector3) + Vector3(off.x, 0.0, off.y)
 		if rows == 2 or (_in_frame(out, lay) and _on_cloth(out)):
@@ -360,7 +360,7 @@ static func _laid(pos: Array, hand: Array, turned: bool, deck: Vector3) -> Array
 		out.append({"pos": p, "yaw": yaw})
 	# Clear of the deck: two rows of eight or a tight arc reach the deck's corner of the table, so the
 	# whole spread steps back, or aside, by the least that clears it
-	var off := CardsLook.clear_of(out, CARD, deck_keep(deck))
+	var off := TableLook.clear_of(out, CARD, deck_keep(deck))
 	for sl: Variant in out:
 		(sl as Dictionary)["pos"] = ((sl as Dictionary)["pos"] as Vector3) + Vector3(off.x, 0.0, off.y)
 	return out
@@ -383,14 +383,14 @@ static func _rows(n: int, gap: float) -> Array:
 static func _on_cloth(slots: Array) -> bool:
 	var cloth := Rect2(CLOTH_MIDDLE - CLOTH * 0.5, CLOTH).grow(-HEM)
 	for s: Variant in slots:
-		if not cloth.encloses(CardsLook.footprint(s["pos"], float(s["yaw"]), CARD)):
+		if not cloth.encloses(TableLook.footprint(s["pos"], float(s["yaw"]), CARD)):
 			return false
 	return true
 
 
 static func _in_frame(slots: Array, lay: Dictionary) -> bool:
 	for s: Variant in slots:
-		var foot := CardsLook.footprint(s["pos"], float(s["yaw"]), CARD)
+		var foot := TableLook.footprint(s["pos"], float(s["yaw"]), CARD)
 		if not _frame_trouble(foot, lay).is_empty():
 			return false
 	return true
@@ -408,7 +408,7 @@ static func deck_keep(deck: Vector3, box := Vector2.ZERO, box_center := Vector3.
 
 
 ## Where the box the cards are kept in stands, for a deck kept at [param deck]: a little behind it and
-## farther out, so a box as big as [constant CardsLook.BOX_MAX] stands in the picture, beside the spread.
+## farther out, so a box as big as [constant TableLook.BOX_MAX] stands in the picture, beside the spread.
 static func box_at(deck: Vector3) -> Vector3:
 	return Vector3(deck.x + signf(deck.x) * 0.03, 0.0, deck.z - 0.04)
 
@@ -454,12 +454,12 @@ static func slot_of(p: Dictionary, i: int) -> Dictionary:
 static func troubles(slots: Array, seed: int, top: Dictionary = {}, box := Vector2.ZERO,
 		box_center := Vector3.ZERO) -> PackedStringArray:
 	var out := PackedStringArray()
-	var lay := CardsLook.layout_of(seed)
+	var lay := TableLook.layout_of(seed)
 	var keep := deck_keep(lay["deck"], box, box_center)
 	var feet: Array = []
 	for i in slots.size():
 		var s: Dictionary = slots[i]
-		feet.append(CardsLook.footprint(s["pos"], float(s["yaw"]), CARD))
+		feet.append(TableLook.footprint(s["pos"], float(s["yaw"]), CARD))
 	for i in slots.size():
 		var why := trouble_of(slots[i], feet[i], lay, keep)
 		if not top.is_empty():
@@ -516,7 +516,7 @@ static func _frame_trouble(foot: Rect2, lay: Dictionary) -> PackedStringArray:
 ## What a dealer is told about the table it lays on, for episode [param seed]: the cloth, where the
 ## deck is kept, and the stretch of cloth the camera sees.
 static func describe(seed: int) -> String:
-	var lay := CardsLook.layout_of(seed)
+	var lay := TableLook.layout_of(seed)
 	var deck: Vector3 = lay["deck"]
 	var lines := PackedStringArray()
 	lines.append("The cloth is %.2f m across (x from %.2f to %.2f) and %.2f m deep (z from %.2f at the back to %.2f at the front, toward the reader). A card is %.2f m wide and %.2f m tall, lying with its long side running back to front at yaw 0."

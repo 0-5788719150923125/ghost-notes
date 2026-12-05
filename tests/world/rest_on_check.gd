@@ -1,21 +1,21 @@
 extends SceneTree
 
 ## One thing resting on or in another ([method LayoutPlacer.rest_on]): what it rests on, and how a table's `on` is made safe
-## ([method CardsLook.rests]). Geometry and dictionaries alone - no renderer, no table built.
+## ([method TableLook.rests]). Geometry and dictionaries alone - no renderer, no table built.
 ##
 ##   godot --headless --path . --script res://tests/world/rest_on_check.gd
 ##
-## - [method LayoutPlacer.rest_height] over [method LayoutPlacer.faces_of]: a foot over a slab rests on its top; off it, on
+## - [method Resting.rest_height] over [method Resting.faces_of]: a foot over a slab rests on its top; off it, on
 ##   nothing; over an open tray, on its floor and never its rim; over a shut box, on its lid; a liquid's surface in the tray is no
 ##   floor; a mesh under a child node and a support turned and moved are read in the table's space; a face steeper than [constant
-##   LayoutPlacer.REST_FLAT] is never rested on.
-## - [method LayoutPlacer.rest_points] draws a foot's corners in, so a foot as wide as the tray's floor rests on the floor
+##   Resting.FLAT] is never rested on.
+## - [method Resting.rest_points] draws a foot's corners in, so a foot as wide as the tray's floor rests on the floor
 ##   (control: the corners themselves reach the rim, and rest on it).
-## - [method CardsLook.rests]: `on` kept where it names another thing (in any case: written as that thing is named), dropped where
+## - [method TableLook.rests]: `on` kept where it names another thing (in any case: written as that thing is named), dropped where
 ##   it names the thing itself, nothing on the table, a strand laid along its path or the cards' box; a circle loses one link; in
-##   a stack higher than [constant CardsLook.STACK_MOST] the first thing past the most stands on the table, and what was on it
+##   a stack higher than [constant TableLook.STACK_MOST] the first thing past the most stands on the table, and what was on it
 ##   stays on it. Control: the test's own count of bad `on`s finds every one of them in the fixture before it is made safe, and
-##   none after. Through [method CardsLook.sanitize_table] too.
+##   none after. Through [method TableLook.sanitize_table] too.
 ## - [method LayoutPlacer.resting_order]: what rests is stood after what it rests on, bottom first.
 
 var _fails := 0
@@ -82,25 +82,25 @@ func _heights() -> bool:
 	var root := Node3D.new()
 	var book := _mesh([[Vector3(-0.1, 0.0, -0.15), Vector3(0.1, 0.05, 0.15)]])
 	root.add_child(book)
-	var faces := LayoutPlacer.faces_of(root, Transform3D.IDENTITY, [book])
-	_ok(is_equal_approx(LayoutPlacer.rest_height(faces, LayoutPlacer.rest_points(_square(0.02))), 0.05),
+	var faces := Resting.faces_of(root, Transform3D.IDENTITY, [book])
+	_ok(is_equal_approx(Resting.rest_height(faces, Resting.rest_points(_square(0.02))), 0.05),
 		"a foot over a slab 5 cm tall rests at %s, not on its top"
-			% LayoutPlacer.rest_height(faces, LayoutPlacer.rest_points(_square(0.02))))
-	_ok(is_inf(LayoutPlacer.rest_height(faces, LayoutPlacer.rest_points(_square(0.02, Vector2(0.4, 0.0))))),
+			% Resting.rest_height(faces, Resting.rest_points(_square(0.02))))
+	_ok(is_inf(Resting.rest_height(faces, Resting.rest_points(_square(0.02, Vector2(0.4, 0.0))))),
 		"a foot beside the slab rests on something")
 	# the open tray: its floor, never its rim; a shut one, its lid
 	var tray_root := Node3D.new()
 	var tray := _tray()
 	tray_root.add_child(tray)
-	var tray_faces := LayoutPlacer.faces_of(tray_root, Transform3D.IDENTITY, [tray])
-	var in_tray := LayoutPlacer.rest_height(tray_faces, LayoutPlacer.rest_points(_square(0.03)))
+	var tray_faces := Resting.faces_of(tray_root, Transform3D.IDENTITY, [tray])
+	var in_tray := Resting.rest_height(tray_faces, Resting.rest_points(_square(0.03)))
 	_ok(is_equal_approx(in_tray, 0.01), "a foot inside an open tray rests at %s, not on its floor (1 cm)" % in_tray)
-	var on_wall := LayoutPlacer.rest_height(tray_faces, PackedVector2Array([Vector2(0.0975, 0.0)]))
+	var on_wall := Resting.rest_height(tray_faces, PackedVector2Array([Vector2(0.0975, 0.0)]))
 	_ok(is_equal_approx(on_wall, 0.06), "a point over the tray's wall rests at %s, not on its rim (6 cm)" % on_wall)
 	var lid := _mesh([[Vector3(-0.1, 0.06, -0.1), Vector3(0.1, 0.065, 0.1)]])
 	tray_root.add_child(lid)
-	var shut := LayoutPlacer.rest_height(LayoutPlacer.faces_of(tray_root, Transform3D.IDENTITY, [tray, lid]),
-		LayoutPlacer.rest_points(_square(0.03)))
+	var shut := Resting.rest_height(Resting.faces_of(tray_root, Transform3D.IDENTITY, [tray, lid]),
+		Resting.rest_points(_square(0.03)))
 	_ok(is_equal_approx(shut, 0.065), "a foot over a shut box rests at %s, not on its lid" % shut)
 	# a liquid's surface (its material the liquid's kind) is no floor
 	var liquid := _mesh([[Vector3(-0.09, 0.01, -0.09), Vector3(0.09, 0.04, 0.09)]])
@@ -109,12 +109,12 @@ func _heights() -> bool:
 	mat.shader.code = "shader_type spatial;\nuniform int kind = 0;\n"
 	mat.set_shader_parameter("kind", 13)
 	liquid.material_override = mat
-	var wet := LayoutPlacer.rest_height(LayoutPlacer.faces_of(tray_root, Transform3D.IDENTITY, [tray, liquid]),
-		LayoutPlacer.rest_points(_square(0.03)))
+	var wet := Resting.rest_height(Resting.faces_of(tray_root, Transform3D.IDENTITY, [tray, liquid]),
+		Resting.rest_points(_square(0.03)))
 	_ok(is_equal_approx(wet, 0.01), "a foot in a tray of liquid rests at %s - on the liquid, not the floor" % wet)
 	mat.set_shader_parameter("kind", 0)
-	var solid := LayoutPlacer.rest_height(LayoutPlacer.faces_of(tray_root, Transform3D.IDENTITY, [tray, liquid]),
-		LayoutPlacer.rest_points(_square(0.03)))
+	var solid := Resting.rest_height(Resting.faces_of(tray_root, Transform3D.IDENTITY, [tray, liquid]),
+		Resting.rest_points(_square(0.03)))
 	_ok(is_equal_approx(solid, 0.04), "the control: the same mesh of another kind is rested on (%s)" % solid)
 	# a mesh under a child node, its support turned 90 degrees and moved: read in the table's space
 	var turned := Node3D.new()
@@ -124,9 +124,9 @@ func _heights() -> bool:
 	var plank := _mesh([[Vector3(-0.2, 0.0, -0.02), Vector3(0.2, 0.01, 0.02)]])
 	holder.add_child(plank)
 	var xf := Transform3D(Basis(Vector3.UP, PI * 0.5), Vector3(0.3, 0.0, -0.1))
-	var pf := LayoutPlacer.faces_of(turned, xf, [plank])
-	var along := LayoutPlacer.rest_height(pf, PackedVector2Array([Vector2(0.3, -0.25)]))
-	var across := LayoutPlacer.rest_height(pf, PackedVector2Array([Vector2(0.45, -0.1)]))
+	var pf := Resting.faces_of(turned, xf, [plank])
+	var along := Resting.rest_height(pf, PackedVector2Array([Vector2(0.3, -0.25)]))
+	var across := Resting.rest_height(pf, PackedVector2Array([Vector2(0.45, -0.1)]))
 	_ok(is_equal_approx(along, 0.03) and is_inf(across),
 		"a plank turned and moved is read in the table's space (along it %s, across it %s)" % [along, across])
 	# a steep face is never rested on
@@ -136,14 +136,14 @@ func _heights() -> bool:
 		st.add_vertex(v)
 	var steep := MeshInstance3D.new()
 	steep.mesh = st.commit()
-	_ok(LayoutPlacer.faces_of(Node3D.new(), Transform3D.IDENTITY, [steep]).is_empty(), "a face at 84 degrees is taken to rest on")
+	_ok(Resting.faces_of(Node3D.new(), Transform3D.IDENTITY, [steep]).is_empty(), "a face at 84 degrees is taken to rest on")
 	var st2 := SurfaceTool.new()
 	st2.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for v in [Vector3(-0.1, 0.0, 0.0), Vector3(0.1, 0.0, 0.0), Vector3(0.0, 0.05, 0.2)]:
 		st2.add_vertex(v)
 	var gentle := MeshInstance3D.new()
 	gentle.mesh = st2.commit()
-	_ok(LayoutPlacer.faces_of(Node3D.new(), Transform3D.IDENTITY, [gentle]).size() == 3,
+	_ok(Resting.faces_of(Node3D.new(), Transform3D.IDENTITY, [gentle]).size() == 3,
 		"the control: a face at 14 degrees is not taken to rest on")
 	for n in [root, tray_root, turned, steep, gentle, liquid]:
 		(n as Node).free()
@@ -155,13 +155,13 @@ func _points() -> bool:
 	var root := Node3D.new()
 	var tray := _tray()
 	root.add_child(tray)
-	var faces := LayoutPlacer.faces_of(root, Transform3D.IDENTITY, [tray])
+	var faces := Resting.faces_of(root, Transform3D.IDENTITY, [tray])
 	var foot := _square(0.0975)
-	var drawn := LayoutPlacer.rest_height(faces, LayoutPlacer.rest_points(foot))
-	var raw := LayoutPlacer.rest_height(faces, foot)
+	var drawn := Resting.rest_height(faces, Resting.rest_points(foot))
+	var raw := Resting.rest_height(faces, foot)
 	_ok(is_equal_approx(drawn, 0.01), "a foot as wide as the tray's floor rests at %s with its corners drawn in" % drawn)
 	_ok(is_equal_approx(raw, 0.06), "the control: its corners themselves rest at %s, not on the rim" % raw)
-	_ok(LayoutPlacer.rest_points(foot).size() == foot.size() + 1, "the points under a foot are not its corners and its middle")
+	_ok(Resting.rest_points(foot).size() == foot.size() + 1, "the points under a foot are not its corners and its middle")
 	root.free()
 	return true
 
@@ -193,7 +193,7 @@ static func _bad_on(things: Array) -> int:
 			seen[String(cur["name"])] = true
 			high += 1
 			cur = by[String(cur["on"])]
-		if high > CardsLook.STACK_MOST:
+		if high > TableLook.STACK_MOST:
 			bad += 1
 	return bad
 
@@ -219,7 +219,7 @@ func _rests() -> bool:
 		things.append(_thing("s%d" % i, "s%d" % (i - 1)))
 	var raw := things.duplicate(true)
 	_ok(_bad_on(raw) >= 7, "the control: the fixture's bad `on`s are not found before it is made safe (%d)" % _bad_on(raw))
-	CardsLook.rests(things)
+	TableLook.rests(things)
 	_ok(_bad_on(things) == 0, "%d bad `on`s are left after the table is made safe" % _bad_on(things))
 	var by := {}
 	for t in things:
@@ -232,12 +232,12 @@ func _rests() -> bool:
 		"a circle of two keeps %s of its links, not one" %
 		(int((by["a"] as Dictionary).has("on")) + int((by["b"] as Dictionary).has("on"))))
 	for i in range(2, 7):
-		var want := i != CardsLook.STACK_MOST + 1
+		var want := i != TableLook.STACK_MOST + 1
 		_ok((by["s%d" % i] as Dictionary).has("on") == want, "s%d %s in a stack %d high at most"
 			% [i, "stands on the table" if want else "still rests",
-			CardsLook.STACK_MOST])
+			TableLook.STACK_MOST])
 	# ...and through the table's own sanitizing
-	var safe := CardsLook.sanitize_table({"things": [_thing("a slate"), _thing("a shell", "a slate"), _thing("a key", "a key")],
+	var safe := TableLook.sanitize_table({"things": [_thing("a slate"), _thing("a shell", "a slate"), _thing("a key", "a key")],
 		"materials": {"wood": {"kind": "wood", "color": "#8a6a3a"}}}, {})
 	var got := {}
 	for t in safe["things"]:
@@ -250,7 +250,7 @@ func _rests() -> bool:
 
 func _order() -> bool:
 	var things: Array = [_thing("c", "b"), _thing("b", "a"), _thing("a"), _thing("d", "a")]
-	CardsLook.rests(things)
-	var order := LayoutPlacer.resting_order(things, CardsLook.STACK_MOST)
+	TableLook.rests(things)
+	var order := LayoutPlacer.resting_order(things, TableLook.STACK_MOST)
 	_ok(order == [1, 3, 0], "what rests is stood in the order %s, not bottom first ([1, 3, 0])" % str(order))
 	return true

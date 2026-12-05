@@ -2,11 +2,11 @@ extends RefCounted
 class_name EpisodeOwn
 
 ## EpisodeOwn - what an episode keeps of its own of its note's settings, in its folder ([constant FILE]): `rows`, the settings its
-## format names each episode's ([method Format.episode_own]: the studio's things, which make plays each and where it stands), as
-## `"part.field" -> value`; `things`, its entries of each facet the format names so (`things.placed`: how each thing on the desk
-## is turned, placed and sized), store-shaped (`{thing: {facet: {property: value}}}`, [Things]); `unlocked`, the things a new
-## episode makes anew (a thing is locked unless it is unlocked: kept from episode to episode until a hand unlocks it); `from`, the
-## episode it was begun from; and `anew`, its things made anew since.
+## format names each episode's ([method Format.episode_own]: the studio's things, which make plays each), as `"part.field" ->
+## value`; `things`, its entries of each facet the format names so (`things.placed`: how each thing on the desk is turned, placed
+## and sized; `things.moved`: where each of the studio's is moved), store-shaped (`{thing: {facet: {property: value}}}`,
+## [Things]); `unlocked`, the things a new episode makes anew (a thing is locked unless it is unlocked: kept from episode to
+## episode until a hand unlocks it); `from`, the episode it was begun from; and `anew`, its things made anew since.
 ##
 ## An episode begun from another starts as that one stands ([method carry]): every setting, every entry, every lock. A carried
 ## thing that is unlocked is still there to be seen, and locked again before Generate it stays; unlocked, Generate makes another
@@ -14,22 +14,38 @@ class_name EpisodeOwn
 ## with the make it replaces. What makes another is the format's: the studio's and the desk's designer designs another make of
 ## its role, a table's set dresser sets the table without it (a locked one stands there fixed, [method FixedTable.carried]).
 ##
-## An older episode kept a facet a show reads by name as its rows (the desk's `desk_look.turns`, `places`, `sizes`, [constant
-## Things.MAPS]): read, they are taken into its entries ([method _taken]), each thing the part's `things` row leaves off the desk
-## dropped.
+## An older episode kept a facet a show reads by name as its rows (the desk's `desk_look.turns`, `places`, `sizes`, the studio's
+## `set.places`, [constant Things.MAPS]): read, they are taken into its entries ([method _taken]), each thing the part's `things`
+## row leaves off the desk dropped.
 ##
 ## THIS IS ITS ONE OWNER: whoever reads or changes an episode's own does it here, by folder (the Format card's rows, a Props
 ## section's locks). An episode begun and left with nothing made is taken away as another is looked at ([method drop], [method
 ## sweep]).
 ##
-## Test: tests/note/episode_own_unit.gd; an episode's entries at the desk, tests/row/desk_placed_check.gd.
+## Each state written is kept in the episode's folder ([constant HISTORY], [method NoteHistory.record_data]), what Ctrl+Z walks
+## ([NoteKept]): a hand's writes closer together than [constant SETTLE_MS] are one state (a slider dragged, a thing pulled across
+## the desk), kept once the hand stops ([method settle]) or the next change begins, with what stood before it where the history
+## does not hold it; a state put back is kept as it is written. Only where the author's things are written.
+##
+## Test: tests/note/episode_own_unit.gd; an episode's entries at the desk, tests/row/desk_placed_check.gd, and in the studio,
+## tests/row/set_moved_check.gd.
 
 ## The file in an episode's folder.
 const FILE := "own.json"
+## The folder beside it where each state of it is kept.
+const HISTORY := "own_history"
+## A hand's writes closer together than this (ms) are one state kept.
+const SETTLE_MS := 1200
 
 
 ## What a session that may not write the author's things keeps instead ([method Files.authors_writable]): folder -> its own.
 static var _unwritten := {}
+## The state a hand's write left, by folder, kept in the history once the hand stops ([method settle]).
+static var _pending := {}
+## When a hand last wrote each folder's own (ticks, ms).
+static var _last := {}
+## Where a test writes all the same: under the folder its seam made its own ([method allow_writes_for_test]).
+static var _test_root := ""
 
 
 ## What the episode kept in folder [param folder] keeps of its own, {} where it keeps nothing yet: read once and held until the
@@ -78,15 +94,62 @@ static func _taken(own: Dictionary) -> Dictionary:
 	return own if store == null else with_things(own, store.capture())
 
 
-## [param own] kept as the episode's in folder [param folder] (made where it is missing); in memory alone in a session that may
-## not write the author's things (a render, a test). "" done, else why not.
-static func write(folder: String, own: Dictionary) -> String:
+## [param own] kept as the episode's in folder [param folder] (made where it is missing), and its state in the history - at once
+## for the first it keeps and for a state [param put_back] ([NoteKept]), else once the hand stops; in memory alone in a session
+## that may not write the author's things (a render, a test). "" done, else why not.
+static func write(folder: String, own: Dictionary, put_back := false) -> String:
 	if folder.is_empty():
 		return "there is no episode to keep it in"
-	if not Files.authors_writable():
+	if not _writes(folder):
 		_unwritten[folder] = own.duplicate(true)
 		return ""
-	return Files.write_json(folder.path_join(FILE), own)
+	_unwritten.erase(folder)
+	var now := Time.get_ticks_msec()
+	if put_back or not _last.has(folder) or now - int(_last[folder]) >= SETTLE_MS:
+		_keep_what_stood(folder)
+	var err := Files.write_json(folder.path_join(FILE), own)
+	if not err.is_empty():
+		return err
+	var dir := folder.path_join(HISTORY)
+	if put_back or not FileAccess.file_exists(dir.path_join(NoteHistory.INDEX)):
+		_pending.erase(folder)
+		_last.erase(folder)
+		return NoteHistory.record_data(dir, own)
+	_pending[folder] = own.duplicate(true)
+	_last[folder] = now
+	return ""
+
+
+## The state a hand's writes left in the episode in [param folder] kept in its history now, where it is not yet: before a state is
+## put back, and as the episode is left. The next write begins a state of its own.
+static func settle(folder: String) -> void:
+	if _pending.has(folder):
+		NoteHistory.record_data(folder.path_join(HISTORY), _pending[folder])
+	_pending.erase(folder)
+	_last.erase(folder)
+
+
+## Before a change begins: the state the last one left kept, else what the file holds where the history does not (the first
+## state of an episode kept before its history was, or one written by no hand of this session's).
+static func _keep_what_stood(folder: String) -> void:
+	if _pending.has(folder):
+		settle(folder)
+		return
+	var path := folder.path_join(FILE)
+	var stood: Variant = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else null
+	if stood is Dictionary:
+		NoteHistory.record_data(folder.path_join(HISTORY), stood)
+
+
+static func _writes(folder: String) -> bool:
+	return Files.authors_writable() or (not _test_root.is_empty()
+		and (ProjectSettings.globalize_path(folder).simplify_path() + "/").begins_with(_test_root + "/"))
+
+
+## A test's process may not write the author's things: this one writes under [param root] all the same, a folder the test made
+## its own (`TableEpisode.root`), history and all ("" stops). Nothing but a test may call this.
+static func allow_writes_for_test(root: String) -> void:
+	_test_root = ProjectSettings.globalize_path(root).simplify_path() if not root.is_empty() else ""
 
 
 ## [param thing] locked ([param on]: the next episode keeps it) or unlocked in the episode kept in [param folder]. "" done, else
@@ -96,12 +159,13 @@ static func set_lock(folder: String, thing: String, on: bool) -> String:
 
 
 ## Whether nothing of the episode in [param folder] is made but what it keeps of its own: the folder missing or empty, or
-## holding [constant FILE] alone.
+## holding [constant FILE] alone, with its history.
 static func unmade(folder: String) -> bool:
 	if not DirAccess.dir_exists_absolute(folder):
 		return true
 	var files := DirAccess.get_files_at(folder)
-	return DirAccess.get_directories_at(folder).is_empty() and (files.is_empty() or Array(files) == [FILE])
+	var dirs := Array(DirAccess.get_directories_at(folder))
+	return (dirs.is_empty() or dirs == [HISTORY]) and (files.is_empty() or Array(files) == [FILE])
 
 
 ## The episode in [param folder] taken away where it was begun and left with nothing made ([method unmade]): its own and its
@@ -110,8 +174,11 @@ static func drop(folder: String) -> void:
 	if folder.is_empty() or not unmade(folder):
 		return
 	_unwritten.erase(folder)
-	if not Files.authors_writable() or not DirAccess.dir_exists_absolute(folder):
+	_pending.erase(folder)
+	_last.erase(folder)
+	if not _writes(folder) or not DirAccess.dir_exists_absolute(folder):
 		return
+	Files.remove_tree(folder.path_join(HISTORY))
 	Files.remove(folder.path_join(FILE))
 	Files.remove(folder)
 

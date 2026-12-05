@@ -14,7 +14,7 @@ class_name CardReading
 ##
 ## and the rest of [CardActions]' written verbs - `open` (the cards come out of a box), `deal 2`, `fan 3-5` (a run of cards in
 ## one waterfall), `show 4`, `tap 2`, `untap 2`, `flip 2`, and `work 2` (the card goes down and the work of its beat begins -
-## [CardsWork]). A reading with no cards opens with `begin` and each of its beats with `work K` (K a beat, never a card) and
+## [WorkActs]). A reading with no cards opens with `begin` and each of its beats with `work K` (K a beat, never a card) and
 ## closes with `spread`; each beat is a chapter of the video.
 ##
 ## `<!-- act: grind -->` inside speech starts the episode's act `grind` as the word after it is said (next/table_work.md); [method
@@ -181,7 +181,7 @@ static func on_passage(st: _Reading, blk: Dictionary, _bi: int) -> void:
 		if into >= 0.0:
 			cue["quiet"] = into
 		st.cues.append(cue)
-	# A silence: the word it comes before, for what estimates a reading's time ([method CardsPlan.estimated_times])
+	# A silence: the word it comes before, for what estimates a reading's time ([method TablePlan.estimated_times])
 	for m in st.quiet_rx.search_all(text):
 		st.quiets.append({"si": st.spoken.size() + _words_before(text, m.get_start()),
 			"s": minf(float(m.get_string(1)), QUIET_MOST)})

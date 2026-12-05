@@ -161,6 +161,23 @@ func took_document(doc: Dictionary, changed: PackedStringArray) -> void:
 	_set_tex = null
 	_seen = -1
 	_looked_ms = -LOOK_EVERY
+	FileWatch.unwatch("", self)
+	for k: String in _cast:
+		FileWatch.watch(PoseBank.folder_of(String(_names[k])).path_join(PoseBank.FILE), self, _poses_cut)
+
+
+# A character's key poses cut, first or again, while it plays: its puppet dropped, so the next look takes them.
+func _poses_cut(path: String) -> void:
+	for k: String in _cast:
+		var who := String(_names[k])
+		if ProjectSettings.globalize_path(PoseBank.folder_of(who).path_join(PoseBank.FILE)) != path:
+			continue
+		if _puppets.has(k):
+			(_puppets[k] as StagePuppet).free_node()
+			_puppets.erase(k)
+		_told.erase("poses:" + who)
+		_seen = -1
+		_looked_ms = -LOOK_EVERY
 
 
 func advance(_features: Variant, _delta: float, _bookend: float) -> void:
@@ -204,8 +221,9 @@ func _waits() -> bool:
 	return ShowFeed.render_waits() and not away_in_tests
 
 
-# The puppets and the set looked for again: each read on a worker the first time it is asked for ([method Doll.held], [method
-# PuppetRig.held]); a doll that will not read said once, and its rigged drawing taken instead.
+# The puppets and the set looked for again: each read on a worker the first time it is asked for ([method PoseBank.held],
+# [method Doll.held], [method PuppetRig.held]); key poses where they are cut, else a paper doll, else the rigged drawing - one
+# that will not read said once, and the next taken instead.
 func _look() -> void:
 	_looked_ms = Time.get_ticks_msec()
 	_unmade = PackedStringArray()
@@ -219,6 +237,16 @@ func _look() -> void:
 		if _puppets.has(k):
 			continue
 		var who := String(_names[k])
+		if PoseBank.exists(who) and not _told.has("poses:" + who):
+			var b := PoseBank.read_now(who) if _waits() else PoseBank.held(who)
+			if b != null and b.ok():
+				_add(k, CelPuppet.new(b))
+				continue
+			if b == null:
+				_reading += 1
+				continue
+			_told["poses:" + who] = true
+			push_warning("ghost: animation: %s's key poses will not read (%s): its paper doll stands in" % [who, b.error])
 		if Doll.exists(who) and not _told.has(who):
 			var d := Doll.read_now(who) if _waits() else Doll.held(who)
 			if d != null and d.ok():

@@ -5,8 +5,8 @@ class_name KeysWindow
 ## ([method SidePanel.pin_title_row]).
 ##
 ## A list, not a binding: each key is handled where it acts (main's F1, F11, N and Esc and the interface's size; the
-## transport's Space, arrows and Home; a panel's F2; the find bar; the storyboard's editor and the Timeline; the
-## feedback console). A key added there is a row added to [constant SECTIONS]. The mode a panel belongs to can add
+## transport's Space, arrows and Home; a panel's F2; the undo, the shell's; the find bar; the storyboard's editor and the
+## Timeline; the feedback console). A key added there is a row added to [constant SECTIONS]. The mode a panel belongs to can add
 ## its own first: a `shortcuts()` on it returning `[title, [[keys, what], ...]]` (Masking's).
 ##
 ## Not modal: the keys can be tried with it open (a click on the window behind gives the keys back to it). One at a
@@ -20,6 +20,8 @@ const SECTIONS := [
 		["Ctrl + =  /  −", "Interface larger / smaller"],
 		["Ctrl + 0", "Interface at this screen's size"],
 		["`", "Feedback console (the key under Esc)"],
+		["Ctrl + Z", "Undo the typing in the box being typed in, else the last change: a setting, or the open note's"],
+		["Ctrl + Y", "Redo (Ctrl + Shift + Z too)"],
 		["Esc", "Quit, when nothing open takes it"],
 	]],
 	["Playing", [
@@ -33,7 +35,6 @@ const SECTIONS := [
 		["Ctrl + F", "Find in the script"],
 		["Ctrl + H", "Find and replace"],
 		["F3  /  Shift + F3", "Next / previous match"],
-		["Ctrl + Z", "Undo typing"],
 	]],
 	["Storyboard and Timeline, the pointer over them", [
 		["Ctrl + Z", "Undo"],

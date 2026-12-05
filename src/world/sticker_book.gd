@@ -82,6 +82,9 @@ const PUFFS := 11
 const INK := Color(0.07, 0.06, 0.05)
 ## The frame's longer side in pixels.
 const LONG_SIDE := 1920
+## A character drawn from its bank blinks: shut this long (s), every so many seconds (its own, between these).
+const BLINK := 0.12
+const BLINK_EVERY := Vector2(2.8, 5.2)
 
 var book := {}
 var dir := ""
@@ -95,6 +98,7 @@ var heard_offset := 0.0
 
 var _backdrops := {}             # "K" (a set, 0 up, from its first angle) or "K:angle" -> {tex, size: Vector2, aspect}
 var _stickers := {}              # "model:K", "pose:K", "thing:K" -> {tex, used: Rect2, size: Vector2}
+var _banks := {}                 # character (0 up) -> its PoseBank, where the night's `poses:K` says which ([PoseMaker])
 var _layouts: Array = []         # per page: [method _lay_out]
 var _base: Node2D
 var _new: _Layer
@@ -151,6 +155,20 @@ func build() -> void:
 				continue
 			_stickers["%s:%d" % [kind, i + 1]] = {"tex": ImageTexture.create_from_image(img), "used": used,
 				"size": Vector2(img.get_size())}
+	# ...each character's poses from its bank, where the night says which: its paintings' textures made here, never on the app's
+	# thread as a pose first shows
+	for i in (book.get("cast", []) as Array).size():
+		var rec_path := dir.path_join("poses_%d.json" % (i + 1))
+		var rec: Variant = JSON.parse_string(FileAccess.get_file_as_string(rec_path)) \
+			if not dir.is_empty() and FileAccess.file_exists(rec_path) else null
+		if not (rec is Dictionary):
+			continue
+		var bank := PoseBank.read_now(String((rec as Dictionary).get("bank", "")))
+		if not bank.ok():
+			continue
+		for key: Variant in bank.images:
+			bank.texture(String(key))
+		_banks[i] = bank
 	var before := {}
 	for p: Variant in book.get("pages", []):
 		var l := _lay_out(p if p is Dictionary else {}, before)
@@ -320,7 +338,8 @@ func _lay_out(p: Dictionary, before: Dictionary) -> Dictionary:
 		(out["members"] as Array).append({"key": m["key"], "sticker": m["sticker"], "rect": rect, "stand": float(m["stand"])
 			* back,
 			"flip": facing == "left" and bool(m["turned"]), "face": bool(m["face"]), "thing": bool(m["thing"]),
-			"speak": m["speak"], "voice": m["voice"], "own": m["own"]})
+			"speak": m["speak"], "voice": m["voice"], "own": m["own"], "cel": m.get("cel", ""), "bank": m.get("bank", -1),
+			"gx": m.get("gx", 0.5)})
 	out["frame"] = _frame_of(out, wide)
 	# ...and close on each of its people, for the talk covered over it: `[frame, subject]` by member
 	var closes := {}
@@ -343,15 +362,31 @@ func _member(c: Dictionary, unsaid_depth := 1.0) -> Dictionary:
 		return {}
 	var entry: Dictionary = (book[list_key] as Array)[i]
 	var pose := String(c.get("pose", "stand"))
+	var depth0 := NEAR if String(c.get("depth", "")) == "near" else (FAR if String(c.get("depth", "")) == "far" else unsaid_depth)
+	var own0 := not thing and _players.has(Speech.key_of(name))
+	# ...a character with a bank: its painting of the pose (else the nearest it has), drawn by its puppet with its face's stickers
+	if not thing and _banks.has(i):
+		var bank: PoseBank = _banks[i]
+		var cel := bank.shown(pose)
+		if not cel.is_empty():
+			var c0: Dictionary = bank.cels[cel]
+			var img: Image = bank.images[String(c0["image"])]
+			var g: Vector2 = c0["ground"]
+			var tall := PERSON * float(entry.get("height", PERSON_CM)) / PERSON_CM * depth0
+			var k := tall / maxf(bank.tall, 1.0)
+			return {"key": "who:" + name.to_lower(), "sticker": "", "cel": cel, "bank": i, "h": g.y * k,
+				"w": float(img.get_width()) * k, "gx": g.x / maxf(float(img.get_width()), 1.0), "stand": tall, "depth": depth0,
+				"turned": true, "face": false, "thing": false, "facing": String(c.get("facing", "")), "speak": "",
+				"voice": Speech.key_of(name) if own0 else _gm, "own": own0}
 	var sticker := "thing:%d" % (i + 1) if thing else _pose_sticker(name, pose, i)
 	if not _stickers.has(sticker):
 		return {}
 	var used: Rect2 = (_stickers[sticker] as Dictionary)["used"]
-	var depth := NEAR if String(c.get("depth", "")) == "near" else (FAR if String(c.get("depth", "")) == "far" else unsaid_depth)
+	var depth := depth0
 	var stand := PERSON * float(entry.get("height", PERSON_CM)) / PERSON_CM * depth
 	var h := stand * (1.0 if thing else StickerPoses.tall(pose))
 	var face := not thing and StickerPoses.close(pose)
-	var own := not thing and _players.has(Speech.key_of(name))
+	var own := own0
 	return {"key": ("thing:" if thing else "who:") + name.to_lower(), "sticker": sticker, "h": h, "w": h * used.size.x
 		/ maxf(used.size.y, 1.0),
 		"stand": stand, "depth": depth, "turned": not thing and StickerPoses.turned(pose), "face": face, "thing": thing,
@@ -573,6 +608,23 @@ func drawing_of(d: Dictionary, t: float) -> String:
 	return talks if speech.open(String(d["voice"]), t - heard_offset) else String(d["sticker"])
 
 
+## How open member [param d]'s mouth is at show time [param t] (0 shut), drawn from its bank: its voice's mouth while that voice
+## is theirs to move ([method drawing_of]'s rule), else shut.
+func mouth_of(d: Dictionary, t: float) -> float:
+	if speech == null or (not bool(d["own"]) and _on != String(d["key"])):
+		return 0.0
+	return speech.mouth(String(d["voice"]), t - heard_offset)
+
+
+## Whether member [param d]'s eyes are shut at show time [param t]: a blink of [constant BLINK] seconds, every few seconds at its
+## own pace and moment (from its key), the same however the moment is reached.
+static func blink_of(d: Dictionary, t: float) -> float:
+	var h := absi(hash(String(d["key"])))
+	var every := BLINK_EVERY.x + float(h % 1000) / 1000.0 * (BLINK_EVERY.y - BLINK_EVERY.x)
+	var at := float((h / 1000) % 1000) / 1000.0 * every
+	return 1.0 if fposmod(t + at, every) < BLINK else 0.0
+
+
 ## The face over the frame, where a page is close on a character in a close pose.
 func _pose_face(l: Dictionary, frame: Rect2, px: Vector2) -> void:
 	_face.visible = false
@@ -636,6 +688,11 @@ func sticker(key: String) -> Dictionary:
 	return _stickers.get(key, {})
 
 
+## Character [param i]'s (0 up) bank of poses, null where it has none.
+func bank_of(i: int) -> PoseBank:
+	return _banks.get(i)
+
+
 ## Backdrop [param key]'s picture (null where it is not painted yet) and its size in pixels.
 func backdrop_texture(key: String) -> ImageTexture:
 	return (_backdrops.get(key, {}) as Dictionary).get("tex")
@@ -654,6 +711,7 @@ class _Layer extends Node2D:
 	var _set: Sprite2D
 	var _back: _Behind
 	var _members := {}             # key -> Sprite2D, made as first wanted
+	var _puppets := {}             # key -> CelPuppet, a character drawn from its bank, made as first wanted
 
 	func _init() -> void:
 		_set = Sprite2D.new()
@@ -687,12 +745,44 @@ class _Layer extends Node2D:
 			for o: Variant in l["members"]:
 				if float((o as Dictionary)["stand"]) > float(d["stand"]):
 					taller += 1
-			s.z_index = 1 + int((d["rect"] as Rect2).end.y * 100.0) * 8 + taller
+			var z := 1 + int((d["rect"] as Rect2).end.y * 100.0) * 8 + taller
+			if not String(d.get("cel", "")).is_empty():
+				s.visible = false
+				_pose_puppet(b, d, z, t)
+				continue
+			s.z_index = z
 			_place(s, b.sticker(b.drawing_of(d, t)), d["rect"], bool(d["flip"]))
 		for key: Variant in _members:
 			if not seen.has(key):
 				(_members[key] as Sprite2D).visible = false
+		for key: Variant in _puppets:
+			var shown := false
+			for m: Variant in l["members"]:
+				if String((m as Dictionary)["key"]) == String(key) and not String((m as Dictionary).get("cel", "")).is_empty() \
+					and seen.has(key):
+					shown = true
+			((_puppets[key] as CelPuppet).node as Node2D).visible = shown
 		_back.set_moment(l, since, t)
+
+	## Member [param d], a character drawn from its bank, posed by its puppet: its feet where its drawing stands in its rect, as
+	## tall as it stands, turned as it faces, its mouth on its voice and its eyes blinking.
+	func _pose_puppet(b: StickerBook, d: Dictionary, z: int, t: float) -> void:
+		var key := String(d["key"])
+		if not _puppets.has(key):
+			var made := CelPuppet.new(b.bank_of(int(d["bank"])))
+			add_child(made.build())
+			_puppets[key] = made
+		var pup: CelPuppet = _puppets[key]
+		var r: Rect2 = d["rect"]
+		var flip := bool(d["flip"])
+		var gx := float(d["gx"])
+		var p := CartoonKeys.Pose.new()
+		p.pose = String(d["cel"])
+		p.facing = "left" if flip else "right"
+		p.mouth = b.mouth_of(d, t)
+		p.eyes = StickerBook.blink_of(d, t)
+		pup.pose(p, Vector2(r.position.x + r.size.x * ((1.0 - gx) if flip else gx), r.end.y), float(d["stand"]))
+		pup.node.z_index = z
 
 	func _sprite(key: String) -> Sprite2D:
 		if not _members.has(key):

@@ -4,27 +4,34 @@ class_name SetPart
 ## SetPart - a set: things by role, each a make ([PropMakes]) worked through its rig ([PropRig]), placed by data
 ## (next/formats_as_data.md). What a format's definition writes (its `set`, [method stand]):
 ##
-##   things  in order, each `{key, role, salt, copies, at, by, by_else, turn, lies, layer, light_round, placed_as}`:
+##   things  in order, each `{key, role, salt, copies, at, by, by_else, turn, lies, layer, light_round, placed_as, ground}`:
 ##           `key` the thing's name in the set (its role's, where `role` is not written), drawn with `salt` and the set's seed;
 ##           `copies` more things of the same make (a pair of blocks); `at` where it stands - a point `[x, y, z]` (meters, the
 ##           set's space) or another thing's anchor, `"camera.foot"` - with its own point `by` brought there (`by_else` where its
 ##           make has no such point; none: its origin); `turn` degrees about its upright; `lies` a resting place `[[x, y, z], [deg
 ##           x, y, z]]` (a thing laid out of shot until an act takes it up); `layer` the one render layer all of it is drawn on
 ##           (what a camera of the set's own leaves out), `light_round` its lights shining past that layer; `placed_as` the name a
-##           note places it by (both blocks a "block").
+##           note places it by (both blocks a "block"); `ground` where it is what the set stands in (a room): never rested, never
+##           rested on.
+##   floor   how high the floor is (m): the ground of a set written by hand ([Resting]), what nothing stands below.
 ##   lights  the set's own lights, each `{kind: spot | directional, name, color, energy, at, aim, range, angle, attenuation,
 ##           shadow_blur, rotation}`, a color `[r, g, b]` or HTML.
 ##   generator  where the things are drawn and placed rather than written: a row of [constant GENERATORS] by its key, told its
 ##           `generated` settings and what the format hands it ([method generate]: a writing desk's look and number). Its script's
 ##           static `generate(inputs, told) -> {root, things: [{key, role, made | rig}], ...}` stands them off the tree,
 ##           each `made` a [method Props.build] result already placed under `root` (or the [PropRig] it made of one, `rig`);
-##           the rest of what it hands back is the stood set's `generated` (what burns, for the format's light). Its things are
-##           rigs, anchored, audited and published as any set's are.
+##           the rest of what it hands back is the stood set's `generated` (what burns, for the format's light), but its `ground`
+##           (the tops it stood its things on, [Resting]), its `floor` (how high the floor under them is, else the set's) and each
+##           thing's `settle` (set down by a hand wherever it was put).
+##           Its things are rigs, anchored, audited and published as any set's are.
 ##           The things a definition writes beside a generator stand with its own (a tablet lying on a drawn desk).
 ##
 ## Each thing publishes its anchors as the set stands it - its points, and its `foot` (its drawn lowest, under where it stands) -
 ## before the note's places move anything, so a thing placed on another's anchor stays put when the other is moved: each place
-## moves its own thing alone ([method moved], [constant SetPlaces.PLACE_FIELDS]). Built off the tree (a worker builds it).
+## moves its own thing ([constant SetPlaces.FACET]). THEN THE SET RESTS ([method Resting.rest_set]): each thing a place moves, or
+## a hand set down, stands on the highest surface under its foot - the set's ground, or another's top that holds it, climbing
+## onto it or sliding aside - its Up a lift over it; what stood on it goes with it; and in a set written by hand nothing stands
+## in the ground. Built off the tree (a worker builds it).
 ##
 ## MOUNTED in a format (its definition's part, these its settings), it stands the set the note's Format block chooses - its
 ## `makes` (each a make its role can take, [method makes_of]) and `places` - whenever they change (a generated set whenever its
@@ -44,6 +51,8 @@ const FIELDS := {
 	"lights": {"label": "Lights", "type": "list", "default": [], "blurb": "Its own lights (above)."},
 	"seed": {"label": "Seed", "type": "number", "default": 1,
 		"blurb": "The number every make of the set is drawn with, wherever it is stood."},
+	"floor": {"label": "Floor", "type": "number", "default": 0.0,
+		"blurb": "How high the floor is (m): what a set written by hand stands its things on, nothing below it."},
 	"generator": {"label": "Generator", "type": "text", "default": "",
 		"blurb": "What draws and places its things, by its key ([constant SetPart.GENERATORS]); none: its things stand where they are written."},
 	"generated": {"label": "Told its generator", "type": "map", "default": {},
@@ -51,15 +60,15 @@ const FIELDS := {
 	"makes": {"was": "makes", "label": "Played by", "type": "map", "default": {}, "note": true,
 		"blurb": "The props that play the set's things, `{role: its make}` - designed and chosen on the Props card; a role left out stands nothing of its own."},
 	"places": {"was": "places", "label": "Moved", "type": "map", "default": {}, "note": true,
-		"blurb": "Where each thing is moved from where the set stands it, `{name: its place}` - placed by hand on the Props card."},
+		"blurb": "Where each thing is moved from where the set stands it, `{name: its place}` - placed by hand on the Props card, each thing's own (its `moved`, laid here by name), resting on what is under it there."},
 }
 
 ## What may draw and place a set's things ([method generate]): each a script whose static `generate(inputs, told)` stands them.
 const GENERATORS := {
 	"dispatch": {"label": "The Dispatch desk", "script": "res://src/dispatch/dispatch_set.gd",
 		"blurb": "The Dispatch desk in its hollow of roots: every thing on it its role's make, packed by its own outline and laid with its cables, the roots round it ([DispatchSet], [Roots]), from the screens' labels, the night's number, what the script uses and the note's makes."},
-	"table": {"label": "A card table's things", "script": "res://src/world/cards_set.gd",
-		"blurb": "The set dresser's things stood round a card table's cards, the deck box first ([CardsSet]): each written where it stands, else in its zone with its group, resting on another where it says; handed the table's plan, top, lens and the cloth's heat."},
+	"table": {"label": "A card table's things", "script": "res://src/world/table_set.gd",
+		"blurb": "The set dresser's things stood round a card table's cards, the deck box first ([TableSet]): each written where it stands, else in its zone with its group, resting on another where it says; handed the table's plan, top, lens and the cloth's heat."},
 	"desk": {"label": "A writing desk", "script": "res://src/world/desk_look.gd",
 		"blurb": "A desk's top and what lies on it round the pad, drawn from the desk's number and what was chosen for it ([DeskLook]); told `clear` `[x, z]`, the half-size of a stretch round the middle where nothing lies (a book open on it)."},
 }
@@ -89,15 +98,31 @@ var _waiting := false
 
 
 ## The things the show audit samples ([RigSamples], [ShowAudit]): every thing of the set by its name - its node, its role (copies
-## of one role are one kind) and whether a hand holds it now (its rig held, or a part that holds it says so: its `holds(key)`);
-## {} until the set stands.
+## of one role are one kind), whether a hand holds it now (its rig held, or a part that holds it says so: its `holds(key)`) and
+## whether it is the ground itself (never sunk in it); {} until the set stands.
 func audit_things() -> Dictionary:
 	var out := {}
 	var rigs: Dictionary = stood.get("rigs", {})
 	var roles: Dictionary = stood.get("roles", {})
+	var grounds: Dictionary = stood.get("grounds", {})
 	for k: Variant in rigs:
 		var rig: PropRig = rigs[k]
-		out[String(k)] = {"node": rig.node, "kind": String(roles.get(k, k)), "held": rig.held or _held_by_part(String(k))}
+		out[String(k)] = {"node": rig.node, "kind": String(roles.get(k, k)), "held": rig.held or _held_by_part(String(k)),
+			"ground": grounds.has(k)}
+	return out
+
+
+## The surfaces the show audit finds a thing sunk in ([RigSamples], [ShowAudit]): the set's ground ([Resting]) where its root
+## stands, each `{y, outline, thick, node}` - `node` the set's root, whose place the audit lays them in; [] until the set stands.
+func audit_surfaces() -> Array:
+	var out: Array = []
+	var root: Variant = stood.get("root")
+	if not (root is Node3D) or not is_instance_valid(root):
+		return out
+	for s: Variant in stood.get("ground", []):
+		var d: Dictionary = (s as Dictionary).duplicate()
+		d["node"] = root
+		out.append(d)
 	return out
 
 
@@ -174,11 +199,12 @@ func _exit_tree() -> void:
 
 
 ## A generated set its format stands itself, inside its own build (a card table's, on its worker with the whole format out of the
-## tree, [CardsSet]): its generator run now with [param inputs], under the root the inputs hand it (the format's own, never moved
+## tree, [TableSet]): its generator run now with [param inputs], under the root the inputs hand it (the format's own, never moved
 ## or named), its things made rigs and anchored as any set's, and it the format's set from now on ([member Format.world_rigs],
 ## [member Format.world_set], each part told as it is). The stood set.
 func stand_now(inputs: Dictionary) -> Dictionary:
-	var spec := {"generator": setting("generator"), "generated": setting("generated"), "things": setting("things")}
+	var spec := {"generator": setting("generator"), "generated": setting("generated"), "things": setting("things"),
+		"floor": setting("floor")}
 	var got := _generated(String(setting("generator")), spec, inputs, {}, true, int(setting("seed")))
 	got["geo"] = {}
 	stood = got
@@ -208,7 +234,7 @@ func restand(makes: Dictionary, places := {}, inputs := {}) -> void:
 	_box = {}
 	var box := _box
 	var spec := {"things": setting("things"), "lights": setting("lights"), "generator": setting("generator"),
-		"generated": setting("generated")}
+		"generated": setting("generated"), "floor": setting("floor")}
 	var seed := int(setting("seed"))
 	var by := Callable(format.answerer("measure_set"), "measure_set") if format.answerer("measure_set") != null else Callable()
 	if not by.is_valid():
@@ -221,6 +247,7 @@ func restand(makes: Dictionary, places := {}, inputs := {}) -> void:
 	var made := func() -> void:
 		var s := stand(spec, seed, m, pl, inputs)
 		s["geo"] = by.call(s["rigs"], pl) if by.is_valid() else {}
+		(s["geo"] as Dictionary)["ground"] = s.get("ground", [])
 		box["set"] = s
 	if (ShowFeed.render_waits() and not away_in_tests) or not format.is_inside_tree():
 		made.call()
@@ -285,29 +312,37 @@ static func makes_of(block: Dictionary) -> Dictionary:
 
 
 ## The set [param spec] describes (its `things` and `lights`, above) stood off the tree with [param seed], the makes a note chose
-## ([param makes], `{role: choice}`) and its places ([param places], `{name: place}`): `{root, rigs: {key: PropRig}, anchors:
-## {key: {point: Vector3, "foot": Vector3}}}`. A role with no make stands nothing. Where it names a `generator`, that stands its
-## things from [param inputs] ([constant GENERATORS]), and what else it hands back is the set's `generated`. Touches no tree.
+## ([param makes], `{role: choice}`) and its places ([param places], `{name: place}`), then rested ([method Resting.rest_set]):
+## `{root, rigs: {key: PropRig}, anchors: {key: {point: Vector3, "foot": Vector3}}, roles, grounds, ground}` - `grounds` the
+## things that are the ground itself, `ground` the surfaces it stands on ([Resting]). A role with no make stands nothing. Where it
+## names a `generator`, that stands its things from [param inputs] ([constant GENERATORS]), and what else it hands back is the
+## set's `generated`. Touches no tree.
 static func stand(spec: Dictionary, seed: int, makes := {}, places := {}, inputs := {}) -> Dictionary:
 	var gen := String(spec.get("generator", ""))
 	if not gen.is_empty():
 		return _generated(gen, spec, inputs, places, false, seed, makes)
 	var root := Node3D.new()
 	root.name = "Set"
-	var out := {"root": root, "rigs": {}, "anchors": {}, "roles": {}}
-	_stand_things(spec, seed, makes, places, out)
+	var out := {"root": root, "rigs": {}, "anchors": {}, "roles": {}, "grounds": {},
+		"ground": [Resting.floor_at(float(spec.get("floor", 0.0)))]}
+	var rest: Array = []
+	_stand_things(spec, seed, makes, places, out, rest)
+	Resting.rest_set(rest, root, out["ground"], true)
 	for l: Variant in spec.get("lights", []):
 		_light(root, l as Dictionary)
 	return out
 
 
-## The things [param spec] writes (its `things`, above) stood under [param out]'s `root` with [param seed], [param makes] and
-## [param places], each a rig of [param out] anchored where it stands (`rigs`, `anchors`, `roles`).
-static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places: Dictionary, out: Dictionary) -> void:
+## The things [param spec] writes (its `things`, above) stood under [param out]'s `root` with [param seed] and [param makes], each
+## a rig of [param out] anchored where it stands (`rigs`, `anchors`, `roles`, `grounds`), and added to [param rest] with its
+## place in [param places] for the set to rest ([method Resting.rest_set]).
+static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places: Dictionary, out: Dictionary,
+		rest: Array) -> void:
 	var root: Node3D = out["root"]
 	var rigs: Dictionary = out["rigs"]
 	var anchors: Dictionary = out["anchors"]
 	var roles: Dictionary = out["roles"]
+	var grounds: Dictionary = out["grounds"]
 	for t: Variant in spec.get("things", []):
 		var th: Dictionary = t
 		var key := String(th.get("key", th.get("role", "")))
@@ -333,7 +368,10 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 			root.add_child(r.node)
 			_place(r, one, anchors)
 			anchors[name] = {"rig": r, "xf": r.node.transform, "foot": _foot_of(r)}
-			moved(r, places.get(String(one.get("placed_as", name)), {}))
+			if bool(one.get("ground", false)):
+				grounds[name] = true
+			rest.append({"node": r.node, "place": places.get(String(one.get("placed_as", name)), {}),
+				"ground": grounds.has(name)})
 			if one.has("layer"):
 				_layer(r.node, int(one["layer"]))
 				if bool(one.get("light_round", false)):
@@ -341,9 +379,10 @@ static func _stand_things(spec: Dictionary, seed: int, makes: Dictionary, places
 
 
 ## The set generator [param gen] stands from [param inputs] ([constant GENERATORS]; an unknown one is an error and stands
-## nothing), told its `generated`: its things made rigs, anchored where it placed them, then each moved by its place in [param
-## places]; then the things [param spec] writes beside them (a tablet lying on a drawn desk), drawn with [param seed] and
-## [param makes].
+## nothing), told its `generated`: its things made rigs, anchored where it placed them; then the things [param spec] writes
+## beside them (a tablet lying on a drawn desk), drawn with [param seed] and [param makes]; then every thing its place in [param
+## places] moves, or its generator says a hand set down (`settle`), rested on the ground it hands (`ground`; none, the set's
+## floor) and what stands there ([method Resting.rest_set]).
 static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places: Dictionary, own_root := false, seed := 1,
 		makes := {}) -> Dictionary:
 	var row: Dictionary = GENERATORS.get(gen, {})
@@ -352,7 +391,7 @@ static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places
 		push_error("SetPart: no set generator '%s'" % gen)
 		var none := Node3D.new()
 		none.name = "Set"
-		return {"root": none, "rigs": {}, "anchors": {}, "roles": {}, "generated": {}}
+		return {"root": none, "rigs": {}, "anchors": {}, "roles": {}, "grounds": {}, "ground": [], "generated": {}}
 	var told: Dictionary = spec.get("generated", {}) if spec.get("generated") is Dictionary else {}
 	var got: Dictionary = script.call("generate", inputs, told)
 	var root: Node3D = got["root"]
@@ -361,6 +400,7 @@ static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places
 	var rigs := {}
 	var anchors := {}
 	var roles := {}
+	var rest: Array = []
 	for t: Variant in got.get("things", []):
 		var th: Dictionary = t
 		var name := String(th["key"])
@@ -368,12 +408,18 @@ static func _generated(gen: String, spec: Dictionary, inputs: Dictionary, places
 		rigs[name] = r
 		roles[name] = String(th.get("role", name))
 		anchors[name] = {"rig": r, "xf": r.node.transform, "foot": _foot_of(r)}
-		moved(r, places.get(name, {}))
-	var rest := got.duplicate()
-	rest.erase("root")
-	rest.erase("things")
-	var out := {"root": root, "rigs": rigs, "anchors": anchors, "roles": roles, "generated": rest}
-	_stand_things(spec, seed, makes, places, out)
+		rest.append({"node": r.node, "place": places.get(name, {}), "settle": bool(th.get("settle", false))})
+	var generated := got.duplicate()
+	generated.erase("root")
+	generated.erase("things")
+	generated.erase("ground")
+	generated.erase("floor")
+	var ground: Array = (got["ground"] as Array).duplicate() if got.get("ground") is Array else []
+	ground.append(Resting.floor_at(float(got.get("floor", spec.get("floor", 0.0)))))
+	var out := {"root": root, "rigs": rigs, "anchors": anchors, "roles": roles, "grounds": {}, "ground": ground,
+		"generated": generated}
+	_stand_things(spec, seed, makes, places, out, rest)
+	Resting.rest_set(rest, root, ground)
 	return out
 
 
@@ -416,21 +462,6 @@ static func _foot_of(rig: PropRig) -> Vector3:
 	var box := SetPlaces.box_of(rig.node)
 	var pos := rig.node.position
 	return Vector3(pos.x, box.position.y if box.size.length() > 0.0 else pos.y, pos.z)
-
-
-## Rig [param rig] moved from where its set stands it as [param place] says ([constant SetPlaces.PLACE_FIELDS]): turned, tipped
-## and leaned about its own place, sized, and moved (centimeters) - alone, whatever stands on it.
-static func moved(rig: PropRig, place: Variant) -> void:
-	var p := SetPlaces.place_of(place)
-	if p.is_empty():
-		return
-	var xf := rig.node.transform
-	var k := float(p.get("scale", 1.0))
-	var turn := Basis.from_euler(Vector3(deg_to_rad(float(p.get("tilt", 0.0))), deg_to_rad(float(p.get("turn", 0.0))),
-		deg_to_rad(float(p.get("roll", 0.0)))))
-	xf.basis = turn * xf.basis.scaled(Vector3(k, k, k))
-	xf.origin += Vector3(float(p.get("x", 0.0)), float(p.get("y", 0.0)), float(p.get("z", 0.0))) * 0.01
-	rig.node.transform = xf
 
 
 ## Every mesh under [param n] drawn on render layer [param layer] alone.
@@ -502,11 +533,13 @@ static func seed_of(key: String) -> int:
 
 
 ## Format [param key]'s set stood off the tree with the makes [param makes] and places [param places] and measured by whichever of
-## its parts measures it ([method Format.answer] `measure_of`): `{root, rigs, roles, geo}`. Touches no tree: a worker's.
+## its parts measures it ([method Format.answer] `measure_of`), the ground it stands on among its measures: `{root, rigs, roles,
+## geo}`. Touches no tree: a worker's.
 static func build_of(key: String, makes := {}, places := {}) -> Dictionary:
 	var stood := stand(Format.part_settings(key, "set"), seed_of(key), makes, places)
 	var geo: Variant = Format.answer(key, "measure_of", [stood["rigs"], places])
 	stood["geo"] = geo if geo is Dictionary else {}
+	(stood["geo"] as Dictionary)["ground"] = stood.get("ground", [])
 	return stood
 
 

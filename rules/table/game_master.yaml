@@ -337,7 +337,7 @@ tools:
         set where unsaid
       cast: "who and what is in the picture, LEFT TO RIGHT"
       cast.who: "a character, by the one name the game uses"
-      cast.pose: "one of the poses, or a few words of your own for one they lack"
+      cast.pose: "one of the poses, by its name"
       cast.thing: "in place of who: an object that matters, by name"
       cast.looks: "only the first time someone or something is drawn tonight: what they look like, for the painter"
       cast.height: "with looks: how tall they stand, or the thing is, in centimeters"
@@ -420,6 +420,7 @@ replies:
   unpictured: >-
     This stretch has shown {{pictures}} pictures in {{words}} words: the viewer sees the story through them, so it wants about
     {{wanted}}. Play on a little and show what is happening as it is said - then end it. Nothing was handed in.
+  no_pose: "\"{{pose}}\" is no pose: a character stands in one of {{poses}}. Nothing was shown."
   unwritten: "could not write the scene"
   handed_in: "Handed in. Your work is done."
 

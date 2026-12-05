@@ -2,10 +2,11 @@ extends RefCounted
 class_name RigSamples
 
 ## RigSamples - a mounted format's things as the show audit reads them ([ShowAudit]). A format that answers `audit_things()`
-## (`{key: {node, kind, held}}`: every thing it works, by the node its [PropRig] places, its role, and whether a hand holds it
-## now) is sampled: each thing where it stands in the world, its parts as [method Props.build] made them - each mesh in its own
-## part's frame, a `ball` round, a fur's strands soft and a brush's tuft bending - and whether it is shown; the camera its stage
-## sees through is the eye.
+## (`{key: {node, kind, held, ground}}`: every thing it works, by the node its [PropRig] places, its role, whether a hand holds
+## it now and whether it is the ground itself) is sampled: each thing where it stands in the world, its parts as [method
+## Props.build] made them - each mesh in its own part's frame, a `ball` round, a fur's strands soft and a brush's tuft bending -
+## and whether it is shown; the camera its stage sees through is the eye; and the ground it stands on, where it answers
+## `audit_surfaces()` (`[{name, y, outline, thick, node}]`, each in its node's space), laid in the world.
 ##
 ## Reads nodes only, never moves or makes one: a probe advances the format and asks [method frame] once a frame after. A part's
 ## own box is worked out once, from its mesh; a frame reads where things stand, and hands back the same parts while a thing's
@@ -53,12 +54,12 @@ static func _parts(format: Object) -> Array:
 	return p if p is Array else []
 
 
-## Format [param format]'s things and eye at show time [param t], as a [ShowAudit] frame: `{t, eye, things}`; {} where it answers
-## no audit.
+## Format [param format]'s things, eye and ground at show time [param t], as a [ShowAudit] frame: `{t, eye, things, surfaces}`;
+## {} where it answers no audit.
 func frame(format: Node, t: float) -> Dictionary:
 	if not answers(format):
 		return {}
-	var out := {"t": t, "things": {}}
+	var out := {"t": t, "things": {}, "surfaces": surfaces_of(format)}
 	var eye := eye_of(format)
 	if not eye.is_empty():
 		out["eye"] = eye
@@ -79,7 +80,33 @@ func frame(format: Node, t: float) -> Dictionary:
 			box = b if i == 0 else box.merge(b)
 		(out["things"] as Dictionary)[String(key)] = {"kind": String(d.get("kind", key)), "xf": _world(node), "box": box,
 			"parts": parts,
-			"held": bool(d.get("held", false)), "shown": node.is_visible_in_tree() if node.is_inside_tree() else node.visible}
+			"held": bool(d.get("held", false)), "ground": bool(d.get("ground", false)),
+			"shown": node.is_visible_in_tree() if node.is_inside_tree() else node.visible}
+	return out
+
+
+## The ground [param format] (or a part of it) answers (`audit_surfaces()`), each surface laid in the world by its node's place:
+## `[{name, y, outline, thick}]`.
+static func surfaces_of(format: Object) -> Array:
+	var asked: Array = []
+	if format.has_method("audit_surfaces"):
+		asked = format.call("audit_surfaces")
+	else:
+		for p: Variant in _parts(format):
+			if (p as Object).has_method("audit_surfaces"):
+				asked.append_array((p as Object).call("audit_surfaces"))
+	var out: Array = []
+	for s: Variant in asked:
+		var d: Dictionary = s
+		var n: Variant = d.get("node")
+		var xf := _world(n) if n is Node3D and is_instance_valid(n) else Transform3D.IDENTITY
+		var y := float(d["y"])
+		var o := PackedVector2Array()
+		for q: Vector2 in (d.get("outline", PackedVector2Array()) as PackedVector2Array):
+			var w := xf * Vector3(q.x, y, q.y)
+			o.append(Vector2(w.x, w.z))
+		out.append({"name": String(d.get("name", "the ground")), "y": (xf * Vector3(0.0, y, 0.0)).y, "outline": o,
+			"thick": float(d.get("thick", INF))})
 	return out
 
 

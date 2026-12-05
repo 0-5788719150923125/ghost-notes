@@ -1,18 +1,18 @@
 extends RefCounted
-class_name CardsBuild
+class_name TableBuild
 
-## CardsBuild - the table stood from its set dresser's `table.json` ([CardsPart]'s build, cut along its banners:
+## TableBuild - the table stood from its set dresser's `table.json` ([TablePart]'s build, cut along its banners:
 ## next/structure.md): the furniture ([Tables]), the cloth's painting, the things built ([Props]) and placed round the deck box
-## ([DeckBox], [CardsThings]), the light ([SetLight]), the room's reflections, the air ([method CardsPart._build_air]) and the
-## work over it all (the episode's `acts.json` built by the format's `work` part; its skin and ink [CardsWork]'s). Run inside the
-## table's build, on a worker with the whole format out of the tree ([method CardsPart._build_away]): nothing here may need the
+## ([DeckBox], [TableThings]), the light ([SetLight]), the room's reflections, the air ([method TablePart._build_air]) and the
+## work over it all (the episode's `acts.json` built by the format's `work` part; its skin and ink [WorkActs]'s). Run inside the
+## table's build, on a worker with the whole format out of the tree ([method TablePart._build_away]): nothing here may need the
 ## tree. What it reads of the table is its owner's, through [member tp].
 ##
 ## Test: tests/world/table_place_check.gd, tests/world/table_work_live_check.gd, tests/table/table_thread_check.gd.
 
-## The [CardsPart] this is a part of: everything read through it is something this part
+## The [TablePart] this is a part of: everything read through it is something this part
 ## is handed, and the list of them is what it depends on.
-var tp: CardsPart
+var tp: TablePart
 
 var _probe_nudge := 1.0
 
@@ -59,16 +59,15 @@ func _build_table(spec: Dictionary = {}) -> void:
 	tp._hand_light()
 	# the name over this table is printed in the color the set dresser chose to stand out from it
 	var name_card: TitleCard = tp.format.asked("opening_title")
-	name_card.ink = CardsLook.title_ink(spec)
+	name_card.ink = TableLook.title_ink(spec)
 	name_card.queue_redraw()
-	# The things stood round the cards by the table's set ([SetPart], its generator [CardsSet]): the deck box first, the card
+	# The things stood round the cards by the table's set ([SetPart], its generator [TableSet]): the deck box first, the card
 	# table's own
 	(tp.format.part_by("set") as SetPart).stand_now({"spec": spec, "seed": tp._plan.seed_value, "plan": tp._plan, "top": tp._top,
 		"top_o": tp._top_o,
 		"fov": tp._cam.fov, "root": tp._props, "heat": tp._light_part.heat_cell, "breathe": tp._breathe,
-		"placer": tp._things_part, "stand_first": func(things: Array, built: Array, placer: CardsThings) -> void:
-			tp._box_part.build(things, built)
-			placer.box_stood = tp._box_part.stood})
+		"placer": tp._things_part, "stand_first": func(things: Array, built: Array, placer: TableThings) -> void:
+			placer.box_stood = tp._stand_deck(things, built)})
 	# ...then each lit, shaded and handed to the work, in the order it stood
 	tp._things_part.dress_placed()
 	tp._light_part.build(spec.get("light", {}) if spec.get("light") is Dictionary else {}, _set_bounds())
@@ -83,7 +82,7 @@ func _build_table(spec: Dictionary = {}) -> void:
 ## over them).
 func _set_bounds() -> AABB:
 	var bounds: AABB = tp._furniture.get("bounds",
-		AABB(Vector3(-CardsPart.TABLE.x * 0.5, -CardsPart.TABLE.y, CardsPart.TABLE_Z - CardsPart.TABLE.z * 0.5), CardsPart.TABLE))
+		AABB(Vector3(-TablePart.TABLE.x * 0.5, -TablePart.TABLE.y, TablePart.TABLE_Z - TablePart.TABLE.z * 0.5), TablePart.TABLE))
 	for th: Variant in tp._things_part.on_table:
 		bounds = bounds.merge((th as Dictionary)["box"] as AABB)
 	return bounds
@@ -99,8 +98,8 @@ func _build_work(spec: Dictionary) -> void:
 		var j := JSON.new()
 		if j.parse(FileAccess.get_file_as_string(path)) == OK:
 			raw = j.data
-	# a beat a card's, or one of a show's that draws none (CardsLook.beats)
-	var beats := maxi(CardsLook.beats(tp._plan.pay.get("plan", {}) if tp._plan.pay.get("plan") is Dictionary else {}),
+	# a beat a card's, or one of a show's that draws none (TableLook.beats)
+	var beats := maxi(TableLook.beats(tp._plan.pay.get("plan", {}) if tp._plan.pay.get("plan") is Dictionary else {}),
 		(tp._plan.pay.get("cards", []) as Array).size())
 	tp._work.since = tp._plan.since
 	tp._tw.skin_doc = _skin_json()
@@ -143,7 +142,7 @@ func _skin_json() -> Dictionary:
 	return {}
 
 
-## The picture the designs were made from ([member CardsWork.skin_ref]): the episode's `face_ref.png` and the surface `face.json`
+## The picture the designs were made from ([member WorkActs.skin_ref]): the episode's `face_ref.png` and the surface `face.json`
 ## says it is of, read from the files as the design is. It says where each operation's paint is still wanted; every mark is still
 ## a tool's.
 func _skin_picture() -> void:
@@ -170,7 +169,7 @@ func _make_probe() -> void:
 	tp._probe.box_projection = true
 	tp._probe.max_distance = 5.0
 	tp._probe.enable_shadows = true
-	tp._probe.reflection_mask = CardsPart.THING_LAYER | Flame.UNDER | (Flame.LAYER * 0xF)
+	tp._probe.reflection_mask = TablePart.THING_LAYER | Flame.UNDER | (Flame.LAYER * 0xF)
 	tp._root3.add_child(tp._probe)
 
 
@@ -195,7 +194,7 @@ func _reflect() -> void:
 ## The set dresser's table, made safe - or, before there is one, the look's candles. Read from the
 ## file, as the pictures are, so a render (a second process) stands what the live table stood.
 func _table_spec() -> Dictionary:
-	return CardsPlan.table_of(_table_json(tp._plan.pay), tp._plan.look, tp._plan.seed_value)
+	return TablePlan.table_of(_table_json(tp._plan.pay), tp._plan.look, tp._plan.seed_value)
 
 
 ## The set dresser's `table.json` in episode [param pay]'s folder, as parsed - null when there is none

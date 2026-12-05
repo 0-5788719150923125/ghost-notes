@@ -70,11 +70,11 @@ func _table() -> Dictionary:
 
 
 func _els_of(t: Dictionary) -> Array:
-	return CardsLook.surroundings_of(t, 7, PALETTE)
+	return TableLook.surroundings_of(t, 7, PALETTE)
 
 
 func _fx(t: Dictionary) -> Array:
-	return Effects.sanitize(t.get("effects", []), PALETTE, CardsLook.AIR.keys(), CardsLook.MOMENTS.keys())
+	return Effects.sanitize(t.get("effects", []), PALETTE, TableLook.AIR.keys(), TableLook.MOMENTS.keys())
 
 
 func _index_of(els: Array, kind: String) -> int:
@@ -92,7 +92,7 @@ func _sound() -> void:
 		_ok(kinds.count(k) == 1, "the sound's %s is one element (%s)" % [k, str(kinds)])
 	_ok(kinds.count("creature") == 2, "each creature is an element of its own")
 	_ok(els.all(func(e: Dictionary) -> bool: return e.has("own")), "each is the table's as written")
-	var back := CardsLook.with_surroundings(t, els, 7, PALETTE)
+	var back := TableLook.with_surroundings(t, els, 7, PALETTE)
 	_ok(JSON.stringify(Soundscape.sanitize(back["sound"]), "", true) == JSON.stringify(Soundscape.sanitize(t["sound"]), "", true),
 		"written back unchanged, it is the same sound:\n    %s\n    %s"
 			% [JSON.stringify(Soundscape.sanitize(back["sound"]), "", true),
@@ -101,7 +101,7 @@ func _sound() -> void:
 	# a change reaches that part alone
 	var changed := els.duplicate(true)
 	(changed[_index_of(changed, "wind")] as Dictionary)["level"] = 0.9
-	var heard := Soundscape.sanitize(CardsLook.with_surroundings(t, changed, 7, PALETTE)["sound"])
+	var heard := Soundscape.sanitize(TableLook.with_surroundings(t, changed, 7, PALETTE)["sound"])
 	_ok(is_equal_approx(float((heard["wind"] as Dictionary)["level"]), 0.9),
 		"the control: the wind's level changed is heard changed")
 	_ok(is_equal_approx(float((heard["wind"] as Dictionary)["from"]),
@@ -109,7 +109,7 @@ func _sound() -> void:
 		"and where it is heard from stays")
 	var without := els.duplicate(true)
 	without.remove_at(_index_of(without, "rain"))
-	_ok(not Soundscape.sanitize(CardsLook.with_surroundings(t, without, 7, PALETTE)["sound"]).has("rain"),
+	_ok(not Soundscape.sanitize(TableLook.with_surroundings(t, without, 7, PALETTE)["sound"]).has("rain"),
 		"taken away, the rain goes")
 	# insects told no amount stay as they always sang
 	var ins: Dictionary = els[_index_of(els, "insects")]
@@ -125,20 +125,20 @@ func _air() -> void:
 	_ok(kinds.count("haze") == 1 and kinds.count("flies") == 1 and kinds.count("dust") == 1,
 		"a fog is a haze, motes the kind their look is (%s)" % str(kinds))
 	_ok(not kinds.has("burst") and not kinds.has("drift"), "a burst and what the wind carries are no element")
-	var back := CardsLook.with_surroundings(t, els, 7, PALETTE)
+	var back := TableLook.with_surroundings(t, els, 7, PALETTE)
 	_ok(JSON.stringify(_fx(back), "", true) == JSON.stringify(_fx(t), "", true),
 		"written back unchanged, the same effects in the same order:\n    %s\n    %s"
 			% [JSON.stringify(_fx(back)), JSON.stringify(_fx(t))])
 	var more := els.duplicate(true)
 	(more[_index_of(more, "dust")] as Dictionary)["count"] = 300
-	var counts := _fx(CardsLook.with_surroundings(t, more, 7, PALETTE)).filter(func(f: Dictionary) -> bool: return String(f.get("look", "")) == "dust")
+	var counts := _fx(TableLook.with_surroundings(t, more, 7, PALETTE)).filter(func(f: Dictionary) -> bool: return String(f.get("look", "")) == "dust")
 	_ok(counts.size() == 1 and int((counts[0] as Dictionary)["count"]) == 300, "How many set to 300 lays 300 motes (%s)"
 		% str(counts))
-	var read_back := _els_of(CardsLook.with_surroundings(t, more, 7, PALETTE))
+	var read_back := _els_of(TableLook.with_surroundings(t, more, 7, PALETTE))
 	var dust_back: Dictionary = read_back[_index_of(read_back, "dust")]
 	_ok(int(Surroundings.values_of(dust_back)["count"]) == 300,
 		"read back, How many is 300 as set - the dial stays where it was put (%s)" % str(dust_back))
-	var again := _fx(CardsLook.with_surroundings(t, read_back, 7, PALETTE)).filter(func(f: Dictionary) -> bool: return String(f.get("look", "")) == "dust")
+	var again := _fx(TableLook.with_surroundings(t, read_back, 7, PALETTE)).filter(func(f: Dictionary) -> bool: return String(f.get("look", "")) == "dust")
 	_ok(int((again[0] as Dictionary)["count"]) == 300, "written again as read, it lays as many: it never multiplies itself (%s)"
 		% str(again))
 	var as_made := _fx(back).filter(func(f: Dictionary) -> bool: return String(f.get("look", "")) == "dust")
@@ -155,13 +155,13 @@ func _air() -> void:
 	_ok((flies["colors"] as Array).size() == 2, "the first color kept keeps the list")
 	var recolor := els.duplicate(true)
 	(recolor[_index_of(recolor, "flies")] as Dictionary)["color"] = "#ff0000"
-	var re: Dictionary = _fx(CardsLook.with_surroundings(t, recolor, 7, PALETTE)).filter(func(f: Dictionary) -> bool: return String(f.get("look", "")) == "fly")[0]
+	var re: Dictionary = _fx(TableLook.with_surroundings(t, recolor, 7, PALETTE)).filter(func(f: Dictionary) -> bool: return String(f.get("look", "")) == "fly")[0]
 	_ok((re["colors"] as Array).size() == 1
 		and Color.html(String((re["colors"] as Array)[0])).is_equal_approx(Color.html("#ff0000")),
 		"a color changed is that color alone (%s)" % str(re["colors"]))
 	var fewer := els.duplicate(true)
 	fewer.remove_at(_index_of(fewer, "haze"))
-	var left := _fx(CardsLook.with_surroundings(t, fewer, 7, PALETTE))
+	var left := _fx(TableLook.with_surroundings(t, fewer, 7, PALETTE))
 	_ok(left.size() == 4 and left.all(func(f: Dictionary) -> bool: return String(f["kind"]) != "fog"), "taken away, the fog goes and the rest stay")
 
 
@@ -171,7 +171,7 @@ func _aside() -> void:
 	var off := els.duplicate(true)
 	(off[_index_of(off, "fire")] as Dictionary)["off"] = true
 	(off[_index_of(off, "dust")] as Dictionary)["off"] = true
-	var set_aside := CardsLook.with_surroundings(t, off, 7, PALETTE)
+	var set_aside := TableLook.with_surroundings(t, off, 7, PALETTE)
 	_ok((set_aside.get(SetSurroundings.ASIDE, []) as Array).size() == 2, "set aside, they are the table's environment_aside")
 	_ok(not Soundscape.sanitize(set_aside["sound"]).has("fire"), "and nothing plays the fire")
 	_ok(_fx(set_aside).filter(func(f: Dictionary) -> bool: return String(f.get("look", "")) == "dust").is_empty(), "nor the dust")
@@ -180,7 +180,7 @@ func _aside() -> void:
 	var on := read.duplicate(true)
 	for e in on:
 		(e as Dictionary).erase("off")
-	var used := CardsLook.with_surroundings(set_aside, on, 7, PALETTE)
+	var used := TableLook.with_surroundings(set_aside, on, 7, PALETTE)
 	_ok(Soundscape.sanitize(used["sound"]).has("fire") and not used.has(SetSurroundings.ASIDE),
 		"used again, the fire plays and the list goes")
 
@@ -190,7 +190,7 @@ func _from_dex() -> void:
 	var flies := Surroundings.element({"kind": "fireflies", "seed": 3})
 	var fog := Surroundings.element(((Surroundings.offers()["look:ground"] as Dictionary)["element"]))
 	var rain := Surroundings.element({"kind": "rain", "seed": 4, "on": "leaves"})
-	var made := CardsLook.with_surroundings(t, [flies, fog, rain], 7, PALETTE)
+	var made := TableLook.with_surroundings(t, [flies, fog, rain], 7, PALETTE)
 	var fx := _fx(made)
 	var ff: Array = fx.filter(func(f: Dictionary) -> bool: return String(f.get("look", "")) == "firefly")
 	_ok(ff.size() == 1 and String((ff[0] as Dictionary)["where"]) == "beyond the table"

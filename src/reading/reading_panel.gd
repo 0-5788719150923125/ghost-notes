@@ -209,11 +209,15 @@ func head_bank() -> Array:
 
 
 ## How gently the show's head is performed: the Camera card's head camera ([method HeadPlan.feel_of], the note's `camera` block),
-## and where it rests seen from the microphone where the note places it (its Format block's `places`).
+## and where it rests seen from the microphone where the note or its episode places it (the set's `places` as the playing show
+## is handed them, each thing's own laid in by name, [method Things.laid]).
 func head_feel() -> Dictionary:
 	var cam: Dictionary = _blocks.get("camera", {}) if _blocks.get("camera") is Dictionary else {}
-	var med: Dictionary = _blocks.get("format", {}) if _blocks.get("format") is Dictionary else {}
-	var places: Dictionary = med.get("places", {}) if med.get("places") is Dictionary else {}
+	var got: Variant = (document_parts["parts"] as Callable).call() if document_parts.get("parts") is Callable else {}
+	var doc := things.laid(got if got is Dictionary else {})
+	var parts: Dictionary = doc.get("parts", {}) if doc.get("parts") is Dictionary else {}
+	var set_block: Dictionary = parts.get("set", {}) if parts.get("set") is Dictionary else {}
+	var places: Dictionary = set_block.get("places", {}) if set_block.get("places") is Dictionary else {}
 	return HeadPlan.feel_of(cam.get("cameras", []) if cam.get("cameras") is Array else [],
 		places.get("microphone", {}) if places.get("microphone") is Dictionary else {})
 
@@ -230,6 +234,10 @@ var environment := func() -> PropSection: return null
 ## The note's Environment block with the scene's own light set out as entries, its show's to hand (`(block) -> Dictionary`; a
 ## desk's rows hand the light its number draws, [method DeskRows.lights_of]): what the Environment card lists. None, as it is.
 var own_lights := Callable()
+
+## What the episode up now keeps of its own taken again as its folder holds it (`() -> void`, a state of it put back on the Body
+## card, [NoteKept]): the Format card's rows hand it ([method PartRows.retake_own]). None, as it is.
+var own_retaken := Callable()
 
 ## The author changed the script by hand (never a document arriving): for a component that keeps count of what
 ## an edit changes (a table show's brief changes the next episode, not this one).
@@ -701,6 +709,10 @@ func _build_source(box: VBoxContainer) -> void:
 	kept.history_dir = func() -> String: return NoteUpload.folder_of(note_path).path_join("history") if not note_path.is_empty() else ""
 	kept.feed = episode_feed
 	kept.after = func() -> void: _stream.mark_stale()
+	kept.say = _set_status
+	kept.own_taken = func() -> void:
+		if own_retaken.is_valid():
+			own_retaken.call()
 	box.add_child(kept)
 	_kept = kept
 
@@ -886,8 +898,10 @@ func publish_live_block(key: String, block: Dictionary) -> void:
 ## over it. Once a frame, however many values changed.
 func _publish_things() -> void:
 	_things_due = false
+	var tops := {}
 	for block: String in Things.MAPS:
-		var top := block.get_slice("/", 0)
+		tops[block.get_slice("/", 0)] = true
+	for top: String in tops:
 		var got: Variant = (document_parts[top] as Callable).call() if document_parts.get(top) is Callable else {}
 		publish_live_block(top, (got as Dictionary).get(top, {}) if got is Dictionary else {})
 

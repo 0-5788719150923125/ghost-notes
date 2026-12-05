@@ -6,9 +6,10 @@ class_name GraphicsPanel
 ##
 ## It renders [Graphics]' rows and adds nothing of its own: a line per row, a column per tier, each choice bound to its setting
 ## ([method Settings.bind], kept by its value, never its place in the list), and a change to the column this process
-## draws at applied at once ([method Graphics.apply]) - a choice in the Export column waits for the next export, which
-## reads it. A shared row (bounce light, which changes the look) is one choice across both columns, and a row only one
-## column has (the viewer's resolution) says in the other what that column goes by.
+## draws at applied ([method Graphics.apply], once a frame however many rows changed) whoever wrote it - a choice made here,
+## or one put back by Ctrl+Z - while a choice in the Export column waits for the next export, which reads it. A shared row
+## (bounce light, which changes the look) is one choice across both columns, and a row only one column has (the viewer's
+## resolution) says in the other what that column goes by.
 ##
 ## What it costs is shown: while the panel is open the stage's drawing time is measured on the graphics card
 ## and said at its foot, a few times a second. Measuring is off while it is closed.
@@ -22,6 +23,7 @@ const READ_EVERY := 0.25
 var _choices := {}               # "<tier>/<key>" -> OptionButton (a shared row's under both tiers)
 var _cost: Label
 var _t := 0.0
+var _apply_due := false          # a change to this process's column waits for the frame's end to be applied
 
 
 func _ready() -> void:
@@ -152,27 +154,30 @@ func _choice(key: String, t: String) -> OptionButton:
 	var values := Graphics.values_of(key)
 	for opt: Variant in Registry.field(Graphics.SETTINGS, key, "options", []):
 		o.add_item(String((opt as Array)[1]))
-	Settings.bind(o, Graphics.SECTION, Graphics.key_of(key, t), Graphics.default_of(key, t), values)
-	# after the bind's own write, so what is applied is the choice just made
 	var shared := bool(Registry.field(Graphics.SETTINGS, key, "shared", false))
-	o.item_selected.connect(func(_i: int) -> void:
+	Settings.bind(o, Graphics.SECTION, Graphics.key_of(key, t), Graphics.default_of(key, t), values, func(_v: Variant) -> void:
 		if shared or t == Graphics.tier():
-			Graphics.apply())
+			_apply_soon())
 	_choices["%s/%s" % [t, key]] = o
 	return o
 
 
-## Every row to its default, in both columns, and applied.
+## This process's column applied as the frame ends, once however many of its rows changed in it.
+func _apply_soon() -> void:
+	if _apply_due:
+		return
+	_apply_due = true
+	(func() -> void:
+		_apply_due = false
+		Graphics.apply()).call_deferred()
+
+
+## Every row to its default, in both columns: a person's change, one step, shown and applied as each row follows it.
 func reset_all() -> void:
 	for key: Variant in Graphics.SETTINGS:
 		for t: Variant in Graphics.TIERS:
-			var o: OptionButton = _choices.get("%s/%s" % [t, key])
-			if o == null:
-				continue
-			var dflt: Variant = Graphics.default_of(key, t)
-			Settings.write(Graphics.SECTION, Graphics.key_of(key, t), dflt)
-			o.select(maxi(0, Graphics.values_of(key).find(dflt)))
-	Graphics.apply()
+			if _choices.has("%s/%s" % [t, key]):
+				Settings.write_by_hand(Graphics.SECTION, Graphics.key_of(key, t), Graphics.default_of(key, t))
 
 
 ## The cell for [param key] in tier [param t] (a test's handle).

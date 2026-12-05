@@ -427,6 +427,70 @@ func _process(delta: float) -> void:
 		_paint_home()
 
 
+# --- undo and redo -----------------------------------------------------------------------------
+
+## Ctrl+Z undoes, Ctrl+Shift+Z and Ctrl+Y redo (Cmd on a Mac), anywhere: one timeline, in memory, of a person's changes to the
+## app's settings ([method Settings.steps]) and, while a note is open, of what its keeper hands in ([method claim_undo]: the
+## note's saves, its storyboard's states, its episode's), ordered by time - the newest change of any undone first. On the
+## notes list it walks the settings alone. Taken in [method _unhandled_input], after everything that takes the keys first: a
+## box being typed in undoes its own typing (the GUI), the storyboard's and the Timeline's docks under the pointer theirs
+## (`_unhandled_key_input`), Masking its own (an `_unhandled_input` later in the tree than this shell). The walk and its
+## cursor are `undo_walk.gd`'s, loaded by path when first wanted, never compiled with the shell.
+var _walker: RefCounted = null
+
+
+## [param owner]'s keeper walked with the rest from now on: `entries` its states newest first, as [UndoCursor] takes them
+## (each with an `at`), `put_back` one of them put back ("" done, else why not), `settle` what is waiting written first, `may`
+## whether it may write at all, `say` where what an undo did is said while it is the newest keeper.
+func claim_undo(owner: Object, keeper: Dictionary) -> void:
+	_walk_of().call(&"claim", owner, keeper)
+
+
+## Drop [param owner]'s keeper, and its steps with it. Safe to call when there is none.
+func release_undo(owner: Object) -> void:
+	if _walker != null:
+		_walker.call(&"release", owner)
+
+
+## Ctrl+Z: the newest change taken back - the state before it put back - and said. "" done, else why not (said too).
+func undo() -> String:
+	return String(_walk_of().call(&"walk", true))
+
+
+## Ctrl+Y: the last change undone made again - the state after it put back - and said. "" done, else why not (said too).
+func redo() -> String:
+	return String(_walk_of().call(&"walk", false))
+
+
+## The keepers walked now (a test's handle).
+func undo_keepers() -> Array:
+	return _walker.call(&"keepers") if _walker != null else []
+
+
+func _walk_of() -> RefCounted:
+	if _walker == null:
+		_walker = (load("res://src/ui/undo_walk.gd") as GDScript).new()
+	return _walker
+
+
+## Whether [param k] is undo (-1), redo (1) or neither (0).
+static func undo_key(k: InputEventKey) -> int:
+	if k == null or not k.pressed or k.alt_pressed or not k.is_command_or_control_pressed():
+		return 0
+	if k.keycode == KEY_Z:
+		return 1 if k.shift_pressed else -1
+	return 1 if k.keycode == KEY_Y and not k.shift_pressed else 0
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var way := undo_key(event as InputEventKey)
+	if way == 0:
+		return
+	get_viewport().set_input_as_handled()
+	if not (event as InputEventKey).echo:
+		_walk_of().call(&"walk", way < 0)
+
+
 # --- the panels above the row -----------------------------------------------------------------
 
 ## [param close] hides [param who]'s panel. Called once, as the panel is built.

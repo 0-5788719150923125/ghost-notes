@@ -9,9 +9,11 @@ extends Node
 ##     those);
 ##   - a thing written across the edge of the cards' room is moved out of it, no further than it must go (control: its written
 ##     foot overlaps the room), and its reason names the cards;
-##   - a thing written on top of another stands beside it, never in it (control: the written feet overlap);
+##   - a thing written over another whose top holds its foot rests on it where it is written, the other its `on` (control: the
+##     written feet overlap); one written over a thing whose top does not hold it (a slab on a peg) stands beside it, never in
+##     it, the other named (control: the written feet overlap);
 ##   - a flame written in front of the middle is moved behind it (control: it was written in front);
-##   - a thing written deep in the cards' room finds no spot within [constant CardsLook.NUDGE_MOST] and is left off, kept in the
+##   - a thing written deep in the cards' room finds no spot within [constant TableLook.NUDGE_MOST] and is left off, kept in the
 ##     blueprint's `unstood` with where it was written and why;
 ##   - a thing with no `at` still finds a spot in its zone, clear of every written thing;
 ##   - a crowded table - 28 small things written in rows round the back and sides - stands nearly whole;
@@ -19,7 +21,7 @@ extends Node
 ##     one higher again, a bead with no `at` over the middle of an open dish on its floor and under its rim (controls: each foot
 ##     lies over what it rests on, where on the table it could not stand); a thing on one left off stands where it is written, on
 ##     the table; one whose foot runs off what it rests on is left off, its reason saying so; the blueprint marks what rests;
-##   - the blueprint ([method CardsThings.blueprint]) holds every stood thing, its written spot and move, the spread's cards,
+##   - the blueprint ([method TableThings.blueprint]) holds every stood thing, its written spot and move, the spread's cards,
 ##     where nothing may stand, the camera; and the drawing ([method TableBlueprint.view]) fits every thing.
 ##
 ##   tests/run_boot_probe.sh tests/world/written_place_check.gd 300
@@ -30,7 +32,7 @@ const DIR := "user://written_place_check"
 const SEEDS := 6
 
 var _fails := 0
-var format: CardsPart
+var format: TablePart
 var subs: Subtitles
 var _script := ""
 
@@ -67,7 +69,7 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = CardsPart.made()
+	format = TablePart.made()
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)
@@ -80,7 +82,8 @@ func _run() -> void:
 
 	var n := {"exact": 0, "exact_clear": 0, "written": 0, "moved": 0, "moved_real": 0, "jitter": 0, "edge_out": 0, "edge_ok": 0,
 		"edge_far": 0,
-		"edge_hit": 0, "edge_cards": 0, "on_ok": 0, "on_hit": 0, "on_named": 0, "flame_ok": 0, "flame_front": 0, "deep_off": 0,
+		"edge_hit": 0, "edge_cards": 0, "on_ok": 0, "on_hit": 0, "on_named": 0, "climb_ok": 0, "climb_hit": 0, "flame_ok": 0,
+		"flame_front": 0, "deep_off": 0,
 			"deep_hit": 0,
 		"zone_ok": 0, "crowd": 0, "crowd_of": 0, "print_ok": 0, "touching": 0, "rest_book": 0, "rest_stone": 0, "rest_over": 0,
 		"rest_dish": 0, "rest_fallen": 0, "rest_off": 0, "rest_marked": 0}
@@ -101,6 +104,9 @@ func _run() -> void:
 			_box("a dish", [6, 2, 6], cm.call(edge_at)),
 			# on top of the ledger, written second
 			_box("a stone", [5, 3, 5], [-42.0, -26.0]),
+			# a peg, and a slab written over it that its top cannot hold
+			_box("a peg", [2, 6, 2], [40.0, -14.0]),
+			_box("a slab", [12, 2, 10], [40.0, -14.0]),
 			_candle("a pillar", cm.call(flame_at)),
 			# deep in the cards' room
 			_box("a crate", [10, 5, 10], cm.call(room.get_center())),
@@ -145,15 +151,23 @@ func _run() -> void:
 			n["edge_cards"] += 1 if String(dish["why"]).contains("cards") else 0
 		else:
 			n["edge_out"] += 1
-		# On another: beside it, never in it
+		# Over another whose top holds it: on it, where written
 		var stone: Dictionary = stood.get("a stone", {})
 		var ledger: Dictionary = stood.get("a ledger", {})
 		if not stone.is_empty() and not ledger.is_empty():
-			n["on_ok"] += 1 if not Geo.within(stone["outline"], ledger["outline"], 0.0) else 0
-			var was := Geo.moved(stone["outline"], Tables.ORIGIN + Vector2(-0.42, -0.26)
-				- Vector2((stone["node"] as Node3D).position.x, (stone["node"] as Node3D).position.z))
-			n["on_hit"] += 1 if Geo.within(was, ledger["outline"], 0.0) else 0
-			n["on_named"] += 1 if String(stone["why"]).contains("a ledger") else 0
+			var at := Vector2((stone["node"] as Node3D).position.x, (stone["node"] as Node3D).position.z)
+			n["climb_ok"] += 1 if at.distance_to(Tables.ORIGIN + Vector2(-0.42, -0.26)) < 0.001 \
+				and String(stone.get("on", "")) == "a ledger" and absf(float(stone.get("base", 0.0)) - 0.03) < 0.002 else 0
+			n["climb_hit"] += 1 if Geo.within(stone["outline"], ledger["outline"], 0.0) else 0
+		# Over one whose top does not: beside it, never in it
+		var slab: Dictionary = stood.get("a slab", {})
+		var peg: Dictionary = stood.get("a peg", {})
+		if not slab.is_empty() and not peg.is_empty():
+			n["on_ok"] += 1 if not Geo.within(slab["outline"], peg["outline"], 0.0) else 0
+			var was := Geo.moved(slab["outline"], Tables.ORIGIN + Vector2(0.40, -0.14)
+				- Vector2((slab["node"] as Node3D).position.x, (slab["node"] as Node3D).position.z))
+			n["on_hit"] += 1 if Geo.within(was, peg["outline"], 0.0) else 0
+			n["on_named"] += 1 if String(slab["why"]).contains("a peg") else 0
 		# A flame in front of the middle goes behind it
 		var pillar: Dictionary = stood.get("a pillar", {})
 		if not pillar.is_empty():
@@ -180,7 +194,7 @@ func _run() -> void:
 			== (format._plan.slots as Array).size() \
 			and not (bp["keep_out"] as Array).is_empty() and bp["camera"] is Transform3D
 		for t in bp["things"]:
-			if String((t as Dictionary)["name"]) == "a stone":
+			if String((t as Dictionary)["name"]) == "a slab":
 				fits = fits and (t as Dictionary)["written"] is Vector2 and float((t as Dictionary)["moved"]) > 0.0
 		var v := TableBlueprint.view(bp)
 		var room_px: Rect2 = v["room"]
@@ -258,8 +272,12 @@ func _run() -> void:
 		% [n["edge_ok"], n["edge_far"], n["edge_out"]])
 	_ok(n["edge_hit"] == SEEDS and n["edge_cards"] == SEEDS,
 		"control: its written spot was in the cards' room, and its reason says so (%d, %d)" % [n["edge_hit"], n["edge_cards"]])
-	_ok(n["on_ok"] == SEEDS and n["on_named"] == SEEDS, "a thing written on another stands beside it, the other named (%d, %d)"
-		% [n["on_ok"], n["on_named"]])
+	_ok(n["climb_ok"] == SEEDS, "a thing written over another whose top holds it rests on its top where written, on it (%d)"
+		% n["climb_ok"])
+	_ok(n["climb_hit"] == SEEDS, "control: its foot lies over the other's (%d)" % n["climb_hit"])
+	_ok(n["on_ok"] == SEEDS and n["on_named"] == SEEDS,
+		"a thing written over one whose top cannot hold it stands beside it, the other named (%d, %d)"
+			% [n["on_ok"], n["on_named"]])
 	_ok(n["on_hit"] == SEEDS, "control: written where it was, it stood in the other (%d)" % n["on_hit"])
 	_ok(n["flame_ok"] == SEEDS and n["flame_front"] == SEEDS,
 		"a flame written in front of the middle stands behind it (%d; control %d written in front)"
@@ -310,8 +328,8 @@ func _build(s: int, table: Dictionary) -> void:
 ## counts - here, the cards' room and the table's edge, the things before it standing far off.
 func _nearer_clear(th: Dictionary, written: Vector2, keep: Array) -> int:
 	var at := Vector2((th["node"] as Node3D).position.x, (th["node"] as Node3D).position.z)
-	var reach := at.distance_to(written) - 2.0 * float(Layout.recipe(CardsThings.RECIPE)["place"]["written"]["step"])
-	var step := float(Layout.recipe(CardsThings.RECIPE)["place"]["written"]["step"])
+	var reach := at.distance_to(written) - 2.0 * float(Layout.recipe(TableThings.RECIPE)["place"]["written"]["step"])
+	var step := float(Layout.recipe(TableThings.RECIPE)["place"]["written"]["step"])
 	var out := 0
 	var y := -reach
 	while y <= reach:
@@ -337,7 +355,7 @@ func _hits_room(foot: PackedVector2Array, keep: Array) -> bool:
 
 
 ## Whether [param foot] may not stand: off the top, where the cards go, in another stood thing (not
-## [param self]), or [param flame_front].
+## [param self], nor what it rests on or what rests on it), or [param flame_front].
 func _hits(foot: PackedVector2Array, keep: Array, self_: Dictionary, flame_front: bool) -> bool:
 	if flame_front:
 		return true
@@ -348,9 +366,12 @@ func _hits(foot: PackedVector2Array, keep: Array, self_: Dictionary, flame_front
 		if Geo.within(foot, Geo.of_rect(r as Rect2), 0.0):
 			return true
 	for th in format._things_part.on_table:
-		if th != self_ and String((th as Dictionary)["name"]) != String(self_.get("name", "")) \
+		var other := String((th as Dictionary)["name"])
+		var me := String(self_.get("name", ""))
+		var resting := other == String(self_.get("on", "")) or String((th as Dictionary).get("on", "")) == me
+		if th != self_ and other != me and not resting \
 				and Geo.within(foot, (th as Dictionary)["outline"],
-					float(Layout.recipe(CardsThings.RECIPE)["place"]["written"]["gap"])):
+					float(Layout.recipe(TableThings.RECIPE)["place"]["written"]["gap"])):
 			return true
 	return false
 

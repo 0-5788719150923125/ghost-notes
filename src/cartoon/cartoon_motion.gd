@@ -687,6 +687,20 @@ static func _doll_keys(out: Dictionary, n: String, list: Array, body: Dictionary
 				keys.append({"t": 0.0 if i == 0 else float((holds[i] as Array)[0]) + DOLL_MOVE * 0.5, "v": v})
 				was = v
 		out["%s.at.%s" % [n, hand]] = keys
+	# the pose each hold shows, for a puppet held in key poses: its gesture, else its rest, else its stance - named a moment
+	# into the move, where a drawing held would change
+	var shown: Array = []
+	var was := ""
+	for i in holds.size():
+		var h: Array = holds[i]
+		var rp: Array = h[6]
+		var v := String(h[1])
+		if v == stance and not rp.is_empty():
+			v = String(rp[0])
+		if v != was:
+			shown.append({"t": 0.0 if i == 0 else float(h[0]) + DOLL_MOVE * (0.6 if String(h[1]) == stance else 0.3), "v": v})
+			was = v
+	out[n + ".pose"] = shown
 	# a beat on its long words, and what keeps moving in a pose held
 	var beat: Array = []
 	var stir_keys := {}

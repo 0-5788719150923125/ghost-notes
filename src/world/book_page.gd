@@ -19,8 +19,9 @@ class_name BookPagePart
 ## as the pen has got ([InkPicture.PageLayer], the one way ink becomes visible); a sketch laid as the nib sweeps it; and over them
 ## the pictures and what hangs on them - so a frame draws no ink, and the target is rendered again only when what it shows
 ## changed. A layout that writes on rules ([method BookLayout.ruling]) has them drawn on its paper, with the red margin line. A
-## book in another hand (one written in a hand, a pop-up book) answers its `book_*` questions of how a page is drawn (its paper, a
-## word's ink and place, a picture, what is laid over it, the margin round its target).
+## book in another hand (one written in a hand, a pop-up book, clipped photos) answers how a page is drawn in its place on its
+## [PageDrawing] (its paper, a word's ink and place, what is laid over it, the margin round its target), and its `book_*`
+## questions of a picture and what else a page's picture depends on.
 ##
 ## Test: tests/format/format_parts_check.gd, tests/format/notebook_check.gd, tests/format/popup_check.gd; its pixels
 ## tests/format/book_look_probe.gd.
@@ -40,8 +41,16 @@ const FIELDS := {
 const RULE_COL := Color(0.50, 0.66, 0.86, 0.78)
 const MARGIN_COL := Color(0.86, 0.36, 0.40, 0.8)
 
-## What the page drawn shares with the parts beside it ([PageDrawing]): the seed, paper and ink, the glow, the page targets.
+## What the page drawn shares with the parts beside it ([PageDrawing]): the seed, paper and ink, the glow, the page targets, and
+## how a page is drawn - its own until a part beside it answers in its place.
 var drawing := PageDrawing.new()
+
+
+func _init() -> void:
+	drawing.draw_page = draw_page_own
+	drawing.draw_paper = _draw_paper_own
+	drawing.underline = _underline_own
+	drawing.refresh_pages = _refresh_pages_own
 var _seed_hue := 0.0             # where the sentence rainbow starts, per session
 
 var _vps: Array = []             # 4 page SubViewports
@@ -95,20 +104,8 @@ func _answer(q: String) -> Object:
 var _answers := {}
 
 
-## The parts answering the questions a frame asks ([method _answer] of each), asked once the page is in a format: null where the
-## page's own stands.
-func _take_frame_answers() -> void:
-	_frame_answers_taken = format != null
-	_refresh_by = _answer("book_refresh_pages")
-	_pad_by = _answer("book_page_pad")
-	_pad_top_by = _answer("book_page_pad_top")
-	_state_by = _answer("book_page_state")
-
-
-var _frame_answers_taken := false
-var _refresh_by: Object = null
-var _pad_by: Object = null
-var _pad_top_by: Object = null
+## The part answering `book_page_state` ([method _answer]), asked once the page is in a format: null where the page's own stands.
+var _state_taken := false
 var _state_by: Object = null
 
 
@@ -116,9 +113,12 @@ func mount(st: SubViewport) -> void:
 	super.mount(st)
 	_scale = float(setting("scale"))
 	var k := _scale
+	var pad: float = drawing.page_pad.call()
+	var top: float = drawing.page_pad_top.call()
+	var bottom: float = drawing.page_pad_bottom.call()
 	for i in 4:
 		var vp := SubViewport.new()
-		vp.size = Vector2i((BookLayout.PAGE + Vector2(_page_pad(), _page_pad_top() + _page_pad_bottom())) * k)
+		vp.size = Vector2i((BookLayout.PAGE + Vector2(pad, top + bottom)) * k)
 		vp.transparent_bg = true
 		vp.disable_3d = true
 		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
@@ -215,15 +215,10 @@ func _take_layout() -> void:
 	_redraw_all()
 
 
-## (asked of the part that answers `book_refresh_pages`, else the page's own, [method _refresh_pages_own])
+## The targets drawn again where what they show changed ([member PageDrawing.refresh_pages]).
 func _refresh_pages() -> void:
 	_take_layout()
-	if not _frame_answers_taken:
-		_take_frame_answers()
-	if _refresh_by != null:
-		_refresh_by.call(&"book_refresh_pages")
-	else:
-		_refresh_pages_own()
+	drawing.refresh_pages.call()
 
 
 ## Redraw a page target only when what it shows has changed: its page, or the highlight
@@ -233,13 +228,15 @@ func _refresh_pages_own() -> void:
 		_refresh_written()
 		return
 	var r := pages.reading()
+	var pad: float = drawing.page_pad.call()
+	var top: float = drawing.page_pad_top.call()
 	for i in 4:
 		var page := int(drawing.page_of[i])
 		var c: PageCanvas = _canvases[i]
 		var hl := _highlight_for(page, r)
 		# the page sits inside the margin: past its outer edge (left, on a left-hand page) and
 		# its top
-		var at := Vector2(_page_pad() if page % 2 == 0 else 0.0, _page_pad_top()) * _scale
+		var at := Vector2(pad if page % 2 == 0 else 0.0, top) * _scale
 		var shown := str(hl)
 		# (a word lit: more than how far the page is read)
 		var lit := "%d|%s" % [page, shown] if hl.size() > 1 else ""
@@ -267,10 +264,12 @@ func _refresh_pages_own() -> void:
 ## _page_state]).
 func _refresh_written() -> void:
 	var k := _scale
+	var pad: float = drawing.page_pad.call()
+	var top: float = drawing.page_pad_top.call()
 	for i in 4:
 		var page := int(drawing.page_of[i])
 		var layers: Array = _inks[i]
-		var at := Vector2(_page_pad() if page % 2 == 0 else 0.0, _page_pad_top()) * k
+		var at := Vector2(pad if page % 2 == 0 else 0.0, top) * k
 		var changed := false
 		if page != int(_slot_dry[i]):
 			_slot_dry[i] = page
@@ -308,7 +307,7 @@ func draw_paper_under(ci: CanvasItem, page: int) -> void:
 	var lay: BookLayout = pages.layout if pages != null else null
 	ci.draw_rect(Rect2(Vector2.ZERO, BookLayout.PAGE), drawing.paper)
 	if lay != null and page >= 0 and page < lay.pages.size():
-		_draw_paper(ci, lay.pages[page])
+		drawing.draw_paper.call(ci, lay.pages[page])
 
 
 ## The sketches [param sketches] laid on page [param page] ([method PageState.sketches_of]), each as far down it as the nib has
@@ -361,17 +360,15 @@ static func _sketch_part(ci: CanvasItem, tex: Texture2D, box: Rect2, part: Rect2
 	ci.draw_texture_rect_region(tex, r, src)
 
 
-func _highlight_for(page: int, r: Dictionary) -> Dictionary:
-	var lay := pages.layout
-	if r.is_empty() or page < 0 or page >= lay.pages.size():
+func _highlight_for(page: int, r: TypesetPages.Reading) -> Dictionary:
+	if r == null:
 		return {}
-	var pg: Dictionary = lay.pages[page]
-	var ws: Array = pg["words"]
-	if ws.is_empty():
+	var span := pages.page_span(page)
+	if span.x < 0:
 		return {}
-	var lo := int(ws[0])
-	var hi := int(ws[ws.size() - 1])
-	var li := int(r["layout"])
+	var lo := span.x
+	var hi := span.y
+	var li := r.layout
 	var now := heard_now(pages.subs, 0.0)
 	# Glowing here if the voice is on this page, or has just left it and the trail is still cooling;
 	# otherwise the page is settled and never redraws.
@@ -379,8 +376,7 @@ func _highlight_for(page: int, r: Dictionary) -> Dictionary:
 	if li < lo or (li > hi and not cooling):
 		return {"read": li} if li > hi else {}
 	# Quantized, so a page redraws some twenty times a second while its trail cools.
-	return {"word": li, "now": snappedf(now, 0.05), "read": li,
-		"frac": snappedf(float(r["frac"]), 0.02), "alpha": snappedf(float(r["alpha"]), 0.02)}
+	return {"word": li, "now": snappedf(now, 0.05), "read": li, "frac": snappedf(r.frac, 0.02), "alpha": snappedf(r.alpha, 0.02)}
 
 
 ## How dark a lit letter's ink is printed (its color's value): a colored ink on the paper, and the same hue at full value where it
@@ -416,7 +412,7 @@ func _lit_color(i: int, k: int, now: float, value: float) -> Color:
 ## to the pixel grid differently and move letters by a pixel as the highlight arrived.
 func _draw_glyph(ci: CanvasItem, gl: Dictionary, fs: int, i: int, base: Vector2, page: int, col: Color) -> void:
 	var gp := base + (gl["pos"] as Vector2)
-	var xf := _glyph_xform(i, int(gl["start"]), gp, page)
+	var xf: Transform2D = drawing.glyph_xform.call(i, int(gl["start"]), gp, page)
 	if xf == Transform2D.IDENTITY:
 		_ts.font_draw_glyph(gl["rid"], ci.get_canvas_item(), fs, gp, int(gl["index"]), col)
 	else:
@@ -452,15 +448,6 @@ func draw_glow(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 				_draw_glyph(ci, gl, fs, i, w["base"], int(w["page"]), Color(_lit_color(i, int(gl["start"]), now, 1.0), g * alpha))
 
 
-## (asked of the part that answers `book_draw_page`, else the page's own, [method draw_page_own])
-func draw_page(ci: CanvasItem, page: int, hl: Dictionary) -> void:
-	var by := _answer("book_draw_page")
-	if by != null:
-		by.call("book_draw_page", ci, page, hl)
-	else:
-		draw_page_own(ci, page, hl)
-
-
 ## Draw page [param page] of the layout onto [param ci].
 func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 	var lay := pages.layout
@@ -470,7 +457,7 @@ func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 			for im: Variant in lay.pages[page]["images"]:
 				if not bool((im as Dictionary).get("sketch", false)):
 					_draw_image(ci, im)
-			_draw_overlay(ci, lay.pages[page])
+			drawing.draw_overlay.call(ci, lay.pages[page])
 		return
 	var size := BookLayout.PAGE
 	ci.draw_rect(Rect2(Vector2.ZERO, size), drawing.paper)
@@ -479,7 +466,7 @@ func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 	var lay_t := pages.lay_t
 	var lay_t0 := pages.lay_t0
 	var pg: Dictionary = lay.pages[page]
-	_draw_paper(ci, pg)
+	drawing.draw_paper.call(ci, pg)
 	var alpha := float(hl.get("alpha", 0.0))
 	var li := int(hl.get("word", -1))
 	var read := int(hl.get("read", -1))
@@ -487,7 +474,7 @@ func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 	var frac := float(hl.get("frac", 0.0))
 	for wi: Variant in pg["words"]:
 		var w: Dictionary = lay.words[int(wi)]
-		var ink := _ink_for(w)
+		var ink: Color = drawing.ink_for.call(w)
 		var i := int(wi)
 		if read >= 0 and i < read:
 			ink = ink.lerp(drawing.paper, 0.12)          # read: the faintest lift of ITS ink - a voice's color stays its color
@@ -513,7 +500,7 @@ func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 				if g > 0.01:
 					col = ink.lerp(_lit_color(i, k, now, LIT_INK), g * alpha)
 			_draw_glyph(ci, gl, fs, i, base, int(w["page"]), col)
-		_decorate_word(ci, i, w, ink)
+		drawing.decorate_word.call(ci, i, w, ink)
 	for lb: Variant in pg["labels"]:
 		var l: Dictionary = lb
 		var lf := lay.face(int(l["emph"]))
@@ -529,11 +516,11 @@ func draw_page_own(ci: CanvasItem, page: int, hl: Dictionary) -> void:
 			var lx: float = (l["pos"] as Vector2).x
 			if ha == HORIZONTAL_ALIGNMENT_CENTER:
 				lx += (float(l["align_w"]) - tw) * 0.5
-			_underline(ci, Vector2(lx, (l["pos"] as Vector2).y + float(l["fs"]) * 0.2), tw, lcol,
+			drawing.underline.call(ci, Vector2(lx, (l["pos"] as Vector2).y + float(l["fs"]) * 0.2), tw, lcol,
 				hash(l["text"]))
 	for im: Variant in pg["images"]:
 		_draw_image(ci, im)
-	_draw_overlay(ci, pg)
+	drawing.draw_overlay.call(ci, pg)
 	# No page numbers: this chapter does not start on page 2 of the real book, and a wrong folio is worse
 	# than none.
 
@@ -620,52 +607,7 @@ func _draw_sketch(ci: CanvasItem, im: Dictionary) -> void:
 	ci.draw_texture_rect(tex, Rect2(rect.get_center() - sz * 0.5, sz), false)
 
 
-# --- hooks for a book in another hand ----------------------------------------------
-
-## (asked of the part that answers `book_page_pad`, else the page's own, [method _page_pad_own])
-func _page_pad() -> float:
-	if not _frame_answers_taken:
-		_take_frame_answers()
-	return _pad_by.call(&"book_page_pad") if _pad_by != null else _page_pad_own()
-
-
-## Pixels of transparent margin around a page texture, past its outer and top/bottom edges: room for
-## something to hang off the page (a clipped photo's clip). A book needs none.
-func _page_pad_own() -> float:
-	return 0.0
-
-
-## (asked of the part that answers `book_page_pad_top`, else the page's own, [method _page_pad_top_own])
-func _page_pad_top() -> float:
-	if not _frame_answers_taken:
-		_take_frame_answers()
-	return _pad_top_by.call(&"book_page_pad_top") if _pad_top_by != null else _page_pad_top_own()
-
-
-## ...past its top edge, and its bottom one. Separate because what hangs off a page need not hang off
-## every edge.
-func _page_pad_top_own() -> float:
-	return _page_pad()
-
-
-## (asked of the part that answers `book_page_pad_bottom`, else the page's own, [method _page_pad_bottom_own])
-func _page_pad_bottom() -> float:
-	var by := _answer("book_page_pad_bottom")
-	return by.call("book_page_pad_bottom") if by != null else _page_pad_bottom_own()
-
-
-func _page_pad_bottom_own() -> float:
-	return _page_pad()
-
-
-## (asked of the part that answers `book_draw_paper`, else the page's own, [method _draw_paper_own])
-func _draw_paper(ci: CanvasItem, pg: Dictionary) -> void:
-	var by := _answer("book_draw_paper")
-	if by != null:
-		by.call("book_draw_paper", ci, pg)
-	else:
-		_draw_paper_own(ci, pg)
-
+# --- the page's own, where no part beside it answers ----------------------------------------------
 
 ## The page under the words: its rules where its layout writes on them, the heavier top one and the red margin line, and a
 ## breath of shading toward the spine (the paper turns away from the light into the gutter).
@@ -697,74 +639,15 @@ const GUTTER_SHADE_WIDE := 90.0
 
 ## (asked of the part that answers `book_page_state`, else the page's own, [method _page_state_own])
 func _page_state(_page: int) -> String:
-	if not _frame_answers_taken:
-		_take_frame_answers()
+	if not _state_taken:
+		_state_taken = format != null
+		_state_by = _answer("book_page_state")
 	return _state_by.call(&"book_page_state", _page) if _state_by != null else _page_state_own(_page)
 
 
 ## Anything else a page's picture depends on, so the page redraws when it changes. Nothing, in print.
 func _page_state_own(_page: int) -> String:
 	return ""
-
-
-## (asked of the part that answers `book_ink_for`, else the page's own, [method _ink_for_own])
-func _ink_for(_w: Dictionary) -> Color:
-	var by := _answer("book_ink_for")
-	return by.call("book_ink_for", _w) if by != null else _ink_for_own(_w)
-
-
-## The color word [param _w] is set in. One ink, in print.
-func _ink_for_own(_w: Dictionary) -> Color:
-	return drawing.ink
-
-
-## (asked of the part that answers `book_glyph_xform`, else the page's own, [method _glyph_xform_own])
-func _glyph_xform(_i: int, _k: int, _at: Vector2, _page: int) -> Transform2D:
-	var by := _answer("book_glyph_xform")
-	return by.call("book_glyph_xform", _i, _k, _at, _page) if by != null else _glyph_xform_own(_i, _k, _at, _page)
-
-
-## Where glyph [param _k] of word [param _i] is drawn, given its typeset origin [param _at]:
-## Identity to set it exactly there, which is what type does.
-func _glyph_xform_own(_i: int, _k: int, _at: Vector2, _page: int) -> Transform2D:
-	return Transform2D.IDENTITY
-
-
-## (asked of the part that answers `book_draw_overlay`, else the page's own, [method _draw_overlay_own])
-func _draw_overlay(_ci: CanvasItem, _pg: Dictionary) -> void:
-	var by := _answer("book_draw_overlay")
-	if by != null:
-		by.call("book_draw_overlay", _ci, _pg)
-	else:
-		_draw_overlay_own(_ci, _pg)
-
-
-## Anything laid on the page after its pictures. Nothing, in print.
-func _draw_overlay_own(_ci: CanvasItem, _pg: Dictionary) -> void:
-	pass
-
-
-## (asked of the part that answers `book_decorate_word`, else the page's own, [method _decorate_word_own])
-func _decorate_word(_ci: CanvasItem, _i: int, _w: Dictionary, _ink_col: Color) -> void:
-	var by := _answer("book_decorate_word")
-	if by != null:
-		by.call("book_decorate_word", _ci, _i, _w, _ink_col)
-	else:
-		_decorate_word_own(_ci, _i, _w, _ink_col)
-
-
-## Anything drawn with a word beyond its letters. Print draws nothing.
-func _decorate_word_own(_ci: CanvasItem, _i: int, _w: Dictionary, _ink_col: Color) -> void:
-	pass
-
-
-## (asked of the part that answers `book_underline`, else the page's own, [method _underline_own])
-func _underline(ci: CanvasItem, at: Vector2, width: float, col: Color, _salt: int) -> void:
-	var by := _answer("book_underline")
-	if by != null:
-		by.call("book_underline", ci, at, width, col, _salt)
-	else:
-		_underline_own(ci, at, width, col, _salt)
 
 
 ## A line under [param width] of text from [param at]: a plain rule, in print.
@@ -805,7 +688,7 @@ class PageCanvas:
 
 	func _draw() -> void:
 		if book != null:
-			book.draw_page(self, page, hl)
+			book.drawing.draw_page.call(self, page, hl)
 
 
 ## A page's lit letters alone ([method BookPagePart.draw_glow]).

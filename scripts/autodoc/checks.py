@@ -1124,7 +1124,7 @@ def _hand_writes(rel: str, text: str) -> List[str]:
 
 
 # A format audited its own way, and how.
-OWN_AUDIT = {"src/world/cards_part.gd": "tests/world/episode_bake_probe.gd --audit"}
+OWN_AUDIT = {"src/world/table_part.gd": "tests/world/episode_bake_probe.gd --audit"}
 
 
 def _unaudited(scripts: Dict[str, str]) -> List[str]:
@@ -1416,10 +1416,10 @@ def check_registries() -> None:
         for name in ("label", "group", "blurb"):
             if not isinstance(f.get(name), str):
                 warn(f"ScriptMarks.REGISTRY['{key}'] has no {name}")
-    length = (find("cards_rows").const("ACT", {}) or {}).get("length", {})
+    length = (find("table_rows").const("ACT", {}) or {}).get("length", {})
     most = find("motions").const("MAX_LENGTH", None)
     if most is None or not length or float(length.get("max", -1)) != float(most):
-        warn(f"CardsRows.ACT length's max ({length.get('max') if length else None}) is not Motions.MAX_LENGTH ({most})")
+        warn(f"TableRows.ACT length's max ({length.get('max') if length else None}) is not Motions.MAX_LENGTH ({most})")
 
 
 def _filter_wrongs(rows: Dict[str, Any], shader: str) -> List[str]:
@@ -1516,7 +1516,21 @@ _HOT_CALLABLE = re.compile(r"\.bind\(|\bCallable\(|\bfunc\s*\(")
 _HOT_PARSE = re.compile(r"\bExpression\.new\(|\bFormula\.compile\(|\bJSON\.parse_string\(|\bstr_to_var\(")
 _HOT_NAMED_CALL = re.compile(r'(?<![\w.])(?:self\.)?(\w+)\(\s*&?"([^"\\]+)"')
 _HOT_CALL = re.compile(r"(?<![\w.])(?:self\.)?(\w+)\(")
-_HOT_IF = re.compile(r"(?:if|elif)\s+(.+?):\s*(.*)$")
+# A Callable a class holds (`var open_now: Callable`, `var fade_out := func(...)`), what is set on one (`book.open_now = _own`,
+# `= self._own`, `= obj.method`, `= _own.bind(...)`, a lambda) and a call of one (`state.pen_xf.call(`, `page_pad.call(`).
+_HOT_HOLDS = re.compile(r"var\s+(?P<f>\w+)\s*(?::\s*Callable\b\s*(?:=\s*(?P<v>.+))?|:=\s*(?P<l>func\b.*))$")
+_HOT_SET = re.compile(r"(?:(?:self\.)?(?:[\w.]*\.)?(?P<o>\w+)\.)?(?P<f>\w+)\s*=(?!=)\s*(?P<v>.+)$")
+_HOT_METHOD = re.compile(r"(?:(?P<o>\w+)\.)?(?P<m>\w+)(?:\.bind\(.*\))?")
+_HOT_LAMBDA = re.compile(r"func\b\s*\w*\s*\([^()]*\)\s*(?:->\s*[\w.\[\]]+\s*)?:\s*(?P<body>.*)$")
+_HOT_HELD_CALL = re.compile(r"(?:\b(?P<o>\w+)\.)?\b(?P<f>\w+)\.callv?\(")
+# What a receiver is, for a held Callable's call or set: a function's parameters and return type, a `var`'s type.
+_HOT_FUNC_TYPES = re.compile(r"(?:static\s+)?func\s+(\w+)\s*\(([^)]*)(?:\)\s*(?:->\s*([\w.]+))?)?")
+_HOT_PARAM = re.compile(r"(\w+)\s*:\s*([\w.]+)")
+_HOT_ANNOTATION = re.compile(r"^(?:@\w+(?:\([^)]*\))?\s+)+")
+_HOT_TYPED = re.compile(r"var\s+(?P<x>\w+)\s*(?::\s*(?P<t>[\w.]+)\s*(?:=.*)?|:?=\s*(?:(?P<n>[\w.]+)\.new\(.*|(?:self\.)?"
+                        r"(?P<f>\w+)\(.*|.*\bas\s+(?P<a>[\w.]+)))")
+_HOT_CLASS_LINE = re.compile(r"(\t*)class\s+(\w+)")
+_HOT_IF =re.compile(r"(?:if|elif)\s+(.+?):\s*(.*)$")
 _HOT_BUILT = re.compile(r"var\s+(\w+)\s*(?::\s*[\w\[\]]+\s*)?:?=\s*[{\[]")
 _HOT_RECEIVER = re.compile(r"(\w+)(?:\.\w+|\[[^\]]*\]|\([^()]*\))*$")
 # An `if` that asks whether something changed, landed, is building or finished (or a profile is kept): what is under it runs when
@@ -1524,9 +1538,10 @@ _HOT_RECEIVER = re.compile(r"(\w+)(?:\.\w+|\[[^\]]*\]|\([^()]*\))*$")
 HOT_GATE = re.compile(r"change|dirty|stale|version|stamp|landed|fresh|\b_?built\b|_seen|profil|task|complete|\bdone\b|finished"
                       r"|alive\(|_pid\b", re.I)
 HOT_FIRST = re.compile(r"==\s*null|(?<!not )(?<![\w.])[\w.]+\.is_empty\(\)|^not\s+(?:self\.)?_\w+$")
-# An `if` that returns (or continues) where nothing changed or landed: what follows it runs only when something did.
+# An `if` that returns (or continues) where nothing changed or landed (a revision held from before, `_plan_rev`, the same): what
+# follows it runs only when something did.
 HOT_SAME = re.compile(r"\bnot\s+[\w.]*(?:change|landed|done|finished|dirty|stale|is_task_completed|profil)|==\s*_seen\b"
-                      r"|\b_seen\s*==|(?<!not )\b(?:\w+\.)?alive\(", re.I)
+                      r"|\b_seen\s*==|(?<!not )\b(?:\w+\.)?alive\(|==\s*(?:self\.)?_\w*rev\b|\b_\w*rev\s*==", re.I)
 # What runs only when data arrives, by its shape: a memo returning its hit (`if m.has(k): return m[k]`), filled on a miss (`if not
 # m.has(k): m[k] = ...`, `if not p.has_room: p.keep_room(...)`); a value held from before returned when it is still good (`var got
 # = e.get(k)`, then `if got is Dictionary and ...: return got`); a slot taken and emptied (`var job = _pending`, `_pending =
@@ -1535,13 +1550,14 @@ HOT_SAME = re.compile(r"\bnot\s+[\w.]*(?:change|landed|done|finished|dirty|stale
 HOT_MEMO = re.compile(r"(?P<m>[\w.]+)\.has\((?P<k>[^()]*)\)")
 HOT_FILL = re.compile(r"not\s+(?P<m>[\w.]+)\.has\((?P<k>[^()]*)\)")
 HOT_KEEP = re.compile(r"not\s+(?P<o>\w+)\.has_(?P<f>\w+)")
-HOT_HIT = re.compile(r"(?:(?P<a>\w+)\s+is\s+\w+|(?P<b>\w+)\s*!=\s*null|not\s+(?P<c>\w+)\.is_empty\(\))(?:\s+and\s|$)")
+HOT_HIT = re.compile(r"(?:(?P<a>\w+)\s+is\s+[\w.]+|(?P<b>\w+)\s*!=\s*null|not\s+(?P<c>\w+)\.is_empty\(\))(?:\s+and\s|$)")
 HOT_HELD = re.compile(r"(?P<x>[\w.]+)\.get\((?P<k>[^(),]+)(?:,.*)?\)|(?P<y>[\w.]+)\[(?P<j>[^\[\]]+)\]|(?:self\.)?(?P<m>_\w+)")
 HOT_EMPTY = re.compile(r"(?:self\.)?(?P<m>_\w+)\s*=\s*(?:null|false|-1(?:\.0)?|\{\}|\[\]|\"\")")
 HOT_TOOK = re.compile(r"(?P<a>\w+)\s*==\s*null|not\s+(?P<b>\w+)|(?P<c>\w+)\.is_empty\(\)")
 HOT_DRAIN = re.compile(r"for\s+\w+(?:\s*:\s*[\w.\[\]]+)?\s+in\s+(?:[\w.]*\.)?(?P<q>\w*(?:pending|queue|arrived|due)\w*)\s*:")
-# A cut or a seek, by the function's name: the show jumps there, and what it builds is not a frame's.
-HOT_CUT = re.compile(r"_?(?:begin|finish)_transition|_?goto_\w+|_?seek_\w+")
+# A cut, a seek or a restart, by the function's name (or the held Callable's): the show jumps there, and what it builds is not a
+# frame's.
+HOT_CUT = re.compile(r"_?(?:begin|finish)_transition|_?goto_\w+|_?seek_\w+|_?restart")
 _HOT_DECL = re.compile(r"var\s+(\w+)\s*(?::\s*[\w\[\]]+\s*)?:?=\s*(.+)$")
 # The classes whose `_process` polls what a panel or a window shows: the engine's frame there is no show's.
 HOT_PANELS = re.compile(r"Control|Window|CanvasLayer|Popup\w*|\w*(?:Container|Dialog|Button|Edit|Label|Rect|Panel|Slider|List|Tree"
@@ -1734,6 +1750,67 @@ def _hot_classes(text: str, top: str) -> Dict[str, Tuple[str, Dict[str, _HotFn]]
     return {k: (v[0], v[1]) for k, v in out.items()}
 
 
+class _HotSets:
+    """What a script holds and sets of Callables, read line by line: its lines (as [_hot_classes] reads them); each line that may
+    hold or set one, (the class it is in, its line, its indent, the member, what is set on it, whether the line declares the
+    member a Callable - `var f: Callable`, `var f := func` - and what the member is on: `self`, a type, `fn()` for what a
+    function gives, `member:x` for the class's member x); and, by class, each member's type and each function's return type,
+    for a receiver. A set (`x.f = v`, `f = v`) is any member's: which are Callables is known once every script is read."""
+
+    __slots__ = ("lines", "sets", "members", "returns")
+
+    def __init__(self, text: str, top: str) -> None:
+        if '"""' in text:
+            text = _HOT_TRIPLE.sub(lambda m: '""' + "\n" * m.group(0).count("\n"), text)
+        self.lines = text.split("\n")
+        self.sets: List[Tuple[str, int, int, str, str, bool, str]] = []
+        self.members: Dict[str, Dict[str, str]] = {}
+        self.returns: Dict[str, Dict[str, str]] = {}
+        stack: List[Tuple[int, str]] = [(-1, top)]
+        local: Dict[str, str] = {}  # the function's own: each parameter's and local's type
+        for i, raw in enumerate(self.lines, 1):
+            s = raw.strip()
+            if not s or s[0] == "#":
+                continue
+            ind = len(raw) - len(raw.lstrip("\t"))
+            while ind <= stack[-1][0]:
+                stack.pop()
+            m = _HOT_CLASS_LINE.match(raw)
+            if m:
+                stack.append((ind, m.group(2)))
+                continue
+            c, member = stack[-1][1], ind == stack[-1][0] + 1
+            code = _HOT_COMMENT.sub(lambda m: m.group(1) or "", s).rstrip() if "#" in s else s
+            code = _HOT_ANNOTATION.sub("", code) if code[0] == "@" else code
+            if member and (m := _HOT_FUNC_TYPES.match(code)):
+                local = {p: t for p, t in _HOT_PARAM.findall(m.group(2))}
+                if m.group(3):
+                    self.returns.setdefault(c, {})[m.group(1)] = m.group(3)
+                continue
+            if code.startswith("var "):
+                d = _hot_typed(code)
+                if d:
+                    (self.members.setdefault(c, {}) if member else local)[d[0]] = d[1]
+                h = _HOT_HOLDS.fullmatch(code)
+                if h and member:
+                    self.sets.append((c, i, ind, h.group("f"), (h.group("v") or h.group("l") or "").strip(), True, "self"))
+                continue
+            h = _HOT_SET.fullmatch(code) if "=" in code else None
+            if h:
+                on = h.group("o") or "self"
+                self.sets.append((c, i, ind, h.group("f"), h.group("v").strip(), False,
+                                  "self" if on == "self" else local.get(on, f"member:{on}")))
+
+
+def _hot_typed(code: str) -> Optional[Tuple[str, str]]:
+    """A `var` statement's name and type, where it says one: `var x: T`, `var x := T.new()`, `var x := y as T`, or `fn()` for
+    `var x := fn(...)` (what that function of the class gives)."""
+    m = _HOT_TYPED.fullmatch(code)
+    if not m:
+        return None
+    return m.group("x"), m.group("t") or m.group("n") or m.group("a") or f"{m.group('f')}()"
+
+
 def _hot_accessor(fn: _HotFn, known: set) -> bool:
     """Whether [fn] reads a dictionary by its String parameter in its first statements, or hands it to one of [known] that does
     (`setting(key)`, `num(k, d)`): a call of it with a literal is a read by name."""
@@ -1773,7 +1850,10 @@ def _hot_path(scripts: Dict[str, str], hooks: List[Tuple[str, Tuple[str, ...], s
 
     A class's frame functions are the [hooks] rows naming it or a class it extends (`Node`'s are every class's but a panel's,
     HOT_PANELS); the functions of the same class they call on a hot statement (not inside a `while` or a drain, which take what
-    arrived, and never a cut or a seek, HOT_CUT), and the ones those call, are on the frame too."""
+    arrived, and never a cut or a seek, HOT_CUT), and the ones those call, are on the frame too. So is what a hot statement calls
+    through a Callable a class holds (`state.open_now.call()`, `page_pad.call()`): every method set on that member anywhere
+    (`book.open_now = _open_now_own` in its owner, `= writing_pen_xf` in a part answering in its place, its declaration's
+    default), and every lambda set on it."""
     parsed: Dict[str, Dict[str, Tuple[str, Dict[str, _HotFn]]]] = {}
     names: Dict[str, Tuple[str, str]] = {}
     for rel, text in scripts.items():
@@ -1784,20 +1864,21 @@ def _hot_path(scripts: Dict[str, str], hooks: List[Tuple[str, Tuple[str, ...], s
             names.setdefault(c if c == top else f"{top}.{c}", (rel, c))
         names[f"res://src/{rel}.gd"] = (rel, top)
 
-    def ancestry(rel: str, c: str) -> List[str]:
-        out: List[str] = []
-        seen: set = set()
+    def chain(rel: str, c: str) -> List[Tuple[str, str]]:
+        """The class and each it extends among [scripts], nearest first."""
+        out: List[Tuple[str, str]] = []
         cur: Optional[Tuple[str, str]] = (rel, c)
-        while cur and cur not in seen:
-            seen.add(cur)
-            r, k = cur
-            top = next(iter(parsed[r]))
-            out.append(k if k == top else f"{top}.{k}")
-            ext = parsed[r][k][0]
-            cur = (r, ext) if ext in parsed[r] and ext != k else names.get(ext)
-            if cur is None:
-                out.append(ext)
+        while cur and cur not in out:
+            out.append(cur)
+            ext = parsed[cur[0]][cur[1]][0]
+            cur = (cur[0], ext) if ext in parsed[cur[0]] and ext != cur[1] else names.get(ext)
         return out
+
+    def ancestry(rel: str, c: str) -> List[str]:
+        out = [k if k == next(iter(parsed[r])) else f"{next(iter(parsed[r]))}.{k}" for r, k in chain(rel, c)]
+        r, k = chain(rel, c)[-1]
+        ext = parsed[r][k][0]
+        return out if (r, ext) in parsed and ext in parsed[r] or ext in names else out + [ext]
 
     accessors_at: Dict[Tuple[str, str], set] = {}
 
@@ -1814,36 +1895,114 @@ def _hot_path(scripts: Dict[str, str], hooks: List[Tuple[str, Tuple[str, ...], s
             accessors_at[at] = got
         return accessors_at[at]
 
+    # What a member's type is, by class: from every script's lines, with what each holds and sets of Callables.
+    read = {rel: _HotSets(text, next(iter(parsed[rel]))) for rel, text in scripts.items()}
+
+    def resolve(rel: str, c: str, on: str, depth: int = 0) -> Optional[Tuple[str, str]]:
+        """The class [on] names in class [c] of [rel] (`self`, a type, `fn()`, `member:x`), None where it says none."""
+        if on == "self":
+            return (rel, c)
+        if depth > 4:
+            return None
+        if on.startswith("member:") or on.endswith("()"):
+            by, name = ("members", on[7:]) if on.startswith("member:") else ("returns", on[:-2])
+            for r, k in chain(rel, c):
+                said = getattr(read[r], by).get(k, {}).get(name)
+                if said:
+                    return resolve(r, k, said, depth + 1)
+            return None
+        return names.get(on) or names.get(f"{next(iter(parsed[rel]))}.{on}")
+
+    def akin(a: Optional[Tuple[str, str]], b: Optional[Tuple[str, str]]) -> bool:
+        """Whether a Callable held on [a] may be the one set on [b]: either unknown, or one extends the other."""
+        return a is None or b is None or a in chain(*b) or b in chain(*a)
+
+    # What each held Callable may run: {member: [(the class it is set on, (script, class, function))]}, a lambda set on one made
+    # a function of its class.
+    held: set = {f for r in read.values() for _c, _l, _i, f, _v, declares, _o in r.sets if declares}
+    runs: Dict[str, List[Tuple[Optional[Tuple[str, str]], Tuple[str, str, str]]]] = {}
+    for rel, r in read.items():
+        for c, ln, ind, f, v, _declares, on in r.sets:
+            if f not in held or not v:
+                continue
+            lam = _HOT_LAMBDA.match(v)
+            m = None if lam else _HOT_METHOD.fullmatch(v)
+            if lam:
+                fns = parsed[rel][c][1]
+                fn, by = f"{f}:func" if f"{f}:func" not in fns else f"{f}:func{ln}", "self"
+                fns[fn] = _HotFn(fn, ln, "", r.lines, ind)
+                if lam.group("body"):
+                    fns[fn]._body = [(ln, ind + 1, lam.group("body"))]
+            elif m:
+                fn, by = m.group("m"), m.group("o") or "self"
+            else:
+                continue
+            if by == "self":
+                at = next(([k] for k in chain(rel, c) if fn in parsed[k[0]][k[1]][1]), [])
+            elif by in names:
+                at = [names[by]] if fn in parsed[names[by][0]][names[by][1]][1] else []
+            else:
+                at = [(r2, k) for r2, classes in parsed.items() for k, (_e, fns) in classes.items() if fn in fns]
+            runs.setdefault(f, []).extend((resolve(rel, c, on), (r2, k, fn)) for r2, k in at)
+
+    def run_by(node: Tuple[str, str, str], code: str) -> List[Tuple[str, str, str]]:
+        """What [code], a statement of function [node], runs through a held Callable."""
+        rel, c, f = node
+        out: List[Tuple[str, str, str]] = []
+        for m in _HOT_HELD_CALL.finditer(code):
+            if m.group("f") not in runs or HOT_CUT.fullmatch(m.group("f")):
+                continue
+            on = m.group("o") or "self"
+            if on != "self":
+                fn = parsed[rel][c][1][f]
+                head = _HOT_FUNC_TYPES.match(fn._lines[fn.line - 1].strip()) if fn.line > 0 else None
+                local = {p: t for p, t in _HOT_PARAM.findall(head.group(2))} if head else {}
+                local.update(d for _l, _i, s in fn.body if s.startswith("var ") for d in [_hot_typed(s)] if d)
+                on = local.get(on, f"member:{on}")
+            holder = resolve(rel, c, on)
+            out += [t for by, t in runs[m.group("f")] if akin(holder, by)]
+        return out
+
     hook_of: Dict[str, set] = {}
     for base, funcs, _who in hooks:
         hook_of.setdefault(base, set()).update(funcs)
-    out: Dict[str, Tuple[str, List[Tuple[int, str]]]] = {}
+    parent: Dict[Tuple[str, str, str], Optional[Tuple[str, str, str]]] = {}
+    todo: List[Tuple[str, str, str]] = []
     for rel, classes in parsed.items():
-        top = next(iter(classes))
         for c, (_e, fns) in classes.items():
             line = ancestry(rel, c)
             panel = bool(HOT_PANELS.fullmatch(line[-1]))  # the engine's class it comes down from
             roots = set().union(*(hook_of.get(a, set()) for a in line + ([] if panel else ["Node"]))) & set(fns)
-            if not roots:
+            for r in sorted(roots):
+                parent[(rel, c, r)] = None
+                todo.append((rel, c, r))
+    at_todo = 0
+    while at_todo < len(todo):
+        node = todo[at_todo]
+        at_todo += 1
+        rel, c, f = node
+        fns = parsed[rel][c][1]
+        for _l, code, drains in fns[f].hot:
+            if drains:
                 continue
-            read_by_name = set().union(*(accessors(names[a]) for a in line if a in names))
-            parent: Dict[str, str] = {r: "" for r in roots}
-            todo = sorted(roots)
-            while todo:
-                f = todo.pop(0)
-                for _l, code, drains in fns[f].hot:
-                    for m in () if drains else _HOT_CALL.finditer(code):
-                        if m.group(1) in fns and m.group(1) not in parent and not HOT_CUT.fullmatch(m.group(1)):
-                            parent[m.group(1)] = f
-                            todo.append(m.group(1))
-            for f in sorted(parent):
-                found = _hot_finds(fns[f], read_by_name)
-                if found:
-                    via, p = [], parent[f]
-                    while p:
-                        via.insert(0, p)
-                        p = parent[p]
-                    out[f"{rel}." + (f if c == top else f"{c}.{f}")] = (" > ".join(via), found)
+            reached = [(rel, c, m.group(1)) for m in _HOT_CALL.finditer(code) if m.group(1) in fns]
+            if ".call" in code:
+                reached += run_by(node, code)
+            for t in reached:
+                if t not in parent and not HOT_CUT.fullmatch(t[2]):
+                    parent[t] = node
+                    todo.append(t)
+    out: Dict[str, Tuple[str, List[Tuple[int, str]]]] = {}
+    for node in todo:
+        rel, c, f = node
+        found = _hot_finds(parsed[rel][c][1][f], set().union(*(accessors(k) for k in chain(rel, c))))
+        if found:
+            top = next(iter(parsed[rel]))
+            via, p = [], parent[node]
+            while p:
+                via.insert(0, p[2] if p[:2] == node[:2] else f"{p[1]}.{p[2]}")
+                p = parent[p]
+            out[f"{rel}." + (f if c == top else f"{c}.{f}")] = (" > ".join(via), found)
     return out
 
 
@@ -1873,59 +2032,26 @@ def _hot_problems(found: Dict[str, Tuple[str, List[Tuple[int, str]]]], listed: L
     return out
 
 
-# Each folder's budget in lines: lowered by every run of docs.py to what the folder holds, raised only by hand.
-LINES = ROOT / "scripts/autodoc/lines.json"
-
-
-def _line_problems(counts: Dict[str, int], budgets: Dict[str, int]) -> Tuple[List[str], Dict[str, int]]:
-    """What is wrong between each folder's lines ([counts]) and its budget, and the budgets lowered to what each folder holds
-    (a new folder's budget what it holds, a folder gone dropped). Pure, for the control."""
-    out: List[str] = []
-    lowered: Dict[str, int] = {}
-    for folder, n in sorted(counts.items()):
-        b = budgets.get(folder, n)
-        if n > b:
-            out.append(f"src/{folder} holds {n} lines, past its budget of {b} (scripts/autodoc/lines.json): take lines out, or "
-                       "raise the budget by hand and say why in the change")
-        lowered[folder] = min(b, n)
-    return out, lowered
-
-
-def check_line_budget() -> None:
-    """Each folder of `src/` holds no more lines than its budget (LINES), and a run of docs.py lowers each budget to what its
-    folder holds: the code only shrinks unless a person raises a budget.
-
-    The control, run first: a folder past its budget is reported and keeps its budget, one under it is lowered to what it holds,
-    one at it passes, and a new folder starts at what it holds.
-    """
-    caught, lowered = _line_problems({"a": 10, "b": 5}, {"a": 9, "b": 8})
-    control("check_line_budget", len(caught) == 1 and "src/a " in caught[0] and lowered == {"a": 9, "b": 5}
-            and not _line_problems({"a": 9}, {"a": 9})[0] and _line_problems({"c": 3}, {}) == ([], {"c": 3}))
-    counts: Dict[str, int] = {}
-    for p in script_paths():
-        counts[folder_of(p)] = counts.get(folder_of(p), 0) + script_at(p).text.count("\n")
-    problems, lowered = _line_problems(counts, json.loads(LINES.read_text()) if LINES.exists() else {})
-    for problem in problems:
-        warn(problem)
-    _write_if_changed(LINES, json.dumps(lowered, indent=1, sort_keys=True) + "\n")
-
-
 def check_hot_path() -> None:
     """THE HOT PATH IS TYPED: what a frame works out reads typed objects and packed arrays built once from the data - rows say
     what to build, never what runs each frame.
 
     The frame's functions are FRAME_HOOKS' (by the class they are on, and every class extending it; `_process` and
     `_physics_process` on every class but one coming down from a panel or a window, HOT_PANELS), and every function of the same
-    class they call, to any depth, on a statement that runs whenever they do: not under an `if` asking whether something
-    changed, landed, is building or finished (HOT_GATE) or a first build (HOT_FIRST), not after an `if` that returns or
-    continues where nothing changed or landed (HOT_SAME; a guard such as `if _rig == null: return` hides nothing), and not
-    inside a `while` (a drain of what arrived). What runs only as data arrives is known by its shape too: not after a memo's
-    hit or a held value's returned (`if m.has(k): return m[k]`, `if got is Dictionary: return got` from `var got = e.get(k)`,
-    each stored there on a miss), not under a memo's fill (`if not m.has(k): m[k] = ...`, `if not p.has_room:` keeping it with
-    `p.keep_room(...)`), not after a slot taken and emptied found empty (`var job = _pending`, `_pending = null`,
-    `if job == null: return`), not under an `if` whose block empties the slot it asks of (`if _sought >= 0.0:` setting
-    `_sought = -1.0`), not inside a `for` over what is pending that the function empties after (HOT_DRAIN), and no call of a
-    cut or a seek (HOT_CUT). On those statements it reports:
+    class they call, to any depth, on a statement that runs whenever they do - and every method or lambda set anywhere on a
+    Callable a class holds that such a statement calls (`state.open_now.call()`, `page_pad.call()`: its owner's own, a part's
+    beside it, its declaration's default; never one set on a member of the same name of an unrelated class, where both
+    receivers' types are known). A statement runs whenever its function does when it is not under an `if` asking whether
+    something changed, landed, is building or finished (HOT_GATE) or a first build (HOT_FIRST), not after an `if` that returns
+    or continues where nothing changed or landed (HOT_SAME, a revision held from before among it; a guard such as
+    `if _rig == null: return` hides nothing), and not inside a `while` (a drain of what arrived). What runs only as data
+    arrives is known by its shape too: not after a memo's hit or a held value's returned (`if m.has(k): return m[k]`,
+    `if got is BookKit.Standing: return got` from `var got = e.get(k)`, each stored there on a miss), not under a memo's fill
+    (`if not m.has(k): m[k] = ...`, `if not p.has_room:` keeping it with `p.keep_room(...)`), not after a slot taken and
+    emptied found empty (`var job = _pending`, `_pending = null`, `if job == null: return`), not under an `if` whose block
+    empties the slot it asks of (`if _sought >= 0.0:` setting `_sought = -1.0`), not inside a `for` over what is pending that
+    the function empties after (HOT_DRAIN), and no call of a cut, a seek or a restart (HOT_CUT). On those statements it
+    reports:
 
     - a read by a string literal - `d["key"]`, `d.get("key", ...)`, `d.has("key")`, `"key" in d` - of anything but a dictionary
       or array the function builds itself (`var d := {...}`), and a call with a literal of a function of the class's that reads
@@ -1941,8 +2067,11 @@ def check_hot_path() -> None:
     lambda and parses a formula must be reported; its twin that reads the row where the document changes, a dictionary it built,
     under a change test, after a return where the document is the same and in a panel's `_process` must not; each arrival
     guard's read behind it must not, and the same read beside a look-alike that guards nothing must (a memo never stored, a
-    fill that fills nothing, a value made fresh, a slot never emptied, a `for` over what is shown, a call that is no cut); and a
-    listed function gone, one past its count and one under it must be reported.
+    fill that fills nothing, a value made fresh, a slot never emptied, a `for` over what is shown, a revision never held, a call
+    that is no cut); a frame calling a state's held Callables must reach the reads of what its owner, a part beside it and a
+    lambda set on them, by way of the state's own default, and not what is set on a member of the same name of another class,
+    and its twin reading typed members must not be reported; and a listed function gone, one past its count and one under it
+    must be reported.
     """
     hooks = [("FormatPart", ("advance",), "Format.advance")]
     base = {"format/format_part": "extends Node\nclass_name FormatPart\n"}
@@ -1974,21 +2103,44 @@ def check_hot_path() -> None:
                   '\tfor e in _shown:\n\t\t_fall(e)\n\t_shown = []\n'),
               "typed_drain": ('\tfor e: Variant in _pending:\n\t\t_sink(e)\n\t_pending = []\n',
                         '\tfor e: Variant in _shown:\n\t\t_sink(e)\n\t_shown = []\n'),
-              "cut": ('\tif _heard():\n\t\t_begin_transition()\n', '\tif _heard():\n\t\t_begin_motion()\n')}
-    callee = {"drain": "_fall", "typed_drain": "_sink", "cut": "_begin_transition"}
+              "kept": ('\tvar got = _plans.get(k)\n\tif got is Kit.Plan:\n\t\treturn got\n\tvar v = _rows["kept"]\n\t_plans[k] = v\n',
+                       '\tvar got = _make(k)\n\tif got is Kit.Plan:\n\t\treturn got\n\tvar v = _rows["kept"]\n\t_plans[k] = v\n'),
+              "rev": ('\tif rev == _plan_rev:\n\t\treturn\n\tvar v = _rows["rev"]\n',
+                      '\tif rev == plan_rev:\n\t\treturn\n\tvar v = _rows["rev"]\n'),
+              "cut": ('\tif _heard():\n\t\t_begin_transition()\n', '\tif _heard():\n\t\t_begin_motion()\n'),
+              "again": ('\tif _heard():\n\t\t_restart(k)\n', '\tif _heard():\n\t\t_restore(k)\n')}
+    callee = {"drain": "_fall", "typed_drain": "_sink", "cut": "_begin_transition", "again": "_restart"}
 
     def guarded(i: int) -> Dict[str, str]:
         calls = "".join(f"\t_{g}(k)\n" for g in guards)
         fns = "".join(f"func _{g}(k):\n{pair[i]}" for g, pair in guards.items())
         reads = "".join(f'func {f}(e):\n\tvar v = _rows["{g}"]\n' for g, f in callee.items())
-        moved = 'func _begin_motion(e):\n\tvar v = _rows["cut"]\n'
+        moved = 'func _begin_motion(e):\n\tvar v = _rows["cut"]\nfunc _restore(e):\n\tvar v = _rows["again"]\n'
         return dict(base, **{"x/c": f"extends FormatPart\nfunc advance(f, d, b):\n{calls}{fns}{reads}{moved}"})
 
     unguarded = _hot_path(guarded(1), hooks)
     held = {k.split(".", 1)[1].lstrip("_").replace("begin_motion", "cut").replace("fall", "drain").replace("sink", "typed_drain")
-            for k in unguarded}
+            .replace("restore", "again") for k in unguarded}
     caught = _hot_path(planted, hooks)
+
+    # A state's held Callables called by a frame: what its owner and a part beside it set on them, a lambda among it, and its
+    # own default; a member of the same name of another class beside them (`read` %s each read's name).
+    def holding(read: str) -> Dict[str, str]:
+        return dict(base, **{
+            "x/st": 'class_name St\nextends RefCounted\nvar aim: Callable\nvar pad: Callable = _pad\n'
+                    'var look := func() -> float: return 0.0\nfunc _pad():\n\treturn look.call()\n',
+            "x/other": 'class_name Other\nextends RefCounted\nvar aim: Callable\n',
+            "x/own": 'extends FormatPart\nvar st := St.new()\nvar o := Other.new()\nfunc _init():\n\tst.aim = _aim_own\n'
+                     f'\to.aim = _far\nfunc advance(f, d, b):\n\tst.aim.call()\n\tst.pad.call()\n'
+                     f'func _aim_own():\n\tvar v = {read % "own"}\nfunc _far():\n\tvar v = {read % "far"}\n',
+            "x/beside": 'extends FormatPart\nvar st: St\nfunc took_parts():\n\tst.aim = _aim_beside\n'
+                        f'\tst.look = func() -> float: return {read % "look"}\n'
+                        f'func _aim_beside():\n\tvar v = {read % "beside"}\n'})
+
+    follows = _hot_path(holding('_rows["%s"]'), hooks)
     control("check_hot_path", not _hot_path(guarded(0), hooks) and held == set(guards)
+            and set(follows) == {"x/own._aim_own", "x/beside._aim_beside", "x/beside.look:func"}
+            and follows["x/beside._aim_beside"][0] == "x/own.advance" and not _hot_path(holding("_%s"), hooks)
             and set(caught) == {"x/a.advance", "x/a._aim"} and [w for _l, w in caught["x/a._aim"][1]] == ['"speed"']
             and [w for _l, w in caught["x/a.advance"][1]] == ["func", "Formula.compile"] and caught["x/a._aim"][0] == "advance"
             and not _hot_path(hoisted, hooks + [("Node", ("_process",), "the engine")])

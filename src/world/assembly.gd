@@ -155,6 +155,10 @@ const PER_M3 := 70000.0
 const IN_DEEP := 0.075
 ## How much commoner a lot's small sizes are than its big: the power its pick along a kind's sizes is drawn at.
 const LOT_SMALL := 3.2
+## The words said of it, each a part of rules/table/assembly.yaml: WORDS + its name.
+const WORDS := "table/assembly."
+## Two parts as written, the examples an agent is told: of [constant KINDS], so the rules name no kind.
+const EXAMPLES := ["brick 2x4 red", "slope 2x3 gray"]
 ## The default colors of a mixed lot, when a table names none (a share each).
 const COLORS := {"red": "#b3261e", "blue": "#1f4f9c", "yellow": "#e8b512", "white": "#ece8dc", "black": "#23252a",
 	"gray": "#8b8d8f", "green": "#2a7a41", "tan": "#c9b185"}
@@ -205,38 +209,30 @@ var _tau0 := PackedFloat32Array() # where a step begins on the record: NAN until
 
 ## What can be done, as a puppeteer reads it: the kinds, the steps and their fields.
 static func describe(with_model := false) -> String:
-	var lines := PackedStringArray()
-	lines.append("PARTS (a `part` is written \"<kind> <across>x<deep> <color>\": \"brick 2x4 red\", \"slope 2x3 gray\" - the colors are the table's):")
+	var kinds: Array = []
 	for k: Variant in KINDS:
-		var row: Dictionary = KINDS[k]
 		var sizes := PackedStringArray()
-		for s: Variant in row["sizes"]:
+		for s: Variant in (KINDS[k] as Dictionary)["sizes"]:
 			sizes.append("%dx%d" % [int((s as Array)[0]), int((s as Array)[1])])
-		lines.append("- %s: %s. Made in %s." % [k, String(row["blurb"]), ", ".join(sizes)])
-	lines.append("")
-	lines.append("THE STEPS OF A BUILD (each {\"do\": its name, and its fields}), and about how long each takes at an easy pace:")
+		kinds.append({"kind": k, "blurb": String((KINDS[k] as Dictionary)["blurb"]), "sizes": ", ".join(sizes)})
+	var steps: Array = []
 	for k: Variant in OPS:
 		var row: Dictionary = OPS[k]
 		var goes := String(row.get("model", ""))
 		if goes == "unsaid" or (goes == "none" and with_model) or (goes == "only" and not with_model):
 			continue
-		lines.append("- %s (%d s): %s." % [k, roundi(float(row["natural"])), String(row["blurb"])])
+		var fields := ""
 		for f: Variant in row["fields"]:
-			lines.append("    `%s`: %s" % [String(f[0]), String(f[1])])
-	if with_model:
-		lines.append("In `try` and `look`, leave out `at` and it is the place of the next part the model wants; leave out `part` and it is that part (in a `try`, a near miss for it: another size, or another color).")
-	return "\n".join(lines)
+			fields += "\n    `%s`: %s" % [String(f[0]), String(f[1])]
+		steps.append({"step": k, "seconds": roundi(float(row["natural"])), "blurb": String(row["blurb"]), "fields": fields})
+	return Rules.say(WORDS + "steps", {"example": EXAMPLES[0], "another": EXAMPLES[1], "kinds": kinds, "steps": steps,
+		"model": with_model})
 
 
 ## What a set dresser writes of it, in words.
 static func describe_stock() -> String:
-	var lines := PackedStringArray()
-	lines.append("`assembly`, beside `things` and `light`: what is built on this table, and where the pieces wait. {")
-	lines.append("  \"colors\": {\"its name\": \"#rrggbb\", ...} - every color the pieces come in, up to %d, named as the work will name them;" % MAX_COLORS)
-	lines.append("  \"base\": {\"size\": [across, deep] studs, %d to %d (left out: %d), \"color\": a color's name, \"at\": [x, z] cm where its middle stands (left out: the middle of the picture), \"turn\": degrees} - what the build grows on;" % [BASE_SIZES.x, BASE_SIZES.y, BASE_SIZE])
-	lines.append("  \"stock\": [each place the pieces wait, up to %d - {\"name\": what the work calls it, and where it is: \"thing\": the name of a hollow thing you built, an open tub, box, crate or tray, and it is filled (\"fill\" 0-1, how full; left out: 0.85), or \"at\": [x, z] cm and \"radius\": cm, a loose pile on the table itself; \"count\": how many pieces at most (left out: as many as it takes), \"colors\": {a color's name: how common} (left out: all alike), \"kinds\": {a kind's name: how common} (left out: a mixed lot, as %s)}]" % [MAX_SOURCES, ", ".join(PackedStringArray(KINDS.keys()))])
-	lines.append("}. Where the show has a model designed, its plate's size and color and its colors are already the model's and need not be written: say where the plate stands and where the pieces wait. The pieces are drawn for you, as real as the things are: you never make a thing for a brick. A container must be really hollow, its inside wide and open (a thing with a `lathe` or walls of `box` parts, and no lid), and it stays where it stands. What is dug in is half of what is watched: stand the stock it comes from so its open top is whole in the picture, near enough to see into, and if that leaves too little room for the plate, write a smaller plate. The plate turns: nothing stands where its corners swing, which the blueprint keeps clear. What is asked for later is added to the stock by itself, so a stock is a look and a feel: a mixed tub, a pile, a tray of one color.")
-	return "\n".join(lines)
+	return Rules.say(WORDS + "stock", {"colors": MAX_COLORS, "least": BASE_SIZES.x, "most": BASE_SIZES.y, "size": BASE_SIZE,
+		"stocks": MAX_SOURCES, "kinds": ", ".join(PackedStringArray(KINDS.keys())), "plain": KINDS.keys()[0]})
 
 
 # --- what an agent wrote, made safe ---------------------------------------------------------------------
@@ -260,12 +256,12 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 		out["model"] = designed
 	for k: Variant in colors:
 		if (out["colors"] as Dictionary).size() >= MAX_COLORS:
-			notes.append("more than %d colors: the rest left out" % MAX_COLORS)
+			notes.append(Rules.say(WORDS + "fault_colors_most", {"most": MAX_COLORS}))
 			break
 		var name := String(k).strip_edges().to_lower()
 		var v: Variant = colors[k]
 		if name.is_empty() or not (v is String) or not Color.html_is_valid(String(v).strip_edges()):
-			notes.append("the color \"%s\" is not {name: \"#rrggbb\"}: left out" % str(k))
+			notes.append(Rules.say(WORDS + "fault_color", {"name": str(k)}))
 			continue
 		(out["colors"] as Dictionary)[name] = "#" + Color.html(String(v).strip_edges()).to_html(false)
 	if (out["colors"] as Dictionary).is_empty():
@@ -289,17 +285,17 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 	var taken := {"aside": true}
 	for s: Variant in (d.get("stock") if d.get("stock") is Array else []):
 		if (out["stock"] as Array).size() >= MAX_SOURCES:
-			notes.append("more than %d stocks: the rest left out" % MAX_SOURCES)
+			notes.append(Rules.say(WORDS + "fault_stocks_most", {"most": MAX_SOURCES}))
 			break
 		if not (s is Dictionary):
 			continue
 		var sd: Dictionary = s
 		var nm := String(sd.get("name", "")).strip_edges().to_lower()
 		if nm.is_empty() or taken.has(nm):
-			notes.append("a stock needs a name of its own (\"%s\")" % nm)
+			notes.append(Rules.say(WORDS + "fault_stock_name", {"name": nm}))
 			continue
 		taken[nm] = true
-		var st := {"name": nm, "colors": _shares(sd.get("colors"), names, notes, "%s's colors" % nm),
+		var st := {"name": nm, "colors": _shares(sd.get("colors"), names, notes, nm),
 			"kinds": _kinds_of(sd.get("kinds"), notes, nm)}
 		if sd.get("count") != null:
 			st["count"] = clampi(int(_num(sd.get("count"), 0.0)), 0, MOST_IN_SOURCE)
@@ -310,7 +306,7 @@ static func sanitize(raw: Variant, notes: PackedStringArray = PackedStringArray(
 			st["at"] = [float(sd["at"][0]), float(sd["at"][1])]
 			st["radius"] = clampf(_num(sd.get("radius"), 12.0), 3.0, 40.0)
 		else:
-			notes.append("the stock \"%s\" is neither in a `thing` nor `at` a place: left out" % nm)
+			notes.append(Rules.say(WORDS + "fault_stock_place", {"name": nm}))
 			continue
 		(out["stock"] as Array).append(st)
 	return out
@@ -324,7 +320,7 @@ static func _num(v: Variant, fallback: float) -> float:
 	return float(v) if _is_num(v) else fallback
 
 
-static func _shares(raw: Variant, names: Array, notes: PackedStringArray, what: String) -> Dictionary:
+static func _shares(raw: Variant, names: Array, notes: PackedStringArray, stock: String) -> Dictionary:
 	var out := {}
 	if raw is Dictionary:
 		for k: Variant in raw:
@@ -332,14 +328,15 @@ static func _shares(raw: Variant, names: Array, notes: PackedStringArray, what: 
 			if names.has(nm):
 				out[nm] = maxf(_num(raw[k], 1.0), 0.0)
 			else:
-				notes.append("%s: no color is called \"%s\" (%s)" % [what, nm, ", ".join(PackedStringArray(names))])
+				notes.append(Rules.say(WORDS + "fault_stock_color", {"stock": stock, "name": nm,
+					"names": ", ".join(PackedStringArray(names))}))
 	if out.is_empty():
 		for n: Variant in names:
 			out[n] = 1.0
 	return out
 
 
-static func _kinds_of(raw: Variant, notes: PackedStringArray, what: String) -> Dictionary:
+static func _kinds_of(raw: Variant, notes: PackedStringArray, stock: String) -> Dictionary:
 	var out := {}
 	if raw is Dictionary:
 		for k: Variant in raw:
@@ -347,7 +344,8 @@ static func _kinds_of(raw: Variant, notes: PackedStringArray, what: String) -> D
 			if KINDS.has(nm):
 				out[nm] = maxf(_num(raw[k], 1.0), 0.0)
 			else:
-				notes.append("%s: no kind of part is called \"%s\" (%s)" % [what, nm, ", ".join(PackedStringArray(KINDS.keys()))])
+				notes.append(Rules.say(WORDS + "fault_stock_kind", {"stock": stock, "name": nm,
+					"kinds": ", ".join(PackedStringArray(KINDS.keys()))}))
 	if out.is_empty():
 		for k: Variant in KINDS:
 			out[k] = float((KINDS[k] as Dictionary)["share"])
@@ -359,7 +357,7 @@ static func _kinds_of(raw: Variant, notes: PackedStringArray, what: String) -> D
 ## name.
 static func parse_part(text: Variant, colors: Dictionary, why: Array = []) -> Dictionary:
 	if not (text is String):
-		why.append("a part is written \"brick 2x4 red\"")
+		why.append(Rules.say(WORDS + "fault_part_written", {"example": EXAMPLES[0]}))
 		return {}
 	var words := String(text).strip_edges().to_lower().split(" ", false)
 	var kind := ""
@@ -375,12 +373,13 @@ static func parse_part(text: Variant, colors: Dictionary, why: Array = []) -> Di
 		else:
 			rest.append(word)
 	if kind.is_empty() or size == Vector2i.ZERO:
-		why.append("\"%s\" is not a part: write \"<kind> <across>x<deep> <color>\", the kinds %s"
-			% [String(text), ", ".join(PackedStringArray(KINDS.keys()))])
+		why.append(Rules.say(WORDS + "fault_not_part", {"text": String(text),
+			"kinds": ", ".join(PackedStringArray(KINDS.keys()))}))
 		return {}
 	var color := " ".join(rest)
 	if not colors.has(color):
-		why.append("\"%s\": no color is called \"%s\" (%s)" % [String(text), color, ", ".join(PackedStringArray(colors.keys()))])
+		why.append(Rules.say(WORDS + "fault_part_color", {"text": String(text), "color": color,
+			"colors": ", ".join(PackedStringArray(colors.keys()))}))
 		return {}
 	var sizes: Array = (KINDS[kind] as Dictionary)["sizes"]
 	if sizes.has([size.x, size.y]):
@@ -390,7 +389,7 @@ static func parse_part(text: Variant, colors: Dictionary, why: Array = []) -> Di
 	var made := PackedStringArray()
 	for s: Variant in sizes:
 		made.append("%dx%d" % [int((s as Array)[0]), int((s as Array)[1])])
-	why.append("\"%s\": a %s is made in %s" % [String(text), kind, ", ".join(made)])
+	why.append(Rules.say(WORDS + "fault_part_size", {"text": String(text), "kind": kind, "sizes": ", ".join(made)}))
 	return {}
 
 
@@ -399,14 +398,14 @@ static func sanitize_ops(raw: Variant, notes: PackedStringArray) -> Array:
 	var out: Array = []
 	for o: Variant in (raw if raw is Array else []):
 		if out.size() >= MAX_OPS:
-			notes.append("an act writes at most %d steps: the rest left out" % MAX_OPS)
+			notes.append(Rules.say(WORDS + "fault_steps_most", {"most": MAX_OPS}))
 			break
 		if not (o is Dictionary):
 			continue
 		var d: Dictionary = o
 		var kind := String(d.get("do", "")).strip_edges().to_lower()
 		if not OPS.has(kind):
-			notes.append("\"%s\" is not a step (the steps: %s)" % [kind, ", ".join(PackedStringArray(OPS.keys()))])
+			notes.append(Rules.say(WORDS + "fault_step", {"step": kind, "steps": ", ".join(PackedStringArray(OPS.keys()))}))
 			continue
 		out.append(d.duplicate(true))
 		(out[out.size() - 1] as Dictionary)["do"] = kind
@@ -617,13 +616,13 @@ var _top_level := 0
 ## and the plate's own studs count only under the plate's own cells.
 func fit(kind: String, w: int, d: int, turn: int, x: int, z: int, l: int) -> Dictionary:
 	if l < 0:
-		return {"ok": false, "why": "a part cannot go below the plate", "studs": 0}
+		return {"ok": false, "why": Rules.say(WORDS + "fault_below"), "studs": 0}
 	var cells := cells_of(kind, w, d, turn, x, z, l)
 	for c: Variant in cells:
 		var other: Variant = _cells.get(_key(int(c[0]), int(c[1]), int(c[2])))
 		if other != null:
-			return {"ok": false, "why": "stud [%d, %d] at level %d is taken by %s"
-				% [int(c[0]), int(c[1]), int(c[2]), _name_of(int(other))], "studs": 0}
+			return {"ok": false, "why": Rules.say(WORDS + "fault_taken", {"x": int(c[0]), "z": int(c[1]), "level": int(c[2]),
+				"by": part_key(pieces[int(other)])}), "studs": 0}
 	var base: Array = (spec["base"] as Dictionary)["size"]
 	var h := int((KINDS[kind] as Dictionary)["h"])
 	var held := 0
@@ -642,8 +641,7 @@ func fit(kind: String, w: int, d: int, turn: int, x: int, z: int, l: int) -> Dic
 			if _studded(kind, j) and _cells.has(_key(c.x, c.y, l + h)):
 				held += 1
 	if held == 0:
-		var what := "on the plate" if l == 0 else "at level %d" % l
-		return {"ok": false, "why": "nothing would hold it %s: no stud meets it there" % what, "studs": 0}
+		return {"ok": false, "why": Rules.say(WORDS + "fault_unheld", {"level": l}), "studs": 0}
 	return {"ok": true, "why": "", "studs": held}
 
 
@@ -657,11 +655,6 @@ func _stud_over(id: int, x: int, z: int) -> bool:
 			if _turned_cell(i, j, w, d, int(p["turn"]), int(p["x"]), int(p["z"])) == Vector2i(x, z):
 				return _studded(String(p["kind"]), j)
 	return false
-
-
-func _name_of(id: int) -> String:
-	var q: Dictionary = pieces[id]
-	return "a %s %dx%d %s" % [String(q["kind"]), int(q["w"]), int(q["d"]), String(q["color"])]
 
 
 ## What piece [param id] on the model is joined to by a stud, each once.
@@ -955,8 +948,8 @@ func _stock_for(part: Dictionary, named: Variant) -> String:
 	if not nm.is_empty() and ((world.get("heaps", {}) as Dictionary).has(nm)):
 		return nm
 	if not nm.is_empty():
-		_problem("no stock is called \"%s\" (%s): it comes from another"
-			% [nm, ", ".join(PackedStringArray((world.get("heaps", {}) as Dictionary).keys()))])
+		_problem(Rules.say(WORDS + "fault_from", {"name": nm,
+			"stocks": ", ".join(PackedStringArray((world.get("heaps", {}) as Dictionary).keys()))}))
 	var best := ""
 	var most := -1.0
 	for s: Variant in spec.get("stock", []):
@@ -1027,7 +1020,7 @@ func _do(op: Dictionary) -> void:
 ## Where [param at] (`[x, z]` or `[x, z, level]`) says a piece goes - `{x, z, l}` - or `{}`.
 func _at(at: Variant) -> Dictionary:
 	if not (at is Array) or (at as Array).size() < 2 or not _is_num(at[0]) or not _is_num(at[1]):
-		_problem("`at` is [x, z] or [x, z, level]")
+		_problem(Rules.say(WORDS + "fault_at"))
 		return {}
 	return {"x": int(at[0]), "z": int(at[1]), "l": int(at[2]) if (at as Array).size() > 2 and _is_num(at[2]) else -1}
 
@@ -1109,11 +1102,11 @@ func _put(op: Dictionary, batch := false) -> bool:
 	var l := int(at["l"]) if int(at["l"]) >= 0 else level_for(w, d, turn, x, z)
 	var f := fit(kind, w, d, turn, x, z, l)
 	if not bool(f["ok"]):
-		_problem("%s at [%d, %d] could not go on: %s" % [part_key(part), x, z, String(f["why"])])
+		_problem(Rules.say(WORDS + "fault_put", {"part": part_key(part), "x": x, "z": z, "why": String(f["why"])}))
 		return false
 	# ...a part of one stud has only the one: nothing to say of it
 	if int(f["studs"]) == 1 and w * d > 1 and model.is_empty():
-		_problem("%s at [%d, %d] holds by a single stud (it stays, but it would swing)" % [part_key(part), x, z])
+		_problem(Rules.say(WORDS + "fault_one_stud", {"part": part_key(part), "x": x, "z": z}))
 	var brisk := String(op.get("pace", "")) == "brisk" or batch
 	var row: Dictionary = OPS["put"]
 	var nat := float((row["brisk"] as Array)[0]) if brisk else float(row["natural"])
@@ -1126,7 +1119,7 @@ func _put(op: Dictionary, batch := false) -> bool:
 	var stock := _stock_for(part, op.get("from", op.get("stock")))
 	var id := _piece_from(part, stock)
 	if id < 0:
-		_problem("%s: there is none in \"%s\"" % [part_key(part), stock])
+		_problem(Rules.say(WORDS + "fault_none_in", {"part": part_key(part), "stock": stock}))
 		steps.pop_back()
 		return false
 	var elsewhere: Array = []
@@ -1159,13 +1152,13 @@ func _try(raw_op: Dictionary) -> void:
 	var l := int(at["l"]) if int(at["l"]) >= 0 else level_for(w, d, turn, x, z)
 	var pressed: bool = op.get("press") == true and bool(fit(kind, w, d, turn, x, z, l)["ok"])
 	if op.get("press") == true and not pressed:
-		_problem("%s at [%d, %d] does not fit, so it is only held there" % [part_key(part), x, z])
+		_problem(Rules.say(WORDS + "fault_unfit", {"part": part_key(part), "x": x, "z": z}))
 	var row: Dictionary = OPS["try"]
 	var st := _step("try", float(row["natural"]), float(row["floor"]))
 	var stock := _stock_for(part, op.get("from"))
 	var id := _piece_from(part, stock)
 	if id < 0:
-		_problem("%s: there is none in \"%s\"" % [part_key(part), stock])
+		_problem(Rules.say(WORDS + "fault_none_in", {"part": part_key(part), "stock": stock}))
 		steps.pop_back()
 		return
 	var to := _back_stock(op.get("to"), stock)
@@ -1185,7 +1178,7 @@ func _look_at(raw_op: Dictionary) -> void:
 	var stock := _stock_for(part, op.get("from"))
 	var id := _piece_from(part, stock)
 	if id < 0:
-		_problem("%s: there is none in \"%s\"" % [part_key(part), stock])
+		_problem(Rules.say(WORDS + "fault_none_in", {"part": part_key(part), "stock": stock}))
 		steps.pop_back()
 		return
 	var to := _back_stock(op.get("to"), stock)
@@ -1207,7 +1200,7 @@ func _dig(op: Dictionary) -> void:
 	if stock.is_empty() or _heap(stock) == null:
 		stock = _stock_for(part, null) if not part.is_empty() else _biggest_stock()
 	if _heap(stock) == null:
-		_problem("there is no stock to dig in")
+		_problem(Rules.say(WORDS + "fault_no_dig"))
 	st.merge({"stock": stock, "seconds": seconds, "part_key": part_key(part) if not part.is_empty() else ""})
 
 
@@ -1264,13 +1257,13 @@ func _section_called(raw: Variant) -> int:
 	var names := PackedStringArray()
 	for s: Variant in secs:
 		names.append(String((s as Dictionary)["name"]))
-	_problem("no section is called \"%s\" (%s)" % [want, ", ".join(names)])
+	_problem(Rules.say(WORDS + "fault_section", {"name": want, "sections": ", ".join(names)}))
 	return -1
 
 
 func _build(op: Dictionary) -> void:
 	if model.is_empty():
-		_problem("there is no model to build: `put` what goes on")
+		_problem(Rules.say(WORDS + "fault_no_model"))
 		return
 	var sec := _section_called(op.get("section"))
 	var rest: bool = op.get("parts") is String
@@ -1289,7 +1282,7 @@ func _build(op: Dictionary) -> void:
 			stuck += 1
 	_counted("build", done)
 	if stuck > 0:
-		_problem("%d parts of it have nothing to hold on to yet: what they stand on is not there" % stuck)
+		_problem(Rules.say(WORDS + "fault_stuck", {"parts": stuck}))
 
 
 ## Part [param i] of the model goes on: with whatever is wrongly in its place off first, and now and then a moment's hesitation,
@@ -1328,7 +1321,7 @@ func _lay_part(i: int, op: Dictionary) -> bool:
 ## the model, and it says so.
 func _wrong(op: Dictionary) -> void:
 	if model.is_empty():
-		_problem("there is no model to get wrong")
+		_problem(Rules.say(WORDS + "fault_no_wrong"))
 		return
 	var want := clampi(int(_num(op.get("parts"), 1.0)), 1, 12)
 	var done := 0
@@ -1343,7 +1336,7 @@ func _wrong(op: Dictionary) -> void:
 			done += 1
 	_counted("wrong", done)
 	if done < want:
-		_problem("only %d of them could go on wrong: nothing near would hold them" % done)
+		_problem(Rules.say(WORDS + "fault_few_wrong", {"done": done}))
 
 
 func _wrong_way(q: Dictionary, hs: int) -> Dictionary:
@@ -1380,7 +1373,7 @@ func _undo(op: Dictionary) -> void:
 			if _off_model.has(id):
 				order.append(id)
 	if order.is_empty():
-		_problem("there is nothing to take off")
+		_problem(Rules.say(WORDS + "fault_no_undo"))
 		return
 	order.reverse()
 	var n := 0
@@ -1412,17 +1405,15 @@ func progress_text() -> String:
 	for i: Variant in _stand_of:
 		var sec := int((parts[int(i)] as Dictionary)["section"])
 		by[sec] = int(by.get(sec, 0)) + 1
-	var lines := PackedStringArray()
-	lines.append("The model now stands at %d of %d parts (%d still to go, about %d minutes at the rhythm):"
-		% [_stand_of.size(), parts.size(), parts.size() - _stand_of.size(),
-		roundi(float(parts.size() - _stand_of.size()) * float((OPS["build"] as Dictionary)["natural"]) / 60.0)])
 	var secs: Array = model.get("sections", [])
+	var sections: Array = []
 	for i in secs.size():
-		lines.append("  %s: %d of %d"
-			% [String((secs[i] as Dictionary)["name"]), int(by.get(i, 0)), int((secs[i] as Dictionary)["parts"])])
-	if not _off_model.is_empty():
-		lines.append("  and %d on it wrongly, which must come off." % _off_model.size())
-	return "\n".join(lines)
+		sections.append({"section": String((secs[i] as Dictionary)["name"]), "up": int(by.get(i, 0)),
+			"count": int((secs[i] as Dictionary)["parts"])})
+	return Rules.say(WORDS + "progress", {"standing": _stand_of.size(), "parts": parts.size(),
+		"left": parts.size() - _stand_of.size(),
+		"minutes": roundi(float(parts.size() - _stand_of.size()) * float((OPS["build"] as Dictionary)["natural"]) / 60.0),
+		"sections": sections, "wrongly": _off_model.size()})
 
 
 func _biggest_stock() -> String:
@@ -1454,7 +1445,7 @@ func _take(op: Dictionary) -> void:
 		return
 	var id := _piece_at(int(at["x"]), int(at["z"]), int(at["l"]))
 	if id < 0:
-		_problem("nothing stands at [%d, %d] to take" % [int(at["x"]), int(at["z"])])
+		_problem(Rules.say(WORDS + "fault_take", {"x": int(at["x"]), "z": int(at["z"])}))
 		return
 	_counted("take")
 	var chunk := _with_what_it_held([id])
@@ -1469,7 +1460,7 @@ func _bring_off(chunk: Array, into: Variant, what: String) -> void:
 	var stock := String(into).strip_edges().to_lower() if into is String else ""
 	if stock.is_empty() or _heap(stock) == null:
 		if into is String and not stock.is_empty():
-			_problem("no stock is called \"%s\": it goes to another" % stock)
+			_problem(Rules.say(WORDS + "fault_to", {"name": stock}))
 		stock = String(_home.get(chunk[0], ""))
 		if _heap(stock) == null:
 			stock = _biggest_stock()
@@ -1503,7 +1494,7 @@ func _wreck(op: Dictionary) -> void:
 				continue
 		region.append(id)
 	if region.is_empty():
-		_problem("nothing stands there to come down")
+		_problem(Rules.say(WORDS + "fault_wreck"))
 		return
 	_counted("wreck")
 	var into: Variant = op.get("into")
@@ -1560,7 +1551,7 @@ func _swept_into(y0: float, y1: float) -> String:
 				for nm: Variant in (world.get("heaps", {}) as Dictionary):
 					var heap: AssemblyHeap = (world["heaps"] as Dictionary)[nm]
 					if heap.thing.is_empty() and String(nm) != "aside" and p.distance_to(heap.middle) < heap.reach:
-						return "the pile \"%s\"" % String(nm)
+						return Rules.say(WORDS + "pile", {"name": String(nm)})
 	return ""
 
 
@@ -1568,7 +1559,7 @@ func _turn(op: Dictionary) -> void:
 	var by := deg_to_rad(_num(op.get("by"), 90.0))
 	var hit := _swept_into(_yaw, _yaw + by)
 	if not hit.is_empty():
-		_problem("the plate could not turn by %d degrees: it would swing into %s" % [roundi(rad_to_deg(by)), hit])
+		_problem(Rules.say(WORDS + "fault_turn", {"degrees": roundi(rad_to_deg(by)), "what": hit}))
 		return
 	var row: Dictionary = OPS["turn"]
 	var st := _step("turn", float(row["natural"]), float(row["floor"]))
@@ -1581,12 +1572,12 @@ func _wall(op: Dictionary) -> void:
 	var part := _part_of(op.get("part"))
 	if part.is_empty() or not (op.get("from") is Array and op.get("to") is Array) or (op["from"] as Array).size() < 2 \
 		or (op["to"] as Array).size() < 2:
-		_problem("a wall is {part, from: [x, z], to: [x, z]}")
+		_problem(Rules.say(WORDS + "fault_wall"))
 		return
 	var a := Vector2i(int(op["from"][0]), int(op["from"][1]))
 	var b := Vector2i(int(op["to"][0]), int(op["to"][1]))
 	if a.x != b.x and a.y != b.y:
-		_problem("a wall runs straight along x or along z: [%d, %d] to [%d, %d] does neither" % [a.x, a.y, b.x, b.y])
+		_problem(Rules.say(WORDS + "fault_wall_bent", {"x0": a.x, "z0": a.y, "x1": b.x, "z1": b.y}))
 		return
 	var along_x := a.y == b.y
 	var lo := mini(a.x, b.x) if along_x else mini(a.y, b.y)
@@ -1624,7 +1615,7 @@ func _wall(op: Dictionary) -> void:
 			if len_now > left:
 				len_now = _nearest_length(lengths, left)
 			if len_now > left or len_now <= 0:
-				_problem("the wall's last %d studs have no %s to close them" % [left, kind])
+				_problem(Rules.say(WORDS + "fault_wall_end", {"left": left, "kind": kind}))
 				break
 			var w_now := mini(wide, len_now)
 			var d_now := maxi(wide, len_now)
@@ -1661,7 +1652,7 @@ func _fill(op: Dictionary) -> void:
 	var part := _part_of(op.get("part"))
 	if part.is_empty() or not (op.get("from") is Array and op.get("to") is Array) or (op["from"] as Array).size() < 2 \
 		or (op["to"] as Array).size() < 2:
-		_problem("a fill is {part, from: [x, z], to: [x, z]}")
+		_problem(Rules.say(WORDS + "fault_fill"))
 		return
 	var x0 := mini(int(op["from"][0]), int(op["to"][0]))
 	var x1 := maxi(int(op["from"][0]), int(op["to"][0]))
@@ -1686,7 +1677,7 @@ func _fill(op: Dictionary) -> void:
 			lengths = _lengths_of(kind, 1, longest)
 			this_wide = 1
 		if lengths.is_empty():
-			_problem("a %s is not made %d wide" % [kind, this_wide])
+			_problem(Rules.say(WORDS + "fault_fill_wide", {"kind": kind, "wide": this_wide}))
 			break
 		var x := x0
 		var odd := row % 2 == 1
@@ -1700,7 +1691,7 @@ func _fill(op: Dictionary) -> void:
 			if ln > left or ln <= 0:
 				var narrow := _lengths_of(kind, 1, left)
 				if narrow.is_empty():
-					_problem("the fill's last %d studs have no %s to cover them" % [left, kind])
+					_problem(Rules.say(WORDS + "fault_fill_end", {"left": left, "kind": kind}))
 					break
 				var fits := int(narrow[0])
 				for j in this_wide:
@@ -1721,7 +1712,7 @@ func _fill(op: Dictionary) -> void:
 ## part: a plate, a tile), seen from above, far side first, x left to right. How an agent reads what it has made.
 func model_text() -> String:
 	if _placed.is_empty():
-		return "The plate is empty."
+		return Rules.say(WORDS + "plate_empty")
 	var lines := PackedStringArray()
 	var box_lo := Vector2i(1 << 20, 1 << 20)
 	var box_hi := Vector2i(-(1 << 20), -(1 << 20))
@@ -1740,10 +1731,10 @@ func model_text() -> String:
 			box_hi = Vector2i(maxi(box_hi.x, int(c[0])), maxi(box_hi.y, int(c[1])))
 	var levels: Array = by_level.keys()
 	levels.sort()
-	lines.append("%d pieces, x %d to %d, z %d to %d (far to near), up to level %d:"
-		% [_placed.size(), box_lo.x, box_hi.x, box_lo.y, box_hi.y, int(levels[levels.size() - 1])])
+	lines.append(Rules.say(WORDS + "plate", {"pieces": _placed.size(), "x0": box_lo.x, "x1": box_hi.x, "z0": box_lo.y,
+		"z1": box_hi.y, "top": int(levels[levels.size() - 1])}))
 	for l: Variant in levels:
-		lines.append("level %d:" % int(l))
+		lines.append(Rules.say(WORDS + "plate_level", {"level": int(l)}))
 		var at: Dictionary = by_level[l]
 		for z in range(box_lo.y, box_hi.y + 1):
 			var row := ""
@@ -1769,10 +1760,10 @@ func report_of(name: String) -> PackedStringArray:
 	var c: Dictionary = counts.get(name, {})
 	for k: Variant in c:
 		did.append("%s x%d" % [String(k), int(c[k])])
-	lines.append("It does: %s. %d steps; about %d s at an easy pace (%d s at the quickest it can go)."
-		% [", ".join(did) if not did.is_empty() else "nothing", int(span[1]) - int(span[0]), roundi(natural), roundi(least)])
+	lines.append(Rules.say(WORDS + "report", {"did": ", ".join(did), "steps": int(span[1]) - int(span[0]),
+		"natural": roundi(natural), "least": roundi(least)}))
 	for p: Variant in problems.get(name, []):
-		lines.append("COULD NOT: " + String(p))
+		lines.append(Rules.say(WORDS + "could_not", {"what": String(p)}))
 	lines.append(String(layers.get(name, "")))
 	return lines
 

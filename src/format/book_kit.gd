@@ -24,7 +24,7 @@ const TRAIL_TAU := 2.6       # seconds for a spoken word's color to fall to abou
 ## A clipped photo's white border, in page pixels.
 const PHOTO_BORDER := 18.0
 ## A paper clip's length, and how far its outer loop stands off the page edge it grips - a clip is pushed on from the edge, so
-## its end is always past it. Drawn in the page target's margin (`book_page_pad`), which must be wider than this.
+## its end is always past it. Drawn in the page target's margin (the page drawn's `page_pad`), which must be wider than this.
 const CLIP_LEN := 150.0
 const CLIP_OVERHANG := 6.0
 ## The dark colors books are bound in, one a session ([method roll]).
@@ -166,10 +166,10 @@ class FrameRead:
 		return page == p and rect == r and shot == s and contain == whole
 
 
-## What stands on a spread lying open (`book_standing`, a pop-up book's scene): the top edge of each panel of everything standing
-## on it, in pairs ([member edges]: x across from the spine, y up off the page, z toward the reader; the book's units), the
-## highest of them ([member tallest]) and how far behind the spine the desk under the book reaches before the room past it
-## ([member desk_reach]; INF where it is not known). Made where the scene or the desk changes, never a frame.
+## What stands on a spread lying open (the bound book's `standing`, a pop-up book's scene): the top edge of each panel of
+## everything standing on it, in pairs ([member edges]: x across from the spine, y up off the page, z toward the reader; the
+## book's units), the highest of them ([member tallest]) and how far behind the spine the desk under the book reaches before the
+## room past it ([member desk_reach]; INF where it is not known). Made where the scene or the desk changes, never a frame.
 class Standing:
 	var edges := PackedVector3Array()
 	var tallest := 0.0

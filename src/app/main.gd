@@ -24,6 +24,7 @@ const NOTE_UPLOAD := "res://src/reading/note_upload.gd"
 const MASK_EDITOR := "res://src/masking/mask_editor.gd"
 const TABLE_EPISODE := "res://src/table/table_episode.gd"
 const CARTOON_TOOL := "res://src/cartoon/cartoon_tool.gd"
+const POSE_TOOL := "res://src/world/pose_tool.gd"
 const NOTE_SKETCHES := "res://src/format/sketches.gd"
 ## ...and the exporter, for `--deps`, which asks it whether a render really draws on its display of its own.
 const EXPORTER := "res://src/export/exporter.gd"
@@ -170,6 +171,10 @@ func _ready() -> void:
 	#`--cartoon <note>`: a cartoon's agents run on that note, each step waited for, then exit (next/cartoon.md).
 	if args.has("--cartoon"):
 		add_child(_script(CARTOON_TOOL).new())
+		return
+	#`--poses <name>`: a character's key poses painted, then exit (src/world/pose_tool.gd).
+	if args.has("--poses") or args.has("--poses-again"):
+		add_child(_script(POSE_TOOL).new())
 		return
 	if args.has("--showcase-now"):
 		add_child(_script(SHOWCASE).new())

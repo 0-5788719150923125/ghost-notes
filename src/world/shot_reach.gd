@@ -4,7 +4,7 @@ class_name ShotReach
 ## ShotReach - what a thing out of the shot still gives the picture: a flame's light, a shadow a light throws of it onto the table
 ## in the frame, or steam or smoke it puffs up into view. A thing out of the shot that gives none of these and that the work never
 ## takes up is there for nobody: the set dresser is asked about it ([SetDresserTools]), and the table played hides it ([method
-## CardsPart.hide_idle]). Pure geometry over the camera, the lights and the thing's bounds; it touches no tree.
+## TablePart.hide_idle]). Pure geometry over the camera, the lights and the thing's bounds; it touches no tree.
 
 ## Less of a thing in the shot than this share of it, and it is out of it.
 const OUT := 0.05

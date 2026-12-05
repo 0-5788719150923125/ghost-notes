@@ -1,22 +1,22 @@
 extends RefCounted
-class_name CardsThings
+class_name TableThings
 
-## CardsThings - the things on the card table: the table's own inputs to the one layout engine, and each thing dressed as it
-## stood. A part of [CardsPart] (next/structure.md, step 24).
+## TableThings - the things on the card table: the table's own inputs to the one layout engine, and each thing dressed as it
+## stood. A part of [TablePart] (next/structure.md, step 24).
 ##
 ## Where each thing stands is [LayoutPlacer]'s, by the recipe `data/layouts/table.json` ([constant RECIPE]): the draped laid
 ## where they were written, the written where the set dresser put them on the blueprint, the rest in the zone they name with
 ## their group, and last what rests on or in another thing (its `on`). What it is handed is the card table's own ([method
 ## _names]): where nothing may stand ([method off_limits]: the spread, the deck, the shuffle, the box, what is built, a game's
-## board), each zone's aim ([constant CardsLook.ZONES]), the deck's and the middle's lines, the reader's workspace, the top and
+## board), each zone's aim ([constant TableLook.ZONES]), the deck's and the middle's lines, the reader's workspace, the top and
 ## its cloths, the lens, how hot the cloth is lit at a point (a candle looks for dark cloth) and the episode's number. What stood
 ## is the placer's ([member on_table], [member standing]), for the light, the wash and the blueprint to read.
 ##
 ## Then each is dressed ([method dress_placed]): its wicks lit, its shades laid and it handed to the work, in the order it stood
 ## - through [member format] (the light, [SetLight]; the work; what moves with the ride).
 
-## The [CardsPart] this is a part of: what the dressing reads through it is what this part is handed.
-var format: CardsPart
+## The [TablePart] this is a part of: what the dressing reads through it is what this part is handed.
+var format: TablePart
 
 ## The recipe the table's things are placed by ([method Layout.recipe]).
 const RECIPE := "table"
@@ -26,10 +26,10 @@ const RECIPE := "table"
 const WORKSPACE_HALF := 0.25
 const WORKSPACE_FROM := 0.14
 
-## What the placing reads of the table it stands on, handed in by its build ([CardsSet]): the plan, the top and its outline, the
+## What the placing reads of the table it stands on, handed in by its build ([TableSet]): the plan, the top and its outline, the
 ## eye's lens, the deck box as it stood, what is built there, the cloth's layers, the node things stand under, how hot the
 ## cloth is lit at a point (a candle looks for dark cloth) and a breath for a long loop.
-var plan: CardsPlan = null
+var plan: TablePlan = null
 var top := {}
 var top_o := Tables.top_outline({})
 var fov := 42.0
@@ -79,11 +79,11 @@ func clear(layers: Variant) -> void:
 ## What the recipe's names are on this table: its top and where a written place is measured from, the lens, where nothing may
 ## stand (filled as the things are placed, [method place]), each zone's aim, the cloths' outlines, the episode's number, how hot
 ## the cloth is lit and what the key may burn at, the deck's and the middle's lines (a flame stands behind the middle), the
-## reader's workspace, and how far a written thing may move and how high things stack ([CardsLook]).
+## reader's workspace, and how far a written thing may move and how high things stack ([TableLook]).
 func _names() -> Dictionary:
 	var aims := {}
-	for z: Variant in CardsLook.ZONES:
-		aims[z] = CardsLook.zone_aim(z, plan.deck_base)
+	for z: Variant in TableLook.ZONES:
+		aims[z] = TableLook.zone_aim(z, plan.deck_base)
 	var layer_os: Array = []
 	for l: Variant in cloth_layers:
 		if l is Dictionary and String((l as Dictionary).get("outline", "rect")) != "top":
@@ -91,7 +91,7 @@ func _names() -> Dictionary:
 	return {"top": top_o, "origin": Tables.ORIGIN, "camera": plan.cam_base, "fov": fov, "keep_out": [], "aims": aims,
 		"layers": layer_os, "seed": plan.seed_value, "heat": heat, "heat_key": SetLight.KEY_ENERGY, "heat_most": SetLight.HEAT,
 		"deck_z": plan.deck_base.z, "mid_z": plan.mid.z, "flame_line": plan.mid.z, "workspace": workspace(),
-		"nudge_most": CardsLook.NUDGE_MOST, "stack_most": CardsLook.STACK_MOST}
+		"nudge_most": TableLook.NUDGE_MOST, "stack_most": TableLook.STACK_MOST}
 
 
 ## Where each thing stands ([method LayoutPlacer.place]), clear of everywhere the cards go as the table stands now - the deck box
@@ -124,7 +124,7 @@ func workspace() -> Rect2:
 
 ## Where the plate of what is built ([WorkAssembly], its spec [param assembly_spec]) has its middle, written or in the middle of
 ## the picture a little toward the reader (on the table, meters).
-static func base_center(assembly_spec: Dictionary, plan: CardsPlan) -> Vector2:
+static func base_center(assembly_spec: Dictionary, plan: TablePlan) -> Vector2:
 	return base_center_under(assembly_spec, plan.cam_base)
 
 
@@ -135,7 +135,7 @@ static func base_center_under(assembly_spec: Dictionary, cam: Transform3D) -> Ve
 		return Vector2(float((b["at"] as Array)[0]), float((b["at"] as Array)[1])) * 0.01 + Tables.ORIGIN
 	var fwd := -cam.basis.z
 	var aim := cam.origin + fwd * (-cam.origin.y / minf(fwd.y, -0.05))
-	return Vector2(aim.x, aim.z + CardsPlan.WORK_AHEAD)
+	return Vector2(aim.x, aim.z + TablePlan.WORK_AHEAD)
 
 
 ## How far the top of the model rises past what the lens sees whole, where the plate stands (meters; 0 or less: all of it is
@@ -154,7 +154,7 @@ static func model_cut_by(assembly_spec: Dictionary, cam: Transform3D, fov: float
 			* Assembly.STUD)
 		var w := Basis(Vector3.UP, yaw) * l
 		var top := float(int(q["l"]) + int((Assembly.KINDS[String(q["kind"])] as Dictionary)["h"])) * Assembly.PLATE
-		most = maxf(most, top - CardsLook.headroom_at(cam, fov, at + Vector2(w.x, w.z)))
+		most = maxf(most, top - TableLook.headroom_at(cam, fov, at + Vector2(w.x, w.z)))
 	return most
 
 
@@ -167,14 +167,14 @@ func off_limits() -> Array:
 	if not built_here.is_empty():
 		out.append_array(WorkAssembly.keep_out(built_here, base_center(built_here, plan), Tables.ORIGIN))
 	# A game's board ([GameBoard]): nothing stands where a map goes down
-	if CardsLook.game_of(plan.pay.get("plan", {}) if plan.pay.get("plan") is Dictionary else {}):
+	if TableLook.game_of(plan.pay.get("plan", {}) if plan.pay.get("plan") is Dictionary else {}):
 		out.append_array(GameBoard.keep_out())
 	# A show with no cards keeps no room for them: no spread, no deck, no jumper's landing - the middle is the work's
 	if plan.cards_from == "none":
 		return out
 	for sl: Variant in plan.slots:
-		out.append(CardsLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]),
-			CardsLook.card_size(plan.look)).grow(0.03))
+		out.append(TableLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]),
+			TableLook.card_size(plan.look)).grow(0.03))
 	out.append(Rect2(plan.deck_base.x - 0.08, plan.deck_base.z - 0.1, 0.16, 0.2))
 	if plan.aside_card >= 0:
 		out.append(Rect2(plan.deck_far.x - 0.08, plan.deck_far.z - 0.1, 0.16, 0.2))
@@ -203,8 +203,8 @@ func shuffle_rect() -> Rect2:
 	if plan.cards_from == "box":
 		var r := Rect2()
 		for sl: Variant in plan.slots:
-			var f := CardsLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]),
-				CardsLook.card_size(plan.look))
+			var f := TableLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]),
+				TableLook.card_size(plan.look))
 			r = f if r.size == Vector2.ZERO else r.merge(f)
 		return r.grow(0.03)
 	return Rect2(plan.mid.x - 0.22, plan.mid.z - 0.14, 0.44, 0.28)
@@ -236,7 +236,7 @@ func blueprint() -> Dictionary:
 			"front": Vector2(front.x, front.z).normalized(), "height": (d["box"] as AABB).end.y, "lit": int(d["lit"]),
 			"written": d.get("written"), "moved": float(d.get("moved", 0.0)), "why": String(d.get("why", "")),
 			"rect": d["rect"], "box": String(d["group"]) == "#the box", "on": String(d.get("on", ""))})
-	var out := {"top": top_o, "layers": layers, "cards": cards, "card": CardsLook.card_size(plan.look),
+	var out := {"top": top_o, "layers": layers, "cards": cards, "card": TableLook.card_size(plan.look),
 		"keep_out": off_limits(), "shuffle": shuffle_rect(),
 		"workspace": workspace(),
 		"flames_behind": plan.mid.z, "camera": plan.cam_base, "fov": fov, "things": things,
@@ -249,7 +249,7 @@ func blueprint() -> Dictionary:
 
 ## Everything that has stood since the last ([method LayoutPlacer.take_placed]), in the order it stood: its wicks lit (the meshes
 ## by the flame on the candle's own layer, so the wax and holder under it never shadow it), a soft shade where it meets the cloth
-## and its slab, its moving parts readied, and handed to the work with its shades ([CardsWork]).
+## and its slab, its moving parts readied, and handed to the work with its shades ([WorkActs]).
 func dress_placed() -> void:
 	for d: Variant in placer.take_placed():
 		var t: Dictionary = d["t"]
@@ -262,11 +262,11 @@ func dress_placed() -> void:
 		# The wax and holder immediately under a flame cannot shadow themselves (they print a hard disc at
 		# the base). Separate accessories several centimeters away (a dish of dye beside the candle, for
 		# example) must still catch and cast that candle's light.
-		var own := (Flame.LAYER << format._lights.size()) if not wicks.is_empty() else CardsPart.THING_LAYER
+		var own := (Flame.LAYER << format._lights.size()) if not wicks.is_empty() else TablePart.THING_LAYER
 		for m: Variant in b["meshes"]:
 			var mesh := m as MeshInstance3D
 			mesh.layers = own if wicks.is_empty() or Flame.near_wick(mesh, wicks) \
-				else (Flame.UNDER if Flame.under(mesh, wicks, b.get("flames", [])) else CardsPart.THING_LAYER)
+				else (Flame.UNDER if Flame.under(mesh, wicks, b.get("flames", [])) else TablePart.THING_LAYER)
 		var glows: Array = b.get("glows", [])
 		var first := format._lights.size()
 		if not wicks.is_empty():
@@ -279,7 +279,7 @@ func dress_placed() -> void:
 				f["open"] = Props.open_to_air(wick, node, b["meshes"])
 				flames.append(f)
 			format._light_part.light_flames(flames, own)
-		var shades: Array = []          # its shade on the cloth, for the work to carry with it ([CardsWork])
+		var shades: Array = []          # its shade on the cloth, for the work to carry with it ([WorkActs])
 		if foot.size() >= 3:
 			# A moving shoebox gets its own moving soft shade. A fixed decal projects onto
 			# its walls as it passes, and a fixed shadow slab leaves a ghost at its destination.

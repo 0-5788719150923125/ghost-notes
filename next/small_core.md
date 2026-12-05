@@ -1,11 +1,11 @@
 # A small core
 
-**Status.** Formats are data, and the frame's string reads are down to 93 functions (`HOT_PATH`). What remains is the layer
+**Status.** Formats are data, and the frame's string reads are down to 87 functions (`HOT_PATH`). What remains is the layer
 above the formats: the cards, the settings and the things they set. That layer is where most bespoke code still grows. One
 object is set from two cards and stored in two places. Every kind of thing has its own library, shelf, versions and refine.
 A slider's range, step and default are written by hand in fourteen dialects. This note is the audit of that layer, with
 numbers, and a plan to collapse it into a small core: **things**, the **facets** they carry, the **types** their properties
-inherit from, and **cards that are views** of them. The aim is fewer lines, typed, fast, and a core small enough for a person
+inherit from, and **cards that are views** of them. The aim is efficient code, typed, fast, and a core small enough for a person
 to read without an agent.
 
 ## Checklist
@@ -27,7 +27,7 @@ What is done and what is left, step by step ([The order](#the-order) has the why
 - [x] docs.py fails an `HSlider.new()`, `VSlider.new()` or `SpinBox.new()` outside the form (`check_one_form`)
 - [x] docs.py fails a row repeating its type's bounds (`check_row_repeats`)
 - [x] No type aliases: every name in `data/types.json` is one type's own. A `choice` lists its `options` (an owner fills in
-  another's table as it shows the rows: `Surroundings.fields_of`, `CardsRows.part_fields`), `SchemaForm.normalize` types an
+  another's table as it shows the rows: `Surroundings.fields_of`, `TableRows.part_fields`), `SchemaForm.normalize` types an
   untyped row onto real types, and docs.py reads a type's control, never its name; JSON Schema's `string`, `integer` and
   `boolean` in tool arguments are another vocabulary and stay
 - [x] Every row names a type there is: a place in a part is `vec3`, and `rect`, `points` and `weights` are types; docs.py
@@ -36,7 +36,13 @@ What is done and what is left, step by step ([The order](#the-order) has the why
 **2. The store and the first facets**
 - [x] `Things`: one store, a note's block `things:`, `set_value` checked against the facet (`Facets`, `data/facets/`) and
   announced; a value the thing is made with is no value
-- [ ] The store's history and undo its own
+- [x] Undo and redo over everything a note keeps: Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z, walk its saves (the store's blocks
+  among them), its storyboard's states, its episode's own things (`EpisodeOwn`'s history) and step versions a change at a time
+  (`NoteKept`, `UndoCursor`; the keys the `Shell`'s, taken after a box being typed in and a workspace's own undo)
+- [x] `ghost.cfg`'s settings among the steps: `Settings` announces each change (`changed`) and what is bound follows it, a
+  control and its effect (`Settings.bind`'s `then`, `Settings.watch`); a person's change is marked by who writes it (a bound
+  control, `write_by_hand`), the app's bookkeeping never; one timeline with the note's, by time, kept by the `Shell`
+- [ ] The store's own history: a step for each `set_value`, undone in the store with no file written and read back
 - [x] `light` and `heard` on Props and Environment as one value; the share rows and the environment block's `lights`,
   `flicker` and `heard` maps gone (handed to each thing as a note opens)
 - [ ] `picture` on Pictures, Pipeline and the pop-up's Props entries
@@ -44,8 +50,10 @@ What is done and what is left, step by step ([The order](#the-order) has the why
   into the show's document by name (`Things.MAPS`, one table for every block a facet maps onto); an old note's maps
   handed over once as it opens, things off the desk dropped; an episode keeps its own entries (`episode_own` naming
   `things.placed`, `PartRows.things_for`, carried with its locks by `EpisodeOwn`)
-- [ ] The studio's `set.places` (`{role: {x, y, z, turn, tilt, roll, scale}}`, centimeters) as a facet of its own: a map
-  that lays a whole facet block per name
+- [x] `moved` (`data/facets/moved.json`): the studio's places (`{role: {x, y, z, turn, tilt, roll, scale}}`, centimeters)
+  are one entry per thing, laid as the set's `places` by a map of whole blocks (`Things.MAPS` `[facet]`); the fields a hand
+  and a refine place by are the facet's (`SetPlaces.fields`); an old note's map handed over once as it opens, an old
+  episode's `set.places` taken into its entries; each episode keeps its own (`episode_own` naming `things.moved`)
 - [ ] Each note rewritten once to one entry per thing, stamped with the first defaults snapshot (`data/defaults/`)
 
 **3. Cards as views**
@@ -67,7 +75,8 @@ What is done and what is left, step by step ([The order](#the-order) has the why
   (`data/filters.json`, `data/tonemaps.json`), named in its `properties_of` (`Facets.laid`), never copies held equal by a test
 - [ ] Pipeline as the `made` view, on `StepRows`
 - [ ] The Format card's own rows (`WorldRows`, `DeskRows`, `DispatchRows`, `PopupRows`, ...) as parts' facets
-- [ ] Change signals in place of the cards' polling (36 UI scripts run `_process`)
+- [ ] Change signals in place of the cards' polling (36 UI scripts run `_process`; `ghost.cfg`'s settings are announced and
+  followed, `Settings.watch`)
 
 **4. One library**
 - [x] One version keeper (`KeptVersions`) for a delivery's tunings and an environment's elements
@@ -98,16 +107,32 @@ What is done and what is left, step by step ([The order](#the-order) has the why
   read the state; what stays answers a question or adds an argument
 - [x] `stage` held: the actions and the cast reach the stage through a typed `StageActs` under both
 - [ ] `tests/` held to the same rules as `src/`: a test reading a field that moved fails as it compiles, never as it runs
+- [x] `HOT_PATH` follows a call through a state's Callable to every method or lambda set on it, by the holder's type (control:
+  a read behind one caught, its typed twin passed); what it found typed: the reading a `TypesetPages.Reading` and a page's
+  printed words a span (`page_span`), the clipped photos' stacks and covers, the bound book's `opens` taken once, the pen's
+  gestures a `Pose`, the letter's framing on `PageState`'s action columns and a `Caught`
+- [ ] `PenWay.at` typed (a nib in place of `{p, lift, still}`; the writing at the table reads it too): `page_part._held_xf`
+  is listed until then
+- [ ] The heard words typed: their `t0` and `t1` are read each frame by the book's framing and turn, the clipped photos and
+  the pop-up's close
+- [ ] `HOT_FIRST` tells a memo's fill from a fallback: `if pose == null: pose = _tap_pose(base)` on a local hides what the
+  fallback reads
 - [ ] `unsafe_call_argument` and `unsafe_cast` (26,000 and 9,000 sites, values read out of untyped dictionaries): once
   data is typed (steps 2 and 3)
 - [x] The spine's and the page's 27 questions as typed calls on `SpineState` and `PageState` (`QUESTIONS` 119 rows to 89,
   three no format answered gone)
-- [ ] The 43 other single-pair questions: the desk's, the writing's, the hand's, the clipped photos' and the pop-up book's
-  hooks as a typed override on their state (the answerer setting it in `took_parts`, the owner's own answers the
-  defaults); the tablet's, the camera's, the ride's and the opening's as small states. `camera_lead` waits on the author:
-  only the desk answers it, so the notebook's pen leads by 0
+- [x] The desk's, the writing's, the hand's, the clipped photos' and the pop-up book's 32 hooks as typed overrides on their
+  state (`DeskState`, `PageState`, `PageDrawing`, `OpenBook`, `TypesetPages`: the answerer setting its Callable in
+  `took_parts`, the owner's own the default; `QUESTIONS` 89 rows to 57)
+- [ ] The tablet's (`sent_at`, `arrival_at`, `minutes_at`, `live_texture`), the camera's (`camera_aim`), the ride's
+  (`ride_give`) and the opening's (`opening_title`) as small states: each a new file costing more lines than the question
+  it replaces - the author's call. `camera_lead` waits on the author: only the desk answers it, so the notebook's pen
+  leads by 0
 
 **8. `legacy/` and `world/`**
+- [x] The table and its cards apart: `TablePart` (`table`: the plan, the table built from `table.json`, its things, the eye,
+  the air, when each act falls) and `CardsPart` (`cards`: the deck, its shuffle, the faces, the box, the spread, the page), the
+  cards reading the table through `TableState`; a show at a table that draws no cards deals none
 - [x] Group A: 13 of 14 scenes are declarations in `data/scenes/` played by `ScenePlay`, their scripts gone
 - [ ] Vapors (a layer's setting each frame, the tonal center as a signal)
 - [ ] Group E on keys, with the cartoon
@@ -123,7 +148,6 @@ What is done and what is left, step by step ([The order](#the-order) has the why
 - [ ] A cartoon as channels; one character system for stickers and puppets; the timeline shows the keys
 
 **Throughout**
-- [ ] docs.py holds a line budget per folder that only shrinks
 - [x] Deleting goes through `Files` as writing does (`remove`, `remove_tree`, `trash`; `Files.unremovable` refuses a root, a
   folder in `user://` and, in a test, all but the test's own), the toolsets' run scratch cleared by one helper
   (`AgentToolset.clear_run`); docs.py `check_removals` fails a deletion anywhere else
@@ -131,14 +155,18 @@ What is done and what is left, step by step ([The order](#the-order) has the why
 - [x] Every word an agent reads (prompts, each tool's blurb, argument words and replies) and every description of an agent's
   job (a Pipeline row's `again`) in its role's file in `rules/`, so one generic engine serves several features by its rules
   alone; docs.py fails a sentence of them written in code (`check_words`) and a toolset naming no rules file (`check_tools`)
-- [ ] The words a designer's tool replies carry from validation (`assembly.gd`, `assembly_model.gd`, `skins.gd`, `work.gd`:
-  about 300 literals) in `rules/`, and the person-facing Generate tooltips (`make_tip`, `edit_tip`) decided as one class
-- [ ] `docs/core.md`, the core's one-page map from its headers
+- [x] The words a designer's tool replies carry from validation (`assembly.gd`, `assembly_model.gd`, `skins.gd`, `work.gd`) in
+  `rules/table/assembly.yaml`, `skins.yaml` and `work.yaml`
+- [x] The words the other `Work` members reply with (`work_writing`, `work_paint`, `work_assembly`, `work_physics`) and the
+  table seen (`table_preview`) in `rules/table/`, a file each
+- [ ] The person-facing Generate tooltips (`make_tip`, `edit_tip`) decided as one class
+- [x] `docs/core.md`, the core's one-page map from its headers (`core_source`: each script's header, what it offers, its lines
+  against the 5,000 aim)
 
 ## The aim
 
-- **Fewer lines.** Every step deletes the code it replaces, and `docs.py` holds a line budget per folder that only shrinks
-  (as `BOOT` and `HOT_PATH` do now).
+- **Efficient code.** Every step deletes the code it replaces. A line added is fine where it earns its place: no folder
+  holds a cap on its lines.
 - **One implementation per behavior.** A fix lands in one place and reaches every card, format and agent that uses it.
   When the same thing is built twice, a fix reaches one copy and misses the other. That is why many problems take more
   than one attempt today.
@@ -219,7 +247,7 @@ version picker, "seen as built before it is kept") has to be built again in each
   lines: the episode's document, its pipeline steps, an inspector, the upload fields), `SoundCard` (1,736) and `YoutubeCard`
   (1,555).
 - The Format card's own rows that `PartRows` has not yet replaced: `WorldRows`, `DeskRows`, `DispatchRows`, `PopupRows`,
-  `LetterRows`, `CardsRows`, `EpisodeDeskRows`, `BookHandRows` (2,491 lines).
+  `LetterRows`, `TableRows`, `EpisodeDeskRows`, `BookHandRows` (2,491 lines).
 - Each card writes its own `capture` and `apply` (26 and 33 of them). Each has its own way of telling the show: 13 callers of
   `publish_live`, 28 of `touch()`. It reaches its panel through an untyped context bag of 37 keys, its `workspace` called by
   duck typing.

@@ -17,7 +17,7 @@
 	"own_work": true,
 	"episode_own": [
 		"set.makes",
-		"set.places"
+		"things.moved"
 	],
 	"capabilities": [
 		"subprocess",
@@ -180,7 +180,8 @@
 							0.0,
 							0.0,
 							-0.3
-						]
+						],
+						"ground": true
 					}
 				],
 				"lights": [

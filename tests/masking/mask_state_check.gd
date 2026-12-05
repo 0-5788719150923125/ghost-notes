@@ -5,8 +5,9 @@ extends SceneTree
 ## No renderer needed - none of this draws anything.
 ##
 ## - Follow: the "Follow" switch beside the marker list is a per-user editor preference, so it lives in
-##   [Settings] (`[mask] follow_playhead`). A test never writes the author's file: the value round-trips in
-##   Settings' memory and Settings, read-only in a test, never flushes it.
+##   [Settings] (`[mask] follow_playhead`), bound to the box: on with nothing stored, a toggle kept, and the box showing a
+##   value written under it. A test never writes the author's file: the value round-trips in Settings' memory and
+##   Settings, read-only in a test, never flushes it.
 ## - Key swatch: the picker stores key_sat/key_val beside hue_a, so a color picked off the footage comes
 ##   back as the same color after a save and load.
 ## - One drag, one undo: undo coalescing is bounded by the mouse button (while it is down, one entry;
@@ -39,13 +40,17 @@ func _expect(ok: bool, msg: String) -> void:
 
 func _check_follow() -> void:
 	var ed = load("res://src/masking/mask_editor.gd").new()
-	_expect(ed._face.load_follow(), "Follow does not default to ON with nothing stored")
-	ed._face.save_follow(false)
-	var back: bool = bool(ed._face.load_follow())
-	print("Follow: stored false -> reads back %s" % back)
-	_expect(not back, "Follow was stored as OFF and read back as %s - it is not persisting" % back)
-	ed._face.save_follow(true)
-	_expect(ed._face.load_follow(), "Follow stored as ON did not read back")
+	var box := CheckBox.new()
+	ed._face.bind_follow(box)
+	_expect(box.button_pressed, "Follow does not default to ON with nothing stored")
+	box.button_pressed = false
+	var st := root.get_node("Settings")
+	var back := bool(st.call("read", "mask", "follow_playhead", true))
+	print("Follow: toggled off -> reads back %s" % back)
+	_expect(not back, "Follow was toggled OFF and read back as %s - it is not persisting" % back)
+	st.call("write", "mask", "follow_playhead", true)
+	_expect(box.button_pressed, "Follow written ON under the box is not shown on it")
+	box.free()
 	ed.free()
 
 

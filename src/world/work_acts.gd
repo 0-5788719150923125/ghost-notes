@@ -1,7 +1,7 @@
 extends WorkMember
-class_name CardsWork
+class_name WorkActs
 
-## CardsWork - the table's own part of its work ([Work], next/table_work.md): a member of the one act engine that joins first, so
+## WorkActs - the table's own part of its work ([Work], next/table_work.md): a member of the one act engine that joins first, so
 ## it is told before every other, holding what the table built and works by - the set dresser's working parts ([Motions]: joints,
 ## points, states, what runs all the time, what smokes) and the puppeteer's acts (`acts.json` in the episode) are the engine's;
 ## the members it makes as they are needed are this part's to hold (the physics at the first thing, the painter and the pourer for
@@ -31,8 +31,8 @@ var work: Work:
 		_work_ref = null if v == null else weakref(v)
 var _work_ref: WeakRef = null
 
-## The [CardsPart] this is a part of.
-var format: CardsPart
+## The [TablePart] this is a part of.
+var format: TablePart
 ## What is built on this table ([WorkAssembly]; null where the table has no `assembly`), and what the table wrote of it.
 var assembly: WorkAssembly
 var assembly_spec := {}
@@ -88,11 +88,11 @@ const PLAN_FIELDS := {
 
 
 ## The table's part of work [param w] (null where it has none).
-static func of(w: Work) -> CardsWork:
+static func of(w: Work) -> WorkActs:
 	if w == null:
 		return null
 	for m in w.members:
-		if m is CardsWork:
+		if m is WorkActs:
 			return m
 	return null
 
@@ -109,7 +109,7 @@ func _init(w: Work) -> void:
 
 ## The twin's table part, joined to it first, and its writer.
 func work_twin(twin: Work) -> void:
-	CardsWork.new(twin)
+	WorkActs.new(twin)
 
 
 func work_plan_fields() -> Dictionary:
@@ -152,7 +152,7 @@ func _painter() -> WorkPaint:
 	return paint
 
 
-## The work's spot ([method CardsPlan.work_spot]): the middle of the picture, clear of the cards' places
+## The work's spot ([method TablePlan.work_spot]): the middle of the picture, clear of the cards' places
 ## and of everything standing on the table - where a thing is brought to be worked. Found once.
 func work_spot() -> Vector3:
 	if _spot != Vector3.INF:
@@ -249,7 +249,7 @@ func work_made_for(law: String) -> Variant:
 	return null
 
 
-## A named spot: the work's spot ([method CardsWork.work_spot]) for `work`.
+## A named spot: the work's spot ([method WorkActs.work_spot]) for `work`.
 func work_spot_named(name: String) -> Variant:
 	return work_spot() if Motions.SPOTS.has(name) else null
 
@@ -293,7 +293,7 @@ func work_set_taken(sound: Dictionary) -> void:
 		air = WorkAir.new(work)
 	work.join(air)
 	if not assembly_spec.is_empty():
-		assembly = WorkAssembly.new(work, assembly_spec, CardsThings.base_center(assembly_spec, format._plan))
+		assembly = WorkAssembly.new(work, assembly_spec, TableThings.base_center(assembly_spec, format._plan))
 		work.join(assembly)
 	if not game_spec.is_empty():
 		game = WorkGame.new(work, game_spec, game_dir, game_seed, format.format)
@@ -339,7 +339,7 @@ func work_ink() -> Variant:
 
 
 ## The stage the air's bursts are drawn on: the table's camera, what lies under them and the cloth's cover ([WorkAir],
-## [method CardsPart._air_stage]).
+## [method TablePart._air_stage]).
 func work_air_stage() -> Variant:
 	return format._air_stage() if format != null else null
 
@@ -365,7 +365,7 @@ func work_painting() -> Variant:
 	return {"designs": skin_doc, "ref": skin_ref, "ref_on": skin_ref_on, "dir": skin_dir}
 
 
-## A breath for the app's thread, as the table built on a worker breathes ([method CardsPart._breathe]).
+## A breath for the app's thread, as the table built on a worker breathes ([method TablePart._breathe]).
 func work_breathe() -> void:
 	if format != null:
 		format._breathe()

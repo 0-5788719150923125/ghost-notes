@@ -193,6 +193,9 @@ func file_of(step: String) -> String:
 			return dir.path_join("minis.json")
 		"game":
 			return dir.path_join("game.json")
+				# a character's poses as its bank holds them for this episode ([PoseMaker]): where, and which
+		"poses":
+			return dir.path_join("poses_%s.json" % parts[1])
 		"upload":
 			return dir.path_join("upload.md")
 		"youtube":
@@ -277,15 +280,15 @@ func card_count() -> int:
 		return ((d as Dictionary).get("cards", []) as Array).size()
 	var p: Variant = _plan()
 	if p is Dictionary:
-		return 0 if CardsLook.cardless(p as Dictionary) else CardsLook.beats(p as Dictionary)
+		return 0 if TableLook.cardless(p as Dictionary) else TableLook.beats(p as Dictionary)
 	return 0
 
 
-## Whether the episode draws no cards: its plan says so ([method CardsLook.cardless]) - the episode is beats of words and work at
+## Whether the episode draws no cards: its plan says so ([method TableLook.cardless]) - the episode is beats of words and work at
 ## the table, each beat a passage of its own (`say:K`) said while its work is done.
 func cardless() -> bool:
 	var p: Variant = _plan()
-	return p is Dictionary and CardsLook.cardless(p as Dictionary)
+	return p is Dictionary and TableLook.cardless(p as Dictionary)
 
 
 ## What the episode is shown in: its plan's `format` (the note's Format card's as the plan was made, one of Table's rows of
@@ -320,14 +323,14 @@ func own_work() -> bool:
 func beat_word() -> String:
 	var p: Variant = _plan()
 	var w := String((p as Dictionary).get("beat_word", "")) if p is Dictionary else ""
-	return w if not w.is_empty() else ("Beat" if p is Dictionary and CardsLook.cardless(p as Dictionary) else "Card")
+	return w if not w.is_empty() else ("Beat" if p is Dictionary and TableLook.cardless(p as Dictionary) else "Card")
 
 
 ## How many beats the reading has between its intro and its close: a card's each - or, in a show that draws
-## none, its plan's ([method CardsLook.beats]).
+## none, its plan's ([method TableLook.beats]).
 func beat_count() -> int:
 	var p: Variant = _plan()
-	return CardsLook.beats(p as Dictionary) if p is Dictionary and CardsLook.cardless(p as Dictionary) else card_count()
+	return TableLook.beats(p as Dictionary) if p is Dictionary and TableLook.cardless(p as Dictionary) else card_count()
 
 
 ## Every step, in the order it is made: the rows of [constant StepGraph.STEPS] that are steps of this episode, each made once
@@ -388,6 +391,35 @@ func composed() -> bool:
 	return not (game().get("sets", []) as Array).is_empty()
 
 
+## Whether its characters stand in poses from their banks ([PoseMaker], `poses:K`): a sticker book gathered with no poses of its
+## own, as every one is now; one made before keeps the sticker poses it painted (`image:pose:K`).
+func banked() -> bool:
+	return composed() and (game().get("poses", []) as Array).is_empty()
+
+
+## The poses character [param k] (1 up, of the session's `cast`) stands in on the night's pages, each once, in the order they
+## come up: what its bank must hold for this episode ([constant PoseMaker.FIRST] among them).
+func poses_for(k: int) -> PackedStringArray:
+	var cast: Array = game().get("cast", [])
+	var out := PackedStringArray([PoseMaker.FIRST])
+	if k < 1 or k > cast.size():
+		return out
+	var nm := String((cast[k - 1] as Dictionary).get("name", "")).to_lower()
+	for pg: Variant in game().get("pages", []):
+		for c: Variant in (pg as Dictionary).get("cast", []) if (pg as Dictionary).get("cast") is Array else []:
+			var d: Dictionary = c
+			if not d.has("thing") and String(d.get("who", "")).to_lower() == nm:
+				var q := String(d.get("pose", PoseMaker.FIRST))
+				if not q.is_empty() and not out.has(q):
+					out.append(q)
+	return out
+
+
+## The model character [param k]'s poses are painted from.
+func cast_model(k: int) -> Array:
+	return ["image:model:%d" % k]
+
+
 ## What this session paints: [constant STICKER_PICTURES] where it is [method composed], else [constant GAME_PICTURES].
 func game_pictures() -> Dictionary:
 	return STICKER_PICTURES if composed() else GAME_PICTURES
@@ -429,10 +461,10 @@ func model_of_pose(step: String) -> int:
 	return 0
 
 
-## Whether the plan makes this a game ([method CardsLook.game_of]).
+## Whether the plan makes this a game ([method TableLook.game_of]).
 func wants_game() -> bool:
 	var p: Variant = _plan()
-	return p is Dictionary and CardsLook.game_of(p as Dictionary)
+	return p is Dictionary and TableLook.game_of(p as Dictionary)
 
 
 ## What the session came to, once played (`game.json`, [method TableProducer._make_script]): `{events, people, seats, dice, maps,
@@ -483,9 +515,9 @@ func work_plan() -> Dictionary:
 	return work_of(p as Dictionary)
 
 
-## [param plan]'s work, as [method work_plan] gives it ([method CardsLook.work_of]: the table reads it too).
+## [param plan]'s work, as [method work_plan] gives it ([method TableLook.work_of]: the table reads it too).
 static func work_of(plan: Dictionary) -> Dictionary:
-	return CardsLook.work_of(plan)
+	return TableLook.work_of(plan)
 
 
 ## The passage read just before card [param k]'s (the intro, or the last of the card before it: its work's,
@@ -624,7 +656,7 @@ func last_scene() -> Array:
 func written_designs() -> Array:
 	var out: Array = []
 	var p: Variant = _plan()
-	if p is Dictionary and (p as Dictionary).get("look") is Dictionary and CardsLook.written((p as Dictionary)["look"]):
+	if p is Dictionary and (p as Dictionary).get("look") is Dictionary and TableLook.written((p as Dictionary)["look"]):
 		for k in range(1, card_count() + 1):
 			out.append("design:%d" % k)
 	return out
@@ -806,7 +838,7 @@ func begin_by_hand(beats := 1, fixed := {}) -> String:
 	for k in range(1, maxi(beats, 1) + 1):
 		positions.append({"name": "Beat %d" % k})
 	var plan := {"episode_title": "By hand", "spread": {"name": "", "positions": positions}, "staging": {"source": "none"},
-		"look": CardsLook.sanitize_look({}), "beat_word": "Beat"}
+		"look": TableLook.sanitize_look({}), "beat_word": "Beat"}
 	var err := write_json("plan", plan)
 	if err.is_empty():
 		err = write_json("draw", {"cards": [], "deck_n": 0})
@@ -1101,8 +1133,8 @@ func printings() -> Array:
 		var look: Dictionary = (plan as Dictionary).get("look", {}) if (plan as Dictionary).get("look") is Dictionary else {}
 		for card: Variant in (plan as Dictionary).get("deck", []) if (plan as Dictionary).get("deck") is Array else []:
 			if card is Dictionary:
-				var name := CardsLook.series_of(look, card as Dictionary)
-				var key := CardsLook.series_key(name) if not name.is_empty() else ""
+				var name := TableLook.series_of(look, card as Dictionary)
+				var key := TableLook.series_key(name) if not name.is_empty() else ""
 				if not key.is_empty() and not out.has(key):
 					out.append(key)
 		var inventory: Dictionary = (plan as Dictionary).get("inventory", {}) \
@@ -1110,7 +1142,7 @@ func printings() -> Array:
 		var counts: Dictionary = inventory.get("printings", {}) if inventory.get("printings") is Dictionary else {}
 		for name: Variant in counts:
 			if int(counts[name]) > 0 and not String(name).is_empty():
-				var key := CardsLook.series_key(String(name))
+				var key := TableLook.series_key(String(name))
 				if not out.has(key):
 					out.append(key)
 	return out
@@ -1155,12 +1187,12 @@ func _read_cards() -> void:
 		else []:
 		_swept.append(pos is Dictionary and String((pos as Dictionary).get("comes", "")) == "swept")
 	for c: Variant in (d as Dictionary).get("cards", []) if d is Dictionary else []:
-		var name := CardsLook.series_of(look, c as Dictionary) if c is Dictionary else ""
-		_printing_keys.append(CardsLook.series_key(name) if not name.is_empty() else "")
-		_written.append(c is Dictionary and CardsLook.written(CardsLook.look_of(CardsLook.sanitize_look(look), c as Dictionary)))
+		var name := TableLook.series_of(look, c as Dictionary) if c is Dictionary else ""
+		_printing_keys.append(TableLook.series_key(name) if not name.is_empty() else "")
+		_written.append(c is Dictionary and TableLook.written(TableLook.look_of(TableLook.sanitize_look(look), c as Dictionary)))
 
 
-## Whether card [param k] is a written card ([constant CardsLook.FRAMES] `written`): its writing is its face, and nothing is
+## Whether card [param k] is a written card ([constant TableLook.FRAMES] `written`): its writing is its face, and nothing is
 ## painted for it, so no art director's look at one.
 func written_card(k: int) -> bool:
 	_read_cards()
@@ -1519,7 +1551,7 @@ func document() -> Dictionary:
 						(card["position"] as Dictionary)[k] = laid[i][k]
 			var design: Variant = read_json("design:%d" % i)
 			card["booklet"] = (design as Dictionary).get("booklet", {}) if design is Dictionary else {}
-			# a written card's writing, which its face is ([constant CardsLook.FRAMES] `written`)
+			# a written card's writing, which its face is ([constant TableLook.FRAMES] `written`)
 			if design is Dictionary and (design as Dictionary).get("writing") is Dictionary:
 				card["writing"] = (design as Dictionary)["writing"]
 			card["art"] = file_of("image:card:%d" % i) if has("image:card:%d" % i) else ""

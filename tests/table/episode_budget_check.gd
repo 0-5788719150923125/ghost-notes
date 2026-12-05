@@ -148,7 +148,7 @@ func _history() -> bool:
 	old.write_json("design:1",
 		{"writing": {"title": "Previous Card", "lines": ["OLD-WRITING prepare ingredient-a", "use ingredient-b"]}})
 	var history := TableEpisode.archive("history", 2)
-	var prompt := String(TablePrompts.producer("Show", "A brief", 2, Fonts.FACES, CardsLook.FRAMES, history, [], true)["prompt"])
+	var prompt := String(TablePrompts.producer("Show", "A brief", 2, Fonts.FACES, TableLook.FRAMES, history, [], true)["prompt"])
 	_ok(prompt.contains("OLD-CONTENTS") and prompt.contains("OLD-WRITING") and prompt.contains("THE CONTENT MATTERS TOO"),
 		"a written card with no art reaches the producer with its contents")
 	_ok(TablePrompts._past_line(history[0]).contains("OLD-CONTENTS"), "compact history also retains drawn contents")

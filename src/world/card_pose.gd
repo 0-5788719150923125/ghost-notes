@@ -5,7 +5,7 @@ class_name CardPose
 ## turned, held up to be read, a jumper's flight, a card searched for in the box, and how it rests when another comes
 ## down on it. A part of [CardsPart].
 ##
-## No state of its own. [method card_pose] is card i at show time t, read off the episode's plan ([CardsPlan]), the
+## No state of its own. [method card_pose] is card i at show time t, read off the episode's plan ([TablePlan]), the
 ## schedule the reading laid down, and where the box's cards are filed; the format's frame loop applies what it answers
 ## to the meshes. A pose is the same whenever it is asked - live, in an export, after a scrub, or ahead of time on
 ## another thread - so it is safe to compute in any order (next/structure.md).
@@ -18,7 +18,7 @@ class_name CardPose
 var format: CardsPart
 
 const PRESENT := Vector2(-0.087, 0.012)
-## A card with its text on either face ([constant CardsLook.TEXTS]) is held up alone, in the middle
+## A card with its text on either face ([constant TableLook.TEXTS]) is held up alone, in the middle
 ## and a little nearer: there is no page beside it.
 const PRESENT_ALONE := Vector2(0.0, 0.006)
 const PRESENT_ALONE_DIST := 0.205
@@ -71,7 +71,7 @@ const TURN_HOLD := Vector2(0.6, 5.0)
 ## way, five half turns more, to face on again three whole turns from where it started - the hold, and how long the
 ## twirl takes. Rare, and once a card at most: the plain half turn is the common look.
 const PIROUETTE_CHANCE := 0.1
-## A card righted in the hand ([constant CardsLook.REVERSALS] "righted"): it comes up upside down and, this long after
+## A card righted in the hand ([constant TableLook.REVERSALS] "righted"): it comes up upside down and, this long after
 ## it faces the camera, is turned the right way up in its own plane - a half turn either way, taking this long - well
 ## before it goes down ([method righting]).
 const RIGHT_AFTER := Vector2(0.5, 1.3)
@@ -116,7 +116,7 @@ func _search_rise(seat: Transform3D, up: Vector3, v: float, axis: Vector3) -> fl
 ## The top of the highest card in the box within [param reach] of [param seat] (across the floor, its
 ## middle), a card put back on its pile included - what a card turned over there passes over.
 func _ground(seat: Transform3D, reach: float) -> float:
-	var size := CardsLook.card_size(format._plan.look)
+	var size := TableLook.card_size(format._plan.look)
 	var box: Dictionary = format._box_part.stood
 	var near: Array = (box.get("filed", []) as Array) + (box.get("search", []) as Array) + (box.get("at_k", []) as Array)
 	var top := -INF
@@ -149,7 +149,7 @@ static func _turned_up() -> Basis:
 func searched_xf(which: int, beat: float) -> Transform3D:
 	var inner: AABB = format._box_part.stood["inner"]
 	var world: AABB = format._box_part.stood["world"]
-	var size := CardsLook.card_size(format._plan.look)
+	var size := TableLook.card_size(format._plan.look)
 	var seat := _search_seat(which)
 	var lift := smoothstep(0.03, 0.22, beat) * (1.0 - smoothstep(0.78, 0.97, beat))
 	var look := smoothstep(0.1, 0.25, beat) * (1.0 - smoothstep(0.75, 0.9, beat))
@@ -464,7 +464,7 @@ func _slid_out(k: int, lying: Transform3D, t: float) -> Transform3D:
 		away = Vector2.RIGHT
 	var keep := CardPositions.deck_keep(format._plan.deck_base, format._plan.box_keep(), format._plan.box_center())
 	var cloth := Rect2(CardPositions.CLOTH_MIDDLE - CardPositions.CLOTH * 0.5, CardPositions.CLOTH).grow(-CardPositions.HEM)
-	if not cloth.encloses(CardsLook.footprint(lying.origin, yaw, CardsLook.card_size(format._plan.look))):
+	if not cloth.encloses(TableLook.footprint(lying.origin, yaw, TableLook.card_size(format._plan.look))):
 		cloth = cloth.grow(1.0)      # a place given past the hem: the hem is no wall to it
 	var best := INF
 	var way := Vector2.ZERO
@@ -474,7 +474,7 @@ func _slid_out(k: int, lying: Transform3D, t: float) -> Transform3D:
 		while d < minf(best, SLIDE_MOST):
 			var p := at + dir * d
 			var moved := {"pos": Vector3(p.x, 0.0, p.y), "yaw": yaw}
-			var foot := CardsLook.footprint(moved["pos"], yaw, CardsLook.card_size(format._plan.look))
+			var foot := TableLook.footprint(moved["pos"], yaw, TableLook.card_size(format._plan.look))
 			if foot.intersects(keep) or not cloth.encloses(foot) \
 					or beside.any(func(b: Dictionary) -> bool: return CardPositions.overlaps(moved, b)):
 				break
@@ -514,7 +514,7 @@ func _box_lift(from: Transform3D, to: Transform3D, f: float) -> float:
 		var xf := from.interpolate_with(to, fs)
 		var b := xf.basis
 		# half the card's extent along each world axis, turned as it is
-		var card := CardsLook.card_size(format._plan.look)
+		var card := TableLook.card_size(format._plan.look)
 		var half := Vector3(
 			card.x * absf(b.x.x) + card.y * absf(b.z.x) + CardsPart.CARD_T * absf(b.y.x),
 			card.x * absf(b.x.y) + card.y * absf(b.z.y) + CardsPart.CARD_T * absf(b.y.y),
@@ -533,7 +533,7 @@ func _box_lift(from: Transform3D, to: Transform3D, f: float) -> float:
 ## between the cards filed either side of it, or flat onto its pile. Laid along the one curve every card takes it would
 ## come down still turning and scrape through its neighbors (box_clip_check).
 func _put_back_xf(from: Transform3D, to: Transform3D, way: float) -> Transform3D:
-	var size := CardsLook.card_size(format._plan.look)
+	var size := TableLook.card_size(format._plan.look)
 	var v := 0.0
 	if format._box_part.contents() == "file":
 		v = size.y if bool(format._box_part.stood.get("upright", true)) else size.x
@@ -570,8 +570,8 @@ func _pull_xf(k: int, r: float, to: Transform3D) -> Transform3D:
 	var at: Transform3D = (format._box_part.stood["at_k"] as Array)[k]
 	if r < CardsPart.SQUARE:
 		return at
-	var v := CardsLook.card_size(format._plan.look).y if bool(format._box_part.stood.get("upright", true)) \
-		else CardsLook.card_size(format._plan.look).x
+	var v := TableLook.card_size(format._plan.look).y if bool(format._box_part.stood.get("upright", true)) \
+		else TableLook.card_size(format._plan.look).x
 	if format._box_part.contents() != "file":
 		v = 0.0
 	var raised := Transform3D(at.basis, Vector3(at.origin.x, _over_box() + v * 0.5 + PULL_CLEAR, at.origin.z))
@@ -585,7 +585,7 @@ func _pull_xf(k: int, r: float, to: Transform3D) -> Transform3D:
 		# of it behind it
 		if absf(to.basis.y.normalized().y) > 0.9:
 			var b := xf.basis
-			var size := CardsLook.card_size(format._plan.look)
+			var size := TableLook.card_size(format._plan.look)
 			xf.origin.y += maxf((size.x * absf(b.x.y) + size.y * absf(b.z.y)) * 0.5,
 				_box_lift(raised, to, smoothstep(0.0, 1.0, (r - FLIP_END) / (CardsPart.RISE_END - FLIP_END))))
 		return xf
@@ -614,7 +614,7 @@ func _sweep_xf(k: int, v: float, to: Transform3D) -> Transform3D:
 	# Turning over, its lower edge keeps to the line it travels: skimming at its middle's height, the tilted card would
 	# cut into the deck it left and into the card it came to lie on
 	var b := xf.basis
-	var card := CardsLook.card_size(format._plan.look)
+	var card := TableLook.card_size(format._plan.look)
 	xf.origin.y += sin(PI * f) * 0.018 + (card.x * absf(b.x.y) + card.y * absf(b.z.y)) * 0.5
 	return xf
 
@@ -761,8 +761,8 @@ func looks(k: int, up_at: float, until: float) -> Array:
 
 
 ## When card [param k] is held up: from the moment it faces the camera to the moment it goes down (INF
-## when it is never laid) - `Vector2(INF, INF)` for a card never held up - as [method _air_moments]
-## reads them off [param tm] ([method _times]).
+## when it is never laid) - `Vector2(INF, INF)` for a card never held up - as [method CardsPart.air_moments]
+## reads them off [param tm] ([method CardsPart._times]).
 func held_span(k: int, tm: Dictionary) -> Vector2:
 	var ev: Array = (tm["events"] as Array)[k] if k < (tm["events"] as Array).size() else []
 	for i in ev.size():

@@ -304,7 +304,7 @@ problem:
       than guess. The title names what the viewer will wonder about, never the theorem's textbook name
       alone, and never promises more than the episode gives.
 
-# THE STAGING: where the cards come from and where their text is (CardActions.SOURCES, CardsLook.TEXTS
+# THE STAGING: where the cards come from and where their text is (CardActions.SOURCES, TableLook.TEXTS
 # - the registries' own words, as `sources` and `texts`), and how each position's card comes and lies.
 # WHERE A CARD GOES was a soft rule ("mix those outcomes only for a stated purpose") and the-shoebox
 # 65803 gave its fourth card a story and put it back while two others lay on a pile (the user,
@@ -333,7 +333,7 @@ staging:
   # WHICH WAY UP A CARD COMES, AND WHETHER ONE JUMPS (the user, 2026-10-25: "options that should be set
   # by the agents during preparation for an episode"): they were two switches on the Episode card, on for
   # every show, so shows that never read a reversed card were dealt them. The brief says and the producer
-  # chooses (CardsLook.REVERSALS, the registry's own words as `reversals`); the seed still says which
+  # chooses (TableLook.REVERSALS, the registry's own words as `reversals`); the seed still says which
   # cards come up upside down and whether one jumps (CardDeck.shuffled, TableProducer.jumps)
   - >-
       WHICH WAY UP THE CARDS COME, in `reversals`. THE DEFAULT IS "none". Choose "read" only when the
@@ -426,7 +426,7 @@ staging:
 
 # THE PRINTED CARD: what a deck's printer chooses beyond its painting - the frame's rules, the window's
 # shape, the ornament round the edge, the booklet's page, a written card's hand and stock, and the corners,
-# each with its registry's options (CardsLook.FRAMES, WINDOWS, ORNAMENTS, PAGES, RULINGS, CORNERS; SheetWriting.HANDS):
+# each with its registry's options (TableLook.FRAMES, WINDOWS, ORNAMENTS, PAGES, RULINGS, CORNERS; SheetWriting.HANDS):
 # {{frame_options}}, {{window_options}}, {{ornament_options}}, {{page_options}}, {{hand_options}}, {{ruling_options}},
 # {{corner_options}}
 printed_card:

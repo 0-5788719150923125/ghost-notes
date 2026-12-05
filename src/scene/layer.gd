@@ -359,7 +359,7 @@ class Snow:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Flakes", "type": "count", "max": 1000, "default": 140,
+		"count": {"label": "Flakes", "type": "particles", "default": 140,
 			"blurb": "How many flakes there are at most; the music decides how many of them show (see Density floor)."},
 		"size": {"label": "Flake size", "type": "fraction", "default": 0.006,
 			"blurb": "How large the biggest flakes grow, as a fraction of the frame's shorter side; sizes skew small and near flakes are larger."},
@@ -531,7 +531,7 @@ class Rain:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Drops", "type": "count", "max": 1000, "default": 130,
+		"count": {"label": "Drops", "type": "particles", "default": 130,
 			"blurb": "How many drops there are at most; the music decides how many of them show (see Density floor)."},
 		"slant": {"label": "Slant", "type": "signed", "default": 0.16,
 			"blurb": "How far the streaks lean from vertical, sideways per unit down (positive leans right); it sways slowly and bass leans it more."},
@@ -627,7 +627,7 @@ class Fireflies:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Fireflies", "type": "count", "max": 1000, "default": 40,
+		"count": {"label": "Fireflies", "type": "particles", "default": 40,
 			"blurb": "How many fireflies wander the frame."},
 		"speed": {"label": "Flow speed", "type": "number", "min": 0.0, "max": 1.0, "default": 0.06,
 			"blurb": "How fast the slow curl-noise current carries them."},
@@ -894,7 +894,7 @@ class Petals:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Petals", "type": "count", "max": 1000, "default": 46,
+		"count": {"label": "Petals", "type": "particles", "default": 46,
 			"blurb": "How many petals drift down."},
 		"fall": {"label": "Fall speed", "type": "number", "min": 0.0, "max": 5.0, "default": 0.08,
 			"blurb": "How fast petals fall, in frame heights per second, scaled by each petal's depth and rate; loud passages up to 1.2x faster."},
@@ -995,7 +995,7 @@ class Dust:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Motes", "type": "count", "max": 1000, "default": 110,
+		"count": {"label": "Motes", "type": "particles", "default": 110,
 			"blurb": "How many motes float in the frame."},
 		"speed": {"label": "Flow speed", "type": "number", "min": 0.0, "max": 1.0, "default": 0.02,
 			"blurb": "How fast the slow curl-noise current carries the motes."},
@@ -1258,7 +1258,7 @@ class Embers:
 	extends Base
 	## What it can be told, as rows ([method Layer.fields_of]); every layer also takes [constant Base.COMMON].
 	const FIELDS := {
-		"count": {"label": "Sparks", "type": "count", "max": 1000, "default": 110,
+		"count": {"label": "Sparks", "type": "particles", "default": 110,
 			"blurb": "How many sparks drift in the frame."},
 		"hue": {"label": "Hue", "type": "fraction", "default": 0.06,
 			"blurb": "Base color of the sparks, 0 to 1 around the wheel (0.06 is orange); each shifts between -0.03 and +0.06."},
@@ -1509,7 +1509,7 @@ class Fire:
 	const FIELDS := {
 		"spread": {"label": "Spread", "type": "times", "default": 1.0,
 			"blurb": "How wide the bed of flames reaches: 1 spans 0.82 of the half-width each side of center."},
-		"count": {"label": "Sparks", "type": "count", "max": 1000, "default": 90,
+		"count": {"label": "Sparks", "type": "particles", "default": 90,
 			"blurb": "How many sparks can be alive at once; they are born from the heat, so a quiet passage has few."},
 	}
 

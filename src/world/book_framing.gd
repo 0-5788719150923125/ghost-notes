@@ -6,8 +6,8 @@ class_name BookFramingPart
 ## lines being read as the reading gets under way and pulling back before the leaf turns, as a pure function of the reading
 ## position, so a render frames what the live reading framed. A book a pen writes is framed on the line the pen writes ([method
 ## PageState.writing_at]), looked for as far ahead as the camera looks ([method PageCameraPart.lead]); a pop-up book's bare spread
-## is seen from its own wide look (`book_spread_bare`). It frames after the book has turned and laid out, through the book's own
-## eye; the page camera moves it.
+## is seen from its own wide look ([member OpenBook.spread_bare]). It frames after the book has turned and laid out, through the
+## book's own eye; the page camera moves it.
 ##
 ## A book framed by its pages (`close_on: page`, the pop-up book's) is a reading camera that floats: wide on the whole spread,
 ## centered, about each turn (from the camera row's `out_before` before the leaf lifts, timed by the next spread's first word and
@@ -18,10 +18,10 @@ class_name BookFramingPart
 ## the line read, the page further than `below` under it let go. Each end of the move holds a stretch of the spread (`window` page
 ## widths, a portrait frame's `tall_window`), moved across in a wide frame so no bare desk stands beside the book where the book
 ## can fill the frame's side. The entrance sweeps in from far and high over the dressed desk (`enter_far`, `enter_pitch`) to the
-## closed cover through its hold, arriving `enter_end` after it starts to open (`book_opens_at`). Every look is fitted to the
-## frame it is shown in ([method PageShot.fit], the lens on the frame's short side, [method Cameras.keep]): close at the row's
-## `page_fill`, wide - the closed cover and the bare spread, the whole of it with what stands on it and on the spread a turn goes
-## to - at its `spread_fill`. What stands is each scene's own (the part that answers `book_standing`: every panel's top edge, the
+## closed cover through its hold, arriving `enter_end` after it starts to open ([member OpenBook.opens_at]). Every look is fitted
+## to the frame it is shown in ([method PageShot.fit], the lens on the frame's short side, [method Cameras.keep]): close at the
+## row's `page_fill`, wide - the closed cover and the bare spread, the whole of it with what stands on it and on the spread a turn
+## goes to - at its `spread_fill`. What stands is each scene's own ([member OpenBook.standing]: every panel's top edge, the
 ## scenery's included; `rise` where none does), and a scene standing taller than `tall_from` is seen less steeply (`tall_ease`,
 ## down to `least_pitch`, and never so low the frame's top edge looks past the desk: its reach as what stands says, else
 ## `room_from`). Each look is held from all its camera's set-up, wander and breath may make of it ([method
@@ -54,7 +54,7 @@ const FIELDS := {
 	"wide_aim": {"label": "Wide aim", "type": "vec3", "default": [0.0, 0.0, 0.06],
 		"blurb": "Where the wide view aims (the book's units, from the spread's middle)."},
 	"bare_view": {"label": "Bare spread", "type": "map", "default": {},
-		"blurb": "The wide view of a spread with nothing standing on it (the book's `book_spread_bare`), `{dist, pitch, aim: [x, y, z]}` (none: as any spread; `close_on: page`, from its pitch, fitted to the frame)."},
+		"blurb": "The wide view of a spread with nothing standing on it (the book's `spread_bare`), `{dist, pitch, aim: [x, y, z]}` (none: as any spread; `close_on: page`, from its pitch, fitted to the frame)."},
 	"local_aim": {"label": "Close aim", "type": "map",
 		"default": {"across": 0.9, "up": 0.0, "lines": [-0.45, 0.5], "mid": 0.0, "scale": 1.0, "add": 0.05},
 		"blurb": "Where the close view aims: `across` the share of the page out from the spine, `up` off the paper, and along the page `add + scale * (the line read, kept within `lines`, - mid)`."},
@@ -65,7 +65,7 @@ const FIELDS := {
 	"tall_pitch": {"label": "Wide pitch, tall", "type": "degrees", "default": 0.0,
 		"blurb": "How steeply the wide view looks down in a frame taller than it is wide (degrees; 0: as `wide_pitch`), so the spread fitted to its width stands on the desk rather than under the room past it (`close_on: page`)."},
 	"rise": {"label": "Rise", "type": "number", "default": 0.0,
-		"blurb": "How high what stands on a page reaches where no part says what stands on it (`book_standing`; the book's units), kept in a view fitted to the frame (`close_on: page`)."},
+		"blurb": "How high what stands on a page reaches where no part says what stands on it (the book's `standing`; its units), kept in a view fitted to the frame (`close_on: page`)."},
 	"rise_at": {"label": "Rise at", "type": "number", "default": 0.0,
 		"blurb": "Where on the page that height stands, toward the reader (the book's z, from the page's middle)."},
 	"tall_from": {"label": "Tall from", "type": "number", "default": 0.0,
@@ -97,7 +97,7 @@ const FIELDS := {
 	"enter_end": {"label": "Enter end (s)", "type": "seconds", "default": 2.0,
 		"blurb": "How long after the closed book starts to open the entrance's sweep arrives, so it carries on into the opening."},
 	"room_from": {"label": "Room from", "type": "number", "default": 0.0,
-		"blurb": "How far behind the spine the desk ends and the room past it begins where what stands does not say (`book_standing`; the book's units): no look is so low that the frame's top edge looks past it (0: no such bound)."},
+		"blurb": "How far behind the spine the desk ends and the room past it begins where what stands does not say (the book's `standing`; its units): no look is so low that the frame's top edge looks past it (0: no such bound)."},
 }
 
 ## How far past a page's paper its boards reach (the book's units): kept in a view fitted to the frame.
@@ -228,13 +228,8 @@ var _firm_now := 0.0
 ## How far across the spread and down its words the drift is ([method _page_now]).
 var _across := 0.0
 var _down := 1.0
-## The part that answers `book_opens_at` (asked of the format once).
-var _opens_by: Object = null
-var _opens_asked := false
-## The part that answers `book_standing` (asked of the format once), and what stood on the open spread and on the one a turn
-## goes to, and which spread was open, when the views were last fitted.
-var _standing_by: Object = null
-var _standing_asked := false
+## What stood on the open spread and on the one a turn goes to ([member OpenBook.standing]), and which spread was open, when the
+## views were last fitted.
 var _fit_standing: BookKit.Standing = null
 var _fit_next: BookKit.Standing = null
 var _fit_spread := -1
@@ -271,8 +266,6 @@ func begin_session() -> void:
 func settings_changed() -> void:
 	_wide = null
 	_aspect_seen = 0.0
-	_standing_asked = false
-	_opens_asked = false
 	_page_row_read = false
 
 
@@ -303,21 +296,19 @@ func _arc() -> float:
 	if book.turn_t >= 0.0:
 		return 0.0                  # the leaf is turning: the whole spread is the subject
 	var r := pages.reading()
-	if r.is_empty():
+	if r == null:
 		return 0.0
 	var lo := -1
 	var hi := -1
-	for pg_i: Variant in [book.spread * 2, book.spread * 2 + 1]:
-		if pg_i < 0 or pg_i >= pages.layout.pages.size():
+	for pg_i: int in [book.spread * 2, book.spread * 2 + 1]:
+		var span := pages.page_span(pg_i)
+		if span.x < 0:
 			continue
-		var ws: Array = (pages.layout.pages[pg_i] as Dictionary)["words"]
-		if ws.is_empty():
-			continue
-		lo = int(ws[0]) if lo < 0 else mini(lo, int(ws[0]))
-		hi = maxi(hi, int(ws[ws.size() - 1]))
+		lo = span.x if lo < 0 else mini(lo, span.x)
+		hi = maxi(hi, span.y)
 	if lo < 0 or hi <= lo:
 		return 0.0                  # a spread of pictures has no text to close in on
-	var at := float(int(r["layout"]) - lo) + float(r["frac"])
+	var at := float(r.layout - lo) + r.frac
 	var p := clampf(at / float(hi - lo + 1), 0.0, 1.0)
 	return smoothstep(0.0, _arc_in, p) * (1.0 - smoothstep(1.0 - _arc_out, 1.0, p))
 
@@ -327,15 +318,15 @@ func _arc() -> float:
 ## for them. Kept on the open spread: the next spread is the page turn's.
 func _camera_word(ahead_s: float) -> int:
 	var r := pages.reading()
-	if r.is_empty():
+	if r == null:
 		return -1
-	var li := int(r["layout"])
+	var li := r.layout
 	if pages.subs == null or not is_instance_valid(pages.subs):
 		return li
 	var ahead: float = heard_now(pages.subs, 0.0) + ahead_s
 	var words := heard_words(pages.subs)
 	var spread := pages.spread_of(li, book.spread)
-	for i in range(int(r["sub"]) + 1, mini(pages.map.size(), words.size())):
+	for i in range(r.sub + 1, mini(pages.map.size(), words.size())):
 		if float((words[i] as Dictionary).get("t0", INF)) > ahead:
 			break
 		var m := pages.map[i]
@@ -349,7 +340,7 @@ func _camera_word(ahead_s: float) -> int:
 
 ## The wide view of the spread: the whole spread, from well above (a bare spread's own where its settings give one).
 func _wide_view() -> BookKit.View:
-	var bare := _bare != null and bool(format.asked("book_spread_bare", [], false))
+	var bare := _bare != null and bool(book.spread_bare.call())
 	if _by_page and _paged_wide != null:
 		return _paged_bare if bare and _paged_bare != null else _paged_wide
 	return _bare if bare else _wide
@@ -513,12 +504,9 @@ func _frame(delta: float) -> void:
 
 ## The closed cover's shot [param cover] as the entrance has come to it at show time [param t]: from the first look, far and
 ## high over the dressed desk, eased in to the cover's own through its hold, arriving [member _enter_end] after the book starts
-## to open (`book_opens_at`); the cover's own where nothing says when it opens or it opened before the first frame.
+## to open ([member OpenBook.opens_at]); the cover's own where nothing says when it opens or it opened before the first frame.
 func _entering(cover: BookKit.View, t: float) -> BookKit.View:
-	if not _opens_asked:
-		_opens_asked = true
-		_opens_by = format.answerer("book_opens_at") if format != null else null
-	var arrives := float(_opens_by.call(&"book_opens_at")) + _enter_end if _opens_by != null else 0.0
+	var arrives := float(book.opens_at.call()) + _enter_end if book.opens_at.is_valid() else 0.0
 	if arrives <= 0.0:
 		return cover                 # nothing says when it opens, or it opened before the show's first frame (a scrub)
 	var e := smoothstep(0.0, 1.0, clampf(t / maxf(arrives, 0.5), 0.0, 1.0))
@@ -565,13 +553,10 @@ func _fits(aspect: float) -> void:
 		_take_fits(aspect, _fov_seen, on, next)
 
 
-## What stands on spread [param s] lying open, as the part that answers `book_standing` says: null where none answers (the
-## framing's own `rise` then).
+## What stands on spread [param s] lying open ([member OpenBook.standing]): null where nothing says (the framing's own `rise`
+## then).
 func _standing_of(s: int) -> BookKit.Standing:
-	if not _standing_asked:
-		_standing_asked = true
-		_standing_by = format.answerer("book_standing") if format != null else null
-	return _standing_by.call(&"book_standing", s) if _standing_by != null else null
+	return book.standing.call(s)
 
 
 ## Every view fitted to a frame [param aspect] wide for its height through a lens of [param fov] degrees on its short side
@@ -610,7 +595,7 @@ func _take_fits(aspect: float, fov: float, on: BookKit.Standing, next: BookKit.S
 	var turn_near := _turn_near if aspect >= 1.0 else 1.0
 	_paged_wide = BookKit.View.new(wide.dist * turn_near, pitch, wide.aim)
 	_paged_bare = null
-	# (a bare spread's look only where nothing stands: `book_spread_bare` asks the same)
+	# (a bare spread's look only where nothing stands: the book's `spread_bare` asks the same)
 	if _bare != null and (on == null or on.edges.is_empty()):
 		var bare_pitch := maxf(_on_desk(spread, _bare.pitch, both, half, _spread_fill, lo, hi, breath, room),
 			_read_pitch + TURN_LIFT)

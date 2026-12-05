@@ -4,8 +4,8 @@ class_name MaskFaceTrack
 ## MaskFaceTrack - the face, fitted once and read by time: Masking's face track and the stencil rasterized from it, a
 ## part of [MaskEditor]. It bootstraps the offline pre-pass (`hosts/face/face_track.py`, which has the file format),
 ## reads the landmarks at a moment, fits the clown's face model to them ([method clown_model_now],
-## [method apply_model]) and draws the feature stencil the shader keys on ([method update_stencil]); the per-clip
-## follow settings are its own ([method load_follow], [method save_follow]).
+## [method apply_model]) and draws the feature stencil the shader keys on ([method update_stencil]); the Follow switch's setting
+## is its own ([method bind_follow]).
 ##
 ## Same architecture as the umbra look-ahead track: the live editor and the export relaunch are separate processes that
 ## agree frame for frame by reading one cached file; no detection runs inside the render loop; and the whole track
@@ -100,13 +100,10 @@ func _ensure_stencil() -> void:
 	editor.add_child(editor._stencil_vp)
 
 
-## The Follow switch, kept in [Settings] (`[mask] follow_playhead`); on by default.
-func load_follow() -> bool:
-	return bool(Settings.read("mask", "follow_playhead", true))
-
-
-func save_follow(on: bool) -> void:
-	Settings.write("mask", "follow_playhead", on)
+## [param box], the Follow switch, bound to where it is kept ([Settings], `[mask] follow_playhead`, on by default): a person's
+## choice, and the box shows a value put back under it.
+func bind_follow(box: BaseButton) -> void:
+	Settings.bind(box, "mask", "follow_playhead", true)
 
 
 ## The eye openings, subtracted from the coat's silhouette (a separate pass, see _ensure_stencil).

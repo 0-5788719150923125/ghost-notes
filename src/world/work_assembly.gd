@@ -21,6 +21,8 @@ class_name WorkAssembly
 ## filled over a false floor, deep enough to be dug in ([constant Assembly.IN_DEEP]), so the pieces never run to a
 ## body each for a dozen unseen layers.
 
+## The words said of it, each a part of rules/table/work_assembly.yaml: WORDS + its name.
+const WORDS := "table/work_assembly."
 ## The most a stock's inside looks like, in cells a side, and what a surface must be under its thing's rim to be inside it
 ## (meters).
 const INSIDE_MOST := 170
@@ -130,7 +132,7 @@ func work_resolve(track: Dictionary) -> Variant:
 
 ## A thing holding its pieces stays where it stands.
 func work_keeps_still(thing: String) -> String:
-	return "holds the assembly's pieces, which are not its parts: it stays where it stands" if holds_stock(thing) else ""
+	return Rules.say(WORDS + "keeps_still") if holds_stock(thing) else ""
 
 
 func work_acts_taken() -> void:
@@ -214,8 +216,8 @@ func stand() -> void:
 		var sd: Dictionary = s
 		var heap: AssemblyHeap = _heap_of(sd)
 		if heap == null:
-			work.notes.append("the stock \"%s\": %s has no open inside to hold pieces"
-				% [String(sd["name"]), String(sd.get("thing", "its place"))])
+			work.notes.append(Rules.say(WORDS + "fault_no_inside", {"name": String(sd["name"]),
+				"thing": String(sd.get("thing", ""))}))
 			continue
 		heaps[String(sd["name"])] = heap
 		kept.append(sd)
@@ -265,7 +267,7 @@ func _heap_of(sd: Dictionary) -> AssemblyHeap:
 		return h
 	var ti: int = work._thing_named(String(sd.get("thing", "")))
 	if ti < 0:
-		work.notes.append("the stock \"%s\" names no thing on the table" % name)
+		work.notes.append(Rules.say(WORDS + "fault_no_thing", {"name": name}))
 		return null
 	var th: Dictionary = work.things[ti]
 	var box: AABB = work._world_rest_thing(ti) * (th["box"] as AABB)
@@ -969,25 +971,19 @@ func _write(id: int, xf: Transform3D) -> void:
 func report() -> String:
 	if log == null:
 		return ""
-	var lines := PackedStringArray()
 	var size: Array = (spec["base"] as Dictionary)["size"]
 	var at: Vector3 = log.world["base_at"]
-	lines.append("THE ASSEMBLY: a plate of %d x %d studs at [%.0f, %.0f] cm, its studs numbered x 0-%d left to right, z 0-%d far to near." % [int(size[0]), int(size[1]),
-		(at.x - _origin().x) * 100.0, (at.z - _origin().y) * 100.0, int(size[0]) - 1, int(size[1]) - 1])
-	lines.append("Its colors: %s." % ", ".join(PackedStringArray((spec["colors"] as Dictionary).keys())))
-	lines.append("What the pieces come out of and go back into, with \"aside\", a small pile beside the plate:")
+	var stocks: Array = []
 	var heaps: Dictionary = log.world["heaps"]
 	for k: Variant in heaps:
 		var heap: AssemblyHeap = heaps[k]
-		var n := (log._fillers.get(String(k), []) as Array).size()
 		if String(k) == "aside":
 			continue
-		lines.append("- \"%s\": %s, %d pieces to begin with"
-			% [String(k), ("in " + heap.thing) if not heap.thing.is_empty()
-			else ("a pile at [%.0f, %.0f] cm"
-			% [(heap.middle.x - _origin().x) * 100.0, (heap.middle.y - _origin().y) * 100.0]), n])
-	lines.append("Any part you ask for will be there: a stock is never short of one.")
-	return "\n".join(lines)
+		stocks.append({"stock": String(k), "thing": heap.thing, "n": (log._fillers.get(String(k), []) as Array).size(),
+			"x": "%.0f" % ((heap.middle.x - _origin().x) * 100.0), "z": "%.0f" % ((heap.middle.y - _origin().y) * 100.0)})
+	return Rules.say(WORDS + "report", {"across": int(size[0]), "deep": int(size[1]), "last_x": int(size[0]) - 1,
+		"last_z": int(size[1]) - 1, "x": "%.0f" % ((at.x - _origin().x) * 100.0), "z": "%.0f" % ((at.z - _origin().y) * 100.0),
+		"colors": ", ".join(PackedStringArray((spec["colors"] as Dictionary).keys())), "stocks": stocks})
 
 
 ## What is heard between [param t0] and [param t1]: what really happened then, on the record - `[{t, kind, against, at, size,

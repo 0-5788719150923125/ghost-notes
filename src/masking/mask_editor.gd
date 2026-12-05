@@ -2345,8 +2345,7 @@ func _build_panel() -> void:
 	_follow_playhead.text = "Follow"
 	# Remembered across sessions in user://ghost.cfg, not the session JSON: it is a preference about how the editor
 	# behaves, and storing it on the session would have opening someone else's work switch it back.
-	_follow_playhead.set_pressed_no_signal(_face.load_follow())
-	_follow_playhead.toggled.connect(_face.save_follow)
+	_face.bind_follow(_follow_playhead)
 	_follow_playhead.focus_mode = Control.FOCUS_NONE
 	_follow_playhead.tooltip_text = "Select each marker as the playhead reaches it. " + \
 		"On, scrubbing a session walks you through it without clicking every flag; " + \

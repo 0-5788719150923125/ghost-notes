@@ -18,8 +18,6 @@ class_name References
 
 ## The block it keeps under `ghost:`.
 const KEY := "references"
-## The most characters of words an entry carries to an agent.
-const MOST := 2000
 
 ## The kinds of reference, listed under their `heading`. `views` are its pictures, each painted from the entry's words by `ask`
 ## (the title and the words follow it) on a `placement` of [Illustrations]; `names` whether other entries may draw on its
@@ -205,7 +203,7 @@ static func text_of(block: Variant, picture_of := Callable()) -> String:
 		lines.append("- " + head.strip_edges())
 		var words := String(d.get("text", "")).strip_edges()
 		if not words.is_empty():
-			lines.append("  " + words.substr(0, MOST).replace("\n", "\n  "))
+			lines.append("  " + words.replace("\n", "\n  "))
 		if picture_of.is_valid():
 			for p: Variant in pictures_of(block, d):
 				var path := String(picture_of.call(String((p as Dictionary)["key"])))

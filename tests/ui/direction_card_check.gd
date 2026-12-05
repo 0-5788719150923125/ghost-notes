@@ -10,6 +10,8 @@ extends SceneTree
 ## - The card keeps it: what is applied is what is captured, and a direction of several lines with quotes and colons comes back
 ##   whole through the note's frontmatter; [method Direction.text_of] reads its words (control: a block with none, or none at
 ##   all, is ""). Who refined it, where an older note kept that on the card, becomes its conversation's first pick.
+## - A DIRECTION TOO LONG IS REFUSED, NEVER CUT: one longer than [constant Direction.MOST] is read whole, the card says how much
+##   to cut, and the Table producer stops on its Direction step (control: one of MOST goes, and the card says nothing).
 ## - The card is the direction's lines alone: no heading over them and no writer's row (both moved into Refine…).
 ## - Refine… stands in the direction's window, not on the card; the writer is told it works on a Direction, what the note is
 ##   made of, and can read the note (control: the card's own text is not the note); a writer's change lands in the open
@@ -71,6 +73,22 @@ func _keeps() -> bool:
 	_ok(Direction.text_of(block) == said.strip_edges(), "a direction of several lines comes back whole through the frontmatter")
 	_ok(Direction.text_of({}) == "" and Direction.text_of(null) == "" and Direction.text_of({"text": "  "}) == "",
 		"CONTROL: a block with no words, or none at all, is no direction")
+	# A DIRECTION TOO LONG IS REFUSED, NEVER CUT
+	var long := "x".repeat(Direction.MOST + 7)
+	card.apply({"text": long})
+	_ok(Direction.text_of({"text": long}).length() == long.length(), "a long direction is read whole")
+	_ok(card._problem.visible and "shorten them by 7" in card._problem.text, "the card says how much to cut: %s"
+		% card._problem.text)
+	var was := TableEpisode.root
+	TableEpisode.root = ROOT.path_join("episodes")
+	var producer := TableProducer.new(TableEpisode.open("direction-check", 1), {"direction": long})
+	producer.start()
+	_ok(not producer.running and "shorten them by 7" in producer.error_of("direction"),
+		"the Table producer stops on its Direction step: %s" % producer.error_of("direction"))
+	TableEpisode.root = was
+	card.apply({"text": "x".repeat(Direction.MOST)})
+	_ok(not card._problem.visible and Direction.problem("x".repeat(Direction.MOST)).is_empty(),
+		"CONTROL: one of MOST goes, and the card says nothing")
 	card.queue_free()
 	return true
 

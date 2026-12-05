@@ -17,14 +17,14 @@ class_name PartRows
 ## them as the note held them (the first looked at) or as the episode before shows them. Every format that makes episodes
 ## carries, whether or not it names a setting (a table's things are its set dresser's, [method FixedTable.carried]).
 ##
-## A FACET OF THE THINGS IT NAMES SO (`things.placed`, the desk's turns, places and sizes) is kept the same way in [member
-## own_things], a plain store ([Things]) whose entries are the episode up now's ([method EpisodeOwn.things_of]) - swapped as the
-## episode changes, each change kept there - and the note's while none is up (the first looked at takes them, and the note's
-## store then holds none of them). A card that sets the facet is handed this store ([method things_for]); the show is handed its
-## maps laid into `parts` ([method shown]).
+## A FACET OF THE THINGS IT NAMES SO (`things.placed`, the desk's turns, places and sizes; `things.moved`, the studio's places) is
+## kept the same way in [member own_things], a plain store ([Things]) whose entries are the episode up now's ([method
+## EpisodeOwn.things_of]) - swapped as the episode changes, each change kept there - and the note's while none is up (the first
+## looked at takes them, and the note's store then holds none of them). A card that sets the facet is handed this store ([method
+## things_for]); the show is handed its maps laid into `parts` ([method shown]).
 ##
-## Test: tests/format/format_parts_check.gd (a note's settings of its parts); tests/row/desk_placed_check.gd (a facet each
-## episode keeps).
+## Test: tests/format/format_parts_check.gd (a note's settings of its parts); tests/row/desk_placed_check.gd and
+## tests/row/set_moved_check.gd (a facet each episode keeps).
 
 signal noted(text: String)
 ## A setting changed by a hand, here or through [method put]: what it [param was] before.
@@ -68,6 +68,11 @@ static func for_note(ctx: Dictionary) -> PartRows:
 	if card._panel != null and card._panel.get("document_parts") is Dictionary:
 		(card._panel.get("document_parts") as Dictionary)["parts"] = func() -> Dictionary:
 			return card.shown() if is_instance_valid(card) else {}
+	# (a state of the episode's own put back, taken again: [method retake_own])
+	if card._panel != null and &"own_retaken" in card._panel:
+		card._panel.set(&"own_retaken", func() -> void:
+			if is_instance_valid(card):
+				card.retake_own())
 	return card
 
 
@@ -289,6 +294,8 @@ func _sync_episode(publish := true) -> void:
 		return
 	_keep_things()
 	var was := _episode if _episode != "-" else ""
+	if not was.is_empty():
+		EpisodeOwn.settle(was)
 	var before := EpisodeOwn.read(was)
 	var before_seed := _episode_seed
 	_episode = dir
@@ -321,6 +328,24 @@ func _sync_episode(publish := true) -> void:
 	if publish:
 		_publish()
 	episode_taken.emit()
+
+
+## What the episode up now keeps of its own taken again as its folder holds it now (a state of it put back, [NoteKept]): laid into
+## what is shown, handed to the playing show and said to whoever shows it ([signal episode_taken]), as another episode coming up
+## is.
+func retake_own() -> void:
+	if not keeps_own():
+		return
+	_things_due = false
+	_lay_own(EpisodeOwn.read(_episode))
+	_form.refresh()
+	_publish()
+	episode_taken.emit()
+
+
+func _exit_tree() -> void:
+	if keeps_own():
+		EpisodeOwn.settle(_episode)
 
 
 ## [param rows] (an episode's own) with each `seed` row left at 0 - the episode's own number - set to [param number], the number

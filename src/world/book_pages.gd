@@ -6,10 +6,10 @@ class_name BookPagesPart
 ## ([BookPagePart]), which read what it has laid out through the format (`the_pages`: [TypesetPages], what the pages share).
 ##
 ## The chapter is typeset once per change into real pages by the layout its row names (`layout`: [BookLayout] print, [HandLayout]
-## a hand on ruled paper, [PopupLayout] a pop-up book's scenes), the part that answers `book_typeset_in` setting the layout up
-## first (a session's hand). The spoken words are matched onto the printed ones as they arrive ([WordMatch]): where the reading is
-## ([method TypesetPages.reading]) and when each printed word was said. It shows the words itself, so the karaoke line is
-## hidden ([method bind_captions] answers true).
+## a hand on ruled paper, [PopupLayout] a pop-up book's scenes), a part beside it setting the layout up first ([member
+## TypesetPages.typeset_in]: a session's hand). The spoken words are matched onto the printed ones as they arrive ([WordMatch]):
+## where the reading is ([method TypesetPages.reading]) and when each printed word was said. It shows the words itself, so the
+## karaoke line is hidden ([method bind_captions] answers true).
 ##
 ## Pages a part beside it lays out itself (the part that answers `book_layout`: a page of frames, [FramedScenesPart]) are
 ## that part's, never typeset: they print no words, so the karaoke line stays.
@@ -224,7 +224,7 @@ func _ensure_layout() -> void:
 	print("ghost: book typeset - %d pages, %d words" % [lay.pages.size(), lay.words.size()])
 
 
-## The layout its row names (`layout`), set up by the part that answers `book_typeset_in` (a session's hand).
+## The layout its row names (`layout`), set up by a part beside it ([member TypesetPages.typeset_in]: a session's hand).
 func _make_layout() -> BookLayout:
 	var lay: BookLayout
 	var name := String(setting("layout"))
@@ -239,9 +239,7 @@ func _make_layout() -> BookLayout:
 			push_error("BookPagesPart: \"%s\" is no typeset layout (print, hand, popup)" % name)
 			lay = BookLayout.new()
 	lay.citations = citations_how()
-	var by := _answer("book_typeset_in")
-	if by != null:
-		by.call("book_typeset_in", lay)
+	pages.typeset_in.call(lay)
 	return lay
 
 

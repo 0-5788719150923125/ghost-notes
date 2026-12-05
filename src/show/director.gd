@@ -452,7 +452,7 @@ func set_cameras(list: Array) -> void:
 ## Choose the notebook's handwriting (see [member hand]). Takes effect at once: the notebook
 ## re-typesets in the new hand.
 func set_hand(key: String) -> void:
-	var k := key if (key == "random" or HandLayout.HANDS.has(key)) else "kalam"
+	var k := key if (key == "random" or PageHands.ROWS.has(key)) else "kalam"
 	if k == hand:
 		return
 	hand = k
@@ -671,7 +671,7 @@ func _load_pacing(given: ConfigFile = null) -> void:
 	camera_follow = CameraFollow.sanitize(read.call("camera_follow", {}))
 	cameras = Cameras.sanitize(read.call("cameras", []))
 	var h := String(read.call("hand", "kalam"))
-	hand = h if (h == "random" or HandLayout.HANDS.has(h)) else "kalam"
+	hand = h if (h == "random" or PageHands.ROWS.has(h)) else "kalam"
 	intro_hold = clampf(float(read.call("intro", intro_hold)), INTRO_MIN, INTRO_MAX)
 	outro_hold = clampf(float(read.call("outro", outro_hold)), OUTRO_MIN, OUTRO_MAX)
 	focus_in = clampf(float(read.call("focus", focus_in)), 0.0, FOCUS_MAX)

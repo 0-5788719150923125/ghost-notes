@@ -1,24 +1,24 @@
 extends RefCounted
-class_name CardsSet
+class_name TableSet
 
-## CardsSet - a card table's things as a set generator ([constant SetPart.GENERATORS] `table`): each thing of the set dresser's
+## TableSet - a card table's things as a set generator ([constant SetPart.GENERATORS] `table`): each thing of the set dresser's
 ## table built ([method Props.build]; one draped over the table's edge built in its space) and stood round the cards off the tree
-## - the deck box first, where the deck would be, then the rest by the one layout engine ([method CardsThings.place]:
+## - the deck box first, where the deck would be, then the rest by the one layout engine ([method TableThings.place]:
 ##   [LayoutPlacer]
 ## by the recipe `data/layouts/table.json` - written where it stands, else in its zone with its group, resting on another where
 ## it says). What placing reads of the table is handed in, never asked of it:
 ##
-##   spec     the table, made safe ([method CardsLook.sanitize_table]): its `things`, `materials`, `layers`, `assembly`
+##   spec     the table, made safe ([method TableLook.sanitize_table]): its `things`, `materials`, `layers`, `assembly`
 ##   seed     the episode's number (each thing drawn with it and its place)
-##   plan     the episode's plan ([CardsPlan]: the cards' slots, the deck, the eye)
+##   plan     the episode's plan ([TablePlan]: the cards' slots, the deck, the eye)
 ##   top, top_o, fov, root, heat, breathe   the table's top and its outline, the eye's lens, the node things stand under, how
-##            hot the cloth is lit at a point, a breath for a long loop ([member CardsThings.plan] and the rest)
+##            hot the cloth is lit at a point, a breath for a long loop ([member TableThings.plan] and the rest)
 ##   stand_first   how the deck box stands (`func(things, built, placer)`, the card table's own, [DeckBox]): none, nothing first
-##   placer   the [CardsThings] to place with (the table's own, which lights each after, [method CardsThings.dress_placed]);
+##   placer   the [TableThings] to place with (the table's own, which lights each after, [method TableThings.dress_placed]);
 ##            none, one made here
 ##
-## `{root, things: [{key, role, made}], placer}`: each thing that stood by its name, `made` its build placed under `root`; handed
-## no `spec`, nothing.
+## `{root, things: [{key, role, made}], placer, ground, floor}`: each thing that stood by its name, `made` its build placed under
+## `root`; `ground` the top they stand on and `floor` how high the floor past its edge is ([Resting]); handed no `spec`, nothing.
 ##
 ## Test: tests/world/table_place_check.gd, tests/world/written_place_check.gd (the table's things, stood by it).
 
@@ -26,10 +26,10 @@ static func generate(inputs: Dictionary, _told: Dictionary) -> Dictionary:
 	# (handed no table - a format's set listed or pictured with nothing to stand it from: nothing stands)
 	if not (inputs.get("spec") is Dictionary):
 		var none := Node3D.new()
-		return {"root": none, "things": [], "placer": null}
+		return {"root": none, "things": [], "placer": null, "ground": []}
 	var spec: Dictionary = inputs["spec"]
 	var seed := int(inputs["seed"])
-	var tt: CardsThings = inputs.get("placer") if inputs.get("placer") is CardsThings else CardsThings.new()
+	var tt: TableThings = inputs.get("placer") if inputs.get("placer") is TableThings else TableThings.new()
 	tt.plan = inputs["plan"]
 	tt.top = inputs["top"]
 	tt.top_o = inputs["top_o"]
@@ -64,4 +64,15 @@ static func generate(inputs: Dictionary, _told: Dictionary) -> Dictionary:
 		out.append({"key": String((things[i] as Dictionary).get("name", "")),
 			"role": String((things[i] as Dictionary).get("name", "")),
 			"made": built[i]})
-	return {"root": tt.root, "things": out, "placer": tt}
+	return {"root": tt.root, "things": out, "placer": tt, "ground": ground_of(tt.top, tt.top_o), "floor": -Tables.HIGH}
+
+
+## How many points round its edge a table's top is drawn with as ground ([method ground_of]).
+const GROUND_RAYS := 48
+
+
+## The top a card table's things stand on ([Resting]): [param top] (its outline [param top_o]) at the cloth's height, as thick as
+## it is built; the floor is [constant Tables.HIGH] under it.
+static func ground_of(top: Dictionary, top_o: Dictionary) -> Array:
+	return [{"name": "the table", "y": 0.0, "outline": Tables.edge_points(top_o, GROUND_RAYS),
+		"thick": float(top.get("thickness", 4.0)) * 0.01}]

@@ -82,7 +82,7 @@ func _layout(with_images: bool, strokes := false) -> HandLayout:
 	var l := HandLayout.new()
 	l.hand = "kalam"
 	l.hand_seed = 7
-	l.body_fs = int(HandLayout.HANDS["kalam"]["size"])
+	l.body_fs = int(PageHands.ROWS["kalam"]["size"])
 	if strokes:
 		l.advance_of = BookHandPart.advance_in("kalam")
 	var doc := DOC if with_images else Manuscript.strip_frontmatter(DOC)
@@ -174,7 +174,7 @@ func _check_one_print_size() -> void:
 		var l := HandLayout.new()
 		l.hand = "kalam"
 		l.hand_seed = 7
-		l.body_fs = int(HandLayout.HANDS["kalam"]["size"])
+		l.body_fs = int(PageHands.ROWS["kalam"]["size"])
 		var px := Vector2(1024, 1536) if portrait else Vector2(1536, 1024)
 		l.build(DOC, func(_k: String) -> Vector2: return px, "Station Notes")
 		for pg in l.pages:
@@ -303,7 +303,7 @@ func _check_headings_are_read() -> void:
 		if lay is HandLayout:
 			lay = HandLayout.new()
 			lay.hand = "kalam"
-			lay.body_fs = int(HandLayout.HANDS["kalam"]["size"])
+			lay.body_fs = int(PageHands.ROWS["kalam"]["size"])
 		lay.build(doc, func(_k: String) -> Vector2: return Vector2.ZERO, "Title Words")
 		# the title is read aloud first, so it is the first thing the reading can follow
 		_ok(lay.words.size() > 1 and String(lay.words[0]["norm"]) == "title"
@@ -347,9 +347,9 @@ func _check_inks() -> void:
 	subs.document = {"source": doc, "inks": {"Angel": "blue", "Ryan": "red"}}
 	(nb.part(BookPagesPart) as BookPagesPart).pages.subs = subs
 	pd.drawing.ink = HandLayout.INKS["black"]
-	_ok(pd._ink_for({"speaker": "Angel"}) == HandLayout.INKS["blue"]
-		and pd._ink_for({"speaker": "Ryan"}) == HandLayout.INKS["red"]
-		and pd._ink_for({"speaker": Manuscript.NARRATOR}) == HandLayout.INKS["black"],
+	_ok(pd.drawing.ink_for.call({"speaker": "Angel"}) == HandLayout.INKS["blue"]
+		and pd.drawing.ink_for.call({"speaker": "Ryan"}) == HandLayout.INKS["red"]
+		and pd.drawing.ink_for.call({"speaker": Manuscript.NARRATOR}) == HandLayout.INKS["black"],
 		"a speaker is not written in the ink the document names for it")
 	subs.free()
 	nb.free()
@@ -358,10 +358,10 @@ func _check_inks() -> void:
 ## Every hand writes on every rule: consecutive lines of one paragraph are one rule apart, in each hand.
 func _check_single_spaced() -> void:
 	var para := "word ".repeat(120)
-	for h in HandLayout.HANDS:
+	for h in PageHands.ROWS:
 		var l := HandLayout.new()
 		l.hand = h
-		l.body_fs = int(HandLayout.HANDS[h]["size"])
+		l.body_fs = int(PageHands.ROWS[h]["size"])
 		l.build(para, func(_k: String) -> Vector2: return Vector2.ZERO, "")
 		var ys: Array = []
 		for w in l.words:
@@ -380,7 +380,7 @@ func _check_heading_kept_with_text() -> void:
 	for lay in [BookLayout.new(), HandLayout.new()]:
 		if lay is HandLayout:
 			lay.hand = "caveat"
-			lay.body_fs = int(HandLayout.HANDS["caveat"]["size"])
+			lay.body_fs = int(PageHands.ROWS["caveat"]["size"])
 		lay.build(doc, func(_k: String) -> Vector2: return Vector2(1536, 1024), "T")
 		var stranded := 0
 		for i in lay.words.size():
@@ -459,7 +459,7 @@ func _check_clip_sides() -> void:
 func _check_hand_drift() -> void:
 	var l := HandLayout.new()
 	l.hand = "kalam"
-	l.body_fs = int(HandLayout.HANDS["kalam"]["size"])
+	l.body_fs = int(PageHands.ROWS["kalam"]["size"])
 	l.build("word ".repeat(40), func(_k: String) -> Vector2: return Vector2.ZERO, "")
 	var ys := {}
 	var rules := {}

@@ -483,7 +483,7 @@ func move_at(u: float) -> Dictionary:
 			t0 = float(p["t0"]) + float(p["dur"]) + float(p["pause"])
 			last = String(p["kind"])
 		# the run's kind: weighted, never the same as the last run, no second wash, no wash first -
-		# and a jumper's wash held back until its time ([method CardsPlan.hold_wash])
+		# and a jumper's wash held back until its time ([method TablePlan.hold_wash])
 		var held_back := format._plan.wash_held and not washed
 		var total := 0.0
 		var pool: Array = []

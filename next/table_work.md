@@ -2,7 +2,7 @@
 
 **Status.** Built: working parts on things (joints, points, states, what they run and emit), the motion laws (`Motions.LAWS`),
 acts cued by the reading, the puppeteer and its tools, beats and shows with no cards, written cards, heat and `drink`, and the
-creatures heard. What is in things is next/table_physics.md; moving the act engine off `CardsWork` onto the generic `Work` is
+creatures heard. What is in things is next/table_physics.md; moving the act engine off `WorkActs` onto the generic `Work` is
 next/formats_as_data.md ("Order", Table). Awaited from the author: a real episode of The Quiet Crucible watched, a drink a real
 puppeteer wrote, and the creatures by ear.
 

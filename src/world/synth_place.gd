@@ -308,7 +308,7 @@ func _block() -> void:
 	_limit = lim
 	_gain0 = _gain
 	_n += Soundscape.CR
-	# On a worker, a breath now and then: GDScript calls in a tight worker loop can starve the main thread (CardsPart._breathe).
+	# On a worker, a breath now and then: GDScript calls in a tight worker loop can starve the main thread (TableState.breathe).
 	if (_n / Soundscape.CR) % 16 == 0 and OS.get_thread_caller_id() != OS.get_main_thread_id():
 		OS.delay_usec(0)
 

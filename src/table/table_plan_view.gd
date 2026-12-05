@@ -2,7 +2,7 @@ extends Control
 class_name TablePlanView
 
 ## TablePlanView - the table from above, to move things on (next/editing.md step 7). The set dresser's blueprint of the table
-## standing ([method CardsPart.blueprint]: the top, where the cards go, gray where the camera does not see, each thing's foot),
+## standing ([method TablePart.blueprint]: the top, where the cards go, gray where the camera does not see, each thing's foot),
 ## drawn to fit; a click on a thing's foot picks it ([signal picked]) and a drag moves it ([signal moved]: where it would stand
 ## now, in centimeters from the middle of the reading - a thing's `at`). Nothing is written here: the owner writes the table, and
 ## the table stands with it the next time it is set. A thing moved is drawn where it was put until then.
@@ -12,7 +12,7 @@ signal picked(thing: String)
 ## A thing was dragged to stand with its middle at [param at_cm] (a thing's `at`, centimeters from the middle of the reading).
 signal moved(thing: String, at_cm: Vector2)
 
-## The blueprint shown ([method CardsThings.blueprint]).
+## The blueprint shown ([method TableThings.blueprint]).
 var data := {}
 ## The thing picked, "" for none: drawn ringed.
 var selected := ""

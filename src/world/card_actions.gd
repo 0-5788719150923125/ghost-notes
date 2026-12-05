@@ -4,7 +4,7 @@ class_name CardActions
 ## CardActions - the verbs a card show performs at the table, as one registry (next/notes.md step 9, "Actions are a
 ## registry"). Each verb declares what it takes (which card), whether a reading's marks write it or it is performed
 ## between them, the rest the voice takes for it, whether it brings a card up to be shown or puts the shown one down
-## first, and the moments it makes (what the air can burst on, [constant CardsLook.MOMENTS]) - declared, not branched
+## first, and the moments it makes (what the air can burst on, [constant TableLook.MOMENTS]) - declared, not branched
 ## on. CardReading's marks and rests and the table's schedule read it; a new verb is an entry here and its pose where
 ## the table draws it.
 ##
@@ -53,7 +53,7 @@ const LINGER := 2.0
 ## A card turned where it lies: a quarter turn (tap, untap), or over (flip).
 const TURN := 0.9
 const FLIP := 1.2
-## Work begins ([CardsWork], next/table_work.md): the card on display goes down and its beat's work starts as the voice
+## Work begins ([WorkActs], next/table_work.md): the card on display goes down and its beat's work starts as the voice
 ## goes on, so its rest is only the moment it takes to begin.
 const WORK_LEAD := 0.4
 ## A show with no cards begins: only the moment it takes, as the shuffle's.

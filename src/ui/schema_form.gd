@@ -27,7 +27,7 @@ class_name SchemaForm
 ## moved. `color` is a picker, written `#rrggbb` once it closes; `ref` a choice among the names the context lists under
 ## the field's `of` (an actor, a thing, a point), "" unsetting it. A `choice` picks among its `options`, listed on the row (its
 ## owner fills them in from their table where they are another's: [method Surroundings.fields_of], [method
-## CardsRows.part_fields]); its `labels` name its options where they say more than the key, and its `tips` say each on hover.
+## TableRows.part_fields]); its `labels` name its options where they say more than the key, and its `tips` say each on hover.
 ##
 ## A card's settings are a bound form ([method bound]): a const of rows, each naming a type in `data/types.json` and writing only
 ## its own overrides, read and written through its owner's two callables, so a card holds no control of its own. Rows are drawn in

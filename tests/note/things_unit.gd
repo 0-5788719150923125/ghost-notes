@@ -16,6 +16,10 @@ extends "res://tests/unit_case.gd"
 ## the desk's `turns`, `places` and `sizes` under the Format block's parts, beside what the block holds, and made where it has
 ## none - and leaves a block whose maps it sets nothing of as it is (the control). An older block's maps are handed to each thing
 ## that has none of its own (the control: one that has keeps it).
+##
+## A thing's place in a studio (`moved`): a map of a whole facet lays each thing's block by name (the set's `places`), a value
+## past its bounds held and one as made left out; an older map hands each property to a thing that sets none of it (the control:
+## the camera's own height kept), a name with no block and a property of no facet's left out.
 
 var _fails := 0
 
@@ -62,6 +66,7 @@ func _run() -> void:
 	_ok(t.maps_of("environment") == {"lights": {"lamp": 0.5}, "flicker": {}, "heard": {"radio": 0.25}},
 		"a scene reads each thing's light and loudness by name (%s)" % str(t.maps_of("environment")))
 	_placed()
+	_moved()
 	var lamp := Facets.fields("light", {"key": "lamp"})
 	var candle := Facets.fields("light", {"key": "candle", "burns": true})
 	_ok(candle.has("light.strength") and candle.has("light.flicker") and not (candle["light.flicker"] as Dictionary).has("when"),
@@ -116,3 +121,24 @@ func _placed() -> void:
 	_ok(old.capture() == {"mug": {"placed": {"turn": 45.0}}, "pen": {"placed": {"turn": 10.0, "at": [0.0, 0.1]}}},
 		"an older block's maps handed to each thing, one entry a thing - the mug's own turn kept (the control) (%s)"
 			% str(old.capture()))
+
+
+## A thing's place in a studio, and the map of whole blocks a show reads it by name in.
+func _moved() -> void:
+	var t := Things.new()
+	t.set_value("camera", "moved", "y", 4.0)
+	t.set_value("camera", "moved", "x", 500.0)
+	t.set_value("camera", "moved", "scale", 1.0)
+	t.set_value("lamp", "light", "strength", 0.5)
+	_ok(t.facet_block("camera", "moved") == {"y": 4.0, "x": 150.0} and t.blocks_by_name("moved") == {"camera": {"y": 4.0,
+		"x": 150.0}}, "a place past its bounds is held, a size of 1 is its own (%s)" % str(t.blocks_by_name("moved")))
+	var doc := t.laid({"parts": {"set": {"makes": {"camera": {"kept": "box"}}}}})
+	_ok(doc["parts"]["set"] == {"makes": {"camera": {"kept": "box"}}, "places": {"camera": {"y": 4.0, "x": 150.0}}}
+		and t.maps_of("parts/set") == {"places": {"camera": {"y": 4.0, "x": 150.0}}},
+		"each thing's whole block laid by name, beside what the set's block holds (%s)" % str(doc))
+	_ok(not (Things.new().laid({"parts": {}})["parts"] as Dictionary).has("set"),
+		"the control: a store placing nothing leaves the set's block as it is")
+	t.take_maps("parts/set", {"places": {"camera": {"y": 9.0, "z": 2.0}, "tripod": {"turn": 20.0, "nope": 1.0}, "bag": "x"}})
+	_ok(t.blocks_by_name("moved") == {"camera": {"y": 4.0, "x": 150.0, "z": 2.0}, "tripod": {"turn": 20.0}},
+		"an older map hands each property to a thing that sets none of it - the camera's own height kept (the control) (%s)"
+			% str(t.blocks_by_name("moved")))

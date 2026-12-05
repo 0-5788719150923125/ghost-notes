@@ -1,6 +1,6 @@
 extends SceneTree
 
-## The test of work at the table ([Motions], [CardsWork], [Formula]; next/table_work.md), with no renderer.
+## The test of work at the table ([Motions], [WorkActs], [Formula]; next/table_work.md), with no renderer.
 ##
 ##   godot --headless --path . --script res://tests/world/table_work_check.gd
 ##
@@ -40,9 +40,9 @@ func _run() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
-## A format with no stage, as far as [CardsWork] reads one: its root, its still air, its plan.
-static func _format() -> CardsPart:
-	var m := CardsPart.made()
+## A format with no stage, as far as [WorkActs] reads one: its root, its still air, its plan.
+static func _format() -> TablePart:
+	var m := TablePart.made()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
@@ -51,7 +51,7 @@ static func _format() -> CardsPart:
 
 
 ## [param spec] built and stood on [param m] at [param at] (meters, the table's space): `{node, built, thing}`.
-static func _stand(m: CardsPart, spec: Dictionary, name: String, at: Vector3, seed := 5) -> Dictionary:
+static func _stand(m: TablePart, spec: Dictionary, name: String, at: Vector3, seed := 5) -> Dictionary:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:
@@ -418,11 +418,11 @@ func _clock_law() -> bool:
 
 ## A mortar off to the left, its pestle its own part (as the first real set dresser built one): [param laid] -
 ## after the grinding the pestle is laid down on the table beside it, rather than left in the bowl.
-func _bench(laid: bool) -> CardsPart:
+func _bench(laid: bool) -> TablePart:
 	var m := _format()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	m._plan.cam_base = CardsLook.sample_layout(rng)["camera"]
+	m._plan.cam_base = TableLook.sample_layout(rng)["camera"]
 	m._plan.cards_from = "none"
 	var spec := _mortar_spec()
 	var mortar: Dictionary = (spec["things"] as Array)[0]
@@ -751,11 +751,11 @@ static func _slow_words(parse: Dictionary) -> Array:
 
 
 ## The bench [method _live_words] works: a mortar with its pestle lying apart in a corner of it, and a jar.
-func _reading_bench() -> CardsPart:
+func _reading_bench() -> TablePart:
 	var m := _format()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	m._plan.cam_base = CardsLook.sample_layout(rng)["camera"]
+	m._plan.cam_base = TableLook.sample_layout(rng)["camera"]
 	m._plan.cards_from = "none"
 	var spec := _mortar_spec()
 	var mortar: Dictionary = (spec["things"] as Array)[0]
@@ -803,7 +803,7 @@ func _live_words() -> bool:
 	var parse := CardReading.parse(script)
 	var spoken: PackedStringArray = parse["spoken"]
 	var words := _slow_words(parse)
-	var plan := CardsPlan.new()
+	var plan := TablePlan.new()
 	plan.parse = parse
 	plan.hold = 1.0
 	var est := plan.estimated_times(spoken.size())
@@ -822,7 +822,7 @@ func _live_words() -> bool:
 		var next := 0
 		if mode == "known":
 			f.extend(words)
-			m.format.part_by("beats").place(m._work, f.place(parse["actions"], 1.0, CardsPart.LEAD, CardsPart.TAIL), parse,
+			m.format.part_by("beats").place(m._work, f.place(parse["actions"], 1.0, TablePart.LEAD, TablePart.TAIL), parse,
 				f.said0, f.said1, est,
 				0.0)
 		var last := {}
@@ -850,7 +850,7 @@ func _live_words() -> bool:
 						if s0[i] == ReadingFollower.NO_TIME:
 							s0[i] = est[i]
 							s1[i] = est[i] + 0.4
-				m.format.part_by("beats").place(m._work, f.place(parse["actions"], 1.0, CardsPart.LEAD, CardsPart.TAIL), parse,
+				m.format.part_by("beats").place(m._work, f.place(parse["actions"], 1.0, TablePart.LEAD, TablePart.TAIL), parse,
 					s0, s1, est, t)
 			m._work.tick(t)
 			var nodes: Array = (m._work.things as Array).map(func(th: Dictionary) -> Node3D: return th["node"])

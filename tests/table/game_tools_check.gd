@@ -377,26 +377,60 @@ func _steps() -> void:
 	_check(not not_game.steps().has("prep"), "the control: a show with no game has none of this")
 
 
-## A sticker book (next/tabletop.md): `picture` takes a set and its cast in poses, refused in words where something new has no
-## looks; the session lists each set, character, pose and thing as a step of its own, a pose made from its character's model (a
-## model painted again leaves its poses stale, control: a set painted again leaves them fresh), and no whole page or figure's
-## picture; every sticker prompt renders whole, on its flat ground, and a pose says its model goes with it. The speaking drawing
-## (StickerPoses.SPEAK) is the model again with its mouth alone changed, never offered to the game master; control: any other
-## pose is drawn anew from the model.
+## A sticker book (next/tabletop.md): `picture` takes a set and its cast in the stand-in's poses, refused in words where something
+## new has no looks or a pose is none of them (control: a stand-in's pose is shown); the session lists each set, character and
+## thing as a step of its own, and each character's poses as one step (`poses:K`) made from its model and the script, the poses
+## its pages stand it in, standing first, each once - no whole page or figure's picture. A night made before banks lists each of
+## its sticker poses as a step (control), a pose made from its character's model (a model painted again leaves its poses stale,
+## control: a set painted again leaves them fresh); every sticker prompt renders whole, on its flat ground, and a pose says its
+## model goes with it. The speaking drawing (StickerPoses.SPEAK) is the model again with its mouth alone changed, never offered to
+## the game master; control: any other pose is drawn anew from the model.
 func _stickers() -> void:
 	var t := _tools("4")
 	var tool: Dictionary = {}
 	for d in t.list_tools():
 		if String((d as Dictionary)["name"]) == "picture":
 			tool = d
-	_check(String(tool.get("description", "")).contains("face_shock") and String(tool.get("description", "")).contains("lines"),
+	_check(String(tool.get("description", "")).contains("explain_both") and String(tool.get("description", "")).contains("lines"),
 		"the game master is told every pose and effect")
 	_check((await _call(t, "picture", {"set": "The Barn", "cast": []})).has("error"), "a new set without its looks is refused")
-	var shown := await _call(t, "picture",
+	var marks := t.items.size()
+	var danced := await _call(t, "picture",
 		{"set": "The Barn", "looks": "a dark barn",
 		"cast": [{"who": "Bea", "pose": "shock", "looks": "a tall woman", "height": 180}], "close": "Bea"})
+	_check(danced.has("error") and String(danced.get("text", "")).contains("explain_both") and t.items.size() == marks,
+		"a pose that is none of the stand-in's is refused, saying them, and nothing is shown: %s" % danced.get("text", ""))
+	var shown := await _call(t, "picture",
+		{"set": "The Barn", "looks": "a dark barn",
+		"cast": [{"who": "Bea", "pose": "point", "looks": "a tall woman", "height": 180}], "close": "Bea"})
 	_check(not shown.has("error") and String((t.items.back() as Dictionary).get("mark", "")) == "picture",
-		"a picture is shown, its mark where it happened: %s" % shown.get("text", ""))
+		"control: a stand-in's pose is shown, its mark where it happened: %s" % shown.get("text", ""))
+	var banked := TableEpisode.open("game-check", 91)
+	banked.write_json("plan",
+		{"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}]}, "look": {}})
+	banked.write_json("game",
+		{"sets": [{"name": "The Barn", "looks": "a dark barn"}],
+		"cast": [{"name": "Bea", "looks": "a tall woman", "height": 180.0}], "poses": [], "things": [], "figures": [],
+		"pages": [{"name": "", "set": "The Barn", "cast": [{"who": "Bea", "pose": "point"}], "fx": []},
+			{"name": "", "set": "The Barn", "cast": [{"who": "Bea", "pose": "shrug"}, {"thing": "A Cake"}], "fx": []},
+			{"name": "", "set": "The Barn", "cast": [{"who": "Bea", "pose": "point"}], "fx": []}]})
+	var bsteps := banked.steps()
+	_check(bsteps.has("poses:1") and not bsteps.has("image:pose:1") and bsteps.has("image:model:1"),
+		"a night gathered now paints each character's poses as one step: %s" % str(bsteps))
+	_check(banked.needs("poses:1").has("image:model:1") and banked.needs("poses:1").has("script"),
+		"made from its model and the script")
+	_check(Array(banked.poses_for(1)) == ["stand", "point", "shrug"],
+		"the poses its pages stand it in, standing first, each once: %s"
+		% str(banked.poses_for(1)))
+	# ...and every step the producer makes is a row the Episode card shows (control: a step there is none of is no row)
+	var card: GDScript = load("res://src/table/episode_card.gd")
+	var rows: Dictionary = card.get_script_constant_map()["STEPS"]
+	var rowless: Array = []
+	for st: Variant in StepGraph.STEPS:
+		if not rows.has(String(card.call("kind_of", String(st)))):
+			rowless.append(st)
+	_check(rowless.is_empty() and not rows.has(String(card.call("kind_of", "nothing:2"))),
+		"every step the producer makes has its row on the Episode card: %s" % str(rowless))
 	var ep := TableEpisode.open("game-check", 90)
 	ep.write_json("plan",
 		{"game": true, "staging": {"source": "none"}, "spread": {"positions": [{"name": "Part 1"}]}, "look": {}})
@@ -408,7 +442,8 @@ func _stickers() -> void:
 		"pages": [{"name": "", "set": "The Barn", "cast": [{"who": "Bea", "pose": "shock"}], "fx": []}]})
 	var steps := ep.steps()
 	for st in ["image:set:1", "image:model:1", "image:pose:1", "image:thing:1"]:
-		_check(steps.has(st), "a sticker book paints %s: %s" % [st, str(steps)])
+		_check(steps.has(st), "a night made before banks paints %s: %s" % [st, str(steps)])
+	_check(not steps.has("poses:1"), "control: and no bank's poses")
 	_check(not steps.has("image:page:1") and not steps.has("image:figure:1"), "and no whole page, nor a figure's own picture")
 	_check(ep.needs("image:pose:1").has("image:model:1"), "a pose is made from its character's model")
 	_check(ep.painted_of("image:pose:1").ends_with("painted/pose_1.png"),

@@ -1,6 +1,6 @@
 extends SceneTree
 
-## A written card ([constant CardsLook.FRAMES] `written`; for a box of recipe cards), with no renderer: what is laid out, measured
+## A written card ([constant TableLook.FRAMES] `written`; for a box of recipe cards), with no renderer: what is laid out, measured
 ## in the fonts it is set in.
 ##
 ##   godot --headless --path . --script res://tests/world/written_card_check.gd
@@ -49,16 +49,16 @@ func _run() -> void:
 static func _written(extra := {}) -> Dictionary:
 	var frame := {"style": "written", "stock": "#f4efe2", "ink": "#2a2a6a", "accent": "#c0392b"}
 	frame.merge(extra, true)
-	return CardsLook.sanitize_look({"card_size": "index", "frame": frame})
+	return TableLook.sanitize_look({"card_size": "index", "frame": frame})
 
 
 func _sideways() -> void:
 	var look := _written()
-	var size := CardsLook.card_size(look)
+	var size := TableLook.card_size(look)
 	_ok(size.x > size.y, "an index card is not held sideways: %s" % size)
 	var px := CardFaces.face_px(look)
 	_ok(px.y == CardFaces.WRITTEN_PX and px.x > px.y, "a written index card's face is %s pixels" % px)
-	var tall := CardsLook.sanitize_look({"card_size": "large"})
+	var tall := TableLook.sanitize_look({"card_size": "large"})
 	_ok(CardFaces.face_px(tall) == CardFaces.FACE_PX, "a tall card's face changed: %s" % CardFaces.face_px(tall))
 
 
@@ -69,9 +69,9 @@ func _look() -> void:
 	_ok(String(f["ornament"]) == "none", "a written card kept an ornament")
 	var odd: Dictionary = _written({"hand": "copperplate", "ruling": "dotted"})["frame"]
 	_ok(String(odd["hand"]) == "neat" and String(odd["ruling"]) == "ruled", "unknown choices were not the defaults: %s" % odd)
-	var st := CardsLook.staging_of({"look": {"frame": {"style": "Written"}}, "staging": {"source": "box", "text": "booklet"}})
+	var st := TableLook.staging_of({"look": {"frame": {"style": "Written"}}, "staging": {"source": "box", "text": "booklet"}})
 	_ok(String(st["text"]) == "front", "a written card's text is \"%s\", not its front" % st["text"])
-	var plain := CardsLook.staging_of({"look": {"frame": {"style": "line"}}, "staging": {"source": "deck", "text": "booklet"}})
+	var plain := TableLook.staging_of({"look": {"frame": {"style": "line"}}, "staging": {"source": "deck", "text": "booklet"}})
 	_ok(String(plain["text"]) == "booklet", "the control: a card that is not written lost its booklet")
 
 
@@ -157,7 +157,7 @@ func _designer() -> void:
 	_ok(said.contains("\"writing\"") and not said.contains("\"booklet\"") and not said.contains("\"art\"")
 		and not said.contains("ILLUSTRATION"),
 		"a written card's designer is not asked for its writing alone:\n%s" % said.right(600))
-	var p: Dictionary = TablePrompts.designer("The Quiet Crucible", "", CardsLook.sanitize_look({"frame": {"style": "line"}}),
+	var p: Dictionary = TablePrompts.designer("The Quiet Crucible", "", TableLook.sanitize_look({"frame": {"style": "line"}}),
 		card, false, [], "front")
 	_ok(String(p["prompt"]).contains("\"booklet\"") and String(p["prompt"]).contains("\"art\"")
 		and not String(p["prompt"]).contains("\"writing\""),

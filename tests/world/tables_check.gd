@@ -76,7 +76,7 @@ func _vocabulary() -> void:
 			return side / sqrt(2.0) >= (float(under.get_string(1)) + float(under.get_string(2))) * 0.5 - 0.5
 		_ok(reach.call(float(under.get_string(3))), "a diamond of the side told does not cover the cards' stretch")
 		_ok(not reach.call(float(under.get_string(3)) * 0.95), "control: a diamond 5% smaller covers the stretch too")
-	var p := TablePrompts.set_dresser("Show", "brief", {"look": {"candles": 1}}, 7, CardsLook.headroom(7), [], true, 30, [], "",
+	var p := TablePrompts.set_dresser("Show", "brief", {"look": {"candles": 1}}, 7, TableLook.headroom(7), [], true, 30, [], "",
 		["a round top of oak, 120 cm across"])
 	var prompt := String(p["prompt"])
 	_ok(prompt.contains(Tables.describe()), "the set dresser is told the table's vocabulary")
@@ -115,7 +115,7 @@ func _made_safe() -> void:
 	_ok(float(((deep["layers"] as Array)[0]["relief"] as Dictionary)["depth"]) == Tables.RELIEF_MOST,
 		"a relief is no deeper than %d mm" % int(Tables.RELIEF_MOST))
 	# the default table when the set dresser wrote neither
-	var old := CardsLook.sanitize_table({"things": []}, {})
+	var old := TableLook.sanitize_table({"things": []}, {})
 	var ot: Dictionary = old["top"]
 	_ok(ot["shape"] == "rect" and ot["size"] == [190.0, 85.0], "no top is the old 190 x 85 table (%s)" % str(ot["size"]))
 	var ol: Array = old["layers"]
@@ -126,8 +126,8 @@ func _made_safe() -> void:
 	_ok(((o["center"] as Vector2) - CardPositions.CLOTH_MIDDLE).length() < 1e-6
 		and (o["half"] as Vector2).is_equal_approx(CardPositions.CLOTH * 0.5),
 		"...lying exactly where the old cloth lay")
-	_ok((CardsLook.sanitize_table({"layers": []}, {})["layers"] as Array).is_empty(), "`layers: []` is a bare top")
-	var painted := CardsLook.sanitize_table({"top": {"material": "painting"}, "layers": []}, {})
+	_ok((TableLook.sanitize_table({"layers": []}, {})["layers"] as Array).is_empty(), "`layers: []` is a bare top")
+	var painted := TableLook.sanitize_table({"top": {"material": "painting"}, "layers": []}, {})
 	_ok(String((painted["top"] as Dictionary)["material"]) == "painting"
 		and String(((painted["top"] as Dictionary)["relief"] as Dictionary)["kind"]) == "painting",
 			"the painting can be the top, its detail its relief")
@@ -141,7 +141,7 @@ func _holds_cards() -> void:
 	var out := 0
 	var worst := 0.0
 	for seed in range(1, 301):
-		var lay := CardsLook.layout_of(seed)
+		var lay := TableLook.layout_of(seed)
 		for n in range(1, 11):
 			var rng := RandomNumberGenerator.new()
 			rng.seed = seed * 31 + n
@@ -197,7 +197,7 @@ func _outlines() -> void:
 	# a card off a round top is refused once the top is known, and kept without it
 	var round := Tables._sanitize_top({"shape": "round", "size": [10]}, {}, [], PackedStringArray())
 	var seed := 11
-	var lay := CardsLook.layout_of(seed)
+	var lay := TableLook.layout_of(seed)
 	# a card at the back left, inside the cloth and the frame but past a round top's curve
 	var probe := {}
 	for x in range(-50, 0, 2):
@@ -255,7 +255,7 @@ func _drape() -> void:
 		* float(Tables.MAX_LAYERS - 3) < Tables.LAYERS_UNDER,
 		"layers stack upward, all under where a card rests")
 	_ok((built["painted"] as Array).is_empty(), "no surface takes the painting when none asks for it")
-	var with_painting := Tables.build(CardsLook.sanitize_table({}, {}), 5)
+	var with_painting := Tables.build(TableLook.sanitize_table({}, {}), 5)
 	_ok((with_painting["painted"] as Array).size() == 1, "the old table's cloth takes the painting")
 	node.free()
 	(with_painting["node"] as Node).free()

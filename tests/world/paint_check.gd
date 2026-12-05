@@ -2391,7 +2391,7 @@ func _put_back() -> bool:
 ## own shape; the foundation too, whole, by the corner's own dabs. Control: with no picture, the same design is laid as its shapes
 ## say.
 func _picture() -> bool:
-	var made_of := func(with_picture: bool) -> CardsPart:
+	var made_of := func(with_picture: bool) -> TablePart:
 		var m := _format()
 		var spec := station()
 		# (...a face of a skin's tone, as the show's: the station's bisque is all but the white, and a foundation of it has
@@ -2426,7 +2426,7 @@ func _picture() -> bool:
 				"tracks": [{"thing": "flat jar", "part": "flat", "law": "paint", "on": "mask", "paint": ["eye"],
 				"from": "black pot", "rinse": "water cup", "dry": "towel"}]}]}, 2)
 		return m
-	var m: CardsPart = made_of.call(true)
+	var m: TablePart = made_of.call(true)
 	var tp: WorkPaint = m._tw.paint
 	var items: Dictionary = tp.skins[0]["items"] if tp != null else {}
 	var base_made: Dictionary = (items.get("base", {}) as Dictionary).get("made", {})
@@ -2457,7 +2457,7 @@ func _picture() -> bool:
 		_ok(on_bar > 0.5 and beside >= 0.0 and beside < 0.15, "the brush laid %.2f on the black and %.2f on the white beside it"
 			% [on_bar, beside])
 	m._root3.free()
-	var mc: CardsPart = made_of.call(false)
+	var mc: TablePart = made_of.call(false)
 	var eye_c: Dictionary = (((mc._tw.paint.skins[0] as Dictionary)["items"] as Dictionary).get("eye",
 		{}) as Dictionary).get("made", {}) if mc._tw.paint != null else {}
 	_ok(not bool(eye_c.get("laid", false)) and not eye_c.is_empty(),
@@ -2466,7 +2466,7 @@ func _picture() -> bool:
 	return true
 
 
-static func _track_of(m: CardsPart, act: String) -> Dictionary:
+static func _track_of(m: TablePart, act: String) -> Dictionary:
 	for a in m._work.acts:
 		if String((a as Dictionary)["name"]) == act:
 			return ((a as Dictionary)["tracks"] as Array)[0]
@@ -2566,21 +2566,21 @@ static func _deepest(face: Dictionary, tp: WorkPaint, si: int, pts: PackedVector
 	return [worst, at]
 
 
-static func _format() -> CardsPart:
-	var m := CardsPart.made()
+static func _format() -> TablePart:
+	var m := TablePart.made()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
 	m._wind = {}
-	# ...and a lens, for the bursts a powder and a spray throw ([method CardsPart._air_stage])
+	# ...and a lens, for the bursts a powder and a spray throw ([method TablePart._air_stage])
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	m._plan.cam_base = CardsLook.sample_layout(rng)["camera"]
+	m._plan.cam_base = TableLook.sample_layout(rng)["camera"]
 	m._cam = Camera3D.new()
 	return m
 
 
-static func _stand(m: CardsPart, spec: Dictionary, name: String, at: Vector3, seed := 5) -> Dictionary:
+static func _stand(m: TablePart, spec: Dictionary, name: String, at: Vector3, seed := 5) -> Dictionary:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:
@@ -2600,7 +2600,7 @@ func _scheduled() -> bool:
 	var spec := station()
 	var at := {"mask": Vector3(0, 0, -0.06), "brush jar": Vector3(0.18, 0, 0.04), "sponge": Vector3(-0.16, 0, 0.08),
 		"white pot": Vector3(-0.09, 0, 0.12), "black pot": Vector3(0.09, 0, 0.12), "water cup": Vector3(0.22, 0, -0.06)}
-	var made := func(two_beats: bool) -> CardsPart:
+	var made := func(two_beats: bool) -> TablePart:
 		var m := _format()
 		for nm in at:
 			_stand(m, spec, nm, Vector3(Tables.ORIGIN.x, 0.0, Tables.ORIGIN.y) + (at[nm] as Vector3))
@@ -2621,13 +2621,13 @@ func _scheduled() -> bool:
 	var cues: Array = [{"name": "base", "si": 0}, {"name": "brow", "si": 1}]
 	var parse := {"actions": [action], "spoken": PackedStringArray(["one", "two", "three"]), "cues": cues}
 	var sched := [{"a": action, "t0": 2.0, "s": 1.0}]
-	var span_of := func(m: CardsPart, nm: String) -> Vector2:
+	var span_of := func(m: TablePart, nm: String) -> Vector2:
 		for r in m._work.runs:
 			if String((m._work.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]) == nm:
 				return Vector2(float(r["t0"]), float(r["t1"]))
 		return Vector2(INF, INF)
 	# begun, it keeps its length: placed under a guess at the word that cues the next act, then that word moved by a later plan
-	var m: CardsPart = made.call(false)
+	var m: TablePart = made.call(false)
 	_ok((m._work.acts as Array).size() == 2, "the scheduled paint acts were not kept: %s" % "; ".join(m._work.notes))
 	if (m._work.acts as Array).size() < 2:
 		return true
@@ -2643,7 +2643,7 @@ func _scheduled() -> bool:
 	_ok(absf(first.y - guess) < 0.05 and absf(later.y - first.y) < 0.01,
 		"a paint act begun moved its end with a later plan: %s, then %s (the next cue %.1f, then %.1f)"
 		% [first, later, guess, heard])
-	var fresh: CardsPart = made.call(false)
+	var fresh: TablePart = made.call(false)
 	fresh.format.part_by("beats").place(fresh._work, sched, parse, PackedFloat32Array([2.0, heard, heard + 60.0]),
 		PackedFloat32Array([2.5, heard + 0.5, heard + 60.5]), PackedFloat32Array(), 2.0)
 	_ok(absf((span_of.call(fresh, "base") as Vector2).y - heard) < 0.05,
@@ -2651,7 +2651,7 @@ func _scheduled() -> bool:
 		% [span_of.call(fresh, "base"), heard])
 	# one hand paints one thing at a time: the base, not hurried, runs on past its beat's words into the next beat, and the brow
 	# cued at that beat's first word waits for it. Control: what is not painted, cued at the same word, begins on it
-	var h: CardsPart = made.call(true)
+	var h: TablePart = made.call(true)
 	var a2 := {"kind": "work", "card": 2, "after": 1, "dur": 0.0}
 	var cues3: Array = [{"name": "base", "si": 0}, {"name": "splash", "si": 1}, {"name": "brow", "si": 1}]
 	h.format.part_by("beats").place(h._work, [{"a": action, "t0": 2.0, "s": 1.0}, {"a": a2, "t0": 5.0, "s": 1.0}],
@@ -2663,7 +2663,7 @@ func _scheduled() -> bool:
 	_ok(base.y > 5.0 and brow.x >= base.y - 0.01, "the brow began beside the base: base %s, brow %s" % [base, brow])
 	_ok(absf(splash.x - 5.0) < 0.01, "THE CONTROL: what is not painted, cued at the same word, does not begin on it: %s" % splash)
 	for x in [m, fresh, h]:
-		(x as CardsPart)._root3.free()
+		(x as TablePart)._root3.free()
 	return true
 
 

@@ -107,7 +107,8 @@ FOLDERS: List[Tuple[str, str, str]] = [
      "pieces (PopupPart), what is round it "
      "(the Environment's rig, its air: Effects, Drifts; its light: Lights, shafts, beams; its wind: Winds; its sound: "
      "Soundscape), the work done in it (Work, its laws and their vocabulary: WorkLaws, Motions; its members: physics, paint, "
-     "pours, writing, the assembly, a game), and cards dealt on a table (CardsPart: the deck and its shuffle, the faces, the "
+     "pours, writing, the assembly, a game), a show at a table (TablePart: its plan, the table and its things, the eye, the air) "
+     "and the cards dealt on it (CardsPart: the deck and its shuffle, the faces, the "
      "spread's places, the box) - the parts a format's "
      "definition names (`FormatPart.PARTS`)."),
     ("table", "The table's show",
@@ -170,17 +171,18 @@ FRAME_HOOKS: List[Tuple[str, Tuple[str, ...], str]] = [
     ("FormatPart", ("before_advance", "advance", "after_advance", "pose"), "Format.advance and Format.part_pose"),
     ("GhostScene", ("update", "tick", "_draw"), "Director._tick_animation; a scene draws again every frame"),
     ("Layer.Base", ("update", "draw"), "GhostScene.update_layers and draw_layers"),
-    ("Work", ("tick",), "WorkPart.tick, from CardsPart.advance and WorkPart.pose"),
+    ("Work", ("tick",), "WorkPart.tick, from TablePart.advance and WorkPart.pose"),
     ("WorkMember", ("work_tick", "work_tick_after", "work_pose_part"), "Work.tick"),
-    ("WorkPart", ("tick", "waits", "heard"), "CardsPart.advance"),
+    ("WorkPart", ("tick", "waits", "heard"), "TablePart.advance"),
+    ("CardsPart", ("pose_cards",), "TablePart.advance"),
     ("CameraFollow", ("step",), "AttentionPart and PageCameraPart as they advance"),
     ("ModBank", ("advance",), "GhostScene.tick, Lighting.update"),
     ("Lighting", ("update",), "a scene's update"),
     ("Flow2D", ("advance",), "the layers' update"),
     ("EnvironmentRig", ("tick",), "EnvironmentPart.advance"),
-    ("Effects.Air", ("tick",), "EnvironmentRig.tick, WorkAir.work_tick_after, CardsPart._tick_air"),
+    ("Effects.Air", ("tick",), "EnvironmentRig.tick, WorkAir.work_tick_after, TablePart._tick_air"),
     ("Drifts", ("tick",), "Effects.Air.tick"),
-    ("SetLight", ("tick", "tick_props"), "CardsPart.advance"),
+    ("SetLight", ("tick", "tick_props"), "TablePart.advance"),
     ("DeskLight", ("tick",), "DeskPart.after_advance, BrowsingPart, PopupPart"),
     ("Synth", ("tick",), "WorkSounds.tick, DispatchPart.after_advance"),
     ("SynthPlayer", ("tick",), "Synth.tick"),
@@ -248,29 +250,26 @@ HOT_PATH: List[Tuple[str, int, str]] = [
     ('voice/voice_host._pump_here', 1, '_process > "task"'),
     ('voice/voice_host._wait_for_env', 3, '_process > "running", "error", "error"'),
     ('world/body_surface.work_tick', 1, ' > "shake"'),
-    ('world/book_framing._arc', 3, 'advance > _frame > "words", "layout", "frac"'),
-    ('world/book_framing._camera_word', 3, 'advance > _frame > "layout", "sub", "t0"'),
+    ('world/book_framing._camera_word', 1, 'advance > _frame > "t0"'),  # a heard word's time (the subtitles' words)
     ('world/book_framing._frame', 2, 'advance > "rect", "page"'),
-    ('world/book_page._highlight_for', 4, 'advance > _refresh_pages > _refresh_pages_own > "words", "layout", "frac", ...'),
-    ('world/bound_book._fade_out', 1, 'advance > _answer("book_fade_out")'),
     ('world/bound_book._leaf_bend', 1, 'advance > _place_leaves > _place_leaves_own > setting("boards")'),
-    ('world/bound_book._open_now', 1, 'advance > _place_leaves > _place_leaves_own > _answer("book_open_now")'),
-    ('world/bound_book._open_now_own', 1, 'advance > _place_leaves > _place_leaves_own > _open_now > setting("opens")'),
     ('world/bound_book._place_leaves', 1, 'advance > _answer("book_place_leaves")'),
     ('world/bound_book._refresh_cover', 1, 'advance > "key"'),
     ('world/bound_book._spread_wanted', 1, 'advance > _tick_turn > _answer("book_spread_wanted")'),
-    ('world/bound_book._tick_turn', 3, 'advance > "layout", "sub", "t0"'),
+    ('world/bound_book._tick_turn', 1, 'advance > "t0"'),  # a heard word's time
     ('world/bound_book._turn_lead', 1, 'advance > _tick_turn > _answer("book_turn_lead")'),
-    ('world/bound_book._turn_ready', 1, 'advance > _tick_turn > _answer("book_turn_ready")'),
     ('world/browsing_part._note_at', 2, 'advance > _state_at > "note", "note_u"'),
     ('world/browsing_part._state_at', 11, 'advance > "turn", "fade", "busy", ...'),
     ('world/browsing_part._turned', 2, 'advance > _show > "orient", "scroll"'),
+    ('world/clipped_photos_part._next_spread_in', 1,  # a heard word's time
+        'BookPagePart.advance > BookPagePart._refresh_pages > book_refresh_pages > _tick_peel > "t0"'),
     ('world/drifts.tick', 1, ' > "state"'),
     ('world/hands_part.advance', 2, ' > "words", "words"'),
     ('world/opening_part.focus_at', 2, 'advance > "midway", "heard_n"'),
     ('world/opening_part.title_alpha_at', 2, 'advance > "midway", "heard_n"'),
-    ('world/page_part._held_xf', 4,
-        'after_advance > _place_pen > _place_pen_own > _pen_xf > _pen_xf_own > "p", "lift", "still", ...'),
+    # the nib's way (PenWay.at), a Dictionary the writing at the table reads too
+    ('world/page_part._held_xf', 4, 'after_advance > _place_pen_own > _pen_xf_own > "p", "lift", "still", ...'),
+    ('world/popup_part._close_start', 1, 'BoundBookPart.advance > book_open_now > _closing > "t1"'),  # a heard word's time
     ('world/tablet_part.tablet_at', 4, 'pose > "on", "minutes", "battery", ...'),
     ('world/work._ray', 3, 'tick > value > _eval > _pose > _press > _surface_under > "position", "normal", "face_index"'),
     ('world/work._surface_under', 2, 'tick > value > _eval > _pose > _press > "face", "position"'),
@@ -381,6 +380,15 @@ CLI_FLAGS: List[Tuple[str, str, str, bool]] = [
      "and said as it lands, then exit: with `--make` whatever is not made yet, or `--rig NAME`, `--paint NAME`, `--trace NAME`, `--direct`, `--land FILE` (a kept director reply checked, framed and written); "
      "`--writer` and `--model` pick who writes. Writes the puppets and sets on the library's shelves and the storyboard in "
      "the note's folder. Pairs with `--headless`.", False),
+    ("--poses", "<name>",
+     "Paint a character's key poses (src/world/pose_tool.gd, PoseMaker): a stand-in fitted to its build drawn in each pose on "
+     "the graphics card as guides, the note's painter painting the character over them and its head four times, then the "
+     "cut into `poses/` in its puppet's folder. A sheet already painted is kept. Runs with a display (xvfb-run), never "
+     "`--headless`, save to cut again what is painted.", False),
+    ("--poses-again", "<name>",
+     "As `--poses`, painting every sheet anew.", False),
+    ("--guides-only", "",
+     "With `--poses`, draw the guides and stop, painting nothing.", False),
     ("--seed", "<N>",
      "Override the session seed (default derives from the audio's own content fingerprint, so the same song replays "
      "the same show).", False),

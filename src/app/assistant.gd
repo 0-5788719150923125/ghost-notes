@@ -1069,14 +1069,25 @@ func _build_backend_pick(parent: Control) -> void:
 	_pick.changed.connect(func() -> void:
 		var c := _pick.choice()
 		for k: Variant in ["model", "effort"]:
-			Settings.write("assistant", k, String(c[k]))
-		Settings.write("assistant", "backend", String(c["agent"]))
-		_refresh_list())
+			Settings.write_by_hand("assistant", k, String(c[k]))
+		Settings.write_by_hand("assistant", "backend", String(c["agent"])))
+	# ...and the row follows a choice written under it (Ctrl+Z), what it lists with it
+	for k: String in ["backend", "model", "effort"]:
+		Settings.watch(_pick, "assistant", k, _follow_pick)
 	_refresh_backend_pick()
 	# A rescan after installing a CLI lights its row up without a restart.
 	var ch := Chrome.of(self)
 	if ch != null and ch.environment != null:
 		ch.environment.probed.connect(_refresh_backend_pick)
+
+
+## The row as `[assistant]` keeps it now, where that is not what it shows (a choice put back), and the list with it.
+func _follow_pick() -> void:
+	var c := {"agent": String(Settings.read("assistant", "backend", "")),
+		"model": String(Settings.read("assistant", "model", "")), "effort": String(Settings.read("assistant", "effort", ""))}
+	if _pick.choice() != c:
+		_pick.set_choice(c["agent"], c["model"], c["effort"])
+	_refresh_list()
 
 
 ## Gray out the assistants that cannot run: a CLI that is not installed is listed but not choosable, and

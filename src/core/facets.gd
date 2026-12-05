@@ -16,7 +16,7 @@ class_name Facets
 ## blurb; and `per` another file's rows, a property for each pair keyed `<per>_<row>` and shown while the property `chosen_by`
 ## names is that one (`agx_exposure` while `tonemap` is `agx`).
 ##
-## Read once, on first use, on the app's thread.
+## Read once, on first use, under a lock: a set stood on a worker reads its places' rows too. Pure after that.
 ##
 ## Test: tests/note/things_unit.gd.
 
@@ -24,12 +24,17 @@ const DIR := "res://data/facets"
 
 static var _all := {}
 static var _loaded := false
+static var _loading := false
+static var _lock := Mutex.new()
 
 
 ## Every facet, by key: `{label, blurb, properties}`.
 static func all() -> Dictionary:
-	if not _loaded:
-		_loaded = true
+	if _loaded:
+		return _all
+	_lock.lock()
+	if not _loaded and not _loading:
+		_loading = true
 		for f: String in DirAccess.get_files_at(DIR):
 			if not f.ends_with(".json"):
 				continue
@@ -39,6 +44,8 @@ static func all() -> Dictionary:
 				(j as Dictionary)["properties"] = laid(j)
 			else:
 				push_error("Facets: %s is no facet (a `properties` map)" % f)
+		_loaded = true
+	_lock.unlock()
 	return _all
 
 

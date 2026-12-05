@@ -20,6 +20,12 @@ class Elsewhere extends TextWalk:
 		return false
 
 
+## ...and one that renames where its speakers come from, as an episode's walk does.
+class Renames extends Elsewhere:
+	func rename_refused(_old: String, _new: String, _words: String) -> String:
+		return ""
+
+
 func _ready() -> void:
 	# Built by hand rather than added to the tree: _ready would start the voice
 	# host, and nothing here needs a python process.
@@ -57,6 +63,7 @@ func _ready() -> void:
 	_check_tabs()
 	_check_reader_is_first()
 	_check_rename()
+	_check_borrowed()
 	_check_saved_shape()
 	_check_hesitations()
 	_check_hesitation_splice()
@@ -609,6 +616,42 @@ func _check_rename() -> void:
 	_ok(not _ed._cast.rename_refused("Emma", "Em").is_empty(), "a rename of an episode's speaker was taken")
 	_ed.walk = walk
 	_ok(_ed._cast.rename_refused("Emma", "Em").is_empty(), "control: the same rename on the note's own words was refused")
+	_ed._text.text = ""
+
+
+## Only the note's own words add a voice to the note: words not the note's (an episode's script, made before a voice was renamed)
+## cue a name no voice keeps, and it reads in a copy of the first voice, said on the panel, with nothing of it written into the
+## note, stashed or handed to a show; renamed, it is the note's. Control: the same words as the note's own add the voice.
+func _check_borrowed() -> void:
+	var walk := _ed.walk
+	_ed.walk = Elsewhere.new()
+	_ed._cast.apply({"voices": {"Spencer": {"pace": 0.8}, "Brogar": {"pace": 1.2}}})
+	_ed._text.text = "Opening.\n\n[speaker: Uthal]\n\nHi.\n\n[speaker: Brogar]\n\nYo."
+	_ed._cast.refresh(_ed._cast_text())
+	var cast := _ed._cast.cast_dict()
+	_ok(_ed._cast._names.has("Uthal") and _ed._cast.borrowed() == PackedStringArray(["Uthal"]),
+		"a name no voice keeps, in words not the note's, has a tab of its own, borrowed: %s %s"
+		% [_ed._cast._names, _ed._cast.borrowed()])
+	_ok(absf(float(_ed._cast.cfg_of("Uthal")["pace"]) - 0.8) < 0.001, "it reads in a copy of the first voice")
+	_ok(cast.keys() == ["Spencer", "Brogar"] and not (_ed._cast.capture()["voices"] as Dictionary).has("Uthal")
+		and not _ed.cast_names().has("Uthal"),
+		"and nothing of it is written into the note or handed to a show: %s" % [cast.keys()])
+	_ok(_ed._status != null and _ed._status.text.contains("Uthal"), "the panel says so: %s"
+		% (_ed._status.text if _ed._status != null else "no status line"))
+	_ed._text.text = "Opening.\n\n[speaker: Brogar]\n\nYo."
+	_ed._cast.refresh(_ed._cast_text())
+	_ok(not _ed._cast._stash.has("Uthal") and not _ed._cast.cast_dict().has("Uthal"), "gone from the words, it is kept nowhere")
+	_ed.walk = Renames.new()
+	_ed._text.text = "Opening.\n\n[speaker: Uthal]\n\nHi."
+	_ed._cast.refresh(_ed._cast_text())
+	_ok(_ed._cast.rename_voice("Uthal", "Ulf").is_empty() and _ed._cast.cast_dict().has("Ulf")
+		and _ed._cast.borrowed().is_empty(), "renamed, it is a voice the note keeps: %s" % [_ed._cast.cast_dict().keys()])
+	_ed.walk = walk
+	_ed._cast.apply({"voices": {"Spencer": {"pace": 0.8}, "Brogar": {"pace": 1.2}}})
+	_ed._text.text = "Opening.\n\n[speaker: Uthal]\n\nHi."
+	_ed._cast.refresh(_ed._cast_text())
+	_ok(_ed._cast.cast_dict().has("Uthal") and _ed._cast.borrowed().is_empty(),
+		"control: in the note's own words, a new name is a voice of the note's")
 	_ed._text.text = ""
 
 

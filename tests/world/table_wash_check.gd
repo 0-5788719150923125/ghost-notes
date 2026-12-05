@@ -47,7 +47,9 @@ const FAST := 0.3
 const STILL := 0.01
 
 var _fails := 0
-var format: CardsPart
+var format: TablePart
+## The cards dealt on its table ([CardsPart]), beside it in its format.
+var cards_part: CardsPart
 var subs: Subtitles
 
 
@@ -67,7 +69,8 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = CardsPart.made()
+	format = TablePart.made()
+	cards_part = format.format.part_by("cards") as CardsPart
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)
@@ -87,7 +90,7 @@ func _run() -> void:
 		format._ensure_doc()
 		var run: Dictionary = DeckShuffle.RUNS["wash"]
 		var dur := lerpf(float(run["dur"][0]), float(run["dur"][1]), float(s) / float(SEEDS))
-		var plan: Dictionary = format._shuffles._wash_plan(1000 + s, dur)
+		var plan: Dictionary = cards_part._shuffles._wash_plan(1000 + s, dur)
 		plans.append(plan)
 		_throw_facts(plan)
 		var m := _measure(plan, dur)
@@ -97,10 +100,10 @@ func _run() -> void:
 	# The cost of the longest wash (see the header), and the control: made twice over it costs twice as much - the clock follows
 	# the work, whatever else the machine is doing
 	var longest := float(DeckShuffle.RUNS["wash"]["dur"][1])
-	n["ms"] = WorkClock.cost_ms(func() -> void: format._shuffles._wash_plan(7777, longest), Callable(), 5)
+	n["ms"] = WorkClock.cost_ms(func() -> void: cards_part._shuffles._wash_plan(7777, longest), Callable(), 5)
 	n["twice"] = WorkClock.cost_ms(func() -> void:
-		format._shuffles._wash_plan(7777, longest)
-		format._shuffles._wash_plan(7777, longest), Callable(), 5)
+		cards_part._shuffles._wash_plan(7777, longest)
+		cards_part._shuffles._wash_plan(7777, longest), Callable(), 5)
 	print("wash_check: over %d washes - %.1f s long, %.1f s of it mixing; %.2f m a card, half of it in runs of %.0f cm or more, %.0f%% in runs of 10 cm or more;"
 		% [SEEDS, n["dur"], n["mix"], n["path"], float(n["sweep"]) * 100.0, float(n["long"]) * 100.0])
 	print("            %.0f%% of the cards go 15 cm or more from where the mixing found them; %.0f%% of the still cards a sweep runs over are knocked"
@@ -142,9 +145,9 @@ func _run() -> void:
 ## A wash cut short by the first card: the same wash up to its own gather (every card where the whole one had it - nothing jumps
 ## at the switch), gathered and squared by its end, and cheap, because it is made while the reading plays.
 func _cut_short() -> void:
-	var full: Dictionary = format._shuffles._wash_plan(4242, 30.0)
-	var cut: Dictionary = format._shuffles._wash_plan(4242, 17.0, full)
-	var ms := WorkClock.cost_ms(func() -> void: format._shuffles._wash_plan(4242, 17.0, full))
+	var full: Dictionary = cards_part._shuffles._wash_plan(4242, 30.0)
+	var cut: Dictionary = cards_part._shuffles._wash_plan(4242, 17.0, full)
+	var ms := WorkClock.cost_ms(func() -> void: cards_part._shuffles._wash_plan(4242, 17.0, full))
 	var g := int(floor(float((cut["mix"] as Vector2).y) * DeckShuffle.WASH_HZ))
 	var same := true
 	for i in (full["tracks"] as Array).size():
@@ -168,12 +171,13 @@ func _cut_short() -> void:
 	_ok(ms < CUT_MS, "and is cheap to make mid-reading (%.0f ms of %.0f)" % [ms, CUT_MS])
 	# too little room for a wash at all: the deck stays squared rather than snapping a spread back
 	var m := {"t0": 10.0, "dur": 30.0, "seed": 4242, "plan": full}
-	format._shuffles.shuffle_room = 10.0 + DeckShuffle.WASH_ROOM - 1.0
-	_ok(format._shuffles._wash_fit(m).is_empty() and format._shuffles.wash(3, 2.0, m).is_equal_approx(format._rest_xf(3)),
+	cards_part._shuffles.shuffle_room = 10.0 + DeckShuffle.WASH_ROOM - 1.0
+	_ok(cards_part._shuffles._wash_fit(m).is_empty()
+		and cards_part._shuffles.wash(3, 2.0, m).is_equal_approx(cards_part._rest_xf(3)),
 		"with no room to wash, the deck waits squared")
-	format._shuffles.shuffle_room = 10.0 + 17.0
-	_ok(not format._shuffles._wash_fit(m).is_empty() and float(m.get("cut_dur", 0.0)) == 17.0, "with room, it is cut to fit")
-	format._shuffles.shuffle_room = INF
+	cards_part._shuffles.shuffle_room = 10.0 + 17.0
+	_ok(not cards_part._shuffles._wash_fit(m).is_empty() and float(m.get("cut_dur", 0.0)) == 17.0, "with room, it is cut to fit")
+	cards_part._shuffles.shuffle_room = INF
 
 
 ## A jumper springs out of a riffle: the shuffle is made to go quiet long before the jumper (one riffle, then nothing), so the
@@ -190,10 +194,10 @@ func _jumper() -> void:
 	subs.document = {"source": script, "title": "Wash Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
-		CardsPart.TAIL)
-	format._shuffles.moves = [{"kind": "riffle", "t0": 0.15, "dur": 2.4, "pause": 1000.0, "seed": 1}]   # then quiet
-	var tm := format._times()
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
+	cards_part._shuffles.moves = [{"kind": "riffle", "t0": 0.15, "dur": 2.4, "pause": 1000.0, "seed": 1}]   # then quiet
+	var tm := cards_part._times()
 	var first: Array = tm["first"]
 	_ok(not first.is_empty() and String(first[2]) == "jumper", "the reading opens on a jumper")
 	if first.is_empty():
@@ -202,11 +206,11 @@ func _jumper() -> void:
 	var sc := float(first[1])
 	var moving := func(t: float) -> int:
 		format._now = t
-		format._pose(t)
+		cards_part._pose(t)
 		var n := 0
 		for i in format._plan.deck_n:
-			var at: Transform3D = (format._deck[i] as MeshInstance3D).transform
-			var rest := format._rest_xf(i)
+			var at: Transform3D = (cards_part._deck[i] as MeshInstance3D).transform
+			var rest := cards_part._rest_xf(i)
 			# a card of the deck may lie half a turn round (tests/world/deck_turns_check.gd): still at rest
 			var turned := rest.basis * Basis(Vector3.UP, PI)
 			var still := at.basis.is_equal_approx(rest.basis) or at.basis.is_equal_approx(turned)
@@ -214,8 +218,8 @@ func _jumper() -> void:
 		return n
 	var before: int = moving.call(te - 0.3)
 	var at_spring: int = moving.call(te + CardsPart.JUMP_FLY.x * sc)
-	var card: Transform3D = (format._cards[0] as MeshInstance3D).transform
-	var lift := card.origin.distance_to(format._deck_top_xf(0).origin)
+	var card: Transform3D = (cards_part._cards[0] as MeshInstance3D).transform
+	var lift := card.origin.distance_to(cards_part._deck_top_xf(0).origin)
 	var after: int = moving.call(te + (CardsPart.JUMP_RIFFLE + 0.05) * sc)
 	_ok(before == 0, "control: the shuffle had gone quiet before the jumper (%d of %d cards moving)"
 		% [before, format._plan.deck_n])
@@ -254,7 +258,7 @@ func _resting() -> void:
 		subs.document = {"source": CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle."}]),
 			"title": "Wash Check", "table": doc}
 		format._ensure_doc()
-		var plan: Dictionary = format._shuffles._wash_plan(3000 + s, 30.0)
+		var plan: Dictionary = cards_part._shuffles._wash_plan(3000 + s, 30.0)
 		var tracks: Array = plan["tracks"]
 		var last := (tracks[0] as PackedVector4Array).size() - 1
 		for st in range(1, last, 7):
@@ -262,11 +266,11 @@ func _resting() -> void:
 			# (DeckShuffle.CALM_HZ), and only a seek lands on none of them. Each timing starts from that same place, or the
 			# second timing would only measure the keeping.
 			var as_it_plays := func() -> void:
-				format._shuffles._rest_steps = {}
-				format._shuffles._rest_lifts = {}
-				format._shuffles._wash_rest(plan, st - 1)
-			worst_ms = maxf(worst_ms, WorkClock.cost_ms(func() -> void: format._shuffles._wash_rest(plan, st), as_it_plays))
-			var rest: Array = format._shuffles._wash_rest(plan, st)
+				cards_part._shuffles._rest_steps = {}
+				cards_part._shuffles._rest_lifts = {}
+				cards_part._shuffles._wash_rest(plan, st - 1)
+			worst_ms = maxf(worst_ms, WorkClock.cost_ms(func() -> void: cards_part._shuffles._wash_rest(plan, st), as_it_plays))
+			var rest: Array = cards_part._shuffles._wash_rest(plan, st)
 			var v := float(st) / DeckShuffle.WASH_HZ
 			var on: Array = []
 			for i in rest.size():
@@ -284,7 +288,7 @@ func _resting() -> void:
 						held[j] = true
 			for i in on:
 				var qi: Vector4 = (tracks[i] as PackedVector4Array)[st]
-				var si := format._shuffles._wash_spread_at(plan, i, v)
+				var si := cards_part._shuffles._wash_spread_at(plan, i, v)
 				var thi := lerpf(CardsPart.DECK_T, DeckShuffle.WASH_T, si)
 				var low := lerpf(0.0, CardsPart.CLOTH_TOP + DeckShuffle.FLOOR_GAP, si) + thi * 0.5
 				var mid := Vector2(qi.x, qi.z)
@@ -309,7 +313,7 @@ func _resting() -> void:
 						continue
 					var mj := Vector2(qj.x, qj.z)
 					var rj: Vector3 = rest[j]
-					var sj := format._shuffles._wash_spread_at(plan, j, v)
+					var sj := cards_part._shuffles._wash_spread_at(plan, j, v)
 					var lift := lerpf(CardsPart.DECK_T, DeckShuffle.WASH_T, sj) * 0.5 + DeckShuffle.STACK_GAP * maxf(si, sj) \
 						+ thi * 0.5
 					var cj := DeckShuffle._card_corners(mj, qj.w)
@@ -397,27 +401,27 @@ func _posed() -> void:
 		subs.document = {"source": CardReading.compose([{"kind": "shuffle", "card": 0, "text": "Shuffle."}]),
 			"title": "Wash Check", "table": doc}
 		format._ensure_doc()
-		format._shuffles.shuffle_room = INF
-		format._shuffles.jump_room = -1.0
+		cards_part._shuffles.shuffle_room = INF
+		cards_part._shuffles.jump_room = -1.0
 		var dur := 28.0
-		var plan: Dictionary = format._shuffles._wash_plan(6000 + s, dur)
+		var plan: Dictionary = cards_part._shuffles._wash_plan(6000 + s, dur)
 		var m := {"kind": "wash", "t0": 0.0, "dur": dur, "pause": 0.0, "seed": 6000 + s, "plan": plan}
 		var mix: Vector2 = plan["mix"]
 		# The fan-out, at 30 frames a second: how often a card turns faster than 60 deg/s - calmed, and the bare rest as the
 		# control
 		for calm in [true, false]:
-			format._shuffles.wash_calm = calm
+			cards_part._shuffles.wash_calm = calm
 			var was: Array = []
 			for f in int((mix.x + 0.5) * 30.0):
 				var now: Array = []
 				for i in format._plan.deck_n:
-					now.append(format._shuffles.wash(i, float(f) / 30.0, m).basis.y.normalized())
+					now.append(cards_part._shuffles.wash(i, float(f) / 30.0, m).basis.y.normalized())
 					if not was.is_empty():
 						(fan[calm] as Array)[0] += 1
 						(fan[calm] as Array)[1] += 1 if rad_to_deg(acos(clampf((now[i] as Vector3).dot(was[i]), -1.0, 1.0))) \
 							* 30.0 > 60.0 else 0
 				was = now
-		format._shuffles.wash_calm = true
+		cards_part._shuffles.wash_calm = true
 		var prev: Array = []
 		var prev_top := {}
 		var prev_up: Array = []
@@ -425,7 +429,7 @@ func _posed() -> void:
 			var v := float(f) / fps
 			var xfs: Array = []
 			for i in format._plan.deck_n:
-				xfs.append(format._shuffles.wash(i, v, m))
+				xfs.append(cards_part._shuffles.wash(i, v, m))
 			var r := _overlaps(xfs, prev_top)
 			crossings += int(r["crossings"])
 			sinks += int(r["sinks"])
@@ -439,7 +443,7 @@ func _posed() -> void:
 				var aloft := not DeckShuffle._flight_of(plan, i, v).is_empty()
 				if aloft:
 					continue
-				var sp := format._shuffles._wash_spread_at(plan, i, v)
+				var sp := cards_part._shuffles._wash_spread_at(plan, i, v)
 				if sp > 0.99 and _lowest(xf) < CardsPart.CLOTH_TOP - 1e-5:
 					cloth += 1
 				if v > mix.x + 0.5 and v < mix.y:
@@ -562,13 +566,13 @@ func _blended(plan: Dictionary, m: Dictionary, i: int, v: float) -> Transform3D:
 	var a := int(floor(f))
 	var b := mini(a + 1, track.size() - 1)
 	var q := track[a].lerp(track[b], f - float(a))
-	var th := lerpf(CardsPart.DECK_T, DeckShuffle.WASH_T, format._shuffles._wash_spread_at(plan, i, v))
-	var ra: Vector3 = (format._shuffles._wash_rest(plan, a) as Array)[i]
-	var rb: Vector3 = (format._shuffles._wash_rest(plan, b) as Array)[i]
+	var th := lerpf(CardsPart.DECK_T, DeckShuffle.WASH_T, cards_part._shuffles._wash_spread_at(plan, i, v))
+	var ra: Vector3 = (cards_part._shuffles._wash_rest(plan, a) as Array)[i]
+	var rb: Vector3 = (cards_part._shuffles._wash_rest(plan, b) as Array)[i]
 	var r := ra.lerp(rb, f - float(a))
 	return Transform3D(DeckShuffle._tipped(q.w, Vector2(r.y, r.z))
 		* Basis.from_scale(Vector3(1.0, th / CardsPart.DECK_T, 1.0)),
-		format._cur_base + Vector3(q.x, r.x, q.z))
+		cards_part._cur_base + Vector3(q.x, r.x, q.z))
 
 
 ## A meeting is a nudge: a card sliding into one lying still, struck at its middle, an edge or a corner, at the strongest the
@@ -654,7 +658,7 @@ func _throw_facts(plan: Dictionary) -> void:
 			unseen = unseen or sc == null or not Rect2(0.0, 0.0, 1.0, 1.0).has_point(sc as Vector2)
 		_thrown["off"] = int(_thrown["off"]) + (1 if off_cloth else 0)
 		_thrown["unseen"] = int(_thrown["unseen"]) + (1 if unseen else 0)
-		var things := not format._shuffles._path_clear(fd["from"], fd["to"])
+		var things := not cards_part._shuffles._path_clear(fd["from"], fd["to"])
 		for foot in format._things_part.standing:
 			things = things or Geo.within(card, foot, 0.0)
 		_thrown["things"] = int(_thrown["things"]) + (1 if things else 0)
@@ -678,25 +682,25 @@ func _wash_jumper() -> void:
 		subs.document = {"source": script, "title": "Wash Check", "table": doc}
 		format._ensure_doc()
 		format._follow.extend(subs.words)
-		format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
-			CardsPart.TAIL)
-		var tm := format._times()
+		format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+			TablePart.TAIL)
+		var tm := cards_part._times()
 		var first: Array = tm["first"]
 		var ts := float(tm["shuffle"])
 		var te := float(first[0])
 		var sc := maxf(float(first[1]), 0.05)
 		# the deck is being washed as the jumper comes: twelve seconds into it
 		var w0 := maxf(0.15, te - ts - 12.0)
-		format._shuffles.moves = [{"kind": "wash", "t0": w0, "dur": 30.0, "pause": 1000.0, "seed": 4321,
-			"plan": format._shuffles._wash_plan(4321, 30.0)}]
+		cards_part._shuffles.moves = [{"kind": "wash", "t0": w0, "dur": 30.0, "pause": 1000.0, "seed": 4321,
+			"plan": cards_part._shuffles._wash_plan(4321, 30.0)}]
 		format._now = te
-		format._pose(te)
-		var wj := format._shuffles.wash_jump(ts)
+		cards_part._pose(te)
+		var wj := cards_part._shuffles.wash_jump(ts)
 		_ok(not wj.is_empty(), "the jumper comes out of the wash under way (%s)" % ("reversed" if reversed else "upright"))
 		if wj.is_empty():
 			continue
 		var c := int(wj["card"])
-		var card: MeshInstance3D = format._cards[0]
+		var card: MeshInstance3D = cards_part._cards[0]
 		var hidden_before := true
 		var in_flight := true
 		var lies_up := true
@@ -707,11 +711,11 @@ func _wash_jumper() -> void:
 		var t := ts + w0 + 2.0
 		while t < float(wj["end"]) + 2.0:
 			format._now = t
-			format._pose(t)
+			cards_part._pose(t)
 			if t < float(wj["eject"]):
-				hidden_before = hidden_before and not card.visible and (format._deck[c] as MeshInstance3D).visible
+				hidden_before = hidden_before and not card.visible and (cards_part._deck[c] as MeshInstance3D).visible
 			elif t < float(wj["land"]):
-				in_flight = in_flight and card.visible and not (format._deck[c] as MeshInstance3D).visible
+				in_flight = in_flight and card.visible and not (cards_part._deck[c] as MeshInstance3D).visible
 			elif t < rest_at - 0.05:
 				var xf := card.transform
 				lies_up = lies_up and xf.basis.y.normalized().y < -0.98
@@ -723,7 +727,7 @@ func _wash_jumper() -> void:
 				as_deck.basis.y = xf.basis.y * (CardsPart.CARD_T / CardsPart.DECK_T)
 				var posed: Array = [as_deck]
 				for i in format._plan.deck_n:
-					var dm: MeshInstance3D = format._deck[i]
+					var dm: MeshInstance3D = cards_part._deck[i]
 					if dm.visible:
 						posed.append(dm.transform)
 				var r := _overlaps(posed, {})
@@ -741,15 +745,15 @@ func _wash_jumper() -> void:
 		# picked up and shown; the deck one card short, squared and pushed aside
 		var up_at := te + CardsPart.JUMP_RISE * sc
 		format._now = up_at + 0.1
-		format._pose(up_at + 0.1)
-		var shown := card.transform.origin.distance_to(format._card_poses._present_xf(0, up_at + 0.1, up_at, INF).origin)
+		cards_part._pose(up_at + 0.1)
+		var shown := card.transform.origin.distance_to(cards_part._card_poses._present_xf(0, up_at + 0.1, up_at, INF).origin)
 		var late := float(wj["end"]) + CardsPart.PUSH_SLIDE * sc + 0.5
 		format._now = late
-		format._pose(late)
+		cards_part._pose(late)
 		var visible := 0
 		for i in format._plan.deck_n:
-			visible += 1 if (format._deck[i] as MeshInstance3D).visible else 0
-		var at_side := format._cur_base.distance_to(format._plan.deck_base)
+			visible += 1 if (cards_part._deck[i] as MeshInstance3D).visible else 0
+		var at_side := cards_part._cur_base.distance_to(format._plan.deck_base)
 		_ok(shown < 0.002, "then it is picked up and shown (%.1f mm from the shown place)" % (shown * 1000.0))
 		_ok(visible == format._plan.deck_n - 1 and at_side < 0.002,
 			"the deck is gathered one card short and pushed aside (%d meshes, %.1f mm off its place)"
@@ -772,13 +776,13 @@ func _wash_jumper() -> void:
 		if format._plan.wash_held and held < 0:
 			held = sd
 			var at := format._plan.wash_from + CardsPart.JUMPER_WASH_LEAD
-			var m := format._shuffles.move_at(at)
+			var m := cards_part._shuffles.move_at(at)
 			var covers := not m.is_empty() and String(m["kind"]) == "wash"
-			var mixing := covers and at - float(m["t0"]) >= float((format._shuffles._whole(m)["mix"] as Vector2).x) \
+			var mixing := covers and at - float(m["t0"]) >= float((cards_part._shuffles._whole(m)["mix"] as Vector2).x) \
 				+ DeckShuffle.JUMP_MIX \
-				and at - float(m["t0"]) <= float((format._shuffles._whole(m)["mix"] as Vector2).y)
+				and at - float(m["t0"]) <= float((cards_part._shuffles._whole(m)["mix"] as Vector2).y)
 			var early := 0
-			for mv in format._shuffles.moves:
+			for mv in cards_part._shuffles.moves:
 				if String((mv as Dictionary)["kind"]) == "wash" and float((mv as Dictionary)["t0"]) < format._plan.wash_from \
 					- 6.0:
 					early += 1
@@ -896,7 +900,7 @@ func _looks() -> void:
 		var past := false
 		for f in int(until * 30.0):
 			var t := float(f) / 30.0
-			var a := format._card_poses._turn_of(k, t, 0.0, until)
+			var a := cards_part._card_poses._turn_of(k, t, 0.0, until)
 			worst = maxf(worst, absf(wrapf(a - prev, -PI, PI)))
 			round_seen += 1 if absf(a) > TAU else 0
 			if t > until - 1.0 and absf(a) > 1e-6:
@@ -926,13 +930,13 @@ func _looks() -> void:
 	for k in 40:
 		var until := 9.0 + 0.5 * float(k)
 		for forced in [true, false]:
-			format._spin_wanted = forced
-			format._spin_key = "%d|%d" % [format.spine().state.built_n, format._sched.size()]
-			format._spin_k = k if forced else -1
+			cards_part._spin_wanted = forced
+			cards_part._spin_key = "%d|%d" % [format.spine().state.built_n, format._sched.size()]
+			cards_part._spin_k = k if forced else -1
 			var spun := false
 			var prev2 := 0.0
 			for f in int(until * 30.0):
-				var a := format._card_poses._turn_of(k, float(f) / 30.0, 0.0, until)
+				var a := cards_part._card_poses._turn_of(k, float(f) / 30.0, 0.0, until)
 				worst = maxf(worst, absf(wrapf(a - prev2, -PI, PI)))
 				spun = spun or absf(a) > TAU
 				prev2 = a
@@ -941,8 +945,8 @@ func _looks() -> void:
 					forced_seen += 1
 				else:
 					free_seen += 1
-	format._spin_wanted = false
-	format._spin_key = ""
+	cards_part._spin_wanted = false
+	cards_part._spin_key = ""
 	_ok(forced_seen == 40, "a card chosen for a pirouette burst twirls (%d of 40)" % forced_seen)
 	_ok(free_seen < 10, "control: the same cards left to chance twirl %d of 40" % free_seen)
 	_ok(worst < 0.8, "a forced twirl never jumps (%.2f rad a frame at most)" % worst)

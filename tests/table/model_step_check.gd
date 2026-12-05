@@ -162,20 +162,20 @@ func _lands() -> void:
 	var last_ops: Array = ((acts[1] as Dictionary)["tracks"][0] as Dictionary)["ops"]
 	_ok(String((last_ops[0] as Dictionary)["do"]) == "finish", "its last act begins by finishing the model, whatever was written")
 	# ...and all of it is in the picture
-	var lay := CardsLook.layout_of(ep.seed)
+	var lay := TableLook.layout_of(ep.seed)
 	var tower := AssemblyModel.make({"name": "a tower", "size": [16, 16], "colors": COLORS, "base_color": "tan",
 		"sections": [{"name": "t", "shapes": [{"shape": "box", "from": [6, 6, 0], "to": [9, 9, 140], "color": "red"}]}]})
 	var far := Assembly.sanitize({"model": tower, "base": {"at": [0, -40]}, "stock": []})
 	var near := Assembly.sanitize({"model": tower, "base": {"at": [0, 20]}, "stock": []})
-	var cut_far := CardsThings.model_cut_by(far, lay["camera"], float(lay["fov"]))
-	var cut_near := CardsThings.model_cut_by(near, lay["camera"], float(lay["fov"]))
+	var cut_far := TableThings.model_cut_by(far, lay["camera"], float(lay["fov"]))
+	var cut_near := TableThings.model_cut_by(near, lay["camera"], float(lay["fov"]))
 	_ok(cut_far > 0.0, "a tall thing at the far side of the table is cut off by the frame, and it is known by how much: %.0f cm"
 		% (cut_far * 100.0))
 	_ok(cut_near < cut_far, "and less, nearer the viewer: %.0f cm" % (cut_near * 100.0))
 	var low := Assembly.sanitize({"model": AssemblyModel.make(SMALL), "stock": []})
-	_ok(CardsThings.model_cut_by(low, lay["camera"], float(lay["fov"])) <= 0.0,
+	_ok(TableThings.model_cut_by(low, lay["camera"], float(lay["fov"])) <= 0.0,
 		"control: a low one in the middle of the picture is seen whole")
-	_ok(CardsThings.model_cut_by(Assembly.sanitize({"stock": []}), lay["camera"], float(lay["fov"])) == 0.0,
+	_ok(TableThings.model_cut_by(Assembly.sanitize({"stock": []}), lay["camera"], float(lay["fov"])) == 0.0,
 		"control: and nothing built is never cut")
 	var words: String = TablePrompts.modeler("Show", "a brief", ep.read_json("plan"), ep.seed, [], 24)["prompt"]
 	_ok(words.contains("levels up") and not words.contains("{{"), "the modeler is told how tall the lens sees")
@@ -183,7 +183,7 @@ func _lands() -> void:
 		"")
 	set_tools._assembly = {"base": {"at": [0, -40]}, "stock": []}
 	_ok(set_tools._model_cut()
-		== CardsThings.model_cut_by(Assembly.sanitize({"base": {"at": [0, -40]}, "stock": [], "model": ep.model()}),
+		== TableThings.model_cut_by(Assembly.sanitize({"base": {"at": [0, -40]}, "stock": [], "model": ep.model()}),
 		lay["camera"], float(lay["fov"])), "and the set dresser's tools ask the same")
 	set_tools.release()
 	# Control

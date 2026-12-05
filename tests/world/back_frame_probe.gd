@@ -16,7 +16,7 @@ func _run() -> void:
 	var dir := String(args[0]) if args.size() > 0 else ""
 	var out := String(args[1]) if args.size() > 1 else "back_frame.png"
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("plan.json")))
-	var look := CardsLook.sanitize_look(plan.get("look", {}))
+	var look := TableLook.sanitize_look(plan.get("look", {}))
 	var face := CardFaces.Face.new()
 	face.look = look
 	face.back = true

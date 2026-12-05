@@ -18,7 +18,7 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 - **Table** (cards.md, table_work.md, table_physics.md) - verbs that find their own geometry; one model of where a thing is; card
   state over show time; a portrait episode judged on a phone.
 - **What is built** (assembly.md) - the first real model judged.
-- **A game at the table** (tabletop.md) - an episode made on the cartoon's rules (scenes covered, mouths with the voices), judged by ear and eye.
+- **A game at the table** (tabletop.md) - a short episode made on the cartoon's rules, its characters from their banks of key poses, judged by ear and eye; the poses a game needs that no row has yet.
 - **What is painted** (painted_surface.md) - the author's eye; work longer than its reading; the decorator naming operations.
 - **The desk, the Letter and a lesson** (desk.md, letter.md) - a lesson watched; a real agent's sketches, voice and export; the set
   dresser's desk.
@@ -93,3 +93,7 @@ the auto-docs' (docs/). `python docs.py` keeps the open items above the closed o
 - [ ] **The same show in another key**
       Whether a song moved to another key should play the same show: a key shift rotates the chroma, and only a shift-invariant
       `HarmonicSignature` would hold it.
+
+- [ ] **Things rest on what is under them** (resting.md)
+      One rest holds for every placement (`Resting`): piles on the table, a thing moved onto another climbing it, nothing
+      moved or carried through a surface. Left: a floor round the chair to pile things on, and the card table in the show audit.

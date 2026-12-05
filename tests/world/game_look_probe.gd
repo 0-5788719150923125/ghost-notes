@@ -18,7 +18,7 @@ extends Node
 ## to.
 ##
 ## `--frame portrait` (with `--format table`, and a `--size` of that shape: 540x960, 1080x1920) frames it at 9:16, as a show for
-## TikTok is ([method Director.frame_aspect], [method CardsLook.lens]).
+## TikTok is ([method Director.frame_aspect], [method TableLook.lens]).
 ##
 ## `--claims` prints what each camera wants of the session ([Cameras]) and quits, rendering nothing.
 ##
@@ -342,23 +342,23 @@ func _run() -> void:
 		subs.document["table"] = stood["table"]
 	add_child(subs)
 	format.bind_captions(subs)
-	var tm := format.part_by("cards") as CardsPart
+	var tm := format.part_by("table") as TablePart
 	Spectrum.virtual_clock = 0.0
 	Spectrum.current.time = 0.0
 	subs._process(DT)
 	format.advance(Spectrum.current, DT, 1.0)
 	var w: Work = tm._work
-	if CardsWork.of(w).game == null:
+	if WorkActs.of(w).game == null:
 		print("game_look_probe: NO GAME on the table")
 		get_tree().quit(1)
 		return
-	print(CardsWork.of(w).game.report())
+	print(WorkActs.of(w).game.report())
 	for n in w.notes:
 		print("game_look_probe: note - %s" % n)
 	# the record, first: a render waits for it whole
 	var t0 := Time.get_ticks_msec()
-	CardsWork.of(w).game.wait_whole()
-	print("game_look_probe: dice thrown in %d ms: %s" % [Time.get_ticks_msec() - t0, CardsWork.of(w).game.report()])
+	WorkActs.of(w).game.wait_whole()
+	print("game_look_probe: dice thrown in %d ms: %s" % [Time.get_ticks_msec() - t0, WorkActs.of(w).game.report()])
 	var sched := {}
 	var last := 0.0
 	var events: Array = []
@@ -393,14 +393,14 @@ func _run() -> void:
 			want.sort()
 		if args.has("--claims") and t > 0.5:
 			# ...what each camera wants of the session, in the order they are laid
-			for cl in CardsWork.of(w).game._claims:
+			for cl in WorkActs.of(w).game._claims:
 				var cd: Dictionary = cl
 				print("game_look_probe: claim %s %.1f-%.1f ease %.1f %s"
 					% [String(cd["sort"]), float(cd["t0"]), float(cd["t1"]), float(cd.get("ease", Cameras.EASE)),
 					String(cd.get("who", ""))])
 			print("game_look_probe: %d marks placed, the first at %.1f"
-				% [CardsWork.of(w).game._times.size(), CardsWork.of(w).game._times.values().min()
-					if not CardsWork.of(w).game._times.is_empty() else -1.0])
+				% [WorkActs.of(w).game._times.size(), WorkActs.of(w).game._times.values().min()
+					if not WorkActs.of(w).game._times.is_empty() else -1.0])
 			get_tree().quit(0)
 			return
 		var shoot := k < want.size() and t >= float(want[k])

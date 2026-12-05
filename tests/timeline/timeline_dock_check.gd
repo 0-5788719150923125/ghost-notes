@@ -30,7 +30,7 @@ func _ready() -> void:
 	Files.remove_tree(ep.dir)
 	ep.write_json("plan",
 		{"episode_title": "Docked", "spread": {"name": "", "positions": [{"name": "The Hook"}, {"name": "The Turn"}]},
-		"staging": {"source": "none"}, "look": CardsLook.sanitize_look({})})
+		"staging": {"source": "none"}, "look": TableLook.sanitize_look({})})
 	ep.write_text("say:intro", "We begin here today.")
 	ep.write_text("say:1", "One two <!-- act: base --> three.")
 	ep.write_json("acts", {"acts": [{"name": "base", "beat": "1", "length": 6.0, "tracks": [{"law": "to", "thing": "sponge"}]},

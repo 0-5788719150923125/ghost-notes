@@ -2,7 +2,7 @@ extends FormatPart
 class_name BookHandPart
 
 ## BookHandPart - a book written in a hand: a part any book whose pages are typeset by the `hand` layout ([HandLayout]) names
-## beside its pages and page drawn. It draws the session's hand from [constant HandLayout.HANDS] (or takes the one the author
+## beside its pages and page drawn. It draws the session's hand from [constant PageHands.ROWS] (or takes the one the author
 ## chose, [member ShowFeed.hand], typesetting the open chapter again when it changes), writes each voice in its own ink,
 ## underlines emphasis (a hand has no italic), and lets the writing drift off its rules letter by letter, a smooth field over the
 ## page from the session seed, so a render writes what the live reading wrote. The book's cover is lettered in the same hand.
@@ -16,7 +16,9 @@ class_name BookHandPart
 ## words with hesitations where the pen needs them ([method voiced]: the pages laid out as the session lays them, a leaf's turn
 ## and a sketch rested for before the words after them, a line it would trail rested for at a stop before it).
 ##
-## It reaches the book through the format, never by class: its pages typeset (`the_pages`) and the page drawn (`the_page`).
+## It reaches the book through the format, never by class: its pages typeset (`the_pages`), the book bound (`the_bound_book`)
+## and the page drawn (`the_page`), answering on what each shares in its place: how the pages are typeset, the cover's font, and
+## a word's ink, place, underline and the page drawn whole.
 ##
 ## Test: tests/format/notebook_check.gd; its pixels tests/format/book_look_probe.gd (`--format notebook`).
 
@@ -41,10 +43,18 @@ var _drawn: FormatPart = null
 var drawing: PageDrawing
 
 
-## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]); and what it answers in their
+## place.
 func took_parts() -> void:
 	pages = format.asked("the_pages")
 	drawing = format.asked("the_page")
+	pages.typeset_in = book_typeset_in
+	(format.asked("the_bound_book") as OpenBook).cover_font = book_cover_font
+	drawing.ink_for = book_ink_for
+	drawing.decorate_word = book_decorate_word
+	drawing.underline = book_underline
+	drawing.draw_page = book_draw_page
+	drawing.glyph_xform = book_glyph_xform
 
 
 var _hand := "kalam"
@@ -62,7 +72,7 @@ func book_typeset_in(lay: BookLayout) -> void:
 static func set_up(lay: HandLayout, hand: String, seed: int, pen: bool) -> void:
 	lay.hand = hand
 	lay.hand_seed = seed
-	lay.body_fs = int(HandLayout.HANDS[hand]["size"])
+	lay.body_fs = int(PageHands.ROWS[hand]["size"])
 	if pen:
 		lay.advance_of = advance_in(hand)
 
@@ -85,7 +95,7 @@ func advance(_features: Variant, _delta: float, _bookend: float) -> void:
 ## The hand the author chose, or this session's draw on "random". Checked every frame so a change in the panel typesets the
 ## open chapter again at once.
 func _follow_hand() -> void:
-	var want: String = format.feed.hand if HandLayout.HANDS.has(format.feed.hand) else _drawn_hand
+	var want: String = format.feed.hand if PageHands.ROWS.has(format.feed.hand) else _drawn_hand
 	if want.is_empty() or want == _hand:
 		return
 	_hand = want
@@ -98,14 +108,14 @@ func begin_session() -> void:
 	_follow_hand()
 
 
-## A session's hand: [param chosen] where it is one of [constant HandLayout.HANDS], else the one drawn from the session's
+## A session's hand: [param chosen] where it is one of [constant PageHands.ROWS], else the one drawn from the session's
 ## [param seed] - what the book is written in and what the reading's walk rests the voice by ([method voiced]).
 static func hand_for(chosen: String, seed: int) -> String:
-	if HandLayout.HANDS.has(chosen):
+	if PageHands.ROWS.has(chosen):
 		return chosen
 	var r := RandomNumberGenerator.new()
 	r.seed = seed ^ 0x40E7
-	var keys := HandLayout.HANDS.keys()
+	var keys := PageHands.ROWS.keys()
 	keys.sort()
 	return String(keys[r.randi() % keys.size()])
 
@@ -137,7 +147,7 @@ func book_decorate_word(ci: CanvasItem, i: int, w: Dictionary, ink_col: Color) -
 		if _underlined(nx) and int(nx["page"]) == int(w["page"]) \
 				and absf((nx["base"] as Vector2).y - base.y) < 6.0:
 			width = (nx["base"] as Vector2).x - base.x
-	drawn.call(&"_underline", ci, Vector2(base.x, base.y + 6.0), width, ink_col, i)
+	drawing.underline.call(ci, Vector2(base.x, base.y + 6.0), width, ink_col, i)
 
 
 ## Emphasis, or a heading marked for it.

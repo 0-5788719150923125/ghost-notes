@@ -114,7 +114,7 @@ func _episode() -> void:
 	Files.remove_tree(ep.dir)
 	var positions := [{"name": "The Hook", "work": "the base is laid on"}, {"name": "The Turn"}]
 	ep.write_json("plan", {"episode_title": "T", "spread": {"name": "", "positions": positions}, "staging": {"source": "none"},
-		"look": CardsLook.sanitize_look({})})
+		"look": TableLook.sanitize_look({})})
 	ep.write_text("say:intro", "We begin.")
 	ep.write_text("say:1", "One two three <!-- act: base --> four five.")
 	ep.write_json("acts", {"acts": [{"name": "base", "beat": "1", "length": 8.0, "tracks": [{"law": "to", "thing": "sponge"}]},
@@ -169,11 +169,11 @@ func _episode() -> void:
 		"it matches the voices it was said in (ReadingPanel.take_sig) - the control: said in others, it does not")
 	ep.write_text("script", "<!-- table: work 1 -->\n\nOne two three, again.\n")
 	_ok(not ep.take_matches(), "the control: the script changed since, the take no longer matches")
-	var times := CardsPlan.take_times(PackedStringArray(["one", "two", "three"]), PackedFloat32Array([1.0, 2.0, 3.0]),
+	var times := TablePlan.take_times(PackedStringArray(["one", "two", "three"]), PackedFloat32Array([1.0, 2.0, 3.0]),
 		[{"text": "One", "t0": 4.0, "t1": 4.3}, {"text": "two", "t0": 4.4, "t1": 4.7}])
 	_ok(is_equal_approx(times[0], 4.0) and is_equal_approx(times[1], 4.4) and times[2] > 4.4,
 		"the table's words take the take's times; a word it does not place is spaced after them: %s" % str(times))
-	_ok(CardsPlan.take_times(PackedStringArray(["one"]), PackedFloat32Array([1.0]), []) == PackedFloat32Array([1.0]),
+	_ok(TablePlan.take_times(PackedStringArray(["one"]), PackedFloat32Array([1.0]), []) == PackedFloat32Array([1.0]),
 		"no take, the guess")
 	Files.remove_tree(ROOT)
 

@@ -95,7 +95,7 @@ Definition: [data/formats/dispatch.json](../data/formats/dispatch.json)
 
 _A show at a table the agents built, seen from the chair: its things, its light and its room, the cards drawn and read, the work done with the table's things - every move from the episode the agents produced._
 
-Made of: [`world`](parts.md), [`spine`](parts.md), [`gaps`](parts.md), [`beats`](parts.md), [`work`](parts.md), [`environment`](parts.md), [`light`](parts.md), [`room`](parts.md), [`tripod`](parts.md), [`ride`](parts.md), [`air`](parts.md), [`cards`](parts.md), [`set`](parts.md), [`opening`](parts.md).
+Made of: [`world`](parts.md), [`spine`](parts.md), [`gaps`](parts.md), [`beats`](parts.md), [`work`](parts.md), [`environment`](parts.md), [`light`](parts.md), [`room`](parts.md), [`tripod`](parts.md), [`ride`](parts.md), [`air`](parts.md), [`table`](parts.md), [`cards`](parts.md), [`set`](parts.md), [`opening`](parts.md).
 
 Definition: [data/formats/table.json](../data/formats/table.json)
 

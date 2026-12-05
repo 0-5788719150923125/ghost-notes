@@ -9,9 +9,10 @@ extends SceneTree
 ##
 ## - pieces: the challenge is the hex SHA-256 of the verifier (control: base64url is not); the consent URL asks for the scopes
 ##   comma-separated at a loopback redirect on /callback/; chunks: one under two chunks, else whole chunks with the last taking
-##   the rest; hashtags run words together, each once; the caption is title, description, hashtags, cut to 2200 UTF-16 units,
-##   the description first; a post starts with comments, Duets and Stitches off and labeled AI-generated; refusals name a
-##   privacy not picked or not offered, branded content as Only me, a video too long; TikTok's error codes read as words.
+##   the rest; hashtags run words together, each once; the caption is title, description, hashtags, whole: over 2200 UTF-16 units
+##   refused, never cut, the description first; a post starts with comments, Duets and Stitches off and labeled AI-generated;
+##   refusals name a privacy not picked or not offered, branded content as Only me, a video too long; TikTok's error codes read as
+##   words.
 ## - the client: kept owner read/write only; one missing its secret is refused and leaves the kept one alone.
 ## - sign-in: the "browser" (TikTok.open_url) knocks on the wrong path first (turned away), then answers; the code is traded
 ##   once for the right client, redirect and verifier; the account is named. A spent access token renews, and the old refresh
@@ -169,12 +170,14 @@ func _pieces() -> void:
 	var cap := TikTok.caption({"title": "Night Shift: The Tower", "description": "A reading.", "tags": ["tarot", "night shift"]})
 	_ok(cap == "Night Shift: The Tower\n\nA reading.\n\n#tarot #nightShift", "the caption: title, description, hashtags (%s)"
 		% cap)
-	var long := TikTok.caption({"title": "T", "description": "word ".repeat(1000), "tags": ["kept"]})
-	_ok(TikTok._units(long) <= TikTok.CAPTION_MAX and long.ends_with("#kept") and long.contains("…"),
-		"a long description is cut first, the hashtags kept, within 2200 units (%d)" % TikTok._units(long))
-	var wide := TikTok.caption({"title": "T", "description": "😀".repeat(1500)})
-	_ok(TikTok._units(wide) <= TikTok.CAPTION_MAX and wide.length() < TikTok.CAPTION_MAX,
-		"counted as TikTok counts it, in UTF-16 units: an emoji is two (%d)" % TikTok._units(wide))
+	var long := {"title": "T", "description": "word ".repeat(1000), "tags": ["kept"]}
+	var said := TikTok.caption_problem(long)
+	_ok(TikTok.caption(long).ends_with("#kept") and TikTok.caption(long).contains("word ".repeat(999).strip_edges())
+		and "takes 2200" in said, "a long caption keeps every word and is refused: %s" % said)
+	var wide := {"title": "T", "description": "😀".repeat(1098)}
+	_ok(TikTok._units(TikTok.caption(wide)) == 1 + 2 + 2196 and TikTok.caption_problem(wide).is_empty(),
+		"control: counted as TikTok counts it, in UTF-16 units (an emoji is two), 2199 goes up")
+	_ok(not TikTok.caption_problem({"title": "T", "description": "😀".repeat(1099)}).is_empty(), "and 2201 is refused")
 	var p := TikTok.post_of({"title": "A", "thumbnail_at": 1.25, "tiktok": {"mode": "post", "privacy": "SELF_ONLY"}}, 42.0)
 	_ok(p["mode"] == "post" and p["privacy"] == "SELF_ONLY" and p["disable_comment"] and p["disable_duet"] and p["disable_stitch"]
 		and p["is_aigc"] and not p["brand_content"] and not p["brand_organic"] and p["cover_ms"] == 1250 and p["length"] == 42.0,

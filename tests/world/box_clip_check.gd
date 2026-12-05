@@ -54,7 +54,9 @@ const FPS := 30.0
 const LOOK_LEAST := 0.8
 
 var _fails := 0
-var format: CardsPart
+var format: TablePart
+## The cards dealt on its table ([CardsPart]), beside it in its format.
+var cards_part: CardsPart
 var subs: Subtitles
 
 
@@ -74,7 +76,8 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = CardsPart.made()
+	format = TablePart.made()
+	cards_part = format.format.part_by("cards") as CardsPart
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)
@@ -118,9 +121,10 @@ func _show(what: String, seed: int, staging: Dictionary, size: String, positions
 	staging["text"] = "back"
 	_load(seed, positions, {"look": {"candles": 0, "card_size": size}, "staging": staging, "deck": _deck(24)},
 		String(staging["box_style"]) == "open" and size != "large")
-	_ok(String(staging["contents"]) == "file" or size == "large" or format._box_part.contents() == String(staging["contents"]),
-		"the box holds its cards as planned (%s)" % format._box_part.contents())
-	var tm := format._times()
+	_ok(String(staging["contents"]) == "file" or size == "large" or cards_part._box_part.contents()
+		== String(staging["contents"]),
+		"the box holds its cards as planned (%s)" % cards_part._box_part.contents())
+	var tm := cards_part._times()
 	var t0 := _at(0, "arrive") - 0.5
 	var t1 := float(tm["spread"]) + 2.0
 	var c := _clips(t0, t1)
@@ -139,18 +143,18 @@ func _one_pile() -> void:
 	var back := {"destination": "box", "comment": "brief"}
 	_load(32533, [{}, back, {}, {}], {"look": {"candles": 0, "card_size": "large"},
 		"staging": {"source": "box", "text": "back", "box_style": "open", "contents": "loose"}, "deck": _deck(24)})
-	var size := CardsLook.card_size(format._plan.look)
-	var plots := CardPositions.box_plots(format._box_part.stood["inner"], size)
-	_ok(plots.x * plots.y == 1 and format._box_part.contents() == "file" and format._box_part.filed_on_edge(),
+	var size := TableLook.card_size(format._plan.look)
+	var plots := CardPositions.box_plots(cards_part._box_part.stood["inner"], size)
+	_ok(plots.x * plots.y == 1 and cards_part._box_part.contents() == "file" and cards_part._box_part.filed_on_edge(),
 		"a tin with room for one pile, a card put back before another is drawn, files its cards (%s, %d plot)" % [
-			format._box_part.contents(), plots.x * plots.y])
-	var own: Transform3D = (format._box_part.stood["at_k"] as Array)[1]
-	var gone: Transform3D = format._slot_xf(1)
+			cards_part._box_part.contents(), plots.x * plots.y])
+	var own: Transform3D = (cards_part._box_part.stood["at_k"] as Array)[1]
+	var gone: Transform3D = cards_part._slot_xf(1)
 	_ok(gone.origin.distance_to(own.origin) < 0.0005, "the card put back goes back into its own place in the file")
 	# the same tin when nothing is put back keeps its loose cards
 	_load(32534, [{}, {}, {}, {}], {"look": {"candles": 0, "card_size": "large"},
 		"staging": {"source": "box", "text": "back", "box_style": "open", "contents": "loose"}, "deck": _deck(24)})
-	_ok(format._box_part.contents() == "loose", "control: with nothing put back, the same tin keeps its cards loose")
+	_ok(cards_part._box_part.contents() == "loose", "control: with nothing put back, the same tin keeps its cards loose")
 
 
 ## The control: an open tin's card put back, laid instead on top of the pile the last card is drawn from, is passed through when
@@ -160,7 +164,7 @@ func _control() -> void:
 	var back := {"destination": "box", "comment": "brief"}
 	_load(32535, [{}, back, {}, {}, {}], {"look": {"candles": 0, "card_size": "baseball"},
 		"staging": {"source": "box", "text": "back", "box_style": "open", "contents": "loose"}, "deck": _deck(24)}, true)
-	var stood: Dictionary = format._box_part.stood
+	var stood: Dictionary = cards_part._box_part.stood
 	var last: Transform3D = (stood["at_k"] as Array)[4]
 	var kept: Vector3 = stood["return_at"]
 	var turn := float(stood["return_turn"])
@@ -174,7 +178,7 @@ func _control() -> void:
 	# and a look half as long holds a front up too briefly
 	_load(42, [{}, {"comes": "searched"}, {}], {"look": {"candles": 0, "card_size": "trading"},
 		"staging": {"source": "box", "text": "back", "box_style": "shoebox", "contents": "piles"}, "deck": _deck(24)})
-	var looks := _looks(format._times(), 0.5)
+	var looks := _looks(cards_part._times(), 0.5)
 	_ok(not looks.is_empty() and looks.min() < LOOK_LEAST, "control: a look half as long holds a front up %.2f s"
 		% (looks.min() if not looks.is_empty() else 0.0))
 
@@ -183,15 +187,15 @@ func _control() -> void:
 ## show's cards, the cards a search looks at (and one lent for a look) and the box's own filed cards.
 ## `{hits, first, what}`.
 func _clips(t0: float, t1: float) -> Dictionary:
-	var half := CardsLook.card_size(format._plan.look) * 0.5
+	var half := TableLook.card_size(format._plan.look) * 0.5
 	var reach := half.length() * 2.0
-	var move := format._box_part.move
+	var move := cards_part._box_part.move
 	var statics: Array = []
-	for xf in format._box_part.stood.get("filed", []):
+	for xf in cards_part._box_part.stood.get("filed", []):
 		statics.append(move * (xf as Transform3D))
 	var out := {"hits": 0, "first": INF, "what": ""}
 	# below the tops of a file's cards, nothing shows
-	var hidden := float(format._box_part.stood.get("top_y", -INF)) if format._box_part.contents() == "file" else -INF
+	var hidden := float(cards_part._box_part.stood.get("top_y", -INF)) if cards_part._box_part.contents() == "file" else -INF
 	var t := t0
 	_posed(t)
 	var prev := _cards_now()
@@ -260,11 +264,11 @@ func _crosses(fa: Transform3D, ta: Transform3D, fb: Transform3D, tb: Transform3D
 ## a search looks at, and the card lent for a look.
 func _cards_now() -> Array:
 	var out: Array = []
-	for c in format._cards:
+	for c in cards_part._cards:
 		out.append((c as MeshInstance3D).transform if (c as MeshInstance3D).visible else null)
-	for c in format._box_part.searched:
+	for c in cards_part._box_part.searched:
 		out.append((c as MeshInstance3D).transform if (c as MeshInstance3D).visible else null)
-	out.append(format._rummage_card.transform if format._rummage_card.visible else null)
+	out.append(cards_part._rummage_card.transform if cards_part._rummage_card.visible else null)
 	return out
 
 
@@ -273,11 +277,11 @@ func _looks(tm: Dictionary, scale := 1.0) -> Array:
 	var out: Array = []
 	for e in tm["rummages"]:
 		var span := CardActions.RUMMAGE * float((e as Dictionary)["s"]) * scale
-		var n := format._card_poses.search_looks()
+		var n := cards_part._card_poses.search_looks()
 		for i in n:
 			var shown := 0
 			for step in 200:
-				var xf := format._card_poses.searched_xf(i, float(step) / 199.0)
+				var xf := cards_part._card_poses.searched_xf(i, float(step) / 199.0)
 				if _faces_camera(xf) > 0.7:
 					shown += 1
 			out.append(float(shown) / 200.0 * span / float(n))
@@ -329,8 +333,8 @@ func _load(seed: int, positions: Array, plan: Dictionary, tin := false, table :=
 	format._key = ""
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
-		CardsPart.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 
 
 ## A card filed in a box is inside its walls: the chest, index cards filed on edge.
@@ -338,8 +342,8 @@ func _chest() -> void:
 	print("-- a chest with a handle on its front, of index cards on edge")
 	_load(181083, [{}], {"look": {"candles": 0, "card_size": "index", "frame": {"style": "written"}},
 		"staging": {"source": "box", "text": "front", "box_style": "open", "contents": "file"}, "deck": _deck(22)}, false, CHEST)
-	var box: Dictionary = format._box_part.stood
-	_ok(format._box_part.filed_on_edge() and not (box.get("filed", []) as Array).is_empty(),
+	var box: Dictionary = cards_part._box_part.stood
+	_ok(cards_part._box_part.filed_on_edge() and not (box.get("filed", []) as Array).is_empty(),
 		"the chest files its index cards on edge (%d)" % (box.get("filed", []) as Array).size())
 	var faces := PackedVector3Array()
 	for mi in (box["node"] as Node).find_children("*", "MeshInstance3D", true, false):
@@ -347,7 +351,7 @@ func _chest() -> void:
 			faces.append_array((mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).mesh.get_faces())
 	# cast on as the work casts ([method Work._ray_mesh]: in centimeters)
 	var wood := Work._ray_mesh(faces)
-	var card := format._mesh_for(format._plan.look).get_faces()
+	var card := cards_part._mesh_for(format._plan.look).get_faces()
 	var filed: Array = (box.get("filed", []) as Array) + (box.get("at_k", []) as Array) + (box.get("search", []) as Array)
 	var inside := func(xf: Transform3D) -> int:
 		var n := 0
@@ -371,7 +375,7 @@ func _chest() -> void:
 
 ## When card [param k]'s event of kind [param kind] begins.
 func _at(k: int, kind: String) -> float:
-	for e in (format._times()["events"] as Array)[k]:
+	for e in (cards_part._times()["events"] as Array)[k]:
 		if String((e as Dictionary)["k"]) == kind:
 			return float((e as Dictionary)["t0"])
 	return INF
@@ -379,4 +383,4 @@ func _at(k: int, kind: String) -> float:
 
 func _posed(t: float) -> void:
 	format._now = t
-	format._pose(t)
+	cards_part._pose(t)

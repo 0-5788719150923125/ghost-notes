@@ -479,7 +479,7 @@ func _reading() -> bool:
 	var kept := TableProducer.clean_spoken("A word. <!-- quiet: 30 --> Another.", [])
 	_ok(kept.contains("<!-- quiet: 30 -->"), "a reader's silence is kept: %s" % kept)
 	# ...a live reading estimates what it has not heard with its silences in it: without them, the work under one is hurried
-	var plan := CardsPlan.new()
+	var plan := TablePlan.new()
 	plan.parse = CardReading.parse("<!-- table: begin -->\n\n" + talk + " One two. <!-- quiet: 60 --> Three four.\n")
 	var est := plan.estimated_times(n + 4)
 	_ok(est[n + 2] - est[n + 1] >= 60.0, "an estimate of a reading has its silences in it: %s" % str(est.slice(n)))

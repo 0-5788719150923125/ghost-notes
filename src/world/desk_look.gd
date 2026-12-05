@@ -1052,7 +1052,7 @@ static func _engrave(node: Node3D, e: Dictionary) -> void:
 
 
 ## Words written on the top index card ([param w], `{text, card, hand}` - the card's size in centimeters, as its prop
-## builds it about its middle): in the letter's hand ([constant HandLayout.HANDS]' font) and [param ink], from the
+## builds it about its middle): in the letter's hand ([constant PageHands.ROWS]' font) and [param ink], from the
 ## card's top left inside [constant CARD_MARGIN], turned a hair off square ([constant CARD_TILT], from [param r]). As the
 ## pad is written: the hand's size ([method Handwriting.size_px]) on a pixel of the pad's page ([constant LegalPad.PH] to
 ## [constant LegalPad.H]), its lines a rule apart ([constant LegalPad.RULE]), smaller where a line is too long for the
@@ -1117,12 +1117,12 @@ static func card_lines(font: Font, text: String, wide: float, px: int) -> int:
 	return roundi(tall / font.get_height(px))
 
 
-## The font [param hand] is written in on a card ([constant HandLayout.HANDS]' own), its glyphs with mipmaps: a card is
+## The font [param hand] is written in on a card ([constant PageHands.ROWS]' own), its glyphs with mipmaps: a card is
 ## seen from across the desk, several of a glyph's pixels to one of the screen's.
 static func _card_font(hand: String) -> Font:
 	var key := Handwriting.of(hand)
 	if not _card_fonts.has(key):
-		var f := (load(String(HandLayout.HANDS[key]["regular"])) as FontFile).duplicate() as FontFile
+		var f := (load(String(PageHands.ROWS[key]["regular"])) as FontFile).duplicate() as FontFile
 		f.generate_mipmaps = true
 		_card_fonts[key] = f
 	return _card_fonts[key]
@@ -1142,7 +1142,9 @@ static func placed_by_hand(look: Dictionary, kind: String) -> Variant:
 ## dress]), nothing the desk's number laid left lying within [param told]'s `clear` (`[x, z]`, half the stretch round the pad's
 ## middle a book open on it covers; what a hand placed stands wherever it was put), and the pad a page is written on where `pad`
 ## names its role and make (`{role, choice}`, [method PagePart.pad]: the make [PropMakes] chooses, stood by its page at the pad's
-## middle, [method LegalPad.place]): `{root, things: [{key, role, made}], lit}`, each thing its kind's role. Touches no tree.
+## middle, [method LegalPad.place]): `{root, things: [{key, role, made, settle}], lit, ground, floor}`, each thing its kind's
+## role, one a hand placed resting on what is under it where it was put (`settle`, [method Resting.rest_set]) on the top
+## (`ground`) or the floor under it (`floor`). Touches no tree.
 static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 	var face := float(inputs.get("face", LegalPad.DESK_Y))
 	var look: Dictionary = inputs["look"]
@@ -1183,7 +1185,11 @@ static func generate(inputs: Dictionary, told: Dictionary) -> Dictionary:
 			b = LegalPad.place(b)
 			(dressed["node"] as Node3D).add_child(b["node"])
 			(dressed["things"] as Array).append({"key": role, "role": role, "made": b})
-	return {"root": dressed["node"], "things": dressed["things"], "lit": dressed["lit"]}
+	for t: Variant in dressed["things"]:
+		if placed_by_hand(look, String((t as Dictionary)["key"])) != null:
+			(t as Dictionary)["settle"] = true
+	return {"root": dressed["node"], "things": dressed["things"], "lit": dressed["lit"], "ground": dressed["ground"],
+		"floor": dressed["floor"]}
 
 
 static var _stood := {}          # a look's key ([method stood_key]) -> the things its set stood, by kind
@@ -1218,6 +1224,8 @@ static func reach_in(look: Dictionary) -> Rect2:
 
 ## How far inside the top's edge the middle of a thing set by hand is held (m).
 const HAND_EDGE := 0.03
+## How many points round its edge the top things stand on is drawn with ([method dress]'s `ground`).
+const GROUND_RAYS := 48
 
 
 ## What the desk of [param look] (drawn for desk [param seed], [method of]) has on it as the scene builds it, by [constant
@@ -1245,9 +1253,10 @@ static func stood_key(look: Dictionary, seed: int) -> String:
 
 ## The desk, dressed: the top and what lies on it ([method Tables.build]) and every thing standing where [method _placed]
 ## puts it, under one node, the top's face at [param face] (the pad's frame, the pad's middle at x = z = 0). Built off the
-## tree; the caller adds it. `{node, lit, things}`: `lit` the things that burn, each `{node, wicks, glows, meshes}` as [method
-## Props.build] gives them (`wicks` in the thing's own space); `things` each thing on it, `{key, role, made}` (its kind, and what
-## [method Props.build] made of it, placed).
+## tree; the caller adds it. `{node, lit, things, ground, floor}`: `lit` the things that burn, each `{node, wicks, glows,
+## meshes}` as [method Props.build] gives them (`wicks` in the thing's own space); `things` each thing on it, `{key, role, made}`
+## (its kind, and what [method Props.build] made of it, placed); `ground` its top, `floor` how high the floor under it is
+## ([Resting]).
 ##
 ## [param cfg] is what it is told ([method told_of]); none, what its look was drawn with ([method of]).
 static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictionary:
@@ -1263,17 +1272,23 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 	var furniture: Node3D = built["node"]
 	furniture.position = Vector3(-Tables.ORIGIN.x, face, -Tables.ORIGIN.y)
 	root.add_child(furniture)
+	# the top things stand on, in the pad's frame: the drawn top's, or a kept desk's working surface
+	var surface := Geo.moved(Tables.edge_points(Tables.top_outline(spec["top"]), GROUND_RAYS), -Tables.ORIGIN)
 	if look.get("desk_make") is Dictionary:
 		var surf := _stand_desk(look, seed, face, root, furniture)
 		if surf.has_area():
 			c = _on_surface(c, surf)
+			surface = Geo.of_rect(surf)
+	var ground := [{"name": "the desk", "y": face, "outline": surface,
+		"thick": float((spec["top"] as Dictionary).get("thickness", 4.0)) * 0.01}]
+	var floor_y := face - Tables.HIGH
 	var taken := _pen_taken(look, face, c)
 	var lit: Array = []
 	var things: Array = []
 	var mat := _mat_rect(spec)
 	if bool(look.get("picked", false)):
 		_pack(look, seed, face, root, mat, lit, things, c)
-		return {"node": root, "lit": lit, "things": things}
+		return {"node": root, "lit": lit, "things": things, "ground": ground, "floor": floor_y}
 	for i in (look["things"] as Array).size():
 		var t: Dictionary = look["things"][i]
 		var made := Props.build(t["thing"], t["materials"], hash([seed, "desk thing", i]))
@@ -1325,7 +1340,7 @@ static func dress(look: Dictionary, seed: int, face: float, cfg := {}) -> Dictio
 		if not (made["wicks"] as Array).is_empty():
 			lit.append({"node": node, "wicks": made["wicks"], "flames": made.get("flames", []), "glows": made["glows"],
 				"meshes": made["meshes"]})
-	return {"node": root, "lit": lit, "things": things}
+	return {"node": root, "lit": lit, "things": things, "ground": ground, "floor": floor_y}
 
 
 ## The kept make playing [param look]'s desk ([constant DeskMake.ROLE], its `desk_make`) built for [param seed] and stood under

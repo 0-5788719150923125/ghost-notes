@@ -19,8 +19,8 @@ class_name LetterPart
 ## PenPlan.RESUME_LEAD] before the voice goes on.
 ##
 ## The camera's arc over a page is the book's and the tablet's ([method _arc]), the letter's answer to how the desk frames its
-## page (`desk_framing`): the whole pad as a page opens, closer as the writing gets under way, let go before the turn, between
-## the desk's `wide` and `close` framings (the definition's); the page camera moves it, slowly. Only a point at the lens
+## page ([member DeskState.framing]): the whole pad as a page opens, closer as the writing gets under way, let go before the turn,
+## between the desk's `wide` and `close` framings (the definition's); the page camera moves it, slowly. Only a point at the lens
 ## ([constant CAMERA_K]) and a still change how close it is; a thought, a point and a tap move where it looks only.
 ##
 ## A still (`<!-- still -->`): from the mark to the next written line the camera frames the last drawing on the page, its
@@ -85,12 +85,19 @@ var spine_st: SpineState
 var desk_st: DeskState
 
 
-## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]); and the desk's opening,
+## framing and close answered in its place.
 func took_parts() -> void:
 	page_st = PageState.of(format)
 	pen_st = PenState.of(format)
 	spine_st = SpineState.of(format)
 	desk_st = DeskState.of(format)
+	desk_st.opening = desk_opening
+	desk_st.framing = desk_framing
+	desk_st.ended = desk_ended
+	desk_st.end_fade = desk_end_fade
+	desk_st.wander_time = desk_wander_time
+	desk_st.camera_pace = desk_camera_pace
 
 
 ## The camera ([method _arc]): close on the writing (at the desk's `close` framing the camera sees about three fifths of the
@@ -131,6 +138,10 @@ const LET_GO_LEAD := 3.0
 const HESITATE := 1.5
 
 var _spans: Array = []         # the letter's thoughts, stills, points at the lens and pictures, as it parses them
+## Each still's first word, and the first word of the line written next ([method _still_window]).
+var _stills_from := PackedInt32Array()
+var _stills_to := PackedInt32Array()
+var _first_rest := 0.0         # the first action's rest before the voice (`gate_rest`)
 var _shown := {}               # a spoken word a line of the letter writes -> true ([method shown_words])
 var _pauses := {}              # a spoken word a hesitation follows -> true ([member LetterScript] `pauses`)
 var _still_from := -1.0        # when the still up now began (its wander's time), -1 for none
@@ -206,8 +217,14 @@ func load_letter(source: String, letter: Dictionary, start := PackedStringArray(
 	# the pen's gestures, its pens laid by the desk as it is dressed; the passages read over a picture
 	var lens: Array = []
 	var images: Array = []
+	_stills_from = PackedInt32Array()
+	_stills_to = PackedInt32Array()
+	_first_rest = float((ps.actions[0] as Dictionary).get("gate_rest", 0.0)) if not ps.actions.is_empty() else 0.0
 	for s: Variant in _spans:
 		var sp: Dictionary = s
+		if String(sp["kind"]) == "still":
+			_stills_from.append(int(sp["from"]))
+			_stills_to.append(int(sp["to"]))
 		if String(sp["kind"]) == "camera":
 			lens.append(sp)
 		elif String(sp["kind"]) == "image":
@@ -261,29 +278,23 @@ func after_advance(_delta: float) -> void:
 	pics.call(&"show", page_st.now)
 
 
-## The span of [param kind] up at the page's moment, {} for none: `{span, t0, t1}`, its window ([method _window]).
-func _span_now(kind: String) -> Dictionary:
-	for s: Variant in _spans:
-		var sp: Dictionary = s
-		if String(sp["kind"]) != kind:
-			continue
-		var w := _window(sp)
+## Whether a still is up at the page's moment ([method _still_window]).
+func _still_up() -> bool:
+	for k in _stills_from.size():
+		var w := _still_window(k)
 		if w.x < INF and page_st.now >= w.x and page_st.now <= w.y:
-			return {"span": sp, "t0": w.x, "t1": w.y}
-	return {}
+			return true
+	return false
 
 
-## When a span is up: a thought from its first word to the end of its last; a still from the end of the word before its
-## mark to the first word of the line written next (it holds over no words of its own). Words not heard yet are guessed
-## ([method SpineState.guess]); INF before any is.
-func _window(sp: Dictionary) -> Vector2:
-	var from := int(sp["from"])
-	var to := int(sp["to"])
+## When still [param k] is up: from the end of the word before its mark to the first word of the line written next (it holds
+## over no words of its own). Words not heard yet are guessed ([method SpineState.guess]); INF before any is.
+func _still_window(k: int) -> Vector2:
+	var from := _stills_from[k]
+	var to := _stills_to[k]
 	var ws := spine_st
 	var now := page_st.now
-	if String(sp["kind"]) == "still":
-		return Vector2(ws.guess(from - 1, true, now) if from > 0 else 0.0, ws.guess(to, false, now) if to < ws.spoken_n else INF)
-	return Vector2(ws.guess(from, false, now), ws.guess(to - 1, true, now))
+	return Vector2(ws.guess(from - 1, true, now) if from > 0 else 0.0, ws.guess(to, false, now) if to < ws.spoken_n else INF)
 
 
 ## What this format shows as pictures ([method Format.pictures_of], the note's Pictures card): every picture a passage is
@@ -301,8 +312,7 @@ func desk_opening() -> float:
 	if t == INF:
 		return INF
 	var touch := pen_st.start[0] if not pen_st.start.is_empty() else INF
-	var first: Dictionary = page_st.actions[0] if not page_st.actions.is_empty() else {}
-	return (touch if touch < INF else t - float(first.get("gate_rest", 0.0))) - PenPlan.BLANK_PAGE
+	return (touch if touch < INF else t - _first_rest) - PenPlan.BLANK_PAGE
 
 
 ## The words read on the page, which the subtitles leave uncaptioned ([method SpinePart.captioned]): every word a line of the
@@ -372,14 +382,13 @@ func _arc(caught := false) -> float:
 	var opened := opening if opening < INF else maxf(format.feed.intro_hold, 0.0)
 	var turns := INF
 	for i: int in ps.turn_actions():
-		var a: Dictionary = ps.actions[i]
 		var ta := pen_st.turn_at[i]
 		if ta == INF:
-			ta = _turn_guess(int(a.get("after", 0))) - PenPlan.TURN
-		if int(a["page"]) == page:
+			ta = _turn_guess(ps.action_after[i]) - PenPlan.TURN
+		if ps.action_page[i] == page:
 			opened = ta + PenPlan.TURN
-		elif int(a["page"]) > page:
-			turns = _letting_go(int(a["page"]), ta)
+		elif ps.action_page[i] > page:
+			turns = _letting_go(ps.action_page[i], ta)
 			break
 	var k := smoothstep(opened + ARRIVE, opened + ARRIVE + ARC_IN, now)
 	if caught:
@@ -457,25 +466,25 @@ static func rests_of(parsed: Dictionary) -> PackedFloat32Array:
 func desk_framing() -> PageShot.Framing:
 	var f: PageShot.Framing = dk.call(&"_framing_own")
 	var caught := _caught()
-	f.k = _arc(not caught.is_empty())
+	f.k = _arc(caught != null)
 	f.line = Vector2(LegalPad.TEXT_X + LetterScript.LINE_W * 0.5, f.line.y)
-	if not caught.is_empty():
+	if caught != null:
 		# (the desk aims 60 px under the line it is handed) - letting go, toward the writing no quicker than LET_GO
 		var natural := f.line.y + 60.0
-		var held := float(caught["aim"])
-		if caught.has("from"):
-			held = minf(natural, held + let_go_travel(page_st.now - float(caught["from"])))
-		if held < natural - 0.01 or not caught.has("from"):
+		var held := caught.aim
+		if not is_nan(caught.from):
+			held = minf(natural, held + let_go_travel(page_st.now - caught.from))
+		if held < natural - 0.01 or is_nan(caught.from):
 			f.line = Vector2(f.line.x, held - 60.0)
 			f.top = CATCH_TOP
-	var still := _span_now("still")
-	if still.is_empty() and _still_soon():
+	var still := _still_up()
+	if not still and _still_soon():
 		var box := _last_drawn()
 		if box.size.x > 0.0:
 			f.line = box.get_center() - Vector2(0.0, 60.0)
 			f.k = 1.0
 			return f
-	if not still.is_empty():
+	if still:
 		var box := _last_drawn()
 		if box.size.x > 0.0:
 			f.line = box.get_center() - Vector2(0.0, 60.0)
@@ -491,52 +500,58 @@ func desk_framing() -> PageShot.Framing:
 		f.k = minf(f.k, CAMERA_K)
 	# a point or a tap, under way or soon: framed on what it is about, as close as it was
 	for i: int in ps.page_actions(ps.pages(pen_st).x):
-		var a: Dictionary = ps.actions[i]
 		var start := pen_st.start[i]
 		if start == INF or start > now + AWAY_LEAD:
 			break
 		if pen_st.end[i] < now:
 			continue
-		if String(a["kind"]) == "point":
-			var b := ps.target_box(a)
+		if ps.action_kind[i] == "point":
+			var b := ps.target_box(ps.actions[i])
 			if b.size.x >= 0.0:
 				f.line = b.get_center() - Vector2(0.0, 60.0)
 				# ...and one under way keeps it there till it is done, lingering (LetterScript.POINT_LINGER), never
 				# taken off to the next thing before it is
 				if start <= now:
 					break
-		elif String(a["kind"]) == "tap":
-			f.line = (a["spot"] as Vector2) - Vector2(0.0, 60.0)
+		elif ps.action_kind[i] == "tap":
+			f.line = ps.action_spot[i] - Vector2(0.0, 60.0)
 	return f
 
 
-## The drawing the camera is caught on ([constant CATCH_LOW]): `{aim}` - the page's y it holds at the frame's middle, the
-## drawing's - or {} for none: the last drawing on the page up now begun, or to be within [constant AWAY_LEAD]; and from
-## [constant LET_GO_LEAD] before the first line under it past CATCH_LOW begins, `from` - when it lets go ([method
-## let_go_travel]).
-func _caught() -> Dictionary:
+## The drawing the camera is caught on ([constant CATCH_LOW]): the page's y it holds at the frame's middle, the drawing's, and
+## from [constant LET_GO_LEAD] before the first line under it past CATCH_LOW begins, when it lets go ([method let_go_travel];
+## NAN before then).
+class Caught:
+	extends RefCounted
+	var aim := 0.0
+	var from := NAN
+
+
+## The drawing the camera is caught on ([Caught]), null for none: the last drawing on the page up now begun, or to be within
+## [constant AWAY_LEAD].
+func _caught() -> Caught:
 	var ps := page_st
 	var now := ps.now
 	var on_page := ps.page_actions(ps.pages(pen_st).x)
 	var drawn := -1
 	for i: int in on_page:
-		var a: Dictionary = ps.actions[i]
 		var start := pen_st.start[i]
-		if String(a["kind"]) == "draw" and a.has("at") and start <= now + AWAY_LEAD:
+		if ps.action_kind[i] == "draw" and ps.action_on_line[i] and start <= now + AWAY_LEAD:
 			drawn = i
 		elif start > now:
 			break
 	if drawn < 0:
-		return {}
-	var d: Dictionary = ps.actions[drawn]
-	var at: Vector2 = d["at"]
-	var mid := (at.y - float(d["h"]) + at.y + float(d["d"])) * 0.5
+		return null
+	var at := ps.action_at[drawn]
+	var out := Caught.new()
+	out.aim = (at.y - ps.action_h[drawn] + at.y + ps.action_d[drawn]) * 0.5
 	for i: int in on_page:
-		var a: Dictionary = ps.actions[i]
-		if i > drawn and String(a["kind"]) == "pad-text" and a.has("at") and (a["at"] as Vector2).y - mid > CATCH_LOW:
+		if i > drawn and ps.action_kind[i] == "pad-text" and ps.action_on_line[i] and ps.action_at[i].y - out.aim > CATCH_LOW:
 			var from := pen_st.start[i] - LET_GO_LEAD
-			return {"aim": mid, "from": from} if now >= from else {"aim": mid}
-	return {"aim": mid}
+			if now >= from:
+				out.from = from
+			return out
+	return out
 
 
 ## How far the camera's aim has gone [param s] seconds after it began to let go of a drawing (px of the page): up to
@@ -551,22 +566,20 @@ static func let_go_travel(s: float) -> float:
 
 ## Is a still about to begin - within [constant AWAY_LEAD]?
 func _still_soon() -> bool:
-	for s: Variant in _spans:
-		var sp: Dictionary = s
-		if String(sp["kind"]) == "still":
-			var w := _window(sp)
-			if w.x < INF and page_st.now < w.x and page_st.now > w.x - AWAY_LEAD:
-				return true
+	for k in _stills_from.size():
+		var w := _still_window(k)
+		if w.x < INF and page_st.now < w.x and page_st.now > w.x - AWAY_LEAD:
+			return true
 	return false
 
 
 ## What the camera's follow makes of this moment: its own slow pace, quicker caught on a drawing ([constant CATCH_SPRING]),
 ## quick through a still and the run-up to it ([constant STILL_SPRING]).
 func desk_camera_pace() -> float:
-	if _still_soon() or not _span_now("still").is_empty():
+	if _still_soon() or _still_up():
 		return STILL_SPRING
 	var caught := _caught()
-	return CATCH_SPRING if not caught.is_empty() and not caught.has("from") else 1.0
+	return CATCH_SPRING if caught != null and is_nan(caught.from) else 1.0
 
 
 ## The time the camera's wander is read at: frozen through a still, where it began.
@@ -579,10 +592,9 @@ func _last_drawn() -> Rect2:
 	var ps := page_st
 	var out := Rect2(Vector2.ZERO, Vector2(-1.0, -1.0))
 	for i: int in ps.page_actions(ps.pages(pen_st).x):
-		var a: Dictionary = ps.actions[i]
 		if pen_st.start[i] > ps.now:
 			break
-		if String(a["kind"]) == "draw" and a.has("at"):
-			var at: Vector2 = a["at"]
-			out = Rect2(at.x, at.y - float(a["h"]), float(a["w"]), float(a["h"]) + float(a["d"]))
+		if ps.action_kind[i] == "draw" and ps.action_on_line[i]:
+			var at := ps.action_at[i]
+			out = Rect2(at.x, at.y - ps.action_h[i], ps.action_w[i], ps.action_h[i] + ps.action_d[i])
 	return out

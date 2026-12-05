@@ -46,10 +46,10 @@ func _run() -> void:
 
 ## A stage like the card table's (as effects_check builds it), in [param wind].
 func _stage(wind: Variant) -> Dictionary:
-	var lay := CardsLook.layout_of(1234)
+	var lay := TableLook.layout_of(1234)
 	var cam: Transform3D = lay["camera"]
 	var table := AABB(Vector3(-0.95, -0.05, -0.405), Vector3(1.9, 0.05, 0.85))
-	var out := {"regions": CardsLook.AIR, "camera": cam, "fov": float(lay["fov"]), "aspect": 16.0 / 9.0,
+	var out := {"regions": TableLook.AIR, "camera": cam, "fov": float(lay["fov"]), "aspect": 16.0 / 9.0,
 		"occluders": [table], "sharp": Vector2(0.4, 1.4), "defocus": 0.0, "deep": 2.88}
 	if wind != null:
 		out["wind"] = wind
@@ -57,7 +57,7 @@ func _stage(wind: Variant) -> Dictionary:
 
 
 func _clean(raw: Array) -> Array:
-	return Effects.sanitize(raw, ["#102030"], CardsLook.AIR.keys(), CardsLook.MOMENTS.keys())
+	return Effects.sanitize(raw, ["#102030"], TableLook.AIR.keys(), TableLook.MOMENTS.keys())
 
 
 ## A steady breeze from the reader's left, no gusts.

@@ -17,6 +17,8 @@ extends SceneTree
 ## - THE FRAME NEVER SHOWS PAST THE SET, sampled across the show (CONTROL: the set's own picture is narrower than the frame, so
 ##   the group shot is held in from the set's whole height).
 ## - NO STATE: a moment drawn after a seek back is drawn as it was the first time.
+## - KEY POSES CUT WHILE IT PLAYS TAKE A CHARACTER'S PLACE: Bo's poses cut in his folder, his doll gives way to them and the keys
+##   are made again (CONTROL: Ann's puppet is untouched).
 ##
 ##     godot --headless --path . --script tests/world/animation_part_check.gd
 
@@ -152,6 +154,20 @@ func _run() -> void:
 	_settle(part)
 	_check(part._made_for != made, "more words heard, the keys are made again")
 
+	# KEY POSES CUT WHILE IT PLAYS TAKE A CHARACTER'S PLACE
+	var ann_was: Variant = part._puppets.get("ann")
+	_poses(bo_dir.path_join(PoseBank.DIR))
+	PoseBank.read_now(bo_dir.path_join(PoseBank.DIR))
+	var keyed := part._made_for
+	part._poses_cut(ProjectSettings.globalize_path(PoseBank.folder_of(bo_dir).path_join(PoseBank.FILE)))
+	part._look()
+	part._looked_ms = Time.get_ticks_msec() + 3600000
+	_check(part._puppets.get("bo") is CelPuppet, "Bo's key poses, cut while he plays, take his doll's place")
+	_check(part._puppets.get("ann") == ann_was, "CONTROL: Ann's puppet is untouched")
+	part.advance(null, 0.016, 1.0)
+	_settle(part)
+	_check(part._made_for != keyed and part._keys != null and part._keys.errors.is_empty(), "and the keys are made again")
+
 	# a render's: the keys made on the first frame, on its own thread
 	var vp2 := SubViewport.new()
 	vp2.size = Vector2i(AREA)
@@ -170,6 +186,18 @@ func _run() -> void:
 	vp.queue_free()
 	vp2.queue_free()
 	_end()
+
+
+# Key poses made at [param folder]: one standing painting and no stickers.
+func _poses(folder: String) -> void:
+	DirAccess.make_dir_recursive_absolute(folder.path_join("cels"))
+	var img := Image.create_empty(40, 100, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.6, 0.4, 0.3))
+	img.save_png(folder.path_join("cels/stand.png"))
+	var bank := {"tall": 90, "cels": {"stand": {"image": "cels/stand.png", "ground": [20, 95],
+		"head": {"at": [20, 15], "up": [0, -1], "size": 10}, "face": {"at": [20, 15], "scale": 0.5, "turn": 0.0, "fits": false}}},
+		"face": {"anchor": [10, 10], "stickers": {}}}
+	FileAccess.open(folder.path_join(PoseBank.FILE), FileAccess.WRITE).store_string(JSON.stringify(bank))
 
 
 # Frames stepped until the part has taken what its worker made (never waited on here: its task is the part's).

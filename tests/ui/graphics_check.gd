@@ -24,7 +24,7 @@ extends Node
 ##   away: there it is as the main thread last read it, and follows the row after. Control: what the main thread read
 ##   forgotten, a worker reads the default.
 ## - The panel: a cell per row and tier, a shared row one control in both, a row only one column has none in the other; a
-##   live choice applies at once, an export choice leaves the live stage as it is; "defaults" puts every row back. (A
+##   live choice applies as the frame ends, an export choice leaves the live stage as it is; "defaults" puts every row back. (A
 ##   probe's Settings never reach the disk; what it writes is put back in memory at the end.)
 
 var _fails: Array = []
@@ -283,6 +283,7 @@ func _panel() -> void:
 	_refits = 0
 	res.select(0)
 	res.item_selected.emit(0)
+	await _frames(1)
 	_ok(Settings.read(Graphics.SECTION, "live_resolution", -1) == 720 and _refits == 1
 		and Graphics.stage_size(Vector2(1920, 1080)) == Vector2i(1280, 720),
 		"a resolution chosen is kept, and the stage's owner is asked to size it again (%d)" % _refits)
@@ -291,15 +292,19 @@ func _panel() -> void:
 	var ex := p.choice("supersample", "export")
 	ex.select(0)
 	ex.item_selected.emit(0)
+	await _frames(1)
 	_ok(Settings.read(Graphics.SECTION, "export_supersample", -1.0) == 1.0 and is_equal_approx(st.scaling_3d_scale, 1.0),
 		"an export choice is kept and leaves the live stage as it is")
 	var lv := p.choice("supersample", "live")
 	lv.select(2)
 	lv.item_selected.emit(2)
+	await _frames(1)
 	_ok(Settings.read(Graphics.SECTION, "live_supersample", -1.0) == 2.0
 		and is_equal_approx(st.scaling_3d_scale, Graphics.supersample_for(st.size, 2.0)) and st.scaling_3d_scale > 1.0,
-		"a live choice is kept and applied at once (%.2f on a %dx%d stage)" % [st.scaling_3d_scale, st.size.x, st.size.y])
+		"a live choice is kept and applied as the frame ends (%.2f on a %dx%d stage)"
+			% [st.scaling_3d_scale, st.size.x, st.size.y])
 	p.reset_all()
+	await _frames(1)
 	_ok(Settings.read(Graphics.SECTION, "live_supersample", -1.0) == 1.0
 		and Settings.read(Graphics.SECTION, "export_supersample", -1.0) == 1.5
 		and is_equal_approx(st.scaling_3d_scale, 1.0) and p.choice("supersample", "export").selected == 1

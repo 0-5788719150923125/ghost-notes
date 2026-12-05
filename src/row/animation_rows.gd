@@ -8,7 +8,8 @@ class_name AnimationRows
 ## Generate paints what the Reference card has not painted yet of what the cartoon needs (each character's model sheet, each
 ## place's wide picture, [Illustrations]), then makes each character a puppet from its model sheet ([CartoonProducer]: its
 ## drawings in [constant DRAWINGS] painted from that sheet, cut, and the front and profile rigged), on the library's `puppets`
-## shelf under the character's name.
+## shelf under the character's name; then paints and cuts each character's key poses from its puppet's front ([PoseMaker]), which
+## the cartoon holds it in wherever they are cut.
 ##
 ## WHO DOES IT is on this card ([AgentPick]): the Painter paints every picture the cartoon needs - the model sheets, the place
 ## and each puppet's drawings - and is the note's painter, the Pictures card's too ([method Illustrations.painter_row]); the
@@ -32,6 +33,7 @@ var _path := ""
 var _folder := ""
 var _blocks := {}
 var _producer: CartoonProducer = null
+var _posers := {}                # character -> PoseMaker, its key poses being made (or the last that failed)
 var _section := Section.new()
 var _line: Label
 var _walking := false
@@ -112,6 +114,8 @@ func pipeline() -> PipelineSection:
 func _process(delta: float) -> void:
 	if _producer != null:
 		_producer.pump()
+	for k: Variant in _posers:
+		(_posers[k] as PoseMaker).pump()
 	if _walking and not busy():
 		_step()
 	_look += delta
@@ -174,10 +178,13 @@ func _show_knobs() -> void:
 	_syncing = false
 
 
-## Whether a picture or a puppet is being made.
+## Whether a picture, a puppet or key poses are being made.
 func busy() -> bool:
 	if _producer != null and _producer.busy():
 		return true
+	for k: Variant in _posers:
+		if (_posers[k] as PoseMaker).busy():
+			return true
 	for e: Dictionary in entries():
 		if Illustrations.status(String(picture_of(e).get("key", ""))) in ["queued", "running"]:
 			return true
@@ -189,9 +196,22 @@ func missing() -> bool:
 	for e: Dictionary in entries():
 		if Illustrations.current_index(String(picture_of(e).get("key", ""))) < 0:
 			return true
-		if String(e["kind"]) == "character" and not CartoonProducer.rigged(String(e["title"]).strip_edges()):
+		var title := String(e["title"]).strip_edges()
+		if String(e["kind"]) == "character" and not (CartoonProducer.rigged(title) and PoseBank.exists(title)):
 			return true
 	return false
+
+
+## The maker of character [param name]'s key poses, while it works or after it failed; null where none was started.
+func poser(name: String) -> PoseMaker:
+	return _posers.get(name)
+
+
+## Character [param name]'s key poses made ([param anew]: every sheet painted again): "" once started, else why not.
+func pose(name: String, anew: bool) -> String:
+	var m := PoseMaker.new(name, Illustrations.painter_choice(), anew)
+	_posers[name] = m
+	return m.start()
 
 
 ## Generate: what is missing made, a step at a time ([method _step]) until nothing is; each picture and puppet started at most
@@ -203,7 +223,8 @@ func generate() -> void:
 	_step()
 
 
-# The next of what is missing started: every picture not painted, then (each model sheet painted) every puppet not made.
+# The next of what is missing started: every picture not painted, then (each model sheet painted) every puppet not made, then
+# (each puppet made) every character's key poses not cut.
 func _step() -> void:
 	var why := ""
 	var painting := false
@@ -222,6 +243,13 @@ func _step() -> void:
 			if not CartoonProducer.rigged(name) and not producer().busy("rig:" + name) and not _tried.has("rig:" + name):
 				_tried["rig:" + name] = true
 				why = producer().make(c)
+		for c: Dictionary in cast:
+			var name := String(c["name"])
+			if CartoonProducer.rigged(name) and not producer().busy("rig:" + name) and not PoseBank.exists(name) \
+					and not _tried.has("poses:" + name) and not (poser(name) != null and poser(name).busy()):
+				_tried["poses:" + name] = true
+				var said := pose(name, false)
+				why = said if not said.is_empty() else why
 	if not busy():
 		_walking = false
 		_section.tell(why if not why.is_empty() else _outcome())
@@ -236,6 +264,8 @@ func _outcome() -> String:
 			return "%s's picture was not painted: %s" % [title, Illustrations.error_of(key)]
 		if String(e["kind"]) == "character" and not producer().error_of("rig:" + title).is_empty():
 			return "%s's puppet was not made: %s" % [title, producer().error_of("rig:" + title)]
+		if poser(title) != null and not poser(title).error.is_empty():
+			return "%s's key poses were not made: %s" % [title, poser(title).error]
 	if entries().is_empty():
 		return "Add characters and a place on the Reference card first."
 	if missing():
@@ -256,7 +286,8 @@ func _draw_line() -> void:
 		places[0] if not places.is_empty() else "no place yet"]
 
 
-## The cartoon's rows on the Pipeline card: each place's picture; each character's model sheet, then its puppet.
+## The cartoon's rows on the Pipeline card: each place's picture; each character's model sheet, then its puppet, then its key
+## poses.
 class Section extends PipelineSection:
 	var card: AnimationRows = null
 
@@ -293,6 +324,18 @@ class Section extends PipelineSection:
 				pr.block = {"cast": [card.cast_of(e)]}
 				pr.sheet(card.cast_of(e), true)
 			out.append(rig)
+			var pm := card.poser(title)
+			var posing := pm != null and pm.busy()
+			var cut := PoseBank.exists(title)
+			var poses := PipelineRow.new("poses:" + title, "%s's key poses" % title, "Animation")
+			poses.state = "running" if posing else ("failed" if pm != null and not pm.error.is_empty() else ("made" if cut
+				else "missing"))
+			poses.said = pm.activity() if posing else (pm.error if pm != null else "")
+			poses.again = Rules.job("cartoon/poses", "again", {"name": title})
+			poses.asks = Rules.job("cartoon/poses", "asks", {"name": title}) if cut else ""
+			poses.open = rigged and not posing and not pr.busy("rig:" + title)
+			poses.redo = func() -> void: card.pose(title, true)
+			out.append(poses)
 		return out
 
 	func line() -> String:
@@ -304,7 +347,8 @@ class Section extends PipelineSection:
 		card.generate()
 
 	func make_tip() -> String:
-		return "Paint each character's model sheet and each place on the Reference card, then make each character a puppet."
+		return ("Paint each character's model sheet and each place on the Reference card, then make each character a puppet "
+			+ "and paint its key poses.")
 
 	func busy() -> bool:
 		return card.busy()

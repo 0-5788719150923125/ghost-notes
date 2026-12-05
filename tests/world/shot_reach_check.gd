@@ -1,6 +1,6 @@
 extends Node
 
-## What a table played hides out of the shot for nobody ([method CardsPart.hide_idle], [ShotReach]), on a fixture of its own:
+## What a table played hides out of the shot for nobody ([method TablePart.hide_idle], [ShotReach]), on a fixture of its own:
 ##
 ##   - a thing written out past the frame's side that no act names, with no flame and no shadow in the frame, is hidden; the
 ##     control, the same thing named by an act, stands;
@@ -8,7 +8,7 @@ extends Node
 ##     stands (control: the candle taken off, the tall thing is hidden);
 ##   - a thing in the shot is never hidden;
 ##   - the free look shows what is hidden, and letting the eye go hides it again;
-##   - a preview's table hides nothing ([member CardsPart.hides_idle]).
+##   - a preview's table hides nothing ([member TablePart.hides_idle]).
 ##
 ##   tests/run_boot_probe.sh tests/world/shot_reach_check.gd 300
 ##
@@ -18,7 +18,7 @@ const DIR := "user://shot_reach_check"
 const MATERIALS := {"wood": {"kind": "wood", "color": "#6a4a2a"}, "wax": {"kind": "wax", "color": "#e8dcc0"}}
 
 var _fails := 0
-var format: CardsPart
+var format: TablePart
 var subs: Subtitles
 var _script := ""
 
@@ -48,7 +48,7 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = CardsPart.made()
+	format = TablePart.made()
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)

@@ -58,16 +58,16 @@ func _run() -> void:
 	quit(1 if _fails > 0 else 0)
 
 
-## A format with no stage, as far as [CardsWork] reads one.
-static func _format() -> CardsPart:
-	var m := CardsPart.made()
+## A format with no stage, as far as [WorkActs] reads one.
+static func _format() -> TablePart:
+	var m := TablePart.made()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
 	m._wind = {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
-	m._plan.cam_base = CardsLook.sample_layout(rng)["camera"]
+	m._plan.cam_base = TableLook.sample_layout(rng)["camera"]
 	return m
 
 
@@ -75,7 +75,7 @@ static func _at(cm: Vector3) -> Vector3:
 	return Vector3(Tables.ORIGIN.x + cm.x * 0.01, cm.y * 0.01, Tables.ORIGIN.y + cm.z * 0.01)
 
 
-static func _stand(m: CardsPart, name: String, at: Vector3) -> void:
+static func _stand(m: TablePart, name: String, at: Vector3) -> void:
 	var safe := Props.sanitize(SPEC, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:
@@ -91,7 +91,7 @@ static func _stand(m: CardsPart, name: String, at: Vector3) -> void:
 
 ## The bench: the cube 20 cm left of the middle, the tower 20 cm toward the far edge, built with [param acts] on [param runs] and
 ## baked to 10 s.
-static func _bench(acts: Array, runs: Array) -> CardsPart:
+static func _bench(acts: Array, runs: Array) -> TablePart:
 	var m := _format()
 	_stand(m, "cube", _at(Vector3(-20, 0, 0)))
 	_stand(m, "tower", _at(Vector3(0, 0, 20)))
@@ -104,7 +104,7 @@ static func _bench(acts: Array, runs: Array) -> CardsPart:
 
 ## [param m]'s acts bound again to [param acts] on [param runs] and baked again to 10 s; [param stale] puts back the twin's
 ## stillness as the old acts had it once the new acts and their plan are taken up (the cache clear skipped).
-static func _rebound(m: CardsPart, acts: Array, runs: Array, stale: bool) -> void:
+static func _rebound(m: TablePart, acts: Array, runs: Array, stale: bool) -> void:
 	var ph: WorkPhysics = m._tw.physics
 	var kept: Dictionary = ph.twin._still_of.duplicate()
 	m._work.rebind({"acts": acts}, 1)
@@ -116,13 +116,13 @@ static func _rebound(m: CardsPart, acts: Array, runs: Array, stale: bool) -> voi
 	ph.bake_until(10.0)
 
 
-static func _free(m: CardsPart) -> void:
+static func _free(m: TablePart) -> void:
 	m._root3.free()
 	m.format.free()
 
 
 ## Where the twin has each thing at each of [constant MOMENTS]: `[[tower, cube], ...]`.
-static func _poses(m: CardsPart) -> Array:
+static func _poses(m: TablePart) -> Array:
 	var twin: Work = m._tw.physics.twin
 	var tower := m._work._thing_named("tower")
 	var cube := m._work._thing_named("cube")
@@ -206,7 +206,7 @@ static func _bound_of(twin: Work) -> Dictionary:
 func _handed() -> bool:
 	var m := _bench([CUBE], OLD_RUNS)
 	var w := m._work
-	var twin: Work = CardsWork.of(w).physics.twin
+	var twin: Work = WorkActs.of(w).physics.twin
 	var before := _bound_of(twin)
 	_ok(twin._still_of.size() > 0,
 		"the control: the twin baking the old acts found no thing's stillness, so clearing it proves nothing")
@@ -221,7 +221,7 @@ func _handed() -> bool:
 	# ...and the plan's entries are the twin's own copies, each of the same track
 	m._work.runs = NEW_RUNS
 	m._work._timelines()
-	CardsWork.of(w).physics.bake_until(5.0)
+	WorkActs.of(w).physics.bake_until(5.0)
 	var copies := true
 	for ch in w._chan:
 		var mine: Array = w._chan[ch]

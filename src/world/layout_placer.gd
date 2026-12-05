@@ -12,7 +12,8 @@ class_name LayoutPlacer
 ##   surface, at full size or a little smaller - aimed where this episode's habit puts its zone, clear of what stands, in the
 ##   lens, a lit thing behind the flame line and on dark ground.
 ## - `rest`: on or in another (its `on`, [method rest_on]), on the highest face of that thing under its foot, so on a book's
-##   cover, a box's lid or the floor of an open box or dish alike ([method faces_of], [method rest_height]).
+##   cover, a box's lid or the floor of an open box or dish alike ([method Resting.faces_of], [method Resting.rest_height]). A
+##   thing written over one whose top holds its foot rests on it too, its `on` found ([method stand_at]).
 ##
 ## What a surface hands is its recipe's names ([method begin]), read through the row's own keys: `surface` (the outline things
 ## keep in from, [method Tables.top_outline]), `origin` (where a written `at` is measured from, meters), `camera` and `fov` (the
@@ -26,11 +27,6 @@ class_name LayoutPlacer
 ##
 ## Test: tests/world/table_place_check.gd, tests/world/written_place_check.gd, tests/world/rest_on_check.gd.
 
-## What a thing set on another rests on ([method faces_of]): its faces that lie flatter than this (the share of their normal that
-## is up or down - 0.5 is a 60 degree slope), and how far in toward its middle a foot is sampled ([method rest_points]), so the
-## rim of an open thing beside the foot is not taken for what is under it.
-const REST_FLAT := 0.5
-const REST_IN := 0.85
 ## How far a thing sliding across the surface keeps from a standing thing's foot (meters): each foot is kept grown by it.
 const FOOT_MARGIN := 0.004
 
@@ -496,14 +492,20 @@ func _written_at(t: Dictionary) -> Vector2:
 
 
 ## One thing stood where it was written (the `written` row): [param t]'s `at`, turned by its `turn` and sized by its `scale` -
-## exactly, with no hand's jitter. A spot where it may not stand ([method _spot_trouble]) moves it to the nearest where it may,
-## the move and its reason kept for the blueprint; false, and kept in [member unstood], when none is within reach. Whether the
-## camera sees it whole, or sees it in front of another thing, is its writer's to judge.
+## exactly, with no hand's jitter. Written over a thing whose top holds its foot, it rests on that thing ([method rest_on]), as
+## though written `on` it. A spot where it may not stand ([method _spot_trouble]) moves it to the nearest where it may, the move
+## and its reason kept for the blueprint; false, and kept in [member unstood], when none is within reach. Whether the camera sees
+## it whole, or sees it in front of another thing, is its writer's to judge.
 func stand_at(t: Dictionary, b: Dictionary, group: String, keep_out: Array) -> bool:
 	var box: AABB = b["size"]
 	var lit := not (b["wicks"] as Array).is_empty()
 	var k := float(t.get("scale", 1.0))
 	var basis := Basis(Vector3.UP, deg_to_rad(float(t.get("turn", 0.0)))).scaled(Vector3(k, k, k))
+	var under := _holding(t, b, basis)
+	if not under.is_empty():
+		if rest_on(t, b, under, group, keep_out):
+			return true
+		unstood.pop_back()
 	var shape := Geo.turned(b["outline"], basis)
 	var found := _nearest_spot(t, shape, lit, keep_out, group)
 	var want: Vector2 = found["want"]
@@ -517,6 +519,44 @@ func stand_at(t: Dictionary, b: Dictionary, group: String, keep_out: Array) -> b
 		{"at": spot, "outline": placed, "bb": Geo.bounds(placed), "rect": _rect_at(box, basis, Vector3(spot.x, 0.0, spot.y)),
 		"written": want, "moved": spot.distance_to(want), "why": why}, basis, group)
 	return true
+
+
+## What stands where thing [param t] (built as [param b], turned and sized by [param basis]) is written with a top that holds its
+## foot - every point it is looked under at ([method Resting.rest_points]) over that thing and on its top - the highest such; {}
+## for none.
+func _holding(t: Dictionary, b: Dictionary, basis: Basis) -> Dictionary:
+	var at := _written_at(t)
+	var foot := Geo.turned(b["foot"], basis)
+	if foot.size() < 3:
+		foot = Geo.turned(b["outline"], basis)
+	var pts := Resting.rest_points(Geo.moved(foot, at))
+	var placed := Geo.moved(Geo.turned(b["outline"], basis), at)
+	var bb := Geo.bounds(placed)
+	var best := {}
+	var best_top := -INF
+	for th: Variant in on_table:
+		var d: Dictionary = th
+		if not (d["bb"] as Rect2).intersects(bb) or not Geo.within(placed, d["outline"], 0.0):
+			continue
+		var over := true
+		for q in pts:
+			if not Geo.has_point(d["outline"], q):
+				over = false
+				break
+		if not over:
+			continue
+		var node: Node3D = d["node"]
+		var hs := Resting.heights(Resting.faces_of(node, node.transform, d["meshes"]), pts)
+		var top := -INF
+		for h in hs:
+			top = maxf(top, h)
+		var held := not is_inf(top)
+		for h in hs:
+			held = held and h >= top - Resting.HOLD
+		if held and top > best_top:
+			best = d
+			best_top = top
+	return best
 
 
 ## Where box [param box], turned and sized by [param basis] and standing at [param at], is in the picture (0..1 each way).
@@ -607,8 +647,8 @@ func _spot_trouble(placed: PackedVector2Array, lit: bool, at: Vector2, keep_out:
 
 ## Thing [param t] (built as [param b]) set on or in [param sup] (what stood under its `on`, [member on_table]): at its `at` where
 ## it is written, else over the middle of [param sup], turned by its `turn` and sized by its `scale`, resting on the highest face
-## of [param sup] under its foot ([method rest_height]). A spot where it may not rest ([method _rest_trouble]) moves it to the
-## nearest where it may, as [method stand_at] moves a thing; false, and kept in [member unstood], when none is within reach.
+## of [param sup] under its foot ([method Resting.rest_height]). A spot where it may not rest ([method _rest_trouble]) moves it to
+## the nearest where it may, as [method stand_at] moves a thing; false, and kept in [member unstood], when none is within reach.
 func rest_on(t: Dictionary, b: Dictionary, sup: Dictionary, group: String, keep_out: Array) -> bool:
 	var box: AABB = b["size"]
 	var lit := not (b["wicks"] as Array).is_empty()
@@ -619,7 +659,7 @@ func rest_on(t: Dictionary, b: Dictionary, sup: Dictionary, group: String, keep_
 	if written:
 		want = _written_at(t)
 	var sup_node: Node3D = sup["node"]
-	var faces := faces_of(sup_node, sup_node.transform, sup["meshes"])
+	var faces := Resting.faces_of(sup_node, sup_node.transform, sup["meshes"])
 	var below := {}
 	var cur := sup
 	while not cur.is_empty() and not below.has(String(cur["name"])):
@@ -629,7 +669,7 @@ func rest_on(t: Dictionary, b: Dictionary, sup: Dictionary, group: String, keep_
 	var foot := Geo.turned(b["foot"], basis)
 	if foot.size() < 3:
 		foot = shape
-	var pts := rest_points(foot)
+	var pts := Resting.rest_points(foot)
 	var why := ""
 	var spot := Vector2(INF, INF)
 	var base := 0.0
@@ -662,8 +702,9 @@ func rest_on(t: Dictionary, b: Dictionary, sup: Dictionary, group: String, keep_
 
 
 ## Why a thing may not rest at [param at] on [param sup], `{why, base}` - `why` "" where it may, `base` the height it rests at:
-## its foot ([param pts], [method rest_points]) not wholly over [param sup], nothing of [param sup] under it ([param faces]), a
-## flame in front of the flame line, over [param keep_out], or in a thing it does not rest on ([param below]: the names under it).
+## its foot ([param pts], [method Resting.rest_points]) not wholly over [param sup], nothing of [param sup] under it ([param
+## faces]), a flame in front of the flame line, over [param keep_out], or in a thing it does not rest on ([param below]: the names
+## under it).
 func _rest_trouble(placed: PackedVector2Array, pts: PackedVector2Array, lit: bool, at: Vector2, sup: Dictionary,
 	below: Dictionary, faces: PackedVector3Array, keep_out: Array) -> Dictionary:
 	var name := String(sup["name"])
@@ -684,88 +725,10 @@ func _rest_trouble(placed: PackedVector2Array, pts: PackedVector2Array, lit: boo
 		if ((th as Dictionary)["bb"] as Rect2).grow(gap).intersects(bb) \
 				and Geo.within(placed, (th as Dictionary)["outline"], gap):
 			return {"why": _why("in") % String((th as Dictionary)["name"]), "base": 0.0}
-	var h := rest_height(faces, pts)
+	var h := Resting.rest_height(faces, pts)
 	if is_inf(h):
 		return {"why": _why("under") % name, "base": 0.0}
 	return {"why": "", "base": maxf(h, 0.0)}
-
-
-## The faces of [param meshes] (each a MeshInstance3D at or under [param root], which stands at [param xf] in the surface's space)
-## that something set on it can rest on: those flatter than [constant REST_FLAT], either way up (a mesh may be built either way
-## round, and the highest face over a point is always what is on top), as triangles in the surface's space. A liquid's surface is
-## never one.
-static func faces_of(root: Node3D, xf: Transform3D, meshes: Array) -> PackedVector3Array:
-	var out := PackedVector3Array()
-	for m: Variant in meshes:
-		var mi := m as MeshInstance3D
-		if mi == null or mi.mesh == null:
-			continue
-		var mat := mi.material_override as ShaderMaterial
-		var kd: Variant = mat.get_shader_parameter("kind") if mat != null else null
-		if kd != null and int(kd) == 13:
-			continue
-		var local := Transform3D.IDENTITY
-		var n: Node = mi
-		while n != null and n != root:
-			if n is Node3D:
-				local = (n as Node3D).transform * local
-			n = n.get_parent()
-		var to := xf * local
-		var tri := MeshFaces.of(mi.mesh)
-		for i in range(0, tri.size() - 2, 3):
-			var a := to * tri[i]
-			var b := to * tri[i + 1]
-			var c := to * tri[i + 2]
-			var nrm := (b - a).cross(c - a)
-			var len := nrm.length()
-			if len < 1e-12 or absf(nrm.y) / len < REST_FLAT:
-				continue
-			out.append(a)
-			out.append(b)
-			out.append(c)
-	return out
-
-
-## Where a foot [param foot] (convex, x by z) is looked under: its corners drawn in toward its middle by [constant REST_IN], and
-## its middle.
-static func rest_points(foot: PackedVector2Array) -> PackedVector2Array:
-	var c := Geo.centroid(foot) if foot.size() >= 3 else Vector2.ZERO
-	var out := PackedVector2Array([c])
-	for q in foot:
-		out.append(c + (q - c) * REST_IN)
-	return out
-
-
-## The height of the highest of [param faces] (triangles in the surface's space, [method faces_of]) over any of [param points] (x,
-## z in the surface's space): what a foot over those points rests on. -INF where none is over any of them.
-static func rest_height(faces: PackedVector3Array, points: PackedVector2Array) -> float:
-	var top := -INF
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	for q in points:
-		lo = lo.min(q)
-		hi = hi.max(q)
-	for i in range(0, faces.size() - 2, 3):
-		var a := faces[i]
-		var b := faces[i + 1]
-		var c := faces[i + 2]
-		if minf(a.x, minf(b.x, c.x)) > hi.x or maxf(a.x, maxf(b.x, c.x)) < lo.x \
-				or minf(a.z, minf(b.z, c.z)) > hi.y or maxf(a.z, maxf(b.z, c.z)) < lo.y:
-			continue
-		var a2 := Vector2(a.x, a.z)
-		var e1 := Vector2(b.x, b.z) - a2
-		var e2 := Vector2(c.x, c.z) - a2
-		var den := e1.cross(e2)
-		if absf(den) < 1e-14:
-			continue
-		for q in points:
-			var d := q - a2
-			var u := d.cross(e2) / den
-			var v := e1.cross(d) / den
-			if u < -1e-6 or v < -1e-6 or u + v > 1.0 + 1e-6:
-				continue
-			top = maxf(top, a.y + (b.y - a.y) * u + (c.y - a.y) * v)
-	return top
 
 
 ## Thing [param t] stood at the chosen spot ([param spot]: `{at, outline, bb, rect}`, and where it rests on another its `base` and

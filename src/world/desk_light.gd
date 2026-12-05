@@ -36,7 +36,7 @@ const FILL_ENERGY := 0.2
 const PAGE_HEAT := 1.15
 ## The most lights a thing's flames throw: each flame its own up to this many, more flames sharing them in turn.
 const LIGHTS_MOST := 3
-## The flames' bloom (the card table's, [CardsPart]): only what is brighter than this glows - past a page in any light here.
+## The flames' bloom (the table's, [TablePart]): only what is brighter than this glows - past a page in any light here.
 const GLOW_THRESHOLD := 1.6
 
 ## How strongly each kind of candle throws its light ([method Surroundings.share_of], the Environment card's): a kind -> its

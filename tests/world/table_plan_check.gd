@@ -1,17 +1,17 @@
 extends Node
 
-## The table's plan is a function of the episode ([CardsPlan], next/structure.md step 24), on fixture episodes of its own: a
+## The table's plan is a function of the episode ([TablePlan], next/structure.md step 24), on fixture episodes of its own: a
 ## deck's reading, a jumper's, a long spread that crowds the deck, a box's and a shoebox's, a spread whose places are given, and a
 ## set dresser's table with things written where they stand.
 ##
 ##   tests/run_boot_probe.sh tests/world/table_plan_check.gd 600
 ##
-##   - Pure: [method CardsPlan.make] on the same (document, table, intro hold) twice gives the same plan, field for field - and on
+##   - Pure: [method TablePlan.make] on the same (document, table, intro hold) twice gives the same plan, field for field - and on
 ##     another seed another one, or the comparison sees nothing (the control);
 ##   - its inputs are all it reads: the intro hold moves the reckoned time of every word (the past a mid-way start is replayed in)
 ##     and nothing the plan decides - a jumper's held wash is reckoned from the first word, so the hold cancels out of it; and the
 ##     same episode in another folder with the same table is the same plan, the folder aside;
-##   - the format decides nothing of its own: the plan [method CardsPart._ensure_doc] makes is [method CardsPlan.make]'s for the
+##   - the format decides nothing of its own: the plan [method TablePart._ensure_doc] makes is [method TablePlan.make]'s for the
 ##     document it was handed, and its camera and the deck's place are the plan's;
 ##   - playing never writes it: the table posed across the whole show (the shuffle, every draw and lay, the spread) leaves the
 ##     plan as it was - against the control, one field written, which the comparison must see.
@@ -31,7 +31,9 @@ const WRITTEN := {"materials": {"wax": {"kind": "wax", "color": "#e8dcc0"}, "bra
 	]}
 
 var _fails := 0
-var format: CardsPart
+var format: TablePart
+## The cards dealt on its table ([CardsPart]), beside it in its format.
+var cards_part: CardsPart
 var subs: Subtitles
 
 
@@ -51,7 +53,8 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = CardsPart.made()
+	format = TablePart.made()
+	cards_part = format.format.part_by("cards") as CardsPart
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)
@@ -68,10 +71,10 @@ func _run() -> void:
 		for s in range(1, SEEDS + 1):
 			var doc := _doc(c, s)
 			var json: Variant = c["table"] if c["table"] is Dictionary else null
-			var a := _snap(CardsPlan.make(doc, json, 0.6))
-			var b := _snap(CardsPlan.make(doc.duplicate(true), json, 0.6))
+			var a := _snap(TablePlan.make(doc, json, 0.6))
+			var b := _snap(TablePlan.make(doc.duplicate(true), json, 0.6))
 			unequal += 0 if a == b else 1
-			reseeded_same += 1 if a == _snap(CardsPlan.make(_doc(c, s + 100), json, 0.6)) else 0
+			reseeded_same += 1 if a == _snap(TablePlan.make(_doc(c, s + 100), json, 0.6)) else 0
 			made += 1
 	_ok(unequal == 0, "made twice, every plan the same (%d of %d not)" % [unequal, made])
 	_ok(reseeded_same == 0, "the control: another seed, another plan (%d of %d the same)" % [reseeded_same, made])
@@ -83,8 +86,8 @@ func _run() -> void:
 	var others := 0
 	for s in range(1, 41):
 		var doc := _doc(jumper, s)
-		var p := CardsPlan.make(doc, null, 0.6)
-		var q := CardsPlan.make(doc, null, 3.6)
+		var p := TablePlan.make(doc, null, 0.6)
+		var q := TablePlan.make(doc, null, 3.6)
 		held += 1 if p.wash_held else 0
 		# the hold is when the past of a mid-way start is replayed: every word's time moves by it
 		var n: int = (p.parse["spoken"] as PackedStringArray).size()
@@ -107,8 +110,8 @@ func _run() -> void:
 		var doc := _doc(c, 3)
 		var there := doc.duplicate(true)
 		(there["table"] as Dictionary)["dir"] = DIR.path_join("elsewhere")
-		var a := _snap(CardsPlan.make(doc, c["table"] if c["table"] is Dictionary else null, 0.6))
-		var b := _snap(CardsPlan.make(there, c["table"] if c["table"] is Dictionary else null, 0.6))
+		var a := _snap(TablePlan.make(doc, c["table"] if c["table"] is Dictionary else null, 0.6))
+		var b := _snap(TablePlan.make(there, c["table"] if c["table"] is Dictionary else null, 0.6))
 		a.erase("pay")
 		b.erase("pay")
 		elsewhere += 0 if a == b else 1
@@ -128,11 +131,11 @@ func _run() -> void:
 			if c["label"] == "placed_box":
 				var center := Vector3(Tables.ORIGIN.x + 0.3, 0.0, Tables.ORIGIN.y - 0.3)
 				_ok(format._plan.box_center().is_equal_approx(center), "a written box reserves its own place")
-				var world: AABB = format._box_part.stood["world"]
+				var world: AABB = cards_part._box_part.stood["world"]
 				_ok(Vector2(world.get_center().x, world.get_center().z).distance_to(Vector2(center.x, center.z)) < 0.0001,
 					"the built box stands at its written center")
 			var json: Variant = c["table"] if c["table"] is Dictionary else null
-			var want := _snap(CardsPlan.make(subs.document, json, Director.intro_hold))
+			var want := _snap(TablePlan.make(subs.document, json, Director.intro_hold))
 			var have := _snap(format._plan)
 			if have != want:
 				differs += 1
@@ -141,17 +144,17 @@ func _run() -> void:
 						print("    %s seed %d: %s differs" % [c["label"], s, k])
 			off_plan += 0 if format._cam.transform.is_equal_approx(format._plan.cam_base) \
 				and is_equal_approx(format._cam.fov, format._plan.fov) \
-				and format._cur_base.is_equal_approx(format._plan.mid) else 1
+				and cards_part._cur_base.is_equal_approx(format._plan.mid) else 1
 			# the whole show: the shuffle, each draw and lay, the spread, as the voice's words land
-			format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
-				CardsPart.TAIL)
+			format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+				TablePart.TAIL)
 			var t := 0.0
 			while t < 90.0:
-				format._pose(t)
+				cards_part._pose(t)
 				poses += 1
 				t += 1.7
 			written += 0 if _snap(format._plan) == have else 1
-	_ok(differs == 0, "the format's plan is CardsPlan.make's for the document it was handed (%d not)" % differs)
+	_ok(differs == 0, "the format's plan is TablePlan.make's for the document it was handed (%d not)" % differs)
 	_ok(off_plan == 0, "its camera and the deck's place are the plan's (%d not)" % off_plan)
 	_ok(written == 0, "posed %d times across the show, no plan written (%d were)" % [poses, written])
 	var control := _snap(format._plan)
@@ -223,7 +226,7 @@ func _write_table(c: Dictionary) -> void:
 
 
 ## A plan, field by field, as text: what two plans are compared by.
-func _snap(p: CardsPlan) -> Dictionary:
+func _snap(p: TablePlan) -> Dictionary:
 	var out := {}
 	for prop in p.get_property_list():
 		if int(prop["usage"]) & PROPERTY_USAGE_SCRIPT_VARIABLE:

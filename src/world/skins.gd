@@ -34,6 +34,8 @@ const FINISHES := {
 		"rough": 0.24, "metal": 0.35, "glitter": 0.15, "opacity": 0.8},
 	"powder": {"label": "Powder", "blurb": "a fine translucent veil that takes the shine off what is under it - a setting powder, a dusting of flour or chalk; patted on, and patted again to sweep its excess away", "rough": 0.97, "metal": 0.0, "glitter": 0.0, "opacity": 0.38},
 }
+## The words said of it, each a part of rules/table/skins.yaml: WORDS + its name.
+const WORDS := "table/skins."
 ## What a second pass of powder leaves of the first (its excess swept off).
 const SWEPT := 0.35
 ## The manners a tool lays an element on in - the first that suits it is taken unless the act says another.
@@ -218,7 +220,7 @@ static func sanitize(raw: Variant, frame: Vector2, outline := "") -> Dictionary:
 	var ids := {}
 	for e: Variant in (list if list is Array else []):
 		if out.size() >= Motions.MOST_ELEMENTS:
-			notes.append("more than %d elements: the rest are left out" % Motions.MOST_ELEMENTS)
+			notes.append(Rules.say(WORDS + "fault_most", {"most": Motions.MOST_ELEMENTS}))
 			break
 		if not (e is Dictionary):
 			continue
@@ -231,10 +233,10 @@ static func sanitize(raw: Variant, frame: Vector2, outline := "") -> Dictionary:
 			while ids.has(("%s %d"
 				% [String(made["stage"]) if not String(made["stage"]).is_empty() else "element", k]).to_lower()):
 				k += 1
+			var renamed := "%s %d" % [String(made["stage"]) if not String(made["stage"]).is_empty() else "element", k]
 			if not id.is_empty():
-				notes.append("two elements are called \"%s\": the second is \"%s %d\""
-					% [id, String(made["stage"]) if not String(made["stage"]).is_empty() else "element", k])
-			id = "%s %d" % [String(made["stage"]) if not String(made["stage"]).is_empty() else "element", k]
+				notes.append(Rules.say(WORDS + "fault_twice", {"id": id, "renamed": renamed}))
+			id = renamed
 			made["id"] = id
 		ids[id.to_lower()] = true
 		out.append(made)
@@ -281,8 +283,7 @@ static func _based(els: Array, outline: String, frame: Vector2, notes: PackedStr
 		ed["d"] = "all"
 		ed.erase("rule")
 		ed["soft"] = 0.0
-		notes.append("%s: a base covers all of its surface - laid to its edges (it covered %.0f%%)"
-			% [String(ed["id"]), share * 100.0])
+		notes.append(Rules.say(WORDS + "fault_base", {"id": String(ed["id"]), "percent": "%.0f" % (share * 100.0)}))
 
 
 static func _element(e: Dictionary, frame: Vector2, notes: PackedStringArray, before: Array = []) -> Dictionary:
@@ -307,12 +308,11 @@ static func _element(e: Dictionary, frame: Vector2, notes: PackedStringArray, be
 			if String((b as Dictionary)["id"]).to_lower() == from:
 				src = b
 		if src.is_empty() or String(src["kind"]) in ["stones", "mist"]:
-			notes.append("%s: a smear drags the paint of an element laid before it (`smear`: its id) - \"%s\" is none - left out"
-				% [id, from])
+			notes.append(Rules.say(WORDS + "fault_smear_from", {"id": id, "from": from}))
 			return {}
 		var dl := _path_text(e.get("line", ""))
 		if dl.is_empty() or flatten(dl).is_empty():
-			notes.append("%s: a smear's `line` is the path it is dragged along - left out" % id)
+			notes.append(Rules.say(WORDS + "fault_smear_line", {"id": id}))
 			return {}
 		out.merge({"kind": "smear", "d": dl, "from_el": String(src["id"]),
 			"width": Props._num(e.get("width"), SMEAR_WIDTH, WIDTH.x, WIDTH.y),
@@ -324,9 +324,10 @@ static func _element(e: Dictionary, frame: Vector2, notes: PackedStringArray, be
 	# A mist lays no color: a wet sheen over what it lands on, which dries to a soft glow
 	if e.has("mist"):
 		var m: Variant = e["mist"]
-		var dm := "all" if (m is String and String(m).strip_edges().to_lower() == "all") or m == true else _path_text(m)
+		var everywhere := (m is String and String(m).strip_edges().to_lower() == "all") or (m is bool and bool(m))
+		var dm := "all" if everywhere else _path_text(m)
 		if dm.is_empty():
-			notes.append("%s: a `mist` is \"all\" or a closed path it lands on - left out" % id)
+			notes.append(Rules.say(WORDS + "fault_mist", {"id": id}))
 			return {}
 		out.merge({"kind": "mist", "d": dm, "paint": "#ffffff", "finish": "gloss",
 			"opacity": Props._num(e.get("opacity"), 1.0, 0.05, 1.0),
@@ -335,7 +336,8 @@ static func _element(e: Dictionary, frame: Vector2, notes: PackedStringArray, be
 	var finish := String(e.get("finish", "matte")).strip_edges().to_lower()
 	if not FINISHES.has(finish):
 		if not finish.is_empty():
-			notes.append("%s: \"%s\" is not a finish (%s) - matte" % [id, finish, ", ".join(PackedStringArray(FINISHES.keys()))])
+			notes.append(Rules.say(WORDS + "fault_finish", {"id": id, "finish": finish,
+				"finishes": ", ".join(PackedStringArray(FINISHES.keys()))}))
 		finish = "matte"
 	out["finish"] = finish
 	out["paint"] = Props._color(e.get("paint", e.get("color", "")), "#202020") \
@@ -346,25 +348,25 @@ static func _element(e: Dictionary, frame: Vector2, notes: PackedStringArray, be
 		out["kind"] = "stones"
 		out["stones"] = _circles(e["stones"], frame, MOST_STONES, Vector2(0.4, 8.0))
 		if (out["stones"] as Array).is_empty():
-			notes.append("%s: its stones are [[x, y, r], ...] millimeters - left out" % id)
+			notes.append(Rules.say(WORDS + "fault_stones", {"id": id}))
 			return {}
 		if String(out["paint"]).is_empty():
 			out["paint"] = "#e8f0ff"
 		return out
 	if String(out["paint"]).is_empty():
-		notes.append("%s: no `paint` (\"#rrggbb\") - left out" % id)
+		notes.append(Rules.say(WORDS + "fault_paint", {"id": id}))
 		return {}
 	if e.has("dots"):
 		out["kind"] = "dots"
 		out["dots"] = _circles(e["dots"], frame, MOST_DOTS, Vector2(0.2, 15.0))
 		if (out["dots"] as Array).is_empty():
-			notes.append("%s: its dots are [[x, y, r], ...] millimeters - left out" % id)
+			notes.append(Rules.say(WORDS + "fault_dots", {"id": id}))
 			return {}
 		return out
 	if e.has("line"):
 		var dl := _path_text(e["line"])
 		if dl.is_empty() or flatten(dl).is_empty():
-			notes.append("%s: its `line` is not a path (SVG's M, L, H, V, C, S, Q, T, A, Z) - left out" % id)
+			notes.append(Rules.say(WORDS + "fault_line", {"id": id}))
 			return {}
 		out["kind"] = "line"
 		out["d"] = dl
@@ -378,13 +380,13 @@ static func _element(e: Dictionary, frame: Vector2, notes: PackedStringArray, be
 			return out
 		var df := _path_text(f)
 		if df.is_empty() or flatten(df).is_empty():
-			notes.append("%s: its `fill` is not a closed path (SVG's M, L, C, Q, A, Z ...) or \"all\" - left out" % id)
+			notes.append(Rules.say(WORDS + "fault_fill", {"id": id}))
 			return {}
 		out["kind"] = "fill"
 		out["d"] = df
 		out["rule"] = "evenodd" if String(e.get("rule", "")).strip_edges().to_lower() == "evenodd" else "nonzero"
 		return out
-	notes.append("%s: an element is a `fill`, a `line`, `dots` or `stones` - left out" % id)
+	notes.append(Rules.say(WORDS + "fault_shape", {"id": id}))
 	return {}
 
 
@@ -418,10 +420,10 @@ static func summary(design: Dictionary, frame: Vector2) -> PackedStringArray:
 	for e: Variant in design.get("elements", []):
 		var ed: Dictionary = e
 		var r := bounds(ed, frame)
-		lines.append("- \"%s\" (%s): a %s%s in %s, %s, %d x %d mm at [%d, %d]"
-			% [ed["id"], ed["stage"] if not String(ed["stage"]).is_empty() else "no stage",
-			ed["kind"], " %.1f mm wide" % float(ed["width"]) if ed["kind"] == "line" else "", ed["paint"], ed["finish"],
-			roundi(r.size.x), roundi(r.size.y), roundi(r.position.x), roundi(r.position.y)])
+		lines.append(Rules.say(WORDS + "summary", {"id": ed["id"], "stage": ed["stage"], "kind": ed["kind"],
+			"line": ed["kind"] == "line", "width": "%.1f" % float(ed.get("width", 0.0)), "paint": ed["paint"],
+			"finish": ed["finish"], "w": roundi(r.size.x), "h": roundi(r.size.y), "x": roundi(r.position.x),
+			"y": roundi(r.position.y)}))
 	return lines
 
 
@@ -2371,15 +2373,15 @@ static func face_fit(bare: Image, painted: Image) -> String:
 			if lit:
 				p_box = Rect2i(x, y, 1, 1) if p_box.size == Vector2i.ZERO else p_box.expand(Vector2i(x, y))
 	if p_box.size == Vector2i.ZERO:
-		return "nothing is painted: the picture is dark"
+		return Rules.say(WORDS + "fault_dark")
 	var tol := FACE_ALIGN * float(maxi(w, h))
 	for side: Variant in [[on_box.position.x, p_box.position.x], [on_box.end.x, p_box.end.x],
 		[on_box.position.y, p_box.position.y],
 		[on_box.end.y, p_box.end.y]]:
 		if absf(float(side[0]) - float(side[1])) > tol:
-			return "the face is not where the bare surface is in the attached picture: moved, grown, shrunk or cropped"
+			return Rules.say(WORDS + "fault_moved")
 	if room > 0 and float(spilled) / float(room) > FACE_SPILL:
-		return "it is painted past the surface's edge, onto the black around it"
+		return Rules.say(WORDS + "fault_spilled")
 	return ""
 
 
@@ -2497,45 +2499,33 @@ static func face_palette(ref: Image, many := 8) -> Array:
 
 ## The language a design is written in, as a decorator reads it: the elements, their finishes and how a tool lays each.
 static func describe() -> String:
-	var lines := PackedStringArray()
-	lines.append("A DESIGN is {\"name\", \"elements\": [...]}: its ELEMENTS in the order they go on - what goes on later lies over what went on before. Every place is in MILLIMETERS on the surface as it is seen straight from the front: x from its left edge to the right, y from its top edge down. Each element is {\"id\" (a short name of its own), \"stage\" (which stage of the work it belongs to, a word or two), \"paint\": \"#rrggbb\", \"finish\", \"opacity\" (0.05-1: how much of what is under it shows through, left out: the finish's), \"soft\" (millimeters its edge is softened, 0-%d: a blended shadow or a glow), and its shape - one of:" % int(SOFT_MOST))
-	lines.append("- \"fill\": a closed SVG path (M, L, H, V, C, S, Q, T, A, Z - absolute or relative), filled - or \"all\", the whole surface (a base color). \"rule\": \"evenodd\" cuts holes where it crosses itself.")
-	lines.append("- \"line\": an SVG path drawn along with \"width\" (millimeters, %.1f-%.0f), rounded at its ends - outlines, brows, cracks, filigree. Each subpath is drawn in its own strokes." % [WIDTH.x, WIDTH.y])
-	lines.append("- \"dots\": [[x, y, r], ...] millimeters, each set with one press - up to %d." % MOST_DOTS)
-	lines.append("- \"stones\": [[x, y, r], ...] - small gems carried from their dish and pressed on one at a time, up to %d; \"paint\" is their color." % MOST_STONES)
-	lines.append("- \"smear\": the id of an element listed before it, and \"line\" the path that paint is dragged along with \"width\" (left out: %d): one pressed stroke that takes the paint from where it starts and thins and streaks it as it goes - a smudged edge, a dragged tear, a mouth smeared past its corner. It takes that element's paint and finish unless it says its own." % int(SMEAR_WIDTH))
-	lines.append("- \"mist\": \"all\" or a closed path - a fine spray that lays no color, only a wet sheen over what is there, which dries to a soft glow in about a minute (a setting spray, last).")
-	lines.append("FINISHES:")
+	var finishes: Array = []
 	for k: Variant in FINISHES:
-		lines.append("- %s: %s" % [k, String((FINISHES[k] as Dictionary)["blurb"])])
-	lines.append("HOW EACH IS LAID, by the tool the work gives it: %s." % "; ".join(PackedStringArray(MANNERS.keys().map(func(k: String) -> String: return "%s - %s" % [k, String((MANNERS[k] as Dictionary)["blurb"])]))))
-	return "\n".join(lines)
+		finishes.append({"finish": k, "blurb": String((FINISHES[k] as Dictionary)["blurb"])})
+	var manners := PackedStringArray()
+	for k: Variant in MANNERS:
+		manners.append("%s - %s" % [k, String((MANNERS[k] as Dictionary)["blurb"])])
+	return Rules.say(WORDS + "language", {"soft": int(SOFT_MOST), "least": "%.1f" % WIDTH.x, "most": "%.0f" % WIDTH.y,
+		"dots": MOST_DOTS, "stones": MOST_STONES, "smear": int(SMEAR_WIDTH), "finishes": finishes, "manners": "; ".join(manners)})
 
 
 ## A surface as a designer is told it ([method skins_of]): its name, its size, its outline and its landmarks.
 static func told(skin: Dictionary) -> String:
 	var frame: Vector2 = skin["frame"]
-	var nm := String(skin["thing"]) + ("/" + String(skin["part"]) if not String(skin["part"]).is_empty() else "")
-	var lines := PackedStringArray()
-	lines.append("\"%s\": %d mm across and %d mm down, painted from its front over a bare %s %s."
-		% [nm, roundi(frame.x), roundi(frame.y), skin.get("color", ""), String(skin["shape"])])
-	if not String(skin.get("outline", "")).is_empty():
-		lines.append("Its outline (where the surface ends - paint past it is on nothing): %s" % String(skin["outline"]))
+	var marks: Array = []
 	var lm: Dictionary = skin.get("landmarks", {})
-	if not lm.is_empty():
-		lines.append("Its landmarks (millimeters, left and right as you look at it):")
-		for k: Variant in lm:
-			var d: Dictionary = lm[k]
-			var at: Vector2 = d["at"]
-			var bit := "- %s: [%d, %d]" % [k, roundi(at.x), roundi(at.y)]
-			if d.has("from"):
-				bit += " from [%d, %d] to [%d, %d]" \
-					% [roundi((d["from"] as Vector2).x), roundi((d["from"] as Vector2).y), roundi((d["to"] as Vector2).x),
-					roundi((d["to"] as Vector2).y)]
-			elif float(d.get("wide", 0.0)) > 0.0:
-				bit += ", about %d mm across" % roundi(float(d["wide"]))
-			lines.append(bit)
-	return "\n".join(lines)
+	for k: Variant in lm:
+		var d: Dictionary = lm[k]
+		var at: Vector2 = d["at"]
+		var from: Vector2 = d.get("from", Vector2.ZERO)
+		var to: Vector2 = d.get("to", Vector2.ZERO)
+		marks.append({"mark": k, "x": roundi(at.x), "y": roundi(at.y), "span": d.has("from"), "x0": roundi(from.x),
+			"y0": roundi(from.y), "x1": roundi(to.x), "y1": roundi(to.y),
+			"has_wide": not d.has("from") and float(d.get("wide", 0.0)) > 0.0, "wide": roundi(float(d.get("wide", 0.0)))})
+	var part := String(skin["part"])
+	return Rules.say(WORDS + "told", {"name": String(skin["thing"]) + ("/" + part if not part.is_empty() else ""),
+		"across": roundi(frame.x), "down": roundi(frame.y), "color": skin.get("color", ""), "shape": String(skin["shape"]),
+		"outline": String(skin.get("outline", "")), "landmarks": marks})
 
 
 ## How long paint act [param act] takes at a hand's pace (seconds), from the files alone - the designs ([param doc], `skin.json`)

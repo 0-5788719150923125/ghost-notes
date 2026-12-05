@@ -22,8 +22,8 @@ func environment_inputs(doc: Dictionary = {}) -> Dictionary:
 			if FileAccess.file_exists(dir.path_join("table.json")) else null
 		var plan: Dictionary = ep.get("plan", {}) if ep.get("plan") is Dictionary else {}
 		var look: Variant = plan.get("look", {})
-		var palette: Array = CardsLook.sanitize_look(look if look is Dictionary else {}).get("palette", [])
-		_table_read[dir] = CardsLook.surroundings_of(table, int(ep.get("seed", 0)), palette) if table is Dictionary else []
+		var palette: Array = TableLook.sanitize_look(look if look is Dictionary else {}).get("palette", [])
+		_table_read[dir] = TableLook.surroundings_of(table, int(ep.get("seed", 0)), palette) if table is Dictionary else []
 	return {"elements": _table_read[dir]}
 
 

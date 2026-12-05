@@ -1,0 +1,58 @@
+# A CHARACTER'S KEY POSES - a character painted over plain figures that hold its poses, as a painter paints over a stand-in
+# (next/animation_study.md): each pose the character drawn whole, apart on a flat magenta ground for the code to cut off.
+#
+# The code gives: {{file}}, {{count}} the figures on the guide (one to three, side by side), {{many}} whether more than one, and
+# {{one}}, {{two}} or {{three}} which, for the sheet's shape. A sheet's first reference is the guide, the second the character's
+# own drawing; every sheet after the first (`sheet_more`) and the heads have a third, the first sheet as painted.
+sheet:
+  - include: cartoon/doll.start
+  - >-
+      The first attached picture is a guide: {{#many}}{{count}} plain white figures side by side, each holding a pose{{/many}}{{^many}}a
+      plain white figure holding a pose{{/many}}. The second is a character, drawn by its maker. PAINT THE CHARACTER OVER
+      {{#many}}EACH FIGURE{{/many}}{{^many}}THE FIGURE{{/many}}, as a painter paints over a stand-in: the
+      same character in every particular - its face, hair, shapes, colors, markings, clothes and what it carries - in the same hand,
+      outlines and colors as its drawing, standing exactly where the figure stands, as big and turned the same way.
+  - >-
+      THE POSE IS THE FIGURE'S, LIMB BY LIMB: the head turned and tilted as the figure's; each arm where the figure's is - in front
+      of the body where it is in front, behind it where it goes behind, crossed where it crosses; each hand shaped as the figure's
+      (a fist, open, relaxed); the legs and feet as the figure stands. Nothing is moved or straightened. What the character wears
+      falls over the pose as cloth would: a cloak over the arms, the arms coming out from under it.
+  - >-
+      The lines on a figure's face only show which way its face turns: the character's own face is drawn there, turned that way.
+  - >-
+      ON A FLAT MAGENTA GROUND: everything round the painted figures is one flat, even, pure bright magenta (#FF00FF), edge to edge,
+      like a chroma-key screen - no paper texture, no shadow, no floor, no other thing. Each figure is painted exactly in the
+      character's hand, its own colors and its own paper inside its outline; only the ground round it is magenta. That magenta
+      appears nowhere in the character itself.
+  - >-
+      FORMAT: {{#three}}LANDSCAPE 3:2 (1536x1024){{/three}}{{#two}}SQUARE (1024x1024){{/two}}{{#one}}PORTRAIT 2:3
+      (1024x1536){{/one}}, the guide's own shape. No text, no numbers, no lettering, no border, no watermark, no signature.
+
+sheet_more:
+  - include: cartoon/poses.sheet
+  - >-
+      The third attached picture is this same character already painted over other figures, in this same hand. Paint it here in
+      exactly its colors there: its hair, skin, clothes and everything it carries the same hue, shade and brightness, so the two
+      sheets set side by side look painted in one sitting.
+
+heads:
+  - include: cartoon/doll.start
+  - >-
+      The first attached picture is a guide: four plain white heads in one row, all turned the same way. The second is a character,
+      drawn by its maker; the third is that character painted over plain figures. PAINT THE CHARACTER'S HEAD OVER EACH HEAD ON THE
+      GUIDE, as the third picture paints it - the same face, hair and colors, in the same hand - exactly where each guide head is, as
+      big and turned the same way, in exactly its colors there, ending at its chin with no neck, left to right: 1. its mouth CLOSED, its eyes open; 2. its mouth
+      OPEN partway, as in the middle of a word; 3. its mouth WIDE open, as if shouting; 4. its EYES SHUT, its mouth closed.
+  - >-
+      NOTHING ELSE CHANGES between the four: the same hair, outline, tilt, size and colors, line for line, so one laid over another
+      differs only in its mouth or its eyes.
+  - >-
+      The lines on a guide head only show which way its face turns: the character's own face is drawn there, turned that way.
+  - include: cartoon/doll.ground
+  - "FORMAT: LANDSCAPE 3:2 (1536x1024). No text, no numbers, no lettering, no border, no watermark, no signature."
+
+# What making a character's key poses is, said to the person on its Pipeline row ({{name}} the character): what its ⟳ does, and
+# what that throws away.
+job:
+  again: "Paint {{name}}'s key poses again over its stand-in, every sheet and its heads, and cut them."
+  asks: "Throws {{name}}'s painted poses away and paints them again."

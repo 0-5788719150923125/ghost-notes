@@ -8,7 +8,7 @@ class_name TableBlueprint
 ##     from, as a layer's is - with rulers along the top and the left, the reader at the bottom;
 ##   - the top's outline, heavy; each layer's, dashed, with its name; the floor past the top hatched;
 ##   - gray wherever the camera does not see, its frame's edge dashed;
-##   - how tall a thing can stand and be seen whole ([method CardsLook.headroom_at]): a line for each of
+##   - how tall a thing can stand and be seen whole ([method TableLook.headroom_at]): a line for each of
 ##     [constant HEIGHTS] - straight, the frame's top being a plane through the lens;
 ##   - where the cards go, hatched: the spread's cards, the deck, the shuffle; the reader's workspace,
 ##     dotted; the line the flames stand behind;
@@ -45,7 +45,7 @@ const TROUBLE := Color("#c0392b")
 const FONT_SIZE := 14
 const SMALL := 12
 
-## What [method CardsThings.blueprint] handed over, and `numbers`: each thing's number, by name.
+## What [method TableThings.blueprint] handed over, and `numbers`: each thing's number, by name.
 var data := {}
 
 
@@ -172,7 +172,7 @@ func _things(v: Dictionary, font: Font, room_poly: PackedVector2Array, cam: Tran
 		draw_line(c + front * 9.0, tip, INK, 2.0, true)
 		draw_line(tip, tip - front.rotated(0.5) * 6.0, INK, 2.0, true)
 		draw_line(tip, tip - front.rotated(-0.5) * 6.0, INK, 2.0, true)
-		var tall := float(d.get("height", 0.0)) > CardsLook.headroom_at(cam, fov, at) + 0.005
+		var tall := float(d.get("height", 0.0)) > TableLook.headroom_at(cam, fov, at) + 0.005
 		var label := "box" if bool(d.get("box", false)) else str(numbers.get(String(d["name"]), "?"))
 		_badge(font, c, label, tall, rests)
 	for u: Variant in data.get("unstood", []):
@@ -383,11 +383,11 @@ static func seen(cam: Transform3D, fov: float, reach := 3.0) -> PackedVector2Arr
 	return out
 
 
-## Where a thing [param h] meters tall is just seen whole ([method CardsLook.headroom_plane]): the two ends
+## Where a thing [param h] meters tall is just seen whole ([method TableLook.headroom_plane]): the two ends
 ## of that line across [param area], or none when it does not cross it. Nearer the reader than the line,
 ## a thing that tall is seen whole; farther back, its top is cut by the frame.
 static func height_line(cam: Transform3D, fov: float, h: float, area: Rect2) -> PackedVector2Array:
-	var r := CardsLook.headroom_plane(cam, fov)
+	var r := TableLook.headroom_plane(cam, fov)
 	var g := Vector2(r.x, r.y)
 	if is_inf(r.z) or g.length_squared() < 1e-12:
 		return PackedVector2Array()

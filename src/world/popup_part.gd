@@ -64,11 +64,19 @@ var book: OpenBook
 var drawing: PageDrawing
 
 
-## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]); and what it answers in their
+## place: the book's world, its opening and close, what stands on a spread and whether one is bare, the paper under a scene.
 func took_parts() -> void:
 	pages = format.asked("the_pages")
 	book = format.asked("the_bound_book")
 	drawing = format.asked("the_page")
+	book.build_world = book_build_world
+	book.open_now = book_open_now
+	book.opens_at = book_opens_at
+	book.fade_out = book_fade_out
+	book.spread_bare = book_spread_bare
+	book.standing = book_standing
+	drawing.draw_paper = book_draw_paper
 
 
 ## A page's width on the desk, in meters: the open book is about as wide as the Letter's legal pad is tall.

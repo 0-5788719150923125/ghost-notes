@@ -268,7 +268,7 @@ func _run() -> void:
 		else int(plan.get("seed", 41)), "dir": DIR, "plan": plan, "cards": []}}
 	add_child(subs)
 	format.bind_captions(subs)
-	var tm := format.part_by("cards") as CardsPart
+	var tm := format.part_by("table") as TablePart
 	var t := 0.0
 	Spectrum.virtual_clock = 0.0
 	Spectrum.current.time = t
@@ -280,15 +280,15 @@ func _run() -> void:
 	if sheet:
 		var a_cam: Camera3D = tm._cam
 		print("assembly_look_probe: lens fov %.1f at %s" % [a_cam.fov, str(tm._plan.cam_base.origin)])
-	if CardsWork.of(w).assembly == null:
+	if WorkActs.of(w).assembly == null:
 		print("assembly_look_probe: NO ASSEMBLY on the table")
 	else:
-		print(CardsWork.of(w).assembly.report())
+		print(WorkActs.of(w).assembly.report())
 		print("assembly_look_probe: %d pieces, %d steps"
-			% [CardsWork.of(w).assembly.log.pieces.size(), CardsWork.of(w).assembly.log.steps.size()])
+			% [WorkActs.of(w).assembly.log.pieces.size(), WorkActs.of(w).assembly.log.steps.size()])
 		for a in w.acts:
 			print("assembly_look_probe: %s"
-				% "\n".join(CardsWork.of(w).assembly.log.report_of(String((a as Dictionary)["name"]))))
+				% "\n".join(WorkActs.of(w).assembly.log.report_of(String((a as Dictionary)["name"]))))
 	var words: Array = subs.words
 	var last_t: float = float((words[words.size() - 1] as Dictionary)["t1"]) if not words.is_empty() else 0.0
 	print("assembly_look_probe: the words end at %.1f s" % last_t)
@@ -336,23 +336,23 @@ func _run() -> void:
 		if clip.y <= clip.x or frame <= 1:
 			print("assembly_look_probe: t=%.2f -> %s" % [want, path])
 	# ...`--final`: all of what is built, as the last of its steps leaves it, at the last moment photographed
-	if args.has("--final") and CardsWork.of(w).assembly != null:
-		var end_of: float = CardsWork.of(w).assembly.log._t1[CardsWork.of(w).assembly.log.steps.size() - 1] + 1.0
-		CardsWork.of(w).assembly.tick(end_of)
+	if args.has("--final") and WorkActs.of(w).assembly != null:
+		var end_of: float = WorkActs.of(w).assembly.log._t1[WorkActs.of(w).assembly.log.steps.size() - 1] + 1.0
+		WorkActs.of(w).assembly.tick(end_of)
 		for _i in 3:
 			await get_tree().process_frame
 		var last_img := stage.get_texture().get_image()
 		if last_img != null:
 			last_img.save_png(out + "_final.png")
-		print("assembly_look_probe: %s" % CardsWork.of(w).assembly.log.progress_text().get_slice("\n", 0))
+		print("assembly_look_probe: %s" % WorkActs.of(w).assembly.log.progress_text().get_slice("\n", 0))
 		print("assembly_look_probe: the model cut by the frame by %.1f cm"
-			% (CardsThings.model_cut_by(CardsWork.of(w).assembly.spec, tm._plan.cam_base, tm._plan.fov) * 100.0))
+			% (TableThings.model_cut_by(WorkActs.of(w).assembly.spec, tm._plan.cam_base, tm._plan.fov) * 100.0))
 	if clip.y > clip.x:
 		_write_sound(w, clip, out + ".wav")
-	if CardsWork.of(w).assembly != null and args.has("--holds"):
-		_report_holds(CardsWork.of(w).assembly.log, last_t)
-	if CardsWork.of(w).assembly != null and args.has("--steps"):
-		var lg: Assembly = CardsWork.of(w).assembly.log
+	if WorkActs.of(w).assembly != null and args.has("--holds"):
+		_report_holds(WorkActs.of(w).assembly.log, last_t)
+	if WorkActs.of(w).assembly != null and args.has("--steps"):
+		var lg: Assembly = WorkActs.of(w).assembly.log
 		for r in w.runs:
 			print("assembly_look_probe: run %s %.1f - %.1f"
 				% [String((w.acts[int((r as Dictionary)["i"])] as Dictionary)["name"]), float(r["t0"]), float(r["t1"])])

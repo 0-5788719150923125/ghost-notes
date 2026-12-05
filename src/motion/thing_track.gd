@@ -8,10 +8,11 @@ class_name ThingTrack
 ##
 ## Any scene hands it its own things: a pose function (show time -> where the thing is in the world, or null where nothing holds
 ## it), the stretch to sample, how often, and the thing's box in its own frame; then what to keep it clear of, as volumes over the
-## same stretch - a point it keeps a clearance from, pushed one way (an eye: never pushed round behind it), or a ball it keeps out
-## of, pushed straight out (a thing it must not pass into) - each with how far either side it looks ahead and how fast its push
-## may rise and fall. Things a hand holds together (one held on the other) are kept clear as one group, by one push, so what they
-## do to each other stays as it is. Pure data in, data out; it names no scene.
+## same stretch - a point it keeps a clearance from, pushed one way (an eye: never pushed round behind it), a ball it keeps out
+## of, pushed straight out (a thing it must not pass into), or the ground it is kept above (the floor, a table's top) - each with
+## how far either side it looks ahead and how fast its push may rise and fall. Things a hand holds together (one held on the
+## other) are kept clear as one group, by one push, so what they do to each other stays as it is. Pure data in, data out; it names
+## no scene.
 ##
 ## Test: tests/motion/keep_out_unit.gd.
 
@@ -117,6 +118,8 @@ func push_at(t: float) -> Vector3:
 ## - `{kind: "ball", at, r}`: each thing's box kept out of the ball of radius `r` round `at`, pushed straight out of it;
 ## - `{kind: "set_down", way, clear}`: each thing held kept `clear` (m) off each thing of the group nothing holds then (set down
 ##   where it lies), pushed along `way` - what is lifted off another never pressed back into it;
+## - `{kind: "ground", surfaces, clear}`: each thing's box kept `clear` (m) over the highest of `surfaces` under it ([method
+##   KeepOut.box_ground]), pushed straight up - never through the floor or a table's top;
 ## and each one's `window` (s either side: what is coming is looked for that far ahead and eases off as far behind) and `speed`
 ## (m/s, how fast the push rises and falls; eased over the window, it gains speed no faster than that over half of it). The push
 ## laid on, a sample each (zero where nothing came near), kept on each track as its [member push].
@@ -181,6 +184,8 @@ static func _need_of(vol: Dictionary, xf: Transform3D, thing_box: AABB, i: int) 
 	match String(vol.get("kind", "")):
 		"ball":
 			return KeepOut.box_ball(xf, thing_box, c, float(vol.get("r", 0.0)))
+		"ground":
+			return KeepOut.box_ground(xf, thing_box, vol.get("surfaces", []), float(vol.get("clear", 0.0)))
 		"point":
 			var clear := float(vol.get("clear", 0.0))
 			var d := KeepOut.box_point(xf, thing_box, c) - c

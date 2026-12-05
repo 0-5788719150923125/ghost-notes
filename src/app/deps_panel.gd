@@ -212,9 +212,8 @@ func _build_ui() -> void:
 	auto.tooltip_text = "Automatically check for new app builds and dependency releases."
 	auto.add_theme_font_size_override("font_size", 10)
 	auto.add_theme_color_override("font_color", COL_DIM)
-	Settings.bind(auto, "deps", "auto_update", true)
-	auto.toggled.connect(func(on: bool) -> void:
-		if on and _app_update != null:
+	Settings.bind(auto, "deps", "auto_update", true, [], func(on: Variant) -> void:
+		if bool(on) and _app_update != null:
 			_app_update.check_now())
 	foot.add_child(auto)
 	_checked = Label.new()

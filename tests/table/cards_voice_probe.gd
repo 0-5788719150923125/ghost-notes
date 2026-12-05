@@ -97,7 +97,7 @@ func _run() -> void:
 		if now >= _play:
 			break
 	if _format != null:
-		var tm := _format.part_by("cards") as CardsPart
+		var tm := _format.part_by("table") as TablePart
 		print("cards_voice_probe: the table followed %d of %d voice words; %d action(s) placed" % [
 			tm._follow.known_last() + 1, (tm._parse.get("spoken", PackedStringArray()) as PackedStringArray).size(),
 			tm._sched.size()])

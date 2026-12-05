@@ -35,6 +35,8 @@ const REGISTRY := {
 				"blurb": "How unsteady it is, as a camera held by someone sitting still and breathing: 0 a tripod, never moving; 1 as the Dispatch desk's chair has it; more is restless."},
 			"sway_speed": {"label": "Sway speed", "type": "times", "step": 0.05, "default": 1.0,
 				"blurb": "How quickly it wanders: 1 a slow breath, about nine seconds a sway."},
+			"lens": {"label": "Lens (°)", "type": "degrees", "max": 90.0, "default": 0.0,
+				"blurb": "How much it takes in, up the frame: 0 the episode's own lens (about 42); more takes in more of the table round what it looks at, and nothing on the table moves."},
 		}},
 	"dice": {"format": "table", "label": "Dice", "blurb": "Eases in on the dice as they land, from over the shoulder of whoever threw them, and back out once the words go on.",
 		"fields": {
@@ -556,7 +558,7 @@ static func screen_rect(corners: PackedVector3Array, at: Vector3, cam_inv: Trans
 
 
 ## Whether [param at] is in the picture of a camera at [param cam] with [param fov] (a 16:9 frame, the one a table is dressed for,
-## [constant CardsLook.DRESSED]), with a margin of a tenth all round - a light there would light the table from where nothing is
+## [constant TableLook.DRESSED]), with a margin of a tenth all round - a light there would light the table from where nothing is
 ## seen burning.
 static func in_shot(cam: Transform3D, fov: float, at: Vector3) -> bool:
 	var sp: Variant = project(cam, fov, at)

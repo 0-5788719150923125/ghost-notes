@@ -1,19 +1,19 @@
 extends RefCounted
 class_name StickerPoses
 
-## StickerPoses - what a page of a sticker book ([StickerBook], next/tabletop.md) can ask of the drawings laid on it: each
-## character's POSES, every one painted from the character's model on a flat green ground and cut off it, and the EFFECTS a page
-## marks its beat with. Generic as a body is: no pose or effect names a story, a game or a kind of show.
+## StickerPoses - what a page of a sticker book ([StickerBook], next/tabletop.md) can ask of the drawings laid on it: the POSE
+## each character stands in, the ANGLE a set is seen from and the EFFECTS a page marks its beat with. Generic as a body is: no
+## pose or effect names a story, a game or a kind of show.
 ##
-## A pose row: `label`, `blurb` (what the game master is told), `ask` (what the painter is told: the pose, never the hand, which
-## is the show's), `close` (head and shoulders filling the page, for a close shot, rather than the whole body), `tall` (how much
-## of the character's standing height its drawing spans: a crouch is lower, arms thrown up higher - so a pose is drawn at the size
-## its body is, whatever size the painter drew it), and `faces` ("side": turned to the right of the page, mirrored to face left;
-## "front": never mirrored). A pose the game master says in its own words is painted from those words, standing height, turned.
+## A character's poses are the stand-in's ([member FigureBody.POSES], data/figures/poses.json): each painted into the character's
+## bank the first time a page asks for it ([PoseMaker], [PoseBank]) and kept for every later night; a new kind of pose is a new
+## row there. The game master is told them ([method told]) and names one of them, or is refused.
 ##
-## A row may be `same`: the model drawn again with one thing changed and nothing else (its mouth open, [constant SPEAK]) - painted
-## for every character, cut, and only what changed kept on the model ([method TableProducer], `rig.py sticker`'s `base`), so the
-## two are laid in turn without the drawing moving; never offered to the game master ([method told]).
+## The rows below ([constant POSES]) are the sticker poses an episode made before banks drew from: each painted from the
+## character's model alone, read only for those episodes. A pose row: `label`, `blurb`, `ask` (what the painter was told), `close`
+## (head and shoulders filling the page), `tall` (how much of the character's standing height its drawing spans) and `faces`
+## ("side": turned to the right of the page, mirrored to face left; "front": never mirrored); `same`, the model drawn again with
+## one thing changed (its mouth open, [constant SPEAK]).
 ##
 ## An effect row: `label`, `blurb`, and `lasts` (seconds from the page's first moment; 0 for the whole page).
 ##
@@ -154,26 +154,17 @@ const ANGLES := {
 		"blurb": "one part of the place seen close, a wall or a corner or a bench filling the view: behind a close shot, or a few people in a tight spot"},
 }
 
-## A pose said in a game master's own words is at most this many words (a pose and what it does, whole); past it, only its first
-## ones are kept.
-const OWN_WORDS := 20
-## The share of a standing figure an own-words pose spans, and how it faces.
+## The share of a standing figure a pose with no row here spans, and how it faces.
 const OWN_TALL := 1.0
 
 
-## The key of the pose [param said]: a row's key as said (any case, spaces for underscores), or "own:" and the words themselves
-## for a pose said in words; "stand" for nothing said.
+## The key of the pose [param said] a character is drawn in: a stand-in's pose ([member FigureBody.POSES], painted into its bank,
+## [PoseMaker]) as said - any case, spaces for underscores - "stand" for nothing said, "" for one there is none of.
 static func key_of(said: String) -> String:
-	var s := said.strip_edges().to_lower()
-	if s.is_empty():
+	var k := said.strip_edges().to_lower().replace(" ", "_").replace("-", "_")
+	if k.is_empty():
 		return "stand"
-	var k := s.replace(" ", "_").replace("-", "_")
-	if POSES.has(k):
-		return k
-	if k.begins_with("close_") and POSES.has("face_" + k.trim_prefix("close_")):
-		return "face_" + k.trim_prefix("close_")
-	var words := s.split(" ", false)
-	return "own:" + " ".join(words.slice(0, OWN_WORDS))
+	return k if FigureBody.POSES.has(k) else ""
 
 
 ## Whether [param key] (a [method key_of]) is a close shot of the head and shoulders.
@@ -198,8 +189,11 @@ static func ask(key: String) -> String:
 	return "%s, whole, head to foot, turned a little toward the RIGHT side of the page" % key.trim_prefix("own:")
 
 
-## What a row of the Pipeline card or the Dex calls pose [param key].
+## What a row of the Pipeline card or the Dex calls pose [param key]: a stand-in's pose's label, an older sticker pose's, or the
+## words it was said in.
 static func label(key: String) -> String:
+	if FigureBody.POSES.has(key):
+		return String((FigureBody.POSES[key] as Dictionary).get("label", key))
 	return Registry.label(POSES, key) if POSES.has(key) else key.trim_prefix("own:")
 
 
@@ -209,13 +203,13 @@ static func same(key: String) -> bool:
 	return bool(Registry.field(POSES, key, "same", false)) if POSES.has(key) else false
 
 
-## Every pose as the game master is told it: "key: what it is", one a line - all but those it never asks for ([method same]).
+## Every pose as the game master is told it: "key: what it is", one a line - the stand-in's poses ([member FigureBody.POSES]),
+## each painted into a character's bank the first time a page asks for it.
 static func told() -> String:
 	var out := PackedStringArray()
-	for k: Variant in POSES:
-		if same(k):
-			continue
-		out.append("%s: %s" % [k, Registry.blurb(POSES, k)])
+	for k: Variant in FigureBody.POSES:
+		var row: Dictionary = FigureBody.POSES[k]
+		out.append("%s: %s - %s" % [k, String(row.get("label", k)), String(row.get("blurb", ""))])
 	return "\n".join(out)
 
 

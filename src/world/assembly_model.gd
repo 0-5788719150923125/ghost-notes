@@ -69,21 +69,19 @@ const TAKEN := 255
 
 ## How a model is written, in words, for whoever designs one.
 static func describe() -> String:
-	var lines := PackedStringArray()
-	lines.append("A MODEL IS {\"name\": what it is in plain words, \"size\": [across, deep] studs of its plate, %d to %d, \"colors\": {a name: \"#rrggbb\", up to %d}, \"base_color\": the plate's color, \"sections\": [each {\"name\", \"about\": a short phrase, \"shapes\": [...]}, in the order they are built, up to %d]}." % [Assembly.BASE_SIZES.x, Assembly.BASE_SIZES.y, Assembly.MAX_COLORS, SECTIONS_MOST])
-	lines.append("THE GRID: a cell is one stud across and one level up. x runs left to right, z from far to near, both from 0 on the plate, and y up from 0 on the plate. A level is thin: 3 levels are a brick's height, and a stud is about as wide as 2.5 levels are tall, so a cube is about 8 cells across, 8 deep and 20 up, and a door a figure could use is 2 across and 12 up.")
-	lines.append("THE SHAPES, painted into it in the order written, each {\"shape\": its name, and its fields} (a later one over an earlier one wins):")
+	var shapes: Array = []
 	for k: Variant in SHAPES:
 		var row: Dictionary = SHAPES[k]
-		lines.append("- %s: %s." % [k, String(row["blurb"])])
+		var fields := ""
 		for f: Variant in row["fields"]:
-			lines.append("    `%s`: %s" % [String(f[0]), String(f[1])])
-	lines.append("ANY SHAPE ALSO TAKES:")
+			fields += "\n    `%s`: %s" % [String(f[0]), String(f[1])]
+		shapes.append({"shape": k, "blurb": String(row["blurb"]), "fields": fields})
+	var any := PackedStringArray()
 	for f: Variant in ANY_SHAPE:
-		lines.append("    `%s`: %s" % [String(f[0]), String(f[1])])
-	lines.append("A FORMULA: numbers, x, z and y, + - * / %% ^, parentheses, and %s. noise2(a, b) is smooth noise from -1 to 1: scale what goes into it to set how broad its lumps are." % ", ".join(PackedStringArray(Formula.FUNCS.keys())))
-	lines.append("WHAT IT COMES TO: you say the shapes, and the real parts are worked out for you: the fewest that will do, each course's joints off the last's, hollow inside where nobody can see. Aim for %d to %d parts in all: about five seconds each, so that is most of an hour's work. Over %d is too many. What costs parts is edge, not size: a wide floor is a few big plates, and a rough shoreline is many small ones. A heavy color change a level at a time costs a plate each; on whole courses of 3 levels it costs nothing." % [PARTS_AIM.x, PARTS_AIM.y, PARTS_MOST])
-	return "\n".join(lines)
+		any.append("    `%s`: %s" % [String(f[0]), String(f[1])])
+	return Rules.say(Assembly.WORDS + "model_language", {"least": Assembly.BASE_SIZES.x, "most": Assembly.BASE_SIZES.y,
+		"colors": Assembly.MAX_COLORS, "sections": SECTIONS_MOST, "plain": Assembly.KINDS.keys()[0], "shapes": shapes, "any": any,
+		"funcs": ", ".join(PackedStringArray(Formula.FUNCS.keys())), "lo": PARTS_AIM.x, "hi": PARTS_AIM.y, "over": PARTS_MOST})
 
 
 # --- made ------------------------------------------------------------------------------------------------------
@@ -96,7 +94,7 @@ static func make(raw: Variant) -> Dictionary:
 		"parts": [], "floating": [], "notes": PackedStringArray(), "top": 0, "cells": 0}
 	var notes: PackedStringArray = out["notes"]
 	if not (raw is Dictionary):
-		notes.append("a model is an object: {name, size, colors, sections}")
+		notes.append(Rules.say(Assembly.WORDS + "model_fault_object"))
 		return out
 	var d: Dictionary = raw
 	out["name"] = String(d.get("name", "")).strip_edges() if d.get("name") is String else ""
@@ -110,25 +108,25 @@ static func make(raw: Variant) -> Dictionary:
 		var name := String(k).strip_edges().to_lower()
 		var v: Variant = (d["colors"] as Dictionary)[k]
 		if name.is_empty() or not (v is String) or not Color.html_is_valid(String(v).strip_edges()):
-			notes.append("the color \"%s\" is not {name: \"#rrggbb\"}: left out" % str(k))
+			notes.append(Rules.say(Assembly.WORDS + "fault_color", {"name": str(k)}))
 		elif colors.size() >= Assembly.MAX_COLORS:
-			notes.append("more than %d colors: \"%s\" left out" % [Assembly.MAX_COLORS, name])
+			notes.append(Rules.say(Assembly.WORDS + "model_fault_colors_most", {"most": Assembly.MAX_COLORS, "name": name}))
 		else:
 			colors[name] = "#" + Color.html(String(v).strip_edges()).to_html(false)
 	out["colors"] = colors
 	if colors.is_empty():
-		notes.append("no colors: a model needs {\"colors\": {\"its name\": \"#rrggbb\"}}")
+		notes.append(Rules.say(Assembly.WORDS + "model_fault_no_colors"))
 		return out
 	var bc := String(d.get("base_color", "")).strip_edges().to_lower() if d.get("base_color") is String else ""
 	if not colors.has(bc) and not bc.is_empty():
-		notes.append("base_color \"%s\" is none of the colors" % bc)
+		notes.append(Rules.say(Assembly.WORDS + "model_fault_base_color", {"name": bc}))
 	out["base_color"] = bc if colors.has(bc) else String(colors.keys()[0])
 	var g := Grid.new(w, dp, TALL_MOST, colors.keys())
 	var sections: Array = out["sections"]
 	var count := 0
 	for s: Variant in (d.get("sections") if d.get("sections") is Array else []):
 		if sections.size() >= SECTIONS_MOST:
-			notes.append("more than %d sections: the rest left out" % SECTIONS_MOST)
+			notes.append(Rules.say(Assembly.WORDS + "model_fault_sections_most", {"most": SECTIONS_MOST}))
 			break
 		if not (s is Dictionary):
 			continue
@@ -142,14 +140,14 @@ static func make(raw: Variant) -> Dictionary:
 		for sh: Variant in (sd.get("shapes") if sd.get("shapes") is Array else []):
 			count += 1
 			if count > SHAPES_MOST:
-				notes.append("more than %d shapes: the rest left out" % SHAPES_MOST)
+				notes.append(Rules.say(Assembly.WORDS + "model_fault_shapes_most", {"most": SHAPES_MOST}))
 				break
 			if sh is Dictionary:
 				_shape(g, sh as Dictionary, si, notes)
 			else:
-				notes.append("a shape is {\"shape\": ..., ...}")
+				notes.append(Rules.say(Assembly.WORDS + "model_fault_shape_object"))
 	if sections.is_empty():
-		notes.append("no sections: a model needs {\"sections\": [{\"name\", \"shapes\"}]}")
+		notes.append(Rules.say(Assembly.WORDS + "model_fault_no_sections"))
 		return out
 	g.slope_edges()
 	var filled := g.filled()
@@ -186,36 +184,27 @@ static func make(raw: Variant) -> Dictionary:
 	out["top"] = top
 	for f: Variant in floating:
 		var q: Dictionary = f
-		(out["floating"] as Array).append("%s at [%d, %d, %d] of \"%s\""
-			% [Assembly.part_key(q), int(q["x"]), int(q["z"]), int(q["l"]),
-			String((sections[int(q["section"])] as Dictionary)["name"])])
+		(out["floating"] as Array).append(Rules.say(Assembly.WORDS + "model_floating", {"part": Assembly.part_key(q),
+			"x": int(q["x"]), "z": int(q["z"]), "level": int(q["l"]),
+			"section": String((sections[int(q["section"])] as Dictionary)["name"])}))
 	return out
 
 
 ## What was made, as anyone would say it: its size, its parts by section, and what floats.
 static func report(m: Dictionary) -> String:
-	var lines := PackedStringArray()
 	var parts: Array = m["parts"]
-	lines.append("\"%s\": %d parts, on a plate of %d x %d studs, %d levels tall (%.0f cm)."
-		% [String(m["name"]), parts.size(), int((m["size"] as Array)[0]), int((m["size"] as Array)[1]), int(m["top"]),
-		float(m["top"]) * Assembly.PLATE * 100.0])
+	var sections: Array = []
 	for s: Variant in m["sections"]:
-		lines.append("  %-24s %4d parts%s"
-			% [String((s as Dictionary)["name"]), int((s as Dictionary)["parts"]), (": " + String((s as Dictionary)["about"]))
-			if not String((s as Dictionary)["about"]).is_empty() else ""])
-	if parts.size() > PARTS_MOST:
-		lines.append("THAT IS TOO MANY: at most %d. Use `step` 3 on land, fewer small things, wider sizes." % PARTS_MOST)
-	elif parts.size() < PARTS_AIM.x:
-		lines.append("That is few for what the time allows: %d to %d is the aim. It can be bigger, and it can have more in it."
-			% [PARTS_AIM.x, PARTS_AIM.y])
-	elif parts.size() > PARTS_AIM.y:
-		lines.append("That is more than the aim of %d to %d, and it may run long." % [PARTS_AIM.x, PARTS_AIM.y])
-	if not (m["floating"] as Array).is_empty():
-		var some: Array = (m["floating"] as Array).slice(0, 6)
-		lines.append("%d PARTS HOLD ON TO NOTHING, no stud joining them to the plate: most often a thing standing in the air over ground lower than you thought, or parts side by side with nothing across them, for what lies beside another is not joined to it. Run it down to the ground, or lay another course across. For one: %s." % [(m["floating"] as Array).size(), ", ".join(PackedStringArray(some))])
-	for n: Variant in m["notes"]:
-		lines.append("NOTE: " + String(n))
-	return "\n".join(lines)
+		var about := String((s as Dictionary)["about"])
+		sections.append({"section": "%-24s" % String((s as Dictionary)["name"]), "count": "%4d" % int((s as Dictionary)["parts"]),
+			"about": (": " + about) if not about.is_empty() else ""})
+	var n := parts.size()
+	return Rules.say(Assembly.WORDS + "model_report", {"name": String(m["name"]), "parts": n,
+		"across": int((m["size"] as Array)[0]), "deep": int((m["size"] as Array)[1]), "top": int(m["top"]),
+		"cm": "%.0f" % (float(m["top"]) * Assembly.PLATE * 100.0), "sections": sections, "over": PARTS_MOST,
+		"lo": PARTS_AIM.x, "hi": PARTS_AIM.y, "too_many": n > PARTS_MOST, "few": n <= PARTS_MOST and n < PARTS_AIM.x,
+		"long": n <= PARTS_MOST and n > PARTS_AIM.y, "floating": (m["floating"] as Array).size(),
+		"some": ", ".join(PackedStringArray((m["floating"] as Array).slice(0, 6))), "notes": Array(m["notes"])})
 
 
 ## The model from straight above: each stud's highest color, by its first letter, and how many levels up, for what a picture
@@ -234,7 +223,7 @@ static func plan_text(m: Dictionary) -> String:
 			if top >= int(high.get(at, -1)):
 				high[at] = top
 				letter[at] = String(q["color"]).left(1).to_upper()
-	var lines := PackedStringArray(["From straight above, z from far (top) to near, each stud's highest color by its first letter (. nothing):"])
+	var lines := PackedStringArray([Rules.say(Assembly.WORDS + "model_plan")])
 	for z in dp:
 		var row := ""
 		for x in w:
@@ -249,7 +238,8 @@ static func plan_text(m: Dictionary) -> String:
 static func _shape(g: Grid, sh: Dictionary, si: int, notes: PackedStringArray) -> void:
 	var kind := String(sh.get("shape", "")).strip_edges().to_lower()
 	if not SHAPES.has(kind):
-		notes.append("\"%s\" is not a shape (%s)" % [kind, ", ".join(PackedStringArray(SHAPES.keys()))])
+		notes.append(Rules.say(Assembly.WORDS + "model_fault_shape", {"shape": kind,
+			"shapes": ", ".join(PackedStringArray(SHAPES.keys()))}))
 		return
 	var mirror := String(sh.get("mirror", "")) if sh.get("mirror") is String else ""
 	var rep: Dictionary = sh.get("repeat") if sh.get("repeat") is Dictionary else {}
@@ -260,14 +250,16 @@ static func _shape(g: Grid, sh: Dictionary, si: int, notes: PackedStringArray) -
 		var named := String(sh.get("color", "")).strip_edges().to_lower() if sh.get("color") is String else ""
 		color = g.names.find(named)
 		if color < 0 and not bool(sh.get("carve", false)):
-			notes.append("a %s's color \"%s\" is none of the colors (%s)" % [kind, named, ", ".join(PackedStringArray(g.names))])
+			notes.append(Rules.say(Assembly.WORDS + "model_fault_color", {"shape": kind, "name": named,
+				"colors": ", ".join(PackedStringArray(g.names))}))
 			return
 	var compiled := {}
 	for key: Variant in ["height", "if"]:
 		if sh.has(key):
 			var got := Formula.compile(str(sh[key]), PackedStringArray(["x", "z", "y"]))
 			if not bool(got["ok"]):
-				notes.append("a %s's %s \"%s\": %s" % [kind, key, str(sh[key]), String(got["error"])])
+				notes.append(Rules.say(Assembly.WORDS + "model_fault_formula", {"shape": kind, "key": key,
+					"formula": str(sh[key]), "error": String(got["error"])}))
 				return
 			compiled[key] = got["code"]
 	for i in n:
@@ -309,7 +301,7 @@ static func _paint(g: Grid, sh: Dictionary, kind: String, color: int, si: int, c
 			var a := _three(sh.get("from"))
 			var b := _three(sh.get("to"))
 			if a.is_empty() or b.is_empty():
-				notes.append("a box needs `from` and `to`, each [x, z, y]")
+				notes.append(Rules.say(Assembly.WORDS + "model_fault_box"))
 				return
 			for y in range(mini(a[2], b[2]), maxi(a[2], b[2]) + 1):
 				for z in range(mini(a[1], b[1]), maxi(a[1], b[1]) + 1):
@@ -319,7 +311,7 @@ static func _paint(g: Grid, sh: Dictionary, kind: String, color: int, si: int, c
 			var at: Array = sh.get("at") if sh.get("at") is Array and (sh.get("at") as Array).size() >= 2 else []
 			var ys: Array = sh.get("y") if sh.get("y") is Array and (sh.get("y") as Array).size() == 2 else []
 			if at.is_empty() or ys.is_empty():
-				notes.append("a round needs `at` [x, z], `radius` and `y` [from, to]")
+				notes.append(Rules.say(Assembly.WORDS + "model_fault_round"))
 				return
 			var r := _radii(sh.get("radius"))
 			var tr := _radii(sh.get("top_radius")) if sh.has("top_radius") else r
@@ -340,7 +332,7 @@ static func _paint(g: Grid, sh: Dictionary, kind: String, color: int, si: int, c
 		"ball":
 			var at: Array = sh.get("at") if sh.get("at") is Array and (sh.get("at") as Array).size() == 3 else []
 			if at.is_empty():
-				notes.append("a ball needs `at` [x, z, y] and `radius`")
+				notes.append(Rules.say(Assembly.WORDS + "model_fault_ball"))
 				return
 			var v: Variant = sh.get("radius")
 			var rx := 4.0
@@ -367,7 +359,7 @@ static func _paint(g: Grid, sh: Dictionary, kind: String, color: int, si: int, c
 							act.cell(x, z, y)
 		"land":
 			if not compiled.has("height"):
-				notes.append("land needs `height`, a formula of x and z")
+				notes.append(Rules.say(Assembly.WORDS + "model_fault_land"))
 				return
 			var a := _two(sh.get("from"), Vector2i.ZERO)
 			var b := _two(sh.get("to"), Vector2i(g.w - 1, g.d - 1))
@@ -383,12 +375,12 @@ static func _paint(g: Grid, sh: Dictionary, kind: String, color: int, si: int, c
 						act.cell(x, z, y)
 		"where":
 			if not compiled.has("if"):
-				notes.append("where needs `if`, a formula of x, z and y")
+				notes.append(Rules.say(Assembly.WORDS + "model_fault_where_if"))
 				return
 			var a := _three(sh.get("from"))
 			var b := _three(sh.get("to"))
 			if a.is_empty() or b.is_empty():
-				notes.append("a where needs `from` and `to`, each [x, z, y]: where to look")
+				notes.append(Rules.say(Assembly.WORDS + "model_fault_where"))
 				return
 			var vars := {"x": 0.0, "z": 0.0, "y": 0.0}
 			var course := maxi(int(Assembly._num(sh.get("step"), 3.0)), 1)
@@ -403,7 +395,7 @@ static func _paint(g: Grid, sh: Dictionary, kind: String, color: int, si: int, c
 		"line":
 			var pts: Array = sh.get("points") if sh.get("points") is Array else []
 			if pts.size() < 2:
-				notes.append("a line needs `points`, at least two")
+				notes.append(Rules.say(Assembly.WORDS + "model_fault_line"))
 				return
 			var half := Assembly._num(sh.get("width"), 2.0) * 0.5
 			var tall := maxi(int(Assembly._num(sh.get("tall"), 3.0)), 1)
@@ -433,7 +425,7 @@ static func _paint(g: Grid, sh: Dictionary, kind: String, color: int, si: int, c
 ## is what is made ([constant SLOPE_RUNS]); its gable ends are filled in cells.
 static func _roof(g: Grid, sh: Dictionary, color: int, si: int, fx: Flip, notes: PackedStringArray) -> void:
 	if not (sh.get("from") is Array and sh.get("to") is Array):
-		notes.append("a roof needs `from` and `to`, each [x, z]")
+		notes.append(Rules.say(Assembly.WORDS + "model_fault_roof"))
 		return
 	var a := _two(sh.get("from"), Vector2i.ZERO)
 	var b := _two(sh.get("to"), Vector2i.ZERO)
@@ -508,11 +500,11 @@ static func _written_part(g: Grid, sh: Dictionary, si: int, fx: Flip, notes: Pac
 	var why: Array = []
 	var part := Assembly.parse_part(sh.get("part"), colors, why)
 	if part.is_empty():
-		notes.append(String(why[0]) if not why.is_empty() else "a part could not be read")
+		notes.append(String(why[0]) if not why.is_empty() else Rules.say(Assembly.WORDS + "model_fault_part"))
 		return
 	var at := _three(sh.get("at"))
 	if at.is_empty():
-		notes.append("a part needs `at` [x, z, level]")
+		notes.append(Rules.say(Assembly.WORDS + "model_fault_part_at"))
 		return
 	var turn := posmod(int(Assembly._num(sh.get("turn"), 0.0)), 360)
 	if bool(part.get("swap", false)):

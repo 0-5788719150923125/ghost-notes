@@ -19,6 +19,9 @@ class_name WorkWriting
 ##
 ## Test: tests/world/page_writing_check.gd, tests/world/page_ink_unit.gd.
 
+## The words said of it, each a part of rules/table/work_writing.yaml: WORDS + its name.
+const WORDS := "table/work_writing."
+
 ## The engine it is a member of (weak: the work holds this as a member).
 var work: Work:
 	get:
@@ -279,9 +282,9 @@ func _order_writing() -> void:
 				if (tr as Dictionary).has("strike"):
 					var target := (named[wi] as Array).find(String((tr as Dictionary)["strike"]))
 					if target < 0 or target >= items.size():
-						work.notes.append("%s: nothing written on it before is called \"%s\", so nothing is crossed out (its writes: %s)" % [
-							String((work.works[wi] as Dictionary)["name"]), String((tr as Dictionary)["strike"]),
-								", ".join(PackedStringArray(named[wi]))])
+						var writes := ", ".join(PackedStringArray(named[wi]))
+						work.notes.append(Rules.say(WORDS + "fault_strike", {"strike": String((tr as Dictionary)["strike"]),
+							"sheet": String((work.works[wi] as Dictionary)["name"]), "writes": writes}))
 					items.append({"strike": target if target >= 0 and target < items.size() else -1})
 					continue
 				var it := WorkInk.item_of_track(tr as Dictionary)
@@ -300,10 +303,9 @@ func _order_writing() -> void:
 			var name := String((work.works[wi] as Dictionary)["name"])
 			# (...none laid out at all is the ink step still to come, which is no fault: only what TeX refused is said)
 			if unset > 0 and not ink_doc.is_empty():
-				work.notes.append("%s: TeX could not set %d of its %d writes, so they are left blank - write them so they set"
-					% [name, unset, n])
+				work.notes.append(Rules.say(WORDS + "fault_unset", {"sheet": name, "unset": unset, "n": n}))
 			if bool((wr["page"] as Dictionary)["shrunk"]):
-				work.notes.append("%s: its %d writes run off the sheet, so they are written smaller to fit - write the rest on another sheet" % [name, n])
+				work.notes.append(Rules.say(WORDS + "fault_shrunk", {"sheet": name, "n": n}))
 			var laid: Array = ((wr["page"] as Dictionary)["layout"] as Dictionary)["items"]
 			for k in mini(laid.size(), (named[wi] as Array).size()):
 				(laid[k] as Dictionary)["act"] = String(named[wi][k])
@@ -327,7 +329,7 @@ func _find_pointed(tr: Dictionary) -> String:
 	var cut := on.find("/")
 	var ti := work._thing_named(on.substr(0, cut) if cut >= 0 else on)
 	if ti < 0:
-		return "it points at \"%s\", and no thing in the set is called that" % on
+		return Rules.say(WORDS + "fault_point_thing", {"on": on})
 	var wi := -1
 	if cut >= 0:
 		wi = int(work._part_of(ti, on.substr(cut + 1))["wi"])
@@ -337,7 +339,7 @@ func _find_pointed(tr: Dictionary) -> String:
 				wi = int(w)
 				break
 	if wi < 0 or not _writing.has(wi) or not (_writing[wi] as Dictionary).has("page"):
-		return "it points at \"%s\", where nothing is written by then" % on
+		return Rules.say(WORDS + "fault_point_unwritten", {"on": on})
 	var at := String(tr["at"]).strip_edges()
 	var names := PackedStringArray()
 	for it: Variant in (((_writing[wi] as Dictionary)["page"] as Dictionary)["layout"] as Dictionary)["items"]:
@@ -352,8 +354,7 @@ func _find_pointed(tr: Dictionary) -> String:
 			if String(d["act"]).to_lower() == at.to_lower():
 				tr["_pointed"] = {"sheet": wi, "box": Rect2(float(d["x"]), float(d["y"]), float(d["w"]), float(d["h"]))}
 				return ""
-	return "nothing written on \"%s\" is called \"%s\" (what can be pointed at there: %s)" \
-		% [on, at, ", ".join(names) if not names.is_empty() else "nothing yet"]
+	return Rules.say(WORDS + "fault_point_name", {"on": on, "at": at, "names": ", ".join(names)})
 
 
 ## Where a pen's nib is at show time [param T] as it writes ([param tr], a write's pen, [method
@@ -605,7 +606,7 @@ func _pen_track(act: Dictionary, tr: Dictionary) -> Dictionary:
 		pen["part"] = said.substr(cut + 1)
 	var why: String = work._resolve(pen)
 	if not why.is_empty():
-		work.notes.append("%s: its pen - %s" % [String(act["name"]), why])
+		work.notes.append(Rules.say(WORDS + "fault_pen", {"act": String(act["name"]), "why": why}))
 		return {}
 	pen.erase("_copies")
 	_tool_ends(pen)

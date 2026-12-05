@@ -16,11 +16,11 @@ extends SceneTree
 ## - the sign-in's parts: PKCE against RFC 7636's example, the consent URL (upload scope only, S256, offline, account chooser,
 ##   consent screen, loopback redirect, all encoded), the redirect's query decoded. The wire: the next offset from a 308's
 ##   `Range`, headers in any case, Google's error shapes in words.
-## - what a video says: `<`/`>` made safe, title one line of at most 100 characters cut at a word, description at most 5000 bytes,
-##   tags split, deduplicated, counted as YouTube counts them and fitted to 500, the count a card says (how many go up, of 500,
-##   how many left out); private, not for kids, synthetic, no paid promotion and People & Blogs unless asked otherwise (unknown
-##   privacy or category falls back); the playlist is named and linked between the description and the chapters (control: no
-##   playlist, no line).
+## - what a video says: `<`/`>` made safe, the title one line, whole; a title over 100 characters and a description over 5000
+##   bytes refused in words, never cut (control: at the limit each goes up), tags split, deduplicated, counted as YouTube counts
+##   them and fitted to 500, the count a card says (how many go up, of 500, how many left out); private, not for kids, synthetic,
+##   no paid promotion and People & Blogs unless asked otherwise (unknown privacy or category falls back); the playlist is named
+##   and linked between the description and the chapters (control: no playlist, no line).
 ## - records: an upload recorded and read back; a queued upload pending with its channel, owner-only; a missing file refused; one
 ##   queued with no channel is aimed at the channel its sign-in lands on, one that names a channel keeps it.
 ## - the table episode: upload notes from the plan with a chapter per card timed from a take's word timings (an hour on,
@@ -416,19 +416,21 @@ func _fit() -> bool:
 		"in time order, a label one line, an empty one dropped")
 	_ok(YouTube.clean("a <b> c\u0007\r\n\td") == "a ‹b› c\n\td",
 		"< and > are made safe; control characters but breaks and tabs go")
-	_ok(YouTube.fit_title("  Why <you> keep\nwaking   up  ") == "Why ‹you› keep waking up", "a title is one clean line")
+	_ok(YouTube.title_line("  Why <you> keep\nwaking   up  ") == "Why ‹you› keep waking up", "a title is one clean line")
 	var words := "word ".repeat(30)
-	var t: String = YouTube.fit_title(words)
-	_ok(t.length() <= 100 and t.ends_with("word") and not t.ends_with(" "), "a long title is cut at a word, within 100 (%d)"
-		% t.length())
-	var unbroken := "x".repeat(150)
-	_ok(YouTube.fit_title(unbroken).length() == 100, "a title with no space is cut at 100")
-	_ok(YouTube.fit_title("Ünïcödé · 🜁 tarot") == "Ünïcödé · 🜁 tarot", "a title keeps what it says")
+	_ok(YouTube.title_line(words) == words.strip_edges(), "a long title is kept whole, never cut")
+	var too_long := YouTube.title_problem("x".repeat(101))
+	_ok("101 characters" in too_long and "shorten it by 1" in too_long, "a title of 101 characters is refused: %s" % too_long)
+	_ok(YouTube.title_problem("x".repeat(100)).is_empty() and YouTube.title_problem("  " + "x".repeat(100) + "\n").is_empty(),
+		"control: one of 100, round its spaces, goes up")
+	_ok(YouTube.title_line("Ünïcödé · 🜁 tarot") == "Ünïcödé · 🜁 tarot", "a title keeps what it says")
 	var para := ("é".repeat(40) + "\n").repeat(80)
-	var d: String = YouTube.fit_description(para)
-	_ok(d.to_utf8_buffer().size() <= 5000 and d.ends_with("é") and para.begins_with(d),
-		"a long description fits 5000 bytes, cut at a line (%d bytes)" % d.to_utf8_buffer().size())
-	_ok(YouTube.fit_description("short\n\n0:00 Intro") == "short\n\n0:00 Intro", "a short description is untouched")
+	var over := YouTube.description_problem(para)
+	_ok(para.to_utf8_buffer().size() > 5000 and "%d bytes" % para.strip_edges().to_utf8_buffer().size() in over,
+		"a description over 5000 bytes is refused, its size said: %s" % over)
+	_ok(YouTube.description_problem("é".repeat(2500)).is_empty()
+		and YouTube.description_problem("short\n\n0:00 Intro").is_empty(),
+		"control: one of exactly 5000 bytes goes up, and a short one")
 	_ok(Array(YouTube.split_tags("\"Oregon, Nexpo, Down the Rabbit Hole, Hilbert's hotel\""))
 		== ["Oregon", "Nexpo", "Down the Rabbit Hole", "Hilbert's hotel"],
 		"tags split as a document's tags: line holds them")
@@ -1229,8 +1231,9 @@ func _panel_fields() -> bool:
 	_ok(show.upload_title("Truthful Tarot", "truthful tarot: Already Named") == "truthful tarot: Already Named"
 		and show.upload_title("", "Bare") == "Bare" and show.upload_title("Show", "") == "Show",
 		"no name twice, none when the show has no title, the name alone when the episode has none")
-	var long_title: String = YouTube.fit_title(show.upload_title("Truthful Tarot", "word ".repeat(30)))
-	_ok(long_title.begins_with("Truthful Tarot: ") and long_title.length() <= 100, "cut to 100 characters, the name stands")
+	var long_title: String = show.upload_title("Truthful Tarot", "word ".repeat(30))
+	_ok(long_title.begins_with("Truthful Tarot: ") and not YouTube.title_problem(long_title).is_empty(),
+		"one over 100 characters keeps every word, and is refused")
 	ed._doc._fields.erase("title")
 	_ok(show._spec().get("uploads_as") == "", "control: a show with no name has no line round its episode's title")
 	# the byline, on the document card right under Title: shown, with the brief's marks and its name; the card is in the table's

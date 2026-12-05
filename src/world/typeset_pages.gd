@@ -16,12 +16,30 @@ var voice_of := PackedInt32Array()       # printed word -> its voice's place amo
 var source := ""                         # what the layout was built from: "" typesets it again
 var reflowed := false                    # the last typeset was of the same text (a picture or the title changed)
 var pictures := BookPictures.new()
+## A layout set up before it typesets (`lay`), by a part beside the pages (a session's hand) in its [method
+## FormatPart.took_parts]; as it is made where none does.
+var typeset_in := func(_lay: BookLayout) -> void: pass
+## Each page's first and last printed word (-1 for none), worked out once for the layout's pages they were read off ([method
+## page_span]).
+var _spans_of: Array = []
+var _first := PackedInt32Array()
+var _last := PackedInt32Array()
 
 
-## Where the reading is: `{sub, layout, frac, next, sentence, alpha}`, or empty before any.
-func reading() -> Dictionary:
+## Where the reading is ([method reading]): the spoken word, the printed word it is, how far into it the eased cursor is (0 to 1)
+## and how present the words are (0 to 1).
+class Reading:
+	extends RefCounted
+	var sub := 0
+	var layout := 0
+	var frac := 0.0
+	var alpha := 0.0
+
+
+## Where the reading is, null before any.
+func reading() -> Reading:
 	if subs == null or not is_instance_valid(subs) or map.is_empty():
-		return {}
+		return null
 	var c := float(subs.call(&"cursor"))
 	var i := clampi(int(floor(c)), 0, map.size() - 1)
 	var li := map[i]
@@ -30,14 +48,32 @@ func reading() -> Dictionary:
 		k -= 1
 		li = map[k]
 	if li < 0:
-		return {}
-	var nxt := map[i + 1] if i + 1 < map.size() else -1
+		return null
+	var r := Reading.new()
+	r.sub = i
+	r.layout = li
 	# A spoken word with no printed one leaves the last printed word fully lit (handing its progress on
 	# would re-light that word from its first letter).
-	var frac := clampf(c - float(i), 0.0, 1.0) if k == i else 1.0
-	return {"sub": i, "layout": li, "frac": frac, "next": nxt,
-		"sentence": int((FormatPart.heard_words(subs)[i] as Dictionary).get("sentence", 0)),
-		"alpha": clampf(float(subs.get(&"presence")), 0.0, 1.0)}
+	r.frac = clampf(c - float(i), 0.0, 1.0) if k == i else 1.0
+	r.alpha = clampf(float(subs.get(&"presence")), 0.0, 1.0)
+	return r
+
+
+## Page [param page]'s first and last printed word, (-1, -1) where it prints none or is no page of the layout.
+func page_span(page: int) -> Vector2i:
+	if layout == null:
+		return Vector2i(-1, -1)
+	if not is_same(_spans_of, layout.pages):
+		_spans_of = layout.pages
+		_first.resize(layout.pages.size())
+		_last.resize(layout.pages.size())
+		for i in layout.pages.size():
+			var ws: Array = (layout.pages[i] as Dictionary)["words"]
+			_first[i] = int(ws[0]) if not ws.is_empty() else -1
+			_last[i] = int(ws[ws.size() - 1]) if not ws.is_empty() else -1
+	if page < 0 or page >= _first.size():
+		return Vector2i(-1, -1)
+	return Vector2i(_first[page], _last[page])
 
 
 ## The spread printed word [param li] is on, [param otherwise] for none.

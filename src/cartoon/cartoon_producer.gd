@@ -512,6 +512,9 @@ func direct(error := "") -> String:
 		return _fail("board", "not made yet: %s" % ", ".join(missing))
 	if cast().is_empty() or sets().is_empty():
 		return _fail("board", "a cartoon needs a character and a set first")
+	var over := Direction.problem(Direction.text_of(NoteStore.blocks_of(note_path).get(Direction.KEY)))
+	if not over.is_empty():
+		return _fail("board", over)
 	var raw := FileAccess.get_file_as_string(note_path)
 	var dir := folder.path_join("cartoon").path_join("director")
 	var prompt := Rules.say("cartoon/director.prompt", director_vars(raw, error))

@@ -11,7 +11,9 @@ extends "res://tests/unit_case.gd"
 ##   nothing outside its stretch;
 ## - two things held together kept clear of a passing point by one push: both moved alike, always the one way, neither nearer than
 ##   the clearance where they are held (control: unpushed, the point comes inside it);
-## - a thing lifted off another kept off it where the other is set down (control: without it, pressed into it).
+## - a thing lifted off another kept off it where the other is set down (control: without it, pressed into it);
+## - a thing carried low across a table kept over its top and, past its edge, over the floor, by a push that only lifts (control:
+##   unkept, its way dips through the top); one carried under the table is never lifted onto it.
 ##
 ##   a unit of tests/motion/motion_units_check.gd (`-- --only=keep_out_unit`)
 
@@ -24,6 +26,7 @@ func _init() -> void:
 	_check_track()
 	_check_group()
 	_check_set_down()
+	_check_ground()
 	print("keep_out_unit: %s (%d failure%s)" % ["ALL OK" if _fails == 0 else "FAILED", _fails, "" if _fails == 1 else "s"])
 	quit(1 if _fails > 0 else 0)
 
@@ -150,6 +153,44 @@ func _check_set_down() -> void:
 		into_k = maxf(into_k, box.size.y - (kept[0] as ThingTrack).pose(i).origin.y)
 	_ok(into_p > 0.005, "control: pressed down, it goes %.1f cm into the one set down" % (into_p * 100.0))
 	_ok(into_k <= 0.0002, "kept off the one set down (%.2f mm into it at worst)" % (maxf(into_k, 0.0) * 1000.0))
+
+
+## A block carried along x through a table's top (0.75 m up, a meter wide) and on past its edge, dipping 2 cm under the top in the
+## middle and under the floor past it: kept over each; and one carried under the table, kept over the floor alone.
+func _check_ground() -> void:
+	var box := AABB(Vector3(-0.05, 0.0, -0.02), Vector3(0.1, 0.03, 0.04))
+	var ground := [{"name": "the table", "y": 0.75, "thick": 0.04,
+		"outline": PackedVector2Array([Vector2(-0.5, -0.4), Vector2(0.5, -0.4), Vector2(0.5, 0.4), Vector2(-0.5, 0.4)])},
+		{"name": "the floor", "y": 0.0, "outline": PackedVector2Array(), "thick": INF}]
+	var vol := {"kind": "ground", "surfaces": ground, "clear": 0.002, "window": 0.3, "speed": 0.5}
+	# along x from the middle of the table out past its edge (down to the floor once it is clear of it), its foot on a wave down
+	# through the top and, past it, through the floor by as much
+	var way := func(t: float) -> Variant:
+		var x := -0.3 + t * 0.4
+		return Transform3D(Basis.IDENTITY, Vector3(x, (0.75 if x < 0.6 else 0.0) - 0.02 * absf(sin(t * PI * 0.5)), 0.0))
+	var raw := ThingTrack.sample(way, 0.0, 4.0, 30.0, box)
+	var kept := ThingTrack.sample(way, 0.0, 4.0, 30.0, box)
+	ThingTrack.kept_out([kept], [vol])
+	var under_raw := 0.0
+	var under_kept := 0.0
+	var down := false
+	for i in kept.size():
+		var surface := 0.75 if raw.pose(i).origin.x < 0.6 else 0.0
+		under_raw = maxf(under_raw, surface - raw.pose(i).origin.y)
+		under_kept = maxf(under_kept, surface - kept.pose(i).origin.y)
+		down = down or kept.push[i].y < -1e-6 or not is_zero_approx(kept.push[i].x) or not is_zero_approx(kept.push[i].z)
+	_ok(under_raw > 0.015, "control: unkept, it dips %.1f cm through the surface under it" % (under_raw * 100.0))
+	_ok(under_kept <= 0.0002 and not down,
+		"kept over the table's top and the floor past it, only ever lifted (%.2f mm under at worst)"
+		% (maxf(under_kept, 0.0) * 1000.0))
+	var beneath := ThingTrack.sample(func(t: float) -> Variant:
+		return Transform3D(Basis.IDENTITY, Vector3(-0.2 + t * 0.1, 0.01, 0.0)), 0.0, 2.0, 30.0, box)
+	ThingTrack.kept_out([beneath], [vol])
+	var highest := 0.0
+	for i in beneath.size():
+		highest = maxf(highest, beneath.pose(i).origin.y)
+	_ok(highest < 0.05, "under the table it stays on the floor, never lifted onto the top (%.1f cm up at most)"
+		% (highest * 100.0))
 
 
 ## How near point [param eyes] comes to either of two tracks' boxes over their stretch (m).

@@ -52,7 +52,7 @@ func _rec(id: String) -> Dictionary:
 
 func _order() -> bool:
 	var work := Work.new()
-	CardsWork.new(work)
+	WorkActs.new(work)
 	var sheet := {"w": 0.21, "l": 0.297, "outline": "rect"}
 	work.works = [{"w": {"sheet": sheet}, "name": "page"}, {"w": {"sheet": sheet}, "name": "slip"}]
 	var later := {"law": "write", "_wi": 0, "text": "", "tex": "a^2 + b^2 = c^2", "hand": "neat", "ink": "#2b2b2b", "value": 1.0}
@@ -60,13 +60,13 @@ func _order() -> bool:
 	var alone := {"law": "write", "_wi": 1, "text": "Salt", "hand": "neat", "ink": "#2b2b2b", "value": 1.0}
 	work.acts = [{"name": "later", "beat": 2, "tracks": [later]}, {"name": "slip", "beat": 1, "tracks": [alone]},
 		{"name": "sooner", "beat": "intro", "tracks": [sooner]}]
-	CardsWork.of(work).ink_doc = {"items": [_rec_as(WorkInk.item("tex", "a^2 + b^2 = c^2"), "pyth")],
+	WorkActs.of(work).ink_doc = {"items": [_rec_as(WorkInk.item("tex", "a^2 + b^2 = c^2"), "pyth")],
 		"fonts": _doc.get("fonts", {})}
-	CardsWork.of(work).writer._order_writing()
+	WorkActs.of(work).writer._order_writing()
 	_ok(is_equal_approx(float(sooner["value"]), 0.5) and is_equal_approx(float(later["value"]), 1.0),
 		"writes on one sheet are written in the reading's order, the intro's first (%s, %s)" % [sooner["value"], later["value"]])
-	_ok((CardsWork.of(work).writer._writing[0] as Dictionary).has("page"), "two writes on a sheet are a page")
-	_ok(not (CardsWork.of(work).writer._writing[1] as Dictionary).has("page") and is_equal_approx(float(alone["value"]), 1.0),
+	_ok((WorkActs.of(work).writer._writing[0] as Dictionary).has("page"), "two writes on a sheet are a page")
+	_ok(not (WorkActs.of(work).writer._writing[1] as Dictionary).has("page") and is_equal_approx(float(alone["value"]), 1.0),
 		"CONTROL: one write of plain words is the sheet's alone, fitted to it")
 	_ok(Work._beat_rank("intro") < Work._beat_rank(1) and Work._beat_rank(1) < Work._beat_rank("2") \
 		and Work._beat_rank("2") < Work._beat_rank("close"),
@@ -81,9 +81,9 @@ func _rec_as(it: Dictionary, id: String) -> Dictionary:
 	return r
 
 
-## A format with no stage, as far as [CardsWork] reads one (table_work_check's).
-static func _format() -> CardsPart:
-	var m := CardsPart.made()
+## A format with no stage, as far as [WorkActs] reads one (table_work_check's).
+static func _format() -> TablePart:
+	var m := TablePart.made()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
@@ -91,7 +91,7 @@ static func _format() -> CardsPart:
 	return m
 
 
-static func _stand(m: CardsPart, spec: Dictionary, name: String, at: Vector3) -> Dictionary:
+static func _stand(m: TablePart, spec: Dictionary, name: String, at: Vector3) -> Dictionary:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:

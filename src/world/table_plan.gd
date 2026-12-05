@@ -1,8 +1,8 @@
 extends RefCounted
-class_name CardsPlan
+class_name TablePlan
 
-## CardsPlan - what an episode decides when it is loaded: everything the table reads to show it, and
-## nothing that changes while it plays. A part of [CardsPart].
+## TablePlan - what an episode decides when it is loaded: everything the table reads to show it, and
+## nothing that changes while it plays. A part of [TablePart].
 ##
 ## It holds the episode as the panel handed it over and its reading parsed, the look, the seed, how the
 ## cards come and are shown, where the camera, lamp, deck and every card's place are, and the small
@@ -12,7 +12,7 @@ class_name CardsPlan
 ## said when the episode loaded, and the show's intro hold. Every draw comes from the episode's seed in
 ## one fixed order, so the order of the statements in [method make] is part of the show (a salt keeps its
 ## `tarot-` name: renaming one re-rolls every episode already made). The format builds its nodes from the
-## plan and decides nothing of its own ([method CardsPart._build_episode]); what changes as the show
+## plan and decides nothing of its own ([method TablePart._build_episode]); what changes as the show
 ## plays (the deck's place now, the box, a search, the built meshes) stays with the format.
 ## tests/world/table_plan_check.gd holds both. A part that only poses can be handed a plan instead of the
 ## format (next/structure.md, step 7).
@@ -25,7 +25,7 @@ var start_si := -1                 # a reading started mid-way: the spoken word 
 var since := 0.0                   # ...and how far into the reading that is (seconds, the scrub bar's; 0 from the top)
 var look: Dictionary = {}
 var foil := 0.6                    # how much foil the deck was printed with
-var staging: Dictionary = CardsLook.STAGING.duplicate()   # how the cards come and are shown (CardsLook.staging_of)
+var staging: Dictionary = TableLook.STAGING.duplicate()   # how the cards come and are shown (TableLook.staging_of)
 var cards_from := "deck"                 # where they come from: the reading's opening verb's, else the staging's
 var alone := false                   # a drawn card with text on either face is held up alone
 var table: Dictionary = {}         # the set dresser's table made safe, as its file said when the episode loaded
@@ -59,15 +59,15 @@ var wash_until := 0.0              # ...and when it would end, past the jumper r
 ## `start_words`, `start_index`), [param table_json] the set dresser's `table.json` as read (null when
 ## there is none yet: the look's candles) and [param intro_hold] the show's. Decided in one fixed
 ## order: changing it changes every episode already made.
-static func make(document: Dictionary, table_json: Variant, intro_hold: float) -> CardsPlan:
-	var p := CardsPlan.new()
+static func make(document: Dictionary, table_json: Variant, intro_hold: float) -> TablePlan:
+	var p := TablePlan.new()
 	p.pay = document.get("table", {}) if document.get("table") is Dictionary else {}
 	p.hold = intro_hold
 	var src := String(document.get("source", ""))
 	p.parse = CardReading.parse(src) if not src.is_empty() else {}
 	var plan: Dictionary = p.pay.get("plan", {}) if p.pay.get("plan") is Dictionary else {}
-	p.staging = CardsLook.staging_of(plan)
-	p.look = CardsLook.dealt_look(CardsLook.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {}),
+	p.staging = TableLook.staging_of(plan)
+	p.look = TableLook.dealt_look(TableLook.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {}),
 		p.staging)
 	p.seed_value = int(p.pay.get("seed", 0))
 	p.foil = float(p.look.get("foil", 0.6))
@@ -88,10 +88,10 @@ static func make(document: Dictionary, table_json: Variant, intro_hold: float) -
 	# the deck's own small differences, then the spread
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([p.seed_value, "tarot-table"])
-	var lay := CardsLook.sample_layout(rng)
-	# A game is seen from higher up ([method CardsLook.game_camera]): drawn after the layout's own draws, so they land as they do
-	if CardsLook.game_of(p.pay.get("plan", {}) if p.pay.get("plan") is Dictionary else {}):
-		lay.merge(CardsLook.game_camera(p.seed_value), true)
+	var lay := TableLook.sample_layout(rng)
+	# A game is seen from higher up ([method TableLook.game_camera]): drawn after the layout's own draws, so they land as they do
+	if TableLook.game_of(p.pay.get("plan", {}) if p.pay.get("plan") is Dictionary else {}):
+		lay.merge(TableLook.game_camera(p.seed_value), true)
 	# The camera: the reader's eye, a little different every episode
 	p.pitch = float(lay["pitch"])
 	p.cam_base = lay["camera"]
@@ -102,12 +102,12 @@ static func make(document: Dictionary, table_json: Variant, intro_hold: float) -
 	p.lamp_color = Color(1, 1, 1).lerp(lc, 0.55)
 	p.lamp_at = lay["lamp"]
 	p.lamp_base = float(lay["lamp_energy"])
-	var pal: Array = p.look.get("palette", CardsLook.FALLBACK_PALETTE)
+	var pal: Array = p.look.get("palette", TableLook.FALLBACK_PALETTE)
 	var dark := Colors.color(String(pal[0]))
 	p.background = dark.darkened(0.6)
 	# ...a game's table is seen from every side, and a room is painted for one side only: it stands in the dark, and none is
 	# painted
-	if CardsLook.game_of(p.pay.get("plan", {}) if p.pay.get("plan") is Dictionary else {}):
+	if TableLook.game_of(p.pay.get("plan", {}) if p.pay.get("plan") is Dictionary else {}):
 		p.background = GAME_DARK
 		p.dark_room = true
 	p.ambient = {"color": Color(0.5, 0.5, 0.5).lerp(dark.lightened(0.4), 0.35), "energy": 0.18}
@@ -123,7 +123,7 @@ static func make(document: Dictionary, table_json: Variant, intro_hold: float) -
 	# frame and clear of the deck), else the seeded preset. The preset is drawn either way, so every
 	# draw after it lands where it always has.
 	var cards: Array = p.pay.get("cards", [])
-	var seeded := CardPositions.staged(cards, rng, CardsLook.layout_of(p.seed_value), p.box_keep(), p.box_center())
+	var seeded := CardPositions.staged(cards, rng, TableLook.layout_of(p.seed_value), p.box_keep(), p.box_center())
 	var given := CardPositions.given(cards, p.seed_value, p.table["top"], p.box_keep(), p.box_center())
 	p.slots = given if not given.is_empty() else seeded
 	var placement := RandomNumberGenerator.new()
@@ -143,20 +143,20 @@ static func make(document: Dictionary, table_json: Variant, intro_hold: float) -
 ## candles.
 static func table_of(table_json: Variant, look: Dictionary, seed: int) -> Dictionary:
 	if table_json is Dictionary:
-		return CardsLook.sanitize_table(table_json as Dictionary, look)
-	return CardsLook.default_table(look, seed)
+		return TableLook.sanitize_table(table_json as Dictionary, look)
+	return TableLook.default_table(look, seed)
 
 
 ## How many cards the deck holds, as the episode says (the table never picks a number): what the draw
 ## was shuffled from (`deck_n`, [method TableProducer._make_draw]; for an older episode, the deck its
 ## brief lists, [method EpisodeCard._table_doc]), else the deck the producer chose, else a box's drawn
 ## and left-in cards - never fewer than the cards drawn. An episode that says none of these holds
-## [constant CardsPart.DECK_FALLBACK]. A show that draws no cards ([method CardsLook.cardless]) has no deck.
+## [constant CardsPart.DECK_FALLBACK]. A show that draws no cards ([method TableLook.cardless]) has no deck.
 static func deck_count(pay: Dictionary) -> int:
 	var drawn: int = (pay.get("cards", []) as Array).size() if pay.get("cards") is Array else 0
 	var n := int(pay.get("deck_n", 0))
 	var plan: Dictionary = pay.get("plan", {}) if pay.get("plan") is Dictionary else {}
-	if CardsLook.cardless(plan):
+	if TableLook.cardless(plan):
 		return 0
 	if n <= 0 and plan.get("deck") is Array:
 		n = (plan["deck"] as Array).size()
@@ -171,7 +171,7 @@ func estimated_times(n: int) -> PackedFloat32Array:
 	var rests := {}
 	for a: Variant in parse.get("actions", []):
 		var k := int((a as Dictionary)["after"])
-		rests[k] = float(rests.get(k, 0.0)) + float((a as Dictionary)["dur"]) + CardsPart.LEAD + CardsPart.TAIL
+		rests[k] = float(rests.get(k, 0.0)) + float((a as Dictionary)["dur"]) + TablePart.LEAD + TablePart.TAIL
 	# ...and its silences: unheard words a silence off
 	for q: Variant in parse.get("quiets", []):
 		var k := int((q as Dictionary)["si"])
@@ -220,7 +220,7 @@ static func take_times(spoken: PackedStringArray, est: PackedFloat32Array, words
 ## Where the box the cards are kept in may stand, across and deep - kept clear by the spread - or zero
 ## when they come from a deck.
 func box_keep() -> Vector2:
-	var most := CardsLook.box_most(look, String(staging.get("box_style", "open")) == "shoebox")
+	var most := TableLook.box_most(look, String(staging.get("box_style", "open")) == "shoebox")
 	return Vector2(most.x, most.z) if cards_from == "box" else Vector2.ZERO
 
 
@@ -248,9 +248,9 @@ func work_spot(top_o: Dictionary, feet: Array = []) -> Vector3:
 	var aim := cam_base.origin + fwd * (-cam_base.origin.y / minf(fwd.y, -0.05))
 	var goal := Vector2(aim.x, aim.z + WORK_AHEAD)
 	var keep: Array = feet.duplicate()
-	var card := CardsLook.card_size(look)
+	var card := TableLook.card_size(look)
 	for sl: Variant in slots:
-		keep.append(CardsLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), card))
+		keep.append(TableLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), card))
 	if cards_from == "deck":
 		keep.append(CardPositions.deck_keep(deck_base))
 	elif cards_from == "box":
@@ -299,7 +299,7 @@ func put_aside(top: Dictionary) -> void:
 			maxf(0.0, maxf(a.position.y - b.end.y, b.position.y - a.end.y))).length()
 	var feet: Array = []
 	for sl: Variant in slots:
-		feet.append(CardsLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), CardsLook.card_size(look)))
+		feet.append(TableLook.footprint((sl as Dictionary)["pos"], float((sl as Dictionary)["yaw"]), TableLook.card_size(look)))
 	var keep := CardPositions.deck_keep(deck_base)
 	var crowd := -1
 	for i in feet.size():
@@ -310,7 +310,7 @@ func put_aside(top: Dictionary) -> void:
 	rng.seed = hash([seed_value, "tarot-deck-aside"])
 	if crowd < 0 or rng.randf() >= CardsPart.DECK_ASIDE:
 		return
-	var lay := CardsLook.layout_of(seed_value)
+	var lay := TableLook.layout_of(seed_value)
 	var side := signf(deck_base.x)
 	var best := -INF
 	for dx in range(4, 17):
@@ -362,7 +362,7 @@ func hold_wash() -> void:
 		return
 	# the shuffle starts its lead before the first word; the jumper a beat after the intro's last
 	var est := estimated_times(spoken.size())
-	var at := est[k - 1] + 0.4 + CardsPart.LEAD - (est[0] - CardActions.SHUFFLE_LEAD - CardsPart.TAIL)
+	var at := est[k - 1] + 0.4 + TablePart.LEAD - (est[0] - CardActions.SHUFFLE_LEAD - TablePart.TAIL)
 	wash_held = true
 	wash_from = at - CardsPart.JUMPER_WASH_LEAD
 	wash_until = at + CardsPart.JUMPER_WASH_SLACK

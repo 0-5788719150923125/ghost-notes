@@ -24,7 +24,9 @@ extends Node
 const SEEDS := 8
 
 var _fails := 0
-var format: CardsPart
+var format: TablePart
+## The cards dealt on its table ([CardsPart]), beside it in its format.
+var cards_part: CardsPart
 var subs: Subtitles
 
 
@@ -49,7 +51,8 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = CardsPart.made()
+	format = TablePart.made()
+	cards_part = format.format.part_by("cards") as CardsPart
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)
@@ -83,19 +86,19 @@ func _ready_reading(seed: int, reversed: bool) -> Dictionary:
 	subs.document = {"source": script, "title": "Turns Check", "table": doc}
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
-		CardsPart.TAIL)
-	var tm: Dictionary = format._times()
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
+	var tm: Dictionary = cards_part._times()
 	return {"ts": float(tm["shuffle"]), "te": float((tm["first"] as Array)[0]), "tm": tm}
 
 
 ## The deck's meshes posed at show time [param t]: whether each lies upright.
 func _facing(t: float) -> Array:
 	format._now = t
-	format._pose(t)
+	cards_part._pose(t)
 	var out: Array = []
 	for i in format._plan.deck_n:
-		out.append(_upright((format._deck[i] as MeshInstance3D).transform))
+		out.append(_upright((cards_part._deck[i] as MeshInstance3D).transform))
 	return out
 
 
@@ -113,7 +116,7 @@ func _turned_washes() -> void:
 	var worst := 0.0
 	for s in 6:
 		var dur := 26.0 + float(s)
-		var plan: Dictionary = format._shuffles._wash_plan(900 + s, dur)
+		var plan: Dictionary = cards_part._shuffles._wash_plan(900 + s, dur)
 		var turned: PackedByteArray = plan["turned"]
 		var order: Array = plan["order"]
 		for slot in order.size():
@@ -144,25 +147,25 @@ func _chains() -> void:
 		var moves: Array
 		if s == 1:
 			# a wash in the chain: spread, mixed and gathered, then a cut, an overhand pass, a riffle
-			format._shuffles.moves = [
+			cards_part._shuffles.moves = [
 				{"kind": "wash", "t0": 0.3, "dur": 26.0, "pause": 3.0, "seed": 4321,
-					"plan": format._shuffles._wash_plan(4321, 26.0)},
+					"plan": cards_part._shuffles._wash_plan(4321, 26.0)},
 				{"kind": "cut", "t0": 29.3, "dur": 1.7, "pause": 3.0, "seed": 5},
 				{"kind": "overhand", "t0": 34.0, "dur": 2.6, "pause": 3.0, "seed": 9},
 				{"kind": "riffle", "t0": 39.6, "dur": 2.4, "pause": 3.0, "seed": 3},
 				{"kind": "cut", "t0": 45.0, "dur": 1.7, "pause": 1000.0, "seed": 11}]
 		else:
-			format._plan_moves()
-		moves = format._shuffles.moves
+			cards_part._plan_moves()
+		moves = cards_part._shuffles.moves
 		format._now = te - 0.5
-		format._pose(te - 0.5)     # the room the shuffle has
+		cards_part._pose(te - 0.5)     # the room the shuffle has
 		var last_top := -1
 		for m in moves:
 			var d: Dictionary = m
 			var end := float(d["t0"]) + float(d["dur"])
 			if end + 0.1 > te - ts - 3.0:
 				break
-			var goes: Dictionary = format._shuffles._move_goes(d)
+			var goes: Dictionary = cards_part._shuffles._move_goes(d)
 			var to: PackedInt32Array = goes["to"]
 			var before := _facing(ts + end - 0.002)
 			var after := _facing(ts + end + 0.1)
@@ -201,12 +204,12 @@ func _ends_on_the_next_card() -> void:
 			# (a seed of its own: the format keeps the doc it has for the same show and seed)
 			var r := _ready_reading(100 + s + (1000 if reversed else 0), reversed)
 			var te: float = r["te"]
-			format._plan_moves()
+			cards_part._plan_moves()
 			var face := _facing(te + CardsPart.SQUARE - 0.01)
 			var hi := 0
 			for i in format._plan.deck_n:
-				if (format._deck[i] as MeshInstance3D).transform.origin.y \
-					> (format._deck[hi] as MeshInstance3D).transform.origin.y:
+				if (cards_part._deck[i] as MeshInstance3D).transform.origin.y \
+					> (cards_part._deck[hi] as MeshInstance3D).transform.origin.y:
 					hi = i
 			n += 1
 			if bool(face[hi]) == reversed:
@@ -235,7 +238,7 @@ func _passes(a: Array, b: Array) -> int:
 func _deck_now() -> Array:
 	var out: Array = []
 	for i in format._plan.deck_n:
-		out.append((format._deck[i] as MeshInstance3D).transform)
+		out.append((cards_part._deck[i] as MeshInstance3D).transform)
 	return out
 
 
@@ -260,29 +263,29 @@ func _finished() -> void:
 			var ts: float = r["ts"]
 			var te: float = r["te"]
 			var dur := 2.4
-			format._shuffles.moves = [{"kind": kind, "t0": te - ts - dur * into, "dur": dur, "pause": 1000.0, "seed": 17 + n}]
+			cards_part._shuffles.moves = [{"kind": kind, "t0": te - ts - dur * into, "dur": dur, "pause": 1000.0, "seed": 17 + n}]
 			n += 1
 			var t := te - 0.05
 			format._now = t
-			format._pose(t)
+			cards_part._pose(t)
 			var prev := _deck_now()
 			var was := prev
 			# (as it settles the deck is posed slot by slot again - its cards alike, the hand-over unseen)
 			while t < te + CardsPart.SQUARE - dt * 1.5:
 				t += dt
 				format._now = t
-				format._pose(t)
+				cards_part._pose(t)
 				var now := _deck_now()
 				passes[kind] = int(passes[kind]) + _passes(prev, now)
 				prev = now
 			# the rest of the move at its own pace
-			var m: Dictionary = format._shuffles.moves[0]
+			var m: Dictionary = cards_part._shuffles.moves[0]
 			var v := te - ts - float(m["t0"])
 			var walked: Array = []
 			while v < dur - dt * 1.5:
 				var row: Array = []
 				for i in format._plan.deck_n:
-					row.append(format._shuffles._move_xf(i, v, m))
+					row.append(cards_part._shuffles._move_xf(i, v, m))
 				if not walked.is_empty():
 					own[kind] = int(own[kind]) + _passes(walked, row)
 				walked = row
@@ -291,13 +294,13 @@ func _finished() -> void:
 			var tc := te
 			var before: Array = []
 			for i in format._plan.deck_n:
-				before.append(format._shuffles.shuffle_xf(i, te - ts))
+				before.append(cards_part._shuffles.shuffle_xf(i, te - ts))
 			while tc < te + CardsPart.SQUARE:
 				tc += dt
 				var f := smoothstep(0.0, 1.0, clampf((tc - te) / CardsPart.SQUARE, 0.0, 1.0))
 				var eased: Array = []
 				for i in format._plan.deck_n:
-					eased.append(format._shuffles.shuffle_xf(i, te - ts).interpolate_with(format._rest_xf(i), f))
+					eased.append(cards_part._shuffles.shuffle_xf(i, te - ts).interpolate_with(cards_part._rest_xf(i), f))
 				old[kind] = int(old[kind]) + _passes(before, eased)
 				before = eased
 			# the top, settled, faces the way the first card comes up - and did on its way there
@@ -305,13 +308,13 @@ func _finished() -> void:
 			var hi := -1
 			var hy := -INF
 			for i in format._plan.deck_n:
-				var y := (format._deck[i] as MeshInstance3D).transform.origin.y
+				var y := (cards_part._deck[i] as MeshInstance3D).transform.origin.y
 				if y > hy:
 					hy = y
 					hi = i
 			var settled := _facing(te + CardsPart.SQUARE + 0.05)
-			if bool(face_end[hi]) != bool(format._reversed(0)) and bool(settled[format._plan.deck_n - 1]) \
-				!= bool(format._reversed(0)):
+			if bool(face_end[hi]) != bool(cards_part._reversed(0)) and bool(settled[format._plan.deck_n - 1]) \
+				!= bool(cards_part._reversed(0)):
 				tops_ok += 1
 	for kind in passes:
 		_ok(int(passes[kind]) <= int(own[kind]),
@@ -331,24 +334,24 @@ func _handed_off() -> void:
 	for s in 6:
 		var r := _ready_reading(400 + s, s % 2 == 1)
 		var te: float = r["te"]
-		format._plan_moves()
-		var leave := format._leaves(0)
+		cards_part._plan_moves()
+		var leave := cards_part._leaves(0)
 		n += 1
 		var hidden := true
 		var t := te - 0.1
 		while t < leave - 0.02:
 			format._now = t
-			format._pose(t)
-			hidden = hidden and not (format._cards[0] as MeshInstance3D).visible
+			cards_part._pose(t)
+			hidden = hidden and not (cards_part._cards[0] as MeshInstance3D).visible
 			t += 0.05
 		format._now = leave - 0.001
-		format._pose(leave - 0.001)
-		var top: MeshInstance3D = format._deck[format._plan.deck_n - 1]
+		cards_part._pose(leave - 0.001)
+		var top: MeshInstance3D = cards_part._deck[format._plan.deck_n - 1]
 		var was := top.transform
 		var shown_before := top.visible
 		format._now = leave + 0.001
-		format._pose(leave + 0.001)
-		var card: MeshInstance3D = format._cards[0]
+		cards_part._pose(leave + 0.001)
+		var card: MeshInstance3D = cards_part._cards[0]
 		var at := card.transform
 		var same := Vector2(at.origin.x - was.origin.x, at.origin.z - was.origin.z).length() < 0.0005 \
 			and absf(at.origin.y - was.origin.y) < CardsPart.CARD_T \

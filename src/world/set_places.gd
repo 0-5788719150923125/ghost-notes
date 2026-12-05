@@ -2,41 +2,35 @@ extends RefCounted
 class_name SetPlaces
 
 ## SetPlaces - what any part may ask of where a set's things stand (next/formats_as_data.md): a place as a note writes it
-## ([constant PLACE_FIELDS], [method place_of]), the places a Format block gives ([method places_of]) by the names its things are
+## ([constant FACET], [method place_of]), the places a Format block gives ([method places_of]) by the names its things are
 ## placed as ([method place_names]), a set's things with their copies ([method each_thing]) and what a node draws as a box
 ## ([method box_of]). Pure, so a part reads it without naming another part ([SetPart] stands the set by it).
 ##
 ## Test: tests/world/set_unit.gd.
 
-## Where a thing is moved from where its set stands it, as a note places it (a thing's entry on the Props card, a refine that
-## places it): centimeters, degrees and a size, each its range and default - and what the agent placing it is told of each.
-const PLACE_FIELDS := {
-	"x": {"label": "Across", "blurb": "Centimeters toward the viewer's right (left, less than 0).", "type": "centimeters",
-		"min": -150.0, "max": 150.0, "default": 0.0},
-	"y": {"label": "Up", "blurb": "Centimeters up (down, less than 0).", "type": "centimeters", "min": -150.0, "max": 150.0,
-		"default": 0.0},
-	"z": {"label": "Toward you", "blurb": "Centimeters toward the viewer (away, toward the camera, less than 0).",
-		"type": "centimeters", "min": -150.0, "max": 150.0, "default": 0.0},
-	"turn": {"label": "Turn", "blurb": "Degrees turned about its upright, to its own left (to its right, less than 0).",
-		"type": "angle", "default": 0.0},
-	"tilt": {"label": "Tip", "blurb": "Degrees tipped back (forward, less than 0).", "type": "angle", "min": -90.0, "max": 90.0,
-		"default": 0.0},
-	"roll": {"label": "Lean", "blurb": "Degrees leaned toward its own left (its right, less than 0).", "type": "angle",
-		"min": -90.0, "max": 90.0, "default": 0.0},
-	"scale": {"label": "Size", "blurb": "How much bigger it is made here (1 its own size).", "type": "times", "default": 1.0},
-}
+## The facet a place is ([Facets], `data/facets/moved.json`): where a thing is moved from where its set stands it, as a note
+## places it (a thing's entry on the Props card, a refine that places it) - centimeters, degrees and a size, each its range and
+## default, and what the agent placing it is told of each. Each thing's is its own in the note's things ([Things]), laid into
+## the set's `places` by name ([constant Things.MAPS]).
+const FACET := "moved"
 
 
-## A place as written made safe ([constant PLACE_FIELDS]): each field in its range, those at their default left out.
+## The fields of a place ([constant FACET]), by key in their order: each a typed row.
+static func fields() -> Dictionary:
+	return Facets.properties(FACET)
+
+
+## A place as written made safe ([constant FACET]): each field in its range, those at their default left out.
 static func place_of(d: Variant) -> Dictionary:
 	var out := {}
 	if not (d is Dictionary):
 		return out
-	for k: Variant in PLACE_FIELDS:
+	var rows := fields()
+	for k: Variant in rows:
 		var v: Variant = (d as Dictionary).get(k)
 		if not (v is float or v is int):
 			continue
-		var row := Types.resolve(PLACE_FIELDS[k] as Dictionary)
+		var row := Types.resolve(rows[k] as Dictionary)
 		var x := clampf(float(v), float(row["min"]), float(row["max"]))
 		if not is_equal_approx(x, float(row["default"])):
 			out[k] = x

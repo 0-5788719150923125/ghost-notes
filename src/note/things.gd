@@ -11,8 +11,8 @@ class_name Things
 ## block by the card that shows it ([method facet_block], [method take_facet]), never in `things:`.
 ##
 ## A SHOW READS SOME FACETS BY NAME, in maps of a block of its document ([constant MAPS]: the Environment's `lights`, the desk's
-## `places`, ...): the store lays them there as the document is made ([method laid]), and a block keeps none of them - one an
-## older note kept is handed to its things once ([method take_maps]).
+## `places`, the studio's `places`, ...): the store lays them there as the document is made ([method laid]), and a block keeps
+## none of them - one an older note kept is handed to its things once ([method take_maps]).
 ##
 ## Test: tests/note/things_unit.gd.
 
@@ -22,11 +22,13 @@ signal changed(thing: String, facet: String, property: String)
 ## The block it keeps under a document's `ghost:` key.
 const KEY := "things"
 ## Where a show reads a facet's property of each thing by the thing's name ([method laid]): a document's block, by its path (`/`
-## between keys: the Format block's parts' `parts/desk_look`) -> each map in it -> `[facet, property]`. Each map is the store's
-## alone: no card writes it.
+## between keys: the Format block's parts' `parts/desk_look`) -> each map in it -> `[facet, property]`, one value a name, or
+## `[facet]`, the thing's whole block of the facet a name (the studio's `places`: `{role: {x, y, z, turn, ...}}`). Each map is the
+## store's alone: no card writes it.
 const MAPS := {
 	"environment": {"lights": ["light", "strength"], "flicker": ["light", "flicker"], "heard": ["heard", "loudness"]},
 	"parts/desk_look": {"turns": ["placed", "turn"], "places": ["placed", "at"], "sizes": ["placed", "size"]},
+	"parts/set": {"places": ["moved"]},
 }
 ## The note's own entry.
 const NOTE := "note"
@@ -102,13 +104,23 @@ func by_name(facet: String, property: String) -> Dictionary:
 	return out
 
 
+## Facet [param facet] of every thing that sets any of it: name -> its block ([method facet_block]).
+func blocks_by_name(facet: String) -> Dictionary:
+	var out := {}
+	for t: String in _set:
+		if (_set[t] as Dictionary).has(facet):
+			out[t] = facet_block(t, facet)
+	return out
+
+
 ## Each map a show reads by name in block [param block] ([constant MAPS]): `{map: {name: value}}` (the Environment's `{lights:
-## {name: strength}, flicker: {...}, heard: {...}}`).
+## {name: strength}, flicker: {...}, heard: {...}}`), a map of a whole facet `{name: block}`.
 func maps_of(block: String) -> Dictionary:
 	var out := {}
 	var maps: Dictionary = MAPS.get(block, {})
 	for k: String in maps:
-		out[k] = by_name(maps[k][0], maps[k][1]).duplicate(true)
+		var fp: Array = maps[k]
+		out[k] = blocks_by_name(fp[0]) if fp.size() == 1 else by_name(fp[0], fp[1]).duplicate(true)
 	return out
 
 
@@ -132,17 +144,20 @@ static func _laid_at(d: Dictionary, path: PackedStringArray, maps: Dictionary) -
 	return out
 
 
-## Each map of [param maps] (`{map: {name: value}}`, as an older note kept block [param block], [constant MAPS]) handed to the
-## thing it names, where that thing sets none of that property itself.
+## Each map of [param maps] (`{map: {name: value}}`, a map of a whole facet `{name: block}`, as an older note kept block [param
+## block], [constant MAPS]) handed to the thing it names, each property where that thing sets none of it itself.
 func take_maps(block: String, maps: Dictionary) -> void:
 	var named: Dictionary = MAPS.get(block, {})
 	for k: String in named:
 		var m: Variant = maps.get(k)
 		if not (m is Dictionary):
 			continue
+		var fp: Array = named[k]
 		for name: Variant in m:
-			if value(String(name), named[k][0], named[k][1]) == null:
-				set_value(String(name), named[k][0], named[k][1], m[name])
+			var vals: Variant = {fp[1]: m[name]} if fp.size() > 1 else m[name]
+			for p: Variant in vals if vals is Dictionary else {}:
+				if value(String(name), fp[0], String(p)) == null:
+					set_value(String(name), fp[0], String(p), vals[p])
 
 
 ## [param thing]'s [param facet] [param property] set to [param v], or unset (null, or the value it is made with: [method

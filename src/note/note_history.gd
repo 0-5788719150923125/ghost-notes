@@ -22,8 +22,12 @@ static func record(dir: String, text: String, kept := KEPT) -> String:
 
 
 ## [param data], a tree the note keeps beside its file (its storyboard), kept in [param dir] as JSON, the change since
-## the one before said by each place in the tree. "" kept, or the same as the newest; else why not.
+## the one before said by each place in the tree. "" kept, or the same as the newest by value (its keys in another order, a
+## whole number written as a fraction: kept once); else why not.
 static func record_data(dir: String, data: Dictionary, kept := KEPT) -> String:
+	var list := _index(dir)
+	if not list.is_empty() and DataPath.same(data_of(dir, list.back()), data):
+		return ""
 	return _keep(dir, JSON.stringify(data, "\t", false), "json", data_summary, kept)
 
 

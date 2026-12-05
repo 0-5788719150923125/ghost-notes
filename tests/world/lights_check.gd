@@ -83,9 +83,9 @@ func _light(extra: Dictionary = {}, sun: Dictionary = {"look": "sun", "from": "b
 
 ## The table a camera on episode 1234 sees, on the old board table's top.
 func _seen() -> PackedVector3Array:
-	var lay := CardsLook.layout_of(1234)
+	var lay := TableLook.layout_of(1234)
 	var top := Tables.sanitize(null, null, {}, [])["top"] as Dictionary
-	return CardsLook.seen_points(lay["camera"], float(lay["fov"]), top)
+	return TableLook.seen_points(lay["camera"], float(lay["fov"]), top)
 
 
 func _bounds() -> AABB:
@@ -388,7 +388,7 @@ func _birds() -> bool:
 
 
 func _lamps() -> bool:
-	var lay := CardsLook.layout_of(1234)
+	var lay := TableLook.layout_of(1234)
 	var cam: Transform3D = lay["camera"]
 	var fov := float(lay["fov"])
 	var in_shot := func(at: Vector3) -> bool: return Cameras.in_shot(cam, fov, at)
@@ -917,7 +917,7 @@ func _shadows() -> bool:
 		"copies": {"around": {"count": 16}}}]}]})["shadows"][0]["parts"])
 	_ok(many.size() == Lights.MAX_CASTER_MESHES, "a shadow built past the cap: %d parts" % many.size())
 	# placed by where its shadow falls
-	var lay := CardsLook.layout_of(1234)
+	var lay := TableLook.layout_of(1234)
 	var cam: Transform3D = lay["camera"]
 	var fov := float(lay["fov"])
 	var stage := {"middle": Vector3(0.0, 0.0, -0.02), "bounds": _bounds(), "in_shot": func(at: Vector3) -> bool: return Cameras.in_shot(cam, fov, at)}

@@ -1,0 +1,22 @@
+{
+	"label": "A figure's body",
+	"blurb": "The joints every 3D figure is built on and posed by (FigureBody): each one's parent, which way its limb bends at rest (`bend`, a direction its middle joint points: an elbow back, a knee forward), and how long after the body's own move it follows (s). Where each joint is at rest is the figure's own (figure.json `joints`): centimeters, its feet on y = 0, facing +z, its own left at +x. A joint's piece runs from it to the next joint along (`next`), or to its tip (`NAME_tip` in the figure's joints).",
+	"joints": {
+		"hips": {"label": "Hips", "blurb": "The root: the middle of the pelvis.", "parent": "", "next": "chest", "lag": 0.0},
+		"chest": {"label": "Chest", "blurb": "The body from the waist to the base of the neck.", "parent": "hips", "next": "neck", "lag": 0.0},
+		"neck": {"label": "Neck", "blurb": "From the base of the neck to where the head turns.", "parent": "chest", "next": "head", "lag": 0.03},
+		"head": {"label": "Head", "blurb": "Where the head turns, to its top.", "parent": "neck", "next": "", "lag": 0.05},
+		"upper_arm_l": {"label": "Left upper arm", "blurb": "Its own left: the shoulder to the elbow.", "parent": "chest", "next": "forearm_l", "bend": [0, 0, -1], "lag": 0.05},
+		"forearm_l": {"label": "Left forearm", "blurb": "The elbow to the wrist.", "parent": "upper_arm_l", "next": "hand_l", "lag": 0.09},
+		"hand_l": {"label": "Left hand", "blurb": "The wrist to the fingertips; its palm toward the body at rest.", "parent": "forearm_l", "next": "", "lag": 0.13},
+		"upper_arm_r": {"label": "Right upper arm", "blurb": "The shoulder to the elbow.", "parent": "chest", "next": "forearm_r", "bend": [0, 0, -1], "lag": 0.05},
+		"forearm_r": {"label": "Right forearm", "blurb": "The elbow to the wrist.", "parent": "upper_arm_r", "next": "hand_r", "lag": 0.09},
+		"hand_r": {"label": "Right hand", "blurb": "The wrist to the fingertips.", "parent": "forearm_r", "next": "", "lag": 0.13},
+		"thigh_l": {"label": "Left thigh", "blurb": "The hip joint to the knee.", "parent": "hips", "next": "shin_l", "bend": [0, 0, 1], "lag": 0.0},
+		"shin_l": {"label": "Left shin", "blurb": "The knee to the ankle.", "parent": "thigh_l", "next": "foot_l", "lag": 0.0},
+		"foot_l": {"label": "Left foot", "blurb": "The ankle to the toe.", "parent": "shin_l", "next": "", "lag": 0.0},
+		"thigh_r": {"label": "Right thigh", "blurb": "The hip joint to the knee.", "parent": "hips", "next": "shin_r", "bend": [0, 0, 1], "lag": 0.0},
+		"shin_r": {"label": "Right shin", "blurb": "The knee to the ankle.", "parent": "thigh_r", "next": "foot_r", "lag": 0.0},
+		"foot_r": {"label": "Right foot", "blurb": "The ankle to the toe.", "parent": "shin_r", "next": "", "lag": 0.0}
+	}
+}

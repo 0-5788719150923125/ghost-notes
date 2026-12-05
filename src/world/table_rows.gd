@@ -1,7 +1,7 @@
 extends RefCounted
-class_name CardsRows
+class_name TableRows
 
-## CardsRows - what a person may set of a table show's data, as rows (next/editing.md step 5): each
+## TableRows - what a person may set of a table show's data, as rows (next/editing.md step 5): each
 ## field's type, label, sentence, default and bounds, in the shape [SchemaForm] draws, so the inspector
 ## a picked act or thing opens in ([TimelineDock]) is these tables. What a row does not name is still
 ## shown, as what its value is ([method SchemaForm.infer]); the agents' own words for the same fields

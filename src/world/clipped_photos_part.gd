@@ -13,7 +13,8 @@ class_name ClippedPhotosPart
 ## as on a real book.
 ##
 ## It reaches the book through the format, never by class: its pages typeset (`the_pages`), the book bound (`the_bound_book`)
-## and the page drawn (`the_page`).
+## and the page drawn (`the_page`), answering on what the page drawn and the book share in their place: the margin round a page
+## target, the targets drawn again, the clips laid over a page, whether a leaf may turn.
 ##
 ## Test: tests/format/notebook_check.gd; its pixels tests/format/book_look_probe.gd (`--format notebook`).
 
@@ -41,13 +42,20 @@ var page_st: PageState
 var pen_st: PenState
 
 
-## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]); and what it answers in their
+## place.
 func took_parts() -> void:
 	pages = format.asked("the_pages")
 	book = format.asked("the_bound_book")
 	drawing = format.asked("the_page")
 	page_st = PageState.of(format)
 	pen_st = PenState.of(format)
+	drawing.page_pad = book_page_pad
+	drawing.page_pad_top = book_page_pad_top
+	drawing.page_pad_bottom = book_page_pad_bottom
+	drawing.refresh_pages = book_refresh_pages
+	drawing.draw_overlay = book_draw_overlay
+	book.turn_ready = book_turn_ready
 
 
 const PHOTO_PAPER := Color(0.97, 0.965, 0.95)
@@ -112,7 +120,7 @@ func _tick_peel() -> void:
 	if pages.layout == null:
 		return
 	var r := pages.reading()
-	var li := int(r["layout"]) if not r.is_empty() else -1
+	var li := r.layout if r != null else -1
 	var now := heard_now(pages.subs, 0.0)
 	var step := _peel_dt / PEEL_TIME
 	# The photos are put back before the leaf turns (a lifted photo on a turning leaf would vanish with
@@ -121,20 +129,19 @@ func _tick_peel() -> void:
 	# (where a part plans the turns, a pen's, from its plan: down before the leaf lifts)
 	var due := page_st.turn_due(pen_st) if page_st != null and pen_st != null else NAN
 	var turning_soon: bool = due < PEEL_TIME + 0.4 if not is_nan(due) \
-		else (not r.is_empty() and _next_spread_in(r, now) < SETTLE_BEFORE_TURN)
+		else (r != null and _next_spread_in(r, now) < SETTLE_BEFORE_TURN)
+	_photos()
 	for page: Variant in book.needed_pages():
-		if page < 0 or page >= pages.layout.pages.size():
+		if page < 0 or page >= _covers.size():
 			continue
-		for im: Variant in (pages.layout.pages[page] as Dictionary)["images"]:
-			var cover: Array = (im as Dictionary).get("cover", [-1, -1])
-			if int(cover[0]) < 0:
-				continue
-			var st := int(im["stack"])
-			var lo := int(cover[0])
+		var covers := _covers[page]
+		for c in range(0, covers.size(), 3):
+			var st := covers[c]
+			var lo := covers[c + 1]
 			var t0 := _spoken_at(lo)
 			var early := now >= t0 - PEEL_TIME - PEEL_EARLY if t0 >= 0.0 else li >= lo - PEEL_LEAD
 			var at: float = _raised.get(st, NAN)
-			at = peel_latch(at, now, li, lo, int(cover[1]), early)
+			at = peel_latch(at, now, li, lo, covers[c + 2], early)
 			if turning_soon and page / 2 == book.spread:
 				at = NAN
 			if is_nan(at):
@@ -161,9 +168,9 @@ static func peel_latch(at: float, now: float, li: int, lo: int, hi: int, early: 
 const SETTLE_BEFORE_TURN := BookKit.TURN_LEAD + PEEL_TIME + 0.4
 
 ## Seconds until the voice reaches the first word of the next spread, or INF if it is not known.
-func _next_spread_in(r: Dictionary, now: float) -> float:
+func _next_spread_in(r: TypesetPages.Reading, now: float) -> float:
 	var words := heard_words(pages.subs)
-	for i in range(int(r["sub"]) + 1, mini(pages.map.size(), words.size())):
+	for i in range(r.sub + 1, mini(pages.map.size(), words.size())):
 		var m := pages.map[i]
 		if m >= 0 and pages.spread_of(m, book.spread) > book.spread:
 			return float((words[i] as Dictionary).get("t0", INF)) - now
@@ -173,13 +180,39 @@ func _next_spread_in(r: Dictionary, now: float) -> float:
 func book_turn_ready() -> bool:
 	if pages.layout == null:
 		return true
-	for page: Variant in [book.spread * 2, book.spread * 2 + 1]:
-		if page < 0 or page >= pages.layout.pages.size():
+	_photos()
+	for page: int in [book.spread * 2, book.spread * 2 + 1]:
+		if page < 0 or page >= _stacks.size():
 			continue
-		for im: Variant in (pages.layout.pages[page] as Dictionary)["images"]:
-			if float(_peel.get(int((im as Dictionary).get("stack", -1)), 0.0)) > 0.01:
+		for st: int in _stacks[page]:
+			if float(_peel.get(st, 0.0)) > 0.01:
 				return false
 	return true
+
+
+## Each page's photos as a frame reads them, read off the layout's pages once ([method _photos]): every photo's stack (-1 for
+## none), and for each photo hiding words its stack and the first and last word it hides, three to a photo.
+var _pages_seen: Array = []
+var _stacks: Array[PackedInt32Array] = []
+var _covers: Array[PackedInt32Array] = []
+
+
+## The photos of every page read off the layout, where its pages are others than they were read off last.
+func _photos() -> void:
+	if not is_same(_pages_seen, pages.layout.pages):
+		_pages_seen = pages.layout.pages
+		_stacks = []
+		_covers = []
+		for pg: Variant in pages.layout.pages:
+			var stacks := PackedInt32Array()
+			var covers := PackedInt32Array()
+			for im: Variant in (pg as Dictionary)["images"]:
+				stacks.append(int((im as Dictionary).get("stack", -1)))
+				var cover: Array = (im as Dictionary).get("cover", [-1, -1])
+				if int(cover[0]) >= 0:
+					covers.append_array([int(im["stack"]), int(cover[0]), int(cover[1])])
+			_stacks.append(stacks)
+			_covers.append(covers)
 
 
 ## When layout word [param li] starts being spoken, from the take's own timings, or -1 while
@@ -213,9 +246,9 @@ func _reset_peel() -> void:
 func book_page_state(page: int) -> String:
 	if pages.layout == null or page < 0 or page >= pages.layout.pages.size():
 		return ""
+	_photos()
 	var out := ""
-	for im: Variant in (pages.layout.pages[page] as Dictionary)["images"]:
-		var st := int((im as Dictionary).get("stack", -1))
+	for st: int in _stacks[page]:
 		if st >= 0:
 			out += "%d:%.2f," % [st, snappedf(float(_peel.get(st, 0.0)), 0.02)]
 	return out

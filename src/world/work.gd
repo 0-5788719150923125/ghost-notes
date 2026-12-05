@@ -9,9 +9,11 @@ class_name Work
 ## table's physics, paint, liquids, sheets and game - is the format's own, answered through the hooks a format's work overrides.
 ##
 ## It sits with the set it moves ([Props], [PropRig]); its set is data: things and parts in the set's own space (meters, its
-## ground at y = 0). Being lifted out of [CardsWork] slice by slice (next/formats_as_data.md); CardsWork extends it meanwhile.
+## ground at y = 0). Being lifted out of [WorkActs] slice by slice (next/formats_as_data.md); WorkActs extends it meanwhile.
 
 
+## The words said of it, each a part of rules/table/work.yaml: WORDS + its name.
+const WORDS := "table/work."
 ## An act's length when "under" has nothing to measure yet (seconds): it fills what its beat leaves it once the beat's end is
 ## known.
 const UNDER_GUESS := 12.0
@@ -77,7 +79,7 @@ var _moved := {}
 var _pose_order := PackedInt32Array()   # every work, each after the part it hangs from ([method _order_of_posing])
 var _soft := {}               # work index -> true: a part that changes (fills, grows, comes and goes) or is a liquid -
                               # what a tool goes into, never a surface it is pressed onto or kept out of
-## How far into the reading the show began (seconds; [member CardsPlan.since]): a part that runs all the time keeps the
+## How far into the reading the show began (seconds; [member TablePlan.since]): a part that runs all the time keeps the
 ## reading's time - a clock scrubbed to the middle shows the middle's.
 var since := 0.0
 ## PLACES THAT MOVE: a format's named transforms over show time, `{name: Callable(T) -> Transform3D}` in the set's space - a phone
@@ -503,14 +505,13 @@ func _trips(act: Dictionary, tracks: Array) -> Array:
 		for wi: Variant in parts:
 			names.append(String((works[wi] as Dictionary)["name"]))
 		if parts.is_empty():
-			notes.append("%s: \"%s\" has nothing fixed to it and no free part to carry: a hand finds nothing of it to move"
-				% [act_name, String((things[ti] as Dictionary)["name"])])
+			notes.append(Rules.say(WORDS + "fault_no_grip", {"act": act_name,
+				"thing": String((things[ti] as Dictionary)["name"])}))
 			for k: Variant in ks:
 				gone[k] = true
 			continue
-		notes.append("%s: \"%s\" has nothing that holds its %d parts together (%s) - moved one at a time, with time for each trip"
-			% [
-			act_name, String((things[ti] as Dictionary)["name"]), parts.size(), ", ".join(names)])
+		notes.append(Rules.say(WORDS + "fault_trips", {"act": act_name, "thing": String((things[ti] as Dictionary)["name"]),
+			"n": parts.size(), "parts": ", ".join(names)}))
 		trips = maxi(trips, parts.size())
 		var lo := INF
 		var hi := -INF
@@ -700,7 +701,7 @@ func _part_names(ti: int) -> String:
 		var n := String((works[wi] as Dictionary)["name"])
 		if not n.is_empty():
 			out.append(n)
-	return ", ".join(out) if not out.is_empty() else "none"
+	return ", ".join(out) if not out.is_empty() else Rules.say(WORDS + "no_parts")
 
 
 ## What [param name] names in the set: a thing (`{ti, wi: -1}`) or, written "thing/part", one of its parts (`{ti, wi}`) -
@@ -714,13 +715,13 @@ func _named(name: String) -> Dictionary:
 			var part := s.substr(cut + 1).strip_edges()
 			var wi := _work_of(ti, part)
 			if wi < 0:
-				return {"why": "\"%s\" has no part called \"%s\" (its parts: %s)"
-					% [String((things[ti] as Dictionary)["name"]), part, _part_names(ti)]}
+				return {"why": Rules.say(WORDS + "fault_no_part", {"thing": String((things[ti] as Dictionary)["name"]),
+					"part": part, "parts": _part_names(ti)})}
 			return {"ti": ti, "wi": wi}
 	# ...a thing whose own name holds a "/"
 	var whole := _thing_named(s)
 	if whole < 0:
-		return {"why": "no thing in the set is called \"%s\"" % (s.substr(0, cut) if cut >= 0 else s)}
+		return {"why": Rules.say(WORDS + "fault_no_thing", {"name": s.substr(0, cut) if cut >= 0 else s})}
 	return {"ti": whole, "wi": -1}
 
 
@@ -3754,7 +3755,7 @@ func _take_acts(raw: Variant, beats: int) -> void:
 			tr.erase("_copies")
 			kept.append(tr)
 		if kept.is_empty():
-			notes.append("%s: none of its tracks found anything on the table to move" % String(act["name"]))
+			notes.append(Rules.say(WORDS + "fault_untracked", {"act": String(act["name"])}))
 			continue
 		# ...and what its members bring with it (a pen seen writing, the water a brush is rinsed in)
 		for m in members:
@@ -3775,7 +3776,7 @@ func _resolve(track: Dictionary) -> String:
 		if own != null:
 			return String(own)
 	if law == "assemble":
-		return "this table has no `assembly` for it to work on"
+		return Rules.say(WORDS + "fault_no_assembly")
 	# ...every place and surface it names found, or none of the track kept ([method _names_why])
 	var unnamed := _names_why(track)
 	if not unnamed.is_empty():
@@ -3783,13 +3784,13 @@ func _resolve(track: Dictionary) -> String:
 	if law == "sprinkle":
 		# grains let fall from a point: the physics' ([WorkPhysics]), on no channel of the work's
 		if not String(track.get("thing", "")).is_empty() and _thing_named(String(track["thing"])) < 0:
-			return "no thing in the set is called \"%s\"" % String(track["thing"])
+			return Rules.say(WORDS + "fault_no_thing", {"name": String(track["thing"])})
 		if not track.has("at") and String(track.get("thing", "")).is_empty():
-			return "a sprinkle names neither a thing nor where it falls from (`at`)"
+			return Rules.say(WORDS + "fault_sprinkle")
 		return ""
 	var ti := _thing_named(String(track["thing"]))
 	if ti < 0:
-		return "no thing in the set is called \"%s\"" % String(track["thing"])
+		return Rules.say(WORDS + "fault_no_thing", {"name": String(track["thing"])})
 	var part := String(track.get("part", ""))
 	var pose := law in ["circle", "rub", "aim", "carry", "pour", "dip", "drink", "paint", "pen", "point"] \
 		or (law == "path" and _path_moves(track))
@@ -3802,9 +3803,10 @@ func _resolve(track: Dictionary) -> String:
 	if part.is_empty():
 		if not pose:
 			# a state with no part: every part of the thing that can take it
-			return "a %s names no part of \"%s\" - name one (its parts: %s)" % [law, String(track["thing"]), _part_names(ti)]
+			return Rules.say(WORDS + "fault_unnamed_part", {"law": law, "thing": String(track["thing"]),
+				"parts": _part_names(ti)})
 		if bool((things[ti] as Dictionary)["lit"]):
-			return "\"%s\" holds a flame, which stays where it was lit: it is never moved whole" % String(track["thing"])
+			return Rules.say(WORDS + "fault_lit", {"thing": String(track["thing"])})
 		track["_ch"] = "t%d:pose" % ti
 		track["_ti"] = ti
 		return _resolved_by_member(track)
@@ -3812,29 +3814,26 @@ func _resolve(track: Dictionary) -> String:
 	var wi := int(found["wi"])
 	var gi := int(found["gi"])
 	if wi < 0:
-		return "\"%s\" has no part called \"%s\" that works (its working parts: %s)" \
-			% [String(track["thing"]), part, _part_names(ti)]
+		return Rules.say(WORDS + "fault_no_working_part", {"thing": String(track["thing"]), "part": part,
+			"parts": _part_names(ti)})
 	var kind := String((works[wi] as Dictionary)["kind"])
 	track["_wi"] = wi
 	if gi >= 0:
 		track["_copies"] = ((groups[gi] as Dictionary)["members"] as Array).slice(1)
 	if law == "write" and not ((works[wi] as Dictionary)["w"] as Dictionary).has("sheet"):
 		track.erase("_copies")
-		return "\"%s\" of \"%s\" is not a sheet: only a sheet (a slip, a label, a page) is written on" \
-			% [part, String(track["thing"])]
+		return Rules.say(WORDS + "fault_no_sheet", {"part": part, "thing": String(track["thing"])})
 	# A loose thing's size is its own: ground, it breaks, never shrinks with `grow` while the pestle goes round over it
 	if state == "grow" and bool(((works[wi] as Dictionary)["w"] as Dictionary).get("loose", false)):
 		track.erase("_copies")
-		return ("\"%s\" of \"%s\" is loose: its size is its own, never grown or shrunk - to grind it, bring a tool's point down " +
-			"onto it, pressed into what holds it (an `aim` whose point `press`es the mortar, going round over it), and it breaks " +
-			"into pieces and powder by itself") % [part, String(track["thing"])]
+		return Rules.say(WORDS + "fault_loose_grow", {"part": part, "thing": String(track["thing"])})
 	if not state.is_empty():
 		track["_ch"] = "w%d:%s" % [wi, state]
 		return ""
 	if pose:
 		if kind != "free":
 			track.erase("_copies")
-			return "\"%s\" of \"%s\" is %s, not free: it cannot be carried, aimed or circled (move the whole thing, or give the part a free joint)" % [part, String(track["thing"]), "a " + kind if not kind.is_empty() else "not jointed"]
+			return Rules.say(WORDS + "fault_not_free", {"part": part, "thing": String(track["thing"]), "kind": kind})
 		if gi >= 0:
 			track.erase("_copies")
 			track["_ch"] = "g%d:pose" % gi
@@ -3848,8 +3847,7 @@ func _resolve(track: Dictionary) -> String:
 		"slide":
 			track["_ch"] = "w%d:offset" % wi
 		_:
-			return "\"%s\" of \"%s\" has no hinge or slide for a %s to turn, and the track names no `state`" \
-				% [part, String(track["thing"]), law]
+			return Rules.say(WORDS + "fault_no_turn", {"part": part, "thing": String(track["thing"]), "law": law})
 	return ""
 
 
@@ -3887,16 +3885,16 @@ func _names_why(track: Dictionary) -> String:
 		if not (ends[k] is Dictionary):
 			continue
 		var end: Dictionary = ends[k]
-		var whose := ("its %s's " % ["tip", "grip"][k]) if law == "aim" else "its "
+		var whose: String = ["tip", "grip"][k] if law == "aim" else ""
 		for key: Variant in keys:
 			if end.get(key) is String:
 				var why := _place_why(String(end[key]))
 				if not why.is_empty():
-					return "%s`%s` - %s" % [whose, key, why]
+					return Rules.say(WORDS + "fault_named", {"end": whose, "key": key, "why": why})
 		if end.get("press") is String:
 			var found := _named(String(end["press"]))
 			if found.has("why"):
-				return "%s`press` - %s" % [whose, String(found["why"])]
+				return Rules.say(WORDS + "fault_named", {"end": whose, "key": "press", "why": String(found["why"])})
 	return ""
 
 
@@ -3907,7 +3905,7 @@ func _place_why(s: String) -> String:
 		return ""
 	var at := s.rfind(".")
 	if at < 0:
-		return "\"%s\" names no point - write \"thing.point\", or \"thing/part.point\" for a part's own" % s
+		return Rules.say(WORDS + "fault_no_point_named", {"place": s})
 	var found := _named(s.substr(0, at))
 	if found.has("why"):
 		return String(found["why"])
@@ -3923,7 +3921,7 @@ func _place_why(s: String) -> String:
 	if pt in ["top", "middle", "base"]:
 		return ""
 	names.append_array(["top", "middle", "base"])
-	return "\"%s\" has no point called \"%s\" (its points: %s)" % [s.substr(0, at).strip_edges(), pt, ", ".join(names)]
+	return Rules.say(WORDS + "fault_no_point", {"thing": s.substr(0, at).strip_edges(), "point": pt, "points": ", ".join(names)})
 
 
 ## What drink [param tr] of act [param act] takes: as much of what is in it as it says goes while it is out
@@ -3955,8 +3953,7 @@ func _drunk_from(act: Dictionary, tr: Dictionary, tracks: Array) -> void:
 			"value": float(_drunk[wi]), "ease": "both",
 			"between": Vector2(lerpf(w.x, w.y, DRINK_UP + 0.03), lerpf(w.x, w.y, 1.0 - DRINK_UP - 0.03))})
 	if not found:
-		notes.append("%s: \"%s\" has no liquid with a `name` in it: it is drunk from, and nothing goes down"
-			% [String(act["name"]), String(tr.get("thing", ""))])
+		notes.append(Rules.say(WORDS + "fault_no_liquid", {"act": String(act["name"]), "thing": String(tr.get("thing", ""))}))
 
 
 ## The acts taken: what the format's own answers for them.
@@ -4228,8 +4225,8 @@ func _fit_acts() -> void:
 		for t: Variant in a["tracks"]:
 			var tr: Dictionary = t
 			if String(tr["law"]) in ["turn", "clock"] and _runs_of.has(String(tr.get("_ch", ""))):
-				notes.append("%s: %s already runs all the time (its `runs`) - its %s is left out"
-					% [String(a["name"]), _part_label(int(tr["_wi"])), String(tr["law"])])
+				notes.append(Rules.say(WORDS + "fault_runs", {"act": String(a["name"]), "part": _part_label(int(tr["_wi"])),
+					"law": String(tr["law"])}))
 				continue
 			kept.append(tr)
 		a["tracks"] = kept
@@ -4519,18 +4516,17 @@ func parts_report() -> String:
 	var lines := PackedStringArray()
 	var spot_at: Variant = spot("work")
 	if spot_at is Vector3:
-		lines.append("THE WORK'S SPOT, \"work\" in any place a law takes (`to`, `around`, `at`): [%.0f, 0, %.0f] cm - %s." % [
-			(spot_at.x - set_origin.x) * 100.0, (spot_at.z - set_origin.z) * 100.0, String(Motions.SPOTS["work"])])
+		lines.append(Rules.say(WORDS + "spot", {"x": "%.0f" % ((spot_at.x - set_origin.x) * 100.0),
+			"z": "%.0f" % ((spot_at.z - set_origin.z) * 100.0), "spot": String(Motions.SPOTS["work"])}))
 	for ti in things.size():
 		var th: Dictionary = things[ti]
 		var box: AABB = _world_rest_thing(ti) * (th["box"] as AABB)
 		var mid := box.get_center()
-		lines.append("- \"%s\": stands at [%.0f, %.0f] cm, %.0f x %.0f x %.0f cm%s" % [String(th["name"]),
-			(mid.x - set_origin.x) * 100.0, (mid.z - set_origin.z) * 100.0, box.size.x * 100.0, box.size.y * 100.0,
-				box.size.z * 100.0,
-			" - it holds a flame and is never moved whole" if bool(th["lit"]) else ""])
+		lines.append(Rules.say(WORDS + "thing", {"thing": String(th["name"]), "x": "%.0f" % ((mid.x - set_origin.x) * 100.0),
+			"z": "%.0f" % ((mid.z - set_origin.z) * 100.0), "w": "%.0f" % (box.size.x * 100.0),
+			"h": "%.0f" % (box.size.y * 100.0), "d": "%.0f" % (box.size.z * 100.0), "lit": bool(th["lit"])}))
 		if not _grippable(ti):
-			lines.append("    COLLECTION, with no fixed carrier: name the individual part you need in each move. A whole-collection move takes one trip per part, in sequence.")
+			lines.append(Rules.say(WORDS + "collection"))
 		for wi: Variant in th["works"]:
 			var gi := int(_group_of.get(wi, -1))
 			var members: Array = (groups[gi] as Dictionary)["members"] if gi >= 0 else []
@@ -4549,12 +4545,12 @@ func parts_report() -> String:
 						* (((mk["w"] as Dictionary).get("box", AABB()) as AABB).get_center())
 					at.append("%d [%.1f, %.1f, %.1f]"
 						% [k + 1, (c.x - set_origin.x) * 100.0, c.y * 100.0, (c.z - set_origin.z) * 100.0])
-				bits.append("%d copies - \"%s\" works them all as one, \"%s 1\" to \"%s %d\" one alone; each copy's middle: %s%s"
-					% [members.size(), nm0, nm0, nm0, members.size(),
-					", ".join(at), ", ..." if members.size() > 8 else ""])
+				bits.append(Rules.say(WORDS + "part_copies", {"n": members.size(), "name": nm0, "at": ", ".join(at),
+					"more": members.size() > 8}))
 			if not String(wk["kind"]).is_empty():
 				var jt: Dictionary = w["joint"]
-				bits.append("%s joint%s" % [String(wk["kind"]), (" range %s" % str(jt["range"])) if jt.has("range") else ""])
+				bits.append(Rules.say(WORDS + "part_joint", {"kind": String(wk["kind"]),
+					"range": str(jt["range"]) if jt.has("range") else ""}))
 			var pts: Dictionary = w.get("points", {})
 			if not pts.is_empty():
 				var names := PackedStringArray()
@@ -4562,20 +4558,21 @@ func parts_report() -> String:
 					var pw := _work_world(int(wi), NAN) * (pts[k] as Vector3)
 					names.append("%s [%.1f, %.1f, %.1f]"
 						% [String(k), (pw.x - set_origin.x) * 100.0, pw.y * 100.0, (pw.z - set_origin.z) * 100.0])
-				bits.append(("points (of copy 1) " if gi >= 0 else "points ") + ", ".join(names))
+				bits.append(Rules.say(WORDS + "part_points", {"copies": gi >= 0, "points": ", ".join(names)}))
 			if w.has("start"):
-				bits.append("starts " + JSON.stringify(w["start"]))
+				bits.append(Rules.say(WORDS + "part_starts", {"start": JSON.stringify(w["start"])}))
 			if w.has("runs"):
-				bits.append("runs " + ", ".join(PackedStringArray((w["runs"] as Array).map(func(l: Dictionary) -> String: return String(l["law"])))))
+				bits.append(Rules.say(WORDS + "part_runs", {"laws": ", ".join(PackedStringArray((w["runs"] as Array).map(
+					func(l: Dictionary) -> String: return String(l["law"]))))}))
 			if w.has("emits"):
-				bits.append("emits " + String((w["emits"] as Dictionary)["kind"]))
+				bits.append(Rules.say(WORDS + "part_emits", {"kind": String((w["emits"] as Dictionary)["kind"])}))
 				var cold := Motions.steam_stops_at(w["emits"], maxf((w["box"] as AABB).size.x, (w["box"] as AABB).size.z))
 				if not is_inf(cold):
-					bits.append("left alone it has gone cold and stopped about %d minutes into the video" % roundi(cold / 60.0))
+					bits.append(Rules.say(WORDS + "part_cold", {"minutes": roundi(cold / 60.0)}))
 			if w.has("sheet"):
-				bits.append("a sheet, blank: words can be written on it (`write`)")
+				bits.append(Rules.say(WORDS + "part_sheet"))
 			if bool(w.get("edge", false)):
-				bits.append("a BLADE: what soft loose thing it is brought down through, it cuts")
+				bits.append(Rules.say(WORDS + "part_blade"))
 			# ...what its members make of it (a blade cuts it, a pressing tool breaks it)
 			# (the work's own members: `members` here is the part's copies)
 			for m in self.members:
@@ -4586,13 +4583,10 @@ func parts_report() -> String:
 				# a carry's `turn` is from as it was built: the one that brings its own up to the world's
 				var up := Basis(Quaternion((_rest["w%d:pose" % wi] as Transform3D).basis.y.normalized(),
 					Vector3.UP)).get_euler() * (180.0 / PI)
-				bits.append("lies on its side as built: a carry's `turn` [%.0f, %.0f, %.0f] stands it upright, as it was made to stand" % [up.x, up.y, up.z])
+				bits.append(Rules.say(WORDS + "part_side", {"x": "%.0f" % up.x, "y": "%.0f" % up.y, "z": "%.0f" % up.z}))
 			if bool(w.get("loose", false)):
-				bits.insert(0, "LOOSE")
-			var nm := String(wk["name"])
-			lines.append("    - %s: %s"
-				% [("part \"%s\"" % nm) if not nm.is_empty() else "an unnamed part", "; ".join(bits) if not bits.is_empty()
-				else "it only changes (fill, grow, tint, glow, shown)"])
+				bits.insert(0, Rules.say(WORDS + "part_loose"))
+			lines.append(Rules.say(WORDS + "part", {"name": String(wk["name"]), "bits": "; ".join(bits)}))
 		# ...and what is in it, as its members have it (the physics: what is in it)
 		for m in self.members:
 			for c in m.work_thing_said(ti):
@@ -4611,8 +4605,7 @@ func check(name: String) -> Dictionary:
 	_planned = true
 	if not times.has(name):
 		_planned = false
-		return {"text": "no act called \"%s\" could be played (%s)"
-			% [name, "; ".join(notes) if not notes.is_empty() else "none was kept"], "through": 0}
+		return {"text": Rules.say(WORDS + "no_act", {"name": name, "notes": "; ".join(notes)}), "through": 0}
 	var span: Array = times[name]
 	var t0 := float(span[0])
 	var t1 := float(span[1])
@@ -4643,7 +4636,8 @@ func check(name: String) -> Dictionary:
 				var b: AABB = (_rest["w%d:pose" % mk] as Transform3D) \
 					* (((works[mk] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)
 				slot = b if k == 0 else slot.merge(b)
-			movers.append({"nodes": nodes, "label": "%s's %s (all %d, as one)" % [of, String(g["name"]), nodes.size()],
+			movers.append({"nodes": nodes, "label": Rules.say(WORDS + "mover_copies",
+				{"label": "%s's %s" % [of, String(g["name"])], "n": nodes.size()}),
 				"rest": _rest["w%d:pose" % int((g["members"] as Array)[0])], "slot": slot})
 		else:
 			movers.append({"nodes": [(works[wi] as Dictionary)["node"]], "label": "%s's %s" % [of, _part_label(wi)],
@@ -4651,8 +4645,8 @@ func check(name: String) -> Dictionary:
 				"slot": (_rest["w%d:pose" % wi] as Transform3D)
 					* (((works[wi] as Dictionary)["w"] as Dictionary).get("box", AABB()) as AABB)})
 	var lines := PackedStringArray()
-	lines.append("\"%s\" (beat %s) runs %.1f s%s."
-		% [name, String(act["beat"]), t1 - t0, " here (\"under\": as long as its words leave it)" if bool(act["under"]) else ""])
+	lines.append(Rules.say(WORDS + "runs", {"name": name, "beat": String(act["beat"]), "secs": "%.1f" % (t1 - t0),
+		"under": bool(act["under"])}))
 	# ...what its members say of it first (what it paints, and what no act paints yet), and after (what was done with it: what
 	# its pours did)
 	for m in members:
@@ -4668,7 +4662,7 @@ func check(name: String) -> Dictionary:
 		if not did.is_empty():
 			lines.append_array(did)
 		else:
-			lines.append("Nothing in it moves from its place: it changes what things are (their fill, size, color, glow).")
+			lines.append(Rules.say(WORDS + "still"))
 		lines.append_array(after)
 		tick(t1)
 		_planned = false
@@ -4795,19 +4789,16 @@ func check(name: String) -> Dictionary:
 				if in_top:
 					below += 1
 					if first_hit.is_empty():
-						first_hit = "through the table's top %.1f s in" % (t - t0)
+						first_hit = Rules.say(WORDS + "hit_top", {"secs": "%.1f" % (t - t0)})
 				elif in_thing:
 					hits += 1
 					if first_hit.is_empty():
-						first_hit = "inside something else %.1f s in, at [%.1f, %.1f, %.1f] cm" \
-							% [t - t0, (p.x - set_origin.x) * 100.0, p.y * 100.0, (p.z - set_origin.z) * 100.0]
+						first_hit = Rules.say(WORDS + "hit_inside", {"secs": "%.1f" % (t - t0),
+							"x": "%.1f" % ((p.x - set_origin.x) * 100.0), "y": "%.1f" % (p.y * 100.0),
+							"z": "%.1f" % ((p.z - set_origin.z) * 100.0)})
 		through += hits + below
-		lines.append("- %s travels %.0f cm, at most %.0f cm a second. %s%s"
-			% [String(mv["label"]), travel * 100.0, fastest * 100.0,
-			("PASSES THROUGH: %d of its points at the moments looked at - first %s. Fix it: move it clear, `press` it onto the surface, or lift it." % [hits + below, first_hit])
-				if hits + below > 0 else "Nothing passes through anything.",
-			(" It starts seated in something (%d of its points, as it was built or left): coming out of it is not counted."
-				% seated_n) if seated_n > 0 else ""])
+		lines.append(Rules.say(WORDS + "travels", {"label": String(mv["label"]), "cm": "%.0f" % (travel * 100.0),
+			"fastest": "%.0f" % (fastest * 100.0), "through": hits + below, "first": first_hit, "seated": seated_n}))
 	for m in members:
 		lines.append_array(m.work_said_moves(act, t0, t1))
 	lines.append_array(after)

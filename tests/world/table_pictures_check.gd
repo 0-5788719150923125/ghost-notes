@@ -1,6 +1,6 @@
 extends SceneTree
 
-## table_pictures_check - what an episode's painters land while the table plays ([CardsPart]): never read on the app's thread,
+## table_pictures_check - what an episode's painters land while the table plays ([TablePart]): never read on the app's thread,
 ## never looked for each second. It holds:
 ##
 ## - a picture asked for while the table plays (in the tree, a worker's to build) is read on a worker: none at first, then it
@@ -31,9 +31,9 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var card := dir.path_join("card_1.png")
 	_painted(card, 0.2)
-	var tf := CardsPart.made()
+	var tf := TablePart.made()
 	root.add_child(tf.format)
-	CardsPart.away_in_tests = true
+	TablePart.away_in_tests = true
 	var at_once: Texture2D = tf._picture(card)
 	var asked := tf._loading.has(card)
 	tf._pics_dirty = false
@@ -50,7 +50,7 @@ func _run() -> void:
 		and small is Image and (small as Image).get_size() == Vector2i(96, 64),
 		"a picture asked for while the table plays is read on a worker: none at first, then a texture, its key and its small copy, and the table looks again")
 	_ok(tf._picture(card) == tex and tf._loading.is_empty(), "...asked again, the same texture and no read")
-	CardsPart.away_in_tests = false
+	TablePart.away_in_tests = false
 	var back := dir.path_join("back.png")
 	_painted(back, 0.6)
 	var now: Texture2D = tf._picture(back)

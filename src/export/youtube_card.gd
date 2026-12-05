@@ -659,14 +659,15 @@ func _values(given: Dictionary) -> Dictionary:
 
 
 ## Why the title cannot go up as it stands ("" when it can), with the macros' [param given] values laid over the note's now:
-## it names a macro the note does not fill ([method Macros.unfilled]), or no panel ever said what the note is called.
+## it names a macro the note does not fill ([method Macros.unfilled]), no panel ever said what the note is called, or it is
+## longer than YouTube takes ([method YouTube.title_problem]).
 func why_not(given := {}) -> String:
 	var v := _values(given)
 	if v.is_empty():
 		return "This panel never says what the note is called, so the title cannot be made here."
 	var out := Macros.unfilled(template(), v)
 	if out.is_empty():
-		return ""
+		return YouTube.title_problem(Macros.line(template(), v))
 	var said := PackedStringArray()
 	for k in out:
 		said.append("%s (%s)" % [Registry.label(Macros.ROWS, k), Registry.blurb(Macros.ROWS, k)])
@@ -695,7 +696,7 @@ static func _title_tip(v: Dictionary) -> String:
 ## [method values_now], the note as it stands now.
 func title_now(given := {}) -> String:
 	var v := _values(given)
-	return YouTube.fit_title(Macros.line(template(), v))
+	return YouTube.title_line(Macros.line(template(), v))
 
 
 ## The title's template as it stands: the field's, else the one a new card starts with.
@@ -708,7 +709,7 @@ func template() -> String:
 ## with this card's title, privacy, category, playlist (its id and title), channel and thumbnail ([method thumbnail_of]) laid
 ## over it, and the description written here ([method describe]) before the panel's, the macros in both filled as the title's
 ## are. {} when nothing is to go up: the box is clear, or the panel has nothing ({}); `{refused: why}` when its title cannot be
-## made ([method why_not]).
+## made ([method why_not]) or its words are longer than a target takes.
 func meta(base: Dictionary, take := "") -> Dictionary:
 	if not ticked() or base.is_empty():
 		return {}
@@ -735,6 +736,12 @@ func meta(base: Dictionary, take := "") -> Dictionary:
 	out["category"] = _category_key()
 	out["playlist"] = String(_list["id"])
 	out["playlist_title"] = String(_list["title"])
+	# words longer than where they go up takes are refused, never cut
+	var long := YouTube.description_problem(YouTube.description_of(out)) if targets().has("youtube") else ""
+	if long.is_empty() and targets().has("tiktok"):
+		long = TikTokRows.TikTok.caption_problem(out)
+	if not long.is_empty():
+		return {"refused": long}
 	out["management_policy"] = management_policy()
 	out["channel"] = String(_chan["id"])
 	out["channel_name"] = _channel_name()

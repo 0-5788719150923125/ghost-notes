@@ -28,7 +28,7 @@ from autodoc.gd import class_index, find
 from autodoc.pages import (
     _sort_roadmap, agents_source, cli_source, collect_scenes, components_source, design_source, environment_source,
     formats_source, index_page, masking_source, parts_source, readme_blocks, scan_flags, scenes_source, shelves_source,
-    stage_source, structure_source, surroundings_source,
+    core_source, stage_source, structure_source, surroundings_source,
 )
 from autodoc.checks import (
     check_boot, check_design, check_fields, check_no_format_scripts, check_note_rows, check_framework, check_headers,
@@ -89,6 +89,7 @@ def main() -> int:
         "environment": lambda: environment_source(s("deps")),
         "agents": lambda: agents_source(s("text_gen"), s("image_gen"), s("assistant_backends"), s("deps")),
         "structure": lambda: structure_source(edges, boot),
+        "core": lambda: core_source(),
         "cli": lambda: cli_source(scan_flags()),
     }
     # every page as pages.json writes it; the index lists the registry pages and the subsystems apart

@@ -35,6 +35,29 @@ a hand on a hip, thumbs in its belt, clasped, or down), a one-armed rest kept wh
 path). `tests/stage/doll_pose_probe.gd` draws a doll in every pose. "Four Stones" plays with all three of its characters as
 dolls.
 
+A character can be held in **key poses** (`PoseBank`, `CelPuppet`; made by `PoseMaker` with `--poses NAME`), as TV cutout
+animation holds a drawing. Each character has one bank, kept with its puppet in the library for every show, and it grows only by
+what a show asks of it: a plain stand-in (`data/figures/mannequin.json`) fitted to the character's build (`FigureFit`) takes each
+pose wanted that the bank lacks (a row of `data/figures/poses.json`; a new kind of pose is a new row) and is drawn as guides, up to
+three to a sheet; the painter paints the character over its first sheet ever, then over every later sheet and its head four times
+(mouth shut, open, wide, eyes shut), each with the first sheet in hand so all are in its colors (`rules/cartoon/poses.yaml`). A
+bank is painted from one drawing; poses asked for from another drawing of the same name are refused. The puppet host cuts them (rig.py `poses`): each figure a cel, and the
+heads' changes stickers laid on each cel's own mouth and eyes - the face's features together first, then each sticker shifted
+and stretched across as the face turns; a sticker that matches its cel poorly (a hand over the mouth, a face painted otherwise)
+is left off. Generate makes them after each puppet, a row on the Pipeline card. The Animation format plays a character's poses
+wherever they are cut, before its doll, and a show playing takes them as they are cut: the keys name the pose a hold shows, the
+cel cuts on a change and its mouth and eyes move in the hold. "Four Stones" plays with all three as key poses. A table show's
+sticker book draws its characters from the same banks (next/tabletop.md).
+
+A character can also be a **3D figure**, so far only in a probe (`FigureBuild`, `FigureBody`; `tests/world/figure_probe.gd`, a
+figure's spec in `library/figures/NAME/figure.json`): one skeleton (`data/figures/body.json`), poses as data under the dolls'
+names (`data/figures/poses.json`: a hand's reach solved in three dimensions for the figure's own lengths, its elbow toward a
+pole, its palm turned as the pose says), a body of sculpted pieces skinned by nearness, its painted head laid on from the
+front, drawn as a print (flat color and one cut shade, gouges and hatching fixed to the body, an ink line round every piece)
+and a hanging cloth lifted from inside by the arms that move into it (`drape`). Depth is the renderer's: an arm crossed in
+front, or out from under a cloak, needs no layer. Its weakness is the modeling: a figure reads as 3D, wooden beside its
+painted turnaround, until each one is modeled with care.
+
 ## The reference
 
 Seven shots in 47 seconds, cut-out TV animation over a played game's voices:
@@ -89,33 +112,43 @@ From the reference and editing practice:
 
 ## Next
 
-1. **Dolls on the Format card:** Generate makes each character's doll after its puppet (a pipeline row beside the rig), and
+1. **A Character card:** each character as a collection of parts - its drawing, poses, heads, voice - each refined as a prop
+   is, with versions.
+2. **Closes from key poses:** a close holds a cel at about three times its painted size; a sheet of two waist-up poses would
+   paint closes at their own size.
+3. **A mouth for every cel where the face is painted otherwise** (a mustache over the mouth, a face turned further): the
+   painter paints the open and wide mouths on that cel's own head, so its stickers are its own.
+4. **Dolls on the Format card:** Generate makes each character's doll after its puppet (a pipeline row beside the rig), and
    the rigged drawing (`KeyPuppet`, `PuppetBody.POSES`) goes once every character plays as a doll.
-2. **A doll's views and depth:** three-quarter and side pieces, a turn swapping them; a hand drawn end-on for a reach straight
+5. **A doll's views and depth:** three-quarter and side pieces, a turn swapping them; a hand drawn end-on for a reach straight
    at the camera; a piece's size by its depth beside its length.
-3. **A Pose Lab:** every doll in every pose (the probe's sheet) on a card, a pose edited as data and seen at once.
-4. **Shots as data:** named shots (the group, a close, a two shot, over the shoulder, a push in), each what it frames, where
+6. **A Pose Lab:** every doll in every pose (the probe's sheet) on a card, a pose edited as data and seen at once.
+7. **Shots as data:** named shots (the group, a close, a two shot, over the shoulder, a push in), each what it frames, where
    on the thirds and how it moves; `Coverage` choosing among them, and a script mark asking for one (`<!-- shot: NAME -->`).
-5. **Mouths by phoneme:** a doll's mouth drawings (about seven) chosen by the phones heard, beside how open.
-6. **Eyes that look:** a doll's pupils a piece of their own, so a listener's gaze points at the speaker.
-7. **More intents:** a hand's intent beside where it goes - at someone (a point aimed at who is talked to), at a thing (a
+8. **Mouths by phoneme:** a doll's mouth drawings (about seven) chosen by the phones heard, beside how open.
+9. **Eyes that look:** a doll's pupils a piece of their own, so a listener's gaze points at the speaker.
+10. **More intents:** a hand's intent beside where it goes - at someone (a point aimed at who is talked to), at a thing (a
    reach to a prop), leaning on one (a fence post, a staff); a look's (at the speaker, away, down); a character's resting
    habits written on its Reference card entry rather than drawn from its name. What a pose means is then in the keys, for a
    reader and for the generators, with no agent asked.
-8. **A sleeve the hand comes out of:** the cuff cut in two - its far half under the hand, its near rim over it - so a hand
+11. **A sleeve the hand comes out of:** the cuff cut in two - its far half under the hand, its near rim over it - so a hand
    comes out of the opening rather than from behind the sleeve.
-9. **Heads and bodies that turn:** whole poses with the head and chest at three quarters, the eyes with them.
-10. **Scenes without the cast, and other bodies:** a place held alone (an establishing shot, an insert of a thing), and a
+12. **Heads and bodies that turn:** whole poses with the head and chest at three quarters, the eyes with them.
+13. **Scenes without the cast, and other bodies:** a place held alone (an establishing shot, an insert of a thing), and a
     skeleton of its own for a character that is no person (a beast, a bird, a thing that talks).
-11. **Business and visual jokes an agent writes from the scene:** one off to the side at something of their own (a flower
+14. **Business and visual jokes an agent writes from the scene:** one off to the side at something of their own (a flower
    poked, a thing fiddled with) with a prop, and a look in place of a line where the picture can tell it.
-12. **A turn of the camera** (a roll) for an action beat.
-13. **An animatic:** the beats' panels held to the voices, cut by `Coverage`, played on the timeline.
-14. **An author's keys over the generators' (`CartoonKeys.merged`):** kept beside the note, a dope sheet over the channels
+15. **A turn of the camera** (a roll) for an action beat.
+16. **An animatic:** the beats' panels held to the voices, cut by `Coverage`, played on the timeline.
+17. **An author's keys over the generators' (`CartoonKeys.merged`):** kept beside the note, a dope sheet over the channels
     (`TimelineView`) to write them.
-15. **Depth layers** in the place that part as the camera moves; a settle after each cut.
+18. **Depth layers** in the place that part as the camera moves; a settle after each cut.
 
 ## Open
+
+- How characters are drawn: key poses carry the scene now; paper dolls and 3D figures stay for what poses cannot hold (a
+  limb moving through a line, a turn). What a character carries in its poses: the painter keeps a thing its drawing holds
+  (the keeper's book) in every pose, tucked where both hands are busy; whether a guide should say where it goes.
 
 - What the scene risks: "Four Stones" has no stakes yet - nothing is lost if the count comes out wrong - and a scene without
   them is forgotten however it moves.

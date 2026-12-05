@@ -31,7 +31,9 @@ const CARRIED := 0.03
 const RIDE_FAR := 0.15
 
 var _fails := 0
-var format: CardsPart
+var format: TablePart
+## The cards dealt on its table ([CardsPart]), beside it in its format.
+var cards_part: CardsPart
 var subs: Subtitles
 
 
@@ -51,7 +53,8 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = CardsPart.made()
+	format = TablePart.made()
+	cards_part = format.format.part_by("cards") as CardsPart
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)
@@ -65,7 +68,7 @@ func _run() -> void:
 	subs.document = {"source": script, "title": "Wash Drift Check",
 		"table": {"show": "wash-drift-check", "seed": 3, "dir": "", "plan": {"look": {"candles": 2}}, "cards": cards}}
 	format._ensure_doc()
-	format._shuffles.shuffle_room = INF
+	cards_part._shuffles.shuffle_room = INF
 	var tot := _judged()
 	var pieces := 0
 	var moved := 0
@@ -73,9 +76,9 @@ func _run() -> void:
 	var control: Dictionary = {}
 	for sd: int in SEEDS:
 		var mv := {"kind": "wash", "t0": 0.0, "dur": WASH_S, "pause": 1000.0, "seed": 500 + sd}
-		mv["plan"] = format._shuffles._wash_plan(500 + sd, WASH_S)
-		format._shuffles.moves = [mv]
-		var sw: Dictionary = (format._shuffles.sweeps(10.0, INF, func(_t: float) -> Vector3: return Vector3.ZERO, "wash-drift %d" % sd) as Array)[0]
+		mv["plan"] = cards_part._shuffles._wash_plan(500 + sd, WASH_S)
+		cards_part._shuffles.moves = [mv]
+		var sw: Dictionary = (cards_part._shuffles.sweeps(10.0, INF, func(_t: float) -> Vector3: return Vector3.ZERO, "wash-drift %d" % sd) as Array)[0]
 		var root := Node3D.new()
 		add_child(root)
 		var pop := Drifts.build(Drifts.sanitize({"look": "petals", "every": 600, "shake": 0, "settle": 1.0, "grip": 1.0,
@@ -150,7 +153,7 @@ func _run() -> void:
 ## The air the pieces lie in: a still one, over a table a meter across with the wash in its middle.
 func _stage() -> Dictionary:
 	var cam := Transform3D(Basis.looking_at(Vector3(0.0, -0.45, -0.6), Vector3.UP), Vector3(0.0, 0.45, 0.55))
-	return {"regions": CardsLook.AIR, "camera": cam, "fov": 42.0, "aspect": 16.0 / 9.0,
+	return {"regions": TableLook.AIR, "camera": cam, "fov": 42.0, "aspect": 16.0 / 9.0,
 		"occluders": [AABB(Vector3(-0.5, -0.75, -0.35), Vector3(1.0, 0.75, 0.7))],
 		"wind": Winds.plan({"from": "left", "strength": 0.0, "gusts": 0.0, "every": 60}, 3)}
 

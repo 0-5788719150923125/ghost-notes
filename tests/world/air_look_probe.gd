@@ -78,7 +78,7 @@ func _run() -> void:
 	subs.document = {"source": script, "title": "Truthful Tarot", "table": ep.document()}
 	add_child(subs)
 	format.bind_captions(subs)
-	var tm := format.part_by("cards") as CardsPart
+	var tm := format.part_by("table") as TablePart
 	var end := float((subs.words.back() as Dictionary)["t1"]) + 4.0
 	# one step, so the table and its air are built and the schedule placed
 	var t := 0.0
@@ -89,7 +89,7 @@ func _run() -> void:
 	print("air_look_probe: %d effects built; fog %s; %.0f s of reading" % [(t_dict["effects"] as Array).size(),
 		str(tm._env.volumetric_fog_enabled), end])
 	if moments:
-		var mo: Dictionary = tm._air_moments()
+		var mo: Dictionary = (format.part_by("cards") as CardsPart).air_moments()
 		for name in mo:
 			for m in mo[name]:
 				var t0 := float((m as Dictionary)["t"])

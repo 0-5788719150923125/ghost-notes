@@ -12,6 +12,8 @@ extends "res://tests/unit_case.gd"
 ## - THE BODY LEADS, THE HAND FOLLOWS: as she throws herself into it, her chest moves before her upper arm, and that before her
 ##   forearm.
 ## - THE ONE SHOUTED AT RECOILS: Bo's hands come up as her shout ends (CONTROL: after a line ended with ".", they stay down).
+## - EACH HOLD NAMES THE POSE IT SHOWS (`NAME.pose`, what a puppet held in key poses shows): Ann's shout ends named a fist or a
+##   point, Bo's recoil named a recoil (CONTROL: after a line ended with ".", Bo is named his stance).
 ## - A FOREARM BROUGHT TOWARD THE CAMERA IS SHORTER, AS IT TURNS: a long said line framed with both hands shows each forearm
 ##   well under its length, and before it all of it; no piece ever shows more than all of it or less than a fifth.
 ## - A DOLL RESTS IN ITS OWN WAY: Bo told to rest with his arms crossed holds them so from the start, both hands in front and in
@@ -84,6 +86,8 @@ func _init() -> void:
 	var gestures := 0
 	var recoils := 0
 	var stays := 0
+	var named := 0
+	var calm_named := 0
 	for seed in SEEDS:
 		var ch := _made(shout, bodies, seed)
 		var k := CartoonKeys.from(ch)
@@ -116,12 +120,18 @@ func _init() -> void:
 		var calm_bo: Dictionary = (CartoonKeys.from(_made(said, bodies, seed)).at(mid)["cast"] as Dictionary)["bo"]
 		if absf(float((calm_bo["bones"] as Dictionary).get("forearm_l", 0.0))) < 10.0:
 			stays += 1
+		if ["fist", "point"].has(String(ann["pose"])) and String(bo["pose"]) == "recoil":
+			named += 1
+		if CartoonMotion.DOLL_STANCES.has(String(calm_bo["pose"])):
+			calm_named += 1
 	_check(shook == SEEDS, "a line ending in \"!\" ends with a fist or a point (%d of %d seeds)" % [shook, SEEDS])
 	_check(calm == SEEDS, "CONTROL: ended with \".\", never (%d of %d)" % [calm, SEEDS])
 	_check(gestures == SEEDS and leads == gestures,
 		"the chest moves before the upper arm, and that before the forearm (%d of %d gestures)" % [leads, gestures])
 	_check(recoils == SEEDS, "Bo's hands come up as her shout ends (%d of %d)" % [recoils, SEEDS])
 	_check(stays == SEEDS, "CONTROL: after a line ended with \".\", they stay down (%d of %d)" % [stays, SEEDS])
+	_check(named == SEEDS, "Ann's shout is named a fist or a point and Bo's recoil a recoil (%d of %d)" % [named, SEEDS])
+	_check(calm_named == SEEDS, "CONTROL: after a line ended with \".\", Bo is named his stance (%d of %d)" % [calm_named, SEEDS])
 
 	# A FOREARM BROUGHT TOWARD THE CAMERA IS SHORTER, AS IT TURNS
 	var long_mid := (ANN_AT + _line_end(long, "Ann")) * 0.5

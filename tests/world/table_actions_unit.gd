@@ -11,7 +11,7 @@ extends "res://tests/unit_case.gd"
 ## the spread after a shown card and with none.
 ##
 ## The moments agree, both ways: every moment a verb makes is one the air knows
-## ([constant CardsLook.MOMENTS]), and every moment the air knows is made by some verb.
+## ([constant TableLook.MOMENTS]), and every moment the air knows is made by some verb.
 ##
 ## The marks are the written verbs: each written verb parses as a mark, a verb performed between them
 ## (the lay, the push) does not, and neither does a verb nobody registered.
@@ -36,8 +36,8 @@ func _initialize() -> void:
 	print("-- the moments")
 	for k in CardActions.REGISTRY:
 		for m in CardActions.REGISTRY[k]["moments"]:
-			_ok(CardsLook.MOMENTS.has(m), "%s makes '%s', which the air knows" % [k, m])
-	for m in CardsLook.MOMENTS:
+			_ok(TableLook.MOMENTS.has(m), "%s makes '%s', which the air knows" % [k, m])
+	for m in TableLook.MOMENTS:
 		_ok(CardActions.moments().has(m), "the air's '%s' is made by some verb" % m)
 	print("-- the marks")
 	_ok(CardActions.written()

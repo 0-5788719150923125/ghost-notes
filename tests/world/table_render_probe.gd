@@ -17,7 +17,7 @@ extends Node
 ## five frames a second, and a card that idles between frames reads a pass at twice its cost). The window is made tiny here: the
 ## stage is a viewport of its own size whatever the window's is, as it is in the app.
 
-var format: CardsPart
+var format: TablePart
 var stage: SubViewport
 var rid: RID
 
@@ -81,7 +81,7 @@ func _run() -> void:
 	add_child(stage)
 	rid = stage.get_viewport_rid()
 	Director.detach()
-	format = CardsPart.made()
+	format = TablePart.made()
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)
@@ -97,7 +97,7 @@ func _run() -> void:
 	format._key = ""
 	format._ensure_doc()
 	var w = format._work
-	var ph = CardsWork.of(w).physics
+	var ph = WorkActs.of(w).physics
 	if ph != null:
 		ph.bake_until(at + 2.0)
 	Spectrum.virtual_clock = at

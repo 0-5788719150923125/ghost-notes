@@ -47,7 +47,8 @@ const HANDOFF_LIFT := Vector2(0.07, 0.02)
 ## this far from the eye (m), looked for this far either side (s), so they ease aside before the head comes and back after; pushed
 ## out in front, toward the camera and a little down ([constant FRONT]), never round behind the head or swung about it; how little
 ## of the way from the eye that is taken to win (a cosine), the most it moves them (m) and how fast the push rises and falls
-## (m/s); and how far outside the windscreen's fur they stay (m). Both blocks by one push: one held on the other stays on it.
+## (m/s); how far outside the windscreen's fur they stay, and over the ground (m: the floor, [Resting]). Both blocks by one push:
+## one held on the other stays on it.
 const CLEAR_RATE := 30.0
 const EYE_CLEAR := 0.24
 const CLEAR_AHEAD := 0.75
@@ -56,6 +57,7 @@ const FRONT_LEAST := 0.35
 const PUSH_MOST := 0.25
 const PUSH_SPEED := 0.1
 const FUR_CLEAR := 0.01
+const GROUND_CLEAR := 0.003
 
 # the hands' acts as they stand ([method took]): each act's motion, its place, the acts, where each takes each thing up from, what
 # keeps the held things clear, and the set
@@ -469,7 +471,7 @@ static func stretches(made: Array, t0: PackedFloat32Array, t1: PackedFloat32Arra
 
 ## Each of [param spans] ([method stretches]) of studio [param s] worked out: `{sig, group, from, to, track}` - the group's things
 ## sampled ([ThingTrack]) and kept clear: the blocks of the eye as [param head] moves it, of the windscreen's fur and of each
-## other where one lies; the brush's hard parts of the windscreen's fur. A worker's.
+## other where one lies; the brush's hard parts of the windscreen's fur; and every one over the set's ground. A worker's.
 static func cleared(s: Dictionary, spans: Array, head: Dictionary) -> Array:
 	var geo: Dictionary = s["geo"]
 	var rests: Dictionary = geo.get("rests", {})
@@ -503,6 +505,9 @@ static func cleared(s: Dictionary, spans: Array, head: Dictionary) -> Array:
 			volumes.append({"kind": "ball", "at": geo["fur_c"], "r": reach + BrushTool.CLEAR,
 				"window": BrushTool.WINDOW,
 				"speed": BrushTool.SPEED})
+		if not (geo.get("ground", []) as Array).is_empty() and box.size.length() > 0.0:
+			volumes.append({"kind": "ground", "surfaces": geo["ground"], "clear": GROUND_CLEAR, "window": CLEAR_AHEAD,
+				"speed": PUSH_SPEED})
 		ThingTrack.kept_out(tracks, volumes)
 		out.append({"sig": sp["sig"], "group": group, "roles": roles, "from": from, "to": to, "track": tracks[0]})
 	return out

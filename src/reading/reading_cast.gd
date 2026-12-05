@@ -36,6 +36,11 @@ var panel: ReadingPanel
 # A name that leaves the script keeps its voice ([member _stash]): it is hidden, not forgotten, and comes back
 # exactly as it was.
 #
+# Only the note's own words add a voice to the note. A name cued by words that are not the note's (an episode's script, made
+# before a person was renamed by hand) and kept by none of its voices is BORROWED ([member _borrowed]): its tab reads it in a
+# copy of the first voice, and nothing of it is written into the note, stashed or handed to a show as one of its voices. A
+# rename gives it a name of its own, and with it a voice the note keeps.
+#
 # A voice is renamed on the card ([method rename_voice]: Rename…, or a double click on its row): every cue naming it in
 # the note's words is rewritten to the new name (one undo), and its settings go with it. The reader, who has the words
 # before the first cue, is renamed without a cue: it is whichever voice the block lists first. Where the words read are not
@@ -159,6 +164,7 @@ var _names := PackedStringArray()  # the tabs, in order of first appearance in t
 var _slots: Array = []         # [SLOT_DEFAULTS-shaped Dictionary], one per tab, beside _names
 var _stash := {}               # name -> settings, for voices the script no longer cues
 var _order := PackedStringArray()  # every voice's name in the order the document lists them - the first is the reader's
+var _borrowed := {}            # name -> true, for a name cued by words not the note's that no voice of the note's keeps
 var slot := 0                 # which tab the controls are currently showing
 var _cast_timer: Timer         # re-derives the tabs once typing pauses
 var _syncing := false          # writing controls from a slot must not re-plan
@@ -610,6 +616,7 @@ func apply(cfg: Dictionary) -> void:
 		cast.erase(Manuscript.NARRATOR)
 	_stash = cast
 	_order = PackedStringArray(cast.keys())
+	_borrowed = {}
 	_names = PackedStringArray()
 	_slots = []
 	_take_cast(cfg.get("turn", _cast["turn"]), cfg.get("level", 0.0), cfg.get("hesitate", _cast["hesitate"]),
@@ -651,6 +658,7 @@ func load_stored() -> void:
 		_take_cast(1.0, _cast["level"], HESITATE_DEFAULT, true)
 		_stash = {Manuscript.NARRATOR: _merge({})}
 		_order = PackedStringArray(_stash.keys())
+		_borrowed = {}
 		_names = PackedStringArray()
 		_slots = []
 		refresh("", "")
@@ -678,6 +686,7 @@ func load_stored() -> void:
 	for k: Variant in _stash:
 		_stash[k] = _resolved(_stash[k] as Dictionary)
 	_order = PackedStringArray(_stash.keys())
+	_borrowed = {}
 	var tab: Variant = Settings.read(panel.section(), "tab_name", "")
 	_names = PackedStringArray()
 	_slots = []
@@ -710,8 +719,17 @@ func cast_dict() -> Dictionary:
 		if not out.has(k):
 			out[k] = _merge(_stash[k] as Dictionary)
 	for i in _names.size():
-		if not out.has(_names[i]):
+		if not out.has(_names[i]) and not _borrowed.has(_names[i]):
 			out[_names[i]] = slot_cfg(i)
+	return out
+
+
+## The names cued by words not the note's that no voice of the note's keeps, in the order the tabs show them.
+func borrowed() -> PackedStringArray:
+	var out := PackedStringArray()
+	for n in _names:
+		if _borrowed.has(n):
+			out.append(n)
 	return out
 
 
@@ -755,7 +773,8 @@ func _cast_from_rows(rows: Array, body := "") -> Dictionary:
 ## The tabs follow the script. Re-derive them from [param body]: every name it cues, in order of first
 ## appearance, each with its own settings (kept if it had a tab, restored if stashed, otherwise a copy of the
 ## first voice). Names that left the script go to [member _stash]. The tab on screen stays on the same name when
-## it survives, since its index means nothing once names come and go.
+## it survives, since its index means nothing once names come and go. A new name in words not the note's is borrowed,
+## never the note's ([member _borrowed]).
 ##
 ## Cheap and idempotent (it runs on every pause in typing) and it touches nothing when the cast is unchanged, so a
 ## reading in progress is only marked stale by a real change.
@@ -776,9 +795,13 @@ func refresh(body: String, want := "") -> void:
 		names = _order.duplicate()
 	if names.is_empty():
 		names = PackedStringArray([reader()])
+	var own := panel.walk == null or panel.walk.reads_source()
 	for n in names:
 		if not _order.has(n):
-			_order.append(n)
+			if own:
+				_order.append(n)
+			else:
+				_borrowed[n] = true
 	var showing := want if not want.is_empty() else tab_name()
 	if names == _names and not _slots.is_empty():
 		if not want.is_empty() and names.has(want) and names.find(want) != slot:
@@ -788,7 +811,8 @@ func refresh(body: String, want := "") -> void:
 	for i in _names.size():
 		old[_names[i]] = _slots[i]
 	for k: Variant in old:
-		_stash[k] = old[k]
+		if not _borrowed.has(k):
+			_stash[k] = old[k]
 	var seed_row: Dictionary = ReadingPanel.SLOT_DEFAULTS.duplicate(true)
 	if not _slots.is_empty():
 		seed_row = slot_cfg(0)
@@ -810,6 +834,10 @@ func refresh(body: String, want := "") -> void:
 	slot = maxi(0, _names.find(showing))
 	_rebuild_tabs()
 	_apply_slot(slot)
+	var lent := borrowed()
+	if not lent.is_empty():
+		panel.status(("%s: cued by this episode's script, with no voice in the note. Read in a copy of %s's voice and kept "
+			+ "nowhere; rename one to keep it.") % [", ".join(lent), reader()])
 	if changed:
 		panel._stream.mark_stale()
 		panel.touch()
@@ -851,6 +879,7 @@ func rename_voice(old: String, new: String) -> String:
 	if keep != null:
 		keep.settle()
 	_names[_names.find(old)] = name
+	_borrowed.erase(old)
 	var oi := _order.find(old)
 	if oi >= 0:
 		_order[oi] = name
@@ -1138,6 +1167,10 @@ func _refresh_tab_labels() -> void:
 		var b := _tabs.get_child(i) as Button
 		b.text = "%s    %s" % [_names[i], desc]
 		b.tooltip_text = "%s - %s. Pick to edit this voice." % [_names[i], desc]
+		if _borrowed.has(_names[i]):
+			b.text = "%s    %s  ·  not in the note" % [_names[i], desc]
+			b.tooltip_text = ("%s is cued by this episode's script, and no voice of the note's is called that: read in a copy of "
+				+ "%s's voice, never written into the note. Rename it to keep it as a voice of its own.") % [_names[i], reader()]
 
 
 func _select_tab(i: int) -> void:

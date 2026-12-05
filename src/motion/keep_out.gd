@@ -8,7 +8,8 @@ class_name KeepOut
 ##
 ## The caller says what is needed ([method track]'s `need`: a sample and the push already found -> the push still needed there,
 ## zero where none), so a thing's own shape (a box's nearest corner, a brush's hard parts) is its own to measure; the measures
-## most needs take are here ([method box_point], [method box_ball], [method segment_ball], [method box_box]). A need that keeps
+## most needs take are here ([method box_point], [method box_ball], [method segment_ball], [method box_box], [method
+## box_ground]). A need that keeps
 ## one way (a push out in front) is never less than asked; one that turns (out of a ball) is worked out again until nothing is
 ## left ([constant PASSES]).
 ##
@@ -167,6 +168,54 @@ static func box_box(xa: Transform3D, box_a: AABB, xb: Transform3D, box_b: AABB, 
 		var t := (s + reach) / k if k > 0.0 else (reach - s) / -k
 		least = minf(least, absf(t))
 	return way * least if least < INF else Vector3.ZERO
+
+
+## How box [param box] at [param xf] must move up to stand [param clear] over the highest of [param surfaces] under it: zero where
+## it already does. A surface is `{y, outline, thick}` (a set's ground: its top's height, the outline it holds - empty, everywhere
+## - and how deep it is); one counts where a corner of the box is over it and the box reaches down into it or over it, never
+## from under it (a thing beneath a table is held off the floor alone).
+static func box_ground(xf: Transform3D, box: AABB, surfaces: Array, clear := 0.0) -> Vector3:
+	var low := INF
+	var high := -INF
+	var corners: Array[Vector3] = []
+	for i in 8:
+		var c := xf * box.get_endpoint(i)
+		corners.append(c)
+		low = minf(low, c.y)
+		high = maxf(high, c.y)
+	var top := -INF
+	for s: Variant in surfaces:
+		var d: Dictionary = s
+		var y := float(d["y"])
+		if high <= y - float(d.get("thick", INF)) or y <= top:
+			continue
+		var o: PackedVector2Array = d.get("outline", PackedVector2Array())
+		var over := o.size() < 3
+		for c in corners:
+			if over:
+				break
+			over = inside(o, Vector2(c.x, c.z))
+		if over:
+			top = y
+	var need := top + clear - low
+	return Vector3(0.0, need, 0.0) if need > LEAST else Vector3.ZERO
+
+
+## Whether [param p] is inside outline [param poly] (x by z, any winding), by the count of its edges a line across from it
+## crosses.
+static func inside(poly: PackedVector2Array, p: Vector2) -> bool:
+	var n := poly.size()
+	if n < 3:
+		return false
+	var in_ := false
+	var j := n - 1
+	for i in n:
+		var a := poly[i]
+		var b := poly[j]
+		if (a.y > p.y) != (b.y > p.y) and p.x < a.x + (b.x - a.x) * (p.y - a.y) / (b.y - a.y):
+			in_ = not in_
+		j = i
+	return in_
 
 
 # --- making it smooth ------------------------------------------------------------------------------------------------------

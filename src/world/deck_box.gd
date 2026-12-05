@@ -68,7 +68,7 @@ func build(things: Array, built: Array) -> void:
 			built.remove_at(i)
 			break
 	var shoebox := String(format._plan.staging.get("box_style", "open")) == "shoebox"
-	var card_wh := CardsLook.card_size(format._plan.look)
+	var card_wh := TableLook.card_size(format._plan.look)
 	if t.is_empty():
 		var stock := Colors.color(String((format._plan.look.get("frame", {}) as Dictionary).get("stock", "#c9b38a")))
 		# an open box as wide as its cards stand, and more
@@ -88,7 +88,7 @@ func build(things: Array, built: Array) -> void:
 		else (0.0 if across or is_equal_approx(size.size.x, size.size.z) else PI * 0.5)
 	var w := size.size.z if turn != 0.0 else size.size.x
 	var d := size.size.x if turn != 0.0 else size.size.z
-	var most := CardsLook.box_most(format._plan.look, shoebox)
+	var most := TableLook.box_most(format._plan.look, shoebox)
 	var k := minf(1.0, minf(most.x / w, minf(most.z / d, most.y / maxf(size.size.y, 0.001))))
 	# Its own inside ([method inside_of]); an open box is never stood so small its cards no longer stand in it
 	var own := DeckBox.inside_of(b)
@@ -227,13 +227,13 @@ static func _lid_piece(parent: Node3D, mat: Material, dimensions: Vector3, at: V
 	part.mesh = mesh
 	part.material_override = mat
 	part.position = at
-	part.layers = CardsPart.THING_LAYER
+	part.layers = TablePart.THING_LAYER
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	parent.add_child(part)
 
 
 ## The cards in the box: an open box of cards on edge and a shoebox fill out their printings with physical copies
-## ([constant OPEN_FILE_SHARE], [constant CardsLook.SHOEBOX_FILL]) so each reads as a collection accumulated over time.
+## ([constant OPEN_FILE_SHARE], [constant TableLook.SHOEBOX_FILL]) so each reads as a collection accumulated over time.
 ## The drawn cards have their own places near the accessible top. Cards lying in piles - or loose, which is piles left
 ## as they fell - are laid by [method _pile_places]. Undrawn cards share one MultiMesh per printing and card ([method
 ## _unseen_kinds]).
@@ -247,7 +247,7 @@ static func _lid_piece(parent: Node3D, mat: Material, dimensions: Vector3, at: V
 func _build_file() -> void:
 	var inner: AABB = stood["inner"]
 	var content := String(format._plan.staging.get("contents", "file"))
-	var size := CardsLook.card_size(format._plan.look)
+	var size := TableLook.card_size(format._plan.look)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([format._plan.seed_value, "card file"])
 	var under_lid := stood.has("lid")
@@ -275,10 +275,10 @@ func _build_file() -> void:
 	var shoebox := stood.has("lid")
 	var piled := content == "piles" or content == "loose"
 	var rise := CardsPart.CARD_T * 1.02 if shoebox else CardsPart.CARD_T + 0.00025
-	var want := CardsLook.SHOEBOX_FILL
+	var want := TableLook.SHOEBOX_FILL
 	if piled:
 		want = clampi(int(float(plots.x * plots.y) * (inner.size.y - 0.004) / rise * SHOEBOX_SHARE),
-			format._cards.size(), CardsLook.SHOEBOX_FILL)
+			format._cards.size(), TableLook.SHOEBOX_FILL)
 	var pad := shoebox
 	if not shoebox and not piled and content == "file":
 		want = int(inner.size.z * OPEN_FILE_SHARE / FILE_PITCH)
@@ -557,14 +557,14 @@ func _build_box_objects() -> void:
 ## The planned cards still in the box, by printing. A shoebox repeats those printings to fill
 ## the physical container - [param want] cards with the drawn ones - without asking the producer to
 ## enumerate every unseen card.
-func _file_inventory(want := CardsLook.SHOEBOX_FILL, pad := stood.has("lid")) -> Array:
+func _file_inventory(want := TableLook.SHOEBOX_FILL, pad := stood.has("lid")) -> Array:
 	var plan: Dictionary = format._plan.pay.get("plan", {}) if format._plan.pay.get("plan") is Dictionary else {}
 	var names: Array = []
 	var deck: Array = plan.get("deck", []) if plan.get("deck") is Array else []
 	if not deck.is_empty():
 		for card: Variant in deck:
 			if card is Dictionary:
-				names.append(CardsLook.series_of(format._plan.look, card as Dictionary))
+				names.append(TableLook.series_of(format._plan.look, card as Dictionary))
 	else:
 		var inventory: Dictionary = plan.get("inventory", {}) if plan.get("inventory") is Dictionary else {}
 		var counts: Dictionary = inventory.get("printings", {}) if inventory.get("printings") is Dictionary else {}
@@ -574,7 +574,7 @@ func _file_inventory(want := CardsLook.SHOEBOX_FILL, pad := stood.has("lid")) ->
 	if names.is_empty():
 		for card: Variant in format._plan.pay.get("cards", []) if format._plan.pay.get("cards") is Array else []:
 			if card is Dictionary:
-				names.append(CardsLook.series_of(format._plan.look, card as Dictionary))
+				names.append(TableLook.series_of(format._plan.look, card as Dictionary))
 	if pad and not names.is_empty():
 		var printings := names.duplicate()
 		while names.size() < want:
@@ -582,7 +582,7 @@ func _file_inventory(want := CardsLook.SHOEBOX_FILL, pad := stood.has("lid")) ->
 	for card: Variant in format._plan.pay.get("cards", []) if format._plan.pay.get("cards") is Array else []:
 		if not (card is Dictionary) or names.is_empty():
 			continue
-		var name := CardsLook.series_of(format._plan.look, card as Dictionary)
+		var name := TableLook.series_of(format._plan.look, card as Dictionary)
 		var at := names.find(name)
 		names.remove_at(at if at >= 0 else 0)
 	return names
@@ -594,7 +594,7 @@ static func card_top(xf: Transform3D, size: Vector2) -> float:
 	return xf.origin.y + (size.x * absf(b.x.y) + size.y * absf(b.z.y) + CardsPart.CARD_T * absf(b.y.y)) * 0.5
 
 
-## What the box holds its cards as, built: `file`, `piles` or `loose` ([constant CardsLook.BOX_CONTENTS]) -
+## What the box holds its cards as, built: `file`, `piles` or `loose` ([constant TableLook.BOX_CONTENTS]) -
 ## the plan's, unless a box of one pile was filed instead ([method _build_file]).
 func contents() -> String:
 	return String(stood.get("contents", format._plan.staging.get("contents", "file")))

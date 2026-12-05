@@ -9,9 +9,9 @@ class_name PenPart
 ## begins or ends on the page ([method PageState.action_point]), what a point points at (a box of negative size for nothing on
 ## its page: the pen leaves it be), where the nib is as it does it ([method PageState.pen_during]), where it settles after
 ## writing, where it waits off the page while one turns and with nothing to do, and an action's ink (seconds). A part beside the
-## page answers where an action begins or ends and where the nib is in its place where it does more (`writing_action_point`,
-## `writing_pen_during`: the pen's gestures'). Through the format it asks when the page is first seen sharp (`page_opening`)
-## and how long a camera's framing looks ahead (`camera_lead`): the pen is over the page after it
+## page answers where an action begins or ends and where the nib is in its place where it does more ([member
+## PageState.point_of], [member PageState.nib_during]: the pen's gestures'). Through the format it asks when the page is first
+## seen sharp (`page_opening`) and how long a camera's framing looks ahead (`camera_lead`): the pen is over the page after it
 ## ([method PageState.in_hand_by]).
 ##
 ## What it keeps to: how long the desk is seen whole before the pen's first stroke (`desk_seen`, after the title has gone; none:
@@ -500,10 +500,9 @@ func _parks(last: int, next: int) -> bool:
 	return pace().parks(last, next)
 
 
-# the page's answers: where an action begins or ends, a part beside the page's where one answers (`writing_action_point`)
+# the page's answers: where an action begins or ends ([member PageState.point_of])
 func _point(a: Dictionary, first: bool) -> Vector2:
-	var by := _by("writing_action_point")
-	return by.call("writing_action_point", a, first) if by != null else page_st.action_point(a, first)
+	return page_st.point_of.call(a, first)
 
 
 func _target(a: Dictionary) -> Rect2:
@@ -577,13 +576,9 @@ func way_rest_near(p: Vector2) -> Vector2:
 	return page_st.rest_near(p)
 
 
-## Where the nib is as it does action [param i]: a part beside the page's where one answers (`writing_pen_during`), else the
-## page's own.
+## Where the nib is as it does action [param i] ([member PageState.nib_during]).
 func way_during(i: int, start: float) -> Dictionary:
-	var by := _by("writing_pen_during")
-	if by != null:
-		return by.call("writing_pen_during", _actions[i], i, start)
-	return page_st.pen_during(_actions[i], i, start, state)
+	return page_st.nib_during.call(_actions[i], i, start, state)
 
 
 func way_before() -> Dictionary:

@@ -16,12 +16,23 @@ class_name Direction
 
 ## The block it keeps under `ghost:`.
 const KEY := "direction"
-## The most characters a direction carries to an agent.
+## The most characters a direction may carry to an agent: a longer one is refused, never cut ([method problem]).
 const MOST := 6000
 
 
-## The direction [param block] (the note's `direction:` block, as the card captures it) carries: its words, trimmed, "" for none.
+## The direction [param block] (the note's `direction:` block, as the card captures it) carries: its words, trimmed and whole,
+## "" for none.
 static func text_of(block: Variant) -> String:
 	if not (block is Dictionary):
 		return ""
-	return String((block as Dictionary).get("text", "")).strip_edges().left(MOST)
+	return String((block as Dictionary).get("text", "")).strip_edges()
+
+
+## Why the direction [param text] cannot go to an agent as it is, "" when it can: longer than [constant MOST]. Whatever hands it
+## on refuses until it is shortened.
+static func problem(text: String) -> String:
+	var n := text.strip_edges().length()
+	if n <= MOST:
+		return ""
+	return "The Direction card's words are %d characters, and an agent takes at most %d: shorten them by %d, and Generate runs." \
+		% [n, MOST, n - MOST]

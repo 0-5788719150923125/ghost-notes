@@ -521,7 +521,7 @@ func _hand_labels() -> Dictionary:
 
 
 func _hand_keys() -> Array:
-	var keys: Array = HandLayout.HANDS.keys()
+	var keys: Array = PageHands.ROWS.keys()
 	keys.sort()
 	return keys + ["random"]
 

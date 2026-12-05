@@ -74,7 +74,7 @@ func _run() -> void:
 	Spectrum.current.time = 0.0
 	subs._process(DT)
 	format.advance(Spectrum.current, DT, 1.0)
-	var tm := format.part_by("cards") as CardsPart
+	var tm := format.part_by("table") as TablePart
 	var tg: WorkGame = tm._tw.game
 	_check(tg != null, "a table with a session has a game on it")
 	if tg == null:
@@ -109,7 +109,7 @@ func _end(dir: String) -> void:
 
 
 ## From high up, looking well down.
-func _camera(tm: CardsPart, tg: WorkGame, ev: Array, when: Dictionary) -> void:
+func _camera(tm: TablePart, tg: WorkGame, ev: Array, when: Dictionary) -> void:
 	var base: Transform3D = tm._plan.cam_base
 	var fwd := -base.basis.z
 	_check(fwd.y < -0.8, "a game is seen from high up: %.2f" % fwd.y)
@@ -185,7 +185,7 @@ func _camera(tm: CardsPart, tg: WorkGame, ev: Array, when: Dictionary) -> void:
 ## A portrait frame (TikTok, next/cards.md): the lens is the frame's short side, so it sees the landscape view turned on end; each
 ## shot keeps a landscape frame's top edge and grows downward; a page covers the tall frame; a picture held up fits its width. The
 ## control: the same table in landscape, as it always was.
-func _portrait(tm: CardsPart, tg: WorkGame, ev: Array, when: Dictionary) -> void:
+func _portrait(tm: TablePart, tg: WorkGame, ev: Array, when: Dictionary) -> void:
 	var base: Transform3D = tm._plan.cam_base
 	var eye: TripodPart = tm.format.part_by("tripod")
 	var at := float(when[int((ev[0] as Dictionary)["id"])]) - 0.5

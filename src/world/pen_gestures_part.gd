@@ -9,9 +9,9 @@ class_name PenGesturesPart
 ## The page's actions are its own: a `tap` (`target` "pad" or "desk") and a `swap` (`from`, `pen`, `i`) among them, timed by the
 ## pen's plan. What else it is handed ([method take]): the points at the lens (`{after, span, linger}`: from its first word to as
 ## long after its last, the pen held up through a lingering rest) and the inks the pens are in (the first the page's own pen).
-## It answers the page's `writing_action_point`, `writing_pen_during`, `writing_pen_xf`, `writing_released_by`,
-## `writing_pen_in_hand` and `writing_place_pen`, each the page's own where no gesture is under way; it asks the format where
-## the camera aims (`camera_aim`), and sees its eye as the world's camera.
+## It answers in the page's place ([PageState]: where an action begins or ends, where the nib is, the pen's place, how long it
+## stays in hand, which pen is in hand and every pen placed), each the page's own where no gesture is under way; it asks the
+## format where the camera aims (`camera_aim`), and sees its eye as the world's camera.
 ##
 ## Test: tests/world/letter_check.gd.
 
@@ -38,7 +38,20 @@ const LENS_HOLD := 1.0
 var lens: Array = []
 var _inks := PackedStringArray([""])  # each pen's ink; pen 0 the page's own
 var _more_pens: Array = []            # the pens past the page's own, lying by it ([constant DeskLook.PEN_APART])
-var _swaps: Array = []                # the swap actions, in order
+var _swaps := PackedInt32Array()      # the swap actions, in order, each the pen it puts down and the pen it picks up
+var _swap_from := PackedInt32Array()
+var _swap_pen := PackedInt32Array()
+
+
+## The pen as a gesture holds it: where it is, and how far into the gesture it is (0 as it begins and ends, 1 between).
+class Pose:
+	extends RefCounted
+	var xf := Transform3D.IDENTITY
+	var f := 0.0
+
+	func _init(at: Transform3D, k: float) -> void:
+		xf = at
+		f = k
 
 ## The page beside it ([PagePart], by its key): how it places its pen.
 var pg: FormatPart:
@@ -55,11 +68,18 @@ var pen_st: PenState
 var spine_st: SpineState
 
 
-## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]).
+## What it reads of the other parts, taken once they are all made ([method FormatPart.took_parts]); and what it answers in the
+## page's place.
 func took_parts() -> void:
 	page_st = PageState.of(format)
 	pen_st = PenState.of(format)
 	spine_st = SpineState.of(format)
+	page_st.point_of = writing_action_point
+	page_st.nib_during = writing_pen_during
+	page_st.pen_xf = writing_pen_xf
+	page_st.place_pen = writing_place_pen
+	page_st.pen_in_hand = writing_pen_in_hand
+	page_st.released_by = writing_released_by
 
 
 ## The gestures of the page's actions as they are laid out, with [param points_at_lens] (`{after, span, linger}`) and the pens'
@@ -67,7 +87,9 @@ func took_parts() -> void:
 func take(points_at_lens: Array, inks: PackedStringArray) -> void:
 	lens = points_at_lens
 	_inks = inks
-	_swaps = []
+	_swaps = PackedInt32Array()
+	_swap_from = PackedInt32Array()
+	_swap_pen = PackedInt32Array()
 	var last_y := LegalPad.FIRST_RULE
 	var last_page := 0
 	for i: int in page_st.actions.size():
@@ -83,6 +105,8 @@ func take(points_at_lens: Array, inks: PackedStringArray) -> void:
 				act["page"] = last_page
 			"swap":
 				_swaps.append(i)
+				_swap_from.append(int(act["from"]))
+				_swap_pen.append(int(act["pen"]))
 
 
 ## How many pens lie by the pad: one for each ink.
@@ -125,12 +149,12 @@ func writing_action_point(a: Dictionary, first: bool) -> Vector2:
 	return page_st.action_point(a, first)
 
 
-func writing_pen_during(a: Dictionary, i: int, start: float) -> Dictionary:
+func writing_pen_during(a: Dictionary, i: int, start: float, plan: PenState) -> Dictionary:
 	if String(a["kind"]) == "tap":
 		return {"p": writing_action_point(a, true), "lift": Pen.REST_LIFT}
 	if String(a["kind"]) == "swap":
 		return {"p": writing_action_point(a, page_st.now - start < PenPlan.SWAP_DOWN), "lift": Pen.REST_LIFT}
-	return page_st.pen_during(a, i, start, pen_st)
+	return page_st.pen_during(a, i, start, plan)
 
 
 ## The pen, as the page places it (lying on the desk until it is picked up and once it is set down), and changed for another,
@@ -138,11 +162,11 @@ func writing_pen_during(a: Dictionary, i: int, start: float) -> Dictionary:
 func writing_pen_xf() -> Transform3D:
 	var base: Transform3D = pg.call(&"_pen_xf_own")
 	var pose := _swap_pose(base)
-	if pose.is_empty():
+	if pose == null:
 		pose = _tap_pose(base)
-	if pose.is_empty():
+	if pose == null:
 		pose = _lens_pose(base)
-	return base if pose.is_empty() else PageState.blend(base, pose["xf"], float(pose["f"]))
+	return base if pose == null else PageState.blend(base, pose.xf, pose.f)
 
 
 ## The pen stays in hand until a point at the lens past its last action has let go ([method lens_until]).
@@ -155,11 +179,12 @@ func writing_released_by(end: float) -> float:
 ## Which pen is in hand at the page's moment: the first, then each swap's once it has put the last one down.
 func writing_pen_in_hand() -> int:
 	var hand := page_st.first_pen
-	for i: int in _swaps:
+	for k in _swaps.size():
+		var i := _swaps[k]
 		var start := pen_st.start[i] if i < pen_st.start.size() else INF
 		if start == INF or page_st.now < start + PenPlan.SWAP_DOWN:
 			break
-		hand = int((page_st.actions[i] as Dictionary)["pen"])
+		hand = _swap_pen[k]
 	return hand
 
 
@@ -184,25 +209,25 @@ func _exit_tree() -> void:
 # --- the gestures ---------------------------------------------------------------------------------------
 
 ## While a pen is changed ([constant PenPlan.SWAP]): the pen in hand put down at its place over [constant PenPlan.SWAP_DOWN],
-## then the other picked up and brought to the next stroke - `{xf, f}`, {} when no change is under way.
-func _swap_pose(base: Transform3D) -> Dictionary:
-	for i: int in _swaps:
+## then the other picked up and brought to the next stroke; null when no change is under way.
+func _swap_pose(base: Transform3D) -> Pose:
+	for k in _swaps.size():
+		var i := _swaps[k]
 		var start := pen_st.start[i] if i < pen_st.start.size() else INF
 		if start == INF or page_st.now < start:
 			break
 		var t := page_st.now - start
 		if t >= PenPlan.SWAP:
 			continue
-		var a: Dictionary = page_st.actions[i]
 		if t < PenPlan.SWAP_DOWN:
-			return {"xf": pg.call(&"_lift", base, int(a["from"]), 1.0 - t / PenPlan.SWAP_DOWN), "f": 1.0}
-		return {"xf": pg.call(&"_lift", base, int(a["pen"]), (t - PenPlan.SWAP_DOWN) / PenPlan.SWAP_UP), "f": 1.0}
-	return {}
+			return Pose.new(pg.call(&"_lift", base, _swap_from[k], 1.0 - t / PenPlan.SWAP_DOWN), 1.0)
+		return Pose.new(pg.call(&"_lift", base, _swap_pen[k], (t - PenPlan.SWAP_DOWN) / PenPlan.SWAP_UP), 1.0)
+	return null
 
 
-## While a tap lasts: the pen upside down over its spot, its top coming down on it [constant TAP_N] times - `{xf, f}` (the
-## pose, and how far into it the pen is: 0 as the tap begins and ends, 1 between). {} when no tap is under way.
-func _tap_pose(_base: Transform3D) -> Dictionary:
+## While a tap lasts: the pen upside down over its spot, its top coming down on it [constant TAP_N] times; null when no tap is
+## under way.
+func _tap_pose(_base: Transform3D) -> Pose:
 	var now := page_st.now
 	for i: int in page_st.of_kind("tap"):
 		var a: Dictionary = page_st.actions[i]
@@ -218,13 +243,12 @@ func _tap_pose(_base: Transform3D) -> Dictionary:
 			spot.y += LegalPad.DESK_Y
 		var lean := TAP_LEAN.normalized()
 		var top := spot + Vector3.UP * h
-		return {"xf": Pen.frame(top + lean * DeskKit.PEN_TOP, -lean), "f": f * f * (3.0 - 2.0 * f)}
-	return {}
+		return Pose.new(Pen.frame(top + lean * DeskKit.PEN_TOP, -lean), f * f * (3.0 - 2.0 * f))
+	return null
 
 
-## While a point at the lens lasts: the nib held up over where the camera aims and turned to the lens - `{xf, f}` as [method
-## _tap_pose] gives it, {} when none is.
-func _lens_pose(_base: Transform3D) -> Dictionary:
+## While a point at the lens lasts: the nib held up over where the camera aims and turned to the lens; null when none is.
+func _lens_pose(_base: Transform3D) -> Pose:
 	var now := page_st.now
 	for s: Variant in lens:
 		var sp: Dictionary = s
@@ -241,8 +265,8 @@ func _lens_pose(_base: Transform3D) -> Dictionary:
 		var to_lens := (eye - nib).normalized()
 		# the body behind the nib, away from the lens, turned a little off its line so it reads as a pen
 		var up := (-to_lens + Vector3(LENS_OFF, LENS_OFF * 0.4, -LENS_OFF * 0.6)).normalized()
-		return {"xf": Pen.frame(nib, up), "f": f * f * (3.0 - 2.0 * f)}
-	return {}
+		return Pose.new(Pen.frame(nib, up), f * f * (3.0 - 2.0 * f))
+	return null
 
 
 ## Is a point at the lens under way at [param now], or due within [param lead] (seconds)?

@@ -7,6 +7,7 @@ placed on it - what the stage's puppet reads ([PuppetRig]).
     rig.py align <spec.json>   a drawing set onto another's canvas (grown where it reaches past it): its cut.png, as tall as the other's, its feet on theirs
     rig.py sticker <spec.json> a drawing on a flat ground (next/tabletop.md) keyed off it: the sticker, its soft edge kept, cropped to it
     rig.py doll <spec.json>    a paper doll's pieces cut from its sheets and pegged to the body (data/dolls/body.json): doll.json, pieces
+    rig.py poses <spec.json>   a character's key poses cut from the sheets painted over its guides (PoseMaker): bank.json, cels
 
 A spec is JSON, never argv. Every coordinate is a pixel of `cut.png` (x right, y down). Each step writes `done.json` beside what
 it made: `{ok, ...}` or `{ok: false, error}` - errors are sentences for the agent that wrote the spec.
@@ -54,6 +55,22 @@ DOLL  {"dir": the doll's folder, "body": its body sheet, "hands": its hands shee
   chest wears covers its arms is measured (CLOAK_COVER, `cloak`); the heads are scaled to the body sheet's head; the head is the
   heads sheet's first, and what changed in each other (laid on it as a sticker on its base is, the whole head looked at) a
   sticker riding it: the mouth open and wide, the eyes shut. Its right limbs and hand are its left's mirrored ([Doll]).
+
+POSES  {"dir": the poses' folder, "layout": its guides.json (PoseMaker: each sheet's guide, painting and cells - pose, rect,
+        ground, head {at, up, size} in the guide's pixels - and the heads' sheet the same)}
+  Each painting is resized to its guide and keyed as a sticker is; each piece found goes to the guide figure it covers most (the
+  nearest where it covers none), so a figure painted a little off its place, or past its cell, is still whole. A cel is its
+  figure cropped, with where its feet and head are carried from its guide. The heads sheet's four (one head, then its mouth open,
+  wide, its eyes shut) give the face: the first head, and what changed on each other laid on it (as a doll's head) - stickers.
+  Each cel's own head is found by laying the first head on it, as big and turned as the guides say and then where it matches
+  best (FACE_SCALES, FACE_REACH of its size): where it matches less than FACE_MOST, no head is there and the cel takes no
+  stickers. Then each sticker is laid on the cel's own features - the mouth's on its mouth, the eyes' on its eyes - shifted and
+  stretched across as a face turned more or less is (STICK_*), and kept as where its corner lands and its axes (`stickers`
+  {name: [ox, oy, xx, xy, yx, yy]}, and each group's `NAME_match`); a group that matches less than STICK_LEAST (a hand over the
+  mouth, a face painted otherwise) is left off, and a cel with none laid does not `fit`.
+  bank.json: {tall, cels: {pose: {image, ground, head, face: {at, scale, turn, error, fits, stickers}}}, face: {anchor,
+  stickers: {name: {image, at}}}} - a sticker's `at` its corner on the first head, `anchor` that head's middle, a cel's face
+  `at` where the anchor lands on it.
 
 BUILD  {"dir", "bones": [{name, parent, head: [x, y], tail: [x, y], role?, side?}], "jaw"?: {outline: [[x, y], ...], hinge: [x, y],
         parent?, cavity?: "#rrggbb", open?: degrees, drop?: px}, "eyes"?: [{name?, center, radius: r | [rx, ry], lid?: "#rrggbb"}],
@@ -188,17 +205,38 @@ CLOAK_COVER = 0.4
 ## The open hand is a left hand palm out, its thumb away from the body (the picture's right): painted the other way, as a right
 ## hand, it is mirrored. Its thumb is the side it reaches further out across this stretch of its length, wrist up.
 THUMB_BAND = (0.2, 0.6)
+## A cel's head is looked for this much bigger and smaller than its guide says, as far as this share of its size from where the
+## guide puts it; a match worse than FACE_MOST (a mean difference, 0-255: two paintings of one head laid right differ by 60-75,
+## a hat or hair painted apart from the face up to 97) is no head there, and takes no stickers.
+FACE_SCALES = (0.9, 0.95, 1.0, 1.05, 1.1)
+FACE_REACH = 0.25
+FACE_MOST = 110.0
+## Then each sticker is laid on the cel's own features (its mouth on the cel's mouth, its eyes on its eyes): looked for as far as
+## STICK_REACH of the head's size from where the face's features together lie (looked for as far as STICK_FACE_REACH from where
+## the head puts them), stretched across as a face turned more or less is (STICK_STRETCH), matched over its own place (grown
+## STICK_GROW of the head's size) and, counting STICK_ROUND as much, over STICK_CONTEXT of its size round it: the feature it
+## covers decides, never the eyes or nose beside it. Nothing nearer the head's outline than STICK_EDGE of its size counts.
+STICK_FACE_REACH = 0.2
+STICK_REACH = 0.08
+## A group matched worse than this (a correlation: a sticker on its own feature matches 0.6-0.9; on a face painted otherwise, a
+## mustache drawn apart, about 0.4) is not laid on that cel.
+STICK_LEAST = 0.5
+STICK_STRETCH = (0.82, 0.88, 0.94, 1.0, 1.06, 1.12)
+STICK_CONTEXT = 0.45
+STICK_GROW = 0.03
+STICK_ROUND = 0.05
+STICK_EDGE = 0.06
 
 
 def main(argv):
-    if len(argv) < 3 or argv[1] not in ("cut", "build", "align", "sticker", "doll"):
+    if len(argv) < 3 or argv[1] not in ("cut", "build", "align", "sticker", "doll", "poses"):
         print(__doc__)
         return 2
     spec = json.loads(Path(argv[2]).read_text())
     out = Path(spec["dir"])
     out.mkdir(parents=True, exist_ok=True)
     try:
-        res = {"cut": cut, "build": build, "align": align, "sticker": sticker, "doll": doll}[argv[1]](spec)
+        res = {"cut": cut, "build": build, "align": align, "sticker": sticker, "doll": doll, "poses": poses}[argv[1]](spec)
         res["ok"] = True
     except SpecError as e:
         res = {"ok": False, "error": str(e)}
@@ -868,6 +906,257 @@ def _cropped(rgba, what):
     x0, y0 = max(0, xs.min() - 2), max(0, ys.min() - 2)
     x1, y1 = xs.max() + 3, ys.max() + 3
     return np.ascontiguousarray(rgba[y0:y1, x0:x1]), (int(x0), int(y0))
+
+
+# --- poses -------------------------------------------------------------------------------------------------------------
+
+def poses(spec):
+    layout = json.loads(Path(spec["layout"]).read_text())
+    out = Path(spec["dir"])
+    (out / "cels").mkdir(parents=True, exist_ok=True)
+    heads = layout.get("heads") or {}
+    found = _figures(heads, "heads")
+    if len(found) < 4:
+        raise SpecError("the heads sheet has %d heads, where it asks for four" % len(found))
+
+    base, b_at = found[0]
+    anchor = [float(heads["cells"][0]["head"]["at"][0]) - b_at[0], float(heads["cells"][0]["head"]["at"][1]) - b_at[1]]
+    Image.fromarray(base).save(out / "head.png")
+    stickers = {}
+    for (rgba, _), name in zip(found[1:4], ("mouth_open", "mouth_wide", "eyes_shut")):
+        try:
+            laid, _ = laid_on(base, rgba, zone_share=1.0, most=HEAD_CHANGE_MOST, alone=True)
+        except SpecError as e:
+            raise SpecError("the heads sheet's %s head: %s" % (name.replace("_", " "), e))
+        piece, at = _cropped(laid, name)
+        Image.fromarray(piece).save(out / ("%s.png" % name))
+        stickers[name] = {"image": "%s.png" % name, "at": [at[0], at[1]]}
+    head_size = float(heads["cells"][0]["head"]["size"])
+    head_up = heads["cells"][0]["head"]["up"]
+    cels = {}
+    for sheet in layout.get("sheets", []):
+        for (rgba, at), cell in zip(_figures(sheet, "sheet %s" % sheet.get("key")), sheet["cells"]):
+            pose = cell["pose"]
+            if pose in cels:
+                continue
+            Image.fromarray(rgba).save(out / "cels" / ("%s.png" % pose))
+            h = cell["head"]
+            hat = [float(h["at"][0]) - at[0], float(h["at"][1]) - at[1]]
+            k0 = float(h["size"]) / max(head_size, 1.0)
+            turn0 = math.atan2(float(h["up"][1]), float(h["up"][0])) - math.atan2(float(head_up[1]), float(head_up[0]))
+            face = _face_fit(rgba, base, anchor, hat, k0, turn0, float(h["size"]))
+            if face["fits"]:
+                face["stickers"] = _stickers_fit(rgba, base, anchor, face, stickers, out, float(h["size"]))
+                face["fits"] = any(n in face["stickers"] for n in stickers)
+            cels[pose] = {"image": "cels/%s.png" % pose,
+                          "ground": [round(float(cell["ground"][0]) - at[0], 1), round(float(cell["ground"][1]) - at[1], 1)],
+                          "head": {"at": [round(hat[0], 1), round(hat[1], 1)], "up": h["up"], "size": h["size"]}, "face": face}
+    bank = {"tall": layout.get("tall_px"), "yaw": layout.get("yaw"), "cels": cels,
+            "face": {"image": "head.png", "anchor": [round(anchor[0], 1), round(anchor[1], 1)], "size": head_size,
+                     "stickers": stickers}}
+    (out / "bank.json").write_text(json.dumps(bank, indent=1))
+    return {"bank": str(out / "bank.json"), "cels": len(cels), "faces": sum(1 for c in cels.values() if c["face"]["fits"])}
+
+
+def _figures(sheet, what):
+    """The figures painted on [sheet] (its `painted` over its `guide`, `cells` where each guide figure is), in its cells' order:
+    [(rgba cropped, its corner on the guide)]. A piece goes to the cell whose guide figure it covers most."""
+    src = Path(sheet.get("painted", "")).expanduser()
+    if not src.exists():
+        raise SpecError("%s is not painted (%s)" % (what, src))
+    guide = Image.open(Path(sheet["guide"]).expanduser()).convert("RGB")
+    img = Image.open(src).convert("RGB")
+    if img.size != guide.size:
+        img = img.resize(guide.size, Image.LANCZOS)
+    rgb = np.asarray(img).astype(np.float32)
+    a, col, _ = _keyed(rgb, PART_SPECK)
+    g = np.asarray(guide).astype(np.float32)
+    shape = np.linalg.norm(g - np.array([255.0, 0.0, 255.0]), axis=2) > KEY_NEAR
+    cells = sheet["cells"]
+    owner = np.zeros(a.shape, np.int32)
+    for i, c in enumerate(cells):
+        x, y, w, h = [int(v) for v in c["rect"]]
+        m = np.zeros(a.shape, bool)
+        m[y:y + h, x:x + w] = shape[y:y + h, x:x + w]
+        owner[ndi.binary_dilation(m, iterations=12) & (owner == 0)] = i + 1
+    lab, n = ndi.label(a > 0.5, structure=np.ones((3, 3)))
+    mine = [np.zeros(a.shape, bool) for _ in cells]
+    for j, sl in enumerate(ndi.find_objects(lab)):
+        if sl is None:
+            continue
+        piece = lab[sl] == j + 1
+        votes = np.bincount(owner[sl][piece], minlength=len(cells) + 1)[1:]
+        if votes.max() > 0:
+            i = int(np.argmax(votes))
+        else:
+            cx = (sl[1].start + sl[1].stop) / 2.0
+            i = int(np.argmin([abs(cx - (c["rect"][0] + c["rect"][2] / 2.0)) for c in cells]))
+        mine[i][sl] |= piece
+    h, w = a.shape
+    found = []
+    for i, c in enumerate(cells):
+        if not mine[i].any():
+            raise SpecError("%s has nothing painted over its figure %d (%s)" % (what, i + 1, c.get("pose", "head")))
+        own = ndi.binary_dilation(mine[i], iterations=KEY_BAND + 1) & (a > 0.0)
+        ys, xs = np.nonzero(mine[i])
+        x0, y0 = max(0, xs.min() - PART_PAD), max(0, ys.min() - PART_PAD)
+        x1, y1 = min(w, xs.max() + PART_PAD + 1), min(h, ys.max() + PART_PAD + 1)
+        rgba = np.dstack([col, np.where(own, a, 0.0) * 255.0])[y0:y1, x0:x1]
+        found.append((np.clip(rgba + 0.5, 0, 255).astype(np.uint8), (int(x0), int(y0))))
+    return found
+
+
+def _dark(rgba):
+    """How dark each pixel of [rgba] (float) is, 0-1, nothing where it is clear."""
+    lum = (rgba[..., 0] * 0.299 + rgba[..., 1] * 0.587 + rgba[..., 2] * 0.114) / 255.0
+    return (1.0 - lum) * (rgba[..., 3] / 255.0)
+
+
+def _stickers_fit(cel, head, anchor, face, stickers, folder, size):
+    """Each sticker laid on the [cel]'s own features, from where its [face] (the head's fit) puts it: {name: [ox, oy, xx, xy, yx,
+    yy]} - where its corner lands on the cel and its two axes there. The face's features together are laid first, shifted only
+    (a painting's face may sit apart from its hat or hair, which the head's fit follows); then the mouth's stickers share one
+    fit from there, the eyes' another."""
+    groups = {}
+    shapes = {}
+    for name, st in stickers.items():
+        groups.setdefault(name.split("_")[0], []).append((name, st))
+        img = np.asarray(Image.open(folder / st["image"]).convert("RGBA")).astype(np.float32)
+        shapes[name] = img[..., 3] / 255.0
+    out = {}
+    hf = head.astype(np.float32)
+    k, t = float(face["scale"]), float(face["turn"])
+    cs, sn = math.cos(t), math.sin(t)
+    # the face's own features count, never the head's outline: that is the head's fit's
+    edge = max(2, int(round(STICK_EDGE * size / max(k, 1e-3))))
+    inner = ndi.binary_erosion(hf[..., 3] > 128, iterations=edge).astype(np.float32)
+    grow = max(1, int(round(STICK_GROW * size / max(k, 1e-3))))
+
+    def template(members):
+        # the place its stickers cover on the head, their shapes together, and the features there as the closed head shows them
+        boxes = [(st["at"][0], st["at"][1], st["at"][0] + shapes[n].shape[1], st["at"][1] + shapes[n].shape[0])
+                 for n, st in members]
+        x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+        x1, y1 = max(b[2] for b in boxes), max(b[3] for b in boxes)
+        pad = STICK_CONTEXT * max(x1 - x0, y1 - y0)
+        hx0, hy0 = max(0, int(x0 - pad)), max(0, int(y0 - pad))
+        hx1, hy1 = min(head.shape[1], int(x1 + pad)), min(head.shape[0], int(y1 + pad))
+        # what counts: its own place, a little grown; round it, far less
+        own = np.zeros((hy1 - hy0, hx1 - hx0), bool)
+        for n, st in members:
+            a = shapes[n]
+            ax, ay = st["at"]
+            own[ay - hy0:ay - hy0 + a.shape[0], ax - hx0:ax - hx0 + a.shape[1]] |= a > 0.1
+        own = ndi.binary_dilation(own, iterations=grow)
+        weight = np.where(own, 1.0, STICK_ROUND).astype(np.float32) * inner[hy0:hy1, hx0:hx1]
+        return _dark(hf[hy0:hy1, hx0:hx1]), weight, (hx0, hy0), ((x0 + x1) / 2.0, (y0 + y1) / 2.0)
+
+    templ, weight, corner, c_h = template(list(stickers.items()))
+    _, fx, fy, whole = _stick_search(cel, templ, weight, corner, c_h, anchor, face,
+                                     max(2, int(round(STICK_FACE_REACH * size))), (1.0,))
+    laid = dict(face, at=[face["at"][0] + fx, face["at"][1] + fy])
+    reach = max(2, int(round(STICK_REACH * size)))
+    for group, members in groups.items():
+        templ, weight, corner, c_h = template(members)
+        sx, dx, dy, score = _stick_search(cel, templ, weight, corner, c_h, anchor, laid, reach, STICK_STRETCH)
+        out[group + "_match"] = round(score, 3)
+        if score < STICK_LEAST:
+            continue
+        for name, st in members:
+            # head px p -> cel: at + k R (c_h - anchor + S (p - c_h)) + d
+            px, py = st["at"][0] - c_h[0], st["at"][1] - c_h[1]
+            hx, hy = c_h[0] - anchor[0] + sx * px, c_h[1] - anchor[1] + py
+            ox = laid["at"][0] + k * (cs * hx - sn * hy) + dx
+            oy = laid["at"][1] + k * (sn * hx + cs * hy) + dy
+            out[name] = [round(ox, 2), round(oy, 2), round(k * sx * cs, 5), round(k * sx * sn, 5), round(-k * sn, 5),
+                         round(k * cs, 5)]
+    out["face_match"] = round(whole, 3)
+    return out
+
+
+def _stick_search(cel, templ, weight, corner, c_h, anchor, face, reach, stretches):
+    """The stretch (of [stretches]) and shift (up to [reach] px) that lay [templ] (darkness, [weight] how much each pixel counts;
+    its corner at [corner] on the head) on the [cel]'s own features best, from where the [face] puts it: (stretch, dx, dy,
+    match) - match a weighted correlation."""
+    cf = cel.astype(np.float32)
+    dark = _dark(cf)
+    ch, cw = dark.shape
+    k, t = float(face["scale"]), float(face["turn"])
+    cs, sn = math.cos(t), math.sin(t)
+    best = (1.0, 0, 0, -2.0)
+    for sx in stretches:
+        # cel -> head (inverse of p_c = at + k R (c_h - anchor + S (p_h - c_h))), then into the template's own pixels
+        a11, a12, a21, a22 = cs / (k * sx), sn / (k * sx), -sn / k, cs / k
+        b1 = c_h[0] - corner[0] + (anchor[0] - c_h[0]) / sx - a11 * face["at"][0] - a12 * face["at"][1]
+        b2 = anchor[1] - corner[1] - a21 * face["at"][0] - a22 * face["at"][1]
+        tt = np.asarray(Image.fromarray(templ.astype(np.float32), mode="F").transform(
+            (cw, ch), Image.AFFINE, (a11, a12, b1, a21, a22, b2), resample=Image.BILINEAR))
+        ww = np.asarray(Image.fromarray(weight.astype(np.float32), mode="F").transform(
+            (cw, ch), Image.AFFINE, (a11, a12, b1, a21, a22, b2), resample=Image.BILINEAR))
+        ys, xs = np.nonzero(ww > 0.01)
+        if len(xs) == 0:
+            continue
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        tw, wt = tt[y0:y1, x0:x1], ww[y0:y1, x0:x1]
+        sw = wt.sum()
+        tm = (tw * wt).sum() / sw
+        td = (tw - tm) * wt
+        tn = math.sqrt(max(((tw - tm) ** 2 * wt).sum(), 1e-9))
+        for dy in range(-reach, reach + 1):
+            for dx in range(-reach, reach + 1):
+                if y0 + dy < 0 or x0 + dx < 0 or y1 + dy > ch or x1 + dx > cw:
+                    continue
+                cwin = dark[y0 + dy:y1 + dy, x0 + dx:x1 + dx]
+                cm = (cwin * wt).sum() / sw
+                cn = math.sqrt(max(((cwin - cm) ** 2 * wt).sum(), 1e-9))
+                score = float((td * (cwin - cm)).sum() / (tn * cn))
+                if score > best[3]:
+                    best = (sx, dx, dy, score)
+    return best
+
+
+def _face_fit(cel, head, anchor, at, k0, turn0, size):
+    """Where the [head] (its middle at [anchor]) lies on the [cel] whose own head the guide puts at [at], [k0] times as big and
+    turned [turn0] radians: {at, scale, turn, error, fits} - the anchor's place on the cel."""
+    reach = max(2, int(round(FACE_REACH * size)))
+    cf = cel.astype(np.float32)
+    ch, cw = cel.shape[:2]
+    best = None
+    for s in FACE_SCALES:
+        k = k0 * s
+        # the head scaled and turned about its anchor onto the cel's pixels, its anchor on [at]
+        c, sn = math.cos(turn0), math.sin(turn0)
+        # cel -> head: p_h = anchor + R(-turn) (p_c - at) / k
+        a11, a12 = c / k, sn / k
+        a21, a22 = -sn / k, c / k
+        b1 = anchor[0] - a11 * at[0] - a12 * at[1]
+        b2 = anchor[1] - a21 * at[0] - a22 * at[1]
+        laid = np.asarray(Image.fromarray(head).transform((cw, ch), Image.AFFINE, (a11, a12, b1, a21, a22, b2),
+                                                          resample=Image.BILINEAR)).astype(np.float32)
+        ys, xs = np.nonzero(laid[..., 3] > 128)
+        if len(xs) == 0:
+            continue
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        piece = laid[y0:y1, x0:x1]
+        pa = piece[..., 3:4] / 255.0
+        for dy in range(-reach, reach + 1):
+            for dx in range(-reach, reach + 1):
+                if y0 + dy < 0 or x0 + dx < 0 or y1 + dy > ch or x1 + dx > cw:
+                    continue
+                v = cf[y0 + dy:y1 + dy:2, x0 + dx:x1 + dx:2]
+                p = piece[::2, ::2]
+                ap = pa[::2, ::2]
+                av = v[..., 3:4] / 255.0
+                e = float((np.abs(v[..., :3] * av - p[..., :3] * ap) * ap).sum() / max(ap.sum(), 1.0) / 3.0
+                          + np.abs(av - ap).mean() * 255.0)
+                if best is None or e < best[0]:
+                    best = (e, k, dx, dy)
+    if best is None:
+        return {"at": [round(at[0], 1), round(at[1], 1)], "scale": round(k0, 4), "turn": round(turn0, 4), "error": 255.0,
+                "fits": False}
+    e, k, dx, dy = best
+    return {"at": [round(at[0] + dx, 1), round(at[1] + dy, 1)], "scale": round(k, 4), "turn": round(turn0, 4),
+            "error": round(e, 2), "fits": e <= FACE_MOST}
 
 
 # --- build -------------------------------------------------------------------------------------------------------------

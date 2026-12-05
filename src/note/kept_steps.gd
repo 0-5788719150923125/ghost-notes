@@ -332,8 +332,8 @@ func restore(step: String, i: int) -> String:
 	return _write_records(all)
 
 
-## Every step's versions, newest first, for a list to put one back from: `[{at, said, key: [step, i]}]`, [param
-## name_of] (`(step) -> String`) naming a step as its card does.
+## Every step's versions, newest first, for a list to put one back from: `[{at, said, key: [step, i], id}]` - `id` the version's
+## own (`step/vNNN`), the same while older ones go - [param name_of] (`(step) -> String`) naming a step as its card does.
 func step_versions(name_of := Callable()) -> Array:
 	var out: Array = []
 	# (every step with a record - what keeps its versions - whether or not the plan lists it now)
@@ -344,7 +344,7 @@ func step_versions(name_of := Callable()) -> Array:
 			var v: Dictionary = vs[i]
 			var by := String(v.get("by", ""))
 			var who := "yours" if by == "hand" else ("made by the %s" % by if not by.is_empty() and by != "code" else "as it was")
-			out.append({"at": float(v.get("at", 0)), "key": [s, i],
+			out.append({"at": float(v.get("at", 0)), "key": [s, i], "id": "%s/%s" % [s, String(v.get("dir", ""))],
 				"said": "%s, %s" % [String(name_of.call(s)) if name_of.is_valid() else s, who]})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["at"]) > float(b["at"]))
 	return out

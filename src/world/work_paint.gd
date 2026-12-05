@@ -24,6 +24,10 @@ class_name WorkPaint
 ## what its members answer (the designs and the picture they copy, [method Work.painting]; the paces a show tunes, [method
 ## Work.tuned]; a breath on a worker, [method Work.breathe]; a vessel's water, the physics'), never a format's.
 
+## The words said of it, each a part of rules/table/work_paint.yaml: WORDS + its name.
+const WORDS := "table/work_paint."
+## The brush each element of a design is timed for, as the set's parts say it ([method report]): millimeters across.
+const SAID_BRUSH := 6.0
 ## The skin's composed pictures, pixels a millimeter.
 const CANVAS_PX := Skins.PX_MM
 
@@ -828,7 +832,7 @@ func work_said_of(act: Dictionary, t0: float, t1: float) -> PackedStringArray:
 	var out := said(act, t0, t1)
 	var left := unpainted()
 	if not left.is_empty() and out.size() > 0:
-		out.append("No act lays these elements yet: %s." % ", ".join(Array(left).map(func(x: String) -> String: return "\"%s\"" % x)))
+		out.append(Rules.say(WORDS + "unpainted", {"ids": ", ".join(Array(left).map(func(x: String) -> String: return "\"%s\"" % x))}))
 	return out
 
 
@@ -848,7 +852,7 @@ func work_resolved(track: Dictionary) -> String:
 	if String(track["law"]) != "paint":
 		return ""
 	if String(track.get("_ch", "")).begins_with("g"):
-		return "a part's copies paint nothing together: name one (\"%s 1\")" % String(track.get("part", ""))
+		return Rules.say(WORDS + "fault_copies", {"part": String(track.get("part", ""))})
 	return resolve(track)
 
 
@@ -1265,14 +1269,13 @@ func resolve(tr: Dictionary) -> String:
 		for s: Variant in skins:
 			have.append(String((s as Dictionary)["name"])
 				+ ("/" + String((s as Dictionary)["part"]) if not String((s as Dictionary)["part"]).is_empty() else ""))
-		return "nothing called \"%s\" has a surface to paint (%s)" \
-			% [on, ", ".join(have) if not have.is_empty() else "no part on this table has a `skin`"]
+		return Rules.say(WORDS + "fault_no_surface", {"on": on, "surfaces": ", ".join(have)})
 	tr["_skin"] = si
 	var design: Dictionary = (skins[si] as Dictionary)["design"]
 	# A surface with no design has nothing to paint, and the act is told so rather than pressing its tool into the bare surface
 	if (design.get("elements", []) as Array).is_empty():
 		tr["paint"] = []
-		return "\"%s\" has no design yet, so there is nothing on it to paint (its design is made before the acts, in `skin.json`)" % on
+		return Rules.say(WORDS + "fault_no_design", {"on": on})
 	var kept: Array = []
 	var missing := PackedStringArray()
 	for id: Variant in tr.get("paint", []):
@@ -1282,8 +1285,9 @@ func resolve(tr: Dictionary) -> String:
 			kept.append(String(id))
 	tr["paint"] = kept
 	if not missing.is_empty():
-		work.notes.append("paint on \"%s\": no element called %s in its design" % [on, ", ".join(Array(missing).map(func(m: String) -> String: return "\"%s\"" % m))])
-	return "" if not kept.is_empty() else "it names no element of \"%s\"'s design (%s)" % [on, ", ".join(_ids(si))]
+		work.notes.append(Rules.say(WORDS + "fault_no_element", {"on": on,
+			"ids": ", ".join(Array(missing).map(func(m: String) -> String: return "\"%s\"" % m))}))
+	return "" if not kept.is_empty() else Rules.say(WORDS + "fault_no_elements", {"on": on, "ids": ", ".join(_ids(si))})
 
 
 func _ids(si: int) -> PackedStringArray:
@@ -6566,25 +6570,24 @@ func report() -> PackedStringArray:
 		var nm := String(sd["name"]) + ("/" + String(sd["part"]) if not String(sd["part"]).is_empty() else "")
 		var els: Array = (sd["design"] as Dictionary).get("elements", [])
 		if els.is_empty():
-			out.append("- \"%s\" has a surface to paint (its front, %d x %d mm), and no design for it yet"
-				% [nm, roundi((sd["frame"] as Vector2).x), roundi((sd["frame"] as Vector2).y)])
+			out.append(Rules.say(WORDS + "surface_bare", {"name": nm, "across": roundi((sd["frame"] as Vector2).x),
+				"down": roundi((sd["frame"] as Vector2).y)}))
 			continue
-		out.append("- \"%s\" has a surface to paint (`paint` with `on`: \"%s\"), and its design, %d elements in the order they go on:" % [nm, nm, els.size()])
+		out.append(Rules.say(WORDS + "surface", {"name": nm, "n": els.size()}))
 		for e: Variant in els:
 			var ed: Dictionary = e
 			var r := Skins.bounds(ed, sd["frame"])
-			var line := "    \"%s\" (%s): a %s in %s, %s, %d x %d mm" \
-				% [ed["id"], ed["stage"] if not String(ed["stage"]).is_empty() else "-", ed["kind"],
-				ed["paint"], ed["finish"], roundi(r.size.x), roundi(r.size.y)]
+			var line := Rules.say(WORDS + "element", {"id": ed["id"], "stage": String(ed["stage"]), "kind": ed["kind"],
+				"paint": ed["paint"], "finish": ed["finish"], "w": roundi(r.size.x), "h": roundi(r.size.y)})
 			for m: Variant in ["brush", "sponge", "tool"]:
 				var manner := Skins.manner_of(ed, m)
-				var made := _made_for(si, ed, manner, 6.0 if m == "brush"
+				var made := _made_for(si, ed, manner, SAID_BRUSH if m == "brush"
 					else (Skins.width_for(m, 24.0, manner) if m == "sponge" else 20.0))
-				line += "; %s %ds" \
-					% [{"brush": "a 6 mm brush", "sponge": "a sponge", "tool": "a puff"}[m]
-					if not manner in ["line", "dab", "place"] else manner,
-					roundi(float((made["program"] as Dictionary)["natural"]))]
-				if manner in ["line", "dab", "place"]:
+				# (...a manner of its own - a line, a dab, a stone placed - is said by its name, and no other tool lays it)
+				var own := manner in ["line", "dab", "place"]
+				line += Rules.say(WORDS + "element_tool", {"secs": roundi(float((made["program"] as Dictionary)["natural"])),
+					"tool": manner if own else Rules.say(WORDS + "tool_" + String(m), {"mm": roundi(SAID_BRUSH)})})
+				if own:
 					break
 			out.append(line)
 	for ti in work.things.size():
@@ -6597,8 +6600,8 @@ func report() -> PackedStringArray:
 				var mat := (mi as MeshInstance3D).material_override as ShaderMaterial
 				if mat != null and mat.has_meta("tuft"):
 					var tf: Dictionary = mat.get_meta("tuft")
-					out.append("- %s is a %s brush, %.0f mm across: it paints"
-						% [work._part_label(int(w)), String(tf["kind"]), float(tf["mm"])])
+					out.append(Rules.say(WORDS + "brush", {"part": work._part_label(int(w)), "kind": String(tf["kind"]),
+						"mm": "%.0f" % float(tf["mm"])}))
 					tufted = true
 					break
 			if tufted:
@@ -6619,12 +6622,12 @@ func said(act: Dictionary, t0: float, t1: float) -> PackedStringArray:
 		for p: Variant in plan["phases"]:
 			var pd: Dictionary = p
 			if String(pd["kind"]) == "el":
-				bits.append("\"%s\" %s in %.0f s"
-					% [pd["el"], {"paint": "laid", "blend": "blended", "sweep": "swept"}.get(String(pd["role"]), ""),
-					float(pd["b"]) - float(pd["a"])])
+				var done := Rules.say(WORDS + "done_" + String(pd["role"]))
+				bits.append(Rules.say(WORDS + "said_element", {"id": pd["el"], "done": done,
+					"secs": "%.0f" % (float(pd["b"]) - float(pd["a"]))}))
 		var natural := float(plan["natural"])
-		out.append("it paints: %s - %.0f s at a hand's own pace%s" % [", ".join(bits), natural,
-			(" (hurried into %.0f s)" % (t1 - t0)) if t1 - t0 < natural * 0.95 else ""])
+		out.append(Rules.say(WORDS + "said", {"elements": ", ".join(bits), "natural": "%.0f" % natural,
+			"hurried": "%.0f" % (t1 - t0) if t1 - t0 < natural * 0.95 else ""}))
 	return out
 
 

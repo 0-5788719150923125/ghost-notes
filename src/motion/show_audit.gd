@@ -1,14 +1,17 @@
 extends RefCounted
 class_name ShowAudit
 
-## ShowAudit - what must always hold of the things a show moves, checked over its frames: nothing passes into another thing or
-## comes up against the eye, nothing in view moves too fast, jerks, whips back and forth, pops in or out or jumps, nothing held is
-## frozen, and no two things of one kind move as one. Each kind of wrong is a row ([constant RULES]) with what it allows; each is
-## said once for every stretch it goes on for, with its worst and when ([method findings], [method report]).
+## ShowAudit - what must always hold of the things a show moves, checked over its frames: nothing passes into another thing, sinks
+## into the ground it stands on (the floor, a table's top) or comes up against the eye, nothing in view moves too fast, jerks,
+## whips back and forth, pops in or out or jumps, nothing held is frozen, and no two things of one kind move as one. Each kind of
+## wrong is a row ([constant RULES]) with what it allows; each is said once for every stretch it goes on for, with its worst and
+## when ([method findings], [method report]).
 ##
 ## Pure: frames in, findings out, no nodes ([RigSamples] samples a mounted format; a probe drives a show over its time). A frame
 ## is `{t, eye: {xf, near, fov (vertical degrees), aspect}, things: {key: {kind, xf (world), box (AABB in its own space), held,
-## shown, parts}}}`, handed in order of time to [method add]. `parts` (each `{xf (in the thing's space), box (in the part's own),
+## shown, parts, ground}}, surfaces: [{name, y, outline, thick}]}`, handed in order of time to [method add]: `surfaces` the ground
+## in the world (each top's height, the outline it holds - empty, everywhere - and how deep it is), a thing marked `ground` (a
+## room) never sunk in it. `parts` (each `{xf (in the thing's space), box (in the part's own),
 ## round, soft, bends}`) are what `through` and `eye` measure where a thing has them - a round part as the ball inside its box,
 ## two soft parts (fur) giving to each other, and a part that bends (a brush's hairs) giving to anything - else the thing's box. A
 ## frame with no eye has everything in view.
@@ -22,6 +25,8 @@ class_name ShowAudit
 const RULES := {
 	"through": {"label": "Through", "unit": "cm", "seen": false, "allow": 0.004,
 		"blurb": "Two things inside each other deeper than 4 mm: a few millimeters at a touch reads as contact, more as one passing into the other."},
+	"sunk": {"label": "Sunk", "unit": "cm", "seen": false, "allow": 0.004,
+		"blurb": "A thing inside the floor or a table's top deeper than 4 mm: what stands on a surface rests on it, so more reads as one pushed into it."},
 	"eye": {"label": "At the eye", "unit": "cm", "seen": true, "clear": 0.15,
 		"blurb": "A thing in view whose nearest surface comes within 15 cm of the eye: that close it fills the frame and the near plane cuts it open."},
 	"speed": {"label": "Too fast", "unit": "m/s", "seen": true, "most": 1.5,
@@ -92,6 +97,7 @@ func add(frame: Dictionary) -> void:
 		_motion(String(k), t, now)
 	_unison(t, now)
 	_through(t, now)
+	_sunk(t, now, frame.get("surfaces", []) if frame.get("surfaces") is Array else [])
 	_eye(t, eye, now)
 	_was = now
 	_first = false
@@ -149,8 +155,12 @@ func report() -> String:
 				else "",
 			"" if bool(f["seen"]) else " (never in view)"])
 	for b: Variant in built():
-		lines.append("  AUDIT as built: %s, %.1f cm into each other"
-			% [", ".join((b as Dictionary)["things"]), float((b as Dictionary)["depth"])])
+		var pair: PackedStringArray = (b as Dictionary)["things"]
+		if pair.size() == 2 and pair[1].begins_with("@"):
+			lines.append("  AUDIT as built: %s, %.1f cm into %s"
+				% [pair[0], float((b as Dictionary)["depth"]), pair[1].substr(1)])
+		else:
+			lines.append("  AUDIT as built: %s, %.1f cm into each other" % [", ".join(pair), float((b as Dictionary)["depth"])])
 	for rule: Variant in RULES:
 		if _peaks.has(rule):
 			var pk: Dictionary = _peaks[rule]
@@ -161,6 +171,8 @@ func report() -> String:
 					amt = "%.1f cm from the eye" % (float(Registry.field(RULES, "eye", "clear", 0.0)) * 100.0 - v)
 				"through":
 					amt = "%.1f cm into each other past as built" % v
+				"sunk":
+					amt = "%.1f cm into the ground past as built" % v
 			lines.append("  AUDIT nearest  %-8s %s at %.2f (%s)"
 				% [rule, amt, float(pk["t"]), ", ".join(PackedStringArray(pk["things"]))])
 	if said.is_empty():
@@ -203,6 +215,7 @@ func _derive(d: Dictionary, eye: Dictionary) -> Dictionary:
 		lo = lo.min(c)
 		hi = hi.max(c)
 	return {"kind": String(d.get("kind", "")), "xf": xf, "box": box, "held": bool(d.get("held", false)), "shown": shown,
+		"ground": bool(d.get("ground", false)),
 		"parts": parts, "middle": xf * box.get_center(), "corners": corners, "aabb": AABB(lo, hi - lo),
 		"view": shown and _in_view(eye, corners, true), "front": shown and _in_view(eye, corners, false)}
 
@@ -496,6 +509,68 @@ func _through(t: float, now: Dictionary) -> void:
 			if depth > maxf(was, 0.0) + allow:
 				_note("through", [a, b], t, depth * 100.0, bool(da["view"]) or bool(db["view"]),
 					"" if was <= allow else "%.1f cm as built" % (was * 100.0))
+
+
+## `sunk`: every thing shown, how deep it is in each of [param surfaces] - a part counted where a corner of it is over the
+## surface's outline and below its top, and the part reaches above the surface's underside - measured again only where it moved.
+## A thing as deep the first time it is seen is as built ([method built]), found only where it goes deeper.
+func _sunk(t: float, now: Dictionary, surfaces: Array) -> void:
+	if surfaces.is_empty():
+		return
+	var allow := float(Registry.field(RULES, "sunk", "allow", 0.0))
+	for k: Variant in now:
+		var d: Dictionary = now[k]
+		if not bool(d["shown"]) or bool(d["ground"]):
+			continue
+		for si in surfaces.size():
+			var sf: Dictionary = surfaces[si]
+			var name := String(sf.get("name", "the ground %d" % si))
+			var key := String(k) + "|@" + name
+			var depth := 0.0
+			if _depth.has(key) and not _moved(String(k), d):
+				depth = float(_depth[key])
+			elif (d["aabb"] as AABB).position.y < float(sf["y"]):
+				depth = _sunk_depth(d, sf)
+			_depth[key] = depth
+			if not _built.has(key):
+				_built[key] = depth
+			var was := float(_built[key])
+			if depth > 0.0:
+				_peak("sunk", [k, name], t, (depth - maxf(was, 0.0)) * 100.0, bool(d["view"]))
+			if depth > maxf(was, 0.0) + allow:
+				_note("sunk", [k, name], t, depth * 100.0, bool(d["view"]),
+					"%.1f cm into %s" % [depth * 100.0, name] + ("" if was <= allow else ", %.1f cm as built" % (was * 100.0)))
+
+
+## How deep thing [param d]'s parts reach into surface [param sf] (m), 0 for none.
+static func _sunk_depth(d: Dictionary, sf: Dictionary) -> float:
+	var y := float(sf["y"])
+	var under := y - float(sf.get("thick", INF))
+	var o: PackedVector2Array = sf.get("outline", PackedVector2Array())
+	var deepest := 0.0
+	for p: Variant in _placed(d):
+		var c: Vector3 = p["c"]
+		var corners: Array[Vector3] = []
+		if bool(p["round"]):
+			corners.append(c - Vector3(0.0, float(p["r"]), 0.0))
+		else:
+			var axes: Array = p["axes"]
+			var half: Vector3 = p["half"]
+			for i in 8:
+				corners.append(c + (axes[0] as Vector3) * half.x * (1.0 if i & 1 else -1.0)
+					+ (axes[1] as Vector3) * half.y * (1.0 if i & 2 else -1.0)
+					+ (axes[2] as Vector3) * half.z * (1.0 if i & 4 else -1.0))
+		var high := -INF
+		for q in corners:
+			high = maxf(high, q.y)
+		if bool(p["round"]):
+			high = c.y + float(p["r"])
+		if high <= under:
+			continue
+		for q in corners:
+			if q.y < y and (o.size() < 3 or KeepOut.inside(o, Vector2(q.x, q.z))):
+				deepest = maxf(deepest, y - q.y)
+	return deepest
 
 
 ## Whether thing [param k] ([param d] now) stands otherwise than it did the frame before.

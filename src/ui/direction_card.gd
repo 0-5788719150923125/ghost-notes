@@ -19,6 +19,8 @@ const KEY := Direction.KEY
 var _field: TextField
 var _refine_btn: Button
 var _status: Label
+# what is wrong with the direction as written (too long for an agent), shown until it is put right
+var _problem: Label
 var _workspace: Object = null
 var _note_path := ""
 var _folder := ""
@@ -61,6 +63,12 @@ func _init() -> void:
 	_status.modulate = Color(1, 1, 1, 0.7)
 	_status.visible = false
 	add_child(_status)
+	_problem = Label.new()
+	_problem.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_problem.add_theme_font_size_override("font_size", 12)
+	_problem.add_theme_color_override("font_color", Color(1.0, 0.55, 0.5))
+	_problem.visible = false
+	add_child(_problem)
 
 
 func _ready() -> void:
@@ -134,6 +142,7 @@ func capture() -> Dictionary:
 func apply(block: Dictionary) -> void:
 	if block.has("text") and not _field.editing() and _field.text != String(block["text"]):
 		_field.text = String(block["text"])
+	_judge()
 	# who refined it, where a note kept that on the card: the conversation's first pick
 	var c := chat()
 	if c.pick.is_empty() and not String(block.get("writer", "")).is_empty():
@@ -143,8 +152,18 @@ func apply(block: Dictionary) -> void:
 
 ## The panel told of a change, so the note keeps it.
 func _touch() -> void:
+	_judge()
 	if _workspace != null and is_instance_valid(_workspace) and _workspace.has_method("touch"):
 		_workspace.call("touch")
+
+
+# The direction's problem said on the card while there is one ([method Direction.problem]), and logged as it appears.
+func _judge() -> void:
+	var said := Direction.problem(_field.text)
+	if said != _problem.text and not said.is_empty():
+		StatusLog.say("Direction", said)
+	_problem.text = said
+	_problem.visible = not said.is_empty()
 
 
 ## The note's words as the panel holds them now (its frontmatter aside), and its title: the workspace's, else its file's.

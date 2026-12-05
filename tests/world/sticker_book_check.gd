@@ -5,12 +5,16 @@ extends SceneTree
 ##
 ## - THE LEDGER: a page names a set; a new set, or someone drawn for the first time, comes with its looks, and after that by name
 ##   alone (control: the same page with the looks left out is refused, and nothing happened); the camera is close on one of the
-##   cast or nobody; a crowd is refused; a pose said in words is kept as words, a row's by its key; only effects that are rows are
-##   kept.
-## - THE GATHER: each set, character, pose (but standing, which the model is) and thing listed once, and each character's speaking
-##   drawing ([constant StickerPoses.SPEAK]) as they are first drawn, a character's looks its
-##   figure's where its picture gave none; a page says its set and its cast by name. Control: a painted page (looks alone) gathers
-##   as it did.
+##   cast or nobody; a crowd is refused; a pose is a stand-in's by its key in any case (`Explain Both`), one there is none of kept
+##   as none (the picture tool refuses it, game_tools_check); only effects that are rows are kept.
+## - THE GATHER: each set, character and thing listed once, a character's looks its figure's where its picture gave none, and no
+##   sticker poses: each character's poses are its bank's; a page says its set and its cast by name. Control: a painted page
+##   (looks alone) gathers as it did.
+## - THE BANK: a character whose night says where its poses are (`poses_K.json`) is drawn by its puppet ([CelPuppet]) in the pose
+##   its page gives, the nearest it has where its bank lacks it, its feet on the page's ground; on a page close on someone the
+##   game master plays, its mouth moves with the game master's words (control: on the whole page it stays shut); it blinks now and
+##   then, the same at the same moment. Control: a character with no bank is drawn as its model.
+## - A NIGHT MADE BEFORE BANKS (its own sticker poses, gathered as they were) lays out and talks as it did:
 ## - THE LAYOUT: one character stands to one side of the middle facing into the frame; two face each other, the left one facing
 ##   right; a frame never leaves its set and is the show's frame's shape; a page after another on its set stands where it stood
 ##   unless told `where` (control: a page told `where: right` stands right); a close page frames tighter than a wide one; a close
@@ -64,6 +68,7 @@ func _run() -> void:
 	_angles()
 	_library()
 	_talk()
+	_bank()
 	_opening()
 	Files.remove_tree(ROOT)
 	print("sticker_book_check: ", "ok" if fails == 0 else "%d failed" % fails)
@@ -88,10 +93,13 @@ func _ledger() -> void:
 		and String(e.get("where", "")) == "left", "its set, close and where are kept")
 	_check(e.get("fx", []) == ["lines"], "only effects that are rows, once: %s" % str(e.get("fx", [])))
 	_check(String(((e.get("cast", [{}]) as Array)[0] as Dictionary).get("pose", "")) == "point", "a row's pose by its key")
-	var again := g.page({"set": "the yard", "cast": [{"who": "bea", "pose": "doing a little dance"}]})
+	var again := g.page({"set": "the yard", "cast": [{"who": "bea", "pose": "Explain Both"}]})
 	_check(bool(again["ok"]), "named again, a set and a character need nothing more: %s" % again.get("words", ""))
-	_check(String(((again["event"] as Dictionary)["cast"] as Array)[0]["pose"]) == "own:doing a little dance",
-		"a pose in words is kept as words")
+	_check(String(((again["event"] as Dictionary)["cast"] as Array)[0]["pose"]) == "explain_both",
+		"a stand-in's pose by its key, in any case")
+	var danced := g.page({"set": "the yard", "cast": [{"who": "bea", "pose": "doing a little dance"}]})
+	_check(String(((danced["event"] as Dictionary)["cast"] as Array)[0]["pose"]) == "",
+		"control: a pose there is none of is kept as none")
 	_check(not (again["event"] as Dictionary).has("set_looks"), "a set already drawn is not drawn again")
 	_check(not bool(g.page({"set": "The Yard", "cast": [{"who": "Bea"}], "close": "Milo"})["ok"]),
 		"the camera is close only on one of the cast")
@@ -112,10 +120,10 @@ func _events() -> Array:
 	g.place("Milo", [0, 0], "a short man in a hat")
 	g.page({"set": "The Yard", "looks": "a muddy yard",
 		"cast": [{"who": "Milo", "pose": "stand"}, {"who": "Bea", "pose": "point", "looks": "a tall woman", "height": 180}]})
-	g.page({"set": "The Yard", "cast": [{"who": "Milo", "pose": "shock"}, {"who": "Bea", "pose": "point"}], "fx": ["shake"]})
-	g.page({"set": "The Yard", "cast": [{"who": "Milo", "pose": "face_shock"}], "close": "Milo"})
+	g.page({"set": "The Yard", "cast": [{"who": "Milo", "pose": "recoil"}, {"who": "Bea", "pose": "point"}], "fx": ["shake"]})
+	g.page({"set": "The Yard", "cast": [{"who": "Milo", "pose": "recoil"}], "close": "Milo"})
 	g.page({"set": "The Barn", "looks": "a dark barn",
-		"cast": [{"thing": "A Cake", "looks": "a cake", "height": 30}, {"who": "Bea", "pose": "cheer"}]})
+		"cast": [{"thing": "A Cake", "looks": "a cake", "height": 30}, {"who": "Bea", "pose": "wave"}]})
 	g.page({"set": "The Yard", "where": "right", "cast": [{"who": "Bea", "pose": "stand"}]})
 	g.picture("Old", "a painted page", [])
 	return g.events
@@ -129,9 +137,8 @@ func _gather() -> void:
 	var milo: Dictionary = (b["cast"] as Array)[0]
 	_check(String(milo["looks"]) == "a short man in a hat", "a character's looks its figure's where its picture gave none")
 	_check(is_equal_approx(float(((b["cast"] as Array)[1] as Dictionary)["height"]), 180.0), "a height kept")
-	var poses: Array = (b["poses"] as Array).map(func(q: Dictionary) -> String: return "%s/%s" % [q["who"], q["pose"]])
-	_check(poses == ["Milo/speak", "Bea/speak", "Bea/point", "Milo/shock", "Milo/face_shock", "Bea/cheer"],
-		"each pose once, standing none, each character's speaking drawing as they are first drawn: %s" % str(poses))
+	_check((b["poses"] as Array).is_empty(), "no sticker poses: each character's are its bank's (%s)" % str(b["poses"]))
+	_check(String(((b["pages"] as Array)[1] as Dictionary)["cast"][0]["pose"]) == "recoil", "a page says each pose by its key")
 	_check((b["things"] as Array).size() == 1 and float((b["things"][0] as Dictionary)["height"]) == 30.0, "each thing once")
 	var pages: Array = b["pages"]
 	_check(pages.size() == 6 and String((pages[0] as Dictionary)["set"]) == "The Yard"
@@ -150,8 +157,14 @@ func _sticker(file: String, cw: int, ch: int, w: int, h: int) -> void:
 	img.save_png(ProjectSettings.globalize_path(ROOT).path_join(file))
 
 
-func _book(aspect: float, extra := []) -> StickerBook:
+## The night's book: as a night gathers now, or [param old] as one made before banks did, with its own sticker poses (each
+## character's speaking drawing, Bea pointing, Milo's close shocked face on the third page).
+func _book(aspect: float, extra := [], old := false) -> StickerBook:
 	var b := GameBoard.gather(_events() + extra, PackedStringArray(["Dell", "Bea"]), {}, {})
+	if old:
+		b["poses"] = [{"who": "Milo", "pose": StickerPoses.SPEAK}, {"who": "Bea", "pose": StickerPoses.SPEAK},
+			{"who": "Bea", "pose": "point"}, {"who": "Milo", "pose": "face_shock"}]
+		((b["pages"] as Array)[2] as Dictionary)["cast"][0]["pose"] = "face_shock"
 	var dir := ProjectSettings.globalize_path(ROOT)
 	for i in (b["sets"] as Array).size():
 		var img := Image.create(1536, 1024, false, Image.FORMAT_RGBA8)
@@ -174,7 +187,7 @@ func _talk() -> void:
 		"cast": [{"who": "Milo", "pose": "stand"}, {"who": "Bea", "pose": "stand"}], "fx": []}
 	var close := {"id": 902, "kind": "picture", "name": "", "set": "The Yard", "cast": [{"who": "Milo", "pose": "stand"}],
 		"close": "Milo", "fx": []}
-	var book := _book(16.0 / 9.0, [scene, close])
+	var book := _book(16.0 / 9.0, [scene, close], true)
 	# ...the six pages of the night, then these two
 	var at := 6
 	var l := book.layout(at)
@@ -232,7 +245,7 @@ func _inside(f: Rect2, wide: float) -> bool:
 
 
 func _layout() -> void:
-	var book := _book(16.0 / 9.0)
+	var book := _book(16.0 / 9.0, [], true)
 	var l0 := book.layout(0)
 	var ms: Array = l0["members"]
 	_check(ms.size() == 2, "two on the first page")
@@ -369,6 +382,7 @@ func _angles() -> void:
 func _library() -> void:
 	Library.root = ROOT.path_join("library")
 	var dir := ProjectSettings.globalize_path(ROOT)
+	_sticker("pose_1.png", 400, 600, 220, 520)
 	_check(StickerLibrary.keep_character("Bea", "a tall woman", 180.0, dir.path_join("model_2.png"), "",
 		{"point": dir.path_join("pose_1.png")}).is_empty(), "a character is kept")
 	_check(StickerLibrary.find("model", "bea", "a tall woman").get("by", "") == "library", "found by name and looks")
@@ -394,6 +408,76 @@ func _library() -> void:
 	shelf.thumbs.settle()
 	_check(shelf.picture("cast:Bea") is Image, "its pictures are read, small, off the app's thread")
 	Library.root = Library.ROOT
+
+
+## THE BANK: Milo's poses from a bank made here (standing and pointing, its open mouth and shut eyes), Bea with none.
+func _bank() -> void:
+	var dir := ProjectSettings.globalize_path(ROOT)
+	var bank := dir.path_join("bank").path_join(PoseBank.DIR)
+	DirAccess.make_dir_recursive_absolute(bank.path_join("cels"))
+	for f: Array in [["cels/stand.png", 40, 100], ["cels/point.png", 70, 100], ["mouth_open.png", 6, 4], ["eyes_shut.png", 8, 3]]:
+		var img := Image.create(int(f[1]), int(f[2]), false, Image.FORMAT_RGBA8)
+		img.fill(Color(0.6, 0.4, 0.3))
+		img.save_png(bank.path_join(String(f[0])))
+	var face := {"at": [20, 15], "scale": 0.5, "turn": 0.0, "fits": true}
+	Files.write_json(bank.path_join(PoseBank.FILE), {"tall": 90, "cels": {
+		"stand": {"image": "cels/stand.png", "ground": [20, 95], "head": {"at": [20, 15], "up": [0, -1], "size": 10},
+			"face": face},
+		"point": {"image": "cels/point.png", "ground": [30, 95], "head": {"at": [30, 15], "up": [0, -1], "size": 10},
+			"face": face}},
+		"face": {"anchor": [10, 10], "stickers": {"mouth_open": {"image": "mouth_open.png", "at": [7, 14]},
+			"eyes_shut": {"image": "eyes_shut.png", "at": [6, 8]}}}})
+	Files.write_json(dir.path_join("poses_1.json"), {"bank": bank, "poses": ["stand", "point"]})
+	var words: Array = [{"text": "aa", "t0": 24.0, "t1": 26.0, "speaker": "Dell"}]
+	var phones: Array = []
+	var t := 24.0
+	while t < 25.99:
+		phones.append({"p": "a", "t0": t, "t1": t + 0.25})
+		t += 0.25
+	var speech := Speech.new()
+	speech.take(words, phones)
+	var book := _book(16.0 / 9.0)
+	book.speech = speech
+	var milo := {}
+	var bea := {}
+	for d: Variant in book.layout(0)["members"]:
+		if String((d as Dictionary)["key"]) == "who:milo":
+			milo = d
+		if String((d as Dictionary)["key"]) == "who:bea":
+			bea = d
+	_check(String(milo.get("cel", "")) == "stand" and int(milo.get("bank", -1)) == 0,
+		"a character with a bank stands in its painting of the pose: %s" % str(milo.get("cel", "")))
+	_check(String(bea.get("cel", "")) == "" and String(bea.get("sticker", "")) == "model:2",
+		"control: a character with no bank is drawn as its model")
+	var recoiling: Dictionary = (book.layout(1)["members"] as Array)[0]
+	_check(String(recoiling.get("cel", "")) == "stand", "a pose its bank lacks shows the nearest it has (%s)"
+		% String(recoiling.get("cel", "")))
+	book.pose_at(1.0, 0, 0.5, -1, 0.0, 30.0)
+	var pup: CelPuppet = book._new._puppets.get("who:milo")
+	_check(pup != null and pup.node.visible and not (book._new._members["who:milo"] as Sprite2D).visible,
+		"it is drawn by its puppet, never as a sticker")
+	if pup == null:
+		return
+	var cel: Sprite2D = pup.node.get_node("Turn/Cel")
+	_check(cel.texture == pup.bank.texture("cels/stand.png"), "its painting of standing")
+	var r: Rect2 = milo["rect"]
+	var feet := pup.node.position
+	_check(is_equal_approx(feet.y, r.end.y) and feet.x > r.position.x and feet.x < r.end.x,
+		"its feet on the page's ground, inside its place (%s in %s)" % [feet, r])
+	var mouth: Sprite2D = pup.node.get_node("Turn/Face/Mouth")
+	book.pose_at(25.0, 2, 23.5, -1, 0.0, 30.0)
+	_check(book._on == "who:milo" and mouth.visible, "close on Milo, his mouth moves with the game master's words")
+	book.pose_at(25.0, 1, 23.5, -1, 0.0, 30.0)
+	_check(not mouth.visible, "control: on the whole page, it stays shut as the game master talks")
+	var shut := 0
+	var same := true
+	for i in 600:
+		var at := i * 0.05
+		var b := StickerBook.blink_of(milo, at)
+		shut += int(b > 0.5)
+		same = same and is_equal_approx(b, StickerBook.blink_of(milo, at))
+	_check(shut > 0 and shut < 60 and same, "it blinks now and then, the same at the same moment (%d of 600 shut)" % shut)
+	book.viewport.free()
 
 
 func _opening() -> void:

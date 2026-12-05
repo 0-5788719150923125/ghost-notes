@@ -111,7 +111,7 @@ func _sanitize() -> bool:
 		"not clamped: %s" % str(d))
 	var many := Effects.sanitize([{"kind": "drift", "look": "leaves"}, {"kind": "drift", "look": "seeds"},
 		{"kind": "drift", "look": "petals"}],
-		["#ffffff"], CardsLook.AIR.keys(), CardsLook.MOMENTS.keys())
+		["#ffffff"], TableLook.AIR.keys(), TableLook.MOMENTS.keys())
 	_ok(many.size() == Drifts.MAX_DRIFTS, "%d drifts in one air" % many.size())
 	return true
 
@@ -120,7 +120,7 @@ func _sanitize() -> bool:
 func _stage(wind: Dictionary, cover := Callable()) -> Dictionary:
 	var cam := Transform3D(Basis.looking_at(Vector3(0.0, -0.45, -0.6), Vector3.UP), Vector3(0.0, 0.45, 0.55))
 	var table := AABB(Vector3(-0.95, -0.75, -0.45), Vector3(1.9, 0.75, 0.9))
-	return {"regions": CardsLook.AIR, "camera": cam, "fov": 42.0, "aspect": 16.0 / 9.0,
+	return {"regions": TableLook.AIR, "camera": cam, "fov": 42.0, "aspect": 16.0 / 9.0,
 		"occluders": [table, AABB(Vector3(0.2, 0.0, -0.3), Vector3(0.12, 0.18, 0.12))], "wind": Winds.plan(wind, 3),
 			"cover": cover}
 

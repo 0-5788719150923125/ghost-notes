@@ -286,14 +286,13 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 	format.advance(Spectrum.current, 0.0, 1.0)
 	var pp := format.part(PopupPart) as PopupPart
 	if broken:
-		fr._standing_asked = true
-		fr._standing_by = null
+		fr.book.standing = func(_s: int) -> BookKit.Standing: return null
 		for m in pp._pool.slice(12):
 			(m as MeshInstance3D).visible = false
 		pp._pool = pp._pool.slice(0, 12)
 	elif how == "roomless":
-		fr._standing_asked = true
-		fr._standing_by = Deskless.new(pp)
+		var deskless := Deskless.new(pp)
+		fr.book.standing = func(s: int) -> BookKit.Standing: return deskless.book_standing(s)
 	var tp = format.answerer("the_pages")
 	var bk := format.part(BoundBookPart) as BoundBookPart
 	var cam := format.part(PageCameraPart) as PageCameraPart
@@ -315,7 +314,7 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 		subs._process(DT)
 		format.advance(Spectrum.current, DT, 1.0)
 		await get_tree().process_frame
-		var open: float = bk._open_now()
+		var open: float = bk.book.open_now.call()
 		if t <= INTRO - 0.3:
 			out["open_before"] = maxf(float(out["open_before"]), open)
 		if absf(t - (INTRO + PopupPart.OPENING + 1.0)) < DT * 0.5:
@@ -374,10 +373,10 @@ func _show(doc: String, frame: String, how: String) -> Dictionary:
 
 ## Where the word being read lies on its page (the book's units), INF for none.
 static func _word_read(tp: Object) -> Vector3:
-	var r: Dictionary = tp.pages.reading()
-	if r.is_empty():
+	var r: TypesetPages.Reading = tp.pages.reading()
+	if r == null:
 		return Vector3.INF
-	var w: Dictionary = tp.pages.layout.words[int(r["layout"])]
+	var w: Dictionary = tp.pages.layout.words[r.layout]
 	var c: Vector2 = (w["rect"] as Rect2).get_center()
 	return Vector3(c.x / BookLayout.PAGE.x - (1.0 if int(w["page"]) % 2 == 0 else 0.0), 0.0,
 		(c.y / BookLayout.PAGE.y - 0.5) * BookKit.PAGE_H)

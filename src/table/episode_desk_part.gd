@@ -143,7 +143,7 @@ func load_episode(pay: Dictionary, src: String, rows := {}, start := PackedStrin
 	var parsed := CardReading.parse(src)
 	_voices = _with_words(parsed, _word_ends(src))
 	var lesson := lesson_of(_json(dir.path_join("acts.json")), _json(dir.path_join("ink.json")), parsed,
-		CardsLook.beats(plan) if CardsLook.cardless(plan) else 0, _hand)
+		TableLook.beats(plan) if TableLook.cardless(plan) else 0, _hand)
 	page_st.records = lesson["records"]
 	page_st.strokes = lesson["strokes"]
 	notes = lesson["notes"]
@@ -303,7 +303,7 @@ static func voiced(text: String, pay: Dictionary) -> String:
 	for q: Variant in parsed.get("quiets", []):
 		quiet[int((q as Dictionary)["si"])] = float(quiet.get(int(q["si"]), 0.0)) + float(q["s"])
 	var lesson := lesson_of(_json(dir.path_join("acts.json")), _json(dir.path_join("ink.json")), parsed,
-		CardsLook.beats(plan) if CardsLook.cardless(plan) else 0, int(pay.get("seed", 1)))
+		TableLook.beats(plan) if TableLook.cardless(plan) else 0, int(pay.get("seed", 1)))
 	var rests := {}
 	var free := 0                       # the first word after the pen's last action's words
 	var writes: Array = []

@@ -269,12 +269,12 @@ func _played() -> void:
 	var pick = m.pg._pick_up()
 	m.pg.state.now = pick.x
 	var lying = m.pg._lying(0)
-	_ok(pick.x < INF and m.pg._pen_xf().is_equal_approx(lying), "the pen lies at its place until it is picked up (from %.2f s)"
-		% pick.x)
+	var placed: Transform3D = m.page_st.pen_xf.call()
+	_ok(pick.x < INF and placed.is_equal_approx(lying), "the pen lies at its place until it is picked up (from %.2f s)" % pick.x)
 	_ok(pick.y <= start + 0.001, "the pick-up is over before the first stroke begins (%.2f s, the stroke at %.2f)"
 		% [pick.y, start])
 	m.pg.state.now = start
-	_ok(m.pg._pen_xf().origin.distance_to(lying.origin) > 0.03,
+	_ok(m.page_st.pen_xf.call().origin.distance_to(lying.origin) > 0.03,
 		"CONTROL: as its first stroke begins, the pen is in hand, off its place")
 	_ok(m.pg.state.target_box(m.pg.state.actions[2]).size.x > 0.0, "the point finds the line its act names")
 	_ok(float(m.pen_part._plan[3]["start"]) >= float(m.pen_part._plan[0]["end"]), "the strike comes after the line it strikes")
@@ -336,10 +336,10 @@ func _framed() -> void:
 	m.format.take_words(words)
 	var start := float(m.pen_part._plan[0]["start"])
 	m.pg.state.now = 12.0
-	var wide: float = m.dk._framing().k
+	var wide: float = m.desk_st.framing.call().k
 	m.pg.state.now = start + 0.5
-	var close: float = m.dk._framing().k
-	_ok(m.dk._opening() < 12.0 and start > 20.0 and wide == 0.0,
+	var close: float = m.desk_st.framing.call().k
+	_ok(m.desk_st.opening.call() < 12.0 and start > 20.0 and wide == 0.0,
 		"the camera is wide through the talk before the first stroke (%.0f at 12 s, the stroke at %.1f s)" % [wide, start])
 	_ok(close == 1.0, "CONTROL: once the pen writes, the camera is close (%.0f)" % close)
 	m.pg.state.pad.free()
@@ -534,13 +534,13 @@ func _seen_first() -> void:
 	var script := _two(SHORT_TALK, false)
 	var m := EpisodeDeskPart.made()
 	var words := _playing(m, script, 0.4)
-	var floor = m.dk._opening() + float(m.dk.pen().setting("desk_seen")) + m.dk.camera_lead() + PagePart.PICK_UP
+	var floor = m.desk_st.opening.call() + float(m.dk.pen().setting("desk_seen")) + m.dk.camera_lead() + PagePart.PICK_UP
 	var start := float(m.pen_part._plan[0]["start"])
-	_ok(float((words[0] as Dictionary)["t0"]) < m.dk._opening() + 5.0 and start >= floor - 0.01,
+	_ok(float((words[0] as Dictionary)["t0"]) < m.desk_st.opening.call() + 5.0 and start >= floor - 0.01,
 		"a write at the first word begins once the desk has been seen whole (%.1f s, the title gone at %.1f)"
-			% [start, m.dk._opening()])
-	m.pg.state.now = m.dk._opening() + float(m.dk.pen().setting("desk_seen")) - 0.5
-	_ok(m.dk._framing().k == 0.0, "the camera is wide while the desk is seen (%.0f)" % m.dk._framing().k)
+			% [start, m.desk_st.opening.call()])
+	m.pg.state.now = m.desk_st.opening.call() + float(m.dk.pen().setting("desk_seen")) - 0.5
+	_ok(m.desk_st.framing.call().k == 0.0, "the camera is wide while the desk is seen (%.0f)" % m.desk_st.framing.call().k)
 	var unseen := _with_pen(Unseen.new())
 	_playing(unseen, script, 0.4)
 	_ok(float(unseen.pen_part._plan[0]["start"]) < floor - 5.0, "CONTROL: a desk with no floor begins on its word (%.1f s)"
@@ -840,7 +840,7 @@ func _kept() -> void:
 	plan["format"] = "letter"
 	ep.write_json("plan", plan)
 	_ok(ep.format() == "table", "CONTROL: a format no table plays is the table")
-	var built: Array = CardsLook.sanitize_table(DeskTable.spec(), {})["things"]
+	var built: Array = TableLook.sanitize_table(DeskTable.spec(), {})["things"]
 	_ok(built.size() == 2, "the desk's table stands: its pad and its pen (%d things)" % built.size())
 	var raw: Array = DeskTable.spec()["things"]
 	var played := raw.size() == 2 and str(raw[0]["parts"]) == str(PropMakes.own_of("legal_pad")["thing"]["parts"]) \

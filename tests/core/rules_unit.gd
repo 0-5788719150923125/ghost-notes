@@ -265,7 +265,7 @@ func _prompts() -> bool:
 		"booklet": {"keywords": ["a", "b"], "upright": "up", "reversed": "down"}}
 	var texts: Array = []
 	for chooses in [false, true]:
-		texts.append(TablePrompts.producer("Show", "a brief", 7, Fonts.FACES, CardsLook.FRAMES, [],
+		texts.append(TablePrompts.producer("Show", "a brief", 7, Fonts.FACES, TableLook.FRAMES, [],
 			FixtureDeck.cards().slice(0, 12), chooses)["prompt"])
 	_ok(String(texts[0]).contains("`text` \"front\""), "the producer can choose details on the front")
 	for text in ["booklet", "back", "front"]:
@@ -274,7 +274,7 @@ func _prompts() -> bool:
 	_ok(front_prompt.contains("PRINTED WITH THE ART ON ITS FRONT") and front_prompt.contains("shared artwork"),
 		"the designer is told how to write a card with front details and a shared back")
 	for looks in [0, 40]:
-		texts.append(TablePrompts.set_dresser("Show", "a brief", plan, 7, CardsLook.headroom(7), ["a bell"], true, looks, ["fog"],
+		texts.append(TablePrompts.set_dresser("Show", "a brief", plan, 7, TableLook.headroom(7), ["a bell"], true, looks, ["fog"],
 			"by me",
 			["a table"], ["a light"], true, false)["prompt"])
 	# a prop refined (table/prop_refiner.yaml), the prop language shared with the set dresser
@@ -333,7 +333,7 @@ func _prompts() -> bool:
 	((worked["spread"] as Dictionary)["positions"][1] as Dictionary)["work"] = "a leaf is dropped into the cup"
 	var acts := [{"name": "drop-leaf", "about": "a leaf is dropped into the cup", "length": 4.0, "under": false},
 		{"name": "stir", "about": "the tea is stirred", "length": 12.0, "under": true}]
-	texts.append(TablePrompts.set_dresser("Show", "a brief", worked, 7, CardsLook.headroom(7), ["a bell"], true, 40, ["fog"],
+	texts.append(TablePrompts.set_dresser("Show", "a brief", worked, 7, TableLook.headroom(7), ["a bell"], true, 40, ["fog"],
 		"by me",
 		["a table"], ["a light"], true, false)["prompt"])
 	_ok(String(texts[texts.size() - 1]).contains("THE WORK.") and not String(texts[5]).contains("THE WORK."),

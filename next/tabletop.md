@@ -4,9 +4,13 @@
 bodies whose numbers are honest, voices over each other, a model of the land with modeled figures and a list of cameras
 (`GameDiorama`, `Cameras`), and a game's pictures as a sticker book (`StickerBook`), in landscape or portrait, played as a
 television cartoon plays: a page is a scene, its talk covered by the code (`Coverage`, close on whoever speaks), and each
-character's mouth opening and shutting with the voice that is theirs (`Speech`, the `speak` drawing laid on the model). Real
-agents painted a first sticker episode of Mistakes Were Made (`rift/animations/mistakes-were-made.md`) before the cartoon; the
-author found it busy and the talk lifeless, and the series starts again on the new rules. Awaited: an episode made on them.
+character's mouth opening and shutting with the voice that is theirs (`Speech`). A character stands in the stand-in's poses
+(`data/figures/poses.json`; the game master is refused any other), painted over guides into its bank of key poses the first time
+a page asks for one (`poses:K`, `PoseMaker`, next/animation_study.md) and kept for every later episode; the book draws it by its
+puppet (`CelPuppet`), its mouth and eyes stickers on each painting's own face, blinking. A night made before banks keeps its
+sticker poses. Real agents painted a first sticker episode of Mistakes Were Made (`rift/animations/mistakes-were-made.md`) before
+the cartoon; the author found it busy and the talk lifeless, and the series starts again on the new rules. Awaited: an episode
+made on them, a short one first (its Direction card asks for 45 to 60 seconds).
 
 ## Next
 
@@ -17,9 +21,10 @@ author found it busy and the talk lifeless, and the series starts again on the n
 - **A story that leaves the board**, and the `map` tool on a board (a room inside something as its outside with a way in).
 - **A march camera's room**: a camera low enough to see past the table's edge sees the dark room, built only for the head of
   the table (next/cards.md, Surroundings).
-- **The sticker book**: a thing held in a hand; a blink, a second `same` drawing; a ground line traced on a set (the cartoon's
-  surveyor, next/cartoon.md); a pose drawn at another size than its `tall` row; any note's pictures told this way; the cartoon's
-  puppets and the book's characters one drawing (next/cartoon.md).
+- **The sticker book**: a thing held in a hand; a ground line traced on a set (the cartoon's surveyor, next/cartoon.md); any
+  note's pictures told this way. The poses a game needs that no row has yet (sitting, running, crouching, knocked flat, seen
+  from behind) as rows of `data/figures/poses.json`; one pose painted again without the others; a close from a waist-up painting
+  rather than a whole one enlarged; the library's `cast` and `puppets` shelves one shelf.
 - **A voice for each person the game master plays**, a row of the cast: until then their mouth moves with the game master's
   words only on a page close on them, since narration and a person's words share one voice.
 - **A punch-up pass**: one writer over a whole scene's talk, changing no roll, choice or outcome.
@@ -40,7 +45,6 @@ author found it busy and the talk lifeless, and the series starts again on the n
 - Whether player agents make it funnier or mush, and whether the game master asks the table often enough (about twice a
   stretch so far, where the rules say at every real choice).
 - The diorama's land, figures and camera moves, all unseen, and whether a page a minute is the right rate.
-- The painter's likeness from pose to pose, and how often its `speak` drawing changes more than the mouth (`rig.py` refuses
-  it, and the character does not talk).
+- The painter's likeness from pose to pose over a stand-in that is a person's shape: a goblin or a goliath painted over it.
 - Whether the coverage's timings (`Coverage`) read as a cartoon's cutting on a phone.
 - Not yet tried by real agents: a set dresser's game table, a fight, a game that ends.

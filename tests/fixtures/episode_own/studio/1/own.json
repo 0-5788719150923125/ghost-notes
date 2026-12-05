@@ -1,0 +1,15 @@
+{
+	"rows": {
+		"set.makes": {
+			"camera": {"kept": "the vlogging camera"},
+			"tripod": {"kept": "the tripod"},
+			"microphone": {"kept": "the fluffy microphone"}
+		},
+		"set.places": {
+			"camera": {"y": 4.0},
+			"tripod": {"x": 3.5, "turn": 20.0},
+			"microphone": {"z": -5.0, "scale": 1.2}
+		}
+	},
+	"unlocked": ["tripod"]
+}

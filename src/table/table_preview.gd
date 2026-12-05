@@ -7,7 +7,7 @@ class_name TablePreview
 ## The studio ([PropStudio]) shows a thing as it is built: one thing from four sides (front, its right, above, and as the
 ## episode's camera looks down at the table), or several side by side, one tile each, each captioned.
 ##
-## The table is the show's own: a [CardsPart] built on the episode's seed and pictures - its camera, its lamp, where the deck
+## The table is the show's own: a [TablePart] built on the episode's seed and pictures - its camera, its lamp, where the deck
 ## sits, the spread the cards are laid in (face down: the set dresser knows no card) - with the description being tried standing
 ## in for the episode's table. Where a thing stands, what is made smaller or left off for want of room, which light leads: the
 ## answers are the show's own code's. So is the opening ([method opening]): the show's name over the same table, thrown out of
@@ -26,6 +26,8 @@ class_name TablePreview
 ## So is what is in things ([method _bake]): the work's physics is baked on a worker too, and a table stood again with other acts
 ## takes up what the last one baked, as far as their plans agree ([method WorkPhysics.carry]).
 
+## The words said of it, each a part of rules/table/table_preview.yaml: WORDS + its name.
+const WORDS := "table/table_preview."
 ## The size of every picture handed back.
 const SHEET := Vector2i(1280, 720)
 ## How far off what is built the four views of it stand (meters): near enough to see each piece.
@@ -50,9 +52,9 @@ var timing := {}
 ## WorkPaint._from_picture). Left out, a preview's acts would be laid as the shapes say and the show's would not.
 const PICTURES := ["surface.png", "height.png", "height.json", "backdrop.png", "backdrop.json", "back.png", "skin.json",
 	"face_ref.png", "face.json"]
-## The studio's four sides of one thing: a direction from its middle toward the camera, and a caption.
-const SIDES := [["front", Vector3(0.0, 0.14, 1.0)], ["its right side", Vector3(1.0, 0.14, 0.0)],
-	["from above (its front at the bottom)", Vector3(0.0, 1.0, 0.0)], ["as the camera sees it", Vector3.ZERO]]
+## The studio's four sides of one thing: a direction from its middle toward the camera, and its caption's words.
+const SIDES := [["side_front", Vector3(0.0, 0.14, 1.0)], ["side_right", Vector3(1.0, 0.14, 0.0)],
+	["side_above", Vector3(0.0, 1.0, 0.0)], ["side_camera", Vector3.ZERO]]
 
 
 ## What the table format reads its episode from - the captions it is bound to, in a reading.
@@ -72,7 +74,8 @@ var _pitch := 38.0                # the episode's camera, looking down (degrees)
 var _studio: PropStudio = null   # each thing alone ([method things], [method thing])
 
 var _table: SubViewport = null
-var _format: CardsPart = null             # the table's part (a CardsPart, made from its definition by key)
+var _format: TablePart = null             # the table's part (made from its definition by key)
+var _cards_part: CardsPart = null         # ...and the cards dealt on it
 var _doc: Doc
 var _releases := 0               # how many times it was given back ([method release]): a table built across one is dropped
 var _reworking := -1             # the worker binding the table standing to other acts ([method _stand]), -1 when none
@@ -87,7 +90,7 @@ func _init(ep: TableEpisode, episode_plan: Dictionary, dir: String, name := "", 
 	_dir = dir
 	show_name = name
 	byline = line
-	_pitch = float(CardsLook.layout_of(ep.seed, CardsLook.game_of(episode_plan))["pitch"])
+	_pitch = float(TableLook.layout_of(ep.seed, TableLook.game_of(episode_plan))["pitch"])
 
 
 ## Whether this process can take a picture at all.
@@ -115,6 +118,7 @@ func release() -> void:
 	_studio = null
 	_table = null
 	_format = null
+	_cards_part = null
 
 
 ## A bake under way given up ([method _bake]): the tools closed while it ran. The call it was for answers with an
@@ -179,8 +183,8 @@ func thing(spec: Dictionary, name: String) -> Image:
 		var side: Vector3 = SIDES[i][1]
 		if side == Vector3.ZERO:
 			side = _camera_side()
-		var cap := "%s\n%s - %s" % [String(t.get("name", "")), PropStudio.size_text(box), String(SIDES[i][0])] if i == 0 \
-			else String(SIDES[i][0])
+		var side_words := Rules.say(WORDS + String(SIDES[i][0]))
+		var cap := "%s\n%s - %s" % [String(t.get("name", "")), PropStudio.size_text(box), side_words] if i == 0 else side_words
 		var img := await _studio.shot(box, side, tile - Vector2i(2, 2), cap)
 		if img != null:
 			sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i((i % 2) * tile.x + 1, (i / 2) * tile.y + 1))
@@ -218,8 +222,8 @@ func table(raw: Dictionary, numbers: Dictionary = {}) -> Dictionary:
 	_pose_spread()
 	_air_at(AIR_AT)
 	_format._tick_ride(AIR_AT)
-	var out := _placed(CardsLook.sanitize_table(raw,
-		CardsLook.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})))
+	var out := _placed(TableLook.sanitize_table(raw,
+		TableLook.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})))
 	var tags: Tags = null
 	if not numbers.is_empty():
 		tags = Tags.new()
@@ -258,7 +262,7 @@ class Tags:
 
 ## One effect in motion: the effect named [param name] in [param raw]'s `effects`, on the episode's
 ## table, photographed four times - a burst a moment after the thing it marks happens (a card leaping
-## from the deck, one held up and twirled, one laid down...: [constant CardsLook.MOMENTS], staged
+## from the deck, one held up and twirled, one laid down...: [constant TableLook.MOMENTS], staged
 ## here as the table stages them), fog or motes a few seconds apart, so their roll and their wander
 ## show. A sheet of four, `{image, frames: [seconds after]}`; `error` when it cannot be shown.
 func watch(raw: Dictionary, name: String) -> Dictionary:
@@ -267,12 +271,12 @@ func watch(raw: Dictionary, name: String) -> Dictionary:
 		return {"error": err}
 	var air := _format._air
 	var fx := {}
-	for e: Variant in (CardsLook.sanitize_table(raw,
-		CardsLook.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {}))["effects"] as Array):
+	for e: Variant in (TableLook.sanitize_table(raw,
+		TableLook.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {}))["effects"] as Array):
 		if String((e as Dictionary).get("name", "")) == name:
 			fx = e
 	if fx.is_empty() or (air == null and String(fx["kind"]) in ["burst", "drift"]):
-		return {"error": "no effect called \"%s\" can be built" % name}
+		return {"error": Rules.say(WORDS + "fault_no_effect", {"name": name})}
 	var burst := String(fx["kind"]) == "burst"
 	var on := String(fx.get("on", ""))
 	var steps: Array = [0.08, 0.3, 0.6, 1.0] if burst else [0.0, 3.0, 6.0, 9.0]
@@ -291,7 +295,7 @@ func watch(raw: Dictionary, name: String) -> Dictionary:
 		_air_at(t)
 		var img: Image = await PropStudio.render(_table, TABLE_FRAMES)
 		if img == null:
-			return {"error": "no picture could be taken"}
+			return {"error": Rules.say(WORDS + "fault_no_picture")}
 		img.resize(SHEET.x / 2 - 2, SHEET.y / 2 - 2, Image.INTERPOLATE_LANCZOS)
 		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()),
 			Vector2i((i % 2) * (SHEET.x / 2) + 1, (i / 2) * (SHEET.y / 2) + 1))
@@ -309,7 +313,7 @@ func watch_light(raw: Dictionary, name: String) -> Dictionary:
 	var m := _format
 	var rig := m._light_part._rig
 	if rig == null:
-		return {"error": "the table has no light of its own"}
+		return {"error": Rules.say(WORDS + "fault_no_light")}
 	var plan := _light_moment(rig, name)
 	if plan.has("error"):
 		return plan
@@ -324,7 +328,7 @@ func watch_light(raw: Dictionary, name: String) -> Dictionary:
 		_air_at(t)
 		var img: Image = await PropStudio.render(_table, TABLE_FRAMES)
 		if img == null:
-			return {"error": "no picture could be taken"}
+			return {"error": Rules.say(WORDS + "fault_no_picture")}
 		img.resize(SHEET.x / 2 - 2, SHEET.y / 2 - 2, Image.INTERPOLATE_LANCZOS)
 		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()),
 			Vector2i((i % 2) * (SHEET.x / 2) + 1, (i / 2) * (SHEET.y / 2) + 1))
@@ -351,17 +355,15 @@ func _light_moment(rig: Lights.Rig, name: String) -> Dictionary:
 	if low == "wind":
 		var g := _strongest_gust(rig.wind, AIR_AT, AIR_AT + 300.0)
 		if g.x < 0.0:
-			return {"error": "the light has no wind, or it never gusts"}
+			return {"error": Rules.say(WORDS + "fault_no_wind")}
 		return {"times": [maxf(g.x - 0.5, 0.0), g.x + (g.z - g.x) * 0.5, g.z, g.z + (g.x + g.y - g.z) * 0.6],
-			"what": "The strongest gust of the first five minutes, %.0f s in: before it, rising, at its height, dying away."
-				% g.x}
+			"what": Rules.say(WORDS + "gust", {"at": "%.0f" % g.x})}
 	if low == "clouds":
 		var field: Dictionary = rig.field
 		if field.is_empty():
-			return {"error": "the sky has no clouds"}
+			return {"error": Rules.say(WORDS + "fault_no_clouds")}
 		if float(field["thr"]) < -0.5:
-			return {"times": [AIR_AT, AIR_AT + 4.0, AIR_AT + 8.0, AIR_AT + 12.0],
-				"what": "The sky is covered: the sun is behind cloud all the while, four seconds apart."}
+			return {"times": [AIR_AT, AIR_AT + 4.0, AIR_AT + 8.0, AIR_AT + 12.0], "what": Rules.say(WORDS + "covered")}
 		# the first cloud over the sun from a clear sky: the last clear moment, half way in, deepest, back out
 		var t := 0.0
 		var clear_at := -1.0
@@ -376,9 +378,9 @@ func _light_moment(rig: Lights.Rig, name: String) -> Dictionary:
 					out += 0.25
 				var mid := (clear_at + into) * 0.5
 				return {"times": [maxf(clear_at - 1.0, 0.0), mid, minf(into + 3.0, (into + out) * 0.5), out + 1.0],
-					"what": "A cloud passing over the sun, %.0f s in: the sun out, the cloud coming over it, under it, the sun back (it is in cloud for %.0f s)." % [into, out - mid]}
+					"what": Rules.say(WORDS + "cloud", {"at": "%.0f" % into, "secs": "%.0f" % (out - mid)})}
 			t += 0.25
-		return {"error": "no cloud crosses the sun in the first twenty minutes - give the clouds more cover"}
+		return {"error": Rules.say(WORDS + "fault_no_cloud")}
 	if low == "birds":
 		var flights: Array = rig.flights
 		for c: Variant in flights:
@@ -400,15 +402,15 @@ func _light_moment(rig: Lights.Rig, name: String) -> Dictionary:
 				var a := float(over[0])
 				var z := float(over[over.size() - 1])
 				return {"times": [a, lerpf(a, z, 0.33), lerpf(a, z, 0.66), z],
-					"what": "A bird's shadow crossing the table, %.1f s in - over it for %.2f s." % [a, z - a]}
-		return {"error": "no bird's shadow crosses the table in the reading"}
+					"what": Rules.say(WORDS + "bird", {"at": "%.1f" % a, "secs": "%.2f" % (z - a)})}
+		return {"error": Rules.say(WORDS + "fault_no_bird")}
 	for g: Variant in rig.screens:
 		var sc: Dictionary = ((g as Dictionary)["g"] as Dictionary)["screen"]
 		if String(sc["name"]) == name:
 			if not bool((g as Dictionary)["moves"]):
-				return {"error": "\"%s\" does not move: set shows it" % name}
+				return {"error": Rules.say(WORDS + "fault_still", {"name": name})}
 			return {"times": [AIR_AT, AIR_AT + 1.5, AIR_AT + 3.0, AIR_AT + 4.5],
-				"what": "\"%s\" stirring, a second and a half apart." % name}
+				"what": Rules.say(WORDS + "stirring", {"name": name})}
 	for c: Variant in rig.casters:
 		var cs: Dictionary = (c as Dictionary)["spec"]
 		if String(cs["name"]) != name:
@@ -416,14 +418,14 @@ func _light_moment(rig: Lights.Rig, name: String) -> Dictionary:
 		match String((c as Dictionary)["kind"]):
 			"swing":
 				return {"times": [AIR_AT, AIR_AT + 0.6, AIR_AT + 1.2, AIR_AT + 1.8],
-					"what": "\"%s\" swinging, six tenths of a second apart." % name}
+					"what": Rules.say(WORDS + "swinging", {"name": name})}
 			"spin":
 				return {"times": [AIR_AT, AIR_AT + 0.12, AIR_AT + 0.24, AIR_AT + 0.36],
-					"what": "\"%s\" turning, an eighth of a second apart." % name}
+					"what": Rules.say(WORDS + "turning", {"name": name})}
 			"flutter":
 				return {"times": [AIR_AT, AIR_AT + 0.25, AIR_AT + 0.5, AIR_AT + 0.75],
-					"what": "\"%s\" rippling, a quarter of a second apart." % name}
-		return {"error": "\"%s\" does not move: set shows its shadow" % name}
+					"what": Rules.say(WORDS + "rippling", {"name": name})}
+		return {"error": Rules.say(WORDS + "fault_still_shadow", {"name": name})}
 	for l: Variant in rig.lamps:
 		var spec: Dictionary = (l as Dictionary)["spec"]
 		if String(spec["name"]) != name:
@@ -447,35 +449,35 @@ func _light_moment(rig: Lights.Rig, name: String) -> Dictionary:
 						deep = t
 					t += 1.0 / 60.0
 				return {"times": [s0 - 0.5, deep, s0 + length * 0.75, s0 + length + 1.5],
-					"what": "\"%s\" failing at %.1f s: before, at its deepest sag, later in the spell, and after." % [name, s0]}
+					"what": Rules.say(WORDS + "failing", {"name": name, "at": "%.1f" % s0})}
 		match style:
 			"pass":
 				for e in (fk["events"] as PackedFloat32Array):
 					if e >= 1.0:
 						return {"times": [e - 0.5, e + 0.64, e + 1.6, e + 2.56],
-							"what": "\"%s\" at %.1f s: before, and as it passes." % [name, e]}
-				return {"error": "\"%s\" never comes in the reading" % name}
+							"what": Rules.say(WORDS + "passing", {"name": name, "at": "%.1f" % e})}
+				return {"error": Rules.say(WORDS + "fault_never", {"name": name})}
 			"lightning":
 				var m := Lights.flash_moments(fk, 1.0)
 				if m.is_empty():
-					return {"error": "\"%s\" never comes in the reading" % name}
+					return {"error": Rules.say(WORDS + "fault_never", {"name": name})}
 				return {"times": [float(m[0]) - 0.5, m[1], m[2], float(m[2]) + 0.5],
-					"what": "\"%s\" at %.1f s: before, at its brightest flickers, and after." % [name, float(m[0])]}
+					"what": Rules.say(WORDS + "flashing", {"name": name, "at": "%.1f" % float(m[0])})}
 			"beam":
 				var every := float(fk["every"])
 				var t0 := (floorf(AIR_AT / every + float(fk["seed"])) + 0.5 - float(fk["seed"])) * every
 				if t0 < AIR_AT:
 					t0 += every
-				return {"times": [t0 - 0.3, t0 - 0.1, t0 + 0.1, t0 + 0.3], "what": "\"%s\" sweeping across the table." % name}
+				return {"times": [t0 - 0.3, t0 - 0.1, t0 + 0.1, t0 + 0.3], "what": Rules.say(WORDS + "sweeping", {"name": name})}
 			"steady":
-				return {"error": "\"%s\" is steady: set shows it" % name}
+				return {"error": Rules.say(WORDS + "fault_steady", {"name": name})}
 			"screen":
 				return {"times": [AIR_AT, AIR_AT + 2.5, AIR_AT + 5.0, AIR_AT + 7.5],
-					"what": "\"%s\" through its cuts, two and a half seconds apart." % name}
+					"what": Rules.say(WORDS + "cutting", {"name": name})}
 			_:
 				return {"times": [AIR_AT, AIR_AT + 0.3, AIR_AT + 0.6, AIR_AT + 0.9],
-					"what": "\"%s\" flickering, a third of a second apart." % name}
-	return {"error": "nothing called \"%s\" moves in the light" % name}
+					"what": Rules.say(WORDS + "flickering", {"name": name})}
+	return {"error": Rules.say(WORDS + "fault_not_light", {"name": name})}
 
 
 ## The table from straight above - its top, its edge and its layers as they are laid, the things on it
@@ -509,7 +511,7 @@ func overhead(raw: Dictionary) -> Dictionary:
 	cam.queue_free()
 	seen.queue_free()
 	if img == null:
-		return {"error": "no picture could be taken"}
+		return {"error": Rules.say(WORDS + "fault_no_picture")}
 	return {"image": img}
 
 
@@ -523,7 +525,7 @@ func blueprint(raw: Dictionary, numbers: Dictionary) -> Dictionary:
 	var data: Dictionary = _format._things_part.blueprint()
 	data["numbers"] = numbers
 	# The work's spot, where the show has work: where each thing is brought to be worked, clear of what stands - so what
-	# is worked where it stands can be set beside it ([method CardsPlan.work_spot])
+	# is worked where it stands can be set beside it ([method TablePlan.work_spot])
 	if not TablePrompts.work_lines(plan).is_empty():
 		var feet: Array = []
 		for th: Variant in data["things"]:
@@ -531,8 +533,8 @@ func blueprint(raw: Dictionary, numbers: Dictionary) -> Dictionary:
 				feet.append((th as Dictionary)["rect"])
 		var spot: Vector3 = _format._plan.work_spot(_format._top_o, feet)
 		data["work"] = Vector2(spot.x, spot.z)
-	var placed := _placed(CardsLook.sanitize_table(raw,
-		CardsLook.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})))
+	var placed := _placed(TableLook.sanitize_table(raw,
+		TableLook.sanitize_look(plan.get("look", {}) if plan.get("look") is Dictionary else {})))
 	var vp := SubViewport.new()
 	vp.size = TableBlueprint.SHEET
 	vp.transparent_bg = false
@@ -546,7 +548,7 @@ func blueprint(raw: Dictionary, numbers: Dictionary) -> Dictionary:
 	if is_instance_valid(vp):
 		vp.queue_free()
 	if img == null:
-		return {"error": "no picture could be taken"}
+		return {"error": Rules.say(WORDS + "fault_no_picture")}
 	return {"image": img, "placed": placed, "work": data.get("work")}
 
 
@@ -579,7 +581,7 @@ func opening(raw: Dictionary) -> Dictionary:
 	if not err.is_empty():
 		return {"error": err}
 	var m := _format
-	m._pose(OPENING_AT)
+	_cards_part._pose(OPENING_AT)
 	m._tick_camera(0.0)
 	m._light_part.tick_props(OPENING_AT)
 	m._light_part.tick(_quiet(OPENING_AT))
@@ -591,17 +593,17 @@ func opening(raw: Dictionary) -> Dictionary:
 	title.queue_redraw()
 	var bare: Image = await PropStudio.render(_table, TABLE_FRAMES)
 	if bare == null or not is_instance_valid(title):
-		return {"error": "no picture could be taken"}
+		return {"error": Rules.say(WORDS + "fault_no_picture")}
 	title.alpha = 1.0
 	title.queue_redraw()
 	var img: Image = await PropStudio.render(_table, TABLE_FRAMES)
 	if not is_instance_valid(title):
-		return {"error": "no picture could be taken"}
+		return {"error": Rules.say(WORDS + "fault_no_picture")}
 	title.alpha = 0.0
 	title.queue_redraw()
 	_lens(1.0)
 	if img == null or bare == null:
-		return {"error": "no picture could be taken"}
+		return {"error": Rules.say(WORDS + "fault_no_picture")}
 	var lay := TitleCard.layout(title.face, title.italic, String(title.channel), String(title.byline), Vector2(SHEET))
 	return {"image": img, "contrast": title_contrast(bare, title.ink, lay, title.face)}
 
@@ -641,20 +643,20 @@ static func _mean(img: Image, r: Rect2i) -> Color:
 
 ## The episode's table built over [param raw] on a stage of its own, built on a worker thread and swapped
 ## in for the last one (see the class note): "" when it stands. Awaited. [param acts]: the work done on it
-## (`acts.json` as written, [CardsWork]) - none for a table only set.
+## (`acts.json` as written, [WorkActs]) - none for a table only set.
 func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	if not can_set():
-		return "this process cannot stand the table (%s)" % ("no renderer" if not can_see() else "no ghost session")
+		return Rules.say(WORDS + "fault_unstood", {"see": can_see()})
 	_sync_pictures()
 	var spec := JSON.stringify(raw, "\t")
 		# the table already standing, other acts: bound to them again, nothing built again - its bake kept as far as the acts
-		# agree ([method CardsPart.rework]; next/table_work.md)
+		# agree ([method TablePart.rework]; next/table_work.md)
 	if acts != null and spec == _stood and _format != null and is_instance_valid(_format) and _format._work != null \
 			and _format._tw.physics != null:
 		var e := Files.write_text(_dir.path_join("acts.json"), JSON.stringify(acts, "\t"))
 		if not e.is_empty():
 			return e
-				# on a worker, out of the tree as a table built aside is ([method CardsPart._build_away]): the acts' paint holds
+				# on a worker, out of the tree as a table built aside is ([method TablePart._build_away]): the acts' paint holds
 				# alone are seconds of work
 		var table := _table
 		var parent := table.get_parent()
@@ -674,7 +676,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 		m._away = false
 		# (given back meanwhile, the table went with it - [method release])
 		if _releases != releases or not is_instance_valid(table):
-			return "the table's stage was given back while its acts were bound"
+			return Rules.say(WORDS + "fault_given_back_acts")
 		if is_instance_valid(parent):
 			parent.add_child(table)
 			parent.move_child(table, mini(at, parent.get_child_count() - 1))
@@ -705,10 +707,10 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	vp.size = SHEET
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	var made := Format.make(MEDIUM)
-	var m := made.part_by("cards") as CardsPart if made != null else null
+	var m := made.part_by("table") as TablePart if made != null else null
 	if m == null:
 		vp.free()
-		return "the table format could not be loaded"
+		return Rules.say(WORDS + "fault_no_format")
 		# the pictures already decoded are handed on: decoding the cloth and the room again is seconds of work
 	if _format != null and is_instance_valid(_format):
 		m._textures = (_format._textures as Dictionary).duplicate()
@@ -716,7 +718,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	m.aside = true
 	# ...photographed in the frame it is dressed for, whatever frame the show is in (a portrait one: next/cards.md)
 	m.previewed = true
-	# its acts are still being written: nothing out of the shot is hidden ([method CardsPart.hide_idle])
+	# its acts are still being written: nothing out of the shot is hidden ([method TablePart.hide_idle])
 	m.hides_idle = false
 	# What the last table baked goes on to this one ([method WorkPhysics.carry]): stood over the same table, it bakes
 	# only from where the two plans part - with acts only (a table only set has no plan to carry)
@@ -736,7 +738,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 	WorkerThreadPool.wait_for_task_completion(task)
 	if _releases != releases:
 		vp.free()
-		return "the table's stage was given back while it was built"
+		return Rules.say(WORDS + "fault_given_back")
 	if carried != null and m._work != null and m._tw.physics != null:
 		m._tw.physics.adopt(carried)
 	_tree().root.add_child(vp)
@@ -744,6 +746,7 @@ func _stand(raw: Dictionary, acts: Variant = null) -> String:
 		_table.queue_free()
 	_table = vp
 	_format = m
+	_cards_part = made.part_by("cards") as CardsPart
 	_doc = doc
 	# ...and what is round it: its fog and motes, the Environment's from the table's own elements ([EnvironmentPart])
 	var env := m.format.part_by("environment") as EnvironmentPart
@@ -764,36 +767,37 @@ func _air_at(t: float) -> void:
 
 
 ## A moment staged for a burst `on` [param on], at [constant AIR_AT], the way the table stages it: where
-## its emitter is through it (`moments`, as [method CardsPart._air_moments] gives them) and how the
+## its emitter is through it (`moments`, as [method CardsPart.air_moments] gives them) and how the
 ## card in it moves (`card`: `[[t, Transform3D], ...]`, empty for none).
 func _staged(on: String) -> Dictionary:
 	var m := _format
-	var consts := (m.get_script() as Script).get_script_constant_map()
+	var c := _cards_part
+	var consts := (c.get_script() as Script).get_script_constant_map()
 	var t0 := AIR_AT
 	var card: Array = []
 	var moments: Array = []
 	match on:
 		"shuffle":
-			m._cur_base = m._plan.mid
+			c._cur_base = m._plan.mid
 			moments.append({"t": t0, "dur": 0.5, "from": "point",
 				"path": [[t0, Transform3D(Basis.IDENTITY, (m._plan.mid as Vector3) + Vector3(0.0, 0.03, 0.0))]]})
 		"jumper":
 			# a card springing off the deck in the middle and flying to land, as a jumper does
-			m._cur_base = m._plan.mid
+			c._cur_base = m._plan.mid
 			var fly: Vector2 = consts.get("JUMP_FLY", Vector2(1.15, 2.25))
 			var path: Array = []
 			for i in 9:
 				var u := lerpf(fly.x, fly.y, float(i) / 8.0)
-				path.append([t0 + (u - fly.x), m._card_poses._jump_xf(0, u, Transform3D.IDENTITY)])
+				path.append([t0 + (u - fly.x), c._card_poses._jump_xf(0, u, Transform3D.IDENTITY)])
 			card = path
 			moments.append({"t": t0, "dur": fly.y - fly.x, "from": "card", "path": path})
 		"reveal":
-			var xf: Transform3D = m._card_poses._present_xf(0, t0)
+			var xf: Transform3D = c._card_poses._present_xf(0, t0)
 			card = [[t0, xf]]
 			moments.append({"t": t0, "dur": 0.3, "from": "card", "path": card})
 		"pirouette":
 			# a card held up and twirled round three times, winding down as a hand's flourish does
-			var held: Transform3D = m._card_poses._present_xf(0, t0)
+			var held: Transform3D = c._card_poses._present_xf(0, t0)
 			var up: Vector3 = (m._plan.cam_base as Transform3D).basis.y
 			var path: Array = []
 			for i in 17:
@@ -803,11 +807,11 @@ func _staged(on: String) -> Dictionary:
 			card = path
 			moments.append({"t": t0, "dur": 1.8, "from": "card", "path": path})
 		"lay":
-			card = [[t0, m._slot_xf(0)]]
+			card = [[t0, c._slot_xf(0)]]
 			moments.append({"t": t0, "dur": 0.2, "from": "card", "path": card})
 		"close":
-			for k in (m._cards as Array).size():
-				moments.append({"t": t0, "dur": 0.8, "from": "card", "path": [[t0, m._slot_xf(k)]]})
+			for k in (c._cards as Array).size():
+				moments.append({"t": t0, "dur": 0.8, "from": "card", "path": [[t0, c._slot_xf(k)]]})
 	return {"moments": moments, "card": card}
 
 
@@ -815,7 +819,7 @@ func _staged(on: String) -> Dictionary:
 ## at its side - or, for a shuffle or a jumper, the deck in the middle - and the moment's card where
 ## the moment has it.
 func _pose_moment(on: String, moment: Dictionary, t: float) -> void:
-	var m := _format
+	var m := _cards_part
 	_pose_spread()
 	if on == "shuffle" or on == "jumper":
 		m._cur_base = m._plan.mid
@@ -830,7 +834,7 @@ func _pose_moment(on: String, moment: Dictionary, t: float) -> void:
 		c.transform = Effects._along(card, t)
 
 
-## The work on the table ([CardsWork], next/table_work.md), for the puppeteer: the table [param raw] stood
+## The work on the table ([WorkActs], next/table_work.md), for the puppeteer: the table [param raw] stood
 ## with [param acts] - `{parts (what on it can be worked, in words), notes (what of the acts could not be
 ## kept), acts (the names kept)}`, or `{error}`.
 func work(raw: Dictionary, acts: Variant) -> Dictionary:
@@ -852,7 +856,7 @@ func work_checks(raw: Dictionary, acts: Variant, names: Array) -> Dictionary:
 	var c1 := Time.get_ticks_msec()
 	var w := _format._work
 	if not names.is_empty() and not await _bake(WorkPhysics.checks_reach(w.rehearsed(), names)):
-		return {"error": "the work's tools were closed while it was baked"}
+		return {"error": Rules.say(WORDS + "fault_closed_baked")}
 	var c2 := Time.get_ticks_msec()
 	var texts := {}
 	for nm: Variant in names:
@@ -860,7 +864,7 @@ func work_checks(raw: Dictionary, acts: Variant, names: Array) -> Dictionary:
 		# ...the app drawing between one act's check and the next's
 		await _tree().process_frame
 		if _halted:
-			return {"error": "the work's tools were closed while it was checked"}
+			return {"error": Rules.say(WORDS + "fault_closed_checked")}
 	timing = {"stand": c1 - c0, "bake": c2 - c1, "checks": Time.get_ticks_msec() - c2}
 	return {"texts": texts, "notes": Array(w.notes)}
 
@@ -874,12 +878,11 @@ func work_watch(raw: Dictionary, acts: Variant, name: String, n := 6) -> Diction
 	var m := _format
 	var times: Dictionary = m._work.rehearsed()
 	if not times.has(name):
-		return {"error": "no act called \"%s\" was kept%s"
-			% [name, (": " + "; ".join(m._work.notes)) if not (m._work.notes as PackedStringArray).is_empty() else ""]}
+		return {"error": Rules.say(WORDS + "fault_no_act", {"name": name, "notes": "; ".join(m._work.notes)})}
 	var t0 := float((times[name] as Array)[0])
 	var t1 := float((times[name] as Array)[1])
 	if not await _bake(t1):
-		return {"error": "the work's tools were closed while it was baked"}
+		return {"error": Rules.say(WORDS + "fault_closed_baked")}
 	var cols := 3
 	var rows := int(ceil(float(n) / float(cols)))
 	var sheet := Image.create(SHEET.x, SHEET.y, false, Image.FORMAT_RGB8)
@@ -897,7 +900,7 @@ func work_watch(raw: Dictionary, acts: Variant, name: String, n := 6) -> Diction
 		_air_at(t)
 		var img: Image = await PropStudio.render(_table, TABLE_FRAMES)
 		if img == null:
-			return {"error": "no picture could be taken"}
+			return {"error": Rules.say(WORDS + "fault_no_picture")}
 		img.resize(tw, th, Image.INTERPOLATE_LANCZOS)
 		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()),
 			Vector2i((i % cols) * (SHEET.x / cols) + 1, (i / cols) * (SHEET.y / rows) + 1))
@@ -914,12 +917,12 @@ func model_views(raw: Dictionary, acts: Variant, name: String) -> Dictionary:
 	var m := _format
 	var times: Dictionary = m._work.rehearsed()
 	if not times.has(name):
-		return {"error": "no act called \"%s\" was kept" % name}
+		return {"error": Rules.say(WORDS + "fault_no_act", {"name": name, "notes": ""})}
 	if m._tw.assembly == null:
-		return {"error": "this table has no assembly"}
+		return {"error": Rules.say(WORDS + "fault_no_assembly")}
 	var t := float((times[name] as Array)[1]) + 0.05
 	if not await _bake(t):
-		return {"error": "the work's tools were closed while it was baked"}
+		return {"error": Rules.say(WORDS + "fault_closed_baked")}
 	_pose_spread(t)
 	m._work.tick(t)
 	m._light_part.tick_props(t)
@@ -937,7 +940,7 @@ func model_views(raw: Dictionary, acts: Variant, name: String) -> Dictionary:
 		var img: Image = await PropStudio.render(_table, TABLE_FRAMES)
 		if img == null:
 			cam.transform = was
-			return {"error": "no picture could be taken"}
+			return {"error": Rules.say(WORDS + "fault_no_picture")}
 		img.resize(tw, th, Image.INTERPOLATE_LANCZOS)
 		sheet.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()),
 			Vector2i((i % 2) * (SHEET.x / 2) + 1, (i / 2) * (SHEET.y / 2) + 1))
@@ -979,16 +982,17 @@ func _sync_pictures() -> void:
 ## out, no bird crossing); the channel's title off.
 func _pose_spread(light_at := -1.0) -> void:
 	var m := _format
-	var card_t := float((m.get_script() as Script).get_script_constant_map().get("CARD_T", 0.0007))
-	m._cur_base = m._plan.deck_base
-	for i in (m._deck as Array).size():
-		(m._deck[i] as MeshInstance3D).transform = m._rest_xf(i)
-	for k in (m._cards as Array).size():
+	var c := _cards_part
+	var card_t := float((c.get_script() as Script).get_script_constant_map().get("CARD_T", 0.0007))
+	c._cur_base = m._plan.deck_base
+	for i in (c._deck as Array).size():
+		(c._deck[i] as MeshInstance3D).transform = c._rest_xf(i)
+	for k in (c._cards as Array).size():
 		var s: Dictionary = m._plan.slots[k]
-		var card: MeshInstance3D = m._cards[k]
+		var card: MeshInstance3D = c._cards[k]
 		card.visible = true
 		card.transform = Transform3D(Basis(Vector3.UP, float(s["yaw"])), (s["pos"] as Vector3) + Vector3(0.0, card_t * 0.5, 0.0))
-	(m._page as Node3D).visible = false
+	(c._page as Node3D).visible = false
 	m._tick_camera(0.0)
 	m._light_part.tick_props(30.0)
 	m._light_part.tick(light_at if light_at >= 0.0 else _quiet(AIR_AT))
@@ -1052,13 +1056,13 @@ func _placed(spec: Dictionary) -> Dictionary:
 			entry["why"] = String(th.get("why", ""))
 			entry["foot"] = bb.size * 100.0
 			entry["height"] = (th["box"] as AABB).end.y * 100.0
-			entry["room"] = CardsLook.headroom_at(cam, fov, Vector2(node.position.x, node.position.z)) * 100.0
+			entry["room"] = TableLook.headroom_at(cam, fov, Vector2(node.position.x, node.position.z)) * 100.0
 			entry["shown"] = rect.intersection(Rect2(0.0, 0.0, 1.0, 1.0)).get_area() / maxf(rect.get_area(), 1e-9)
 			# ...and, out of the shot, what it still gives the picture
 			if float(entry["shown"]) < ShotReach.OUT:
 				entry["gives"] = ShotReach.gives(t as Dictionary, Transform3D.IDENTITY, th["box"],
 					not (th.get("lights", []) as Array).is_empty(), m._root3, cam, fov)
-			entry["hands"] = bb.intersects((m._things_part as CardsThings).workspace())
+			entry["hands"] = bb.intersects((m._things_part as TableThings).workspace())
 		stood.append(entry)
 		for li: Variant in th.get("lights", []):
 			by_light[int(li)] = name
@@ -1087,8 +1091,8 @@ func _placed(spec: Dictionary) -> Dictionary:
 				"deep": float((l as Dictionary)["deep"]) * 1000.0, "laid": bool((l as Dictionary)["laid"])})
 	# (no deck at all in a show that draws no cards)
 	return {"stood": stood, "left_off": left_off, "left_why": left_why, "key": key, "held_down": held, "laid": laid,
-		"cards": (m._cards as Array).size(), "deck": "" if String(m._plan.cards_from) == "none"
-			else ("front right" if deck.x > 0.0 else "front left")}
+		"cards": (_cards_part._cards as Array).size(), "deck": "" if String(m._plan.cards_from) == "none"
+			else Rules.say(WORDS + ("deck_right" if deck.x > 0.0 else "deck_left"))}
 
 
 # --- the shutter ------------------------------------------------------------------------------------

@@ -280,13 +280,14 @@ func build(labels: PackedStringArray, seed: int, tex: Dictionary, wants := {}) -
 
 
 ## The Dispatch desk as a set generator ([constant SetPart.GENERATORS] `dispatch`): [param inputs] `{labels, seed, tex, wants,
-## makes}` built off the tree - the desk and its things ([method build]), the roots round it ([Roots]) with the patch
-## panel's cables laid again over those lying on the desk, and the tablet's way off it ([method DispatchSet.tablet_drawn]):
-## `{root, things: [{key, role, rig}], desk, roots, tablet_drawn, tablet_route, tablet_secs, phones, feed_paper, sheet,
-## wear_print, lit_cards, card_glow, tablet_home, desk_root, lift_home, lift_tall, lift_radius, way_clear, phone_box, held_xf,
-## held_clear}`, each thing its role's rig, `phones` each phone as [member phones] has it ([PhonesPart]), the printer's paper fed
-## and dressed ([method feed_paper], [method wear_print], [PrinterPart]), the cards lit by the grid ([PowerPart]), where the
-## tablet lies and the desk its ways are in ([TabletPart]), and the mug lifted to the mouth ([LiftPart]). Touches no tree.
+## makes}` built off the tree - the desk and its things ([method build]), the roots round it ([Roots]) with the patch panel's
+## cables laid again over those lying on the desk, and the tablet's way off it ([method DispatchSet.tablet_drawn]): `{root,
+## things: [{key, role, rig}], desk, roots, tablet_drawn, tablet_route, tablet_secs, phones, feed_paper, sheet, wear_print,
+## lit_cards, card_glow, tablet_home, desk_root, lift_home, lift_tall, lift_radius, way_clear, phone_box, held_xf, held_clear,
+## floor}` (`floor` how high the hollow's floor is, [Resting]; the desk's top is a thing's own), each thing its role's rig,
+## `phones` each phone as [member phones] has it ([PhonesPart]), the printer's paper fed and dressed ([method feed_paper], [method
+## wear_print], [PrinterPart]), the cards lit by the grid ([PowerPart]), where the tablet lies and the desk its ways are in
+## ([TabletPart]), and the mug lifted to the mouth ([LiftPart]). Touches no tree.
 static func generate(inputs: Dictionary, _told: Dictionary) -> Dictionary:
 	var makes: Dictionary = inputs.get("makes", {})
 	var seed := int(inputs.get("seed", 1))
@@ -314,7 +315,7 @@ static func generate(inputs: Dictionary, _told: Dictionary) -> Dictionary:
 			"way_clear": s.way_clear,
 		"phone_box": s.phone_box, "held_xf": s.held_xf, "held_clear": s.held_clear, "spots": s.spots, "phone_spot": s.phone_spot,
 		"stands_at": s.stands_at, "work_nodes": {"mug": s.mug, "tablet": s.tablet}, "tablet_held": s.tablet_held_xf,
-		"over_time": [r.grow]}
+		"over_time": [r.grow], "floor": 0.0}
 
 
 ## The hollow's roots round this desk ([Roots]), by [constant LAYOUT]'s `roots` row, to be built ([method Roots.build]).

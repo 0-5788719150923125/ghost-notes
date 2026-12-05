@@ -51,7 +51,7 @@ func _run() -> void:
 		Files.remove(ep.dir.path_join(f))
 	var positions := [{"name": "the base", "work": "the ink is poured in"}, {"name": "the heart", "work": "the herbs are ground"}]
 	ep.write_json("plan", {"episode_title": "A Brew", "spread": {"name": "Two", "positions": positions},
-		"look": CardsLook.sanitize_look({"deck_name": "The Test Deck", "candles": 1})})
+		"look": TableLook.sanitize_look({"deck_name": "The Test Deck", "candles": 1})})
 	ep.write_json("draw",
 		{"seed": ep.seed, "cards": CardDeck.shuffled(preload("res://tests/fixture_deck.gd").cards(), ep.seed, false).slice(0, 2)})
 	var table := Live._table()

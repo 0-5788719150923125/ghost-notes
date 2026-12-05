@@ -117,8 +117,8 @@ func _run() -> void:
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		get_tree().root.add_child(vp)
 		var mf := Format.make(TablePreview.MEDIUM)
-		var m = mf.part_by("cards")
-		# a preview's table, as the worker's is: nothing out of the shot hidden ([method CardsPart.hide_idle])
+		var m = mf.part_by("table")
+		# a preview's table, as the worker's is: nothing out of the shot hidden ([method TablePart.hide_idle])
 		m.hides_idle = false
 		mf.mount(vp)
 		mf.bind_captions(prev._doc)
@@ -133,6 +133,7 @@ func _run() -> void:
 		prev._table.queue_free()
 		prev._table = vp
 		prev._format = m
+		prev._cards_part = mf.part_by("cards") as CardsPart
 		var b: Dictionary = await _picture(prev, raw)
 		print("  %s: built on a worker in %d ms (%d frames, the longest %d ms); on the main thread in %d ms (a frame of %d ms)" %
 			[tag, worker_ms, worker_frames, worker_frame, main_ms, main_frame])
@@ -151,14 +152,14 @@ func _run() -> void:
 		# A table played is built on a worker too: on a stage in the tree, as the show's is, it leaves the tree to be built and
 		# comes back
 		# - the app drawing all the while, its bake on a thread of its own, its camera the stage's
-	CardsPart.away_in_tests = true
+	TablePart.away_in_tests = true
 	WorkPhysics.threaded = true
 	var stage := SubViewport.new()
 	stage.own_world_3d = true
 	stage.size = TablePreview.SHEET
 	get_tree().root.add_child(stage)
 	var lf := Format.make(TablePreview.MEDIUM)
-	var lm = lf.part_by("cards")
+	var lm = lf.part_by("table")
 	lf.mount(stage)
 	var live := LiveDoc.new()
 	live.document = prev._doc.document
@@ -187,7 +188,7 @@ func _run() -> void:
 	_ok(live_frames >= 3 and live_frame < live_ms,
 		"the app stopped drawing while a table played was built: %d frames, the longest %d ms, the build %d ms"
 		% [live_frames, live_frame, live_ms])
-	CardsPart.away_in_tests = false
+	TablePart.away_in_tests = false
 	WorkPhysics.threaded = false
 	lm.release()
 	stage.queue_free()
@@ -245,7 +246,7 @@ func _time(on: bool) -> int:
 func _picture(prev: TablePreview, raw: Dictionary) -> Dictionary:
 	prev._pose_spread()
 	prev._format._tick_air(TablePreview.AIR_AT)
-	var out := prev._placed(CardsLook.sanitize_table(raw, CardsLook.sanitize_look(prev.plan.get("look", {}))))
+	var out := prev._placed(TableLook.sanitize_table(raw, TableLook.sanitize_look(prev.plan.get("look", {}))))
 	out["image"] = await PropStudio.render(prev._table, TablePreview.TABLE_FRAMES)
 	return out
 
@@ -270,7 +271,7 @@ func _fixture() -> TableEpisode:
 	for f in DirAccess.get_files_at(ep.dir):
 		Files.remove(ep.dir.path_join(f))
 	ep.write_json("plan", {"episode_title": "A Table Built Aside", "spread": {"name": "Three", "positions": [{"name": "One"},
-		{"name": "Two"}, {"name": "Three"}]}, "look": CardsLook.sanitize_look({"deck_name": "The Test Deck", "candles": 1})})
+		{"name": "Two"}, {"name": "Three"}]}, "look": TableLook.sanitize_look({"deck_name": "The Test Deck", "candles": 1})})
 	ep.write_json("draw",
 		{"seed": ep.seed, "cards": CardDeck.shuffled(preload("res://tests/fixture_deck.gd").cards(), ep.seed, true).slice(0, 3)})
 	var surf := Image.create(192, 128, false, Image.FORMAT_RGB8)

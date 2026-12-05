@@ -132,7 +132,7 @@ func _knocks() -> bool:
 
 
 func _lens() -> bool:
-	var px := 1080.0 / deg_to_rad(CardsLook.VFOV)
+	var px := 1080.0 / deg_to_rad(TableLook.VFOV)
 	for on in Rides.ON:
 		var p := _plan(on, 1.0, 1.0)
 		var sq := 0.0
@@ -384,7 +384,7 @@ func _built() -> bool:
 	_ok(rest_same and (b["meshes"] as Array).size() == (s["meshes"] as Array).size(),
 		"a moving thing at rest does not stand where the still one does")
 	# turned, through the table: the vase stays, the flower moves
-	var m := CardsPart.made()
+	var m := TablePart.made()
 	var node: Node3D = b["node"]
 	node.transform = Transform3D(Basis(Vector3.UP, 0.7), Vector3(0.2, 0.0, -0.1))
 	m._ride = _plan("track", 1.0, 0.8)
@@ -438,7 +438,7 @@ func _built() -> bool:
 
 
 func _safe() -> bool:
-	var t := CardsLook.sanitize_table({"things": [{"name": "a candle",
+	var t := TableLook.sanitize_table({"things": [{"name": "a candle",
 		"parts": [{"shape": "lathe", "profile": [[0, 0], [2, 0], [2, 8], [0, 8]],
 		"material": "wax", "wick": true, "move": "sway"},
 			{"shape": "ball", "size": [2, 2, 2], "material": "wax", "move": {"kind": "rock", "amount": 0.9}}]}],
@@ -449,7 +449,7 @@ func _safe() -> bool:
 	_ok((parts[0]["move"] as Dictionary).is_empty(), "a part with a flame moves")
 	_ok(String(parts[1]["move"]["kind"]) == "rock" and float(parts[1]["move"]["amount"]) == 0.9, "a part's move was not kept: %s"
 		% parts[1]["move"])
-	_ok((CardsLook.sanitize_table({"things": []}, {})["ride"] as Dictionary).is_empty(), "a table with no ride rides")
+	_ok((TableLook.sanitize_table({"things": []}, {})["ride"] as Dictionary).is_empty(), "a table with no ride rides")
 	var notes := PackedStringArray()
 	_ok(Rides.sanitize_move("wobble", notes).is_empty() and notes.size() == 1,
 		"a move the table does not know was kept or not said")

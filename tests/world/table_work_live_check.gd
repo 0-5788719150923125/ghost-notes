@@ -1,7 +1,7 @@
 extends Node
 
-## Work at the table on a mounted table (next/table_work.md; [CardsWork]): what `table_work_check` holds on a bare format, here on
-## the episode's own table as the show builds it - its things stood by [CardsThings], its air, its schedule from a reading with
+## Work at the table on a mounted table (next/table_work.md; [WorkActs]): what `table_work_check` holds on a bare format, here on
+## the episode's own table as the show builds it - its things stood by [TableThings], its air, its schedule from a reading with
 ## `work K` marks - so everything the work makes with the stage under it runs: the steam off a brew, a pour's stream, a cue's
 ## burst, the hatchlings' puffs.
 ##
@@ -14,7 +14,7 @@ extends Node
 ##   tipped over the brew pours by itself (next/table_physics.md) - its stream shows while it flows and none after, the jar holds
 ##   less and the brew more, the brew is its new color when the pour is done; a cue's burst and the hatchlings' huffs have
 ##   particles.
-## - A scrub in the same episode is a seek ([method CardsPart._seek_to]): the reading started again from a word before the grind
+## - A scrub in the same episode is a seek ([method TablePart._seek_to]): the reading started again from a word before the grind
 ##   (its words timed from 0, the document naming where it starts) keeps the table, its work and what was baked - nothing built or
 ##   baked again, the new reading's clock where its first word was heard before, the pestle drawn where it was at that moment.
 ## - A skip ahead lands in the world the reading would have reached: a reading's first words heard, then started again past the
@@ -36,7 +36,9 @@ const MATERIALS := {"iron": {"kind": "metal", "color": "#2c2a28"},
 	"glass": {"kind": "ceramic", "color": "#5a7a9a"}, "ink": {"kind": "liquid", "color": "#7a2050"},
 		"brass": {"kind": "metal", "color": "#b08d3c"}}
 
-var format: CardsPart
+var format: TablePart
+## The cards dealt on its table ([CardsPart]), beside it in its format.
+var cards_part: CardsPart
 var subs: Subtitles
 var _fails := 0
 
@@ -115,7 +117,8 @@ func _run() -> void:
 	stage.own_world_3d = true
 	add_child(stage)
 	Director.detach()
-	format = CardsPart.made()
+	format = TablePart.made()
+	cards_part = format.format.part_by("cards") as CardsPart
 	format.format.mount(stage)
 	Director.attach(stage, format.format)
 	Director.hold(true)
@@ -167,15 +170,15 @@ func _build(acts: Variant) -> void:
 	format._key = ""
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
-		CardsPart.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
 		format._follow.said1, format._est, 0.0)
 
 
 func _posed(t: float) -> void:
 	format._now = t
-	format._pose(t)
+	cards_part._pose(t)
 	format._work.tick(t)
 	format._tick_air(t)
 
@@ -228,7 +231,7 @@ func _worked() -> void:
 	var steamy := 0
 	for t in [5.0, 31.0, 77.0, 140.0]:
 		_posed(t)
-		var p: WorkAir.Plume = CardsWork.of(w).air._plumes[0] if not (CardsWork.of(w).air._plumes as Array).is_empty() else null
+		var p: WorkAir.Plume = WorkActs.of(w).air._plumes[0] if not (WorkActs.of(w).air._plumes as Array).is_empty() else null
 		if p == null:
 			break
 		# (a headless run's MultiMesh hands back nothing: the plume's own record of each puff)
@@ -238,12 +241,12 @@ func _worked() -> void:
 				alive += 1
 		if alive > 0:
 			steamy += 1
-	var why := "no plume" if (CardsWork.of(w).air._plumes as Array).is_empty() else "a pool of %d" \
-		% (CardsWork.of(w).air._plumes[0] as WorkAir.Plume).n
+	var why := "no plume" if (WorkActs.of(w).air._plumes as Array).is_empty() else "a pool of %d" \
+		% (WorkActs.of(w).air._plumes[0] as WorkAir.Plume).n
 	_ok(steamy == 4, "the brew's steam rises at %d of 4 moments looked at (%s)" % [steamy, why])
 	# A trail: the puffs in the air born no further apart than a trail's spacing - those young enough to be seen whole
-	if not (CardsWork.of(w).air._plumes as Array).is_empty():
-		var p: WorkAir.Plume = CardsWork.of(w).air._plumes[0]
+	if not (WorkActs.of(w).air._plumes as Array).is_empty():
+		var p: WorkAir.Plume = WorkActs.of(w).air._plumes[0]
 		var spacing := p.size * 0.001 * 0.5 / p.rise
 		var young := p.life * 0.75 * 0.45
 		_posed(77.0)
@@ -266,7 +269,7 @@ func _worked() -> void:
 	# The tip is the pour: its stream while it flows and not after, the jar emptier and the brew fuller; the brew its new color
 	# once poured
 	var pour := _run_of("pour-ink")
-	var ph: WorkPhysics = CardsWork.of(w).physics
+	var ph: WorkPhysics = WorkActs.of(w).physics
 	var ink := -1
 	var brew := -1
 	for li in ph.liquids.size():
@@ -316,17 +319,17 @@ func _worked() -> void:
 	else:
 		_ok(false, "the pestle has no shade to follow it")
 	# the cue's burst and the hatchlings' huffs have their particles
-	var air = CardsWork.of(w).air._air
+	var air = WorkActs.of(w).air._air
 	var bursts: Array = air.bursts if air != null else []
 	var counts: Array = bursts.map(func(b: Dictionary) -> int: return ((b["layer"] as Dictionary)["mm"] as MultiMesh).instance_count)
 	_ok(counts.size() == 2 and int(counts[0]) > 0 and int(counts[1]) > 0, "the cue's burst and the huffs' puffs were not born: %s"
 		% str(counts))
-	_ok(not (CardsWork.of(w).air._huffs as Array).is_empty(), "the hatchlings never huff in an hour")
+	_ok(not (WorkActs.of(w).air._huffs as Array).is_empty(), "the hatchlings never huff in an hour")
 
 
 func _seek() -> void:
 	var w = format._work
-	var ph: WorkPhysics = CardsWork.of(w).physics
+	var ph: WorkPhysics = WorkActs.of(w).physics
 	var grind := _run_of("grind")
 	if grind.is_empty() or ph == null:
 		_ok(false, "the seek: no grind, or no physics, to scrub back over")
@@ -363,8 +366,8 @@ func _seek() -> void:
 	format.format.bind_captions(subs)
 	format._ensure_doc()
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
-		CardsPart.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	format.format.part_by("beats").place(format._work, format._sched, format._plan.parse, format._follow.said0,
 		format._follow.said1, format._est, at)
 	var after: Variant = ph.pose_of(pestle, at)
@@ -391,8 +394,8 @@ func _skip() -> void:
 	w.last_now = -INF
 	w._plan_key = ""
 	var heard_to := float((words[4] as Dictionary)["t1"])
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
-		CardsPart.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	format.format.part_by("beats").place(w, format._sched, format._plan.parse, format._follow.said0, format._follow.said1,
 		format._est, heard_to)
 	_ok(_run_of("grind").is_empty(), "the skip: before it, the grind's word not heard, the grind is not placed")
@@ -426,8 +429,8 @@ func _skip() -> void:
 	var at: float = format._follow.offset
 	subs.words = again.slice(0, 8)
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
-		CardsPart.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	format.format.part_by("beats").place(w, format._sched, format._plan.parse, format._follow.said0, format._follow.said1,
 		format._est, at)
 	for act in [["fetch-jar", 3.0], ["pour-ink", 4.0]]:
@@ -442,10 +445,10 @@ func _skip() -> void:
 		% [at, "not placed" if g.is_empty() else "at %.2f s" % float(g["t0"])])
 
 
-## A reading started again from the top is no scrub ([method CardsPart._restart]): the table and its work stand, but its clock
+## A reading started again from the top is no scrub ([method TablePart._restart]): the table and its work stand, but its clock
 ## starts over and its plan takes the intro the show holds now - its first word estimated where the new intro ends, the grind its
 ## words' 3 s later. The control: the same reading named as a scrub to its first word puts its clock on where that word was heard
-## before. The table file written again with [param t], its change seen at the next look ([method CardsPart._poll_pictures]):
+## before. The table file written again with [param t], its change seen at the next look ([method TablePart._poll_pictures]):
 ## the time it notes a file by is whole seconds, so it is told the file is new.
 func _rewritten(t: Dictionary) -> void:
 	var f := FileAccess.open(DIR.path_join("table.json"), FileAccess.WRITE)
@@ -521,8 +524,8 @@ func _restarted() -> void:
 		"the restart: its plan keeps the last intro - %.1f s, its first word estimated at %.2f s - not the %.1f s it has now" % [
 		format._plan.hold, format._est[0] if format._est.size() > 0 else -1.0, Director.intro_hold])
 	format._follow.extend(subs.words)
-	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), CardsPart.LEAD,
-		CardsPart.TAIL)
+	format._sched = format._follow.place(format._plan.parse["actions"], maxf(Director.intro_hold, 0.6), TablePart.LEAD,
+		TablePart.TAIL)
 	format.format.part_by("beats").place(w, format._sched, format._plan.parse, format._follow.said0, format._follow.said1,
 		format._est, 0.0)
 	var grind_now := float(_run_of("grind").get("t0", -1.0))
@@ -570,8 +573,8 @@ func _control() -> void:
 	var w = format._work
 	# ...and no stream shown (a stream's node is made with the table, hidden, so the GPU has what it needs before a first drip -
 	# WorkPhysics._drawn_nodes)
-	_ok((w.acts as Array).is_empty() and (w.runs as Array).is_empty() and (CardsWork.of(w).physics == null
-			or (CardsWork.of(w).physics._streams as Array).all(func(n: Node) -> bool: return not (n as MeshInstance3D).visible)),
+	_ok((w.acts as Array).is_empty() and (w.runs as Array).is_empty() and (WorkActs.of(w).physics == null
+			or (WorkActs.of(w).physics._streams as Array).all(func(n: Node) -> bool: return not (n as MeshInstance3D).visible)),
 		"the control: a table with no acts schedules work - %d acts, %d runs"
 			% [(w.acts as Array).size(), (w.runs as Array).size()])
 	_posed(300.0)

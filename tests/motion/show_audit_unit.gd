@@ -19,7 +19,10 @@ extends "res://tests/unit_case.gd"
 ## - `still`: a held thing perfectly still for 3 s is found (controls: one drifting a millimeter, and one still but not held,
 ##   not);
 ## - `unison`: two blocks moving as one are found (controls: each its own way, and two things of different kinds moving as one,
-##   not).
+##   not);
+## - `sunk`: a block pressed down through a table's top is found, said as into the table (controls: set down on it, not; under
+##   the table, out of its top's outline or below its underside, not; a thing marked the ground itself, not; in it from the first
+##   frame, as built).
 ##
 ##   a unit of tests/motion/motion_units_check.gd (`-- --only=show_audit_unit`)
 
@@ -159,6 +162,32 @@ func _init() -> void:
 	_ok(as_one.of("unison").size() == 1 and _worst(as_one, "unison") > 0.99 and two_kinds.of("unison").is_empty(),
 		"two blocks moving as one are found (%.3f); two kinds moving as one, not (each its own way: the clean show)"
 			% _worst(as_one, "unison"))
+
+	# sunk: a block pressed down into a table's top; set on it, under it or past its edge, not
+	var top := {"name": "the table", "y": -0.3, "thick": 0.02,
+		"outline": PackedVector2Array([Vector2(-0.5, -1.3), Vector2(0.5, -1.3), Vector2(0.5, -0.7), Vector2(-0.5, -0.7)])}
+	var sunk_at := func(spot: Callable, ground := false) -> ShowAudit:
+		var frames := _stream(4.0, 30.0, func(t: float) -> Dictionary:
+			return {"cup": {"xf": _at(spot.call(t)), "ground": ground}, "table": {"ground": true}})
+		for f in frames:
+			(f as Dictionary)["surfaces"] = [top]
+		return ShowAudit.run(frames)
+	var pressed := sunk_at.call(func(t: float) -> Vector3:
+		return Vector3(0.2, -0.29 - clampf(t - 1.0, 0.0, 1.0) * 0.02, -1.0))
+	var set_on := sunk_at.call(func(_t: float) -> Vector3: return Vector3(0.2, -0.29, -1.0))
+	var beneath := sunk_at.call(func(t: float) -> Vector3: return Vector3(0.2, -0.4 - t * 0.01, -1.0))
+	var past := sunk_at.call(func(t: float) -> Vector3: return Vector3(0.7, -0.29 - clampf(t - 1.0, 0.0, 1.0) * 0.02, -1.0))
+	var floor_itself := sunk_at.call(func(t: float) -> Vector3:
+		return Vector3(0.2, -0.29 - clampf(t - 1.0, 0.0, 1.0) * 0.02, -1.0), true)
+	var built_in := sunk_at.call(func(_t: float) -> Vector3: return Vector3(0.2, -0.305, -1.0))
+	_ok(pressed.of("sunk").size() == 1 and _worst(pressed, "sunk") > 1.5 and _said_has(pressed, "into the table"),
+		"a block pressed down through the table's top is found (%.1f cm)%s" % [_worst(pressed, "sunk"), _said(pressed, "sunk")])
+	_ok(set_on.of("sunk").is_empty() and beneath.of("sunk").is_empty() and past.of("sunk").is_empty()
+		and floor_itself.of("sunk").is_empty(),
+		"control: set on the top, under the table, past its edge or the ground itself, not%s%s%s"
+			% [_said(set_on, "sunk"), _said(beneath, "sunk"), _said(past, "sunk")])
+	_ok(built_in.of("sunk").is_empty() and built_in.report().contains("into the table"),
+		"control: in the top from the first frame, said as built (%s)" % str(built_in.built()))
 
 	# the report names each wrong and when
 	var rep := into.report()

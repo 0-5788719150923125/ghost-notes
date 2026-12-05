@@ -104,6 +104,7 @@ func _ready() -> void:
 	kept.doc = _writer.doc
 	kept.cache_dir = func() -> String: return NoteUpload.folder_of(path)
 	kept.history_dir = func() -> String: return NoteUpload.folder_of(path).path_join("history") if not path.is_empty() else ""
+	kept.say = _note
 	script_card.add_child(kept)
 	_cards = NoteCards.build(_panel, _attached,
 		{"blocks": _blocks, "reshape": _reshape, "path": path, "brought": Components.brought_by(words),

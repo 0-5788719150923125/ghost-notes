@@ -245,6 +245,12 @@ func _board() -> Dictionary:
 
 
 func _picture(args: Dictionary) -> Dictionary:
+	# ...a character in a pose the stand-in has, or nothing is shown: a pose nobody can paint is no pose
+	for c: Variant in args.get("cast", []) if args.get("cast") is Array else []:
+		if c is Dictionary and not (c as Dictionary).has("thing") and (c as Dictionary).has("pose") \
+			and StickerPoses.key_of(String((c as Dictionary)["pose"])).is_empty():
+			return {"text": reply("no_pose", {"pose": String((c as Dictionary)["pose"]),
+				"poses": ", ".join(PackedStringArray(FigureBody.POSES.keys()))}), "error": true}
 	return _did(ledger.page(args), "picture")
 
 

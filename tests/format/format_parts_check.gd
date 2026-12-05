@@ -14,10 +14,10 @@ extends SceneTree
 ## - A FORMAT MADE OF PARTS ALONE (tests/fixtures/formats/room.json: a world, a set, an environment - no script) stands its world,
 ##   stands its set in it on a worker, sees it with its eye and dresses its air; the control, the same definition without its set,
 ##   stands nothing for the eye to see.
-## - A BOOK'S QUESTIONS ARE ANSWERED BY THE PART BESIDE IT (the pop-up book's boards and paper, the notebook's paper; the novel,
-##   the control, answers its own); each book is framed by its framing part ([BookFramingPart]) and seen by its page camera
-##   ([PageCameraPart]), and the pop-up book's wide view, asked as its desk is dressed, stands above the book looking down (the
-##   novel, with no desk, has none: the control).
+## - A BOOK'S ANSWERS ARE THE PART BESIDE IT'S, set on what the book shares (the pop-up book's boards and paper, the notebook's
+##   letters; the novel, the control, keeps its own); each book is framed by its framing part ([BookFramingPart]) and seen by its
+##   page camera ([PageCameraPart]), and the pop-up book's wide view, asked as its desk is dressed, stands above the book looking
+##   down (the novel, with no desk, has none: the control).
 ## - THE READING FORMATS SEE THROUGH THEIR DEFINITION'S WORLD (Novel, Notebook, Pop-up book, Tablet, Comic: [WorldPart]): mounted,
 ##   each format's eye is its world part's, current, at the lens and nearest its definition names, and its stage is set as every
 ##   3D world's ([constant WorldStage.STAGE]); the control, Full frame, names no world part and has no such eye. The comic's pages
@@ -205,14 +205,14 @@ func _books() -> void:
 		var bk := made.part(BoundBookPart) as BoundBookPart
 		if bk != null:
 			# (the pop-up book says whether a spread is bare; its camera's numbers are its definition's settings)
-			# (the notebook's hand is asked where each letter goes; the pop-up book its paper)
-			var by: Object = made.answerer("book_spread_bare")
-			var drawn: Object = (made.part(BookPagePart) as BookPagePart)._answer(
-				"book_glyph_xform" if k == "notebook" else "book_draw_paper")
+			# (the notebook's hand says where each letter goes; the pop-up book draws its paper)
+			var pd := made.part(BookPagePart) as BookPagePart
+			var by := _beside(bk.book.spread_bare, bk)
+			var drawn := _beside(pd.drawing.glyph_xform if k == "notebook" else pd.drawing.draw_paper, pd)
 			var want := {"book": [null, null], "comic": [null, null], "notebook": [null, made.part_by("book_hand")],
 				"popup": [made.part(PopupPart), made.part(PopupPart)]}
 			_ok([by, drawn] == want[k] and (k == "book" or k == "comic" or drawn != null),
-				"%s's book asks the part beside it its questions (a bare spread %s, the page %s)" % [k, by, drawn])
+				"%s's book takes the answers of the part beside it (a bare spread %s, the page %s)" % [k, by, drawn])
 			# ...and is seen by its own camera part, which a book in another hand tells where to look: the pop-up book's wide view
 			# stands above the book looking down on it, asked as its desk is dressed (the novel has no desk to dress: the control)
 			_ok(made.part(BookFramingPart) != null and made.part(PageCameraPart) != null,
@@ -275,3 +275,10 @@ func _stand(def: Dictionary) -> Dictionary:
 		"rigs": room.world_rigs, "lit": lit, "vp": vp,
 		"air": env != null and env.rig() != null and room.world_camera != null
 			and env.rig().camera.is_equal_approx(room.world_camera.transform)}
+
+
+## The part whose method answer [param c] is, where that is not [param owner] (a part beside it answering in its place); null
+## for the owner's own.
+static func _beside(c: Callable, owner: Object) -> Object:
+	var o := c.get_object()
+	return o if o is FormatPart and o != owner else null

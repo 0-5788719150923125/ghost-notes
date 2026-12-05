@@ -52,8 +52,9 @@ func lens() -> Vector2:
 
 
 ## The eye at show time [param t]: at [param base], swayed as its row says, given what the set rides - or the shot [param shots]
-## has it in (its `shot_at(t, base)` and `fov_at(t)`; null: none) - and, let go of, turned about [param pivot].
-func tick(t: float, base: Transform3D, pivot: Vector3, shots: Object) -> void:
+## has it in (its `shot_at(t, base)` and `fov_at(t)`; null: none) - and, let go of, turned about [param pivot]. With no shot, its
+## lens is its camera's own Lens where that camera has one and sets it, else [param own_fov] (0: the lens it has).
+func tick(t: float, base: Transform3D, pivot: Vector3, shots: Object, own_fov := 0.0) -> void:
 	var cam := format.world_camera
 	_reach = base.origin.distance_to(pivot)
 	var feed := format.feed
@@ -68,6 +69,10 @@ func tick(t: float, base: Transform3D, pivot: Vector3, shots: Object) -> void:
 	cam.transform = base if give == Vector3.ZERO else base * Transform3D(Basis.from_euler(give), Vector3.ZERO)
 	if shots != null:
 		cam.fov = float(shots.call("fov_at", t))
+	elif own_fov > 0.0:
+		var lensed := (Registry.field(Cameras.REGISTRY, row, "fields", {}) as Dictionary).has("lens")
+		var lens := Cameras.value(held, "lens") if lensed else 0.0
+		cam.fov = lens if lens > 0.0 else own_fov
 	if _free:
 		cam.transform = free_eye(cam.transform, pivot, _free_yaw, _free_pitch, _free_reach)
 

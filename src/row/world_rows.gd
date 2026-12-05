@@ -17,7 +17,9 @@ class_name WorldRows
 ## the brush, the green screen), each a make an agent designs for this note ([RoleDesign]) and the library holds - Generate
 ## designs the ones not designed, a row's ⟳ designs another kind of it (the one before stays in the library). They stand on the
 ## Props card ([WorldProps]), refined and chosen there; the choice is kept in the Format card's block (`makes`) and the playing
-## studio stands again with it ([method _publish_live]).
+## studio stands again with it ([method _publish_live]). Where a hand or a refine moves one is the thing's own, its place
+## ([constant SetPlaces.FACET]) in the store the Format card's rows keep it in ([method _store]), laid as the set's `places` by
+## name ([constant Things.MAPS]); an older note's places are handed to it once as it opens ([method _hand_places]).
 ##
 ## What the acts are made on - where the microphone is, its windscreen, the camera - is the format's own set ([SetPart],
 ## [HandsPart]) as its makes are, stood on a worker for this card again whenever a make changes.
@@ -26,9 +28,10 @@ class_name WorldRows
 ## before, and each one unlocked on the Props card is designed anew by Generate (another kind of it), the rest kept.
 
 ## Its keys in the Format card's block: each act made again, its own number (as text) -> its take; each thing's make, its role ->
-## its choice ([PropMakes]); and where each thing is moved from where the studio stands it, its role -> its place ([constant
-## SetPlaces.PLACE_FIELDS]).
-const KNOBS := {"takes": {}, "makes": {}, "places": {}, "marks": {}, "levels": {}}
+## its choice ([PropMakes]); each act's words as a Refine changed them; and how loud each act is heard.
+const KNOBS := {"takes": {}, "makes": {}, "marks": {}, "levels": {}}
+## The block each thing's place is laid in by name ([constant Things.MAPS]), its `places` the row an older note kept them on.
+const PLACES_IN := "parts/set"
 ## How many of a thing's place changes can be undone.
 const PLACE_UNDO := 40
 ## The episode's files that what the acts are planned from is read from, in its folder.
@@ -40,6 +43,7 @@ var _key := ""                          # the format these rows are of ([Format.
 var _reader: ActMarks = null
 var _place_undo := {}                   # role -> its places before each change, the latest last ([method undo_place])
 var _places_read := {}                  # the places as this card last held them when the block was read
+var _things: Things = null              # where each thing's place is kept ([method _store])
 var _panel: ReadingPanel = null
 var _section: Section
 var _maker := ContactSounds.new()
@@ -70,8 +74,8 @@ var _head_error := ""                   # why the head's phrases could not be de
 static func for_note(ctx: Dictionary) -> WorldRows:
 	var card := WorldRows.new()
 	card._key = String(ctx.get("format", "studio"))
-	# (what the note keeps of the studio is the Format card's generic rows': the set's makes and places, the hands' takes, words
-	# and levels)
+	# (what the note keeps of the studio is the Format card's generic rows': the set's makes, the hands' takes, words and levels;
+	# each thing's place its own, in their store for it)
 	card._parts_rows = ctx.get("parts_rows") as PartRows
 	if card._parts_rows != null:
 		# (each episode's things its own: read again as another episode comes up)
@@ -110,14 +114,14 @@ func _stand() -> void:
 	if not _restand or _geo_task >= 0:
 		return
 	_restand = false
-	var key := JSON.stringify([_knobs["makes"], _knobs["places"]])
+	var places := places_all()
+	var key := JSON.stringify([_knobs["makes"], places])
 	if key == _geo_for:
 		return
 	_geo_for = key
 	_geo_box = {}
 	var box := _geo_box
 	var makes: Dictionary = (_knobs["makes"] as Dictionary).duplicate(true)
-	var places: Dictionary = (_knobs["places"] as Dictionary).duplicate(true)
 	var fmt := _key
 	_geo_task = WorkerThreadPool.add_task(func() -> void:
 		var built := SetPart.build_of(fmt, makes, places)
@@ -231,15 +235,15 @@ func _read_take() -> void:
 # --- the block ---------------------------------------------------------------------------------------------------------
 
 ## Each of the block's keys, the generic row it is kept on: `[part, field]`.
-const KEPT_ON := {"takes": ["hands", "act_takes"], "makes": ["set", "makes"], "places": ["set", "places"],
-	"marks": ["hands", "marks"], "levels": ["hands", "levels"]}
+const KEPT_ON := {"takes": ["hands", "act_takes"], "makes": ["set", "makes"], "marks": ["hands", "marks"],
+	"levels": ["hands", "levels"]}
 
 
 func capture() -> Dictionary:
 	var out := {}
 	if _parts_rows != null:
 		return out
-	for k: Variant in ["takes", "makes", "places", "marks", "levels"]:
+	for k: Variant in ["takes", "makes", "marks", "levels"]:
 		if not (_knobs[k] as Dictionary).is_empty():
 			out[k] = (_knobs[k] as Dictionary).duplicate(true)
 	return out
@@ -260,8 +264,8 @@ func apply(cfg_in: Dictionary) -> void:
 				_knobs["takes"][String(k)] = n
 	_knobs["makes"] = SetPart.makes_of(cfg)
 	var was: Dictionary = _places_read
-	_knobs["places"] = SetPlaces.places_of(cfg, SetPart.roles_of(_key))
-	_places_read = (_knobs["places"] as Dictionary).duplicate(true)
+	_hand_places(cfg)
+	_places_read = places_all()
 	# (a place the note's file says otherwise than this card held, said in the log: what a re-read changed)
 	for role: Variant in SetPart.roles_of(_key):
 		if not was.is_empty() and JSON.stringify(was.get(role, {})) != JSON.stringify(_places_read.get(role, {})):
@@ -333,18 +337,37 @@ func make_of_all() -> Dictionary:
 	return (_knobs["makes"] as Dictionary).duplicate(true)
 
 
-## Every thing's place, as the block keeps them.
+## Every thing's place, as each keeps its own: `{role: place}`.
 func places_all() -> Dictionary:
-	return (_knobs["places"] as Dictionary).duplicate(true)
+	return SetPlaces.places_of({"places": _store().blocks_by_name(SetPlaces.FACET)}, SetPart.roles_of(_key))
 
 
-## Where role [param role]'s thing is moved from where the studio stands it ({} for nowhere, [constant SetPlaces.PLACE_FIELDS]).
+## Where role [param role]'s thing is moved from where the studio stands it ({} for nowhere, [constant SetPlaces.FACET]).
 func place_of(role: String) -> Dictionary:
-	return ((_knobs["places"] as Dictionary).get(role, {}) as Dictionary).duplicate(true)
+	return SetPlaces.place_of(_store().facet_block(role, SetPlaces.FACET))
 
 
-## Role [param role]'s thing placed at [param place] from now (no version of its prop: the place is this note's): kept in the
-## block, the playing studio stood again with it. "" done, else why not.
+## Where each thing's place is kept ([constant SetPlaces.FACET]): the store the Format card's rows keep it in (the episode up
+## now's, [method PartRows.things_for]), else the note's, else a plain one of its own.
+func _store() -> Things:
+	if _things == null and _parts_rows != null:
+		_things = _parts_rows.things_for(SetPlaces.FACET)
+	if _things == null:
+		_things = _panel.things if _panel != null else Things.new()
+	return _things
+
+
+## The places an older note kept on the set's row (with no generic rows, [param cfg]'s `places`) handed to each role's own
+## where it sets none ([method Things.take_maps]); the row keeps none of them after ([method PartRows.let_go]).
+func _hand_places(cfg: Dictionary) -> void:
+	var old: Variant = _parts_rows.value("set", "places") if _parts_rows != null else cfg.get("places")
+	if _parts_rows != null:
+		_parts_rows.let_go("set", "places")
+	_store().take_maps(PLACES_IN, {"places": SetPlaces.places_of({"places": old}, SetPart.roles_of(_key))})
+
+
+## Role [param role]'s thing placed at [param place] from now (no version of its prop: the place is this note's, or the episode
+## up now's): kept as the thing's own, the playing studio stood again with it. "" done, else why not.
 func set_place(role: String, place: Dictionary, why := "by hand") -> String:
 	if not SetPart.roles_of(_key).has(role):
 		return "nothing here takes that"
@@ -361,15 +384,11 @@ func set_place(role: String, place: Dictionary, why := "by hand") -> String:
 	print("ghost: %s: " % _key + "%s placed %s, %s (it was %s)"
 		% [role, JSON.stringify(p) if not p.is_empty() else "where %s stands it" % place(), why,
 		JSON.stringify(was) if not was.is_empty() else "where %s stands it" % place()])
-	if p.is_empty():
-		(_knobs["places"] as Dictionary).erase(role)
-	else:
-		_knobs["places"][role] = p
-	_places_read = (_knobs["places"] as Dictionary).duplicate(true)
+	_store().take_facet(role, SetPlaces.FACET, p)
+	_places_read = places_all()
 	_restand = true
 	if _panel != null:
 		_panel.touch()
-	_publish_live()
 	return ""
 
 
@@ -614,8 +633,8 @@ func _another_take(i: int) -> void:
 	_ask_after_plan = true
 
 
-## The block's takes, makes, places, words and levels handed to the playing show as they stand ([method
-## ReadingPanel.publish_live]), so the playing studio takes them at once.
+## The block's takes, makes, words and levels handed to the playing show as they stand ([method ReadingPanel.publish_live]), so
+## the playing studio takes them at once (each thing's place is handed by its store, [method _store]).
 func _publish_live() -> void:
 	if _parts_rows != null:
 		# kept on the generic rows, which hand the playing studio what changed ([method PartRows.put])

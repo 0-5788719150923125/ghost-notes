@@ -1,6 +1,6 @@
 extends Node
 
-## Not a test. Work at the table photographed ([CardsWork], next/table_work.md): table_work_live_check's bench
+## Not a test. Work at the table photographed ([WorkActs], next/table_work.md): table_work_live_check's bench
 ## - a cauldron steaming, a mortar and pestle, a jar of ink poured into the brew, a clock that runs, hatchlings
 ## heard by the hearth - read with a synthetic voice (table_look_probe's), and a frame written at the middle
 ## of every act, or at the times asked for. Real advances, so the work is scheduled as a reading schedules it.
@@ -74,7 +74,7 @@ func _run() -> void:
 		"table": {"show": "table-work-look", "seed": 4, "dir": DIR, "plan": plan, "cards": cards}}
 	add_child(subs)
 	format.bind_captions(subs)
-	var tm := format.part_by("cards") as CardsPart
+	var tm := format.part_by("table") as TablePart
 	var t := 0.0
 	Spectrum.virtual_clock = 0.0
 	Spectrum.current.time = t

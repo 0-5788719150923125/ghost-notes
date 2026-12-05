@@ -927,6 +927,34 @@ def structure_source(edges: Dict[str, set], boot: Dict[str, Tuple[int, int]]) ->
     return blocks
 
 
+# The most lines the core holds: read whole in an afternoon (next/small_core.md, "Readable").
+CORE_LINES = 5000
+
+
+def core_source() -> List[Block]:
+    """docs/core.md: the core on one page - each script of `src/core/` with its header and the functions it offers, and its
+    lines against CORE_LINES."""
+    scripts = folder_scripts("core")
+    counts = {s.name: s.text.count("\n") for s in scripts}
+    total = sum(counts.values())
+    blocks: List[Block] = [
+        "`src/core/` is the bottom of the stack: it names nothing above it, so it is read without knowing anything else. "
+        "Everything else is data, a facet's one implementation, or a named primitive built on it "
+        "([next/small_core.md](../next/small_core.md)).",
+        f"{len(scripts)} scripts, {total:,} lines; the aim is under {CORE_LINES:,}"
+        + ("." if total <= CORE_LINES else f", {total - CORE_LINES:,} over it."),
+        table(["script", "lines", "what it is"],
+              ([f"[`{s.class_name or s.name}`](#{(s.class_name or s.name).lower()})", counts[s.name],
+                one_liner(s.doc, s.class_name or "")] for s in scripts)),
+    ]
+    for s in scripts:
+        offered = [m.group(1) for m in re.finditer(r"^(?:static )?func ([a-z]\w*)\(", s.text, re.M)]
+        blocks += [f"## {s.class_name or s.name}", f"[`{s.rel}`](../{s.rel}), {counts[s.name]} lines.", full_doc(s.doc)]
+        if offered:
+            blocks.append("Offers " + ", ".join(f"`{n}`" for n in offered) + ".")
+    return blocks
+
+
 def _reprefix(desc: str) -> str:
     """Rebase repo-root-relative markdown links for use inside docs/."""
     return re.sub(r"\]\((?!https?:|/|#|\.\.?/)([^)]+)\)", lambda m: f"](../{m.group(1)})", desc)

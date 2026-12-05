@@ -91,10 +91,10 @@
 		"line": "a table show's data as rows: what a person may set of an act, a thing and a part, and every law a track may move its thing by.",
 		"counts": [["Motions.LAWS", "laws"]],
 		"sections": [
-			{"doc": "CardsRows"},
-			{"title": "An act", "rows": "CardsRows.ACT", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
-			{"title": "A thing on the table", "rows": "CardsRows.THING", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
-			{"title": "A part of a thing", "rows": "CardsRows.PART", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
+			{"doc": "TableRows"},
+			{"title": "An act", "rows": "TableRows.ACT", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
+			{"title": "A thing on the table", "rows": "TableRows.THING", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
+			{"title": "A part of a thing", "rows": "TableRows.PART", "columns": [["Key", "@key"], ["In the inspector", "label"], ["Type", "type"], ["Options", "options"], ["What it is", "blurb"]]},
 			{"title": "The laws", "doc": "Motions"},
 			{"entries": "Motions.LAWS"}
 		]
@@ -238,6 +238,15 @@
 		"line": "`src/` as a stack of folders: what each is, what it names, and what still points up.",
 		"sections": [
 			{"source": "structure"}
+		]
+	},
+	{
+		"page": "core",
+		"subsystem": true,
+		"title": "The core",
+		"line": "`src/core/` on one page: each script's header and what it offers, and its lines against the aim.",
+		"sections": [
+			{"source": "core"}
 		]
 	},
 	{

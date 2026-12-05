@@ -42,6 +42,8 @@ class_name WorkPhysics
 ## ([method _held_aloft]); so a new draft ([method rebind]) is baked again only from the first moment it
 ## changes ([method replan]).
 
+## The words said of it, each a part of rules/table/work_physics.yaml: WORDS + its name.
+const WORDS := "table/work_physics."
 ## The bake's frames a second, how far ahead of the picture a live bake runs (seconds), and how often it
 ## keeps a checkpoint (frames) - with how many it keeps beside the first: the latest [constant
 ## CHECKS_NEAR] one after another (a live bake's horizon), the older spread out, so a plan changed far
@@ -796,7 +798,7 @@ func _lay_span(own: PackedInt32Array, at: Array, m: Transform3D) -> float:
 
 ## What a part is laid out of, in words: a solid's label, or the table's top.
 func _lay_label(si: int) -> String:
-	return _solid_label(si) if si >= 0 else "the table's top"
+	return _solid_label(si) if si >= 0 else Rules.say(WORDS + "table_top")
 
 
 ## Whether [param part] is of the liquid material.
@@ -1031,8 +1033,8 @@ func _make_liquids(parts: Array) -> void:
 				best = si
 				best_v = vs.volume
 		if best < 0:
-			notes.append("the liquid in \"%s\" is in no vessel's inside: it stays as it was drawn"
-				% String((work.things[int(ld["thing"])] as Dictionary)["name"]))
+			var held := String((work.things[int(ld["thing"])] as Dictionary)["name"])
+			notes.append(Rules.say(WORDS + "fault_no_vessel", {"thing": held}))
 			continue
 		taken[best] = true
 		_add_liquid(best, vessels[best], ld, mats)
@@ -1862,7 +1864,7 @@ func _find_sprinkles() -> void:
 			var mname := String(tr.get("material", ""))
 			var m: Variant = mats.get(mname)
 			var gi := grains.size()
-			grains.append({"name": "%s let fall" % (mname if not mname.is_empty() else "grains"), "thing": -1, "wi": -1,
+			grains.append({"name": Rules.say(WORDS + "let_fall", {"material": mname}), "thing": -1, "wi": -1,
 				"ids": PackedInt32Array(),
 				"solid": -1, "mm": _lumps(int(tr.get("amount", 24)), m if m is Dictionary else {}, 900 + gi)})
 			_sprinkles.append({"act": ai, "track": tr, "grains": gi, "owner": gi, "key": key, "done": 0})
@@ -4208,8 +4210,8 @@ func _find_swings() -> void:
 		for a: Variant in work.acts:
 			for tr: Variant in (a as Dictionary)["tracks"]:
 				if String((tr as Dictionary).get("_ch", "")) == "w%d:angle" % wi:
-					notes.append("%s: %s swings by its own weight and what is laid on it - no act turns it"
-						% [String((a as Dictionary)["name"]), work._part_label(wi)])
+					notes.append(Rules.say(WORDS + "fault_swings", {"act": String((a as Dictionary)["name"]),
+						"part": work._part_label(wi)}))
 	# ...and which of them moves each solid
 	for sd: Variant in solids:
 		var d: Dictionary = sd
@@ -5550,21 +5552,18 @@ func contents_of(ti: int) -> PackedStringArray:
 		if int(L["thing"]) != ti:
 			continue
 		if bool(L["made"]):
-			out.append("its %s: a liquid, %.0f ml in an inside of %.0f ml - it pours over the rim when tipped far enough"
-				% [String(L["name"]),
-				float(L["v0"]) * 1e6, float(L["full_v"]) * 1e6])
+			out.append(Rules.say(WORDS + "liquid", {"name": String(L["name"]), "ml": "%.0f" % (float(L["v0"]) * 1e6),
+				"full": "%.0f" % (float(L["full_v"]) * 1e6)}))
 	for g: Variant in grains:
 		if int((g as Dictionary)["thing"]) == ti:
-			out.append("its %s: grains (%d), loose in %s - they spill when it is tipped" % [String((g as Dictionary)["name"]),
-				((g as Dictionary)["ids"] as PackedInt32Array).size(), "its inside" if int((g as Dictionary)["solid"]) >= 0
-					else "a heap"])
+			out.append(Rules.say(WORDS + "grains", {"name": String((g as Dictionary)["name"]),
+				"n": ((g as Dictionary)["ids"] as PackedInt32Array).size(), "inside": int((g as Dictionary)["solid"]) >= 0}))
 	var names := PackedStringArray()
 	for l: Variant in loose:
 		if int((l as Dictionary)["thing"]) == ti:
 			names.append(String((l as Dictionary)["name"]))
 	if not names.is_empty():
-		out.append("loose (they slide, tumble and fall when what holds them tips, and a pestle breaks them): %s"
-			% ", ".join(names))
+		out.append(Rules.say(WORDS + "loose", {"names": ", ".join(names)}))
 	return out
 
 
@@ -5599,13 +5598,12 @@ func report(t0: float, t1: float, pours: Array = []) -> PackedStringArray:
 		if left > 1e-8:
 			var bits := PackedStringArray()
 			for into: Variant in went:
+				var ml := "%.1f" % (float(went[into]) * 1e6)
 				if int(into) >= 0:
-					bits.append("%.1f ml into %s" % [float(went[into]) * 1e6, _liquid_label(int(into))])
-				elif int(into) == -1:
-					bits.append("%.1f ml SPILLED (it missed: bring the lip over what catches it)" % (float(went[into]) * 1e6))
+					bits.append(Rules.say(WORDS + "poured_into", {"ml": ml, "into": _liquid_label(int(into))}))
 				else:
-					bits.append("%.1f ml still falling" % (float(went[into]) * 1e6))
-			out.append("- %s: %.1f ml poured out over its rim - %s." % [name, left * 1e6, ", ".join(bits)])
+					bits.append(Rules.say(WORDS + ("poured_spilled" if int(into) == -1 else "poured_falling"), {"ml": ml}))
+			out.append(Rules.say(WORDS + "poured", {"name": name, "ml": "%.1f" % (left * 1e6), "went": ", ".join(bits)}))
 		else:
 			var tip := _most_tip(li, t0, t1)
 			if tip > deg_to_rad(25.0) and float(((f0 as Dictionary)["liq"] as PackedFloat32Array)[li * 16]) > 1e-8:
@@ -5613,14 +5611,12 @@ func report(t0: float, t1: float, pours: Array = []) -> PackedStringArray:
 				var sealed := false
 				for pj: Variant in L["plugs"]:
 					sealed = true
-				out.append("- %s: tipped %.0f degrees, and NOTHING POURED - %s." % [name, rad_to_deg(tip),
-					"it is stoppered" if sealed and need < 180.0
-						else ("it reaches its rim only past %.0f degrees" % rad_to_deg(need) if need < PI
-						else "it never reaches its rim")])
+				out.append(Rules.say(WORDS + "not_poured", {"name": name, "degrees": "%.0f" % rad_to_deg(tip),
+					"stoppered": sealed and need < 180.0, "past": "%.0f" % rad_to_deg(need) if need < PI else ""}))
 		var gain := float(((f1 as Dictionary)["liq"] as PackedFloat32Array)[li * 16]) \
 			- float(((f0 as Dictionary)["liq"] as PackedFloat32Array)[li * 16])
 		if gain > 2e-7 and left <= 1e-8:
-			out.append("- %s: %.1f ml more in it by the end." % [name, gain * 1e6])
+			out.append(Rules.say(WORDS + "more_in", {"name": name, "ml": "%.1f" % (gain * 1e6)}))
 	# GRAINS: where they went
 	for gi in grains.size():
 		var g: Dictionary = grains[gi]
@@ -5648,9 +5644,9 @@ func report(t0: float, t1: float, pours: Array = []) -> PackedStringArray:
 			for w: Variant in into:
 				bits.append("%d %s" % [int(into[w]), w])
 			if gone > 0:
-				bits.append("%d dissolved" % gone)
-			out.append("- the %s (%d grains): %d moved - %s."
-				% [String(g["name"]), (g["ids"] as PackedInt32Array).size(), moved + gone, ", ".join(bits)])
+				bits.append(Rules.say(WORDS + "dissolved", {"n": gone}))
+			out.append(Rules.say(WORDS + "grains_moved", {"name": String(g["name"]), "n": (g["ids"] as PackedInt32Array).size(),
+				"moved": moved + gone, "went": ", ".join(bits)}))
 	# Loose things: where each is now, and whether it broke
 	for li in loose.size():
 		var L: Dictionary = loose[li]
@@ -5689,7 +5685,7 @@ func report(t0: float, t1: float, pours: Array = []) -> PackedStringArray:
 			var bits := PackedStringArray()
 			for w: Variant in lie:
 				bits.append("%d %s" % [int(lie[w]), w])
-			out.append("- %s: CUT into %d pieces - %s." % [String(L["name"]), cut1, ", ".join(bits)])
+			out.append(Rules.say(WORDS + "cut", {"name": String(L["name"]), "n": cut1, "lie": ", ".join(bits)}))
 			continue
 		# ...broken, where its pieces are: the body it was is left where it broke
 		if ((f1 as Dictionary)["bi"] as PackedByteArray)[li] == 0:
@@ -5709,12 +5705,11 @@ func report(t0: float, t1: float, pours: Array = []) -> PackedStringArray:
 				var bits := PackedStringArray()
 				for w: Variant in lie_p:
 					bits.append("%d %s" % [int(lie_p[w]), w])
-				out.append("- %s: %s into %d pieces, %d of them ground to powder - %s."
-					% [String(L["name"]), "BROKEN" if broke else "broken",
-					pieces, fine, ", ".join(bits)])
+				out.append(Rules.say(WORDS + "broken", {"name": String(L["name"]), "now": broke, "n": pieces, "fine": fine,
+					"lie": ", ".join(bits)}))
 			continue
 		if p0.distance_to(p1) > 0.01:
-			out.append("- %s: now %s." % [String(L["name"]), _where(p1)])
+			out.append(Rules.say(WORDS + "now", {"name": String(L["name"]), "where": _where(p1)}))
 	# Parts a hand let go: where each came to rest, against where its act left it
 	for bi in rigid.bodies.size():
 		var b: Dictionary = rigid.bodies[bi]
@@ -5748,12 +5743,11 @@ func report(t0: float, t1: float, pours: Array = []) -> PackedStringArray:
 			var in_vessel := _inside_of((now as Transform3D) * mid, _vessel_of.get(int((b["solids"] as PackedInt32Array)[0]), -1)
 				if not (b["solids"] as PackedInt32Array).is_empty() else -1)
 			if in_vessel >= 0:
-				out.append("- %s: left standing in %s, it leans there as the hand let it go, %.1f cm from where the act left it."
-					% [
-					_body_label(bi), _liquid_label(in_vessel), off * 100.0])
+				out.append(Rules.say(WORDS + "leans", {"name": _body_label(bi), "in": _liquid_label(in_vessel),
+					"cm": "%.1f" % (off * 100.0)}))
 				continue
-			out.append("- %s: let go, it came to rest %.1f cm from where the act left it - now %s. Set it `down` where it can rest, turned the way it stands there." % [
-				_body_label(bi), off * 100.0, _body_where(bi, now as Transform3D)])
+			out.append(Rules.say(WORDS + "let_go", {"name": _body_label(bi), "cm": "%.1f" % (off * 100.0),
+				"where": _body_where(bi, now as Transform3D)}))
 	# What a hand could not take where its act sends it: nothing an act moves goes through anything
 	# ([method _make_rigid]), so a move that would is held back by what is in its way - said, with what
 	# stopped it, as far short as it came the most
@@ -5786,10 +5780,10 @@ func report(t0: float, t1: float, pours: Array = []) -> PackedStringArray:
 				most_by[bi] = rt[j]
 	for bi in nb:
 		if most[bi] > HELD_BACK:
-			out.append("- %s: HELD BACK by %s - it stopped %.1f cm short of where the act takes it, %.1f s in. Nothing an act moves passes through anything: lift it over what is in its way, or bring it round." % [
-				_body_label(bi), _solid_label(most_by[bi]), most[bi] * 100.0, most_at[bi] - t0])
+			out.append(Rules.say(WORDS + "held_back", {"name": _body_label(bi), "by": _solid_label(most_by[bi]),
+				"cm": "%.1f" % (most[bi] * 100.0), "secs": "%.1f" % (most_at[bi] - t0)}))
 	if not out.is_empty():
-		out.insert(0, "WHAT THE PHYSICS DID (liquids pour where they stand above a rim, loose things fall and tumble, a pestle pressed into them crushes them):")
+		out.insert(0, Rules.say(WORDS + "did"))
 	return out
 
 
@@ -5818,7 +5812,8 @@ func _pour_said(pr: Dictionary, t0: float, t1: float, f0: Variant, f1: Variant) 
 		if targets.has(into):
 			ml_hit += float(pd["vol"])
 		else:
-			var w := ("into " + _liquid_label(into)) if into >= 0 else ("spilled" if into == -1 else "still falling")
+			var w := Rules.say(WORDS + "missed_into", {"into": _liquid_label(into)}) if into >= 0 \
+				else Rules.say(WORDS + ("missed_spilled" if into == -1 else "missed_falling"))
 			ml_missed[w] = float(ml_missed.get(w, 0.0)) + float(pd["vol"])
 	# ...what is loose in it or on it (grains, pieces, loose things): each that lay in its inside or on it
 	# as the act began - within its box and a few centimeters over it (a stone taller than a shallow dish
@@ -5854,7 +5849,7 @@ func _pour_said(pr: Dictionary, t0: float, t1: float, f0: Variant, f1: Variant) 
 		var mb := PackedStringArray()
 		for w: Variant in ml_missed:
 			mb.append("%.1f ml %s" % [float(ml_missed[w]) * 1e6, w])
-		bits.append("%.1f ml went in%s" % [ml_hit * 1e6, (", " + ", ".join(mb)) if not mb.is_empty() else ""])
+		bits.append(Rules.say(WORDS + "pour_went", {"ml": "%.1f" % (ml_hit * 1e6), "missed": ", ".join(mb)}))
 	var n_out := n_hit
 	for w: Variant in n_missed:
 		n_out += int(n_missed[w])
@@ -5862,16 +5857,12 @@ func _pour_said(pr: Dictionary, t0: float, t1: float, f0: Variant, f1: Variant) 
 		var nb := PackedStringArray()
 		for w: Variant in n_missed:
 			nb.append("%d %s" % [int(n_missed[w]), w])
-		bits.append("%d of the %d pieces that left it went in%s"
-			% [n_hit, n_out, (", " + ", ".join(nb)) if not nb.is_empty() else ""])
+		bits.append(Rules.say(WORDS + "pour_pieces", {"in": n_hit, "out": n_out, "missed": ", ".join(nb)}))
+	var said := {"label": String(pr.get("label", "")), "into": String(pr.get("into", "")), "bits": "; ".join(bits),
+		"missed": any_missed}
 	if bits.is_empty():
-		return "- POUR of %s into \"%s\": NOTHING LEFT IT - tip it further (`tip`), or give it longer." \
-			% [String(pr.get("label", "it")), String(pr.get("into", ""))]
-	if targets.is_empty():
-		return "- POUR of %s into \"%s\" (nothing of that name holds anything): %s." \
-			% [String(pr.get("label", "it")), String(pr.get("into", "")), "; ".join(bits)]
-	return "- POUR of %s into \"%s\": %s%s." \
-		% [String(pr.get("label", "it")), String(pr.get("into", "")), "MISSED - " if any_missed else "", "; ".join(bits)]
+		return Rules.say(WORDS + "pour_none", said)
+	return Rules.say(WORDS + ("pour_unnamed" if targets.is_empty() else "pour"), said)
 
 
 ## The box solids [param from] fill at [param t] as baked, and [constant ON_IT] over it: what lies in it or on it ([method
@@ -5949,9 +5940,9 @@ func _body_label(bi: int) -> String:
 ## Solid [param si] as the puppeteer knows it - or the table's top, or the loose things under a body.
 func _solid_label(si: int) -> String:
 	if si == RigidParts.LOOSE:
-		return "the loose things under it"
+		return Rules.say(WORDS + "loose_under")
 	if si < 0 or si >= solids.size():
-		return "the table's top"
+		return Rules.say(WORDS + "table_top")
 	# ...named from the work's copy, which any thread may read ([member Work._solids_ref])
 	var sd: Dictionary = work._solids_ref[si] if si < work._solids_ref.size() else solids[si]
 	var thing := String((work.things[int(sd["thing"])] as Dictionary)["name"])
@@ -5965,7 +5956,9 @@ func _liquid_label(li: int) -> String:
 	var L: Dictionary = liquids[li]
 	var thing := String((work.things[int(L["thing"])] as Dictionary)["name"])
 	var nm := String(L["name"])
-	return "%s's %s" % [thing, nm] if not nm.is_empty() else "the inside of %s" % _solid_label(int(L["solid"]))
+	if nm.is_empty():
+		return Rules.say(WORDS + "inside_of", {"solid": _solid_label(int(L["solid"]))})
+	return "%s's %s" % [thing, nm]
 
 
 ## Where [param p] is, in words the puppeteer can act on: in a liquid, or in the inside of the part that
@@ -5976,12 +5969,12 @@ func _where(p: Vector3, skip := PackedInt32Array()) -> String:
 	if li >= 0:
 		var S: Dictionary = _liq[li]
 		var under := float(S["v"]) > 1e-9 and (p - (S.get("c", p) as Vector3)).dot(S.get("n", Vector3.UP) as Vector3) < 0.0
-		return ("in %s" % _liquid_label(li)) if under else "in the inside of %s" \
-			% _solid_label(int((liquids[li] as Dictionary)["solid"]))
+		return Rules.say(WORDS + "in_liquid", {"liquid": _liquid_label(li)}) if under \
+			else Rules.say(WORDS + "in_inside", {"solid": _solid_label(int((liquids[li] as Dictionary)["solid"]))})
 	var si := _solid_under(p, skip)
 	if si >= 0:
-		return "on %s" % _solid_label(si)
-	return "on the table" if p.y < LOOK_DOWN else "in the air"
+		return Rules.say(WORDS + "on_solid", {"solid": _solid_label(si)})
+	return Rules.say(WORDS + ("on_table" if p.y < LOOK_DOWN else "in_air"))
 
 
 ## Where rigid body [param bi] lies, posed [param now] (its node's pose): in the inside its middle is in,
@@ -6144,8 +6137,8 @@ func _aloft_said(act: Dictionary) -> PackedStringArray:
 		var low_p := end * Vector3(box.get_center().x, box.position.y, box.get_center().z)
 		if work._same_inside(low_p, low_p, T, wi):
 			continue
-		out.append("- %s ENDS IN THE AIR, %.0f cm over what is under it: a hand holds it there only if its next move follows at once (within %.0f s) - a live reading places a move only when its words come, so otherwise it is set down where it is first, and its next move takes it up from there. End the move set `down` where it rests (or in the vessel it works in), unless the next act takes it straight on." % [
-			work._track_label(tr), gap * 100.0, HOLD_MOST])
+		out.append(Rules.say(WORDS + "aloft", {"name": work._track_label(tr), "cm": "%.0f" % (gap * 100.0),
+			"secs": "%.0f" % HOLD_MOST}))
 	return out
 
 
@@ -6195,10 +6188,9 @@ func _sprinkles_said(act: Dictionary, t0: float, t1: float) -> PackedStringArray
 		if not moved_any or off == INF:
 			continue
 		if off > PINCH_NEAR:
-			out.append("- THE SPRINKLE OF %s falls from [%.1f, %.1f, %.1f] cm, %.0f cm from \"%s\" as this act holds it then: what falls out of a thing falls from it. Bring \"%s\" over where it should go and tip it there - what is in it pours by itself - or let the pinch fall from a point of it." % [
-				String(d.get("material", "grains")), (at.x - work.set_origin.x) * 100.0, at.y * 100.0, (at.z - work.set_origin.z)
-					* 100.0, off * 100.0,
-				String(d["thing"]), String(d["thing"])])
+			out.append(Rules.say(WORDS + "sprinkle", {"material": String(d.get("material", "")),
+				"x": "%.1f" % ((at.x - work.set_origin.x) * 100.0), "y": "%.1f" % (at.y * 100.0),
+				"z": "%.1f" % ((at.z - work.set_origin.z) * 100.0), "cm": "%.0f" % (off * 100.0), "thing": String(d["thing"])}))
 	return out
 
 
@@ -6208,9 +6200,9 @@ func work_part_said(wi: int) -> PackedStringArray:
 	if not bool(((work.works[wi] as Dictionary)["w"] as Dictionary).get("loose", false)):
 		return out
 	if _cuttable(wi):
-		out.append("soft: a blade cuts it")
+		out.append(Rules.say(WORDS + "part_cut"))
 	if _brittle(wi):
-		out.append("it breaks: a tool's point pressed down onto it (`press`), going round over it, grinds it to pieces and powder")
+		out.append(Rules.say(WORDS + "part_breaks"))
 	return out
 
 

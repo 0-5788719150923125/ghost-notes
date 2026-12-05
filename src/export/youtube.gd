@@ -1140,19 +1140,19 @@ static func record_upload(path: String, entry: Dictionary) -> String:
 # --- what the video says -------------------------------------------------------------------------
 
 ## The upload's `video` resource from a mode's `{title, description, chapters, tags, privacy,
-## playlist, playlist_title}`: fitted to YouTube's limits, with the constants above (a privacy YouTube
-## does not know is [constant PRIVACY]). [param fallback] is the title when the mode gives none.
+## playlist, playlist_title}`, its words whole (what is too long was refused before, [method title_problem]), with the constants
+## above (a privacy YouTube does not know is [constant PRIVACY]). [param fallback] is the title when the mode gives none.
 static func video_body(meta: Dictionary, fallback := "") -> Dictionary:
-	var title := fit_title(str(meta.get("title", "")))
+	var title := title_line(str(meta.get("title", "")))
 	if title.is_empty():
-		title = fit_title(fallback)
+		title = title_line(fallback)
 	var raw: Variant = meta.get("tags", [])
 	var tags: Array = Array(raw) if raw is Array or raw is PackedStringArray else []
 	var privacy := str(meta.get("privacy", PRIVACY))
 	var category := str(meta.get("category", CATEGORY))
 	return {
 		"snippet": {"title": title if not title.is_empty() else "Untitled",
-			"description": fit_description(description_of(meta)),
+			"description": clean(description_of(meta)).strip_edges(),
 			"tags": Array(fit_tags(tags)), "categoryId": category if CATEGORIES.has(category) else CATEGORY},
 		"status": {"privacyStatus": privacy if PRIVACIES.has(privacy) else PRIVACY,
 			"selfDeclaredMadeForKids": false, "containsSyntheticMedia": true},
@@ -1207,34 +1207,28 @@ static func clean(text: String) -> String:
 	return out
 
 
-## One line, at most [constant TITLE_MAX] characters, cut at a word when it can be.
-static func fit_title(title: String) -> String:
-	var t := " ".join(clean(title).replace("\t", " ").replace("\n", " ").split(" ", false))
-	if t.length() > TITLE_MAX:
-		var cut := t.substr(0, TITLE_MAX)
-		var at := cut.rfind(" ")
-		t = cut.substr(0, at) if at > TITLE_MAX >> 1 else cut
-	return t.strip_edges()
+## [param title] as one clean line ([method clean]), whole: a title too long is refused ([method title_problem]), never cut.
+static func title_line(title: String) -> String:
+	return " ".join(clean(title).replace("\t", " ").replace("\n", " ").split(" ", false)).strip_edges()
 
 
-## At most [constant DESCRIPTION_MAX] bytes of UTF-8, cut at a line - else a word - when it can be.
-static func fit_description(text: String) -> String:
-	var t := clean(text).strip_edges()
-	if t.to_utf8_buffer().size() <= DESCRIPTION_MAX:
-		return t
-	var lo := 0
-	var hi := t.length()
-	while lo < hi:
-		var mid := (lo + hi + 1) >> 1
-		if t.substr(0, mid).to_utf8_buffer().size() <= DESCRIPTION_MAX:
-			lo = mid
-		else:
-			hi = mid - 1
-	var cut := t.substr(0, lo)
-	var at := cut.rfind("\n")
-	if at < lo >> 1:
-		at = cut.rfind(" ")
-	return (cut.substr(0, at) if at > lo >> 1 else cut).strip_edges()
+## Why [param title] cannot go up, "" when it can: longer, as one line, than [constant TITLE_MAX].
+static func title_problem(title: String) -> String:
+	var n := title_line(title).length()
+	if n <= TITLE_MAX:
+		return ""
+	return "The title is %d characters, and YouTube takes %d: shorten it by %d, or nothing goes up." \
+		% [n, TITLE_MAX, n - TITLE_MAX]
+
+
+## Why the description [param text] (as it goes up, [method description_of]) cannot, "" when it can: more than [constant
+## DESCRIPTION_MAX] bytes of UTF-8 once cleaned.
+static func description_problem(text: String) -> String:
+	var n := clean(text).strip_edges().to_utf8_buffer().size()
+	if n <= DESCRIPTION_MAX:
+		return ""
+	return ("The description comes to %d bytes with its playlist and chapters, and YouTube takes %d: shorten it by %d, or "
+		+ "nothing goes up.") % [n, DESCRIPTION_MAX, n - DESCRIPTION_MAX]
 
 
 ## Tags written as one line - `a, b, "c d"`, optionally in YAML brackets, the way a document's

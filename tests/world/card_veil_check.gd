@@ -1,7 +1,7 @@
 extends SceneTree
 
 ## card_veil_check - that a borderless card's type reads over whatever painting lies under it, measured in the pixels its face
-## draws ([CardFaces.Face], [method CardsLook.veil_of]). cards_check holds the plan; this holds the plan to what the canvas draws.
+## draws ([CardFaces.Face], [method TableLook.veil_of]). cards_check holds the plan; this holds the plan to what the canvas draws.
 ##
 ##   tests/run_quiet.sh card_veil_check
 ##
@@ -12,7 +12,7 @@ extends SceneTree
 ## hides type laid on it bare. Held:
 ##
 ##   - The ground is the planned one: beside the name and the numeral, from the top of each band to its foot, the face shows the
-##     painting under the veil as [method CardsLook.veil_of] planned it, mixed in sRGB as [method CardsLook.veil_contrast]
+##     painting under the veil as [method TableLook.veil_of] planned it, mixed in sRGB as [method TableLook.veil_contrast]
 ##     assumes, so the bound cards_check holds every deck to is the bound the pixels keep. Two-sided: the same veil mixed in
 ##     linear light misses those pixels.
 ##   - The type reads: the name's and the numeral's letters against that ground at TEXT_CONTRAST at least, in the ink planned; a
@@ -49,11 +49,11 @@ func _ok(cond: bool, what: String) -> void:
 func _run() -> void:
 	var faces: Array = []
 	for d in DECKS:
-		var look := CardsLook.sanitize_look({"frame": {"style": "borderless", "stock": d[0], "ink": d[1]}, "title_face": "roman"})
+		var look := TableLook.sanitize_look({"frame": {"style": "borderless", "stock": d[0], "ink": d[1]}, "title_face": "roman"})
 		var stock := Colors.color(String(look["frame"]["stock"]))
 		var ink := Colors.color(String(look["frame"]["ink"]))
-		var name_veil := CardsLook.veil_of(ink, stock, CardsLook.TEXT_CONTRAST, CardsLook.VEIL_HEAVIEST)
-		var panel_veil := CardsLook.veil_of(ink, stock, CardsLook.PANEL_CONTRAST, CardsLook.PANEL_HEAVIEST)
+		var name_veil := TableLook.veil_of(ink, stock, TableLook.TEXT_CONTRAST, TableLook.VEIL_HEAVIEST)
+		var panel_veil := TableLook.veil_of(ink, stock, TableLook.PANEL_CONTRAST, TableLook.PANEL_HEAVIEST)
 		for paint in [Color.BLACK, Color.WHITE, name_veil["ink"]]:
 			for details in [false, true]:
 				faces.append({"deck": d, "look": look, "paint": paint, "details": details,
@@ -97,8 +97,8 @@ func _judge(f: Dictionary, img: Image) -> int:
 	var sz := Vector2(CardFaces.face_px(look))
 	var boxes := CardFaces.type_boxes(look)
 	var split := 0
-	var lines: Array = [["numeral", f["num_veil"], CardsLook.TEXT_CONTRAST]]
-	lines.append(["panel", f["veil"], CardsLook.PANEL_CONTRAST] if f["details"] else ["name", f["veil"], CardsLook.TEXT_CONTRAST])
+	var lines: Array = [["numeral", f["num_veil"], TableLook.TEXT_CONTRAST]]
+	lines.append(["panel", f["veil"], TableLook.PANEL_CONTRAST] if f["details"] else ["name", f["veil"], TableLook.TEXT_CONTRAST])
 	for line in lines:
 		var band: Rect2 = boxes[line[0]]
 		var v: Dictionary = line[1]

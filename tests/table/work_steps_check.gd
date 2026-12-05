@@ -59,7 +59,7 @@ func _episode(worked: bool) -> TableEpisode:
 		positions.append({"name": "Stage %d" % (i + 1), "asks": "what stage %d asks" % (i + 1)})
 	var plan := {"episode_title": "A Brew", "audience": "everyone", "topic": "a brew", "premise": "the premise",
 		"reader_mood": "calm",
-		"spread": {"name": "The Brew", "positions": positions}, "look": CardsLook.sanitize_look({"deck_name": "The Test Deck"})}
+		"spread": {"name": "The Brew", "positions": positions}, "look": TableLook.sanitize_look({"deck_name": "The Test Deck"})}
 	if worked:
 		positions[1]["work"] = "what card 2 brings is ground and added"
 		plan["work_intro"] = "the fire is stirred"

@@ -55,7 +55,7 @@ func _episode(seed: int, problem: Dictionary = {}) -> TableEpisode:
 		"reader_mood": "calm", "description": "We prove there is no largest prime.", "tags": ["primes"],
 		"spread": {"name": "", "positions": [{"name": "The question", "asks": "", "work": "the question is written"},
 			{"name": "The proof", "asks": "", "work": "the proof is written"}]},
-		"staging": CardsLook.staging_of({"staging": {"source": "none"}}), "look": CardsLook.sanitize_look({})}
+		"staging": TableLook.staging_of({"staging": {"source": "none"}}), "look": TableLook.sanitize_look({})}
 	if not problem.is_empty():
 		plan["problem"] = problem
 	ep.write_json("plan", plan)

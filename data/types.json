@@ -4,6 +4,7 @@
 	"whole": {"label": "Whole number", "blurb": "A number with no fraction: a count, an index.",
 		"is": "number", "whole": true, "step": 1, "default": 0, "between": "step"},
 	"count": {"label": "Count", "blurb": "How many of something.", "is": "whole", "min": 0, "max": 100},
+	"particles": {"label": "Particles", "blurb": "How many of a layer's flakes, drops, motes or sparks.", "is": "count", "max": 1000},
 	"fraction": {"label": "Fraction", "blurb": "An amount from none (0) to all (1).", "is": "number", "min": 0.0, "max": 1.0},
 	"share": {"label": "Share", "blurb": "How much of something as it is made: 1 as made, 0 none, up to twice it.",
 		"is": "number", "min": 0.0, "max": 2.0, "default": 1.0},

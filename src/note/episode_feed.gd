@@ -68,8 +68,9 @@ func take() -> String:
 	return ""
 
 
-## The episode's steps as they stood before, to be put back (the Body card's Restore): newest first,
-## `[{at (unix seconds), said, key}]` - none for an episode that keeps no versions.
+## The episode's steps as they stood before, to be put back (the Body card's Restore, Ctrl+Z): newest first,
+## `[{at (unix seconds), said, key, id}]` (`id` the version's own, the same while it is kept) - none for an episode that keeps
+## no versions.
 func versions() -> Array:
 	return []
 

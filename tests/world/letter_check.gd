@@ -714,12 +714,12 @@ func _caught_camera() -> void:
 	var d: Dictionary = m.pg.state.actions[di]
 	var foot := (d["at"] as Vector2).y + float(d["d"])
 	var mid := ((d["at"] as Vector2).y - float(d["h"]) + foot) * 0.5
-	var aim := func() -> float: return m.dk._framing().line.y + 60.0
+	var aim := func() -> float: return m.desk_st.framing.call().line.y + 60.0
 	# As it is drawn, on a page that opens on it: close, held on it, high on the page - the control, the page's own arc, still
 	# coming in, and the column's own reach, which would hold it lower
 	var opened := float(m.pen_part._plan[di]["turn_at"]) + PenPlan.TURN
 	m.pg.state.now = opened + LetterPart.CATCH_IN
-	var f = m.dk._framing()
+	var f = m.desk_st.framing.call()
 	var drawn_k: float = f.k
 	var drawn_aim: float = aim.call()
 	var arc_k := m._arc()
@@ -745,7 +745,7 @@ func _caught_camera() -> void:
 	var from := float(m.pen_part._plan[past]["start"]) - LetterPart.LET_GO_LEAD if past >= 0 else INF
 	m.pg.state.now = minf(float(m.pen_part._plan[near]["start"]) + 0.2, from - 0.2)
 	var near_aim: float = aim.call()
-	var near_k: float = m.dk._framing().k
+	var near_k: float = m.desk_st.framing.call().k
 	# Letting go, no quicker than LET_GO: from LET_GO_LEAD
 	# before the line past CATCH_LOW, its aim from the drawing to the writing at most that fast - the control, the line's
 	# own framing, a step - and then the line's own framing, kept
@@ -760,7 +760,7 @@ func _caught_camera() -> void:
 	while t < from + 40.0:
 		m.pg.state.now = t
 		var now_aim: float = aim.call()
-		var held: bool = m.dk._framing().top == LetterPart.CATCH_TOP
+		var held: bool = m.desk_st.framing.call().top == LetterPart.CATCH_TOP
 		if held and was_held:
 			fastest = maxf(fastest, absf(now_aim - was) / 0.1)
 		was = now_aim
@@ -783,7 +783,7 @@ func _caught_camera() -> void:
 		var own := absf(at_aim - (line_y.call(i) + 60.0)) < 0.5
 		var next = k + 1 < lines_after.size() and absf(at_aim - (line_y.call(lines_after[k + 1]) + 60.0)) < 0.5 \
 			and float(m.pen_part._plan[lines_after[k + 1]]["start"]) <= m.pg.state.now + m.dk.camera_lead()
-		natural = natural and (own or next) and m.dk._framing().top == 0.3
+		natural = natural and (own or next) and m.desk_st.framing.call().top == 0.3
 	_check(near >= 0 and past >= 0 and absf(near_aim - mid) < 0.5 and near_aim < line_y.call(near) + 60.0 - LegalPad.RULE * 2.0
 		and near_k == 1.0 and still_held and fastest <= LetterPart.LET_GO + 0.5 and step > LetterPart.LET_GO * 4.0
 			and natural,
@@ -885,7 +885,7 @@ func _clock() -> void:
 		and absf(float(m.pen_part._plan[street]["start"])
 			- (t0.call(int((m.pg.state.actions[street] as Dictionary)["after"])) - PenPart.PEN_LEAD)) < 0.05,
 		"the first line begins as the blank page ends, one after a thought once it is said, one under a picture as it is said")
-	_check(absf(m.dk._opening() - (float(m.pen_part._plan[0]["start"]) - PenPlan.BLANK_PAGE)) < 0.05,
+	_check(absf(m.desk_st.opening.call() - (float(m.pen_part._plan[0]["start"]) - PenPlan.BLANK_PAGE)) < 0.05,
 		"the intro clears the blank page's rest before the pen first touches the page")
 	var th: int = at.call("always")
 	m.pg.state.now = t0.call(th) + 0.2
@@ -896,7 +896,7 @@ func _clock() -> void:
 			writing = writing or (w > 0.0 and w < 1.0)
 	_check(not writing and float(m.pen_part.pen_at()["lift"]) > Pen.LIFT,
 		"through a thought nothing is written and the pen is up")
-	_check(is_equal_approx(m.dk._framing().k, m._arc()), "and the camera neither stands back nor comes in")
+	_check(is_equal_approx(m.desk_st.framing.call().k, m._arc()), "and the camera neither stands back nor comes in")
 	var ti := -1
 	for i in m.pg.state.actions.size():
 		if String((m.pg.state.actions[i] as Dictionary)["kind"]) == "tap":
@@ -917,17 +917,17 @@ func _clock() -> void:
 	var full := true
 	for k in 40:
 		m.pg.state.now = s + PenGesturesPart.TAP_FLIP + (e - s - 2.0 * PenGesturesPart.TAP_FLIP) * float(k) / 39.0
-		var pose: Dictionary = m.gs._tap_pose(Transform3D.IDENTITY)
-		if pose.is_empty():
+		var pose: PenGesturesPart.Pose = m.gs._tap_pose(Transform3D.IDENTITY)
+		if pose == null:
 			full = false
 			continue
-		var xf: Transform3D = pose["xf"]
-		full = full and float(pose["f"]) > 0.99
+		var xf: Transform3D = pose.xf
+		full = full and pose.f > 0.99
 		closest = minf(closest, (xf.origin + xf.basis.y * DeskKit.PEN_TOP).distance_to(spot))
 	_check(e > s and full and closest < 0.002, "a tap turns the pen over and brings its top down on its spot (%.1f mm)"
 		% (closest * 1000.0))
 	m.pg.state.now = s - 0.1
-	_check(m.gs._tap_pose(Transform3D.IDENTITY).is_empty(), "and before it the pen is the desk's own")
+	_check(m.gs._tap_pose(Transform3D.IDENTITY) == null, "and before it the pen is the desk's own")
 	# the page is drawn through a tap and a point (this test counts script errors): the tap no write of its page's ink
 	var page_ok := true
 	var tapped := int(m.pg.state.actions[ti]["page"])
@@ -940,11 +940,11 @@ func _clock() -> void:
 	# the point at the camera: the pen held up over the page, its body never into the pad
 	var camspan: Dictionary = (parsed["spans"] as Array).filter(func(x: Dictionary) -> bool: return String(x["kind"]) == "camera")[0]
 	m.pg.state.now = (t0.call(int(camspan["after"])) + t0.call(int(camspan["after"]) + int(camspan["span"]) - 1)) * 0.5
-	var held: Dictionary = m.gs._lens_pose(Transform3D.IDENTITY)
-	var hx: Transform3D = held.get("xf", Transform3D.IDENTITY)
+	var held: PenGesturesPart.Pose = m.gs._lens_pose(Transform3D.IDENTITY)
+	var hx: Transform3D = held.xf if held != null else Transform3D.IDENTITY
 	var top_y := (hx.origin + hx.basis.y * DeskKit.PEN_TOP).y
-	_check(not held.is_empty() and float(held["f"]) == 1.0 and hx.origin.y > 0.1 and top_y > 0.03
-		and m.dk._framing().k <= LetterPart.CAMERA_K,
+	_check(held != null and held.f == 1.0 and hx.origin.y > 0.1 and top_y > 0.03
+		and m.desk_st.framing.call().k <= LetterPart.CAMERA_K,
 		"a point at the camera holds the pen up over the page, its top %.1f cm clear of the pad, the camera stood back"
 			% (top_y * 100.0))
 	# A point lingers: the voice rests after its sentence, the pen held on the dot and the camera framed on it through
@@ -961,7 +961,7 @@ func _clock() -> void:
 	var plain_gap: float = t0.call(not_that + 2) - float((words[not_that + 1] as Dictionary)["t1"])
 	m.pg.state.now = pt_said + LetterScript.POINT_LINGER * 0.8
 	var dot = m.pg.state.target_box(pt).get_center()
-	var framed: Vector2 = m.dk._framing().line
+	var framed: Vector2 = m.desk_st.framing.call().line
 	_check(pt_gap >= LetterScript.POINT_LINGER and plain_gap < LetterScript.POINT_LINGER
 		and float(m.pen_part._plan[pi]["end"]) >= pt_said + LetterScript.POINT_LINGER - 0.7
 		and framed.distance_to(dot - Vector2(0.0, 60.0)) < 1.0,
@@ -969,9 +969,9 @@ func _clock() -> void:
 		% [pt_gap, float(m.pen_part._plan[pi]["end"]) - pt_said, plain_gap])
 	var cam_said := float((words[int(camspan["after"]) + int(camspan["span"]) - 1] as Dictionary)["t1"])
 	m.pg.state.now = cam_said + LetterScript.POINT_LINGER - PenGesturesPart.LENS_EASE - 0.1
-	var lingering: Dictionary = m.gs._lens_pose(Transform3D.IDENTITY)
+	var lingering: PenGesturesPart.Pose = m.gs._lens_pose(Transform3D.IDENTITY)
 	m.pg.state.now = cam_said + LetterScript.POINT_LINGER + 0.1
-	_check(not lingering.is_empty() and float(lingering["f"]) == 1.0 and m.gs._lens_pose(Transform3D.IDENTITY).is_empty(),
+	_check(lingering != null and lingering.f == 1.0 and m.gs._lens_pose(Transform3D.IDENTITY) == null,
 		"and a point at the camera holds the pen up through its rest, put back as it ends")
 	var ratio := float(m.dk._wide_frame()["dist"]) / float(m.dk._local_frame()["dist"])
 	m.pg.state.now = feed.intro_hold
@@ -1014,14 +1014,14 @@ func _clock() -> void:
 		var kind := String((m2.pg.state.actions[i] as Dictionary)["kind"])
 		if kind in ["point", "tap"]:
 			m2.pg.state.now = float(m2.pen_part._plan[i]["start"]) + 0.2
-			steady = steady and m2._arc() == 1.0 and is_equal_approx(m2.dk._framing().k, 1.0)
-			seen.append("%s at %.1f s: arc %.2f, k %.2f" % [kind, m2.pg.state.now, m2._arc(), m2.dk._framing().k])
+			steady = steady and m2._arc() == 1.0 and is_equal_approx(m2.desk_st.framing.call().k, 1.0)
+			seen.append("%s at %.1f s: arc %.2f, k %.2f" % [kind, m2.pg.state.now, m2._arc(), m2.desk_st.framing.call().k])
 	var cam2: Dictionary = (parsed2["spans"] as Array).filter(func(x: Dictionary) -> bool: return String(x["kind"]) == "camera")[0]
 	m2.pg.state.now = (float((words2[int(cam2["after"])] as Dictionary)["t0"])
 		+ float((words2[int(cam2["after"]) + int(cam2["span"]) - 1] as Dictionary)["t0"])) * 0.5
-	_check(steady and seen.size() == 2 and m2._arc() == 1.0 and m2.dk._framing().k < 1.0,
+	_check(steady and seen.size() == 2 and m2._arc() == 1.0 and m2.desk_st.framing.call().k < 1.0,
 		"a point at a sketch and a tap leave the camera close (%s), where a point at the camera stands it back (the control: at %.1f s, arc %.2f, k %.2f)"
-		% ["; ".join(seen), m2.pg.state.now, m2._arc(), m2.dk._framing().k])
+		% ["; ".join(seen), m2.pg.state.now, m2._arc(), m2.desk_st.framing.call().k])
 	var turned := 0
 	var read_first := true
 	for i in m2.pg.state.actions.size():
@@ -1088,11 +1088,11 @@ func _clock() -> void:
 		"a strike begins %.2f s after the line's last word and ink, and is done before the voice goes on" % waited)
 	var sf: int = at.call("cross", at.call("look"))
 	m.pg.state.now = float((words[sf] as Dictionary)["t1"]) + 2.6
-	var f1: PageShot.Framing = m.dk._framing()
-	var w1 = m.dk._wander_time()
+	var f1: PageShot.Framing = m.desk_st.framing.call()
+	var w1 = m.desk_st.wander_time.call()
 	m.pg.state.now += 1.2
-	m.dk._framing()
-	var w2 = m.dk._wander_time()
+	m.desk_st.framing.call()
+	var w2 = m.desk_st.wander_time.call()
 	var box := m._last_drawn()
 	_check(box.size.x > 0.0 and f1.k == 1.0 and is_equal_approx(w1, w2)
 		and f1.line.distance_to(box.get_center() - Vector2(0.0, 60.0)) < 1.0,
@@ -1101,13 +1101,13 @@ func _clock() -> void:
 	# the end: not over while the unspoken line is written after the last word
 	var last_t1 := float((words.back() as Dictionary)["t1"])
 	m.pg.state.now = last_t1 + 0.8
-	_check(not m.dk._ended() and m.dk._end_fade() == 1.0,
+	_check(not m.desk_st.ended.call() and m.desk_st.end_fade.call() == 1.0,
 		"the letter is not over while the line after the last word is being written")
 	var done := 0.0
 	for p in m.pen_part._plan:
 		done = maxf(done, float((p as Dictionary)["end"]))
 	m.pg.state.now = done + feed.outro_hold + 0.5
-	_check(m.dk._ended() and m.dk._end_fade() == 0.0, "and is, once it is written and the outro has run")
+	_check(m.desk_st.ended.call() and m.desk_st.end_fade.call() == 0.0, "and is, once it is written and the outro has run")
 	# A live reading: words arriving a few at a time, the plan made again over what has begun - points, taps
 	# and strikes among them (each asked what of it is written)
 	var live := LetterPart.made()
@@ -1321,14 +1321,14 @@ func _set_down() -> void:
 	var last = m.pen_part.state.last
 	var end := float(m.pen_part._plan[last]["end"])
 	var w = m.pg._set_down()
-	var hand = m.pg._pen_in_hand()
+	var hand = m.page_st.pen_in_hand.call()
 	_check(last >= 0 and w.x >= end + PagePart.SET_DOWN_AFTER - 0.001 and absf(w.y - w.x - PagePart.PICK_UP) < 0.001,
 		"the pen is set down %.1f s after its last stroke ends, over %.1f s" % [w.x - end, w.y - w.x])
 	# In hand until then (the control: it has not lain down early)
 	var held := true
 	for t in [end - 0.05, end + 0.5, w.x - 0.02]:
 		m.pg.state.now = t
-		held = held and m.pg._pen_xf().origin.distance_to(m.pg._lying(hand).origin) > 0.03
+		held = held and m.page_st.pen_xf.call().origin.distance_to(m.pg._lying(hand).origin) > 0.03
 	_check(held, "through the last stroke and the beat after it the pen is in hand, off the desk")
 	# The way: on, a frame at a time, and never into the desk or the pad
 	var dt := 1.0 / 60.0
@@ -1339,7 +1339,7 @@ func _set_down() -> void:
 	var k := 0
 	while t <= w.y + 0.2:
 		m.pg.state.now = t
-		var xf = m.pg._pen_xf()
+		var xf = m.page_st.pen_xf.call()
 		if k > 0:
 			worst = maxf(worst, maxf(xf.origin.distance_to(prev.origin),
 				(xf.origin + xf.basis.y * DeskKit.PEN_TOP).distance_to(prev.origin + prev.basis.y * DeskKit.PEN_TOP)))
@@ -1357,9 +1357,9 @@ func _set_down() -> void:
 	var lies := true
 	for u in [w.y + 0.01, w.y + 2.0, w.y + 60.0]:
 		m.pg.state.now = u
-		lies = lies and m.pg._pen_xf().is_equal_approx(m.pg._lying(hand))
+		lies = lies and m.page_st.pen_xf.call().is_equal_approx(m.pg._lying(hand))
 	m.pg.state.now = 0.0
-	_check(lies and m.pg._pen_xf().is_equal_approx(m.pg._lying(hand)),
+	_check(lies and m.page_st.pen_xf.call().is_equal_approx(m.pg._lying(hand)),
 		"and from then on it lies at its place, exactly as it lay before it was picked up")
 
 
@@ -1379,7 +1379,7 @@ func _pick_up() -> void:
 	var parsed := LetterScript.parse(LETTER, 3, svgs, LetterScript.lengths_of(records, 3), records)
 	m.pg.state.now = 0.0
 	m.format.take_words(DeskScript.rehearsal(parsed, 0.42, 0.35, 1.0))
-	var opening = m.dk._opening()
+	var opening = m.desk_st.opening.call()
 	var w = m.pg._pick_up()
 	var first = m.pen_part.state.first
 	var start := float(m.pen_part._plan[first]["start"])
@@ -1388,7 +1388,7 @@ func _pick_up() -> void:
 	var lying := true
 	for t in [0.0, opening - 1.0, opening + ShowOpening.FOCUS_PULL.y * 0.5, w.x - 0.02]:
 		m.pg.state.now = t
-		var xf = m.pg._pen_xf()
+		var xf = m.page_st.pen_xf.call()
 		var top = xf.origin + xf.basis.y * DeskKit.PEN_TOP
 		lying = lying and xf.origin.distance_to(lies) < 0.0005 and absf(xf.basis.y.y) < 0.01 \
 			and minf(xf.origin.x, top.x) > LegalPad.W * 0.5 + 0.015 and absf(top.y - xf.origin.y) < 0.001
@@ -1406,7 +1406,7 @@ func _pick_up() -> void:
 	var k := 0
 	while t <= start + 0.2:
 		m.pg.state.now = t
-		var xf = m.pg._pen_xf()
+		var xf = m.page_st.pen_xf.call()
 		if k > 0 and t <= start:
 			# up to the paper: the pick-up and the nib's way down, not the writing after it
 			worst = maxf(worst, maxf(xf.origin.distance_to(prev.origin),
@@ -1445,7 +1445,7 @@ func _pick_up() -> void:
 		var s1 := float(m.pen_part._plan[i]["end"])
 		for q in 12:
 			m.pg.state.now = lerpf(s0, s1, float(q) / 11.0)
-			var body = m.pg._pen_xf().basis.y
+			var body = m.page_st.pen_xf.call().basis.y
 			for pitch in [float(m.dk._local_frame()["pitch"]), float(m.dk._wide_frame()["pitch"])]:
 				var down := _screen_down(body, pitch)
 				lo = minf(lo, down)
@@ -2257,7 +2257,7 @@ func _let_go() -> void:
 			break
 		var k := m._arc()
 		# the control: the turn as the arc had guessed it, the desk's steady pace from the last word heard
-		var opening = m.dk._opening()
+		var opening = m.desk_st.opening.call()
 		var guess = ta if ta < INF else m.pen_part._guess(int((m.pg.state.actions[ti] as Dictionary)["after"]), false) \
 			- PenPlan.TURN
 		var opened = opening if opening < INF else 1.0
@@ -2428,13 +2428,13 @@ func _pens() -> void:
 	var si := int(swaps[0]["i"])
 	var start := float(m.pen_part._plan[si]["start"])
 	m.pg.state.now = start + PenPlan.SWAP_DOWN * 0.5
-	var down_hand = m.pg._pen_in_hand()
-	m.pg._place_pen()
+	var down_hand = m.page_st.pen_in_hand.call()
+	m.page_st.place_pen.call()
 	var old_moving := not (m.pg.state.pen as Node3D).global_transform.is_equal_approx(m.pg._lying(0))
 	var new_lying := (m.gs._more_pens[0] as Node3D).global_transform.is_equal_approx(m.pg._lying(1))
 	m.pg.state.now = float(m.pen_part._plan[si]["end"]) + 0.6
-	m.pg._place_pen()
-	var after_hand = m.pg._pen_in_hand()
+	m.page_st.place_pen.call()
+	var after_hand = m.page_st.pen_in_hand.call()
 	var old_down := (m.pg.state.pen as Node3D).global_transform.is_equal_approx(m.pg._lying(0))
 	var new_up := not (m.gs._more_pens[0] as Node3D).global_transform.is_equal_approx(m.pg._lying(1))
 	_check(down_hand == 0 and old_moving and new_lying and after_hand == 1 and old_down and new_up,

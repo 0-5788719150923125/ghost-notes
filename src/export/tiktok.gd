@@ -396,26 +396,28 @@ static func post_of(meta: Dictionary, length := 0.0) -> Dictionary:
 
 
 ## The caption: the title, the description (its own words: no playlist or chapters, which TikTok cannot link) and the tags as
-## hashtags, fitted to [constant CAPTION_MAX]; the description is cut first, then the last hashtags.
+## hashtags, whole: a caption too long is refused ([method caption_problem]), never cut.
 static func caption(meta: Dictionary) -> String:
-	var title := YouTube.fit_title(str(meta.get("title", "")))
-	var desc := _clean(str(meta.get("description", ""))).strip_edges()
+	var parts := PackedStringArray()
+	for s: String in [YouTube.title_line(str(meta.get("title", ""))), _clean(str(meta.get("description", ""))).strip_edges(),
+			" ".join(hashtags(_tags_of(meta)))]:
+		if not s.is_empty():
+			parts.append(s)
+	return "\n\n".join(parts)
+
+
+## Why the caption of [param meta] cannot go up, "" when it can: more than [constant CAPTION_MAX] UTF-16 units.
+static func caption_problem(meta: Dictionary) -> String:
+	var n := _units(caption(meta))
+	if n <= CAPTION_MAX:
+		return ""
+	return ("TikTok's caption - the title, the description and the tags - is %d characters, and TikTok takes %d: shorten them by "
+		+ "%d, or nothing goes up.") % [n, CAPTION_MAX, n - CAPTION_MAX]
+
+
+static func _tags_of(meta: Dictionary) -> Array:
 	var raw: Variant = meta.get("tags", [])
-	var tags := hashtags(Array(raw) if raw is Array or raw is PackedStringArray else [])
-	var head := title
-	while true:
-		var tail := " ".join(tags)
-		var fixed := _units(head) + (_units(tail) + (2 if not head.is_empty() else 0) if not tail.is_empty() else 0)
-		if fixed <= CAPTION_MAX or tags.is_empty():
-			var room := CAPTION_MAX - fixed - (2 if not head.is_empty() or not tail.is_empty() else 0)
-			var body := _fit_units(desc, room) if room > 0 else ""
-			var parts := PackedStringArray()
-			for s: Variant in [head, body, tail]:
-				if not String(s).is_empty():
-					parts.append(s)
-			return _fit_units("\n\n".join(parts), CAPTION_MAX)
-		tags.resize(tags.size() - 1)
-	return ""
+	return Array(raw) if raw is Array or raw is PackedStringArray else []
 
 
 ## [param tags] as TikTok hashtags: each `#` and its words run together (letters, digits and `_` only, each word after the first
@@ -764,27 +766,6 @@ static func _clean(text: String) -> String:
 ## The length of [param text] as TikTok counts it, in UTF-16 units.
 static func _units(text: String) -> int:
 	return text.to_utf16_buffer().size() >> 1
-
-
-## [param text] cut to [param most] UTF-16 units, at a word when it can be, with "…" when cut.
-static func _fit_units(text: String, most: int) -> String:
-	if _units(text) <= most:
-		return text
-	if most <= 1:
-		return ""
-	var lo := 0
-	var hi := text.length()
-	while lo < hi:
-		var mid := (lo + hi + 1) >> 1
-		if _units(text.substr(0, mid)) <= most - 1:
-			lo = mid
-		else:
-			hi = mid - 1
-	var cut := text.substr(0, lo)
-	var at := cut.rfind(" ")
-	if at > lo >> 1:
-		cut = cut.substr(0, at)
-	return cut.strip_edges() + "…"
 
 
 # --- files ---------------------------------------------------------------------------------------

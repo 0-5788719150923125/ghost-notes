@@ -6,8 +6,8 @@ class_name Lights
 ## the shot (candles, a fire, a lantern, tubes, neon, a screen's glow, headlights, lightning), and shadows of things out of the
 ## shot (a beam, a swinging rope, a chandelier). An agent describes it as data (the registries' words, [method describe]); [method
 ## sanitize] makes it buildable and [method build] makes the nodes. Generic: a host gives its stage ([method build]: camera, the
-## middle of its set, what stands there, what is in the shot, its room's picture); the card table is the first host
-## ([CardsPart]); the set dresser writes it as `light`.
+## middle of its set, what stands there, what is in the shot, its room's picture); the table is the first host
+## ([TablePart]); the set dresser writes it as `light`.
 ##
 ## Everything is a function of show time ([method Rig.tick]): a cloud's passing, a bird's crossing, a leaf's stir and a flame's
 ## flicker are computed from the time and the seed, never stepped, so a render and a scrub see the same light.

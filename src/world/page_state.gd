@@ -6,7 +6,8 @@ class_name PageState
 ## gestures frame and pose by it. The actions laid out on it, each written item's typeset record and ink, the hand's seed, the
 ## look, the pen and the surface in the world, the moment the reading is at - and, worked out once the actions are laid out,
 ## each action's page and how a camera frames it. What the pen's plan ([PenPart]) asks of its page is answered here, as is
-## where a book's leaf is as the plan turns it ([method leaf_turn]) and where the pen writes on it ([method writing_at]).
+## where a book's leaf is as the plan turns it ([method leaf_turn]) and where the pen writes on it ([method writing_at]); and
+## what the pen's gestures answer in the page's place.
 ##
 ## Test: tests/world/letter_check.gd, tests/table/episode_desk_check.gd, tests/format/notebook_check.gd.
 
@@ -34,6 +35,15 @@ var leaf := PackedInt32Array()
 var action_on_point := PackedByteArray()
 var action_on_line := PackedByteArray()
 var action_line := PackedVector2Array()
+## Each action's kind, where it is written on the page and its width, height and depth there (zero where none), the spoken word
+## it comes after, and a tap's spot.
+var action_kind := PackedStringArray()
+var action_at := PackedVector2Array()
+var action_w := PackedFloat64Array()
+var action_h := PackedFloat64Array()
+var action_d := PackedFloat64Array()
+var action_after := PackedInt32Array()
+var action_spot := PackedVector2Array()
 var _by_page := {}                  # a page -> its actions, in order
 var _by_kind := {}                  # ...each kind's
 var _turning: Array = []            # ...and the actions a page is turned for
@@ -45,6 +55,15 @@ var _pages_got := Vector2i.ZERO
 ## changed.
 var _leaf_turn: BookKit.LeafTurn = null
 var _writing: BookKit.WritingAt = null
+## What a part beside the page (the pen's gestures) answers in its place, set in its [method FormatPart.took_parts]; the page's
+## own where none does ([PagePart]): where action `a` begins or ends, where the nib is as it does action `i` of plan `plan` begun
+## at `start`, the pen's place now, every pen placed, which pen is in hand and how long the pen stays in hand past `end`.
+var point_of: Callable = action_point    # (a: Dictionary, first: bool) -> Vector2
+var nib_during: Callable = pen_during    # (a: Dictionary, i: int, start: float, plan: PenState) -> {p, lift}
+var pen_xf: Callable                     # () -> Transform3D
+var place_pen: Callable                  # () -> void
+var pen_in_hand: Callable                # () -> int
+var released_by: Callable                # (end: float) -> float
 
 
 ## The page's state in format [param f] (its `page`), null where it has none: taken once by a reader, so a part put in its owner's
@@ -73,8 +92,8 @@ func turn_actions() -> Array:
 	return _turning
 
 
-## Each page's actions, each kind's, the turns and each action's page, leaf and framing, where the actions were laid out again
-## since.
+## Each page's actions, each kind's, the turns and each action's page, leaf, framing, kind, place and size, where the actions were
+## laid out again since.
 func _index() -> void:
 	if is_same(_indexed, actions):
 		return
@@ -87,9 +106,23 @@ func _index() -> void:
 	action_on_point.resize(n)
 	action_on_line.resize(n)
 	action_line.resize(n)
+	action_kind.resize(n)
+	action_at.resize(n)
+	action_w.resize(n)
+	action_h.resize(n)
+	action_d.resize(n)
+	action_after.resize(n)
+	action_spot.resize(n)
 	for i in n:
 		var a: Dictionary = actions[i]
 		var kind := String(a["kind"])
+		action_kind[i] = kind
+		action_at[i] = a.get("at", Vector2.ZERO)
+		action_w[i] = float(a.get("w", 0.0))
+		action_h[i] = float(a.get("h", 0.0))
+		action_d[i] = float(a.get("d", 0.0))
+		action_after[i] = int(a.get("after", 0))
+		action_spot[i] = a.get("spot", Vector2.ZERO)
 		action_page[i] = int(a["page"])
 		action_on_point[i] = 1 if kind == "point" else 0
 		action_on_line[i] = 1 if kind != "point" and a.has("at") else 0
@@ -175,8 +208,8 @@ func on_book() -> bool:
 
 # --- what the pen's plan asks ---------------------------------------------------------------------------------
 # When the pen does each thing, and its nib's way between, are its pen part's ([PenPart], [PenWay]); what it asks of the page it
-# writes on is answered here. A part beside the page answers for it where it does more (`writing_action_point`,
-# `writing_pen_during`: the pen's gestures').
+# writes on is answered here. A part beside the page answers for it where it does more ([member point_of], [member nib_during]:
+# the pen's gestures').
 
 ## Where the pen waits off the page while one turns: its surface's ([method LegalPad.park], [constant PARK]).
 func park() -> Vector2:

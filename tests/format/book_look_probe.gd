@@ -300,7 +300,9 @@ func _run() -> void:
 		var c: BookPagePart.PageCanvas = bv._canvases[0]
 		bv.drawing.page_of[0] = int(p)
 		c.page = int(p)
-		c.position = Vector2(bv._page_pad() if int(p) % 2 == 0 else 0.0, bv._page_pad_top())
+		var pad: float = bv.drawing.page_pad.call()
+		var top: float = bv.drawing.page_pad_top.call()
+		c.position = Vector2(pad if int(p) % 2 == 0 else 0.0, top)
 		c.hl = {}
 		c.queue_redraw()
 		(bv._vps[0] as SubViewport).render_target_update_mode = SubViewport.UPDATE_ONCE

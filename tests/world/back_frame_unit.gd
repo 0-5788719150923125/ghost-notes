@@ -14,7 +14,7 @@ var _checks := 0
 
 
 func _init() -> void:
-	var look := CardsLook.sanitize_look({"frame": {"window": "arch", "style": "corners", "ornament": "rope"}})
+	var look := TableLook.sanitize_look({"frame": {"window": "arch", "style": "corners", "ornament": "rope"}})
 	var sz := Vector2(CardFaces.face_px(look))
 	var win := CardFaces.window(true, look)
 	var fit := CardFaces.back_arch(look, win)

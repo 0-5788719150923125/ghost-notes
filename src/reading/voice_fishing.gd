@@ -225,6 +225,9 @@ func _build() -> void:
 			# no reset: the position holds across modes - anchor stops where you drifted to, reel walks it back (see
 			# _advance_drift)
 			_sync_switchboard()
+			# the mode a person picks, kept as theirs (Ctrl+Z puts it back, [method _follow_profile])
+			if not quiet and _loaded:
+				Settings.write_by_hand(SECTION, "profile", _profile)
 			_persist())
 		board.add_child(b)
 		_profile_btns[key] = b
@@ -353,6 +356,13 @@ func close() -> void:
 ## Whether a line is out.
 func casting() -> bool:
 	return _cast
+
+
+## The mode as `[synth] profile` keeps it now (a pick put back), on the switchboard.
+func _follow_profile() -> void:
+	var p := str(Settings.read(SECTION, "profile", "anchor"))
+	_profile = p if PROFILES.has(p) else "anchor"
+	_sync_switchboard()
 
 
 func _sync_switchboard() -> void:
@@ -1446,6 +1456,8 @@ func _load_persisted() -> void:
 		_profile = "anchor"
 	_reserve = float(Settings.read(SECTION, "reserve", 0.0))
 	_sync_switchboard()
+	if not quiet:
+		Settings.watch(self, SECTION, "profile", _follow_profile)
 	for e: Dictionary in _belt:
 		if not e.has("m"):
 			e.m = {"s": 0.0, "acts": 0, "restores": 0, "evolves": 0,

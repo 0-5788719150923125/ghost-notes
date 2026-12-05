@@ -25,15 +25,16 @@ class_name BoundBookPart
 ## its cloth is the make's, changed by choosing or refining the book there, never by the session. THE COVER IS THE MAKE'S: the
 ## title is said on its `title` face, the author on its `author` and the subtitle on its `subtitle` where it has one ([method
 ## _say_cover], [method PropRig.say]), each in that face's own lettering ([FaceWords]: its typeface, size, ink, rim or foil) -
-## in a hand's font where a part answers `book_cover_font` - and the title along the spine as its face letters it.
+## in a hand's font where a part gives one ([member OpenBook.cover_font]) - and the title along the spine as its face letters it.
 ##
 ## A cover painted for the chapter (`<!-- image (cover): -->`, [member BookLayout.cover], or a format's own, [method fit_cover])
 ## is a plate on the front board, under the words: on the make's `cover` face where it has one, else on the board between its
 ## title and its author inside `cover_margin` ([method cover_room]). The picture stands whole on it ([method cover_plan]): one on
 ## a plain ground lends the plate its ground, its subject kept to `cover_most` of it; one painted to its edges is the plate.
 ##
-## A book in another hand (one written in a hand, a pop-up book) answers its `book_*` questions (the world built, the leaves
-## placed, the opening, the turn). A book a pen writes in has its leaf turned where the pen's plan turns it ([method
+## A book in another hand (one written in a hand, a pop-up book, clipped photos) answers in its place on its [OpenBook] (the
+## world built, the opening, the fade, whether a leaf may turn) and its `book_*` questions (the leaves placed, the turn's lead,
+## the spread wanted). A book a pen writes in has its leaf turned where the pen's plan turns it ([method
 ## PageState.leaf_turn], a pure function of show time), and tells how high a resting leaf lies ([method leaf_height]) for the pen
 ## to write on it. How it is seen is its framing's ([BookFramingPart]) and its page camera's ([PageCameraPart]).
 ##
@@ -78,7 +79,7 @@ uniform float spine_y = 0.0;
 uniform float page_h = 1.5;
 uniform float has_back = 0.0;
 // The texture's transparent margin past the page's outer and top/bottom edges, in page widths
-// (the page drawn's _page_pad). 0 in a book, so the leaf is exactly the page.
+// (the page drawn's page_pad). 0 in a book, so the leaf is exactly the page.
 uniform float ext = 0.0;
 // ...and past its top (far) and bottom (near) edges, in page widths.
 uniform float ext_top = 0.0;
@@ -224,7 +225,7 @@ void fragment() {
 """ + PaperLight.GLSL
 
 ## What the bound book shares with the parts beside it ([OpenBook]): the spread open, the turn, the opening and the nodes it is
-## built of.
+## built of, and its answers - its own until a part beside it answers in its place.
 var book := OpenBook.new()
 var _env: Environment
 var _make: Node3D                # the book's make, stood in the book's frame ([method place])
@@ -263,6 +264,11 @@ var _turn_of := [-1, 0.0]        # the spread a turn's length was last worked ou
 var _laid: Object = null         # the layout the spread was last kept to
 
 
+func _init() -> void:
+	book.build_world = _build_world_own
+	book.open_now = _open_now_own
+
+
 ## What this bound book shares, for a part that answers its questions and places things on its pages.
 func the_bound_book() -> OpenBook:
 	return book
@@ -271,15 +277,8 @@ func the_bound_book() -> OpenBook:
 ## The pages typeset (what the part that answers `the_pages` shares): what is laid out and where the reading is.
 var pages: TypesetPages
 
-## The page drawn (the part that answers `the_page`): the margin round its page targets.
-var drawn: FormatPart:
-	get:
-		if _drawn == null and format != null:
-			_drawn = format.answerer("the_page")
-		return _drawn
-
-var _drawn: FormatPart = null
-## ...and how it draws them ([PageDrawing]): the page targets its leaves show.
+## How the page drawn draws its pages (what the part that answers `the_page` shares, [PageDrawing]): the page targets its leaves
+## show and the margin round them.
 var drawing: PageDrawing
 ## A page a pen writes in its leaves and the pen's plan ([PageState], [PenState]): where the plan turns the leaf; null where no
 ## pen writes the book.
@@ -310,16 +309,7 @@ var _answers := {}
 
 func mount(st: SubViewport) -> void:
 	super.mount(st)
-	_build_world()
-
-
-## (asked of the part that answers `book_build_world`, else the book's own, [method _build_world_own])
-func _build_world() -> void:
-	var by := _answer("book_build_world")
-	if by != null:
-		by.call("book_build_world")
-	else:
-		_build_world_own()
+	book.build_world.call()
 
 
 ## The book's world is its definition's [WorldPart]: the root, the environment and the eye; the book, its lamp and fill stand in
@@ -368,8 +358,8 @@ func _build_world_own() -> void:
 	book.desk_plane = desk
 
 	# The book in two halves, because it opens: the left half (front cover, left-hand block and left leaf) hangs off one pivot
-	# at the spine, folded over the right half at the start of a session and swung open to the first spread (see [method
-	# _open_now]).
+	# at the spine, folded over the right half at the start of a session and swung open to the first spread (see [member
+	# OpenBook.open_now]).
 	book.pivot = Node3D.new()
 	book.node.add_child(book.pivot)
 	_case_l = Node3D.new()
@@ -538,6 +528,7 @@ func _choice(role: String) -> Dictionary:
 ## The note chose another make: built on a worker (at once while a render waits, or off the tree) and stood in place of the one
 ## before ([method _land_make]).
 func settings_changed() -> void:
+	_opens_taken = false
 	if book.node == null:
 		return
 	var role := String(setting("role"))
@@ -654,12 +645,11 @@ static func cover_room(board: Transform3D, size: Vector2, faces: Dictionary, mar
 
 
 ## The cover's words said on the make's faces - the title on `title`, the subtitle on `subtitle`, the author on `author` - each
-## in its face's own lettering ([FaceWords]), in the hand a part answers `book_cover_font` with where one does, standing clear
-## of a painted plate; and the title along the spine.
+## in its face's own lettering ([FaceWords]), in the hand a part gives ([member OpenBook.cover_font]) where one does, standing
+## clear of a painted plate; and the title along the spine.
 func _say_cover() -> void:
 	if _rig != null:
-		var by := _answer("book_cover_font")
-		var hand: Font = by.call("book_cover_font") if by != null else null
+		var hand: Font = book.cover_font.call()
 		for said: Variant in [["title", _cover_title], ["subtitle", book.cover_sub], ["author", _cover_by]]:
 			var w := _rig.say(String(said[0]), String(said[1]))
 			if w != null:
@@ -825,7 +815,10 @@ static func leaf_mesh(side: float, ext: float) -> ArrayMesh:
 
 func _leaf(side: float) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
-	m.mesh = leaf_mesh(side, drawn.call(&"_page_pad") / BookLayout.PAGE.x)
+	var pad: float = drawing.page_pad.call()
+	var top: float = drawing.page_pad_top.call()
+	var bottom: float = drawing.page_pad_bottom.call()
+	m.mesh = leaf_mesh(side, pad / BookLayout.PAGE.x)
 	var sh := Shader.new()
 	sh.code = LEAF_SHADER
 	var mat := ShaderMaterial.new()
@@ -834,9 +827,9 @@ func _leaf(side: float) -> MeshInstance3D:
 	mat.set_shader_parameter("through", LEAF_THROUGH)
 	mat.set_shader_parameter("page_h", BookKit.PAGE_H)
 	# the page target's margin, in page widths: what hangs off a page shows past the leaf's edge
-	mat.set_shader_parameter("ext", drawn.call(&"_page_pad") / BookLayout.PAGE.x)
-	mat.set_shader_parameter("ext_top", drawn.call(&"_page_pad_top") / BookLayout.PAGE.x)
-	mat.set_shader_parameter("ext_bot", drawn.call(&"_page_pad_bottom") / BookLayout.PAGE.x)
+	mat.set_shader_parameter("ext", pad / BookLayout.PAGE.x)
+	mat.set_shader_parameter("ext_top", top / BookLayout.PAGE.x)
+	mat.set_shader_parameter("ext_bot", bottom / BookLayout.PAGE.x)
 	m.material_override = mat
 	# The shader moves every vertex; without a generous AABB the leaf is culled mid-turn.
 	m.custom_aabb = AABB(Vector3(-1.2, -0.2, -BookKit.PAGE_H), Vector3(2.4, 1.5, BookKit.PAGE_H * 2.0))
@@ -897,7 +890,7 @@ func advance(_features: Variant, delta: float, bookend: float) -> void:
 	# Director's value still brings the ending down.
 	var t := maxf(format.feed.show_time(), 0.0)
 	var slen := format.feed.show_length()
-	var b := _fade_out(bookend)
+	var b: float = book.fade_out.call(bookend)
 	if slen <= 0.0 or t < slen * 0.5:
 		b = clampf(t / FADE_IN, 0.0, 1.0)
 	# a live reading's outro mark fades the picture with the voice
@@ -909,7 +902,7 @@ func advance(_features: Variant, delta: float, bookend: float) -> void:
 		# typeset again: the same text keeps its spread, a new one opens at the first
 		_laid = lay
 		book.spread = clampi(book.spread if pages.reflowed else 0, 0, maxi(0, lay.spreads() - 1))
-	book.open = _open_now()
+	book.open = book.open_now.call()
 	_refresh_cover()
 	_tick_turn(delta)
 	book.turn_k = _turn_k()
@@ -940,9 +933,9 @@ func _tick_turn(delta: float) -> void:
 		return
 	var want := book.spread
 	var r := pages.reading()
-	if not r.is_empty():
-		want = pages.spread_of(int(r["layout"]), book.spread)
-		var ni := int(r["sub"]) + 1
+	if r != null:
+		want = pages.spread_of(r.layout, book.spread)
+		var ni := r.sub + 1
 		var map := pages.map
 		if ni < map.size() and map[ni] >= 0:
 			var ns := pages.spread_of(map[ni], book.spread)
@@ -953,7 +946,7 @@ func _tick_turn(delta: float) -> void:
 	if want == book.spread:
 		return
 	if want == book.spread + 1:
-		if not _turn_ready():
+		if not book.turn_ready.call():
 			return                   # something on the open spread must settle first
 		book.turn_to = want
 		_turn_len = turn_secs(book.spread)
@@ -970,22 +963,28 @@ const FADE_IN := 1.5
 const OPEN_DELAY := 3.5
 const OPEN_TIME := 5.0
 
-## (asked of the part that answers `book_open_now`, else the book's own, [method _open_now_own])
-func _open_now() -> float:
-	var by := _answer("book_open_now")
-	return by.call("book_open_now") if by != null else _open_now_own()
-
-
 ## When the book lies open, its cover seen first: at once where it does not open.
 func opened_by() -> float:
-	return OPEN_DELAY + OPEN_TIME if bool(setting("opens")) else 0.0
+	return OPEN_DELAY + OPEN_TIME if _opens() else 0.0
 
 
 func _open_now_own() -> float:
-	if not bool(setting("opens")):
+	if not _opens():
 		return 1.0
 	var t := maxf(format.feed.show_time(), 0.0)
 	return smoothstep(0.0, 1.0, clampf((t - OPEN_DELAY) / OPEN_TIME, 0.0, 1.0))
+
+
+## Whether the book opens (`opens`): read once into a typed field, again as a note sets it ([method settings_changed]).
+func _opens() -> bool:
+	if not _opens_taken:
+		_opens_taken = true
+		_opens_set = bool(setting("opens"))
+	return _opens_set
+
+
+var _opens_taken := false
+var _opens_set := true
 
 
 func _set_cover(title: String, author: String) -> void:
@@ -1528,30 +1527,6 @@ func _spread_wanted_own(want: int) -> int:
 	return want
 
 
-## (asked of the part that answers `book_fade_out`, else the book's own, [method _fade_out_own])
-func _fade_out(bookend: float) -> float:
-	var by := _answer("book_fade_out")
-	return by.call("book_fade_out", bookend) if by != null else _fade_out_own(bookend)
-
-
-## The picture's brightness through the second half of the show, given the Director's [param bookend] (its fade over
-## the whole outro hold). That, in print; a format with something to show at the end keeps it lit until then.
-func _fade_out_own(bookend: float) -> float:
-	return bookend
-
-
-## (asked of the part that answers `book_turn_ready`, else the book's own, [method _turn_ready_own])
-func _turn_ready() -> bool:
-	var by := _answer("book_turn_ready")
-	return by.call("book_turn_ready") if by != null else _turn_ready_own()
-
-
-## May the leaf turn now? Always, in print. A format with something lifted off the page (a clipped photo's
-## photo) holds the turn until it has settled back.
-func _turn_ready_own() -> bool:
-	return true
-
-
 ## Debug line for probes.
 func debug_line() -> String:
 	return debug_line_own() + String(format.asked("book_debug_more", [], ""))
@@ -1563,4 +1538,5 @@ func debug_line_own() -> String:
 		return "no layout"
 	var r := pages.reading()
 	return "spread %d/%d turn %.2f arc %.2f reading %s" % [book.spread, lay.spreads(),
-		_turn_k(), float(format.asked("book_arc", [], 0.0)), str(r)]
+		_turn_k(), float(format.asked("book_arc", [], 0.0)), "word %d (%d heard) %.2f" % [r.layout, r.sub, r.frac] if r != null
+		else "none"]

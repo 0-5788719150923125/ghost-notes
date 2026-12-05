@@ -7,7 +7,7 @@ extends SceneTree
 ##
 ##   - The pad's shade stays under the pad, shown; the control, a thing that is one sheet and nothing else, carried the same way,
 ##     takes its shade with it (a moving part that is the thing's whole still carries it).
-##   - Pixels, lit by the table's lamp (its shadow settings as [method CardsPart._build_world] sets them) on the stage as the
+##   - Pixels, lit by the table's lamp (its shadow settings as [method TablePart._build_world] sets them) on the stage as the
 ##     table sets it ([constant WorldStage.STAGE]): the laid sheet is smooth - its pixels' step to their neighbors under
 ##     [constant RIPPLE_MOST] of its light - and as bright as with the lamp casting nothing (over [constant LIT_LEAST] of it). THE
 ##     CONTROL: the slab under the sheet, where a part most of its thing seen from above alone would carry it, ripples past
@@ -23,7 +23,7 @@ const H := 360
 const TO := [-23.0, 0.0, -3.0]
 const AFTER := 20.0
 ## The table's lamp: where it stands over the cloth and what it aims at (meters), and its light and shadow
-## (CardsPart._build_world).
+## (TablePart._build_world).
 const LAMP_AT := Vector3(0.4855, 0.773, -0.287)
 const LAMP_ENERGY := 1.6
 const LAMP_RANGE := 4.0
@@ -74,13 +74,13 @@ func _run() -> void:
 	_ok(Vector2(slip_slab.position.x - slip_at.x, slip_slab.position.z - slip_at.z).length() < 0.01,
 		"THE CONTROL: a thing that is one sheet takes its shade with it: %.1f cm from where it lies"
 			% (Vector2(slip_slab.position.x - slip_at.x, slip_slab.position.z - slip_at.z).length() * 100.0))
-	(slip["m"] as CardsPart)._root3.free()
+	(slip["m"] as TablePart)._root3.free()
 	# ...and what the lamp makes of it
 	var bare := await _shoot(pad, false)
 	var now := await _shoot(pad, true)
 	slab.position = Vector3(sheet_at.x, 0.0, sheet_at.z)
 	var was := await _shoot(pad, true)
-	(pad["m"] as CardsPart)._root3.free()
+	(pad["m"] as TablePart)._root3.free()
 	var region: PackedVector2Array = pad["region"]
 	var light := _read(bare, region)
 	var fixed := _read(now, region)
@@ -106,7 +106,7 @@ func _run() -> void:
 ## Thing [param thing] stood at the cloth's middle on a work of its own, its shade's slab made as the table makes it, and its part
 ## [param part] carried to [constant TO] and laid down: `{m, slab, sheet_at (where the part's node lies), sheet (its mesh)}`.
 func _laid(thing: String, part: String) -> Dictionary:
-	var m := CardsPart.made()
+	var m := TablePart.made()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
@@ -128,7 +128,7 @@ func _laid(thing: String, part: String) -> Dictionary:
 		var box: AABB = b["size"]
 		foot = PackedVector2Array([Vector2(box.position.x, box.position.z), Vector2(box.end.x, box.position.z),
 			Vector2(box.end.x, box.end.z), Vector2(box.position.x, box.end.z)])
-	var slab := m._light_part.foot_shadow(foot, CardsPart.THING_LAYER, 0.0)
+	var slab := m._light_part.foot_shadow(foot, TablePart.THING_LAYER, 0.0)
 	m._work.take(spec, b, node, [slab])
 	m._work.build({"acts": [{"name": "slide", "beat": 1, "length": 4, "tracks": [
 		{"thing": thing, "part": part, "law": "carry", "to": TO, "down": true, "lift": 3.0}]}]}, 1)
@@ -147,7 +147,7 @@ func _laid(thing: String, part: String) -> Dictionary:
 ## [param laid]'s set photographed from [constant EYE] under the table's lamp ([param shadowed] false: casting nothing) on the
 ## stage as the table sets it; the laid sheet's top, inset by [constant INSET], kept in it as `region` (pixels).
 func _shoot(laid: Dictionary, shadowed: bool) -> Image:
-	var m: CardsPart = laid["m"]
+	var m: TablePart = laid["m"]
 	var vp := SubViewport.new()
 	vp.size = Vector2i(W, H)
 	vp.own_world_3d = true
@@ -233,7 +233,7 @@ func _read(img: Image, region: PackedVector2Array) -> Dictionary:
 ## (`inside`), how dark the margin past the picture's head (`margin`), and how many corners the skin laid (`laid`).
 func _ink_edge(clip: bool) -> Dictionary:
 	var laid := _laid("a slip", "slip")
-	var m: CardsPart = laid["m"]
+	var m: TablePart = laid["m"]
 	var wi := m._work._work_named("a slip/slip")
 	var wk: Dictionary = m._work.works[wi]
 	var sheet: Dictionary = (wk["w"] as Dictionary)["sheet"]

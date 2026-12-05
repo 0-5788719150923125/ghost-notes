@@ -2,7 +2,7 @@ extends RefCounted
 class_name Composer
 
 ## Composer - a composed Sound's score, worked out from its `sound:` block, the note's words and the song it imported
-## (next/music.md): a pure function, like [method CardsPlan.make]. THE SEEDED SONG IS A SCORE NOBODY WROTE DOWN: every
+## (next/music.md): a pure function, like [method TablePlan.make]. THE SEEDED SONG IS A SCORE NOBODY WROTE DOWN: every
 ## choice the block leaves open is drawn from the seed, and the author overrides choice by choice on the Sound card.
 ##
 ##   score(block, {lyrics: Lyrics.parse(...), reference: {} or a reference.json, voices: Singers.kept()}) ->

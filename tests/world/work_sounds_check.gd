@@ -82,8 +82,8 @@ static func _roughness(x: PackedFloat32Array) -> float:
 	return sqrt(sd / maxf(float(ls.size()), 1.0)) / maxf(mean, 1e-12)
 
 
-static func _format() -> CardsPart:
-	var m := CardsPart.made()
+static func _format() -> TablePart:
+	var m := TablePart.made()
 	m._root3 = Node3D.new()
 	m._props = Node3D.new()
 	m._root3.add_child(m._props)
@@ -91,7 +91,7 @@ static func _format() -> CardsPart:
 	return m
 
 
-static func _stand(m: CardsPart, spec: Dictionary, name: String, cm: Vector2) -> void:
+static func _stand(m: TablePart, spec: Dictionary, name: String, cm: Vector2) -> void:
 	var safe := Props.sanitize(spec, [])
 	var thing: Dictionary = {}
 	for t in safe["things"]:
